@@ -21,6 +21,7 @@
     --rp-fs-body: 14px;           /* description and body copy of trade, shop, talk, craft, games and journal */
     --rp-ok: #86efac;
     --rp-bad: #fca5a5;
+    container: runenpfad / size;
     position: relative;
     width: 100%;
     height: 100%;
@@ -128,9 +129,33 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 4px 12px;
-    padding: 4px 10px;
-    min-height: 36px;
+    gap: 4px 10px;
+    padding: 5px 11px;
+    min-height: 42px;
+    border: 1px solid #c09b62;
+    border-radius: 5px;
+    background:
+        radial-gradient(ellipse at 29% -40%, #34626190, transparent 56%),
+        linear-gradient(#182b36f7, #091323fa 70%, #08101bfa);
+    box-shadow: inset 0 2px #6487804a, inset 0 -2px #000813, 0 0 0 2px #06101c, 0 5px 14px #0009;
+}
+
+.rp-topbar::before {
+    inset: 4px 3px;
+    --rp-bronze-hi: #ffd58a;
+}
+
+.rp-topbar::after {
+    content: '';
+    width: 7px;
+    height: 7px;
+    position: absolute;
+    left: calc(50% - 4px);
+    bottom: -5px;
+    background: linear-gradient(135deg, #edfff5, #44cdbc 48%, #075767 52%);
+    border: 1px solid #ffd689;
+    box-shadow: 0 0 0 2px #0e1e2b;
+    transform: rotate(45deg);
 }
 
 .rp-bar-left,
@@ -160,12 +185,12 @@
     font-family: var(--rp-title-font);
     font-size: var(--rp-fs-hud);
     font-weight: 700;
-    letter-spacing: var(--rp-track);
+    letter-spacing: 0.025em;
     line-height: 1.35;
-    color: var(--rp-gold);
+    color: #ffe295;
     text-shadow: 0 2px 0 var(--rp-ink);
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
 }
 
 .rp-sub-title {
@@ -173,14 +198,22 @@
     overflow: hidden;
     font-size: 11px;
     line-height: 1.2;
-    color: var(--rp-parch-dim);
+    color: #9de0d5;
+    letter-spacing: 0.06em;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
 .rp-actions {
+    gap: 4px;
     flex-wrap: wrap;
     pointer-events: auto;
+}
+
+.rp-stats {
+    gap: 3px;
+    flex-wrap: wrap;
+    justify-content: center;
 }
 
 /* hearts and pixel icons */
@@ -238,11 +271,11 @@
     align-items: center;
     gap: 4px;
     min-height: 24px;
-    padding: 2px 6px;
-    background: rgba(0, 0, 0, 0.38);
-    border: 1px solid rgba(138, 106, 58, 0.75);
-    border-radius: 2px;
-    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.6);
+    padding: 2px 5px;
+    background: #02091699;
+    border: 1px solid #020d16;
+    border-radius: 3px;
+    box-shadow: inset 0 -1px #476065, inset 0 2px 3px #010811;
 }
 
 .rp-num {
@@ -331,15 +364,69 @@
     color: var(--rp-parch-dim);
 }
 
-.rp-tablet {
-    min-height: 28px;
-    padding: 2px 9px;
-    font-size: 11.5px;
+:where(.rp-app) .rp-topbar .rp-tablet {
+    min-height: 30px;
+    padding: 3px 8px;
+    gap: 5px;
+    color: #eff5e6;
+    font-size: 12px;
+    background: linear-gradient(#294251, #152839 75%);
+    border: 1px solid #456274;
+    border-top-color: #70928e;
+    box-shadow: inset 0 -2px #0a1622, 0 1px #030b15;
+    pointer-events: auto;
 }
 
-.rp-heal {
-    padding: 2px 7px;
-    gap: 3px;
+.rp-app .rp-topbar .rp-btn-primary {
+    background: linear-gradient(#246264, #103a46);
+    border-color: #65bdae;
+}
+
+.rp-topbar .rp-keycap {
+    background: #081522;
+    border-color: #b39359;
+}
+
+/* Pixel silhouettes use the button's localized text as its accessible name. */
+.rp-actions .rp-tablet::before {
+    content: '';
+    width: 14px;
+    height: 14px;
+    flex: none;
+    background: linear-gradient(#fff4c2 35%, #efbd67 35% 78%, #c47e3b 78%);
+    clip-path: var(--rp-sigil);
+}
+
+.rp-actions [data-rp-btn="hero"] {
+    --rp-sigil: polygon(0 30%, 14% 30%, 14% 15%, 29% 15%, 29% 0, 71% 0, 71% 15%, 86% 15%, 86% 30%, 100% 30%, 100% 44%, 58% 44%, 58% 59%, 100% 59%, 100% 86%, 72% 86%, 72% 100%, 57% 100%, 57% 72%, 43% 72%, 43% 100%, 28% 100%, 28% 86%, 0 86%, 0 59%, 42% 59%, 42% 44%, 0 44%);
+}
+
+.rp-actions [data-rp-btn="levels"] {
+    --rp-sigil: polygon(0 20%, 30% 6%, 30% 79%, 40% 79%, 40% 10%, 60% 21%, 60% 92%, 70% 92%, 70% 18%, 100% 4%, 100% 82%, 64% 99%, 34% 85%, 0 100%);
+}
+
+.rp-actions [data-rp-btn="shop"] {
+    --rp-sigil: polygon(0 14%, 28% 14%, 28% 0, 72% 0, 72% 14%, 100% 14%, 100% 43%, 84% 43%, 84% 58%, 68% 58%, 68% 43%, 57% 43%, 57% 100%, 36% 100%, 36% 43%, 0 43%);
+}
+
+.rp-actions [data-rp-btn="pause"] {
+    --rp-sigil: polygon(8% 7%, 37% 7%, 37% 93%, 63% 93%, 63% 7%, 92% 7%, 92% 94%, 8% 94%);
+}
+
+.rp-actions [data-rp-btn="sound"] {
+    --rp-sigil: polygon(0 30%, 22% 30%, 52% 4%, 52% 51%, 68% 51%, 68% 30%, 80% 30%, 80% 50%, 90% 50%, 90% 10%, 100% 10%, 100% 90%, 90% 90%, 90% 51%, 80% 51%, 80% 70%, 68% 70%, 68% 52%, 52% 52%, 52% 96%, 22% 70%, 0 70%);
+}
+
+.rp-actions [data-rp-btn="sound"][aria-pressed="false"]::before {
+    background: #bacad2;
+    clip-path: polygon(0 30%, 22% 30%, 52% 4%, 52% 51%, 70% 51%, 61% 40%, 70% 31%, 81% 42%, 92% 31%, 100% 40%, 90% 51%, 100% 62%, 92% 71%, 81% 60%, 70% 71%, 61% 62%, 70% 52%, 52% 52%, 52% 96%, 22% 70%, 0 70%);
+}
+
+@container runenpfad (width < 1330px) {
+    .rp-app .rp-topbar [data-rp-btn="sound"] {
+        font-size: 0;
+        gap: 0;
+    }
 }
 
 /* The hero switch asks for a second click: the longer text must not widen the bar. */
@@ -421,13 +508,15 @@
     align-items: flex-start;
     justify-content: space-between;
     gap: 8px;
+    margin-top: 3px;
 }
 
 .rp-notice {
     margin: 0;
     padding: 4px 10px;
-    background: linear-gradient(180deg, rgba(43, 33, 24, 0.94), rgba(21, 16, 11, 0.94));
-    border: 1px solid var(--rp-bronze);
+    background: linear-gradient(110deg, #101d2afa, #0d1826d9);
+    border: 1px solid #86724d;
+    border-left: 3px solid #f3cb7c;
     border-radius: 3px;
     color: var(--rp-gold);
     font-size: 12.5px;
@@ -448,7 +537,7 @@
 
 .rp-tag {
     padding: 2px 8px;
-    background: rgba(21, 16, 11, 0.94);
+    background: #0c1525ed;
     border: 1px solid var(--rp-bronze);
     border-radius: 2px;
     font-size: 11.5px;
@@ -473,15 +562,17 @@
 }
 
 .rp-controls-hint {
+    position: absolute;
+    bottom: calc(100% - 100cqh + 17px);
     align-self: center;
     max-width: 100%;
     margin: 0;
-    padding: 3px 12px;
-    background: rgba(21, 16, 11, 0.9);
-    border: 1px solid rgba(138, 106, 58, 0.8);
+    padding: 5px 14px;
+    background: #081626ed;
+    border: 1px solid #736140;
     border-radius: 3px;
     color: var(--rp-parch);
-    font-size: 11.5px;
+    font-size: 12px;
     text-align: center;
     opacity: 0;
     transition: opacity 0.9s ease;
@@ -1040,13 +1131,19 @@
     min-width: 52px;
     min-height: 48px;
     padding: 8px 12px;
-    opacity: 0.92;
+    background: linear-gradient(#1b394ce8, #071424ef);
+    border: 1px solid #6f928e;
+    border-bottom: 3px solid #050c17;
+    box-shadow: inset 0 0 0 2px #24394e, 0 2px 6px #0007;
+    color: #ffedae;
+    text-shadow: 0 1px #000;
 }
 
 .rp-app[data-rp-touch="1"] .rp-touch {
     display: flex;
 }
 
+.rp-app[data-rp-touch="1"] .rp-controls-hint,
 .rp-app.rp-narrow .rp-controls-hint,
 .rp-app.rp-narrow .rp-sub-title {
     display: none;
@@ -1064,18 +1161,201 @@
 }
 
 .rp-app.rp-narrow .rp-brand {
-    order: 4;
     flex: 1 1 90px;
 }
 
 .rp-app.rp-narrow .rp-actions {
-    order: 5;
-    margin-left: auto;
+    margin: 0 auto;
+    justify-content: center;
 }
 
-.rp-app.rp-narrow .rp-tablet {
-    padding: 2px 6px;
+.rp-app.rp-narrow .rp-topbar .rp-tablet {
+    padding: 2px 5px;
+    gap: 3px;
     font-size: 11px;
+}
+
+.rp-app.rp-narrow .rp-topbar [data-rp-btn="sound"] {
+    font-size: 0;
+    gap: 0;
+}
+
+@container runenpfad (550px <= width < 1090px) {
+    .rp-app .rp-topbar {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto auto;
+        gap: 5px;
+        padding-inline: 8px;
+        --rp-fs-num: 8px;
+    }
+
+    .rp-topbar .rp-keycap {
+        display: none;
+    }
+
+    .rp-app .rp-topbar .rp-actions {
+        margin: 0;
+        gap: 3px;
+    }
+
+    .rp-app .rp-topbar .rp-actions .rp-tablet {
+        width: 36px;
+        padding: 2px;
+        gap: 0;
+    }
+
+    /* Keep the accessible name and show the whole label for focus and confirmation. */
+    .rp-topbar .rp-actions .rp-btn-label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+
+    .rp-topbar .rp-tablet:is(:hover, :focus-visible, .is-armed) .rp-btn-label {
+        width: max-content;
+        height: auto;
+        top: 100%;
+        right: 0;
+        z-index: 1;
+        padding: 4px 10px;
+        color: #ffe295;
+        background: #0c1525;
+        border: 1px solid #b3945d;
+        clip-path: none;
+    }
+
+    .rp-topbar .rp-stage-title {
+        font: 700 12px/1.2 var(--rp-ui);
+        letter-spacing: 0;
+        white-space: normal;
+    }
+
+    .rp-topbar .rp-chip {
+        padding-inline: 3px;
+        gap: 2px;
+    }
+}
+
+@container runenpfad (550px <= width < 820px) {
+    .rp-app .rp-hud .rp-topbar {
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        grid-template-areas: "health title actions" "health stats actions";
+        gap: 1px 5px;
+    }
+
+    .rp-topbar .rp-brand { grid-area: title; }
+    .rp-topbar .rp-bar-left { grid-area: health; gap: 3px; }
+    .rp-topbar .rp-actions { grid-area: actions; }
+    .rp-topbar .rp-stats { grid-area: stats; }
+    .rp-topbar .rp-chip { min-height: 19px; padding: 1px 2px; }
+    .rp-topbar .rp-stage-title { font-size: 11px; }
+    .rp-topbar .rp-hearts .rp-icon { width: 13px; height: 13px; }
+    .rp-app .rp-topbar .rp-actions .rp-tablet { width: 32px; }
+}
+
+@container runenpfad (width < 550px) {
+    .rp-hud .rp-topbar {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        --rp-fs-num: 8px;
+    }
+
+    .rp-topbar .rp-stats {
+        grid-column: 1 / -1;
+    }
+
+    .rp-topbar .rp-actions {
+        grid-column: 1 / -1;
+    }
+
+    .rp-topbar .rp-chip {
+        min-height: 20px;
+        padding: 1px 4px;
+        gap: 2px;
+    }
+
+    .rp-topbar .rp-bar-left {
+        gap: 4px;
+    }
+
+    .rp-topbar .rp-hearts {
+        display: grid;
+        grid-template-columns: repeat(5, auto);
+    }
+
+    .rp-topbar .rp-keycap,
+    .rp-topbar [data-rp-btn="hero"]::before,
+    .rp-topbar [data-rp-btn="levels"]::before,
+    .rp-topbar [data-rp-btn="shop"]::before {
+        display: none;
+    }
+
+    .rp-topbar .rp-stage-title {
+        font: 700 12px/1.2 var(--rp-ui);
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    .rp-hud .rp-notice,
+    .rp-hud .rp-tag {
+        font-size: 11px;
+        padding: 2px 5px;
+    }
+
+    .rp-app .rp-touch-btn {
+        padding-inline: 7px;
+        font-size: 12px;
+    }
+}
+
+@container runenpfad (width < 380px) {
+    .rp-app .rp-touch { left: 4px; right: 4px; gap: 4px; }
+    .rp-app .rp-touch-group { gap: 3px; }
+    .rp-app .rp-touch-btn { min-width: 42px; padding-inline: 4px; font-size: 11.5px; }
+}
+
+@container runenpfad (height < 490px) {
+    .rp-hud .rp-controls-hint {
+        display: none;
+    }
+
+    .rp-hud .rp-notice-row {
+        padding-left: 204px;
+        gap: 4px;
+    }
+
+    .rp-hud .rp-notice,
+    .rp-hud .rp-tag {
+        padding: 2px 5px;
+        font-size: 11px;
+    }
+}
+
+@container runenpfad (height < 364px) and (width >= 550px) {
+    .rp-hud .rp-notice-row {
+        padding-left: 0;
+        position: absolute;
+        width: 100%;
+        bottom: calc(100% - 100cqh + 74px);
+        align-items: flex-end;
+    }
+
+    .rp-hud .rp-notice,
+    .rp-hud .rp-tag {
+        background: #0c1525cf;
+    }
+}
+
+@container runenpfad (height < 530px) and (width < 550px) {
+    .rp-app .rp-stage ~ .rp-echo-enter {
+        translate: -50% 12px;
+    }
+
+    .rp-hud .rp-notice-row {
+        padding-left: 0;
+    }
 }
 
 .rp-app.rp-narrow .rp-plaques,
@@ -2452,6 +2732,7 @@
 /* ---- touch screens: every button is at least 40 px tall ---- */
 @media (pointer: coarse) {
     .rp-app button,
+    .rp-app .rp-topbar .rp-tablet,
     .rp-app .rp-talk-choice,
     .rp-cut-btn,
     .rp-cut-skip {
@@ -2466,6 +2747,8 @@
 .rp-app .rp-echo-enter {
     position: absolute;
     z-index: 3;
+    left: clamp(112px, var(--rp-echo-x), 100% - 112px);
+    top: max(110px, var(--rp-echo-y));
     translate: -50% -100%;
     max-width: 220px;
     color: #b6fff0;
@@ -2473,6 +2756,15 @@
     border: 1px solid #79d8d1;
     box-shadow: 0 2px 6px #030918bf, inset 0 0 0 2px #0e2234;
     text-shadow: 0 1px 2px #000;
+}
+
+@container runenpfad (height < 490px) and (width >= 550px) {
+    .rp-app .rp-echo-enter {
+        left: 103px;
+        top: 66px;
+        translate: -50% 0;
+        max-width: 192px;
+    }
 }
 
 .rp-echo-race {

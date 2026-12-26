@@ -99,6 +99,7 @@
         function drawWind(sim, view) {
             (sim.stage.windZones || []).forEach(function (wz) {
                 if (!visible(view, wz.x, wz.x + wz.w)) return;
+                if (root.RunenpfadRuneLight) return root.RunenpfadRuneLight.updraft(ctx, wz, sim, view);
                 ctx.save();
                 const g = ctx.createLinearGradient(0, wz.y, 0, wz.y + wz.h);
                 g.addColorStop(0, 'rgba(186, 230, 253, 0.04)');

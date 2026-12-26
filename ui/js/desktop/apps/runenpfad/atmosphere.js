@@ -453,6 +453,7 @@
                     ctx.globalAlpha = 1;
                 }
             }
+            return vista?.sun || sunPosition(biome, camX, viewW, viewH);
         }
 
         function paintRainStreaks(w, viewW, viewH, t, frac, front) {

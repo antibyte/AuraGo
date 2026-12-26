@@ -361,8 +361,8 @@
             if (enter.textContent !== label) enter.textContent = label;
             const x = Math.round((s.stage.spawn.x + 56 - camera.x) * camera.zoom);
             const y = Math.round((s.stage.spawn.y - 218 - camera.y) * camera.zoom);
-            enter.style.left = 'clamp(112px,' + x + 'px,calc(100% - 112px))';
-            enter.style.top = 'max(110px,' + y + 'px)';
+            enter.style.setProperty('--rp-echo-x', x + 'px');
+            enter.style.setProperty('--rp-echo-y', y + 'px');
         }
 
         function handleKey(ev) {

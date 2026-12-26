@@ -107,11 +107,12 @@
                 '/js/desktop/apps/runenpfad/sky-art.js', '/js/desktop/apps/runenpfad/npc-view.js', '/js/desktop/apps/runenpfad/duel-view.js', '/js/desktop/apps/runenpfad/place-view.js',
                 '/js/desktop/apps/runenpfad/interior-bake.js', '/js/desktop/apps/runenpfad/interior-things-view.js', '/js/desktop/apps/runenpfad/brandur-view.js', '/js/desktop/apps/runenpfad/deeps-map-view.js',
                 '/js/desktop/apps/runenpfad/interior-view.js', '/js/desktop/apps/runenpfad/cutscene-view.js', '/js/desktop/apps/runenpfad/postfx.js', '/js/desktop/apps/runenpfad/camera-rig.js',
+                '/js/desktop/apps/runenpfad/pixel-forms.js', '/js/desktop/apps/runenpfad/canopy.js', '/js/desktop/apps/runenpfad/rune-light.js',
                 '/js/desktop/apps/runenpfad/feel-fx.js', '/js/desktop/apps/runenpfad/view.js', '/js/desktop/apps/runenpfad/hud.js', '/js/desktop/apps/runenpfad/dialogue-ui.js',
                 '/js/desktop/apps/runenpfad/worldmap-ui.js', '/js/desktop/apps/runenpfad/cutscene-ui.js', '/js/desktop/apps/runenpfad/crafts-ui.js', '/js/desktop/apps/runenpfad/games-ui.js',
                 '/js/desktop/apps/runenpfad/shop-ui.js', '/js/desktop/apps/runenpfad/tower-ui.js', '/js/desktop/apps/runenpfad/input.js', '/js/desktop/apps/runenpfad/gamepad.js',
                 '/js/desktop/apps/runenpfad/echo.js', '/js/desktop/apps/runenpfad/echo-audio.js',
-                '/js/desktop/apps/runenpfad/echo-view.js', '/js/desktop/apps/runenpfad/echo-ui.js',
+                '/js/desktop/apps/runenpfad/vista-life.js', '/js/desktop/apps/runenpfad/echo-view.js', '/js/desktop/apps/runenpfad/echo-ui.js',
                 '/js/desktop/apps/runenpfad/app.js'
             ]
         },

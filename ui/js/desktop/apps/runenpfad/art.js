@@ -118,7 +118,7 @@
     }
 
     // Draws clip frame at `timeSec` with the clip pivot at (x, y). opts: height | scale, flip, alpha, composite, rotation,
-    // frame (explicit clip frame number instead of time), flash (0..1 white), tint (css colour) + tintAmount.
+    // frame (explicit clip frame number instead of time), flash (0..1 white), tint + tintAmount, rim (key colour).
     function draw(ctx, atlas, clipId, timeSec, x, y, opts) {
         const c = atlas && atlas.clips[clipId];
         if (!c) return false;
@@ -144,7 +144,8 @@
         const dw = f[2] * sc;
         const dh = f[3] * sc;
         const tinted = o.tint || o.flash > 0.02;
-        const sctx = tinted ? scratchFor(f[2], f[3]) : null;
+        const rim = !tinted && o.rim;
+        const sctx = (tinted || rim) ? scratchFor(f[2], f[3]) : null;
         if (!sctx) {
             ctx.drawImage(c.sheet.img, f[0], f[1], f[2], f[3], dx, dy, dw, dh);
         } else {
@@ -154,14 +155,23 @@
             sctx.clearRect(0, 0, f[2], f[3]);
             sctx.drawImage(c.sheet.img, f[0], f[1], f[2], f[3], 0, 0, f[2], f[3]);
             sctx.globalCompositeOperation = 'source-atop';
-            sctx.fillStyle = o.tint || '#ffffff';
+            sctx.fillStyle = o.tint || rim || '#ffffff';
             sctx.globalAlpha = o.tint ? (o.tintAmount == null ? 0.55 : o.tintAmount) : 1;
             sctx.fillRect(0, 0, f[2], f[3]);
             if (o.tint) {
                 ctx.drawImage(scratch, 0, 0, f[2], f[3], dx, dy, dw, dh);
             } else {
                 ctx.drawImage(c.sheet.img, f[0], f[1], f[2], f[3], dx, dy, dw, dh);
-                ctx.globalAlpha = alpha * Math.min(1, o.flash);
+                if (rim) {
+                    // The translated silhouette subtracts the unlit interior. Keep the key
+                    // on the same side of the screen through facing and animation changes.
+                    const step = Math.max(1, Math.round(1.25 / sc));
+                    sctx.globalCompositeOperation = 'destination-out';
+                    sctx.drawImage(c.sheet.img, f[0], f[1], f[2], f[3], o.flip ? step : -step, step, f[2], f[3]);
+                    ctx.globalAlpha = alpha * 0.63;
+                } else {
+                    ctx.globalAlpha = alpha * Math.min(1, o.flash);
+                }
                 ctx.drawImage(scratch, 0, 0, f[2], f[3], dx, dy, dw, dh);
             }
         }
