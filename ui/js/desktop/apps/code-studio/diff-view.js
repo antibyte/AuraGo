@@ -91,7 +91,7 @@
                 mounted.extensions,
                 isNew ? editorMarkExtensions(cm) : [],
                 specialCharMarks(cm), edgeMarks(cm, ({ contentDOM }) => contentDOM.querySelectorAll('.cs-diff-add, .cs-diff-del, .cs-peek-row')),
-                cm.tooltips({ parent: editorTooltipLayer(), position: 'fixed', tooltipSpace: editorTooltipSpace }),
+                cm.tooltips({ parent: editorTooltipLayer(), position: 'fixed', tooltipSpace: bind(editorTooltipSpace) }),
                 wrapIndentExtension(cm),
                 cm.drawSelection(), cm.dropCursor(),
                 cm.EditorState.allowMultipleSelections.of(true),

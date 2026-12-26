@@ -95,7 +95,7 @@
         return onceOnTheWay('file:' + path, async () => {
             if ((tab.modified || tab.pendingSave) && !await saveForRun(instance, () => saveTabWithActions(instance, tab), [tab])) return null;
             // Which folder the file is run in depends on its project.
-            if (!runWithInstance(instance, projectsAreRead)) await runWithInstance(instance, () => refreshProjects({ wait: true }));
+            await runWithInstance(instance, () => projectIsFound(path));
             if (!stillMayRun(instance, ask) || !instance.openTabs.includes(tab) || tab.path !== path) return null;
             return runWithInstance(instance, () => {
                 const spec = currentFileRun(tab);

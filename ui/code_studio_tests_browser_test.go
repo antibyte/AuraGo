@@ -370,7 +370,10 @@ func TestCodeStudioTestRunEndsBrowser(t *testing.T) {
 		await csInner('runTests')({project});
 		await lab.over();
 		const runs=lab.book().model.stateOf(lab.node('TestBeta'));
-		return {ok:early[0]&&!early[1]&&runs==='passed'&&lab.stands('TestCount')==='none',early,runs,c:lab.counts()};
+		// What was run just now stays in front, not the trouble of another project from before.
+		csInner('showTestResult')();await csFrame();
+		const shown=csState().testResults.shown, own=csInner('testRunKey')([...lab.book().last.values()].find(record=>record.key.includes('beta')));
+		return {ok:early[0]&&!early[1]&&runs==='passed'&&lab.stands('TestCount')==='none'&&shown===own,early,runs,shown,own,c:lab.counts()};
 	}`)
 	d.step("no browser errors", `()=>({ok:window.fixtureErrors.length===0,errors:window.fixtureErrors})`)
 }

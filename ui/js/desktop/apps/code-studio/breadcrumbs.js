@@ -48,7 +48,7 @@
         if (item.kind === 'more') {
             button.textContent = '…';
             button.dataset.bcMore = '';
-            button.title = tr('codeStudio.crumbsHidden', 'Folders in front');
+            button.title = tr('codeStudio.crumbsHidden', 'Parent folders');
             button.setAttribute('aria-label', button.title);
         }
         return part;

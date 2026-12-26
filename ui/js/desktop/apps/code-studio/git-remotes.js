@@ -138,7 +138,7 @@
         };
         const remove = async item => {
             const text = tr('codeStudio.gitRemoteRemoveAsk', 'Remove {{name}}? Its branches disappear from this repository. On the server everything stays.', { name: item.name });
-            if (await confirmValue(text, { confirmLabel: tr('codeStudio.gitRemoteRemove', 'Remove') }) && view.box.isConnected) await change(tr('codeStudio.gitRemoteRemoving', 'Removing the server'), { action: 'remove', name: item.name });
+            if (await confirmValue(text, { confirmLabel: tr('codeStudio.gitRemoteRemove', 'Remove') }) && view.box.isConnected) await change(tr('codeStudio.gitRemoteRemoving', 'Removing the remote'), { action: 'remove', name: item.name });
         };
         return openGitListDialog({
             title: tr('codeStudio.gitRemotes', 'Remotes'), label: tr('codeStudio.gitRemotes', 'Remotes'),
@@ -180,7 +180,7 @@
                     const remote = { name: field('name').value.trim(), url: field('url').value.trim() };
                     const fresh = !edited;
                     if (!remote.name || !remote.url) return;
-                    const label = fresh ? tr('codeStudio.gitRemoteAdding', 'Adding the server') : tr('codeStudio.gitRemoteSaving', 'Saving the address');
+                    const label = fresh ? tr('codeStudio.gitRemoteAdding', 'Adding the remote') : tr('codeStudio.gitRemoteSaving', 'Saving the address');
                     if (await change(label, { action: fresh ? 'add' : 'set-url', ...remote })) flashStatus(fresh ? tr('codeStudio.gitRemoteAdded', '{{name}} added', { name: remote.name }) : tr('codeStudio.gitRemoteSaved', 'Address saved'), 4000);
                 }));
             }

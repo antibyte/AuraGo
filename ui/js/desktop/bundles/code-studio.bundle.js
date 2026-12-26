@@ -7358,8 +7358,8 @@
         ai_no_branch: () => tr('codeStudio.aiError_ai_no_branch', 'You are on no branch.'),
         invalid_attachment: () => tr('codeStudio.aiError_invalid_attachment', 'Something of this cannot be sent along. Take it out and try again.'),
         attachments_too_large: () => tr('codeStudio.aiError_attachments_too_large', 'That is too much to send along. Take something out.'),
-        invalid_mode: () => tr('codeStudio.aiError_resend', 'The task did not fit any more. Send it again.'),
-        invalid_conversation: () => tr('codeStudio.aiError_resend', 'The task did not fit any more. Send it again.'),
+        invalid_mode: () => tr('codeStudio.aiError_resend', 'The task was no longer valid. Send it again.'),
+        invalid_conversation: () => tr('codeStudio.aiError_resend', 'The task was no longer valid. Send it again.'),
         turn_failed: () => tr('codeStudio.aiError_turn_failed', 'The task broke off. What happened until then is above.'),
         turn_timeout: () => tr('codeStudio.aiError_turn_timeout', 'The task took too long and was ended. What happened until then is above.'),
         restore_running: () => tr('codeStudio.aiError_restore_running', 'Files of this workspace are being reset. Send the task again after that.'),
@@ -7375,7 +7375,7 @@
         checkpoint_unavailable: () => tr('codeStudio.checkpointError_checkpoint_unavailable', 'The state before the task could not be kept.'),
         checkpoint_failed: () => tr('codeStudio.checkpointError_checkpoint_failed', 'AuraGo could not read or write the kept states. Its log names the reason.'),
         checkpoint_not_found: () => tr('codeStudio.checkpointError_checkpoint_not_found', 'This state has expired.'),
-        checkpoint_used: () => tr('codeStudio.aiError_resend', 'The task did not fit any more. Send it again.'),
+        checkpoint_used: () => tr('codeStudio.aiError_resend', 'The task was no longer valid. Send it again.'),
         checkpoint_running: () => tr('codeStudio.checkpointError_checkpoint_running', 'Aura is still working on this.'),
         agent_working: () => tr('codeStudio.checkpointError_agent_working', 'Aura is working in this workspace. You can reset when the task is done.'),
         checkpoint_stale: () => tr('codeStudio.checkpointError_checkpoint_stale', 'Files were changed since then, so nothing was reset.'),
@@ -11542,7 +11542,7 @@
         if (item.kind === 'more') {
             button.textContent = '…';
             button.dataset.bcMore = '';
-            button.title = tr('codeStudio.crumbsHidden', 'Folders in front');
+            button.title = tr('codeStudio.crumbsHidden', 'Parent folders');
             button.setAttribute('aria-label', button.title);
         }
         return part;
@@ -13123,7 +13123,7 @@
             mounted.extensions,
             cm.highlightActiveLineGutter && cm.highlightActiveLineGutter(),
             cm.highlightSpecialChars && specialCharMarks(cm),
-            cm.tooltips && cm.tooltips({ parent: editorTooltipLayer(), position: 'fixed', tooltipSpace: editorTooltipSpace }),
+            cm.tooltips && cm.tooltips({ parent: editorTooltipLayer(), position: 'fixed', tooltipSpace: bind(editorTooltipSpace) }),
             wrapIndentExtension(cm),
             cm.drawSelection && cm.drawSelection(),
             cm.dropCursor && cm.dropCursor(),
@@ -13258,10 +13258,12 @@
         return instance.tooltipLayer;
     }
 
-    // The part of the screen they may use: like menus, not at the edge and not below the keyboard of a phone.
-    function editorTooltipSpace() {
+    // The part of the screen they may use: like menus, not at the edge and not below the keyboard of a phone. The bar at a selection
+    // keeps its place, so they go to the other side of the line.
+    function editorTooltipSpace(view) {
         const { offsetLeft: left, offsetTop: top, width, height } = window.visualViewport || { offsetLeft: 0, offsetTop: 0, width: window.innerWidth, height: window.innerHeight };
-        return { left: left + OVERLAY_MARGIN, top: top + OVERLAY_MARGIN, right: left + width - OVERLAY_MARGIN, bottom: top + height - OVERLAY_MARGIN };
+        const space = { left: left + OVERLAY_MARGIN, top: top + OVERLAY_MARGIN, right: left + width - OVERLAY_MARGIN, bottom: top + height - OVERLAY_MARGIN };
+        return { ...space, ...besideSelectionBar(view, space) };
     }
 
     // What CodeMirror itself shows or says to a screen reader.
@@ -25328,7 +25330,7 @@
         return openStudioDialog({
             role: 'alertdialog', className: 'cs-ask cs-taken', cancelValue: { id: 'cancel' },
             markup: `<h2 class="cs-ask-title" data-dialog-title>${esc(tr('codeStudio.takenTitle', '{{name}} is already in {{folder}}', vars))}</h2>
-                <dl class="cs-taken-facts"><div><dt>${esc(tr('codeStudio.takenOld', 'There now'))}</dt><dd>${esc(facts(old))}</dd></div><div><dt>${esc(tr('codeStudio.takenNew', 'New'))}</dt><dd>${esc(facts(item))}</dd></div></dl>
+                <dl class="cs-taken-facts"><div><dt>${esc(tr('codeStudio.takenOld', 'Already there'))}</dt><dd>${esc(facts(old))}</dd></div><div><dt>${esc(tr('codeStudio.takenNew', 'New'))}</dt><dd>${esc(facts(item))}</dd></div></dl>
                 ${text ? `<p data-dialog-text>${esc(text)}</p>` : ''}
                 ${left ? `<label class="cs-taken-all"><input type="checkbox"><span>${esc(left === 1 ? tr('codeStudio.takenAllOne', 'Do the same with the other name that is taken') : tr('codeStudio.takenAll', 'Do the same with the other {{count}} names that are taken', { count: formatNumber(left) }))}</span></label>` : ''}
                 <div class="cs-modal-actions">${button('cancel', ' is-ghost', tr('desktop.cancel', 'Cancel'))}${replaceable ? button('replace', ' is-danger', tr('codeStudio.takenReplace', 'Replace')) : ''}${button('skip', '', tr('codeStudio.takenSkip', 'Skip'))}${button('keep', ' is-primary', tr('codeStudio.takenKeep', 'Keep both'))}</div>`,
@@ -34032,7 +34034,7 @@
         };
         const remove = async item => {
             const text = tr('codeStudio.gitRemoteRemoveAsk', 'Remove {{name}}? Its branches disappear from this repository. On the server everything stays.', { name: item.name });
-            if (await confirmValue(text, { confirmLabel: tr('codeStudio.gitRemoteRemove', 'Remove') }) && view.box.isConnected) await change(tr('codeStudio.gitRemoteRemoving', 'Removing the server'), { action: 'remove', name: item.name });
+            if (await confirmValue(text, { confirmLabel: tr('codeStudio.gitRemoteRemove', 'Remove') }) && view.box.isConnected) await change(tr('codeStudio.gitRemoteRemoving', 'Removing the remote'), { action: 'remove', name: item.name });
         };
         return openGitListDialog({
             title: tr('codeStudio.gitRemotes', 'Remotes'), label: tr('codeStudio.gitRemotes', 'Remotes'),
@@ -34074,7 +34076,7 @@
                     const remote = { name: field('name').value.trim(), url: field('url').value.trim() };
                     const fresh = !edited;
                     if (!remote.name || !remote.url) return;
-                    const label = fresh ? tr('codeStudio.gitRemoteAdding', 'Adding the server') : tr('codeStudio.gitRemoteSaving', 'Saving the address');
+                    const label = fresh ? tr('codeStudio.gitRemoteAdding', 'Adding the remote') : tr('codeStudio.gitRemoteSaving', 'Saving the address');
                     if (await change(label, { action: fresh ? 'add' : 'set-url', ...remote })) flashStatus(fresh ? tr('codeStudio.gitRemoteAdded', '{{name}} added', { name: remote.name }) : tr('codeStudio.gitRemoteSaved', 'Address saved'), 4000);
                 }));
             }
@@ -41080,7 +41082,7 @@
                 mounted.extensions,
                 isNew ? editorMarkExtensions(cm) : [],
                 specialCharMarks(cm), edgeMarks(cm, ({ contentDOM }) => contentDOM.querySelectorAll('.cs-diff-add, .cs-diff-del, .cs-peek-row')),
-                cm.tooltips({ parent: editorTooltipLayer(), position: 'fixed', tooltipSpace: editorTooltipSpace }),
+                cm.tooltips({ parent: editorTooltipLayer(), position: 'fixed', tooltipSpace: bind(editorTooltipSpace) }),
                 wrapIndentExtension(cm),
                 cm.drawSelection(), cm.dropCursor(),
                 cm.EditorState.allowMultipleSelections.of(true),
@@ -62686,8 +62688,8 @@
     // search of commands, so nobody needs the bar, and it never takes the keyboard. When and where it shows is in
     // selection-bar-model.js, how it floats in floating-bar.js.
     //
-    // state.selectionBar: { bar, end, timer, scrolled, down, waits }. down: a button of the mouse is held; waits: with a new
-    // selection. timer and scrolled bring the bar, end() ends what listens for it.
+    // state.selectionBar: { bar, view, end, timer, scrolled, down, waits, pointer }. down: a button of the mouse is held; waits: with
+    // a new selection. timer and scrolled bring the bar, end() ends what listens for it. pointer: how high the mouse is in the window.
 
     const SELECTION_BAR = window.CodeStudioSelectionBarModel;
     const BAR_AFTER_POINTER_MS = 350;
@@ -62782,7 +62784,7 @@
     /* ---- When it shows ---- */
 
     function selectionBarMemory() {
-        return state.selectionBar || (state.selectionBar = { bar: null, end: null, timer: 0, scrolled: 0, down: false, waits: false });
+        return state.selectionBar || (state.selectionBar = { bar: null, view: null, end: null, timer: 0, scrolled: 0, down: false, waits: false, pointer: 0 });
     }
 
     function planSelectionBar(tab, view, wait) {
@@ -62822,6 +62824,9 @@
         if (!tasks.length) return;
         const problems = problemsOfSelection(target).length;
         const touch = matchMedia('(pointer: coarse)').matches;
+        // What the mouse has brought up over the word lies where the bar goes. It comes back beside it.
+        view.dispatch({ effects: state.cmModule.closeHoverTooltips });
+        memory.view = view;
         memory.bar = openFloatingBar(view, {
             className: 'cs-selection-bar', wide: touch, label: tr('codeStudio.barLabel', 'What Aura can do with the selection'), place: size => placeSelectionBar(target, size, touch),
             items: tasks.map(task => {
@@ -62862,7 +62867,7 @@
         const { bar, end } = memory;
         clearTimeout(memory.timer);
         clearTimeout(memory.scrolled);
-        Object.assign(memory, { bar: null, end: null, timer: 0, scrolled: 0 });
+        Object.assign(memory, { bar: null, view: null, end: null, timer: 0, scrolled: 0 });
         if (!bar) return false;
         end();
         bar.close();
@@ -62893,6 +62898,14 @@
         return SELECTION_BAR.placeBar({ first, last: { ...last, left: begin.left }, pane, bar, dock, blocked: widget && !widget.hidden ? [widget.getBoundingClientRect()] : [] });
     }
 
+    // What is left of the space for hover boxes: the side of the bar on which the mouse is.
+    function besideSelectionBar(view, { top, bottom }) {
+        const memory = state && state.selectionBar;
+        if (!memory || !memory.bar || memory.view !== view || 'away' in memory.bar.element.dataset) return null;
+        const box = memory.bar.element.getBoundingClientRect();
+        return memory.pointer < box.top ? { bottom: Math.min(bottom, box.top) } : { top: Math.max(top, box.bottom) };
+    }
+
     /* ---- The editor ---- */
 
     registerEditorExtension('selection-bar', {
@@ -62902,6 +62915,7 @@
             // Escape takes only the bar away. It comes back with another selection.
             cm.Prec.high(cm.keymap.of([{ key: 'Escape', run: bind(() => closeSelectionBar()) }])),
             cm.EditorView.domEventHandlers({
+                mousemove: bind(event => { selectionBarMemory().pointer = event.clientY; }),
                 pointerdown: bind((event, view) => {
                     const memory = selectionBarMemory();
                     closeSelectionBar();
@@ -68612,6 +68626,7 @@ chmod +x "$file"
     //                                changed; without it a moment later, because several files often change together
     //   activeProject()              the one of the file in front, else of the chosen start entry, else the only one, else null
     //   projectOfPath(path)          the one a file of the workspace belongs to, or null
+    //   projectIsFound(path)         resolves when that is certain: also for a folder that another program has made meanwhile
     //   runConfigOf(dir)             the own start entries of a folder: { path, entries, problems, config, sha }, see run-config.js.
     //                                sha is null while there is no such file
     //   event 'projects'             after a change
@@ -68642,6 +68657,24 @@ chmod +x "$file"
     function projectsAreRead() { return !!projectBook().projects; }
 
     function projectOfPath(path) { return PROJECTS.projectOf(codeStudioDesktopPath(path), studioProjects()); }
+
+    // The folders above a file without a project of its own are looked at, because no list knows what was made elsewhere.
+    async function projectIsFound(path) {
+        const instance = state;
+        const ask = requestsOf(instance);
+        const again = () => runWithInstance(instance, () => refreshProjects({ wait: true }));
+        if (!projectsAreRead()) return again();
+        const project = projectOfPath(path);
+        if (project && project.dir) return null;
+        const folders = [];
+        for (let dir = parentPath(path); dir !== WORKSPACE_ROOT; dir = parentPath(dir)) folders.push(codeStudioDesktopPath(dir));
+        let found = false;
+        await treeInParallel(folders, () => ask.here() && !found, async dir => {
+            const entries = await readProjectFolder(ask, dir);
+            if (entries && entries.some(entry => entry.type !== 'directory' && PROJECTS.isProjectFile(entry.path))) found = true;
+        }, PROJECT_READS).catch(() => { /* Then what is known has to do. */ });
+        return found && ask.here() ? again() : null;
+    }
 
     function activeProject() {
         const tab = activeTab();
@@ -69972,7 +70005,7 @@ chmod +x "$file"
         return onceOnTheWay('file:' + path, async () => {
             if ((tab.modified || tab.pendingSave) && !await saveForRun(instance, () => saveTabWithActions(instance, tab), [tab])) return null;
             // Which folder the file is run in depends on its project.
-            if (!runWithInstance(instance, projectsAreRead)) await runWithInstance(instance, () => refreshProjects({ wait: true }));
+            await runWithInstance(instance, () => projectIsFound(path));
             if (!stillMayRun(instance, ask) || !instance.openTabs.includes(tab) || tab.path !== path) return null;
             return runWithInstance(instance, () => {
                 const spec = currentFileRun(tab);
@@ -70464,6 +70497,8 @@ chmod +x "$file"
         });
         if (!menu.handle) return null;
         instance.runMenu = menu;
+        // A folder that another program has made meanwhile comes in while the menu is open.
+        lookAtProjectsSoon();
         // A time that goes on is written anew while it is looked at.
         menu.timer = setInterval(bindInstance(instance, () => { if (activeRuns().length && !document.hidden) drawRunMenu(menu); }), 1000);
         const chosen = menu.list.querySelector('[aria-current="true"]');
@@ -77194,6 +77229,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         // They wait from now on, so the click is seen at once.
         const records = wish.records = requests.map(({ owner, scope, name }) => newTestRecord(book, owner, scope, { name, isSave }));
         if (!isSave) book.turn += 1;    // What was chosen belongs to the results before.
+        records.forEach(record => { record.turn = book.turn; });
         showTests(book.id);
         // Behind the click: with thousands of tests the one is as much work as the other.
         if (reveal) runWithInstance(instance, () => setTimeout(bind(() => showView('test-results'))));
@@ -78198,7 +78234,8 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     //   showTestResult(key, { focus })   opens it with this one: the key of a node or a notice of the model, or testRunKey(). As it
     //                                    was without a key. The keyboard stays where it is, unless focus says so
     //   testRunKey(record)               stands for the run itself, with its whole output
-    // Until somebody chooses something it follows the tests: the output while they run, then the first one that failed.
+    // Until somebody chooses something it follows the tests: the output while they run, then the first one of them that failed, else
+    // the run that ended last.
 
     function testRunKey({ key }) { return `${key}\nrun`; }
 
@@ -78224,11 +78261,12 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     function testResultItems() {
         const { model } = testBook();
         const { result } = testChoice();
+        // of: the run it belongs to.
         const items = shownTestRecords().flatMap(record => [
             { key: testRunKey(record), kind: 'run', record },
             ...model.notices(record.key).filter(notice => TEST_NOTICES.TROUBLE.includes(notice.code)).map(notice => ({ key: notice.key, kind: 'notice', notice, record: notice.run })),
             ...model.failed(record.key).map(node => ({ key: node.key, kind: 'test', node }))
-        ]);
+        ].map(item => ({ ...item, of: record })));
         // A test that was chosen stays, also when it has not failed.
         const chosen = result && !items.some(item => item.key === result) ? model.node(result) : null;
         return chosen && ['test', 'group'].includes(chosen.kind) ? [...items, { key: result, kind: 'test', node: chosen }] : items;
@@ -78239,7 +78277,9 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const { turn } = testBook();
         if (choice.turn !== turn) Object.assign(choice, { turn, result: choice.keeps || '', page: choice.keeps ? 'page' : 'list', keeps: '' });
         const running = items.find(item => item.kind === 'run' && !item.record.isOver && !item.record.isQuiet && !item.record.isSave);
-        return items.find(item => item.key === choice.result) || running || items.find(item => item.kind !== 'run' && !(item.notice && TEST_NOTICES.isSoft(item.notice))) || items[0] || null;
+        const outcome = some => some.find(item => item.kind !== 'run' && !(item.notice && TEST_NOTICES.isSoft(item.notice)))
+            || some.reduce((newest, item) => (!newest || item.of.order > newest.of.order ? item : newest), null);
+        return items.find(item => item.key === choice.result) || running || outcome(items.filter(item => item.of && item.of.turn === turn)) || outcome(items.filter(item => item.of)) || items[0] || null;
     }
 
     registerView({
@@ -94896,7 +94936,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         ['search', () => tr('codeStudio.searchFiles', 'Search in Files'), { icon: 'search', shortcut: 'Ctrl+Shift+F', run: () => toggleSearch() }],
         ['format-document', () => tr('codeStudio.formatDocument', 'Format Document'), { icon: 'format', shortcut: 'Shift+Alt+F', writes: true, needsFile: true, run: () => formatActiveDocument() }],
         ['toggle-comment', () => tr('codeStudio.toggleComment', 'Toggle Line Comment'), editorCommand('toggleComment', { icon: 'comment', shortcut: 'Ctrl+/' })],
-        ['select-next-occurrence', () => tr('codeStudio.selectNextOccurrence', 'Add Selection to Next Match'), editorCommand('selectNextOccurrence', { icon: 'next-match', shortcut: 'Ctrl+D', writes: false })],
+        ['select-next-occurrence', () => tr('codeStudio.selectNextOccurrence', 'Add Next Match to Selection'), editorCommand('selectNextOccurrence', { icon: 'next-match', shortcut: 'Ctrl+D', writes: false })],
         ['move-line-up', () => tr('codeStudio.moveLineUp', 'Move Line Up'), editorCommand('moveLineUp', { icon: 'change-previous', shortcut: 'Alt+Up' })],
         ['move-line-down', () => tr('codeStudio.moveLineDown', 'Move Line Down'), editorCommand('moveLineDown', { icon: 'change-next', shortcut: 'Alt+Down' })],
         ['copy-line-up', () => tr('codeStudio.copyLineUp', 'Copy Line Up'), editorCommand('copyLineUp', { icon: 'duplicate', shortcut: 'Shift+Alt+Up' })],
