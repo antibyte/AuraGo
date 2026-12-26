@@ -5630,7 +5630,7 @@ html[data-darksun="flare"][data-theme="dark-sun"] .chat-robot-mascot {
 [data-theme="papyrus"] .is-hidden { display: none !important; }
 
 /* What stands on lapis is written in ivory. */
-[data-theme="papyrus"] :is(.app-header, .radial-menu, .bubble.user) { --papy-ink: #fbeecb; --papy-ink-soft: #cfd9ef; --papy-warm: #f2c25a; --papy-line: rgba(250, 222, 150, 0.30); --papy-hover: rgba(250, 222, 150, 0.16); --papy-press: rgba(250, 222, 150, 0.26); --papy-strong: #fff; --text-primary: #fbeecb; --text-secondary: #cfd9ef; }
+[data-theme="papyrus"] :is(.app-header, .radial-trigger, .bubble.user) { --papy-ink: #fbeecb; --papy-ink-soft: #cfd9ef; --papy-warm: #f2c25a; --papy-line: rgba(250, 222, 150, 0.30); --papy-hover: rgba(250, 222, 150, 0.16); --papy-press: rgba(250, 222, 150, 0.26); --papy-strong: #fff; --text-primary: #fbeecb; --text-secondary: #cfd9ef; }
 [data-theme="papyrus"] :is(.chat-theme-dropdown, .personality-dropdown, .mood-panel, .chat-soundscape-panel) { --papy-ink: #2a190e; --papy-ink-soft: #5d4027; --papy-warm: #98301c; --papy-line: rgba(116, 62, 22, 0.26); --papy-hover: rgba(172, 104, 34, 0.17); --papy-press: rgba(172, 104, 34, 0.28); --papy-strong: #1d0f06; --text-primary: #2a190e; --text-secondary: #5d4027; color: #2a190e; }
 
 /* ── Header: a wall of lapis with a border of painted blocks ───────────────── */
