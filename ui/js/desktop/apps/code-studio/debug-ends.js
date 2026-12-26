@@ -1,18 +1,18 @@
 /* How a debugged program can end, what that means and what makes sense next.
-     endOf(facts) -> end          { kind, code, tone, next, tool, refused, detail, output, exitCode, ran }
+     endOf(facts) -> end          { kind, code, tone, next, tool, refused, detail, output, exitCode, crashed, ran }
        facts   close    { code, reason, cause } of the root socket. cause: a code of the page, when it knows more than the browser
                ran      did the program run? started: has the adapter said that it started it, or that it has ended?
                wish     'stop' when the user has ended it
                refusal  { text, code } of the launch, or null
                notices  [{ code, data, text }], what the bridge has said about the session, the newest last
-               adapter, output (what was written before the program ran), exitCode
-       kind    'exit'     it has ended by itself, with exitCode or null when nobody knows it
+               adapter, output (what was written before the program ran), exitCode, crashed
+       kind    'exit'     it has ended by itself, with exitCode or null when nobody knows it, and crashed when its last words say so
                'stopped'  the user has ended it
                'failed'   it never ran
                'lost'     it ran, and something else has ended it
        code    '' for an ordinary end
        next    what to offer, the first one first: the names of runActionText(), and 'run' without the debugger, 'workspace' start
-               it, 'programs' the ones that are being debugged, 'problems' the first error, 'install' the debugger, 'reload' the page
+               it, 'programs' end one of the others first, 'problems' the first error, 'install' the debugger, 'reload' the page
      endLabel(end) -> { key, text, vars } or null for an ordinary end. Where another part has the sentence, { general, code }:
                                   general is 'errors' for errorText() or 'workspace' for workspaceErrorText()
      noticeLabel(code) -> label or null    for a notice of the bridge while the program goes on
@@ -32,7 +32,7 @@
     const TEXTS = {
         debugger_missing: '{{tool}} is not installed in this workspace. Without it, programs of this language cannot be debugged.',
         debugger_folder_unsafe: '{{tool}} is installed on this computer, but other people could have changed it there. Code Studio does not start it.',
-        debugger_limit: 'Too many programs are being debugged. End one and try again.',
+        debugger_limit: 'At most two programs of a workspace can be debugged at the same time, and four in all. End one of them first.',
         debugger_processes: 'The debugger is connected to eight processes of this program. The others run without it.',
         debugger_start_failed: 'The debugger could not be started.',
         debugger_launch_failed: 'The debugger could not start the program. The output says why.',
@@ -198,10 +198,10 @@
     const ABOUT_ACCESS = [1012, 4401, 4403];
 
     function endOf(facts) {
-        const { close, ran = false, started = false, wish = '', refusal = null, notices = [], adapter = '', output = '', exitCode = null } = facts;
+        const { close, ran = false, started = false, wish = '', refusal = null, notices = [], adapter = '', output = '', exitCode = null, crashed = false } = facts;
         const result = (kind, code, more = {}) => {
             const rule = Object.hasOwn(ENDS, code) ? ENDS[code] : ENDS.unexplained;
-            return { kind, code, tone: rule.tone, next: rule.next, tool: '', refused: null, detail: '', output: kind === 'failed' ? output : '', exitCode: null, ran, ...more };
+            return { kind, code, tone: rule.tone, next: rule.next, tool: '', refused: null, detail: '', output: kind === 'failed' ? output : '', exitCode: null, crashed: false, ran, ...more };
         };
         if (wish === 'stop') return result('stopped', '', { tone: 'info', next: ['again'] });
         const blocked = notices.some(notice => notice.code === 'debugger_ptrace_blocked');
@@ -214,8 +214,8 @@
         const kind = ran || started ? 'lost' : 'failed';
         if (close.code === 1000) {
             if (!ran && !started) return result('failed', said ? said.code : 'debugger_launch_failed');
-            const good = exitCode === null || exitCode === 0;
-            return result('exit', '', { tone: good ? 'info' : 'warning', next: good ? ['again'] : ['again', 'fix'], exitCode });
+            const good = exitCode === null ? !crashed : exitCode === 0;
+            return result('exit', '', { tone: good ? 'info' : 'warning', next: good ? ['again'] : ['again', 'fix'], exitCode, crashed: crashed && !good });
         }
         if (close.cause) return result(kind, close.cause, { detail: close.reason || '' });
         if (said && !ABOUT_ACCESS.includes(close.code)) {

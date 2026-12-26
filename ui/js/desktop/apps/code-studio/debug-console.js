@@ -57,7 +57,7 @@
             // Why it has ended is said at its end.
             const words = debugNoticeText(item.code) || (Object.hasOwn(DEBUG_ENDS.TEXTS, item.code) ? '' : item.text.trim());
             if (words) DEBUG_BOOK.addLine(book, 'own', { text: words, tone: 'warning' });
-        } else if (!DEBUG_BOOK.isFarewell(item)) DEBUG_BOOK.addOutput(book, item.ref > 0 ? { ...item, program } : item);
+        } else if (!DEBUG_BOOK.isFarewell(item) && !DAP_ADAPTERS.isChatter(program.adapter, { category: item.category, output: item.text })) DEBUG_BOOK.addOutput(book, item.ref > 0 ? { ...item, program } : item);
         listenForDebugQuestion(page);
         drawDebugConsoleSoon();
     }

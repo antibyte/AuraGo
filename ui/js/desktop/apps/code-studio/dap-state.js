@@ -51,7 +51,7 @@
     // What belongs to one start and not to the program.
     const fresh = () => ({
         sessions: [], focus: STOPS.NOBODY, stop: null, stops: 0, viewed: '', looking: false, frameIndex: 0, press: null, pausing: false,
-        ran: false, started: false, wish: '', refusal: null, notices: [], output: '', exitCode: null, end: null, endedAt: 0, note: '',
+        ran: false, started: false, wish: '', refusal: null, notices: [], output: '', exitCode: null, crashed: false, end: null, endedAt: 0, note: '',
         leftAt: 0, retried: false, retryAt: Infinity, full: false, past: {}
     });
 
@@ -251,7 +251,7 @@
 
     function conclude(work, close, byUs = false) {
         const { p } = work;
-        const facts = { ran: p.ran, started: p.started, refusal: p.refusal, notices: p.notices, adapter: p.adapter, output: p.output, exitCode: p.exitCode };
+        const facts = { ran: p.ran, started: p.started, refusal: p.refusal, notices: p.notices, adapter: p.adapter, output: p.output, exitCode: p.exitCode, crashed: p.crashed };
         const end = ENDS.endOf({ ...facts, close: byUs ? { code: 1000 } : close, wish: p.wish === 'restart' ? '' : p.wish });
         Object.assign(p, { focus: STOPS.NOBODY, stop: null, viewed: '', looking: false, press: null, pausing: false });
         if (p.wish === 'restart' && (byUs || GOES_ON.includes(end.code))) {
@@ -420,7 +420,7 @@
             if (!session.parent) {
                 if (item.code) work.p.notices = [...work.p.notices, { code: item.code, data: item.data, text: item.text }].slice(-NOTICES);
                 if (!work.p.ran && ['stderr', 'important'].includes(item.category)) work.p.output = (work.p.output + item.text).slice(0, OUTPUT);
-                if (work.p.exitCode === null) work.p.exitCode = ADAPTERS.exitCodeOf(work.p.adapter, body);
+                Object.assign(work.p, ADAPTERS.endSaidBy(work.p.adapter, body));
             }
             effect(work, 'output', { item });
         },

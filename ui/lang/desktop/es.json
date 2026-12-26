@@ -2275,7 +2275,6 @@
   "codeStudio.debugSetValue": "Cambiar valor",
   "codeStudio.debugShow": "Depuración",
   "codeStudio.debugShowPlace": "Mostrar la línea",
-  "codeStudio.debugShowPrograms": "Mostrar los programas",
   "codeStudio.debugShowValue": "Mostrar el valor",
   "codeStudio.debugStack": "Pila de llamadas",
   "codeStudio.debugStart": "Depurar",

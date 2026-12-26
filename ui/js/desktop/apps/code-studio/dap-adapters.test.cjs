@@ -84,11 +84,30 @@ test('the abilities that are assumed are those of the recordings', () => {
     });
 });
 
-test('only Delve itself can name the exit code', () => {
-    assert.equal(ADAPTERS.exitCodeOf('go', { category: 'console', output: 'Process 12 has exited with status 2\n' }), 2);
-    assert.equal(ADAPTERS.exitCodeOf('go', { category: 'stdout', output: 'Process 12 has exited with status 2\n' }), null);
-    assert.equal(ADAPTERS.exitCodeOf('node', { category: 'console', output: 'Process 12 has exited with status 2\n' }), null);
-    assert.equal(ADAPTERS.exitCodeOf('go', { category: 'console', output: 'x\nProcess 12 has exited with status 2\n' }), null);
+test('what is said about the end', () => {
+    const says = (adapter, category, output) => { const said = ADAPTERS.endSaidBy(adapter, { category, output }); return said && plain(said); };
+    assert.deepEqual(says('go', 'console', 'Process 12 has exited with status 2\n'), { exitCode: 2 });
+    assert.equal(says('go', 'stdout', 'Process 12 has exited with status 2\n'), null);
+    assert.equal(says('go', 'console', 'x\nProcess 12 has exited with status 2\n'), null);
+    assert.equal(says('node', 'console', 'Process 12 has exited with status 2\n'), null);
+    assert.equal(says('python', 'stderr', 'Process exited with code 3\r\n'), null);
+    // Where the program writes too, only the last word counts.
+    assert.deepEqual(says('node', 'stderr', 'Process exited with code 3\r\n'), { exitCode: 3 });
+    assert.deepEqual(says('node', 'stderr', 'TypeError: late\n    at a.js:3:1\n\nNode.js v22.23.5\n'), { exitCode: null, crashed: true });
+    assert.deepEqual(says('node', 'stderr', 'Runs with Node.js v22.23.5\n'), { exitCode: null, crashed: false });
+    assert.deepEqual(says('node', 'stdout', 'Node.js v22.23.5\n'), { exitCode: null, crashed: false });
+    assert.equal(says('node', 'stderr', 'Waiting for the debugger to disconnect...\n'), null);
+});
+
+test('what a debugger says about itself is left out, and nothing that a program could mean', () => {
+    const isLeftOut = (adapter, category, output) => ADAPTERS.isChatter(adapter, { category, output });
+    assert.equal(isLeftOut('go', 'console', "Type 'dlv help' for list of commands.\n"), true);
+    assert.equal(isLeftOut('go', 'console', 'Detaching and terminating target process\n'), true);
+    assert.equal(isLeftOut('go', 'console', 'Building /workspace/orbit\n'), false);
+    assert.equal(isLeftOut('go', 'stdout', 'Detaching\n'), false);
+    assert.equal(isLeftOut('node', 'stderr', 'Debugger attached.\n'), true);
+    assert.equal(isLeftOut('node', 'stderr', 'Debugger attached.\nand more\n'), false);
+    assert.equal(isLeftOut('python', 'stderr', 'Debugger attached.\n'), false);
 });
 
 test('values lose what they repeat, and nothing else', () => {

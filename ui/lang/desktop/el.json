@@ -2275,7 +2275,6 @@
   "codeStudio.debugSetValue": "Αλλαγή τιμής",
   "codeStudio.debugShow": "Debug",
   "codeStudio.debugShowPlace": "Εμφάνιση γραμμής",
-  "codeStudio.debugShowPrograms": "Εμφάνιση προγραμμάτων",
   "codeStudio.debugShowValue": "Εμφάνιση τιμής",
   "codeStudio.debugStack": "Στοίβα κλήσεων",
   "codeStudio.debugStart": "Debug",

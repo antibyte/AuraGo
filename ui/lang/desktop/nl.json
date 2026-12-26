@@ -2275,7 +2275,6 @@
   "codeStudio.debugSetValue": "Waarde wijzigen",
   "codeStudio.debugShow": "Debug",
   "codeStudio.debugShowPlace": "Regel tonen",
-  "codeStudio.debugShowPrograms": "Programma’s tonen",
   "codeStudio.debugShowValue": "Waarde tonen",
   "codeStudio.debugStack": "Aanroepstack",
   "codeStudio.debugStart": "Debuggen",

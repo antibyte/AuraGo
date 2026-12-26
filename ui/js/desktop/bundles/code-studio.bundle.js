@@ -84809,7 +84809,8 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
                                                 exceptionInfo }. Without capabilities what the adapter could do when it was recorded
      exceptionChoices(adapter, capabilities)    [{ filter, label, on, fixed }]; fixed cannot be switched off
      exceptionFilters(adapter, chosen, capabilities) -> [filter] for `setExceptionBreakpoints`
-     exitCodeOf(adapter, output)                the exit code that the body of an output event names, or null
+     endSaidBy(adapter, output)                 what the body of an output event says about the end: { exitCode, crashed }, or null
+     isChatter(adapter, output)                 a line of the debugger about itself that helps nobody
      isPackageManager(name)                     a process of js-debug that only starts the program behind it
      tidyValue(adapter, { value, type })        both without what they repeat. The original is never changed anywhere
      workspaceFileOf(source)                    the path of a file of the workspace, or ''. Only this function may decide that
@@ -84916,10 +84917,28 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     /* ---- What it says ---- */
 
-    // Only Delve says it itself, in the category that no program can write to. A line of the program could look the same.
-    function exitCodeOf(adapter, output) {
-        const found = adapter === 'go' && output && output.category === 'console' && /^Process \d+ has exited with status (-?\d+)\s*$/.exec(output.output || '');
-        return found ? Number(found[1]) : null;
+    const CHATTER = {
+        go: ['console', /^(?:Type 'dlv help' for list of commands\.|Detaching(?: and terminating target process)?)\n$/],
+        node: ['stderr', /^(?:Debugger attached\.|Waiting for the debugger to disconnect\.\.\.)\n$/]
+    };
+
+    function isChatter(adapter, output) {
+        const [category, lines] = Object.hasOwn(CHATTER, adapter) ? CHATTER[adapter] : [];
+        return !!output && !!category && output.category === category && lines.test(output.output || '');
+    }
+
+    // Delve says it in the category that no program can write to. js-debug says it where the program writes its errors, and nothing
+    // for the code 0 or when it has left too early. Node itself closes its words about an error that nothing catches with its
+    // version. So with Node only the last word counts: whatever comes after it takes that back.
+    function endSaidBy(adapter, output) {
+        const { category = '', output: text = '' } = output || {};
+        if (adapter === 'go') {
+            const found = category === 'console' && /^Process \d+ has exited with status (-?\d+)\s*$/.exec(text);
+            return found ? { exitCode: Number(found[1]) } : null;
+        }
+        if (adapter !== 'node' || !['stdout', 'stderr'].includes(category) || isChatter(adapter, output)) return null;
+        const found = category === 'stderr' && /^Process exited with code (\d+)\r\n$/.exec(text);
+        return found ? { exitCode: Number(found[1]) } : { exitCode: null, crashed: category === 'stderr' && /(?:^|\n)Node\.js v\d+\.\d+\.\d+\S*\n$/.test(text) };
     }
 
     // example.com/orbit/internal/store.Satellite is store.Satellite in the code and in the values of Delve.
@@ -84959,7 +84978,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     return {
         ADAPTERS: Object.keys(ADAPTERS), adapterInfo, helloArguments, launchArguments, isPackageManager, canDo, exceptionChoices, exceptionFilters,
-        exitCodeOf, tidyValue, workspaceFileOf, ownFrame
+        endSaidBy, isChatter, tidyValue, workspaceFileOf, ownFrame
     };
 });
 
@@ -85508,20 +85527,20 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 ;
 /* ui/js/desktop/apps/code-studio/debug-ends.js */
 /* How a debugged program can end, what that means and what makes sense next.
-     endOf(facts) -> end          { kind, code, tone, next, tool, refused, detail, output, exitCode, ran }
+     endOf(facts) -> end          { kind, code, tone, next, tool, refused, detail, output, exitCode, crashed, ran }
        facts   close    { code, reason, cause } of the root socket. cause: a code of the page, when it knows more than the browser
                ran      did the program run? started: has the adapter said that it started it, or that it has ended?
                wish     'stop' when the user has ended it
                refusal  { text, code } of the launch, or null
                notices  [{ code, data, text }], what the bridge has said about the session, the newest last
-               adapter, output (what was written before the program ran), exitCode
-       kind    'exit'     it has ended by itself, with exitCode or null when nobody knows it
+               adapter, output (what was written before the program ran), exitCode, crashed
+       kind    'exit'     it has ended by itself, with exitCode or null when nobody knows it, and crashed when its last words say so
                'stopped'  the user has ended it
                'failed'   it never ran
                'lost'     it ran, and something else has ended it
        code    '' for an ordinary end
        next    what to offer, the first one first: the names of runActionText(), and 'run' without the debugger, 'workspace' start
-               it, 'programs' the ones that are being debugged, 'problems' the first error, 'install' the debugger, 'reload' the page
+               it, 'programs' end one of the others first, 'problems' the first error, 'install' the debugger, 'reload' the page
      endLabel(end) -> { key, text, vars } or null for an ordinary end. Where another part has the sentence, { general, code }:
                                   general is 'errors' for errorText() or 'workspace' for workspaceErrorText()
      noticeLabel(code) -> label or null    for a notice of the bridge while the program goes on
@@ -85541,7 +85560,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     const TEXTS = {
         debugger_missing: '{{tool}} is not installed in this workspace. Without it, programs of this language cannot be debugged.',
         debugger_folder_unsafe: '{{tool}} is installed on this computer, but other people could have changed it there. Code Studio does not start it.',
-        debugger_limit: 'Too many programs are being debugged. End one and try again.',
+        debugger_limit: 'At most two programs of a workspace can be debugged at the same time, and four in all. End one of them first.',
         debugger_processes: 'The debugger is connected to eight processes of this program. The others run without it.',
         debugger_start_failed: 'The debugger could not be started.',
         debugger_launch_failed: 'The debugger could not start the program. The output says why.',
@@ -85707,10 +85726,10 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     const ABOUT_ACCESS = [1012, 4401, 4403];
 
     function endOf(facts) {
-        const { close, ran = false, started = false, wish = '', refusal = null, notices = [], adapter = '', output = '', exitCode = null } = facts;
+        const { close, ran = false, started = false, wish = '', refusal = null, notices = [], adapter = '', output = '', exitCode = null, crashed = false } = facts;
         const result = (kind, code, more = {}) => {
             const rule = Object.hasOwn(ENDS, code) ? ENDS[code] : ENDS.unexplained;
-            return { kind, code, tone: rule.tone, next: rule.next, tool: '', refused: null, detail: '', output: kind === 'failed' ? output : '', exitCode: null, ran, ...more };
+            return { kind, code, tone: rule.tone, next: rule.next, tool: '', refused: null, detail: '', output: kind === 'failed' ? output : '', exitCode: null, crashed: false, ran, ...more };
         };
         if (wish === 'stop') return result('stopped', '', { tone: 'info', next: ['again'] });
         const blocked = notices.some(notice => notice.code === 'debugger_ptrace_blocked');
@@ -85723,8 +85742,8 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const kind = ran || started ? 'lost' : 'failed';
         if (close.code === 1000) {
             if (!ran && !started) return result('failed', said ? said.code : 'debugger_launch_failed');
-            const good = exitCode === null || exitCode === 0;
-            return result('exit', '', { tone: good ? 'info' : 'warning', next: good ? ['again'] : ['again', 'fix'], exitCode });
+            const good = exitCode === null ? !crashed : exitCode === 0;
+            return result('exit', '', { tone: good ? 'info' : 'warning', next: good ? ['again'] : ['again', 'fix'], exitCode, crashed: crashed && !good });
         }
         if (close.cause) return result(kind, close.cause, { detail: close.reason || '' });
         if (said && !ABOUT_ACCESS.includes(close.code)) {
@@ -85806,7 +85825,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     // What belongs to one start and not to the program.
     const fresh = () => ({
         sessions: [], focus: STOPS.NOBODY, stop: null, stops: 0, viewed: '', looking: false, frameIndex: 0, press: null, pausing: false,
-        ran: false, started: false, wish: '', refusal: null, notices: [], output: '', exitCode: null, end: null, endedAt: 0, note: '',
+        ran: false, started: false, wish: '', refusal: null, notices: [], output: '', exitCode: null, crashed: false, end: null, endedAt: 0, note: '',
         leftAt: 0, retried: false, retryAt: Infinity, full: false, past: {}
     });
 
@@ -86006,7 +86025,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     function conclude(work, close, byUs = false) {
         const { p } = work;
-        const facts = { ran: p.ran, started: p.started, refusal: p.refusal, notices: p.notices, adapter: p.adapter, output: p.output, exitCode: p.exitCode };
+        const facts = { ran: p.ran, started: p.started, refusal: p.refusal, notices: p.notices, adapter: p.adapter, output: p.output, exitCode: p.exitCode, crashed: p.crashed };
         const end = ENDS.endOf({ ...facts, close: byUs ? { code: 1000 } : close, wish: p.wish === 'restart' ? '' : p.wish });
         Object.assign(p, { focus: STOPS.NOBODY, stop: null, viewed: '', looking: false, press: null, pausing: false });
         if (p.wish === 'restart' && (byUs || GOES_ON.includes(end.code))) {
@@ -86175,7 +86194,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             if (!session.parent) {
                 if (item.code) work.p.notices = [...work.p.notices, { code: item.code, data: item.data, text: item.text }].slice(-NOTICES);
                 if (!work.p.ran && ['stderr', 'important'].includes(item.category)) work.p.output = (work.p.output + item.text).slice(0, OUTPUT);
-                if (work.p.exitCode === null) work.p.exitCode = ADAPTERS.exitCodeOf(work.p.adapter, body);
+                Object.assign(work.p, ADAPTERS.endSaidBy(work.p.adapter, body));
             }
             effect(work, 'output', { item });
         },
@@ -90240,7 +90259,6 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     function debugActionText(id) {
         switch (id) {
             case 'run': return tr('codeStudio.debugRunWithout', 'Run without the debugger');
-            case 'programs': return tr('codeStudio.debugShowPrograms', 'Show the programs');
             case 'problems': return tr('codeStudio.debugFirstError', 'Go to the first error');
             case 'install': return tr('codeStudio.debugInstall', 'Install the debugger…');
             case 'workspace': return tr('codeStudio.debugStartWorkspace', 'Start the workspace');
@@ -93257,7 +93275,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         setAttribute(element, 'aria-setsize', row.size);
         setAttribute(element, 'aria-posinset', row.place);
         setAttribute(element, 'data-value', kind);
-        const label = kind === 'scope' ? debugScopeName(node.name) : shown.name;
+        const label = kind === 'scope' ? debugScopeName(node.name) : debugGroupName(node) || shown.name;
         setText(name, debugMark(label));
         setText(type, kind === 'value' ? debugMark(open && node.item ? shown.fullType : shown.type) : '');
         setText(text, debugMark(value.slice(0, 600)));
@@ -93276,6 +93294,18 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             Globals: () => tr('codeStudio.debugScopeGlobal', 'Global'), Arguments: () => tr('codeStudio.debugScopeArguments', 'Arguments'), Module: () => tr('codeStudio.debugScopeModule', 'Module')
         }[head.trim()];
         return [known ? known() : head.trim(), ...rest.map(part => part.trim())].join(': ');
+    }
+
+    // debugpy puts what Python has made itself into groups. They have no value and no type, unlike a key with such a name.
+    function debugGroupName({ item }) {
+        if (!item || item.value || item.type) return '';
+        switch (item.name) {
+            case 'special variables': return tr('codeStudio.debugGroupSpecial', 'Special variables');
+            case 'function variables': return tr('codeStudio.debugGroupFunctions', 'Functions');
+            case 'class variables': return tr('codeStudio.debugGroupClasses', 'Classes');
+            case 'protected variables': return tr('codeStudio.debugGroupProtected', 'Protected variables');
+            default: return '';
+        }
     }
 
     function drawDebugEye(tree, element, shown) {
@@ -94186,6 +94216,8 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     // { tone, busy, title, text, note, since, actions: [{ id, label, icon, primary, disabled, reason, run }], hint, rows: [{ id, icon, label, run }] }
     // or null when the values say everything.
     function debugCardOf(program, sheet) {
+        const { other } = roomFor(program) || {};
+        if (other) return { busy: true, title: program.label, text: tr('codeStudio.debugWaitsForEnd', 'Waiting until {{name}} has ended', { name: other.label }), actions: [] };
         if (state.debugPreparing) {
             return { busy: true, title: state.debugPreparing.label, text: tr('codeStudio.debugPreparing', 'Getting ready…'), actions: [commandAction('debug-stop', tr('desktop.cancel', 'Cancel'))] };
         }
@@ -94258,7 +94290,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     /* ---- Afterwards ---- */
 
-    function endedWell({ end }) { return !!end && end.kind === 'exit' && !end.exitCode; }
+    function endedWell({ end }) { return !!end && end.kind === 'exit' && !end.exitCode && !end.crashed; }
 
     // In words, for the card, the status bar and whoever hears it. With an error of the program its last words.
     function debugOverText(program, sheet) {
@@ -94273,6 +94305,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         if (end.kind === 'exit' && end.exitCode) {
             return time ? tr('codeStudio.debugExitAfter', 'Ended with code {{code}}, after {{time}}', { code: end.exitCode, time }) : tr('codeStudio.debugExit', 'Ended with code {{code}}', { code: end.exitCode });
         }
+        if (end.crashed) return tr('codeStudio.debugCrashedSomehow', 'Ended with an error that nothing has caught');
         if (end.kind === 'stopped') return time ? tr('codeStudio.debugStoppedAfter', 'Stopped after {{time}}', { time }) : tr('codeStudio.debugStopped', 'Stopped');
         return time ? tr('codeStudio.debugEndedAfter', 'Ended after {{time}}', { time }) : tr('codeStudio.debugEnded', 'Ended');
     }
@@ -94282,8 +94315,8 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const through = endedWell(program) && !stops;
         const tests = sheet.crash ? null : debugTestsText(program);
         // Failed tests are red here as they are in the console and among the tests.
-        const tone = !end ? '' : tests && tests.tone || (end.tone !== 'info' ? end.tone : end.kind === 'exit' ? 'success' : 'muted');
-        const actions = (end ? end.next : []).map(id => debugNextStep(id, program, sheet)).filter(Boolean);
+        const tone = !end ? '' : tests && tests.tone || (end.tone !== 'info' ? end.tone : end.exitCode === 0 ? 'success' : 'muted');
+        const actions = (end ? end.next : []).flatMap(id => (id === 'programs' ? roomSteps(program) : debugNextStep(id, program, sheet) || []));
         if (sheet.crash) actions.unshift({ id: 'place', label: tr('codeStudio.debugGoThere', 'Go to the line'), icon: 'arrow-right', run: () => revealFrame(sheet.crash.frame, { focus: true }) });
         if (through) {
             actions.unshift({
@@ -94291,7 +94324,8 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
                 run: () => debugAgain({ stopAtStart: true })
             });
         }
-        if (actions.length) actions[0].primary = true;
+        // Which of the others has to go is for the user to say.
+        if (actions.length && !actions[0].ends) actions[0].primary = true;
         return {
             tone, title, actions, rows: startRows(title, debugIsOfFile(program.entryKey, activeTab())), hint: '',
             text: through ? tr('codeStudio.debugRanThrough', 'The program ran through without stopping.') : debugOverText(program, sheet), note: through ? missedText(program) : ''
@@ -94324,8 +94358,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const locked = canWrite() ? '' : tr('codeStudio.readOnlyReason', 'The desktop is read-only.');
         const reasons = { again: locked, retry: locked, run: locked, entry: locked, fix: aiState('edit').reason || locked };
         const missing = {
-            again: !program.can.restart, retry: !program.can.restart, entry: !canEditEntry(debugEntryOf(program)), run: !debugEntryOf(program) && !debugFileOf(program),
-            programs: activeDebugPrograms().length === 0
+            again: !program.can.restart, retry: !program.can.restart, entry: !canEditEntry(debugEntryOf(program)), run: !debugEntryOf(program) && !debugFileOf(program)
         };
         return missing[id] || !step.label ? null : { ...step, disabled: !!reasons[id], reason: reasons[id] || '' };
     }
@@ -94339,7 +94372,6 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             case 'fix': return fixDebugged(program, sheet);
             case 'entry': return openRunEntryDialog(entry, { reason: debugEndText(program.end) });
             case 'run': return entry ? runEntry(entry) : openFilePreview(normalizeCodeStudioPath(debugFileOf(program)), () => runEntry(CURRENT_FILE_ENTRY));
-            case 'programs': return chooseDebugProgram(activeDebugPrograms()[0].id);
             case 'workspace': return startContainer({ again: true });
             case 'reconnect': return workspaceReconnect();
             case 'sign-in': return openSignInPage();
@@ -94348,6 +94380,40 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             default: return undefined;
         }
     }
+
+    /* ---- One program more than the server takes ---- */
+
+    function roomSteps(program) {
+        const reason = canWrite() ? '' : tr('codeStudio.readOnlyReason', 'The desktop is read-only.');
+        return activeDebugPrograms().map(other => ({
+            id: 'end:' + other.id, ends: true, icon: 'stop', label: tr('codeStudio.debugEndAndStart', 'End {{name}} and start', { name: debugProgramName(other, debugPrograms()) }),
+            disabled: !!reason, reason, run: () => startInsteadOf(other, program)
+        }));
+    }
+
+    function roomFor(program) {
+        const { debugRoom: room } = state;
+        return room && program && room.program === program ? room : null;
+    }
+
+    // The server counts the other one until it is really gone.
+    function startInsteadOf(other, program) {
+        state.debugRoom = { other, program };
+        other.stop();
+        startWhenThereIsRoom();
+    }
+
+    function startWhenThereIsRoom() {
+        const { debugRoom: room } = state;
+        if (!room || !DEBUG_OVER.includes(room.other.state)) return;
+        state.debugRoom = null;
+        // Something else may have been started meanwhile, and then this one is off the list.
+        if (!debugPrograms().includes(room.program) || !DEBUG_OVER.includes(room.program.state)) return;
+        chooseDebugProgram(room.program.id);
+        room.program.restart();
+    }
+
+    on('debug-state', startWhenThereIsRoom);
 
     // Aura gets what the program has written, without what looks like a password. The user sees it before it goes out.
     function fixDebugged(program, { output }) {
@@ -94456,8 +94522,8 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             case 'paused': return tr('codeStudio.debugPaused', 'Paused');
             case 'running': return tr('codeStudio.debugStateRunning', 'Running');
             case 'ending': return tr('codeStudio.debugStateEnding', 'Ending');
+            case 'failed': return tr('codeStudio.debugNeverRan', 'Not started');
             case 'ended':
-            case 'failed':
             case 'lost': return tr('codeStudio.debugEnded', 'Ended');
             default: return tr('codeStudio.debugStateStarting', 'Starting');
         }
@@ -94777,8 +94843,11 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     }
 
     // Registers are for people who read machine code. What costs much, and the globals of Python, wait until somebody opens them.
+    // The values of a JavaScript module are what its own code works with. Inside a function they would be in the way.
     function debugScopes(scopes) {
-        return scopes.filter(({ name, kind }) => kind !== 'registers' && name !== 'Registers').map(item => ({ name: item.name, scope: true, item, closed: item.expensive || /^globals?$/i.test(item.name) }));
+        const inFunction = scopes.some(({ name }) => /^Locals?\b/.test(name));
+        const waits = ({ name, expensive }) => (name === 'Module' ? inFunction : expensive || /^globals?$/i.test(name));
+        return scopes.filter(({ name, kind }) => kind !== 'registers' && name !== 'Registers').map(item => ({ name: item.name, scope: true, item, closed: waits(item) }));
     }
 
     // The values of now are on the screen, or as much of them as there is.
@@ -96683,7 +96752,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             // Why it has ended is said at its end.
             const words = debugNoticeText(item.code) || (Object.hasOwn(DEBUG_ENDS.TEXTS, item.code) ? '' : item.text.trim());
             if (words) DEBUG_BOOK.addLine(book, 'own', { text: words, tone: 'warning' });
-        } else if (!DEBUG_BOOK.isFarewell(item)) DEBUG_BOOK.addOutput(book, item.ref > 0 ? { ...item, program } : item);
+        } else if (!DEBUG_BOOK.isFarewell(item) && !DAP_ADAPTERS.isChatter(program.adapter, { category: item.category, output: item.text })) DEBUG_BOOK.addOutput(book, item.ref > 0 ? { ...item, program } : item);
         listenForDebugQuestion(page);
         drawDebugConsoleSoon();
     }

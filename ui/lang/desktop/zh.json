@@ -2275,7 +2275,6 @@
   "codeStudio.debugSetValue": "更改值",
   "codeStudio.debugShow": "调试",
   "codeStudio.debugShowPlace": "显示该行",
-  "codeStudio.debugShowPrograms": "显示程序",
   "codeStudio.debugShowValue": "显示该值",
   "codeStudio.debugStack": "调用堆栈",
   "codeStudio.debugStart": "调试",

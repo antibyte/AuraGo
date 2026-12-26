@@ -284,8 +284,11 @@
     }
 
     // Registers are for people who read machine code. What costs much, and the globals of Python, wait until somebody opens them.
+    // The values of a JavaScript module are what its own code works with. Inside a function they would be in the way.
     function debugScopes(scopes) {
-        return scopes.filter(({ name, kind }) => kind !== 'registers' && name !== 'Registers').map(item => ({ name: item.name, scope: true, item, closed: item.expensive || /^globals?$/i.test(item.name) }));
+        const inFunction = scopes.some(({ name }) => /^Locals?\b/.test(name));
+        const waits = ({ name, expensive }) => (name === 'Module' ? inFunction : expensive || /^globals?$/i.test(name));
+        return scopes.filter(({ name, kind }) => kind !== 'registers' && name !== 'Registers').map(item => ({ name: item.name, scope: true, item, closed: waits(item) }));
     }
 
     // The values of now are on the screen, or as much of them as there is.

@@ -339,7 +339,6 @@
     function debugActionText(id) {
         switch (id) {
             case 'run': return tr('codeStudio.debugRunWithout', 'Run without the debugger');
-            case 'programs': return tr('codeStudio.debugShowPrograms', 'Show the programs');
             case 'problems': return tr('codeStudio.debugFirstError', 'Go to the first error');
             case 'install': return tr('codeStudio.debugInstall', 'Install the debugger…');
             case 'workspace': return tr('codeStudio.debugStartWorkspace', 'Start the workspace');

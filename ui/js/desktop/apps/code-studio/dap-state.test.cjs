@@ -27,7 +27,7 @@ const ENDS = {
     'node-script-refused': [EXIT(null, 1)],
     'node-scripts': [EXIT(null, 0), EXIT(null, 0), EXIT(null, 0), EXIT(null, 0), EXIT(null, 0), EXIT(null, 0)],
     'node-start-fails': [['failed', 'debugger_launch_failed', null, 0]],
-    'node-steps': [EXIT(null, 3), EXIT(null, 1)],
+    'node-steps': [EXIT(null, 3), EXIT(3, 1)],
     'node-test': [EXIT(null, 1)],
     'node-typescript': [EXIT(null, 2)],
     'node-vitest': [EXIT(null, 1)],
@@ -55,6 +55,8 @@ test('every recording is played to its end', () => {
             stage.answers.filter(entry => entry.recorded).forEach(({ command, answer, recorded }) => assert.equal(answer.ok, recorded.success, `${where}: ${command}`));
             const [last] = programs[index].lines.filter(line => line.message && line.message.event === 'exited');
             if (kind === 'exit' && last) assert.equal(exitCode, last.message.body.exitCode, where);
+            // Node says nothing about its code there, but its last words are those about an error that nothing has caught.
+            assert.equal(program.end.crashed, recording === 'node-errors', where);
             assert.equal(stage.told.filter(change => change === 'end').length, 1, where);
         });
     });

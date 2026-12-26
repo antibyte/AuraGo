@@ -16,8 +16,12 @@ test('an ordinary end needs no sentence', () => {
     assert.equal(ENDS.endLabel(good), null);
     const bad = endOf({ ran: true, exitCode: 3 });
     assert.deepEqual([bad.exitCode, bad.tone, bad.next], [3, 'warning', ['again', 'fix']]);
-    // js-debug never says the code. Nobody is told that it was 0.
+    // js-debug does not always say the code. Nobody is told that it was 0.
     assert.equal(endOf({ ran: true }).exitCode, null);
+    const crashed = endOf({ ran: true, crashed: true });
+    assert.deepEqual([crashed.kind, crashed.exitCode, crashed.crashed, crashed.tone, crashed.next], ['exit', null, true, 'warning', ['again', 'fix']]);
+    assert.equal(endOf({ ran: true, crashed: true, exitCode: 0 }).crashed, false);
+    assert.equal(endOf({ ran: true, crashed: true, wish: 'stop' }).crashed, false);
     assert.deepEqual(short({ ran: true, wish: 'stop', close: { code: 1006 } }), ['stopped', '']);
     assert.equal(endOf({ ran: true, wish: 'stop', exitCode: 247 }).exitCode, null);
 });

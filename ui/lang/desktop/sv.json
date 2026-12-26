@@ -2275,7 +2275,6 @@
   "codeStudio.debugSetValue": "Ändra värdet",
   "codeStudio.debugShow": "Felsökning",
   "codeStudio.debugShowPlace": "Visa raden",
-  "codeStudio.debugShowPrograms": "Visa programmen",
   "codeStudio.debugShowValue": "Visa värdet",
   "codeStudio.debugStack": "Anropsstack",
   "codeStudio.debugStart": "Felsök",

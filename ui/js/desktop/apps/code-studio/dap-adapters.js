@@ -8,7 +8,8 @@
                                                 exceptionInfo }. Without capabilities what the adapter could do when it was recorded
      exceptionChoices(adapter, capabilities)    [{ filter, label, on, fixed }]; fixed cannot be switched off
      exceptionFilters(adapter, chosen, capabilities) -> [filter] for `setExceptionBreakpoints`
-     exitCodeOf(adapter, output)                the exit code that the body of an output event names, or null
+     endSaidBy(adapter, output)                 what the body of an output event says about the end: { exitCode, crashed }, or null
+     isChatter(adapter, output)                 a line of the debugger about itself that helps nobody
      isPackageManager(name)                     a process of js-debug that only starts the program behind it
      tidyValue(adapter, { value, type })        both without what they repeat. The original is never changed anywhere
      workspaceFileOf(source)                    the path of a file of the workspace, or ''. Only this function may decide that
@@ -115,10 +116,28 @@
 
     /* ---- What it says ---- */
 
-    // Only Delve says it itself, in the category that no program can write to. A line of the program could look the same.
-    function exitCodeOf(adapter, output) {
-        const found = adapter === 'go' && output && output.category === 'console' && /^Process \d+ has exited with status (-?\d+)\s*$/.exec(output.output || '');
-        return found ? Number(found[1]) : null;
+    const CHATTER = {
+        go: ['console', /^(?:Type 'dlv help' for list of commands\.|Detaching(?: and terminating target process)?)\n$/],
+        node: ['stderr', /^(?:Debugger attached\.|Waiting for the debugger to disconnect\.\.\.)\n$/]
+    };
+
+    function isChatter(adapter, output) {
+        const [category, lines] = Object.hasOwn(CHATTER, adapter) ? CHATTER[adapter] : [];
+        return !!output && !!category && output.category === category && lines.test(output.output || '');
+    }
+
+    // Delve says it in the category that no program can write to. js-debug says it where the program writes its errors, and nothing
+    // for the code 0 or when it has left too early. Node itself closes its words about an error that nothing catches with its
+    // version. So with Node only the last word counts: whatever comes after it takes that back.
+    function endSaidBy(adapter, output) {
+        const { category = '', output: text = '' } = output || {};
+        if (adapter === 'go') {
+            const found = category === 'console' && /^Process \d+ has exited with status (-?\d+)\s*$/.exec(text);
+            return found ? { exitCode: Number(found[1]) } : null;
+        }
+        if (adapter !== 'node' || !['stdout', 'stderr'].includes(category) || isChatter(adapter, output)) return null;
+        const found = category === 'stderr' && /^Process exited with code (\d+)\r\n$/.exec(text);
+        return found ? { exitCode: Number(found[1]) } : { exitCode: null, crashed: category === 'stderr' && /(?:^|\n)Node\.js v\d+\.\d+\.\d+\S*\n$/.test(text) };
     }
 
     // example.com/orbit/internal/store.Satellite is store.Satellite in the code and in the values of Delve.
@@ -158,6 +177,6 @@
 
     return {
         ADAPTERS: Object.keys(ADAPTERS), adapterInfo, helloArguments, launchArguments, isPackageManager, canDo, exceptionChoices, exceptionFilters,
-        exitCodeOf, tidyValue, workspaceFileOf, ownFrame
+        endSaidBy, isChatter, tidyValue, workspaceFileOf, ownFrame
     };
 });

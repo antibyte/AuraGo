@@ -365,3 +365,63 @@ func TestCodeStudioDebugBrokenPythonBrowser(t *testing.T) {
 	d.count(t, "sockets", fake.starts(), 2)
 	d.step("and the bar is gone", `async()=>{await lab.pause(200);return {ok:!lab.bar()&&window.fixtureErrors.length===0,errors:window.fixtureErrors};}`)
 }
+
+// The end of a Node program that nobody has caught: js-debug does not name its code, but the program has said why.
+func TestCodeStudioDebugNodeCrashBrowser(t *testing.T) {
+	d, _ := newCodeStudioDebug(t, "node-errors")
+	d.step("it stops where nothing catches the error", `async()=>{
+		await lab.open('/workspace/web/src/errors.js');
+		csInner('debugCurrentFile')();
+		await lab.wait('the stop',()=>csInner('debugProgram')()?.stopped?.reason==='exception'&&document.querySelector('.cs-debug-exception'));
+		return {ok:csInner('currentLayout')()==='debug'};
+	}`)
+	d.step("after that it has crashed, and is not simply over", `async()=>{
+		csInner('debugProgram')().resume();
+		await lab.wait('the end',()=>!csInner('debugIsOn')());
+		await lab.pause(200);
+		const {end}=csInner('debugProgram')(),box=document.querySelector('.cs-debug-card'),card=box?.innerText||'';
+		const lines=[...document.querySelectorAll('.cs-debug-console .cs-debug-line-text,.cs-debug-console [data-line]')].map(e=>e.textContent).join('\n')||document.querySelector('.cs-debug-console')?.innerText||'';
+		const tone=box?.querySelector('.cs-debug-card-head .cs-dot').getAttribute('data-cs-tone');
+		return {ok:end.kind==='exit'&&end.crashed&&end.exitCode===null&&tone==='warning'&&card.includes(lab.tr('codeStudio.debugCrashed','Crashed: {{reason}}',{reason:''}).trim())
+			&&csInner('currentLayout')()==='debug'&&/Error/.test(lines)&&!/Debugger attached|Waiting for the debugger/.test(lines),end,tone,card,lines:lines.slice(-600)};
+	}`)
+	d.step("no browser errors", `async()=>{await lab.pause(200);return {ok:window.fixtureErrors.length===0,errors:window.fixtureErrors};}`)
+}
+
+// The server takes two programs of a workspace. The third one names both, and either can make room for it.
+func TestCodeStudioDebugThirdProgramBrowser(t *testing.T) {
+	d, fake := newCodeStudioDebug(t, "python-steps", "node-typescript", "go-steps", "go-steps")
+	for _, file := range []struct{ path, at, stops string }{{"/workspace/py/main.py", "19", "main.py:19"}, {"/workspace/web/src/typed.ts", "10", "typed.ts:10"}} {
+		d.step(file.stops, `async()=>{
+			await lab.open('`+file.path+`');
+			await lab.points({'`+file.path+`':[`+file.at+`]});
+			csInner('debugCurrentFile')();
+			return lab.stops('`+file.stops+`');
+		}`)
+	}
+	before := fake.starts()
+	fake.set(map[string]any{"disorder": map[string]any{"close": map[string]any{"after": 0, "code": 4429, "say": "debugger_limit"}}})
+	d.step("the third one says how many are possible, and names the others", `async()=>{
+		await lab.open('`+codeStudioDebugMain+`');
+		await lab.points({'`+codeStudioDebugStore+`':[44]});
+		csInner('debugCurrentFile')();
+		await lab.wait('the refusal',()=>csInner('debugProgram')()?.end?.code==='debugger_limit');
+		await lab.pause(100);
+		const buttons=[...document.querySelectorAll('.cs-debug-card-actions button')],names=buttons.map(button=>button.innerText.trim());
+		const rows=[...document.querySelectorAll('.cs-debug-program')].map(row=>row.innerText.replace(/\s+/g,' ').trim());
+		const make=name=>lab.tr('codeStudio.debugEndAndStart','End {{name}} and start',{name});
+		return {ok:names[0]===make('main.py')&&names[1]===make('typed.ts')&&names.length===3&&!buttons.some(button=>button.classList.contains('is-primary'))
+			&&rows.length===3&&rows[2].endsWith(lab.tr('codeStudio.debugNeverRan','Not started')),names,rows};
+	}`)
+	d.count(t, "sockets of the refused start", fake.starts()-before, 1)
+	fake.set(map[string]any{"disorder": map[string]any{}})
+	d.step("one is ended, and only then the new one starts", `async()=>{
+		const [python,node]=csInner('activeDebugPrograms')();
+		document.querySelector('.cs-debug-card-actions button').click();
+		const started=await lab.stops('store.go:44');
+		const [,go]=csInner('activeDebugPrograms')();
+		return {ok:started.ok&&python.end.kind==='stopped'&&node.state==='paused'&&go.label==='main.go'&&csInner('debugProgram')()===go,python:python.end,node:node.state,go:go?.label};
+	}`)
+	d.count(t, "sockets of both starts", fake.starts()-before, 2)
+	d.step("no browser errors", `async()=>{await lab.pause(200);return {ok:window.fixtureErrors.length===0,errors:window.fixtureErrors};}`)
+}

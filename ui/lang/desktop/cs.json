@@ -2275,7 +2275,6 @@
   "codeStudio.debugSetValue": "Změnit hodnotu",
   "codeStudio.debugShow": "Ladění",
   "codeStudio.debugShowPlace": "Zobrazit řádek",
-  "codeStudio.debugShowPrograms": "Zobrazit programy",
   "codeStudio.debugShowValue": "Zobrazit hodnotu",
   "codeStudio.debugStack": "Zásobník volání",
   "codeStudio.debugStart": "Ladit",

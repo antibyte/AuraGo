@@ -2275,7 +2275,6 @@
   "codeStudio.debugSetValue": "Ændr værdi",
   "codeStudio.debugShow": "Debug",
   "codeStudio.debugShowPlace": "Vis linjen",
-  "codeStudio.debugShowPrograms": "Vis programmerne",
   "codeStudio.debugShowValue": "Vis værdien",
   "codeStudio.debugStack": "Kaldstak",
   "codeStudio.debugStart": "Debug",

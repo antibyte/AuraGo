@@ -2275,7 +2275,6 @@
   "codeStudio.debugSetValue": "値を変更",
   "codeStudio.debugShow": "デバッグ",
   "codeStudio.debugShowPlace": "行を表示",
-  "codeStudio.debugShowPrograms": "プログラムを表示",
   "codeStudio.debugShowValue": "値を表示",
   "codeStudio.debugStack": "コールスタック",
   "codeStudio.debugStart": "デバッグ",

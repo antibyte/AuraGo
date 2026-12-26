@@ -7728,7 +7728,6 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 .cs-debug-tree > [data-kind="note"],
 .cs-debug-tree > [data-kind="more"],
 .cs-debug-tree > [data-kind="mistake"] { padding-left: calc(var(--cs-depth) * 12px + 18px); color: var(--cs-muted); font-family: var(--cs-ui-font); }
-.cs-debug-tree > [data-kind="more"] { color: var(--cs-accent-ink); }
 .cs-debug-tree > [data-kind="note"]:hover { background: none; }
 .cs-debug-say { min-width: 0; overflow: hidden; text-overflow: ellipsis; unicode-bidi: isolate; }
 .cs-debug-tree:not(.is-windowed) > [data-kind="note"],
@@ -7819,8 +7818,8 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 .cs-debug-stack .cs-row-end { line-height: 1.5; flex: 0 0 auto; max-width: 60%; margin-left: auto; overflow: hidden; color: var(--cs-muted); font-size: inherit; text-overflow: ellipsis; }
 .cs-debug-stack > .is-foreign,
 .cs-debug-stack > [data-kind="fold"],
+.cs-debug-stack > [data-kind="more"],
 .cs-debug-stack > [data-kind="note"] { color: var(--cs-muted); }
-.cs-debug-stack > [data-kind="more"] { color: var(--cs-accent-ink); }
 .cs-debug-stack > [data-kind="fold"] { padding-left: calc(18px + var(--cs-depth) * 14px); }
 .cs-debug-stack > .is-late { animation: cs-fade-in 1ms 200ms backwards; }
 .cs-debug-stack > [data-kind="filter"],

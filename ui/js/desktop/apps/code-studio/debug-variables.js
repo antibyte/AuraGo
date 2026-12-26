@@ -186,7 +186,7 @@
         setAttribute(element, 'aria-setsize', row.size);
         setAttribute(element, 'aria-posinset', row.place);
         setAttribute(element, 'data-value', kind);
-        const label = kind === 'scope' ? debugScopeName(node.name) : shown.name;
+        const label = kind === 'scope' ? debugScopeName(node.name) : debugGroupName(node) || shown.name;
         setText(name, debugMark(label));
         setText(type, kind === 'value' ? debugMark(open && node.item ? shown.fullType : shown.type) : '');
         setText(text, debugMark(value.slice(0, 600)));
@@ -205,6 +205,18 @@
             Globals: () => tr('codeStudio.debugScopeGlobal', 'Global'), Arguments: () => tr('codeStudio.debugScopeArguments', 'Arguments'), Module: () => tr('codeStudio.debugScopeModule', 'Module')
         }[head.trim()];
         return [known ? known() : head.trim(), ...rest.map(part => part.trim())].join(': ');
+    }
+
+    // debugpy puts what Python has made itself into groups. They have no value and no type, unlike a key with such a name.
+    function debugGroupName({ item }) {
+        if (!item || item.value || item.type) return '';
+        switch (item.name) {
+            case 'special variables': return tr('codeStudio.debugGroupSpecial', 'Special variables');
+            case 'function variables': return tr('codeStudio.debugGroupFunctions', 'Functions');
+            case 'class variables': return tr('codeStudio.debugGroupClasses', 'Classes');
+            case 'protected variables': return tr('codeStudio.debugGroupProtected', 'Protected variables');
+            default: return '';
+        }
     }
 
     function drawDebugEye(tree, element, shown) {

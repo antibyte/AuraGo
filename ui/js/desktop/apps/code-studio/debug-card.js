@@ -13,6 +13,8 @@
     // { tone, busy, title, text, note, since, actions: [{ id, label, icon, primary, disabled, reason, run }], hint, rows: [{ id, icon, label, run }] }
     // or null when the values say everything.
     function debugCardOf(program, sheet) {
+        const { other } = roomFor(program) || {};
+        if (other) return { busy: true, title: program.label, text: tr('codeStudio.debugWaitsForEnd', 'Waiting until {{name}} has ended', { name: other.label }), actions: [] };
         if (state.debugPreparing) {
             return { busy: true, title: state.debugPreparing.label, text: tr('codeStudio.debugPreparing', 'Getting ready…'), actions: [commandAction('debug-stop', tr('desktop.cancel', 'Cancel'))] };
         }
@@ -85,7 +87,7 @@
 
     /* ---- Afterwards ---- */
 
-    function endedWell({ end }) { return !!end && end.kind === 'exit' && !end.exitCode; }
+    function endedWell({ end }) { return !!end && end.kind === 'exit' && !end.exitCode && !end.crashed; }
 
     // In words, for the card, the status bar and whoever hears it. With an error of the program its last words.
     function debugOverText(program, sheet) {
@@ -100,6 +102,7 @@
         if (end.kind === 'exit' && end.exitCode) {
             return time ? tr('codeStudio.debugExitAfter', 'Ended with code {{code}}, after {{time}}', { code: end.exitCode, time }) : tr('codeStudio.debugExit', 'Ended with code {{code}}', { code: end.exitCode });
         }
+        if (end.crashed) return tr('codeStudio.debugCrashedSomehow', 'Ended with an error that nothing has caught');
         if (end.kind === 'stopped') return time ? tr('codeStudio.debugStoppedAfter', 'Stopped after {{time}}', { time }) : tr('codeStudio.debugStopped', 'Stopped');
         return time ? tr('codeStudio.debugEndedAfter', 'Ended after {{time}}', { time }) : tr('codeStudio.debugEnded', 'Ended');
     }
@@ -109,8 +112,8 @@
         const through = endedWell(program) && !stops;
         const tests = sheet.crash ? null : debugTestsText(program);
         // Failed tests are red here as they are in the console and among the tests.
-        const tone = !end ? '' : tests && tests.tone || (end.tone !== 'info' ? end.tone : end.kind === 'exit' ? 'success' : 'muted');
-        const actions = (end ? end.next : []).map(id => debugNextStep(id, program, sheet)).filter(Boolean);
+        const tone = !end ? '' : tests && tests.tone || (end.tone !== 'info' ? end.tone : end.exitCode === 0 ? 'success' : 'muted');
+        const actions = (end ? end.next : []).flatMap(id => (id === 'programs' ? roomSteps(program) : debugNextStep(id, program, sheet) || []));
         if (sheet.crash) actions.unshift({ id: 'place', label: tr('codeStudio.debugGoThere', 'Go to the line'), icon: 'arrow-right', run: () => revealFrame(sheet.crash.frame, { focus: true }) });
         if (through) {
             actions.unshift({
@@ -118,7 +121,8 @@
                 run: () => debugAgain({ stopAtStart: true })
             });
         }
-        if (actions.length) actions[0].primary = true;
+        // Which of the others has to go is for the user to say.
+        if (actions.length && !actions[0].ends) actions[0].primary = true;
         return {
             tone, title, actions, rows: startRows(title, debugIsOfFile(program.entryKey, activeTab())), hint: '',
             text: through ? tr('codeStudio.debugRanThrough', 'The program ran through without stopping.') : debugOverText(program, sheet), note: through ? missedText(program) : ''
@@ -151,8 +155,7 @@
         const locked = canWrite() ? '' : tr('codeStudio.readOnlyReason', 'The desktop is read-only.');
         const reasons = { again: locked, retry: locked, run: locked, entry: locked, fix: aiState('edit').reason || locked };
         const missing = {
-            again: !program.can.restart, retry: !program.can.restart, entry: !canEditEntry(debugEntryOf(program)), run: !debugEntryOf(program) && !debugFileOf(program),
-            programs: activeDebugPrograms().length === 0
+            again: !program.can.restart, retry: !program.can.restart, entry: !canEditEntry(debugEntryOf(program)), run: !debugEntryOf(program) && !debugFileOf(program)
         };
         return missing[id] || !step.label ? null : { ...step, disabled: !!reasons[id], reason: reasons[id] || '' };
     }
@@ -166,7 +169,6 @@
             case 'fix': return fixDebugged(program, sheet);
             case 'entry': return openRunEntryDialog(entry, { reason: debugEndText(program.end) });
             case 'run': return entry ? runEntry(entry) : openFilePreview(normalizeCodeStudioPath(debugFileOf(program)), () => runEntry(CURRENT_FILE_ENTRY));
-            case 'programs': return chooseDebugProgram(activeDebugPrograms()[0].id);
             case 'workspace': return startContainer({ again: true });
             case 'reconnect': return workspaceReconnect();
             case 'sign-in': return openSignInPage();
@@ -175,6 +177,40 @@
             default: return undefined;
         }
     }
+
+    /* ---- One program more than the server takes ---- */
+
+    function roomSteps(program) {
+        const reason = canWrite() ? '' : tr('codeStudio.readOnlyReason', 'The desktop is read-only.');
+        return activeDebugPrograms().map(other => ({
+            id: 'end:' + other.id, ends: true, icon: 'stop', label: tr('codeStudio.debugEndAndStart', 'End {{name}} and start', { name: debugProgramName(other, debugPrograms()) }),
+            disabled: !!reason, reason, run: () => startInsteadOf(other, program)
+        }));
+    }
+
+    function roomFor(program) {
+        const { debugRoom: room } = state;
+        return room && program && room.program === program ? room : null;
+    }
+
+    // The server counts the other one until it is really gone.
+    function startInsteadOf(other, program) {
+        state.debugRoom = { other, program };
+        other.stop();
+        startWhenThereIsRoom();
+    }
+
+    function startWhenThereIsRoom() {
+        const { debugRoom: room } = state;
+        if (!room || !DEBUG_OVER.includes(room.other.state)) return;
+        state.debugRoom = null;
+        // Something else may have been started meanwhile, and then this one is off the list.
+        if (!debugPrograms().includes(room.program) || !DEBUG_OVER.includes(room.program.state)) return;
+        chooseDebugProgram(room.program.id);
+        room.program.restart();
+    }
+
+    on('debug-state', startWhenThereIsRoom);
 
     // Aura gets what the program has written, without what looks like a password. The user sees it before it goes out.
     function fixDebugged(program, { output }) {
@@ -283,8 +319,8 @@
             case 'paused': return tr('codeStudio.debugPaused', 'Paused');
             case 'running': return tr('codeStudio.debugStateRunning', 'Running');
             case 'ending': return tr('codeStudio.debugStateEnding', 'Ending');
+            case 'failed': return tr('codeStudio.debugNeverRan', 'Not started');
             case 'ended':
-            case 'failed':
             case 'lost': return tr('codeStudio.debugEnded', 'Ended');
             default: return tr('codeStudio.debugStateStarting', 'Starting');
         }
