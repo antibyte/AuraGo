@@ -2,6 +2,7 @@ package ui
 
 import (
 	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
 
@@ -42,18 +43,21 @@ func newCodeStudioDebugStart(t *testing.T, recording ...string) (codeStudioDockT
 	return d, fake
 }
 
-// launched returns what the debugger was told with the last start, without what the page adds to every one.
+// launched returns what the debugger was told with the last start. The processes js-debug starts below it are not meant.
 func (f *fakeCodeStudioDAP) launched(t *testing.T) map[string]any {
 	t.Helper()
 	all := f.requests("launch")
-	if len(all) == 0 {
-		t.Fatal("nothing was launched")
+	for _, message := range slices.Backward(all) {
+		launch := map[string]any{}
+		if err := json.Unmarshal(message.Arguments, &launch); err != nil {
+			t.Fatal(err)
+		}
+		if launch["__pendingTargetId"] == nil {
+			return launch
+		}
 	}
-	launch := map[string]any{}
-	if err := json.Unmarshal(all[len(all)-1].Arguments, &launch); err != nil {
-		t.Fatal(err)
-	}
-	return launch
+	t.Fatal("nothing was launched")
+	return nil
 }
 
 func wantCodeStudioLaunch(t *testing.T, name string, launch map[string]any, want map[string]any) {
