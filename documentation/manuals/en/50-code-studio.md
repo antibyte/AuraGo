@@ -330,7 +330,7 @@ A shell script runs with the shell and the options of its first line (`#!/bin/ba
 A Go file starts the program of its folder with all the files that belong to it. With a file of tests, its tests run.
 
 Every program you start has a row of its own in the terminal at the bottom. It goes on when you reload the page or close the window, and you find it again the
-next time. If it has crashed, the reason stands above its output and the place under **Problems**, and **Fix with Aura** passes both on.
+next time. When it ends, whatever it has started in the background ends with it. If it has crashed, the reason stands above its output and the place under **Problems**, and **Fix with Aura** passes both on.
 
 ### Launch Entries
 

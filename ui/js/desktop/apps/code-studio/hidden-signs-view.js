@@ -6,6 +6,7 @@
     //   signNodes(text)                  the same as nodes, to be put into something
     //   signCode(text)                   the same for a place that takes only text: the points without their names, as long as before
     //   signText(text)                   the same for a text of the page
+    //   commandHTML(text)                a command that waits for a yes: every sign with its number, and lines that end between words
     //   askAboutSigns(anchor, text, options)   before such a text is taken: with them, without them, or not at all
 
     const HIDDEN_SIGNS = window.CodeStudioHiddenSigns;
@@ -14,6 +15,16 @@
     function signText(text) { return HIDDEN_SIGNS.mark(text, { lines: true, pairs: true }).text; }
 
     function signCode(text) { return HIDDEN_SIGNS.mark(text, { lines: true }).text; }
+
+    // Every word of a command stays together where a line ends: a browser would cut "--quiet" and "-r" behind their hyphens.
+    // A very long command is one text, because that many words take their time.
+    const WORDS_UP_TO = 4000;
+
+    function commandHTML(text) {
+        const command = String(text || '');
+        const words = part => (command.length > WORDS_UP_TO ? esc(part) : part.split(/(\s+)/).map((word, index) => (index % 2 || !word ? word : `<span class="cs-word">${esc(word)}</span>`)).join(''));
+        return HIDDEN_SIGNS.parts(command).map(part => (part.sign ? `<mark>${esc(part.sign)}</mark>` : words(part.text))).join('');
+    }
 
     function setSignText(element, text) {
         const words = text === undefined || text === null ? '' : String(text);

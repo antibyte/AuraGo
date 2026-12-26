@@ -354,7 +354,7 @@ Ein Shell-Skript läuft mit der Shell und den Optionen aus seiner ersten Zeile (
 Eine Go-Datei startet das Programm ihres Ordners mit allen Dateien, die dazugehören. Bei einer Testdatei laufen ihre Tests.
 
 Jedes gestartete Programm hat unten im Terminal seine eigene Zeile. Es läuft weiter, wenn du die Seite neu lädst oder das Fenster schließt, und du
-findest es beim nächsten Öffnen wieder. Ist es abgestürzt, steht der Grund oben an seiner Ausgabe, die Stelle unter **Probleme**, und **Mit Aura
+findest es beim nächsten Öffnen wieder. Mit dem Programm endet auch, was es im Hintergrund gestartet hat. Ist es abgestürzt, steht der Grund oben an seiner Ausgabe, die Stelle unter **Probleme**, und **Mit Aura
 beheben** gibt beides weiter.
 
 ### Starteinträge

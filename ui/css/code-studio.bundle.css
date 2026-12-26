@@ -2398,7 +2398,6 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 .cs-git-programs > li + li { margin-top: 6px; }
 .cs-git-programs small { display: block; color: var(--cs-soft); font-size: var(--cs-ui-small); line-height: 1.4; overflow-wrap: anywhere; }
 .cs-git-programs code { display: block; color: var(--cs-text); font: 400 11px/1.5 var(--cs-mono-font); white-space: pre-wrap; overflow-wrap: anywhere; }
-.cs-git-programs code > span { display: inline-block; max-width: 100%; word-break: break-all; }
 .cs-git-programs mark { margin: 0 1px; padding: 0 4px; border-radius: min(4px, var(--cs-corner)); background: var(--cs-warning-soft, var(--cs-raise-2)); color: var(--cs-warning-ink); font: 400 11px/1.4 var(--cs-mono-font); }
 .cs-git-programs-file { display: flex; gap: 5px; color: var(--cs-text); font-size: var(--cs-ui-small); line-height: 1.5; overflow-wrap: anywhere; }
 .cs-git-programs-file > svg { flex: none; margin-top: 2px; color: var(--cs-muted); }
@@ -3582,6 +3581,8 @@ span.cs-diff-fold-all { align-items: center; height: 22px; padding: 0 5px; line-
 .cs-lens .cs-lens-item[data-cs-tone="info"] > svg { color: var(--cs-info); }
 
 /* ---- Code without an editor ------------------------------------------------------------------------------------------- */
+/* A word of a command, see commandHTML(). A box of its own does not take over the direction from around it. */
+.cs-word { display: inline-block; max-width: 100%; direction: ltr; unicode-bidi: isolate-override; word-break: break-all; }
 .cs-code-line { color: var(--cs-syn-plain); font-family: var(--cs-code-font); white-space: pre; tab-size: 4; }
 .cs-syn-keyword { color: var(--cs-syn-keyword); }
 .cs-syn-function { color: var(--cs-syn-function); }
@@ -7321,6 +7322,7 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
     white-space: pre-wrap;
     scrollbar-width: thin;
 }
+.cs-missing-command > mark { margin: 0 1px; padding: 0 4px; border-radius: min(4px, var(--cs-corner)); background: var(--cs-warning-soft, var(--cs-raise-2)); color: var(--cs-warning-ink); font-size: 11px; }
 .desktop-body .cs-missing-command:focus-visible { outline: 1px solid var(--cs-focus); outline-offset: 0; }
 /* Below a program there is less room than a long command needs. The bar comes first: the output has been read. */
 .cs-run-screen:has(> .cs-terminal-note > .cs-run-offer) > .cs-terminal-host { min-height: 0; }

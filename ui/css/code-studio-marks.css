@@ -64,6 +64,8 @@
 .cs-lens .cs-lens-item[data-cs-tone="info"] > svg { color: var(--cs-info); }
 
 /* ---- Code without an editor ------------------------------------------------------------------------------------------- */
+/* A word of a command, see commandHTML(). A box of its own does not take over the direction from around it. */
+.cs-word { display: inline-block; max-width: 100%; direction: ltr; unicode-bidi: isolate-override; word-break: break-all; }
 .cs-code-line { color: var(--cs-syn-plain); font-family: var(--cs-code-font); white-space: pre; tab-size: 4; }
 .cs-syn-keyword { color: var(--cs-syn-keyword); }
 .cs-syn-function { color: var(--cs-syn-function); }

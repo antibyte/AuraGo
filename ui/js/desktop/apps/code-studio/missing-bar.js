@@ -42,7 +42,7 @@
         const element = document.createElement('div');
         element.className = 'cs-missing';
         element.innerHTML = `<span class="cs-missing-sign" aria-hidden="true"></span>
-            <div class="cs-missing-body"><p class="cs-missing-text" role="status"></p><p class="cs-missing-note"></p><pre class="cs-missing-command" tabindex="0"></pre><p class="cs-missing-where"></p></div>
+            <div class="cs-missing-body"><p class="cs-missing-text" role="status"></p><p class="cs-missing-note"></p><pre class="cs-missing-command" tabindex="0" dir="ltr"></pre><p class="cs-missing-where"></p></div>
             <div class="cs-missing-actions"></div>`;
         const bar = {
             instance, host, element, goOn, packages, project, tool: packages ? toolOfPackages(packages) : tool, ask: requestsOf(instance),
@@ -240,7 +240,11 @@
         }
         setText(part('text'), view.text);
         setText(part('note'), view.note || '');
-        setText(part('command'), view.command || '');
+        const line = part('command');
+        if (line.csCommand !== (view.command || '')) {
+            line.csCommand = view.command || '';
+            line.innerHTML = commandHTML(line.csCommand);
+        }
         setText(part('where'), view.command && view.dir ? tr('codeStudio.missingWhere', 'In the folder {{folder}}', { folder: RUNS.cleanLabel(view.dir, 80) }) : '');
         syncChildren(part('actions'), view.actions.map(action => ({ ...action, key: action.id })), () => {
             const button = studioButton('cs-btn is-small', () => {

@@ -33469,17 +33469,15 @@
     // The answer is for the commands and not for what is in a file that they start.
     const gitProgramsScope = () => tr('codeStudio.gitProgramsScope', 'Your permission is for these commands, not for what is in the scripts that they start.');
 
-    // Every word of a command stays together where a line ends: a browser would cut "--quiet" behind its hyphens. A sign that
-    // nobody sees stands there with its number.
+    // A sign that nobody sees stands there with its number.
     function gitProgramsHTML({ list, count }) {
         const shown = (text, html) => window.CodeStudioHiddenSigns.parts(text).map(part => (part.sign ? `<mark>${esc(part.sign)}</mark>` : html(part.text))).join('');
-        const words = text => text.split(/( +)/).map((word, index) => (index % 2 ? word : `<span>${esc(word)}</span>`)).join('');
         const rows = list.map(program => {
             const { name, kind, command, cut } = program;
             const file = isGitSettingsFile(program);
             const about = (file ? [tr('codeStudio.gitProgramsFile', 'File with more Git settings'), String(name).startsWith('includeif.') && name] : [name, kind]).filter(Boolean).join(' · ');
             const end = cut ? '…' : '';
-            return `<li><small dir="auto">${shown(about, esc)}</small>${file ? `<span class="cs-git-programs-file" dir="ltr">${csIcon('file', 13)}<span>${shown(command, esc)}${end}</span></span>` : `<code dir="ltr">${shown(command, words)}${end}</code>`}</li>`;
+            return `<li><small dir="auto">${shown(about, esc)}</small>${file ? `<span class="cs-git-programs-file" dir="ltr">${csIcon('file', 13)}<span>${shown(command, esc)}${end}</span></span>` : `<code dir="ltr">${commandHTML(command)}${end}</code>`}</li>`;
         });
         if (count > list.length) rows.push(`<li><small>${esc(countedText('codeStudio.gitProgramsMore', ['and 1 more', '', 'and {{count}} more'], count - list.length))}</small></li>`);
         return `<ul class="cs-git-programs" aria-label="${esc(tr('codeStudio.gitProgramsList', 'Programs of this repository'))}">${rows.join('')}</ul>`;
@@ -44113,6 +44111,7 @@
     //   signNodes(text)                  the same as nodes, to be put into something
     //   signCode(text)                   the same for a place that takes only text: the points without their names, as long as before
     //   signText(text)                   the same for a text of the page
+    //   commandHTML(text)                a command that waits for a yes: every sign with its number, and lines that end between words
     //   askAboutSigns(anchor, text, options)   before such a text is taken: with them, without them, or not at all
 
     const HIDDEN_SIGNS = window.CodeStudioHiddenSigns;
@@ -44121,6 +44120,16 @@
     function signText(text) { return HIDDEN_SIGNS.mark(text, { lines: true, pairs: true }).text; }
 
     function signCode(text) { return HIDDEN_SIGNS.mark(text, { lines: true }).text; }
+
+    // Every word of a command stays together where a line ends: a browser would cut "--quiet" and "-r" behind their hyphens.
+    // A very long command is one text, because that many words take their time.
+    const WORDS_UP_TO = 4000;
+
+    function commandHTML(text) {
+        const command = String(text || '');
+        const words = part => (command.length > WORDS_UP_TO ? esc(part) : part.split(/(\s+)/).map((word, index) => (index % 2 || !word ? word : `<span class="cs-word">${esc(word)}</span>`)).join(''));
+        return HIDDEN_SIGNS.parts(command).map(part => (part.sign ? `<mark>${esc(part.sign)}</mark>` : words(part.text))).join('');
+    }
 
     function setSignText(element, text) {
         const words = text === undefined || text === null ? '' : String(text);
@@ -70216,7 +70225,7 @@ chmod +x "$file"
             markup: `<h2 class="cs-ask-title" data-dialog-title>${esc(changed ? tr('codeStudio.runChangedTitle', 'Start the changed “{{name}}”?', { name }) : tr('codeStudio.runFirstTitle', 'Start “{{name}}” for the first time?', { name }))}</h2>
                 <div data-dialog-text>
                     <p>${esc(changed ? tr('codeStudio.runChangedText', 'This entry comes from the project and has changed since you last started it. Now it executes:') : tr('codeStudio.runFirstText', 'This entry comes from the project. It executes:'))}</p>
-                    <pre class="cs-run-line" data-run-line dir="ltr"${long ? ' tabindex="0"' : ''}>${window.CodeStudioHiddenSigns.parts(command).map(part => (part.sign ? `<mark>${esc(part.sign)}</mark>` : esc(part.text))).join('')}</pre>
+                    <pre class="cs-run-line" data-run-line dir="ltr"${long ? ' tabindex="0"' : ''}>${commandHTML(command)}</pre>
                     ${long ? `<small class="cs-run-size">${esc(countedText('codeStudio.runCommandSize', ['The command has {{signs}} characters. Look at all of it.', '', 'The command has {{count}} lines and {{signs}} characters. Look at all of it.'], lines, 0, { signs: formatNumber(signs) }))}</small>` : ''}
                     <dl class="cs-run-facts">${fact(tr('codeStudio.runFolder', 'Folder'), dir ? RUNS.cleanLabel(dir, 400) : tr('codeStudio.workspaceRoot', 'Workspace'))}
                         ${names.length ? fact(tr('codeStudio.runVariables', 'Variables'), names.join(', ')) : ''}</dl>
@@ -84087,7 +84096,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const element = document.createElement('div');
         element.className = 'cs-missing';
         element.innerHTML = `<span class="cs-missing-sign" aria-hidden="true"></span>
-            <div class="cs-missing-body"><p class="cs-missing-text" role="status"></p><p class="cs-missing-note"></p><pre class="cs-missing-command" tabindex="0"></pre><p class="cs-missing-where"></p></div>
+            <div class="cs-missing-body"><p class="cs-missing-text" role="status"></p><p class="cs-missing-note"></p><pre class="cs-missing-command" tabindex="0" dir="ltr"></pre><p class="cs-missing-where"></p></div>
             <div class="cs-missing-actions"></div>`;
         const bar = {
             instance, host, element, goOn, packages, project, tool: packages ? toolOfPackages(packages) : tool, ask: requestsOf(instance),
@@ -84285,7 +84294,11 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         }
         setText(part('text'), view.text);
         setText(part('note'), view.note || '');
-        setText(part('command'), view.command || '');
+        const line = part('command');
+        if (line.csCommand !== (view.command || '')) {
+            line.csCommand = view.command || '';
+            line.innerHTML = commandHTML(line.csCommand);
+        }
         setText(part('where'), view.command && view.dir ? tr('codeStudio.missingWhere', 'In the folder {{folder}}', { folder: RUNS.cleanLabel(view.dir, 80) }) : '');
         syncChildren(part('actions'), view.actions.map(action => ({ ...action, key: action.id })), () => {
             const button = studioButton('cs-btn is-small', () => {

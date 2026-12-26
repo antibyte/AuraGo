@@ -242,7 +242,13 @@ func TestCodeStudioMissingBrowser(t *testing.T) {
 	d.step("Python goes into a folder of the project", `async()=>{
 		await kit.start('python3 main.py');
 		const bar=await lab.wait('the bar',kit.bar);
-		const command=kit.command(bar);window.pythonBar=bar;kit.press(bar,'install');await kit.phase(bar,'running');
+		const command=kit.command(bar);window.pythonBar=bar;
+		// However narrow it is, no word of it is cut behind its hyphen.
+		const line=bar.querySelector('.cs-missing-command'),words=[...line.querySelectorAll('.cs-word')],width=line.style.width;
+		for(let room=90;room<420;room+=15){line.style.width=room+'px';if(words.filter(word=>word.textContent==='-m'||word.textContent==='-r').some(word=>word.offsetHeight>22||word.getClientRects().length!==1))return {ok:false,room};}
+		line.style.width=width;
+		if(!words.some(word=>word.textContent==='-r')||words.map(word=>word.textContent).join(' ')!==command)return {ok:false,words:words.map(word=>word.textContent)};
+		kit.press(bar,'install');await kit.phase(bar,'running');
 		return {ok:command.startsWith('python3 -m venv .venv && ')&&/requirements\.txt/.test(command)&&!/sudo/.test(command),command};
 	}`)
 	d.ends(1)

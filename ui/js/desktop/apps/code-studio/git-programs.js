@@ -122,17 +122,15 @@
     // The answer is for the commands and not for what is in a file that they start.
     const gitProgramsScope = () => tr('codeStudio.gitProgramsScope', 'Your permission is for these commands, not for what is in the scripts that they start.');
 
-    // Every word of a command stays together where a line ends: a browser would cut "--quiet" behind its hyphens. A sign that
-    // nobody sees stands there with its number.
+    // A sign that nobody sees stands there with its number.
     function gitProgramsHTML({ list, count }) {
         const shown = (text, html) => window.CodeStudioHiddenSigns.parts(text).map(part => (part.sign ? `<mark>${esc(part.sign)}</mark>` : html(part.text))).join('');
-        const words = text => text.split(/( +)/).map((word, index) => (index % 2 ? word : `<span>${esc(word)}</span>`)).join('');
         const rows = list.map(program => {
             const { name, kind, command, cut } = program;
             const file = isGitSettingsFile(program);
             const about = (file ? [tr('codeStudio.gitProgramsFile', 'File with more Git settings'), String(name).startsWith('includeif.') && name] : [name, kind]).filter(Boolean).join(' · ');
             const end = cut ? '…' : '';
-            return `<li><small dir="auto">${shown(about, esc)}</small>${file ? `<span class="cs-git-programs-file" dir="ltr">${csIcon('file', 13)}<span>${shown(command, esc)}${end}</span></span>` : `<code dir="ltr">${shown(command, words)}${end}</code>`}</li>`;
+            return `<li><small dir="auto">${shown(about, esc)}</small>${file ? `<span class="cs-git-programs-file" dir="ltr">${csIcon('file', 13)}<span>${shown(command, esc)}${end}</span></span>` : `<code dir="ltr">${commandHTML(command)}${end}</code>`}</li>`;
         });
         if (count > list.length) rows.push(`<li><small>${esc(countedText('codeStudio.gitProgramsMore', ['and 1 more', '', 'and {{count}} more'], count - list.length))}</small></li>`);
         return `<ul class="cs-git-programs" aria-label="${esc(tr('codeStudio.gitProgramsList', 'Programs of this repository'))}">${rows.join('')}</ul>`;

@@ -93,6 +93,7 @@
     white-space: pre-wrap;
     scrollbar-width: thin;
 }
+.cs-missing-command > mark { margin: 0 1px; padding: 0 4px; border-radius: min(4px, var(--cs-corner)); background: var(--cs-warning-soft, var(--cs-raise-2)); color: var(--cs-warning-ink); font-size: 11px; }
 .desktop-body .cs-missing-command:focus-visible { outline: 1px solid var(--cs-focus); outline-offset: 0; }
 /* Below a program there is less room than a long command needs. The bar comes first: the output has been read. */
 .cs-run-screen:has(> .cs-terminal-note > .cs-run-offer) > .cs-terminal-host { min-height: 0; }
