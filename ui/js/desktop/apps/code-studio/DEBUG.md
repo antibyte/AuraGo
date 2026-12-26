@@ -64,7 +64,7 @@ A part that is not finished answers with `sayNotAvailable()`, and its commands a
 - A wish `{ key, label, read(instance, ask), … }` stands for one thing to debug. `beginDebug(wish)` is the only way to start one, and a
   restart reads its wish again: a line that was changed is asked about once more. The key is that of the runs (`entryKey`), `file:` with a path, or
   `tests:` with the tests. Two programs with one key do not exist.
-- `readyDebug()` is the order: save and read, reason, debugger there?, place to stop, `prepareRun()` (question, long calculation, what is
+- `readyDebug()` is the order: save every changed file and read, reason, debugger there?, place to stop, `prepareRun()` (question, long calculation, what is
   left of a run), packages, end the run or the tests. The first of them that says no has told the user, and `null` comes back.
   Running and debugging share the question, its memory and `prepareRun()` / `endRunForStart()` in `run-control.js`.
 - A line goes to the debugger word for word, or not at all: `debug-shell-line.js` refuses whatever a shell would have to work out, and

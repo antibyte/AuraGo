@@ -95,8 +95,8 @@
 
     async function readDebugFile(path, instance, ask) {
         const within = fn => runWithInstance(instance, fn);
-        const tab = instance.openTabs.find(other => other.path === path && !isVirtualTab(other));
-        if (tab && (tab.modified || tab.pendingSave) && !await saveForRun(instance, () => saveTabWithActions(instance, tab), [tab])) return null;
+        // All of them: the program is built from the other files too, and the lines of their breakpoints are those on the screen.
+        if (!await saveForRun(instance, saveAllFiles)) return null;
         await within(() => projectIsKnown(path));
         if (!stillMayRun(instance, ask)) return null;
         const name = baseName(path);

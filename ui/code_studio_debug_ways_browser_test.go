@@ -65,6 +65,49 @@ func TestCodeStudioDebugProjectMadeElsewhereBrowser(t *testing.T) {
 	d.step("no browser errors", `()=>({ok:window.fixtureErrors.length===0,errors:window.fixtureErrors})`)
 }
 
+// The debugger builds what is on disk. A file that is only on the screen would leave it with the old text, and without the
+// breakpoints of the lines that were typed into.
+func TestCodeStudioDebugSavesEverythingBrowser(t *testing.T) {
+	d, fake := newCodeStudioDebugStart(t, "go-steps", "go-steps")
+	d.page.MustEval(`()=>{
+		lab.store=()=>csState().openTabs.find(tab=>tab.path.endsWith('/store.go'));
+		lab.type=words=>{const view=csInner('focusedEditorView')(lab.store());view.dispatch({changes:{from:view.state.doc.line(44).to,insert:words}});return lab.store().modified;};
+		return true;
+	}`)
+	onDisk := func(words string) {
+		t.Helper()
+		d.backend.mu.Lock()
+		text := d.backend.files[codeStudioDebugStore]
+		d.backend.mu.Unlock()
+		if !strings.Contains(text, words) {
+			t.Fatalf("%q is not on disk: %q", words, strings.Split(text, "\n")[43])
+		}
+	}
+	d.step("something is typed into another file than the one that is started", `async()=>{
+		await lab.open('`+codeStudioDebugStore+`');
+		await lab.points({'`+codeStudioDebugStore+`':[44]});
+		const typed=lab.type(' // one');
+		await lab.open('`+codeStudioDebugMain+`');
+		csInner('debugCurrentFile')();
+		return {ok:typed};
+	}`)
+	d.debugs(t, "the program stops in the line that was typed into", "store.go:44")
+	onDisk("// one")
+	d.step("something is typed where it stands, and it is started again", `async()=>{
+		const before=lab.program();
+		await lab.open('`+codeStudioDebugStore+`');
+		const typed=lab.type(' // two');
+		csInner('debugAgain')();
+		await lab.wait('the save',()=>!lab.store().modified);
+		await lab.wait('the next start',()=>lab.program()&&(lab.program()!==before||lab.program().starts>1||lab.program().stopped));
+		return {ok:typed};
+	}`)
+	d.debugs(t, "it stops there again", "store.go:44")
+	onDisk("// one // two")
+	d.count(t, "starts", fake.starts(), 2)
+	d.step("no browser errors", `async()=>{await lab.pause(200);return {ok:window.fixtureErrors.length===0,errors:window.fixtureErrors};}`)
+}
+
 func TestCodeStudioDebugObstaclesBrowser(t *testing.T) {
 	d, fake := newCodeStudioDebugStart(t, "go-steps", "go-steps", "go-steps")
 	d.step("a file that cannot be saved is named, and nothing starts", `async()=>{
