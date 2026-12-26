@@ -58,7 +58,7 @@
 
     /* ---- What a program says ---- */
 
-    on('debug-state', ({ program, change }) => {
+    on('debug-state', ({ program, change, quiet }) => {
         if (!program) return;
         const desk = debugPlaceDesk();
         const now = debugProgram();
@@ -74,11 +74,11 @@
         } else if (change === 'state' && !program.stopped && !['running', 'paused'].includes(program.state)) {
             setDebugPlaces(null); // It starts again, or it ends.
         } else if (change === 'focus') {
-            useDebugFocus(program);
+            useDebugFocus(program, quiet);
         }
     });
 
-    function useDebugFocus(program) {
+    function useDebugFocus(program, quiet) {
         const desk = debugPlaceDesk();
         const { stopped, focus: { frame }, stops } = program;
         if (!stopped || !(frame || stopped.frame)) return; // It goes on, or where it has stopped is a moment away.
@@ -89,7 +89,7 @@
         desk.seen.set(program, { stops, lead });
         const next = { program, stop: stopped.frame || frame, lead, frame: frame || stopped.frame, stops, late: false };
         // The page is measured before anything is drawn. Afterwards it would have to be laid out once more.
-        const reveal = isNew || other ? prepareDebugReveal(next.frame) : null;
+        const reveal = !quiet && (isNew || other) ? prepareDebugReveal(next.frame) : null;
         setDebugPlaces(next);
         if (reveal) reveal();
     }

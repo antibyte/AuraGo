@@ -163,6 +163,7 @@
         noFile: label('breakpointNotBuilt', 'The program that is running does not use this file.'),
         refused: label('breakpointRefused', 'The debugger does not stop here.'),
         badCondition: label('breakpointBadCondition', 'The debugger does not understand the condition.'),
+        conditionFails: label('breakpointConditionFails', 'It does not stop: the condition cannot be evaluated.'),
         badCount: label('breakpointBadCount', 'The debugger does not understand the count.'),
         badLog: label('breakpointBadLog', 'The debugger does not understand the log text.'),
         noConditions: label('breakpointNoConditions', 'This debugger cannot check conditions, so it does not stop here.'),
@@ -207,7 +208,10 @@
         const rank = ({ mark }) => (RANK.indexOf(mark.state) + RANK.length + 1) % (RANK.length + 1);
         const { sent, mark, can } = own.reduce((best, other) => (rank(other) < rank(best) ? other : best));
         switch (mark.state) {
-            case 'active': return is('on', '', '', mark.line && mark.line !== sent ? mark.line : 0);
+            case 'active': {
+                const line = mark.line && mark.line !== sent ? mark.line : 0;
+                return mark.fails ? is('idle', 'conditionFails', mark.message, line) : is('on', '', '', line);
+            }
             case 'waiting': return is('waiting');
             case 'changed': return is('idle', 'changed');
             case 'not-loaded': return is('idle', 'loading', mark.message);

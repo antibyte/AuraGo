@@ -126,3 +126,29 @@ test('events about breakpoints of nobody do not pile up', () => {
     assert.equal(Object.keys(points.early).length, 500);
     assert.equal(POINTS.changed(points, {}), points);
 });
+
+test('a condition that cannot be evaluated is said once and marks its breakpoint', () => {
+    const wanted = wants([one(3, { condition: 'nobody > 1' }), one(9, { condition: 'n +' }), one(12)]);
+    const told = POINTS.tellAll(POINTS.newPoints(), wanted, node);
+    const points = POINTS.answered(told.points, note(told.requests), { breakpoints: [1, 2, 3].map(id => ({ id, verified: true, line: [3, 9, 12][id - 1] })) });
+    const first = POINTS.conditionFailed(points, { condition: '', text: 'nobody is not defined', isBroken: false });
+    assert.deepEqual([first.isNew, plain(first.ids)], [true, ['line 3']]);
+    assert.deepEqual(mark(first.points, 'line 3'), { state: 'active', line: 3, message: 'nobody is not defined', fails: true });
+    assert.equal(POINTS.conditionFailed(first.points, { condition: '', text: 'nobody is not defined', isBroken: false }).isNew, false);
+    const broken = POINTS.conditionFailed(first.points, { condition: 'n +', text: 'Unexpected end', isBroken: true });
+    assert.deepEqual([plain(broken.ids), mark(broken.points, 'line 9').state], [['line 9'], 'inactive']);
+    assert.equal(mark(broken.points, 'line 12').fails, undefined);
+    // It has stopped there, so the name is known now.
+    assert.equal(mark(POINTS.reached(broken.points, ['line 3']), 'line 3').fails, undefined);
+    // Another condition is a new one.
+    const next = POINTS.tellChanges(broken.points, wants([one(3, { condition: 'nobody > 1' }), one(9, { condition: 'n > 1' }), one(12)]), node).points;
+    assert.deepEqual([mark(next, 'line 3').fails, mark(next, 'line 9').fails], [true, undefined]);
+});
+
+test('words about nobody in particular are said once as well', () => {
+    const wanted = wants([one(3, { condition: 'a.b.c' }), one(9, { condition: 'x.b.c' })]);
+    const { points } = POINTS.tellAll(POINTS.newPoints(), wanted, node);
+    const said = { condition: '', text: 'something went wrong', isBroken: false };
+    const first = POINTS.conditionFailed(points, said);
+    assert.deepEqual([first.isNew, plain(first.ids), POINTS.conditionFailed(first.points, said).isNew], [true, [], false]);
+});

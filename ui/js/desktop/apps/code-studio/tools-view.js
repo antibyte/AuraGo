@@ -154,7 +154,7 @@
         }
         if (!host.firstChild) {
             host.innerHTML = '<div class="cs-card cs-tools-old"><span></span><div role="status"><p></p><p></p></div></div>';
-            host.firstChild.append(studioButton('cs-btn is-small', () => runCommand('workspace-renew')));
+            host.firstChild.append(studioButton('cs-btn is-small', () => { askToRenewWorkspace(); }));
         }
         const [sign, words, renew] = host.firstChild.children;
         const locked = canWrite() ? null : tr('codeStudio.readOnlyReason', 'The desktop is read-only.');

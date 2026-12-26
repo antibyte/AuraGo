@@ -165,7 +165,7 @@
 
     // Everything that depends on the state of the program. The rows are drawn when their answers come.
     function drawDebugView(view) {
-        const program = debugProgram();
+        const program = shownDebugProgram();
         const sheet = debugSheet(program);
         const other = view.sheet !== sheet;
         if (other) {
@@ -218,7 +218,7 @@
 
     function loadDebugSheet(view) {
         const { sheet } = view;
-        const { program } = sheet;
+        const { program } = sheet || {}; // While breakpoints are written back it may be drawn before it has one.
         if (!debugViewIsShown() || !program || program.state !== 'paused' || !program.focus.frame) return;
         const { session, thread, frame } = program.focus;
         const round = [program.stops, session, thread, frame.index, sheet.changes].join(' ');
@@ -271,6 +271,7 @@
         }
         program.scopes().then(bind(answer => {
             if (sheet.round !== round || answer.why === 'old') return;
+            if (view.sheet === sheet) closeForeignField(view.tree, sheet.place);
             DEBUG_VALUES.beginStop(sheet.values, sheet.place, program.stops);
             DEBUG_VALUES.useRoots(sheet.values, answer.ok ? debugScopes(answer.value) : [{ name: 'Locals', scope: true, note: answer }]);
             if (view.sheet !== sheet) return;
@@ -373,7 +374,10 @@
                 break;
             case 'state':
                 // From the beginning: the same program with another run.
-                if (program.state === 'preparing') clearDebugSheet(sheet);
+                if (program.state === 'preparing') {
+                    clearDebugSheet(sheet);
+                    state.debugOver = null;
+                }
                 if (!sheet.hears) sheet.hears = program.onOutput(bind(item => { if (item.category !== 'telemetry') sheet.output = (sheet.output + item.text).slice(-DEBUG_KEPT_OUTPUT); }));
                 break;
             case 'end':
@@ -465,11 +469,11 @@
 
     registerStatusItem({
         id: 'debug-over', side: 'left', order: 36.1,
-        render: () => (state.debugOver && !debugIsOn() ? { icon: 'debug', text: state.debugOver.text, short: state.debugOver.short, tone: state.debugOver.tone, title: tr('codeStudio.debugShow', 'Debug'), run: () => showDebug() } : null)
+        render: () => (state.debugOver ? { icon: 'debug', text: state.debugOver.text, short: state.debugOver.short, tone: state.debugOver.tone, title: tr('codeStudio.debugShow', 'Debug'), run: () => showDebug() } : null)
     });
     registerStatusItem({
         id: 'debug-output', side: 'left', order: 36.2,
-        render: () => (state.debugOver && !debugIsOn() ? { text: tr('codeStudio.panelOutput', 'Output'), title: tr('codeStudio.debugConsole', 'Debug console'), run: () => runCommand('debug-console-show') } : null)
+        render: () => (state.debugOver ? { text: tr('codeStudio.panelOutput', 'Output'), title: tr('codeStudio.debugConsole', 'Debug console'), run: () => runCommand('debug-console-show') } : null)
     });
 
     /* ---- What the card offers depends on the file and the place in it ---- */

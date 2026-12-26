@@ -450,6 +450,9 @@
 /* With forced colours the system takes the backgrounds away that show what is active, selected, pressed, on or unsaved. These
    get the colours it has for that. */
 @media (forced-colors: active) {
+    /* Pictures are left alone by the system. An icon stands for a word, so it takes the colour of the words around it. */
+    svg.cs-icon { forced-color-adjust: auto; }
+
     :is(.cs-rail-btn, .cs-dock-tab, .cs-tab, .cs-row, .cs-iconbtn, .cs-btn, .cs-chip, .cs-seg > button, .cs-theme-card, .cs-cp-mode, .cs-outline-item, .cs-problems-kind):is(.active, .is-active, [aria-selected="true"], [aria-pressed="true"], [aria-checked="true"], [aria-current="true"]) {
         forced-color-adjust: none;
         border-color: Highlight;

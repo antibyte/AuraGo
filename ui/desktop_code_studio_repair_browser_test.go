@@ -108,7 +108,9 @@ func TestDesktopCodeStudioPersistentTerminalDOMAndCleanup(t *testing.T) {
 	result, err := page.Eval(`async()=>{
         // What registers itself while the window starts does not count.
         await csWait(()=>csState()?.booted&&csState().terminalSessions[0]?.ws?.readyState===1);
-        const app=CodeStudioApp,target=csState(),first=target.terminalSessions[0],firstElement=first.term.element,baseline=target.disposers.length;
+        const app=CodeStudioApp,target=csState(),first=target.terminalSessions[0],firstElement=first.term.element;
+        for(let was=-1;was!==target.disposers.length;await new Promise(done=>setTimeout(done,300)))was=target.disposers.length;
+        const baseline=target.disposers.length;
         target.root.querySelector('[data-view-action="new-terminal"]').click();
         await csWait(()=>target.terminalSessions[1]?.ws?.readyState===1);
         const second=target.terminalSessions[1],secondSocket=second.ws;

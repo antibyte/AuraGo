@@ -263,5 +263,7 @@
     .cs-inline-part { text-decoration: underline 2px; text-underline-offset: 2px; }
     .cs-ghost { color: GrayText; }
     .cs-edge { background: Canvas; }
+    .desktop-body .cs-float-btn[aria-disabled="true"] { color: GrayText; }
+    .desktop-body .cs-float-btn:hover { outline: 1px solid Highlight; outline-offset: -1px; }
 }
 .desktop-body[data-animations="false"] :is(.cs-inline-card[data-phase="waiting"] .cs-inline-sign, .cs-status-ai-work > .cs-status-icon, .cs-float) { animation: none; }

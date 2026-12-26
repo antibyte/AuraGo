@@ -276,7 +276,13 @@
         if (answer && answer.ai) info.ai = answer.ai;
         // What container-update.js needs: its job, and whether a newer image waits.
         if (answer) Object.assign(info, { update: answer.update || null, update_available: answer.update_available === true });
+        const could = canRenewWorkspace();
         state.containerInfo = info;
+        // Its buttons stand in the tools and in the menus.
+        if (state.root && could !== canRenewWorkspace()) {
+            renderWindowMenus();
+            emit('container', { back: false });
+        }
         if (policyRevision === state.policyRevision && typeof info.read_only === 'boolean') applyStudioPolicy(info.read_only);
         info.read_only = state.readOnly;
     }

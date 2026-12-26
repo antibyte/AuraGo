@@ -133,6 +133,7 @@
 .cs-breakpoint-place > i:empty { display: none; }
 .cs-breakpoint-facts { flex: 1 1 0; min-width: 0; margin-left: 10px; overflow: hidden; color: var(--cs-muted); font-size: var(--cs-ui-small); line-height: 1.45; text-align: right; text-overflow: ellipsis; }
 .cs-breakpoint-facts.is-code { font-family: var(--cs-mono-font); }
+.cs-breakpoint-facts.is-wrong { color: var(--cs-warning-ink); }
 .cs-breakpoint:is([data-look="off"], [data-look="muted"], [data-look="missing"]) .cs-breakpoint-place { color: var(--cs-muted); }
 .cs-breakpoint-buttons { display: none; flex: none; margin: 0 -5px 0 6px; }
 .cs-breakpoint:is(:hover, :focus-within) > .cs-breakpoint-buttons { display: flex; }

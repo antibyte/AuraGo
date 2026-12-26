@@ -21,7 +21,7 @@
         const { output, detail } = program.end;
         const source = debugProblemSource(program.label);
         const take = () => {
-            if (!isLiveInstance(instance) || debugProgram() !== program) return; // something else was started meanwhile
+            if (!isLiveInstance(instance) || shownDebugProgram() !== program) return; // something else was started meanwhile
             const found = outputProblems(output || detail, source, codeStudioDesktopPath(program.cwd));
             dropDebugProblems(source);
             if (!found.length) return;

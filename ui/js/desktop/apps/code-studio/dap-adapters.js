@@ -11,6 +11,10 @@
      exceptionFilters(adapter, chosen, capabilities) -> [filter] for `setExceptionBreakpoints`
      endSaidBy(adapter, output)                 what the body of an output event says about the end: { exitCode, crashed }, or null
      isChatter(adapter, output)                 a line of the debugger about itself that helps nobody
+     saidText(adapter, output)                  its text without what the adapter puts before that of a log point
+     conditionSaidBy(adapter, output)           what it says about a condition that cannot be evaluated: { condition, text, isBroken },
+                                                or null. condition: '' when it is not named. isBroken: it is no expression at all
+     failedCondition(adapter, stop)             the same for a stop that is only because of that: the words, or ''
      isPackageManager(name)                     a process of js-debug that only starts the program behind it
      tidyValue(adapter, { value, type })        both without what they repeat. The original is never changed anywhere
      workspaceFileOf(source)                    the path of a file of the workspace, or ''. Only this function may decide that
@@ -141,6 +145,38 @@
         return found ? { exitCode: Number(found[1]) } : { exitCode: null, crashed: category === 'stderr' && /(?:^|\n)Node\.js v\d+\.\d+\.\d+\S*\n$/.test(text) };
     }
 
+    // Delve puts the goroutine before the text of a log point. In a program with only one that says nothing.
+    function saidText(adapter, { category = '', output = '', source = null } = {}) {
+        const found = adapter === 'go' && category === 'stdout' && source && /^> \[Go (\d+)\]: /.exec(output);
+        return found ? (found[1] === '1' ? '' : `[Go ${found[1]}] `) + output.slice(found[0].length) : output;
+    }
+
+    // debugpy and js-debug say it anew each time the program comes by, which can be thousands of times.
+    const CONDITIONS = {
+        python: [
+            ['important', /^pydevd: Error while evaluating expression in conditional breakpoint: ([^]*?)\n(?: {2}File "[^]*?\n)?(?:[^]*\n)?([\w.]+(?:: [^\n]*)?)\s*$/, ([, condition, text]) => ({ condition, text, isBroken: /^SyntaxError/.test(text) })]
+        ],
+        node: [
+            ['stderr', /^Breakpoint condition error: ([^]*?)\s*$/, ([, text]) => ({ condition: '', text, isBroken: false })],
+            ['stderr', /^Syntax error setting breakpoint with condition "([^]*)" on line \d+: ([^]*?)\s*$/, ([, condition, text]) => ({ condition, text, isBroken: true })]
+        ]
+    };
+
+    function conditionSaidBy(adapter, { category = '', output = '' } = {}) {
+        if (output.length > 20000) return null;
+        for (const [from, words, read] of (Object.hasOwn(CONDITIONS, adapter) ? CONDITIONS[adapter] : [])) {
+            const found = category === from && words.exec(output);
+            if (found) return read(found);
+        }
+        return null;
+    }
+
+    // Delve stops at the breakpoint then, and calls it a runtime error of the program.
+    function failedCondition(adapter, { reason = '', text = '' }) {
+        const found = adapter === 'go' && reason === 'exception' && /^error evaluating expression: ([^]+)$/.exec(String(text).trim());
+        return found ? found[1] : '';
+    }
+
     // example.com/orbit/internal/store.Satellite is store.Satellite in the code and in the values of Delve.
     const shortType = type => type.replace(/(?:[\w.~-]+\/)+(?=[\w~-]+\.)/g, '');
 
@@ -178,6 +214,6 @@
 
     return {
         ADAPTERS: Object.keys(ADAPTERS), adapterInfo, helloArguments, launchArguments, isPackageManager, canDo, exceptionChoices, exceptionFilters,
-        endSaidBy, isChatter, tidyValue, workspaceFileOf, ownFrame
+        endSaidBy, isChatter, saidText, conditionSaidBy, failedCondition, tidyValue, workspaceFileOf, ownFrame
     };
 });

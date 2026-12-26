@@ -16,13 +16,16 @@ Für den Container brauchst du Docker auf dem AuraGo-Server.
 6. [Editor](#editor)
 7. [Suchen und Ersetzen](#suchen-und-ersetzen)
 8. [Git](#git)
-9. [Ausführen, Terminal und Probleme](#ausführen-terminal-und-probleme)
-10. [Aura](#aura)
-11. [HTML-Vorschau](#html-vorschau)
-12. [Einstellungen](#einstellungen)
-13. [Tastenkürzel](#tastenkürzel)
-14. [Datenschutz und Sicherheit](#datenschutz-und-sicherheit)
-15. [Wenn etwas schiefgeht](#wenn-etwas-schiefgeht)
+9. [Neues Projekt](#neues-projekt)
+10. [Ausführen, Terminal und Probleme](#ausführen-terminal-und-probleme)
+11. [Tests](#tests)
+12. [Debuggen](#debuggen)
+13. [Aura](#aura)
+14. [HTML-Vorschau](#html-vorschau)
+15. [Einstellungen](#einstellungen)
+16. [Tastenkürzel](#tastenkürzel)
+17. [Datenschutz und Sicherheit](#datenschutz-und-sicherheit)
+18. [Wenn etwas schiefgeht](#wenn-etwas-schiefgeht)
 
 ---
 
@@ -46,17 +49,18 @@ getrennt.
 
 ## Aufbau
 
-- **Titelleiste:** links die Menüs und der Umschalter **Code** und **Review**, in der Mitte das Suchfeld, rechts Ausführen und die
+- **Titelleiste:** links die Menüs und der Umschalter **Code**, **Debug** und **Review**, in der Mitte das Suchfeld, rechts Ausführen und die
   Knöpfe für die drei Bereiche rund um den Editor. Auf schmalen Fenstern stecken die Menüs hinter einem Knopf.
-- **Linke Seitenleiste:** Dateien, Suche, Quellcodeverwaltung und Aufgaben. Du wechselst mit der schmalen Leiste ganz links. Ein zweiter Klick
+- **Linke Seitenleiste:** Dateien, Suche, Quellcodeverwaltung, Tests, Debug und Aufgaben. Du wechselst mit der schmalen Leiste ganz links. Ein zweiter Klick
   auf dasselbe Symbol schließt den Bereich.
 - **Editor:** Tabs, darunter der Pfad der Datei mit dem Symbol am Cursor.
-- **Unterer Bereich:** Terminal, Probleme, Ausgabe und Verlauf.
+- **Unterer Bereich:** Terminal, Probleme, Ausgabe, Ports, Verlauf und beim Debuggen die Debug-Konsole.
 - **Rechte Seitenleiste:** Aura und Vorschau.
 - **Statusleiste:** Arbeitsbereich, Branch, Fehler und Warnungen, Position des Cursors, Einrückung, Sprache und Sprachserver. Die
   meisten Einträge lassen sich anklicken.
 
-**Code** und **Review** sind zwei Anordnungen des Fensters. **Review** zeigt links die Quellcodeverwaltung und unten den Verlauf.
+**Code**, **Debug** und **Review** sind drei Anordnungen des Fensters. **Debug** zeigt links die Debug-Ansicht und unten die Debug-Konsole, **Review** links
+die Quellcodeverwaltung und unten den Verlauf. Hält ein Programm im Debugger an, wechselt das Fenster zu **Debug** und danach wieder zurück.
 Code Studio merkt sich, was du in jeder Anordnung verschiebst. Ziehe die Ränder der Bereiche, um ihre Größe zu ändern, oder wähle einen Rand mit der Tabulatortaste und nimm die
 Pfeiltasten.
 
@@ -322,11 +326,61 @@ Enthält der Arbeitsbereich mehrere Repositories, wählst du das aktive im Kopf 
 Code Studio spricht nur dann mit einem anderen Server, wenn du es verlangst. Aus dem Container heraus geht das erst mit erlaubtem
 Netzwerkzugriff.
 
+## Neues Projekt
+
+**Datei → Neues Projekt…** legt ein fertiges kleines Programm an, das sofort läuft und Tests hat. Zur Wahl stehen ein Webdienst in Go, eine
+Web-App ohne Pakete, ein Python-Programm, eine Desktop-App für AuraGo und ein Programm in WasBas. Du gibst einen Namen ein und kannst gleich
+ein Git-Repository anlegen lassen. Danach nennt eine Karte die nächsten Schritte: starten, testen, Dateien öffnen.
+
+Die **Desktop-App** liegt sofort als eigenes Fenster auf deinem Desktop. Nach einer Änderung nimmst du **Veröffentlichen und öffnen** im Menü
+neben dem Startknopf. Verlangt die App dann mehr Rechte als vorher, siehst du sie und entscheidest.
+
+**Datei → Repository klonen…** holt ein Repository von einer HTTPS- oder SSH-Adresse. Du kannst dabei weiterarbeiten. Nichts daraus startet von
+selbst. Braucht der Server eine Anmeldung oder kennt SSH ihn noch nicht, bereitet Code Studio den Befehl im Terminal vor, und du schickst ihn
+dort selbst ab. Zugangsdaten gibst du nur dort ein. Der Container braucht zum Klonen Netzwerkzugriff.
+
 ## Ausführen, Terminal und Probleme
 
-Der grüne Pfeil in der Titelleiste führt aus, was daneben steht. Der Pfeil nach unten zeigt die Auswahl: die offene Datei, Skripte aus
-`package.json`, Ziele aus dem `Makefile` und Programme unter `cmd/`. **F5** speichert alle geänderten Dateien und führt die offene aus. Das geht
-mit Go, Python, JavaScript, TypeScript, C und WasBas, und mit Rust, wenn der Computer `rustc` hat.
+Der grüne Pfeil in der Titelleiste startet, was daneben steht. Der Pfeil nach unten zeigt die Auswahl: die offene Datei, Skripte aus
+`package.json`, Ziele aus dem `Makefile`, Programme unter `cmd/` und deine eigenen Starteinträge. Ein Klick auf einen Eintrag wählt ihn nur
+aus, das kleine Dreieck daneben startet ihn. **F5** speichert zuerst alle geänderten Dateien und startet dann die Auswahl. Läuft sie schon,
+startet F5 sie neu. **Umschalt+F5** stoppt sie.
+
+Die offene Datei lässt sich mit Go, Python, JavaScript, TypeScript, C und WasBas ausführen, mit Rust nach dem Einrichten.
+
+Jedes gestartete Programm hat unten im Terminal seine eigene Zeile. Es läuft weiter, wenn du die Seite neu lädst oder das Fenster schließt, und du
+findest es beim nächsten Öffnen wieder. Ist es abgestürzt, steht der Grund oben an seiner Ausgabe, die Stelle unter **Probleme**, und **Mit Aura
+beheben** gibt beides weiter.
+
+### Starteinträge
+
+**Neuer Starteintrag…** im Menü neben dem Startknopf speichert einen Befehl mit Ordner und Umgebungsvariablen. Du legst auch fest, was passiert, wenn
+er schon läuft und wenn ein Port antwortet. Die Einträge stehen in `.code-studio/run.json` im Projekt, also auch im Repository. Trage dort keine
+Passwörter ein.
+
+Einen Eintrag, der aus dem Projekt stammt, zeigt Code Studio vor dem ersten Start mit Befehl, Ordner und Variablen. Hat er sich seit deinem letzten
+Start geändert, fragt es noch einmal.
+
+### Wenn etwas fehlt
+
+Fehlen Pakete, eine virtuelle Umgebung oder ein Werkzeug, steht das vor dem Start da, mit dem Befehl zum Installieren. Er läuft erst, wenn du
+klickst. **Ausführen → Werkzeuge des Arbeitsbereichs** zeigt, was vorhanden ist und was das Projekt braucht. Rust lässt sich dort einrichten, es
+gehört nicht zum Container. `sudo`, bun, uv und Poetry gibt es im Container nicht.
+
+Gibt es für den Container ein neueres Image, bietet Code Studio **Arbeitsbereich erneuern…** an. Deine Projekte bleiben. Programme, Anmeldungen und
+SSH-Schlüssel, die du außerhalb von `/workspace` abgelegt hast, gehen dabei verloren.
+
+### Server und Ports
+
+Startet dein Programm einen Server, meldet Code Studio den Port und zeigt die Seite in der rechten Seitenleiste. Der Reiter **Ports** unten listet
+alle auf. Die Vorschau lädt neu, sobald der Server nach einem Neustart wieder antwortet.
+
+Die Seite läuft abgeschottet von AuraGo. Je nachdem, wie du AuraGo geöffnet hast, funktionieren Anmeldungen, gespeicherte Daten und Web Worker in
+der Vorschau nicht. Das kleine **i** nennt den Grund und den Weg zu einer vollständigen Vorschau. `alert()` und `print()` zeigen ihre Fenster nur
+in einem eigenen Browser-Tab. Der Port selbst ist im Netzwerk nicht offen, die Seite erreichst du
+nur über AuraGo.
+
+### Terminal, Probleme und Ausgabe
 
 - **Terminal** (**Strg+Ö**, auf englischen Tastaturen **Strg+\`**): Mehrere Terminals stehen als Liste daneben, du kannst sie umbenennen und
   teilen. Ein Dateipfad in der Ausgabe öffnet mit **Strg+Klick** die Datei. Mehrzeiligen Text zeigt Code Studio vor dem Einfügen, wenn die Shell ihn sonst sofort ausführen würde.
@@ -335,6 +389,76 @@ mit Go, Python, JavaScript, TypeScript, C und WasBas, und mit Rust, wenn der Com
   die Werkzeuge der Sprache, etwa `go vet` oder `tsc`. **F8** springt zum nächsten Problem. **Mit Aura beheben** gibt es an jedem Problem, im
   Menü an der Zeile (**Strg+.**) und für die Ausgabe einer fehlgeschlagenen Prüfung.
 - **Ausgabe** (**Strg+Umschalt+U**) zeigt, was Prüfungen und Formatierer geschrieben haben.
+
+## Tests
+
+Der Kolben in der linken Leiste zeigt die Tests des Projekts, nach Dateien geordnet. Code Studio findet sie in Go, JavaScript und TypeScript (Node,
+Vitest, Jest), Python (pytest, unittest) und Rust.
+
+- **F4** führt den Test am Cursor aus, **Umschalt+F4** wiederholt die fehlgeschlagenen. Über jedem Test steht im Code ein Knopf dafür.
+- Schlägt ein Test fehl, stehen erwarteter und erhaltener Wert an der Zeile und auf der Seite des Tests nebeneinander, dazu ein Vergleich,
+  die Stelle und **Mit Aura beheben**.
+- **Tests beim Speichern ausführen** startet nach jedem Speichern die Tests, die zur Datei gehören.
+- **Ohne Ergebnis** heißt: Der Test steht im Code, das Werkzeug hat ihn in diesem Lauf aber nicht genannt.
+
+## Debuggen
+
+Code Studio debuggt Go, Python, JavaScript und TypeScript. Das Programm hält dort an, wo du willst, und du siehst, was in den Variablen ist.
+
+### Ein Programm debuggen
+
+- Klicke links neben eine Zeilennummer. Der rote Punkt ist ein **Haltepunkt**. Dann klickst du in der Titelleiste auf den Käfer oder drückst
+  **Strg+Umschalt+F5**. Der Käfer debuggt, was auch der Startknopf ausführen würde. Der Pfeil daneben und **Ausführen → Wählen, was debuggt wird…**
+  zeigen alles, was geht, und bei den anderen Einträgen den Grund.
+- **Test am Cursor debuggen** gibt es im Menü eines Tests und in der Ansicht **Tests**.
+- Hast du keinen Haltepunkt gesetzt, bietet die Debug-Ansicht **Am Anfang anhalten** an.
+
+Vor dem Start speichert Code Studio alle geänderten Dateien. Programme, die du in Go debuggst, übersetzt es dafür eigens, beim ersten Mal dauert
+das länger. In einem Arbeitsbereich lassen sich zwei Programme zugleich debuggen, in ganz AuraGo vier.
+
+**Ein Programm hat beim Debuggen keine Eingabe.** Fragt es im Terminal nach etwas, bekommt es keine Antwort. Starte es dafür ohne Debugger.
+WasBas-Programme lassen sich nicht debuggen.
+
+### Haltepunkte
+
+| Taste | Wirkung |
+|---|---|
+| `F9` | Haltepunkt in der Zeile setzen oder entfernen |
+| `Umschalt+F9` | Haltepunkt bearbeiten |
+
+Mit der rechten Maustaste auf eine Zeilennummer, auf dem Handy mit einem langen Druck, bestimmst du mehr:
+
+- **Bedingung:** Das Programm hält nur an, wenn der Ausdruck wahr ist, zum Beispiel `preis > 100`.
+- **Anzahl:** `5` hält nur beim fünften Mal an, `>8` ab dem neunten Mal, `%4` jedes vierte Mal.
+- **Logtext:** Der Text steht in der Debug-Konsole, und das Programm läuft weiter. Werte schreibst du in geschweifte Klammern: `Preis ist {preis}`.
+
+In der Debug-Ansicht stehen alle Haltepunkte. Dort schaltest du sie einzeln oder zusammen aus, setzt einen auf den Namen einer Funktion und legst mit
+**Bei Fehlern anhalten…** fest, ob das Programm auch bei Fehlern stehen bleibt. Ein leerer Kreis bedeutet: Hier hält das Programm nicht an. Der
+Grund steht im Hinweis.
+
+### Schritt für Schritt
+
+| Taste | Wirkung |
+|---|---|
+| `F5` | Weiterlaufen bis zum nächsten Halt |
+| `F10` | Diese Zeile ausführen und in der nächsten anhalten |
+| `F11` | In die Funktion hineingehen, die in der Zeile aufgerufen wird |
+| `Umschalt+F11` | Den Rest der Funktion ausführen und danach anhalten |
+| `Strg+F10` | Bis zum Cursor weiterlaufen |
+| `Strg+Umschalt+F5` | Neu starten |
+| `Umschalt+F5` | Beenden |
+
+Belegt dein Browser **F11** selbst, nimm **Strg+F11** oder die Knöpfe der Leiste.
+
+Hält das Programm an, zeigt die Debug-Ansicht links die **Variablen**, deine Ausdrücke unter **Überwachen** und die **Aufrufliste**. Ein Klick in der
+Aufrufliste zeigt die Werte an jener Stelle. Mit **F2** änderst du einen Wert, und das Programm rechnet damit weiter. In der **Debug-Konsole**
+unten liest du die Ausgabe und wertest Ausdrücke aus. Beides kann im Programm etwas verändern, denn es läuft wirklich.
+
+**Diesen Halt erklären** gibt Aura die Stelle, die Aufrufliste und die Werte, die du siehst. Passwörter und Schlüssel, die Code Studio erkennt,
+werden dabei verdeckt.
+
+Die Debugger gehören zum Container. In einem SSH-Ordner müssen sie auf dem anderen Computer installiert sein. Fehlt einer, nennt Code Studio den Befehl
+dafür.
 
 ### Werte im Code beim Debuggen
 
@@ -456,7 +580,12 @@ Die Farben rund um den Code kommen vom Theme des Desktops.
 | `Strg++`, `Strg+-`, `Strg+0` | Schrift größer, kleiner, zurücksetzen |
 | `Strg+,` | Einstellungen |
 | **Ausführen** | |
-| `F5` | Aktuelle Datei ausführen |
+| `F5`, `Umschalt+F5` | Auswahl starten oder neu starten, stoppen |
+| `F4`, `Umschalt+F4` | Test am Cursor ausführen, fehlgeschlagene Tests wiederholen |
+| `Strg+Umschalt+F5` | Debuggen |
+| `F9`, `Umschalt+F9` | Haltepunkt setzen oder entfernen, bearbeiten |
+| `F10`, `F11`, `Umschalt+F11` | Beim Debuggen: Schritt darüber, hinein, heraus |
+| `Strg+F10` | Beim Debuggen: bis zum Cursor weiterlaufen |
 
 Im Terminal gehören die Tasten der Shell. Dort wirken weiter `Strg+J`, `Strg+P`, `F5`, der Zoom, die Taste des Terminals und fast alles
 mit Strg und Umschalt oder Strg und Alt. Auf einem Mac nimmst du die Befehlstaste, wo hier Strg steht.
@@ -464,6 +593,9 @@ mit Strg und Umschalt oder Strg und Alt. Auf einem Mac nimmst du die Befehlstast
 ## Datenschutz und Sicherheit
 
 - **Der Container** hat keinen Zugriff auf Docker und keine besonderen Rechte. Das Netzwerk ist aus, bis du es erlaubst.
+- **Nichts startet von selbst.** Code Studio führt nichts aus einem Projekt aus, das du nicht gestartet hast. Vor dem ersten Start eines Eintrags aus
+  `run.json` siehst du, was er ausführt.
+- **Zugangsdaten in der Ausgabe** eines Programms verdeckt Code Studio, bevor Aura sie zu sehen bekommt, soweit es sie erkennt.
 - **Was Aura sieht:** Deine Nachricht, die offene Datei und deine Auswahl gehen an das eingestellte Sprachmodell. Läuft es bei einem
   Anbieter im Internet, sieht dieser sie auch. Dateien mit Zugangsdaten, etwa `.env` oder private Schlüssel, geben die Dateiwerkzeuge
   nicht heraus. Für eine Prüfung, eine Commit-Nachricht oder einen Pull Request gehen die Änderungen mit, um die es geht, ohne solche

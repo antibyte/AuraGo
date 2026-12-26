@@ -88,7 +88,7 @@
     function outputOf(body, session) {
         const data = body.data && typeof body.data === 'object' ? body.data : null;
         return {
-            category: text(body.category) || 'console', text: text(body.output), group: text(body.group), ref: count(body.variablesReference),
+            category: text(body.category) || 'console', text: ADAPTERS.saidText(session.adapter, { ...body, output: text(body.output) }), group: text(body.group), ref: count(body.variablesReference),
             // js-debug keeps what console.log has shown until the end of the process.
             at: placeOf(session, session.adapter === 'node' ? '' : 'values'),
             source: body.source || null, path: ADAPTERS.workspaceFileOf(body.source), line: count(body.line), column: count(body.column),

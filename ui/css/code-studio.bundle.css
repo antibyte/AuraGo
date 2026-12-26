@@ -480,6 +480,8 @@ select.cs-field,
     color: var(--cs-soft);
     text-align: left;
     user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
 }
 
 .cs-row:hover:not([aria-disabled="true"], :disabled) { background: var(--cs-hover); }
@@ -1586,6 +1588,9 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 /* With forced colours the system takes the backgrounds away that show what is active, selected, pressed, on or unsaved. These
    get the colours it has for that. */
 @media (forced-colors: active) {
+    /* Pictures are left alone by the system. An icon stands for a word, so it takes the colour of the words around it. */
+    svg.cs-icon { forced-color-adjust: auto; }
+
     :where(.cs-rail-btn):is(.active, .is-active, [aria-selected="true"], [aria-pressed="true"], [aria-checked="true"], [aria-current="true"]):not(._):not(_),
 :where(.cs-dock-tab):is(.active, .is-active, [aria-selected="true"], [aria-pressed="true"], [aria-checked="true"], [aria-current="true"]):not(._):not(_),
 :where(.cs-tab):is(.active, .is-active, [aria-selected="true"], [aria-pressed="true"], [aria-checked="true"], [aria-current="true"]):not(._):not(_),
@@ -5344,6 +5349,8 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
     .cs-inline-part { text-decoration: underline 2px; text-underline-offset: 2px; }
     .cs-ghost { color: GrayText; }
     .cs-edge { background: Canvas; }
+    .desktop-body .cs-float-btn[aria-disabled="true"] { color: GrayText; }
+    .desktop-body .cs-float-btn:hover { outline: 1px solid Highlight; outline-offset: -1px; }
 }
 .desktop-body[data-animations="false"] :is(.cs-inline-card[data-phase="waiting"] .cs-inline-sign),
 .desktop-body[data-animations="false"] :where(.cs-status-ai-work > .cs-status-icon):not(._):not(._):not(._),
@@ -7591,6 +7598,7 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 .cs-breakpoint-place > i:empty { display: none; }
 .cs-breakpoint-facts { flex: 1 1 0; min-width: 0; margin-left: 10px; overflow: hidden; color: var(--cs-muted); font-size: var(--cs-ui-small); line-height: 1.45; text-align: right; text-overflow: ellipsis; }
 .cs-breakpoint-facts.is-code { font-family: var(--cs-mono-font); }
+.cs-breakpoint-facts.is-wrong { color: var(--cs-warning-ink); }
 .cs-breakpoint:is([data-look="off"], [data-look="muted"], [data-look="missing"]) .cs-breakpoint-place { color: var(--cs-muted); }
 .cs-breakpoint-buttons { display: none; flex: none; margin: 0 -5px 0 6px; }
 .cs-breakpoint:is(:hover, :focus-within) > .cs-breakpoint-buttons { display: flex; }
@@ -7691,6 +7699,10 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 .cs-debug-tree > .is-changed > :where(.cs-debug-name):not(._):not(._),
 .cs-debug-tree > .is-changed > :is(.cs-debug-text:not([data-tone])),
 .cs-debug-tree > .is-changed > .cs-debug-text[data-tone=""] { color: var(--cs-text); }
+.cs-debug-tree > .is-changed > .cs-debug-text[data-tone="string"] { color: color-mix(in srgb, var(--cs-syn-string) 78%, var(--cs-text)); }
+.cs-debug-tree > .is-changed > .cs-debug-text[data-tone="number"] { color: color-mix(in srgb, var(--cs-syn-number) 78%, var(--cs-text)); }
+.cs-debug-tree > .is-changed > .cs-debug-text[data-tone="keyword"] { color: color-mix(in srgb, var(--cs-syn-keyword) 78%, var(--cs-text)); }
+.cs-debug-tree > .is-changed > .cs-debug-text[data-tone="muted"] { color: var(--cs-soft); }
 
 /* What takes longer than a glance shows it, in the place of the arrow: so no row moves. */
 .cs-debug-tree > .is-busy > .cs-debug-fold::after {
@@ -8041,6 +8053,10 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 }
 .cs-debug-exception-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .cs-debug-exception-head > svg { flex: none; color: var(--cs-danger); }
+/* The debugger complains here, not the program. */
+.cs-debug-exception.is-condition { border-color: color-mix(in srgb, var(--cs-warning) 45%, var(--cs-line)); }
+.cs-debug-exception.is-condition > .cs-debug-exception-head > svg { color: var(--cs-warning); }
+.cs-debug-exception.is-condition > .cs-debug-exception-head > strong { font-family: var(--cs-ui-font); }
 .cs-debug-exception-head > strong { flex: 0 1 auto; min-width: 0; overflow: hidden; font: 600 var(--cs-code-size)/1.4 var(--cs-code-font); text-overflow: ellipsis; white-space: nowrap; }
 .cs-debug-exception-head > span { flex: 1 1 0; min-width: 0; overflow: hidden; color: var(--cs-soft); font-size: var(--cs-ui-small); text-overflow: ellipsis; white-space: nowrap; }
 .cs-debug-exception-head > .cs-iconbtn { flex: none; width: 22px; height: 22px; margin: -3px -3px -3px 0; }

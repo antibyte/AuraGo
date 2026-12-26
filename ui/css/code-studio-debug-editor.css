@@ -148,6 +148,10 @@
 }
 .cs-debug-exception-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .cs-debug-exception-head > svg { flex: none; color: var(--cs-danger); }
+/* The debugger complains here, not the program. */
+.cs-debug-exception.is-condition { border-color: color-mix(in srgb, var(--cs-warning) 45%, var(--cs-line)); }
+.cs-debug-exception.is-condition > .cs-debug-exception-head > svg { color: var(--cs-warning); }
+.cs-debug-exception.is-condition > .cs-debug-exception-head > strong { font-family: var(--cs-ui-font); }
 .cs-debug-exception-head > strong { flex: 0 1 auto; min-width: 0; overflow: hidden; font: 600 var(--cs-code-size)/1.4 var(--cs-code-font); text-overflow: ellipsis; white-space: nowrap; }
 .cs-debug-exception-head > span { flex: 1 1 0; min-width: 0; overflow: hidden; color: var(--cs-soft); font-size: var(--cs-ui-small); text-overflow: ellipsis; white-space: nowrap; }
 .cs-debug-exception-head > .cs-iconbtn { flex: none; width: 22px; height: 22px; margin: -3px -3px -3px 0; }

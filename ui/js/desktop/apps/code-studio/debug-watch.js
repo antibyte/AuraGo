@@ -58,7 +58,8 @@
         wireWatchDrag(watch);
         return {
             show(sheet) {
-                if (watch.sheet === sheet) return;
+                // A program that starts once more keeps its sheet, but not the values on it.
+                if (watch.sheet === sheet && tree.model === sheet.watch) return;
                 watch.sheet = sheet;
                 tree.editing = null;
                 tree.model = sheet.watch;
@@ -122,7 +123,7 @@
 
     // A name that is not known here is nothing to be worried about: at the next stop it can be.
     function watchWords({ sheet }, { key, node }) {
-        const refusal = sheet.refusals.get(key);
+        const refusal = DEBUG_VALUES.coverRefusal(node.name, sheet.refusals.get(key));
         if (node.item || !refusal) return null;
         return { text: DEBUG_UNKNOWN.test(refusal) ? tr('codeStudio.debugUnknownHere', 'not known here') : refusal, tone: 'muted', title: refusal };
     }

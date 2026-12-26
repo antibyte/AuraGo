@@ -2,7 +2,11 @@
     // effects go out, and nothing of it is drawn. When nothing is debugged there is no socket, no timer and no request.
     //
     //   debugPrograms() -> [program]     the newest last. One that has ended stays until the next one starts
-    //   debugProgram() -> program|null   the one the controls belong to
+    //   debugProgram() -> program|null   the one the controls belong to: the chosen one, and when that has ended another one that
+    //                                    still lives. The keys, the bar and the line of the stop are never those of a dead program
+    //   shownDebugProgram() -> program|null   the chosen one or the last one, also after its end. Only for what tells of a
+    //                                    program: the Debug view with its card and the console
+    //   takeDebugProgram() -> program|null    debugProgram(), and it is the chosen one from now on. For whoever does something with it
     //   chooseDebugProgram(id) -> bool
     //   startDebugProgram({ adapter, cwd, launch, label, entryKey, respawn, stopAt }) -> program     only for debug-start.js
     //     respawn({ id })    saves, asks and builds the launch anew: { launch, cwd, label, stopAt }, or null when nothing shall
@@ -34,7 +38,8 @@
     //     sendBreakpoints()     tells the debugger at once what is different. After a change of the store that happens by itself
     //     onOutput(fn) -> off   fn(item) for every output, see outputOf() in dap-items.js. Not on the bus: there are too many
     //
-    //   emit('debug-state', { program, change })     state, stop, resume, focus, threads, breakpoints, values, end
+    //   emit('debug-state', { program, change, quiet })     state, stop, resume, focus, threads, breakpoints, values, end
+    //     quiet     the focus is there because another program has ended by itself: nobody's page moves for that
 
     const DAP = window.CodeStudioDAPState;
     const DAP_ADAPTERS = window.CodeStudioDAPAdapters;
@@ -74,9 +79,27 @@
 
     function debugEntryNow(desk) { return desk.entries.find(entry => entry.program.id === desk.chosen) || desk.entries.at(-1) || null; }
 
+    function debugEntryAtHand(desk) {
+        const chosen = debugEntryNow(desk);
+        if (!chosen || !DAP.isOver(chosen.machine)) return chosen;
+        const live = desk.entries.filter(({ machine }) => !DAP.isOver(machine)).reverse();
+        return live.find(({ machine }) => machine.state === 'paused') || live[0] || chosen;
+    }
+
     function debugProgram() {
+        const entry = debugEntryAtHand(debugDesk());
+        return entry ? entry.program : null;
+    }
+
+    function shownDebugProgram() {
         const entry = debugEntryNow(debugDesk());
         return entry ? entry.program : null;
+    }
+
+    function takeDebugProgram() {
+        const program = debugProgram();
+        if (program) chooseDebugProgram(program.id);
+        return program;
     }
 
     function chooseDebugProgram(id) {
@@ -202,7 +225,11 @@
             const now = debugEntryNow(desk);
             if (change === 'stop' && now !== entry && now.machine.state !== 'paused') desk.chosen = entry.program.id;
             if (change === 'state' && entry.machine.state === 'connecting') rememberDebugOpen(true);
+            // Who has ended one of them goes back to the other. After any other end that one waits, and this one can be read.
+            const after = change === 'end' && now === entry ? debugEntryAtHand(desk) : entry;
+            if (after !== entry && (entry.program.end || {}).kind === 'stopped') desk.chosen = after.program.id;
             emit('debug-state', { program: entry.program, change });
+            if (after !== entry && desk.entries.includes(after)) emit('debug-state', { program: after.program, change: 'focus', quiet: desk.chosen !== after.program.id });
         }
     };
 

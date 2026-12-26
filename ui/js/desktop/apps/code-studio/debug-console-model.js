@@ -233,11 +233,14 @@
         return name.includes(wanted) ? 2 : -1;
     }
 
+    // What Python has made itself comes last, unless somebody asks for it: `account.` has thirty of them.
+    const isInner = (label, word) => label.startsWith('_') && !word.startsWith('_');
+
     function choose(choices, word) {
         const seen = new Set();
         return choices.map((choice, i) => ({ choice, i, rank: rankOf(choice.label, word) }))
             .filter(({ choice, rank }) => choice.label && rank >= 0 && !seen.has(choice.label) && seen.add(choice.label))
-            .sort((a, b) => a.rank - b.rank || (a.choice.order < b.choice.order ? -1 : a.choice.order > b.choice.order ? 1 : a.i - b.i))
+            .sort((a, b) => a.rank - b.rank || isInner(a.choice.label, word) - isInner(b.choice.label, word) || (a.choice.order < b.choice.order ? -1 : a.choice.order > b.choice.order ? 1 : a.i - b.i))
             .slice(0, CHOICES).map(({ choice: { order, ...choice } }) => choice);
     }
 

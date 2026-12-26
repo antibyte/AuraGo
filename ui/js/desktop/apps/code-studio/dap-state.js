@@ -396,6 +396,15 @@
 
     /* ---- What the adapter says ---- */
 
+    // The first session of js-debug speaks for the one with the program. Null: that is known, and once is enough.
+    function conditionFailed(work, session, said) {
+        const own = STOPS.hasProgram(session) ? [session] : work.p.sessions.filter(STOPS.hasProgram);
+        const told = own.map(({ socket, points }) => ({ socket, ...POINTS.conditionFailed(points, said) })).filter(({ isNew }) => isNew);
+        told.forEach(({ socket, points }) => change(work, socket, { points }));
+        if (told.length) work.changes.add('breakpoints');
+        return told.length || !own.length ? { ids: [...new Set(told.flatMap(({ ids }) => ids))], text: said.text } : null;
+    }
+
     const EVENTS = {
         initialized(work, session) {
             if (session.state === 'connecting' || session.state === 'hello') change(work, session.socket, { early: true });
@@ -417,7 +426,10 @@
         },
         output(work, session, body) {
             if (body.category === 'telemetry') return;
-            const item = { ...ITEMS.outputOf(body, session), own: false, name: session.name, when: work.now };
+            const said = ADAPTERS.conditionSaidBy(work.p.adapter, body);
+            const condition = said ? conditionFailed(work, session, said) : null;
+            if (said && !condition) return;
+            const item = { condition, ...ITEMS.outputOf(body, session), own: false, name: session.name, when: work.now };
             if (!session.parent) {
                 if (item.code) work.p.notices = [...work.p.notices, { code: item.code, data: item.data, text: item.text }].slice(-NOTICES);
                 if (!work.p.ran && ['stderr', 'important'].includes(item.category)) work.p.output = (work.p.output + item.text).slice(0, OUTPUT);

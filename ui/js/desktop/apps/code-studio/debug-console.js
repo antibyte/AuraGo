@@ -33,7 +33,7 @@
     }
 
     function shownDebugPage() {
-        const program = debugProgram();
+        const program = shownDebugProgram();
         if (program) return debugPageOf(program);
         state.debugPage = state.debugPage || newDebugPage();
         return state.debugPage;
@@ -53,13 +53,26 @@
         const { book, program } = page;
         page.heardAt = performance.now();
         if (['stdout', 'stderr'].includes(item.category)) notePortsIn(page.run, item.text);
-        if (item.own || (item.code && item.category === 'important')) {
+        if (item.condition) {
+            DEBUG_BOOK.addLine(book, 'own', { ...failedConditionLine(item.condition), tone: 'warning' });
+        } else if (item.own || (item.code && item.category === 'important')) {
             // Why it has ended is said at its end.
             const words = debugNoticeText(item.code) || (Object.hasOwn(DEBUG_ENDS.TEXTS, item.code) ? '' : item.text.trim());
             if (words) DEBUG_BOOK.addLine(book, 'own', { text: words, tone: 'warning' });
         } else if (!DEBUG_BOOK.isFarewell(item) && !DAP_ADAPTERS.isChatter(program.adapter, { category: item.category, output: item.text })) DEBUG_BOOK.addOutput(book, item.ref > 0 ? { ...item, program } : item);
         listenForDebugQuestion(page);
         drawDebugConsoleSoon();
+    }
+
+    // The debugger says it in English, each time the program comes by, and not always for which breakpoint.
+    function failedConditionLine({ ids, text }) {
+        const why = DEBUG_VALUES.coverText(text);
+        const { files } = debugStore();
+        const path = Object.keys(files).find(name => files[name].some(({ id }) => ids.includes(id)));
+        if (!path || ids.length > 1) return { text: tr('codeStudio.debugConditionFails', 'The condition of a breakpoint cannot be evaluated: {{reason}}', { reason: why }) };
+        const { line, column } = breakpointsOf(path).find(({ id }) => ids.includes(id));
+        const place = debugPlace({ path, line });
+        return { place: { path, line, column, label: signName(place) }, text: tr('codeStudio.debugConditionFailsAt', 'The breakpoint in {{place}} does not stop, its condition cannot be evaluated: {{reason}}', { place, reason: why }) };
     }
 
     /* ---- Lines of the console itself ---- */
@@ -126,6 +139,11 @@
             const words = why || DEBUG_BOOK.errorWords({ text, description });
             const shown = DEBUG_VALUES.coverText(words.split('\n')[0]).slice(0, DEBUG_REASON);
             return { ...at, tone: 'danger', text: !shown ? debugPausedWords(place) : place ? tr('codeStudio.debugPausedWhy', 'Paused in {{place}}: {{reason}}', { place, reason: shown }) : shown };
+        }
+        if (reason === 'condition') {
+            const why = DEBUG_VALUES.coverText(text);
+            return { ...at, tone: 'warning', text: place ? tr('codeStudio.debugPausedCondition', 'Paused in {{place}}, because the condition cannot be evaluated: {{reason}}', { place, reason: why })
+                : tr('codeStudio.debugConditionFails', 'The condition of a breakpoint cannot be evaluated: {{reason}}', { reason: why }) };
         }
         const { files, functions } = debugStore();
         const point = [...Object.values(files).flat(), ...functions].find(({ id }) => hits.includes(id));
@@ -264,9 +282,9 @@
 
     function debugConsoleActions(view) {
         const empty = !shownDebugPage().book.lines.length;
-        const programs = activeDebugPrograms();
+        const programs = debugPrograms();
         return [
-            programs.length > 1 && { id: 'program', icon: 'debug', text: debugProgram().label, menu: true, title: tr('codeStudio.debugPrograms', 'Programs'), run: button => openMenu(button, debugProgramItems, { label: tr('codeStudio.debugPrograms', 'Programs') }) },
+            programs.length > 1 && { id: 'program', icon: 'debug', text: debugProgramName(shownDebugProgram(), programs), menu: true, title: tr('codeStudio.debugPrograms', 'Programs'), run: button => openMenu(button, debugProgramItems, { label: tr('codeStudio.debugPrograms', 'Programs') }) },
             !view.follow && { id: 'end', icon: 'follow-output', title: tr('codeStudio.debugToEnd', 'To the end'), run: () => followDebugConsole(view) },
             { id: 'filter', icon: 'filter', title: commandTitle('debug-console-filter'), active: !view.find.hidden, disabled: empty && view.find.hidden, run: () => filterDebugConsole(view, view.find.hidden) },
             { id: 'wrap', icon: 'wrap', title: tr('codeStudio.debugWrap', 'Wrap lines'), active: debugWraps(), run: wrapDebugConsole },
@@ -274,7 +292,9 @@
         ].filter(Boolean);
     }
 
-    const debugProgramItems = () => activeDebugPrograms().map(program => ({ label: program.label, type: 'radio', checked: program === debugProgram(), run: () => chooseDebugProgram(program.id) }));
+    const debugProgramItems = () => debugPrograms().map((program, _, programs) => ({
+        label: debugMark(debugProgramName(program, programs)), detail: debugStateText(program), type: 'radio', checked: program === shownDebugProgram(), run: () => chooseDebugProgram(program.id)
+    }));
 
     // The name says when it is on, because nothing remembered means the usual: lines are wrapped.
     const debugWraps = () => !sectionIsOpen('debug-console-long');

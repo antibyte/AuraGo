@@ -209,7 +209,7 @@
             return { icon, tone: 'warning', text: stopped || text, note: [bar.hint, runText(remedy.note), locked].filter(Boolean).join(' '), actions: [install(!!stopped), ...(stopped ? output : []), ...anyway], ...command };
         }
         const check = { id: 'check', label: tr('codeStudio.toolsCheck', 'Check again'), icon: 'refresh', run: () => checkMissing(bar) };
-        const renew = { id: 'renew', label: commandLabel('workspace-renew'), primary: true, run: () => runCommand('workspace-renew'), locked };
+        const renew = { id: 'renew', label: commandLabel('workspace-renew'), primary: true, run: () => { askToRenewWorkspace(); }, locked };
         // The local workspace gets no Docker while it runs, so looking again finds nothing.
         const helps = remedy.action === 'renew' ? [renew] : bar.tool === 'docker' && !workspaceIsRemote() ? [] : [check];
         return { icon, tone: 'warning', text, note: bar.hint, actions: [...helps, ...anyway] };

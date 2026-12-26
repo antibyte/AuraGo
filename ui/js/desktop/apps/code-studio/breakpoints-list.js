@@ -119,7 +119,7 @@
             return;
         }
         const { path, name, folder, item } = entry;
-        const { look, reason, detail } = breakpointStanding(path, item);
+        const { look, reason, detail, line: moved } = breakpointStanding(path, item);
         const [first, place, facts, last] = row.children;
         const sign = first.firstChild;
         const { kind, text } = breakpointSign(item, look);
@@ -131,19 +131,20 @@
         setAttribute(sign, 'title', turn);
         row.dataset.look = look;
         setText(place.firstChild, path ? name : `${name}()`);
-        setText(place.children[1], path ? `:${item.line}` : ''); // Never cut off, however long the name is.
+        setText(place.children[1], path ? `:${moved || item.line}` : ''); // Never cut off, however long the name is.
         setText(place.lastChild, searchResultLabel(folder));
         // The sentence stands in the row when there is room for it.
         const says = [item.condition, item.hit, item.log].filter(Boolean).join('  ');
         setText(facts, says || (reason && ['idle', 'missing'].includes(look) ? runText(reason) : ''));
         facts.classList.toggle('is-code', !!says);
+        facts.classList.toggle('is-wrong', !!item.condition && [BREAKPOINTS.REASONS.badCondition, BREAKPOINTS.REASONS.conditionFails].includes(reason));
         const [edit, remove] = last.children;
         [[edit, tr('codeStudio.breakpointChange', 'Edit…')], [remove, tr('codeStudio.breakpointRemove', 'Remove')]].forEach(([button, label]) => {
             setAttribute(button, 'aria-label', label);
             setAttribute(button, 'title', label);
         });
-        setAttribute(row, 'title', [path ? `${searchResultLabel(path)}:${item.line}` : `${name}()`, breakpointTitle(item, reason, detail)].join('\n'));
-        setAttribute(row, 'aria-label', `${path ? name : `${name}()`}, ${breakpointWords(item, reason)}`);
+        setAttribute(row, 'title', [path ? `${searchResultLabel(path)}:${item.line}` : `${name}()`, breakpointTitle(item, reason, detail, moved)].join('\n'));
+        setAttribute(row, 'aria-label', `${path ? name : `${name}()`}, ${breakpointWords(item, reason, moved)}`);
     }
 
     // The entry as it is now: the store may have changed since the row was drawn.

@@ -46,6 +46,10 @@ Each head comment names what the part offers to others. Models have no DOM and a
 - While nothing is debugged there is no socket, no timer and no request, and a key in the editor costs nothing.
 - The state comes from `debugProgram()`, the news from `debug-state` with `{ program, change }`. `program` is null for `store`.
   Output is not on the bus: `program.onOutput(fn)`.
+- Of two programs `debugProgram()` is the one at hand: the chosen one, and when that has ended the other one, so keys, bar and line never
+  belong to a dead program. `shownDebugProgram()` stays with the chosen one, also after its end, for the card and the console alone.
+  Who does something with a program takes `takeDebugProgram()`, which also shows it. An end by the user hands the view over at once; any
+  other end stays to be read, and the news about the other program are `quiet`: nothing moves for them.
 - `stopped.frame` is null until the frames have come, a moment after `stop`. A view waits for `focus`.
 - A step is `resume` with `program.stepping` set and `stop` a few milliseconds later. A view leaves its line and its values where they
   are, dims them after 200 ms and puts the new ones in their place. Only `resume` without a step, and `end`, take them away.
@@ -112,6 +116,11 @@ Each head comment names what the part offers to others. Models have no DOM and a
   next stop, wherever that is.
 - A sign ends 3 pixels before the number, with two digits as with five, and never moves the text. The lane is 20 pixels, 32 for a finger.
 - What an adapter cannot do is not sent (`unable`): it would stop every time.
+- A condition that cannot be evaluated is no error of the program. `conditionSaidBy()` and `failedCondition()` in `dap-adapters.js` know
+  the words of the adapters; the console says it once and the breakpoint keeps it (`mark.fails`) until the condition is another one or the
+  program has stopped there. Delve stops because of it: that stop has the reason `condition`, which is ours. debugpy says nothing at all
+  about a name that does not exist. Verify `TestCodeStudioDebugReviewBrokenConditionIsNoCrashBrowser`.
+- Where the adapter has moved a breakpoint, the list, the title and the label name the line it really has.
 
 ### The Debug view
 
@@ -124,6 +133,11 @@ Each head comment names what the part offers to others. Models have no DOM and a
 - One tree for every place: `renderVariableTree(host, item, options)` for a tooltip and the console, `createDebugTree()` for a section.
   Whatever shows a value goes through `coverValue(name, value)` or `coverText(text)` of `debug-variables-model.js` (secrets) and
   `debugMark()` (signs that turn the direction of a text), also in a title, a copy and a text for Aura. `debugStackText(frames)` does so.
+- Which names mean a secret stands in `isSecretName()` alone, with words of all sixteen languages. `pass` alone counts unless the value is
+  a number, the second part of a pair counts when the first one names it, and a refusal that repeats the value goes through
+  `coverRefusal()`. A new name needs a row in `debug-variables-model.test.cjs`, also one that must not be covered.
+- A field for a new value belongs to the function it was opened in and closes when another one is shown. What the debugger has confirmed
+  counts as long as it still reads the old value (`confirmValue()`), because js-debug reads a scope once for each stop.
 - A start turns to the layout "Debug" and remembers the one before (`state.debugReturn`). The end of the last program goes back when
   the user has stopped it, or when it ended well after a stop and the keyboard is neither in the view nor in the console. Any other
   end stays. Another layout, chosen in between, ends the memory; Zen and a restart change nothing. `TestCodeStudioDebugLayoutBrowser`.
@@ -195,15 +209,7 @@ Each head comment names what the part offers to others. Models have no DOM and a
 - The adapter runs in the workspace. Whoever can start programs there can reach its port on the same computer (js-debug has no login).
   When something of a session is left behind, the bridge says `debugger_leftovers`; `debugNoticeText()` has the sentence.
 
-## Who fills what
-
-| Package | Files | Hooks that wait for it |
-| --- | --- | --- |
-| D1 start | `debug-start.js`, `debug-target.js`, `debug-tests.js`, `debug-launch*.js`, `debug-shell-line.js`, `debug-facts.js`, `debug-missing.js`, `debug-remedies.js`, `debug-problems.js` | `canDebug`, `debugEntry`, `debugTest`, `debugRun`, `debugAgain`, `debugLastLabel`, `installDebugger`, `openDebugProblem` |
-| D2 breakpoints | `breakpoint*.js`, `code-studio-breakpoints.css` | `toggleBreakpoint`, `runToLine`, `editBreakpoint`, the two line functions, `mountBreakpointList` |
-| D3 view | `debug-view.js`, `debug-variables*.js`, `debug-watch.js`, `debug-stack*.js`, `debug-card.js`, `code-studio-debug.css` | `renderVariableTree`, `addWatch`, `showDebug` |
-| D4 editor | `debug-line.js`, `debug-exception.js`, `debug-names-model.js`, `debug-inline*.js`, `debug-hover.js`, `debug-bar.js`, `debug-source.js`, `code-studio-debug-editor.css` | `revealFrame`, `debugValueRows` |
-| D5 console | `debug-console*.js`, `debug-ansi.js`, `debug-explain*.js`, `debug-ports.js`, `code-studio-debug-console.css` | `debugLog`, `evaluateInConsole`, `explainStop`, `program.note` and the notices |
+## Who owns what
 
 Nobody changes `dap-*.js`, `debug-program.js`, `debug-store*.js` or `debug-commands.js` for a view: what is missing there is added
 there, with a test.

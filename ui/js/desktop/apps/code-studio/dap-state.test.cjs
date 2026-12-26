@@ -404,3 +404,29 @@ test('telemetry is thrown away, and everything else keeps the name of its proces
     talk.says('output', { category: 'telemetry', output: 'x' }, 2).says('output', { category: 'stdout', output: 'hello\n' }, 2);
     assert.deepEqual(talk.of('output').map(({ item }) => [item.category, item.text, item.name]), [['stdout', 'hello\n', 'main.js [1]']]);
 });
+
+/* ---- Conditions that nobody can evaluate ---- */
+
+test('a condition that cannot be evaluated comes up once, however often the program passes', () => {
+    const wanted = { files: [{ path: '/workspace/app/a.js', breakpoints: [{ id: 'a', line: 3, condition: 'nobody > 1' }] }], functions: [], exceptions: null };
+    const talk = createTalk('node', { wanted }).begin();
+    talk.answers('setBreakpoints', { breakpoints: [{ id: 1, verified: true, line: 3 }] }, 2);
+    for (let i = 0; i < 3; i++) talk.says('output', { category: 'stderr', output: 'Breakpoint condition error: nobody is not defined\n' });
+    const output = talk.of('output').flatMap(({ items = [], item }) => (item ? [item] : items));
+    const said = output.filter(({ condition }) => condition);
+    assert.deepEqual(plain(said.map(({ condition }) => condition)), [{ ids: ['a'], text: 'nobody is not defined' }]);
+    assert.equal(output.filter(({ text }) => /condition error/.test(text)).length, 1);
+    assert.deepEqual(plain(MACHINE.markOf(talk.program, 'a')), { state: 'active', line: 3, message: 'nobody is not defined', fails: true });
+});
+
+test('a stop of Delve because of a condition has a reason of its own', () => {
+    const { program } = createStage({ recording: 'go-breakpoints' }).follow().run();
+    assert.equal(program.end.exitCode !== undefined, true);
+    const wanted = { files: [{ path: '/workspace/app/main.go', breakpoints: [{ id: 'a', line: 3, condition: 'nobody > 1' }] }], functions: [], exceptions: null };
+    const talk = createTalk('go', { wanted }).begin();
+    talk.answers('setBreakpoints', { breakpoints: [{ id: 1, verified: true, line: 3 }] });
+    talk.says('stopped', { reason: 'exception', threadId: 1, allThreadsStopped: true, description: 'runtime error', text: 'error evaluating expression: could not find symbol value for nobody' });
+    const { stop } = MACHINE.viewOf(talk.program);
+    assert.deepEqual([stop.reason, stop.text, stop.description], ['condition', 'could not find symbol value for nobody', '']);
+    assert.equal(MACHINE.markOf(talk.program, 'a').fails, true);
+});

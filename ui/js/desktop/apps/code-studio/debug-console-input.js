@@ -58,7 +58,7 @@
 
     // A step takes a few milliseconds, and nothing blinks for that. What stands in the field stays there in any case.
     function updateDebugInput(input) {
-        const program = debugProgram();
+        const program = shownDebugProgram();
         const over = !program || DEBUG_OVER.includes(program.state);
         clearTimeout(input.late);
         if (!over && program.stepping && !input.element.hidden) {
@@ -158,18 +158,20 @@
             flashStatus(debugWaitText() || tr('codeStudio.debugNothingHere', 'Nothing can be evaluated here'));
             return;
         }
+        chooseDebugProgram(program.id);
         showView('debug-console', { focus: true });
         evaluateDebugText(text.trim());
     }
 
     async function evaluateDebugText(text) {
         const instance = state;
-        const program = debugProgram();
+        const program = shownDebugProgram();
         const page = debugPageOf(program);
         const { book } = page;
         DEBUG_BOOK.remember(state.debugHistory, text);
         const asked = DEBUG_BOOK.addLine(book, 'input', { text, busy: true });
         if (instance.debugConsole) followDebugConsole(instance.debugConsole);
+        DEBUG_VALUES.forgetConfirmed(debugSheet(program).values); // it may set any of them once more
         const answer = await program.evaluate(text, { context: 'repl' });
         if (!isLiveInstance(instance)) return;
         runWithInstance(instance, () => {
@@ -186,7 +188,7 @@
 
     // What looks like a password is covered here as well, and the row of the tree has an eye to look at it.
     function debugResultLine(program, text, answer, spoke) {
-        if (!answer.ok) return { text: debugRefusedText(answer), tone: 'danger' };
+        if (!answer.ok) return { text: DEBUG_VALUES.coverRefusal(text, debugRefusedText(answer)), tone: 'danger' };
         const { value: item } = answer;
         const { value } = item.shown;
         const covered = DEBUG_VALUES.coverValue(text, value);
@@ -210,7 +212,7 @@
 
     async function completeDebugInput(input, asked, takeOnly = false) {
         const { box } = input;
-        const program = debugProgram();
+        const program = shownDebugProgram();
         const turn = ++input.turn;
         if (!program || box.readOnly || box.selectionStart !== box.selectionEnd || document.activeElement !== box) return;
         const caret = box.selectionStart;

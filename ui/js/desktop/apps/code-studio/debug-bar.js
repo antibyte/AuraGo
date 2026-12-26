@@ -49,7 +49,7 @@
         return {
             words, choice: programs.length > 1 ? { text: name, title: tr('codeStudio.debugOtherProgram', 'Choose the program: {{name}}', { name }) } : null,
             // Before the first stop there is only a way out.
-            buttons: debugBarButtons(program, bar.late).filter(({ id }) => !words || id === 'debug-stop')
+            buttons: debugBarButtons(program, bar.quick !== program).filter(({ id }) => !words || id === 'debug-stop')
         };
     }
 
@@ -67,7 +67,8 @@
         element.addEventListener('mousedown', event => event.preventDefault());
         element.addEventListener('contextmenu', event => event.preventDefault());
         element.addEventListener('keydown', bind(event => moveInToolbar(event, element, 'button', false)));
-        const bar = desk.bar = { element, late: false, look: '', spot: null, frame: 0, timer: 0, clock: 0, hold: 0, watched: null, observer: null };
+        // quick: the program that has gone on a moment ago.
+        const bar = desk.bar = { element, quick: null, look: '', spot: null, frame: 0, timer: 0, clock: 0, hold: 0, watched: null, observer: null };
         bar.observer = new ResizeObserver(bind(() => placeDebugBarSoon(true)));
         registerDisposer(() => removeDebugBar(desk));
         return bar;
@@ -297,17 +298,18 @@
     on('debug-state', ({ program, change }) => {
         if (!program || ['threads', 'breakpoints', 'values', 'store'].includes(change)) return;
         const { bar } = debugPlaceDesk();
-        if (change === 'resume' && bar && !bar.late) {
+        if (change === 'resume' && bar && program === debugProgram()) {
             clearTimeout(bar.timer);
-            bar.timer = setTimeout(bind(() => { bar.late = true; drawDebugBar(); }), DEBUG_RUNS_MS);
+            bar.quick = program;
+            bar.timer = setTimeout(bind(() => { bar.quick = null; drawDebugBar(); }), DEBUG_RUNS_MS);
             return;
         }
-        if (change === 'stop' && bar) {
+        if (['stop', 'end'].includes(change) && bar && bar.quick === program) {
             clearTimeout(bar.timer);
-            bar.late = false;
+            bar.quick = null;
         }
         // Between a step and its end nothing is different, and thirty of them can come in a second.
-        if (bar && !bar.late && program.stepping) return;
+        if (bar && bar.quick === program && program.stepping) return;
         drawDebugBar();
     });
     onDebugPlace(() => placeDebugBarSoon());

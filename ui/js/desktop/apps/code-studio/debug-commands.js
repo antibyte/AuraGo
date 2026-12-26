@@ -1,7 +1,7 @@
     // What runs the debugger from outside of its views: the keys, the bug in the title bar, the word in the status bar and the
     // question before a program ends. For everybody:
     //   activeDebugPrograms() -> [program]   those of this window that have not ended
-    //   debugIsOn() -> bool                  the one with the controls has not ended. The keys belong to the debugger then
+    //   debugIsOn() -> bool                  one of them has not ended, so there is one with the controls. The keys belong to the debugger then
     //   debugHasKeys() -> bool               that, or a start is being prepared. For takesKey of a command
     //   debugWaitText() -> text              why it cannot go on or step at this moment, '' when it stands still
     //   debugPlace(frame) -> text            'store.go:46', '' when nobody knows the file
@@ -39,20 +39,20 @@
     registerStudioCommands('debug', [
         ['debug-continue', () => (debugCan('pause') ? tr('codeStudio.debugPause', 'Pause') : tr('codeStudio.debugContinue', 'Continue')), {
             icon: 'continue', shortcut: 'F5', takesKey: () => debugHasKeys(), why: () => debugWaitText(), when: () => debugCan('pause') || debugCan('resume'),
-            run: () => (debugCan('pause') ? debugProgram().pause() : debugProgram().resume())
+            run: () => (debugCan('pause') ? takeDebugProgram().pause() : takeDebugProgram().resume())
         }],
         ['debug-over', () => tr('codeStudio.debugStepOver', 'Step over'), {
-            icon: 'step-over', shortcut: 'F10', repeats: () => debugStepIsShown(), takesKey: () => debugHasKeys(), why: () => debugWaitText(), when: () => debugCan('step'), run: () => debugProgram().step('over')
+            icon: 'step-over', shortcut: 'F10', repeats: () => debugStepIsShown(), takesKey: () => debugHasKeys(), why: () => debugWaitText(), when: () => debugCan('step'), run: () => takeDebugProgram().step('over')
         }],
         ['debug-into', () => tr('codeStudio.debugStepInto', 'Step into'), {
-            icon: 'step-into', shortcut: 'F11', moreShortcuts: ['Ctrl+F11'], repeats: () => debugStepIsShown(), takesKey: () => debugHasKeys(), why: () => debugWaitText(), when: () => debugCan('step'), run: () => debugProgram().step('into')
+            icon: 'step-into', shortcut: 'F11', moreShortcuts: ['Ctrl+F11'], repeats: () => debugStepIsShown(), takesKey: () => debugHasKeys(), why: () => debugWaitText(), when: () => debugCan('step'), run: () => takeDebugProgram().step('into')
         }],
         ['debug-out', () => tr('codeStudio.debugStepOut', 'Step out'), {
-            icon: 'step-out', shortcut: 'Shift+F11', takesKey: () => debugHasKeys(), why: () => debugWaitText(), when: () => debugCan('step'), run: () => debugProgram().step('out')
+            icon: 'step-out', shortcut: 'Shift+F11', takesKey: () => debugHasKeys(), why: () => debugWaitText(), when: () => debugCan('step'), run: () => takeDebugProgram().step('out')
         }],
         ['debug-stop', () => (debugHasKeys() ? tr('codeStudio.debugStopNamed', 'Stop debugging: {{name}}', { name: (state.debugPreparing || debugProgram()).label }) : tr('codeStudio.debugStop', 'Stop debugging')), {
             icon: 'stop', shortcut: 'Shift+F5', takesKey: () => debugHasKeys(), why: () => debugWaitText(), when: () => debugIsPreparing() || debugCan('stop'),
-            run: () => (debugIsPreparing() ? callOffDebug() : debugProgram().stop())
+            run: () => (debugIsPreparing() ? callOffDebug() : takeDebugProgram().stop())
         }]
     ]);
 
@@ -92,7 +92,7 @@
             if (!program.stopped) return program.stepping ? state.debugStatusItem || null : null;
             const { frame } = program.stopped;
             const shown = frame && frame.path ? frame : program.focus.frame || frame;
-            const place = debugPlace(shown);
+            const place = debugMark(debugPlace(shown));
             state.debugStatusItem = {
                 icon: 'debug', tone: 'warning', text: place ? tr('codeStudio.debugPausedAt', 'Paused in {{place}}', { place }) : tr('codeStudio.debugPaused', 'Paused'), short: place,
                 title: shown ? tr('codeStudio.debugShowPlace', 'Show the line') : '', className: 'cs-status-debug', run: shown ? () => revealFrame(shown, { focus: true }) : null

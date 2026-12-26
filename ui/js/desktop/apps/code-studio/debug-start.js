@@ -174,6 +174,11 @@
             flashStatus(tr('codeStudio.debugStartsAlready', '{{name}} is being started without the debugger at this moment.', { name: wish.label }), 5000);
             return null;
         }
+        // Whoever has pressed the key twice sees that it starts. Another window does not.
+        if (runsOnTheirWay.has(`${instance.workspaceId}|debug:${wish.key}`) && !instance.debugPreparing) {
+            flashStatus(tr('codeStudio.debugStartsElsewhere', '{{name}} is being started for the debugger in another window.', { name: wish.label }), 5000);
+            return null;
+        }
         const ask = requestsOf(instance);
         return onceOnTheWay('debug:' + wish.key, async () => {
             const same = activeDebugPrograms().map(program => debugWishes.get(program)).find(own => own && own.program.entryKey === wish.key);
@@ -349,7 +354,7 @@
     // From the beginning: what is debugged once more, else what debugTarget() says. The keyboard means the next best thing when
     // what is chosen cannot be debugged, and hears about it. The bug asks first, see pressDebugButton().
     function debugFromStart() {
-        if (debugIsOn()) return debugProgram().restart();
+        if (debugIsOn()) return takeDebugProgram().restart();
         const target = debugTarget();
         if (!target.adapter) return refuseDebug(target);
         if (target.instead) flashStatus(tr('codeStudio.debugInstead', '{{reason}} Now {{name}} is debugged.', { reason: debugMenuReason(target.instead), name: target.label }), 8000);

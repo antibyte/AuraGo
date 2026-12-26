@@ -467,6 +467,8 @@ textarea.cs-field { display: block; padding: 6px 9px; resize: vertical; }
     color: var(--cs-soft);
     text-align: left;
     user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
 }
 
 .cs-row:hover:not([aria-disabled="true"], :disabled) { background: var(--cs-hover); }

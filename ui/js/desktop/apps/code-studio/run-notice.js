@@ -122,8 +122,8 @@
     /* ---- A program that stops at the debugger ---- */
 
     // Said when it is known where, and not for a step: whoever steps is looking at it. A stop that was seen is not said later.
-    on('debug-state', ({ program, change }) => {
-        if (!program || !['focus', 'resume', 'end'].includes(change)) return;
+    on('debug-state', ({ program, change, quiet }) => {
+        if (!program || quiet || !['focus', 'resume', 'end'].includes(change)) return;
         const { debugStopSaid: said } = state;
         const stop = change === 'focus' && program.stopped && program.stopped.frame ? `${program.id} ${program.stops}` : '';
         if (stop && said && said.stop === stop) return;

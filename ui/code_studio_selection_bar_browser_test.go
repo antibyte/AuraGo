@@ -13,7 +13,7 @@ const codeStudioBarKit = `
 	const main=()=>tab('main.go'), long=()=>tab('long.go'), view=()=>csState().openTabs[csState().activeTabIndex].view, pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 	const bar=()=>{const own=el('.cs-selection-bar');return own&&!('away' in own.dataset)?own:null;}, entries=()=>bar()?[...bar().querySelectorAll('button')].map(button=>button.getAttribute('aria-label')):[];
 	const press=name=>[...bar().querySelectorAll('button')].find(button=>button.getAttribute('aria-label')===name).click();
-	const FIVE=['Change','Explain','Fix','Test','Document'];
+	const FIVE=['Change','Explain','Fix','Write tests','Document'];
 	// As if the keyboard had done it.
 	const mark=(from,to,more={})=>{const doc=view().state.doc;view().focus();view().dispatch({selection:{anchor:doc.line(from).from,head:doc.line(to).to},userEvent:'select',...more});};
 	const boxes=selector=>all(selector).map(part=>part.getBoundingClientRect()).filter(box=>box.width&&box.height);
@@ -148,7 +148,7 @@ func TestCodeStudioSelectionBarBrowser(t *testing.T) {
 	check("Test may write", `
 		mark(5,7);
 		await csWait(bar,1500);
-		press('Test');
+		press('Write tests');
 		// She works with the files on disk, so the panel asks about the text that is not saved.
 		const send=await csWait(()=>[...document.querySelectorAll('.cs-aura-gate button')].find(button=>button.textContent.trim()==='Save and send'));
 		if(csTurns.length!==1)return 'it went off before';
@@ -331,7 +331,7 @@ func TestCodeStudioFloatingBarsTouchBrowser(t *testing.T) {
 		await pause(300);
 		if(!bar())return 'no bar';
 		const own=bar().getBoundingClientRect(), pane=view().scrollDOM.getBoundingClientRect();
-		return covered()||same('dock',[Math.round(pane.bottom-own.bottom),own.width<=pane.width,boxes('.cs-selection-bar button').every(box=>box.height>=44)],[6,true,true])||same('names are shown',bar().innerText.replace(/\s+/g,''),FIVE.join(''));
+		return covered()||same('dock',[Math.round(pane.bottom-own.bottom),own.width<=pane.width,boxes('.cs-selection-bar button').every(box=>box.height>=44)],[6,true,true])||same('names are shown',bar().innerText.replace(/\s+/g,''),FIVE.join('').replace(/\s+/g,''));
 	`)
 	check("not on a selection at the lower edge", `
 		const {EditorView}=csState().cmModule;

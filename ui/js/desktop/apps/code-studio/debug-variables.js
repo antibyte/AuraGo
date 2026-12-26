@@ -179,9 +179,9 @@
         const editing = tree.editing && tree.editing.path === row.key ? tree.editing : null;
         // An open one shows its parts. Their summary beside it would only say it twice.
         const value = own && own.text !== undefined ? own.text : open ? '' : shown.text;
-        element.classList.toggle('is-changed', node.changed && !open && !editing);
+        element.classList.toggle('is-changed', !!node.changed && !open && !editing);
         element.classList.toggle('is-muted', !!(node.item && node.item.internal));
-        element.classList.toggle('is-busy', node.busy && !node.kids);
+        element.classList.toggle('is-busy', !!node.busy && !node.kids);
         setAttribute(element, 'aria-expanded', parts ? String(open) : null);
         setAttribute(element, 'aria-setsize', row.size);
         setAttribute(element, 'aria-posinset', row.place);
@@ -207,8 +207,10 @@
         return [known ? known() : head.trim(), ...rest.map(part => part.trim())].join(': ');
     }
 
-    // debugpy puts what Python has made itself into groups. They have no value and no type, unlike a key with such a name.
+    // Delve counts the results that have no name in the code. debugpy puts what Python has made itself into groups. They have no value and no type, unlike a key with such a name.
     function debugGroupName({ item }) {
+        const [, result] = /^~r(\d+)$/.exec(item ? item.name : '') || [];
+        if (result) return Number(result) ? tr('codeStudio.debugResultNumber', 'Return value {{number}}', { number: Number(result) + 1 }) : tr('codeStudio.debugResult', 'Return value');
         if (!item || item.value || item.type) return '';
         switch (item.name) {
             case 'special variables': return tr('codeStudio.debugGroupSpecial', 'Special variables');
@@ -362,8 +364,12 @@
             const answer = await program.evaluate(item.path, { context: 'clipboard' });
             if (answer.ok) value = answer.value.value;
         }
+        const { covered } = DEBUG_VALUES.shownOf(tree.model, row.node);
         const copied = await writeClipboardText(value, back);
-        bindInstance(instance, flashClipboard)(copied);
+        bindInstance(instance, () => {
+            if (!copied || !covered) flashClipboard(copied);
+            else flashStatus(tr('codeStudio.debugCopiedCovered', 'Copied. The value that is covered here is readable in the clipboard.'), 6000);
+        })();
     }
 
     /* ---- Changing a value ---- */
@@ -397,8 +403,9 @@
 
     /* ---- A field in a row ---- */
 
+    // place: the function it was opened in, see closeForeignField().
     function openDebugField(tree, editing) {
-        tree.editing = { note: '', busy: false, ...editing };
+        tree.editing = { note: '', busy: false, place: tree.model.place, ...editing };
         tree.draw();
         const field = tree.host.querySelector('.cs-debug-field');
         if (!field) return;
@@ -454,6 +461,11 @@
         tree.draw();
     }
 
+    // The values of another function come: a name that both have would get what was typed for the other one.
+    function closeForeignField(tree, place) {
+        if (tree.editing && tree.editing.place !== place) endDebugEdit(tree, false);
+    }
+
     function endDebugEdit(tree, focus) {
         const at = tree.editing ? tree.rows.findIndex(({ key }) => key === tree.editing.path) : -1;
         tree.editing = null;
@@ -475,6 +487,7 @@
         editing.busy = true;
         tree.draw();
         const before = node.item.value;
+        const { stop, place } = model;
         program.setVariable(node.item, text).then(bind(answer => {
             if (!answer.ok) {
                 const why = {
@@ -484,8 +497,9 @@
             } else if (program.adapter === 'python' && answer.value.value === before && text !== before) {
                 // debugpy says yes to everything. The reason stands in the output of the program.
                 fail(tr('codeStudio.debugNotTaken', 'Python has kept the old value. The console says why.'));
-            } else if (tree.editing === editing) {
-                endDebugEdit(tree, tree.host.contains(document.activeElement));
+            } else {
+                if (model.stop === stop) DEBUG_VALUES.confirmValue(model, node.path, answer.value, before, place);
+                if (tree.editing === editing) endDebugEdit(tree, tree.host.contains(document.activeElement));
             }
         }));
     }

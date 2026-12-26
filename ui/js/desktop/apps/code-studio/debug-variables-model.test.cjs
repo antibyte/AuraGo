@@ -259,6 +259,10 @@ test('watch expressions come one by one, and keep what is known of them in anoth
 test('names that say that something is secret', () => {
     ['password', 'dbPassword', 'DB_PASSWD', 'secret', 'clientSecret', 'token', 'accessToken', 'X-Auth-Token', '"Authorization"', 'apiKey', 'API_KEY', 'apikey', 'Cookie', 'set-cookie', 'credentials',
         'private_key', 'privateKey', 'cfg.Password', 'headers["Authorization"]', 'authtoken', "'password'"].forEach(name => assert.ok(MODEL.isSecretName(name), name));
+    ['DB_PASS', 'dbPass', 'smtp.Pass', 'userpass', 'passwort', 'kennwort', 'motDePasse', 'contraseña', 'hasło', '密码', 'access_key', 'accessKey', 'masterKey', 'encryption_key', 'signingKey', 'jwt', 'bearer',
+        'session_id', 'PHPSESSID', 'dsn', 'connectionString', 'conn_str', 'pin', 'user_pin', 'secret_pin', 'pincode', 'otp', 'cvv'].forEach(name => assert.ok(MODEL.isSecretName(name), name));
+    ['first_pass', 'testPass', 'bypass', 'gpio_pin', 'LED_PIN', 'pinned', 'publicKey', 'keyboard', 'monkey', 'storage_key', 'session', 'sessions', 'user_id', 'strings', 'hotpot', 'dsnames']
+        .forEach(name => assert.ok(!MODEL.isSecretName(name), name));
     ['tokenizer', 'tokenCount', 'token_type', 'secretary', 'passwordLength', 'key', 'author', 'passes', 'compass', 'secretName', '', undefined].forEach(name => assert.ok(!MODEL.isSecretName(name), String(name)));
     assert.equal(MODEL.coverValue('password', '"hunter2"'), COVER);
     // What is empty or only a number of them hides nothing, and that is what somebody is looking for.
@@ -289,6 +293,18 @@ test('a login inside of a summary is covered, the rest of it is not', () => {
     covers("can't log in: a: b=c, token := 'hunter2'", "can't log in: a: b=c, token := #");
     covers('"log in: password=hunter2"', '"log in: password=#"');
     ['535', '"hubble"', '{ID: "hubble", Altitude: 535}', 'http://127.0.0.1:8080/a?b=c', "can't open a: b", ''].forEach(text => covers(text, text));
+    // A pair of a name and a value.
+    covers("('password', 'hunter2')", "('password', #)");
+    covers("[('user', 'jo'), (b'api_key', b'abc'), ('port', '80')]", "[('user', 'jo'), (b'api_key', #), ('port', '80')]");
+    covers('[]string len: 2, cap: 2, ["password","hunter2"]', '[]string len: 2, cap: 2, ["password",#]');
+    covers('main.Pair {Key: "password", Value: "hunter2"}', 'main.Pair {Key: "password", Value: #}');
+    covers("{name: 'token', value: 'abc', port: 80}", "{name: 'token', value: #, port: 80}");
+    covers("['name', 'password', 'email']", "['name', 'password', 'email']");
+    covers("{name: 'port', value: '80'}", "{name: 'port', value: '80'}");
+    // The word has two meanings.
+    covers("{user: 'jo', pass: 'hunter2'}", "{user: 'jo', pass: #}");
+    covers('First pass: reading the files', 'First pass: reading the files');
+    covers('{pass: 3, fail: 1}', '{pass: 3, fail: 1}');
     assert.equal(MODEL.coverText(undefined), '');
     // As long as a value can be, and with every kind of bracket in it.
     const began = performance.now();
@@ -366,4 +382,56 @@ test('when the program has gone on, what was read stays and nothing else has an 
     MODEL.setOpen(tree, node(tree, 'b'), true);
     MODEL.setOpen(tree, node(tree, 'a'), false);
     assert.deepEqual(names(tree), ['+a', 'b', 'n']);
+});
+
+test('an error about a secret does not say it either', () => {
+    const covers = (text, refusal, wanted) => assert.equal(MODEL.coverRefusal(text, refusal), wanted.replaceAll('#', COVER));
+    covers('int(account.password)', "ValueError: invalid literal for int() with base 10: 'hunter2'", "ValueError: invalid literal for int() with base 10: '#'");
+    covers('JSON.parse(password)', `SyntaxError: Unexpected token 'h', "hunter2" is not valid JSON`, `SyntaxError: Unexpected token '#', "#" is not valid JSON`);
+    covers('password.size', "AttributeError: 'str' object has no attribute 'size'", "AttributeError: 'str' object has no attribute 'size'");
+    covers('account.password', "NameError: name 'account' is not defined", "NameError: name 'account' is not defined");
+    covers('int(name)', "ValueError: invalid literal for int() with base 10: 'orbit'", "ValueError: invalid literal for int() with base 10: 'orbit'");
+    covers('password', undefined, '');
+});
+
+test('the second part of a pair is covered when the first one names it', () => {
+    const tree = MODEL.newTree();
+    const item = (name, value, ref = 0) => ({ name, value, type: '', ref, indexed: 0, named: 0, shown: { value, type: '' } });
+    const covered = items => {
+        MODEL.beginStop(tree, 'f', tree.stop + 1);
+        MODEL.useRoots(tree, [{ name: 'pair', item: item('pair', '…', 5) }]);
+        const node = tree.nodes.get('pair');
+        MODEL.useParts(tree, node, items);
+        return node.kids.map(path => MODEL.shownOf(tree, tree.nodes.get(path)).covered);
+    };
+    assert.deepEqual(covered([item('0', "'password'"), item('1', "'hunter2'"), item('len()', '2')]), [false, true, false]);
+    assert.deepEqual(covered([item('Key', '"api_key"'), item('Value', '"abc"')]), [false, true]);
+    assert.deepEqual(covered([item('0', "'password'"), item('1', "'email'"), item('2', "'name'")]), [false, false, false]);
+    assert.deepEqual(covered([item('0', "'port'"), item('1', "'80'")]), [false, false]);
+});
+
+test('the answer to setting a value counts as long as the old one is read', () => {
+    const tree = MODEL.newTree();
+    const item = (value, type = 'int') => ({ name: 'i', value, type, path: 'i', inside: 1, ref: 0, indexed: 0, named: 0, shown: { value, type } });
+    const read = (place, stop, value) => {
+        MODEL.beginStop(tree, place, stop);
+        MODEL.useRoots(tree, [{ name: 'i', item: item(value) }]);
+        return MODEL.shownOf(tree, tree.nodes.get('i')).text;
+    };
+    assert.equal(read('f', 1, '1'), '1');
+    MODEL.confirmValue(tree, 'i', { ...item('99', ''), inside: 1 }, '1');
+    assert.equal(read('f', 1, '1'), '99');
+    assert.equal(tree.nodes.get('i').item.type, 'int');
+    assert.equal(tree.nodes.get('i').changed, true);
+    // The same name in another function is another variable.
+    assert.equal(read('g', 1, '1'), '1');
+    assert.equal(read('f', 1, '1'), '99');
+    // What is read is newer as soon as it is another value.
+    assert.equal(read('f', 1, '7'), '7');
+    assert.equal(read('f', 1, '1'), '1');
+    MODEL.confirmValue(tree, 'i', item('99'), '1');
+    MODEL.forgetConfirmed(tree);
+    assert.equal(read('f', 1, '1'), '1');
+    MODEL.confirmValue(tree, 'i', item('99'), '1');
+    assert.equal(read('f', 2, '1'), '1');
 });

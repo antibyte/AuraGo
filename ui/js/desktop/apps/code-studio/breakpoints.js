@@ -10,7 +10,8 @@
     //   breakpointStanding(path, item) -> { look, reason, detail, line }     what is true of it now, see standingOf() in
     //                                            breakpoint-model.js; line is one of the screen
     //   breakpointSign(item, look) -> { kind, text }      for an element .cs-gutter-sign[data-sign="breakpoint"]
-    //   breakpointTitle(item, reason, detail)    in words, one line each; breakpointWords(item, reason) for a screen reader
+    //   breakpointTitle(item, reason, detail, line)    in words, one line each; breakpointWords(item, reason, line) for a screen
+    //                                       reader. line: where the debugger has put it, 0 for its own line
     //   adapterOfBreakpoint(path) -> 'go' | 'python' | 'node' | ''     '' where no breakpoint can be set
     //   tabTakesBreakpoints(tab)                 a file of the workspace, or a tab with a text from somewhere else whose view has
     //                                            the marks and the lane for signs: { path, view, takesBreakpoints: true }. Once it
@@ -350,11 +351,15 @@
     const breakpointKind = item => (item.log ? tr('codeStudio.logpoint', 'Log point') : tr('codeStudio.breakpoint', 'Breakpoint'));
 
     // For the pointer: the number stands beside it.
-    function breakpointTitle(item, reason, detail) { return [breakpointKind(item), ...breakpointFacts(item), reason && runText(reason), detail].filter(Boolean).join('\n'); }
+    function breakpointTitle(item, reason, detail, line = 0) {
+        return [breakpointKind(item), ...breakpointFacts(item), line && breakpointMovedText(line), reason && runText(reason), detail && DEBUG_VALUES.coverText(detail)].filter(Boolean).join('\n');
+    }
 
-    function breakpointWords(item, reason) {
+    function breakpointMovedText(line) { return tr('codeStudio.breakpointMoved', 'The debugger stops in line {{line}}.', { line }); }
+
+    function breakpointWords(item, reason, line = 0) {
         const place = item.name ? tr('codeStudio.breakpointOfFunction', 'function {{name}}', { name: item.name }) : tr('codeStudio.breakpointLine', 'line {{line}}', { line: item.line });
-        return [breakpointKind(item), place, ...breakpointFacts(item), reason ? runText(reason).replace(/\.$/, '') : tr('codeStudio.breakpointActive', 'active')].join(', ');
+        return [breakpointKind(item), place, ...breakpointFacts(item), line && breakpointMovedText(line).replace(/\.$/, ''), reason ? runText(reason).replace(/\.$/, '') : tr('codeStudio.breakpointActive', 'active')].join(', ');
     }
 
     /* ---- What the debugger gets ---- */

@@ -49,7 +49,7 @@
             focusBreakpointRow(old);
             return;
         }
-        const row = newBreakpointRow({ path: tab.path, tab, item, line, kind });
+        const row = newBreakpointRow({ tab, item, line, kind });
         row.close = focus => closeBreakpointRow(tab, focus);
         const view = editorViewsOf(tab).includes(focusedEditorView(tab)) ? focusedEditorView(tab) : editorViewsOf(tab)[0];
         if (!view) {
@@ -64,7 +64,7 @@
 
     function editBreakpointFunction(id, anchor) {
         const item = debugStore().functions.find(other => other.id === id);
-        if (item) openBreakpointPopover(newBreakpointRow({ path: '', tab: null, item, line: 0, kind: '' }), anchor);
+        if (item) openBreakpointPopover(newBreakpointRow({ tab: null, item, line: 0, kind: '' }), anchor);
     }
 
     // Where the caret of the text field is nobody can say, so it opens above the text.
@@ -76,10 +76,10 @@
     }
 
     // item: null for a line without a breakpoint. drafts: what is in the three fields.
-    function newBreakpointRow({ path, tab, item, line, kind }) {
+    function newBreakpointRow({ tab, item, line, kind }) {
         const drafts = Object.fromEntries(Object.entries(BREAKPOINT_FIELDS).map(([name, field]) => [name, item ? item[field] || '' : '']));
         const form = item ? BREAKPOINTS.formOf(item) : 'plain';
-        const row = { path, tab, id: item ? item.id : '', line, drafts, kind: kind || (form === 'plain' ? 'condition' : form), problem: '', hasFocus: false, element: null, close: null };
+        const row = { tab, id: item ? item.id : '', line, drafts, kind: kind || (form === 'plain' ? 'condition' : form), problem: '', hasFocus: false, element: null, close: null };
         buildBreakpointRow(row);
         return row;
     }
@@ -95,7 +95,7 @@
         kinds.className = 'cs-seg';
         kinds.setAttribute('role', 'radiogroup');
         kinds.setAttribute('aria-label', tr('codeStudio.breakpointKinds', 'What it does'));
-        Object.keys(BREAKPOINT_FIELDS).filter(kind => row.path || kind !== 'log').forEach(kind => {
+        Object.keys(BREAKPOINT_FIELDS).filter(kind => breakpointRowPath(row) || kind !== 'log').forEach(kind => {
             const button = studioButton('', () => { chooseBreakpointKind(row, kind); focusBreakpointRow(row); });
             button.dataset.kind = kind;
             button.setAttribute('role', 'radio');
@@ -146,14 +146,14 @@
         chooseBreakpointKind(row, row.kind);
     }
 
-    function nameBreakpointRow({ element, path, line }) {
-        setAttribute(element, 'aria-label', path ? tr('codeStudio.breakpointRow', 'Breakpoint in line {{line}}', { line }) : tr('codeStudio.breakpointRowFunction', 'Breakpoint of a function'));
+    function nameBreakpointRow({ element, tab, line }) {
+        setAttribute(element, 'aria-label', tab ? tr('codeStudio.breakpointRow', 'Breakpoint in line {{line}}', { line }) : tr('codeStudio.breakpointRowFunction', 'Breakpoint of a function'));
     }
 
     function drawBreakpointRow(row) {
         const { kinds, field, input, hint, cannot } = row.parts;
-        const adapter = adapterOfBreakpoint(row.path);
-        const can = row.path ? breakpointAbilities(adapter) : { conditions: true, counts: true, logs: true };
+        const adapter = adapterOfBreakpoint(breakpointRowPath(row));
+        const can = breakpointRowPath(row) ? breakpointAbilities(adapter) : { conditions: true, counts: true, logs: true };
         const able = { condition: can.conditions, count: can.counts, log: can.logs };
         const words = breakpointKindWords(row.kind);
         kinds.querySelectorAll('button').forEach(button => {
@@ -196,7 +196,7 @@
     function breakpointRowProblem(row, kind) {
         const text = row.drafts[kind].trim();
         if (text.length > BREAKPOINT_TEXT) return tr('codeStudio.breakpointTextTooLong', 'That is too long. {{count}} characters fit.', { count: formatNumber(BREAKPOINT_TEXT) });
-        const problem = !text ? null : kind === 'count' ? BREAKPOINTS.countProblem(text) : kind === 'log' ? BREAKPOINTS.logProblem(text, adapterOfBreakpoint(row.path)) : null;
+        const problem = !text ? null : kind === 'count' ? BREAKPOINTS.countProblem(text) : kind === 'log' ? BREAKPOINTS.logProblem(text, adapterOfBreakpoint(breakpointRowPath(row))) : null;
         return problem ? runText(problem) : '';
     }
 
@@ -210,14 +210,17 @@
             return;
         }
         const more = Object.fromEntries(Object.entries(BREAKPOINT_FIELDS).map(([kind, field]) => [field, row.drafts[kind].trim()]));
-        const old = (row.path ? breakpointsOf(row.path) : debugStore().functions).find(item => item.id === row.id);
-        if (!old && !row.path) return row.close(true);
-        const done = old ? changeBreakpoint(row.path, row.id, more) : setBreakpoint(row.path, breakpointRowLine(row), more);
+        const old = (breakpointRowPath(row) ? breakpointsOf(breakpointRowPath(row)) : debugStore().functions).find(item => item.id === row.id);
+        if (!old && !breakpointRowPath(row)) return row.close(true);
+        const done = old ? changeBreakpoint(breakpointRowPath(row), row.id, more) : setBreakpoint(breakpointRowPath(row), breakpointRowLine(row), more);
         if (!done) return undefined;
         const lost = old && Object.values(BREAKPOINT_FIELDS).find(field => old[field] && !more[field]);
-        if (lost) offerBreakpointUndo(breakpointClearedText(lost), [{ path: row.path, item: old }]);
+        if (lost) offerBreakpointUndo(breakpointClearedText(lost), [{ path: breakpointRowPath(row), item: old }]);
         return leaveBreakpointRow(row);
     }
+
+    // The file may get another name while somebody writes. '' for the breakpoint of a function.
+    function breakpointRowPath({ tab }) { return tab ? tab.path : ''; }
 
     function breakpointClearedText(field) {
         switch (field) {

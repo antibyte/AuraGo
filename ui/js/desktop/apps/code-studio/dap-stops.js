@@ -10,6 +10,7 @@
      settle(work, tools)                   after every event: the focus is where something can be seen, and its frames are asked for
 
    A session has `stops`, one for each thread that has reported a stop: { thread, order, reason, description, text, hits, all }.
+   reason 'condition' is one of this page: the condition of the breakpoint cannot be evaluated, and text says why.
    thread is undefined when the adapter has not named it; 0 is a thread of js-debug. order counts the stops of all sessions.
    program.stop is the stop in the focus, with its first frame once that is known.
 
@@ -130,11 +131,16 @@
         const stays = !!looker && (isHalted(looker, p.focus.thread) || (looker !== session && !!looker.stepping));
         // Numbers of frames and values are good until something runs. If it ran unseen, for example during an evaluation, they are old.
         const ran = !session.stops.length || session.stops.some(stop => stop.thread === thread);
+        // The program is fine then: it stands at a breakpoint whose condition nobody can evaluate.
+        const failed = ADAPTERS.failedCondition(p.adapter, body);
+        const hits = POINTS.ownIds(session.points, body.hitBreakpointIds);
         const stop = {
-            thread, order: ++p.stops, reason: String(body.reason || ''), description: String(body.description || ''), text: String(body.text || ''),
-            hits: POINTS.ownIds(session.points, body.hitBreakpointIds), all: !!body.allThreadsStopped
+            thread, order: ++p.stops, reason: failed ? 'condition' : String(body.reason || ''), description: failed ? '' : String(body.description || ''), text: failed || String(body.text || ''),
+            hits, all: !!body.allThreadsStopped
         };
-        tools.change(work, socket, { stops: [...session.stops.filter(other => other.thread !== thread), stop], going: null, stepping: '' });
+        const { points } = failed ? POINTS.conditionFailed(session.points, { condition: '', text: failed, isBroken: false }) : { points: POINTS.reached(session.points, hits) };
+        if (points !== session.points) work.changes.add('breakpoints');
+        tools.change(work, socket, { points, stops: [...session.stops.filter(other => other.thread !== thread), stop], going: null, stepping: '' });
         if (ran) tools.raise(work, socket, 'run');
         if (!stays) Object.assign(p, { focus: { session: session.id, thread, frame: null }, frameIndex: 0 });
         else if (ran && looker === session) lookAgain(p);

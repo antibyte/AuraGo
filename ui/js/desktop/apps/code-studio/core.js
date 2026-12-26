@@ -306,6 +306,7 @@
             watchStudioPolicy();
             loadState();
             container.innerHTML = shellMarkup();
+            offerMenusByPress(container.firstElementChild);
             watchStudioTheme();
             buildShell();
             coverEditor(tr('codeStudio.starting', 'Starting container…'));

@@ -1,6 +1,7 @@
     // The card below the line where an exception has stopped the program. Package D4. An exception is often raised in a library.
     // The program is then shown at the first line of the user's own code (see focus in debug-program.js), the card stands there and
     // says where it came from. It goes with the next step, or with its own button.
+    // The same card says why the debugger has stopped at a breakpoint whose condition it cannot evaluate: there the program is fine.
     //   debugExceptionWords(stopped, info) -> { type, message, unhandled, trace }     info: what the debugger says when asked, or null
     // What an exception says is a text of the program: only as text, and what looks like a password is covered.
 
@@ -33,6 +34,29 @@
         return { type: debugMark(cover(kind.split('\n')[0])).slice(0, 120), message: cover(words.trim()).slice(0, 2000), unhandled: /unhandled/i.test(mode), trace: DEBUG_VALUES.coverText(trace).slice(0, DEBUG_EXCEPTION_TRACE) };
     }
 
+    function failedConditionWords({ text }) {
+        return { type: tr('codeStudio.debugConditionBroken', 'The condition cannot be evaluated'), message: DEBUG_VALUES.coverText(text).slice(0, 2000), unhandled: false, trace: '', isCondition: true };
+    }
+
+    // Whose condition it is: Delve does not say it, but it stands at its line. One of a function stands at the beginning of that.
+    function breakpointOfStop({ program, frame }) {
+        const line = frame.path ? debugLineOnScreen(frame.path, frame.line, program) : 0;
+        const item = frame.path && breakpointsOf(frame.path).find(own => own.condition && own.line === line);
+        const failed = own => own.condition && (program.breakpoint(own.id) || {}).fails;
+        return item ? { path: frame.path, item } : { path: '', item: debugStore().functions.find(failed) || null };
+    }
+
+    function editConditionOfStop(own) {
+        const { path, item } = breakpointOfStop(own);
+        const { element } = own;
+        if (!item) return;
+        // The row for the condition stands below the same line.
+        takeDebugExceptionOut(own, false);
+        own.closed = true;
+        if (path) editBreakpoint(path, item.line, 'condition');
+        else editBreakpointFunction(item.id, shellPart('[data-breadcrumbs]') || element);
+    }
+
     // The last function of the runtime of Go says nothing: it is the one that ends the program.
     function debugRaisedIn({ program, stop, frame }) {
         if (stop.index === frame.index || (program.adapter === 'go' && /^runtime\./.test(stop.name))) return '';
@@ -48,7 +72,7 @@
         const { exception } = desk;
         if (exception && places && !places.late && places.program === exception.program && places.stops === exception.stops) return;
         if (exception) removeDebugException(desk);
-        if (places && !places.late && places.program.stopped.reason === 'exception') bringDebugException(desk, places);
+        if (places && !places.late && ['exception', 'condition'].includes(places.program.stopped.reason)) bringDebugException(desk, places);
     });
 
     function bringDebugException(desk, places) {
@@ -58,12 +82,16 @@
         const show = info => {
             clearTimeout(own.timer);
             if (desk.exception !== own) return;
-            own.words = debugExceptionWords(stopped, info);
+            own.words = stopped.reason === 'condition' ? failedConditionWords(stopped) : debugExceptionWords(stopped, info);
             const isNew = !own.element;
             fillDebugException(own);
             showDebugException(own);
             if (isNew) sayInStudio(`${own.words.type}. ${signText(own.words.message)}`);
         };
+        if (stopped.reason === 'condition') {
+            show(null);
+            return;
+        }
         own.timer = setTimeout(bind(() => show(null)), DEBUG_EXCEPTION_MS);
         if (program.can.exceptionInfo) program.exception(frame.thread, frame.session).then(bind(answer => show(answer.ok ? answer.value : null)));
     }
@@ -93,14 +121,14 @@
         const { program, frame, words } = own;
         const element = own.element || document.createElement('div');
         own.element = element;
-        element.className = 'cs-debug-exception';
+        element.className = words.isCondition ? 'cs-debug-exception is-condition' : 'cs-debug-exception';
         element.setAttribute('role', 'group');
-        element.setAttribute('aria-label', tr('codeStudio.debugException', 'Exception'));
+        element.setAttribute('aria-label', words.isCondition ? tr('codeStudio.breakpoint', 'Breakpoint') : tr('codeStudio.debugException', 'Exception'));
         const focused = element.contains(document.activeElement) && document.activeElement.dataset.act;
-        element.innerHTML = `<div class="cs-debug-exception-head">${csIcon('exception', 16)}<strong></strong><span></span></div><p class="cs-debug-exception-text" tabindex="-1"></p><p class="cs-debug-exception-place"></p><div class="cs-debug-exception-actions"></div>`;
+        element.innerHTML = `<div class="cs-debug-exception-head">${csIcon(words.isCondition ? 'warning' : 'exception', 16)}<strong></strong><span></span></div><p class="cs-debug-exception-text" tabindex="-1"></p><p class="cs-debug-exception-place"></p><div class="cs-debug-exception-actions"></div>`;
         const [head, text, place, actions] = element.children;
         setText(head.children[1], words.type);
-        setText(head.children[2], program.adapter === 'go' ? tr('codeStudio.debugCrashesHere', 'The program crashes here') : words.unhandled ? tr('codeStudio.debugUnhandled', 'Nothing catches it') : '');
+        setText(head.children[2], words.isCondition ? tr('codeStudio.debugProgramFine', 'The program itself is fine') : program.adapter === 'go' ? tr('codeStudio.debugCrashesHere', 'The program crashes here') : words.unhandled ? tr('codeStudio.debugUnhandled', 'Nothing catches it') : '');
         setSignText(text, words.message); // It can have lines.
         text.hidden = !words.message;
         const raised = debugRaisedIn(own);
@@ -128,9 +156,14 @@
             actions.append(button);
         };
         const { available, reason } = aiState('edit');
-        if (frame.path) action('fix', 'ai-fix', fixText(), () => fixDebugException(own), available ? canWrite() ? '' : tr('codeStudio.readOnlyReason', 'The desktop is read-only.') : reason);
-        action('explain', 'spark', tr('codeStudio.debugExplain', 'Explain this stop'), () => runCommand('debug-explain'), commandReason('debug-explain'));
-        action('copy', 'copy', tr('desktop.copy', 'Copy'), () => copyDebugText([[words.type, words.message].filter(Boolean).join(': '), words.trace || debugPlace(frame)].filter(Boolean).join('\n')));
+        if (words.isCondition) {
+            if (breakpointOfStop(own).item) action('edit', 'edit', tr('codeStudio.breakpointEditCondition', 'Edit the condition'), () => editConditionOfStop(own));
+            action('copy', 'copy', tr('desktop.copy', 'Copy'), () => copyDebugText(words.message));
+        } else {
+            if (frame.path) action('fix', 'ai-fix', fixText(), () => fixDebugException(own), available ? canWrite() ? '' : tr('codeStudio.readOnlyReason', 'The desktop is read-only.') : reason);
+            action('explain', 'spark', tr('codeStudio.debugExplain', 'Explain this stop'), () => runCommand('debug-explain'), commandReason('debug-explain'));
+            action('copy', 'copy', tr('desktop.copy', 'Copy'), () => copyDebugText([[words.type, words.message].filter(Boolean).join(': '), words.trace || debugPlace(frame)].filter(Boolean).join('\n')));
+        }
         const again = focused && element.querySelector(`[data-act="${focused}"]`);
         if (again) again.focus({ preventScroll: true });
     }

@@ -120,3 +120,31 @@ test('values lose what they repeat, and nothing else', () => {
     assert.deepEqual(tidy('python', "str 'a'", 'str'), ["str 'a'", 'str']);
     assert.deepEqual(tidy('node', undefined, undefined), ['', '']);
 });
+
+test('what an adapter says about a condition that cannot be evaluated', () => {
+    const said = (adapter, category, output) => plain(ADAPTERS.conditionSaidBy(adapter, { category, output }));
+    const python = 'pydevd: Error while evaluating expression in conditional breakpoint: n +\n  File "<string>", line 1\n    n +\nSyntaxError: invalid syntax\n\n';
+    assert.deepEqual(said('python', 'important', python), { condition: 'n +', text: 'SyntaxError: invalid syntax', isBroken: true });
+    assert.deepEqual(said('node', 'stderr', 'Breakpoint condition error: nobody is not defined\n'), { condition: '', text: 'nobody is not defined', isBroken: false });
+    assert.deepEqual(said('node', 'stderr', 'Syntax error setting breakpoint with condition "n +" on line 4: Unexpected token \';\''), { condition: 'n +', text: 'Unexpected token \';\'', isBroken: true });
+    // A program may print the same words, and another debugger means nothing by them.
+    assert.equal(said('node', 'stdout', 'Breakpoint condition error: nobody is not defined\n'), null);
+    assert.equal(said('go', 'stderr', 'Breakpoint condition error: nobody is not defined\n'), null);
+    assert.equal(said('python', 'important', 'pydevd: something else'), null);
+});
+
+test('Delve stops because of a condition, and that is no error of the program', () => {
+    const text = 'error evaluating expression: could not find symbol value for nobody';
+    assert.equal(ADAPTERS.failedCondition('go', { reason: 'exception', text }), 'could not find symbol value for nobody');
+    assert.equal(ADAPTERS.failedCondition('go', { reason: 'exception', text: 'runtime error: index out of range [3] with length 3' }), '');
+    assert.equal(ADAPTERS.failedCondition('python', { reason: 'exception', text }), '');
+    assert.equal(ADAPTERS.failedCondition('go', { reason: 'step' }), '');
+});
+
+test('the text of a log point comes without what Delve puts before it', () => {
+    const said = (output, more) => ADAPTERS.saidText('go', { category: 'stdout', source: { path: '/workspace/main.go' }, output, ...more });
+    assert.equal(said('> [Go 1]: n is 101\n'), 'n is 101\n');
+    assert.equal(said('> [Go 19]: n is 101\n'), '[Go 19] n is 101\n');
+    // What the program itself prints has no place in the code.
+    assert.equal(said('> [Go 1]: n is 101\n', { source: null }), '> [Go 1]: n is 101\n');
+});

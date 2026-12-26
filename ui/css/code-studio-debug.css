@@ -56,6 +56,10 @@
 .cs-debug-tree > .is-changed,
 .cs-debug-tree > .is-changed:hover { --cs-debug-sign: var(--cs-text); background: var(--cs-changed); }
 .cs-debug-tree > .is-changed > :is(.cs-debug-type, .cs-debug-fold, .cs-debug-name, .cs-debug-text:not([data-tone]), .cs-debug-text[data-tone=""]) { color: var(--cs-text); }
+.cs-debug-tree > .is-changed > .cs-debug-text[data-tone="string"] { color: color-mix(in srgb, var(--cs-syn-string) 78%, var(--cs-text)); }
+.cs-debug-tree > .is-changed > .cs-debug-text[data-tone="number"] { color: color-mix(in srgb, var(--cs-syn-number) 78%, var(--cs-text)); }
+.cs-debug-tree > .is-changed > .cs-debug-text[data-tone="keyword"] { color: color-mix(in srgb, var(--cs-syn-keyword) 78%, var(--cs-text)); }
+.cs-debug-tree > .is-changed > .cs-debug-text[data-tone="muted"] { color: var(--cs-soft); }
 
 /* What takes longer than a glance shows it, in the place of the arrow: so no row moves. */
 .cs-debug-tree > .is-busy > .cs-debug-fold::after {

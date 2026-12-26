@@ -12,7 +12,7 @@
     const RENEWAL = window.CodeStudioContainerUpdate;
     const renewal = { job: null, following: false, asked: false };   // One for all windows, because there is one local workspace.
 
-    function canRenewWorkspace() { return !workspaceIsRemote() && !!state.containerInfo && state.containerInfo.update_available === true; }
+    function canRenewWorkspace(instance = state) { return !workspaceIsRemote(instance) && !!instance.containerInfo && instance.containerInfo.update_available === true; }
 
     function workspaceRenewal() { return CONTAINER_MODEL.jobRuns(renewal.job) ? renewal.job : null; }
 
@@ -70,10 +70,17 @@
     async function askToRenewWorkspace() {
         const instance = state;
         const ask = requestsOf(instance);
-        if (renewal.asked || workspaceRenewal() || !canWrite() || !canRenewWorkspace()) return;
+        if (renewal.asked || workspaceRenewal() || !canWrite()) return;
         renewal.asked = true;
         try {
-            const answer = await askChoice({
+            // What the page knows may be old, and a button never does nothing.
+            if (!canRenewWorkspace()) await readContainerStatus();
+            if (!ask.here()) return;
+            if (!canRenewWorkspace(instance)) {
+                runWithInstance(instance, () => showNotice({ text: tr('codeStudio.renewNothing', 'Docker has no newer image'), tone: 'info' }));
+                return;
+            }
+            const answer = await runWithInstance(instance, () => askChoice({
                 title: tr('codeStudio.renewTitle', 'Renew the workspace?'), message: tr('codeStudio.renewMessage', 'It gets the newer image. You can go on working until that is loaded.'),
                 details: [
                     tr('codeStudio.renewStays', 'Your projects stay.'),
@@ -81,7 +88,7 @@
                     renewalEndsText()
                 ],
                 focus: 'cancel', prose: true, choices: [{ id: 'renew', kind: 'primary', label: tr('codeStudio.renew', 'Renew') }]
-            });
+            }));
             if (answer !== 'renew' || !ask.here() || !canWrite(instance)) return;
             await startRenewal();
         } catch (err) {

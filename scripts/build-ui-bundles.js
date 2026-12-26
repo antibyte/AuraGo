@@ -295,6 +295,7 @@ const jsBundles = [
       'ui/js/desktop/apps/code-studio/icons.js',
       'ui/js/desktop/apps/code-studio/dom.js',
       'ui/js/desktop/apps/code-studio/row-list.js',
+      'ui/js/desktop/apps/code-studio/long-press.js',
       'ui/js/desktop/apps/code-studio/layout-model.js',
       'ui/js/desktop/apps/code-studio/overlay-model.js',
       'ui/js/desktop/apps/code-studio/overlays.js',

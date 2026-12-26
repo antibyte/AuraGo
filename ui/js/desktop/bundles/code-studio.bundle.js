@@ -1024,6 +1024,7 @@
             watchStudioPolicy();
             loadState();
             container.innerHTML = shellMarkup();
+            offerMenusByPress(container.firstElementChild);
             watchStudioTheme();
             buildShell();
             coverEditor(tr('codeStudio.starting', 'Starting container…'));
@@ -3857,6 +3858,49 @@
                 scroller.removeEventListener('scroll', onScroll);
             }
         };
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/long-press.js */
+    // The menu of the right button for a finger. Android sends 'contextmenu' by itself when a finger rests, the browsers of an
+    // iPhone and an iPad send nothing, and then nobody would get to the menus of rows, values and files.
+    //   offerMenusByPress(shell)     once for a window. Every listener for 'contextmenu' in it then hears of a resting finger
+    // Where a long touch means something else it stays away: in text and fields, in the terminal, on links, and on tabs and the
+    // lanes beside the code, which look after their own.
+
+    const LONG_PRESS_MS = 600; // later than Android, so that nothing comes twice
+    const LONG_PRESS_MOVE = 10;
+    const LONG_PRESS_ELSEWHERE = 'input, textarea, select, a[href], iframe, video, audio, [contenteditable="true"], .cm-editor, .xterm, .cs-tab';
+
+    function offerMenusByPress(shell) {
+        let press = null; // { x, y, timer, opened } of the finger that is down
+        const release = () => {
+            if (press) clearTimeout(press.timer);
+            press = null;
+        };
+        shell.addEventListener('touchstart', ({ touches, target }) => {
+            release();
+            if (touches.length !== 1 || !(target instanceof Element) || target.closest(LONG_PRESS_ELSEWHERE)) return;
+            const { clientX, clientY } = touches[0];
+            press = { x: clientX, y: clientY, opened: false, timer: 0 };
+            press.timer = setTimeout(() => {
+                if (!press || !target.isConnected) return;
+                press.opened = !target.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2, clientX, clientY }));
+            }, LONG_PRESS_MS);
+        }, { passive: true });
+        shell.addEventListener('contextmenu', event => {
+            if (press && event.isTrusted) clearTimeout(press.timer);
+        }, true);
+        shell.addEventListener('touchmove', ({ touches }) => {
+            if (press && !press.opened && Math.hypot(touches[0].clientX - press.x, touches[0].clientY - press.y) > LONG_PRESS_MOVE) release();
+        }, { passive: true });
+        // The click behind it would close the menu again.
+        shell.addEventListener('touchend', event => {
+            if (press && press.opened && event.cancelable) event.preventDefault();
+            release();
+        });
+        shell.addEventListener('touchcancel', release);
+        registerDisposer(release);
     }
 
 ;
@@ -7766,7 +7810,7 @@
         const buttons = actions || [];
         // Beside the text, or below it where they would leave it no room.
         // In a narrow window a long text needs the whole width, like two buttons.
-        notice.dataset.actions = buttons.length > 2 ? 'many' : buttons.length > 1 || (buttons.length && String(detail || '').length > 120) ? 'two' : buttons.length ? 'one' : '';
+        notice.dataset.actions = buttons.length > 2 ? 'many' : buttons.length > 1 || (buttons.length && String(detail || '').length > 60) ? 'two' : buttons.length ? 'one' : '';
         buttons.forEach(action => {
             const button = studioButton('cs-btn is-small', () => {
                 hideNotice();
@@ -53529,7 +53573,13 @@
         if (answer && answer.ai) info.ai = answer.ai;
         // What container-update.js needs: its job, and whether a newer image waits.
         if (answer) Object.assign(info, { update: answer.update || null, update_available: answer.update_available === true });
+        const could = canRenewWorkspace();
         state.containerInfo = info;
+        // Its buttons stand in the tools and in the menus.
+        if (state.root && could !== canRenewWorkspace()) {
+            renderWindowMenus();
+            emit('container', { back: false });
+        }
         if (policyRevision === state.policyRevision && typeof info.read_only === 'boolean') applyStudioPolicy(info.read_only);
         info.read_only = state.readOnly;
     }
@@ -72440,8 +72490,8 @@ chmod +x "$file"
     /* ---- A program that stops at the debugger ---- */
 
     // Said when it is known where, and not for a step: whoever steps is looking at it. A stop that was seen is not said later.
-    on('debug-state', ({ program, change }) => {
-        if (!program || !['focus', 'resume', 'end'].includes(change)) return;
+    on('debug-state', ({ program, change, quiet }) => {
+        if (!program || quiet || !['focus', 'resume', 'end'].includes(change)) return;
         const { debugStopSaid: said } = state;
         const stop = change === 'focus' && program.stopped && program.stopped.frame ? `${program.id} ${program.stops}` : '';
         if (stop && said && said.stop === stop) return;
@@ -84019,7 +84069,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             return { icon, tone: 'warning', text: stopped || text, note: [bar.hint, runText(remedy.note), locked].filter(Boolean).join(' '), actions: [install(!!stopped), ...(stopped ? output : []), ...anyway], ...command };
         }
         const check = { id: 'check', label: tr('codeStudio.toolsCheck', 'Check again'), icon: 'refresh', run: () => checkMissing(bar) };
-        const renew = { id: 'renew', label: commandLabel('workspace-renew'), primary: true, run: () => runCommand('workspace-renew'), locked };
+        const renew = { id: 'renew', label: commandLabel('workspace-renew'), primary: true, run: () => { askToRenewWorkspace(); }, locked };
         // The local workspace gets no Docker while it runs, so looking again finds nothing.
         const helps = remedy.action === 'renew' ? [renew] : bar.tool === 'docker' && !workspaceIsRemote() ? [] : [check];
         return { icon, tone: 'warning', text, note: bar.hint, actions: [...helps, ...anyway] };
@@ -84185,7 +84235,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     const RENEWAL = window.CodeStudioContainerUpdate;
     const renewal = { job: null, following: false, asked: false };   // One for all windows, because there is one local workspace.
 
-    function canRenewWorkspace() { return !workspaceIsRemote() && !!state.containerInfo && state.containerInfo.update_available === true; }
+    function canRenewWorkspace(instance = state) { return !workspaceIsRemote(instance) && !!instance.containerInfo && instance.containerInfo.update_available === true; }
 
     function workspaceRenewal() { return CONTAINER_MODEL.jobRuns(renewal.job) ? renewal.job : null; }
 
@@ -84243,10 +84293,17 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     async function askToRenewWorkspace() {
         const instance = state;
         const ask = requestsOf(instance);
-        if (renewal.asked || workspaceRenewal() || !canWrite() || !canRenewWorkspace()) return;
+        if (renewal.asked || workspaceRenewal() || !canWrite()) return;
         renewal.asked = true;
         try {
-            const answer = await askChoice({
+            // What the page knows may be old, and a button never does nothing.
+            if (!canRenewWorkspace()) await readContainerStatus();
+            if (!ask.here()) return;
+            if (!canRenewWorkspace(instance)) {
+                runWithInstance(instance, () => showNotice({ text: tr('codeStudio.renewNothing', 'Docker has no newer image'), tone: 'info' }));
+                return;
+            }
+            const answer = await runWithInstance(instance, () => askChoice({
                 title: tr('codeStudio.renewTitle', 'Renew the workspace?'), message: tr('codeStudio.renewMessage', 'It gets the newer image. You can go on working until that is loaded.'),
                 details: [
                     tr('codeStudio.renewStays', 'Your projects stay.'),
@@ -84254,7 +84311,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
                     renewalEndsText()
                 ],
                 focus: 'cancel', prose: true, choices: [{ id: 'renew', kind: 'primary', label: tr('codeStudio.renew', 'Renew') }]
-            });
+            }));
             if (answer !== 'renew' || !ask.here() || !canWrite(instance)) return;
             await startRenewal();
         } catch (err) {
@@ -84566,7 +84623,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         }
         if (!host.firstChild) {
             host.innerHTML = '<div class="cs-card cs-tools-old"><span></span><div role="status"><p></p><p></p></div></div>';
-            host.firstChild.append(studioButton('cs-btn is-small', () => runCommand('workspace-renew')));
+            host.firstChild.append(studioButton('cs-btn is-small', () => { askToRenewWorkspace(); }));
         }
         const [sign, words, renew] = host.firstChild.children;
         const locked = canWrite() ? null : tr('codeStudio.readOnlyReason', 'The desktop is read-only.');
@@ -84866,6 +84923,10 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
      exceptionFilters(adapter, chosen, capabilities) -> [filter] for `setExceptionBreakpoints`
      endSaidBy(adapter, output)                 what the body of an output event says about the end: { exitCode, crashed }, or null
      isChatter(adapter, output)                 a line of the debugger about itself that helps nobody
+     saidText(adapter, output)                  its text without what the adapter puts before that of a log point
+     conditionSaidBy(adapter, output)           what it says about a condition that cannot be evaluated: { condition, text, isBroken },
+                                                or null. condition: '' when it is not named. isBroken: it is no expression at all
+     failedCondition(adapter, stop)             the same for a stop that is only because of that: the words, or ''
      isPackageManager(name)                     a process of js-debug that only starts the program behind it
      tidyValue(adapter, { value, type })        both without what they repeat. The original is never changed anywhere
      workspaceFileOf(source)                    the path of a file of the workspace, or ''. Only this function may decide that
@@ -84996,6 +85057,38 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         return found ? { exitCode: Number(found[1]) } : { exitCode: null, crashed: category === 'stderr' && /(?:^|\n)Node\.js v\d+\.\d+\.\d+\S*\n$/.test(text) };
     }
 
+    // Delve puts the goroutine before the text of a log point. In a program with only one that says nothing.
+    function saidText(adapter, { category = '', output = '', source = null } = {}) {
+        const found = adapter === 'go' && category === 'stdout' && source && /^> \[Go (\d+)\]: /.exec(output);
+        return found ? (found[1] === '1' ? '' : `[Go ${found[1]}] `) + output.slice(found[0].length) : output;
+    }
+
+    // debugpy and js-debug say it anew each time the program comes by, which can be thousands of times.
+    const CONDITIONS = {
+        python: [
+            ['important', /^pydevd: Error while evaluating expression in conditional breakpoint: ([^]*?)\n(?: {2}File "[^]*?\n)?(?:[^]*\n)?([\w.]+(?:: [^\n]*)?)\s*$/, ([, condition, text]) => ({ condition, text, isBroken: /^SyntaxError/.test(text) })]
+        ],
+        node: [
+            ['stderr', /^Breakpoint condition error: ([^]*?)\s*$/, ([, text]) => ({ condition: '', text, isBroken: false })],
+            ['stderr', /^Syntax error setting breakpoint with condition "([^]*)" on line \d+: ([^]*?)\s*$/, ([, condition, text]) => ({ condition, text, isBroken: true })]
+        ]
+    };
+
+    function conditionSaidBy(adapter, { category = '', output = '' } = {}) {
+        if (output.length > 20000) return null;
+        for (const [from, words, read] of (Object.hasOwn(CONDITIONS, adapter) ? CONDITIONS[adapter] : [])) {
+            const found = category === from && words.exec(output);
+            if (found) return read(found);
+        }
+        return null;
+    }
+
+    // Delve stops at the breakpoint then, and calls it a runtime error of the program.
+    function failedCondition(adapter, { reason = '', text = '' }) {
+        const found = adapter === 'go' && reason === 'exception' && /^error evaluating expression: ([^]+)$/.exec(String(text).trim());
+        return found ? found[1] : '';
+    }
+
     // example.com/orbit/internal/store.Satellite is store.Satellite in the code and in the values of Delve.
     const shortType = type => type.replace(/(?:[\w.~-]+\/)+(?=[\w~-]+\.)/g, '');
 
@@ -85033,7 +85126,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     return {
         ADAPTERS: Object.keys(ADAPTERS), adapterInfo, helloArguments, launchArguments, isPackageManager, canDo, exceptionChoices, exceptionFilters,
-        endSaidBy, isChatter, tidyValue, workspaceFileOf, ownFrame
+        endSaidBy, isChatter, saidText, conditionSaidBy, failedCondition, tidyValue, workspaceFileOf, ownFrame
     };
 });
 
@@ -85051,10 +85144,15 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
        requests   [{ command, arguments, note }], in the order they go out. note comes back with the answer
      answered(points, note, body) -> points       the answer; body is null when the request was refused, then with its text
      changed(points, body) -> points              an event `breakpoint`, which can come before the answer that has its number
+     conditionFailed(points, said) -> { points, isNew, ids }     said: see conditionSaidBy() in dap-adapters.js. isNew is
+                                                 false for what is known already. ids: whose condition it is, [] when nobody knows
+     reached(points, ids) -> points              the program has stopped at these, so their conditions can be evaluated
      markOf(points, id) -> { state, line, message } or null
        state      'waiting' no answer yet, 'active', 'inactive', 'not-loaded' the adapter waits for the file, 'unable' the adapter
                   cannot do what the breakpoint asks for, so it does not get it: it would stop every time
        message    the words of the adapter
+     fails      its condition cannot be evaluated, and message says why. It can be 'active' all the same: at the next pass
+                the names in it may be known
      ownIds(points, numbers) -> [id]              which breakpoints a stop names
    Pure functions without DOM access. */
 (function (root, factory) {
@@ -85067,9 +85165,11 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     const EARLY = 500; // Events about breakpoints that nobody knows. js-debug has some of its own.
 
+    // conditions: id -> what the adapter has been told. failed: id -> { condition, message, isBroken }. said: the words that belong to
+    // none of them for sure, so that they are not repeated.
     // told: { text, ids, since } of what was told last for each place, since: the number of the first request that said so.
     // rounds: the number of the last request for each place whose answer has counted.
-    function newPoints() { return { told: {}, round: 0, rounds: {}, owners: {}, early: {}, marks: {} }; }
+    function newPoints() { return { told: {}, round: 0, rounds: {}, owners: {}, early: {}, marks: {}, conditions: {}, failed: {}, said: [] }; }
 
     // The place of a list: a file, or one of these two, which no file can be called.
     const FUNCTIONS = ' functions';
@@ -85087,7 +85187,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const lists = (wanted.files || []).map(({ path, breakpoints }) => {
             const able = breakpoints.filter(possible);
             return {
-                place: path, command: 'setBreakpoints', ids: able.map(({ id }) => id), empty: !able.length,
+                place: path, command: 'setBreakpoints', ids: able.map(({ id }) => id), conditions: able.map(({ condition }) => condition || ''), empty: !able.length,
                 arguments: { source: { name: path.slice(path.lastIndexOf('/') + 1), path }, breakpoints: able.map(plain(['line', 'column', 'condition', 'hitCondition', 'logMessage'])) }
             };
         });
@@ -85097,12 +85197,12 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         });
         if (can.functions) {
             lists.push({
-                place: FUNCTIONS, command: 'setFunctionBreakpoints', ids: functions.map(({ id }) => id), empty: !functions.length,
+                place: FUNCTIONS, command: 'setFunctionBreakpoints', ids: functions.map(({ id }) => id), conditions: functions.map(({ condition }) => condition || ''), empty: !functions.length,
                 arguments: { breakpoints: functions.map(plain(['name', 'condition', 'hitCondition'])) }
             });
         }
         lists.push({
-            place: EXCEPTIONS, command: 'setExceptionBreakpoints', ids: [], empty: false,
+            place: EXCEPTIONS, command: 'setExceptionBreakpoints', ids: [], conditions: [], empty: false,
             arguments: { filters: ADAPTERS.exceptionFilters(session.adapter, wanted.exceptions, session.capabilities) }
         });
         return { lists, unable };
@@ -85113,7 +85213,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const named = new Set(lists.map(({ place }) => place));
         // A file without a breakpoint has to be told once that it has none any more.
         Object.keys(points.told).filter(place => !named.has(place)).forEach(path => lists.unshift({
-            place: path, command: 'setBreakpoints', ids: [], empty: true, arguments: { source: { name: path.slice(path.lastIndexOf('/') + 1), path }, breakpoints: [] }
+            place: path, command: 'setBreakpoints', ids: [], conditions: [], empty: true, arguments: { source: { name: path.slice(path.lastIndexOf('/') + 1), path }, breakpoints: [] }
         }));
         const next = { ...points, told: { ...points.told }, marks: { ...points.marks } };
         const requests = [];
@@ -85133,6 +85233,10 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             ...ids.map(id => [id, next.marks[id] && next.marks[id].state !== 'unable' ? next.marks[id] : { state: 'waiting', line: 0, message: '' }]),
             ...unable.map(id => [id, { state: 'unable', line: 0, message: '' }])
         ]);
+        // Another condition is a new one, and nobody has said anything about it yet.
+        next.conditions = Object.fromEntries(lists.flatMap(list => list.ids.map((id, i) => [id, list.conditions[i]])));
+        next.failed = Object.fromEntries(Object.entries(next.failed).filter(([id, { condition }]) => next.conditions[id] === condition));
+        if (Object.entries(next.conditions).some(([id, condition]) => points.conditions[id] !== condition)) next.said = [];
         return { points: next, requests };
     }
 
@@ -85143,6 +85247,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const now = new Map(before.map((id, i) => [id, ids[i]]));
         points.marks = { ...marks, ...Object.fromEntries(before.filter(id => marks[id]).map(id => [now.get(id), marks[id]])) };
         points.owners = Object.fromEntries(Object.entries(points.owners).map(([number, id]) => [number, now.get(id) || id]));
+        points.failed = Object.fromEntries(Object.entries(points.failed).map(([id, failed]) => [now.get(id) || id, failed]));
     }
 
     const tellAll = (points, wanted, session) => tell(points, wanted, session, true);
@@ -85192,11 +85297,38 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         return { ...points, early: { ...points.early, [about.id]: mark } };
     }
 
-    function markOf(points, id) { return Object.hasOwn(points.marks, id) ? points.marks[id] : null; }
+    // js-debug does not say which one. The only one is it, else those that have the name in them that it complains about.
+    function failedIds({ conditions }, { condition, text }) {
+        const own = Object.keys(conditions).filter(id => conditions[id] && (!condition || conditions[id].trim() === condition.trim()));
+        if (condition || own.length < 2) return own;
+        const [name] = /[\w$]+(?= is not (?:defined|a function|iterable))|(?<=reading ')[^']+(?=')|(?<=symbol value for )[\w$]+/.exec(text) || [];
+        return name ? own.filter(id => conditions[id].split(/[^\w$]+/).includes(name)) : [];
+    }
+
+    function conditionFailed(points, said) {
+        const ids = failedIds(points, said);
+        const { text: message, isBroken } = said;
+        if (ids.length ? ids.every(id => points.failed[id] && points.failed[id].message === message) : points.said.includes(message)) return { points, isNew: false, ids };
+        const failed = { ...points.failed, ...Object.fromEntries(ids.map(id => [id, { condition: points.conditions[id], message, isBroken }])) };
+        return { points: { ...points, failed, said: ids.length ? points.said : [...points.said, message].slice(-20) }, isNew: true, ids };
+    }
+
+    function reached(points, ids) {
+        const known = ids.filter(id => points.failed[id]);
+        return known.length ? { ...points, failed: Object.fromEntries(Object.entries(points.failed).filter(([id]) => !known.includes(id))) } : points;
+    }
+
+    // Whatever the adapter says of the breakpoint itself: with a condition that is no expression it never stops there.
+    function markOf(points, id) {
+        if (!Object.hasOwn(points.marks, id)) return null;
+        const mark = points.marks[id];
+        const failed = Object.hasOwn(points.failed, id) ? points.failed[id] : null;
+        return failed ? { state: failed.isBroken ? 'inactive' : mark.state, line: mark.line, message: failed.message, fails: true } : mark;
+    }
 
     function ownIds(points, numbers) { return (Array.isArray(numbers) ? numbers : []).filter(number => points.owners[number] !== undefined).map(number => points.owners[number]); }
 
-    return { newPoints, tellAll, tellChanges, answered, changed, markOf, ownIds };
+    return { newPoints, tellAll, tellChanges, answered, changed, conditionFailed, reached, markOf, ownIds };
 });
 
 ;
@@ -85291,7 +85423,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     function outputOf(body, session) {
         const data = body.data && typeof body.data === 'object' ? body.data : null;
         return {
-            category: text(body.category) || 'console', text: text(body.output), group: text(body.group), ref: count(body.variablesReference),
+            category: text(body.category) || 'console', text: ADAPTERS.saidText(session.adapter, { ...body, output: text(body.output) }), group: text(body.group), ref: count(body.variablesReference),
             // js-debug keeps what console.log has shown until the end of the process.
             at: placeOf(session, session.adapter === 'node' ? '' : 'values'),
             source: body.source || null, path: ADAPTERS.workspaceFileOf(body.source), line: count(body.line), column: count(body.column),
@@ -85324,6 +85456,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
      settle(work, tools)                   after every event: the focus is where something can be seen, and its frames are asked for
 
    A session has `stops`, one for each thread that has reported a stop: { thread, order, reason, description, text, hits, all }.
+   reason 'condition' is one of this page: the condition of the breakpoint cannot be evaluated, and text says why.
    thread is undefined when the adapter has not named it; 0 is a thread of js-debug. order counts the stops of all sessions.
    program.stop is the stop in the focus, with its first frame once that is known.
 
@@ -85444,11 +85577,16 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const stays = !!looker && (isHalted(looker, p.focus.thread) || (looker !== session && !!looker.stepping));
         // Numbers of frames and values are good until something runs. If it ran unseen, for example during an evaluation, they are old.
         const ran = !session.stops.length || session.stops.some(stop => stop.thread === thread);
+        // The program is fine then: it stands at a breakpoint whose condition nobody can evaluate.
+        const failed = ADAPTERS.failedCondition(p.adapter, body);
+        const hits = POINTS.ownIds(session.points, body.hitBreakpointIds);
         const stop = {
-            thread, order: ++p.stops, reason: String(body.reason || ''), description: String(body.description || ''), text: String(body.text || ''),
-            hits: POINTS.ownIds(session.points, body.hitBreakpointIds), all: !!body.allThreadsStopped
+            thread, order: ++p.stops, reason: failed ? 'condition' : String(body.reason || ''), description: failed ? '' : String(body.description || ''), text: failed || String(body.text || ''),
+            hits, all: !!body.allThreadsStopped
         };
-        tools.change(work, socket, { stops: [...session.stops.filter(other => other.thread !== thread), stop], going: null, stepping: '' });
+        const { points } = failed ? POINTS.conditionFailed(session.points, { condition: '', text: failed, isBroken: false }) : { points: POINTS.reached(session.points, hits) };
+        if (points !== session.points) work.changes.add('breakpoints');
+        tools.change(work, socket, { points, stops: [...session.stops.filter(other => other.thread !== thread), stop], going: null, stepping: '' });
         if (ran) tools.raise(work, socket, 'run');
         if (!stays) Object.assign(p, { focus: { session: session.id, thread, frame: null }, frameIndex: 0 });
         else if (ran && looker === session) lookAgain(p);
@@ -86237,6 +86375,15 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     /* ---- What the adapter says ---- */
 
+    // The first session of js-debug speaks for the one with the program. Null: that is known, and once is enough.
+    function conditionFailed(work, session, said) {
+        const own = STOPS.hasProgram(session) ? [session] : work.p.sessions.filter(STOPS.hasProgram);
+        const told = own.map(({ socket, points }) => ({ socket, ...POINTS.conditionFailed(points, said) })).filter(({ isNew }) => isNew);
+        told.forEach(({ socket, points }) => change(work, socket, { points }));
+        if (told.length) work.changes.add('breakpoints');
+        return told.length || !own.length ? { ids: [...new Set(told.flatMap(({ ids }) => ids))], text: said.text } : null;
+    }
+
     const EVENTS = {
         initialized(work, session) {
             if (session.state === 'connecting' || session.state === 'hello') change(work, session.socket, { early: true });
@@ -86258,7 +86405,10 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         },
         output(work, session, body) {
             if (body.category === 'telemetry') return;
-            const item = { ...ITEMS.outputOf(body, session), own: false, name: session.name, when: work.now };
+            const said = ADAPTERS.conditionSaidBy(work.p.adapter, body);
+            const condition = said ? conditionFailed(work, session, said) : null;
+            if (said && !condition) return;
+            const item = { condition, ...ITEMS.outputOf(body, session), own: false, name: session.name, when: work.now };
             if (!session.parent) {
                 if (item.code) work.p.notices = [...work.p.notices, { code: item.code, data: item.data, text: item.text }].slice(-NOTICES);
                 if (!work.p.ran && ['stderr', 'important'].includes(item.category)) work.p.output = (work.p.output + item.text).slice(0, OUTPUT);
@@ -87728,6 +87878,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         noFile: label('breakpointNotBuilt', 'The program that is running does not use this file.'),
         refused: label('breakpointRefused', 'The debugger does not stop here.'),
         badCondition: label('breakpointBadCondition', 'The debugger does not understand the condition.'),
+        conditionFails: label('breakpointConditionFails', 'It does not stop: the condition cannot be evaluated.'),
         badCount: label('breakpointBadCount', 'The debugger does not understand the count.'),
         badLog: label('breakpointBadLog', 'The debugger does not understand the log text.'),
         noConditions: label('breakpointNoConditions', 'This debugger cannot check conditions, so it does not stop here.'),
@@ -87772,7 +87923,10 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const rank = ({ mark }) => (RANK.indexOf(mark.state) + RANK.length + 1) % (RANK.length + 1);
         const { sent, mark, can } = own.reduce((best, other) => (rank(other) < rank(best) ? other : best));
         switch (mark.state) {
-            case 'active': return is('on', '', '', mark.line && mark.line !== sent ? mark.line : 0);
+            case 'active': {
+                const line = mark.line && mark.line !== sent ? mark.line : 0;
+                return mark.fails ? is('idle', 'conditionFails', mark.message, line) : is('on', '', '', line);
+            }
             case 'waiting': return is('waiting');
             case 'changed': return is('idle', 'changed');
             case 'not-loaded': return is('idle', 'loading', mark.message);
@@ -87828,6 +87982,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
        isSecretName(name)           password, apiKey, "X-Auth-Token" …, also when one of these stands in an expression
        coverText(text)              the text with a cover over what stands behind such a name in it, over logins in addresses and keys
        coverValue(name, value)      the same for a value with a name; the whole of it when the name says so
+       coverRefusal(text, refusal)  what the debugger says when it cannot evaluate a text: "invalid literal for int(): 'hunter2'"
        coverOutput(text, secrets)   the same for the many lines a program has printed
        COVER                        what is shown instead
      toneOf(value)                  'string', 'number', 'keyword' or '', for the colours of the code
@@ -87864,9 +88019,19 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     /* ---- What is covered ---- */
 
-    const SECRET = /^(?:password|passwd|passphrase|passcode|pwd|secret|token|apikey|authorization|cookie|credential|cred|privatekey|secretkey)s?$/;
-    // Written in one word: dbpassword, accesstoken.
-    const SECRET_END = /(?:password|passwd|passphrase|secret|apikey|privatekey|secretkey|credentials?|(?:access|auth|refresh|session|bearer|csrf|xsrf|login|api|id|bot|user)tokens?)$/;
+    // Also in the languages of AuraGo, as far as nobody means something else by the word.
+    const PASSWORD = 'password|passwd|passwort|passwoerter|passw\u00f6rter|passphrase|passcode|kennwort|kennwoerter|kennw\u00f6rter|motdepasse|contrase(?:n|\u00f1|ny)a|senha|wachtwoord|adgangskode|passord|'
+        + 'l(?:o|\u00f6)senord|has(?:l|\u0142)o|heslo|\u03ba\u03c9\u03b4\u03b9\u03ba\u03cc\u03c2|\u30d1\u30b9\u30ef\u30fc\u30c9|\u5bc6\u7801|\u5bc6\u78bc|\u53e3\u4ee4';
+    const KEY = '(?:api|access|auth|private|secret|master|encrypt(?:ion)?|decrypt(?:ion)?|cipher|crypto|sign(?:ing|ature)?|hmac|aes|shared|service|session|account|vault|webhook|deploy|licen[cs]e)key';
+    const MORE = `secret|${KEY}|credential|sess(?:ion)?id|conn(?:ection)?(?:string|str)|pincode|zugangsdaten|geheimnis`;
+    const SECRET = new RegExp(`^(?:${PASSWORD}|${MORE}|pwd|pw|mdp|token|bearer|jwt|otp|totp|cvv|cvc|dsn|authorization|cookie|cred)s?$`);
+    // Written in one word: dbpassword, accesstoken, userpass.
+    const SECRET_END = new RegExp(`(?:${PASSWORD}|(?:${MORE})s?|(?:access|auth|refresh|session|bearer|csrf|xsrf|login|api|id|bot|user)tokens?|(?:db|sql|user|smtp|imap|mail|root|admin|login|ssh|ftp|app|http|proxy|redis)pass)$`);
+    // The last pass, a low pass and the pass of a test open nothing, and most pins are those of a chip.
+    const OTHER_PASS = new Set(['first', 'second', 'third', 'last', 'next', 'prev', 'previous', 'current', 'final', 'one', 'two', 'three', 'single', 'multi', 'per', 'each', 'by', 'sub', 'low', 'high', 'band', 'all',
+        'render', 'shadow', 'depth', 'light', 'forward', 'backward', 'geometry', 'post', 'compute', 'optimization', 'compiler', 'did', 'does', 'will', 'can', 'could', 'must', 'should', 'may', 'to', 'not', 'no',
+        'is', 'test', 'tests', 'check', 'checks', 'boarding', 'mountain']);
+    const OWN_PIN = new Set(['user', 'card', 'sim', 'login', 'door', 'access', 'unlock', 'security', 'account', 'parental', 'alarm', 'phone', 'bank', 'new', 'old', 'my', 'the', 'admin', 'device']);
     // tokenCount and secret_name are about a secret, they are none.
     const ABOUT = new Set(['count', 'counts', 'counter', 'length', 'len', 'limit', 'limits', 'max', 'min', 'size', 'total', 'used', 'usage', 'budget', 'name', 'names', 'type',
         'types', 'kind', 'expires', 'expiry', 'expiration', 'ttl', 'age', 'index', 'position', 'pos', 'start', 'end', 'offset', 'enabled', 'required', 'valid', 'field', 'label']);
@@ -87875,8 +88040,10 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     function isSecretWord(name) {
         const words = wordsOf(name);
-        if (!words.length || ABOUT.has(words.at(-1))) return false;
-        return words.some((word, i) => SECRET.test(word) || SECRET_END.test(word) || (i > 0 && SECRET.test(words[i - 1] + word)));
+        const [before, last] = [words.at(-2), words.at(-1)];
+        if (!words.length || ABOUT.has(last)) return false;
+        if ((last === 'pass' && !OTHER_PASS.has(before)) || (last === 'pin' && (!before || OWN_PIN.has(before)))) return true;
+        return SECRET_END.test(words.join('')) || words.some((word, i) => SECRET.test(word) || SECRET_END.test(word) || (i > 0 && SECRET.test(words[i - 1] + word)));
     }
 
     // headers["X-Auth-Token"] and cfg.Password: one of the names in it is enough.
@@ -87887,7 +88054,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     // There is nothing to see in these, and an empty password is what somebody may be looking for.
     const NOTHING = /^(?:|true|false|nil|null|none|undefined|<nil>|<optimized out>|""|''|``|b''|b""|\[\]|\{\}|\(\)|0|(?:\[\][^ ]+ )?len: 0, cap: 0.*)$/i;
     const NUMBER = /^[-+]?\d[\d_.,]*$/;
-    const COUNTED = /\btokens\b|_tokens|Tokens|\(/; // maxTokens, len(password)
+    const COUNTED = /\btokens\b|_tokens|Tokens|\(|^[Pp]ass$/; // maxTokens, len(password), and how many tests have passed
 
     function hidesNothing(name, value) {
         const text = value.trim();
@@ -87921,12 +88088,15 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             if (!isSecretWord(name)) continue;
             HELD.lastIndex = INSIDE.lastIndex;
             const held = HELD.exec(text);
-            if (!held || held[2].startsWith(COVER) || hidesNothing(name, held[2])) continue;
+            if (!held || held[2].startsWith(COVER) || hidesNothing(name, held[2]) || (/^pass$/i.test(name) && !/["']$/.test(held[1]) && !/=\s*$/.test(found[0]))) continue;
             covered += text.slice(at, INSIDE.lastIndex) + held[1] + COVER;
             at = INSIDE.lastIndex = HELD.lastIndex;
         }
         return covered + text.slice(at);
     }
+
+    // "First pass: reading the files" is a sentence. A password stands in quotation marks or is one word.
+    const isSentence = (name, held) => /^pass$/i.test(name) && !/^["'`]/.test(held) && /\s/.test(held.trim());
 
     // Behind the end of a text in quotation marks, which may be cut off.
     function afterQuoted(text, from) {
@@ -87976,7 +88146,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     function coverText(value, { words = false } = {}) {
         const text = String(value === undefined || value === null ? '' : value);
         // Most values are short and have no name in them.
-        if (!/[:=_-]|AKIA|eyJ|Bearer|Basic/.test(text)) return text;
+        if (!/[:=_-]|["'`]\s*,|AKIA|eyJ|Bearer|Basic/.test(text)) return text;
         let covered = '';
         let at = 0;
         while (at < text.length) {
@@ -87995,14 +88165,35 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
                 const from = end + between[0].length;
                 const to = words && between[0] === '=' ? afterWord(text, from) : afterValue(text, from);
                 const own = text.slice(from, to);
-                covered += text.slice(at, from) + (hidesNothing(name, own) ? own : COVER);
+                covered += text.slice(at, from) + (hidesNothing(name, own) || isSentence(name, own) ? own : COVER);
                 at = to;
-            } else {
-                covered += text.slice(at, end);
-                at = end;
+                continue;
             }
+            const from = quoted && isSecretWord(name) ? besideName(text, at, end) : between && NAMER.test(name) ? besideNamer(text, end + between[0].length) : 0;
+            const to = from ? afterValue(text, from) : 0;
+            covered += text.slice(at, from || end) + (from ? hidesNothing(name, text.slice(from, to)) ? text.slice(from, to) : COVER : '');
+            at = to || end;
         }
         return coverInside(covered);
+    }
+
+    // ('password', 'x') and ["password","x"]: where the value begins, 0 when this is no pair. A list of names has more or fewer of them.
+    function besideName(text, at, end) {
+        if (!/[([{]\s*[rbuf]{0,2}$/i.test(text.slice(Math.max(0, at - 6), at))) return 0;
+        const comma = /^\s{0,4},\s{0,4}/.exec(text.slice(end, end + 9));
+        const from = comma ? end + comma[0].length : 0;
+        return from && /^\s*(?:[)\]}\u2026]|\.\.\.|$)/.test(text.slice(afterValue(text, from))) ? from : 0;
+    }
+
+    // {Key: "password", Value: "x"}, seen from the first value.
+    const NAMER = /^(?:key|name|k|header|field)$/i;
+    const NAMED = /^\s{0,4},\s{0,4}["']?(?:value|val|v|content|data)["']?\s{0,4}[:=]\s{0,4}/i;
+
+    function besideNamer(text, at) {
+        if (!'"\'`'.includes(text[at]) || !text[at]) return 0;
+        const end = afterQuoted(text, at);
+        const found = isSecretWord(text.slice(at + 1, end - 1)) && NAMED.exec(text.slice(end, end + 40));
+        return found ? end + found[0].length : 0;
     }
 
     // The same for what a program has printed. Every line for itself: an apostrophe or "token:" at the end of a line says nothing about
@@ -88015,6 +88206,34 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     function coverValue(name, value) {
         const text = String(value === undefined || value === null ? '' : value);
         return isSecretName(name) && !hidesNothing(String(name), text) ? COVER : coverText(text);
+    }
+
+    // The same pair, seen from the parts of the value: the first or `key` says what the second or `value` is.
+    const FIRST = /^(?:\[?0\]?|key|name|k|header|field)$/i;
+    const SECOND = /^(?:\[?1\]?|value|val|v|content|data)$/i;
+    const inQuotes = value => (/^[rbuf]{0,2}(["'`])([^]*)\1$/i.exec(String(value || '').trim()) || [])[2] || '';
+
+    function isNamedBeside(parent, name) {
+        const items = parent && parent.items;
+        if (!items || !SECOND.test(name)) return false;
+        const first = items.find(item => !item.group && FIRST.test(item.name));
+        return !!first && isSecretWord(inQuotes(first.value)) && items.filter(item => !item.group && /^\[?\d+\]?$/.test(item.name)).length <= 2;
+    }
+
+    // Python and JavaScript name the value that did not fit. What stands in the text itself and the name of a type are no secret.
+    const KINDS = /^(?:int|str|bytes|float|complex|bool|list|dict|tuple|set|object|function|method|module|type|NoneType|string|number|boolean|undefined|null)$/;
+
+    function coverRefusal(text, refusal) {
+        const words = coverText(refusal);
+        if (!isSecretName(text)) return words;
+        let covered = '';
+        for (let at = 0; at < words.length;) {
+            const end = '"\'`'.includes(words[at]) && !isApostrophe(words, at) ? afterQuoted(words, at) : at + 1;
+            const own = words.slice(at + 1, end - 1);
+            covered += end > at + 1 && own && own !== COVER && !text.includes(own) && !KINDS.test(own) ? words[at] + COVER + words[at] : words.slice(at, end);
+            at = end;
+        }
+        return covered;
     }
 
     /* ---- Words of a row ---- */
@@ -88037,7 +88256,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     /* ---- The tree ---- */
 
     function newTree() {
-        return { nodes: new Map(), roots: [], wish: new Map(), uncovered: new Set(), seen: new Map(), memory: { stop: -1, now: new Map(), before: null }, place: '', stop: -1, round: 0 };
+        return { nodes: new Map(), roots: [], wish: new Map(), uncovered: new Set(), seen: new Map(), memory: { stop: -1, now: new Map(), before: null }, place: '', stop: -1, round: 0, confirmed: new Map() };
     }
 
     // Whoever holds a key goes on before every value is known. A row that still shows the one of an earlier stop is compared with
@@ -88056,7 +88275,10 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         keepSkipped(tree);
         tree.round++;
         tree.nodes.forEach(node => { node.fresh = node.done = node.busy = node.asked = false; });
-        if (tree.stop !== stop) tree.uncovered.clear();
+        if (tree.stop !== stop) {
+            tree.uncovered.clear();
+            tree.confirmed.clear();
+        }
         Object.assign(tree, { stop, place });
         const known = tree.seen.get(place);
         tree.seen.delete(place);
@@ -88078,11 +88300,31 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         });
     }
 
+    // Some debuggers read a scope once per stop and go on showing the old value of a variable that was set in between. The answer to
+    // setting it is newer than that. As soon as anything but the old value is read, or code was run, that counts.
+    const confirmedKey = (place, path) => place + STEP + STEP + path;
+
+    function confirmValue(tree, path, item, before, place = tree.place) { tree.confirmed.set(confirmedKey(place, path), { item, before }); }
+
+    function forgetConfirmed(tree) { tree.confirmed.clear(); }
+
+    function readItem(tree, path, item) {
+        const key = confirmedKey(tree.place, path);
+        const known = item && tree.confirmed.get(key);
+        if (!known) return item;
+        if (item.value === known.before) {
+            const { value, type, shown, ref, named, indexed, at } = known.item;
+            return { ...item, value, type: type || item.type, shown: { ...shown, type: shown.type || item.shown.type }, ref, named, indexed, at };
+        }
+        tree.confirmed.delete(key);
+        return item;
+    }
+
     function put(tree, path, fields) {
         const node = tree.nodes.get(path) || { path, kids: null, items: null, most: PAGE };
         const parent = tree.nodes.get(fields.parent) || null;
-        Object.assign(node, { note: null }, fields, { level: parent ? parent.level + 1 : 0, fresh: true, done: false, busy: false, asked: false });
-        node.secret = (node.kind === 'value' && isSecretName(node.name)) || !!(parent && parent.secret);
+        Object.assign(node, { note: null }, fields, { item: readItem(tree, path, fields.item), level: parent ? parent.level + 1 : 0, fresh: true, done: false, busy: false, asked: false });
+        node.secret = (node.kind === 'value' && (isSecretName(node.name) || isNamedBeside(parent, node.name))) || !!(parent && parent.secret);
         remember(tree, node);
         if (!hasParts(node)) dropKids(tree, node);
         tree.nodes.set(path, node);
@@ -88130,7 +88372,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const keys = roots.map(({ key }) => key);
         tree.roots.filter(path => !keys.includes(path)).forEach(path => dropNode(tree, path));
         roots.filter(({ key }) => !tree.nodes.has(key)).forEach(({ key, name }) => {
-            tree.nodes.set(key, { path: key, parent: '', name, kind: 'value', item: null, kids: null, items: null, most: PAGE, level: 0, note: null, fresh: false, secret: isSecretName(name) });
+            tree.nodes.set(key, { path: key, parent: '', name, kind: 'value', item: null, kids: null, items: null, most: PAGE, level: 0, note: null, fresh: false, done: false, busy: false, asked: false, changed: false, secret: isSecretName(name) });
         });
         tree.roots = keys;
     }
@@ -88306,7 +88548,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     }
 
     return {
-        GROUP, PAGE, DEEP, COVER, isSecretName, coverText, coverOutput, coverValue, toneOf, newTree, beginStop, useRoots, useRoot, arrangeRoots, toLoad, partsOf, beginLoad, useParts, failLoad, retryLoad, setOpen, showMore,
+        GROUP, PAGE, DEEP, COVER, isSecretName, coverText, coverOutput, coverValue, coverRefusal, toneOf, newTree, beginStop, confirmValue, forgetConfirmed, useRoots, useRoot, arrangeRoots, toLoad, partsOf, beginLoad, useParts, failLoad, retryLoad, setOpen, showMore,
         endTree, uncover, shownOf, typeBeside, rowsOf
     };
 });
@@ -89664,11 +89906,14 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         return name.includes(wanted) ? 2 : -1;
     }
 
+    // What Python has made itself comes last, unless somebody asks for it: `account.` has thirty of them.
+    const isInner = (label, word) => label.startsWith('_') && !word.startsWith('_');
+
     function choose(choices, word) {
         const seen = new Set();
         return choices.map((choice, i) => ({ choice, i, rank: rankOf(choice.label, word) }))
             .filter(({ choice, rank }) => choice.label && rank >= 0 && !seen.has(choice.label) && seen.add(choice.label))
-            .sort((a, b) => a.rank - b.rank || (a.choice.order < b.choice.order ? -1 : a.choice.order > b.choice.order ? 1 : a.i - b.i))
+            .sort((a, b) => a.rank - b.rank || isInner(a.choice.label, word) - isInner(b.choice.label, word) || (a.choice.order < b.choice.order ? -1 : a.choice.order > b.choice.order ? 1 : a.i - b.i))
             .slice(0, CHOICES).map(({ choice: { order, ...choice } }) => choice);
     }
 
@@ -89990,7 +90235,11 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     // effects go out, and nothing of it is drawn. When nothing is debugged there is no socket, no timer and no request.
     //
     //   debugPrograms() -> [program]     the newest last. One that has ended stays until the next one starts
-    //   debugProgram() -> program|null   the one the controls belong to
+    //   debugProgram() -> program|null   the one the controls belong to: the chosen one, and when that has ended another one that
+    //                                    still lives. The keys, the bar and the line of the stop are never those of a dead program
+    //   shownDebugProgram() -> program|null   the chosen one or the last one, also after its end. Only for what tells of a
+    //                                    program: the Debug view with its card and the console
+    //   takeDebugProgram() -> program|null    debugProgram(), and it is the chosen one from now on. For whoever does something with it
     //   chooseDebugProgram(id) -> bool
     //   startDebugProgram({ adapter, cwd, launch, label, entryKey, respawn, stopAt }) -> program     only for debug-start.js
     //     respawn({ id })    saves, asks and builds the launch anew: { launch, cwd, label, stopAt }, or null when nothing shall
@@ -90022,7 +90271,8 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     //     sendBreakpoints()     tells the debugger at once what is different. After a change of the store that happens by itself
     //     onOutput(fn) -> off   fn(item) for every output, see outputOf() in dap-items.js. Not on the bus: there are too many
     //
-    //   emit('debug-state', { program, change })     state, stop, resume, focus, threads, breakpoints, values, end
+    //   emit('debug-state', { program, change, quiet })     state, stop, resume, focus, threads, breakpoints, values, end
+    //     quiet     the focus is there because another program has ended by itself: nobody's page moves for that
 
     const DAP = window.CodeStudioDAPState;
     const DAP_ADAPTERS = window.CodeStudioDAPAdapters;
@@ -90062,9 +90312,27 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     function debugEntryNow(desk) { return desk.entries.find(entry => entry.program.id === desk.chosen) || desk.entries.at(-1) || null; }
 
+    function debugEntryAtHand(desk) {
+        const chosen = debugEntryNow(desk);
+        if (!chosen || !DAP.isOver(chosen.machine)) return chosen;
+        const live = desk.entries.filter(({ machine }) => !DAP.isOver(machine)).reverse();
+        return live.find(({ machine }) => machine.state === 'paused') || live[0] || chosen;
+    }
+
     function debugProgram() {
+        const entry = debugEntryAtHand(debugDesk());
+        return entry ? entry.program : null;
+    }
+
+    function shownDebugProgram() {
         const entry = debugEntryNow(debugDesk());
         return entry ? entry.program : null;
+    }
+
+    function takeDebugProgram() {
+        const program = debugProgram();
+        if (program) chooseDebugProgram(program.id);
+        return program;
     }
 
     function chooseDebugProgram(id) {
@@ -90190,7 +90458,11 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             const now = debugEntryNow(desk);
             if (change === 'stop' && now !== entry && now.machine.state !== 'paused') desk.chosen = entry.program.id;
             if (change === 'state' && entry.machine.state === 'connecting') rememberDebugOpen(true);
+            // Who has ended one of them goes back to the other. After any other end that one waits, and this one can be read.
+            const after = change === 'end' && now === entry ? debugEntryAtHand(desk) : entry;
+            if (after !== entry && (entry.program.end || {}).kind === 'stopped') desk.chosen = after.program.id;
             emit('debug-state', { program: entry.program, change });
+            if (after !== entry && desk.entries.includes(after)) emit('debug-state', { program: after.program, change: 'focus', quiet: desk.chosen !== after.program.id });
         }
     };
 
@@ -90381,7 +90653,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     // What runs the debugger from outside of its views: the keys, the bug in the title bar, the word in the status bar and the
     // question before a program ends. For everybody:
     //   activeDebugPrograms() -> [program]   those of this window that have not ended
-    //   debugIsOn() -> bool                  the one with the controls has not ended. The keys belong to the debugger then
+    //   debugIsOn() -> bool                  one of them has not ended, so there is one with the controls. The keys belong to the debugger then
     //   debugHasKeys() -> bool               that, or a start is being prepared. For takesKey of a command
     //   debugWaitText() -> text              why it cannot go on or step at this moment, '' when it stands still
     //   debugPlace(frame) -> text            'store.go:46', '' when nobody knows the file
@@ -90419,20 +90691,20 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     registerStudioCommands('debug', [
         ['debug-continue', () => (debugCan('pause') ? tr('codeStudio.debugPause', 'Pause') : tr('codeStudio.debugContinue', 'Continue')), {
             icon: 'continue', shortcut: 'F5', takesKey: () => debugHasKeys(), why: () => debugWaitText(), when: () => debugCan('pause') || debugCan('resume'),
-            run: () => (debugCan('pause') ? debugProgram().pause() : debugProgram().resume())
+            run: () => (debugCan('pause') ? takeDebugProgram().pause() : takeDebugProgram().resume())
         }],
         ['debug-over', () => tr('codeStudio.debugStepOver', 'Step over'), {
-            icon: 'step-over', shortcut: 'F10', repeats: () => debugStepIsShown(), takesKey: () => debugHasKeys(), why: () => debugWaitText(), when: () => debugCan('step'), run: () => debugProgram().step('over')
+            icon: 'step-over', shortcut: 'F10', repeats: () => debugStepIsShown(), takesKey: () => debugHasKeys(), why: () => debugWaitText(), when: () => debugCan('step'), run: () => takeDebugProgram().step('over')
         }],
         ['debug-into', () => tr('codeStudio.debugStepInto', 'Step into'), {
-            icon: 'step-into', shortcut: 'F11', moreShortcuts: ['Ctrl+F11'], repeats: () => debugStepIsShown(), takesKey: () => debugHasKeys(), why: () => debugWaitText(), when: () => debugCan('step'), run: () => debugProgram().step('into')
+            icon: 'step-into', shortcut: 'F11', moreShortcuts: ['Ctrl+F11'], repeats: () => debugStepIsShown(), takesKey: () => debugHasKeys(), why: () => debugWaitText(), when: () => debugCan('step'), run: () => takeDebugProgram().step('into')
         }],
         ['debug-out', () => tr('codeStudio.debugStepOut', 'Step out'), {
-            icon: 'step-out', shortcut: 'Shift+F11', takesKey: () => debugHasKeys(), why: () => debugWaitText(), when: () => debugCan('step'), run: () => debugProgram().step('out')
+            icon: 'step-out', shortcut: 'Shift+F11', takesKey: () => debugHasKeys(), why: () => debugWaitText(), when: () => debugCan('step'), run: () => takeDebugProgram().step('out')
         }],
         ['debug-stop', () => (debugHasKeys() ? tr('codeStudio.debugStopNamed', 'Stop debugging: {{name}}', { name: (state.debugPreparing || debugProgram()).label }) : tr('codeStudio.debugStop', 'Stop debugging')), {
             icon: 'stop', shortcut: 'Shift+F5', takesKey: () => debugHasKeys(), why: () => debugWaitText(), when: () => debugIsPreparing() || debugCan('stop'),
-            run: () => (debugIsPreparing() ? callOffDebug() : debugProgram().stop())
+            run: () => (debugIsPreparing() ? callOffDebug() : takeDebugProgram().stop())
         }]
     ]);
 
@@ -90472,7 +90744,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             if (!program.stopped) return program.stepping ? state.debugStatusItem || null : null;
             const { frame } = program.stopped;
             const shown = frame && frame.path ? frame : program.focus.frame || frame;
-            const place = debugPlace(shown);
+            const place = debugMark(debugPlace(shown));
             state.debugStatusItem = {
                 icon: 'debug', tone: 'warning', text: place ? tr('codeStudio.debugPausedAt', 'Paused in {{place}}', { place }) : tr('codeStudio.debugPaused', 'Paused'), short: place,
                 title: shown ? tr('codeStudio.debugShowPlace', 'Show the line') : '', className: 'cs-status-debug', run: shown ? () => revealFrame(shown, { focus: true }) : null
@@ -90944,6 +91216,11 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             flashStatus(tr('codeStudio.debugStartsAlready', '{{name}} is being started without the debugger at this moment.', { name: wish.label }), 5000);
             return null;
         }
+        // Whoever has pressed the key twice sees that it starts. Another window does not.
+        if (runsOnTheirWay.has(`${instance.workspaceId}|debug:${wish.key}`) && !instance.debugPreparing) {
+            flashStatus(tr('codeStudio.debugStartsElsewhere', '{{name}} is being started for the debugger in another window.', { name: wish.label }), 5000);
+            return null;
+        }
         const ask = requestsOf(instance);
         return onceOnTheWay('debug:' + wish.key, async () => {
             const same = activeDebugPrograms().map(program => debugWishes.get(program)).find(own => own && own.program.entryKey === wish.key);
@@ -91119,7 +91396,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     // From the beginning: what is debugged once more, else what debugTarget() says. The keyboard means the next best thing when
     // what is chosen cannot be debugged, and hears about it. The bug asks first, see pressDebugButton().
     function debugFromStart() {
-        if (debugIsOn()) return debugProgram().restart();
+        if (debugIsOn()) return takeDebugProgram().restart();
         const target = debugTarget();
         if (!target.adapter) return refuseDebug(target);
         if (target.instead) flashStatus(tr('codeStudio.debugInstead', '{{reason}} Now {{name}} is debugged.', { reason: debugMenuReason(target.instead), name: target.label }), 8000);
@@ -91416,7 +91693,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const { output, detail } = program.end;
         const source = debugProblemSource(program.label);
         const take = () => {
-            if (!isLiveInstance(instance) || debugProgram() !== program) return; // something else was started meanwhile
+            if (!isLiveInstance(instance) || shownDebugProgram() !== program) return; // something else was started meanwhile
             const found = outputProblems(output || detail, source, codeStudioDesktopPath(program.cwd));
             dropDebugProblems(source);
             if (!found.length) return;
@@ -91448,7 +91725,8 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     //   breakpointStanding(path, item) -> { look, reason, detail, line }     what is true of it now, see standingOf() in
     //                                            breakpoint-model.js; line is one of the screen
     //   breakpointSign(item, look) -> { kind, text }      for an element .cs-gutter-sign[data-sign="breakpoint"]
-    //   breakpointTitle(item, reason, detail)    in words, one line each; breakpointWords(item, reason) for a screen reader
+    //   breakpointTitle(item, reason, detail, line)    in words, one line each; breakpointWords(item, reason, line) for a screen
+    //                                       reader. line: where the debugger has put it, 0 for its own line
     //   adapterOfBreakpoint(path) -> 'go' | 'python' | 'node' | ''     '' where no breakpoint can be set
     //   tabTakesBreakpoints(tab)                 a file of the workspace, or a tab with a text from somewhere else whose view has
     //                                            the marks and the lane for signs: { path, view, takesBreakpoints: true }. Once it
@@ -91788,11 +92066,15 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     const breakpointKind = item => (item.log ? tr('codeStudio.logpoint', 'Log point') : tr('codeStudio.breakpoint', 'Breakpoint'));
 
     // For the pointer: the number stands beside it.
-    function breakpointTitle(item, reason, detail) { return [breakpointKind(item), ...breakpointFacts(item), reason && runText(reason), detail].filter(Boolean).join('\n'); }
+    function breakpointTitle(item, reason, detail, line = 0) {
+        return [breakpointKind(item), ...breakpointFacts(item), line && breakpointMovedText(line), reason && runText(reason), detail && DEBUG_VALUES.coverText(detail)].filter(Boolean).join('\n');
+    }
 
-    function breakpointWords(item, reason) {
+    function breakpointMovedText(line) { return tr('codeStudio.breakpointMoved', 'The debugger stops in line {{line}}.', { line }); }
+
+    function breakpointWords(item, reason, line = 0) {
         const place = item.name ? tr('codeStudio.breakpointOfFunction', 'function {{name}}', { name: item.name }) : tr('codeStudio.breakpointLine', 'line {{line}}', { line: item.line });
-        return [breakpointKind(item), place, ...breakpointFacts(item), reason ? runText(reason).replace(/\.$/, '') : tr('codeStudio.breakpointActive', 'active')].join(', ');
+        return [breakpointKind(item), place, ...breakpointFacts(item), line && breakpointMovedText(line).replace(/\.$/, ''), reason ? runText(reason).replace(/\.$/, '') : tr('codeStudio.breakpointActive', 'active')].join(', ');
     }
 
     /* ---- What the debugger gets ---- */
@@ -92556,7 +92838,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             focusBreakpointRow(old);
             return;
         }
-        const row = newBreakpointRow({ path: tab.path, tab, item, line, kind });
+        const row = newBreakpointRow({ tab, item, line, kind });
         row.close = focus => closeBreakpointRow(tab, focus);
         const view = editorViewsOf(tab).includes(focusedEditorView(tab)) ? focusedEditorView(tab) : editorViewsOf(tab)[0];
         if (!view) {
@@ -92571,7 +92853,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     function editBreakpointFunction(id, anchor) {
         const item = debugStore().functions.find(other => other.id === id);
-        if (item) openBreakpointPopover(newBreakpointRow({ path: '', tab: null, item, line: 0, kind: '' }), anchor);
+        if (item) openBreakpointPopover(newBreakpointRow({ tab: null, item, line: 0, kind: '' }), anchor);
     }
 
     // Where the caret of the text field is nobody can say, so it opens above the text.
@@ -92583,10 +92865,10 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     }
 
     // item: null for a line without a breakpoint. drafts: what is in the three fields.
-    function newBreakpointRow({ path, tab, item, line, kind }) {
+    function newBreakpointRow({ tab, item, line, kind }) {
         const drafts = Object.fromEntries(Object.entries(BREAKPOINT_FIELDS).map(([name, field]) => [name, item ? item[field] || '' : '']));
         const form = item ? BREAKPOINTS.formOf(item) : 'plain';
-        const row = { path, tab, id: item ? item.id : '', line, drafts, kind: kind || (form === 'plain' ? 'condition' : form), problem: '', hasFocus: false, element: null, close: null };
+        const row = { tab, id: item ? item.id : '', line, drafts, kind: kind || (form === 'plain' ? 'condition' : form), problem: '', hasFocus: false, element: null, close: null };
         buildBreakpointRow(row);
         return row;
     }
@@ -92602,7 +92884,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         kinds.className = 'cs-seg';
         kinds.setAttribute('role', 'radiogroup');
         kinds.setAttribute('aria-label', tr('codeStudio.breakpointKinds', 'What it does'));
-        Object.keys(BREAKPOINT_FIELDS).filter(kind => row.path || kind !== 'log').forEach(kind => {
+        Object.keys(BREAKPOINT_FIELDS).filter(kind => breakpointRowPath(row) || kind !== 'log').forEach(kind => {
             const button = studioButton('', () => { chooseBreakpointKind(row, kind); focusBreakpointRow(row); });
             button.dataset.kind = kind;
             button.setAttribute('role', 'radio');
@@ -92653,14 +92935,14 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         chooseBreakpointKind(row, row.kind);
     }
 
-    function nameBreakpointRow({ element, path, line }) {
-        setAttribute(element, 'aria-label', path ? tr('codeStudio.breakpointRow', 'Breakpoint in line {{line}}', { line }) : tr('codeStudio.breakpointRowFunction', 'Breakpoint of a function'));
+    function nameBreakpointRow({ element, tab, line }) {
+        setAttribute(element, 'aria-label', tab ? tr('codeStudio.breakpointRow', 'Breakpoint in line {{line}}', { line }) : tr('codeStudio.breakpointRowFunction', 'Breakpoint of a function'));
     }
 
     function drawBreakpointRow(row) {
         const { kinds, field, input, hint, cannot } = row.parts;
-        const adapter = adapterOfBreakpoint(row.path);
-        const can = row.path ? breakpointAbilities(adapter) : { conditions: true, counts: true, logs: true };
+        const adapter = adapterOfBreakpoint(breakpointRowPath(row));
+        const can = breakpointRowPath(row) ? breakpointAbilities(adapter) : { conditions: true, counts: true, logs: true };
         const able = { condition: can.conditions, count: can.counts, log: can.logs };
         const words = breakpointKindWords(row.kind);
         kinds.querySelectorAll('button').forEach(button => {
@@ -92703,7 +92985,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     function breakpointRowProblem(row, kind) {
         const text = row.drafts[kind].trim();
         if (text.length > BREAKPOINT_TEXT) return tr('codeStudio.breakpointTextTooLong', 'That is too long. {{count}} characters fit.', { count: formatNumber(BREAKPOINT_TEXT) });
-        const problem = !text ? null : kind === 'count' ? BREAKPOINTS.countProblem(text) : kind === 'log' ? BREAKPOINTS.logProblem(text, adapterOfBreakpoint(row.path)) : null;
+        const problem = !text ? null : kind === 'count' ? BREAKPOINTS.countProblem(text) : kind === 'log' ? BREAKPOINTS.logProblem(text, adapterOfBreakpoint(breakpointRowPath(row))) : null;
         return problem ? runText(problem) : '';
     }
 
@@ -92717,14 +92999,17 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             return;
         }
         const more = Object.fromEntries(Object.entries(BREAKPOINT_FIELDS).map(([kind, field]) => [field, row.drafts[kind].trim()]));
-        const old = (row.path ? breakpointsOf(row.path) : debugStore().functions).find(item => item.id === row.id);
-        if (!old && !row.path) return row.close(true);
-        const done = old ? changeBreakpoint(row.path, row.id, more) : setBreakpoint(row.path, breakpointRowLine(row), more);
+        const old = (breakpointRowPath(row) ? breakpointsOf(breakpointRowPath(row)) : debugStore().functions).find(item => item.id === row.id);
+        if (!old && !breakpointRowPath(row)) return row.close(true);
+        const done = old ? changeBreakpoint(breakpointRowPath(row), row.id, more) : setBreakpoint(breakpointRowPath(row), breakpointRowLine(row), more);
         if (!done) return undefined;
         const lost = old && Object.values(BREAKPOINT_FIELDS).find(field => old[field] && !more[field]);
-        if (lost) offerBreakpointUndo(breakpointClearedText(lost), [{ path: row.path, item: old }]);
+        if (lost) offerBreakpointUndo(breakpointClearedText(lost), [{ path: breakpointRowPath(row), item: old }]);
         return leaveBreakpointRow(row);
     }
+
+    // The file may get another name while somebody writes. '' for the breakpoint of a function.
+    function breakpointRowPath({ tab }) { return tab ? tab.path : ''; }
 
     function breakpointClearedText(field) {
         switch (field) {
@@ -93013,7 +93298,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             return;
         }
         const { path, name, folder, item } = entry;
-        const { look, reason, detail } = breakpointStanding(path, item);
+        const { look, reason, detail, line: moved } = breakpointStanding(path, item);
         const [first, place, facts, last] = row.children;
         const sign = first.firstChild;
         const { kind, text } = breakpointSign(item, look);
@@ -93025,19 +93310,20 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         setAttribute(sign, 'title', turn);
         row.dataset.look = look;
         setText(place.firstChild, path ? name : `${name}()`);
-        setText(place.children[1], path ? `:${item.line}` : ''); // Never cut off, however long the name is.
+        setText(place.children[1], path ? `:${moved || item.line}` : ''); // Never cut off, however long the name is.
         setText(place.lastChild, searchResultLabel(folder));
         // The sentence stands in the row when there is room for it.
         const says = [item.condition, item.hit, item.log].filter(Boolean).join('  ');
         setText(facts, says || (reason && ['idle', 'missing'].includes(look) ? runText(reason) : ''));
         facts.classList.toggle('is-code', !!says);
+        facts.classList.toggle('is-wrong', !!item.condition && [BREAKPOINTS.REASONS.badCondition, BREAKPOINTS.REASONS.conditionFails].includes(reason));
         const [edit, remove] = last.children;
         [[edit, tr('codeStudio.breakpointChange', 'Edit…')], [remove, tr('codeStudio.breakpointRemove', 'Remove')]].forEach(([button, label]) => {
             setAttribute(button, 'aria-label', label);
             setAttribute(button, 'title', label);
         });
-        setAttribute(row, 'title', [path ? `${searchResultLabel(path)}:${item.line}` : `${name}()`, breakpointTitle(item, reason, detail)].join('\n'));
-        setAttribute(row, 'aria-label', `${path ? name : `${name}()`}, ${breakpointWords(item, reason)}`);
+        setAttribute(row, 'title', [path ? `${searchResultLabel(path)}:${item.line}` : `${name}()`, breakpointTitle(item, reason, detail, moved)].join('\n'));
+        setAttribute(row, 'aria-label', `${path ? name : `${name}()`}, ${breakpointWords(item, reason, moved)}`);
     }
 
     // The entry as it is now: the store may have changed since the row was drawn.
@@ -93385,9 +93671,9 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const editing = tree.editing && tree.editing.path === row.key ? tree.editing : null;
         // An open one shows its parts. Their summary beside it would only say it twice.
         const value = own && own.text !== undefined ? own.text : open ? '' : shown.text;
-        element.classList.toggle('is-changed', node.changed && !open && !editing);
+        element.classList.toggle('is-changed', !!node.changed && !open && !editing);
         element.classList.toggle('is-muted', !!(node.item && node.item.internal));
-        element.classList.toggle('is-busy', node.busy && !node.kids);
+        element.classList.toggle('is-busy', !!node.busy && !node.kids);
         setAttribute(element, 'aria-expanded', parts ? String(open) : null);
         setAttribute(element, 'aria-setsize', row.size);
         setAttribute(element, 'aria-posinset', row.place);
@@ -93413,8 +93699,10 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         return [known ? known() : head.trim(), ...rest.map(part => part.trim())].join(': ');
     }
 
-    // debugpy puts what Python has made itself into groups. They have no value and no type, unlike a key with such a name.
+    // Delve counts the results that have no name in the code. debugpy puts what Python has made itself into groups. They have no value and no type, unlike a key with such a name.
     function debugGroupName({ item }) {
+        const [, result] = /^~r(\d+)$/.exec(item ? item.name : '') || [];
+        if (result) return Number(result) ? tr('codeStudio.debugResultNumber', 'Return value {{number}}', { number: Number(result) + 1 }) : tr('codeStudio.debugResult', 'Return value');
         if (!item || item.value || item.type) return '';
         switch (item.name) {
             case 'special variables': return tr('codeStudio.debugGroupSpecial', 'Special variables');
@@ -93568,8 +93856,12 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             const answer = await program.evaluate(item.path, { context: 'clipboard' });
             if (answer.ok) value = answer.value.value;
         }
+        const { covered } = DEBUG_VALUES.shownOf(tree.model, row.node);
         const copied = await writeClipboardText(value, back);
-        bindInstance(instance, flashClipboard)(copied);
+        bindInstance(instance, () => {
+            if (!copied || !covered) flashClipboard(copied);
+            else flashStatus(tr('codeStudio.debugCopiedCovered', 'Copied. The value that is covered here is readable in the clipboard.'), 6000);
+        })();
     }
 
     /* ---- Changing a value ---- */
@@ -93603,8 +93895,9 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     /* ---- A field in a row ---- */
 
+    // place: the function it was opened in, see closeForeignField().
     function openDebugField(tree, editing) {
-        tree.editing = { note: '', busy: false, ...editing };
+        tree.editing = { note: '', busy: false, place: tree.model.place, ...editing };
         tree.draw();
         const field = tree.host.querySelector('.cs-debug-field');
         if (!field) return;
@@ -93660,6 +93953,11 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         tree.draw();
     }
 
+    // The values of another function come: a name that both have would get what was typed for the other one.
+    function closeForeignField(tree, place) {
+        if (tree.editing && tree.editing.place !== place) endDebugEdit(tree, false);
+    }
+
     function endDebugEdit(tree, focus) {
         const at = tree.editing ? tree.rows.findIndex(({ key }) => key === tree.editing.path) : -1;
         tree.editing = null;
@@ -93681,6 +93979,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         editing.busy = true;
         tree.draw();
         const before = node.item.value;
+        const { stop, place } = model;
         program.setVariable(node.item, text).then(bind(answer => {
             if (!answer.ok) {
                 const why = {
@@ -93690,8 +93989,9 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             } else if (program.adapter === 'python' && answer.value.value === before && text !== before) {
                 // debugpy says yes to everything. The reason stands in the output of the program.
                 fail(tr('codeStudio.debugNotTaken', 'Python has kept the old value. The console says why.'));
-            } else if (tree.editing === editing) {
-                endDebugEdit(tree, tree.host.contains(document.activeElement));
+            } else {
+                if (model.stop === stop) DEBUG_VALUES.confirmValue(model, node.path, answer.value, before, place);
+                if (tree.editing === editing) endDebugEdit(tree, tree.host.contains(document.activeElement));
             }
         }));
     }
@@ -93793,7 +94093,8 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         wireWatchDrag(watch);
         return {
             show(sheet) {
-                if (watch.sheet === sheet) return;
+                // A program that starts once more keeps its sheet, but not the values on it.
+                if (watch.sheet === sheet && tree.model === sheet.watch) return;
                 watch.sheet = sheet;
                 tree.editing = null;
                 tree.model = sheet.watch;
@@ -93857,7 +94158,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     // A name that is not known here is nothing to be worried about: at the next stop it can be.
     function watchWords({ sheet }, { key, node }) {
-        const refusal = sheet.refusals.get(key);
+        const refusal = DEBUG_VALUES.coverRefusal(node.name, sheet.refusals.get(key));
         if (node.item || !refusal) return null;
         return { text: DEBUG_UNKNOWN.test(refusal) ? tr('codeStudio.debugUnknownHere', 'not known here') : refusal, tone: 'muted', title: refusal };
     }
@@ -94854,7 +95155,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     // Everything that depends on the state of the program. The rows are drawn when their answers come.
     function drawDebugView(view) {
-        const program = debugProgram();
+        const program = shownDebugProgram();
         const sheet = debugSheet(program);
         const other = view.sheet !== sheet;
         if (other) {
@@ -94907,7 +95208,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     function loadDebugSheet(view) {
         const { sheet } = view;
-        const { program } = sheet;
+        const { program } = sheet || {}; // While breakpoints are written back it may be drawn before it has one.
         if (!debugViewIsShown() || !program || program.state !== 'paused' || !program.focus.frame) return;
         const { session, thread, frame } = program.focus;
         const round = [program.stops, session, thread, frame.index, sheet.changes].join(' ');
@@ -94960,6 +95261,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         }
         program.scopes().then(bind(answer => {
             if (sheet.round !== round || answer.why === 'old') return;
+            if (view.sheet === sheet) closeForeignField(view.tree, sheet.place);
             DEBUG_VALUES.beginStop(sheet.values, sheet.place, program.stops);
             DEBUG_VALUES.useRoots(sheet.values, answer.ok ? debugScopes(answer.value) : [{ name: 'Locals', scope: true, note: answer }]);
             if (view.sheet !== sheet) return;
@@ -95062,7 +95364,10 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
                 break;
             case 'state':
                 // From the beginning: the same program with another run.
-                if (program.state === 'preparing') clearDebugSheet(sheet);
+                if (program.state === 'preparing') {
+                    clearDebugSheet(sheet);
+                    state.debugOver = null;
+                }
                 if (!sheet.hears) sheet.hears = program.onOutput(bind(item => { if (item.category !== 'telemetry') sheet.output = (sheet.output + item.text).slice(-DEBUG_KEPT_OUTPUT); }));
                 break;
             case 'end':
@@ -95154,11 +95459,11 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     registerStatusItem({
         id: 'debug-over', side: 'left', order: 36.1,
-        render: () => (state.debugOver && !debugIsOn() ? { icon: 'debug', text: state.debugOver.text, short: state.debugOver.short, tone: state.debugOver.tone, title: tr('codeStudio.debugShow', 'Debug'), run: () => showDebug() } : null)
+        render: () => (state.debugOver ? { icon: 'debug', text: state.debugOver.text, short: state.debugOver.short, tone: state.debugOver.tone, title: tr('codeStudio.debugShow', 'Debug'), run: () => showDebug() } : null)
     });
     registerStatusItem({
         id: 'debug-output', side: 'left', order: 36.2,
-        render: () => (state.debugOver && !debugIsOn() ? { text: tr('codeStudio.panelOutput', 'Output'), title: tr('codeStudio.debugConsole', 'Debug console'), run: () => runCommand('debug-console-show') } : null)
+        render: () => (state.debugOver ? { text: tr('codeStudio.panelOutput', 'Output'), title: tr('codeStudio.debugConsole', 'Debug console'), run: () => runCommand('debug-console-show') } : null)
     });
 
     /* ---- What the card offers depends on the file and the place in it ---- */
@@ -95254,7 +95559,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     /* ---- What a program says ---- */
 
-    on('debug-state', ({ program, change }) => {
+    on('debug-state', ({ program, change, quiet }) => {
         if (!program) return;
         const desk = debugPlaceDesk();
         const now = debugProgram();
@@ -95270,11 +95575,11 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         } else if (change === 'state' && !program.stopped && !['running', 'paused'].includes(program.state)) {
             setDebugPlaces(null); // It starts again, or it ends.
         } else if (change === 'focus') {
-            useDebugFocus(program);
+            useDebugFocus(program, quiet);
         }
     });
 
-    function useDebugFocus(program) {
+    function useDebugFocus(program, quiet) {
         const desk = debugPlaceDesk();
         const { stopped, focus: { frame }, stops } = program;
         if (!stopped || !(frame || stopped.frame)) return; // It goes on, or where it has stopped is a moment away.
@@ -95285,7 +95590,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         desk.seen.set(program, { stops, lead });
         const next = { program, stop: stopped.frame || frame, lead, frame: frame || stopped.frame, stops, late: false };
         // The page is measured before anything is drawn. Afterwards it would have to be laid out once more.
-        const reveal = isNew || other ? prepareDebugReveal(next.frame) : null;
+        const reveal = !quiet && (isNew || other) ? prepareDebugReveal(next.frame) : null;
         setDebugPlaces(next);
         if (reveal) reveal();
     }
@@ -95626,6 +95931,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     // The card below the line where an exception has stopped the program. Package D4. An exception is often raised in a library.
     // The program is then shown at the first line of the user's own code (see focus in debug-program.js), the card stands there and
     // says where it came from. It goes with the next step, or with its own button.
+    // The same card says why the debugger has stopped at a breakpoint whose condition it cannot evaluate: there the program is fine.
     //   debugExceptionWords(stopped, info) -> { type, message, unhandled, trace }     info: what the debugger says when asked, or null
     // What an exception says is a text of the program: only as text, and what looks like a password is covered.
 
@@ -95658,6 +95964,29 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         return { type: debugMark(cover(kind.split('\n')[0])).slice(0, 120), message: cover(words.trim()).slice(0, 2000), unhandled: /unhandled/i.test(mode), trace: DEBUG_VALUES.coverText(trace).slice(0, DEBUG_EXCEPTION_TRACE) };
     }
 
+    function failedConditionWords({ text }) {
+        return { type: tr('codeStudio.debugConditionBroken', 'The condition cannot be evaluated'), message: DEBUG_VALUES.coverText(text).slice(0, 2000), unhandled: false, trace: '', isCondition: true };
+    }
+
+    // Whose condition it is: Delve does not say it, but it stands at its line. One of a function stands at the beginning of that.
+    function breakpointOfStop({ program, frame }) {
+        const line = frame.path ? debugLineOnScreen(frame.path, frame.line, program) : 0;
+        const item = frame.path && breakpointsOf(frame.path).find(own => own.condition && own.line === line);
+        const failed = own => own.condition && (program.breakpoint(own.id) || {}).fails;
+        return item ? { path: frame.path, item } : { path: '', item: debugStore().functions.find(failed) || null };
+    }
+
+    function editConditionOfStop(own) {
+        const { path, item } = breakpointOfStop(own);
+        const { element } = own;
+        if (!item) return;
+        // The row for the condition stands below the same line.
+        takeDebugExceptionOut(own, false);
+        own.closed = true;
+        if (path) editBreakpoint(path, item.line, 'condition');
+        else editBreakpointFunction(item.id, shellPart('[data-breadcrumbs]') || element);
+    }
+
     // The last function of the runtime of Go says nothing: it is the one that ends the program.
     function debugRaisedIn({ program, stop, frame }) {
         if (stop.index === frame.index || (program.adapter === 'go' && /^runtime\./.test(stop.name))) return '';
@@ -95673,7 +96002,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const { exception } = desk;
         if (exception && places && !places.late && places.program === exception.program && places.stops === exception.stops) return;
         if (exception) removeDebugException(desk);
-        if (places && !places.late && places.program.stopped.reason === 'exception') bringDebugException(desk, places);
+        if (places && !places.late && ['exception', 'condition'].includes(places.program.stopped.reason)) bringDebugException(desk, places);
     });
 
     function bringDebugException(desk, places) {
@@ -95683,12 +96012,16 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const show = info => {
             clearTimeout(own.timer);
             if (desk.exception !== own) return;
-            own.words = debugExceptionWords(stopped, info);
+            own.words = stopped.reason === 'condition' ? failedConditionWords(stopped) : debugExceptionWords(stopped, info);
             const isNew = !own.element;
             fillDebugException(own);
             showDebugException(own);
             if (isNew) sayInStudio(`${own.words.type}. ${signText(own.words.message)}`);
         };
+        if (stopped.reason === 'condition') {
+            show(null);
+            return;
+        }
         own.timer = setTimeout(bind(() => show(null)), DEBUG_EXCEPTION_MS);
         if (program.can.exceptionInfo) program.exception(frame.thread, frame.session).then(bind(answer => show(answer.ok ? answer.value : null)));
     }
@@ -95718,14 +96051,14 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const { program, frame, words } = own;
         const element = own.element || document.createElement('div');
         own.element = element;
-        element.className = 'cs-debug-exception';
+        element.className = words.isCondition ? 'cs-debug-exception is-condition' : 'cs-debug-exception';
         element.setAttribute('role', 'group');
-        element.setAttribute('aria-label', tr('codeStudio.debugException', 'Exception'));
+        element.setAttribute('aria-label', words.isCondition ? tr('codeStudio.breakpoint', 'Breakpoint') : tr('codeStudio.debugException', 'Exception'));
         const focused = element.contains(document.activeElement) && document.activeElement.dataset.act;
-        element.innerHTML = `<div class="cs-debug-exception-head">${csIcon('exception', 16)}<strong></strong><span></span></div><p class="cs-debug-exception-text" tabindex="-1"></p><p class="cs-debug-exception-place"></p><div class="cs-debug-exception-actions"></div>`;
+        element.innerHTML = `<div class="cs-debug-exception-head">${csIcon(words.isCondition ? 'warning' : 'exception', 16)}<strong></strong><span></span></div><p class="cs-debug-exception-text" tabindex="-1"></p><p class="cs-debug-exception-place"></p><div class="cs-debug-exception-actions"></div>`;
         const [head, text, place, actions] = element.children;
         setText(head.children[1], words.type);
-        setText(head.children[2], program.adapter === 'go' ? tr('codeStudio.debugCrashesHere', 'The program crashes here') : words.unhandled ? tr('codeStudio.debugUnhandled', 'Nothing catches it') : '');
+        setText(head.children[2], words.isCondition ? tr('codeStudio.debugProgramFine', 'The program itself is fine') : program.adapter === 'go' ? tr('codeStudio.debugCrashesHere', 'The program crashes here') : words.unhandled ? tr('codeStudio.debugUnhandled', 'Nothing catches it') : '');
         setSignText(text, words.message); // It can have lines.
         text.hidden = !words.message;
         const raised = debugRaisedIn(own);
@@ -95753,9 +96086,14 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             actions.append(button);
         };
         const { available, reason } = aiState('edit');
-        if (frame.path) action('fix', 'ai-fix', fixText(), () => fixDebugException(own), available ? canWrite() ? '' : tr('codeStudio.readOnlyReason', 'The desktop is read-only.') : reason);
-        action('explain', 'spark', tr('codeStudio.debugExplain', 'Explain this stop'), () => runCommand('debug-explain'), commandReason('debug-explain'));
-        action('copy', 'copy', tr('desktop.copy', 'Copy'), () => copyDebugText([[words.type, words.message].filter(Boolean).join(': '), words.trace || debugPlace(frame)].filter(Boolean).join('\n')));
+        if (words.isCondition) {
+            if (breakpointOfStop(own).item) action('edit', 'edit', tr('codeStudio.breakpointEditCondition', 'Edit the condition'), () => editConditionOfStop(own));
+            action('copy', 'copy', tr('desktop.copy', 'Copy'), () => copyDebugText(words.message));
+        } else {
+            if (frame.path) action('fix', 'ai-fix', fixText(), () => fixDebugException(own), available ? canWrite() ? '' : tr('codeStudio.readOnlyReason', 'The desktop is read-only.') : reason);
+            action('explain', 'spark', tr('codeStudio.debugExplain', 'Explain this stop'), () => runCommand('debug-explain'), commandReason('debug-explain'));
+            action('copy', 'copy', tr('desktop.copy', 'Copy'), () => copyDebugText([[words.type, words.message].filter(Boolean).join(': '), words.trace || debugPlace(frame)].filter(Boolean).join('\n')));
+        }
         const again = focused && element.querySelector(`[data-act="${focused}"]`);
         if (again) again.focus({ preventScroll: true });
     }
@@ -96348,7 +96686,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         return {
             words, choice: programs.length > 1 ? { text: name, title: tr('codeStudio.debugOtherProgram', 'Choose the program: {{name}}', { name }) } : null,
             // Before the first stop there is only a way out.
-            buttons: debugBarButtons(program, bar.late).filter(({ id }) => !words || id === 'debug-stop')
+            buttons: debugBarButtons(program, bar.quick !== program).filter(({ id }) => !words || id === 'debug-stop')
         };
     }
 
@@ -96366,7 +96704,8 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         element.addEventListener('mousedown', event => event.preventDefault());
         element.addEventListener('contextmenu', event => event.preventDefault());
         element.addEventListener('keydown', bind(event => moveInToolbar(event, element, 'button', false)));
-        const bar = desk.bar = { element, late: false, look: '', spot: null, frame: 0, timer: 0, clock: 0, hold: 0, watched: null, observer: null };
+        // quick: the program that has gone on a moment ago.
+        const bar = desk.bar = { element, quick: null, look: '', spot: null, frame: 0, timer: 0, clock: 0, hold: 0, watched: null, observer: null };
         bar.observer = new ResizeObserver(bind(() => placeDebugBarSoon(true)));
         registerDisposer(() => removeDebugBar(desk));
         return bar;
@@ -96596,17 +96935,18 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     on('debug-state', ({ program, change }) => {
         if (!program || ['threads', 'breakpoints', 'values', 'store'].includes(change)) return;
         const { bar } = debugPlaceDesk();
-        if (change === 'resume' && bar && !bar.late) {
+        if (change === 'resume' && bar && program === debugProgram()) {
             clearTimeout(bar.timer);
-            bar.timer = setTimeout(bind(() => { bar.late = true; drawDebugBar(); }), DEBUG_RUNS_MS);
+            bar.quick = program;
+            bar.timer = setTimeout(bind(() => { bar.quick = null; drawDebugBar(); }), DEBUG_RUNS_MS);
             return;
         }
-        if (change === 'stop' && bar) {
+        if (['stop', 'end'].includes(change) && bar && bar.quick === program) {
             clearTimeout(bar.timer);
-            bar.late = false;
+            bar.quick = null;
         }
         // Between a step and its end nothing is different, and thirty of them can come in a second.
-        if (bar && !bar.late && program.stepping) return;
+        if (bar && bar.quick === program && program.stepping) return;
         drawDebugBar();
     });
     onDebugPlace(() => placeDebugBarSoon());
@@ -96883,7 +97223,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     }
 
     function shownDebugPage() {
-        const program = debugProgram();
+        const program = shownDebugProgram();
         if (program) return debugPageOf(program);
         state.debugPage = state.debugPage || newDebugPage();
         return state.debugPage;
@@ -96903,13 +97243,26 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const { book, program } = page;
         page.heardAt = performance.now();
         if (['stdout', 'stderr'].includes(item.category)) notePortsIn(page.run, item.text);
-        if (item.own || (item.code && item.category === 'important')) {
+        if (item.condition) {
+            DEBUG_BOOK.addLine(book, 'own', { ...failedConditionLine(item.condition), tone: 'warning' });
+        } else if (item.own || (item.code && item.category === 'important')) {
             // Why it has ended is said at its end.
             const words = debugNoticeText(item.code) || (Object.hasOwn(DEBUG_ENDS.TEXTS, item.code) ? '' : item.text.trim());
             if (words) DEBUG_BOOK.addLine(book, 'own', { text: words, tone: 'warning' });
         } else if (!DEBUG_BOOK.isFarewell(item) && !DAP_ADAPTERS.isChatter(program.adapter, { category: item.category, output: item.text })) DEBUG_BOOK.addOutput(book, item.ref > 0 ? { ...item, program } : item);
         listenForDebugQuestion(page);
         drawDebugConsoleSoon();
+    }
+
+    // The debugger says it in English, each time the program comes by, and not always for which breakpoint.
+    function failedConditionLine({ ids, text }) {
+        const why = DEBUG_VALUES.coverText(text);
+        const { files } = debugStore();
+        const path = Object.keys(files).find(name => files[name].some(({ id }) => ids.includes(id)));
+        if (!path || ids.length > 1) return { text: tr('codeStudio.debugConditionFails', 'The condition of a breakpoint cannot be evaluated: {{reason}}', { reason: why }) };
+        const { line, column } = breakpointsOf(path).find(({ id }) => ids.includes(id));
+        const place = debugPlace({ path, line });
+        return { place: { path, line, column, label: signName(place) }, text: tr('codeStudio.debugConditionFailsAt', 'The breakpoint in {{place}} does not stop, its condition cannot be evaluated: {{reason}}', { place, reason: why }) };
     }
 
     /* ---- Lines of the console itself ---- */
@@ -96976,6 +97329,11 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             const words = why || DEBUG_BOOK.errorWords({ text, description });
             const shown = DEBUG_VALUES.coverText(words.split('\n')[0]).slice(0, DEBUG_REASON);
             return { ...at, tone: 'danger', text: !shown ? debugPausedWords(place) : place ? tr('codeStudio.debugPausedWhy', 'Paused in {{place}}: {{reason}}', { place, reason: shown }) : shown };
+        }
+        if (reason === 'condition') {
+            const why = DEBUG_VALUES.coverText(text);
+            return { ...at, tone: 'warning', text: place ? tr('codeStudio.debugPausedCondition', 'Paused in {{place}}, because the condition cannot be evaluated: {{reason}}', { place, reason: why })
+                : tr('codeStudio.debugConditionFails', 'The condition of a breakpoint cannot be evaluated: {{reason}}', { reason: why }) };
         }
         const { files, functions } = debugStore();
         const point = [...Object.values(files).flat(), ...functions].find(({ id }) => hits.includes(id));
@@ -97114,9 +97472,9 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     function debugConsoleActions(view) {
         const empty = !shownDebugPage().book.lines.length;
-        const programs = activeDebugPrograms();
+        const programs = debugPrograms();
         return [
-            programs.length > 1 && { id: 'program', icon: 'debug', text: debugProgram().label, menu: true, title: tr('codeStudio.debugPrograms', 'Programs'), run: button => openMenu(button, debugProgramItems, { label: tr('codeStudio.debugPrograms', 'Programs') }) },
+            programs.length > 1 && { id: 'program', icon: 'debug', text: debugProgramName(shownDebugProgram(), programs), menu: true, title: tr('codeStudio.debugPrograms', 'Programs'), run: button => openMenu(button, debugProgramItems, { label: tr('codeStudio.debugPrograms', 'Programs') }) },
             !view.follow && { id: 'end', icon: 'follow-output', title: tr('codeStudio.debugToEnd', 'To the end'), run: () => followDebugConsole(view) },
             { id: 'filter', icon: 'filter', title: commandTitle('debug-console-filter'), active: !view.find.hidden, disabled: empty && view.find.hidden, run: () => filterDebugConsole(view, view.find.hidden) },
             { id: 'wrap', icon: 'wrap', title: tr('codeStudio.debugWrap', 'Wrap lines'), active: debugWraps(), run: wrapDebugConsole },
@@ -97124,7 +97482,9 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         ].filter(Boolean);
     }
 
-    const debugProgramItems = () => activeDebugPrograms().map(program => ({ label: program.label, type: 'radio', checked: program === debugProgram(), run: () => chooseDebugProgram(program.id) }));
+    const debugProgramItems = () => debugPrograms().map((program, _, programs) => ({
+        label: debugMark(debugProgramName(program, programs)), detail: debugStateText(program), type: 'radio', checked: program === shownDebugProgram(), run: () => chooseDebugProgram(program.id)
+    }));
 
     // The name says when it is on, because nothing remembered means the usual: lines are wrapped.
     const debugWraps = () => !sectionIsOpen('debug-console-long');
@@ -97699,7 +98059,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     // A step takes a few milliseconds, and nothing blinks for that. What stands in the field stays there in any case.
     function updateDebugInput(input) {
-        const program = debugProgram();
+        const program = shownDebugProgram();
         const over = !program || DEBUG_OVER.includes(program.state);
         clearTimeout(input.late);
         if (!over && program.stepping && !input.element.hidden) {
@@ -97799,18 +98159,20 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             flashStatus(debugWaitText() || tr('codeStudio.debugNothingHere', 'Nothing can be evaluated here'));
             return;
         }
+        chooseDebugProgram(program.id);
         showView('debug-console', { focus: true });
         evaluateDebugText(text.trim());
     }
 
     async function evaluateDebugText(text) {
         const instance = state;
-        const program = debugProgram();
+        const program = shownDebugProgram();
         const page = debugPageOf(program);
         const { book } = page;
         DEBUG_BOOK.remember(state.debugHistory, text);
         const asked = DEBUG_BOOK.addLine(book, 'input', { text, busy: true });
         if (instance.debugConsole) followDebugConsole(instance.debugConsole);
+        DEBUG_VALUES.forgetConfirmed(debugSheet(program).values); // it may set any of them once more
         const answer = await program.evaluate(text, { context: 'repl' });
         if (!isLiveInstance(instance)) return;
         runWithInstance(instance, () => {
@@ -97827,7 +98189,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     // What looks like a password is covered here as well, and the row of the tree has an eye to look at it.
     function debugResultLine(program, text, answer, spoke) {
-        if (!answer.ok) return { text: debugRefusedText(answer), tone: 'danger' };
+        if (!answer.ok) return { text: DEBUG_VALUES.coverRefusal(text, debugRefusedText(answer)), tone: 'danger' };
         const { value: item } = answer;
         const { value } = item.shown;
         const covered = DEBUG_VALUES.coverValue(text, value);
@@ -97851,7 +98213,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     async function completeDebugInput(input, asked, takeOnly = false) {
         const { box } = input;
-        const program = debugProgram();
+        const program = shownDebugProgram();
         const turn = ++input.turn;
         if (!program || box.readOnly || box.selectionStart !== box.selectionEnd || document.activeElement !== box) return;
         const caret = box.selectionStart;

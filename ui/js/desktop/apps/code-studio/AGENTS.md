@@ -32,6 +32,7 @@ shared parts, then each feature with its model before its consumers, and `app.js
   search finds, and its window. `palette-query-model.js` reads what was typed and merges late results. `project-index.js` owns the
   list of files and `project-index-model.js` the search for symbols.
 - `row-list.js`, `undo-notice.js`, `undo-model.js` - Long lists, notices, the way back after discarding, deleting and replacing.
+- `long-press.js` - A resting finger opens what the right button opens, everywhere in the window: iPhones send no `contextmenu`.
 - `documents.js` - Files in the tabs: open, restore, save queue, close, rename. `document-model.js` has the rules without DOM,
   `document-files.js` reads, saves and reloads with the server's `sha`, `document-notice.js` shows why a file cannot be read or
   saved. `session.js` stores what is remembered of a workspace, `session-model.js` has its rules, and `tab-restore.js` brings

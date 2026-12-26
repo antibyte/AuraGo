@@ -393,8 +393,11 @@ func TestCodeStudioToolsBrowser(t *testing.T) {
 	box.set(func() { box.available = true })
 	d.step("the newer image has come", `async()=>{
 		await lab.wait('the end of the look',()=>lab.get('[data-tools-check]').getAttribute('aria-disabled')!=='true');
-		await csInner('readContainerStatus')();lab.get('[data-tools-check]').click();
+		// The button comes with the news, without another look at the tools.
+		await csInner('readContainerStatus')();
 		const button=await lab.wait('the button',()=>{const b=lab.get('.cs-tools-old .cs-btn');return csShown(b)&&b;});
+		// What the page knows can be old: then it asks the server before it says no.
+		csState().containerInfo.update_available=false;
 		button.focus();button.click();
 		const ask=await lab.wait('the question',()=>document.querySelector('.cs-ask'));
 		const count=csInner('activeRuns')().length,text=kit.flat(ask);
@@ -402,6 +405,15 @@ func TestCodeStudioToolsBrowser(t *testing.T) {
 	}`)
 	d.key(input.Enter)
 	d.step("Enter does not agree", `async()=>{await lab.wait('the end',()=>!document.querySelector('.cs-ask'));return {ok:document.activeElement===lab.get('.cs-tools-old .cs-btn')};}`)
+	box.set(func() { box.available = false })
+	d.step("a newer image that has gone meanwhile", `async()=>{
+		csState().containerInfo.update_available=false;
+		lab.get('.cs-tools-old .cs-btn').click();
+		const notice=await lab.wait('the notice',kit.notice);kit.quiet();
+		return {ok:notice.includes(kit.tr('renewNothing','Docker has no newer image'))&&!document.querySelector('.cs-ask'),notice};
+	}`)
+	box.set(func() { box.available = true })
+	d.step("and back", `async()=>{await csInner('readContainerStatus')();await lab.wait('the button',()=>csShown(lab.get('.cs-tools-old .cs-btn')));return {ok:true};}`)
 	if _, jobs, _ := box.count(); jobs != 0 {
 		t.Fatal("the container was renewed without a yes")
 	}
