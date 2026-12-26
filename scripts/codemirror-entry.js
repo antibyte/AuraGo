@@ -13,6 +13,7 @@ export {
   gutter,
   GutterMarker,
   hoverTooltip,
+  closeHoverTooltips,
   Decoration,
   ViewPlugin,
   WidgetType,

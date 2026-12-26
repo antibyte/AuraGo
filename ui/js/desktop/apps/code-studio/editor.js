@@ -231,7 +231,7 @@
             mounted.extensions,
             cm.highlightActiveLineGutter && cm.highlightActiveLineGutter(),
             cm.highlightSpecialChars && specialCharMarks(cm),
-            cm.tooltips && cm.tooltips({ parent: editorTooltipLayer(), position: 'fixed', tooltipSpace: editorTooltipSpace }),
+            cm.tooltips && cm.tooltips({ parent: editorTooltipLayer(), position: 'fixed', tooltipSpace: bind(editorTooltipSpace) }),
             wrapIndentExtension(cm),
             cm.drawSelection && cm.drawSelection(),
             cm.dropCursor && cm.dropCursor(),
@@ -366,10 +366,12 @@
         return instance.tooltipLayer;
     }
 
-    // The part of the screen they may use: like menus, not at the edge and not below the keyboard of a phone.
-    function editorTooltipSpace() {
+    // The part of the screen they may use: like menus, not at the edge and not below the keyboard of a phone. The bar at a selection
+    // keeps its place, so they go to the other side of the line.
+    function editorTooltipSpace(view) {
         const { offsetLeft: left, offsetTop: top, width, height } = window.visualViewport || { offsetLeft: 0, offsetTop: 0, width: window.innerWidth, height: window.innerHeight };
-        return { left: left + OVERLAY_MARGIN, top: top + OVERLAY_MARGIN, right: left + width - OVERLAY_MARGIN, bottom: top + height - OVERLAY_MARGIN };
+        const space = { left: left + OVERLAY_MARGIN, top: top + OVERLAY_MARGIN, right: left + width - OVERLAY_MARGIN, bottom: top + height - OVERLAY_MARGIN };
+        return { ...space, ...besideSelectionBar(view, space) };
     }
 
     // What CodeMirror itself shows or says to a screen reader.

@@ -99,7 +99,7 @@
         ['search', () => tr('codeStudio.searchFiles', 'Search in Files'), { icon: 'search', shortcut: 'Ctrl+Shift+F', run: () => toggleSearch() }],
         ['format-document', () => tr('codeStudio.formatDocument', 'Format Document'), { icon: 'format', shortcut: 'Shift+Alt+F', writes: true, needsFile: true, run: () => formatActiveDocument() }],
         ['toggle-comment', () => tr('codeStudio.toggleComment', 'Toggle Line Comment'), editorCommand('toggleComment', { icon: 'comment', shortcut: 'Ctrl+/' })],
-        ['select-next-occurrence', () => tr('codeStudio.selectNextOccurrence', 'Add Selection to Next Match'), editorCommand('selectNextOccurrence', { icon: 'next-match', shortcut: 'Ctrl+D', writes: false })],
+        ['select-next-occurrence', () => tr('codeStudio.selectNextOccurrence', 'Add Next Match to Selection'), editorCommand('selectNextOccurrence', { icon: 'next-match', shortcut: 'Ctrl+D', writes: false })],
         ['move-line-up', () => tr('codeStudio.moveLineUp', 'Move Line Up'), editorCommand('moveLineUp', { icon: 'change-previous', shortcut: 'Alt+Up' })],
         ['move-line-down', () => tr('codeStudio.moveLineDown', 'Move Line Down'), editorCommand('moveLineDown', { icon: 'change-next', shortcut: 'Alt+Down' })],
         ['copy-line-up', () => tr('codeStudio.copyLineUp', 'Copy Line Up'), editorCommand('copyLineUp', { icon: 'duplicate', shortcut: 'Shift+Alt+Up' })],

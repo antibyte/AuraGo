@@ -195,6 +195,32 @@ func TestCodeStudioSelectionBarPlacesBrowser(t *testing.T) {
 		await csWait(bar,1500);
 		return same('moved by',Math.round(before-bar().getBoundingClientRect().top),60)||covered();
 	`)
+	check("what the mouse says about a word goes to the other side of the line", `
+		const {EditorView,StateEffect,hoverTooltip}=csState().cmModule, tip=()=>el('[data-test-tip]')||document.querySelector('[data-test-tip]');
+		view().dispatch({effects:StateEffect.appendConfig.of(hoverTooltip((_view,pos)=>({pos,above:true,create(){const dom=document.createElement('div');dom.dataset.testTip='';dom.style.height='40px';dom.textContent='(module) requests';return {dom};}}),{hoverTime:20}).extension)});
+		const over=async number=>{
+			const place=view().coordsAtPos(view().state.doc.line(number).from+3), at={bubbles:true,clientX:place.left+1,clientY:(place.top+place.bottom)/2};
+			document.elementFromPoint(at.clientX,at.clientY).dispatchEvent(new MouseEvent('mousemove',at));
+			const box=(await csWait(tip,1500)) && (await pause(120),tip().getBoundingClientRect());
+			return {above:box.bottom<=place.top+1,below:box.top>=place.bottom-1,box};
+		};
+		const apart=box=>{const own=bar().getBoundingClientRect();return own.bottom<=box.top||box.bottom<=own.top;};
+		mark(40,40,{effects:EditorView.scrollIntoView(view().state.doc.line(28).from,{y:'start'})});
+		await csWait(bar,1500);await pause(260);
+		if(tip())return 'a box too early';
+		const word=await over(40), clear=apart(word.box);
+		const before=await over(34), beside=apart(before.box);
+		view().dispatch({selection:{anchor:view().state.doc.line(44).from}});
+		await over(40);
+		mark(40,40);
+		await csWait(bar,1500);
+		const gone=!tip();
+		view().dispatch({selection:{anchor:view().state.doc.line(44).from}});
+		const alone=await over(38);
+		view().contentDOM.dispatchEvent(new MouseEvent('mouseleave'));
+		view().dom.dispatchEvent(new MouseEvent('mouseleave'));
+		return same('at the selection',[word.below,clear],[true,true])||same('above the bar',[before.above,beside],[true,true])||same('open before',gone,true)||same('without the bar',alone.above,true);
+	`)
 	check("the find bar and it get along, and its matches are no selection of a hand", `
 		command('find');
 		const field=await csWait(()=>el('[data-find-input]'));

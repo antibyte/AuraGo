@@ -13123,7 +13123,7 @@
             mounted.extensions,
             cm.highlightActiveLineGutter && cm.highlightActiveLineGutter(),
             cm.highlightSpecialChars && specialCharMarks(cm),
-            cm.tooltips && cm.tooltips({ parent: editorTooltipLayer(), position: 'fixed', tooltipSpace: editorTooltipSpace }),
+            cm.tooltips && cm.tooltips({ parent: editorTooltipLayer(), position: 'fixed', tooltipSpace: bind(editorTooltipSpace) }),
             wrapIndentExtension(cm),
             cm.drawSelection && cm.drawSelection(),
             cm.dropCursor && cm.dropCursor(),
@@ -13258,10 +13258,12 @@
         return instance.tooltipLayer;
     }
 
-    // The part of the screen they may use: like menus, not at the edge and not below the keyboard of a phone.
-    function editorTooltipSpace() {
+    // The part of the screen they may use: like menus, not at the edge and not below the keyboard of a phone. The bar at a selection
+    // keeps its place, so they go to the other side of the line.
+    function editorTooltipSpace(view) {
         const { offsetLeft: left, offsetTop: top, width, height } = window.visualViewport || { offsetLeft: 0, offsetTop: 0, width: window.innerWidth, height: window.innerHeight };
-        return { left: left + OVERLAY_MARGIN, top: top + OVERLAY_MARGIN, right: left + width - OVERLAY_MARGIN, bottom: top + height - OVERLAY_MARGIN };
+        const space = { left: left + OVERLAY_MARGIN, top: top + OVERLAY_MARGIN, right: left + width - OVERLAY_MARGIN, bottom: top + height - OVERLAY_MARGIN };
+        return { ...space, ...besideSelectionBar(view, space) };
     }
 
     // What CodeMirror itself shows or says to a screen reader.
@@ -41080,7 +41082,7 @@
                 mounted.extensions,
                 isNew ? editorMarkExtensions(cm) : [],
                 specialCharMarks(cm), edgeMarks(cm, ({ contentDOM }) => contentDOM.querySelectorAll('.cs-diff-add, .cs-diff-del, .cs-peek-row')),
-                cm.tooltips({ parent: editorTooltipLayer(), position: 'fixed', tooltipSpace: editorTooltipSpace }),
+                cm.tooltips({ parent: editorTooltipLayer(), position: 'fixed', tooltipSpace: bind(editorTooltipSpace) }),
                 wrapIndentExtension(cm),
                 cm.drawSelection(), cm.dropCursor(),
                 cm.EditorState.allowMultipleSelections.of(true),
@@ -62686,8 +62688,8 @@
     // search of commands, so nobody needs the bar, and it never takes the keyboard. When and where it shows is in
     // selection-bar-model.js, how it floats in floating-bar.js.
     //
-    // state.selectionBar: { bar, end, timer, scrolled, down, waits }. down: a button of the mouse is held; waits: with a new
-    // selection. timer and scrolled bring the bar, end() ends what listens for it.
+    // state.selectionBar: { bar, view, end, timer, scrolled, down, waits, pointer }. down: a button of the mouse is held; waits: with
+    // a new selection. timer and scrolled bring the bar, end() ends what listens for it. pointer: how high the mouse is in the window.
 
     const SELECTION_BAR = window.CodeStudioSelectionBarModel;
     const BAR_AFTER_POINTER_MS = 350;
@@ -62782,7 +62784,7 @@
     /* ---- When it shows ---- */
 
     function selectionBarMemory() {
-        return state.selectionBar || (state.selectionBar = { bar: null, end: null, timer: 0, scrolled: 0, down: false, waits: false });
+        return state.selectionBar || (state.selectionBar = { bar: null, view: null, end: null, timer: 0, scrolled: 0, down: false, waits: false, pointer: 0 });
     }
 
     function planSelectionBar(tab, view, wait) {
@@ -62822,6 +62824,9 @@
         if (!tasks.length) return;
         const problems = problemsOfSelection(target).length;
         const touch = matchMedia('(pointer: coarse)').matches;
+        // What the mouse has brought up over the word lies where the bar goes. It comes back beside it.
+        view.dispatch({ effects: state.cmModule.closeHoverTooltips });
+        memory.view = view;
         memory.bar = openFloatingBar(view, {
             className: 'cs-selection-bar', wide: touch, label: tr('codeStudio.barLabel', 'What Aura can do with the selection'), place: size => placeSelectionBar(target, size, touch),
             items: tasks.map(task => {
@@ -62862,7 +62867,7 @@
         const { bar, end } = memory;
         clearTimeout(memory.timer);
         clearTimeout(memory.scrolled);
-        Object.assign(memory, { bar: null, end: null, timer: 0, scrolled: 0 });
+        Object.assign(memory, { bar: null, view: null, end: null, timer: 0, scrolled: 0 });
         if (!bar) return false;
         end();
         bar.close();
@@ -62893,6 +62898,14 @@
         return SELECTION_BAR.placeBar({ first, last: { ...last, left: begin.left }, pane, bar, dock, blocked: widget && !widget.hidden ? [widget.getBoundingClientRect()] : [] });
     }
 
+    // What is left of the space for hover boxes: the side of the bar on which the mouse is.
+    function besideSelectionBar(view, { top, bottom }) {
+        const memory = state && state.selectionBar;
+        if (!memory || !memory.bar || memory.view !== view || 'away' in memory.bar.element.dataset) return null;
+        const box = memory.bar.element.getBoundingClientRect();
+        return memory.pointer < box.top ? { bottom: Math.min(bottom, box.top) } : { top: Math.max(top, box.bottom) };
+    }
+
     /* ---- The editor ---- */
 
     registerEditorExtension('selection-bar', {
@@ -62902,6 +62915,7 @@
             // Escape takes only the bar away. It comes back with another selection.
             cm.Prec.high(cm.keymap.of([{ key: 'Escape', run: bind(() => closeSelectionBar()) }])),
             cm.EditorView.domEventHandlers({
+                mousemove: bind(event => { selectionBarMemory().pointer = event.clientY; }),
                 pointerdown: bind((event, view) => {
                     const memory = selectionBarMemory();
                     closeSelectionBar();
@@ -94922,7 +94936,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         ['search', () => tr('codeStudio.searchFiles', 'Search in Files'), { icon: 'search', shortcut: 'Ctrl+Shift+F', run: () => toggleSearch() }],
         ['format-document', () => tr('codeStudio.formatDocument', 'Format Document'), { icon: 'format', shortcut: 'Shift+Alt+F', writes: true, needsFile: true, run: () => formatActiveDocument() }],
         ['toggle-comment', () => tr('codeStudio.toggleComment', 'Toggle Line Comment'), editorCommand('toggleComment', { icon: 'comment', shortcut: 'Ctrl+/' })],
-        ['select-next-occurrence', () => tr('codeStudio.selectNextOccurrence', 'Add Selection to Next Match'), editorCommand('selectNextOccurrence', { icon: 'next-match', shortcut: 'Ctrl+D', writes: false })],
+        ['select-next-occurrence', () => tr('codeStudio.selectNextOccurrence', 'Add Next Match to Selection'), editorCommand('selectNextOccurrence', { icon: 'next-match', shortcut: 'Ctrl+D', writes: false })],
         ['move-line-up', () => tr('codeStudio.moveLineUp', 'Move Line Up'), editorCommand('moveLineUp', { icon: 'change-previous', shortcut: 'Alt+Up' })],
         ['move-line-down', () => tr('codeStudio.moveLineDown', 'Move Line Down'), editorCommand('moveLineDown', { icon: 'change-next', shortcut: 'Alt+Down' })],
         ['copy-line-up', () => tr('codeStudio.copyLineUp', 'Copy Line Up'), editorCommand('copyLineUp', { icon: 'duplicate', shortcut: 'Shift+Alt+Up' })],

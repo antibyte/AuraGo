@@ -2,8 +2,8 @@
     // search of commands, so nobody needs the bar, and it never takes the keyboard. When and where it shows is in
     // selection-bar-model.js, how it floats in floating-bar.js.
     //
-    // state.selectionBar: { bar, end, timer, scrolled, down, waits }. down: a button of the mouse is held; waits: with a new
-    // selection. timer and scrolled bring the bar, end() ends what listens for it.
+    // state.selectionBar: { bar, view, end, timer, scrolled, down, waits, pointer }. down: a button of the mouse is held; waits: with
+    // a new selection. timer and scrolled bring the bar, end() ends what listens for it. pointer: how high the mouse is in the window.
 
     const SELECTION_BAR = window.CodeStudioSelectionBarModel;
     const BAR_AFTER_POINTER_MS = 350;
@@ -98,7 +98,7 @@
     /* ---- When it shows ---- */
 
     function selectionBarMemory() {
-        return state.selectionBar || (state.selectionBar = { bar: null, end: null, timer: 0, scrolled: 0, down: false, waits: false });
+        return state.selectionBar || (state.selectionBar = { bar: null, view: null, end: null, timer: 0, scrolled: 0, down: false, waits: false, pointer: 0 });
     }
 
     function planSelectionBar(tab, view, wait) {
@@ -138,6 +138,9 @@
         if (!tasks.length) return;
         const problems = problemsOfSelection(target).length;
         const touch = matchMedia('(pointer: coarse)').matches;
+        // What the mouse has brought up over the word lies where the bar goes. It comes back beside it.
+        view.dispatch({ effects: state.cmModule.closeHoverTooltips });
+        memory.view = view;
         memory.bar = openFloatingBar(view, {
             className: 'cs-selection-bar', wide: touch, label: tr('codeStudio.barLabel', 'What Aura can do with the selection'), place: size => placeSelectionBar(target, size, touch),
             items: tasks.map(task => {
@@ -178,7 +181,7 @@
         const { bar, end } = memory;
         clearTimeout(memory.timer);
         clearTimeout(memory.scrolled);
-        Object.assign(memory, { bar: null, end: null, timer: 0, scrolled: 0 });
+        Object.assign(memory, { bar: null, view: null, end: null, timer: 0, scrolled: 0 });
         if (!bar) return false;
         end();
         bar.close();
@@ -209,6 +212,14 @@
         return SELECTION_BAR.placeBar({ first, last: { ...last, left: begin.left }, pane, bar, dock, blocked: widget && !widget.hidden ? [widget.getBoundingClientRect()] : [] });
     }
 
+    // What is left of the space for hover boxes: the side of the bar on which the mouse is.
+    function besideSelectionBar(view, { top, bottom }) {
+        const memory = state && state.selectionBar;
+        if (!memory || !memory.bar || memory.view !== view || 'away' in memory.bar.element.dataset) return null;
+        const box = memory.bar.element.getBoundingClientRect();
+        return memory.pointer < box.top ? { bottom: Math.min(bottom, box.top) } : { top: Math.max(top, box.bottom) };
+    }
+
     /* ---- The editor ---- */
 
     registerEditorExtension('selection-bar', {
@@ -218,6 +229,7 @@
             // Escape takes only the bar away. It comes back with another selection.
             cm.Prec.high(cm.keymap.of([{ key: 'Escape', run: bind(() => closeSelectionBar()) }])),
             cm.EditorView.domEventHandlers({
+                mousemove: bind(event => { selectionBarMemory().pointer = event.clientY; }),
                 pointerdown: bind((event, view) => {
                     const memory = selectionBarMemory();
                     closeSelectionBar();

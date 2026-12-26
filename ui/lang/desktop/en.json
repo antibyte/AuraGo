@@ -19143,7 +19143,7 @@
   "codeStudio.openToSide": "Open to the Side",
   "codeStudio.foldRegion": "Fold",
   "codeStudio.unfoldRegion": "Unfold",
-  "codeStudio.selectNextOccurrence": "Add Selection to Next Match",
+  "codeStudio.selectNextOccurrence": "Add Next Match to Selection",
   "codeStudio.moveLineUp": "Move Line Up",
   "codeStudio.moveLineDown": "Move Line Down",
   "codeStudio.copyLineUp": "Copy Line Up",
