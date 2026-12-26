@@ -29,6 +29,7 @@ type DockerComposeHostPolicy struct {
 	ProtectedRoots  []string // AuraGo state directories: equal or inside is rejected
 	ProtectedFiles  []string // AuraGo state files: equal is rejected
 	MasterKey       string
+	Closed          *ClosedFolderCheck // equal, inside or a parent is rejected
 }
 
 // DockerComposeHostAccessScope selects what EvaluateDockerComposeHostAccess
@@ -64,6 +65,7 @@ type DockerComposeViolation struct {
 	Value   string `json:"value,omitempty"`
 	Reason  string `json:"reason"`
 	Always  bool   `json:"always"`
+	Closed  bool   `json:"-"` // Reason is the whole answer, see ClosedFolder
 }
 
 // String renders the violation for the agent's tool result.
@@ -252,6 +254,16 @@ func (e *dockerComposeEvaluation) checkPath(service, field, path string) {
 		return
 	}
 	variants := dockerComposePathVariants(path)
+	if closed := e.policy.Closed; closed != nil {
+		for _, variant := range variants {
+			native := filepath.FromSlash(variant)
+			file, held := closed.Locate(native)
+			if held || closed.Below(native) {
+				e.violations = append(e.violations, DockerComposeViolation{Service: service, Field: field, Value: path, Reason: closed.Answer(path, file), Always: true, Closed: true})
+				return
+			}
+		}
+	}
 	if e.isProtected(variants) {
 		e.add(service, field, path, dockerComposeStateReason, true)
 		return

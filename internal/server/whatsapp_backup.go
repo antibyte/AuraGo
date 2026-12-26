@@ -15,7 +15,11 @@ import (
 // or one of its ancestors. A directory that is the store under another path
 // (a link or junction) is recognized by identity.
 func whatsAppStoreSkipper(dataDir string) func(path string, info os.FileInfo) bool {
-	store := config.WhatsAppStoreDir(dataDir)
+	return backupDirSkipper(config.WhatsAppStoreDir(dataDir))
+}
+
+// backupDirSkipper is that predicate for any directory. An empty name skips nothing.
+func backupDirSkipper(store string) func(path string, info os.FileInfo) bool {
 	if store == "" {
 		return func(string, os.FileInfo) bool { return false }
 	}

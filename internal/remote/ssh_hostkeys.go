@@ -20,6 +20,32 @@ type hostKeyAddr string
 func (a hostKeyAddr) Network() string { return "tcp" }
 func (a hostKeyAddr) String() string  { return string(a) }
 
+// knownHostKeys returns the keys that check stores for address. anyKey means that it accepts
+// every key, or that it could not be asked.
+func knownHostKeys(check ssh.HostKeyCallback, address string) (keys []knownhosts.KnownKey, anyKey bool) {
+	if check == nil {
+		return nil, false
+	}
+	// Ask with a key that cannot be known: the refusal lists the stored keys.
+	public, _, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		return nil, true
+	}
+	probe, err := ssh.NewPublicKey(public)
+	if err != nil {
+		return nil, true
+	}
+	err = check(address, hostKeyAddr(address), probe)
+	if err == nil {
+		return nil, true
+	}
+	var keyErr *knownhosts.KeyError
+	if errors.As(err, &keyErr) {
+		return keyErr.Want, false
+	}
+	return nil, false
+}
+
 // HostKeyAlgorithms returns the host key algorithms to offer for address
 // (host:port), so that the server presents a key that known_hosts can verify.
 // check is the plain knownhosts callback, never one that prompts; nil means
@@ -29,25 +55,9 @@ func (a hostKeyAddr) String() string  { return string(a) }
 // The result is an order, not a filter: every plain algorithm is in it, so a
 // key that really changed still ends as a mismatch.
 func HostKeyAlgorithms(check ssh.HostKeyCallback, address string) []string {
-	var want []knownhosts.KnownKey
-	if check != nil {
-		// Ask with a key that cannot be known: the refusal lists the stored keys.
-		public, _, err := ed25519.GenerateKey(rand.Reader)
-		if err != nil {
-			return nil
-		}
-		probe, err := ssh.NewPublicKey(public)
-		if err != nil {
-			return nil
-		}
-		err = check(address, hostKeyAddr(address), probe)
-		if err == nil {
-			return nil
-		}
-		var keyErr *knownhosts.KeyError
-		if errors.As(err, &keyErr) {
-			want = keyErr.Want
-		}
+	want, anyKey := knownHostKeys(check, address)
+	if anyKey {
+		return nil
 	}
 
 	stored := map[string]bool{} // key types of the plain lines

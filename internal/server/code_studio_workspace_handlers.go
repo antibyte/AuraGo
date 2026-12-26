@@ -26,11 +26,11 @@ import (
 )
 
 func registerCodeStudioWorkspaceRoutes(mux *http.ServeMux, h codeStudioHandlers) {
-	mux.HandleFunc("/api/code-studio/workspaces", h.handleWorkspaces)
-	mux.HandleFunc("/api/code-studio/workspaces/", h.handleWorkspaceItem)
-	mux.HandleFunc("/api/code-studio/remote/devices", h.handleRemoteDevices)
-	mux.HandleFunc("/api/code-studio/remote/browse", h.handleRemoteBrowse)
-	mux.HandleFunc("/api/code-studio/remote/trust", h.handleRemoteTrust)
+	mux.HandleFunc("/api/code-studio/workspaces", codeStudioRoute(h.handleWorkspaces))
+	mux.HandleFunc("/api/code-studio/workspaces/", codeStudioRoute(h.handleWorkspaceItem))
+	mux.HandleFunc("/api/code-studio/remote/devices", codeStudioRoute(h.handleRemoteDevices))
+	mux.HandleFunc("/api/code-studio/remote/browse", codeStudioRoute(h.handleRemoteBrowse))
+	mux.HandleFunc("/api/code-studio/remote/trust", codeStudioRoute(h.handleRemoteTrust))
 }
 
 func (h codeStudioHandlers) auditCodeStudioRemote(r *http.Request, action, deviceID string, details map[string]interface{}) {
@@ -61,7 +61,7 @@ func (h codeStudioHandlers) handleWorkspaces(w http.ResponseWriter, r *http.Requ
 			h.createWorkspace(w, r)
 		}
 	default:
-		jsonError(w, "Method not allowed", http.StatusMethodNotAllowed)
+		refuseCodeStudioMethod(w)
 	}
 }
 
@@ -69,7 +69,7 @@ func (h codeStudioHandlers) handleWorkspaceItem(w http.ResponseWriter, r *http.R
 	rest := strings.Trim(strings.TrimPrefix(r.URL.Path, "/api/code-studio/workspaces/"), "/")
 	id, action, _ := strings.Cut(rest, "/")
 	if id == codeStudioLocalWorkspaceID {
-		jsonError(w, "the local workspace cannot be changed", http.StatusBadRequest)
+		refuseCodeStudio(w, http.StatusBadRequest, "invalid_workspace", "The local workspace cannot be changed.")
 		return
 	}
 	if !codeStudioWorkspaceIDPattern.MatchString(id) {
@@ -86,7 +86,7 @@ func (h codeStudioHandlers) handleWorkspaceItem(w http.ResponseWriter, r *http.R
 			h.connectWorkspace(w, r, id)
 		}
 	default:
-		jsonError(w, "Method not allowed", http.StatusMethodNotAllowed)
+		refuseCodeStudioMethod(w)
 	}
 }
 
@@ -120,15 +120,15 @@ func (h codeStudioHandlers) openRemoteRoot(r *http.Request, deviceID, rawRoot, t
 	if err != nil {
 		return nil, "", err
 	}
-	home := ""
+	files, home := conn.files(r.Context()), ""
 	if strings.HasPrefix(strings.TrimSpace(rawRoot), "~") {
-		home, _ = conn.sftp.Getwd()
+		home, _ = files.Getwd()
 	}
 	root, err := normalizeCodeStudioRemoteRoot(rawRoot, home)
 	if err != nil {
 		return nil, "", &codeStudioRemoteError{Status: http.StatusBadRequest, Code: "invalid_root", Message: err.Error()}
 	}
-	if info, err := conn.sftp.Stat(root); err != nil || !info.IsDir() {
+	if info, err := files.Stat(root); err != nil || !info.IsDir() {
 		if err != nil && codeStudioSSHBroken(err) {
 			return nil, "", codeStudioSFTPError(err, root)
 		}
@@ -149,23 +149,22 @@ func (h codeStudioHandlers) createWorkspace(w http.ResponseWriter, r *http.Reque
 		Label        string `json:"label"`
 		TrustHostKey string `json:"trust_host_key"`
 	}
-	if err := decodeJSONRequest(w, r, &body, h.server); err != nil {
-		jsonError(w, "Invalid JSON", jsonDecodeStatus(err))
+	if !h.codeStudioBody(w, r, &body) {
 		return
 	}
 	deviceID := strings.TrimSpace(body.DeviceID)
 	if deviceID == "" {
-		jsonError(w, "device_id is required", http.StatusBadRequest)
+		refuseCodeStudioRequest(w, "device_id is required.")
 		return
 	}
 	label, err := codeStudioCleanLabel(body.Label)
 	if err != nil {
-		jsonError(w, err.Error(), http.StatusBadRequest)
+		refuseCodeStudioRequest(w, "The label must be one line of up to 120 characters.")
 		return
 	}
 	store, err := h.workspaceStore(r.Context())
 	if err != nil {
-		jsonError(w, err.Error(), http.StatusServiceUnavailable)
+		writeCodeStudioBackendError(w, codeStudioUnavailableError{err})
 		return
 	}
 	conn, root, err := h.openRemoteRoot(r, deviceID, body.Root, body.TrustHostKey)
@@ -180,7 +179,7 @@ func (h codeStudioHandlers) createWorkspace(w http.ResponseWriter, r *http.Reque
 	}
 	rec, err := store.Upsert(r.Context(), deviceID, root, label, caps)
 	if err != nil {
-		jsonError(w, err.Error(), http.StatusInternalServerError)
+		writeCodeStudioOpError(w, &codeStudioRemoteError{Status: http.StatusInternalServerError, Code: "workspace_failed", Message: "The workspace could not be saved.", Err: err})
 		return
 	}
 	h.auditCodeStudioRemote(r, "code_studio_workspace_open", deviceID, map[string]interface{}{"root": root, "workspace_id": rec.ID})
@@ -196,14 +195,13 @@ func (h codeStudioHandlers) connectWorkspace(w http.ResponseWriter, r *http.Requ
 		TrustHostKey string `json:"trust_host_key"`
 	}
 	if r.ContentLength > 0 {
-		if err := decodeJSONRequest(w, r, &body, h.server); err != nil {
-			jsonError(w, "Invalid JSON", jsonDecodeStatus(err))
+		if !h.codeStudioBody(w, r, &body) {
 			return
 		}
 	}
 	store, err := h.workspaceStore(r.Context())
 	if err != nil {
-		jsonError(w, err.Error(), http.StatusServiceUnavailable)
+		writeCodeStudioBackendError(w, codeStudioUnavailableError{err})
 		return
 	}
 	rec, err := store.Get(r.Context(), id)
@@ -231,7 +229,7 @@ func (h codeStudioHandlers) deleteWorkspace(w http.ResponseWriter, r *http.Reque
 	}
 	store, err := h.workspaceStore(r.Context())
 	if err != nil {
-		jsonError(w, err.Error(), http.StatusServiceUnavailable)
+		writeCodeStudioBackendError(w, codeStudioUnavailableError{err})
 		return
 	}
 	rec, err := store.Get(r.Context(), id)
@@ -245,6 +243,8 @@ func (h codeStudioHandlers) deleteWorkspace(w http.ResponseWriter, r *http.Reque
 	if n, err := store.CountDevice(r.Context(), rec.DeviceID); err == nil && n == 0 {
 		h.remoteState().pool.release(rec.DeviceID)
 	}
+	h.server.codeStudioCopies.forgetWorkspace(r.Context(), store, id)
+	h.purgeCodeStudioHistory(r.Context(), id)
 	writeJSON(w, map[string]interface{}{"status": "ok", "id": id})
 }
 
@@ -253,7 +253,7 @@ func (h codeStudioHandlers) handleRemoteTrust(w http.ResponseWriter, r *http.Req
 		return
 	}
 	if r.Method != http.MethodPost {
-		jsonError(w, "Method not allowed", http.StatusMethodNotAllowed)
+		refuseCodeStudioMethod(w)
 		return
 	}
 	if !codeStudioRemoteCallerAllowed(h.server, r) {
@@ -264,12 +264,11 @@ func (h codeStudioHandlers) handleRemoteTrust(w http.ResponseWriter, r *http.Req
 		DeviceID    string `json:"device_id"`
 		Fingerprint string `json:"fingerprint"`
 	}
-	if err := decodeJSONRequest(w, r, &body, h.server); err != nil {
-		jsonError(w, "Invalid JSON", jsonDecodeStatus(err))
+	if !h.codeStudioBody(w, r, &body) {
 		return
 	}
 	if strings.TrimSpace(body.DeviceID) == "" || !strings.HasPrefix(strings.TrimSpace(body.Fingerprint), "SHA256:") {
-		jsonError(w, "device_id and a SHA256 fingerprint are required", http.StatusBadRequest)
+		refuseCodeStudioRequest(w, "device_id and a SHA256 fingerprint are required.")
 		return
 	}
 	if _, err := h.remoteState().pool.get(r.Context(), strings.TrimSpace(body.DeviceID), strings.TrimSpace(body.Fingerprint)); err != nil {
@@ -304,7 +303,7 @@ func (h codeStudioHandlers) handleRemoteDevices(w http.ResponseWriter, r *http.R
 		return
 	}
 	if h.server == nil || h.server.InventoryDB == nil {
-		jsonError(w, "inventory database not configured", http.StatusServiceUnavailable)
+		refuseCodeStudio(w, http.StatusServiceUnavailable, "inventory_unavailable", "The inventory is not set up.")
 		return
 	}
 	switch r.Method {
@@ -313,7 +312,7 @@ func (h codeStudioHandlers) handleRemoteDevices(w http.ResponseWriter, r *http.R
 	case http.MethodPost:
 		h.createRemoteDevice(w, r)
 	default:
-		jsonError(w, "Method not allowed", http.StatusMethodNotAllowed)
+		refuseCodeStudioMethod(w)
 	}
 }
 
@@ -327,10 +326,14 @@ func (h codeStudioHandlers) remoteDeviceSummary(d inventory.DeviceRecord, lastUs
 	return out
 }
 
+func codeStudioDeviceError(code, sentence string, err error) *codeStudioRemoteError {
+	return &codeStudioRemoteError{Status: http.StatusInternalServerError, Code: code, Message: sentence, Err: err}
+}
+
 func (h codeStudioHandlers) listRemoteDevices(w http.ResponseWriter, r *http.Request) {
 	devices, err := inventory.ListAllDevices(h.server.InventoryDB)
 	if err != nil {
-		jsonError(w, "Failed to list devices", http.StatusInternalServerError)
+		writeCodeStudioOpError(w, codeStudioDeviceError("inventory_unavailable", "The devices could not be read.", err))
 		return
 	}
 	lastUsed := map[string]time.Time{}
@@ -393,7 +396,7 @@ func codeStudioPrepareSSHKey(secret, passphrase string) (string, error) {
 
 func (h codeStudioHandlers) createRemoteDevice(w http.ResponseWriter, r *http.Request) {
 	if h.server.Vault == nil {
-		jsonError(w, "vault not configured", http.StatusServiceUnavailable)
+		refuseCodeStudio(w, http.StatusServiceUnavailable, "vault_unavailable", "The vault is not set up.")
 		return
 	}
 	var body struct {
@@ -405,8 +408,7 @@ func (h codeStudioHandlers) createRemoteDevice(w http.ResponseWriter, r *http.Re
 		Secret     string `json:"secret"`
 		Passphrase string `json:"passphrase"`
 	}
-	if err := decodeJSONRequest(w, r, &body, h.server); err != nil {
-		jsonError(w, "Invalid JSON", jsonDecodeStatus(err))
+	if !h.codeStudioBody(w, r, &body) {
 		return
 	}
 	name, host, user := strings.TrimSpace(body.Name), strings.TrimSpace(body.Host), strings.TrimSpace(body.Username)
@@ -415,19 +417,19 @@ func (h codeStudioHandlers) createRemoteDevice(w http.ResponseWriter, r *http.Re
 	}
 	switch {
 	case name == "" || len([]rune(name)) > 100 || strings.IndexFunc(name, unicode.IsControl) >= 0:
-		jsonError(w, "name is required (max 100 characters)", http.StatusBadRequest)
+		refuseCodeStudioRequest(w, "name is required, up to 100 characters.")
 		return
 	case !codeStudioValidHost(host):
-		jsonError(w, "host is invalid", http.StatusBadRequest)
+		refuseCodeStudioRequest(w, "host is not valid.")
 		return
 	case body.Port < 1 || body.Port > 65535:
-		jsonError(w, "port must be 1-65535", http.StatusBadRequest)
+		refuseCodeStudioRequest(w, "port must be 1 to 65535.")
 		return
 	case user == "" || strings.IndexFunc(user, unicode.IsSpace) >= 0:
-		jsonError(w, "username is required", http.StatusBadRequest)
+		refuseCodeStudioRequest(w, "username is required.")
 		return
 	case body.Secret == "":
-		jsonError(w, "secret is required", http.StatusBadRequest)
+		refuseCodeStudioRequest(w, "secret is required.")
 		return
 	}
 	rec := credentials.Record{Name: name + " (SSH)", Type: "ssh", Host: host, Username: user, Description: "Created by Code Studio"}
@@ -444,19 +446,19 @@ func (h codeStudioHandlers) createRemoteDevice(w http.ResponseWriter, r *http.Re
 		secret = prepared
 		rec.CertificateVaultID = "credential_certificate_" + uid.NewString()
 	default:
-		jsonError(w, `auth must be "password" or "key"`, http.StatusBadRequest)
+		refuseCodeStudioRequest(w, "auth must be password or key.")
 		return
 	}
 	vaultID := rec.PasswordVaultID + rec.CertificateVaultID
 	security.RegisterSensitive(secret)
 	if err := h.server.Vault.WriteSecret(vaultID, secret); err != nil {
-		jsonError(w, "failed to store the secret in the vault", http.StatusInternalServerError)
+		writeCodeStudioOpError(w, codeStudioDeviceError("vault_unavailable", "The secret could not be stored in the vault.", err))
 		return
 	}
 	credID, err := credentials.Create(h.server.InventoryDB, rec)
 	if err != nil {
 		_ = h.server.Vault.DeleteSecret(vaultID)
-		jsonError(w, "Failed to create credential", http.StatusInternalServerError)
+		writeCodeStudioOpError(w, codeStudioDeviceError("device_failed", "The device could not be created.", err))
 		return
 	}
 	id, err := inventory.CreateDevice(h.server.InventoryDB, name, "server", inventory.ProtocolSSH, host, body.Port, "", "", credID,
@@ -464,11 +466,11 @@ func (h codeStudioHandlers) createRemoteDevice(w http.ResponseWriter, r *http.Re
 	if err != nil {
 		_ = credentials.Delete(h.server.InventoryDB, credID)
 		_ = h.server.Vault.DeleteSecret(vaultID)
-		status := http.StatusInternalServerError
+		failure := codeStudioDeviceError("device_failed", "The device could not be created.", err)
 		if strings.Contains(strings.ToUpper(err.Error()), "UNIQUE") {
-			status = http.StatusConflict
+			failure.Status, failure.Code, failure.Message = http.StatusConflict, "device_exists", "There already is a device with this name."
 		}
-		jsonError(w, "Failed to create device", status)
+		writeCodeStudioOpError(w, failure)
 		return
 	}
 	device, _ := inventory.GetDeviceByID(h.server.InventoryDB, id)
@@ -496,7 +498,7 @@ func (h codeStudioHandlers) handleRemoteBrowse(w http.ResponseWriter, r *http.Re
 		return
 	}
 	if r.Method != http.MethodGet {
-		jsonError(w, "Method not allowed", http.StatusMethodNotAllowed)
+		refuseCodeStudioMethod(w)
 		return
 	}
 	if !codeStudioRemoteCallerAllowed(h.server, r) {
@@ -505,7 +507,7 @@ func (h codeStudioHandlers) handleRemoteBrowse(w http.ResponseWriter, r *http.Re
 	}
 	deviceID := strings.TrimSpace(r.URL.Query().Get("device_id"))
 	if deviceID == "" {
-		jsonError(w, "device_id is required", http.StatusBadRequest)
+		refuseCodeStudioRequest(w, "device_id is required.")
 		return
 	}
 	conn, err := h.remoteState().pool.get(r.Context(), deviceID, "")
@@ -513,7 +515,8 @@ func (h codeStudioHandlers) handleRemoteBrowse(w http.ResponseWriter, r *http.Re
 		writeCodeStudioOpError(w, err) // same 409 host-key contract
 		return
 	}
-	home, err := conn.sftp.Getwd()
+	files := conn.files(r.Context())
+	home, err := files.Getwd()
 	if err != nil || home == "" {
 		home = "/"
 	}
@@ -526,7 +529,7 @@ func (h codeStudioHandlers) handleRemoteBrowse(w http.ResponseWriter, r *http.Re
 		writeCodeStudioOpError(w, &codeStudioRemoteError{Status: http.StatusBadRequest, Code: "invalid_root", Message: err.Error()})
 		return
 	}
-	infos, err := conn.sftp.ReadDir(dir)
+	infos, err := files.ReadDir(dir)
 	if err != nil {
 		writeCodeStudioOpError(w, codeStudioSFTPError(err, dir))
 		return
@@ -538,7 +541,7 @@ func (h codeStudioHandlers) handleRemoteBrowse(w http.ResponseWriter, r *http.Re
 		if info.IsDir() {
 			e.Type = "directory"
 		} else if e.IsLink {
-			if target, err := conn.sftp.Stat(e.Path); err == nil && target.IsDir() {
+			if target, err := files.Stat(e.Path); err == nil && target.IsDir() {
 				e.Type = "directory"
 			}
 		}
@@ -565,7 +568,7 @@ func (h codeStudioHandlers) handleRemoteBrowse(w http.ResponseWriter, r *http.Re
 		sem <- struct{}{}
 		go func(e *codeStudioBrowseEntry) {
 			defer func() { <-sem; wg.Done() }()
-			if _, err := conn.sftp.Lstat(pathpkg.Join(e.Path, ".git")); err == nil {
+			if _, err := files.Lstat(pathpkg.Join(e.Path, ".git")); err == nil {
 				e.IsGit = true
 			}
 		}(&entries[i])

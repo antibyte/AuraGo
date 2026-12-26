@@ -1,0 +1,62 @@
+import io
+import tempfile
+import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from decimal import Decimal
+from pathlib import Path
+
+from app.main import format_report, main, read_expenses
+
+HEADER = "date,category,amount"
+
+
+class ReadExpensesTest(unittest.TestCase):
+    def test_reads_every_row(self):
+        expenses = read_expenses([HEADER, "2026-03-01,Books,12.50", "2026-03-02, Travel ,80"])
+        self.assertEqual([expense.category for expense in expenses], ["Books", "Travel"])
+        self.assertEqual(expenses[0].amount, Decimal("12.50"))
+
+    def test_names_the_missing_column(self):
+        with self.assertRaisesRegex(ValueError, "missing column: amount"):
+            read_expenses(["date,category", "2026-03-01,Books"])
+
+    def test_names_the_line_with_the_mistake(self):
+        for row in ("2026-03-01,Books,twelve", "2026-03-01,Books,nan", "1 March,Books,12", "2026-03-01,,12", "2026-03-01"):
+            with self.subTest(row=row), self.assertRaisesRegex(ValueError, "line 3: "):
+                read_expenses([HEADER, "2026-03-01,Books,12.50", row])
+
+
+class FormatReportTest(unittest.TestCase):
+    def test_adds_up_categories_and_puts_the_largest_first(self):
+        rows = ["2026-03-01,Books,10", "2026-03-04,Travel,1200", "2026-03-02,Books,0.10"]
+        lines = format_report(read_expenses([HEADER, *rows])).splitlines()
+        self.assertEqual(lines[0], "Expenses from 2026-03-01 to 2026-03-04")
+        self.assertRegex(lines[2], r"^Travel +1,200\.00  █+$")
+        self.assertRegex(lines[3], r"^Books +10\.10$")
+        self.assertRegex(lines[-1], r"^Total +1,210\.10$")
+
+    def test_accepts_an_empty_file(self):
+        self.assertEqual(format_report(read_expenses([HEADER])), "No expenses.")
+
+
+class MainTest(unittest.TestCase):
+    def run_main(self, *arguments):
+        output, errors = io.StringIO(), io.StringIO()
+        with redirect_stdout(output), redirect_stderr(errors):
+            code = main(list(arguments))
+        return code, output.getvalue(), errors.getvalue()
+
+    def test_reports_the_sample_file(self):
+        code, output, errors = self.run_main()
+        self.assertEqual((code, errors), (0, ""))
+        self.assertIn("Total", output)
+
+    def test_explains_a_file_it_cannot_read(self):
+        with tempfile.TemporaryDirectory() as folder:
+            code, output, errors = self.run_main(str(Path(folder) / "missing.csv"))
+        self.assertEqual((code, output), (1, ""))
+        self.assertIn("missing.csv", errors)
+
+
+if __name__ == "__main__":
+    unittest.main()

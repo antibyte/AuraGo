@@ -77,11 +77,11 @@ func TestCodeContainerTerminalLeasesInvalidateIdleCallbacks(t *testing.T) {
 		t.Fatal(err)
 	}
 	oldGeneration := svc.timerGeneration
-	first, err := svc.HoldTerminal(id)
+	first, err := svc.HoldTerminal(t.Context(), id)
 	if err != nil {
 		t.Fatal(err)
 	}
-	second, err := svc.HoldTerminal(id)
+	second, err := svc.HoldTerminal(t.Context(), id)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -101,7 +101,7 @@ func TestCodeContainerTerminalLeasesInvalidateIdleCallbacks(t *testing.T) {
 		t.Fatal("last release did not refresh idle generation")
 	}
 	readyGeneration := svc.timerGeneration
-	third, err := svc.HoldTerminal(id)
+	third, err := svc.HoldTerminal(t.Context(), id)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -112,7 +112,7 @@ func TestCodeContainerTerminalLeasesInvalidateIdleCallbacks(t *testing.T) {
 	if err := svc.stopContainerLocked(context.Background(), svc.timerGeneration); err != nil || svc.IsRunning() {
 		t.Fatal("current idle callback did not stop the container")
 	}
-	if _, err := svc.HoldTerminal(id); err == nil {
+	if _, err := svc.HoldTerminal(t.Context(), id); err == nil {
 		t.Fatal("stopped container accepted a terminal")
 	}
 }

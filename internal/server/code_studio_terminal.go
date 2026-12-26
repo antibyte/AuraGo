@@ -20,11 +20,9 @@ import (
 
 const codeStudioTerminalInputLimit = 64 * 1024
 
-func (h codeStudioHandlers) runLineTerminal(ctx context.Context, conn *websocket.Conn, containerID string) {
-	ctx, cancel := context.WithCancel(ctx)
-	defer cancel()
-	stop := context.AfterFunc(ctx, func() { _ = conn.Close() })
-	defer stop()
+func (h codeStudioHandlers) runLineTerminal(socket *codeStudioSocket, containerID string) {
+	defer socket.leave()
+	ctx, conn := socket.ctx, socket.conn
 	conn.SetReadLimit(codeStudioTerminalInputLimit)
 	conn.SetPongHandler(func(string) error {
 		return conn.SetReadDeadline(time.Now().Add(dockerManagerTerminalServeOptions.PongWait))
@@ -38,7 +36,7 @@ func (h codeStudioHandlers) runLineTerminal(ctx context.Context, conn *websocket
 				return
 			case <-ticker.C:
 				if err := conn.WriteControl(websocket.PingMessage, nil, time.Now().Add(containerTerminalPingWriteWait)); err != nil {
-					cancel()
+					socket.leave()
 					return
 				}
 			}
@@ -64,7 +62,7 @@ func (h codeStudioHandlers) runLineTerminal(ctx context.Context, conn *websocket
 			continue
 		}
 		input := string(payload)
-		for ctx.Err() == nil {
+		for socket.passes() {
 			line, echo, complete, err := session.consume(input)
 			input = ""
 			if err != nil {
@@ -79,9 +77,9 @@ func (h codeStudioHandlers) runLineTerminal(ctx context.Context, conn *websocket
 			if !complete {
 				break
 			}
-			output := h.executeTerminalLine(ctx, containerID, session, line)
-			if ctx.Err() != nil {
-				return
+			output := h.executeTerminalLine(socket.open, containerID, session, line)
+			if socket.open.Err() != nil {
+				break
 			}
 			output = strings.ReplaceAll(strings.ReplaceAll(output, "\r\n", "\n"), "\n", "\r\n")
 			if err := conn.WriteMessage(websocket.TextMessage, []byte(output+session.prompt())); err != nil {
@@ -223,23 +221,25 @@ const codeStudioTerminalLineModeMessage = `{"type":"line"}`
 // serveCodeStudioTerminal attaches a TTY exec, or the line terminal when that
 // exec cannot be created. Closing the socket does not end the shell.
 func (h codeStudioHandlers) serveCodeStudioTerminal(ctx context.Context, conn *websocket.Conn, containerID string) {
+	socket := newCodeStudioSocket(ctx, conn)
+	defer socket.leave()
 	adapter, ok := h.docker.(codeStudioDockerAdapter)
 	if !ok {
-		h.fallbackCodeStudioLineTerminal(ctx, conn, containerID, errors.New("code studio docker adapter is unavailable"))
+		h.fallbackCodeStudioLineTerminal(socket, containerID, errors.New("code studio docker adapter is unavailable"))
 		return
 	}
-	session, err := openCodeStudioTerminalSession(ctx, adapter.cfg, containerID)
+	session, err := openCodeStudioTerminalSession(socket.open, adapter.cfg, containerID)
 	if err != nil {
-		h.fallbackCodeStudioLineTerminal(ctx, conn, containerID, err)
+		h.fallbackCodeStudioLineTerminal(socket, containerID, err)
 		return
 	}
-	serveContainerTerminalSession(ctx, conn, session)
+	serveContainerTerminalSession(socket.ctx, conn, socket.terminal(session))
 }
 
-func (h codeStudioHandlers) fallbackCodeStudioLineTerminal(ctx context.Context, conn *websocket.Conn, containerID string, cause error) {
+func (h codeStudioHandlers) fallbackCodeStudioLineTerminal(socket *codeStudioSocket, containerID string, cause error) {
 	h.codeStudioLogger().Warn("code studio terminal fell back to line mode", "error", cause)
-	_ = conn.WriteMessage(websocket.TextMessage, []byte(codeStudioTerminalLineModeMessage))
-	h.runLineTerminal(ctx, conn, containerID)
+	_ = socket.conn.WriteMessage(websocket.TextMessage, []byte(codeStudioTerminalLineModeMessage))
+	h.runLineTerminal(socket, containerID)
 }
 
 func (h codeStudioHandlers) codeStudioLogger() *slog.Logger {
@@ -259,22 +259,35 @@ func codeStudioTerminalExecPayload(cmd []string, nonce string) map[string]interf
 	return payload
 }
 
+const codeStudioShellRetry = 300 * time.Millisecond
+
 // openCodeStudioTerminalSession starts a non-login shell. Bash is preferred.
-// A failed create or start retries /bin/sh so a missing bash does not hide the
-// image PATH behind a login profile.
+// A busy Docker refuses a single request now and then, so bash gets a second
+// chance: the user would keep the poorer shell for as long as the terminal
+// lives. After that /bin/sh, so a missing bash does not hide the image PATH
+// behind a login profile.
 func openCodeStudioTerminalSession(ctx context.Context, cfg tools.DockerConfig, containerID string) (*dockerContainerTerminalSession, error) {
-	session, bashErr := startCodeStudioTerminalSession(ctx, cfg, containerID, []string{"/bin/bash"})
-	if bashErr == nil {
-		return session, nil
+	var failed error
+	for i, shell := range []string{"/bin/bash", "/bin/bash", "/bin/sh"} {
+		if i == 1 {
+			select {
+			case <-ctx.Done():
+			case <-time.After(codeStudioShellRetry):
+			}
+		}
+		if ctx.Err() != nil && failed != nil {
+			break
+		}
+		session, err := startCodeStudioTerminalSession(ctx, cfg, containerID, []string{shell})
+		if err == nil {
+			if i > 0 {
+				slog.Default().Warn("code studio terminal needed another try", "shell", shell, "error", failed)
+			}
+			return session, nil
+		}
+		failed = errors.Join(failed, fmt.Errorf("%s: %w", shell, err))
 	}
-	if ctx.Err() != nil {
-		return nil, bashErr
-	}
-	session, shErr := startCodeStudioTerminalSession(ctx, cfg, containerID, []string{"/bin/sh"})
-	if shErr == nil {
-		return session, nil
-	}
-	return nil, fmt.Errorf("bash: %v; sh: %w", bashErr, shErr)
+	return nil, failed
 }
 
 func startCodeStudioTerminalSession(ctx context.Context, cfg tools.DockerConfig, containerID string, cmd []string) (*dockerContainerTerminalSession, error) {
@@ -282,7 +295,9 @@ func startCodeStudioTerminalSession(ctx context.Context, cfg tools.DockerConfig,
 	if err != nil {
 		return nil, fmt.Errorf("create terminal session tag: %w", err)
 	}
-	body, err := json.Marshal(codeStudioTerminalExecPayload(cmd, nonce))
+	payload := codeStudioTerminalExecPayload(cmd, nonce)
+	payload["Env"] = joinCodeStudioEnv(codeStudioContainerEnv(ctx, cfg, containerID), payload["Env"].([]string))
+	body, err := json.Marshal(payload)
 	if err != nil {
 		return nil, fmt.Errorf("encode code studio terminal exec: %w", err)
 	}

@@ -78,7 +78,20 @@ func (s *Server) getDesktopService(ctx context.Context) (*desktop.Service, *desk
 		// Shutdown closed the stores; never reopen them behind its back.
 		return nil, nil, fmt.Errorf("virtual desktop is shutting down")
 	}
-	if s.DesktopService != nil && !reflect.DeepEqual(s.DesktopService.Config(), desktopCfg) {
+	// Nothing in here waits for Docker: whoever saves a setting of Code Studio while its
+	// container starts or stops would hold every app of the desktop.
+	var svc *desktop.Service
+	if s.DesktopService == nil || s.DesktopService.CodeContainer().HasLetGo() || !reflect.DeepEqual(s.DesktopService.Config(), desktopCfg) {
+		if svc, err = desktop.NewService(desktopCfg); err != nil {
+			return nil, nil, err
+		}
+		svc.SetContainerEnds(&s.desktopContainerEnds)
+		if codeContainer := svc.CodeContainer(); codeContainer != nil {
+			codeContainer.SetDockerClient(newCodeStudioDockerAdapter(desktopCfg, s.Logger))
+		}
+	}
+	if s.DesktopService != nil && svc != nil {
+		s.DesktopService.HandOverCodeContainer(svc)
 		if s.DesktopHub != nil {
 			s.DesktopHub.Close()
 		}
@@ -94,18 +107,12 @@ func (s *Server) getDesktopService(ctx context.Context) (*desktop.Service, *desk
 		// Calling Close globally would break parallel tests that share the process.
 	}
 	if s.DesktopService == nil {
-		svc, err := desktop.NewService(desktopCfg)
-		if err != nil {
-			return nil, nil, err
-		}
 		svc.SetIntegritySecretStore(s.Vault)
 		svc.SetCapabilityProvider(desktopCapabilities{s: s})
-		if err := svc.Init(ctx); err != nil {
+		// The programs of Code Studio must not end because this one request has left.
+		if err := svc.Init(context.WithoutCancel(ctx)); err != nil {
 			_ = svc.Close()
 			return nil, nil, err
-		}
-		if codeContainer := svc.CodeContainer(); codeContainer != nil {
-			codeContainer.SetDockerClient(newCodeStudioDockerAdapter(desktopCfg, s.Logger))
 		}
 		if openSCADContainer := svc.OpenSCADContainer(); openSCADContainer != nil {
 			openSCADContainer.SetDockerClient(newOpenSCADDockerAdapter(svc.Config(), s.Logger))
@@ -114,6 +121,7 @@ func (s *Server) getDesktopService(ctx context.Context) (*desktop.Service, *desk
 		s.desktopPolicyService.Store(svc)
 		if live := s.cfgSnapshot.Load(); live != nil {
 			svc.SetReadOnly(live.VirtualDesktop.ReadOnly)
+			svc.FollowSettings(desktop.ConfigFromAuraConfig(live))
 		}
 		s.DesktopHub = desktop.NewHub(desktopCfg.MaxWSClients)
 		// Share the long-lived instance with the agent tool layer so that

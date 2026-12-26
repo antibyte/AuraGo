@@ -81,7 +81,7 @@ func TestCodeStudioSearchLeadingDashWithGrep(t *testing.T) {
 
 func TestCodeStudioGitStatusAndDiffUseExactPaths(t *testing.T) {
 	s := testCodeStudioServerWithFakeCodeContainer(t, 1)
-	docker := &recordingCodeStudioDockerAPI{results: []codeStudioExecResult{{Output: " M  spaced name \x00"}, {Output: "main\n"}, {Output: "abc change\n"}}}
+	docker := &recordingCodeStudioDockerAPI{results: []codeStudioExecResult{{Output: "\x00 M  spaced name \x00"}, {Output: "main\n"}, {Output: "abc change\n"}}}
 	h := codeStudioHandlers{server: s, docker: docker}
 	rec := httptest.NewRecorder()
 	h.handleGitStatus(rec, httptest.NewRequest(http.MethodGet, "/api/code-studio/git/status", nil))
@@ -110,7 +110,7 @@ func TestCodeStudioGitFailuresAreNotRepositoryData(t *testing.T) {
 			rec := httptest.NewRecorder()
 			handlers[route](rec, httptest.NewRequest(http.MethodGet, "/api/code-studio/git/"+route, nil))
 			if route == "diff" {
-				if rec.Code != http.StatusBadRequest {
+				if rec.Code != http.StatusConflict || !strings.Contains(rec.Body.String(), "git_not_repository") || strings.Contains(rec.Body.String(), "fatal:") {
 					t.Fatalf("failed diff: %d %s", rec.Code, rec.Body.String())
 				}
 			} else if rec.Code != http.StatusOK || strings.Contains(rec.Body.String(), "fatal:") {
@@ -121,7 +121,7 @@ func TestCodeStudioGitFailuresAreNotRepositoryData(t *testing.T) {
 			}
 		})
 	}
-	docker := &recordingCodeStudioDockerAPI{results: []codeStudioExecResult{{}, {Output: "main\n"}, {ExitCode: 128, Output: "fatal: no commits yet\n"}}}
+	docker := &recordingCodeStudioDockerAPI{results: []codeStudioExecResult{{Output: "\x00"}, {Output: "main\n"}, {ExitCode: 128, Output: "fatal: no commits yet\n"}}}
 	h := codeStudioHandlers{server: s, docker: docker}
 	rec := httptest.NewRecorder()
 	h.handleGitStatus(rec, httptest.NewRequest(http.MethodGet, "/api/code-studio/git/status", nil))
@@ -150,7 +150,7 @@ func TestCodeStudioGitUsesLiteralPathspecs(t *testing.T) {
 	}
 	docker := &recordingCodeStudioDockerAPI{}
 	h := codeStudioHandlers{docker: docker}
-	if _, err := h.execGit(context.Background(), "container", time.Second, "add", "--", "a[1].txt"); err != nil {
+	if _, err := (&codeStudioLocalBackend{h: h, containerID: "container"}).Git(context.Background(), time.Second, "add", "--", "a[1].txt"); err != nil {
 		t.Fatal(err)
 	}
 	command := docker.commands[0]

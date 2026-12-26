@@ -343,6 +343,9 @@ func (p *codeStudioPreviewHandler) handleIssue(w http.ResponseWriter, r *http.Re
 		jsonError(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
+	if !p.studio.requireCodeStudioOn(w) {
+		return
+	}
 	var body struct {
 		Path string `json:"path"`
 	}

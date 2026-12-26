@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"strings"
 	"time"
@@ -20,6 +21,8 @@ type codeStudioDockerAdapter struct {
 	cfg    tools.DockerConfig
 	logger *slog.Logger
 }
+
+var _ desktop.CodeContainerUpdater = codeStudioDockerAdapter{}
 
 const legacyLocalCodeStudioImage = "aurago/code-studio:latest"
 const publishedCodeStudioImage = "ghcr.io/antibyte/aurago-code-studio:latest"
@@ -86,6 +89,7 @@ func (a codeStudioDockerAdapter) InspectContainer(ctx context.Context, container
 		Message        string                  `json:"message"`
 		ID             string                  `json:"id"`
 		Name           string                  `json:"name"`
+		ImageID        string                  `json:"image_id"`
 		State          desktop.CodeDockerState `json:"state"`
 		ReadonlyRootfs bool                    `json:"readonly_rootfs"`
 		Tmpfs          map[string]string       `json:"tmpfs"`
@@ -116,6 +120,7 @@ func (a codeStudioDockerAdapter) InspectContainer(ctx context.Context, container
 	return desktop.CodeDockerInspect{
 		ID:             resp.ID,
 		Name:           resp.Name,
+		ImageID:        resp.ImageID,
 		State:          resp.State,
 		Mounts:         mounts,
 		Env:            resp.Config.Env,
@@ -177,17 +182,74 @@ func (a codeStudioDockerAdapter) refreshPublishedCodeStudioImage(ctx context.Con
 }
 
 func (a codeStudioDockerAdapter) imageExists(ctx context.Context, image string) (bool, error) {
-	data, code, err := tools.DockerRequestContext(ctx, a.cfg, "GET", "/images/"+url.PathEscape(image)+"/json", "")
-	if err != nil {
-		return false, fmt.Errorf("inspect code studio image %s: %w", image, err)
+	_, exists, err := a.LocalImage(ctx, image)
+	return exists, err
+}
+
+// LocalImage is part of desktop.CodeContainerImages.
+func (a codeStudioDockerAdapter) LocalImage(ctx context.Context, image string) (desktop.CodeDockerImage, bool, error) {
+	ask := func() ([]byte, int, error) {
+		return tools.DockerRequestContext(ctx, a.cfg, "GET", "/images/"+url.PathEscape(image)+"/json", "")
 	}
-	if code == 200 {
-		return true, nil
+	data, code, err := ask()
+	if err == nil && code >= 500 { // Docker is busy, or just starting
+		select {
+		case <-time.After(time.Second):
+			data, code, err = ask()
+		case <-ctx.Done():
+		}
+	}
+	if err != nil {
+		return desktop.CodeDockerImage{}, false, fmt.Errorf("%w: inspect code studio image %s: %w", desktop.ErrCodeDockerUnclear, image, err)
 	}
 	if code == 404 {
-		return false, nil
+		return desktop.CodeDockerImage{}, false, nil
 	}
-	return false, fmt.Errorf("inspect code studio image %s returned HTTP %d: %s", image, code, strings.TrimSpace(string(data)))
+	if code != 200 {
+		return desktop.CodeDockerImage{}, false, fmt.Errorf("%w: inspect code studio image %s returned HTTP %d: %s", desktop.ErrCodeDockerUnclear, image, code, strings.TrimSpace(string(data)))
+	}
+	var found struct {
+		ID     string `json:"Id"`
+		Config struct{ Env []string }
+	}
+	if err := json.Unmarshal(data, &found); err != nil {
+		return desktop.CodeDockerImage{}, false, fmt.Errorf("parse code studio image %s: %w", image, err)
+	}
+	return desktop.CodeDockerImage{ID: found.ID, Env: found.Config.Env}, true, nil
+}
+
+// PullImage is part of desktop.CodeContainerUpdater.
+func (a codeStudioDockerAdapter) PullImage(ctx context.Context, image string) error {
+	if strings.EqualFold(image, legacyLocalCodeStudioImage) || strings.EqualFold(image, runtimeFallbackCodeStudioImage) {
+		// AuraGo builds these itself. Whoever offered one under this name would be a stranger.
+		return fmt.Errorf("%s is built on this host: %w", image, desktop.ErrCodeImageNotInRegistry)
+	}
+	if !strings.ContainsAny(image[strings.LastIndex(image, "/")+1:], ":@") {
+		image += ":latest" // without it Docker loads every tag
+	}
+	err := tools.PullImageForce(ctx, a.cfg, image, a.logger)
+	if tools.DockerImageNotInRegistry(err) {
+		return fmt.Errorf("%w: %w", desktop.ErrCodeImageNotInRegistry, err)
+	}
+	return err
+}
+
+var dockerFullID = regexp.MustCompile(`^[0-9a-f]{64}$`)
+
+// RemoveContainer is part of desktop.CodeContainerUpdater. Unlike ContainerAction it
+// neither ends a running container nor removes its volumes.
+func (a codeStudioDockerAdapter) RemoveContainer(ctx context.Context, id string) error {
+	if !dockerFullID.MatchString(id) {
+		return fmt.Errorf("remove container: %q is not a full container ID", id)
+	}
+	data, code, err := tools.DockerRequestContext(ctx, a.cfg, "DELETE", "/containers/"+id+"?v=false&force=false", "")
+	if err != nil {
+		return fmt.Errorf("remove container: %w", err)
+	}
+	if code != 204 && code != 404 {
+		return fmt.Errorf("remove container returned HTTP %d: %s", code, strings.TrimSpace(string(data)))
+	}
+	return nil
 }
 
 func (a codeStudioDockerAdapter) buildDefaultImage(ctx context.Context, image string) error {
@@ -283,7 +345,7 @@ func (a codeStudioDockerAdapter) ContainerAction(ctx context.Context, container,
 }
 
 func (a codeStudioDockerAdapter) ExecContainer(ctx context.Context, container string, cmd []string, user string, timeout time.Duration) (desktop.CodeDockerExecResult, error) {
-	result, err := a.exec(ctx, container, cmd, user, timeout)
+	result, err := a.exec(ctx, container, cmd, user, nil, timeout)
 	if err != nil {
 		return desktop.CodeDockerExecResult{}, err
 	}

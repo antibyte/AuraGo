@@ -92,6 +92,10 @@ func dockerComposeMasterKey(cfg *config.Config) string {
 // profile services they name). It runs after the ownership checks and the
 // unverified-profile denial.
 func dockerComposeHostAccessPolicy(ctx context.Context, cfg *config.Config, req dockerArgs, preflight *dockerComposePreflight, effective dockerComposeEffectiveModel) string {
+	closed := tools.ClosedFolderFrom(ctx)
+	if named, file, found := closedPathInComposeFile(closed, preflight.file); found {
+		return dockerComposeDenied("closed_folder", closed.Answer(named, file), nil)
+	}
 	scope, checked := dockerComposeHostAccessScope(tools.DockerComposeSubcommand(req.Command))
 	if !checked {
 		return ""
@@ -107,6 +111,7 @@ func dockerComposeHostAccessPolicy(ctx context.Context, cfg *config.Config, req 
 		ProtectedRoots:  roots,
 		ProtectedFiles:  files,
 		MasterKey:       dockerComposeMasterKey(cfg),
+		Closed:          closed,
 	}
 	envFilesKnown := false
 	var envFiles []tools.DockerComposeEnvFile
@@ -133,6 +138,11 @@ func dockerComposeHostAccessPolicy(ctx context.Context, cfg *config.Config, req 
 		if closure, ok := preflight.namedServiceClosure(model, req.Command); ok {
 			evaluated = dockerComposeKeepClosureViolations(evaluated, closure)
 			narrowed = true
+		}
+	}
+	for _, violation := range evaluated {
+		if violation.Closed {
+			return dockerComposeDenied("closed_folder", violation.Reason, nil)
 		}
 	}
 	violations = append(violations, evaluated...)

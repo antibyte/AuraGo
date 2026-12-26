@@ -31,7 +31,7 @@ func chatCompletionErrorMessage(lang string, err error) string {
 		return i18n.T(lang, "backend.handler_llm_quota_error")
 	case llm.IsAuthError(err):
 		return i18n.T(lang, "backend.handler_llm_auth_error")
-	case llm.ClassifyError(err) == llm.ErrCategoryNonRetryableConfig:
+	case errors.Is(err, errDesktopNoModel), llm.ClassifyError(err) == llm.ErrCategoryNonRetryableConfig:
 		return i18n.T(lang, "backend.handler_llm_config_error")
 	case strings.Contains(err.Error(), "context deadline exceeded") || strings.Contains(err.Error(), "context canceled"):
 		return i18n.T(lang, "backend.handler_timeout_error")

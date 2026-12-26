@@ -185,7 +185,7 @@ func SpawnCoAgent(parent CoAgentSpawnContext, req CoAgentRequest, progressSink c
 		}
 	}
 	timeout := time.Duration(timeoutSec) * time.Second
-	lifecycleCtx, cancel := context.WithCancel(coRegistry.Context())
+	lifecycleCtx, cancel := context.WithCancel(parent.lifetime())
 
 	// 2. Register — checks slot availability. Specialist IDs use "specialist-<role>-N" prefix.
 	idPrefix := "coagent"

@@ -2,6 +2,7 @@
 package tools
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -71,7 +72,7 @@ func detectOne(path string) fileTypeEntry {
 //
 // Returns a JSON object containing a "files" array with MIME type, extension,
 // and group (image, video, audio, application …) for each entry.
-func DetectFileType(path string, recursive bool) string {
+func DetectFileType(ctx context.Context, path string, recursive bool) string {
 	encode := func(r fileTypeResult) string {
 		b, _ := json.Marshal(r)
 		return string(b)
@@ -97,10 +98,14 @@ func DetectFileType(path string, recursive bool) string {
 		entries = append(entries, detectOne(path))
 	} else {
 		// Directory
+		closed := ClosedFolderFrom(ctx)
 		walkFn := func(p string, d os.DirEntry, walkErr error) error {
 			if walkErr != nil {
 				entries = append(entries, fileTypeEntry{Path: p, Error: fmt.Sprintf("walk: %v", walkErr)})
 				return nil
+			}
+			if closed.Skips(p, d.Type()) {
+				return skipWalked(d)
 			}
 			if d.IsDir() {
 				if p != path && !recursive {
@@ -136,7 +141,7 @@ func DetectFileType(path string, recursive bool) string {
 
 // DetectFileTypeInWorkspace resolves the requested path through the shared tool
 // path guard before sniffing file content.
-func DetectFileTypeInWorkspace(path string, recursive bool, cfg *config.Config) string {
+func DetectFileTypeInWorkspace(ctx context.Context, path string, recursive bool, cfg *config.Config) string {
 	encode := func(r fileTypeResult) string {
 		b, _ := json.Marshal(r)
 		return string(b)
@@ -149,5 +154,5 @@ func DetectFileTypeInWorkspace(path string, recursive bool, cfg *config.Config) 
 			Errors: 1,
 		})
 	}
-	return DetectFileType(resolved, recursive)
+	return DetectFileType(ctx, resolved, recursive)
 }

@@ -11,7 +11,7 @@ import (
 )
 
 type agentToolTestBackend struct {
-	codeStudioBackend // nil: only Write and Exec are used
+	codeStudioBackend // nil: only the methods below are used
 	writes            []string
 	argv              []string
 	cwd               string
@@ -23,6 +23,10 @@ func (b *agentToolTestBackend) Write(_ context.Context, vpath string, _ []byte, 
 	}
 	b.writes = append(b.writes, vpath)
 	return nil
+}
+
+func (b *agentToolTestBackend) Probe(context.Context, string) (codeStudioFileProbe, error) {
+	return codeStudioFileProbe{}, codeStudioProbeRejection{message: "no such file"}
 }
 
 func (b *agentToolTestBackend) Exec(_ context.Context, argv []string, vcwd string, _ []byte, _ time.Duration) (codeStudioExecResult, error) {

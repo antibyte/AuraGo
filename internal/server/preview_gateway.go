@@ -20,6 +20,10 @@ import (
 const previewCookieName = "__Host-aurago-preview"
 const previewLaunchPath = "/_aurago/launch/"
 
+// previewKindStudio is a port of a Code Studio workspace. Such a grant names the port
+// grant that decides and serves, see serveCodeStudioPort.
+const previewKindStudio = "studio"
+
 // Grants are deliberately independent of desktop file tickets. Credentials stay
 // server-side; the browser receives only a random, resource-bound capability.
 type previewGrant struct {
@@ -28,6 +32,7 @@ type previewGrant struct {
 	authorization, session                   string
 	expires                                  time.Time
 	launch                                   bool
+	studio                                   *codeStudioPortGrant
 }
 
 type previewResource struct {
@@ -90,6 +95,14 @@ func previewRequestHost(r *http.Request) string {
 func previewRequestSecure(r *http.Request) bool {
 	trusted, _ := r.Context().Value(trustedProxyContextKey{}).(bool)
 	return r.TLS != nil || (trusted && r.Header.Get("X-Forwarded-Proto") == "https")
+}
+
+// previewRequestOrigin is the address below which the browser has sent r.
+func previewRequestOrigin(r *http.Request) string {
+	if previewRequestSecure(r) {
+		return "https://" + previewRequestAuthority(r)
+	}
+	return "http://" + previewRequestAuthority(r)
 }
 
 func previewResourceHost(domain string, resource previewResource) string {
@@ -169,6 +182,9 @@ func (s *Server) previewOwnerAllowed(grant previewGrant, write bool) bool {
 	if !time.Now().Before(grant.expires) {
 		return false
 	}
+	if grant.resource.kind == previewKindStudio {
+		return grant.studio != nil && s.codeStudioPortAllowed(grant.studio)
+	}
 	s.CfgMu.RLock()
 	if s.Cfg == nil {
 		s.CfgMu.RUnlock()
@@ -192,7 +208,18 @@ func (s *Server) previewOwnerAllowed(grant previewGrant, write bool) bool {
 	return grant.session != "" && validateSessionValue(secret, grant.session) && !sessionIsRevoked(secret, grant.session)
 }
 
+func previewAuthority(r *http.Request, host string) string {
+	if parent, err := url.Parse("https://" + previewRequestAuthority(r)); err == nil && parent.Port() != "" {
+		return net.JoinHostPort(host, parent.Port())
+	}
+	return host
+}
+
 func (s *Server) issuePreviewLaunch(r *http.Request, resource previewResource, startPath string) (string, error) {
+	return s.issueStudioPreviewLaunch(r, resource, startPath, nil)
+}
+
+func (s *Server) issueStudioPreviewLaunch(r *http.Request, resource previewResource, startPath string, studio *codeStudioPortGrant) (string, error) {
 	domain, err := s.configuredPreviewDomain()
 	if err != nil {
 		return "", err
@@ -207,11 +234,7 @@ func (s *Server) issuePreviewLaunch(r *http.Request, resource previewResource, s
 		return "", errors.New("invalid preview path")
 	}
 	host := previewResourceHost(domain, resource)
-	authority := host
-	if parent, err := url.Parse("https://" + previewRequestAuthority(r)); err == nil && parent.Port() != "" {
-		authority = net.JoinHostPort(host, parent.Port())
-	}
-	grant := previewGrant{resource: resource, host: host, authority: authority, parentOrigin: "https://" + previewRequestAuthority(r),
+	grant := previewGrant{resource: resource, studio: studio, host: host, authority: previewAuthority(r, host), parentOrigin: "https://" + previewRequestAuthority(r),
 		startPath: startPath, authorization: r.Header.Get("Authorization"), expires: time.Now().Add(time.Minute), launch: true}
 	if cookie, err := r.Cookie(sessionCookieName); err == nil {
 		grant.session = cookie.Value
@@ -274,6 +297,10 @@ func previewHostMiddleware(s *Server, next http.Handler) http.Handler {
 		write := r.Method != http.MethodGet && r.Method != http.MethodHead || strings.EqualFold(r.Header.Get("Upgrade"), "websocket")
 		if !ok || !s.previewOwnerAllowed(grant, write) {
 			http.Error(w, "Preview access expired or revoked", http.StatusForbidden)
+			return
+		}
+		if grant.studio != nil {
+			s.serveCodeStudioPort(w, r, grant.studio, "", r.URL.EscapedPath())
 			return
 		}
 		// Guest requests may originate only from this resource or the authenticated
@@ -379,6 +406,7 @@ func (s *Server) servePreviewProxy(w http.ResponseWriter, r *http.Request, grant
 				}
 				resp.Header.Set("Location", location.String())
 			}
+			leavePreview(r, resp, "https://"+grant.authority, "/", s.ConfigSnapshot().Server.UILanguage, "same-origin")
 			return nil
 		},
 		ErrorHandler: func(w http.ResponseWriter, r *http.Request, err error) {

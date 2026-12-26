@@ -7,6 +7,14 @@ func codeStudioPathCommand(operation, path string, args ...string) []string {
 	return append([]string{"python3", "-c", codeStudioPathScript, codeStudioWorkspaceRoot, operation, path}, args...)
 }
 
+// The kinds of things at a path, as the path script and the answers name them.
+const (
+	codeStudioThingFile    = "file"
+	codeStudioThingFolder  = "folder"
+	codeStudioThingLink    = "link"
+	codeStudioThingSpecial = "special" // a pipe, a socket or a device
+)
+
 const codeStudioPathScript = `import base64, errno, fnmatch, json, os, stat, subprocess, sys
 root, operation, target = sys.argv[1:4]
 directory_flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
@@ -54,6 +62,91 @@ def remove(parent, name):
         os.rmdir(name, dir_fd=parent)
     finally:
         os.close(fd)
+
+def kind(info):
+    if stat.S_ISREG(info.st_mode):
+        return 'file'
+    if stat.S_ISDIR(info.st_mode):
+        return 'folder'
+    return 'link' if stat.S_ISLNK(info.st_mode) else 'special'
+
+def look(names, maximum):
+    # What stands there, without following a link, and the content of a file up to the maximum.
+    try:
+        parent = directory(names[:-1])
+    except (FileNotFoundError, NotADirectoryError):
+        return {}
+    try:
+        info = os.stat(names[-1], dir_fd=parent, follow_symlinks=False) if names else os.fstat(parent)
+        found = {'type': kind(info), 'mode': stat.S_IMODE(info.st_mode), 'size': info.st_size}
+        content = None
+        if found['type'] == 'link':
+            content = os.fsencode(os.readlink(names[-1], dir_fd=parent))
+        elif found['type'] == 'file':
+            found['modified'] = info.st_mtime_ns
+            if info.st_size <= maximum:
+                with os.fdopen(os.open(names[-1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=parent), 'rb') as source:
+                    content = source.read(maximum + 1)
+                if len(content) > maximum:
+                    raise ValueError('the file grew while it was read')
+        if content is not None:
+            found['size'] = len(content)
+            found['content'] = base64.b64encode(content).decode()
+        return found
+    except FileNotFoundError:
+        return {}
+    finally:
+        os.close(parent)
+
+def standing(parent, name):
+    try:
+        return os.stat(name, dir_fd=parent, follow_symlinks=False)
+    except FileNotFoundError:
+        return None
+
+def move(names, destination, replace):
+    parent = directory(names[:-1])
+    try:
+        source = os.stat(names[-1], dir_fd=parent, follow_symlinks=False) # before any folder is created
+        if names == destination:
+            return
+        other = directory(destination[:-1], True)
+        try:
+            name, new = names[-1], destination[-1]
+            found = standing(other, new)
+            if not found:
+                try:
+                    return move_to_free(parent, name, other, new)
+                except FileExistsError:
+                    found = standing(other, new)
+            if found and (not replace or stat.S_ISDIR(source.st_mode) or stat.S_ISDIR(found.st_mode)):
+                # Where upper and lower case do not matter, a file is found under its own new
+                # name. The folder lists only the name that it has.
+                if not os.path.samestat(source, found) or new in os.listdir(other):
+                    print(kind(found))
+                    sys.exit(73)
+            os.rename(name, new, src_dir_fd=parent, dst_dir_fd=other)
+        finally:
+            os.close(other)
+    finally:
+        os.close(parent)
+
+def move_to_free(parent, name, other, new):
+    # One step of the kernel, which replaces nothing. A folder of Windows or macOS in the
+    # container does not offer it (EINVAL): there a file that gets the new name between the
+    # look before and this rename is lost.
+    import ctypes
+    try:
+        rename = ctypes.CDLL(None, use_errno=True).renameat2
+    except (AttributeError, OSError):
+        rename = None
+    if rename:
+        if rename(parent, os.fsencode(name), other, os.fsencode(new), 1) == 0: # RENAME_NOREPLACE
+            return
+        code = ctypes.get_errno()
+        if code not in (errno.EINVAL, errno.ENOSYS, errno.ENOTSUP):
+            raise OSError(code, os.strerror(code), new)
+    os.rename(name, new, src_dir_fd=parent, dst_dir_fd=other)
 
 def open_file(path):
     pending, resolved, hops = parts(path), [], 0
@@ -151,36 +244,42 @@ def search(fd, path, options, remaining):
 
 try:
     names = parts(target)
-    if operation in ('probe', 'read'):
+    if operation in ('probe', 'read', 'stream'):
         fd, physical = open_file(target)
         with os.fdopen(fd, 'rb') as source:
             info = os.fstat(source.fileno())
-            if operation == 'probe':
+            if operation != 'read':
                 sys.stdout.buffer.write(('%d|%d\n' % (info.st_size, info.st_mtime)).encode() + os.fsencode(physical) + b'\0')
-            else:
+            if operation == 'stream':
+                # Exactly the announced size, also of a file that keeps growing.
+                left = info.st_size
+                while left > 0:
+                    chunk = source.read(min(left, 262144))
+                    if not chunk:
+                        break
+                    sys.stdout.buffer.write(chunk)
+                    left -= len(chunk)
+            elif operation == 'read':
                 maximum = int(sys.argv[4])
                 content = source.read(maximum + 1)
                 if len(content) > maximum:
                     raise ValueError('file exceeds size limit')
                 sys.stdout.buffer.write(base64.b64encode(content))
-    elif operation in ('move', 'delete'):
-        if not names:
-            raise ValueError('cannot change workspace root')
+    elif operation == 'look':
+        print(json.dumps(look(names, int(sys.argv[4]))))
+    elif operation in ('move', 'delete') and not names:
+        raise ValueError('cannot change workspace root')
+    elif operation == 'delete':
         parent = directory(names[:-1])
         try:
-            if operation == 'delete':
-                remove(parent, names[-1])
-            else:
-                destination = parts(sys.argv[4])
-                if not destination:
-                    raise ValueError('cannot replace workspace root')
-                other = directory(destination[:-1], True)
-                try:
-                    os.rename(names[-1], destination[-1], src_dir_fd=parent, dst_dir_fd=other)
-                finally:
-                    os.close(other)
+            remove(parent, names[-1])
         finally:
             os.close(parent)
+    elif operation == 'move':
+        destination = parts(sys.argv[4])
+        if not destination:
+            raise ValueError('cannot replace workspace root')
+        move(names, destination, sys.argv[5:] == ['replace'])
     elif operation == 'search':
         options = json.loads(sys.argv[4])
         parent = directory(names[:-1])
@@ -206,8 +305,8 @@ try:
                 with os.scandir(fd) as children:
                     for entry in children:
                         info = entry.stat(follow_symlinks=False)
-                        kind = 'd' if stat.S_ISDIR(info.st_mode) else 'f'
-                        prefix = '%s|%d|%.9f|' % (kind, info.st_size, info.st_mtime)
+                        letter = 'd' if stat.S_ISDIR(info.st_mode) else 'f'
+                        prefix = '%s|%d|%.9f|' % (letter, info.st_size, info.st_mtime)
                         sys.stdout.buffer.write(prefix.encode() + os.fsencode(target.rstrip('/') + '/' + entry.name) + b'\0')
             elif operation != 'mkdir':
                 raise ValueError('unknown workspace operation')

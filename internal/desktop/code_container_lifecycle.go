@@ -6,32 +6,6 @@ import (
 	"sync"
 )
 
-// EnsureContainer returns the ID verified by this acquisition; callers must not
-// rediscover a possibly different container before executing their operation.
-func (s *CodeContainerService) EnsureContainer(ctx context.Context) (string, error) {
-	if !s.cfg.CodeStudio.Enabled {
-		return "", fmt.Errorf("code studio is disabled")
-	}
-	s.lifecycleMu.RLock()
-	id, err := s.runningContainerLocked(ctx)
-	s.lifecycleMu.RUnlock()
-	if err != nil || id != "" {
-		return id, err
-	}
-	s.lifecycleMu.Lock()
-	defer s.lifecycleMu.Unlock()
-	// Another caller may have completed startup while we waited.
-	if id, err = s.runningContainerLocked(ctx); err != nil || id != "" {
-		return id, err
-	}
-	if err = s.startContainerLocked(ctx); err != nil {
-		return "", err
-	}
-	s.mu.RLock()
-	defer s.mu.RUnlock()
-	return s.containerID, nil
-}
-
 func (s *CodeContainerService) runningContainerLocked(ctx context.Context) (string, error) {
 	s.mu.RLock()
 	id, running := s.containerID, s.state == StateRunning
@@ -79,15 +53,18 @@ func (s *CodeContainerService) setState(state ContainerState) {
 
 func (s *CodeContainerService) markRunning(id string) {
 	s.mu.Lock()
-	s.containerID, s.state = id, StateRunning
+	s.containerID, s.state, s.prepared = id, StateRunning, false
 	s.touchLocked()
 	s.mu.Unlock()
 }
 
 // HoldTerminal prevents idle shutdown until the returned idempotent release.
-func (s *CodeContainerService) HoldTerminal(id string) (func(), error) {
-	s.lifecycleMu.RLock()
-	defer s.lifecycleMu.RUnlock()
+func (s *CodeContainerService) HoldTerminal(ctx context.Context, id string) (func(), error) {
+	unlock, err := s.read(ctx, s.patience)
+	if err != nil {
+		return nil, err
+	}
+	defer unlock()
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.state != StateRunning || s.containerID != id {
@@ -106,7 +83,8 @@ func (s *CodeContainerService) HoldTerminal(id string) (func(), error) {
 	}, nil
 }
 
-// generation == 0 is an explicit stop. Idle callbacks must still own the timer.
+// generation == 0 is an explicit stop. Idle callbacks must still own the timer. After an
+// error nobody knows whether the container runs, so Docker has to say it.
 func (s *CodeContainerService) stopContainerLocked(ctx context.Context, generation uint64) error {
 	s.mu.Lock()
 	if generation != 0 && (generation != s.timerGeneration || s.activeSessions > 0) {
@@ -118,13 +96,20 @@ func (s *CodeContainerService) stopContainerLocked(ctx context.Context, generati
 		s.stopTimer.Stop()
 		s.stopTimer = nil
 	}
-	id, running := s.containerID, s.state == StateRunning
+	id, state := s.containerID, s.state
 	s.mu.Unlock()
-	if !running {
+	if state == StateStopped {
 		return nil
 	}
 	if id == "" {
-		id = codeContainerName
+		found, container, err := s.findContainerLocked(ctx)
+		if err != nil {
+			return err
+		}
+		if id = found; !container.State.Running {
+			s.setState(StateStopped)
+			return nil
+		}
 	}
 	if err := s.docker.ContainerAction(ctx, id, "stop"); err != nil {
 		return fmt.Errorf("stop code studio container: %w", err)

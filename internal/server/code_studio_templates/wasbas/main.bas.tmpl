@@ -1,0 +1,62 @@
+' {{title}}: draws a maze. Every SEED gives another one.
+
+Const SEED = 7
+Const COLUMNS = 24
+Const ROWS = 9
+
+' Rooms have odd numbers in both directions, the walls between them even ones.
+Dim isOpen(0 To 2 * COLUMNS, 0 To 2 * ROWS) As Boolean
+
+Randomize SEED
+OpenRoom 1, 1
+isOpen(1, 0) = True
+isOpen(2 * COLUMNS - 1, 2 * ROWS) = True
+DrawMaze
+
+' OpenRoom digs from a room into all neighbours that are still closed. It starts in
+' a random direction, which is what makes the way long and winding.
+Sub OpenRoom(x As Integer, y As Integer)
+    Dim start As Integer = CInt(Int(Rnd * 4))
+    Dim turn As Integer
+    isOpen(x, y) = True
+    For turn = start To start + 3
+        DigTowards x, y, turn Mod 4
+    Next
+End Sub
+
+Sub DigTowards(x As Integer, y As Integer, direction As Integer)
+    Dim stepX As Integer = 0
+    Dim stepY As Integer = 0
+    Select Case direction
+        Case 0
+            stepX = 1
+        Case 1
+            stepY = 1
+        Case 2
+            stepX = -1
+        Case 3
+            stepY = -1
+    End Select
+    If IsClosedRoom(x + 2 * stepX, y + 2 * stepY) Then
+        isOpen(x + stepX, y + stepY) = True
+        OpenRoom x + 2 * stepX, y + 2 * stepY
+    End If
+End Sub
+
+Function IsClosedRoom(x As Integer, y As Integer) As Boolean
+    If x < 1 Or x > 2 * COLUMNS Or y < 1 Or y > 2 * ROWS Then Return False
+    Return Not isOpen(x, y)
+End Function
+
+Sub DrawMaze()
+    Dim x As Integer
+    Dim y As Integer
+    Dim row As String
+    For y = 0 To 2 * ROWS
+        row = ""
+        For x = 0 To 2 * COLUMNS
+            If isOpen(x, y) Then row &= " " Else row &= "#"
+        Next
+        Print row
+    Next
+End Sub

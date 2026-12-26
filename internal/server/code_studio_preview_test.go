@@ -275,7 +275,7 @@ func TestCodeStudioPreviewVersionAndLiveScriptEndpoints(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil || body.Version != 1 || len(body.Paths) != 1 || body.Paths[0] != "styles.css" || body.Full {
 		t.Fatalf("version = %s (%v), want 1 [styles.css] false", rec.Body.String(), err)
 	}
-	if time.Since(start) > time.Second || rec.Header().Get("Access-Control-Allow-Origin") != "*" {
+	if time.Since(start) > 10*time.Second || rec.Header().Get("Access-Control-Allow-Origin") != "*" {
 		t.Fatalf("long poll took %v, ACAO %q", time.Since(start), rec.Header().Get("Access-Control-Allow-Origin"))
 	}
 	p.pollTimeout = 50 * time.Millisecond

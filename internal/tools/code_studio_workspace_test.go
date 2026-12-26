@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"path"
 	"slices"
 	"sort"
@@ -50,6 +51,8 @@ func TestCodeStudioWorkspacePathMapping(t *testing.T) {
 type fakeCodeStudioWorkspace struct {
 	files       map[string]string // virtual path -> content
 	search      []CodeStudioWorkspaceMatch
+	withheld    []string
+	more        bool
 	execOut     CodeStudioWorkspaceExecResult
 	execCmd     string
 	execCwd     string
@@ -83,8 +86,8 @@ func (w *fakeCodeStudioWorkspace) Write(_ context.Context, vpath string, content
 	w.files[vpath] = string(content)
 	return nil
 }
-func (w *fakeCodeStudioWorkspace) Search(context.Context, CodeStudioWorkspaceSearch) ([]CodeStudioWorkspaceMatch, bool, error) {
-	return w.search, false, nil
+func (w *fakeCodeStudioWorkspace) Search(context.Context, CodeStudioWorkspaceSearch) (CodeStudioWorkspaceFound, error) {
+	return CodeStudioWorkspaceFound{Matches: w.search, Withheld: w.withheld, WithheldMore: w.more}, nil
 }
 func (w *fakeCodeStudioWorkspace) Exec(_ context.Context, command, vcwd string, timeout time.Duration) (CodeStudioWorkspaceExecResult, error) {
 	w.execCmd, w.execCwd, w.execTimeout = command, vcwd, timeout
@@ -248,5 +251,38 @@ func TestCodeStudioWorkspaceToolRunCommandClampsAndCaps(t *testing.T) {
 	}
 	if payload, _ := exec.Event.Payload.(map[string]interface{}); payload["path"] != "" {
 		t.Fatalf("event payload = %#v", exec.Event.Payload)
+	}
+}
+
+func TestCodeStudioWorkspaceSearchSaysWhatItLeftOut(t *testing.T) {
+	p := useFakeCodeStudioProvider(t)
+	search := func() map[string]interface{} {
+		t.Helper()
+		res, _ := runCodeStudioWorkspaceTool(t, codeStudioWorkspaceTestConfig(), map[string]interface{}{"operation": "search", "workspace_id": "ws_test", "query": "x"})
+		if res.Status != "ok" {
+			t.Fatalf("search = %+v", res)
+		}
+		if matches, ok := res.Data["matches"].([]interface{}); !ok || len(matches) != 0 {
+			t.Errorf("matches = %#v, want an empty list", res.Data["matches"])
+		}
+		return res.Data
+	}
+	if data := search(); data["withheld_note"] != nil || data["withheld"] != nil {
+		t.Errorf("nothing was left out: %v", data)
+	}
+	for i := range 30 {
+		p.ws.withheld = append(p.ws.withheld, fmt.Sprintf("/workspace/%d/.env", i))
+	}
+	data := search()
+	names, _ := data["withheld"].([]interface{})
+	if data["withheld_count"] != float64(30) || len(names) != 20 || names[0] != "0/.env" || data["withheld_count_incomplete"] != nil {
+		t.Errorf("answer = %v", data)
+	}
+	if note, _ := data["withheld_note"].(string); !strings.Contains(note, "credentials") || !strings.Contains(note, "ask the user") {
+		t.Errorf("note = %q", note)
+	}
+	p.ws.withheld, p.ws.more = nil, true
+	if data := search(); data["withheld_count_incomplete"] != true || data["withheld_note"] == nil {
+		t.Errorf("answer without a complete list = %v", data)
 	}
 }

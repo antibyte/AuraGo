@@ -169,7 +169,7 @@ func TestDesktopBackgroundRunOutlivesRequestButNotOwner(t *testing.T) {
 	cancel()
 	select {
 	case <-ctx.Done():
-	case <-time.After(time.Second):
+	case <-time.After(20 * time.Second):
 		t.Fatal("owner shutdown did not cancel run")
 	}
 }

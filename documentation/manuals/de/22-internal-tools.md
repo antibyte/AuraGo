@@ -1738,6 +1738,8 @@ Jede Messung trägt einen Zeitstempel und einen `stale`-Indikator (älter als f�
 ### `code_studio_workspace`
 Liest, sucht, schreibt und patcht Dateien und führt Shell-Befehle in einem gespeicherten Code-Studio-SSH-Workspace aus (ein Ordner auf einem entfernten Host). Verwende ausschließlich die `workspace_id` aus dem Chat-Kontext; lokale Code-Studio-Dateien gehören zu `virtual_desktop_files`.
 
+Dateien, die Zugangsdaten enthalten können (`.env`, private Schlüssel, Anmeldungen von Programmen), werden nicht angezeigt und nicht durchsucht, und eine vorhandene wird nicht überschrieben. Bei einer Datei mit `KEY=value` nennt die Antwort die Variablen ohne ihre Werte. Dasselbe gilt für `virtual_desktop_files` während eines Chats in Code Studio. Es löscht eine solche Datei auch nicht, ebenso wenig einen Ordner, in dem eine liegt; ausgenommen sind Ordner, die ein Befehl wieder füllt, etwa `node_modules`. Du selbst kannst sie weiterhin löschen. Die anderen Datei-Tools kommen in einem solchen Chat nicht an die Dateien des Desktops. Shell-Befehle werden nicht gefiltert: Ein Agent, der Befehle ausführen darf, kann eine solche Datei weiterhin ausgeben.
+
 **Gate:** Das Schema gibt es nur mit aktiviertem Virtual Desktop (`virtual_desktop.enabled` + `virtual_desktop.allow_agent_control` + `tools.virtual_desktop.enabled`). Der Aufruf ist zusätzlich auf den Desktop-Chat eines Code-Studio-Fensters beschränkt, dessen SSH-Workspace der Server aufgelöst hat — Missionen, Flows, Kanäle, A2A und Co-Agents erreichen darüber nie einen entfernten Host.
 
 | Parameter | Typ | Beschreibung |

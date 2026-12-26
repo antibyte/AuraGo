@@ -59,6 +59,9 @@ type AgentActionEvent struct {
 	UpdatedAt     string   `json:"updated_at"`
 	StateHistory  []string `json:"state_history,omitempty"`
 
+	// Target is what the step works on. It is not in the audit log.
+	Target *AgentActionTarget `json:"target,omitempty"`
+
 	stateHistory  []string
 	messageSource string
 	toolCall      ToolCall
@@ -121,6 +124,7 @@ func (l *agentActionLedger) ProposeTool(turnID string, tc ToolCall) (AgentAction
 		ToolName:      toolName,
 		Operation:     operation,
 		Subject:       subject,
+		Target:        agentActionTarget(trackingTC),
 		State:         string(AgentActionStateProposed),
 		Status:        memory.AuditStatusRunning,
 		Summary:       fmt.Sprintf("%s proposed", toolName),

@@ -79,6 +79,19 @@ func sessionRequestActive(sessionID string) bool {
 	return lock != nil && lock.refs > 0
 }
 
+// activeSessionRequests names the sessions with this prefix that a request holds or waits for.
+func activeSessionRequests(prefix string) map[string]bool {
+	muSessionRequestLocks.Lock()
+	defer muSessionRequestLocks.Unlock()
+	active := map[string]bool{}
+	for id, lock := range sessionRequestLocks {
+		if lock != nil && lock.refs > 0 && strings.HasPrefix(id, prefix) {
+			active[id] = true
+		}
+	}
+	return active
+}
+
 func lockSessionRequestWithLogger(sessionID string, logger *slog.Logger) func() {
 	start := time.Now()
 	muSessionRequestLocks.Lock()

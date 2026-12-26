@@ -191,6 +191,7 @@ type Server struct {
 	lockdownLogOnce      sync.Once
 	webAuthn             webAuthnRuntime
 	previewGrants        previewGrantRegistry
+	codeStudioPorts      codeStudioPortRegistry
 	toolBridgeGrants     toolBridgeGrantRegistry
 	SIPConfigMu          sync.Mutex // serializes SIP snapshots, Vault mutations, and config publication
 	infraMu              sync.Mutex
@@ -371,12 +372,21 @@ type Server struct {
 	gameMakerSkillsReady      bool
 	DesktopMu                 sync.Mutex
 	desktopClosed             bool // shutdown closed Desktop storage; guarded by DesktopMu
+	desktopContainerEnds      desktop.ContainerEnds
 	desktopRuns               desktopRunRegistry
-	wasbasModelFetch          models.Fetcher // test seam for the WasBas model download; nil = public client
+	codeStudioWork            desktopRunRegistry                // see withCodeStudioWork
+	wasbasModelFetch          models.Fetcher                    // test seam for the WasBas model download; nil = public client
 	wasbasExportModel         func(name string) ([]byte, error) // test seam for WasBas backend exports; nil reads the model store
 	wasbasModels              wasbasModelStore
 	systemGuard               systemGuardRuntime
 	dockerTerminalRuns        desktopRunRegistry
+	codeStudioHistory         codeStudioHistoryRuntime
+	codeStudioRuns            codeStudioRunSlot      // run service of Code Studio; empty until first use (openCodeStudioRuns)
+	codeStudioAIRoutes        codeStudioAIRouteCache // model clients of the Code Studio AI routes, per config snapshot
+	codeStudioTools           codeStudioToolCache    // tools of the Code Studio workspaces, for five minutes
+	codeStudioDebug           codeStudioDAPSessions  // open debuggers of Code Studio
+	codeStudioContainerJobs   codeStudioContainerJobs
+	codeStudioCopies          codeStudioCopies // hidden folders of copies in the workspaces
 	storageRuns               desktopRunRegistry
 	retroNetOnce              sync.Once              // guards the lazy Retro-Net engine below
 	retroNetManager           *retronet.Manager      // lazy (see retroNet); tests pre-seed it
@@ -670,7 +680,7 @@ func (s *Server) replaceConfigSnapshot(cfg *config.Config) {
 		s.revokeDockerTerminals()
 	}
 	if previous != nil && (previous.FindIt != cfg.FindIt || previous.Directories.DataDir != cfg.Directories.DataDir) {
-		s.revokeDesktopRuns()
+		s.desktopRuns.revoke() // a FindIt command must not commit under the old policy
 	}
 	if previous != nil && (previous.LLMRouter.Enabled != cfg.LLMRouter.Enabled || previous.LLMRouter.DecisionsFallback != cfg.LLMRouter.DecisionsFallback) {
 		s.routingDecisionEpoch.Add(1)
@@ -735,7 +745,10 @@ func (s *Server) replaceConfigSnapshot(cfg *config.Config) {
 		s.revokeDesktopRuns()
 	}
 	if previous != nil && detectiveResearchAllowed(previous) && !detectiveResearchAllowed(cfg) {
-		s.revokeDesktopRuns()
+		s.desktopRuns.revoke() // research in progress
+	}
+	if previous != nil && previous.VirtualDesktop.CodeStudio.Enabled && !cfg.VirtualDesktop.CodeStudio.Enabled {
+		s.revokeDesktopRuns() // the agent of any Desktop chat can be at work in a workspace
 	}
 	if s.GameMaker != nil {
 		s.GameMaker.UpdatePolicy(gameMakerPolicy(cfg.GameMaker, cfg.VirtualDesktop.ReadOnly))
@@ -773,6 +786,9 @@ func (s *Server) replaceConfigSnapshot(cfg *config.Config) {
 	RegisterLLMSecrets(cfg, s.Vault)
 	s.Cfg = cfg
 	s.cfgSnapshot.Store(cfg)
+	if svc := s.desktopPolicyService.Load(); svc != nil { // after the snapshot, see getDesktopService
+		svc.FollowSettings(desktop.ConfigFromAuraConfig(cfg))
+	}
 	s.updateFormaPolicy(previous, cfg)
 	if s.EggHub != nil && !cfg.InvasionControl.Enabled {
 		s.EggHub.DisconnectAll()
@@ -1272,7 +1288,7 @@ func Start(opts StartOptions) error {
 	s.HeartbeatScheduler = heartbeat.New(cfg, logger, func(prompt string) {
 		correlationID := fmt.Sprintf("heartbeat_%d", time.Now().UTC().UnixNano())
 		started := time.Now()
-		if sessionRequestActive("default") || sessionRequestActive("virtual-desktop") {
+		if sessionRequestActive("default") || desktopChatActive() {
 			logger.Info("Heartbeat wake-up skipped because an interactive session is active")
 			recordHeartbeatAuditFinish(shortTermMem, correlationID, memory.AuditStatusWarning, "Heartbeat wake-up skipped", "Interactive session is active", time.Since(started))
 			return
@@ -2225,7 +2241,7 @@ func (s *Server) runHTTP(mux *http.ServeMux, ttsServer *http.Server, shutdownCh 
 	// Apply security headers (relaxed for HTTP, but still present).
 	// Gzip sits outside access logging so static UI assets compress for clients
 	// without wrapping WebSocket/SSE (those are skipped inside gzipMiddleware).
-	handler := trustedProxyMiddleware(s, previewHostMiddleware(s, desktopTicketMiddleware(panicRecoveryMiddleware(s.Logger, gzipMiddleware(accessLogMiddleware(s.accessLogger(), securityHeadersMiddleware(authMiddleware(s, mux), false, s.Cfg.Server.HTTPS.BehindProxy), s.Cfg.Server.HTTPS.BehindProxy))))))
+	handler := trustedProxyMiddleware(s, previewHostMiddleware(s, codeStudioPortMiddleware(s, desktopTicketMiddleware(panicRecoveryMiddleware(s.Logger, gzipMiddleware(accessLogMiddleware(s.accessLogger(), securityHeadersMiddleware(authMiddleware(s, mux), false, s.Cfg.Server.HTTPS.BehindProxy), s.Cfg.Server.HTTPS.BehindProxy)))))))
 
 	server := newAgentHTTPServer(addr, handler)
 
@@ -2235,7 +2251,7 @@ func (s *Server) runHTTP(mux *http.ServeMux, ttsServer *http.Server, shutdownCh 
 // runHTTPS starts the server with auto-TLS (Let's Encrypt)
 func (s *Server) runHTTPS(mux *http.ServeMux, ttsServer *http.Server, tlsCfg *TLSConfig, shutdownCh chan struct{}) error {
 	// Apply security headers (strict for HTTPS)
-	handler := trustedProxyMiddleware(s, previewHostMiddleware(s, desktopTicketMiddleware(panicRecoveryMiddleware(s.Logger, gzipMiddleware(accessLogMiddleware(s.accessLogger(), securityHeadersMiddleware(s.httpsTransitionMiddleware(authMiddleware(s, mux)), true, s.Cfg.Server.HTTPS.BehindProxy), s.Cfg.Server.HTTPS.BehindProxy))))))
+	handler := trustedProxyMiddleware(s, previewHostMiddleware(s, codeStudioPortMiddleware(s, desktopTicketMiddleware(panicRecoveryMiddleware(s.Logger, gzipMiddleware(accessLogMiddleware(s.accessLogger(), securityHeadersMiddleware(s.httpsTransitionMiddleware(authMiddleware(s, mux)), true, s.Cfg.Server.HTTPS.BehindProxy), s.Cfg.Server.HTTPS.BehindProxy)))))))
 
 	httpsServer, httpServer, err := SetupServers(tlsCfg, handler, s.Logger)
 	if err != nil {

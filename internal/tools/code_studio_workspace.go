@@ -35,6 +35,7 @@ const (
 	codeStudioWorkspaceOutputTail      = 32 << 10
 	codeStudioWorkspaceDefaultMatches  = 50
 	codeStudioWorkspaceMaxMatches      = 200
+	codeStudioWorkspaceWithheldNames   = 20
 )
 
 type CodeStudioWorkspaceInfo struct {
@@ -61,6 +62,16 @@ type CodeStudioWorkspaceMatch struct {
 	Preview string `json:"preview"`
 }
 
+// CodeStudioWorkspaceFound is the result of a search.
+type CodeStudioWorkspaceFound struct {
+	Matches   []CodeStudioWorkspaceMatch
+	Truncated bool
+	// Withheld are files and folders the search left out because they can hold
+	// credentials. WithheldMore says that there can be more of them.
+	Withheld     []string
+	WithheldMore bool
+}
+
 type CodeStudioWorkspaceExecResult struct {
 	ExitCode int
 	Output   string
@@ -72,13 +83,14 @@ type CodeStudioWorkspaceLimits struct {
 }
 
 // CodeStudioWorkspace is one saved SSH workspace. Paths are virtual
-// (/workspace/...); command runs `/bin/sh -c command` in vcwd.
+// (/workspace/...); command runs `/bin/sh -c command` in vcwd. Read, Write and Search keep
+// back files that can hold credentials; Exec cannot.
 type CodeStudioWorkspace interface {
 	Info() CodeStudioWorkspaceInfo
 	List(ctx context.Context, vdir string) ([]CodeStudioWorkspaceEntry, error)
 	Read(ctx context.Context, vpath string, max int64) ([]byte, error)
 	Write(ctx context.Context, vpath string, content []byte) error
-	Search(ctx context.Context, opts CodeStudioWorkspaceSearch) ([]CodeStudioWorkspaceMatch, bool, error)
+	Search(ctx context.Context, opts CodeStudioWorkspaceSearch) (CodeStudioWorkspaceFound, error)
 	Exec(ctx context.Context, command, vcwd string, timeout time.Duration) (CodeStudioWorkspaceExecResult, error)
 }
 
@@ -188,6 +200,9 @@ func ExecuteCodeStudioWorkspace(ctx context.Context, cfg *config.Config, args ma
 	op := strings.ToLower(virtualDesktopString(args, "operation"))
 	if !codeStudioWorkspaceOperations[op] {
 		return codeStudioWorkspaceFail(fmt.Sprintf("unsupported operation %q; use list_files, read_file, read_file_excerpt, search, write_file, patch_file or run_command", op))
+	}
+	if codeStudioWorkspaceMutations[op] && desktop.IsReadOnly(ctx) {
+		return codeStudioWorkspaceFail(desktop.ErrReadOnlyContext.Error())
 	}
 	limits := provider.Limits()
 	if codeStudioWorkspaceMutations[op] && (cfg.VirtualDesktop.ReadOnly || limits.ReadOnly) {
@@ -323,7 +338,7 @@ func (c codeStudioWorkspaceCall) search() VirtualDesktopExecution {
 	if err != nil {
 		return codeStudioWorkspaceFail(err.Error())
 	}
-	matches, truncated, err := c.ws.Search(c.ctx, CodeStudioWorkspaceSearch{
+	found, err := c.ws.Search(c.ctx, CodeStudioWorkspaceSearch{
 		Query: query, Path: vdir,
 		CaseSensitive: virtualDesktopBool(c.args, "case_sensitive"), Regex: virtualDesktopBool(c.args, "regex"), WholeWord: virtualDesktopBool(c.args, "whole_word"),
 		Include: virtualDesktopString(c.args, "include"), Exclude: virtualDesktopString(c.args, "exclude"),
@@ -338,15 +353,29 @@ func (c codeStudioWorkspaceCall) search() VirtualDesktopExecution {
 	if limit > codeStudioWorkspaceMaxMatches {
 		limit = codeStudioWorkspaceMaxMatches
 	}
+	matches, truncated := append([]CodeStudioWorkspaceMatch{}, found.Matches...), found.Truncated
 	if len(matches) > limit {
 		matches, truncated = matches[:limit], true
 	}
 	for i := range matches {
 		matches[i].Path = codeStudioWorkspaceRel(matches[i].Path)
 	}
-	return virtualDesktopJSON("ok", "workspace searched", map[string]interface{}{
+	payload := map[string]interface{}{
 		"workspace_id": c.id, "query": query, "path": codeStudioWorkspaceRel(vdir), "match_count": len(matches), "matches": matches, "truncated": truncated,
-	}, nil)
+	}
+	if len(found.Withheld) > 0 || found.WithheldMore {
+		payload["withheld_note"] = "These files can hold credentials, so they were left out, whether or not they match. If what you look for could be in one of them, ask the user."
+		payload["withheld_count"] = len(found.Withheld)
+		if found.WithheldMore {
+			payload["withheld_count_incomplete"] = true
+		}
+		names := []string{}
+		for _, vpath := range found.Withheld[:min(len(found.Withheld), codeStudioWorkspaceWithheldNames)] {
+			names = append(names, codeStudioWorkspaceRel(vpath))
+		}
+		payload["withheld"] = names
+	}
+	return virtualDesktopJSON("ok", "workspace searched", payload, nil)
 }
 
 func (c codeStudioWorkspaceCall) writeFile() VirtualDesktopExecution {

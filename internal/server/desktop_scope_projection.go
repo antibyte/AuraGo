@@ -42,6 +42,10 @@ func filterDesktopEvent(s *Server, r *http.Request, event desktop.Event) (deskto
 	if event.Type == "desktop_policy" {
 		return event, true
 	}
+	if run, ok := event.Payload.(codeStudioRunEvent); ok {
+		// Runs of the container belong to desktop:read, those on SSH hosts to desktop:admin.
+		return event, run.Workspace == codeStudioLocalWorkspaceID
+	}
 	if event.Type != "desktop_changed" {
 		return desktop.Event{}, false
 	}

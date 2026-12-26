@@ -12,6 +12,8 @@ type config struct {
 	synchronous           string
 	corruptionRecovery    bool
 	recoveryLogger        *slog.Logger
+	ownedFile             bool     // see WithOwnedRecovery
+	companions            []string // see WithOwnedRecovery
 	immediateTransactions bool
 }
 
@@ -75,6 +77,20 @@ func WithCorruptionRecovery(logger *slog.Logger) Option {
 		if logger != nil {
 			c.corruptionRecovery = true
 			c.recoveryLogger = logger
+		}
+	}
+}
+
+// WithOwnedRecovery is WithCorruptionRecovery for a database whose folder belongs to one
+// store alone. There a file that is no database at all (SQLite error 26) can only be a
+// damaged one. companions are files or folders beside the database that are of no use
+// without it: they move into the same quarantine, before the database does, so that a
+// fresh database never meets them.
+func WithOwnedRecovery(logger *slog.Logger, companions ...string) Option {
+	return func(c *config) {
+		if logger != nil {
+			WithCorruptionRecovery(logger)(c)
+			c.ownedFile, c.companions = true, companions
 		}
 	}
 }

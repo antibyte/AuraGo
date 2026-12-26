@@ -6,10 +6,8 @@ import (
 	"encoding/base64"
 	"encoding/binary"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
-	"mime/multipart"
 	"net/http"
 	"net/url"
 	pathpkg "path"
@@ -19,6 +17,7 @@ import (
 	"time"
 	"unicode"
 
+	"aurago/internal/codehistory"
 	"aurago/internal/desktop"
 	"aurago/internal/tools"
 
@@ -30,6 +29,7 @@ const (
 	codeStudioMaxExecTime       = 300 * time.Second
 	codeStudioMaxUploadSize     = int64(50 * 1024 * 1024)
 	codeStudioSearchResultLimit = 200
+	codeStudioSearchMaxLimit    = 2000
 )
 
 type codeStudioDockerAPI interface {
@@ -58,6 +58,15 @@ type codeStudioSearchOptions struct {
 	WholeWord     bool
 	Include       string
 	Exclude       string
+	Limit         int  // results at most, 0 = codeStudioSearchResultLimit
+	Git           bool // tracked and new files only, without ignored ones
+}
+
+func (options codeStudioSearchOptions) limit() int {
+	if options.Limit <= 0 {
+		return codeStudioSearchResultLimit
+	}
+	return min(options.Limit, codeStudioSearchMaxLimit)
 }
 
 type codeStudioSearchResult struct {
@@ -82,37 +91,80 @@ func newCodeStudioHandlers(s *Server) codeStudioHandlers {
 
 func registerCodeStudioRoutes(mux *http.ServeMux, s *Server) {
 	handlers := newCodeStudioHandlers(s)
-	mux.HandleFunc("/api/code-studio/status", handlers.handleStatus)
-	mux.HandleFunc("/api/code-studio/files", handlers.handleFiles)
-	mux.HandleFunc("/api/code-studio/file", handlers.handleFile)
-	mux.HandleFunc("/api/code-studio/directory", handlers.handleDirectory)
-	mux.HandleFunc("/api/code-studio/upload", handlers.handleUpload)
-	mux.HandleFunc("/api/code-studio/download", handlers.handleDownload)
-	mux.HandleFunc("/api/code-studio/exec", handlers.handleExec)
-	mux.HandleFunc("/api/code-studio/search", handlers.handleSearch)
+	mux.HandleFunc("/api/code-studio/status", codeStudioRoute(handlers.handleStatus))
+	mux.HandleFunc("/api/code-studio/files", codeStudioRoute(handlers.handleFiles))
+	mux.HandleFunc("/api/code-studio/files/list", codeStudioLongReading(handlers.handleFileList))
+	mux.HandleFunc("/api/code-studio/file/copy", codeStudioRoute(handlers.handleFileCopy))
+	mux.HandleFunc("/api/code-studio/file", codeStudioRoute(handlers.handleFile))
+	mux.HandleFunc("/api/code-studio/directory", codeStudioRoute(handlers.handleDirectory))
+	mux.HandleFunc("/api/code-studio/upload", codeStudioRoute(handlers.handleUpload))
+	mux.HandleFunc("/api/code-studio/download", codeStudioLongReading(handlers.handleDownload))
+	mux.HandleFunc("/api/code-studio/exec", codeStudioRoute(handlers.handleExec))
+	mux.HandleFunc("/api/code-studio/search", codeStudioRoute(handlers.handleSearch))
 	mux.HandleFunc("/api/code-studio/terminal", handlers.handleTerminal)
 	mux.HandleFunc("/api/code-studio/lsp", handlers.handleLSP)
-	mux.HandleFunc("/api/code-studio/git/status", handlers.handleGitStatus)
-	mux.HandleFunc("/api/code-studio/git/diff", handlers.handleGitDiff)
-	mux.HandleFunc("/api/code-studio/git/hunk", handlers.handleGitHunk)
-	mux.HandleFunc("/api/code-studio/git/sync", handlers.handleGitSync)
-	mux.HandleFunc("/api/code-studio/git/stash", handlers.handleGitStash)
-	mux.HandleFunc("/api/code-studio/git/commit", handlers.handleGitCommit)
-	mux.HandleFunc("/api/code-studio/git/branch", handlers.handleGitBranch)
-	mux.HandleFunc("/api/code-studio/git/identity", handlers.handleGitIdentity)
-	mux.HandleFunc("/api/code-studio/git/log", handlers.handleGitLog)
-	mux.HandleFunc("/api/code-studio/git/stage", handlers.handleGitStage)
-	mux.HandleFunc("/api/code-studio/git/unstage", handlers.handleGitUnstage)
-	mux.HandleFunc("/api/code-studio/git/discard", handlers.handleGitDiscard)
-	mux.HandleFunc("/api/code-studio/git/init", handlers.handleGitInit)
-	mux.HandleFunc("/api/code-studio/git/show", handlers.handleGitShow)
-	mux.HandleFunc("/api/code-studio/git/blame", handlers.handleGitBlame)
+	mux.HandleFunc("/api/code-studio/git/status", codeStudioRoute(handlers.handleGitStatus))
+	mux.HandleFunc("/api/code-studio/git/programs", codeStudioRoute(handlers.handleGitPrograms))
+	mux.HandleFunc("/api/code-studio/git/diff", codeStudioRoute(handlers.handleGitDiff))
+	mux.HandleFunc("/api/code-studio/git/sync", codeStudioRoute(handlers.handleGitSync))
+	mux.HandleFunc("/api/code-studio/git/operation", codeStudioRoute(handlers.handleGitOperation))
+	mux.HandleFunc("/api/code-studio/git/checkout", codeStudioRoute(handlers.handleGitCheckout))
+	mux.HandleFunc("/api/code-studio/git/fetch", codeStudioRoute(handlers.handleGitFetch))
+	mux.HandleFunc("/api/code-studio/git/stash", codeStudioRoute(handlers.handleGitStash))
+	mux.HandleFunc("/api/code-studio/git/commit", codeStudioRoute(handlers.handleGitCommit))
+	mux.HandleFunc("/api/code-studio/git/branch", codeStudioRoute(handlers.handleGitBranch))
+	mux.HandleFunc("/api/code-studio/git/identity", codeStudioRoute(handlers.handleGitIdentity))
+	mux.HandleFunc("/api/code-studio/git/log", codeStudioRoute(handlers.handleGitLog))
+	mux.HandleFunc("/api/code-studio/git/stage", codeStudioRoute(handlers.handleGitStage))
+	mux.HandleFunc("/api/code-studio/git/unstage", codeStudioRoute(handlers.handleGitUnstage))
+	mux.HandleFunc("/api/code-studio/git/discard", codeStudioRoute(handlers.handleGitDiscard))
+	mux.HandleFunc("/api/code-studio/git/init", codeStudioRoute(handlers.handleGitInit))
+	mux.HandleFunc("/api/code-studio/git/show", codeStudioRoute(handlers.handleGitShow))
+	mux.HandleFunc("/api/code-studio/git/blame", codeStudioRoute(handlers.handleGitBlame))
+	mux.HandleFunc("/api/code-studio/git/graph", codeStudioRoute(handlers.handleGitGraph))
+	mux.HandleFunc("/api/code-studio/git/file", codeStudioRoute(handlers.handleGitFile))
+	mux.HandleFunc("/api/code-studio/git/stage-content", codeStudioRoute(handlers.handleGitStageContent))
+	mux.HandleFunc("/api/code-studio/git/undo-commit", codeStudioRoute(handlers.handleGitUndoCommit))
+	mux.HandleFunc("/api/code-studio/git/remote", codeStudioRoute(handlers.handleGitRemote))
+	mux.HandleFunc("/api/code-studio/git/tag", codeStudioRoute(handlers.handleGitTag))
+	mux.HandleFunc("/api/code-studio/git/resolve", codeStudioRoute(handlers.handleGitResolve))
+	mux.HandleFunc("/api/code-studio/git/repositories", codeStudioRoute(handlers.handleGitRepositories))
+	mux.HandleFunc("/api/code-studio/ai/complete", codeStudioRoute(handlers.handleAIComplete))
+	mux.HandleFunc("/api/code-studio/ai/edit", codeStudioRoute(handlers.handleAIEdit))
+	mux.HandleFunc("/api/code-studio/ai/commit-message", codeStudioRoute(handlers.handleAICommitMessage))
+	mux.HandleFunc("/api/code-studio/ai/review", codeStudioRoute(handlers.handleAIReview))
+	mux.HandleFunc("/api/code-studio/ai/pull-request", codeStudioRoute(handlers.handleAIPullRequest))
+	mux.HandleFunc("/api/code-studio/drafts/key", codeStudioRoute(handlers.handleDraftsKey))
+	mux.HandleFunc("/api/code-studio/runs", codeStudioRoute(handlers.handleRuns))
+	mux.HandleFunc("/api/code-studio/runs/{id}", codeStudioRoute(handlers.handleRun))
+	mux.HandleFunc("/api/code-studio/runs/{id}/stop", codeStudioRoute(handlers.handleRunStop))
+	mux.HandleFunc("/api/code-studio/runs/{id}/stream", handlers.handleRunStream)
+	mux.HandleFunc("/api/code-studio/ports", codeStudioRoute(handlers.handlePorts))
+	mux.HandleFunc("/api/code-studio/ports/{port}/open", codeStudioRoute(handlers.handlePortOpen))
+	mux.HandleFunc("/api/code-studio/dap", handlers.handleDAP)
+	mux.HandleFunc("/api/code-studio/debug/source", codeStudioRoute(handlers.handleDebugSource))
+	mux.HandleFunc("/api/code-studio/tools", codeStudioRoute(handlers.handleTools))
+	mux.HandleFunc("/api/code-studio/start", codeStudioRoute(handlers.handleStart))
+	mux.HandleFunc("/api/code-studio/container/update", codeStudioRoute(handlers.handleContainerUpdate))
+	mux.HandleFunc("/api/code-studio/projects", codeStudioRoute(handlers.handleProjects))
+	mux.HandleFunc("/api/code-studio/projects/publish", codeStudioRoute(handlers.handlePublishProject))
+	mux.HandleFunc("/api/code-studio/clone", codeStudioRoute(handlers.handleClone))
+	mux.HandleFunc("/api/code-studio/history", codeStudioRoute(handlers.handleHistory))
+	mux.HandleFunc("/api/code-studio/history/{id}", codeStudioRoute(handlers.handleHistoryVersion))
+	mux.HandleFunc("/api/code-studio/history/restore", codeStudioRoute(handlers.handleHistoryRestore))
+	mux.HandleFunc("/api/code-studio/checkpoints", codeStudioRoute(handlers.handleCheckpoints))
+	mux.HandleFunc("/api/code-studio/checkpoints/{id}", codeStudioRoute(handlers.handleCheckpoint))
+	mux.HandleFunc("/api/code-studio/checkpoints/{id}/restore", codeStudioRoute(handlers.handleCheckpointRestore))
+	mux.HandleFunc("/api/code-studio/conversations", codeStudioRoute(handlers.handleConversations))
+	mux.HandleFunc("/api/code-studio/conversations/{id}", codeStudioRoute(handlers.handleConversation))
 	registerCodeStudioPreviewRoutes(mux, handlers) // HTML preview (token route is auth-exempt, see authBypassSubtrees)
 	registerCodeStudioWorkspaceRoutes(mux, handlers)
 	tools.SetCodeStudioWorkspaceProvider(codeStudioAgentWorkspaces{s: s}) // agent tool code_studio_workspace (SSH workspaces)
 }
 
-func (h *codeStudioHandlers) codeContainer(ctx context.Context, start bool) (*desktop.CodeContainerService, string, error) {
+// codeContainer returns the container and its ID as get finds it, which is one of the
+// methods ContainerID, OpenContainer and EnsureContainer.
+func (h *codeStudioHandlers) codeContainer(ctx context.Context, get func(*desktop.CodeContainerService, context.Context) (string, error)) (*desktop.CodeContainerService, string, error) {
 	svc, _, err := h.server.getDesktopService(ctx)
 	if err != nil {
 		return nil, "", err
@@ -126,12 +178,7 @@ func (h *codeStudioHandlers) codeContainer(ctx context.Context, start bool) (*de
 	if container == nil {
 		return nil, "", fmt.Errorf("code studio container service is not available")
 	}
-	var containerID string
-	if start {
-		containerID, err = container.EnsureContainer(ctx)
-	} else {
-		containerID, err = container.ContainerID(ctx)
-	}
+	containerID, err := get(container, ctx)
 	if err != nil {
 		return nil, "", err
 	}
@@ -139,21 +186,24 @@ func (h *codeStudioHandlers) codeContainer(ctx context.Context, start bool) (*de
 }
 
 func (h codeStudioHandlers) handleStatus(w http.ResponseWriter, r *http.Request) {
-	if !h.requirePermission(w, r, desktopScopeRead) {
+	if !requireDesktopPermission(h.server, w, r, desktopScopeRead) { // also answers when Code Studio is off
 		return
 	}
 	if r.Method != http.MethodGet {
-		jsonError(w, "Method not allowed", http.StatusMethodNotAllowed)
+		refuseCodeStudioMethod(w)
 		return
 	}
 	svc, _, err := h.server.getDesktopService(r.Context())
 	if err != nil {
-		jsonError(w, err.Error(), http.StatusServiceUnavailable)
+		writeCodeStudioBackendError(w, codeStudioUnavailableError{err})
 		return
 	}
-	status := svc.CodeContainer().Status(r.Context())
+	container := svc.CodeContainer()
+	status := container.Status(r.Context())
 	status.ReadOnly = svc.Config().ReadOnly
-	writeJSON(w, map[string]interface{}{"status": "ok", "code_studio": status})
+	writeJSON(w, map[string]interface{}{"status": "ok", "code_studio": status, "ai": h.codeStudioAIState(r.Context()),
+		"start": h.server.codeStudioContainerJobs.get(codeStudioJobStart), "update": h.server.codeStudioContainerJobs.get(codeStudioJobUpdate),
+		"update_available": container.UpdateAvailable(r.Context(), status)})
 }
 
 func (h codeStudioHandlers) handleFiles(w http.ResponseWriter, r *http.Request) {
@@ -161,12 +211,11 @@ func (h codeStudioHandlers) handleFiles(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	if r.Method != http.MethodGet {
-		jsonError(w, "Method not allowed", http.StatusMethodNotAllowed)
+		refuseCodeStudioMethod(w)
 		return
 	}
-	path, err := sanitizeCodeStudioPath(r.URL.Query().Get("path"))
-	if err != nil {
-		jsonError(w, err.Error(), http.StatusBadRequest)
+	path, ok := codeStudioPath(w, r.URL.Query().Get("path"))
+	if !ok {
 		return
 	}
 	b, err := h.backendFor(r)
@@ -196,14 +245,13 @@ func (h codeStudioHandlers) handleFile(w http.ResponseWriter, r *http.Request) {
 	case http.MethodDelete:
 		h.handleDeleteFile(w, r)
 	default:
-		jsonError(w, "Method not allowed", http.StatusMethodNotAllowed)
+		refuseCodeStudioMethod(w)
 	}
 }
 
 func (h codeStudioHandlers) handleReadFile(w http.ResponseWriter, r *http.Request) {
-	path, err := sanitizeCodeStudioPath(r.URL.Query().Get("path"))
-	if err != nil {
-		jsonError(w, err.Error(), http.StatusBadRequest)
+	path, ok := codeStudioPath(w, r.URL.Query().Get("path"))
+	if !ok {
 		return
 	}
 	b, err := h.backendFor(r)
@@ -213,11 +261,11 @@ func (h codeStudioHandlers) handleReadFile(w http.ResponseWriter, r *http.Reques
 	}
 	probed, probeErr := b.Probe(r.Context(), path)
 	if probeErr != nil {
-		writeCodeStudioProbeError(w, probeErr)
+		writeCodeStudioOpError(w, probeErr)
 		return
 	}
 	if probed.Size > h.maxFileSizeBytes() {
-		jsonError(w, "file exceeds configured maximum size", http.StatusRequestEntityTooLarge)
+		h.writeFileTooLarge(w, probed.Size)
 		return
 	}
 	content, err := b.Read(r.Context(), probed.Path, h.maxFileSizeBytes())
@@ -225,10 +273,17 @@ func (h codeStudioHandlers) handleReadFile(w http.ResponseWriter, r *http.Reques
 		writeCodeStudioOpError(w, err)
 		return
 	}
+	text, isBinary := string(content), codehistory.IsBinary(content)
+	if isBinary {
+		text = "" // JSON would replace the bytes that are not text, and saving would destroy the file
+	}
 	writeJSON(w, map[string]interface{}{
 		"status":  "ok",
 		"path":    probed.Path,
-		"content": string(content),
+		"content": text,
+		"binary":  isBinary,
+		"size":    len(content),
+		"sha":     codehistory.SHA256(content),
 		"entry": codeStudioFileEntry{
 			Name:     pathpkg.Base(probed.Path),
 			Path:     probed.Path,
@@ -239,88 +294,22 @@ func (h codeStudioHandlers) handleReadFile(w http.ResponseWriter, r *http.Reques
 	})
 }
 
-func (h codeStudioHandlers) handleWriteFile(w http.ResponseWriter, r *http.Request) {
-	if h.rejectReadOnly(w) {
-		return
-	}
-	var body struct {
-		Path       string `json:"path"`
-		Content    string `json:"content"`
-		CreateOnly bool   `json:"create_only"`
-	}
-	r.Body = http.MaxBytesReader(w, r.Body, h.maxFileSizeBytes()*6+4096)
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-		jsonError(w, "Invalid JSON", http.StatusBadRequest)
-		return
-	}
-	path, err := sanitizeCodeStudioPath(firstNonEmpty(body.Path, r.URL.Query().Get("path")))
-	if err != nil {
-		jsonError(w, err.Error(), http.StatusBadRequest)
-		return
-	}
-	if int64(len(body.Content)) > h.maxFileSizeBytes() {
-		jsonError(w, "file exceeds configured maximum size", http.StatusRequestEntityTooLarge)
-		return
-	}
-	b, err := h.backendFor(r)
-	if err != nil {
-		writeCodeStudioBackendError(w, err)
-		return
-	}
-	if err := b.Write(r.Context(), path, []byte(body.Content), body.CreateOnly); err != nil {
-		writeCodeStudioOpError(w, err)
-		return
-	}
-	h.notifyWorkspaceChange(b.Info().ID, path)
-	writeJSON(w, map[string]interface{}{"status": "ok", "path": path})
-}
-
-func (h codeStudioHandlers) handleMoveFile(w http.ResponseWriter, r *http.Request) {
-	if h.rejectReadOnly(w) {
-		return
-	}
-	var body struct {
-		OldPath string `json:"old_path"`
-		NewPath string `json:"new_path"`
-	}
-	if err := decodeJSONRequest(w, r, &body, h.server); err != nil {
-		jsonError(w, "Invalid JSON", jsonDecodeStatus(err))
-		return
-	}
-	oldPath, err := sanitizeCodeStudioPath(body.OldPath)
-	if err != nil {
-		jsonError(w, err.Error(), http.StatusBadRequest)
-		return
-	}
-	newPath, err := sanitizeCodeStudioPath(body.NewPath)
-	if err != nil {
-		jsonError(w, err.Error(), http.StatusBadRequest)
-		return
-	}
-	b, err := h.backendFor(r)
-	if err != nil {
-		writeCodeStudioBackendError(w, err)
-		return
-	}
-	if err := b.Move(r.Context(), oldPath, newPath); err != nil {
-		writeCodeStudioOpError(w, err)
-		return
-	}
-	h.notifyWorkspaceChange(b.Info().ID, oldPath, newPath)
-	writeJSON(w, map[string]interface{}{"status": "ok", "old_path": oldPath, "new_path": newPath})
+// writeFileTooLarge answers with the sizes, so that the page can offer a download.
+func (h codeStudioHandlers) writeFileTooLarge(w http.ResponseWriter, size int64) {
+	writeCodeStudioCoded(w, http.StatusRequestEntityTooLarge, map[string]any{"error": "file exceeds configured maximum size",
+		"code": "file_too_large", "size": size, "limit": h.maxFileSizeBytes()})
 }
 
 func (h codeStudioHandlers) handleDeleteFile(w http.ResponseWriter, r *http.Request) {
 	if h.rejectReadOnly(w) {
 		return
 	}
-	path, err := sanitizeCodeStudioPath(r.URL.Query().Get("path"))
-	if err != nil {
-		jsonError(w, err.Error(), http.StatusBadRequest)
+	path, ok := codeStudioPath(w, r.URL.Query().Get("path"))
+	if !ok {
 		return
 	}
 	if path == codeStudioWorkspaceRoot {
-		jsonError(w, "cannot delete workspace root", http.StatusBadRequest)
+		refuseCodeStudio(w, http.StatusBadRequest, "invalid_path", "The workspace itself cannot be deleted.")
 		return
 	}
 	b, err := h.backendFor(r)
@@ -328,12 +317,12 @@ func (h codeStudioHandlers) handleDeleteFile(w http.ResponseWriter, r *http.Requ
 		writeCodeStudioBackendError(w, err)
 		return
 	}
-	if err := b.Delete(r.Context(), path); err != nil {
+	kept, err := h.removeCodeStudioPath(r.Context(), b, path)
+	if err != nil {
 		writeCodeStudioOpError(w, err)
 		return
 	}
-	h.notifyWorkspaceChange(b.Info().ID, path)
-	writeJSON(w, map[string]interface{}{"status": "ok", "path": path})
+	writeJSON(w, kept.in(map[string]any{"status": "ok", "path": path}))
 }
 
 func (h codeStudioHandlers) handleDirectory(w http.ResponseWriter, r *http.Request) {
@@ -344,19 +333,17 @@ func (h codeStudioHandlers) handleDirectory(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	if r.Method != http.MethodPost {
-		jsonError(w, "Method not allowed", http.StatusMethodNotAllowed)
+		refuseCodeStudioMethod(w)
 		return
 	}
 	var body struct {
 		Path string `json:"path"`
 	}
-	if err := decodeJSONRequest(w, r, &body, h.server); err != nil {
-		jsonError(w, "Invalid JSON", jsonDecodeStatus(err))
+	if !h.codeStudioBody(w, r, &body) {
 		return
 	}
-	path, err := sanitizeCodeStudioPath(body.Path)
-	if err != nil {
-		jsonError(w, err.Error(), http.StatusBadRequest)
+	path, ok := codeStudioPath(w, body.Path)
+	if !ok {
 		return
 	}
 	b, err := h.backendFor(r)
@@ -372,115 +359,6 @@ func (h codeStudioHandlers) handleDirectory(w http.ResponseWriter, r *http.Reque
 	writeJSON(w, map[string]interface{}{"status": "ok", "path": path})
 }
 
-func (h codeStudioHandlers) handleUpload(w http.ResponseWriter, r *http.Request) {
-	if !h.requirePermission(w, r, desktopScopeWrite) {
-		return
-	}
-	if h.rejectReadOnly(w) {
-		return
-	}
-	if r.Method != http.MethodPost {
-		jsonError(w, "Method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
-	limit := h.maxFileSizeBytes()
-	if limit > codeStudioMaxUploadSize {
-		limit = codeStudioMaxUploadSize
-	}
-	r.Body = http.MaxBytesReader(w, r.Body, limit+(1<<20))
-	if err := r.ParseMultipartForm(1 << 20); err != nil {
-		jsonError(w, "Invalid upload", http.StatusBadRequest)
-		return
-	}
-	defer r.MultipartForm.RemoveAll()
-	destDir, err := sanitizeCodeStudioPath(r.FormValue("path"))
-	if err != nil {
-		jsonError(w, err.Error(), http.StatusBadRequest)
-		return
-	}
-	file, header, err := r.FormFile("file")
-	if err != nil {
-		jsonError(w, "file is required", http.StatusBadRequest)
-		return
-	}
-	defer file.Close()
-	h.writeUploadedFile(w, r, destDir, file, header)
-}
-
-func (h codeStudioHandlers) writeUploadedFile(w http.ResponseWriter, r *http.Request, destDir string, file multipart.File, header *multipart.FileHeader) {
-	if header == nil || strings.TrimSpace(header.Filename) == "" {
-		jsonError(w, "filename is required", http.StatusBadRequest)
-		return
-	}
-	name := pathpkg.Base(strings.ReplaceAll(header.Filename, "\\", "/"))
-	path, err := sanitizeCodeStudioPath(pathpkg.Join(destDir, name))
-	if err != nil {
-		jsonError(w, err.Error(), http.StatusBadRequest)
-		return
-	}
-	var buf bytes.Buffer
-	limit := h.maxFileSizeBytes()
-	if limit > codeStudioMaxUploadSize {
-		limit = codeStudioMaxUploadSize
-	}
-	if _, err := io.CopyN(&buf, file, limit+1); err != nil && err != io.EOF {
-		jsonError(w, "Failed to read upload", http.StatusBadRequest)
-		return
-	}
-	if int64(buf.Len()) > limit {
-		jsonError(w, "file exceeds configured maximum size", http.StatusRequestEntityTooLarge)
-		return
-	}
-	b, err := h.backendFor(r)
-	if err != nil {
-		writeCodeStudioBackendError(w, err)
-		return
-	}
-	if err := b.Write(r.Context(), path, buf.Bytes(), false); err != nil {
-		writeCodeStudioOpError(w, err)
-		return
-	}
-	h.notifyWorkspaceChange(b.Info().ID, path)
-	writeJSON(w, map[string]interface{}{"status": "ok", "path": path})
-}
-
-func (h codeStudioHandlers) handleDownload(w http.ResponseWriter, r *http.Request) {
-	if !h.requirePermission(w, r, desktopScopeRead) {
-		return
-	}
-	if r.Method != http.MethodGet {
-		jsonError(w, "Method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
-	path, err := sanitizeCodeStudioPath(r.URL.Query().Get("path"))
-	if err != nil {
-		jsonError(w, err.Error(), http.StatusBadRequest)
-		return
-	}
-	b, err := h.backendFor(r)
-	if err != nil {
-		writeCodeStudioBackendError(w, err)
-		return
-	}
-	probed, probeErr := b.Probe(r.Context(), path)
-	if probeErr != nil {
-		writeCodeStudioProbeError(w, probeErr)
-		return
-	}
-	if probed.Size > h.maxFileSizeBytes() {
-		jsonError(w, "file exceeds configured maximum size", http.StatusRequestEntityTooLarge)
-		return
-	}
-	content, err := b.Read(r.Context(), probed.Path, h.maxFileSizeBytes())
-	if err != nil {
-		writeCodeStudioOpError(w, err)
-		return
-	}
-	w.Header().Set("Content-Type", "application/octet-stream")
-	w.Header().Set("Content-Disposition", "attachment; filename="+strconv.Quote(pathpkg.Base(probed.Path)))
-	_, _ = w.Write(content)
-}
-
 func (h codeStudioHandlers) handleExec(w http.ResponseWriter, r *http.Request) {
 	if !h.requirePermission(w, r, desktopScopeWrite) {
 		return
@@ -489,7 +367,7 @@ func (h codeStudioHandlers) handleExec(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if r.Method != http.MethodPost {
-		jsonError(w, "Method not allowed", http.StatusMethodNotAllowed)
+		refuseCodeStudioMethod(w)
 		return
 	}
 	var body struct {
@@ -499,18 +377,17 @@ func (h codeStudioHandlers) handleExec(w http.ResponseWriter, r *http.Request) {
 		TimeoutSec int      `json:"timeout_seconds"`
 		Stdin      *string  `json:"stdin"`
 	}
-	if err := decodeJSONRequest(w, r, &body, h.server); err != nil {
-		jsonError(w, "Invalid JSON", jsonDecodeStatus(err))
+	if !h.codeStudioBody(w, r, &body) {
 		return
 	}
 	// A stdin payload is a whole file (Format Document), so it shares the configured file size cap.
 	if body.Stdin != nil && int64(len(*body.Stdin)) > h.maxFileSizeBytes() {
-		jsonError(w, "stdin exceeds configured maximum size", http.StatusRequestEntityTooLarge)
+		h.writeFileTooLarge(w, int64(len(*body.Stdin)))
 		return
 	}
 	argv, vcwd, err := codeStudioExecArgv(body.Command, body.Args, body.CWD)
 	if err != nil {
-		jsonError(w, err.Error(), http.StatusBadRequest)
+		writeCodeStudioOpError(w, err)
 		return
 	}
 	timeout := normalizeCodeStudioExecTimeout(body.TimeoutSec)
@@ -523,7 +400,7 @@ func (h codeStudioHandlers) handleExec(w http.ResponseWriter, r *http.Request) {
 	if body.Stdin != nil {
 		stdin = append(make([]byte, 0, len(*body.Stdin)), *body.Stdin...) // non-nil even when empty
 	}
-	result, err := b.Exec(r.Context(), argv, vcwd, stdin, timeout)
+	result, err := execCodeStudioOwned(r.Context(), b, argv, vcwd, stdin, timeout)
 	if err != nil {
 		writeCodeStudioOpError(w, err)
 		return
@@ -537,25 +414,39 @@ func (h codeStudioHandlers) handleSearch(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	if r.Method != http.MethodGet {
-		jsonError(w, "Method not allowed", http.StatusMethodNotAllowed)
+		refuseCodeStudioMethod(w)
 		return
 	}
 	options, err := codeStudioSearchOptionsFromRequest(r)
 	if err != nil {
-		jsonError(w, err.Error(), http.StatusBadRequest)
+		writeCodeStudioGitPathError(w, err)
+		return
+	}
+	if strings.ContainsRune(options.Query, 0) {
+		refuseCodeStudioRequest(w, "The search text is not valid.")
 		return
 	}
 	if _, err := buildCodeStudioSearchCommand(options); err != nil {
-		jsonError(w, err.Error(), http.StatusBadRequest)
+		writeCodeStudioGitPathError(w, err)
 		return
 	}
-	b, err := h.backendFor(r)
+	backendFor := h.backendFor
+	if options.Git {
+		backendFor = h.gitBackendFor
+	}
+	b, err := backendFor(r)
 	if err != nil {
 		writeCodeStudioBackendError(w, err)
 		return
 	}
-	results, truncated, err := b.Search(r.Context(), options)
-	if err != nil {
+	var results []codeStudioSearchResult
+	var truncated bool
+	if options.Git {
+		if results, truncated, err = codeStudioGitSearch(r.Context(), b, options); err != nil {
+			h.writeGitError(w, r, err)
+			return
+		}
+	} else if results, truncated, err = b.Search(r.Context(), options); err != nil {
 		writeCodeStudioOpError(w, err)
 		return
 	}
@@ -567,38 +458,20 @@ func (h codeStudioHandlers) handleSearch(w http.ResponseWriter, r *http.Request)
 }
 
 func (h codeStudioHandlers) handleTerminal(w http.ResponseWriter, r *http.Request) {
-	if !h.requirePermission(w, r, desktopScopeWrite) {
-		return
-	}
-	if h.rejectReadOnly(w) {
-		return
-	}
-	done, admitted := h.server.admitDockerTerminal(w, r)
-	if !admitted {
+	done, ok := h.permitSocket(w, r)
+	if !ok {
 		return
 	}
 	defer done()
-	if !h.isAuthenticated(r) {
-		jsonError(w, "unauthorized", http.StatusUnauthorized)
-		return
-	}
-	if !desktop.SameHostWebSocketOrigin(r) {
-		jsonError(w, "forbidden websocket origin", http.StatusForbidden)
-		return
-	}
-	if r.Method != http.MethodGet {
-		jsonError(w, "Method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
 	b, err := h.backendFor(r)
 	if err != nil {
 		writeCodeStudioBackendError(w, err)
 		return
 	}
 	if local, ok := b.(*codeStudioLocalBackend); ok {
-		release, err := local.container.HoldTerminal(local.containerID)
+		release, err := local.container.HoldTerminal(r.Context(), local.containerID)
 		if err != nil {
-			jsonError(w, err.Error(), http.StatusServiceUnavailable)
+			writeCodeStudioBackendError(w, codeStudioContainerError(err))
 			return
 		}
 		defer release()
@@ -621,7 +494,9 @@ func (h codeStudioHandlers) handleTerminal(w http.ResponseWriter, r *http.Reques
 		_ = session.Close()
 		return
 	}
-	serveContainerTerminalSession(r.Context(), conn, session)
+	socket := newCodeStudioSocket(r.Context(), conn)
+	defer socket.leave()
+	serveContainerTerminalSession(socket.ctx, conn, socket.terminal(session))
 }
 
 func (h codeStudioHandlers) handleGitStatus(w http.ResponseWriter, r *http.Request) {
@@ -629,15 +504,15 @@ func (h codeStudioHandlers) handleGitStatus(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	if r.Method != http.MethodGet {
-		jsonError(w, "Method not allowed", http.StatusMethodNotAllowed)
+		refuseCodeStudioMethod(w)
 		return
 	}
-	b, err := h.backendFor(r)
+	b, err := h.gitBackendFor(r)
 	if err != nil {
 		writeCodeStudioBackendError(w, err)
 		return
 	}
-	statusResult, err := b.Git(r.Context(), 15*time.Second, "status", "--porcelain=v1", "-z", "--branch", "--untracked-files=all")
+	programs, statusResult, err := readCodeStudioGitPrograms(r.Context(), b, "status", "--porcelain=v1", "-z", "--branch", "--untracked-files=all")
 	if err != nil {
 		writeCodeStudioOpError(w, err)
 		return
@@ -673,15 +548,24 @@ func (h codeStudioHandlers) handleGitStatus(w http.ResponseWriter, r *http.Reque
 		statusFailed = true
 	}
 
-	writeJSON(w, map[string]interface{}{
+	consent := codeStudioGitConsent{}
+	if repo, err := codeStudioGitRepoOf(r); programs != "" && err == nil {
+		if consent, err = h.gitConsent(r.Context(), b.Info().ID, repo); err != nil {
+			writeCodeStudioBackendError(w, codeStudioUnavailableError{err})
+			return
+		}
+	}
+	writeJSON(w, programs.in(map[string]interface{}{
 		"status":        "ok",
 		"branch":        tracking.Branch,
 		"tracking":      tracking,
 		"status_failed": statusFailed,
-		"changes":       changes,
-		"log":           logEntries,
-		"is_repo":       isRepo,
-	})
+		// Git shows nothing here before the user has allowed the programs.
+		"programs_blocked": statusResult.ExitCode == codeStudioGitBlocked,
+		"changes":          changes,
+		"log":              logEntries,
+		"is_repo":          isRepo,
+	}, consent))
 }
 
 func (h codeStudioHandlers) handleGitDiff(w http.ResponseWriter, r *http.Request) {
@@ -689,20 +573,20 @@ func (h codeStudioHandlers) handleGitDiff(w http.ResponseWriter, r *http.Request
 		return
 	}
 	if r.Method != http.MethodGet {
-		jsonError(w, "Method not allowed", http.StatusMethodNotAllowed)
+		refuseCodeStudioMethod(w)
 		return
 	}
 	file := r.URL.Query().Get("file")
 	staged := r.URL.Query().Get("staged") == "true"
 	if file != "" {
-		rel, err := codeStudioGitAddPath(file)
+		rel, err := codeStudioGitRequestPath(r, file)
 		if err != nil {
-			jsonError(w, err.Error(), http.StatusBadRequest)
+			writeCodeStudioGitPathError(w, err)
 			return
 		}
 		file = rel
 	}
-	b, err := h.backendFor(r)
+	b, err := h.gitBackendFor(r)
 	if err != nil {
 		writeCodeStudioBackendError(w, err)
 		return
@@ -719,105 +603,18 @@ func (h codeStudioHandlers) handleGitDiff(w http.ResponseWriter, r *http.Request
 	writeJSON(w, patch)
 }
 
-func (h codeStudioHandlers) handleGitCommit(w http.ResponseWriter, r *http.Request) {
-	if !h.requirePermission(w, r, desktopScopeWrite) {
-		return
-	}
-	if h.rejectReadOnly(w) {
-		return
-	}
-	if r.Method != http.MethodPost {
-		jsonError(w, "Method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
-	var body struct {
-		Message    string   `json:"message"`
-		AddAll     bool     `json:"add_all"`
-		StagedOnly bool     `json:"staged_only"`
-		Paths      []string `json:"paths"`
-	}
-	if err := decodeJSONRequest(w, r, &body, h.server); err != nil {
-		jsonError(w, "Invalid JSON", jsonDecodeStatus(err))
-		return
-	}
-	message := strings.TrimSpace(body.Message)
-	if message == "" || strings.ContainsRune(message, 0) {
-		jsonError(w, "commit message is required", http.StatusBadRequest)
-		return
-	}
-	if body.AddAll && body.StagedOnly {
-		jsonError(w, "add_all and staged_only exclude each other", http.StatusBadRequest)
-		return
-	}
-	rels := []string{}
-	// staged_only commits the index as it is: no path is added first.
-	if !body.AddAll && !body.StagedOnly {
-		for _, raw := range body.Paths {
-			rel, err := codeStudioGitAddPath(raw)
-			if err != nil {
-				jsonError(w, err.Error(), http.StatusBadRequest)
-				return
-			}
-			rels = append(rels, rel)
-		}
-	}
-	b, err := h.backendFor(r)
-	if err != nil {
-		writeCodeStudioBackendError(w, err)
-		return
-	}
-	if body.AddAll {
-		result, err := b.Git(r.Context(), 30*time.Second, "add", "-A")
-		if err != nil {
-			writeCodeStudioOpError(w, err)
-			return
-		}
-		if result.ExitCode != 0 {
-			jsonError(w, codeStudioGitExecError(result.Output, "git add failed"), http.StatusBadRequest)
-			return
-		}
-	} else {
-		for _, rel := range rels {
-			result, err := b.Git(r.Context(), 30*time.Second, "add", "--", rel)
-			if err != nil {
-				writeCodeStudioOpError(w, err)
-				return
-			}
-			if result.ExitCode != 0 {
-				jsonError(w, codeStudioGitExecError(result.Output, "git add failed"), http.StatusBadRequest)
-				return
-			}
-		}
-	}
-	result, err := b.Git(r.Context(), 30*time.Second, "commit", "-m", message)
-	if err != nil {
-		writeCodeStudioOpError(w, err)
-		return
-	}
-	if result.ExitCode != 0 {
-		if codeStudioGitIdentityMissing(result.Output) {
-			jsonError(w, "git_identity_required", http.StatusConflict)
-			return
-		}
-		jsonError(w, codeStudioGitExecError(result.Output, "commit failed"), http.StatusBadRequest)
-		return
-	}
-	hashResult, _ := b.Git(r.Context(), 5*time.Second, "rev-parse", "--short", "HEAD")
-	writeJSON(w, map[string]interface{}{"status": "ok", "hash": strings.TrimSpace(hashResult.Output)})
-}
-
 func (h codeStudioHandlers) handleGitBranch(w http.ResponseWriter, r *http.Request) {
 	switch r.Method {
 	case http.MethodGet:
 		action := strings.TrimSpace(r.URL.Query().Get("action"))
 		if action == "create" || action == "switch" || action == "delete" {
-			jsonError(w, "use POST", http.StatusMethodNotAllowed)
+			refuseCodeStudio(w, http.StatusMethodNotAllowed, "method_not_allowed", "Use POST to change a branch.")
 			return
 		}
 		if !h.requirePermission(w, r, desktopScopeRead) {
 			return
 		}
-		b, err := h.backendFor(r)
+		b, err := h.gitBackendFor(r)
 		if err != nil {
 			writeCodeStudioBackendError(w, err)
 			return
@@ -832,7 +629,7 @@ func (h codeStudioHandlers) handleGitBranch(w http.ResponseWriter, r *http.Reque
 		}
 		h.mutateGitBranch(w, r)
 	default:
-		jsonError(w, "Method not allowed", http.StatusMethodNotAllowed)
+		refuseCodeStudioMethod(w)
 	}
 }
 
@@ -862,27 +659,25 @@ func (h codeStudioHandlers) mutateGitBranch(w http.ResponseWriter, r *http.Reque
 		Action string `json:"action"`
 		Name   string `json:"name"`
 	}
-	if err := decodeJSONRequest(w, r, &body, h.server); err != nil {
-		jsonError(w, "Invalid JSON", jsonDecodeStatus(err))
+	if !h.codeStudioBody(w, r, &body) {
 		return
 	}
 	action := strings.TrimSpace(body.Action)
 	if action != "create" && action != "switch" && action != "delete" {
-		jsonError(w, "action must be create, switch or delete", http.StatusBadRequest)
+		refuseCodeStudioRequest(w, "action must be create, switch or delete.")
 		return
 	}
 	name, err := sanitizeGitRef(body.Name)
 	if err != nil {
-		jsonError(w, err.Error(), http.StatusBadRequest)
+		refuseCodeStudio(w, http.StatusBadRequest, "git_branch_name_invalid", "This is not a valid name for a branch.")
 		return
 	}
-	b, err := h.backendFor(r)
+	b, err := h.gitBackendFor(r)
 	if err != nil {
 		writeCodeStudioBackendError(w, err)
 		return
 	}
-	args := []string{"switch", name}
-	fallback := "git switch failed"
+	args := []string{"switch", "--no-overwrite-ignore", name} // Git would replace files that it ignores
 	switch action {
 	case "create":
 		args = []string{"switch", "-c", name}
@@ -893,12 +688,16 @@ func (h codeStudioHandlers) mutateGitBranch(w http.ResponseWriter, r *http.Reque
 			return
 		}
 		if current.ExitCode == 0 && strings.TrimSpace(current.Output) == name {
-			jsonError(w, "the current branch cannot be deleted", http.StatusConflict)
+			refuseCodeStudio(w, http.StatusConflict, "git_branch_current", "The current branch cannot be deleted.")
 			return
 		}
 		// -d (not -D) lets git refuse a branch whose commits are not merged.
 		args = []string{"branch", "-d", name}
-		fallback = "git branch -d failed"
+	default:
+		if err := checkCodeStudioGitSwitch(r.Context(), b, name); err != nil {
+			h.writeGitOperationError(w, r, err)
+			return
+		}
 	}
 	result, err := b.Git(r.Context(), 15*time.Second, args...)
 	if err != nil {
@@ -906,7 +705,7 @@ func (h codeStudioHandlers) mutateGitBranch(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	if result.ExitCode != 0 {
-		jsonError(w, codeStudioGitExecError(result.Output, fallback), http.StatusBadRequest)
+		h.writeGitError(w, r, codeStudioGitFailure(result))
 		return
 	}
 	if action == "create" || action == "switch" {
@@ -923,28 +722,23 @@ func (h codeStudioHandlers) handleGitIdentity(w http.ResponseWriter, r *http.Req
 		return
 	}
 	if r.Method != http.MethodPost {
-		jsonError(w, "Method not allowed", http.StatusMethodNotAllowed)
+		refuseCodeStudioMethod(w)
 		return
 	}
 	var body struct {
 		Name  string `json:"name"`
 		Email string `json:"email"`
 	}
-	if err := decodeJSONRequest(w, r, &body, h.server); err != nil {
-		jsonError(w, "Invalid JSON", jsonDecodeStatus(err))
+	if !h.codeStudioBody(w, r, &body) {
 		return
 	}
 	name, err := sanitizeGitIdentity(body.Name)
-	if err != nil {
-		jsonError(w, err.Error(), http.StatusBadRequest)
+	email, emailErr := sanitizeGitIdentity(body.Email)
+	if err != nil || emailErr != nil {
+		refuseCodeStudio(w, http.StatusBadRequest, "git_identity_invalid", "Git needs a name and an email address of one line each.")
 		return
 	}
-	email, err := sanitizeGitIdentity(body.Email)
-	if err != nil {
-		jsonError(w, err.Error(), http.StatusBadRequest)
-		return
-	}
-	b, err := h.backendFor(r)
+	b, err := h.gitBackendFor(r)
 	if err != nil {
 		writeCodeStudioBackendError(w, err)
 		return
@@ -959,18 +753,11 @@ func (h codeStudioHandlers) handleGitIdentity(w http.ResponseWriter, r *http.Req
 			return
 		}
 		if result.ExitCode != 0 {
-			jsonError(w, codeStudioGitExecError(result.Output, "git config failed"), http.StatusBadRequest)
+			h.writeGitError(w, r, codeStudioGitFailure(result))
 			return
 		}
 	}
 	writeJSON(w, map[string]interface{}{"status": "ok"})
-}
-
-func (h codeStudioHandlers) execGit(ctx context.Context, containerID string, timeout time.Duration, args ...string) (codeStudioExecResult, error) {
-	cmd := make([]string, 0, len(args)+4)
-	cmd = append(cmd, "git", "-C", codeStudioWorkspaceRoot, "--literal-pathspecs")
-	cmd = append(cmd, args...)
-	return h.docker.Exec(ctx, containerID, cmd, timeout)
 }
 
 func codeStudioGitAddPath(raw string) (string, error) {
@@ -1040,8 +827,10 @@ func codeStudioGitIdentityMissing(output string) bool {
 		strings.Contains(text, "empty ident name")
 }
 
+// codeStudioGitExecError is the text of a failure for the user. Git and hooks can print the
+// address of a remote, so credentials are removed.
 func codeStudioGitExecError(output, fallback string) string {
-	errMsg := strings.TrimSpace(output)
+	errMsg := codeStudioGitScrub(strings.TrimSpace(output))
 	if errMsg == "" {
 		return fallback
 	}
@@ -1053,7 +842,7 @@ func (h codeStudioHandlers) handleGitLog(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	if r.Method != http.MethodGet {
-		jsonError(w, "Method not allowed", http.StatusMethodNotAllowed)
+		refuseCodeStudioMethod(w)
 		return
 	}
 	count := parsePositiveInt(r.URL.Query().Get("count"), 20)
@@ -1062,14 +851,14 @@ func (h codeStudioHandlers) handleGitLog(w http.ResponseWriter, r *http.Request)
 	}
 	args := codeStudioGitLogArgs(count)
 	if file := r.URL.Query().Get("path"); file != "" {
-		rel, err := codeStudioGitAddPath(file)
+		rel, err := codeStudioGitRequestPath(r, file)
 		if err != nil {
-			jsonError(w, err.Error(), http.StatusBadRequest)
+			writeCodeStudioGitPathError(w, err)
 			return
 		}
 		args = append(args, "--", rel)
 	}
-	b, err := h.backendFor(r)
+	b, err := h.gitBackendFor(r)
 	if err != nil {
 		writeCodeStudioBackendError(w, err)
 		return
@@ -1161,7 +950,11 @@ func (h codeStudioHandlers) isAuthenticated(r *http.Request) bool {
 }
 
 func (h codeStudioHandlers) requirePermission(w http.ResponseWriter, r *http.Request, scope string) bool {
-	return requireDesktopPermission(h.server, w, r, scope)
+	if !requireDesktopPermission(h.server, w, r, scope) || !h.requireCodeStudioOn(w) {
+		return false
+	}
+	h.server.admitCodeStudioRequest(r, desktopRequestOperation(r))
+	return true
 }
 
 func (h codeStudioHandlers) rejectReadOnly(w http.ResponseWriter) bool {
@@ -1174,7 +967,7 @@ func (h codeStudioHandlers) rejectReadOnly(w http.ResponseWriter) bool {
 	if !readonly {
 		return false
 	}
-	jsonError(w, "virtual desktop is read-only", http.StatusForbidden)
+	refuseCodeStudio(w, http.StatusForbidden, "desktop_readonly", "The desktop is read-only.")
 	return true
 }
 
@@ -1193,6 +986,7 @@ func (h codeStudioHandlers) maxFileSizeBytes() int64 {
 
 var codeStudioWSUpgrader = websocket.Upgrader{
 	CheckOrigin: desktop.SameHostWebSocketOrigin,
+	Error:       refuseCodeStudioUpgrade,
 }
 
 func sanitizeCodeStudioPath(raw string) (string, error) {
@@ -1276,21 +1070,6 @@ type codeStudioProbeRejection struct {
 
 func (e codeStudioProbeRejection) Error() string { return e.message }
 
-func codeStudioProbeHTTPError(err error) (int, string, bool) {
-	if err == nil {
-		return 0, "", false
-	}
-	var rejected codeStudioProbeRejection
-	if errors.As(err, &rejected) {
-		message := strings.TrimSpace(rejected.message)
-		if message == "" {
-			message = "file is outside the workspace or unavailable"
-		}
-		return http.StatusBadRequest, message, true
-	}
-	return http.StatusBadGateway, err.Error(), true
-}
-
 func (h codeStudioHandlers) probeCodeStudioFile(ctx context.Context, containerID, lexical string) (codeStudioFileProbe, error) {
 	result, err := h.docker.Exec(ctx, containerID, codeStudioPathCommand("probe", lexical), 30*time.Second)
 	if err != nil {
@@ -1299,11 +1078,17 @@ func (h codeStudioHandlers) probeCodeStudioFile(ctx context.Context, containerID
 	if result.ExitCode != 0 {
 		message := strings.TrimSpace(result.Output)
 		if message == "" {
-			message = "file is outside the workspace or unavailable"
+			message = "the file could not be examined"
 		}
 		return codeStudioFileProbe{}, codeStudioProbeRejection{message: message}
 	}
-	lines := strings.SplitN(strings.TrimSuffix(result.Output, "\x00"), "\n", 2)
+	return parseCodeStudioProbe(result.Output)
+}
+
+// parseCodeStudioProbe reads what the path script prints about a file: its size, the time of
+// its last change and its physical path.
+func parseCodeStudioProbe(output string) (codeStudioFileProbe, error) {
+	lines := strings.SplitN(strings.TrimSuffix(output, "\x00"), "\n", 2)
 	if len(lines) != 2 {
 		return codeStudioFileProbe{}, codeStudioProbeRejection{message: "invalid file probe"}
 	}
@@ -1328,7 +1113,7 @@ func (h codeStudioHandlers) readCodeStudioFileBytes(ctx context.Context, contain
 		if message == "" {
 			message = "read code studio file failed"
 		}
-		return nil, errors.New(message)
+		return nil, codeStudioBadRequest(message)
 	}
 	content, err := base64.StdEncoding.DecodeString(strings.TrimSpace(result.Output))
 	if err != nil {
@@ -1356,9 +1141,15 @@ func parseCodeStudioStatLine(line string) (int64, time.Time, error) {
 func codeStudioSearchOptionsFromRequest(r *http.Request) (codeStudioSearchOptions, error) {
 	query := strings.TrimSpace(r.URL.Query().Get("q"))
 	if query == "" {
-		return codeStudioSearchOptions{}, fmt.Errorf("search query is required")
+		return codeStudioSearchOptions{}, errCodeStudioNoQuery
 	}
-	path, err := sanitizeCodeStudioPath(r.URL.Query().Get("path"))
+	git := r.URL.Query().Get("source") == "git"
+	path, err := "", error(nil)
+	if git {
+		path, err = codeStudioGitSearchPath(r)
+	} else {
+		path, err = sanitizeCodeStudioPath(r.URL.Query().Get("path"))
+	}
 	if err != nil {
 		return codeStudioSearchOptions{}, err
 	}
@@ -1370,6 +1161,8 @@ func codeStudioSearchOptionsFromRequest(r *http.Request) (codeStudioSearchOption
 		WholeWord:     r.URL.Query().Get("whole") == "true",
 		Include:       strings.TrimSpace(r.URL.Query().Get("include")),
 		Exclude:       strings.TrimSpace(r.URL.Query().Get("exclude")),
+		Limit:         parsePositiveInt(r.URL.Query().Get("limit"), 0),
+		Git:           git,
 	}, nil
 }
 
@@ -1379,7 +1172,7 @@ func buildCodeStudioSearchCommand(options codeStudioSearchOptions) ([]string, er
 		return nil, err
 	}
 	if strings.TrimSpace(options.Query) == "" {
-		return nil, fmt.Errorf("search query is required")
+		return nil, errCodeStudioNoQuery
 	}
 	args := []string{"grep", "-n", "-I"}
 	if options.Regex {
@@ -1394,14 +1187,14 @@ func buildCodeStudioSearchCommand(options codeStudioSearchOptions) ([]string, er
 		args = append(args, "-w")
 	}
 	args = append(args, "-e", options.Query, "--")
-	payload, _ := json.Marshal(map[string]interface{}{"args": args, "include": sanitizeCodeStudioGlob(options.Include), "exclude": sanitizeCodeStudioExclude(options.Exclude), "limit": codeStudioSearchResultLimit + 1})
+	payload, _ := json.Marshal(map[string]interface{}{"args": args, "include": sanitizeCodeStudioGlob(options.Include), "exclude": sanitizeCodeStudioExclude(options.Exclude), "limit": options.limit() + 1})
 	return codeStudioPathCommand("search", path, string(payload)), nil
 }
 
-func parseCodeStudioGrepOutput(output string) ([]codeStudioSearchResult, bool, error) {
+func parseCodeStudioGrepRecords(output string, limit int) ([]codeStudioSearchResult, bool, error) {
 	results := make([]codeStudioSearchResult, 0)
 	for output != "" {
-		if len(results) >= codeStudioSearchResultLimit {
+		if len(results) >= limit {
 			return results, true, nil
 		}
 		filename, rest, ok := strings.Cut(output, "\x00")
@@ -1456,13 +1249,13 @@ func sanitizeCodeStudioExclude(raw string) string {
 func normalizeCodeStudioExecCommand(command string, args []string, cwd string) ([]string, error) {
 	if len(args) > 0 {
 		if strings.TrimSpace(args[0]) == "" {
-			return nil, fmt.Errorf("command is required")
+			return nil, errCodeStudioNoCommand
 		}
 		return args, nil
 	}
 	command = strings.TrimSpace(command)
 	if command == "" {
-		return nil, fmt.Errorf("command is required")
+		return nil, errCodeStudioNoCommand
 	}
 	if strings.TrimSpace(cwd) == "" {
 		return []string{"sh", "-c", command}, nil
@@ -1538,10 +1331,10 @@ func parsePositiveInt(raw string, fallback int) int {
 }
 
 func (a codeStudioDockerAdapter) Exec(ctx context.Context, containerID string, cmd []string, timeout time.Duration) (codeStudioExecResult, error) {
-	return a.exec(ctx, containerID, cmd, "", timeout)
+	return a.exec(ctx, containerID, cmd, "", codeStudioContainerEnv(ctx, a.cfg, containerID), timeout)
 }
 
-func (a codeStudioDockerAdapter) exec(ctx context.Context, containerID string, cmd []string, user string, timeout time.Duration) (codeStudioExecResult, error) {
+func (a codeStudioDockerAdapter) exec(ctx context.Context, containerID string, cmd []string, user string, env []string, timeout time.Duration) (codeStudioExecResult, error) {
 	if timeout <= 0 || timeout > codeStudioMaxExecTime {
 		timeout = codeStudioMaxExecTime
 	}
@@ -1555,6 +1348,9 @@ func (a codeStudioDockerAdapter) exec(ctx context.Context, containerID string, c
 	}
 	if strings.TrimSpace(user) != "" {
 		payload["User"] = strings.TrimSpace(user)
+	}
+	if len(env) > 0 {
+		payload["Env"] = env
 	}
 	body, _ := json.Marshal(payload)
 	data, code, err := tools.DockerRequestContext(ctx, a.cfg, http.MethodPost, "/containers/"+url.PathEscape(containerID)+"/exec", string(body))
@@ -1586,15 +1382,5 @@ func (a codeStudioDockerAdapter) exec(ctx context.Context, containerID string, c
 		}
 		output = buf.String()
 	}
-	exitCode := -1
-	inspectData, inspectCode, inspectErr := tools.DockerRequestContext(context.Background(), a.cfg, http.MethodGet, "/exec/"+url.PathEscape(created.ID)+"/json", "")
-	if inspectErr == nil && inspectCode == http.StatusOK {
-		var inspect struct {
-			ExitCode int `json:"ExitCode"`
-		}
-		if json.Unmarshal(inspectData, &inspect) == nil {
-			exitCode = inspect.ExitCode
-		}
-	}
-	return codeStudioExecResult{ExitCode: exitCode, Output: output}, nil
+	return codeStudioExecResult{ExitCode: a.execExitCode(ctx, created.ID), Output: output}, nil
 }

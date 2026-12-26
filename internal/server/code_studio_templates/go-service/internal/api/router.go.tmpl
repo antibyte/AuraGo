@@ -1,0 +1,90 @@
+// Package api holds the HTTP routes of the service.
+package api
+
+import (
+	"encoding/json"
+	"io"
+	"log/slog"
+	"net/http"
+	"strconv"
+	"strings"
+)
+
+const maxBodyBytes = 64 << 10
+
+const overview = `{{name}}
+
+GET    /api/notes        all notes
+POST   /api/notes        add a note, body {"text": "..."}
+DELETE /api/notes/{id}   remove a note
+GET    /healthz          health check
+`
+
+type handlers struct {
+	notes noteStore
+}
+
+// NewRouter returns the routes of the service with an empty list of notes.
+func NewRouter() http.Handler {
+	h := &handlers{}
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /{$}", h.overview)
+	mux.HandleFunc("GET /healthz", h.health)
+	mux.HandleFunc("GET /api/notes", h.listNotes)
+	mux.HandleFunc("POST /api/notes", h.addNote)
+	mux.HandleFunc("DELETE /api/notes/{id}", h.removeNote)
+	return mux
+}
+
+func (h *handlers) overview(w http.ResponseWriter, _ *http.Request) {
+	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	if _, err := io.WriteString(w, overview); err != nil {
+		slog.Warn("could not send the overview", "error", err)
+	}
+}
+
+func (h *handlers) health(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+}
+
+func (h *handlers) listNotes(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, http.StatusOK, h.notes.list())
+}
+
+func (h *handlers) addNote(w http.ResponseWriter, r *http.Request) {
+	var input struct {
+		Text string `json:"text"`
+	}
+	body := http.MaxBytesReader(w, r.Body, maxBodyBytes)
+	if err := json.NewDecoder(body).Decode(&input); err != nil {
+		writeError(w, http.StatusBadRequest, `the body must be JSON like {"text": "Water the plants"}`)
+		return
+	}
+	text := strings.TrimSpace(input.Text)
+	if text == "" {
+		writeError(w, http.StatusBadRequest, "text must not be empty")
+		return
+	}
+	writeJSON(w, http.StatusCreated, h.notes.add(text))
+}
+
+func (h *handlers) removeNote(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.Atoi(r.PathValue("id"))
+	if err != nil || !h.notes.remove(id) {
+		writeError(w, http.StatusNotFound, "there is no such note")
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func writeJSON(w http.ResponseWriter, status int, value any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	if err := json.NewEncoder(w).Encode(value); err != nil {
+		slog.Warn("could not send the answer", "error", err)
+	}
+}
+
+func writeError(w http.ResponseWriter, status int, message string) {
+	writeJSON(w, status, map[string]string{"error": message})
+}

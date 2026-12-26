@@ -1923,7 +1923,7 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 
 		if budgetTracker != nil && budgetTracker.IsBlocked(budgetCategory) {
 			broker.Send("budget_blocked", i18n.T(cfg.Server.UILanguage, "backend.stream_budget_blocked"))
-			return openai.ChatCompletionResponse{}, fmt.Errorf("budget exceeded (category=%s, enforcement=%s)", budgetCategory, cfg.Budget.Enforcement)
+			return openai.ChatCompletionResponse{}, fmt.Errorf("budget exceeded (category=%s, enforcement=%s): %w", budgetCategory, cfg.Budget.Enforcement, budget.ErrCompletionBudgetBlocked)
 		}
 
 		telemetryScope = refreshTelemetryScope(telemetryScope, client, nil)

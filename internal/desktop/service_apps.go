@@ -6,12 +6,15 @@ import (
 	"database/sql"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"sort"
 	"strings"
 	"time"
+
+	"aurago/internal/fileutil"
 )
 
 // InstallApp stores a generated app manifest and writes its files under Apps/<id>.
@@ -34,35 +37,9 @@ func (s *Service) installApp(ctx context.Context, manifest AppManifest, files ma
 	if !cfg.AllowGeneratedApps {
 		return fmt.Errorf("generated desktop apps are disabled")
 	}
-	manifest.ID = strings.ToLower(strings.TrimSpace(manifest.ID))
-	manifest.Name = strings.TrimSpace(manifest.Name)
-	manifest.Icon = strings.TrimSpace(manifest.Icon)
-	manifest.Entry = cleanDesktopPath(manifest.Entry)
-	manifest.Runtime = normalizeDesktopRuntime(manifest.Runtime)
-	permissions, err := normalizeDesktopPermissions(manifest.Permissions)
+	manifest, err := normalizeAppManifest(manifest)
 	if err != nil {
 		return err
-	}
-	manifest.Permissions = permissions
-	if !desktopIDPattern.MatchString(manifest.ID) {
-		return fmt.Errorf("invalid desktop app id")
-	}
-	if manifest.Name == "" {
-		return fmt.Errorf("desktop app name is required")
-	}
-	if manifest.Icon == "" {
-		manifest.Icon = InferDesktopIconName(manifest.ID, manifest.Name, manifest.Entry, manifest.Description)
-	}
-	icon, err := NormalizeDesktopIconName(manifest.Icon, "desktop app")
-	if err != nil {
-		return err
-	}
-	manifest.Icon = icon
-	if manifest.Version == "" {
-		manifest.Version = "1.0.0"
-	}
-	if manifest.Entry == "." || strings.HasPrefix(manifest.Entry, "..") || filepath.IsAbs(manifest.Entry) {
-		return fmt.Errorf("desktop app entry must be a relative file")
 	}
 	normalizedFiles := make(map[string][]byte, len(files))
 	fileRels := make([]string, 0, len(files))
@@ -81,6 +58,9 @@ func (s *Service) installApp(ctx context.Context, manifest AppManifest, files ma
 		data := []byte(content)
 		if int64(len(data)) > maxBytes {
 			return fmt.Errorf("desktop app file %q exceeds max size", cleanRel)
+		}
+		if source == SourceAgent && fileutil.InGitFolder(cleanRel) {
+			return ErrAgentGitFolder
 		}
 		normalizedFiles[cleanRel] = data
 		fileRels = append(fileRels, cleanRel)
@@ -111,12 +91,6 @@ func (s *Service) installApp(ctx context.Context, manifest AppManifest, files ma
 		},
 	}
 	now := time.Now().UTC()
-	manifest.CreatedAt = now
-	manifest.UpdatedAt = now
-	manifestJSON, err := json.Marshal(manifest)
-	if err != nil {
-		return fmt.Errorf("marshal desktop app manifest: %w", err)
-	}
 	appDir, err := s.resolveWorkspacePathNoSymlinks(baseRel, true)
 	if err != nil {
 		return err
@@ -129,6 +103,14 @@ func (s *Service) installApp(ctx context.Context, manifest AppManifest, files ma
 
 	desktopMutationMu.Lock()
 	defer desktopMutationMu.Unlock()
+	if err := s.guardDelete(ctx, s.relativePath(appDir), appDir); err != nil {
+		return err
+	}
+	observed, err := s.observe(ctx, source, Mutation{Kind: MutationReplace, Path: s.relativePath(appDir)})
+	if err != nil {
+		return err
+	}
+	defer observed()
 	if err := os.MkdirAll(appsDir, 0o700); err != nil {
 		return fmt.Errorf("create desktop apps directory: %w", err)
 	}
@@ -136,7 +118,7 @@ func (s *Service) installApp(ctx context.Context, manifest AppManifest, files ma
 		return err
 	}
 	if manifest.Runtime == wasBasRuntime {
-		if err := s.prepareWasBasApp(ctx, manifest, revision, workspaceRoot, appDir); err != nil {
+		if err := s.prepareWasBasApp(ctx, source, manifest, revision, workspaceRoot, appDir); err != nil {
 			return err
 		}
 	}
@@ -197,17 +179,7 @@ func (s *Service) installApp(ctx context.Context, manifest AppManifest, files ma
 		return fmt.Errorf("begin desktop app install: %w", err)
 	}
 	defer tx.Rollback()
-	_, err = tx.ExecContext(ctx, `INSERT INTO desktop_apps(id, name, version, icon, entry, manifest_json, created_at, updated_at)
-		VALUES(?, ?, ?, ?, ?, ?, ?, ?)
-		ON CONFLICT(id) DO UPDATE SET
-			name = excluded.name,
-			version = excluded.version,
-			icon = excluded.icon,
-			entry = excluded.entry,
-			manifest_json = excluded.manifest_json,
-			updated_at = excluded.updated_at`,
-		manifest.ID, manifest.Name, manifest.Version, manifest.Icon, manifest.Entry, string(manifestJSON), now.Format(time.RFC3339Nano), now.Format(time.RFC3339Nano))
-	if err != nil {
+	if err := registerApp(ctx, tx, &manifest, now); err != nil {
 		_ = rollbackFiles()
 		return fmt.Errorf("save desktop app manifest: %w", err)
 	}
@@ -226,6 +198,61 @@ func (s *Service) installApp(ctx context.Context, manifest AppManifest, files ma
 	_ = s.Audit(ctx, "install_app", manifest.ID, manifest, source)
 	s.InvalidateApps()
 	return nil
+}
+
+// normalizeAppManifest checks the description of a generated app and fills in defaults.
+func normalizeAppManifest(manifest AppManifest) (AppManifest, error) {
+	manifest.ID = strings.ToLower(strings.TrimSpace(manifest.ID))
+	manifest.Name = strings.TrimSpace(manifest.Name)
+	manifest.Icon = strings.TrimSpace(manifest.Icon)
+	manifest.Entry = cleanDesktopPath(manifest.Entry)
+	manifest.Runtime = normalizeDesktopRuntime(manifest.Runtime)
+	permissions, err := normalizeDesktopPermissions(manifest.Permissions)
+	if err != nil {
+		return manifest, err
+	}
+	manifest.Permissions = permissions
+	if !desktopIDPattern.MatchString(manifest.ID) {
+		return manifest, &manifestError{"id_invalid", "", errors.New("invalid desktop app id")}
+	}
+	if manifest.Name == "" {
+		return manifest, &manifestError{"name_missing", "", errors.New("desktop app name is required")}
+	}
+	if manifest.Icon == "" {
+		manifest.Icon = InferDesktopIconName(manifest.ID, manifest.Name, manifest.Entry, manifest.Description)
+	}
+	icon, err := NormalizeDesktopIconName(manifest.Icon, "desktop app")
+	if err != nil {
+		return manifest, &manifestError{"icon_unknown", "", err}
+	}
+	manifest.Icon = icon
+	if manifest.Version == "" {
+		manifest.Version = "1.0.0"
+	}
+	if manifest.Entry == "." || strings.HasPrefix(manifest.Entry, "..") || filepath.IsAbs(manifest.Entry) {
+		return manifest, &manifestError{"entry_outside", "", errors.New("desktop app entry must be a relative file")}
+	}
+	return manifest, nil
+}
+
+// registerApp adds a generated app to the desktop or updates it.
+func registerApp(ctx context.Context, tx *sql.Tx, manifest *AppManifest, now time.Time) error {
+	manifest.CreatedAt, manifest.UpdatedAt = now, now
+	manifestJSON, err := json.Marshal(manifest)
+	if err != nil {
+		return fmt.Errorf("marshal desktop app manifest: %w", err)
+	}
+	_, err = tx.ExecContext(ctx, `INSERT INTO desktop_apps(id, name, version, icon, entry, manifest_json, created_at, updated_at)
+		VALUES(?, ?, ?, ?, ?, ?, ?, ?)
+		ON CONFLICT(id) DO UPDATE SET
+			name = excluded.name,
+			version = excluded.version,
+			icon = excluded.icon,
+			entry = excluded.entry,
+			manifest_json = excluded.manifest_json,
+			updated_at = excluded.updated_at`,
+		manifest.ID, manifest.Name, manifest.Version, manifest.Icon, manifest.Entry, string(manifestJSON), now.Format(time.RFC3339Nano), now.Format(time.RFC3339Nano))
+	return err
 }
 
 // DeleteApp removes one generated app from the start menu, desktop shortcuts,
@@ -252,6 +279,14 @@ func (s *Service) DeleteApp(ctx context.Context, id, source string) error {
 	if err != nil {
 		return err
 	}
+	if err := s.guardDelete(ctx, s.relativePath(appDir), appDir); err != nil {
+		return err
+	}
+	observed, err := s.observe(ctx, source, Mutation{Kind: MutationDelete, Path: s.relativePath(appDir)})
+	if err != nil {
+		return err
+	}
+	defer observed()
 	stagedDir := appDir + ".delete-" + time.Now().UTC().Format("20060102150405.000000000")
 	appDirStaged := false
 	if _, err := os.Stat(appDir); err == nil {
@@ -407,7 +442,7 @@ func (s *Service) validateGeneratedAppEntry(ctx context.Context, app AppManifest
 		app.HealthReason = "invalid_entry_path"
 		return app
 	}
-	data, _, err := secureReadWorkspaceFile(entryPath)
+	hasText, err := secureWorkspaceFileHasText(entryPath, s.integrityFileLimit())
 	if err != nil {
 		app.Health = "broken"
 		if os.IsNotExist(err) {
@@ -417,7 +452,7 @@ func (s *Service) validateGeneratedAppEntry(ctx context.Context, app AppManifest
 		}
 		return app
 	}
-	if strings.TrimSpace(string(data)) == "" {
+	if !hasText {
 		app.Health = "broken"
 		app.HealthReason = "empty_entry_file"
 		return app

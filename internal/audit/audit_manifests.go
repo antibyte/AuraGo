@@ -178,6 +178,10 @@ func RouteContractManifest() []RouteContract {
 		// TubeWatch desktop API: channels CRUD (PATCH, DELETE), Takeout CSV import, cached thumbnails (internal/server/tubewatch_handlers.go).
 		{Pattern: "/api/desktop/tubewatch/", Methods: []string{"GET", "POST", "PUT", "PATCH", "DELETE"}, Auth: "session-or-desktop-token", Category: "tubewatch", ContentTypes: []string{"application/json", "text/csv", "multipart/form-data", "image/jpeg", "image/png", "image/webp"}},
 		{Pattern: "/api/desktop/", Methods: []string{"GET", "POST", "PUT"}, Auth: "session", Category: "desktop", ContentTypes: []string{"application/json", "websocket"}},
+		// Code Studio. Sockets and SSH workspaces need more than the method's scope: the handlers check it.
+		{Pattern: "/api/code-studio/", Methods: []string{"GET", "POST", "PUT", "PATCH", "DELETE"}, Auth: "session-or-desktop-token", Category: "desktop", ContentTypes: []string{"application/json", "multipart/form-data", "application/octet-stream", "websocket"}},
+		// Ports of a Code Studio workspace in path mode. codeStudioPortMiddleware answers them before the login and the routes: the token in the path is the capability.
+		{Pattern: "/code-studio-port/", Methods: []string{"GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"}, Auth: "port-capability-token", Category: "desktop", ContentTypes: []string{"proxy", "websocket", "text/event-stream"}},
 		{Pattern: "/api/virtual-computers/", Methods: []string{"GET", "POST", "DELETE"}, Auth: "session-or-desktop-token", Category: "desktop", ContentTypes: []string{"application/json", "websocket", "proxy"}},
 		{Pattern: "/api/ecalc/catalog", Methods: []string{"GET"}, Auth: "session", Category: "desktop", ContentTypes: []string{"application/json"}},
 		{Pattern: "/api/daemons", Methods: []string{"GET", "POST"}, Auth: "session", Category: "skills"},
@@ -337,6 +341,7 @@ func DBMigrationManifest() []DBMigrationDomain {
 		{Domain: "newspaper", PackagePath: "internal/newspaper", SchemaVersioned: true, OwnsRuntimeData: true},
 		{Domain: "tubewatch", PackagePath: "internal/tubewatch", SchemaVersioned: true, OwnsRuntimeData: true},
 		{Domain: "flows", PackagePath: "internal/flows", SchemaVersioned: true, OwnsRuntimeData: true},
+		{Domain: "code-history", PackagePath: "internal/codehistory", SchemaVersioned: true, OwnsRuntimeData: true},
 		{Domain: "media-registry", PackagePath: "internal/tools", SchemaVersioned: false, OwnsRuntimeData: true},
 		{Domain: "skills-registry", PackagePath: "internal/tools", SchemaVersioned: false, OwnsRuntimeData: true},
 		{Domain: "system-tasks", PackagePath: "internal/tools", SchemaVersioned: false, OwnsRuntimeData: true},

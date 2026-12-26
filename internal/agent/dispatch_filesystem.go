@@ -19,7 +19,7 @@ func dispatchFilesystem(ctx context.Context, tc ToolCall, dc *DispatchContext) s
 			return "Tool Output: [PERMISSION DENIED] archive create/extract operations are disabled in Danger Zone settings (agent.allow_filesystem_write: false)."
 		}
 		logger.Info("LLM requested archive operation", "op", req.Operation, "path", req.FilePath, "target_dir", req.Destination)
-		return "Tool Output: " + tools.ExecuteArchive(cfg.Directories.WorkspaceDir, req.Operation, req.FilePath, req.Destination, req.SourceFiles, req.Format)
+		return "Tool Output: " + tools.ExecuteArchive(ctx, cfg.Directories.WorkspaceDir, req.Operation, req.FilePath, req.Destination, req.SourceFiles, req.Format)
 
 	case "pdf_operations":
 		req := decodePDFOperationArgs(tc)
@@ -181,7 +181,7 @@ func dispatchFilesystem(ctx context.Context, tc ToolCall, dc *DispatchContext) s
 			trackWorkspaceAccessFromToolOutput(dc, fpath, "write", result)
 			return result
 		}
-		result := tools.ExecuteFileEditor(op, fpath, req.Old, req.New, req.Marker, req.Content, req.StartLine, req.EndLine, req.LineCount, cfg.Directories.WorkspaceDir)
+		result := tools.ExecuteFileEditorContext(ctx, op, fpath, req.Old, req.New, req.Marker, req.Content, req.StartLine, req.EndLine, req.LineCount, cfg.Directories.WorkspaceDir)
 		trackWorkspaceAccessFromToolOutput(dc, fpath, "write", result)
 		return result
 
@@ -286,7 +286,7 @@ func dispatchFilesystem(ctx context.Context, tc ToolCall, dc *DispatchContext) s
 				return result
 			}
 		}
-		return tools.ExecuteFileSearch(op, req.Pattern, req.FilePath, req.Glob, req.OutputMode, cfg.Directories.WorkspaceDir)
+		return tools.ExecuteFileSearch(ctx, op, req.Pattern, req.FilePath, req.Glob, req.OutputMode, cfg.Directories.WorkspaceDir)
 
 	case "file_reader_advanced":
 		req := decodeAdvancedFileReadArgs(tc)

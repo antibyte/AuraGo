@@ -1,0 +1,45 @@
+// A habit is { id, name, done }. "done" holds the days as text, like "2026-03-01".
+// Every function returns new data and leaves its arguments as they are.
+
+export function addDays(date, count) {
+    return new Date(date.getFullYear(), date.getMonth(), date.getDate() + count);
+}
+
+export function dayKey(date) {
+    const twoDigits = number => String(number).padStart(2, '0');
+    return `${date.getFullYear()}-${twoDigits(date.getMonth() + 1)}-${twoDigits(date.getDate())}`;
+}
+
+// The seven days from Monday to Sunday around a date.
+export function weekOf(date) {
+    const daysSinceMonday = (date.getDay() + 6) % 7;
+    return Array.from({ length: 7 }, (_, index) => addDays(date, index - daysSinceMonday));
+}
+
+export function addHabit(habits, name) {
+    const id = Math.max(0, ...habits.map(habit => habit.id)) + 1;
+    return [...habits, { id, name: name.trim(), done: [] }];
+}
+
+export function removeHabit(habits, id) {
+    return habits.filter(habit => habit.id !== id);
+}
+
+export function toggleDay(habits, id, day) {
+    return habits.map(habit => {
+        if (habit.id !== id) return habit;
+        const done = habit.done.includes(day) ? habit.done.filter(other => other !== day) : [...habit.done, day];
+        return { ...habit, done };
+    });
+}
+
+// Counts the days in a row up to today. A day that is not over yet breaks nothing.
+export function streak(habit, today) {
+    let day = habit.done.includes(dayKey(today)) ? today : addDays(today, -1);
+    let count = 0;
+    while (habit.done.includes(dayKey(day))) {
+        count += 1;
+        day = addDays(day, -1);
+    }
+    return count;
+}

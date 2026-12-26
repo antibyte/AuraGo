@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"os"
@@ -35,6 +36,7 @@ type formaDesktopOwnerKey struct{}
 
 func handleDesktopChat(s *Server) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		requestCtx := r.Context()
 		if !authenticateDesktopPermission(s, w, r, desktopScopeAdmin) {
 			return
 		}
@@ -59,43 +61,71 @@ func handleDesktopChat(s *Server) http.HandlerFunc {
 			jsonError(w, "server not configured", http.StatusInternalServerError)
 			return
 		}
+		if err := checkDesktopChat(&body.Context, body.Message); err != nil {
+			writeCodeStudioOpError(w, err)
+			return
+		}
+		sessionID := desktopChatSessionFor(body.Context)
 		operation := desktopExecute
 		if commands.IsStop(body.Message) {
 			operation = desktopStop
+		}
+		if isCodeStudioChatContext(body.Context) {
+			r = r.WithContext(withCodeStudioWork(r.Context()))
 		}
 		if !checkDesktopOperation(s, w, r, operation) {
 			return
 		}
 		if !commands.IsStop(body.Message) {
-			turnCtx, unlockSession, turnErr := s.lockChatSessionTurn(r.Context(), desktopChatSessionID)
+			turnCtx, unlockSession, turnErr := s.lockChatSessionTurn(r.Context(), sessionID)
+			if turnErr == nil {
+				defer unlockSession()
+				r = r.WithContext(turnCtx)
+				turnErr = turnCtx.Err()
+			}
 			if turnErr != nil {
-				if r.Context().Err() == nil {
-					jsonError(w, chatCompletionErrorMessage(desktopUILanguage(s), turnErr), http.StatusConflict)
+				var coded *codeStudioRemoteError
+				if turnErr = desktopTurnStartError(body.Context, turnErr); errors.As(turnErr, &coded) {
+					writeCodeStudioRemoteError(w, coded)
+				} else if requestCtx.Err() == nil {
+					s.answerDesktopChatFailure(w, turnErr, nil)
 				}
 				return
 			}
-			defer unlockSession()
-			r = r.WithContext(turnCtx)
 		}
-		if !checkDesktopOperation(s, w, r, operation) {
-			return
-		}
-		if answer, handled, err := handleDesktopSlashCommand(s, body.Message); handled {
+		if answer, handled, err := handleDesktopSlashCommand(s, sessionID, body.Message); handled {
 			if err != nil {
 				if s.Logger != nil {
 					s.Logger.Error("Desktop command execution failed", "error", err)
 				}
-				jsonError(w, chatCompletionErrorMessage(desktopUILanguage(s), err), http.StatusInternalServerError)
+				s.answerDesktopChatFailure(w, err, nil)
 				return
 			}
 			w.Header().Set("Content-Type", "application/json; charset=utf-8")
 			_ = json.NewEncoder(w).Encode(map[string]interface{}{"status": "ok", "answer": answer})
 			return
 		}
+		turnCtx, studioTurn, err := s.beginCodeStudioTurn(r.Context(), body.Context, body.Message)
+		if err != nil {
+			writeCodeStudioOpError(w, err)
+			return
+		}
+		r = r.WithContext(turnCtx)
 		ctx := context.WithValue(r.Context(), formaDesktopOwnerKey{}, s.formaChatOwner(r, desktopScopeAdmin))
-		answer := runDesktopAgentChat(ctx, s, body.Message, body.Context)
+		answer, err := runDesktopAgentChat(ctx, s, body.Message, body.Context)
+		checkpoint := studioTurn.ended()
+		if err != nil {
+			if requestCtx.Err() == nil {
+				s.answerDesktopChatFailure(w, err, checkpoint)
+			}
+			return
+		}
+		response := map[string]interface{}{"status": "ok", "answer": answer}
+		if checkpoint != nil {
+			response["checkpoint"] = checkpoint
+		}
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		_ = json.NewEncoder(w).Encode(map[string]interface{}{"status": "ok", "answer": answer})
+		_ = json.NewEncoder(w).Encode(response)
 	}
 }
 
@@ -122,9 +152,13 @@ func handleDesktopChatStream(s *Server) http.HandlerFunc {
 			jsonError(w, "Message is required", http.StatusBadRequest)
 			return
 		}
+		sessionID := desktopChatSessionFor(body.Context)
 		operation := desktopExecute
 		if commands.IsStop(body.Message) {
 			operation = desktopStop
+		}
+		if isCodeStudioChatContext(body.Context) {
+			r = r.WithContext(withCodeStudioWork(r.Context()))
 		}
 		if !checkDesktopOperation(s, w, r, operation) {
 			return
@@ -141,16 +175,25 @@ func handleDesktopChatStream(s *Server) http.HandlerFunc {
 		w.Header().Set("X-Accel-Buffering", "no")
 
 		if s == nil || s.Cfg == nil {
-			writeDesktopChatFailure(w, "server not configured")
+			writeDesktopChatFailure(w, sessionID, desktopTurnFailed, "server not configured")
+			flusher.Flush()
+			return
+		}
+		if err := checkDesktopChat(&body.Context, body.Message); err != nil {
+			writeDesktopChatRefusal(w, sessionID, err)
 			flusher.Flush()
 			return
 		}
 
 		if !commands.IsStop(body.Message) {
-			turnCtx, unlockSession, turnErr := s.lockChatSessionTurn(r.Context(), desktopChatSessionID)
+			turnCtx, unlockSession, turnErr := s.lockChatSessionTurn(r.Context(), sessionID)
 			if turnErr != nil {
-				if r.Context().Err() == nil {
-					writeDesktopChatFailure(w, chatCompletionErrorMessage(desktopUILanguage(s), turnErr))
+				var coded *codeStudioRemoteError
+				if turnErr = desktopTurnStartError(body.Context, turnErr); errors.As(turnErr, &coded) {
+					writeDesktopChatRefusal(w, sessionID, coded)
+					flusher.Flush()
+				} else if requestCtx.Err() == nil {
+					s.failDesktopChat(w, sessionID, turnErr)
 					flusher.Flush()
 				}
 				return
@@ -160,14 +203,14 @@ func handleDesktopChatStream(s *Server) http.HandlerFunc {
 		}
 		if err := r.Context().Err(); err != nil {
 			if requestCtx.Err() == nil {
-				writeDesktopChatFailure(w, chatCompletionErrorMessage(desktopUILanguage(s), err))
+				s.failDesktopChat(w, sessionID, err)
 				flusher.Flush()
 			}
 			return
 		}
-		if answer, handled, err := handleDesktopSlashCommand(s, body.Message); handled {
+		if answer, handled, err := handleDesktopSlashCommand(s, sessionID, body.Message); handled {
 			if err != nil {
-				writeDesktopChatFailure(w, chatCompletionErrorMessage(desktopUILanguage(s), err))
+				s.failDesktopChat(w, sessionID, err)
 				flusher.Flush()
 				return
 			} else {
@@ -180,15 +223,24 @@ func handleDesktopChatStream(s *Server) http.HandlerFunc {
 			}
 			return
 		}
+		turnCtx, studioTurn, err := s.beginCodeStudioTurn(r.Context(), body.Context, body.Message)
+		if err != nil {
+			writeDesktopChatRefusal(w, sessionID, err)
+			flusher.Flush()
+			return
+		}
+		r = r.WithContext(turnCtx)
 		ownerCtx := context.WithValue(r.Context(), formaDesktopOwnerKey{}, s.formaChatOwner(r, desktopScopeAdmin))
 		turn, err := prepareDesktopAgentTurn(ownerCtx, s, body.Message, body.Context, true)
 		if err != nil {
-			writeDesktopChatFailure(w, chatCompletionErrorMessage(desktopUILanguage(s), err))
+			studioTurn.finish(r.Context())
+			s.failDesktopChat(w, sessionID, err)
 			if canFlush {
 				flusher.Flush()
 			}
 			return
 		}
+		studioTurn.watch(&turn.runCfg)
 		broker := &desktopStreamBroker{
 			w:        w,
 			flusher:  flusher,
@@ -199,24 +251,27 @@ func handleDesktopChatStream(s *Server) http.HandlerFunc {
 		done := make(chan struct{})
 		go func() {
 			defer close(done)
-			sseBroker := NewSSEBrokerAdapterWithSession(s.SSE, desktopChatSessionID)
+			sseBroker := NewSSEBrokerAdapterWithSession(s.SSE, sessionID)
 			combinedBroker := &desktopStreamCombinedBroker{
 				ctx:          llmCtx,
 				stream:       broker,
 				sse:          sseBroker,
 				shortTermMem: s.ShortTermMem,
-				sessionID:    desktopChatSessionID,
+				sessionID:    sessionID,
+				studioTurn:   studioTurn,
 			}
-			if _, err := agent.ExecuteAgentLoop(llmCtx, turn.req, turn.runCfg, true, combinedBroker); err != nil {
+			_, err := agent.ExecuteAgentLoop(llmCtx, turn.req, turn.runCfg, true, combinedBroker)
+			combinedBroker.sendCheckpoint()
+			if err != nil {
 				if requestCtx.Err() != nil {
 					return
 				}
-				message := chatCompletionErrorMessage(desktopUILanguage(s), err)
+				message, code := chatCompletionErrorMessage(desktopUILanguage(s), err), desktopTurnErrorCode(err)
 				sseBroker.Send("error_recovery", message)
-				sseBroker.SendTyped("llm_stream_done", LLMStreamDonePayload{SessionID: desktopChatSessionID, FinishReason: "error", Error: message})
+				sseBroker.SendTyped("llm_stream_done", LLMStreamDonePayload{SessionID: sessionID, FinishReason: "error", Error: message, Code: code})
 				broker.mu.Lock()
 				if !broker.closed {
-					writeDesktopChatFailure(broker.w, message)
+					writeDesktopChatFailure(broker.w, sessionID, code, message)
 					broker.closed = true
 					broker.flusher.Flush()
 				}
@@ -255,13 +310,6 @@ func handleDesktopChatStream(s *Server) http.HandlerFunc {
 	}
 }
 
-func writeDesktopChatFailure(w http.ResponseWriter, message string) {
-	sseWriteData(w, "error_recovery", message)
-	payload, _ := json.Marshal(LLMStreamDonePayload{SessionID: desktopChatSessionID, FinishReason: "error", Error: message})
-	sseWriteJSON(w, "llm_stream_done", payload)
-	sseWriteDone(w)
-}
-
 type desktopStreamBroker struct {
 	w        http.ResponseWriter
 	flusher  http.Flusher
@@ -290,11 +338,42 @@ type desktopStreamCombinedBroker struct {
 	shortTermMem   *memory.SQLiteMemory
 	sessionID      string
 	hasTurnContent bool
+	studioTurn     *codeStudioTurn // nil unless the turn has a checkpoint to report
+	checkpointSent sync.Once
+}
+
+// sendCheckpoint seals the checkpoint of the turn and tells the page about it, once. It
+// does so after an abort as well.
+func (b *desktopStreamCombinedBroker) sendCheckpoint() {
+	if b.studioTurn == nil {
+		return
+	}
+	b.checkpointSent.Do(func() {
+		checkpoint := b.studioTurn.finish(context.WithoutCancel(b.ctx))
+		if checkpoint == nil {
+			return
+		}
+		payload := enrichPayloadWithSessionID(checkpoint, b.sessionID)
+		b.sse.SendTyped(codeStudioCheckpointEvent, payload)
+		message, err := encodeTypedSSEEvent(codeStudioCheckpointEvent, payload)
+		b.stream.mu.Lock()
+		defer b.stream.mu.Unlock()
+		if err != nil || b.stream.closed {
+			return
+		}
+		fmt.Fprintf(b.stream.w, "data: %s\n\n", message)
+		if b.stream.canFlush {
+			b.stream.flusher.Flush()
+		}
+	})
 }
 
 func (b *desktopStreamCombinedBroker) Send(event, message string) {
 	if b.ctx != nil && b.ctx.Err() != nil {
 		return
+	}
+	if event == "done" { // all tools have ended; this closes the stream
+		b.sendCheckpoint()
 	}
 	b.sse.Send(event, message)
 	b.stream.mu.Lock()
@@ -565,8 +644,16 @@ type desktopChatContext struct {
 	ImageBase64     string                  `json:"image_base64,omitempty"`
 	Annotations     *desktopChatAnnotations `json:"annotations,omitempty"`
 	WindowContext   *desktopWindowContext   `json:"window_context,omitempty"`
+	// Attachments belong to this turn only; see checkDesktopChat.
+	Attachments []desktopChatAttachment `json:"attachments,omitempty"`
 	// WorkspaceID names the Code Studio workspace ("local" or a saved SSH workspace id).
 	WorkspaceID string `json:"workspace_id,omitempty"`
+	// ConversationID gives a Code Studio conversation a chat session of its own.
+	ConversationID string `json:"conversation_id,omitempty"`
+	// CheckpointID names an unused checkpoint that records what the turn changes.
+	CheckpointID string `json:"checkpoint_id,omitempty"`
+	// Mode is "agent" or, for a Code Studio turn that may only read, "ask".
+	Mode string `json:"mode,omitempty"`
 	// codeStudioWorkspace is resolved by the server from WorkspaceID; it is
 	// never decoded from the request.
 	codeStudioWorkspace *codeStudioChatWorkspace
@@ -574,6 +661,8 @@ type desktopChatContext struct {
 	// server; homepageSiteStale marks an id the registry does not know.
 	homepageSite      *tools.HomepageManagedSite
 	homepageSiteStale bool
+	// contentWithheld says that withoutSecrets took out what the user sees in the editor.
+	contentWithheld bool
 }
 
 type desktopWindowContext struct {
@@ -599,23 +688,18 @@ func applyDesktopAgentProvider(ctx context.Context, s *Server, cfg *config.Confi
 	if s == nil || cfg == nil {
 		return nil
 	}
-	selected := desktopAgentProviderID(ctx, s)
-	if selected == "" {
+	return applyDesktopAgentProviderID(s, cfg, desktopAgentProviderID(ctx, s))
+}
+
+func applyDesktopAgentProviderID(s *Server, cfg *config.Config, selected string) llm.ChatClient {
+	provider := usableChatProvider(cfg, selected)
+	if provider == nil {
 		return s.LLMClient
 	}
-	provider := cfg.FindProvider(selected)
-	if provider == nil || !config.ProviderUsageAllowsGeneralChat(provider) {
-		return s.LLMClient
-	}
-	cfg.LLM.Provider = provider.ID
-	cfg.LLM.ProviderType = provider.Type
-	cfg.LLM.BaseURL = provider.BaseURL
-	cfg.LLM.APIKey = provider.APIKey
-	cfg.LLM.AccountID = provider.AccountID
 	if strings.TrimSpace(provider.Model) != "" {
 		cfg.LLM.Model = provider.Model
 	}
-	return llm.WrapOpenAIClient(llm.NewClientFromProviderWithConfig(cfg, provider.Type, provider.BaseURL, provider.APIKey, provider.AccountID, provider.GatewayID))
+	return applyChatProvider(cfg, provider)
 }
 
 func desktopAgentProviderID(ctx context.Context, s *Server) string {
@@ -661,7 +745,7 @@ func prepareDesktopAgentTurn(ctx context.Context, s *Server, message string, cha
 		messageSource = homepageStudioMessageSource
 	}
 	opts := desktopAgentTurnOptions{
-		SessionID:     desktopChatSessionID,
+		SessionID:     desktopChatSessionFor(chatContext),
 		MessageSource: messageSource,
 	}
 	if isHomepageStudioChatContext(chatContext) {
@@ -672,12 +756,15 @@ func prepareDesktopAgentTurn(ctx context.Context, s *Server, message string, cha
 		opts.ProviderID, opts.Model = providerID, model
 	}
 	turn, err := prepareDesktopAgentTurnWithOptions(ctx, s, message, chatContext, stream, opts)
-	turn.runCfg.SuppressOperationalNotices = strings.EqualFold(strings.TrimSpace(chatContext.Source), "code-studio")
+	turn.runCfg.SuppressOperationalNotices = isCodeStudioChatContext(chatContext)
+	if chatContext.asksOnly() {
+		restrictCodeStudioAsk(&turn.runCfg)
+	}
 	return turn, err
 }
 
 // homepageStudioMaxModelLength bounds a client-chosen model name.
-const homepageStudioMaxModelLength = 200
+const homepageStudioMaxModelLength = chosenChatModelMaxLength
 
 // homepageStudioModelChoice validates the provider and model a Homepage Studio
 // window chose. An empty provider keeps the Desktop's normal route; a model
@@ -689,14 +776,13 @@ func homepageStudioModelChoice(s *Server, chatContext desktopChatContext) (strin
 		return "", "", nil
 	}
 	s.CfgMu.RLock()
-	provider := s.Cfg.FindProvider(providerID)
-	allowed := provider != nil && config.ProviderUsageAllowsGeneralChat(provider)
+	_, model, err := chosenChatModel(s.Cfg, providerID, chatContext.Model)
 	s.CfgMu.RUnlock()
-	if !allowed {
-		return "", "", fmt.Errorf("the model provider %q chosen in Homepage Studio is not available for chat", providerID)
-	}
-	model := strings.TrimSpace(chatContext.Model)
-	if len(model) > homepageStudioMaxModelLength || strings.ContainsFunc(model, func(r rune) bool { return r < 0x20 || r == 0x7f }) {
+	switch {
+	case errors.Is(err, errChosenProviderUnavailable):
+		return "", "", &codeStudioRemoteError{Status: http.StatusConflict, Code: desktopTurnNoProvider, Err: err,
+			Message: fmt.Sprintf("the model provider %q chosen in Homepage Studio is not available for chat", providerID)}
+	case err != nil:
 		return "", "", fmt.Errorf("the model name chosen in Homepage Studio is invalid")
 	}
 	return providerID, model, nil
@@ -736,19 +822,9 @@ func prepareDesktopAgentTurnWithOptions(ctx context.Context, s *Server, message 
 	if providerID := strings.TrimSpace(opts.ProviderID); providerID != "" && opts.RuntimeConfig == nil {
 		provider := cfg.FindProvider(providerID)
 		if provider == nil {
-			return turn, fmt.Errorf("configured provider %q is unavailable", providerID)
+			return turn, fmt.Errorf("configured provider %q: %w", providerID, errChosenProviderUnavailable)
 		}
-		cfg.LLM.Provider = provider.ID
-		cfg.LLM.ProviderType = provider.Type
-		cfg.LLM.BaseURL = provider.BaseURL
-		cfg.LLM.APIKey = provider.APIKey
-		cfg.LLM.AccountID = provider.AccountID
-		cfg.LLM.Model = provider.Model
-		if model := strings.TrimSpace(opts.Model); model != "" {
-			cfg.LLM.Model = model
-		}
-		cfg.FallbackLLM.Enabled = false
-		llmClient = llm.WrapOpenAIClient(llm.NewClientFromProviderWithConfig(&cfg, provider.Type, provider.BaseURL, provider.APIKey, provider.AccountID, provider.GatewayID))
+		llmClient = applyChosenChatModel(&cfg, provider, opts.Model)
 	} else if !opts.SkipDesktopProvider {
 		llmClient = applyDesktopAgentProvider(ctx, s, &cfg)
 	}
@@ -777,6 +853,10 @@ func prepareDesktopAgentTurnWithOptions(ctx context.Context, s *Server, message 
 		return turn, err
 	}
 	cfg, llmClient = *routingRun.Config, routingRun.LLMClient
+	// Only now is it certain that no model answers: the router may have chosen one.
+	if opts.RuntimeConfig == nil && !hasChatModel(&cfg) {
+		return turn, errDesktopNoModel
+	}
 	// Annotation turns keep working without the image: the element details
 	// alone locate the marks.
 	annotationTurn := isHomepageStudioChatContext(chatContext) && chatContext.Annotations.hasItems()
@@ -1034,7 +1114,9 @@ func buildDesktopRunConfigForSession(s *Server, cfg *config.Config, llmClient ll
 	return run
 }
 
-func handleDesktopSlashCommand(s *Server, message string) (string, bool, error) {
+// handleDesktopSlashCommand runs a command for one chat session: /stop and /reset must not
+// reach the conversation of another window.
+func handleDesktopSlashCommand(s *Server, sessionID, message string) (string, bool, error) {
 	if !strings.HasPrefix(strings.TrimSpace(message), "/") {
 		return "", false, nil
 	}
@@ -1055,7 +1137,7 @@ func handleDesktopSlashCommand(s *Server, message string) (string, bool, error) 
 		PromptsDir:       promptsDir,
 		WarningsRegistry: s.WarningsRegistry,
 		Lang:             desktopUILanguage(s),
-		SessionID:        desktopChatSessionID,
+		SessionID:        sessionID,
 		AllowOperator:    true, // both callers require desktopScopeAdmin
 	}
 	return commands.Handle(message, cmdCtx)
@@ -1072,12 +1154,15 @@ func desktopUILanguage(s *Server) string {
 	return lang
 }
 
-func runDesktopAgentChat(ctx context.Context, s *Server, message string, chatContext desktopChatContext) string {
+func runDesktopAgentChat(ctx context.Context, s *Server, message string, chatContext desktopChatContext) (string, error) {
+	studioTurn := codeStudioTurnFrom(ctx)
 	turn, err := prepareDesktopAgentTurn(ctx, s, message, chatContext, false)
 	if err != nil {
-		return ""
+		studioTurn.finish(ctx)
+		return "", err
 	}
-	broker := &desktopReplyBroker{FeedbackBroker: NewSSEBrokerAdapterWithSession(s.SSE, desktopChatSessionID)}
+	studioTurn.watch(&turn.runCfg)
+	broker := &desktopReplyBroker{FeedbackBroker: NewSSEBrokerAdapterWithSession(s.SSE, desktopChatSessionFor(chatContext))}
 	ctx, cancel := context.WithTimeout(ctx, desktopChatAgentTurnTimeout)
 	defer cancel()
 	var resp openai.ChatCompletionResponse
@@ -1086,6 +1171,7 @@ func runDesktopAgentChat(ctx context.Context, s *Server, message string, chatCon
 	go func() {
 		defer close(done)
 		resp, loopErr = agent.ExecuteAgentLoop(ctx, turn.req, turn.runCfg, false, broker)
+		studioTurn.finish(context.WithoutCancel(ctx)) // also after the request timed out below
 		if loopErr != nil {
 			broker.Send("error_recovery", chatCompletionErrorMessage(desktopUILanguage(s), loopErr))
 		}
@@ -1093,13 +1179,16 @@ func runDesktopAgentChat(ctx context.Context, s *Server, message string, chatCon
 	select {
 	case <-done:
 	case <-ctx.Done():
-		return "The desktop agent request timed out."
+		return "", ctx.Err()
+	}
+	if loopErr != nil {
+		return "", loopErr
 	}
 	answer := strings.TrimSpace(broker.finalResponse)
 	if answer == "" && len(resp.Choices) > 0 {
 		answer = strings.TrimSpace(resp.Choices[0].Message.Content)
 	}
-	return security.StripThinkingTags(answer)
+	return security.StripThinkingTags(answer), nil
 }
 
 func buildDesktopAgentPrompt(message string, chatContext desktopChatContext) string {
@@ -1110,9 +1199,23 @@ func buildDesktopAgentPrompt(message string, chatContext desktopChatContext) str
 	return strings.TrimSpace(context + "\n\nUser request:\n" + strings.TrimSpace(message))
 }
 
+// buildDesktopAgentContext is the only way from a chat context into a prompt.
 func buildDesktopAgentContext(chatContext desktopChatContext) string {
+	chatContext = chatContext.withoutSecrets()
+	prompt := buildDesktopSourceContext(chatContext)
+	if chatContext.contentWithheld {
+		prompt += "\n\nThe content of the current file was withheld because it can hold secrets."
+	}
+	return prompt + desktopAttachmentsPrompt(chatContext.Attachments)
+}
+
+// buildDesktopSourceContext describes the window that the message comes from.
+func buildDesktopSourceContext(chatContext desktopChatContext) string {
 	if isHomepageStudioChatContext(chatContext) {
 		return buildHomepageStudioAgentContext(chatContext)
+	}
+	if chatContext.asksOnly() {
+		return buildCodeStudioAskContext(chatContext)
 	}
 
 	var b strings.Builder
@@ -1141,29 +1244,7 @@ func buildDesktopAgentContext(chatContext desktopChatContext) string {
 			b.WriteString("\nImportant: Code Studio files live inside the virtual desktop workspace mounted at /workspace, not the homepage workspace and not agent_workspace. Do not use the homepage tool for Code Studio file questions. Prefer the code/content supplied in this prompt; if content is supplied, answer from it without trying to locate the file elsewhere.")
 			b.WriteString("\nThe /workspace/<name> paths from this context are the same files as the workspace-relative <name> paths of virtual_desktop_files: never claim a Code Studio file is unreachable because of the /workspace prefix, strip it and call virtual_desktop_files. If the request asks you to change or create the current file, write the complete file with virtual_desktop_files write_file to the workspace-relative path, then call virtual_desktop_apps open_in_app with app_id \"code-studio\" and that workspace-relative path so the change lands in the open editor. After you wrote or changed a file this way, do not paste the file's code into your reply; say in one or two sentences which file you changed. The editor shows the file itself.")
 		}
-		if strings.TrimSpace(chatContext.CurrentFile) != "" {
-			b.WriteString("\nCurrent file:\n")
-			b.WriteString(desktopExternalData("desktop_current_file", chatContext.CurrentFile, 2048))
-		}
-		if strings.TrimSpace(chatContext.CurrentLanguage) != "" {
-			b.WriteString("\nLanguage:\n")
-			b.WriteString(desktopExternalData("desktop_current_language", chatContext.CurrentLanguage, 128))
-		}
-		if chatContext.CursorLine > 0 || chatContext.CursorColumn > 0 {
-			b.WriteString(fmt.Sprintf("\nCursor: line %d, column %d", chatContext.CursorLine, chatContext.CursorColumn))
-		}
-		if len(chatContext.OpenFiles) > 0 {
-			b.WriteString("\nOpen files:\n")
-			b.WriteString(desktopExternalData("desktop_open_files", strings.Join(chatContext.OpenFiles, "\n"), 8192))
-		}
-		if strings.TrimSpace(chatContext.SelectedText) != "" {
-			b.WriteString("\nSelected text:\n")
-			b.WriteString(desktopExternalData("desktop_selected_text", chatContext.SelectedText, 24000))
-		}
-		if strings.TrimSpace(chatContext.SelectedText) == "" && strings.TrimSpace(chatContext.CurrentContent) != "" {
-			b.WriteString("\nCurrent file content:\n")
-			b.WriteString(desktopExternalData("desktop_current_content", chatContext.CurrentContent, 48000))
-		}
+		writeCodeStudioEditorContext(&b, chatContext)
 	}
 	if chatContext.Source == "openscad" {
 		b.WriteString("\n\nThe user is working in the OpenSCAD desktop app. For model creation or preview/export requests, generate complete OpenSCAD source and call the native openscad_render tool. Always pass window_id from the Window ID in the desktop window context so the result updates the correct OpenSCAD window. Do not use generic filesystem paths or remote.files for the render path; the OpenSCAD tool writes model.scad, renders preview/export files, and emits an openscad_result event for the app.")
@@ -1194,6 +1275,33 @@ func buildDesktopAgentContext(chatContext desktopChatContext) string {
 		b.WriteString("\n\nThe user attached a photo taken with the Camera app for this turn. If the provider supports multimodal input, the image is supplied separately as an image_url data URI. Do not store or request the raw image bytes.")
 	}
 	return b.String()
+}
+
+// writeCodeStudioEditorContext adds what the user sees in the editor.
+func writeCodeStudioEditorContext(b *strings.Builder, chat desktopChatContext) {
+	if strings.TrimSpace(chat.CurrentFile) != "" {
+		b.WriteString("\nCurrent file:\n")
+		b.WriteString(desktopExternalData("desktop_current_file", chat.CurrentFile, 2048))
+	}
+	if strings.TrimSpace(chat.CurrentLanguage) != "" {
+		b.WriteString("\nLanguage:\n")
+		b.WriteString(desktopExternalData("desktop_current_language", chat.CurrentLanguage, 128))
+	}
+	if chat.CursorLine > 0 || chat.CursorColumn > 0 {
+		b.WriteString(fmt.Sprintf("\nCursor: line %d, column %d", chat.CursorLine, chat.CursorColumn))
+	}
+	if len(chat.OpenFiles) > 0 {
+		b.WriteString("\nOpen files:\n")
+		b.WriteString(desktopExternalData("desktop_open_files", strings.Join(chat.OpenFiles, "\n"), 8192))
+	}
+	if strings.TrimSpace(chat.SelectedText) != "" {
+		b.WriteString("\nSelected text:\n")
+		b.WriteString(desktopExternalData("desktop_selected_text", chat.SelectedText, 24000))
+	}
+	if strings.TrimSpace(chat.SelectedText) == "" && strings.TrimSpace(chat.CurrentContent) != "" {
+		b.WriteString("\nCurrent file content:\n")
+		b.WriteString(desktopExternalData("desktop_current_content", chat.CurrentContent, 48000))
+	}
 }
 
 func isHomepageStudioChatContext(chatContext desktopChatContext) bool {

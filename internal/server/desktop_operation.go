@@ -87,7 +87,11 @@ func checkDesktopOperation(s *Server, w http.ResponseWriter, r *http.Request, op
 		writeDesktopPolicyError(w, "desktop_readonly", "The desktop action was revoked.")
 		return false
 	}
-	ctx, _, err := s.beginDesktopRun(r.Context())
+	parent := r.Context()
+	if strings.HasPrefix(r.URL.Path, "/api/code-studio/") {
+		parent = withCodeStudioWork(parent)
+	}
+	ctx, _, err := s.beginDesktopRun(parent)
 	if err != nil {
 		writeDesktopPolicyError(w, err.Error(), "The desktop does not allow this action.")
 		return false
@@ -99,6 +103,7 @@ func checkDesktopOperation(s *Server, w http.ResponseWriter, r *http.Request, op
 type desktopRunContextKey struct{}
 type desktopRunGrant struct {
 	server *Server
+	runs   *desktopRunRegistry
 	epoch  uint64
 }
 type desktopRunRegistry struct {
@@ -108,9 +113,25 @@ type desktopRunRegistry struct {
 	runs  map[uint64]context.CancelFunc
 }
 
+type codeStudioWorkKey struct{}
+
+// withCodeStudioWork marks what begins with the context as work of Code Studio: its
+// requests, its programs and the turns of its agent. They have a registry of their own,
+// because they end when Code Studio itself is no longer allowed (codeStudioAccess.refusal)
+// and not when another feature loses a permission.
+func withCodeStudioWork(ctx context.Context) context.Context {
+	return context.WithValue(ctx, codeStudioWorkKey{}, true)
+}
+
 // Admission and config revocation share CfgMu -> registry.mu lock ordering.
 // Request contexts end with the HTTP request. Background owners must call done.
 func (s *Server) beginDesktopRun(parent context.Context) (context.Context, context.CancelFunc, error) {
+	return s.beginDesktopOperation(parent, desktopWrite)
+}
+
+// beginDesktopOperation admits a desktopRead in a read-only desktop, too, but its context
+// is no permission to change something.
+func (s *Server) beginDesktopOperation(parent context.Context, op desktopOperation) (context.Context, context.CancelFunc, error) {
 	if s == nil {
 		return nil, nil, errors.New("desktop_disabled")
 	}
@@ -119,13 +140,16 @@ func (s *Server) beginDesktopRun(parent context.Context) (context.Context, conte
 	if s.Cfg == nil {
 		return nil, nil, errors.New("desktop_disabled")
 	}
-	if s.Cfg.VirtualDesktop.ReadOnly {
+	if s.Cfg.VirtualDesktop.ReadOnly && op != desktopRead {
 		return nil, nil, errors.New("desktop_readonly")
 	}
 	if err := parent.Err(); err != nil {
 		return nil, nil, err
 	}
 	r := &s.desktopRuns
+	if parent.Value(codeStudioWorkKey{}) != nil {
+		r = &s.codeStudioWork
+	}
 	r.mu.Lock()
 	if r.runs == nil {
 		r.runs = make(map[uint64]context.CancelFunc)
@@ -133,20 +157,29 @@ func (s *Server) beginDesktopRun(parent context.Context) (context.Context, conte
 	r.next++
 	id := r.next
 	ctx, cancel := context.WithCancel(parent)
-	ctx = context.WithValue(ctx, desktopRunContextKey{}, &desktopRunGrant{server: s, epoch: r.epoch})
-	grantContext := ctx
-	ctx = fileutil.WithPublicationGate(ctx, func(commit func() error) error {
-		return publishDesktopResult(grantContext, commit)
-	})
-	r.runs[id] = cancel
+	if op != desktopRead {
+		ctx = context.WithValue(ctx, desktopRunContextKey{}, &desktopRunGrant{server: s, runs: r, epoch: r.epoch})
+		grantContext := ctx
+		ctx = fileutil.WithPublicationGate(ctx, func(commit func() error) error {
+			return publishDesktopResult(grantContext, commit)
+		})
+	}
+	request := codeStudioRequestOf(parent)
+	r.runs[id] = func() { request.end(); cancel() }
 	r.mu.Unlock()
 	context.AfterFunc(ctx, func() { r.mu.Lock(); delete(r.runs, id); r.mu.Unlock() })
 	return ctx, cancel, nil
 }
 
-// Called while publishing a new configuration, without waiting for network I/O.
+// revokeDesktopRuns ends everything that the desktop has admitted, because the desktop or
+// Code Studio is no longer allowed, or at shutdown.
 func (s *Server) revokeDesktopRuns() {
-	r := &s.desktopRuns
+	s.desktopRuns.revoke()
+	s.codeStudioWork.revoke()
+}
+
+// revoke is called while publishing a new configuration, without waiting for network I/O.
+func (r *desktopRunRegistry) revoke() {
 	r.mu.Lock()
 	r.epoch++
 	runs := r.runs
@@ -158,12 +191,20 @@ func (s *Server) revokeDesktopRuns() {
 }
 
 func (s *Server) beginDesktopBackgroundRun(timeout time.Duration) (context.Context, context.CancelFunc, error) {
-	parent := s.integrationCtx
-	if parent == nil {
-		parent = context.Background()
+	return s.beginBackgroundOperation(s.backgroundContext(), desktopWrite, timeout)
+}
+
+// backgroundContext returns the context of work that outlives its request.
+func (s *Server) backgroundContext() context.Context {
+	if s.integrationCtx == nil {
+		return context.Background()
 	}
+	return s.integrationCtx
+}
+
+func (s *Server) beginBackgroundOperation(parent context.Context, op desktopOperation, timeout time.Duration) (context.Context, context.CancelFunc, error) {
 	ctx, timeoutCancel := context.WithTimeout(parent, timeout)
-	ctx, runCancel, err := s.beginDesktopRun(ctx)
+	ctx, runCancel, err := s.beginDesktopOperation(ctx, op)
 	if err != nil {
 		timeoutCancel()
 		return nil, nil, err
@@ -181,7 +222,7 @@ func publishDesktopResult(ctx context.Context, publish func() error) error {
 		}
 		return publish()
 	}
-	r := &grant.server.desktopRuns
+	r := grant.runs
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if r.epoch != grant.epoch {

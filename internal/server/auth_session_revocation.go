@@ -18,12 +18,42 @@ import (
 var revokedSessions struct {
 	sync.Mutex
 	entries map[[32]byte]time.Time
+	renewed map[[32]byte]time.Time // until when, see sessionStillValid
 }
 
 func sessionIsRevoked(secret, value string) bool {
 	revokedSessions.Lock()
 	defer revokedSessions.Unlock()
 	return sessionIsRevokedLocked(secret, value)
+}
+
+// noteSessionRenewalLocked runs under the lock of revokedSessions.
+func noteSessionRenewalLocked(secret, value string, expiry time.Time) {
+	now := time.Now()
+	for key, until := range revokedSessions.renewed {
+		if !now.Before(until) {
+			delete(revokedSessions.renewed, key)
+		}
+	}
+	if revokedSessions.renewed == nil {
+		revokedSessions.renewed = make(map[[32]byte]time.Time)
+	}
+	revokedSessions.renewed[sessionRevocationKey(secret, value)] = expiry
+}
+
+// sessionStillValid is validateSessionValue for a connection that stays open: it only
+// knows the cookie it was opened with, which the browser may have renewed since.
+func sessionStillValid(secret, value string) bool {
+	expiry := signedSessionExpiry(secret, value)
+	if expiry.IsZero() {
+		return false
+	}
+	revokedSessions.Lock()
+	defer revokedSessions.Unlock()
+	if renewed := revokedSessions.renewed[sessionRevocationKey(secret, value)]; renewed.After(expiry) {
+		expiry = renewed
+	}
+	return time.Now().Before(expiry) && !sessionIsRevokedLocked(secret, value)
 }
 
 func sessionRevocationKey(secret, value string) [32]byte {

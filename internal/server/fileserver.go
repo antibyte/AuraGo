@@ -10,6 +10,8 @@ import (
 	"path"
 	"path/filepath"
 	"strings"
+
+	"aurago/internal/fileutil"
 )
 
 // neuteredFileSystem wraps an http.FileSystem so that it serves regular files
@@ -51,7 +53,7 @@ func (nfs neuteredFileSystem) Open(path string) (http.File, error) {
 // back for every error that is neither not-exist nor permission: escapes,
 // fs.ErrInvalid names, ELOOP, ENAMETOOLONG, sharing violations, a file used as
 // a directory, and the like. The fallback resolves dir and the requested path
-// to their real locations (resolveServedPath) and, when the result stays
+// to their real locations (fileutil.FinalPath) and, when the result stays
 // inside the real dir, opens that resolved relative path through a root on the
 // real dir, under the requested name. A link swapped in after the check cannot
 // escape: the final open still runs through os.Root, which enforces every
@@ -98,11 +100,11 @@ func openResolvedInRoot(dir, name string) (http.File, error) {
 	if err != nil {
 		return nil, os.ErrNotExist
 	}
-	realDir, err := resolveServedPath(absDir)
+	realDir, err := fileutil.FinalPath(absDir)
 	if err != nil {
 		return nil, os.ErrNotExist
 	}
-	resolved, err := resolveServedPath(filepath.Join(realDir, local))
+	resolved, err := fileutil.FinalPath(filepath.Join(realDir, local))
 	if err != nil {
 		return nil, os.ErrNotExist
 	}

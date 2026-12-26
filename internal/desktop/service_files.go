@@ -3,6 +3,7 @@ package desktop
 import (
 	"aurago/internal/fileutil"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"io/fs"
@@ -255,6 +256,9 @@ func (s *Service) ReadFile(ctx context.Context, rawPath string) (string, FileEnt
 		if err != nil {
 			return "", FileEntry{}, fmt.Errorf("read desktop media file: %w", err)
 		}
+		if err := s.guardRead(ctx, path, data); err != nil {
+			return "", FileEntry{}, err
+		}
 		return string(data), entry, nil
 	}
 	path, err := s.resolveWorkspacePathNoSymlinks(rawPath, false)
@@ -274,6 +278,9 @@ func (s *Service) ReadFile(ctx context.Context, rawPath string) (string, FileEnt
 		return "", FileEntry{}, fmt.Errorf("desktop file exceeds max size")
 	}
 	if !isDesktopTextReadable(path) {
+		if err := s.guardUnreadable(ctx, path, file); err != nil {
+			return "", FileEntry{}, err
+		}
 		return "", FileEntry{
 			Name:      filepath.Base(path),
 			Path:      s.relativePath(path),
@@ -287,9 +294,15 @@ func (s *Service) ReadFile(ctx context.Context, rawPath string) (string, FileEnt
 			Created:   getCreationTime(info),
 		}, fmt.Errorf("desktop file is binary; use ReadFileBytes or download")
 	}
-	data, err := io.ReadAll(file)
+	data, err := io.ReadAll(&fileLimitReader{file, maxBytes})
+	if errors.Is(err, errFileTooLarge) {
+		return "", FileEntry{}, fmt.Errorf("desktop file exceeds max size")
+	}
 	if err != nil {
 		return "", FileEntry{}, fmt.Errorf("read desktop file: %w", err)
+	}
+	if err := s.guardRead(ctx, path, data); err != nil {
+		return "", FileEntry{}, err
 	}
 	return string(data), FileEntry{
 		Name:     filepath.Base(path),
@@ -330,6 +343,9 @@ func (s *Service) ReadFileBytes(ctx context.Context, rawPath string) ([]byte, Fi
 		if err != nil {
 			return nil, FileEntry{}, fmt.Errorf("read desktop media file: %w", err)
 		}
+		if err := s.guardRead(ctx, path, data); err != nil {
+			return nil, FileEntry{}, err
+		}
 		return data, mediaFileEntry(mount, path, info), nil
 	}
 	path, err := s.resolveWorkspacePathNoSymlinks(rawPath, false)
@@ -351,9 +367,15 @@ func (s *Service) ReadFileBytes(ctx context.Context, rawPath string) ([]byte, Fi
 	if info.Size() > maxBytes {
 		return nil, FileEntry{}, fmt.Errorf("desktop file exceeds max size")
 	}
-	data, err := io.ReadAll(file)
+	data, err := io.ReadAll(&fileLimitReader{file, maxBytes})
+	if errors.Is(err, errFileTooLarge) {
+		return nil, FileEntry{}, fmt.Errorf("desktop file exceeds max size")
+	}
 	if err != nil {
 		return nil, FileEntry{}, fmt.Errorf("read desktop file: %w", err)
+	}
+	if err := s.guardRead(ctx, path, data); err != nil {
+		return nil, FileEntry{}, err
 	}
 	return data, FileEntry{
 		Name:      filepath.Base(path),
@@ -475,6 +497,12 @@ func (s *Service) writeFileBytesLocked(ctx context.Context, path string, content
 	if err := s.guardNoteWrite(path, source, content); err != nil {
 		return FileEntry{}, err
 	}
+	if err := s.guardGitFolder(ctx, source, Mutation{Kind: MutationWrite, Path: s.relativePath(path)}); err != nil {
+		return FileEntry{}, err // observe asks again, but guardReplace knows no way for the agent
+	}
+	if err := s.guardReplace(ctx, path, maxBytes); err != nil {
+		return FileEntry{}, err
+	}
 	if precondition != nil {
 		state, err := s.fileWriteStateLocked(path, maxBytes)
 		if err != nil {
@@ -495,6 +523,11 @@ func (s *Service) writeFileBytesLocked(ctx context.Context, path string, content
 	if err := validateNoSymlinkComponents(rootAbs, dirAbs, true); err != nil {
 		return FileEntry{}, err
 	}
+	observed, err := s.observe(ctx, source, Mutation{Kind: MutationWrite, Path: s.relativePath(path)})
+	if err != nil {
+		return FileEntry{}, err
+	}
+	defer observed()
 	info, err := secureWriteWorkspaceFileRoot(ctx, rootAbs, path, content)
 	if err != nil {
 		return FileEntry{}, fmt.Errorf("write desktop file: %w", err)
@@ -541,10 +574,10 @@ func (s *Service) fileWriteStateLocked(path string, maxBytes int64) (FileWriteSt
 	if info.IsDir() {
 		return FileWriteState{}, fmt.Errorf("desktop path is a directory")
 	}
-	if maxBytes > 0 && info.Size() > maxBytes {
+	data, info, err := secureReadWorkspaceFile(path, maxBytes)
+	if errors.Is(err, errFileTooLarge) {
 		return FileWriteState{}, fmt.Errorf("desktop file exceeds max size")
 	}
-	data, info, err := secureReadWorkspaceFile(path)
 	if err != nil {
 		return FileWriteState{}, fmt.Errorf("read desktop file: %w", err)
 	}
@@ -581,6 +614,11 @@ func (s *Service) CreateDirectory(ctx context.Context, rawPath, source string) e
 	if err := s.guardNoteMutation(path, source); err != nil {
 		return err
 	}
+	observed, err := s.observe(ctx, source, Mutation{Kind: MutationCreateDir, Path: s.relativePath(path)})
+	if err != nil {
+		return err
+	}
+	defer observed()
 	if err := fileutil.PublishContext(ctx, func() error { return os.MkdirAll(path, 0o700) }); err != nil {
 		return fmt.Errorf("create desktop directory: %w", err)
 	}
@@ -652,6 +690,11 @@ func (s *Service) movePathConditional(ctx context.Context, oldPath, newPath, sou
 		if err := s.checkPathTargetLocked(to, newPath, target); err != nil {
 			return err
 		}
+		observed, err := s.observe(ctx, source, Mutation{Kind: MutationMove, Path: mediaDesktopPath(fromMount, fromRel), NewPath: mediaDesktopPath(toMount, toRel), Media: true})
+		if err != nil {
+			return err
+		}
+		defer observed()
 		if err := moveDesktopPathRoot(ctx, fromMount.Dir, from, to); err != nil {
 			return fmt.Errorf("move desktop media path: %w", err)
 		}
@@ -706,6 +749,11 @@ func (s *Service) movePathConditional(ctx context.Context, oldPath, newPath, sou
 	if err := validateNoSymlinkComponents(rootAbs, toDirAbs, true); err != nil {
 		return err
 	}
+	observed, err := s.observe(ctx, source, Mutation{Kind: MutationMove, Path: s.relativePath(from), NewPath: s.relativePath(to)})
+	if err != nil {
+		return err
+	}
+	defer observed()
 	if err := moveDesktopPathRoot(ctx, rootAbs, from, to); err != nil {
 		return fmt.Errorf("move desktop path: %w", err)
 	}
@@ -760,6 +808,11 @@ func (s *Service) CopyPathConditional(ctx context.Context, srcPath, dstPath, sou
 		if err := s.checkPathTargetLocked(to, dstPath, target); err != nil {
 			return err
 		}
+		observed, err := s.observe(ctx, source, Mutation{Kind: MutationCopy, Path: mediaDesktopPath(fromMount, fromRel), NewPath: mediaDesktopPath(toMount, toRel), Media: true})
+		if err != nil {
+			return err
+		}
+		defer observed()
 		if err := copyDesktopPathRoot(ctx, fromMount.Dir, from, to); err != nil {
 			return fmt.Errorf("copy desktop media path: %w", err)
 		}
@@ -788,6 +841,11 @@ func (s *Service) CopyPathConditional(ctx context.Context, srcPath, dstPath, sou
 	if err := s.checkPathTargetLocked(to, dstPath, target); err != nil {
 		return err
 	}
+	observed, err := s.observe(ctx, source, Mutation{Kind: MutationCopy, Path: s.relativePath(from), NewPath: s.relativePath(to)})
+	if err != nil {
+		return err
+	}
+	defer observed()
 	if err := copyDesktopPathRoot(ctx, s.Config().WorkspaceDir, from, to); err != nil {
 		return fmt.Errorf("copy desktop path: %w", err)
 	}
@@ -899,6 +957,14 @@ func (s *Service) DeletePath(ctx context.Context, rawPath, source string) error 
 		if err := s.guardNoteMutation(path, source); err != nil {
 			return err
 		}
+		if err := s.guardDelete(ctx, mediaDesktopPath(mount, rel), path); err != nil {
+			return err
+		}
+		observed, err := s.observe(ctx, source, Mutation{Kind: MutationDelete, Path: mediaDesktopPath(mount, rel), Media: true})
+		if err != nil {
+			return err
+		}
+		defer observed()
 		if err := fileutil.PublishContext(ctx, func() error { return os.RemoveAll(path) }); err != nil {
 			return fmt.Errorf("delete desktop media path: %w", err)
 		}
@@ -916,6 +982,14 @@ func (s *Service) DeletePath(ctx context.Context, rawPath, source string) error 
 	if err := s.guardNoteMutation(path, source); err != nil {
 		return err
 	}
+	if err := s.guardDelete(ctx, s.relativePath(path), path); err != nil {
+		return err
+	}
+	observed, err := s.observe(ctx, source, Mutation{Kind: MutationDelete, Path: s.relativePath(path)})
+	if err != nil {
+		return err
+	}
+	defer observed()
 	if err := fileutil.PublishContext(ctx, func() error { return os.RemoveAll(path) }); err != nil {
 		return fmt.Errorf("delete desktop path: %w", err)
 	}
@@ -1043,6 +1117,11 @@ func (s *Service) CreateSymlink(ctx context.Context, targetPath, linkPath string
 	} else if !os.IsNotExist(err) {
 		return fmt.Errorf("inspect symlink destination: %w", err)
 	}
+	observed, err := s.observe(ctx, SourceUser, Mutation{Kind: MutationLink, Path: filepath.ToSlash(filepath.Join(parentRel, linkName))})
+	if err != nil {
+		return err
+	}
+	defer observed()
 	if err := parent.Symlink(relTarget, linkName); err != nil {
 		return fmt.Errorf("create symlink: %w", err)
 	}

@@ -136,7 +136,7 @@ func TestSupervisorRuntimeNeverAdoptsAgentVenvAndBlocksWrappers(t *testing.T) {
 	if err := f.Close(); err != nil {
 		t.Fatal(err)
 	}
-	if out := ExecuteArchive(workdir, "extract", archive, jail, "", ""); !strings.Contains(out, "protected AuraGo") {
+	if out := ExecuteArchive(context.Background(), workdir, "extract", archive, jail, "", ""); !strings.Contains(out, "protected AuraGo") {
 		t.Fatalf("archive overwrote runtime: %s", out)
 	}
 	if data, err := os.ReadFile(startup); err != nil || string(data) != "original" {

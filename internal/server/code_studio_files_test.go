@@ -159,6 +159,9 @@ func TestCodeStudioFailedTransferDoesNotInstallFile(t *testing.T) {
 		t.Fatalf("status = %d", rec.Code)
 	}
 	for _, cmd := range d.commands {
+		if len(cmd) > 4 && cmd[4] == "look" { // the local history keeps the old content first
+			continue
+		}
 		if len(cmd) > 0 && cmd[0] != "rm" {
 			t.Fatalf("failed transfer installed file: %q", cmd)
 		}
@@ -198,8 +201,8 @@ func TestCodeStudioInstallFileScript(t *testing.T) {
 	if err := os.WriteFile(staged, content, 0600); err != nil {
 		t.Fatal(err)
 	}
-	run := func(target string, create bool, digest string) int {
-		cmd := exec.Command(python, "-c", codeStudioInstallFileScript, root, target, staged, strconv.FormatBool(create), digest, strconv.Itoa(len(content)))
+	run := func(target string, create bool, digest string, expected ...string) int {
+		cmd := exec.Command(python, append([]string{"-c", codeStudioInstallFileScript, root, target, staged, strconv.FormatBool(create), digest, strconv.Itoa(len(content))}, expected...)...)
 		if err := cmd.Run(); err != nil {
 			if exit, ok := err.(*exec.ExitError); ok {
 				return exit.ExitCode()
@@ -245,6 +248,21 @@ func TestCodeStudioInstallFileScript(t *testing.T) {
 	got, _ := os.ReadFile(target)
 	if !bytes.Equal(got, content) {
 		t.Fatal("failed write changed target")
+	}
+	if err := os.WriteFile(target, []byte("seen"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if code := run(target, false, digest, digest); code != codeStudioFileMoved {
+		t.Fatalf("a changed file: exit = %d", code)
+	}
+	if got, _ := os.ReadFile(target); string(got) != "seen" {
+		t.Fatal("a changed file was replaced")
+	}
+	if code := run(target, false, digest, fmt.Sprintf("%x", sha256.Sum256([]byte("seen")))); code != 0 {
+		t.Fatalf("an unchanged file: exit = %d", code)
+	}
+	if code := run(filepath.Join(root, "nested", "gone"), false, digest, digest); code != codeStudioFileMoved {
+		t.Fatalf("a vanished file: exit = %d", code)
 	}
 	t.Run("read-only destination", func(t *testing.T) {
 		if os.Geteuid() == 0 {

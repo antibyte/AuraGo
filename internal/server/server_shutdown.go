@@ -4,10 +4,15 @@ import (
 	"context"
 	"database/sql"
 	"log/slog"
+	"sync"
 	"time"
 
 	"aurago/internal/tools"
 )
+
+// desktopContainerStopWait is how long the shutdown waits for the containers of the desktop.
+// Docker kills a program that does not stop by itself after ten seconds.
+const desktopContainerStopWait = 20 * time.Second
 
 // shutdownDesktopStorage closes the shared Desktop service, hub and store when
 // shutdown is requested. The Video Studio worker writes through the Desktop
@@ -47,6 +52,10 @@ func (s *Server) closeRuntimeResources() {
 	if s.CoAgentRegistry != nil {
 		s.CoAgentRegistry.Shutdown()
 	}
+	var debuggers sync.WaitGroup
+	debuggers.Go(func() { s.shutdownCodeStudioDebuggers(codeStudioRunShutdownWait) })
+	s.shutdownCodeStudioRuns(codeStudioRunShutdownWait)
+	debuggers.Wait()
 	s.revokeDockerTerminals()
 	s.closeProjectKnowledge()
 	s.closeVideoStudioManager()
@@ -118,6 +127,14 @@ func (s *Server) closeRuntimeResources() {
 		}
 	}
 
+	// The desktop closes as soon as the shutdown begins, but nobody waited for its containers.
+	s.shutdownDesktopStorage()
+	stopping, cancel := context.WithTimeout(context.Background(), desktopContainerStopWait)
+	if err := s.desktopContainerEnds.Wait(stopping); err != nil && s.Logger != nil {
+		s.Logger.Warn("AuraGo ends before its desktop containers have stopped", "error", err)
+	}
+	cancel()
+	s.closeCodeStudioHistory()
 	closeSQLiteHandle(s.Logger, &s.SkillsDB, "skills")
 	closeSQLiteHandle(s.Logger, &s.MissionHistoryDB, "mission_history")
 	closeSQLiteHandle(s.Logger, &s.PreparedMissionsDB, "prepared_missions")

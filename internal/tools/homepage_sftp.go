@@ -3,6 +3,7 @@ package tools
 import (
 	"context"
 	"crypto/rand"
+	"errors"
 	"fmt"
 	"os"
 	"path"
@@ -29,12 +30,16 @@ func uploadHomepageSFTP(ctx context.Context, client *sftp.Client, localDir, remo
 		}
 	}()
 	_, atomicReplace := client.HasExtension("posix-rename@openssh.com")
+	closed := ClosedFolderFrom(ctx)
 	err := filepath.WalkDir(localDir, func(local string, entry os.DirEntry, walkErr error) error {
 		if walkErr != nil {
 			return walkErr
 		}
 		if err := ctx.Err(); err != nil {
 			return err
+		}
+		if file, held := closed.Locate(local); held && !entry.Type().IsRegular() {
+			return errors.New(closed.Answer(filepath.Base(local), file))
 		}
 		rel, err := filepath.Rel(localDir, local)
 		if err != nil {

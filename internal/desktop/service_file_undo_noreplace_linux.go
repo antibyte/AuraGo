@@ -34,12 +34,8 @@ func renameDesktopPathNoReplace(root *os.Root, src, dst string, expected *os.Fil
 	defer dstDir.Close()
 	var pinnedInfo os.FileInfo
 	if expected != nil {
-		source, err := srcParent.Open(filepath.Base(src))
-		if err != nil {
-			return err
-		}
-		sourceInfo, err := source.Stat()
-		_ = source.Close()
+		// Nothing is opened to compare: a pipe in its place would keep the desktop waiting.
+		sourceInfo, err := srcParent.Lstat(filepath.Base(src))
 		if err != nil {
 			return err
 		}
@@ -84,13 +80,8 @@ func renameDesktopPathNoReplace(root *os.Root, src, dst string, expected *os.Fil
 			return ErrFileUndoUncertain
 		}
 	} else {
-		moved, err := root.Open(dst)
-		if err != nil {
-			return ErrFileUndoUncertain
-		}
-		movedInfo, statErr := moved.Stat()
-		_ = moved.Close()
-		if statErr != nil || !os.SameFile(movedInfo, pinnedInfo) {
+		movedInfo, err := root.Lstat(dst)
+		if err != nil || !os.SameFile(movedInfo, pinnedInfo) {
 			return ErrFileUndoUncertain
 		}
 	}

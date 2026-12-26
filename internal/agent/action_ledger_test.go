@@ -156,7 +156,11 @@ func TestAgentActionLedgerRecordsLifecycleInAudit(t *testing.T) {
 	if wire.Payload.State != string(AgentActionStateSucceeded) {
 		t.Fatalf("payload state = %q, want succeeded", wire.Payload.State)
 	}
-	if strings.Contains(broker.jsonMessages[len(broker.jsonMessages)-1], "redacted-probe") {
+	// The event shows the arguments in its target and nowhere else.
+	if wire.Payload.Target == nil || *wire.Payload.Target != (AgentActionTarget{Kind: "command", Text: "echo redacted-probe"}) {
+		t.Fatalf("target = %+v", wire.Payload.Target)
+	}
+	if strings.Count(broker.jsonMessages[len(broker.jsonMessages)-1], "redacted-probe") != 1 {
 		t.Fatalf("typed event leaked tool arguments: %s", broker.jsonMessages[len(broker.jsonMessages)-1])
 	}
 }

@@ -91,7 +91,7 @@ func dialCodeStudioRemoteLSP(t *testing.T, backend *lspRemoteTestBackend, lang s
 			return
 		}
 		defer conn.Close()
-		h.serveCodeStudioLSP(r.Context(), conn, newCodeStudioRemoteLSPHost(backend), lsp)
+		h.serveCodeStudioLSP(codeStudioTestAccess(r.Context()), conn, newCodeStudioRemoteLSPHost(backend), lsp)
 	}))
 	t.Cleanup(srv.Close)
 	conn, _, err := websocket.DefaultDialer.Dial("ws"+strings.TrimPrefix(srv.URL, "http")+"/?lang="+lang, http.Header{"Origin": {srv.URL}})

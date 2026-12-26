@@ -10,16 +10,13 @@ import (
 )
 
 // Git workbench of Code Studio: staging, discard, repository init, commit view and blame.
-// Every command runs through execGit (an argument vector, never a shell string) and every
+// Every command runs through the backend (an argument vector, never a shell string) and every
 // path is workspace-relative and passed after "--".
 
 const (
 	// The log fields are separated by the ASCII unit separator, which cannot occur in a
 	// hash, a name, an ISO date or a one-line subject.
 	codeStudioGitLogFormat = "--format=%H%x1f%h%x1f%an%x1f%aI%x1f%s"
-
-	// The commit metadata ends with a record separator; the --name-status list follows it.
-	codeStudioGitShowFormat = "--format=%H%x1f%h%x1f%an%x1f%ae%x1f%aI%x1f%s%x1f%b%x1e"
 
 	// codeStudioGitShowDiffLimit caps the patch of the commit view at 512 KiB.
 	codeStudioGitShowDiffLimit = 512 * 1024
@@ -28,23 +25,8 @@ const (
 	codeStudioGitMaxPaths = 1000
 )
 
-var codeStudioGitHashPattern = regexp.MustCompile(`^[0-9a-fA-F]{4,40}$`)
-
-type codeStudioGitFileChange struct {
-	Path   string `json:"path"`
-	Status string `json:"status"`
-}
-
-type codeStudioGitCommit struct {
-	Hash    string
-	Short   string
-	Author  string
-	Email   string
-	Date    string
-	Subject string
-	Body    string
-	Files   []codeStudioGitFileChange
-}
+// A (shortened) SHA-1 name or a full SHA-256 name.
+var codeStudioGitHashPattern = regexp.MustCompile(`^(?:[0-9a-fA-F]{4,40}|[0-9a-fA-F]{64})$`)
 
 type codeStudioGitBlameLine struct {
 	Line    int    `json:"line"`
@@ -65,9 +47,9 @@ func codeStudioGitNotRepository(output string) bool {
 	return strings.Contains(strings.ToLower(output), "not a git repository")
 }
 
-// codeStudioGitPaths turns request paths into unique workspace-relative pathspecs. The
-// workspace root itself is refused, so no request can name every file at once.
-func codeStudioGitPaths(raw []string) ([]string, error) {
+// codeStudioGitPaths turns request paths into unique pathspecs relative to the repository.
+// Its root itself is refused, so no request can name every file at once.
+func codeStudioGitPaths(r *http.Request, raw []string) ([]string, error) {
 	if len(raw) == 0 {
 		return nil, fmt.Errorf("paths are required")
 	}
@@ -77,7 +59,7 @@ func codeStudioGitPaths(raw []string) ([]string, error) {
 	rels := make([]string, 0, len(raw))
 	seen := make(map[string]bool, len(raw))
 	for _, item := range raw {
-		rel, err := codeStudioGitAddPath(item)
+		rel, err := codeStudioGitRequestPath(r, item)
 		if err != nil {
 			return nil, err
 		}
@@ -115,37 +97,6 @@ func parseGitLog(output string) []map[string]string {
 		})
 	}
 	return entries
-}
-
-// parseGitShowMeta reads `git show --name-status` with codeStudioGitShowFormat.
-func parseGitShowMeta(output string) (codeStudioGitCommit, error) {
-	head, rest, found := strings.Cut(output, "\x1e")
-	fields := strings.SplitN(head, "\x1f", 7)
-	if !found || len(fields) != 7 {
-		return codeStudioGitCommit{}, fmt.Errorf("unexpected git show output")
-	}
-	commit := codeStudioGitCommit{
-		Hash:    strings.TrimSpace(fields[0]),
-		Short:   strings.TrimSpace(fields[1]),
-		Author:  fields[2],
-		Email:   fields[3],
-		Date:    strings.TrimSpace(fields[4]),
-		Subject: fields[5],
-		Body:    strings.TrimSpace(fields[6]),
-		Files:   []codeStudioGitFileChange{},
-	}
-	for _, line := range strings.Split(rest, "\n") {
-		parts := strings.Split(strings.TrimRight(line, "\r"), "\t")
-		if len(parts) < 2 || parts[0] == "" {
-			continue
-		}
-		// Renames and copies list the old and the new path; the new one is the last field.
-		commit.Files = append(commit.Files, codeStudioGitFileChange{
-			Path:   codeStudioGitUnquotePath(parts[len(parts)-1]),
-			Status: parts[0][:1],
-		})
-	}
-	return commit, nil
 }
 
 // codeStudioGitUnquotePath undoes git's C-style quoting of paths with control characters.
@@ -271,22 +222,21 @@ func (h *codeStudioHandlers) gitPathsRequest(w http.ResponseWriter, r *http.Requ
 		return nil, nil, false
 	}
 	if r.Method != http.MethodPost {
-		jsonError(w, "Method not allowed", http.StatusMethodNotAllowed)
+		refuseCodeStudioMethod(w)
 		return nil, nil, false
 	}
 	var body struct {
 		Paths []string `json:"paths"`
 	}
-	if err := decodeJSONRequest(w, r, &body, h.server); err != nil {
-		jsonError(w, "Invalid JSON", jsonDecodeStatus(err))
+	if !h.codeStudioBody(w, r, &body) {
 		return nil, nil, false
 	}
-	rels, err := codeStudioGitPaths(body.Paths)
+	rels, err := codeStudioGitPaths(r, body.Paths)
 	if err != nil {
-		jsonError(w, err.Error(), http.StatusBadRequest)
+		writeCodeStudioGitPathError(w, err)
 		return nil, nil, false
 	}
-	b, err := h.backendFor(r)
+	b, err := h.gitBackendFor(r)
 	if err != nil {
 		writeCodeStudioBackendError(w, err)
 		return nil, nil, false
@@ -294,10 +244,18 @@ func (h *codeStudioHandlers) gitPathsRequest(w http.ResponseWriter, r *http.Requ
 	return rels, b, true
 }
 
-// runGitSteps runs the commands in order and stops at the first failure, whose git output
-// is returned verbatim.
+// runGitSteps runs the commands in order and stops at the first failure.
 // It reports whether every step succeeded (the response is written either way).
-func (h codeStudioHandlers) runGitSteps(w http.ResponseWriter, r *http.Request, b codeStudioBackend, steps [][]string, fallback string) bool {
+func (h codeStudioHandlers) runGitSteps(w http.ResponseWriter, r *http.Request, b codeStudioBackend, steps [][]string) bool {
+	if !h.gitSteps(w, r, b, steps) {
+		return false
+	}
+	writeJSON(w, map[string]interface{}{"status": "ok"})
+	return true
+}
+
+// gitSteps is runGitSteps for a caller with an answer of its own: it only writes failures.
+func (h codeStudioHandlers) gitSteps(w http.ResponseWriter, r *http.Request, b codeStudioBackend, steps [][]string) bool {
 	for _, args := range steps {
 		result, err := b.Git(r.Context(), 30*time.Second, args...)
 		if err != nil {
@@ -305,11 +263,10 @@ func (h codeStudioHandlers) runGitSteps(w http.ResponseWriter, r *http.Request, 
 			return false
 		}
 		if result.ExitCode != 0 {
-			jsonError(w, codeStudioGitExecError(result.Output, fallback), http.StatusBadRequest)
+			h.writeGitError(w, r, codeStudioGitFailure(result))
 			return false
 		}
 	}
-	writeJSON(w, map[string]interface{}{"status": "ok"})
 	return true
 }
 
@@ -318,7 +275,7 @@ func (h codeStudioHandlers) handleGitStage(w http.ResponseWriter, r *http.Reques
 	if !ok {
 		return
 	}
-	h.runGitSteps(w, r, b, [][]string{append([]string{"add", "--"}, rels...)}, "git add failed")
+	h.runGitSteps(w, r, b, [][]string{append([]string{"add", "--"}, rels...)})
 }
 
 func (h codeStudioHandlers) handleGitUnstage(w http.ResponseWriter, r *http.Request) {
@@ -336,61 +293,7 @@ func (h codeStudioHandlers) handleGitUnstage(w http.ResponseWriter, r *http.Requ
 		// Before the first commit there is no HEAD to restore the index from.
 		args = append([]string{"rm", "--cached", "-r", "-q", "--"}, rels...)
 	}
-	h.runGitSteps(w, r, b, [][]string{args}, "git unstage failed")
-}
-
-func (h codeStudioHandlers) handleGitDiscard(w http.ResponseWriter, r *http.Request) {
-	rels, b, ok := h.gitPathsRequest(w, r)
-	if !ok {
-		return
-	}
-	// The server decides itself which paths are untracked: only those are deleted with
-	// git clean; every other path is restored from the index.
-	statusArgs := append([]string{"status", "--porcelain=v1", "-z", "--"}, rels...)
-	statusResult, err := b.Git(r.Context(), 15*time.Second, statusArgs...)
-	if err != nil {
-		writeCodeStudioOpError(w, err)
-		return
-	}
-	if statusResult.ExitCode != 0 {
-		jsonError(w, codeStudioGitExecError(statusResult.Output, "git status failed"), http.StatusBadRequest)
-		return
-	}
-	untracked := map[string]bool{}
-	for _, change := range parseGitPorcelain(statusResult.Output) {
-		if change["status"] == "??" {
-			untracked[strings.TrimSuffix(change["path"], "/")] = strings.HasSuffix(change["path"], "/")
-		}
-	}
-	var files, dirs, tracked []string
-	for _, rel := range rels {
-		isDir, isUntracked := untracked[rel]
-		switch {
-		case isUntracked && isDir:
-			dirs = append(dirs, rel)
-		case isUntracked:
-			files = append(files, rel)
-		default:
-			tracked = append(tracked, rel)
-		}
-	}
-	steps := [][]string{}
-	if len(files) > 0 {
-		steps = append(steps, append([]string{"clean", "-f", "-q", "--"}, files...))
-	}
-	if len(dirs) > 0 {
-		steps = append(steps, append([]string{"clean", "-f", "-q", "-d", "--"}, dirs...))
-	}
-	if len(tracked) > 0 {
-		steps = append(steps, append([]string{"restore", "--worktree", "--"}, tracked...))
-	}
-	if h.runGitSteps(w, r, b, steps, "git discard failed") {
-		virtual := make([]string, len(rels))
-		for i, rel := range rels {
-			virtual[i] = codeStudioWorkspaceRoot + "/" + rel
-		}
-		h.notifyWorkspaceChange(b.Info().ID, virtual...)
-	}
+	h.runGitSteps(w, r, b, [][]string{args})
 }
 
 func (h codeStudioHandlers) handleGitInit(w http.ResponseWriter, r *http.Request) {
@@ -401,12 +304,20 @@ func (h codeStudioHandlers) handleGitInit(w http.ResponseWriter, r *http.Request
 		return
 	}
 	if r.Method != http.MethodPost {
-		jsonError(w, "Method not allowed", http.StatusMethodNotAllowed)
+		refuseCodeStudioMethod(w)
 		return
 	}
-	b, err := h.backendFor(r)
+	b, err := h.gitBackendFor(r)
 	if err != nil {
 		writeCodeStudioBackendError(w, err)
+		return
+	}
+	if repo, _ := b.(codeStudioGitRepoBackend); repo.repo != "" {
+		// Another repository around the folder does not matter; the check is part of the command.
+		repo.create = true
+		if h.runGitSteps(w, r, repo, [][]string{{"init"}}) {
+			h.notifyWorkspaceChange(b.Info().ID)
+		}
 		return
 	}
 	probe, err := b.Git(r.Context(), 10*time.Second, "rev-parse", "--is-inside-work-tree")
@@ -415,74 +326,16 @@ func (h codeStudioHandlers) handleGitInit(w http.ResponseWriter, r *http.Request
 		return
 	}
 	if probe.ExitCode == 0 {
-		jsonError(w, "workspace is already a git repository", http.StatusConflict)
+		writeCodeStudioOpError(w, errCodeStudioGitRepoExists)
 		return
 	}
 	if !codeStudioGitNotRepository(probe.Output) {
-		jsonError(w, codeStudioGitExecError(probe.Output, "git rev-parse failed"), http.StatusBadRequest)
+		h.writeGitError(w, r, codeStudioGitFailure(probe))
 		return
 	}
-	if h.runGitSteps(w, r, b, [][]string{{"init"}}, "git init failed") {
+	if h.runGitSteps(w, r, b, [][]string{{"init"}}) {
 		h.notifyWorkspaceChange(b.Info().ID)
 	}
-}
-
-func (h codeStudioHandlers) handleGitShow(w http.ResponseWriter, r *http.Request) {
-	if !h.requirePermission(w, r, desktopScopeRead) {
-		return
-	}
-	if r.Method != http.MethodGet {
-		jsonError(w, "Method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
-	hash := strings.TrimSpace(r.URL.Query().Get("hash"))
-	if !codeStudioGitHashPattern.MatchString(hash) {
-		jsonError(w, "invalid commit hash", http.StatusBadRequest)
-		return
-	}
-	b, err := h.backendFor(r)
-	if err != nil {
-		writeCodeStudioBackendError(w, err)
-		return
-	}
-	// The hash holds hex digits only, so it can never be read as an option; "--" ends the revisions.
-	metaResult, err := b.Git(r.Context(), 15*time.Second, "-c", "core.quotePath=false", "show", "--no-color", "--name-status", codeStudioGitShowFormat, hash, "--")
-	if err != nil {
-		writeCodeStudioOpError(w, err)
-		return
-	}
-	if metaResult.ExitCode != 0 {
-		jsonError(w, codeStudioGitExecError(metaResult.Output, "git show failed"), http.StatusBadRequest)
-		return
-	}
-	commit, err := parseGitShowMeta(metaResult.Output)
-	if err != nil {
-		writeCodeStudioOpError(w, err)
-		return
-	}
-	patchResult, err := b.Git(r.Context(), 30*time.Second, "show", "--no-color", "--format=", "--patch", hash, "--")
-	if err != nil {
-		writeCodeStudioOpError(w, err)
-		return
-	}
-	if patchResult.ExitCode != 0 {
-		jsonError(w, codeStudioGitExecError(patchResult.Output, "git show failed"), http.StatusBadRequest)
-		return
-	}
-	diff, truncated := truncateCodeStudioGitDiff(strings.TrimLeft(patchResult.Output, "\n"), codeStudioGitShowDiffLimit)
-	writeJSON(w, map[string]interface{}{
-		"status":    "ok",
-		"hash":      commit.Hash,
-		"short":     commit.Short,
-		"author":    commit.Author,
-		"email":     commit.Email,
-		"date":      commit.Date,
-		"subject":   commit.Subject,
-		"body":      commit.Body,
-		"files":     commit.Files,
-		"diff":      diff,
-		"truncated": truncated,
-	})
 }
 
 func (h codeStudioHandlers) handleGitBlame(w http.ResponseWriter, r *http.Request) {
@@ -490,17 +343,28 @@ func (h codeStudioHandlers) handleGitBlame(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	if r.Method != http.MethodGet {
-		jsonError(w, "Method not allowed", http.StatusMethodNotAllowed)
+		refuseCodeStudioMethod(w)
 		return
 	}
-	rel, err := codeStudioGitAddPath(r.URL.Query().Get("path"))
+	rel, err := codeStudioGitRequestPath(r, r.URL.Query().Get("path"))
 	if err != nil {
-		jsonError(w, err.Error(), http.StatusBadRequest)
+		writeCodeStudioGitPathError(w, err)
 		return
 	}
-	b, err := h.backendFor(r)
+	rev := r.URL.Query().Get("rev")
+	if rev != "" {
+		if _, err := parseCodeStudioGitRevision(rev); err != nil {
+			h.writeGitError(w, r, err)
+			return
+		}
+	}
+	b, err := h.gitBackendFor(r)
 	if err != nil {
 		writeCodeStudioBackendError(w, err)
+		return
+	}
+	if rev != "" {
+		h.blameGitRevision(w, r, b, rel, rev)
 		return
 	}
 	result, err := b.Git(r.Context(), 30*time.Second, "blame", "--porcelain", "--", rel)
@@ -509,8 +373,36 @@ func (h codeStudioHandlers) handleGitBlame(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	if result.ExitCode != 0 {
-		jsonError(w, codeStudioGitExecError(result.Output, "git blame failed"), http.StatusBadRequest)
+		h.writeGitError(w, r, codeStudioGitFailure(result))
 		return
 	}
 	writeJSON(w, map[string]interface{}{"status": "ok", "path": rel, "lines": parseGitBlamePorcelain(result.Output)})
+}
+
+// blameGitRevision blames a file as it is in a commit, so the answer stays valid while the
+// file is edited. A file that is not in that commit has no lines and is missing.
+func (h codeStudioHandlers) blameGitRevision(w http.ResponseWriter, r *http.Request, b codeStudioBackend, rel, raw string) {
+	rev, err := parseCodeStudioGitRevision(raw)
+	commit := ""
+	var entry *codeStudioGitEntry
+	if err == nil {
+		commit, err = rev.Commit(r.Context(), b)
+	}
+	if err == nil && commit != "" {
+		entry, err = codeStudioGitTreeEntry(r.Context(), b, commit, rel)
+	}
+	output := ""
+	if err == nil && entry != nil {
+		if entry.Mode == codeStudioGitModeSubmodule {
+			err = errCodeStudioGitSpecialFile
+		} else {
+			output, err = codeStudioGitRead(r.Context(), b, 60*time.Second, "blame", "--porcelain", commit, "--", rel)
+		}
+	}
+	if err != nil {
+		h.writeGitError(w, r, err)
+		return
+	}
+	writeJSON(w, map[string]interface{}{"status": "ok", "path": rel, "commit": commit, "missing": entry == nil,
+		"lines": parseGitBlamePorcelain(output)})
 }

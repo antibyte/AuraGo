@@ -164,6 +164,14 @@ func validateSessionValue(secret, value string) bool {
 
 // sessionExpiry returns only the expiry of a signed, currently valid session.
 func sessionExpiry(secret, value string) time.Time {
+	if expiry := signedSessionExpiry(secret, value); time.Now().Before(expiry) {
+		return expiry
+	}
+	return time.Time{}
+}
+
+// signedSessionExpiry returns the expiry of a signed session, also when it has passed.
+func signedSessionExpiry(secret, value string) time.Time {
 	if secret == "" {
 		return time.Time{}
 	}
@@ -188,9 +196,6 @@ func sessionExpiry(secret, value string) time.Time {
 	}
 	var expires int64
 	if _, err := fmt.Sscanf(string(payloadBytes), "user|%d", &expires); err != nil {
-		return time.Time{}
-	}
-	if time.Now().Unix() >= expires {
 		return time.Time{}
 	}
 	return time.Unix(expires, 0)
@@ -962,6 +967,7 @@ func setupWizardRedirectTarget(s *Server) string {
 // auth.enabled is true. API paths return 401 JSON; browser paths redirect to /auth/login.
 func authMiddleware(s *Server, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		dropForeignFrameLogin(r)
 		if _, _, ok := validateInternalChatHeaders(r, s); !ok {
 			writeInvalidInternalChatHeaders(w)
 			return

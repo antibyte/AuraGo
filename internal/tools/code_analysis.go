@@ -2,6 +2,7 @@ package tools
 
 import (
 	"bufio"
+	"context"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -47,12 +48,12 @@ func (c *CodeAnalyzer) ExtractStructureInWorkspace(workspaceDir, filePath string
 
 // SymbolSearchInWorkspace searches for a symbol after resolving the target
 // through the workspace/project path guard used by filesystem tools.
-func (c *CodeAnalyzer) SymbolSearchInWorkspace(workspaceDir, dirOrFile, symbol string) ([]string, error) {
+func (c *CodeAnalyzer) SymbolSearchInWorkspace(ctx context.Context, workspaceDir, dirOrFile, symbol string) ([]string, error) {
 	resolved, err := resolveCodeAnalysisPath(workspaceDir, dirOrFile)
 	if err != nil {
 		return nil, err
 	}
-	return c.SymbolSearch(resolved, symbol)
+	return c.SymbolSearch(ctx, resolved, symbol)
 }
 
 // ExtractStructure parses a file to extract its major structural components using regex.
@@ -122,7 +123,7 @@ func (c *CodeAnalyzer) ExtractStructure(filePath string) ([]StructureItem, error
 
 // SymbolSearch searches for definitions of a given symbol via simple regex matching.
 // Useful for broad but fast discovery across files.
-func (c *CodeAnalyzer) SymbolSearch(dirOrFile string, symbol string) ([]string, error) {
+func (c *CodeAnalyzer) SymbolSearch(ctx context.Context, dirOrFile string, symbol string) ([]string, error) {
 	info, err := rootedToolStat(dirOrFile)
 	if err != nil {
 		return nil, fmt.Errorf("stat failed: %w", err)
@@ -133,7 +134,11 @@ func (c *CodeAnalyzer) SymbolSearch(dirOrFile string, symbol string) ([]string, 
 	pattern := fmt.Sprintf(`(?:func|def|class|type|const|let|var|function)\s+(?:\([^)]+\)\s+)?%s\b`, regexp.QuoteMeta(symbol))
 	regex := regexp.MustCompile(pattern)
 
+	closed := ClosedFolderFrom(ctx)
 	walkFunc := func(path string, info os.FileInfo, err error) error {
+		if err == nil && closed.Skips(path, info.Mode()) {
+			return skipWalked(info)
+		}
 		if err != nil || info.IsDir() {
 			return err
 		}

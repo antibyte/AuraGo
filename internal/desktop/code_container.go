@@ -12,7 +12,10 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
+
+	"golang.org/x/sync/semaphore"
 )
 
 const (
@@ -41,7 +44,17 @@ type CodeContainerService struct {
 	logger          *slog.Logger
 	docker          CodeContainerDocker
 	mu              sync.RWMutex
-	lifecycleMu     sync.RWMutex
+	lifecycle       *semaphore.Weighted // see enter
+	ends            *ContainerEnds      // what earlier services have let go of
+	inCharge        context.Context     // ends when this service lets go of its container
+	leave           context.CancelFunc
+	fresh           string        // the container that the holder of the lifecycle has just created, see letGo
+	creating        chan struct{} // held by who may create the container, taken before lifecycle
+	patience        time.Duration // of a request that waits for either of them
+	asked           atomic.Bool   // somebody has asked for the container through this service
+	watched         atomic.Int32  // Update and Start under way, which tell their phases themselves
+	readOnly        atomic.Bool   // of the desktop, changes while the service lives
+	prepared        bool          // prepareWorkspaceLocked has run since the container started
 	containerID     string
 	activeSessions  int
 	timerGeneration uint64
@@ -79,6 +92,7 @@ type CodeDockerState struct {
 type CodeDockerInspect struct {
 	ID             string            `json:"id"`
 	Name           string            `json:"name"`
+	ImageID        string            `json:"image_id,omitempty"`
 	State          CodeDockerState   `json:"state"`
 	Mounts         []CodeDockerMount `json:"mounts,omitempty"`
 	Env            []string          `json:"env,omitempty"`
@@ -130,8 +144,10 @@ type CodeContainerStatus struct {
 	Enabled                bool                   `json:"enabled"`
 	State                  string                 `json:"state"`
 	Running                bool                   `json:"running"`
+	StartNeeded            string                 `json:"start_needed"` // CodeContainerStopped and so on, "" if it can be used
 	ContainerID            string                 `json:"container_id,omitempty"`
 	Image                  string                 `json:"image"`
+	ContainerImageID       string                 `json:"-"` // what the container was made from
 	WorkspaceHostPath      string                 `json:"-"`
 	WorkspaceContainerPath string                 `json:"workspace_container_path"`
 	AutoStopMinutes        int                    `json:"auto_stop_minutes"`
@@ -147,19 +163,25 @@ func NewCodeContainerService(cfg Config, logger *slog.Logger) *CodeContainerServ
 	if logger == nil {
 		logger = slog.Default()
 	}
-	return &CodeContainerService{
+	s := &CodeContainerService{
 		cfg:           cfg,
 		logger:        logger,
 		docker:        missingCodeContainerDocker{},
+		lifecycle:     semaphore.NewWeighted(codeContainerReaders),
+		ends:          new(ContainerEnds),
+		creating:      make(chan struct{}, 1),
+		patience:      codeContainerPatience,
 		state:         StateStopped,
 		autoStopAfter: defaultCodeContainerStopAfter,
 	}
+	s.inCharge, s.leave = context.WithCancel(context.Background())
+	s.readOnly.Store(cfg.ReadOnly)
+	return s
 }
 
-// SetDockerClient installs the concrete Docker backend used by lazy startup.
+// SetDockerClient installs the concrete Docker backend used by lazy startup. Call it before
+// the service is used.
 func (s *CodeContainerService) SetDockerClient(docker CodeContainerDocker) {
-	s.lifecycleMu.Lock()
-	defer s.lifecycleMu.Unlock()
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.containerID = ""
@@ -175,153 +197,33 @@ func (s *CodeContainerService) EnsureStarted(ctx context.Context) error {
 	return err
 }
 
-// The lifecycle lock serializes startup, not ordinary file requests.
-func (s *CodeContainerService) startContainerLocked(ctx context.Context) error {
-	s.setState(StateStarting)
-	codeWorkspaceDir, err := s.ensureWorkspaceLocked()
-	if err != nil {
-		s.setState(StateError)
-		return err
+// createCodeStudioContainerLocked also returns the ID of a container that did not start.
+func (s *CodeContainerService) createCodeStudioContainerLocked(ctx context.Context, cfg CodeStudioConfig, image string) (string, error) {
+	folder := s.cfg.WorkspaceDir
+	if strings.TrimSpace(folder) == "" {
+		return "", fmt.Errorf("desktop workspace directory is required")
 	}
-
-	containerID, running, err := s.findContainerLocked(ctx)
-	if err != nil {
-		s.setState(StateError)
-		return err
+	if err := os.MkdirAll(folder, 0o700); err != nil {
+		return "", fmt.Errorf("create code studio workspace: %w", err)
 	}
-	if containerID != "" {
-		currentMount, err := s.usesCurrentWorkspaceMountLocked(ctx, containerID, codeWorkspaceDir)
-		if err != nil {
-			s.setState(StateError)
-			return err
-		}
-		if !currentMount {
-			if err := s.docker.ContainerAction(ctx, containerID, "remove"); err != nil {
-				s.setState(StateError)
-				return fmt.Errorf("replace legacy code studio container: %w", err)
-			}
-			containerID = ""
-			running = false
-		}
+	env := s.newContainerEnv(ctx, image)
+	if s.HasLetGo() {
+		return "", errCodeContainerLetGo
 	}
-	if containerID != "" {
-		networkOK, err := s.usesDesiredNetworkLocked(ctx, containerID)
-		if err != nil {
-			s.setState(StateError)
-			return err
-		}
-		if !networkOK {
-			if err := s.docker.ContainerAction(ctx, containerID, "remove"); err != nil {
-				s.setState(StateError)
-				return fmt.Errorf("replace code studio container for network mode: %w", err)
-			}
-			containerID = ""
-			running = false
-		}
-	}
-	if containerID != "" {
-		if !running {
-			if err := s.docker.ContainerAction(ctx, containerID, "start"); err != nil {
-				s.setState(StateError)
-				return fmt.Errorf("start code studio container: %w", err)
-			}
-			if err := s.waitForRunningLocked(ctx, containerID); err != nil {
-				s.setState(StateError)
-				return err
-			}
-		}
-		runtimeMissing, err := s.defaultContainerRuntimeMissingLocked(ctx, containerID)
-		if err != nil {
-			s.setState(StateError)
-			return err
-		}
-		if runtimeMissing {
-			if err := s.docker.ContainerAction(ctx, containerID, "remove"); err != nil {
-				s.setState(StateError)
-				return fmt.Errorf("replace code studio container with missing runtime tools: %w", err)
-			}
-			containerID = ""
-			running = false
-		}
-	}
-	if containerID != "" {
-		if err := seedCodeStudioContainerWorkspace(ctx, s.docker, containerID); err != nil {
-			if removeErr := s.docker.ContainerAction(ctx, containerID, "remove"); removeErr != nil {
-				s.setState(StateError)
-				return fmt.Errorf("replace code studio container after workspace seed failure: %w", removeErr)
-			}
-			containerID = ""
-			running = false
-		} else {
-			s.markRunning(containerID)
-			return nil
-		}
-	}
-
-	image := codeStudioImage(s.cfg.CodeStudio)
-	if err := s.docker.EnsureImage(ctx, image); err != nil {
-		s.setState(StateError)
-		return fmt.Errorf("prepare code studio image %s: %w", image, err)
-	}
-
-	createdID, err := s.createCodeStudioContainerLocked(ctx, image, codeWorkspaceDir)
-	if err != nil {
-		s.setState(StateError)
-		return err
-	}
-	runtimeMissing, err := s.defaultContainerRuntimeMissingLocked(ctx, createdID)
-	if err != nil {
-		s.setState(StateError)
-		return err
-	}
-	if runtimeMissing {
-		if err := s.docker.ContainerAction(ctx, createdID, "remove"); err != nil {
-			s.setState(StateError)
-			return fmt.Errorf("remove code studio container with missing runtime tools: %w", err)
-		}
-		fallbackImage := runtimeFallbackCodeContainerImage
-		if err := s.docker.EnsureImage(ctx, fallbackImage); err != nil {
-			s.setState(StateError)
-			return fmt.Errorf("prepare code studio runtime fallback image %s: %w", fallbackImage, err)
-		}
-		createdID, err = s.createCodeStudioContainerLocked(ctx, fallbackImage, codeWorkspaceDir)
-		if err != nil {
-			s.setState(StateError)
-			return err
-		}
-		runtimeMissing, err = s.containerRuntimeMissingLocked(ctx, createdID)
-		if err != nil {
-			s.setState(StateError)
-			return err
-		}
-		if runtimeMissing {
-			s.setState(StateError)
-			return fmt.Errorf("code studio runtime fallback image %s is missing required runtime tools", fallbackImage)
-		}
-	}
-	if err := seedCodeStudioContainerWorkspace(ctx, s.docker, createdID); err != nil {
-		s.setState(StateError)
-		return err
-	}
-	s.markRunning(createdID)
-	return nil
-}
-
-func (s *CodeContainerService) createCodeStudioContainerLocked(ctx context.Context, image, codeWorkspaceDir string) (string, error) {
 	createdID, err := s.docker.CreateContainer(ctx, CodeDockerCreateRequest{
 		Name:        codeContainerName,
 		Image:       image,
-		Env:         codeContainerEnv(),
+		Env:         env,
 		Ports:       map[string]string{},
-		Volumes:     []string{codeWorkspaceDir + ":" + codeWorkspaceInContainer},
+		Volumes:     []string{folder + ":" + codeWorkspaceInContainer},
 		Cmd:         []string{"sleep", "infinity"},
 		Restart:     "no",
-		NetworkMode: codeStudioContainerNetworkMode(s.cfg.CodeStudio.AllowNetwork),
+		NetworkMode: codeStudioContainerNetworkMode(cfg.AllowNetwork),
 		User:        "developer",
 		SecurityOpt: []string{"no-new-privileges:true"},
 		CapDrop:     []string{"ALL"},
 		CapAdd:      []string{"CHOWN", "FOWNER"},
-		Resources:   codeStudioResourcesPtr(s.cfg.CodeStudio),
+		Resources:   codeStudioResourcesPtr(cfg),
 	})
 	if err != nil {
 		return "", fmt.Errorf("create code studio container: %w", err)
@@ -329,17 +231,12 @@ func (s *CodeContainerService) createCodeStudioContainerLocked(ctx context.Conte
 	if createdID == "" {
 		createdID = codeContainerName
 	}
-	if err := s.docker.ContainerAction(ctx, createdID, "start"); err != nil {
-		return "", fmt.Errorf("start code studio container: %w", err)
-	}
-	if err := s.waitForRunningLocked(ctx, createdID); err != nil {
-		return "", err
-	}
-	return createdID, nil
+	s.fresh = createdID
+	return createdID, s.startAndWaitLocked(ctx, createdID)
 }
 
-func (s *CodeContainerService) defaultContainerRuntimeMissingLocked(ctx context.Context, containerID string) (bool, error) {
-	if !strings.EqualFold(codeStudioImage(s.cfg.CodeStudio), defaultCodeContainerImage) {
+func (s *CodeContainerService) defaultContainerRuntimeMissingLocked(ctx context.Context, cfg CodeStudioConfig, containerID string) (bool, error) {
+	if !strings.EqualFold(codeStudioImage(cfg), defaultCodeContainerImage) {
 		return false, nil
 	}
 	return s.containerRuntimeMissingLocked(ctx, containerID)
@@ -367,22 +264,6 @@ func buildCodeStudioRuntimeProbeScript() string {
 		"command -v go >/dev/null 2>&1 || { echo 'go not found'; exit 127; }",
 		"command -v gcc >/dev/null 2>&1 || { echo 'gcc not found'; exit 127; }",
 	}, "\n")
-}
-
-func (s *CodeContainerService) ensureWorkspaceLocked() (string, error) {
-	workspaceDir := s.cfg.WorkspaceDir
-	if strings.TrimSpace(workspaceDir) == "" {
-		return "", fmt.Errorf("desktop workspace directory is required")
-	}
-	codeWorkspaceDir := workspaceDir
-	if err := os.MkdirAll(codeWorkspaceDir, 0o700); err != nil {
-		return "", fmt.Errorf("create code studio workspace: %w", err)
-	}
-	_ = os.Chmod(codeWorkspaceDir, 0o700)
-	if err := seedCodeStudioWorkspace(codeWorkspaceDir); err != nil {
-		return "", fmt.Errorf("seed code studio workspace: %w", err)
-	}
-	return codeWorkspaceDir, nil
 }
 
 // codeStudioExtraSamples are the examples that join an existing sample workspace.
@@ -428,9 +309,6 @@ func seedCodeStudioWorkspace(dir string) error {
 func seedCodeStudioContainerWorkspace(ctx context.Context, docker CodeContainerDocker, containerID string) error {
 	if strings.TrimSpace(containerID) == "" {
 		return fmt.Errorf("code studio container id is required")
-	}
-	if err := repairCodeStudioContainerWorkspace(ctx, docker, containerID); err != nil {
-		return err
 	}
 	script := buildCodeStudioContainerSeedScript()
 	result, err := docker.ExecContainer(ctx, containerID, []string{"sh", "-c", script}, "", 30*time.Second)
@@ -521,8 +399,11 @@ func defaultCodeStudioWorkspaceFiles() map[string]string {
 }
 
 func (s *CodeContainerService) Stop(ctx context.Context) error {
-	s.lifecycleMu.Lock()
-	defer s.lifecycleMu.Unlock()
+	unlock, err := s.change(ctx, 0)
+	if err != nil {
+		return err
+	}
+	defer unlock()
 	return s.stopContainerLocked(ctx, 0)
 }
 
@@ -539,15 +420,18 @@ func (s *CodeContainerService) State() ContainerState {
 }
 
 func (s *CodeContainerService) ContainerID(ctx context.Context) (string, error) {
-	s.lifecycleMu.RLock()
-	defer s.lifecycleMu.RUnlock()
+	unlock, err := s.read(ctx, s.patience)
+	if err != nil {
+		return "", err
+	}
+	defer unlock()
 	s.mu.RLock()
 	id := s.containerID
 	s.mu.RUnlock()
 	if id != "" {
 		return id, nil
 	}
-	id, _, err := s.findContainerLocked(ctx)
+	id, _, err = s.findContainerLocked(ctx)
 	if err != nil {
 		return "", err
 	}
@@ -557,28 +441,24 @@ func (s *CodeContainerService) ContainerID(ctx context.Context) (string, error) 
 	return id, nil
 }
 
-// Status returns cached service state plus best-effort Docker state.
+// Status returns cached service state plus best-effort Docker state. It waits a while for a
+// start in progress, but not for Update and Start, whose progress it accompanies, and not
+// for a container that ends because the settings have changed.
 func (s *CodeContainerService) Status(ctx context.Context) CodeContainerStatus {
-	s.lifecycleMu.RLock()
-	defer s.lifecycleMu.RUnlock()
-	s.mu.RLock()
-	status := CodeContainerStatus{
-		Enabled:                s.cfg.CodeStudio.Enabled,
-		ContainerID:            s.containerID,
-		State:                  s.state.String(),
-		Running:                s.state == StateRunning,
-		Image:                  codeStudioImage(s.cfg.CodeStudio),
-		WorkspaceHostPath:      s.cfg.WorkspaceDir,
-		WorkspaceContainerPath: codeWorkspaceInContainer,
-		AutoStopMinutes:        s.cfg.CodeStudio.AutoStopMinutes,
-		LastActivity:           s.lastActivity,
-		ActiveTerminalSessions: s.activeSessions,
-		Resources:              codeStudioResources(s.cfg.CodeStudio),
-		Network:                codeStudioStatusNetwork(s.cfg.CodeStudio.AllowNetwork),
-		ReadOnly:               s.cfg.ReadOnly,
+	unlock, free := s.tryRead()
+	if !free && s.watched.Load() == 0 && !s.isEnding() {
+		var err error
+		unlock, err = s.read(ctx, s.patience)
+		free = err == nil
 	}
-	s.mu.RUnlock()
-
+	settings := s.settings()
+	status := s.knownStatus(settings)
+	if !free {
+		status.ContainerID, status.Running, status.State = "", false, StateStarting.String()
+		status.StartNeeded = CodeContainerBusy
+		return status
+	}
+	defer unlock()
 	if status.ContainerID == "" {
 		containers, err := s.docker.ListContainers(ctx, true)
 		if err != nil {
@@ -594,7 +474,9 @@ func (s *CodeContainerService) Status(ctx context.Context) CodeContainerStatus {
 	}
 	status.Running = false
 	status.State = StateStopped.String()
+	status.StartNeeded = CodeContainerMissing
 	if status.ContainerID != "" {
+		status.StartNeeded = ""
 		inspect, err := s.docker.InspectContainer(ctx, status.ContainerID)
 		if err != nil {
 			status.Error = err.Error()
@@ -605,14 +487,30 @@ func (s *CodeContainerService) Status(ctx context.Context) CodeContainerStatus {
 			status.State = StateRunning.String()
 		}
 		status.Network = codeStudioReportedNetwork(inspect.NetworkMode)
+		status.ContainerImageID = inspect.ImageID
+		status.StartNeeded = s.startNeeded(settings, status.ContainerID, inspect)
 	}
 	return status
 }
 
-func (s *CodeContainerService) findContainer(ctx context.Context) (string, bool, error) {
-	s.lifecycleMu.RLock()
-	defer s.lifecycleMu.RUnlock()
-	return s.findContainerLocked(ctx)
+func (s *CodeContainerService) knownStatus(cfg CodeStudioConfig) CodeContainerStatus {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return CodeContainerStatus{
+		Enabled:                cfg.Enabled,
+		ContainerID:            s.containerID,
+		State:                  s.state.String(),
+		Running:                s.state == StateRunning,
+		Image:                  codeStudioImage(cfg),
+		WorkspaceHostPath:      s.cfg.WorkspaceDir,
+		WorkspaceContainerPath: codeWorkspaceInContainer,
+		AutoStopMinutes:        cfg.AutoStopMinutes,
+		LastActivity:           s.lastActivity,
+		ActiveTerminalSessions: s.activeSessions,
+		Resources:              codeStudioResources(cfg),
+		Network:                codeStudioStatusNetwork(cfg.AllowNetwork),
+		ReadOnly:               s.readOnly.Load(),
+	}
 }
 
 // codeStudioContainerNetworkMode is the Docker HostConfig.NetworkMode for a
@@ -662,38 +560,6 @@ func codeStudioNetworkMatches(inspected string, allowNetwork bool) bool {
 		}
 	}
 	return mode == "none"
-}
-
-func (s *CodeContainerService) usesDesiredNetworkLocked(ctx context.Context, containerID string) (bool, error) {
-	inspect, err := s.docker.InspectContainer(ctx, containerID)
-	if err != nil {
-		return false, fmt.Errorf("inspect code studio container network: %w", err)
-	}
-	return codeStudioNetworkMatches(inspect.NetworkMode, s.cfg.CodeStudio.AllowNetwork), nil
-}
-
-func (s *CodeContainerService) usesCurrentWorkspaceMountLocked(ctx context.Context, containerID, expectedWorkspaceDir string) (bool, error) {
-	inspect, err := s.docker.InspectContainer(ctx, containerID)
-	if err != nil {
-		return false, fmt.Errorf("inspect code studio container mounts: %w", err)
-	}
-	if len(inspect.Mounts) == 0 {
-		return true, nil
-	}
-	for _, mount := range inspect.Mounts {
-		if path.Clean(strings.TrimSpace(mount.Destination)) != codeWorkspaceInContainer {
-			continue
-		}
-		source := strings.TrimSpace(mount.Source)
-		if codeStudioHostPathMatches(source, expectedWorkspaceDir) {
-			return true, nil
-		}
-		if codeStudioHostPathLooksLegacy(source) {
-			return false, nil
-		}
-		return true, nil
-	}
-	return false, nil
 }
 
 func codeStudioHostPathMatches(source, expected string) bool {
@@ -750,20 +616,24 @@ func (s *CodeContainerService) resetAutoStopTimerLocked() {
 		return
 	}
 	s.stopTimer = time.AfterFunc(timeout, func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		unlock, err := s.change(context.Background(), 0)
+		if err != nil {
+			return // the settings have changed, and letGo ends the container
+		}
+		defer unlock()
+		ctx, cancel := context.WithTimeout(context.Background(), codeContainerStopTime)
 		defer cancel()
-		s.lifecycleMu.Lock()
-		defer s.lifecycleMu.Unlock()
 		if err := s.stopContainerLocked(ctx, generation); err != nil {
 			s.logger.Warn("code studio auto-stop failed", "error", err)
 		}
 	})
 }
 
-func (s *CodeContainerService) findContainerLocked(ctx context.Context) (string, bool, error) {
+// findContainerLocked returns no ID when there is no container.
+func (s *CodeContainerService) findContainerLocked(ctx context.Context) (string, CodeDockerInspect, error) {
 	containers, err := s.docker.ListContainers(ctx, true)
 	if err != nil {
-		return "", false, fmt.Errorf("list docker containers: %w", err)
+		return "", CodeDockerInspect{}, fmt.Errorf("list docker containers: %w", err)
 	}
 	for _, container := range containers {
 		if !codeContainerMatches(container) {
@@ -771,11 +641,11 @@ func (s *CodeContainerService) findContainerLocked(ctx context.Context) (string,
 		}
 		inspect, err := s.docker.InspectContainer(ctx, container.ID)
 		if err != nil {
-			return "", false, fmt.Errorf("inspect code studio container: %w", err)
+			return "", CodeDockerInspect{}, fmt.Errorf("inspect code studio container: %w", err)
 		}
-		return container.ID, inspect.State.Running, nil
+		return container.ID, inspect, nil
 	}
-	return "", false, nil
+	return "", CodeDockerInspect{}, nil
 }
 
 func (s *CodeContainerService) waitForRunningLocked(ctx context.Context, containerID string) error {
@@ -807,15 +677,6 @@ func codeContainerMatches(container CodeDockerContainer) bool {
 		}
 	}
 	return false
-}
-
-func codeContainerEnv() []string {
-	return []string{
-		"HOME=/home/developer",
-		"USER=developer",
-		"GOPATH=/home/developer/go",
-		"CARGO_HOME=/usr/local/cargo",
-	}
 }
 
 func codeStudioImage(cfg CodeStudioConfig) string {

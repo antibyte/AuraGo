@@ -319,6 +319,7 @@ func DesktopSettingDefinitions() []SettingDefinition {
 		{Key: "phone_gadget.always_on_top", Default: "false", Values: []string{"true", "false"}},
 		{Key: SerialProfilesSetting, Default: defaultSerialProfiles},
 		{Key: retronet.EntriesSetting, Default: retronet.DefaultEntriesDocument},
+		{Key: CodeStudioHistorySetting, Default: "true", Values: []string{"true", "false"}},
 	}
 }
 

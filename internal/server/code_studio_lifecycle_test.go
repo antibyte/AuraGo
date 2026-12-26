@@ -17,7 +17,7 @@ func TestCodeStudioOperationBindsCurrentDockerHostAndContainer(t *testing.T) {
 	s := testCodeStudioServerWithFakeCodeContainer(t, 1)
 	routes := newCodeStudioHandlers(s)
 	first := routes
-	_, id, err := first.codeContainer(context.Background(), true)
+	_, id, err := first.codeContainer(context.Background(), (*desktop.CodeContainerService).EnsureContainer)
 	if err != nil || id != "code-1" {
 		t.Fatalf("first acquisition: id=%s err=%v", id, err)
 	}
@@ -37,7 +37,7 @@ func TestCodeStudioOperationBindsCurrentDockerHostAndContainer(t *testing.T) {
 		inspectByName: map[string]desktop.CodeDockerInspect{"code-2": {ID: "code-2", State: desktop.CodeDockerState{Running: true}, NetworkMode: "none"}},
 	})
 	second := routes
-	_, id, err = second.codeContainer(context.Background(), true)
+	_, id, err = second.codeContainer(context.Background(), (*desktop.CodeContainerService).EnsureContainer)
 	if err != nil || id != "code-2" {
 		t.Fatalf("second acquisition: id=%s err=%v", id, err)
 	}
@@ -49,8 +49,34 @@ func TestCodeStudioOperationBindsCurrentDockerHostAndContainer(t *testing.T) {
 	}
 }
 
+// A changed setting can give a test server a desktop service without the fakes of the
+// test. It must not know the engine of this computer, where it would replace the
+// container of the user.
+func TestCodeStudioTestServersReachNoEngine(t *testing.T) {
+	s := testCodeStudioServerWithFakeCodeContainer(t, 1)
+	s.Cfg.VirtualDesktop.CodeStudio.AllowNetwork = !s.Cfg.VirtualDesktop.CodeStudio.AllowNetwork
+	s.Cfg.VirtualDesktop.WorkspaceDir = t.TempDir()
+	svc, _, err := s.getDesktopService(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = svc.Close() })
+	if host := svc.Config().DockerHost; host != noDockerEngine {
+		t.Fatalf("the new service uses the engine at %q", host)
+	}
+	if id, err := svc.CodeContainer().EnsureContainer(t.Context()); err == nil {
+		t.Fatalf("container %v at an address without an engine", id)
+	}
+	if host := newTestDesktopChatServer(t).Cfg.Docker.Host; host != noDockerEngine {
+		t.Fatalf("the chat server uses the engine at %q", host)
+	}
+}
+
 func TestCodeStudioStatusUsesLiveReadOnlyPolicy(t *testing.T) {
 	s := testCodeStudioServerWithFakeCodeContainer(t, 1)
+	if err := s.DesktopService.Init(t.Context()); err != nil {
+		t.Fatal(err)
+	}
 	h := newCodeStudioHandlers(s)
 	for _, readOnly := range []bool{true, false} {
 		s.CfgMu.Lock()

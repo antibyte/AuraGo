@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"strings"
 	"time"
@@ -20,6 +21,14 @@ type codeStudioLocalBackend struct {
 var _ codeStudioBackend = (*codeStudioLocalBackend)(nil)
 
 func (h *codeStudioHandlers) backendFor(r *http.Request) (codeStudioBackend, error) {
+	b, err := h.resolveBackend(r)
+	if err == nil {
+		h.clearCodeStudioCopies(r.Context(), b)
+	}
+	return b, err
+}
+
+func (h *codeStudioHandlers) resolveBackend(r *http.Request) (codeStudioBackend, error) {
 	id, err := codeStudioWorkspaceID(r)
 	if err != nil {
 		return nil, err
@@ -27,19 +36,31 @@ func (h *codeStudioHandlers) backendFor(r *http.Request) (codeStudioBackend, err
 	if id != codeStudioLocalWorkspaceID && !codeStudioRemoteCallerAllowed(h.server, r) {
 		return nil, codeStudioRemoteScopeError()
 	}
+	if id == codeStudioLocalWorkspaceID && codeStudioMayCreate(r) {
+		return h.localBackend(r.Context(), (*desktop.CodeContainerService).EnsureContainer)
+	}
 	return h.codeStudioBackendByID(r.Context(), id)
 }
 
-func (h *codeStudioHandlers) localBackend(ctx context.Context) (codeStudioBackend, error) {
-	container, containerID, err := h.codeContainer(ctx, true)
+func (h *codeStudioHandlers) localBackend(ctx context.Context, get func(*desktop.CodeContainerService, context.Context) (string, error)) (codeStudioBackend, error) {
+	codeStudioRequestOf(ctx).reach(false)
+	container, containerID, err := h.codeContainer(ctx, get)
 	if err != nil {
-		return nil, codeStudioUnavailableError{err}
+		coded := codeStudioContainerError(err)
+		if cause := errors.Unwrap(coded); cause != nil && ctx.Err() == nil {
+			h.codeStudioLogger().Warn("Code Studio could not use the workspace container", "error", codeStudioGitScrub(cause.Error()))
+		}
+		return nil, coded
 	}
 	return &codeStudioLocalBackend{h: *h, container: container, containerID: containerID}, nil
 }
 
 func (b *codeStudioLocalBackend) Info() codeStudioWorkspaceInfo {
 	return codeStudioLocalWorkspaceInfo()
+}
+
+func (b *codeStudioLocalBackend) allowedPrograms(repo string) string {
+	return b.h.allowedGitPrograms(codeStudioLocalWorkspaceID, repo)
 }
 
 func (b *codeStudioLocalBackend) pathOp(ctx context.Context, cmd []string) error {
@@ -73,7 +94,7 @@ func (b *codeStudioLocalBackend) Read(ctx context.Context, vpath string, max int
 }
 
 func (b *codeStudioLocalBackend) Write(ctx context.Context, vpath string, content []byte, createOnly bool) error {
-	result, err := b.h.writeContainerFile(ctx, b.containerID, vpath, content, createOnly)
+	result, err := b.h.writeContainerFile(ctx, b.containerID, vpath, content, createOnly, "")
 	if err != nil {
 		return err
 	}
@@ -84,10 +105,6 @@ func (b *codeStudioLocalBackend) Write(ctx context.Context, vpath string, conten
 		return codeStudioBadRequest(strings.TrimSpace(result.Output))
 	}
 	return nil
-}
-
-func (b *codeStudioLocalBackend) Move(ctx context.Context, from, to string) error {
-	return b.pathOp(ctx, codeStudioPathCommand("move", from, to))
 }
 
 func (b *codeStudioLocalBackend) Delete(ctx context.Context, vpath string) error {
@@ -101,16 +118,16 @@ func (b *codeStudioLocalBackend) Mkdir(ctx context.Context, vpath string) error 
 func (b *codeStudioLocalBackend) Search(ctx context.Context, opts codeStudioSearchOptions) ([]codeStudioSearchResult, bool, error) {
 	cmd, err := buildCodeStudioSearchCommand(opts)
 	if err != nil {
-		return nil, false, codeStudioBadRequest(err.Error())
+		return nil, false, err
 	}
 	result, err := b.h.docker.Exec(ctx, b.containerID, cmd, 60*time.Second)
 	if err != nil {
 		return nil, false, err
 	}
 	if result.ExitCode > 1 {
-		return nil, false, codeStudioBadRequest(strings.TrimSpace(result.Output))
+		return nil, false, codeStudioSearchError(result.Output)
 	}
-	return parseCodeStudioGrepOutput(result.Output)
+	return parseCodeStudioGrepRecords(result.Output, opts.limit())
 }
 
 // codeStudioLocalExecCommand rebuilds the legacy vector: sh -c "cd <cwd> && <command>".
@@ -130,8 +147,8 @@ func (b *codeStudioLocalBackend) Exec(ctx context.Context, argv []string, vcwd s
 	if stdin != nil {
 		execer, ok := b.h.docker.(codeStudioStdinExecer)
 		if !ok {
-			return codeStudioExecResult{}, &codeStudioStatusError{Status: http.StatusNotImplemented,
-				Message: "stdin is not supported by this docker client", Err: errCodeStudioUnsupported}
+			return codeStudioExecResult{}, &codeStudioRemoteError{Status: http.StatusNotImplemented, Code: codeStudioCodeNotAvailable,
+				Message: "This Docker client does not pass on standard input.", Err: errCodeStudioUnsupported}
 		}
 		return execer.ExecWithStdin(ctx, b.containerID, cmd, stdin, timeout)
 	}
@@ -139,7 +156,7 @@ func (b *codeStudioLocalBackend) Exec(ctx context.Context, argv []string, vcwd s
 }
 
 func (b *codeStudioLocalBackend) Git(ctx context.Context, timeout time.Duration, args ...string) (codeStudioExecResult, error) {
-	return b.h.execGit(ctx, b.containerID, timeout, args...)
+	return b.h.docker.Exec(ctx, b.containerID, codeStudioGitCommand(b, nil, args...), timeout)
 }
 
 func (b *codeStudioLocalBackend) OpenTerminal(ctx context.Context, cols, rows int) (containerTerminalSession, error) {
@@ -153,9 +170,4 @@ func (b *codeStudioLocalBackend) OpenTerminal(ctx context.Context, cols, rows in
 	}
 	_ = session.Resize(ctx, cols, rows)
 	return session, nil
-}
-
-func (b *codeStudioLocalBackend) StartProcess(context.Context, []string, string) (codeStudioProcess, error) {
-	return nil, &codeStudioStatusError{Status: http.StatusNotImplemented,
-		Message: "the local workspace runs language servers through the container bridge", Err: errCodeStudioUnsupported}
 }

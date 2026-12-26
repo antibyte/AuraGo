@@ -1,6 +1,7 @@
 package tools
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -43,7 +44,7 @@ const (
 )
 
 // ExecuteFileSearch handles file search operations, sandboxed to workspaceDir.
-func ExecuteFileSearch(operation, pattern, filePath, glob, outputMode string, workspaceDir string) string {
+func ExecuteFileSearch(ctx context.Context, operation, pattern, filePath, glob, outputMode string, workspaceDir string) string {
 	encode := func(r FileSearchResult) string {
 		b, err := json.Marshal(r)
 		if err != nil {
@@ -62,7 +63,7 @@ func ExecuteFileSearch(operation, pattern, filePath, glob, outputMode string, wo
 		if pattern == "" {
 			return encode(FileSearchResult{Status: "error", Message: "'pattern' is required for grep_recursive"})
 		}
-		return fileGrepRecursive(glob, pattern, outputMode, workspaceDir, encode)
+		return fileGrepRecursive(ClosedFolderFrom(ctx), glob, pattern, outputMode, workspaceDir, encode)
 	case "find":
 		// If glob is broad ("**/*" or empty) but pattern is also provided, prefer pattern
 		// as the filename filter so the agent can pass e.g. pattern="*tunnel*" intuitively.
@@ -70,7 +71,7 @@ func ExecuteFileSearch(operation, pattern, filePath, glob, outputMode string, wo
 		if pattern != "" && (glob == "**/*" || glob == "") {
 			effectiveGlob = pattern
 		}
-		return fileFind(effectiveGlob, workspaceDir, encode)
+		return fileFind(ClosedFolderFrom(ctx), effectiveGlob, workspaceDir, encode)
 	default:
 		return encode(FileSearchResult{Status: "error", Message: fmt.Sprintf("Unknown file_search operation '%s'. Valid: grep, grep_recursive, find", operation)})
 	}
@@ -111,7 +112,7 @@ func fileGrep(filePath, pattern, outputMode, workspaceDir string, encode func(Fi
 }
 
 // fileGrepRecursive searches multiple files matching a glob pattern.
-func fileGrepRecursive(glob, pattern, outputMode, workspaceDir string, encode func(FileSearchResult) string) string {
+func fileGrepRecursive(closed *ClosedFolderCheck, glob, pattern, outputMode, workspaceDir string, encode func(FileSearchResult) string) string {
 	patterns := normalizeSearchGlobs(glob)
 
 	if len(pattern) > grepPatternMaxChars {
@@ -127,6 +128,9 @@ func fileGrepRecursive(glob, pattern, outputMode, workspaceDir string, encode fu
 	err = filepath.Walk(workspaceDir, func(path string, info os.FileInfo, walkErr error) error {
 		if walkErr != nil {
 			return nil // skip errors
+		}
+		if closed.Skips(path, info.Mode()) {
+			return skipWalked(info)
 		}
 		if info.IsDir() {
 			base := info.Name()
@@ -182,7 +186,7 @@ func fileGrepRecursive(glob, pattern, outputMode, workspaceDir string, encode fu
 }
 
 // fileFind finds files matching a glob pattern (no content search).
-func fileFind(glob, workspaceDir string, encode func(FileSearchResult) string) string {
+func fileFind(closed *ClosedFolderCheck, glob, workspaceDir string, encode func(FileSearchResult) string) string {
 	if glob == "" {
 		return encode(FileSearchResult{Status: "error", Message: "'glob' is required for find (used as the pattern)"})
 	}
@@ -193,6 +197,9 @@ func fileFind(glob, workspaceDir string, encode func(FileSearchResult) string) s
 	err := filepath.Walk(workspaceDir, func(path string, info os.FileInfo, err error) error {
 		if err != nil {
 			return nil
+		}
+		if closed.Skips(path, info.Mode()) {
+			return skipWalked(info)
 		}
 		if info.IsDir() {
 			base := info.Name()

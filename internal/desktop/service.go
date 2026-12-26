@@ -60,7 +60,9 @@ type Service struct {
 	mediaRegistryDB     *sql.DB
 	imageGalleryDB      *sql.DB
 	codeContainer       *CodeContainerService
+	codeContainerGone   bool // to the next service, see HandOverCodeContainer
 	openSCADContainer   *OpenSCADContainerService
+	containerEnds       *ContainerEnds
 	integritySecrets    IntegritySecretStore
 	integrityPrivateKey []byte
 	integrityPublicKey  []byte
@@ -123,12 +125,14 @@ func NewService(cfg Config) (*Service, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Service{
+	s := &Service{
 		cfg:               normalized,
 		codeContainer:     NewCodeContainerService(normalized, nil),
 		openSCADContainer: NewOpenSCADContainerService(normalized, nil),
 		listCache:         make(map[string]listCacheEntry),
-	}, nil
+	}
+	s.SetContainerEnds(new(ContainerEnds))
+	return s, nil
 }
 
 func normalizeConfig(cfg Config) (Config, error) {
@@ -201,7 +205,10 @@ func (s *Service) Config() Config {
 }
 
 // SetReadOnly updates the live policy without closing stores or active readers.
-func (s *Service) SetReadOnly(readOnly bool) { s.readOnlyOverride.Store(&readOnly) }
+func (s *Service) SetReadOnly(readOnly bool) {
+	s.readOnlyOverride.Store(&readOnly)
+	s.codeContainer.readOnly.Store(readOnly)
+}
 
 // Init creates workspace folders and opens the desktop registry database.
 func (s *Service) Init(ctx context.Context) error {
@@ -288,7 +295,9 @@ func (s *Service) cleanupStaleDeletes() {
 	}
 }
 
-// Close closes the desktop registry database and stops any managed Code Studio container.
+// Close closes the desktop registry database. The Code Studio container, if it has not been
+// handed over, and the OpenSCAD container stop in the background (ContainerEnds): the caller
+// holds locks that every request to the desktop needs.
 // It always attempts to close all resources even if an earlier step fails.
 func (s *Service) Close() error {
 	desktopMutationMu.Lock()
@@ -307,20 +316,11 @@ func (s *Service) Close() error {
 
 	var closeErr error
 
-	// Stop Code Studio container first (best effort, with timeout).
-	if s.codeContainer != nil {
-		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-		if err := s.codeContainer.Stop(ctx); err != nil {
-			closeErr = errors.Join(closeErr, fmt.Errorf("code container stop: %w", err))
-		}
-		cancel()
+	if s.codeContainer != nil && !s.codeContainerGone {
+		s.codeContainer.letGo(false)
 	}
 	if s.openSCADContainer != nil {
-		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-		if err := s.openSCADContainer.Stop(ctx); err != nil {
-			closeErr = errors.Join(closeErr, fmt.Errorf("openscad container stop: %w", err))
-		}
-		cancel()
+		s.openSCADContainer.letGo()
 	}
 
 	// Close DBs in a consistent order. Always attempt every close.
@@ -1082,7 +1082,7 @@ func normalizeDesktopPermissions(permissions []string) ([]string, error) {
 			continue
 		}
 		if !allowedDesktopPermission(permission) {
-			return nil, fmt.Errorf("unsupported desktop permission %q", permission)
+			return nil, &manifestError{"permission_unknown", permission, fmt.Errorf("unsupported desktop permission %q", permission)}
 		}
 		if _, ok := seen[permission]; ok {
 			continue

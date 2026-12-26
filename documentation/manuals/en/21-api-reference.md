@@ -3754,13 +3754,16 @@ Store mutations return `202 Accepted` with an operation object. Poll `/api/deskt
 ```http
 GET /api/code-studio/status
 GET /api/code-studio/files?path=/workspace
+GET /api/code-studio/files/list?path=/workspace&limit=200000
 GET /api/code-studio/file?path=/workspace/main.go
 PUT /api/code-studio/file
 PATCH /api/code-studio/file
 DELETE /api/code-studio/file?path=/workspace/main.go
+POST /api/code-studio/file/copy
 POST /api/code-studio/directory
 POST /api/code-studio/upload
 GET /api/code-studio/download?path=/workspace/main.go
+GET /api/code-studio/download?path=/workspace/project&git=1
 POST /api/code-studio/exec
 GET /api/code-studio/search?q=needle&path=/workspace
 GET /api/code-studio/terminal
@@ -3770,6 +3773,28 @@ Code Studio paths are sanitized inside the container workspace and mounted at `/
 File operations and search remain anchored to that workspace during concurrent
 path changes. Search returns at most 200 matches and sets `truncated` when more
 exist. Filenames retain whitespace, newlines and colons.
+
+`files/list` streams the names of all files below a folder as one JSON object per
+line. The last line has `status` and `complete`; without it the list broke off.
+`download` of a folder returns a ZIP archive; `git=1` includes `.git`. Lists and
+downloads end within a second when the login or the token ends, and the ZIP of a
+folder after 12 hours at the latest. An archive that was cut off cannot be opened.
+
+`file/copy` copies a file or a folder (`{"path", "new_path", "replace"}`). The copy appears
+under its name only when it is complete. If something is missing, there is no copy and the
+answer is an error such as `permission_denied`, `disk_full` or `copy_failed`; `missing` then has
+the number and the paths (`{"count", "paths"}`). `changed` names files that changed during the
+copy, `skipped` names pipes, sockets and devices. Until the end the copy is in a hidden folder
+`.aurago-copy-…` that Git does not show. `left` names this folder when AuraGo could not remove
+it; AuraGo does that with the next use of the workspace.
+
+AuraGo ends a running request as soon as a setting no longer allows it. The answer then has the
+reason: 403 with `desktop_disabled`, `desktop_readonly`, `code_studio_disabled`,
+`docker_disabled` or `docker_readonly`. After a logout or with a revoked token it is 401
+`unauthorized`. 503 `interrupted` means that the request can simply be repeated. With
+`may_have_changed` in the answer, files or the Git repository can have changed already; load
+them again. A checkout, taking over a pull, merge, rebase, cherry-pick and revert, a new project
+and the undo of changes of the agent come to their end after a logout, too.
 
 The status object's additive `active_terminal_sessions` field counts connected
 terminal sessions. They suspend automatic idle shutdown; closing the last session
@@ -3986,25 +4011,80 @@ selects the action.
 
 ### Code Studio API
 
-Git, LSP and workspace functions of the Code Studio app. All routes work in the
-sanitized workspace `/workspace`.
+All routes of this app. They work in the workspace that the header
+`X-Code-Studio-Workspace` or `?ws=` names, without it in the local one. Paths begin with
+`/workspace`. Git routes take a repository in a subfolder with `?repo=`. An API token needs
+Desktop:admin for an SSH workspace. Every refused request returns `{"error", "code"}`;
+`code` stays the same, the text does not.
 
 | Method | Path | Protection | Purpose |
 |--------|------|--------|---------|
 | `GET` | `/api/code-studio/lsp?lang=` | Desktop:write | WebSocket bridge to a language server (`go`, `typescript`, `python`, `cpp`) |
+| `GET` | `/api/code-studio/dap?adapter=&session=` | Desktop:write | WebSocket bridge to a debugger (`go`, `python`, `node`) |
+| `GET` | `/api/code-studio/debug/source?session=&path=` | Desktop:write | A file outside of the workspace in which the debugged program has stopped |
+| `GET` | `/api/code-studio/ports` | Desktop:read | Ports that programs of the workspace listen on |
+| `GET` | `/api/code-studio/tools` | Desktop:read | Tools of the workspace, `?refresh=1` looks again |
+| `GET` | `/api/code-studio/drafts/key` | Desktop:write | Key for the drafts that the browser keeps |
+| `POST` | `/api/code-studio/start` | Desktop:write | Gets the container of the local workspace ready; `{"replace": true}` replaces it (then Desktop:admin) |
+| `POST` | `/api/code-studio/container/update` | Desktop:admin | Loads the current image and renews the container |
+| `GET` | `/api/code-studio/runs` | Desktop:read | Lists programs, test runs and clones that were started |
+| `POST` | `/api/code-studio/runs` | Desktop:write | Starts a program (`{"kind", "command", "cwd", "name", "env", "request"}`). The same `request` (8 to 64 letters, digits, `-`, `_`) gives the same run |
+| `DELETE` | `/api/code-studio/runs/{id}` | Desktop:write | Forgets a run that has ended, with its output |
+| `POST` | `/api/code-studio/runs/{id}/stop` | Desktop:write | Ends a run with everything it has started; with an ended run that has `left.can_end`, what is left of it |
+| `GET` | `/api/code-studio/runs/{id}/stream?from=` | Desktop:write | WebSocket: output from a byte on, input, size, end |
+| `POST` | `/api/code-studio/ports/{port}/open` | Desktop:write | Issues an isolated address for the port of a program of the workspace |
+| `POST` | `/api/code-studio/projects` | Desktop:write | Creates a project from a template (`{"template", "name", "dir", "git_init"}`) |
+| `GET` | `/api/code-studio/projects/publish?dir=` | Desktop:read | Names the permissions that a desktop app asks for before it is published, and `revision`, the state of `manifest.json` |
+| `POST` | `/api/code-studio/projects/publish` | Desktop:admin | Publishes a project as a desktop app (`{"dir", "permissions", "revision"}`); with another `revision` AuraGo answers `app_manifest_changed` |
+| `POST` | `/api/code-studio/clone` | Desktop:write | Clones a repository; the answer is a run (`{"url", "dir", "branch"}`) |
+| `GET` | `/api/code-studio/history?path=` | Desktop:read | Lists the kept versions of a file |
+| `GET` | `/api/code-studio/history/{id}` | Desktop:read | Shows a version |
+| `POST` | `/api/code-studio/history/restore` | Desktop:write | Restores a version (`{"id", "expected_sha"}`) |
+| `DELETE` | `/api/code-studio/history?path=` | Desktop:write | Deletes the history of a file, without `path` that of the workspace |
+| `GET` | `/api/code-studio/checkpoints` | Desktop:read | Lists the checkpoints of the workspace, or those of a file (`?path=`) |
+| `POST` | `/api/code-studio/checkpoints` | Desktop:write | Creates a checkpoint before Aura changes files |
+| `GET` | `/api/code-studio/checkpoints/{id}` | Desktop:read | Shows what has changed since a checkpoint; `?path=` for one file |
+| `POST` | `/api/code-studio/checkpoints/{id}/restore` | Desktop:write | Takes files back to this state (`{"paths", "force"}`) |
+| `DELETE` | `/api/code-studio/checkpoints/{id}` | Desktop:write | Deletes a checkpoint |
+| `GET` | `/api/code-studio/conversations` | Desktop:admin | Lists the conversations with Aura in this workspace |
+| `GET` | `/api/code-studio/conversations/{id}` | Desktop:admin | Shows a conversation |
+| `DELETE` | `/api/code-studio/conversations/{id}` | Desktop:write | Deletes a conversation |
+| `POST` | `/api/code-studio/ai/complete` | Desktop:write | Suggests text at the cursor |
+| `POST` | `/api/code-studio/ai/edit` | Desktop:write | Changes selected lines as told |
+| `POST` | `/api/code-studio/ai/commit-message` | Desktop:write | Suggests a commit message for the staged changes |
+| `POST` | `/api/code-studio/ai/review` | Desktop:write | Reviews changes and returns findings with file and line (`{"scope", "base"}`) |
+| `POST` | `/api/code-studio/ai/pull-request` | Desktop:write | Drafts the title and text of a pull request |
+| `GET` | `/api/code-studio/git/repositories` | Desktop:read | Lists the repositories in the workspace |
 | `GET` | `/api/code-studio/git/status` | Desktop:read | Git status of the workspace |
 | `GET` | `/api/code-studio/git/diff` | Desktop:read | Git diff |
+| `POST` | `/api/code-studio/git/programs` | Desktop:write | Allows or refuses the programs that the settings of a repository name (`{"programs_id", "allow"}`) |
 | `POST` | `/api/code-studio/git/commit` | Desktop:write | Creates a commit |
+| `POST` | `/api/code-studio/git/undo-commit` | Desktop:write | Takes back the last commit, the changes stay (`{"head", "branch"}`) |
+| `POST` | `/api/code-studio/git/sync` | Desktop:write | Fetches, pulls, pushes or publishes a branch (`{"action", "remote", "branch", "upstream", "head"}`) |
+| `GET` | `/api/code-studio/git/remote` | Desktop:read | Lists the remotes |
+| `POST` | `/api/code-studio/git/remote` | Desktop:write | Adds, changes or removes a remote (`{"action", "name", "url"}`) |
+| `GET` | `/api/code-studio/git/tag` | Desktop:read | Lists the tags |
+| `POST` | `/api/code-studio/git/tag` | Desktop:write | Creates, deletes or pushes a tag (`{"action", "name", "hash", "message", "remote"}`) |
+| `POST` | `/api/code-studio/git/resolve` | Desktop:write | Resolves the conflict of a file (`{"path", "action"}`: `ours`, `theirs`, `mark`, `delete`) |
 | `GET` | `/api/code-studio/git/branch` | Desktop:read | Lists the branches |
 | `POST` | `/api/code-studio/git/branch` | Desktop:write | Creates, switches or deletes a branch |
 | `POST` | `/api/code-studio/git/identity` | Desktop:write | Sets name and email (`{"name", "email"}`) |
 | `GET` | `/api/code-studio/git/log` | Desktop:read | Commit log |
 | `POST` | `/api/code-studio/git/stage` | Desktop:write | Stages files (`{"paths"}`) |
 | `POST` | `/api/code-studio/git/unstage` | Desktop:write | Removes files from the index (`{"paths"}`) |
+| `POST` | `/api/code-studio/git/stage-content` | Desktop:write | Stages a part of a file (`{"path", "expected_blob", "content"}`) |
 | `POST` | `/api/code-studio/git/discard` | Desktop:write | Discards changes (`{"paths"}`) |
 | `POST` | `/api/code-studio/git/init` | Desktop:write | Initializes a repository |
 | `GET` | `/api/code-studio/git/show` | Desktop:read | Shows an object from the repository |
+| `GET` | `/api/code-studio/git/file?ref=&path=` | Desktop:read | Returns a file exactly as it is in a commit or in the index |
 | `GET` | `/api/code-studio/git/blame` | Desktop:read | Shows the line provenance |
+| `GET` | `/api/code-studio/git/graph` | Desktop:read | Commits with their labels, of all branches or of one (`?branch=`) |
+| `GET` | `/api/code-studio/git/operation` | Desktop:read | The merge, rebase, cherry-pick or revert that waits; `?ref=` compares a branch |
+| `POST` | `/api/code-studio/git/operation` | Desktop:write | Starts, continues, skips or aborts one (`{"kind", "action", "head", "ref"}`) |
+| `POST` | `/api/code-studio/git/checkout` | Desktop:write | Checks out a commit without a branch (`{"hash"}`) |
+| `POST` | `/api/code-studio/git/fetch` | Desktop:write | Fetches from a remote (`{"remote", "unshallow"}`) |
+| `GET` | `/api/code-studio/git/stash` | Desktop:read | Lists the stashes |
+| `POST` | `/api/code-studio/git/stash` | Desktop:write | Saves, applies, drops or restores a stash (`{"action", "hash"}`) |
 | `POST` | `/api/code-studio/preview` | Desktop:read | Issues a preview token for `{"path"}` |
 | `GET` | `/api/code-studio/workspaces` | Desktop:read | Lists the workspaces |
 | `POST` | `/api/code-studio/workspaces` | Desktop:write | Creates a workspace |
@@ -4014,6 +4094,65 @@ sanitized workspace `/workspace`.
 | `POST` | `/api/code-studio/remote/devices` | Desktop:write | Creates an SSH device |
 | `POST` | `/api/code-studio/remote/trust` | Desktop:write | Trusts an SSH host key (`{"device_id", "fingerprint"}`) |
 | `GET` | `/api/code-studio/remote/browse` | Desktop:read | Browses an SSH device |
+
+**Programs of a repository.** The settings of a repository can name programs that Git
+starts to compare or convert files. Whoever made the project can have written them, so
+Code Studio does not run them just to show something. `git/status` lists them in
+`programs` (`{"name", "kind", "command"}`) with `programs_count`, `programs_id` and
+`programs_state`: `ask`, `allowed`, `refused` or empty. `POST git/programs` answers with
+the `programs_id` that you have seen; after a change of the list it is
+`409 git_programs_changed`. Programs from your own Git settings, git-lfs and git-crypt
+need no consent. Commands that you start, such as a commit or a checkout, run hooks and
+filters as Git does in the terminal. Code Studio never looks into a submodule: its changes
+are shown when you choose it in the list of repositories. An entry with `"kind": "path"` is no program but a file from which the repository reads more
+settings. Such a file can change at any time, so Code Studio shows no changes without your
+consent (`programs_blocked`). When you delete, move or replace a folder in Code Studio, the
+consent for the repositories in it ends. Code Studio does not open a repository whose settings
+say that its files are in another folder: `409 git_files_elsewhere`.
+
+**Nothing is replaced without a word.** Before a checkout, a switch, a pull, a merge, a
+rebase, a cherry-pick, a revert, a stash or a discard writes files, Code Studio looks for
+files of yours that are in the way, also for those that Git ignores. The answer is then
+`409 git_would_overwrite` with `files` (`{"count", "paths"}`, at most 20 names), and nothing
+has changed. `skip` and `abort` put your changes since the start into the local history
+(`kept`). If the history cannot keep one, they are refused with the names of the files.
+Changes that you hide from Git with `git update-index --assume-unchanged` stay as well.
+
+**Conflicts.** `continue` and a commit that ends a merge are `409 git_conflict_markers` with
+`files` while a file still contains the marks of its conflict. `"as_is": true` takes the
+files as they are.
+
+**Shallow clones.** If an operation needs commits that were not downloaded, the answer is
+`409 git_history_incomplete`. `POST git/fetch` with `"unshallow": true` gets them.
+
+**Debuggers on an SSH host.** The container has the debuggers for Go, Python and Node. On an
+SSH host Code Studio takes what you have installed, and after that what it finds in
+`~/.local/share/aurago` (`bin/dlv`, `debugpy` and `js-debug`). It installs nothing by itself.
+For an SSH workspace `tools` has `debuggers`: the `folder` and, for each of `dlv`, `debugpy`
+and `js_debug`, the `version` and a `command` that you can start in the terminal of the host.
+The commands load the same versions that the container has. For debugpy and js-debug they
+compare the download with a fixed checksum (`sha256`). Delve publishes no checksum for a
+download: Go builds it from its source and checks that against its public checksum database.
+
+What lies in this folder runs with your rights. Code Studio therefore does not start it when
+the folder, something in it or a folder above it up to your home folder is a link, belongs to
+somebody else or can be written by others. `refused` then has the `reason` (`link`, `owner`,
+`writable` or `unchecked`), the `path` and, for `writable`, a `command` that repairs it. Access
+lists, as macOS has them, are not looked at. On a host with several users, anybody there can
+reach the port that Node opens for its debugger; it is protected by a secret address only.
+
+**Sources of libraries.** `debug/source` answers `path`, `content` and `truncated` (always
+`false`) for a file outside of the workspace. The debugger must have named it in this session,
+for example because the program has stopped there: a path that only the page has sent does not
+count, and neither does one below a folder from the launch settings, such as `substitutePath`
+or `pathMappings`. The session must be open and belong to your login and to this workspace.
+Files that can hold credentials are never shown, also not through a link. Files above 2 MiB
+are `413 file_too_large`, other refusals start with `debug_source_`.
+
+**Ports of a debugged program.** A port in `ports` has `run_id` if a run has opened it, and
+`debug_session` if a program has that you are debugging. The port of the debugger itself is not
+in the list. Neither is a port from 32768 up that a debugged program opens on `127.0.0.1`,
+because nothing tells it from the one of the debugger.
 
 ### OpenSCAD API
 

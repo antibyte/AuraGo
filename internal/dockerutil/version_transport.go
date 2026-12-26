@@ -18,6 +18,10 @@ import (
 // built by NewVersionTransport.
 const defaultVersionProbeTimeout = 5 * time.Second
 
+// versionProbeRetry is the pause before the second and last /version probe
+// after a server error.
+const versionProbeRetry = 300 * time.Millisecond
+
 // VersionTransport negotiates before sending any versioned request. It never
 // replays the requested operation, including after an uncertain mutation. It
 // forgets the negotiated version after an HTTP 400 or a transport error the
@@ -112,6 +116,17 @@ func (t *VersionTransport) probeVersion(ctx context.Context, origin *url.URL) (s
 		return "", err
 	}
 	resp, err := t.base.RoundTrip(req)
+	if err == nil && resp.StatusCode >= http.StatusInternalServerError {
+		// A busy engine refuses single requests. This read is safe to repeat,
+		// the caller's request may not be.
+		resp.Body.Close()
+		select {
+		case <-ctx.Done():
+			return "", fmt.Errorf("negotiate Docker API: %w", ctx.Err())
+		case <-time.After(versionProbeRetry):
+		}
+		resp, err = t.base.RoundTrip(req)
+	}
 	if err != nil {
 		return "", fmt.Errorf("negotiate Docker API: %w", err)
 	}

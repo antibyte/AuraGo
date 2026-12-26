@@ -83,7 +83,7 @@ func recordChatCommand(t *testing.T, s *Server, content string, headers map[stri
 func TestAdminChatSurfacesRunOperatorCommands(t *testing.T) {
 	s := newOperatorCommandTestServer(t)
 
-	answer, handled, err := handleDesktopSlashCommand(s, "/personality")
+	answer, handled, err := handleDesktopSlashCommand(s, desktopChatSessionID, "/personality")
 	if err != nil || !handled || !strings.Contains(answer, "operatorcheck") {
 		t.Fatalf("desktop /personality: answer=%q handled=%v err=%v, want the personality list", answer, handled, err)
 	}

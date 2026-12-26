@@ -1,6 +1,9 @@
 package agent
 
-import "slices"
+import (
+	"context"
+	"slices"
+)
 
 // CoAgentSpawnContext is a server-owned snapshot, never a model argument. Only
 // the selected dependencies and authority below cross the delegation boundary.
@@ -8,6 +11,35 @@ type CoAgentSpawnContext struct {
 	run        RunConfig
 	registry   *CoAgentRegistry
 	provenance isolatedProvenance
+	attach     func(context.Context) context.Context // see WithDelegatedValues
+}
+
+type delegatedValuesKey struct{}
+
+// WithDelegatedValues lets the host of a turn attach values to the context of the
+// co-agents that the turn starts. They outlive the turn, so they do not inherit its context.
+func WithDelegatedValues(ctx context.Context, attach func(context.Context) context.Context) context.Context {
+	return context.WithValue(ctx, delegatedValuesKey{}, attach)
+}
+
+// DelegatedValues returns what WithDelegatedValues attached, or nil.
+func DelegatedValues(ctx context.Context) func(context.Context) context.Context {
+	attach, _ := ctx.Value(delegatedValuesKey{}).(func(context.Context) context.Context)
+	return attach
+}
+
+// from takes the values that the host of the turn attached to its context.
+func (parent CoAgentSpawnContext) from(ctx context.Context) CoAgentSpawnContext {
+	parent.attach = DelegatedValues(ctx)
+	return parent
+}
+
+// lifetime is the context of a co-agent: that of the registry with the values of the host.
+func (parent CoAgentSpawnContext) lifetime() context.Context {
+	if parent.attach == nil {
+		return parent.registry.Context()
+	}
+	return parent.attach(parent.registry.Context())
 }
 
 func newCoAgentSpawnContext(dc *DispatchContext) CoAgentSpawnContext {

@@ -42,7 +42,7 @@ func TestCodeStudioErrorWritersShapes(t *testing.T) {
 	}
 	rec = httptest.NewRecorder()
 	writeCodeStudioOpError(rec, codeStudioExistsError("file already exists"))
-	if rec.Code != 409 || strings.TrimSpace(rec.Body.String()) != `{"error":"file already exists"}` {
+	if rec.Code != 409 || strings.TrimSpace(rec.Body.String()) != `{"code":"file_exists","error":"A file with this name already exists."}` {
 		t.Fatal(rec.Body.String())
 	}
 	if !errors.Is(codeStudioExistsError("x"), errCodeStudioExists) {

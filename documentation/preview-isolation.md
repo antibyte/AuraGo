@@ -79,6 +79,11 @@ ingress and runtime, for every installed app and enabled preview port:
   write-capable WebSocket upgrades without closing ordinary readers.
 - Guest code cannot read AuraGo cookies or authenticated AuraGo API responses.
 
+When AuraGo opens an app and the app redirects to another host, for example to its
+sign-in, a page of AuraGo appears for a moment and goes on by itself. It keeps that
+host from sending the browser back to AuraGo with your login. The sign-in works as
+before, and redirects within the app are not affected.
+
 Gateway and guest cookies are host-bound, Secure and partitioned. This permits
 embedded apps in current browsers with third-party cookie restrictions. The
 cookie partition belongs to the embedding site, so opening an app in a new tab

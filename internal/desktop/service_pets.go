@@ -23,6 +23,10 @@ import (
 
 const petsDirName = "Pets"
 
+// petFileBytes bounds the ZIP of a pet and each file in it. A pet.json is read with the same
+// limit, so everything that can be imported can also be read.
+const petFileBytes = 50 << 20
+
 var petIDPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,63}$`)
 
 // Retired bundled models resolve to their retained sprite without deleting workspace files.
@@ -125,6 +129,11 @@ func (s *Service) InstallPet(ctx context.Context, id string, files map[string][]
 			return err
 		}
 	}
+	observed, err := s.observe(ctx, SourceAgent, Mutation{Kind: MutationReplace, Path: petsDirName + "/" + id})
+	if err != nil {
+		return err
+	}
+	defer observed()
 	petRoot, err := openPetWriteDirectory(workspace, petsDirName+"/"+id)
 	if err != nil {
 		return fmt.Errorf("open pet directory: %w", err)
@@ -194,7 +203,13 @@ func (s *Service) DeletePet(ctx context.Context, id string) error {
 		}
 		return fmt.Errorf("stat pet directory: %w", err)
 	}
-	if err := os.RemoveAll(petDir); err != nil {
+	observed, err := s.observe(ctx, SourceAgent, Mutation{Kind: MutationDelete, Path: petsDirName + "/" + id})
+	if err != nil {
+		return err
+	}
+	err = os.RemoveAll(petDir)
+	observed()
+	if err != nil {
 		return fmt.Errorf("remove pet directory: %w", err)
 	}
 
@@ -335,7 +350,10 @@ func getPetInDir(workspaceDir, id string) (PetManifest, error) {
 	if !petRegularFile(root, id, "pet.json") {
 		return PetManifest{}, fmt.Errorf("pet %q not found", id)
 	}
-	data, err := root.ReadFile(id + "/pet.json")
+	data, err := readInRoot(root, id+"/pet.json", petFileBytes)
+	if errors.Is(err, errFileTooLarge) {
+		return PetManifest{}, fmt.Errorf("parse pet %q: %w: larger than %d MB", id, errPetManifestInvalid, petFileBytes>>20)
+	}
 	if err != nil {
 		return PetManifest{}, fmt.Errorf("pet %q is not readable", id)
 	}
@@ -369,7 +387,7 @@ func getPetInDir(workspaceDir, id string) (PetManifest, error) {
 }
 
 func extractPetZip(r io.Reader, size int64) (map[string][]byte, error) {
-	const maxSize = 50 * 1024 * 1024
+	const maxSize = petFileBytes
 	const maxFiles = 100
 	if size > maxSize {
 		return nil, fmt.Errorf("pet zip too large")
@@ -692,11 +710,11 @@ func rootEntryAbsent(root *os.Root, name string) bool {
 }
 
 // bundledPetManifestUnparseable reports whether Pets/<id>/pet.json is a file
-// whose content does not parse as a pet manifest.
+// whose content is too large for a pet manifest or does not parse as one.
 func bundledPetManifestUnparseable(root *os.Root, id string) bool {
-	data, err := root.ReadFile(id + "/pet.json")
+	data, err := readInRoot(root, id+"/pet.json", petFileBytes)
 	if err != nil {
-		return false
+		return errors.Is(err, errFileTooLarge)
 	}
 	var pet PetJSON
 	return json.Unmarshal(data, &pet) != nil

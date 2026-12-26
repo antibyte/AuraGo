@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>{{title}}</title>
+    <link rel="icon" href="src/icon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="src/style.css">
+    <script type="module" src="src/main.js"></script>
+</head>
+<body>
+    <main>
+        <header>
+            <h1>{{title}}</h1>
+            <p id="week"></p>
+        </header>
+
+        <table aria-label="Habits of this week">
+            <thead id="days"></thead>
+            <tbody id="habits"></tbody>
+        </table>
+
+        <form id="new-habit">
+            <input name="name" aria-label="New habit" placeholder="New habit" maxlength="60" autocomplete="off" required>
+            <button>Add</button>
+        </form>
+
+        <p id="status" role="status"></p>
+    </main>
+</body>
+</html>

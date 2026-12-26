@@ -17,6 +17,7 @@ import (
 
 	"aurago/internal/config"
 	"aurago/internal/desktop"
+	"aurago/internal/dockerutil"
 )
 
 func TestSanitizeCodeStudioPathRejectsTraversalAndEscapesWorkspace(t *testing.T) {
@@ -110,9 +111,9 @@ func TestDemuxDockerAttachStream(t *testing.T) {
 func TestParseCodeStudioGrepOutput(t *testing.T) {
 	output := "/workspace/main.go\x0012:func main() {\n/workspace/pkg/app.go\x008:func Run() error {\n"
 
-	results, truncated, err := parseCodeStudioGrepOutput(output)
+	results, truncated, err := parseCodeStudioGrepRecords(output, codeStudioSearchResultLimit)
 	if err != nil {
-		t.Fatalf("parseCodeStudioGrepOutput: %v", err)
+		t.Fatalf("parseCodeStudioGrepRecords: %v", err)
 	}
 	if truncated {
 		t.Fatal("two results should not be truncated")
@@ -130,18 +131,18 @@ func TestParseCodeStudioGrepOutput(t *testing.T) {
 
 func TestParseCodeStudioGrepOutputCapsResults(t *testing.T) {
 	line := "/workspace/main.go\x001:hit\n"
-	results, truncated, err := parseCodeStudioGrepOutput(strings.Repeat(line, codeStudioSearchResultLimit))
+	results, truncated, err := parseCodeStudioGrepRecords(strings.Repeat(line, codeStudioSearchResultLimit), codeStudioSearchResultLimit)
 	if err != nil || truncated || len(results) != codeStudioSearchResultLimit {
 		t.Fatalf("exact cap: n=%d truncated=%v err=%v", len(results), truncated, err)
 	}
-	results, truncated, err = parseCodeStudioGrepOutput(strings.Repeat(line, codeStudioSearchResultLimit) + line)
+	results, truncated, err = parseCodeStudioGrepRecords(strings.Repeat(line, codeStudioSearchResultLimit)+line, codeStudioSearchResultLimit)
 	if err != nil || !truncated || len(results) != codeStudioSearchResultLimit {
 		t.Fatalf("over cap: n=%d truncated=%v err=%v", len(results), truncated, err)
 	}
-	if _, _, err = parseCodeStudioGrepOutput("not valid\n" + strings.Repeat(line, codeStudioSearchResultLimit)); err == nil {
+	if _, _, err = parseCodeStudioGrepRecords("not valid\n"+strings.Repeat(line, codeStudioSearchResultLimit), codeStudioSearchResultLimit); err == nil {
 		t.Fatal("an invalid line before the cap should fail the search")
 	}
-	results, truncated, err = parseCodeStudioGrepOutput("")
+	results, truncated, err = parseCodeStudioGrepRecords("", codeStudioSearchResultLimit)
 	if err != nil || truncated || len(results) != 0 {
 		t.Fatalf("empty: n=%d truncated=%v err=%v", len(results), truncated, err)
 	}
@@ -149,6 +150,9 @@ func TestParseCodeStudioGrepOutputCapsResults(t *testing.T) {
 
 func TestCodeStudioStatusOmitsHostPathAndReportsInspectedNetwork(t *testing.T) {
 	s := testCodeStudioServerWithFakeCodeContainer(t, 1)
+	if err := s.DesktopService.Init(t.Context()); err != nil {
+		t.Fatal(err)
+	}
 	h := codeStudioHandlers{server: s}
 	rec := httptest.NewRecorder()
 	h.handleStatus(rec, httptest.NewRequest(http.MethodGet, "/api/code-studio/status", nil))
@@ -255,7 +259,7 @@ func TestCodeStudioDockerfileIncludesRunButtonRuntimes(t *testing.T) {
 		t.Fatalf("read code studio Dockerfile: %v", err)
 	}
 	dockerfile := string(content)
-	for _, tool := range []string{"python3", "python3-venv", "python3-pip", "ARG GO_VERSION=1.27.5", "https://go.dev/dl/go${GO_VERSION}.linux-${go_arch}.tar.gz", "ENV PATH=/usr/local/go/bin:$PATH"} {
+	for _, tool := range []string{"python3", "python3-venv", "python3-pip", "ln -s python3 /usr/bin/python", "ARG GO_VERSION=1.27.5", "https://go.dev/dl/go${GO_VERSION}.linux-${go_arch}.tar.gz", "ENV PATH=/usr/local/go/bin:$PATH"} {
 		if !strings.Contains(dockerfile, tool) {
 			t.Fatalf("Dockerfile must install %s so Code Studio run buttons work", tool)
 		}
@@ -355,60 +359,6 @@ func TestCodeStudioTerminalRejectsUnauthenticatedBeforeUpgrade(t *testing.T) {
 	}
 	if rec.Header().Get("Upgrade") != "" {
 		t.Fatalf("handler upgraded unauthenticated websocket")
-	}
-}
-
-func TestCodeStudioDownloadRejectsFilesOverConfiguredLimit(t *testing.T) {
-	s := testCodeStudioServerWithFakeCodeContainer(t, 1)
-
-	docker := &recordingCodeStudioDockerAPI{
-		results: []codeStudioExecResult{
-			{ExitCode: 0, Output: "1048577|1710000000\n/workspace/large.bin\x00"},
-			{ExitCode: 0, Output: base64.StdEncoding.EncodeToString([]byte("should-not-read"))},
-		},
-	}
-	handler := codeStudioHandlers{server: s, docker: docker}
-	req := httptest.NewRequest(http.MethodGet, "/api/code-studio/download?path=/workspace/large.bin", nil)
-	rec := httptest.NewRecorder()
-
-	handler.handleDownload(rec, req)
-
-	if rec.Code != http.StatusRequestEntityTooLarge {
-		t.Fatalf("status = %d, want %d; body=%s", rec.Code, http.StatusRequestEntityTooLarge, rec.Body.String())
-	}
-	if len(docker.commands) != 1 {
-		t.Fatalf("docker exec calls = %d, want 1; commands=%v", len(docker.commands), docker.commands)
-	}
-	if docker.commands[0][4] != "probe" {
-		t.Fatal("download did not probe before reading")
-	}
-}
-
-func TestCodeStudioDownloadStillStreamsFilesWithinConfiguredLimit(t *testing.T) {
-	s := testCodeStudioServerWithFakeCodeContainer(t, 1)
-	docker := &recordingCodeStudioDockerAPI{
-		results: []codeStudioExecResult{
-			{ExitCode: 0, Output: "5|1710000000\n/workspace/hello.txt\x00"},
-			{ExitCode: 0, Output: base64.StdEncoding.EncodeToString([]byte("hello"))},
-		},
-	}
-	handler := codeStudioHandlers{server: s, docker: docker}
-	req := httptest.NewRequest(http.MethodGet, "/api/code-studio/download?path=/workspace/hello.txt", nil)
-	rec := httptest.NewRecorder()
-
-	handler.handleDownload(rec, req)
-
-	if rec.Code != http.StatusOK {
-		t.Fatalf("status = %d, want %d; body=%s", rec.Code, http.StatusOK, rec.Body.String())
-	}
-	if rec.Body.String() != "hello" {
-		t.Fatalf("body = %q, want hello", rec.Body.String())
-	}
-	if len(docker.commands) != 2 {
-		t.Fatalf("docker exec calls = %d, want 2; commands=%v", len(docker.commands), docker.commands)
-	}
-	if got := docker.commands[1]; len(got) != 7 || got[4] != "read" || got[5] != "/workspace/hello.txt" {
-		t.Fatalf("content command = %q, want base64 of the physical path", got)
 	}
 }
 
@@ -578,15 +528,21 @@ func writeAttachFrame(t *testing.T, buf *bytes.Buffer, stream byte, payload []by
 	buf.Write(payload)
 }
 
+// noDockerEngine is an address where no engine is. An empty one is the engine of this
+// computer, and a test reaches it without its fake as soon as a changed setting gives the
+// server a new desktop service: that one replaces a container of the user.
+var noDockerEngine = dockerutil.DefaultHost() + "-of-no-test"
+
 func testCodeStudioServer(t *testing.T) *Server {
 	t.Helper()
 	cfg := &config.Config{}
 	cfg.Auth.Enabled = true
 	cfg.Auth.SessionSecret = "test-secret"
 	cfg.Auth.PasswordHash = "present"
-	cfg.Docker.Enabled = true
+	cfg.Docker.Enabled, cfg.Docker.Host = true, noDockerEngine
 	cfg.VirtualDesktop.Enabled = true
 	cfg.VirtualDesktop.CodeStudio.Enabled = true
+	cfg.Directories.DataDir = filepath.Join(t.TempDir(), "data") // otherwise ./data next to the tests
 	cfg.VirtualDesktop.WorkspaceDir = filepath.Join(t.TempDir(), "desktop")
 	cfg.SQLite.VirtualDesktopPath = filepath.Join(t.TempDir(), "desktop.db")
 	return &Server{Cfg: cfg, Logger: slog.Default()}
@@ -594,7 +550,15 @@ func testCodeStudioServer(t *testing.T) *Server {
 
 func testCodeStudioServerWithFakeCodeContainer(t *testing.T, maxFileSizeMB int) *Server {
 	t.Helper()
+	return testCodeStudioServerWithDockerHost(t, maxFileSizeMB, noDockerEngine)
+}
+
+// testCodeStudioServerWithDockerHost is for tests that do not replace the Docker client of
+// the handlers: they talk to host, never to the Docker of this computer.
+func testCodeStudioServerWithDockerHost(t *testing.T, maxFileSizeMB int, host string) *Server {
+	t.Helper()
 	s := testCodeStudioServer(t)
+	s.Cfg.Docker.Host = host
 	s.Cfg.Auth.Enabled = false
 	s.Cfg.VirtualDesktop.MaxFileSizeMB = maxFileSizeMB
 	svc, err := desktop.NewService(desktop.ConfigFromAuraConfig(s.Cfg))
@@ -616,6 +580,7 @@ func testCodeStudioServerWithFakeCodeContainer(t *testing.T, maxFileSizeMB int) 
 		},
 	})
 	s.DesktopService = svc
+	t.Cleanup(s.closeCodeStudioHistory) // before the desktop service and the folders go away
 	return s
 }
 
@@ -635,6 +600,9 @@ type recordingCodeStudioDockerAPI struct {
 func (*recordingCodeStudioDockerAPI) PutArchive(context.Context, string, []byte) error { return nil }
 
 func (f *recordingCodeStudioDockerAPI) Exec(ctx context.Context, containerID string, cmd []string, timeout time.Duration) (codeStudioExecResult, error) {
+	if len(cmd) > 5 && cmd[0] == "sh" && cmd[2] == codeStudioGitRootScript {
+		cmd = cmd[5:] // the check in front of every Git command, see TestCodeStudioGitStaysInItsOwnFolder
+	}
 	f.commands = append(f.commands, append([]string(nil), cmd...))
 	if len(f.results) == 0 {
 		return codeStudioExecResult{}, nil
@@ -642,6 +610,10 @@ func (f *recordingCodeStudioDockerAPI) Exec(ctx context.Context, containerID str
 	result := f.results[0]
 	f.results = f.results[1:]
 	return result, nil
+}
+
+func (f *recordingCodeStudioDockerAPI) ExecWithStdin(ctx context.Context, containerID string, cmd []string, _ []byte, timeout time.Duration) (codeStudioExecResult, error) {
+	return f.Exec(ctx, containerID, cmd, timeout)
 }
 
 type fakeServerCodeContainerDocker struct {

@@ -67,6 +67,36 @@ func TestPullDockerImageStreamReportsStreamFailures(t *testing.T) {
 	})
 }
 
+func TestDockerImageNotInRegistry(t *testing.T) {
+	event := func(message string) string {
+		return `{"errorDetail":{"message":"` + message + `"},"error":"` + message + `"}` + "\n"
+	}
+	for name, tc := range map[string]struct {
+		status int
+		body   string
+		want   bool
+	}{
+		"no such image":                {http.StatusNotFound, `{"message":"manifest for example/app:latest not found: manifest unknown"}`, true},
+		"no such repository":           {http.StatusNotFound, `{"message":"pull access denied for app, repository does not exist or may require 'docker login'"}`, true},
+		"a private image":              {http.StatusInternalServerError, `{"message":"error from registry: denied"}`, true},
+		"no such image, in the stream": {http.StatusOK, event("manifest unknown"), true},
+		"a full disk":                  {http.StatusOK, pullStreamFailure, false},
+		"no network":                   {http.StatusInternalServerError, `{"message":"dial tcp: lookup ghcr.io: no such host"}`, false},
+		"too many downloads":           {http.StatusInternalServerError, `{"message":"toomanyrequests: You have reached your pull rate limit"}`, false},
+		"a broken stream":              {http.StatusOK, `{"status":"Downlo`, false},
+	} {
+		var pulls atomic.Int32
+		host := pullOnlyDockerHost(t, tc.status, tc.body, &pulls)
+		err := pullDockerImageStream(context.Background(), DockerConfig{Host: host}, helperTestImage)
+		if err == nil || DockerImageNotInRegistry(err) != tc.want {
+			t.Errorf("%s: %v, want %v", name, err, tc.want)
+		}
+	}
+	if DockerImageNotInRegistry(nil) || DockerImageNotInRegistry(errors.New("not found")) {
+		t.Error("only the answer of a registry counts")
+	}
+}
+
 func TestPullDockerImageStreamHonoursItsContext(t *testing.T) {
 	host := fakeDockerHost(t, func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)

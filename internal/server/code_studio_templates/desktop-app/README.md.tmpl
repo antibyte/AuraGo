@@ -1,0 +1,15 @@
+# {{title}}
+
+An app for the desktop of AuraGo: a checklist that lives in `Documents/{{name}}.md`.
+It is in the start menu already. After a change, run it from Code Studio: the desktop
+opens only files that were published that way.
+
+    npm run test    run the tests
+
+- `app.js` builds the window with the desktop SDK (`AuraDesktop`): its controls, menus
+  and files.
+- `style.css` has what the styles of the desktop do not have. `index.html` loads it and
+  the scripts; pictures of the project work the same way.
+- `checklist.js` works on the Markdown text and knows nothing about the window, so it is
+  easy to test.
+- `manifest.json` describes the app: its name, its icon and what it may do.

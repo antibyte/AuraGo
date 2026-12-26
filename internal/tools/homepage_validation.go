@@ -9,8 +9,10 @@ import (
 	"regexp"
 	"strings"
 
-	"aurago/internal/security"
 	"unicode/utf8"
+
+	"aurago/internal/fileutil"
+	"aurago/internal/security"
 )
 
 func isValidHomepageURL(u string) bool {
@@ -287,6 +289,9 @@ func validateHomepageRelativePathArg(path, field string) error {
 
 func validateHomepageSourceEditPath(path string) error {
 	normalized := filepath.ToSlash(strings.TrimSpace(path))
+	if fileutil.InGitFolder(normalized) {
+		return errGitFolder
+	}
 	parts := strings.Split(normalized, "/")
 	for _, part := range parts {
 		if strings.EqualFold(part, ".aurago") || strings.HasPrefix(strings.ToLower(part), ".aurago-") {

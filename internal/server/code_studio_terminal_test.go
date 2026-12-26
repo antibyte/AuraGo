@@ -14,6 +14,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -142,7 +143,7 @@ func TestCodeStudioTerminalWebSocketDrainsPastedLines(t *testing.T) {
 			return
 		}
 		defer conn.Close()
-		h.runLineTerminal(r.Context(), conn, "test")
+		h.runLineTerminal(newCodeStudioSocket(codeStudioTestAccess(r.Context()), conn), "test")
 	}))
 	defer srv.Close()
 	conn, _, err := websocket.DefaultDialer.Dial("ws"+strings.TrimPrefix(srv.URL, "http"), http.Header{"Origin": {srv.URL}})
@@ -295,7 +296,7 @@ func dialCodeStudioTerminal(t *testing.T, h codeStudioHandlers) *websocket.Conn 
 			return
 		}
 		defer conn.Close()
-		h.serveCodeStudioTerminal(r.Context(), conn, "code-1")
+		h.serveCodeStudioTerminal(codeStudioTestAccess(r.Context()), conn, "code-1")
 	}))
 	t.Cleanup(srv.Close)
 	conn, _, err := websocket.DefaultDialer.Dial("ws"+strings.TrimPrefix(srv.URL, "http"), http.Header{"Origin": {srv.URL}})
@@ -452,10 +453,38 @@ func TestCodeStudioTerminalUsesSHWhenBashCannotBeCreated(t *testing.T) {
 		t.Fatal("sh tty did not start")
 	}
 	shells := engine.shellCreates()
-	if len(shells) != 2 || !slices.Equal(shells[0].Cmd, []string{"/bin/bash"}) {
-		t.Fatalf("shell creates = %+v, want a refused bash create before sh", shells)
+	if len(shells) != 3 || !slices.Equal(shells[0].Cmd, []string{"/bin/bash"}) {
+		t.Fatalf("shell creates = %+v, want two refused bash creates before sh", shells)
 	}
-	assertCodeStudioShellCreate(t, shells[1], []string{"/bin/sh"})
+	assertCodeStudioShellCreate(t, shells[1], []string{"/bin/bash"})
+	assertCodeStudioShellCreate(t, shells[2], []string{"/bin/sh"})
+}
+
+// A busy Docker answers a single request with an error. The terminal must not end up with the poorer shell for that.
+func TestCodeStudioTerminalAsksForBashAgain(t *testing.T) {
+	engine := newCodeStudioTTYEngine(0)
+	var refused atomic.Bool
+	host := newContainerDockerAPI(t, func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasSuffix(r.URL.Path, "/exec") && refused.CompareAndSwap(false, true) {
+			http.Error(w, `{"message":"busy"}`, http.StatusInternalServerError)
+			return
+		}
+		engine.ServeHTTP(w, r)
+	})
+	session, err := openCodeStudioTerminalSession(context.Background(), tools.DockerConfig{Host: host}, "code-1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = session.Close() })
+	select {
+	case conn := <-engine.streams:
+		t.Cleanup(func() { _ = conn.Close() })
+	case <-time.After(3 * time.Second):
+		t.Fatal("tty did not start")
+	}
+	if shells := engine.shellCreates(); !refused.Load() || len(shells) != 1 || !slices.Equal(shells[0].Cmd, []string{"/bin/bash"}) {
+		t.Fatalf("shell creates = %+v, want bash", shells)
+	}
 }
 
 func TestCodeStudioTerminalFallsBackToLineMode(t *testing.T) {

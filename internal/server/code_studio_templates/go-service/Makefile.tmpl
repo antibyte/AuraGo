@@ -1,0 +1,11 @@
+.PHONY: run test build
+
+run:
+	go run ./cmd/{{name}}
+
+test:
+	go vet ./...
+	go test ./...
+
+build:
+	go build -o bin/{{name}} ./cmd/{{name}}

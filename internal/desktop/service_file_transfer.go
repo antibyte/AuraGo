@@ -110,7 +110,7 @@ func copyDesktopTree(ctx context.Context, root *os.Root, src, dst string, depth 
 	if !info.IsDir() && !info.Mode().IsRegular() {
 		return fmt.Errorf("desktop copy refuses links and special files")
 	}
-	in, err := root.Open(src)
+	in, err := openInRoot(root, src, info.IsDir())
 	if err != nil {
 		return err
 	}

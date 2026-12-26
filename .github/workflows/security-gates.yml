@@ -172,7 +172,8 @@ jobs:
       - name: Install required media test tools
         run: |
           sudo apt-get update
-          sudo apt-get install --no-install-recommends -y ffmpeg
+          sudo apt-get install --no-install-recommends -y ffmpeg busybox-static
+          command -v busybox
           command -v ffmpeg
           command -v ffprobe
           ffmpeg -version
@@ -369,6 +370,13 @@ jobs:
         with:
           go-version-file: go.mod
           cache: true
+
+      - name: Install BusyBox for the Code Studio script tests
+        if: matrix.package == 'server'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y busybox-static
+          command -v busybox
 
       - name: Run targeted race tests
         run: go test -race ./internal/${{ matrix.package }} -p 1 -timeout=30m -run '${{ matrix.run }}' -skip '${{ matrix.skip }}'

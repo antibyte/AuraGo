@@ -3,6 +3,7 @@ package desktop
 import (
 	"archive/zip"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"io/fs"
@@ -112,14 +113,12 @@ func (s *Service) collectArchiveSources(ctx context.Context, root *os.Root, path
 			if count > ArchiveEntryLimit || info.Size() > remaining {
 				return fmt.Errorf("archive exceeds limits")
 			}
-			stream, err := root.Open(name)
+			stream, err := openInRoot(root, name, false)
+			if errors.Is(err, errNotRegularFile) || errors.Is(err, errFileChanged) {
+				return fmt.Errorf("archive source changed")
+			}
 			if err != nil {
 				return err
-			}
-			opened, err := stream.Stat()
-			if err != nil || !opened.Mode().IsRegular() {
-				stream.Close()
-				return fmt.Errorf("archive source changed")
 			}
 			data, readErr := io.ReadAll(io.LimitReader(stream, remaining+1))
 			closeErr := stream.Close()
@@ -165,18 +164,11 @@ func (s *Service) ExtractArchive(ctx context.Context, archive, dest, source stri
 	}
 	defer root.Close()
 	rel, _ := filepath.Rel(s.Config().WorkspaceDir, src)
-	input, err := root.Open(rel)
+	input, info, err := openArchive(root, rel)
 	if err != nil {
 		return err
 	}
 	defer input.Close()
-	info, err := input.Stat()
-	if err != nil {
-		return err
-	}
-	if !info.Mode().IsRegular() {
-		return fmt.Errorf("archive is not a regular file")
-	}
 	kind, err := detectArchiveKind(filepath.Base(src), io.NewSectionReader(input, 0, info.Size()))
 	if err != nil {
 		return err
@@ -378,6 +370,10 @@ func (s *Service) publishPreparedArchive(ctx context.Context, root *os.Root, dst
 		if err := s.guardNoteWrite(entry.path, source, entry.data); err != nil {
 			return err
 		}
+		// Here, too, so that no part of the archive is written.
+		if err := s.guardGitFolder(ctx, source, Mutation{Kind: MutationWrite, Path: s.relativePath(entry.path)}); err != nil {
+			return err
+		}
 	}
 	for _, entry := range prepared {
 		if err := ctx.Err(); err != nil {
@@ -385,7 +381,13 @@ func (s *Service) publishPreparedArchive(ctx context.Context, root *os.Root, dst
 		}
 		if entry.directory {
 			rel, _ := filepath.Rel(s.Config().WorkspaceDir, entry.path)
-			if err := root.MkdirAll(rel, 0700); err != nil {
+			observed, err := s.observe(ctx, source, Mutation{Kind: MutationCreateDir, Path: filepath.ToSlash(rel)})
+			if err != nil {
+				return err
+			}
+			err = root.MkdirAll(rel, 0700)
+			observed()
+			if err != nil {
 				return err
 			}
 			continue

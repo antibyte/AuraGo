@@ -576,7 +576,7 @@ Server-owned HTTP and cross-component integration contracts.
 - Read TokenManager through one synchronized snapshot per operation. Stop HTTP acceptance, cancel active handlers, expire their transport read/write deadlines, and close tracked hijacked WebSocket connections before waiting for handlers to drain; request cancellation alone does not unblock transport I/O. Join deadline callbacks before their handler returns. Close dependencies only after the drain. Re-panic `http.ErrAbortHandler`; never write a replacement JSON response over a partial proxy response. Verify `TestHTTPDrainClosesHijackedWebSocketBeforeWaiting`, `TestHTTPDrainInterruptsBlockedIO` and the HTTP stream tests.
 - Response-writer wrappers between the listener and handlers must expose `Unwrap() http.ResponseWriter` (keeping their own `Flush`/`Hijack`) so `http.ResponseController` deadlines reach the connection. On streams, `httpstream` keeps the stricter handler deadline: a per-frame SSE deadline (Docker Manager, HomeDash, CYD, Chibi, RTL-SDR audio) drops a stalled client within that deadline; a zero deadline (Storymaker) falls back to the listener budget, never unlimited. Verify `TestSSEHandlerDeadlineDropsStalledClientThroughMiddleware`, `TestSSEHandlerDeadlineKeepsActiveClientThroughMiddleware` and `TestAgentHTTPServerKeepsSSEAliveThroughMiddleware`.
 - Cast LAN listeners require a file-specific ticket, reject listing and keep bounded header/idle/stream-write budgets. When login is disabled, the main `/tts/` and `/cast-media/` listeners require a ticket too. Web chat voice output includes that ticket on the audio path when login is disabled. `GET /api/chromecast/discover` and `POST /api/chromecast/test` are administrator routes. The test route speaks a fixed sentence on one saved device and is refused while Chromecast is disabled or read-only. Store preview calls a configured loopback origin with no redirects; request Host cannot choose it.
-- Every static mount under `/files/` and the `/files/desktop/` index, widget and inlined sibling-script reads go through `neuteredFileSystem{rootBoundFileSystem(dir)}` (`fileserver.go`): regular files only (on Windows also non-link reparse files Go reports as irregular), a fresh `os.Root` per request, links followed only while they stay inside the directory (absolute in-root links and Windows junctions through the resolve fallback, whose final open is still root-bound and keeps the requested name), resolution failures and every other non-permission failure 404. Never use `http.Dir` in production code under `internal/server`; `internal/audit` `TestServerFileMountsNeverUseHTTPDir` enforces it. Verify `TestRootBoundFileSystem*` and `TestUIRoutesFilesMountsAreRootBound`. `castMediaAssetHandler` refuses every link by design: its single-component names are checked with `Lstat` and must be regular files.
+- Every static mount under `/files/` and the `/files/desktop/` index, widget and inlined sibling-script reads go through `neuteredFileSystem{rootBoundFileSystem(dir)}` (`fileserver.go`; the desktop reads through `desktopFileReader`, which serves files of signed apps from their checked content instead): regular files only (on Windows also non-link reparse files Go reports as irregular), a fresh `os.Root` per request, links followed only while they stay inside the directory (absolute in-root links and Windows junctions through the resolve fallback, whose final open is still root-bound and keeps the requested name), resolution failures and every other non-permission failure 404. Never use `http.Dir` in production code under `internal/server`; `internal/audit` `TestServerFileMountsNeverUseHTTPDir` enforces it. Verify `TestRootBoundFileSystem*` and `TestUIRoutesFilesMountsAreRootBound`. `castMediaAssetHandler` refuses every link by design: its single-component names are checked with `Lstat` and must be regular files.
 - Signed AgoDesk media (`/api/agodesk/media/<bucket>/...`) and TTS (`/api/agodesk/tts/<file>`) assets open through `openRegularFileInRoot` (`fileserver.go`) and `http.ServeContent`, never `http.ServeFile`: per-component `Lstat` under an `os.Root`, no link followed even inside the bucket, intermediate components must be directories, the last must pass `isServableMode` before it is opened (a FIFO would block the open; the open itself is also non-blocking on Unix), every failure 404, no directory listing. `os.Root` refuses absolute links by itself but follows relative in-root ones, so the `Lstat` loop is what refuses those. Media without an extension type gets a sniffed type only when it is image/audio/video/PDF/`application/ogg`/plain text (`agodeskMediaAssetSniffedTypes`), else `application/octet-stream`; `Content-Disposition` is built with `mime.FormatMediaType`.
 - Contrast: `/files/` follows in-root links because users create them through the desktop `CreateSymlink`; the AgoDesk media buckets and TTS cache are written by AuraGo itself, so no link is followed there. Verify `TestAgodeskMediaAssetRequiresSignedURLForAllowedFiles`, `TestAgodeskTTSAssetBypassesSessionAuthAndServesCachedAudio` and `TestOpenRegularFileInRootRefusesFIFOWithoutOpeningIt` (Unix).
 - Verify codequality boundary/lifecycle tests, Remote handshake tests and the existing Desktop token/proxy matrix. A local fixture does not establish external delivery or device acceptance.
@@ -653,6 +653,57 @@ Server-owned HTTP and cross-component integration contracts.
 
 ### Code Studio
 
+- Every WebSocket of Code Studio passes `permitSocket` and is wrapped with
+  `newCodeStudioSocket` (`code_studio_access.go`). The opener's login or token,
+  the Desktop, Code Studio and, for the container, Docker are checked for every
+  input and four times a second. When the access ends, nothing more reaches the
+  program and the socket closes within a second: 4401 after a logout, an expired
+  login or a revoked token, 4403 after a setting, 1012 when only the programs were
+  ended. The page must not reopen 4401 and 4403 by itself. A renewed cookie of the
+  same login keeps the socket (`sessionStillValid`). A run outlives the logout.
+  Verify `TestCodeStudioSocket*` and `TestCodeStudioAccessRefusals`.
+- `virtual_desktop.code_studio.enabled` gates every route except `status` and the
+  stop and removal of a run: `requirePermission`, `permit` and `permitSocket`
+  answer 403 `code_studio_disabled`. `codeStudioBackendByID` and
+  `beginCodeStudioProcesses` check it for callers without a request. Switching it
+  off ends runs, terminals and language servers. Verify
+  `TestCodeStudioRoutesNeedTheSwitch`.
+- Every route of Code Studio but the sockets and the pages behind a token is registered with
+  `codeStudioRoute` (`code_studio_request.go`). The gate notes what it has allowed, and the
+  context of the request ends when `codeStudioAccess.refusal` refuses that. All writers of
+  errors ask `codeStudioCause`, so an answer names the setting or the login that has ended
+  the work, never what the work said while it was ended, and has `may_have_changed` when
+  files or the repository can be different. A handler that has only looked so far calls
+  `changesNothing`. A step that must not stop halfway runs under `toTheEnd`: only a setting
+  ends it, neither the page nor its login. A handler that ends itself with
+  `beginCodeStudioReading` is registered with `codeStudioLongReading`. Nobody asks for a
+  setting while holding the lock of a `codeStudioRequest`, because the change of a setting
+  calls `end`. Verify `TestCodeStudioRoutesNameTheRealCause` (Linux),
+  `TestCodeStudioRoutesKnowTheirRequest` and `TestCodeStudioUndoEndsWithASetting`.
+- Saving a setting never waits for a job in the container. `changeSettings` publishes under
+  `DesktopMu` and hands the container over without its lifecycle lock;
+  `Server.desktopContainerEnds` counts what still ends, the next service and the shutdown
+  wait for that, not the page. Without Code Studio the desktop keeps its service. Verify
+  `TestCodeStudioSettingsDuringContainerJobs`, `TestDesktopServiceStaysWithoutCodeStudio`,
+  `TestCodeStudioContainerOffAndOnAgain` and `TestShutdownWaitsForTheContainer`.
+- Saved settings end work of Code Studio only when `codeStudioAccess.refusal` refuses it
+  afterwards. Its requests, programs and agent turns carry `withCodeStudioWork`, which
+  gives them a registry of their own (`desktop_operation.go`). A feature that has to end
+  the work that its own setting no longer allows calls `desktopRuns.revoke()`;
+  `revokeDesktopRuns` ends both and belongs to the Desktop and Code Studio switches, the
+  read-only mode and the shutdown. Work in the container also ends with another Docker
+  host. A changed Desktop setting leads to a new Desktop service, which takes the
+  container over with its programs (`HandOverCodeContainer`, contract in
+  `internal/desktop/AGENTS.md`). Verify `TestCodeStudio*SurviveOtherSettings`,
+  `TestCodeStudioContainerSurvivesOtherSettings` and
+  `TestOtherSettingsStillEndOtherDesktopWork`.
+- Nothing calls the client of a pooled SSH connection directly: the SSH and SFTP
+  libraries wait without end for a host that keeps the connection but does not
+  answer. Use `openSession`, `startSession`, `ask`, `hangUp`, `files(ctx)` or
+  `codeStudioSSHAnswer` (`code_studio_ssh_calls.go`). A silent connection leaves
+  the pool, so the next request opens another one. Hold no lock during such a
+  call. Verify `TestCodeStudioSilentSSHHost*`,
+  `TestCodeStudioRunEndsOnSilentSSHHost` and `TestCodeStudioRetiredSSHConnection`.
 - Managed terminal and Run retain the container image's environment with
   non-login shells. Git uses the backend's argument-vector Git and Exec methods. Login profiles
   must not hide installed toolchains. Explicit exec arrays stay unchanged. Verify
@@ -680,6 +731,53 @@ Server-owned HTTP and cross-component integration contracts.
   `TestCodeStudioDownload*`. On non-Linux hosts,
   `AURAGO_CODE_STUDIO_DOCKER_SMOKE=1` runs the path/race and Go/Node/Python/C
   acceptance in the managed image with no network or host mounts.
+- A move (`code_studio_move.go`) replaces nothing by itself: 409 `file_exists` with the
+  `type` of what is there. With `replace` a file or a link goes, never a folder, and the
+  answer has `kept` and `not_kept` like a delete; an upload that replaces has them, too.
+  Never look and rename in two steps where one is offered: `renameat2` with
+  `RENAME_NOREPLACE` in the container, RENAME of the SFTP protocol over SSH. Another
+  spelling of its own name is free for a file on a host that ignores case. A host without
+  posix-rename gets the old file moved aside, never removed first. Verify
+  `TestCodeStudioMove*`, `TestCodeStudioReplacesWithoutPosixRename`,
+  `TestCodeStudioRootedPaths` (Linux) and `TestCodeStudioUploadKeepsWhatItReplaces`.
+- A program whose output passes on while it comes, or that can take minutes, runs through
+  `Stream` (`code_studio_stream.go`), never through `Exec` with a long timeout: when the
+  request ends, `Stream` ends the program in the workspace, too, and waits for it. A start
+  without an answer can have worked (`codeStudioMayRun`): whoever starts a program ends its
+  tag then, and `codeStudioStrayError` says that this is not certain. A command of the page
+  runs through `execCodeStudioOwned` for the same reason. `Long`
+  is for what may take minutes on an SSH host; it uses places of its own. Bound every
+  record with `codeStudioRecordLimit`. Scripts are files behind `code_studio_enter.sh`, which
+  goes to a folder without following a link out of the workspace. From there on use `.` and
+  `step`, never the path again: the folder can be a link by then
+  (`TestCodeStudioFolderBecomesALink`). Scripts need a POSIX shell only and have to run with
+  BusyBox. `code_studio_file_list.go` (`GET files/list`),
+  `code_studio_file_copy.go` (`POST file/copy`) and `code_studio_folder_pack.go`
+  (`GET download` of a folder) are built on it. A list or an archive that is not complete
+  has to say so: the list by its last line, the ZIP by breaking off or by its note file. A
+  copy appears under its name in one step, and only when `cp` ended with 0 and names, kinds
+  and sizes agree with the source (`compare` in `code_studio_file_copy.sh`). Its hidden folder
+  ignores itself with a `.gitignore` and is noted in `code_studio_copies`, so that the next use
+  of the workspace removes what a crash has left. A request that reads for a long time runs behind
+  `beginCodeStudioReading` and writes through `codeStudioLongAnswer`
+  (`code_studio_long_reading.go`): it ends within a second with the login, the token or the
+  setting that has allowed it, also while the page takes nothing, and its program with it.
+  The archive of a folder ends after `codeStudioPackTime` at the latest. What tar prints
+  comes from the host: no name in the ZIP leads out of its folder, and nothing lies behind a
+  link of the archive.
+  Verify `TestCodeStudioCopy*`, `TestCodeStudioLongReading*`, `TestCodeStudioFileList*`,
+  `TestCodeStudioFileCopy*` and `TestCodeStudioFolder*` on Linux, and after a change of
+  `Stream` or of the image `TestCodeStudioFilesRealImage`.
+- Every error of these routes is `{error, code}` (`code_studio_errors.go`); only the login
+  gate and the previews keep their own answers. Never use `jsonError` or `http.Error` and
+  never answer with the text of a program, a host or the system: it goes to the log, the
+  answer has a sentence. `codeStudioAnswerTo` gives any error of a workspace its status,
+  code and sentence, `codeStudioGitFailure` any failure of Git; add a new case there and to
+  the table of codes. Judge a program by its exit code first. Words in its complaint count only
+  without the names in it (`codeStudioWithoutNames`), because a file can be called "no space
+  left". Only `git_commit_failed` and `git_hook_refused` show the output, because
+  it comes from a hook of the user. Verify `TestCodeStudioSourcesWriteNoErrorWithoutACode`,
+  `TestCodeStudioRoutesAnswerErrorsWithACode` and `TestCodeStudioAnswerTo`.
 - The Code Studio terminal rejects an empty or foreign `Origin` with HTTP 403
   before the container starts and before the WebSocket upgrade.
   `CheckOrigin` is `desktop.SameHostWebSocketOrigin`. Verify
@@ -722,6 +820,44 @@ Server-owned HTTP and cross-component integration contracts.
   An invalid line before that cap still fails the search. Verify
   `TestCodeStudioGitPorcelain*`, `TestCodeStudioSearchLeadingDash*` and
   `TestCodeStudioSearchCapsResults`.
+- What only shows a repository runs nothing that the project brings; what the user starts
+  runs as in the terminal, with its hooks and filters. Every GET, the checks before an
+  operation, the context of the AI and the look around a turn of the agent only show.
+  `code_studio_git_command.go` is the only place that begins a Git command: `codeStudioGitArgv`
+  or `codeStudioGitCommand` in Go, `ask_git` in a script behind `codeStudioGitShell`. Both
+  bring `codeStudioGitSettings`, which switch off settings that run a program without need. A
+  command that compares files (`status`, `diff`, `blame`) goes through
+  `code_studio_git_look.sh`: in the same call it asks for the filters, extensions of git-lfs and
+  hooks in the settings of the repository, and switches off what is
+  neither in the settings of the user, nor written by git-lfs or git-crypt, nor allowed.
+  Never keep that answer for a later command. The agent can write every file outside of
+  `.git`, so a file with settings that lies there (`include.path`, the settings themselves) is
+  an entry of its own: without a consent nothing runs that compares files (exit 95,
+  `programs_blocked`). Every command in a repository goes through `own_tree`, also one in the
+  workspace itself: it refuses a repository whose files or settings are of another folder
+  (`git_files_elsewhere`), and `submodule.recurse` is off, so no command reaches into another
+  project. Nothing looks into a submodule either (`--ignore-submodules=dirty`), it is a
+  repository of its own in the list. The check goes into the folder and the command stays there:
+  name it with `codeStudioGitHere`, never with `Info().Root`, behind which another project can lie
+  by then. A consent ends with its folder: call `forgetGitConsent` wherever a folder of the
+  workspace goes, comes or is replaced. `code_studio_git_programs.go` has the consent (`programs*` in the status,
+  `POST git/programs`), one for each repository of a workspace and for exactly these commands,
+  in the database of the desktop and not in the workspace. What is switched off can make a
+  file look changed that is not, so a check may not refuse for a ` M` alone
+  (`codeStudioGitUnsure`). Pass `--no-ext-diff` and `--no-textconv` where Git knows them. A
+  script goes to an SSH host as one command, for which Dropbear takes 9000 bytes. A new route
+  that shows something of Git belongs in `studioGitReads`, a new setting that runs a program in
+  `studioGitTraps`, a new layout of a repository in `studioGitForeignTraps`. Verify
+  `TestCodeStudioShowingRunsNoProgramOfAProject`, `code_studio_git_foreign_test.go`,
+  `TestCodeStudioWorkspaceThatIsAHiddenRepository`,
+  `TestCodeStudioGitCommandsComeFromOnePlace`, `TestCodeStudioGitScriptsFitIntoAnSSHCommand`
+  and `TestCodeStudioGit*Programs*` on Linux.
+- A Git command that only reads runs with `GIT_OPTIONAL_LOCKS=0` and `GIT_NO_LAZY_FETCH=1`,
+  one that writes without them: a switch in a partial clone has to load objects.
+  `codeStudioGitReads` (`code_studio_git_command.go`) decides by the command and takes an
+  unknown one for a writing one; add new reading commands there. Scripts for
+  `codeStudioGitRunReading`, `codeStudioGitLooking` and `codeStudioGitScript` only read.
+  Verify `TestCodeStudioGitReads*`.
 - GET `/api/code-studio/status` omits `workspace_host_path`. `network` follows
   the configured mode until the container is running, then the inspected Docker
   mode. `read_only` mirrors the desktop grant. A failed inspect keeps the
@@ -738,12 +874,16 @@ Server-owned HTTP and cross-component integration contracts.
   `TestCodeStudioGitCommitStagesOnlyGivenPaths` and
   `TestCodeStudioGitIdentityIsLocal`.
 - `code_studio_git_patch.go` caps diffs at 512 KiB. Preview untracked files
-  through the bounded workspace reader. POST `git/hunk` re-reads one ordinary
-  text patch, checks its revision and sends the selected hunk on stdin to
-  `git apply --cached` (reverse for unstaging). Never accept a client patch.
+  through the bounded workspace reader. Single changes are staged as whole
+  content by `git/stage-content`; never accept a client patch.
 - `code_studio_git_sync.go` accepts explicit POST actions for configured
   remote names only. Check branch, HEAD and tracking target before pull or
-  push. Pull requires a clean checkout and fast-forward. Push one branch,
+  push. Pull requires a clean checkout and fast-forward; it fetches first and then moves
+  the branch itself (`codeStudioGitForward`), because `git pull` replaces ignored files
+  without a word (`TestCodeStudioGitPullSparesWhatGitIgnores`). The fetched commit comes
+  from a ref that only this pull knows (`code_studio_git_pull.go`), never from `FETCH_HEAD`,
+  which a fetch in the terminal writes too; no such ref stays behind
+  (`TestCodeStudioGitPullTakesItsOwnCommit`). Push one branch,
   never force. Keep remote URLs and network command output out of responses.
   `code_studio_git_stash.go` lists and previews stashes by object ID. Saving
   includes untracked files. Run stash without path operands or the global
@@ -752,6 +892,30 @@ Server-owned HTTP and cross-component integration contracts.
   All mutations require Desktop write access and a writable workspace.
   Verify `go test ./internal/server -run '^TestCodeStudioGit' -count=1`
   with Git installed for the local remote, stash and hunk round trips.
+- Merge, rebase, cherry-pick and revert are `POST git/operation`
+  (`code_studio_git_operation.go`), never a command of the page. The answer describes the
+  repository as it is afterwards (`code_studio_git_operation_state.go`), not what Git has
+  printed. The request may end, the operation does not; a start that a setting or the time
+  limit interrupts is taken back. One place knows what is in the way of files that Git is
+  about to write: `code_studio_git_way.go` with its script. Everything counts that exists
+  there and is not this same file in the index, ignored or not. Every command that writes
+  files asks it first (`checkCodeStudioGitWay`), with all commits that it replays and not
+  only with their sum, and gets `--no-overwrite-ignore` where Git has it. A new one belongs
+  into the table of `TestCodeStudioGitReplacesNothing`. `abort` and `skip` always lead on:
+  `keepCodeStudioGitLosses` (`code_studio_git_risk.go`) puts what they remove into the local
+  history, `giveUp` stages it so that Git has no reason to refuse, and only what the history
+  cannot keep is a refusal, with the names. Files whose changes are hidden with
+  `--assume-unchanged` get `--skip-worktree` for the length of an operation and of a saved
+  stash (`code_studio_git_hidden.go`), because Git resets them without a word. `continue` and a commit that ends a merge look
+  for the marks of conflicts in what is staged (`code_studio_git_markers.go`). A commit
+  without parents in a shallow clone is `git_history_incomplete`, never the first one. A
+  name of a request becomes a full ref or a hash first (`findCodeStudioGitCommit`). Drop a
+  stash by its hash only, and let a drop that has begun come to its end. Verify
+  `TestCodeStudioGitReplacesNothing`, `TestCodeStudioGitWayOf*`, `TestCodeStudioGitGiveUp*`,
+  `TestCodeStudioGitNeverCommitsMarkers`, `TestCodeStudioGitSparesHiddenChanges`,
+  `TestCodeStudioGitOperation*`, `TestCodeStudioGitCheckout`, `TestCodeStudioGitPageLeaves`,
+  `TestCodeStudioGitStashByHash`, `TestCodeStudioGitFetchUnshallow` and
+  `TestCodeStudioGitGraphOfBranch` on Linux.
 - The Code Studio agent chat prepares its turn through
   `buildDesktopAgentContext`: the code-studio context states that a
   `/workspace/<name>` container path equals the workspace-relative `<name>`
@@ -761,6 +925,171 @@ Server-owned HTTP and cross-component integration contracts.
   `code-studio`. Never claim a Code Studio file is unreachable because of the
   `/workspace` prefix; no separate filesystem route replaces the desktop file
   tools. Verify `TestBuildDesktopAgentPromptMapsCodeStudioWorkspacePaths`.
+- A Code Studio chat turn (`code_studio_agent_turn.go`) has the session
+  `code-studio:<workspace>:<conversation_id>`; every other Desktop chat keeps the
+  shared session. An unusable conversation ID or an unknown mode is refused, never
+  answered in the shared chat. Mode `ask` offers reading tools only and carries
+  `desktop.WithReadOnly`, which each writing path has to respect, also for
+  co-agents. Verify `TestCodeStudioConversations*`, `TestCodeStudioTurnRefuses*`,
+  `TestCodeStudioAsk*` and `TestDesktopChatSessionFor`.
+- The agent of Code Studio does not get files with credentials
+  (`code_studio_agent_secrets.go`): it neither reads, searches, replaces nor deletes one for which
+  `codehistory.HoldsCredentials` says yes, in an SSH workspace always, on the desktop
+  during a Code Studio turn (`desktop.WithContentGuard`, both modes and co-agents). Both
+  the path and what a link leads to count. For a whole file a key header alone is no
+  secret, because source code that checks for keys has one, too. A search lists the files
+  that it left out by their names, whether or not they match: an answer that depends on
+  the query would let somebody guess a value. A folder with
+  such a file in it is not deleted either: the local history has no copy, and a
+  checkpoint only within its limits and for some days. The exception are folders that a
+  command fills again (`codeStudioInstalledDir`). Shell commands and Python are not
+  covered; no text may say so. A new name belongs in `codehistory/sensitive.go`, with
+  a line in both tables of its test. Verify `TestCodeStudioAgentWorkspaceKeepsCredentials`
+  (Linux), `TestCodeStudioTurnDoesNotGetCredentials`,
+  `TestCodeStudioTurnDoesNotDeleteCredentials`,
+  `TestCodeStudioTurnContextsKeepCredentials` and `go test ./internal/codehistory`.
+- The agent writes nothing into a folder `.git`, in no spelling and through no link: settings
+  and hooks are commands, and a tool for files asks nobody. The desktop service refuses it for
+  every change with `SourceAgent` (`internal/desktop/AGENTS.md`), `codeStudioAgentWorkspace.Write`
+  and `confineWrite` for an SSH workspace. Verify `TestCodeStudioAgentWritesNothingIntoGit*`.
+- During the same turns the folder of the desktop is closed to every tool that is not one
+  of the desktop service (`withClosedWorkspace` in `code_studio_agent_folder.go`; contract of
+  `tools.WithClosedFolder` in `internal/tools/AGENTS.md`). Only the desktop service keeps
+  credentials back and reports a change to the checkpoint. The tools that run programs are
+  not closed: `codeStudioShellTools`, which the checkpoint notes, and
+  `agent.ShellAndPythonTools` have to be the same list. Verify
+  `TestCodeStudioTurnClosesTheDesktopForOtherTools`,
+  `TestCodeStudioTurnContextsCloseTheDesktop` and
+  `TestCodeStudioNotesTheToolsThatAreNotClosed`.
+- The host of an open SSH workspace is closed in the same way (`remote.WithClosedHost`,
+  contract in `internal/remote/AGENTS.md`): no file transfer and no command of a remote
+  device gets there, whatever the inventory calls it. On other machines both stay allowed,
+  and the checkpoint notes the ones that change something (`codeStudioChangesUnseen`).
+  `execute_remote_shell` runs a program and stays open like the other ones. Verify
+  `TestCodeStudioTurnClosesItsSSHHost*` and `TestCodeStudioNotesChangesOnOtherMachines`.
+- `GET conversations` lists the sessions of one workspace from their messages
+  (`memory.SessionOverviews`). Reading them needs the scope of the chat itself, `admin`.
+  A conversation of another workspace is unknown, not forbidden. Titles pass
+  `security.RedactForDisplay`. Deleting goes through the privacy deletion, is refused
+  while a turn runs and keeps the checkpoints: they are the only way back for the
+  files. Both answers say `running`, read before the messages: true while a turn holds or
+  waits for the conversation. Its ID is never used again; a turn in it answers `invalid_conversation`. Verify
+  `TestCodeStudioConversation*`.
+- `context.attachments` of any Desktop chat (`desktop_chat_attachments.go`) belong to
+  one turn and never reach the history. They are checked before anything runs, and each
+  goes through `desktopExternalData`. No chat context carries a secret to a model:
+  `current_content`, `selected_text` and every attachment are dropped when they show
+  credentials, and the model is told that they were withheld. Of `output` and `problem`
+  only the values are covered (`codeStudioCoverCredentials`), because the reason of a
+  failure stands beside them. A new field with user content needs one of both. Verify `TestDesktopChatAttachments*` and
+  `TestDesktopChatWithholdsSecrets*`.
+- `codeStudioShowsCredentials(path, excerpt)` (`code_studio_credentials.go`) is the one
+  question for whatever the page sends or Git compares: chat context, AI routes and
+  diffs. It asks `codehistory.HoldsCredentials`, as the tools of the agent do with whole
+  files, and adds only what an excerpt lacks. No caller keeps a rule of its own; a new way
+  to a model needs a line in `TestCodeStudioComposerLoginReachesNoModel`.
+- A broken Desktop turn has a `code` in `llm_stream_done` (`desktop_chat_errors.go`)
+  beside its text. `prepareDesktopAgentTurnWithOptions` refuses a turn without any model
+  only after the router has chosen, and lets an incomplete provider and a fallback
+  through: every channel that prepares a turn shares it. Run the tests of all its callers
+  when it changes. `POST /api/desktop/chat` answers with the same text and code and a status
+  that is not 200 (`answerDesktopChatFailure`), and still names the checkpoint of what the
+  broken turn has changed. Verify `TestDesktopTurnFindsItsModel`, `TestBrokenTurnHasACode`,
+  `TestDesktopTurnErrorCode` and `TestDesktopChatFailuresAreTheSameOnBothRoutes`.
+- `POST ai/complete` leaves files alone that Git ignores (`code_studio_ai_ignored.go`),
+  because nobody asked for that request. It asks Git once per file, for the file and its
+  related ones in one call, and keeps the answer: 60 seconds as it is, 10 minutes while a
+  new one is fetched. The question outlives the request, since a page aborts requests with
+  every key, and ends with the server. Without an answer nothing is sent:
+  `ai_file_unchecked` with the reason `waiting` or `no_answer`, so that a host that is
+  silent for good does not look like a model without ideas. No Git and no repository are
+  answers. The other AI routes are asked for by the user and do not check. Verify
+  `TestCodeStudioAICompleteLeavesOut*`, `TestCodeStudioAICompleteWithoutGit`,
+  `TestCodeStudioAICompleteNeedsAnAnswer` and `TestCodeStudioIgnoredFiles*`.
+- `code_studio_ai_limits.go`: the slots for AI calls protect the server and the account at
+  the provider, so they count for the whole server. A caller without a running call gets in
+  although they are taken; otherwise one browser could answer the others with `ai_busy`. The
+  calls per minute count for each caller. Verify `TestCodeStudioAISlotsAreFair`,
+  `TestCodeStudioAIBusy` and `TestCodeStudioAILimiter`.
+- Code for the AI routes goes to a model without its credentials
+  (`code_studio_ai_mask.go`). `codeStudioAIData.block` replaces each by a name with a random
+  id, so new workspace text has to go through `block`. Hide before you cut: half of a token
+  is no longer recognised. A name never gets into a file: ghost text with one is dropped, an
+  edit gets the credentials of its own selection back and fails with `ai_secret_copied` for
+  any other, and text for people shows `[redacted]`. A value that only the name in front of
+  it calls a credential (`password = "…"`) is hidden as well, but an edit may write it
+  again anywhere in its file: in a test it stands in every second line. Excerpts are checked for private keys
+  with `codehistory.ShowsPrivateKey`, which also knows the end and the middle of a key;
+  whole files with `HasPrivateKey`. The Desktop chat does not mask tokens, because its agent
+  could write a name into a file. Verify `TestCodeStudioAI*Credentials`,
+  `TestCodeStudioAIHidesAssignedPasswords`, `TestCodeStudioAIMask`, `go test ./internal/security -run CredentialSpans` and
+  `go test ./internal/codehistory -run PrivateKey`.
+- An AI request that AuraGo ends while its page is still there answers with the code of
+  `codeStudioAccess.refusal`. Without a refusal it is 503 `interrupted`, which the page may
+  repeat by itself. Never name a reason that was not looked up
+  (`codeStudioAccess.interruption`). Verify `TestCodeStudioAIEndsWithTheRealReason`.
+- `ai` in `GET status` names provider and model, never a key, an address or a call to a
+  model. `line_text` of a review finding comes from the diff, never from the answer, and is
+  empty when it shows a credential. Verify `TestCodeStudioStatusAboutAI` and
+  `TestCodeStudioAILineText*`.
+- A turn with `checkpoint_id` claims that checkpoint before it starts, or does
+  not start. Its recorder learns about changes from `desktop.MutationObserver`,
+  the SSH file tool and a comparison around each SSH command, and writes to
+  `internal/codehistory` in the background. Recording never blocks or fails the
+  agent; whatever is missing must show as `truncated`, `interrupted` or
+  `unlisted`. Routes that change workspace files call `notifyWorkspaceChange`
+  with the paths, so that work of the user is not taken for the agent's. Verify
+  `TestCodeStudioTurn*`, `TestCodeStudioAborted*` and `TestCodeStudioCheckpoint*`.
+- The comparison (`code_studio_agent_turn_git.go`, scripts in
+  `code_studio_agent_turn_script.go`) only reads the repository: no index
+  refresh, filter, hook or file system monitor, and its temporary folder is
+  removed. The scripts are POSIX sh and have to work with mawk, gawk and BusyBox. Verify
+  `TestCodeStudioCommand*` and `TestCodeStudioUndoOfCommandsIsExact` on Linux.
+- A new file of a command counts as brought in from elsewhere (`mixed`) unless it was
+  changed while the command ran; a birth time, where the system has one, can only add to
+  that. It may be the only copy, so undoing asks first. Both ends of that time are files
+  of the snapshot itself, so the clock is the one of the host. A clock that jumps, or a
+  tool that keeps old times (`cp -p`, `tar x`, a warm pnpm or yarn 1 cache), causes a
+  question too many, never one too few. Verify `TestCodeStudioUndoAsksForTheOnlyCopy`,
+  `TestCodeStudioUndoWith*` and `TestCodeStudioUndoOfInstalledFilesDoesNotAsk` on Linux.
+- An undo and a turn of the agent never run in one workspace at the same time:
+  `beginCodeStudioTurn` waits for the undo and then answers 409 `restore_running`, the undo
+  answers 409 `agent_working`. Every turn that began has to `finish`. Verify
+  `TestCodeStudioUndoAndTurnKeepApart`.
+- Undoing a turn (`code_studio_checkpoint_{undo,restore,report}.go`) changes
+  nothing and answers 409 `checkpoint_stale` when a file is not as the turn left
+  it. With `force` the current content goes to the local history first
+  (`code_studio_keep.go`). `not_kept` names everything that the undo takes away and the
+  local history does not have, also what the agent wrote itself: secrets, binary files,
+  links, the rest of a long list. `count: 0` promises that all of it can come back.
+  Contents return through `saveCodeStudioFile`, a file is
+  compared again right before it is removed, folders are removed only when
+  empty, and the answer names exactly what is back. After a lost SSH connection
+  the undo looks again; if that fails too, the outcome of a file with an `ssh_*`
+  code is unknown. The local workspace is undone through the Desktop service and
+  needs no container. Verify `TestCodeStudioUndo*`.
+- Files over 2 MiB are not kept in a checkpoint. They come back only by moving, so
+  the recorder follows where their content went (`carried`, `rewritten`). Never
+  take equal size and time for equal content: when an undo could not tell two
+  such files apart, `codehistory.Checkpoint` reports them as not restorable.
+  Verify `TestCodeStudioUndoOfLookalikes`.
+- The store of the local history has its own guide: `../codehistory/AGENTS.md`.
+- "Kept" is a promise (`code_studio_keep.go`, `secureCodeStudioFile`): the content can be
+  read back for the whole time of the history, whatever is saved, deleted or cleaned up
+  afterwards. Record content that is about to go with `NewVersion.Keep`, and call it kept
+  only when its job ended without an error and `Version.Kept` is set. Such a version is a row of
+  its own that no save merges and no limit removes; only the user's clean-up, a removed
+  workspace and a new name that sounds like a secret do. One workspace may hold 128 MiB of
+  them. What is not kept has a reason (`codeStudioLoss*`), and an old version ages from the
+  moment something replaced it. It carries the permissions of its file, which come back with a
+  file that was gone. Verify `TestPromisedVersionsStay`,
+  `TestReplacedVersionAgesFromItsReplacement` and `TestCodeStudio*Promise*`.
+- Before something is replaced or removed, ask `Look` (`code_studio_look.go`) what stands
+  there, never `Read`: it does not follow a link, in the container, over SSH and on the
+  host. What a link leads to is another file that stays. `Look` also returns the name
+  without linked folders, because both names are checked for secrets. Verify
+  `TestCodeStudioLinksAreNotKept`, `TestCodeStudioSecretsBehindALinkedFolder` and
+  `TestCodeStudio*SaysWhyNothingIsKept`.
 - Code Studio language servers are `gopls`, `typescript-language-server`,
   `pyright-langserver`, `clangd` and `wasbas-lsp` (`codeStudioLSPServerFor`,
   language `wasbas` for `.bas`). The SSH capability probe reports
@@ -770,6 +1099,224 @@ Server-owned HTTP and cross-component integration contracts.
   without WasBas sources builds the image without that stage. Verify
   `go test ./internal/server -run 'CodeStudio|WasBas' -count=1`; Security
   Gates repeats both tool checks inside the image.
+- A test never talks to the Docker Engine of its computer. An empty `docker.host` is that
+  engine, and a changed setting can give a test server a desktop service without the
+  fakes of the test, which would replace the container of the user. Test servers therefore
+  have the address `noDockerEngine`. Verify `TestCodeStudioTestServersReachNoEngine`.
+- Only a count of zero from the end script ends a run or a debugger. A group of which
+  something survives, or that could not be counted, stays in a list
+  (`code_studio_runs_leftovers.go`, `codeStudioDAPSessions`), and the next start in that
+  workspace tries again. Known survivors are tried in the background, so that no start
+  waits for them. The user sees it: `left` of a run and of its `exit` frame has the count
+  and why (`other_user`, `device` or nothing), such a run is not pruned, and a debugger
+  gets the notice `debugger_leftovers`. What an earlier AuraGo process left behind has no
+  run and goes only to the log. Verify `TestCodeStudioRunSurvivorsAreTriedAgain`,
+  `TestCodeStudioRunSweepIsRepeated`, `TestCodeStudioRunLeftoversTakeTurns`,
+  `TestCodeStudioRunTellsWhatIsLeft`, `TestCodeStudioDAPSurvivorsAreTriedAgain` and on
+  Linux `TestCodeStudioEndScript*`.
+- With `left.can_end` a stop of the ended run is one more try, for a user who does not want
+  to start something first. `stopping` lasts until a try has answered, whoever began it, and
+  the state of the run stays. Verify `TestCodeStudioRunEndsItsRest`.
+- A browser sends `POST runs` again when the connection breaks. `request` names the start:
+  the same name in a workspace gives the same run, and a second request waits for the first
+  one, because that can still come to nothing. Verify `TestCodeStudioRunStartsOnceForARequest`
+  and `TestCodeStudioRunRequestAtTheSameTime`.
+- `entry` of `POST runs` is a mark of the page: it comes back with the run, has no
+  meaning here and stays out of the log. `dir` of a clone is relative to the
+  workspace in every run, and the whole path only in the answer of `POST clone`.
+  Verify `TestCodeStudioRunEntry` and `TestCodeStudioClone`.
+- The desktop event `code_studio_run` (`code_studio_runs_events.go`) reports the
+  start and the end of a run with IDs, state and codes only, never a name, a command
+  or a path. A short run has only its end, and a flood is thinned out to ten events
+  a second. The last event always comes, so a page reads `GET runs` after one that
+  it does not know. Tokens with `desktop:read` get those of the container, SSH
+  needs `desktop:admin`. Verify `TestCodeStudioRunEvents*`.
+- `codeStudioToolChecks` names the tools of a workspace. `missing_tools` of a new
+  project and `Tools` of a template use the same names. A check starts the tool and
+  must neither write to the home folder nor download something. `GET tools?refresh=1`
+  checks again, at most every five seconds. Verify `TestCodeStudioTool*`, on Linux
+  too, and after a change of the image `TestCodeStudioToolsRealImage`.
+- On an SSH host the debug adapters may lie in `$HOME/.local/share/aurago/{bin/dlv,debugpy,js-debug}`.
+  `codeStudioDebugAdapterPaths` is the only place that knows it, for `GET tools` and for
+  the start scripts, and looks there after everything the user already has. Nothing in there
+  starts if it, or a folder above it up to the home folder, is a link, belongs to somebody
+  else or is writable for others: `refused` says why, a debugger answers
+  `debugger_folder_unsafe`. AuraGo installs nothing on a host. `codeStudioDebugInstalls` has
+  the commands that the page shows and the user starts, with the versions and checksums of
+  `Dockerfile.code-studio`; change both together. Verify `TestCodeStudioDebugInstalls*`,
+  `TestParseCodeStudioDebugFolder` and, on Linux, `TestCodeStudioDebugAdapters*` and
+  `TestCodeStudioDebugInstallCommands`.
+- A GET of Code Studio never creates, replaces or prepares the container of the local
+  workspace, and it loads no image: `codeStudioMayCreate` decides by the method, and a
+  socket counts only behind `permitSocket`. What is missing is answered with 409
+  `container_not_running` or `container_replace_needed` and `reason`
+  (`codeStudioStartNeeded`). No request replaces a container on its own, except
+  `POST start` with `"replace": true`, which needs the admin scope and a writable
+  desktop; without it, a read-only desktop may start, too. Errors of Docker reach the
+  page as a code (`codeStudioContainerError`), their text only the log. A new route
+  that reads takes its backend from `backendFor(r)`. Verify `TestCodeStudioReadsChangeNothing`,
+  `TestCodeStudioUseNeverReplacesTheContainer`, `TestCodeStudioStart*` and
+  `TestCodeStudioAnswersDuringAnUpdate`.
+- A start that has to create something and an update are jobs
+  (`code_studio_container_jobs.go`): one at a time, 202 at once, and `GET status` has the
+  running or last one in `start` and `update`.
+- `POST /api/code-studio/container/update` (`code_studio_container_update.go`, admin
+  scope) renews the container of the local workspace and answers 202. In
+  `update` of `GET status`, `code` is the step that failed,
+  `message_code` what is there now. `update_available` only compares the two images
+  on the host and loads nothing. The steps belong to `internal/desktop`. Verify
+  `TestCodeStudioContainerUpdate*` and `TestCodeStudioDockerAdapterRemovesOnlyByFullID`.
+- Code Studio `GET ports` (`code_studio_ports_detect.go`) lists listening
+  sockets with one POSIX script over `/proc`. It neither starts the container
+  nor keeps it from its idle stop. An SSH workspace offers only sockets of the
+  login user whose process the studio started or whose folder is inside the
+  workspace; a database server is never offered for its folder alone. Language
+  servers, tunnels and debug adapters stay internal: the script knows Delve and
+  debugpy by their command line, and of a debugged program every loopback port from
+  32768 up counts as the inspector of Node. Two workspaces can share one account of a
+  host: a program carries its workspace in `AURAGO_STUDIO_WORKSPACE`, and the program of
+  another one counts only when its folder is inside, and then without `run_id`. A port has `run_id`, `debug_session` or
+  neither. `debug_session` is the ID of the session that started the program, for
+  its own login only (`codeStudioDAPSessions.byTag`): whoever knows it can take the
+  place of the session after its end. `DialPort`
+  (`code_studio_tunnel.{go,py}`) reaches loopback addresses only, `DialSocket` a
+  Unix socket: a helper in the container, forwarding on SSH. An SSH host can forbid
+  either one. Verify `TestCodeStudioPortsOf*`, `TestCodeStudioPortsNameTheirDebugSession`
+  and, on Linux, `TestCodeStudioPortsScript*` and `TestCodeStudioTunnelScript*`.
+- `POST ports/{port}/open` answers `url`, `mode`, `expires_at`, `limits` and
+  `single_use`. The page is workspace code and never shares an origin with
+  AuraGo: `gateway` is a host below `server.preview_domain` (kind `studio` in
+  `preview_gateway.go`), `localhost` a host below `localhost` for a browser on
+  this machine, `path` is `/code-studio-port/<token>/` with an opaque origin.
+  Path mode is no shared-origin fallback: `secureCodeStudioPortAnswer` puts the
+  sandbox on every answer, whoever wrote it, and `allow-same-origin` must never
+  appear in it. `code_studio_port_rewrite.go` and `code_studio_port_shim.js` only
+  repair addresses there; they protect nothing. Keep `codeStudioPortMiddleware`
+  outside of access log, tickets and login, because the token is in the address.
+- A port grant (`code_studio_port_grants.go`) belongs to one login, workspace,
+  container and port. `codeStudioPortAllowed` decides for every request and four
+  times a second, and the end of a grant closes its open connections. The right of
+  the user is `codeStudioAccess`, as for the sockets: a renewed cookie keeps a
+  preview. A grant that was opened while the login was off has no session and ends
+  when the login is switched on. Whoever holds the lock of the registry or of a
+  grant calls no host (`code_studio_port_dial.go`): a silent one must not keep other
+  grants alive.
+- What a port answers must not lead the browser to AuraGo, whose page opened it:
+  `codeStudioPortURLs.follow` decides by the address that a browser resolves
+  (`code_studio_port_address.go`), never by the text of the header. Its table and
+  Chrome's `new URL` must agree. Answers have limits for headers and for the
+  attributes of a tag, and `code_studio_port_load_test.go` holds the expensive
+  pages; new rewriting needs its worst case there.
+- A redirect to another host could lead back from there with the login, because
+  browsers ask only who has started a navigation. One that the page of the port has not
+  started itself (`openedFromOutside`) therefore gets a page of ours that goes on by
+  itself (`code_studio_port_leave.go`); everybody else, also `fetch` and curl, gets the
+  redirect. Keep that page without script and without `allow-same-origin`;
+  `allow-scripts` is what lets it go on. `Refresh` needs no such page. Not closed: in a
+  tab of `gateway` and `localhost` mode, a service worker of the page can answer a
+  navigation of AuraGo with any redirect. Store apps and virtual computers leave through the
+  same page (`leavePreview`, called last in the `ModifyResponse` of their proxies, on what the
+  browser would get), also on a redirect to AuraGo itself. Below a path of AuraGo everything
+  outside of that path counts as another host, and clicks get the page too, because nothing
+  tells them from AuraGo. A new proxy for pages of others needs the same call. Verify
+  `TestPreviewLeavesThroughAPage`, `TestPreviewSignsInOnAnotherHost`,
+  `TestCodeStudioPortLeavesThroughAPage`
+  and, with `AURAGO_RUN_BROWSER_SMOKE=1`, `TestCodeStudioPortRedirectsInABrowser` and
+  `TestCodeStudioPortSignInInABrowser`.
+- `code_studio_port_request.go` decides what the server learns about the user. New
+  headers of a proxy belong in `codeStudioPortRequestPrefixes`, new cookies of a
+  sign-on proxy in `codeStudioPortSignOnCookies`, response headers that act on an
+  origin or host in `codeStudioPortSharedNames`. A password passes only after the
+  server has asked this grant for one, and never next to one of a proxy.
+- New `limits`, reasons and error codes of ports need a text in the studio. Verify
+  `TestCodeStudioPort*`, `TestPreviewGateway*` and, with
+  `AURAGO_RUN_BROWSER_SMOKE=1`, `TestCodeStudioPort.*Browser`.
+- `GET dap` (`code_studio_dap*.go`) connects a page with `dlv`, `debugpy` or
+  `js-debug`, one DAP message per text frame. One socket starts a program; each
+  further process of js-debug gets a socket with `parent`. The bridge changes only
+  paths, only for SSH and only in the fields of `code_studio_dap_paths.go`, drops
+  telemetry and marks its own messages with `"seq":0`. It launches and never
+  attaches: a child gets exactly the configuration its parent was asked to start.
+  A failure is an `output` event with `body.data.code` before the close frame, and
+  the connection then stays open until the page has answered, or it can lose both.
+- A debug adapter starts programs for whoever reaches it, and an SSH host can have
+  other users. None may listen on a port that they can use: Delve refuses them on
+  Linux and gets a socket elsewhere, js-debug always has a socket, in a folder only
+  its user can open (`codeStudioDAPPrivate`). A host that forwards no sockets gets no
+  port instead: the connections to js-debug then go over its own input and output
+  (`code_studio_dap_relay.go`, `code_studio_dap_start.js`), those to Delve are
+  refused. Node opens an inspector port in every process of the program and offers no
+  other way; the start script keeps its secret address off that port.
+- Every end of a debug session, also a lost page, connection or login, ends the
+  program, its processes, `/tmp/aurago-dlv-<session>` and the folder of the socket,
+  on a host also an AuraGo that is gone without a word. A process that waits at a
+  breakpoint must not run on before that. Nothing waits while it holds the lock of
+  `codeStudioDAPSessions`. Never loosen the sandbox for a debugger. Verify
+  `TestCodeStudioDAP*`, the same on Linux with `AURAGO_DEBUGPY` and
+  `AURAGO_JS_DEBUG`, and after a change of the image or an adapter
+  `TestCodeStudioDAPRealImage` (`AURAGO_STUDIO_IMAGE`), which also tries the ports of
+  a session as another user.
+- `GET debug/source` shows a file outside of the workspace in which the debugged program
+  has stopped. The path must come from the adapter (`codeStudioDAPSources`), never from the
+  page, which shows what projects and models have written: the answer to `setBreakpoints`
+  counts only for a file the adapter had named before, the event `breakpoint` never, and
+  everything below a path in the settings of a launch or in an unknown request is left out,
+  because `substitutePath`, `pathMappings` and their like let an adapter name it. A new
+  message that carries a source belongs in `learnSources`, a new request that reads no path
+  in `codeStudioDAPPlainRequests`. `code_studio_debug_source.sh` opens the file first and
+  then asks where it is, so what is checked (`secret`, `HoldsCredentials`) is what is shown.
+  Rights are those of `GET dap`, asked again before the answer. A program that the user
+  debugs can read all this anyway; the rules are for a page that somebody else leads. Verify
+  `TestCodeStudioDAPSources*`, `TestCodeStudioDebugSource*` (Linux) and
+  `TestCodeStudioDebugSourceRealImage`.
+- `GET drafts/key` (`code_studio_drafts.go`) gives a page the key for the drafts that it keeps
+  in the browser. It is derived from the master key (`security.Vault.DeriveKey`) for this one
+  purpose and the same for every login; a read-only desktop gives it too. Without a Vault there
+  is none, and the page must then store no text. Never reuse its label. Verify `TestCodeStudioDraftsKey`.
+- The front end is tested with recorded conversations of the real adapters in
+  `ui/testdata/code-studio-debug`. Never edit one by hand: `TestCodeStudioDAPRecord`
+  makes them, also after a change of the image or an adapter. Its `README.md` has the
+  call, the values that are replaced (`dapRecordRules`) and what the adapters do that is
+  easy to get wrong. Verify `TestCodeStudioDAPRecordings`.
+- New projects and clones share `code_studio_new_folder.sh` for the container and
+  SSH. It prepares everything in `<folder>/.aurago-new`, which is also the claim,
+  and moves it up at the end. It only creates: a folder with content is refused,
+  links are not followed, and a failure removes exactly what this call made. Keep
+  it POSIX sh; its exit codes from 90 belong to `code_studio_new_folder.go`. It can
+  be killed at every step: `owner` proves that a call is unfinished and goes first
+  when all is done, and a name is written to `moved/` before the move. Verify
+  `TestCodeStudioFolderKilledAtEveryStep` on Linux after every change.
+- The templates are in `code_studio_templates/`: they need no download, their
+  tests pass, and `run-entries.js` finds their commands. A template file ends in
+  `.tmpl`, so that no tool takes it for a part of this repository. Verify
+  `go test ./internal/server/code_studio_templates` and
+  `TestCodeStudioProject*`.
+- A project from the template `desktop-app` is made in `Apps/<name>` of the local
+  workspace and then published. `POST projects/publish` signs the page again
+  after a change. Both need the scope `admin` like every installation of an app,
+  because they sign what is in the folder. `GET projects/publish?dir=` answers with
+  the permissions in the manifest, those of the published version, the new ones and
+  `revision`, which stands for the manifest as it was read. New permissions need the
+  consent of the user: `POST` refuses them with `app_permissions_new` unless its
+  `permissions` name them. With `revision` it refuses any other manifest with
+  `app_manifest_changed`, so nobody signs a name or a start page that was swapped
+  behind the question. The files of the page are signed as they are at that moment.
+  Verify `TestCodeStudioProjectPublish*`.
+  Its page loads `style.css` and the scripts by relative names. The sandboxed frame
+  has no session: the ticket in its address opens what was published and nothing else
+  (`desktop_app_ticket.go`). Verify `TestDesktopAppPassesItsTests` and
+  `TestCodeStudioDesktopApp*`, in a browser with `AURAGO_RUN_BROWSER_SMOKE=1`.
+- `POST clone` is a run. Only the address and the folder are arguments; the script
+  and everything else travel in `Env`. Never put a login in the address, a name,
+  a log or an error. `GIT_ALLOW_PROTOCOL` permits https and ssh, and http for hosts
+  in the own network without redirects. It must stay the environment variable,
+  because that also covers `insteadOf` and redirects. Git asks nothing, trusts
+  known SSH hosts only and fetches no submodules. `reason_code` names the cause
+  from Git's own lines, never from `remote:` lines. Verify `TestCodeStudioClone*`
+  on Linux; Windows checks the addresses and causes only.
+- `codeStudioRunSpec.Settle` runs once when the processes of a run have ended and
+  before its final state is visible. It may change that state and clean up, but
+  not wait for its own run.
 
 ### Forma Studio and owner chat
 
@@ -961,6 +1508,16 @@ Server-owned HTTP and cross-component integration contracts.
   Preserve HttpOnly, SameSite=Strict and trusted-proxy Secure handling. GET auth status is
   non-cacheable and reports remaining seconds without renewing; ordinary API
   polling and streams cannot extend sessions. Verify `TestAuthSession*`.
+- What comes over another site has no login, unless a tab opens a page: `authMiddleware`
+  first calls `dropForeignFrameLogin` (`auth_foreign_frame.go`), because browsers send a
+  Strict cookie after a redirect through a foreign host. Nothing before `authMiddleware`
+  may read the session cookie, and no flow of AuraGo may lead a frame, a picture or a
+  `fetch` through another site and back; OAuth uses its own window. Browsers send
+  `Sec-Fetch-*` only to HTTPS and to this machine. A tab still arrives with the login, for
+  example from a link in a chat, so a GET must not change anything that matters. Verify
+  `TestForeignFramesHaveNoLogin` and, with `AURAGO_RUN_BROWSER_SMOKE=1`,
+  `TestOwnFramesKeepTheirLoginInABrowser`, `TestForeignRequestsHaveNoLoginInABrowser`
+  and `TestCodeStudioPortRedirectsInABrowser`.
 - Forwarded host, scheme, and client IP count only when `server.https.behind_proxy` is enabled and the immediate peer matches `server.https.trusted_proxy_cidrs`; other forwarding headers are removed before auth and URL construction.
 - An auth-disabled remote listener requires `auth.allow_unauthenticated_remote` before startup, config save or setup save (`applyConfigPatch`). The check uses the effective bind host, including `AURAGO_SERVER_HOST`. This exception never opens `/speech-lab/`.
 - With login disabled, every request must pass `rebindingSafeHost`: IP literals (including IPv6 zone identifiers), localhost/local machine names
@@ -987,7 +1544,9 @@ Server-owned HTTP and cross-component integration contracts.
 - `/speech-lab/` requires an AuraGo session, same-origin writes and WebSocket Origin, and a configuration-owned private backend. Strip AuraGo credentials before forwarding. No separate Tailscale port 8766 listener.
 - Only `Apps/nasscad/` adds `worker-src blob:` for the local OpenSCAD worker and `data:` to `connect-src` for the IFC runtime alongside the existing MEDUSA loopback origin. Keep the opaque sandbox and normal ticket checks. Verify `TestDesktopNasscadCSPAllowsOnlyItsLocalEngine`.
 - Desktop embed credentials travel only in `/desktop-ticket/<ticket>/...` paths and are stripped before access logging. Query tokens fail. Camera tickets and tickets of bearer clients authorize no more than their exact path or camera resource (bearer tickets never authorize `/files/desktop/` content by themselves).
-- App-file tickets (`desktop_app_ticket.go`): a browser session gets a ticket bound to it (`sid` = one-way revocation key, never the cookie or nonce), expiring after five minutes or with the session, whichever is first. Without a cookie it serves GET/HEAD of files of the same app folder that the published manifest (`Integrity.Hashes`) lists, for the ticket's page and the requested file, with the literal request path spelled exactly as normalized. Untracked files, other apps and other desktop files stay refused like any unauthorized request; logout ends it; integrity checks still apply. `Access-Control-Allow-Origin: *` is set only for such ticket access (opaque-origin fonts, modules, fetch, wasm). A page served without the cookie gets no camera tickets and inlines only manifest-listed scripts. Verify `TestDesktopAppTicketServesOnlyPublishedAppFiles`.
+- App-file tickets (`desktop_app_ticket.go`): a browser session gets a ticket bound to it (`sid` = one-way revocation key, never the cookie or nonce), expiring after five minutes or with the session, whichever is first. Without a cookie it serves GET/HEAD of files of the same app folder that the published manifest (`Integrity.Hashes`) lists, for the ticket's page and the requested file, with the literal request path spelled exactly as normalized. Untracked files, other apps and other desktop files stay refused like any unauthorized request; logout ends it; integrity checks still apply. `Access-Control-Allow-Origin: *` is set only for such ticket access (opaque-origin fonts, modules, fetch, wasm). A page served without the cookie or with the login off gets no camera tickets; the cookie-less page with the login on also inlines only manifest-listed scripts. Verify `TestDesktopAppTicketServesOnlyPublishedAppFiles`.
+- With the login off, `/api/desktop/embed-token` issues a ticket only for a page that a generated app's manifest lists, signed with its own per-process key. It grants nothing but the CORS header for that app's published files and is worthless once the login is on. Never send that header on `/files/desktop/` without a valid ticket: any website could then read app files.
+- `inlineDesktopAppSiblingScripts` inlines plain sibling scripts. Tags with `type="module"`, `defer`, `async` or `nomodule` stay external when the frame's ticket covers their file; otherwise they are inlined (a module as `<script type="module">`, where relative imports resolve against the page). Module tags get no `desktop_v`, because an import of the entry file would run it twice. Verify `TestDesktopAppModuleScriptsLoadTheirOwnFiles` and, with a browser, `TestDesktopAppModuleScriptsBrowser`.
 - Desktop file routes report service errors through `desktop_file_errors.go`: missing 404 (DELETE stays idempotent and answers 200), OS permission 403, other OS errors 400 `The file operation failed` with details only in the log, curated service messages unchanged. No answer carries a server path; a service that cannot start answers 503 under the same text rule. Verify `TestDesktopFileRoutesHideServerPaths`.
 - `/api/desktop/tresor` accepts only an enabled, valid browser admin session. Reject any Authorization header and insecure remote HTTP; direct localhost is allowed. Require Origin on mutations, record/header revisions for changes, bounded ciphertext and `Cache-Control: no-store`. Every refusal carries a stable `code` beside its message, because the app maps by code and must not read a read-only Desktop as a TLS problem: `admin_required` (401), `https_required` and `invalid_origin` (403), `desktop_disabled` (503, `virtual_desktop.enabled` off), `invalid_header`/`invalid_record`/`invalid_record_id` (400), `revision_required` (428), `conflict` (412), `not_found` (404) and `tresor_unavailable` (503, logged; never a silent failure). A read-only Desktop answers the shared 403 `desktop_readonly` and keeps the unlocked vault, so unsaved drafts survive the policy change. `validTresorHeader` also requires `tresor.ValidKDFLabel(h.KDF)`: a header map cannot smuggle an unbounded key-derivation label into the store. The server stores only opaque ciphertext and key envelopes in `data/tresor.db`; browser crypto and threat limits are in `documentation/tresor.md`. Verify `TestTresorBrowserBoundaryAndRevisions` and the backup inclusion test.
 - The main UI at `/` carries a report-only CSP without `unsafe-inline` while legacy inline handlers/styles are migrated; desktop app CSPs keep their separate contracts.
@@ -1698,7 +2257,11 @@ depends on the API, SSE and error contracts below; its side is in `ui/js/desktop
   credentials. `server.preview_domain` prepares hosts; `preview_enabled` stays
   off until the acceptance procedure in `documentation/preview-isolation.md`.
   No shared-origin fallback after activation. Verify `TestPreviewGateway*`.
-- Desktop HTML, script inlining and fallback file serving all use rooted opens.
+- Every `/files/desktop/` request carries the checked `desktopFileReader`, which judges
+  each file, inlined sibling scripts included, by where it really lies. `checkDesktopFile`
+  also checks the literal request path when normalization changed it, because the file
+  server opens the literal one. Verify `TestDesktopSignedAppServesOnlyCheckedFiles`, which
+  covers other spellings and links; its symlink cases need Linux.
   A prior path/integrity check does not authorize a later unrooted read. Preserve
   contained links and verify `TestDesktopHTMLServingContainsSymlinks` under Linux.
 

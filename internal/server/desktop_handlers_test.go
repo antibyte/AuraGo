@@ -391,7 +391,7 @@ func TestDesktopChatHandlersUseDirectAgentLoopForStreaming(t *testing.T) {
 		"agent.ExecuteAgentLoop(llmCtx, turn.req, turn.runCfg, true, combinedBroker)",
 		"agent.ExecuteAgentLoop(ctx, turn.req, turn.runCfg, false, broker)",
 		"context.WithTimeout(ctx, desktopChatAgentTurnTimeout)",
-		"s.lockChatSessionTurn(r.Context(), desktopChatSessionID)",
+		"s.lockChatSessionTurn(r.Context(), sessionID)",
 		"desktopChatSessionID               = \"virtual-desktop\"",
 		"desktopChatMessageSource           = \"virtual_desktop_chat\"",
 		"event == \"done\"",
@@ -1038,6 +1038,7 @@ func newTestDesktopChatServer(t *testing.T) *Server {
 	cfg.LLM.Model = "test-model"
 	cfg.LLM.ProviderType = "openai"
 	cfg.LLM.Multimodal = false
+	cfg.Docker.Host = noDockerEngine
 	cfg.Directories.ToolsDir = t.TempDir()
 	cfg.Directories.WorkspaceDir = t.TempDir()
 	cfg.Server.UILanguage = "en"

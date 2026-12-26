@@ -139,6 +139,9 @@ func TestRouteContractManifestCoversRegisteredServerRoutes(t *testing.T) {
 	if !routeContractExists(contracts, "/api/ecalc/catalog", "session") {
 		t.Fatal("/api/ecalc/catalog must have an explicit session route contract")
 	}
+	if !routeContractExists(contracts, "/api/code-studio/", "session-or-desktop-token") {
+		t.Fatal("/api/code-studio/ must have an explicit Desktop route contract")
+	}
 	if !routeContractExists(contracts, "/api/desktop/svg-magic/", "session-or-desktop-token") {
 		t.Fatal("SVG Magic must have an explicit Desktop route contract")
 	}

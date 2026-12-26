@@ -11,9 +11,13 @@ import (
 	"os"
 	pathpkg "path"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
+
+	"aurago/internal/desktop"
+	"aurago/internal/fileutil"
 
 	"github.com/pkg/sftp"
 	"golang.org/x/crypto/ssh"
@@ -86,12 +90,15 @@ func sortCodeStudioFileEntries(entries []codeStudioFileEntry) {
 // login shell can alter "\\" inside the single quotes; documented limitation.
 func codeStudioSSHCommandLine(script string) string { return "sh -c " + shellQuote(script) }
 
+// codeStudioCapabilitiesScript looks for the language servers in the same folders as their
+// start does (handleRemoteLSP), and for the rest in the PATH that Exec has.
 const codeStudioCapabilitiesScript = `printf 'os=%s\n' "$(uname -s 2>/dev/null)"
 printf 'arch=%s\n' "$(uname -m 2>/dev/null)"
 printf 'shell=%s\n' "${SHELL:-}"
-for t in git grep gofmt gopls pyright-langserver typescript-language-server clangd wasbas-lsp python3; do
-  if command -v "$t" >/dev/null 2>&1; then printf 'has=%s\n' "$t"; fi
-done`
+has() { for t in "$@"; do if command -v "$t" >/dev/null 2>&1; then printf 'has=%s\n' "$t"; fi; done; }
+has git grep gofmt python3
+` + codeStudioRemoteLSPPath + `
+has gopls pyright-langserver typescript-language-server clangd wasbas-lsp`
 
 func parseCodeStudioCapabilities(output string, now time.Time) codeStudioCapabilities {
 	caps := codeStudioCapabilities{Formatters: map[string]bool{"gofmt": false}, ProbedAt: now}
@@ -153,7 +160,7 @@ func codeStudioSSHGrepArgs(opts codeStudioSearchOptions, dir string) []string {
 	if exc := sanitizeCodeStudioExclude(opts.Exclude); exc != "" {
 		args = append(args, "--exclude="+exc, "--exclude-dir="+exc)
 	}
-	return append(args, "-m", "201", "-e", opts.Query, "--", dir)
+	return append(args, "-m", strconv.Itoa(opts.limit()+1), "-e", opts.Query, "--", dir)
 }
 
 // rewriteCodeStudioGrepPaths maps "remote\0rest\n" records to virtual paths; records
@@ -182,6 +189,8 @@ type codeStudioSSHBackend struct {
 	root   string
 	pool   *codeStudioSSHPool
 	target codeStudioSSHTarget
+	// programs is allowedPrograms, nil for a workspace that is not saved yet.
+	programs func(repo string) string
 }
 
 var _ codeStudioBackend = (*codeStudioSSHBackend)(nil)
@@ -205,6 +214,13 @@ func codeStudioSSHWorkspaceInfo(rec codeStudioWorkspaceRecord, target codeStudio
 	return info
 }
 
+func (b *codeStudioSSHBackend) allowedPrograms(repo string) string {
+	if b.programs == nil {
+		return ""
+	}
+	return b.programs(repo)
+}
+
 func (b *codeStudioSSHBackend) Info() codeStudioWorkspaceInfo {
 	_, connected := b.pool.connected(b.rec.DeviceID)
 	return codeStudioSSHWorkspaceInfo(b.rec, b.target, connected)
@@ -218,12 +234,12 @@ func (b *codeStudioSSHBackend) remote(vpath string) (string, error) {
 	return p, nil
 }
 
-func (b *codeStudioSSHBackend) sftpDo(ctx context.Context, retry bool, fn func(*codeStudioSSHConn) error) error {
+func (b *codeStudioSSHBackend) sftpDo(ctx context.Context, retry bool, fn func(codeStudioSFTP) error) error {
 	var retryable func(error) bool
 	if retry {
 		retryable = codeStudioSSHRetryAlways
 	}
-	return b.pool.withConn(ctx, b.rec.DeviceID, retryable, fn)
+	return b.pool.withConn(ctx, b.rec.DeviceID, retryable, func(c *codeStudioSSHConn) error { return fn(c.files(ctx)) })
 }
 
 func codeStudioSFTPNotExist(err error) bool {
@@ -234,8 +250,8 @@ func codeStudioSFTPNotExist(err error) bool {
 func codeStudioSFTPError(err error, what string) error {
 	var status *sftp.StatusError
 	switch {
-	case err == nil:
-		return nil
+	case err == nil || errors.Is(err, errCodeStudioSSHSilent):
+		return err
 	case codeStudioSSHBroken(err):
 		return &codeStudioRemoteError{Status: http.StatusBadGateway, Code: "ssh_connection_lost", Message: "the SSH connection was lost", Err: err}
 	case codeStudioSFTPNotExist(err):
@@ -245,48 +261,80 @@ func codeStudioSFTPError(err error, what string) error {
 	case errors.Is(err, os.ErrExist):
 		return codeStudioExistsError(what + ": already exists")
 	case errors.As(err, &status):
-		return codeStudioBadRequest(what + ": " + status.Error())
+		return codeStudioBadRequest(what + ": " + codeStudioSFTPComplaint(status))
 	}
 	return err
 }
 
-func (b *codeStudioSSHBackend) realRoot(c *codeStudioSSHConn) (string, error) {
+// codeStudioSFTPComplaint returns what the server has said. The library puts it in quotes, in
+// which codeStudioAnswerTo expects a name.
+func codeStudioSFTPComplaint(status *sftp.StatusError) string {
+	text := status.Error()
+	from, to := strings.Index(text, `"`), strings.LastIndex(text, `"`)
+	if said, err := strconv.Unquote(text[max(from, 0) : to+1]); err == nil && said != "" {
+		return said
+	}
+	return text
+}
+
+func (b *codeStudioSSHBackend) realRoot(files codeStudioSFTP) (string, error) {
+	c := files.c
 	c.rootsMu.Lock()
-	defer c.rootsMu.Unlock()
-	if real, ok := c.realRoots[b.root]; ok {
+	real, ok := c.realRoots[b.root]
+	c.rootsMu.Unlock()
+	if ok {
 		return real, nil
 	}
-	real, err := c.sftp.RealPath(b.root)
+	real, err := files.RealPath(b.root)
 	if err != nil {
 		return "", codeStudioSFTPError(err, "workspace root")
 	}
-	c.realRoots[b.root] = pathpkg.Clean(real)
-	return c.realRoots[b.root], nil
+	real = pathpkg.Clean(real)
+	c.rootsMu.Lock()
+	c.realRoots[b.root] = real
+	c.rootsMu.Unlock()
+	return real, nil
 }
 
 // confine is a UX guard, NOT a security boundary: the same SSH user has a full shell in
 // the terminal and exec. It stops editor operations from silently following a symlink
 // out of the workspace. The nearest existing ancestor is resolved with RealPath.
-func (b *codeStudioSSHBackend) confine(c *codeStudioSSHConn, remote string) error {
-	realRoot, err := b.realRoot(c)
+func (b *codeStudioSSHBackend) confine(files codeStudioSFTP, remote string) error {
+	_, err := b.placeOf(files, remote)
+	return err
+}
+
+// placeOf is confine and returns the path without links.
+func (b *codeStudioSSHBackend) placeOf(files codeStudioSFTP, remote string) (string, error) {
+	realRoot, err := b.realRoot(files)
 	if err != nil {
-		return err
+		return "", err
 	}
 	for p := remote; ; p = pathpkg.Dir(p) {
-		real, err := c.sftp.RealPath(p)
+		real, err := files.RealPath(p)
 		if err == nil {
 			if !codeStudioRemoteInside(realRoot, real) {
-				return codeStudioProbeRejection{message: "path is outside the workspace"}
+				return "", codeStudioProbeRejection{message: "path is outside the workspace"}
 			}
-			return nil
+			return pathpkg.Join(real, strings.TrimPrefix(remote, p)), nil
 		}
 		if !codeStudioSFTPNotExist(err) {
-			return codeStudioSFTPError(err, p)
+			return "", codeStudioSFTPError(err, p)
 		}
 		if p == b.root || p == "/" {
-			return nil
+			return remote, nil
 		}
 	}
+}
+
+// confineWrite is confine for the folder of a file that is about to be written. The agent
+// may write into none of the folders .git, also behind a link.
+func (b *codeStudioSSHBackend) confineWrite(ctx context.Context, files codeStudioSFTP, folder string) error {
+	place, err := b.placeOf(files, folder)
+	if err == nil && isCodeStudioAgentWrite(ctx) && fileutil.InGitFolder(place) {
+		err = desktop.ErrAgentGitFolder
+	}
+	return err
 }
 
 func (b *codeStudioSSHBackend) List(ctx context.Context, vdir string) ([]codeStudioFileEntry, error) {
@@ -295,11 +343,11 @@ func (b *codeStudioSSHBackend) List(ctx context.Context, vdir string) ([]codeStu
 		return nil, err
 	}
 	var infos []os.FileInfo
-	err = b.sftpDo(ctx, true, func(c *codeStudioSSHConn) error {
-		if err := b.confine(c, dir); err != nil {
+	err = b.sftpDo(ctx, true, func(files codeStudioSFTP) error {
+		if err := b.confine(files, dir); err != nil {
 			return err
 		}
-		list, err := c.sftp.ReadDir(dir)
+		list, err := files.ReadDir(dir)
 		infos = list
 		return codeStudioSFTPError(err, vdir)
 	})
@@ -324,28 +372,28 @@ func (b *codeStudioSSHBackend) Probe(ctx context.Context, vpath string) (codeStu
 	if err != nil {
 		return codeStudioFileProbe{}, codeStudioProbeRejection{message: err.Error()}
 	}
-	unavailable := codeStudioProbeRejection{message: "file is outside the workspace or unavailable"}
+	missing := codeStudioProbeRejection{message: "no such file or directory"}
 	var probe codeStudioFileProbe
-	err = b.sftpDo(ctx, true, func(c *codeStudioSSHConn) error {
-		realRoot, err := b.realRoot(c)
+	err = b.sftpDo(ctx, true, func(files codeStudioSFTP) error {
+		realRoot, err := b.realRoot(files)
 		if err != nil {
 			return err
 		}
-		real, err := c.sftp.RealPath(target)
+		real, err := files.RealPath(target)
 		if err != nil {
 			if codeStudioSFTPNotExist(err) {
-				return unavailable
+				return missing
 			}
 			return codeStudioSFTPError(err, vpath)
 		}
 		virtual, err := codeStudioVirtualPath(realRoot, real)
 		if err != nil {
-			return unavailable
+			return codeStudioProbeRejection{message: "path is outside the workspace"}
 		}
-		info, err := c.sftp.Stat(real)
+		info, err := files.Stat(real)
 		if err != nil {
 			if codeStudioSFTPNotExist(err) {
-				return unavailable
+				return missing
 			}
 			return codeStudioSFTPError(err, vpath)
 		}
@@ -364,24 +412,42 @@ func (b *codeStudioSSHBackend) Read(ctx context.Context, vpath string, max int64
 		return nil, err
 	}
 	var data []byte
-	err = b.sftpDo(ctx, true, func(c *codeStudioSSHConn) error {
-		if err := b.confine(c, target); err != nil {
+	err = b.sftpDo(ctx, true, func(files codeStudioSFTP) error {
+		if err := b.confine(files, target); err != nil {
 			return err
 		}
-		f, err := c.sftp.Open(target)
-		if err != nil {
-			return codeStudioSFTPError(err, vpath)
-		}
-		defer f.Close()
-		if data, err = io.ReadAll(io.LimitReader(f, max+1)); err != nil {
-			return codeStudioSFTPError(err, vpath)
-		}
-		if int64(len(data)) > max {
-			return &codeStudioStatusError{Status: http.StatusRequestEntityTooLarge, Message: "file exceeds configured maximum size"}
-		}
-		return nil
+		data, err = files.Read(target, vpath, max)
+		return err
 	})
 	return data, err
+}
+
+// codeStudioSFTPRead looks at the file first: opening a named pipe could block the
+// connection forever, and a folder has no error of its own in SFTP.
+func codeStudioSFTPRead(client *sftp.Client, target, what string, max int64) ([]byte, error) {
+	tooLarge := &codeStudioStatusError{Status: http.StatusRequestEntityTooLarge, Message: "file exceeds configured maximum size"}
+	info, err := client.Stat(target)
+	switch {
+	case err != nil:
+		return nil, codeStudioSFTPError(err, what)
+	case !info.Mode().IsRegular():
+		return nil, codeStudioBadRequest(what + ": not a regular file")
+	case info.Size() > max:
+		return nil, tooLarge
+	}
+	f, err := client.Open(target)
+	if err != nil {
+		return nil, codeStudioSFTPError(err, what)
+	}
+	defer f.Close()
+	data, err := io.ReadAll(io.LimitReader(f, max+1))
+	if err != nil {
+		return nil, codeStudioSFTPError(err, what)
+	}
+	if int64(len(data)) > max {
+		return nil, tooLarge
+	}
+	return data, nil
 }
 
 func (b *codeStudioSSHBackend) Write(ctx context.Context, vpath string, content []byte, createOnly bool) error {
@@ -393,18 +459,18 @@ func (b *codeStudioSSHBackend) Write(ctx context.Context, vpath string, content 
 		return codeStudioBadRequest("cannot write the workspace root")
 	}
 	parent := pathpkg.Dir(target)
-	return b.sftpDo(ctx, !createOnly, func(c *codeStudioSSHConn) error {
-		if err := b.confine(c, parent); err != nil {
+	return b.sftpDo(ctx, !createOnly, func(files codeStudioSFTP) error {
+		if err := b.confineWrite(ctx, files, parent); err != nil {
 			return err
 		}
-		if err := c.sftp.MkdirAll(parent); err != nil {
+		if err := files.MkdirAll(parent); err != nil {
 			return codeStudioSFTPError(err, vpath)
 		}
-		if err := b.confine(c, parent); err != nil {
+		if err := b.confineWrite(ctx, files, parent); err != nil {
 			return err
 		}
-		mode, existed := os.FileMode(0o644), false
-		info, err := c.sftp.Lstat(target)
+		mode := os.FileMode(0o644)
+		info, err := files.Lstat(target)
 		switch {
 		case err == nil:
 			if createOnly {
@@ -413,14 +479,20 @@ func (b *codeStudioSSHBackend) Write(ctx context.Context, vpath string, content 
 			if !info.Mode().IsRegular() {
 				return codeStudioBadRequest("target must be a regular file, not a symlink or directory")
 			}
-			mode, existed = info.Mode().Perm(), true
+			mode = info.Mode().Perm()
 		case !codeStudioSFTPNotExist(err):
 			return codeStudioSFTPError(err, vpath)
 		}
-		if createOnly {
-			return codeStudioSFTPWriteExclusive(c.sftp, target, content, mode)
-		}
-		return codeStudioSFTPReplace(c.sftp, parent, target, content, mode, existed)
+		return files.do(func(client *sftp.Client) error {
+			if createOnly {
+				return codeStudioSFTPWriteExclusive(client, target, content, mode)
+			}
+			temp, err := codeStudioSFTPUpload(client, parent, target, content, mode)
+			if err != nil {
+				return err
+			}
+			return codeStudioSFTPPublish(client, temp, target)
+		})
 	})
 }
 
@@ -445,74 +517,34 @@ func codeStudioSFTPWriteExclusive(client *sftp.Client, target string, content []
 	return nil
 }
 
-// codeStudioSFTPReplace writes a temporary sibling and publishes it with posix-rename
-// (fallback: remove + rename); the old file's mode is kept.
-func codeStudioSFTPReplace(client *sftp.Client, parent, target string, content []byte, mode os.FileMode, existed bool) error {
+// codeStudioSFTPUpload writes a temporary sibling of target, which
+// codeStudioSFTPPublish puts in its place.
+func codeStudioSFTPUpload(client *sftp.Client, parent, target string, content []byte, mode os.FileMode) (string, error) {
 	temp := pathpkg.Join(parent, ".aurago-save-"+strings.ToLower(rand.Text()))
 	f, err := client.OpenFile(temp, os.O_WRONLY|os.O_CREATE|os.O_EXCL)
 	if err != nil {
-		return codeStudioSFTPError(err, target)
+		return "", codeStudioSFTPError(err, target)
 	}
-	published := false
-	defer func() {
-		if !published {
-			_ = client.Remove(temp)
-		}
-	}()
-	if _, err := f.Write(content); err != nil {
+	if _, err = f.Write(content); err != nil {
 		_ = f.Close()
-		return codeStudioSFTPError(err, target)
+	} else {
+		err = f.Close()
 	}
-	if err := f.Close(); err != nil {
-		return codeStudioSFTPError(err, target)
+	if err != nil {
+		_ = client.Remove(temp)
+		return "", codeStudioSFTPError(err, target)
 	}
 	_ = client.Chmod(temp, mode)
-	if err := client.PosixRename(temp, target); err != nil {
-		if existed {
-			if err := client.Remove(target); err != nil && !codeStudioSFTPNotExist(err) {
-				return codeStudioSFTPError(err, target)
-			}
-		}
-		if err := client.Rename(temp, target); err != nil {
-			return codeStudioSFTPError(err, target)
-		}
-	}
-	published = true
-	return nil
+	return temp, nil
 }
 
-func (b *codeStudioSSHBackend) Move(ctx context.Context, from, to string) error {
-	src, err := b.remote(from)
+// codeStudioSFTPPublish puts the temporary file in the place of target.
+func codeStudioSFTPPublish(client *sftp.Client, temp, target string) error {
+	err := codeStudioSFTPReplace(client, temp, target)
 	if err != nil {
-		return err
+		_ = client.Remove(temp)
 	}
-	dst, err := b.remote(to)
-	if err != nil {
-		return err
-	}
-	if src == b.root {
-		return codeStudioBadRequest("cannot change workspace root")
-	}
-	if dst == b.root {
-		return codeStudioBadRequest("cannot replace workspace root")
-	}
-	return b.sftpDo(ctx, false, func(c *codeStudioSSHConn) error {
-		if err := b.confine(c, pathpkg.Dir(src)); err != nil {
-			return err
-		}
-		if err := c.sftp.MkdirAll(pathpkg.Dir(dst)); err != nil {
-			return codeStudioSFTPError(err, to)
-		}
-		if err := b.confine(c, pathpkg.Dir(dst)); err != nil {
-			return err
-		}
-		if err := c.sftp.PosixRename(src, dst); err != nil {
-			if err := c.sftp.Rename(src, dst); err != nil {
-				return codeStudioSFTPError(err, from)
-			}
-		}
-		return nil
-	})
+	return codeStudioSFTPError(err, target)
 }
 
 func (b *codeStudioSSHBackend) Delete(ctx context.Context, vpath string) error {
@@ -523,11 +555,11 @@ func (b *codeStudioSSHBackend) Delete(ctx context.Context, vpath string) error {
 	if target == b.root {
 		return codeStudioBadRequest("cannot change workspace root")
 	}
-	return b.sftpDo(ctx, false, func(c *codeStudioSSHConn) error {
-		if err := b.confine(c, pathpkg.Dir(target)); err != nil {
+	return b.sftpDo(ctx, false, func(files codeStudioSFTP) error {
+		if err := b.confine(files, pathpkg.Dir(target)); err != nil {
 			return err
 		}
-		return codeStudioSFTPRemoveAll(c.sftp, target)
+		return files.do(func(client *sftp.Client) error { return codeStudioSFTPRemoveAll(client, target) })
 	})
 }
 
@@ -557,11 +589,11 @@ func (b *codeStudioSSHBackend) Mkdir(ctx context.Context, vpath string) error {
 	if err != nil {
 		return err
 	}
-	return b.sftpDo(ctx, true, func(c *codeStudioSSHConn) error {
-		if err := b.confine(c, target); err != nil {
+	return b.sftpDo(ctx, true, func(files codeStudioSFTP) error {
+		if err := b.confine(files, target); err != nil {
 			return err
 		}
-		return codeStudioSFTPError(c.sftp.MkdirAll(target), vpath)
+		return codeStudioSFTPError(files.MkdirAll(target), vpath)
 	})
 }
 
@@ -653,7 +685,7 @@ func (b *codeStudioSSHBackend) run(ctx context.Context, script string, stdin []b
 
 func (b *codeStudioSSHBackend) Exec(ctx context.Context, argv []string, vcwd string, stdin []byte, timeout time.Duration) (codeStudioExecResult, error) {
 	if len(argv) == 0 || strings.TrimSpace(argv[0]) == "" {
-		return codeStudioExecResult{}, codeStudioBadRequest("command is required")
+		return codeStudioExecResult{}, errCodeStudioNoCommand
 	}
 	if timeout <= 0 || timeout > codeStudioMaxExecTime {
 		timeout = codeStudioMaxExecTime
@@ -668,7 +700,7 @@ func (b *codeStudioSSHBackend) Exec(ctx context.Context, argv []string, vcwd str
 	}
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
-	out := newCodeStudioCappedBuffer(codeStudioExecOutputLimit + 1)
+	out := newCodeStudioCappedBuffer(codeStudioExecLimit(ctx) + 1)
 	code, err := b.run(ctx, "cd "+shellQuote(cwd)+" && exec "+codeStudioShellJoin(argv), stdin, out, out, nil)
 	if err != nil {
 		if ctx.Err() != nil {
@@ -681,13 +713,12 @@ func (b *codeStudioSSHBackend) Exec(ctx context.Context, argv []string, vcwd str
 
 // Git pins English messages (codeStudioGitNotRepository / identity checks parse them).
 func (b *codeStudioSSHBackend) Git(ctx context.Context, timeout time.Duration, args ...string) (codeStudioExecResult, error) {
-	argv := append([]string{"env", "LC_ALL=C", "GIT_TERMINAL_PROMPT=0", "git", "-C", b.root, "--literal-pathspecs"}, args...)
-	return b.Exec(ctx, argv, "", nil, timeout)
+	return b.Exec(ctx, codeStudioGitCommand(b, codeStudioGitEnglish, args...), "", nil, timeout)
 }
 
 func (b *codeStudioSSHBackend) Search(ctx context.Context, opts codeStudioSearchOptions) ([]codeStudioSearchResult, bool, error) {
 	if strings.TrimSpace(opts.Query) == "" {
-		return nil, false, codeStudioBadRequest("search query is required")
+		return nil, false, errCodeStudioNoQuery
 	}
 	dir, err := b.remote(opts.Path)
 	if err != nil {
@@ -695,7 +726,7 @@ func (b *codeStudioSSHBackend) Search(ctx context.Context, opts codeStudioSearch
 	}
 	ctx, cancel := context.WithTimeout(ctx, 60*time.Second)
 	defer cancel()
-	out := newCodeStudioRecordBuffer(codeStudioSearchResultLimit+1, 16<<20)
+	out := newCodeStudioRecordBuffer(opts.limit()+1, 16<<20)
 	errOut := newCodeStudioCappedBuffer(64 << 10)
 	code, err := b.run(ctx, codeStudioShellJoin(codeStudioSSHGrepArgs(opts, dir)), nil, out, errOut, out.full)
 	if err != nil && !out.Full() {
@@ -703,16 +734,13 @@ func (b *codeStudioSSHBackend) Search(ctx context.Context, opts codeStudioSearch
 	}
 	text := out.Complete()
 	if code == 127 {
-		return nil, false, codeStudioBadRequest("grep is not installed on " + b.target.Host)
+		return nil, false, &codeStudioRemoteError{Status: http.StatusNotImplemented, Code: codeStudioCodeNotAvailable,
+			Message: "Searching needs grep, which is not installed on " + b.target.Host + "."}
 	}
 	if code > 1 && text == "" && !out.Full() {
-		msg := strings.TrimSpace(errOut.String())
-		if msg == "" {
-			msg = "search failed"
-		}
-		return nil, false, codeStudioBadRequest(msg)
+		return nil, false, codeStudioSearchError(errOut.String())
 	}
-	results, truncated, err := parseCodeStudioGrepOutput(rewriteCodeStudioGrepPaths(b.root, text))
+	results, truncated, err := parseCodeStudioGrepRecords(rewriteCodeStudioGrepPaths(b.root, text), opts.limit())
 	if err != nil {
 		return nil, false, err
 	}
@@ -734,31 +762,83 @@ func (b *codeStudioSSHBackend) probeCapabilities(ctx context.Context) (*codeStud
 	return &caps, nil
 }
 
-type codeStudioSSHTerminal struct {
-	session *ssh.Session
-	stdin   io.WriteCloser
-	out     *io.PipeReader
-	release func()
-	once    sync.Once
+// codeStudioSSHPipes are the streams of a session. Close ends every waiting Read and Write
+// at once; the host may take longer.
+type codeStudioSSHPipes struct {
+	conn           *codeStudioSSHConn
+	session        *ssh.Session
+	input          *io.PipeReader // of the session
+	stdin          *io.PipeWriter
+	stdout, stderr *io.PipeReader
+	release        func()
+	once           sync.Once
+	done           chan struct{} // closed when the session has ended on the host, too
+	waitErr        error
 }
 
-func (t *codeStudioSSHTerminal) Read(p []byte) (int, error)  { return t.out.Read(p) }
-func (t *codeStudioSSHTerminal) Write(p []byte) (int, error) { return t.stdin.Write(p) }
-func (t *codeStudioSSHTerminal) Resize(_ context.Context, cols, rows int) error {
-	return t.session.WindowChange(rows, cols)
+// startCodeStudioSSHPipes takes over session and release. A terminal has no stderr of its own.
+func startCodeStudioSSHPipes(ctx context.Context, c *codeStudioSSHConn, session *ssh.Session, release func(), terminal bool, command string) (*codeStudioSSHPipes, error) {
+	p := &codeStudioSSHPipes{conn: c, session: session, release: release, done: make(chan struct{})}
+	stdin, err := session.StdinPipe()
+	if err == nil {
+		var stdout, stderr *io.PipeWriter
+		p.stdout, stdout = io.Pipe()
+		p.stderr, stderr = p.stdout, stdout
+		if !terminal {
+			p.stderr, stderr = io.Pipe()
+		}
+		session.Stdout, session.Stderr = stdout, stderr
+		if err = c.startSession(ctx, session, command); err == nil {
+			p.input, p.stdin = codeStudioSSHInput(stdin)
+			go func() {
+				p.waitErr = session.Wait()
+				_ = p.input.Close()
+				_ = stdout.Close()
+				_ = stderr.Close()
+				release()
+				close(p.done)
+			}()
+			return p, nil
+		}
+	}
+	go session.Close()
+	release()
+	return nil, err
 }
-func (t *codeStudioSSHTerminal) End(context.Context) error {
-	_ = t.session.Signal(ssh.SIGHUP)
-	return t.Close()
-}
-func (t *codeStudioSSHTerminal) Close() error {
-	t.once.Do(func() { _ = t.stdin.Close(); _ = t.session.Close(); _ = t.out.Close(); t.release() })
+
+func (p *codeStudioSSHPipes) Read(b []byte) (int, error)  { return p.stdout.Read(b) }
+func (p *codeStudioSSHPipes) Write(b []byte) (int, error) { return p.stdin.Write(b) }
+func (p *codeStudioSSHPipes) CloseWrite() error           { return p.stdin.Close() }
+func (p *codeStudioSSHPipes) Stderr() io.Reader           { return p.stderr }
+func (p *codeStudioSSHPipes) Wait() error                 { <-p.done; return p.waitErr }
+
+func (p *codeStudioSSHPipes) end(signal ssh.Signal) error {
+	p.once.Do(func() {
+		_ = p.input.Close()
+		_ = p.stdout.Close()
+		_ = p.stderr.Close()
+		p.release()
+		p.conn.hangUp(func() {
+			if signal != "" {
+				_ = p.session.Signal(signal)
+			}
+			_ = p.session.Close()
+		}, p.done)
+	})
 	return nil
 }
 
+type codeStudioSSHTerminal struct{ *codeStudioSSHPipes }
+
+func (t codeStudioSSHTerminal) Resize(_ context.Context, cols, rows int) error {
+	return t.session.WindowChange(rows, cols)
+}
+func (t codeStudioSSHTerminal) End(context.Context) error { return t.end(ssh.SIGHUP) }
+func (t codeStudioSSHTerminal) Close() error              { return t.end("") }
+
 var (
-	_ containerTerminalSession = (*codeStudioSSHTerminal)(nil)
-	_ containerTerminalEnder   = (*codeStudioSSHTerminal)(nil)
+	_ containerTerminalSession = codeStudioSSHTerminal{}
+	_ containerTerminalEnder   = codeStudioSSHTerminal{}
 )
 
 // codeStudioSSHTerminalCommand: login shell in root; stays usable if root vanished.
@@ -772,71 +852,54 @@ func (c *codeStudioSSHConn) acquireLong() (func(), error) {
 	case c.longSem <- struct{}{}:
 		return sync.OnceFunc(func() { <-c.longSem; c.touch() }), nil
 	default:
-		return nil, &codeStudioStatusError{Status: http.StatusTooManyRequests,
-			Message: "too many terminals and language servers on this SSH connection"}
+		return nil, &codeStudioRemoteError{Status: http.StatusTooManyRequests, Code: "ssh_sessions_busy",
+			Message: "Too many terminals, language servers and programs use this SSH connection. Close one and try again."}
 	}
 }
 
+func (c *codeStudioSSHConn) openLongSession(ctx context.Context) (*ssh.Session, func(), error) {
+	release, err := c.acquireLong()
+	if err != nil {
+		return nil, nil, err
+	}
+	session, err := c.openSession(ctx)
+	if err != nil {
+		release()
+		return nil, nil, err
+	}
+	return session, release, nil
+}
+
 func (b *codeStudioSSHBackend) OpenTerminal(ctx context.Context, cols, rows int) (containerTerminalSession, error) {
-	var term *codeStudioSSHTerminal
+	var term codeStudioSSHTerminal
 	err := b.pool.withConn(ctx, b.rec.DeviceID, codeStudioSSHRetrySessionOpen, func(c *codeStudioSSHConn) error {
-		release, err := c.acquireLong()
+		session, release, err := c.openLongSession(ctx)
 		if err != nil {
 			return err
 		}
-		session, err := c.client.NewSession()
-		if err != nil {
-			release()
-			return codeStudioSSHSessionOpenError{err}
-		}
-		fail := func(err error) error { _ = session.Close(); release(); return err }
 		modes := ssh.TerminalModes{ssh.ECHO: 1, ssh.TTY_OP_ISPEED: 14400, ssh.TTY_OP_OSPEED: 14400}
-		if err := session.RequestPty("xterm-256color", rows, cols, modes); err != nil {
-			return fail(err)
+		if err := c.ask(ctx, func() error { return session.RequestPty("xterm-256color", rows, cols, modes) }); err != nil {
+			go session.Close()
+			release()
+			return err
 		}
-		stdin, err := session.StdinPipe()
-		if err != nil {
-			return fail(err)
-		}
-		pr, pw := io.Pipe()
-		session.Stdout, session.Stderr = pw, pw
-		if err := session.Start(codeStudioSSHTerminalCommand(b.root)); err != nil {
-			return fail(err)
-		}
-		go func() { _ = session.Wait(); _ = pw.Close(); release() }()
-		term = &codeStudioSSHTerminal{session: session, stdin: stdin, out: pr, release: release}
-		return nil
+		pipes, err := startCodeStudioSSHPipes(ctx, c, session, release, true, codeStudioSSHTerminalCommand(b.root))
+		term = codeStudioSSHTerminal{pipes}
+		return err
 	})
 	if err != nil {
-		return nil, err // never return a typed-nil *codeStudioSSHTerminal
+		return nil, err
 	}
 	return term, nil
 }
 
-type codeStudioSSHProcess struct {
-	session        *ssh.Session
-	stdin          io.WriteCloser
-	stdout, stderr io.Reader
-	release        func()
-	done           chan struct{}
-	waitErr        error
-}
+type codeStudioSSHProcess struct{ *codeStudioSSHPipes }
 
-func (p *codeStudioSSHProcess) Read(b []byte) (int, error)  { return p.stdout.Read(b) }
-func (p *codeStudioSSHProcess) Write(b []byte) (int, error) { return p.stdin.Write(b) }
-func (p *codeStudioSSHProcess) CloseWrite() error           { return p.stdin.Close() }
-func (p *codeStudioSSHProcess) Stderr() io.Reader           { return p.stderr }
-func (p *codeStudioSSHProcess) Wait() error                 { <-p.done; return p.waitErr }
-func (p *codeStudioSSHProcess) Close() error {
-	_ = p.session.Signal(ssh.SIGKILL)
-	_ = p.session.Close()
-	p.release()
-	return nil
-}
+func (p codeStudioSSHProcess) Close() error { return p.end(ssh.SIGKILL) }
 
 func (b *codeStudioSSHBackend) StartProcess(ctx context.Context, argv []string, vcwd string) (codeStudioProcess, error) {
 	if len(argv) == 0 {
-		return nil, codeStudioBadRequest("command is required")
+		return nil, errCodeStudioNoCommand
 	}
 	cwd := b.root
 	if vcwd != "" {
@@ -846,36 +909,16 @@ func (b *codeStudioSSHBackend) StartProcess(ctx context.Context, argv []string, 
 		}
 		cwd = p
 	}
-	var proc *codeStudioSSHProcess
+	var proc codeStudioSSHProcess
 	err := b.pool.withConn(ctx, b.rec.DeviceID, codeStudioSSHRetrySessionOpen, func(c *codeStudioSSHConn) error {
-		release, err := c.acquireLong()
+		session, release, err := c.openLongSession(ctx)
 		if err != nil {
 			return err
 		}
-		session, err := c.client.NewSession()
-		if err != nil {
-			release()
-			return codeStudioSSHSessionOpenError{err}
-		}
-		fail := func(err error) error { _ = session.Close(); release(); return err }
-		stdin, err := session.StdinPipe()
-		if err != nil {
-			return fail(err)
-		}
-		stdout, err := session.StdoutPipe()
-		if err != nil {
-			return fail(err)
-		}
-		stderr, err := session.StderrPipe()
-		if err != nil {
-			return fail(err)
-		}
-		if err := session.Start(codeStudioSSHCommandLine("cd " + shellQuote(cwd) + " && exec " + codeStudioShellJoin(argv))); err != nil {
-			return fail(err)
-		}
-		proc = &codeStudioSSHProcess{session: session, stdin: stdin, stdout: stdout, stderr: stderr, release: release, done: make(chan struct{})}
-		go func() { proc.waitErr = session.Wait(); release(); close(proc.done) }()
-		return nil
+		command := codeStudioSSHCommandLine("cd " + shellQuote(cwd) + " && exec " + codeStudioShellJoin(argv))
+		pipes, err := startCodeStudioSSHPipes(ctx, c, session, release, false, command)
+		proc = codeStudioSSHProcess{pipes}
+		return err
 	})
 	if err != nil {
 		return nil, err

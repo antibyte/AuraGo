@@ -4,6 +4,7 @@ import (
 	"archive/tar"
 	"archive/zip"
 	"compress/gzip"
+	"context"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -44,7 +45,7 @@ func TestExecuteArchiveExtractZipBasic(t *testing.T) {
 	zw.Close()
 	f.Close()
 
-	raw := ExecuteArchive(workdir, "extract", "test.zip", "extracted", "", "")
+	raw := ExecuteArchive(context.Background(), workdir, "extract", "test.zip", "extracted", "", "")
 	var result archiveResult
 	if err := json.Unmarshal([]byte(raw), &result); err != nil {
 		t.Fatalf("unmarshal result: %v", err)
@@ -80,7 +81,7 @@ func TestExecuteArchiveExtractTarGzBasic(t *testing.T) {
 	tw.Close()
 	gzw.Close()
 
-	raw := ExecuteArchive(workdir, "extract", "test.tar.gz", "extracted", "", "")
+	raw := ExecuteArchive(context.Background(), workdir, "extract", "test.tar.gz", "extracted", "", "")
 	var result archiveResult
 	if err := json.Unmarshal([]byte(raw), &result); err != nil {
 		t.Fatalf("unmarshal result: %v", err)
@@ -137,7 +138,7 @@ func TestExecuteArchiveListZip(t *testing.T) {
 	zw.Close()
 	f.Close()
 
-	raw := ExecuteArchive(workdir, "list", "list.zip", "", "", "")
+	raw := ExecuteArchive(context.Background(), workdir, "list", "list.zip", "", "", "")
 	var result archiveResult
 	if err := json.Unmarshal([]byte(raw), &result); err != nil {
 		t.Fatalf("unmarshal result: %v", err)
@@ -174,7 +175,7 @@ func TestExecuteArchiveListTarGz(t *testing.T) {
 	tw.Close()
 	gzw.Close()
 
-	raw := ExecuteArchive(workdir, "list", "list.tar.gz", "", "", "")
+	raw := ExecuteArchive(context.Background(), workdir, "list", "list.tar.gz", "", "", "")
 	var result archiveResult
 	if err := json.Unmarshal([]byte(raw), &result); err != nil {
 		t.Fatalf("unmarshal result: %v", err)
@@ -207,7 +208,7 @@ func TestExecuteArchiveExtractZipRejectsPathTraversal(t *testing.T) {
 	zw.Close()
 	f.Close()
 
-	raw := ExecuteArchive(workdir, "extract", "traversal.zip", "extracted", "", "")
+	raw := ExecuteArchive(context.Background(), workdir, "extract", "traversal.zip", "extracted", "", "")
 	var result archiveResult
 	if err := json.Unmarshal([]byte(raw), &result); err != nil {
 		t.Fatalf("unmarshal result: %v", err)
@@ -240,7 +241,7 @@ func TestExecuteArchiveExtractTarGzRejectsSymlinks(t *testing.T) {
 	tw.Close()
 	gzw.Close()
 
-	raw := ExecuteArchive(workdir, "extract", "symlink.tar.gz", "extracted", "", "")
+	raw := ExecuteArchive(context.Background(), workdir, "extract", "symlink.tar.gz", "extracted", "", "")
 	var result archiveResult
 	if err := json.Unmarshal([]byte(raw), &result); err != nil {
 		t.Fatalf("unmarshal result: %v", err)
@@ -263,7 +264,7 @@ func TestExecuteArchiveCreateZip(t *testing.T) {
 	os.WriteFile(filepath.Join(srcDir, "file1.txt"), []byte("content1"), 0644)
 	os.WriteFile(filepath.Join(srcDir, "file2.txt"), []byte("content2"), 0644)
 
-	raw := ExecuteArchive(workdir, "create", archivePath, srcDir, "", "zip")
+	raw := ExecuteArchive(context.Background(), workdir, "create", archivePath, srcDir, "", "zip")
 	var result archiveResult
 	if err := json.Unmarshal([]byte(raw), &result); err != nil {
 		t.Fatalf("unmarshal result: %v", err)
@@ -285,7 +286,7 @@ func TestExecuteArchiveCreateTarGz(t *testing.T) {
 	os.MkdirAll(srcDir, 0755)
 	os.WriteFile(filepath.Join(srcDir, "file1.txt"), []byte("content1"), 0644)
 
-	raw := ExecuteArchive(workdir, "create", archivePath, srcDir, "", "tar.gz")
+	raw := ExecuteArchive(context.Background(), workdir, "create", archivePath, srcDir, "", "tar.gz")
 	var result archiveResult
 	if err := json.Unmarshal([]byte(raw), &result); err != nil {
 		t.Fatalf("unmarshal result: %v", err)
@@ -300,7 +301,7 @@ func TestExecuteArchiveCreateTarGz(t *testing.T) {
 
 func TestExecuteArchiveInvalidOperation(t *testing.T) {
 	workdir := t.TempDir()
-	raw := ExecuteArchive(workdir, "invalid", "test.zip", "", "", "")
+	raw := ExecuteArchive(context.Background(), workdir, "invalid", "test.zip", "", "", "")
 	var result archiveResult
 	if err := json.Unmarshal([]byte(raw), &result); err != nil {
 		t.Fatalf("unmarshal result: %v", err)
@@ -312,7 +313,7 @@ func TestExecuteArchiveInvalidOperation(t *testing.T) {
 
 func TestExecuteArchiveMissingArchivePath(t *testing.T) {
 	workdir := t.TempDir()
-	raw := ExecuteArchive(workdir, "extract", "", "", "", "")
+	raw := ExecuteArchive(context.Background(), workdir, "extract", "", "", "", "")
 	var result archiveResult
 	if err := json.Unmarshal([]byte(raw), &result); err != nil {
 		t.Fatalf("unmarshal result: %v", err)
@@ -344,7 +345,7 @@ func TestExecuteArchiveZipRejectsSymlinks(t *testing.T) {
 	zw.Close()
 	f.Close()
 
-	raw := ExecuteArchive(workdir, "extract", "zip_symlink.zip", "extracted", "", "")
+	raw := ExecuteArchive(context.Background(), workdir, "extract", "zip_symlink.zip", "extracted", "", "")
 	var result archiveResult
 	if err := json.Unmarshal([]byte(raw), &result); err != nil {
 		t.Fatalf("unmarshal result: %v", err)

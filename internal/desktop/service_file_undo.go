@@ -211,6 +211,11 @@ func (s *Service) MovePathWithReceipt(ctx context.Context, oldPath, newPath, sou
 			}
 		}()
 	}
+	observed, err := s.observe(ctx, source, Mutation{Kind: MutationMove, Path: fromRel, NewPath: toRel})
+	if err != nil {
+		return "", "", err
+	}
+	defer observed()
 	if receiptEligible {
 		err = moveDesktopPathRootNoReplace(ctx, rootAbs, from, to, identity)
 	} else if freeDestination && sourceInfo.Mode()&os.ModeSymlink != 0 {
@@ -311,6 +316,11 @@ func (s *Service) undoWorkspaceReceiptLocked(ctx context.Context, token string, 
 	if err != nil {
 		return FileUndoMove{}, err
 	}
+	observed, err := s.observe(ctx, SourceUser, Mutation{Kind: MutationMove, Path: receipt.path, NewPath: receipt.from})
+	if err != nil {
+		return FileUndoMove{}, err
+	}
+	defer observed()
 	err = moveDesktopPathRootNoReplace(ctx, root, current, target, receipt.identity)
 	from, currentPath := receipt.from, receipt.path
 	if err != nil {
@@ -373,21 +383,15 @@ func pinWorkspaceIdentity(rootPath, relative string) (*os.File, error) {
 	if info.Mode()&os.ModeSymlink != 0 || (!info.IsDir() && !info.Mode().IsRegular()) {
 		return nil, fmt.Errorf("file undo cannot pin links or special files")
 	}
-	file, err := root.Open(filepath.FromSlash(relative))
-	if err != nil {
-		return nil, err
-	}
-	openedInfo, err := file.Stat()
-	if err != nil || !os.SameFile(info, openedInfo) {
-		_ = file.Close()
-		if err != nil {
-			return nil, err
-		}
+	file, err := openInRoot(root, filepath.FromSlash(relative), info.IsDir())
+	if errors.Is(err, errNotRegularFile) || errors.Is(err, errFileChanged) {
 		return nil, ErrFileUndoUnavailable
 	}
-	return file, nil
+	return file, err
 }
 
+// workspacePathHasIdentity opens nothing. The pinned file is held open, so its number belongs
+// to no other file, and a pipe that a program has put there cannot keep the desktop waiting.
 func workspacePathHasIdentity(rootPath, relative string, identity *os.File) bool {
 	if identity == nil || strings.TrimSpace(relative) == "" {
 		return false
@@ -401,15 +405,6 @@ func workspacePathHasIdentity(rootPath, relative string, identity *os.File) bool
 	if err != nil || info.Mode()&os.ModeSymlink != 0 {
 		return false
 	}
-	file, err := root.Open(filepath.FromSlash(relative))
-	if err != nil {
-		return false
-	}
-	defer file.Close()
-	openedInfo, err := file.Stat()
-	if err != nil {
-		return false
-	}
 	pinnedInfo, err := identity.Stat()
-	return err == nil && os.SameFile(openedInfo, pinnedInfo)
+	return err == nil && os.SameFile(info, pinnedInfo)
 }

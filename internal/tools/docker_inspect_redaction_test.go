@@ -35,7 +35,7 @@ func TestDockerInspectRedactsCmdLabelsAndEnvURLCredentials(t *testing.T) {
 	}
 }
 
-const dockerInspectMountsFixture = `{"Id":"db","Name":"/db","Mounts":[` +
+const dockerInspectMountsFixture = `{"Id":"db","Name":"/db","Image":"sha256:img1","Mounts":[` +
 	`{"Type":"bind","Source":"/srv/secret-dir","Destination":"/data","Mode":"ro","RW":false,"Propagation":"rprivate"},` +
 	`{"Type":"volume","Name":"pgdata","Source":"/var/lib/docker/volumes/pgdata/_data","Destination":"/var/lib/postgresql/data","Driver":"local","Mode":"z","RW":true},` +
 	`"not-a-map"],"Config":{"Image":"postgres:16","Env":[` +
@@ -53,7 +53,7 @@ func TestDockerInspectRedactsShortPasswordNamesAndBindSources(t *testing.T) {
 	})
 	out := DockerInspectContainer(DockerConfig{Host: host}, "db")
 
-	for _, leaked := range []string{"hunter2", "REDIS_REQUIREPASS=x", "passwd-secret", "pwd-secret", "phrase-secret", "cred-secret", "masterauth-secret", "bare-secret", "/srv/secret-dir", "rprivate",
+	for _, leaked := range []string{"hunter2", "REDIS_REQUIREPASS=x", "passwd-secret", "pwd-secret", "phrase-secret", "cred-secret", "masterauth-secret", "bare-secret", "/srv/secret-dir", "rprivate", "sha256:img1",
 		"paperless-value", "authentik-value", "django-value", "encryption-value", "n8n-value", "laravel-value", "rails-value", "DB_PWD=x", "not-a-map"} {
 		if strings.Contains(out, leaked) {
 			t.Fatalf("docker inspect leaked %q: %s", leaked, out)
@@ -115,8 +115,8 @@ func TestDockerInspectWithMountSourcesKeepsBindPathsForHostChecks(t *testing.T) 
 		_, _ = w.Write([]byte(dockerInspectMountsFixture))
 	})
 	out := DockerInspectContainerWithMountSources(DockerConfig{Host: host}, "db")
-	if !strings.Contains(out, `"source":"/srv/secret-dir"`) {
-		t.Fatalf("host-check inspect lost the bind source: %s", out)
+	if !strings.Contains(out, `"source":"/srv/secret-dir"`) || !strings.Contains(out, `"image_id":"sha256:img1"`) {
+		t.Fatalf("host-check inspect lost the bind source or the image: %s", out)
 	}
 	if strings.Contains(out, "hunter2") || strings.Contains(out, "masterauth-secret") {
 		t.Fatalf("host-check inspect leaked environment secrets: %s", out)

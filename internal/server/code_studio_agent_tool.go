@@ -6,6 +6,9 @@ import (
 	"strings"
 	"time"
 
+	"aurago/internal/codehistory"
+	"aurago/internal/desktop"
+	"aurago/internal/fileutil"
 	"aurago/internal/tools"
 )
 
@@ -42,7 +45,7 @@ func (p codeStudioAgentWorkspaces) Workspace(ctx context.Context, id string) (to
 	if info.Kind != codeStudioWorkspaceKindSSH {
 		return nil, tools.ErrCodeStudioWorkspaceLocal
 	}
-	return codeStudioAgentWorkspace{backend: backend, info: info}, nil
+	return codeStudioAgentWorkspace{backend: backend, info: info, handlers: h}, nil
 }
 
 // Changed feeds the workspace change hook: the preview version and anything
@@ -66,8 +69,9 @@ func (p codeStudioAgentWorkspaces) Limits() tools.CodeStudioWorkspaceLimits {
 // codeStudioAgentWorkspace adapts one backend. Every path is sanitised again
 // here; the backend's own confinement stays the guard behind it.
 type codeStudioAgentWorkspace struct {
-	backend codeStudioBackend
-	info    codeStudioWorkspaceInfo
+	backend  codeStudioBackend
+	info     codeStudioWorkspaceInfo
+	handlers codeStudioHandlers // for the local history
 }
 
 func (w codeStudioAgentWorkspace) Info() tools.CodeStudioWorkspaceInfo {
@@ -95,7 +99,14 @@ func (w codeStudioAgentWorkspace) Read(ctx context.Context, vpath string, max in
 	if err != nil {
 		return nil, err
 	}
-	return w.backend.Read(ctx, clean, max)
+	content, err := w.backend.Read(ctx, clean, max)
+	if err != nil {
+		return nil, err
+	}
+	if err := w.checkRead(ctx, clean, content); err != nil {
+		return nil, err
+	}
+	return content, nil
 }
 
 func (w codeStudioAgentWorkspace) Write(ctx context.Context, vpath string, content []byte) error {
@@ -106,26 +117,60 @@ func (w codeStudioAgentWorkspace) Write(ctx context.Context, vpath string, conte
 	if clean == codeStudioWorkspaceRoot {
 		return errors.New("cannot write the workspace root")
 	}
-	return w.backend.Write(ctx, clean, content, false)
+	if desktop.IsReadOnly(ctx) {
+		return desktop.ErrReadOnlyContext
+	}
+	if fileutil.InGitFolder(clean) {
+		return desktop.ErrAgentGitFolder
+	}
+	if err := w.checkReplace(ctx, clean); err != nil {
+		return err
+	}
+	ctx = context.WithValue(ctx, codeStudioAgentWriteKey{}, true)
+	if turn := codeStudioTurnFrom(ctx); turn != nil {
+		return turn.write(ctx, w.backend, clean, content)
+	}
+	w.handlers.keepCodeStudioFile(ctx, w.backend, clean)
+	if err := w.backend.Write(ctx, clean, content, false); err != nil {
+		return err
+	}
+	w.handlers.recordCodeStudioFile(ctx, w.info.ID, codehistory.NewVersion{Path: clean, Content: content, Source: codehistory.SourceAgent}, codeStudioHistorySaveWait)
+	return nil
 }
 
-func (w codeStudioAgentWorkspace) Search(ctx context.Context, opts tools.CodeStudioWorkspaceSearch) ([]tools.CodeStudioWorkspaceMatch, bool, error) {
+// isCodeStudioAgentWrite reports whether the agent writes, and not the user in the editor.
+func isCodeStudioAgentWrite(ctx context.Context) bool {
+	return ctx.Value(codeStudioAgentWriteKey{}) != nil
+}
+
+type codeStudioAgentWriteKey struct{}
+
+func (w codeStudioAgentWorkspace) Search(ctx context.Context, opts tools.CodeStudioWorkspaceSearch) (tools.CodeStudioWorkspaceFound, error) {
+	var found tools.CodeStudioWorkspaceFound
 	clean, err := sanitizeCodeStudioPath(opts.Path)
 	if err != nil {
-		return nil, false, err
+		return found, err
 	}
-	results, truncated, err := w.backend.Search(ctx, codeStudioSearchOptions{
+	scope, err := w.secretScope(ctx, clean)
+	if err != nil {
+		return found, err
+	}
+	options := codeStudioSearchOptions{
 		Query: opts.Query, Path: clean, CaseSensitive: opts.CaseSensitive, Regex: opts.Regex,
 		WholeWord: opts.WholeWord, Include: opts.Include, Exclude: opts.Exclude,
-	})
+	}
+	results, truncated, err := w.backend.Search(ctx, options)
 	if err != nil {
-		return nil, false, err
+		return found, err
 	}
-	out := make([]tools.CodeStudioWorkspaceMatch, 0, len(results))
+	found.Truncated = truncated
 	for _, r := range results {
-		out = append(out, tools.CodeStudioWorkspaceMatch{Path: r.Path, Line: r.Line, Preview: r.Preview})
+		found.Matches = append(found.Matches, tools.CodeStudioWorkspaceMatch{Path: r.Path, Line: r.Line, Preview: r.Preview})
 	}
-	return out, truncated, nil
+	if err := w.withoutSecrets(ctx, scope, options, &found); err != nil {
+		return tools.CodeStudioWorkspaceFound{}, err
+	}
+	return found, nil
 }
 
 func (w codeStudioAgentWorkspace) Exec(ctx context.Context, command, vcwd string, timeout time.Duration) (tools.CodeStudioWorkspaceExecResult, error) {
@@ -133,7 +178,16 @@ func (w codeStudioAgentWorkspace) Exec(ctx context.Context, command, vcwd string
 	if err != nil {
 		return tools.CodeStudioWorkspaceExecResult{}, err
 	}
-	result, err := w.backend.Exec(ctx, []string{"/bin/sh", "-c", command}, clean, nil, timeout)
+	if desktop.IsReadOnly(ctx) {
+		return tools.CodeStudioWorkspaceExecResult{}, desktop.ErrReadOnlyContext
+	}
+	argv := []string{"/bin/sh", "-c", command}
+	var result codeStudioExecResult
+	if turn := codeStudioTurnFrom(ctx); turn != nil {
+		result, err = turn.exec(ctx, w.backend, argv, clean, timeout)
+	} else {
+		result, err = w.backend.Exec(ctx, argv, clean, nil, timeout)
+	}
 	if err != nil {
 		return tools.CodeStudioWorkspaceExecResult{}, err
 	}

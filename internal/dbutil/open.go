@@ -33,7 +33,7 @@ func Open(dbPath string, opts ...Option) (*sql.DB, error) {
 
 	db, err := openAndConfigure(dbPath, cfg)
 	if err != nil {
-		if !cfg.corruptionRecovery || !isCorruption(err) {
+		if !cfg.corruptionRecovery || !isCorruption(err) && !(cfg.ownedFile && sqliteCode(err) == sqliteNotADatabase) {
 			return nil, err
 		}
 		// PRAGMA or integrity check failure — attempt recovery.
@@ -41,7 +41,7 @@ func Open(dbPath string, opts ...Option) (*sql.DB, error) {
 			cfg.recoveryLogger.Error("SQLite open failed, attempting corruption recovery",
 				"path", dbPath, "error", err)
 		}
-		if recErr := recoverCorruptDB(dbPath, cfg.recoveryLogger); recErr != nil {
+		if recErr := recoverCorruptDB(dbPath, cfg.recoveryLogger, cfg.companions...); recErr != nil {
 			return nil, fmt.Errorf("%w (recovery also failed: %v)", err, recErr)
 		}
 		// Retry after recovery.
@@ -176,16 +176,29 @@ func runIntegrityCheck(db *sql.DB) (bool, error) {
 	return result != "ok", nil
 }
 
-// recoverCorruptDB handles proven corruption by quarantining original files
-// and allowing a fresh database to be created.
 var errIntegrityCorrupt = errors.New("database integrity check failed")
 
-func isCorruption(err error) bool {
+const (
+	sqliteCorrupt      = 11
+	sqliteNotADatabase = 26
+)
+
+// sqliteCode returns the primary result code of a SQLite error, 0 for any other error.
+func sqliteCode(err error) int {
 	var sqliteErr interface{ Code() int }
-	return errors.Is(err, errIntegrityCorrupt) || (errors.As(err, &sqliteErr) && sqliteErr.Code()&255 == 11)
+	if !errors.As(err, &sqliteErr) {
+		return 0
+	}
+	return sqliteErr.Code() & 255
 }
 
-func recoverCorruptDB(dbPath string, logger *slog.Logger) error {
+func isCorruption(err error) bool {
+	return errors.Is(err, errIntegrityCorrupt) || sqliteCode(err) == sqliteCorrupt
+}
+
+// recoverCorruptDB handles proven corruption by quarantining original files
+// and allowing a fresh database to be created.
+func recoverCorruptDB(dbPath string, logger *slog.Logger, companions ...string) error {
 	if logger != nil {
 		logger.Error("SQLite database is corrupted, attempting recovery",
 			"path", dbPath)
@@ -196,6 +209,15 @@ func recoverCorruptDB(dbPath string, logger *slog.Logger) error {
 		return fmt.Errorf("cannot quarantine a nonliteral database path")
 	}
 	var sources []string
+	for _, name := range companions {
+		src := filepath.Join(filepath.Dir(dbPath), name)
+		if _, err := os.Lstat(src); errors.Is(err, os.ErrNotExist) {
+			continue
+		} else if err != nil {
+			return fmt.Errorf("inspect recovery source: %w", err)
+		}
+		sources = append(sources, src)
+	}
 	for _, suffix := range []string{"-wal", "-shm", "-journal", ""} {
 		src := dbPath + suffix
 		info, err := os.Lstat(src)

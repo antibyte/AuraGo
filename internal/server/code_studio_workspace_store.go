@@ -27,6 +27,7 @@ type codeStudioWorkspaceStore struct {
 
 var codeStudioWorkspaceSchemas sync.Map // *sql.DB -> struct{}
 
+// A copy has a row until its hidden folder is gone, see codeStudioCopies.
 const codeStudioWorkspaceSchema = `CREATE TABLE IF NOT EXISTS code_studio_workspaces (
 	id TEXT PRIMARY KEY,
 	device_id TEXT NOT NULL,
@@ -35,15 +36,23 @@ const codeStudioWorkspaceSchema = `CREATE TABLE IF NOT EXISTS code_studio_worksp
 	capabilities TEXT NOT NULL DEFAULT '',
 	created_at TEXT NOT NULL,
 	last_used_at TEXT NOT NULL,
-	UNIQUE(device_id, root))`
+	UNIQUE(device_id, root));
+CREATE TABLE IF NOT EXISTS code_studio_copies (
+	program TEXT PRIMARY KEY,
+	workspace TEXT NOT NULL,
+	place TEXT NOT NULL,
+	folder TEXT NOT NULL,
+	created_at TEXT NOT NULL)`
 
 func openCodeStudioWorkspaceStore(ctx context.Context, db *sql.DB) (*codeStudioWorkspaceStore, error) {
 	if db == nil {
 		return nil, errors.New("desktop database is not available")
 	}
 	if _, done := codeStudioWorkspaceSchemas.Load(db); !done {
-		if _, err := db.ExecContext(ctx, codeStudioWorkspaceSchema); err != nil {
-			return nil, fmt.Errorf("create code studio workspace table: %w", err)
+		for _, schema := range []string{codeStudioWorkspaceSchema, codeStudioGitConsentSchema} {
+			if _, err := db.ExecContext(ctx, schema); err != nil {
+				return nil, fmt.Errorf("create code studio workspace table: %w", err)
+			}
 		}
 		codeStudioWorkspaceSchemas.Store(db, struct{}{})
 	}
@@ -150,7 +159,8 @@ func (s *codeStudioWorkspaceStore) Delete(ctx context.Context, id string) error 
 	if n, _ := res.RowsAffected(); n == 0 {
 		return errCodeStudioWorkspaceRecordNotFound
 	}
-	return nil
+	_, err = s.db.ExecContext(ctx, `DELETE FROM code_studio_git_programs WHERE workspace = ?`, id)
+	return err
 }
 
 func (s *codeStudioWorkspaceStore) CountDevice(ctx context.Context, deviceID string) (int, error) {

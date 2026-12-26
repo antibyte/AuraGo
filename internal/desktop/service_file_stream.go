@@ -51,7 +51,7 @@ func (s *Service) WriteFileStreamConditional(ctx context.Context, rawPath string
 		return FileEntry{}, fmt.Errorf("open desktop root: %w", err)
 	}
 	defer root.Close()
-	if err := root.MkdirAll(filepath.Dir(rel), 0700); err != nil {
+	if err := s.createParent(ctx, source, root, filepath.Dir(rel)); err != nil {
 		return FileEntry{}, fmt.Errorf("create desktop stream directory: %w", err)
 	}
 	temp := filepath.Join(filepath.Dir(rel), ".aurago-write-"+rand.Text())
@@ -102,6 +102,11 @@ func (s *Service) WriteFileStreamConditional(ctx context.Context, rawPath string
 	} else if state.Exists {
 		return FileEntry{}, &PathConflict{Path: s.relativePath(path), Directory: state.Entry.Type == "directory"}
 	}
+	observed, err := s.observe(ctx, source, Mutation{Kind: MutationWrite, Path: s.relativePath(path)})
+	if err != nil {
+		return FileEntry{}, err
+	}
+	defer observed()
 	if err := fileutil.RenameRootContext(ctx, root, temp, rel); err != nil {
 		return FileEntry{}, fmt.Errorf("publish desktop stream: %w", err)
 	}
@@ -126,7 +131,7 @@ func (s *Service) streamFileState(ctx context.Context, root *os.Root, rel, path 
 	if info.Size() > maxBytes {
 		return FileWriteState{}, fmt.Errorf("desktop target exceeds size budget")
 	}
-	in, err := root.Open(rel)
+	in, err := openInRoot(root, rel, false)
 	if err != nil {
 		return FileWriteState{}, fmt.Errorf("open desktop target: %w", err)
 	}

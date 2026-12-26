@@ -1,6 +1,7 @@
 package tools
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -34,6 +35,11 @@ type FileEditorResult struct {
 
 // ExecuteFileEditor handles precise file editing operations, sandboxed to workspaceDir.
 func ExecuteFileEditor(operation, filePath, old, new_, marker, content string, startLine, endLine, lineCount int, workspaceDir string) string {
+	return ExecuteFileEditorContext(context.Background(), operation, filePath, old, new_, marker, content, startLine, endLine, lineCount, workspaceDir)
+}
+
+// ExecuteFileEditorContext leaves the closed folder of ctx out when a pattern names many files.
+func ExecuteFileEditorContext(ctx context.Context, operation, filePath, old, new_, marker, content string, startLine, endLine, lineCount int, workspaceDir string) string {
 	encode := func(r FileEditorResult) string {
 		b, _ := json.Marshal(r)
 		return string(b)
@@ -50,7 +56,7 @@ func ExecuteFileEditor(operation, filePath, old, new_, marker, content string, s
 	// str_replace_glob uses filePath as a glob pattern — secureResolve rejects wildcards on Windows.
 	// The function performs its own workspace-boundary check for each matched file.
 	if operation == "str_replace_glob" {
-		return fileStrReplaceGlob(workspaceDir, filePath, old, new_, encode)
+		return fileStrReplaceGlob(ClosedFolderFrom(ctx), workspaceDir, filePath, old, new_, encode)
 	}
 
 	resolved, err := secureResolve(workspaceDir, filePath)
@@ -91,7 +97,7 @@ func ExecuteFileEditor(operation, filePath, old, new_, marker, content string, s
 
 // writeFileAtomic writes data to a file atomically using a temporary file and rename.
 func writeFileAtomic(path string, data []byte) error {
-	if err := requireUnprotectedNotesPath(path, true); err != nil {
+	if err := requireChangeablePath(path); err != nil {
 		return err
 	}
 	return rootedToolWriteFileAtomic(path, data)
@@ -133,7 +139,7 @@ func fileStrReplaceRegex(resolved, pattern, replacement string, encode func(File
 
 // fileStrReplaceGlob applies str_replace_all across all files matching a glob pattern.
 // 'filePath' is interpreted as a glob (e.g. "src/**/*.ts"). 'old' and 'new' are literal strings.
-func fileStrReplaceGlob(workspaceDir, globPattern, old, new_ string, encode func(FileEditorResult) string) string {
+func fileStrReplaceGlob(closed *ClosedFolderCheck, workspaceDir, globPattern, old, new_ string, encode func(FileEditorResult) string) string {
 	if globPattern == "" {
 		return encode(FileEditorResult{Status: "error", Message: "'file_path' (glob pattern) is required for str_replace_glob"})
 	}
@@ -172,6 +178,10 @@ func fileStrReplaceGlob(workspaceDir, globPattern, old, new_ string, encode func
 		rel, relErr := filepath.Rel(absWorkspace, absPath)
 		if relErr != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(os.PathSeparator)) {
 			skipped = append(skipped, filepath.Base(path)+" (outside workspace)")
+			continue
+		}
+		if closed.Holds(absPath) {
+			skipped = append(skipped, filepath.Base(path)+" (not available to this tool during this request)")
 			continue
 		}
 

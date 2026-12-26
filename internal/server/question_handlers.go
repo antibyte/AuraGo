@@ -63,16 +63,16 @@ func handleQuestionResponse(s *Server) http.HandlerFunc {
 // questionModalAnswerSource labels an answer posted to the question-response
 // route. The route is admin-only: the web chat calls it directly and the
 // desktop chat reaches it through the admin-scoped desktop integration proxy,
-// which rewrites the path, so the desktop chat's fixed session ID tells the two
-// apart. A loopback call with valid internal headers is labelled like the same
-// call on /v1/chat/completions.
+// which rewrites the path, so the session tells the two apart. A loopback call
+// with valid internal headers is labelled like the same call on
+// /v1/chat/completions.
 func questionModalAnswerSource(s *Server, r *http.Request, sessionID string) tools.QuestionSource {
 	if s != nil {
 		if followUp, missionID, ok := validateInternalChatHeaders(r, s); ok && (followUp || missionID != "") {
 			return chatCompletionQuestionAnswerSource(followUp, missionID)
 		}
 	}
-	if sessionID == desktopChatSessionID {
+	if isDesktopChatSession(sessionID) {
 		return tools.QuestionSourceDesktop
 	}
 	return tools.QuestionSourceWeb

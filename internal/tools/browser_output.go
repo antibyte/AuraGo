@@ -23,7 +23,7 @@ func browserOutputRoot(ctx context.Context, workspaceDir, outputDir string) (*os
 	if err != nil {
 		return nil, "", err
 	}
-	if err := requireUnprotectedNotesPath(resolved, true); err != nil {
+	if err := requireChangeablePath(resolved); err != nil {
 		return nil, "", err
 	}
 	_, jail := filesystemRoots(workspaceDir)

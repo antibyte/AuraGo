@@ -616,13 +616,15 @@ func handleBackupCreate(s *Server) http.HandlerFunc {
 			}
 			added := 0
 			skipWhatsAppStore := whatsAppStoreSkipper(s.Cfg.Directories.DataDir)
+			skipCodeStudioHistory := backupDirSkipper(codeStudioHistoryDir(s.Cfg.Directories.DataDir))
 			err = filepath.Walk(dirPath, func(path string, info os.FileInfo, err error) error {
 				if err != nil {
 					return fmt.Errorf("walk %s: %w", path, err)
 				}
 				// The linked-device keys never enter a backup, however a
-				// configured directory reaches them.
-				if skipWhatsAppStore(path, info) {
+				// configured directory reaches them. Neither does the local history
+				// of Code Studio: checkpoints may hold secrets of a project.
+				if skipWhatsAppStore(path, info) || skipCodeStudioHistory(path, info) {
 					if info.IsDir() {
 						return filepath.SkipDir
 					}

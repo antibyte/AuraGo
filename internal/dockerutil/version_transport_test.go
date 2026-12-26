@@ -49,6 +49,31 @@ func TestVersionTransportNegotiatesBeforeMutations(t *testing.T) {
 	}
 }
 
+func TestVersionTransportProbesABusyEngineOnceMore(t *testing.T) {
+	for refusals, wantProbes := range []int32{1, 2, 2} {
+		var probes, calls atomic.Int32
+		s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path != "/version" {
+				calls.Add(1)
+				return
+			}
+			if int(probes.Add(1)) <= refusals {
+				w.WriteHeader(http.StatusInternalServerError)
+				return
+			}
+			fmt.Fprint(w, `{"ApiVersion":"1.45","MinAPIVersion":"1.24"}`)
+		}))
+		client := NewClient("tcp://"+strings.TrimPrefix(s.URL, "http://"), 3*time.Second)
+		_, err := client.DoJSON(context.Background(), "POST", "/containers/create", map[string]string{"Image": "fixture"}, nil)
+		client.CloseIdleConnections()
+		s.Close()
+		answered := refusals < 2
+		if (err == nil) != answered || probes.Load() != wantProbes || (calls.Load() == 1) != answered {
+			t.Errorf("%d refusals: probes=%d calls=%d err=%v", refusals, probes.Load(), calls.Load(), err)
+		}
+	}
+}
+
 func TestVersionTransportCancellationDoesNotCacheFailure(t *testing.T) {
 	var count atomic.Int32
 	firstProbe := make(chan struct{})
