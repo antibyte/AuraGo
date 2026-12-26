@@ -137,6 +137,7 @@
         // They wait from now on, so the click is seen at once.
         const records = wish.records = requests.map(({ owner, scope, name }) => newTestRecord(book, owner, scope, { name, isSave }));
         if (!isSave) book.turn += 1;    // What was chosen belongs to the results before.
+        records.forEach(record => { record.turn = book.turn; });
         showTests(book.id);
         // Behind the click: with thousands of tests the one is as much work as the other.
         if (reveal) runWithInstance(instance, () => setTimeout(bind(() => showView('test-results'))));

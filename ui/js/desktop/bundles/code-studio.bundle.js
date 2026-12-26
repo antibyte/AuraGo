@@ -77194,6 +77194,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         // They wait from now on, so the click is seen at once.
         const records = wish.records = requests.map(({ owner, scope, name }) => newTestRecord(book, owner, scope, { name, isSave }));
         if (!isSave) book.turn += 1;    // What was chosen belongs to the results before.
+        records.forEach(record => { record.turn = book.turn; });
         showTests(book.id);
         // Behind the click: with thousands of tests the one is as much work as the other.
         if (reveal) runWithInstance(instance, () => setTimeout(bind(() => showView('test-results'))));
@@ -78198,7 +78199,8 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     //   showTestResult(key, { focus })   opens it with this one: the key of a node or a notice of the model, or testRunKey(). As it
     //                                    was without a key. The keyboard stays where it is, unless focus says so
     //   testRunKey(record)               stands for the run itself, with its whole output
-    // Until somebody chooses something it follows the tests: the output while they run, then the first one that failed.
+    // Until somebody chooses something it follows the tests: the output while they run, then the first one of them that failed, else
+    // the run that ended last.
 
     function testRunKey({ key }) { return `${key}\nrun`; }
 
@@ -78224,11 +78226,12 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     function testResultItems() {
         const { model } = testBook();
         const { result } = testChoice();
+        // of: the run it belongs to.
         const items = shownTestRecords().flatMap(record => [
             { key: testRunKey(record), kind: 'run', record },
             ...model.notices(record.key).filter(notice => TEST_NOTICES.TROUBLE.includes(notice.code)).map(notice => ({ key: notice.key, kind: 'notice', notice, record: notice.run })),
             ...model.failed(record.key).map(node => ({ key: node.key, kind: 'test', node }))
-        ]);
+        ].map(item => ({ ...item, of: record })));
         // A test that was chosen stays, also when it has not failed.
         const chosen = result && !items.some(item => item.key === result) ? model.node(result) : null;
         return chosen && ['test', 'group'].includes(chosen.kind) ? [...items, { key: result, kind: 'test', node: chosen }] : items;
@@ -78239,7 +78242,9 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const { turn } = testBook();
         if (choice.turn !== turn) Object.assign(choice, { turn, result: choice.keeps || '', page: choice.keeps ? 'page' : 'list', keeps: '' });
         const running = items.find(item => item.kind === 'run' && !item.record.isOver && !item.record.isQuiet && !item.record.isSave);
-        return items.find(item => item.key === choice.result) || running || items.find(item => item.kind !== 'run' && !(item.notice && TEST_NOTICES.isSoft(item.notice))) || items[0] || null;
+        const outcome = some => some.find(item => item.kind !== 'run' && !(item.notice && TEST_NOTICES.isSoft(item.notice)))
+            || some.reduce((newest, item) => (!newest || item.of.order > newest.of.order ? item : newest), null);
+        return items.find(item => item.key === choice.result) || running || outcome(items.filter(item => item.of && item.of.turn === turn)) || outcome(items.filter(item => item.of)) || items[0] || null;
     }
 
     registerView({
