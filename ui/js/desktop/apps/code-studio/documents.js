@@ -155,7 +155,7 @@
         if (!isLiveInstance(target)) return false;
         // The desktop's session save passes skipSaveActions and writes the buffers as they are.
         const quiet = !!options && options.skipSaveActions === true;
-        const tabs = target.openTabs.filter(tab => tab.modified);
+        const tabs = target.openTabs.filter(tab => tab.modified || tab.pendingSave);
         const results = await Promise.all(tabs.map(tab => (quiet ? saveTab : saveForGood)(target, tab)));
         const left = tabs.filter((tab, index) => !results[index] && (tab.conflict || tab.saveError));
         if (left.length && !quiet && isLiveInstance(target)) runWithInstance(target, () => showUnsavedTabs(left));

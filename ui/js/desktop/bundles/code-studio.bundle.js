@@ -10155,7 +10155,7 @@
         if (!isLiveInstance(target)) return false;
         // The desktop's session save passes skipSaveActions and writes the buffers as they are.
         const quiet = !!options && options.skipSaveActions === true;
-        const tabs = target.openTabs.filter(tab => tab.modified);
+        const tabs = target.openTabs.filter(tab => tab.modified || tab.pendingSave);
         const results = await Promise.all(tabs.map(tab => (quiet ? saveTab : saveForGood)(target, tab)));
         const left = tabs.filter((tab, index) => !results[index] && (tab.conflict || tab.saveError));
         if (left.length && !quiet && isLiveInstance(target)) runWithInstance(target, () => showUnsavedTabs(left));
@@ -24288,7 +24288,7 @@
     function pasteReason() {
         if (!treeClipboard) return tr('codeStudio.nothingToPaste', 'Cut or copy something in the file tree first.');
         if (treeClipboard.workspaceId === state.workspaceId) return '';
-        return tr('codeStudio.pasteElsewhere', '{{names}} belongs to another workspace ({{workspace}}). Download it there and upload it here.', { names: fileNames(treeClipboard.entries, 1), workspace: treeClipboard.workspace });
+        return tr('codeStudio.pasteElsewhere', 'This comes from another workspace ({{workspace}}): {{names}}. Download it there and upload it here.', { names: fileNames(treeClipboard.entries, 1), workspace: treeClipboard.workspace });
     }
 
     async function pasteTreeFiles(folder) {
@@ -47282,7 +47282,7 @@
 
     function auraChipMark(mark) {
         return {
-            secret: tr('codeStudio.auraNotSent', 'its content is not sent'), cut: tr('codeStudio.auraCut', 'shortened'), name: tr('codeStudio.auraNameOnly', 'only the name'), out: tr('codeStudio.auraNoRoom', 'does not fit')
+            secret: tr('codeStudio.auraNotSent', 'its content is not sent'), cut: tr('codeStudio.auraCut', 'shortened'), name: tr('codeStudio.auraNameOnly', 'only the name'), out: tr('codeStudio.auraNoRoom', 'no longer fits')
         }[mark] || '';
     }
 
@@ -51080,7 +51080,7 @@
         ['terminal-rename', () => tr('codeStudio.terminalRename', 'Rename Terminal'), {
             icon: 'rename', words: ['rename terminal', 'name shell', 'terminal umbenennen', 'konsole benennen'],
             when: () => viewIsVisible('terminal') && !activeTerminalItem() && state.terminalSessions.length > 1,
-            why: () => tr('codeStudio.terminalOnlyOne', 'Names help from the second terminal on'), run: () => renameTerminal()
+            why: () => tr('codeStudio.terminalOnlyOne', 'Names are for two or more terminals'), run: () => renameTerminal()
         }],
         ['terminal-close', () => tr('codeStudio.terminalClose', 'Close Terminal'), {
             icon: 'close', words: ['kill terminal', 'close terminal', 'end shell', 'terminal schließen', 'konsole beenden'],
@@ -69991,7 +69991,7 @@ chmod +x "$file"
         return before.every(({ tab, path, saved }) => !tab.modified || (instance.openTabs.includes(tab) && tab.path === path && tab.saved !== saved && !tab.conflict && !tab.saveError));
     }
 
-    // The file is saved with its save actions, which may change the text that gets run.
+    // Everything that was typed is saved before, with the save actions: the program reads the other files too.
     async function runCurrentFile({ fresh = false, reveal = true } = {}) {
         const instance = state;
         const tab = activeTab();
@@ -70003,7 +70003,7 @@ chmod +x "$file"
         const ask = requestsOf(instance);
         const { path } = tab;
         return onceOnTheWay('file:' + path, async () => {
-            if ((tab.modified || tab.pendingSave) && !await saveForRun(instance, () => saveTabWithActions(instance, tab), [tab])) return null;
+            if (!await saveForRun(instance, saveAllFiles)) return null;
             // Which folder the file is run in depends on its project.
             await runWithInstance(instance, () => projectIsFound(path));
             if (!stillMayRun(instance, ask) || !instance.openTabs.includes(tab) || tab.path !== path) return null;
@@ -92989,7 +92989,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const { end } = program;
         const words = endedWell(program) && end.exitCode === 0 ? tr('codeStudio.debugOverCode', '{{name}} ended, code {{code}}', { name: program.label, code: 0 })
             : endedWell(program) || (end.kind === 'stopped' && !debugEndText(end)) ? tr('codeStudio.debugOver', '{{name}} ended', { name: program.label }) : `${program.label}: ${debugOverText(program, sheet)}`;
-        const over = { text: debugMark(words), tone: ['danger', 'warning'].includes(end.tone) ? end.tone : '' };
+        const over = { text: debugMark(words), short: shownName(program.label, 24), tone: ['danger', 'warning'].includes(end.tone) ? end.tone : '' };
         state.debugOver = over;
         renderStatus();
         setTimeout(bind(() => {
@@ -93001,7 +93001,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     registerStatusItem({
         id: 'debug-over', side: 'left', order: 36.1,
-        render: () => (state.debugOver && !debugIsOn() ? { icon: 'debug', text: state.debugOver.text, tone: state.debugOver.tone, title: tr('codeStudio.debugShow', 'Debug'), run: () => showDebug() } : null)
+        render: () => (state.debugOver && !debugIsOn() ? { icon: 'debug', text: state.debugOver.text, short: state.debugOver.short, tone: state.debugOver.tone, title: tr('codeStudio.debugShow', 'Debug'), run: () => showDebug() } : null)
     });
     registerStatusItem({
         id: 'debug-output', side: 'left', order: 36.2,
