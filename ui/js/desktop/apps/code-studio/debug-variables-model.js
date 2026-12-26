@@ -18,8 +18,9 @@
      partsOf(tree, node) -> { item, options } or null    what to ask for it; null when that is known without a question
      beginLoad(tree, node)          useParts(tree, node, items)     failLoad(tree, node, { why, text })     retryLoad(tree, node)
      setOpen(tree, node, open)      showMore(tree, node)     uncover(tree, node, on)
+     endTree(tree)                  nothing can be asked for any more: what was read stays, all else is only its text
      rowsOf(tree) -> [row]          { key, kind, node, level, size, place, parent, open, parts }, see there
-     shownOf(tree, node) -> { name, type, text, covered, secret }
+     shownOf(tree, node) -> { name, type, text, covered, secret }     typeBeside(item) -> its type, where the value does not say it
      node      { path, item, name, kind: 'scope', 'value' or 'group', changed, … }. The path is the same at every stop */
 (function (root, factory) {
     'use strict';
@@ -72,7 +73,8 @@
     const BETWEEN = /\s{0,4}(?::=|=>|:|=(?!=))\s{0,4}/y;
     const WORD = /[\p{L}_$][\p{L}\p{N}_$.-]*/uy;
     // In a text: password=x&…, {\"token\":\"x\"}, Authorization: Bearer x
-    const INSIDE = /(\\*["'])?([A-Za-z_$][\w$.-]*)(\\*["'])?(\s{0,4}(?::=|=>|[:=])\s{0,4})(\\*["'])?((?:Bearer|Basic|Digest|Token) +)?([^\s"'\\&;,<>{}[\]()]+)/g;
+    const INSIDE = /(?:\\*["'])?([A-Za-z_$][\w$.-]*)(?:\\*["'])?\s{0,4}(?::=|=>|[:=])\s{0,4}/g;
+    const HELD = /((?:\\*["'])?(?:(?:Bearer|Basic|Digest|Token) +)?)([^\s"'\\&;,<>{}[\]()]+)/y;
     const LOGIN = /(\b[a-z][a-z0-9+.-]{0,20}:\/\/[^\s:@/"'\\]{0,200}:)([^\s@/"'\\]+)(?=@)/gi;
     const LOOKS = new RegExp('\\b(?:(Bearer|Basic) +[\\w.~+/=-]{8,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_\\w{20,}|glpat-[\\w-]{16,}|sk-[\\w-]{20,}|xox[abeoprs]-[\\w-]{10,}'
         + '|AKIA[0-9A-Z]{16}|eyJ[\\w-]{8,}\\.[\\w-]{8,}(?:\\.[\\w-]+)?)', 'g');
@@ -81,11 +83,25 @@
     const KEY_LINES = /(-----BEGIN [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----)[\s\S]*?(?:-----END [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----|$)/g;
 
     function coverInside(text) {
-        return text.replace(PRIVATE_KEY, (all, head = '') => `${head} ${COVER}`.trim()).replace(LOGIN, `$1${COVER}`).replace(LOOKS, (all, scheme) => (scheme ? `${scheme} ${COVER}` : COVER))
-            .replace(INSIDE, (all, open = '', name, close = '', between, quote = '', scheme = '', value) => {
-                if (value.startsWith(COVER) || !isSecretWord(name) || hidesNothing(name, value)) return all;
-                return `${open}${name}${close}${between}${quote}${scheme}${COVER}`;
-            });
+        const plain = text.replace(PRIVATE_KEY, (all, head = '') => `${head} ${COVER}`.trim()).replace(LOGIN, `$1${COVER}`).replace(LOOKS, (all, scheme) => (scheme ? `${scheme} ${COVER}` : COVER));
+        return coverNamed(plain);
+    }
+
+    // "log in: password=x": what stands behind a harmless name can be the name of a secret, so the next look begins there.
+    function coverNamed(text) {
+        let covered = '';
+        let at = 0;
+        INSIDE.lastIndex = 0;
+        for (let found = INSIDE.exec(text); found; found = INSIDE.exec(text)) {
+            const [, name] = found;
+            if (!isSecretWord(name)) continue;
+            HELD.lastIndex = INSIDE.lastIndex;
+            const held = HELD.exec(text);
+            if (!held || held[2].startsWith(COVER) || hidesNothing(name, held[2])) continue;
+            covered += text.slice(at, INSIDE.lastIndex) + held[1] + COVER;
+            at = INSIDE.lastIndex = HELD.lastIndex;
+        }
+        return covered + text.slice(at);
     }
 
     // Behind the end of a text in quotation marks, which may be cut off.
@@ -95,6 +111,12 @@
             else if (text[at] === text[from]) return at + 1;
         }
         return text.length;
+    }
+
+    // The one in "can't log in" begins no quotation. In b'x' and f'x' of Python it does.
+    function isApostrophe(text, at) {
+        return text[at] === "'" && at > 0 && /^\p{L}/u.test(text.slice(at + 1, at + 3)) && /[\p{L}\p{N}]$/u.test(text.slice(Math.max(0, at - 2), at))
+            && !/(?:^|[^\p{L}\p{N}_])[bfru]{1,2}$/iu.test(text.slice(Math.max(0, at - 3), at));
     }
 
     // Behind a value that stands in a summary: at the comma or the bracket that ends it. A list of Delve has commas before it begins.
@@ -134,7 +156,7 @@
         let covered = '';
         let at = 0;
         while (at < text.length) {
-            const quoted = '"\'`'.includes(text[at]);
+            const quoted = '"\'`'.includes(text[at]) && !isApostrophe(text, at);
             WORD.lastIndex = at;
             const word = quoted ? null : WORD.exec(text);
             if (!quoted && !word) {
@@ -314,6 +336,12 @@
         else tree.wish.set(node.path, open);
     }
 
+    function endTree(tree) {
+        tree.nodes.forEach(node => {
+            if (!node.kids && node.item && node.item.ref > 0) Object.assign(node, { item: { ...node.item, ref: 0 }, ended: true });
+        });
+    }
+
     function toLoad(tree) {
         const found = [];
         const visit = path => {
@@ -455,6 +483,6 @@
 
     return {
         GROUP, PAGE, DEEP, COVER, isSecretName, coverText, coverOutput, coverValue, toneOf, newTree, beginStop, useRoots, useRoot, arrangeRoots, toLoad, partsOf, beginLoad, useParts, failLoad, retryLoad, setOpen, showMore,
-        uncover, shownOf, rowsOf
+        endTree, uncover, shownOf, typeBeside, rowsOf
     };
 });

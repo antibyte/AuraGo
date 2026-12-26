@@ -7875,8 +7875,239 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 .cs-debug-bar { position: absolute; background: var(--cs-raise); }
 
 /* ui/css/code-studio-debug-console.css */
-/* The debug console. Package D5. */
-.cs-debug-console { min-height: 0; color: var(--cs-text); }
+/* The debug console. Package D5. The rows of values in it are those of code-studio-debug.css. */
+
+.cs-debug-console {
+    --cs-console-line: 19px;
+    --cs-console-side: 16px;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    color: var(--cs-soft);
+    font: 400 12.5px/var(--cs-console-line) var(--cs-mono-font);
+}
+
+.cs-debug-console .cs-debug-console-none { display: grid; flex: 1; min-height: 0; overflow: auto; }
+
+/* As in a terminal the field stands below the last line, and at the bottom once there are more than fit. */
+.cs-debug-console-scroll { flex: 0 1 auto; min-height: 0; padding-top: 4px; overflow: auto; }
+.cs-debug-console:has(> .cs-debug-entry[hidden]) > .cs-debug-console-scroll { padding-bottom: 6px; }
+.desktop-body .cs-debug-console-scroll:focus-visible { outline: 2px solid var(--cs-focus); outline-offset: -2px; }
+.cs-debug-console-gone { margin: 0; padding: 0 var(--cs-console-side) 3px; color: var(--cs-muted); font: 400 var(--cs-ui-small)/1.45 var(--cs-ui-font); }
+
+/* ---- Lines ----------------------------------------------------------------------------------------------------------- */
+
+/* A block outside of the window is neither laid out nor painted. Until it is filled it keeps its place. */
+.cs-debug-block { --cs-lines: 0; content-visibility: auto; contain-intrinsic-block-size: auto calc(var(--cs-lines) * var(--cs-console-line)); }
+.cs-debug-block.is-last { content-visibility: visible; }
+.cs-debug-block.is-waiting { min-height: calc(var(--cs-lines) * var(--cs-console-line)); }
+
+.cs-debug-line {
+    --cs-depth: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 8px;
+    min-height: var(--cs-console-line);
+    padding: 0 var(--cs-console-side) 0 calc(var(--cs-console-side) + var(--cs-depth) * 14px);
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+    user-select: text;
+}
+.cs-debug-line.is-out:hover { background: var(--cs-hover); }
+.cs-debug-words { flex: 1 1 0; min-width: 0; }
+.cs-debug-line:is(.is-own, .is-start) > .cs-debug-words { flex: 0 1 auto; }
+
+.cs-debug-console.is-long .cs-debug-block { width: max-content; min-width: 100%; }
+.cs-debug-console.is-long .cs-debug-line { flex-wrap: nowrap; white-space: pre; }
+.cs-debug-console.is-long .cs-debug-words { flex: 1 0 auto; }
+.cs-debug-console.is-long .cs-debug-line:has(> .cs-debug-objects) { flex-wrap: wrap; }
+
+.cs-debug-line.is-stderr { color: var(--cs-danger-ink); }
+.cs-debug-line:is(.is-console, .is-own, .is-start, .is-muted) { color: var(--cs-muted); }
+.cs-debug-line:is(.is-important, .is-warning) { color: var(--cs-soft); }
+.cs-debug-line.is-danger { color: var(--cs-danger-ink); }
+.cs-debug-line.is-input { color: var(--cs-text); }
+.cs-debug-line.is-string { color: var(--cs-syn-string); }
+.cs-debug-line.is-number { color: var(--cs-syn-number); }
+.cs-debug-line.is-keyword { color: var(--cs-syn-keyword); }
+
+.cs-debug-line-icon { display: grid; flex: none; align-self: flex-start; place-items: center; height: var(--cs-console-line); margin-right: -2px; color: var(--cs-warning); }
+.cs-debug-prompt { flex: none; width: 1ch; color: var(--cs-info-ink); user-select: none; }
+
+/* What takes longer than a glance shows it where the arrow was. */
+.cs-debug-line.is-busy > .cs-debug-prompt { animation: cs-debug-busy 900ms 200ms ease-in-out infinite alternate; }
+@keyframes cs-debug-busy { to { opacity: 0.25; } }
+
+/* One run ends here and the next one begins. */
+.cs-debug-line.is-start { flex-wrap: nowrap; align-items: center; margin-top: 6px; padding-bottom: 2px; font: 400 var(--cs-ui-small)/var(--cs-console-line) var(--cs-ui-font); white-space: nowrap; }
+.cs-debug-line.is-start > .cs-debug-words { overflow: hidden; color: var(--cs-soft); text-overflow: ellipsis; }
+.cs-debug-line.is-start::after { content: ""; flex: 1; min-width: 12px; border-top: 1px solid var(--cs-line-2); }
+.cs-debug-start-time { flex: none; font-variant-numeric: tabular-nums; }
+.cs-debug-block:first-child > .cs-debug-line.is-start:first-child { margin-top: 0; }
+
+/* The colour of a link is that of its words: it may have several. */
+.cs-debug-line .cs-debug-place { flex: none; max-width: 40%; margin-left: auto; overflow: hidden; color: var(--cs-muted); text-overflow: ellipsis; white-space: nowrap; }
+.cs-debug-line a.cs-debug-place { text-decoration-color: transparent; }
+.cs-debug-line a.cs-debug-place:hover { color: var(--cs-info-ink); text-decoration-color: currentcolor; }
+
+.cs-debug-line-button {
+    flex: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--cs-info-ink);
+    font: inherit;
+    text-decoration: underline transparent;
+    text-underline-offset: 3px;
+    white-space: normal;
+    cursor: pointer;
+}
+.cs-debug-line-button:hover { text-decoration-color: currentcolor; }
+.desktop-body .cs-debug-line-button:focus-visible,
+.desktop-body .cs-debug-object:focus-visible { border-radius: 2px; outline: 2px solid var(--cs-focus); outline-offset: 0; }
+.cs-debug-cut { flex: 1 0 100%; color: var(--cs-muted); }
+
+/* ---- Objects ---- */
+
+.cs-debug-object { display: grid; flex: none; align-self: flex-start; place-items: center; width: 14px; height: var(--cs-console-line); margin: 0 -8px 0 -14px; padding: 0; border: 0; background: none; box-shadow: none; color: var(--cs-muted); cursor: pointer; }
+.cs-debug-object:hover { color: var(--cs-text); }
+.cs-debug-object > svg { transition: transform var(--cs-transition-fast); }
+.cs-debug-object[aria-expanded="true"] > svg { transform: rotate(90deg); }
+/* The arrow stands in the margin, and what is behind it below the words of the other lines. */
+.cs-debug-objects { flex: 1 1 100%; min-width: 0; margin-left: -18px; }
+.cs-debug-line.is-out > .cs-debug-objects { margin-left: -6px; }
+.cs-debug-console .cs-debug-tree.is-flat > .cs-row > .cs-debug-fold { display: grid; }
+/* It was typed in the line above. */
+.cs-debug-line.is-result .cs-debug-tree > [aria-level="1"] > .cs-debug-name { display: none; }
+.cs-debug-console .cs-debug-tree { --cs-debug-row: var(--cs-console-line); }
+.cs-debug-console .cs-debug-tree > .cs-row { font-size: 12.5px; white-space: nowrap; }
+
+/* ---- The sixteen colours of a program --------------------------------------------------------------------------------
+   Those of the theme, so that all of them can be read on its ground. As a ground each of them carries that of the console. */
+
+.cs-debug-console {
+    --cs-ansi-red: var(--cs-danger-ink);
+    --cs-ansi-green: var(--cs-success-ink);
+    --cs-ansi-yellow: var(--cs-warning-ink);
+    --cs-ansi-blue: var(--cs-info-ink);
+    --cs-ansi-magenta: color-mix(in srgb, var(--cs-danger-ink) 46%, var(--cs-info-ink));
+    --cs-ansi-cyan: var(--cs-syn-type);
+}
+.cs-debug-words .is-bold { font-weight: 700; }
+.cs-debug-words .is-faint { color: var(--cs-muted); }
+.cs-debug-words .is-color-0,
+.cs-debug-words .is-color-8 { color: var(--cs-muted); }
+.cs-debug-words .is-color-1 { color: var(--cs-ansi-red); }
+.cs-debug-words .is-color-2 { color: var(--cs-ansi-green); }
+.cs-debug-words .is-color-3 { color: var(--cs-ansi-yellow); }
+.cs-debug-words .is-color-4 { color: var(--cs-ansi-blue); }
+.cs-debug-words .is-color-5 { color: var(--cs-ansi-magenta); }
+.cs-debug-words .is-color-6 { color: var(--cs-ansi-cyan); }
+.cs-debug-words .is-color-7 { color: var(--cs-soft); }
+.cs-debug-words .is-color-9 { color: color-mix(in srgb, var(--cs-text) 25%, var(--cs-ansi-red)); }
+.cs-debug-words .is-color-10 { color: color-mix(in srgb, var(--cs-text) 25%, var(--cs-ansi-green)); }
+.cs-debug-words .is-color-11 { color: color-mix(in srgb, var(--cs-text) 25%, var(--cs-ansi-yellow)); }
+.cs-debug-words .is-color-12 { color: color-mix(in srgb, var(--cs-text) 25%, var(--cs-ansi-blue)); }
+.cs-debug-words .is-color-13 { color: color-mix(in srgb, var(--cs-text) 25%, var(--cs-ansi-magenta)); }
+.cs-debug-words .is-color-14 { color: color-mix(in srgb, var(--cs-text) 25%, var(--cs-ansi-cyan)); }
+.cs-debug-words .is-color-15 { color: var(--cs-text); }
+
+.cs-debug-words [class*="is-fill-"] { background: var(--cs-fill, var(--cs-soft)); color: var(--cs-isle); }
+.cs-debug-words .is-fill-1,
+.cs-debug-words .is-fill-9 { --cs-fill: var(--cs-ansi-red); }
+.cs-debug-words .is-fill-2,
+.cs-debug-words .is-fill-10 { --cs-fill: var(--cs-ansi-green); }
+.cs-debug-words .is-fill-3,
+.cs-debug-words .is-fill-11 { --cs-fill: var(--cs-ansi-yellow); }
+.cs-debug-words .is-fill-4,
+.cs-debug-words .is-fill-12 { --cs-fill: var(--cs-ansi-blue); }
+.cs-debug-words .is-fill-5,
+.cs-debug-words .is-fill-13 { --cs-fill: var(--cs-ansi-magenta); }
+.cs-debug-words .is-fill-6,
+.cs-debug-words .is-fill-14 { --cs-fill: var(--cs-ansi-cyan); }
+.cs-debug-words .is-fill-0,
+.cs-debug-words .is-fill-8 { --cs-fill: var(--cs-raise-2); color: var(--cs-text); }
+
+/* ---- The field ------------------------------------------------------------------------------------------------------- */
+
+.cs-debug-entry { position: relative; display: flex; flex: none; align-items: baseline; gap: 8px; padding: 1px var(--cs-console-side) 8px; }
+.cs-debug-entry > textarea {
+    flex: 1 1 0;
+    box-sizing: border-box;
+    min-width: 0;
+    height: var(--cs-console-line);
+    margin: 0;
+    padding: 0;
+    overflow: hidden auto;
+    border: 0;
+    border-radius: 0;
+    outline: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--cs-text);
+    caret-color: var(--cs-cursor);
+    font: inherit;
+    resize: none;
+    scrollbar-width: thin;
+}
+/* The prompt shows where the keyboard is, as in a terminal: a frame around one line at the bottom would be one too many. */
+.desktop-body .cs-debug-entry > textarea:focus-visible { outline: 0; box-shadow: none; }
+.cs-debug-entry > textarea::placeholder { color: var(--cs-muted); opacity: 1; }
+.cs-debug-entry:not(:focus-within) > .cs-debug-prompt { color: var(--cs-muted); }
+.cs-debug-entry.is-waiting { align-items: center; }
+.cs-debug-entry.is-waiting > textarea { flex: 0 1 auto; field-sizing: content; }
+.cs-debug-entry-pause { flex: none; gap: 5px; font-family: var(--cs-ui-font); }
+
+.cs-debug-choices {
+    position: absolute;
+    z-index: 3;
+    top: calc(100% - 4px);
+    left: calc(var(--cs-console-side) + 1ch);
+    box-sizing: border-box;
+    width: min(440px, calc(100% - 2 * var(--cs-console-side) - 1ch));
+    max-height: var(--cs-room, 180px);
+    padding: 4px;
+    overflow: hidden auto;
+    border: 1px solid var(--cs-line-2);
+    border-radius: min(8px, var(--cs-corner));
+    background: var(--cs-raise);
+    box-shadow: var(--cs-shadow-md);
+}
+.cs-debug-choices.is-above { top: auto; bottom: 100%; }
+.cs-debug-choices > .cs-row { gap: 12px; height: 22px; padding: 0 8px; font: 400 12px/1.5 var(--cs-mono-font); }
+.cs-debug-choices > .cs-row > .cs-row-label { flex: 0 1 auto; }
+.cs-debug-choices > .cs-row > .cs-row-end { flex: 0 1 auto; min-width: 0; margin-left: auto; overflow: hidden; color: var(--cs-muted); text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---- Filter ---------------------------------------------------------------------------------------------------------- */
+
+.cs-debug-console-find { display: flex; flex: none; align-items: center; gap: 8px; padding: 2px 10px 4px; color: var(--cs-muted); font: 400 var(--cs-ui-small)/1.45 var(--cs-ui-font); }
+.cs-debug-console-find > .cs-field { flex: 0 1 300px; }
+.cs-debug-console-find > .cs-field > svg { flex: none; }
+.cs-debug-console-found { font-variant-numeric: tabular-nums; }
+.cs-debug-console-find > .cs-iconbtn { margin-left: auto; }
+
+.cs-debug-console :is(.cs-debug-console-find, .cs-debug-console-scroll, .cs-debug-console-none, .cs-debug-console-gone, .cs-debug-entry, .cs-debug-entry-pause, .cs-debug-choices, .cs-debug-object, .cs-debug-objects)[hidden] { display: none; }
+
+@media (pointer: coarse) {
+    .cs-debug-entry { align-items: center; padding-block: 4px 8px; }
+    .cs-debug-entry > textarea { font-size: 16px; line-height: 22px; }
+    .cs-debug-choices > .cs-row { height: 36px; }
+    .cs-debug-object { width: 26px; height: 28px; margin: 0 -2px 0 -14px; }
+    .cs-debug-line-button { position: relative; }
+    .cs-debug-line-button::after { content: ""; position: absolute; inset: -9px -6px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cs-debug-line.is-busy > .cs-debug-prompt { animation: none; opacity: 0.5; }
+}
+.desktop-body[data-animations="false"] .cs-debug-line.is-busy > .cs-debug-prompt { animation: none; opacity: 0.5; }
+
+@media (forced-colors: active) {
+    .cs-debug-words [class*="is-fill-"] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+}
 
 /* ui/css/code-studio-viewers.css */
 /* Code Studio: pages in the place of the editor. Pictures, sound, films, PDF, bytes, long texts, and the table beside a CSV

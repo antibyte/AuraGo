@@ -48,7 +48,7 @@
     }
 
     function drawPortLine() {
-        const { line } = portPage();
+        const line = portLineNow(portPage());
         const host = portPagePart('.cs-port-line');
         if (!host) return;
         const input = portPagePart('[data-port-path]');
@@ -66,7 +66,7 @@
         }
         const sign = document.createElement('span');
         sign.className = 'cs-port-line-sign';
-        sign.innerHTML = csIcon(kind === 'path' ? 'error' : 'info', 14);
+        sign.innerHTML = csIcon(kind === 'path' ? 'error' : kind === 'paused' ? 'pause' : 'info', 14);
         const text = document.createElement('span');
         text.className = 'cs-port-line-text';
         text.textContent = line.text;
@@ -77,6 +77,10 @@
             more.dataset.portMore = '';
             more.textContent = tr('codeStudio.portMore', 'More');
             host.append(more);
+        }
+        if (kind === 'paused') {
+            host.append(portContinueButton());
+            return;
         }
         const close = studioButton('cs-iconbtn is-small', () => {
             clearPortLine(kind);

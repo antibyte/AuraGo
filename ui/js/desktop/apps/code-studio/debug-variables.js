@@ -1,6 +1,6 @@
     // The tree of values. Package D3. There is one of it: variables, watch expressions, the hover of the editor (D4) and the
     // console (D5) show the same rows. debug-variables-model.js knows what is open, changed and covered.
-    //   renderVariableTree(host, item, options) -> { update(item), focus(), dispose() }     item: a value, see dap-items.js
+    //   renderVariableTree(host, item, options) -> { update(item), end(), focus(), dispose() }     item: a value, see dap-items.js
     //     program    whose value it is, the one with the controls without it
     //     name       what stands before the value, '' for nothing. Without it the name of the item
     //     open       its parts are there at once
@@ -10,6 +10,7 @@
     //     changed()  the rows are other ones now, for a box that has to fit them
     //     leave(-1 | 1)   the arrow keys went beyond the first or the last row
     //     When the program goes on, what is there stays, and what was not opened before cannot be opened any more: a row says that.
+    //     After end() it has no arrow either, and its title says why.
     //   createDebugTree(host, options) -> tree     the same for a list of the view, see debugVariablesSection() and debug-watch.js
     //     program(), label, scroller, leave, changed
     //     edit       values may be changed
@@ -189,7 +190,7 @@
         setText(type, kind === 'value' ? debugMark(open && node.item ? shown.fullType : shown.type) : '');
         setText(text, debugMark(value.slice(0, 600)));
         setAttribute(text, 'data-tone', own && own.tone !== undefined ? own.tone : shown.covered && value === DEBUG_VALUES.COVER ? '' : DEBUG_VALUES.toneOf(value));
-        setAttribute(element, 'title', kind === 'value' ? debugMark([[label, shown.fullType].filter(Boolean).join(': '), own && own.title || shown.text].filter(Boolean).join('\n').slice(0, DEBUG_TITLE)) : null);
+        setAttribute(element, 'title', kind === 'value' ? debugMark([[label, shown.fullType].filter(Boolean).join(': '), own && own.title || shown.text, node.ended && tr('codeStudio.debugNotOpenable', 'cannot be opened any more')].filter(Boolean).join('\n').slice(0, DEBUG_TITLE)) : null);
         setAttribute(element, 'aria-description', [node.changed && !open ? tr('codeStudio.debugChanged', 'changed') : '', shown.covered && !open ? tr('codeStudio.debugCovered', 'covered') : ''].filter(Boolean).join(', ') || null);
         drawDebugEye(tree, element, shown.secret && !open && !editing ? shown : null);
         drawDebugField(tree, element, editing);
@@ -499,6 +500,10 @@
         show(item);
         return {
             update(next) { if (next && next !== own.item) show(next); },
+            end() {
+                DEBUG_VALUES.endTree(tree.model);
+                tree.draw();
+            },
             focus: () => tree.list.focus(tree.list.active),
             dispose() {
                 tree.dispose();

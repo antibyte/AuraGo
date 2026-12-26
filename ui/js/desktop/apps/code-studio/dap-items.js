@@ -27,16 +27,16 @@
     }
 
     // Something that can have parts: a scope, a value, a result. ref 0 has none.
-    const parts = (from, session) => ({
-        ref: count(from.variablesReference), named: count(from.namedVariables), indexed: count(from.indexedVariables), at: placeOf(session, 'values')
+    const parts = (from, session, level = 'values') => ({
+        ref: count(from.variablesReference), named: count(from.namedVariables), indexed: count(from.indexedVariables), at: placeOf(session, level)
     });
 
-    function valueOf(from, session, more) {
+    function valueOf(from, session, more, level) {
         const value = { value: text(from.value === undefined ? from.result : from.value), type: text(from.type) };
         const hint = from.presentationHint || {};
         const attributes = Array.isArray(hint.attributes) ? hint.attributes : [];
         return {
-            ...value, shown: ADAPTERS.tidyValue(session.adapter, value), ...parts(from, session),
+            ...value, shown: ADAPTERS.tidyValue(session.adapter, value), ...parts(from, session, level),
             readOnly: attributes.includes('readOnly') || attributes.includes('constant'), internal: hint.visibility === 'internal', lazy: !!hint.lazy, ...more
         };
     }
@@ -56,13 +56,15 @@
             name: text(scope.name), kind: text(scope.presentationHint), expensive: !!scope.expensive, line: count(scope.line), endLine: count(scope.endLine), ...parts(scope, session)
         })),
         // [{ name, value, type, shown, path, … }]. path is an expression with this value, '' when there is none. inside: whose part it is.
-        variables: (asked, body, session, { cut }) => {
+        // A part is good for as long as the whole.
+        variables: (asked, body, session, { cut, level }) => {
             const all = listOf(body, 'variables').map(variable => valueOf(variable, session, {
                 name: text(variable.name), path: text(variable.evaluateName), inside: asked.variablesReference
-            }));
+            }, level));
             return cut ? all.slice(cut.start, cut.start + cut.count) : all;
         },
-        evaluate: (asked, body, session) => valueOf(body || {}, session, { name: asked.expression, path: asked.expression, inside: 0 }),
+        // What stands in the console stays there while others are typed below it, so the next one does not make it old.
+        evaluate: (asked, body, session) => valueOf(body || {}, session, { name: asked.expression, path: asked.expression, inside: 0 }, asked.context === 'repl' ? 'stack' : 'values'),
         setVariable: (asked, body, session, { item }) => valueOf(body || {}, session, { name: item.name, path: item.path, inside: item.inside }),
         // [{ id, name }]
         threads: (asked, body) => listOf(body, 'threads').map(thread => ({ id: thread.id, name: text(thread.name) })),
