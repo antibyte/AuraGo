@@ -457,7 +457,7 @@ var THEME_COLORS = {
     'sandstorm': '#3a1517',
     'papyrus': '#2b4a8b',
     'threedee': '#070b14',
-    'black-matrix': '#030404',
+    'black-matrix': '#07130f',
     '8bit': '#060c33'
 };
 

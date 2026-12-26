@@ -296,6 +296,20 @@ The shipped values, read from `manifest.json`:
 - Scene events: `scene:lens`, `scene:ravens`, `scene:rings`, `scene:ember`, `scene:ignite`, `scene:hiss`, `scene:diamond`, `scene:eruption`, `scene:comet` and `scene:lava`, levels -12 to -20 dB. Ignite, hiss, diamond and eruption have priority.
 - Size: the `files` entries add up to about 8.9 MB of the 9,500,000 byte budget.
 
+### Black Matrix pack
+
+The Black Matrix pack (`ui/img/soundscapes/black-matrix/`, registry key `black-matrix`) is the eleventh shipped pack, for the rainy city made of code. It uses the same schema and file set. Its `LICENSE.txt` names two origins: effects and beds generated with the Codex sound tool, and music generated locally with YuE2. All files are cut, tuned, combined, looped and levelled by `assets/chat-black-matrix/build_sounds.py`. It has no third-party recordings. The masters are not part of the repository.
+
+The shipped values, read from `manifest.json`:
+
+- Pack `gainDb` 8, `sceneGapS` 0.18, `space` decay 2.4 s, low pass 3600 Hz, wet 0.2.
+- Beds: `rain` at -12 dB, `gutter` (water running from the roofs) at -17 dB, `city` (distant traffic) at -13 dB with `hours` 5.5 to 22.5, so the streets are quieter at night, and `flaps` (a far-away board of turning signs) at -16 dB only while the chat is busy.
+- Music: three instrumental pieces of 151, 186 and 181 s at -13 dB, shuffled, with a 6 s fade and 15 to 45 s of silence between tracks. Each piece keeps its own beginning and its own ending; all are shortened inside.
+- Random: `drip`, a drop into the puddle every 7 to 26 s at -24 to -18 dB. All other sounds of the city come from the scene, so they are heard only when they fit the picture.
+- Chat events: `enter`, `sent`, `start`, `received`, `done`, `error`, levels -12 to -16 dB.
+- Scene events: `scene:sign`, `scene:fuse`, `scene:clear`, `scene:blackout`, `scene:power`, `scene:metro`, `scene:storm`, `scene:cat`, `scene:car`, `scene:airship`, `scene:pigeons` and `scene:tower` (the full hour), levels -12 to -19 dB. Sign, fuse, clear, blackout and power have priority.
+- Size: the `files` entries add up to about 9.0 MB of the 9,500,000 byte budget.
+
 ### Size and hash rule
 
 Enforced by `TestChatSoundscapeManifestsAndRegistry`:

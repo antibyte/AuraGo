@@ -790,19 +790,6 @@
                 0 8px 18px rgba(0, 0, 0, 0.12);
         }
 
-        [data-theme="black-matrix"] .personality-description-card {
-            background:
-                repeating-linear-gradient(135deg,
-                    rgba(255, 255, 255, 0.025) 0 2px,
-                    rgba(0, 0, 0, 0) 2px 8px),
-                var(--matrix-panel, var(--bg-glass));
-            border-color: rgba(148, 242, 109, 0.34);
-            color: #d7ffe0;
-            box-shadow:
-                inset 0 1px 0 rgba(255, 255, 255, 0.12),
-                0 0 18px rgba(148, 242, 109, 0.12);
-        }
-
         .personality-option {
             display: flex;
             align-items: center;
