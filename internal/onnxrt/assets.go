@@ -377,6 +377,12 @@ func FileMatches(path string, size int64, sha256Hex string) bool {
 	return fileMatchesContext(context.Background(), path, size, sha256Hex)
 }
 
+// FileMatchesContext is FileMatches that stops hashing once ctx ends; a stopped
+// check reports false.
+func FileMatchesContext(ctx context.Context, path string, size int64, sha256Hex string) bool {
+	return fileMatchesContext(ctx, path, size, sha256Hex)
+}
+
 func fileMatchesContext(ctx context.Context, path string, size int64, sha256Hex string) bool {
 	info, err := os.Lstat(path)
 	if err != nil || !info.Mode().IsRegular() || info.Size() != size {

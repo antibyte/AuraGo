@@ -10,6 +10,7 @@ import (
 	"image"
 	"io"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -28,14 +29,7 @@ func complete(ctx context.Context, client *http.Client, endpoint, key string, pn
 		!strings.HasPrefix(props.Marker, "<__media") || !strings.HasSuffix(props.Marker, "__>") || len(props.Marker) > 128 {
 		return "", ErrRuntime
 	}
-	body, err := json.Marshal(map[string]any{
-		"prompt": map[string]any{
-			"prompt_string":   props.Marker + " SVG:",
-			"multimodal_data": []string{base64.StdEncoding.EncodeToString(png)},
-		},
-		"temperature": 0, "n_predict": outputTokens, "cache_prompt": false, "stream": true,
-		"stop": []string{"</svg>"},
-	})
+	body, err := encodeCompletionRequest(props.Marker, png, outputTokens)
 	if err != nil {
 		return "", ErrRuntime
 	}
@@ -48,6 +42,32 @@ func complete(ctx context.Context, client *http.Client, endpoint, key string, pn
 		return "", ErrRuntime
 	}
 	return readCompletion(res.Body, preview)
+}
+
+// encodeCompletionRequest writes the completion payload straight into one buffer. The
+// picture is Base64-encoded in place instead of through an intermediate string and a
+// second JSON copy.
+func encodeCompletionRequest(marker string, png []byte, outputTokens int) ([]byte, error) {
+	prompt, err := json.Marshal(marker + " SVG:")
+	if err != nil {
+		return nil, err
+	}
+	var buf bytes.Buffer
+	buf.Grow(base64.StdEncoding.EncodedLen(len(png)) + len(prompt) + 256)
+	buf.WriteString(`{"cache_prompt":false,"n_predict":`)
+	buf.WriteString(strconv.Itoa(outputTokens))
+	buf.WriteString(`,"prompt":{"multimodal_data":["`)
+	encoder := base64.NewEncoder(base64.StdEncoding, &buf)
+	if _, err := encoder.Write(png); err != nil {
+		return nil, err
+	}
+	if err := encoder.Close(); err != nil {
+		return nil, err
+	}
+	buf.WriteString(`"],"prompt_string":`)
+	buf.Write(prompt)
+	buf.WriteString(`},"stop":["</svg>"],"stream":true,"temperature":0}`)
+	return buf.Bytes(), nil
 }
 
 func llamaRequest(ctx context.Context, client *http.Client, method, url, key string, body io.Reader) (*http.Response, error) {
@@ -70,22 +90,26 @@ func llamaRequest(ctx context.Context, client *http.Client, method, url, key str
 	return res, nil
 }
 
+type completionChunk struct {
+	Content  string          `json:"content"`
+	Stop     bool            `json:"stop"`
+	StopType string          `json:"stop_type"`
+	StopWord string          `json:"stopping_word"`
+	Error    json.RawMessage `json:"error"`
+}
+
 func readCompletion(body io.Reader, preview func(string)) (string, error) {
 	scanner := bufio.NewScanner(io.LimitReader(body, 32<<20))
 	scanner.Buffer(make([]byte, 4096), maxSVGBytes)
 	var content strings.Builder
+	content.Grow(16 << 10)
+	var chunk completionChunk
 	for scanner.Scan() {
 		data, ok := bytes.CutPrefix(scanner.Bytes(), []byte("data:"))
 		if !ok {
 			continue
 		}
-		var chunk struct {
-			Content  string          `json:"content"`
-			Stop     bool            `json:"stop"`
-			StopType string          `json:"stop_type"`
-			StopWord string          `json:"stopping_word"`
-			Error    json.RawMessage `json:"error"`
-		}
+		chunk = completionChunk{}
 		if json.Unmarshal(data, &chunk) != nil || len(chunk.Error) != 0 {
 			return "", ErrRuntime
 		}

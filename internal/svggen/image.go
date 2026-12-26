@@ -47,12 +47,36 @@ func prepareImage(data []byte) ([]byte, image.Rectangle, error) {
 	canvas := image.NewRGBA(image.Rect(0, 0, encoderSize, encoderSize))
 	gray := image.NewUniform(color.Gray{Y: 127})
 	draw.Draw(canvas, canvas.Bounds(), gray, image.Point{}, draw.Src)
-	draw.Draw(canvas, area, image.White, image.Point{}, draw.Src)
-	draw.CatmullRom.Scale(canvas, area, source, src, draw.Over, nil)
+	// An opaque picture replaces the white plate completely, so blend nothing.
+	op, opaque := draw.Over, imageOpaque(source)
+	if opaque {
+		op = draw.Src
+	} else {
+		draw.Draw(canvas, area, image.White, image.Point{}, draw.Src)
+	}
+	if src.Dx() == area.Dx() && src.Dy() == area.Dy() {
+		draw.Draw(canvas, area, source, src.Min, op)
+	} else {
+		draw.CatmullRom.Scale(canvas, area, source, src, op, nil)
+	}
 	var buf bytes.Buffer
+	buf.Grow(512 << 10)
 	encoder := png.Encoder{CompressionLevel: png.BestSpeed}
 	if err := encoder.Encode(&buf, canvas); err != nil {
 		return nil, image.Rectangle{}, err
 	}
 	return buf.Bytes(), area, nil
+}
+
+// imageOpaque reports whether every pixel of img is fully opaque. Common decoder
+// results answer without a scan.
+func imageOpaque(img image.Image) bool {
+	switch img.(type) {
+	case *image.YCbCr, *image.Gray, *image.Gray16, *image.CMYK:
+		return true
+	}
+	if o, ok := img.(interface{ Opaque() bool }); ok {
+		return o.Opaque()
+	}
+	return false
 }

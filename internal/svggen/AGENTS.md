@@ -70,6 +70,8 @@ Verify `TestSafeSVGLocalUse`, `TestSafeSVGRepeatedIDs` and
 `TestSVGPreviewOmitsUnsupportedEffects` for the preview and export boundaries.
 The opt-in GPU smoke uses `AURAGO_SVG_SMOKE_DATA` with the prepared runtime and
 model pair. A software fixture cannot qualify GPU memory on a 5 GB card.
+`TestBenchmarkSVGMagicGPUFlags` (`AURAGO_SVG_SMOKE_DATA` + `AURAGO_SVG_BENCH_FLAGS=1`)
+times supported `llama-server` flag variants against the baseline output.
 
 ## Child DOX Index
 

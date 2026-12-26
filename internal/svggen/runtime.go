@@ -213,6 +213,31 @@ func runtimeCommand(ctx context.Context, runtime llamacpp.SVGRuntime, args ...st
 }
 
 func probeRuntime(ctx context.Context, dataDir string, download func(onnxrt.DownloadStatus), step func(string, string), waiting func(Device)) (llamacpp.SVGRuntime, Device, error) {
+	return probeRuntimeWith(ctx, dataDir, download, step, waiting, llamacpp.SVGServer, probeGPU)
+}
+
+type runtimeResolver func(ctx context.Context, dataDir, backend string, download func(onnxrt.DownloadStatus)) (llamacpp.SVGRuntime, error)
+
+type gpuProber func(ctx context.Context, exe llamacpp.SVGRuntime, backend string) (Device, error)
+
+// cachingResolver remembers every runtime that opened successfully. A backend that failed
+// to open (for example a CUDA card without enough free memory yet) is tried again on the
+// next call. The result is for one conversion and must not be shared between them.
+func cachingResolver(next runtimeResolver) runtimeResolver {
+	verified := map[string]llamacpp.SVGRuntime{}
+	return func(ctx context.Context, dataDir, backend string, download func(onnxrt.DownloadStatus)) (llamacpp.SVGRuntime, error) {
+		if known, ok := verified[backend]; ok {
+			return known, nil
+		}
+		opened, err := next(ctx, dataDir, backend, download)
+		if err == nil {
+			verified[backend] = opened
+		}
+		return opened, err
+	}
+}
+
+func probeRuntimeWith(ctx context.Context, dataDir string, download func(onnxrt.DownloadStatus), step func(string, string), waiting func(Device), resolve runtimeResolver, probeDevice gpuProber) (llamacpp.SVGRuntime, Device, error) {
 	var seen Device
 	var candidate llamacpp.SVGRuntime
 	reason := runtimeSetupFailure{phase: setupRuntime, err: llamacpp.ErrPreparedRuntime}
@@ -220,7 +245,7 @@ func probeRuntime(ctx context.Context, dataDir string, download func(onnxrt.Down
 		if step != nil {
 			step(setupRuntime, backend)
 		}
-		exe, err := llamacpp.SVGServer(ctx, dataDir, backend, download)
+		exe, err := resolve(ctx, dataDir, backend, download)
 		if ctx.Err() != nil {
 			return llamacpp.SVGRuntime{}, seen, &runtimeSetupFailure{setupRuntime, backend, ctx.Err()}
 		}
@@ -234,7 +259,7 @@ func probeRuntime(ctx context.Context, dataDir string, download func(onnxrt.Down
 		if step != nil {
 			step(setupGPU, backend)
 		}
-		device, err := probeGPU(ctx, exe, backend)
+		device, err := probeDevice(ctx, exe, backend)
 		if err == nil {
 			return exe, device, nil
 		}
@@ -250,7 +275,7 @@ func probeRuntime(ctx context.Context, dataDir string, download func(onnxrt.Down
 	// Prefer any immediately usable backend before waiting for a busy one.
 	if waiting != nil && errors.Is(reason.err, ErrVRAMBusy) {
 		seen, reason.err = waitForVRAM(ctx, seen, waiting, func() (Device, error) {
-			return probeGPU(ctx, candidate, reason.backend)
+			return probeDevice(ctx, candidate, reason.backend)
 		})
 		if reason.err == nil {
 			return candidate, seen, nil
@@ -350,18 +375,8 @@ type GPUAdmission func(context.Context, func(context.Context) (Device, error), f
 
 func runLocal(ctx context.Context, dataDir string, png []byte, update func(string, Device), options ConversionOptions, saveRelease func(func())) (string, error) {
 	root := modelRoot(dataDir)
-	for _, asset := range modelAssets {
-		if ctx.Err() != nil {
-			return "", ctx.Err()
-		}
-		name := filepath.Join(root, asset.FileName)
-		info, err := os.Lstat(name)
-		if err != nil || !info.Mode().IsRegular() || !onnxrt.FileMatches(name, asset.Size, asset.SHA256) {
-			return "", ErrModel
-		}
-	}
-	if ctx.Err() != nil {
-		return "", ctx.Err()
+	if err := verifyModelAssets(ctx, root); err != nil {
+		return "", err
 	}
 	var exe llamacpp.SVGRuntime
 	var device Device
@@ -371,9 +386,12 @@ func runLocal(ctx context.Context, dataDir string, png []byte, update func(strin
 	if options.AdmitGPU == nil {
 		waiting = func(device Device) { update(setupWaitingVRAM, device) }
 	}
+	// Opening a package hashes its archive and every extracted file. Do that once per
+	// conversion: a re-probe while memory is being freed reuses the verified runtime.
+	resolve := cachingResolver(llamacpp.SVGServer)
 	probe := func(ctx context.Context) (Device, error) {
 		var probeErr error
-		exe, device, probeErr = probeRuntime(ctx, dataDir, nil, nil, waiting)
+		exe, device, probeErr = probeRuntimeWith(ctx, dataDir, nil, nil, waiting, resolve, probeGPU)
 		return device, probeErr
 	}
 	var release func()
@@ -390,6 +408,45 @@ func runLocal(ctx context.Context, dataDir string, png []byte, update func(strin
 	update("starting", device)
 	job := modelJob{exe: exe, device: device, root: root, png: png, update: update, preview: options.Preview}
 	return runWithLimits(ctx, device.FreeMiB, job.generate)
+}
+
+// verifyModelAssets hashes both model files at once and stops the other hash as soon as
+// one of them fails or ctx ends.
+func verifyModelAssets(ctx context.Context, root string) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	for _, asset := range modelAssets {
+		info, err := os.Lstat(filepath.Join(root, asset.FileName))
+		if err != nil || !info.Mode().IsRegular() {
+			return ErrModel
+		}
+	}
+	verify, cancel := context.WithCancel(ctx)
+	defer cancel()
+	results := make(chan bool, len(modelAssets))
+	for _, asset := range modelAssets {
+		go func() {
+			ok := onnxrt.FileMatchesContext(verify, filepath.Join(root, asset.FileName), asset.Size, asset.SHA256)
+			if !ok {
+				cancel()
+			}
+			results <- ok
+		}()
+	}
+	failed := false
+	for range modelAssets {
+		if !<-results {
+			failed = true
+		}
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if failed {
+		return ErrModel
+	}
+	return nil
 }
 
 // Retry a larger context only on allocation failure, after its process
@@ -409,12 +466,30 @@ func runWithLimits(ctx context.Context, freeMiB int, run func(context.Context, i
 }
 
 type modelJob struct {
-	exe     llamacpp.SVGRuntime
-	device  Device
-	root    string
-	png     []byte
-	update  func(string, Device)
-	preview func(string)
+	exe       llamacpp.SVGRuntime
+	device    Device
+	root      string
+	png       []byte
+	update    func(string, Device)
+	preview   func(string)
+	extraArgs []string // flag experiments of the opt-in GPU benchmark; empty in production
+}
+
+// svgThreads sizes the CPU helper threads: half of the logical processors, 1 to 8. The
+// decoder and projector run on the GPU, so more threads would only compete with the host.
+func svgThreads(cpus int) int { return min(max(cpus/2, 1), 8) }
+
+func serverArgs(root, portText string, device Device, contextSize int, extra ...string) []string {
+	threads := strconv.Itoa(svgThreads(runtime.NumCPU()))
+	args := []string{
+		"--host", "127.0.0.1", "--port", portText, "--no-ui", "--no-slots", "--verbosity", "5",
+		"--model", filepath.Join(root, modelAssets[0].FileName),
+		"--mmproj", filepath.Join(root, modelAssets[1].FileName),
+		"--device", device.id, "--mmproj-device", device.id, "--n-gpu-layers", "999", "--split-mode", "none",
+		"--parallel", "1", "--ctx-size", strconv.Itoa(contextSize), "--fit", "off", "--flash-attn", "on",
+		"--no-context-shift", "--threads", threads, "--threads-batch", threads,
+	}
+	return append(args, extra...)
 }
 
 func (job modelJob) generate(ctx context.Context, contextSize, outputTokens int, markOutput func()) (raw string, err error) {
@@ -431,14 +506,7 @@ func (job modelJob) generate(ctx context.Context, contextSize, outputTokens int,
 	defer releaseKey()
 	log := llamacpp.NewLogBuffer(256 << 10)
 	portText := strconv.Itoa(port)
-	args := []string{
-		"--host", "127.0.0.1", "--port", portText, "--no-ui", "--no-slots", "--verbosity", "5",
-		"--model", filepath.Join(job.root, modelAssets[0].FileName),
-		"--mmproj", filepath.Join(job.root, modelAssets[1].FileName),
-		"--device", device.id, "--mmproj-device", device.id, "--n-gpu-layers", "999",
-		"--parallel", "1", "--ctx-size", strconv.Itoa(contextSize), "--fit", "off", "--flash-attn", "on",
-		"--no-context-shift",
-	}
+	args := serverArgs(job.root, portText, device, contextSize, job.extraArgs...)
 	cmd := runtimeCommand(ctx, job.exe, args...)
 	cmd.Env = append(cmd.Env, "LLAMA_API_KEY="+key)
 	cmd.Stdout, cmd.Stderr = log, log
@@ -457,7 +525,7 @@ func (job modelJob) generate(ctx context.Context, contextSize, outputTokens int,
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 	}
 	baseURL := "http://127.0.0.1:" + portText
-	if err := waitReady(ctx, client, baseURL, child.Done()); err != nil {
+	if err := waitReady(ctx, client, baseURL, child.Done(), func() bool { return gpuOffloaded(log.String(), device.id) }); err != nil {
 		return "", runtimeError(ctx, device.Backend, log.String(), err)
 	}
 	if !gpuOffloaded(log.String(), device.id) {
@@ -488,36 +556,52 @@ func runtimeError(ctx context.Context, backend, log string, err error) error {
 	return err
 }
 
-func waitReady(ctx context.Context, client *http.Client, endpoint string, done <-chan struct{}) error {
+// waitReady polls /health right away and then every 50 ms. The offload report is written
+// just around the first healthy answer, so ready is given a short grace window to show it
+// instead of a fixed sleep; a missing report is left for the caller's GPU check.
+func waitReady(ctx context.Context, client *http.Client, endpoint string, done <-chan struct{}, ready func() bool) error {
 	ctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
 	defer cancel()
-	tick := time.NewTicker(250 * time.Millisecond)
+	healthy := func() bool {
+		probe, end := context.WithTimeout(ctx, time.Second)
+		defer end()
+		req, _ := http.NewRequestWithContext(probe, http.MethodGet, endpoint+"/health", nil)
+		res, err := client.Do(req)
+		if err != nil {
+			return false
+		}
+		_ = res.Body.Close()
+		return res.StatusCode == http.StatusOK
+	}
+	tick := time.NewTicker(50 * time.Millisecond)
 	defer tick.Stop()
-	for {
+	for !healthy() {
 		select {
 		case <-ctx.Done():
 			return ErrRuntime
 		case <-done:
 			return ErrRuntime
 		case <-tick.C:
-			probe, end := context.WithTimeout(ctx, time.Second)
-			req, _ := http.NewRequestWithContext(probe, http.MethodGet, endpoint+"/health", nil)
-			res, err := client.Do(req)
-			if err == nil {
-				_ = res.Body.Close()
-			}
-			end()
-			if err == nil && res.StatusCode == http.StatusOK {
-				grace := time.NewTimer(300 * time.Millisecond)
-				defer grace.Stop()
-				select {
-				case <-grace.C:
-					return nil
-				case <-done:
-					return ErrRuntime
-				case <-ctx.Done():
-					return ErrRuntime
-				}
+		}
+	}
+	if ready == nil || ready() {
+		return nil
+	}
+	grace := time.NewTimer(300 * time.Millisecond)
+	defer grace.Stop()
+	poll := time.NewTicker(20 * time.Millisecond)
+	defer poll.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return ErrRuntime
+		case <-done:
+			return ErrRuntime
+		case <-grace.C:
+			return nil
+		case <-poll.C:
+			if ready() {
+				return nil
 			}
 		}
 	}

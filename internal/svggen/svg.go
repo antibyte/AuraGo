@@ -23,13 +23,58 @@ const (
 var (
 	ErrSVG       = errors.New("invalid_svg")
 	svgStart     = regexp.MustCompile(`<svg[\s>]`)
-	svgID        = regexp.MustCompile(`^[a-zA-Z0-9_.-]{1,128}$`)
 	svgPaint     = regexp.MustCompile(`^(?:[a-zA-Z]+|#[0-9a-fA-F]{3,8}|(?:rgb|rgba|hsl|hsla)\([0-9.,% +\-/]+\))$`)
-	svgMeasure   = regexp.MustCompile(`^[0-9.,eE% +\-\s]+(?:px|pt|em)?$`)
-	svgPath      = regexp.MustCompile(`^[MmZzLlHhVvCcSsQqTtAa0-9eE.,+\-\s]+$`)
 	svgTransform = regexp.MustCompile(`^(?:(?:matrix|translate|scale|rotate|skewX|skewY)\([0-9.,eE +\-\s]+\)[,\s]*)+$`)
-	svgName      = regexp.MustCompile(`^[a-zA-Z0-9_, '"-]{1,120}$`)
 )
+
+// ASCII class tables replace the regular expressions of the hottest attribute checks. They are
+// byte-exact: any byte of 0x80 or more is outside every class, as it was for the expressions.
+var (
+	svgIDClass      = asciiClass("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.-")
+	svgNameClass    = asciiClass("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_, '\"-")
+	svgPathClass    = asciiClass("MmZzLlHhVvCcSsQqTtAa0123456789eE.,+- \t\n\f\r")
+	svgMeasureClass = asciiClass("0123456789.,eE% +- \t\n\f\r")
+)
+
+func asciiClass(chars string) (table [256]bool) {
+	for i := 0; i < len(chars); i++ {
+		table[chars[i]] = true
+	}
+	return table
+}
+
+func inClass(table *[256]bool, s string) bool {
+	for i := 0; i < len(s); i++ {
+		if !table[s[i]] {
+			return false
+		}
+	}
+	return true
+}
+
+// validSVGID is ^[a-zA-Z0-9_.-]{1,128}$.
+func validSVGID(s string) bool { return len(s) >= 1 && len(s) <= 128 && inClass(&svgIDClass, s) }
+
+// validSVGName is ^[a-zA-Z0-9_, '"-]{1,120}$.
+func validSVGName(s string) bool { return len(s) >= 1 && len(s) <= 120 && inClass(&svgNameClass, s) }
+
+// validSVGPath is ^[MmZzLlHhVvCcSsQqTtAa0-9eE.,+\-\s]+$.
+func validSVGPath(s string) bool { return len(s) >= 1 && inClass(&svgPathClass, s) }
+
+// validSVGMeasure is ^[0-9.,eE% +\-\s]+(?:px|pt|em)?$: a non-empty run of class bytes, then
+// at most one unit. A trailing "e" belongs to the run, "em" can only be the unit.
+func validSVGMeasure(s string) bool {
+	if len(s) >= 1 && inClass(&svgMeasureClass, s) {
+		return true
+	}
+	if len(s) > 2 {
+		switch s[len(s)-2:] {
+		case "px", "pt", "em":
+			return inClass(&svgMeasureClass, s[:len(s)-2])
+		}
+	}
+	return false
+}
 
 var svgElements = map[string]string{
 	"svg":            " viewBox width height version preserveAspectRatio ",
@@ -55,6 +100,19 @@ var svgElements = map[string]string{
 
 const svgCommon = " id fill fill-rule fill-opacity stroke stroke-width stroke-linecap stroke-linejoin stroke-miterlimit stroke-opacity stroke-dasharray stroke-dashoffset opacity transform clip-path clip-rule font-family font-size font-weight font-style text-anchor dominant-baseline vector-effect "
 
+// svgAttrSets holds, per element, the attribute names it may carry (its own plus svgCommon).
+var svgAttrSets = func() map[string]map[string]struct{} {
+	sets := make(map[string]map[string]struct{}, len(svgElements))
+	for name, own := range svgElements {
+		set := make(map[string]struct{})
+		for _, key := range strings.Fields(own + svgCommon) {
+			set[key] = struct{}{}
+		}
+		sets[name] = set
+	}
+	return sets
+}()
+
 type svgReference struct{ id, kind string }
 
 type svgElement struct {
@@ -73,8 +131,21 @@ func svgResource(name string) bool {
 	return name == "clipPath" || name == "linearGradient" || name == "radialGradient"
 }
 
+// svgTextHolder reports the elements whose character data is kept.
+func svgTextHolder(name string) bool {
+	switch name {
+	case "text", "tspan", "title", "desc":
+		return true
+	}
+	return false
+}
+
 func svgShape(name string) bool {
-	return strings.Contains(" path rect circle ellipse line polyline polygon text ", " "+name+" ")
+	switch name {
+	case "path", "rect", "circle", "ellipse", "line", "polyline", "polygon", "text":
+		return true
+	}
+	return false
 }
 
 // safeSVG accepts only bounded static vector elements and writes a fresh SVG document.
@@ -108,12 +179,14 @@ func sanitizeSVG(raw string, area image.Rectangle, preview bool) (string, error)
 	}
 	decoder := xml.NewDecoder(strings.NewReader(raw[first[0]:end]))
 	var output bytes.Buffer
+	output.Grow(end - first[0])
 	encoder := xml.NewEncoder(&output)
 	var stack []svgElement
 	var references []svgReference
 	ids := make(map[string]svgTarget)
 	elements, segments, defsDepth, resourceDepth := 0, 0, 0, 0
 	geometry, closed := false, false
+	seen := make(map[string]bool, 8)
 	for {
 		offset := decoder.InputOffset()
 		token, err := decoder.Token()
@@ -130,7 +203,8 @@ func sanitizeSVG(raw string, area image.Rectangle, preview bool) (string, error)
 		switch t := token.(type) {
 		case xml.StartElement:
 			name := t.Name.Local
-			attrs, allowed := svgElements[name]
+			_, allowed := svgElements[name]
+			attrSet := svgAttrSets[name]
 			elements++
 			if elements > maxSVGElements || len(stack) >= 32 {
 				return "", ErrSVG
@@ -158,10 +232,13 @@ func sanitizeSVG(raw string, area image.Rectangle, preview bool) (string, error)
 			if defsDepth == 0 && resourceDepth == 0 && (name == "use" || svgShape(name)) {
 				geometry = true
 			}
-			seen := make(map[string]bool, len(t.Attr))
+			clear(seen)
 			start := xml.StartElement{Name: xml.Name{Local: name}}
 			element := svgElement{name: name}
-			values := make(map[string]string, 3)
+			var values map[string]string
+			if name == "svg" {
+				values = make(map[string]string, 3)
+			}
 			for _, attr := range t.Attr {
 				key, value := attr.Name.Local, strings.TrimSpace(attr.Value)
 				if seen[key] || attr.Name.Space != "" {
@@ -171,7 +248,7 @@ func sanitizeSVG(raw string, area image.Rectangle, preview bool) (string, error)
 				if name == "svg" && key == "xmlns" && value == svgNamespace {
 					continue
 				}
-				if !strings.Contains(attrs+svgCommon, " "+key+" ") {
+				if _, known := attrSet[key]; !known {
 					if baseShapes && !strings.HasPrefix(strings.ToLower(key), "on") {
 						continue
 					}
@@ -252,8 +329,7 @@ func sanitizeSVG(raw string, area image.Rectangle, preview bool) (string, error)
 			if len(bytes.TrimSpace(t)) == 0 {
 				continue
 			}
-			if len(stack) == 0 || len(t) > 16000 ||
-				!strings.Contains(" text tspan title desc ", " "+stack[len(stack)-1].name+" ") {
+			if len(stack) == 0 || len(t) > 16000 || !svgTextHolder(stack[len(stack)-1].name) {
 				return "", ErrSVG
 			}
 			if err := encoder.EncodeToken(t); err != nil {
@@ -303,33 +379,33 @@ func sanitizeSVG(raw string, area image.Rectangle, preview bool) (string, error)
 func safeSVGAttr(key, value string) (string, bool) {
 	switch key {
 	case "id":
-		return "", svgID.MatchString(value)
+		return "", validSVGID(value)
 	case "href":
 		id, local := strings.CutPrefix(value, "#")
-		return id, local && svgID.MatchString(id)
+		return id, local && validSVGID(id)
 	case "fill", "stroke", "stop-color", "clip-path":
 		if (key == "fill" || key == "stroke" || key == "clip-path") && strings.HasPrefix(value, "url(#") && strings.HasSuffix(value, ")") {
 			id := value[5 : len(value)-1]
-			return id, svgID.MatchString(id)
+			return id, validSVGID(id)
 		}
 		return "", key == "clip-path" && value == "none" || key != "clip-path" && svgPaint.MatchString(value)
 	case "d":
-		return "", len(value) <= 256<<10 && svgPath.MatchString(value)
+		return "", len(value) <= 256<<10 && validSVGPath(value)
 	case "transform", "gradientTransform":
 		return "", len(value) <= 512 && svgTransform.MatchString(value)
 	case "font-family":
-		return "", svgName.MatchString(value)
+		return "", validSVGName(value)
 	case "fill-rule", "clip-rule", "stroke-linejoin", "stroke-linecap", "font-style", "text-anchor", "dominant-baseline",
 		"gradientUnits", "spreadMethod", "clipPathUnits", "preserveAspectRatio", "lengthAdjust", "font-weight", "vector-effect":
-		return "", len(value) <= 48 && svgName.MatchString(value)
+		return "", len(value) <= 48 && validSVGName(value)
 	case "stroke-dasharray":
-		return "", value == "none" || len(value) <= 128 && svgMeasure.MatchString(value)
+		return "", value == "none" || len(value) <= 128 && validSVGMeasure(value)
 	default:
 		limit := 128
 		if key == "points" {
 			limit = 256 << 10
 		}
-		return "", len(value) <= limit && svgMeasure.MatchString(value)
+		return "", len(value) <= limit && validSVGMeasure(value)
 	}
 }
 
