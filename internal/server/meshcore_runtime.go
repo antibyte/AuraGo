@@ -88,7 +88,7 @@ func (s *Server) scanMeshCoreMessage(ctx context.Context, msg meshcore.Message) 
 	var result security.GuardianResult
 	var err error
 	if cfg.LLMGuardian.Enabled {
-		result, err = s.LLMGuardian.EvaluateContentStrict(ctx, kind, msg.Text)
+		result, err = s.currentLLMGuardian().EvaluateContentStrict(ctx, kind, msg.Text)
 	} else {
 		system, user := security.StrictContentScanPrompt(kind, msg.Text)
 		dc := meshCoreMinimalContext(s, cfg, msg.ID)
@@ -125,7 +125,7 @@ func meshCoreMinimalContext(s *Server, cfg *config.Config, id string) *agent.Dis
 	// Copy the immutable snapshot before clearing external search delegation.
 	copyCfg := *cfg
 	copyCfg.MCP.PreferredCapabilities.WebSearch = config.MCPPreferredToolSelection{}
-	return &agent.DispatchContext{Cfg: &copyCfg, Logger: s.Logger, LLMClient: s.LLMClient, Guardian: s.Guardian, LLMGuardian: s.LLMGuardian, BudgetTracker: s.BudgetTracker, SessionID: "meshcore-reply-" + id, MessageSource: "meshcore_reply", Broker: agent.NoopBroker{}, AllowedTools: map[string]struct{}{}, ToolScopeRestricted: true, AllowedAgentSkills: map[string]struct{}{}, SkillScopeRestricted: true}
+	return &agent.DispatchContext{Cfg: &copyCfg, Logger: s.Logger, LLMClient: s.LLMClient, Guardian: s.Guardian, LLMGuardian: s.currentLLMGuardian(), BudgetTracker: s.BudgetTracker, SessionID: "meshcore-reply-" + id, MessageSource: "meshcore_reply", Broker: agent.NoopBroker{}, AllowedTools: map[string]struct{}{}, ToolScopeRestricted: true, AllowedAgentSkills: map[string]struct{}{}, SkillScopeRestricted: true}
 }
 
 // meshCoreTrustedTurnObserver is nil outside tests. It sees the isolated

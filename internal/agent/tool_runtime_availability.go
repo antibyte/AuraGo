@@ -56,7 +56,7 @@ func toolRuntimeUnavailable(dc *DispatchContext, name string) string {
 			return "Homepage registry is not enabled or DB not initialized."
 		}
 	case "sql_query", "manage_sql_connections":
-		if dc.SQLConnectionsDB == nil || dc.SQLConnectionPool == nil {
+		if dc.SQLConnectionsDB == nil || !dc.SQLConnectionPool.Available() {
 			return "SQL Connections database not available."
 		}
 	case "manage_missions":

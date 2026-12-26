@@ -9,7 +9,6 @@ import (
 	"aurago/internal/security"
 	"aurago/internal/services"
 	"aurago/internal/services/optimizer"
-	"aurago/internal/sqlconnections"
 	"aurago/internal/tools"
 	"aurago/internal/virtualcomputers"
 	"context"
@@ -1276,7 +1275,7 @@ func handleUpdateConfig(s *Server) http.HandlerFunc {
 				oldG.TimeoutSecs != newG.TimeoutSecs ||
 				oldG.CacheTTL != newG.CacheTTL
 			if guardianChanged || !reflect.DeepEqual(oldCfg.AIGateway, newCfg.AIGateway) {
-				s.LLMGuardian = security.NewLLMGuardian(newCfg, s.Logger)
+				s.replaceLLMGuardian(security.NewLLMGuardian(newCfg, s.Logger))
 				if newCfg.LLMGuardian.Enabled {
 					s.Logger.Info("[Config UI] LLMGuardian reconfigured",
 						"model", newCfg.LLMGuardian.ResolvedModel,
@@ -1590,43 +1589,6 @@ func handleUpdateConfig(s *Server) http.HandlerFunc {
 				go tools.EnsureSupertonicRunning(newCfg, s.Logger)
 			}
 
-			// Hot-reload SQL Connections pool when enabled state or runtime pool settings change.
-			sqlEnabledChanged := newCfg.SQLConnections.Enabled != oldCfg.SQLConnections.Enabled
-			sqlPoolSettingsChanged := newCfg.SQLConnections.Enabled &&
-				(newCfg.SQLConnections.MaxPoolSize != oldCfg.SQLConnections.MaxPoolSize ||
-					newCfg.SQLConnections.ConnectionTimeoutSec != oldCfg.SQLConnections.ConnectionTimeoutSec ||
-					newCfg.SQLConnections.RateLimitWindowSec != oldCfg.SQLConnections.RateLimitWindowSec ||
-					newCfg.SQLConnections.IdleTTLSec != oldCfg.SQLConnections.IdleTTLSec)
-			if sqlEnabledChanged || sqlPoolSettingsChanged {
-				if s.SQLConnectionPool != nil {
-					s.SQLConnectionPool.CloseAll()
-					s.SQLConnectionPool = nil
-				}
-
-				if newCfg.SQLConnections.Enabled {
-					if s.SQLConnectionsDB == nil {
-						s.Logger.Warn("[Config UI] SQL connection pool enabled but metadata DB is unavailable")
-					} else {
-						pool := sqlconnections.NewConnectionPool(
-							s.SQLConnectionsDB, s.Vault,
-							newCfg.SQLConnections.MaxPoolSize,
-							newCfg.SQLConnections.ConnectionTimeoutSec,
-							s.Logger,
-						)
-						if newCfg.SQLConnections.RateLimitWindowSec > 0 {
-							pool.SetRateLimit(newCfg.SQLConnections.RateLimitWindowSec)
-						}
-						if newCfg.SQLConnections.IdleTTLSec > 0 {
-							pool.SetIdleTTL(time.Duration(newCfg.SQLConnections.IdleTTLSec) * time.Second)
-						}
-						s.SQLConnectionPool = pool
-						s.Logger.Info("[Config UI] SQL connection pool created")
-					}
-				} else {
-					s.Logger.Info("[Config UI] SQL connection pool closed")
-				}
-			}
-
 			// Ansible sidecar lifecycle management
 			if newCfg.Ansible.Enabled && newCfg.Ansible.Mode == "sidecar" {
 				inventoryDir := ""
@@ -1732,6 +1694,17 @@ func handleUpdateConfig(s *Server) http.HandlerFunc {
 			s.Logger.Info("[Config UI] Configuration hot-reloaded successfully")
 		}
 		s.CfgMu.Unlock()
+		// The SQL pool is reconfigured after the unlock: its lock can be held for the
+		// length of a SQLite upload. CfgSaveMu still keeps saves in order.
+		if loadErr == nil && newCfg != nil {
+			if settings := SQLPoolSettings(newCfg); settings != SQLPoolSettings(&oldCfg) {
+				if s.SQLConnectionPool != nil {
+					s.SQLConnectionPool.Configure(settings)
+				} else if settings.Enabled {
+					s.Logger.Warn("[Config UI] SQL connection pool enabled but metadata DB is unavailable")
+				}
+			}
+		}
 		var guiGateErr error
 		if loadErr == nil && newCfg != nil {
 			if manager := virtualWorkspaceManager(s); manager != nil {
@@ -1805,7 +1778,7 @@ func handleUpdateConfig(s *Server) http.HandlerFunc {
 		}
 		if loadErr == nil && discordChanged && newCfg != nil && !newCfg.EggMode.Enabled {
 			discord.StopBot(s.Logger)
-			discord.StartBot(newCfg, s.Logger, s.LLMClient, s.ShortTermMem, s.LongTermMem, s.Vault, s.Registry, s.CronManager, s.HistoryManager, s.KG, s.InventoryDB, s.MissionManagerV2, s.RemoteHub, s.Guardian, s.budgetTrackerSnapshot, s.WebhookManager, s.chatRuntimeSnapshot, taskDecisionService{s})
+			discord.StartBot(newCfg, s.Logger, s.LLMClient, s.ShortTermMem, s.currentLongTermMem(), s.Vault, s.Registry, s.CronManager, s.HistoryManager, s.KG, s.InventoryDB, s.MissionManagerV2, s.RemoteHub, s.Guardian, s.budgetTrackerSnapshot, s.WebhookManager, s.chatRuntimeSnapshot, taskDecisionService{s})
 			s.Logger.Info("[Config UI] Discord bot hot-reloaded", "enabled", newCfg.Discord.Enabled)
 		}
 		if loadErr == nil && uptimeKumaChanged {

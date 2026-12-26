@@ -381,19 +381,22 @@ func handleSetupSave(s *Server) http.HandlerFunc {
 			// startup because no API key was available yet, but the setup wizard
 			// has now configured one.  Without this, long-term memory stays broken
 			// until the next process restart.
-			if s.LongTermMem != nil && s.LongTermMem.IsDisabled() &&
+			previous := s.currentLongTermMem()
+			if previous != nil && previous.IsDisabled() &&
 				newCfg.Embeddings.Provider != "" && newCfg.Embeddings.Provider != "disabled" {
 				if newVDB, vdbErr := memory.NewChromemVectorDB(newCfg, s.Logger); vdbErr == nil {
 					newVDB.BindMemoryMetadata(s.ShortTermMem)
 					if recoveryErr := agent.RecoverMemoryPublications(r.Context(), newCfg, s.ShortTermMem, newVDB); recoveryErr != nil {
 						s.Logger.Warn("[Setup] Memory publication recovery remains pending", "error", recoveryErr)
 					}
-					if closeErr := s.LongTermMem.Close(); closeErr != nil {
-						s.Logger.Warn("[Setup] Failed to close previous disabled VectorDB during re-initialization", "error", closeErr)
-					}
-					s.LongTermMem = newVDB
 					if cols, colsErr := s.ShortTermMem.GetIndexedCollections(); colsErr == nil {
-						s.LongTermMem.RegisterCollections(cols)
+						newVDB.RegisterCollections(cols)
+					}
+					// Publish the new store before closing the old one, so nobody is
+					// handed a store that is already closed.
+					s.replaceLongTermMem(newVDB)
+					if closeErr := previous.Close(); closeErr != nil {
+						s.Logger.Warn("[Setup] Failed to close previous disabled VectorDB during re-initialization", "error", closeErr)
 					}
 					promptsDir, configFile, stm := newCfg.Directories.PromptsDir, newCfg.ConfigPath, s.ShortTermMem
 					newVDB.IndexStartupSourcesAsync(promptsDir, configFile, stm)

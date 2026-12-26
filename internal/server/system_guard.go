@@ -103,9 +103,7 @@ func systemGuardLocalBrowser(cfg *config.Config, r *http.Request) bool {
 }
 
 func (s *Server) writeSystemGuardState(w http.ResponseWriter, cfg *config.Config) {
-	s.CfgMu.RLock()
-	guard := s.LLMGuardian
-	s.CfgMu.RUnlock()
+	guard := s.currentLLMGuardian()
 	var metrics *security.MetricsSnapshot
 	if guard != nil && guard.Metrics != nil {
 		snapshot := guard.Metrics.Snapshot()

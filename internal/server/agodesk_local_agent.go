@@ -300,7 +300,7 @@ func syncAgodeskLocalTurn(s *Server, conversationID, userMessage, assistantMessa
 		_ = s.ShortTermMem.TouchChatSession(conversationID)
 	}
 
-	if err := agent.SyncLocalAgentTurn(ctx, s.ConfigSnapshot(), s.Logger, s.ShortTermMem, s.LongTermMem, s.KG, agent.LocalAgentTurnSync{
+	if err := agent.SyncLocalAgentTurn(ctx, s.ConfigSnapshot(), s.Logger, s.ShortTermMem, s.currentLongTermMem(), s.KG, agent.LocalAgentTurnSync{
 		SessionID:        conversationID,
 		UserMessage:      userMessage,
 		AssistantMessage: assistantMessage,
@@ -352,7 +352,7 @@ func handleAgodeskLocalMemorySearch(s *Server, conn *websocket.Conn, state *agod
 	ctx, cancel := context.WithTimeout(context.Background(), agodeskLocalMemoryTimeout)
 	defer cancel()
 	result, err := runAgodeskLocalOperation(ctx, func() (map[string]interface{}, error) {
-		return agent.QueryMemoryForLocalAgentContext(ctx, query, limit, s.ShortTermMem, s.LongTermMem, s.KG, s.PlannerDB, s.CheatsheetDB, s.ConfigSnapshot())
+		return agent.QueryMemoryForLocalAgentContext(ctx, query, limit, s.ShortTermMem, s.currentLongTermMem(), s.KG, s.PlannerDB, s.CheatsheetDB, s.ConfigSnapshot())
 	})
 	if err != nil {
 		code, message := agodeskLocalOperationError(err)
@@ -375,7 +375,7 @@ func handleAgodeskLocalMemoryGet(s *Server, conn *websocket.Conn, state *agodesk
 	ctx, cancel := context.WithTimeout(context.Background(), agodeskLocalMemoryTimeout)
 	defer cancel()
 	result, err := runAgodeskLocalOperation(ctx, func() (map[string]interface{}, error) {
-		return agent.RecallMemoryForLocalAgentContext(ctx, id, s.ShortTermMem, s.LongTermMem)
+		return agent.RecallMemoryForLocalAgentContext(ctx, id, s.ShortTermMem, s.currentLongTermMem())
 	})
 	if err != nil {
 		code, message := agodeskLocalOperationError(err)
@@ -404,7 +404,7 @@ func handleAgodeskLocalQueryAuraGo(s *Server, conn *websocket.Conn, state *agode
 	ctx, cancel := context.WithTimeout(agodeskLocalProviderContext(state), agodeskLocalQueryTimeout)
 	defer cancel()
 	memoryResult, err := runAgodeskLocalOperation(ctx, func() (map[string]interface{}, error) {
-		return agent.QueryMemoryForLocalAgentContext(ctx, question, 5, s.ShortTermMem, s.LongTermMem, s.KG, s.PlannerDB, s.CheatsheetDB, s.ConfigSnapshot())
+		return agent.QueryMemoryForLocalAgentContext(ctx, question, 5, s.ShortTermMem, s.currentLongTermMem(), s.KG, s.PlannerDB, s.CheatsheetDB, s.ConfigSnapshot())
 	})
 	if err != nil {
 		code, message := agodeskLocalOperationError(err)

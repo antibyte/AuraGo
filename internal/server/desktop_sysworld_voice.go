@@ -129,13 +129,13 @@ func systemWorldSampleExcerpts(ctx context.Context, s *Server, limit, maxRunes i
 					texts = append(texts, fact.Fact)
 				}
 			case 1:
-				if s.LongTermMem != nil {
+				if longTermMem := s.currentLongTermMem(); longTermMem != nil {
 					count, _ := s.ShortTermMem.GetAllMemoryMetaCount()
 					if count > 0 {
 						metas, _ := s.ShortTermMem.GetAllMemoryMeta(1, rand.IntN(count))
 						if len(metas) > 0 && metas[0].ArchivedAt == "" {
 							// File-index collections and tool guides are not personal memories.
-							text, _ := s.LongTermMem.GetByIDFromCollection(metas[0].DocID, "aurago_memories")
+							text, _ := longTermMem.GetByIDFromCollection(metas[0].DocID, "aurago_memories")
 							texts = append(texts, text)
 						}
 					}

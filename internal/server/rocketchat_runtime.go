@@ -40,7 +40,7 @@ func (s *Server) configureRocketChatBot() {
 	if parent == nil {
 		parent = context.Background()
 	}
-	bot := rocketchat.StartBot(parent, cfg, s.Logger, s.LLMClient, s.ShortTermMem, s.LongTermMem, s.Vault, s.Registry, s.CronManager, s.HistoryManager, s.KG, s.InventoryDB, s.MissionManagerV2, s.RemoteHub, s.Guardian, s.budgetTrackerSnapshot, s.chatRuntimeSnapshot, s.WebhookManager, taskDecisionService{s})
+	bot := rocketchat.StartBot(parent, cfg, s.Logger, s.LLMClient, s.ShortTermMem, s.currentLongTermMem(), s.Vault, s.Registry, s.CronManager, s.HistoryManager, s.KG, s.InventoryDB, s.MissionManagerV2, s.RemoteHub, s.Guardian, s.budgetTrackerSnapshot, s.chatRuntimeSnapshot, s.WebhookManager, taskDecisionService{s})
 	s.rocketChatBot.Store(bot)
 }
 

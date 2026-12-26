@@ -47,10 +47,10 @@ func (s *Server) newDaemonToolBridge(parent context.Context, sessionID string, a
 	dc := &agent.DispatchContext{
 		Cfg: cfg, Logger: flowDispatchLogger(s.Logger), LLMClient: s.LLMClient, Vault: s.Vault, Registry: s.Registry,
 		Manifest: tools.NewManifest(cfg.Directories.ToolsDir), CronManager: s.CronManager, MissionManagerV2: s.MissionManagerV2, WebhookManager: s.WebhookManager,
-		LongTermMem: s.LongTermMem, ShortTermMem: s.ShortTermMem, KG: s.KG, InventoryDB: s.InventoryDB, InvasionDB: s.InvasionDB,
+		LongTermMem: s.currentLongTermMem(), ShortTermMem: s.ShortTermMem, KG: s.KG, InventoryDB: s.InventoryDB, InvasionDB: s.InvasionDB,
 		CheatsheetDB: s.CheatsheetDB, ImageGalleryDB: s.ImageGalleryDB, MediaRegistryDB: s.MediaRegistryDB, HomepageRegistryDB: s.HomepageRegistryDB,
 		ContactsDB: s.ContactsDB, PlannerDB: s.PlannerDB, SQLConnectionsDB: s.SQLConnectionsDB, SQLConnectionPool: s.SQLConnectionPool,
-		RemoteHub: s.RemoteHub, HistoryMgr: s.HistoryManager, Guardian: s.Guardian, LLMGuardian: s.LLMGuardian,
+		RemoteHub: s.RemoteHub, HistoryMgr: s.HistoryManager, Guardian: s.Guardian, LLMGuardian: s.currentLLMGuardian(),
 		SessionID: sessionID, MessageSource: "background", CoAgentRegistry: s.CoAgentRegistry, BudgetTracker: s.BudgetTracker,
 		DaemonSupervisor: s.DaemonSupervisor, PreparationService: s.PreparationService, WorkspaceSearch: s.WorkspaceSearch,
 		ToolScopeRestricted: true, AllowedTools: scope, SkillScopeRestricted: true, AllowedAgentSkills: map[string]struct{}{},

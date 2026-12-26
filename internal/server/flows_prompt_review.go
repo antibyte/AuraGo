@@ -14,8 +14,10 @@ func (f *flowLLM) reviewComposedPrompt(ctx context.Context, cfg *config.Config, 
 		return "advisory", nil
 	}
 	review := f.reviewPrompt
-	if review == nil && f.s.LLMGuardian != nil {
-		review = f.s.LLMGuardian.EvaluateComposedPrompt
+	if review == nil {
+		if guardian := f.s.currentLLMGuardian(); guardian != nil {
+			review = guardian.EvaluateComposedPrompt
+		}
 	}
 	if review == nil {
 		return "review_unavailable", errors.New("the security reviewer is enabled but unavailable; the prompt was not sent")

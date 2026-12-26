@@ -71,6 +71,9 @@ func (p *ConnectionPool) managedSQLiteDSN(rec ConnectionRecord, readOnly bool) (
 func (p *ConnectionPool) ImportSQLite(ctx context.Context, id string, source io.Reader) (err error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
+	if p.closed.Load() {
+		return ErrPoolClosed
+	}
 	rec, err := GetByID(p.metaDB, id)
 	if err != nil {
 		return err

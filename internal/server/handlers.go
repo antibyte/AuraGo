@@ -531,7 +531,7 @@ func handleChatCompletions(s *Server, sse *SSEBroadcaster) http.HandlerFunc {
 			LLMClient:          turnLLMClient,
 			ShortTermMem:       s.ShortTermMem,
 			HistoryManager:     s.HistoryManager,
-			LongTermMem:        s.LongTermMem,
+			LongTermMem:        s.currentLongTermMem(),
 			KG:                 s.KG,
 			InventoryDB:        s.InventoryDB,
 			InvasionDB:         s.InvasionDB,
@@ -553,7 +553,7 @@ func handleChatCompletions(s *Server, sse *SSEBroadcaster) http.HandlerFunc {
 			CoAgentRegistry:    s.CoAgentRegistry,
 			BudgetTracker:      s.BudgetTracker,
 			DaemonSupervisor:   s.DaemonSupervisor,
-			LLMGuardian:        s.LLMGuardian,
+			LLMGuardian:        s.currentLLMGuardian(),
 			PreparationService: s.PreparationService,
 			WorkspaceSearch:    s.WorkspaceSearch,
 			SessionID:          sessionID,
@@ -814,7 +814,7 @@ func handleArchiveMemory(s *Server) http.HandlerFunc {
 			}
 
 			for _, item := range items {
-				if _, err := memory.StoreAdministrativeMemoryDocument(r.Context(), s.ShortTermMem, s.LongTermMem, item.Concept, item.Content); err != nil {
+				if _, err := memory.StoreAdministrativeMemoryDocument(r.Context(), s.ShortTermMem, s.currentLongTermMem(), item.Concept, item.Content); err != nil {
 					s.Logger.Error("Failed to archive batch", "error", err)
 					jsonError(w, i18n.T(s.Cfg.Server.UILanguage, "backend.handler_internal_error"), http.StatusInternalServerError)
 					return
@@ -836,7 +836,7 @@ func handleArchiveMemory(s *Server) http.HandlerFunc {
 				return
 			}
 
-			_, err := memory.StoreAdministrativeMemoryDocument(r.Context(), s.ShortTermMem, s.LongTermMem, req.Concept, req.Content)
+			_, err := memory.StoreAdministrativeMemoryDocument(r.Context(), s.ShortTermMem, s.currentLongTermMem(), req.Concept, req.Content)
 			if err != nil {
 				s.Logger.Error("Failed to archive memory", "error", err)
 				jsonError(w, i18n.T(s.Cfg.Server.UILanguage, "backend.handler_internal_error"), http.StatusInternalServerError)

@@ -109,7 +109,7 @@ func (s *Server) whatsAppAgentDeps() whatsapp.AgentDeps {
 	return whatsapp.AgentDeps{
 		LLMClient:        s.LLMClient,
 		ShortTermMem:     s.ShortTermMem,
-		LongTermMem:      s.LongTermMem,
+		LongTermMem:      s.currentLongTermMem(),
 		Vault:            s.Vault,
 		Registry:         s.Registry,
 		CronManager:      s.CronManager,

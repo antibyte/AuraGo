@@ -2,6 +2,7 @@ package sqlconnections
 
 import (
 	"database/sql"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -232,7 +233,7 @@ func TestConnectionPool_GetConnection_RateLimit(t *testing.T) {
 func TestConnectionPool_MaxConnsLimit(t *testing.T) {
 	// Pool with max 2 connections - test eviction behavior
 	pool, poolMetaDB, cleanup := setupTestPool(t)
-	pool.maxConns = 2 // Override the test pool's max
+	pool.limits.Store(&poolLimits{maxConns: 2, timeout: 5 * time.Second}) // Override the test pool's max
 	defer cleanup()
 
 	// Create two connection records using the pool's metaDB
@@ -263,6 +264,56 @@ func TestConnectionPool_MaxConnsLimit(t *testing.T) {
 	stats := pool.PoolStats()
 	if stats["total_connections"].(int) != 2 {
 		t.Errorf("expected 2 connections, got %v", stats["total_connections"])
+	}
+}
+
+// closingVault closes the pool while a connection is opening.
+type closingVault struct {
+	pool  *ConnectionPool
+	creds string
+}
+
+func (v closingVault) ReadSecret(string) (string, error) {
+	v.pool.CloseAll()
+	return v.creds, nil
+}
+
+func TestClosedPoolOpensNothing(t *testing.T) {
+	pool, metaDB, cleanup := setupTestPool(t)
+	defer cleanup()
+	defer pool.CloseAll()
+
+	id, err := Create(metaDB, "testconn", "sqlite", "", 0, t.TempDir()+"/test.db", "test",
+		true, false, false, false, "secret-id", "")
+	if err != nil {
+		t.Fatalf("Create failed: %v", err)
+	}
+	importFixture(t, pool, id)
+
+	creds, err := MarshalCredentials("", "")
+	if err != nil {
+		t.Fatalf("MarshalCredentials failed: %v", err)
+	}
+	pool.vault = closingVault{pool: pool, creds: creds}
+
+	if _, err := pool.GetConnection(id); !errors.Is(err, ErrPoolClosed) {
+		t.Fatalf("GetConnection closed while opening = %v, want ErrPoolClosed", err)
+	}
+	if got := pool.PoolStats()["total_connections"]; got != 0 {
+		t.Fatalf("total_connections = %v, want 0", got)
+	}
+
+	pool.vault = &mockVault{secrets: map[string]string{"secret-id": creds}}
+	if _, err := pool.GetConnection(id); !errors.Is(err, ErrPoolClosed) {
+		t.Fatalf("GetConnection on a closed pool = %v, want ErrPoolClosed", err)
+	}
+
+	pool.Configure(PoolSettings{Enabled: true, MaxPoolSize: 2})
+	if _, err := pool.GetConnection(id); err != nil {
+		t.Fatalf("GetConnection after Configure failed: %v", err)
+	}
+	if got := pool.PoolStats()["max_connections"]; got != 2 {
+		t.Fatalf("max_connections = %v, want 2", got)
 	}
 }
 

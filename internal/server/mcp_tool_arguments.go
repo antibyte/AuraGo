@@ -20,11 +20,12 @@ func mcpScanToolArguments(ctx context.Context, s *Server, call mcpCallToolParams
 		return scan
 	}
 	check.RegexLevel = max(scan.Level, control.Level)
-	if s.LLMGuardian == nil || !s.LLMGuardian.ShouldCheck(check) {
+	guardian := s.currentLLMGuardian()
+	if guardian == nil || !guardian.ShouldCheck(check) {
 		return s.Guardian.ScanForInjection(string(raw))
 	}
 	check.RegexLevel = control.Level
-	verdict := s.LLMGuardian.EvaluateWithFailSafe(ctx, check)
+	verdict := guardian.EvaluateWithFailSafe(ctx, check)
 	if ctx.Err() == nil && verdict.Decision == security.DecisionAllow && !strings.HasPrefix(verdict.Reason, "fail-safe:") {
 		return security.ScanResult{}
 	}

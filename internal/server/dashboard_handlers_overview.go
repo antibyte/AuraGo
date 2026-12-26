@@ -980,8 +980,8 @@ func handleDashboardGuardian(s *Server) http.HandlerFunc {
 			"fail_safe": failSafe,
 		}
 
-		if s.LLMGuardian != nil && s.LLMGuardian.Metrics != nil {
-			snap := s.LLMGuardian.Metrics.Snapshot()
+		if guardian := s.currentLLMGuardian(); guardian != nil && guardian.Metrics != nil {
+			snap := guardian.Metrics.Snapshot()
 			response["metrics"] = snap
 		} else {
 			response["metrics"] = nil

@@ -134,7 +134,7 @@ func (s *Server) configureAgentMailRelay(cfg *config.Config) {
 		Config:          agentmail.ConfigFromAppConfig(cfg.AgentMail),
 		Logger:          s.Logger,
 		Guardian:        s.Guardian,
-		LLMGuardian:     s.LLMGuardian,
+		LLMGuardian:     s.currentLLMGuardian(),
 		ScanEmails:      cfg.LLMGuardian.ScanEmails,
 		RelayCheatsheet: s.loadAgentMailRelayCheatsheet(cfg.AgentMail.RelayCheatsheetID),
 		Notify:          s.notifyAgentMailLoopback,

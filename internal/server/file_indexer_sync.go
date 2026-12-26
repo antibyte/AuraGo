@@ -10,14 +10,15 @@ func (s *Server) attachFileKGSyncer() {
 	if fi == nil {
 		return
 	}
-	if s.Cfg == nil || s.ShortTermMem == nil || s.LongTermMem == nil || s.KG == nil {
+	longTermMem := s.currentLongTermMem()
+	if s.Cfg == nil || s.ShortTermMem == nil || longTermMem == nil || s.KG == nil {
 		return
 	}
 	fi.SetKGSyncer(services.NewFileKGSyncer(
 		s.Cfg,
 		s.Logger,
 		s.LLMClient,
-		s.LongTermMem,
+		longTermMem,
 		s.ShortTermMem,
 		s.KG,
 	))

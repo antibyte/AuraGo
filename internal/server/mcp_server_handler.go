@@ -382,7 +382,7 @@ func mcpCallTool(ctx context.Context, s *Server, params json.RawMessage) (mcpCal
 		toolCtx, &tc, &agent.DispatchContext{
 			Cfg: cfg, Logger: s.Logger, LLMClient: s.LLMClient, Vault: s.Vault,
 			Registry: s.Registry, Manifest: manifest, CronManager: s.CronManager,
-			MissionManagerV2: s.MissionManagerV2, WebhookManager: s.WebhookManager, LongTermMem: s.LongTermMem,
+			MissionManagerV2: s.MissionManagerV2, WebhookManager: s.WebhookManager, LongTermMem: s.currentLongTermMem(),
 			ShortTermMem: s.ShortTermMem, KG: s.KG,
 			InventoryDB: s.InventoryDB, InvasionDB: s.InvasionDB,
 			CheatsheetDB: s.CheatsheetDB, ImageGalleryDB: s.ImageGalleryDB,
@@ -390,7 +390,7 @@ func mcpCallTool(ctx context.Context, s *Server, params json.RawMessage) (mcpCal
 			ContactsDB: s.ContactsDB, PlannerDB: s.PlannerDB, SQLConnectionsDB: s.SQLConnectionsDB,
 			SQLConnectionPool: s.SQLConnectionPool, RemoteHub: s.RemoteHub,
 			HistoryMgr: s.HistoryManager, Guardian: s.Guardian,
-			LLMGuardian: s.LLMGuardian, SessionID: mcpDispatchSessionID(toolCtx),
+			LLMGuardian: s.currentLLMGuardian(), SessionID: mcpDispatchSessionID(toolCtx),
 			AllowedTools: allowedSet, ToolScopeRestricted: true,
 			CoAgentRegistry: s.CoAgentRegistry, BudgetTracker: s.BudgetTracker,
 		}, "",

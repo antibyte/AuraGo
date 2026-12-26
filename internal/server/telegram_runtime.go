@@ -30,7 +30,7 @@ func (s *Server) configureTelegramBot() {
 	if parent == nil {
 		parent = context.Background()
 	}
-	bot := telegram.StartLongPolling(parent, s.ConfigSnapshot(), s.Logger, s.LLMClient, s.ShortTermMem, s.LongTermMem, s.Vault, s.Registry, s.CronManager, s.HistoryManager, s.KG, s.InventoryDB, s.PlannerDB, s.MissionManagerV2, s.RemoteHub, s.Guardian, s.budgetTrackerSnapshot, s.WebhookManager, s.chatRuntimeSnapshot, taskDecisionService{s}, &s.telegramOffsets)
+	bot := telegram.StartLongPolling(parent, s.ConfigSnapshot(), s.Logger, s.LLMClient, s.ShortTermMem, s.currentLongTermMem(), s.Vault, s.Registry, s.CronManager, s.HistoryManager, s.KG, s.InventoryDB, s.PlannerDB, s.MissionManagerV2, s.RemoteHub, s.Guardian, s.budgetTrackerSnapshot, s.WebhookManager, s.chatRuntimeSnapshot, taskDecisionService{s}, &s.telegramOffsets)
 	s.telegramBot.Store(bot)
 }
 

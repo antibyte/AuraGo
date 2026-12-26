@@ -36,8 +36,8 @@ func (s *Server) collectWorldFacts(ctx context.Context, now int64) {
 		if n, err := s.ShortTermMem.GetNotesCount(); err == nil {
 			values["notes"] = float64(n)
 		}
-		if s.LongTermMem != nil && !s.LongTermMem.IsDisabled() {
-			values["vectors"] = float64(s.LongTermMem.Count())
+		if longTermMem := s.currentLongTermMem(); longTermMem != nil && !longTermMem.IsDisabled() {
+			values["vectors"] = float64(longTermMem.Count())
 		}
 		state := "unknown"
 		if len(values) > 0 {

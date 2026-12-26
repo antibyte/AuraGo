@@ -289,6 +289,7 @@ type Server struct {
 	BudgetTracker             *budget.Tracker
 	TokenManager              *security.TokenManager
 	tokenManagerMu            sync.RWMutex // guards TokenManager replacement (backup import)
+	runtimeRefsMu             sync.RWMutex // guards replacing LLMGuardian and LongTermMem; see runtime_refs.go
 	CydHub                    *cyd.Hub
 	WebhookManager            *webhooks.Manager
 	WebhookHandler            *webhooks.Handler
@@ -325,11 +326,11 @@ type Server struct {
 	PlannerDB                 *sql.DB
 	LaunchpadDB               *sql.DB
 	SQLConnectionsDB          *sql.DB
-	SQLConnectionPool         *sqlconnections.ConnectionPool
-	A2AServer                 *a2apkg.Server        // A2A protocol server (nil if disabled)
-	A2AClientMgr              *a2apkg.ClientManager // A2A client manager (nil if disabled)
-	A2ABridge                 *a2apkg.Bridge        // A2A co-agent bridge (nil if disabled)
-	SkillManager              *tools.SkillManager   // Skill Manager for registry and security scanning
+	SQLConnectionPool         *sqlconnections.ConnectionPool // one object for the whole run; settings change through Configure
+	A2AServer                 *a2apkg.Server                 // A2A protocol server (nil if disabled)
+	A2AClientMgr              *a2apkg.ClientManager          // A2A client manager (nil if disabled)
+	A2ABridge                 *a2apkg.Bridge                 // A2A co-agent bridge (nil if disabled)
+	SkillManager              *tools.SkillManager            // Skill Manager for registry and security scanning
 	AgentSkillManager         *tools.AgentSkillManager
 	SkillsDB                  *sql.DB // Skills registry database
 	PreparedMissionsDB        *sql.DB // Prepared missions SQLite database
@@ -1279,7 +1280,7 @@ func Start(opts StartOptions) error {
 		MissionManagerV2:   s.MissionManagerV2,
 		CoAgentRegistry:    s.CoAgentRegistry,
 		BudgetTracker:      s.BudgetTracker,
-		LLMGuardian:        s.LLMGuardian,
+		LLMGuardian:        s.currentLLMGuardian(),
 		WorkspaceSearch:    s.WorkspaceSearch,
 		SessionID:          "heartbeat",
 		MessageSource:      "heartbeat",
@@ -1481,13 +1482,13 @@ func Start(opts StartOptions) error {
 			logger.Error("Failed to migrate webhook signature secrets; public webhook handler disabled", "error", err)
 		} else {
 			s.WebhookManager = whMgr
-			s.WebhookHandler = webhooks.NewHandler(whMgr, tm, vault, s.Guardian, s.LLMGuardian, cfg, logger, cfg.Server.Port, int64(cfg.Webhooks.MaxPayloadSize), cfg.Webhooks.RateLimit)
+			s.WebhookHandler = webhooks.NewHandler(whMgr, tm, vault, s.Guardian, s.currentLLMGuardian(), cfg, logger, cfg.Server.Port, int64(cfg.Webhooks.MaxPayloadSize), cfg.Webhooks.RateLimit)
 			s.WebhookHandler.SetTokenManagerSource(s.currentTokenManager)
 			s.WebhookHandler.SetDecisionService(taskDecisionService{s})
 			s.WebhookHandler.SetRuntimeSource(func() (*config.Config, *security.Guardian, *security.LLMGuardian) {
 				s.CfgMu.RLock()
 				defer s.CfgMu.RUnlock()
-				return s.ConfigSnapshot(), s.Guardian, s.LLMGuardian
+				return s.ConfigSnapshot(), s.Guardian, s.currentLLMGuardian()
 			})
 			s.WebhookHandler.SetInternalToken(s.internalToken)
 			logger.Info("Webhook system initialized", "max_webhooks", webhooks.MaxWebhooks)
@@ -2212,7 +2213,7 @@ func (s *Server) syncAgentSkills(ctx context.Context, cfg *config.Config, instal
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
 	defer cancel()
 	s.CfgMu.RLock()
-	guardian := s.LLMGuardian
+	guardian := s.currentLLMGuardian()
 	useGuardian := cfg.Tools.SkillManager.ScanWithGuardian
 	s.CfgMu.RUnlock()
 	bundledOrigins := make(map[string]tools.SkillOrigin, len(installResult.Skills))

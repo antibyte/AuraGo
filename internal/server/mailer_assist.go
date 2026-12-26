@@ -175,11 +175,12 @@ func (s *Server) handleMailerAssist(w http.ResponseWriter, r *http.Request) {
 		mailerJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": "mail_content_quarantined"})
 		return
 	}
-	if cfg.LLMGuardian.ScanEmails && (s.Guardian == nil || s.LLMGuardian == nil || s.LLMGuardian.EvaluateContent(ctx, "email", content).Decision != security.DecisionAllow) {
+	guardian := s.currentLLMGuardian()
+	if cfg.LLMGuardian.ScanEmails && (s.Guardian == nil || guardian == nil || guardian.EvaluateContent(ctx, "email", content).Decision != security.DecisionAllow) {
 		mailerJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": "mail_content_quarantined"})
 		return
 	}
-	dc := &agent.DispatchContext{Cfg: cfg, Logger: s.Logger, LLMClient: client, Guardian: s.Guardian, LLMGuardian: s.LLMGuardian, BudgetTracker: s.BudgetTracker, SessionID: "mailer-assist", MessageSource: "mailer_assist", Broker: agent.NoopBroker{}, AllowedTools: map[string]struct{}{}, ToolScopeRestricted: true, AllowedAgentSkills: map[string]struct{}{}, SkillScopeRestricted: true}
+	dc := &agent.DispatchContext{Cfg: cfg, Logger: s.Logger, LLMClient: client, Guardian: s.Guardian, LLMGuardian: guardian, BudgetTracker: s.BudgetTracker, SessionID: "mailer-assist", MessageSource: "mailer_assist", Broker: agent.NoopBroker{}, AllowedTools: map[string]struct{}{}, ToolScopeRestricted: true, AllowedAgentSkills: map[string]struct{}{}, SkillScopeRestricted: true}
 	result, _, err := agent.ExecuteMinimalLoop(ctx, client, cfg.LLM.Model, system, input, nil, dc, nil, s.Logger, &agent.MinimalLoopOptions{MaxToolRounds: 0, BudgetCategory: "mailer"})
 	if writeMinimalLoopBudgetError(w, err, cfg.Server.UILanguage) {
 		return
