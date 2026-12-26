@@ -78,13 +78,16 @@ export function buildQuay(mason, trim, bag, quality) {
       bag.place('balustrade-urn', line - width / 2 + (a + b) / 2, z - .05, 2.54, 0);
     }
     mason.set({ style: 1, ao: 1, wet: -100, tone: .5 }).sweep(f, [[.1, 2.16], [.3, 2.3], [.34, 2.46], [.24, 2.56], [-.55, 2.53]], { base: SEA, u0: .2, u1: width - .2, caps: true });
-    // a low crest over the arch with a bronze sun
-    const crest = u => 2.56 + .72 * Math.sqrt(Math.max(0, 1 - ((u - mid) / (mid - .5)) ** 2));
-    for (let i = 0; i < 14; i++) {
-      const a = .5 + (width - 1) * i / 14, b = .5 + (width - 1) * (i + 1) / 14;
+    // a low crest over the arch with a bronze sun: one smooth curve, closed towards the sea and towards the city
+    const crest = u => 2.56 + .72 * Math.sqrt(Math.max(0, 1 - ((u - mid) / (mid - .5)) ** 2)), arcs = quality === 'low' ? 10 : 20;
+    // equal steps of the angle, so that the steep ends get as many facets as the crown
+    const along = i => mid - (mid - .5) * Math.cos(Math.PI * i / arcs), back = frame(line + mid, CITY[3] - .3, 0, -1, width, SEA, SEA, 'crest');
+    for (let i = 0; i < arcs; i++) {
+      const a = along(i), b = along(i + 1);
       mason.set({ style: 0, ao: 1 }).panel(f, a, b, 2.5, crest, .06, SEA);
-      mason.set({ style: 1, ao: 1 }).box(f, a, b, -.36, .14, Math.min(crest(a), crest(b)) - .02, Math.max(crest(a), crest(b)) + .08, SEA, { bottom: false });
-      mason.set({ style: 0, ao: .85 }).panel(frame(line + width / 2 - b, CITY[3] - .3, 0, -1, width, SEA, SEA, 'crest'), 0, b - a, 2.5, Math.min(crest(a), crest(b)), 0, SEA);
+      mason.set({ style: 0, ao: .85 }).panel(back, width - b, width - a, 2.5, u => crest(width - u), 0, SEA);
+      mason.set({ style: 1, ao: 1 }).box(f, a, b, -.38, .14, -.04, .1, crest)
+        .panel(back, width - b, width - a, u => crest(width - u) - .04, u => crest(width - u) + .1, .08, SEA);
     }
     trim.disc(f, 'bronze', mid, 2.9, .06, .26, SEA);
     for (let k = 0; k < 8; k++) {

@@ -149,7 +149,7 @@
         let frame = 0, playing = false, raf = 0, playStartAt = 0, playStartFrame = 0, disposed = false;
         // Shuttle and view state (never saved). rate is signed: 1 forward, negative backward; the JKL shuttle sets it.
         // loopRange is {start, end} or null. soloIds are the audio tracks that alone sound in the preview.
-        let rate = 1, loopRange = null, soloIds = new Set(), lastPaint = 0;
+        let rate = 1, loopRange = null, soloIds = new Set(), muted = false, lastPaint = 0;
         // options.stopAtEnd (source monitor): playback stops at the end at every rate instead of wrapping at 1x.
         const stopAtEnd = !!(options && options.stopAtEnd);
         // Forward playback runs the media clocks; backward and paused playback only seek the media.
@@ -270,7 +270,7 @@
                     // With a solo active only the soloed audio tracks sound; embedded video audio is silent too.
                     const soloed = soloIds.size === 0 || (track.kind === 'audio' && soloIds.has(track.id));
                     // The clip rules (rules.audioAllowed: detached, above 4x, ramped video-track sound), then solo and shuttle.
-                    const audible = audioAllowed(track, clip, asset) && soloed && !shuttleMuted();
+                    const audible = audioAllowed(track, clip, asset) && soloed && !muted && !shuttleMuted();
                     const targetGain = audible ? clamp(Number(clip.volume == null ? 1 : clip.volume) * fadeIn * fadeOut, 0, 4) : 0;
                     const gain = ensureAudioNode(el);
                     if (gain) {
@@ -432,6 +432,13 @@
             const project = getProject();
             if (!disposed && project) syncMedia(project, frame, forward());
         }
+        // Silences this monitor only (never saved); the clips keep their volume.
+        function setMuted(on) {
+            if (muted === !!on) return;
+            muted = !!on;
+            const project = getProject();
+            if (!disposed && project) syncMedia(project, frame, forward());
+        }
         function resetProject() {
             lutAbort.abort();
             lutAbort = new AbortController();
@@ -462,6 +469,11 @@
                 if (el.readyState < 2 || el.seeking || Math.abs((el.currentTime || 0) - sourcePosition(clip, frame)) > 0.025) return false;
                 return el.__vsFrameSeen !== false || (el.__vsSeekedAt > 0 && performance.now() - el.__vsSeekedAt >= SETTLE_GRACE_MS);
             }));
+        }
+        // Whether a clip has a picture to draw at all: its image is decoded or its video holds a frame.
+        function hasPicture(clipId) {
+            const el = media.get(clipId);
+            return !!el && (el instanceof HTMLVideoElement ? el.readyState >= 2 : imageLoaded(el));
         }
         // The painter holds every resource the frame needs: the GL painter has no LUT load in flight (pending()), and the
         // 2D painter never loads anything.
@@ -496,8 +508,8 @@
             try { return Promise.resolve(painter.readScaled(width, height)); } catch (_) { return Promise.resolve(null); }
         }
         paint(Number(getFrame() || 0));
-        return { play, pause, seek, setRate, setLoop, setSolo, rate: () => rate, getFrame: () => Math.round(frame), isPlaying: () => playing, fallback, failedPrograms, mediaSize, resetProject, dispose,
-            painterKind: () => painter.kind, capture, settle, readScaled };
+        return { play, pause, seek, setRate, setLoop, setSolo, setMuted, rate: () => rate, getFrame: () => Math.round(frame), isPlaying: () => playing, fallback, failedPrograms, mediaSize, resetProject, dispose,
+            painterKind: () => painter.kind, capture, settle, readScaled, hasPicture };
     }
 
     window.VideoStudioPreview = { mount, rules: { transitionPair, activeAt, playBounds, sourceSeconds, mediaRate, audioAllowed } };

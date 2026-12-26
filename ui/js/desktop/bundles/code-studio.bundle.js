@@ -297,7 +297,7 @@
 
     // stripLine(text, inBlock) -> {code, inBlock}: the line without comments; strings become "" so that their
     // content cannot look like code.
-    function stripLine(text, inBlock) {
+    function stripLine(text, inBlock, onString) {
         const source = String(text == null ? '' : text);
         let out = '';
         let block = !!inBlock;
@@ -320,6 +320,7 @@
                             j += 2;
                             continue;
                         }
+                        if (onString) onString(source.slice(i + 1, j).replace(/""/g, '"'));
                         j++;
                         break;
                     }
@@ -341,6 +342,33 @@
             i++;
         }
         return { code: out, inBlock: block };
+    }
+
+    // Match the compiler's string boundaries without treating disabled
+    // loaders or strings embedded in an example as asset dependencies.
+    function eachString(text, visit) {
+        let block = false;
+        for (const line of text.split(/\r\n?|\n/)) block = stripLine(line, block, visit).inBlock;
+    }
+
+    // A loader is an executable statement. Find the last safe line break
+    // before the cursor, but keep the file's mandatory preamble first.
+    function statementBoundary(doc, wanted) {
+        let header = true, directive = false, block = false, continued = false, depth = 0, safe = 0;
+        for (let n = 1; n <= doc.lines && (header || n <= wanted); n++) {
+            const text = doc.line(n).text;
+            const line = stripLine(text, block);
+            if (!continued) {
+                directive = header && (/^\s*(?:Option|Import)\b/i.test(line.code) ||
+                    (n === 1 && /^\s*'\$DIALECT\b/i.test(text)));
+                if (line.code.trim() && !directive) header = false;
+            }
+            block = line.inBlock;
+            depth = Math.max(0, depth + parenDelta(line.code));
+            continued = block || depth > 0 || CONT_RE.test(line.code);
+            if (!continued && (n <= wanted || directive)) safe = n;
+        }
+        return safe;
     }
 
     function parenDelta(code) {
@@ -681,7 +709,7 @@
     }
 
     IDE.lang = {
-        support,
+        support, eachString, statementBoundary,
         internal: { createParser, wordSets, stripLine, stepLine, lineIndent, foldEnd, arraySource, initialScan: () => INITIAL_SCAN }
     };
 })();
@@ -1282,7 +1310,7 @@
     const WASBAS_WORDS = {
         keywords: 'AddHandler|AddressOf|And|AndAlso|As|Async|Await|ByRef|ByVal|Call|Case|Catch|Class|Const|Continue|CType|Data|Delegate|Dim|DirectCast|Do|Else|ElseIf|End|Enum|Eqv|Erase|Event|Exit|False|Finally|For|Function|GoSub|GoTo|If|Imp|Implements|Import|Inherits|Input|Interface|Is|IsNot|Iterator|Let|Line|LineInput|Loop|Me|Mod|MyBase|Namespace|New|Next|Not|Nothing|On|Operator|Option|Optional|Or|OrElse|Preserve|Print|Property|RaiseEvent|Read|ReDim|RemoveHandler|Restore|Return|Select|Shared|Static|Step|Stop|Sub|Then|Throw|To|True|Try|TryCast|Type|TypeOf|Until|Using|Wend|While|With|Xor|Yield'.split('|'),
         types: 'Boolean|Byte|Char|Date|Decimal|Double|Integer|Long|SByte|Short|Single|String|UInteger|ULong|UShort'.split('|'),
-        builtins: 'Len|Mid|Mid$|Left|Left$|Right|Right$|InStr|UCase|UCase$|LCase|LCase$|Trim|Trim$|LTrim|LTrim$|RTrim|RTrim$|Str|Str$|Val|Chr|Chr$|Asc|String|String$|Space|Space$|Replace|Split|Join|Format|Abs|Sgn|Int|Fix|CInt|CLng|CSng|CDbl|Sqr|Sin|Cos|Tan|Atn|Exp|Log|Rnd|Randomize|Min|Max|Print|Input|LineInput|InKey|InKey$|Sleep|Cls|Locate|Color|Width|Timer|End|Stop|CopyArray|LBound|UBound|ReDim|Erase|Data|Read|Restore|CRLF|LF|TAB|QUOTE|Screen|ScreenWidth|ScreenHeight|PSet|Line|Rect|Circle|Ellipse|Triangle|LineWidth|SetAlpha|SetBlend|TextSize|DrawText|Camera|CameraOff|LoadImage|CreateImage|FreeImage|ImageWidth|ImageHeight|SetFrames|DrawImage|DrawSprite|SetPixel|GetPixel|Flip|SetFPS|DeltaTime|FixedStep|Millisecs|RGB|KeyDown|KeyHit|MouseX|MouseY|MouseZ|MouseDown|MouseHit|JoyCount|JoyDown|JoyAxis|TouchCount|TouchX|TouchY|KEY_ESCAPE|KEY_1|KEY_2|KEY_3|KEY_4|KEY_5|KEY_6|KEY_7|KEY_8|KEY_9|KEY_0|KEY_MINUS|KEY_EQUALS|KEY_BACKSPACE|KEY_TAB|KEY_Q|KEY_W|KEY_E|KEY_R|KEY_T|KEY_Y|KEY_U|KEY_I|KEY_O|KEY_P|KEY_LBRACKET|KEY_RBRACKET|KEY_ENTER|KEY_CTRL|KEY_A|KEY_S|KEY_D|KEY_F|KEY_G|KEY_H|KEY_J|KEY_K|KEY_L|KEY_SEMICOLON|KEY_APOSTROPHE|KEY_GRAVE|KEY_SHIFT|KEY_BACKSLASH|KEY_Z|KEY_X|KEY_C|KEY_V|KEY_B|KEY_N|KEY_M|KEY_COMMA|KEY_PERIOD|KEY_SLASH|KEY_RSHIFT|KEY_ALT|KEY_SPACE|KEY_F1|KEY_F2|KEY_F3|KEY_F4|KEY_F5|KEY_F6|KEY_F7|KEY_F8|KEY_F9|KEY_F10|KEY_F11|KEY_F12|KEY_RCTRL|KEY_RALT|KEY_HOME|KEY_UP|KEY_PGUP|KEY_LEFT|KEY_RIGHT|KEY_END|KEY_DOWN|KEY_PGDN|KEY_INSERT|KEY_DELETE|LoadSound|PlaySound|StopSound|FreeSound|Sound|Beep|RenderWorld|WorldClearColor|WorldFog|WorldFogDensity|WorldSky|WorldSun|WorldEnvironment|WorldShadows|WorldExposure|WorldBloom|ClearWorld|CreateCamera|CameraFOV|CameraRange|CameraOrtho|CameraPick|PickedEntity|PickedX|PickedY|PickedZ|CameraProject|ProjectedX|ProjectedY|CreatePivot|CreateCube|CreateSphere|CreateCylinder|CreateCone|CreatePlane|CreateTorus|CreateMesh|AddVertex|AddTriangle|VertexColor|LoadMesh|FindChild|CopyEntity|FreeEntity|PositionEntity|MoveEntity|TranslateEntity|RotateEntity|TurnEntity|ScaleEntity|PointEntity|LookAt|EntityParent|ShowEntity|HideEntity|EntityX|EntityY|EntityZ|EntityPitch|EntityYaw|EntityRoll|EntityDistance|EntityPickable|EntityColor|EntityPBR|EntityEmissive|EntityAlpha|EntityWireframe|EntityFlat|EntityShadow|EntityTexture|LoadTexture|CreateTexture|TextureRepeat|FreeTexture|CreateLight|LightColor|LightRange|LightCone|LightShadow|CreateEmitter|EmitterRate|EmitterMotion|EmitterLook|EmitBurst|CreatePoints|AddPoint|Animate|AnimationCount|PhysicsGravity|AddBody|RemoveBody|BodyMaterial|BodyDamping|ApplyImpulse|SetVelocity|VelocityX|VelocityY|VelocityZ|BodySleeping|PhysicsStep|CollisionCount|CollisionA|CollisionB|CollisionSpeed|EmitSound|SoundListener|LoopSound|SoundLevel|MicLevel|SIMDActive|GuiAdd|GuiSet|GuiGet|GuiEvent|JsonValid|JsonError|JsonType|JsonHas|JsonGet|JsonValue|JsonCount|JsonKey|JsonSet|JsonRemove|JsonQuote|JsonPretty|JsonCompact|XmlValid|XmlError|XmlName|XmlText|XmlAttr|XmlCount|XmlChild|XmlGet|XmlSetText|XmlSetAttr|XmlEscape|UrlEncode|UrlDecode|HttpGet|HttpPost|HttpRequest|HttpStatus|HttpBody|HttpHeader|SocketOpen|SocketSend|SocketAvailable|SocketReceive|NetState|NetError|NetClose|FrameWidth|FrameHeight|FrameCount|DrawSpriteQuad|SynthPatch|SynthEnvelope|SynthFilter|SynthEffect|SynthNote|SynthStop|MidiMessage|LoadMidi|LoadMod|ModRow|ModOrder|LoadBfxr|Bfxr|SoundPlaying|SoundPosition|SoundDuration|Speak|Speaking|StopSpeech|SpeechVoice|HostCan|HostMode|HostVersion|HostState|HostResult|HostError|HostClose|AgentAsk|Decide|FileRead|FileWrite|FileAppend|FileExists|FileList|FileDelete|FolderCreate|FileReadBytes|FileWriteBytes|DbOpen|DbClose|DbCreateTable|DbInsert|DbSelect|DbUpdate|DbDelete|DbQuery|DocxCreate|XlsxCreate|PdfCreate|ServerCall|ServerUser|ServerRole|ServiceRequest|ServiceSocketOpen|ServiceSocketSend|ServiceSocketReceive|ServiceSocketClose|ChannelOpen|ChannelSend|ChannelReceive|ChannelBroadcast|ChannelClose|MicRequest|MicOn|MicOff|MicRecord|MicStart|MicStop|MicUtterance|CamRequest|CamOn|CamOff|CamImage|CamFrame|CamSnapshot|CamWidth|CamHeight|AiWait|AiReady|AiProgress|AiContext|Narrate|Narrating|NarrationLevel|StopNarrating|SpeechSound|NarratorWait|NarratorReady|NarratorProgress|NarratorVoices|NarratorVoice|NarratorLanguage|CByte|CSByte|CShort|CUShort|Point|Eof|Lof|FreeFile|SaveData|LoadData|DeleteData|Erl'.split('|')
+        builtins: 'Len|Mid|Mid$|Left|Left$|Right|Right$|InStr|UCase|UCase$|LCase|LCase$|Trim|Trim$|LTrim|LTrim$|RTrim|RTrim$|Str|Str$|Val|Chr|Chr$|Asc|String|String$|Space|Space$|Replace|Split|Join|Format|Abs|Sgn|Int|Fix|CInt|CLng|CSng|CDbl|Sqr|Sin|Cos|Tan|Atn|Exp|Log|Rnd|Randomize|Min|Max|Print|Input|LineInput|InKey|InKey$|Sleep|Cls|Locate|Color|Width|Timer|End|Stop|CopyArray|LBound|UBound|ReDim|Erase|Data|Read|Restore|CRLF|LF|TAB|QUOTE|Screen|ScreenWidth|ScreenHeight|PSet|Line|Rect|Circle|Ellipse|Triangle|LineWidth|SetAlpha|SetBlend|TextSize|DrawText|Camera|CameraOff|LoadImage|CreateImage|FreeImage|ImageWidth|ImageHeight|SetFrames|DrawImage|DrawSprite|SetPixel|GetPixel|Flip|SetFPS|DeltaTime|FixedStep|Millisecs|RGB|KeyDown|KeyHit|MouseX|MouseY|MouseZ|MouseDown|MouseHit|JoyCount|JoyDown|JoyAxis|TouchCount|TouchX|TouchY|KEY_ESCAPE|KEY_1|KEY_2|KEY_3|KEY_4|KEY_5|KEY_6|KEY_7|KEY_8|KEY_9|KEY_0|KEY_MINUS|KEY_EQUALS|KEY_BACKSPACE|KEY_TAB|KEY_Q|KEY_W|KEY_E|KEY_R|KEY_T|KEY_Y|KEY_U|KEY_I|KEY_O|KEY_P|KEY_LBRACKET|KEY_RBRACKET|KEY_ENTER|KEY_CTRL|KEY_A|KEY_S|KEY_D|KEY_F|KEY_G|KEY_H|KEY_J|KEY_K|KEY_L|KEY_SEMICOLON|KEY_APOSTROPHE|KEY_GRAVE|KEY_SHIFT|KEY_BACKSLASH|KEY_Z|KEY_X|KEY_C|KEY_V|KEY_B|KEY_N|KEY_M|KEY_COMMA|KEY_PERIOD|KEY_SLASH|KEY_RSHIFT|KEY_ALT|KEY_SPACE|KEY_F1|KEY_F2|KEY_F3|KEY_F4|KEY_F5|KEY_F6|KEY_F7|KEY_F8|KEY_F9|KEY_F10|KEY_F11|KEY_F12|KEY_RCTRL|KEY_RALT|KEY_HOME|KEY_UP|KEY_PGUP|KEY_LEFT|KEY_RIGHT|KEY_END|KEY_DOWN|KEY_PGDN|KEY_INSERT|KEY_DELETE|LoadSound|PlaySound|StopSound|FreeSound|Sound|Beep|RenderWorld|WorldClearColor|WorldFog|WorldFogDensity|WorldSky|WorldSun|WorldEnvironment|WorldShadows|WorldExposure|WorldBloom|ClearWorld|CreateCamera|CameraFOV|CameraRange|CameraOrtho|CameraPick|PickedEntity|PickedX|PickedY|PickedZ|CameraProject|ProjectedX|ProjectedY|CreatePivot|CreateCube|CreateSphere|CreateCylinder|CreateCone|CreatePlane|CreateTorus|CreateMesh|AddVertex|AddTriangle|VertexColor|LoadMesh|FindChild|CopyEntity|FreeEntity|PositionEntity|MoveEntity|TranslateEntity|RotateEntity|TurnEntity|ScaleEntity|PointEntity|LookAt|EntityParent|ShowEntity|HideEntity|EntityX|EntityY|EntityZ|EntityPitch|EntityYaw|EntityRoll|EntityDistance|EntityPickable|EntityColor|EntityPBR|EntityEmissive|EntityAlpha|EntityWireframe|EntityFlat|EntityShadow|EntityTexture|LoadTexture|CreateTexture|TextureRepeat|FreeTexture|CreateLight|LightColor|LightRange|LightCone|LightShadow|CreateEmitter|EmitterRate|EmitterMotion|EmitterLook|EmitBurst|CreatePoints|AddPoint|Animate|AnimationCount|PhysicsGravity|AddBody|RemoveBody|BodyMaterial|BodyDamping|ApplyImpulse|SetVelocity|VelocityX|VelocityY|VelocityZ|BodySleeping|PhysicsStep|CollisionCount|CollisionA|CollisionB|CollisionSpeed|EmitSound|SoundListener|LoopSound|SoundLevel|MicLevel|SIMDActive|GuiAdd|GuiSet|GuiGet|GuiEvent|JsonValid|JsonError|JsonType|JsonHas|JsonGet|JsonValue|JsonCount|JsonKey|JsonSet|JsonRemove|JsonQuote|JsonPretty|JsonCompact|XmlValid|XmlError|XmlName|XmlText|XmlAttr|XmlCount|XmlChild|XmlGet|XmlSetText|XmlSetAttr|XmlEscape|UrlEncode|UrlDecode|HttpGet|HttpPost|HttpRequest|HttpStatus|HttpBody|HttpHeader|SocketOpen|SocketSend|SocketAvailable|SocketReceive|NetState|NetError|NetClose|FrameWidth|FrameHeight|FrameCount|DrawSpriteQuad|SynthPatch|SynthEnvelope|SynthFilter|SynthEffect|SynthNote|SynthStop|MidiMessage|LoadMidi|LoadMod|ModRow|ModOrder|LoadBfxr|Bfxr|SoundPlaying|SoundPosition|SoundDuration|Speak|Speaking|StopSpeech|SpeechVoice|HostCan|HostMode|HostVersion|HostState|HostResult|HostError|HostClose|AgentAsk|Decide|FileRead|FileWrite|FileAppend|FileExists|FileList|FileDelete|FolderCreate|FileReadBytes|FileWriteBytes|DbOpen|DbClose|DbCreateTable|DbInsert|DbSelect|DbUpdate|DbDelete|DbQuery|DocxCreate|XlsxCreate|PdfCreate|ServerCall|ServerUser|ServerRole|ServiceRequest|ServiceSocketOpen|ServiceSocketSend|ServiceSocketReceive|ServiceSocketClose|ChannelOpen|ChannelSend|ChannelReceive|ChannelBroadcast|ChannelClose|MicRequest|MicOn|MicOff|MicRecord|MicStart|MicStop|MicUtterance|CamRequest|CamOn|CamOff|CamImage|CamFrame|CamSnapshot|CamWidth|CamHeight|AiWait|AiReady|AiProgress|AiContext|Narrate|Narrating|NarrationLevel|StopNarrating|SpeechSound|NarratorWait|NarratorReady|NarratorProgress|NarratorVoices|NarratorVoice|NarratorLanguage|AnimationName|PlayAnimation|AnimationPlaying|CByte|CSByte|CShort|CUShort|Point|Eof|Lof|FreeFile|SaveData|LoadData|DeleteData|Erl'.split('|')
     };
 
 ;
@@ -2158,6 +2186,7 @@
         'debug-mute': ['mute breakpoints', 'disable breakpoints', 'haltepunkte ausschalten', 'alle haltepunkte aus'],
         'debug-clear': ['delete breakpoints', 'remove all breakpoints', 'haltepunkte löschen', 'alle haltepunkte entfernen'],
         'debug-show': ['debugger', 'variables', 'call stack', 'variablen', 'aufrufliste', 'debug-ansicht'],
+        'debug-console-filter': ['filter output', 'search the console', 'ausgabe filtern', 'konsole durchsuchen'],
         'debug-console-show': ['debug console', 'debug output', 'repl', 'debug-konsole', 'debug-ausgabe'],
         'debug-values': ['inline values', 'values in code', 'werte im code', 'variablen im code'],
         'port-open': ['open port', 'forward port', 'localhost', 'port öffnen', 'port weiterleiten', 'server im browser'],
@@ -7046,8 +7075,9 @@
     //   message   what happens otherwise, one or two sentences
     //   details   names the question is about: a list of texts, long ones scroll. prose: they are sentences and wrap
     //   also      { text, details }   a second list with a line above it, for something that is not saved or lost but happens too
-    //   choices   [{ id, label, kind: 'primary' | 'danger' | '', icon, disabled, reason }], the main answer first
-    //   focus     id of the choice with the first focus, or 'cancel'. Default: the first one that is no danger and not disabled,
+    //   choices   [{ id, label, kind: 'primary' | 'danger' | '', undoable, icon, disabled, reason }], the main answer first.
+    //             undoable: a danger that can be taken back whole, so it may have the focus
+    //   focus     id of the choice with the first focus, or 'cancel'. Default: the first one that is no such danger and not disabled,
     //             else Cancel.
     // Cancel is always there, with cancelLabel in other words. The answer is the id, or 'cancel' for Cancel, Escape, a click
     // beside the box and a window that closes meanwhile. In every dialog Cancel is the first button and the main answer the last.
@@ -7068,7 +7098,8 @@
             wire(box, close) {
                 box.querySelectorAll('[data-choice]').forEach(button => button.addEventListener('click', () => close(button.dataset.choice)));
                 const usable = choices.filter(choice => !choice.disabled);
-                const first = focus !== 'cancel' && (usable.find(choice => choice.id === focus && choice.kind !== 'danger') || usable.find(choice => choice.kind !== 'danger'));
+                const harmless = usable.filter(choice => choice.kind !== 'danger' || choice.undoable);
+                const first = focus !== 'cancel' && (harmless.find(choice => choice.id === focus) || harmless[0]);
                 const buttons = Array.from(box.querySelectorAll('[data-choice]'));
                 return buttons.find(button => button.dataset.choice === (first ? first.id : 'cancel')) || buttons[0];
             }
@@ -7238,7 +7269,7 @@
         git_branch_not_merged: () => tr('codeStudio.errorGitBranchUnmerged', 'This branch has commits that are on no other branch.'),
         git_branch_in_use: () => tr('codeStudio.errorGitBranchInUse', 'This branch is checked out in another folder.'),
         git_no_commit: () => tr('codeStudio.errorGitNoCommit', 'The repository has no commit yet.'),
-        git_stash_conflict: () => tr('codeStudio.errorGitStashConflict', 'The stash does not fit the files as they are now. Look for conflicts in the changes.'),
+        git_stash_conflict: () => tr('codeStudio.errorGitStashConflict', 'The stash does not fit the files as they are now. Look for conflicts in the changes. The stash is still there.'),
         git_diff_changed: () => tr('codeStudio.gitDiffChanged', 'The diff changed. Review it again.'),
         git_dirty: () => tr('codeStudio.gitDirty', 'Commit or stash your changes first.'),
         git_operation_running: () => tr('codeStudio.errorGitBusy', 'Finish or cancel the merge or rebase first.'),
@@ -7324,7 +7355,7 @@
         ai_nothing_to_do: () => tr('codeStudio.aiError_ai_nothing_to_do', 'There are no changes to look at.'),
         ai_nothing_staged: () => tr('codeStudio.aiError_ai_nothing_staged', 'Nothing is staged.'),
         ai_no_base: () => tr('codeStudio.aiError_ai_no_base', 'There is no branch to compare with.'),
-        ai_no_branch: () => tr('codeStudio.aiError_ai_no_branch', 'You are on no branch of your own.'),
+        ai_no_branch: () => tr('codeStudio.aiError_ai_no_branch', 'You are on no branch.'),
         invalid_attachment: () => tr('codeStudio.aiError_invalid_attachment', 'Something of this cannot be sent along. Take it out and try again.'),
         attachments_too_large: () => tr('codeStudio.aiError_attachments_too_large', 'That is too much to send along. Take something out.'),
         invalid_mode: () => tr('codeStudio.aiError_resend', 'The task did not fit any more. Send it again.'),
@@ -7798,6 +7829,11 @@
         return Promise.race([apiClient.historyEnabled(path).catch(() => false), new Promise(resolve => setTimeout(resolve, 1500, false))]);
     }
 
+    const undoPossible = () => tr('codeStudio.undoPossible', 'You can undo this afterwards.');
+
+    // Is that the sentence that promises all of it?
+    function allComesBack(outlook) { return outlook === undoPossible(); }
+
     async function removalOutlook(items) {
         const never = tr('codeStudio.undoNever', 'This cannot be undone.');
         const { comesBack, lost } = window.CodeStudioUndoModel.outlook(items);
@@ -7807,7 +7843,7 @@
         if (lost.length) return tr('codeStudio.undoNotAll', 'You can undo it, but not for {{names}}.', { names: fileNames(lost) });
         if (comesBack === 'texts') return tr('codeStudio.undoTexts', 'Text files in it can be brought back afterwards, pictures and other binary files cannot.');
         if (comesBack === 'some') return tr('codeStudio.undoFirst', 'Only the first {{count}} files can be brought back afterwards.', { count: window.CodeStudioUndoModel.MAX_FILES });
-        return tr('codeStudio.undoPossible', 'You can undo this afterwards.');
+        return undoPossible();
     }
 
     // What an action took out, with the way back.
@@ -25084,7 +25120,7 @@
                     : tr('codeStudio.deleteUnsavedWindows', '{{count}} other windows have unsaved text of {{names}}. It stays there in its tab.', { count: formatNumber(unsaved.windows), names: fileNames(unsaved.names) })
             ].filter(Boolean).join(' '),
             details: one ? [] : entries.map(entry => codeStudioDesktopPath(entry.path)),
-            choices: [{ id: 'delete', kind: 'danger', icon: 'trash', label: tr('desktop.delete', 'Delete') }]
+            choices: [{ id: 'delete', kind: 'danger', undoable: allComesBack(outlook) && !unsaved.tabs.length, icon: 'trash', label: tr('desktop.delete', 'Delete') }]
         }));
         if (answer !== 'delete' || !isLiveInstance(target)) return;
         if (!ask.here() || !canWrite(target)) {
@@ -29645,7 +29681,7 @@
     function gitLastingReason() {
         const review = state.gitReview;
         if (!canWrite()) return tr('codeStudio.readOnlyReason', 'The desktop is read-only.');
-        return review.error && state.gitIsRepo ? tr('codeStudio.gitOutdated', 'This list is not up to date. Try again first.') : '';
+        return review.error && state.gitIsRepo ? tr('codeStudio.gitOutdated', 'This list is not up to date. Load it again first.') : '';
     }
 
     /* ---- Reading ---- */
@@ -29797,6 +29833,7 @@
     async function loadGitRepositories(target) {
         const { found } = target.gitReview;
         found.tried = Date.now();
+        const before = found.list;
         try {
             const list = GIT_MODEL.normalizeRepositories(await runWithInstance(target, () => apiClient.gitRepositories()));
             if (!isLiveInstance(target) || target.gitReview.found !== found) return;
@@ -29807,8 +29844,9 @@
             return;
         }
         runWithInstance(target, () => {
-            // The file in front decides only once. Later the view stays where it is as long as there is something.
-            const chosen = GIT_MODEL.chooseRepository(found.list, state.gitRepository, found.known ? '' : gitActivePath());
+            // The file in front decides once, and again when its own repository is new. Else the view stays where it is.
+            const late = found.known ? lateGitRepository(before) : null;
+            const chosen = late ? late.path : GIT_MODEL.chooseRepository(found.list, state.gitRepository, found.known ? '' : gitActivePath());
             found.known = found.list.length > 0;
             if (chosen === state.gitRepository) return;
             switchGitRepository(chosen);
@@ -29901,6 +29939,14 @@
     function gitKeepsView() {
         const { busy, syncing, moving, questions, aside, operation, course, amend, acted } = state.gitReview;
         return !!(busy || syncing || moving || questions || aside || operation || amend || state.gitIdentityPrompt || (course && course.rest.length)) || Date.now() - acted < GIT_ACTED_STAYS;
+    }
+
+    // The file of a new project is opened before anybody knows that there is a repository. -> that one, or null
+    function lateGitRepository(before) {
+        const path = gitActivePath();
+        const { found } = state.gitReview;
+        const own = path && path === found.followed && !gitKeepsView() ? GIT_MODEL.repositoryOf(path, found.list) : null;
+        return own && !before.some(({ path: known }) => known === own.path) ? own : null;
     }
 
     on('file-open', followGitRepository);
@@ -32803,6 +32849,8 @@
         return [...others.map(item), others.length > 0 && remote.length > 0 && { type: 'separator' }, ...remote.map(item)].filter(Boolean);
     }
 
+    const gitJoinWord = kind => (kind === 'merge' ? tr('codeStudio.gitMergeDo', 'Merge') : tr('codeStudio.gitRebase', 'Rebase'));
+
     function gitJoinLabel(kind) {
         return kind === 'merge' ? tr('codeStudio.gitMergeInto', 'Merge into {{branch}}', { branch: gitHereName() }) : tr('codeStudio.gitRebaseOnto', 'Rebase {{branch}} onto', { branch: gitHereName() });
     }
@@ -32821,7 +32869,8 @@
         if (!gitOwnerLive(target, review)) return;
         runWithInstance(target, () => {
             const items = gitJoinItems(kind, names);
-            if (items.length) openMenu(anchor, items, { label: gitJoinLabel(kind) });
+            const label = gitJoinLabel(kind);
+            if (items.length) openMenu(anchor, [{ header: label }, ...items], { label, title: gitJoinWord(kind) });
             else flashStatus(tr('codeStudio.gitNoOtherBranch', 'There is no other branch.'), 5000);
         });
     }
@@ -32877,7 +32926,7 @@
         ] : [countedText('codeStudio.gitRebaseForward', ['{{branch}} has no commits of its own and moves forward by 1 commit.', '', '{{branch}} has no commits of its own and moves forward by {{count}} commits.'], behind, 0, values)];
         const agreed = await askForGit(place, () => askGitCommits({
             title: kind === 'merge' ? tr('codeStudio.gitMergeTitle', 'Merge {{name}} into {{branch}}?', values) : tr('codeStudio.gitRebaseTitle', 'Rebase {{branch}} onto {{name}}?', values),
-            text, commits, choice: { kind: forced ? 'danger' : 'primary', icon: kind, label: kind === 'merge' ? tr('codeStudio.gitMergeDo', 'Merge') : tr('codeStudio.gitRebase', 'Rebase') }
+            text, commits, choice: { kind: forced ? 'danger' : 'primary', icon: kind, label: gitJoinWord(kind) }
         }), { again });
         if (!agreed || !live()) return false;
         return runWithInstance(target, () => runGitCourse(OPERATION.newCourse({ kind, name, branch: place.branch, head }), { action: 'start', ref, hash }, { place, again }));
@@ -39064,12 +39113,15 @@
 
     /* ---- Names ---- */
 
-    // Git writes HEAD for the side that is here. During a rebase that is the new base, and the other side is the own commit.
+    // Git writes HEAD for the side that is here. During a rebase that is the new base, and the other side is the own commit. For a
+    // stash it writes the two names below.
     function conflictNames({ ours, base, theirs }, tab) {
         const rebase = state.gitReview.operation === 'rebase' && !!tab.gitBase && tab.gitBase.conflicted;
         const name = side => CONFLICTS.refName(side.name);
-        const here = rebase && name(ours) === 'HEAD' ? tr('codeStudio.conflictNewBase', 'New base') : name(ours) === 'HEAD' && state.gitBranch ? state.gitBranch : name(ours);
-        const there = name(theirs);
+        const stash = name(ours) === 'Updated upstream' && name(theirs) === 'Stashed changes';
+        const own = stash || name(ours) === 'HEAD';
+        const here = rebase && own ? tr('codeStudio.conflictNewBase', 'New base') : own && state.gitBranch ? state.gitBranch : stash ? '' : name(ours);
+        const there = stash ? tr('codeStudio.conflictStash', 'Stash') : name(theirs);
         const long = (label, text) => (text ? `${label}: ${text}` : label);
         const oursLabel = tr('codeStudio.conflictOurs', 'Current version');
         const theirsLabel = tr('codeStudio.conflictTheirs', 'Incoming version');
@@ -49362,6 +49414,19 @@
         return true;
     }
 
+    // Commands that write no file, as far as the typed line can tell. After every other one files may be others than the page knows.
+    const LOOKING = new Set(['bat', 'cat', 'cd', 'clear', 'date', 'df', 'diff', 'du', 'echo', 'env', 'exit', 'file', 'free', 'grep', 'head', 'help', 'history', 'htop', 'id', 'jobs', 'la', 'less', 'll',
+        'logout', 'ls', 'man', 'more', 'printenv', 'ps', 'pwd', 'rg', 'sleep', 'stat', 'tail', 'top', 'tree', 'type', 'uname', 'uptime', 'wc', 'which', 'whoami']);
+    const GIT_LOOKING = new Set(['blame', 'diff', 'grep', 'log', 'ls-files', 'reflog', 'shortlog', 'show', 'status']);
+
+    function onlyLooks(command) {
+        if (!command.trim() || /[<>;&`$()\r\n]/.test(command)) return false;
+        return command.split('|').every(part => {
+            const [name, first] = part.trim().split(/\s+/);
+            return name === 'git' ? GIT_LOOKING.has(first) : LOOKING.has(name);
+        });
+    }
+
     // Does the shell wait for a command? For text that must not be typed before the prompt is there.
     function endsWithPrompt(line) {
         return PROMPT_END.test(line);
@@ -49376,7 +49441,7 @@
 
     return {
         findLinks, describeAddress, resolveFile, cleanPaste, plainCommand, splitFrames,
-        samePrompt, endsWithPrompt, newActivity, activityInput, activityLine, activityOutput, activityRest, nextNumber
+        samePrompt, endsWithPrompt, newActivity, activityInput, activityLine, activityOutput, activityRest, onlyLooks, nextNumber
     };
 });
 
@@ -68839,9 +68904,10 @@ chmod +x "$file"
         state.projectChanges = names;
         if (known) refreshProjects();
     });
-    // A program that has ended may have written files. What it was says how much there is to look at.
-    on('run-exit', ({ run }) => {
-        if (!run) lookAtProjectsSoon();
+    // A program that has ended may have written files. What it was says how much there is to look at. Without a run it is a
+    // command in a terminal, which only its own window hears of.
+    on('run-exit', ({ run, command }) => {
+        if (!run && !TERMINAL_MODEL.onlyLooks(command || '')) collectDiskNews(state.workspaceId, null);
         if (!run || run.kind === 'test') return;
         // Every window hears of the end, and one of them tells all.
         if (windowsOnWorkspace(state.workspaceId)[0] === state) filesChangedOnDisk(run.kind === 'clone' && run.dir ? [run.dir] : null);
@@ -69271,7 +69337,7 @@ chmod +x "$file"
     let runClock = 0;                            // How far the clock of the server is ahead
 
     function runBook(id = state.workspaceId) {
-        if (!runBooks.has(id)) runBooks.set(id, { runs: [], read: false, trouble: null, loading: null, again: false, retry: 0, tries: 0, ends: [], lostStarts: [], readAt: 0 });
+        if (!runBooks.has(id)) runBooks.set(id, { runs: [], read: false, trouble: null, loading: null, again: false, retry: 0, tries: 0, ends: [], lostStarts: [], forgotten: new Set(), readAt: 0 });
         return runBooks.get(id);
     }
 
@@ -69343,8 +69409,10 @@ chmod +x "$file"
         book.retry = setTimeout(() => { if (!document.hidden) lookForRuns(id); }, wait);
     }
 
-    // asked: the runs that were known when the question was sent. One that has started since is not in the answer, and not lost.
-    function takeRuns(id, book, list, asked) {
+    // asked: the runs that were known when the question was sent. One that has started since is not in the answer, and not lost. One
+    // that was taken off the list since may still be in it, and does not come back.
+    function takeRuns(id, book, answered, asked) {
+        const list = answered.filter(run => !book.forgotten.has(run.id));
         const before = new Map(book.runs.map(run => [run.id, run]));
         const listed = new Set(list.map(run => run.id));
         // The list lives in the memory of AuraGo. When it knows none of the runs of before, AuraGo has started anew, and what
@@ -69511,6 +69579,7 @@ chmod +x "$file"
         }
         const book = runBook(id);
         if (book.loading) book.again = true;
+        book.forgotten.add(runId);
         changeRuns(id, book, book.runs.filter(other => other.id !== runId));
     }
 
@@ -72007,7 +72076,8 @@ chmod +x "$file"
     //   while the page is there    a notification of the desktop, when the run took a while and Code Studio is not in front
     //   after a reload, or when    one message in the window for everything that has ended meanwhile
     //   the workspace comes back
-    // A run that was stopped by hand is no news. For the other parts:
+    // A run that was stopped by hand is no news. A program that stops at the debugger is some as well: only file and line, never a
+    // value or the text of an error. For the other parts:
     //   setRunNotice(kind, fn)     fn(run) => { title, message, state } for the notification of runs of this kind, such as "12 passed",
     //                              or a promise of it. state: 'done', 'failed' or 'ended' where the exit code does not say it all
     //   runIsNews(id)              it has failed and nobody has looked at it: the red dot in the deck
@@ -72087,25 +72157,30 @@ chmod +x "$file"
     }
 
     function showRunEnd(run, own) {
-        const { context } = state;
         const how = own && own.state || viewOfRun(run).state;
         const name = runName(run);
         const title = own ? own.title : how === 'done' ? tr('codeStudio.runNoticeDone', '{{name}} is finished', { name })
             : how === 'failed' ? tr('codeStudio.runNoticeFailed', '{{name}} has failed', { name }) : tr('codeStudio.runNoticeEnded', '{{name}} is no longer running', { name });
+        raiseStudioNotice({ type: how === 'done' ? 'success' : how === 'failed' ? 'error' : 'warning', title, message: own ? own.message : runEndText(run), show: () => bringRunToFront(run.id) });
+    }
+
+    // A notification of the desktop that waits for somebody to come back. A click anywhere on it is show(). -> close()
+    function raiseStudioNotice({ type, title, message, show: act }) {
+        const { context } = state;
+        if (typeof context.notify !== 'function') return () => {};
         const hidden = document.hidden;
-        const show = bindInstance(state, () => bringRunToFront(run.id));
+        const show = bindInstance(state, act);
         const toast = context.notify({
-            appId: 'code-studio', type: how === 'done' ? 'success' : how === 'failed' ? 'error' : 'warning', title, message: own ? own.message : runEndText(run), duration: hidden ? RUN_NEWS_WAITS_MS : RUN_NEWS_STAYS_MS,
-            action: { label: tr('codeStudio.runLook', 'Show'), run: show }
+            appId: 'code-studio', type, title, message, duration: hidden ? RUN_NEWS_WAITS_MS : RUN_NEWS_STAYS_MS, action: { label: tr('codeStudio.runLook', 'Show'), run: show }
         });
-        if (!toast || !toast.isConnected) return;
+        if (!toast || !toast.isConnected) return () => {};
         const close = () => { const button = toast.querySelector('.vd-toast-close'); if (button) button.click(); };
         toast.addEventListener('click', event => {
             if (event.target.closest('button')) return;
             show();
             close();
         });
-        if (!hidden) return;
+        if (!hidden) return close;
         // It has waited for somebody to come back. Now it goes as any other.
         const back = () => {
             if (document.hidden) return;
@@ -72114,6 +72189,34 @@ chmod +x "$file"
             setTimeout(go, RUN_NEWS_STAYS_MS);
         };
         document.addEventListener('visibilitychange', back);
+        return close;
+    }
+
+    /* ---- A program that stops at the debugger ---- */
+
+    // Said when it is known where, and not for a step: whoever steps is looking at it. A stop that was seen is not said later.
+    on('debug-state', ({ program, change }) => {
+        if (!program || !['focus', 'resume', 'end'].includes(change)) return;
+        const { debugStopSaid: said } = state;
+        const stop = change === 'focus' && program.stopped && program.stopped.frame ? `${program.id} ${program.stops}` : '';
+        if (stop && said && said.stop === stop) return;
+        if (said && said.program === program.id) {
+            said.close(); // It has gone on, and nobody has to look any more.
+            state.debugStopSaid = null;
+        }
+        if (!stop) return;
+        const seen = program.stopped.reason === 'step' || studioIsSeen();
+        const close = seen ? () => {} : raiseStudioNotice({
+            type: program.stopped.reason === 'exception' ? 'error' : 'info', title: debugPausedWords(debugPlace(program.stopped.frame)), message: '', show: () => bringStopToFront(program.id)
+        });
+        state.debugStopSaid = { stop, program: program.id, close };
+    });
+
+    function bringStopToFront(id) {
+        if (typeof state.context.focusWindow === 'function') state.context.focusWindow(state.windowId);
+        chooseDebugProgram(id);
+        const { stopped } = debugProgram() || {};
+        if (stopped && stopped.frame) revealFrame(stopped.frame, { focus: true });
     }
 
     function bringRunToFront(id) {
@@ -79182,11 +79285,12 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const seen = new Set();
         return (Array.isArray(list) ? list : []).filter(entry => entry && isPort(entry.port) && !seen.has(entry.port) && seen.add(entry.port)).map(entry => ({
             port: entry.port, pid: Number(entry.pid) || 0, process: cleanLabel(entry.process), run_id: typeof entry.run_id === 'string' ? entry.run_id : '',
+            debug_session: typeof entry.debug_session === 'string' ? entry.debug_session : '', // never both
             addresses: (Array.isArray(entry.addresses) ? entry.addresses : []).map(address => cleanLabel(address))
         })).sort((a, b) => a.port - b.port);
     }
 
-    function sameProcess(a, b) { return a.pid === b.pid && a.run_id === b.run_id; }
+    function sameProcess(a, b) { return a.pid === b.pid && a.run_id === b.run_id && a.debug_session === b.debug_session; }
 
     // came, went: entries. again: those of the ports another process listens on now. changed: anything is different at all.
     function diffPorts(before, after) {
@@ -79342,10 +79446,11 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 /* ui/js/desktop/apps/code-studio/ports.js */
     // The ports the programs of a workspace listen on. The list belongs to the workspace, like the runs, so there is one for all
     // windows. port-model.js decides what it means, port-open.js opens a page. For the other parts:
-    //   studioPorts()           { port, addresses, pid, process, run_id } of GET /ports by number, as far as known
+    //   studioPorts()           { port, addresses, pid, process, run_id, debug_session } of GET /ports by number, as far as known
+    //   runOfPort(entry)        the run behind it, or what is debugged in the form of a run, see debug-ports.js
     //   portsOfRun(runId)       the numbers of the ports of a run that are worth an offer, the one its output has named first,
     //                           [] while there is none. Databases and the ports of debuggers are not among them
-    //   notePortsIn(run, bytes) a run has written this: an address in it means that its port is there at any moment
+    //   notePortsIn(run, bytes) a run has written this: an address in it means that its port is there at any moment. Or text
     //   event 'ports'           the list or what is known about it has changed. { ports }
     //
     // Nobody tells when a port opens, so the server is asked, but only while somebody would see the answer: a program runs, the
@@ -79376,7 +79481,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     function portEntry(port) { return studioPorts().find(entry => entry.port === port) || null; }
 
-    function runOfPort(entry) { return entry && entry.run_id ? findRun(entry.run_id) : null; }
+    function runOfPort(entry) { return !entry ? null : entry.run_id ? findRun(entry.run_id) : debuggedRun(entry.debug_session); }
 
     // The program behind a port as people know it.
     function portProgram(entry) {
@@ -79388,7 +79493,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     function offeredEntries(run) {
         const named = namedPorts(run);
-        return PORTS.offeredFirst(studioPorts().filter(entry => entry.run_id === run.id && PORTS.isOffered(entry, run, named)), named);
+        return PORTS.offeredFirst(studioPorts().filter(entry => (entry.run_id || entry.debug_session) === run.id && PORTS.isOffered(entry, run, named)), named);
     }
 
     function portsOfRun(runId) {
@@ -79397,7 +79502,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     }
 
     // Of all programs, the one that was started last first.
-    function offeredPorts() { return activeRuns().flatMap(offeredEntries); }
+    function offeredPorts() { return portRuns().flatMap(offeredEntries); }
 
     /* ---- Asking ---- */
 
@@ -79405,7 +79510,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     function portsAreWanted(id) {
         const windows = document.hidden ? [] : windowsOnWorkspace(id).filter(window => window.booted);
-        return windows.length > 0 && (runBook(id).runs.some(RUNS.isActive) || windows.some(window => runWithInstance(window, portsAreShown)));
+        return windows.length > 0 && (portRuns(id).length > 0 || windows.some(window => runWithInstance(window, portsAreShown)));
     }
 
     // Asks when it is time, or at once. Called whenever something could have changed that.
@@ -79525,18 +79630,19 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     });
 
     // Its ports have ended with it. Nobody has to be asked for that.
-    on('run-exit', ({ run }) => {
-        if (!run) return;
+    on('run-exit', ({ run }) => { if (run) forgetPortsOf(run.id, entry => entry.run_id === run.id); });
+
+    function forgetPortsOf(id, isItsOwn) {
         const book = portBook();
-        const ports = book.ports.filter(entry => entry.run_id !== run.id);
+        const ports = book.ports.filter(entry => !isItsOwn(entry));
         book.turn += 1;
-        book.output.delete(run.id);
+        book.output.delete(id);
         if (ports.length === book.ports.length && !book.offer) return;
         Object.assign(book, { ports, askedAt: performance.now() });
         offerNewPort(state.workspaceId, book);
         tellPorts(state.workspaceId);
         checkPortPages(state.workspaceId);
-    });
+    }
 
     function notePortsIn(run, bytes) {
         const id = state.workspaceId;
@@ -79545,12 +79651,12 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         if (!read) book.output.set(run.id, read = { bytes: 0, tail: '', named: new Set(), decoder: new TextDecoder() });
         if (read.bytes > PORT_OUTPUT_MAX || read.named.size > PORT_NAMES_MAX) return;
         read.bytes += bytes.length;
-        const text = read.tail + read.decoder.decode(bytes.subarray(0, PORT_OUTPUT_PART), { stream: true });
+        const text = read.tail + (typeof bytes === 'string' ? bytes.slice(0, PORT_OUTPUT_PART) : read.decoder.decode(bytes.subarray(0, PORT_OUTPUT_PART), { stream: true }));
         read.tail = text.slice(-PORT_OUTPUT_TAIL);
         const named = PORTS.portsIn(text).filter(port => !read.named.has(port));
         if (!named.length) return;
         named.forEach(port => read.named.add(port));
-        if (!RUNS.isActive(findRun(run.id))) return;
+        if (!RUNS.isActive(run.debugged ? run : findRun(run.id))) return;
         if (named.every(portEntry)) {
             if (offerNewPort(id, book)) tellPorts(id);
             return;
@@ -79594,7 +79700,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             const before = book.offer;
             const offered = offeredPorts();
             const keyOf = entry => portOfferKey(id, runOfPort(entry), entry.port);
-            if (before && !offered.some(entry => entry.port === before.port && entry.run_id === before.run)) endPortOffer(book);
+            if (before && !offered.some(entry => entry.port === before.port && runOfPort(entry).id === before.run)) endPortOffer(book);
             const fresh = rememberPortOffers(offered.map(keyOf));
             const entry = offered.find(item => fresh.includes(keyOf(item)) && isWorthSaying(item));
             if (entry) makePortOffer(id, book, entry);
@@ -79612,7 +79718,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     function makePortOffer(id, book, entry) {
         endPortOffer(book);
-        const offer = { port: entry.port, run: entry.run_id, text: portOfferText(entry), timer: 0 };
+        const offer = { port: entry.port, run: runOfPort(entry).id, text: portOfferText(entry), timer: 0 };
         offer.timer = setTimeout(() => {
             if (book.offer !== offer) return;
             endPortOffer(book);
@@ -79764,8 +79870,8 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             ...PORT_ROW_ACTIONS.map(([id, icon, label, act]) => ({ icon, label: label(), disabled: id !== 'copy' && !!reason, reason, run: () => act(port) })),
             ...(run ? [
                 { type: 'separator' },
-                { icon: 'terminal', label: tr('codeStudio.portOutput', 'View output'), run: () => showRun(run.id, { focus: true }) },
-                { icon: 'stop', label: tr('codeStudio.stopNamed', 'Stop: {{name}}', { name: shownName(run.name) }), disabled: !RUNS.isActive(run) || run.stopping, run: () => stopStudioRun(run) }
+                { icon: run.debugged ? 'debug-console' : 'terminal', label: tr('codeStudio.portOutput', 'View output'), run: () => (run.debugged ? showView('debug-console', { focus: true }) : showRun(run.id, { focus: true })) },
+                { icon: 'stop', label: tr('codeStudio.stopNamed', 'Stop: {{name}}', { name: shownName(run.name) }), disabled: !RUNS.isActive(run) || run.stopping, run: () => (run.debugged ? run.debugged.stop() : stopStudioRun(run)) }
             ] : [])
         ];
     }
@@ -80106,13 +80212,13 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     // phase: empty, loading, ready or error. program: who listened when the page was loaded, { entry, owner, name }.
     // cover: null, 'starting', 'silent', 'ended', 'other' or 'restarts'. trouble: what portTrouble() says. gone: nobody listened
     // after it. alone: loaded without anybody asking. tries: such loads in a row. steadyAt: when the page had finished loading.
-    // late: the program is not there yet, and that was said. notes: what was said beside the page. lookedAt: when a message
+    // late: the program is not there yet, and that was said. sawPause, outlasted: see debug-ports.js. notes: what was said beside the page. lookedAt: when a message
     // has led to a look at the list. guard: guardPortKeyboard().
     // path: as it was asked for; the page may have gone elsewhere since. line: see port-info.js.
     function newPortPage(port = 0) {
         return {
             port, path: '/', mode: '', limits: [], expiresAt: 0, phase: 'empty', busy: false, program: null, cover: null, trouble: null, gone: false, line: null,
-            frame: null, next: null, guard: null, turn: 0, alone: false, tries: 0, late: false, reused: false, loadedAt: 0, lastLoad: 0, steadyAt: 0, timer: 0,
+            frame: null, next: null, guard: null, turn: 0, alone: false, tries: 0, late: false, sawPause: false, outlasted: false, reused: false, loadedAt: 0, lastLoad: 0, steadyAt: 0, timer: 0,
             notes: new Set(), lookedAt: -Infinity
         };
     }
@@ -80162,7 +80268,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const known = reuse && page.frame && page.mode !== 'gateway' && page.expiresAt > Date.now() ? { url: page.frame.getAttribute('src'), mode: page.mode, limits: page.limits, expires_at: new Date(page.expiresAt).toISOString() } : null;
         stopPortWait(page);
         dropPortFrame(page, 'next');
-        Object.assign(page, { turn, phase: 'loading', busy: true, late: alone && page.late, trouble: null, alone, tries: alone ? page.tries + 1 : 0, reused: !!known, loadedAt: performance.now(), lastLoad: Date.now(), steadyAt: 0 });
+        Object.assign(page, { turn, phase: 'loading', busy: true, late: alone && page.late, trouble: null, alone, tries: alone ? page.tries + 1 : 0, reused: !!known, loadedAt: performance.now(), lastLoad: Date.now(), steadyAt: 0, sawPause: portPageIsPaused(page), outlasted: false });
         if (!alone) page.notes.clear();
         drawPortPage();
         try {
@@ -80276,6 +80382,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             drawPortPage();
             return;
         }
+        if (portPageOutlasts(page, trouble.code)) return;
         const tired = portPageIsTired(page);
         // The address was old, and nobody can know that before.
         if (trouble.code === 'port_expired' && page.reused && !tired) {
@@ -80372,6 +80479,11 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             }
             return;
         }
+        // Its answer was too late, and that says nothing about the program. See debug-ports.js.
+        if (page.outlasted) {
+            if (!page.timer && !portPageIsPaused(page)) loadPortPageAgain(page);
+            return;
+        }
         if (!book.known || book.trouble || book.askedAt < page.loadedAt) return;
         if (['desktop_readonly', 'unauthorized'].includes(waiting)) {
             if (book.askedAt > page.trouble.at && !portPageIsTired(page)) loadPortPageAgain(page);
@@ -80379,7 +80491,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         }
         const now = portProgramNow(page.port);
         // Another run was started by somebody.
-        if (now && page.program && page.program.entry && now.entry.run_id !== page.program.entry.run_id) page.tries = 0;
+        if (now && page.program && page.program.entry && (now.entry.run_id !== page.program.entry.run_id || now.entry.debug_session !== page.program.entry.debug_session)) page.tries = 0;
         const what = PORTS.whatHappened(page.program || { entry: null }, now && now.entry, now ? now.owner : '');
         if (page.phase === 'error') {
             if (!PORTS.portErrorInfo(waiting).waits || book.askedAt < page.trouble.at) return;
@@ -80395,7 +80507,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     // Why nobody listens: the program is just starting, it runs and has closed the port, or it has ended.
     function silenceOf(page) {
         const owner = page.program ? page.program.owner : '';
-        const run = activeRuns().find(item => PORTS.ownerOf(null, item) === owner);
+        const run = portRuns().find(item => PORTS.ownerOf(null, item) === owner);
         if (state.runStarting || run && runsNow() - Date.parse(run.started_at) < PORT_YOUNG_MS) return 'starting';
         return run ? 'silent' : 'ended';
     }
@@ -80554,7 +80666,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             other: tr('codeStudio.portCoverOther', '{{name}} answers on port {{port}} now.', { name, port: page.port }),
             restarts: tr('codeStudio.portCoverRestarts', '{{name}} keeps restarting. The preview waits a moment before it reloads.', { name })
         };
-        const run = page.program && studioRuns().find(item => PORTS.ownerOf(null, item) === page.program.owner);
+        const run = page.program && [...debuggedRuns(), ...studioRuns()].find(item => PORTS.ownerOf(null, item) === page.program.owner);
         const steps = {
             starting: [], silent: portSteps(['output'], page.port, reloadPortPage, run), ended: portSteps(['start'], page.port, reloadPortPage, run),
             other: [{ id: 'open', icon: 'preview', label: tr('codeStudio.searchOpenResult', 'Open'), run: () => loadPortPage() }],
@@ -80653,7 +80765,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     // A program that was started a moment ago and does not listen yet.
     function portMayCome() {
-        return !!state.runStarting || activeRuns().some(run => runsNow() - Date.parse(run.started_at) < PORT_YOUNG_MS && !studioPorts().some(entry => entry.run_id === run.id));
+        return !!state.runStarting || portRuns().some(run => runsNow() - Date.parse(run.started_at) < PORT_YOUNG_MS && !studioPorts().some(entry => (entry.run_id || entry.debug_session) === run.id));
     }
 
     // Asks for the address of a page. wanted() says whether anybody still waits for it, waits() is called while the program is
@@ -80761,19 +80873,20 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const now = runOfPort(portEntry(port));
         if (now) return now;
         const keys = rememberedPortOffers();
-        return studioRuns().find(run => keys.includes(portOfferKey(state.workspaceId, run, port))) || null;
+        return [...debuggedRuns(), ...studioRuns()].find(run => keys.includes(portOfferKey(state.workspaceId, run, port))) || null;
     }
 
     // The ways on as buttons { id, icon, label, run }, for the names portErrorInfo() gives. Without the program of the port only
     // retry() is left, which does again what has failed.
     function portSteps(wanted, port, retry, run = lastRunOfPort(port)) {
-        const known = run && findRun(run.id);
+        const known = run && (run.debugged ? null : findRun(run.id));
+        const debugged = run && run.debugged;
         const again = { id: 'retry', icon: 'refresh', label: tr('codeStudio.tryAgain', 'Try again'), run: retry };
         const steps = {
             retry: again,
             reopen: { ...again, id: 'reopen', label: tr('codeStudio.portReopen', 'Open again') },
-            start: known && !RUNS.isActive(known) && canStartAgain(known) ? { id: 'start', icon: 'run', label: tr('codeStudio.startRun', 'Run'), run: () => startAgain(known) } : null,
-            output: known ? { id: 'output', icon: 'terminal', label: tr('codeStudio.portOutput', 'View output'), run: () => showRun(known.id, { focus: true }) } : null,
+            start: known && !RUNS.isActive(known) && canStartAgain(known) ? { id: 'start', icon: 'run', label: tr('codeStudio.startRun', 'Run'), run: () => startAgain(known) } : debugged && !RUNS.isActive(run) && debugged.can.restart ? { id: 'start', icon: 'debug', label: tr('codeStudio.debugAgain', 'Debug again'), run: () => debugged.restart() } : null,
+            output: known ? { id: 'output', icon: 'terminal', label: tr('codeStudio.portOutput', 'View output'), run: () => showRun(known.id, { focus: true }) } : debugged ? { id: 'output', icon: 'debug-console', label: tr('codeStudio.portOutput', 'View output'), run: () => showView('debug-console', { focus: true }) } : null,
             'sign-in': { id: 'sign-in', icon: 'user', label: tr('codeStudio.signIn', 'Sign in'), run: openSignInPage }
         };
         // Once the program has started again, the page comes by itself.
@@ -80835,7 +80948,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     }
 
     function drawPortLine() {
-        const { line } = portPage();
+        const line = portLineNow(portPage());
         const host = portPagePart('.cs-port-line');
         if (!host) return;
         const input = portPagePart('[data-port-path]');
@@ -80853,7 +80966,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         }
         const sign = document.createElement('span');
         sign.className = 'cs-port-line-sign';
-        sign.innerHTML = csIcon(kind === 'path' ? 'error' : 'info', 14);
+        sign.innerHTML = csIcon(kind === 'path' ? 'error' : kind === 'paused' ? 'pause' : 'info', 14);
         const text = document.createElement('span');
         text.className = 'cs-port-line-text';
         text.textContent = line.text;
@@ -80864,6 +80977,10 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             more.dataset.portMore = '';
             more.textContent = tr('codeStudio.portMore', 'More');
             host.append(more);
+        }
+        if (kind === 'paused') {
+            host.append(portContinueButton());
+            return;
         }
         const close = studioButton('cs-iconbtn is-small', () => {
             clearPortLine(kind);
@@ -84787,16 +84904,16 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     }
 
     // Something that can have parts: a scope, a value, a result. ref 0 has none.
-    const parts = (from, session) => ({
-        ref: count(from.variablesReference), named: count(from.namedVariables), indexed: count(from.indexedVariables), at: placeOf(session, 'values')
+    const parts = (from, session, level = 'values') => ({
+        ref: count(from.variablesReference), named: count(from.namedVariables), indexed: count(from.indexedVariables), at: placeOf(session, level)
     });
 
-    function valueOf(from, session, more) {
+    function valueOf(from, session, more, level) {
         const value = { value: text(from.value === undefined ? from.result : from.value), type: text(from.type) };
         const hint = from.presentationHint || {};
         const attributes = Array.isArray(hint.attributes) ? hint.attributes : [];
         return {
-            ...value, shown: ADAPTERS.tidyValue(session.adapter, value), ...parts(from, session),
+            ...value, shown: ADAPTERS.tidyValue(session.adapter, value), ...parts(from, session, level),
             readOnly: attributes.includes('readOnly') || attributes.includes('constant'), internal: hint.visibility === 'internal', lazy: !!hint.lazy, ...more
         };
     }
@@ -84816,13 +84933,15 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             name: text(scope.name), kind: text(scope.presentationHint), expensive: !!scope.expensive, line: count(scope.line), endLine: count(scope.endLine), ...parts(scope, session)
         })),
         // [{ name, value, type, shown, path, … }]. path is an expression with this value, '' when there is none. inside: whose part it is.
-        variables: (asked, body, session, { cut }) => {
+        // A part is good for as long as the whole.
+        variables: (asked, body, session, { cut, level }) => {
             const all = listOf(body, 'variables').map(variable => valueOf(variable, session, {
                 name: text(variable.name), path: text(variable.evaluateName), inside: asked.variablesReference
-            }));
+            }, level));
             return cut ? all.slice(cut.start, cut.start + cut.count) : all;
         },
-        evaluate: (asked, body, session) => valueOf(body || {}, session, { name: asked.expression, path: asked.expression, inside: 0 }),
+        // What stands in the console stays there while others are typed below it, so the next one does not make it old.
+        evaluate: (asked, body, session) => valueOf(body || {}, session, { name: asked.expression, path: asked.expression, inside: 0 }, asked.context === 'repl' ? 'stack' : 'values'),
         setVariable: (asked, body, session, { item }) => valueOf(body || {}, session, { name: item.name, path: item.path, inside: item.inside }),
         // [{ id, name }]
         threads: (asked, body) => listOf(body, 'threads').map(thread => ({ id: thread.id, name: text(thread.name) })),
@@ -86444,8 +86563,9 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
      partsOf(tree, node) -> { item, options } or null    what to ask for it; null when that is known without a question
      beginLoad(tree, node)          useParts(tree, node, items)     failLoad(tree, node, { why, text })     retryLoad(tree, node)
      setOpen(tree, node, open)      showMore(tree, node)     uncover(tree, node, on)
+     endTree(tree)                  nothing can be asked for any more: what was read stays, all else is only its text
      rowsOf(tree) -> [row]          { key, kind, node, level, size, place, parent, open, parts }, see there
-     shownOf(tree, node) -> { name, type, text, covered, secret }
+     shownOf(tree, node) -> { name, type, text, covered, secret }     typeBeside(item) -> its type, where the value does not say it
      node      { path, item, name, kind: 'scope', 'value' or 'group', changed, … }. The path is the same at every stop */
 (function (root, factory) {
     'use strict';
@@ -86498,7 +86618,8 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     const BETWEEN = /\s{0,4}(?::=|=>|:|=(?!=))\s{0,4}/y;
     const WORD = /[\p{L}_$][\p{L}\p{N}_$.-]*/uy;
     // In a text: password=x&…, {\"token\":\"x\"}, Authorization: Bearer x
-    const INSIDE = /(\\*["'])?([A-Za-z_$][\w$.-]*)(\\*["'])?(\s{0,4}(?::=|=>|[:=])\s{0,4})(\\*["'])?((?:Bearer|Basic|Digest|Token) +)?([^\s"'\\&;,<>{}[\]()]+)/g;
+    const INSIDE = /(?:\\*["'])?([A-Za-z_$][\w$.-]*)(?:\\*["'])?\s{0,4}(?::=|=>|[:=])\s{0,4}/g;
+    const HELD = /((?:\\*["'])?(?:(?:Bearer|Basic|Digest|Token) +)?)([^\s"'\\&;,<>{}[\]()]+)/y;
     const LOGIN = /(\b[a-z][a-z0-9+.-]{0,20}:\/\/[^\s:@/"'\\]{0,200}:)([^\s@/"'\\]+)(?=@)/gi;
     const LOOKS = new RegExp('\\b(?:(Bearer|Basic) +[\\w.~+/=-]{8,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_\\w{20,}|glpat-[\\w-]{16,}|sk-[\\w-]{20,}|xox[abeoprs]-[\\w-]{10,}'
         + '|AKIA[0-9A-Z]{16}|eyJ[\\w-]{8,}\\.[\\w-]{8,}(?:\\.[\\w-]+)?)', 'g');
@@ -86507,11 +86628,25 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     const KEY_LINES = /(-----BEGIN [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----)[\s\S]*?(?:-----END [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----|$)/g;
 
     function coverInside(text) {
-        return text.replace(PRIVATE_KEY, (all, head = '') => `${head} ${COVER}`.trim()).replace(LOGIN, `$1${COVER}`).replace(LOOKS, (all, scheme) => (scheme ? `${scheme} ${COVER}` : COVER))
-            .replace(INSIDE, (all, open = '', name, close = '', between, quote = '', scheme = '', value) => {
-                if (value.startsWith(COVER) || !isSecretWord(name) || hidesNothing(name, value)) return all;
-                return `${open}${name}${close}${between}${quote}${scheme}${COVER}`;
-            });
+        const plain = text.replace(PRIVATE_KEY, (all, head = '') => `${head} ${COVER}`.trim()).replace(LOGIN, `$1${COVER}`).replace(LOOKS, (all, scheme) => (scheme ? `${scheme} ${COVER}` : COVER));
+        return coverNamed(plain);
+    }
+
+    // "log in: password=x": what stands behind a harmless name can be the name of a secret, so the next look begins there.
+    function coverNamed(text) {
+        let covered = '';
+        let at = 0;
+        INSIDE.lastIndex = 0;
+        for (let found = INSIDE.exec(text); found; found = INSIDE.exec(text)) {
+            const [, name] = found;
+            if (!isSecretWord(name)) continue;
+            HELD.lastIndex = INSIDE.lastIndex;
+            const held = HELD.exec(text);
+            if (!held || held[2].startsWith(COVER) || hidesNothing(name, held[2])) continue;
+            covered += text.slice(at, INSIDE.lastIndex) + held[1] + COVER;
+            at = INSIDE.lastIndex = HELD.lastIndex;
+        }
+        return covered + text.slice(at);
     }
 
     // Behind the end of a text in quotation marks, which may be cut off.
@@ -86521,6 +86656,12 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             else if (text[at] === text[from]) return at + 1;
         }
         return text.length;
+    }
+
+    // The one in "can't log in" begins no quotation. In b'x' and f'x' of Python it does.
+    function isApostrophe(text, at) {
+        return text[at] === "'" && at > 0 && /^\p{L}/u.test(text.slice(at + 1, at + 3)) && /[\p{L}\p{N}]$/u.test(text.slice(Math.max(0, at - 2), at))
+            && !/(?:^|[^\p{L}\p{N}_])[bfru]{1,2}$/iu.test(text.slice(Math.max(0, at - 3), at));
     }
 
     // Behind a value that stands in a summary: at the comma or the bracket that ends it. A list of Delve has commas before it begins.
@@ -86560,7 +86701,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         let covered = '';
         let at = 0;
         while (at < text.length) {
-            const quoted = '"\'`'.includes(text[at]);
+            const quoted = '"\'`'.includes(text[at]) && !isApostrophe(text, at);
             WORD.lastIndex = at;
             const word = quoted ? null : WORD.exec(text);
             if (!quoted && !word) {
@@ -86740,6 +86881,12 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         else tree.wish.set(node.path, open);
     }
 
+    function endTree(tree) {
+        tree.nodes.forEach(node => {
+            if (!node.kids && node.item && node.item.ref > 0) Object.assign(node, { item: { ...node.item, ref: 0 }, ended: true });
+        });
+    }
+
     function toLoad(tree) {
         const found = [];
         const visit = path => {
@@ -86881,7 +87028,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     return {
         GROUP, PAGE, DEEP, COVER, isSecretName, coverText, coverOutput, coverValue, toneOf, newTree, beginStop, useRoots, useRoot, arrangeRoots, toLoad, partsOf, beginLoad, useParts, failLoad, retryLoad, setOpen, showMore,
-        uncover, shownOf, rowsOf
+        endTree, uncover, shownOf, typeBeside, rowsOf
     };
 });
 
@@ -87056,7 +87203,16 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
 ;
 /* ui/js/desktop/apps/code-studio/debug-ansi.js */
-/* Colours of the terminal in the output of a program. Package D5. Pure functions without DOM access. */
+/* What a program writes for a terminal, for a place that is none: the console of the debugger. Package D5. Colours are all that an
+   escape sequence can do here. Movements of the cursor, titles, links, the clipboard and questions to the terminal are thrown away.
+     newReader() -> reader         one for each stream: half a sequence at the end of a message waits in it for the rest
+     read(reader, text) -> [piece] in turn
+       { text, style }             a part of a line. style is null or { color, fill, bold, faint }, color and fill are 0 to 15 or -1
+       { end: true }               the line is over
+       { again: true }             a carriage return: what comes next takes the place of the line. Not before a line end
+       { back: true }              a backspace
+   A sequence nobody ends goes on until the end of the line, so it can hide no more than that.
+   Pure functions without DOM access. */
 (function (root, factory) {
     'use strict';
     const api = factory();
@@ -87065,21 +87221,451 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 })(typeof window !== 'undefined' ? window : null, () => {
     'use strict';
 
-    return {};
+    const CONTROL = /[\x00-\x08\x0a-\x1f\x7f-\x9f]/g;
+    const STRING_ENDS = /[\x07\x0a\x18\x1a\x1b\x9c]/g;
+    const PARAMETERS = 96; // more than any real one has
+    const END = Object.freeze({ end: true });
+    const AGAIN = Object.freeze({ again: true });
+    const BACK = Object.freeze({ back: true });
+    const PLAIN = { color: -1, fill: -1, bold: false, faint: false, turned: false };
+
+    function newReader() { return { mode: 'text', parameters: '', returned: false, now: { ...PLAIN }, style: null }; }
+
+    // There are few of them, and lines with the same one can be put together. Reverse video is a fill with the colour in front.
+    const styles = new Map();
+    function styleOf({ color, fill, bold, faint, turned }) {
+        const [front, behind] = turned ? [-1, color < 0 ? 7 : color] : [color, fill];
+        if (front < 0 && behind < 0 && !bold && !faint) return null;
+        const key = `${front} ${behind} ${bold} ${faint}`;
+        if (!styles.has(key)) styles.set(key, Object.freeze({ color: front, fill: behind, bold, faint }));
+        return styles.get(key);
+    }
+
+    /* ---- Colours ---- */
+
+    // The nearest one of the sixteen, which are the colours of the theme.
+    function nearest(red, green, blue) {
+        const most = Math.max(red, green, blue);
+        const least = Math.min(red, green, blue);
+        const span = most - least;
+        if (span < 40) return most < 170 ? 8 : most < 235 ? 7 : 15;
+        const hue = most === red ? ((green - blue) / span + 6) % 6 : most === green ? (blue - red) / span + 2 : (red - green) / span + 4;
+        const color = [1, 3, 2, 6, 4, 5][Math.round(hue) % 6];
+        return most > 225 && least > 90 ? color + 8 : color;
+    }
+
+    function ofPalette(index) {
+        if (index < 16) return index;
+        if (index > 231) return nearest(...Array(3).fill(8 + (index - 232) * 10));
+        const step = value => (value ? 55 + value * 40 : 0);
+        return nearest(step(Math.floor((index - 16) / 36)), step(Math.floor((index - 16) / 6) % 6), step((index - 16) % 6));
+    }
+
+    const isByte = value => value >= 0 && value <= 255;
+
+    // 5;n and 2;r;g;b -> [colour or -1, how many numbers belong to it]
+    function longColor([kind, ...values]) {
+        if (kind === 5) return [isByte(values[0]) ? ofPalette(values[0]) : -1, 2];
+        if (kind === 2) return [values.length > 2 && values.slice(0, 3).every(isByte) ? nearest(...values.slice(0, 3)) : -1, 4];
+        return [-1, 1];
+    }
+
+    function useCode(now, code) {
+        if (code === 0) Object.assign(now, PLAIN);
+        else if (code === 1) now.bold = true;
+        else if (code === 2) now.faint = true;
+        else if (code === 22) now.bold = now.faint = false;
+        else if (code === 7 || code === 27) now.turned = code === 7;
+        else if (code >= 30 && code <= 37) now.color = code - 30;
+        else if (code === 39) now.color = -1;
+        else if (code >= 40 && code <= 47) now.fill = code - 40;
+        else if (code === 49) now.fill = -1;
+        else if (code >= 90 && code <= 97) now.color = code - 82;
+        else if (code >= 100 && code <= 107) now.fill = code - 92;
+    }
+
+    function useColors(now, parameters) {
+        if (!/[;:]/.test(parameters)) {
+            useCode(now, +parameters);
+            return;
+        }
+        // 38:2::255:0:0 with colons is one parameter, and one of its numbers may be left out.
+        const numbers = parameters.split(';').map(part => (part.includes(':') ? part.split(':') : +part));
+        for (let i = 0; i < numbers.length; i++) {
+            const joined = typeof numbers[i] !== 'number';
+            const code = joined ? +numbers[i][0] : numbers[i];
+            if (code !== 38 && code !== 48 && code !== 58) {
+                useCode(now, code);
+                continue;
+            }
+            const own = joined ? numbers[i].slice(1).filter((value, at) => value || at !== 1).map(Number) : numbers.slice(i + 1, i + 5);
+            const [color, taken] = longColor(own);
+            if (code === 38) now.color = color;
+            if (code === 48) now.fill = color;
+            i += joined ? 0 : taken;
+        }
+    }
+
+    /* ---- Sequences ---- */
+
+    // What a sign begins, in one byte and behind ESC.
+    const BEGINS = { '\x1b': 'escape', '\x9b': 'sequence', '\x90': 'string', '\x98': 'string', '\x9d': 'string', '\x9e': 'string', '\x9f': 'string' };
+    const BEHIND_ESCAPE = { '[': 'sequence', ']': 'string', P: 'string', X: 'string', '^': 'string', _: 'string' };
+
+    function read(reader, text) {
+        const pieces = [];
+        const put = (from, to) => {
+            if (to <= from) return;
+            if (reader.returned) pieces.push(AGAIN);
+            reader.returned = false;
+            pieces.push({ text: text.slice(from, to), style: reader.style });
+        };
+        const control = sign => {
+            if (sign === '\n') {
+                pieces.push(END);
+                reader.returned = false;
+            } else if (sign === '\r') reader.returned = true;
+            else if (sign === '\b') pieces.push(BACK);
+            else if (BEGINS[sign]) Object.assign(reader, { mode: BEGINS[sign], parameters: '' });
+        };
+        let at = 0;
+        while (at < text.length) {
+            if (reader.mode === 'text') {
+                CONTROL.lastIndex = at;
+                const found = CONTROL.exec(text);
+                put(at, found ? found.index : text.length);
+                if (found) control(found[0]);
+                at = found ? found.index + 1 : text.length;
+            } else if (reader.mode === 'string') {
+                STRING_ENDS.lastIndex = at;
+                const found = STRING_ENDS.exec(text);
+                if (!found) break;
+                Object.assign(reader, { mode: found[0] === '\x1b' ? 'escape' : 'text', parameters: '' });
+                at = found.index + (found[0] === '\n' ? 0 : 1);
+            } else at = readSequence(reader, text[at], at);
+        }
+        return pieces;
+    }
+
+    // One sign of a sequence that is no string. One that does not belong there ends it and is read again as text.
+    function readSequence(reader, sign, at) {
+        const { mode } = reader;
+        const next = mode === 'escape' && !reader.parameters ? BEHIND_ESCAPE[sign] : '';
+        if (next) {
+            reader.mode = next;
+            return at + 1;
+        }
+        // Numbers, and what may stand between them and the last sign: ESC ( B chooses letters.
+        if ((mode === 'sequence' && sign >= '0' && sign <= '?') || (sign >= ' ' && sign <= '/')) {
+            if (reader.parameters.length < PARAMETERS) reader.parameters += sign;
+            return at + 1;
+        }
+        reader.mode = 'text';
+        if (sign < '0' || sign > '~') return at;
+        if (mode === 'sequence' && sign === 'm' && /^[\d;:]*$/.test(reader.parameters)) {
+            useColors(reader.now, reader.parameters);
+            reader.style = styleOf(reader.now);
+        }
+        return at + 1;
+    }
+
+    return { newReader, read };
 });
 
 ;
 /* ui/js/desktop/apps/code-studio/debug-console-model.js */
-/* The lines of the debug console and what is left out when there are too many. Package D5. Pure functions without DOM access. */
+/* The lines of the debug console: what goes into which one, what is left out when there are too many, and the words around the
+   input. Package D5. It asks nothing and draws nothing; adding to a book is cheap enough for every message of a program.
+     newBook() -> book               { lines, dropped }. dropped: how many have gone at the top
+     addOutput(book, item)           what a program has written, see outputOf() in dap-items.js
+     addLine(book, kind, more) -> line      one of the console itself. kind: 'own', 'input', 'result', 'start'
+     changeLine(book, line, more)    clear(book)     linesOf(book) -> [line], at most LINES with KEPT characters together
+     textOf(line) -> text            without the sequences for colours. textOfAll(book) all of them
+     matches(line, words) -> bool    for the filter
+       line { id, turn, kind, tone, parts: [{ text, style }], length, kept, depth, place, item, … }
+         id        goes up by one. turn changes when the line does, wrote when its text does
+         tone      'stderr', 'console', 'important' or '' of an output; '', 'warning' or 'danger' of an own line
+         parts     see debug-ansi.js. length: how long the line was, kept: how much of it is still here
+         first     the first line of its output. place: { path, source, line, column } it has named, item: it, when it has objects
+   The outputs of two streams are lines of their own, in the order in which they have begun. A line without an end goes on where it
+   stands, for as long as nothing of the console itself and not much else has come behind it: what a step has just printed stands
+   at the end, where one looks.
+
+     newHistory() -> history         remember(history, text)     recall(history, -1 | 1, text) -> text or null: earlier or later
+     targetsFor(targets, text, caret) -> [choice]     answers of an adapter. text and caret are of one line
+     namesFor(names, text, caret) -> [choice]         [{ name, path, type }] of the values that are loaded
+       choice { label, detail, insert, from, to }     take(text, caret, choice) -> { text, caret }
+     wordBefore(text, caret) -> { word, from, inside }     inside: what stands before its dot
+     asksForInput(book) -> bool      the last thing the program has written is a question
+     endsInput(text) -> bool         the words of Python when there is no input
+     isFarewell(item) -> bool        the code at the end in the words of Delve or js-debug, not in those of the program
+     errorWords(stopped) -> text     what kind of error and what it says, for the three adapters
+   Pure functions without DOM access. */
 (function (root, factory) {
     'use strict';
-    const api = factory();
+    const api = factory(root && root.CodeStudioDebugAnsi);
     if (typeof module === 'object' && module && module.exports) module.exports = api;
     if (root) root.CodeStudioDebugConsoleModel = api;
-})(typeof window !== 'undefined' ? window : null, () => {
+})(typeof window !== 'undefined' ? window : null, ANSI => {
     'use strict';
 
-    return {};
+    const LINES = 5000;
+    const KEPT = 2 * 1024 * 1024;
+    const LINE_KEPT = 1024 * 1024;
+    const SLACK = 250;     // lines, so that not every one moves the whole list
+    const NEAR = 50;       // lines behind it, and an unfinished one is out of sight
+    const DEPTH = 8;
+    const HISTORY = 100;
+    const CHOICES = 50;
+    const TONES = ['stderr', 'console', 'important'];
+
+    /* ---- Lines ---- */
+
+    function newBook() { return { lines: [], dropped: 0, kept: 0, last: 0, turn: 0, streams: new Map(), depths: new Map() }; }
+
+    function push(book, kind, more) {
+        const line = { id: ++book.last, turn: ++book.turn, wrote: book.turn, kind, tone: '', parts: [], length: 0, kept: 0, depth: 0, place: null, item: null, ...more };
+        book.lines.push(line);
+        book.kept += line.kept;
+        if (book.lines.length > LINES + SLACK || book.kept > KEPT) trim(book);
+        return line;
+    }
+
+    // The oldest go. The last one stays, however long it is.
+    function trim(book) {
+        const { lines } = book;
+        let gone = Math.max(0, lines.length - LINES);
+        for (let i = 0; i < gone; i++) book.kept -= lines[i].kept;
+        while (book.kept > KEPT && gone < lines.length - 1) book.kept -= lines[gone++].kept;
+        if (!gone) return;
+        book.dropped += gone;
+        lines.splice(0, gone);
+    }
+
+    function linesOf(book) {
+        trim(book);
+        return book.lines;
+    }
+
+    function clear(book) {
+        breakStreams(book);
+        Object.assign(book, { lines: [], dropped: 0, kept: 0, turn: book.turn + 1 });
+    }
+
+    const plainParts = text => (text ? [{ text, style: null }] : []);
+
+    function addLine(book, kind, { text = '', ...more } = {}) {
+        breakStreams(book);
+        return push(book, kind, { parts: plainParts(text), length: text.length, kept: text.length, ...more });
+    }
+
+    function changeLine(book, line, { text, ...more }) {
+        if (text !== undefined) {
+            if (book.lines.includes(line)) book.kept += text.length - line.kept;
+            Object.assign(line, { parts: plainParts(text), length: text.length, kept: text.length, wrote: book.turn + 1 });
+        }
+        Object.assign(line, more, { turn: ++book.turn });
+    }
+
+    /* ---- What a program writes ---- */
+
+    // Something of the console itself stands between what was and what comes. A line end alone then belongs to what was.
+    function breakStreams(book) {
+        book.streams.forEach(stream => {
+            stream.broken = stream.broken || !!stream.line;
+            stream.line = null;
+        });
+    }
+
+    function streamOf(book, item) {
+        const key = `${item.session} ${item.category}`;
+        if (!book.streams.has(key)) book.streams.set(key, { reader: ANSI.newReader(), line: null, broken: false, again: false, back: 0 });
+        return book.streams.get(key);
+    }
+
+    function addOutput(book, item) {
+        const stream = streamOf(book, item);
+        const deep = book.depths.get(item.session) || 0;
+        const looks = { tone: TONES.includes(item.category) ? item.category : '', depth: Math.min(deep, DEPTH) };
+        if (item.group === 'end') book.depths.set(item.session, Math.max(0, deep - 1));
+        else if (item.group) book.depths.set(item.session, deep + 1);
+        // One with objects is whole, so it never goes on.
+        const whole = item.ref > 0 || !!item.group;
+        const leave = () => Object.assign(stream, { line: null, broken: stream.broken || !!stream.line });
+        if (whole || (stream.line && book.last - stream.line.id > NEAR)) leave();
+        // What the first line has and the others do not.
+        const first = { first: true, place: item.line && (item.path || item.source) ? { path: item.path, source: item.source, line: item.line, column: item.column } : null, item: item.ref > 0 ? item : null };
+        let own = null;
+        const open = () => {
+            stream.line = push(book, 'out', { ...looks, ...(own ? null : first) });
+            Object.assign(stream, { again: false, back: 0, broken: false });
+            own = stream.line;
+            return stream.line;
+        };
+        for (const piece of ANSI.read(stream.reader, item.text)) {
+            if (piece.end) {
+                if (!stream.line && !stream.broken) open();
+                Object.assign(stream, { line: null, broken: false, again: false, back: 0 });
+            } else if (piece.again) {
+                stream.again = !!stream.line;
+            } else if (piece.back) {
+                stream.back += stream.line ? 1 : 0;
+            } else {
+                const line = stream.line || open();
+                if (stream.again) empty(book, line);
+                else if (stream.back) cutEnd(book, line, stream.back);
+                Object.assign(stream, { again: false, back: 0 });
+                append(book, line, piece);
+                own = own || line;
+            }
+        }
+        if (whole) leave();
+        if (book.kept > KEPT) trim(book);
+    }
+
+    function append(book, line, { text, style }) {
+        line.turn = line.wrote = ++book.turn;
+        line.length += text.length;
+        const own = text.length > LINE_KEPT - line.kept ? text.slice(0, Math.max(0, LINE_KEPT - line.kept)) : text;
+        if (!own) return;
+        line.kept += own.length;
+        book.kept += own.length;
+        const last = line.parts.at(-1);
+        if (last && last.style === style) last.text += own;
+        else line.parts.push({ text: own, style });
+    }
+
+    function empty(book, line) {
+        book.kept -= line.kept;
+        Object.assign(line, { parts: [], kept: 0, length: 0, turn: ++book.turn, wrote: book.turn });
+    }
+
+    function cutEnd(book, line, count) {
+        let left = Math.min(count, line.kept);
+        Object.assign(line, { kept: line.kept - left, length: line.length - left, turn: ++book.turn, wrote: book.turn });
+        book.kept -= left;
+        while (left) {
+            const last = line.parts.at(-1);
+            const cut = Math.min(left, last.text.length);
+            last.text = last.text.slice(0, last.text.length - cut);
+            if (!last.text) line.parts.pop();
+            left -= cut;
+        }
+    }
+
+    /* ---- Text ---- */
+
+    const wordsOf = line => line.parts.map(part => part.text).join('');
+    // Our own sentences keep names that are written from right to left apart with a pair of signs, and a copy does not need it.
+    const PAIR = new RegExp(`[${[0x2066, 0x2068, 0x2069].map(code => String.fromCodePoint(code)).join('')}]`, 'g');
+    const textOf = line => '    '.repeat(line.depth) + (line.kind === 'input' ? '> ' : '') + (line.kind === 'own' ? wordsOf(line).replace(PAIR, '') : wordsOf(line));
+    const textOfAll = book => linesOf(book).map(textOf).join('\n');
+
+    function matches(line, words) {
+        const wanted = words.trim().toLowerCase();
+        return !wanted || wordsOf(line).toLowerCase().includes(wanted);
+    }
+
+    /* ---- What was evaluated ---- */
+
+    function newHistory() { return { list: [], at: -1, draft: '' }; }
+
+    function remember(history, text) {
+        history.list = [...history.list.filter(other => other !== text), text].slice(-HISTORY);
+        Object.assign(history, { at: -1, draft: '' });
+    }
+
+    // The text that was not sent yet is the last one of them.
+    function recall(history, step, text) {
+        const { list } = history;
+        const at = history.at < 0 ? list.length : history.at;
+        const next = at + step;
+        if (next < 0 || next > list.length || at === next) return null;
+        if (at === list.length) history.draft = text;
+        history.at = next === list.length ? -1 : next;
+        return next === list.length ? history.draft : list[next];
+    }
+
+    /* ---- Completion ---- */
+
+    const WORD = /[\p{L}_$][\p{L}\p{N}_$]*$/u;
+    const INSIDE = /[\p{L}_$][\p{L}\p{N}_$]*(?:\.[\p{L}_$][\p{L}\p{N}_$]*|\[(?:\d+|"[^"\]]*"|'[^'\]]*')\])*$/u;
+
+    function wordBefore(text, caret) {
+        const before = text.slice(0, caret);
+        const [word = ''] = WORD.exec(before) || [];
+        const from = caret - word.length;
+        const [inside = ''] = before[from - 1] === '.' ? INSIDE.exec(before.slice(0, from - 1)) || [] : [];
+        return { word, from, inside };
+    }
+
+    const lineOf = text => String(text || '').split(/[\r\n]/)[0];
+
+    // What begins like the word is before what only looks like it. -1: it has nothing to do with it.
+    function rankOf(label, word) {
+        const [name, wanted] = [label, word].map(text => text.toLowerCase());
+        if (label.startsWith(word)) return 0;
+        if (name.startsWith(wanted)) return 1;
+        return name.includes(wanted) ? 2 : -1;
+    }
+
+    function choose(choices, word) {
+        const seen = new Set();
+        return choices.map((choice, i) => ({ choice, i, rank: rankOf(choice.label, word) }))
+            .filter(({ choice, rank }) => choice.label && rank >= 0 && !seen.has(choice.label) && seen.add(choice.label))
+            .sort((a, b) => a.rank - b.rank || (a.choice.order < b.choice.order ? -1 : a.choice.order > b.choice.order ? 1 : a.i - b.i))
+            .slice(0, CHOICES).map(({ choice: { order, ...choice } }) => choice);
+    }
+
+    // js-debug says nothing about the place, then it is the word before the caret.
+    function targetsFor(targets, text, caret) {
+        const { word, from } = wordBefore(text, caret);
+        return choose((Array.isArray(targets) ? targets : []).filter(target => target && typeof target === 'object').map(target => {
+            const own = Number.isInteger(target.start) && target.start >= 0 && target.start <= caret;
+            const start = own ? target.start : from;
+            const label = lineOf(target.label);
+            return {
+                label, detail: lineOf(target.detail || target.type), insert: lineOf(target.text || target.label), from: start,
+                to: own && Number.isInteger(target.length) ? Math.max(caret, Math.min(text.length, start + target.length)) : caret, order: lineOf(target.sortText || label)
+            };
+        }), word);
+    }
+
+    function namesFor(names, text, caret) {
+        const { word, from, inside } = wordBefore(text, caret);
+        if (!inside && text[from - 1] === '.') return [];
+        const own = names.filter(({ name, path }) => /^[\p{L}_$][\p{L}\p{N}_$]*$/u.test(name) && (inside ? path === `${inside}.${name}` : path === name));
+        return choose(own.map(({ name, type }) => ({ label: name, detail: lineOf(type), insert: name, from, to: caret, order: name })), word);
+    }
+
+    function take(text, { insert, from, to }) { return { text: text.slice(0, from) + insert + text.slice(to), caret: from + insert.length }; }
+
+    /* ---- A program that waits for an input ---- */
+
+    // A prompt that is not a question has no line end: "Routes:" with one is a heading.
+    function asksForInput(book) {
+        const line = book.lines.at(-1);
+        if (!line || line.kind !== 'out') return false;
+        const end = wordsOf(line).trimEnd().slice(-200);
+        return /\?$/.test(end) || (/[:>]$/.test(end) && [...book.streams.values()].some(stream => stream.line === line));
+    }
+
+    const endsInput = text => /\bEOFError\b|\bEOF when reading a line\b/.test(text);
+
+    // The console says it itself. A program cannot be meant: it writes to stdout, or without \r\n.
+    const isFarewell = ({ category, text, source }) => (category === 'console' ? /^Process \d+ has exited with status -?\d+\s*$/ : /^Process exited with code -?\d+\r\n$/).test(text) && category !== 'stdout' && !source;
+
+    // debugpy has the kind in text and the words in description, Delve the other way round, and js-debug has neither.
+    function errorWords({ text = '', description = '' }) {
+        const kind = text.split(/\s{2,}|\n/)[0].trim();
+        const words = /^[\w.$]+$/.test(kind) ? [kind, description.trim()] : [description.trim(), kind.replace(/^"(.*)"$/, '$1')];
+        return !kind && /^Paused on /.test(description) ? '' : words.filter(Boolean).join(': ');
+    }
+
+    return {
+        newBook, addOutput, addLine, changeLine, clear, linesOf, textOf, textOfAll, matches, newHistory, remember, recall, wordBefore, targetsFor, namesFor, take, asksForInput, endsInput, isFarewell, errorWords,
+        LINES, KEPT, LINE_KEPT
+    };
 });
 
 ;
@@ -87621,7 +88207,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
                 const cut = count === undefined ? null : { start: start || 0, count };
                 const paged = DAP_ADAPTERS.adapterInfo(adapter).pages;
                 const asked = paged ? { variablesReference: item.ref, filter, ...cut } : { variablesReference: item.ref };
-                return ask('variables', asked, { at: item.at, level: item.at.level, urgency: 3, more: { cut: paged ? null : cut } });
+                return ask('variables', asked, { at: item.at, level: item.at.level, urgency: 3, more: { cut: paged ? null : cut, level: item.at.level } });
             },
             evaluate(text, { context = 'repl', frame = focusFrame() } = {}) {
                 const typed = context === 'repl';
@@ -89744,7 +90330,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 /* ui/js/desktop/apps/code-studio/debug-variables.js */
     // The tree of values. Package D3. There is one of it: variables, watch expressions, the hover of the editor (D4) and the
     // console (D5) show the same rows. debug-variables-model.js knows what is open, changed and covered.
-    //   renderVariableTree(host, item, options) -> { update(item), focus(), dispose() }     item: a value, see dap-items.js
+    //   renderVariableTree(host, item, options) -> { update(item), end(), focus(), dispose() }     item: a value, see dap-items.js
     //     program    whose value it is, the one with the controls without it
     //     name       what stands before the value, '' for nothing. Without it the name of the item
     //     open       its parts are there at once
@@ -89754,6 +90340,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     //     changed()  the rows are other ones now, for a box that has to fit them
     //     leave(-1 | 1)   the arrow keys went beyond the first or the last row
     //     When the program goes on, what is there stays, and what was not opened before cannot be opened any more: a row says that.
+    //     After end() it has no arrow either, and its title says why.
     //   createDebugTree(host, options) -> tree     the same for a list of the view, see debugVariablesSection() and debug-watch.js
     //     program(), label, scroller, leave, changed
     //     edit       values may be changed
@@ -89933,7 +90520,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         setText(type, kind === 'value' ? debugMark(open && node.item ? shown.fullType : shown.type) : '');
         setText(text, debugMark(value.slice(0, 600)));
         setAttribute(text, 'data-tone', own && own.tone !== undefined ? own.tone : shown.covered && value === DEBUG_VALUES.COVER ? '' : DEBUG_VALUES.toneOf(value));
-        setAttribute(element, 'title', kind === 'value' ? debugMark([[label, shown.fullType].filter(Boolean).join(': '), own && own.title || shown.text].filter(Boolean).join('\n').slice(0, DEBUG_TITLE)) : null);
+        setAttribute(element, 'title', kind === 'value' ? debugMark([[label, shown.fullType].filter(Boolean).join(': '), own && own.title || shown.text, node.ended && tr('codeStudio.debugNotOpenable', 'cannot be opened any more')].filter(Boolean).join('\n').slice(0, DEBUG_TITLE)) : null);
         setAttribute(element, 'aria-description', [node.changed && !open ? tr('codeStudio.debugChanged', 'changed') : '', shown.covered && !open ? tr('codeStudio.debugCovered', 'covered') : ''].filter(Boolean).join(', ') || null);
         drawDebugEye(tree, element, shown.secret && !open && !editing ? shown : null);
         drawDebugField(tree, element, editing);
@@ -90243,6 +90830,10 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         show(item);
         return {
             update(next) { if (next && next !== own.item) show(next); },
+            end() {
+                DEBUG_VALUES.endTree(tree.model);
+                tree.draw();
+            },
             focus: () => tree.list.focus(tree.list.active),
             dispose() {
                 tree.dispose();
@@ -90563,7 +91154,8 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     // Go writes the whole path of a package before a function. The last part of it is the name that stands in the code.
     function debugFunctionName(program, name) {
-        return program.adapter === 'go' ? name.replace(/^[^\s([]*\//, '') : name;
+        const own = program.adapter === 'go' ? name.replace(/^[^\s([]*\//, '') : name;
+        return DEBUG_VALUES.coverText(own); // Some adapters write the arguments behind it.
     }
 
     function debugStackText(frames) {
@@ -91671,43 +92263,1450 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
 ;
 /* ui/js/desktop/apps/code-studio/debug-console.js */
-    // The debug console at the bottom. Package D5.
+    // The debug console at the bottom: what the program writes, where it stops, what was evaluated. Package D5.
+    // debug-console-model.js has the lines, debug-console-lines.js draws them, debug-console-input.js is the field below them.
     //   debugLog({ tone, text, action })     a line of Code Studio itself. tone: '' or 'warning', 'danger'; action: { label, run }.
-    //                                        So far it goes to the status bar
+    //                                        While nobody sees the console the status bar says it too
+    //   shownDebugPage() -> page             { program, book, … } of the program with the controls, or what was written last
+    //   drawDebugConsoleSoon()               once for each frame, and only while the console can be seen
+    //   runDebuggedInTerminal(program)       ends it and starts the same thing where it gets an input
+    //
+    // A page has the runs of one program after the other, with a line between them; it can be read when they are over. A program
+    // that starts beside another one gets a page of its own.
+    // Whoever hears the output only sorts it into the book. That is all a program waits for, however much it writes.
 
-    // In other layouts its tab would only be in the way until there is something in it.
+    const DEBUG_BOOK = window.CodeStudioDebugConsoleModel;
+    const DEBUG_ASKS_MS = 2500; // without another word, then a question seems to wait for its answer
+    const DEBUG_REASON = 300;
+
+    const debugPages = new WeakMap(); // program -> page
+
+    /* ---- Pages ---- */
+
+    function newDebugPage() { return { program: null, run: null, book: DEBUG_BOOK.newBook(), begun: false, halt: null, note: '', heardAt: 0, asks: 0, saidInput: false, lines: null }; }
+
+    function debugPageOf(program) {
+        if (!debugPages.has(program)) {
+            const last = state.debugPage;
+            const page = last && (!last.program || DEBUG_OVER.includes(last.program.state)) ? last : newDebugPage();
+            Object.assign(page, { program, run: debugAsRun(program), begun: false, halt: null, note: '' });
+            debugPages.set(program, page);
+            state.debugPage = page;
+            program.onOutput(bind(item => hearDebugOutput(page, item)));
+        }
+        return debugPages.get(program);
+    }
+
+    function shownDebugPage() {
+        const program = debugProgram();
+        if (program) return debugPageOf(program);
+        state.debugPage = state.debugPage || newDebugPage();
+        return state.debugPage;
+    }
+
+    on('workspace', () => {
+        // The store has a key to ask for, so only somebody who was debugging here waits for it.
+        if (debugOpenPlaces().includes(state.workspaceId)) debugStoreIsRead().then(bind(sayWhatDebugLost));
+        if (!state.debugPage) return;
+        state.debugPage = null;
+        drawDebugConsoleSoon();
+    });
+
+    /* ---- What a program writes ---- */
+
+    function hearDebugOutput(page, item) {
+        const { book, program } = page;
+        page.heardAt = performance.now();
+        if (['stdout', 'stderr'].includes(item.category)) notePortsIn(page.run, item.text);
+        if (item.own || (item.code && item.category === 'important')) {
+            // Why it has ended is said at its end.
+            const words = debugNoticeText(item.code) || (Object.hasOwn(DEBUG_ENDS.TEXTS, item.code) ? '' : item.text.trim());
+            if (words) DEBUG_BOOK.addLine(book, 'own', { text: words, tone: 'warning' });
+        } else if (!DEBUG_BOOK.isFarewell(item)) DEBUG_BOOK.addOutput(book, item.ref > 0 ? { ...item, program } : item);
+        listenForDebugQuestion(page);
+        drawDebugConsoleSoon();
+    }
+
+    /* ---- Lines of the console itself ---- */
+
+    function debugLog({ tone = '', text, action = null }) {
+        DEBUG_BOOK.addLine(shownDebugPage().book, 'own', { text, tone, action: action && { label: action.label, run: bind(action.run) } });
+        if (!viewIsVisible('debug-console')) flashStatus(text, 8000);
+        drawDebugConsoleSoon();
+    }
+
+    on('debug-state', ({ program, change }) => {
+        if (!program) return;
+        const page = debugPageOf(program);
+        noteForDebugConsole(page, program, change);
+        drawDebugConsoleSoon();
+    });
+
+    function noteForDebugConsole(page, program, change) {
+        const { book, halt } = page;
+        switch (change) {
+            case 'state':
+                if (!['preparing', 'connecting'].includes(program.state)) page.begun = false;
+                else if (!page.begun) beginDebugRun(page, program);
+                break;
+            case 'stop':
+                forgetDebugObjects(page, false);
+                // A step says nothing: one sees where it went.
+                page.halt = ['step', 'goto'].includes(program.stopped.reason) && !program.stopped.hits.length ? null : { stops: program.stops, line: DEBUG_BOOK.addLine(book, 'own', debugHaltLine(program)) };
+                if (page.halt && program.stopped.reason === 'exception') askWhyDebugHalts(page, program);
+                break;
+            case 'focus':
+                // Now it is known where that is.
+                if (halt && halt.stops === program.stops && program.stopped) DEBUG_BOOK.changeLine(book, halt.line, debugHaltLine(program, halt.why));
+                break;
+            case 'resume':
+                forgetDebugObjects(page, false);
+                if (!program.stepping) listenForDebugQuestion(page);
+                break;
+            case 'end':
+                page.begun = false;
+                forgetDebugObjects(page, true);
+                if (DEBUG_BOOK.linesOf(book).slice(-30).some(line => line.kind === 'out' && DEBUG_BOOK.endsInput(DEBUG_BOOK.textOf(line)))) sayNoDebugInput(page, false);
+                DEBUG_BOOK.addLine(book, 'own', { text: debugEndWords(program), tone: program.end.exitCode ? 'danger' : ['warning', 'danger'].includes(program.end.tone) ? program.end.tone : '' });
+                break;
+            default:
+        }
+        if (program.note === page.note) return;
+        page.note = program.note;
+        const words = { slow: tr('codeStudio.debugSlow', 'The debugger is taking unusually long to start.'), 'no-process': tr('codeStudio.debugNoProcess', 'Node has started, but no program has reported to the debugger yet.') }[page.note];
+        if (words) DEBUG_BOOK.addLine(book, 'own', { text: words, tone: 'warning' });
+    }
+
+    function beginDebugRun(page, program) {
+        Object.assign(page, { begun: true, halt: null, note: '', saidInput: false });
+        if (page.book.lines.length) DEBUG_BOOK.addLine(page.book, 'start', { text: program.label, at: Date.now() });
+    }
+
+    function debugHaltLine(program, why = '') {
+        const { reason, hits, frame, text, description } = program.stopped;
+        const place = debugPlace(frame);
+        const at = { place: frame && frame.path && frame.line ? { path: frame.path, line: frame.line, column: frame.column, label: signName(place) } : null };
+        if (reason === 'exception') {
+            const words = why || DEBUG_BOOK.errorWords({ text, description });
+            const shown = DEBUG_VALUES.coverText(words.split('\n')[0]).slice(0, DEBUG_REASON);
+            return { ...at, tone: 'danger', text: !shown ? debugPausedWords(place) : place ? tr('codeStudio.debugPausedWhy', 'Paused in {{place}}: {{reason}}', { place, reason: shown }) : shown };
+        }
+        const { files, functions } = debugStore();
+        const point = [...Object.values(files).flat(), ...functions].find(({ id }) => hits.includes(id));
+        const { condition = '', hit = '' } = point || {};
+        if (place && condition) return { ...at, text: tr('codeStudio.debugPausedIf', 'Paused in {{place}}, condition {{condition}}', { place, condition: DEBUG_VALUES.coverText(condition) }) };
+        return { ...at, text: place && hit ? tr('codeStudio.debugPausedHits', 'Paused in {{place}}, hits {{hits}}', { place, hits: hit }) : debugPausedWords(place) };
+    }
+
+    const debugPausedWords = place => (place ? tr('codeStudio.debugPausedAt', 'Paused in {{place}}', { place }) : tr('codeStudio.debugPaused', 'Paused'));
+
+    // js-debug says only that there was an error, and what it was when it is asked.
+    async function askWhyDebugHalts(page, program) {
+        const { halt } = page;
+        const { stopped } = program;
+        if (stopped.text) return;
+        const instance = state;
+        const answer = await program.exception(stopped.thread, stopped.session);
+        if (!answer.ok || !isLiveInstance(instance) || !program.stopped || halt.stops !== program.stops) return;
+        halt.why = answer.value.id || answer.value.message || answer.value.description;
+        runWithInstance(instance, () => {
+            DEBUG_BOOK.changeLine(page.book, halt.line, debugHaltLine(program, halt.why));
+            drawDebugConsoleSoon();
+        });
+    }
+
+    function debugEndWords(program) {
+        const { end, startedAt, endedAt } = program;
+        if (end.kind !== 'exit' || !Number.isInteger(end.exitCode)) return debugOverText(program, null);
+        const time = startedAt && endedAt ? runText(RUNS.duration(endedAt - startedAt, { coarse: true })) : '';
+        return time ? tr('codeStudio.debugExitAfter', 'Ended with code {{code}}, after {{time}}', { code: end.exitCode, time }) : tr('codeStudio.debugExit', 'Ended with code {{code}}', { code: end.exitCode });
+    }
+
+    // Objects can be opened while their stop lasts; js-debug keeps what console.log has shown until the program ends.
+    function forgetDebugObjects({ book }, all) {
+        DEBUG_BOOK.linesOf(book).forEach(line => { if (line.item && !line.gone && (all || line.item.at.level)) DEBUG_BOOK.changeLine(book, line, { gone: true }); });
+    }
+
+    /* ---- A program that wants an input. In the debugger it gets none ---- */
+
+    function listenForDebugQuestion(page) {
+        if (page.asks || page.saidInput || !['go', 'node'].includes(page.program.adapter)) return;
+        const wait = ms => { page.asks = setTimeout(bind(look), ms); };
+        const look = () => {
+            page.asks = 0;
+            if (page.program.state !== 'running') return;
+            const left = page.heardAt + DEBUG_ASKS_MS - performance.now();
+            if (left > 0) wait(left);
+            else if (DEBUG_BOOK.asksForInput(page.book)) sayNoDebugInput(page, true);
+        };
+        wait(DEBUG_ASKS_MS);
+    }
+
+    function sayNoDebugInput(page, waits) {
+        const { program } = page;
+        if (page.saidInput) return;
+        page.saidInput = true;
+        DEBUG_BOOK.addLine(page.book, 'own', {
+            text: waits ? tr('codeStudio.debugWaitsForInput', 'That looks like a question. The program gets no answer here: while it is debugged it has no input.')
+                : tr('codeStudio.debugNoInput', 'While it is debugged the program has no input, so reading one fails at once.'),
+            tone: 'warning', action: debugRunsInTerminal(program) ? { label: tr('codeStudio.debugInTerminal', 'Start in the terminal'), run: bind(() => runDebuggedInTerminal(program)) } : null
+        });
+        drawDebugConsoleSoon();
+    }
+
+    const debugRunsInTerminal = program => !!program && canWrite() && !!(debugEntryOf(program) || debugFileOf(program));
+
+    function runDebuggedInTerminal(program) {
+        if (!DEBUG_OVER.includes(program.state)) program.stop();
+        return runDebugNext('run', program, debugSheet(program));
+    }
+
+    /* ---- This tab was debugging when its page was left ---- */
+
+    function sayWhatDebugLost() {
+        const { workspaceId } = state;
+        // In another window of this page it may still be going on.
+        const goesOn = Array.from(instances.values()).some(other => other.workspaceId === workspaceId && runWithInstance(other, activeDebugPrograms).length > 0);
+        if (!debugStore().open || goesOn) return;
+        rememberDebugOpen(false);
+        const actions = commandAvailable('debug-last') ? [{ label: commandLabel('debug-last'), run: () => runCommand('debug-last') }] : [];
+        showNotice({ text: tr('codeStudio.debugLostWithPage', 'The program you were debugging ended when the page was left.'), actions });
+    }
+
+    /* ---- The view ---- */
+
     registerView({
         id: 'debug-console', dock: 'bottom', order: 5, icon: 'debug-console',
         title: () => tr('codeStudio.debugConsole', 'Debug console'),
+        // In other layouts its tab would only be in the way until there is something in it.
         when: () => currentLayout() === 'debug' || debugPrograms().length > 0,
         mount(host) {
-            host.innerHTML = emptyPage('debug-console', tr('codeStudio.debugConsole', 'Debug console'), notAvailable());
-            return {};
+            const label = tr('codeStudio.debugConsole', 'Debug console');
+            host.classList.add('cs-debug-console');
+            host.innerHTML = `<div class="cs-debug-console-find" hidden></div>
+                <div class="cs-debug-console-scroll cs-scroll" role="log" aria-live="off" tabindex="0" aria-label="${esc(label)}"><p class="cs-debug-console-gone" hidden></p></div>
+                <div class="cs-debug-console-none" hidden>${emptyPageParts('debug-console', '', tr('codeStudio.debugConsoleEmpty', 'What the program prints appears here. While it is paused you can evaluate expressions.'))}</div>`;
+            const [find, scroller, none] = host.children;
+            const view = state.debugConsole = { host, find, scroller, gone: scroller.firstElementChild, none, page: null, follow: true, opened: null, turn: 0, drawnAt: 0, filter: '', frame: 0, program: '', input: null, near: null, top: 0 };
+            view.input = mountDebugInput(host);
+            watchDebugScroller(view);
+            mountDebugFilter(view);
+            scroller.addEventListener('click', bind(openDebugLink));
+            scroller.addEventListener('keydown', bind(event => keyInDebugConsole(event, view)));
+            host.addEventListener('contextmenu', bind(event => {
+                if (event.target.closest('input, textarea, .cs-debug-tree')) return;
+                event.preventDefault();
+                openMenu(event, debugConsoleMenu(), { label });
+            }));
+            // Below the last line is the field, as in a terminal.
+            host.addEventListener('click', bind(event => { if (event.target === host) view.input.focus(); }));
+            return {
+                update: () => drawDebugConsole(),
+                focus: () => { if (!view.input.focus()) scroller.focus({ preventScroll: true }); },
+                actions: () => debugConsoleActions(view)
+            };
         }
     });
 
-    function debugLog({ text }) { flashStatus(text, 8000); }
+    function debugConsoleHasFocus() {
+        const { debugConsole: view } = state || {};
+        return !!view && view.host.contains(document.activeElement);
+    }
+
+    function keyInDebugConsole(event, view) {
+        if (event.isComposing || event.target !== view.scroller) return;
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            event.stopPropagation();
+            focusEditor();
+        } else if (event.key.length === 1 && event.key !== ' ' && !event.ctrlKey && !event.metaKey && !event.altKey) view.input.focus(); // The sign goes there.
+    }
+
+    function debugConsoleActions(view) {
+        const empty = !shownDebugPage().book.lines.length;
+        const programs = activeDebugPrograms();
+        return [
+            programs.length > 1 && { id: 'program', icon: 'debug', text: debugProgram().label, menu: true, title: tr('codeStudio.debugPrograms', 'Programs'), run: button => openMenu(button, debugProgramItems, { label: tr('codeStudio.debugPrograms', 'Programs') }) },
+            !view.follow && { id: 'end', icon: 'follow-output', title: tr('codeStudio.debugToEnd', 'To the end'), run: () => followDebugConsole(view) },
+            { id: 'filter', icon: 'filter', title: commandTitle('debug-console-filter'), active: !view.find.hidden, disabled: empty && view.find.hidden, run: () => filterDebugConsole(view, view.find.hidden) },
+            { id: 'wrap', icon: 'wrap', title: tr('codeStudio.debugWrap', 'Wrap lines'), active: debugWraps(), run: wrapDebugConsole },
+            { id: 'clear', icon: 'trash', title: tr('codeStudio.clearPanel', 'Clear'), disabled: empty, run: clearDebugConsole }
+        ].filter(Boolean);
+    }
+
+    const debugProgramItems = () => activeDebugPrograms().map(program => ({ label: program.label, type: 'radio', checked: program === debugProgram(), run: () => chooseDebugProgram(program.id) }));
+
+    // The name says when it is on, because nothing remembered means the usual: lines are wrapped.
+    const debugWraps = () => !sectionIsOpen('debug-console-long');
+
+    function wrapDebugConsole() {
+        setSectionOpen('debug-console-long', debugWraps());
+        drawDebugConsole();
+        refreshHeads();
+    }
+
+    function clearDebugConsole() {
+        DEBUG_BOOK.clear(shownDebugPage().book);
+        drawDebugConsole();
+        refreshHeads();
+    }
+
+    function debugConsoleMenu() {
+        const selected = String(document.getSelection());
+        const page = shownDebugPage();
+        const { program, book } = page;
+        const empty = !book.lines.length;
+        return [
+            { label: tr('desktop.copy', 'Copy'), icon: 'copy', disabled: !selected, run: () => copyTextToClipboard(selected) },
+            { label: tr('codeStudio.copyAll', 'Copy everything'), icon: 'copy', disabled: empty, run: () => copyTextToClipboard(DEBUG_BOOK.textOfAll(book)) },
+            { label: tr('codeStudio.debugEvaluate', 'Evaluate in the console'), icon: 'debug-console', hidden: !selected.trim() || !program || !program.can.evaluate, run: () => evaluateInConsole(selected) },
+            { type: 'separator' },
+            { label: tr('codeStudio.debugWrap', 'Wrap lines'), icon: 'wrap', checked: debugWraps(), run: wrapDebugConsole },
+            { label: tr('codeStudio.clearPanel', 'Clear'), icon: 'trash', disabled: empty, run: clearDebugConsole },
+            { type: 'separator', hidden: !debugRunsInTerminal(program) },
+            {
+                label: tr('codeStudio.debugInTerminal', 'Start in the terminal'), detail: tr('codeStudio.debugGetsNoInput', 'While it is debugged the program gets no input.'), icon: 'terminal',
+                hidden: !debugRunsInTerminal(program), run: () => runDebuggedInTerminal(program)
+            }
+        ];
+    }
 
     registerStudioCommands('debug', [
         ['debug-console-show', () => tr('codeStudio.debugConsole', 'Debug console'), {
             icon: 'debug-console', checked: () => viewIsVisible('debug-console'), when: () => viewAvailable('debug-console'), run: () => showView('debug-console', { focus: true })
+        }],
+        ['debug-console-filter', () => tr('codeStudio.debugFilterConsole', 'Filter the debug console'), {
+            icon: 'filter', shortcut: 'Ctrl+F', takesKey: () => debugConsoleHasFocus(), when: () => viewIsVisible('debug-console') && !!state.debugConsole, run: () => filterDebugConsole(state.debugConsole, true)
         }]
     ]);
 
 ;
+/* ui/js/desktop/apps/code-studio/debug-console-lines.js */
+    // The lines of the debug console on the screen. Package D5.
+    // They stand in blocks of DEBUG_BLOCK lines, and a block outside of the window costs the browser nothing. While much is written
+    // only the last blocks and those somebody looks at are filled; the others keep their height and are filled when it is quiet.
+    // An element stays the same for as long as its line is there, so a selection, the keyboard and open objects survive.
+    // Everything here is text of a stranger: it goes in with textContent, and only colours come from it, see debug-ansi.js.
+
+    const DEBUG_BLOCK = 100;
+    const DEBUG_LINE_SHOWN = 10000; // characters
+    const DEBUG_DRAW_MS = 5;        // in one frame, for what nobody looks at
+    const DEBUG_NEAR_PX = 600;
+    const DEBUG_END_PX = 24;
+    const DEBUG_RUSH_MS = 80;
+    const DEBUG_SIGNS_NAMED = 20;
+
+    function drawDebugConsoleSoon() {
+        const { debugConsole: view } = state;
+        if (!view || view.frame) return;
+        const draw = bind(() => {
+            // Nobody can read hundreds of lines in each frame. They wait a moment, and whoever types has the time for himself.
+            const rushes = view.page && view.page.book.turn - view.turn > DEBUG_BLOCK;
+            if (rushes && performance.now() - view.drawnAt < DEBUG_RUSH_MS) view.frame = requestAnimationFrame(draw);
+            else drawDebugConsole();
+        });
+        view.frame = requestAnimationFrame(draw);
+    }
+
+    function drawDebugConsole() {
+        const { debugConsole: view } = state;
+        if (!view) return;
+        cancelAnimationFrame(view.frame);
+        view.frame = 0;
+        if (!viewIsVisible('debug-console')) return;
+        const page = shownDebugPage();
+        if (view.page !== page) turnDebugConsole(view, page);
+        const { book } = page;
+        const lines = DEBUG_BOOK.linesOf(book);
+        view.host.classList.toggle('is-long', !debugWraps());
+        const shown = drawDebugBlocks(view, page, lines);
+        view.gone.hidden = !book.dropped;
+        if (book.dropped) setText(view.gone, countedText('codeStudio.debugLeftOut', ['1 line was left out', '', '{{count}} lines were left out'], book.dropped, 0));
+        view.none.hidden = lines.length > 0 || page.program !== null;
+        view.scroller.hidden = !lines.length && !book.dropped;
+        if (!view.find.hidden) setText(view.found, !view.filter ? '' : countedText('codeStudio.debugLinesFound', ['1 line', '', '{{count}} lines'], shown, 0));
+        view.input.update();
+        if (view.turn !== book.turn) view.opened = null;
+        view.turn = book.turn;
+        keepDebugEnd(view);
+        view.drawnAt = performance.now();
+        const head = [lines.length > 0, view.follow, activeDebugPrograms().length, page.program && page.program.id].join(' ');
+        if (view.head === head) return;
+        view.head = head;
+        refreshHeads();
+    }
+
+    // Each page keeps its elements while another one is shown.
+    function turnDebugConsole(view, page) {
+        if (view.page && view.page.lines) {
+            view.sizes.unobserve(view.page.lines.host);
+            view.page.lines.host.remove();
+        }
+        view.page = page;
+        view.follow = true;
+        if (!page.lines) {
+            const host = document.createElement('div');
+            page.lines = { host, blocks: new Map(), elements: new Map(), first: 0, turn: -1 };
+        }
+        view.scroller.append(page.lines.host);
+        view.sizes.observe(page.lines.host);
+    }
+
+    /* ---- Blocks ---- */
+
+    // Answers how many lines fit the filter.
+    function drawDebugBlocks(view, page, lines) {
+        const own = page.lines;
+        const begin = performance.now();
+        const calm = own.turn === page.book.turn;
+        own.turn = page.book.turn;
+        dropDebugLines(own, lines.length ? lines[0].id : Infinity);
+        const groups = new Map();
+        let count = 0;
+        for (const line of lines) {
+            if (view.filter && !fitsDebugFilter(line, view.filter)) continue;
+            const number = Math.floor(line.id / DEBUG_BLOCK);
+            let group = groups.get(number);
+            if (!group) groups.set(number, group = { lines: [], turn: 0 });
+            group.lines.push(line);
+            group.turn = Math.max(group.turn, line.turn);
+            count++;
+        }
+        own.blocks.forEach((block, number) => {
+            if (groups.has(number)) return;
+            view.near.unobserve(block.element);
+            block.element.remove();
+            own.blocks.delete(number);
+        });
+        let before = null;
+        groups.forEach((group, number) => {
+            const block = own.blocks.get(number) || newDebugBlock(view, own, number, before);
+            Object.assign(block, group);
+            if (!block.filled) block.element.style.setProperty('--cs-lines', group.lines.length);
+            before = block.element;
+        });
+        fillDebugBlocks(view, page, [...groups.keys()].reverse().map(number => own.blocks.get(number)), calm, begin);
+        return count;
+    }
+
+    function newDebugBlock(view, own, number, before) {
+        const element = document.createElement('div');
+        element.className = 'cs-debug-block is-waiting';
+        if (before) before.after(element);
+        else own.host.prepend(element);
+        const block = { element, lines: [], turn: 0, filled: false, near: false, drawn: '' };
+        element.csBlock = block;
+        own.blocks.set(number, block);
+        view.near.observe(element);
+        return block;
+    }
+
+    // From the last one to the first.
+    function fillDebugBlocks(view, page, blocks, calm, begin) {
+        let seen = 0;
+        let left = false;
+        blocks.forEach(block => {
+            const wanted = block.filled || block.near || (view.follow && seen < DEBUG_BLOCK) || (calm && performance.now() - begin < DEBUG_DRAW_MS);
+            seen += block.lines.length;
+            if (wanted) fillDebugBlock(page, block);
+            else left = true;
+        });
+        // The end is always measured, or the place to scroll to would be a guess.
+        blocks.forEach((block, i) => block.element.classList.toggle('is-last', i < 2));
+        if (left) drawDebugConsoleSoon();
+    }
+
+    function fillDebugBlock(page, block) {
+        const { element, lines, turn } = block;
+        const now = `${lines[0].id} ${lines.length} ${turn}`;
+        if (block.filled && block.drawn === now) return;
+        if (!block.filled) element.classList.remove('is-waiting');
+        Object.assign(block, { filled: true, drawn: now });
+        const wanted = new Set(lines);
+        [...element.children].forEach(child => { if (!wanted.has(child.csLine)) child.remove(); });
+        let at = element.firstChild;
+        for (const line of lines) {
+            const entry = debugLineEntry(page, line);
+            if (entry.element === at) at = at.nextSibling;
+            else element.insertBefore(entry.element, at);
+        }
+        element.style.setProperty('--cs-lines', lines.length);
+    }
+
+    function dropDebugLines(own, first) {
+        if (own.first === first) return;
+        own.first = first;
+        own.elements.forEach((entry, id) => {
+            if (id >= first) return;
+            if (entry.tree) entry.tree.dispose();
+            entry.element.remove();
+            own.elements.delete(id);
+        });
+    }
+
+    function fitsDebugFilter(line, words) {
+        if (!line.fits || line.fits.words !== words || line.fits.turn !== line.turn) line.fits = { words, turn: line.turn, is: DEBUG_BOOK.matches(line, words) };
+        return line.fits.is;
+    }
+
+    /* ---- One line ---- */
+
+    function debugLineEntry(page, line) {
+        const known = page.lines.elements.get(line.id);
+        if (known && known.turn === line.turn) return known;
+        const entry = known || { element: document.createElement('div'), wrote: 0, fold: null, box: null, tree: null, opened: false, ended: false };
+        entry.turn = line.turn;
+        entry.element.csLine = line;
+        page.lines.elements.set(line.id, entry);
+        drawDebugLine(entry, line);
+        return entry;
+    }
+
+    function drawDebugLine(entry, line) {
+        const { element } = entry;
+        element.className = ['cs-debug-line', line.kind, line.tone, line.look, line.busy && 'busy'].filter(Boolean).join(' is-');
+        if (line.depth) element.style.setProperty('--cs-depth', line.depth);
+        setAttribute(element, 'title', line.gone && !entry.opened ? tr('codeStudio.debugNotOpenable', 'cannot be opened any more') : null);
+        if (entry.fold) entry.fold.hidden = !!line.gone && !entry.opened;
+        if (line.gone && entry.tree && !entry.ended) {
+            entry.ended = true;
+            entry.tree.end();
+        }
+        // Only new words are a reason to touch what somebody may have selected or opened.
+        if (entry.wrote === line.wrote) return;
+        entry.wrote = line.wrote;
+        const parts = [];
+        if (line.kind === 'input') parts.push(debugPrompt());
+        if (line.tone === 'warning' || (line.tone === 'important' && line.first)) parts.push(debugLineIcon());
+        if (line.kind === 'out' && line.item && !line.gone) parts.push(entry.fold = debugObjectButton(entry));
+        // A result with parts is a row of the tree of values.
+        const isTree = !!line.tree;
+        if (!isTree) parts.push(debugWords(line));
+        if (line.kind === 'start') parts.push(debugSpan('cs-debug-start-time', new Intl.DateTimeFormat(document.documentElement.lang || undefined, { timeStyle: 'medium' }).format(line.at)));
+        if (line.action) parts.push(debugLineButton(line.action.label, line.action.run));
+        if (line.length > DEBUG_LINE_SHOWN && !isTree) parts.push(debugCutNote(line));
+        if (line.place && line.kind === 'out') parts.push(debugPlaceLink(line.place));
+        if (isTree) {
+            entry.box = debugSpan('cs-debug-objects');
+            entry.tree = renderVariableTree(entry.box, line.item, { program: line.program, name: line.name, label: line.name, scroller: state.debugConsole.scroller });
+        }
+        if (entry.box) parts.push(entry.box);
+        element.replaceChildren(...parts);
+    }
+
+    function debugSpan(className, text = '') {
+        const span = document.createElement('span');
+        span.className = className;
+        span.textContent = text;
+        return span;
+    }
+
+    function debugPrompt() {
+        const prompt = debugSpan('cs-debug-prompt', String.fromCodePoint(0x203a));
+        prompt.setAttribute('aria-hidden', 'true');
+        return prompt;
+    }
+
+    function debugLineIcon() {
+        const icon = debugSpan('cs-debug-line-icon');
+        icon.innerHTML = csIcon('warning', 13);
+        return icon;
+    }
+
+    function debugLineButton(label, run) {
+        const button = studioButton('cs-debug-line-button', run);
+        button.textContent = label;
+        return button;
+    }
+
+    // The colours of the program, addresses and places in one walk. A link may go through several colours.
+    function debugWords(line) {
+        const words = debugSpan('cs-debug-words');
+        const parts = [];
+        let text = '';
+        for (const part of line.parts) {
+            const piece = part.text.slice(0, DEBUG_LINE_SHOWN - text.length);
+            if (!piece) break;
+            parts.push({ from: text.length, to: text.length + piece.length, style: part.style });
+            text += piece;
+        }
+        // What nobody sees and what turns a text around is a point, and the point says what it is. Not hundreds of them in a line.
+        const own = ['own', 'start'].includes(line.kind);
+        const shown = own ? debugMark(text) : signCode(text);
+        const write = !own && shown !== text && HIDDEN_SIGNS.mark(text).hidden.length <= DEBUG_SIGNS_NAMED ? signWriter(text) : (parent, from, to) => parent.append(shown.slice(from, to));
+        const links = debugLinksIn(line, text);
+        if (!links.length && parts.length < 2 && !(parts[0] && parts[0].style)) {
+            write(words, 0, text.length);
+            return words;
+        }
+        let next = 0;
+        let anchor = null;
+        for (const { from, to, style } of parts) {
+            for (let at = from; at < to;) {
+                while (next < links.length && links[next].end <= at) {
+                    next++;
+                    anchor = null;
+                }
+                const link = links[next];
+                const inside = !!link && link.start <= at;
+                const end = Math.min(to, !link ? to : inside ? link.end : link.start);
+                if (inside && !anchor) words.append(anchor = debugLink(link, text));
+                const place = inside ? anchor : words;
+                const coloured = style ? debugSpan(debugStyleClass(style)) : null;
+                write(coloured || place, at, end);
+                if (coloured) place.append(coloured);
+                at = end;
+            }
+        }
+        return words;
+    }
+
+    function debugStyleClass({ color, fill, bold, faint }) {
+        return [color >= 0 && `is-color-${color}`, fill >= 0 && `is-fill-${fill}`, bold && 'is-bold', faint && 'is-faint'].filter(Boolean).join(' ');
+    }
+
+    /* ---- Links ---- */
+
+    // The same rule as in the terminal and in the output of checks, without Array(3). A line of the console itself knows its place.
+    function debugLinksIn({ kind, place }, text) {
+        if (kind === 'out') return TERMINAL_MODEL.findLinks(text).filter(link => link.url || (link.line && /\/|\.[a-z]\w*$/i.test(link.path)));
+        const start = kind === 'own' && place ? text.indexOf(place.label) : -1;
+        return start < 0 ? [] : [{ start, end: start + place.label.length, place }];
+    }
+
+    function debugLink(link, text = '') {
+        const element = document.createElement('a');
+        element.className = 'cs-output-link';
+        element.csLink = link;
+        if (link.url) {
+            const about = TERMINAL_MODEL.describeAddress(link.url, text.slice(0, link.start));
+            element.title = [about.text, terminalHostText(about)].filter(Boolean).join('\n');
+        }
+        return element;
+    }
+
+    // The place an output has named itself. A file outside of the workspace is only a word.
+    function debugPlaceLink(place) {
+        const element = place.path ? debugLink({ place }) : document.createElement('span');
+        element.classList.add('cs-debug-place');
+        setText(element, debugPlace(place));
+        return element;
+    }
+
+    function openDebugLink(event) {
+        const element = event.target.closest('.cs-output-link');
+        if (!element || String(document.getSelection())) return;
+        const { csLink: link } = element;
+        if (link.url) {
+            openWebAddress(link.url);
+            return;
+        }
+        if (link.place) {
+            openSearchResult(link.place.path, link.place.line, link.place.column || 1);
+            return;
+        }
+        const { program } = state.debugConsole.page;
+        const files = terminalFiles(link, program ? codeStudioDesktopPath(program.cwd) : '');
+        if (files.length) openTerminalPlace(event, files, link);
+        else flashStatus(tr('codeStudio.placeUnknown', '{{name}} is not in this project', { name: link.path }));
+    }
+
+    /* ---- Objects of console.log ---- */
+
+    function debugObjectButton(entry) {
+        const button = studioButton('cs-debug-object');
+        button.innerHTML = csIcon('chevron-right', 12);
+        setAttribute(button, 'aria-expanded', 'false');
+        setAttribute(button, 'aria-label', tr('codeStudio.debugOpenValue', 'Open'));
+        button.addEventListener('click', bind(() => foldDebugObject(entry, button)));
+        return button;
+    }
+
+    async function foldDebugObject(entry, button) {
+        const { csLine: line } = entry.element;
+        const { item } = line;
+        const open = button.getAttribute('aria-expanded') !== 'true';
+        setAttribute(button, 'aria-expanded', String(open));
+        if (entry.box) entry.box.hidden = !open;
+        if (entry.box || !open) return;
+        const instance = state;
+        const inside = await debugObjectIn(item);
+        if (!isLiveInstance(instance) || entry.box) return;
+        runWithInstance(instance, () => {
+            entry.box = debugSpan('cs-debug-objects');
+            entry.opened = true;
+            entry.element.append(entry.box);
+            entry.tree = renderVariableTree(entry.box, inside, { program: item.program, bare: true, open: true, label: DEBUG_BOOK.textOf(line).slice(0, 120), scroller: state.debugConsole.scroller });
+        });
+    }
+
+    // js-debug puts all of a call into one thing without a name, and in that arg0, arg1. With one object in the call these two would
+    // only say the same words again.
+    async function debugObjectIn(item) {
+        for (let inside = item, depth = 0; ; depth++) {
+            const answer = depth < 2 ? await item.program.variables(inside) : null;
+            const [only, ...others] = answer && answer.ok ? answer.value : [];
+            if (!only || others.length || !(only.ref > 0) || !/^(arg\d+)?$/.test(only.name)) return inside;
+            inside = only;
+        }
+    }
+
+    /* ---- Lines that are too long ---- */
+
+    function debugCutNote(line) {
+        const note = debugSpan('cs-debug-cut', tr('codeStudio.debugLineCut', '{{count}} characters, the first {{shown}} are shown.', { count: formatNumber(line.length), shown: formatNumber(DEBUG_LINE_SHOWN) }));
+        // What was never kept cannot be copied, and the button says so.
+        const label = line.kept === line.length ? tr('codeStudio.copyAll', 'Copy everything') : tr('codeStudio.debugCopyFirst', 'Copy the first {{size}}', { size: formatBytes(line.kept) });
+        note.append(' ', debugLineButton(label, () => copyTextToClipboard(line.parts.map(part => part.text).join(''))));
+        return note;
+    }
+
+    /* ---- Scrolling ---- */
+
+    // It follows the end until somebody scrolls up, and again when he is back there.
+    function watchDebugScroller(view) {
+        const { scroller } = view;
+        scroller.addEventListener('scroll', bind(() => {
+            if (!scroller.clientHeight) return; // Hidden, and that says nothing about the end.
+            const up = scroller.scrollTop < view.top;
+            const atEnd = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < DEBUG_END_PX;
+            view.top = scroller.scrollTop;
+            if (view.follow === atEnd || (!atEnd && !up)) return;
+            view.follow = atEnd;
+            view.head = '';
+            drawDebugConsoleSoon();
+        }), { passive: true });
+        // Lines break anew when the window gets another width, and objects open.
+        const sizes = view.sizes = new ResizeObserver(() => keepDebugEnd(view));
+        sizes.observe(scroller);
+        ['click', 'keydown'].forEach(type => scroller.addEventListener(type, event => { view.opened = event.target.closest('.cs-debug-row, .cs-debug-line'); }, true));
+        view.near = new IntersectionObserver(bind(changes => {
+            changes.forEach(({ target, isIntersecting }) => { target.csBlock.near = isIntersecting; });
+            if (changes.some(({ target, isIntersecting }) => isIntersecting && !target.csBlock.filled)) drawDebugConsoleSoon();
+        }), { root: scroller, rootMargin: `${DEBUG_NEAR_PX}px 0px` });
+        registerDisposer(() => {
+            sizes.disconnect();
+            view.near.disconnect();
+            cancelAnimationFrame(view.frame);
+        });
+    }
+
+    // What somebody has opened at the end stays in sight, however much is in it.
+    function keepDebugEnd({ scroller, follow, opened }) {
+        if (!follow || !scroller.clientHeight) return;
+        const end = scroller.scrollHeight - scroller.clientHeight;
+        const top = opened && opened.isConnected ? scroller.scrollTop + opened.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 4 : end;
+        scroller.scrollTop = Math.max(0, Math.min(end, top));
+    }
+
+    function followDebugConsole(view) {
+        Object.assign(view, { follow: true, opened: null });
+        drawDebugConsole();
+    }
+
+    /* ---- Filter ---- */
+
+    function mountDebugFilter(view) {
+        view.find.innerHTML = `<label class="cs-field">${csIcon('filter', 13)}<input type="text" spellcheck="false" autocomplete="off"></label><span class="cs-debug-console-found" role="status"></span>`;
+        const box = view.find.querySelector('input');
+        const label = tr('codeStudio.debugFilterLines', 'Show only lines with …');
+        box.placeholder = label;
+        box.setAttribute('aria-label', label);
+        const close = studioButton('cs-iconbtn is-small', () => filterDebugConsole(view, false));
+        close.innerHTML = csIcon('close', 14);
+        close.title = tr('codeStudio.closeDock', 'Close');
+        close.setAttribute('aria-label', close.title);
+        view.find.append(close);
+        view.found = view.find.querySelector('.cs-debug-console-found');
+        box.addEventListener('input', bind(() => {
+            view.filter = box.value.trim();
+            view.follow = true;
+            drawDebugConsoleSoon();
+        }));
+        view.find.addEventListener('keydown', bind(event => {
+            if (event.key !== 'Escape' || event.isComposing) return;
+            event.preventDefault();
+            event.stopPropagation();
+            filterDebugConsole(view, false);
+        }));
+    }
+
+    function filterDebugConsole(view, on) {
+        const box = view.find.querySelector('input');
+        view.find.hidden = !on;
+        if (on) {
+            view.filter = box.value.trim();
+            box.focus();
+            box.select();
+        } else {
+            view.filter = '';
+            if (!view.input.focus()) view.scroller.focus({ preventScroll: true });
+        }
+        view.follow = true;
+        view.head = '';
+        drawDebugConsole();
+    }
+
+;
 /* ui/js/desktop/apps/code-studio/debug-console-input.js */
     // The line at the bottom of the console, where an expression is evaluated. Package D5.
+    //   evaluateInConsole(text)       shows the console and evaluates it there. Only for what the user has just asked for
+    //   mountDebugInput(host) -> { update(), focus() -> bool }     focus: false when there is no field now
+    // An expression is code that runs in the program, so it runs on Enter and never by itself. While somebody types, only names are
+    // asked for: from the adapter when it can complete, else those of the loaded values, and the parts of a value behind a dot.
+    // What was evaluated is remembered in this window until the page is left, and nowhere else.
+
+    const DEBUG_INPUT_LINES = 6;
+    const DEBUG_COMPLETE_MS = 120;
+
+    function mountDebugInput(host) {
+        const element = document.createElement('div');
+        element.className = 'cs-debug-entry';
+        element.innerHTML = `<span class="cs-debug-prompt" aria-hidden="true">${String.fromCodePoint(0x203a)}</span>
+            <textarea rows="1" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" role="combobox" aria-autocomplete="list" aria-haspopup="listbox" aria-expanded="false"></textarea>
+            <div class="cs-debug-choices cs-scroll" role="listbox" hidden></div>`;
+        const box = element.querySelector('textarea');
+        const list = element.querySelector('.cs-debug-choices');
+        const label = tr('codeStudio.debugExpression', 'Expression to evaluate');
+        list.id = studioDomId();
+        box.setAttribute('aria-label', label);
+        box.setAttribute('aria-controls', list.id);
+        list.setAttribute('aria-label', tr('codeStudio.debugCompletions', 'Suggestions'));
+        const pause = studioButton('cs-btn is-small cs-debug-entry-pause', () => runCommand('debug-continue'));
+        pause.innerHTML = `${csIcon('pause', 13)}<span></span>`;
+        element.append(pause);
+        host.append(element);
+        const input = {
+            element, box, list, pause, page: null, choices: [], active: -1, chosen: false, turn: 0, timer: 0, known: null, near: null, late: 0, grow: growingField(box, DEBUG_INPUT_LINES * 18 + 8),
+            update: () => updateDebugInput(input),
+            focus() {
+                if (element.hidden) return false;
+                box.focus({ preventScroll: true });
+                return true;
+            }
+        };
+        state.debugHistory = state.debugHistory || DEBUG_BOOK.newHistory();
+        box.addEventListener('keydown', bind(event => keyInDebugInput(input, event)));
+        box.addEventListener('input', bind(event => {
+            input.grow();
+            clearTimeout(input.timer);
+            if (event.isComposing) return;
+            input.timer = setTimeout(bind(() => completeDebugInput(input, false)), DEBUG_COMPLETE_MS);
+        }));
+        box.addEventListener('blur', bind(() => closeDebugChoices(input)));
+        list.addEventListener('mousedown', event => event.preventDefault()); // the keyboard stays in the field
+        list.addEventListener('click', bind(event => {
+            const row = event.target.closest('[role="option"]');
+            if (row) takeDebugChoice(input, [...list.children].indexOf(row));
+        }));
+        element.addEventListener('click', event => { if (event.target === element) box.focus(); });
+        registerDisposer(() => {
+            clearTimeout(input.timer);
+            clearTimeout(input.late);
+        });
+        return input;
+    }
+
+    // A step takes a few milliseconds, and nothing blinks for that. What stands in the field stays there in any case.
+    function updateDebugInput(input) {
+        const program = debugProgram();
+        const over = !program || DEBUG_OVER.includes(program.state);
+        clearTimeout(input.late);
+        if (!over && program.stepping && !input.element.hidden) {
+            input.late = setTimeout(bind(() => drawDebugInput(input, program)), DEBUG_LATE_MS);
+            return;
+        }
+        drawDebugInput(input, over ? null : program);
+    }
+
+    function drawDebugInput(input, program) {
+        const { element, box, pause } = input;
+        const hadFocus = document.activeElement === box;
+        element.hidden = !program;
+        if (!program) {
+            closeDebugChoices(input);
+            // What was typed would be gone for the next program too.
+            if (hadFocus) state.debugConsole.scroller.focus({ preventScroll: true });
+            return;
+        }
+        const open = program.can.evaluate;
+        const waits = program.can.pause || program.pausing;
+        box.readOnly = !open;
+        element.classList.toggle('is-waiting', !open);
+        if (!open) closeDebugChoices(input);
+        const hint = open ? tr('codeStudio.debugExpression', 'Expression to evaluate') : waits ? tr('codeStudio.debugPauseFirst', 'Pause first to evaluate something') : debugWaitText() || tr('codeStudio.debugNothingHere', 'Nothing can be evaluated here');
+        if (box.placeholder !== hint) {
+            box.placeholder = hint;
+            input.grow();
+        }
+        pause.hidden = open || !waits;
+        pause.disabled = program.pausing;
+        setText(pause.lastElementChild, tr('codeStudio.debugPause', 'Pause'));
+        setAttribute(pause, 'title', commandTitle('debug-continue'));
+    }
+
+    /* ---- Keys ---- */
+
+    function keyInDebugInput(input, event) {
+        if (event.isComposing) return;
+        const { box, choices } = input;
+        const { key } = event;
+        const plain = !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey;
+        const done = act => {
+            event.preventDefault();
+            event.stopPropagation();
+            act();
+        };
+        keepDebugFieldKeys(event);
+        if (key === ' ' && event.ctrlKey) return done(() => completeDebugInput(input, true));
+        if (choices.length && plain) {
+            if (key === 'ArrowDown' || key === 'ArrowUp') return done(() => chooseDebugChoice(input, (input.active + (key === 'ArrowDown' ? 1 : choices.length - 1)) % choices.length));
+            if (key === 'Tab' || (key === 'Enter' && input.chosen)) return done(() => takeDebugChoice(input, input.active));
+            if (key === 'Escape') return done(() => closeDebugChoices(input));
+        }
+        if (key === 'Enter' && plain) return done(() => sendDebugInput(input));
+        if (key === 'Escape' && plain) return done(focusEditor);
+        // With nothing to complete the key goes on through the page, as everywhere.
+        if (key === 'Tab' && plain && !box.readOnly && DEBUG_BOOK.wordBefore(box.value, box.selectionStart).word) return done(() => completeDebugInput(input, true, true));
+        if ((key === 'ArrowUp' || key === 'ArrowDown') && plain && box.selectionStart === box.selectionEnd) {
+            const up = key === 'ArrowUp';
+            const other = up ? box.value.lastIndexOf('\n', box.selectionStart - 1) >= 0 && box.selectionStart > 0 : box.value.indexOf('\n', box.selectionEnd) >= 0;
+            if (!other) return done(() => recallDebugInput(input, up ? -1 : 1));
+        }
+        return undefined;
+    }
+
+    function putDebugInput(input, text, caret = text.length) {
+        input.box.value = text;
+        input.box.setSelectionRange(caret, caret);
+        input.grow();
+        if (caret === text.length) input.box.scrollTop = input.box.scrollHeight;
+    }
+
+    function recallDebugInput(input, step) {
+        const text = DEBUG_BOOK.recall(state.debugHistory, step, input.box.value);
+        if (text !== null) putDebugInput(input, text);
+    }
+
+    function sendDebugInput(input) {
+        const { box } = input;
+        const text = box.value.trim();
+        closeDebugChoices(input);
+        if (!text) return;
+        if (box.readOnly) {
+            flashStatus(box.placeholder);
+            return;
+        }
+        putDebugInput(input, '');
+        evaluateDebugText(text);
+    }
+
+    /* ---- Evaluating ---- */
+
+    function evaluateInConsole(text) {
+        const program = debugProgram();
+        if (!text.trim() || !program || !program.can.evaluate) {
+            flashStatus(debugWaitText() || tr('codeStudio.debugNothingHere', 'Nothing can be evaluated here'));
+            return;
+        }
+        showView('debug-console', { focus: true });
+        evaluateDebugText(text.trim());
+    }
+
+    async function evaluateDebugText(text) {
+        const instance = state;
+        const program = debugProgram();
+        const page = debugPageOf(program);
+        const { book } = page;
+        DEBUG_BOOK.remember(state.debugHistory, text);
+        const asked = DEBUG_BOOK.addLine(book, 'input', { text, busy: true });
+        if (instance.debugConsole) followDebugConsole(instance.debugConsole);
+        const answer = await program.evaluate(text, { context: 'repl' });
+        if (!isLiveInstance(instance)) return;
+        runWithInstance(instance, () => {
+            const spoke = book.last !== asked.id;
+            DEBUG_BOOK.changeLine(book, asked, { busy: false });
+            const line = debugResultLine(program, text, answer, spoke);
+            if (line) {
+                DEBUG_BOOK.addLine(book, 'result', line);
+                sayDebug(line.text.slice(0, 200));
+            }
+            drawDebugConsoleSoon();
+        });
+    }
+
+    // What looks like a password is covered here as well, and the row of the tree has an eye to look at it.
+    function debugResultLine(program, text, answer, spoke) {
+        if (!answer.ok) return { text: debugRefusedText(answer), tone: 'danger' };
+        const { value: item } = answer;
+        const { value } = item.shown;
+        const covered = DEBUG_VALUES.coverValue(text, value);
+        if (item.ref > 0 || covered !== value) return { text: [DEBUG_VALUES.typeBeside(item), covered].filter(Boolean).join(' '), item, tree: true, program, name: signCode(text).slice(0, 120) };
+        if (value) return { text: value, look: DEBUG_VALUES.toneOf(value) };
+        // print() has said something itself.
+        return spoke ? null : { text: tr('codeStudio.debugNoResult', 'Done, without a result'), look: 'muted' };
+    }
+
+    function debugRefusedText({ why, text }) {
+        switch (why) {
+            case 'silent': return tr('codeStudio.debugNoAnswer', 'No answer');
+            case 'large': return tr('codeStudio.debugTooLarge', 'That is too much for one answer');
+            case 'old': return tr('codeStudio.debugWentOnBefore', 'The program went on before there was an answer');
+            case 'refused': return text || tr('codeStudio.debugNoValue', 'The debugger does not say');
+            default: return tr('codeStudio.debugEndedBefore', 'The program ended before there was an answer');
+        }
+    }
+
+    /* ---- Completion ---- */
+
+    async function completeDebugInput(input, asked, takeOnly = false) {
+        const { box } = input;
+        const program = debugProgram();
+        const turn = ++input.turn;
+        if (!program || box.readOnly || box.selectionStart !== box.selectionEnd || document.activeElement !== box) return;
+        const caret = box.selectionStart;
+        const from = box.value.lastIndexOf('\n', caret - 1) + 1;
+        const line = box.value.slice(from).split('\n')[0];
+        const at = caret - from;
+        const { word, inside } = DEBUG_BOOK.wordBefore(line, at);
+        if (!asked && !word && !inside) {
+            closeDebugChoices(input);
+            return;
+        }
+        const instance = state;
+        const choices = program.can.completions ? await debugTargetsAt(input, program, line, at, word) : await debugNamesAt(input, program, line, at, inside);
+        if (turn !== input.turn || !isLiveInstance(instance)) return;
+        runWithInstance(instance, () => {
+            // The whole word is there already.
+            const useful = choices.filter(choice => asked || line.slice(choice.from, at) !== choice.insert);
+            input.place = { from, line, at };
+            if (takeOnly && useful.length === 1) {
+                input.choices = useful;
+                takeDebugChoice(input, 0);
+            } else showDebugChoices(input, useful);
+        });
+    }
+
+    // While a word grows the first answer holds. A shorter one may have more.
+    async function debugTargetsAt(input, program, line, at, word) {
+        const before = [program.id, program.stops, program.focus.frame && program.focus.frame.index, line.slice(0, at - word.length)].join('\n');
+        const { known } = input;
+        if (!known || known.before !== before || !word.startsWith(known.word)) {
+            const answer = await program.completions(line, at + 1);
+            input.known = { before, word, targets: answer.ok ? answer.value : [] };
+        }
+        return DEBUG_BOOK.targetsFor(input.known.targets, line, at);
+    }
+
+    // Delve completes nothing. What is loaded has names, and the parts of a value can be read: that runs no code.
+    async function debugNamesAt(input, program, line, at, inside) {
+        const named = item => ({ name: item.name, path: item.path || item.name, type: item.shown.type });
+        const items = debugKnowsValues(program) ? [...debugSheet(program).values.nodes.values()].filter(node => node.item && node.item.shown).map(node => node.item) : await debugItemsNear(input, program);
+        const found = DEBUG_BOOK.namesFor(items.map(named), line, at);
+        const whole = !found.length && inside && items.find(item => item.path === inside && item.ref > 0);
+        if (!whole) return found;
+        let parts = await program.variables(whole);
+        // What a pointer points at.
+        if (parts.ok && parts.value.length === 1 && !parts.value[0].name && parts.value[0].ref > 0) parts = await program.variables(parts.value[0]);
+        return parts.ok ? DEBUG_BOOK.namesFor(parts.value.map(item => ({ ...named(item), path: `${inside}.${item.name}` })), line, at) : [];
+    }
+
+    // While the view with the values is closed they are asked for here, once for each place.
+    function debugItemsNear(input, program) {
+        const place = [program.id, program.stops, program.focus.frame && program.focus.frame.index].join(' ');
+        if (!input.near || input.near.place !== place) input.near = { place, items: debugNearItems(program) };
+        return input.near.items;
+    }
+
+    function showDebugChoices(input, choices) {
+        Object.assign(input, { choices, active: choices.length ? 0 : -1, chosen: false });
+        const { list, box } = input;
+        list.replaceChildren(...choices.map((choice, i) => {
+            const row = document.createElement('div');
+            row.className = 'cs-row';
+            row.id = `${list.id}-${i}`;
+            row.setAttribute('role', 'option');
+            row.append(debugSpan('cs-row-label', signCode(choice.label)), debugSpan('cs-row-end', signCode(choice.detail).slice(0, 80)));
+            return row;
+        }));
+        list.hidden = !choices.length;
+        if (choices.length) placeDebugChoices(input);
+        box.setAttribute('aria-expanded', String(!!choices.length));
+        list.scrollTop = 0;
+        markDebugChoice(input);
+    }
+
+    // Below the field when there is room for all of them, else on the side that has more.
+    function placeDebugChoices({ list, element, choices }) {
+        const [field, view] = [element, element.parentElement].map(box => box.getBoundingClientRect());
+        const [above, below] = [field.top - view.top, view.bottom - field.bottom];
+        const up = above > below && below < Math.min(186, choices.length * 22 + 12);
+        list.classList.toggle('is-above', up);
+        list.style.setProperty('--cs-room', `${Math.max(56, Math.min(186, (up ? above : below) - 4))}px`);
+    }
+
+    function markDebugChoice(input) {
+        const { list, box, active } = input;
+        [...list.children].forEach((row, i) => setAttribute(row, 'aria-selected', String(i === active)));
+        setAttribute(box, 'aria-activedescendant', active >= 0 ? `${list.id}-${active}` : null);
+        const row = list.children[active];
+        if (row) row.scrollIntoView({ block: 'nearest' });
+    }
+
+    function chooseDebugChoice(input, active) {
+        Object.assign(input, { active, chosen: true });
+        markDebugChoice(input);
+    }
+
+    function closeDebugChoices(input) {
+        input.turn++;
+        clearTimeout(input.timer);
+        if (input.choices.length) showDebugChoices(input, []);
+    }
+
+    function takeDebugChoice(input, index) {
+        const { box, place, choices } = input;
+        const { text, caret } = DEBUG_BOOK.take(place.line, choices[index]);
+        const { value } = box;
+        closeDebugChoices(input);
+        putDebugInput(input, value.slice(0, place.from) + text + value.slice(place.from + place.line.length), place.from + caret);
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/debug-explain-model.js */
+/* What of a stop goes to a language model, and what does not. Package D5. Nothing here asks or draws.
+     explainValues(entries) -> { text, count, left }     a line for each value, at most VALUES of them and VALUE_LONG characters of each
+         entries   [{ key, parent, name, path, type, value, secret }] in the order of the tree. value: all of it, or a secret behind
+                   the cut would be sent. secret: what the view covers
+         left      the names of those that are left out, only for the user
+     explainCode(content, line) -> { text, from, to, covered }     AROUND lines on both sides
+     explainWords(text) -> { text, covered }                       the text of an error or of the callers
+   A value is left out as a whole when its name, its content or one beside it looks like a secret; in words and code only the
+   secret goes. The rules are those of debug-variables-model.js, which covers the same on the screen, and of sensitive-model.js. */
+(function (root, factory) {
+    'use strict';
+    const api = factory(root && root.CodeStudioDebugVariablesModel, root && root.CodeStudioSensitiveModel);
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioDebugExplainModel = api;
+})(typeof window !== 'undefined' ? window : null, (VALUES_MODEL, SENSITIVE_MODEL) => {
+    'use strict';
+
+    const { isSecretName, coverText, coverOutput, COVER } = VALUES_MODEL;
+    const { showsPrivateKey } = SENSITIVE_MODEL;
+
+    const VALUES = 40;
+    const VALUE_LONG = 60;
+    const NAME_LONG = 120;
+    const AROUND = 20;
+    const LINE_LONG = 400;
+    const WORDS_LONG = 8000;
+
+    const cut = (text, most) => (text.length > most ? text.slice(0, most) + '…' : text);
+    const QUOTED = /["'`]([\w.-]{2,60})["'`]/g;
+
+    // { Key: "password", Value: "…" }: the name stands in a value here, and the secret beside it.
+    function namesSecret(value) {
+        for (const [, word] of value.matchAll(QUOTED)) if (isSecretName(word)) return true;
+        return false;
+    }
+
+    function explainValues(entries) {
+        const beside = new Set(entries.filter(({ value }) => namesSecret(value)).map(({ parent }) => parent));
+        const left = [];
+        const lines = [];
+        for (const { parent, name, path, type, value, secret } of entries) {
+            const line = `${cut(path || name, NAME_LONG)}${type ? ' ' + cut(type, NAME_LONG) : ''} = ${cut(value.replace(/\s+/g, ' ').trim(), VALUE_LONG)}`;
+            // The top of the stack has no such pairs, and every variable there would go because of one.
+            const hidden = secret || isSecretName(path || name) || namesSecret(value) || (parent && beside.has(parent)) || coverText(value) !== value || showsPrivateKey(value) || coverText(line) !== line;
+            if (hidden) left.push(name);
+            else lines.push(line);
+        }
+        const more = lines.length - VALUES;
+        return { text: [...lines.slice(0, VALUES), ...(more > 0 ? [`(${more} more)`] : [])].join('\n'), count: Math.min(lines.length, VALUES), left: [...new Set(left)] };
+    }
+
+    // password := os.Getenv("X") is no secret and has to be readable. One that is written down behind such a name is, and so is a
+    // text that holds one itself.
+    const LITERAL = /(["'`])((?:\\.|(?!\1).)*)(\1|$)/g;
+
+    function coverCode(line) {
+        return line.replace(LITERAL, (all, open, text, close, at) => {
+            const before = line.slice(0, at);
+            if (text && /[:=]\s*[rbuf]{0,2}$/i.test(before) && isSecretName(before.slice(-400))) return open + COVER + close;
+            const covered = coverText(text);
+            return covered === text ? all : open + covered + close;
+        });
+    }
+
+    function explainCode(content, line) {
+        const all = content.split(/\r\n|\r|\n/);
+        const from = Math.max(1, line - AROUND);
+        const to = Math.min(all.length, line + AROUND);
+        const own = all.slice(from - 1, to);
+        const text = own.map(coverCode);
+        return { text: text.map(row => cut(row, LINE_LONG)).join('\n'), from, to, covered: text.some((row, i) => row !== own[i]) };
+    }
+
+    function explainWords(words) {
+        // coverOutput() stops at the end of a word. A password can have more of them, and here nobody needs what stands behind it.
+        const text = coverOutput(words).split('\n').map(line => coverText(line)).join('\n');
+        return { text: cut(text, WORDS_LONG), covered: text !== words };
+    }
+
+    return { explainValues, explainCode, explainWords, COVER, VALUES, VALUE_LONG, AROUND };
+});
 
 ;
 /* ui/js/desktop/apps/code-studio/debug-explain.js */
     // "Explain this stop": what Aura gets to see. Package D5.
-    //   explainStop()     opens Aura with what is known about the stop. Nothing is sent without the user
+    //   explainStop()     opens Aura with what is known about the stop. Nothing is sent without the user: a sentence waits in the
+    //                     field, and a chip for each part shows word for word what would go along and can be taken out
+    //
+    // What foreign programs have said goes along as an attachment, never as a part of the sentence. What looks like login data stays
+    // here, and the chip names it: debug-explain-model.js.
 
-    function explainStop() { sayNotAvailable(); }
+    const DEBUG_EXPLAIN = window.CodeStudioDebugExplainModel;
+    const DEBUG_EXPLAIN_FRAMES = 10;
+    const DEBUG_EXPLAIN_STACK = 20;
+
+    async function explainStop() {
+        const instance = state;
+        const program = debugProgram();
+        if (!program || program.state !== 'paused' || !program.focus.frame) {
+            flashStatus(debugWaitText() || tr('codeStudio.debugNothing', 'Nothing is being debugged'));
+            return;
+        }
+        if (auraIsMissing('ask')) return;
+        const { stops, focus: { frame }, stopped } = program;
+        const frames = await debugFramesToExplain(program);
+        const own = isOwnDebugFrame(frame) && frame.path ? frame : frames.find(other => other.path);
+        const [values, code, reason] = await Promise.all([
+            debugValuesToExplain(program), own ? runWithInstance(instance, () => debugCodeToExplain(own)) : null, stopped.reason === 'exception' ? debugReasonToExplain(program) : ''
+        ]);
+        if (!isLiveInstance(instance) || program.stops !== stops || program.state !== 'paused') return;
+        runWithInstance(instance, () => {
+            const items = [debugReasonItem(reason), code, debugStackItem(program, frames), debugValuesItem(values)].filter(Boolean).map(item => ({ ...item, stop: true }));
+            const task = reason ? tr('codeStudio.debugExplainError', 'The program has stopped at this error. Explain with what is attached what went wrong, where it comes from and how to repair it.')
+                : tr('codeStudio.debugExplainStop', 'The program is paused here. Explain with what is attached how it got here and what the values say, and whether something about them is wrong.');
+            const { aura } = instance;
+            // What was put there about another stop would only be wrong now.
+            aura.attachments.filter(item => item.stop).forEach(dropAuraAttachment);
+            leaveOutExplainedFile(code);
+            askAura({ text: aura.draft.includes(task) ? '' : task, mode: 'ask', attachments: items, send: false });
+        });
+    }
+
+    // Its lines around the stop are there already. For the next message the file comes along again by itself.
+    function leaveOutExplainedFile(code) {
+        const { aura } = state;
+        const tab = activeTab();
+        if (!code || !tab || tab.path !== code.path || aura.leftOut.file) return;
+        aura.leftOut = { ...aura.leftOut, file: tab.path };
+        state.debugExplainedFile = tab.path;
+    }
+
+    on('agent-turn', ({ phase }) => {
+        const { aura, debugExplainedFile: path } = state;
+        if (phase !== 'start' || !path) return;
+        state.debugExplainedFile = '';
+        if (aura.leftOut.file === path) aura.leftOut = { ...aura.leftOut, file: '' };
+    });
+
+    /* ---- The parts ---- */
+
+    async function debugFramesToExplain(program) {
+        const { thread, session, frame } = program.focus;
+        const answer = await program.stack(thread, { start: 0, count: DEBUG_EXPLAIN_STACK, session });
+        const own = answer.ok ? answer.value.frames.filter(isOwnDebugFrame) : [];
+        return (own.length ? own : [frame]).slice(0, DEBUG_EXPLAIN_FRAMES);
+    }
+
+    // js-debug has to be asked what it was.
+    async function debugReasonToExplain(program) {
+        const { text, description, thread, session } = program.stopped;
+        const answer = text ? { ok: false } : await program.exception(thread, session);
+        const { id = '', description: words = '' } = answer.ok ? answer.value : {};
+        return id || words || DEBUG_BOOK.errorWords({ text, description });
+    }
+
+    // What is on the screen is there already, with the parts that somebody has opened. Else the variables of the function.
+    async function debugValuesToExplain(program) {
+        const { values } = debugSheet(program);
+        const rows = debugKnowsValues(program) ? DEBUG_VALUES.rowsOf(values).filter(({ kind, node }) => kind === 'value' && node.item) : [];
+        if (rows.length) {
+            return rows.map(({ key, parent, node }) => ({
+                key, parent: values.nodes.has(parent) && values.nodes.get(parent).kind === 'value' ? parent : '', name: node.name, path: node.item.path, type: node.item.shown.type, value: node.item.shown.value,
+                secret: DEBUG_VALUES.shownOf(values, node).secret
+            }));
+        }
+        return (await debugNearItems(program)).map(item => ({ key: item.name, parent: '', name: item.name, path: item.path, type: item.shown.type, value: item.shown.value, secret: false }));
+    }
+
+    // The view reads the values only while it can be seen.
+    function debugKnowsValues(program) {
+        const { known, round } = debugSheet(program);
+        return !!known && known === round;
+    }
+
+    async function debugNearItems(program) {
+        const scopes = await program.scopes();
+        const near = scopes.ok ? scopes.value.filter(({ name, kind, expensive }) => !expensive && kind !== 'registers' && !/^globals?$/i.test(name)) : [];
+        const answers = await Promise.all(near.map(scope => program.variables(scope)));
+        return answers.flatMap(answer => (answer.ok ? answer.value : []));
+    }
+
+    async function debugCodeToExplain(frame) {
+        const target = state;
+        const { path } = frame;
+        const place = debugPlace(frame);
+        const label = tr('codeStudio.debugCodeAround', 'Code around {{place}}', { place }, { exact: true }); // It goes along.
+        // A file with login data is only named, as everywhere.
+        if (SENSITIVE_MODEL.isSensitivePath(path)) return { kind: 'range', path, from: frame.line, to: frame.line, label, text: '', secret: true };
+        let content = null;
+        const open = textTabOf(path);
+        if (open && !open.problem) content = editorValue(open);
+        else {
+            const { file } = await requestsOf(target)(() => readTabFile(target, path, true)).catch(() => null) || {};
+            if (file) content = String(file.content || '');
+        }
+        if (content === null) return null;
+        const { text, from, to, covered } = DEBUG_EXPLAIN.explainCode(content, runWithInstance(target, () => debugLineOnScreen(path, frame.line)) || frame.line);
+        // An answer may only take the place of text that is there word for word.
+        return { kind: covered ? 'output' : 'range', path, from, to, label, text, left: covered ? [debugLeftWords()] : [] };
+    }
+
+    /* ---- The chips ---- */
+
+    function debugLeftWords() { return tr('codeStudio.debugLooksSecret', 'what looks like login data'); }
+
+    function debugWordsItem(label, words) {
+        const { text, covered } = DEBUG_EXPLAIN.explainWords(words);
+        return { kind: 'output', path: '', label, text, left: covered ? [debugLeftWords()] : [] };
+    }
+
+    function debugReasonItem(reason) { return reason ? debugWordsItem(tr('codeStudio.debugErrorText', 'Error message'), reason) : null; }
+
+    function debugStackItem(_program, frames) { return debugWordsItem(tr('codeStudio.debugStack', 'Call stack'), DEBUG_STACK.stackText(frames, ({ path, line }) => (path && line ? `${path}:${line}` : path))); }
+
+    // Aura hears how many are missing, and the user which ones.
+    function debugValuesItem(entries) {
+        const { text, count, left } = DEBUG_EXPLAIN.explainValues(entries);
+        if (!count && !left.length) return null;
+        const vars = { count: formatNumber(count), left: formatNumber(left.length) };
+        return {
+            kind: 'output', path: '', text, left,
+            label: left.length ? tr('codeStudio.debugValuesLeft', 'Values ({{count}}, {{left}} left out)', vars) : tr('codeStudio.debugValuesCount', 'Values ({{count}})', vars)
+        };
+    }
 
     registerStudioCommands('debug', [
-        ['debug-explain', () => tr('codeStudio.debugExplain', 'Explain this stop'), { icon: 'spark', why: () => debugWaitText() || notAvailable(), when: () => false, run: () => explainStop() }]
+        ['debug-explain', () => tr('codeStudio.debugExplain', 'Explain this stop'), {
+            icon: 'spark', why: () => debugWaitText(), when: () => debugIsOn() && debugProgram().state === 'paused' && !!debugProgram().focus.frame, run: () => explainStop()
+        }]
     ]);
+
+;
+/* ui/js/desktop/apps/code-studio/debug-ports.js */
+    // The ports of what is being debugged, and their pages while it stands still. Package D5.
+    //   portRuns(id) -> [run]          who can have a port in this workspace: the active runs, and every program that is debugged in one
+    //                                  of its windows, in the form of a run with the program in `debugged`
+    //   debuggedRun(session) -> run    the one the server means with debug_session, also when it is over, or null
+    //   portPageIsPaused(page)         the program behind this page stands still at the debugger
+    //   portPageOutlasts(page, code)   the page got no answer in time because of that. No news, and nothing to do for the user
+    //
+    // A paused program answers nobody, and its page looks broken then. So the preview says why it waits, with the way on beside it.
+    // What has run into a time limit meanwhile is loaded again when the program goes on.
+
+    const PORT_LATE_CODES = ['port_timeout', 'port_connection_lost'];
+
+    const debugAsRun = program => ({
+        id: program.id, kind: 'debug', name: program.label, entry: program.entryKey, get state() { return DEBUG_OVER.includes(program.state) ? 'exited' : 'running'; },
+        // By the clock of the server, as that of a run.
+        started_at: new Date(runsNow() - (program.startedAt ? debugNow() - program.startedAt : 0)).toISOString(), debugged: program
+    });
+
+    function debuggedRuns(id = state.workspaceId) {
+        return windowsOnWorkspace(id).filter(instance => instance.booted).flatMap(instance => runWithInstance(instance, debugPrograms)).map(debugAsRun).reverse();
+    }
+
+    function debuggedRun(session) { return session ? debuggedRuns().find(run => run.id === session) || null : null; }
+
+    function portRuns(id = state.workspaceId) { return [...debuggedRuns(id).filter(RUNS.isActive), ...runBook(id).runs.filter(RUNS.isActive)]; }
+
+    /* ---- When to look for ports ---- */
+
+    on('debug-state', ({ program, change }) => {
+        if (!program) return;
+        if (change === 'end') {
+            forgetPortsOf(program.id, entry => entry.debug_session === program.id);
+            state.debugPagesOpened = (state.debugPagesOpened || []).filter(id => id !== program.id);
+        } else if (change === 'state' && program.state === 'running' && !program.stops) {
+            // Its server opens at any moment.
+            portBook().since = Date.now();
+            followPorts(state.workspaceId, true);
+        }
+        followPausedPort(program);
+    });
+
+    // An entry that opens its page by itself does so here as well, once for each program.
+    on('ports', () => {
+        activeDebugPrograms().forEach(program => {
+            const opened = state.debugPagesOpened || (state.debugPagesOpened = []);
+            const run = debugAsRun(program);
+            const [first] = opened.includes(program.id) || previewWish(run) !== 'open' ? [] : offeredEntries(run);
+            if (!first) return;
+            opened.push(program.id);
+            openPort(first.port, { target: 'preview' });
+        });
+    });
+
+    /* ---- The page of a program that stands still ---- */
+
+    // A step takes a few milliseconds. The line stays there meanwhile.
+    function pausedBehindPort(page) {
+        const run = page && page.port ? runOfPort(portEntry(page.port) || page.program && page.program.entry) : null;
+        const program = run && run.debugged;
+        return program && (program.state === 'paused' || (program.stepping && program.state === 'running')) ? program : null;
+    }
+
+    function portPageIsPaused(page) { return !!pausedBehindPort(page); }
+
+    function portPageOutlasts(page, code) {
+        const paused = portPageIsPaused(page);
+        if (!PORT_LATE_CODES.includes(code) || !(paused || page.sawPause)) return false;
+        stopPortWait(page);
+        dropPortFrame(page, 'next');
+        Object.assign(page, { phase: page.frame ? 'ready' : 'loading', busy: !page.frame, cover: null, outlasted: true });
+        // It goes on already, so only the answer was too late.
+        if (!paused) loadPortPageAgain(page);
+        drawPortPage();
+        return true;
+    }
+
+    function followPausedPort(program) {
+        const page = state.portPage;
+        if (!page || !page.port || !state.portParts) return;
+        const paused = pausedBehindPort(page);
+        if (paused && page.busy) page.sawPause = true;
+        if (!paused && page.outlasted && program.state === 'running') loadPortPageAgain(page);
+        drawPortLineSoon();
+    }
+
+    // Another line can wait, but not the one about what somebody types.
+    function portLineNow(page) {
+        const program = page.line && page.line.kind === 'path' ? null : pausedBehindPort(page);
+        return program ? { kind: 'paused', text: tr('codeStudio.portPaused', 'The program is paused. The page is waiting.') } : page.line;
+    }
+
+    function portContinueButton() {
+        const button = studioButton('cs-btn is-small', () => {
+            const program = pausedBehindPort(portPage());
+            if (program) program.resume();
+        });
+        button.dataset.portContinue = '';
+        button.innerHTML = `${csIcon('continue', 13)}<span>${esc(tr('codeStudio.debugContinue', 'Continue'))}</span>`;
+        return button;
+    }
 
 ;
 /* ui/js/desktop/apps/code-studio/start-model.js */
@@ -93042,7 +95041,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         ['edit', () => tr('desktop.menu_edit', 'Edit'), ['undo', 'redo', '?undo-removal', '-', 'find', '?find-next', '?find-previous', '?find-select-all', 'replace', '-', 'search', 'search-replace', '-', [() => tr('codeStudio.menuFileTree', 'In the file tree'), ['tree-cut', 'tree-copy', 'tree-paste', 'tree-duplicate', '-', 'tree-download']], '-', 'toggle-comment', 'format-document', '-', 'expand-selection', 'shrink-selection', 'select-next-occurrence', '-',
             'move-line-up', 'move-line-down', 'copy-line-up', 'copy-line-down', 'delete-line', '-', 'fold', 'unfold', '-', 'lsp-rename', 'lsp-quick-fix', '?ai-edit', 'insert-snippet', '?change-color']],
         ['view', () => tr('desktop.menu_view', 'View'), ['command-palette', 'home', '-', 'layout-code', '?layout-debug', 'layout-review', '-', 'sidebar', 'bottom-dock', 'right-dock', '-', 'outline', 'git-panel', 'tasks-panel',
-            'debug-show', 'tests-show', 'agent-panel', 'html-preview', '?preview-browser-tab', '?view-source', '?view-picture', '?view-bytes', '-', '?debug-console-show', 'panel-terminal', 'panel-problems', 'panel-output', 'tests-results', 'ports-show', 'tools-show', '-', 'split-right', 'split-down', 'toggle-split', 'zen', '-',
+            'debug-show', 'tests-show', 'agent-panel', 'html-preview', '?preview-browser-tab', '?view-source', '?view-picture', '?view-bytes', '-', '?debug-console-show', '?debug-console-filter', 'panel-terminal', 'panel-problems', 'panel-output', 'tests-results', 'ports-show', 'tools-show', '-', 'split-right', 'split-down', 'toggle-split', 'zen', '-',
             [() => tr('codeStudio.menuInEditor', 'In the editor'), ['toggle-minimap', 'toggle-sticky-scroll', 'toggle-indent-guides', 'toggle-bracket-colors', 'toggle-color-swatches', '-', 'change-marks', 'blame-line', '?git-toggle-blame', '-',
                 'toggle-code-hints', 'toggle-reference-counts', 'debug-values', 'toggle-snippets']],
             [() => tr('codeStudio.menuComparison', 'Comparison'), ['diff-file', 'compare-saved', 'compare-with', '-', 'diff-mode', 'diff-fold', 'diff-blank']], '-', 'zoom-in', 'zoom-out', 'zoom-reset']],

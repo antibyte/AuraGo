@@ -6,9 +6,10 @@ Const tagPath = "data/fieldnotes/tag.bin"
 Const payload = "AFdCQVv/"
 Dim created As Boolean
 
-' <WasBas-Form 6db543b9>
+' <WasBas-Form 408b9964>
 GuiAdd "Form", "Main", "Field Notes", 0, 0, 544, 394
 GuiSet "Main", "Theme", "AuraGoLight"
+GuiSet "Main", "Icon", "edit"
 GuiAdd "Shape", "Accent", "", 18, 17, 5, 21
 GuiSet "Accent", "Round", "1"
 GuiSet "Accent", "BackColor", "#197660"
@@ -21,12 +22,17 @@ GuiAdd "Label", "Notice", "Write only to data/fieldnotes. Delete removes this ru
 GuiAdd "TextBox", "Note", "11:20   Kingfisher at the footbridge", 18, 81, 508, 34
 GuiSet "Note", "ToolTip", "Observation"
 GuiAdd "CommandButton", "AppendNote", "Add note", 18, 128, 117, 34
+GuiSet "AppendNote", "Icon", "add"
 GuiAdd "CommandButton", "ReadLog", "Read log", 147, 128, 113, 34
+GuiSet "ReadLog", "Icon", "document"
 GuiAdd "CommandButton", "MakeTag", "Write .bin", 272, 128, 118, 34
+GuiSet "MakeTag", "Icon", "save"
 GuiAdd "CommandButton", "EraseTag", "Delete .bin", 402, 128, 124, 34
+GuiSet "EraseTag", "Icon", "delete"
 GuiAdd "TextArea", "Entries", "", 18, 176, 508, 132
 GuiSet "Entries", "ReadOnly", "1"
 GuiAdd "Label", "Folder", "", 18, 314, 508, 30
+GuiSet "Folder", "Icon", "folder"
 GuiAdd "Label", "Status", "", 18, 353, 508, 29
 GuiSet "Status", "Bold", "1"
 Main_Load

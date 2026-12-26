@@ -343,12 +343,12 @@ func TestCountMemoryPromptTelemetryTokensIncludesAllMemorySections(t *testing.T)
 			}
 		}
 	}
-	if len(cache.counts) != 14 {
-		t.Fatalf("expected seven distinct entries for each model, got %d", len(cache.counts))
+	if len(cache.counts) != 7 {
+		t.Fatalf("expected seven base counts shared by both models, got %d", len(cache.counts))
 	}
 	flags.LearnedRulesContext = "   "
 	countMemoryPromptTelemetryTokens(flags, "claude", cache)
-	if len(cache.counts) != 14 {
+	if len(cache.counts) != 7 {
 		t.Fatal("blank sections should not enter the cache")
 	}
 }

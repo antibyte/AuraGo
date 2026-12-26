@@ -7,14 +7,12 @@ import (
 	"strings"
 )
 
-// gameMakerStudioExtraTools are the non-game_maker_* tools the Studio adds to
-// its own scope: code_graph comes from WithCodeGraphProfile, added when project
-// knowledge is enabled.
-var gameMakerStudioExtraTools = map[string]bool{"code_graph": true}
+// The Studio adds its asset finder and, with project knowledge, code_graph.
+var gameMakerStudioExtraTools = map[string]bool{"find_assets": true, "code_graph": true}
 
 // gameMakerRun reports whether this is a Game Maker Studio run: its tool scope
 // is restricted, non-empty, holds at least one game_maker_* tool and nothing
-// else but the Studio's own extras (code_graph). (The job bound to the context
+// else but the Studio's own extras. (The job bound to the context
 // is not consulted: the loop state never carries it.) The generic recovery
 // nudges describe concepts a Studio run does not have (<done/>, discover_tools,
 // file_editor), so a Studio run gets Studio-specific ones. The main agent (no

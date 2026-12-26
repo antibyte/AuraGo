@@ -92,14 +92,11 @@ func (m *helperLLMManager) requestJSONResponse(ctx context.Context, operation, c
 		}
 		m.deleteCachedResponse(cacheKey)
 	}
-	if m.sem != nil {
-		select {
-		case m.sem <- struct{}{}:
-		case <-ctx.Done():
-			return "", fmt.Errorf("helper llm concurrency wait cancelled: %w", ctx.Err())
-		}
-		defer func() { <-m.sem }()
+	release, waitErr := m.acquireHelperSlot(ctx, operation)
+	if waitErr != nil {
+		return "", fmt.Errorf("helper llm concurrency wait cancelled: %w", waitErr)
 	}
+	defer release()
 	route := m.route
 	if route.Model == "" {
 		route.Model, route.ProviderType = m.model, m.providerType

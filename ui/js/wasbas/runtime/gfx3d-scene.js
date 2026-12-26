@@ -61,6 +61,7 @@
       renderCamera: 0,
       pendingExt: '',
       owned: new Set(),
+      retired: [],
       matOwner: new WeakMap(),
       modelTextures: new Set(),
       geoCache: new Map(),
@@ -153,25 +154,42 @@
 
     // free removes rec's subtree from the scene and frees every handle in it (FreeEntity, §5.1). In real mode it also
     // disposes the subtree's geometries and materials that owned holds, except geoCache's shared primitive geometries;
-    // LoadTexture textures stay, because an image may be shared; a loaded model's textures go too, unless a live entity still uses them. A disposed resource stays in owned: a live copy that still shares
-    // it is uploaded again at its next draw, and the run end disposes it once more. Loaded meshes, emitters and point
-    // clouds join owned at their first frame (R.g3dRender.own); one freed before that is freed by that frame instead.
+    // LoadTexture textures stay, because an image may be shared; a loaded model's textures go too, unless a live entity still uses them. A built mesh's geometry and a material that only the
+    // freed mesh used leave owned, so a program that rebuilds meshes every frame keeps none of the old ones. Any other
+    // disposed resource stays in owned: a live copy that still shares it is uploaded again at its next draw, and the
+    // run end disposes it once more. Materials wait in retired until the next frame is drawn: three deletes a shader
+    // program with its last material, and a mesh built to replace the freed one needs that program again. Loaded
+    // meshes, emitters and point clouds join owned at their first frame (R.g3dRender.own); one freed before that is
+    // freed by that frame instead.
     g.free = function (rec) {
       const handles = [];
       const gpu = new Set();
+      const sole = new Set();
       rec.obj.traverse(function (o) {
         const h = g.handleOf.get(o);
         if (h !== undefined) handles.push(h);
         if (model) return;
+        if (o.isSkinnedMesh && o.skeleton && owned.has(o.skeleton)) release(o.skeleton);
         if (o.geometry) gpu.add(o.geometry);
-        if (o.material) for (const m of Array.isArray(o.material) ? o.material : [o.material]) gpu.add(m);
+        if (o.geometry && h !== undefined && g.entities.get(h).kind === 'built') sole.add(o.geometry);
+        if (o.material) {
+          for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+            gpu.add(m);
+            if (g.matOwner.get(m) === o) sole.add(m);
+          }
+        }
       });
       rec.obj.removeFromParent();
       for (const h of handles) forget(h);
       if (gpu.size === 0) return;
       freeModelTextures(gpu);
       const primitives = new Set(g.geoCache.values());
-      for (const res of gpu) if (owned.has(res) && !primitives.has(res)) res.dispose();
+      for (const res of gpu) {
+        if (!owned.has(res) || primitives.has(res)) continue;
+        if (res.isMaterial) g.retired.push(res);
+        else res.dispose();
+        if (sole.has(res)) owned.delete(res);
+      }
     };
 
     // clear frees every entity and texture (ClearWorld); the handle counters and the world settings stay.
@@ -426,6 +444,23 @@
       if (rec.kind === 'built' && !model) g.flush();
       const obj = rec.obj.clone();
       if (model) return obj;
+      // Three's normal clone retains a SkinnedMesh's original skeleton. Bind
+      // each copied skin to the bones in its own subtree before either moves.
+      if (rec.kind === 'model') {
+        const nodes = new Map();
+        function pair(source, copy) {
+          nodes.set(source, copy);
+          source.children.forEach((child, i) => pair(child, copy.children[i]));
+        }
+        pair(rec.obj, obj);
+        for (const [source, copy] of nodes) {
+          if (!source.isSkinnedMesh) continue;
+          const skeleton = source.skeleton.clone();
+          skeleton.bones = source.skeleton.bones.map(bone => nodes.get(bone) || bone);
+          copy.bind(skeleton, source.bindMatrix);
+          owned.add(skeleton);
+        }
+      }
       if (rec.kind === 'built') {
         obj.geometry = obj.geometry.clone();
         owned.add(obj.geometry);
@@ -509,21 +544,23 @@
     };
 
     // imageRGBA turns a 2D image of gfx2d.js (pixels 0xRRGGBB, -1 transparent, row 0 on top) into RGBA bytes
-    // for CreateTexture; alpha is true when a pixel is transparent.
+    // for CreateTexture; alpha is true when a pixel is transparent. Transparent pixels carry the colour of the
+    // last opaque pixel before them, so that filtering does not blend black into the edges.
     g.imageRGBA = function (im) {
       const n = im.w * im.h;
       const rgba = new Uint8Array(n * 4);
       let alpha = false;
+      let last = 0;
       for (let i = 0, j = 0; i < n; i++, j += 4) {
         const px = im.pixels[i];
-        if (px < 0) {
-          alpha = true;
-          continue;
+        if (px < 0) alpha = true;
+        else {
+          last = px;
+          rgba[j + 3] = 255;
         }
-        rgba[j] = (px >> 16) & 255;
-        rgba[j + 1] = (px >> 8) & 255;
-        rgba[j + 2] = px & 255;
-        rgba[j + 3] = 255;
+        rgba[j] = (last >> 16) & 255;
+        rgba[j + 1] = (last >> 8) & 255;
+        rgba[j + 2] = last & 255;
       }
       return { rgba: rgba, alpha: alpha };
     };

@@ -8,12 +8,12 @@
  *
  * Two rules shape the table:
  *
- *   1. A theme that already owns a full scene (ocean, sandstorm,
+ *   1. A theme that already owns a full scene (ocean, papyrus,
  *      black-matrix, ...) gets optics that COMPLEMENT that scene instead of
  *      repeating it: ocean shows marine snow, not a second set of caustics.
  *
- *      ThreeDee and Galaxy get none: their scenes and still pictures fill the
- *      page, and a second WebGL context would only delay the start of the first.
+ *      ThreeDee, Galaxy, Lollipop, Cyberwar, Retro CRT, 8bit and Sandstorm get none: their scenes and still pictures
+ *      fill the page, and a second WebGL context would only delay the start of the first.
  *
  *   2. The Standard theme ("dark") gets no backdrop at all. Its stylesheet
  *      states the contract outright — "no noise, orbs, tint or logo" — and the
@@ -35,34 +35,6 @@
             speed: 0.4,
             blend: 'multiply'
         },
-        'retro-crt': {
-            optics: 'lattice',
-            palette: { primary: '#0d1a0b', secondary: '#39ff5a', accent: '#9dffbe' },
-            intensity: 0.5,
-            speed: 0.75,
-            blend: 'screen'
-        },
-        '8bit': {
-            optics: 'lattice',
-            palette: { primary: '#1b1030', secondary: '#7b4dff', accent: '#ffd23f' },
-            intensity: 0.46,
-            speed: 0.6,
-            blend: 'screen'
-        },
-        'cyberwar': {
-            optics: 'rain',
-            palette: { primary: '#041018', secondary: '#22e0ff', accent: '#ff3b6b' },
-            intensity: 0.55,
-            speed: 1.15,
-            blend: 'screen'
-        },
-        'lollipop': {
-            optics: 'facet',
-            palette: { primary: '#ffe3f1', secondary: '#dff6ff', accent: '#ffffff' },
-            intensity: 0.95,
-            speed: 0.5,
-            blend: 'screen'
-        },
         'dark-sun': {
             optics: 'aurora',
             palette: { primary: '#2a0d12', secondary: '#ff6a1f', accent: '#ffc46b' },
@@ -75,13 +47,6 @@
             palette: { primary: '#04283c', secondary: '#1fb6c9', accent: '#9ff2e4' },
             intensity: 0.5,
             speed: 0.4,
-            blend: 'screen'
-        },
-        'sandstorm': {
-            optics: 'facet',
-            palette: { primary: '#3a2a15', secondary: '#e0a45c', accent: '#f6d08a' },
-            intensity: 0.42,
-            speed: 0.45,
             blend: 'screen'
         },
         'papyrus': {

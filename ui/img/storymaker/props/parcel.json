@@ -1,0 +1,1 @@
+{"viewbox":[0,0,120,120],"image":{"file":"textures/props/parcel.png","rect":[0,0,480,480]},"motion":[{"rect":[480,0,480,480]},{"rect":[960,0,480,480],"seconds":2,"x":13,"y":44,"angle":11},{"rect":[0,480,480,480],"seconds":2,"x":107,"y":44,"angle":-12},{"rect":[480,480,480,480],"seconds":2.2,"x":60,"y":30,"grow":0.06,"dim":0.32}]}

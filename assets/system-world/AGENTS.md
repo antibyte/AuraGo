@@ -9,8 +9,12 @@ and `ui/js/desktop/apps/AGENTS.md`.
 - Island authoring: this directory's `island/` subfolder (see the map below). Its generated outputs are written
   to `ui/3d/system-world/island/`.
 - Image prompts and provenance: `island-image-sources.json` (pictures generated with the OpenAI Codex CLI,
-  built-in image generation). Sound and music provenance: `island-audio-sources.json` (ElevenLabs). The raw
-  pictures and takes are not kept in the repository; the JSON keeps the prompt and the SHA-256 of each.
+  built-in image generation) and `arcade-image-sources.json` (games hall: carpet, cabinet art, reef and sprite
+  sheets, also Codex). The Galaxa and AuraPinball attract strips are recordings of AuraGo's own games, not generated
+  pictures. Sound and music provenance: `island-audio-sources.json` (ElevenLabs). The raw pictures and takes are not
+  kept in the repository; the JSON keeps the prompt and the SHA-256 of each.
+- Games hall pictures: `island/arcade_art.py` (`py -3.13 island/arcade_art.py <raw dir> <out dir> [prompt dir]`)
+  writes `ui/3d/system-world/arcade/` and `atlas.json`; with the prompt dir it also rewrites `arcade-image-sources.json`.
 - Older generators (write only the folders named): `build_city.py` (v1, `ui/3d/system-world/v1/`;
   `check_assets.py` ships only `service-drone`), `build_expansion.py` (v2), `build_world3.py` with the shared
   core `kit3.py` and the families `street_assets3.py`, `facade_assets3.py`, `district_assets3.py`,
@@ -32,7 +36,9 @@ and `ui/js/desktop/apps/AGENTS.md`.
   forms), `furniture.py` (room furniture), `models/` (Blender scripts, each run with `blender -b -P <file> -- <out dir>`):
   `spire.py`, `terminal.py`, `dome.py`, `gates.py`, `memory.py`, `foundry.py`, `beacon.py`, `pavilion.py`,
   `interiors.py` (with `interiors_parts.py`), `rooms.py`, `works.py`, `props.py`, `tram.py`, `robots.py`,
-  `kit_parts.py` (named parts with pivots and clips).
+  `kit_parts.py` (named parts with pivots and clips), `isles.py` (the four small islands, their jetties, stops and
+  the lighthouse; plan places in `sysworld-isles.js`). `isles_land.py` shapes the ground under them and dredges the
+  harbour fairway; `arcade_art.py` turns the games hall pictures into `ui/3d/system-world/arcade/`.
 - Textures: `textures.py` (turns generated pictures into `island/tex/<set>-c.webp` and `-h.webp`),
   `textures_kit.py` (teak, bronze, linen).
 - Plants: `plants.py` (branch skeletons, leaf strips, three levels per variant), `plants_species.py`,
@@ -67,6 +73,15 @@ and `ui/js/desktop/apps/AGENTS.md`.
 - Keep raw inputs (Blender sources, downloads, pictures, takes) out of the repository; they live in ignored
   scratch folders.
 - Do not add a generator that writes to a runtime folder without a `--check` path.
+- Blender preview switches, read from the environment by the model scripts (`kit_parts.py` and `isles.py`):
+  - `PROPS`: comma list of model ids to build (default all); `SHOTS`: preview cameras as `name:eye:target:lens;...`
+    in metres, x measured from the row start; `ART`: preview pictures as `model/part=file;...`; `SHOT`: name of the
+    single row preview; `ROLES`: robot roles for `robots.py`.
+  - `CULL`: any value turns on back-face culling in `kit.py` (default off) to show faces pointing the wrong way.
+  - `LAND`: path of `height.npy` for `isles.py` (default `D:/sysworld-wonder/land/height.npy`; set it on other machines).
+  - `mend` (set per part in the model script, for example the lighthouse base in `isles.py`): after the AO bake, the
+    floor points of a level that lie under other geometry take the shade of their lit neighbours, floored at 0.42 and
+    scaled by 0.82 (`mend_ao` in `kit.py`). Use it only for a floor that the bake darkens without reason.
 - Pictures and takes come from the image and audio tools named in the JSON sources; record the prompt and hash of
   every new one there.
 

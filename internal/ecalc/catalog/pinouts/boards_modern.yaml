@@ -1,0 +1,195 @@
+# Pin maps, orientation and references in documentation/ecalc-sources/pinouts/.
+
+- id: xiao_esp32c6
+  kind: pinout
+  category: pinouts
+  group: boards
+  name: {cs: "Seeed Studio XIAO ESP32C6", da: "Seeed Studio XIAO ESP32C6", de: "Seeed Studio XIAO ESP32C6", el: "Seeed Studio XIAO ESP32C6", en: "Seeed Studio XIAO ESP32C6", es: "Seeed Studio XIAO ESP32C6", fr: "Seeed Studio XIAO ESP32C6", hi: "Seeed Studio XIAO ESP32C6", it: "Seeed Studio XIAO ESP32C6", ja: "Seeed Studio XIAO ESP32C6", nl: "Seeed Studio XIAO ESP32C6", "no": "Seeed Studio XIAO ESP32C6", pl: "Seeed Studio XIAO ESP32C6", pt: "Seeed Studio XIAO ESP32C6", sv: "Seeed Studio XIAO ESP32C6", zh: "Seeed Studio XIAO ESP32C6"}
+  doc: {en: "Compact RISC-V board with Wi-Fi 6 and IEEE 802.15.4.", de: "Kompaktes RISC-V-Board mit Wi-Fi 6 und IEEE 802.15.4."}
+  notes: {en: "Top view, USB-C at the top. Only the two edge rows are shown. Numbers run down the left side and up the right.", de: "Draufsicht mit USB-C oben. Dargestellt sind die beiden Randreihen. Die Nummerierung läuft links abwärts und rechts aufwärts."}
+  tags: ["xiao_esp32c6", "seeed", "studio", "xiao", "esp32c6", "esp32-c6", "esp32", "wifi", "zigbee", "bluetooth", "thread", "risc-v", "gpio", "spi", "uart", "i2c", "usb-c"]
+  source: "Seeed Studio XIAO ESP32C6, Getting Started, Pin Multiplexing"
+  shape: {type: "board", connector: "top", left: ["1", "2", "3", "4", "5", "6", "7"], right: ["14", "13", "12", "11", "10", "9", "8"]}
+  specs:
+    - {param: "type", text: {en: "Microcontroller board", de: "Mikrocontrollerboard"}}
+    - {param: "interface", text: {en: "USB-C / I²C / SPI / UART", de: "USB-C / I²C / SPI / UART"}}
+  pins:
+    - {number: "1", name: "D0", type: "io", function: {en: "GPIO0 · A0", de: "GPIO0 · A0"}}
+    - {number: "2", name: "D1", type: "io", function: {en: "GPIO1 · A1", de: "GPIO1 · A1"}}
+    - {number: "3", name: "D2", type: "io", function: {en: "GPIO2 · A2", de: "GPIO2 · A2"}}
+    - {number: "4", name: "D3", type: "io", function: {en: "GPIO21 · GPIO", de: "GPIO21 · GPIO"}}
+    - {number: "5", name: "D4", type: "io", function: {en: "GPIO22 · SDA", de: "GPIO22 · SDA"}}
+    - {number: "6", name: "D5", type: "io", function: {en: "GPIO23 · SCL", de: "GPIO23 · SCL"}}
+    - {number: "7", name: "D6", type: "io", function: {en: "GPIO16 · UART TX", de: "GPIO16 · UART TX"}}
+    - {number: "8", name: "D7", type: "io", function: {en: "GPIO17 · UART RX", de: "GPIO17 · UART RX"}}
+    - {number: "9", name: "D8", type: "io", function: {en: "GPIO19 · SPI SCK", de: "GPIO19 · SPI SCK"}}
+    - {number: "10", name: "D9", type: "io", function: {en: "GPIO20 · SPI MISO", de: "GPIO20 · SPI MISO"}}
+    - {number: "11", name: "D10", type: "io", function: {en: "GPIO18 · SPI MOSI", de: "GPIO18 · SPI MOSI"}}
+    - {number: "12", name: "3V3", type: "power", function: {en: "3.3 V supply rail", de: "3,3-V-Schiene"}}
+    - {number: "13", name: "GND", type: "ground", function: {en: "Ground", de: "Masse"}}
+    - {number: "14", name: "5V", type: "power", function: {en: "5 V supply rail", de: "5-V-Schiene"}}
+
+- id: xiao_nrf52840
+  kind: pinout
+  category: pinouts
+  group: boards
+  name: {cs: "Seeed Studio XIAO nRF52840", da: "Seeed Studio XIAO nRF52840", de: "Seeed Studio XIAO nRF52840", el: "Seeed Studio XIAO nRF52840", en: "Seeed Studio XIAO nRF52840", es: "Seeed Studio XIAO nRF52840", fr: "Seeed Studio XIAO nRF52840", hi: "Seeed Studio XIAO nRF52840", it: "Seeed Studio XIAO nRF52840", ja: "Seeed Studio XIAO nRF52840", nl: "Seeed Studio XIAO nRF52840", "no": "Seeed Studio XIAO nRF52840", pl: "Seeed Studio XIAO nRF52840", pt: "Seeed Studio XIAO nRF52840", sv: "Seeed Studio XIAO nRF52840", zh: "Seeed Studio XIAO nRF52840"}
+  doc: {en: "Bluetooth LE board with six analogue inputs on D0–D5.", de: "Bluetooth-LE-Board mit sechs Analogeingängen an D0–D5."}
+  notes: {en: "Top view, USB-C at the top. Only the two edge rows are shown. Numbers run down the left side and up the right.", de: "Draufsicht mit USB-C oben. Dargestellt sind die beiden Randreihen. Die Nummerierung läuft links abwärts und rechts aufwärts."}
+  tags: ["xiao_nrf52840", "seeed", "studio", "xiao", "nrf52840", "ble", "nordic", "bluetooth", "nrf52", "gpio", "spi", "uart", "i2c", "usb-c"]
+  source: "Seeed Studio XIAO nRF52840, Getting Started, Pin Multiplexing"
+  shape: {type: "board", connector: "top", left: ["1", "2", "3", "4", "5", "6", "7"], right: ["14", "13", "12", "11", "10", "9", "8"]}
+  specs:
+    - {param: "type", text: {en: "Microcontroller board", de: "Mikrocontrollerboard"}}
+    - {param: "interface", text: {en: "USB-C / I²C / SPI / UART", de: "USB-C / I²C / SPI / UART"}}
+  pins:
+    - {number: "1", name: "D0", type: "io", function: {en: "P0.02 · AIN0", de: "P0.02 · AIN0"}}
+    - {number: "2", name: "D1", type: "io", function: {en: "P0.03 · AIN1", de: "P0.03 · AIN1"}}
+    - {number: "3", name: "D2", type: "io", function: {en: "P0.28 · AIN4", de: "P0.28 · AIN4"}}
+    - {number: "4", name: "D3", type: "io", function: {en: "P0.29 · AIN5", de: "P0.29 · AIN5"}}
+    - {number: "5", name: "D4", type: "io", function: {en: "P0.04 · SDA / AIN2", de: "P0.04 · SDA / AIN2"}}
+    - {number: "6", name: "D5", type: "io", function: {en: "P0.05 · SCL / AIN3", de: "P0.05 · SCL / AIN3"}}
+    - {number: "7", name: "D6", type: "io", function: {en: "P1.11 · UART TX", de: "P1.11 · UART TX"}}
+    - {number: "8", name: "D7", type: "io", function: {en: "P1.12 · UART RX", de: "P1.12 · UART RX"}}
+    - {number: "9", name: "D8", type: "io", function: {en: "P1.13 · SPI SCK", de: "P1.13 · SPI SCK"}}
+    - {number: "10", name: "D9", type: "io", function: {en: "P1.14 · SPI MISO", de: "P1.14 · SPI MISO"}}
+    - {number: "11", name: "D10", type: "io", function: {en: "P1.15 · SPI MOSI", de: "P1.15 · SPI MOSI"}}
+    - {number: "12", name: "3V3", type: "power", function: {en: "3.3 V supply rail", de: "3,3-V-Schiene"}}
+    - {number: "13", name: "GND", type: "ground", function: {en: "Ground", de: "Masse"}}
+    - {number: "14", name: "5V", type: "power", function: {en: "5 V supply rail", de: "5-V-Schiene"}}
+
+- id: xiao_rp2350
+  kind: pinout
+  category: pinouts
+  group: boards
+  name: {cs: "Seeed Studio XIAO RP2350", da: "Seeed Studio XIAO RP2350", de: "Seeed Studio XIAO RP2350", el: "Seeed Studio XIAO RP2350", en: "Seeed Studio XIAO RP2350", es: "Seeed Studio XIAO RP2350", fr: "Seeed Studio XIAO RP2350", hi: "Seeed Studio XIAO RP2350", it: "Seeed Studio XIAO RP2350", ja: "Seeed Studio XIAO RP2350", nl: "Seeed Studio XIAO RP2350", "no": "Seeed Studio XIAO RP2350", pl: "Seeed Studio XIAO RP2350", pt: "Seeed Studio XIAO RP2350", sv: "Seeed Studio XIAO RP2350", zh: "Seeed Studio XIAO RP2350"}
+  doc: {en: "RP2350 board with three edge ADC inputs. Extra underside pads are excluded.", de: "RP2350-Board mit drei ADC-Eingängen am Rand. Die zusätzlichen Lötflächen auf der Unterseite sind ausgenommen."}
+  notes: {en: "Top view, USB-C at the top. Only the two edge rows are shown. Numbers run down the left side and up the right.", de: "Draufsicht mit USB-C oben. Dargestellt sind die beiden Randreihen. Die Nummerierung läuft links abwärts und rechts aufwärts."}
+  tags: ["xiao_rp2350", "seeed", "studio", "xiao", "rp2350", "raspberry", "pi", "rp2350a", "risc-v", "gpio", "spi", "uart", "i2c", "usb-c"]
+  source: "Seeed Studio XIAO RP2350, Getting Started, Pin Multiplexing"
+  shape: {type: "board", connector: "top", left: ["1", "2", "3", "4", "5", "6", "7"], right: ["14", "13", "12", "11", "10", "9", "8"]}
+  specs:
+    - {param: "type", text: {en: "Microcontroller board", de: "Mikrocontrollerboard"}}
+    - {param: "interface", text: {en: "USB-C / I²C / SPI / UART", de: "USB-C / I²C / SPI / UART"}}
+  pins:
+    - {number: "1", name: "D0", type: "io", function: {en: "GPIO26 · ADC0", de: "GPIO26 · ADC0"}}
+    - {number: "2", name: "D1", type: "io", function: {en: "GPIO27 · ADC1", de: "GPIO27 · ADC1"}}
+    - {number: "3", name: "D2", type: "io", function: {en: "GPIO28 · ADC2", de: "GPIO28 · ADC2"}}
+    - {number: "4", name: "D3", type: "io", function: {en: "GPIO5 · SPI0 CS", de: "GPIO5 · SPI0 CS"}}
+    - {number: "5", name: "D4", type: "io", function: {en: "GPIO6 · SDA", de: "GPIO6 · SDA"}}
+    - {number: "6", name: "D5", type: "io", function: {en: "GPIO7 · SCL", de: "GPIO7 · SCL"}}
+    - {number: "7", name: "D6", type: "io", function: {en: "GPIO0 · UART TX", de: "GPIO0 · UART TX"}}
+    - {number: "8", name: "D7", type: "io", function: {en: "GPIO1 · UART RX", de: "GPIO1 · UART RX"}}
+    - {number: "9", name: "D8", type: "io", function: {en: "GPIO2 · SPI SCK", de: "GPIO2 · SPI SCK"}}
+    - {number: "10", name: "D9", type: "io", function: {en: "GPIO4 · SPI MISO", de: "GPIO4 · SPI MISO"}}
+    - {number: "11", name: "D10", type: "io", function: {en: "GPIO3 · SPI MOSI", de: "GPIO3 · SPI MOSI"}}
+    - {number: "12", name: "3V3", type: "power", function: {en: "3.3 V supply rail", de: "3,3-V-Schiene"}}
+    - {number: "13", name: "GND", type: "ground", function: {en: "Ground", de: "Masse"}}
+    - {number: "14", name: "5V", type: "power", function: {en: "5 V supply rail", de: "5-V-Schiene"}}
+
+- id: raspberry_pi_pico2
+  kind: pinout
+  category: pinouts
+  group: boards
+  name: {cs: "Raspberry Pi Pico 2", da: "Raspberry Pi Pico 2", de: "Raspberry Pi Pico 2", el: "Raspberry Pi Pico 2", en: "Raspberry Pi Pico 2", es: "Raspberry Pi Pico 2", fr: "Raspberry Pi Pico 2", hi: "Raspberry Pi Pico 2", it: "Raspberry Pi Pico 2", ja: "Raspberry Pi Pico 2", nl: "Raspberry Pi Pico 2", "no": "Raspberry Pi Pico 2", pl: "Raspberry Pi Pico 2", pt: "Raspberry Pi Pico 2", sv: "Raspberry Pi Pico 2", zh: "Raspberry Pi Pico 2"}
+  doc: {en: "Pico 2 with forty edge contacts and three debug pads. USB at the top.", de: "Pico 2 mit 40 Randkontakten und drei Debugpads. USB liegt oben."}
+  notes: {en: "D1–D3 identify the separate SWD row at the bottom. RUN resets the RP2350 when held low.", de: "D1–D3 bezeichnen die separate SWD-Reihe unten. Low an RUN setzt den RP2350 zurück."}
+  tags: ["raspberry_pi_pico2", "raspberry", "pi", "pico", "pico2", "rp2350", "rp2350a", "arm", "risc-v", "gpio", "uart", "spi", "i2c", "adc", "swd"]
+  source: "Raspberry Pi Pico 2 Datasheet, Figures 2 and 4, section 3.1"
+  shape: {type: "board", connector: "top", left: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20"], right: ["40", "39", "38", "37", "36", "35", "34", "33", "32", "31", "30", "29", "28", "27", "26", "25", "24", "23", "22", "21"], bottom: ["D1", "D2", "D3"]}
+  specs:
+    - {param: "type", text: {en: "RP2350A", de: "RP2350A"}}
+    - {param: "interface", text: {en: "Micro-USB / GPIO / SWD", de: "Micro-USB / GPIO / SWD"}}
+  pins:
+    - {number: "1", name: "GP0", type: "io", function: {en: "I²C0 SDA · SPI0 RX · UART0 TX", de: "I²C0 SDA · SPI0 RX · UART0 TX"}}
+    - {number: "2", name: "GP1", type: "io", function: {en: "I²C0 SCL · SPI0 CSn · UART0 RX", de: "I²C0 SCL · SPI0 CSn · UART0 RX"}}
+    - {number: "3", name: "GND", type: "ground", function: {en: "Ground", de: "Masse"}}
+    - {number: "4", name: "GP2", type: "io", function: {en: "I²C1 SDA · SPI0 SCK", de: "I²C1 SDA · SPI0 SCK"}}
+    - {number: "5", name: "GP3", type: "io", function: {en: "I²C1 SCL · SPI0 TX", de: "I²C1 SCL · SPI0 TX"}}
+    - {number: "6", name: "GP4", type: "io", function: {en: "I²C0 SDA · SPI0 RX · UART1 TX", de: "I²C0 SDA · SPI0 RX · UART1 TX"}}
+    - {number: "7", name: "GP5", type: "io", function: {en: "I²C0 SCL · SPI0 CSn · UART1 RX", de: "I²C0 SCL · SPI0 CSn · UART1 RX"}}
+    - {number: "8", name: "GND", type: "ground", function: {en: "Ground", de: "Masse"}}
+    - {number: "9", name: "GP6", type: "io", function: {en: "I²C1 SDA · SPI0 SCK", de: "I²C1 SDA · SPI0 SCK"}}
+    - {number: "10", name: "GP7", type: "io", function: {en: "I²C1 SCL · SPI0 TX", de: "I²C1 SCL · SPI0 TX"}}
+    - {number: "11", name: "GP8", type: "io", function: {en: "I²C0 SDA · SPI1 RX · UART1 TX", de: "I²C0 SDA · SPI1 RX · UART1 TX"}}
+    - {number: "12", name: "GP9", type: "io", function: {en: "I²C0 SCL · SPI1 CSn · UART1 RX", de: "I²C0 SCL · SPI1 CSn · UART1 RX"}}
+    - {number: "13", name: "GND", type: "ground", function: {en: "Ground", de: "Masse"}}
+    - {number: "14", name: "GP10", type: "io", function: {en: "I²C1 SDA · SPI1 SCK", de: "I²C1 SDA · SPI1 SCK"}}
+    - {number: "15", name: "GP11", type: "io", function: {en: "I²C1 SCL · SPI1 TX", de: "I²C1 SCL · SPI1 TX"}}
+    - {number: "16", name: "GP12", type: "io", function: {en: "I²C0 SDA · SPI1 RX · UART0 TX", de: "I²C0 SDA · SPI1 RX · UART0 TX"}}
+    - {number: "17", name: "GP13", type: "io", function: {en: "I²C0 SCL · SPI1 CSn · UART0 RX", de: "I²C0 SCL · SPI1 CSn · UART0 RX"}}
+    - {number: "18", name: "GND", type: "ground", function: {en: "Ground", de: "Masse"}}
+    - {number: "19", name: "GP14", type: "io", function: {en: "I²C1 SDA · SPI1 SCK", de: "I²C1 SDA · SPI1 SCK"}}
+    - {number: "20", name: "GP15", type: "io", function: {en: "I²C1 SCL · SPI1 TX", de: "I²C1 SCL · SPI1 TX"}}
+    - {number: "21", name: "GP16", type: "io", function: {en: "I²C0 SDA · SPI0 RX · UART0 TX", de: "I²C0 SDA · SPI0 RX · UART0 TX"}}
+    - {number: "22", name: "GP17", type: "io", function: {en: "I²C0 SCL · SPI0 CSn · UART0 RX", de: "I²C0 SCL · SPI0 CSn · UART0 RX"}}
+    - {number: "23", name: "GND", type: "ground", function: {en: "Ground", de: "Masse"}}
+    - {number: "24", name: "GP18", type: "io", function: {en: "I²C1 SDA · SPI0 SCK", de: "I²C1 SDA · SPI0 SCK"}}
+    - {number: "25", name: "GP19", type: "io", function: {en: "I²C1 SCL · SPI0 TX", de: "I²C1 SCL · SPI0 TX"}}
+    - {number: "26", name: "GP20", type: "io", function: {en: "I²C0 SDA", de: "I²C0 SDA"}}
+    - {number: "27", name: "GP21", type: "io", function: {en: "I²C0 SCL", de: "I²C0 SCL"}}
+    - {number: "28", name: "GND", type: "ground", function: {en: "Ground", de: "Masse"}}
+    - {number: "29", name: "GP22", type: "io", function: {en: "GPIO", de: "GPIO"}}
+    - {number: "30", name: "RUN", type: "signal", function: {en: "RP2350 enable, pull low to reset", de: "Freigabe des RP2350, Low zum Rücksetzen"}}
+    - {number: "31", name: "GP26", type: "io", function: {en: "ADC0 · I²C1 SDA", de: "ADC0 · I²C1 SDA"}}
+    - {number: "32", name: "GP27", type: "io", function: {en: "ADC1 · I²C1 SCL", de: "ADC1 · I²C1 SCL"}}
+    - {number: "33", name: "AGND", type: "ground", function: {en: "Analogue ground", de: "Analogmasse"}}
+    - {number: "34", name: "GP28", type: "io", function: {en: "ADC2", de: "ADC2"}}
+    - {number: "35", name: "ADC_VREF", type: "power", function: {en: "ADC supply and reference voltage", de: "Versorgung und Referenzspannung des ADC"}}
+    - {number: "36", name: "3V3(OUT)", type: "power", function: {en: "3.3 V regulator output", de: "3,3-V-Reglerausgang"}}
+    - {number: "37", name: "3V3_EN", type: "signal", function: {en: "Regulator enable, low disables the supply", de: "Reglerfreigabe, Low schaltet die Versorgung ab"}}
+    - {number: "38", name: "GND", type: "ground", function: {en: "Ground", de: "Masse"}}
+    - {number: "39", name: "VSYS", type: "power", function: {en: "System supply", de: "Systemversorgung"}}
+    - {number: "40", name: "VBUS", type: "power", function: {en: "USB supply", de: "USB-Versorgung"}}
+    - {number: "D1", name: "SWCLK", type: "signal", function: {en: "Serial Wire Debug clock", de: "Takt für Serial Wire Debug"}}
+    - {number: "D2", name: "GND", type: "ground", function: {en: "Ground", de: "Masse"}}
+    - {number: "D3", name: "SWDIO", type: "data", function: {en: "Bidirectional debug data", de: "Bidirektionale Debugdaten"}}
+
+- id: arduino_nano_r4
+  kind: pinout
+  category: pinouts
+  group: boards
+  name: {cs: "Arduino Nano R4", da: "Arduino Nano R4", de: "Arduino Nano R4", el: "Arduino Nano R4", en: "Arduino Nano R4", es: "Arduino Nano R4", fr: "Arduino Nano R4", hi: "Arduino Nano R4", it: "Arduino Nano R4", ja: "Arduino Nano R4", nl: "Arduino Nano R4", "no": "Arduino Nano R4", pl: "Arduino Nano R4", pt: "Arduino Nano R4", sv: "Arduino Nano R4", zh: "Arduino Nano R4"}
+  doc: {en: "Nano R4 with USB-C at the top. JP1 runs down the left side and JP2 up the right. Q.1–Q.4 are the Qwiic contacts.", de: "Nano R4 mit USB-C oben. JP1 läuft links abwärts und JP2 rechts aufwärts. Q.1–Q.4 sind die Qwiic-Kontakte."}
+  notes: {en: "Qwiic uses I²C0 at 3.3 V. A4 and A5 use I²C1. D4 and D5 need an external CAN transceiver to drive the bus.", de: "Qwiic nutzt I²C0 mit 3,3 V. A4 und A5 gehören zu I²C1. D4 und D5 benötigen einen externen CAN-Transceiver für den Bus."}
+  tags: ["arduino_nano_r4", "arduino", "nano", "r4", "ra4m1", "renesas", "abx00142", "abx00143", "usb-c", "spi", "can", "i2c", "qwiic", "uart", "pwm", "opamp", "dac", "mosi", "miso"]
+  source: "Arduino Nano R4 ABX00142, full pinout and datasheet §4.1"
+  shape: {type: "board", connector: "top", left: ["JP1.1", "JP1.2", "JP1.3", "JP1.4", "JP1.5", "JP1.6", "JP1.7", "JP1.8", "JP1.9", "JP1.10", "JP1.11", "JP1.12", "JP1.13", "JP1.14", "JP1.15"], right: ["JP2.15", "JP2.14", "JP2.13", "JP2.12", "JP2.11", "JP2.10", "JP2.9", "JP2.8", "JP2.7", "JP2.6", "JP2.5", "JP2.4", "JP2.3", "JP2.2", "JP2.1"], bottom: ["Q.1", "Q.2", "Q.3", "Q.4"]}
+  specs:
+    - {param: "type", text: {en: "Renesas RA4M1", de: "Renesas RA4M1"}}
+    - {param: "interface", text: {en: "USB-C / I²C / SPI / UART", de: "USB-C / I²C / SPI / UART"}}
+  pins:
+    - {number: "JP1.1", name: "D13", type: "io", function: {en: "SPI clock and on-board LED", de: "SPI-Takt und Onboard-LED"}}
+    - {number: "JP1.2", name: "3V3", type: "power", function: {en: "3.3 V supply rail", de: "3,3-V-Schiene"}}
+    - {number: "JP1.3", name: "AREF", type: "power", function: {en: "Analogue reference", de: "Analoge Referenzspannung"}}
+    - {number: "JP1.4", name: "A0", type: "io", function: {en: "Analogue input 0 · D14 · DAC", de: "Analogeingang 0 · D14 · DAC"}}
+    - {number: "JP1.5", name: "A1", type: "io", function: {en: "Analogue input 1 · D15 · OPAMP +", de: "Analogeingang 1 · D15 · OPAMP +"}}
+    - {number: "JP1.6", name: "A2", type: "io", function: {en: "Analogue input 2 · D16 · OPAMP −", de: "Analogeingang 2 · D16 · OPAMP −"}}
+    - {number: "JP1.7", name: "A3", type: "io", function: {en: "Analogue input 3 · D17 · OPAMP OUT", de: "Analogeingang 3 · D17 · OPAMP OUT"}}
+    - {number: "JP1.8", name: "A4", type: "io", function: {en: "Analogue input 4 · D18 · I²C1 SDA", de: "Analogeingang 4 · D18 · I²C1 SDA"}}
+    - {number: "JP1.9", name: "A5", type: "io", function: {en: "Analogue input 5 · D19 · I²C1 SCL", de: "Analogeingang 5 · D19 · I²C1 SCL"}}
+    - {number: "JP1.10", name: "A6", type: "io", function: {en: "Analogue input 6 · D20", de: "Analogeingang 6 · D20"}}
+    - {number: "JP1.11", name: "A7", type: "io", function: {en: "Analogue input 7 · D21", de: "Analogeingang 7 · D21"}}
+    - {number: "JP1.12", name: "5V", type: "power", function: {en: "5 V supply rail", de: "5-V-Schiene"}}
+    - {number: "JP1.13", name: "BOOT", type: "signal", function: {en: "Boot mode selection", de: "Auswahl des Startmodus"}}
+    - {number: "JP1.14", name: "GND", type: "ground", function: {en: "Ground", de: "Masse"}}
+    - {number: "JP1.15", name: "VIN", type: "power", function: {en: "Supply input", de: "Versorgungseingang"}}
+    - {number: "JP2.1", name: "D1", type: "io", function: {en: "UART TX", de: "UART TX"}}
+    - {number: "JP2.2", name: "D0", type: "io", function: {en: "UART RX", de: "UART RX"}}
+    - {number: "JP2.3", name: "RST#", type: "signal", function: {en: "Reset input, active low", de: "Reset-Eingang, aktiv bei Low"}}
+    - {number: "JP2.4", name: "GND", type: "ground", function: {en: "Ground", de: "Masse"}}
+    - {number: "JP2.5", name: "D2", type: "io", function: {en: "GPIO", de: "GPIO"}}
+    - {number: "JP2.6", name: "D3", type: "io", function: {en: "PWM", de: "PWM"}}
+    - {number: "JP2.7", name: "D4", type: "io", function: {en: "CAN TX", de: "CAN TX"}}
+    - {number: "JP2.8", name: "D5", type: "io", function: {en: "PWM · CAN RX", de: "PWM · CAN RX"}}
+    - {number: "JP2.9", name: "D6", type: "io", function: {en: "PWM", de: "PWM"}}
+    - {number: "JP2.10", name: "D7", type: "io", function: {en: "GPIO", de: "GPIO"}}
+    - {number: "JP2.11", name: "D8", type: "io", function: {en: "GPIO", de: "GPIO"}}
+    - {number: "JP2.12", name: "D9", type: "io", function: {en: "PWM", de: "PWM"}}
+    - {number: "JP2.13", name: "D10", type: "io", function: {en: "PWM · SPI CS", de: "PWM · SPI CS"}}
+    - {number: "JP2.14", name: "D11", type: "io", function: {en: "PWM · SPI COPI", de: "PWM · SPI COPI"}}
+    - {number: "JP2.15", name: "D12", type: "io", function: {en: "SPI CIPO", de: "SPI CIPO"}}
+    - {number: "Q.1", name: "GND", type: "ground", function: {en: "Ground", de: "Masse"}}
+    - {number: "Q.2", name: "3V3", type: "power", function: {en: "3.3 V supply rail", de: "3,3-V-Schiene"}}
+    - {number: "Q.3", name: "SDA0", type: "data", function: {en: "I²C0 serial data", de: "I²C0-Daten"}}
+    - {number: "Q.4", name: "SCL0", type: "signal", function: {en: "I²C0 clock", de: "I²C0-Takt"}}

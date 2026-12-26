@@ -1,0 +1,59 @@
+{
+  "pinout": "eeprom_25lc256",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 4,
+        "data": 2,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "CS#",
+          "type": "signal",
+          "ref": "Microchip 25LC256, Package Types"
+        },
+        {
+          "number": "2",
+          "name": "SO",
+          "type": "data",
+          "ref": "Microchip 25LC256, Package Types"
+        },
+        {
+          "number": "4",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "Microchip 25LC256, Package Types"
+        },
+        {
+          "number": "7",
+          "name": "HOLD#",
+          "type": "signal",
+          "ref": "Microchip 25LC256, Package Types"
+        },
+        {
+          "number": "8",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Microchip 25LC256, Package Types"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "256 Kbit EEPROM",
+          "ref": "Microchip 25LC256, Package Types"
+        },
+        {
+          "param": "interface",
+          "text": "SPI",
+          "ref": "Microchip 25LC256, Package Types"
+        }
+      ]
+    }
+  ]
+}

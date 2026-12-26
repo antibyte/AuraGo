@@ -93,7 +93,7 @@ test('no key stands for two commands, on any keyboard and in any browser', () =>
 test('the debugger shares its keys and takes no other one', () => {
     const { commands } = loadCommands('en');
     const shared = Object.fromEntries(commands.filter(command => command.takesKey).map(command => [command.shortcuts.join(' '), commands.filter(other => !other.takesKey && other.shortcuts.some(keys => command.shortcuts.includes(keys))).map(other => other.id).join()]));
-    assert.deepEqual(shared, { F5: 'run-entry', 'Shift+F5': 'stop-run', F10: '', 'F11 Ctrl+F11': '', 'Shift+F11': '', F9: '', 'Shift+F9': '', 'Ctrl+F10': '' });
+    assert.deepEqual(shared, { F5: 'run-entry', 'Shift+F5': 'stop-run', F10: '', 'F11 Ctrl+F11': '', 'Shift+F11': '', F9: '', 'Shift+F9': '', 'Ctrl+F10': '', 'Ctrl+F': 'find' });
     // Without a program that is debugged nobody takes F11, so it goes on to the desktop. See TestCodeStudioDebugKeysBrowser.
     assert.ok(commands.filter(command => command.takesKey && !command.id.startsWith('breakpoint-')).every(command => command.takesKey({ editor: true }) === false));
 });

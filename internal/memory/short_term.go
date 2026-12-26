@@ -12,6 +12,9 @@ import (
 )
 
 func (s *SQLiteMemory) Close() error {
+	s.sessionRuntimeMu.Lock()
+	s.sessionCounts = nil
+	s.sessionRuntimeMu.Unlock()
 	return s.db.Close()
 }
 
@@ -563,6 +566,7 @@ func (s *SQLiteMemory) Clear(sessionID string) error {
 		return fmt.Errorf("failed to commit clear transaction: %w", err)
 	}
 
+	s.clearSessionCounts(sessionID)
 	s.logger.Info("Cleared SQLite short-term memory", "session_id", sessionID, "deleted_rows", rows, "archived", archived)
 	return nil
 }

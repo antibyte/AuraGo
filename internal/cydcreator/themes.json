@@ -75,5 +75,27 @@
       "accent": "#FFD400", "on_accent": "#000000", "success": "#00E676", "warning": "#FFD400", "danger": "#FF5252",
       "border": "#FFFFFF", "focus": "#FFD400", "border_width": 2, "radius": 4
     }
+  },
+  {
+    "id": "sea_glass",
+    "font": "montserrat",
+    "font_size": 16,
+    "button_style": "filled",
+    "tokens": {
+      "bg": "#E2F5EF", "surface": "#FAFFFD", "surface_alt": "#CDE9E4", "text": "#103C42", "text_muted": "#3B6064",
+      "accent": "#006865", "on_accent": "#FFFFFF", "success": "#17693F", "warning": "#8B5000", "danger": "#B72F43",
+      "border": "#85B8B3", "focus": "#2954B5", "border_width": 1, "radius": 16
+    }
+  },
+  {
+    "id": "aurora",
+    "font": "montserrat",
+    "font_size": 16,
+    "button_style": "outline",
+    "tokens": {
+      "bg": "#071B1C", "surface": "#103033", "surface_alt": "#194348", "text": "#E9FFF8", "text_muted": "#A1C9C8",
+      "accent": "#5FF2BC", "on_accent": "#071B1C", "success": "#B0ED78", "warning": "#FFCE70", "danger": "#FF899A",
+      "border": "#437775", "focus": "#CEAEFF", "border_width": 2, "radius": 8
+    }
   }
 ]

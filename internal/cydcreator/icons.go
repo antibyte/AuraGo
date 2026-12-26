@@ -44,10 +44,20 @@ func Icons() IconCatalog {
 		{"system", "antenna ssd memory usb shield key router database printer bug"},
 		{"media", "music_note headphones calendar location heart shopping_cart radio gamepad alarm_clock hourglass"},
 		{"characters", "cat dog fish smile sad sleep gopher robot bird rocket"},
+		{"home", "fridge oven sofa bed stairs mailbox shower candle kettle sprinkler"},
+		{"weather", "rainbow mountain cactus umbrella snowflake tent campfire compass tornado sailboat"},
+		{"system", "laptop monitor mouse keyboard sd_card circuit_board radar satellite_dish traffic_light spinner"},
+		{"media", "book ticket gift cutlery shopping_bag film vinyl equalizer stopwatch heartbeat"},
+		{"travel", "car bicycle train airplane"},
+		{"characters", "paw rabbit butterfly"},
+		{"travel", "hot_air_balloon submarine lighthouse"},
 	}
 	frames := strings.Fields("wifi upload download bulb fan battery_charging rain snow wind volume microphone bell " +
 		"blinds washing_machine vacuum_robot coffee_machine ev_charger wind_turbine water_pump thunderstorm " +
-		"router database printer bug radio gamepad alarm_clock hourglass gopher robot bird rocket")
+		"router database printer bug radio gamepad alarm_clock hourglass gopher robot bird rocket " +
+		"shower candle kettle sprinkler campfire compass tornado sailboat " +
+		"radar satellite_dish traffic_light spinner vinyl equalizer stopwatch heartbeat " +
+		"butterfly hot_air_balloon submarine lighthouse")
 	for _, group := range groups {
 		for _, id := range strings.Fields(group.ids) {
 			motion := "pulse"

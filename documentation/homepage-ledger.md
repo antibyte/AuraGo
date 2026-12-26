@@ -311,8 +311,11 @@ title and description, exactly one main heading and no skipped heading level,
 duplicate or invalid anchors, missing image descriptions, icon links without
 a label, placeholder images and example links, local destinations, basic text
 contrast, text under 12 px on the phone, elements outside the visible area and
-images above 400 KiB. Review image backgrounds and test external links
-yourself.
+images above 400 KiB. To replace the sample contacts in a template, enter
+your email address in **Checks** and choose **Replace the example link**. This
+updates the current page's sample links and matching email labels together.
+You can undo the change in one step. Review image backgrounds and test
+external links yourself.
 
 Choose **ZIP** to download the current draft and the other saved builder
 pages together. Extract the archive and open `index.html`. The editor reads
@@ -342,14 +345,18 @@ conflict, download the draft before reloading the project. Open that download
 to continue in a new site. Closing with unsaved changes asks for confirmation
 first. The recovery copy described below stays until you save or discard it.
 
-Unsaved work is kept as a local draft in this browser. Every editor window
-keeps its own draft, and saving in one window does not delete the draft of
-another one. At most 20 drafts are stored. The draft is written about 1.5
-seconds after your last change and is kept for up to 30 days. It never leaves
-the browser. When you open the page again and the draft differs
-from the saved page, the editor shows "Unsaved version from ... found." with
-**Restore** and **Discard**. Restore loads the draft as unsaved changes. A
-draft is checked before it is used, and saving the page removes it.
+Studio keeps unsaved work in this browser for up to 30 days. It writes a
+nonempty new page or import immediately and saves further edits after about
+1.5 seconds or when switching pages. It keeps up to 20 drafts, protecting
+open editors from cleanup. Unsaved subpages appear in the page selector
+with an **Unsaved** label. Selecting one or reusing its filename reopens it.
+Save it before including it with the other pages in an export or publication.
+
+When a local draft differs from the saved page, choose **Restore** to edit it
+or **Discard** to remove that draft. Starting an edit dismisses the offer and
+keeps the previous draft. If the saved page has changed or the draft's
+original version is unknown, **Open as a new site** makes an independent
+copy. Saving that copy leaves the original website intact.
 
 ### Keyboard shortcuts
 
@@ -402,10 +409,20 @@ links can be publicly accessible.
 Vercel and Caddy require writable Docker access and Homepage container
 management. To update a newly created Vercel project later, bind its returned
 `prj_` ID in the Vercel settings. For SFTP, make sure the server's SSH host
-key is trusted by the AuraGo service account. If the result is unconfirmed,
+key is trusted by the AuraGo service account. Allow enough space for a
+second copy of the upload. AuraGo uploads and verifies temporary files before
+activating any of them. Existing files require the server's POSIX rename
+extension. Each file switches independently, with the root `index.html`
+last. A disconnect during activation can leave a mixture of complete old and
+new files. A lost connection can also leave temporary `.aurago-*.tmp` files.
+If the result is unconfirmed,
 check the provider before retrying. A site may already have been created.
 
 ### Studio chat and design selection
+
+A site change takes effect after Studio loads its details. If it fails, the
+previous site stays selected for chat, design, history and preview. Select
+the desired site again to retry.
 
 Homepage Studio chat sends the selected site's `managed_site_id`. The agent is
 told to work on that site and to pass `managed_site_id` on its calls. Selecting a
@@ -441,8 +458,12 @@ can show its static output as **Project preview**. This works with a plain HTML
 project or an existing static framework build. It needs no running web server or
 new publication. If neither source is available, Studio shows guidance. Refresh
 checks again and restores the publication preview when it recovers.
-Website selection and deployment provider scope the preview URL; a stored cloud
-URL alone does not establish reachability. These reads never publish a website.
+The static preview resolves root-relative image candidates and CSS assets
+within the project. If a provider has multiple targets, use the additional
+selector to switch accounts or environments. Studio initially prefers
+production and keeps your choice across refreshes for that site. Preview
+selection is independent of the publishing destination. A stored cloud URL
+alone does not establish reachability. These reads never publish a website.
 The "Publication unconfirmed" badge means the ledger has no confirmed publication
 for the current version. It does not prove that no copy exists on an external host.
 

@@ -10,6 +10,23 @@ You create an *emitter*, which sends out particles, and tell it how they start, 
 
 This chapter builds on the frame loop of chapter [[moving-pictures]] and on `DeltaTime` from chapter [[time]]. The 3D particles of chapter [[3d-look]] are a separate system with commands of their own, such as [[CreateEmitter]].
 
+## Drawing an effect in one call
+
+Try [[Effect2D]] when you want a ready-made effect. Call it once per frame at the point where it belongs.
+For example, the following loop draws a fire with drifting sparks. No handle or update call is needed.
+
+```basic title="A fire with floating sparks"
+Screen 320, 180
+For frame As Integer = 0 To 119
+    Cls &H080C19
+    Effect2D "fire", 160, 98, 68
+    Effect2D "sparkles", 160, 69, 54
+    Flip
+Next
+```
+
+See [[EffectName2D]] for the full selection, including procedural shaders, and [[Effect3D]] for the world-space version. For collision, wind or particles emitted by a moving object, the commands below give you control of individual emitters.
+
 ## Emitters and particles
 
 ```syntax

@@ -123,37 +123,34 @@ func (s *Service) saveLayoutLocked(ctx context.Context, root *os.Root, row proje
 	if _, err := ParseProject(data); err != nil {
 		return 0, err
 	}
-	if err := rootWriteFile(ctx, root, ProjectFile, data); err != nil {
+	// Keep a durable intent across the filesystem/SQLite boundary. A stale
+	// caller must fail here, before replacing the current file.
+	if err := ctx.Err(); err != nil {
 		return 0, err
 	}
-	name, board, theme := row.Name, row.Board, row.Theme
-	if projectNameProblem(p.Name) == "" {
-		name = p.Name
+	finish := context.WithoutCancel(ctx)
+	if err := s.beginLayoutSave(finish, row, data); err != nil {
+		return 0, err
 	}
-	if _, err := BoardByID(p.Board); err == nil {
-		board = p.Board
-	}
-	if _, err := ThemeByID(p.Theme); err == nil {
-		theme = p.Theme
-	}
-	// The file is published: finish the version bump even if the request is
-	// cancelled now. The lock makes row.Version current; the CAS only guards it.
-	version := row.Version + 1
-	res, err := s.db.ExecContext(context.WithoutCancel(ctx),
-		`UPDATE cc_projects SET version=?, name=?, board=?, theme=?, updated_at=? WHERE id=? AND version=?`,
-		version, name, board, theme, formatTime(s.now()), row.ID, row.Version)
-	if err == nil {
-		var n int64
-		if n, err = res.RowsAffected(); err == nil && n != 1 {
-			err = fmt.Errorf("project version is no longer %d", row.Version)
+	published := false
+	err = rootWriteFileWithSync(ctx, root, ProjectFile, data, func(dir string) error {
+		published = true
+		return syncDirectory(root.Open, dir)
+	})
+	if !published {
+		cleanup := s.discardLayoutSave(finish, row.ID)
+		if cleanup == nil {
+			return 0, err
 		}
+		err = errors.Join(err, cleanup)
+	} else if err == nil {
+		err = s.commitLayoutSave(finish, row, p)
 	}
 	if err != nil {
-		s.logger.Warn("CYD Creator layout file was written but the project version was not bumped",
-			"project_id", row.ID, "version", row.Version, "error", err)
-		return 0, fmt.Errorf("update project version: %w", err)
+		s.fenceLayoutSave(row.ID, err)
+		return 0, err
 	}
-	return version, nil
+	return row.Version + 1, nil
 }
 
 // GetLayout returns the layout, its version and the validation issues.
@@ -163,6 +160,9 @@ func (s *Service) GetLayout(ctx context.Context, id string) (Project, int64, []I
 	row, err := s.loadProjectRow(ctx, id)
 	if err != nil {
 		return Project{}, 0, nil, s.internalError("read layout", err)
+	}
+	if row.PublishReview == layoutSaveFence {
+		return Project{}, 0, nil, publicationReviewError()
 	}
 	root, err := s.openProjectRoot(row)
 	if err != nil {

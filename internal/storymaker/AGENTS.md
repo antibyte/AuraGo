@@ -29,6 +29,8 @@ JavaScript (`ui/js/storymaker/`); Go never recomputes the timeline.
 
 ## Local Contracts
 
+- Catalog v2 supports animated props and single-take effects. Expose `animated`, `loop`, single-take `duration_ms` and usage examples in catalog search/describe. Keep the story schema unchanged. Only a single immediate take can loop. Legacy v1 retains its multi-take requirement. Free mode remains icon-only.
+
 - Issue shape `{severity, scene_id, path, code, message, at_seconds, fix}`; `path` is a JSON Pointer. `error` blocks a
   render, `warning` does not, `minor` is `not_supported_yet` and `canonicalised`. Codes are the constants in `model.go`;
   the app localises them as `storymaker.issue.<code>`. Model-facing answers carry at most `MaxModelIssues` (`CapIssues`).

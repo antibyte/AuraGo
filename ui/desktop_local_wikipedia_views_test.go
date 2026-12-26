@@ -158,6 +158,69 @@ assert.equal(links[7].getAttribute('target'), '_blank', 'protocol-relative links
 assert.equal(links[8].getAttribute('href'), '#history');
 assert.equal(links[9].getAttribute('href'), null, 'unparsable links lose their href');
 assert.equal(links[10].getAttribute('href'), null, 'API paths of this origin lose their href');
+
+// Article theme color/contrast helpers and adoptTheme
+assert.deepEqual(V.parseColor('#0af'), { r: 0, g: 170, b: 255, a: 1 });
+assert.deepEqual(V.parseColor('#12161d'), { r: 18, g: 22, b: 29, a: 1 });
+assert.deepEqual(V.parseColor('rgba(10, 20, 30, 0.5)'), { r: 10, g: 20, b: 30, a: 0.5 });
+const srgb = V.parseColor('color(srgb 0.2 0.4 0.8 / 0.5)');
+assert(srgb && Math.abs(srgb.r - 51) < 1e-6 && Math.abs(srgb.g - 102) < 1e-6 && Math.abs(srgb.b - 204) < 1e-6 && srgb.a === 0.5);
+assert.equal(V.parseColor('not-a-color'), null);
+assert(V.contrastRatio({ r: 0, g: 0, b: 0 }, { r: 255, g: 255, b: 255 }) > 20.9);
+const adjustedLink = V.ensureContrast('#0a84ff', ['#f6f7f9', '#ffffff'], 4.5, '#000000');
+assert(V.contrastRatio(V.parseColor(adjustedLink), V.parseColor('#ffffff')) >= 4.5);
+
+for (const sample of [
+  { name: 'fruity-light', bg: '#f6f7f9', surface: '#ffffff', surfaceBar: '#f2f3f7', surfaceWell: '#eceef2', text: '#192334', heading: '#141b29', muted: '#43516a', border: 'rgba(40,52,76,0.14)', accent: '#0a84ff', accent2: '#ff9f0a', danger: '#e97c75', wantScheme: 'light' },
+  { name: 'standard-dark', bg: '#12161d', surface: '#1a212b', surfaceBar: '#1a2029', surfaceWell: '#0b0e13', text: '#e4e8f0', heading: '#f3f6fb', muted: '#aeb7c6', border: 'rgba(191,210,235,0.15)', accent: '#e95420', accent2: '#4fd1c5', danger: '#e97c75', wantScheme: 'dark' },
+  { name: 'amiga-light', bg: '#AAAAAA', surface: '#BBBBBB', surfaceBar: '#BBBBBB', surfaceWell: '#CCCCCC', text: '#000000', heading: '#000000', muted: '#222222', border: '#000000', accent: '#6688BB', accent2: '#FF8800', danger: '#AA0000', wantScheme: 'light' },
+]) {
+  const th = V.resolveArticleTheme(sample);
+  assert.equal(th.scheme, sample.wantScheme, sample.name + ' scheme');
+  for (const bgKey of ['bg', 'surface', 'surfaceBar', 'surfaceWell']) {
+    for (const fgKey of ['text', 'heading', 'link', 'linkHover', 'linkVisited', 'linkNew']) {
+      const ratio = V.contrastRatio(V.parseColor(th[fgKey]), V.parseColor(th[bgKey]));
+      assert(ratio >= 4.5, sample.name + ' ' + fgKey + ' on ' + bgKey + ' contrast ' + ratio.toFixed(2));
+    }
+  }
+  const css = V.articleThemeCSS(th);
+  assert(css.includes('--lw-bg:') && css.includes('--background-color-base:var(--lw-bg)') && css.includes('data-lw-scheme="dark"'));
+}
+
+const makeFakeDoc = () => {
+  const classes = new Set(['skin-theme-clientpref-os']);
+  const styles = [];
+  const head = { lastElementChild: null, appendChild(el) { if (!styles.includes(el)) styles.push(el); this.lastElementChild = el; } };
+  const root = {
+    dataset: {},
+    style: {},
+    classList: {
+      remove: (...names) => names.forEach(n => classes.delete(n)),
+      add: (...names) => names.forEach(n => classes.add(n)),
+      has: n => classes.has(n),
+    },
+  };
+  return {
+    documentElement: root,
+    head,
+    styles,
+    getElementById: id => styles.find(s => s.id === id) || null,
+    createElement: tag => ({ tag, id: '', textContent: '' }),
+  };
+};
+const fakeDoc = makeFakeDoc();
+const darkTheme = V.resolveArticleTheme({ bg: '#12161d', text: '#e4e8f0', accent: '#e95420' });
+V.adoptTheme(fakeDoc, darkTheme);
+assert.equal(fakeDoc.documentElement.dataset.lwScheme, 'dark');
+assert.equal(fakeDoc.documentElement.style.colorScheme, 'dark');
+assert(fakeDoc.documentElement.classList.has('skin-theme-clientpref-night') && !fakeDoc.documentElement.classList.has('skin-theme-clientpref-os'));
+assert.equal(fakeDoc.styles.length, 1);
+assert.equal(fakeDoc.styles[0].id, 'aurago-lw-theme');
+const lightTheme = V.resolveArticleTheme({ bg: '#f6f7f9', text: '#192334', accent: '#0a84ff' });
+V.adoptTheme(fakeDoc, lightTheme);
+assert.equal(fakeDoc.documentElement.dataset.lwScheme, 'light');
+assert(fakeDoc.documentElement.classList.has('skin-theme-clientpref-day') && !fakeDoc.documentElement.classList.has('skin-theme-clientpref-night'));
+assert.equal(fakeDoc.styles.length, 1, 'adoptTheme updates the existing style node in place');
 `
 	cmd := exec.Command(node, "-e", script)
 	if output, err := cmd.CombinedOutput(); err != nil {

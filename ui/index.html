@@ -387,6 +387,12 @@
         </div>
     </div>
 
+    <!-- Image Lightbox Overlay: before the scripts, they look it up while loading -->
+    <div id="img-lightbox">
+        <button id="img-lightbox-close"><span class="chat-ui-icon" data-chat-icon="close"></span></button>
+        <img id="img-lightbox-img" src="" alt="">
+    </div>
+
     <script src="/js/chat/bundles/chat-vendor.bundle.js?v={{.BuildVersion}}"></script>
     <script src="/js/chat/bundles/chat-runtime.bundle.js?v={{.BuildVersion}}"></script>
     <script src="/js/realtime-speech/vendor/ort.wasm.min.js?v={{.BuildVersion}}"></script>
@@ -402,12 +408,6 @@
     <script src="/js/realtime-speech/avatar.js?v={{.BuildVersion}}"></script>
     <script src="/js/realtime-speech/panel.js?v={{.BuildVersion}}"></script>
     <script src="/js/realtime-speech/webchat.js?v={{.BuildVersion}}"></script>
-
-    <!-- Image Lightbox Overlay -->
-    <div id="img-lightbox">
-        <button id="img-lightbox-close"><span class="chat-ui-icon" data-chat-icon="close"></span></button>
-        <img id="img-lightbox-img" src="" alt="">
-    </div>
 
     <!-- Toast container -->
     <div id="toast-container" class="toast-container"></div>

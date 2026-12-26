@@ -16,8 +16,8 @@ default = []
 stt = ["dep:graphon"]
 
 [dependencies]
-ptts = { git = "https://github.com/gradium-ai/xn-ptts", tag = "v0.10.0", features = ["hf"] }
-graphon = { git = "https://github.com/gradium-ai/xn-ptts", tag = "v0.10.0", features = ["audio"], optional = true }
+ptts = { git = "https://github.com/gradium-ai/xn-ptts", tag = "v0.10.2", features = ["hf"] }
+graphon = { git = "https://github.com/gradium-ai/xn-ptts", tag = "v0.10.2", features = ["audio"], optional = true }
 xn = "0.2.16"
 serde_json = "1"
 getrandom = "0.3"

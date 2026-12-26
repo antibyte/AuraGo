@@ -8,14 +8,12 @@ Import Ula
 Import Beeper
 Import Keys
 Import Rom48
-
 Import Deck
 Import ImageIO
 Import Panel
-
 Dim turbo As Integer, acc As Integer, tlast As Integer
 
-' <WasBas-Form f1ec1b4c>
+' <WasBas-Form 8c57579b>
 Event wbEvent4_Click()
 Event wbEvent5_Click()
 Event wbEvent8_Click()
@@ -29,6 +27,7 @@ Event wbEvent17_Cancelled()
 Event wbEvent17_Error()
 GuiAdd "Form", "Form1", "ZX Spectrum 48K", 0, 0, 942, 584
 GuiSet "Form1", "Theme", "Futuristic"
+GuiSet "Form1", "Icon", "desktop"
 GuiAdd "Canvas2D", "Display", "", 16, 16, 640, 480
 GuiAdd "Label", "Heading", "ZX 48K   /   MEDIA", 676, 13, 246, 30
 GuiSet "Heading", "Bold", "1"
@@ -36,7 +35,9 @@ GuiSet "Heading", "FontSize", "17"
 GuiAdd "Label", "Formats", "TAP   TZX   DSK   TRD   SCL", 676, 45, 250, 22
 GuiSet "Formats", "FontSize", "11"
 GuiAdd "CommandButton", "Choose", "F7    Open image", 676, 79, 158, 34
+GuiSet "Choose", "Icon", "open"
 GuiAdd "CommandButton", "Eject", "Eject", 842, 79, 82, 34
+GuiSet "Eject", "Icon", "remove"
 GuiAdd "Label", "FileLabel", "No image selected", 676, 124, 248, 26
 GuiSet "FileLabel", "Bold", "1"
 GuiAdd "ListBox", "Programs", "", 676, 154, 248, 212
@@ -44,16 +45,23 @@ GuiSet "Programs", "Items", ""
 GuiSet "Programs", "Value", "0"
 GuiSet "Programs", "ToolTip", "Programs on disk or tape"
 GuiAdd "CommandButton", "LoadOnly", "Load", 676, 378, 108, 34
+GuiSet "LoadOnly", "Icon", "download"
 GuiAdd "CommandButton", "Launch", "Load + Run", 792, 378, 132, 34
+GuiSet "Launch", "Icon", "play"
 GuiAdd "Label", "Note", "Load starts a fresh 48K session", 676, 424, 250, 24
 GuiSet "Note", "FontSize", "12"
 GuiAdd "Label", "KeysHint", "Arrows + Tab    /    Esc to exit", 676, 456, 250, 24
 GuiSet "KeysHint", "FontSize", "12"
 GuiAdd "CommandButton", "Demo", "F1   Demo", 16, 509, 208, 34
+GuiSet "Demo", "Icon", "grid"
 GuiAdd "CommandButton", "ResetBtn", "F2   Reset", 232, 509, 208, 34
+GuiSet "ResetBtn", "Icon", "refresh"
 GuiAdd "CommandButton", "Speed", "F3   Turbo", 448, 509, 208, 34
+GuiSet "Speed", "Icon", "next"
 GuiAdd "StatusBar", "MachineState", "ZX Spectrum 48K   /   Ready", 16, 547, 908, 28
+GuiSet "MachineState", "Icon", "info"
 GuiAdd "CommandButton", "ReturnKey", "Focus keyboard", 676, 509, 248, 34
+GuiSet "ReturnKey", "Icon", "keyboard"
 ' @component {"kind":"FileTransfer","name":"Files1","props":{"Format":"Binary"}}
 Dim wbFiles1Text As String
 GuiAdd "FileTransfer", "Files1", "", 0, 0, 0, 0

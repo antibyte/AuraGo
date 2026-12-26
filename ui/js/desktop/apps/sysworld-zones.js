@@ -13,7 +13,7 @@ import {onStair,onFootbridge} from './sysworld-island-city-walk.js';
 import {BOTANIC,GROVE} from './sysworld-city-garden.js';
 import {streetProfile} from './sysworld-ground.js';
 import {LOBBIES,DOORS,SOLID_TOP,lobbyAt,lobbyGround,podiumAt} from './sysworld-lobbies.js';
-import {SURFACES,furnishing} from './sysworld-furnishing.js';
+import {SURFACES,furnishing,BOOTH_PLACE} from './sysworld-furnishing.js';
 import {roomAt} from './sysworld-exploration.js';
 
 export const ZONE=Object.freeze({quayZ:CITY[3],quayHalf:CITY[2],harbourNear:6,harbourReach:36,canyonHeight:24,canyonNear:3,canyonReach:24,canyonPair:1.6,
@@ -38,16 +38,21 @@ export const ROOMS=Object.freeze({
   'lobby:graph':{tone:'court',space:'lobby',open:true},
   'pavilion:agent':{tone:'pavilion',space:'small',open:false},'pavilion:memory':{tone:'pavilion',space:'small',open:false},
   'pavilion:missions':{tone:'pavilion',space:'small',open:false},
+  booth:{tone:'pavilion',space:'small',open:false},
 });
 const LOBBY_ROOM=new Map(LOBBIES.map(l=>[l.id,'lobby:'+l.id])),PAVILION_ROOM=new Map(interiors.map(r=>[r.id,'pavilion:'+r.id]));
 const COURT=LOBBIES.find(l=>l.open).circle,LAWNS=SURFACES.filter(s=>s.kind==='lawn');
-const DOOR_LIST=Object.freeze([...DOORS.map(d=>({key:d.key,room:'lobby:'+d.lobby,x:d.x,z:d.z})),...interiors.map(r=>({key:'pavilion:'+r.id,room:'pavilion:'+r.id,x:r.x,z:r.doorZ}))]);
+// The phone booth is a room of one square metre; its door is on the design's front.
+const BOOTH_HALF=.58,BOOTH_TOP=3.5;
+const DOOR_LIST=Object.freeze([...DOORS.map(d=>({key:d.key,room:'lobby:'+d.lobby,x:d.x,z:d.z})),...interiors.map(r=>({key:'pavilion:'+r.id,room:'pavilion:'+r.id,x:r.x,z:r.doorZ})),
+  {key:'booth:door',room:'booth',x:BOOTH_PLACE.x+Math.sin(BOOTH_PLACE.angle)*BOOTH_HALF,z:BOOTH_PLACE.z+Math.cos(BOOTH_PLACE.angle)*BOOTH_HALF}]);
 const ROOM_DOORS=new Map(Object.keys(ROOMS).map(room=>[room,DOOR_LIST.filter(d=>d.room===room)]));
 const SHARES=['harbour','canyon','green','plaza','height'];
 const clamp01=v=>v<0?0:v>1?1:v;
 // Stereo position of a source at (dx, dz) from the camera facing (fx, fz): the formula of sysworld-audio.js reach().
 export function bearingPan(dx,dz,fx,fz){const d=Math.hypot(dx,dz);return d<1e-6?0:Math.max(-1,Math.min(1,(dx*-fz+dz*fx)/Math.max(1,d)));}
 export function interiorAt(x,y,z){
+  if(y<BOOTH_TOP&&Math.abs(x-BOOTH_PLACE.x)<BOOTH_HALF&&Math.abs(z-BOOTH_PLACE.z)<BOOTH_HALF)return 'booth';
   if(y<SOLID_TOP){const l=lobbyAt(x,z);if(l)return LOBBY_ROOM.get(l.id);}
   if(y<ZONE.pavilionTop){const r=roomAt(x,z);if(r)return PAVILION_ROOM.get(r.id);}
   return null;
@@ -88,7 +93,7 @@ export function zoneWeights(x,y,z,ox=x,oz=z,out={}){
   out.x=ox;out.z=oz;return out;
 }
 // Openness of the listener's room (largest of its doors) or, outside, of the nearest door within ZONE.leakReach.
-// valueOf(key) -> 0..1 for 'lobby:<id>:<n>' and 'pavilion:<id>' keys.
+// valueOf(key) -> 0..1 for 'lobby:<id>:<n>', 'pavilion:<id>' and 'booth:door' keys.
 export function doorState(x,y,z,valueOf,out={}){
   out.open=0;out.leakRoom=null;out.leakDistance=Infinity;out.leakX=0;out.leakZ=0;
   const room=interiorAt(x,y,z);out.room=room;if(typeof valueOf!=='function')return out;

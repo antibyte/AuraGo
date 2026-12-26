@@ -498,8 +498,14 @@ func TestCodeStudioLateRunListBrowser(t *testing.T) {
 			const got={seen:[...new Set(seen)],active:csInner('activeRuns')().length};
 			for(const run of csInner('activeRuns')())await csInner('stopRun')(run.id);
 			await lab.wait('the end',()=>!csInner('activeRuns')().length);
-			for(const run of csInner('studioRuns')())await csInner('forgetRun')(run.id);
-			return {ok:got.seen.join()==='running'&&got.active===others+1&&list.length>0,others,...got};
+			// An answer from before that still has them, and it brings none of them back.
+			const old=JSON.parse(JSON.stringify(csInner('studioRuns')()));
+			for(const run of old)await csInner('forgetRun')(run.id);
+			window.fetch=async(url,options={})=>/\/api\/code-studio\/runs$/.test(String(url))&&(options.method||'GET')==='GET'?new Response(JSON.stringify({runs:old}),{status:200,headers:{'Content-Type':'application/json'}}):real(url,options);
+			await csInner('refreshRuns')();
+			window.fetch=real;
+			const back=csInner('studioRuns')().length;
+			return {ok:got.seen.join()==='running'&&got.active===others+1&&list.length>0&&back===0,others,back,...got};
 		}`)
 	}
 	d.step("no browser errors", `()=>({ok:window.fixtureErrors.length===0,errors:window.fixtureErrors})`)

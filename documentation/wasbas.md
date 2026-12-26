@@ -6,11 +6,39 @@ WasBas compiles a BASIC dialect to WebAssembly with garbage-collected types (Was
 
 In the AuraGo IDE, choose **Create with agent** on the welcome screen, in the project sidebar or through the command palette (Ctrl+Shift+P). This requires administrator access, a writable desktop and a configured model. Describe what the program should do, including its inputs and expected results. For example, try “Make a multiplication quiz with five questions, a running score and a restart button.”
 
-Select **Generate program**. The configured model receives your description. Omit credentials and private information. The agent has no tools or access to the open project or private chat. AuraGo compiles the returned BASIC in memory. If compilation fails, it can send the generated draft and compiler diagnostics back for one correction. Both generations can incur charges. Cancelling stops further work but a provider may already have processed a request.
+Leave the provider on **Default** to use the configured route. To pin a provider for this program, select a configured chat provider. Choose a suggested chat model or enter a model ID supported by that provider. Turning off catalog suggestions leaves configured profiles and custom model IDs available. The selection applies to the whole request, including any correction. It leaves the global configuration unchanged.
 
-Review the source of `src/main.bas` before choosing **Open in editor**. Compilation checks the syntax and build, but cannot verify that the program is correct or safe. The dialog flags compiler imports for host services, storage, network access, speech synthesis and microphone input. Acknowledge these only after checking the code. This does not grant any runtime permissions.
+Select **Generate program**. The dialog closes and `src/main.bas` opens in a read-only editor. The timer shows elapsed time. The status distinguishes waiting for the model, receiving output before the first BASIC line, writing code, searching for assets and checking the program. Private reasoning stays hidden. Scroll up to read earlier lines. Cancel to return to the previous project.
+
+The selected model receives your description. Omit credentials and private information. Choose the options independently before submitting. Both start off and take priority over conflicting instructions in the description.
+
+- **Create a GUI application** requires a WasBas form with event handling. Leave it off for console programs or graphics without forms.
+- **Use Game Maker assets** requires a catalog search and the use of at least one matching asset. The model can request up to six searches in one batch. The project includes the referenced files and license notices. Without a match, change the description or clear this option. It is unavailable when Game Maker is disabled.
+
+The agent works on a new in-memory project. It can list, read, write, copy, move and delete BASIC modules, make exact or line-based corrections and check the project with the compiler. It can edit up to 16 files under `src/` with a combined size of 128 KiB. It cannot access the current project, other files, private chat or general agent tools. The preview shows updated files as they arrive. If review is needed, use the file selector to inspect each module.
+
+On large routes, a call can use up to 65,536 output tokens including reasoning. Provider limits still apply. The IDE allows five minutes per call and extends this to at most 20 minutes while the model produces output at a sustained rate. The whole request is limited to 30 minutes. A stalled stream can time out sooner.
+
+AuraGo compiles the complete project and checks both choices before opening it. One automatic correction can use the submitted files and diagnostics. An output cutoff clears the preview and requests a shorter program. Asset search, file edits, compiler checks and corrections share a limit of eight billable model calls per request. Cancelling stops further work but a provider may already have processed a request.
+
+If generation fails, the dialog reopens with your description. For an output limit, request a smaller program or select a model with a higher output limit in the dialog. For a context limit, shorten the description or select a model with a larger context window.
+
+A successful build opens for editing automatically when the project is unchanged and no review is pending. With unsaved work or sensitive calls, review the file and choose **Open in editor**. Check any flagged host services, storage, network access, speech synthesis, camera or microphone calls before acknowledging them. Acknowledgement grants no runtime permissions. A successful build alone cannot verify that a program is correct or safe.
 
 The IDE asks before discarding unsaved changes. The new program opens as an editable, unsaved preview. Use **Run** to start it and **Ctrl+S** to save it under a new project name. Generation is available inside AuraGo only. Exported programs do not include the generator.
+
+## Insert a Game Maker asset
+
+Open a client BASIC file in a project or preview and choose **Insert asset** beside the editor tabs. Server modules cannot use these loaders. Search by name, pack, action or direction.
+
+- **2D** offers single images and actions like `boar hit up-right`. Preview the actual sequence. For an animated strip, put the suggested `Update(DeltaTime())` and `Draw()` calls in the game loop before `Flip`.
+- **Sprite sheets** offers all 22 fixed grids. Try `ranger_idle` and choose an animation. WasBas inserts its exact cell sequence, including held poses. Use `SpriteSheet.Define` or `Sequence` for additional actions on the same grid. See [Images and sprites](wasbas-manual/en/26-images.md).
+- **3D** offers static models like `airliner` and animated models like `diver swim`. Select a named action or leave playback off. Shared humanoid tracks are embedded in the project's GLB. Call `RenderWorld` with your camera, then `Flip` each frame. See [Model clips](wasbas-manual/en/42-3d-look.md).
+- **Sound** lets you listen before inserting an effect. Try `forest`.
+
+WasBas copies the PNG, GLB or WAV and its pack license into `assets/`. The editor inserts a working `LoadImage`, `LoadMesh` or `LoadSound` assignment with a comment naming the asset and pack. Multi-frame images also get `SetFrames`. WasBas keeps `Option` and `Import` lines first. With the cursor inside a generated form, the loader goes above the form so the designer can still edit it. Repeated insertions reuse identical files and give each handle a distinct name. Changed files are protected. Undo removes the inserted code and leaves the files available to other code.
+
+Generated programs bring along the assets they reference from the search. An unsaved preview keeps these files and any manual additions in memory. Save the preview to write them to the new project. Export or install directly from either a preview or a saved project. Imported assets and license notices stay selected automatically. A missing referenced catalog file or pack license blocks export. Commented examples do not require assets. If an import is interrupted after the license is saved, repeat the import to reuse it. The player reads the packaged files offline without Game Maker. The export limits are 16 MiB per file and 64 MiB total.
 
 ## Install on the virtual desktop
 
@@ -71,7 +99,7 @@ See the handbook's **Using HTTP, WebSockets and structured data** section and re
 See [Images and sprites](wasbas-manual/en/26-images.md) for the API, runnable examples and collision rules.
 Koi Garden (38) animates a school of fish along a Bézier route. Prism Pass (39) compares hulls with opaque pixels and uses simulation substeps. Silk Sky (40) joins deformed strips and combines steering, tweens and bumps.
 
-The compiler includes `sprites.bas` when a program names `Sprite2D` or `SpritePath`. The interpreter and Wasm share the same BASIC implementation. The host supplies frame dimensions, frame count and `DrawSpriteQuad` through `wb_gfx` rows 241–244. The renderer and masks split each frame along its top-left to bottom-right diagonal. Object-to-object contact requires positive overlap area. Check fast objects at intermediate poses.
+The compiler includes `sprites.bas` when a program names `SpriteSheet`, `Sprite2D` or `SpritePath`. The interpreter and Wasm share the same BASIC implementation. The host supplies frame dimensions, frame count and `DrawSpriteQuad` through `wb_gfx` rows 241–244. The renderer and masks split each frame along its top-left to bottom-right diagonal. Object-to-object contact requires positive overlap area. Check fast objects at intermediate poses.
 
 ## Synthesizer, scores, game sounds and speech
 
@@ -205,7 +233,7 @@ Open a `.bas` file to get diagnostics, completion, hover, go to definition, find
   - `Build(profile)` runs L2, emits the module, validates it with `internal/wasbas/wasm` and checks its size.
   - Lower verifies L0 before returning, the optimizer checks L1 during its passes, and Resume verifies L2 before emission.
 - Limits and internal errors:
-  - every call is bounded by `compiler.Deadline` (5 s, WB5006);
+  - every call is bounded by `compiler.Deadline` (5 s, WB5006) for up to 128 KiB of source; each further 64 KiB adds 5 s, up to `compiler.MaxDeadline` (45 s);
   - a module larger than `compiler.MaxWasmBytes` (32 MiB) is WB5007;
   - a call that waits for a free compile slot and whose context ends first is WB5008 (the compiler is busy);
   - a panic in any stage is WB9001, an IR verifier failure WB9002, a module the validator rejects WB9003. Callers never see a panic.
@@ -429,13 +457,13 @@ P4a adds the modern language: classes, interfaces, enums, lambdas, generics, the
     - Those statements store a pending action, which the end of the `Finally` dispatches.
     - `$wb_exc` stays clear while a `Finally` runs.
   - **Uncatchable.** Stack overflow (28), out of memory (7), `Stop`, `End`, input exhaustion, the step, time and frame limits, and traps stay fatal and skip `Finally`.
-- **Prelude.** `internal/wasbas/prelude` embeds `exceptions` (`Exception`, `RuntimeError`), `collections` (`List`, `Map`, `Set`, `Queue`, `Stack`), `vec` (`Vec2`, `Vec3`), the QB modules, `sprites` (`Sprite2D`, `SpritePath`), `g3d`, `threads`, `media`, `ai`, `llm` and `particles` (the 28 procedures of the 2D particle engine, `CreateParticles` to `FreeParticleZone`).
+- **Prelude.** `internal/wasbas/prelude` embeds `exceptions` (`Exception`, `RuntimeError`), `collections` (`List`, `Map`, `Set`, `Queue`, `Stack`), `vec` (`Vec2`, `Vec3`), the QB modules, `sprites` (`Sprite2D`, `SpritePath`), `g3d`, `threads`, `media`, `ai`, `llm`, `effects` and `particles` (the 28 procedures of the 2D particle engine, `CreateParticles` to `FreeParticleZone`).
   - **Inclusion.** A module takes part only when a user module mentions one of its public names, case-insensitively. `exceptions` is also included when a user module contains `Try` or `Throw`. A program that mentions none compiles byte for byte as before.
   - **Names.** The module key is `@prelude/<name>`, the IR prefix `@<name>`, and the source path `@prelude/<name>.bas`.
     - Public prelude names are found after local, module and imported names and before builtins; a user declaration with the same name wins.
     - Names starting with `__` are reserved.
   - **Index and errors.** Prelude declarations never appear in the symbol index. A runtime error raised in prelude code reports the prelude statement (`@prelude/collections.bas`), except in the modules flagged `CallerLines`.
-  - **CallerLines.** `prelude.Module.CallerLines` is set for `threads` and `particles`.
+  - **CallerLines.** `prelude.Module.CallerLines` is set for `threads`, `effects` and `particles`.
     - Every call from user code into such a module stores the statement id of the call in the global `$pre_ustmt`. Calls inside the module leave the global alone.
     - Inside the module, `stmtVal()` returns that global instead of the prelude statement. So every error raised there reports the user's calling statement, in `RuntimeError.Line` and `.File` and in the error report of a run. That covers `__Raise`, subscript and overflow checks, and the `Stmt` arguments of builtins and host rows such as `FrameCount` and `wb_gfx.draw_particle`.
     - Statement marks and debugger lines keep the prelude statements; only error values change. The global replaces the threads-only `$par_ustmt`.
@@ -600,6 +628,15 @@ P4c adds QBasic's graphics, sound and file statements to QB files. For programme
   - 56, Nightwire (`nightwire`) interviews three witnesses at a rainy station. BASIC owns the timetable and checks the chosen route.
   - 57, Wildtype (`wildtype`) asks for a JSON field note and draws a flower from validated text and a bounded seed.
   - 58, Puppet Studio (`puppets`) is a toy theatre in which a marionette tells a short tale in five languages with `Narrate`, `NarrationLevel` and `SpeechSound`. Keys 1 to 5 change the language, V the voice and Space tells the tale again. Without the speech model it runs as a silent rehearsal with subtitles.
+  - 61, Iron Flood (`eisenflut`, German title Eisenflut) is a complete third-person 3D game in English and German: a hover tank against a machine swarm in six missions over eroded desert, ice and volcano fields, with bosses up to a colossus as tall as a tower block, a workshop with six upgrades, medals, a save game, options and gamepad support.
+    - It ships no picture, model or sound file. Rain erosion shapes each field on all processor cores during the briefing. Models, textures, music and effects are built in code, and the music follows the fight.
+    - Every drone flies by its own rules (up to 18,000). The legs of the walkers find the ground with inverse kinematics, and craters stay in the land.
+    - Tab opens the engine room: units, cores and milliseconds per system. There C switches between one core and all, and N doubles the swarm.
+    - Keys: W, A, S, D drive, Shift boosts, Space jumps, the left button fires the gun, E or the right button the cannon, Q or the middle button marks targets for missiles, F fires the nova, Esc pauses and M switches the music.
+  - 62, Lightworks 2D (`lightworks`) lets you preview 30 effects, replay a burst and change size, tint and density.
+  - 63, Aether 3D (`aether`) presents 30 effects on an illuminated stage. Drag to orbit and press Space to freeze the animation.
+  - 64, Ember Ward (`emberward`) is a 2D arena game. Hold the pointer to aim and shoot or use Left, Right and Z. Defend the core through three waves. Tap it or press Space to release a charged nova.
+  - 65, Rift Rush (`riftrush`) is a 3D three-lane flight game. Touch a lane or use the arrow keys to collect cyan rings and dodge red cores. Press Space or touch the top bar to spend three energy cells on a shield. Survive 32 gates. In both games P pauses and Enter resumes or restarts after the result.
 - **Known limits.**
   - **Lost changes.** Up to 500 ms of the last changes are lost when the runner page is replaced during a run: Stop of a release loop that never yields, closing the window, or a new run.
   - **Lone surrogates** become U+FFFD on the server.
@@ -637,7 +674,7 @@ P6 adds a 3D world, rigid-body physics and sounds that come from a place in that
   - `wb_g3d` needs `three-core.iife.js`, `gfx3d-scene.js` and `gfx3d.js`. The real runtime adds `three-loaders.iife.js`, `gfx3d-render.js`, `gfx3d-assets.js` and `gfx3d-fx.js`.
   - `wb_phys` needs `wb_g3d` and `physics.js`. The real runtime adds `rapier.iife.js`, and `R.initVendor()` awaits Rapier's `init()`.
   - The runner adds the files as scripts from `/js/vendor/wasbas/` and `/js/wasbas/runtime/` and shows the state `loading` while they load. Node (`scripts/wasbas/node-host.mjs`) loads them with `vm`.
-- **Vendor bundles** (`ui/js/vendor/wasbas/`). `scripts/build-wasbas-vendor.mjs` builds them with esbuild 0.28.2 from three 0.187.0 and `@dimforge/rapier3d-compat` 0.21.0. It refuses any other installed version; `npm ci` restores the pins.
+- **Vendor bundles** (`ui/js/vendor/wasbas/`). `scripts/build-wasbas-vendor.mjs` builds them with esbuild 0.28.2 from three 0.188.0 and `@dimforge/rapier3d-compat` 0.21.0. It refuses any other installed version; `npm ci` restores the pins.
   - `three-core.iife.js` (global `WasBasThree`): three plus `Sky`, `OutputShader`, `UnrealBloomPass` and `FullScreenQuad`.
   - `three-loaders.iife.js` (global `WasBasThreeLoaders`): `GLTFLoader`, `MeshoptDecoder`, `OBJLoader`, `MTLLoader` and `STLLoader`. They are built against the global three, so a page holds one copy of three. P6 reads no MTL file yet.
   - `rapier.iife.js` (global `WasBasRapier`): Rapier with its wasm embedded as base64, so it needs no fetch.
@@ -775,6 +812,14 @@ The microphone and the camera use the host modules `wb_mic` and `wb_cam`. Their 
   - reads `&H`, `&O` and `&B` literals, a sign, digits, a fraction and an `e`/`E`/`d`/`D` exponent;
   - ignores everything after the number. More than six exponent digits saturate to 999999.
 - Cross-check: `wasbas-dev numcorpus` writes 10,500 doubles, 8,400 singles and 2,100 `Val` inputs (fixed edge cases plus seeded random values, seed 1). `npm run test:wasbas` compares every entry with the JS functions bit for bit, at least 21,000 values per run.
+
+### Built-in effects (wb_fx.stamp)
+
+In an editable client BASIC file, put the cursor on a line inside the frame loop. Open **Effect editor** beside **Insert asset**, choose 2D or 3D, then choose a thumbnail or use the compact selector. The scene runs a separate BASIC preview at 640 × 360. Use the sliders or enter numbers, and enable the custom tint to replace the preset palette. Drag **Time** to sample a still frame. **Live** restores the automatic clock (age -1). **Insert command** writes the displayed line as one editor change. Place 2D calls before `Flip` and 3D calls before `RenderWorld` with a camera facing the effect. The preview does not load the project's camera, assets or saved data.
+
+Use `Effect2D "fire", x, y` in the frame loop or `Effect3D "spellcast", x, y, z` before `RenderWorld`. Both accept optional size, age in seconds, tint, particle density, playback speed, rotation in degrees, opacity and seed. Pass time since impact as age for a single burst. The default clock loops. `EffectName2D(i)` and `EffectName3D(i)` enumerate the two catalogues from 1 to 30. The [handbook reference](wasbas-manual/en/ref/e.md) lists the names, units and limits.
+
+The on-demand prelude computes trajectories, seeded variations, timing, colours and placement in the generated Wasm. Row 369 passes individual instances to `effects.js`. WebGL2 shades a batch of screen quads or depth-tested world billboards, horizontal and vertical sheets and sphere shells. The 2D Canvas fallback draws simpler vector shapes. RenderWorld consumes up to 8,192 queued 3D instances, and ClearWorld discards them. Effects share neither persistent handles nor the application's random stream.
 
 ### 2D particles (wb_gfx.draw_particle)
 
@@ -1118,9 +1163,9 @@ give `failed`. The files are cached in CacheStorage under `wasbas-speech-v1`, ke
 checked again. The routes need an administrator. The engine variant is `relaxed` when the browser validates the
 Relaxed SIMD probe, `plain` when it supports SIMD, and `unsupported` otherwise.
 
-**Engine and pins.** The engine is built from the crate `tools/wasbas-speech/` (gradium-ai/xn-ptts v0.10.0) with
-`npm run build:wasbas-speech`. The two WebAssembly files `wasbas-speech.wasm` (3,934,422 bytes) and
-`wasbas-speech-relaxed.wasm` (3,955,152 bytes) are pinned in `internal/wasbas/speech/catalog.go`. The pins are
+**Engine and pins.** The engine is built from the crate `tools/wasbas-speech/` (gradium-ai/xn-ptts v0.10.2) with
+`npm run build:wasbas-speech`. The two WebAssembly files `wasbas-speech.wasm` (3,998,643 bytes) and
+`wasbas-speech-relaxed.wasm` (4,019,373 bytes) are pinned in `internal/wasbas/speech/catalog.go`. The pins are
 mirrored in `scripts/build-wasbas-vendor.mjs`, and `mirror_test.go` compares them. The Go provider runs only on amd64
 and arm64, and the engine reads the model weights from the files as the load proceeds (`ReadAt`).
 

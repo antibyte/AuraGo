@@ -1,0 +1,59 @@
+{
+  "pinout": "ina219",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 5,
+        "data": 1,
+        "power": 1,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "A1",
+          "type": "signal",
+          "ref": "Texas Instruments INA219, Pin Configuration and Functions, D package"
+        },
+        {
+          "number": "2",
+          "name": "A0",
+          "type": "signal",
+          "ref": "Texas Instruments INA219, Pin Configuration and Functions, D package"
+        },
+        {
+          "number": "4",
+          "name": "SCL",
+          "type": "signal",
+          "ref": "Texas Instruments INA219, Pin Configuration and Functions, D package"
+        },
+        {
+          "number": "7",
+          "name": "IN-",
+          "type": "signal",
+          "ref": "Texas Instruments INA219, Pin Configuration and Functions, D package"
+        },
+        {
+          "number": "8",
+          "name": "IN+",
+          "type": "signal",
+          "ref": "Texas Instruments INA219, Pin Configuration and Functions, D package"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Power monitor",
+          "ref": "Texas Instruments INA219, Pin Configuration and Functions, D package"
+        },
+        {
+          "param": "interface",
+          "text": "I²C / SMBus",
+          "ref": "Texas Instruments INA219, Pin Configuration and Functions, D package"
+        }
+      ]
+    }
+  ]
+}

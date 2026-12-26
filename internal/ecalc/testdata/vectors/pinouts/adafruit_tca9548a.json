@@ -1,0 +1,59 @@
+{
+  "pinout": "adafruit_tca9548a",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "ground": 1,
+        "data": 9,
+        "signal": 13
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VIN",
+          "type": "power",
+          "ref": "Adafruit TCA9548A, EAGLE board layout and signal assignments"
+        },
+        {
+          "number": "2",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Adafruit TCA9548A, EAGLE board layout and signal assignments"
+        },
+        {
+          "number": "12",
+          "name": "SC1",
+          "type": "signal",
+          "ref": "Adafruit TCA9548A, EAGLE board layout and signal assignments"
+        },
+        {
+          "number": "23",
+          "name": "SC2",
+          "type": "signal",
+          "ref": "Adafruit TCA9548A, EAGLE board layout and signal assignments"
+        },
+        {
+          "number": "24",
+          "name": "SD2",
+          "type": "data",
+          "ref": "Adafruit TCA9548A, EAGLE board layout and signal assignments"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "8-channel multiplexer",
+          "ref": "Adafruit TCA9548A, EAGLE board layout and signal assignments"
+        },
+        {
+          "param": "interface",
+          "text": "I²C",
+          "ref": "Adafruit TCA9548A, EAGLE board layout and signal assignments"
+        }
+      ]
+    }
+  ]
+}

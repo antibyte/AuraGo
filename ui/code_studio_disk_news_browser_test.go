@@ -151,6 +151,19 @@ func TestCodeStudioOneRequestForAChangeBrowser(t *testing.T) {
         return {ok:result.most===1&&result.count('GET git/status')===1,result};
     }`)
 
+	step("a command in a terminal, and one that only looks", `async()=>{
+        const depot=csState().openTabs.find(tab=>tab.path.endsWith('/depot.go')), {files}=lab.trees.local;
+        const ended=command=>csInner('emit')('run-exit',{session:csState().terminalSessions[0],command});
+        // Git and the tasks each have a list of the repositories, and a command can have made one.
+        const written=await lab.asked(async()=>{
+            files.set('/workspace/internal/store/depot.go','from the terminal\n');files.set('/workspace/docs/made.md','# Made\n');
+            ended('make');
+            await lab.wait('what the command has written',()=>depot.view.state.doc.toString()==='from the terminal\n'&&lab.row('docs/made.md'));
+        });
+        const looked=await lab.asked(async()=>ended('ls -la'));
+        return {ok:written.twice.every(([name])=>name==='GET git/repositories')&&written.count('GET git/status')===1&&!looked.count('GET file')&&looked.most<=1,written,looked};
+    }`)
+
 	step("a second window on the same workspace follows, and asks once itself", `async()=>{
         const first=csState();
         codeStudioTest.openApp('code-studio',{forceNew:true});

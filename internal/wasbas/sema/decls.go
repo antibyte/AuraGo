@@ -32,8 +32,9 @@ func (c *checker) declStmt(s ast.Stmt) bool {
 	return true
 }
 
-// collectData builds the program-wide DATA table in source order and maps every
-// label to the first DATA index at or after it.
+// collectData appends the DATA items of one file to the program-wide table, in
+// source order, and maps every label to the first DATA index at or after it. The
+// entry file comes first, so that Restore without a label starts at its first item.
 func (c *checker) collectData(f *ast.File) {
 	ast.Inspect(f, func(n ast.Node) bool {
 		switch n := n.(type) {

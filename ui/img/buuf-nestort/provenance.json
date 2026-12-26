@@ -167,6 +167,48 @@
       }
     ]
   },
+  "img/buuf-nestort/actions/dark/flask.svg": {
+    "authors": [
+      "AuraGo contributors"
+    ],
+    "license": "MIT",
+    "sha256": "5932b68b06b1be432447d3cc0a442dfbbbb075355398973ac9882f931475a7e9",
+    "uses": [
+      {
+        "changes": [
+          "Original AuraGo supplement; no upstream artwork used"
+        ],
+        "key": "flask",
+        "requested_source": null,
+        "resolved_links": [],
+        "role": "actions",
+        "source": "AuraGo original: flask",
+        "source_sha256": "08d7371d87bcc44b209c4f3e401287a0432d4b35fe68801e0be58e20817928de",
+        "variant": "dark"
+      }
+    ]
+  },
+  "img/buuf-nestort/actions/dark/flip.svg": {
+    "authors": [
+      "AuraGo contributors"
+    ],
+    "license": "MIT",
+    "sha256": "526ed2a087b59b6f1cd3de20585939de3ef04e2e4622550859474916e59e0d04",
+    "uses": [
+      {
+        "changes": [
+          "Original AuraGo supplement; no upstream artwork used"
+        ],
+        "key": "flip",
+        "requested_source": null,
+        "resolved_links": [],
+        "role": "actions",
+        "source": "AuraGo original: flip",
+        "source_sha256": "736e00ea87294b65dd8701cc73a34cea9524a141a6f68936befe42ae56fc9dd9",
+        "variant": "dark"
+      }
+    ]
+  },
   "img/buuf-nestort/actions/dark/format-bold.svg": {
     "authors": [
       "AuraGo contributors"
@@ -314,6 +356,27 @@
       }
     ]
   },
+  "img/buuf-nestort/actions/dark/history.svg": {
+    "authors": [
+      "AuraGo contributors"
+    ],
+    "license": "MIT",
+    "sha256": "925d1e670295604699ae2bdfa4a85a22c0ebef76b9d46eeb71dba9e1f08ad12d",
+    "uses": [
+      {
+        "changes": [
+          "Original AuraGo supplement; no upstream artwork used"
+        ],
+        "key": "history",
+        "requested_source": null,
+        "resolved_links": [],
+        "role": "actions",
+        "source": "AuraGo original: history",
+        "source_sha256": "5df737521d03cd2cfa0b59e018eef187b655f7ef5439eb634aabf8fa9ffe2061",
+        "variant": "dark"
+      }
+    ]
+  },
   "img/buuf-nestort/actions/dark/mesh.svg": {
     "authors": [
       "AuraGo contributors"
@@ -356,6 +419,27 @@
       }
     ]
   },
+  "img/buuf-nestort/actions/dark/next.svg": {
+    "authors": [
+      "AuraGo contributors"
+    ],
+    "license": "MIT",
+    "sha256": "2effb0aa2d7a15a7b263294eab1f78e9075b36bea07eba14d9a3f32ce275334c",
+    "uses": [
+      {
+        "changes": [
+          "Original AuraGo supplement; no upstream artwork used"
+        ],
+        "key": "next",
+        "requested_source": null,
+        "resolved_links": [],
+        "role": "actions",
+        "source": "AuraGo original: next",
+        "source_sha256": "d84c7707d3dfa420d6267230f3563906d941a244499d4dc6f4539dee52418e9d",
+        "variant": "dark"
+      }
+    ]
+  },
   "img/buuf-nestort/actions/dark/package.svg": {
     "authors": [
       "AuraGo contributors"
@@ -373,6 +457,27 @@
         "role": "actions",
         "source": "AuraGo original: package",
         "source_sha256": "a9d9989485eb25b08945299e386ceb079e3db1bd523cd725fb793c8cabb78d3b",
+        "variant": "dark"
+      }
+    ]
+  },
+  "img/buuf-nestort/actions/dark/previous.svg": {
+    "authors": [
+      "AuraGo contributors"
+    ],
+    "license": "MIT",
+    "sha256": "ab813e97cd023dfec73e61516fa2bff9654836733922e585775b300a9834ec60",
+    "uses": [
+      {
+        "changes": [
+          "Original AuraGo supplement; no upstream artwork used"
+        ],
+        "key": "previous",
+        "requested_source": null,
+        "resolved_links": [],
+        "role": "actions",
+        "source": "AuraGo original: previous",
+        "source_sha256": "476feeced2e698250c494cf8fbf1a28c76249da5220f11d37eb7ddadf50a2b64",
         "variant": "dark"
       }
     ]
@@ -415,6 +520,48 @@
         "role": "actions",
         "source": "AuraGo original: radio",
         "source_sha256": "bd42589313093ef56c03a5e74756444909ca56af8cfa4d229f3dc9e605ceaba5",
+        "variant": "dark"
+      }
+    ]
+  },
+  "img/buuf-nestort/actions/dark/repeat.svg": {
+    "authors": [
+      "AuraGo contributors"
+    ],
+    "license": "MIT",
+    "sha256": "5acce30caf62bb4f6aa79af3a43207fef9d543527c1691b07944ac4670fa8b44",
+    "uses": [
+      {
+        "changes": [
+          "Original AuraGo supplement; no upstream artwork used"
+        ],
+        "key": "repeat",
+        "requested_source": null,
+        "resolved_links": [],
+        "role": "actions",
+        "source": "AuraGo original: repeat",
+        "source_sha256": "22c5465a8f743d5518ae1aacb74d2333d77a512d7e8dee75280228c331606ef0",
+        "variant": "dark"
+      }
+    ]
+  },
+  "img/buuf-nestort/actions/dark/shuffle.svg": {
+    "authors": [
+      "AuraGo contributors"
+    ],
+    "license": "MIT",
+    "sha256": "7ae1b7cfbb27466dde66c0401a75d956bf3555f58743d41c069e932f16ab1b94",
+    "uses": [
+      {
+        "changes": [
+          "Original AuraGo supplement; no upstream artwork used"
+        ],
+        "key": "shuffle",
+        "requested_source": null,
+        "resolved_links": [],
+        "role": "actions",
+        "source": "AuraGo original: shuffle",
+        "source_sha256": "4780bc355b0d3fdc6cca423fc325ce3516c43a9fc7ee2503828af802fd62a06e",
         "variant": "dark"
       }
     ]
@@ -998,6 +1145,48 @@
       }
     ]
   },
+  "img/buuf-nestort/actions/light/flask.svg": {
+    "authors": [
+      "AuraGo contributors"
+    ],
+    "license": "MIT",
+    "sha256": "7bc593e589bf63466d413ebac93591c3f7b45b2bab2eeb965a2f3ea13baacce8",
+    "uses": [
+      {
+        "changes": [
+          "Original AuraGo supplement; no upstream artwork used"
+        ],
+        "key": "flask",
+        "requested_source": null,
+        "resolved_links": [],
+        "role": "actions",
+        "source": "AuraGo original: flask",
+        "source_sha256": "08d7371d87bcc44b209c4f3e401287a0432d4b35fe68801e0be58e20817928de",
+        "variant": "light"
+      }
+    ]
+  },
+  "img/buuf-nestort/actions/light/flip.svg": {
+    "authors": [
+      "AuraGo contributors"
+    ],
+    "license": "MIT",
+    "sha256": "bb6b0b9e27e57ec1b3b7958ab466ab8384349fca91efeaf73eee6cf96f6d114e",
+    "uses": [
+      {
+        "changes": [
+          "Original AuraGo supplement; no upstream artwork used"
+        ],
+        "key": "flip",
+        "requested_source": null,
+        "resolved_links": [],
+        "role": "actions",
+        "source": "AuraGo original: flip",
+        "source_sha256": "736e00ea87294b65dd8701cc73a34cea9524a141a6f68936befe42ae56fc9dd9",
+        "variant": "light"
+      }
+    ]
+  },
   "img/buuf-nestort/actions/light/format-bold.svg": {
     "authors": [
       "AuraGo contributors"
@@ -1238,6 +1427,27 @@
         "source": "actions/help-contents.png",
         "source_sha256": "6122e8770763a1a6046942b814b868cfb12868b68372107ba6709192c44877b3",
         "variant": "dark"
+      }
+    ]
+  },
+  "img/buuf-nestort/actions/light/history.svg": {
+    "authors": [
+      "AuraGo contributors"
+    ],
+    "license": "MIT",
+    "sha256": "ec28831c6755671d3b3f56b72e11c458e9c1122208746c5bd49dcacc7f153c5e",
+    "uses": [
+      {
+        "changes": [
+          "Original AuraGo supplement; no upstream artwork used"
+        ],
+        "key": "history",
+        "requested_source": null,
+        "resolved_links": [],
+        "role": "actions",
+        "source": "AuraGo original: history",
+        "source_sha256": "5df737521d03cd2cfa0b59e018eef187b655f7ef5439eb634aabf8fa9ffe2061",
+        "variant": "light"
       }
     ]
   },
@@ -1515,6 +1725,27 @@
       }
     ]
   },
+  "img/buuf-nestort/actions/light/next.svg": {
+    "authors": [
+      "AuraGo contributors"
+    ],
+    "license": "MIT",
+    "sha256": "c5fbfca908173bbbbc874494b0e66b2897be41882ffcfc115d03f9e1dd6cec38",
+    "uses": [
+      {
+        "changes": [
+          "Original AuraGo supplement; no upstream artwork used"
+        ],
+        "key": "next",
+        "requested_source": null,
+        "resolved_links": [],
+        "role": "actions",
+        "source": "AuraGo original: next",
+        "source_sha256": "d84c7707d3dfa420d6267230f3563906d941a244499d4dc6f4539dee52418e9d",
+        "variant": "light"
+      }
+    ]
+  },
   "img/buuf-nestort/actions/light/package.svg": {
     "authors": [
       "AuraGo contributors"
@@ -1700,6 +1931,27 @@
       }
     ]
   },
+  "img/buuf-nestort/actions/light/previous.svg": {
+    "authors": [
+      "AuraGo contributors"
+    ],
+    "license": "MIT",
+    "sha256": "39e7f8e79680ca6dafe763a3615ebaa5f21285e96c7e422f4b4d7575fd7f7387",
+    "uses": [
+      {
+        "changes": [
+          "Original AuraGo supplement; no upstream artwork used"
+        ],
+        "key": "previous",
+        "requested_source": null,
+        "resolved_links": [],
+        "role": "actions",
+        "source": "AuraGo original: previous",
+        "source_sha256": "476feeced2e698250c494cf8fbf1a28c76249da5220f11d37eb7ddadf50a2b64",
+        "variant": "light"
+      }
+    ]
+  },
   "img/buuf-nestort/actions/light/printer.png": {
     "authors": [
       "Paul Davey (Mattahan)",
@@ -1770,6 +2022,27 @@
         "role": "actions",
         "source": "AuraGo original: radio",
         "source_sha256": "bd42589313093ef56c03a5e74756444909ca56af8cfa4d229f3dc9e605ceaba5",
+        "variant": "light"
+      }
+    ]
+  },
+  "img/buuf-nestort/actions/light/repeat.svg": {
+    "authors": [
+      "AuraGo contributors"
+    ],
+    "license": "MIT",
+    "sha256": "e8264be6b3d283292a555f4c217334229b08b5bc0f21f2f0a52960780ad34abd",
+    "uses": [
+      {
+        "changes": [
+          "Original AuraGo supplement; no upstream artwork used"
+        ],
+        "key": "repeat",
+        "requested_source": null,
+        "resolved_links": [],
+        "role": "actions",
+        "source": "AuraGo original: repeat",
+        "source_sha256": "22c5465a8f743d5518ae1aacb74d2333d77a512d7e8dee75280228c331606ef0",
         "variant": "light"
       }
     ]
@@ -1887,6 +2160,27 @@
         "source": "status/security-high.png",
         "source_sha256": "0b98911ed8cad10bff03dc28a1b085b2fc89c6db64010857155c165381a3bcf3",
         "variant": "dark"
+      }
+    ]
+  },
+  "img/buuf-nestort/actions/light/shuffle.svg": {
+    "authors": [
+      "AuraGo contributors"
+    ],
+    "license": "MIT",
+    "sha256": "53972f8ad4d7af14dac6cadd8bb1fdcbbc099d39276067a69175bacbea6baa1e",
+    "uses": [
+      {
+        "changes": [
+          "Original AuraGo supplement; no upstream artwork used"
+        ],
+        "key": "shuffle",
+        "requested_source": null,
+        "resolved_links": [],
+        "role": "actions",
+        "source": "AuraGo original: shuffle",
+        "source_sha256": "4780bc355b0d3fdc6cca423fc325ce3516c43a9fc7ee2503828af802fd62a06e",
+        "variant": "light"
       }
     ]
   },
@@ -4273,6 +4567,27 @@
         "role": "icons",
         "source": "apps/addressbook.png",
         "source_sha256": "3f7d39d0aaf7cadc87e46bc3295727277356ef286928d04f211e7d9a78b5e11a",
+        "variant": ""
+      }
+    ]
+  },
+  "img/buuf-nestort/icons/fritz-deluxe.svg": {
+    "authors": [
+      "AuraGo contributors"
+    ],
+    "license": "MIT",
+    "sha256": "14522b7a30d687c03c6743a03e078e962b9adeecd71421ea83708f130e21b9c6",
+    "uses": [
+      {
+        "changes": [
+          "Original AuraGo supplement; no upstream artwork used"
+        ],
+        "key": "fritz-deluxe",
+        "requested_source": null,
+        "resolved_links": [],
+        "role": "icons",
+        "source": "AuraGo original: router",
+        "source_sha256": "68b400bfc77d56f0f3d99b1aa5792973dd2ef0c6c8a5bd86b5c52a8960059935",
         "variant": ""
       }
     ]

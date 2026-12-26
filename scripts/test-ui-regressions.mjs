@@ -630,15 +630,18 @@ async function testGameMakerSpriteBrowserOwnsSelectionAndCleanup() {
   const layer = { querySelector: node };
   node('[data-asset-kind]').value = 'all';
   const selection = {};
-  let finishCatalog, finishDetail, requestSignal, starts = 0;
+  let finishCatalog, finishDetail, requestSignal, detailSignal, starts = 0;
   const state = { context: { t: key => key, esc: String }, selectedAssetPackIDs: [],
     container: { querySelectorAll: () => [selection] }, api: {
       assetPacks(options) { requestSignal = options.signal; return new Promise(resolve => { finishCatalog = resolve; }); },
-      assetPack() { return new Promise(resolve => { finishDetail = resolve; }); },
+      assetPack(id, options) {
+        assert.equal(id, 'space-shooter');
+        detailSignal = options.signal;
+        return new Promise(resolve => { finishDetail = resolve; });
+      },
       assetPackImageURL: id => '/packs/' + id, startJob() { starts++; }
     } };
-  let cleared = 0;
-  const context = { window: {}, AbortController, clearInterval() { cleared++; } };
+  const context = { window: {}, AbortController };
   vm.runInNewContext(read('ui/js/desktop/apps/game-maker-studio-assets.js'), context);
   const assets = context.window.GameMakerStudioAssets;
   assets.show(state, { showModal(_state, _html, mount) { mount(layer); }, modalError() { assert.fail('late request touched closed modal'); } });
@@ -658,10 +661,15 @@ async function testGameMakerSpriteBrowserOwnsSelectionAndCleanup() {
   await Promise.resolve();
   assert.equal(node('[data-asset-detail]').innerHTML, closedHTML);
   assert.equal(requestSignal.aborted, true);
-  assert.ok(cleared > 0);
+  assert.equal(detailSignal.aborted, true, 'closing the browser must abort the pending detail request');
   assert.equal(state.assetBrowserCleanup, null);
   assets.clearSelection(state);
   assert.equal(state.selectedAssetPackIDs.length, 0);
+  const pack = JSON.parse(read('internal/gamemaker/asset_packs/aurago-sounds/manifest.json'));
+  const sounds = pack.assets.slice(0, 41).map(({ id }) => ({ event: 'interact', sound: id }));
+  const snapshot = assets.selectionSnapshot({ selectedPresentation: { sounds: [sounds[0], ...sounds] } });
+  assert.equal(snapshot.presentation.sounds.length, 40);
+  assert.deepEqual(JSON.parse(JSON.stringify(snapshot.presentation.sounds)), sounds.slice(0, 40));
 }
 
 async function testGameMakerDiagnosticsFollowBuildLifetime() {

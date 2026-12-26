@@ -820,6 +820,48 @@
       }
     ]
   },
+  "img/fluent/actions/dark/flask.svg": {
+    "authors": [
+      "AuraGo contributors"
+    ],
+    "license": "MIT",
+    "sha256": "3c7261c1a0ef594746ba461ca368198f9bdac6b4bff6a69b89d5709cdbf497e3",
+    "uses": [
+      {
+        "changes": [
+          "Original AuraGo supplement; no upstream artwork used"
+        ],
+        "key": "flask",
+        "requested_source": null,
+        "resolved_links": [],
+        "role": "actions",
+        "source": "AuraGo original: flask",
+        "source_sha256": "08d7371d87bcc44b209c4f3e401287a0432d4b35fe68801e0be58e20817928de",
+        "variant": "dark"
+      }
+    ]
+  },
+  "img/fluent/actions/dark/flip.svg": {
+    "authors": [
+      "AuraGo contributors"
+    ],
+    "license": "MIT",
+    "sha256": "600a7e5750d1d2937549f596f9d8df93776fbf6d31163986b63acea50e18a31b",
+    "uses": [
+      {
+        "changes": [
+          "Original AuraGo supplement; no upstream artwork used"
+        ],
+        "key": "flip",
+        "requested_source": null,
+        "resolved_links": [],
+        "role": "actions",
+        "source": "AuraGo original: flip",
+        "source_sha256": "736e00ea87294b65dd8701cc73a34cea9524a141a6f68936befe42ae56fc9dd9",
+        "variant": "dark"
+      }
+    ]
+  },
   "img/fluent/actions/dark/folder-plus.svg": {
     "authors": [
       "Vince Liuice",
@@ -1107,6 +1149,27 @@
         "role": "actions",
         "source": "src/16/actions/help-contents.svg",
         "source_sha256": "853ecab824ec4f1acfc37bd8d7790ed947ebd64911ff3a5bb809c26598b4a302",
+        "variant": "dark"
+      }
+    ]
+  },
+  "img/fluent/actions/dark/history.svg": {
+    "authors": [
+      "AuraGo contributors"
+    ],
+    "license": "MIT",
+    "sha256": "dcfa43e06fad31d12d446ece1ea368c83b4c091c5db4f8a8344906e8046fa3ae",
+    "uses": [
+      {
+        "changes": [
+          "Original AuraGo supplement; no upstream artwork used"
+        ],
+        "key": "history",
+        "requested_source": null,
+        "resolved_links": [],
+        "role": "actions",
+        "source": "AuraGo original: history",
+        "source_sha256": "5df737521d03cd2cfa0b59e018eef187b655f7ef5439eb634aabf8fa9ffe2061",
         "variant": "dark"
       }
     ]
@@ -1435,6 +1498,27 @@
       }
     ]
   },
+  "img/fluent/actions/dark/next.svg": {
+    "authors": [
+      "AuraGo contributors"
+    ],
+    "license": "MIT",
+    "sha256": "a6c8bb8a7f1f3a63d7bed80bad72e8d3ced5d7dc5969bc0126a315ceaba14c30",
+    "uses": [
+      {
+        "changes": [
+          "Original AuraGo supplement; no upstream artwork used"
+        ],
+        "key": "next",
+        "requested_source": null,
+        "resolved_links": [],
+        "role": "actions",
+        "source": "AuraGo original: next",
+        "source_sha256": "d84c7707d3dfa420d6267230f3563906d941a244499d4dc6f4539dee52418e9d",
+        "variant": "dark"
+      }
+    ]
+  },
   "img/fluent/actions/dark/package.svg": {
     "authors": [
       "Vince Liuice",
@@ -1573,6 +1657,27 @@
       }
     ]
   },
+  "img/fluent/actions/dark/previous.svg": {
+    "authors": [
+      "AuraGo contributors"
+    ],
+    "license": "MIT",
+    "sha256": "1567bf5585fea33e09367aba43f061fc95b52d7aace260ebaf980635f1e40b41",
+    "uses": [
+      {
+        "changes": [
+          "Original AuraGo supplement; no upstream artwork used"
+        ],
+        "key": "previous",
+        "requested_source": null,
+        "resolved_links": [],
+        "role": "actions",
+        "source": "AuraGo original: previous",
+        "source_sha256": "476feeced2e698250c494cf8fbf1a28c76249da5220f11d37eb7ddadf50a2b64",
+        "variant": "dark"
+      }
+    ]
+  },
   "img/fluent/actions/dark/printer.svg": {
     "authors": [
       "Vince Liuice",
@@ -1686,6 +1791,27 @@
         "role": "actions",
         "source": "src/16/actions/view-refresh.svg",
         "source_sha256": "438ed9ba5e95106b69901566676d0436f01db276fb5d9b82277a048513ed35e1",
+        "variant": "dark"
+      }
+    ]
+  },
+  "img/fluent/actions/dark/repeat.svg": {
+    "authors": [
+      "AuraGo contributors"
+    ],
+    "license": "MIT",
+    "sha256": "2b9a17916af534fe2fd0979b7485f6bd3fda3fbb150b18748d6a448812594332",
+    "uses": [
+      {
+        "changes": [
+          "Original AuraGo supplement; no upstream artwork used"
+        ],
+        "key": "repeat",
+        "requested_source": null,
+        "resolved_links": [],
+        "role": "actions",
+        "source": "AuraGo original: repeat",
+        "source_sha256": "22c5465a8f743d5518ae1aacb74d2333d77a512d7e8dee75280228c331606ef0",
         "variant": "dark"
       }
     ]
@@ -1883,6 +2009,27 @@
         "role": "actions",
         "source": "AuraGo original: shield",
         "source_sha256": "28a49eff4013ac4983c0d613b51b23e3a22ec32d31bcb47638613069b1851d9d",
+        "variant": "dark"
+      }
+    ]
+  },
+  "img/fluent/actions/dark/shuffle.svg": {
+    "authors": [
+      "AuraGo contributors"
+    ],
+    "license": "MIT",
+    "sha256": "4f4d7f7e256745e20a68b6b7eefb3d5d4cbb48b5db579babb98594016da47def",
+    "uses": [
+      {
+        "changes": [
+          "Original AuraGo supplement; no upstream artwork used"
+        ],
+        "key": "shuffle",
+        "requested_source": null,
+        "resolved_links": [],
+        "role": "actions",
+        "source": "AuraGo original: shuffle",
+        "source_sha256": "4780bc355b0d3fdc6cca423fc325ce3516c43a9fc7ee2503828af802fd62a06e",
         "variant": "dark"
       }
     ]
@@ -2696,6 +2843,48 @@
       }
     ]
   },
+  "img/fluent/actions/light/flask.svg": {
+    "authors": [
+      "AuraGo contributors"
+    ],
+    "license": "MIT",
+    "sha256": "cceddd90500b1eff3827466a85a0d13c0e9e68a60f92fe12d8ae859ffb01173f",
+    "uses": [
+      {
+        "changes": [
+          "Original AuraGo supplement; no upstream artwork used"
+        ],
+        "key": "flask",
+        "requested_source": null,
+        "resolved_links": [],
+        "role": "actions",
+        "source": "AuraGo original: flask",
+        "source_sha256": "08d7371d87bcc44b209c4f3e401287a0432d4b35fe68801e0be58e20817928de",
+        "variant": "light"
+      }
+    ]
+  },
+  "img/fluent/actions/light/flip.svg": {
+    "authors": [
+      "AuraGo contributors"
+    ],
+    "license": "MIT",
+    "sha256": "52cabe4a9b8c40815203cc9243a02cfff0ecf97567b1fcf08b5b506ab82ff255",
+    "uses": [
+      {
+        "changes": [
+          "Original AuraGo supplement; no upstream artwork used"
+        ],
+        "key": "flip",
+        "requested_source": null,
+        "resolved_links": [],
+        "role": "actions",
+        "source": "AuraGo original: flip",
+        "source_sha256": "736e00ea87294b65dd8701cc73a34cea9524a141a6f68936befe42ae56fc9dd9",
+        "variant": "light"
+      }
+    ]
+  },
   "img/fluent/actions/light/folder.svg": {
     "authors": [
       "Vince Liuice",
@@ -2930,6 +3119,27 @@
         "role": "actions",
         "source": "src/16/actions/help-contents.svg",
         "source_sha256": "853ecab824ec4f1acfc37bd8d7790ed947ebd64911ff3a5bb809c26598b4a302",
+        "variant": "light"
+      }
+    ]
+  },
+  "img/fluent/actions/light/history.svg": {
+    "authors": [
+      "AuraGo contributors"
+    ],
+    "license": "MIT",
+    "sha256": "30c39d1fd32ebb11d0354a8ed908afd8417f3cc6313a99d71d8c67bc4c8cdb10",
+    "uses": [
+      {
+        "changes": [
+          "Original AuraGo supplement; no upstream artwork used"
+        ],
+        "key": "history",
+        "requested_source": null,
+        "resolved_links": [],
+        "role": "actions",
+        "source": "AuraGo original: history",
+        "source_sha256": "5df737521d03cd2cfa0b59e018eef187b655f7ef5439eb634aabf8fa9ffe2061",
         "variant": "light"
       }
     ]
@@ -3237,6 +3447,27 @@
       }
     ]
   },
+  "img/fluent/actions/light/next.svg": {
+    "authors": [
+      "AuraGo contributors"
+    ],
+    "license": "MIT",
+    "sha256": "9d38d70297e3206024edb669a2de910ce6ef4e34d7563ef0a114a9be74e94291",
+    "uses": [
+      {
+        "changes": [
+          "Original AuraGo supplement; no upstream artwork used"
+        ],
+        "key": "next",
+        "requested_source": null,
+        "resolved_links": [],
+        "role": "actions",
+        "source": "AuraGo original: next",
+        "source_sha256": "d84c7707d3dfa420d6267230f3563906d941a244499d4dc6f4539dee52418e9d",
+        "variant": "light"
+      }
+    ]
+  },
   "img/fluent/actions/light/package.svg": {
     "authors": [
       "Vince Liuice",
@@ -3370,6 +3601,27 @@
       }
     ]
   },
+  "img/fluent/actions/light/previous.svg": {
+    "authors": [
+      "AuraGo contributors"
+    ],
+    "license": "MIT",
+    "sha256": "bf020787c3b4b3342c132bd0f667e4fd107daec14332149f6f459168c57d1939",
+    "uses": [
+      {
+        "changes": [
+          "Original AuraGo supplement; no upstream artwork used"
+        ],
+        "key": "previous",
+        "requested_source": null,
+        "resolved_links": [],
+        "role": "actions",
+        "source": "AuraGo original: previous",
+        "source_sha256": "476feeced2e698250c494cf8fbf1a28c76249da5220f11d37eb7ddadf50a2b64",
+        "variant": "light"
+      }
+    ]
+  },
   "img/fluent/actions/light/printer.svg": {
     "authors": [
       "Vince Liuice",
@@ -3436,6 +3688,27 @@
         "selection_note": "Upstream motif is an unselected radio button; use a recognizable radio receiver control.",
         "source": "AuraGo original: radio",
         "source_sha256": "bd42589313093ef56c03a5e74756444909ca56af8cfa4d229f3dc9e605ceaba5",
+        "variant": "light"
+      }
+    ]
+  },
+  "img/fluent/actions/light/repeat.svg": {
+    "authors": [
+      "AuraGo contributors"
+    ],
+    "license": "MIT",
+    "sha256": "56e818c63775ac159cdeb265e42756c130d328d61017861804de0f829a8d9043",
+    "uses": [
+      {
+        "changes": [
+          "Original AuraGo supplement; no upstream artwork used"
+        ],
+        "key": "repeat",
+        "requested_source": null,
+        "resolved_links": [],
+        "role": "actions",
+        "source": "AuraGo original: repeat",
+        "source_sha256": "22c5465a8f743d5518ae1aacb74d2333d77a512d7e8dee75280228c331606ef0",
         "variant": "light"
       }
     ]
@@ -3581,6 +3854,27 @@
         "role": "actions",
         "source": "AuraGo original: shield",
         "source_sha256": "28a49eff4013ac4983c0d613b51b23e3a22ec32d31bcb47638613069b1851d9d",
+        "variant": "light"
+      }
+    ]
+  },
+  "img/fluent/actions/light/shuffle.svg": {
+    "authors": [
+      "AuraGo contributors"
+    ],
+    "license": "MIT",
+    "sha256": "276ec1fd114f2eb781b317757c3481e0e884a4e57f47a5b9323476f343611206",
+    "uses": [
+      {
+        "changes": [
+          "Original AuraGo supplement; no upstream artwork used"
+        ],
+        "key": "shuffle",
+        "requested_source": null,
+        "resolved_links": [],
+        "role": "actions",
+        "source": "AuraGo original: shuffle",
+        "source_sha256": "4780bc355b0d3fdc6cca423fc325ce3516c43a9fc7ee2503828af802fd62a06e",
         "variant": "light"
       }
     ]
@@ -11379,6 +11673,27 @@
         "role": "icons",
         "source": "src/scalable/apps/addressbook.svg",
         "source_sha256": "e587c0ebb25f03348bd36568279d025f783b924fc799cf1a6f8b29aa557d3403",
+        "variant": ""
+      }
+    ]
+  },
+  "img/fluent/icons/fritz-deluxe.svg": {
+    "authors": [
+      "AuraGo contributors"
+    ],
+    "license": "MIT",
+    "sha256": "aeacec70daeaca63ab452461ca0da3d4a805da02c1368fa3e86a9b028df1cba0",
+    "uses": [
+      {
+        "changes": [
+          "Original AuraGo supplement; no upstream artwork used"
+        ],
+        "key": "fritz-deluxe",
+        "requested_source": null,
+        "resolved_links": [],
+        "role": "icons",
+        "source": "AuraGo original: router",
+        "source_sha256": "68b400bfc77d56f0f3d99b1aa5792973dd2ef0c6c8a5bd86b5c52a8960059935",
         "variant": ""
       }
     ]

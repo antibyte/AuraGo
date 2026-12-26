@@ -29,7 +29,8 @@ which the statements stand in the program.
 - Runtime error [[rt13]] (Type mismatch) when [[Read]] takes a string item into a numeric variable.
 
 #### Remarks
-- A `Data` statement can stand anywhere in the module, before or after the code that reads it.
+- A `Data` statement can stand anywhere in the main file, before or after the code that reads it. In an imported module
+  it stands inside a procedure.
 - [[Read]] takes the items in order, and each `Read` continues after the last item it took. [[Restore]] moves back to
   the first item, or to the first item after a label.
 - A number is stored as a `Double` and converted when it is read. Reading it into an `Integer` variable converts it;

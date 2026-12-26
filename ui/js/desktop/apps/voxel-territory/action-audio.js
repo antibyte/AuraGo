@@ -1,4 +1,6 @@
-import { bodyHits, takeRotation } from './audio-takes.js';
+import { bodyHits, contactRotations, takeRotation } from './audio-takes.js';
+import { groundSurface } from './footsteps.js';
+import { softGround } from './verges.js';
 import { armourTakes } from './mechanical.js';
 
 // Small world sounds share a bounded secondary channel. Keep their clock
@@ -20,12 +22,33 @@ const equipment = {
     mine: 'latch', bomb: 'latch', support: 'switch', satchel: 'latch', scout: 'draw',
     engineer: 'pliers', soldier: 'draw', field: 'switch',
 };
-const wood = new Set(['crate', 'tree', 'timber', 'log', 'shed', 'furniture', 'wood']);
-const metal = new Set(['gate', 'vehicle', 'rail', 'steel', 'tank', 'barrel', 'wagon']);
+const wood = new Set(['crate', 'tree', 'timber', 'log', 'shed', 'furniture', 'wood', 'plank', 'wheel', 'loft', 'stairs']);
+const metal = new Set(['gate', 'raisedGate', 'vehicle', 'rail', 'steel', 'tank', 'barrel', 'wagon',
+    'reservoir', 'emplacement', 'shutter', 'convoy', 'trim']);
+
+function impactMaterial(e, world) {
+    if (e.cut === 'cracked' || e.cut === 'shattered') return 'glass';
+    if (e.metal || metal.has(e.surface)) return 'metal';
+    const part = world.walls?.[e.part] ?? world.fragile?.[e.cover];
+    const prop = part?.parent?.decor ?? part?.decor;
+    if (prop?.model === 'snowman') return 'snow';
+    if (part?.assembly?.wood || prop?.wood || wood.has(e.surface) || world.frames?.[part?.member]?.kind === 'tower')
+        return 'wood';
+    const ground = e.surface === 'floor' || (e.surface === 'tunnel' && Math.abs(e.ty) < 0.001);
+    if (!ground && e.surface !== 'hill') return 'stone';
+    if (ground && e.tz >= world.site?.water) return 'water';
+    if (ground && world.exposure?.ceiling(e.tx, e.tz) > 0.34) return 'stone';
+    const terrain = groundSurface(world.index);
+    if (terrain === 'snow') return 'snow';
+    if (terrain === 'sand' || !ground || e.ty < -0.01 ||
+        (world.index != null && softGround(world.index, e.tx, 0, e.tz))) return 'dirt';
+    return 'stone';
+}
 
 export function actionAudio() {
     const bodyHit = takeRotation(bodyHits);
     const ricochet = takeRotation(armourTakes);
+    const impacts = contactRotations();
     const poses = new Map(), next = new Map(), rockets = new Map();
     let last = -1, listener, stage, point, post, flag, broken;
     function reset() {
@@ -53,7 +76,9 @@ export function actionAudio() {
             if (level < 0.005) return;
             const variation = ((Math.floor(t * 17) + (p.id ?? 0)) % 7 - 3) * 0.017;
             const pan = (z * cos - x * sin) / (d + 0.65);
-            const path = name === 'armour' ? ricochet() : name.startsWith('mechanical/') ? name : 'foley/' + name;
+            // Draw only after distance, floor and burst gating. Each selector
+            // also serves as its own stable cooldown key.
+            const path = typeof name === 'function' ? name() : name.startsWith('mechanical/') ? name : 'foley/' + name;
             emit(path, level, pan, delay, pitch + variation, indoor, !s.camera && p.id === ear.id && d < 0.6);
             next.set(key, t + gap);
         }
@@ -79,8 +104,8 @@ export function actionAudio() {
                 at(e, 'body', crush ? 0.53 : 0.39, 13, crush ? 0.72 : 0.94, crush ? 0 : 0.32, 0.16);
             } else if (e.type === 'blast' && e.plaster) {
                 at(e.plaster, 'plaster', 0.39, 9, 0.93, Math.sqrt(e.plaster.drop / 4.905), 0.55);
-            } else if (e.type === 'launch') {
-                at(e, e.code === 'mortar' ? 'latch' : 'draw', 0.34, 11, 0.69, 0.08);
+            } else if (e.type === 'launch' && e.code !== 'mortar') {
+                at(e, 'draw', 0.34, 11, 0.69, 0.08);
             } else if (e.type === 'shot') {
                 const end = { x: e.tx, y: e.ty, z: e.tz };
                 if (e.slot && e.ty != null) at(e, 'brass', own ? 0.13 : 0.09, 6, 1.28, 0.22, 0.18);
@@ -91,15 +116,14 @@ export function actionAudio() {
                             at(ear, bodyHit(), 0.39, 3, 1, 0, 0.055, 'body-hit');
                     } else if (!own) at(end, 'hit', 0.2, 8, 0.87);
                 } else if (e.armour) {
-                    at(end, 'armour', 0.23, 18, 1, 0, 0.065);
+                    at(end, ricochet, 0.2, 10, 1, 0, 0.065);
                 } else if (e.surface || e.metal) {
-                    const clip = e.cut === 'shattered' ? 'glass' : e.cut === 'cracked' ? 'glass-chip' :
-                        e.metal || metal.has(e.surface) ? 'deflect' : wood.has(e.surface) ? 'smash' : 'chip';
-                    at(end, clip, clip === 'glass' ? 0.55 : 0.28, 16, clip === 'smash' ? 1.48 : 1, 0, 0.105);
+                    const material = impactMaterial(e, world);
+                    at(end, impacts[material], 0.2, 10, 1, 0, 0.065);
                 }
                 if (e.pass != null && !own && ear.human && ear.hp && !s.camera &&
                     e.victim !== ear.id && !(next.get('bullet-pass') > t)) {
-                    emit('foley/bullet-pass', 0.19, e.pass, 0, 1, false, true);
+                    emit(e.headPass ? impacts.headPass() : 'foley/bullet-pass', 0.19, e.pass, 0, 1, false, true);
                     next.set('bullet-pass', t + 0.16);
                 }
             }

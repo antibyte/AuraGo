@@ -87,7 +87,7 @@
         }
         stage.append(board); map.append(stage, legend); shell.append(map);
         let view = null, unit = 1;
-        const seen = [0, 0, 0, -1]; let known = false;
+        const seen = [0, 0, 0, -1]; let known = false, afloat = false;
         // Narrow and low windows zoom to the city so the seven district buttons keep their room.
         function fit(width) {
             const height = inst.root.clientHeight || 800;
@@ -109,7 +109,9 @@
         function place() {
             if (!known) return;
             const [x, z, fx, fz] = seen, length = Math.hypot(fx, fz) || 1;
-            const at = V.project(x, z), ahead = V.project(x + fx / length * 6, z + fz / length * 6);
+            // Out on the water the position is a world one; the plan does not reach that far.
+            const at = afloat ? V.projectWorld(x, 0, z) : V.project(x, z);
+            const ahead = afloat ? V.projectWorld(x + fx / length * 6, 0, z + fz / length * 6) : V.project(x + fx / length * 6, z + fz / length * 6);
             const edge = 12 * unit, inside = (value, from, size) => Math.max(from + edge, Math.min(from + size - edge, value));
             viewer.setAttribute('transform', 'translate(' + inside(at[0], view[0], view[2]).toFixed(1) + ' ' + inside(at[1], view[1], view[3]).toFixed(1)
                 + ') rotate(' + (Math.atan2(ahead[0] - at[0], at[1] - ahead[1]) * 180 / Math.PI).toFixed(1) + ')');
@@ -118,7 +120,11 @@
         fit(inst.root.clientWidth || 1200);
         return {
             node: map, blocks, buttons, counts, fit,
-            see(x, z, fx, fz) { seen[0] = x; seen[1] = z; seen[2] = fx; seen[3] = fz; known = true; },
+            see(x, z, fx, fz, ear) {
+                afloat = !!ear;
+                if (ear) { x = ear.x; z = ear.z; fx = ear.fx; fz = ear.fz; }
+                seen[0] = x; seen[1] = z; seen[2] = fx; seen[3] = fz; known = true;
+            },
             show(on) {
                 map.hidden = !on;
                 if (!on) return;

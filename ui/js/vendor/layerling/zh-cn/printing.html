@@ -26,6 +26,7 @@
     <link rel="alternate" hreflang="sv" href="https://layerling.com/handbok/printing.html">
     <link rel="alternate" hreflang="tr" href="https://layerling.com/kilavuz/printing.html">
     <link rel="alternate" hreflang="ru" href="https://layerling.com/ru/printing.html">
+    <link rel="alternate" hreflang="uk" href="https://layerling.com/posibnyk/printing.html">
     <link rel="alternate" hreflang="he" href="https://layerling.com/madrich/printing.html">
     <link rel="alternate" hreflang="ar" href="https://layerling.com/dalil/printing.html">
     <link rel="alternate" hreflang="th" href="https://layerling.com/guide-th/printing.html">
@@ -38,7 +39,7 @@
     <meta property="og:description" content="选择自己的打印机，在部件放不下时收到警告，并正确摆放部件。">
     <meta property="og:image" content="https://layerling.com/assets/layerling/layerling-social.png">
     <link rel="icon" href="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg">
-    <script>try{var t=localStorage.getItem("layerling.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;else if(t==="graphite"){document.documentElement.dataset.theme="dark";document.documentElement.dataset.palette="graphite"}}catch(e){}</script>
+    <script>try{var t=localStorage.getItem("layerling.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;else if(t==="graphite"){document.documentElement.dataset.theme="dark";document.documentElement.dataset.palette="graphite"}else if(t==="silver"){document.documentElement.dataset.theme="light";document.documentElement.dataset.palette="silver"}}catch(e){}</script>
     <style>
 :root {
   color-scheme: light;
@@ -61,6 +62,11 @@
 :root[data-theme="dark"][data-palette="graphite"] {
   --ground: #1a1a1a; --card: #202020; --ink: #e7e7e7; --muted: #8d8d8d; --edge: #303030;
   --accent-ink: #191919; --tint: #262626; --code: #272727;
+}
+/* Silver is the light theme with the warm beige/sepia turned neutral grey; the orange accent stays. */
+:root[data-theme="light"][data-palette="silver"] {
+  --ground: #f5f5f5; --card: #ffffff; --ink: #242424; --muted: #5a5a5a; --edge: #dcdcdc;
+  --accent-ink: #ffffff; --tint: #ededed; --code: #efefef;
 }
 * { box-sizing: border-box; }
 html { scroll-padding-top: 76px; }
@@ -112,7 +118,7 @@ h3 { margin: 26px 0 6px; font-size: 17px; }
 .lead { color: var(--muted); font-size: 18px; margin: 0 0 20px; }
 p, ul, ol { margin: 0 0 14px; }
 li { margin-bottom: 4px; }
-strong.ui { font-weight: 700; white-space: nowrap; }
+strong.ui { font-weight: 700; }
 kbd { padding: 1px 6px; border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 5px; background: var(--card); font: 600 0.86em/1.5 ui-monospace, Consolas, monospace; }
 code { padding: 1px 5px; border-radius: 5px; background: var(--code); font: 0.9em ui-monospace, Consolas, monospace; }
 pre { overflow-x: auto; padding: 14px 16px; border-radius: 8px; background: var(--code); direction: ltr; text-align: left; }
@@ -132,7 +138,6 @@ aside.tip > :last-child { margin-bottom: 0; }
 :root[data-theme="dark"] .card-icon { background: #ece4d6; border-color: transparent; }
 :root[data-theme="dark"][data-palette="graphite"] .card-icon { background: #e4e4e4; }
 .card-title { font-size: 17px; font-weight: 700; line-height: 1.35; }
-.card-title strong.ui { white-space: normal; }
 .card-keys { margin-inline-start: auto; color: var(--muted); font-size: 14px; white-space: nowrap; }
 .card-steps { list-style: none; margin: 0; padding: 0; }
 .tool-card:not(.no-icon) .card-steps { padding-inline-start: 52px; }
@@ -209,7 +214,7 @@ footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: va
 @media (max-width: 560px) { .print-contents { columns: 1; } }
 @media print {
   @page { margin: 16mm 14mm; }
-  :root, :root[data-theme="dark"], :root[data-theme="dark"][data-palette="graphite"] {
+  :root, :root[data-theme="dark"], :root[data-theme="dark"][data-palette="graphite"], :root[data-theme="light"][data-palette="silver"] {
     color-scheme: light;
     --ground: #ffffff; --card: #ffffff; --ink: #1a1a1a; --muted: #5c5c5c; --edge: #cfcfcf;
     --accent: #8a4d04; --tint: #f1f1f1; --code: #f1f1f1;
@@ -241,7 +246,7 @@ footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: va
     <header class="bar"><div class="bar-inner">
       <a class="brand" href="/api/desktop/layerling/ui/zh-cn/index.html"><img src="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg" alt=""><span class="brand-text"><b>layerling</b><span class="brand-note">用户指南</span></span></a>
       <form class="guide-search" id="guide-search" role="search" data-index="/zh-cn/search-index.json" data-nothing="未找到结果。" data-umlauts="false"><input type="search" id="guide-search-input" name="q" placeholder="搜索指南" aria-label="搜索指南" aria-controls="guide-results" aria-expanded="false" autocomplete="off" spellcheck="false"><div class="guide-results" id="guide-results" hidden></div></form>
-      <details class="lang-menu"><summary aria-label="语言">简体中文</summary><ul><li><a href="/api/desktop/layerling/ui/guide/printing.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/printing.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="/api/desktop/layerling/ui/prirucka/printing.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/printing.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/drucken.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/printing.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/printing.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/printing.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/printing.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/printen.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/veiledning/printing.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/printing.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/printing.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/printing.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/ghid/printing.html" hreflang="ro" lang="ro">Română</a></li><li><a href="/api/desktop/layerling/ui/navodila/tiskanje.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/opas/printing.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="/api/desktop/layerling/ui/handbok/printing.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/printing.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/printing.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="/api/desktop/layerling/ui/madrich/printing.html" hreflang="he" lang="he">עברית</a></li><li><a href="/api/desktop/layerling/ui/dalil/printing.html" hreflang="ar" lang="ar">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-th/printing.html" hreflang="th" lang="th">ไทย</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/printing.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/printing.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/printing.html" hreflang="zh-CN" lang="zh-CN" aria-current="true">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/printing.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li></ul></details>
+      <details class="lang-menu"><summary aria-label="语言">简体中文</summary><ul><li><a href="/api/desktop/layerling/ui/guide/printing.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/printing.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="/api/desktop/layerling/ui/prirucka/printing.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/printing.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/drucken.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/printing.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/printing.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/printing.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/printing.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/printen.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/veiledning/printing.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/printing.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/printing.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/printing.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/ghid/printing.html" hreflang="ro" lang="ro">Română</a></li><li><a href="/api/desktop/layerling/ui/navodila/tiskanje.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/opas/printing.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="/api/desktop/layerling/ui/handbok/printing.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/printing.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/printing.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/printing.html" hreflang="uk" lang="uk">Українська</a></li><li><a href="/api/desktop/layerling/ui/madrich/printing.html" hreflang="he" lang="he">עברית</a></li><li><a href="/api/desktop/layerling/ui/dalil/printing.html" hreflang="ar" lang="ar">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-th/printing.html" hreflang="th" lang="th">ไทย</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/printing.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/printing.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/printing.html" hreflang="zh-CN" lang="zh-CN" aria-current="true">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/printing.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li></ul></details>
       <a class="button" id="open-editor" href="/api/desktop/layerling/ui/">打开编辑器</a>
     </div><p class="editor-elsewhere" id="editor-elsewhere" role="status" hidden>编辑器已在另一个标签页中打开，请切换到那里。</p></header>
     <div class="shell">
@@ -254,13 +259,14 @@ footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: va
 <p>打开设置（标题行里的齿轮图标，<strong class="ui">“工作区设置”</strong>），切换到 <strong class="ui">“工作平面”</strong> 区域。在 <strong class="ui">“打印机”</strong> 下，可以从 230 多种常见型号的列表中选择自己的打印机，包括 Bambu Lab、Prusa、Creality、Anycubic、Elegoo 等众多品牌。</p>
 <figure><img src="/api/desktop/layerling/ui/zh-cn/img/settings-workplane.webp" alt="已选择打印机的工作平面设置。打印床尺寸和最大打印高度来自切片软件配置。" width="1280" height="800" loading="lazy"><figcaption>已选择打印机的工作平面设置。打印床尺寸和最大打印高度来自切片软件配置。</figcaption></figure>
 <p>会有三件事发生：</p>
-<ul><li>工作平面采用打印床的尺寸。</li><li>工作平面的角落会显示打印机名称及其构建体积。如果这些文字碍事，可以用 <strong class="ui">“平台标签”</strong> 将其关闭，该开关在 <strong class="ui">“工作平面”</strong> 下；位于左前方的设计名称也一样。</li><li>部件放不下时，layerling 会<strong>警告</strong>。</li></ul>
+<ul><li>工作平面采用打印床的尺寸。</li><li>工作平面的角落会显示打印机名称及其构建体积。如果这些文字碍事，可以用 <strong class="ui">“平台标签”</strong> 将其关闭，该开关在 <strong class="ui">“工作平面”</strong> 下；位于左前方的设计名称也一样。</li><li>部件放不下时，layerling 会<strong>警告</strong>。想把零件放在平台旁而不出现提示，请在<strong class="ui">“工作平面”</strong>中关闭<strong class="ui">“物体放不进打印机时发出警告”</strong>；导出时仍会警告。</li></ul>
 <p>大多数打印机配置来自 OrcaSlicer。如果不想使用打印机，选择 <strong class="ui">“无打印机，自由尺寸”</strong>。也可以手动设置工作平面的尺寸。</p>
 <p>FLSun、SeeMeCNC 等品牌的三角洲（Delta）打印机以及 Anycubic Predator 使用圆形打印平台。选择这类打印机后，工作平面也变成圆形，宽度与平台相同；物体一旦超出边缘就算太大。圆形物体按自身轮廓测量，而不是按包围它的方框，所以几乎和平台一样宽的圆柱体也能放下。</p>
 </section><section class="guide-part"><h2 id="when-something-does-not-fit">部件放不下时</h2>
 <p>伸出打印平台边缘的实体会被标记。消息会说明是哪几侧超出、超出多少。部件<strong>过高</strong>时同样如此：高度从最低的实体算起，与切片软件放下模型的方式一致。</p>
 <figure><img src="/api/desktop/layerling/ui/zh-cn/img/printer-overhang.webp" alt="长方体比 Bambu Lab A1 mini 的打印床更宽。底部的消息给出了超出多少。" width="1280" height="800" loading="lazy"><figcaption>长方体比 Bambu Lab A1 mini 的打印床更宽。底部的消息给出了超出多少。</figcaption></figure>
 <p>警告不会阻止你继续工作。它只是一个提示，免得你到了切片软件里才发现部件太大。太大的部件通常可以分割：用 <strong class="ui">“分割”</strong> 切成两半，分别打印。</p>
+<p>点击提示中的<strong class="ui">“移回打印板上”</strong>按钮，超出侧边的实体会放回打印板上，避开板上的其他东西；按 <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Z</kbd></span> 撤销。</p>
 <p>如果有意把部件停在平台旁边，点击消息中的小叉。警告随即对这些实体消失。一旦其中一个重新放得下、之后又被你移出去，或者有别的实体伸出，消息就会再次出现。隐藏的实体从不计入，所以把停放的部件隐藏起来同样有效。</p>
 </section><section class="guide-part"><h2 id="laying-the-part-right">正确摆放部件</h2>
 <p>部件在平台上的摆放方式决定其强度和外观。<strong class="ui">“排列”</strong> 区域中的两个工具可以帮忙：</p>
@@ -268,12 +274,13 @@ footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: va
 <p>关于方向，有几条经验法则：</p>
 <ul><li>大平面朝下。这样粘得最牢。</li><li>细长且受力的部件，摆放时不要让层纹与受力方向垂直。层间结合是最弱的方向。</li><li>避免超过 45° 的悬垂，或者在切片软件中为其添加支撑。</li></ul>
 </section><section class="guide-part"><h2 id="finding-overhangs">查找悬垂</h2>
-<p>在眼睛图标旁的下拉菜单（<strong class="ui">“可见性”</strong>）中，<strong>显示悬垂</strong>会开启悬垂标记。所有向下倾斜超过 45° 的面都会显示红白斜线——这些地方打印机需要支撑。贴在平台上的面不会被标记。这样在设计时就能看出球体、拱形或水平孔能否不加支撑打印；<a href="/api/desktop/layerling/ui/zh-cn/threads-and-mechanics.html">泪滴孔</a>正是为此而生。转动部件，或用 <strong class="ui">“平放于面”</strong> 让它以另一个面朝下，斜线会立即随之更新。</p>
+<p>在眼睛图标旁的下拉菜单（<strong class="ui">“可见性选项”</strong>）中，<strong>显示悬垂</strong>会开启悬垂标记。所有向下倾斜超过 45° 的面都会显示红白斜线——这些地方打印机需要支撑。贴在平台上的面不会被标记。这样在设计时就能看出球体、拱形或水平孔能否不加支撑打印；<a href="/api/desktop/layerling/ui/zh-cn/threads-and-mechanics.html">泪滴孔</a>正是为此而生。转动部件，或用 <strong class="ui">“平放于面”</strong> 让它以另一个面朝下，斜线会立即随之更新。</p>
 <p>打印机能够应付多陡的倾斜，在设置的 <strong class="ui">“外观”</strong> 下设置：从 30°（谨慎）到 70°（适合散热良好的打印机）。位于另一个实体内部或搭在其上的面可能仍显示斜线，但不计入视图下方的数字，也不计入打印检查：它会作为那个实体的内部被打印出来。</p>
 </section><section class="guide-part"><h2 id="support-ribs-for-a-tilted-part">倾斜零件的支撑肋</h2>
 <p>以一条棱边倾斜打印的零件（例如 45°）往往完全不需要支撑：它的面足够陡。但它立在一条细棱上，可能会倒。<strong class="ui">“支撑肋”</strong> 可以托住它：在它的下表面下方留一点间隙立起一条薄肋，站在椭圆底座上，再用细小的连接桥把零件固定住。请先把零件转到棱边上，让它立在打印板上。</p>
+<figure><img src="/api/desktop/layerling/ui/zh-cn/img/support-rib.webp" alt="以 45° 倾斜立着打印的平板，由下表面下方的支撑肋托住。" width="1280" height="800" loading="lazy"><figcaption>以 45° 倾斜立着打印的平板，由下表面下方的支撑肋托住。</figcaption></figure>
 <ol><li>选中零件，在功能区的 <strong class="ui">“分割与造型”</strong> 组中单击 <strong class="ui">“支撑肋”</strong>，或右键单击零件，或用 <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>K</kbd></span> 查找。</li><li>单击下表面上要放支撑肋的位置。该面必须朝下、倾斜 15° 到 75°，并一直延伸到打印板；支撑肋从你单击处沿该面笔直向下。如果零件的底部棱边已倒圆或倒角，该面可以在打印板上方最多 3 mm 处结束：请单击圆角上方的平面。</li><li>按照切片软件设置 <strong class="ui">“喷嘴”</strong>、<strong class="ui">“层高”</strong> 和 <strong class="ui">“首层”</strong>。支撑肋厚度为两条喷嘴线宽，与零件的间隙为半条线宽；每个连接桥宽一条线、高正好一层，并落在打印的某一层上，因此切片软件会把它打印成一条细线，能干净地掰掉。<strong class="ui">“支撑肋高度”</strong> 表示支撑肋沿该面向上到达多高（开始时为一半），<strong class="ui">“连接桥间隔”</strong> 表示连接桥之间的距离，以整层计。</li><li>在 <strong class="ui">“更多设置”</strong> 中可以手动设置厚度、间隙、连接桥宽度和底座厚度（在此之前它们跟随喷嘴和层高），以及底座宽度、底部和顶部的圆角。当<strong class="ui">“连接桥末端间隙”</strong>大于 0 时，连接桥不再伸入零件，而是在零件前这么远处停止（在层内测量）：切片软件会把每座桥打印成独立路径，它靠线条的挤压托住零件，取下时不留痕迹（半条线宽，即 0.4 mm 喷嘴的 0.2 mm，是不错的起点）。同时加大<strong class="ui">“与零件的间隙”</strong>，让连接桥仍然跨过其中一段。</li><li><strong class="ui">“创建”</strong> 添加支撑肋。勾选 <strong class="ui">“与零件捆绑”</strong>（初始为开）时，支撑肋与零件捆绑在一起：它们一起移动，作为并排的两个实体进入切片软件，打印时由连接桥连接。</li></ol>
-<p>支撑肋是网格实体：要修改它，请删除后重新创建。每次单击生成一条支撑肋；要更多，请单击 <strong class="ui">“其他面”</strong>，或用 <strong class="ui">“阵列”</strong> 重复。支撑肋不能伸入零件的任何地方，零件也必须立在打印板上，否则窗口会说明原因。你的设置会保存在这个浏览器中，供下一条支撑肋使用。</p>
+<p>支撑肋是网格实体：要修改它，请删除后重新创建。每次使用生成一条支撑肋；创建前要改选另一面请单击 <strong class="ui">“其他面”</strong>，要更多支撑肋请再次打开该工具，或用 <strong class="ui">“阵列”</strong> 重复该支撑肋。支撑肋不能伸入零件的任何地方，零件也必须立在打印板上，否则窗口会说明原因。你的设置会保存在这个浏览器中，供下一条支撑肋使用。</p>
 <p><strong class="ui">“检查间隙”</strong>和<strong class="ui">“打印检查”</strong>认得支撑肋：连接桥伸入零件，支撑肋和连接桥很薄、以一层的高度跨过间隙，这些都是有意为之，不会报告。用 layerling 1.148.0 制作的支撑肋还没有这个标记；重新创建一次，检查就会略过它。</p>
 </section><section class="guide-part"><h2 id="wall-thickness-clearance-and-chamfers">壁厚、间隙与倒角</h2>
 <ul><li>壁至少要有两条挤出线宽，即 0.4 mm 喷嘴对应 0.8 mm。结实的部件需要 1.2 至 2 mm。</li><li>两个部件互相配合的地方需要间隙：通常为 0.2 至 0.4 mm，视打印机而定。打印大件之前，先做一对小测试件。</li><li>很多人会给贴着平台的底边倒一个小角。这样可以防止首层外扩（“象脚”）。</li></ul>
@@ -281,37 +288,42 @@ footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: va
 <p>每台打印机打印出的孔都比图纸略小、销钉比图纸略粗，而且各有各的偏差，所以两个打印件之间需要多少间隙，起初只能靠猜。不如测一次：在设置的<strong class="ui">“工作平面”</strong>下，<strong class="ui">“生成配合测试”</strong>会在平台上放一个配合测试件。它是一块 60 × 20 × 4 mm 的板，上面有七个孔，都用于同一根 5 mm 销钉，每个孔按 5 mm 加两倍的 0.05、0.10、0.15、0.20、0.25、0.30 或 0.40 mm 绘制，旁边凸印着数值；另外还有这根 5 mm 销钉本身，立在板旁边，顶端有一个小倒角。它由普通形状组成，所以可以和平台上的其他部件一起打印，无需支撑。</p>
 <p>在热床前后移动的打印机上，又高又细的销钉无论加不加裙边，都可能晃动脱落，或底部打得起波纹。创建配合测试前勾选 <strong class="ui">“测试销钉放在可掰断底座上”</strong>：销钉会立在一块粘住热床的 10 mm 小板上。它不碰底座凹槽的壁，而是立在槽底的一个小凸块上；打印后来回掰动销钉即可掰下。</p>
 <p>按它摆放的样子打印，然后把销钉带倒角的一端朝前，从最紧的孔开始依次插入。<strong>销钉仍能转动的最紧的那个孔</strong>就给出你的打印机的间隙。在<strong class="ui">“打印机间隙”</strong>中输入这个数字，或在输入框下方的数值中点选它。间隙按每侧计，单位为毫米，浏览器会为所有设计保存它；输入框为空表示尚未测量。 如果有多台打印机，请先在 <strong class="ui">“打印机”</strong> 中选择要用的那台：每台打印机都保存自己的间隙，新的使用从设计所设打印机的间隙开始。没有自己间隙的打印机使用未选择打印机时设置的间隙。</p>
-<p>从此以后，新的使用都会以这个间隙而不是内置数值为起点：<strong class="ui">“盖子”</strong>工具中的<strong class="ui">“每侧间隙”</strong>和<strong class="ui">“销钉间隙（每侧）”</strong>，新建<strong class="ui">“燕尾”</strong>和<strong class="ui">“卡扣”</strong>的间隙，新建螺母或螺纹孔的<strong class="ui">“间隙（XY）”</strong>——取间隙的两倍，因为它是整个直径上的余量——以及<strong class="ui">“检查间隙”</strong>中的<strong class="ui">“最小间隙”</strong>。<strong class="ui">“分割”</strong>中销钉、凸柱和燕尾榫的<strong class="ui">“每侧间隙”</strong>也是如此。只要这样的字段仍保持该数值，旁边的“<strong class="ui">“来自你的配合测试”</strong>”就会说明这个数字的来历。一体打印的铰链和<strong class="ui">“柔性关节”</strong>工具的关节保持 0.4 mm：一体打印时，它们的缝隙在层与层之间也必须保持张开，而单独打印的销钉测不出这一点。压入磁铁或 Gridfinity 键的余量，以及为买来的插座或电路板留的余量，也都保持各自的数值。设计中已有的实体永远不会改变，你打开的设计也不会。</p>
+<p>从此以后，新的使用都会以这个间隙而不是内置数值为起点：<strong class="ui">“盖子”</strong>工具中的<strong class="ui">“每侧间隙”</strong>和<strong class="ui">“销钉间隙（每侧）”</strong>，新建<strong class="ui">“燕尾”</strong>、<strong class="ui">“卡扣”</strong>和<strong class="ui">“蛋形”</strong>的间隙，新建螺母或螺纹孔的<strong class="ui">“间隙（XY）”</strong>——取间隙的两倍，因为它是整个直径上的余量——以及<strong class="ui">“检查间隙”</strong>中的<strong class="ui">“最小间隙”</strong>。<strong class="ui">“分割”</strong>中销钉、凸柱和燕尾榫的<strong class="ui">“每侧间隙”</strong>也是如此。只要这样的字段仍保持该数值，旁边的“<strong class="ui">“来自你的配合测试”</strong>”就会说明这个数字的来历。一体打印的铰链和<strong class="ui">“柔性关节”</strong>工具的关节保持 0.4 mm：一体打印时，它们的缝隙在层与层之间也必须保持张开，而单独打印的销钉测不出这一点。压入磁铁或 Gridfinity 键的余量，以及为买来的插座或电路板留的余量，也都保持各自的数值。设计中已有的实体永远不会改变，你打开的设计也不会。</p>
 </section><section class="guide-part"><h2 id="checking-the-size-on-paper">在纸上检查尺寸</h2>
 <p>需要与别的东西配合的零件（风扇、电路板、螺丝孔布局），在 3D 打印前可以先在纸上快速检查。打印一张纸只要几秒；试打件要花时间和耗材，尺寸不对还得重打。</p>
 <ol><li>选择零件，单击 <strong class="ui">“导出”</strong>，选择 <strong>2D</strong> 格式，再选 PDF。</li><li>在 <strong class="ui">“纸张”</strong> 中选择打印机里的纸张，A4、A3、US Letter 或 US Tabloid。更大的图纸会分到多页上。</li><li>以 100 % 或“实际大小”打印，不要选“适合页面”。</li><li>用尺子量一个总尺寸。如果与旁边的数字一致，打印就是真实比例：把实物放上去比对。</li></ol>
 <p>纸张无法显示 3D 打印机的偏差：塑料会略微收缩，孔会偏紧。上面的配合测试可以看出这一点。关于图纸的更多内容见 <a href="/api/desktop/layerling/ui/zh-cn/files-and-saving.html">文件、保存与分享</a>。</p>
 </section><section class="guide-part"><h2 id="checking-the-print">检查打印</h2>
-<p><strong class="ui">“打印检查”</strong> 位于 <strong class="ui">“组合”</strong> 中 <strong class="ui">“检查间隙”</strong> 的旁边。它检查选中的对象；没有选中任何对象时，检查所有可见对象，并在一个窗口中说明打印时会出什么问题。五行检查中，没发现问题的显示为绿色，发现问题的显示为橙色，并说明是什么、在哪里：</p>
+<p><strong class="ui">“打印检查”</strong> 位于 <strong class="ui">“打印”</strong> 中 <strong class="ui">“检查间隙”</strong> 的旁边。它检查选中的对象；没有选中任何对象时，检查所有可见对象，并在一个窗口中说明打印时会出什么问题。五行检查中，没发现问题的显示为绿色，发现问题的显示为橙色，并说明是什么、在哪里：</p>
 <ul><li><strong><strong class="ui">“过薄的壁”</strong></strong>：比喷嘴两条线更薄的地方——0.4 mm 喷嘴时为 0.8 mm。切片软件会省略这样的壁，或只打印成一条脆弱的线。在窗口顶部的<strong class="ui">“喷嘴”</strong>中选择你的喷嘴（0.2 到 0.8 点一下即可，其他尺寸填在输入框中）。过薄的地方会在实体上涂成带浅色网格的红色，这一行会给出最薄处以及过薄表面的面积。小于 1 mm² 的地方和尖锐边缘（例如楔形的棱边）不计入。</li><li><strong><strong class="ui">“悬空的零件”</strong></strong>：既不接触平台也不接触其他零件（容差 0.05 mm）的实体或实体中分开的部分。它会被打印在半空中。放在一个立着的零件上的零件没有问题。</li><li><strong><strong class="ui">“与平台接触过少”</strong></strong>：平台上第一层相对其高度很小的零件，例如球体或尖端朝下的圆锥。它在打印时可能脱落。当每毫米高度对应的立足面（在平台上方 0.1 mm 处测量）小于 0.5 mm² 时给出警告：球体总是低于这个值，10 mm 的立方体为 10。</li><li><strong><strong class="ui">“悬垂”</strong></strong>：与<strong>显示悬垂</strong>相同的数值，使用那里设置的角度。</li><li><strong><strong class="ui">“开放网格”</strong></strong>：有开放边、或有三个及以上面共用的边的导入网格。切片软件只能猜测这种网格的内部在哪里。</li></ul>
 <figure><img src="/api/desktop/layerling/ui/zh-cn/img/print-check.webp" alt="右侧壁只有 0.6 mm 厚的托盘：打印检查把它涂成红色，并在窗口中列出。" width="1280" height="800" loading="lazy"><figcaption>右侧壁只有 0.6 mm 厚的托盘：打印检查把它涂成红色，并在窗口中列出。</figcaption></figure>
 <p>点击某一行的<strong class="ui">“显示”</strong>会把相机移到那里；它会选中悬空的零件、接触过少的零件和开放网格，对于悬垂则会打开<strong>显示悬垂</strong>，并在关闭窗口时再次关闭它（手动打开的则保持打开）。相互重叠的实体会合并后再检查，就像切片软件合并它们那样。如果窗口打开时修改了设计，会显示<strong class="ui">“已更改，请重新检查”</strong>；点击它或<strong class="ui">“重新检查”</strong>即可。<kbd>Esc</kbd> 关闭窗口。设计本身不会改变。AI 可以用 <code>layerling_check_print</code> 做同样的检查。这个窗口只做检查，不会打印或保存任何内容：要打印，请用 <strong class="ui">“文件”</strong> 组中的 <strong class="ui">“导出”</strong> 为切片软件导出模型。窗口中的 <strong class="ui">“导出 …”</strong> 会关闭检查并打开导出。</p>
 <section class="guide-part"><h3 id="print-analysis-and-layer-view">打印分析与分层视图</h3>
 <p><strong class="ui">“打印分析”</strong> 位于 <strong class="ui">“打印检查”</strong> 旁边，更进一步：它把选中的对象（或所有可见对象）切成打印机逐层打印的层，并把每一层与下面一层比较，一次完成。你不必逐层翻看来寻找问题：窗口会列出它的<strong>发现项</strong>，先是问题（红色），再是提示（黄色），从下往上排列。每一行说明位置和严重程度，例如“第 83–97 层（16.6–19.4 mm）：悬垂 62°，1.4 cm²”，以及怎样补救。连续多层在同一位置有相同问题时，合并为一个发现项。</p>
+<figure><img src="/api/desktop/layerling/ui/zh-cn/img/layer-view.webp" alt="球体的打印分析。" width="1280" height="800" loading="lazy"><figcaption>球体的打印分析。</figcaption></figure>
 <p>在查看各层之前，它先检查整体：伸进打印平台的零件（<strong class="ui">“零件陷入打印平台”</strong>；工作平面以下的层不计入）、悬浮在平台上方的零件、不封闭的网格、比设置中所选打印机更大的零件。然后逐层检查：<strong class="ui">“区域下方无支撑”</strong>（下面什么都没有就开始的地方，例如 T 形的两臂）、<strong class="ui">“悬垂”</strong>（与竖直方向夹角 45° 起为提示，60° 起为问题）、<strong class="ui">“桥接”</strong>（跨度 10 mm 起为提示）、<strong class="ui">“薄壁”</strong>（小于喷嘴的两条线宽）、<strong class="ui">“小孤岛”</strong>（小于 2 mm² 且延续 2 mm 或以上的独立区域）以及 <strong class="ui">“平台附着”</strong>。在顶部选择 <strong class="ui">“层高”</strong> 和 <strong class="ui">“喷嘴”</strong>；各项界限在 <strong class="ui">“阈值”</strong> 下。小于 0.05 mm² 的地方（例如尖端或最后一层）不作评估。检查在后台运行并显示进度条；<strong class="ui">“停止”</strong> 会立即停止它。</p>
-<p>单击一个发现项：<strong>分层视图</strong>会在它涉及的第一层打开，相机移到该位置，该位置在这一层上涂成红色或黄色，下面的层仍然可见。滑块竖立在沿高度的截面轮廓旁边；它旁边的标记显示发现项所在的位置，单击某个标记即可跳过去。在滑块上，<kbd>↑</kbd> 和 <kbd>↓</kbd> 移动一层，<kbd>Page Up</kbd> 和 <kbd>Page Down</kbd> 移动十层，<kbd>Home</kbd> 和 <kbd>End</kbd> 跳到两端，<kbd>空格键</kbd> 播放，<kbd>N</kbd> 跳到下一个发现项，<span dir="ltr"><kbd>Shift</kbd>+<kbd>N</kbd></span> 跳到上一个。<strong class="ui">“显示”</strong> 可选 <strong class="ui">“到此为止”</strong>、<strong class="ui">“仅此层”</strong> 或 <strong class="ui">“从 – 到”</strong>；后面还没打印的层可以显示为淡淡的影子。对于 Layerling 有对应工具的发现项，会有一个按钮打开该工具：<strong class="ui">“放到工作平面”</strong>、<strong class="ui">“平放于面”</strong> 或 <strong class="ui">“支撑肋”</strong>。修改设计后，列表会标为已过时，直到你单击 <strong class="ui">“重新检查”</strong>。关闭窗口后，相机回到原来的位置。这不是切片预览：支撑、填充和打印时间请以切片软件为准。</p>
+<p>单击一个发现项：<strong>分层视图</strong>会在它涉及的第一层打开，相机移到该位置，该位置在这一层上涂成红色或黄色，下面的层仍然可见。滑块竖立在沿高度的截面轮廓旁边；它旁边的标记显示发现项所在的位置，单击某个标记即可跳过去。在滑块上，<kbd>↑</kbd>、<kbd>↓</kbd>、<kbd>←</kbd> 和 <kbd>→</kbd> 移动一层，<kbd>Page Up</kbd> 和 <kbd>Page Down</kbd> 移动十层，<kbd>Home</kbd> 和 <kbd>End</kbd> 跳到两端，<kbd>空格键</kbd> 播放，<kbd>N</kbd> 跳到下一个发现项，<span dir="ltr"><kbd>Shift</kbd>+<kbd>N</kbd></span> 跳到上一个。<strong class="ui">“显示”</strong> 可选 <strong class="ui">“到此为止”</strong>、<strong class="ui">“仅此层”</strong> 或 <strong class="ui">“从 – 到”</strong>；后面还没打印的层可以显示为淡淡的影子。对于 Layerling 有对应工具的发现项，会有一个按钮打开该工具：<strong class="ui">“放到工作平面”</strong>、<strong class="ui">“平放于面”</strong> 或 <strong class="ui">“支撑肋”</strong>。修改设计后，列表会标为已过时，直到你单击 <strong class="ui">“重新检查”</strong>。关闭窗口后，相机回到原来的位置。这不是切片预览：支撑、填充和打印时间请以切片软件为准。</p>
 </section></section><section class="guide-part"><h2 id="when-you-are-ready">准备就绪时</h2>
-<p>点击 <strong class="ui">“导出”</strong>，然后选择 <strong>STL</strong> 或 <strong>3MF</strong>。STL 是最简单的格式。3MF 会保留各个实体的名称和颜色，因此在多色打印时很方便。导出窗口还会显示该部件按实体打印需要多少克、多少米耗材。更多内容见<a href="/api/desktop/layerling/ui/zh-cn/files-and-saving.html">文件与保存</a>。</p></section>
+<p>点击 <strong class="ui">“导出”</strong>，然后选择 <strong>STL</strong> 或 <strong>3MF</strong>。STL 是最简单的格式。3MF 会保留各个实体的名称和颜色，因此在多色打印时很方便。导出窗口还会估算该部件带壁和填充打印需要多少克、多少米耗材（并在下方显示实心重量）。更多内容见<a href="/api/desktop/layerling/ui/zh-cn/files-and-saving.html">文件与保存</a>。</p></section>
 <div class="pager"><a href="/api/desktop/layerling/ui/zh-cn/measuring-and-notes.html"><small>上一章</small>测量与备注</a><a class="next" href="/api/desktop/layerling/ui/zh-cn/files-and-saving.html"><small>下一章</small>文件、保存与分享</a></div>
       </main>
     </div>
     <footer class="note">本指南随程序一同完善。如有缺漏或错误，请到 <a href="https://github.com/henmedia/layerling/discussions" rel="noopener">讨论区反馈</a>.</footer>
-    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=zh-cn" rel="noopener">捐赠给 layerling</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">讨论区</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">在 GitHub 上了解更多</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">v1.200.0</a></div><p class="trademark">Tinkercad 是 Autodesk, Inc. 的商标。layerling 是一个独立项目，与 Autodesk 无关联，也未获其认可或赞助。</p></footer>
+    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=zh-cn" rel="noopener">捐赠给 layerling</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">讨论区</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">在 GitHub 上了解更多</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">v1.214.0</a></div><p class="trademark">Tinkercad 是 Autodesk, Inc. 的商标。layerling 是一个独立项目，与 Autodesk 无关联，也未获其认可或赞助。</p></footer>
     <script>(function(){var b=document.getElementById("open-editor");if(!b||typeof BroadcastChannel==="undefined")return;var elsewhere=false,c=new BroadcastChannel("layerling-tabs"),id="guide-"+Math.random().toString(36).slice(2);c.onmessage=function(e){var m=e.data;if(m&&m.kind==="here"&&m.tabId!==id&&!elsewhere){elsewhere=true;b.textContent="返回编辑器";}};c.postMessage({kind:"ask",tabId:id});b.addEventListener("click",function(e){if(!elsewhere)return;e.preventDefault();window.close();setTimeout(function(){elsewhere=false;b.textContent="打开编辑器";var n=document.getElementById("editor-elsewhere");if(n)n.hidden=false;},400);});})();</script>
     <script>
 function guideFold(text        )         {
-  var out = "";
+  var out = "", start = 0;
   for (var i = 0; i < text.length; i++) {
+    if (text.charCodeAt(i) < 128) continue;
+    if (i > start) out += text.slice(start, i).toLowerCase();
     var letter = text.charAt(i).toLowerCase().normalize("NFD").charAt(0);
     // "ł" has no decomposition, so it is mapped by hand (Polish): one letter in, one letter out.
-    out += letter === "ł" ? "l" : letter;
+    // So has the Ukrainian "ґ", often typed "г"; the apostrophes of a text and of a phone are the straight one of a keyboard.
+    out += letter === "ł" ? "l" : letter === "ґ" ? "г" : letter === "’" || letter === "‘" || letter === "ʼ" ? "'" : letter;
+    start = i + 1;
   }
-  return out;
+  return start === 0 ? text.toLowerCase() : (start < text.length ? out + text.slice(start).toLowerCase() : out);
 }
 function guideForms(word        , umlauts         )           {
   var forms = [word];
@@ -319,10 +331,10 @@ function guideForms(word        , umlauts         )           {
   if (word.indexOf("ss") >= 0) forms.push(word.split("ss").join(String.fromCharCode(223)));
   if (word.indexOf(String.fromCharCode(223)) >= 0) forms.push(word.split(String.fromCharCode(223)).join("ss"));
   // The English guide is written in British English, and "select by color" has to find "colour" (Discussion #2210).
-  var spellings = ["color colour", "gray grey", "center centre", "centered centred", "centering centring", "meter metre", "neighbor neighbour", "license licence", "labeled labelled", "modeled modelled", "modeling modelling", "canceled cancelled", "beveled bevelled", "mold mould", "fiber fibre", "miter mitre"];
-  for (var s = 0; s < spellings.length; s++) {
-    var pair = spellings[s].split(" ");
-    for (var side = 0; side < 2; side++) if (word.indexOf(pair[side]) >= 0) forms.push(word.split(pair[side]).join(pair[1 - side]));
+  var spellings = ["color", "colour", "gray", "grey", "center", "centre", "centered", "centred", "centering", "centring", "meter", "metre", "neighbor", "neighbour", "license", "licence", "labeled", "labelled", "modeled", "modelled", "modeling", "modelling", "canceled", "cancelled", "beveled", "bevelled", "mold", "mould", "fiber", "fibre", "miter", "mitre"];
+  for (var s = 0; s < spellings.length; s += 2) {
+    if (word.indexOf(spellings[s]) >= 0) forms.push(word.split(spellings[s]).join(spellings[s + 1]));
+    if (word.indexOf(spellings[s + 1]) >= 0) forms.push(word.split(spellings[s + 1]).join(spellings[s]));
   }
   return forms;
 }

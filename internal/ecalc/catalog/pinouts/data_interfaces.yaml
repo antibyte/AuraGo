@@ -1,0 +1,223 @@
+# Pin maps, orientation and references in documentation/ecalc-sources/pinouts/.
+
+- id: canopen_rj45
+  kind: pinout
+  category: pinouts
+  group: data
+  name: {cs: "CANopen (RJ45)", da: "CANopen (RJ45)", de: "CANopen (RJ45)", el: "CANopen (RJ45)", en: "CANopen (RJ45)", es: "CANopen (RJ45)", fr: "CANopen (RJ45)", hi: "CANopen (RJ45)", it: "CANopen (RJ45)", ja: "CANopen (RJ45)", nl: "CANopen (RJ45)", "no": "CANopen (RJ45)", pl: "CANopen (RJ45)", pt: "CANopen (RJ45)", sv: "CANopen (RJ45)", zh: "CANopen (RJ45)"}
+  doc: {en: "CiA 303-1 eight-contact CAN bus connector.", de: "Achtpoliger CAN-Bus-Anschluss nach CiA 303-1."}
+  notes: {en: "Leave pins 4 and 5 open. Pins 6–8 are optional. Keep this port separate from Ethernet.", de: "Pins 4 und 5 offen lassen. Pins 6–8 sind optional. Von Ethernet getrennt halten."}
+  tags: ["canopen_rj45", "can", "cia", "303-1", "canopen", "rj45", "8p8c", "feldbus"]
+  source: "CiA 303-1, Table 7, Pinning for RJ45 connector"
+  views: {socket: {en: "Jack, latch recess down", de: "Buchse, Aussparung unten"}, plug: {en: "Plug, latch down", de: "Stecker, Rastnase unten"}}
+  shape: {type: "rows", outline: "rj45", contact: "blade", drawn: "socket", key: "none", rows: [{pins: ["1", "2", "3", "4", "5", "6", "7", "8"]}]}
+  specs:
+    - {param: "type", text: {en: "Bus connector", de: "Busanschluss"}}
+    - {param: "interface", text: {en: "CANopen", de: "CANopen"}}
+  pins:
+    - {number: "1", name: "CAN_H", type: "data", function: {en: "CAN high bus line", de: "CAN-Busleitung High"}}
+    - {number: "2", name: "CAN_L", type: "data", function: {en: "CAN low bus line", de: "CAN-Busleitung Low"}}
+    - {number: "3", name: "CAN_GND", type: "ground", function: {en: "CAN reference potential", de: "CAN-Bezugspotenzial"}}
+    - {number: "4", name: "RES", type: "nc", function: {en: "Reserved, leave open", de: "Reserviert, offen lassen"}}
+    - {number: "5", name: "RES", type: "nc", function: {en: "Reserved, leave open", de: "Reserviert, offen lassen"}}
+    - {number: "6", name: "CAN_SHLD", type: "ground", function: {en: "Optional cable shield", de: "Optionaler Kabelschirm"}}
+    - {number: "7", name: "GND*", type: "ground", function: {en: "Optional ground connection", de: "Optionale Masseverbindung"}}
+    - {number: "8", name: "CAN_V+", type: "power", function: {en: "Optional transceiver supply", de: "Optionale Transceiverversorgung"}}
+
+- id: cisco_console_rj45
+  kind: pinout
+  category: pinouts
+  group: data
+  name: {cs: "Cisco Console (RJ45, DTE)", da: "Cisco Console (RJ45, DTE)", de: "Cisco Console (RJ45, DTE)", el: "Cisco Console (RJ45, DTE)", en: "Cisco Console (RJ45, DTE)", es: "Cisco Console (RJ45, DTE)", fr: "Cisco Console (RJ45, DTE)", hi: "Cisco Console (RJ45, DTE)", it: "Cisco Console (RJ45, DTE)", ja: "Cisco Console (RJ45, DTE)", nl: "Cisco Console (RJ45, DTE)", "no": "Cisco Console (RJ45, DTE)", pl: "Cisco Console (RJ45, DTE)", pt: "Cisco Console (RJ45, DTE)", sv: "Cisco Console (RJ45, DTE)", zh: "Cisco Console (RJ45, DTE)"}
+  doc: {en: "Cisco console port signals at the device, before the rollover cable.", de: "Signale des Cisco-Konsolenports am Gerät, vor dem Rollover-Kabel."}
+  notes: {en: "This table follows Cisco document 12223. RTS and CTS are unused for console flow control. A rollover cable reverses the order.", de: "Nach Cisco-Dokument 12223. RTS und CTS dienen hier keiner Flusssteuerung. Ein Rollover-Kabel kehrt die Reihenfolge um."}
+  tags: ["cisco_console_rj45", "console", "cisco", "konsole", "rs232", "rs-232", "rollover", "serial", "seriell", "8p8c", "rj45"]
+  source: "Cisco 12223, RJ-45 Console and AUX Port Pinouts, Console Port (DTE)"
+  views: {socket: {en: "Jack, latch recess down", de: "Buchse, Aussparung unten"}, plug: {en: "Plug, latch down", de: "Stecker, Rastnase unten"}}
+  shape: {type: "rows", outline: "rj45", contact: "blade", drawn: "socket", key: "none", rows: [{pins: ["1", "2", "3", "4", "5", "6", "7", "8"]}]}
+  specs:
+    - {param: "type", text: {en: "Serial console", de: "Serielle Konsole"}}
+    - {param: "interface", text: {en: "RS-232", de: "RS-232"}}
+  pins:
+    - {number: "1", name: "CTS", type: "signal", function: {en: "Clear to send", de: "Sendefreigabe"}}
+    - {number: "2", name: "DTR", type: "signal", function: {en: "Data terminal ready", de: "Endgerät bereit"}}
+    - {number: "3", name: "TXD", type: "data", function: {en: "Data transmitted by the console port", de: "Sendedaten des Konsolenports"}}
+    - {number: "4", name: "GND", type: "ground", function: {en: "Ground", de: "Masse"}}
+    - {number: "5", name: "GND", type: "ground", function: {en: "Ground", de: "Masse"}}
+    - {number: "6", name: "RXD", type: "data", function: {en: "Data received by the console port", de: "Empfangsdaten des Konsolenports"}}
+    - {number: "7", name: "DSR", type: "signal", function: {en: "Data set ready", de: "Übertragungseinrichtung bereit"}}
+    - {number: "8", name: "RTS", type: "signal", function: {en: "Request to send", de: "Sendeanforderung"}}
+
+- id: dmx512_rj45
+  kind: pinout
+  category: pinouts
+  group: data
+  name: {cs: "DMX512 (RJ45)", da: "DMX512 (RJ45)", de: "DMX512 (RJ45)", el: "DMX512 (RJ45)", en: "DMX512 (RJ45)", es: "DMX512 (RJ45)", fr: "DMX512 (RJ45)", hi: "DMX512 (RJ45)", it: "DMX512 (RJ45)", ja: "DMX512 (RJ45)", nl: "DMX512 (RJ45)", "no": "DMX512 (RJ45)", pl: "DMX512 (RJ45)", pt: "DMX512 (RJ45)", sv: "DMX512 (RJ45)", zh: "DMX512 (RJ45)"}
+  doc: {en: "Eight-position modular connector for DMX over twisted pair cable.", de: "Achtpoliger Modularanschluss für DMX über verdrillte Adernpaare."}
+  notes: {en: "The second data pair is optional. Leave pins 4 and 5 free. Do not connect this port to Ethernet.", de: "Das zweite Datenpaar ist optional. Pins 4 und 5 frei lassen. Von Ethernet getrennt halten."}
+  tags: ["dmx512_rj45", "dmx", "dmx512", "dmx512-a", "rj45", "8p8c", "stage", "licht", "bühne", "cat5"]
+  source: "ETC, DMX Over Cat5, RJ45 connector assignment"
+  views: {socket: {en: "Jack, latch recess down", de: "Buchse, Aussparung unten"}, plug: {en: "Plug, latch down", de: "Stecker, Rastnase unten"}}
+  shape: {type: "rows", outline: "rj45", contact: "blade", drawn: "socket", key: "none", rows: [{pins: ["1", "2", "3", "4", "5", "6", "7", "8"]}]}
+  specs:
+    - {param: "type", text: {en: "Lighting control", de: "Lichtsteuerung"}}
+    - {param: "interface", text: {en: "DMX512-A", de: "DMX512-A"}}
+  pins:
+    - {number: "1", name: "D1+", type: "data", function: {en: "DMX data 1, non-inverted", de: "DMX-Daten 1, nicht invertiert"}}
+    - {number: "2", name: "D1-", type: "data", function: {en: "DMX data 1, inverted", de: "DMX-Daten 1, invertiert"}}
+    - {number: "3", name: "D2+", type: "data", function: {en: "Optional DMX data 2, non-inverted", de: "Optionale DMX-Daten 2, nicht invertiert"}}
+    - {number: "4", name: "RES", type: "nc", function: {en: "Reserved, leave open", de: "Reserviert, offen lassen"}}
+    - {number: "5", name: "RES", type: "nc", function: {en: "Reserved, leave open", de: "Reserviert, offen lassen"}}
+    - {number: "6", name: "D2-", type: "data", function: {en: "Optional DMX data 2, inverted", de: "Optionale DMX-Daten 2, invertiert"}}
+    - {number: "7", name: "COM1", type: "ground", function: {en: "Data 1 common reference", de: "Bezug für Datenpaar 1"}}
+    - {number: "8", name: "COM2", type: "ground", function: {en: "Data 2 common reference", de: "Bezug für Datenpaar 2"}}
+
+- id: c64_control_port
+  kind: pinout
+  category: pinouts
+  group: data
+  name: {cs: "Commodore 64 Control Port 1 (DE-9)", da: "Commodore 64 Control Port 1 (DE-9)", de: "Commodore 64 Control Port 1 (DE-9)", el: "Commodore 64 Control Port 1 (DE-9)", en: "Commodore 64 Control Port 1 (DE-9)", es: "Commodore 64 Control Port 1 (DE-9)", fr: "Commodore 64 Control Port 1 (DE-9)", hi: "Commodore 64 Control Port 1 (DE-9)", it: "Commodore 64 Control Port 1 (DE-9)", ja: "Commodore 64 Control Port 1 (DE-9)", nl: "Commodore 64 Control Port 1 (DE-9)", "no": "Commodore 64 Control Port 1 (DE-9)", pl: "Commodore 64 Control Port 1 (DE-9)", pt: "Commodore 64 Control Port 1 (DE-9)", sv: "Commodore 64 Control Port 1 (DE-9)", zh: "Commodore 64 Control Port 1 (DE-9)"}
+  doc: {en: "First joystick port on the Commodore 64 with two analogue paddle lines.", de: "Erster Joystickanschluss des Commodore 64 mit zwei analogen Paddle-Leitungen."}
+  notes: {en: "Direction and fire switches close to ground. Pin 6 is also the light pen input. Pin 7 supplies 5 V.", de: "Richtungs- und Feuertasten schalten gegen Masse. Pin 6 ist auch der Lichtgriffeleingang. Pin 7 liefert 5 V."}
+  tags: ["c64_control_port", "retro", "c64", "commodore", "64", "joystick", "paddle", "de9", "db9", "de-9", "lightpen", "spiel"]
+  source: "Commodore 64 Programmer’s Reference Guide, Appendix, Game Port 1"
+  views: {plug: {en: "Computer port, pins, wide edge up", de: "Rechneranschluss, Stifte, breite Seite oben"}, socket: {en: "Cable socket, wide edge up", de: "Kabelbuchse, breite Seite oben"}}
+  shape: {type: "rows", outline: "dsub", contact: "round", drawn: "plug", key: "none", rows: [{pins: ["1", "2", "3", "4", "5"]}, {pins: ["6", "7", "8", "9"], offset: 0.5}]}
+  specs:
+    - {param: "type", text: {en: "Joystick / paddle", de: "Joystick / Paddle"}}
+    - {param: "interface", text: {en: "DE-9", de: "DE-9"}}
+  pins:
+    - {number: "1", name: "UP", type: "signal", function: {en: "Joystick up, JOYA0", de: "Joystick aufwärts, JOYA0"}}
+    - {number: "2", name: "DOWN", type: "signal", function: {en: "Joystick down, JOYA1", de: "Joystick abwärts, JOYA1"}}
+    - {number: "3", name: "LEFT", type: "signal", function: {en: "Joystick left, JOYA2", de: "Joystick links, JOYA2"}}
+    - {number: "4", name: "RIGHT", type: "signal", function: {en: "Joystick right, JOYA3", de: "Joystick rechts, JOYA3"}}
+    - {number: "5", name: "POTY", type: "signal", function: {en: "Paddle Y input", de: "Paddle-Eingang Y"}}
+    - {number: "6", name: "FIRE/LP", type: "signal", function: {en: "Fire button or light pen", de: "Feuertaste oder Lichtgriffel"}}
+    - {number: "7", name: "+5V", type: "power", function: {en: "5 V from the computer", de: "5 V vom Rechner"}}
+    - {number: "8", name: "GND", type: "ground", function: {en: "Ground", de: "Masse"}}
+    - {number: "9", name: "POTX", type: "signal", function: {en: "Paddle X input", de: "Paddle-Eingang X"}}
+
+- id: amiga_mouse_de9
+  kind: pinout
+  category: pinouts
+  group: data
+  name: {cs: "Commodore Amiga Mouse (DE-9)", da: "Commodore Amiga Mouse (DE-9)", de: "Commodore Amiga Maus (DE-9)", el: "Commodore Amiga Mouse (DE-9)", en: "Commodore Amiga Mouse (DE-9)", es: "Commodore Amiga Mouse (DE-9)", fr: "Commodore Amiga Mouse (DE-9)", hi: "Commodore Amiga Mouse (DE-9)", it: "Commodore Amiga Mouse (DE-9)", ja: "Commodore Amiga Mouse (DE-9)", nl: "Commodore Amiga Mouse (DE-9)", "no": "Commodore Amiga Mouse (DE-9)", pl: "Commodore Amiga Mouse (DE-9)", pt: "Commodore Amiga Mouse (DE-9)", sv: "Commodore Amiga Mouse (DE-9)", zh: "Commodore Amiga Mouse (DE-9)"}
+  doc: {en: "Mouse input of the Amiga 3000 with two phases for each axis.", de: "Mauseingang des Amiga 3000 mit je zwei Phasen pro Achse."}
+  notes: {en: "V and VQ form the vertical pair. H and HQ form the horizontal pair. Pin 7 supplies 5 V.", de: "V und VQ bilden das vertikale Paar, H und HQ das horizontale Paar. Pin 7 liefert 5 V."}
+  tags: ["amiga_mouse_de9", "retro", "amiga", "commodore", "mouse", "maus", "de9", "db9", "joystick", "a3000", "de-9"]
+  source: "Commodore Amiga 3000 User’s Guide, Appendix B, I/O Connectors, B-8"
+  views: {plug: {en: "Computer port, pins, wide edge up", de: "Rechneranschluss, Stifte, breite Seite oben"}, socket: {en: "Cable socket, wide edge up", de: "Kabelbuchse, breite Seite oben"}}
+  shape: {type: "rows", outline: "dsub", contact: "round", drawn: "plug", key: "none", rows: [{pins: ["1", "2", "3", "4", "5"]}, {pins: ["6", "7", "8", "9"], offset: 0.5}]}
+  specs:
+    - {param: "type", text: {en: "Quadrature mouse", de: "Quadraturmaus"}}
+    - {param: "interface", text: {en: "DE-9", de: "DE-9"}}
+  pins:
+    - {number: "1", name: "V", type: "signal", function: {en: "Vertical motion", de: "Vertikale Bewegung"}}
+    - {number: "2", name: "H", type: "signal", function: {en: "Horizontal motion", de: "Horizontale Bewegung"}}
+    - {number: "3", name: "VQ", type: "signal", function: {en: "Vertical quadrature", de: "Vertikales Quadratursignal"}}
+    - {number: "4", name: "HQ", type: "signal", function: {en: "Horizontal quadrature", de: "Horizontales Quadratursignal"}}
+    - {number: "5", name: "B2", type: "signal", function: {en: "Mouse button 2", de: "Maustaste 2"}}
+    - {number: "6", name: "B1", type: "signal", function: {en: "Mouse button 1", de: "Maustaste 1"}}
+    - {number: "7", name: "+5V", type: "power", function: {en: "5 V from the computer", de: "5 V vom Rechner"}}
+    - {number: "8", name: "GND", type: "ground", function: {en: "Ground", de: "Masse"}}
+    - {number: "9", name: "B3", type: "signal", function: {en: "Mouse button 3", de: "Maustaste 3"}}
+
+- id: rpi_csi_15
+  kind: pinout
+  category: pinouts
+  group: data
+  name: {cs: "Raspberry Pi CSI-2 (15 pin)", da: "Raspberry Pi CSI-2 (15 pin)", de: "Raspberry Pi CSI-2 (15-polig)", el: "Raspberry Pi CSI-2 (15 pin)", en: "Raspberry Pi CSI-2 (15 pin)", es: "Raspberry Pi CSI-2 (15 pin)", fr: "Raspberry Pi CSI-2 (15 pin)", hi: "Raspberry Pi CSI-2 (15 pin)", it: "Raspberry Pi CSI-2 (15 pin)", ja: "Raspberry Pi CSI-2 (15 pin)", nl: "Raspberry Pi CSI-2 (15 pin)", "no": "Raspberry Pi CSI-2 (15 pin)", pl: "Raspberry Pi CSI-2 (15 pin)", pt: "Raspberry Pi CSI-2 (15 pin)", sv: "Raspberry Pi CSI-2 (15 pin)", zh: "Raspberry Pi CSI-2 (15 pin)"}
+  doc: {en: "Standard camera connector with two data lanes and 1 mm pitch.", de: "Standard-Kameraanschluss mit zwei Datenspuren und 1 mm Raster."}
+  notes: {en: "Align the drawing with the pin 1 mark. The cable contact side depends on the connector. CAM_IO functions vary by module.", de: "Die Zeichnung an der Pin-1-Markierung ausrichten. Die Kontaktseite des Kabels hängt vom Steckverbinder ab. CAM_IO ist modulabhängig."}
+  tags: ["rpi_csi_15", "csi", "mipi", "raspberry", "pi", "kamera", "camera", "fpc", "ffc", "ribbon", "flachband", "15"]
+  source: "Raspberry Pi Camera documentation, 15-pin connector pinout"
+  views: {socket: {en: "Board connector, pin 1 on the left", de: "Platinenanschluss, Pin 1 links"}, plug: {en: "Mating cable, pin 1 on the right", de: "Kabelgegenstück, Pin 1 rechts"}}
+  shape: {type: "rows", outline: "rect", contact: "blade", drawn: "socket", key: "none", rows: [{pins: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15"]}]}
+  specs:
+    - {param: "type", text: {en: "Camera connector", de: "Kameraanschluss"}}
+    - {param: "interface", text: {en: "MIPI CSI-2", de: "MIPI CSI-2"}}
+  pins:
+    - {number: "1", name: "GND", type: "ground", function: {en: "Ground", de: "Masse"}}
+    - {number: "2", name: "CAM_DN0", type: "data", function: {en: "D-PHY data lane 0 (−)", de: "D-PHY-Datenspur 0 (−)"}}
+    - {number: "3", name: "CAM_DP0", type: "data", function: {en: "D-PHY data lane 0 (+)", de: "D-PHY-Datenspur 0 (+)"}}
+    - {number: "4", name: "GND", type: "ground", function: {en: "Ground", de: "Masse"}}
+    - {number: "5", name: "CAM_DN1", type: "data", function: {en: "D-PHY data lane 1 (−)", de: "D-PHY-Datenspur 1 (−)"}}
+    - {number: "6", name: "CAM_DP1", type: "data", function: {en: "D-PHY data lane 1 (+)", de: "D-PHY-Datenspur 1 (+)"}}
+    - {number: "7", name: "GND", type: "ground", function: {en: "Ground", de: "Masse"}}
+    - {number: "8", name: "CAM_CN", type: "signal", function: {en: "D-PHY clock (−)", de: "D-PHY-Takt (−)"}}
+    - {number: "9", name: "CAM_CP", type: "signal", function: {en: "D-PHY clock (+)", de: "D-PHY-Takt (+)"}}
+    - {number: "10", name: "GND", type: "ground", function: {en: "Ground", de: "Masse"}}
+    - {number: "11", name: "CAM_IO0", type: "io", function: {en: "Camera control, module dependent", de: "Kamerasteuerung, modulabhängig"}}
+    - {number: "12", name: "CAM_IO1", type: "io", function: {en: "Camera control, module dependent", de: "Kamerasteuerung, modulabhängig"}}
+    - {number: "13", name: "SCL", type: "signal", function: {en: "I²C serial clock", de: "I²C-Takt"}}
+    - {number: "14", name: "SDA", type: "data", function: {en: "I²C serial data", de: "I²C-Daten"}}
+    - {number: "15", name: "3V3", type: "power", function: {en: "3.3 V supply rail", de: "3,3-V-Schiene"}}
+
+- id: rpi_csi_22
+  kind: pinout
+  category: pinouts
+  group: data
+  name: {cs: "Raspberry Pi CSI-2 (22 pin)", da: "Raspberry Pi CSI-2 (22 pin)", de: "Raspberry Pi CSI-2 (22-polig)", el: "Raspberry Pi CSI-2 (22 pin)", en: "Raspberry Pi CSI-2 (22 pin)", es: "Raspberry Pi CSI-2 (22 pin)", fr: "Raspberry Pi CSI-2 (22 pin)", hi: "Raspberry Pi CSI-2 (22 pin)", it: "Raspberry Pi CSI-2 (22 pin)", ja: "Raspberry Pi CSI-2 (22 pin)", nl: "Raspberry Pi CSI-2 (22 pin)", "no": "Raspberry Pi CSI-2 (22 pin)", pl: "Raspberry Pi CSI-2 (22 pin)", pt: "Raspberry Pi CSI-2 (22 pin)", sv: "Raspberry Pi CSI-2 (22 pin)", zh: "Raspberry Pi CSI-2 (22 pin)"}
+  doc: {en: "Mini camera connector with four data lanes at 0.5 mm pitch.", de: "Mini-Kameraanschluss mit vier Datenspuren und 0,5 mm Raster."}
+  notes: {en: "Align the drawing with the pin 1 mark. The cable contact side depends on the connector. CAM_IO functions vary by module.", de: "Die Zeichnung an der Pin-1-Markierung ausrichten. Die Kontaktseite des Kabels hängt vom Steckverbinder ab. CAM_IO ist modulabhängig."}
+  tags: ["rpi_csi_22", "csi", "mipi", "raspberry", "pi", "kamera", "camera", "fpc", "ffc", "ribbon", "flachband", "22"]
+  source: "Raspberry Pi Camera documentation, 22-pin connector pinout"
+  views: {socket: {en: "Board connector, pin 1 on the left", de: "Platinenanschluss, Pin 1 links"}, plug: {en: "Mating cable, pin 1 on the right", de: "Kabelgegenstück, Pin 1 rechts"}}
+  shape: {type: "rows", outline: "rect", contact: "blade", drawn: "socket", key: "none", rows: [{pins: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22"]}]}
+  specs:
+    - {param: "type", text: {en: "Camera connector", de: "Kameraanschluss"}}
+    - {param: "interface", text: {en: "MIPI CSI-2", de: "MIPI CSI-2"}}
+  pins:
+    - {number: "1", name: "GND", type: "ground", function: {en: "Ground", de: "Masse"}}
+    - {number: "2", name: "CAM_DN0", type: "data", function: {en: "D-PHY data lane 0 (−)", de: "D-PHY-Datenspur 0 (−)"}}
+    - {number: "3", name: "CAM_DP0", type: "data", function: {en: "D-PHY data lane 0 (+)", de: "D-PHY-Datenspur 0 (+)"}}
+    - {number: "4", name: "GND", type: "ground", function: {en: "Ground", de: "Masse"}}
+    - {number: "5", name: "CAM_DN1", type: "data", function: {en: "D-PHY data lane 1 (−)", de: "D-PHY-Datenspur 1 (−)"}}
+    - {number: "6", name: "CAM_DP1", type: "data", function: {en: "D-PHY data lane 1 (+)", de: "D-PHY-Datenspur 1 (+)"}}
+    - {number: "7", name: "GND", type: "ground", function: {en: "Ground", de: "Masse"}}
+    - {number: "8", name: "CAM_CN", type: "signal", function: {en: "D-PHY clock (−)", de: "D-PHY-Takt (−)"}}
+    - {number: "9", name: "CAM_CP", type: "signal", function: {en: "D-PHY clock (+)", de: "D-PHY-Takt (+)"}}
+    - {number: "10", name: "GND", type: "ground", function: {en: "Ground", de: "Masse"}}
+    - {number: "11", name: "CAM_DN2", type: "data", function: {en: "D-PHY data lane 2 (−)", de: "D-PHY-Datenspur 2 (−)"}}
+    - {number: "12", name: "CAM_DP2", type: "data", function: {en: "D-PHY data lane 2 (+)", de: "D-PHY-Datenspur 2 (+)"}}
+    - {number: "13", name: "GND", type: "ground", function: {en: "Ground", de: "Masse"}}
+    - {number: "14", name: "CAM_DN3", type: "data", function: {en: "D-PHY data lane 3 (−)", de: "D-PHY-Datenspur 3 (−)"}}
+    - {number: "15", name: "CAM_DP3", type: "data", function: {en: "D-PHY data lane 3 (+)", de: "D-PHY-Datenspur 3 (+)"}}
+    - {number: "16", name: "GND", type: "ground", function: {en: "Ground", de: "Masse"}}
+    - {number: "17", name: "CAM_IO0", type: "io", function: {en: "Camera control, module dependent", de: "Kamerasteuerung, modulabhängig"}}
+    - {number: "18", name: "CAM_IO1", type: "io", function: {en: "Camera control, module dependent", de: "Kamerasteuerung, modulabhängig"}}
+    - {number: "19", name: "GND", type: "ground", function: {en: "Ground", de: "Masse"}}
+    - {number: "20", name: "SCL", type: "signal", function: {en: "I²C serial clock", de: "I²C-Takt"}}
+    - {number: "21", name: "SDA", type: "data", function: {en: "I²C serial data", de: "I²C-Daten"}}
+    - {number: "22", name: "3V3", type: "power", function: {en: "3.3 V supply rail", de: "3,3-V-Schiene"}}
+
+- id: rpi_dsi_15
+  kind: pinout
+  category: pinouts
+  group: data
+  name: {cs: "Raspberry Pi 4 DSI (15 pin)", da: "Raspberry Pi 4 DSI (15 pin)", de: "Raspberry Pi 4 DSI (15-polig)", el: "Raspberry Pi 4 DSI (15 pin)", en: "Raspberry Pi 4 DSI (15 pin)", es: "Raspberry Pi 4 DSI (15 pin)", fr: "Raspberry Pi 4 DSI (15 pin)", hi: "Raspberry Pi 4 DSI (15 pin)", it: "Raspberry Pi 4 DSI (15 pin)", ja: "Raspberry Pi 4 DSI (15 pin)", nl: "Raspberry Pi 4 DSI (15 pin)", "no": "Raspberry Pi 4 DSI (15 pin)", pl: "Raspberry Pi 4 DSI (15 pin)", pt: "Raspberry Pi 4 DSI (15 pin)", sv: "Raspberry Pi 4 DSI (15 pin)", zh: "Raspberry Pi 4 DSI (15 pin)"}
+  doc: {en: "Display connector J4 on Raspberry Pi 4 Model B. Pin 1 is the end next to data lane 1.", de: "Displayanschluss J4 des Raspberry Pi 4 Model B. Pin 1 liegt am Ende neben Datenspur 1."}
+  notes: {en: "The clock is on pins 5 and 6. Pins 14 and 15 both supply 3.3 V. Check the DSI marking before connecting a flat cable.", de: "Der Takt liegt auf Pin 5 und 6. Pins 14 und 15 führen beide 3,3 V. Vor dem Anschließen des Flachbandkabels die DSI-Markierung prüfen."}
+  tags: ["rpi_dsi_15", "dsi", "mipi", "pi4", "rpi", "raspberry", "pi", "display", "touchscreen", "fpc", "ffc", "flachband"]
+  source: "Raspberry Pi 4 Model B reduced schematics, J4 DISPLAY, contacts 1–15"
+  views: {socket: {en: "Board connector, pin 1 on the left", de: "Platinenanschluss, Pin 1 links"}, plug: {en: "Mating cable, pin 1 on the right", de: "Kabelgegenstück, Pin 1 rechts"}}
+  shape: {type: "rows", outline: "rect", contact: "blade", drawn: "socket", key: "none", rows: [{pins: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15"]}]}
+  specs:
+    - {param: "type", text: {en: "Display connector", de: "Displayanschluss"}}
+    - {param: "interface", text: {en: "MIPI DSI", de: "MIPI DSI"}}
+  pins:
+    - {number: "1", name: "GND", type: "ground", function: {en: "Ground", de: "Masse"}}
+    - {number: "2", name: "DSI1_DN1", type: "data", function: {en: "D-PHY data lane 1 (−)", de: "D-PHY-Datenspur 1 (−)"}}
+    - {number: "3", name: "DSI1_DP1", type: "data", function: {en: "D-PHY data lane 1 (+)", de: "D-PHY-Datenspur 1 (+)"}}
+    - {number: "4", name: "GND", type: "ground", function: {en: "Ground", de: "Masse"}}
+    - {number: "5", name: "DSI1_CN", type: "signal", function: {en: "D-PHY clock (−)", de: "D-PHY-Takt (−)"}}
+    - {number: "6", name: "DSI1_CP", type: "signal", function: {en: "D-PHY clock (+)", de: "D-PHY-Takt (+)"}}
+    - {number: "7", name: "GND", type: "ground", function: {en: "Ground", de: "Masse"}}
+    - {number: "8", name: "DSI1_DN0", type: "data", function: {en: "D-PHY data lane 0 (−)", de: "D-PHY-Datenspur 0 (−)"}}
+    - {number: "9", name: "DSI1_DP0", type: "data", function: {en: "D-PHY data lane 0 (+)", de: "D-PHY-Datenspur 0 (+)"}}
+    - {number: "10", name: "GND", type: "ground", function: {en: "Ground", de: "Masse"}}
+    - {number: "11", name: "SCL0", type: "signal", function: {en: "I²C0 clock", de: "I²C0-Takt"}}
+    - {number: "12", name: "SDA0", type: "data", function: {en: "I²C0 serial data", de: "I²C0-Daten"}}
+    - {number: "13", name: "GND", type: "ground", function: {en: "Ground", de: "Masse"}}
+    - {number: "14", name: "3V3", type: "power", function: {en: "3.3 V supply rail", de: "3,3-V-Schiene"}}
+    - {number: "15", name: "3V3", type: "power", function: {en: "3.3 V supply rail", de: "3,3-V-Schiene"}}

@@ -346,6 +346,7 @@ func (s *SQLiteMemory) ClearSession(sessionID string) error {
 	if err := tx.Commit(); err != nil {
 		return fmt.Errorf("failed to commit clear session transaction: %w", err)
 	}
+	s.clearSessionCounts(sessionID)
 	s.logger.Info("Cleared session messages", "session_id", sessionID, "archived", archived)
 	return nil
 }

@@ -61,6 +61,7 @@
 
     const ICONS = {
         play: { fill: true, d: ['M7 4.5v15l12-7.5z'] },
+        sound: { d: ['M3 9h4l5-4v14l-5-4H3z', 'M16 8q4 4 0 8M19 5q6 7 0 14'] },
         pause: { d: ['M8 5v14', 'M16 5v14'] },
         stop: { fill: true, d: ['M7 7h10v10H7z'] },
         plus: { d: ['M12 5v14', 'M5 12h14'] },

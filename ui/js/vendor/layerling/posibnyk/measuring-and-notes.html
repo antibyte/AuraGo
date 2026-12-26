@@ -1,0 +1,501 @@
+<!doctype html>
+<html lang="uk">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Вимірювання й нотатки - Посібник користувача layerling</title>
+    <meta name="description" content="Рулетка, лінійка й косинець, відстані до початку координат, нотатки, що лишаються на деталі, і опорні точки, до яких усе прив’язується.">
+    <link rel="canonical" href="https://layerling.com/posibnyk/measuring-and-notes.html">
+    <link rel="alternate" hreflang="en" href="https://layerling.com/guide/measuring-and-notes.html">
+    <link rel="alternate" hreflang="ms" href="https://layerling.com/guide-ms/measuring-and-notes.html">
+    <link rel="alternate" hreflang="cs" href="https://layerling.com/prirucka/measuring-and-notes.html">
+    <link rel="alternate" hreflang="da" href="https://layerling.com/vejledning/measuring-and-notes.html">
+    <link rel="alternate" hreflang="de" href="https://layerling.com/anleitung/messen-und-notizen.html">
+    <link rel="alternate" hreflang="es-ES" href="https://layerling.com/guia-es/measuring-and-notes.html">
+    <link rel="alternate" hreflang="fr" href="https://layerling.com/guide-fr/measuring-and-notes.html">
+    <link rel="alternate" hreflang="it" href="https://layerling.com/it/measuring-and-notes.html">
+    <link rel="alternate" hreflang="hu" href="https://layerling.com/utmutato/measuring-and-notes.html">
+    <link rel="alternate" hreflang="nl" href="https://layerling.com/handleiding/meten-en-notities.html">
+    <link rel="alternate" hreflang="nb" href="https://layerling.com/veiledning/measuring-and-notes.html">
+    <link rel="alternate" hreflang="pl" href="https://layerling.com/instrukcja/measuring-and-notes.html">
+    <link rel="alternate" hreflang="pt-PT" href="https://layerling.com/guia-pt-pt/measuring-and-notes.html">
+    <link rel="alternate" hreflang="pt-BR" href="https://layerling.com/guia/measuring-and-notes.html">
+    <link rel="alternate" hreflang="ro" href="https://layerling.com/ghid/measuring-and-notes.html">
+    <link rel="alternate" hreflang="sl" href="https://layerling.com/navodila/merjenje-in-opombe.html">
+    <link rel="alternate" hreflang="fi" href="https://layerling.com/opas/measuring-and-notes.html">
+    <link rel="alternate" hreflang="sv" href="https://layerling.com/handbok/measuring-and-notes.html">
+    <link rel="alternate" hreflang="tr" href="https://layerling.com/kilavuz/measuring-and-notes.html">
+    <link rel="alternate" hreflang="ru" href="https://layerling.com/ru/measuring-and-notes.html">
+    <link rel="alternate" hreflang="uk" href="https://layerling.com/posibnyk/measuring-and-notes.html">
+    <link rel="alternate" hreflang="he" href="https://layerling.com/madrich/measuring-and-notes.html">
+    <link rel="alternate" hreflang="ar" href="https://layerling.com/dalil/measuring-and-notes.html">
+    <link rel="alternate" hreflang="th" href="https://layerling.com/guide-th/measuring-and-notes.html">
+    <link rel="alternate" hreflang="ko" href="https://layerling.com/guide-ko/measuring-and-notes.html">
+    <link rel="alternate" hreflang="ja" href="https://layerling.com/guide-ja/measuring-and-notes.html">
+    <link rel="alternate" hreflang="zh-CN" href="https://layerling.com/zh-cn/measuring-and-notes.html">
+    <link rel="alternate" hreflang="zh-TW" href="https://layerling.com/zh-tw/measuring-and-notes.html">
+    <link rel="alternate" hreflang="x-default" href="https://layerling.com/guide/measuring-and-notes.html">
+    <meta property="og:title" content="Вимірювання й нотатки - Посібник користувача layerling">
+    <meta property="og:description" content="Рулетка, лінійка й косинець, відстані до початку координат, нотатки, що лишаються на деталі, і опорні точки, до яких усе прив’язується.">
+    <meta property="og:image" content="https://layerling.com/assets/layerling/layerling-social.png">
+    <link rel="icon" href="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg">
+    <script>try{var t=localStorage.getItem("layerling.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;else if(t==="graphite"){document.documentElement.dataset.theme="dark";document.documentElement.dataset.palette="graphite"}else if(t==="silver"){document.documentElement.dataset.theme="light";document.documentElement.dataset.palette="silver"}}catch(e){}</script>
+    <style>
+:root {
+  color-scheme: light;
+  --ground: #fbf8f0; --card: #ffffff; --ink: #231a11; --muted: #7a6650; --edge: #ede4d4;
+  --accent: #ad6206; --accent-ink: #ffffff; --tint: #f6ecd9; --code: #f3ece0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+    --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+  --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+}
+/* Graphite is the dark theme with the warm browns turned grey (the program's own Graphite, see scripts/generate-graphite-theme.mjs); the orange accent stays. */
+:root[data-theme="dark"][data-palette="graphite"] {
+  --ground: #1a1a1a; --card: #202020; --ink: #e7e7e7; --muted: #8d8d8d; --edge: #303030;
+  --accent-ink: #191919; --tint: #262626; --code: #272727;
+}
+/* Silver is the light theme with the warm beige/sepia turned neutral grey; the orange accent stays. */
+:root[data-theme="light"][data-palette="silver"] {
+  --ground: #f5f5f5; --card: #ffffff; --ink: #242424; --muted: #5a5a5a; --edge: #dcdcdc;
+  --accent-ink: #ffffff; --tint: #ededed; --code: #efefef;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 76px; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.7 "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+a { color: var(--accent); }
+.bar { position: sticky; top: 0; z-index: 5; background: var(--ground); border-bottom: 1px solid var(--edge); }
+.bar-inner { max-width: 1100px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 14px; }
+.brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; margin-right: auto; }
+.brand img { width: 34px; height: 34px; }
+.brand b { font-size: 19px; letter-spacing: -0.03em; }
+.brand-text { display: flex; align-items: baseline; gap: 10px; }
+.brand-note { color: var(--muted); font-size: 13px; font-weight: 600; }
+.guide-search { position: relative; flex: 0 1 280px; min-width: 0; margin: 0; }
+.guide-search input { width: 100%; padding: 7px 12px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; }
+.guide-search input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.guide-results { position: absolute; left: 0; right: 0; top: calc(100% + 6px); max-height: min(70vh, 460px); overflow-y: auto; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); z-index: 7; }
+.guide-results[hidden] { display: none; }
+.guide-results a { display: block; padding: 8px 12px; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--edge); }
+.guide-results a:last-child { border-bottom: 0; }
+.guide-results a:hover, .guide-results a:focus-visible { background: var(--tint); outline: none; }
+.guide-results b { display: block; font-size: 14px; }
+.guide-results span { display: block; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.guide-results mark { background: transparent; color: var(--accent); font-weight: 800; }
+.guide-results p { margin: 0; padding: 10px 12px; color: var(--muted); font-size: 14px; }
+mark.guide-hit { background: #ffd54a; color: #231a11; border-radius: 2px; padding: 0 1px; cursor: pointer; }
+.editor-elsewhere { max-width: 1100px; margin: 0 auto; padding: 0 16px 10px; color: var(--muted); font-size: 14px; text-align: right; }
+.editor-elsewhere[hidden] { display: none; }
+.bar a.button { padding: 7px 14px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 14px; text-decoration: none; }
+.bar .lang-menu { position: relative; font-size: 14px; font-weight: 600; }
+.bar .lang-menu summary { color: var(--muted); cursor: pointer; list-style: none; }
+.bar .lang-menu summary::-webkit-details-marker { display: none; }
+.bar .lang-menu summary::after { content: " \25BE"; font-size: 11px; }
+.bar .lang-menu ul { position: absolute; right: 0; margin: 8px 0 0; padding: 4px; list-style: none; min-width: 9em; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); }
+.bar .lang-menu a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; }
+.bar .lang-menu a:hover { background: var(--tint); }
+.bar .lang-menu a[aria-current] { font-weight: 800; }
+.not-translated { margin: 0 0 20px; padding: 10px 14px; border-radius: 8px; background: var(--tint); color: var(--ink); font-size: 15px; }
+.shell { max-width: 1100px; margin: 0 auto; padding: 24px 16px 72px; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 40px; align-items: start; }
+nav.chapters { position: sticky; top: 76px; font-size: 14px; }
+nav.chapters h2 { margin: 0 0 8px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+nav.chapters ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+nav.chapters a { display: block; padding: 5px 10px; border-radius: 7px; color: var(--ink); text-decoration: none; line-height: 1.35; }
+nav.chapters a:hover { background: var(--tint); }
+nav.chapters a[aria-current="page"] { background: var(--tint); color: var(--accent); font-weight: 700; }
+main { min-width: 0; max-width: 760px; }
+h1 { margin: 0 0 8px; font-size: 34px; line-height: 1.15; letter-spacing: -0.025em; text-wrap: balance; }
+h2 { margin: 40px 0 8px; font-size: 23px; letter-spacing: -0.015em; text-wrap: balance; }
+h3 { margin: 26px 0 6px; font-size: 17px; }
+.lead { color: var(--muted); font-size: 18px; margin: 0 0 20px; }
+p, ul, ol { margin: 0 0 14px; }
+li { margin-bottom: 4px; }
+strong.ui { font-weight: 700; }
+kbd { padding: 1px 6px; border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 5px; background: var(--card); font: 600 0.86em/1.5 ui-monospace, Consolas, monospace; }
+code { padding: 1px 5px; border-radius: 5px; background: var(--code); font: 0.9em ui-monospace, Consolas, monospace; }
+pre { overflow-x: auto; padding: 14px 16px; border-radius: 8px; background: var(--code); direction: ltr; text-align: left; }
+pre code { padding: 0; background: none; }
+figure { margin: 22px 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); }
+figcaption { margin-top: 6px; color: var(--muted); font-size: 13.5px; }
+aside.tip { margin: 18px 0; padding: 12px 16px; border-radius: 8px; background: var(--tint); border: 1px solid var(--edge); }
+aside.tip > :last-child { margin-bottom: 0; }
+/* A card: one tool, one step to a line (#1322). The picture sits on a light tile in every theme, as the
+   toolbar button shows it; the steps line up under the tool's name. */
+.tool-card { margin: 12px 0; padding: 12px 16px 10px; border: 1px solid var(--edge); border-radius: 12px; background: var(--card); }
+.card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.card-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #ffffff; border: 1px solid var(--edge); }
+.card-icon img { width: 30px; height: 30px; object-fit: contain; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .card-icon { background: #ece4d6; border-color: transparent; } }
+:root[data-theme="dark"] .card-icon { background: #ece4d6; border-color: transparent; }
+:root[data-theme="dark"][data-palette="graphite"] .card-icon { background: #e4e4e4; }
+.card-title { font-size: 17px; font-weight: 700; line-height: 1.35; }
+.card-keys { margin-inline-start: auto; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.card-steps { list-style: none; margin: 0; padding: 0; }
+.tool-card:not(.no-icon) .card-steps { padding-inline-start: 52px; }
+.card-steps li { position: relative; margin: 0; padding: 3px 0; padding-inline-start: 20px; }
+.card-steps li.step::before { content: ""; position: absolute; inset-inline-start: 5px; top: 0.82em; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: 0.6; }
+.card-steps li.result::before { content: "\2192"; position: absolute; inset-inline-start: 0; top: 3px; color: var(--accent); font-weight: 700; }
+[dir="rtl"] .card-steps li.result::before { content: "\2190"; }
+.card-steps li.result { color: var(--accent); }
+.card-steps li.result a { text-decoration: underline; }
+.card-steps li.tip { margin: 6px 0 4px; padding: 7px 12px; border-radius: 8px; background: var(--tint); font-size: 15px; }
+@media (max-width: 560px) { .tool-card:not(.no-icon) .card-steps { padding-inline-start: 0; } }
+.table-scroll { overflow-x: auto; margin: 0 0 16px; }
+table { border-collapse: collapse; font-size: 15px; min-width: 100%; }
+table.keys { table-layout: fixed; }
+table.keys td:first-child { width: 42%; }
+th, td { padding: 7px 12px; border-bottom: 1px solid var(--edge); text-align: start; vertical-align: top; }
+th { color: var(--muted); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+/* Where a link from the program lands, the section is outlined from its heading to its end. */
+.guide-part:has(> :is(h2, h3):is(:target, :has(.heading-alias:target))) { outline: 3px solid var(--accent); outline-offset: 10px; border-radius: 6px; }
+:is(h2, h3):is(:target, :has(.heading-alias:target)), .heading-alias:target { scroll-margin-top: 24px; }
+.toc { margin: 0 0 24px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); font-size: 14.5px; }
+.toc b { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+.toc ul { margin: 0; padding-inline-start: 18px; }
+.toc-deep > ul > li { margin-top: 8px; font-weight: 600; }
+.toc-deep ul ul { font-weight: 400; }
+.faq-link { margin: 0 0 18px; }
+.faq-link a { display: block; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 8px; background: var(--card); text-decoration: none; }
+.faq-link b { display: block; }
+.faq-link span { color: var(--muted); font-size: 14.5px; }
+.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--edge); }
+.pager a { display: block; max-width: 48%; padding: 10px 14px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.pager a small { display: block; color: var(--muted); font-size: 12px; }
+.pager a.next { margin-inline-start: auto; text-align: end; }
+.cards { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.cards a { display: block; height: 100%; padding: 14px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.cards a:hover { border-color: var(--accent); }
+.cards b { display: block; margin-bottom: 2px; }
+.cards span { color: var(--muted); font-size: 14px; line-height: 1.45; display: block; }
+footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: var(--muted); font-size: 14px; }
+.site-footer { max-width: 1100px; margin: 0 auto; padding: 14px 16px 40px; border-top: 1px solid var(--edge); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; color: var(--muted); font-size: 13px; }
+.site-footer .trademark { flex: 1 0 100%; margin: 0; font-size: 12px; line-height: 1.45; }
+.site-footer a { color: var(--muted); text-decoration: none; }
+.site-footer a:hover { color: var(--accent); text-decoration: underline; }
+.site-footer .dot { margin: 0 8px; }
+@media (max-width: 820px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  nav.chapters { position: static; }
+  nav.chapters ol { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  h1 { font-size: 28px; }
+  .brand-note { display: none; }
+}
+@media (max-width: 720px) {
+  .bar-inner { flex-wrap: wrap; }
+  .guide-search { order: 5; flex: 1 1 100%; }
+}
+.print-link { margin: 0 0 14px; }
+.print-link a, nav.chapters .print-link a { display: flex; align-items: center; gap: 9px; padding: 9px 12px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font-weight: 700; line-height: 1.3; text-decoration: none; }
+.print-link a:hover, .print-link a:focus-visible, nav.chapters .print-link a:hover, nav.chapters .print-link a:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-link svg { flex: none; }
+.print-link.in-page { margin: 0 0 22px; max-width: 360px; }
+.print-actions { margin: 0 0 24px; }
+.print-actions button { padding: 8px 16px; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.ui-icon { display: inline-flex; vertical-align: -5px; color: var(--ink); }
+.ui-icon svg { width: 22px; height: 22px; }
+.print-sheet-actions { margin: 0 0 10px; }
+.print-sheet-button { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
+.print-sheet-button:hover, .print-sheet-button:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-sheet-copy { display: none; }
+.print-all .print-sheet-actions { display: none; }
+.print-chapter { margin-top: 56px; padding-top: 8px; border-top: 1px solid var(--edge); }
+.print-chapter > h2 { margin-top: 20px; font-size: 28px; }
+.print-contents { margin: 0 0 24px; padding-inline-start: 22px; columns: 2; column-gap: 32px; }
+.print-contents li { break-inside: avoid; }
+@media (max-width: 560px) { .print-contents { columns: 1; } }
+@media print {
+  @page { margin: 16mm 14mm; }
+  :root, :root[data-theme="dark"], :root[data-theme="dark"][data-palette="graphite"], :root[data-theme="light"][data-palette="silver"] {
+    color-scheme: light;
+    --ground: #ffffff; --card: #ffffff; --ink: #1a1a1a; --muted: #5c5c5c; --edge: #cfcfcf;
+    --accent: #8a4d04; --tint: #f1f1f1; --code: #f1f1f1;
+  }
+  body { font-size: 11pt; line-height: 1.55; }
+  .bar, nav.chapters, .pager, .print-actions { display: none; }
+  mark.guide-hit { background: none; color: inherit; padding: 0; }
+  .shell { display: block; padding: 0; }
+  main { max-width: none; }
+  h2, h3, h4 { break-after: avoid; }
+  figure, table, pre, aside.tip, .tool-card { break-inside: avoid; }
+  figure img { max-height: 120mm; width: auto; max-width: 100%; }
+  .print-all .site-footer, .print-all footer.note { display: none; }
+  .print-chapter { margin-top: 0; padding-top: 0; border-top: 0; break-before: page; }
+  .print-sheet-actions { display: none; }
+  /* The table of a print button alone, on one sheet (#2297). */
+  html.printing-sheet body > * { display: none !important; }
+  html.printing-sheet body > .print-sheet-copy { display: block !important; font-size: 9.5pt; line-height: 1.35; }
+  .print-sheet-copy h2 { margin: 0 0 8px; font-size: 15pt; }
+  .print-sheet-copy .table-scroll { overflow: visible; }
+  .print-sheet-copy table { width: 100%; }
+  .print-sheet-copy th, .print-sheet-copy td { padding: 3px 6px; }
+  .print-sheet-copy .ui-icon svg { width: 18px; height: 18px; }
+  .print-sheet-copy tr { break-inside: avoid; }
+}
+</style>
+  </head>
+  <body>
+    <header class="bar"><div class="bar-inner">
+      <a class="brand" href="/api/desktop/layerling/ui/posibnyk/index.html"><img src="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg" alt=""><span class="brand-text"><b>layerling</b><span class="brand-note">Посібник</span></span></a>
+      <form class="guide-search" id="guide-search" role="search" data-index="/posibnyk/search-index.json" data-nothing="Нічого не знайдено." data-umlauts="false"><input type="search" id="guide-search-input" name="q" placeholder="Пошук у посібнику" aria-label="Пошук у посібнику" aria-controls="guide-results" aria-expanded="false" autocomplete="off" spellcheck="false"><div class="guide-results" id="guide-results" hidden></div></form>
+      <details class="lang-menu"><summary aria-label="Мова">Українська</summary><ul><li><a href="/api/desktop/layerling/ui/guide/measuring-and-notes.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/measuring-and-notes.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="/api/desktop/layerling/ui/prirucka/measuring-and-notes.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/measuring-and-notes.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/messen-und-notizen.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/measuring-and-notes.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/measuring-and-notes.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/measuring-and-notes.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/measuring-and-notes.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/meten-en-notities.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/veiledning/measuring-and-notes.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/measuring-and-notes.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/measuring-and-notes.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/measuring-and-notes.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/ghid/measuring-and-notes.html" hreflang="ro" lang="ro">Română</a></li><li><a href="/api/desktop/layerling/ui/navodila/merjenje-in-opombe.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/opas/measuring-and-notes.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="/api/desktop/layerling/ui/handbok/measuring-and-notes.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/measuring-and-notes.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/measuring-and-notes.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/measuring-and-notes.html" hreflang="uk" lang="uk" aria-current="true">Українська</a></li><li><a href="/api/desktop/layerling/ui/madrich/measuring-and-notes.html" hreflang="he" lang="he">עברית</a></li><li><a href="/api/desktop/layerling/ui/dalil/measuring-and-notes.html" hreflang="ar" lang="ar">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-th/measuring-and-notes.html" hreflang="th" lang="th">ไทย</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/measuring-and-notes.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/measuring-and-notes.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/measuring-and-notes.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/measuring-and-notes.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li></ul></details>
+      <a class="button" id="open-editor" href="/api/desktop/layerling/ui/">Відкрити редактор</a>
+    </div><p class="editor-elsewhere" id="editor-elsewhere" role="status" hidden>Редактор уже відкрито в іншій вкладці – просто перейдіть туди.</p></header>
+    <div class="shell">
+      <nav class="chapters" aria-label="Розділи"><h2>Розділи</h2><p class="print-link"><a href="/api/desktop/layerling/ui/posibnyk/print-all.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>Увесь посібник для друку</span></a></p><ol><li><a href="/api/desktop/layerling/ui/posibnyk/getting-started.html">Перші кроки</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/view-and-workplane.html">Вигляд і робоча площина</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/shapes.html">Розміщення й налаштування фігур</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/select-and-arrange.html">Вибір і розташування</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/solids-and-holes.html">Суцільні тіла й отвори</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/edges-and-hollowing.html">Обробка ребер і видовбування тіл</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/sketches.html">Ескізи: від контуру до тіла</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/text.html">Текст і вигнуті написи</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/threads-and-mechanics.html">Різьби, шестерні та інші деталі</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/measuring-and-notes.html" aria-current="page">Вимірювання й нотатки</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/printing.html">Підготовка до 3D-друку</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/files-and-saving.html">Файли, збереження й обмін</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/shortcuts.html">Сполучення клавіш</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/ai-with-mcp.html">Робота з ШІ (MCP)</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/offline-and-install.html">Встановлення як програми, робота офлайн і власний сервер</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/videos.html">Відео про layerling</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/tablet-and-touch.html">Планшет і сенсорне керування</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/faq.html">Поширені запитання</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/features.html">Усе одним поглядом</a></li></ol></nav>
+      <main>
+<h1>Вимірювання й нотатки</h1>
+<p class="lead">Рулетка, лінійка й косинець, відстані до початку координат, нотатки, що лишаються на деталі, і опорні точки, до яких усе прив’язується.</p>
+<div class="toc"><b>На цій сторінці</b><ul><li><a href="#ruletka">Рулетка</a></li><li><a href="#liniyka">Лінійка</a></li><li><a href="#kosinets">Косинець</a></li><li><a href="#transportir">Транспортир</a></li><li><a href="#vidstani-do-pochatku-koordinat-i-pid-chas-peremishchennya">Відстані до початку координат і під час переміщення</a></li><li><a href="#perevirka-zazoriv">Перевірка зазорів</a></li><li><a href="#notatki">Нотатки</a></li><li><a href="#oporni-tochki">Опорні точки</a></li><li><a href="#oporni-zobrazhennya">Опорні зображення</a></li></ul></div>
+<p>Щоб точно побудувати деталь, треба вимірювати. Для цього в layerling є кілька інструментів. Жоден із них не потрапляє в експорт. Товщину стінок і проміжки всередині деталі найкраще вимірювати в <a href="/api/desktop/layerling/ui/posibnyk/view-and-workplane.html">розрізі</a> кнопкою <strong class="ui">«Виміряти»</strong>.</p>
+<section class="guide-part"><h2 id="ruletka"><span class="heading-alias" id="the-tape-measure"></span>Рулетка</h2>
+<p>Рулетка розташована в нижньому кінці панелі вигляду біля лівого краю (<strong class="ui">«Рулетка»</strong>). Вона вимірює відстані між кутами, ребрами й гранями. Натискання на неї відкриває сім кнопок. Кнопку <strong class="ui">«Додати вимір»</strong> увімкнено одразу, тож наступні два клацання у вигляді вже вимірюють; ще одне натискання цієї кнопки відкладає інструмент і лишає кнопки відкритими. Якщо виміри сховано, вона лишається вимкненою, доки ви її не натиснете. Якщо кнопки закривають те, що ви хочете виміряти, перетягніть їх за ручку ліворуч будь-куди на робочій площині; подвійне клацання ручки повертає їх на місце:</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/tape-menu.webp" alt="Рулетка з кнопками: додати вимір, перемістити точки виміру, видалити вимір, цілі ребра, відстань між двома елементами, показати або сховати виміри, видалити всі виміри." width="1280" height="800" loading="lazy"><figcaption>Рулетка з кнопками: додати вимір, перемістити точки виміру, видалити вимір, цілі ребра, відстань між двома елементами, показати або сховати виміри, видалити всі виміри.</figcaption></figure>
+<ol><li><strong><strong class="ui">«Додати вимір»</strong>:</strong> клацніть одну точку, проведіть до наступної та клацніть її. Відстань підписано, а попереду вказано осі, уздовж яких вона йде: X, Y або Z для прямої, XY, XZ або YZ на площині, 3D для всіх трьох. Наведіть вказівник на підпис, щоб побачити, наскільки вимір простягається вздовж кожної осі, на точку – щоб побачити її координати. Поки ви ставите другу точку, осі, відстань і протяжність уздовж кожної осі показано біля вказівника. Вимір, який здебільшого лежить за іншим тілом, блідне; якщо навести вказівник на його лінію або підпис, він знову стає виразним. На протилежному ребрі або грані друга точка прив’язується під прямим кутом до першої, коли вказівник підходить близько, – або будь-де на цьому ребрі чи грані, поки ви утримуєте <kbd>Shift</kbd>. Уздовж тієї самої грані або на робочій площині <kbd>Shift</kbd> тримає вимір рівно вздовж головної осі. Без <kbd>Shift</kbd> друга точка також прив’язується рівно вздовж X, Y або Z від першої, коли вказівник підходить близько до цього місця на ребрі чи грані іншої деталі: від кінця однієї деталі до кінця іншої вимір тоді йде вздовж цієї однієї осі. Кут, ближчий до вказівника, усе одно має перевагу, тож похилий вимір від кута до кута лишається можливим. Крім кутів і ребер, точка прив’язується до середини плоскої грані під вказівником і до центра круглого ребра, наприклад краю отвору або циліндра: маленький хрестик у колі позначає запропонований центр, а коли вказівник підходить близько, точка прив’язується, і підказка каже, чий це центр (<strong class="ui">«Центр грані»</strong>, <strong class="ui">«Центр отвору»</strong> або <strong class="ui">«Центр кола»</strong>). Отвір завширшки лише кілька пікселів у вигляді, наприклад отвір 3 mm під болт у великій деталі, показаній цілком, дає своєму центру ширшу зону захоплення, ніж краю, тож ви можете вимірювати від отвору до отвору без наближення; щоб клацнути сам край, для діаметра, трохи наблизьте вигляд. Пропонується також центр шестигранного, квадратного чи іншого правильного багатокутного отвору. Кути й ребра, які закриває тіло, пропущено: на деталі з багатьма отворами клацання більше не перехоплюють отвори в стінці позаду, а кут глибоко внизу більше не перехоплює його в краю широкого отвору попереду. Виміри намальовано тонко, як закріплені розміри, тож вони можуть лишатися на екрані, поки ви проєктуєте; їхні точки більшають, поки рулетку відкрито. Після першого клацання натискання <kbd>X</kbd>, <kbd>Y</kbd> або <kbd>Z</kbd> тримає другу точку на цій осі, що проходить через першу, як у Blender; це показують кольорова лінія й повідомлення вгорі, а та сама клавіша ще раз звільняє точку. Грані тоді більше не перехоплюють вказівник: кут або ребро під вказівником усе ще передає своє положення вздовж осі, а деінде точка йде за вказівником уздовж лінії, за сіткою. Щоб виміряти висоту деталі, клацніть її верхній кут, натисніть <kbd>Z</kbd> і клацніть пластину.</li><li><strong><strong class="ui">«Перемістити точки виміру»</strong>:</strong> візьміться за точки й перемістіть їх, число зміниться слідом. <kbd>X</kbd>, <kbd>Y</kbd> або <kbd>Z</kbd>, натиснуті під час перетягування, тримають точку на цій осі, що проходить через її початкове місце.</li><li><strong><strong class="ui">«Видалити частину виміру»</strong>:</strong> після цього клацніть вимір, щоб прибрати його. Поки активна кнопка <strong><strong class="ui">«Додати вимір»</strong></strong>, клацання точки або лінії виміру з утриманою <kbd>Shift</kbd> чи <kbd>Ctrl</kbd> (<kbd>Cmd</kbd> на Mac) видаляє його одразу, без перемикання режиму.</li><li><strong><strong class="ui">«Вимірювати цілі ребра»</strong>:</strong> клацання ребра вимірює його цілком. Кругле ребро показує свій діаметр (Ø), наприклад край отвору або циліндра, а дуга – свій радіус (R); наведіть вказівник на число, щоб побачити довжину вздовж ребра. Якщо це вимкнено, клацання натомість ставить на ребро точку, а друга точка стає будь-де, тож ви можете виміряти діаметр або будь-яку іншу відстань. <kbd>Alt</kbd> міняє перемикач на протилежний для одного клацання. На колі точка навпроти першої прив’язується, коли вказівник підходить близько, а точки лежать на справжньому колі, тож діаметр виходить точним. Діаметр, виміряний на цілому ребрі, лишається, коли отвір або циліндр отримує інший діаметр навколо того самого центра, наприклад через діаметр отворів групи: він переходить на нове ребро й показує нове значення.</li></ol>
+<p><strong><strong class="ui">«Відстань між двома елементами»</strong>:</strong> коли це ввімкнено, перше клацання вибирає ребро, грань, кут або центр, друге – інший елемент, а вимір є найкоротшою відстанню між ними – без <kbd>Alt</kbd> чи <kbd>Shift</kbd>. Круглий край представляє свій центр. Те, що візьме клацання, і те, що вже вибрано, підсвічено блакитним; блакитна лінія показує, де береться відстань.</p>
+<ol><li><strong><strong class="ui">«Сховати виміри»</strong> / <strong class="ui">«Показати виміри»</strong>:</strong> ховає поставлені виміри, не видаляючи їх, або повертає їх.</li><li><strong><strong class="ui">«Видалити всі виміри»</strong>:</strong> прибирає всі виміри одразу. Оскільки це не можна скасувати, layerling спершу запитує; якщо вимірів немає, робити нічого.</li><li><strong><strong class="ui">«Позначити середину як опорну точку»</strong>:</strong> посередині кожного виміру є маленька кругла позначка, нижня половина якої заповнена. Вона ставить <a href="#reference-points">опорну точку</a> посередині виміру: після клацання круглого ребра, наприклад краю отвору, – у центрі цього кола, також на імпортованому меші, де більше ніщо не позначає середину отвору, – а для діаметра чи будь-якого прямого виміру – на півдорозі вздовж нього. Фігура, яку ви перетягуєте, тоді прив’язується до точки своїм центром. Точка, яка там уже є, вдруге не створюється. Рулетка прив’язується до опорної точки, як до кута, тож ви можете вимірювати від центра кола або від середини лінії: позначте її, а потім клацніть точку.</li><li><strong><strong class="ui">«Введіть довжину: тіло біля другої точки переміститься вздовж лінії; від’ємна довжина заводить його за першу точку»</strong>:</strong> коли хоча б один кінець прямого виміру лежить на тілі, його число можна клацнути. Введіть нову довжину й натисніть <kbd>Enter</kbd>: тіло біля другої точки рухається вздовж виміряної лінії, доки відстань не стане саме такою, як із лінійкою в Tinkercad. Якщо вибрано лише тіло біля першої точки, рухається воно. Точки виміру лишаються на тілі, тож вимір змінюється слідом. Вимірюйте від кута, ребра або центра грані чи отвору, щоб розмістити деталі на точній відстані: від центра отвору до середини верху циліндра циліндр переміщується центром до центра. Від’ємна довжина заводить його на стільки ж за першу точку, скажімо, на 5 mm усередину від краю коробки. <a href="#reference-points">Опорна точка</a> не належить жодному тілу, тож між двома такими точками нічого не рухається. Коли вимір іде вздовж двох або трьох осей, під довжиною є ще по полю для кожної з них (ΔX, ΔY, ΔZ – протяжність, яку видно, коли навести вказівник на число): введіть значення там, і тіло переміститься лише вздовж цієї осі. <kbd>Tab</kbd> переходить від поля до поля, <kbd>Esc</kbd> закриває їх, нічого не рухаючи. Якщо навести вказівник на число, видно, яке тіло рухатиметься або чому не може жодне: воно заблоковане, обидві точки лежать на одному тілі або жодна не лежить на тілі. Повідомлення після цього каже, що й на скільки перемістилося; одне «Скасувати» це повертає.</li><li><strong>Товщина під вказівником:</strong> поки активна кнопка <strong><strong class="ui">«Додати вимір»</strong></strong> і ще не поставлено жодної точки, наведіть вказівник на грань, щоб побачити, яка там товщина тіла: її виміряно прямо вглиб, перпендикулярно до грані, до місця, де закінчується матеріал, з пунктирною лінією крізь тіло. На порожнистій коробці це стінка, на суцільному блоці – увесь блок, на боці циліндра – його діаметр. Проведіть вказівником по деталі, щоб перевірити її стінки, не ставлячи виміру.</li></ol>
+<p><kbd>Esc</kbd> виходить із режиму вимірювання.</p>
+</section><section class="guide-part"><h2 id="liniyka"><span class="heading-alias" id="the-ruler"></span>Лінійка</h2>
+<p>Фігуру <strong class="ui">«Лінійка»</strong> ви берете з бібліотеки фігур. Це суто вимірювальний інструмент: вона не з’являється в жодному експорті, її не можна ні згрупувати, ні вирізати. Для кожного тіла, що торкається лінійки або перекривається з нею, вона показує протяжність числом просто у вигляді. Це число можна змінити тут же, і тіло зміниться слідом. Поставте лінійку вертикально або нахиліть її, і вона вимірює вздовж власного напрямку: вертикально біля тіла вона показує його висоту. Плаваючий плюс створює копію виміряної фігури; він є, поки лінійка лежить пласко. Надрукована на ній шкала – у міліметрах уздовж одного довгого краю, з пронумерованими десятками, і в дюймах уздовж іншого, з поділкою на кожну шістнадцяту дюйма й пронумерованими цілими дюймами. Шкала одиниці, у якій ви працюєте (перемикач унизу праворуч), іде вздовж верхнього краю; на лінійці, вужчій за 15 mm, є лише вона.</p>
+</section><section class="guide-part"><h2 id="kosinets"><span class="heading-alias" id="the-framing-square"></span>Косинець</h2>
+<p>Іноді зручніше вимірювати під прямим кутом. Натисніть <strong class="ui">«Розмістити косинець»</strong> на панелі вигляду, а потім клацніть робочу площину. Там стане косинець із двома плечима під прямим кутом і поділками, як на столярному кутнику. Він теж не має власного тіла. Клацніть близько до кута тіла, і його кут прив’яжеться саме туди. Проєкт зберігає косинець там, де ви його поставили, також у збереженому файлі .lyl: коли ви знову відкриваєте проєкт, він на тому самому місці, повернутий так само й вимірює від тих самих точок, доки ви його не приберете. Якщо він потрібен вам майже в кожному проєкті, увімкніть опцію <strong class="ui">«Починати нові проєкти з косинцем»</strong> у групі <strong class="ui">«Вимірювання»</strong> в налаштуваннях: тоді кожен новий проєкт починається з косинцем у початку координат.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/framing-square.webp" alt="Косинець на робочій площині біля тіла: два плеча під прямим кутом із поділками й маркер із маленькими кнопками." width="1280" height="800" loading="lazy"><figcaption>Косинець на робочій площині біля тіла: два плеча під прямим кутом із поділками й маркер із маленькими кнопками.</figcaption></figure>
+<p>Косинець лежить на робочій площині. Якщо вона розташована на боці тіла, косинець теж лежить на цьому боці, див. <a href="/api/desktop/layerling/ui/posibnyk/view-and-workplane.html">Вигляд і робоча площина</a>. Саме так вимірюють на вертикальній стінці: поставте робочу площину на стінку, розмістіть косинець у її верхньому лівому куті й натискайте маркер, доки плечі не будуть спрямовані праворуч і вниз.</p>
+<ul><li><strong>Перетягування маркера</strong> переміщує косинець.</li><li><strong>Коротке натискання маркера</strong> повертає його на 90°.</li><li><strong>×</strong> поруч прибирає його.</li><li><strong>Перетягування маленького кола на кінці плеча</strong> подовжує або вкорочує це плече, цілими міліметрами. Найнижча кнопка під маркером, <strong class="ui">«Плечі завдовжки як пластина друку (перетягніть кінець плеча, щоб змінити його довжину)»</strong>, робить обидва плеча такими завдовжки, як ширина й глибина пластини друку принтера, заданого в налаштуваннях. Довжина плечей косинця зберігається з проєктом, а поставлений знову косинець її переймає.</li><li><strong><strong class="ui">«Показати або сховати плечі»</strong></strong> (кнопка з трьома осями, трохи вище) відкриває перемикач для кожного плеча, названого за віссю, уздовж якої воно йде. Крім двох плечей у площині, є третє, яке здіймається з кута перпендикулярно до робочої площини: на пластині воно спрямоване вгору вздовж Z, із власними поділками, для циліндра або всього, що ви будуєте вгору. Спершу його вимкнено: натисніть його літеру, щоб показати його, і перетягніть маленьке коло на його кінці, щоб подовжити або вкоротити. Плечі у площині можна так само вимкнути, коли вони заважають; одне плече лишається завжди. Зелені числа вибраного тіла лишаються, хоч би які плечі було показано, і проєкт зберігає, які саме.</li><li><strong>Маленька кнопка ліворуч від маркера</strong> перемикає, від чого ведеться вимірювання: від зовнішнього краю тіла (кінець, іконка з лініями) або від його середини (середина, перехрестя). Маленький перемикач того самого виду є біля кожного зеленого числа й діє лише на це число: для циліндра, що стоїть, – середина у двох плечах і низ за висотою, для того, що лежить, – середина впоперек і кінець уздовж. Коли всі три знову збігаються, кнопка біля маркера показує спільний режим.</li></ul>
+<p>Якщо біля одного з плечей стоять тіла, косинець показує їхні розміри автоматично, вибраних чи ні: тіл усередині косинця, поруч із плечем або впоперек нього. Тіло поза ним, за кутом або збоку від плеча зовні, розмірів не отримує. Це працює лише на основній пластині, а не на боці тіла. Кнопка зі стрілкою під маркером косинця вимикає це, тож розміри показують лише вибрані тіла; це зберігається з проєктом.</p>
+<p>Коли ви вибираєте тіло, косинець показує зеленим, як далеко воно від кута, уздовж обох плечей і за висотою. Натисніть зелене число, щоб ввести відстань, і тіло переміститься точно туди. Якщо вибрано кілька тіл, вони вважаються одним: косинець вимірює їхній спільний контур, а введене значення переміщує їх усі разом, не змінюючи їхнього взаємного розташування.</p>
+<p>Допоміжні лінії зелених чисел ідуть по підлозі, тобто площині, у якій лежить косинець, до точки під тілом або поруч із ним; висота має власну стрілку. Перемикач кожного числа розташований у рамці цього числа. Плечі й поділки – це лінії в просторі: тіло перед ними закриває їх, як закривало б справжній косинець. Маленьке око під маркером це перемикає: коли око перекреслене, тіла закривають косинець (так спершу); коли око відкрите, косинець лишається видимим поверх усього. Числа на плечах бліднуть там, де перед ними стоїть тіло.</p>
+<p>У режимі середини зелені числа відраховуються до середини тіла, за висотою також. Так ви ставите сферу центром точно за 15 mm від ребра, не віднімаючи радіуса. На стінці ви розміщуєте отвір за 40 mm зліва й 190 mm згори так: виберіть отвір, перемкніть на середину, введіть 40 і 190. Висота там відраховується назовні від стінки.</p>
+<p>І рулетка, і косинець лишаються на місці, поки ви малюєте ескіз і повертаєтеся до 3D-вигляду. Жодного з них немає в історії. Косинець зберігається з проєктом, як і виміри рулетки, у браузері й у файлі .lyl: вони знову на місці, коли ви відкриваєте проєкт. Кнопка з оком серед кнопок рулетки ховає всі виміри й знову їх показує; чи сховано їх, теж зберігається, а додавання, переміщення чи видалення виміру спершу їх показує.</p>
+</section><section class="guide-part"><h2 id="transportir"><span class="heading-alias" id="the-protractor"></span>Транспортир</h2>
+<p>Натисніть <strong class="ui">«Транспортир»</strong> на панелі вигляду, щоб виміряти кут. Поруч відкриється ряд кнопок, і доки ви не натиснете кнопку ще раз або <kbd>Esc</kbd>, клацання у вигляді вимірює транспортиром. Як і рулетка, він прив’язується до кутів і ребер тіл; поза тілами він ставить точку на пластину.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/protractor.webp" alt="Транспортир вимірює кут, вигляд зверху: три точки, дуга між сторонами, кут у градусах і ряд кнопок поруч з інструментом." width="1280" height="800" loading="lazy"><figcaption>Транспортир вимірює кут, вигляд зверху: три точки, дуга між сторонами, кут у градусах і ряд кнопок поруч з інструментом.</figcaption></figure>
+<ul><li><strong class="ui">«Кут за трьома точками»</strong>: клацніть спершу вершину кута, потім по точці на кожній стороні. Поки ви ставите останню точку, кут уже видно; після третього клацання він лишається, з дугою між сторонами. Це кут при вершині, від 0° до 180°. Якщо дивитися точно зверху, спереду або збоку, він вимірює кут таким, яким його там видно: верхній кут і нижній кут просто під ним – це одна точка. У нахиленому вигляді це кут у просторі.</li><li><strong class="ui">«Кут між двома гранями»</strong>: клацніть дві плоскі грані. Коротка синя лінія на кожній показує, куди вона звернена, а підпис подає обидва кути, які утворюють грані, спершу менший: фаска 45° відносно верху показує 45° · 135°, два боки паралелепіпеда – просто 90°. Вигнута грань не має єдиного напрямку, тож транспортир просить плоску.</li><li><strong class="ui">«Лінія відносно осей»</strong>: клацніть початок і кінець лінії, наприклад уздовж ребра. Підпис подає її кути відносно X, Y і Z, від першої точки до другої: лінія, що піднімається праворуч під 30°, показує X 30° · Y 90° · Z 60°. Понад 90° лінія спрямована до мінуса, тож лінія, що йде прямо вниз, показує Z 180°.</li></ul>
+<p>Наступне клацання після завершеного кута починає новий, а кнопка <strong class="ui">«Прибрати кут»</strong> прибирає його. Кут змінюється разом із тілами, коли вони переміщуються або повертаються. Нічого з цього не зберігається й не потрапляє в історію: воно зникає, коли ви відкладаєте транспортир.</p>
+</section><section class="guide-part"><h2 id="vidstani-do-pochatku-koordinat-i-pid-chas-peremishchennya"><span class="heading-alias" id="distances-to-the-origin-and-while-moving"></span>Відстані до початку координат і під час переміщення</h2>
+<p>У налаштуваннях у групі <strong class="ui">«Оформлення»</strong> є два перемикачі для живих розмірів:</p>
+<ul><li><strong class="ui">«Показувати розміри переміщення»</strong> показує, на скільки ви переміщуєте під час перетягування. Це стосується й піднімання синьою стрілкою над тілом; шлях угору або вниз показано біля його переднього кута. Клавіші зі стрілками теж показують свій шлях: натискання додаються, доки ви не виберете щось інше або не почнете перетягувати, а <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>↑</kbd></span> і <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>↓</kbd></span> показують шлях угору або вниз. Коли відпустите, натисніть таке число й введіть точну відстань; мінус веде вниз.</li><li><strong class="ui">«Показувати відстані до початку координат»</strong> показує відстані вибраного до початку координат пластини, також із кількома вибраними тілами. Вибране, що не стоїть на пластині чи робочій площині, показує також свою висоту над нею, від місця, де сходяться дві відстані. Під нею число від’ємне: наскільки глибоко лежить його верх або його низ, якщо воно проходить наскрізь.</li></ul>
+<p>З опцією <strong class="ui">«Розміри завжди видимі»</strong> розміри видно постійно. Тіло, що не стоїть на робочій площині, показує також свою висоту над нею; натисніть число, щоб ввести нову. На панелі <strong class="ui">«Рівень деталізації»</strong> ця висота належить до пункту <strong class="ui">«Відстані»</strong>. Біля кожного розміру вибраного тіла є маленька шпилька. Натисніть її, і розмір лишиться на екрані, коли тіло не вибрано, змінюватиметься разом із тілом і збережеться з проєктом. Натисніть число закріпленого розміру, щоб вибрати його тіло, або помаранчеву шпильку, щоб відпустити розмір. <kbd>Q</kbd> ховає й закріплені розміри. Кругла труба або кільце показує також свій внутрішній діаметр упоперек отвору, із власною шпилькою. Якщо вибрано кілька тіл, шпильки біля розмірів спільної рамки навколо них закріплюють її загальний розмір: він лишається на екрані, доки в проєкті є два або більше з них. Розмір, закріплений на деталі всередині групи, наприклад діаметр отвору, лишається на екрані, коли ви закриваєте групу; натисніть його число, щоб відкрити групу з цією вибраною деталлю. З опцією <strong class="ui">«Поля розмірів у кольорах осей»</strong> кожне поле отримує колір своєї осі, як і маркери: червоний для X, зелений для Y і синій для Z. Тож на малій деталі ви одразу бачите, яке число до чого належить.</p>
+<p>Щоб на мить обійтися без них, натисніть <kbd>Q</kbd>: розміри й відстані навколо вибраного зникають, і деталь, яку ви переміщуєте, добре видно. <kbd>Q</kbd> ще раз повертає їх. Маркер, на який ви наводите вказівник, усе одно показує свій розмір.</p>
+<p>На дуже малій деталі можуть заважати самі маркери. <span dir="ltr"><kbd>Shift</kbd>+<kbd>Q</kbd></span> ховає їх усі – квадрати для розміру та стрілки для піднімання, зсування й повороту, – а <span dir="ltr"><kbd>Shift</kbd>+<kbd>Q</kbd></span> ще раз повертає їх. Без них ви все одно можете перетягувати деталь і вводити її розміри праворуч, а список об’єктів показує, яку деталь вибрано.</p>
+</section><section class="guide-part"><h2 id="perevirka-zazoriv"><span class="heading-alias" id="checking-clearance"></span>Перевірка зазорів</h2>
+<p>Деталі, які мають рухатися після друку, – гнучкий дракон, завіса, надрукована в зібраному вигляді, коробка з кришкою, вісь у своєму отворі – потребують зазору між собою. Якщо він замалий, вони злипаються; якщо перекриваються, друкуються як одне ціле. Інструмент <strong class="ui">«Перевірити зазори»</strong> у групі <strong class="ui">«Друк»</strong> перевіряє це до друку. Він бере вибрані об’єкти або всі видимі, якщо нічого не вибрано (ті самі, що й експорт), і перевіряє кожну пару:</p>
+<ul><li><strong><strong class="ui">«Перекриття»</strong></strong> (червоний): обидві мають спільний об’єм. Його показано червоним усередині тіл, які стають прозорими, а список каже, який він великий.</li><li><strong><strong class="ui">«Дотик»</strong></strong> (червоний): вони торкаються й сплавляться під час друку.</li><li><strong><strong class="ui">«Затісно»</strong></strong> (помаранчевий): найвужчий зазор менший за параметр <strong class="ui">«Мінімальний зазор»</strong>.</li><li><strong><strong class="ui">«Гаразд»</strong></strong> (зелений): найвужчий зазор щонайменше такої ширини.</li></ul>
+<p>Кожен рядок називає дві деталі та, якщо є зазор, його ширину й де він лежить: <strong class="ui">«між боками»</strong> (у межах одного шару) або <strong class="ui">«між шарами»</strong> (вище чи нижче: там слайсер може лишити вільними лише цілі шари, тож зазор, тонший за один шар, закривається). Натисніть рядок: камера переходить туди, обидві деталі обведено, а лінія з числом позначає найвужче місце. Пар, віддалених більш ніж на 5 mm, у списку немає. У проєкті нічого не змінюється: перевірка нічого не зберігає й не лишає чого скасовувати.</p>
+<p>Параметр <strong class="ui">«Мінімальний зазор»</strong> починається з 0,3 mm; 0,3 – це впритул, 0,4 – звичайно для друку в зібраному вигляді. Якщо його змінити, список одразу сортується заново, без нової перевірки, а браузер зберігає значення. Опція <strong class="ui">«Перевіряти окремі деталі одного об’єкта (друк у зібраному вигляді)»</strong> (спершу ввімкнена) перевіряє одну відносно одної також окремі деталі одного об’єкта: гнучкий дракон або завіса, імпортовані одним STL, – це один об’єкт, але їхні ланки є окремими деталями. У списку вони мають вигляд «Назва · Деталь 2». Деталь у порожнині іншої, кулька в клітці, – це окрема деталь.</p>
+<p>Якщо ви змінюєте проєкт, поки панель відкрита, на ній з’являється <strong class="ui">«Змінено – перевірте ще раз»</strong>; натисніть це або кнопку <strong class="ui">«Перевірити ще раз»</strong>. <kbd>Esc</kbd> або <strong class="ui">«Закрити»</strong> закриває панель. Масштабування теж змінює зазори: гнучка модель, зменшена до 70 %, зберігає 70 % своїх зазорів, тож після масштабування перевірте ще раз.</p>
+<p>Перевірка вимірює меш із трикутників, який отримує слайсер. Кругла вісь і її отвір – це багатокутники з кутами на колі, тож зазор може вийти на кілька сотих меншим за круглі числа. Пара із завеликою кількістю трикутників має в списку позначку <strong class="ui">«Не перевірено»</strong>. ШІ виконує ту саму перевірку за допомогою <code>layerling_check_clearance</code>.</p>
+</section><section class="guide-part"><h2 id="notatki"><span class="heading-alias" id="notes"></span>Нотатки</h2>
+<p>Нотатка фіксує те, чого не каже геометрія: «Цей гвинт на 0,3 mm затугий», «ще надрукувати кришку», «розмір від Петра». Поставте її інструментом <strong class="ui">«Нотатка»</strong> або клавішею <kbd>N</kbd>.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/notes.webp" alt="Нотатка, прикріплена до тіла, має вигляд шпильки з номером." width="1280" height="800" loading="lazy"><figcaption>Нотатка, прикріплена до тіла, має вигляд шпильки з номером.</figcaption></figure>
+<ul><li>Якщо ви ставите нотатку <strong>на тіло</strong>, вона переміщується разом із ним.</li><li>Якщо ви ставите її <strong>поруч</strong>, вона лишається на робочій площині (<strong class="ui">«На робочій площині»</strong>).</li><li>Кнопка <strong class="ui">«Відкріпити від об’єкта»</strong> відкріплює прикріплену нотатку від тіла.</li><li>Опція <strong class="ui">«Для ШІ»</strong> перетворює нотатку на завдання для ШІ-агента на мосту MCP (див. <a href="/api/desktop/layerling/ui/posibnyk/ai-with-mcp.html">Робота з ШІ (MCP)</a>): агент читає її за допомогою <code>layerling_list_notes</code>, виконує роботу й відповідає в тій самій нотатці, під вашим текстом. Він може також ставити на модель власні нотатки, щоб щось запитати або повідомити в певному місці. Попросіть агента стежити за вашими нотатками, і він чекатиме на них за допомогою <code>layerling_wait_for_notes</code>: тоді ви працюєте лише над моделлю, і кожне нове завдання береться до роботи, щойно ви поставите позначку, без повернення у вікно агента.</li><li>Команда <strong class="ui">«Згрупувати»</strong> забирає прикріплену нотатку в групу; <strong class="ui">«Розгрупувати»</strong> передає її видимій деталі під нею, зокрема й внутрішній групі. Поки групу відкрито командою <strong class="ui">«Редагувати групу»</strong>, її нотатки рухаються разом із деталлю під ними й повертаються до групи кнопкою <strong class="ui">«Готово»</strong>; скасування повертає їх як були.</li><li>Якщо її тіло видалено або під нею більше немає видимого тіла, нотатка лишається там, де стояла, на робочій площині.</li><li>Перетягування шпильки переміщує нотатку. Натискання шпильки згортає картку, лишається тільки маленький номер; ще одне натискання знову її відкриває. Клацання в тексті дає змогу його редагувати.</li><li>Поки ви пишете, <kbd>Enter</kbd> зберігає текст, а <kbd>Esc</kbd> повертає його таким, яким він був, перш ніж ви почали; <span dir="ltr"><kbd>Shift</kbd>+<kbd>Enter</kbd></span> починає новий рядок.</li><li><strong>В ескізі</strong> <strong class="ui">«Нотатка»</strong> або <kbd>N</kbd> теж ставить нотатку, будь-де на ескізі. Усі нотатки ескізу належать його тілу: у 3D-вигляді вони розташовані на ньому, на верху видавленого чи протягнутого тіла й на намальованому профілі тіла обертання, і переміщуються разом із ним. Коли ви знову відкриваєте ескіз, він показує нотатки тіла, зокрема й поставлені в 3D. В ескізі «Скасувати» повертає нотатку, як і лінію, а кнопка <strong class="ui">«Скасувати»</strong> відкидає те, що ви змінили в нотатках. <span dir="ltr"><kbd>Shift</kbd>+<kbd>N</kbd></span> і тут показує або ховає нотатки.</li></ul>
+<p>Нотатки зберігаються в проєкті, не з’являються в жодному експорті, і їх можна показати або сховати опцією <strong class="ui">«Показувати нотатки й точки»</strong> (у меню <strong class="ui">«Параметри видимості»</strong>, стрілка біля іконки ока) або за допомогою <span dir="ltr"><kbd>Shift</kbd>+<kbd>N</kbd></span>. Поки їх сховано, кнопка з оком під кнопкою нотатки на панелі ліворуч показує, скільки їх є, щоб ви їх не проґавили.</p>
+</section><section class="guide-part"><h2 id="oporni-tochki"><span class="heading-alias" id="reference-points"></span>Опорні точки</h2>
+<p>Опорна точка – це просто позначка в просторі, як мітка олівцем або розмічальна точка в майстерні: вона не належить жодному тілу, ніколи не друкується, а інше до неї прив’язується. Клацніть тіло правою кнопкою й виберіть <strong class="ui">«Позначити центр»</strong>, <strong class="ui">«Позначити кути»</strong> або <strong class="ui">«Позначити середини ребер»</strong>: точки з’являться на верхній грані тіла (усього вибраного, якщо ви вибрали кілька). Команда <strong class="ui">«Позначити центр цієї грані»</strong> натомість ставить точку посередині плоскої грані, яку ви клацнули правою кнопкою, скажімо, на боці або торці. Якщо задано точку обертання, команда <strong class="ui">«Позначити точку обертання»</strong> ставить опорну точку саме на неї, тож центр іншої деталі прив’язується до точки, навколо якої повертається вибране.</p>
+<ul><li>Перетягніть точку, щоб перемістити її: вона прив’язується до кутів, середин ребер і граней тіл, до їхніх справжніх кутів і до інших точок; утримуйте <kbd>Alt</kbd>, щоб вона рухалася вільно. Або натисніть її, щоб побачити її координати й ввести нові; вони в одиницях, які ви задали. Кожну картку можна відтягнути за заголовок, якщо вона щось закриває, окремо: інші лишаються на місці, а подвійне клацання заголовка повертає її. Картка, якої ви торкалися останньою, стоїть перед іншими. <strong>Видалити всі</strong> на картці або <strong>Видалити всі опорні точки</strong> в контекстному меню (тіла або порожнього місця 3D-вигляду) видаляє всі точки одразу. Кнопка <strong class="ui">«Видалити»</strong> прибирає одну.</li><li>Рулетка теж може позначити точку: <strong class="ui">«Позначити середину як опорну точку»</strong>, наполовину заповнена позначка посередині виміру, ставить її в його середині, наприклад у центрі круглого отвору. І вимірювати можна від точки: рулетка прив’язується до опорних точок, як до кутів.</li><li>Коли ви перетягуєте фігуру, її ребра й центр прив’язуються до точки так само, як до інших фігур (<strong class="ui">«Прив’язка до інших фігур під час переміщення й зміни розміру»</strong>). Косинець теж прив’язується до точок.</li><li>Точки зберігаються в проєкті, не з’являються в жодному експорті, а показує й ховає їх разом із нотатками опція <strong class="ui">«Показувати нотатки й точки»</strong> (<span dir="ltr"><kbd>Shift</kbd>+<kbd>N</kbd></span>).</li><li>ШІ може ставити, перелічувати й прибирати їх за допомогою <code>layerling_add_reference_points</code>, <code>layerling_list_reference_points</code> і <code>layerling_remove_reference_points</code>.</li></ul>
+<p><strong>Напрямні лінії:</strong> клацніть тіло правою кнопкою й виберіть <strong class="ui">«Напрямна лінія вздовж ребра»</strong>, щоб поставити пунктирні допоміжні лінії паралельно одному або кільком ребрам рамки його верхньої грані, зі зсувом у mm (додатний = усередину, від’ємний = назовні, 0 = на ребрі). Кожна лінія простягається через усю активну пластину, ніколи не друкується, і її видно або сховано разом з опорними точками (<strong class="ui">«Показувати нотатки й точки»</strong>). Фігури, які перетягують або розмір яких змінюють, прив’язуються до напрямних ліній своїми ребрами й серединою, а місце, де перетинаються дві напрямні лінії, теж діє як точка прив’язки. Натисніть помаранчевий маркер напрямної лінії, щоб переглянути або видалити її, чи скористайтеся командою <strong class="ui">«Видалити всі напрямні лінії»</strong>. ШІ може додавати, перелічувати й прибирати їх за допомогою <code>layerling_add_guide_lines</code>, <code>layerling_list_guide_lines</code> і <code>layerling_remove_guide_lines</code>.</p>
+</section><section class="guide-part"><h2 id="oporni-zobrazhennya"><span class="heading-alias" id="reference-images"></span>Опорні зображення</h2>
+<p>Опорне зображення – це картинка, за якою вирівнюють деталі: покладіть фото друкованої плати на дно її корпусу й розміщуйте стійки, отвори й вирізи під роз’єми просто на ньому. Це підказка, а не тіло: його ніколи не друкують, не експортують (STL, 3MF, OBJ, STEP, SVG), воно ніколи не є частиною групи, зв’язки чи вирізу, і оцінка друку його не враховує.</p>
+<ul><li>Відкрийте <strong class="ui">«Імпорт»</strong> і виберіть <strong class="ui">«Опорне зображення»</strong>, а потім зображення PNG, JPG, WebP, GIF або BMP. Воно лягає на робочу площину – на пластину або на грань, на яку ви її поставили, – довшою стороною 100 mm, прозорим на 40 %.</li><li>Переміщуйте його, повертайте й змінюйте розмір маркерами, як у будь-якої фігури. Тіло перед ним вибирається першим, тож, працюючи поверх нього, ви не зачепите зображення.</li><li><strong class="ui">«Прозорість (%)»</strong> у його параметрах змінює його від непрозорого до ледь помітного.</li><li>Кнопка <strong class="ui">«Калібрувати»</strong> надає йому справжнього розміру, як в ескізі: клацніть на зображенні дві точки, справжню відстань між якими ви знаєте, – скажімо, два кріпильні отвори плати, – і введіть цю відстань у поле <strong class="ui">«Справжня відстань ({unit})»</strong>. Зображення зберігає свої пропорції та середину.</li><li>В ескізі на пластині зображення видно під вашим малюнком: на своєму місці, у своєму розмірі й повороті, віддзеркалене, якщо ви його віддзеркалили, і зі своїм параметром <strong class="ui">«Прозорість (%)»</strong>, тож ви можете малювати поверх нього. Зображення, що стоїть, наприклад фото фасаду будинку, так само видно в ескізі на стіні, якій воно паралельне: спершу покладіть на цю стіну робочу площину клавішею <kbd>W</kbd>. Під кутом або ззаду зображення показує лише свій контур.</li><li>Заблокуйте його замком у заголовку його параметрів, і воно не зрушить: клацання тоді проходять крізь нього до пластини. Щоб розблокувати його, виберіть його у списку об’єктів.</li><li>Зображення зберігається у файлі проєкту один раз, хоч би скільки разів його копіювали чи скасовували. Велике зображення на стільки ж збільшує файл; повідомлення під час додавання каже, яке воно велике.</li><li>ШІ додає, переміщує, калібрує, робить прозорішим і блокує його за допомогою <code>layerling_reference_image</code>. З параметром <code>trace</code> він обводить зображення в тіло з ескізу, що стоїть на ньому, як це робить інструмент ескізу <strong class="ui">«Обвести»</strong>.</li></ul></section>
+<div class="pager"><a href="/api/desktop/layerling/ui/posibnyk/threads-and-mechanics.html"><small>Попередній розділ</small>Різьби, шестерні та інші деталі</a><a class="next" href="/api/desktop/layerling/ui/posibnyk/printing.html"><small>Наступний розділ</small>Підготовка до 3D-друку</a></div>
+      </main>
+    </div>
+    <footer class="note">Цей посібник росте разом із програмою. Якщо чогось бракує або щось не так, напишіть нам в <a href="https://github.com/henmedia/layerling/discussions" rel="noopener">обговореннях</a>.</footer>
+    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=uk" rel="noopener">Підтримати layerling</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">Обговорення</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">Більше на GitHub</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">v1.214.0</a></div><p class="trademark">Tinkercad є торговельною маркою Autodesk, Inc. layerling – незалежний проєкт, який не пов’язаний з Autodesk, не схвалений і не спонсорований цією компанією.</p></footer>
+    <script>(function(){var b=document.getElementById("open-editor");if(!b||typeof BroadcastChannel==="undefined")return;var elsewhere=false,c=new BroadcastChannel("layerling-tabs"),id="guide-"+Math.random().toString(36).slice(2);c.onmessage=function(e){var m=e.data;if(m&&m.kind==="here"&&m.tabId!==id&&!elsewhere){elsewhere=true;b.textContent="Повернутися до редактора";}};c.postMessage({kind:"ask",tabId:id});b.addEventListener("click",function(e){if(!elsewhere)return;e.preventDefault();window.close();setTimeout(function(){elsewhere=false;b.textContent="Відкрити редактор";var n=document.getElementById("editor-elsewhere");if(n)n.hidden=false;},400);});})();</script>
+    <script>
+function guideFold(text        )         {
+  var out = "", start = 0;
+  for (var i = 0; i < text.length; i++) {
+    if (text.charCodeAt(i) < 128) continue;
+    if (i > start) out += text.slice(start, i).toLowerCase();
+    var letter = text.charAt(i).toLowerCase().normalize("NFD").charAt(0);
+    // "ł" has no decomposition, so it is mapped by hand (Polish): one letter in, one letter out.
+    // So has the Ukrainian "ґ", often typed "г"; the apostrophes of a text and of a phone are the straight one of a keyboard.
+    out += letter === "ł" ? "l" : letter === "ґ" ? "г" : letter === "’" || letter === "‘" || letter === "ʼ" ? "'" : letter;
+    start = i + 1;
+  }
+  return start === 0 ? text.toLowerCase() : (start < text.length ? out + text.slice(start).toLowerCase() : out);
+}
+function guideForms(word        , umlauts         )           {
+  var forms = [word];
+  if (umlauts) { var plain = word.split("ae").join("a").split("oe").join("o").split("ue").join("u"); if (plain !== word) forms.push(plain); }
+  if (word.indexOf("ss") >= 0) forms.push(word.split("ss").join(String.fromCharCode(223)));
+  if (word.indexOf(String.fromCharCode(223)) >= 0) forms.push(word.split(String.fromCharCode(223)).join("ss"));
+  // The English guide is written in British English, and "select by color" has to find "colour" (Discussion #2210).
+  var spellings = ["color", "colour", "gray", "grey", "center", "centre", "centered", "centred", "centering", "centring", "meter", "metre", "neighbor", "neighbour", "license", "licence", "labeled", "labelled", "modeled", "modelled", "modeling", "modelling", "canceled", "cancelled", "beveled", "bevelled", "mold", "mould", "fiber", "fibre", "miter", "mitre"];
+  for (var s = 0; s < spellings.length; s += 2) {
+    if (word.indexOf(spellings[s]) >= 0) forms.push(word.split(spellings[s]).join(spellings[s + 1]));
+    if (word.indexOf(spellings[s + 1]) >= 0) forms.push(word.split(spellings[s + 1]).join(spellings[s]));
+  }
+  return forms;
+}
+function guideWordChar(letter        )          {
+  return letter !== letter.toUpperCase() || (letter >= "0" && letter <= "9");
+}
+function guideFind(text        , forms          , from        )                    {
+  var best                    = null;
+  for (var i = 0; i < forms.length; i++) {
+    // An exact phrase (it begins with a quotation mark) must not start or end inside a word.
+    var exact = forms[i].charAt(0) === String.fromCharCode(34), word = exact ? forms[i].slice(1) : forms[i], k = text.indexOf(word, from);
+    while (exact && k >= 0 && (guideWordChar(text.charAt(k - 1)) || guideWordChar(text.charAt(k + word.length)))) k = text.indexOf(word, k + 1);
+    if (k >= 0 && (!best || k < best.at)) best = { at: k, len: word.length };
+  }
+  return best;
+}
+function guidePrepare(entries                    )                  {
+  return entries.map(function (e) { return { e: e, c: guideFold(e.c), h: guideFold(e.h), t: guideFold(e.t) }; });
+}
+function guideTokens(query        )           {
+  var folded = guideFold(query), marks = String.fromCharCode(34, 171, 187, 8220, 8221, 8222, 12300, 12301, 12302, 12303), straight = String.fromCharCode(34);
+  var tokens           = [], word = "", quoted = false;
+  function isMark(at        ) { return marks.indexOf(folded.charAt(at)) >= 0; }
+  function closes(at        ) { for (var j = at + 1; j < folded.length; j++) if (isMark(j)) return true; return false; }
+  function push() {
+    var w = quoted ? word.split(" ").filter(function (part) { return part.length > 0; }).join(" ") : word;
+    if (w) tokens.push(quoted ? straight + w : w);
+    word = "";
+  }
+  for (var i = 0; i < folded.length; i++) {
+    if (isMark(i)) { var open          = !quoted && closes(i); push(); quoted = open; }
+    else if (folded.charAt(i) === " " && !quoted) push();
+    else word += folded.charAt(i);
+  }
+  push();
+  return tokens;
+}
+function guideSearch(prepared                 , query        , limit         , umlauts          )             {
+  var tokens = guideTokens(query); if (!tokens.length) return [];
+  var forms = tokens.map(function (w) { return guideForms(w, !!umlauts); }), phrase = guideForms(tokens.join(" ").split(String.fromCharCode(34)).join(""), !!umlauts), found             = [];
+  prepared.forEach(function (p) {
+    var score = 0;
+    for (var i = 0; i < tokens.length; i++) {
+      var inH = guideFind(p.h, forms[i], 0), inC = guideFind(p.c, forms[i], 0), at = guideFind(p.t, forms[i], 0);
+      if (!inH && !inC && !at) return;
+      if (inH) score += 10;
+      if (inC) score += 3;
+      if (at) { score += 1; var n = 0, k                    = at; while (k && n < 5) { n++; k = guideFind(p.t, forms[i], k.at + k.len); } score += n * 0.3; }
+    }
+    if (tokens.length > 1 && (guideFind(p.h, phrase, 0) || guideFind(p.t, phrase, 0))) score += 6;
+    found.push({ entry: p.e, score: score, folded: p.t, forms: forms });
+  });
+  found.sort(function (a, b) { return b.score - a.score; });
+  return found.slice(0, limit || 8);
+}
+function guideRanges(text        , query        , umlauts          )               {
+  var tokens = guideTokens(query), longer = tokens.filter(function (w) { return w.length > 1; });
+  if (longer.length) tokens = longer;
+  var all               = [];
+  tokens.forEach(function (w) {
+    var forms = guideForms(w, !!umlauts), f = guideFind(text, forms, 0);
+    while (f) { all.push(f); f = guideFind(text, forms, f.at + f.len); }
+  });
+  all.sort(function (a, b) { return a.at - b.at; });
+  var joined               = [];
+  all.forEach(function (f) {
+    var last = joined[joined.length - 1];
+    if (last && f.at <= last.at + last.len) last.len = Math.max(last.len, f.at + f.len - last.at);
+    else joined.push({ at: f.at, len: f.len });
+  });
+  return joined;
+}
+
+function guideSnippet(hit){
+  var text=hit.entry.t,first=-1;
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,0);if(f&&(first<0||f.at<first))first=f.at;});
+  var from=first>40?first-40:0;
+  if(from>0){var gap=text.indexOf(" ",from);if(gap>=0&&gap<first)from=gap+1;}
+  var end=Math.min(text.length,from+150),marked=[];
+  for(var i=from;i<end;i++)marked.push(false);
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,from);while(f&&f.at<end){for(var j=f.at;j<f.at+f.len&&j<end;j++)marked[j-from]=true;f=guideFind(hit.folded,group,f.at+f.len);}});
+  var parts=[],run="",state=false;
+  if(from>0)parts.push({text:"... ",mark:false});
+  for(var m=0;m<marked.length;m++){if(marked[m]!==state&&run){parts.push({text:run,mark:state});run="";}state=marked[m];run+=text.charAt(from+m);}
+  if(run)parts.push({text:run,mark:state});
+  if(end<text.length)parts.push({text:" ...",mark:false});
+  return parts;
+}
+function guideUnmarkPage(){
+  Array.prototype.forEach.call(document.querySelectorAll("mark.guide-hit"),function(mark){var parent=mark.parentNode;parent.replaceChild(document.createTextNode(mark.textContent),mark);parent.normalize();});
+}
+function guideMarkPage(query,umlauts,anchor){
+  var main=document.querySelector("main");if(!main)return;
+  guideUnmarkPage();
+  var walker=document.createTreeWalker(main,NodeFilter.SHOW_TEXT,null),nodes=[],node,marks=[];
+  while((node=walker.nextNode()))if(node.nodeValue.trim()&&!node.parentNode.closest("script,style"))nodes.push(node);
+  nodes.forEach(function(node){
+    var text=node.nodeValue,ranges=guideRanges(guideFold(text),query,umlauts);if(!ranges.length)return;
+    var piece=document.createDocumentFragment(),pos=0;
+    ranges.forEach(function(r){
+      if(r.at>pos)piece.appendChild(document.createTextNode(text.slice(pos,r.at)));
+      var mark=document.createElement("mark");mark.className="guide-hit";mark.textContent=text.slice(r.at,r.at+r.len);piece.appendChild(mark);marks.push(mark);pos=r.at+r.len;
+    });
+    if(pos<text.length)piece.appendChild(document.createTextNode(text.slice(pos)));
+    node.parentNode.replaceChild(piece,node);
+  });
+  if(!marks.length)return;
+  var target=anchor?document.getElementById(anchor):null,first=marks[0];
+  if(target)for(var i=0;i<marks.length;i++){if(target.compareDocumentPosition(marks[i])&Node.DOCUMENT_POSITION_FOLLOWING){first=marks[i];break;}}
+  first.scrollIntoView({block:"center"});
+}
+(function(){
+  var form=document.getElementById("guide-search");if(!form||!window.fetch)return;
+  var input=form.querySelector("input"),box=document.getElementById("guide-results"),prepared=null,loading=null;
+  var umlauts=form.getAttribute("data-umlauts")==="true";
+  function remember(link){
+    try{sessionStorage.setItem("layerling.guideHit",JSON.stringify({q:input.value,p:link.pathname}));}catch(e){}
+    if(link.pathname===location.pathname)setTimeout(markRemembered,0);
+  }
+  function markRemembered(){
+    var hit=null;try{hit=JSON.parse(sessionStorage.getItem("layerling.guideHit")||"null");sessionStorage.removeItem("layerling.guideHit");}catch(e){}
+    if(!hit||hit.p!==location.pathname||!guideTokens(hit.q||"").length)return;
+    var anchor="";try{anchor=decodeURIComponent(location.hash.slice(1));}catch(e){}
+    guideMarkPage(hit.q,umlauts,anchor);
+  }
+  if(document.readyState==="complete")markRemembered();else window.addEventListener("load",markRemembered);
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")guideUnmarkPage();});
+  document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("mark.guide-hit"))guideUnmarkPage();});
+  function load(){if(!loading){loading=fetch(form.getAttribute("data-index")).then(function(r){return r.json();}).then(function(list){prepared=guidePrepare(list);}).catch(function(){loading=null;});}return loading;}
+  function close(){box.hidden=true;input.setAttribute("aria-expanded","false");}
+  function render(){
+    if(!guideTokens(input.value).length){close();return;}
+    if(!prepared){load().then(function(){if(prepared)render();});return;}
+    var hits=guideSearch(prepared,input.value,8,umlauts);
+    box.textContent="";
+    if(!hits.length){var none=document.createElement("p");none.textContent=form.getAttribute("data-nothing");box.appendChild(none);}
+    hits.forEach(function(hit){
+      var link=document.createElement("a"),title=document.createElement("b"),line=document.createElement("span");
+      link.href=hit.entry.u;link.addEventListener("click",function(){remember(link);});
+      title.textContent=hit.entry.h?hit.entry.c+" > "+hit.entry.h:hit.entry.c;
+      guideSnippet(hit).forEach(function(part){if(part.mark){var mark=document.createElement("mark");mark.textContent=part.text;line.appendChild(mark);}else line.appendChild(document.createTextNode(part.text));});
+      link.appendChild(title);link.appendChild(line);box.appendChild(link);
+    });
+    box.hidden=false;input.setAttribute("aria-expanded","true");
+  }
+  input.addEventListener("input",render);
+  input.addEventListener("focus",function(){load();if(input.value)render();});
+  input.addEventListener("keydown",function(e){
+    if(e.key==="ArrowDown"){var first=box.querySelector("a");if(first){e.preventDefault();first.focus();}}
+    else if(e.key==="Escape"){input.value="";close();}
+  });
+  form.addEventListener("submit",function(e){e.preventDefault();var first=box.querySelector("a");if(first){remember(first);window.location.href=first.href;}});
+  box.addEventListener("keydown",function(e){
+    var current=document.activeElement;
+    if(e.key==="ArrowDown"&&current.nextElementSibling){e.preventDefault();current.nextElementSibling.focus();}
+    else if(e.key==="ArrowUp"){e.preventDefault();if(current.previousElementSibling)current.previousElementSibling.focus();else input.focus();}
+    else if(e.key==="Escape"){input.focus();close();}
+  });
+  box.addEventListener("click",close);
+  document.addEventListener("click",function(e){if(!form.contains(e.target))close();});
+})();
+</script>
+  </body>
+</html>

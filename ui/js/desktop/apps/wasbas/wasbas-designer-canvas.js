@@ -86,8 +86,8 @@
             for (const [k, v] of Object.entries(c.props)) p[k.toLowerCase()] = v;
             return p;
         }
-        function widget(c) {
-            const el = F.widget(props(c), true);
+        function widget(c, theme = themeOf(core.form)) {
+            const el = F.widget(props(c), true, null, null, theme);
             el.inert = true;
             return el;
         }
@@ -222,6 +222,7 @@
             else delete win.client.dataset.fd;
             win.client.dataset.snap = String(core.snap);
             if (win.title.textContent !== f.caption) win.title.textContent = f.caption;
+            F.titleIcon(win.node, f.props.Icon, f.props.IconColor);
             const sig = JSON.stringify([f.props, f.w, f.h]);
             if (win.sig !== sig) {
                 win.sig = sig;
@@ -249,7 +250,7 @@
                 const shape = JSON.stringify([c.kind, c.caption, c.props, c.kind === 'Chart' ? [c.w, c.h] : 0]);
                 if (!wrap.firstChild || (item.sig !== shape && !moving)) {
                     item.sig = shape;
-                    wrap.replaceChildren(widget(c));
+                    wrap.replaceChildren(widget(c, theme));
                 } else {
                     wrap.firstChild.style.width = c.w + 'px';
                     wrap.firstChild.style.height = c.h + 'px';
@@ -368,7 +369,7 @@
         }
         // Tab visits positive indexes first, then the others as they stand in the program; -1 is left out.
         function tabOrder() {
-            const list = children().filter(c => C.focusable(c.kind));
+            const list = children().filter(C.focusable);
             const index = c => Number(c.props.TabIndex);
             const numbered = list.filter(c => index(c) > 0).sort((a, b) => index(a) - index(b));
             const rest = list.filter(c => !(index(c) > 0) && index(c) !== -1);
@@ -390,7 +391,7 @@
             if (!f) return null;
             const list = core.children(f).filter(visual), at = modelPoint(f, pointer.x, pointer.y);
             const c = list[G.hit(list, at.x, at.y, isFrame(list))];
-            if (!c || core.selection.includes(c) || core.mode === 'order' && !C.focusable(c.kind)) return null;
+            if (!c || core.selection.includes(c) || core.mode === 'order' && !C.focusable(c)) return null;
             return screenRect(f, c);
         }
         // Its own node: following the pointer must not rewrite the marks, let alone the widgets.
@@ -743,7 +744,7 @@
             if (tabs.names.includes(c.name)) return;
             const session = tabs;
             session.names.push(c.name);
-            const own = children().filter(o => C.focusable(o.kind)).map(indexOf);
+            const own = children().filter(C.focusable).map(indexOf);
             const order = session.names.map(name => indexOf(core.model.controls.find(o => o.name === name)));
             const number = model => {
                 for (const i of own) {

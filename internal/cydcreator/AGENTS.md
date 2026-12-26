@@ -34,7 +34,8 @@ OTA updates and the ZIP export and import.
   output. `generate_builder_it_test.go` is the opt-in compile proof (Docker and the builder image).
 - Plan 2: `storage.go` (SQLite schema, migrations, startup recovery), `builder.go` (the
   `Builder` interface and build record types), `service.go` (lifecycle, limits, locking rule, default service),
-  `service_projects.go`, `service_layout.go`, `service_generate.go`, `service_capabilities.go`, `files_root.go`,
+  `service_projects.go`, `service_layout.go`, `service_layout_recovery.go` (single-file save recovery),
+  `service_generate.go`, `service_capabilities.go`, `files_root.go`,
   `files.go`, `assets.go`, `events.go`, `builds.go`, `builds_log.go`. The server owns the wiring, the Docker adapter
   and the HTTP API (`internal/server/AGENTS.md`, "CYD Creator").
 - Plan 3: `jobs.go` (job model, phases, plan validation, rows, lock setter, `job_step`), `jobs_start.go`
@@ -417,7 +418,7 @@ OTA updates and the ZIP export and import.
   The container is created from the verified image ID, which is part of the fingerprint (a new pull recreates it).
   `initCYDCreator` sets `TrustFile` (`cydBuilderTrustFile`); empty keeps the record in memory only (tests).
 - Publishing: `.github/workflows/cyd-builder.yml` builds each architecture natively and smoke-tests it offline
-  (amd64 all profiles, arm64 one). The amd64 job then compiles ten builds of the nine golden cases (`all_widgets` on
+  (amd64 all profiles, arm64 classic CYD and 8048S043). Run `TestCYDSimulationLive` against those same builds. The amd64 job then compiles ten builds of the nine golden cases (`all_widgets` on
   two boards, `all_widgets_portrait` and the seven `theme_*` cases) strictly with `TestGenerateCompilesInBuilder`
   (4 CPUs, volumes `cyd-ci-work` and `cyd-ci-cache`). The path filters include `generate*.go` and
   `testdata/golden/**`, and the build job's checkout keeps no credentials (`persist-credentials: false`; the publish
@@ -432,7 +433,7 @@ OTA updates and the ZIP export and import.
 
 - One SQLite database (`sqlite.cyd_creator_path`, default `./data/cyd_creator.db`, listed in
   `config.SQLiteDatabasePaths`; `dbutil.Open`: WAL, foreign keys, busy timeout) with the overview schema: nine `cc_*`
-  tables, `cc_meta.schema_version` 2 and seven indexes, one of them `UNIQUE cc_devices_token(token_hash)` (device
+  tables, `cc_meta.schema_version` 3 and seven indexes, one of them `UNIQUE cc_devices_token(token_hash)` (device
   fixtures need distinct non-empty hashes); `cc_projects.publish_receipt` (plan 3, added before v1 was released) is the
   receipt id of the last committed directory swap; `cc_jobs.error_reason` (plan 4a review, also added to the unreleased
   v1) keeps a failed job's `details.reason`; `cc_messages.code` and `vars` (plan 4a review, also in the unreleased v1)
@@ -441,6 +442,16 @@ OTA updates and the ZIP export and import.
   newer than the code refuses the start. Times are fixed-width RFC 3339 UTC (`timeLayout`), so SQL order is
   chronological. Version 2 adds the private per-device `rollback_build_id`. The migration retains existing targets
   and seeds the fallback only for pending USB-provisioned devices. Active v1 devices start with no recorded fallback.
+- Version 3 stores the startup check in `cc_builds.simulation` (JSON null for old builds). Keep the initial
+  queued result in the success transaction and bind a review to the staged tree in the private
+  `cc_jobs.review_fingerprint`. Protect pending and agent builds during retention and resume
+  queued/running checks separately from compilation. `simulation.go` owns the FIFO worker, CAS updates,
+  the single interactive slot and image verification. `simulation_result.go` requires matching identity,
+  a complete observation and two identical panic traces decoded to editable app code before repair.
+  Keep simulator UART output out of storage and prompts. Only a passing retest clears a confirmed failure.
+  Pending checks block USB and OTA. Require exact-build consent for USB after a confirmed crash and block
+  OTA selection, offers and downloads. Preserve a failed job's draft until a repaired build passes.
+  Verify with `go test ./internal/cydcreator/...` including migration, agent repair and device cases.
 - Startup (`NewService`): one transaction (`recoverStore`) turns queued/running builds into `interrupted`
   (`CYD_BUILD_INTERRUPTED`, a `build_status` event each) and queued/running jobs into `interrupted` and releases
   locks of jobs that are no longer active (only `awaiting_confirmation` stays). Then,
@@ -467,6 +478,11 @@ OTA updates and the ZIP export and import.
   `details.reason` `missing`, `too_large` or `not_regular`.
 - After each atomic `rootWriteFile` rename, sync the containing directory and its ancestors through the same
   `os.Root` before advancing SQLite. Directory sync tolerates unsupported filesystems and skips Windows.
+- Before replacing the layout, `beginLayoutSave` records the expected version and new SHA-256 in
+  `cc_meta` under `layout:<project id>`. The version and metadata commit clears that record atomically.
+  An unresolved publication blocks writes and versioned layout reads. At startup `recoverLayoutSaves`
+  runs before job recovery, finishes a matching published save once, and drops an unpublished intent.
+  A recovery error keeps the project fenced for review. Directory swaps keep their separate receipts.
 - Every layout write bumps `version` and mirrors name/board/theme into the row (a value `Validate` rejects keeps the
   previous one); file writes do not bump it. `PutLayout` needs the stored version (else `CYD_PROJECT_CONFLICT` with
   `details.version`), saves semantically invalid layouts and returns the issues; only a parse/structure failure, a
@@ -728,8 +744,9 @@ OTA updates and the ZIP export and import.
   post-commit revisions and events do too. Verify `TestPublishStageCancellationBoundary`,
   `TestPublicationDoesNotOverwriteAnAcceptedCancel`, `TestPublicationWinsBeforeWaitingForTheProjectLock`,
   `TestPublicationTimeoutBeforeTheSwapKeepsTheStage` and `TestPublicationShutdownBeforeTheSwapKeepsTheStage`.
-- `NewService` order: `unfinishedJobIDs` → `recoverStore` → `discardPartialArtifacts` → `recoverJobs` → build
-  worker; nothing can start a job or build before recovery ends, and a recovery failure never fails the start.
+- `NewService` runs `unfinishedJobIDs`, `recoverStore`, `discardPartialArtifacts`, `recoverLayoutSaves` and
+  `recoverJobs` before starting the build worker. An unreadable SQLite intent list fails startup.
+  Individual layout recovery errors and job recovery errors fence affected projects while startup continues.
   `recoverJobs` (`jobs_recover.go`):
   - `recoverReceipts` lists the folder once: committed receipts finish (and a job publication whose cleanup the
     crash cut short gets its `job` revision, its private conversations cleared and its events, but only while the
@@ -766,6 +783,11 @@ OTA updates and the ZIP export and import.
 
 ### Devices, OTA and transfer (plan 5)
 
+- `StartBuild` snapshots `settings.aurago_link` with the generated tree. Only `firmware.bin` records it as
+  `artifacts[].aurago_link`. For pre-metadata builds `resolveLegacyLink` checks the slot size, recorded size,
+  SHA-256 and USB heartbeat marker, caching the result by digest for this service lifetime.
+  `firmwareBuild` requires a confirmed link for minting, target changes, offers and downloads. An offline
+  image remains available via the ordinary USB artefact endpoints.
 - `MintDevice` needs OTA on (`CYD_OTA_DISABLED`), an endpoint that passes `ValidateDeviceURL`, a succeeded build of
   the same project with firmware.bin (`firmwareBuild`) and fewer than 64 devices in the project (`CYD_BUSY`,
   `details.limit`). It creates a `pending` device (`ccd_` id, default name "<project> #<n>" with the next unused n;
@@ -823,8 +845,10 @@ OTA updates and the ZIP export and import.
   `safeArchivePath` refuses are left out and listed in the README. The archive is built in memory: at most two
   exports at a time (`exportSlots`, else `CYD_BUSY` reason `export`) and at most `maxExportBytes` (128 MiB) unpacked
   (`CYD_FILE_LIMIT`, `details.limit` `export_bytes`, `details.max`).
-- `ImportProject` accepts only exports: 1..`MaxImportBytes` (20 MiB), at most `MaxImportEntries` (500) entries,
-  every path checked for zip slip and portability (absolute, drive letters, backslashes, `.`/`..`, double slashes,
+- `ImportProject` accepts only exports of 1..`MaxImportBytes` (20 MiB). Cap the initial scan at
+  `MaxImportEntries + maxLayoutArrayElems`. Allow at most `MaxImportEntries` (500) entries besides
+  the unique image files actually listed in the validated layout, including all ignored files in the 500.
+  Check every path for zip slip and portability (absolute, drive letters, backslashes, `.`/`..`, double slashes,
   control or Windows-forbidden characters, Windows device names, a trailing dot or space; links and devices),
   cyd.project.json at the root or in one top-level folder. Generated and template paths, the README, hidden folders
   and `__MACOSX` are dropped unread; src/app sources (file limits, no letter-case clash of a file or any folder)
@@ -854,6 +878,11 @@ OTA updates and the ZIP export and import.
   `icon_motion`, `icon_frames`, `icon_origin` travel with the ordinary project.
   Frame references require six same-size/encoding images, at most 64 px per
   side. Frame animations show `frames[0]` immediately, even when the static asset differs.
+  `icon_alignment.go` applies the generated `icon_offsets.json` translations to known
+  library frames 1–5 during asset conversion. Offsets are signed 1/256 sides relative
+  to the poster, rounded to whole source pixels. Expose a copy as `capabilities.icon_offsets`
+  for browser parity. Preserve imported bytes, asset IDs and unrecognised origins.
+  Check `TestIconAlignment*` and regenerate the designer fixture after offset changes.
   Missing/default fields preserve static behaviour. `generate_icons.go`
   owns flash frame arrays, theme/default tint and visible-only bounded updates;
   widget deletion releases timer/state. Keep `TestIcon*`, `TestGenerateIconGolden`
@@ -865,9 +894,9 @@ OTA updates and the ZIP export and import.
 
 - Table-driven tests live beside the source; golden files belong to the generator under `testdata/golden/`.
 - A new board profile records its source URL and must pass `TestEveryEmbeddedBoardLoads`.
-- A new device theme needs its `testdata/golden/theme_<id>` case (`TestGenerateGolden` requires exactly one per
-  `Themes()` entry) and an entry in two hard-coded lists: `wantCases` in `TestGenerateGolden` and the theme list in
-  `itBuilds` (`generate_builder_it_test.go`), otherwise its golden is never compiled. A new widget type or action
+- A new device theme needs its `testdata/golden/theme_<id>` case. Both `TestGenerateGolden` and the optional
+  builder matrix (`itBuilds` in `generate_builder_it_test.go`) derive theme cases from `Themes()`.
+  A new widget type or action
   kind must appear in the `all_widgets` golden (`TestAllWidgetsGoldenCoversCatalog` derives both from the catalog
   and `actionTypes`); a new event kind is only checked once it is added to that test's hard-coded event list.
 - The browser designer mirrors this package (`ui/js/desktop/apps/AGENTS.md`, "CYD Creator designer"). A catalog,
@@ -886,6 +915,9 @@ OTA updates and the ZIP export and import.
 
 ## Verification
 
+- Verify single-file recovery, devices and transfer with `TestLayoutSaveRecoversInterruptedVersionBump`,
+  `TestLayoutSaveInterruptedBeforeRename`, `TestDeviceUpdatesRequireBuildTimeLink`,
+  `TestLegacyFirmwareLink` and `TestImportProjectRoundTripsManySmallImages`.
 - Check `TestBuildCompletion*`, `TestRestartDropsSupersededPublicationReceipt`,
   `TestRecoveryDistinguishesLaterSavesFromLaterSwaps`, `TestRootWriteFileSyncsParentsAfterRename`,
   `TestJobCompletionSyncsBeforeReplacingDraft`, `TestTemplateHTTPOTANeedsUSBConsent` and
@@ -908,7 +940,7 @@ OTA updates and the ZIP export and import.
   `go test ./internal/cydcreator/ -run TestGenerateGolden -update`, review the diff and commit it with the code.
   `-update` is a test flag, unlike the `CYD_UPDATE_*` environment variables of the reference and strings tests; it
   also rewrites a golden `cyd.project.json` that is not in canonical form.
-- Compile proof (Docker and the builder image; opt-in, 28 builds):
+- Compile proof (Docker and the builder image, opt-in, 30 builds):
   `CYD_BUILDER_IT=1 CYD_BUILDER_IT_STRICT=1 CYD_BUILDER_IMAGE=<image> go test ./internal/cydcreator/ -run TestGenerateCompilesInBuilder -v -timeout 90m`.
   It compiles the goldens (`all_widgets` on the classic CYD and an ESP32-S3 board, `all_widgets_portrait`, one build
   per theme), reference and icon fixture on every board, in a container with plan 2's settings: read-only root, 1 GiB `/tmp`

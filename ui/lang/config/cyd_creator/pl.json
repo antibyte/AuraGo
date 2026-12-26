@@ -1,4 +1,6 @@
 {
+  "config.cyd_creator.simulator_disabled_label": "Wyłącz symulator",
+  "config.cyd_creator.simulator_disabled_help": "Zatrzymuje symulacje i automatyczne testy uruchomienia. Nadal możesz kompilować oprogramowanie.",
   "config.cyd_creator.agent_title": "Agent",
   "config.cyd_creator.build_timeout_seconds_label": "Limit czasu buildu (sekundy)",
   "config.cyd_creator.build_title": "Kontener budowania",

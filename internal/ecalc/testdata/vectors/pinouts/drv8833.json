@@ -1,0 +1,58 @@
+{
+  "pinout": "drv8833",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 8,
+        "power": 7,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "nSLEEP",
+          "type": "signal",
+          "ref": "Texas Instruments DRV8833, Pin Configuration and Functions, PWP package"
+        },
+        {
+          "number": "2",
+          "name": "AOUT1",
+          "type": "power",
+          "ref": "Texas Instruments DRV8833, Pin Configuration and Functions, PWP package"
+        },
+        {
+          "number": "8",
+          "name": "nFAULT",
+          "type": "signal",
+          "ref": "Texas Instruments DRV8833, Pin Configuration and Functions, PWP package"
+        },
+        {
+          "number": "15",
+          "name": "AIN2",
+          "type": "signal",
+          "ref": "Texas Instruments DRV8833, Pin Configuration and Functions, PWP package"
+        },
+        {
+          "number": "16",
+          "name": "AIN1",
+          "type": "signal",
+          "ref": "Texas Instruments DRV8833, Pin Configuration and Functions, PWP package"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Dual H-bridge",
+          "ref": "Texas Instruments DRV8833, Pin Configuration and Functions, PWP package"
+        },
+        {
+          "param": "interface",
+          "text": "PWM / GPIO",
+          "ref": "Texas Instruments DRV8833, Pin Configuration and Functions, PWP package"
+        }
+      ]
+    }
+  ]
+}

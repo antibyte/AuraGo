@@ -6,21 +6,43 @@
     const EFFECTS = {
         'retro-crt': {
             scripts: [
-                '/js/crt-persistence-shader.js',
-                '/js/crt-shader.js'
+                '/js/chat/rail-interface.js',
+                '/js/chat/crt-interface.js',
+                '/js/chat/crt-panel.js',
+                '/js/chat/crt-tube.js',
+                '/js/chat/crt-scene.js'
             ]
         },
         '8bit': {
-            scripts: ['/js/chat/8bit-pixelate.js']
+            scripts: [
+                '/js/chat/rail-interface.js',
+                '/js/chat/8bit-interface.js',
+                '/js/chat/8bit-hud.js',
+                '/js/chat/8bit-world.js',
+                '/js/chat/8bit-scene.js'
+            ]
         },
         'cyberwar': {
             scripts: [
-                '/js/chat/cyberwar-shader.js',
-                '/js/chat/cyberwar-hud.js'
+                '/js/chat/rail-interface.js',
+                '/js/chat/cyberwar-interface.js',
+                '/js/chat/cyberwar-instruments.js',
+                '/js/chat/cyberwar-map.js',
+                '/js/chat/cyberwar-scene.js'
             ]
         },
         'lollipop': {
-            scripts: ['/js/chat/lollipop-petals.js']
+            scripts: [
+                '/js/chat/rail-interface.js',
+                '/js/chat/lollipop-interface.js',
+                '/js/vendor/three.min.js',
+                '/js/vendor/GLTFLoader.min.js',
+                '/js/vendor/DRACOLoader.min.js',
+                '/js/chat/galaxy-post.js',
+                '/js/chat/lollipop-world.js',
+                '/js/chat/lollipop-folk.js',
+                '/js/chat/lollipop-scene.js'
+            ]
         },
         'dark-sun': {
             scripts: ['/js/chat/dark-sun-shader.js']
@@ -29,10 +51,16 @@
             scripts: ['/js/chat/ocean-aquarium.js']
         },
         'sandstorm': {
-            scripts: ['/js/chat/sandstorm-particles.js']
+            scripts: [
+                '/js/chat/rail-interface.js',
+                '/js/chat/sandstorm-interface.js',
+                '/js/chat/sandstorm-world.js',
+                '/js/chat/sandstorm-scene.js'
+            ]
         },
         'galaxy': {
             scripts: [
+                '/js/chat/rail-interface.js',
                 '/js/chat/galaxy-interface.js',
                 '/js/vendor/three.min.js',
                 '/js/vendor/GLTFLoader.min.js',

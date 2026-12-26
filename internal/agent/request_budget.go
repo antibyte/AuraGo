@@ -2,7 +2,6 @@ package agent
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -46,6 +45,7 @@ type RequestRouteBudget struct {
 // RequestBudget reserves output and protocol capacity before any prompt
 // content is assembled. Every operation is evaluated against all routes.
 type RequestBudget struct {
+	preparing         *schemaMeasurement
 	MaxSchemaTokens   int
 	Routes            []RequestRouteBudget
 	CompletionReserve int
@@ -249,7 +249,7 @@ func (b *RequestBudget) tokenUsage(messages []openai.ChatCompletionMessage, tool
 	if b == nil {
 		return nil
 	}
-	toolJSON, _ := json.Marshal(tools)
+	baseSchema := b.baseTokensForTools(tools)
 	usage := make([]RequestTokenUsage, 0, len(b.Routes))
 	for _, routeBudget := range b.Routes {
 		limits := routeBudget.Limits
@@ -263,10 +263,7 @@ func (b *RequestBudget) tokenUsage(messages []openai.ChatCompletionMessage, tool
 				historyTokens += tokens
 			}
 		}
-		schemaTokens := 0
-		if len(toolJSON) > 0 && len(tools) > 0 {
-			schemaTokens = cache.Count(string(toolJSON), model)
-		}
+		schemaTokens := prompts.ModelTokenCount(baseSchema, model)
 		input := systemTokens + historyTokens + schemaTokens
 		total := input + b.CompletionReserve + b.SafetyMargin
 		usage = append(usage, RequestTokenUsage{
@@ -336,16 +333,14 @@ func minimumRequestMessages(messages []openai.ChatCompletionMessage) []openai.Ch
 // opened. minimumSystemTokens reserves the prompt builder's mandatory core.
 func (b *RequestBudget) validateMinimum(messages []openai.ChatCompletionMessage, tools []openai.Tool, cache *tokenCountCache) error {
 	minimal := minimumRequestMessages(messages)
+	baseSchema := b.baseTokensForTools(tools)
 	for _, route := range b.Routes {
 		model := route.Limits.Route.Model
 		input := minimumSystemPromptTokens
 		for _, message := range minimal {
 			input += routeMessageTokens(message, route.Limits.Route, cache)
 		}
-		if len(tools) > 0 {
-			encoded, _ := json.Marshal(tools)
-			input += cache.Count(string(encoded), model)
-		}
+		input += prompts.ModelTokenCount(baseSchema, model)
 		if input+b.CompletionReserve+b.SafetyMargin > route.Limits.ContextWindow {
 			return b.exceededError(route.Limits, input)
 		}
@@ -356,7 +351,7 @@ func (b *RequestBudget) validateMinimum(messages []openai.ChatCompletionMessage,
 func (b *RequestBudget) systemPromptBudget(messages []openai.ChatCompletionMessage, tools []openai.Tool, promptModel string, cache *tokenCountCache) (int, error) {
 	minimal := minimumRequestMessages(messages)
 	best := int(^uint(0) >> 1)
-	encoded, _ := json.Marshal(tools)
+	baseSchema := b.baseTokensForTools(tools)
 	for _, route := range b.Routes {
 		model := route.Limits.Route.Model
 		// The generated system message itself carries the same fixed protocol
@@ -365,9 +360,7 @@ func (b *RequestBudget) systemPromptBudget(messages []openai.ChatCompletionMessa
 		for _, message := range minimal {
 			available -= routeMessageTokens(message, route.Limits.Route, cache)
 		}
-		if len(tools) > 0 {
-			available -= cache.Count(string(encoded), model)
-		}
+		available -= prompts.ModelTokenCount(baseSchema, model)
 		if available < b.MinimumSystem {
 			return 0, b.exceededError(route.Limits, b.MinimumSystem+(b.inputLimit(route.Limits)-available))
 		}
@@ -384,16 +377,14 @@ func (b *RequestBudget) systemPromptBudget(messages []openai.ChatCompletionMessa
 
 func (b *RequestBudget) historyBudget(systemPrompt string, tools []openai.Tool, cache *tokenCountCache) int {
 	best := int(^uint(0) >> 1)
-	encoded, _ := json.Marshal(tools)
+	baseSchema := b.baseTokensForTools(tools)
 	for _, route := range b.Routes {
 		model := route.Limits.Route.Model
 		available := b.inputLimit(route.Limits)
 		if systemPrompt != "" {
 			available -= cache.Count(systemPrompt, model) + 4
 		}
-		if len(tools) > 0 {
-			available -= cache.Count(string(encoded), model)
-		}
+		available -= prompts.ModelTokenCount(baseSchema, model)
 		if available < best {
 			best = available
 		}
@@ -427,16 +418,14 @@ func (b *RequestBudget) historyWorkingSetLimit(systemPrompt string, tools []open
 
 func (b *RequestBudget) historyWorkingSetLimitForMessages(messages []openai.ChatCompletionMessage, currentUser int, systemPrompt string, tools []openai.Tool, cache *tokenCountCache) int {
 	best := int(^uint(0) >> 1)
-	encoded, _ := json.Marshal(tools)
+	baseSchema := b.baseTokensForTools(tools)
 	for _, route := range b.Routes {
 		model := route.Limits.Route.Model
 		available := b.inputLimit(route.Limits)
 		if systemPrompt != "" {
 			available -= cache.Count(systemPrompt, model) + 4
 		}
-		if len(tools) > 0 {
-			available -= cache.Count(string(encoded), model)
-		}
+		available -= prompts.ModelTokenCount(baseSchema, model)
 		if currentUser >= 0 && currentUser < len(messages) {
 			available -= routeMessageTokens(messages[currentUser], route.Limits.Route, cache)
 		}
@@ -482,7 +471,7 @@ func (b *RequestBudget) trimHistoryWorkingSetWithTaskAnchor(messages []openai.Ch
 		limit, carried, summaries, dropped int
 	}
 	counts := make([]routeTokens, len(b.Routes))
-	encodedTools, _ := json.Marshal(tools)
+	baseSchema := b.baseTokensForTools(tools)
 	for r, route := range b.Routes {
 		count := &counts[r]
 		count.messages = make([]int, len(messages))
@@ -491,9 +480,7 @@ func (b *RequestBudget) trimHistoryWorkingSetWithTaskAnchor(messages []openai.Ch
 		if systemPrompt != "" {
 			available -= cache.Count(systemPrompt, model) + 4
 		}
-		if len(tools) > 0 {
-			available -= cache.Count(string(encodedTools), model)
-		}
+		available -= prompts.ModelTokenCount(baseSchema, model)
 		for i, message := range messages {
 			tokens := routeMessageTokens(message, route.Limits.Route, cache)
 			count.messages[i] = tokens
@@ -628,16 +615,14 @@ func currentUserMessageIndex(messages []openai.ChatCompletionMessage, currentUse
 }
 
 func (b *RequestBudget) historyWorkingSetFits(messages []openai.ChatCompletionMessage, currentUser int, systemPrompt string, tools []openai.Tool, cache *tokenCountCache) bool {
+	baseSchema := b.baseTokensForTools(tools)
 	for _, route := range b.Routes {
 		model := route.Limits.Route.Model
 		available := b.inputLimit(route.Limits)
 		if systemPrompt != "" {
 			available -= cache.Count(systemPrompt, model) + 4
 		}
-		if len(tools) > 0 {
-			encoded, _ := json.Marshal(tools)
-			available -= cache.Count(string(encoded), model)
-		}
+		available -= prompts.ModelTokenCount(baseSchema, model)
 		if currentUser >= 0 && currentUser < len(messages) {
 			available -= routeMessageTokens(messages[currentUser], route.Limits.Route, cache)
 		}
@@ -957,12 +942,10 @@ func (b *RequestBudget) trimHistoryWithTaskAnchor(messages []openai.ChatCompleti
 
 func (b *RequestBudget) historyAndSystemLimit(tools []openai.Tool, cache *tokenCountCache) int {
 	limit := int(^uint(0) >> 1)
-	encoded, _ := json.Marshal(tools)
+	baseSchema := b.baseTokensForTools(tools)
 	for _, route := range b.Routes {
 		available := b.inputLimit(route.Limits)
-		if len(tools) > 0 {
-			available -= cache.Count(string(encoded), route.Limits.Route.Model)
-		}
+		available -= prompts.ModelTokenCount(baseSchema, route.Limits.Route.Model)
 		if available < limit {
 			limit = available
 		}
@@ -1402,7 +1385,7 @@ func logToolSchemaBudgetFailure(logger *slog.Logger, err error) {
 
 func (b *RequestBudget) validateProjectedSchemaBudget(tools []openai.Tool) error {
 	if b.MaxSchemaTokens > 0 && len(tools) > 0 {
-		tokens := estimateToolSchemaListTokens(tools)
+		tokens := b.estimatedTokensForTools(tools)
 		if tokens > b.MaxSchemaTokens {
 			return &ToolSchemaBudgetExceededError{RequiredTokens: tokens, Limit: b.MaxSchemaTokens, toolNames: toolSchemaNames(tools)}
 		}

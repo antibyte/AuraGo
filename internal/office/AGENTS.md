@@ -13,7 +13,7 @@ Workbook and document preservation, editing, and assist.
 - All DOCX/XLSX ZIP readers share explicit budgets: 128 MiB decoded data, 4096 parts and 16 MiB per XML part. XLSX decoding, legacy rewrite checks and editor CSV export share sparse row/column/cell preflight, a 1,000,000 aggregate expanded-row-slot cap across populated sheets, and explicit Excelize unzip limits before `GetRows` allocation. Preserve existing package roundtrips and opaque parts. Verify workbook-limit tests and the Office suite.
 
 ### Desktop Workbook Contract
-- Tabellen uses exactly Univer OSS 1.6.3, Chart.js 4.6.3 and Excelize
+- Tabellen uses exactly Univer OSS 1.7.0, Chart.js 4.6.4 and Excelize
   2.11.1. Dependency bounds are documented in
   `documentation/dependencies.md`.
   Vendor assets/fonts stay local and permissive; never add Pro components.
@@ -42,7 +42,7 @@ Workbook and document preservation, editing, and assist.
   the displayed image set at 256 objects/16 MiB, and insertion dimensions at 4096.
 
 ### Desktop Office Document Contract
-- Autor uses the exact Apache-2.0 DOCX core 2.44.0, local fonts/WASM, and an MIT
+- Autor uses the exact Apache-2.0 DOCX core 2.46.0, local fonts/WASM, and an MIT
   review extension; no paid Pro dependency. The UI remains Vanilla JavaScript.
 - `/api/desktop/office/document?representation=docx` reads complete DOCX bytes;
   writes require `If-Match` or `If-None-Match: *` and use the desktop's atomic

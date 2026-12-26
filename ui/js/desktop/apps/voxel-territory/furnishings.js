@@ -1,6 +1,6 @@
 import { bulb } from './lamp-damage.js';
 import { random } from './maps.js';
-import { household, machine, cabinet, dispensary } from './interior.js';
+import { household, wallDetails, machine, cabinet, dispensary } from './interior.js';
 import { civilian } from './civilian.js';
 
 // All pieces use the same local axes as their solid volumes in rooms.js.
@@ -214,6 +214,7 @@ export function furnishings(world, solid, lit, selectBlock) {
             else seating(B, piece.kind, wood, cloth);
         }
         if (detailed) household(room, world, facing, solid, base);
+        wallDetails(room, world, facing, solid);
         civilian(world.index, room, facing(pieces[0], base, solid));
         for (const print of prints) {
             if (!print.painting) continue;

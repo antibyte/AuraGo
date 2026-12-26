@@ -22,6 +22,8 @@ This package owns local HTTP/TLS servers, test asset packaging and storage fixtu
 - Fixtures use synthetic data and never contact live providers or mutate accounts.
 - `DirectoryLink` creates Unix directory symlinks or Windows junctions between test-owned directories. Required path-boundary tests fail rather than skip if fixture creation fails; callers own cleanup through `t.TempDir`.
 
+- `RunWithGameMakerAssets` stages public Game Maker files for agent and server tests, including WebP previews next to GLB models. Keep production sources excluded.
+
 ## Work Guidance
 
 Use the existing server helpers and register cleanup with the owning test.

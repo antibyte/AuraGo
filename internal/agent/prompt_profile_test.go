@@ -170,7 +170,7 @@ func TestPreparedProfileKeepsSchemaAcrossDifferentJobs(t *testing.T) {
 			t.Fatal(err)
 		}
 		got := client.requests[0]
-		if len(got.Tools) != 4 {
+		if len(got.Tools) != 5 {
 			t.Fatalf("fixed editing schemas pruned: %d", len(got.Tools))
 		}
 		if len(previous.Messages) > 0 && (previous.Messages[0].Content != got.Messages[0].Content || !reflect.DeepEqual(previous.Tools, got.Tools)) {

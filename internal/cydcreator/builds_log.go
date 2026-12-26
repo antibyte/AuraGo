@@ -73,12 +73,14 @@ func newLogThrottle(interval time.Duration, emit func(lines []string)) *logThrot
 	t := &logThrottle{emit: emit, quit: make(chan struct{}), done: make(chan struct{})}
 	go func() {
 		defer close(t.done)
-		ticker := time.NewTicker(interval)
-		defer ticker.Stop()
+		timer := time.NewTimer(interval)
+		defer timer.Stop()
 		for {
 			select {
-			case <-ticker.C:
+			case <-timer.C:
 				t.flush()
+				// A delayed tick must not allow the next batch to arrive immediately.
+				timer.Reset(interval)
 			case <-t.quit:
 				t.mu.Lock()
 				wait := len(t.pending) > 0 || t.skipped > 0
@@ -132,9 +134,6 @@ func (t *logThrottle) flush() {
 	if len(lines) == 0 && skipped == 0 {
 		return
 	}
-	t.mu.Lock()
-	t.last = time.Now()
-	t.mu.Unlock()
 	if len(lines)+min(skipped, 1) > buildLogMaxLines {
 		keep := buildLogMaxLines - 1
 		skipped += len(lines) - keep
@@ -144,6 +143,9 @@ func (t *logThrottle) flush() {
 		lines = append([]string{fmt.Sprintf("[… %d lines skipped, the full log is in build.log …]", skipped)}, lines...)
 	}
 	t.emit(lines)
+	t.mu.Lock()
+	t.last = time.Now()
+	t.mu.Unlock()
 }
 
 // stop flushes the remaining lines and waits for the goroutine. Calling it

@@ -12,6 +12,15 @@ component with its exact version, where its licence text is in the image, and
 its upstream source. Common licence texts (GPL-2, GPL-3, LGPL-2.1, LGPL-3,
 MPL-2.0, Apache-2.0) are in /usr/share/common-licenses/.
 
+The simulator in /opt/cyd-sim runs separately from the firmware.
+esp32sim 7b6559d7c727f5fff016cb89bc402ec668623d4d (MIT, LICENSE in that
+directory, ADC under Apache-2.0 in LICENSE-ADC) includes AuraGo board,
+LCD, touch and restricted transport changes in simulator/prepare.py.
+https://github.com/mikroverk/esp32sim/tree/7b6559d7c727f5fff016cb89bc402ec668623d4d
+ESP32 rev300 and ESP32-S3 rev0 ROM ELF files, release 20260528, Apache-2.0
+Copyright (c) 2015-2022 Espressif Systems (Shanghai) Co. Ltd.
+https://github.com/espressif/esp-rom-elfs/releases/tag/20260528
+
 Firmware built with this image links the Arduino-ESP32 core (LGPL-2.1-or-later),
 newlib and the GCC runtime libraries, and Adafruit NeoPixel (LGPL-3.0-or-later)
 only when an app enables it.

@@ -31,7 +31,7 @@ type Go2RTCTuyaCredentials struct {
 	UID          string `json:"uid,omitempty"`
 }
 
-// The Smart hosts are the supported subset of the v1.10.0 region table; Cloud hosts are Tuya's
+// The Smart hosts are the supported subset of the v1.11.0 region table; Cloud hosts are Tuya's
 // documented data centers. Never accept a hostname supplied by a caller.
 var go2RTCTuyaSmartHosts = map[string]string{
 	"eu-central": "protect-eu.ismartlife.me", "eu-east": "protect-we.ismartlife.me",

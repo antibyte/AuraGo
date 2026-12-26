@@ -18,6 +18,138 @@
         const word = (key, vars) => core.word(key, vars);
         let popover = null;
 
+        // --- icon picker ------------------------------------------------------------------------------------------------
+
+        // Blank Icon slots are significant. Editing a single item must leave every other position intact.
+        function iconField(field) {
+            const multiple = field.key === 'Icons';
+            const wrap = el('div', 'wb-fd-iconfield');
+            const trigger = el('button', 'wb-fd-btn');
+            trigger.type = 'button';
+            trigger.dataset.prop = field.key;
+            trigger.setAttribute('aria-haspopup', 'dialog');
+            const entry = el('select', 'wb-fd-f');
+            entry.setAttribute('aria-label', word('iconEntry'));
+            if (multiple) wrap.append(entry);
+            wrap.append(trigger);
+            const theme = () => read(core.form, 'Theme');
+            const iconAt = c => String(read(c, field.key)).split('|')[multiple ? entry.selectedIndex : 0] || '';
+            const title = id => word('icon.' + id);
+            let previousItems;
+            function paint() {
+                const controls = targets();
+                if (multiple) {
+                    const lists = values('Items');
+                    if (previousItems !== lists[0]) {
+                        previousItems = lists[0];
+                        const index = Math.max(0, entry.selectedIndex);
+                        entry.replaceChildren(...String(lists[0]).split('|', 512).map((text, i) =>
+                            el('option', '', (i + 1) + ' · ' + text)));
+                        entry.selectedIndex = Math.min(index, entry.options.length - 1);
+                    }
+                    entry.disabled = trigger.disabled = differs(lists);
+                }
+                const choices = controls.map(iconAt);
+                const mixed = differs(choices) || trigger.disabled;
+                const id = choices[0].trim().toLowerCase();
+                const img = !mixed && F.iconImage(id, theme(), read(controls[0], 'IconColor'));
+                trigger.textContent = mixed ? word('mixed') : img ? title(id) : word('iconChoose');
+                trigger.title = img ? title(id) + ' · ' + id : word('iconChoose');
+                if (img) trigger.prepend(img);
+            }
+            entry.onchange = paint;
+            watch(paint);
+            trigger.onclick = () => {
+                finish();
+                const current = targets().map(iconAt);
+                const selected = differs(current) ? null : current[0].trim().toLowerCase();
+                const dialog = el('dialog', 'wb-fd-symbols');
+                const heading = el('h3', '', word('iconChoose'));
+                heading.id = nextId();
+                dialog.setAttribute('aria-labelledby', heading.id);
+                const head = el('header');
+                const close = el('button', 'wb-fd-ib', '×');
+                close.type = 'button';
+                close.setAttribute('aria-label', word('close'));
+                close.title = word('close');
+                close.onclick = () => dialog.close();
+                head.append(heading, close);
+                const filters = el('div', 'wb-fd-iconfilters');
+                const search = el('input', 'wb-fd-f');
+                search.type = 'search';
+                search.placeholder = word('iconSearch');
+                search.setAttribute('aria-label', search.placeholder);
+                const groups = el('select', 'wb-fd-f');
+                groups.setAttribute('aria-label', word('iconAll'));
+                for (const key of ['', ...Object.keys(F.iconGroups)]) {
+                    const option = el('option', '', key ? word('iconGroup.' + key) : word('iconAll'));
+                    option.value = key;
+                    groups.append(option);
+                }
+                filters.append(search, groups);
+                const gallery = el('div', 'wb-fd-icongrid');
+                const footer = el('footer');
+                const clear = el('button', 'wb-fd-btn', word('iconClear'));
+                clear.type = 'button';
+                clear.dataset.iconChoice = '';
+                const count = el('span');
+                count.setAttribute('aria-live', 'polite');
+                footer.append(clear, count);
+                function choose(id) {
+                    const index = entry.selectedIndex;
+                    dialog.close();
+                    apply(c => {
+                        if (!multiple) return write(c, field.key, id);
+                        const slots = String(read(c, field.key)).split('|', 512);
+                        slots[index] = id;
+                        write(c, field.key, slots.join('|').replace(/\|+$/, ''));
+                    });
+                }
+                clear.onclick = () => choose('');
+                const tiles = [], color = read(targets()[0], 'IconColor');
+                for (const [group, names] of Object.entries(F.iconGroups)) {
+                    for (const id of names) {
+                        const tile = el('button', 'wb-fd-iconchoice');
+                        tile.type = 'button';
+                        tile.dataset.iconChoice = id;
+                        tile.setAttribute('aria-pressed', String(id === selected));
+                        tile.title = title(id) + ' · ' + id;
+                        tile.append(F.iconImage(id, theme(), color), el('span', '', title(id)));
+                        tile.onclick = () => choose(id);
+                        gallery.append(tile);
+                        tiles.push({ tile, group, words: tile.title.toLocaleLowerCase() });
+                    }
+                }
+                const empty = el('p', 'wb-fd-help', word('findNone'));
+                gallery.append(empty);
+                function filter() {
+                    const query = search.value.trim().toLocaleLowerCase();
+                    let n = 0;
+                    for (const { tile, group, words } of tiles) {
+                        tile.hidden = !!(groups.value && groups.value !== group) || !words.includes(query);
+                        if (!tile.hidden) n++;
+                    }
+                    empty.hidden = n > 0;
+                    count.textContent = n + ' / ' + tiles.length;
+                    gallery.scrollTop = 0;
+                }
+                search.oninput = groups.onchange = filter;
+                search.onkeydown = event => {
+                    if (event.key !== 'Enter' || event.isComposing) return;
+                    const matches = tiles.filter(({ tile }) => !tile.hidden);
+                    if (matches.length === 1) matches[0].tile.click();
+                };
+                dialog.append(head, filters, gallery, footer);
+                dialog.onkeydown = event => event.stopPropagation();
+                dialog.onclose = () => dialog.remove();
+                wrap.append(dialog);
+                filter();
+                dialog.showModal();
+                search.focus();
+            };
+            return row(field, wrap, { wide: true });
+        }
+
         // --- the table of ListView and DataGrid -------------------------------------------------------------------------
 
         function tableField(field) {
@@ -287,7 +419,7 @@
             gallery.setAttribute('role', 'group');
             gallery.setAttribute('aria-label', word('sec.theme'));
             const names = {
-                VB6: 'VB6', AuraGoDark: 'AuraGo ' + word('dark'), AuraGoLight: 'AuraGo ' + word('light'), iOS: 'iOS',
+                AuraGoDark: 'AuraGo ' + word('dark'), AuraGoLight: 'AuraGo ' + word('light'),
                 Futuristic: word('future'), GlossyBlack: word('glossy'), Glass: word('glass')
             };
             const select = el('select', 'wb-fd-sr');
@@ -295,11 +427,12 @@
             select.setAttribute('aria-hidden', 'true');
             bind(select, 'Theme', value => F.themes.includes(value) ? value : undefined);
             for (const id of F.themes) {
-                select.add(new Option(names[id], id));
-                const choice = button('', IDE.designerBreaks(names[id]));
+                const label = names[id] || id;
+                select.add(new Option(label, id));
+                const choice = button('', IDE.designerBreaks(label));
                 choice.prepend(el('i'));
                 choice.dataset.themeChoice = id;
-                choice.title = names[id];
+                choice.title = label;
                 choice.addEventListener('click', () => apply(c => write(c, 'Theme', id)));
                 gallery.append(choice);
             }
@@ -370,6 +503,7 @@
             theme: themeSection,
             events: eventList,
             table: tableField,
+            icon: iconField,
             color: colorField,
             close: closePopover,
             paint: () => popover?.paint()

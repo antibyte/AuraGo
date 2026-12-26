@@ -30,7 +30,8 @@ const BUDGET = JSON.parse(await fs.readFile(new URL('./system-world-budget.json'
 const SLIVER = 2e-6;                 // m2: below two square millimetres a triangle shows nothing
 const SOURCE_RE = /^([a-z0-9-]+)-lod([0-2])\.glb$/;
 const MATERIALS = new Set(['stone', 'plaster', 'ashlar', 'paving', 'bronze', 'copper', 'dark', 'wood', 'glass', 'dome', 'warm', 'aqua',
-  'white', 'steel', 'soil', 'leaf', 'water', 'fabric', 'linen', 'lime', 'red', 'rope', 'rubber', 'terracotta', 'leather', 'visor']);
+  'white', 'steel', 'soil', 'leaf', 'water', 'fabric', 'linen', 'lime', 'red', 'rope', 'rubber', 'terracotta', 'leather', 'visor',
+  'lacquer', 'satin', 'flask', 'mahogany', 'hide', 'maple', 'print', 'carpet', 'screen']);
 // Designs whose walkable top is what matters: their bounds become a surface instead of a solid.
 const WALKABLE = new Set(['jetty', 'canal-arch']);
 
@@ -221,7 +222,9 @@ function navigationFor(id, bounds, inherited) {
 }
 
 const LANDMARKS = new Set(['agent-spire', 'knowledge-atrium', 'operations-beacon', 'compute-foundry', 'integration-gate', 'mission-terminal', 'memory-archive',
-  'quay-pavilion', 'pavilion-door', 'pavilion-lift']);
+  'quay-pavilion', 'pavilion-door', 'pavilion-lift',
+  // Placed by their own modules, which also own their obstacles and decks (sysworld-isles.js, sysworld-boat.js, ...).
+  'race-boat', 'games-hall', 'phone-booth', 'isle-light', 'isle-palms', 'isle-bank', 'isle-ruin']);
 
 async function sources() {
   const ids = new Map();

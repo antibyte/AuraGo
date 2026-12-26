@@ -82,6 +82,19 @@ The preview header shows the run status.
 - **Sleeping** when the program pauses for a moment on purpose.
 - **Press a key** when the program waits for a key press.
 
+### Testing a running preview
+
+Start a program with **F5** and choose **Test preview** next to Full screen. Select a model
+that accepts images and give it a test goal. For example, ask it to type a name, submit the
+form and check the greeting. Check the visible data and use a safe test account. The program
+can act on inputs just as it does when you use it.
+
+Starting a test allows up to six potentially billable model calls. Each sends the selected
+provider the test goal, previous test inputs and a screenshot of the program area. The model can
+click, move, drag, scroll, type, hold a key or wait, then inspect the result. The report below
+the preview shows the latest image and observation. Choose **Stop** there to cancel the test.
+Restarting the program ends the test. A finished program allows a final visual check only.
+
 ## Projects and files
 
 A *project* is a folder of WasBas files. The IDE keeps every project in a folder called `WasBas`, which lives in your
@@ -243,10 +256,9 @@ Each form can handle its own Move and Close events.
 
 ### Form themes
 
-Select the window, then pick a tile in the **Design** section at the top of the inspector. The seven
-tiles are **VB6**, **AuraGo Dark**, **AuraGo Light**, **iOS**, **Futuristic**, **Glossy Black** and
-**Glass**. The current tile is marked. The choice applies to the whole window, including elements you
-add later. Undo and redo work here too. Existing forms open in the classic VB6 style.
+Select the window, then pick one of the nine tiles under **Design** at the top of the inspector.
+The current tile is marked. The choice applies to the whole window, including elements you add later.
+Undo and redo work here too. Forms without a theme open in the classic VB6 style.
 
 | Appearance | Theme value |
 | --- | --- |
@@ -256,6 +268,8 @@ add later. Undo and redo work here too. Existing forms open in the classic VB6 s
 | Luminous technical display | `Futuristic` |
 | Polished black panels | `GlossyBlack` |
 | Translucent glass | `Glass` |
+| Charcoal title bar, light panels and orange accents | `Ubuntu` |
+| Workbench-style blue title bar, bevelled buttons and monospaced text | `Amiga` |
 
 Save the project to keep the appearance in the BASIC source. Standalone HTML includes every style
 and works offline. An explicit control colour takes precedence over its theme. The theme preserves
@@ -271,6 +285,23 @@ lines in a button's Click procedure.
         GuiSet "Form1", "Theme", "Glass"
     End If
 ```
+
+### Choosing icons
+
+Drag **Icon** onto a form, then open **Icon** in its content properties. Search by label or BASIC name,
+or filter the 100 designs by category. The preview uses the form theme. Changing themes keeps the same
+motif, including in an offline HTML export. Resize the control to scale the icon.
+Under **Icon color**, choose **Color** for the theme artwork or **Black** or **White** for
+a single ink color. The choice applies to every icon on the selected control.
+
+New icons are for display only. They keep their colors and stay out of the tab order. To use an icon
+as a button, turn on **Clickable** under **Behavior**, add a tooltip and bind **Click**. Turning
+**Clickable** off preserves your handlers. Older forms without this property keep their clickable icons.
+
+The same picker adds an icon to a form title, button, label, link, checkbox, option button, frame,
+status bar, image or picture box. A valid picture takes precedence over the icon. For menus, toolbars,
+tabs and tree entries, select the entry under **Icons** first. An empty slot leaves that entry undecorated.
+For example, with three entries, `open||save` decorates the first and third. Use **No icon** to clear a choice.
 
 ### Layout and properties
 
@@ -754,7 +785,7 @@ Clearing the search restores the previous layout. Opening the same example again
 
 Try **GUI & forms** first. These examples start automatically. Switch to **Design** to inspect their controls.
 
-- **WaveScope** layers 31 waveforms. Pause the animation and compare the seven theme variants.
+- **WaveScope** layers 31 waveforms. Pause the animation and compare the form themes.
 - **Orbit Lab** animates 96 objects in a 3D canvas. Choose a shape and change the viewing angle.
 - **Step Grid** plays a pattern on a 16 by 8 grid. Click a cell to toggle a note. Enable **Sound**
   to listen and move the tempo slider to change the timer interval.

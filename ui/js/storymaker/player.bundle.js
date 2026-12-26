@@ -5074,7 +5074,8 @@
             run: function (b, j, t0, dur) {
                 var pick = sfxPicks[j], entry = S.sfxEntry(cat, b.sound);
                 if (!pick) return;
-                if (entry.pattern) typingBeats.push({ j: j, entry: entry, first: pick, start: t0, dur: dur });
+                if (entry.loop) sfxEvents.push({ ref: b.sound, t: t0, take: pick.take, loop: true, duration: dur });
+                else if (entry.pattern) typingBeats.push({ j: j, entry: entry, first: pick, start: t0, dur: dur });
                 else sfxEvents.push({ ref: b.sound, t: t0, take: pick.take });
             }
         };
@@ -5784,7 +5785,14 @@
             var base = scene.start_frame / fps;
             // sfx events: film-global start from the scene-local event time (frozen section 3).
             (built.sfxEvents || []).forEach(function (ev) {
-                audioEvents.push({ kind: 'sfx', ref: ev.ref, start_ms: Math.round((base + ev.t) * 1000), scene_id: sc.id, take: ev.take });
+                var event = { kind: 'sfx', ref: ev.ref, start_ms: Math.round((base + ev.t) * 1000), scene_id: sc.id, take: ev.take };
+                if (ev.loop) {
+                    var end = scene.end_frame / fps;
+                    if (ev.duration > 0) end = Math.min(end, base + ev.t + ev.duration);
+                    event.end_ms = Math.round(end * 1000);
+                    if (event.end_ms <= event.start_ms) return;
+                }
+                audioEvents.push(event);
             });
             if (n.seconds > 0 && !sc.silent) {
                 captionList = captionList.concat(SM.captions.forBlock(n.plain, n.block, Math.round((base + n.start) * 1000), sc.id));
@@ -6528,6 +6536,17 @@
         var scale = (entry.size && entry.size.h || 0.15) * SM.stage.DESIGN_H * stage.depthScale(state.y, state.depth) * state.scale / vb[3];
         return RG().mul(RG().translate(state.x, state.y), RG().mul(RG().rotate(state.rot), RG().mul([scale,0,0,scale,0,0], RG().translate(-(vb[0] + anchor.x * vb[2]), -(vb[1] + anchor.y * vb[3])))));
     }
+    // Sample in illustration space. No state survives a seek, a worker change or a backwards render.
+    function sampleLayer(layer, time) {
+        var rig = RG(), x = layer.x || 0, y = layer.y || 0;
+        var phase = layer.seconds ? time / layer.seconds + (layer.phase || 0) : 0;
+        var wave = Math.sin(2 * Math.PI * phase);
+        var angle = layer.turn ? 360 * (phase % 1) : wave * (layer.angle || 0);
+        var sx = 1 + wave * (layer.sx || layer.grow || 0), sy = 1 + wave * (layer.sy || layer.grow || 0);
+        var pivot = rig.translate(x + wave * (layer.dx || 0), y + wave * (layer.dy || 0));
+        var local = [sx, 0, 0, sy, -x * sx, -y * sy];
+        return { matrix: rig.mul(pivot, rig.mul(rig.rotate(angle), local)), alpha: 1 - (layer.dim || 0) * (1 - wave) / 2 };
+    }
     function character(owner, state, time, rc, entity, scene) {
         var entry = rc.cat.byId[state.character], descriptor = entry && owner.files[entry.file];
         if (!descriptor) throw new Error('Missing character artwork: ' + state.character);
@@ -6709,7 +6728,17 @@
                 return;
             }
             if (!part || !part.image) throw new Error('Missing prop artwork: ' + state.item);
-            self.sprite(sc.id + ':' + state.id, part.image, RG().mul(camera, dimensions(entry, part, state, stage)), part.viewbox || [0,0,100,100], state.alpha, z++);
+            var transform = RG().mul(camera, dimensions(entry, part, state, stage)), key = sc.id + ':' + state.id;
+            if (!part.motion) {
+                self.sprite(key, part.image, transform, part.viewbox || [0,0,100,100], state.alpha, z++);
+                return;
+            }
+            if (!Array.isArray(part.motion) || part.motion.length < 2 || part.motion.length > 5) throw new Error('Invalid prop layers');
+            part.motion.forEach(function (layer, i) {
+                var sample = sampleLayer(layer, time);
+                self.sprite(key + ':layer:' + i, {file: part.image.file, rect: layer.rect},
+                    RG().mul(transform, sample.matrix), part.viewbox, state.alpha * sample.alpha, z++);
+            });
         }
         states.filter(function (s) { return s.type === 'prop' && s.layer === 'back' && s.alpha > 0; }).forEach(prop);
         states.filter(function (s) { return s.type === 'actor' && s.alpha > 0; }).sort(function (a,b) { return a.y-b.y || a.k-b.k; }).forEach(function (s) {
@@ -6789,7 +6818,7 @@
         owner.renderers[key] = new Drawer(owner,renderer,canvas);
         return owner.renderers[key];
     }
-    SM.raster = { get: get, prepare: prepare, required: required, softwareGL: softwareGL };
+    SM.raster = { get: get, prepare: prepare, required: required, softwareGL: softwareGL, sampleLayer: sampleLayer };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
 
 ;

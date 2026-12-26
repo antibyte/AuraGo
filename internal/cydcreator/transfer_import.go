@@ -176,14 +176,24 @@ type importArchive struct {
 	assets map[string]*zip.File
 }
 
+func checkImportCount(count, listedImages int) error {
+	limit := MaxImportEntries + listedImages
+	if count > limit {
+		return importInvalid("too_many_entries",
+			fmt.Sprintf("the archive has more than %d entries", limit), map[string]any{"limit": limit})
+	}
+	return nil
+}
+
 // scanImportArchive checks the entry count, every path and entry type, lists
 // every path once and the file types, and finds cyd.project.json either at
 // the root or in the single top-level folder of an export. Sizes are checked
 // later, for the kept entries only (importDeclaredSize).
 func scanImportArchive(zr *zip.Reader) (importArchive, error) {
-	if len(zr.File) > MaxImportEntries {
-		return importArchive{}, importInvalid("too_many_entries",
-			fmt.Sprintf("the archive has more than %d entries", MaxImportEntries), map[string]any{"limit": MaxImportEntries})
+	// Bound the scan before allocating maps. After parsing the layout, only
+	// images it actually lists earn an extra entry each.
+	if err := checkImportCount(len(zr.File), maxLayoutArrayElems); err != nil {
+		return importArchive{}, err
 	}
 	prefix := ""
 	found := false
@@ -419,9 +429,9 @@ func readImportAssets(p Project, entries map[string]*zip.File, budget *importBud
 
 // ImportProject creates a new project from a CYD Creator export (a ZIP with
 // cyd.project.json of a known format at its root or in its single top-level
-// folder). Paths are checked for zip slip, the archive may have at most
-// MaxImportEntries entries, and the kept entries (layout, src/app sources and
-// the listed PNG/JPEG assets) may unpack to at most MaxImportBytes, counted
+// folder). Paths are checked for zip slip. MaxImportEntries bounds all
+// entries other than listed images. The kept entries (layout, src/app sources
+// and listed PNG/JPEG assets) may unpack to at most MaxImportBytes, counted
 // from the declared sizes and again while reading; generated and template
 // files, the README and hidden folders are dropped unread and regenerated. A
 // newer template than installed is refused with CYD_TEMPLATE_TOO_NEW. The
@@ -453,6 +463,15 @@ func (s *Service) ImportProject(ctx context.Context, data []byte, filename strin
 		p.Timezone = "UTC0"
 	}
 	if err := checkImportAssets(p); err != nil {
+		return ProjectSummary{}, err
+	}
+	listed := 0
+	for _, asset := range p.Assets {
+		if arc.assets[asset.File] != nil {
+			listed++
+		}
+	}
+	if err := checkImportCount(len(zr.File), listed); err != nil {
 		return ProjectSummary{}, err
 	}
 	if err := importDeclaredSize(arc, p); err != nil {

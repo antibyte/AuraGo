@@ -1,0 +1,59 @@
+{
+  "pinout": "mcp3002",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 4,
+        "ground": 1,
+        "data": 2,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "CS#/SHDN",
+          "type": "signal",
+          "ref": "Microchip MCP3002, Package Types"
+        },
+        {
+          "number": "2",
+          "name": "CH0",
+          "type": "signal",
+          "ref": "Microchip MCP3002, Package Types"
+        },
+        {
+          "number": "4",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "Microchip MCP3002, Package Types"
+        },
+        {
+          "number": "7",
+          "name": "CLK",
+          "type": "signal",
+          "ref": "Microchip MCP3002, Package Types"
+        },
+        {
+          "number": "8",
+          "name": "VDD/VREF",
+          "type": "power",
+          "ref": "Microchip MCP3002, Package Types"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "10-bit ADC",
+          "ref": "Microchip MCP3002, Package Types"
+        },
+        {
+          "param": "interface",
+          "text": "SPI",
+          "ref": "Microchip MCP3002, Package Types"
+        }
+      ]
+    }
+  ]
+}

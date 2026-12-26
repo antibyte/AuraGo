@@ -90,6 +90,7 @@ func TestCYDCreatorKeysExistInAllLocales(t *testing.T) {
 		"desktop_scope_required", "unauthorized", "desktop_readonly"}
 	families := map[string][]string{
 		"cyd_creator.agent.wifi_":       {"off", "optional", "required"},
+		"cyd_creator.sim.":              {"title", "start", "stop", "retest", "unknown", "queued", "running", "passed", "crash", "inconclusive", "unsupported", "setup", "empty", "new", "network", "isolated", "denied", "busy", "runtime", "publish", "usb"},
 		"cyd_creator.build.status_":     {"queued", "running", "succeeded", "failed", "cancelled", "interrupted"},
 		"cyd_creator.code.group_":       {"app", "generated", "template"},
 		"cyd_creator.code.state_":       {"saved", "dirty", "saving", "offline", "failed", "conflict", "locked"},
@@ -116,7 +117,7 @@ func TestCYDCreatorKeysExistInAllLocales(t *testing.T) {
 	ignored := map[string]bool{"cyd_creator.": true, "cyd_creator.issue.": true, "cyd_creator.theme.": true, "cyd_creator.board.status_": true}
 	// Only the shell modules: the designer modules of plan 4b and the device modules of plan 5 carry
 	// their own key tests.
-	shell := map[string]bool{"cyd-creator-core.js": true, "cyd-creator-api.js": true, "cyd-creator-events.js": true, "cyd-creator-dock.js": true,
+	shell := map[string]bool{"cyd-creator-simulator.js": true, "cyd-creator-core.js": true, "cyd-creator-api.js": true, "cyd-creator-events.js": true, "cyd-creator-dock.js": true,
 		"cyd-creator-code.js": true, "cyd-creator-agent.js": true, "cyd-creator-home.js": true, "cyd-creator-app.js": true,
 		"cyd-creator-toolbar.js": true, "cyd-creator-panes.js": true, "cyd-creator-newproject.js": true}
 	used := map[string]bool{}
@@ -461,7 +462,7 @@ var cydCreatorShellModules = []string{
 	"cyd-creator-geometry.js", "cyd-creator-model.js", "cyd-creator-render.js", "cyd-creator-ui.js", "cyd-creator-thumbs.js", "cyd-creator-canvas.js",
 	"cyd-creator-interact.js", "cyd-creator-palette.js", "cyd-creator-inspector-fields.js",
 	"cyd-creator-icons.js", "cyd-creator-inspector.js", "cyd-creator-screens.js", "cyd-creator-designer.js",
-	"cyd-creator-code.js", "cyd-creator-dock.js", "cyd-creator-agent.js", "cyd-creator-home.js",
+	"cyd-creator-code.js", "cyd-creator-simulator.js", "cyd-creator-dock.js", "cyd-creator-agent.js", "cyd-creator-home.js",
 	"cyd-creator-serial.js", "firmware-md5.js", "cyd-creator-flasher.js", "cyd-creator-monitor.js", "cyd-creator-devices.js", "cyd-creator-transfer.js",
 	"cyd-creator-newproject.js", "cyd-creator-toolbar.js", "cyd-creator-panes.js",
 	"cyd-creator-app.js",

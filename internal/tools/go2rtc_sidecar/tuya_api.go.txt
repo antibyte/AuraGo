@@ -17,7 +17,7 @@ import (
 	"github.com/AlexxIT/go2rtc/internal/app"
 	"github.com/AlexxIT/go2rtc/internal/streams"
 	"github.com/AlexxIT/go2rtc/pkg/core"
-	"github.com/AlexxIT/go2rtc/pkg/magic"
+	"github.com/AlexxIT/go2rtc/pkg/keyframe"
 	"github.com/AlexxIT/go2rtc/pkg/tuya"
 )
 
@@ -204,7 +204,7 @@ func auragoProbe(ctx context.Context, r *http.Request, source string) (any, erro
 	}
 	stream := streams.NewStream(nil)
 	stream.AddProducer(conn)
-	consumer := magic.NewKeyframe()
+	consumer := keyframe.New()
 	consumer.WithRequest(r.WithContext(ctx))
 	defer stream.RemoveConsumer(consumer)
 	if err := stream.AddConsumer(consumer); err != nil {

@@ -1,9 +1,10 @@
 ' Step Grid / Click the luminous grid to compose a melody. Choose a pattern, change the tempo and enable sound.
 Dim notes(127), pitch(7), beat As Integer
 
-' <WasBas-Form 7b66935d>
+' <WasBas-Form 6f44705a>
 GuiAdd "Form", "Form1", "Step Grid", 0, 0, 616, 346
 GuiSet "Form1", "Theme", "GlossyBlack"
+GuiSet "Form1", "Icon", "music"
 GuiAdd "Label", "Label1", "STEP GRID    /    16 × 8", 18, 12, 322, 30
 GuiSet "Label1", "Bold", "1"
 GuiSet "Label1", "FontSize", "17"
@@ -13,8 +14,10 @@ GuiSet "Combo1", "Value", "0"
 GuiAdd "Canvas2D", "Canvas1", "", 18, 54, 576, 176
 GuiAdd "CheckBox", "Check1", "Play", 18, 240, 92, 28
 GuiSet "Check1", "Value", "1"
+GuiSet "Check1", "Icon", "play"
 GuiAdd "CheckBox", "Check2", "Sound", 114, 240, 90, 28
 GuiSet "Check2", "Value", "0"
+GuiSet "Check2", "Icon", "volume"
 GuiAdd "Label", "Label2", "120 BPM", 214, 240, 86, 28
 GuiAdd "Slider", "Slider1", "", 300, 239, 166, 30
 GuiSet "Slider1", "Min", "60"
@@ -22,7 +25,9 @@ GuiSet "Slider1", "Max", "180"
 GuiSet "Slider1", "Value", "120"
 GuiSet "Slider1", "Step", "1"
 GuiAdd "CommandButton", "Command1", "Clear", 480, 238, 114, 32
+GuiSet "Command1", "Icon", "delete"
 GuiAdd "StatusBar", "Status1", "Click a cell to toggle a note. Enable Sound to listen.", 18, 284, 578, 38
+GuiSet "Status1", "Icon", "info"
 GuiAdd "Timer", "Timer1", "", 544, 190, 32, 32
 GuiSet "Timer1", "Interval", "125"
 Screen 576, 176

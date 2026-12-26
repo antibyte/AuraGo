@@ -1,0 +1,59 @@
+{
+  "pinout": "tca9548a",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 13,
+        "data": 9,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "A0",
+          "type": "signal",
+          "ref": "Texas Instruments TCA9548A, Figure 4-1, PW package"
+        },
+        {
+          "number": "2",
+          "name": "A1",
+          "type": "signal",
+          "ref": "Texas Instruments TCA9548A, Figure 4-1, PW package"
+        },
+        {
+          "number": "12",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Texas Instruments TCA9548A, Figure 4-1, PW package"
+        },
+        {
+          "number": "23",
+          "name": "SDA",
+          "type": "data",
+          "ref": "Texas Instruments TCA9548A, Figure 4-1, PW package"
+        },
+        {
+          "number": "24",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Texas Instruments TCA9548A, Figure 4-1, PW package"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "8-channel switch",
+          "ref": "Texas Instruments TCA9548A, Figure 4-1, PW package"
+        },
+        {
+          "param": "interface",
+          "text": "I²C / SMBus",
+          "ref": "Texas Instruments TCA9548A, Figure 4-1, PW package"
+        }
+      ]
+    }
+  ]
+}

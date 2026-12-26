@@ -81,11 +81,12 @@
         const frame = inOut(s)[which];
         if (frame != null) seekTo(s, frame);
     }
-    // Ctrl+G and a click on the time display: a dialog takes 4,5, 1:04.5 or 1:02:03.10.
+    // Ctrl+G and a click on the time display: a dialog takes 4,5, 1:04.5 or 1:02:03.10. In the source monitor it moves the
+    // open item.
     function openGoTo(s) {
         if (!s.project) return;
-        const id = esc(s, s.id);
-        const host = openModal(s, `<form class="vs-modal" data-goto-form role="dialog" aria-modal="true" aria-labelledby="vs-goto-title-${id}"><button type="button" class="vs-modal-close" data-modal-close aria-label="${label(s, 'close', 'Close')}">${icon('close', 18)}</button><h2 id="vs-goto-title-${id}">${label(s, 'goToTitle', 'Go to timecode')}</h2><label class="vs-field vs-field-wide"><span>${label(s, 'goToLabel', 'Timecode')}</span><input type="text" inputmode="decimal" spellcheck="false" data-goto-input value="${esc(s, I().formatTime(s.frame, s.project))}"></label><p class="vs-hint">${label(s, 'timeHint', 'Enter seconds (4,5) or minutes:seconds (1:04.5).')}</p><div class="vs-modal-actions"><button type="button" data-modal-close>${label(s, 'cancel', 'Cancel')}</button><button type="submit" class="vs-primary">${label(s, 'goToAction', 'Go')}</button></div></form>`);
+        const id = esc(s, s.id), source = s.stageMode === 'source' && !!s.sourceAssetId;
+        const host = openModal(s, `<form class="vs-modal" data-goto-form role="dialog" aria-modal="true" aria-labelledby="vs-goto-title-${id}"><button type="button" class="vs-modal-close" data-modal-close aria-label="${label(s, 'close', 'Close')}">${icon('close', 18)}</button><h2 id="vs-goto-title-${id}">${label(s, 'goToTitle', 'Go to timecode')}</h2><label class="vs-field vs-field-wide"><span>${label(s, 'goToLabel', 'Timecode')}</span><input type="text" inputmode="decimal" spellcheck="false" data-goto-input value="${esc(s, I().formatTime(source ? s.sourceFrame : s.frame, s.project))}"></label><p class="vs-hint">${label(s, 'timeHint', 'Enter seconds (4,5) or minutes:seconds (1:04.5).')}</p><div class="vs-modal-actions"><button type="button" data-modal-close>${label(s, 'cancel', 'Cancel')}</button><button type="submit" class="vs-primary">${label(s, 'goToAction', 'Go')}</button></div></form>`);
         const input = host.querySelector('[data-goto-input]');
         if (input) input.select();
         host.querySelector('[data-goto-form]').addEventListener('submit', event => {
@@ -94,7 +95,7 @@
             host.replaceChildren();
             s.app.focus({ preventScroll: true });
             if (frame == null) return showNotice(s, 'invalidTime', 'Enter a time like 4,5 or 1:04.5.', true);
-            seekTo(s, frame);
+            if (source) { P.pauseSource(s); P.seekSource(s, frame); } else seekTo(s, frame);
         });
     }
     // ↑ and ↓: the previous or next edit point on unlocked, visible tracks.

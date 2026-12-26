@@ -1,6 +1,6 @@
 {
  "get_scene": {
-  "description": "Read the current scene, selection, workspace units, and exact object dimensions from an open Layerling editor. selectionSets lists the selections kept under a name with their object ids. Every object has a settings block beside its dimensions (side count, thread size and pitch, spring turns, taper, lettering ...); each value in it can be passed again to layerling_create_shape and layerling_update_object. settings.sidesFollowSize true: no fixed side count, the number shown follows the current size. Where they apply an object also reports textBack (a tag's back text) and textBackFill, transparent, finish (the material look), multicolor, lidFor / insertFor (the body a lid or insert was made for) and vaseAssembled.",
+  "description": "Read the current scene, selection, workspace units, and exact object dimensions from an open Layerling editor. selectionSets lists the selections kept under a name with their object ids. Every object has a settings block beside its dimensions (side count, thread size and pitch, spring turns, taper, lettering ...); each value in it can be passed again to layerling_create_shape and layerling_update_object. settings.sidesFollowSize true: no fixed side count, the number shown follows the current size. Where they apply an object also reports textBack (a tag's back text) and textBackFill, transparent, finish (the material look), multicolor, lidFor / insertFor (the body a lid or insert was made for) and vaseAssembled. A group lists its parts as children; with many parts the last childrenInBrief of them give only id, name, kind and hole (layerling_open_group gives them in full).",
   "schema": {
    "type": "object",
    "properties": {
@@ -13,7 +13,7 @@
   }
  },
  "list_objects": {
-  "description": "List all current objects available in the editor with exact dimensions, position, rotation, and object ids.",
+  "description": "List all current objects available in the editor with exact dimensions, position, rotation, and object ids. Of a group with many parts the last childrenInBrief children give only id, name, kind and hole; layerling_open_group gives them in full (unlock a locked group first).",
   "schema": {
    "type": "object",
    "properties": {
@@ -87,7 +87,7 @@
   }
  },
  "create_shape": {
-  "description": "Create any of Layerling's shapes: boxes, cylinders, slots, polygons, spheres, cones, pyramids, wedges, coves (a strip with a hollow side for an inside corner), roofs, tori, tubes, stars, hearts, crescents, print-in-place hinges, Gridfinity bins and baseplates, knurled grips, raised text, threads (rod, screw, nut, tapped hole), springs, gears, Hirth joints (face teeth that lock two parts at any multiple of one tooth), GT2, V-groove and round rope pulleys (groove kind, teeth or diameter, flanges, hub, thrust rings, shaft bore or ball bearing seat), pattern plates (kind patties: a stencil, stamp or mould with one of thirteen patterns - dots, flowers, scales, waves, cells, bricks, a weave, rays, or a figure of one's own from an SVG - flat or as the unrolled side of a pot), port openings for USB, HDMI, DisplayPort and RJ45 sockets, or a simple extruded sketch. Width, depth and height default to what the editor uses for that shape; everything a shape has beyond its size is optional and falls back to the same defaults as a shape placed by hand. With a workplane set on a face (layerling_set_workplane), the shape stands on that face and x and z count on it (0, 0 is where the workplane sits) - unless elevation or a rotation is given, which mean the base plate.",
+  "description": "Create any of Layerling's shapes: boxes, cylinders, slots, polygons, spheres, cones, pyramids, wedges, coves (a strip with a hollow side for an inside corner), roofs, tori, tubes, stars, hearts, crescents, print-in-place hinges, Gridfinity bins and baseplates, knurled grips, raised text, threads (rod, screw, nut, tapped hole), springs, gears, Hirth joints (face teeth that lock two parts at any multiple of one tooth), GT2, V-groove and round rope pulleys (groove kind, teeth or diameter, flanges, hub, thrust rings, shaft bore or ball bearing seat), pattern plates (kind patties: a stencil, stamp or mould with one of thirteen patterns - dots, flowers, scales, waves, cells, bricks, a weave, rays, or a figure of one's own from an SVG - flat or as the unrolled side of a pot), port openings for USB, HDMI, DisplayPort and RJ45 sockets, building bricks of the common stud system (kind brick: plates, bricks, tiles, baseplates, slopes, round bricks, cones, corners, bricks with pin holes and arches, in any size in studs, and stud holes, an underside hollow and loose studs that make any other shape fit on them), or an extruded sketch (a rectangle by width/depth, or any custom 2D outline via sketchProfile with lines, Bezier curves, three-point arcs and circles). Width, depth and height default to what the editor uses for that shape; everything a shape has beyond its size is optional and falls back to the same defaults as a shape placed by hand. With a workplane set on a face (layerling_set_workplane), the shape stands on that face and x and z count on it (0, 0 is where the workplane sits) - unless elevation or a rotation is given, which mean the base plate.",
   "schema": {
    "type": "object",
    "properties": {
@@ -105,6 +105,7 @@
       "sphere",
       "cone",
       "pyramid",
+      "trapezohedron",
       "wedge",
       "cove",
       "archPart",
@@ -112,6 +113,8 @@
       "halfSphere",
       "paraboloid",
       "curvedCone",
+      "head",
+      "egg",
       "torus",
       "loft",
       "vase",
@@ -122,18 +125,23 @@
       "crescent",
       "sector",
       "text",
+      "braille",
       "thread",
       "spring",
       "gridfinity",
       "gear",
       "hirth",
       "pulley",
+      "bearing",
       "patties",
       "pictureFrame",
       "windowFrame",
       "vesaPlate",
       "cagedLadder",
       "entryStairs",
+      "houseRoof",
+      "gratingPlatform",
+      "brick",
       "pipeClamp",
       "hinge",
       "knurl",
@@ -148,6 +156,8 @@
       "doubleCountersink",
       "finishingWasher",
       "teardrop",
+      "keyhole",
+      "arrow",
       "port",
       "ruler",
       "sketch"
@@ -245,13 +255,154 @@
      "type": "boolean",
      "description": "For kind sketch and kind text: leave out every outline inside another - holes, and islands in them; on a text the counters of O, A and e - so only the outermost outlines count, as Tinkercad's Silhouette."
     },
+    "sketchProfile": {
+     "type": "object",
+     "description": "Custom 2D sketch outline in mm on the active workplane (kind sketch only in create_shape; sketch bodies only in update_object). Provide points + segments and/or circles. Point and segment ids are only references within the request (fresh internal ids are assigned). Segments connect startId to endId as \"line\" (default), \"bezier\" (using start point's handleOut and end point's handleIn), or \"arc\" (circular arc through `through: { x, z }`, converted to exact Bezier pieces like the sketch arc tool); construction: true marks a construction line (dashed, not extruded; used as the path for sketchOperation \"sweep\"). circles: [{ x, z, radius, construction? }] adds exact 4-arc circles (outer contour or hole by editor nesting rules). Outlines must close into loops unless stroke is set. In create_shape: width and depth follow from the outline and are ignored; omitting x/z places the outline at its own coordinates on the active workplane (body centre at the outline's bounding-box centre), while passing x and/or z places the body's centre at that coordinate. In update_object: replaces the sketch body's outline in place (keeping position, rotation and height; works with stroke, silhouette and sketchOperation extrude/revolve/sweep in one undo step).",
+     "properties": {
+      "points": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "id": {
+          "type": "string"
+         },
+         "x": {
+          "type": "number"
+         },
+         "z": {
+          "type": "number"
+         },
+         "handleIn": {
+          "type": "object",
+          "properties": {
+           "x": {
+            "type": "number"
+           },
+           "z": {
+            "type": "number"
+           }
+          },
+          "required": [
+           "x",
+           "z"
+          ]
+         },
+         "handleOut": {
+          "type": "object",
+          "properties": {
+           "x": {
+            "type": "number"
+           },
+           "z": {
+            "type": "number"
+           }
+          },
+          "required": [
+           "x",
+           "z"
+          ]
+         },
+         "mode": {
+          "type": "string",
+          "enum": [
+           "corner",
+           "smooth",
+           "split"
+          ]
+         }
+        },
+        "required": [
+         "id",
+         "x",
+         "z"
+        ]
+       }
+      },
+      "segments": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "id": {
+          "type": "string"
+         },
+         "startId": {
+          "type": "string"
+         },
+         "endId": {
+          "type": "string"
+         },
+         "kind": {
+          "type": "string",
+          "enum": [
+           "line",
+           "bezier",
+           "arc"
+          ]
+         },
+         "through": {
+          "type": "object",
+          "properties": {
+           "x": {
+            "type": "number"
+           },
+           "z": {
+            "type": "number"
+           }
+          },
+          "required": [
+           "x",
+           "z"
+          ],
+          "description": "Third point on the circular arc (required when kind is \"arc\")."
+         },
+         "construction": {
+          "type": "boolean",
+          "description": "true marks a construction line (not extruded; used as the path for sketchOperation \"sweep\")."
+         }
+        },
+        "required": [
+         "startId",
+         "endId"
+        ]
+       }
+      },
+      "circles": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "x": {
+          "type": "number"
+         },
+         "z": {
+          "type": "number"
+         },
+         "radius": {
+          "type": "number",
+          "exclusiveMinimum": 0
+         },
+         "construction": {
+          "type": "boolean"
+         }
+        },
+        "required": [
+         "x",
+         "z",
+         "radius"
+        ]
+       }
+      }
+     }
+    },
     "sides": {
      "type": "number",
-     "description": "Cylinder, ellipse, finishing washer, slot, cone, curved cone, tube, polygon, pyramid, round roof, teardrop, counterbore, countersink, doubleCountersink, torus (around the ring). Left out on a round body, the side count follows the diameter."
+     "description": "Cylinder, ellipse, finishing washer, slot, cone, curved cone, head, tube, hinge, polygon, pyramid, trapezohedron (3 to 24, default 5: 2n kite faces), round roof, teardrop, counterbore, countersink, doubleCountersink, torus (around the ring), sector (3 to 64: its circles become polygons with a corner at twelve o'clock; left out, the sector stays round). Left out on a round body, the side count follows the diameter. Changed on a pyramid, polygon or trapezohedron without width, depth or size, its width and depth follow, so equal sides stay equal."
     },
     "sidesFollowSize": {
      "type": "boolean",
-     "description": "Round bodies that take sides: read_scene reports true beside sides when no side count is fixed and the number shown follows the size. Passed back with it (a settings block read back), the count keeps following the size and the sides beside it is not fixed; true on its own takes a fixed side count away. A sides given directly in the same call wins and fixes the count."
+     "description": "Round bodies that take sides: read_scene reports true beside sides when no side count is fixed and the number shown follows the size. Passed back with it (a settings block read back), the count keeps following the size and the sides beside it is not fixed; true on its own takes a fixed side count away (on a sector: makes it round again). A sides given directly in the same call wins and fixes the count."
     },
     "steps": {
      "type": "number",
@@ -448,6 +599,13 @@
       "displayPort",
       "miniDisplayPort",
       "rj45",
+      "audioJack35",
+      "rca",
+      "toslink",
+      "button12",
+      "button16",
+      "button19",
+      "button22",
       "xt30",
       "xt60",
       "mt60",
@@ -458,11 +616,11 @@
       "powerpole3",
       "powerpole4"
      ],
-     "description": "Port opening (kind port) only, when creating: the socket whose opening it gets, from data sheets and standards with room for printing - usbC 9.4 x 3.7 mm with round ends, usbCPlug 12.8 x 7 mm for a USB-C socket behind the wall, microUsb 8 x 3.1 mm, usbA 13 x 5.6 mm, hdmi 15.7 x 6.2 mm, miniHdmi 11.2 x 3.1 mm and microHdmi 6.8 x 3.6 mm (Raspberry Pi 4 and 5) with both lower corners cut, displayPort 17.1 x 5.76 mm with the lower left corner cut, miniDisplayPort 8.8 x 5.9 mm with both lower corners cut, rj45 16.7 x 14.4 mm for a network jack; for a plug to pass through: xt30 10.7 x 5.7 mm and xt60 16.5 x 8.6 mm (Amass) lying, one end narrowed by two cut corners, mt60 12.5 x 13 mm a rounded triangle (Amass, three poles), mpx 16.5 x 6.9 mm (Multiplex), dsub9 19.74 x 11.18 mm the D-Sub 9 (serial port) panel cut-out, its sides 10 degrees from upright, powerpole1 to powerpole4 an Anderson Powerpole PP15/30/45 block of 1 to 4 housings side by side (7.9 mm per pole, room for the dovetail tongues and 0.25 mm all round: 8.9, 16.8, 24.7 and 32.6 mm wide, 8.9 mm high, corners R 0.5); dsub9 comes grouped with its two 3.18 mm screw holes 24.99 mm apart (see portScrewHoles). It sets width, height, cornerFillet and portProfile, grown by portClearance if given; width, height, cornerFillet or portProfile given as well win. A port opening is a hole lying on its side: width and height are the opening seen from the front, depth how far it reaches into the wall along its own Z axis, so turn it with rotation to face the wall it goes through."
+     "description": "Port opening (kind port) only, when creating: the socket whose opening it gets, from data sheets and standards with room for printing - usbC 9.4 x 3.7 mm with round ends, usbCPlug 12.8 x 7 mm for a USB-C socket behind the wall, microUsb 8 x 3.1 mm, usbA 13 x 5.6 mm, hdmi 15.7 x 6.2 mm, miniHdmi 11.2 x 3.1 mm and microHdmi 6.8 x 3.6 mm (Raspberry Pi 4 and 5) with both lower corners cut, displayPort 17.1 x 5.76 mm with the lower left corner cut, miniDisplayPort 8.8 x 5.9 mm with both lower corners cut, rj45 16.7 x 14.4 mm for a network jack; for audio and the front panel of a case: audioJack35 a 6.0 mm round hole for a 3.5 mm panel jack (M6 thread), rca a 9.93 mm round hole for an RCA (coaxial S/PDIF) jack (3/8-32 thread), toslink 10 x 8.7 mm (corners R 0.5) for the nose of a Toslink (optical S/PDIF) module on the board behind the wall, with one 3.2 mm hole for its M3 self-tapping screw 10 mm above the middle, button12, button16, button19 and button22 round holes of 12.2, 16.2, 19.2 and 22.3 mm for panel push buttons of those nominal sizes; for a plug to pass through: xt30 10.7 x 5.7 mm and xt60 16.5 x 8.6 mm (Amass) lying, one end narrowed by two cut corners, mt60 12.5 x 13 mm a rounded triangle (Amass, three poles), mpx 16.5 x 6.9 mm (Multiplex), dsub9 19.74 x 11.18 mm the D-Sub 9 (serial port) panel cut-out, its sides 10 degrees from upright, powerpole1 to powerpole4 an Anderson Powerpole PP15/30/45 block of 1 to 4 housings side by side (7.9 mm per pole, room for the dovetail tongues and 0.25 mm all round: 8.9, 16.8, 24.7 and 32.6 mm wide, 8.9 mm high, corners R 0.5); dsub9 comes grouped with its two 3.18 mm screw holes 24.99 mm apart, toslink with its one screw hole (see portScrewHoles). It sets width, height, cornerFillet and portProfile, grown by portClearance if given; width, height, cornerFillet or portProfile given as well win. A port opening is a hole lying on its side: width and height are the opening seen from the front, depth how far it reaches into the wall along its own Z axis, so turn it with rotation to face the wall it goes through."
     },
     "portScrewHoles": {
      "type": "boolean",
-     "description": "Port opening (kind port) only, when creating with portPreset dsub9: the D-Sub's two screw holes (3.18 mm, 24.99 mm apart, at its middle height, grown by portClearance) come with it by default, the opening and the holes one hole group named D-Sub 9, as the editor's socket list makes it; false leaves them out. true for a socket without screw holes is an error."
+     "description": "Port opening (kind port) only, when creating with portPreset dsub9 or toslink: the D-Sub's two screw holes (3.18 mm, 24.99 mm apart, at its middle height) or the Toslink's one (3.2 mm, 10 mm above its middle), grown by portClearance, come with it by default, the opening and the holes one hole group named D-Sub 9 or Toslink, as the editor's socket list makes it; false leaves them out. true for a socket without screw holes is an error. On such a group update_object refuses portClearance and portProfile: ungroup it first and change the opening."
     },
     "vaseParts": {
      "type": "boolean",
@@ -482,7 +640,7 @@
     },
     "gridfinityLabels": {
      "type": "boolean",
-     "description": "Gridfinity bin or tray with gridfinityLabelSwap only (Discussion #2509): true also lays out a label for each slot in front of it, flat on its level, one under the other: a plate 1 mm thick, its ends bevelled at the top, 0.4 mm shorter than its slot at each end and 1 mm narrower than it at the shelf's front edge, with the shelf's text on it 0.4 mm high in gridfinityLabelFont and gridfinityLabelColor (without one, white on a dark or strong bin colour, near black on a light one), capitals at most gridfinityLabelTextSize and 1 mm clear of the label's ends, as a bundle of the two. Returns them as parts; a second call lays them out again, and the labels laid out for the bin before are removed. Labels laid out are made again where they lie when an update changes the bin's slots, texts, font, letter size or colours; a label whose slot is gone, a locked one (reported in notPossible by its bin's name) and one with parts added are left as they are. Unless the object has a shelf or compartment label with a slot, the call fails before changing anything; a locked bin or the open History view comes back in notPossible."
+     "description": "Gridfinity bin or tray with gridfinityLabelSwap, or a bin with a wall label (gridfinityLabelOutsideBack/Front/Left/Right) whose pocket or wedge is built (Discussion #2509): true also lays out a label for each slot in front of it, then one for each wall pocket or wedge, flat on its level, one under the other: a plate 1 mm thick, its ends bevelled at the top, 0.4 mm shorter than its slot at each end and, on a shelf, 1 mm narrower than it at the shelf's front edge (17 mm wide in a wall pocket; on a wedge 6.76 to 9.24 mm by its angle, 8.01 at 45 degrees), with its shelf's or wall's text on it 0.4 mm high in gridfinityLabelFont and gridfinityLabelColor (without one, white on a dark or strong bin colour, near black on a light one), capitals at most gridfinityLabelTextSize and 1 mm clear of the label's ends, as a bundle of the two; a text whose capitals would be under 3 mm is left off, and how many labels came without their text is reported in notPossible. Returns them as parts; a second call lays them out again, and the labels laid out for the bin before are removed, copies of them too, but for those with a text of their own (labelText), which stay, the new ones laid out in front of them. Labels laid out, copies too, are made again where they lie when an update changes the bin's slots, texts, font, letter size or colours, a label with a text of its own keeping it and not made again for a change to its shelf's text alone; a label whose slot is gone (reported in notPossible when the bin goes under 3 height units), a locked one (reported in notPossible by its bin's name) and one with parts added are left as they are; a label made again without its text is reported in notPossible too. Unless the object has a shelf or compartment label with a slot or a wall pocket or wedge, the call fails before changing anything; a locked bin or the open History view comes back in notPossible."
     }
    },
    "required": [
@@ -540,7 +698,7 @@
   }
  },
  "update_object": {
-  "description": "Update one object: exact dimensions, position, color, name, hole state, see-through display, material look (finish), rotations, locked, shape-locked and hidden state, and everything the shape has beyond its size - the side count of a cylinder, the diameter of a thread, the turns of a spring, the lettering of a text. Changing a thread's diameter or pitch moves width and depth with it.",
+  "description": "Update one object: exact dimensions, position, color, name, hole state, see-through display, material look (finish), rotations, locked, shape-locked and hidden state, a sketch body's outline (sketchProfile), fill or operation, and everything the shape has beyond its size - the side count of a cylinder, the diameter of a thread, the turns of a spring, the lettering of a text. Changing a thread's diameter or pitch moves width and depth with it. A hollowed box whose drawer has rails or a front (layerling_hollow_object) is hollowed again with it at a new size; where box or drawer cannot follow, the call fails with the reason and nothing is changed (layerling_scale_objects the same).",
   "schema": {
    "type": "object",
    "properties": {
@@ -562,6 +720,10 @@
     },
     "transparent": {
      "type": "boolean"
+    },
+    "labelText": {
+     "type": "string",
+     "description": "Swappable label laid out for a Gridfinity bin only (gridfinityLabels, Discussion #2509): its own text in place of its shelf's, as the label's Text field takes it, trimmed and cut to 24 characters. The label is made again where it lies, its letters fitted as on the shelf's label; it keeps the text when the shelf's text changes and still follows a change to its slot, and gridfinityLabels leaves it in place. \"\" or the shelf's own text gives it the shelf's text again. A label copied on its own (Duplicate, paste, an array) still belongs to its bin and slot, so each copy can take a text of its own. Letters whose capitals would be under 3 mm are left out, the text kept, and notPossible says so. Pass it on its own; refused for a locked label, one whose bin or slot is gone, or one with parts added."
     },
     "deformKeepingZones": {
      "type": "boolean",
@@ -688,6 +850,147 @@
      "type": "boolean",
      "description": "Extruded sketch bodies and texts: true leaves out every outline inside another - holes, and islands in them; on a text the counters of its letters - false brings them back. With an outside stroke this makes a cookie cutter from one SVG; with grow, a base layer under a text."
     },
+    "sketchProfile": {
+     "type": "object",
+     "description": "Custom 2D sketch outline in mm on the active workplane (kind sketch only in create_shape; sketch bodies only in update_object). Provide points + segments and/or circles. Point and segment ids are only references within the request (fresh internal ids are assigned). Segments connect startId to endId as \"line\" (default), \"bezier\" (using start point's handleOut and end point's handleIn), or \"arc\" (circular arc through `through: { x, z }`, converted to exact Bezier pieces like the sketch arc tool); construction: true marks a construction line (dashed, not extruded; used as the path for sketchOperation \"sweep\"). circles: [{ x, z, radius, construction? }] adds exact 4-arc circles (outer contour or hole by editor nesting rules). Outlines must close into loops unless stroke is set. In create_shape: width and depth follow from the outline and are ignored; omitting x/z places the outline at its own coordinates on the active workplane (body centre at the outline's bounding-box centre), while passing x and/or z places the body's centre at that coordinate. In update_object: replaces the sketch body's outline in place (keeping position, rotation and height; works with stroke, silhouette and sketchOperation extrude/revolve/sweep in one undo step).",
+     "properties": {
+      "points": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "id": {
+          "type": "string"
+         },
+         "x": {
+          "type": "number"
+         },
+         "z": {
+          "type": "number"
+         },
+         "handleIn": {
+          "type": "object",
+          "properties": {
+           "x": {
+            "type": "number"
+           },
+           "z": {
+            "type": "number"
+           }
+          },
+          "required": [
+           "x",
+           "z"
+          ]
+         },
+         "handleOut": {
+          "type": "object",
+          "properties": {
+           "x": {
+            "type": "number"
+           },
+           "z": {
+            "type": "number"
+           }
+          },
+          "required": [
+           "x",
+           "z"
+          ]
+         },
+         "mode": {
+          "type": "string",
+          "enum": [
+           "corner",
+           "smooth",
+           "split"
+          ]
+         }
+        },
+        "required": [
+         "id",
+         "x",
+         "z"
+        ]
+       }
+      },
+      "segments": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "id": {
+          "type": "string"
+         },
+         "startId": {
+          "type": "string"
+         },
+         "endId": {
+          "type": "string"
+         },
+         "kind": {
+          "type": "string",
+          "enum": [
+           "line",
+           "bezier",
+           "arc"
+          ]
+         },
+         "through": {
+          "type": "object",
+          "properties": {
+           "x": {
+            "type": "number"
+           },
+           "z": {
+            "type": "number"
+           }
+          },
+          "required": [
+           "x",
+           "z"
+          ],
+          "description": "Third point on the circular arc (required when kind is \"arc\")."
+         },
+         "construction": {
+          "type": "boolean",
+          "description": "true marks a construction line (not extruded; used as the path for sketchOperation \"sweep\")."
+         }
+        },
+        "required": [
+         "startId",
+         "endId"
+        ]
+       }
+      },
+      "circles": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "x": {
+          "type": "number"
+         },
+         "z": {
+          "type": "number"
+         },
+         "radius": {
+          "type": "number",
+          "exclusiveMinimum": 0
+         },
+         "construction": {
+          "type": "boolean"
+         }
+        },
+        "required": [
+         "x",
+         "z",
+         "radius"
+        ]
+       }
+      }
+     }
+    },
     "sketchOperation": {
      "type": "string",
      "enum": [
@@ -729,6 +1032,39 @@
      "minimum": 25,
      "maximum": 400,
      "description": "Curved text only: how wide each letter is drawn, in per cent of its own width - 100 as the font has it, below narrower (down to 25), above wider (up to 400). The letters keep their height and the arc they take grows or shrinks with them; the box follows. For straight text use stretch with width and depth instead."
+    },
+    "textPath": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "object",
+       "properties": {
+        "points": {
+         "type": "array",
+         "items": {},
+         "description": "2 to 1000 points in mm, each [x, z], or { x, z, in: { x, z }, out: { x, z } } with Bezier handles; z grows towards the front."
+        },
+        "smooth": {
+         "type": "boolean",
+         "description": "For points without handles: true (the default) runs a smooth curve through them, false joins them with straight lines."
+        },
+        "closed": {
+         "type": "boolean",
+         "description": "true joins the last point to the first."
+        },
+        "upright": {
+         "type": "boolean",
+         "description": "true keeps every letter upright; false (the default) lets it lean along the curve."
+        }
+       },
+       "required": [
+        "points"
+       ]
+      }
+     ],
+     "description": "Text only: a curve of its own that the baseline follows instead of a circle. The text is centred on it, read from left to right (round a closed one clockwise, letters outside); textInward puts it on the other side. Letters too long for the curve get smaller. The first curve is laid with the lettering where the text is; a later one uses the same coordinates as the one it replaces. null lays the text straight again."
     },
     "fullCircle": {
      "type": "boolean",
@@ -807,11 +1143,11 @@
     },
     "sides": {
      "type": "number",
-     "description": "Cylinder, ellipse, finishing washer, slot, cone, curved cone, tube, polygon, pyramid, round roof, teardrop, counterbore, countersink, doubleCountersink, torus (around the ring). Left out on a round body, the side count follows the diameter."
+     "description": "Cylinder, ellipse, finishing washer, slot, cone, curved cone, head, tube, hinge, polygon, pyramid, trapezohedron (3 to 24, default 5: 2n kite faces), round roof, teardrop, counterbore, countersink, doubleCountersink, torus (around the ring), sector (3 to 64: its circles become polygons with a corner at twelve o'clock; left out, the sector stays round). Left out on a round body, the side count follows the diameter. Changed on a pyramid, polygon or trapezohedron without width, depth or size, its width and depth follow, so equal sides stay equal."
     },
     "sidesFollowSize": {
      "type": "boolean",
-     "description": "Round bodies that take sides: read_scene reports true beside sides when no side count is fixed and the number shown follows the size. Passed back with it (a settings block read back), the count keeps following the size and the sides beside it is not fixed; true on its own takes a fixed side count away. A sides given directly in the same call wins and fixes the count."
+     "description": "Round bodies that take sides: read_scene reports true beside sides when no side count is fixed and the number shown follows the size. Passed back with it (a settings block read back), the count keeps following the size and the sides beside it is not fixed; true on its own takes a fixed side count away (on a sector: makes it round again). A sides given directly in the same call wins and fixes the count."
     },
     "steps": {
      "type": "number",
@@ -956,7 +1292,7 @@
     },
     "gridfinitySplit": {
      "type": "boolean",
-     "description": "Gridfinity baseplate only (#1388): true cuts the plate on its cell lines into the fewest plates that fit the bed of the printer chosen in the design's workspace settings, after any other change in the call. As for the bed warning, a plate may reach 0.01 mm past each edge, so a plate of the bed's size fits; the pieces all fit as they lie or all turned a quarter, and on a round bed a piece fits as far as its rounded corners reach. Each piece keeps the plate's settings, the paint on its cells and its padding on its outer sides, gets gridfinitySwallowtail (but a plate with gridfinityPuzzle keeps gridfinitySwallowtail as it has it and its pieces get the puzzle on their cut sides, gridfinityPuzzleSides, and no clips; a plate with gridfinityClipNotches keeps gridfinitySwallowtail as it has it: its pieces have notches on their cut sides too, as those have no padding, and each one's gridfinityClipCount is the number of clips for the seams it owns), and gridfinityLargePlate only when it is over 6 units; it stays where its cells were, so pieces may overhang the bed until moved, or turned a quarter, onto it, and is named after the plate with a number. A key for each pair of pockets across a seam comes in one row in front of the plate, none for its outer sides, each marked as belonging to the piece left of or in front of its seam, whose pocket at its right or back it fills, so that gridfinityKeys on that piece later replaces it; keys laid out for the plate before are removed. With gridfinityClipNotches the keys come only when the plate has gridfinitySwallowtail too, and a clip for each pair of notches across a seam comes the same way, in a row behind the keys' (or in their place), each marked as the piece's whose seam it is, so that gridfinityClips on that piece later replaces it; clips laid out for the plate before are removed. The plate's id is gone afterwards: its pieces come back as objects and their keys and clips as parts. Together with other parameters the call is two undo steps. No tool chooses the printer, so the user has to choose one first. Unless the object is a Gridfinity baseplate (not a hole) of whole units (not fitted to an outline), lying flat, larger than that bed, whose single cells, with their padding, fit it, the call fails before changing anything, as it does together with gridfinityKeys, gridfinityClips, locked: true or shapeLocked: true. A split that cannot be made after that comes back in notPossible with the reason."
+     "description": "Gridfinity baseplate only (#1388): true cuts the plate on its cell lines into the fewest plates that fit the bed of the printer chosen in the design's workspace settings, after any other change in the call. As for the bed warning, a plate may reach 0.01 mm past each edge, so a plate of the bed's size fits; the pieces all fit as they lie or all turned a quarter, and on a round bed a piece fits as far as its rounded corners reach. Each piece keeps the plate's settings, the paint on its cells and its padding on its outer sides, gets gridfinitySwallowtail (but a plate with gridfinityPuzzle keeps gridfinitySwallowtail as it has it and its pieces get the puzzle on their cut sides, gridfinityPuzzleSides, and no clips; a plate with gridfinityClipNotches keeps gridfinitySwallowtail as it has it: its pieces have notches on their cut sides too, as those have no padding, and each one's gridfinityClipCount is the number of clips for the seams it owns), and gridfinityLargePlate only when it is over 6 units; it stays where its cells were, so pieces may overhang the bed until moved, or turned a quarter, onto it, and is named after the plate with a number. A key for each pair of pockets across a seam comes in one row in front of the plate, none for its outer sides, each marked as belonging to the piece left of or in front of its seam, whose pocket at its right or back it fills, so that gridfinityKeys on that piece later replaces it; keys laid out for the plate before are removed. With gridfinityClipNotches the keys come only when the plate has gridfinitySwallowtail too, and a clip for each pair of notches across a seam comes the same way, in a row behind the keys' (or in their place), each marked as the piece's whose seam it is, so that gridfinityClips on that piece later replaces it; clips laid out for the plate before are removed. The plate's id is gone afterwards: its pieces come back as objects and their keys and clips as parts. Together with other parameters the call is one undo step. No tool chooses the printer, so the user has to choose one first. Unless the object is a Gridfinity baseplate (not a hole) of whole units (not fitted to an outline), lying flat, larger than that bed, whose single cells, with their padding, fit it, the call fails before changing anything, as it does together with gridfinityKeys, gridfinityClips, locked: true or shapeLocked: true. A split that cannot be made after that comes back in notPossible with the reason."
     },
     "gridfinitySplitStaggered": {
      "type": "boolean",
@@ -964,7 +1300,7 @@
     },
     "gridfinitySplitOwnPlates": {
      "type": "boolean",
-     "description": "With gridfinitySplit only (Discussion #2242): true puts each piece square in the middle of a build plate of its own instead of where its cells were: the plates nothing else stands on (a body past the last plate counts for the plate that would come there), in order, then new ones at the end, turned a quarter where a piece fits the bed only turned. The keys, clips and strips are packed on the bed round the pieces on their plates, 5 mm apart and from the bed's edges, then onto empty and new plates; a strip too long for that is packed turned a quarter, or else gets a plate of its own. Every object and part comes back with its plate, counted from 1. Undo brings the plate back; plates added stay, empty, as after arrange in layerling_build_plates. Refused before anything changes when the split leaves the plate whole, when the plates are smaller than the printer's bed (the workspace's width and depth), while a group is open, or when the design has fewer free plates than the split has pieces (a design holds 12). A split whose keys, clips and strips then find no room within 12 plates comes back in notPossible; the plate is not split, though other parameters of the call are already applied."
+     "description": "With gridfinitySplit only (Discussion #2242): true puts each piece square in the middle of a build plate of its own instead of where its cells were: the plates nothing else stands on (a body past the last plate counts for the plate that would come there), in order, then new ones at the end, turned a quarter where a piece fits the bed only turned. The keys, clips and strips are packed on the bed round the pieces on their plates, 5 mm apart and from the bed's edges, then onto empty and new plates; a strip too long for that is packed turned a quarter, or else gets a plate of its own. Every object and part comes back with its plate, counted from 1. Undo brings the plate back and removes any build plates the split added. Refused before anything changes when the split leaves the plate whole, when the plates are smaller than the printer's bed (the workspace's width and depth), while a group is open, or when the design has fewer free plates than the split has pieces (a design holds 12). A split whose keys, clips and strips then find no room within 12 plates comes back in notPossible; the plate is not split, though other parameters of the call are already applied."
     },
     "gridfinitySplitStrips": {
      "type": "boolean",
@@ -976,7 +1312,7 @@
     },
     "gridfinityLabels": {
      "type": "boolean",
-     "description": "Gridfinity bin or tray with gridfinityLabelSwap only (Discussion #2509): true also lays out a label for each slot in front of it, flat on its level, one under the other: a plate 1 mm thick, its ends bevelled at the top, 0.4 mm shorter than its slot at each end and 1 mm narrower than it at the shelf's front edge, with the shelf's text on it 0.4 mm high in gridfinityLabelFont and gridfinityLabelColor (without one, white on a dark or strong bin colour, near black on a light one), capitals at most gridfinityLabelTextSize and 1 mm clear of the label's ends, as a bundle of the two. Returns them as parts; a second call lays them out again, and the labels laid out for the bin before are removed. Labels laid out are made again where they lie when an update changes the bin's slots, texts, font, letter size or colours; a label whose slot is gone, a locked one (reported in notPossible by its bin's name) and one with parts added are left as they are. Unless the object has a shelf or compartment label with a slot, the call fails before changing anything; a locked bin or the open History view comes back in notPossible."
+     "description": "Gridfinity bin or tray with gridfinityLabelSwap, or a bin with a wall label (gridfinityLabelOutsideBack/Front/Left/Right) whose pocket or wedge is built (Discussion #2509): true also lays out a label for each slot in front of it, then one for each wall pocket or wedge, flat on its level, one under the other: a plate 1 mm thick, its ends bevelled at the top, 0.4 mm shorter than its slot at each end and, on a shelf, 1 mm narrower than it at the shelf's front edge (17 mm wide in a wall pocket; on a wedge 6.76 to 9.24 mm by its angle, 8.01 at 45 degrees), with its shelf's or wall's text on it 0.4 mm high in gridfinityLabelFont and gridfinityLabelColor (without one, white on a dark or strong bin colour, near black on a light one), capitals at most gridfinityLabelTextSize and 1 mm clear of the label's ends, as a bundle of the two; a text whose capitals would be under 3 mm is left off, and how many labels came without their text is reported in notPossible. Returns them as parts; a second call lays them out again, and the labels laid out for the bin before are removed, copies of them too, but for those with a text of their own (labelText), which stay, the new ones laid out in front of them. Labels laid out, copies too, are made again where they lie when an update changes the bin's slots, texts, font, letter size or colours, a label with a text of its own keeping it and not made again for a change to its shelf's text alone; a label whose slot is gone (reported in notPossible when the bin goes under 3 height units), a locked one (reported in notPossible by its bin's name) and one with parts added are left as they are; a label made again without its text is reported in notPossible too. Unless the object has a shelf or compartment label with a slot or a wall pocket or wedge, the call fails before changing anything; a locked bin or the open History view comes back in notPossible."
     }
    },
    "required": [
@@ -986,7 +1322,7 @@
   }
  },
  "align_objects": {
-  "description": "Align two or more Layerling objects (one is enough with anchorId \"plate\") using the same alignment logic as the editor Alignment button. On the plate the axes are the world's; with a workplane set on a face (layerling_set_workplane) the objects are measured and moved along that plane's axes instead - x along the face, y out of it, z across - so a part turned 45° lines up with its own edges. mode size is the editor's Alt on an align dot: the objects stay where they are and change their size instead - min or max stretches each one, its other side fixed, to that side of the anchor (or of the farthest object without one); center gives each one the anchor's size along the axis (or the largest object's), its middle fixed. An object turned at some other angle than square to the axis is left as it is and counted in skipped. mode spread is the editor's equal-gaps dot (target is not needed): three or more objects are spread along the axis so the space between neighbouring edges is the same; the first and last stay. An object that runs past all the others along the axis and is longer than each (a board, a tray) is found by itself as a frame: the others spread inside it with the same gap at its edges, a single one comes to its middle. Objects in several rows (boxes overlapping across the axis, on both other axes) spread row by row; where they stand in no clean rows, objects side by side that overlap along the axis move together as one block (a whole row of a puzzle tray, front to back). gap (mm) lines them up that far apart instead, from the anchor or a locked object or else the first; in a frame the row is centred. Locked objects and the anchor never move; problem says tooFew, noRoom or lockedBetween when nothing could move, gaps the gap each row got.",
+  "description": "Align two or more Layerling objects (one is enough with anchorId \"plate\") using the same alignment logic as the editor Alignment button. On the plate the axes are the world's; with a workplane set on a face (layerling_set_workplane) the objects are measured and moved along that plane's axes instead - x along the face, y out of it, z across - so a part turned 45° lines up with its own edges. With middleOnSide: true in mode position and target min or max, the middle of each moving object (its own natural middle for triangles, stars, teardrops, etc.) is placed onto that side of the reference (Discussion #2659). mode size is the editor's Alt on an align dot: the objects stay where they are and change their size instead - min or max stretches each one, its other side fixed, to that side of the anchor (or of the farthest object without one); center gives each one the anchor's size along the axis (or the largest object's), its middle fixed. An object turned at some other angle than square to the axis is left as it is and counted in skipped. mode spread is the editor's equal-gaps dot (target is not needed): three or more objects are spread along the axis so the space between neighbouring edges is the same; the first and last stay. An object that runs past all the others along the axis and is longer than each (a board, a tray) is found by itself as a frame: the others spread inside it with the same gap at its edges, a single one comes to its middle. Objects in several rows (boxes overlapping across the axis, on both other axes) spread row by row; where they stand in no clean rows, objects side by side that overlap along the axis move together as one block (a whole row of a puzzle tray, front to back). gap (mm) lines them up that far apart instead, from the anchor or a locked object or else the first; in a frame the row is centred. Locked objects and the anchor never move; problem says tooFew, noRoom or lockedBetween when nothing could move, gaps the gap each row got.",
   "schema": {
    "type": "object",
    "properties": {
@@ -1027,6 +1363,10 @@
       "spread"
      ],
      "description": "position (default) moves the objects; size stretches them to the reference instead; spread gives them equal gaps along the axis."
+    },
+    "middleOnSide": {
+     "type": "boolean",
+     "description": "Only with mode position and target min or max: puts the middle of each moving object onto that side of the reference instead of lining up the same side (like Ctrl + click on a side dot in the editor)."
     },
     "gap": {
      "type": "number",
@@ -1536,13 +1876,21 @@
   }
  },
  "wrap_around_cylinder": {
-  "description": "Wrap one body that lies flat on the plate around a cylinder about the vertical, as the editor's \"Wrap around a cylinder\" does - an imported SVG, text or any other body. Seen from above, left to right runs around the cylinder, the back edge becomes the top, and the thickness stands out of the wall (inward: true puts it into the wall, for an engraving with a hole). The result is one mesh body whose middle is the cylinder's axis: centre it on the cylinder with layerling_align_objects (x and z centre) and it sits on that wall. One undo step brings the flat body back; to try another diameter, undo first. Fails when the body is longer than the circumference, naming the smallest diameter that fits. fullCircle: true goes exactly once around instead (Discussion #2383): the diameter is taken from the body's length (diameter is then not needed) and both ends join into one closed ring. Returns the new object.",
+  "description": "Wrap one body that lies flat on the plate around a cylinder about the vertical, as the editor's \"Wrap around a cylinder\" does - an imported SVG, text or any other body. Seen from above, left to right runs around the cylinder, the back edge becomes the top, and the thickness stands out of the wall (inward: true puts it into the wall, for an engraving with a hole). The result is one mesh body whose middle is the cylinder's axis: centre it on the cylinder with layerling_align_objects (x and z centre) and it sits on that wall. One undo step brings the flat body back; to try another diameter, undo first. Fails when the body is longer than the circumference, naming the smallest diameter that fits. fullCircle: true goes exactly once around instead (Discussion #2383): the diameter is taken from the body's length (diameter is then not needed) and both ends join into one closed ring. ids wraps several bodies together around one axis in one undo step, the colour layers of a lithophane or the letters of a sign: each stays a body of its own with its colour, its place and its distance from the wall, and the length, thickness and fullCircle count for all of them together. Returns the new object, or objects when ids or several selected bodies are wrapped.",
   "schema": {
    "type": "object",
    "properties": {
     "id": {
      "type": "string",
-     "description": "The body to wrap; defaults to the one selected body."
+     "description": "The body to wrap; defaults to the selection."
+    },
+    "ids": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "minItems": 1,
+     "description": "Several bodies to wrap together around one axis, instead of id."
     },
     "diameter": {
      "type": "number",
@@ -1565,7 +1913,7 @@
   }
  },
  "simplify_mesh": {
-  "description": "Reduce the triangle count of one imported mesh (decimation), as the editor's \"Simplify mesh\" does - for a dense STL, OBJ, 3MF or STEP import, or the mesh a cut, merge or wrap left behind. Use it when a mesh is too complex to cut (the cut reports the triangle count and the limit) or makes the editor slow. Pass either keepPercent or targetTriangles. Fine detail goes first; the body keeps its size and position, and the simplifier stops early rather than close holes or merge walls, so the count reached can stay above a very low target. Sharp edges (faces meeting at more than 30 degrees) and the rims of holes stay exactly where they are, as the panel's \"Keep edges and holes\" does: flat faces lose most of their triangles, a bore stays as round as it was; pass keepEdges false to let them be rounded off for a lower count. The result is one plain mesh body: a group simplified this way can no longer be ungrouped or opened. One undo step brings the old mesh back (capture an image afterwards and undo if too much is lost). Shapes from the catalogue have no mesh to simplify; lower their sides or quality instead. Returns the object with trianglesBefore, trianglesAfter and keepEdges.",
+  "description": "Reduce the triangle count of one imported mesh (decimation), as the editor's \"Simplify mesh\" does - for a dense STL, OBJ, 3MF or STEP import, or the mesh a cut, merge or wrap left behind. Use it when a mesh is too complex to cut (the cut reports the triangle count and the limit) or makes the editor slow. Pass either keepPercent or targetTriangles. Fine detail goes first; the body keeps its size and position, and the simplifier stops early rather than close holes or merge walls, so the count reached can stay above a very low target. Sharp edges (faces meeting at more than 30 degrees) and the rims of holes stay exactly where they are, as the panel's \"Keep edges and holes\" does: flat faces lose most of their triangles, a bore stays as round as it was; pass keepEdges false to let them be rounded off for a lower count. The result is one plain mesh body: a group simplified this way can no longer be ungrouped or opened. One undo step brings the old mesh back (capture an image afterwards and undo if too much is lost). Shapes from the catalogue have no mesh to simplify; lower their sides or quality instead. Returns the object with trianglesBefore, trianglesAfter and keepEdges, and paintRemoved: true when none of the paint a 3MF or OBJ brought along fits the new faces.",
   "schema": {
    "type": "object",
    "properties": {
@@ -1729,13 +2077,38 @@
       "plugs",
       "lip",
       "dovetail",
-      "magnets"
+      "teeth",
+      "magnets",
+      "snaps"
      ],
-     "description": "Connectors through the cut face that line the halves up again: dowels (holes in both halves and loose pins beside them), plugs (pegs on the minus half, holes in the plus half), dovetail (a widening tongue across the minus half's cut face, its groove through the plus half; slide the halves together along it) or magnets (a pocket for a round magnet in each half, face to face, with a narrower glue well below it - an inverted top hat; press the magnets in so each pair attracts). Default none."
+     "description": "Connectors through the cut face that line the halves up again: dowels (holes in both halves and loose pins beside them), plugs (pegs on the minus half, holes in the plus half), lip (a ring round the bore of a hollow cut face), dovetail (a widening tongue across the minus half's cut face, its groove through the plus half; slide the halves together along it), teeth (interlocking triangle sawtooth or square finger-joint teeth along the cut seam, straight through the thickness so halves printed flat need no supports; Discussion #2800), magnets (a pocket for a round magnet in each half, face to face, with a narrower glue well below it - an inverted top hat; press the magnets in so each pair attracts) or snaps (grip fins: two thin fins on the minus half go into a slot in the plus half, bend on the way in and snap a bump on each into the slot's wall, so the halves hold without glue and sit without play; they run up a standing cut face, which must be 21 mm high for the 8 mm fins they start with, and print there without supports). Default none."
     },
     "connectorCount": {
      "type": "integer",
      "description": "Connectors on each separate piece of the cut face, 0 to 16 - for a dovetail the tongues side by side; 0 (default) as many as its size suits. Only with connectors, not with lip."
+    },
+    "connectorSpots": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "x": {
+        "type": "number"
+       },
+       "z": {
+        "type": "number"
+       },
+       "elevation": {
+        "type": "number"
+       }
+      },
+      "required": [
+       "x",
+       "z",
+       "elevation"
+      ]
+     },
+     "description": "Where the connectors go, set by hand (Discussion #2695), like the panel's Place by hand: up to 32 points in the numbers layerling_read_scene reports (x, z, elevation), each dropped square onto the plane nearest it. A piece of the cut face with a spot on it gets its dowels, plugs, magnets or dovetail tongues there instead of spread by connectorCount (a dovetail's tongue runs through the spot); a piece without one keeps them spread. A spot is not moved: one off the cut face, closer to its edge than the connector's radius plus 1.2 mm, or closer to the spot before than the connector's diameter plus 1.2 mm gets none and is counted as offFace in the answer's connectors; one whose half is too thin there counts as tooThin. Grip fins take spots too, each the middle of a pair of fins; their room is a rectangle along the fins, 21 mm by 7.4 mm at the start values (the slot with its mouth and dimples, and a 1.2 mm wall all round), which must lie on the cut face and clear of the room of the spot before. Only with dowels, plugs, dovetail, magnets or snaps, not with fitPrinter or byColor."
     },
     "connectorDiameter": {
      "type": "number",
@@ -1783,7 +2156,7 @@
     },
     "dovetailAngle": {
      "type": "number",
-     "description": "How far each flank of the tongue leans out from square to the cut face, in degrees, 5 to 30, default 15. Only with connectors dovetail."
+     "description": "How far each flank of the tongue leans out from square to the cut face, in degrees, 0 to 30, default 15; 0 makes a square tongue and groove that does not lock. Only with connectors dovetail."
     },
     "dovetailDirection": {
      "type": "number",
@@ -1793,29 +2166,81 @@
      "type": "boolean",
      "description": "Only with connectors dovetail: true (default) chamfers the tongue's ends and the groove's mouth a little, so they find each other when the halves slide together; false leaves them square, so the joint ends flush, as a dovetail in wood or one cut on a CNC router or plasma cutter (a chamfer can still be added with layerling_apply_edge_treatment)."
     },
+    "dovetailStop": {
+     "type": "number",
+     "description": "Only with connectors dovetail: closes one end of the tongues, a stopped dovetail - the groove stops this far short of the cut face's edge in mm, so the joint cannot be seen from that side and the halves slide together from the other end. 1.5 to 50 (smaller values become 1.5); 0 (default) leaves both ends open. Which end is dovetailStopEnd."
+    },
+    "dovetailStopEnd": {
+     "type": "string",
+     "enum": [
+      "plus",
+      "minus"
+     ],
+     "description": "Only with dovetailStop: which end of the tongues is closed - plus (default) the end towards larger x, y or z along the world axis the tongues run most along, minus the other."
+    },
+    "teethShape": {
+     "type": "string",
+     "enum": [
+      "triangle",
+      "square"
+     ],
+     "description": "Only with connectors teeth: tooth profile along the cut seam - triangle (default, sawtooth / crocodile jaw) or square (finger joint)."
+    },
+    "teethDepth": {
+     "type": "number",
+     "description": "Only with connectors teeth: peak-to-valley tooth depth perpendicular to the cut plane in mm, 1.5 to 20, default 4 (half on each side of the plane)."
+    },
+    "teethDirection": {
+     "type": "number",
+     "description": "Only with connectors teeth: direction of the tooth row in degrees from the cut face's long way, -90 to 90, default 0 (along the long way)."
+    },
+    "teethEdge": {
+     "type": "number",
+     "description": "Only with connectors teeth: a straight stretch without teeth at each end of the tooth row in mm, 0.5 to 30; 0 (default) leaves none, except where the halves are too low at the rim of a round part for a tooth - there the row always stops short of it (Discussion #2800)."
+    },
+    "snapDepth": {
+     "type": "number",
+     "description": "Only with connectors snaps: how far the fins stand out of the cut face in mm, 7 to 14, default 8; at the cut face a fin is twice that plus 2 mm long, and the cut face must be twice that plus 5 mm along the fins (21 mm by default). The fins run up a cut face that stands or leans up to 30 degrees and the long way of one that lies; only within 10 degrees of upright do they print without supports. They are never made shorter to fit. A connectorClearance under 0.1 counts as 0.1 for snaps, and the answer's connectors.clearance says so; its faceLength is the length the cut face needs along the fins and preload how far a seated fin stays bent, in mm."
+    },
+    "snapThickness": {
+     "type": "number",
+     "description": "Only with connectors snaps: how thick each of the two fins is in mm, 0.8 to 1.6, default 1.2."
+    },
+    "snapHold": {
+     "type": "number",
+     "description": "Only with connectors snaps: how far the bump on each fin catches behind the slot's wall in mm, 0.2 to 0.5, default 0.3. More holds tighter and bends the fins further on the way in; the answer's strainPercent says how far (PLA takes about 2, PETG and ABS about 4)."
+    },
     "pieces": {
      "type": "integer",
      "description": "Cut into this many pieces of the same length instead of two (Discussion #2244), 2 to 10, default 2: pieces - 1 parallel planes spread evenly along the plane's normal over all the objects together, each with the connectors asked for. Takes axis, the tilts and alongWorkplane, not position or stretch. The pieces of each object are named after it and counted along the normal, e.g. \"Box (1/3)\" to \"Box (3/3)\"; the result adds `pieces` and `positions`, the planes' positions. One undo step."
     },
     "fitPrinter": {
      "type": "boolean",
-     "description": "Cut the objects into as few pieces as fit the printer's plate, like the panel's Fit printer mode: planes square to x, y and z, spread evenly in each direction, all cut in one undo step, x first, then y, then z. The plate is the printer chosen in the design's settings (a round plate holds a square as wide as its diameter over the square root of 2), or without one the workplane's width and depth with no build height, so nothing is cut across z; bedWidth, bedDepth and bedHeight change it for this cut. Each piece keeps bedMargin from the plate's edges, and a connector that stands out of a piece (a plug's peg, a dovetail's tongue, a lip) makes it longer on that side, so it comes off the room first: room = plate - 2 x margin - that length (z: build height - that length). Each direction gets the fewest pieces of the same length that fit, at most 10 in a direction and 64 in all; a rectangular plate is also tried turned a quarter, and the way that needs fewer pieces is taken (`turned` true in the answer: lay the pieces turned). The connectors of one direction keep clear of the cuts of the others that cross their face, by as deep as their holes go, so no peg is cut in half and no two holes meet at a corner; a dovetail or a lip runs across the whole face and is refused when the objects need cuts in more than one direction. Cut in one direction the pieces are named as with pieces, e.g. \"Box (2/3)\"; in more, after where they lie, e.g. \"Box (X2 Y1)\"; loose dowels stand in a row in front of them. Afterwards every piece is measured on its own mesh: the answer gives `bed`, `grid` (pieces along x, y, z), `pieces`, `positions` (each direction's planes, in the numbers layerling_read_scene reports), `connectorOverhang`, `allFit` and, where a piece still does not fit (as it lies or turned a quarter), `overBed`. Refused when the objects already fit, as they lie or turned. Takes the connectors and their measures; not with axis, position, the tilts, alongWorkplane, pieces or stretch."
+     "description": "Cut the objects into as few pieces as fit the printer's plate, like the panel's Fit printer mode: planes square to x, y and z, spread evenly in each direction, all cut in one undo step, x first, then y, then z. The plate is the printer chosen in the design's settings (a round plate holds a square as wide as its diameter over the square root of 2), or without one the workplane's width and depth with no build height, so nothing is cut across z; bedWidth, bedDepth and bedHeight change it for this cut. Each piece keeps bedMargin from the plate's edges, and a connector that stands out of a piece (a plug's peg, a dovetail's tongue, a lip) makes it longer on that side, so it comes off the room first: room = plate - 2 x margin - that length (z: build height - that length). Each direction gets the fewest pieces of the same length that fit, at most 10 in a direction and 64 in all; a rectangular plate is also tried turned a quarter, and the way that needs fewer pieces is taken (`turned` true in the answer: lay the pieces turned). The connectors of one direction keep clear of the cuts of the others that cross their face, by as deep as their holes go, so no peg is cut in half and no two holes meet at a corner; a dovetail or a lip runs across the whole face and is refused when the objects need cuts in more than one direction. A plane that would go through a picture frame's keyhole slot moves beside it where the plate has room, so the pieces there keep their connectors. Cut in one direction the pieces are named as with pieces, e.g. \"Box (2/3)\"; in more, after where they lie, e.g. \"Box (X2 Y1)\"; loose dowels stand in a row in front of them. Afterwards every piece is measured on its own mesh: the answer gives `bed`, `grid` (pieces along x, y, z), `pieces`, `positions` (each direction's planes, in the numbers layerling_read_scene reports), `connectorOverhang`, `allFit` and, where a piece still does not fit (as it lies or turned a quarter), `overBed`. Refused when the objects already fit, as they lie or turned. Takes the connectors and their measures; not with axis, position, the tilts, alongWorkplane, pieces or stretch. With byColor it is on unless false: then only the colour pieces too large for the plate are cut, each on a plan of its own."
+    },
+    "byColor": {
+     "type": "boolean",
+     "description": "Cut the objects into one solid piece per colour instead of with a plane, like the panel's By colour mode, for a printer without a filament changer: print each piece in its filament and glue them together. The colours come from paint (layerling_paint) on one body, or from the colours of several parts selected together that together close one body. Each colour reaches into the body as deep as colorDepth (automatic: about half the square root of its painted area, 0.8 to 60 mm), stopping sooner where another colour's surface is nearer, so a painted spot becomes a plug that sits in a socket of the rest; the colour with the most area is what is left of the body. One body painted with height bands alone (paint mode height) is cut flat along the bands' planes instead, at the automatic colorDepth: a band round the middle of a box is a straight ring between two flat halves. Pieces are named after the first object and numbered by area, e.g. \"Ball (colour 2)\"; one undo step. fitPrinter is on unless false: each piece then too large for the plate is cut to fit it, with the connectors given (none between the colour pieces). Paint too small or thin to cut (under about one cell of the grid the cut is made on) stays with the piece round it; the answer names it in tooFine. Refused for holes, a bundle or an uncut group that shows its parts' colours (ungroup it; a group cut into one mesh is cut as it is shown), one colour only, or parts that do not close a body. The answer gives colors (the most area first), colorPieces, and with fitPrinter cutToFit, bed, allFit and overBed; connectorsNote says why there are no connectors when connectors were asked for but every piece fit the plate, so nothing was cut. Not with axis, position, the tilts, alongWorkplane, pieces, stretch or swapSides."
+    },
+    "colorDepth": {
+     "type": "number",
+     "description": "With byColor only: how deep each colour reaches into the body at most, in mm, 0 to 500; 0 (default) for automatic."
     },
     "bedWidth": {
      "type": "number",
-     "description": "With fitPrinter only: the plate's width in mm, 10 to 1000, for a round plate its diameter; default the printer's, else the workplane's."
+     "description": "With fitPrinter (or byColor) only: the plate's width in mm, 10 to 1000, for a round plate its diameter; default the printer's, else the workplane's."
     },
     "bedDepth": {
      "type": "number",
-     "description": "With fitPrinter only: the plate's depth in mm, 10 to 1000; default the printer's, else the workplane's. Not for a round plate."
+     "description": "With fitPrinter (or byColor) only: the plate's depth in mm, 10 to 1000; default the printer's, else the workplane's. Not for a round plate."
     },
     "bedHeight": {
      "type": "number",
-     "description": "With fitPrinter only: the build height in mm, 10 to 1000, or 0 for none (nothing is cut across z); default the printer's, else 0."
+     "description": "With fitPrinter (or byColor) only: the build height in mm, 10 to 1000, or 0 for none (nothing is cut across z); default the printer's, else 0."
     },
     "bedMargin": {
      "type": "number",
-     "description": "With fitPrinter only: how far each piece stays from the plate's edges in mm, 0 to 50, default 5."
+     "description": "With fitPrinter (or byColor) only: how far each piece stays from the plate's edges in mm, 0 to 50, default 5."
     },
     "stretch": {
      "type": "number",
@@ -1865,7 +2290,7 @@
   }
  },
  "hollow_object": {
-  "description": "A body that has a lid from layerling_make_lid gets that lid made again to match (the answer says lidsRemade). Hollow a solid into walls of equal thickness, like a box, cup or case. A hole can be hollowed too and stays a hole. The walls grow inward, so the outside keeps its size. `openings` chooses which flat sides stay open, measured against the world's axes: a list of any of top, bottom, front (+z), back (-z), left (-x) and right (+x) - for example [\"front\"] for a drawer slot - or one of the names top (default), bottom, top-bottom, or none for a sealed cavity. A side asked for in a list must have a flat face at the very edge of the body on that side; a top cut off at an angle (a box with slopeEnd, or one grouped with a tilted hole) counts as top as long as it leans no more than 60 degrees from level, and is left open along its slope. `edges` sets how the inner walls meet where the body has a step or opening: round (default, radius = wall thickness) or sharp. `stack` (millimetres, 1 to 10) makes the box stackable the way Gridfinity bins stack, only with the top as the one open side: the bottom becomes a foot that high, narrower by the wall and 0.25 mm per side, that goes into the opening of the box below, widening to full size at 45 degrees above it with the floor raised over it; the top stays as it is, so every lid fits. It needs straight walls and a body clearly taller than the foot and the floor over it. With the top as the one open side `gridCells` (1 or more) puts a Gridfinity baseplate into the floor: the floor becomes 6.2 mm thick and a socket is cut into it for each whole 42 mm cell the inside holds, at most `gridCells` of them, nearest the middle; `gridFit` true also thickens the walls so the inside is exactly the cells with 0.5 mm play (the box then holds Gridfinity bins). `dividersX` and `dividersZ` (0 to 8) add 1.2 mm dividers across and along the inside, evenly spaced, standing on the floor. Can be undone like an edge treatment. Resizing the body later hollows it again at the new size a moment afterwards, so the walls keep their thickness (wait a second before measuring them; a cylinder stretched unevenly comes back as an ellipse).",
+  "description": "A body that has a lid from layerling_make_lid gets that lid made again to match (the answer says lidsRemade). Hollow a solid into walls of equal thickness, like a box, cup or case. A hole can be hollowed too and stays a hole. The walls grow inward, so the outside keeps its size. With `outward` true they grow outward instead and the body becomes the cavity; its paint and the colours of a Multicolor group are gone then (paintRemoved: true). `openings` chooses which flat sides stay open, measured against the world's axes: a list of any of top, bottom, front (+z), back (-z), left (-x) and right (+x) - for example [\"front\"] for a drawer slot - or one of the names top (default), bottom, top-bottom, or none for a sealed cavity. A side asked for in a list must have a flat face at the very edge of the body on that side; a top cut off at an angle (a box with slopeEnd, or one grouped with a tilted hole) counts as top as long as it leans no more than 60 degrees from level, and is left open along its slope. `edges` sets how the inner walls meet where the body has a step or opening: round (default, radius = wall thickness) or sharp. `stack` (millimetres, 1 to 10) makes the box stackable the way Gridfinity bins stack, only with the top as the one open side: the bottom becomes a foot that high, narrower by the wall and 0.25 mm per side, that goes into the opening of the box below, widening to full size at 45 degrees above it with the floor raised over it; the top stays as it is, so every lid fits. It needs straight walls and a body clearly taller than the foot and the floor over it. With the top as the one open side `gridCells` (1 or more) puts a Gridfinity baseplate into the floor: the floor becomes 6.2 mm thick and a socket is cut into it for each whole 42 mm cell the inside holds, at most `gridCells` of them, nearest the middle; `gridFit` true also thickens the walls so the inside is exactly the cells with 0.5 mm play (the box then holds Gridfinity bins). `dividersX` and `dividersZ` (0 to 8) add 1.2 mm dividers across and along the inside, evenly spaced, standing on the floor. Can be undone like an edge treatment. Resizing the body later hollows it again at the new size a moment afterwards, so the walls keep their thickness (wait a second before measuring them; a cylinder stretched unevenly comes back as an ellipse). A body of triangles the CAD kernel cannot hollow (an adapter, a hull round a gear) is hollowed level by level instead, with plain inward walls only: it needs two flat ends and one outline without holes everywhere between them, and openings may only name those two ends or none (the default top is refused on a body lying on its side). What neither way can do (a surface texture with a side open, a free-form mesh, a round body tapered unevenly and sloped) is hollowed on a grid, for plain inward walls and rounded inner edges only; any other setting is refused by name and nothing is changed. The answer has asMesh: true when the result is a mesh without exact faces.",
   "schema": {
    "type": "object",
    "properties": {
@@ -1908,7 +2333,12 @@
      "enum": [
       "round",
       "sharp"
-     ]
+     ],
+     "description": "Inward: the inner edges where walls move apart, default round. With outward: the outer corners, default sharp; round curves them by the wall."
+    },
+    "outward": {
+     "type": "boolean",
+     "description": "Discussion #2753: the walls grow outward: the body keeps its place and size and becomes the cavity, and every closed side adds a wall outside it (a closed bottom reaches one wall below the body). At most 20 mm. Not with floor, stack, gridCells, dividers, scoops, pockets, shelf or openWall. Default false."
     },
     "stack": {
      "type": "number",
@@ -1965,11 +2395,11 @@
     },
     "dividersX": {
      "type": "integer",
-     "description": "Dividers across the inside, 0 to 8 (top open only; not with gridCells: a Gridfinity floor's bins fill the cells, with only 0.5 mm between them, so asking for both is refused)."
+     "description": "Dividers across the inside, 0 to 30 (top open only; not with gridCells: a Gridfinity floor's bins fill the cells, with only 0.5 mm between them, so asking for both is refused)."
     },
     "dividersZ": {
      "type": "integer",
-     "description": "Dividers along the inside, 0 to 8 (top open only)."
+     "description": "Dividers along the inside, 0 to 30 (top open only)."
     },
     "dividerHeight": {
      "type": "number",
@@ -1981,7 +2411,7 @@
     },
     "scoops": {
      "type": "array",
-     "maxItems": 60,
+     "maxItems": 240,
      "items": {
       "type": "object",
       "properties": {
@@ -2007,7 +2437,7 @@
        "side"
       ]
      },
-     "description": "Finger scoops (top open only, not with gridCells): each names a compartment by a point inside it, x and z in mm from the left and the back of the box's inside, and runs that compartment's floor up into the chosen side in a quarter round of scoopRadius, so small parts can be pushed out with a finger. Works with or without dividers."
+     "description": "Finger scoops (top open only, not with gridCells): each names a compartment by a point inside it, x and z in mm from the left and the back of the box's inside, and runs that compartment's floor up into the chosen side in a quarter round of scoopRadius, so small parts can be pushed out with a finger. A compartment takes one entry per side: two entries with different sides give it a scoop on both sides, two with the same side count once (the last one). Works with or without dividers."
     },
     "scoopRadius": {
      "type": "number",
@@ -2066,13 +2496,37 @@
      "type": "string",
      "enum": [
       "knob",
-      "bar"
+      "bar",
+      "bow",
+      "cup",
+      "notch"
      ],
-     "description": "With dividerInsert and no dividers, in a box open at one upright side, with the top open as well or closed (openings such as [\"top\", \"front\"] or [\"front\"]): the tray closes that open side with its own wall, the play behind the box's face, and is pulled out there like a drawer; this puts a round knob (\"knob\") or a grip bar 2.5 times as wide (\"bar\") in the middle of that wall to pull it out by. It widens at 45 degrees from a narrow neck at the wall, so it prints without supports on the tray as it stands. Refused in a box closed all round, and where the tray's wall stands less than 9 mm high."
+     "description": "With dividerInsert and no dividers, in a box open at one upright side, with the top open as well or closed (openings such as [\"top\", \"front\"] or [\"front\"]): the tray closes that open side with its own wall, the play behind the box's face, and is pulled out there like a drawer; this puts a round knob (\"knob\") or a grip bar 2.5 times as wide (\"bar\") in the middle of that wall to pull it out by; it widens at 45 degrees from a narrow neck at the wall. \"bow\" is a half-ring to put the fingers through, 4 times as wide as insertKnobSize and 1.4 times as far out, \"cup\" a half cone open at the top, twice as wide, to hook the fingers into from above, \"notch\" a half-round cut insertKnobSize deep into the upper edge (at most half the height), with nothing standing out. All print without supports on the tray as it stands. With insertFront the handle sits in the middle of the front. Refused in a box closed all round, and where the tray's wall (with insertFront the front) stands less than 9 mm high."
     },
     "insertKnobSize": {
      "type": "number",
-     "description": "With insertKnob: how large the knob is across, or how high the grip bar is, in mm, 8 to 40 (default 16); no larger than the tray's wall is high. It stands out about a third of that plus 1.5 mm."
+     "description": "With insertKnob: how large the knob is across, or how high the grip bar is, in mm, 8 to 40 (default 16); no larger than the tray's wall is high. A knob or bar stands out about a third of that plus 1.5 mm."
+    },
+    "insertRails": {
+     "type": "string",
+     "enum": [
+      "under",
+      "sides"
+     ],
+     "description": "Discussion #2953, with dividerInsert and no dividers, in a box open at one upright side (as for insertKnob): rails for the drawer, built into the box from the open side to the back wall. \"under\": a strip insertRailSize wide and 2 mm high on the floor along each side, the drawer slides on them; beside each a guide 1.2 mm thick against the wall, 3 mm higher, keeps it straight, and a sill joins them at the open side. \"sides\": a rail on each side wall, insertRailSize deep with slopes of 45 degrees, and a matching runner on each side of the drawer that lies on it and centres it; the drawer hangs 0.4 mm over the floor. The drawer gets that much narrower. Both print without supports. Not with shelf, gridCells or dividers. An error where they do not fit: \"sides\" needs a drawer about 2 x insertRailSize + 3.4 mm high, and 10 mm must stay between the rails. Where box and drawer do not go together (with insertRails, insertFront or a bow, cup or notch), nothing is changed and the error says why."
+    },
+    "insertRailSize": {
+     "type": "number",
+     "description": "With insertRails: the rails' width in mm, 2 to 10 (default 4)."
+    },
+    "insertFront": {
+     "type": "string",
+     "enum": [
+      "flat",
+      "bevel",
+      "frame"
+     ],
+     "description": "Discussion #2953, with dividerInsert and no dividers, in a box open at one upright side: a front 3 mm thick on the drawer, standing before the box's face, as wide as the box and up to its top (below a latch a lid put there), so it covers the gaps round the drawer (best with insertRails). \"flat\" is plain, \"bevel\" has its edge broken at 45 degrees, \"frame\" a raised frame round a field 1.2 mm deep. It begins level with the drawer's foot, so the drawer prints as it stands."
     },
     "dividerWalls": {
      "type": "array",
@@ -2162,7 +2616,7 @@
   }
  },
  "array_objects": {
-  "description": "Repeat objects n times in a row, in a grid or around a circle - hole rows, hole grids, bolt circles, the teeth of a ring - like the editor's Pattern tool. `count` includes the originals. Coordinates are as in a slicer: X to the right, Y to the back, Z up. A row steps `spacing` millimetres along `direction` (negative runs the other way), or along several axes at once with `spacingX`, `spacingY` and `spacingZ` (a diagonal row, a staircase; give any of them and the others count as 0). A grid lays `count` columns along X, `spacingX` apart, and `rows` rows along Y, `spacingY` apart (negative runs to the left or the front; left out, the pieces' size plus 5 mm). Each can be 1, for a single line along Y or X; columns times rows is at most 100, past that the rows are cut back. The answer's `grid` gives the columns and rows made, with `capped: true` when the rows were cut. With `fitAxis` a row is spread evenly over a body instead - holes along a plate: the last piece ends as far from the body's far end as the original stands from its nearer one, and `edgeGap` sets that gap first. A circle turns about the vertical axis through (`centerX`, `centerY`) over `angle` degrees: 360 (default) spreads the pieces evenly, a smaller angle puts the first and last piece on its ends; positive runs counter-clockwise seen from above. `rise` lifts every copy that many millimetres more than the one before (a screw, an ascending spiral) and `radiusChange` moves it that far further from the centre (negative: closer) for a flat or conical spiral. `rotateCopies` (default true) turns each copy with the circle. The copies are added as one undo step and returned with their ids; the originals stay where they are, unless `edgeGap` moves them. A circle leaves its centre as the pieces' pivot (their selection's, or the group's with `group: true`), halfway up the pieces, and returns it as `pivot` (X, Y, Z), so another part can be aligned to the true centre rather than the middle of the pieces' box.",
+  "description": "Repeat objects n times in a row, in a grid or around a circle - hole rows, hole grids, bolt circles, the teeth of a ring - like the editor's Pattern tool. `count` includes the originals. Coordinates are as in a slicer: X to the right, Y to the back, Z up. A row steps `spacing` millimetres along `direction` (negative runs the other way), or along several axes at once with `spacingX`, `spacingY` and `spacingZ` (a diagonal row, a staircase; give any of them and the others count as 0). A grid lays `count` columns along X, `spacingX` apart, and `rows` rows along Y, `spacingY` apart (negative runs to the left or the front; left out, the pieces' size plus 5 mm). Each can be 1, for a single line along Y or X; columns times rows is at most 100, past that the rows are cut back. The answer's `grid` gives the columns and rows made, with `capped: true` when the rows were cut. With `fitAxis` a row is spread evenly over a body instead - holes along a plate: the last piece ends as far from the body's far end as the original stands from its nearer one, and `edgeGap` sets that gap first. A circle turns about the vertical axis through (`centerX`, `centerY`) over `angle` degrees: 360 (default) spreads the pieces evenly, a smaller angle puts the first and last piece on its ends; positive runs counterclockwise seen from above. `rise` lifts every copy that many millimetres more than the one before (a screw, an ascending spiral) and `radiusChange` moves it that far further from the centre (negative: closer) for a flat or conical spiral. `rotateCopies` (default true) turns each copy with the circle. The copies are added as one undo step and returned with their ids; the originals stay where they are, unless `edgeGap` moves them. `rings` makes concentric rings around the same centre, the originals' included, each `ringSpacing` millimetres further out (negative: inwards): a ring holds more pieces the longer it is, so they stay about as far apart, or `count` each with `ringsSameCount`; originals on the centre stay alone there and ring n holds n times `count`. Every ring starts its `rise` and `radiusChange` over. A layer holds at most 100 pieces over all rings; the answer's `rings.pieces` gives the pieces per ring, with `capped: true` when rings were left out. A circle leaves its centre as the pieces' pivot (their selection's, or the group's with `group: true`), halfway up the pieces, and returns it as `pivot` (X, Y, Z), so another part can be aligned to the true centre rather than the middle of the pieces' box.",
   "schema": {
    "type": "object",
    "properties": {
@@ -2214,21 +2668,41 @@
      "type": "number",
      "description": "Row: step along Z (up) in millimetres per copy."
     },
+    "layers": {
+     "type": "number",
+     "description": "Grid and circle: the whole pattern repeated in layers one above the other, the original's layer included, default 1. Together with the pieces of one layer at most 100; past that the layers are cut back."
+    },
+    "layerSpacing": {
+     "type": "number",
+     "description": "Grid and circle with layers: height from layer to layer in millimetres (negative runs downwards); left out, the height of the pieces plus 5 mm of air."
+    },
     "angle": {
      "type": "number",
      "description": "Circle: total angle in degrees, default 360."
     },
     "centerX": {
      "type": "number",
-     "description": "Circle: centre X in millimetres, default 0."
+     "description": "Circle: centre X in millimetres, default the middle of the build plate the objects stand on (0 with one plate)."
     },
     "centerY": {
      "type": "number",
-     "description": "Circle: centre Y in millimetres (towards the back), default 0."
+     "description": "Circle: centre Y in millimetres (towards the back), default the middle of the build plate the objects stand on (0 with one plate)."
     },
     "rotateCopies": {
      "type": "boolean",
      "description": "Circle: turn the copies with the circle, default true."
+    },
+    "rings": {
+     "type": "number",
+     "description": "Circle: concentric rings including the originals', default 1."
+    },
+    "ringSpacing": {
+     "type": "number",
+     "description": "Circle with rings: from ring to ring in millimetres (negative runs towards the centre); left out, the pieces' width plus 5 mm."
+    },
+    "ringsSameCount": {
+     "type": "boolean",
+     "description": "Circle with rings: every ring holds `count` pieces instead of more the longer it is, default false."
     },
     "rise": {
      "type": "number",
@@ -2237,6 +2711,10 @@
     "radiusChange": {
      "type": "number",
      "description": "Circle: distance from the centre gained per copy in millimetres, default 0 (a spiral when not 0; negative tightens)."
+    },
+    "gap": {
+     "type": "boolean",
+     "description": "The spacings are the free room between neighbouring pieces, not the step from one to the next (row, grid, and the layers of a grid or circle); with spacingX/Y/Z an axis at 0 stays at 0, and spacings left out are 5 mm. Ignored with fitAxis."
     },
     "fitAxis": {
      "type": "string",
@@ -2316,7 +2794,7 @@
        ]
       }
      ],
-     "description": "The size in mm, or \"largest\": the largest size the picked edges still take, searched below maxAmount (Discussion #1635); the result says which it found as amount. Not with endAmount."
+     "description": "The size in mm, or \"largest\": the largest size the picked edges still take, searched below maxAmount (Discussion #1635); the result says which it found as amount. Not with endAmount. A negative size of a fillet or chamfer runs the edges out instead (see outward)."
     },
     "maxAmount": {
      "type": "number",
@@ -2329,6 +2807,10 @@
     "concave": {
      "type": "boolean",
      "description": "Fillet only: scoop the edges out instead of rounding them (#1160), a quarter-round of radius amount along each edge. Straight and curved edges (the rim of a hole or a cylinder); on a curved edge the radius must be smaller than its tightest bend, and picked edges must lie more than twice the radius apart. Not with endAmount."
+    },
+    "outward": {
+     "type": "boolean",
+     "description": "Fillet or chamfer only: run the edges out into a foot instead of cutting them back (Discussion #2775), what a negative amount in the edge tool does: a cove (fillet) or a 45 degree wedge (chamfer, chamferAngle is not used) of size amount, added along the flat face beside each edge. Of the two faces at an edge the flat one is used, and of two flat ones the one lying flattest: bottom edges flare out over the plate like the shape's Foot Flare, top edges into a brim. Every picked edge needs a flat face beside it. Not with concave or endAmount."
     },
     "chamferAngle": {
      "type": "number"
@@ -2608,7 +3090,11 @@
     },
     "followView": {
      "type": "boolean",
-     "description": "With orientation view: the cut turns with the view (true, the start) or is held where it is (false), so turning shows the cut face from the side; giving orientation \"view\" again takes the view as it is then. Zooming and panning never move the cut."
+     "description": "With orientation view: the cut turns with the view (true, the start) or is held where it is (false), so turning shows the cut face from the side; giving orientation \"view\" again takes the view as it is then. Zooming and panning never move the cut, unless moveWithCamera is true."
+    },
+    "moveWithCamera": {
+     "type": "boolean",
+     "description": "With orientation view, turning with it: true keeps the cut at its distance in front of the camera, as Blender's clipping does, so zooming in cuts deeper and offset is that distance; false (the start) keeps it in the design, turning about the design's middle. Switching keeps the cut where it is."
     },
     "cutFace": {
      "type": "string",

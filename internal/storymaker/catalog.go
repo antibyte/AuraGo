@@ -126,6 +126,8 @@ type Entry struct {
 	Variants     []string                  `json:"variants,omitempty"`
 	Aspects      map[string]AspectOverride `json:"aspects,omitempty"`
 	Takes        []SFXTake                 `json:"takes,omitempty"`
+	Loop         bool                      `json:"loop,omitempty"`
+	Animated     bool                      `json:"animated,omitempty"`
 	ImpactMS     float64                   `json:"impact_ms,omitempty"` // nominal; the player and the mix read the take's
 	Align        string                    `json:"align,omitempty"`     // "peak" | "onset"
 	Hit          *SFXHit                   `json:"hit,omitempty"`
@@ -404,6 +406,12 @@ func (c *Catalog) checkEntry(e *Entry, raw json.RawMessage, i int, bad func(stri
 	if e.NameKey != catalogNameKey(e.ID) {
 		fail("name_key must be %s", catalogNameKey(e.ID))
 	}
+	if e.Animated && (c.Schema != CatalogSchema || e.Kind != "prop") {
+		fail("only v2 props can have animated layers")
+	}
+	if e.Loop && e.Kind != "sfx" {
+		fail("only sound entries can loop")
+	}
 	// An sfx entry has no image, so its thumb is empty.
 	if e.Kind != "sfx" && (!safeRelPath(e.Thumb) || (c.Schema == "storymaker-catalog/1" && !strings.HasSuffix(e.Thumb, ".svg")) || (c.Schema == CatalogSchema && !strings.HasSuffix(e.Thumb, ".png") && !strings.HasSuffix(e.Thumb, ".webp"))) {
 		fail("thumb must name a relative catalog image")
@@ -487,7 +495,9 @@ func (c *Catalog) checkEntry(e *Entry, raw json.RawMessage, i int, bad func(stri
 		if !safeRelPath(e.File) {
 			fail("file must be a relative path")
 		}
-		if len(e.Takes) < 2 {
+		if c.Schema == CatalogSchema && len(e.Takes) == 0 {
+			fail("a sound needs a take")
+		} else if c.Schema != CatalogSchema && len(e.Takes) < 2 {
 			fail("at least two takes are required")
 		} else if e.File != e.Takes[0].File {
 			fail("file must equal takes[0].file")
@@ -502,6 +512,9 @@ func (c *Catalog) checkEntry(e *Entry, raw json.RawMessage, i int, bad func(stri
 		}
 		if e.Source == nil {
 			fail("source is required")
+		}
+		if e.Loop && (c.Schema != CatalogSchema || e.Pattern != nil || len(e.Takes) != 1 || e.Takes[0].ImpactMS != 0 || e.Takes[0].DurMS <= 0) {
+			fail("a scene loop needs one immediate, non-pattern take")
 		}
 	case "pose":
 		var p struct {

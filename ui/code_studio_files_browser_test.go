@@ -227,7 +227,8 @@ func TestCodeStudioFilesBrowser(t *testing.T) {
         lab.row('go.mod').dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,ctrlKey:true}));
         lab.row('docs/fresh.txt').dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,ctrlKey:true}));await csFrame();
         const chosen=lab.all('.is-chosen').map(item=>item.dataset.filePath.slice(11)).join();
-        lab.key('go.mod','Delete');await lab.choose('delete');
+        // They come back, so Enter is enough.
+        lab.key('go.mod','Delete');await lab.wait('the question',()=>document.activeElement.dataset.choice==='delete');document.activeElement.click();
         await lab.wait('the files to go',()=>!lab.row('go.mod')&&!lab.row('docs/fresh.txt'));
         const gone=['README.md','go.mod','docs/fresh.txt'].every(name=>lab.text(name)===undefined);
         await lab.undo();await lab.wait('the files to return',()=>lab.row('go.mod')&&lab.row('README.md'));

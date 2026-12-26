@@ -78,7 +78,7 @@ func TestIsolatedPayloadRoundTripsBothForms(t *testing.T) {
 func TestGuardianSanitizeToolOutputKeepsGameMakerSourceReadable(t *testing.T) {
 	g := NewGuardian(nil)
 	output := `Tool Output: {"status":"ok","content":"const label = 'Start';\nif (hp < 1 && lives > 0) respawn(\"spawn\");"}`
-	for _, tool := range []string{"game_maker_file", "game_maker_project", "game_maker_asset", "game_maker_validate"} {
+	for _, tool := range []string{"game_maker_file", "game_maker_project", "game_maker_asset", "game_maker_validate", "find_assets"} {
 		if got := g.SanitizeToolOutput(tool, output); got != "<external_data>\n"+output+"\n</external_data>" {
 			t.Fatalf("%s output was escaped: %q", tool, got)
 		}

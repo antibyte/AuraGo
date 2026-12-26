@@ -97,7 +97,7 @@
             const c = i < 0 ? null : list[i];
             if (core.mode === 'order') {
                 press = null;
-                if (c && C.focusable(c.kind)) numberNext(c);
+                if (c && C.focusable(c)) numberNext(c);
                 return;
             }
             if (!c) {

@@ -80,6 +80,8 @@
 .gm-asset-stage.is-white { background: #fff; }
 .gm-asset-stage.is-dark { background: #10151e; }
 .gm-asset-stage img, .gm-asset-stage canvas { width: 100%; min-width: 0; aspect-ratio: 1; image-rendering: pixelated; }
+.gm-asset-stage .gm-asset-sheet { aspect-ratio: auto; height: auto; }
+.gm-asset-stage > canvas:only-child { grid-column: 1 / -1; justify-self: center; }
 .gm-asset-playback { display: flex; gap: 8px; align-items: center; }
 .gm-model-card img { image-rendering: auto; background: #d3d7d8; }
 .gm-model-stage { width: 100%; height: clamp(230px, 32vh, 400px); overflow: hidden; border-radius: 12px;

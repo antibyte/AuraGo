@@ -12,8 +12,8 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 const SOURCE = path.join(ROOT, 'ui', 'js', 'desktop', 'apps', 'wasbas', 'wasbas-project.js');
 const MANIFEST_TEXT = '{\n  "entry": "src/main.bas"\n}\n';
 
-function loadIDE() {
-  const sandbox = { window: {}, FormData, Blob, atob };
+function loadIDE(fetch) {
+  const sandbox = { window: {}, FormData, Blob, atob, fetch };
   vm.createContext(sandbox);
   vm.runInContext(readFileSync(SOURCE, 'utf8'), sandbox, { filename: SOURCE });
   return sandbox.window.WasBasIDE;
@@ -57,7 +57,7 @@ function fakeDesktop(initial) {
       if (u.searchParams.get('recursive') === 'true') {
         const offset = Number(u.searchParams.get('offset') || 0);
         const limit = Number(u.searchParams.get('limit') || 500);
-        const page = inside.slice(offset, offset + limit).map((f) => ({ name: f.slice(f.lastIndexOf('/') + 1), path: f, type: 'file' }));
+        const page = inside.slice(offset, offset + limit).map((f) => ({ name: f.slice(f.lastIndexOf('/') + 1), path: f, type: 'file', size: files.get(f).byteLength || 0 }));
         return { status: 'ok', files: page, offset, limit, has_more: offset + limit < inside.length };
       }
       const children = new Map();
@@ -339,6 +339,48 @@ check('projectUtil: names, new-file paths, templates and freeName', () => {
   assert.equal(u.MANIFEST_TEXT, MANIFEST_TEXT);
   assert.equal(u.freeName('My program', ['my program', 'My program 2']), 'My program 3');
   assert.equal(u.freeName('Fresh', []), 'Fresh');
+});
+
+const png = 'assets/gm-123456abcdef-ship.png';
+const notice = 'assets/gm-123456abcdef-license.txt';
+const project = 'WasBas/Space';
+const catalog = (ide = IDE) => ide.projectUtil.catalogAssets({ [png]: 'AQID', [notice]: 'BA==' });
+
+check('a failed notice upload cannot strand a required image in a saved project', async () => {
+  const ws = fakeDesktop({ [project + '/wasbas.json']: MANIFEST_TEXT });
+  const api = (url, opts) => {
+    if (opts?.body?.get('file').name.endsWith('.txt')) throw httpError(403, { error: 'readonly' });
+    return ws.api(url, opts);
+  };
+  const store = IDE.createProjects({ api, t, readonly: false });
+  await assert.rejects(store.importAssets(project, catalog(), new AbortController().signal), { status: 403 });
+  assert.equal(ws.files.has(project + '/' + png), false);
+});
+
+check('an import cannot force the next export over its locked file budget', async () => {
+  const ws = fakeDesktop({ [project + '/wasbas.json']: MANIFEST_TEXT });
+  for (let i = 0; i < 4; i++) ws.files.set(project + '/assets/gm-111111111111-p' + i + '.png', { byteLength: 16 * 1024 * 1024 });
+  const store = IDE.createProjects({ api: ws.api, t, readonly: false });
+  await assert.rejects(store.importAssets(project, catalog(), new AbortController().signal), { code: 'asset_limit' });
+  assert.equal(ws.calls.some(c => c.method === 'POST'), false);
+});
+
+check('changed project assets are protected before any write, while equal files can be reused', async () => {
+  const ws = fakeDesktop({ [project + '/' + png]: new Uint8Array([9]) });
+  const ide = loadIDE(async url => ({
+    ok: true, arrayBuffer: async () => ws.files.get(new URL(url, 'http://desktop.test').searchParams.get('path')).buffer,
+  }));
+  const store = ide.createProjects({ api: ws.api, t, readonly: false });
+  const insert = () => store.importAssets(project, catalog(ide), new AbortController().signal);
+  const conflict = await rejection(insert());
+  assert.equal(conflict.code, 'file_exists');
+  assert.deepEqual(plain(conflict.vars), { path: png });
+  assert.equal(ws.calls.some(c => c.method === 'POST'), false);
+  ws.files.set(project + '/' + png, new Uint8Array([1, 2, 3]));
+  await insert();
+  await insert();
+  assert.deepEqual(ws.calls.filter(c => c.upload).map(c => c.upload), [project + '/' + notice]);
+  assert.equal(ide.projectUtil.catalogPath.test('assets/gm-123456abcdef-private.txt'), false);
 });
 
 let failed = 0;

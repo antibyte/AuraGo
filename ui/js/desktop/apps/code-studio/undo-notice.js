@@ -116,6 +116,11 @@
         return Promise.race([apiClient.historyEnabled(path).catch(() => false), new Promise(resolve => setTimeout(resolve, 1500, false))]);
     }
 
+    const undoPossible = () => tr('codeStudio.undoPossible', 'You can undo this afterwards.');
+
+    // Is that the sentence that promises all of it?
+    function allComesBack(outlook) { return outlook === undoPossible(); }
+
     async function removalOutlook(items) {
         const never = tr('codeStudio.undoNever', 'This cannot be undone.');
         const { comesBack, lost } = window.CodeStudioUndoModel.outlook(items);
@@ -125,7 +130,7 @@
         if (lost.length) return tr('codeStudio.undoNotAll', 'You can undo it, but not for {{names}}.', { names: fileNames(lost) });
         if (comesBack === 'texts') return tr('codeStudio.undoTexts', 'Text files in it can be brought back afterwards, pictures and other binary files cannot.');
         if (comesBack === 'some') return tr('codeStudio.undoFirst', 'Only the first {{count}} files can be brought back afterwards.', { count: window.CodeStudioUndoModel.MAX_FILES });
-        return tr('codeStudio.undoPossible', 'You can undo this afterwards.');
+        return undoPossible();
     }
 
     // What an action took out, with the way back.

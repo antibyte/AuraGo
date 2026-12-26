@@ -25,7 +25,7 @@ func TestWasBasInstallBrowser(t *testing.T) {
 	click("[data-wb=generate-start]")
 	page.MustEval(`()=>{const el=document.querySelector('[data-agent=prompt]');el.value='New app';el.dispatchEvent(new Event('input'))}`)
 	click("[data-agent=submit]")
-	wait("review generated code", `()=>!document.querySelector('[data-agent=result]').hidden`)
+	wait("review generated code", `()=>document.querySelector('[data-agent=result]')?.hidden===false`)
 	click("[data-agent=review]")
 	click("[data-agent=submit]")
 	wait("unsaved program", `()=>!!document.querySelector('.wb-tab[data-dirty=true]')`)

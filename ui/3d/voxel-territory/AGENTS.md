@@ -11,7 +11,8 @@ contain Vorbis assets and their applicable credits. `pain/` ships 47 male perfor
 in mono Ogg Opus (40 kbit/s VBR) and their credit. Source records and preparation
 live in `assets/voxel-territory/`. For the 24 wounded lines, share the first 16 and keep two
 spoken pleas and two breathless reactions per language. Preserve all five
-cloth impacts and the separate near miss in `foley/`.
+cloth impacts and the body near miss in `foley/`. The seven `strike-*` banks
+and `near-head` each carry five independently shuffled mono excerpts.
 The additional `foley/blast-heavy` and `foley/blast-dry` clips mix CC0
 demolition, outdoor cracks, thunder and stone scatter. Keep metallic ringing out of
 these blasts. Source credits are in `foley/CREDITS.md`.
@@ -43,11 +44,14 @@ these blasts. Source credits are in `foley/CREDITS.md`.
   alternative rule sets and the optional class film), credited in `radio/LICENSE.md`.
   Ship the short and full stereo march as `music/briefing.ogg` and `music/training.ogg`
   with a looping mono `foley/projector.ogg`.
-- Ship 476 clips, including ten CC0 effects and 458 mixes from 457 ElevenLabs recordings
+- Ship 507 audio files, including five mono OpenAI Sound gunshots, five collapse
+  mixes (`foley/fall.ogg`, then `fall-2` through `fall-5`), ten ordnance impacts,
+  five weapon reloads, a mortar launch, eight contact banks, ten CC0 effects
+  and 456 mixes from 455 ElevenLabs recordings
   (including four distinct male grenade shouts per language in `warning/` and
   48 urgent mission reports in `radio/`), with voice credits in `radio/LICENSE.md`,
   six supplied effects for the launcher, four hand grenade blasts and landing,
-  and two Pixabay effects for mortar and smoke. `foley/dry-fire.ogg` is one
+  and the Pixabay smoke hiss. `foley/dry-fire.ogg` is one
   short click. `music/promotion.ogg` is a three-second stereo rank cue.
   The three `music/valve-*.ogg` radio broadcasts are positional mono loops
   of exactly 30 seconds. Keep them distinct from the stereo score.
@@ -61,13 +65,15 @@ these blasts. Source credits are in `foley/CREDITS.md`.
   Keep `foley/post-radio.ogg` gapless at 10 seconds and ship all five
   `foley/bulb-1.ogg` through `foley/bulb-5.ogg` one-shots.
   Keep the mono ElevenLabs `grenade-soft` thud separate from the supplied hard landing.
-  Keep the ElevenLabs `rocket-impact` separate from `rocket-launch` and `blast-heavy`.
+  Keep `rocket-impact` and `mortar-impact` (base and suffixes `-2` through `-5`)
+  distinct from either launch and `blast-heavy`. Match all mono reloads to `audio-takes.js`.
   Keep the trunk fracture, pressure hit and two pack throws distinct and mono.
   Keep both mud contacts and the continuous flame jet mono in `foley/`.
   Keep vehicle wheel and track loops positional, and retain separate contact,
   movement, kit, treatment, tool, smoke, map and projectile effects.
   Keep the mono ratchet, handsaw and hammer loops equal in length and the
-  helmet cue below a quarter second. Keep the three original shots, crack, splash, `shot-hit`,
+  helmet cue below a quarter second. Keep the five `shot-*` firearm reports
+  separate from the three CC0 fallback shots, crack, splash, `shot-hit`,
   `blast-metal` and `blast-stone` separate from footsteps and other effects.
   `foley/static.ogg` and `foley/switch.ogg` accompany radio only.
 - Keep outputs local and lazily loaded. Do not add a per-app size limit.

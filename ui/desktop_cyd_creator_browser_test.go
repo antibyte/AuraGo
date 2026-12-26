@@ -16,6 +16,7 @@ import (
 	"aurago/internal/desktop"
 	"github.com/go-rod/rod"
 	"github.com/go-rod/rod/lib/input"
+	"github.com/go-rod/rod/lib/proto"
 )
 
 // TestDesktopCYDCreatorShellBrowser drives the CYD Creator shell (plan 4a) inside the real desktop
@@ -54,21 +55,22 @@ func TestDesktopCYDCreatorShellBrowser(t *testing.T) {
 	page.MustSetViewport(1440, 900, 1, false)
 	page.MustEval(`()=>fixtureTheme('standard')`)
 
-	// New project in the designer: two boards with their badge, seven theme swatches, portrait.
+	// New project in the designer: two boards with their badge, all theme swatches, portrait.
 	page.MustElement(`[data-cc-action="new-designer"]`).MustClick()
-	s.wait(`()=>document.querySelectorAll('.cydc-dialog [data-cc-board]').length===2 && document.querySelectorAll('.cydc-dialog [data-cc-theme]').length===7`)
+	s.wait(`()=>document.querySelectorAll('.cydc-dialog [data-cc-board]').length===2 && document.querySelectorAll('.cydc-dialog [data-cc-theme]').length===9`)
 	// Board states and theme names are plan-4b strings: without them the shell shows its fallbacks.
 	s.wait(`()=>{const tag=r=>document.querySelector('.cydc-dialog [data-cc-board="'+r+'"]').closest('label').querySelector('.cydc-tag');return tag('esp32-2432s028r').dataset.tone==='ok' && tag('esp32-2432s028r').textContent.trim()!=='' && tag('esp32-3248s035c').dataset.tone!=='ok'}`)
 	s.wait(`()=>document.querySelector('.cydc-dialog [data-cc-theme="dark_sun"]').closest('label').textContent.trim()===(I18N['cyd_creator.theme.dark_sun']||'Dark sun')`)
 	s.noRawKeys("new project dialog")
 	s.shot("new-project-dialog")
+	page.MustElement(`.cydc-dialog [data-cc-theme="aurora"]`).MustClick()
 	page.MustElement(`.cydc-dialog [data-cc-field="name"]`).MustInput("Thermometer")
 	page.MustEval(`()=>{document.querySelector('.cydc-dialog [data-cc-field="orientation"]').value='portrait';}`)
 	page.MustElement(`.cydc-dialog [data-cc-dialog-action="create"]`).MustClick()
 	// Design mode shows the designer (plan 4b), not the placeholder of a shell without it.
 	s.wait(`()=>document.querySelector('[data-cc-project-title]')?.textContent==='Thermometer' && !!document.querySelector('.cydc-canvas') && !document.querySelector('[data-cc-designer-placeholder]')`)
 	// The orientation is not part of POST /projects: the layout is saved once with If-Match 1.
-	s.wait(`()=>cydFixture.state.layoutPuts.some(p=>p.version===2 && p.project.orientation==='portrait')`)
+	s.wait(`()=>cydFixture.state.layoutPuts.some(p=>p.version===2 && p.project.orientation==='portrait' && p.project.theme==='aurora')`)
 	// Plan 5 modules are loaded: Flash, OTA and Export are shown; Build is ready; Design is active.
 	s.wait(`()=>{const q=a=>document.querySelector('[data-cc-action="'+a+'"]');return !q('flash').hidden && !q('ota').hidden && !q('export').hidden && !q('build').disabled && q('mode-design').getAttribute('aria-pressed')==='true'}`)
 	// The layout warning of the save answer reaches Problems through layout:issues.
@@ -220,6 +222,60 @@ func TestDesktopCYDCreatorShellBrowser(t *testing.T) {
 	s.shot("agent-done")
 	s.failOnPageErrors("agent")
 
+	// The server protocol is covered separately against Docker. Exercise the
+	// actual renderer, pointer mapping, side-by-side editor and project cleanup.
+	page.MustEval(`() => {
+   const api=cydFixture.inst().api;
+   window.__simMessages=[];
+   api.simulate=id=>{
+     const ws={readyState:1,send(s){const m=JSON.parse(s);window.__simMessages.push(m);if(m.stop)this.close()},close(){this.readyState=3;setTimeout(()=>this.onclose?.(),0)}};
+     window.__simSocket=ws;
+     setTimeout(()=>{
+       ws.onopen();
+       ws.onmessage({data:JSON.stringify({type:'frame',width:320,height:240,pixels:btoa(String.fromCharCode(0,248).repeat(320*240))})});
+       ws.onmessage({data:JSON.stringify({type:'serial',text:'<b>UART</b>'})});
+     },10);
+     return ws;
+   };
+ }`)
+	page.MustElement(`[data-cc-action="mode-simulator"]`).MustClick()
+	page.MustElement(`[data-cc-sim="start"]`).MustClick()
+	s.wait(`()=>{const c=document.querySelector('[data-cc-simulator] canvas');return !c.hidden&&c.getContext('2d').getImageData(0,0,1,1).data[0]===255&&document.querySelector('.cydc-sim-log').textContent.includes('<b>UART</b>')}`)
+	page.MustElement(`[data-cc-simulator] canvas`).MustClick()
+	s.wait(`()=>window.__simMessages[0].target===''&&!window.__simMessages[0].setup&&window.__simMessages.some(p=>p.down&&Math.abs(p.x-160)<2&&Math.abs(p.y-120)<2)&&window.__simMessages.some(p=>p.down===false)`)
+	page.MustElement(`.cydc-sim-code input`).MustClick()
+	s.wait(`()=>!document.querySelector('.cydc-center-code').hidden`)
+	s.noRawKeys("simulator")
+	s.shot("simulator-code")
+	page.MustSetViewport(590, 900, 1, false)
+	s.wait(`()=>document.querySelector('[data-cc-simulator]').clientWidth>0&&document.querySelector('.cydc-center-code').offsetWidth===0`)
+	// The large RGB boards send logical portrait frames after the server
+	// rotates their native scanout. Check both axes at a noncentral point.
+	point := page.MustEval(`() => {
+   const canvas = document.querySelector('[data-cc-simulator] canvas');
+   const pixels = btoa(String.fromCharCode(31,0).repeat(480*400) + String.fromCharCode(224,255).repeat(480*400));
+   window.__simSocket.onmessage({data:JSON.stringify({type:'frame', width:480, height:800, pixels})});
+   window.__simMessages.length=0;
+   const box=canvas.getBoundingClientRect();
+   return [box.left+box.width/4,box.top+box.height*3/4];
+ }`).Arr()
+	s.wait(`() => {
+   const c=document.querySelector('[data-cc-simulator] canvas'), ctx=c.getContext('2d'), r=c.getBoundingClientRect();
+   return c.width===480 && c.height===800 && Math.abs(r.width-r.height*0.6)<1 &&
+     ctx.getImageData(0,0,1,1).data[2]===255 && ctx.getImageData(479,799,1,1).data[0]===255;
+ }`)
+	page.Mouse.MustMoveTo(point[0].Num(), point[1].Num()).MustClick(proto.InputMouseButtonLeft)
+	s.wait(`()=>[true,false].every(down=>window.__simMessages.some(p=>p.down===down&&Math.abs(p.x-120)<3&&Math.abs(p.y-600)<3))`)
+	s.shot("simulator-narrow")
+	page.MustSetViewport(1440, 900, 1, false)
+	page.MustElement(`[data-cc-action="mode-design"]`).MustClick()
+	page.MustElement(`[data-cc-action="mode-simulator"]`).MustClick()
+	s.wait(`()=>window.__simSocket.readyState===1`)
+	page.MustElement(`[data-cc-sim="stop"]`).MustClick()
+	s.wait(`()=>window.__simSocket.readyState===3`)
+	page.MustElement(`[data-cc-action="mode-code"]`).MustClick()
+	s.failOnPageErrors("simulator")
+
 	// Revisions: list, diff and an enabled Restore once a version is chosen.
 	page.MustElement(`[data-cc-action="revisions"]`).MustClick()
 	s.wait(`()=>document.querySelectorAll('[data-cc-revision]').length===2`)
@@ -272,6 +328,33 @@ func TestDesktopCYDCreatorShellBrowser(t *testing.T) {
 	page.MustEval(`()=>fixtureCloseAll()`)
 	s.wait(`()=>window.CYDCreatorApp.instances.size===0 && cydFixture.state.streams.every(es=>es.closed)`)
 	s.failOnPageErrors("final")
+}
+
+func TestDesktopCYDCreatorLeaveDuringSaveBrowser(t *testing.T) {
+	requirePrecisionBrowserSmoke(t)
+	s := startCYDCreatorSmoke(t)
+	page := s.page
+	s.wait(`()=>!!document.querySelector('.cydc-project-open')`)
+	page.MustElement(`.cydc-project-open`).MustClick()
+	s.wait(`()=>!!document.querySelector('[data-cc-palette="label"]')`)
+	page.MustElement(`[data-cc-action="mode-code"]`).MustClick()
+	s.wait(`()=>!!document.querySelector('[data-cc-file="src/app/app_main.cpp"]')`)
+	page.MustElement(`[data-cc-file="src/app/app_main.cpp"]`).MustClick()
+	s.wait(`()=>!!document.querySelector('.cydc-code-editor .cm-content')?.textContent.includes('app_setup')`)
+	page.MustEval(`()=> {
+		const api=CYDCreatorParts.api, put=api.putLayout;
+		api.putLayout=async(...args)=>{await new Promise(r=>window.finishSave=r);return put(...args)};
+		cydFixture.inst().layoutStore.change("orientation",p=>{p.orientation="portrait"});
+		document.querySelector('[data-cc-action="home"]').click();
+	}`)
+	s.wait(`()=>typeof window.finishSave==='function'`)
+	page.MustElement(`.cydc-code-editor .cm-content`).MustClick()
+	page.MustInsertText("// changed during save")
+	s.wait(`()=>cydFixture.inst().code.isDirty() && cydFixture.inst().code.text().includes('changed during save')`)
+	page.MustEval(`()=>window.finishSave()`)
+	s.wait(`()=>!!document.querySelector('.cydc-home')`)
+	s.wait(`()=>cydFixture.state.layoutPuts.length===1 && cydFixture.state.filePuts.at(-1)?.text.includes('changed during save')`)
+	s.failOnPageErrors("leaving during save")
 }
 
 // cydCreatorSmoke holds the page and the screenshot folder of TestDesktopCYDCreatorShellBrowser.

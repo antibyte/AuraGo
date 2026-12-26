@@ -2,6 +2,7 @@ package opt
 
 import (
 	"math"
+	"slices"
 
 	"aurago/internal/wasbas/ir"
 )
@@ -40,6 +41,9 @@ func copyProp(f *ir.Func) bool {
 // when its incoming args (ignoring the param itself) are one value that strictly dominates
 // the block, or equal constants, which are then re-created at the top of the block.
 func trivialParams(f *ir.Func) bool {
+	if !slices.ContainsFunc(f.Blocks[1:], func(b *ir.Block) bool { return len(b.Params) > 0 }) {
+		return false
+	}
 	changed := false
 	dom := f.Dominators()
 	for again := true; again; {

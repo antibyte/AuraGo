@@ -6,6 +6,7 @@
         GC.createEntitiesCore(ctx);
         GC.createEnemyMotion(ctx);
         GC.createEnemyFx(ctx);
+        if (GC.createEnemyTactics) GC.createEnemyTactics(ctx);
         GC.createEntitiesSpawning(ctx);
         GC.createEntitiesCombat(ctx);
         GC.createEntitiesBehaviors(ctx);

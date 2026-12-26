@@ -1806,7 +1806,7 @@ taller than 4096 pixels.</li>
 <ul>
 <li>It reads the picture files that <a class="wbm-xref" href="#ref-loadimage" data-anchor="ref-loadimage">LoadImage</a> reads.</li>
 <li>Row 0 of the picture is the top of the texture. Pixels that are more than half transparent are cut out of the
-surface.</li>
+surface; <a class="wbm-xref" href="#ref-entityalpha" data-anchor="ref-entityalpha">EntityAlpha</a> gives these cut-outs soft edges.</li>
 <li>Load a texture once, before the frame loop. <a class="wbm-xref" href="#ref-entitytexture" data-anchor="ref-entitytexture">EntityTexture</a> puts it on entities, and <a class="wbm-xref" href="#ref-texturerepeat" data-anchor="ref-texturerepeat">TextureRepeat</a> tiles it.</li>
 <li>The interpreter and the Node model mode check the path and that the file exists, then return a texture handle. The
 handbook's checker has no asset files, so every load stops with 53 there.</li>

@@ -1,0 +1,19 @@
+# Pin maps, orientation and references in documentation/ecalc-sources/pinouts/.
+
+- id: midi_trs_a
+  kind: pinout
+  category: pinouts
+  group: audio
+  name: {cs: "MIDI TRS Type A (3.5 mm)", da: "MIDI TRS Type A (3.5 mm)", de: "MIDI TRS Typ A (3,5 mm)", el: "MIDI TRS Type A (3.5 mm)", en: "MIDI TRS Type A (3.5 mm)", es: "MIDI TRS Type A (3.5 mm)", fr: "MIDI TRS Type A (3.5 mm)", hi: "MIDI TRS Type A (3.5 mm)", it: "MIDI TRS Type A (3.5 mm)", ja: "MIDI TRS Type A (3.5 mm)", nl: "MIDI TRS Type A (3.5 mm)", "no": "MIDI TRS Type A (3.5 mm)", pl: "MIDI TRS Type A (3.5 mm)", pt: "MIDI TRS Type A (3.5 mm)", sv: "MIDI TRS Type A (3.5 mm)", zh: "MIDI TRS Type A (3.5 mm)"}
+  doc: {en: "Three-pole miniature jack for a Type A MIDI adapter.", de: "Dreipolige Miniklinke für einen MIDI-Adapter nach Typ A."}
+  notes: {en: "Tip and ring are interchanged on Type B adapters. The sleeve corresponds to DIN pin 2.", de: "Bei Typ B sind Spitze und Ring vertauscht. Der Schaft entspricht DIN-Pin 2."}
+  tags: ["midi_trs_a", "midi", "trs", "jack", "klinke", "type-a", "typ-a", "din5", "din-5", "audio", "synthesizer", "3.5mm", "3,5mm"]
+  source: "MIDI Association, TRS to MIDI 5-pin DIN cables, Type A"
+  shape: {type: "jack", segments: ["T", "R", "S"]}
+  specs:
+    - {param: "type", text: {en: "MIDI adapter", de: "MIDI-Adapter"}}
+    - {param: "interface", text: {en: "TRS ↔ DIN-5", de: "TRS ↔ DIN-5"}}
+  pins:
+    - {number: "T", name: "Tip", type: "data", function: {en: "Current sink, DIN pin 5", de: "Stromsenke, DIN-Pin 5"}}
+    - {number: "R", name: "Ring", type: "data", function: {en: "Current source, DIN pin 4", de: "Stromquelle, DIN-Pin 4"}}
+    - {number: "S", name: "Sleeve", type: "ground", function: {en: "Shield, DIN pin 2", de: "Schirm, DIN-Pin 2"}}

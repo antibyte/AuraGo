@@ -1,22 +1,26 @@
-' WaveScope / Layer 31 waves, freeze the curves and switch live between all seven theme variants.
+' WaveScope / Layer 31 waves, freeze the curves and switch live between all form themes.
 Dim phase As Double
 Dim lastSpeed As Double = 34
 Dim audible As Boolean
 Dim scale() As Integer = {48, 55, 62, 63, 67, 70, 74, 79}
 
-' <WasBas-Form d2f96206>
+' <WasBas-Form a6e982a0>
+Event wbEvent3_Change()
+Event wbEvent10_Click()
 GuiAdd "Form", "Form1", "WaveScope", 0, 0, 616, 346
 GuiSet "Form1", "Theme", "Glass"
+GuiSet "Form1", "Icon", "sliders"
 GuiAdd "Label", "Label1", "Interference", 20, 13, 210, 28
 GuiSet "Label1", "Bold", "1"
 GuiSet "Label1", "FontSize", "17"
 GuiAdd "Label", "Label2", "Theme", 328, 12, 60, 30
 GuiSet "Label2", "Align", "right"
 GuiAdd "ComboBox", "Combo1", "", 398, 12, 198, 30
-GuiSet "Combo1", "Items", "VB6|AuraGo · Dark|AuraGo · Light|iOS|Futuristic|Glossy Black|Glass"
+GuiSet "Combo1", "Items", "VB6|AuraGo · Dark|AuraGo · Light|iOS|Futuristic|Glossy Black|Glass|Ubuntu|Amiga"
 GuiSet "Combo1", "Value", "6"
 GuiAdd "Canvas2D", "Canvas1", "", 20, 58, 358, 224
 GuiAdd "Frame", "Frame1", "Signal", 398, 53, 198, 231
+GuiSet "Frame1", "Icon", "volume"
 GuiAdd "Label", "Label3", "Speed", 414, 74, 164, 22
 GuiAdd "Slider", "Slider1", "", 414, 99, 164, 24
 GuiSet "Slider1", "Min", "0"
@@ -25,27 +29,40 @@ GuiSet "Slider1", "Value", "34"
 GuiSet "Slider1", "Step", "1"
 GuiAdd "CheckBox", "Check1", "Animation", 414, 136, 166, 24
 GuiSet "Check1", "Value", "1"
+GuiSet "Check1", "Icon", "play"
 GuiAdd "CheckBox", "Check2", "Grid", 414, 168, 166, 24
 GuiSet "Check2", "Value", "1"
+GuiSet "Check2", "Icon", "grid"
 GuiAdd "CommandButton", "Command1", "Reset", 414, 218, 166, 38
+GuiSet "Command1", "Icon", "undo"
 GuiAdd "Label", "Label4", "Amplitude", 20, 295, 75, 30
 GuiAdd "ProgressBar", "Progress1", "", 104, 303, 165, 14
 GuiSet "Progress1", "Value", "60"
 GuiSet "Progress1", "Max", "100"
 GuiAdd "StatusBar", "Status1", "", 287, 296, 309, 28
 Screen 358, 224
+AddHandler wbEvent3_Change, AddressOf wbDispatch3_Change
+AddHandler wbEvent10_Click, AddressOf wbDispatch10_Click
 Do
     Select Case GuiEvent()
         Case "Form1_Close"
+            RemoveHandler wbEvent3_Change, AddressOf wbDispatch3_Change
+            RemoveHandler wbEvent10_Click, AddressOf wbDispatch10_Click
             Exit Do
         Case "Combo1_Change"
-            Combo1_Change
+            RaiseEvent wbEvent3_Change()
         Case "Command1_Click"
-            Command1_Click
+            RaiseEvent wbEvent10_Click()
     End Select
     Canvas1_Paint
     Flip
 Loop
+Sub wbDispatch3_Change()
+    Combo1_Change
+End Sub
+Sub wbDispatch10_Click()
+    Command1_Click
+End Sub
 ' </WasBas-Form>
 
 Sub Combo1_Change()
@@ -64,6 +81,10 @@ Sub Combo1_Change()
             GuiSet "Form1", "Theme", "GlossyBlack"
         Case "6"
             GuiSet "Form1", "Theme", "Glass"
+        Case "7"
+            GuiSet "Form1", "Theme", "Ubuntu"
+        Case "8"
+            GuiSet "Form1", "Theme", "Amiga"
     End Select
 End Sub
 

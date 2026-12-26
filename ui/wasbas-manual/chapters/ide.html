@@ -69,6 +69,16 @@ what happens when a file changed somewhere else.</li>
 <li><strong>Sleeping</strong> when the program pauses for a moment on purpose.</li>
 <li><strong>Press a key</strong> when the program waits for a key press.</li>
 </ul>
+<h3 id="ide--testing-a-running-preview">Testing a running preview</h3>
+<p>Start a program with <strong>F5</strong> and choose <strong>Test preview</strong> next to Full screen. Select a model
+that accepts images and give it a test goal. For example, ask it to type a name, submit the
+form and check the greeting. Check the visible data and use a safe test account. The program
+can act on inputs just as it does when you use it.</p>
+<p>Starting a test allows up to six potentially billable model calls. Each sends the selected
+provider the test goal, previous test inputs and a screenshot of the program area. The model can
+click, move, drag, scroll, type, hold a key or wait, then inspect the result. The report below
+the preview shows the latest image and observation. Choose <strong>Stop</strong> there to cancel the test.
+Restarting the program ends the test. A finished program allows a final visual check only.</p>
 <h2 id="ide--projects-and-files">Projects and files</h2>
 <p>A <em>project</em> is a folder of WasBas files. The IDE keeps every project in a folder called <code>WasBas</code>, which lives in your
 AuraGo files. Each project is a folder whose name you choose, such as <code>WasBas/My program</code>. The folder holds a file
@@ -192,10 +202,9 @@ The following controls belong to that form even when a different window is in fr
 The designer calls each form's Load procedure once, in declaration order, after creating the controls.
 Each form can handle its own Move and Close events.</p>
 <h3 id="ide--form-themes">Form themes</h3>
-<p>Select the window, then pick a tile in the <strong>Design</strong> section at the top of the inspector. The seven
-tiles are <strong>VB6</strong>, <strong>AuraGo Dark</strong>, <strong>AuraGo Light</strong>, <strong>iOS</strong>, <strong>Futuristic</strong>, <strong>Glossy Black</strong> and
-<strong>Glass</strong>. The current tile is marked. The choice applies to the whole window, including elements you
-add later. Undo and redo work here too. Existing forms open in the classic VB6 style.</p>
+<p>Select the window, then pick one of the nine tiles under <strong>Design</strong> at the top of the inspector.
+The current tile is marked. The choice applies to the whole window, including elements you add later.
+Undo and redo work here too. Forms without a theme open in the classic VB6 style.</p>
 <div class="wbm-table-wrap"><table class="wbm-table">
 <thead>
 <tr>
@@ -228,6 +237,14 @@ add later. Undo and redo work here too. Existing forms open in the classic VB6 s
 <td>Translucent glass</td>
 <td><code>Glass</code></td>
 </tr>
+<tr>
+<td>Charcoal title bar, light panels and orange accents</td>
+<td><code>Ubuntu</code></td>
+</tr>
+<tr>
+<td>Workbench-style blue title bar, bevelled buttons and monospaced text</td>
+<td><code>Amiga</code></td>
+</tr>
 </tbody>
 </table></div>
 <p>Save the project to keep the appearance in the BASIC source. Standalone HTML includes every style
@@ -240,6 +257,19 @@ lines in a button's Click procedure.</p>
     Else
         GuiSet &quot;Form1&quot;, &quot;Theme&quot;, &quot;Glass&quot;
     End If</pre>
+<h3 id="ide--choosing-icons">Choosing icons</h3>
+<p>Drag <strong>Icon</strong> onto a form, then open <strong>Icon</strong> in its content properties. Search by label or BASIC name,
+or filter the 100 designs by category. The preview uses the form theme. Changing themes keeps the same
+motif, including in an offline HTML export. Resize the control to scale the icon.
+Under <strong>Icon color</strong>, choose <strong>Color</strong> for the theme artwork or <strong>Black</strong> or <strong>White</strong> for
+a single ink color. The choice applies to every icon on the selected control.</p>
+<p>New icons are for display only. They keep their colors and stay out of the tab order. To use an icon
+as a button, turn on <strong>Clickable</strong> under <strong>Behavior</strong>, add a tooltip and bind <strong>Click</strong>. Turning
+<strong>Clickable</strong> off preserves your handlers. Older forms without this property keep their clickable icons.</p>
+<p>The same picker adds an icon to a form title, button, label, link, checkbox, option button, frame,
+status bar, image or picture box. A valid picture takes precedence over the icon. For menus, toolbars,
+tabs and tree entries, select the entry under <strong>Icons</strong> first. An empty slot leaves that entry undecorated.
+For example, with three entries, <code>open||save</code> decorates the first and third. Use <strong>No icon</strong> to clear a choice.</p>
 <h3 id="ide--layout-and-properties">Layout and properties</h3>
 <p>The surface shows every window of the program at its real position. The active window is on top.
 The other windows are dimmed; click one to make it active. Click an element to select it. Where
@@ -733,7 +763,7 @@ Type in the sidebar to search names, descriptions and groups, including collapse
 Clearing the search restores the previous layout. Opening the same example again keeps your edits.</p>
 <p>Try <strong>GUI &amp; forms</strong> first. These examples start automatically. Switch to <strong>Design</strong> to inspect their controls.</p>
 <ul>
-<li><strong>WaveScope</strong> layers 31 waveforms. Pause the animation and compare the seven theme variants.</li>
+<li><strong>WaveScope</strong> layers 31 waveforms. Pause the animation and compare the form themes.</li>
 <li><strong>Orbit Lab</strong> animates 96 objects in a 3D canvas. Choose a shape and change the viewing angle.</li>
 <li><strong>Step Grid</strong> plays a pattern on a 16 by 8 grid. Click a cell to toggle a note. Enable <strong>Sound</strong>
 to listen and move the tempo slider to change the timer interval.</li>

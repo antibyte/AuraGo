@@ -84,6 +84,8 @@ A part that is not finished answers with `sayNotAvailable()`, and its commands a
   server no longer has is said in the output.
 - What a program has written is told once for all windows with `filesChangedOnDisk()` when it ends (`projects.js`): the folder of a
   clone, otherwise "many files". Only a test run tells nothing: it may start with every save.
+- A command in a terminal is such a program too: at its prompt the open texts and the tree look again, unless `onlyLooks()`
+  (`terminal-model.js`) says that it writes nothing. A command it does not know counts as one that writes.
 - An entry somebody has written into a project (`own` in `launchRun`) shows its command, folder and the names of its variables before
   the first start and after every change of them; the browser remembers a SHA-256 of the three (`agreeToStart`). Every way to a start
   goes through `launchRun`, so nothing passes the question. The values of variables appear only in the dialog. They stand in `run.json`
@@ -95,8 +97,9 @@ A part that is not finished answers with `sayNotAvailable()`, and its commands a
   without saying is not written. What was typed into the dialog stays (`runDrafts`) until it is saved or dropped with its button.
 - `run-notice.js` keeps what this tab has started until its end was seen or told: a notification only for runs of at least ten
   seconds, from the window that started them and while nobody looks; after a reload one message for all. `setRunNotice(kind, fn)`
-  words it for other kinds of runs. `previewWish(run)` is `ask`, `open` or `never`; "open" is carried out here, once for each start,
-  with `openPort`.
+  words it for other kinds of runs. A stop at the debugger is told the same way, without the ten seconds: only while nobody looks,
+  with file and line and never with a value or the text of an error. `previewWish(run)` is `ask`, `open` or `never`; "open" is
+  carried out here, once for each start, with `openPort`.
 - Only a run that has failed makes problems, after its last output (`runOutputIsComplete`), and its next start takes them away; tests
   and clones make none. A line can have megabytes: `run-crash-model.js` cuts it and tries no line in more than one way.
 - "Fix with Aura" hands `fixRun()` the command, the folder, the exit code and the output, and is not there while `aiState('agent')`
@@ -162,6 +165,10 @@ A part that is not finished answers with `sayNotAvailable()`, and its commands a
   `notePortsIn()` what a program prints, so that a named port is found at once.
 - A port is offered once for each entry in a tab of the browser, as one sentence in the status bar; its number stays there and at
   the run. Databases, ports of other programs and high ports nobody has named are listed, not offered.
+- A debugged program counts like a run (`debug-ports.js`): the server names it in `debug_session`, `portRuns()` has both. While it
+  stands still the preview keeps the page and says why it waits, with "Continue" beside it. A time limit that ran out meanwhile
+  (`page.outlasted`) is no error: it loads again when the program goes on. That counts as a load nobody has asked for, because a
+  breakpoint in the handler of the page stops the program anew with each of them.
 - When its program ends, the page stays under a cover and loads by itself once another process answers; the same process loads
   nothing. The end of the login and a read-only desktop remove the frame, because the server ends the access with them. Leaving the
   workspace forgets the page.

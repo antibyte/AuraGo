@@ -298,9 +298,10 @@
         state.projectChanges = names;
         if (known) refreshProjects();
     });
-    // A program that has ended may have written files. What it was says how much there is to look at.
-    on('run-exit', ({ run }) => {
-        if (!run) lookAtProjectsSoon();
+    // A program that has ended may have written files. What it was says how much there is to look at. Without a run it is a
+    // command in a terminal, which only its own window hears of.
+    on('run-exit', ({ run, command }) => {
+        if (!run && !TERMINAL_MODEL.onlyLooks(command || '')) collectDiskNews(state.workspaceId, null);
         if (!run || run.kind === 'test') return;
         // Every window hears of the end, and one of them tells all.
         if (windowsOnWorkspace(state.workspaceId)[0] === state) filesChangedOnDisk(run.kind === 'clone' && run.dir ? [run.dir] : null);

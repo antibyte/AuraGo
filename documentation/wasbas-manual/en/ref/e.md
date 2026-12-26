@@ -1,13 +1,153 @@
 ---
 id: reference-e
-title: Ellipse to Extract
-summary: The builtin Ellipse, the keywords, builtins and the classes Entity and Exception from Else to Extract, with their forms, rules and examples.
+title: Effect2D to Extract
+summary: Effects, Ellipse, the keywords, builtins and the classes Entity and Exception from Else to Extract, with their forms, rules and examples.
 ---
 
 This part of the reference covers every keyword and builtin whose name starts with E, and the prelude classes `Entity`
 and `Exception`.
 Each entry gives the form, the rules and an example. Where a keyword belongs to a larger statement, its entry explains
 its place there and points to the main entry.
+
+## Effect2D {#ref-effect2d}
+
+*Command*
+
+```syntax
+Effect2D *name*, *x*, *y* [, *size*, *age*, *tint*, *density*, *speed*, *rotation*, *opacity*, *seed*]
+```
+
+Draw one frame of an effect at *x*, *y*. Repeat the call before each [[Flip]].
+The simplest moving fire needs just `Effect2D "fire", 160, 90` inside the frame loop.
+The current camera and [[SetAlpha]] apply. A later drawing command can cover the effect.
+WebGL2 draws procedural shaders. On a Canvas2D device the same particles use simpler shapes.
+
+#### Parameters
+- *name* is one of the 30 strings in [[EffectName2D]]. Case does not matter.
+- *x*, *y* give the centre in pixels or camera units. For [[Effect3D]] add *z* in world units.
+- *size* is a scale measured in the same units. It defaults to 96 in 2D and 1 in 3D. A typical effect extends about one size either side of the centre. Sparks can travel farther.
+- *age* is elapsed time in seconds. Omit it or use -1 for the running clock, which repeats bursts. Pass 0 at impact and count upwards for one shot. Hold the value to freeze the effect.
+- *tint* is an [[RGB]] colour. The default -1 selects the preset palette.
+- *density* multiplies the number of particles from 0 to 4. At 0 only the large layers remain. A pure particle effect then disappears.
+- *speed* multiplies elapsed time from 0 to 100. At 0 you see the initial frame.
+- *rotation* turns the whole effect clockwise in degrees in 2D, or around the vertical axis in 3D. It starts at 0.
+- *opacity* runs from invisible at 0 to full strength at 1.
+- *seed* is an Integer. Change it to vary the paths of simultaneous effects without changing [[Rnd]].
+
+Density, speed, opacity and seed default to 1. Arguments after the position are optional and positional.
+
+#### Errors
+Error 5 means an unknown name or invalid number. Size must be positive and at most 1,000,000.
+Explicit age must be between 0 and 100,000,000. Coordinates and rotation are limited in magnitude to 10^12 and 10^8 respectively.
+
+#### Example
+```basic title="A single explosion"
+Screen 640, 360
+For frame As Integer = 0 To 89
+    Cls &H080C19
+    Effect2D "explosion", 320, 180, 110, frame / 60.0, &HFF702B, 1.5
+    Flip
+Next
+```
+
+## Effect3D {#ref-effect3d}
+
+*Command*
+
+```syntax
+Effect3D *name*, *x*, *y*, *z* [, *size*, *age*, *tint*, *density*, *speed*, *rotation*, *opacity*, *seed*]
+```
+
+Queues one frame at a point in the world. Place the call before [[RenderWorld]].
+The camera projects the particles, floor seals, upright sheets and spherical shells.
+Opaque surfaces hide what lies behind them. Effects do not write depth or create entity handles.
+Each successful render consumes the queue. Submit the effects again for a second camera.
+[[ClearWorld]] discards pending effects. A 3D display requires WebGL2.
+
+See [[Effect2D]] for the common arguments and limits, and [[EffectName3D]] for the names.
+Each layer or particle uses one of 8,192 slots between renders. A full queue raises error 7.
+Reduce density or draw fewer effects. A missing WebGL2 device raises error 73.
+
+#### Example
+```basic title="A floating light above a magic seal"
+Screen 640, 360
+Dim cam As Integer = CreateCamera(42)
+PositionEntity cam, 2, 1.6, 3.4
+LookAt cam, 0, 0.3, 0
+For frame As Integer = 0 To 119
+    Effect3D "spellcast", 0, 0, 0, 1.2, frame / 60.0
+    RenderWorld cam
+    Flip
+Next
+```
+
+## EffectName2D {#ref-effectname2d}
+
+*Function*
+
+```syntax
+EffectName2D(*index*)
+```
+
+Returns the preset at an Integer index from 1 through 30. Any other index returns an empty string.
+Use this list in a menu or try the Lightworks 2D example.
+
+| Index | 2D name | 3D name |
+| --- | --- | --- |
+| 1 | `fire` | `fire` |
+| 2 | `sparkles` | `sparkles` |
+| 3 | `lightning` | `lightning` |
+| 4 | `explosion` | `explosion` |
+| 5 | `spellcast` | `spellcast` |
+| 6 | `smoke` | `smoke` |
+| 7 | `fireworks` | `fireworks` |
+| 8 | `portal` | `portal` |
+| 9 | `shockwave` | `shockwave` |
+| 10 | `healing` | `healing` |
+| 11 | `rain` | `meteorshower` |
+| 12 | `snow` | `blizzard` |
+| 13 | `confetti` | `crystalburst` |
+| 14 | `bubbles` | `fountain` |
+| 15 | `hearts` | `spiritwisps` |
+| 16 | `slash` | `tornado` |
+| 17 | `laser` | `orbitalstrike` |
+| 18 | `muzzleflash` | `thruster` |
+| 19 | `comet` | `meteor` |
+| 20 | `fireflies` | `galaxy` |
+| 21 | `aurora` | `northernlights` |
+| 22 | `plasma` | `reactor` |
+| 23 | `nebula` | `supernova` |
+| 24 | `ripple` | `waterfall` |
+| 25 | `sunburst` | `lightpillars` |
+| 26 | `vortex` | `singularity` |
+| 27 | `hologram` | `forcefield` |
+| 28 | `frost` | `icespikes` |
+| 29 | `toxic` | `lavageyser` |
+| 30 | `eclipse` | `wormhole` |
+
+With an explicit age, `explosion`, `fireworks`, `shockwave`, `slash`, `muzzleflash`,
+`crystalburst` and `supernova` end after 1.5 seconds of scaled time. All other effects continue.
+To restart a burst, reset its age to zero.
+
+## EffectName3D {#ref-effectname3d}
+
+*Function*
+
+```syntax
+EffectName3D(*index*)
+```
+
+Returns the name in the 3D column of the [[EffectName2D]] table. The index is 1 through 30.
+Other values return an empty string. Open Aether 3D to inspect the effects from different angles.
+
+```basic
+Print EffectName2D(3)
+Print EffectName3D(27)
+```
+```output
+lightning
+forcefield
+```
 
 ## Ellipse {#ref-ellipse}
 
@@ -1237,6 +1377,8 @@ Sets the opacity of an entity and of every mesh below it.
 - An entity with alpha 0 cannot be seen, but [[CameraPick]] still hits it. [[HideEntity]] hides it from both.
 - Transparent surfaces are drawn after the solid ones. Where several transparent entities overlap, the nearer one can
   be drawn first.
+- On a see-through entity, the transparent pixels of its [[EntityTexture]] fade out softly instead of being cut out.
+  A fine pattern of set and unset pixels then looks like smoke or mist from a distance.
 - The interpreter and the Node model mode check the value but keep no materials.
 
 #### Example

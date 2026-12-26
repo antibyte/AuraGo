@@ -437,7 +437,8 @@
             run: function (b, j, t0, dur) {
                 var pick = sfxPicks[j], entry = S.sfxEntry(cat, b.sound);
                 if (!pick) return;
-                if (entry.pattern) typingBeats.push({ j: j, entry: entry, first: pick, start: t0, dur: dur });
+                if (entry.loop) sfxEvents.push({ ref: b.sound, t: t0, take: pick.take, loop: true, duration: dur });
+                else if (entry.pattern) typingBeats.push({ j: j, entry: entry, first: pick, start: t0, dur: dur });
                 else sfxEvents.push({ ref: b.sound, t: t0, take: pick.take });
             }
         };

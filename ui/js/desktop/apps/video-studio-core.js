@@ -18,7 +18,7 @@
         { width: 2160, height: 2160, key: 'square2160' }, { width: 1080, height: 1350, key: 'feed1080' }
     ];
     // Actions that never change the project and stay available in read-only mode.
-    const READ_ONLY_SAFE = new Set(['play', 'step-back', 'step-forward', 'seek-start', 'seek-end', 'toggle-library', 'toggle-inspector', 'close-inspector', 'project-menu', 'jobs', 'shortcuts', 'dismiss-notice', 'fullscreen', 'filter', 'toggle-fine', 'loop', 'goto-time', 'media-view', 'media-sort', 'all-projects']);
+    const READ_ONLY_SAFE = new Set(['play', 'step-back', 'step-forward', 'seek-start', 'seek-end', 'toggle-library', 'toggle-inspector', 'close-inspector', 'project-menu', 'jobs', 'shortcuts', 'dismiss-notice', 'fullscreen', 'filter', 'loop', 'goto-time', 'media-view', 'media-sort', 'all-projects', 'safe-guides', 'palette', 'view-menu', 'before', 'split-view', 'back-to-project', 'ws-edit', 'close-sheet', 'monitor-mute', 'linked', 'inspector-size', 'clip-menu', 'scopes', 'project-versions']);
     const TERMINAL = ['succeeded', 'failed', 'cancelled', 'interrupted'];
     const PREF_TIMELINE = 'aurago.videoStudio.timelineHeight';
     const PREF_SNAP = 'aurago.videoStudio.snap';
@@ -30,6 +30,35 @@
     // Colour labels: one palette, defined in video-studio-timeline.js (VideoStudioTimeline.LABEL_COLORS).
     const LABEL_COLORS = window.VideoStudioTimeline.LABEL_COLORS;
     const PREF_MAGNETIC = 'aurago.videoStudio.magnetic';
+    // Panel widths, folds, tabs and other view choices of this viewer (P.readView, P.saveView in video-studio-workspace.js).
+    const PREF_VIEW = 'aurago.videoStudio.view';
+
+    // ---- How the regions hook in ----
+    // The lists are global, every entry gets the window's state `s`. A module may load before or without this file (Node
+    // tests), so each side creates a list only when it is missing. An entry of the first five returns true when it handled
+    // the event; the rest of the chain is then skipped. The return values of the hooks are ignored.
+    ['onClick', 'onInput', 'onChange', // fn(s, event)
+        'onKeyFirst', // fn(s, event): also without a project, before Escape is handled (command search, sheets, tabs)
+        'onKey', // fn(s, event): after the text field guard, undo, the control guard and the source monitor
+        'onFrame', // fn(s, frame, playing)
+        'onPlay', // fn(s, playing)
+        'onPaint', // fn(s) after every painted preview frame
+        'onWorkspace', // fn(s, next, previous)
+        'onSelection', // fn(s) when another clip or library item is selected
+        'onLayout', // fn(s) after the sizes were set
+        'onJobs', // fn(s) after the task list changed
+        'onScopeFrame', // fn(s, { width, height, data }) with the picture the scopes read
+        'onProject', // fn(s) after another project was opened or created
+        'onDispose' // fn(s)
+    ].forEach(name => { P[name] = P[name] || []; });
+    // name -> { ws: ['edit', ...], markup(s, label), mount(s), render(s) }; every part is optional.
+    P.regions = P.regions || {};
+    function dispatch(list, s, event) { for (const fn of list || []) if (fn(s, event) === true) return true; return false; }
+    function notify(list, s, ...args) { for (const fn of list || []) fn(s, ...args); }
+    function slot(s, name) { const region = P.regions[name]; return region && region.markup ? region.markup(s, (key, fallback) => esc(s, tr(s, key, fallback))) : ''; }
+    // True (and says so) when the project cannot be changed here.
+    function refuse(s) { if (!s.readonly) return false; showNotice(s, 'readonly', 'Read-only mode prevents editing.', false, { kind: 'info' }); return true; }
+
     const clone = value => JSON.parse(JSON.stringify(value));
     const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
     const idempotencyKey = () => crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
@@ -56,6 +85,8 @@
     // O2 (plan 2f, index §4.26.8): the stage preview's effectCap option, the long-edge cap in px of its GL effect passes.
     // Full is the exact preview (0, uncapped); Auto, Half and Quarter cap at VideoStudioPicture.EFFECT_CAP_LONG.
     function previewEffectCap(s) { const picture = window.VideoStudioPicture; return ((s && s.previewQuality) || 'auto') === 'full' ? 0 : (picture && Number(picture.EFFECT_CAP_LONG)) || 0; }
+    // A file name without its extension, for places where the picture already says what it is.
+    function plainName(name) { return String(name || '').replace(/\.[a-z0-9]{2,5}$/i, '') || String(name || ''); }
     // Generated artwork files get readable names: the sticker's name or "Title".
     function assetDisplayName(s, asset) {
         const name = String(asset && asset.name || '');
@@ -262,18 +293,58 @@
     function defaultProject(name, s) {
         return { version: 3, name, width: 1280, height: 720, fps: 30, assets: [], tracks: defaultTracks(s) };
     }
-    function showNotice(s, key, fallback, error, action) {
+    // Notices that report something finished show a check mark; all others, a refusal for example, show the info sign.
+    const DONE = new Set(['cameraImportReady', 'clipsCopied', 'duplicateDone', 'exportReady', 'frameExported', 'frameInLibrary', 'generationReady', 'mediaRemoved', 'projectDeleted', 'reverseReady', 'versionRestored', 'versionSaved', 'voiceover.placed', 'voiceover.ready', 'voiceover.sceneReady']);
+    const ACTION_STAYS = 4000;
+    // One line above the timeline.
+    // - options.action: { label, run } is a button, { label, href, download } a link (also accepted as options itself).
+    // - options.kind: 'info', 'ok' or 'error'; without it `error` and the key decide. An error stays until it is closed.
+    // - A notice with an action keeps its place for 4 s; a plain one waits for it.
+    function showNotice(s, key, fallback, error, options) {
         if (s.disposed || !s.q('[data-notice]')) return;
-        const el = s.q('[data-notice]');
+        const el = s.q('[data-notice]'), extra = options && (options.action || options.kind) ? options : { action: options || null }, action = extra.action;
+        const rest = ACTION_STAYS - (Date.now() - (s.toastActionAt || 0));
+        if (!action && s.toastActionAt && rest > 0 && !el.hidden) {
+            s.toastNext = [key, fallback, error, options];
+            clearTimeout(s.toastNextTimer);
+            s.toastNextTimer = window.setTimeout(() => { if (!s.disposed) showWaiting(s); }, rest);
+            return;
+        }
+        const kind = extra.kind || (error ? 'error' : DONE.has(key) ? 'ok' : 'info');
         if (P.syncDrawer) P.syncDrawer(s);
-        el.hidden = false;
-        el.classList.toggle('is-error', !!error);
-        el.innerHTML = `<span class="vs-toast-icon">${icon(error ? 'alert' : 'check', 17)}</span><span class="vs-toast-text" data-notice-text></span>${action ? `<a class="vs-toast-action" href="${esc(s, action.href)}" download="${esc(s, action.download || '')}">${icon('download', 15)}${esc(s, action.label)}</a>` : ''}<button type="button" class="vs-toast-close" data-action="dismiss-notice" aria-label="${esc(s, tr(s, 'close', 'Close'))}">${icon('close', 15)}</button>`;
-        el.querySelector('[data-notice-text]').textContent = tr(s, key, fallback);
         clearTimeout(s.toastTimer);
-        if (!error) s.toastTimer = window.setTimeout(() => clearNotice(s), action ? 15000 : 5000);
+        clearTimeout(s.toastNextTimer);
+        s.toastNext = null;
+        s.toastActionAt = action ? Date.now() : 0;
+        el.hidden = false;
+        el.classList.toggle('is-error', kind === 'error');
+        el.classList.toggle('is-ok', kind === 'ok');
+        const offer = !action ? '' : action.run ? `<button type="button" class="vs-toast-action" data-notice-run>${esc(s, action.label)}</button>` : `<a class="vs-toast-action" href="${esc(s, action.href)}" download="${esc(s, action.download || '')}">${icon('download', 15)}${esc(s, action.label)}</a>`;
+        el.innerHTML = `<span class="vs-toast-icon">${icon(kind === 'error' ? 'alert' : kind === 'ok' ? 'check' : 'info', 17)}</span><span class="vs-toast-text" data-notice-text></span>${offer}<button type="button" class="vs-toast-close" data-action="dismiss-notice" aria-label="${esc(s, tr(s, 'close', 'Close'))}">${icon('close', 15)}</button>`;
+        el.querySelector('[data-notice-text]').textContent = tr(s, key, fallback);
+        if (action && action.run) el.querySelector('[data-notice-run]').addEventListener('click', event => {
+            event.stopPropagation();
+            clearNotice(s);
+            if (s.app) s.app.focus({ preventScroll: true });
+            action.run();
+        });
+        if (kind !== 'error') s.toastTimer = window.setTimeout(() => clearNotice(s, true), action ? 15000 : 5000);
     }
-    function clearNotice(s) { const el = s.q('[data-notice]'); if (el) { el.hidden = true; el.replaceChildren(); } clearTimeout(s.toastTimer); }
+    function showWaiting(s) {
+        const next = s.toastNext;
+        s.toastNext = null;
+        s.toastActionAt = 0;
+        if (next) showNotice(s, ...next);
+    }
+    // showNext: a notice that waited for this one follows (the user closed it, or its time was up).
+    function clearNotice(s, showNext) {
+        const el = s.q('[data-notice]');
+        if (el) { el.hidden = true; el.replaceChildren(); }
+        clearTimeout(s.toastTimer);
+        clearTimeout(s.toastNextTimer);
+        s.toastActionAt = 0;
+        if (showNext === true) showWaiting(s); else s.toastNext = null;
+    }
     function projectDuration(s) { return s.project ? T().projectEnd(s.project) : 0; }
     function snapshot(s) { return clone(s.project); }
     // A text edit records its pre-edit state once: when the field commits or another edit starts.
@@ -439,9 +510,10 @@
                 if (s.saveToken === token) {
                     s.saveToken = null;
                     s.saving = false; s.savePromise = null;
-                    if (!s.disposed && epoch === s.projectEpoch && projectId === s.projectId) {
+                    // Also after another version or project was loaded meanwhile: its header must not keep saying "Saving".
+                    if (!s.disposed) {
                         renderToolbar(s);
-                        if (s.dirty && !s.conflict && (!s.saveError || revision !== s.revision)) scheduleSave(s);
+                        if (epoch === s.projectEpoch && projectId === s.projectId && s.dirty && !s.conflict && (!s.saveError || revision !== s.revision)) scheduleSave(s);
                     }
                 }
             }
@@ -550,7 +622,8 @@
             if (!host) return;
             const epoch = s.projectEpoch, projectId = s.projectId, previousFocus = document.activeElement;
             host.innerHTML = `<div class="vs-modal-backdrop"><section class="vs-modal" role="dialog" aria-modal="true" aria-labelledby="vs-conflict-title-${esc(s, s.id)}"><span class="vs-modal-icon">${icon('alert', 22)}</span><h2 id="vs-conflict-title-${esc(s, s.id)}">${esc(s, tr(s, 'conflictTitle', 'This project changed elsewhere'))}</h2><p>${esc(s, tr(s, 'conflictCopy', 'Choose which version to keep before continuing.'))}</p><div class="vs-modal-actions vs-modal-actions-stack"><button type="button" data-conflict="reload">${esc(s, tr(s, 'reloadServer', 'Load server version'))}</button><button type="button" data-conflict="replace">${esc(s, tr(s, 'replaceServer', 'Replace the latest version'))}</button><button type="button" class="vs-primary" data-conflict="keep">${esc(s, tr(s, 'keepEditing', 'Keep editing'))}</button></div></section></div>`;
-            host.querySelector('[data-conflict="keep"]')?.focus();
+            host.querySelector('[data-conflict="keep"]')?.focus({ preventScroll: true });
+            if (P.renderToolbar) renderToolbar(s);
             const choice = await new Promise(resolve => {
                 const signal = s.abort && s.abort.signal;
                 const cleanup = () => {
@@ -635,7 +708,7 @@
                 try { localStorage.removeItem('video-studio-draft:' + projectId); } catch (_) {}
                 return false;
             }
-            const shouldRecover = await s.ctx.confirmDialog(tr(s, 'recoverTitle', 'Recover local draft?'), tr(s, 'recoverCopy', 'A recent local draft is available. Restore it over the saved project?'));
+            const shouldRecover = await s.ctx.confirmDialog(tr(s, 'recoverTitle', 'Recover local draft?'), tr(s, 'recoverCopy', 'A recent local draft is available. Restore it over the saved project?'), tr(s, 'restoreVersion', 'Restore'));
             if (s.disposed || epoch !== s.projectEpoch || projectId !== s.projectId) return false;
             if (!shouldRecover) {
                 try { localStorage.removeItem('video-studio-draft:' + projectId); } catch (_) {}
@@ -676,5 +749,5 @@
     async function clearDraft(s) { try { localStorage.removeItem(draftKey(s)); } catch (_) {} }
     function selectedClip(s) { return s.project ? T().clipFor(s.project, s.selectedClipId) : null; }
 
-    Object.assign(P, { uiLocale, assetDisplayName, API, MAX_CLIPS, CANVASES, READ_ONLY_SAFE, TERMINAL, PREF_TIMELINE, PREF_SNAP, PREF_QUALITY, PREF_MEDIA_VIEW, PREF_MEDIA_SORT, PREF_PREVIEW_ENGINE, LABEL_COLORS, PREF_MAGNETIC, clone, clamp, idempotencyKey, T, I, tr, trCount, esc, icon, readPref, writePref, previewEngine, previewEffectCap, maxFrames, rateOf, request, canonicalProject, hydrateProject, assetAtProjectRate, keepOwnedAssetFields, trackName, makeTrack, defaultTracks, defaultProject, showNotice, clearNotice, projectDuration, snapshot, recordChange, mutate, dropEffectKeySelection, undo, totalClipCount, nextStart, addTrackTo, freeStart, scheduleSave, queueAutosave, saveProject, showConflict, saveUntilClean, draftKey, persistDraft, recoverDraft, clearDraft, selectedClip, flushTextBefore, normalizeTextStyle, adoptServerMedia, forgetServerRemovedMedia, serverMediaIds, stripAssets, forgetMedia });
+    Object.assign(P, { uiLocale, assetDisplayName, plainName, API, MAX_CLIPS, CANVASES, READ_ONLY_SAFE, TERMINAL, PREF_TIMELINE, PREF_SNAP, PREF_QUALITY, PREF_MEDIA_VIEW, PREF_MEDIA_SORT, PREF_PREVIEW_ENGINE, LABEL_COLORS, PREF_MAGNETIC, PREF_VIEW, dispatch, notify, slot, refuse, clone, clamp, idempotencyKey, T, I, tr, trCount, esc, icon, readPref, writePref, previewEngine, previewEffectCap, maxFrames, rateOf, request, canonicalProject, hydrateProject, assetAtProjectRate, keepOwnedAssetFields, trackName, makeTrack, defaultTracks, defaultProject, showNotice, clearNotice, projectDuration, snapshot, recordChange, mutate, dropEffectKeySelection, undo, totalClipCount, nextStart, addTrackTo, freeStart, scheduleSave, queueAutosave, saveProject, showConflict, saveUntilClean, draftKey, persistDraft, recoverDraft, clearDraft, selectedClip, flushTextBefore, normalizeTextStyle, adoptServerMedia, forgetServerRemovedMedia, serverMediaIds, stripAssets, forgetMedia });
 })();

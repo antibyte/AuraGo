@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"aurago/internal/config"
+	"aurago/internal/gamemaker"
 	"aurago/internal/kaggle"
 	"aurago/internal/security"
 	"aurago/internal/tools"
@@ -78,6 +79,8 @@ func DescribeAction(tc ToolCall, dc *DispatchContext) ActionDescriptor {
 		a.Mutating = false
 	}
 	switch tc.Action {
+	case "find_assets":
+		a.Operation, a.Mutating = "search", false
 	case "virtual_computer_ui":
 		a.Mutating = virtualcomputers.DesktopInput(a.Operation)
 		a.HighRisk = a.Mutating && a.RunType != "interactive"
@@ -346,6 +349,7 @@ func checkDispatchActionPolicy(ctx context.Context, tc ToolCall, dc *DispatchCon
 	}
 	private := dc.ExecutionHooks != nil && dc.ToolScopeRestricted && dispatchToolAllowed(dc, tc.Action) &&
 		(strings.HasPrefix(tc.Action, "game_maker_") || strings.HasPrefix(tc.Action, "cyd_creator_") ||
+			tc.Action == "find_assets" && gamemaker.JobIDFromContext(ctx) != "" ||
 			strings.HasPrefix(tc.Action, "storymaker_") || strings.HasPrefix(tc.Action, VideoStudioPlanToolPrefix) ||
 			tc.Action == FormaStudioDraftTool && dc.MessageSource == "forma_studio")
 	missingCatalog := !enabled && !private

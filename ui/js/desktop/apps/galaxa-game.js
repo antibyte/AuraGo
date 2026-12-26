@@ -53,6 +53,7 @@
             });
             Object.assign(G.p, { dual: false, cap: null, alive: true, reviveTimer: 0 });
             ctx.resetPlanets();
+            if (ctx.resetEnemyTactics) ctx.resetEnemyTactics();
             G.asteroids = []; G.asteroidEncounter = false;
             ctx.seedRun(seed); if (ctx.modesOnRunStart) ctx.modesOnRunStart();
         }
@@ -175,8 +176,8 @@
                 const prevBiomeId = ctx.G.biome;
                 ctx.G.biome = _biome.id; ctx.G.biomeName = _biome.name;
                 if (prevBiomeId !== _biome.id && ctx.G.stage > 1) { ctx.G.biomeRevealT = 2200; if (ctx.SFX.biomeReveal) ctx.SFX.biomeReveal(); ctx.duckMusic(0.3, 600); }
-                // Adaptive music: switch ambient layer when biome changes (Task 3.3/6.5)
-                if (prevBiomeId !== _biome.id && ctx.applyBiomeAmbient) ctx.applyBiomeAmbient(ctx.G.biome);
+                // Adaptive music: switch ambient layer when biome changes (and always initialize Stage 1)
+                if ((prevBiomeId !== _biome.id || ctx.G.stage === 1) && ctx.applyBiomeAmbient) ctx.applyBiomeAmbient(ctx.G.biome);
             }
             // NEW: Bonus sub-stage scheduling (every BONUS_STAGE_EVERY stages, no death penalty)
             ctx.G.bonusStage = ctx.settings.mode !== 'gauntlet' && (ctx.G.stage > 1) && (ctx.G.stage % ctx.BONUS_STAGE_EVERY === 0) && !ctx.G.chal && !ctx.isMiniBossStage();
@@ -207,7 +208,9 @@
             if (ctx.G.nextScoreMult) { ctx.G.scoreMult = ctx.G.nextScoreMult; ctx.G.nextScoreMult = 0; }
             if (ctx.settings.mode === 'daily') for (const mod of ctx.G.dailyMods || []) mod.apply(ctx.G);
             if (ctx.G.chal) ctx.SFX.challenge();
-            ctx.MusicEngine.setTempo(Math.min(1.25, 1 + (ctx.stagePlan().loop - 1) * 0.05));
+            const _loopTempo = Math.min(1.25, 1 + (ctx.stagePlan().loop - 1) * 0.05);
+            if (ctx.setBaseMusicTempo) ctx.setBaseMusicTempo(_loopTempo);
+            else ctx.MusicEngine.setTempo(_loopTempo);
             const _baseTheme = ctx.modesGetBaseMusicTheme ? ctx.modesGetBaseMusicTheme(ctx.G.chal) : (ctx.G.chal ? 'challenge' : 'gameplay');
             ctx.MusicEngine.play(_baseTheme);
             ctx.mkFormation();
@@ -242,6 +245,7 @@
                 ctx.G.archetype = null;
             }
             ctx.startAsteroids();
+            if (ctx.resetEnemyTactics) ctx.resetEnemyTactics();
         }
 
         function updateExp(dt) {
@@ -348,6 +352,7 @@
             if (ctx.updateFX) ctx.updateFX(dt);
             // NEW: Enemy-side FX state update (telegraph glints, feint rings, kill chains, rage auras)
             if (ctx.updateEnemyFx) ctx.updateEnemyFx(dt);
+            if (ctx.updateEnemyTactics) ctx.updateEnemyTactics(dt);
         }
 
         function update(dt, now) {
@@ -364,6 +369,7 @@
             ctx.G.achievementPopups = ctx.G.achievementPopups.filter(p => p.t < p.dur);
             ctx.updateBackground(dt);
             if (ctx.updateDuck) ctx.updateDuck(dtMs);
+            if (ctx.updateMusicAtmosphere) ctx.updateMusicAtmosphere();
             if (ctx.updateTweens) ctx.updateTweens(dtMs);
             if (ctx.G.st === 'PLAYING') ctx.updateCombo(dtMs);
             if (ctx.G.st === 'RUN_CLEAR') {
@@ -456,7 +462,8 @@
                 if (bossAlive && ctx.MusicEngine.playing !== effectiveBossTheme) ctx.MusicEngine.play(effectiveBossTheme);
                 else if (!bossAlive && (ctx.MusicEngine.playing === 'boss' || ctx.MusicEngine.playing === 'miniboss' || ctx.MusicEngine.playing === 'deep_boss')) ctx.MusicEngine.play(baseTheme);
                 else if (!bossAlive && ctx.MusicEngine.playing !== baseTheme && ctx.MusicEngine.playing !== 'challenge' && ctx.MusicEngine.playing !== 'victory') ctx.MusicEngine.play(baseTheme);
-                if (_aliveN !== ctx.MusicEngine._lastIntensity) { ctx.MusicEngine.setIntensity(_aliveN); ctx.MusicEngine._lastIntensity = _aliveN; }
+                if (ctx.modulateMusic) ctx.modulateMusic('enemies', _aliveN);
+                else if (_aliveN !== ctx.MusicEngine._lastIntensity) { ctx.MusicEngine.setIntensity(_aliveN); ctx.MusicEngine._lastIntensity = _aliveN; }
             }
         }
 

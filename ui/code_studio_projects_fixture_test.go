@@ -228,6 +228,9 @@ func (f *csRunsFixture) listening(workspace string) []map[string]any {
 			}
 		}
 	}
+	if at := f.debugged; at != nil {
+		ports = append(ports, map[string]any{"port": at.port, "addresses": []string{"127.0.0.1"}, "pid": 3999, "process": "orbit", "debug_session": at.session})
+	}
 	slices.SortFunc(ports, func(a, b map[string]any) int { return a["port"].(int) - b["port"].(int) })
 	return ports
 }
@@ -336,13 +339,17 @@ func (b *codeStudioFixtureBackend) registerProjects(mux *http.ServeMux) {
 		port, known := b.projects.pages[r.PathValue("token")]
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Content-Security-Policy", "sandbox allow-scripts allow-forms allow-modals allow-popups allow-downloads")
-		if known && slices.ContainsFunc(b.runs.runs, func(run *csRun) bool { return slices.Contains(run.ports, port) }) {
+		at := b.runs.debugged
+		debugged := at != nil && at.port == port
+		if known && (debugged && !at.paused || slices.ContainsFunc(b.runs.runs, func(run *csRun) bool { return slices.Contains(run.ports, port) })) {
 			fmt.Fprintf(w, "<!doctype html><title>Port %d</title><h1>Port %d</h1><p id=\"path\">/%s</p>", port, port, r.PathValue("rest"))
 			return
 		}
 		code := "port_refused"
 		if !known {
 			code = "port_expired"
+		} else if debugged {
+			code = "port_timeout"
 		}
 		w.WriteHeader(http.StatusBadGateway)
 		fmt.Fprintf(w, `<p>%s</p><script>if(parent!==window)parent.postMessage({type:"aurago:port-error",code:%q},"*")</script>`, code, code)

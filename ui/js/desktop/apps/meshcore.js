@@ -4,6 +4,7 @@
     const API = '/api/desktop/integrations/meshcore/messenger/';
     const encoder = new TextEncoder();
     const GROUP_GAP_SECONDS = 300;
+    const ROW_STEP = 64; // Includes the gap between conversation buttons.
     const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const node = (tag, text, cls) => { const el = document.createElement(tag); if (text !== undefined) el.textContent = text; if (cls) el.className = cls; return el; };
     const tr = (s, key, vars) => s.context.t('desktop.meshcore_' + key, vars);
@@ -136,7 +137,7 @@
 
     function render(host, windowId, context) {
         dispose(windowId);
-        const s = { host, windowId, context, requests: new Set(), conversations: [], messages: [], revealed: new Map(), selected: '', filter: 'all', search: '', query: '', status: {}, generation: 0, disposed: false, sending: false, readSeq: 0, loaded: false, listSig: '', messagesSig: '' };
+        const s = { host, windowId, context, requests: new Set(), conversations: [], messages: [], revealed: new Map(), selected: '', filter: 'all', search: '', query: '', status: {}, generation: 0, disposed: false, sending: false, readSeq: 0, listView: null, messagesSig: '' };
         instances.set(windowId, s);
         host.innerHTML = `<div class="vd-meshcore mc-no-chat">
             <header class="mc-toolbar">
@@ -164,15 +165,18 @@
         s.el('compose').addEventListener('input', () => { saveDraft(s); updateComposer(s); });
         s.el('compose').addEventListener('keydown', event => { if (event.key === 'Enter' && !event.shiftKey && !event.isComposing && event.keyCode !== 229) { event.preventDefault(); send(s); } });
         s.el('messages').addEventListener('scroll', () => { if (nearBottom(s)) { s.root.querySelector('[data-mc="latest"]').hidden = true; markRead(s); } });
-        s.el('conversations').addEventListener('keydown', event => {
+        const list = s.el('conversations');
+        list.addEventListener('scroll', () => renderListWindow(s), { passive: true });
+        s.listResize = new ResizeObserver(() => renderListWindow(s));
+        s.listResize.observe(list);
+        list.addEventListener('keydown', event => {
             if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
-            const items = [...s.el('conversations').querySelectorAll('.mc-conversation')];
-            if (!items.length) return;
-            const index = items.indexOf(event.target.closest('.mc-conversation'));
-            const next = event.key === 'ArrowDown' ? (index + 1) % items.length : (index - 1 + items.length) % items.length;
+            const button = event.target.closest('.mc-conversation');
+            if (!button || !s.listView) return;
+            const count = s.listView.items.length;
+            const next = (Number(button.dataset.index) + (event.key === 'ArrowDown' ? 1 : -1) + count) % count;
             event.preventDefault();
-            items.forEach((item, i) => { item.tabIndex = i === next ? 0 : -1; });
-            items[next].focus();
+            renderListWindow(s, next);
         });
         s.root.addEventListener('keydown', event => {
             if (event.key !== 'Escape' || event.defaultPrevented || s.root.querySelector('dialog[open]')) return;
@@ -198,6 +202,7 @@
 
     async function refresh(s, messages = true) {
         if (s.disposed || s.refreshing) return;
+        const generation = s.generation;
         s.refreshing = true;
         s.root.querySelector('[data-mc="refresh"]').disabled = true;
         s.el('status').classList.add('mc-busy');
@@ -205,7 +210,6 @@
             const data = await request(s, 'bootstrap');
             if (s.disposed) return;
             s.status = data.status || {}; s.conversations = data.conversations || []; s.settings = data;
-            s.loaded = true;
             const state = ['connected', 'connecting', 'disconnected', 'disabled', 'binding_required', 'binding_changed', 'updating', 'suspended', 'settings_uncertain'].includes(s.status.state) ? s.status.state : 'disconnected';
             s.el('status').textContent = tr(s, 'state_' + state);
             s.el('status').dataset.state = state;
@@ -214,28 +218,16 @@
             s.canManage = state === 'connected' && !s.context.readonly;
             for (const action of ['add-contact', 'add-channel']) s.root.querySelectorAll(`[data-mc="${action}"]`).forEach(btn => { btn.disabled = !s.canManage; });
             renderList(s); renderHead(s); updateComposer(s);
-            if (messages && s.selected) await loadMessages(s);
+            // A selection or search during bootstrap already started its own history read.
+            if (messages && s.selected && generation === s.generation) await loadMessages(s);
         } finally {
             s.refreshing = false;
             if (!s.disposed) { s.root.querySelector('[data-mc="refresh"]').disabled = false; s.el('status').classList.remove('mc-busy'); }
         }
     }
 
-    // The poll rebuilds the sidebar every cycle. A signature of the rendered
-    // rows lets an unchanged poll keep the existing DOM instead of recreating
-    // every avatar, badge and icon.
-    function listSignature(s) {
-        let sig = s.filter + '|' + s.search + '|' + s.selected + '|' + (s.settings?.enabled === false ? 'off' : 'on') + '|' + (s.canManage ? 'm' : '-') + '|';
-        for (const c of s.conversations) sig += c.id + ':' + c.name + ':' + c.target + ':' + c.preview + ':' + c.last_at + ':' + c.unread + ':' + (c.favorite ? 1 : 0) + (c.muted ? 1 : 0) + (c.active ? 1 : 0) + (c.protected ? 1 : 0) + (c.can_send ? 1 : 0) + ';';
-        return sig;
-    }
-
     function renderList(s) {
-        const signature = listSignature(s);
-        if (signature === s.listSig) return;
-        s.listSig = signature;
-        const list = s.el('conversations'), focused = list.contains(document.activeElement) ? document.activeElement.closest('.mc-conversation')?.dataset.conversation : null;
-        list.replaceChildren();
+        const list = s.el('conversations');
         const needle = s.search.toLocaleLowerCase();
         const items = s.conversations.filter(c => (s.filter === 'all' || s.filter === c.kind || s.filter === 'unread' && c.unread > 0) && (!needle || (c.name + ' ' + c.target + ' ' + c.preview).toLocaleLowerCase().includes(needle)));
         items.sort((a, b) => Number(b.favorite) - Number(a.favorite) || b.last_at - a.last_at || a.name.localeCompare(b.name));
@@ -258,34 +250,92 @@
                 }
                 empty.append(starters);
             }
-            list.append(empty);
+            s.listView = null;
+            list.replaceChildren(empty);
+            return;
         }
-        for (const c of items) {
-            const btn = node('button', undefined, 'mc-conversation'); btn.type = 'button'; btn.setAttribute('aria-current', String(c.id === s.selected));
-            btn.dataset.conversation = c.id;
-            btn.classList.toggle('mc-has-unread', c.unread > 0);
-            btn.classList.toggle('mc-is-muted', !!c.muted);
-            btn.classList.toggle('mc-is-archived', !c.active);
-            btn.tabIndex = c.id === (focused || s.selected || items[0]?.id) ? 0 : -1;
-            const text = node('span', undefined, 'mc-conversation-copy');
-            const line = node('span', undefined, 'mc-conversation-line');
-            const name = node('strong');
-            if (c.favorite) name.append(iconEl('star', 'mc-star'));
-            name.append(node('span', displayName(s, c), 'mc-name'));
-            line.append(name);
-            if (c.last_at) line.append(timeEl(c.last_at, listTime(c.last_at)));
-            const sub = node('span', undefined, 'mc-conversation-sub');
-            const preview = node('span', undefined, 'mc-preview');
-            if (c.protected) { preview.classList.add('mc-preview-protected'); preview.append(iconEl('shield', 'mc-preview-icon')); }
-            preview.append(document.createTextNode(c.protected ? tr(s, 'protected') : c.preview || tr(s, c.kind === 'channel' ? 'channel' : 'direct')));
-            sub.append(preview);
-            if (c.muted) sub.append(iconEl('bell-off', 'mc-muted'));
-            if (c.unread) sub.append(node('span', c.unread > 99 ? '99+' : String(c.unread), 'mc-unread'));
-            text.append(line, sub); btn.append(avatarEl(c), text);
-            btn.addEventListener('click', () => selectConversation(s, c.id)); list.append(btn);
+        if (!s.listView) {
+            const container = node('div', undefined, 'mc-conversation-window');
+            container.style.setProperty('--mc-row-step', ROW_STEP + 'px');
+            list.replaceChildren(container);
+            s.listView = { container, rows: new Map() };
         }
-        if (items.length && !list.querySelector('[tabindex="0"]')) list.firstElementChild.tabIndex = 0;
-        if (focused) (list.querySelector('[tabindex="0"]'))?.focus({ preventScroll: true });
+        const view = s.listView;
+        if (view.search !== s.search || view.filter !== s.filter) list.scrollTop = 0;
+        view.search = s.search;
+        view.filter = s.filter;
+        view.items = items;
+        view.container.style.height = items.length * ROW_STEP + 'px';
+        renderListWindow(s);
+    }
+
+    // Only the viewport, a small buffer and the keyboard focus need real buttons.
+    // Keep the full sorted projection for search, counts and arrow navigation.
+    function renderListWindow(s, focusIndex = -1) {
+        if (s.disposed || !s.listView) return;
+        const { items, container, rows } = s.listView;
+        const list = container.parentElement;
+        const first = Math.min(items.length - 1, Math.max(0, Math.floor(list.scrollTop / ROW_STEP)));
+        const start = Math.max(0, first - 5);
+        const end = Math.min(items.length, first + Math.ceil(list.clientHeight / ROW_STEP) + 6);
+        const focused = container.contains(document.activeElement) && document.activeElement.dataset.conversation;
+        const focus = focusIndex >= 0 ? focusIndex : focused ? items.findIndex(c => c.id === focused) : -1;
+        const indices = [];
+        if (focus >= 0 && focus < start) indices.push(focus);
+        for (let i = start; i < end; i++) indices.push(i);
+        if (focus >= end) indices.push(focus);
+        const visible = new Set(indices.map(i => items[i].id));
+        const tabStop = items[focus]?.id || (visible.has(s.selected) ? s.selected : items[first].id);
+        for (const [id, row] of rows) {
+            if (visible.has(id)) continue;
+            row.button.remove();
+            rows.delete(id);
+        }
+        indices.forEach((index, slot) => {
+            const c = items[index], signature = JSON.stringify(c);
+            let row = rows.get(c.id);
+            if (!row || row.signature !== signature) {
+                row?.button.remove();
+                row = { signature, button: conversationButton(s, c) };
+                rows.set(c.id, row);
+            }
+            const btn = row.button;
+            if (btn.dataset.index !== String(index)) {
+                btn.dataset.index = String(index);
+                btn.style.top = index * ROW_STEP + 'px';
+            }
+            const selected = String(c.id === s.selected), tabIndex = c.id === tabStop ? 0 : -1;
+            if (btn.getAttribute('aria-current') !== selected) btn.setAttribute('aria-current', selected);
+            if (btn.tabIndex !== tabIndex) btn.tabIndex = tabIndex;
+            const at = container.children[slot];
+            if (at !== btn) container.insertBefore(btn, at || null);
+        });
+        if (focusIndex >= 0 || focused) rows.get(tabStop).button.focus({ preventScroll: focusIndex < 0 });
+    }
+
+    function conversationButton(s, c) {
+        const btn = node('button', undefined, 'mc-conversation'); btn.type = 'button';
+        btn.dataset.conversation = c.id;
+        btn.classList.toggle('mc-has-unread', c.unread > 0);
+        btn.classList.toggle('mc-is-muted', !!c.muted);
+        btn.classList.toggle('mc-is-archived', !c.active);
+        const text = node('span', undefined, 'mc-conversation-copy');
+        const line = node('span', undefined, 'mc-conversation-line');
+        const name = node('strong');
+        if (c.favorite) name.append(iconEl('star', 'mc-star'));
+        name.append(node('span', displayName(s, c), 'mc-name'));
+        line.append(name);
+        if (c.last_at) line.append(timeEl(c.last_at, listTime(c.last_at)));
+        const sub = node('span', undefined, 'mc-conversation-sub');
+        const preview = node('span', undefined, 'mc-preview');
+        if (c.protected) { preview.classList.add('mc-preview-protected'); preview.append(iconEl('shield', 'mc-preview-icon')); }
+        preview.append(document.createTextNode(c.protected ? tr(s, 'protected') : c.preview || tr(s, c.kind === 'channel' ? 'channel' : 'direct')));
+        sub.append(preview);
+        if (c.muted) sub.append(iconEl('bell-off', 'mc-muted'));
+        if (c.unread) sub.append(node('span', c.unread > 99 ? '99+' : String(c.unread), 'mc-unread'));
+        text.append(line, sub); btn.append(avatarEl(c), text);
+        btn.addEventListener('click', () => selectConversation(s, c.id));
+        return btn;
     }
 
     function displayName(s, c) { return c.kind === 'unknown' ? tr(s, 'unknown') + ' · ' + c.target.slice(0, 12) : c.name || c.target.slice(0, 12); }
@@ -296,13 +346,16 @@
     async function selectConversation(s, id) {
         if (s.disposed || !s.conversations.some(c => c.id === id)) return;
         if (s.deviceUI.isOpen()) s.deviceUI.close(false);
-        saveDraft(s); s.selected = id; s.messages = []; s.revealed.clear(); s.readSeq = 0; s.query = ''; s.el('query').value = ''; s.el('detail').hidden = true; s.root.classList.add('mc-has-chat');
+        clearTimeout(s.searchTimer);
+        saveDraft(s); s.selected = id; s.revealed.clear(); s.readSeq = 0; s.query = ''; s.el('query').value = ''; s.el('detail').hidden = true; s.root.classList.add('mc-has-chat');
         s.el('history-search').hidden = true;
         s.root.querySelector('.mc-chat-head [data-mc="search-history"]').setAttribute('aria-expanded', 'false');
         s.context.updateWindowContext?.(s.windowId, { conversation_id: id });
         try { s.el('compose').value = localStorage.getItem(draftKey(s)) || ''; } catch (_) { s.el('compose').value = ''; }
-        renderList(s); renderHead(s); updateComposer(s); clearError(s);
-        try { await loadMessages(s, false, true); if (!s.disposed) s.el('compose').focus(); } catch (error) { showError(s, error); }
+        const history = loadMessages(s, false, true);
+        renderListWindow(s); renderHead(s); updateComposer(s); clearError(s);
+        try { await history; if (!s.disposed && s.selected === id) s.el('compose').focus(); }
+        catch (error) { if (s.selected === id) showError(s, error); }
     }
 
     function renderHead(s) {
@@ -343,9 +396,10 @@
 
     async function loadMessages(s, older = false, reset = false) {
         if (!s.selected || s.disposed) return;
-        const id = s.selected, generation = ++s.generation, wasBottom = nearBottom(s), box = s.el('messages'), oldHeight = box.scrollHeight, oldTop = box.scrollTop;
+        const id = s.selected, generation = ++s.generation, box = s.el('messages');
+        const wasBottom = reset || nearBottom(s), oldHeight = older ? box.scrollHeight : 0, oldTop = reset ? 0 : box.scrollTop;
         const before = older && s.messages.length ? s.messages[0].seq : 0;
-        if (reset) { box.replaceChildren(skeletonList()); s.messages = []; }
+        if (reset) { box.replaceChildren(skeletonList()); s.messages = []; s.messagesSig = ''; }
         const data = await request(s, 'messages?conversation=' + encodeURIComponent(id) + '&before=' + before + '&q=' + encodeURIComponent(s.query));
         if (s.disposed || generation !== s.generation || id !== s.selected) return;
         const rows = data.messages || [];
@@ -354,7 +408,7 @@
         if (older || reset || !before && s.messages.length <= 50) s.hasOlder = rows.length === 50;
         renderMessages(s);
         if (older) box.scrollTop = oldTop + box.scrollHeight - oldHeight;
-        else if (wasBottom || reset) { box.scrollTop = box.scrollHeight; markRead(s); }
+        else if (wasBottom) { box.scrollTop = box.scrollHeight; markRead(s); }
         else { box.scrollTop = oldTop; s.root.querySelector('[data-mc="latest"]').hidden = false; }
     }
 
@@ -635,10 +689,16 @@
         return s.deviceUI.open('settings');
     }
 
-    function openConversation(windowId, context) { const s = instances.get(windowId); if (s && context?.conversation_id) refresh(s, false).then(() => selectConversation(s, context.conversation_id)).catch(error => showError(s, error)); }
+    function openConversation(windowId, context) {
+        const s = instances.get(windowId), id = context?.conversation_id;
+        if (!s || !id) return;
+        if (s.conversations.some(c => c.id === id)) return selectConversation(s, id);
+        return refresh(s, false).then(() => selectConversation(s, id)).catch(error => showError(s, error));
+    }
     function dispose(windowId) {
         const s = instances.get(windowId); if (!s) return;
         saveDraft(s); s.disposed = true; s.generation++;
+        s.listResize.disconnect();
         s.deviceUI.dispose();
         clearInterval(s.poll); clearTimeout(s.searchTimer); clearTimeout(s.refreshTimer);
         s.requests.forEach(controller => controller.abort()); s.requests.clear(); s.dialog?.close();

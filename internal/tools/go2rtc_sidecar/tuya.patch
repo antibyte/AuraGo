@@ -36,6 +36,34 @@
  	mqtt       *TuyaMqttClient
  	baseUrl    string
  	expireTime int64
+@@ -130,12 +134,12 @@
+ 
+ // GetStreamType returns the Skill StreamType for the requested resolution
+ // Returns Skill values (2 or 4), not MQTT values (0 or 1)
+-// - "hd" â†’ highest resolution streamType (usually 2 = mainStream)
+-// - "sd" â†’ lowest resolution streamType (usually 4 = substream)
++// - "hd" Ã¢â€ â€™ highest resolution streamType (usually 2 = mainStream)
++// - "sd" Ã¢â€ â€™ lowest resolution streamType (usually 4 = substream)
+ //
+ // These values must be mapped before sending to MQTT:
+-// - streamType 2 â†’ MQTT stream_type 0
+-// - streamType 4 â†’ MQTT stream_type 1
++// - streamType 2 Ã¢â€ â€™ MQTT stream_type 0
++// - streamType 4 Ã¢â€ â€™ MQTT stream_type 1
+ func (c *TuyaClient) GetStreamType(streamResolution string) int {
+ 	// Default streamType if nothing is found
+ 	defaultStreamType := 1
+@@ -179,8 +183,8 @@
+ 
+ // IsHEVC checks if the given streamType uses H265 (HEVC) codec
+ // HEVC cameras use DataChannel, H264 cameras use RTP tracks
+-// - codecType 4 = H265 (HEVC) â†’ DataChannel mode
+-// - codecType 2 = H264 â†’ Normal RTP mode
++// - codecType 4 = H265 (HEVC) Ã¢â€ â€™ DataChannel mode
++// - codecType 2 = H264 Ã¢â€ â€™ Normal RTP mode
+ func (c *TuyaClient) IsHEVC(streamType int) bool {
+ 	for _, video := range c.skill.Videos {
+ 		if video.StreamType == streamType {
 --- a/pkg/tuya/client.go
 +++ b/pkg/tuya/client.go
 @@ -2,6 +2,9 @@
@@ -48,7 +76,7 @@
  	"errors"
  	"fmt"
  	"net/url"
-@@ -21,7 +24,7 @@
+@@ -22,7 +25,7 @@
  	conn      *webrtc.Conn
  	pc        *pion.PeerConnection
  	connected core.Waiter
@@ -57,7 +85,7 @@
  
  	// HEVC only:
  	dc         *pion.DataChannel
-@@ -48,7 +51,10 @@
+@@ -49,7 +52,10 @@
  	} `json:"audio"`
  }
  
@@ -69,7 +97,7 @@
  	escapedURL := strings.ReplaceAll(rawURL, "#", "%23")
  	u, err := url.Parse(escapedURL)
  	if err != nil {
-@@ -97,7 +103,9 @@
+@@ -98,7 +104,9 @@
  		}
  	}
  
@@ -80,7 +108,7 @@
  		return nil, fmt.Errorf("tuya: %w", err)
  	}
  
-@@ -326,7 +334,7 @@
+@@ -327,7 +335,7 @@
  	offer = re.ReplaceAllString(offer, "")
  
  	// Send offer
@@ -89,7 +117,7 @@
  		err = fmt.Errorf("tuya: %w", err)
  		client.Close(err)
  		return nil, err
-@@ -335,7 +343,10 @@
+@@ -336,7 +344,10 @@
  	sendOffer.Done(nil)
  
  	// Wait for connection
@@ -101,7 +129,7 @@
  		err = fmt.Errorf("tuya: %w", err)
  		client.Close(err)
  		return nil, err
-@@ -485,11 +496,11 @@
+@@ -499,11 +510,11 @@
  }
  
  func (c *Client) Stop() error {
@@ -115,7 +143,7 @@
  
  	c.clearHandlers()
  
-@@ -509,8 +520,11 @@
+@@ -523,8 +534,11 @@
  	return c.Stop()
  }
  
@@ -236,7 +264,7 @@
  	// Calculate CRC32 of localKey as wake-up payload
  	crc := crc32.ChecksumIEEE([]byte(localKey))
  
-@@ -188,21 +189,17 @@
+@@ -188,29 +189,25 @@
  	// Publish to wake-up topic: m/w/{deviceId}
  	wakeUpTopic := fmt.Sprintf("m/w/%s", c.deviceId)
  	token := c.client.Publish(wakeUpTopic, 1, false, payload)
@@ -261,6 +289,16 @@
  	// Map Skill StreamType to MQTT stream_type values
  	// streamType comes from GetStreamType() and uses Skill StreamType values:
  	// - mainStream = 2 (HD)
+ 	// - substream = 4 (SD)
+ 	//
+ 	// But MQTT expects mapped stream_type values:
+-	// - mainStream (2) â†’ stream_type: 0
+-	// - substream (4) â†’ stream_type: 1
++	// - mainStream (2) Ã¢â€ â€™ stream_type: 0
++	// - substream (4) Ã¢â€ â€™ stream_type: 1
+ 
+ 	mqttStreamType := streamType
+ 	switch streamType {
 @@ -220,7 +217,7 @@
  		mqttStreamType = 1 // substream (SD)
  	}
@@ -322,10 +360,79 @@
 +}
 --- a/pkg/tuya/mqtt_test.go
 +++ b/pkg/tuya/mqtt_test.go
-@@ -64,5 +64,5 @@
+@@ -1,8 +1,8 @@
+ package tuya
+ 
+ import (
++	"context"
+ 	"errors"
+-	"strings"
+ 	"testing"
+ 	"time"
+ 
+@@ -13,13 +13,15 @@
+ 	mqtt.Token
+ 	complete bool
+ 	err      error
+-	timeout  time.Duration
+ }
+ 
+ func (t *publishToken) Wait() bool { panic("publish must not wait without a timeout") }
+-func (t *publishToken) WaitTimeout(timeout time.Duration) bool {
+-	t.timeout = timeout
+-	return t.complete
++func (t *publishToken) Done() <-chan struct{} {
++	done := make(chan struct{})
++	if t.complete {
++		close(done)
++	}
++	return done
+ }
+ func (t *publishToken) Error() error { return t.err }
+ 
+@@ -34,7 +36,8 @@
+ 	c.tokens = c.tokens[1:]
+ 	return token
+ }
+-func (c *publishClient) Disconnect(uint) { c.disconnected = true }
++func (c *publishClient) IsConnected() bool { return !c.disconnected }
++func (c *publishClient) Disconnect(uint)   { c.disconnected = true }
+ 
+ func TestPublishTimeoutAllowsNextAttempt(t *testing.T) {
+ 	stalled := &publishToken{}
+@@ -42,19 +45,15 @@
+ 	client := &publishClient{tokens: []*publishToken{stalled, completed}}
+ 	conn := NewTuyaMqttClient("test-camera")
  	conn.client = client
- 	require.NotPanics(t, conn.Stop)
- 	require.True(t, client.disconnected)
--	require.True(t, conn.closed)
-+	require.True(t, conn.closed.Load())
+-	{
+-		if err, want := conn.SendCandidate("candidate:test"), "timeout"; err == nil || !strings.Contains(err.Error(), want) {
+-			t.Fatalf("error = %v, want %v", err, want)
+-		}
+-		if err := conn.SendCandidate("candidate:retry"); err != nil {
+-			t.Fatal(err)
+-		}
++	start := time.Now()
++	if err := conn.SendCandidate("candidate:test"); !errors.Is(err, context.DeadlineExceeded) {
++		t.Fatalf("error = %v, want deadline exceeded", err)
+ 	}
+-	if got := stalled.timeout; got <= 0 {
+-		t.Fatalf("stalled.timeout = %v, want > %v", got, 0)
++	if elapsed := time.Since(start); elapsed <= 0 || elapsed > 30*time.Second {
++		t.Fatalf("publish timeout = %v, want a bounded wait", elapsed)
+ 	}
+-	if got := stalled.timeout; got > 30*time.Second {
+-		t.Fatalf("stalled.timeout = %v, want <= %v", got, 30*time.Second)
++	if err := conn.SendCandidate("candidate:retry"); err != nil {
++		t.Fatal(err)
+ 	}
+ }
+ 
+@@ -76,7 +75,7 @@
+ 	if !(client.disconnected) {
+ 		t.Fatalf("client.disconnected = false, want true")
+ 	}
+-	if !(conn.closed) {
++	if !conn.closed.Load() {
+ 		t.Fatalf("conn.closed = false, want true")
+ 	}
  }

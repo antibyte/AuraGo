@@ -1,0 +1,57 @@
+{
+  "pinout": "mcp6004",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 12,
+        "power": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VOUTA",
+          "type": "signal",
+          "ref": "Microchip MCP6004, DS20001733L, Package Types"
+        },
+        {
+          "number": "2",
+          "name": "VINA-",
+          "type": "signal",
+          "ref": "Microchip MCP6004, DS20001733L, Package Types"
+        },
+        {
+          "number": "7",
+          "name": "VOUTB",
+          "type": "signal",
+          "ref": "Microchip MCP6004, DS20001733L, Package Types"
+        },
+        {
+          "number": "13",
+          "name": "VIND-",
+          "type": "signal",
+          "ref": "Microchip MCP6004, DS20001733L, Package Types"
+        },
+        {
+          "number": "14",
+          "name": "VOUTD",
+          "type": "signal",
+          "ref": "Microchip MCP6004, DS20001733L, Package Types"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Quad op amp",
+          "ref": "Microchip MCP6004, DS20001733L, Package Types"
+        },
+        {
+          "param": "interface",
+          "text": "Analogue",
+          "ref": "Microchip MCP6004, DS20001733L, Package Types"
+        }
+      ]
+    }
+  ]
+}

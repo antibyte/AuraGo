@@ -62,6 +62,7 @@ require('./js/desktop/apps/video-studio-keyframe-edit.js');
 require('./js/desktop/apps/video-studio-picture.js');
 require('./js/desktop/apps/video-studio-inspector.js');
 require('./js/desktop/apps/video-studio-core.js');
+require('./js/desktop/apps/video-studio-fields.js');
 require('./js/desktop/apps/video-studio-stage.js');
 require('./js/desktop/apps/video-studio-mask.js');
 const P = window.VideoStudioParts;

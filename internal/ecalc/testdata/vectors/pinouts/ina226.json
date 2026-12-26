@@ -1,0 +1,59 @@
+{
+  "pinout": "ina226",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 7,
+        "data": 1,
+        "power": 1,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "A1",
+          "type": "signal",
+          "ref": "Texas Instruments INA226, Figure 4-1, DGS package"
+        },
+        {
+          "number": "2",
+          "name": "A0",
+          "type": "signal",
+          "ref": "Texas Instruments INA226, Figure 4-1, DGS package"
+        },
+        {
+          "number": "5",
+          "name": "SCL",
+          "type": "signal",
+          "ref": "Texas Instruments INA226, Figure 4-1, DGS package"
+        },
+        {
+          "number": "9",
+          "name": "IN-",
+          "type": "signal",
+          "ref": "Texas Instruments INA226, Figure 4-1, DGS package"
+        },
+        {
+          "number": "10",
+          "name": "IN+",
+          "type": "signal",
+          "ref": "Texas Instruments INA226, Figure 4-1, DGS package"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Power monitor",
+          "ref": "Texas Instruments INA226, Figure 4-1, DGS package"
+        },
+        {
+          "param": "interface",
+          "text": "I²C / SMBus",
+          "ref": "Texas Instruments INA226, Figure 4-1, DGS package"
+        }
+      ]
+    }
+  ]
+}

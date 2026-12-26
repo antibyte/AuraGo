@@ -122,6 +122,7 @@
         } else {
             [page.paper, page.ink, page.accent] = palettes[1];
             page.blocks = [make('nav'), make('split'), row, make('faq'), make('banner'), make('footer')];
+            page.blocks[1].design = { heading: 'h1' };
         }
         page.blocks[2].anchor = 'about';
         page.blocks[0].links.push({ label: label(layout), href: '#about' });

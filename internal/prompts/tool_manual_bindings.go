@@ -45,7 +45,7 @@ func nonDisplacingToolEnabled(manual string, flags *ContextFlags) bool {
 // Tools with dedicated manuals keep their exact ID.
 func ToolManualID(name string) string {
 	switch name {
-	case "game_maker_asset", "game_maker_file", "game_maker_project", "game_maker_preview", "game_maker_validate":
+	case "game_maker_asset", "game_maker_file", "game_maker_project", "game_maker_preview", "game_maker_validate", "find_assets":
 		return "game_maker"
 	case "mcp_call":
 		return "mcp"

@@ -104,6 +104,7 @@ func (l ServiceLimits) withDefaults() ServiceLimits {
 // data directory (artefacts in <DataDir>/cyd_creator/artifacts/), DBPath the
 // SQLite file (sqlite.cyd_creator_path).
 type ServiceConfig struct {
+	Simulator                     Simulator
 	WorkspaceDir, DataDir, DBPath string
 	Builder                       Builder
 	Generate                      func(GenerateInput) (GenerateOutput, error) // nil → Generate
@@ -120,17 +121,20 @@ type ServiceConfig struct {
 // Service is the CYD Creator core: projects, files, assets, events and the
 // build queue. Plans 3 and 5 add jobs, revisions and devices to it.
 type Service struct {
-	db           *sql.DB
-	builder      Builder
-	generate     func(GenerateInput) (GenerateOutput, error)
-	now          func() time.Time
-	logger       *slog.Logger
-	scrub        func(string) string // ServiceConfig.Scrub; nil = unchanged
-	ids          IDSource
-	workspaceDir string
-	dataDir      string
-	projectsDir  string
-	artifactsDir string
+	simulator      Simulator
+	simWake        chan struct{}
+	simInteractive chan struct{}
+	db             *sql.DB
+	builder        Builder
+	generate       func(GenerateInput) (GenerateOutput, error)
+	now            func() time.Time
+	logger         *slog.Logger
+	scrub          func(string) string // ServiceConfig.Scrub; nil = unchanged
+	ids            IDSource
+	workspaceDir   string
+	dataDir        string
+	projectsDir    string
+	artifactsDir   string
 
 	limitsMu sync.RWMutex
 	limits   ServiceLimits
@@ -157,6 +161,7 @@ type Service struct {
 	wake     chan struct{}
 	pulling  atomic.Bool
 
+	legacyLinks  sync.Map      // SHA-256 → bool, verified pre-metadata firmware only
 	deviceLimits deviceLimiter // device endpoint rate limits (plan 5, ota.go)
 
 	ctx       context.Context
@@ -168,10 +173,11 @@ type Service struct {
 
 // queuedBuild is a build waiting for the worker with its generated tree.
 type queuedBuild struct {
-	build    Build
-	tree     map[string][]byte
-	env      string
-	cacheKey string
+	build      Build
+	tree       map[string][]byte
+	env        string
+	cacheKey   string
+	auragoLink bool
 }
 
 // runningBuild is the build the worker executes.
@@ -219,22 +225,25 @@ func NewService(cfg ServiceConfig) (*Service, error) {
 		generate = Generate
 	}
 	s := &Service{
-		builder:      cfg.Builder,
-		generate:     generate,
-		now:          now,
-		logger:       logger,
-		scrub:        cfg.Scrub,
-		ids:          &lockedIDs{ids: ids},
-		workspaceDir: cfg.WorkspaceDir,
-		dataDir:      cfg.DataDir,
-		projectsDir:  filepath.Join(cfg.WorkspaceDir, "CYD"),
-		artifactsDir: filepath.Join(cfg.DataDir, "cyd_creator", "artifacts"),
-		limits:       cfg.Limits.withDefaults(),
-		projectLocks: map[string]*sync.Mutex{},
-		emitCounts:   map[string]int{},
-		subscribers:  map[string]map[*eventSubscriber]struct{}{},
-		waiters:      map[string]chan struct{}{},
-		wake:         make(chan struct{}, 1),
+		builder:        cfg.Builder,
+		simulator:      cfg.Simulator,
+		simWake:        make(chan struct{}, 1),
+		simInteractive: make(chan struct{}, 1),
+		generate:       generate,
+		now:            now,
+		logger:         logger,
+		scrub:          cfg.Scrub,
+		ids:            &lockedIDs{ids: ids},
+		workspaceDir:   cfg.WorkspaceDir,
+		dataDir:        cfg.DataDir,
+		projectsDir:    filepath.Join(cfg.WorkspaceDir, "CYD"),
+		artifactsDir:   filepath.Join(cfg.DataDir, "cyd_creator", "artifacts"),
+		limits:         cfg.Limits.withDefaults(),
+		projectLocks:   map[string]*sync.Mutex{},
+		emitCounts:     map[string]int{},
+		subscribers:    map[string]map[*eventSubscriber]struct{}{},
+		waiters:        map[string]chan struct{}{},
+		wake:           make(chan struct{}, 1),
 	}
 	for _, dir := range []string{s.projectsDir, s.artifactsDir} {
 		if err := os.MkdirAll(dir, 0o750); err != nil {
@@ -266,10 +275,18 @@ func NewService(cfg ServiceConfig) (*Service, error) {
 		}
 		s.Emit(b.ProjectID, EventBuildStatus, b.JobID, b.ID, map[string]any{"build": build})
 	}
+	if err := s.recoverLayoutSaves(context.Background()); err != nil {
+		_ = db.Close()
+		return nil, fmt.Errorf("recover pending layout saves: %w", err)
+	}
 	s.recoverJobs(context.Background(), interruptedJobs)
 	s.ctx, s.cancel = context.WithCancel(context.Background())
 	s.wg.Add(1)
 	go s.buildWorker()
+	if s.simulator != nil {
+		s.wg.Add(1)
+		go s.simulationWorker()
+	}
 	return s, nil
 }
 

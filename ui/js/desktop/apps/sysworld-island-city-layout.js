@@ -51,8 +51,9 @@ export function cityItems() {
 }
 
 // Boats moored along the quay: world space, on the water south of the quay wall, lying along it.
+// The berth at x 29 belongs to the race boat (sysworld-isles.js HARBOUR_PLAN).
 const BOATS = [['gondola', -52, 84.2], ['sail-skiff', -34, 85.5], ['harbour-launch', -9, 86], ['gondola', 9, 83.8],
-  ['sail-skiff', 30, 85.5], ['gondola', 51, 84]];
+  ['gondola', 51, 84]];
 export const boats = () => BOATS.map(([asset, x, z]) => {
   const w = toWorld(x, z, { x: 0, z: 0 });
   return { asset, x: w.x, z: w.z, yaw: -landAngle(x, z) };

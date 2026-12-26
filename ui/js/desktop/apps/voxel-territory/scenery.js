@@ -4,6 +4,8 @@ import { bulb, windowEmission } from './lamp-damage.js';
 import * as T from 'three';
 import { landmarkDetail, telescope, blades } from './landmarks.js';
 import { frontage, verge, ridge } from './district.js';
+import { roofDetail } from './rooftops.js';
+import { outskirts } from './outskirts.js';
 import { terrainBoxes } from './flight.js';
 import { windowRows } from './erosion.js';
 import { facadeWindows, glazing } from './glazing.js';
@@ -447,6 +449,7 @@ export function town(w, root, mat, lightMat, field = null, fires = []) {
             B(x + wid * 0.27, h + 2.2, z - 1, 1.2, 3.6, 0.94, 0x664a41);
             B(x + wid * 0.27, h + 4.05, z - 1, 1.44, 0.27, 1.16, snow ? 0xffffff : charcoal);
         }
+        if (!damage) roofDetail(B, w.index, i, site.blocks[i]);
         if (!south && !damage && i % 3 === 0)
             fires.push({ x: x + wid * 0.27, y: h + 4.18, z: z - 1, nx: 0, nz: 0, size: 0.65, steam: true });
         if (!damage && i % 2 === 0) {
@@ -564,6 +567,7 @@ export function town(w, root, mat, lightMat, field = null, fires = []) {
     land.underbrush = false;
     trees.finish();
     // Closed skyline beyond the collision perimeter, with a different silhouette for each valley.
+    outskirts(B, w.index, site);
     const peaks = random(719 + w.index);
     const rock = terrainBoxes(w, B);
     for (let i = 0; i < 64; i++) {

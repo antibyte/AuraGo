@@ -1,19 +1,23 @@
 /* desktop-app-calculator.css */
+.vd-window-content:has(> .vd-calc) {
+    grid-template-columns: minmax(0, 1fr);
+}
+
 .vd-calc {
     --calc-op: var(--vd-accent, #f2b84b);
-    --calc-fn: var(--ds-color-info-fg, #27c7a6);
-    --calc-clear: var(--ds-color-danger-fg, #ff8066);
-    --calc-glow: var(--vd-accent, #27c7a6);
+    --calc-fn: var(--vd-mat-accent-2, var(--vd-accent, #27c7a6));
+    --calc-clear: var(--ds-color-danger-fg, #e05a47);
     --calc-line: var(--vd-mat-divider, var(--vd-theme-border));
-    --calc-key: var(--vd-mat-btn, linear-gradient(145deg, color-mix(in srgb, var(--vd-theme-control-bg) 92%, #fff), var(--vd-theme-control-bg)));
-    --calc-key-hover: var(--vd-mat-btn-hover, var(--calc-key));
     --calc-radius: var(--vd-mat-btn-radius, 10px);
+    --calc-panel-radius: var(--vd-mat-card-radius, 12px);
     --calc-mono: var(--vd-mat-mono-font, 'SF Mono', Monaco, 'Cascadia Code', Consolas, monospace);
     display: flex;
     flex-direction: column;
     gap: 8px;
     padding: 10px;
+    width: 100%;
     height: 100%;
+    min-width: 0;
     min-height: 0;
     box-sizing: border-box;
     background: var(--vd-mat-canvas, var(--vd-theme-app-bg));
@@ -31,6 +35,7 @@
     flex-direction: column;
     gap: 6px;
     flex: 0 0 auto;
+    min-width: 0;
 }
 
 .vd-calc-prog-section[hidden] {
@@ -43,9 +48,11 @@
     gap: 3px;
     padding: 3px;
     flex: 0 0 auto;
-    border-radius: var(--calc-radius);
+    min-width: 0;
+    border-radius: var(--calc-panel-radius);
     background: var(--vd-mat-well, var(--vd-theme-panel-bg));
     border: 1px solid var(--calc-line);
+    box-shadow: var(--vd-mat-well-shadow, inset 0 1px 2px rgba(0, 0, 0, 0.16));
     position: relative;
     z-index: 1;
 }
@@ -56,103 +63,151 @@
     justify-content: center;
     min-height: 26px;
     min-width: 0;
-    padding: 4px;
+    padding: 4px 5px;
     border: 1px solid transparent;
-    border-radius: max(0px, calc(var(--calc-radius) - 3px));
+    border-radius: max(0px, calc(var(--calc-panel-radius) - 4px));
     background: transparent;
-    color: var(--vd-mat-btn-text, var(--vd-theme-muted));
+    color: var(--vd-mat-label-color, var(--vd-theme-muted));
     font-size: 11px;
     font-weight: 600;
     line-height: 1.15;
-    letter-spacing: 0.2px;
+    letter-spacing: 0.01em;
     white-space: normal;
     overflow-wrap: anywhere;
     cursor: pointer;
-    transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
 }
 
 .vd-calc-tabs button:hover {
-    color: var(--vd-mat-btn-text, var(--vd-text));
-    background: var(--vd-mat-btn-hover, var(--vd-theme-control-bg));
+    color: var(--vd-text);
+    background: var(--vd-mat-hover, var(--vd-theme-control-bg));
 }
 
 .vd-calc-tabs button.active {
-    border-color: var(--vd-theme-accent-border, transparent);
+    border-color: color-mix(in srgb, var(--calc-op) 32%, var(--calc-line));
     background: var(--vd-mat-selected, var(--vd-theme-accent-soft));
     color: var(--vd-mat-selected-text, var(--vd-text));
-    box-shadow: var(--vd-mat-selected-edge, 0 1px 3px rgba(0, 0, 0, 0.28));
+    box-shadow:
+        var(--vd-mat-selected-edge, none),
+        0 1px 3px rgba(0, 0, 0, 0.16),
+        inset 0 1px 0 color-mix(in srgb, #fff 14%, transparent);
 }
 
 .vd-calc-base {
-    display: flex;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 3px;
     padding: 3px;
     flex: 0 0 auto;
-    border-radius: var(--calc-radius);
+    min-width: 0;
+    border-radius: var(--calc-panel-radius);
     background: var(--vd-mat-well, var(--vd-theme-panel-bg));
     border: 1px solid var(--calc-line);
+    box-shadow: var(--vd-mat-well-shadow, inset 0 1px 2px rgba(0, 0, 0, 0.16));
     position: relative;
     z-index: 1;
 }
 
 .vd-calc-base button {
-    flex: 1;
     min-width: 0;
     min-height: 24px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     border: 1px solid transparent;
-    border-radius: max(0px, calc(var(--calc-radius) - 3px));
+    border-radius: max(0px, calc(var(--calc-panel-radius) - 4px));
     background: transparent;
-    color: var(--vd-mat-btn-text, var(--vd-theme-muted));
+    color: var(--vd-mat-label-color, var(--vd-theme-muted));
     padding: 3px 6px;
     cursor: pointer;
+    font-family: var(--calc-mono);
     font-size: 10px;
     font-weight: 700;
-    letter-spacing: 0.5px;
-    transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+    letter-spacing: 0.06em;
+    transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
 }
 
 .vd-calc-base button:hover {
-    background: var(--vd-mat-btn-hover, var(--vd-theme-control-bg));
-    color: var(--vd-mat-btn-text, var(--vd-text));
+    background: var(--vd-mat-hover, var(--vd-theme-control-bg));
+    color: var(--vd-text);
 }
 
 .vd-calc-base button.active {
-    border-color: color-mix(in srgb, var(--calc-op) 45%, transparent);
-    background: var(--vd-mat-selected, color-mix(in srgb, var(--calc-op) 15%, transparent));
+    border-color: color-mix(in srgb, var(--calc-op) 42%, var(--calc-line));
+    background: var(--vd-mat-selected, color-mix(in srgb, var(--calc-op) 16%, transparent));
     color: var(--vd-mat-selected-text, var(--vd-text));
+    box-shadow:
+        0 1px 2px rgba(0, 0, 0, 0.14),
+        inset 0 1px 0 color-mix(in srgb, #fff 12%, transparent);
 }
 
 .vd-calc-display {
+    --calc-result-base: clamp(26px, 4.6vw, 46px);
     position: relative;
     flex: 0 0 auto;
     min-width: 0;
-    padding: 10px 12px 12px;
-    border-radius: var(--vd-mat-field-radius, 10px);
-    background: var(--vd-mat-well, var(--vd-theme-panel-bg-strong));
+    padding: 11px 14px 11px;
+    border-radius: var(--calc-panel-radius);
+    background:
+        linear-gradient(180deg, color-mix(in srgb, #fff 3%, transparent) 0%, transparent 48%),
+        var(--vd-mat-well, var(--vd-theme-panel-bg-strong));
     border: 1px solid var(--calc-line);
-    box-shadow: var(--vd-mat-well-shadow, inset 0 1px 3px rgba(0, 0, 0, 0.22));
+    box-shadow:
+        var(--vd-mat-well-shadow, inset 0 1px 3px rgba(0, 0, 0, 0.22)),
+        0 1px 0 color-mix(in srgb, #fff 6%, transparent);
     text-align: right;
     overflow: hidden;
     z-index: 1;
+    transition: border-color 0.18s ease;
+}
+
+.vd-calc-display::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 16px;
+    right: 16px;
+    height: 2px;
+    border-radius: 0 0 2px 2px;
+    background: var(--calc-op);
+    opacity: 0.3;
+    pointer-events: none;
+    transition: opacity 0.2s ease, background 0.2s ease;
+}
+
+.vd-calc:focus-within .vd-calc-display::before {
+    opacity: 0.62;
+}
+
+.vd-calc-display.has-error {
+    border-color: color-mix(in srgb, var(--calc-clear) 55%, var(--calc-line));
+}
+
+.vd-calc-display.has-error::before {
+    background: var(--calc-clear);
+    opacity: 0.92;
 }
 
 .vd-calc-expression {
     font-family: var(--calc-mono);
-    font-size: 13px;
+    font-size: 12.5px;
     font-weight: 500;
-    line-height: 1.3;
-    letter-spacing: 0.2px;
-    color: var(--vd-theme-muted);
+    height: 18px;
+    line-height: 18px;
+    letter-spacing: 0.02em;
+    color: var(--vd-mat-label-color, var(--vd-theme-muted));
     min-height: 18px;
-    padding-right: 30px;
+    padding-right: 34px;
     white-space: nowrap;
     overflow-x: auto;
     overflow-y: hidden;
     scrollbar-width: none;
     text-align: right;
+}
+
+.vd-calc-expression.has-overflow {
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 22px, #000 100%);
+    mask-image: linear-gradient(90deg, transparent 0, #000 22px, #000 100%);
 }
 
 .vd-calc-expression::-webkit-scrollbar {
@@ -161,13 +216,14 @@
 
 .vd-calc-result {
     display: block;
-    font-size: calc(clamp(26px, 4.6vw, 46px) * var(--calc-result-scale, 1));
-    font-weight: 300;
-    line-height: 1.15;
+    height: calc(var(--calc-result-base) * 1.15);
+    font-size: calc(var(--calc-result-base) * var(--calc-result-scale, 1));
+    font-weight: 500;
+    line-height: calc(var(--calc-result-base) * 1.15);
     color: var(--vd-text);
     font-variant-numeric: tabular-nums;
-    letter-spacing: -0.5px;
-    min-height: 1.15em;
+    letter-spacing: -0.03em;
+    transform-origin: right center;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -175,102 +231,107 @@
 }
 
 .vd-calc-result.pending {
-    opacity: 0.42;
+    opacity: 0.5;
 }
 
 .vd-calc-result.error {
     font-size: 14px;
     font-weight: 600;
-    line-height: 1.35;
-    letter-spacing: 0;
-    color: var(--ds-color-danger-fg, #ff8066);
+    letter-spacing: 0.01em;
+    color: var(--calc-clear);
     text-shadow: none;
 }
 
 .vd-calc-result.typing {
-    transform: scale(1.015);
+    transform: scale(1.012);
+}
+
+.vd-calc-result.evaluated {
+    animation: calcResultCommit 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes calcResultCommit {
+    0% {
+        transform: translateY(2px);
+        opacity: 0.78;
+    }
+    100% {
+        transform: translateY(0);
+        opacity: 1;
+    }
 }
 
 .vd-calc-copy {
     position: absolute;
-    top: 6px;
+    top: 7px;
     right: 8px;
     width: 26px;
     height: 26px;
     min-width: 26px;
     min-height: 26px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     padding: 0;
     border: 1px solid transparent;
-    border-radius: var(--calc-radius);
+    border-radius: max(0px, calc(var(--calc-radius) - 2px));
     background: transparent;
-    color: var(--vd-theme-muted);
+    color: var(--vd-mat-label-color, var(--vd-theme-muted));
     cursor: pointer;
-    opacity: 0.7;
-    transition: opacity 0.18s ease, background 0.18s ease, color 0.18s ease;
+    opacity: 0.78;
+    transition: opacity 0.16s ease, background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
 }
 
-.vd-calc-copy::before,
-.vd-calc-copy::after {
-    content: '';
-    position: absolute;
-    width: 10px;
-    height: 12px;
-    border: 1.6px solid currentColor;
-    border-radius: 3px;
+.vd-calc-copy-icon {
+    display: block;
+    pointer-events: none;
 }
 
-.vd-calc-copy::before {
-    top: 6px;
-    left: 6px;
-    border-right-color: transparent;
-    border-bottom-color: transparent;
-    transform: translate(-2px, -2px);
-    opacity: 0.6;
-}
-
-.vd-calc-copy::after {
-    top: 9px;
-    left: 9px;
-    background: var(--vd-mat-well, var(--vd-theme-panel-bg-strong));
+.vd-calc-copy-icon-ok,
+.vd-calc-copy-icon-fail {
+    display: none;
 }
 
 .vd-calc-copy:hover {
     opacity: 1;
     color: var(--vd-text);
-    background: var(--vd-mat-btn-hover, var(--vd-theme-control-hover));
+    background: var(--vd-mat-hover, var(--vd-theme-control-hover));
+    border-color: var(--calc-line);
 }
 
 .vd-calc-copy.copied {
     opacity: 1;
-    color: var(--ds-color-success-fg, #7ddc9a);
+    color: var(--ds-color-success-fg, #2ea043);
+    background: color-mix(in srgb, var(--ds-color-success-fg, #2ea043) 14%, transparent);
+    border-color: color-mix(in srgb, var(--ds-color-success-fg, #2ea043) 36%, transparent);
 }
 
-.vd-calc-copy.copied::before,
-.vd-calc-copy.copied::after {
-    width: 12px;
-    height: 7px;
-    top: 9px;
-    left: 7px;
-    border: 0;
-    border-left: 2px solid currentColor;
-    border-bottom: 2px solid currentColor;
-    border-radius: 0;
-    background: transparent;
-    opacity: 1;
-    transform: rotate(-45deg);
+.vd-calc-copy.copied .vd-calc-copy-icon-idle {
+    display: none;
+}
+
+.vd-calc-copy.copied .vd-calc-copy-icon-ok {
+    display: block;
 }
 
 .vd-calc-copy.failed {
     opacity: 1;
-    color: var(--ds-color-danger-fg, #ff8066);
+    color: var(--calc-clear);
+    background: color-mix(in srgb, var(--calc-clear) 14%, transparent);
+    border-color: color-mix(in srgb, var(--calc-clear) 36%, transparent);
 }
 
-.vd-calc-copy.failed::after {
+.vd-calc-copy.failed .vd-calc-copy-icon-idle {
     display: none;
+}
+
+.vd-calc-copy.failed .vd-calc-copy-icon-fail {
+    display: block;
 }
 
 .vd-calc-keys {
     flex: 1 1 auto;
+    min-width: 0;
     min-height: 0;
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -294,106 +355,168 @@
     justify-content: center;
     min-width: 0;
     min-height: 26px;
-    padding: 0 2px;
+    padding: 0 3px;
     border: 1px solid var(--vd-mat-btn-border, transparent);
-    border-radius: var(--vd-mat-btn-radius, var(--ds-radius-md));
+    border-radius: var(--calc-radius);
     color: var(--vd-mat-btn-text, var(--vd-text));
-    background: var(--calc-key);
-    font-weight: 700;
+    background: var(--vd-mat-btn, var(--vd-theme-control-bg));
+    font-size: clamp(15px, 1.55vw, 18px);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
     cursor: pointer;
-    font-size: clamp(12px, 1.3vw, 15px);
     position: relative;
     overflow: hidden;
     user-select: none;
     touch-action: manipulation;
-    transition: background 0.15s ease, box-shadow 0.15s ease, transform 0.12s ease, opacity 0.15s ease;
-    box-shadow: var(--vd-mat-btn-shadow,
-        0 2px 4px rgba(0, 0, 0, 0.2),
-        inset 0 1px 0 rgba(255, 255, 255, 0.1));
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
-}
-
-.vd-calc-keys button:hover {
-    background: var(--calc-key-hover);
+    transition: background 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease, transform 0.1s ease, opacity 0.14s ease;
     box-shadow:
-        0 5px 14px rgba(0, 0, 0, 0.28),
-        inset 0 1px 0 rgba(255, 255, 255, 0.15);
+        var(--vd-mat-btn-shadow, 0 1px 2px rgba(0, 0, 0, 0.16)),
+        inset 0 1px 0 color-mix(in srgb, #fff 9%, transparent);
 }
 
-.vd-calc-keys button:active,
-.vd-calc-keys button.pressed {
+.vd-calc-keys button sup {
+    font-size: 0.68em;
+    line-height: 0;
+    vertical-align: super;
+    margin-left: 0.5px;
+}
+
+.vd-calc-keys button:not([disabled]):hover {
+    background: var(--vd-mat-btn-hover, var(--vd-theme-control-hover));
+    border-color: color-mix(in srgb, var(--vd-text) 16%, var(--vd-mat-btn-border, transparent));
+    transform: translateY(-0.5px);
+    box-shadow:
+        var(--vd-mat-btn-shadow, 0 2px 6px rgba(0, 0, 0, 0.18)),
+        inset 0 1px 0 color-mix(in srgb, #fff 14%, transparent);
+}
+
+.vd-calc-keys button:not([disabled]):active,
+.vd-calc-keys button:not([disabled]).pressed {
     transform: translateY(1px) scale(0.97);
-    box-shadow:
-        0 1px 2px rgba(0, 0, 0, 0.2),
-        inset 0 2px 4px rgba(0, 0, 0, 0.3);
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.22);
     transition-duration: 0.05s;
 }
 
 .vd-calc-keys button[disabled] {
-    opacity: 0.3;
+    opacity: 0.28;
     cursor: default;
-    text-shadow: none;
+    box-shadow: none;
+    transform: none;
 }
 
-.vd-calc-keys button[disabled]:hover {
-    background: var(--calc-key);
-    box-shadow: var(--vd-mat-btn-shadow,
-        0 2px 4px rgba(0, 0, 0, 0.2),
-        inset 0 1px 0 rgba(255, 255, 255, 0.1));
+.vd-calc-keys button[data-key="backspace"],
+.vd-calc-keys button[data-key="negate"] {
+    background: color-mix(in srgb, var(--vd-mat-card-color, var(--vd-theme-panel-bg)) 80%, var(--vd-mat-well-color, transparent));
+    color: var(--vd-text);
+    font-size: clamp(11px, 1.15vw, 13px);
+    font-weight: 600;
+}
+
+.vd-calc-keys button[data-key="negate"] {
+    font-size: clamp(14px, 1.45vw, 16px);
+}
+
+.vd-calc-keys button[data-key="backspace"]:not([disabled]):hover,
+.vd-calc-keys button[data-key="negate"]:not([disabled]):hover {
+    background: var(--vd-mat-btn-hover, var(--vd-theme-control-hover));
+}
+
+.vd-calc-keys button[data-key="C"],
+.vd-calc-keys button[data-key="CE"] {
+    background: color-mix(in srgb, var(--calc-clear) 16%, var(--vd-mat-btn-color, transparent));
+    border-color: color-mix(in srgb, var(--calc-clear) 34%, var(--vd-mat-btn-border, transparent));
+    color: color-mix(in srgb, var(--calc-clear) 68%, var(--vd-mat-btn-text, var(--vd-text)));
+    font-size: clamp(12px, 1.25vw, 14px);
+    font-weight: 700;
+}
+
+.vd-calc-keys button[data-key="C"]:not([disabled]):hover,
+.vd-calc-keys button[data-key="CE"]:not([disabled]):hover {
+    background: color-mix(in srgb, var(--calc-clear) 24%, var(--vd-mat-btn-color, transparent));
+    border-color: color-mix(in srgb, var(--calc-clear) 48%, var(--vd-mat-btn-border, transparent));
 }
 
 .vd-calc-keys button.op {
-    background:
-        linear-gradient(145deg, color-mix(in srgb, var(--calc-op) 35%, transparent), color-mix(in srgb, var(--calc-op) 18%, transparent)),
-        var(--vd-mat-btn, transparent);
+    background: linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--calc-op) 19%, var(--vd-mat-btn-color, transparent)),
+        color-mix(in srgb, var(--calc-op) 13%, var(--vd-mat-btn-color, transparent))
+    );
+    border-color: color-mix(in srgb, var(--calc-op) 34%, var(--vd-mat-btn-border, transparent));
     color: var(--vd-text);
-    box-shadow:
-        0 2px 8px color-mix(in srgb, var(--calc-op) 20%, transparent),
-        inset 0 1px 0 rgba(255, 255, 255, 0.15);
-
-    text-shadow: none;
+    font-size: clamp(16px, 1.75vw, 20px);
+    font-weight: 600;
 }
 
-.vd-calc-keys button.op:hover {
-    box-shadow:
-        0 6px 20px color-mix(in srgb, var(--calc-op) 30%, transparent),
-        inset 0 1px 0 rgba(255, 255, 255, 0.2);
+.vd-calc-keys button.op:not([disabled]):hover {
+    background: linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--calc-op) 26%, var(--vd-mat-btn-color, transparent)),
+        color-mix(in srgb, var(--calc-op) 18%, var(--vd-mat-btn-color, transparent))
+    );
+    border-color: color-mix(in srgb, var(--calc-op) 50%, var(--vd-mat-btn-border, transparent));
 }
 
 .vd-calc-keys button.fn {
     display: none;
-    background:
-        linear-gradient(145deg, color-mix(in srgb, var(--calc-fn) 28%, transparent), color-mix(in srgb, var(--calc-fn) 12%, transparent)),
-        var(--vd-mat-btn, transparent);
+    background: color-mix(in srgb, var(--calc-fn) 9%, var(--vd-mat-card-color, var(--vd-theme-panel-bg)));
+    border-color: color-mix(in srgb, var(--calc-fn) 22%, var(--vd-mat-btn-border, transparent));
     color: var(--vd-text);
-    font-size: clamp(10px, 1.1vw, 13px);
-    box-shadow:
-        0 2px 8px color-mix(in srgb, var(--calc-fn) 15%, transparent),
-        inset 0 1px 0 rgba(255, 255, 255, 0.1);
-
-    text-shadow: none;
+    font-size: clamp(10.5px, 1.1vw, 12.5px);
+    font-weight: 600;
 }
 
-.vd-calc-keys button.fn:hover {
-    box-shadow:
-        0 6px 20px color-mix(in srgb, var(--calc-fn) 25%, transparent),
-        inset 0 1px 0 rgba(255, 255, 255, 0.15);
+.vd-calc-keys button.fn:not([disabled]):hover {
+    background: color-mix(in srgb, var(--calc-fn) 16%, var(--vd-mat-card-color, var(--vd-theme-panel-bg)));
+    border-color: color-mix(in srgb, var(--calc-fn) 38%, var(--vd-mat-btn-border, transparent));
 }
 
 .vd-calc.scientific-on .vd-calc-keys button.fn {
     display: inline-flex;
-    animation: calcFnFadeIn 0.3s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+    animation: calcFnFadeIn 0.18s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
 }
 
 .vd-calc.programmer-on .vd-calc-keys button.fn {
     display: inline-flex;
-    animation: calcFnFadeIn 0.3s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+    animation: calcFnFadeIn 0.18s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+
+.vd-calc.programmer-on .vd-calc-keys button[data-key="A"],
+.vd-calc.programmer-on .vd-calc-keys button[data-key="B"],
+.vd-calc.programmer-on .vd-calc-keys button[data-key="HEX_C"],
+.vd-calc.programmer-on .vd-calc-keys button[data-key="D"],
+.vd-calc.programmer-on .vd-calc-keys button[data-key="E"],
+.vd-calc.programmer-on .vd-calc-keys button[data-key="F"] {
+    background: var(--vd-mat-btn, var(--vd-theme-control-bg));
+    border-color: color-mix(in srgb, var(--calc-op) 26%, var(--vd-mat-btn-border, transparent));
+    font-family: var(--calc-mono);
+    font-size: clamp(12px, 1.25vw, 14px);
+    font-weight: 700;
+}
+
+.vd-calc.programmer-on .vd-calc-keys button[data-key="A"]:not([disabled]):hover,
+.vd-calc.programmer-on .vd-calc-keys button[data-key="B"]:not([disabled]):hover,
+.vd-calc.programmer-on .vd-calc-keys button[data-key="HEX_C"]:not([disabled]):hover,
+.vd-calc.programmer-on .vd-calc-keys button[data-key="D"]:not([disabled]):hover,
+.vd-calc.programmer-on .vd-calc-keys button[data-key="E"]:not([disabled]):hover,
+.vd-calc.programmer-on .vd-calc-keys button[data-key="F"]:not([disabled]):hover {
+    background: var(--vd-mat-btn-hover, var(--vd-theme-control-hover));
+    border-color: color-mix(in srgb, var(--calc-op) 46%, var(--vd-mat-btn-border, transparent));
+}
+
+.vd-calc-keys button.op-active {
+    border-color: var(--calc-op);
+    background: color-mix(in srgb, var(--calc-op) 28%, var(--vd-mat-btn-color, transparent));
+    box-shadow:
+        inset 0 0 0 1px color-mix(in srgb, var(--calc-op) 55%, transparent),
+        var(--vd-mat-btn-shadow, none);
 }
 
 @keyframes calcFnFadeIn {
     from {
         opacity: 0;
-        transform: scale(0.8) translateY(4px);
+        transform: scale(0.94) translateY(2px);
     }
     to {
         opacity: 1;
@@ -405,48 +528,28 @@
     background: var(--vd-mat-primary, var(--vd-theme-accent-soft));
     border-color: var(--vd-mat-primary-border, var(--vd-mat-btn-border, transparent));
     color: var(--vd-mat-primary-text, var(--vd-text));
-    font-size: clamp(14px, 1.6vw, 18px);
+    font-size: clamp(18px, 1.9vw, 22px);
+    font-weight: 600;
     box-shadow: var(--vd-mat-primary-shadow, inset 0 0 0 1px var(--vd-theme-accent-border));
-
-    text-shadow: none;
 }
 
-.vd-calc-keys button.eq:hover {
+.vd-calc-keys button.eq:not([disabled]):hover {
     background: var(--vd-mat-primary-hover, var(--vd-theme-accent-soft));
-    box-shadow:
-        0 8px 24px color-mix(in srgb, var(--calc-glow) 45%, transparent),
-        inset 0 1px 0 rgba(255, 255, 255, 0.25);
-}
-
-.vd-calc-keys button[data-key="C"],
-.vd-calc-keys button[data-key="CE"] {
-    background:
-        linear-gradient(145deg, color-mix(in srgb, var(--calc-clear) 35%, transparent), color-mix(in srgb, var(--calc-clear) 18%, transparent)),
-        var(--vd-mat-btn, transparent);
-    color: var(--vd-text);
-    box-shadow:
-        0 2px 8px color-mix(in srgb, var(--calc-clear) 20%, transparent),
-        inset 0 1px 0 rgba(255, 255, 255, 0.1);
-
-    text-shadow: none;
-}
-
-.vd-calc-keys button[data-key="C"]:hover,
-.vd-calc-keys button[data-key="CE"]:hover {
-    box-shadow:
-        0 6px 20px color-mix(in srgb, var(--calc-clear) 30%, transparent),
-        inset 0 1px 0 rgba(255, 255, 255, 0.15);
+    border-color: var(--vd-mat-primary-border, var(--vd-mat-btn-border, transparent));
+    box-shadow: var(--vd-mat-primary-shadow, inset 0 0 0 1px var(--vd-theme-accent-border));
 }
 
 .vd-calc-prog-display {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 4px 10px;
-    padding: 7px 10px;
-    border-radius: var(--vd-mat-field-radius, 10px);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 3px 6px;
+    min-width: 0;
+    padding: 5px 6px;
+    border-radius: var(--calc-panel-radius);
     background: var(--vd-mat-well, var(--vd-theme-panel-bg));
     border: 1px solid var(--calc-line);
     box-shadow: var(--vd-mat-well-shadow, inset 0 1px 4px rgba(0, 0, 0, 0.18));
+    overflow: hidden;
     position: relative;
     z-index: 1;
 }
@@ -457,8 +560,23 @@
     justify-content: space-between;
     gap: 8px;
     min-width: 0;
+    padding: 2px 6px;
+    border-radius: max(0px, calc(var(--calc-radius) - 4px));
     font-family: var(--calc-mono);
-    font-size: 12px;
+    font-size: 11.5px;
+    line-height: 1.3;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background 0.14s ease, box-shadow 0.14s ease;
+}
+
+.vd-calc-prog-cell:hover {
+    background: var(--vd-mat-hover, rgba(255, 255, 255, 0.06));
+}
+
+.vd-calc-prog-cell.active {
+    background: color-mix(in srgb, var(--calc-op) 13%, transparent);
+    box-shadow: inset 2px 0 0 var(--calc-op);
 }
 
 .vd-calc-prog-label {
@@ -466,7 +584,11 @@
     color: var(--vd-theme-muted);
     font-size: 9px;
     font-weight: 700;
-    letter-spacing: 0.8px;
+    letter-spacing: 0.08em;
+}
+
+.vd-calc-prog-cell.active .vd-calc-prog-label {
+    color: var(--vd-text);
 }
 
 .vd-calc-prog-value {
@@ -483,11 +605,12 @@
 
 .vd-calc-history {
     flex: 0 1 auto;
+    min-width: 0;
     min-height: 0;
     max-height: min(32%, 148px);
     display: flex;
     flex-direction: column;
-    border-radius: var(--vd-mat-field-radius, 10px);
+    border-radius: var(--calc-panel-radius);
     background: var(--vd-mat-well, var(--vd-theme-panel-bg));
     border: 1px solid var(--calc-line);
     box-shadow: var(--vd-mat-well-shadow, inset 0 1px 2px rgba(0, 0, 0, 0.16));
@@ -501,17 +624,46 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    padding: 3px 5px 3px 10px;
-    border-bottom: 1px solid color-mix(in srgb, var(--calc-line) 70%, transparent);
+    padding: 4px 6px 4px 10px;
+    border-bottom: 1px solid color-mix(in srgb, var(--calc-line) 75%, transparent);
     flex: 0 0 auto;
+}
+
+.vd-calc-history-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
 }
 
 .vd-calc-history-title {
     font-size: 9.5px;
     font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: 1.1px;
-    color: var(--vd-theme-muted);
+    letter-spacing: 0.1em;
+    color: var(--vd-mat-label-color, var(--vd-theme-muted));
+}
+
+.vd-calc-history-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 16px;
+    height: 15px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--calc-op) 15%, transparent);
+    border: 1px solid color-mix(in srgb, var(--calc-op) 28%, transparent);
+    color: var(--vd-text);
+    font-family: var(--calc-mono);
+    font-size: 9.5px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+}
+
+.vd-calc-history-count[hidden] {
+    display: none;
 }
 
 .vd-calc-history-clear {
@@ -522,13 +674,11 @@
     justify-content: center;
     padding: 0;
     border: 1px solid transparent;
-    border-radius: var(--vd-mat-btn-radius, 8px);
+    border-radius: max(0px, calc(var(--calc-radius) - 3px));
     background: transparent;
-    color: var(--vd-theme-muted);
-    font-size: 15px;
-    line-height: 1;
+    color: var(--vd-mat-label-color, var(--vd-theme-muted));
     cursor: pointer;
-    transition: background 0.18s ease, color 0.18s ease;
+    transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
 }
 
 .vd-calc-history-clear[hidden] {
@@ -536,13 +686,14 @@
 }
 
 .vd-calc-history-clear:hover {
-    background: var(--vd-mat-btn-hover, var(--vd-theme-control-hover));
-    color: var(--vd-text);
+    background: color-mix(in srgb, var(--calc-clear) 14%, transparent);
+    border-color: color-mix(in srgb, var(--calc-clear) 32%, transparent);
+    color: var(--calc-clear);
 }
 
 .vd-calc-history-list {
     margin: 0;
-    padding: 4px 6px 6px;
+    padding: 5px 6px 6px;
     list-style: none;
     display: flex;
     flex-direction: column;
@@ -551,6 +702,10 @@
     overflow-y: auto;
     scrollbar-width: thin;
     scrollbar-color: color-mix(in srgb, var(--vd-theme-muted) 45%, transparent) transparent;
+}
+
+.vd-calc-history-list > li {
+    min-width: 0;
 }
 
 .vd-calc-history-list::-webkit-scrollbar {
@@ -568,28 +723,33 @@
 
 .vd-calc-history-entry {
     width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow: hidden;
     display: flex;
     align-items: baseline;
     justify-content: flex-end;
     gap: 8px;
     padding: 4px 8px;
     min-height: 26px;
-    border: 1px solid transparent;
-    border-left: 2px solid var(--vd-theme-accent-border, color-mix(in srgb, var(--calc-glow) 40%, transparent));
-    border-radius: var(--vd-mat-btn-radius, 8px);
+    border: 1px solid color-mix(in srgb, var(--calc-line) 70%, transparent);
+    border-left: 2px solid color-mix(in srgb, var(--calc-op) 46%, var(--calc-line));
+    border-radius: max(0px, calc(var(--calc-radius) - 2px));
     background: var(--vd-mat-card-color, var(--vd-theme-control-bg));
     color: var(--vd-mat-btn-text, var(--vd-text));
     font-family: var(--calc-mono);
     font-size: 11px;
-    letter-spacing: 0.2px;
+    letter-spacing: 0.01em;
     text-align: left;
     cursor: pointer;
-    transition: background 0.18s ease, border-color 0.18s ease;
+    transition: background 0.14s ease, border-color 0.14s ease, transform 0.12s ease;
 }
 
 .vd-calc-history-entry:hover {
-    background: var(--vd-mat-btn-color, var(--vd-theme-control-hover));
-    border-left-color: var(--vd-theme-accent-border, var(--calc-glow));
+    background: var(--vd-mat-btn-hover, var(--vd-theme-control-hover));
+    border-color: color-mix(in srgb, var(--calc-op) 36%, var(--calc-line));
+    border-left-color: var(--calc-op);
 }
 
 .vd-calc-history-expr {
@@ -598,7 +758,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    color: var(--vd-theme-muted);
+    color: var(--vd-mat-label-color, var(--vd-theme-muted));
 }
 
 .vd-calc-history-value {
@@ -612,11 +772,18 @@
     font-variant-numeric: tabular-nums;
 }
 
+.vd-calc-history-value::before {
+    content: '= ';
+    color: var(--vd-mat-label-color, var(--vd-theme-muted));
+    font-weight: 500;
+}
+
 .vd-calc-history-empty {
     margin: 0;
-    padding: 6px 10px 8px;
+    padding: 8px 10px 9px;
     font-size: 10.5px;
-    color: var(--vd-theme-muted);
+    text-align: center;
+    color: var(--vd-mat-label-color, var(--vd-theme-muted));
 }
 
 .vd-calc-history-empty[hidden] {
@@ -644,10 +811,24 @@
         animation-iteration-count: 1 !important;
         transition-duration: 0.01ms !important;
     }
+
+    .vd-calc-keys button:not([disabled]):hover,
+    .vd-calc-keys button:not([disabled]):active,
+    .vd-calc-keys button:not([disabled]).pressed,
+    .vd-calc-result.typing {
+        transform: none !important;
+    }
 }
 
 [data-animations="false"] .vd-calc,
 [data-animations="false"] .vd-calc * {
     animation: none !important;
     transition: none !important;
+}
+
+[data-animations="false"] .vd-calc-keys button:not([disabled]):hover,
+[data-animations="false"] .vd-calc-keys button:not([disabled]):active,
+[data-animations="false"] .vd-calc-keys button:not([disabled]).pressed,
+[data-animations="false"] .vd-calc-result.typing {
+    transform: none !important;
 }

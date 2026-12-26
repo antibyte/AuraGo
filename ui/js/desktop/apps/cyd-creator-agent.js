@@ -263,6 +263,14 @@
         }
 
         function planCard(job) {
+            if (job.phase === 'building' && job.build_id) {
+                return el('div', { class: 'cydc-plan' },
+                    el('p', { text: t('cyd_creator.step.simulation_review') + ' · ' + job.build_id }),
+                    el('div', { class: 'cydc-plan-actions' },
+                        P.ui.button({ label: t('cyd_creator.sim.publish'), kind: 'primary', dataset: { ccAgentAction: 'confirm' },
+                            attrs: { disabled: inst.readonly || state.confirming, onClick: () => confirmJob('') } }),
+                        P.ui.button({ label: t('cyd_creator.agent.cancel'), attrs: { onClick: cancelJob } })));
+            }
             const plan = job.plan || {};
             const libraries = (plan.libraries || []).map(id => {
                 const lib = ((inst.caps && inst.caps.libraries) || []).find(l => l.id === id);

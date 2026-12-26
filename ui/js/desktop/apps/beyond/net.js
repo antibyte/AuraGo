@@ -55,6 +55,9 @@
         stop: function (ctx, id) {
             return request(ctx, 'POST', 'run/' + encodeURIComponent(id) + '/stop', {});
         },
+        pause: function (ctx, id, paused) {
+            return request(ctx, 'POST', 'run/' + encodeURIComponent(id) + (paused ? '/pause' : '/resume'), {});
+        },
         addSteps: function (ctx, id, steps) {
             return request(ctx, 'POST', 'run/' + encodeURIComponent(id) + '/steps', { steps: steps });
         },

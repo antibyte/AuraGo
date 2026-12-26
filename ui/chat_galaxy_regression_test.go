@@ -15,11 +15,7 @@ func TestChatFrontend_GalaxyFrameStaysSymmetric(t *testing.T) {
 	t.Parallel()
 
 	css := readChatThemeSectionCSS(t, "chat-galaxy.css")
-	scriptContent, err := os.ReadFile(filepath.Join("js", "chat", "galaxy-interface.js"))
-	if err != nil {
-		t.Fatalf("read galaxy-interface.js: %v", err)
-	}
-	script := string(scriptContent)
+	script := readDesktopAssetText(t, "js/chat/rail-interface.js") + readDesktopAssetText(t, "js/chat/galaxy-interface.js")
 
 	for _, marker := range []string{
 		`--galaxy-gap: 16px;`,
@@ -52,22 +48,23 @@ func TestChatFrontend_GalaxyFrameStaysSymmetric(t *testing.T) {
 	}
 
 	for _, marker := range []string{
-		`own(element('aside', 'galaxy-status'), document.body)`,
+		`prefix: 'galaxy',`,
+		"own(element('aside', `${p}-status`), document.body)",
 		`for (const id of ['connectionPill', 'tokenCounter', 'budgetPill', 'creditsPill', 'debug-pill']) move(byId(id), status);`,
-		`own(element('div', 'galaxy-clock'), document.querySelector('.app-header'))`,
+		"own(element('div', `${p}-clock`), document.querySelector('.app-header'))",
 		`caption(byId('integrations-toggle-btn'), 'chat.integrations_title');`,
 		`caption(byId('session-toggle-btn'), 'chat.sessions_title');`,
 		`headerObserver.observe(byId('connectionPill'),`,
 		`if (logoIcon) own(mark(), logoIcon);`,
 		`card.append(mark());`,
-		`.galaxy-status [data-chat-icon]'`,
+		".${p}-status [data-chat-icon]`",
 	} {
 		if !strings.Contains(script, marker) {
-			t.Fatalf("js/chat/galaxy-interface.js missing frame marker %q", marker)
+			t.Fatalf("Galaxy interface missing frame marker %q", marker)
 		}
 	}
 	if strings.Contains(script, "galaxy-motto") {
-		t.Fatal("js/chat/galaxy-interface.js must not create the retired mottos")
+		t.Fatal("Galaxy interface must not create the retired mottos")
 	}
 
 	sceneContent, err := os.ReadFile(filepath.Join("js", "chat", "galaxy-scene.js"))

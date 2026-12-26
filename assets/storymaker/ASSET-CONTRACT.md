@@ -17,7 +17,9 @@ The mouth generator calibrates the closed lip line per character and bakes a 256
 - Motion packs contain rest transforms, fifteen authored poses (ten public poses plus gesture targets) and selected original clips. Nine gestures approach canonical arm targets and return to the base pose. Every frame resets transforms before sampling explicit scene time. Walking blends in/out; actual skinned sole vertices determine ground height.
 - Six speech morphs plus implicit rest cover seven mouth names. Ten expressions include implicit neutral; localized blink/brow/lip morphs supply other states. Speech samples a fixed 180 ms window of stored mouth shapes and eases to rest within 70 ms at speech boundaries; evaluation never accumulates frame history. Mouth topology cuts the face surface and joins textured lips to the cut, with a recessed oral cavity, teeth and tongue. Lower-face morphs rotate around a jaw hinge. No frame-dependent head translation or head replacement is permitted.
 - Three.js renders articulated models into transparent Pixi layers. View/facing rotates the model; existing pose/look controls still own perspective. No raw Three.js or new story field is exposed to code scenes.
-- Twelve day/night environments retain layered parallax and stage spots; eighty props retain old IDs. Labels, captions and bubbles remain measured runtime text.
+- Each animated prop has an atlas with a complete poster in cell zero, then one cell per independent layer. The prop JSON pairs rectangles with time-based transforms. The catalog marks these props with `animated:true`. Preserve the source and pixel hashes in `masters/motion/index.json`.
+- Catalog v2 accepts single-take effects. Only entries marked `loop:true` repeat. The 100 additions are local CC0 adaptations. `masters/motion/sounds/index.json` retains source links, authors, licenses, measurements and delivery hashes. See `motion/AGENTS.md` and README.md for regeneration.
+- Twelve day/night environments retain layered parallax and stage spots; 80 props retain their IDs alongside 100 animated props. Labels, captions and bubbles remain measured runtime text.
 
 ## Bounds and trust
 
@@ -32,7 +34,7 @@ The mouth generator calibrates the closed lip line per character and bakes a 256
 ## Production and verification
 
 1. node scripts/build-storymaker-models.mjs produces derivatives/motions/provenance offline; --check compares exact output.
-2. node scripts/build-storymaker-catalog.mjs packs models and image masters. npm run build:ui bundles local PixiJS 8.22.0, GSAP 3.15.1 and Three.js 0.186.1.
+2. node scripts/build-storymaker-catalog.mjs packs models, image masters and sound takes. npm run build:ui bundles the local PixiJS, GSAP and Three.js versions pinned in package.json.
 3. node scripts/test-storymaker-raster-browser.mjs --previews --canvas renders library thumbnails. Rebuild the catalog, then run --check. Commit sources, provenance and delivery together.
 4. npm run test:storymaker, asset tests and Go catalog checks cover compatibility, integrity, rigid skulls and seek parity.
 5. Browser --canvas / --webgl --loss cover three formats, code scenes, seeks/reloads and context recovery. --matrix --character char.hoodie --canvas covers poses/gestures/expressions/mouths in both facings; repeat for the other pets. --speech records mouth/blink sequences; --combinations checks composed arm gestures. Inspect native-size frames and movement; reports stay in ignored ui/reports/storymaker-raster.

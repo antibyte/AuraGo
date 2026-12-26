@@ -1,0 +1,60 @@
+{
+  "pinout": "mcp23s17",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "io": 16,
+        "power": 1,
+        "ground": 1,
+        "signal": 8,
+        "data": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "GPB0",
+          "type": "io",
+          "ref": "Microchip MCP23S17, Package Types"
+        },
+        {
+          "number": "2",
+          "name": "GPB1",
+          "type": "io",
+          "ref": "Microchip MCP23S17, Package Types"
+        },
+        {
+          "number": "14",
+          "name": "SO",
+          "type": "data",
+          "ref": "Microchip MCP23S17, Package Types"
+        },
+        {
+          "number": "27",
+          "name": "GPA6",
+          "type": "io",
+          "ref": "Microchip MCP23S17, Package Types"
+        },
+        {
+          "number": "28",
+          "name": "GPA7",
+          "type": "io",
+          "ref": "Microchip MCP23S17, Package Types"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "16-bit GPIO expander",
+          "ref": "Microchip MCP23S17, Package Types"
+        },
+        {
+          "param": "interface",
+          "text": "SPI",
+          "ref": "Microchip MCP23S17, Package Types"
+        }
+      ]
+    }
+  ]
+}

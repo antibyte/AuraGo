@@ -1272,7 +1272,7 @@ class FakeAudioContext {
   constructor() { this.currentTime = 0; this.destination = { name: 'destination' }; this.state = 'running'; }
   createGain() { return { gain: new FakeParam(), connect(target) { return target; }, disconnect() {} }; }
   createBufferSource() {
-    return { buffer: null, target: null, connect(target) { this.target = target; return target; }, disconnect() {}, start(when) { this.when = when; sources.push(this); }, stop() { this.stopped = true; } };
+    return { buffer: null, target: null, connect(target) { this.target = target; return target; }, disconnect() {}, start(when, offset) { this.when = when; this.offset = offset; sources.push(this); }, stop(when) { this.stopped = true; this.until = when; } };
   }
   createMediaElementSource(element) {
     const node = { element, target: null, connect(target) { node.target = target; return target; }, disconnect() {} };
@@ -1404,6 +1404,25 @@ const referenceDb = speechDb - 12 + 20 * Math.log10(0.5 / 0.25);
   eq(beds[0].emptied, false, 'the next source loads');
   audio.dispose();
   eq([beds[0].src, beds[0].emptied], ['', true], 'dispose lets the file go');
+
+  // Jump more than two seconds into a loop. The one-second decoded take resumes at the right phase.
+  const ambience = S.createAudio({ api, projectId: id });
+  catalog.byId['sfx.rain'] = { kind: 'sfx', loop: true, takes: [{ file: 'sfx/rain.wav', l50_lufs: -18 }] };
+  ambience.load({ fps: 30, frame_count: 600, narration: {}, catalog }, [
+    { kind: 'sfx', ref: 'sfx.rain', start_ms: 1000, end_ms: 13000, scene_id: 'storm', take: 0 }
+  ]);
+  const previous = sources.length;
+  ambience.play(225);
+  await flush();
+  const rain = sources[previous];
+  eq([rain.loop, rain.when, rain.offset, rain.until], [true, 0, 0.5, 5.5], 'loop offset and scene stop');
+  ambience.sync(225);
+  await flush();
+  eq(sources.length, previous + 1, 'one source per loop');
+  ambience.seek(390);
+  await flush();
+  eq([rain.until, sources.length], [undefined, previous + 1], 'seek to the cut stops the loop');
+  ambience.dispose();
 
   // A sound a little behind the clock plays at once, like a late narration piece. One further behind stays silent.
   const heard = sources.length;

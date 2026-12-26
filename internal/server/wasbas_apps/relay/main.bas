@@ -2,9 +2,10 @@
 Import jobs
 Dim connected As Boolean
 
-' <WasBas-Form 1545829c>
+' <WasBas-Form 15f17135>
 GuiAdd "Form", "Main", "Signal Relay", 0, 0, 544, 352
 GuiSet "Main", "Theme", "GlossyBlack"
+GuiSet "Main", "Icon", "share"
 GuiAdd "Shape", "Accent", "", 18, 17, 5, 21
 GuiSet "Accent", "Round", "1"
 GuiSet "Accent", "BackColor", "#f0b765"
@@ -17,9 +18,13 @@ GuiAdd "Label", "Notice", "Connect sends your text to the configured WSS echo se
 GuiAdd "TextBox", "Packet", "WASBAS / ping 01", 18, 83, 508, 34
 GuiSet "Packet", "ToolTip", "Public test message"
 GuiAdd "CommandButton", "Loopback", "Simulate", 18, 130, 127, 34
+GuiSet "Loopback", "Icon", "refresh"
 GuiAdd "CommandButton", "Connect", "Connect + send", 157, 130, 171, 34
+GuiSet "Connect", "Icon", "plug"
 GuiAdd "CommandButton", "Receive", "Read", 340, 130, 86, 34
+GuiSet "Receive", "Icon", "download"
 GuiAdd "CommandButton", "Disconnect", "Close", 438, 130, 88, 34
+GuiSet "Disconnect", "Icon", "close"
 GuiAdd "TextArea", "Trace", "", 18, 177, 508, 119
 GuiSet "Trace", "ReadOnly", "1"
 GuiAdd "Label", "Status", "", 18, 311, 508, 29

@@ -23,7 +23,7 @@ var guiIdentifier = regexp.MustCompile("^[A-Za-z][A-Za-z0-9_]{0,62}$")
 
 var guiKinds = func() map[string]string {
 	kinds := make(map[string]string)
-	for _, name := range strings.Fields("Form Label TextBox CommandButton CheckBox OptionButton ComboBox ListBox Frame PictureBox Image HScrollBar VScrollBar Slider SpinButton ProgressBar Timer Shape Line Canvas2D Canvas3D RichTextBox TreeView ListView DataGrid TabStrip ToolBar MenuBar StatusBar DatePicker TimePicker ColorPicker LinkLabel TextArea Chart Dialog FileTransfer") {
+	for _, name := range strings.Fields("Form Label TextBox CommandButton Icon CheckBox OptionButton ComboBox ListBox Frame PictureBox Image HScrollBar VScrollBar Slider SpinButton ProgressBar Timer Shape Line Canvas2D Canvas3D RichTextBox TreeView ListView DataGrid TabStrip ToolBar MenuBar StatusBar DatePicker TimePicker ColorPicker LinkLabel TextArea Chart Dialog FileTransfer") {
 		kinds[strings.ToLower(name)] = name
 	}
 	return kinds
@@ -35,6 +35,8 @@ func guiProperties(kind string) map[string]string {
 	switch kind {
 	case "Form":
 		p["theme"] = "VB6"
+	case "Icon":
+		p["icon"], p["clickable"] = "star", "1"
 	case "Label", "CommandButton", "CheckBox", "Frame", "Canvas2D", "Canvas3D", "StatusBar", "LinkLabel":
 	case "TextBox":
 		p["password"], p["readonly"] = "0", "0"
@@ -169,7 +171,7 @@ func (it *interp) guiCall(idx int, args []any) []any {
 		}
 		if p["kind"] == "Form" && k == "theme" {
 			value := strings.ToLower(text(2))
-			for _, name := range []string{"VB6", "AuraGoDark", "AuraGoLight", "iOS", "Futuristic", "GlossyBlack", "Glass"} {
+			for _, name := range []string{"VB6", "AuraGoDark", "AuraGoLight", "iOS", "Futuristic", "GlossyBlack", "Glass", "Ubuntu", "Amiga"} {
 				if strings.ToLower(name) == value {
 					p[k] = name
 					return resI32(0)
@@ -205,6 +207,12 @@ func (it *interp) guiCall(idx int, args []any) []any {
 				return result(values[i])
 			}
 			k = "caption"
+		}
+		if _, ok := p[k]; !ok && k == "iconcolor" {
+			switch p["kind"] {
+			case "Form", "Icon", "CommandButton", "Label", "LinkLabel", "CheckBox", "OptionButton", "Frame", "StatusBar", "Image", "PictureBox", "TabStrip", "ToolBar", "MenuBar", "TreeView":
+				return result("Color")
+			}
 		}
 		return result(p[k])
 	case host.IdxGuiEvent:

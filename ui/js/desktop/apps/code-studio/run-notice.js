@@ -3,7 +3,8 @@
     //   while the page is there    a notification of the desktop, when the run took a while and Code Studio is not in front
     //   after a reload, or when    one message in the window for everything that has ended meanwhile
     //   the workspace comes back
-    // A run that was stopped by hand is no news. For the other parts:
+    // A run that was stopped by hand is no news. A program that stops at the debugger is some as well: only file and line, never a
+    // value or the text of an error. For the other parts:
     //   setRunNotice(kind, fn)     fn(run) => { title, message, state } for the notification of runs of this kind, such as "12 passed",
     //                              or a promise of it. state: 'done', 'failed' or 'ended' where the exit code does not say it all
     //   runIsNews(id)              it has failed and nobody has looked at it: the red dot in the deck
@@ -83,25 +84,30 @@
     }
 
     function showRunEnd(run, own) {
-        const { context } = state;
         const how = own && own.state || viewOfRun(run).state;
         const name = runName(run);
         const title = own ? own.title : how === 'done' ? tr('codeStudio.runNoticeDone', '{{name}} is finished', { name })
             : how === 'failed' ? tr('codeStudio.runNoticeFailed', '{{name}} has failed', { name }) : tr('codeStudio.runNoticeEnded', '{{name}} is no longer running', { name });
+        raiseStudioNotice({ type: how === 'done' ? 'success' : how === 'failed' ? 'error' : 'warning', title, message: own ? own.message : runEndText(run), show: () => bringRunToFront(run.id) });
+    }
+
+    // A notification of the desktop that waits for somebody to come back. A click anywhere on it is show(). -> close()
+    function raiseStudioNotice({ type, title, message, show: act }) {
+        const { context } = state;
+        if (typeof context.notify !== 'function') return () => {};
         const hidden = document.hidden;
-        const show = bindInstance(state, () => bringRunToFront(run.id));
+        const show = bindInstance(state, act);
         const toast = context.notify({
-            appId: 'code-studio', type: how === 'done' ? 'success' : how === 'failed' ? 'error' : 'warning', title, message: own ? own.message : runEndText(run), duration: hidden ? RUN_NEWS_WAITS_MS : RUN_NEWS_STAYS_MS,
-            action: { label: tr('codeStudio.runLook', 'Show'), run: show }
+            appId: 'code-studio', type, title, message, duration: hidden ? RUN_NEWS_WAITS_MS : RUN_NEWS_STAYS_MS, action: { label: tr('codeStudio.runLook', 'Show'), run: show }
         });
-        if (!toast || !toast.isConnected) return;
+        if (!toast || !toast.isConnected) return () => {};
         const close = () => { const button = toast.querySelector('.vd-toast-close'); if (button) button.click(); };
         toast.addEventListener('click', event => {
             if (event.target.closest('button')) return;
             show();
             close();
         });
-        if (!hidden) return;
+        if (!hidden) return close;
         // It has waited for somebody to come back. Now it goes as any other.
         const back = () => {
             if (document.hidden) return;
@@ -110,6 +116,34 @@
             setTimeout(go, RUN_NEWS_STAYS_MS);
         };
         document.addEventListener('visibilitychange', back);
+        return close;
+    }
+
+    /* ---- A program that stops at the debugger ---- */
+
+    // Said when it is known where, and not for a step: whoever steps is looking at it. A stop that was seen is not said later.
+    on('debug-state', ({ program, change }) => {
+        if (!program || !['focus', 'resume', 'end'].includes(change)) return;
+        const { debugStopSaid: said } = state;
+        const stop = change === 'focus' && program.stopped && program.stopped.frame ? `${program.id} ${program.stops}` : '';
+        if (stop && said && said.stop === stop) return;
+        if (said && said.program === program.id) {
+            said.close(); // It has gone on, and nobody has to look any more.
+            state.debugStopSaid = null;
+        }
+        if (!stop) return;
+        const seen = program.stopped.reason === 'step' || studioIsSeen();
+        const close = seen ? () => {} : raiseStudioNotice({
+            type: program.stopped.reason === 'exception' ? 'error' : 'info', title: debugPausedWords(debugPlace(program.stopped.frame)), message: '', show: () => bringStopToFront(program.id)
+        });
+        state.debugStopSaid = { stop, program: program.id, close };
+    });
+
+    function bringStopToFront(id) {
+        if (typeof state.context.focusWindow === 'function') state.context.focusWindow(state.windowId);
+        chooseDebugProgram(id);
+        const { stopped } = debugProgram() || {};
+        if (stopped && stopped.frame) revealFrame(stopped.frame, { focus: true });
     }
 
     function bringRunToFront(id) {

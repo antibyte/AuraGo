@@ -167,7 +167,7 @@
 .cydc-app .cydc-icon { width: 16px; height: 16px; flex: none; }
 
 /* Icon art keeps device-pixel dimensions; only the chosen preview moves. */
-.cydc-app .cydc-icon-art { display: inline-block; position: relative; flex: none; overflow: hidden; vertical-align: middle; }
+.cydc-app .cydc-icon-art { display: inline-block; position: relative; flex: none; overflow: hidden; vertical-align: middle; container-type: size; }
 .cydc-app .cydc-icon-frame { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; mask-size: contain; mask-repeat: no-repeat; mask-position: center; pointer-events: none; }
 .cydc-app .cydc-icon-art.is-animated.motion-frames .cydc-icon-frame { animation: cydc-icon-frame 1s steps(1, end) infinite; animation-delay: var(--cc-delay); }
 .cydc-app .cydc-icon-art.is-animated.motion-pulse .cydc-icon-frame { animation: cydc-icon-pulse 1.6s steps(8, end) infinite; }

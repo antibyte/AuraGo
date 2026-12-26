@@ -36,7 +36,6 @@
         return fail(404, 'CYD_NOT_FOUND', message);
     }
 
-    const tokens = (bg, surface, text, accent) => ({ bg, surface, surface_alt: surface, text, text_muted: text, accent, on_accent: '#ffffff', success: '#2e9e5b', warning: '#d99a1e', danger: '#d64545', border: '#444444', focus: accent, border_width: 1, radius: 6 });
     const caps = {
         enabled: true,
         readonly: false,
@@ -48,17 +47,8 @@
             { id: 'esp32-2432s028r', label: 'CYD 2.8" (ESP32-2432S028R, micro-USB)', status: 'verified', chip: 'esp32', flash_mb: 4, psram: false, display: { driver: 'ILI9341', bus: 'spi', width: 320, height: 240, native_orientation: 'landscape' } },
             { id: 'esp32-3248s035c', label: 'CYD 3.5" (ESP32-3248S035C, kapazitiv)', status: 'community', chip: 'esp32', flash_mb: 4, psram: false, display: { driver: 'ST7796', bus: 'spi', width: 480, height: 320, native_orientation: 'landscape' } }
         ],
-        themes: [
-            { id: 'clear', font: 'montserrat', font_size: 16, button_style: 'filled', tokens: tokens('#f5f7fb', '#ffffff', '#1d2433', '#2f6fed') },
-            { id: 'night', font: 'montserrat', font_size: 16, button_style: 'filled', tokens: tokens('#0f1626', '#18233a', '#e6edf7', '#2ec5d3') },
-            { id: 'terminal', font: 'jetbrains_mono', font_size: 16, button_style: 'bracket', tokens: tokens('#050805', '#0b120b', '#5cff7a', '#5cff7a') },
-            { id: 'sandstorm', font: 'montserrat', font_size: 16, button_style: 'filled', tokens: tokens('#f3e5c8', '#fbf1dc', '#4a3422', '#c4643a') },
-            { id: 'dark_sun', font: 'montserrat', font_size: 16, button_style: 'outline', tokens: tokens('#0b0a0e', '#16141c', '#f4e7c5', '#f2b33d') },
-            { id: 'synthwave', font: 'montserrat', font_size: 16, button_style: 'filled', tokens: tokens('#1b0d2e', '#2a1446', '#f7e8ff', '#ff3fb4') },
-            { id: 'high_contrast', font: 'montserrat', font_size: 20, button_style: 'outline', tokens: tokens('#000000', '#000000', '#ffffff', '#ffe600') }
-        ],
-        // The designer's widget catalog (generated from internal/cydcreator, see
-        // TestCYDCreatorDesignerCapsFixtureMatchesCatalog) arrives before the first capabilities answer.
+        // Use the real theme and widget catalogs before answering capabilities.
+        themes: [],
         widgets: [],
         fonts: { families: ['montserrat', 'inter', 'jetbrains_mono'], sizes: [12, 14, 16, 20, 24, 28, 32, 40, 48] },
         symbols: ['ok', 'close', 'home', 'wifi'],
@@ -70,7 +60,7 @@
 
     const designerWidgets = previousFetch('/testdata/cyd_creator_designer_caps.json')
         .then(r => r.json())
-        .then(designer => { caps.widgets = designer.widgets; })
+        .then(({ widgets, themes, icon_offsets }) => Object.assign(caps, { widgets, themes, icon_offsets }))
         .catch(err => { if (Array.isArray(window.fixtureErrors)) window.fixtureErrors.push('cyd-creator-fixture: designer caps: ' + err.message); });
 
     const APP_MAIN = '#include <cyd.h>\n#include "../generated/ui.h"\n\nvoid app_setup() {\n}\n\nvoid app_loop() {\n}\n';

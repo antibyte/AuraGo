@@ -274,7 +274,7 @@
                 const cut = count === undefined ? null : { start: start || 0, count };
                 const paged = DAP_ADAPTERS.adapterInfo(adapter).pages;
                 const asked = paged ? { variablesReference: item.ref, filter, ...cut } : { variablesReference: item.ref };
-                return ask('variables', asked, { at: item.at, level: item.at.level, urgency: 3, more: { cut: paged ? null : cut } });
+                return ask('variables', asked, { at: item.at, level: item.at.level, urgency: 3, more: { cut: paged ? null : cut, level: item.at.level } });
             },
             evaluate(text, { context = 'repl', frame = focusFrame() } = {}) {
                 const typed = context === 'repl';

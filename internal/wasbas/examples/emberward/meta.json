@@ -1,0 +1,32 @@
+{
+  "id": "emberward",
+  "order": 64,
+  "tags": [
+    "game",
+    "graphics",
+    "effects",
+    "arcade"
+  ],
+  "title": {
+    "en": "Ember Ward",
+    "de": "Ember Ward"
+  },
+  "description": {
+    "de": "Verteidige den Kern in drei Wellen. Ziele mit der Maus und halte die Taste zum Feuern oder nutze die Pfeile und Z. Die Leertaste zündet die Nova. P pausiert.",
+    "en": "Defend the core for three waves. Aim and hold to shoot or use the arrows and Z. Space triggers a nova. P pauses.",
+    "cs": "Braň jádro ve třech vlnách. Zamiř a drž tlačítko pro střelbu nebo použij šipky a Z. Mezerník spustí novu. P hru pozastaví.",
+    "da": "Forsvar kernen i tre bølger. Sigt og hold knappen nede for at skyde eller brug piletasterne og Z. Mellemrum udløser en nova. P sætter på pause.",
+    "el": "Υπερασπίσου τον πυρήνα για τρία κύματα. Σημάδεψε και κράτησε πατημένο το κουμπί ή χρησιμοποίησε τα βέλη και το Z. Το διάστημα εξαπολύει έκρηξη νόβα. Παύση με P.",
+    "es": "Defiende el núcleo durante tres oleadas. Apunta y mantén pulsado para disparar o usa las flechas y Z. Espacio activa una nova. P pausa el juego.",
+    "fr": "Défends le noyau pendant trois vagues. Vise et maintiens le bouton pour tirer ou utilise les flèches et Z. Espace déclenche une nova. P met le jeu en pause.",
+    "hi": "तीन लहरों से केंद्र को बचाएँ। निशाना लगाकर बटन दबाए रखें या तीर और Z का उपयोग करें। स्पेस से नोवा चलाएँ। P से खेल रोकें।",
+    "it": "Difendi il nucleo per tre ondate. Mira e tieni premuto per sparare oppure usa le frecce e Z. Spazio scatena una nova. P mette in pausa.",
+    "ja": "3 波の攻撃からコアを守ろう。狙って長押しするか、矢印キーと Z で射撃。スペースでノヴァ、P で一時停止。",
+    "nl": "Verdedig de kern tegen drie golven. Richt en houd ingedrukt om te schieten of gebruik de pijltjes en Z. Spatie ontketent een nova. P pauzeert.",
+    "no": "Forsvar kjernen i tre bølger. Sikt og hold inne for å skyte eller bruk piltastene og Z. Mellomrom utløser en nova. P setter på pause.",
+    "pl": "Broń rdzenia przez trzy fale. Celuj i przytrzymaj przycisk, aby strzelać, lub użyj strzałek i Z. Spacja wyzwala wybuch nowej. P wstrzymuje grę.",
+    "pt": "Defende o núcleo durante três vagas. Aponta e mantém o botão premido para disparar ou usa as setas e Z. O espaço ativa uma nova. P pausa o jogo.",
+    "sv": "Försvara kärnan i tre vågor. Sikta och håll in för att skjuta eller använd piltangenterna och Z. Mellanslag utlöser en nova. P pausar.",
+    "zh": "守住核心，抵挡三波攻击。瞄准后按住射击，或使用方向键和 Z 键。空格键释放新星，P 键暂停。"
+  }
+}

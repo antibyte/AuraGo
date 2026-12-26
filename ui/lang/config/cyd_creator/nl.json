@@ -1,4 +1,6 @@
 {
+  "config.cyd_creator.simulator_disabled_label": "Simulator uitschakelen",
+  "config.cyd_creator.simulator_disabled_help": "Stopt simulaties en automatische opstarttests. Je kunt firmware blijven bouwen.",
   "config.cyd_creator.agent_title": "Agent",
   "config.cyd_creator.build_timeout_seconds_label": "Tijdslimiet voor een build (seconden)",
   "config.cyd_creator.build_title": "Buildcontainer",

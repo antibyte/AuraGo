@@ -23,7 +23,7 @@ for(const v of VENTS)assert.ok(Math.abs(v.x-districts[1].x)<bounds('compute-foun
 assert.equal(Z.ZONE.quayZ,CITY[3]);assert.ok(Z.GARDENS.length>=6&&Z.GARDENS.every(([x,z])=>Z.greenAt(x,z)===1),'every green place is wholly green');
 for(const l of LOBBIES)assert.ok(Z.ROOMS['lobby:'+l.id],'room for lobby '+l.id);
 for(const r of interiors)assert.ok(Z.ROOMS['pavilion:'+r.id],'room for pavilion '+r.id);
-assert.equal(Object.keys(Z.ROOMS).length,LOBBIES.length+interiors.length);assert.equal(Object.values(Z.ROOMS).filter(r=>r.open).length,1,'only the garden court is open');
+assert.equal(Object.keys(Z.ROOMS).length,LOBBIES.length+interiors.length+1,'and the phone booth');assert.equal(Object.values(Z.ROOMS).filter(r=>r.open).length,1,'only the garden court is open');
 
 const t0=performance.now(),w=(x,y,z,ox,oz)=>Z.zoneWeights(x,y,z,ox,oz,{}),first=w(0,2.4,0),build=performance.now()-t0;
 const KEYS=['harbour','canyon','green','plaza','height'],top=o=>KEYS.reduce((a,k)=>o[k]>o[a]?k:a,'harbour'),sum=o=>KEYS.reduce((s,k)=>s+o[k],0),fmt=o=>KEYS.map(k=>k+' '+o[k].toFixed(2)).join(', ');

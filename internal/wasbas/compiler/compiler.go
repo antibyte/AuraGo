@@ -28,8 +28,16 @@ import (
 )
 
 const (
-	// Deadline bounds one Check, IR or Build call (WB5006).
+	// Deadline bounds one Check, IR or Build call (WB5006) for sources of up to 128 KiB in
+	// total. Larger projects get 5 s more per further 64 KiB, up to MaxDeadline.
 	Deadline = 5 * time.Second
+
+	// MaxDeadline is the longest budget a large project gets.
+	MaxDeadline = 45 * time.Second
+
+	deadlineBaseSource = 128 << 10
+	deadlineStepSource = 64 << 10
+	deadlineStep       = 5 * time.Second
 
 	// MaxWasmBytes bounds the emitted module (WB5007).
 	MaxWasmBytes = 32 << 20
@@ -38,8 +46,30 @@ const (
 // wasmLimit is the module size limit Build enforces; tests lower it to reach WB5007.
 var wasmLimit = MaxWasmBytes
 
-// deadline is the budget of one Check, IR or Build call; tests lower it.
+// deadline is Deadline; a test that changes it sets the budget of every call, whatever the size.
 var deadline = Deadline
+
+// deadlineFor is the budget for a project with size bytes of source.
+func deadlineFor(size int) time.Duration {
+	over := max(0, size-deadlineBaseSource)
+	steps := (over + deadlineStepSource - 1) / deadlineStepSource
+	return min(MaxDeadline, Deadline+time.Duration(steps)*deadlineStep)
+}
+
+type budgetKey struct{}
+
+// withBudget bounds ctx by the budget of p and records it for deadlineDiag.
+func withBudget(ctx context.Context, p *project.Project) (context.Context, context.CancelFunc) {
+	d := deadline
+	if d == Deadline && p != nil {
+		size := 0
+		for _, f := range p.Files {
+			size += len(f.Text)
+		}
+		d = deadlineFor(size)
+	}
+	return context.WithTimeout(context.WithValue(ctx, budgetKey{}, d), d)
+}
 
 // Slots bounds concurrently running compile goroutines (Check, IR, Build) process-wide.
 // A slot is released only when the work function returns, not when the caller gives up.
@@ -95,14 +125,14 @@ type CheckResult struct {
 	Diagnostics []diag.Diagnostic
 }
 
-// Check runs sema.CheckProject under the deadline.
+// Check runs sema.CheckProject under the deadline of the project.
 func Check(ctx context.Context, p *project.Project) *CheckResult {
-	ctx, cancel := context.WithTimeout(ctx, deadline)
+	ctx, cancel := withBudget(ctx, p)
 	defer cancel()
 	res, ds := guarded(ctx, func() *sema.Result { return sema.CheckProjectContext(ctx, p) })
 	out := &CheckResult{FileSet: source.NewFileSet(), Diagnostics: ds}
 	if res != nil && stopped(res.Diags) {
-		out.Diagnostics = []diag.Diagnostic{deadlineDiag()}
+		out.Diagnostics = []diag.Diagnostic{deadlineDiag(ctx)}
 		res = nil
 	}
 	if res == nil {
@@ -151,7 +181,7 @@ func IR(ctx context.Context, p *project.Project, level ir.Level, profile ir.Prof
 // Release set for Release and the IDE-Run set for every other profile. At L2 it is the set of
 // the profile.
 func IRWith(ctx context.Context, p *project.Project, level ir.Level, profile ir.Profile, o Options) *IRResult {
-	ctx, cancel := context.WithTimeout(ctx, deadline)
+	ctx, cancel := withBudget(ctx, p)
 	defer cancel()
 	st, ds := guarded(ctx, func() *stages { return runStages(ctx, p, level, profile, o) })
 	out := &IRResult{FileSet: source.NewFileSet(), Diagnostics: ds}
@@ -189,7 +219,7 @@ func BuildWith(ctx context.Context, p *project.Project, profile ir.Profile, o Op
 	if profile == ir.ProfileNone {
 		profile = ir.ProfileIDERun
 	}
-	ctx, cancel := context.WithTimeout(ctx, deadline)
+	ctx, cancel := withBudget(ctx, p)
 	defer cancel()
 	b, ds := guarded(ctx, func() *BuildResult { return runBuild(ctx, p, profile, o) })
 	if b == nil {
@@ -216,7 +246,7 @@ func (s *stages) fail(d diag.Diagnostic) *stages {
 func runStages(ctx context.Context, p *project.Project, level ir.Level, profile ir.Profile, o Options) *stages {
 	res := sema.CheckProjectContext(ctx, p)
 	if stopped(res.Diags) {
-		return &stages{fs: res.FileSet, diags: []diag.Diagnostic{deadlineDiag()}}
+		return &stages{fs: res.FileSet, diags: []diag.Diagnostic{deadlineDiag(ctx)}}
 	}
 	st := &stages{fs: res.FileSet, diags: append([]diag.Diagnostic(nil), res.Diags...)}
 	if res.HasErrors() {
@@ -226,11 +256,11 @@ func runStages(ctx context.Context, p *project.Project, level ir.Level, profile 
 		return st.fail(internalDiag(fmt.Sprintf("unknown IR level %d", int(level))))
 	}
 	if ctx.Err() != nil {
-		return st.fail(deadlineDiag())
+		return st.fail(deadlineDiag(ctx))
 	}
 	m, lowerDiags := lower.ProgramWith(ctx, res, lower.Options{Packed: toggleOn(o.Packed)})
 	if stopped(lowerDiags) {
-		return st.fail(deadlineDiag())
+		return st.fail(deadlineDiag(ctx))
 	}
 	st.diags = append(st.diags, lowerDiags...)
 	if diag.HasErrors(lowerDiags) {
@@ -249,11 +279,11 @@ func runStages(ctx context.Context, p *project.Project, level ir.Level, profile 
 	}
 	if level == ir.L1 || profile != ir.ProfileDebug {
 		if ctx.Err() != nil {
-			return st.fail(deadlineDiag())
+			return st.fail(deadlineDiag(ctx))
 		}
 		if err := opt.RunContext(ctx, m, passSet(level, profile, o)); err != nil {
 			if isContextErr(err) {
-				return st.fail(deadlineDiag())
+				return st.fail(deadlineDiag(ctx))
 			}
 			pass, detail, ok := strings.Cut(err.Error(), ": ")
 			if !ok {
@@ -267,11 +297,11 @@ func runStages(ctx context.Context, p *project.Project, level ir.Level, profile 
 		return st
 	}
 	if ctx.Err() != nil {
-		return st.fail(deadlineDiag())
+		return st.fail(deadlineDiag(ctx))
 	}
 	if err := resume.LowerContext(ctx, m, resume.Options{Profile: profile, Thin: toggleOn(o.FuelThin), Loops: toggleOn(o.ResumeLoops)}); err != nil {
 		if isContextErr(err) {
-			return st.fail(deadlineDiag())
+			return st.fail(deadlineDiag(ctx))
 		}
 		return st.fail(verifyDiag("resume", err.Error()))
 	}
@@ -309,7 +339,7 @@ func runBuild(ctx context.Context, p *project.Project, profile ir.Profile, o Opt
 		return out
 	}
 	if ctx.Err() != nil {
-		return fail(deadlineDiag())
+		return fail(deadlineDiag(ctx))
 	}
 	emitted, err := codegen.EmitContext(ctx, st.mod, codegen.Options{
 		Profile: profile, NameSection: profile != ir.ProfileRelease, Peephole: toggleOn(o.Peephole),
@@ -317,7 +347,7 @@ func runBuild(ctx context.Context, p *project.Project, profile ir.Profile, o Opt
 	})
 	if err != nil {
 		if isContextErr(err) {
-			return fail(deadlineDiag())
+			return fail(deadlineDiag(ctx))
 		}
 		return fail(internalDiag("codegen: " + err.Error()))
 	}
@@ -325,7 +355,7 @@ func runBuild(ctx context.Context, p *project.Project, profile ir.Profile, o Opt
 		return fail(internalDiag("codegen returned no output"))
 	}
 	if ctx.Err() != nil {
-		return fail(deadlineDiag())
+		return fail(deadlineDiag(ctx))
 	}
 	if err := wasm.Validate(emitted.Wasm); err != nil {
 		return fail(validateDiag(err.Error()))
@@ -364,14 +394,14 @@ type outcome[T any] struct {
 func guarded[T any](ctx context.Context, fn func() T) (T, []diag.Diagnostic) {
 	var zero T
 	if ctx.Err() != nil {
-		return zero, []diag.Diagnostic{deadlineDiag()}
+		return zero, []diag.Diagnostic{deadlineDiag(ctx)}
 	}
 	if !acquireSlot(ctx) {
 		return zero, []diag.Diagnostic{busyDiag()}
 	}
 	if ctx.Err() != nil {
 		releaseSlot()
-		return zero, []diag.Diagnostic{deadlineDiag()}
+		return zero, []diag.Diagnostic{deadlineDiag(ctx)}
 	}
 	ch := make(chan outcome[T], 1)
 	go func() {
@@ -392,12 +422,17 @@ func guarded[T any](ctx context.Context, fn func() T) (T, []diag.Diagnostic) {
 		}
 		return o.val, nil
 	case <-ctx.Done():
-		return zero, []diag.Diagnostic{deadlineDiag()}
+		return zero, []diag.Diagnostic{deadlineDiag(ctx)}
 	}
 }
 
-func deadlineDiag() diag.Diagnostic {
-	return diag.New("WB5006", source.Span{}, "limit", strconv.FormatInt(deadline.Milliseconds(), 10))
+// deadlineDiag is WB5006 with the budget of the call ctx belongs to.
+func deadlineDiag(ctx context.Context) diag.Diagnostic {
+	d, ok := ctx.Value(budgetKey{}).(time.Duration)
+	if !ok {
+		d = deadline
+	}
+	return diag.New("WB5006", source.Span{}, "limit", strconv.FormatInt(d.Milliseconds(), 10))
 }
 
 func busyDiag() diag.Diagnostic {

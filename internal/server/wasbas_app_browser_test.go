@@ -313,6 +313,66 @@ func TestWasBasAppBrowser(t *testing.T) {
 	}
 }
 
+// The preview is isolated from the project runner. Exercise both dimensions in
+// one dialog and insert the generated command through the real CodeMirror API.
+func wbnbEffects(t *testing.T, page *rod.Page) {
+	t.Helper()
+	click := func(selector string) { t.Helper(); wbnbClick(t, page, "effect "+selector, selector) }
+	click(".wb-tabs-row [data-wb=insert-effect]")
+	waitPreview := func() {
+		t.Helper()
+		wbnbWait(t, page, "effect preview", `()=>document.querySelectorAll('.wb-fx-list button').length===30 &&
+			document.querySelector('.wb-fx [role=status]')?.hidden && document.querySelectorAll('.wb-fx iframe').length===1`)
+	}
+	waitPreview()
+	click(".wb-fx-list [data-index='5']")
+	page.MustEval(`() => {
+		const range = document.querySelector('.wb-fx [data-param="4"] input[type=range]');
+		range.value = 128;
+		range.dispatchEvent(new Event('input'));
+	}`)
+	wbnbWait(t, page, "2D parameters", `()=>document.querySelector('.wb-fx code').textContent.startsWith('Effect2D "spellcast", 320, 180, 128, ')`)
+	if dir := os.Getenv("WASBAS_FX_CAPTURE"); dir != "" {
+		time.Sleep(time.Second)
+		page.MustScreenshot(filepath.Join(dir, "editor-2d.png"))
+	}
+	click(".wb-fx [data-action='3d']")
+	waitPreview()
+	click(".wb-fx-list [data-index='22']")
+	page.MustEval(`() => {
+		const fx = document.querySelector('.wb-fx');
+		const set = (selector, value) => {
+			const el = fx.querySelector(selector);
+			el.value = value;
+			el.dispatchEvent(new Event('input'));
+		};
+		set('[data-param="3"] [type=range]', '0.25');
+		set('[data-param="5"] [type=range]', '0.37');
+		set('[type=color]', '#49ccff');
+	}`)
+	if dir := os.Getenv("WASBAS_FX_CAPTURE"); dir != "" {
+		time.Sleep(time.Second)
+		page.MustScreenshot(filepath.Join(dir, "editor-3d.png"))
+	}
+	page.MustSetViewport(390, 844, 1, false)
+	wbnbWait(t, page, "effect selector does not cover 3D on mobile", `() => {
+		const r = sel => document.querySelector('.wb-fx ' + sel).getBoundingClientRect();
+		return r('select').width > 80 && r('[data-action="3d"]').right <= r('select').left &&
+			r('[data-action=insert]').bottom <= innerHeight && r('iframe').height > 90;
+	}`)
+	if dir := os.Getenv("WASBAS_FX_CAPTURE"); dir != "" {
+		page.MustScreenshot(filepath.Join(dir, "editor-portrait.png"))
+	}
+	page.MustSetViewport(1280, 900, 1, false)
+	wbnbWait(t, page, "3D preview remains active", `()=>document.querySelector('.wb-fx [role=status]').hidden && document.querySelector('.wb-app').dataset.runState==='idle'`)
+	click(".wb-fx [data-action=insert]")
+	wbnbWait(t, page, "effect inserted", `()=>!document.querySelector('.wb-fx') &&
+		document.querySelector('.wb-app .cm-content').textContent.includes('Effect3D "reactor", 0, 0, 0.25, 1, 0.37, &H49CCFF, 1, 1, 0, 1, 1')`)
+	click(".wb-tabs-row [data-wb=insert-effect]")
+	click(".wb-fx [data-action=close]")
+	wbnbWait(t, page, "effect dismissed", `()=>!document.querySelector('.wb-fx') && document.querySelectorAll('.wb-app .wb-runner-frame').length===1`)
+}
+
 // TestWasBasProjectLibraryBrowser covers previews and folder actions against the real Desktop handlers.
 func TestWasBasProjectLibraryBrowser(t *testing.T) {
 	if os.Getenv("AURAGO_RUN_BROWSER_SMOKE") != "1" {
@@ -322,7 +382,7 @@ func TestWasBasProjectLibraryBrowser(t *testing.T) {
 	configureDesktopAppsHandlerTest(t, s)
 	s.Logger = slog.Default()
 	s.Cfg.Auth.Enabled = false
-	page := wbnbPage(t, s)
+	page := wbnbPageWith(t, s, wbgfxSwiftShader)
 	page.MustEval(`()=>auditTest.openApp('wasbas')`)
 	click := func(selector string) {
 		t.Helper()
@@ -334,7 +394,10 @@ func TestWasBasProjectLibraryBrowser(t *testing.T) {
 		page.MustEval(`name=>{document.querySelector('.vd-modal-input').value=name}`, name)
 		click(".vd-modal [type=submit]")
 	}
-	wbnbWait(t, page, "grouped examples", `()=>document.querySelectorAll('.wb-groups details:not([data-group=apps]) [data-id]').length===60 &&
+	wbnbWait(t, page, "grouped examples", `()=>document.querySelectorAll('.wb-groups details:not([data-group=apps]) [data-id]').length===65 &&
+		document.querySelectorAll('.wb-groups [data-group=games] :is([data-id=emberward],[data-id=riftrush])').length===2 &&
+		document.querySelectorAll('.wb-groups [data-group=graphics] [data-id=lightworks]').length===1 &&
+		document.querySelectorAll('.wb-groups [data-group=world] [data-id=aether]').length===1 &&
 		document.querySelectorAll('.wb-groups [data-group=graphics] [data-id=c64]').length===1 &&
 		document.querySelectorAll('.wb-groups [data-group=graphics] [data-id=zxspectrum]').length===1 &&
 		document.querySelectorAll('.wb-groups [data-group=graphics] [data-id=pico8]').length===1 &&
@@ -356,13 +419,20 @@ func TestWasBasProjectLibraryBrowser(t *testing.T) {
 	}`)
 	wbnbWait(t, page, "clear restores groups", `()=>document.querySelectorAll('.wb-groups details[open]').length===1 &&
 		document.querySelectorAll('.wb-groups details[hidden]').length===0`)
-	for _, id := range []string{"orbitlab", "stepgrid", "wavescope"} {
+	for _, id := range []string{"lightworks", "aether", "emberward", "riftrush", "orbitlab", "stepgrid", "wavescope"} {
 		click(".wb-groups [data-id=" + id + "]")
+		// Graphics examples open in the editor. Only form previews auto-run.
+		if id == "lightworks" || id == "aether" || id == "emberward" || id == "riftrush" {
+			wbnbWait(t, page, id+" opens", `()=>document.querySelector('.wb-app').dataset.example===`+wbnbJS(id))
+			click(wbnbWin + ` [data-wb="run"]`)
+		}
 		wbnbWait(t, page, id+" runs from memory", `()=>{const el=document.querySelector('.wb-app');return el.dataset.example==='`+id+`' &&
 			el.dataset.runState==='running' && !el.dataset.project && !document.querySelector('.wb-project-row')}`)
 		click(".wb-toolbar [data-wb=stop]")
 		wbnbWait(t, page, "stop", `()=>document.querySelector('.wb-app').dataset.runState==='idle'`)
 	}
+	wbnbSetText(t, page, "effect insertion target", "Screen 640, 360\n")
+	wbnbEffects(t, page)
 	wbnbSetText(t, page, "edit preview", "Print 4711\n")
 	page.MustEval(`() => {
 		const root = document.querySelector('.wb-app');

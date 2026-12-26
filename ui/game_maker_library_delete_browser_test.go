@@ -97,7 +97,7 @@ func newGameMakerDeleteFixture(t *testing.T, allowDelete bool) (*httptest.Server
 			"allow_delete":   allowDelete,
 			"skills_ready":   true,
 			"phaser_version": "4.3.0",
-			"three_version":  "0.187.0",
+			"three_version":  "0.188.0",
 		})
 	})
 	mux.HandleFunc("/api/game-maker/projects", func(w http.ResponseWriter, _ *http.Request) {

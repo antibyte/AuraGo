@@ -513,7 +513,8 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
   afterwards. `gitApi()` in `api.js` adds `repo` to every Git request; no part writes it by itself. From two repositories on the
   view head shows a picker. The active repository owns the tree marks, the branch in the status bar and the commit draft. It follows
   a file that the user opens or brings to the front (`followGitRepository`), never one that comes to the front after an action, and it
-  stays while something runs, waits or was just done there. A list of repositories that could not be read is an error with "Try again",
+  stays while something runs, waits or was just done there. When the repository of the file in front is found late, as after
+  creating a project, the view turns to it then. A list of repositories that could not be read is an error with "Try again",
   never "no repository". It is read again after a program has ended, a clone, a new project, and when a listing shows a new `.git`.
 - Merge, rebase, cherry-pick, revert, commit and undo send the `branch` and `head` of the question; the server refuses others with 409
   `git_branch_changed` or `git_head_changed`. The commits still to come of a chain (`review.course`) are for the branch they were begun on.

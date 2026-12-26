@@ -348,11 +348,26 @@
             }
             const drawBulletWakes = !ctx.settings.reducedMotion && ctx.settings.particles !== 'low';
             for (const bullet of G.ebul) {
-                const kind = bullet.kind === 'mine' ? 'mine' : bullet.kind === 'crystal' ? 'crystal' : bullet.kind === 'gravity' ? 'gravity' : bullet.kind === 'plasma' ? 'plasma' : 'ion';
-                if (drawBulletWakes) {
+                const kind = bullet.kind === 'mine' ? 'mine' : bullet.kind === 'crystal' ? 'crystal' : (bullet.kind === 'gravity' || bullet.kind === 'orb') ? 'gravity' : (bullet.kind === 'plasma' || bullet.kind === 'boomerang') ? 'plasma' : 'ion';
+                if (bullet.kind === 'orb') {
+                    const splitDur = Math.max(1, bullet.splitDur || 760);
+                    const frac = 1 - Math.min(1, (bullet.t || 0) / splitDur);
+                    ring(bullet.x, bullet.y, ctx.settings.reducedMotion ? 11 : 6 + frac * 9, '#ee88ff', 0.45 + (1 - frac) * 0.4);
+                } else if (drawBulletWakes) {
                     if (bullet.kind === 'mine' && bullet.fuse !== undefined && bullet.fuse < 1000) {
                         const urgency = 1 - Math.max(0, bullet.fuse) / 1000;
                         ring(bullet.x, bullet.y, 8 + urgency * 7, '#ff66cc', 0.25 + urgency * 0.35);
+                    } else if (bullet.kind === 'boomerang' && (bullet.vx || bullet.vy)) {
+                        const ang = Math.atan2(bullet.vy || ctx.EB_SPEED, bullet.vx || 0);
+                        c.save();
+                        c.globalCompositeOperation = 'lighter';
+                        c.globalAlpha = 0.65;
+                        c.strokeStyle = '#ffbb55';
+                        c.lineWidth = 2;
+                        c.beginPath();
+                        c.arc(bullet.x, bullet.y, 8, ang - 0.9, ang + 0.9);
+                        c.stroke();
+                        c.restore();
                     } else if (bullet.vx || bullet.vy) {
                         const bvx = bullet.vx || 0, bvy = bullet.vy || ctx.EB_SPEED;
                         const bLen = Math.hypot(bvx, bvy) || 1;

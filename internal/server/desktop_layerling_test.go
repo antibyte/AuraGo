@@ -10,7 +10,51 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+	"testing/fstest"
 )
+
+func TestLayerlingSourceDownload(t *testing.T) {
+	s := newDesktopFilesystemTestServer(t)
+	s.Cfg.VirtualDesktop.Layerling.Enabled = false
+	mux := http.NewServeMux()
+	h := registerLayerlingRoutes(mux, s)
+	files := fstest.MapFS{
+		"source-1.bin": {Data: []byte("first")},
+		"source-2.bin": {Data: []byte("last")},
+	}
+	h.assets = files
+	for _, tc := range []struct {
+		method, span, want string
+		status             int
+	}{
+		{"GET", "", "firstlast", http.StatusOK},
+		{"HEAD", "", "", http.StatusOK},
+		{"GET", "bytes=3-6", "stla", http.StatusPartialContent},
+		{"GET", "bytes=-4", "last", http.StatusPartialContent},
+	} {
+		r := httptest.NewRequest(tc.method, layerlingBase+"ui/source.zip", nil)
+		r.Header.Set("Range", tc.span)
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, r)
+		if w.Code != tc.status || w.Body.String() != tc.want || w.Header().Get("Content-Type") != "application/zip" {
+			t.Errorf("%s %q: %d %q %v", tc.method, tc.span, w.Code, w.Body.String(), w.Header())
+		}
+	}
+	s.Cfg.VirtualDesktop.Layerling.Enabled = true
+	for _, name := range []string{"source-1.bin", "source-2.bin"} {
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, httptest.NewRequest("GET", layerlingBase+"ui/"+name, nil))
+		if w.Code != http.StatusNotFound {
+			t.Errorf("direct request for %s returned %d", name, w.Code)
+		}
+	}
+	delete(files, "source-2.bin")
+	w := httptest.NewRecorder()
+	mux.ServeHTTP(w, httptest.NewRequest("GET", layerlingBase+"ui/source.zip", nil))
+	if w.Code != http.StatusNotFound {
+		t.Fatalf("incomplete archive returned %d", w.Code)
+	}
+}
 
 func TestLayerlingFilesAndPolicy(t *testing.T) {
 	s := newDesktopFilesystemTestServer(t)

@@ -27,6 +27,7 @@ type SQLiteMemory struct {
 	sessionWriteMu    sync.Mutex
 	sessionResolveMu  sync.Mutex // serialises session resolvers; lock after sessionWriteMu
 	sessionRuntimeMu  sync.Mutex
+	sessionCounts     map[string]*SessionTokenCounts
 	sessionRuns       map[string]map[uint64]context.CancelFunc
 	closingSessions   map[string]int
 	nextSessionRun    uint64

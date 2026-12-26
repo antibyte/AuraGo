@@ -1,0 +1,501 @@
+<!doctype html>
+<html lang="uk">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Підготовка до 3D-друку - Посібник користувача layerling</title>
+    <meta name="description" content="Як вибрати власний принтер, отримати попередження, коли щось не вміщується, і правильно покласти деталь.">
+    <link rel="canonical" href="https://layerling.com/posibnyk/printing.html">
+    <link rel="alternate" hreflang="en" href="https://layerling.com/guide/printing.html">
+    <link rel="alternate" hreflang="ms" href="https://layerling.com/guide-ms/printing.html">
+    <link rel="alternate" hreflang="cs" href="https://layerling.com/prirucka/printing.html">
+    <link rel="alternate" hreflang="da" href="https://layerling.com/vejledning/printing.html">
+    <link rel="alternate" hreflang="de" href="https://layerling.com/anleitung/drucken.html">
+    <link rel="alternate" hreflang="es-ES" href="https://layerling.com/guia-es/printing.html">
+    <link rel="alternate" hreflang="fr" href="https://layerling.com/guide-fr/printing.html">
+    <link rel="alternate" hreflang="it" href="https://layerling.com/it/printing.html">
+    <link rel="alternate" hreflang="hu" href="https://layerling.com/utmutato/printing.html">
+    <link rel="alternate" hreflang="nl" href="https://layerling.com/handleiding/printen.html">
+    <link rel="alternate" hreflang="nb" href="https://layerling.com/veiledning/printing.html">
+    <link rel="alternate" hreflang="pl" href="https://layerling.com/instrukcja/printing.html">
+    <link rel="alternate" hreflang="pt-PT" href="https://layerling.com/guia-pt-pt/printing.html">
+    <link rel="alternate" hreflang="pt-BR" href="https://layerling.com/guia/printing.html">
+    <link rel="alternate" hreflang="ro" href="https://layerling.com/ghid/printing.html">
+    <link rel="alternate" hreflang="sl" href="https://layerling.com/navodila/tiskanje.html">
+    <link rel="alternate" hreflang="fi" href="https://layerling.com/opas/printing.html">
+    <link rel="alternate" hreflang="sv" href="https://layerling.com/handbok/printing.html">
+    <link rel="alternate" hreflang="tr" href="https://layerling.com/kilavuz/printing.html">
+    <link rel="alternate" hreflang="ru" href="https://layerling.com/ru/printing.html">
+    <link rel="alternate" hreflang="uk" href="https://layerling.com/posibnyk/printing.html">
+    <link rel="alternate" hreflang="he" href="https://layerling.com/madrich/printing.html">
+    <link rel="alternate" hreflang="ar" href="https://layerling.com/dalil/printing.html">
+    <link rel="alternate" hreflang="th" href="https://layerling.com/guide-th/printing.html">
+    <link rel="alternate" hreflang="ko" href="https://layerling.com/guide-ko/printing.html">
+    <link rel="alternate" hreflang="ja" href="https://layerling.com/guide-ja/printing.html">
+    <link rel="alternate" hreflang="zh-CN" href="https://layerling.com/zh-cn/printing.html">
+    <link rel="alternate" hreflang="zh-TW" href="https://layerling.com/zh-tw/printing.html">
+    <link rel="alternate" hreflang="x-default" href="https://layerling.com/guide/printing.html">
+    <meta property="og:title" content="Підготовка до 3D-друку - Посібник користувача layerling">
+    <meta property="og:description" content="Як вибрати власний принтер, отримати попередження, коли щось не вміщується, і правильно покласти деталь.">
+    <meta property="og:image" content="https://layerling.com/assets/layerling/layerling-social.png">
+    <link rel="icon" href="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg">
+    <script>try{var t=localStorage.getItem("layerling.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;else if(t==="graphite"){document.documentElement.dataset.theme="dark";document.documentElement.dataset.palette="graphite"}else if(t==="silver"){document.documentElement.dataset.theme="light";document.documentElement.dataset.palette="silver"}}catch(e){}</script>
+    <style>
+:root {
+  color-scheme: light;
+  --ground: #fbf8f0; --card: #ffffff; --ink: #231a11; --muted: #7a6650; --edge: #ede4d4;
+  --accent: #ad6206; --accent-ink: #ffffff; --tint: #f6ecd9; --code: #f3ece0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+    --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+  --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+}
+/* Graphite is the dark theme with the warm browns turned grey (the program's own Graphite, see scripts/generate-graphite-theme.mjs); the orange accent stays. */
+:root[data-theme="dark"][data-palette="graphite"] {
+  --ground: #1a1a1a; --card: #202020; --ink: #e7e7e7; --muted: #8d8d8d; --edge: #303030;
+  --accent-ink: #191919; --tint: #262626; --code: #272727;
+}
+/* Silver is the light theme with the warm beige/sepia turned neutral grey; the orange accent stays. */
+:root[data-theme="light"][data-palette="silver"] {
+  --ground: #f5f5f5; --card: #ffffff; --ink: #242424; --muted: #5a5a5a; --edge: #dcdcdc;
+  --accent-ink: #ffffff; --tint: #ededed; --code: #efefef;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 76px; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.7 "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+a { color: var(--accent); }
+.bar { position: sticky; top: 0; z-index: 5; background: var(--ground); border-bottom: 1px solid var(--edge); }
+.bar-inner { max-width: 1100px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 14px; }
+.brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; margin-right: auto; }
+.brand img { width: 34px; height: 34px; }
+.brand b { font-size: 19px; letter-spacing: -0.03em; }
+.brand-text { display: flex; align-items: baseline; gap: 10px; }
+.brand-note { color: var(--muted); font-size: 13px; font-weight: 600; }
+.guide-search { position: relative; flex: 0 1 280px; min-width: 0; margin: 0; }
+.guide-search input { width: 100%; padding: 7px 12px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; }
+.guide-search input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.guide-results { position: absolute; left: 0; right: 0; top: calc(100% + 6px); max-height: min(70vh, 460px); overflow-y: auto; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); z-index: 7; }
+.guide-results[hidden] { display: none; }
+.guide-results a { display: block; padding: 8px 12px; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--edge); }
+.guide-results a:last-child { border-bottom: 0; }
+.guide-results a:hover, .guide-results a:focus-visible { background: var(--tint); outline: none; }
+.guide-results b { display: block; font-size: 14px; }
+.guide-results span { display: block; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.guide-results mark { background: transparent; color: var(--accent); font-weight: 800; }
+.guide-results p { margin: 0; padding: 10px 12px; color: var(--muted); font-size: 14px; }
+mark.guide-hit { background: #ffd54a; color: #231a11; border-radius: 2px; padding: 0 1px; cursor: pointer; }
+.editor-elsewhere { max-width: 1100px; margin: 0 auto; padding: 0 16px 10px; color: var(--muted); font-size: 14px; text-align: right; }
+.editor-elsewhere[hidden] { display: none; }
+.bar a.button { padding: 7px 14px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 14px; text-decoration: none; }
+.bar .lang-menu { position: relative; font-size: 14px; font-weight: 600; }
+.bar .lang-menu summary { color: var(--muted); cursor: pointer; list-style: none; }
+.bar .lang-menu summary::-webkit-details-marker { display: none; }
+.bar .lang-menu summary::after { content: " \25BE"; font-size: 11px; }
+.bar .lang-menu ul { position: absolute; right: 0; margin: 8px 0 0; padding: 4px; list-style: none; min-width: 9em; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); }
+.bar .lang-menu a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; }
+.bar .lang-menu a:hover { background: var(--tint); }
+.bar .lang-menu a[aria-current] { font-weight: 800; }
+.not-translated { margin: 0 0 20px; padding: 10px 14px; border-radius: 8px; background: var(--tint); color: var(--ink); font-size: 15px; }
+.shell { max-width: 1100px; margin: 0 auto; padding: 24px 16px 72px; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 40px; align-items: start; }
+nav.chapters { position: sticky; top: 76px; font-size: 14px; }
+nav.chapters h2 { margin: 0 0 8px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+nav.chapters ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+nav.chapters a { display: block; padding: 5px 10px; border-radius: 7px; color: var(--ink); text-decoration: none; line-height: 1.35; }
+nav.chapters a:hover { background: var(--tint); }
+nav.chapters a[aria-current="page"] { background: var(--tint); color: var(--accent); font-weight: 700; }
+main { min-width: 0; max-width: 760px; }
+h1 { margin: 0 0 8px; font-size: 34px; line-height: 1.15; letter-spacing: -0.025em; text-wrap: balance; }
+h2 { margin: 40px 0 8px; font-size: 23px; letter-spacing: -0.015em; text-wrap: balance; }
+h3 { margin: 26px 0 6px; font-size: 17px; }
+.lead { color: var(--muted); font-size: 18px; margin: 0 0 20px; }
+p, ul, ol { margin: 0 0 14px; }
+li { margin-bottom: 4px; }
+strong.ui { font-weight: 700; }
+kbd { padding: 1px 6px; border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 5px; background: var(--card); font: 600 0.86em/1.5 ui-monospace, Consolas, monospace; }
+code { padding: 1px 5px; border-radius: 5px; background: var(--code); font: 0.9em ui-monospace, Consolas, monospace; }
+pre { overflow-x: auto; padding: 14px 16px; border-radius: 8px; background: var(--code); direction: ltr; text-align: left; }
+pre code { padding: 0; background: none; }
+figure { margin: 22px 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); }
+figcaption { margin-top: 6px; color: var(--muted); font-size: 13.5px; }
+aside.tip { margin: 18px 0; padding: 12px 16px; border-radius: 8px; background: var(--tint); border: 1px solid var(--edge); }
+aside.tip > :last-child { margin-bottom: 0; }
+/* A card: one tool, one step to a line (#1322). The picture sits on a light tile in every theme, as the
+   toolbar button shows it; the steps line up under the tool's name. */
+.tool-card { margin: 12px 0; padding: 12px 16px 10px; border: 1px solid var(--edge); border-radius: 12px; background: var(--card); }
+.card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.card-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #ffffff; border: 1px solid var(--edge); }
+.card-icon img { width: 30px; height: 30px; object-fit: contain; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .card-icon { background: #ece4d6; border-color: transparent; } }
+:root[data-theme="dark"] .card-icon { background: #ece4d6; border-color: transparent; }
+:root[data-theme="dark"][data-palette="graphite"] .card-icon { background: #e4e4e4; }
+.card-title { font-size: 17px; font-weight: 700; line-height: 1.35; }
+.card-keys { margin-inline-start: auto; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.card-steps { list-style: none; margin: 0; padding: 0; }
+.tool-card:not(.no-icon) .card-steps { padding-inline-start: 52px; }
+.card-steps li { position: relative; margin: 0; padding: 3px 0; padding-inline-start: 20px; }
+.card-steps li.step::before { content: ""; position: absolute; inset-inline-start: 5px; top: 0.82em; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: 0.6; }
+.card-steps li.result::before { content: "\2192"; position: absolute; inset-inline-start: 0; top: 3px; color: var(--accent); font-weight: 700; }
+[dir="rtl"] .card-steps li.result::before { content: "\2190"; }
+.card-steps li.result { color: var(--accent); }
+.card-steps li.result a { text-decoration: underline; }
+.card-steps li.tip { margin: 6px 0 4px; padding: 7px 12px; border-radius: 8px; background: var(--tint); font-size: 15px; }
+@media (max-width: 560px) { .tool-card:not(.no-icon) .card-steps { padding-inline-start: 0; } }
+.table-scroll { overflow-x: auto; margin: 0 0 16px; }
+table { border-collapse: collapse; font-size: 15px; min-width: 100%; }
+table.keys { table-layout: fixed; }
+table.keys td:first-child { width: 42%; }
+th, td { padding: 7px 12px; border-bottom: 1px solid var(--edge); text-align: start; vertical-align: top; }
+th { color: var(--muted); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+/* Where a link from the program lands, the section is outlined from its heading to its end. */
+.guide-part:has(> :is(h2, h3):is(:target, :has(.heading-alias:target))) { outline: 3px solid var(--accent); outline-offset: 10px; border-radius: 6px; }
+:is(h2, h3):is(:target, :has(.heading-alias:target)), .heading-alias:target { scroll-margin-top: 24px; }
+.toc { margin: 0 0 24px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); font-size: 14.5px; }
+.toc b { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+.toc ul { margin: 0; padding-inline-start: 18px; }
+.toc-deep > ul > li { margin-top: 8px; font-weight: 600; }
+.toc-deep ul ul { font-weight: 400; }
+.faq-link { margin: 0 0 18px; }
+.faq-link a { display: block; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 8px; background: var(--card); text-decoration: none; }
+.faq-link b { display: block; }
+.faq-link span { color: var(--muted); font-size: 14.5px; }
+.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--edge); }
+.pager a { display: block; max-width: 48%; padding: 10px 14px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.pager a small { display: block; color: var(--muted); font-size: 12px; }
+.pager a.next { margin-inline-start: auto; text-align: end; }
+.cards { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.cards a { display: block; height: 100%; padding: 14px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.cards a:hover { border-color: var(--accent); }
+.cards b { display: block; margin-bottom: 2px; }
+.cards span { color: var(--muted); font-size: 14px; line-height: 1.45; display: block; }
+footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: var(--muted); font-size: 14px; }
+.site-footer { max-width: 1100px; margin: 0 auto; padding: 14px 16px 40px; border-top: 1px solid var(--edge); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; color: var(--muted); font-size: 13px; }
+.site-footer .trademark { flex: 1 0 100%; margin: 0; font-size: 12px; line-height: 1.45; }
+.site-footer a { color: var(--muted); text-decoration: none; }
+.site-footer a:hover { color: var(--accent); text-decoration: underline; }
+.site-footer .dot { margin: 0 8px; }
+@media (max-width: 820px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  nav.chapters { position: static; }
+  nav.chapters ol { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  h1 { font-size: 28px; }
+  .brand-note { display: none; }
+}
+@media (max-width: 720px) {
+  .bar-inner { flex-wrap: wrap; }
+  .guide-search { order: 5; flex: 1 1 100%; }
+}
+.print-link { margin: 0 0 14px; }
+.print-link a, nav.chapters .print-link a { display: flex; align-items: center; gap: 9px; padding: 9px 12px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font-weight: 700; line-height: 1.3; text-decoration: none; }
+.print-link a:hover, .print-link a:focus-visible, nav.chapters .print-link a:hover, nav.chapters .print-link a:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-link svg { flex: none; }
+.print-link.in-page { margin: 0 0 22px; max-width: 360px; }
+.print-actions { margin: 0 0 24px; }
+.print-actions button { padding: 8px 16px; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.ui-icon { display: inline-flex; vertical-align: -5px; color: var(--ink); }
+.ui-icon svg { width: 22px; height: 22px; }
+.print-sheet-actions { margin: 0 0 10px; }
+.print-sheet-button { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
+.print-sheet-button:hover, .print-sheet-button:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-sheet-copy { display: none; }
+.print-all .print-sheet-actions { display: none; }
+.print-chapter { margin-top: 56px; padding-top: 8px; border-top: 1px solid var(--edge); }
+.print-chapter > h2 { margin-top: 20px; font-size: 28px; }
+.print-contents { margin: 0 0 24px; padding-inline-start: 22px; columns: 2; column-gap: 32px; }
+.print-contents li { break-inside: avoid; }
+@media (max-width: 560px) { .print-contents { columns: 1; } }
+@media print {
+  @page { margin: 16mm 14mm; }
+  :root, :root[data-theme="dark"], :root[data-theme="dark"][data-palette="graphite"], :root[data-theme="light"][data-palette="silver"] {
+    color-scheme: light;
+    --ground: #ffffff; --card: #ffffff; --ink: #1a1a1a; --muted: #5c5c5c; --edge: #cfcfcf;
+    --accent: #8a4d04; --tint: #f1f1f1; --code: #f1f1f1;
+  }
+  body { font-size: 11pt; line-height: 1.55; }
+  .bar, nav.chapters, .pager, .print-actions { display: none; }
+  mark.guide-hit { background: none; color: inherit; padding: 0; }
+  .shell { display: block; padding: 0; }
+  main { max-width: none; }
+  h2, h3, h4 { break-after: avoid; }
+  figure, table, pre, aside.tip, .tool-card { break-inside: avoid; }
+  figure img { max-height: 120mm; width: auto; max-width: 100%; }
+  .print-all .site-footer, .print-all footer.note { display: none; }
+  .print-chapter { margin-top: 0; padding-top: 0; border-top: 0; break-before: page; }
+  .print-sheet-actions { display: none; }
+  /* The table of a print button alone, on one sheet (#2297). */
+  html.printing-sheet body > * { display: none !important; }
+  html.printing-sheet body > .print-sheet-copy { display: block !important; font-size: 9.5pt; line-height: 1.35; }
+  .print-sheet-copy h2 { margin: 0 0 8px; font-size: 15pt; }
+  .print-sheet-copy .table-scroll { overflow: visible; }
+  .print-sheet-copy table { width: 100%; }
+  .print-sheet-copy th, .print-sheet-copy td { padding: 3px 6px; }
+  .print-sheet-copy .ui-icon svg { width: 18px; height: 18px; }
+  .print-sheet-copy tr { break-inside: avoid; }
+}
+</style>
+  </head>
+  <body>
+    <header class="bar"><div class="bar-inner">
+      <a class="brand" href="/api/desktop/layerling/ui/posibnyk/index.html"><img src="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg" alt=""><span class="brand-text"><b>layerling</b><span class="brand-note">Посібник</span></span></a>
+      <form class="guide-search" id="guide-search" role="search" data-index="/posibnyk/search-index.json" data-nothing="Нічого не знайдено." data-umlauts="false"><input type="search" id="guide-search-input" name="q" placeholder="Пошук у посібнику" aria-label="Пошук у посібнику" aria-controls="guide-results" aria-expanded="false" autocomplete="off" spellcheck="false"><div class="guide-results" id="guide-results" hidden></div></form>
+      <details class="lang-menu"><summary aria-label="Мова">Українська</summary><ul><li><a href="/api/desktop/layerling/ui/guide/printing.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/printing.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="/api/desktop/layerling/ui/prirucka/printing.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/printing.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/drucken.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/printing.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/printing.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/printing.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/printing.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/printen.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/veiledning/printing.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/printing.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/printing.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/printing.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/ghid/printing.html" hreflang="ro" lang="ro">Română</a></li><li><a href="/api/desktop/layerling/ui/navodila/tiskanje.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/opas/printing.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="/api/desktop/layerling/ui/handbok/printing.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/printing.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/printing.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/printing.html" hreflang="uk" lang="uk" aria-current="true">Українська</a></li><li><a href="/api/desktop/layerling/ui/madrich/printing.html" hreflang="he" lang="he">עברית</a></li><li><a href="/api/desktop/layerling/ui/dalil/printing.html" hreflang="ar" lang="ar">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-th/printing.html" hreflang="th" lang="th">ไทย</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/printing.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/printing.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/printing.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/printing.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li></ul></details>
+      <a class="button" id="open-editor" href="/api/desktop/layerling/ui/">Відкрити редактор</a>
+    </div><p class="editor-elsewhere" id="editor-elsewhere" role="status" hidden>Редактор уже відкрито в іншій вкладці – просто перейдіть туди.</p></header>
+    <div class="shell">
+      <nav class="chapters" aria-label="Розділи"><h2>Розділи</h2><p class="print-link"><a href="/api/desktop/layerling/ui/posibnyk/print-all.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>Увесь посібник для друку</span></a></p><ol><li><a href="/api/desktop/layerling/ui/posibnyk/getting-started.html">Перші кроки</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/view-and-workplane.html">Вигляд і робоча площина</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/shapes.html">Розміщення й налаштування фігур</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/select-and-arrange.html">Вибір і розташування</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/solids-and-holes.html">Суцільні тіла й отвори</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/edges-and-hollowing.html">Обробка ребер і видовбування тіл</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/sketches.html">Ескізи: від контуру до тіла</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/text.html">Текст і вигнуті написи</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/threads-and-mechanics.html">Різьби, шестерні та інші деталі</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/measuring-and-notes.html">Вимірювання й нотатки</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/printing.html" aria-current="page">Підготовка до 3D-друку</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/files-and-saving.html">Файли, збереження й обмін</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/shortcuts.html">Сполучення клавіш</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/ai-with-mcp.html">Робота з ШІ (MCP)</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/offline-and-install.html">Встановлення як програми, робота офлайн і власний сервер</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/videos.html">Відео про layerling</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/tablet-and-touch.html">Планшет і сенсорне керування</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/faq.html">Поширені запитання</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/features.html">Усе одним поглядом</a></li></ol></nav>
+      <main>
+<h1>Підготовка до 3D-друку</h1>
+<p class="lead">Як вибрати власний принтер, отримати попередження, коли щось не вміщується, і правильно покласти деталь.</p>
+<div class="toc"><b>На цій сторінці</b><ul><li><a href="#vibir-printera">Вибір принтера</a></li><li><a href="#koli-shchos-ne-vmishchuyetsya">Коли щось не вміщується</a></li><li><a href="#yak-pravilno-poklasti-detal">Як правильно покласти деталь</a></li><li><a href="#yak-znayti-navisannya">Як знайти нависання</a></li><li><a href="#pidtrimuvalni-rebra-dlya-nakhilenoyi-detali">Підтримувальні ребра для нахиленої деталі</a></li><li><a href="#tovshchina-stinok-zazor-i-faski">Товщина стінок, зазор і фаски</a></li><li><a href="#lyuft-vashogo-printera-test-posadki">Люфт вашого принтера: тест посадки</a></li><li><a href="#perevirka-rozmiru-na-paperi">Перевірка розміру на папері</a></li><li><a href="#perevirka-druku">Перевірка друку</a></li><li><a href="#koli-vse-gotovo">Коли все готово</a></li></ul></div>
+<section class="guide-part"><h2 id="vibir-printera"><span class="heading-alias" id="choosing-your-printer"></span>Вибір принтера</h2>
+<p>Відкрийте налаштування (шестірня в рядку заголовка, <strong class="ui">«Налаштування робочої області»</strong>) і перейдіть до розділу <strong class="ui">«Робоча площина»</strong>. У полі <strong class="ui">«Принтер»</strong> виберіть свій принтер зі списку, у якому понад 230 поширених моделей, зокрема Bambu Lab, Prusa, Creality, Anycubic, Elegoo та багато інших.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/settings-workplane.webp" alt="Налаштування робочої площини з вибраним принтером. Стіл принтера й найбільша висота друку взяті з профілю слайсера." width="1280" height="800" loading="lazy"><figcaption>Налаштування робочої площини з вибраним принтером. Стіл принтера й найбільша висота друку взяті з профілю слайсера.</figcaption></figure>
+<p>Відбуваються три речі:</p>
+<ul><li>Робоча площина набуває розміру стола принтера.</li><li>У кутку робочої площини з’являються назва принтера та його об’єм друку. Якщо напис заважає, вимкніть його перемикачем <strong class="ui">«Написи на пластині»</strong> у розділі <strong class="ui">«Робоча площина»</strong>; це стосується й назви проєкту спереду ліворуч.</li><li>layerling <strong>попереджає</strong>, коли щось не вміщується. Щоб класти деталі поруч із пластиною без цього повідомлення, зніміть прапорець <strong class="ui">«Попереджати, якщо тіла не вміщуються в принтер»</strong> у розділі <strong class="ui">«Робоча площина»</strong>; під час експорту попередження однаково з’явиться.</li></ul>
+<p>Більшість профілів принтерів походить з OrcaSlicer. Якщо ви волієте працювати без принтера, виберіть <strong class="ui">«Без принтера – довільний розмір»</strong>. Розмір робочої площини можна задати й вручну.</p>
+<p>Дельта-принтери, як-от моделі FLSun чи SeeMeCNC або Anycubic Predator, друкують на круглій пластині. З таким принтером робоча площина теж кругла, завширшки як пластина, і тіло завелике, щойно воно виходить за її край. Кругле тіло вимірюється за власним контуром, а не за прямокутником навколо нього, тож циліндр, майже такий самий завширшки, як пластина, усе ще вміщується.</p>
+</section><section class="guide-part"><h2 id="koli-shchos-ne-vmishchuyetsya"><span class="heading-alias" id="when-something-does-not-fit"></span>Коли щось не вміщується</h2>
+<p>Тіло, що виступає за край пластини друку, позначається. Повідомлення каже, з яких боків воно виступає і на скільки. Так само й тоді, коли деталь <strong>зависока</strong>: висота рахується від найнижчого тіла, саме так, як ставить модель слайсер.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/printer-overhang.webp" alt="Паралелепіпед ширший за стіл принтера Bambu Lab A1 mini. Повідомлення внизу каже, на скільки." width="1280" height="800" loading="lazy"><figcaption>Паралелепіпед ширший за стіл принтера Bambu Lab A1 mini. Повідомлення внизу каже, на скільки.</figcaption></figure>
+<p>Попередження не заважає працювати далі. Це підказка, щоб ви не дізналися лише в слайсері, що деталь завелика. Завелику деталь часто можна поділити: розріжте її надвоє інструментом <strong class="ui">«Розділити»</strong> і надрукуйте обидві половини окремо.</p>
+<p>Кнопка <strong class="ui">«Перемістити на пластину»</strong> у повідомленні кладе тіла, що виступають за бік, назад на пластину, оминаючи все інше на ній; <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Z</kbd></span> скасовує це.</p>
+<p>Якщо ви навмисно кладете деталі поруч із пластиною, натисніть маленький хрестик у повідомленні. Тоді попередження зникне саме для цих тіл. Коли одне з них знову вміститься, а пізніше ви його висунете, або коли виступатиме інше тіло, повідомлення повернеться. Сховані тіла ніколи не враховуються, тож відкладені деталі можна й просто сховати.</p>
+</section><section class="guide-part"><h2 id="yak-pravilno-poklasti-detal"><span class="heading-alias" id="laying-the-part-right"></span>Як правильно покласти деталь</h2>
+<p>Від того, як деталь лежить на пластині, залежать її міцність і вигляд. Допоможуть два інструменти з групи <strong class="ui">«Розташування»</strong>:</p>
+<ul><li><strong class="ui">«Покласти на грань»</strong>: клацніть грань, і деталь ляже цим боком донизу. Найкращий напрямок друку одним клацанням.</li><li><strong class="ui">«Опустити на робочу площину»</strong> (<kbd>D</kbd>): ставить деталь на робочу площину, якщо вона висить десь у повітрі.</li></ul>
+<p>Кілька простих правил щодо напрямку:</p>
+<ul><li>Великі плоскі грані – донизу. Вони тримаються найкраще.</li><li>Довгі навантажені деталі кладіть так, щоб шари не йшли перпендикулярно до навантаження. Між шарами деталь найслабша.</li><li>Уникайте нависань, крутіших за 45°, або додайте для них підтримки в слайсері.</li></ul>
+</section><section class="guide-part"><h2 id="yak-znayti-navisannya"><span class="heading-alias" id="finding-overhangs"></span>Як знайти нависання</h2>
+<p>У меню поруч з оком (<strong class="ui">«Параметри видимості»</strong>) пункт <strong>Показувати нависання</strong> вмикає показ нависань. Кожна грань, що дивиться вниз крутіше ніж під 45°, тоді вкривається червоно-білим штрихуванням – саме там принтеру знадобилися б підтримки. Те, що лежить на пластині, лишається без позначок. Так ви вже під час моделювання бачите, чи надрукується сфера, арка або горизонтальний отвір без підтримок; саме для цього створено <a href="/api/desktop/layerling/ui/posibnyk/threads-and-mechanics.html">краплеподібний отвір</a>. Поверніть деталь або покладіть її на іншу грань інструментом <strong class="ui">«Покласти на грань»</strong>, і штрихування одразу зміниться.</p>
+<p>Наскільки круте нависання подужає ваш принтер, задається в налаштуваннях у розділі <strong class="ui">«Оформлення»</strong>: від 30° (обережно) до 70° (для принтерів із добрим обдувом деталі). Грань, що лежить усередині іншого тіла або спирається на нього, усе ще може бути заштрихована, але не враховується ні в числах під виглядом, ні в перевірці друку: вона друкується як внутрішня частина того тіла.</p>
+</section><section class="guide-part"><h2 id="pidtrimuvalni-rebra-dlya-nakhilenoyi-detali"><span class="heading-alias" id="support-ribs-for-a-tilted-part"></span>Підтримувальні ребра для нахиленої деталі</h2>
+<p>Деталі, яку друкують нахиленою на одному ребрі, скажімо під 45°, підтримки часто не потрібні: її грані досить круті. Але вона стоїть на тонкому ребрі й може впасти. Її тримає <strong class="ui">«Підтримувальне ребро»</strong>: під нижньою гранню на невеликій відстані стоїть тонке ребро на овальній основі, а крихітні мости тримають на ньому деталь. Спершу поверніть деталь на ребро й поставте її на пластину.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/support-rib.webp" alt="Пластина, надрукована стоячи під 45°, яку тримає підтримувальне ребро під її нижньою гранню." width="1280" height="800" loading="lazy"><figcaption>Пластина, надрукована стоячи під 45°, яку тримає підтримувальне ребро під її нижньою гранню.</figcaption></figure>
+<ol><li>Виберіть деталь і натисніть <strong class="ui">«Підтримувальне ребро»</strong> у групі <strong class="ui">«Поділ і форма»</strong> на стрічці, клацніть деталь правою кнопкою або знайдіть інструмент за допомогою <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>K</kbd></span>.</li><li>Клацніть нижню грань там, де має стояти ребро. Грань повинна дивитися вниз, мати ухил від 15° до 75° і доходити до пластини; ребро стане від місця клацання прямо вниз уздовж грані. Якщо нижнє ребро деталі заокруглене або має фаску, грань може закінчуватися на висоті до 3 mm над пластиною: клацніть плоску грань над заокругленням.</li><li>Задайте <strong class="ui">«Сопло»</strong>, <strong class="ui">«Висота шару»</strong> і <strong class="ui">«Перший шар»</strong> так, як у вашому слайсері. Ребро завтовшки у дві лінії сопла, зазор до деталі – пів лінії; кожен міст завширшки в одну лінію й заввишки рівно в один шар і лежить на шарі друку, тож слайсер друкує його однією тонкою лінією, яка чисто відламується. <strong class="ui">«Висота ребра»</strong> – це те, як високо ребро сягає вздовж грані (спочатку до половини), а <strong class="ui">«Мости через кожні»</strong> – відстань між мостами, у цілих шарах.</li><li>У розділі <strong class="ui">«Більше параметрів»</strong> можна вручну задати товщину, зазор, ширину мостів і товщину основи (доти вони залежать від сопла й шарів), а також ширину основи й заокруглення там, де ребро переходить в основу, та на його верху. Якщо <strong class="ui">«Зазор на кінцях мостів»</strong> більше за 0, мости вже не заходять у деталь, а закінчуються на такій відстані перед нею, виміряній у шарі: слайсер тоді друкує кожен міст окремою лінією, яка тримає деталь завдяки своєму розплющенню й відходить без сліду (пів лінії, тобто 0,2 mm для сопла 0,4 mm, – добрий початок). Разом із цим збільште <strong class="ui">«Зазор до деталі»</strong>, щоб мости все ще перетинали його частину.</li><li>Кнопка <strong class="ui">«Створити»</strong> додає ребро. З увімкненим перемикачем <strong class="ui">«Зв’язати з деталлю»</strong> (спочатку його ввімкнено) ребро й деталь зв’язані: вони рухаються разом і потрапляють у слайсер як два тіла поруч, які під час друку з’єднують мости.</li></ol>
+<p>Ребро – це меш: щоб його змінити, видаліть його і створіть заново. За один раз створюється одне ребро; щоб вибрати іншу грань перед створенням, натисніть <strong class="ui">«Інша грань»</strong>, а для інших ребер відкрийте інструмент ще раз або повторіть ребро інструментом <strong class="ui">«Масив»</strong>. Ребро ніде не повинно заходити в деталь, а деталь повинна стояти на пластині – інакше вікно скаже, у чому річ. Ваші параметри зберігаються в цьому браузері для наступного ребра.</p>
+<p>Інструменти <strong class="ui">«Перевірити зазори»</strong> і <strong class="ui">«Перевірка друку»</strong> знають це ребро: те, що його мости заходять у деталь, а ребро й мости тонкі та лежать через зазор на висоту одного шару, зроблено навмисно, і про це не повідомляється. Ребро, створене в layerling 1.148.0, ще не має цієї позначки; створіть його заново, і перевірки його оминатимуть.</p>
+</section><section class="guide-part"><h2 id="tovshchina-stinok-zazor-i-faski"><span class="heading-alias" id="wall-thickness-clearance-and-chamfers"></span>Товщина стінок, зазор і фаски</h2>
+<ul><li>Стінки мають бути завтовшки щонайменше у дві лінії екструзії, тобто 0,8 mm для сопла 0,4 mm. Міцним деталям потрібно від 1,2 до 2 mm.</li><li>Там, де дві деталі входять одна в одну, потрібен зазор: зазвичай від 0,2 до 0,4 mm, залежно від принтера. Перш ніж друкувати велику деталь, зробіть маленьку пробну пару.</li><li>Багато хто знімає невелику фаску на нижньому ребрі, що лежить на пластині. Це не дає першому шару розпливатися («слоняча нога»).</li></ul>
+</section><section class="guide-part"><h2 id="lyuft-vashogo-printera-test-posadki"><span class="heading-alias" id="your-printer-s-play-the-fit-test"></span>Люфт вашого принтера: тест посадки</h2>
+<p>Кожен принтер друкує отвори трохи меншими, а штифти трохи товщими, ніж їх намальовано, і кожен на свою величину, тож потрібний двом надрукованим деталям зазор спершу доводиться вгадувати. Натомість виміряйте його один раз. У налаштуваннях у розділі <strong class="ui">«Робоча площина»</strong> кнопка <strong class="ui">«Створити тест посадки»</strong> кладе на пластину тест посадки: пластинку 60 × 20 × 4 mm із сімома отворами для одного штифта 5 mm, кожен намальовано розміром 5 mm плюс двічі по 0,05, 0,10, 0,15, 0,20, 0,25, 0,30 або 0,40 mm, з рельєфним значенням поруч, а також сам штифт 5 mm, що стоїть біля пластинки й має вгорі невелику фаску. Тест складається зі звичайних фігур, тож друкується разом з усім іншим на пластині, без підтримок.</p>
+<p>На принтері, стіл якого рухається вперед і назад, високий тонкий штифт може розхитатися й відірватися або вийти хвилястим біля основи, з каймою чи без неї. Перш ніж створювати тест посадки, поставте прапорець <strong class="ui">«Тестовий штифт на відламній основі»</strong>: тоді штифт стоїть на маленькій пластинці 10 mm, яка тримається за стіл. Він не торкається її гнізда, а спирається на маленький виступ на його дні; після друку похитайте штифт туди-сюди, і він відламається.</p>
+<p>Надрукуйте тест так, як він лежить, а тоді вставляйте штифт фаскою вперед в отвори, починаючи з найтугішого. <strong>Найтугіший отвір, у якому штифт ще обертається,</strong> показує люфт вашого принтера. Введіть його число в поле <strong class="ui">«Люфт принтера»</strong> або натисніть його серед значень під полем. Люфт указано на бік, у міліметрах, і браузер зберігає його для всіх проєктів; порожнє поле означає, що люфт не виміряно. Якщо у вас кілька принтерів, спершу виберіть у полі <strong class="ui">«Принтер»</strong> той, на якому друкуєте: кожен принтер має власний люфт, і нове застосування починається з люфту того принтера, який задано в проєкті. Принтер без власного значення бере люфт, заданий тоді, коли принтера не було вибрано.</p>
+<p>Відтоді нове застосування починається з люфту, а не із вбудованого значення: <strong class="ui">«Зазор на бік»</strong> і <strong class="ui">«Люфт осі (на бік)»</strong> в інструменті <strong class="ui">«Кришка»</strong>, зазор нових фігур <strong class="ui">«Ластівчин хвіст»</strong>, <strong class="ui">«Защіпка»</strong> і <strong class="ui">«Яйце»</strong>, <strong class="ui">«Зазор (XY)»</strong> нової гайки або різьбового отвору – подвійний люфт, бо це простір на весь діаметр, – і <strong class="ui">«Мінімальний зазор»</strong> в інструменті <strong class="ui">«Перевірити зазори»</strong>. Те саме стосується параметра <strong class="ui">«Зазор на бік»</strong> для шкантів, шипів і ластівчиних хвостів в інструменті <strong class="ui">«Розділити»</strong>. Поки таке поле ще містить це значення, напис «<strong class="ui">«З вашого тесту посадки»</strong>» поруч каже, звідки взялося число. Завіса, надрукована одразу складеною, і шарніри інструмента <strong class="ui">«Гнучкі шарніри»</strong> зберігають свої 0,4 mm: їх друкують одним цілим, і проміжки мають лишатися відкритими ще й між шарами, а цього окремо надрукований штифт не вимірює. Простір для запресовування магніту чи з’єднувача Gridfinity і простір для купленого патрона чи плати теж зберігають власні значення. Тіла, які вже є в проєкті, ніколи не змінюються, як і проєкт, який ви відкриваєте.</p>
+</section><section class="guide-part"><h2 id="perevirka-rozmiru-na-paperi"><span class="heading-alias" id="checking-the-size-on-paper"></span>Перевірка розміру на папері</h2>
+<p>Деталь, яка має до чогось підійти – до вентилятора, плати, розташування отворів під гвинти, – можна швидко перевірити на папері, перш ніж друкувати її в 3D. Аркуш паперу – справа кількох секунд; пробний друк коштує часу й філаменту, а якщо якийсь розмір хибний, друкувати доведеться знову.</p>
+<ol><li>Виберіть деталь, натисніть <strong class="ui">«Експорт»</strong> і виберіть формат <strong>2D</strong>, а тоді PDF.</li><li>У полі <strong class="ui">«Папір»</strong> виберіть папір, який стоїть у вашому принтері: A4, A3, US Letter або US Tabloid. Більше креслення ділиться на кілька таких сторінок.</li><li>Друкуйте в масштабі 100 % або «фактичний розмір», ніколи не «за розміром сторінки».</li><li>Виміряйте на аркуші лінійкою один габаритний розмір. Якщо він збігається з числом поруч, аркуш надруковано в справжньому розмірі: покладіть на нього справжню деталь.</li></ol>
+<p>Чого папір не покаже, то це відхилень вашого принтера: пластик трохи всідається, а отвори виходять тугішими. Це показує тест посадки вище. Докладніше про креслення – у розділі <a href="/api/desktop/layerling/ui/posibnyk/files-and-saving.html">Файли, збереження й обмін</a>.</p>
+</section><section class="guide-part"><h2 id="perevirka-druku"><span class="heading-alias" id="checking-the-print"></span>Перевірка друку</h2>
+<p>Інструмент <strong class="ui">«Перевірка друку»</strong>, поруч з інструментом <strong class="ui">«Перевірити зазори»</strong> у групі <strong class="ui">«Друк»</strong>, переглядає вибрані об’єкти або, якщо нічого не вибрано, усі видимі й каже в одному вікні, що піде не так під час друку. Кожен із п’яти рядків зелений, якщо нічого не знайдено, і помаранчевий, з поясненням, що й де, якщо знайдено:</p>
+<ul><li><strong><strong class="ui">«Тонкі стінки»</strong></strong>: місця, тонші за дві лінії сопла, тобто 0,8 mm для сопла 0,4 mm. Таку стінку слайсер пропускає або друкує однією слабкою лінією. Виберіть своє сопло в полі <strong class="ui">«Сопло»</strong> угорі вікна (від 0,2 до 0,8 одним натисканням, будь-яке інше – у полі). Тонкі місця зафарбовуються на тілах червоним зі світлою сіткою, а рядок називає найтонше місце й площу надто тонкої поверхні. Місця, менші за 1 mm², і гострі ребра, як-от ребро клина, не враховуються.</li><li><strong><strong class="ui">«Деталі в повітрі»</strong></strong>: тіло або окрема його частина, що не торкається ні пластини, ні іншої деталі (з точністю 0,05 mm). Його довелося б друкувати в повітрі. Деталь, що спирається на деталь, яка стоїть, – це нормально.</li><li><strong><strong class="ui">«Малий контакт із пластиною»</strong></strong>: деталь на пластині, перший шар якої дуже малий для її висоти, наприклад сфера або конус на вершині. Під час друку вона може відірватися. Перевірка попереджає, якщо площа основи, виміряна на висоті 0,1 mm над пластиною, менша за 0,5 mm² на кожен міліметр висоти: у сфери вона завжди менша, у куба 10 mm – 10.</li><li><strong><strong class="ui">«Нависання»</strong></strong>: ті самі числа, що й у пункті <strong>Показувати нависання</strong>, за кута, який там задано.</li><li><strong><strong class="ui">«Незамкнений меш»</strong></strong>: імпортований меш із відкритими ребрами або ребрами, спільними для трьох чи більше граней. Слайсеру доводиться вгадувати, де в такого меша внутрішній бік.</li></ul>
+<figure><img src="/api/desktop/layerling/ui/guide/img/print-check.webp" alt="Лоток, права стінка якого завтовшки лише 0,6 mm: перевірка друку зафарбовує її червоним і називає у вікні." width="1280" height="800" loading="lazy"><figcaption>Лоток, права стінка якого завтовшки лише 0,6 mm: перевірка друку зафарбовує її червоним і називає у вікні.</figcaption></figure>
+<p>Кнопка <strong class="ui">«Показати»</strong> у рядку переводить туди камеру; вона вибирає деталі в повітрі, деталі із замалою опорою та незамкнені меші, а для нависань вмикає <strong>Показувати нависання</strong> й вимикає знову, коли вікно закривається (якщо показ увімкнено вручну, він лишається). Тіла, що перекриваються, перевіряються об’єднаними, як їх об’єднує слайсер. Якщо змінити проєкт, поки вікно відкрите, у ньому з’явиться <strong class="ui">«Змінено – перевірте ще раз»</strong>; натисніть це або <strong class="ui">«Перевірити ще раз»</strong>. <kbd>Esc</kbd> закриває вікно. У проєкті нічого не змінюється. ШІ виконує таку саму перевірку за допомогою <code>layerling_check_print</code>. Вікно лише перевіряє, воно нічого не друкує й не зберігає: щоб надрукувати, експортуйте проєкт для слайсера командою <strong class="ui">«Експорт»</strong> у групі <strong class="ui">«Файл»</strong>. Кнопка <strong class="ui">«Експорт …»</strong> у вікні закриває перевірку й відкриває експорт.</p>
+<section class="guide-part"><h3 id="analiz-druku-y-pereglyad-shariv"><span class="heading-alias" id="print-analysis-and-layer-view"></span>Аналіз друку й перегляд шарів</h3>
+<p>Інструмент <strong class="ui">«Аналіз друку»</strong>, поруч з інструментом <strong class="ui">«Перевірка друку»</strong>, іде на крок далі: він розрізає вибрані об’єкти (або всі видимі) на шари, які кладе ваш принтер, і порівнює кожен шар із тим, що під ним, усе за один раз. Щоб знайти проблему, не треба гортати шари: вікно показує список <strong>зауважень</strong>, спершу проблеми (червоні), потім підказки (жовті), знизу догори. Кожен рядок каже, де й наскільки це серйозно, наприклад «Шари 83–97 (16,6–19,4 mm): Нависання 62°, 1,4 cm²», і що допоможе. Кілька шарів поспіль з однаковою проблемою в тому самому місці утворюють одне зауваження.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/layer-view.webp" alt="Аналіз друку кулі." width="1280" height="800" loading="lazy"><figcaption>Аналіз друку кулі.</figcaption></figure>
+<p>Перш ніж дивитися на шари, інструмент перевіряє ціле: деталь, що заходить у стіл принтера (<strong class="ui">«Деталь занурена в стіл принтера»</strong>; шари під робочою площиною не рахуються), деталь, що висить над ним, незамкнений меш, деталь, більшу за принтер, вибраний у налаштуваннях. Потім, шар за шаром: <strong class="ui">«Ділянка без опори»</strong> (місце, яке починається, не маючи нічого під собою, наприклад плечі літери T), <strong class="ui">«Нависання»</strong> (підказка від 45°, проблема від 60° від вертикалі), <strong class="ui">«Міст»</strong> (підказка від прольоту 10 mm), <strong class="ui">«Тонка стінка»</strong> (менше ніж дві лінії сопла), <strong class="ui">«Малий острівець»</strong> (окреме місце, менше за 2 mm², яке тягнеться вгору на 2 mm або більше) і <strong class="ui">«Прилипання до столу»</strong>. Виберіть <strong class="ui">«Висота шару»</strong> і <strong class="ui">«Сопло»</strong> угорі; граничні значення – у розділі <strong class="ui">«Межі»</strong>. Місця, менші за 0,05 mm², як-от вершина чи останній шар, не оцінюються. Перевірка йде у фоні зі смугою поступу; кнопка <strong class="ui">«Зупинити»</strong> зупиняє її одразу.</p>
+<p>Натисніть зауваження: <strong>перегляд шарів</strong> відкриється на першому шарі, якого воно стосується, камера перейде до цього місця, саме місце буде зафарбоване на шарі червоним або жовтим, а нижні шари лишаться видимими. Повзунок стоїть вертикально поруч із профілем поперечного перерізу за висотою; позначки збоку показують, де є зауваження, натискання на позначку переносить туди. На повзунку <kbd>↑</kbd>, <kbd>↓</kbd>, <kbd>←</kbd> і <kbd>→</kbd> пересувають на один шар, <kbd>Page Up</kbd> і <kbd>Page Down</kbd> – на десять, <kbd>Home</kbd> і <kbd>End</kbd> ведуть до кінців, <kbd>Space</kbd> запускає відтворення, <kbd>N</kbd> переходить до наступного зауваження, а <span dir="ltr"><kbd>Shift</kbd>+<kbd>N</kbd></span> – до попереднього. У полі <strong class="ui">«Показувати»</strong> можна вибрати <strong class="ui">«Досюди»</strong>, <strong class="ui">«Лише цей шар»</strong> або <strong class="ui">«Від – до»</strong>; наступні шари можуть бути видимі як слабка тінь. Якщо в Layerling є інструмент для зауваження, його відкриває кнопка: <strong class="ui">«Покласти на робочу площину»</strong>, <strong class="ui">«Покласти плазом»</strong> або <strong class="ui">«Підтримувальне ребро»</strong>. Після зміни список позначається як застарілий, доки ви не натиснете <strong class="ui">«Перевірити ще раз»</strong>. Коли вікно закривається, камера повертається туди, де була. Це не попередній перегляд слайсера: підтримки, заповнення й час друку визначає ваш слайсер.</p>
+</section></section><section class="guide-part"><h2 id="koli-vse-gotovo"><span class="heading-alias" id="when-you-are-ready"></span>Коли все готово</h2>
+<p>Виберіть <strong class="ui">«Експорт»</strong>, а тоді <strong>STL</strong> або <strong>3MF</strong>. STL – найпростіший формат. 3MF зберігає назви й кольори окремих тіл, тому він зручний, коли ви друкуєте кількома кольорами. Вікно експорту також оцінює, скільки грамів і метрів філаменту піде на деталь зі стінками й заповненням (а нижче показує вагу суцільної деталі). Докладніше – у розділі <a href="/api/desktop/layerling/ui/posibnyk/files-and-saving.html">Файли, збереження й обмін</a>.</p></section>
+<div class="pager"><a href="/api/desktop/layerling/ui/posibnyk/measuring-and-notes.html"><small>Попередній розділ</small>Вимірювання й нотатки</a><a class="next" href="/api/desktop/layerling/ui/posibnyk/files-and-saving.html"><small>Наступний розділ</small>Файли, збереження й обмін</a></div>
+      </main>
+    </div>
+    <footer class="note">Цей посібник росте разом із програмою. Якщо чогось бракує або щось не так, напишіть нам в <a href="https://github.com/henmedia/layerling/discussions" rel="noopener">обговореннях</a>.</footer>
+    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=uk" rel="noopener">Підтримати layerling</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">Обговорення</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">Більше на GitHub</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">v1.214.0</a></div><p class="trademark">Tinkercad є торговельною маркою Autodesk, Inc. layerling – незалежний проєкт, який не пов’язаний з Autodesk, не схвалений і не спонсорований цією компанією.</p></footer>
+    <script>(function(){var b=document.getElementById("open-editor");if(!b||typeof BroadcastChannel==="undefined")return;var elsewhere=false,c=new BroadcastChannel("layerling-tabs"),id="guide-"+Math.random().toString(36).slice(2);c.onmessage=function(e){var m=e.data;if(m&&m.kind==="here"&&m.tabId!==id&&!elsewhere){elsewhere=true;b.textContent="Повернутися до редактора";}};c.postMessage({kind:"ask",tabId:id});b.addEventListener("click",function(e){if(!elsewhere)return;e.preventDefault();window.close();setTimeout(function(){elsewhere=false;b.textContent="Відкрити редактор";var n=document.getElementById("editor-elsewhere");if(n)n.hidden=false;},400);});})();</script>
+    <script>
+function guideFold(text        )         {
+  var out = "", start = 0;
+  for (var i = 0; i < text.length; i++) {
+    if (text.charCodeAt(i) < 128) continue;
+    if (i > start) out += text.slice(start, i).toLowerCase();
+    var letter = text.charAt(i).toLowerCase().normalize("NFD").charAt(0);
+    // "ł" has no decomposition, so it is mapped by hand (Polish): one letter in, one letter out.
+    // So has the Ukrainian "ґ", often typed "г"; the apostrophes of a text and of a phone are the straight one of a keyboard.
+    out += letter === "ł" ? "l" : letter === "ґ" ? "г" : letter === "’" || letter === "‘" || letter === "ʼ" ? "'" : letter;
+    start = i + 1;
+  }
+  return start === 0 ? text.toLowerCase() : (start < text.length ? out + text.slice(start).toLowerCase() : out);
+}
+function guideForms(word        , umlauts         )           {
+  var forms = [word];
+  if (umlauts) { var plain = word.split("ae").join("a").split("oe").join("o").split("ue").join("u"); if (plain !== word) forms.push(plain); }
+  if (word.indexOf("ss") >= 0) forms.push(word.split("ss").join(String.fromCharCode(223)));
+  if (word.indexOf(String.fromCharCode(223)) >= 0) forms.push(word.split(String.fromCharCode(223)).join("ss"));
+  // The English guide is written in British English, and "select by color" has to find "colour" (Discussion #2210).
+  var spellings = ["color", "colour", "gray", "grey", "center", "centre", "centered", "centred", "centering", "centring", "meter", "metre", "neighbor", "neighbour", "license", "licence", "labeled", "labelled", "modeled", "modelled", "modeling", "modelling", "canceled", "cancelled", "beveled", "bevelled", "mold", "mould", "fiber", "fibre", "miter", "mitre"];
+  for (var s = 0; s < spellings.length; s += 2) {
+    if (word.indexOf(spellings[s]) >= 0) forms.push(word.split(spellings[s]).join(spellings[s + 1]));
+    if (word.indexOf(spellings[s + 1]) >= 0) forms.push(word.split(spellings[s + 1]).join(spellings[s]));
+  }
+  return forms;
+}
+function guideWordChar(letter        )          {
+  return letter !== letter.toUpperCase() || (letter >= "0" && letter <= "9");
+}
+function guideFind(text        , forms          , from        )                    {
+  var best                    = null;
+  for (var i = 0; i < forms.length; i++) {
+    // An exact phrase (it begins with a quotation mark) must not start or end inside a word.
+    var exact = forms[i].charAt(0) === String.fromCharCode(34), word = exact ? forms[i].slice(1) : forms[i], k = text.indexOf(word, from);
+    while (exact && k >= 0 && (guideWordChar(text.charAt(k - 1)) || guideWordChar(text.charAt(k + word.length)))) k = text.indexOf(word, k + 1);
+    if (k >= 0 && (!best || k < best.at)) best = { at: k, len: word.length };
+  }
+  return best;
+}
+function guidePrepare(entries                    )                  {
+  return entries.map(function (e) { return { e: e, c: guideFold(e.c), h: guideFold(e.h), t: guideFold(e.t) }; });
+}
+function guideTokens(query        )           {
+  var folded = guideFold(query), marks = String.fromCharCode(34, 171, 187, 8220, 8221, 8222, 12300, 12301, 12302, 12303), straight = String.fromCharCode(34);
+  var tokens           = [], word = "", quoted = false;
+  function isMark(at        ) { return marks.indexOf(folded.charAt(at)) >= 0; }
+  function closes(at        ) { for (var j = at + 1; j < folded.length; j++) if (isMark(j)) return true; return false; }
+  function push() {
+    var w = quoted ? word.split(" ").filter(function (part) { return part.length > 0; }).join(" ") : word;
+    if (w) tokens.push(quoted ? straight + w : w);
+    word = "";
+  }
+  for (var i = 0; i < folded.length; i++) {
+    if (isMark(i)) { var open          = !quoted && closes(i); push(); quoted = open; }
+    else if (folded.charAt(i) === " " && !quoted) push();
+    else word += folded.charAt(i);
+  }
+  push();
+  return tokens;
+}
+function guideSearch(prepared                 , query        , limit         , umlauts          )             {
+  var tokens = guideTokens(query); if (!tokens.length) return [];
+  var forms = tokens.map(function (w) { return guideForms(w, !!umlauts); }), phrase = guideForms(tokens.join(" ").split(String.fromCharCode(34)).join(""), !!umlauts), found             = [];
+  prepared.forEach(function (p) {
+    var score = 0;
+    for (var i = 0; i < tokens.length; i++) {
+      var inH = guideFind(p.h, forms[i], 0), inC = guideFind(p.c, forms[i], 0), at = guideFind(p.t, forms[i], 0);
+      if (!inH && !inC && !at) return;
+      if (inH) score += 10;
+      if (inC) score += 3;
+      if (at) { score += 1; var n = 0, k                    = at; while (k && n < 5) { n++; k = guideFind(p.t, forms[i], k.at + k.len); } score += n * 0.3; }
+    }
+    if (tokens.length > 1 && (guideFind(p.h, phrase, 0) || guideFind(p.t, phrase, 0))) score += 6;
+    found.push({ entry: p.e, score: score, folded: p.t, forms: forms });
+  });
+  found.sort(function (a, b) { return b.score - a.score; });
+  return found.slice(0, limit || 8);
+}
+function guideRanges(text        , query        , umlauts          )               {
+  var tokens = guideTokens(query), longer = tokens.filter(function (w) { return w.length > 1; });
+  if (longer.length) tokens = longer;
+  var all               = [];
+  tokens.forEach(function (w) {
+    var forms = guideForms(w, !!umlauts), f = guideFind(text, forms, 0);
+    while (f) { all.push(f); f = guideFind(text, forms, f.at + f.len); }
+  });
+  all.sort(function (a, b) { return a.at - b.at; });
+  var joined               = [];
+  all.forEach(function (f) {
+    var last = joined[joined.length - 1];
+    if (last && f.at <= last.at + last.len) last.len = Math.max(last.len, f.at + f.len - last.at);
+    else joined.push({ at: f.at, len: f.len });
+  });
+  return joined;
+}
+
+function guideSnippet(hit){
+  var text=hit.entry.t,first=-1;
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,0);if(f&&(first<0||f.at<first))first=f.at;});
+  var from=first>40?first-40:0;
+  if(from>0){var gap=text.indexOf(" ",from);if(gap>=0&&gap<first)from=gap+1;}
+  var end=Math.min(text.length,from+150),marked=[];
+  for(var i=from;i<end;i++)marked.push(false);
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,from);while(f&&f.at<end){for(var j=f.at;j<f.at+f.len&&j<end;j++)marked[j-from]=true;f=guideFind(hit.folded,group,f.at+f.len);}});
+  var parts=[],run="",state=false;
+  if(from>0)parts.push({text:"... ",mark:false});
+  for(var m=0;m<marked.length;m++){if(marked[m]!==state&&run){parts.push({text:run,mark:state});run="";}state=marked[m];run+=text.charAt(from+m);}
+  if(run)parts.push({text:run,mark:state});
+  if(end<text.length)parts.push({text:" ...",mark:false});
+  return parts;
+}
+function guideUnmarkPage(){
+  Array.prototype.forEach.call(document.querySelectorAll("mark.guide-hit"),function(mark){var parent=mark.parentNode;parent.replaceChild(document.createTextNode(mark.textContent),mark);parent.normalize();});
+}
+function guideMarkPage(query,umlauts,anchor){
+  var main=document.querySelector("main");if(!main)return;
+  guideUnmarkPage();
+  var walker=document.createTreeWalker(main,NodeFilter.SHOW_TEXT,null),nodes=[],node,marks=[];
+  while((node=walker.nextNode()))if(node.nodeValue.trim()&&!node.parentNode.closest("script,style"))nodes.push(node);
+  nodes.forEach(function(node){
+    var text=node.nodeValue,ranges=guideRanges(guideFold(text),query,umlauts);if(!ranges.length)return;
+    var piece=document.createDocumentFragment(),pos=0;
+    ranges.forEach(function(r){
+      if(r.at>pos)piece.appendChild(document.createTextNode(text.slice(pos,r.at)));
+      var mark=document.createElement("mark");mark.className="guide-hit";mark.textContent=text.slice(r.at,r.at+r.len);piece.appendChild(mark);marks.push(mark);pos=r.at+r.len;
+    });
+    if(pos<text.length)piece.appendChild(document.createTextNode(text.slice(pos)));
+    node.parentNode.replaceChild(piece,node);
+  });
+  if(!marks.length)return;
+  var target=anchor?document.getElementById(anchor):null,first=marks[0];
+  if(target)for(var i=0;i<marks.length;i++){if(target.compareDocumentPosition(marks[i])&Node.DOCUMENT_POSITION_FOLLOWING){first=marks[i];break;}}
+  first.scrollIntoView({block:"center"});
+}
+(function(){
+  var form=document.getElementById("guide-search");if(!form||!window.fetch)return;
+  var input=form.querySelector("input"),box=document.getElementById("guide-results"),prepared=null,loading=null;
+  var umlauts=form.getAttribute("data-umlauts")==="true";
+  function remember(link){
+    try{sessionStorage.setItem("layerling.guideHit",JSON.stringify({q:input.value,p:link.pathname}));}catch(e){}
+    if(link.pathname===location.pathname)setTimeout(markRemembered,0);
+  }
+  function markRemembered(){
+    var hit=null;try{hit=JSON.parse(sessionStorage.getItem("layerling.guideHit")||"null");sessionStorage.removeItem("layerling.guideHit");}catch(e){}
+    if(!hit||hit.p!==location.pathname||!guideTokens(hit.q||"").length)return;
+    var anchor="";try{anchor=decodeURIComponent(location.hash.slice(1));}catch(e){}
+    guideMarkPage(hit.q,umlauts,anchor);
+  }
+  if(document.readyState==="complete")markRemembered();else window.addEventListener("load",markRemembered);
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")guideUnmarkPage();});
+  document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("mark.guide-hit"))guideUnmarkPage();});
+  function load(){if(!loading){loading=fetch(form.getAttribute("data-index")).then(function(r){return r.json();}).then(function(list){prepared=guidePrepare(list);}).catch(function(){loading=null;});}return loading;}
+  function close(){box.hidden=true;input.setAttribute("aria-expanded","false");}
+  function render(){
+    if(!guideTokens(input.value).length){close();return;}
+    if(!prepared){load().then(function(){if(prepared)render();});return;}
+    var hits=guideSearch(prepared,input.value,8,umlauts);
+    box.textContent="";
+    if(!hits.length){var none=document.createElement("p");none.textContent=form.getAttribute("data-nothing");box.appendChild(none);}
+    hits.forEach(function(hit){
+      var link=document.createElement("a"),title=document.createElement("b"),line=document.createElement("span");
+      link.href=hit.entry.u;link.addEventListener("click",function(){remember(link);});
+      title.textContent=hit.entry.h?hit.entry.c+" > "+hit.entry.h:hit.entry.c;
+      guideSnippet(hit).forEach(function(part){if(part.mark){var mark=document.createElement("mark");mark.textContent=part.text;line.appendChild(mark);}else line.appendChild(document.createTextNode(part.text));});
+      link.appendChild(title);link.appendChild(line);box.appendChild(link);
+    });
+    box.hidden=false;input.setAttribute("aria-expanded","true");
+  }
+  input.addEventListener("input",render);
+  input.addEventListener("focus",function(){load();if(input.value)render();});
+  input.addEventListener("keydown",function(e){
+    if(e.key==="ArrowDown"){var first=box.querySelector("a");if(first){e.preventDefault();first.focus();}}
+    else if(e.key==="Escape"){input.value="";close();}
+  });
+  form.addEventListener("submit",function(e){e.preventDefault();var first=box.querySelector("a");if(first){remember(first);window.location.href=first.href;}});
+  box.addEventListener("keydown",function(e){
+    var current=document.activeElement;
+    if(e.key==="ArrowDown"&&current.nextElementSibling){e.preventDefault();current.nextElementSibling.focus();}
+    else if(e.key==="ArrowUp"){e.preventDefault();if(current.previousElementSibling)current.previousElementSibling.focus();else input.focus();}
+    else if(e.key==="Escape"){input.focus();close();}
+  });
+  box.addEventListener("click",close);
+  document.addEventListener("click",function(e){if(!form.contains(e.target))close();});
+})();
+</script>
+  </body>
+</html>

@@ -1,0 +1,58 @@
+/* System World: arcade overlay (loader entry system-world-arcade). Surfaces come from the app materials. */
+.sysworld { --sw-arcade-well: var(--vd-mat-well, #05070c); }
+
+/* While a game is on the glass the city's own controls step aside: they would lie over the picture or its way out. */
+.sysworld:has(> .sw-arcade) > :is(.sysworld-hud, .sw-labels, .sw-world) { visibility: hidden; }
+/* The narrow dock makes its mouse-look button visible on its own, over the hidden parent. */
+.sysworld[data-mode]:has(> .sw-arcade):not(.sw-touch) .sw-bottom .sw-look { visibility: hidden; }
+
+/* The game lies on the glass of the cabinet: no frame of its own there. */
+.sysworld .sw-arcade { position: absolute; z-index: 20; overflow: hidden; border-radius: 10px / 8px; background: var(--sw-arcade-well); animation: sw-arcade-on 260ms ease-out; }
+/* A phone shows the picture larger than the cabinet: the bezel becomes a calm frame. */
+.sysworld .sw-arcade.is-grown { box-shadow: 0 0 0 5px #0a0e16, 0 0 0 6px #ffffff2b, 0 14px 44px #000c; }
+.sysworld .sw-arcade-screen { position: absolute; inset: 0; overflow: hidden; }
+.sysworld .sw-arcade-host { position: absolute; overflow: hidden; transform-origin: 0 0; container-type: size; }
+.sysworld .sw-arcade-host > * { max-width: none; }
+.sysworld .sw-arcade-note { position: absolute; inset: 0; display: grid; place-content: center; margin: 0; padding: 16px; text-align: center; color: #bfe9ff; font: 600 14px/1.4 ui-monospace, Consolas, monospace; }
+
+/* Curved glass on top: soft scan lines, darkened corners and a reflex of the room. Never catches a pointer. */
+.sysworld .sw-arcade-glass { position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+  background:
+    linear-gradient(118deg, #ffffff14 0%, #ffffff08 17%, #ffffff00 31%),
+    radial-gradient(120% 115% at 50% 50%, #0000 66%, #00000052 100%),
+    repeating-linear-gradient(to bottom, #0000 0 2px, #0000001f 2px 3px);
+  box-shadow: inset 0 0 18px #000a, inset 0 1px 0 #ffffff26; }
+
+.sysworld .sw-arcade-leave { position: absolute; z-index: 21; min-width: 44px; min-height: 44px; max-width: 200px; padding: 6px 14px; border: 1px solid #ffffff3d; border-radius: 22px; background: #080c14d9; color: #f2f6fb; font: 600 13px/1.25 var(--vd-font, system-ui, sans-serif); cursor: pointer; transition: opacity 500ms ease; }
+.sysworld .sw-arcade-leave:hover { background: #1a2434; }
+.sysworld .sw-arcade-leave.is-resting:not(:hover, :focus-visible) { opacity: .16; }
+@media (hover: none) { .sysworld .sw-arcade-leave.is-resting { opacity: 1; } }
+
+/* AuraPinball sizes itself by the desktop's viewport; on the cabinet it follows the glass instead. */
+.sysworld .sw-arcade .pb-app { --pb-dock-w: calc(100cqw - 24px); --pb-plunger-h: 24cqh; }
+.sysworld .sw-arcade .pb-overlay { padding: 10px; }
+.sysworld .sw-arcade .pb-panel { max-height: calc(100% - 8px); padding: 16px; }
+.sysworld .sw-arcade .pb-lobby { padding: 12px; }
+.sysworld .sw-arcade .pb-lobby > h1 { font-size: 22px; }
+.sysworld .sw-arcade .pb-tagline { margin: 3px 0 8px; font-size: 12px; }
+.sysworld .sw-arcade .pb-tables { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.sysworld .sw-arcade .pb-table img { height: 9cqh; }
+.sysworld .sw-arcade .pb-table > strong { margin-top: 5px; font-size: 12px; }
+.sysworld .sw-arcade .pb-table > span { min-height: 0; margin: 2px 0 6px; padding: 0 8px; font-size: 10px; }
+.sysworld .sw-arcade .pb-setup { margin-top: 8px; gap: 6px; }
+.sysworld .sw-arcade .pb-actions { margin-top: 8px; gap: 6px; }
+.sysworld .sw-arcade .pb-button { min-height: 34px; padding: 6px 9px; font-size: 12px; }
+.sysworld .sw-arcade .pb-missions { display: none; }
+.sysworld .sw-arcade .pb-toolbar { gap: 4px; padding: 8px; }
+/* One slim row above the score window, so it never lies on the score; the cabinet has no use for full screen. */
+.sysworld .sw-arcade .pb-toolbar-right { flex-direction: row; align-items: center; gap: 4px; }
+.sysworld .sw-arcade [data-action="fullscreen"] { display: none; }
+.sysworld .sw-arcade .pb-dmd { top: 50px; }
+.sysworld .sw-arcade .pb-toolbar-left > .pb-brand { display: none; }
+.sysworld .sw-arcade .pb-toolbar select { max-width: 112px; font-size: 11px; }
+
+@keyframes sw-arcade-on { from { opacity: 0; filter: brightness(2.2); } to { opacity: 1; filter: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .sysworld .sw-arcade { animation: none; }
+  .sysworld .sw-arcade-leave { transition: none; }
+}

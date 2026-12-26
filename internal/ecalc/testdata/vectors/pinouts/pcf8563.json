@@ -1,0 +1,59 @@
+{
+  "pinout": "pcf8563",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 5,
+        "ground": 1,
+        "data": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "OSCI",
+          "type": "signal",
+          "ref": "NXP PCF8563T, Pinning information, SO8"
+        },
+        {
+          "number": "2",
+          "name": "OSCO",
+          "type": "signal",
+          "ref": "NXP PCF8563T, Pinning information, SO8"
+        },
+        {
+          "number": "4",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "NXP PCF8563T, Pinning information, SO8"
+        },
+        {
+          "number": "7",
+          "name": "CLKOUT",
+          "type": "signal",
+          "ref": "NXP PCF8563T, Pinning information, SO8"
+        },
+        {
+          "number": "8",
+          "name": "VDD",
+          "type": "power",
+          "ref": "NXP PCF8563T, Pinning information, SO8"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Real-time clock",
+          "ref": "NXP PCF8563T, Pinning information, SO8"
+        },
+        {
+          "param": "interface",
+          "text": "I²C",
+          "ref": "NXP PCF8563T, Pinning information, SO8"
+        }
+      ]
+    }
+  ]
+}

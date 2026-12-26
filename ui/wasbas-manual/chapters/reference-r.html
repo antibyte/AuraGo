@@ -375,7 +375,8 @@ after <em>label</em>.</p>
 <p>None of its own. A later <code>Read</code> can raise runtime error 4 when no item is left.</p>
 <h4 id="ref-restore--remarks">Remarks</h4>
 <ul>
-<li><code>Restore</code> with no label moves the pointer to the first <code>Data</code> item of the program.</li>
+<li><code>Restore</code> with no label moves the pointer to the first <code>Data</code> item of the program. The items of the main file come
+first, then those of the imported modules.</li>
 <li><code>Restore</code> with a label moves the pointer to the items of the <code>Data</code> statement after that label.</li>
 <li><a class="wbm-xref" href="#ref-read" data-anchor="ref-read">Read</a> describes the reading of the items and their errors.</li>
 </ul>

@@ -1,0 +1,58 @@
+{
+  "pinout": "cd74hc85",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 14,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "B3",
+          "type": "signal",
+          "ref": "Texas Instruments CD74HC85, SCHS136F, Pin Configuration"
+        },
+        {
+          "number": "2",
+          "name": "I(A<B)",
+          "type": "signal",
+          "ref": "Texas Instruments CD74HC85, SCHS136F, Pin Configuration"
+        },
+        {
+          "number": "8",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Texas Instruments CD74HC85, SCHS136F, Pin Configuration"
+        },
+        {
+          "number": "15",
+          "name": "A3",
+          "type": "signal",
+          "ref": "Texas Instruments CD74HC85, SCHS136F, Pin Configuration"
+        },
+        {
+          "number": "16",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Texas Instruments CD74HC85, SCHS136F, Pin Configuration"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "4-bit comparator",
+          "ref": "Texas Instruments CD74HC85, SCHS136F, Pin Configuration"
+        },
+        {
+          "param": "interface",
+          "text": "HC logic",
+          "ref": "Texas Instruments CD74HC85, SCHS136F, Pin Configuration"
+        }
+      ]
+    }
+  ]
+}

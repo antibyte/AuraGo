@@ -142,7 +142,7 @@ func videoStudioCompositingInspectorPart(t *testing.T) {
 	waitForJSBool(t, page, `() => { const el = document.querySelector('`+item+`'); return !!el && el.getAttribute('aria-disabled') === 'false'; }`)
 	page.MustElement(item).MustFocus()
 	page.KeyActions().Type(input.Enter).MustDo()
-	waitForJSBool(t, page, `() => document.querySelectorAll('[data-inspector] [data-fx-entry]').length === 3`)
+	waitForJSBool(t, page, `() => document.querySelectorAll('.vs-fx-stack [data-fx-entry]').length === 3`)
 	stack := effectsStack(t, page)
 	if got := effectsIDs(stack); got != "chroma_key,chroma_key,color" || stack[1].Params["color"] != "#20c040" {
 		t.Fatalf("stack after the library's chroma key: %q (%+v)", got, stack)
@@ -156,12 +156,12 @@ func videoStudioCompositingInspectorPart(t *testing.T) {
 	}
 	scroll(`[data-inspector] .vs-blend`, "start")
 	page.MustScreenshot(filepath.Join(shots, "compositing-inspector-blend-1280x900.png"))
-	scroll(`[data-inspector] .vs-mask`, "center")
+	scroll(`[data-inspector] [data-mask-set]`, "center")
 	page.MustScreenshot(filepath.Join(shots, "compositing-inspector-1280x900.png"))
 	scroll(`[data-inspector] [data-fx-entry="0"]`, "start")
 	page.MustScreenshot(filepath.Join(shots, "compositing-inspector-key-1280x900.png"))
 	page.MustSetViewport(1280, 1500, 1, false)
-	scroll(`[data-inspector] .vs-insp-section:has(.vs-mask)`, "start")
+	scroll(`[data-inspector] [data-sec="blend"]`, "start")
 	page.MustScreenshot(filepath.Join(shots, "compositing-inspector-tall-1280x1500.png"))
 	page.MustSetViewport(1280, 900, 1, false)
 
@@ -172,7 +172,7 @@ func videoStudioCompositingInspectorPart(t *testing.T) {
 	if !page.MustEval(`() => { const el = document.querySelector('.vs-inspector'); return el.scrollWidth <= el.clientWidth + 1; }`).Bool() {
 		t.Error("the narrow inspector scrolls sideways")
 	}
-	page.MustEval(`() => document.querySelector('[data-inspector] .vs-mask').scrollIntoView({ block: 'center' })`)
+	page.MustEval(`() => document.querySelector('[data-inspector] [data-mask-set]').scrollIntoView({ block: 'center' })`)
 	page.MustScreenshot(filepath.Join(shots, "compositing-inspector-900x900.png"))
 	page.MustSetViewport(1280, 900, 1, false)
 	if errs := page.MustEval(`() => JSON.stringify(window.kfErrors)`).Str(); errs != "[]" {
@@ -376,6 +376,8 @@ func videoStudioMaskHandlesPart(t *testing.T) {
 		t.Fatal("the title fixture was refused")
 	}
 	seek(30)
+	// A title opens on its text; the mask is in the picture tab.
+	videoStudioInspectorTab(t, page, "picture")
 	enter()
 	top := maskOf()["y"]
 	page.MustElement(`[data-mask-shape]`).MustFocus()
