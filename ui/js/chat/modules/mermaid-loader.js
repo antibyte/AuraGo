@@ -70,9 +70,9 @@
             const baseConfig = {
                 startOnLoad: false,
                 securityLevel: 'strict',
-                fontFamily: theme === 'cyberwar' || theme === 'black-matrix'
+                fontFamily: theme === 'cyberwar'
                     ? '"Oxanium", "Inter", system-ui, sans-serif'
-                    : theme === 'papyrus' || theme === 'dark-sun'
+                    : theme === 'papyrus' || theme === 'dark-sun' || theme === 'black-matrix'
                         ? '"Geist", "Inter", system-ui, sans-serif'
                         : 'Inter, system-ui, sans-serif'
             };
@@ -312,33 +312,33 @@
                     ...baseConfig,
                     theme: 'base',
                     themeVariables: {
-                        background: '#030404',
-                        primaryColor: '#101512',
-                        primaryTextColor: '#edf5ee',
-                        primaryBorderColor: '#8ee65e',
-                        lineColor: '#8ee65e',
-                        secondaryColor: '#0a0e0b',
-                        tertiaryColor: '#121816',
-                        mainBkg: '#0b100d',
-                        secondBkg: '#131a16',
-                        tertiaryBkg: '#060807',
-                        clusterBkg: '#090c0a',
-                        clusterBorder: '#95f46c',
-                        edgeLabelBackground: '#080a08',
-                        nodeTextColor: '#edf5ee',
-                        textColor: '#cfddd0',
-                        actorBkg: '#111713',
-                        actorBorder: '#b7c6bb',
-                        actorTextColor: '#f4faf4',
-                        signalColor: '#8ee65e',
-                        signalTextColor: '#f4faf4',
-                        labelBoxBkgColor: '#121713',
-                        labelBoxBorderColor: '#95f46c',
-                        noteBkgColor: '#171d19',
-                        noteBorderColor: '#b7c6bb',
-                        noteTextColor: '#eff6ef',
-                        activationBorderColor: '#8ee65e',
-                        activationBkgColor: '#111612'
+                        background: '#07130f',
+                        primaryColor: '#10281f',
+                        primaryTextColor: '#eff6ec',
+                        primaryBorderColor: '#6fdca6',
+                        lineColor: '#6fdca6',
+                        secondaryColor: '#0b1d16',
+                        tertiaryColor: '#12271f',
+                        mainBkg: '#0a1a14',
+                        secondBkg: '#10231b',
+                        tertiaryBkg: '#040b08',
+                        clusterBkg: '#081611',
+                        clusterBorder: '#6fdca6',
+                        edgeLabelBackground: '#07130f',
+                        nodeTextColor: '#eff6ec',
+                        textColor: '#d3e4d9',
+                        actorBkg: '#10231b',
+                        actorBorder: '#ffca7c',
+                        actorTextColor: '#f6fbf4',
+                        signalColor: '#6fdca6',
+                        signalTextColor: '#f6fbf4',
+                        labelBoxBkgColor: '#10231b',
+                        labelBoxBorderColor: '#6fdca6',
+                        noteBkgColor: '#2c1d0c',
+                        noteBorderColor: '#ffca7c',
+                        noteTextColor: '#fff2d6',
+                        activationBorderColor: '#6fdca6',
+                        activationBkgColor: '#14352a'
                     }
                 });
                 return;

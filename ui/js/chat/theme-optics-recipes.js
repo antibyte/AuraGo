@@ -8,11 +8,11 @@
  *
  * Two rules shape the table:
  *
- *   1. A theme that already owns a full scene (ocean,
- *      black-matrix, ...) gets optics that COMPLEMENT that scene instead of
- *      repeating it: ocean shows marine snow, not a second set of caustics.
+ *   1. A theme that already owns a full scene (ocean) gets
+ *      optics that COMPLEMENT that scene instead of repeating it: ocean shows
+ *      marine snow, not a second set of caustics.
  *
- *      ThreeDee, Galaxy, Lollipop, Cyberwar, Retro CRT, 8bit, Sandstorm and Papyrus get none: their scenes and still pictures
+ *      ThreeDee, Galaxy, Lollipop, Cyberwar, Retro CRT, 8bit, Sandstorm, Papyrus, Dark Sun and Black Matrix get none: their scenes and still pictures
  *      fill the page, and a second WebGL context would only delay the start of the first.
  *
  *   2. The Standard theme ("dark") gets no backdrop at all. Its stylesheet
@@ -40,13 +40,6 @@
             palette: { primary: '#04283c', secondary: '#1fb6c9', accent: '#9ff2e4' },
             intensity: 0.5,
             speed: 0.4,
-            blend: 'screen'
-        },
-        'black-matrix': {
-            optics: 'plasma',
-            palette: { primary: '#020804', secondary: '#3ef07a', accent: '#d8ffe6' },
-            intensity: 0.42,
-            speed: 0.7,
             blend: 'screen'
         }
     };

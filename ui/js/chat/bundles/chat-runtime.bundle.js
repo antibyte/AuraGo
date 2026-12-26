@@ -1164,7 +1164,13 @@
             ]
         },
         'black-matrix': {
-            scripts: ['/js/chat/black-matrix-shader.js']
+            scripts: [
+                '/js/chat/rail-interface.js',
+                '/js/chat/black-matrix-interface.js',
+                '/js/chat/black-matrix-code.js',
+                '/js/chat/black-matrix-world.js',
+                '/js/chat/black-matrix-scene.js'
+            ]
         }
     };
 
@@ -3646,9 +3652,9 @@ if (typeof module !== 'undefined' && module.exports) {
             const baseConfig = {
                 startOnLoad: false,
                 securityLevel: 'strict',
-                fontFamily: theme === 'cyberwar' || theme === 'black-matrix'
+                fontFamily: theme === 'cyberwar'
                     ? '"Oxanium", "Inter", system-ui, sans-serif'
-                    : theme === 'papyrus' || theme === 'dark-sun'
+                    : theme === 'papyrus' || theme === 'dark-sun' || theme === 'black-matrix'
                         ? '"Geist", "Inter", system-ui, sans-serif'
                         : 'Inter, system-ui, sans-serif'
             };
@@ -3888,33 +3894,33 @@ if (typeof module !== 'undefined' && module.exports) {
                     ...baseConfig,
                     theme: 'base',
                     themeVariables: {
-                        background: '#030404',
-                        primaryColor: '#101512',
-                        primaryTextColor: '#edf5ee',
-                        primaryBorderColor: '#8ee65e',
-                        lineColor: '#8ee65e',
-                        secondaryColor: '#0a0e0b',
-                        tertiaryColor: '#121816',
-                        mainBkg: '#0b100d',
-                        secondBkg: '#131a16',
-                        tertiaryBkg: '#060807',
-                        clusterBkg: '#090c0a',
-                        clusterBorder: '#95f46c',
-                        edgeLabelBackground: '#080a08',
-                        nodeTextColor: '#edf5ee',
-                        textColor: '#cfddd0',
-                        actorBkg: '#111713',
-                        actorBorder: '#b7c6bb',
-                        actorTextColor: '#f4faf4',
-                        signalColor: '#8ee65e',
-                        signalTextColor: '#f4faf4',
-                        labelBoxBkgColor: '#121713',
-                        labelBoxBorderColor: '#95f46c',
-                        noteBkgColor: '#171d19',
-                        noteBorderColor: '#b7c6bb',
-                        noteTextColor: '#eff6ef',
-                        activationBorderColor: '#8ee65e',
-                        activationBkgColor: '#111612'
+                        background: '#07130f',
+                        primaryColor: '#10281f',
+                        primaryTextColor: '#eff6ec',
+                        primaryBorderColor: '#6fdca6',
+                        lineColor: '#6fdca6',
+                        secondaryColor: '#0b1d16',
+                        tertiaryColor: '#12271f',
+                        mainBkg: '#0a1a14',
+                        secondBkg: '#10231b',
+                        tertiaryBkg: '#040b08',
+                        clusterBkg: '#081611',
+                        clusterBorder: '#6fdca6',
+                        edgeLabelBackground: '#07130f',
+                        nodeTextColor: '#eff6ec',
+                        textColor: '#d3e4d9',
+                        actorBkg: '#10231b',
+                        actorBorder: '#ffca7c',
+                        actorTextColor: '#f6fbf4',
+                        signalColor: '#6fdca6',
+                        signalTextColor: '#f6fbf4',
+                        labelBoxBkgColor: '#10231b',
+                        labelBoxBorderColor: '#6fdca6',
+                        noteBkgColor: '#2c1d0c',
+                        noteBorderColor: '#ffca7c',
+                        noteTextColor: '#fff2d6',
+                        activationBorderColor: '#6fdca6',
+                        activationBkgColor: '#14352a'
                     }
                 });
                 return;
@@ -5208,7 +5214,7 @@ function chatSetHidden(el, hidden) {
 /* The themes with the shared rail chrome keep the tools in a popover (rail-interface.js). */
 const _desktopMQ = window.matchMedia('(min-width: 768px)');
 function isDesktopView() {
-    return _desktopMQ.matches && !['galaxy', 'lollipop', 'cyberwar', 'retro-crt', '8bit', 'sandstorm', 'papyrus', 'dark-sun'].includes(document.documentElement.dataset.theme);
+    return _desktopMQ.matches && !['galaxy', 'lollipop', 'cyberwar', 'retro-crt', '8bit', 'sandstorm', 'papyrus', 'dark-sun', 'black-matrix'].includes(document.documentElement.dataset.theme);
 }
 
 function closeComposerPanel() {
@@ -6828,7 +6834,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         '8bit': '/img/soundscapes/8bit/manifest.json',
         sandstorm: '/img/soundscapes/sandstorm/manifest.json',
         papyrus: '/img/soundscapes/papyrus/manifest.json',
-        'dark-sun': '/img/soundscapes/dark-sun/manifest.json'
+        'dark-sun': '/img/soundscapes/dark-sun/manifest.json',
+        'black-matrix': '/img/soundscapes/black-matrix/manifest.json'
     };
     const STORAGE_KEY = 'aurago-soundscape';
     const DEFAULTS = { on: false, master: 0.6, atmosphere: 1, music: 0.7, effects: 0.8 };
@@ -6838,7 +6845,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         'beam', 'model', 'sparks', 'static', 'degauss', 'saucer', 'disk', 'knob', 'tube', 'modem',
         'thunder', 'bells', 'falcon', 'creak', 'lantern', 'flap',
         'seal', 'pen', 'gift', 'procession', 'hippo', 'splash', 'ibis', 'frog', 'cat', 'oars', 'scarab', 'harp',
-        'lens', 'ravens', 'rings', 'ember', 'ignite', 'hiss', 'diamond', 'eruption', 'comet', 'lava'];
+        'lens', 'ravens', 'rings', 'ember', 'ignite', 'hiss', 'diamond', 'eruption', 'comet', 'lava',
+        'sign', 'fuse', 'clear', 'blackout', 'power', 'metro', 'storm', 'car', 'airship', 'pigeons', 'tower', 'drip'];
 
     const byId = id => document.getElementById(id);
     const root = byId('chat-soundscape');

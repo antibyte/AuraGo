@@ -128,7 +128,7 @@ var THEME_COLORS = {
     'papyrus': '#2b4a8b',
     'threedee': '#070b14',
     'galaxy': '#05060d',
-    'black-matrix': '#030404',
+    'black-matrix': '#07130f',
     '8bit': '#060c33'
 };
 

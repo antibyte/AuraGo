@@ -14,7 +14,8 @@
         '8bit': '/img/soundscapes/8bit/manifest.json',
         sandstorm: '/img/soundscapes/sandstorm/manifest.json',
         papyrus: '/img/soundscapes/papyrus/manifest.json',
-        'dark-sun': '/img/soundscapes/dark-sun/manifest.json'
+        'dark-sun': '/img/soundscapes/dark-sun/manifest.json',
+        'black-matrix': '/img/soundscapes/black-matrix/manifest.json'
     };
     const STORAGE_KEY = 'aurago-soundscape';
     const DEFAULTS = { on: false, master: 0.6, atmosphere: 1, music: 0.7, effects: 0.8 };
@@ -24,7 +25,8 @@
         'beam', 'model', 'sparks', 'static', 'degauss', 'saucer', 'disk', 'knob', 'tube', 'modem',
         'thunder', 'bells', 'falcon', 'creak', 'lantern', 'flap',
         'seal', 'pen', 'gift', 'procession', 'hippo', 'splash', 'ibis', 'frog', 'cat', 'oars', 'scarab', 'harp',
-        'lens', 'ravens', 'rings', 'ember', 'ignite', 'hiss', 'diamond', 'eruption', 'comet', 'lava'];
+        'lens', 'ravens', 'rings', 'ember', 'ignite', 'hiss', 'diamond', 'eruption', 'comet', 'lava',
+        'sign', 'fuse', 'clear', 'blackout', 'power', 'metro', 'storm', 'car', 'airship', 'pigeons', 'tower', 'drip'];
 
     const byId = id => document.getElementById(id);
     const root = byId('chat-soundscape');

@@ -100,7 +100,13 @@
             ]
         },
         'black-matrix': {
-            scripts: ['/js/chat/black-matrix-shader.js']
+            scripts: [
+                '/js/chat/rail-interface.js',
+                '/js/chat/black-matrix-interface.js',
+                '/js/chat/black-matrix-code.js',
+                '/js/chat/black-matrix-world.js',
+                '/js/chat/black-matrix-scene.js'
+            ]
         }
     };
 

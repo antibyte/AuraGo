@@ -1459,6 +1459,24 @@ New app-scoped prefixes must contain no `ad` substring; verify
   while the graphics context is lost, `--umbra-poster` shows `img/dark-sun/poster-{day,night}-{wide,tall}.webp`. Texts are
   `chat.umbra_*`. No shared optics recipe. Keep styles scoped to `[data-theme="dark-sun"]`. Contracts:
   `TestChatFrontend_DarkSunObservatoryChrome`, `TestDarkSunPictures`.
+- Black Matrix is a rainy city written in code that becomes real for moments. Keep it flat: drawn houses, no meshes.
+  `js/chat/black-matrix-code.js` (`AuraMatrixCode`) draws the sheet of signs and turns words into sign numbers; `black-matrix-world.js`
+  (`AuraMatrixWorld`) is the WebGL2 painter (colour and light of the city, falling code, wet street, light veil);
+  `black-matrix-scene.js` (`AuraGoBlackMatrix`) owns start and stop, the geometry, windows, chat reactions, passers-by, sound events and
+  the quality ladder; `black-matrix-interface.js` configures `rail-interface.js`. Load order: `theme-effects.js`. Art:
+  `img/black-matrix/`, built by `../assets/chat-black-matrix/`.
+- The city is always painted in full. The code samples it cell by cell, so every sign takes brightness and hue from the picture behind it.
+  Up to nine round openings (`HOLES`) show the real picture: the answer, the gopher, the pointer, three neon signs, three passers-by.
+- Every window has a number in the light map and its own power. `world.json` names its place and size; light on walls and
+  street follows from the powers. Never paint light into a picture.
+- Black Matrix reactions: a sent message climbs as glowing letters into the code, busy makes the rain fall faster and sends a train over
+  the viaduct, every started tool lights the neon sign of its trade (`TRADES`), a failed one blows its fuse, the answer opens the
+  code from the gopher over the whole city, an error cuts the power until the lights return block by block. Darkness and
+  red always mean a failure. Cat, walkers, scooter, paper boat, drone, airship, pigeons and thunderstorm come only in quiet times.
+- The light and the share of lit windows follow the local clock. Green belongs to the code, amber to windows and lamps.
+- Reduced motion paints one composed picture without a frame loop. Without WebGL2, after a failed load or while the graphics
+  context is lost, `--matrix-poster` shows `img/black-matrix/poster.webp`. Texts are `chat.matrix_*`. No shared optics recipe. Keep
+  styles scoped to `[data-theme="black-matrix"]`. Contracts: `TestChatFrontend_BlackMatrixChrome`, `TestBlackMatrixPictures`.
 - Sandstorm is a painted, strictly flat voyage: dune layers glide past and the gopher steers a sand ship. Keep it 2D.
   `js/chat/sandstorm-world.js` (`AuraSandWorld`) is the WebGL2 painter (sky, dunes, storm wall, ship, figures, dust, light
   of the hour); `sandstorm-scene.js` (`AuraGoSandstorm`) owns start and stop, the ship, chat reactions, visitors, sound
@@ -1520,9 +1538,9 @@ New app-scoped prefixes must contain no `ad` substring; verify
   rail. Static contract: `TestChatFrontend_GalaxyFrameStaysSymmetric`.
   Keep its styles scoped to `[data-theme="galaxy"]` in `css/chat-themes.css`.
   The logic lives in `js/chat/rail-interface.js` (`AuraGoRailInterface`), a factory
-  shared with Lollipop, Cyberwar, Retro CRT, 8bit, Sandstorm, Papyrus and Dark Sun; `galaxy-interface.js`, `lollipop-interface.js`,
-  `cyberwar-interface.js`, `crt-interface.js`, `8bit-interface.js`, `sandstorm-interface.js`, `papyrus-interface.js` and
-  `dark-sun-interface.js` only configure it and load after it. A theme that uses it must be named in `isDesktopView()` (`js/chat/main/i18n-ui-chrome.js`), otherwise the
+  shared with Lollipop, Cyberwar, Retro CRT, 8bit, Sandstorm, Papyrus, Dark Sun and Black Matrix; `galaxy-interface.js`, `lollipop-interface.js`,
+  `cyberwar-interface.js`, `crt-interface.js`, `8bit-interface.js`, `sandstorm-interface.js`, `papyrus-interface.js`,
+  `dark-sun-interface.js` and `black-matrix-interface.js` only configure it and load after it. A theme that uses it must be named in `isDesktopView()` (`js/chat/main/i18n-ui-chrome.js`), otherwise the
   composer's Tools button does nothing on wide windows. It builds class names from the theme prefix, shares the
   `chat.galaxy_*` generic labels and lazily relocates the real composer/drawer controls;
   comment anchors restore the exact original order on theme exit. Do not clone
@@ -1758,6 +1776,9 @@ New app-scoped prefixes must contain no `ad` substring; verify
 - Dark Sun picker, scene, chat reactions, hours, tools menu, layout, context loss, disposal and failure modes:
   `$env:AURAGO_RUN_BROWSER_SMOKE='1'; go test -count=1 ./ui -run DarkSunBrowserSmoke`.
   Steps are advanced through `AuraGoDarkSun.debug()`. `AURAGO_BROWSER_ARTIFACT_DIR` saves screenshots.
+- Black Matrix picker, scene, chat reactions, hours, tools menu, radial menu contrast, layout, context loss, disposal and failure modes:
+  `$env:AURAGO_RUN_BROWSER_SMOKE='1'; go test -count=1 ./ui -run BlackMatrixBrowserSmoke`.
+  Steps are advanced through `AuraGoBlackMatrix.debug()`. `AURAGO_BROWSER_ARTIFACT_DIR` saves screenshots.
 - Galaxy picker, real rendering, responsive controls, drawers, dialogs,
   disposal and failure modes:
   `$env:AURAGO_RUN_BROWSER_SMOKE='1'; go test -count=1 ./ui -run GalaxyBrowserSmoke`.
