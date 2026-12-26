@@ -94,7 +94,7 @@
 .cs-debug-say { min-width: 0; overflow: hidden; text-overflow: ellipsis; unicode-bidi: isolate; }
 .cs-debug-tree:not(.is-windowed) > :is([data-kind="note"], [data-kind="mistake"]) { height: auto; min-height: var(--cs-debug-row); }
 .cs-debug-tree:not(.is-windowed) > :is([data-kind="note"], [data-kind="mistake"]) > .cs-debug-say { padding: 2px 0; line-height: 1.4; overflow-wrap: anywhere; white-space: normal; user-select: text; }
-.cs-debug-tree > [data-kind="mistake"] { color: var(--cs-danger); }
+.cs-debug-tree > [data-kind="mistake"] { color: var(--cs-danger-ink); }
 .cs-debug-tree > [data-kind="mistake"]:hover { background: none; }
 .cs-debug-retry { flex: none; margin: 0; padding: 0 2px; border: 0; background: none; color: var(--cs-accent-ink); font: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 

@@ -2394,7 +2394,7 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 .cs-git-programs small { display: block; color: var(--cs-soft); font-size: var(--cs-ui-small); line-height: 1.4; overflow-wrap: anywhere; }
 .cs-git-programs code { display: block; color: var(--cs-text); font: 400 11px/1.5 var(--cs-mono-font); white-space: pre-wrap; overflow-wrap: anywhere; }
 .cs-git-programs code > span { display: inline-block; max-width: 100%; word-break: break-all; }
-.cs-git-programs mark { margin: 0 1px; padding: 0 4px; border-radius: min(4px, var(--cs-corner)); background: var(--cs-warning-soft, var(--cs-raise-2)); color: var(--cs-warning); font: 400 11px/1.4 var(--cs-mono-font); }
+.cs-git-programs mark { margin: 0 1px; padding: 0 4px; border-radius: min(4px, var(--cs-corner)); background: var(--cs-warning-soft, var(--cs-raise-2)); color: var(--cs-warning-ink); font: 400 11px/1.4 var(--cs-mono-font); }
 .cs-git-programs-file { display: flex; gap: 5px; color: var(--cs-text); font-size: var(--cs-ui-small); line-height: 1.5; overflow-wrap: anywhere; }
 .cs-git-programs-file > svg { flex: none; margin-top: 2px; color: var(--cs-muted); }
 .cs-git-programs-file > span { min-width: 0; }
@@ -4744,7 +4744,7 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 .cs-md-plain { min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
 
 /* A sign that nobody sees. The point is not part of the text, so it does not look like one of its letters. */
-.cs-sign { display: inline-block; min-width: 1ch; margin: 0 1px; border-radius: 2px; background: var(--cs-warning-soft); color: var(--cs-warning); cursor: help; font-weight: 700; text-align: center; text-decoration: none; }
+.cs-sign { display: inline-block; min-width: 1ch; margin: 0 1px; border-radius: 2px; background: var(--cs-warning-soft); color: var(--cs-warning-ink); cursor: help; font-weight: 700; text-align: center; text-decoration: none; }
 @media (forced-colors: active) { .cs-sign { border: 1px solid; } }
 
 /* A long text comes in slices. One that ends in the middle of a line says so. */
@@ -5435,7 +5435,7 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
     padding: 3px 9px;
     border-radius: var(--cs-radius-small);
     background: var(--cs-ai-soft);
-    color: var(--cs-ai);
+    color: var(--cs-ai-ink);
     font: 500 var(--cs-ui-small)/1.5 var(--cs-ui-font);
 }
 
@@ -6349,13 +6349,13 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 .cs-hp-address { flex: 1; width: auto; }
 .cs-hp-address > input[data-cut] { mask-image: linear-gradient(to right, transparent, #000 18px); }
 .cs-hp-address:focus-within > input { mask-image: none; }
-.cs-hp-address:has([aria-invalid="true"]) > input { color: var(--cs-danger); }
+.cs-hp-address:has([aria-invalid="true"]) > input { color: var(--cs-danger-ink); }
 
 /* Turns only when a page takes its time. */
 .cs-hp-bar > .is-busy > svg { animation: cs-spin 800ms 200ms linear infinite; }
 
-.cs-hp-console-button.has-errors { grid-auto-flow: column; width: auto; min-width: var(--cs-icon-control); gap: 4px; padding: 0 6px; color: var(--cs-danger); }
-.cs-hp-console-button.has-errors:hover:not(:disabled) { color: var(--cs-danger); }
+.cs-hp-console-button.has-errors { grid-auto-flow: column; width: auto; min-width: var(--cs-icon-control); gap: 4px; padding: 0 6px; color: var(--cs-danger-ink); }
+.cs-hp-console-button.has-errors:hover:not(:disabled) { color: var(--cs-danger-ink); }
 .cs-hp-console-icon { display: grid; }
 .cs-hp-bar > .cs-hp-console-button > .cs-count { background: none; padding: 0; min-width: 0; color: inherit; font-size: var(--cs-ui-small); }
 
@@ -6421,8 +6421,8 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 .cs-hp-console-entry { display: flex; align-items: baseline; gap: 8px; padding: 4px 12px; }
 .cs-hp-console-entry:hover { background: var(--cs-hover); }
 .cs-hp-console-entry > time { color: var(--cs-muted); font-size: var(--cs-ui-small); font-variant-numeric: tabular-nums; }
-.cs-hp-console-entry > pre { flex: 1; min-width: 0; margin: 0; color: var(--cs-danger); font: 400 12px/1.45 var(--cs-mono-font); white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
-.cs-hp-console-entry[data-kind="resource"] > pre { color: var(--cs-warning); }
+.cs-hp-console-entry > pre { flex: 1; min-width: 0; margin: 0; color: var(--cs-danger-ink); font: 400 12px/1.45 var(--cs-mono-font); white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+.cs-hp-console-entry[data-kind="resource"] > pre { color: var(--cs-warning-ink); }
 .cs-hp-console-empty { margin: 0; padding: 0 12px 14px; color: var(--cs-muted); }
 
 /* Another source than an HTML page: its row and its stage lie beside those of the page, and only one of them is seen. */
@@ -6481,7 +6481,7 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 .cs-run-pick > .cs-menu-detail:empty { display: none; }
 .cs-run-pick > .cs-menu-lead > .cs-loader { width: 12px; height: 12px; }
 .cs-run-pick > .cs-menu-lead[data-cs-tone="warning"] { color: var(--cs-warning); }
-.cs-run-port { flex: none; color: var(--cs-success); font: 500 11.5px/1.5 var(--cs-mono-font); }
+.cs-run-port { flex: none; color: var(--cs-success-ink); font: 500 11.5px/1.5 var(--cs-mono-font); }
 /* The buttons of a row come while it is in use, and its command then ends before them. Without one the commands stand in one column. */
 .cs-run-side { position: absolute; top: 1px; right: 1px; bottom: 1px; display: flex; align-items: center; gap: 1px; padding: 0 4px; border-radius: var(--cs-radius-small); }
 .cs-run-row[data-buttons]:is(:hover, :focus-within) > .cs-run-pick { padding-right: 34px; }
@@ -6515,7 +6515,7 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 .cs-run-command:hover { background: var(--cs-hover); color: var(--cs-text); }
 .cs-run-time { flex: none; padding: 0 6px; color: var(--cs-muted); font-size: var(--cs-ui-small); font-variant-numeric: tabular-nums; }
 .cs-run-time:empty { display: none; }
-.cs-run-port-open { flex: none; padding: 1px 6px; border: 0; border-radius: min(5px, var(--cs-corner)); background: none; color: var(--cs-success); font: 500 12px/20px var(--cs-mono-font); cursor: pointer; }
+.cs-run-port-open { flex: none; padding: 1px 6px; border: 0; border-radius: min(5px, var(--cs-corner)); background: none; color: var(--cs-success-ink); font: 500 12px/20px var(--cs-mono-font); cursor: pointer; }
 .cs-run-port-open:hover { background: var(--cs-hover); }
 .cs-run-head [hidden] { display: none; }
 .desktop-body .cs-run-head > button:focus-visible { outline: 1px solid var(--cs-focus); outline-offset: -1px; }
@@ -6561,8 +6561,8 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
     scrollbar-width: thin;
 }
 .desktop-body .cs-run-line:focus-visible { outline: 1px solid var(--cs-focus); outline-offset: 0; }
-.cs-run-line > mark { margin: 0 1px; padding: 0 4px; border-radius: min(4px, var(--cs-corner)); background: var(--cs-warning-soft, var(--cs-raise-2)); color: var(--cs-warning); font-size: 11px; }
-.cs-run-size { flex: none; color: var(--cs-warning); font-size: var(--cs-ui-small); }
+.cs-run-line > mark { margin: 0 1px; padding: 0 4px; border-radius: min(4px, var(--cs-corner)); background: var(--cs-warning-soft, var(--cs-raise-2)); color: var(--cs-warning-ink); font-size: 11px; }
+.cs-run-size { flex: none; color: var(--cs-warning-ink); font-size: var(--cs-ui-small); }
 .cs-run-facts { display: grid; flex: none; gap: 4px; max-height: 110px; margin: 0; overflow: auto; }
 .cs-run-facts > div { display: grid; grid-template-columns: minmax(70px, max-content) minmax(0, 1fr); gap: 12px; }
 .cs-run-facts dt { color: var(--cs-muted); }
@@ -6587,11 +6587,11 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 .cs-run-field .cs-run-dir:has(> input:focus-visible) { border-color: var(--cs-focus); outline: 1px solid var(--cs-focus); outline-offset: 0; box-shadow: none; }
 .cs-run-form .cs-field[aria-invalid="true"],
 .cs-run-form .is-wrong > .cs-run-dir { border-color: var(--cs-danger); }
-.cs-modal p.cs-run-error { color: var(--cs-danger); font-size: var(--cs-ui-small); line-height: 1.45; }
+.cs-modal p.cs-run-error { color: var(--cs-danger-ink); font-size: var(--cs-ui-small); line-height: 1.45; }
 .cs-modal p.cs-run-hint { display: flex; gap: 6px; color: var(--cs-muted); font-size: var(--cs-ui-small); line-height: 1.45; }
 .cs-run-kept { display: flex; flex: none; align-items: center; gap: 10px; }
 .cs-run-kept > .cs-run-hint { flex: 1; }
-.cs-modal p.cs-run-hint.is-warning { color: var(--cs-warning); }
+.cs-modal p.cs-run-hint.is-warning { color: var(--cs-warning-ink); }
 .cs-run-hint > svg { flex: none; margin-top: 1px; }
 .cs-run-env { display: flex; flex-direction: column; gap: 6px; }
 .cs-run-env:empty { display: none; }
@@ -6602,7 +6602,7 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 .cs-run-field > .cs-seg > button { min-width: 0; }
 .cs-run-link { padding: 0; border: 0; background: none; color: var(--cs-text); font: inherit; text-align: left; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 .desktop-body .cs-run-link:focus-visible { outline: 1px solid var(--cs-focus); outline-offset: 2px; }
-.cs-run-trouble { display: flex; flex: none; flex-wrap: wrap; gap: 4px 7px; align-items: baseline; color: var(--cs-danger); line-height: 1.45; }
+.cs-run-trouble { display: flex; flex: none; flex-wrap: wrap; gap: 4px 7px; align-items: baseline; color: var(--cs-danger-ink); line-height: 1.45; }
 .cs-run-trouble > svg { flex: none; align-self: flex-start; margin-top: 3px; }
 .cs-run-trouble > span { flex: 1 1 0; min-width: 200px; overflow-wrap: anywhere; }
 .cs-modal p.cs-run-where { overflow-wrap: anywhere; }
@@ -6737,7 +6737,7 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
     border: 0;
     border-radius: var(--cs-radius-small);
     background: none;
-    color: var(--cs-info);
+    color: var(--cs-info-ink);
     font: 400 var(--cs-ui-small)/1.45 var(--cs-mono-font);
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -6893,11 +6893,11 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 .cs-status-item.cs-status-ports > .cs-status-icon { color: var(--cs-success); }
 
 /* The port of a program in the list of the terminals, also on the row that is selected. */
-.cs-terminal-row[data-terminal-item] > .cs-terminal-row-end[data-cs-tone="success"] { color: var(--cs-success); }
+.cs-terminal-row[data-terminal-item] > .cs-terminal-row-end[data-cs-tone="success"] { color: var(--cs-success-ink); }
 
 /* ---- Asking for a port ---- */
 .cs-modal .cs-port-pick-hint { margin: 7px 0 0; color: var(--cs-muted); font-size: var(--cs-ui-small); line-height: 1.45; }
-.cs-modal .cs-port-pick-hint[role="alert"] { color: var(--cs-danger); }
+.cs-modal .cs-port-pick-hint[role="alert"] { color: var(--cs-danger-ink); }
 .cs-port-pick-list { max-height: 168px; margin: 8px -6px 0; }
 .cs-port-pick-list > .cs-row { gap: 12px; }
 .cs-port-pick .cs-modal-actions { flex-wrap: wrap; }
@@ -7261,7 +7261,7 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 .cs-publish-right { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .cs-publish-right > bdi { font: 400 12.5px/1.6 var(--cs-mono-font); }
 .cs-publish-right > small { display: block; color: var(--cs-warning-ink); font-size: var(--cs-ui-small); }
-.cs-publish-new { flex: none; padding: 0 7px; border-radius: min(9px, var(--cs-corner)); background: var(--cs-warning-soft); color: var(--cs-warning); font: 500 11px/18px var(--cs-ui-font); }
+.cs-publish-new { flex: none; padding: 0 7px; border-radius: min(9px, var(--cs-corner)); background: var(--cs-warning-soft); color: var(--cs-warning-ink); font: 500 11px/18px var(--cs-ui-font); }
 .cs-publish-before { display: flex; flex: 0 1 auto; flex-direction: column; gap: 6px; min-height: 26px; }
 .cs-publish-more { display: inline-flex; flex: none; align-items: center; align-self: flex-start; gap: 6px; min-height: 26px; margin: 0 -6px; padding: 0 6px; border: 0; border-radius: var(--cs-radius-small); background: none; color: var(--cs-soft); font: 400 var(--cs-ui-size)/1.4 var(--cs-ui-font); text-align: left; cursor: pointer; }
 .cs-publish-more:hover { background: var(--cs-hover); color: var(--cs-text); }
@@ -7507,9 +7507,9 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 .cs-gutter-signs .cm-gutterElement[data-offer="breakpoint"]:not(.has-sign):active::before { opacity: 0.6; }
 
 /* A problem in the line of a breakpoint has no dot of its own. The number has its colour then, and the text its wave. */
-.code-studio .cs-editor .cm-lineNumbers .cs-line-warning { color: var(--cs-warning); }
-.code-studio .cs-editor .cm-lineNumbers .cs-line-info { color: var(--cs-info); }
-.code-studio .cs-editor .cm-lineNumbers .cs-line-danger { color: var(--cs-danger); }
+.code-studio .cs-editor .cm-lineNumbers .cs-line-warning { color: var(--cs-warning-ink); }
+.code-studio .cs-editor .cm-lineNumbers .cs-line-info { color: var(--cs-info-ink); }
+.code-studio .cs-editor .cm-lineNumbers .cs-line-danger { color: var(--cs-danger-ink); }
 
 /* A finger needs more room than a pointer. */
 @media (pointer: coarse) {
@@ -7553,7 +7553,7 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 .cs-breakpoint-row .cs-seg > button[data-has-text]::after { content: ""; position: absolute; top: 4px; right: 4px; width: 4px; height: 4px; border-radius: 50%; background: var(--cs-breakpoint); }
 .cs-breakpoint-hint,
 .cs-breakpoint-cannot { grid-column: 1 / -1; min-width: 0; padding: 0 4px; color: var(--cs-muted); font-size: var(--cs-ui-small); line-height: 1.4; overflow-wrap: anywhere; }
-.cs-breakpoint-hint[data-problem] { color: var(--cs-danger); }
+.cs-breakpoint-hint[data-problem] { color: var(--cs-danger-ink); }
 .cs-breakpoint-cannot[hidden] { display: none; }
 .cs-breakpoint-popover .cs-breakpoint-row { width: min(620px, 92vw); border: 0; background: none; }
 
@@ -7733,7 +7733,7 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 .cs-debug-tree:not(.is-windowed) > [data-kind="note"],
 .cs-debug-tree:not(.is-windowed) > [data-kind="mistake"] { height: auto; min-height: var(--cs-debug-row); }
 .cs-debug-tree:not(.is-windowed) > :is([data-kind="note"], [data-kind="mistake"]) > .cs-debug-say { padding: 2px 0; line-height: 1.4; overflow-wrap: anywhere; white-space: normal; user-select: text; }
-.cs-debug-tree > [data-kind="mistake"] { color: var(--cs-danger); }
+.cs-debug-tree > [data-kind="mistake"] { color: var(--cs-danger-ink); }
 .cs-debug-tree > [data-kind="mistake"]:hover { background: none; }
 .cs-debug-retry { flex: none; margin: 0; padding: 0 2px; border: 0; background: none; color: var(--cs-accent-ink); font: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 

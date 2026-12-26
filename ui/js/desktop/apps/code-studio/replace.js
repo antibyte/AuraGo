@@ -103,10 +103,6 @@
         return segments;
     }
 
-    function replaceSegmentsText(segments) {
-        return (segments || []).map(segment => (segment.match ? segment.insert : segment.text)).join('');
-    }
-
     // The parts one result row shows for one occurrence: the text before it without its indentation, the
     // old text, the new text and the rest of the line. Other matches on the same line stay plain.
     function replaceMatchPreview(segments, occurrence) {

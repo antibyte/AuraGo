@@ -32,8 +32,6 @@ Each head comment names what the part offers to others. Models have no DOM and a
 - `debug-explain.js`, `debug-explain-model.js` (pure) - What Aura gets to see of a stop. `debug-ports.js` - The ports of a debugged
   program, and their pages while it stands still; see "Ports and their pages" in `RUNS.md`.
 
-A part that is not finished answers with `sayNotAvailable()`, and its commands are grey with "Not available yet".
-
 ## Contracts
 
 ### A program

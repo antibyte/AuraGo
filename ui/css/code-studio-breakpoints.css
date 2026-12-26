@@ -50,9 +50,9 @@
 .cs-gutter-signs .cm-gutterElement[data-offer="breakpoint"]:not(.has-sign):active::before { opacity: 0.6; }
 
 /* A problem in the line of a breakpoint has no dot of its own. The number has its colour then, and the text its wave. */
-.code-studio .cs-editor .cm-lineNumbers .cs-line-warning { color: var(--cs-warning); }
-.code-studio .cs-editor .cm-lineNumbers .cs-line-info { color: var(--cs-info); }
-.code-studio .cs-editor .cm-lineNumbers .cs-line-danger { color: var(--cs-danger); }
+.code-studio .cs-editor .cm-lineNumbers .cs-line-warning { color: var(--cs-warning-ink); }
+.code-studio .cs-editor .cm-lineNumbers .cs-line-info { color: var(--cs-info-ink); }
+.code-studio .cs-editor .cm-lineNumbers .cs-line-danger { color: var(--cs-danger-ink); }
 
 /* A finger needs more room than a pointer. */
 @media (pointer: coarse) {
@@ -96,7 +96,7 @@
 .cs-breakpoint-row .cs-seg > button[data-has-text]::after { content: ""; position: absolute; top: 4px; right: 4px; width: 4px; height: 4px; border-radius: 50%; background: var(--cs-breakpoint); }
 .cs-breakpoint-hint,
 .cs-breakpoint-cannot { grid-column: 1 / -1; min-width: 0; padding: 0 4px; color: var(--cs-muted); font-size: var(--cs-ui-small); line-height: 1.4; overflow-wrap: anywhere; }
-.cs-breakpoint-hint[data-problem] { color: var(--cs-danger); }
+.cs-breakpoint-hint[data-problem] { color: var(--cs-danger-ink); }
 .cs-breakpoint-cannot[hidden] { display: none; }
 .cs-breakpoint-popover .cs-breakpoint-row { width: min(620px, 92vw); border: 0; background: none; }
 

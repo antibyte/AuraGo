@@ -150,7 +150,7 @@
 .cs-md-plain { min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
 
 /* A sign that nobody sees. The point is not part of the text, so it does not look like one of its letters. */
-.cs-sign { display: inline-block; min-width: 1ch; margin: 0 1px; border-radius: 2px; background: var(--cs-warning-soft); color: var(--cs-warning); cursor: help; font-weight: 700; text-align: center; text-decoration: none; }
+.cs-sign { display: inline-block; min-width: 1ch; margin: 0 1px; border-radius: 2px; background: var(--cs-warning-soft); color: var(--cs-warning-ink); cursor: help; font-weight: 700; text-align: center; text-decoration: none; }
 @media (forced-colors: active) { .cs-sign { border: 1px solid; } }
 
 /* A long text comes in slices. One that ends in the middle of a line says so. */

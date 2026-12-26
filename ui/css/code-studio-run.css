@@ -44,7 +44,7 @@
 .cs-run-pick > :is(.cs-menu-keys, .cs-run-port, .cs-menu-check, .cs-menu-detail):empty { display: none; }
 .cs-run-pick > .cs-menu-lead > .cs-loader { width: 12px; height: 12px; }
 .cs-run-pick > .cs-menu-lead[data-cs-tone="warning"] { color: var(--cs-warning); }
-.cs-run-port { flex: none; color: var(--cs-success); font: 500 11.5px/1.5 var(--cs-mono-font); }
+.cs-run-port { flex: none; color: var(--cs-success-ink); font: 500 11.5px/1.5 var(--cs-mono-font); }
 /* The buttons of a row come while it is in use, and its command then ends before them. Without one the commands stand in one column. */
 .cs-run-side { position: absolute; top: 1px; right: 1px; bottom: 1px; display: flex; align-items: center; gap: 1px; padding: 0 4px; border-radius: var(--cs-radius-small); }
 .cs-run-row[data-buttons]:is(:hover, :focus-within) > .cs-run-pick { padding-right: 34px; }
@@ -78,7 +78,7 @@
 .cs-run-command:hover { background: var(--cs-hover); color: var(--cs-text); }
 .cs-run-time { flex: none; padding: 0 6px; color: var(--cs-muted); font-size: var(--cs-ui-small); font-variant-numeric: tabular-nums; }
 .cs-run-time:empty { display: none; }
-.cs-run-port-open { flex: none; padding: 1px 6px; border: 0; border-radius: min(5px, var(--cs-corner)); background: none; color: var(--cs-success); font: 500 12px/20px var(--cs-mono-font); cursor: pointer; }
+.cs-run-port-open { flex: none; padding: 1px 6px; border: 0; border-radius: min(5px, var(--cs-corner)); background: none; color: var(--cs-success-ink); font: 500 12px/20px var(--cs-mono-font); cursor: pointer; }
 .cs-run-port-open:hover { background: var(--cs-hover); }
 .cs-run-head [hidden] { display: none; }
 .desktop-body .cs-run-head > button:focus-visible { outline: 1px solid var(--cs-focus); outline-offset: -1px; }
@@ -124,8 +124,8 @@
     scrollbar-width: thin;
 }
 .desktop-body .cs-run-line:focus-visible { outline: 1px solid var(--cs-focus); outline-offset: 0; }
-.cs-run-line > mark { margin: 0 1px; padding: 0 4px; border-radius: min(4px, var(--cs-corner)); background: var(--cs-warning-soft, var(--cs-raise-2)); color: var(--cs-warning); font-size: 11px; }
-.cs-run-size { flex: none; color: var(--cs-warning); font-size: var(--cs-ui-small); }
+.cs-run-line > mark { margin: 0 1px; padding: 0 4px; border-radius: min(4px, var(--cs-corner)); background: var(--cs-warning-soft, var(--cs-raise-2)); color: var(--cs-warning-ink); font-size: 11px; }
+.cs-run-size { flex: none; color: var(--cs-warning-ink); font-size: var(--cs-ui-small); }
 .cs-run-facts { display: grid; flex: none; gap: 4px; max-height: 110px; margin: 0; overflow: auto; }
 .cs-run-facts > div { display: grid; grid-template-columns: minmax(70px, max-content) minmax(0, 1fr); gap: 12px; }
 .cs-run-facts dt { color: var(--cs-muted); }
@@ -150,11 +150,11 @@
 .cs-run-field .cs-run-dir:has(> input:focus-visible) { border-color: var(--cs-focus); outline: 1px solid var(--cs-focus); outline-offset: 0; box-shadow: none; }
 .cs-run-form .cs-field[aria-invalid="true"],
 .cs-run-form .is-wrong > .cs-run-dir { border-color: var(--cs-danger); }
-.cs-modal p.cs-run-error { color: var(--cs-danger); font-size: var(--cs-ui-small); line-height: 1.45; }
+.cs-modal p.cs-run-error { color: var(--cs-danger-ink); font-size: var(--cs-ui-small); line-height: 1.45; }
 .cs-modal p.cs-run-hint { display: flex; gap: 6px; color: var(--cs-muted); font-size: var(--cs-ui-small); line-height: 1.45; }
 .cs-run-kept { display: flex; flex: none; align-items: center; gap: 10px; }
 .cs-run-kept > .cs-run-hint { flex: 1; }
-.cs-modal p.cs-run-hint.is-warning { color: var(--cs-warning); }
+.cs-modal p.cs-run-hint.is-warning { color: var(--cs-warning-ink); }
 .cs-run-hint > svg { flex: none; margin-top: 1px; }
 .cs-run-env { display: flex; flex-direction: column; gap: 6px; }
 .cs-run-env:empty { display: none; }
@@ -165,7 +165,7 @@
 .cs-run-field > .cs-seg > button { min-width: 0; }
 .cs-run-link { padding: 0; border: 0; background: none; color: var(--cs-text); font: inherit; text-align: left; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 .desktop-body .cs-run-link:focus-visible { outline: 1px solid var(--cs-focus); outline-offset: 2px; }
-.cs-run-trouble { display: flex; flex: none; flex-wrap: wrap; gap: 4px 7px; align-items: baseline; color: var(--cs-danger); line-height: 1.45; }
+.cs-run-trouble { display: flex; flex: none; flex-wrap: wrap; gap: 4px 7px; align-items: baseline; color: var(--cs-danger-ink); line-height: 1.45; }
 .cs-run-trouble > svg { flex: none; align-self: flex-start; margin-top: 3px; }
 .cs-run-trouble > span { flex: 1 1 0; min-width: 200px; overflow-wrap: anywhere; }
 .cs-modal p.cs-run-where { overflow-wrap: anywhere; }

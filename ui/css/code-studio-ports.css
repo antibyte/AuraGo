@@ -55,11 +55,11 @@
 .cs-status-item.cs-status-ports > .cs-status-icon { color: var(--cs-success); }
 
 /* The port of a program in the list of the terminals, also on the row that is selected. */
-.cs-terminal-row[data-terminal-item] > .cs-terminal-row-end[data-cs-tone="success"] { color: var(--cs-success); }
+.cs-terminal-row[data-terminal-item] > .cs-terminal-row-end[data-cs-tone="success"] { color: var(--cs-success-ink); }
 
 /* ---- Asking for a port ---- */
 .cs-modal .cs-port-pick-hint { margin: 7px 0 0; color: var(--cs-muted); font-size: var(--cs-ui-small); line-height: 1.45; }
-.cs-modal .cs-port-pick-hint[role="alert"] { color: var(--cs-danger); }
+.cs-modal .cs-port-pick-hint[role="alert"] { color: var(--cs-danger-ink); }
 .cs-port-pick-list { max-height: 168px; margin: 8px -6px 0; }
 .cs-port-pick-list > .cs-row { gap: 12px; }
 .cs-port-pick .cs-modal-actions { flex-wrap: wrap; }

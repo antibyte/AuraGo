@@ -81,7 +81,7 @@
     border: 0;
     border-radius: var(--cs-radius-small);
     background: none;
-    color: var(--cs-info);
+    color: var(--cs-info-ink);
     font: 400 var(--cs-ui-small)/1.45 var(--cs-mono-font);
     text-overflow: ellipsis;
     white-space: nowrap;

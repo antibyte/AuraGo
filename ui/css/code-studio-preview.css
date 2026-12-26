@@ -6,13 +6,13 @@
 .cs-hp-address { flex: 1; width: auto; }
 .cs-hp-address > input[data-cut] { mask-image: linear-gradient(to right, transparent, #000 18px); }
 .cs-hp-address:focus-within > input { mask-image: none; }
-.cs-hp-address:has([aria-invalid="true"]) > input { color: var(--cs-danger); }
+.cs-hp-address:has([aria-invalid="true"]) > input { color: var(--cs-danger-ink); }
 
 /* Turns only when a page takes its time. */
 .cs-hp-bar > .is-busy > svg { animation: cs-spin 800ms 200ms linear infinite; }
 
-.cs-hp-console-button.has-errors { grid-auto-flow: column; width: auto; min-width: var(--cs-icon-control); gap: 4px; padding: 0 6px; color: var(--cs-danger); }
-.cs-hp-console-button.has-errors:hover:not(:disabled) { color: var(--cs-danger); }
+.cs-hp-console-button.has-errors { grid-auto-flow: column; width: auto; min-width: var(--cs-icon-control); gap: 4px; padding: 0 6px; color: var(--cs-danger-ink); }
+.cs-hp-console-button.has-errors:hover:not(:disabled) { color: var(--cs-danger-ink); }
 .cs-hp-console-icon { display: grid; }
 .cs-hp-bar > .cs-hp-console-button > .cs-count { background: none; padding: 0; min-width: 0; color: inherit; font-size: var(--cs-ui-small); }
 
@@ -78,8 +78,8 @@
 .cs-hp-console-entry { display: flex; align-items: baseline; gap: 8px; padding: 4px 12px; }
 .cs-hp-console-entry:hover { background: var(--cs-hover); }
 .cs-hp-console-entry > time { color: var(--cs-muted); font-size: var(--cs-ui-small); font-variant-numeric: tabular-nums; }
-.cs-hp-console-entry > pre { flex: 1; min-width: 0; margin: 0; color: var(--cs-danger); font: 400 12px/1.45 var(--cs-mono-font); white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
-.cs-hp-console-entry[data-kind="resource"] > pre { color: var(--cs-warning); }
+.cs-hp-console-entry > pre { flex: 1; min-width: 0; margin: 0; color: var(--cs-danger-ink); font: 400 12px/1.45 var(--cs-mono-font); white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+.cs-hp-console-entry[data-kind="resource"] > pre { color: var(--cs-warning-ink); }
 .cs-hp-console-empty { margin: 0; padding: 0 12px 14px; color: var(--cs-muted); }
 
 /* Another source than an HTML page: its row and its stage lie beside those of the page, and only one of them is seen. */

@@ -45,10 +45,8 @@
         }
     }
 
-    // For what a part does not bring yet: the reason of a grey command, and the answer to a click.
+    // A command that is grey without saying why.
     function notAvailable() { return tr('codeStudio.notAvailableYet', 'Not available yet'); }
-
-    function sayNotAvailable() { flashStatus(notAvailable(), 4000); }
 
     function codeText(area, err) {
         const code = typeof err === 'string' ? err : err && (err.code || err.body && err.body.code) || '';

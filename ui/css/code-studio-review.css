@@ -83,7 +83,7 @@
     padding: 3px 9px;
     border-radius: var(--cs-radius-small);
     background: var(--cs-ai-soft);
-    color: var(--cs-ai);
+    color: var(--cs-ai-ink);
     font: 500 var(--cs-ui-small)/1.5 var(--cs-ui-font);
 }
 

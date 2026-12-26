@@ -48,8 +48,6 @@ Each head comment names what the part offers to others. Models have no DOM and a
 - `project-next.js` - What follows both: files, start entry and the card. `project-start.js` - "New project" on the start page.
 - `publish-model.js`, `publish.js` - Publishing as an app.
 
-A part that is not finished answers with `sayNotAvailable()`, and its commands are grey with "Not available yet".
-
 ## Contracts
 
 ### Runs

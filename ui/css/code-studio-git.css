@@ -56,7 +56,7 @@
 .cs-git-programs small { display: block; color: var(--cs-soft); font-size: var(--cs-ui-small); line-height: 1.4; overflow-wrap: anywhere; }
 .cs-git-programs code { display: block; color: var(--cs-text); font: 400 11px/1.5 var(--cs-mono-font); white-space: pre-wrap; overflow-wrap: anywhere; }
 .cs-git-programs code > span { display: inline-block; max-width: 100%; word-break: break-all; }
-.cs-git-programs mark { margin: 0 1px; padding: 0 4px; border-radius: min(4px, var(--cs-corner)); background: var(--cs-warning-soft, var(--cs-raise-2)); color: var(--cs-warning); font: 400 11px/1.4 var(--cs-mono-font); }
+.cs-git-programs mark { margin: 0 1px; padding: 0 4px; border-radius: min(4px, var(--cs-corner)); background: var(--cs-warning-soft, var(--cs-raise-2)); color: var(--cs-warning-ink); font: 400 11px/1.4 var(--cs-mono-font); }
 .cs-git-programs-file { display: flex; gap: 5px; color: var(--cs-text); font-size: var(--cs-ui-small); line-height: 1.5; overflow-wrap: anywhere; }
 .cs-git-programs-file > svg { flex: none; margin-top: 2px; color: var(--cs-muted); }
 .cs-git-programs-file > span { min-width: 0; }

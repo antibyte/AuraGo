@@ -42,7 +42,7 @@
 .cs-publish-right { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .cs-publish-right > bdi { font: 400 12.5px/1.6 var(--cs-mono-font); }
 .cs-publish-right > small { display: block; color: var(--cs-warning-ink); font-size: var(--cs-ui-small); }
-.cs-publish-new { flex: none; padding: 0 7px; border-radius: min(9px, var(--cs-corner)); background: var(--cs-warning-soft); color: var(--cs-warning); font: 500 11px/18px var(--cs-ui-font); }
+.cs-publish-new { flex: none; padding: 0 7px; border-radius: min(9px, var(--cs-corner)); background: var(--cs-warning-soft); color: var(--cs-warning-ink); font: 500 11px/18px var(--cs-ui-font); }
 .cs-publish-before { display: flex; flex: 0 1 auto; flex-direction: column; gap: 6px; min-height: 26px; }
 .cs-publish-more { display: inline-flex; flex: none; align-items: center; align-self: flex-start; gap: 6px; min-height: 26px; margin: 0 -6px; padding: 0 6px; border: 0; border-radius: var(--cs-radius-small); background: none; color: var(--cs-soft); font: 400 var(--cs-ui-size)/1.4 var(--cs-ui-font); text-align: left; cursor: pointer; }
 .cs-publish-more:hover { background: var(--cs-hover); color: var(--cs-text); }
