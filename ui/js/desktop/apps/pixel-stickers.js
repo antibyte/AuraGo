@@ -111,13 +111,16 @@
                     r.compositeLayers(); r.refreshLayerPanel(); r.pushHistory(tr('add'));
                 } finally { loads.delete(controller); }
             },
-            rasterizeSticker() {
+            // options.history === false: the caller records the step itself (apply mask bakes the sticker and then
+            // pushes one entry for the whole command).
+            rasterizeSticker(options) {
                 const layer = active(); if (!layer?.sticker) return;
                 cancel(); paint(layer); delete layer.sticker; delete layer.stickerImage;
                 // The canvas now holds raster pixels; bump the rev so the history snapshots them instead of sharing.
                 r.markLayerDirty(layer);
                 r.captureAdjustmentSource();
-                r.pushHistory(tr('rasterize')); r.refreshLayerPanel(); refresh();
+                if (!options || options.history !== false) r.pushHistory(tr('rasterize'));
+                r.refreshLayerPanel(); refresh();
             },
             showStickers() {
                 if (!picker) picker = window.AuraStickerLibrary.mount(r.host.querySelector('[data-pixel-stickers]'), { t: r.t, onSelect: r.addSticker });

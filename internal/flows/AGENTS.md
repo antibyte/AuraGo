@@ -995,6 +995,11 @@ the contracts below describe the implemented behavior of each delivered slice.
   `TestFB4CancelAndShutdownEndParkedRuns` and `TestFB4ParallelFlow*` under `-race -count=20` on aurago-test.
 - A test that needs a node to hold a global slot must not use `logic.wait` (it parks and gives the slot away):
   register a node that blocks on a channel or `ctx.Done()` (`TestC18TestRunsShareTheGlobalLimits`).
+- Server tests (`internal/server/flows_*_test.go`): the observer, the check after the start and every live run
+  read the server in the background. Set fields such as `Flows`, `PlannerDB` or `DesktopHub` in the `prepare` hook of
+  `c16StartedServer`, and change settings with `c15PublishConfig`, which publishes a new snapshot like the product;
+  never write `s.Cfg` or `s.Flows` while any of them runs. The race detector reports the same race once per process:
+  repeat a race check in fresh processes, not with `-count`.
 
 ## Integration (plan 1c)
 - `internal/server` implements the interfaces of this package; the wiring, the API, the bridge and the

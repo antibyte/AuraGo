@@ -944,13 +944,14 @@
         return img;
     });
 
-    def('denoise', { method: 'bilateral', radius: 2, threshold: 30 }, (img, p) => {
-        const r = Math.max(1, num(p.radius, 2));
+    def('denoise', { method: 'bilateral', radius: 2, threshold: 30 }, (img, p, c) => {
+        const r = Math.max(1, num(p.radius, 2) * (c && c.scale > 0 ? c.scale : 1));
         return p.method === 'median' ? medianImage(img, r) : surfaceBlur(img, r, clamp(num(p.threshold, 30), 1, 100));
     });
 
-    def('dust-scratches', { radius: 2, threshold: 24 }, (img, p) => {
-        const med = medianImage(img, Math.max(1, num(p.radius, 2))).data, th = num(p.threshold, 24), d = img.data;
+    def('dust-scratches', { radius: 2, threshold: 24 }, (img, p, c) => {
+        const r = Math.max(1, num(p.radius, 2) * (c && c.scale > 0 ? c.scale : 1));
+        const med = medianImage(img, r).data, th = num(p.threshold, 24), d = img.data;
         for (let i = 0; i < d.length; i += 4) {
             const diff = Math.max(Math.abs(d[i] - med[i]), Math.abs(d[i + 1] - med[i + 1]), Math.abs(d[i + 2] - med[i + 2]));
             if (diff > th) { d[i] = med[i]; d[i + 1] = med[i + 1]; d[i + 2] = med[i + 2]; }
@@ -1884,9 +1885,10 @@
             for (let x = 0; x < w; x++) {
                 const nx = (x - cx) / (cx || 1), ny = (y - cy) / (cy || 1), f = 1 + k * (nx * nx + ny * ny);
                 const sx = cx + (x - cx) * f, sy = cy + (y - cy) * f, i = (y * w + x) * 4;
-                out[i + 3] = 255;
+                out[i + 3] = 0;
                 if (sx < 0 || sx > w - 1 || sy < 0 || sy > h - 1) continue;
                 sampleRGBA(src, w, h, sx, sy, px, 0);
+                out[i + 3] = px[3];
                 const ex = Math.abs((sx - cx) / (cx || 1)), ey = Math.abs((sy - cy) / (cy || 1)), edge = 1 - smooth(0.92, 1, Math.max(ex, ey)), vig = 1 - 0.22 * (ex * ex + ey * ey);
                 out[i] = px[0] * edge * vig; out[i + 1] = px[1] * edge * vig; out[i + 2] = px[2] * edge * vig;
             }

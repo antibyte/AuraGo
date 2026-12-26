@@ -331,6 +331,9 @@ Server-owned HTTP and cross-component integration contracts.
   `username_required`, `credential_type_invalid`, `credential_invalid`,
   `protocol_invalid`, `credential_not_found`, `device_not_found`, `file_access_invalid`
   and `file_access_credential_not_found`.
+- Credential create and update store passwords verbatim, including leading and
+  trailing whitespace. An omitted or empty password on update keeps the stored
+  value. Verify `TestCredentialHandlerLoginTypeNoHost`.
 
 ### Quick Connect serial access
 
@@ -2249,6 +2252,10 @@ depends on the API, SSE and error contracts below; its side is in `ui/js/desktop
   each one over the Desktop WebSocket hub and SSE with one `id` (assigned when
   empty). The shell handles an id once; never give two events the same id or
   broadcast to only one transport (`TestBroadcastDesktopEvent*`).
+- A changed desktop setting replaces `s.DesktopHub` and the shutdown drops it, both under
+  `DesktopMu`. Background work takes the hub from `currentDesktopHub` (or holds `DesktopMu`)
+  and never reads the field itself. `TestBroadcastDesktopEventSurvivesAHubChange` checks it
+  under the race detector.
 
 ## Storymaker audio
 

@@ -11,23 +11,20 @@ import (
 )
 
 func TestFlowShutdownDefersStoreCloseUntilPurgePreflightDrains(t *testing.T) {
-	s := c16StartedServer(t, nil)
-	previous := s.Flows
-	if err := previous.Shutdown(context.Background()); err != nil {
-		t.Fatal(err)
-	}
 	entered, resume := make(chan struct{}), make(chan struct{})
+	s := c16StartedServer(t, nil, func(s *Server) {
+		s.Flows = flows.NewService(s.Flows.Store(), s.Flows.Registry(), &flows.Services{}, flowMissionBridge{s: s}, flows.ServiceConfig{PurgeKey: func() string {
+			close(entered)
+			<-resume
+			return strings.Repeat("a", 64)
+		}}, s.Logger)
+	})
 	released := false
 	t.Cleanup(func() {
 		if !released {
 			close(resume)
 		}
 	})
-	s.Flows = flows.NewService(previous.Store(), previous.Registry(), &flows.Services{}, flowMissionBridge{s: s}, flows.ServiceConfig{PurgeKey: func() string {
-		close(entered)
-		<-resume
-		return strings.Repeat("a", 64)
-	}}, s.Logger)
 	started := make(chan error, 1)
 	go func() { _, err := s.Flows.StartCredentialPurge(nil); started <- err }()
 	select {

@@ -240,6 +240,7 @@
                 visible: src.visible, opacity: src.opacity, blend: src.blend,
                 lockPixels: src.lockPixels, lockAlpha: src.lockAlpha, lockPosition: src.lockPosition,
                 maskEnabled: src.maskEnabled, clip: src.clip,
+                sourceBlendOp: src.sourceBlendOp,
                 maskCanvas: src.maskCanvas ? r.copyCanvas(src.maskCanvas) : null,
                 source: src.sticker ? null : src.canvas,
                 sticker: src.sticker ? { id: src.sticker.id, matrix: src.sticker.matrix.slice() } : null,
@@ -300,7 +301,7 @@
             const label = cut ? tr('pixel.layer_via_cut', 'Layer via cut') : tr('pixel.layer_via_copy', 'Layer via copy');
             const copy = r.createLayer({
                 name: tr('pixel.layer_copy_name', '{name} copy', { name: src.name }),
-                canvas: out, opacity: src.opacity, blend: src.blend
+                canvas: out, opacity: src.opacity, blend: src.blend, sourceBlendOp: src.sourceBlendOp
             });
             if (cut) r.eraseSelection();
             insertAt(copy, r.layers.indexOf(src) + 1);
@@ -376,6 +377,9 @@
             });
             if (!Object.keys(next).length) return false;
             Object.assign(layer, next);
+            // The remembered ORA source op (svg:plus) belongs to the blend mode the layer came from: after a blend
+            // change it is stale, and the export must not write svg:plus for a layer the user moved to another mode.
+            if ('blend' in next) delete layer.sourceBlendOp;
             r.compositeLayers();
             r.notifyLayersChanged();
             if (!options || options.history !== false) r.pushHistory(label || tr('pixel.layer_properties', 'Layer properties'));
@@ -437,7 +441,13 @@
                 say('info', tr('pixel.layer_merge_hidden', 'Show both layers to merge them.'));
                 return false;
             }
-            if (lower.lockPixels) { lockedNotice(); return false; }
+            if (lower.lockPixels || lower.lockAlpha || upper.lockPixels || upper.lockAlpha) { lockedNotice(); return false; }
+            // Merging bakes the upper layer into the lower one, and the lower layer keeps its own blend mode and clipping
+            // mask. With either set the visible image would change, so the operation is refused instead of repainting it.
+            if (lower.blend !== 'normal' || lower.clip) {
+                say('info', tr('pixel.layer_merge_blend', 'Set the layer below to Normal and turn off its clipping mask to merge down.'));
+                return false;
+            }
             hook('commitPendingPreviews');
             hook('cancelStickerGesture');
             const { w, h } = docSize();
@@ -462,6 +472,8 @@
                 say('info', tr('pixel.layer_need_two', 'At least two visible layers are needed.'));
                 return false;
             }
+            // Every merged layer is replaced by the result, so a lock on any of them blocks the merge.
+            if (visible.some(l => l.lockPixels || l.lockAlpha)) { lockedNotice(); return false; }
             hook('commitPendingPreviews');
             hook('cancelStickerGesture');
             const flat = r.flattenDocument();
@@ -483,6 +495,13 @@
             const only = r.layers.length === 1 ? r.layers[0] : null;
             const plain = only && !only.sticker && !only.maskCanvas && only.opacity === 1 && only.blend === 'normal' && only.visible;
             if (!r.layers.length || plain) return false;
+            // Flatten replaces every layer with the flattened image, hidden ones included, so a lock on any layer blocks it.
+            if (r.layers.some(l => l.lockPixels || l.lockAlpha)) { lockedNotice(); return false; }
+            // With no visible layer the flattened image would be empty and the hidden content would be gone.
+            if (!r.layers.some(l => l.visible)) {
+                say('info', tr('pixel.layer_flatten_hidden', 'Show at least one layer to flatten.'));
+                return false;
+            }
             hook('commitPendingPreviews');
             hook('cancelStickerGesture');
             const flat = r.createLayer({ name: tr('pixel.layer_background', 'Background'), canvas: r.flattenDocument() });
@@ -586,7 +605,8 @@
             if (!layer) return false;
             if (layer.lockPixels || layer.lockAlpha) { lockedNotice(); return false; }
             // A sticker repaints its canvas from the sticker image, so bake it into pixels first (the mask stays until applied).
-            if (layer.sticker && typeof r.rasterizeSticker === 'function') r.rasterizeSticker();
+            // No history step of its own: finish() below records one for the whole command.
+            if (layer.sticker && typeof r.rasterizeSticker === 'function') r.rasterizeSticker({ history: false });
             if (!r.requireRasterLayer(layer)) return false;
             r.editMaskMode = false;
             hook('commitPendingPreviews');
@@ -652,6 +672,8 @@
             }
             const done = r.setSelectionMask(alpha, { mode: mode || 'replace' });
             if (!done && (!mode || mode === 'replace')) say('info', tr('pixel.layer_empty', 'The layer is empty.'));
+            // A new selection is a history step like every other one; without it undo does not bring the old one back.
+            if (typeof r.recordSelection === 'function') r.recordSelection(done ? 'select:layer' : 'select:none');
             return done;
         }
 
@@ -660,6 +682,7 @@
             if (!layer || !layer.maskCanvas || !hasDoc()) return false;
             const done = r.setSelectionMask(alphaOf(layer.maskCanvas), { mode: mode || 'replace' });
             if (!done && (!mode || mode === 'replace')) say('info', tr('pixel.layer_mask_empty', 'The mask hides everything.'));
+            if (typeof r.recordSelection === 'function') r.recordSelection(done ? 'select:mask' : 'select:none');
             return done;
         }
 
@@ -706,11 +729,23 @@
             const target = sel ? { x: sel.x, y: sel.y, w: sel.w, h: sel.h } : { x: 0, y: 0, w, h };
             const delta = alignDelta(mode, bounds, target);
             if (!delta.dx && !delta.dy) return true;
+            // The mask belongs to the content: leaving it behind would cut the moved content off at its old place.
+            const shiftMask = () => {
+                if (!layer.maskCanvas) return;
+                const msnap = Pixel.acquireTempCanvas(w, h);
+                msnap.getContext('2d').drawImage(layer.maskCanvas, 0, 0);
+                const mctx = layer.maskCanvas.getContext('2d');
+                mctx.clearRect(0, 0, w, h);
+                mctx.drawImage(msnap, delta.dx, delta.dy);
+                Pixel.releaseTempCanvas(msnap);
+                r.markLayerDirty(layer, { mask: true });
+            };
             if (layer.sticker) {
                 hook('cancelStickerGesture');
                 layer.sticker.matrix[4] += delta.dx;
                 layer.sticker.matrix[5] += delta.dy;
                 hook('repaintSticker', layer);
+                shiftMask();
             } else {
                 const snap = Pixel.acquireTempCanvas(w, h);
                 snap.getContext('2d').drawImage(layer.canvas, 0, 0);
@@ -719,6 +754,7 @@
                 lctx.drawImage(snap, delta.dx, delta.dy);
                 Pixel.releaseTempCanvas(snap);
                 r.markLayerDirty(layer);
+                shiftMask();
             }
             r.compositeLayers();
             r.pushHistory(tr('pixel.layer_align', 'Align layer'));

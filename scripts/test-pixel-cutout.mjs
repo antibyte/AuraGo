@@ -547,7 +547,7 @@ async function moduleChecks() {
         rt.setActiveTool('cutout-brush');
     });
 
-    await check('module: the first brush stroke on a layer without a mask starts one', () => {
+    await check('module: the first brush stroke on a layer without a mask starts one and gives it a context', () => {
         rt.addLayer();
         const layer = rt.activeLayer();
         assert.equal(layer.maskCanvas, null);
@@ -557,7 +557,14 @@ async function moduleChecks() {
         rt.onCanvasMouseUp(e);
         assert.ok(layer.maskCanvas);
         assert.equal(last(), 'cutout:brush');
-        assert.equal(rt.cutoutState.remembered.get(layer.id), undefined, 'a hand-made mask has no refine context');
+        // A hand-made mask gets a context of its own, so the refine sliders and the smart brush work on it. The matte
+        // the strokes are replayed on is the all-white mask the stroke started from.
+        const cx = rt.cutoutState.remembered.get(layer.id).get(layer.maskRev);
+        assert.ok(cx, 'a hand-made mask has a refine context');
+        assert.equal(cx.engine, 'manual');
+        assert.deepEqual([cx.mw, cx.mh], [rt.imgWidth, rt.imgHeight]);
+        assert.equal(cx.strokes.length, 1);
+        assert.ok(cx.matte.length === rt.imgWidth * rt.imgHeight && cx.matte.every(v => v === 255), 'the base matte is the white mask the stroke started on');
         rt.setActiveTool('cutout-brush');
         rt.undo();
         rt.undo();
@@ -646,6 +653,31 @@ async function moduleChecks() {
         const cx = rt.cutoutState.remembered.get(layer.id).get(layer.maskRev);
         assert.equal(cx.engine, 'classic');
         assert.deepEqual(cx.strokes, [], 'the strokes went into the engine run');
+    });
+
+    await check('module: the removal and the slider recomputation do not share a job key', async () => {
+        const keys = [];
+        const real = rt.runJob;
+        rt.runJob = function runJobSpy(op, args, options) { keys.push((options && options.key) || null); return real.call(this, op, args, options); };
+        try {
+            assert.equal(await rt.removeBackground(), true);
+            assert.equal(rt.cutoutSetRefine('shift', 2), true);
+            await wait(900);
+        } finally {
+            rt.runJob = real;
+        }
+        assert.ok(keys.includes('cutout-matte'), 'the removal refines under a key of its own: ' + keys.join(','));
+        assert.ok(keys.includes('cutout-refine'), 'the slider recomputation keeps the refine key: ' + keys.join(','));
+    });
+
+    await check('module: a switched-off mask does not count as a removed background', async () => {
+        const layer = rt.activeLayer();
+        assert.ok(layer.maskCanvas, 'the layer has a mask');
+        layer.maskEnabled = false;
+        const before = rt.historyIdx;
+        assert.equal(await rt.cutoutReplaceBackground({ mode: 'transparent' }), true);
+        assert.ok(rt.historyIdx > before, 'the background was really removed instead of reporting success');
+        assert.equal(rt.activeLayer().maskEnabled, true, 'the fresh mask is switched on');
     });
 
     check('module: disposing the window stops its timers', () => {

@@ -52,6 +52,14 @@
 
     function render(host, windowId, context) {
         if (!host) return;
+        // A re-render (a file dropped on the window, a restored session) replaces the instance of this window. The old one
+        // has to be disposed first: its document listeners, workers, history snapshots and layer canvases would otherwise
+        // stay alive next to the new instance and answer shortcuts a second time.
+        const previous = instances.get(windowId);
+        if (previous && typeof previous.dispose === 'function') {
+            try { previous.dispose(); } catch (err) { if (window.console) console.error('pixel dispose ' + windowId, err); }
+        }
+        instances.delete(windowId);
         const state = { disposed: false, lastActive: 0, host };
         instances.set(windowId, state);
         trackPointerScope();
@@ -440,10 +448,11 @@
 
         // Pointer events with capture: a stroke that leaves the canvas keeps going until the button is released.
         state._pointerDown = e => {
-            if (spaceHeld) return;
-            if (e.button === 0) {
-                try { overlayCanvas.setPointerCapture(e.pointerId); } catch (_) { /* synthetic pointer */ }
-            }
+            // Only the primary button draws, selects and starts a gesture: a right click opens the context menu and must
+            // never run the active tool, and the back/forward buttons must not start a stroke either.
+            if (spaceHeld || e.button !== 0) return;
+            state._pointerId = e.pointerId;
+            try { overlayCanvas.setPointerCapture(e.pointerId); } catch (_) { /* synthetic pointer */ }
             onCanvasMouseDown(e);
         };
         state._pointerUp = e => {
@@ -452,6 +461,23 @@
             } catch (_) { /* already released */ }
             onCanvasMouseUp(e);
         };
+        // A window that loses the focus (alt-tab, a system dialog, a locked screen) never sends pointerup: the gesture
+        // would stay open and swallow the next click. End it the way a pointercancel does, so the tools drop their
+        // drafts instead of committing what the user did not finish.
+        state._abortGesture = () => {
+            if (state.disposed || (!runtime.gesture && !runtime.isDrawing && !runtime.isMovingSel)) return;
+            const pointerId = state._pointerId || 0;
+            try {
+                if (overlayCanvas.hasPointerCapture && overlayCanvas.hasPointerCapture(pointerId)) overlayCanvas.releasePointerCapture(pointerId);
+            } catch (_) { /* already released */ }
+            onCanvasMouseUp({
+                type: 'pointercancel', pointerId, button: 0, buttons: 0, clientX: 0, clientY: 0,
+                shiftKey: false, altKey: false, ctrlKey: false, metaKey: false
+            });
+        };
+        state._visibility = () => { if (document.hidden) state._abortGesture(); };
+        window.addEventListener('blur', state._abortGesture);
+        document.addEventListener('visibilitychange', state._visibility);
         state._pointerLeave = e => {
             onCanvasLeave(e);
             const captured = overlayCanvas.hasPointerCapture && overlayCanvas.hasPointerCapture(e.pointerId);
@@ -517,6 +543,22 @@
         host.addEventListener('focusin', markActive);
         markActive();
 
+        // A button clicked with the pointer must not keep the focus: the space key pans the canvas, and a focused
+        // button would either swallow it or run its own action again (a tool button toggles its tool off).
+        // e.detail is 0 for a click the keyboard triggered, so keyboard focus stays where it is and Space still
+        // activates the button.
+        const releasePointerFocus = e => {
+            if (!e.detail || !e.target || !e.target.closest) return;
+            const control = e.target.closest('button, a[href], [role="button"]');
+            if (!control) return;
+            // A dialog opened with the pointer has no keyboard focus to return to (this listener blurred the button
+            // before the dialog opened): remember the control, openDialog hands the focus back to it when it closes.
+            state.lastPointerControl = control;
+            if (document.activeElement === control && typeof control.blur === 'function') control.blur();
+        };
+        state._releaseFocus = releasePointerFocus;
+        host.addEventListener('click', state._releaseFocus, true);
+
         // Drag-drop support
         appEl.addEventListener('dragover', e => {
             if (!e.dataTransfer) return;
@@ -557,27 +599,34 @@
         checkAIConfig();
 
         state.dispose = function () {
-            runtime.disposeStickers();
-            runtime.disposeCore();
-            if (runtime._filterPreviewRAF) cancelAnimationFrame(runtime._filterPreviewRAF);
+            // Idempotent and exception-safe: a re-render disposes the previous instance, and a disposer that throws must
+            // not leave the window with live listeners, a live history and a still registered instance.
+            if (state.disposed) return;
             state.disposed = true;
-            runtime.closeAllDialogs();
-            state.imageRead?.abort();
-            if (abortCtrl) abortCtrl.abort();
-            stopMarchingAnts();
+            try { runtime.disposeStickers(); } catch (err) { if (window.console) console.error('pixel disposeStickers', err); }
+            try { runtime.disposeCore(); } catch (err) { if (window.console) console.error('pixel disposeCore', err); }
+            try { runtime.closeAllDialogs(); } catch (err) { if (window.console) console.error('pixel closeAllDialogs', err); }
+            try { state.imageRead?.abort(); } catch (_) { /* already aborted */ }
+            try { if (abortCtrl) abortCtrl.abort(); } catch (_) { /* already aborted */ }
+            try { stopMarchingAnts(); } catch (_) { /* nothing running */ }
             if (state._keydown) document.removeEventListener('keydown', state._keydown);
             if (state._keyup) document.removeEventListener('keyup', state._keyup);
             if (state._panMove) document.removeEventListener('mousemove', state._panMove);
             if (state._panUp) document.removeEventListener('mouseup', state._panUp);
-            if (state._cropMouseDown) cropOverlay.removeEventListener('mousedown', state._cropMouseDown);
-            overlayCanvas.removeEventListener('pointerdown', state._pointerDown);
-            overlayCanvas.removeEventListener('pointermove', onCanvasMouseMove);
-            overlayCanvas.removeEventListener('pointerup', state._pointerUp);
-            overlayCanvas.removeEventListener('pointercancel', state._pointerUp);
-            overlayCanvas.removeEventListener('pointerleave', state._pointerLeave);
+            if (state._abortGesture) window.removeEventListener('blur', state._abortGesture);
+            if (state._visibility) document.removeEventListener('visibilitychange', state._visibility);
+            if (state._cropMouseDown && cropOverlay) cropOverlay.removeEventListener('mousedown', state._cropMouseDown);
+            if (overlayCanvas) {
+                overlayCanvas.removeEventListener('pointerdown', state._pointerDown);
+                overlayCanvas.removeEventListener('pointermove', onCanvasMouseMove);
+                overlayCanvas.removeEventListener('pointerup', state._pointerUp);
+                overlayCanvas.removeEventListener('pointercancel', state._pointerUp);
+                overlayCanvas.removeEventListener('pointerleave', state._pointerLeave);
+            }
             host.removeEventListener('pointerdown', markActive, true);
             host.removeEventListener('pointerenter', markActive);
             host.removeEventListener('focusin', markActive);
+            if (state._releaseFocus) host.removeEventListener('click', state._releaseFocus, true);
             if (Pixel.activeInstance === state) Pixel.activeInstance = null;
             history = [];
             originalImage = null;

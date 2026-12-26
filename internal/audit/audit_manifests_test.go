@@ -1351,6 +1351,81 @@ func TestDockerPublishWorkflowPublishesCodeStudioImage(t *testing.T) {
 	}
 }
 
+// The choice code-studio exists to renew this one image between two releases. AuraGo's own image has the tag latest too,
+// so a step that forgets the choice would hand the unreleased state of a branch to every installation.
+func TestDockerPublishWorkflowPublishesCodeStudioAlone(t *testing.T) {
+	t.Parallel()
+
+	var workflow struct {
+		On struct {
+			Dispatch struct {
+				Inputs struct {
+					Image struct {
+						Options []string `yaml:"options"`
+					} `yaml:"image"`
+				} `yaml:"inputs"`
+			} `yaml:"workflow_dispatch"`
+		} `yaml:"on"`
+		Jobs map[string]struct {
+			If    string `yaml:"if"`
+			Steps []struct {
+				Name string `yaml:"name"`
+				If   string `yaml:"if"`
+				Uses string `yaml:"uses"`
+				Run  string `yaml:"run"`
+			} `yaml:"steps"`
+		} `yaml:"jobs"`
+	}
+	if err := yaml.Unmarshal([]byte(readRepoFile(t, ".github/workflows/docker-publish.yml")), &workflow); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Contains(workflow.On.Dispatch.Inputs.Image.Options, "code-studio") {
+		t.Fatalf("the choice code-studio is missing: %q", workflow.On.Dispatch.Inputs.Image.Options)
+	}
+	// runs answers for the only form of condition that the steps of this job use.
+	runs := func(condition, image string) bool {
+		if condition == "" {
+			return true
+		}
+		for _, part := range strings.Split(condition, " && ") {
+			refused, ok := strings.CutPrefix(part, "inputs.image != '")
+			if !ok || !strings.HasSuffix(refused, "'") {
+				t.Fatalf("unknown condition %q", part)
+			}
+			if strings.TrimSuffix(refused, "'") == image {
+				return false
+			}
+		}
+		return true
+	}
+	job := workflow.Jobs["build-and-push"]
+	published := func(image string) (names []string) {
+		if !runs(job.If, image) {
+			return nil
+		}
+		for _, step := range job.Steps {
+			if runs(step.If, image) && (strings.HasPrefix(step.Uses, "docker/build-push-action@") || strings.Contains(step.Run, "cosign sign")) {
+				names = append(names, step.Name)
+			}
+		}
+		return names
+	}
+	want := []string{"Build and push Code Studio image", "Sign Code Studio image tags"}
+	if got := published("code-studio"); !slices.Equal(got, want) {
+		t.Errorf("code-studio publishes %q, want %q", got, want)
+	}
+	for _, image := range []string{"", "all"} { // a tag has no choice
+		if got := published(image); len(got) != 12 {
+			t.Errorf("%q publishes %d steps of six images, want 12: %q", image, len(got), got)
+		}
+	}
+	for name, other := range workflow.Jobs {
+		if name != "build-and-push" && strings.Contains(other.If, "code-studio") {
+			t.Errorf("job %s runs for code-studio", name)
+		}
+	}
+}
+
 func TestDockerPublishWorkflowUsesBundledCommandCodeContext(t *testing.T) {
 	t.Parallel()
 

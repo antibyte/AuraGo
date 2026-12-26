@@ -158,7 +158,7 @@
             id: layer.id, name: layer.name, visible: layer.visible, opacity: layer.opacity, blend: layer.blend,
             lockPixels: layer.lockPixels, lockAlpha: layer.lockAlpha, lockPosition: layer.lockPosition,
             maskEnabled: layer.maskEnabled, clip: layer.clip, rev: layer.rev, maskRev: layer.maskRev, hasMask: !!layer.maskCanvas,
-            objectKind: layer.objectKind || ''
+            objectKind: layer.objectKind || '', sourceBlendOp: layer.sourceBlendOp || ''
         };
         if (layer.sticker) {
             meta.sticker = { id: layer.sticker.id, matrix: layer.sticker.matrix.slice() };
@@ -1004,6 +1004,7 @@
                     maskCanvas: o.maskCanvas || null,
                     maskEnabled: o.maskEnabled !== false,
                     clip: !!o.clip,
+                    sourceBlendOp: o.sourceBlendOp || '',
                     rev: o.rev || this.nextRev(),
                     maskRev: o.maskRev || this.nextRev(),
                     preview: null
@@ -1142,7 +1143,10 @@
             }),
 
             // --- history (structural sharing) ---
-            pushHistory: Pixel.bindRuntime(runtime, function pushHistory(label) {
+            // options.merge: replace the current entry instead of adding one, so a burst of small changes (arrow keys
+            // on a selection) stays a single step. Only the current entry is replaced, and only when there is one to
+            // step back to.
+            pushHistory: Pixel.bindRuntime(runtime, function pushHistory(label, options) {
                 const w = this.canvas.width, h = this.canvas.height;
                 if (!w || !h) return;
                 const previous = this.history[this.historyIdx] || null;
@@ -1165,10 +1169,15 @@
                 });
                 if (this.historyIdx < this.history.length - 1) this.history = this.history.slice(0, this.historyIdx + 1);
                 const active = this.activeLayer();
-                this.history.push({
+                // Content revision: undo and redo compare it with the revision that was saved. A selection-only step
+                // keeps the revision of the step before it, because selecting does not change the pixels.
+                const rev = options && options.selectionOnly && previous ? previous.rev : (this.contentRev = (this.contentRev || 0) + 1);
+                const entry = {
                     label: label || '', width: w, height: h, activeLayerId: active ? active.id : 0,
-                    selection: this.selection || null, layers
-                });
+                    selection: this.selection || null, layers, rev
+                };
+                if (options && options.merge && this.historyIdx > 0) this.history[this.historyIdx] = entry;
+                else this.history.push(entry);
                 while (this.history.length > this.MAX_HISTORY) this.history.shift();
                 while (this.history.length > 2 && historyBytes(this.history) > Pixel.HISTORY_BYTE_BUDGET) this.history.shift();
                 this.historyIdx = this.history.length - 1;
@@ -1225,6 +1234,7 @@
                         id: meta.id, name: meta.name, visible: meta.visible, opacity: meta.opacity, blend: meta.blend,
                         lockPixels: meta.lockPixels, lockAlpha: meta.lockAlpha, lockPosition: meta.lockPosition,
                         maskEnabled: meta.maskEnabled, clip: meta.clip, rev: meta.rev, maskRev: meta.maskRev,
+                        sourceBlendOp: meta.sourceBlendOp,
                         canvas, maskCanvas,
                         sticker: meta.sticker ? { id: meta.sticker.id, matrix: meta.sticker.matrix.slice() } : null,
                         stickerImage: meta.stickerImage,

@@ -268,6 +268,7 @@ const jsBundles = [
       'ui/js/desktop/theme-fx/orbit-shaders.js',
       'ui/js/desktop/theme-fx/orbit-textures.js',
       'ui/js/desktop/theme-fx/orbit-models.js',
+      'ui/js/desktop/theme-fx/orbit-recovery.js',
       'ui/js/desktop/theme-fx/orbit-scene.js',
       'ui/js/desktop/theme-fx/orbit-windows.js',
       'ui/js/desktop/theme-fx/orbit.js'

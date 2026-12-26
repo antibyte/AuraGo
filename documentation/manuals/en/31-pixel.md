@@ -498,8 +498,9 @@ Pixel saves three formats:
 
 - **OpenRaster (`.ora`)** keeps the whole project: every layer with its name, order, opacity, visibility, blend mode, mask,
   clipping and locks. It is a standard OpenRaster file, so GIMP and Krita open the layers. A merged preview and a thumbnail
-  are included. Locks and clipping are stored as extra attributes that other programs ignore. Sticker layers are saved as
-  pictures.
+  are included. Locks, clipping and masks are stored as extra attributes that other programs ignore; masks are written only
+  as the `aurago:mask` attribute and are lost in GIMP and Krita. The `exclusion` blend mode is not a value of the OpenRaster
+  baseline and may fall back to Normal in other programs. Sticker layers are saved as pictures.
 - **PNG** and **JPEG** save the visible picture as one flattened image. The first time you save a multi-layer document this
   way, Pixel shows "Layers are flattened — save as .ora to keep them."
 

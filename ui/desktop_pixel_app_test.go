@@ -427,8 +427,9 @@ func TestPixelCoreExposesLayerHistoryAndSelectionContract(t *testing.T) {
 
 func TestPixelHistorySharesUnchangedLayerSnapshots(t *testing.T) {
 	core := normalizePixelAsset(readDesktopAssetText(t, "js/desktop/apps/pixel-core.js"))
-	push := jsFunctionBodyInWindowMenuTest(t, core, "pushHistory: Pixel.bindRuntime(runtime, function pushHistory(label)")
-	for _, want := range []string{"old.snap.rev === l.rev", "old.maskSnap.maskRev === l.maskRev", "copyCanvas(", "HISTORY_BYTE_BUDGET", "this.MAX_HISTORY"} {
+	push := jsFunctionBodyInWindowMenuTest(t, core, "pushHistory: Pixel.bindRuntime(runtime, function pushHistory(label, options)")
+	// options.merge replaces the current entry (a burst of arrow keys stays one step) and never the very first one.
+	for _, want := range []string{"old.snap.rev === l.rev", "old.maskSnap.maskRev === l.maskRev", "copyCanvas(", "HISTORY_BYTE_BUDGET", "this.MAX_HISTORY", "options.merge", "this.historyIdx > 0", "this.history[this.historyIdx] = entry"} {
 		if !strings.Contains(push, want) {
 			t.Fatalf("pushHistory must reuse snapshots of layers whose rev did not change (missing %q): %s", want, push)
 		}

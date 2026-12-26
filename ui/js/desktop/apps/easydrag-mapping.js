@@ -48,7 +48,7 @@
             return refIds.get(ref);
         }
         const el = core.el('<div class="ed-inputs"><div class="ed-col-head"><h3>' + esc(t('easydrag.ui.detail_input')) + '</h3><select class="ed-input ed-input--small" aria-label="' + esc(t('easydrag.ui.input_source')) + '"></select></div>' +
-            '<div class="ed-tree" role="tree" aria-label="' + esc(t('easydrag.ui.detail_input')) + '"></div>' + (ED.transform && env.onTransform ? '<button type="button" class="ed-btn ed-tree-transform-selected" data-ed-transform-selected aria-keyshortcuts="Shift+F10">' + core.icon('filter') + esc(t('easydrag.ui.transform_title')) + '<kbd>' + esc(core.shortcut('Shift+F10')) + '</kbd></button>' : '') + '<p class="ed-tree-hint">' + esc(t('easydrag.ui.input_hint')) + '</p></div>');
+            '<div class="ed-tree" role="tree" aria-label="' + esc(t('easydrag.ui.detail_input')) + '"></div>' + (ED.transform && env.onTransform ? '<button type="button" class="ed-btn ed-tree-transform-selected" data-ed-transform-selected aria-keyshortcuts="Shift+F10">' + core.icon('filter') + esc(t('easydrag.ui.transform_title')) + '<kbd>' + esc(ED.actions.display('Shift+F10', t)) + '</kbd></button>' : '') + '<p class="ed-tree-hint">' + esc(t('easydrag.ui.input_hint')) + '</p></div>');
         const select = el.querySelector('select');
         const tree = el.querySelector('.ed-tree');
         // The tree is one tab stop (roving tabindex): stop is the key of the row or "more"

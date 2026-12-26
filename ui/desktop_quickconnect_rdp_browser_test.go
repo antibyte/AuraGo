@@ -11,6 +11,7 @@ import (
 	"crypto/x509"
 	"crypto/x509/pkix"
 	"encoding/binary"
+	"encoding/json"
 	"fmt"
 	"io"
 	"log/slog"
@@ -24,8 +25,10 @@ import (
 	"time"
 	"unicode/utf16"
 
+	"aurago/internal/credentials"
 	"aurago/internal/desktop"
 	"aurago/internal/inventory"
+	"aurago/internal/security"
 
 	"golang.org/x/crypto/md4"
 )
@@ -35,6 +38,78 @@ type rdpSignIn struct {
 	user, domain string
 	proofOK      bool
 	err          error
+}
+
+// Exercise the shipped Quick Connect shell, including the ticket and password
+// dialog. The test server deliberately declines each login after checking it.
+func TestDesktopQuickConnectRDPPasswordRetryBrowser(t *testing.T) {
+	requirePrecisionBrowserSmoke(t)
+	db, err := inventory.InitDB(filepath.Join(t.TempDir(), "inventory.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = db.Close() })
+	if err := credentials.EnsureSchema(db); err != nil {
+		t.Fatal(err)
+	}
+	vault, err := security.NewVault(strings.Repeat("1", 64), filepath.Join(t.TempDir(), "vault.bin"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	const stored, typed = "fixture-stored", " fixture-ä<&> "
+	if err := vault.WriteSecret("rdp-password", stored); err != nil {
+		t.Fatal(err)
+	}
+	login := credentials.Record{Name: "Remote Login", Type: "login", Username: "localuser", PasswordVaultID: "rdp-password"}
+	login.ID, err = credentials.Create(db, login)
+	if err != nil {
+		t.Fatal(err)
+	}
+	passwords, results := make(chan string, 3), make(chan rdpSignIn, 3)
+	port := startFakeCredSSPServer(t, passwords, results)
+	device := inventory.DeviceRecord{ID: "rdp", Name: "Linux", Type: "server", Protocol: "rdp", IPAddress: "127.0.0.1", Port: port, CredentialID: login.ID, Tags: []string{}}
+	if err := inventory.AddDevice(db, device); err != nil {
+		t.Fatal(err)
+	}
+	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	store := desktop.NewRDPTicketStore()
+	page := desktopAuditBrowserWithAPI(t, map[string]http.Handler{
+		"/api/desktop/integrations/devices": http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			fmt.Fprintf(w, `{"devices":[{"id":"rdp","name":"Linux","protocol":"rdp","quick_connect":true,"ip_address":"127.0.0.1","port":%d,"credential_id":%q}]}`, port, login.ID)
+		}),
+		"/api/desktop/integrations/credentials": http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode([]credentials.Record{login})
+		}),
+		"/api/desktop/rdp/ticket": desktop.HandleRDPTicket(db, vault, logger, store, func(*http.Request) bool { return true }, nil),
+		"/api/desktop/rdp":        desktop.HandleRDPProxy(db, logger, store),
+	}).CancelTimeout().Timeout(90 * time.Second)
+	page.MustEval(`()=>{window.WebSocket=window.fixtureWebSocket; auditTest.openApp('quick-connect')}`)
+	check := func(action, want string) {
+		t.Helper()
+		passwords <- want
+		page.MustElement(action).MustClick()
+		if want == typed {
+			page.MustElement(".vd-qc-login input").MustInput(typed)
+			page.MustElement(`.vd-qc-login [data-action="ok"]`).MustClick()
+		}
+		select {
+		case got := <-results:
+			if got.err != nil || got.user != login.Username || got.domain != "" || !got.proofOK {
+				t.Fatalf("%s: wrong RDP account or password (server error: %v)", action, got.err)
+			}
+		case <-time.After(20 * time.Second):
+			t.Fatalf("%s: no sign-in received", action)
+		}
+		end := page.MustElement(".vd-qc-rdp-container .vd-qc-disconnected")
+		if !end.MustHas(`[data-action="use-other-password"]`) {
+			t.Fatalf("%s: password retry missing after rejection: %s", action, end.MustText())
+		}
+	}
+	check(`[data-device-id="rdp"]`, stored)
+	check(`[data-action="use-other-password"]`, typed)
+	check(`.vd-qc-rdp-container [data-action="reconnect"]`, stored)
 }
 
 // The real wasm client signs in through the real RDCleanPath gateway against a
@@ -188,6 +263,10 @@ func serveCredSSP(conn net.Conn, tpktLen int, config *tls.Config, password strin
 		owf := hmacMD5(hash.Sum(nil), toUTF16LE(strings.ToUpper(got.user)+got.domain))
 		got.proofOK = hmac.Equal(hmacMD5(owf, append(append([]byte(nil), serverChallenge...), nt[16:]...)), nt[:16])
 	}
+	// End the fixture at authentication with STATUS_LOGON_FAILURE so the real
+	// client can exercise the recovery actions without opening a desktop.
+	_, got.err = secure.Write(derTLV(0x30, derTLV(0xa0, []byte{2, 1, 6}),
+		derTLV(0xa4, []byte{2, 4, 0xc0, 0, 0, 0x6d})))
 	return got
 }
 

@@ -172,6 +172,8 @@
                 const d = draft(r);
                 r.shapeDraft = null;
                 if (!d) return;
+                // A cancelled pointer never released the button: drop the draft instead of drawing it.
+                if (e && e.type === 'pointercancel') { r.updateStatus(); r.requestOverlay(); return; }
                 Object.assign(d, { x1: p.x, y1: p.y, shift: p.shift, alt: p.alt });
                 commitShape(r, id, toolUi.settings(r, cfg), d);
                 r.updateStatus();
@@ -255,7 +257,8 @@
             const d = r.gradientDraft;
             r.gradientDraft = null;
             r.requestOverlay();
-            if (!d || Math.hypot(d.x1 - d.x0, d.y1 - d.y0) < 2 || !lib()) return;
+            // A cancelled pointer never released the button: drop the draft instead of filling with it.
+            if (!d || (e && e.type === 'pointercancel') || Math.hypot(d.x1 - d.x0, d.y1 - d.y0) < 2 || !lib()) return;
             const s = toolUi.settings(r, GRADIENT_CFG), rect = gradientRegion(r);
             const img = Pro.gradientRender(gradientDrawOpts(r, s, d), rect, 1);
             const cv = Pixel.makeCanvas(img.width, img.height);
@@ -731,6 +734,9 @@
             r.zoomDrag = null;
             r.requestOverlay();
             if (!d) return;
+            // A cancelled pointer never released the button: drop the zoom rectangle instead of zooming to the
+            // position of the abort event (the window blur sends one at 0,0).
+            if (e && e.type === 'pointercancel') return;
             const w = Math.abs(p.x - d.x0), h = Math.abs(p.y - d.y0);
             if (Math.hypot(e.clientX - d.cx, e.clientY - d.cy) > 6 && w > 1 && h > 1 && !d.alt) {
                 const area = r.canvasArea, z = clamp(Math.min(area.clientWidth / w, area.clientHeight / h) * 0.96, 0.05, 20), mx = (p.x + d.x0) / 2, my = (p.y + d.y0) / 2;

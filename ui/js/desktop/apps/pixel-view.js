@@ -121,7 +121,7 @@
                 const groups = Pixel.toolGroups().map(({ tools }) =>
                     `<div class="pixel-rail-group">${tools.map(def => {
                         const shortcut = def.shortcut || Pixel.TOOL_SHORTCUTS[def.id];
-                        return `<button class="pixel-tool-btn${this.activeTool === def.id ? ' active' : ''}" type="button" data-draw-tool="${this.esc(def.id)}" title="${this.esc(this.toolLabel(def.id))}${shortcut ? ' (' + this.esc(shortcut) + ')' : ''}">${this.toolSvg(def.id)}</button>`;
+                        return `<button class="pixel-tool-btn${this.activeTool === def.id ? ' active' : ''}" type="button" data-draw-tool="${this.esc(def.id)}" aria-pressed="${this.activeTool === def.id ? 'true' : 'false'}" title="${this.esc(this.toolLabel(def.id))}${shortcut ? ' (' + this.esc(shortcut) + ')' : ''}">${this.toolSvg(def.id)}</button>`;
                     }).join('')}</div>`
                 ).join('<div class="pixel-rail-sep"></div>');
                 return `<div class="pixel-tool-rail" data-tool-rail>
@@ -129,8 +129,8 @@
                     <div class="pixel-rail-spacer"></div>
                     <div class="pixel-rail-colors">
                         <div class="pixel-color-swatch-wrap">
-                            <div class="pixel-color-swatch pixel-color-primary" data-color-primary style="background:${this.primaryColor}" title="${this.esc(this.t('pixel.color_primary'))}"></div>
-                            <div class="pixel-color-swatch pixel-color-secondary" data-color-secondary style="background:${this.secondaryColor}" title="${this.esc(this.t('pixel.color_secondary'))}"></div>
+                            <button type="button" class="pixel-color-swatch pixel-color-primary" data-color-primary style="background:${this.primaryColor}" title="${this.esc(this.t('pixel.color_primary'))}" aria-label="${this.esc(this.t('pixel.color_primary'))}"></button>
+                            <button type="button" class="pixel-color-swatch pixel-color-secondary" data-color-secondary style="background:${this.secondaryColor}" title="${this.esc(this.t('pixel.color_secondary'))}" aria-label="${this.esc(this.t('pixel.color_secondary'))}"></button>
                         </div>
                         <button class="pixel-color-swap" type="button" data-action="swap-colors" title="${this.esc(this.t('pixel.swap_colors'))}">⇄</button>
                     </div>
@@ -146,14 +146,15 @@
                 const isSelectType = this.activeTool === 'select-rect' || this.activeTool === 'select-ellipse';
                 const isCloneType = this.activeTool === 'clone-stamp';
 
+                const optId = name => this.esc('pixel-' + String(this.windowId || 'w') + '-opt-' + name);
                 if (isBrushType || this.activeTool === 'airbrush' || this.activeTool === 'dodge-burn' || this.activeTool === 'blur-brush' || isCloneType) {
-                    html += `<div class="pixel-slider-row"><span class="pixel-slider-label">${this.esc(this.t('pixel.brush_size'))}</span><input type="range" class="pixel-slider" data-brush-size min="1" max="200" value="${this.brushSize}"><span class="pixel-slider-value" data-brush-size-val>${this.brushSize}px</span></div>`;
+                    html += `<div class="pixel-slider-row"><label class="pixel-slider-label" for="${optId('brush-size')}">${this.esc(this.t('pixel.brush_size'))}</label><input type="range" class="pixel-slider" id="${optId('brush-size')}" data-brush-size min="1" max="200" value="${this.brushSize}"><span class="pixel-slider-value" data-brush-size-val>${this.brushSize}px</span></div>`;
                     if (this.activeTool !== 'pencil') {
-                        html += `<div class="pixel-slider-row"><span class="pixel-slider-label">${this.esc(this.t('pixel.brush_opacity'))}</span><input type="range" class="pixel-slider" data-brush-opacity min="1" max="100" value="${this.brushOpacity}"><span class="pixel-slider-value" data-brush-opacity-val>${this.brushOpacity}%</span></div>`;
-                        html += `<div class="pixel-slider-row"><span class="pixel-slider-label">${this.esc(this.t('pixel.brush_hardness'))}</span><input type="range" class="pixel-slider" data-brush-hardness min="0" max="100" value="${this.brushHardness}"><span class="pixel-slider-value" data-brush-hardness-val>${this.brushHardness}%</span></div>`;
+                        html += `<div class="pixel-slider-row"><label class="pixel-slider-label" for="${optId('brush-opacity')}">${this.esc(this.t('pixel.brush_opacity'))}</label><input type="range" class="pixel-slider" id="${optId('brush-opacity')}" data-brush-opacity min="1" max="100" value="${this.brushOpacity}"><span class="pixel-slider-value" data-brush-opacity-val>${this.brushOpacity}%</span></div>`;
+                        html += `<div class="pixel-slider-row"><label class="pixel-slider-label" for="${optId('brush-hardness')}">${this.esc(this.t('pixel.brush_hardness'))}</label><input type="range" class="pixel-slider" id="${optId('brush-hardness')}" data-brush-hardness min="0" max="100" value="${this.brushHardness}"><span class="pixel-slider-value" data-brush-hardness-val>${this.brushHardness}%</span></div>`;
                     }
                     if (this.activeTool === 'airbrush') {
-                        html += `<div class="pixel-slider-row"><span class="pixel-slider-label">${this.esc(this.t('pixel.spray_density'))}</span><input type="range" class="pixel-slider" data-spray-density min="5" max="100" value="${this.sprayDensity}"><span class="pixel-slider-value" data-spray-density-val>${this.sprayDensity}</span></div>`;
+                        html += `<div class="pixel-slider-row"><label class="pixel-slider-label" for="${optId('spray-density')}">${this.esc(this.t('pixel.spray_density'))}</label><input type="range" class="pixel-slider" id="${optId('spray-density')}" data-spray-density min="5" max="100" value="${this.sprayDensity}"><span class="pixel-slider-value" data-spray-density-val>${this.sprayDensity}</span></div>`;
                     }
                     if (this.activeTool === 'dodge-burn') {
                         html += `<label class="pixel-label">${this.esc(this.t('pixel.mode'))}</label><select class="pixel-select" data-dodge-mode><option value="dodge"${this.dodgeMode === 'dodge' ? ' selected' : ''}>${this.esc(this.t('pixel.dodge'))}</option><option value="burn"${this.dodgeMode === 'burn' ? ' selected' : ''}>${this.esc(this.t('pixel.burn'))}</option></select>`;
@@ -162,15 +163,15 @@
                         html += `<p class="pixel-draw-hint">${this.esc(this.t('pixel.clone_stamp_hint'))}</p>`;
                     }
                 } else if (isShapeType) {
-                    html += `<div class="pixel-slider-row"><span class="pixel-slider-label">${this.esc(this.t('pixel.stroke_width'))}</span><input type="range" class="pixel-slider" data-shape-stroke min="1" max="20" value="${this.shapeStrokeWidth}"><span class="pixel-slider-value" data-shape-stroke-val>${this.shapeStrokeWidth}px</span></div>`;
+                    html += `<div class="pixel-slider-row"><label class="pixel-slider-label" for="${optId('shape-stroke')}">${this.esc(this.t('pixel.stroke_width'))}</label><input type="range" class="pixel-slider" id="${optId('shape-stroke')}" data-shape-stroke min="1" max="20" value="${this.shapeStrokeWidth}"><span class="pixel-slider-value" data-shape-stroke-val>${this.shapeStrokeWidth}px</span></div>`;
                     if (this.activeTool === 'rectangle' || this.activeTool === 'ellipse') {
                         html += `<label class="pixel-checkbox-row"><input type="checkbox" data-shape-fill ${this.shapeFill ? 'checked' : ''}> ${this.esc(this.t('pixel.fill_mode'))}</label>`;
                     }
                 } else if (isTextType) {
-                    html += `<div class="pixel-slider-row"><span class="pixel-slider-label">${this.esc(this.t('pixel.font_size'))}</span><input type="range" class="pixel-slider" data-font-size min="8" max="200" value="${this.fontSize}"><span class="pixel-slider-value" data-font-size-val>${this.fontSize}px</span></div>`;
+                    html += `<div class="pixel-slider-row"><label class="pixel-slider-label" for="${optId('font-size')}">${this.esc(this.t('pixel.font_size'))}</label><input type="range" class="pixel-slider" id="${optId('font-size')}" data-font-size min="8" max="200" value="${this.fontSize}"><span class="pixel-slider-value" data-font-size-val>${this.fontSize}px</span></div>`;
                     html += `<label class="pixel-label">${this.esc(this.t('pixel.font_family'))}</label><select class="pixel-select" data-font-family>${this.FONT_FAMILIES.map(f => `<option value="${f}" ${f === this.fontFamily ? 'selected' : ''}>${f}</option>`).join('')}</select>`;
                 } else if (isFillType) {
-                    html += `<div class="pixel-slider-row"><span class="pixel-slider-label">${this.esc(this.t('pixel.tolerance'))}</span><input type="range" class="pixel-slider" data-fill-tolerance min="0" max="128" value="${this.fillTolerance}"><span class="pixel-slider-value" data-fill-tolerance-val>${this.fillTolerance}</span></div>`;
+                    html += `<div class="pixel-slider-row"><label class="pixel-slider-label" for="${optId('fill-tolerance')}">${this.esc(this.t('pixel.tolerance'))}</label><input type="range" class="pixel-slider" id="${optId('fill-tolerance')}" data-fill-tolerance min="0" max="128" value="${this.fillTolerance}"><span class="pixel-slider-value" data-fill-tolerance-val>${this.fillTolerance}</span></div>`;
                 } else if (this.activeTool === 'gradient') {
                     html += `<label class="pixel-label">${this.esc(this.t('pixel.gradient_mode'))}</label><select class="pixel-select" data-gradient-mode><option value="linear"${this.gradientMode === 'linear' ? ' selected' : ''}>${this.esc(this.t('pixel.gradient_linear'))}</option><option value="radial"${this.gradientMode === 'radial' ? ' selected' : ''}>${this.esc(this.t('pixel.gradient_radial'))}</option></select>`;
                 }
@@ -263,8 +264,6 @@
                     <div class="pixel-ai-panel">
                         <div class="pixel-ai-labelrow"><label class="pixel-label">${this.esc(this.t('pixel.enhance'))}</label>${dictateButton('[data-enhance-prompt]')}</div>
                         <textarea class="pixel-ai-prompt" data-enhance-prompt rows="2" placeholder="${this.esc(this.t('pixel.prompt_placeholder'))}"></textarea>
-                        <label class="pixel-label">${this.esc(this.t('pixel.ai_strength'))} <span data-strength-val>0.7</span></label>
-                        <input type="range" class="pixel-slider" data-enhance-strength min="0.1" max="1" step="0.05" value="0.7">
                         <button class="pixel-btn pixel-btn-full" type="button" data-action="ai-enhance">${this.esc(this.t('pixel.enhance'))}</button>
                     </div>
                     <hr class="pixel-divider">
@@ -279,9 +278,10 @@
                     </div>`;
             }),
             buildSlider: Pixel.bindRuntime(runtime, function buildSlider(key, label, min, max, def) {
+                const id = this.esc('pixel-' + String(this.windowId || 'w') + '-adjust-' + key);
                 return `<div class="pixel-slider-row">
-                    <span class="pixel-slider-label">${this.esc(label)}</span>
-                    <input type="range" class="pixel-slider" data-adjust="${key}" min="${min}" max="${max}" value="${def}">
+                    <label class="pixel-slider-label" for="${id}">${this.esc(label)}</label>
+                    <input type="range" class="pixel-slider" id="${id}" data-adjust="${key}" min="${min}" max="${max}" value="${def}">
                     <span class="pixel-slider-value" data-val-${key}>${def}</span>
                 </div>`;
             }),
@@ -348,7 +348,10 @@
                 if (splitter && bottom && column) {
                     let dragging = false;
                     const apply = (fraction, persist) => {
-                        this.dockSplit = clampNumber(fraction, 0.15, 0.8);
+                        // Keep room for the inspector minimum (140 px) and the splitter (7 px) in the real panel height.
+                        const height = column.clientHeight;
+                        const maxSplit = height > 0 ? Math.max(0.15, Math.min(0.8, (height - 147) / height)) : 0.8;
+                        this.dockSplit = clampNumber(fraction, 0.15, maxSplit);
                         bottom.style.flexBasis = (this.dockSplit * 100).toFixed(2) + '%';
                         if (persist) { try { localStorage.setItem(DOCK_SPLIT_KEY, String(Math.round(this.dockSplit * 1000) / 1000)); } catch (_) { /* optional */ } }
                     };
@@ -509,13 +512,6 @@
                     if (typeof this.removeBackground === 'function') { this.showPanel('cutout'); this.removeBackground(); } else this.aiRemoveBG();
                 });
                 click('[data-action="ai-upscale"]', () => this.aiUpscale());
-                const strength = el.querySelector('[data-enhance-strength]');
-                if (strength) {
-                    strength.addEventListener('input', () => {
-                        const label = el.querySelector('[data-strength-val]');
-                        if (label) label.textContent = strength.value;
-                    });
-                }
             }),
             // Tool buttons and the colour block of the rail.
             mountToolRail: Pixel.bindRuntime(runtime, function mountToolRail() {
@@ -549,7 +545,8 @@
                 return values;
             }),
             buildParamControls: Pixel.bindRuntime(runtime, function buildParamControls(schema, values, options) {
-                const prefix = (options && options.idPrefix) || 'pixel-param';
+                // Ids feed <label for>, so they must be unique per window: two Pixel windows would otherwise share them.
+                const prefix = (options && options.idPrefix) || ('pixel-' + String(this.windowId || 'w') + '-param');
                 const vals = values || this.defaultParams(schema);
                 const label = def => this.esc(def.labelKey ? this.t(def.labelKey, def.fallback || def.key) : (def.fallback || def.key));
                 const optionLabel = opt => this.esc(opt.labelKey ? this.t(opt.labelKey, opt.fallback != null ? opt.fallback : String(opt.value)) : (opt.fallback != null ? opt.fallback : String(opt.value)));

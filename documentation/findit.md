@@ -6,7 +6,7 @@ FindIt is AuraGo's local physical inventory for electronic parts, PC components,
 
 Open **FindIt** from the Desktop. An administrator enables it in the app's settings; the separate **Agent access** setting exposes read operations only. Both settings default off. Desktop read-only and FindIt read-only each prevent human mutations. Agent access does not require permission to control Desktop windows. External A2A agents cannot use FindIt.
 
-The list combines text search with category, template, package, location, availability and minimum-stock filters. Engineering values such as `4k7` and `4,7 kΩ` search numeric specifications; SI prefixes distinguish `M` (mega) from `m` (milli) and `u`/`µ` (micro). Select a template when a custom field name has different types or units across templates. Select an item to inspect its properties and stock. Locations may be nested, for example Workshop → Shelf A → Organizer → Drawer 12. A small window uses one pane at a time. List and card views use the same records.
+The list combines text search with category, template, package, location, availability and minimum-stock filters. Engineering values such as `4k7` and `4,7 kΩ` search numeric specifications; SI prefixes distinguish `M` (mega) from `m` (milli) and `u`/`µ` (micro). Select a template when a custom field name has different types or units across templates. Select an item to inspect its properties and stock. Locations may be nested, for example Workshop → Shelf A → Organizer → Drawer 12. A small window uses one pane at a time. List and tile views use the same records.
 
 Every filter stays available in a narrow window: open **Filters** to narrow by category, location, package and template. The location list in the filter shows the full storage path, so nested places stay distinguishable when the sidebar is hidden. The status bar reports when the inventory data was last loaded, and the arrow keys move through the list once it has focus.
 
@@ -36,7 +36,7 @@ Create a project and its bill of materials, then release it before reserving sto
 
 CSV import is available for catalog items and project lines. It accepts UTF-8 (including a BOM), comma or semicolon separators, and explicit column mappings. Preview every row before import. Duplicate items require an explicit skip; ambiguous project matches require explicit resolution. Invalid or unresolved rows block the entire import. Catalog import does not alter stock. Items, stock and project lines can be exported as CSV.
 
-Imports accept at most 10 MiB, 25,000 rows and 256 columns. Exported text that could be interpreted as a spreadsheet formula receives a literal apostrophe prefix. The reserved `findit_csv_encoding=literal-v1` column declares this encoding, allowing FindIt to recover the original values on reimport. Keep the original export and its marker for a round trip; spreadsheet editors may alter that encoding when saving. Ordinary unmarked CSV retains its apostrophes unchanged.
+Imports accept at most 10 MiB, 25,000 rows and 256 columns. A project BOM import accepts at most 1,000 lines. Exported text that could be interpreted as a spreadsheet formula receives a literal apostrophe prefix. The reserved `findit_csv_encoding=literal-v1` column declares this encoding, allowing FindIt to recover the original values on reimport. Keep the original export and its marker for a round trip; spreadsheet editors may alter that encoding when saving. Ordinary unmarked CSV retains its apostrophes unchanged.
 
 ## Photos and labels
 

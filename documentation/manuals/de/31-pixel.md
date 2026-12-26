@@ -532,8 +532,10 @@ Pixel speichert drei Formate:
 
 - **OpenRaster (`.ora`)** behält das ganze Projekt: jede Ebene mit Name, Reihenfolge, Deckkraft, Sichtbarkeit, Mischmodus, Maske,
   Schnittmaske und Sperren. Es ist eine Standard-OpenRaster-Datei, GIMP und Krita öffnen also die Ebenen. Eine zusammengefügte
-  Vorschau und ein Miniaturbild sind enthalten. Sperren und Schnittmasken stehen in zusätzlichen Attributen, die andere Programme
-  ignorieren. Stickerebenen werden als Bilder gespeichert.
+  Vorschau und ein Miniaturbild sind enthalten. Sperren, Schnittmasken und Masken stehen in zusätzlichen Attributen, die andere
+  Programme ignorieren; Masken werden ausschließlich als `aurago:mask` geschrieben und gehen in GIMP und Krita verloren. Der
+  Mischmodus `exclusion` ist kein Wert der OpenRaster-Baseline und kann in anderen Programmen auf Normal zurückfallen.
+  Stickerebenen werden als Bilder gespeichert.
 - **PNG** und **JPEG** speichern das sichtbare Bild als ein zusammengefügtes Bild. Beim ersten Speichern eines Dokuments mit
   mehreren Ebenen auf diesem Weg zeigt Pixel den Hinweis: „Ebenen werden zusammengefügt – speichere als .ora, um sie zu behalten.“
 

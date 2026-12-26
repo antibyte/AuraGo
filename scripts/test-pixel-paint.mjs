@@ -1,8 +1,9 @@
 // Checks for pixel-lib-paint.js and pixel-lib-wet.js (pigment mixing, papers, brush engines, wet layer).
 import assert from 'node:assert/strict';
+import vm from 'node:vm';
 import { loadPixelLibs, readAppFile } from './pixel-test-util.mjs';
 
-const { AuraPixelLib: Lib } = loadPixelLibs();
+const { self: sandbox, AuraPixelLib: Lib } = loadPixelLibs();
 const paint = Lib.paint;
 const results = [];
 function check(name, fn) {
@@ -307,6 +308,99 @@ check('library files are small and DOM-free', () => {
         assert.ok(text.split('\n').length < 1000, name + ' under 1000 lines');
         assert.ok(!/\b(document|window)\b/.test(text), name + ' has no document/window');
     });
+});
+
+check('wet: the session clips to the selection frozen at its start and ends when the selection changes', () => {
+    const W = 60, H = 40;
+    function testCanvas(w, h, fill) {
+        const data = new Uint8ClampedArray(w * h * 4);
+        for (let i = 0; i < w * h; i++) { data[i * 4] = fill[0]; data[i * 4 + 1] = fill[1]; data[i * 4 + 2] = fill[2]; data[i * 4 + 3] = fill[3]; }
+        return {
+            width: w, height: h, data,
+            getContext() {
+                return {
+                    getImageData(x, y, rw, rh) {
+                        const out = new Uint8ClampedArray(rw * rh * 4);
+                        for (let row = 0; row < rh; row++) {
+                            const src = ((y + row) * w + x) * 4;
+                            out.set(data.subarray(src, src + rw * 4), row * rw * 4);
+                        }
+                        return { data: out, width: rw, height: rh };
+                    },
+                    putImageData(img, x, y) {
+                        for (let row = 0; row < img.height; row++) {
+                            for (let col = 0; col < img.width; col++) {
+                                const si = (row * img.width + col) * 4, di = ((y + row) * w + (x + col)) * 4;
+                                data[di] = img.data[si]; data[di + 1] = img.data[si + 1]; data[di + 2] = img.data[si + 2]; data[di + 3] = img.data[si + 3];
+                            }
+                        }
+                    }
+                };
+            }
+        };
+    }
+    const copyCanvas = src => { const c = testCanvas(src.width, src.height, [0, 0, 0, 0]); c.data.set(src.data); return c; };
+    sandbox.window = sandbox;
+    sandbox.setInterval = setInterval;
+    sandbox.clearInterval = clearInterval;
+    sandbox.ImageData = class ImageData { constructor(data, w, h) { this.data = data; this.width = w; this.height = h; } };
+    const installers = [];
+    const F = (key, type, labelKey, fallback, extra) => Object.assign({ key, type, labelKey, fallback }, extra || {});
+    const opt = (value, labelKey, fallback) => ({ value, labelKey, fallback });
+    const Pixel = {
+        brush: { defineStrokeTool() {}, FIELDS: { size: { default: 30 }, flow: { default: 100 }, smoothing: { default: 15 }, pressure: { default: 'size' } } },
+        toolUi: { F, opt, settings: r => r.__artSettings, changed() {} },
+        getTool: () => null,
+        registerCommand() {}, registerMenuItems() {},
+        registerModule(id, install) { installers.push({ id, install }); },
+        hexToRgb(hex) {
+            const m = /^#([0-9a-f]{6})$/i.exec(hex), n = parseInt(m ? m[1] : '000000', 16);
+            return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+        }
+    };
+    sandbox.AuraPixelApp = Pixel;
+    vm.runInContext(readAppFile('pixel-paint.js'), sandbox, { filename: 'pixel-paint.js' });
+    const Art = Pixel.art, paintEntry = installers.find(entry => entry.id === 'paint');
+    assert.ok(Art && Art.cfg && paintEntry, 'pixel-paint.js loaded with the art tool');
+    const layerCanvas = testCanvas(W, H, [255, 255, 255, 255]);
+    const layer = { id: 7, rev: 0, lockAlpha: false, canvas: layerCanvas };
+    const listeners = {};
+    const selAlpha = new Uint8ClampedArray(W * H);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W / 2; x++) selAlpha[y * W + x] = 255;
+    const history = [];
+    const r = {
+        selection: { type: 'mask' }, selAlpha,
+        getSelectionMask() { return this.selection ? { alpha: this.selAlpha } : null; },
+        activeLayer: () => layer,
+        layerById: id => (id === layer.id ? layer : null),
+        copyCanvas,
+        markLayerDirty(l) { l.rev = (l.rev || 0) + 1; },
+        compositeLayers() {}, pushHistory: label => history.push(label), strokeState: null, primaryColor: '#d02020',
+        on(event, fn) { (listeners[event] = listeners[event] || []).push(fn); return () => {}; },
+        emit(event, data) { (listeners[event] || []).forEach(fn => fn(data)); }
+    };
+    paintEntry.install(r);
+    r.selection = { type: 'mask' };
+    const S = { w: W, h: H, inMask: false, lockAlpha: false, mark() {}, flush: () => true };
+    const s = { medium: 'watercolor', size: 20, load: 80, mix: 60, wetness: 80, grain: 50, spacing: 4 };
+    const st = { r, s, S, color: '#d02020' };
+    assert.notEqual(Art.cfg.begin(r, st), false, 'wet session started');
+    const ws = r.artWet;
+    assert.ok(ws && ws.sel && ws.sel.length === W * H, 'selection mask frozen in the session');
+    assert.equal(ws.lockAlpha, false, 'lockAlpha frozen in the session');
+    for (let x = 16; x <= 27; x += 2) Art.cfg.stamp(st, x, 20, 20, 1, 0, 1);
+    r.selection = null;
+    r.emit('selection-changed', { selection: null });
+    assert.equal(r.artWet, null, 'selection change finished the wet session');
+    assert.deepEqual(history, ['draw:art-brush']);
+    let inside = 0, outside = 0;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const i = (y * W + x) * 4;
+        if (layerCanvas.data[i] === 255 && layerCanvas.data[i + 1] === 255 && layerCanvas.data[i + 2] === 255) continue;
+        if (x < W / 2) inside++; else outside++;
+    }
+    assert.ok(inside > 0, 'paint inside the original selection: ' + inside);
+    assert.equal(outside, 0, 'no paint outside the original selection after it was cleared');
 });
 
 console.log(results.join('\n'));

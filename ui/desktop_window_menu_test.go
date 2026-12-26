@@ -132,6 +132,15 @@ func TestDesktopWindowMenuRendersAboveWindowContent(t *testing.T) {
 				"z-index: calc(var(--vd-z-menu) + 1);",
 			},
 		},
+		{
+			name:     "popover is as wide as its text",
+			selector: ".vd-window-menu-popover",
+			wants: []string{
+				"min-width: 210px;",
+				"width: max-content;",
+				"max-width: min(360px, calc(100vw - 16px));",
+			},
+		},
 	} {
 		body := desktopExactCSSRuleBody(t, cssText, check.selector)
 		for _, want := range check.wants {

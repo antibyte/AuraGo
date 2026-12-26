@@ -162,7 +162,7 @@
 
 /* AuraGo standard. Keep the desktop's orange, dark text on the accent and restrained chrome. */
 [data-wbf-theme=AuraGoDark] { background: radial-gradient(ellipse at 50% 20%, #344253, #151b24 75%); }
-[data-wbf-theme=AuraGoLight] { background: radial-gradient(ellipse at 50% 20%, #f9fbfe, #ccd5e1 80%); }
+[data-wbf-theme=AuraGoLight] { background: radial-gradient(ellipse at 50% 20%, #526b88, #233449 80%); }
 .wbf-window[data-skin^=AuraGo] {
     --corner: 10px; --radius: 6px; --accent: #e95420; --on-action: #180e0b;
     --ink: #edf1f7; --muted: #aeb7c6; --stroke: #bfd2eb35; --panel: #11151c; --face: #191f28;
@@ -170,19 +170,22 @@
     --track: #39414d; --fill: linear-gradient(90deg, #dd4816, #ff7942); --frame: #ffffff04; color-scheme: dark;
 }
 .wbf-window[data-skin=AuraGoLight] {
-    --ink: #182332; --muted: #495971; --stroke: #2a49632e; --panel: #f5f7fa; --face: #e5eaf1;
+    --ink: #182332; --muted: #40516a; --stroke: #a4b2c4; --panel: #f5f7fa; --face: #e5eaf1;
+    --field-edge: #758499; --field: inset 0 0 0 1px var(--field-edge);
     --chrome: linear-gradient(#fff, #eef2f6); --paper: white; --link: #b1360b; --hover: #ffe4d7;
     --track: #d3dae2; --frame: #ffffff73; --depth: 0 18px 48px #354a672e, 0 2px 6px #354a6729, inset 0 0 0 1px var(--stroke); color-scheme: light;
 }
+[data-skin=AuraGoLight] input[type=range] { --track: var(--field-edge); --button-shadow: 0 0 0 2px white, 0 1px 5px #1c344b70; }
 [data-skin^=AuraGo] .wbf-title::before {
     border: 3px solid var(--accent); background: transparent; transform: rotate(45deg); box-shadow: none; width: 7px; height: 7px;
 }
 
 /* Soft grouped panels, centered navigation and a sliding switch. */
-[data-wbf-theme=iOS] { background: linear-gradient(140deg, #d5e5ff, #ecebfb 48%, #f8e4ef 84%, #fad7ce); }
+[data-wbf-theme=iOS] { background: linear-gradient(140deg, #395c9b, #4a417e 48%, #814771 84%, #915065); }
 .wbf-window[data-skin=iOS] {
-    --radius: 10px; --corner: 22px; --panel: #f2f2f7; --face: #fff; --stroke: #3c3c4326; --ink: #15151b;
-    --muted: #555560; --paper: white; --link: #005ac5; --accent: #0069df; --on-action: white;
+    --radius: 10px; --corner: 22px; --panel: #f2f2f7; --face: #fff; --stroke: #b6b6c3; --ink: #15151b;
+    --field-edge: #838393; --field: inset 0 0 0 1px var(--field-edge);
+    --muted: #484854; --paper: white; --link: #005ac5; --accent: #0069df; --on-action: white;
     --chrome: #fbfbfd; --hover: #e0edff; --frame: #ffffffa8; --track: #d9dae2; --dial: white;
     --button-shadow: 0 1px 5px #12204833, inset 0 0 0 1px #0000000c;
     --depth: inset 0 1px 1px white, 0 20px 55px #4c53752e, 0 4px 10px #4c537521;
@@ -192,16 +195,16 @@
 [data-skin=iOS] .wbf-title::before { width: 24px; opacity: 0; }
 [data-skin=iOS] .wbf-title strong { text-align: center; font-weight: 650; font-size: 15px; letter-spacing: -.3px; }
 [data-skin=iOS] .wbf-title button { background: #e9e9ee; color: #585864; }
-[data-skin=iOS] .wbf-CheckBox input { width: 32px; height: 19px; border-radius: 20px; background: #d6d6de; box-shadow: inset 0 1px 2px #0001; }
-[data-skin=iOS] .wbf-CheckBox input:checked { background: #27b75a; }
+[data-skin=iOS] input[type=range] { --track: var(--field-edge); --button-shadow: var(--field), 0 1px 4px #12204833; }
+[data-skin=iOS] .wbf-CheckBox input { width: 32px; height: 19px; border-radius: 20px; background: #7d7e8f; box-shadow: inset 0 1px 2px #0001; }
+[data-skin=iOS] .wbf-CheckBox input:checked { background: #12833f; }
 [data-skin=iOS] .wbf-CheckBox input::after, [data-skin=iOS] .wbf-CheckBox input:checked::after {
     content: ''; width: 15px; height: 15px; border-radius: 50%; background: white; box-shadow: 0 1px 3px #0003;
     border: 0; transform: translateX(-6px);
 }
 [data-skin=iOS] .wbf-CheckBox input:checked::after { transform: translateX(6px); }
-[data-skin=iOS] .wbf-TabStrip { background: #e3e3ea; }
+[data-skin=iOS] .wbf-TabStrip { background: #d1d1dc; }
 [data-skin=iOS] .wbf-TabStrip button.wbf-selected { background: white; color: var(--ink); }
-[data-skin=iOS] .wbf-Frame { border-color: transparent; }
 [data-skin=iOS] .wbf-Frame legend { font-weight: 500; }
 [data-skin=iOS] .wbf-ProgressBar { clip-path: inset(27% 0 round 12px); }
 

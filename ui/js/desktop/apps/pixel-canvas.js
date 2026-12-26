@@ -26,6 +26,7 @@
                                 if (this.historyIdx <= 0) return;
                                 this.historyIdx--;
                                 this.restoreHistory(this.history[this.historyIdx]);
+                                this.updateDirtyFromHistory();
                                 this.updateStatus();
                                 if (this.refreshHistoryPanel) this.refreshHistoryPanel();
                                 this.emit('history-changed');
@@ -34,9 +35,18 @@
                                 if (this.historyIdx >= this.history.length - 1) return;
                                 this.historyIdx++;
                                 this.restoreHistory(this.history[this.historyIdx]);
+                                this.updateDirtyFromHistory();
                                 this.updateStatus();
                                 if (this.refreshHistoryPanel) this.refreshHistoryPanel();
                                 this.emit('history-changed');
+            }),
+            // "Unsaved" means "not the state that was written to disk": stepping back to the saved step clears the
+            // marker again, stepping away from it sets it. Without this an undo after saving shows a clean document
+            // although the file no longer matches it. Compared is the content revision of the step: a selection-only
+            // step keeps the revision of the step before it, so undoing a selection never marks the file as unsaved.
+            updateDirtyFromHistory: Pixel.bindRuntime(runtime, function updateDirtyFromHistory() {
+                                const entry = this.history[this.historyIdx];
+                                this.isDirty = !entry || entry.rev !== this.state.savedRev;
             }),
             applyZoom: Pixel.bindRuntime(runtime, function applyZoom() {
                                 const w = this.imgWidth * this.zoom;
@@ -58,7 +68,10 @@
                                 if (!this.imgWidth || !this.imgHeight) return;
                                 const areaW = this.canvasArea.clientWidth - 20;
                                 const areaH = this.canvasArea.clientHeight - 20;
-                                this.zoom = Math.min(areaW / this.imgWidth, areaH / this.imgHeight, 1);
+                                // A hidden or not yet laid out window reports 0: without this guard the zoom would go
+                                // negative and applyZoom would size the canvas with a negative CSS width.
+                                if (areaW <= 0 || areaH <= 0) return;
+                                this.zoom = Math.max(0.05, Math.min(areaW / this.imgWidth, areaH / this.imgHeight, 1));
                                 this.applyZoom();
             }),
             loadImage: Pixel.bindRuntime(runtime, function loadImage(src) {

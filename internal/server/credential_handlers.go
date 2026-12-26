@@ -121,7 +121,8 @@ func handleCreateCredential(s *Server) http.HandlerFunc {
 			return
 		}
 
-		password := strings.TrimSpace(req.Password)
+		// Passwords must match the value used by a one-time sign-in, including spaces.
+		password := req.Password
 		certificate := strings.TrimSpace(req.CertificateText)
 		token := strings.TrimSpace(req.Token)
 		if password != "" {
@@ -234,7 +235,7 @@ func handleUpdateCredential(s *Server) http.HandlerFunc {
 			return
 		}
 
-		if password := strings.TrimSpace(req.Password); password != "" {
+		if password := req.Password; password != "" {
 			if existing.PasswordVaultID == "" {
 				existing.PasswordVaultID = "credential_password_" + uid.NewString()
 			}

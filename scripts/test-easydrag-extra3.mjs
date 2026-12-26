@@ -558,12 +558,12 @@ export async function run(env) {
         await settle();
         const all = () => h.menus.flatMap(m => m.items);
         const item = id => all().find(i => i.id === id);
-        eq('c1d10 only Ctrl+S, Ctrl+Enter and Ctrl+K are dispatched by the desktop; the other keys are shortcut hints and every label is a translation key',
+        eq('c1d10 only Ctrl+S, Ctrl+Enter and Ctrl+K are dispatched by the desktop; every key is drawn from its shortcut hint and every label is a translation key',
             [all().filter(i => i.shortcut).map(i => i.id + '=' + i.shortcut), all().filter(i => i.shortcutHint).map(i => i.id + '=' + i.shortcutHint),
                 all().filter(i => i.type !== 'separator' && (i.label || !i.labelKey)).map(i => i.id)],
             [['save=Ctrl+S', 'test=Ctrl+Enter', 'search=Ctrl+K'],
-                ['undo=Ctrl+Z', 'redo=Ctrl+Shift+Z', 'cut=Ctrl+X', 'copy=Ctrl+C', 'paste=Ctrl+V', 'duplicate=Ctrl+D', 'delete-sel=key_delete', 'select-all=Ctrl+A', 'auto-layout=Alt+Shift+F',
-                    'zoom-in=+', 'zoom-out=−', 'zoom-fit=Shift+1', 'find-step=Ctrl+F', 'keys=?'],
+                ['save=key_ctrl+S', 'test=key_ctrl+Enter', 'undo=key_ctrl+Z', 'redo=key_ctrl+key_shift+Z', 'cut=key_ctrl+X', 'copy=key_ctrl+C', 'paste=key_ctrl+V', 'duplicate=key_ctrl+D', 'delete-sel=key_delete', 'select-all=key_ctrl+A', 'auto-layout=Alt+key_shift+F',
+                    'zoom-in=+', 'zoom-out=−', 'zoom-fit=key_shift+1', 'find-step=key_ctrl+F', 'search=key_ctrl+K', 'keys=?'],
                 []]);
         item('search').action();
         const search = editor.el.querySelector('.ed-palette-search');

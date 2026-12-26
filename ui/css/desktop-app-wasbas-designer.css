@@ -278,8 +278,14 @@
 .wb-fd-themes i::after { content: ""; position: absolute; right: 9%; bottom: 6px; width: 34%; height: 10px; border-radius: 3px; background: var(--sample); }
 .wb-fd-themes [data-theme-choice="VB6"] { --preview: linear-gradient(#165293 9px, #d4d0c8 9px); --line: #93908b; --sample: #ece9e2; }
 .wb-fd-themes [data-theme-choice="AuraGoDark"] { --preview: linear-gradient(#323a46 8px, #141a23 8px); --line: #8992a2; --sample: #f5551e; }
-.wb-fd-themes [data-theme-choice="AuraGoLight"] { --preview: linear-gradient(#d5dce7 8px, #f7f8fb 8px); --line: #a4afbe; --sample: #e95420; }
-.wb-fd-themes [data-theme-choice="iOS"] { --preview: linear-gradient(145deg, #d5e0ff, #faf9ff 60%, #fce5f6); --line: #abb9d4; --sample: #087cfe; }
+.wb-fd-themes [data-theme-choice="AuraGoLight"] {
+    --preview: linear-gradient(#d5dce7 8px, #f5f7fa 8px) center / calc(100% - 8px) 36px no-repeat, radial-gradient(ellipse at 50% 20%, #526b88, #233449 80%);
+    --line: #40516a; --sample: #e95420;
+}
+.wb-fd-themes [data-theme-choice="iOS"] {
+    --preview: linear-gradient(#fbfbfd 8px, #f2f2f7 8px) center / calc(100% - 8px) 36px no-repeat, linear-gradient(140deg, #395c9b, #4a417e 48%, #814771 84%, #915065);
+    --line: #484854; --sample: #0069df;
+}
 .wb-fd-themes [data-theme-choice="Futuristic"] { --preview: linear-gradient(145deg, #051626 55%, #005766); --line: #4ea8bb; --sample: #38f7ee; }
 .wb-fd-themes [data-theme-choice="GlossyBlack"] { --preview: linear-gradient(#535760, #24252b 47%, #010204 50%, #17181b); --line: #9298a0; --sample: linear-gradient(#fff, #838892); }
 .wb-fd-themes [data-theme-choice="Glass"] { --preview: linear-gradient(125deg, #744fee, #60e8fa 35%, #ffb0dd 75%, #8375ff); --line: #fff9; --sample: #ffffffb0; }

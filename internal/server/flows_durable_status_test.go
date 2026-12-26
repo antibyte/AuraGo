@@ -104,8 +104,7 @@ func TestDurableConfigStatusIsTransient(t *testing.T) {
 }
 
 func TestDurableLegacyCancelCannotBypassGeneration(t *testing.T) {
-	s := c16StartedServer(t, nil)
-	s.Cfg.Auth.Enabled = false
+	s := c16StartedServer(t, nil, func(s *Server) { s.Cfg.Auth.Enabled = false })
 	rec := c16PublishedFlow(t, s, greetFlowJSON)
 	db, err := dbutil.Open(s.flowsDBPath())
 	if err != nil {

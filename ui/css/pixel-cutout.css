@@ -78,7 +78,8 @@
 }
 
 .pixel-cutout-note.is-error {
-    color: #ff8a8a;
+    /* Theme-aware error colour; keeps the reddish warning hue on dark and light themes. */
+    color: var(--ds-color-danger-fg, color-mix(in srgb, #ff8a8a 45%, var(--vd-text, #eff7ff)));
 }
 
 .pixel-cutout-bar {

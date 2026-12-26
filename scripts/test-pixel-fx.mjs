@@ -117,6 +117,36 @@ check('blur radius is scaled for previews: the same radius at a smaller scale bl
     assert.ok(diff(small) < diff(full));
 });
 
+check('crt keeps transparency and the alpha channel of the source', () => {
+    const row = Lib.createImage(8, 1), alphas = [255, 180, 90, 0, 0, 255, 128, 220];
+    alphas.forEach((a, x) => row.data.set([40 + x * 20, 90, 160, a], x * 4));
+    const out = fx.apply(row, 'crt', { curvature: 0 }, { scale: 1 });
+    for (let x = 0; x < 8; x++) assert.equal(out.data[x * 4 + 3], alphas[x], 'alpha kept at ' + x);
+    const clear = Lib.createImage(16, 16), clearOut = fx.apply(clear, 'crt', {}, { scale: 1 });
+    for (let i = 0; i < clearOut.data.length; i += 4) assert.equal(clearOut.data[i + 3], 0, 'transparent image stays transparent at ' + i / 4);
+    const opaque = picture(24, 24, true), curved = fx.apply(opaque, 'crt', { curvature: 100 }, { scale: 1 });
+    assert.equal(curved.data[3], 0, 'corner outside the curved area stays transparent');
+    assert.equal(curved.data[((12 * 24 + 12) * 4) + 3], 255, 'centre stays opaque');
+});
+
+check('denoise and dust-scratches scale their radius with the preview scale', () => {
+    const img = picture(32, 32, true);
+    const changed = out => {
+        let n = 0;
+        for (let i = 0; i < out.data.length; i += 4) if (out.data[i] !== img.data[i] || out.data[i + 1] !== img.data[i + 1] || out.data[i + 2] !== img.data[i + 2]) n++;
+        return n;
+    };
+    assert.ok(same(fx.apply(img, 'denoise', { method: 'median', radius: 8 }, { scale: 0.25 }), fx.apply(img, 'denoise', { method: 'median', radius: 2 }, { scale: 1 })), 'denoise median: radius 8 at scale 0.25 equals radius 2 at scale 1');
+    assert.ok(same(fx.apply(img, 'denoise', { method: 'bilateral', radius: 8 }, { scale: 0.25 }), fx.apply(img, 'denoise', { method: 'bilateral', radius: 2 }, { scale: 1 })), 'denoise bilateral: radius 8 at scale 0.25 equals radius 2 at scale 1');
+    assert.ok(same(fx.apply(img, 'dust-scratches', { radius: 8, threshold: 16 }, { scale: 0.25 }), fx.apply(img, 'dust-scratches', { radius: 2, threshold: 16 }, { scale: 1 })), 'dust-scratches: radius 8 at scale 0.25 equals radius 2 at scale 1');
+    const previewD = fx.apply(img, 'denoise', { method: 'median', radius: 4 }, { scale: 0.25 }), fullD = fx.apply(img, 'denoise', { method: 'median', radius: 4 }, { scale: 1 });
+    assert.ok(changed(previewD) <= changed(fullD), 'denoise preview smooths no more pixels than the full-size radius: ' + changed(previewD) + ' <= ' + changed(fullD));
+    assert.ok(same(previewD, fx.apply(img, 'denoise', { method: 'median', radius: 1 }, { scale: 1 })), 'denoise preview radius equals the scaled radius');
+    const previewS = fx.apply(img, 'dust-scratches', { radius: 4, threshold: 16 }, { scale: 0.25 }), fullS = fx.apply(img, 'dust-scratches', { radius: 4, threshold: 16 }, { scale: 1 });
+    assert.ok(changed(previewS) <= changed(fullS), 'dust-scratches preview smooths no more pixels than the full-size radius: ' + changed(previewS) + ' <= ' + changed(fullS));
+    assert.ok(same(previewS, fx.apply(img, 'dust-scratches', { radius: 1, threshold: 16 }, { scale: 1 })), 'dust-scratches preview radius equals the scaled radius');
+});
+
 check('levels maps the black and white points', () => {
     const img = Lib.createImage(3, 1);
     [50, 125, 200].forEach((v, k) => { img.data.set([v, v, v, 255], k * 4); });

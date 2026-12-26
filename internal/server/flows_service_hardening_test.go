@@ -47,12 +47,19 @@ func c16Server(t *testing.T, enabled bool, logger *slog.Logger) *Server {
 
 // c16StartedServer is c16Server with flows on, initialised and started like the server
 // does; the cleanup shuts the flows down.
-func c16StartedServer(t *testing.T, logger *slog.Logger) *Server {
+//
+// Once it returns, the observer and the check after the start read the server's fields in
+// the background. A test that needs other fields sets them in prepare, which runs before
+// anything starts, and changes the configuration with c15PublishConfig.
+func c16StartedServer(t *testing.T, logger *slog.Logger, prepare ...func(*Server)) *Server {
 	t.Helper()
 	s := c16Server(t, true, logger)
 	s.initFlows()
 	if s.Flows == nil {
 		t.Fatal("flows were not initialised")
+	}
+	for _, set := range prepare {
+		set(s)
 	}
 	if err := s.MissionManagerV2.Start(); err != nil {
 		t.Fatalf("missions: %v", err)

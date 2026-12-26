@@ -1,11 +1,11 @@
 # Quick Connect RDP access
 
 Quick Connect supports three remote protocols: SSH, VNC and RDP. RDP opens the
-Windows remote desktop of a device from your inventory in the browser. Select
+remote desktop of a device from your inventory in the browser. Select
 the **RDP** filter chip to show only RDP devices, and choose **RDP** as the
 protocol in the server dialog. The default port is 3389.
 
-The browser does not connect to the Windows machine directly. The connection
+The browser does not connect to the remote machine directly. The connection
 goes through AuraGo, which connects to the device, negotiates the RDP session
 with the server and relays the encrypted stream to your browser. The browser
 cannot pick another target: AuraGo only connects to the device stored in the
@@ -34,7 +34,29 @@ on the target machine:
 Microsoft accounts sign in with the Microsoft account e-mail address and its
 password, not with the Windows Hello PIN.
 
-xrdp on Linux works too, as long as it offers TLS and NLA.
+## GNOME Remote Login on Ubuntu
+
+GNOME Remote Login has two sign-ins. In **Settings → System → Remote Desktop →
+Remote Login**, check the port, username and password. Use those credentials
+in Quick Connect. The graphical Ubuntu sign-in screen asks for the Linux
+account afterwards. The **Desktop Sharing** tab has separate settings for
+sharing an existing session. When both modes are enabled, Remote Login normally
+uses port 3389 and Desktop Sharing uses 3390.
+
+If CredSSP reports `STATUS_LOGON_FAILURE` before the Ubuntu sign-in screen,
+check the Remote Login username under **Edit**. **Use another password** tries
+the Remote Login password once. **Reconnect** uses the stored credential again.
+If the same host, port and credentials work in another client, check the
+system service log on Ubuntu immediately after the failed attempt.
+
+```sh
+sudo journalctl -u gnome-remote-desktop.service --since "5 minutes ago" --no-pager
+```
+
+See [GNOME Remote Login](https://github.com/GNOME/gnome-remote-desktop/blob/main/docs/configuration.md#headless-multi-user-remote-login)
+and [Ubuntu's remote desktop settings](https://ubuntu.com/desktop/docs/en/24.04/how-to/share-your-desktop-remotely/).
+
+Other Linux RDP servers, including xrdp, need TLS and NLA for Quick Connect.
 
 ## Adding the device and connecting
 

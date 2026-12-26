@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"aurago/internal/config"
 	"aurago/internal/dbutil"
 	"aurago/internal/security"
 )
@@ -116,11 +117,11 @@ func TestFlowChildHistoryHTTP(t *testing.T) {
 	if w = flowsCall(t, s, http.MethodPost, path, admin, ""); w.Code != http.StatusMethodNotAllowed {
 		t.Fatalf("child trace mutation = %d", w.Code)
 	}
-	s.Cfg.Tools.Missions.ReadOnly = true
+	c15PublishConfig(t, s, func(cfg *config.Config) { cfg.Tools.Missions.ReadOnly = true })
 	if w = flowsCall(t, s, http.MethodGet, path, reader, ""); w.Code != http.StatusOK {
 		t.Fatalf("read-only child history = %d", w.Code)
 	}
-	s.Cfg.Tools.Missions.ReadOnly = false
+	c15PublishConfig(t, s, func(cfg *config.Config) { cfg.Tools.Missions.ReadOnly = false })
 	w = flowsCall(t, s, http.MethodGet, path, reader, "")
 	if w.Code != http.StatusOK || w.Header().Get("Cache-Control") != "no-store" || w.Body.Len() > 256<<10 || !json.Valid(w.Body.Bytes()) {
 		t.Fatalf("trace = %d %s", w.Code, w.Body.String())
