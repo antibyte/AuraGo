@@ -328,6 +328,7 @@ SessionDrawer.init();initTheme();initChatThemePicker();
                 const meter=document.querySelector('.crt-meter').textContent,[memory,disk]=[...document.querySelectorAll('.crt-bar')].map(e=>e.textContent);
                 return meter.includes('42') && memory.includes('61') && !/\d/.test(disk);
             }`, "the instruments do not show the measured values")
+			t.Run("music", func(t *testing.T) { checkRetroCRTMusic(t, p) })
 		}
 		if size[0] < 1024 {
 			check(`() => {document.getElementById('composer-more-btn').click();const picks=[...document.querySelectorAll('.crt-picture-row button')];return picks.length===3 && picks.every(e=>{const r=e.getBoundingClientRect();return r.height>=44 && r.width>=44 && r.right<=innerWidth})}`, fmt.Sprintf("the picture row in the tools menu is incomplete at %v", size))
@@ -351,4 +352,49 @@ SessionDrawer.init();initTheme();initChatThemePicker();
 		}
 		check(`() => !document.querySelector('#crt-scene') && __pending.size===0`, "fallback or late load activated a discarded renderer: "+mode)
 	}
+}
+
+// Keep the real audio elements and clock. Seek past the middle of each song so
+// the test covers a full shuffle round and its handover without waiting minutes.
+func checkRetroCRTMusic(t *testing.T, p *rod.Page) {
+	p.MustEval(`async () => {
+        await AuraLazyAssets.loadScript('/js/chat/soundscape.js');
+        const AudioElement = window.Audio;
+        const songs = window.__songs = [];
+        window.Audio = function (...args) {
+            const el = new AudioElement(...args);
+            el.addEventListener('playing', () => {
+                const last = songs.at(-1)?.el;
+                if (last === el) return; // resuming after a seek
+                songs.push({el, src:new URL(el.currentSrc).pathname, overlap:!!last && !last.paused && !last.ended});
+            });
+            return el;
+        };
+    }`)
+	p.MustElement("#chat-soundscape-btn").MustClick()
+	p.MustElement("#chat-soundscape-switch").MustClick()
+	for i := 1; i <= 4; i++ {
+		err := p.Timeout(15 * time.Second).Wait(rod.Eval(`n => __songs.length === n &&
+            __songs.at(-1).el.currentTime > .1 && __songs.at(-1).el.duration > 60 &&
+            document.querySelector('#chat-soundscape-btn').dataset.state === 'playing'`, i))
+		if err != nil {
+			t.Fatalf("song %d did not play: %v, status: %s", i, err, p.MustElement("#chat-soundscape-status").MustText())
+		}
+		if i < 4 {
+			p.MustEval(`() => {const el = __songs.at(-1).el; el.currentTime = el.duration - 5}`)
+		}
+	}
+	if !p.MustEval(`() => {
+        const tracks = __songs.map(song => song.src);
+        return new Set(tracks.slice(0, 3)).size === 3 && tracks[2] !== tracks[3] &&
+            tracks.every(src => src.startsWith('/img/soundscapes/retro-crt/')) &&
+            __songs.slice(1).every(song => song.overlap);
+    }`).Bool() {
+		t.Errorf("expected three distinct CRT songs with overlapping handovers: %s",
+			p.MustEval(`() => JSON.stringify(__songs.map(({src, overlap}) => ({src, overlap})))`).Str())
+	}
+	p.MustElement("#chat-soundscape-switch").MustClick()
+	p.Timeout(5 * time.Second).MustWait(`() => __songs.every(song => song.el.paused) &&
+        document.querySelector('#chat-soundscape-btn').dataset.state === 'off'`)
+	p.MustElement("#chat-soundscape-btn").MustClick()
 }

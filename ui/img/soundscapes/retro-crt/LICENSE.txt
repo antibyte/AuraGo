@@ -3,14 +3,15 @@ AuraGo Retro CRT soundscape pack
 The files of this pack have two origins.
 
 ElevenLabs generations. The switch and the tube warming up (enter), the keyboard (sent, knob), the printer (done), the
-disk drive (disk, bed-work.ogg), the coil (degauss), the torn picture (glitch), the modem (modem) and the first music
-piece (music-1.ogg) were generated with ElevenLabs (sound effects and music models) by the account holder under a paid
-plan, then cut, looped and levelled offline. The usage terms of that plan apply to these files; they contain
-no third-party recordings.
+disk drive (disk, bed-work.ogg), the coil (degauss), the torn picture (glitch), the modem (modem) and the four-bar
+opening of Afterglow (music-1.ogg, source assets/chat-crt/opening.ogg) were generated with ElevenLabs by the
+account holder under a paid plan and edited offline. The usage terms of that plan apply to this material.
+The pack contains no third-party recordings.
 
 Own synthesis. The room and the tube (bed-room.ogg, bed-tube.ogg), the bell (received), the start and error tones, the
-sounds of the scene (pulse, object, spark, saucer), the ticking glass (tick) and the chip music (music-2.ogg, an
-original piece) are computed by assets/chat-crt/build_sounds.py and belong to AuraGo.
+sounds of the scene (pulse, object, spark, saucer) and the ticking glass (tick) are computed by assets/chat-crt/build_sounds.py.
+The rest of Afterglow, Night Bus (music-2.ogg, a new arrangement of the original chip tune) and Pale Orbit (music-3.ogg)
+are original AuraGo music scored in assets/chat-crt/scores.py and rendered by assets/chat-crt/build_music.py.
 
 manifest.json records the size, SHA-256, length and loudness of every shipped file. The masters are not part of the
 repository.
