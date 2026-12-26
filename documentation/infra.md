@@ -73,6 +73,15 @@ replacing the current session, Network Cameras a configured camera, Software Sto
 confirmed conversation. MeshCore conversations are offered only for radio or mesh assets, or once two characters
 are typed. Opening these targets does not dispatch power actions.
 
+For an asset with a current Docker source, choose **Docker Manager** in the inspector or context menu.
+The Containers view opens the matching overview by full ID, even if you renamed the asset in Infra.
+If the container has disappeared, the manager reports it. It never substitutes another container with the
+same name. A device assigned to the engine (or uniquely identified by its address) opens the whole list,
+as does an asset with several current Docker containers. A single container explicitly linked to that device
+opens with its details selected. The manager calls the configured engine **Local**
+even when `docker.host` is remote. Read-only mode still allows viewing. An open draft or terminal stays in
+its own window.
+
 ## Search and status
 
 The bottom status bar shows the full inventory count, including assets that have not been placed, and the current

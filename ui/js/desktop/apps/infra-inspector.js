@@ -16,7 +16,7 @@
     const DIRECTED = new Set(['runs_on', 'depends_on', 'powered_by', 'member_of']);
 
     function create(app) {
-        const { store, state, t, esc, model, root } = app;
+        const { store, state, t, esc, model, root, appLabel } = app;
         const { clone, sourceState } = model;
         const forms = app.forms;
         const S = app.safeId;
@@ -38,7 +38,6 @@
         const clearCopyTimers = () => { for (const timer of copyTimers) clearTimeout(timer); copyTimers.clear(); };
         const show = () => { el.hidden = false; root.dataset.inspectorOpen = 'true'; };
         const hide = () => { clearCopyTimers(); forms.detach(); el.hidden = true; el.innerHTML = ''; root.dataset.inspectorOpen = 'false'; lastId = ''; renaming = false; edgeDirty = false; };
-        const appLabel = appId => t(`desktop.infra_app_${String(appId).replaceAll('-', '_')}`);
         const closeButton = () => `<button type="button" class="infra-cmd-icon infra-detail-close" data-action="close-inspector" aria-label="${esc(t('desktop.close'))}" title="${esc(t('desktop.close'))}">${app.glyph('close')}</button>`;
         const selectButton = id => `<button type="button" data-inspector-select="${esc(id)}">${esc(store.nodeById(id)?.name || id)}</button>`;
         const edgesOf = node => state.edges.filter(edge => edge.from === node.id || edge.to === node.id);

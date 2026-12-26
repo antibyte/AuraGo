@@ -201,7 +201,7 @@ assert.equal(english['desktop.infra_cleanup_show_guests_one'], 'Show 1 guest');
 assert.equal(model.countText(1, '1 connection', '{count} connections'), '1 connection');
 assert.equal(model.countText(0, '1 connection', '{count} connections'), '0 connections');
 assert.equal(model.countText(3, '1 asset moved to {place}', '{count} assets moved to {place}', { place: 'Rack' }), '3 assets moved to Rack');
-assert.deepEqual(Array.from(model.APP_LINK_TARGETS), ['quick-connect', 'network-cameras', 'software-store', 'meshcore'], 'the linkable apps live in the model');
+assert.deepEqual(Array.from(model.APP_LINK_TARGETS), ['quick-connect', 'network-cameras', 'software-store', 'meshcore', 'docker-manager'], 'the linkable apps live in the model');
 assert.equal((source.match(/\bAPP_LINK_TARGETS\s*=/g) || []).length, 1, 'APP_LINK_TARGETS is defined once and read by the inspector and the menus');
 assert.equal(model.powerLabel('stopped'), 'desktop.infra_power_stopped');
 assert.equal(model.powerLabel(''), '');
@@ -917,6 +917,11 @@ const cssRule = selector => { const at = canvasCSS.indexOf(`${selector} {`); ret
     assert.equal(model.isDescendant('rack', 'home', id => places[id]?.parent_id || ''), true);
     assert.equal(model.isDescendant('home', 'rack', id => places[id]?.parent_id || ''), false);
     assert.deepEqual(plain(model.appLinkContext({ app: 'meshcore', target_id: 'c1' })), { conversation_id: 'c1' });
+    for (const id of ['local', 'a'.repeat(64)]) {
+        assert.deepEqual(plain(model.appLinkContext({ app: 'docker-manager', target_id: id })), {
+            section: 'containers', host_id: 'local', container_id: id === 'local' ? '' : id,
+        });
+    }
     // Plan B already pins mergeIntent, layoutItems and applyLayoutPatch for unplace intents; the stamp is new.
     const ignoredStamp = model.snapshotStamp(base.nodes, base.edges, [{ ...base.sources[0], ignored: true }], base.caps);
     assert.notEqual(same, ignoredStamp, 'ignoring or restoring a source is a structural change');

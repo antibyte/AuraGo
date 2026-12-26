@@ -552,6 +552,10 @@ after the built-in installers and before the markup exists. DOM work belongs in 
 
 ## Infra
 
+- The inspector and context menu share `app.appLabel` and `model.appLinkContext`. The server's
+  `docker-manager` link opens Containers on `local` with the full container ID or the host list for target
+  `local`. It stays out of the manual picker. Verify `TestDesktopInfraDockerManagerTargetBrowser` and
+  `TestDesktopInfraHeaderActionFitsBrowser`.
 - The command bar owns view/search/edit controls; the bottom status bar keeps inventory totals, selection,
   synchronization and explicit Refresh reachable down to 360 px. Totals include unplaced assets, stay hidden until
   the first snapshot, and survive refresh failures. Passive sync updates are not live announcements; paused is neutral.
@@ -831,6 +835,11 @@ after the built-in installers and before the markup exists. DOM work belongs in 
 
 ## Docker Manager
 
+- Infra launches with `section: 'containers'`, `host_id: 'local'` and optional `container_id`. Resolve the
+  exact ID only after a successful container list read. Reveal its group and Overview without starting a
+  terminal or action. A newer target or user navigation cancels a pending selection. The Desktop shell reuses
+  a window unless it has an open form, unsaved stack, modal or active terminal. Verify
+  `TestDesktopInfraDockerManagerTargetBrowser` and `TestDesktopInfraDockerManagerDraftBrowser`.
 - **Clean up** in the toolbar and window menu opens the host and category picker in `docker-manager-dialogs.js`. A host or category change clears the selection. Page checkboxes select visible images only. Volume deletion also requires typing each name. Keep preview available in read-only mode, the size total an estimate, and per-item outcomes visible until refresh. Verify `TestDesktopDockerManagerCleanupBrowser`.
 
 - Load order (module-loader `docker-manager`, pinned by `TestDockerManagerWiring`; `xterm.css`, `xterm.min.js` and `xterm-addon-fit.min.js`

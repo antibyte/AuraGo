@@ -542,6 +542,11 @@ Server-owned HTTP and cross-component integration contracts.
   Docker and Proxmox require a list. A JSON null leaves the previous sources
   stale. An empty array confirms an empty enumeration. FRITZ!Box hosts
   keep their IP when the optional interface type is absent.
+- Project `docker-manager` in Infra's runtime `app_links` only. An asset with a single current Docker source
+  uses its full ID, including on a device hosting the engine. Multiple current containers and other engine hosts use
+  `dockerhost.LocalHostID` for the list. Keep the same links in snapshot and write responses. Never accept these
+  as manual bindings or infer remote registry hosts from names. Verify `TestDesktopInfraDockerManagerContainerLink`
+  and `TestDesktopInfraHostProjectionUsesProxmoxEdgesDockerMappingAndInference`.
 - Actions reserve in `infra_action_requests` before dispatch, revalidate the
   current configuration and source link, and finish with `completed`, `failed`,
   `unknown`, or `accepted`. The Docker protection list is

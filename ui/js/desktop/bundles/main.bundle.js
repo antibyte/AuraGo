@@ -14105,6 +14105,8 @@ void main(){
     // mode 'home' (HomeDash only): the window shows the home list, so it can be navigated to context.dashboard_id.
     function matchesExistingAppWindow(win, appId, context, mode) {
         if (win.appId !== appId) return false;
+        // Keep a Docker editor or connected shell intact when Infra opens another container.
+        if (appId === 'docker-manager' && context?.section === 'containers') return window.DockerManagerApp?.canNavigate?.(win.id) !== false;
         if (appId === 'quick-connect') return !!(context && typeof context.device_id === 'string' && context.device_id.length > 0);
         if ((appId === 'editor' || appId === 'writer' || appId === 'sheets' || appId === 'notes' || appId === 'synth-studio' || appId === 'layerling' || appId === 'store-ziro-designer') && context && context.path != null) {
             const requestedPath = normalizeDesktopPath(context.path);
@@ -14295,6 +14297,11 @@ void main(){
             if (appId === 'quick-connect' && context && context.device_id) {
                 updateWindowContext(existing.id, { device_id: context.device_id });
                 applyQuickConnectLaunchContext(existing.id, context);
+            }
+            if (appId === 'docker-manager' && context?.section === 'containers') {
+                // The lazy renderer holds this same object until the module has loaded.
+                Object.assign(existing.context, { section: 'containers', host_id: context.host_id, container_id: context.container_id });
+                window.DockerManagerApp?.open?.(existing.id, context);
             }
             if (appId === 'homedash' && context && context.dashboard_id && !(existing.context && existing.context.dashboard_id === context.dashboard_id)) window.HomeDashApp?.open?.(existing.id, context.dashboard_id);
             if (appId === 'agent-chat' && context && typeof applyChatLaunchContext === 'function') applyChatLaunchContext(existing.id, context);

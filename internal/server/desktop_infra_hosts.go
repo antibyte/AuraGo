@@ -213,7 +213,7 @@ func desktopInfraHostedSnapshot(ctx context.Context, store *infra.Store, cfg *co
 	return snapshot, nil
 }
 
-// desktopInfraApplyHosts projects host_id/host_inferred onto nodes returned by
+// desktopInfraApplyHosts projects host_id/host_inferred and the Docker link onto nodes returned by
 // a write. It is best effort: without a readable graph the fields stay empty and
 // the next snapshot carries them.
 func desktopInfraApplyHosts(ctx context.Context, store *infra.Store, cfg *config.Config, nodes []infra.Node) []infra.Node {
@@ -232,5 +232,6 @@ func desktopInfraApplyHosts(ctx context.Context, store *infra.Store, cfg *config
 		host := projected[nodes[i].ID]
 		nodes[i].HostID, nodes[i].HostInferred = host.HostID, host.HostInferred
 	}
+	desktopInfraLinkDockerHost(cfg, snapshot.SourceHosts, nodes)
 	return nodes
 }

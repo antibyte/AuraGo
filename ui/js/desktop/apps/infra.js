@@ -180,6 +180,7 @@
             mapView, ensureMapView, toast, announce, animationsEnabled, focusSearch: () => focusSearch(), focusReturnTarget, restoreFocus,
             setLibraryCollapsed: on => setLibraryCollapsed(on),
             readStorage, writeStorage,
+            appLabel: appId => appId === 'docker-manager' ? t('desktop.app_docker_manager') : t(`desktop.infra_app_${String(appId).replaceAll('-', '_')}`),
             openAppLink: link => ctx.openApp?.(link.app, model.appLinkContext(link)),
         };
         app.picker = window.InfraAppPicker.create(app);

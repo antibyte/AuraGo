@@ -16,7 +16,7 @@ func TestDesktopInfraHeaderActionFitsBrowser(t *testing.T) {
 	requirePrecisionBrowserSmoke(t)
 	fixture := newInfraAppBrowserFixture()
 	fixture.world(25)
-	linked := map[string]string{"fixture-node-0003": "quick-connect", "fixture-node-0004": "network-cameras", "fixture-node-0005": "software-store", "fixture-node-0006": "meshcore"}
+	linked := map[string]string{"fixture-node-0003": "quick-connect", "fixture-node-0004": "network-cameras", "fixture-node-0005": "software-store", "fixture-node-0006": "meshcore", "fixture-node-0007": "docker-manager"}
 	for _, node := range fixture.nodes {
 		if app, ok := linked[node["id"].(string)]; ok {
 			node["app_links"] = []any{map[string]any{"app": app, "target_id": "target-" + app}}
@@ -46,7 +46,7 @@ func TestDesktopInfraHeaderActionFitsBrowser(t *testing.T) {
 	}`)
 
 	// Every asset in turn, so each locale repaints the header; the order never repeats an asset back to back.
-	assets := []struct{ id, app string }{{"fixture-node-0003", "quick-connect"}, {"fixture-node-0004", "network-cameras"}, {"fixture-node-0005", "software-store"}, {"fixture-node-0006", "meshcore"}, {"fixture-node-0010", ""}}
+	assets := []struct{ id, app string }{{"fixture-node-0003", "quick-connect"}, {"fixture-node-0004", "network-cameras"}, {"fixture-node-0005", "software-store"}, {"fixture-node-0006", "meshcore"}, {"fixture-node-0007", "docker-manager"}, {"fixture-node-0010", ""}}
 	checked := 0
 	for _, code := range []string{"cs", "da", "de", "el", "en", "es", "fr", "hi", "it", "ja", "nl", "no", "pl", "pt", "sv", "zh"} {
 		var all map[string]any
@@ -55,7 +55,7 @@ func TestDesktopInfraHeaderActionFitsBrowser(t *testing.T) {
 		}
 		words := map[string]any{}
 		for key, value := range all {
-			if strings.HasPrefix(key, "desktop.infra") || strings.HasPrefix(key, "desktop.app_infra") {
+			if strings.HasPrefix(key, "desktop.infra") || strings.HasPrefix(key, "desktop.app_infra") || key == "desktop.app_docker_manager" {
 				words[key] = value
 			}
 		}
@@ -91,7 +91,11 @@ func TestDesktopInfraHeaderActionFitsBrowser(t *testing.T) {
 				t.Fatalf("%s, %s: the header action %q wraps to %d lines; it must stay on one line", code, asset.id, got.Label, got.Lines)
 			}
 			if asset.app != "" {
-				short := words["desktop.infra_app_"+strings.ReplaceAll(asset.app, "-", "_")].(string)
+				key := "desktop.infra_app_" + strings.ReplaceAll(asset.app, "-", "_")
+				if asset.app == "docker-manager" {
+					key = "desktop.app_docker_manager"
+				}
+				short := words[key].(string)
 				full := strings.ReplaceAll(words["desktop.infra_open_in_app"].(string), "{app}", short)
 				if got.Label != short || got.Aria != full {
 					t.Fatalf("%s, %s: the header action reads %q with aria-label %q; want the short label %q and the full sentence %q", code, asset.id, got.Label, got.Aria, short, full)

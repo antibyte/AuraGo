@@ -665,6 +665,62 @@ func TestDesktopInfraProjectionValidatesAppLinksAndUsesOnlyCurrentSources(t *tes
 	}
 }
 
+func TestDesktopInfraDockerManagerContainerLink(t *testing.T) {
+	cfg := &config.Config{}
+	cfg.Docker.Enabled, cfg.Docker.ReadOnly = true, true
+	cfg.Docker.Host = "tcp://192.0.2.10:2375"
+	instance, id := desktopInfraDockerInstance(cfg), strings.Repeat("a", 64)
+	current := infra.Source{
+		SourceIdentity: infra.SourceIdentity{Kind: "docker", Instance: instance, Key: id},
+		State:          infra.SourceCurrent, Observed: infra.SourceObserved{Protected: true},
+	}
+	old, stale, removed, prefix, other := current, current, current, current, current
+	old.Instance, stale.State, removed.State = "former-engine", infra.SourceStale, infra.SourceRemoved
+	prefix.Key, other.Key = id[:12], strings.Repeat("b", 64)
+	for _, tc := range []struct {
+		name    string
+		sources []infra.Source
+		want    string
+	}{
+		{"protected read-only", []infra.Source{old, current}, id},
+		{"different current containers open the list", []infra.Source{current, other}, "local"},
+		{"stale", []infra.Source{stale}, ""},
+		{"removed", []infra.Source{removed}, ""},
+		{"old engine", []infra.Source{old}, ""},
+		{"prefix", []infra.Source{prefix}, ""},
+		{"manual", nil, ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			node := infra.Node{Kind: infra.NodeContainer, Sources: tc.sources}
+			got := desktopInfraProjectNode(node, cfg, nil, nil, desktopInfraLiveness{})
+			want := []infra.AppLink{}
+			if tc.want != "" {
+				want = append(want, infra.AppLink{App: "docker-manager", TargetID: tc.want})
+			}
+			if !reflect.DeepEqual(got.AppLinks, want) || len(got.AvailableActions) != 0 {
+				t.Fatalf("links = %+v, want %+v, actions = %v", got.AppLinks, want, got.AvailableActions)
+			}
+		})
+	}
+	node := infra.Node{Kind: infra.NodeContainer, Sources: []infra.Source{current}}
+	got := desktopInfraProjectNode(node, cfg, map[string]struct{}{"software-store\x00app": {}}, map[string]string{id: "app"}, desktopInfraLiveness{})
+	if !reflect.DeepEqual(got.AppLinks, []infra.AppLink{{App: "docker-manager", TargetID: id}, {App: "software-store", TargetID: "app"}}) {
+		t.Fatalf("expected container and Store links, got %+v", got.AppLinks)
+	}
+	// Import can link a Docker source to an existing device. Prefer that
+	// explicit container over a second, indistinguishable list button.
+	device := infra.Node{ID: "nas", Kind: infra.NodeDevice, Sources: []infra.Source{current}}
+	nodes := []infra.Node{desktopInfraProjectNode(device, cfg, nil, nil, desktopInfraLiveness{})}
+	desktopInfraLinkDockerHost(cfg, []infra.SourceHost{{Kind: "docker", Instance: instance, NodeID: device.ID}}, nodes)
+	if !reflect.DeepEqual(nodes[0].AppLinks, []infra.AppLink{{App: "docker-manager", TargetID: id}}) {
+		t.Fatalf("expected one container link on the device, got %+v", nodes[0].AppLinks)
+	}
+	cfg.Docker.Enabled = false
+	if got := desktopInfraProjectNode(node, cfg, nil, nil, desktopInfraLiveness{}); len(got.AppLinks) != 0 {
+		t.Fatalf("disabled Docker still linked: %+v", got.AppLinks)
+	}
+}
+
 func TestDesktopInfraActionProjectionBlocksStaleAndProtectedSources(t *testing.T) {
 	cfg := &config.Config{}
 	cfg.VirtualDesktop.Enabled = true
