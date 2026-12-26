@@ -223,7 +223,7 @@
             cm.EditorView.contentAttributes && cm.EditorView.contentAttributes.of(() => ({ 'aria-label': signName(baseName(tab.path)) })),
             cm.lintGutter && cm.lintGutter(),
             gutterLane(cm, tab, 'signs'),
-            cm.lineNumbers && cm.lineNumbers(),
+            cm.lineNumbers && gutterNumbers(cm, tab),
             gutterLane(cm, tab, 'bar'),
             cm.codeFolding && cm.codeFolding(),
             cm.foldGutter && cm.foldGutter({ markerDOM: foldMarker }),

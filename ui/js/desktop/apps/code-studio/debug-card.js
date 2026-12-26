@@ -356,7 +356,7 @@
             setAttribute(row, 'aria-checked', String(isChosen));
             row.classList.toggle('is-active', isChosen);
             row.tabIndex = isChosen ? 0 : -1;
-            setAttribute(row.firstElementChild, 'data-cs-tone', { paused: 'warning', running: 'success', failed: 'danger', lost: 'danger' }[program.state] || null);
+            setAttribute(row.firstElementChild, 'data-cs-tone', { paused: 'warning', running: 'success' }[program.state] || (program.end && program.end.tone !== 'info' ? program.end.tone : null));
             setText(row.children[1], debugMark(debugProgramName(program, programs)));
             setAttribute(row, 'title', debugMark(debugFileOf(program) || program.label));
             setText(row.lastElementChild, debugStateText(program));

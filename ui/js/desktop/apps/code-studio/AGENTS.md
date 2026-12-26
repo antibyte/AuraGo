@@ -455,7 +455,7 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
   copy of the text; the head comment of each part shows the calls. `setEditorMarks` keeps marks by line through typing, undo,
   split panes and tabs in the background; an owner sets them again on `editor-mount`. `registerGutterSign` draws them in the
   lane `signs` (left of the number, always 20 px, one sign per line, lowest `order` wins, shared with the problem dots) or
-  `bar` (right of it, no width), so the text never moves. `registerLensProvider` adds rows above lines, `tabDoc` and
+  `bar` (right of it, no width), so the text never moves. The numbers (`gutterNumbers`) open the menu of the `signs`. `registerLensProvider` adds rows above lines, `tabDoc` and
   `applyTabChanges` read and change a tab with or without an editor, `registerDocSource` names texts to compare. State fields
   and effects are made once per CodeMirror module with `onceForEditor`.
 - A key in an editor reads no whole text and lays out nothing outside of the editor (`contain` in `css/code-studio-marks.css`);

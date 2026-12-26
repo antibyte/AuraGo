@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -67,6 +68,26 @@ func TestCodeStudioBreakpointsBrowser(t *testing.T) {
 	d.step("F9 sets one at the caret", `()=>bp.until('signs',()=>bp.signs(),'44 plain, 46 plain')`)
 	d.key(input.F9)
 	d.step("and takes it away, without a word when nothing is lost", `()=>bp.until('signs',()=>[bp.signs(),!!bp.undo()],['44 plain',false])`)
+
+	number := func(line int) proto.Point {
+		at := d.page.MustEval(`line=>{const box=bp.cell(line,'.cm-lineNumbers').getBoundingClientRect();return [box.left+box.width/2,box.top+10];}`, line).Arr()
+		return proto.Point{X: at[0].Num(), Y: at[1].Num()}
+	}
+	taken := func(name string, from, to int, forward bool) {
+		t.Helper()
+		d.step(name, fmt.Sprintf(`()=>bp.until('the lines',()=>{const {from,to,anchor}=bp.view().state.selection.main;return [from,to,anchor===from,bp.view().hasFocus,bp.signs()];},[bp.line(%d).from,bp.line(%d).to+1,%t,true,'44 plain'])`, from, to, forward))
+	}
+	d.page.Mouse.MustMoveTo(number(42).X, number(42).Y).MustDown(proto.InputMouseButtonLeft)
+	taken("a number takes its line", 42, 42, true)
+	d.page.Mouse.MustMoveTo(number(45).X, number(45).Y)
+	taken("pulled down, all lines on the way", 42, 45, true)
+	d.page.Mouse.MustMoveTo(number(40).X, number(40).Y)
+	taken("and pulled up", 40, 42, false)
+	d.page.Mouse.MustUp(proto.InputMouseButtonLeft)
+	d.page.Mouse.MustMoveTo(number(46).X, number(46).Y).MustClick(proto.InputMouseButtonRight)
+	d.step("the right button on a number opens the menu of the signs and leaves the selection", `()=>bp.until('menu',()=>[bp.menu()[0],bp.view().state.selection.main.from===bp.line(40).from],[bp.tr('codeStudio.breakpoint','Breakpoint'),true])`)
+	d.key(input.Escape)
+	d.step("the menu is gone", `async()=>{const gone=await bp.until('menu',()=>bp.menu(),[]);await bp.go(46);return gone;}`)
 
 	clickBreakpointLane(d.page, 46, proto.InputMouseButtonRight)
 	d.step("the right button opens the menu of a free line", `()=>bp.until('menu',()=>bp.menu().slice(0,3),[bp.tr('codeStudio.breakpoint','Breakpoint'),bp.tr('codeStudio.breakpointWith','With a condition…'),bp.tr('codeStudio.logpointNew','Log point…')])`)
@@ -245,7 +266,7 @@ func TestCodeStudioBreakpointGutterBrowser(t *testing.T) {
 		const colour=line=>getComputedStyle(bp.cell(line,'.cm-lineNumbers')).color;
 		const tone=name=>{const probe=document.createElement('i');probe.style.color='var('+name+')';el('.cs-editor').append(probe);const own=getComputedStyle(probe).color;probe.remove();return own;};
 		const seen=async line=>{await bp.go(line);const box=bp.cell(line).firstElementChild?.getBoundingClientRect()||bp.cell(line,'.cm-gutter-lint').firstElementChild.getBoundingClientRect();return document.elementFromPoint(box.left+box.width/2,box.top+box.height/2).className.split(' ')[0];};
-		return same('colours',[colour(3),colour(7),colour(9)===colour(6)],[tone('--cs-danger'),tone('--cs-warning'),true])
+		return same('colours',[colour(3),colour(7),colour(9)===colour(6)],[tone('--cs-danger-ink'),tone('--cs-warning-ink'),true])
 			||same('waves',all('.cm-lintRange').length>=3,true)
 			||same('what is seen',[await seen(3),await seen(9)],['cs-gutter-sign','cm-lint-marker']);
 	`)

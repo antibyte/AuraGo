@@ -8123,6 +8123,8 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 .cs-debug-line.is-keyword { color: var(--cs-syn-keyword); }
 
 .cs-debug-line-icon { display: grid; flex: none; align-self: flex-start; place-items: center; height: var(--cs-console-line); margin-right: -2px; color: var(--cs-warning); }
+/* Long words stay beside it. */
+.cs-debug-console:not(.is-long) .cs-debug-line-icon + .cs-debug-words { max-width: calc(100% - 20px); }
 .cs-debug-prompt { flex: none; width: 1ch; color: var(--cs-info-ink); user-select: none; }
 
 /* What takes longer than a glance shows it where the arrow was. */

@@ -114,7 +114,7 @@
         const extensions = [
             cm.EditorState.phrases.of(editorPhrases()),
             cm.EditorView.contentAttributes.of(() => ({ 'aria-label': `${baseName(tab.path || tab.title)}, ${tr('codeStudio.debugLibraryText', 'Library, read only')}`, tabindex: '0' })),
-            gutterLane(cm, tab, 'signs'), cm.lineNumbers(), cm.codeFolding(), cm.foldGutter({ markerDOM: foldMarker }),
+            gutterLane(cm, tab, 'signs'), gutterNumbers(cm, tab), cm.codeFolding(), cm.foldGutter({ markerDOM: foldMarker }),
             cm.foldService.of((editorState, from, to) => foldGoBody(cm, editorState, from, to)),
             mounted.extensions,
             cm.highlightActiveLineGutter(), specialCharMarks(cm), cm.highlightActiveLine(),
