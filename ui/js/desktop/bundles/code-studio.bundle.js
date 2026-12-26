@@ -95063,7 +95063,13 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         if (state.debugKnown.has(program)) return;
         state.debugKnown.add(program);
         // Whoever sees nothing but the code has asked for that.
-        if (state.zenMode || currentLayout() === 'debug') return;
+        if (state.zenMode) return;
+        if (currentLayout() === 'debug') {
+            // Still there from the program before, with the tests in front from which this one was started.
+            const front = activeView('left');
+            if (front && front !== 'debug' && viewIsVisible(front)) showView('debug');
+            return;
+        }
         const from = currentLayout();
         state.debugReturn = null;
         applyLayout('debug');

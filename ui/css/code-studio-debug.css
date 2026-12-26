@@ -42,7 +42,7 @@
 .cs-debug-type { flex: 0 1 auto; min-width: 0; color: var(--cs-muted); }
 .cs-debug-type:empty,
 .cs-debug-text:empty { display: none; }
-.cs-debug-text { flex: 1 1 0; min-width: 24%; color: var(--cs-soft); }
+.cs-debug-text { flex: 1 1 0; min-width: 24%; color: var(--cs-soft); white-space: pre; }
 .cs-debug-text[data-tone="string"] { color: var(--cs-syn-string); }
 .cs-debug-text[data-tone="number"] { color: var(--cs-syn-number); }
 .cs-debug-text[data-tone="keyword"] { color: var(--cs-syn-keyword); }

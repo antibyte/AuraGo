@@ -207,7 +207,7 @@ func TestCodeStudioDebugViewBrowser(t *testing.T) {
 // Each line of the table in the plan: when the window goes back to where it was, and when it stays.
 func TestCodeStudioDebugLayoutBrowser(t *testing.T) {
 	once, through, bad := `{"stops":1}`, `{"stops":0}`, `{"stops":1,"exitCode":2}`
-	d, fake := newCodeStudioDebugView(t, once, once, once, through, bad, once, once, once)
+	d, fake := newCodeStudioDebugView(t, once, once, once, through, once, bad, once, once, once)
 	starts := func(name string) {
 		t.Helper()
 		d.step(name, `async()=>{
@@ -246,6 +246,18 @@ func TestCodeStudioDebugLayoutBrowser(t *testing.T) {
 		const card=lab.card();
 		return {ok:lab.layout()==='debug'&&card.includes(lab.tr('codeStudio.debugRanThrough','The program ran through without stopping.'))&&card.includes(lab.tr('codeStudio.debugStopAtStart','Stop at the start')),card};
 	}`)
+
+	d.step("a program that is started from another view of this arrangement", `async()=>{
+		csInner('showView')('files');
+		if(csInner('viewIsVisible')('debug')||lab.layout()!=='debug')return {ok:false,layout:lab.layout()};
+		csInner('focusEditor')();
+		lab.bug().click();
+		return {ok:true};
+	}`)
+	d.debugs(t, "it stops", "store.go:44")
+	d.step("the Debug view is in front, the keyboard stays in the code", `async()=>{await lab.seen('variables','i 1');return {ok:csInner('viewIsVisible')('debug')&&!!document.activeElement.closest('.cm-editor'),focus:document.activeElement.className};}`)
+	d.key(input.F5)
+	d.step("until it is over", `async()=>{const kind=await lab.over();return {ok:kind==='exit',kind};}`)
 
 	starts("a program with a mistake")
 	d.key(input.F5)
