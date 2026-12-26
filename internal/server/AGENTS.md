@@ -757,7 +757,9 @@ Server-owned HTTP and cross-component integration contracts.
   goes to a folder without following a link out of the workspace. From there on use `.` and
   `step`, never the path again: the folder can be a link by then
   (`TestCodeStudioFolderBecomesALink`). Scripts need a POSIX shell only and have to run with
-  BusyBox. `code_studio_file_list.go` (`GET files/list`),
+  BusyBox. Builds of BusyBox differ: that of Debian and Ubuntu has a `grep -F` that stops at
+  the first NUL and a `tar` without `--exclude`. So ask a tool for the option or the behaviour
+  that is used, not for something similar. `code_studio_file_list.go` (`GET files/list`),
   `code_studio_file_copy.go` (`POST file/copy`) and `code_studio_folder_pack.go`
   (`GET download` of a folder) are built on it. A list or an archive that is not complete
   has to say so: the list by its last line, the ZIP by breaking off or by its note file. A
@@ -1285,13 +1287,16 @@ Server-owned HTTP and cross-component integration contracts.
   call, the values that are replaced (`dapRecordRules`) and what the adapters do that is
   easy to get wrong. Verify `TestCodeStudioDAPRecordings`.
 - New projects and clones share `code_studio_new_folder.sh` for the container and
-  SSH. It prepares everything in `<folder>/.aurago-new`, which is also the claim,
-  and moves it up at the end. It only creates: a folder with content is refused,
-  links are not followed, and a failure removes exactly what this call made. Keep
-  it POSIX sh; its exit codes from 90 belong to `code_studio_new_folder.go`. It can
-  be killed at every step: `owner` proves that a call is unfinished and goes first
-  when all is done, and a name is written to `moved/` before the move. Verify
-  `TestCodeStudioFolderKilledAtEveryStep` on Linux after every change.
+  SSH. It prepares everything in `<folder>/.aurago-new` and moves it up at the end. It
+  only creates: a folder with content is refused, links are not followed, and a failure
+  removes exactly what this call made. Keep it POSIX sh; its exit codes from 90 belong to
+  `code_studio_new_folder.go`. It can be killed at every step. The claim is the `owner`
+  file, which the shell makes for one caller only (`set -C`); `mkdir` is no proof, because
+  the one of Ubuntu since 25.10 can tell several callers that they made the folder. A killed
+  call's file stays and the next call adds `owner+`. A name is written to `moved/` before
+  the move, and `moved/` becomes `done/` when all are up; from then on nothing is undone.
+  Verify `TestCodeStudioFolderKilledAtEveryStep` and `TestCodeStudioProjectsInOneFolderAtOnce`
+  on Linux after every change.
 - The templates are in `code_studio_templates/`: they need no download, their
   tests pass, and `run-entries.js` finds their commands. A template file ends in
   `.tmpl`, so that no tool takes it for a part of this repository. Verify

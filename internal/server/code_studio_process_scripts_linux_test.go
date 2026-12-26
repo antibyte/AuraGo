@@ -235,9 +235,10 @@ func TestCodeStudioEndScriptTellsWhy(t *testing.T) {
 }
 
 // A real one: root has a process in the group, and the user who started it has no rights there.
+// sudo passes TERM on to its program, so that one ignores it.
 func TestCodeStudioEndScriptLeavesOtherUsersAlone(t *testing.T) {
 	var user *syscall.Credential
-	program := `sudo -n sleep 30 & sleep 0.5; echo end; exec sleep 300`
+	program := `sudo -n sh -c 'trap "" TERM; exec sleep 30' & sleep 0.5; echo end; exec sleep 300`
 	if os.Getuid() == 0 {
 		if _, err := exec.LookPath("setpriv"); err != nil {
 			t.Skip("SKIPPED: setpriv is missing, so root cannot start a program of another user")

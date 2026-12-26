@@ -262,7 +262,7 @@ var codeStudioCloneCauses = []struct {
 	{"clone_redirected", "The server sends Git to another address. Use that address.",
 		[]string{"returned error: 301", "returned error: 302", "returned error: 303", "returned error: 307", "returned error: 308", "unable to update url base"}},
 	{"clone_auth_required", "The repository needs a login, or it does not exist. Save the login with Git in the terminal of the workspace, or use an SSH address with a key.",
-		[]string{"authentication failed", "could not read username", "could not read password", "permission denied (", "too many authentication failures",
+		[]string{"authentication failed", "could not read username", "could not read password", "unable to get password from user", "permission denied (", "too many authentication failures",
 			"returned error: 401", "returned error: 403"}},
 	{"clone_branch_not_found", "The repository has no branch or tag with this name.", []string{"remote branch"}},
 	{"clone_not_found", "There is no repository at this address, or you may not read it.",

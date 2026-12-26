@@ -86,14 +86,13 @@ func newDAPTestServer(t *testing.T) *dapTestServer {
 		s.shutdownCodeStudioDebuggers(dapTestWait)
 		srv.Close()
 		env.requireNothingLeft(t)
-		close(engine.streams)
 	})
 	return env
 }
 
 // play answers the execs of the bridge.
 func (env *dapTestServer) play(t *testing.T) {
-	for x := range env.engine.streams {
+	for x := env.engine.next(); x != nil; x = env.engine.next() {
 		at := slices.Index(x.Cmd, "aurago-dap")
 		if len(x.Cmd) > 4 && x.Cmd[3] == "aurago-run" {
 			if env.launchStatus != "" {

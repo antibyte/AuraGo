@@ -76,6 +76,17 @@ func (p *codeStudioPack) trusts(name string) bool {
 	return true
 }
 
+// leftOut leaves out what the lists of code_studio_folder_pack.sh leave out, because not every
+// tar can.
+func (p *codeStudioPack) leftOut(name string) bool {
+	for part := range strings.SplitSeq(name, "/") {
+		if strings.HasPrefix(part, ".aurago-") || part == ".git" && !p.git {
+			return true
+		}
+	}
+	return false
+}
+
 // codeStudioPackName is the name of an entry in the form that find has for it.
 func codeStudioPackName(name string) string {
 	name = strings.TrimSuffix(strings.TrimPrefix(name, "./"), "/")
@@ -91,6 +102,9 @@ func (p *codeStudioPack) write(out io.Writer, entries *tar.Reader, entry *tar.He
 	p.level = newCodeStudioZipLevel(p.zip)
 	for ; err == nil; entry, err = entries.Next() {
 		name := codeStudioPackName(entry.Name)
+		if p.leftOut(name) {
+			continue
+		}
 		if !p.trusts(name) {
 			p.missing = append(p.missing, name)
 			continue

@@ -9,12 +9,18 @@
 #   clone:  $5 the address, $6 the branch or empty, $7 http or empty
 #
 # Everything is prepared in .aurago-new inside the new folder and moved up at the end. That
-# folder is also the claim: whoever makes it owns the new folder. Its files:
+# folder belongs to one call at a time. Its files:
 #
-#   owner  process, start time of the process and mark; removed first when all is done
+#   owner  process, start time of the process and mark. After a killed call the next one adds
+#          owner+, then owner++ and so on. The last one counts, and they are removed at the end.
 #   made   the folders this call has made, the innermost first
 #   new/   the prepared folder
-#   moved/ an empty folder for each name that is moved up; one that is still in new/ was not
+#   moved/ an empty folder for each name that is moved up; one that is still in new/ was not.
+#          Its name is done/ as soon as all are up.
+#
+# Whoever makes the owner file has the new folder. The shell makes a file for one caller only.
+# mkdir is no proof: the one that Ubuntu has since 25.10 can tell several callers at once that
+# they have made the same folder.
 #
 # The exit codes from 90 are read by code_studio_new_folder.go, all others come from Git. It puts
 # ask_git and $settings, the options of every Git command, in front of this.
@@ -35,7 +41,7 @@ make_folder() {
   message=$(trap '' HUP INT TERM; mkdir "$1" 2>&1)
 }
 
-# Ends with the exit code for the error text of a tool.
+# Ends with the exit code for the error text of a tool, or with $2 for any other text.
 fail_with() {
   end_if_stopped
   printf '%s\n' "$1" >&2
@@ -43,7 +49,7 @@ fail_with() {
     *": No space left on device$nl"* | *"uota exceeded$nl"*) exit 95 ;;
     *": Permission denied$nl"* | *": Operation not permitted$nl"* | *": Read-only file system$nl"*) exit 94 ;;
   esac
-  exit 99
+  exit "${2:-99}"
 }
 
 exists() {
@@ -57,20 +63,27 @@ start_time() {
   echo "${found:--}"
 }
 
-# Is the call that made the stage still at work?
-stage_in_use() {
-  if [ ! -s "$stage/owner" ]; then
-    # It writes this file right after it has made the folder.
-    [ -z "$(find "$stage" -prune -mmin +1 2>/dev/null)" ]
+# Is the call with the owner file $1 still at work?
+at_work() {
+  if [ ! -s "$1" ]; then
+    # It fills the file right after it has made it.
+    [ -z "$(find "$1" -mmin +1 2>/dev/null)" ]
     return
   fi
-  read -r process since mark <"$stage/owner"
+  read -r process since mark <"$1"
   kill -0 "$process" 2>/dev/null && [ "$(start_time "$process")" = "$since" ]
 }
 
+last_owner() {
+  for owner in "$stage/owner"*; do :; done
+  [ -e "$owner" ]
+}
+
+# Only the stage may be in the folder. A link or a file with its name is something else.
 folder_is_empty() {
   for entry in ./* ./.[!.]* ./..?*; do
-    if [ "$entry" != "./$stage" ] && exists "$entry"; then return 1; fi
+    if [ "$entry" = "./$stage" ] && [ -d "$entry" ] && [ ! -L "$entry" ]; then continue; fi
+    if exists "$entry"; then return 1; fi
   done
 }
 
@@ -94,21 +107,45 @@ enter() {
   folder_is_empty || exit 91
 }
 
-# Makes the stage. One that a dead call has left is removed first.
-claim() {
-  if ! make_folder "$stage"; then
-    [ -d "$stage" ] || fail_with "$message"
-    if stage_in_use; then exit 92; fi
-    rm -rf "$stage"
-    end_if_stopped
-    make_folder "$stage" || exit 92
+# Takes the stage for the call with the mark $1.
+take_stage() {
+  owner=$stage/owner before=''
+  until message=$(trap '' HUP INT TERM; set -C; { : >"$owner"; } 2>&1); do
+    # Without the file nothing can be written here, or the stage was removed this moment.
+    [ -e "$owner" ] || fail_with "$message" 92
+    if at_work "$owner"; then exit 92; fi
+    before=$owner owner=$owner+
+  done
+  # Another call can have removed the stage of the killed one by now and made its own.
+  if [ -n "$before" ] && { [ ! -e "$before" ] || at_work "$before"; }; then
+    rm -f "$owner"
+    rmdir "$stage" 2>/dev/null
+    exit 92
   fi
   claimed=yes
-  message=$({ echo "$$ $(start_time $$) $1" >"$stage/owner" && printf '%s' "$made" >"$stage/made" && mkdir "$stage/new"; } 2>&1) ||
-    fail_with "$message"
+  message=$({ echo "$$ $(start_time $$) $1" >"$owner"; } 2>&1) || fail_with "$message"
+}
+
+# moved/ goes first, because its names are compared with what is in new/.
+clear_stage() {
+  rm -rf "$stage/moved" "$stage/new" "$stage/made" "$stage/done"
+}
+
+# As long as there is an owner file, no other call works in the stage.
+remove_stage() {
+  clear_stage
+  rm -f "$stage/owner"*
+  rmdir "$stage" 2>/dev/null
+}
+
+claim() {
+  make_folder "$stage" || [ -d "$stage" ] || fail_with "$message" 92
+  take_stage "$1"
   trap 'exit 98' HUP INT TERM
   end_if_stopped
   folder_is_empty || exit 91
+  clear_stage
+  message=$({ printf '%s' "$made" >"$stage/made" && mkdir "$stage/new"; } 2>&1) || fail_with "$message"
 }
 
 # Moves the prepared folder up. It takes a moment only and is not interrupted.
@@ -126,14 +163,14 @@ publish() {
       fail_with "$message"
     fi
   done
-  # Without this file nobody takes the finished folder for a half one, whatever else stays.
-  rm -f "$stage/owner"
-  rm -rf "$stage"
+  # From here on nobody takes the finished folder for a half one, whatever else stays.
+  mv "$stage/moved" "$stage/done"
+  remove_stage
   claimed='' made=''
 }
 
 # Removes exactly what this call has made. rmdir only takes folders that are empty. It can be
-# killed as well and run again, so the list of names goes before the files it is compared with.
+# killed as well and run again.
 undo() {
   status=$?
   trap '' HUP INT TERM
@@ -143,8 +180,7 @@ undo() {
       name=${entry##*/}
       if [ -d "$entry" ] && ! exists "$stage/new/$last/$name"; then rm -rf "./$name"; fi
     done
-    rm -rf "$stage/moved"
-    rm -rf "$stage"
+    remove_stage
   fi
   [ -z "$top" ] || cd "$top" || exit "$status"
   printf '%s' "$made" | while IFS= read -r folder; do rmdir "$folder" 2>/dev/null; done
@@ -162,7 +198,7 @@ case $action in
   check)
     command -v git >/dev/null 2>&1 || exit 96
     enter check "$root" "$target"
-    if [ -d "$stage" ] && stage_in_use; then exit 92; fi
+    if last_owner && at_work "$owner"; then exit 92; fi
     ;;
 
   create)
@@ -214,10 +250,10 @@ case $action in
     # Removes what the call with this mark has left, if its process was killed.
     cd -P "$root" 2>/dev/null || exit 0
     here=${PWD%/}
-    cd -P "./$target" 2>/dev/null && [ "$PWD" = "$here/$target" ] && [ -f "$stage/owner" ] || exit 0
-    read -r process since mark <"$stage/owner"
+    cd -P "./$target" 2>/dev/null && [ "$PWD" = "$here/$target" ] && last_owner || exit 0
+    read -r process since mark <"$owner"
     [ "$mark" = "$mark_of_call" ] || exit 0
-    if stage_in_use; then exit 92; fi
-    top=$here/ claimed=yes made=$(cat "$stage/made" 2>/dev/null)$nl || :
+    top=$here/ made=$(cat "$stage/made" 2>/dev/null)$nl
+    take_stage "$mark_of_call"
     ;;
 esac

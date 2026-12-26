@@ -230,6 +230,13 @@ func (p *codeStudioSSHPool) get(ctx context.Context, deviceID, trust string) (*c
 	go func() { _ = client.Wait(); close(c.done); c.close() }()
 	go p.keepAlive(c)
 	p.mu.Lock()
+	select {
+	case <-p.stop: // closeAll is over and would not close this one
+		p.mu.Unlock()
+		c.close()
+		return nil, errCodeStudioConnectionLost
+	default:
+	}
 	if old := p.conns[deviceID]; old != nil {
 		old.close()
 	}

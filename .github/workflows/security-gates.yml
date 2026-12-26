@@ -172,7 +172,8 @@ jobs:
       - name: Install required media test tools
         run: |
           sudo apt-get update
-          sudo apt-get install --no-install-recommends -y ffmpeg busybox-static
+          # Not busybox-static: its shell ignores the PATH. apt replaces the preinstalled one.
+          sudo apt-get install --no-install-recommends -y ffmpeg busybox
           command -v busybox
           command -v ffmpeg
           command -v ffprobe
@@ -307,6 +308,10 @@ jobs:
           - name: server A-G
             package: server
             run: '^Test[A-G]'
+            skip: '^TestCodeStudio'
+          - name: server Code Studio
+            package: server
+            run: '^TestCodeStudio'
             skip: '^$'
           - name: server remaining
             package: server
@@ -375,7 +380,8 @@ jobs:
         if: matrix.package == 'server'
         run: |
           sudo apt-get update
-          sudo apt-get install --no-install-recommends -y busybox-static
+          # Not busybox-static: its shell ignores the PATH. apt replaces the preinstalled one.
+          sudo apt-get install --no-install-recommends -y busybox
           command -v busybox
 
       - name: Run targeted race tests

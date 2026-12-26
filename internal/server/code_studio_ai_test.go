@@ -102,6 +102,10 @@ func useStudioAIModel(t *testing.T, s *Server, answers ...string) (*studioAIMode
 	usual, wait, limit := codeStudioAIGitTimeout, codeStudioIgnoredWait, codeStudioIgnoredTimeout
 	codeStudioAIGitTimeout, codeStudioIgnoredWait, codeStudioIgnoredTimeout = time.Hour, time.Hour, time.Hour
 	t.Cleanup(func() {
+		// A question to Git can still run in the background, and it reads these.
+		if cache, ok := codeStudioIgnoredCaches.Load(s); ok {
+			cache.(*codeStudioIgnoredFiles).idle(t)
+		}
 		codeStudioAIGitTimeout, codeStudioIgnoredWait, codeStudioIgnoredTimeout = usual, wait, limit
 		codeStudioAILimiters.Delete(s)
 		codeStudioIgnoredCaches.Delete(s)
