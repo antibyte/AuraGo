@@ -84836,7 +84836,8 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 /* ui/js/desktop/apps/code-studio/dap-adapters.js */
 /* What differs between the three debuggers: Delve ('go'), debugpy ('python') and js-debug ('node'). All of it is taken from
    the recordings in ui/testdata/code-studio-debug, whose README has the reasons.
-     adapterInfo(adapter) -> { name, tool, builds, children, pages, firstThread, slowAfter } or null
+     adapterInfo(adapter) -> { name, tool, builds, children, pages, firstThread, slowAfter, snapshots } or null. snapshots: a
+                                                scope keeps the values of the moment of the stop, whatever is set afterwards
      helloArguments(adapter)                    the arguments of `initialize`
      launchArguments(adapter, launch, id)       those of `launch`, null for anything but the start of a program. id is that of
                                                 the session: the program that Delve builds is named after it
@@ -84865,7 +84866,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         go: {
             // slowAfter: how long the start may take before the page says that it is unusual. 0 for Delve, which builds first,
             // and for js-debug, of which every process has to be waited for.
-            info: { name: 'Delve', tool: 'dlv', builds: true, children: false, pages: true, firstThread: 1, slowAfter: 0 },
+            info: { name: 'Delve', tool: 'dlv', builds: true, children: false, pages: true, firstThread: 1, slowAfter: 0, snapshots: false },
             can: {
                 supportsConditionalBreakpoints: true, supportsHitConditionalBreakpoints: true, supportsLogPoints: true, supportsFunctionBreakpoints: true,
                 supportsSetVariable: true, supportsExceptionInfoRequest: true
@@ -84877,7 +84878,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             ]
         },
         python: {
-            info: { name: 'debugpy', tool: 'debugpy', builds: false, children: false, pages: false, firstThread: 1, slowAfter: 20000 },
+            info: { name: 'debugpy', tool: 'debugpy', builds: false, children: false, pages: false, firstThread: 1, slowAfter: 20000, snapshots: false },
             can: {
                 supportsConditionalBreakpoints: true, supportsHitConditionalBreakpoints: true, supportsLogPoints: true, supportsFunctionBreakpoints: true,
                 supportsSetVariable: true, supportsExceptionInfoRequest: true, supportsCompletionsRequest: true, supportsGotoTargetsRequest: true
@@ -84889,7 +84890,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             ]
         },
         node: {
-            info: { name: 'js-debug', tool: 'js_debug', builds: false, children: true, pages: true, firstThread: 0, slowAfter: 0 },
+            info: { name: 'js-debug', tool: 'js_debug', builds: false, children: true, pages: true, firstThread: 0, slowAfter: 0, snapshots: true },
             can: {
                 supportsConditionalBreakpoints: true, supportsHitConditionalBreakpoints: true, supportsLogPoints: true, supportsFunctionBreakpoints: false,
                 supportsSetVariable: true, supportsExceptionInfoRequest: true, supportsCompletionsRequest: true
@@ -86189,6 +86190,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const changes = outcome === 'ok' && (command === 'setVariable' || (command === 'evaluate' && asked.context === 'repl'));
         if (changes) {
             raise(work, socket, 'values');
+            change(work, socket, { assigned: sessionOf(work, socket).wire.marks.stack }); // The stop in which something has got another value.
             work.changes.add('values');
         }
         if (owner.ticket !== undefined) {
@@ -90223,13 +90225,23 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             select: wanted => does('select', wanted),
             threads: session => ask('threads', undefined, { session, level: 'stack', urgency: 4 }),
             stack: (thread, { start = 0, count = 20, session } = {}) => ask('stackTrace', { threadId: thread, startFrame: start, levels: count }, { session, level: 'stack', urgency: 1 }),
-            scopes: (frame = focusFrame()) => (frame ? ask('scopes', { frameId: frame.id }, { at: frame.at, level: 'values', urgency: 2 }) : gone()),
+            async scopes(frame = focusFrame()) {
+                if (!frame) return gone();
+                const answer = await ask('scopes', { frameId: frame.id }, { at: frame.at, level: 'values', urgency: 2 });
+                if (answer.ok && DAP_ADAPTERS.adapterInfo(adapter).snapshots) {
+                    const kept = answer.value.filter(({ name }) => name !== 'Global');
+                    kept.forEach((scope, i) => { scope.snapshot = { frameId: frame.id, within: kept.slice(0, i) }; });
+                }
+                return answer;
+            },
             variables(item, { filter, start, count } = {}) {
                 // debugpy does not know the last three and always sends everything it wants to show.
                 const cut = count === undefined ? null : { start: start || 0, count };
                 const paged = DAP_ADAPTERS.adapterInfo(adapter).pages;
                 const asked = paged ? { variablesReference: item.ref, filter, ...cut } : { variablesReference: item.ref };
-                return ask('variables', asked, { at: item.at, level: item.at.level, urgency: 3, more: { cut: paged ? null : cut, level: item.at.level } });
+                const answer = ask('variables', asked, { at: item.at, level: item.at.level, urgency: 3, more: { cut: paged ? null : cut, level: item.at.level } });
+                const session = item.snapshot && entry.machine.sessions.find(({ socket }) => socket === item.at.socket);
+                return session && session.assigned === session.wire.marks.stack ? answer.then(values => debugValuesNow(ask, item, values)) : answer;
             },
             evaluate(text, { context = 'repl', frame = focusFrame() } = {}) {
                 const typed = context === 'repl';
@@ -90260,6 +90272,36 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         ['label', 'cwd', 'entryKey'].forEach(name => show(name, () => entry.machine[name]));
         show('stopped', () => view().stop); // stop() ends it.
         return program;
+    }
+
+    // js-debug goes on showing a scope as it was when the program stopped, also after `x = 5` or a value set in the view. So the
+    // program is asked for all variables of the scope at once, and for those that differ once more, each by its name. A name that
+    // a scope further inside has too would give the value from there.
+    const DEBUG_NAME = /^(?!(?:this|arguments)$)[\p{ID_Start}$_][\p{ID_Continue}$]*$/u;
+
+    async function debugValuesNow(ask, { at, snapshot: { frameId, within } }, answer) {
+        if (!answer.ok) return answer;
+        const look = { at, level: 'values', urgency: 3 };
+        const evaluate = expression => ask('evaluate', { expression, frameId, context: 'watch' }, look);
+        const parts = (ref, more) => ask('variables', { variablesReference: ref, ...more }, look);
+        const inner = await Promise.all(within.map(({ ref }) => parts(ref)));
+        const hidden = new Set(inner.flatMap(({ ok, value }) => (ok ? value.map(({ name }) => name) : [])));
+        const names = answer.value.map(({ path }) => path).filter(path => DEBUG_NAME.test(path) && !hidden.has(path)).slice(0, 100);
+        if (!names.length) return answer;
+        const all = await evaluate(`[${names.map(name => `(()=>{try{return ${name}}catch{}})()`)}]`);
+        const now = all.ok ? await parts(all.value.ref, { filter: 'indexed', start: 0, count: names.length }) : all;
+        if (!now.ok) return now.why === 'old' ? now : answer;
+        const values = new Map(now.value.map(({ name, value }) => [names[name], value]));
+        return {
+            ...answer,
+            value: await Promise.all(answer.value.map(async item => {
+                if (!values.has(item.path) || values.get(item.path) === item.value) return item;
+                const own = await evaluate(item.path);
+                if (!own.ok) return item;
+                const { value, type, shown, ref, named, indexed } = own.value;
+                return { ...item, value, type, shown, ref, named, indexed, at: own.value.at };
+            }))
+        };
     }
 
     // The text of a frame that is no file of the workspace. A number means that only the adapter has it.

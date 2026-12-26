@@ -380,6 +380,7 @@
         const changes = outcome === 'ok' && (command === 'setVariable' || (command === 'evaluate' && asked.context === 'repl'));
         if (changes) {
             raise(work, socket, 'values');
+            change(work, socket, { assigned: sessionOf(work, socket).wire.marks.stack }); // The stop in which something has got another value.
             work.changes.add('values');
         }
         if (owner.ticket !== undefined) {

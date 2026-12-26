@@ -268,13 +268,23 @@
             select: wanted => does('select', wanted),
             threads: session => ask('threads', undefined, { session, level: 'stack', urgency: 4 }),
             stack: (thread, { start = 0, count = 20, session } = {}) => ask('stackTrace', { threadId: thread, startFrame: start, levels: count }, { session, level: 'stack', urgency: 1 }),
-            scopes: (frame = focusFrame()) => (frame ? ask('scopes', { frameId: frame.id }, { at: frame.at, level: 'values', urgency: 2 }) : gone()),
+            async scopes(frame = focusFrame()) {
+                if (!frame) return gone();
+                const answer = await ask('scopes', { frameId: frame.id }, { at: frame.at, level: 'values', urgency: 2 });
+                if (answer.ok && DAP_ADAPTERS.adapterInfo(adapter).snapshots) {
+                    const kept = answer.value.filter(({ name }) => name !== 'Global');
+                    kept.forEach((scope, i) => { scope.snapshot = { frameId: frame.id, within: kept.slice(0, i) }; });
+                }
+                return answer;
+            },
             variables(item, { filter, start, count } = {}) {
                 // debugpy does not know the last three and always sends everything it wants to show.
                 const cut = count === undefined ? null : { start: start || 0, count };
                 const paged = DAP_ADAPTERS.adapterInfo(adapter).pages;
                 const asked = paged ? { variablesReference: item.ref, filter, ...cut } : { variablesReference: item.ref };
-                return ask('variables', asked, { at: item.at, level: item.at.level, urgency: 3, more: { cut: paged ? null : cut, level: item.at.level } });
+                const answer = ask('variables', asked, { at: item.at, level: item.at.level, urgency: 3, more: { cut: paged ? null : cut, level: item.at.level } });
+                const session = item.snapshot && entry.machine.sessions.find(({ socket }) => socket === item.at.socket);
+                return session && session.assigned === session.wire.marks.stack ? answer.then(values => debugValuesNow(ask, item, values)) : answer;
             },
             evaluate(text, { context = 'repl', frame = focusFrame() } = {}) {
                 const typed = context === 'repl';
@@ -305,6 +315,36 @@
         ['label', 'cwd', 'entryKey'].forEach(name => show(name, () => entry.machine[name]));
         show('stopped', () => view().stop); // stop() ends it.
         return program;
+    }
+
+    // js-debug goes on showing a scope as it was when the program stopped, also after `x = 5` or a value set in the view. So the
+    // program is asked for all variables of the scope at once, and for those that differ once more, each by its name. A name that
+    // a scope further inside has too would give the value from there.
+    const DEBUG_NAME = /^(?!(?:this|arguments)$)[\p{ID_Start}$_][\p{ID_Continue}$]*$/u;
+
+    async function debugValuesNow(ask, { at, snapshot: { frameId, within } }, answer) {
+        if (!answer.ok) return answer;
+        const look = { at, level: 'values', urgency: 3 };
+        const evaluate = expression => ask('evaluate', { expression, frameId, context: 'watch' }, look);
+        const parts = (ref, more) => ask('variables', { variablesReference: ref, ...more }, look);
+        const inner = await Promise.all(within.map(({ ref }) => parts(ref)));
+        const hidden = new Set(inner.flatMap(({ ok, value }) => (ok ? value.map(({ name }) => name) : [])));
+        const names = answer.value.map(({ path }) => path).filter(path => DEBUG_NAME.test(path) && !hidden.has(path)).slice(0, 100);
+        if (!names.length) return answer;
+        const all = await evaluate(`[${names.map(name => `(()=>{try{return ${name}}catch{}})()`)}]`);
+        const now = all.ok ? await parts(all.value.ref, { filter: 'indexed', start: 0, count: names.length }) : all;
+        if (!now.ok) return now.why === 'old' ? now : answer;
+        const values = new Map(now.value.map(({ name, value }) => [names[name], value]));
+        return {
+            ...answer,
+            value: await Promise.all(answer.value.map(async item => {
+                if (!values.has(item.path) || values.get(item.path) === item.value) return item;
+                const own = await evaluate(item.path);
+                if (!own.ok) return item;
+                const { value, type, shown, ref, named, indexed } = own.value;
+                return { ...item, value, type, shown, ref, named, indexed, at: own.value.at };
+            }))
+        };
     }
 
     // The text of a frame that is no file of the workspace. A number means that only the adapter has it.

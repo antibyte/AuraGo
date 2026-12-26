@@ -399,3 +399,61 @@ test('lists are cut in the page when the debugger cannot do it', async () => {
     socket.says({ seq: 5, type: 'response', request_seq: socket.sent.at(-1).seq, command: 'variables', success: true, body: { variables: ['a', 'b', 'c', 'd', 'e'].map(name => ({ name, value: '' })) } });
     assert.deepEqual(plain((await answer).value.map(({ name }) => name)), ['c', 'd']);
 });
+
+test('js-debug shows a scope as it was at the stop: after a value was set the page asks the program itself', async () => {
+    const shell = createShell();
+    const program = shell.window().startDebugProgram({ adapter: 'node', cwd: '/workspace/a', launch: {} });
+    const [socket] = shell.sockets;
+    let seq = 0;
+    const says = message => socket.says({ seq: ++seq, ...message });
+    const event = (name, body) => says({ type: 'event', event: name, body });
+    const answers = (request, body) => says({ type: 'response', request_seq: request.seq, command: request.command, success: true, body });
+    // What the program has, and what the debugger says about it. `name` stands in both scopes.
+    const program_ = { a: '20', name: "'inner'", list: 'Array(1)' };
+    const scopes = { 1: { a: '20', name: "'inner'" }, 2: { name: "'outer'", list: 'Array(0)', this: 'Object' } };
+    const row = ([name, value]) => ({ name, value, evaluateName: name, type: 'x', variablesReference: name === 'list' ? 70 : 0 });
+    let arrays = 0, told = 0;
+    const asked = [];
+    const serve = () => {
+        for (; told < socket.sent.length; told++) {
+            const request = socket.sent[told], { command, arguments: args } = request;
+            asked.push([command, args && (args.expression || args.variablesReference || '')].filter(Boolean).join(' '));
+            if (command === 'scopes') answers(request, { scopes: [{ name: 'Local', variablesReference: 1 }, { name: 'Closure', variablesReference: 2 }, { name: 'Global', expensive: true, variablesReference: 3 }] });
+            else if (command === 'variables' && scopes[args.variablesReference]) answers(request, { variables: Object.entries(scopes[args.variablesReference]).map(row) });
+            else if (command === 'variables') answers(request, { variables: arrays.map((name, i) => ({ ...row([name, program_[name]]), name: String(i) })) });
+            else if (command === 'setVariable') { program_[args.name] = args.value; answers(request, { value: args.value, type: 'x' }); }
+            else if (command === 'evaluate' && args.expression.startsWith('[')) { arrays = [...args.expression.matchAll(/return (\w+)/g)].map(([, name]) => name); answers(request, { result: 'Array', variablesReference: 99 }); }
+            else if (command === 'evaluate') answers(request, { result: program_[args.expression], type: 'x', variablesReference: args.expression === 'list' ? 71 : 0 });
+        }
+    };
+    const answered = async promise => { let got = null; promise.then(value => { got = value; }); for (let turn = 0; turn < 40 && !got; turn++) { serve(); await Promise.resolve(); } return got; };
+    socket.opens();
+    answers(socket.sent.at(-1), {});
+    event('initialized');
+    event('stopped', { reason: 'breakpoint', threadId: 1 });
+    told = socket.sent.length;
+    answers(socket.sent.at(-1), { stackFrames: [{ id: 5, name: 'f', line: 1, source: { path: '/workspace/a/x' } }] });
+    const read = async () => {
+        const { value } = await answered(program.scopes());
+        const all = [];
+        for (const scope of value.slice(0, 2)) all.push((await answered(program.variables(scope))).value);
+        return all;
+    };
+    const shown = all => all.map(values => values.map(({ name, value }) => `${name}=${value}`).join());
+    const before = await read();
+    assert.deepEqual(shown(before), ["a=20,name='inner'", "name='outer',list=Array(0),this=Object"]);
+    assert.deepEqual(asked.filter(text => text.startsWith('evaluate')), [], 'nothing has changed, so nothing is asked twice');
+    assert.equal((await answered(program.setVariable(before[0][0], '50'))).ok, true);
+    const after = await read();
+    assert.deepEqual(shown(after), ["a=50,name='inner'", "name='outer',list=Array(1),this=Object"]);
+    assert.deepEqual([after[0][0].inside, after[1][1].path, after[1][1].ref], [1, 'list', 71], 'it can be set and opened as before');
+    assert.deepEqual(asked.filter(text => /^evaluate \w/.test(text)), ['evaluate a', 'evaluate list']);
+    program.step('over');
+    serve();
+    event('stopped', { reason: 'step', threadId: 1 });
+    told = socket.sent.length;
+    answers(socket.sent.at(-1), { stackFrames: [{ id: 6, name: 'f', line: 2, source: { path: '/workspace/a/x' } }] });
+    asked.length = 0;
+    await read();
+    assert.deepEqual(asked.filter(text => text.startsWith('evaluate')), [], 'the next stop has scopes of its own');
+});

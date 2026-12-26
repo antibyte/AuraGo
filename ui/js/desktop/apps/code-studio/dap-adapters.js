@@ -1,6 +1,7 @@
 /* What differs between the three debuggers: Delve ('go'), debugpy ('python') and js-debug ('node'). All of it is taken from
    the recordings in ui/testdata/code-studio-debug, whose README has the reasons.
-     adapterInfo(adapter) -> { name, tool, builds, children, pages, firstThread, slowAfter } or null
+     adapterInfo(adapter) -> { name, tool, builds, children, pages, firstThread, slowAfter, snapshots } or null. snapshots: a
+                                                scope keeps the values of the moment of the stop, whatever is set afterwards
      helloArguments(adapter)                    the arguments of `initialize`
      launchArguments(adapter, launch, id)       those of `launch`, null for anything but the start of a program. id is that of
                                                 the session: the program that Delve builds is named after it
@@ -29,7 +30,7 @@
         go: {
             // slowAfter: how long the start may take before the page says that it is unusual. 0 for Delve, which builds first,
             // and for js-debug, of which every process has to be waited for.
-            info: { name: 'Delve', tool: 'dlv', builds: true, children: false, pages: true, firstThread: 1, slowAfter: 0 },
+            info: { name: 'Delve', tool: 'dlv', builds: true, children: false, pages: true, firstThread: 1, slowAfter: 0, snapshots: false },
             can: {
                 supportsConditionalBreakpoints: true, supportsHitConditionalBreakpoints: true, supportsLogPoints: true, supportsFunctionBreakpoints: true,
                 supportsSetVariable: true, supportsExceptionInfoRequest: true
@@ -41,7 +42,7 @@
             ]
         },
         python: {
-            info: { name: 'debugpy', tool: 'debugpy', builds: false, children: false, pages: false, firstThread: 1, slowAfter: 20000 },
+            info: { name: 'debugpy', tool: 'debugpy', builds: false, children: false, pages: false, firstThread: 1, slowAfter: 20000, snapshots: false },
             can: {
                 supportsConditionalBreakpoints: true, supportsHitConditionalBreakpoints: true, supportsLogPoints: true, supportsFunctionBreakpoints: true,
                 supportsSetVariable: true, supportsExceptionInfoRequest: true, supportsCompletionsRequest: true, supportsGotoTargetsRequest: true
@@ -53,7 +54,7 @@
             ]
         },
         node: {
-            info: { name: 'js-debug', tool: 'js_debug', builds: false, children: true, pages: true, firstThread: 0, slowAfter: 0 },
+            info: { name: 'js-debug', tool: 'js_debug', builds: false, children: true, pages: true, firstThread: 0, slowAfter: 0, snapshots: true },
             can: {
                 supportsConditionalBreakpoints: true, supportsHitConditionalBreakpoints: true, supportsLogPoints: true, supportsFunctionBreakpoints: false,
                 supportsSetVariable: true, supportsExceptionInfoRequest: true, supportsCompletionsRequest: true
