@@ -171,6 +171,7 @@ func (s *Server) enrichDesktopBootstrap(payload *desktop.BootstrapPayload) {
 	payload.USBBrowserEnabled = policy.USBBrowserEnabled
 	payload.SerialHostEnabled = policy.SerialHostEnabled
 	payload.RetroNetEnabled = policy.RetroNetEnabled
+	payload.SIPPhoneEnabled = policy.SIPPhoneEnabled
 	payload.RemoteMaxSessionMinutes = policy.RemoteMaxSessionMinutes
 	payload.RemoteIdleTimeoutMinutes = policy.RemoteIdleTimeoutMinutes
 }

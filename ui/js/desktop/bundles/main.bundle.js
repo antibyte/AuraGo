@@ -11105,6 +11105,8 @@ void main(){
         phase: 'loading',
         error: '',
         eventSource: null,
+        /* the server has a switched-on phone account; only then this tab holds the event stream */
+        accountEnabled: false,
         peerConnection: null,
         localStream: null,
         localSender: null,
@@ -11466,6 +11468,24 @@ void main(){
             clearTimeout(sipPhoneShellState.reconnectTimer);
             sipPhoneShellState.reconnectTimer = setTimeout(connectSIPPhoneEvents, sipPhoneBackoff(sipPhoneShellState.reconnectTries++));
         });
+    }
+
+    function closeSIPPhoneEvents() {
+        clearTimeout(sipPhoneShellState.reconnectTimer);
+        sipPhoneShellState.reconnectTries = 0;
+        if (sipPhoneShellState.eventSource) sipPhoneShellState.eventSource.close();
+        sipPhoneShellState.eventSource = null;
+    }
+
+    /* Over plain http all tabs share six connections per host, so a desktop without a switched-on account holds none.
+       A policy without the field (the desktop socket closed) says nothing about the phone. */
+    function followSIPPhoneAccount(policy) {
+        const enabled = policy && policy.sip_phone_enabled;
+        if (typeof enabled !== 'boolean' || enabled === sipPhoneShellState.accountEnabled) return;
+        sipPhoneShellState.accountEnabled = enabled;
+        if (enabled) connectSIPPhoneEvents();
+        else closeSIPPhoneEvents();
+        refreshSIPPhoneState();
     }
 
     function canonicalSIPPhoneTarget(rawTarget, domain) {
@@ -12093,10 +12113,8 @@ void main(){
         teardownSIPPhoneMedia(true);
         stopSIPPhoneTestTone();
         removeSIPPhoneCallPill();
-        clearTimeout(sipPhoneShellState.reconnectTimer);
         clearTimeout(sipPhoneShellState.refreshTimer);
-        if (sipPhoneShellState.eventSource) sipPhoneShellState.eventSource.close();
-        sipPhoneShellState.eventSource = null;
+        closeSIPPhoneEvents();
     }
 
     function initSIPPhoneShellRuntime() {
@@ -12107,8 +12125,10 @@ void main(){
             ? modules.loadAppI18nSections('sip-phone')
             : Promise.resolve();
         translations.finally(() => {
-            connectSIPPhoneEvents();
-            refreshSIPPhoneState();
+            followSIPPhoneAccount(state.bootstrap);
+            /* without an account the phone still asks once, to say that it is not set up */
+            if (!sipPhoneShellState.accountEnabled) refreshSIPPhoneState();
+            document.addEventListener('aurago:desktop-policy', event => followSIPPhoneAccount(event.detail));
         });
         if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) {
             navigator.mediaDevices.addEventListener('devicechange', refreshSIPPhoneDevices);

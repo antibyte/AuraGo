@@ -22,6 +22,7 @@ type desktopLivePolicy struct {
 	USBBrowserEnabled        bool `json:"usb_browser_enabled"`
 	SerialHostEnabled        bool `json:"serial_host_enabled"`
 	RetroNetEnabled          bool `json:"retronet_enabled"`
+	SIPPhoneEnabled          bool `json:"sip_phone_enabled"`
 	RemoteMaxSessionMinutes  int  `json:"remote_max_session_minutes"`
 	RemoteIdleTimeoutMinutes int  `json:"remote_idle_timeout_minutes"`
 }
@@ -50,10 +51,14 @@ func (s *Server) desktopSerialPolicy(r *http.Request) desktopLivePolicy {
 		}
 	}
 	s.CfgMu.RUnlock()
+	// The running manager decides, not the saved config: it is what feeds the phone's event stream.
+	// It has its own mutex, so it is asked outside CfgMu.
+	policy.SIPPhoneEnabled = policy.Enabled && s.SIPPhone != nil && s.SIPPhone.Status().Enabled
 	if r != nil && !desktopRequestIsAdmin(s, r) {
 		policy.WebDAVVisible, policy.KoofrVisible = false, false
 		policy.SerialBrowserEnabled, policy.SerialHostEnabled = false, false
 		policy.USBBrowserEnabled = false
+		policy.SIPPhoneEnabled = false // the SIP routes need the admin scope
 		if token, _ := bearerCredential(r.Header.Get("Authorization")); !desktopTokenHasScope(s, token, desktopScopeWrite) {
 			policy.ReadOnly = true
 			policy.RetroNetEnabled = false

@@ -337,7 +337,8 @@ Server-owned HTTP and cross-component integration contracts.
   `virtual_desktop.serial_host_enabled` grant. Connecting also requires Desktop
   execution permission; readonly permits listing but blocks opening a port.
 - `desktop_serial.go` projects host/browser grants into bootstrap and live
-  Desktop policy events without recreating the Desktop service. Revalidate
+  Desktop policy events without recreating the Desktop service. It also projects
+  `sip_phone_enabled` (running SIP manager, administrators only). Revalidate
   authorization and grants on every serial operation and cancel idle sessions
   on revocation, cookie expiry or server shutdown. RX never renews a session.
 - TurboFlash uses the same browser serial grant and the independent default-off

@@ -6800,6 +6800,11 @@ Verification (System World):
   late microphone stream is stopped. A stored input that is gone falls back to
   the default microphone. Failed state requests and a closed `EventSource` are
   retried after 2, 4, 8, 16 and then every 30 s.
+- Event stream: the runtime holds `/api/desktop/integrations/sip/events` only
+  while `sip_phone_enabled` is true, taken from the bootstrap at start and from
+  `aurago:desktop-policy` live. Switching off closes it and reads the state once;
+  a policy without the field (a closed desktop socket) changes nothing. Over
+  plain http all tabs share six connections per host.
 - Double presses: dialling, hanging up and closing a result put another control
   under the pointer and the focus. `dropStrayPress` in `sip-phone.js` therefore
   drops the second click of a double click, a second Enter or Space within 600 ms
