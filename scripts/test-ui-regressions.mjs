@@ -4203,7 +4203,8 @@ function testWindowMenuShortcutHintIsDrawnButNotDispatched() {
   const items = menu.normalizeWindowMenuItems([
     { id: 'undo', label: 'Undo', shortcutHint: 'Ctrl+Z', action: () => ran.push('undo') },
     { id: 'save', label: 'Save', shortcut: 'Ctrl+S', action: () => ran.push('save') },
-    { id: 'plain', label: 'Plain', action: () => ran.push('plain') }
+    { id: 'plain', label: 'Plain', action: () => ran.push('plain') },
+    { id: 'find', label: 'Find', shortcut: 'Ctrl+K', shortcutHint: 'Strg+K', action: () => ran.push('find') }
   ], 'edit', actions, ['w1', 'edit']);
   context.state.windowMenus.set('w1', { renderedMenus: [{ id: 'edit', items }], actions });
 
@@ -4211,7 +4212,8 @@ function testWindowMenuShortcutHintIsDrawnButNotDispatched() {
   assert.match(html, /<span>Undo<\/span><kbd>Ctrl\+Z<\/kbd>/, 'a shortcutHint is drawn in the key column');
   assert.match(html, /<span>Save<\/span><kbd>Ctrl\+S<\/kbd>/, 'a shortcut is drawn in the key column');
   assert.match(html, /<span>Plain<\/span><kbd><\/kbd>/, 'an item without keys keeps an empty key column');
-  assert.equal(routing.includes("contextMenuShortcutMarkup(item.shortcut || item.shortcutHint || '')"), true, 'context menus draw a shortcutHint too');
+  assert.match(html, /<span>Find<\/span><kbd>Strg\+K<\/kbd>/, 'with both, the hint is the drawn spelling');
+  assert.equal(routing.includes("contextMenuShortcutMarkup(item.shortcutHint || item.shortcut || '')"), true, 'context menus draw a shortcutHint too');
   assert.equal(menu.contextMenuShortcutMarkup('Ctrl+Z'), '<kbd class="vd-context-shortcut">Ctrl+Z</kbd>');
 
   const keydown = (key, extra) => Object.assign({
@@ -4227,6 +4229,8 @@ function testWindowMenuShortcutHintIsDrawnButNotDispatched() {
   assert.equal(menu.handleWindowMenuShortcut(save), true, 'a real shortcut is still dispatched');
   menu.runWindowMenuAction('w1', items[0].actionKey);
   assert.deepEqual(ran, ['save', 'undo'], 'a real shortcut runs its item, and a click runs the hinted item');
+  assert.equal(menu.handleWindowMenuShortcut(keydown('k', { ctrlKey: true })), true, 'the shortcut beside a hint is dispatched');
+  assert.deepEqual(ran, ['save', 'undo', 'find'], 'and runs its item once');
 }
 
 // easyDragIds builds flow and run ids of the server's shape (flows.NewFlowID / NewRunID: a prefix

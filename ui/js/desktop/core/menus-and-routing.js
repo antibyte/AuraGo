@@ -394,7 +394,7 @@
             const actionKey = path.concat(String(item.id || index)).join('/');
             const icon = `<span class="vd-context-icon">${iconMarkup(item.icon || 'tools', item.fallback || item.icon || '', 'vd-context-papirus-icon', 16)}</span>`;
             const label = `<span class="vd-context-label">${esc(item.label)}</span>`;
-            const shortcut = contextMenuShortcutMarkup(item.shortcut || item.shortcutHint || '');
+            const shortcut = contextMenuShortcutMarkup(item.shortcutHint || item.shortcut || '');
             // disabledHint says why a disabled item is off; it is drawn as the item's tooltip.
             const disabled = item.disabled ? 'disabled' + (item.disabledHint ? ` title="${esc(item.disabledHint)}"` : '') : '';
             const itemClass = item.danger === true ? 'vd-context-item vd-context-item-danger' : 'vd-context-item';
@@ -1320,8 +1320,9 @@
     }
 
     // A menu item's shortcut is drawn and dispatched by handleWindowMenuShortcut before the app
-    // sees the key. shortcutHint is only drawn: the app handles that key itself. disabledHint
-    // says why a disabled item is off (the item's tooltip).
+    // sees the key. shortcutHint is only drawn: the app handles that key itself. With both, the hint
+    // is the drawn spelling (for example "Strg+S"). disabledHint says why a disabled item is off
+    // (the item's tooltip).
     function normalizeWindowMenuItems(items, menuId, actions, path) {
         return (Array.isArray(items) ? items : []).map((item, index) => {
             if (!item || item.hidden) return null;
@@ -1423,7 +1424,7 @@
                     <div class="vd-window-menu-popover" role="menu">${renderWindowMenuItems(item.items)}</div>
                 </div>`;
             }
-            const keys = item.shortcut || item.shortcutHint;
+            const keys = item.shortcutHint || item.shortcut;
             const hint = disabled && item.disabledHint ? ` title="${esc(item.disabledHint)}"` : '';
             return `<button type="button" class="vd-window-menu-item${checked}" role="menuitem" data-menu-action="${esc(item.actionKey)}" ${disabled}${hint}>
                 ${icon}<span>${label}</span>${keys ? `<kbd>${esc(keys)}</kbd>` : '<kbd></kbd>'}

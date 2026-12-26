@@ -46,7 +46,7 @@ assert.deepEqual(['flow.save', 'flow.test', 'view.search', 'view.find_step', 'ed
     .map(id => A.row(id).shortcut), ['Ctrl+S', 'Ctrl+Enter', 'Ctrl+K', 'Ctrl+F', 'Ctrl+Z', 'Ctrl+Shift+Z', 'Delete', 'Shift+1', 'Ctrl+0', '?', 'Alt+Shift+F']);
 
 // 2. Every cause has a reason in all 16 locales; so do the reasons that bound actions return and the key name of Delete.
-const reasonKeys = Object.values(A.REASONS).concat(['nothing_to_paste', 'nothing_to_undo', 'nothing_to_redo', 'palette_hidden', 'no_steps', 'no_output', 'export_unsaved', 'stop_unavailable'].map(k => 'easydrag.ui.reason_' + k), ['easydrag.ui.key_delete', 'easydrag.ui.export_email']);
+const reasonKeys = Object.values(A.REASONS).concat(['nothing_to_paste', 'nothing_to_undo', 'nothing_to_redo', 'palette_hidden', 'no_steps', 'no_output', 'export_unsaved', 'stop_unavailable'].map(k => 'easydrag.ui.reason_' + k), ['easydrag.ui.key_ctrl', 'easydrag.ui.key_shift', 'easydrag.ui.key_space', 'easydrag.ui.key_delete', 'easydrag.ui.export_email']);
 for (const key of reasonKeys) for (const l of LOCALES) assert.ok(words[l][key] && words[l][key].trim(), key + ' is missing in ' + l);
 assert.equal(new Set(Object.values(A.REASONS)).size, Object.keys(A.REASONS).length, 'one reason per cause');
 
@@ -132,7 +132,7 @@ function bindAll(host, calls) {
     assert.equal(byId.delete.danger, true, 'confirm is danger');
     assert.equal(byId.copy.danger, undefined);
     assert.equal(byId.save.shortcut, 'Ctrl+S', 'a shell shortcut is a real shortcut');
-    assert.equal(byId.save.shortcutHint, undefined);
+    assert.equal(byId.save.shortcutHint, 'Ctrl+S', 'and it is drawn as the reader spells it');
     assert.equal(byId.cut.shortcutHint, 'Ctrl+X', 'other shortcuts are only drawn');
     assert.equal(byId.cut.shortcut, undefined);
     assert.equal(byId.save.label, 'Save now');
@@ -158,10 +158,13 @@ function bindAll(host, calls) {
     host.readonly = false;
     assert.equal(A.attrString({ title: 'a "b"' }), ' title="a &quot;b&quot;"');
 
-    // display: the named Delete, the real minus
+    // display: the named keys, the real minus
     assert.equal(A.display('Delete', t), 'Del');
     assert.equal(A.display('-', t), String.fromCodePoint(0x2212));
     assert.equal(A.display('Ctrl+Shift+Z', t), 'Ctrl+Shift+Z');
+    const de = key => words.de[key] || key;
+    assert.deepEqual(['Ctrl+Shift+Z', 'Shift+1', 'Delete', 'Space', '+', '-'].map(k => A.display(k, de)),
+        ['Strg+Umschalt+Z', 'Umschalt+1', 'Entf', 'Leertaste', '+', String.fromCodePoint(0x2212)]);
 }
 
 // 4. key: one handler, once; scope and text-field rules.

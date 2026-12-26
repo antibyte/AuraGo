@@ -118,9 +118,9 @@
         steps2: f => (f.steps >= 2 ? '' : REASONS.steps2)
     });
 
-    // Shell-dispatched shortcuts: the desktop's window-menu dispatch fires them (the menu item carries
-    // `shortcut`); the desktop's own search would take Ctrl+K otherwise. Every other shortcut is only displayed
-    // by the menus (`shortcutHint`) and fired by key().
+    // Shell-dispatched shortcuts: the desktop's window-menu dispatch fires them (the menu item carries the
+    // canonical `shortcut`); the desktop's own search would take Ctrl+K otherwise. Every other shortcut is fired
+    // by key(). All menu items carry the drawn spelling in `shortcutHint`.
     const DESKTOP_KEYS = new Set(['flow.save', 'flow.test', 'view.search']);
     // These work from a text field as well (they never type a character). Every other key needs the focus
     // outside a text field.
@@ -231,12 +231,17 @@
         return translator(c)(labelKey(id, c));
     }
 
-    // display is the shortcut as the surfaces draw it: the platform's modifier symbols, the localized name of Delete.
+    // Keys that are printed differently on the keyboards of other languages (Strg, Maj, Espacio).
+    const KEY_NAMES = { Ctrl: 'easydrag.ui.key_ctrl', Shift: 'easydrag.ui.key_shift', Space: 'easydrag.ui.key_space', Delete: 'easydrag.ui.key_delete' };
+
+    // display is the one place that spells a shortcut for the reader: the platform's modifier symbols and,
+    // with t, the localized key names.
     function display(shortcut, t) {
         if (!shortcut) return '';
-        if (shortcut === 'Delete') return t ? t('easydrag.ui.key_delete') : 'Del';
         if (shortcut === '-') return MINUS;
-        return ED.core ? ED.core.shortcut(shortcut) : shortcut;
+        if (!t && shortcut === 'Delete') return 'Del';
+        const text = ED.core ? ED.core.shortcut(shortcut) : shortcut;
+        return t ? text.split('+').map(k => (Object.prototype.hasOwnProperty.call(KEY_NAMES, k) ? t(KEY_NAMES[k]) : k)).join('+') : text;
     }
 
     function shown(id, impl, c) { return !!impl && !(impl.show && !impl.show(c)); }
@@ -261,7 +266,10 @@
         const keys = display(r.shortcut, translator(c));
         const entry = named({ id: r.menu || r.id, icon: r.icon, disabled: !st.enabled, action: () => run(id, c) }, id, c);
         if (!st.enabled && st.reason) entry.disabledHint = st.reason;
-        if (keys) { if (DESKTOP_KEYS.has(id)) entry.shortcut = r.shortcut; else entry.shortcutHint = keys; }
+        if (keys) {
+            if (DESKTOP_KEYS.has(id)) entry.shortcut = r.shortcut;
+            entry.shortcutHint = keys;
+        }
         if (r.risk !== 'safe') entry.danger = true;
         if (impl.checked) {
             entry.checked = !!impl.checked(c);

@@ -4534,6 +4534,9 @@
     left: 0;
     z-index: calc(var(--vd-z-menu) + 1);
     min-width: 210px;
+    /* As wide as its text: shrink-to-fit inside the narrow menu button would stop at min-width. */
+    width: max-content;
+    max-width: min(360px, calc(100vw - 16px));
     padding: 6px;
     border: 1px solid var(--vd-border);
     border-radius: var(--ds-radius-md);

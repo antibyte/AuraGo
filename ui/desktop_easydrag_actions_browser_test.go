@@ -19,6 +19,9 @@ const easyDragActionsHelper = `()=>{
 	const rowOf=id=>A.row(id)||A.ROWS.find(r=>r.menu===id)||null;
 	const ed=()=>edFixture.editor();
 	const list=[];
+	// strays are the rows of the shortcut table that match no registry row and are no gesture.
+	const strays=[];
+	const gestures=['keys_navigate','keys_nudge','keys_pan','keys_escape'].map(k=>'easydrag.ui.'+k);
 	const push=(surface,row,label,keys,enabled,reason)=>{if(row)list.push({surface,id:row.id,label:strip(label),keys:strip(keys),enabled:!!enabled,reason:strip(reason)});};
 	const titleKeys=(title,label)=>{const m=/^ \(([^)]*)\)/.exec(strip(title).slice(label.length));return m?m[1]:'';};
 	window.__acts={
@@ -40,7 +43,7 @@ const easyDragActionsHelper = `()=>{
 			const visit=item=>{
 				if(item.type==='separator')return;
 				if(item.type==='submenu'){item.items.forEach(visit);return;}
-				push('window',rowOf(item.id),item.label||ed().t(item.labelKey),item.shortcut||item.shortcutHint,!item.disabled,item.disabled?item.disabledHint:'');
+				push('window',rowOf(item.id),item.label||ed().t(item.labelKey),item.shortcutHint||item.shortcut,!item.disabled,item.disabled?item.disabledHint:'');
 			};
 			menus.forEach(m=>m.items.forEach(visit));
 		},
@@ -78,16 +81,18 @@ const easyDragActionsHelper = `()=>{
 			dialog.el.parentNode.querySelectorAll('.ed-keys-row').forEach(r=>{
 				const keys=[...r.querySelectorAll('dt kbd')].map(k=>k.textContent).join('+');
 				const row=A.ROWS.find(x=>x.shortcut&&A.display(x.shortcut,ed().t)===keys);
-				if(row)list.push({surface:'table',id:row.id,label:strip(r.querySelector('dd').textContent),keys,enabled:true,reason:''});
+				const label=strip(r.querySelector('dd').textContent);
+				if(row)list.push({surface:'table',id:row.id,label,keys,enabled:true,reason:''});
+				else if(!gestures.some(k=>strip(ed().t(k))===label))strays.push('table: "'+keys+'" ('+label+') is no shortcut of the registry');
 			});
 			dialog.close(null);
 		},
-		reset(){list.length=0;},
+		reset(){list.length=0;strays.length=0;},
 		// analyse compares the entries of one state: the same label, displayed shortcut, availability and reason on every
 		// surface that lists an action, a reason on every unavailable entry. need maps an action id to the fewest surfaces it
 		// must appear on.
 		analyse(need){
-			const problems=[], byId=new Map();
+			const problems=[...strays], byId=new Map();
 			list.forEach(e=>{
 				const row=A.row(e.id), marked=e.id.startsWith('view.liveliness');
 				const want=A.display(row.shortcut,ed().t);
@@ -108,6 +113,7 @@ const easyDragActionsHelper = `()=>{
 			Object.keys(need).forEach(id=>{const n=new Set((byId.get(id)||[]).map(e=>e.surface)).size;if(n<need[id])problems.push(id+' is listed on '+n+' surfaces, expected at least '+need[id]);});
 			const out={problems,compared:byId.size,facts:Object.fromEntries([...byId].map(([id,entries])=>[id,entries.filter(e=>e.surface!=='table').map(e=>e.enabled?'on':e.reason)[0]||'']))};
 			list.length=0;
+			strays.length=0;
 			return JSON.stringify(out);
 		}
 	};
