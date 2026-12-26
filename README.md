@@ -121,7 +121,7 @@ Tools for making things, from code to CAD.
 
 | Studio | What it does | Docs |
 | --- | --- | --- |
-| **Code Studio** | Container-backed IDE with tty terminals, project insights and a multi-language code graph | [Virtual Desktop](documentation/manuals/en/04-webui.md#virtual-desktop) |
+| **Code Studio** | A proper IDE in the browser: editor with language servers, Git with side-by-side diffs, terminals, a test runner, port previews and a debugger for Go, Python and Node. Aura suggests, fixes and reviews, and every change can be taken back. Runs in its own container or in a folder over SSH | [Chapter 50](documentation/manuals/en/50-code-studio.md) |
 | **Video Studio** | Multitrack editor with keyframes, LUTs, masks, chroma key, a WebGL2 preview and FFmpeg export. Off by default | [Guide](documentation/video-studio.md) |
 | **Synth Studio** | Five workspace modes with a library drawer, 3D knobs and faders, a master knob with a dB readout, live EQ curves, a piano roll, Web MIDI input and a Strudel live-coding mode | [Guide](documentation/synth-studio.md) |
 | **Storymaker** | Illustrated explainer videos: stage scenes, write the narration, pick a voice and music, export an MP4, then continue in Video Studio. The AI author writes the film from a topic | [Guide](documentation/storymaker.md) · [Chapter 34](documentation/manuals/en/34-storymaker.md) |
