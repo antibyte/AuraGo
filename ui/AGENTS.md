@@ -1736,6 +1736,9 @@ New app-scoped prefixes must contain no `ad` substring; verify
   a single expiring browser context across all five cases.
   Mode completion and reduced-motion result delays use that simulation clock;
   keep their state and timing assertions independent of software-GL throughput.
+- GitHub runners have no GPU. Browser tests of chat scenes start Chrome with `enable-unsafe-swiftshader`, otherwise the theme shows its
+  still picture and the test waits in vain (`TestChatThemeBrowserTestsAllowSoftwareWebGL`). Rest the scene through its `debug()` while
+  checking hover or layout. Before a push run a new scene test once with `use-angle=swiftshader`.
 - Full UI: `go test -count=1 ./ui/...`.
 - Generated bundles: `npm run build:ui -- --check`.
 - UI delivery regressions: `npm run test:ui-regressions`.

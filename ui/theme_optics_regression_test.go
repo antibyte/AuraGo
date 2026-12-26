@@ -456,3 +456,26 @@ func TestThemeOpticsEngineSurvivesWithoutWebGL(t *testing.T) {
 		}
 	}
 }
+
+// TestChatThemeBrowserTestsAllowSoftwareWebGL keeps the scene tests running on
+// machines without a GPU. Chrome gives such a page no WebGL unless it is asked
+// for, the theme then shows its still picture, and the test waits in vain. That
+// never shows on a computer with a graphics card.
+func TestChatThemeBrowserTestsAllowSoftwareWebGL(t *testing.T) {
+	t.Parallel()
+
+	files, err := filepath.Glob("chat_*_browser_test.go")
+	if err != nil || len(files) == 0 {
+		t.Fatalf("no chat browser tests found: %v", err)
+	}
+	for _, file := range files {
+		data, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		source := string(data)
+		if strings.Contains(source, "launcher.New()") && strings.Contains(source, "-scene.js") && !strings.Contains(source, `"enable-unsafe-swiftshader"`) {
+			t.Errorf("%s starts Chrome without enable-unsafe-swiftshader, so its scene never starts on a runner without a GPU", file)
+		}
+	}
+}

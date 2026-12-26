@@ -115,7 +115,7 @@ SessionDrawer.init();initTheme();initChatThemePicker();
 	defer server.Close()
 	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Minute)
 	defer cancel()
-	l := launcher.New().Context(ctx).Bin(bin).Headless(true).NoSandbox(true)
+	l := launcher.New().Context(ctx).Bin(bin).Headless(true).NoSandbox(true).Set("enable-unsafe-swiftshader")
 	url := l.MustLaunch()
 	defer func() { l.Kill(); l.Cleanup() }()
 	b := rod.New().Context(ctx).ControlURL(url).MustConnect()

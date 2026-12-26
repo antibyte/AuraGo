@@ -208,6 +208,8 @@ SessionDrawer.init();initTheme();initChatThemePicker();
 	p.MustReload().MustWaitLoad()
 	ready()
 	check(`() => document.documentElement.dataset.theme==='galaxy' && __pending.size===1`, "reload failed or duplicated scheduler")
+	// The buttons are checked beside a resting scene: without a GPU a full frame of the black hole takes seconds.
+	p.MustEval(`() => {AuraGoGalaxy.debug({level:__galaxy.levels-1})}`)
 	p.MustElement("#chat-box").MustHover()
 	p.Timeout(5 * time.Second).MustWait(`() => !document.querySelector('#chat-theme-btn:hover')`)
 	color := p.MustEval(`() => getComputedStyle(document.getElementById('chat-theme-btn')).backgroundColor`).Str()
