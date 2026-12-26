@@ -59,6 +59,47 @@ func TestSVGMagicPreviewStream(t *testing.T) {
 	})
 }
 
+func TestSVGMagicConversionDeadline(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		cfg := &config.Config{}
+		cfg.VirtualDesktop.Enabled = true
+		cfg.SVGGenerator.Enabled = true
+		cfg.Directories.DataDir = t.TempDir()
+		s := &Server{Cfg: cfg}
+		run := func(ctx context.Context, duration time.Duration) string {
+			w := httptest.NewRecorder()
+			s.streamSVGMagic(ctx, w, cfg.Directories.DataDir, func(ctx context.Context, _, preview func(string)) (string, error) {
+				select {
+				case <-time.After(duration):
+					preview("late")
+					return "final", nil
+				case <-ctx.Done():
+					return "", ctx.Err()
+				}
+			})
+			return w.Body.String()
+		}
+
+		body := run(t.Context(), 45*time.Minute)
+		if !strings.Contains(body, "event: preview") || !strings.Contains(body, "event: result\ndata: {\"svg\":\"final\"}\n\n") {
+			t.Fatal("slow conversion lost its preview or result")
+		}
+		start := time.Now()
+		body = run(t.Context(), 61*time.Minute)
+		if elapsed := time.Since(start); elapsed != time.Hour || !strings.HasSuffix(body, "event: failed\ndata: {\"error\":\"timed_out\"}\n\n") {
+			t.Fatalf("expected a timeout after one hour, stream ended after %v", elapsed)
+		}
+		ctx, cancel := context.WithCancel(t.Context())
+		defer cancel()
+		start = time.Now()
+		time.AfterFunc(time.Second, cancel)
+		body = run(ctx, 45*time.Minute)
+		if elapsed := time.Since(start); elapsed != time.Second || strings.Contains(body, "event:") {
+			t.Fatalf("request cancellation should end the stream silently after one second, got %v", elapsed)
+		}
+	})
+}
+
 func TestSVGMagicStatusAndAccess(t *testing.T) {
 	cfg := &config.Config{}
 	cfg.Directories.DataDir = t.TempDir()
