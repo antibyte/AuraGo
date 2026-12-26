@@ -58,6 +58,15 @@
                 '/js/chat/sandstorm-scene.js'
             ]
         },
+        'papyrus': {
+            scripts: [
+                '/js/chat/rail-interface.js',
+                '/js/chat/papyrus-interface.js',
+                '/js/chat/papyrus-script.js',
+                '/js/chat/papyrus-world.js',
+                '/js/chat/papyrus-scene.js'
+            ]
+        },
         'galaxy': {
             scripts: [
                 '/js/chat/rail-interface.js',

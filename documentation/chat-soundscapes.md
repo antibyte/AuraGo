@@ -57,6 +57,7 @@ The engine reads only the fields below. It refuses any manifest whose `schema` i
 | `beds[].gainDb` | dB | 0 | Level of the bed. |
 | `beds[].busyDb` | dB | 0 | Added while the chat is busy. |
 | `beds[].busyOnly` | boolean | false | Bed is silent unless the chat is busy. |
+| `beds[].hours` | `[from, to]` | always | Local hours in which the bed is heard, for example `[20.1, 5.5]` for the night. The range may run over midnight. The engine looks at the clock every 20 s and fades within 8 s. |
 | `beds[].lfo.depthDb` | dB | none | Total swing of a slow level modulation, from minus half to plus half of the value. The LFO is used only when `depthDb` and `periodS` are both set. |
 | `beds[].lfo.periodS` | s | none | Period of the modulation. |
 | `music.gainDb` | dB | 0 | Level of all music. |
@@ -266,6 +267,20 @@ The shipped values, read from `manifest.json`:
 - Chat events: `enter`, `sent`, `start`, `received`, `done`, `error`, levels -11 to -15 dB.
 - Scene events: `scene:flap`, `scene:thunder`, `scene:lantern`, `scene:skip`, `scene:dolphin`, `scene:creak`, `scene:bells`, `scene:whale` and `scene:falcon`, levels -14 to -18 dB. The lantern has priority.
 - Size: the `files` entries add up to about 7.8 MB of the 9,500,000 byte budget.
+
+### Papyrus pack
+
+The Papyrus pack (`ui/img/soundscapes/papyrus/`, registry key `papyrus`) is the ninth shipped pack, for the living papyrus. It uses the same schema and file set. Its `LICENSE.txt` names three origins: effects and beds generated with the Codex sound tool, music generated locally with YuE2, and the low push under the seal computed by `assets/chat-papyrus/build_sounds.py`. It has no third-party recordings. The masters are not part of the repository.
+
+The shipped values, read from `manifest.json`:
+
+- Pack `gainDb` 8, `sceneGapS` 0.18, `space` decay 1.9 s, low pass 3800 Hz, wet 0.16.
+- Beds: `river` at -12 dB, `night` (crickets and frogs far away) at -11 dB with `hours` 20.1 to 5.5, so it sounds only after sunset, and `writing` at -14 dB only while the chat is busy.
+- Music: three instrumental pieces of 204, 188 and 239 s at -13 dB, shuffled, with a 6 s fade and 15 to 45 s of silence between tracks. Each piece keeps its own beginning and its own ending; one is shortened inside.
+- Random: none. All sounds of the river come from the scene, so they are heard only when they fit the picture.
+- Chat events: `enter`, `sent`, `start`, `received`, `done`, `error`, levels -11 to -14 dB.
+- Scene events: `scene:seal`, `scene:pen`, `scene:gift`, `scene:procession`, `scene:spill`, `scene:startle`, `scene:hippo`, `scene:splash`, `scene:ibis`, `scene:frog`, `scene:cat`, `scene:oars`, `scene:scarab` and `scene:harp`, levels -12 to -20 dB. Seal, gift, spill and startle have priority.
+- Size: the `files` entries add up to about 9.4 MB of the 9,500,000 byte budget.
 
 ### Size and hash rule
 

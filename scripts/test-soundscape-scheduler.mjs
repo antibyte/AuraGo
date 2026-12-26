@@ -56,6 +56,15 @@ assert.equal(scene('scene:hit', 10.3, 1, 0.3), false, 'a priority sound restarts
 assert.equal(scene('scene:hit', 10.5, 1, 0.3), true, 'refused calls used up the gap of the event');
 assert.equal(scene('scene:boom', 10.6, 1, 0.3, true), false, 'priority keeps its own minGapS');
 
+// Hours of a bed: inside, outside, over midnight, and no range at all.
+const clock = (hour, minute = 0) => new Date(2026, 0, 5, hour, minute);
+assert.equal(engine.hourIn([5.5, 20.1], clock(5, 30)), true);
+assert.equal(engine.hourIn([5.5, 20.1], clock(20, 30)), false);
+assert.equal(engine.hourIn([20.1, 5.5], clock(23)), true);
+assert.equal(engine.hourIn([20.1, 5.5], clock(4)), true);
+assert.equal(engine.hourIn([20.1, 5.5], clock(12)), false);
+assert.equal(engine.hourIn(undefined, clock(12)), true);
+
 // Event detail: clamped, and anything but a finite number leaves the manifest value.
 assert.deepEqual(engine.shotTweak({ pan: -3, gainDb: 20, rate: 0.1 }), { pan: -1, gainDb: 6, rate: 0.5 });
 assert.deepEqual(engine.shotTweak({ pan: 0.4, gainDb: -99, rate: 9 }), { pan: 0.4, gainDb: -24, rate: 2 });

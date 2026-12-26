@@ -200,7 +200,7 @@ function chatSetHidden(el, hidden) {
 /* The themes with the shared rail chrome keep the tools in a popover (rail-interface.js). */
 const _desktopMQ = window.matchMedia('(min-width: 768px)');
 function isDesktopView() {
-    return _desktopMQ.matches && !['galaxy', 'lollipop', 'cyberwar', 'retro-crt', '8bit', 'sandstorm'].includes(document.documentElement.dataset.theme);
+    return _desktopMQ.matches && !['galaxy', 'lollipop', 'cyberwar', 'retro-crt', '8bit', 'sandstorm', 'papyrus'].includes(document.documentElement.dataset.theme);
 }
 
 function closeComposerPanel() {

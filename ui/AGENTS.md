@@ -1477,6 +1477,22 @@ New app-scoped prefixes must contain no `ad` substring; verify
   load or while the graphics context is lost, `--sand-poster` shows `img/sandstorm/poster.webp`. The theme takes no shared
   optics recipe. Keep styles scoped to `[data-theme="sandstorm"]`. Contracts: `TestChatFrontend_SandstormVoyageChrome`,
   `TestSandstormPictures`.
+- Papyrus is an ancient Egyptian painting that comes alive on its sheet. Keep it flat: profiles, outlines, mineral colours.
+  `js/chat/papyrus-script.js` (`AuraPapyrusScript`) turns words into hieroglyphs and writes them stroke by stroke;
+  `papyrus-world.js` (`AuraPapyrusWorld`) is the WebGL2 painter (sheet, sky, river, sprites, gold, ink, light of the hour);
+  `papyrus-scene.js` (`AuraGoPapyrus`) owns start and stop, the figures, chat reactions, visitors, sound events and the quality
+  ladder; `papyrus-interface.js` configures `rail-interface.js`. Load order: `theme-effects.js`. Art: `img/papyrus/`,
+  built by `../assets/chat-papyrus/`.
+- Papyrus reactions: a sent message leaves with an ibis and the scribe starts to write, every started tool brings a bearer,
+  every tool that finished well leaves an offering, a failed tool drops its pot, an error spills the ink pot, the answer is
+  sealed. Ink blots always mean a failure. Where the sides are too narrow for columns, a paler register runs below the sky
+  behind the conversation, so the writing is seen at every width. The words of the chat only appear as painted signs; never log or send them.
+- The sun barque follows the local clock; from 20:06 to 5:30 the goddess Nut bends over the land. Her back is made longer by
+  whole stars, never by stretching the picture. Gold, wear and ink belong into the shader, not into the sheets.
+- Papyrus keeps dark ink on light sheets inside panels and light ink on the lapis header; a menu that opens from the header
+  has to set the dark ink again. Reduced motion, missing WebGL2, failed loads and context loss behave as in Sandstorm, with
+  `--papy-poster` and `img/papyrus/poster.webp`. No shared optics recipe. Keep styles scoped to `[data-theme="papyrus"]`.
+  Contracts: `TestChatFrontend_LivingPapyrusChrome`, `TestPapyrusPictures`.
 - Galaxy is a research ship at the event horizon of a black hole. `js/chat/galaxy-scene.js` owns start and stop, the
   slow camera, chat reactions, sound events and the quality levels; `galaxy-hole.js` the bent light, gas disk and sky;
   `galaxy-ship.js` ship, probe, plumes and lamps; `galaxy-post.js` bloom, waves, the darkened chat lane and the final
@@ -1505,9 +1521,9 @@ New app-scoped prefixes must contain no `ad` substring; verify
   rail. Static contract: `TestChatFrontend_GalaxyFrameStaysSymmetric`.
   Keep its styles scoped to `[data-theme="galaxy"]` in `css/chat-themes.css`.
   The logic lives in `js/chat/rail-interface.js` (`AuraGoRailInterface`), a factory
-  shared with Lollipop, Cyberwar, Retro CRT, 8bit and Sandstorm; `galaxy-interface.js`, `lollipop-interface.js`,
-  `cyberwar-interface.js`, `crt-interface.js`, `8bit-interface.js` and `sandstorm-interface.js` only configure it and load
-  after it. A theme that uses it must be named in `isDesktopView()` (`js/chat/main/i18n-ui-chrome.js`), otherwise the
+  shared with Lollipop, Cyberwar, Retro CRT, 8bit, Sandstorm and Papyrus; `galaxy-interface.js`, `lollipop-interface.js`,
+  `cyberwar-interface.js`, `crt-interface.js`, `8bit-interface.js`, `sandstorm-interface.js` and `papyrus-interface.js` only
+  configure it and load after it. A theme that uses it must be named in `isDesktopView()` (`js/chat/main/i18n-ui-chrome.js`), otherwise the
   composer's Tools button does nothing on wide windows. It builds class names from the theme prefix, shares the
   `chat.galaxy_*` generic labels and lazily relocates the real composer/drawer controls;
   comment anchors restore the exact original order on theme exit. Do not clone
@@ -1731,6 +1747,9 @@ New app-scoped prefixes must contain no `ad` substring; verify
 - Sandstorm picker, painting, chat reactions, hours, tools menu, layout, context loss, disposal and failure modes:
   `$env:AURAGO_RUN_BROWSER_SMOKE='1'; go test -count=1 ./ui -run SandstormBrowserSmoke`.
   Steps are advanced through `AuraGoSandstorm.debug()`. `AURAGO_BROWSER_ARTIFACT_DIR` saves screenshots.
+- Papyrus picker, painting, writing, chat reactions, hours, tools menu, layout, context loss, disposal and failure modes:
+  `$env:AURAGO_RUN_BROWSER_SMOKE='1'; go test -count=1 ./ui -run PapyrusBrowserSmoke`.
+  Steps are advanced through `AuraGoPapyrus.debug()`. `AURAGO_BROWSER_ARTIFACT_DIR` saves screenshots.
 - Galaxy picker, real rendering, responsive controls, drawers, dialogs,
   disposal and failure modes:
   `$env:AURAGO_RUN_BROWSER_SMOKE='1'; go test -count=1 ./ui -run GalaxyBrowserSmoke`.

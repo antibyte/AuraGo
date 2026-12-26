@@ -1122,6 +1122,15 @@
                 '/js/chat/sandstorm-scene.js'
             ]
         },
+        'papyrus': {
+            scripts: [
+                '/js/chat/rail-interface.js',
+                '/js/chat/papyrus-interface.js',
+                '/js/chat/papyrus-script.js',
+                '/js/chat/papyrus-world.js',
+                '/js/chat/papyrus-scene.js'
+            ]
+        },
         'galaxy': {
             scripts: [
                 '/js/chat/rail-interface.js',
@@ -3631,7 +3640,7 @@ if (typeof module !== 'undefined' && module.exports) {
                 fontFamily: theme === 'cyberwar' || theme === 'dark-sun' || theme === 'black-matrix'
                     ? '"Oxanium", "Inter", system-ui, sans-serif'
                     : theme === 'papyrus'
-                        ? '"Darker Grotesque", "Inter", system-ui, sans-serif'
+                        ? '"Geist", "Inter", system-ui, sans-serif'
                         : 'Inter, system-ui, sans-serif'
             };
 
@@ -3648,7 +3657,7 @@ if (typeof module !== 'undefined' && module.exports) {
                     ...baseConfig,
                     theme: 'base',
                     themeVariables: {
-                        background: '#bca784',
+                        background: '#f6ebcf',
                         primaryColor: '#efe1c4',
                         primaryTextColor: '#3c2c1d',
                         primaryBorderColor: '#9b7448',
@@ -5190,7 +5199,7 @@ function chatSetHidden(el, hidden) {
 /* The themes with the shared rail chrome keep the tools in a popover (rail-interface.js). */
 const _desktopMQ = window.matchMedia('(min-width: 768px)');
 function isDesktopView() {
-    return _desktopMQ.matches && !['galaxy', 'lollipop', 'cyberwar', 'retro-crt', '8bit', 'sandstorm'].includes(document.documentElement.dataset.theme);
+    return _desktopMQ.matches && !['galaxy', 'lollipop', 'cyberwar', 'retro-crt', '8bit', 'sandstorm', 'papyrus'].includes(document.documentElement.dataset.theme);
 }
 
 function closeComposerPanel() {
@@ -6808,7 +6817,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         cyberwar: '/img/soundscapes/cyberwar/manifest.json',
         'retro-crt': '/img/soundscapes/retro-crt/manifest.json',
         '8bit': '/img/soundscapes/8bit/manifest.json',
-        sandstorm: '/img/soundscapes/sandstorm/manifest.json'
+        sandstorm: '/img/soundscapes/sandstorm/manifest.json',
+        papyrus: '/img/soundscapes/papyrus/manifest.json'
     };
     const STORAGE_KEY = 'aurago-soundscape';
     const DEFAULTS = { on: false, master: 0.6, atmosphere: 1, music: 0.7, effects: 0.8 };
@@ -6816,7 +6826,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     const SOUNDS = ['whale', 'dolphin', 'bubbles', 'school', 'swim', 'duel', 'probe', 'flare', 'wave', 'star', 'hull', 'signal',
         'whistle', 'train', 'arrive', 'sprinkles', 'plop', 'giggle', 'boing', 'yawn', 'uplink', 'link', 'impact', 'scan', 'radar', 'radio', 'relay',
         'beam', 'model', 'sparks', 'static', 'degauss', 'saucer', 'disk', 'knob', 'tube', 'modem',
-        'thunder', 'bells', 'falcon', 'creak', 'lantern', 'flap'];
+        'thunder', 'bells', 'falcon', 'creak', 'lantern', 'flap',
+        'seal', 'pen', 'gift', 'procession', 'hippo', 'splash', 'ibis', 'frog', 'cat', 'oars', 'scarab', 'harp'];
 
     const byId = id => document.getElementById(id);
     const root = byId('chat-soundscape');

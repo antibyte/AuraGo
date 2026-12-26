@@ -455,7 +455,7 @@ var THEME_COLORS = {
     'dark-sun': '#140b09',
     'ocean': '#051a24',
     'sandstorm': '#3a1517',
-    'papyrus': '#bca784',
+    'papyrus': '#2b4a8b',
     'threedee': '#070b14',
     'black-matrix': '#030404',
     '8bit': '#060c33'

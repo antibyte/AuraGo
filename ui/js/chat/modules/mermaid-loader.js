@@ -73,7 +73,7 @@
                 fontFamily: theme === 'cyberwar' || theme === 'dark-sun' || theme === 'black-matrix'
                     ? '"Oxanium", "Inter", system-ui, sans-serif'
                     : theme === 'papyrus'
-                        ? '"Darker Grotesque", "Inter", system-ui, sans-serif'
+                        ? '"Geist", "Inter", system-ui, sans-serif'
                         : 'Inter, system-ui, sans-serif'
             };
 
@@ -90,7 +90,7 @@
                     ...baseConfig,
                     theme: 'base',
                     themeVariables: {
-                        background: '#bca784',
+                        background: '#f6ebcf',
                         primaryColor: '#efe1c4',
                         primaryTextColor: '#3c2c1d',
                         primaryBorderColor: '#9b7448',
