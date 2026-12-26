@@ -24,11 +24,12 @@ type ctxEntry struct {
 }
 
 type structurer struct {
-	fc      *fctx
-	plan    *regionPlan
-	rs      uint32
-	ctx     []ctxEntry
-	kernels map[*ir.Block]*arrayKernel
+	fc          *fctx
+	plan        *regionPlan
+	rs          uint32
+	ctx         []ctxEntry
+	dispatchIdx int
+	kernels     map[*ir.Block]*arrayKernel
 }
 
 // emitFunc emits the code of fc.f. fixed lists blocks that start their own
@@ -36,7 +37,7 @@ type structurer struct {
 func emitFunc(fc *fctx, fixed []*ir.Block) error {
 	f := fc.f
 	a := &fc.a
-	s := &structurer{fc: fc, plan: planRegions(f, fixed)}
+	s := &structurer{fc: fc, plan: planRegions(f, fixed), dispatchIdx: -1}
 	p := s.plan
 	if len(p.entries) == 1 {
 		if fc.g.o.ArrayLoops && fc.g.o.Profile == ir.ProfileRelease && !fc.hasFuel && !f.Resumable && len(f.Blocks) >= 3 && len(fc.decls)+int(fc.nParams) < maxLocals-96 {
@@ -74,16 +75,26 @@ func emitFunc(fc *fctx, fixed []*ir.Block) error {
 }
 
 func (s *structurer) push(kind ctxKind, b *ir.Block) {
+	if kind == ctxDispatch {
+		s.dispatchIdx = len(s.ctx)
+	}
 	s.ctx = append(s.ctx, ctxEntry{kind: kind, b: b})
 }
 
 func (s *structurer) end() {
 	s.fc.a.End()
-	s.ctx = s.ctx[:len(s.ctx)-1]
+	last := len(s.ctx) - 1
+	if last == s.dispatchIdx {
+		s.dispatchIdx = -1
+	}
+	s.ctx = s.ctx[:last]
 }
 
 // depth returns the branch depth of the innermost matching construct.
 func (s *structurer) depth(kind ctxKind, b *ir.Block) uint32 {
+	if kind == ctxDispatch && s.dispatchIdx >= 0 {
+		return uint32(len(s.ctx) - 1 - s.dispatchIdx)
+	}
 	for i := len(s.ctx) - 1; i >= 0; i-- {
 		if s.ctx[i].kind == kind && s.ctx[i].b == b {
 			return uint32(len(s.ctx) - 1 - i)

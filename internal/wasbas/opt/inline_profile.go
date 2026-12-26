@@ -45,7 +45,7 @@ func (in *inliner) specializeParameters(pc *passCtx) bool {
 		if len(calls) == 0 {
 			continue
 		}
-		var uses analysis.UseMap
+		var uses *analysis.UseTable
 		b := f.Entry()
 		// Dropping an argument leaves all earlier indices valid.
 		for i := len(b.Params) - 1; i >= 0; i-- {
@@ -65,10 +65,10 @@ func (in *inliner) specializeParameters(pc *passCtx) bool {
 				changed = true
 			case a.Op == ir.OpI2F && pc.o.Range && exactIntegerSites(pc, calls, i):
 				if uses == nil {
-					uses = analysis.Uses(f)
+					uses = analysis.NewUseTable(f)
 				}
-				if onlyIntConversions(uses[p]) {
-					specializeInteger(f, calls, i, uses[p])
+				if onlyIntConversions(uses.Of(p)) {
+					specializeInteger(f, calls, i, uses.Of(p))
 					changed = true
 				}
 			}

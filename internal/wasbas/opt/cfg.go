@@ -52,32 +52,63 @@ func foldSameEdges(f *ir.Func) bool {
 	return changed
 }
 
-// threadEmpty redirects every edge into one empty jump-only block to that block's target.
+// threadEmpty redirects every edge into empty jump-only blocks to their final target in one pass.
 // The jump args dominate the empty block and therefore every predecessor's end.
 func threadEmpty(f *ir.Func) bool {
+	nb := f.NextBlockID()
+	empty := make([]bool, nb)
+	var emptyExtra map[*ir.Block]bool
+	hasAny := false
 	for _, b := range f.Blocks[1:] {
 		if len(b.Params) != 0 || len(b.Values) != 0 || b.Term.Kind != ir.TermJump {
 			continue
 		}
-		to := b.Term.Succs[0]
-		if to.To == b {
+		if b.Term.Succs[0].To == b {
 			continue
 		}
-		moved := false
-		for _, p := range f.Blocks {
-			for i := range p.Term.Succs {
-				e := &p.Term.Succs[i]
-				if e.To == b {
-					e.To, e.Args = to.To, append([]*ir.Value(nil), to.Args...)
-					moved = true
-				}
+		if uint(b.ID) < uint(nb) {
+			empty[b.ID] = true
+		} else {
+			if emptyExtra == nil {
+				emptyExtra = map[*ir.Block]bool{}
+			}
+			emptyExtra[b] = true
+		}
+		hasAny = true
+	}
+	if !hasAny {
+		return false
+	}
+	isEmpty := func(b *ir.Block) bool {
+		if uint(b.ID) < uint(nb) {
+			return empty[b.ID]
+		}
+		return emptyExtra != nil && emptyExtra[b]
+	}
+	resolve := func(b *ir.Block) (ir.Edge, bool) {
+		if !isEmpty(b) {
+			return ir.Edge{}, false
+		}
+		cur := b.Term.Succs[0]
+		for steps := 0; steps < len(f.Blocks) && isEmpty(cur.To); steps++ {
+			if cur.To == b {
+				return ir.Edge{}, false
+			}
+			cur = cur.To.Term.Succs[0]
+		}
+		return cur, cur.To != b
+	}
+	changed := false
+	for _, p := range f.Blocks {
+		for i := range p.Term.Succs {
+			e := &p.Term.Succs[i]
+			if to, ok := resolve(e.To); ok {
+				e.To, e.Args = to.To, append([]*ir.Value(nil), to.Args...)
+				changed = true
 			}
 		}
-		if moved {
-			return true
-		}
 	}
-	return false
+	return changed
 }
 
 // threadConstBranch redirects edges that pass an i32 constant for the condition param of an
@@ -86,9 +117,15 @@ func threadEmpty(f *ir.Func) bool {
 // dominance intact.
 func threadConstBranch(f *ir.Func) bool {
 	var dom *ir.DomTree
-	var uses analysis.UseMap
+	var uses *analysis.UseTable
+	var stale []bool
+	changed := false
+	nb := f.NextBlockID()
 	for _, b := range f.Blocks[1:] {
 		if len(b.Values) != 0 || len(b.Params) == 0 || (b.Term.Kind != ir.TermIf && b.Term.Kind != ir.TermSwitch) {
+			continue
+		}
+		if stale != nil && uint(b.ID) < uint(nb) && stale[b.ID] {
 			continue
 		}
 		cond := b.Term.Cond
@@ -113,11 +150,11 @@ func threadConstBranch(f *ir.Func) bool {
 			continue
 		}
 		if uses == nil {
-			uses = analysis.Uses(f)
+			uses = analysis.NewUseTable(f)
 		}
 		escaped := false
 		for _, prm := range b.Params {
-			for _, u := range uses[prm] {
+			for _, u := range uses.Of(prm) {
 				if u.Block != b {
 					escaped = true
 					break
@@ -130,7 +167,6 @@ func threadConstBranch(f *ir.Func) bool {
 		if escaped {
 			continue
 		}
-		moved := false
 		for _, p := range f.Blocks {
 			for i := range p.Term.Succs {
 				e := &p.Term.Succs[i]
@@ -168,43 +204,89 @@ func threadConstBranch(f *ir.Func) bool {
 					}
 				}
 				e.To, e.Args = target.To, newArgs
-				moved = true
+				if stale == nil {
+					stale = make([]bool, nb)
+				}
+				if uint(target.To.ID) < uint(nb) {
+					stale[target.To.ID] = true
+				}
+				changed = true
 			}
 		}
-		if moved {
-			return true
-		}
 	}
-	return false
+	return changed
 }
 
-// mergeChain appends one block to its only predecessor when that predecessor jumps to it.
+// mergeChain appends blocks to their only predecessor when that predecessor jumps to them,
+// batching all merges and parameter replacements into a single pass.
 func mergeChain(f *ir.Func) bool {
 	entry := f.Entry()
-	for _, p := range f.Blocks {
-		if p.Term.Kind != ir.TermJump {
-			continue
+	nb := f.NextBlockID()
+	merged := make([]bool, nb)
+	var mergedExtra map[*ir.Block]bool
+	isMerged := func(b *ir.Block) bool {
+		if uint(b.ID) < uint(nb) {
+			return merged[b.ID]
 		}
-		e := p.Term.Succs[0]
-		b := e.To
-		if b == p || b == entry || len(b.Preds) != 1 {
-			continue
-		}
-		for i, prm := range b.Params {
-			f.ReplaceUses(prm, e.Args[i])
-		}
-		b.Params = nil
-		for _, v := range b.Values {
-			v.Block = p
-		}
-		p.Values = append(p.Values, b.Values...)
-		b.Values = nil
-		t := b.Term
-		b.SetUnreachable()
-		setTerm(p, t)
-		return true
+		return mergedExtra != nil && mergedExtra[b]
 	}
-	return false
+	setMerged := func(b *ir.Block) {
+		if uint(b.ID) < uint(nb) {
+			merged[b.ID] = true
+			return
+		}
+		if mergedExtra == nil {
+			mergedExtra = map[*ir.Block]bool{}
+		}
+		mergedExtra[b] = true
+	}
+	var repl map[*ir.Value]*ir.Value
+	resolve := func(v *ir.Value) *ir.Value {
+		if repl == nil {
+			return v
+		}
+		for {
+			r, ok := repl[v]
+			if !ok {
+				return v
+			}
+			v = r
+		}
+	}
+	changed := false
+	for _, p := range f.Blocks {
+		if isMerged(p) {
+			continue
+		}
+		for p.Term.Kind == ir.TermJump {
+			e := p.Term.Succs[0]
+			b := e.To
+			if b == p || b == entry || len(b.Preds) != 1 || isMerged(b) {
+				break
+			}
+			if len(b.Params) > 0 && repl == nil {
+				repl = map[*ir.Value]*ir.Value{}
+			}
+			for i, prm := range b.Params {
+				repl[prm] = resolve(e.Args[i])
+			}
+			b.Params = nil
+			for _, v := range b.Values {
+				v.Block = p
+			}
+			p.Values = append(p.Values, b.Values...)
+			b.Values = nil
+			t := b.Term
+			b.SetUnreachable()
+			setTerm(p, t)
+			setMerged(b)
+			changed = true
+		}
+	}
+	if len(repl) > 0 {
+		mapOperands(f, resolve)
+	}
+	return changed
 }
 
 // setTerm gives b a copy of terminator t through the builder, which keeps Preds current.

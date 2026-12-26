@@ -153,7 +153,7 @@ const (
 // CheckSource = CheckProject(project.Single(path, text)) with opts overriding
 // the manifest options.
 func CheckSource(path, text string, opts Options) *Result {
-	return checkProject(context.Background(), project.Single(path, text), &opts)
+	return checkProject(context.Background(), project.Single(path, text), &opts, true)
 }
 
 // CheckProject checks the project limits (WB5003-WB5005) and wasbas.json
@@ -161,7 +161,7 @@ func CheckSource(path, text string, opts Options) *Result {
 // checks it with the manifest options. Limit errors stop before parsing. The
 // result is never nil, and its Diags include the parse diagnostics.
 func CheckProject(p *project.Project) *Result {
-	return checkProject(context.Background(), p, nil)
+	return checkProject(context.Background(), p, nil, true)
 }
 
 // CheckProjectContext is CheckProject with cooperative cancellation: the checker
@@ -169,10 +169,16 @@ func CheckProject(p *project.Project) *Result {
 // procedure body. Once ctx has ended it stops, and the result's Diags hold WB5006
 // (limit = the time the check ran; the compiler reports its own deadline instead).
 func CheckProjectContext(ctx context.Context, p *project.Project) *Result {
-	return checkProject(ctx, p, nil)
+	return checkProject(ctx, p, nil, true)
 }
 
-func checkProject(ctx context.Context, p *project.Project, override *Options) *Result {
+// CheckProjectNoIndex is CheckProjectContext without building the editor symbol Index.
+// Callers that only compile IR or Wasm (not LSP or Check responses) skip sorting references.
+func CheckProjectNoIndex(ctx context.Context, p *project.Project) *Result {
+	return checkProject(ctx, p, nil, false)
+}
+
+func checkProject(ctx context.Context, p *project.Project, override *Options, withIndex bool) *Result {
 	if p == nil {
 		p = &project.Project{}
 	}
@@ -193,7 +199,7 @@ func checkProject(ctx context.Context, p *project.Project, override *Options) *R
 	if !stop && ctx.Err() == nil {
 		files, ds = parseEntry(fs, p, ds)
 	}
-	res := check(ctx, start, fs, files, opts)
+	res := check(ctx, start, fs, files, opts, withIndex)
 	res.Diags = append(ds, res.Diags...)
 	diag.Sort(res.Diags)
 	return res
@@ -329,13 +335,13 @@ func longLine(f *source.File) (diag.Diagnostic, bool) {
 // (the other files) with opts as the base options; Option statements in the
 // entry file override them.
 func Check(fs *source.FileSet, files []*ast.File, opts Options) *Result {
-	return check(context.Background(), time.Now(), fs, files, opts)
+	return check(context.Background(), time.Now(), fs, files, opts, true)
 }
 
 // check is Check under ctx; a check that stopped early reports WB5006. The
 // prelude files it parsed follow the user files in Result.Files (file-set
 // order).
-func check(ctx context.Context, start time.Time, fs *source.FileSet, files []*ast.File, opts Options) *Result {
+func check(ctx context.Context, start time.Time, fs *source.FileSet, files []*ast.File, opts Options, withIndex bool) *Result {
 	c := newChecker(opts)
 	c.ctx = ctx
 	c.fs = fs
@@ -347,7 +353,11 @@ func check(ctx context.Context, start time.Time, fs *source.FileSet, files []*as
 		c.diags = append(c.diags, cancelDiag(start))
 	}
 	diag.Sort(c.diags)
-	return &Result{FileSet: fs, Files: c.withPrelude(files), Info: c.info, Program: c.prog, Index: buildIndex(c), Diags: c.diags}
+	var ix *Index
+	if withIndex {
+		ix = buildIndex(c)
+	}
+	return &Result{FileSet: fs, Files: c.withPrelude(files), Info: c.info, Program: c.prog, Index: ix, Diags: c.diags}
 }
 
 // cancelled reports whether the check context has ended, and remembers it.

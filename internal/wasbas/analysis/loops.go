@@ -24,7 +24,7 @@ func (l *Loop) Contains(b *ir.Block) bool {
 	if l == nil || l.forest == nil {
 		return false
 	}
-	for x := l.forest.inner[b]; x != nil; x = x.Parent {
+	for x := l.forest.Innermost(b); x != nil; x = x.Parent {
 		if x == l {
 			return true
 		}
@@ -50,46 +50,97 @@ type Forest struct {
 	Dom         *ir.DomTree // the dominator tree the forest was built from
 	Irreducible bool        // a retreating edge enters a block that does not dominate its source
 
-	// inner is the innermost loop of every loop block; preds lists the predecessors of every
-	// reachable block from the terminators, one entry per edge.
-	inner map[*ir.Block]*Loop
-	preds map[*ir.Block][]*ir.Block
+	// inner is the innermost loop of every loop block, indexed by Block.ID; preds lists the
+	// predecessors of every reachable block from the terminators, one entry per edge.
+	inner      []*Loop
+	innerExtra map[*ir.Block]*Loop
+	preds      [][]*ir.Block
+	predsExtra map[*ir.Block][]*ir.Block
+}
+
+func (fo *Forest) getInner(b *ir.Block) *Loop {
+	if b != nil && uint(b.ID) < uint(len(fo.inner)) {
+		return fo.inner[b.ID]
+	}
+	if fo.innerExtra != nil {
+		return fo.innerExtra[b]
+	}
+	return nil
+}
+
+func (fo *Forest) setInner(b *ir.Block, l *Loop) {
+	if uint(b.ID) < uint(len(fo.inner)) {
+		fo.inner[b.ID] = l
+		return
+	}
+	if fo.innerExtra == nil {
+		fo.innerExtra = map[*ir.Block]*Loop{}
+	}
+	fo.innerExtra[b] = l
+}
+
+func (fo *Forest) predsOf(b *ir.Block) []*ir.Block {
+	if b != nil && uint(b.ID) < uint(len(fo.preds)) {
+		return fo.preds[b.ID]
+	}
+	if fo.predsExtra != nil {
+		return fo.predsExtra[b]
+	}
+	return nil
 }
 
 // Loops builds the forest from the current terminators.
 func Loops(f *ir.Func) *Forest {
 	dom := f.Dominators()
 	rpo := dom.ReversePostorder()
-	fo := &Forest{Dom: dom, inner: map[*ir.Block]*Loop{}, preds: termPreds(rpo)}
+	nb := f.NextBlockID()
+	preds, predsExtra := termPredsTable(rpo, nb)
+	fo := &Forest{Dom: dom, inner: make([]*Loop, nb), preds: preds, predsExtra: predsExtra}
 	if len(rpo) == 0 {
 		return fo
 	}
-	pos := make(map[*ir.Block]int, len(f.Blocks))
+	pos := make([]int, nb)
+	var posExtra map[*ir.Block]int
 	for i, b := range f.Blocks {
-		pos[b] = i
+		if uint(b.ID) < uint(nb) {
+			pos[b.ID] = i
+		} else {
+			if posExtra == nil {
+				posExtra = map[*ir.Block]int{}
+			}
+			posExtra[b] = i
+		}
 	}
-	latches := map[*ir.Block][]*ir.Block{}
+	posOf := func(b *ir.Block) int {
+		if uint(b.ID) < uint(nb) {
+			return pos[b.ID]
+		}
+		return posExtra[b]
+	}
+	var latches [][]*ir.Block
 	var headers []*ir.Block
 	for _, b := range rpo {
-		for _, s := range fo.preds[b] {
-			if fo.Dom.Dominates(b, s) && !slices.Contains(latches[b], s) {
-				latches[b] = append(latches[b], s)
+		var ls []*ir.Block
+		for _, s := range fo.predsOf(b) {
+			if fo.Dom.Dominates(b, s) && !slices.Contains(ls, s) {
+				ls = append(ls, s)
 			}
 		}
-		if len(latches[b]) > 0 {
+		if len(ls) > 0 {
+			latches = append(latches, ls)
 			headers = append(headers, b)
 		}
 	}
 	// Inner loops first: an inner header is dominated by the outer one, so it comes later in RPO.
 	for i := len(headers) - 1; i >= 0; i-- {
 		h := headers[i]
-		l := &Loop{Header: h, Latches: latches[h], forest: fo}
-		slices.SortFunc(l.Latches, func(a, b *ir.Block) int { return pos[a] - pos[b] })
-		fo.inner[h] = l
+		l := &Loop{Header: h, Latches: latches[i], forest: fo}
+		slices.SortFunc(l.Latches, func(a, b *ir.Block) int { return posOf(a) - posOf(b) })
+		fo.setInner(h, l)
 		fo.claim(l)
 	}
 	for _, h := range headers {
-		l := fo.inner[h]
+		l := fo.getInner(h)
 		fo.Loops = append(fo.Loops, l)
 		if l.Parent == nil {
 			l.Depth = 1
@@ -99,7 +150,7 @@ func Loops(f *ir.Func) *Forest {
 		l.Parent.Children = append(l.Parent.Children, l)
 	}
 	for _, b := range rpo {
-		for l := fo.inner[b]; l != nil; l = l.Parent {
+		for l := fo.getInner(b); l != nil; l = l.Parent {
 			l.Blocks = append(l.Blocks, b)
 		}
 	}
@@ -127,10 +178,10 @@ func (fo *Forest) claim(l *Loop) {
 		if b == l.Header {
 			continue
 		}
-		top := fo.inner[b]
+		top := fo.getInner(b)
 		if top == nil {
-			fo.inner[b] = l
-			work = append(work, fo.preds[b]...)
+			fo.setInner(b, l)
+			work = append(work, fo.predsOf(b)...)
 			continue
 		}
 		for top.Parent != nil {
@@ -138,7 +189,7 @@ func (fo *Forest) claim(l *Loop) {
 		}
 		if top != l {
 			top.Parent = l
-			work = append(work, fo.preds[top.Header]...)
+			work = append(work, fo.predsOf(top.Header)...)
 		}
 	}
 }
@@ -148,7 +199,45 @@ func (fo *Forest) Innermost(b *ir.Block) *Loop {
 	if fo == nil {
 		return nil
 	}
-	return fo.inner[b]
+	return fo.getInner(b)
+}
+
+// termPredsTable lists the predecessors of the blocks reached from rpo, packed into one
+// contiguous backing slice indexed by Block.ID.
+func termPredsTable(rpo []*ir.Block, nb int) ([][]*ir.Block, map[*ir.Block][]*ir.Block) {
+	counts := make([]int, nb)
+	total := 0
+	for _, b := range rpo {
+		for _, e := range b.Term.Succs {
+			if uint(e.To.ID) < uint(nb) {
+				counts[e.To.ID]++
+				total++
+			}
+		}
+	}
+	data := make([]*ir.Block, total)
+	preds := make([][]*ir.Block, nb)
+	off := 0
+	for i, c := range counts {
+		if c > 0 {
+			preds[i] = data[off : off : off+c]
+			off += c
+		}
+	}
+	var extra map[*ir.Block][]*ir.Block
+	for _, b := range rpo {
+		for _, e := range b.Term.Succs {
+			if uint(e.To.ID) < uint(nb) {
+				preds[e.To.ID] = append(preds[e.To.ID], b)
+				continue
+			}
+			if extra == nil {
+				extra = map[*ir.Block][]*ir.Block{}
+			}
+			extra[e.To] = append(extra[e.To], b)
+		}
+	}
+	return preds, extra
 }
 
 // termPreds lists the predecessors of the blocks reached from rpo, taken from the terminators:
@@ -174,21 +263,40 @@ func irreducible(f *ir.Func, dom *ir.DomTree) bool {
 		i int
 	}
 	const onStack, done = 1, 2
-	state := make(map[*ir.Block]uint8, len(f.Blocks))
-	stack := []frame{{f.Blocks[0], 0}}
-	state[f.Blocks[0]] = onStack
+	nb := f.NextBlockID()
+	state := make([]uint8, nb)
+	var extra map[*ir.Block]uint8
+	getState := func(b *ir.Block) uint8 {
+		if uint(b.ID) < uint(nb) {
+			return state[b.ID]
+		}
+		return extra[b]
+	}
+	setState := func(b *ir.Block, s uint8) {
+		if uint(b.ID) < uint(nb) {
+			state[b.ID] = s
+			return
+		}
+		if extra == nil {
+			extra = map[*ir.Block]uint8{}
+		}
+		extra[b] = s
+	}
+	stack := make([]frame, 1, min(len(f.Blocks), 64))
+	stack[0] = frame{f.Blocks[0], 0}
+	setState(f.Blocks[0], onStack)
 	for len(stack) > 0 {
 		top := &stack[len(stack)-1]
 		if top.i == len(top.b.Term.Succs) {
-			state[top.b] = done
+			setState(top.b, done)
 			stack = stack[:len(stack)-1]
 			continue
 		}
 		from, to := top.b, top.b.Term.Succs[top.i].To
 		top.i++
-		switch state[to] {
+		switch getState(to) {
 		case 0:
-			state[to] = onStack
+			setState(to, onStack)
 			stack = append(stack, frame{to, 0})
 		case onStack:
 			if !dom.Dominates(to, from) {
@@ -203,14 +311,20 @@ func irreducible(f *ir.Func, dom *ir.DomTree) bool {
 // The entry block counts as a join point when it has a predecessor, because the function entry
 // reaches it too.
 func Frontiers(f *ir.Func, dom *ir.DomTree) map[*ir.Block][]*ir.Block {
-	rpo := f.RPO()
-	preds := termPreds(rpo)
+	rpo := dom.ReversePostorder()
+	preds, predsExtra := termPredsTable(rpo, f.NextBlockID())
+	predsOf := func(b *ir.Block) []*ir.Block {
+		if uint(b.ID) < uint(len(preds)) {
+			return preds[b.ID]
+		}
+		return predsExtra[b]
+	}
 	df := make(map[*ir.Block][]*ir.Block, len(rpo))
 	for _, b := range rpo {
 		df[b] = nil
 	}
 	for i, b := range rpo {
-		ps := preds[b]
+		ps := predsOf(b)
 		if len(ps) < 2 && (i != 0 || len(ps) == 0) {
 			continue
 		}

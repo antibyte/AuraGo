@@ -122,6 +122,7 @@ func (l *lowerer) fillFunc(f *ir.Func, build func(fs *fnState)) {
 	fs.sealed[entry] = true
 	fs.b = entry
 	build(fs)
+	fs.flushReplaced()
 	f.RemoveUnreachable()
 }
 

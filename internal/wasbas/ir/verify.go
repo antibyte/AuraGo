@@ -318,7 +318,10 @@ func (v *verifier) function(f *Func) {
 			v.failf("entry param %d does not match the function params", i)
 		}
 	}
-	states := map[int]int{}
+	var states []int
+	if f.Resumable {
+		states = make([]int, f.NumStates)
+	}
 	for i, b := range f.Blocks {
 		v.blk, v.blkPos = b, i
 		for _, e := range b.Term.Succs {
@@ -707,7 +710,9 @@ func (v *verifier) value(x *Value) {
 	case OpStmtMark:
 		v.want(x, 0)
 		v.result(x, Void)
-		v.check(x, x.AuxInt >= 0 && x.AuxInt < int64(len(m.Stmts)), fmt.Sprintf("stmt id %d out of range", x.AuxInt))
+		if x.AuxInt < 0 || x.AuxInt >= int64(len(m.Stmts)) {
+			v.failf("v%d %s: stmt id %d out of range", x.ID, x.Op, x.AuxInt)
+		}
 	case OpGlobalGet:
 		v.want(x, 0)
 		v.check(x, x.Global != nil && v.globals[x.Global], "global is not in the module")

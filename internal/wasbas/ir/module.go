@@ -94,6 +94,12 @@ type Func struct {
 	nextBlock int
 }
 
+// NextBlockID returns the upper bound on dense Block.ID values assigned in f.
+func (f *Func) NextBlockID() int { return f.nextBlock }
+
+// NextValueID returns the upper bound on dense Value.ID values assigned in f.
+func (f *Func) NextValueID() int { return f.nextValue }
+
 // Block is a basic block with parameters.
 type Block struct {
 	ID          int

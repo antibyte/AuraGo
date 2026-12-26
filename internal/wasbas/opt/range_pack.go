@@ -9,7 +9,7 @@ import (
 // the allocation directly, so no header, alias, call or public type changes.
 // Use definition-site ranges after the walk, never a fact from just one path.
 func (s *rangeState) packPrivateArrays() bool {
-	var uses analysis.UseMap
+	var uses *analysis.UseTable
 	changed := false
 	for _, b := range s.f.Blocks {
 		for _, data := range b.Values {
@@ -17,7 +17,7 @@ func (s *rangeState) packPrivateArrays() bool {
 				continue
 			}
 			if uses == nil {
-				uses = analysis.Uses(s.f)
+				uses = analysis.NewUseTable(s.f)
 			}
 			pack := s.storageWidth(data, uses)
 			if pack == ir.NarrowI32 {
@@ -25,7 +25,7 @@ func (s *rangeState) packPrivateArrays() bool {
 			}
 			h := s.pc.m.DataTypePacked(ir.I32, pack)
 			data.Heap, data.Type = h, ir.Ref(h)
-			for _, use := range uses[data] {
+			for _, use := range uses.Of(data) {
 				use.User.Heap = h
 			}
 			changed = true
@@ -57,9 +57,9 @@ func (s *rangeState) mayPack() bool {
 	return false
 }
 
-func (s *rangeState) storageWidth(data *ir.Value, uses analysis.UseMap) ir.NarrowKind {
+func (s *rangeState) storageWidth(data *ir.Value, uses *analysis.UseTable) ir.NarrowKind {
 	span, _ := s.iv(data.Args[1])
-	for _, u := range uses[data] {
+	for _, u := range uses.Of(data) {
 		if u.Kind != analysis.UseArg || u.Index != 0 {
 			return ir.NarrowI32
 		}
@@ -67,7 +67,7 @@ func (s *rangeState) storageWidth(data *ir.Value, uses analysis.UseMap) ir.Narro
 		case ir.OpDataLen:
 		case ir.OpDataGet:
 			// Keep direct copies eligible for same-type array.copy.
-			for _, dst := range uses[v] {
+			for _, dst := range uses.Of(v) {
 				if dst.Kind == analysis.UseArg && dst.User.Op == ir.OpDataSet && dst.Index == 2 {
 					return ir.NarrowI32
 				}

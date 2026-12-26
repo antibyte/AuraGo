@@ -369,6 +369,7 @@ func (l *lowerer) lowerProc(p *sema.Proc, f *ir.Func) {
 	fs.seal(fs.exit)
 	fs.b = fs.exit
 	fs.exit.SetReturn(fs.results()...)
+	fs.flushReplaced()
 	fs.excEnd()
 	f.RemoveUnreachable()
 	if fs.inTask() {

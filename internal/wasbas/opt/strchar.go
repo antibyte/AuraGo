@@ -38,7 +38,7 @@ func strChar(pc *passCtx, f *ir.Func) bool {
 	if cand == nil {
 		return false
 	}
-	u := analysis.Uses(f)
+	u := analysis.NewUseTable(f)
 	s := &strCharState{m: pc.m, u: u, cand: cand}
 	for again := true; again; {
 		again = false
@@ -63,7 +63,7 @@ func strChar(pc *passCtx, f *ir.Func) bool {
 	codeOr := rtlib.Require(pc.m, "rt_str_code_or")
 	done := map[*ir.Value]bool{}
 	for _, c := range live {
-		for _, x := range u[c] {
+		for _, x := range u.Of(c) {
 			if y := x.User; !done[y] {
 				done[y] = true
 				s.rewrite(y)
@@ -78,7 +78,7 @@ func strChar(pc *passCtx, f *ir.Func) bool {
 
 type strCharState struct {
 	m    *ir.Module
-	u    analysis.UseMap
+	u    *analysis.UseTable
 	cand map[*ir.Value]bool
 }
 
@@ -92,7 +92,7 @@ func (s *strCharState) ok(v *ir.Value) bool { return s.cand[v] || s.small(v) }
 
 // usesOK checks every use of candidate c.
 func (s *strCharState) usesOK(c *ir.Value) bool {
-	for _, x := range s.u[c] {
+	for _, x := range s.u.Of(c) {
 		y := x.User
 		if x.Kind != analysis.UseArg {
 			return false
@@ -116,7 +116,7 @@ func (s *strCharState) usesOK(c *ir.Value) bool {
 
 // cmpUsesOK requires that every use of the compare result r is op(r, 0) with a comparison op.
 func (s *strCharState) cmpUsesOK(r *ir.Value) bool {
-	for _, x := range s.u[r] {
+	for _, x := range s.u.Of(r) {
 		y := x.User
 		if x.Kind != analysis.UseArg || x.Index != 0 || len(y.Args) != 2 || y.Args[1].Op != ir.OpConstI32 || y.Args[1].AuxInt != 0 {
 			return false
@@ -165,7 +165,7 @@ func (s *strCharState) rewrite(y *ir.Value) {
 		y.Op, y.Func, y.Args = ir.OpEq, nil, []*ir.Value{a, b}
 	default: // $rt_str_cmp
 		a, b := s.code(y, y.Args[0]), s.code(y, y.Args[1])
-		for _, x := range s.u[y] {
+		for _, x := range s.u.Of(y) {
 			x.User.Args = []*ir.Value{a, b}
 		}
 		filterValues(y.Block, func(v *ir.Value) bool { return v != y })

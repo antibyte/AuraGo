@@ -514,6 +514,7 @@ func (l *lowerer) lowerParBody(k *sema.ParKind) {
 	fs.seal(fs.exit)
 	fs.b = fs.exit
 	fs.exit.SetReturn()
+	fs.flushReplaced()
 	fs.excEnd()
 	f.RemoveUnreachable()
 }

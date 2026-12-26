@@ -3,6 +3,7 @@ package resume
 import (
 	"fmt"
 
+	"aurago/internal/wasbas/analysis"
 	"aurago/internal/wasbas/host"
 	"aurago/internal/wasbas/ir"
 )
@@ -40,6 +41,7 @@ type rewriter struct {
 // normalizeTuples gives every tuple call one extract per element right after
 // the call, redirects all other extracts to them and deletes the old ones.
 func normalizeTuples(f *ir.Func) {
+	var uses *analysis.UseTable
 	dead := map[*ir.Value]bool{}
 	for _, b := range f.Blocks {
 		for j := 0; j < len(b.Values); j++ {
@@ -47,22 +49,26 @@ func normalizeTuples(f *ir.Func) {
 			if v.Op != ir.OpCall || v.Type.Kind != ir.KTuple {
 				continue
 			}
+			if uses == nil {
+				uses = analysis.NewUseTable(f)
+			}
 			ext := make([]*ir.Value, len(v.Type.Elems))
 			for i, t := range v.Type.Elems {
 				e := b.InsertValue(j+1+i, ir.OpExtract, t, v)
 				e.AuxInt = int64(i)
 				ext[i] = e
 			}
-			for _, b2 := range f.Blocks {
-				for _, x := range b2.Values {
-					if x.Op == ir.OpExtract && x.Args[0] == v && x != ext[x.AuxInt] {
-						f.ReplaceUses(x, ext[x.AuxInt])
-						dead[x] = true
-					}
+			for _, u := range uses.Of(v) {
+				if u.Kind == analysis.UseArg && u.User.Op == ir.OpExtract && !dead[u.User] && u.User != ext[u.User.AuxInt] {
+					uses.Replace(u.User, ext[u.User.AuxInt])
+					dead[u.User] = true
 				}
 			}
 			j += len(ext)
 		}
+	}
+	if len(dead) == 0 {
+		return
 	}
 	for _, b := range f.Blocks {
 		kept := b.Values[:0]
@@ -159,9 +165,38 @@ func rewriteFunc(m *ir.Module, f *ir.Func, ms []bool, loops bool) error {
 	}
 	r.layout = layoutFrame(lives)
 	r.frame = m.FrameType(frameName(m, f), r.layout.fields())
+	var skipCallBlock map[*ir.Block]uint8
 	for k, rp := range r.rps {
-		if err := r.split(k, rp); err != nil {
+		if err := r.split(k, rp, &skipCallBlock); err != nil {
 			return err
+		}
+	}
+	if len(r.repl) > 0 {
+		for _, b := range f.Blocks {
+			for _, v := range b.Values {
+				for i, a := range v.Args {
+					v.Args[i] = r.resolve(a)
+				}
+			}
+			skip := uint8(0)
+			if skipCallBlock != nil {
+				skip = skipCallBlock[b]
+			}
+			if b.Term.Cond != nil && skip != 2 {
+				b.Term.Cond = r.resolve(b.Term.Cond)
+			}
+			for i, a := range b.Term.Args {
+				b.Term.Args[i] = r.resolve(a)
+			}
+			for si := range b.Term.Succs {
+				if skip == 1 && si == 1 {
+					continue
+				}
+				e := &b.Term.Succs[si]
+				for i, a := range e.Args {
+					e.Args[i] = r.resolve(a)
+				}
+			}
 		}
 	}
 	var rt *routing
@@ -182,7 +217,7 @@ func rewriteFunc(m *ir.Module, f *ir.Func, ms []bool, loops bool) error {
 }
 
 // split is phase A for resume point k: it cuts the block after the call.
-func (r *rewriter) split(k int, rp *resumePoint) error {
+func (r *rewriter) split(k int, rp *resumePoint, skipCallBlock *map[*ir.Block]uint8) error {
 	f, v := r.f, rp.call
 	b := v.Block
 	i := indexOf(b, v)
@@ -197,7 +232,6 @@ func (r *rewriter) split(k int, rp *resumePoint) error {
 	rp.join = f.NewBlock()
 	for _, x := range rp.results {
 		p := rp.join.AddParam(x.Type)
-		f.ReplaceUses(x, p)
 		r.repl[x] = p
 		rp.params = append(rp.params, p)
 	}
@@ -206,6 +240,10 @@ func (r *rewriter) split(k int, rp *resumePoint) error {
 		rp.exit = f.NewBlock()
 		c := b.NewValue(ir.OpModeCheck, ir.I32)
 		c.AuxInt = ir.ModeUnwinding
+		if *skipCallBlock == nil {
+			*skipCallBlock = map[*ir.Block]uint8{}
+		}
+		(*skipCallBlock)[b] = 1
 		b.SetIf(c, ir.Edge{To: rp.exit}, ir.Edge{To: rp.join, Args: rp.results})
 		return nil
 	}
@@ -231,6 +269,10 @@ func (r *rewriter) split(k int, rp *resumePoint) error {
 	}
 	v.Type = ir.I32
 	rp.exit = f.NewBlock()
+	if *skipCallBlock == nil {
+		*skipCallBlock = map[*ir.Block]uint8{}
+	}
+	(*skipCallBlock)[b] = 2
 	b.SetIf(v, ir.Edge{To: rp.exit}, ir.Edge{To: next})
 	return nil
 }

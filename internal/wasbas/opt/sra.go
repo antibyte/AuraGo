@@ -43,7 +43,7 @@ type sraState struct {
 	blocks  []*ir.Block
 	pos     map[*ir.Block]int
 	preds   [][]int
-	uses    analysis.UseMap
+	uses    *analysis.UseTable
 	webs    []*sraWeb
 	web     map[*ir.Value]*sraWeb
 	slots   []*sraWeb
@@ -91,7 +91,7 @@ func sra(pc *passCtx, f *ir.Func) bool {
 	for i, b := range s.blocks {
 		s.pos[b] = i
 	}
-	s.uses = analysis.Uses(f)
+	s.uses = analysis.NewUseTable(f)
 	if !s.pick(s.findWebs()) {
 		return changed
 	}
@@ -243,7 +243,7 @@ func (s *sraState) local(w *sraWeb) bool {
 		default:
 			return false
 		}
-		for _, u := range s.uses[m] {
+		for _, u := range s.uses.Of(m) {
 			if !s.inWeb(w, u) {
 				return false
 			}

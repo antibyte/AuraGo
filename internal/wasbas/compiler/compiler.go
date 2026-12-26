@@ -244,7 +244,7 @@ func (s *stages) fail(d diag.Diagnostic) *stages {
 
 // runStages runs the IR stages in order and stops at the first stage that fails.
 func runStages(ctx context.Context, p *project.Project, level ir.Level, profile ir.Profile, o Options) *stages {
-	res := sema.CheckProjectContext(ctx, p)
+	res := sema.CheckProjectNoIndex(ctx, p)
 	if stopped(res.Diags) {
 		return &stages{fs: res.FileSet, diags: []diag.Diagnostic{deadlineDiag(ctx)}}
 	}

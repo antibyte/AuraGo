@@ -13,7 +13,8 @@ const maxLocals = 50000
 
 // fctx is the code generation state of one function.
 type fctx struct {
-	g       *gen
+	vectorized bool
+	g          *gen
 	f       *ir.Func
 	a       wasm.Asm
 	nParams uint32
@@ -97,6 +98,9 @@ func newFctx(g *gen, f *ir.Func) *fctx {
 			fc.local[p] = fc.newLocal(g.valType(p.Type))
 		}
 	}
+	if g.o.Peephole && g.o.Profile != ir.ProfileDebug {
+		fc.coalesceEdges(escapes)
+	}
 	free := map[string][]uint32{}
 	for _, b := range f.Blocks {
 		held := map[*ir.Value]bool{}
@@ -123,6 +127,7 @@ func newFctx(g *gen, f *ir.Func) *fctx {
 					}
 				}
 			case fc.uses[v] == 0 || fc.immediate(v) || fc.tree[v]:
+			case fc.local[v] != 0 || func() bool { _, ok := fc.local[v]; return ok }():
 			case !escapes[v]:
 				t := g.valType(v.Type)
 				key := t.String()
@@ -146,6 +151,94 @@ func newFctx(g *gen, f *ir.Func) *fctx {
 		fc.fuel = fc.newLocal(wasm.I32)
 	}
 	return fc
+}
+
+// coalesceEdges shares a block parameter's local with a block-local value passed to it
+// on a TermJump edge when the parameter is not read after the value's definition or in
+// any other argument of that edge, removing back-edge copy sequences.
+func (fc *fctx) coalesceEdges(escapes map[*ir.Value]bool) {
+	for _, b := range fc.f.Blocks {
+		if b.Term.Kind != ir.TermJump || len(b.Term.Succs) != 1 {
+			continue
+		}
+		e := b.Term.Succs[0]
+		to := e.To
+		if len(to.Params) == 0 || len(e.Args) == 0 {
+			continue
+		}
+		defPos := map[*ir.Value]int{}
+		lastInB := map[*ir.Value]int{}
+		var markRead func(x *ir.Value, pos int)
+		markRead = func(x *ir.Value, pos int) {
+			if prev, ok := lastInB[x]; !ok || pos > prev {
+				lastInB[x] = pos
+			}
+			if fc.tree[x] {
+				for _, a := range x.Args {
+					markRead(a, pos)
+				}
+			}
+		}
+		for j, v := range b.Values {
+			defPos[v] = j
+			if fc.tree[v] || fc.negCond[v] {
+				continue
+			}
+			for _, a := range v.Args {
+				markRead(a, j)
+			}
+		}
+		edgeReads := make([]map[*ir.Value]bool, len(e.Args))
+		edgeReadCount := map[*ir.Value]int{}
+		var collectArg func(k int, x *ir.Value)
+		collectArg = func(k int, x *ir.Value) {
+			if !edgeReads[k][x] {
+				if edgeReads[k] == nil {
+					edgeReads[k] = map[*ir.Value]bool{}
+				}
+				edgeReads[k][x] = true
+				edgeReadCount[x]++
+			}
+			if fc.tree[x] {
+				for _, a := range x.Args {
+					collectArg(k, a)
+				}
+			}
+		}
+		for k, a := range e.Args {
+			collectArg(k, a)
+		}
+		usedVal := map[*ir.Value]bool{}
+		for k, v := range e.Args {
+			if v.Block != b || v.Op == ir.OpParam || v.Type.Kind == ir.KVoid || v.Type.Kind == ir.KTuple {
+				continue
+			}
+			if fc.uses[v] == 0 || escapes[v] || fc.immediate(v) || fc.tree[v] || fc.negCond[v] || usedVal[v] {
+				continue
+			}
+			if _, assigned := fc.local[v]; assigned {
+				continue
+			}
+			p := to.Params[k]
+			pl, ok := fc.local[p]
+			if !ok {
+				continue
+			}
+			dp := defPos[v]
+			if lr, read := lastInB[p]; read && lr > dp {
+				continue
+			}
+			otherEdge := edgeReadCount[p]
+			if edgeReads[k][p] {
+				otherEdge--
+			}
+			if otherEdge > 0 {
+				continue
+			}
+			fc.local[v] = pl
+			usedVal[v] = true
+		}
+	}
 }
 
 func (fc *fctx) newLocal(t wasm.ValType) uint32 {

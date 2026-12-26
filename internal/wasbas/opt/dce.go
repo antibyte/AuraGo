@@ -18,15 +18,34 @@ func hasEffect(v *ir.Value) bool {
 // dce removes values and block params that no effect, branch condition or return depends on.
 // A param is live only if used; then the matching argument of every incoming edge is live.
 func dce(f *ir.Func) bool {
-	in := incoming(f)
+	in := incomingTable(f)
 	entry := f.Entry()
-	live := make(map[*ir.Value]bool)
+	nv := f.NextValueID()
+	live := make([]bool, nv)
+	var liveExtra map[*ir.Value]bool
+	isLive := func(v *ir.Value) bool {
+		if uint(v.ID) < uint(nv) {
+			return live[v.ID]
+		}
+		return liveExtra != nil && liveExtra[v]
+	}
 	var work []*ir.Value
 	mark := func(v *ir.Value) {
-		if !live[v] {
-			live[v] = true
-			work = append(work, v)
+		if uint(v.ID) < uint(nv) {
+			if live[v.ID] {
+				return
+			}
+			live[v.ID] = true
+		} else {
+			if liveExtra != nil && liveExtra[v] {
+				return
+			}
+			if liveExtra == nil {
+				liveExtra = map[*ir.Value]bool{}
+			}
+			liveExtra[v] = true
 		}
+		work = append(work, v)
 	}
 	for _, p := range entry.Params {
 		mark(p)
@@ -51,22 +70,22 @@ func dce(f *ir.Func) bool {
 			mark(a)
 		}
 		if v.Op == ir.OpParam && v.Block != entry {
-			for _, e := range in[v.Block] {
+			for _, e := range in.of(v.Block) {
 				mark(e.Args[v.AuxInt])
 			}
 		}
 	}
 	changed := false
 	for _, b := range f.Blocks {
-		if filterValues(b, func(v *ir.Value) bool { return live[v] }) {
+		if filterValues(b, isLive) {
 			changed = true
 		}
 		if b == entry {
 			continue
 		}
 		for k := len(b.Params) - 1; k >= 0; k-- {
-			if !live[b.Params[k]] {
-				removeParam(b, k, in[b])
+			if !isLive(b.Params[k]) {
+				removeParam(b, k, in.of(b))
 				changed = true
 			}
 		}

@@ -36,6 +36,9 @@ func b2i(c bool) int64 {
 func constFold(f *ir.Func) bool {
 	changed := false
 	for _, b := range f.RPO() {
+		if foldRemZero(b) {
+			changed = true
+		}
 		dropped := filterValues(b, func(v *ir.Value) bool {
 			if foldValue(v) {
 				changed = true
@@ -51,6 +54,59 @@ func constFold(f *ir.Func) bool {
 	}
 	if changed {
 		f.RemoveUnreachable()
+	}
+	return changed
+}
+
+// foldRemZero rewrites (x % +-2^k) == 0 / != 0 into (x & (2^k - 1)) == 0 / != 0.
+// Exact for all signed dividends (including negatives and MinInt) when d != 0 and d != MinInt.
+func foldRemZero(b *ir.Block) bool {
+	changed := false
+	for i := 0; i < len(b.Values); i++ {
+		v := b.Values[i]
+		if (v.Op != ir.OpEq && v.Op != ir.OpNe) || len(v.Args) != 2 || !v.Args[0].Type.IsInt() {
+			continue
+		}
+		var r *ir.Value
+		remIdx := -1
+		if v.Args[1].Op == (ir.OpConstI32) || v.Args[1].Op == (ir.OpConstI64) {
+			if v.Args[1].AuxInt == 0 && v.Args[0].Op == ir.OpRemS {
+				r, remIdx = v.Args[0], 0
+			}
+		}
+		if r == nil && (v.Args[0].Op == ir.OpConstI32 || v.Args[0].Op == ir.OpConstI64) {
+			if v.Args[0].AuxInt == 0 && v.Args[1].Op == ir.OpRemS {
+				r, remIdx = v.Args[1], 1
+			}
+		}
+		if r == nil || len(r.Args) != 2 || !isConst(r.Args[1]) {
+			continue
+		}
+		var d int64
+		var minD int64
+		if r.Type.Kind == ir.KI32 {
+			d = int64(int32(r.Args[1].AuxInt))
+			minD = math.MinInt32
+		} else {
+			d = r.Args[1].AuxInt
+			minD = math.MinInt64
+		}
+		if d == 0 || d == minD {
+			continue
+		}
+		mag := d
+		if mag < 0 {
+			mag = -mag
+		}
+		if mag <= 1 || mag&(mag-1) != 0 {
+			continue
+		}
+		mask := b.InsertValue(i, r.Args[1].Op, r.Type)
+		mask.AuxInt = mag - 1
+		masked := b.InsertValue(i+1, ir.OpAnd, r.Type, r.Args[0], mask)
+		v.Args[remIdx] = masked
+		i += 2
+		changed = true
 	}
 	return changed
 }

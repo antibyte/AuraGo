@@ -144,26 +144,56 @@ func (f *Func) RemoveUnreachable() {
 	if len(f.Blocks) == 0 {
 		return
 	}
-	seen := make(map[*Block]bool, len(f.Blocks))
-	stack := []*Block{f.Blocks[0]}
-	seen[f.Blocks[0]] = true
+	seen := make([]*Block, f.nextBlock)
+	var extra map[*Block]bool
+	visit := func(b *Block) bool {
+		if uint(b.ID) < uint(len(seen)) {
+			if seen[b.ID] == b {
+				return false
+			}
+			if seen[b.ID] == nil {
+				seen[b.ID] = b
+				return true
+			}
+		}
+		if extra[b] {
+			return false
+		}
+		if extra == nil {
+			extra = map[*Block]bool{}
+		}
+		extra[b] = true
+		return true
+	}
+	stack := make([]*Block, 1, min(len(f.Blocks), 64))
+	stack[0] = f.Blocks[0]
+	visit(f.Blocks[0])
+	reached := 1
 	for len(stack) > 0 {
 		b := stack[len(stack)-1]
 		stack = stack[:len(stack)-1]
 		for _, e := range b.Term.Succs {
-			if !seen[e.To] {
-				seen[e.To] = true
+			if visit(e.To) {
+				reached++
 				stack = append(stack, e.To)
 			}
 		}
 	}
-	kept := make([]*Block, 0, len(f.Blocks))
-	for _, b := range f.Blocks {
-		if seen[b] {
-			kept = append(kept, b)
+	if reached < len(f.Blocks) {
+		isSeen := func(b *Block) bool {
+			if uint(b.ID) < uint(len(seen)) && seen[b.ID] == b {
+				return true
+			}
+			return extra != nil && extra[b]
 		}
+		kept := make([]*Block, 0, reached)
+		for _, b := range f.Blocks {
+			if isSeen(b) {
+				kept = append(kept, b)
+			}
+		}
+		f.Blocks = kept
 	}
-	f.Blocks = kept
 	f.ComputePreds()
 }
 

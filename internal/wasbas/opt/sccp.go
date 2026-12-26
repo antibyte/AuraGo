@@ -37,12 +37,94 @@ type sccpEdge struct {
 
 // sccpSolver is one Wegman-Zadeck run over a function.
 type sccpSolver struct {
-	uses   analysis.UseMap
-	lat    map[*ir.Value]sccpLat
-	exec   map[*ir.Block]bool
-	edges  map[sccpEdge]bool
-	blocks []*ir.Block
-	vals   []*ir.Value
+	uses        *analysis.UseTable
+	lat         []sccpLat
+	latExtra    map[*ir.Value]sccpLat
+	exec        []bool
+	execExtra   map[*ir.Block]bool
+	edgeBase    []int
+	edgeBaseExt map[*ir.Block]int
+	edgeExec    []bool
+	edgeExtra   map[sccpEdge]bool
+	blocks      []*ir.Block
+	vals        []*ir.Value
+
+	scratchArgs [3]ir.Value
+	scratchPtrs [3]*ir.Value
+	scratchVal  ir.Value
+}
+
+func (s *sccpSolver) isExec(b *ir.Block) bool {
+	if uint(b.ID) < uint(len(s.exec)) {
+		return s.exec[b.ID]
+	}
+	return s.execExtra != nil && s.execExtra[b]
+}
+
+func (s *sccpSolver) setExec(b *ir.Block) {
+	if uint(b.ID) < uint(len(s.exec)) {
+		s.exec[b.ID] = true
+		return
+	}
+	if s.execExtra == nil {
+		s.execExtra = map[*ir.Block]bool{}
+	}
+	s.execExtra[b] = true
+}
+
+func (s *sccpSolver) getLat(v *ir.Value) sccpLat {
+	if uint(v.ID) < uint(len(s.lat)) {
+		return s.lat[v.ID]
+	}
+	if s.latExtra != nil {
+		return s.latExtra[v]
+	}
+	return sccpLat{}
+}
+
+func (s *sccpSolver) setLat(v *ir.Value, l sccpLat) {
+	if uint(v.ID) < uint(len(s.lat)) {
+		s.lat[v.ID] = l
+		return
+	}
+	if s.latExtra == nil {
+		s.latExtra = map[*ir.Value]sccpLat{}
+	}
+	s.latExtra[v] = l
+}
+
+func (s *sccpSolver) isEdgeExec(b *ir.Block, i int) bool {
+	if uint(b.ID) < uint(len(s.edgeBase)) {
+		if base := s.edgeBase[b.ID]; base >= 0 {
+			return s.edgeExec[base+i]
+		}
+	}
+	if s.edgeExtra != nil {
+		return s.edgeExtra[sccpEdge{from: b, succ: i}]
+	}
+	return false
+}
+
+func (s *sccpSolver) markEdgeExec(b *ir.Block, i int) bool {
+	if uint(b.ID) < uint(len(s.edgeBase)) {
+		if base := s.edgeBase[b.ID]; base >= 0 {
+			idx := base + i
+			if s.edgeExec[idx] {
+				return false
+			}
+			s.edgeExec[idx] = true
+			return true
+		}
+	}
+	k := sccpEdge{from: b, succ: i}
+	if s.edgeExtra != nil && s.edgeExtra[k] {
+		return false
+	}
+	if s.edgeExtra == nil {
+		s.edgeExtra = map[sccpEdge]bool{}
+	}
+	s.edgeExtra[k] = true
+	return true
 }
 
 // sccp is sparse conditional constant propagation (P5 Part 0 §5.2, change request C2-1):
@@ -57,24 +139,44 @@ type sccpSolver struct {
 // jump and removes the blocks that no executable edge reaches. Checks stay: their operands may
 // become constants, and constfold, next in the round, drops the ones that pass.
 func sccp(_ *passCtx, f *ir.Func) bool {
+	nb := f.NextBlockID()
+	edgeBase := make([]int, nb)
+	for i := range edgeBase {
+		edgeBase[i] = -1
+	}
+	var edgeBaseExt map[*ir.Block]int
+	totalEdges := 0
+	for _, b := range f.Blocks {
+		if uint(b.ID) < uint(nb) && edgeBase[b.ID] < 0 {
+			edgeBase[b.ID] = totalEdges
+		} else {
+			if edgeBaseExt == nil {
+				edgeBaseExt = map[*ir.Block]int{}
+			}
+			edgeBaseExt[b] = totalEdges
+		}
+		totalEdges += len(b.Term.Succs)
+	}
 	s := &sccpSolver{
-		uses:  analysis.Uses(f),
-		lat:   map[*ir.Value]sccpLat{},
-		exec:  map[*ir.Block]bool{},
-		edges: map[sccpEdge]bool{},
+		uses:        analysis.NewUseTable(f),
+		lat:         make([]sccpLat, f.NextValueID()),
+		exec:        make([]bool, nb),
+		edgeBase:    edgeBase,
+		edgeBaseExt: edgeBaseExt,
+		edgeExec:    make([]bool, totalEdges),
 	}
 	s.solve(f.Entry())
 	changed := false
 	// Params first: Replace writes into operand slots, and the in-place rewrite below drops the
 	// operands of the values it turns into constants.
 	for _, b := range f.Blocks {
-		if !s.exec[b] {
+		if !s.isExec(b) {
 			continue
 		}
 		at := 0
 		for _, p := range b.Params {
 			l := s.get(p)
-			if l.kind != sccpConst || len(s.uses[p]) == 0 {
+			if l.kind != sccpConst || len(s.uses.Of(p)) == 0 {
 				continue
 			}
 			c := b.InsertValue(at, l.op, p.Type)
@@ -85,7 +187,7 @@ func sccp(_ *passCtx, f *ir.Func) bool {
 		}
 	}
 	for _, b := range f.Blocks {
-		if !s.exec[b] {
+		if !s.isExec(b) {
 			continue
 		}
 		for _, v := range b.Values {
@@ -107,7 +209,7 @@ func sccp(_ *passCtx, f *ir.Func) bool {
 	}
 	n := len(f.Blocks)
 	for _, b := range f.Blocks {
-		if !s.exec[b] {
+		if !s.isExec(b) {
 			f.RemoveUnreachable()
 			break
 		}
@@ -118,9 +220,9 @@ func sccp(_ *passCtx, f *ir.Func) bool {
 // solve runs both worklists to the fixed point, starting from the entry block, whose params
 // (the function's arguments) are bottom.
 func (s *sccpSolver) solve(entry *ir.Block) {
-	s.exec[entry] = true
+	s.setExec(entry)
 	for _, p := range entry.Params {
-		s.lat[p] = sccpBot
+		s.setLat(p, sccpBot)
 	}
 	s.blocks = append(s.blocks, entry)
 	for len(s.blocks) > 0 || len(s.vals) > 0 {
@@ -135,7 +237,7 @@ func (s *sccpSolver) solve(entry *ir.Block) {
 		}
 		v := s.vals[len(s.vals)-1]
 		s.vals = s.vals[:len(s.vals)-1]
-		for _, u := range s.uses[v] {
+		for _, u := range s.uses.Of(v) {
 			s.use(v, u)
 		}
 	}
@@ -145,15 +247,15 @@ func (s *sccpSolver) solve(entry *ir.Block) {
 func (s *sccpSolver) use(v *ir.Value, u analysis.Use) {
 	switch u.Kind {
 	case analysis.UseArg:
-		if s.exec[u.Block] {
+		if s.isExec(u.Block) {
 			s.eval(u.User)
 		}
 	case analysis.UseCond:
-		if s.exec[u.Block] {
+		if s.isExec(u.Block) {
 			s.term(u.Block)
 		}
 	case analysis.UseEdge:
-		if s.edges[sccpEdge{from: u.Block, succ: u.Succ}] {
+		if s.isEdgeExec(u.Block, u.Succ) {
 			s.lower(u.Block.Term.Succs[u.Succ].To.Params[u.Index], s.get(v))
 		}
 	}
@@ -170,7 +272,7 @@ func (s *sccpSolver) eval(v *ir.Value) {
 func (s *sccpSolver) lower(v *ir.Value, x sccpLat) {
 	old := s.get(v)
 	if n := sccpMeet(old, x); n != old {
-		s.lat[v] = n
+		s.setLat(v, n)
 		s.vals = append(s.vals, v)
 	}
 }
@@ -180,7 +282,7 @@ func (s *sccpSolver) get(v *ir.Value) sccpLat {
 	if isConst(v) {
 		return sccpConstOf(v)
 	}
-	return s.lat[v]
+	return s.getLat(v)
 }
 
 // value is the transfer function of v.
@@ -206,18 +308,38 @@ func (s *sccpSolver) value(v *ir.Value) sccpLat {
 // condition, the integer identities) still apply. A constant scratch is that constant, a copy
 // of operand k is operand k's value, anything else is bottom.
 func (s *sccpSolver) fold(v *ir.Value) sccpLat {
-	args := make([]*ir.Value, len(v.Args))
-	for i, a := range v.Args {
-		switch l := s.get(a); l.kind {
-		case sccpTop:
-			return sccpLat{}
-		case sccpConst:
-			args[i] = &ir.Value{Op: l.op, Type: a.Type, AuxInt: l.i, AuxF: math.Float64frombits(l.f)}
-		default:
-			args[i] = &ir.Value{Op: ir.OpParam, Type: a.Type}
+	n := len(v.Args)
+	var args []*ir.Value
+	var x *ir.Value
+	if n <= len(s.scratchArgs) {
+		for i, a := range v.Args {
+			switch l := s.get(a); l.kind {
+			case sccpTop:
+				return sccpLat{}
+			case sccpConst:
+				s.scratchArgs[i] = ir.Value{Op: l.op, Type: a.Type, AuxInt: l.i, AuxF: math.Float64frombits(l.f)}
+			default:
+				s.scratchArgs[i] = ir.Value{Op: ir.OpParam, Type: a.Type}
+			}
+			s.scratchPtrs[i] = &s.scratchArgs[i]
 		}
+		args = s.scratchPtrs[:n]
+		s.scratchVal = ir.Value{Op: v.Op, Type: v.Type, AuxInt: v.AuxInt, AuxF: v.AuxF, Heap: v.Heap, Args: args}
+		x = &s.scratchVal
+	} else {
+		args = make([]*ir.Value, n)
+		for i, a := range v.Args {
+			switch l := s.get(a); l.kind {
+			case sccpTop:
+				return sccpLat{}
+			case sccpConst:
+				args[i] = &ir.Value{Op: l.op, Type: a.Type, AuxInt: l.i, AuxF: math.Float64frombits(l.f)}
+			default:
+				args[i] = &ir.Value{Op: ir.OpParam, Type: a.Type}
+			}
+		}
+		x = &ir.Value{Op: v.Op, Type: v.Type, AuxInt: v.AuxInt, AuxF: v.AuxF, Heap: v.Heap, Args: args}
 	}
-	x := &ir.Value{Op: v.Op, Type: v.Type, AuxInt: v.AuxInt, AuxF: v.AuxF, Heap: v.Heap, Args: args}
 	if !foldValue(x) {
 		return sccpBot
 	}
@@ -282,17 +404,15 @@ func (s *sccpSolver) term(b *ir.Block) {
 // markEdge makes successor i of b executable: the params of the target meet the edge args, and
 // a target reached for the first time is queued.
 func (s *sccpSolver) markEdge(b *ir.Block, i int) {
-	k := sccpEdge{from: b, succ: i}
-	if s.edges[k] {
+	if !s.markEdgeExec(b, i) {
 		return
 	}
-	s.edges[k] = true
 	e := b.Term.Succs[i]
 	for j, p := range e.To.Params {
 		s.lower(p, s.get(e.Args[j]))
 	}
-	if !s.exec[e.To] {
-		s.exec[e.To] = true
+	if !s.isExec(e.To) {
+		s.setExec(e.To)
 		s.blocks = append(s.blocks, e.To)
 	}
 }

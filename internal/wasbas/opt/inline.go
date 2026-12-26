@@ -60,7 +60,7 @@ func runInliner(pc *passCtx, late bool) bool {
 		in.budget = inlineDefaultBudget
 	}
 	changed := false
-	if late {
+	if late && in.specialize && in.profile != nil && len(in.profile.Hot) != 0 {
 		changed = in.specializeParameters(pc)
 	}
 	for _, scc := range in.calls.SCCs {
@@ -146,7 +146,7 @@ func (in *inliner) takes(f *ir.Func, v *ir.Value) (*inlineInfo, bool) {
 	if g == nil || g == f || g == in.m.Entry || g == in.m.QBFlush || g == in.m.ParRoot() || in.calls.Recursive[g] || len(g.Blocks) == 0 || inlineKeepRtlib(g) {
 		return nil, false
 	}
-	if in.late && (g.Kind != ir.FuncUser || !in.profile.Hot[g.Name] || f.Kind != ir.FuncMain && f.Kind != ir.FuncUser) {
+	if in.late && (f.Kind != ir.FuncUser && f.Kind != ir.FuncMain) {
 		return nil, false
 	}
 	x := in.measure(g)
@@ -155,7 +155,13 @@ func (in *inliner) takes(f *ir.Func, v *ir.Value) (*inlineInfo, bool) {
 		return nil, false
 	}
 	if in.late {
-		return x, in.hotSite(x, v)
+		if in.single > 0 && in.calls.Sites[g] == 1 && x.size <= in.single {
+			return x, true
+		}
+		if g.Kind == ir.FuncUser && in.profile != nil && in.profile.Hot[g.Name] {
+			return x, in.hotSite(x, v)
+		}
+		return nil, false
 	}
 	if x.size <= in.budget || (in.single > 0 && in.calls.Sites[g] == 1 && x.size <= in.single) {
 		return x, true

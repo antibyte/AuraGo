@@ -312,3 +312,57 @@ Print bodies(0).vx; bodies(1).vx
 		t.Fatalf("run = %s %q, want %s %q", got.Stop, got.Stdout, want.Stop, want.Stdout)
 	}
 }
+
+func TestLICMReassociateAdds(t *testing.T) {
+	m := newMod()
+	f := m.NewFunc("Reassoc", ir.FuncUser, []ir.Type{ir.I32, ir.I32, ir.I32}, []ir.Type{ir.I32})
+	b0, h, body, exit := f.Entry(), f.NewBlock(), f.NewBlock(), f.NewBlock()
+	n, a, b := b0.Params[0], b0.Params[1], b0.Params[2]
+	c0, c1 := ci(b0, ir.I32, 0), ci(b0, ir.I32, 1)
+	b0.SetJump(h, c0, c0)
+	i, acc := h.AddParam(ir.I32), h.AddParam(ir.I32)
+	h.SetIf(h.NewValue(ir.OpLt, ir.I32, i, n), ir.Edge{To: body}, ir.Edge{To: exit})
+	inner := body.NewValue(ir.OpAdd, ir.I32, i, a)
+	outer := body.NewValue(ir.OpAdd, ir.I32, inner, b)
+	body.SetJump(h, body.NewValue(ir.OpAdd, ir.I32, i, c1), body.NewValue(ir.OpAdd, ir.I32, acc, outer))
+	exit.SetReturn(acc)
+	verify(t, m)
+
+	o := BaseOptions()
+	o.LICM, o.DCE = true, true
+	if err := Run(m, o); err != nil {
+		t.Fatal(err)
+	}
+	verify(t, m)
+	fo := analysis.Loops(f)
+	if len(fo.Loops) != 1 {
+		t.Fatalf("want 1 loop:\n%s", ir.PrintFunc(m, f))
+	}
+	l := fo.Loops[0]
+	foundHoisted := false
+	for _, blk := range f.Blocks {
+		if l.Contains(blk) {
+			continue
+		}
+		for _, v := range blk.Values {
+			if v.Op == ir.OpAdd && ((v.Args[0] == a && v.Args[1] == b) || (v.Args[0] == b && v.Args[1] == a)) {
+				foundHoisted = true
+			}
+		}
+	}
+	if !foundHoisted {
+		t.Fatalf("expected (a + b) to be reassociated and hoisted out of the loop:\n%s", ir.PrintFunc(m, f))
+	}
+	inLoopAdds := 0
+	for _, blk := range l.Blocks {
+		for _, v := range blk.Values {
+			if v.Op == ir.OpAdd {
+				inLoopAdds++
+			}
+		}
+	}
+	// Expect only: i + 1, i + (a+b), acc + outer.
+	if inLoopAdds != 3 {
+		t.Fatalf("in-loop adds = %d, want 3:\n%s", inLoopAdds, ir.PrintFunc(m, f))
+	}
+}

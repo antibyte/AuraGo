@@ -32,6 +32,16 @@ func stateBlocks(f *ir.Func) ([]*ir.Block, error) {
 // continuation that a state block enters becomes a region entry.
 // It returns the body and the statement marks (relative offset, stmt id).
 func (g *gen) emitFunction(f *ir.Func) (wasm.FuncBody, [][2]int, error) {
+	body, marks, vec, err := g.emitFunctionInfo(f)
+	if vec {
+		g.vectorized = true
+	}
+	return body, marks, err
+}
+
+// emitFunctionInfo is safe to call concurrently across distinct functions:
+// it never mutates g and returns whether the emitted function used SIMD.
+func (g *gen) emitFunctionInfo(f *ir.Func) (wasm.FuncBody, [][2]int, bool, error) {
 	fc := newFctx(g, f)
 	// The fuel local is loaded before the region dispatch loop, so a rewind re-entry
 	// reads the refilled $wb_fuel before it jumps to its state.
@@ -40,13 +50,13 @@ func (g *gen) emitFunction(f *ir.Func) (wasm.FuncBody, [][2]int, error) {
 	if f.Resumable {
 		states, err := stateBlocks(f)
 		if err != nil {
-			return wasm.FuncBody{}, nil, err
+			return wasm.FuncBody{}, nil, false, err
 		}
 		fixed = states
 	}
 	if err := emitFunc(fc, fixed); err != nil {
-		return wasm.FuncBody{}, nil, err
+		return wasm.FuncBody{}, nil, false, err
 	}
 	body, err := fc.body()
-	return body, fc.marks, err
+	return body, fc.marks, fc.vectorized, err
 }

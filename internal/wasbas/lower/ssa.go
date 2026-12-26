@@ -29,6 +29,7 @@ type fnState struct {
 	defs       map[*ir.Block]map[any]*ir.Value
 	sealed     map[*ir.Block]bool
 	incomplete map[*ir.Block][]phiReq
+	replaced   map[*ir.Value]*ir.Value
 
 	ins      *ir.Block
 	insAt    int
@@ -118,9 +119,54 @@ func (fs *fnState) writeIn(b *ir.Block, key any, v *ir.Value) {
 	m[key] = v
 }
 
+func (fs *fnState) resolve(v *ir.Value) *ir.Value {
+	if fs.replaced == nil {
+		return v
+	}
+	r, ok := fs.replaced[v]
+	if !ok {
+		return v
+	}
+	root := r
+	for {
+		next, ok := fs.replaced[root]
+		if !ok {
+			break
+		}
+		root = next
+	}
+	fs.replaced[v] = root
+	return root
+}
+
+func (fs *fnState) flushReplaced() {
+	if len(fs.replaced) == 0 {
+		return
+	}
+	for _, b := range fs.f.Blocks {
+		for _, v := range b.Values {
+			for i, a := range v.Args {
+				v.Args[i] = fs.resolve(a)
+			}
+		}
+		if b.Term.Cond != nil {
+			b.Term.Cond = fs.resolve(b.Term.Cond)
+		}
+		for i, a := range b.Term.Args {
+			b.Term.Args[i] = fs.resolve(a)
+		}
+		for _, e := range b.Term.Succs {
+			for i, a := range e.Args {
+				e.Args[i] = fs.resolve(a)
+			}
+		}
+	}
+	fs.replaced = nil
+}
+
 func (fs *fnState) readIn(b *ir.Block, key any) *ir.Value {
 	if v, ok := fs.defs[b][key]; ok {
-		return v
+		return fs.resolve(v)
 	}
 	var v *ir.Value
 	preds := uniqueBlocks(b.Preds)
@@ -186,7 +232,7 @@ func (fs *fnState) dropTrivial(b *ir.Block, key any, param *ir.Value) *ir.Value 
 	}
 	var same *ir.Value
 	for _, e := range edges {
-		a := e.Args[idx]
+		a := fs.resolve(e.Args[idx])
 		if a == param || a == same {
 			continue
 		}
@@ -205,20 +251,41 @@ func (fs *fnState) dropTrivial(b *ir.Block, key any, param *ir.Value) *ir.Value 
 	for _, e := range edges {
 		e.Args = append(e.Args[:idx], e.Args[idx+1:]...)
 	}
-	fs.f.ReplaceUses(param, same)
-	for _, m := range fs.defs {
-		for k, v := range m {
-			if v == param {
-				m[k] = same
-			}
-		}
+	if fs.replaced == nil {
+		fs.replaced = map[*ir.Value]*ir.Value{}
 	}
+	fs.replaced[param] = same
 	return same
 }
 
 func uniqueBlocks(bs []*ir.Block) []*ir.Block {
-	var out []*ir.Block
-	seen := map[*ir.Block]bool{}
+	if len(bs) <= 1 {
+		return bs
+	}
+	if len(bs) == 2 {
+		if bs[0] == bs[1] {
+			return bs[:1]
+		}
+		return bs
+	}
+	if len(bs) <= 8 {
+		out := make([]*ir.Block, 0, len(bs))
+		for _, b := range bs {
+			dup := false
+			for _, q := range out {
+				if q == b {
+					dup = true
+					break
+				}
+			}
+			if !dup {
+				out = append(out, b)
+			}
+		}
+		return out
+	}
+	out := make([]*ir.Block, 0, len(bs))
+	seen := make(map[*ir.Block]bool, len(bs))
 	for _, b := range bs {
 		if !seen[b] {
 			seen[b] = true

@@ -114,5 +114,6 @@ func (l *lowerer) fillStmtTable(f *ir.Func, line bool) {
 		empty := fs.strConst("")
 		fs.cur().SetReturn(empty)
 	}
+	fs.flushReplaced()
 	f.RemoveUnreachable()
 }

@@ -49,7 +49,7 @@ func (d *DebugMap) normalize() {
 }
 
 // debugMap builds the map from the encoded layout and the per-function statement marks.
-func (g *gen) debugMap(lay wasm.Layout, marks map[*ir.Func][][2]int) *DebugMap {
+func (g *gen) debugMap(lay wasm.Layout, marks [][][2]int) *DebugMap {
 	m := g.m
 	d := &DebugMap{Version: 1, Profile: g.o.Profile.String(), Files: append([]string{}, m.Files...)}
 	for _, s := range m.Stmts {
@@ -62,8 +62,10 @@ func (g *gen) debugMap(lay wasm.Layout, marks map[*ir.Func][][2]int) *DebugMap {
 			df.Range = &r
 		}
 		d.Funcs = append(d.Funcs, df)
-		for _, mk := range marks[f] {
-			d.Offsets = append(d.Offsets, [3]int{df.Index, lay.CodeBodyStart[i] + mk[0], mk[1]})
+		if i < len(marks) {
+			for _, mk := range marks[i] {
+				d.Offsets = append(d.Offsets, [3]int{df.Index, lay.CodeBodyStart[i] + mk[0], mk[1]})
+			}
 		}
 	}
 	for k := 0; k < rtCount; k++ {
