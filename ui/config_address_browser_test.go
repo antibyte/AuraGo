@@ -1,13 +1,16 @@
 package ui
 
-import "testing"
+import (
+	"testing"
+	"time"
+)
 
 // An address can name a setting: another part of AuraGo that sends somebody here for one switch does not leave them at the
 // top of a long page.
 func TestConfigAddressOpensASettingBrowser(t *testing.T) {
 	requirePrecisionBrowserSmoke(t)
 	origin := configRefreshFixtureOrigin(t, "en", true)
-	page := newSmokeBrowser(t).MustPage(origin + "/config#virtual_desktop?virtual_desktop.code_studio.allow_network")
+	page := newSmokeBrowser(t).MustPage(origin + "/config#virtual_desktop?virtual_desktop.code_studio.allow_network").Timeout(60 * time.Second)
 	defer page.MustClose()
 	seen := `path=>{
 		const field=document.querySelector('#content .toggle[data-path="'+path+'"]');
@@ -27,4 +30,10 @@ func TestConfigAddressOpensASettingBrowser(t *testing.T) {
 		t.Fatal("an address in the same section lost a change")
 	}
 	page.MustEval(dropConfigUnloadGuard)
+
+	// Another section, and a field to type in: the keyboard stands in it.
+	clickConfigSwitch(page, readonly)
+	page.MustWait(`()=>!hasUnsavedConfigChanges()`)
+	page.MustEval(`()=>{location.hash='#server?server.preview_domain';}`)
+	page.MustWait(`()=>location.hash==='#server'&&document.activeElement?.dataset.path==='server.preview_domain'`)
 }

@@ -132,7 +132,7 @@
             button.innerHTML = `${csIcon(icon, 14)}<span>${esc(label)}</span>`;
             box.append(button);
         };
-        if (way === 'domain') act('domain', 'settings', tr('codeStudio.portWayDomain', 'Set up the preview domain'), () => openConfigPage('server'));
+        if (way === 'domain') act('domain', 'settings', tr('codeStudio.portWayDomain', 'Set up the preview domain'), () => openConfigPage('server', 'server.preview_domain'));
         // The frame may not open them: they would stop the whole desktop and could pass for one of its own.
         add('p', 'cs-port-info-dialogs', tr('codeStudio.portDialogs', 'Windows such as alert() and print() only come up in a tab of its own.'));
         if (page && page.port && canWrite()) {
