@@ -37,21 +37,22 @@
     }
   ],
   "music": {
-    "gainDb": -13,
-    "fadeS": 8,
-    "gapS": [
-      20,
-      60
-    ],
+    "gainDb": -15,
+    "fadeS": 6,
+    "gapS": 0,
     "order": "shuffle",
     "tracks": [
       {
         "src": "music-1.ogg",
-        "seconds": 180
+        "seconds": 162
       },
       {
         "src": "music-2.ogg",
-        "seconds": 185
+        "seconds": 153.579
+      },
+      {
+        "src": "music-3.ogg",
+        "seconds": 152.588
       }
     ]
   },
@@ -338,15 +339,21 @@
       "lufs": -30.0
     },
     "music-1.ogg": {
-      "bytes": 1914328,
-      "sha256": "2de3a4c52f911fc4117f51716d75472d9abd1ae181e2f4bde33f31002663c4c1",
-      "seconds": 180.0,
+      "bytes": 1029236,
+      "sha256": "c4962b89a8aa9f0576f84bb30af80a125ceeb18df876cab3a1f4c5ef81b05e6a",
+      "seconds": 162.0,
       "lufs": -18.0
     },
     "music-2.ogg": {
-      "bytes": 2269783,
-      "sha256": "cd3f4d421701f6512803e98dcc3a7ebe650d9ce929dd49ccd7fdc58d2d2b4859",
-      "seconds": 185.042,
+      "bytes": 1459389,
+      "sha256": "796134993ac728854da10cef41457b95f0cadc1f3179c50f73296a7b05d23c0a",
+      "seconds": 153.579,
+      "lufs": -18.0
+    },
+    "music-3.ogg": {
+      "bytes": 968782,
+      "sha256": "973023c9b5c82f79def3554f69c6b7cb63c3d9168c59ea5d656f153da18b0456",
+      "seconds": 152.588,
       "lufs": -18.0
     },
     "enter-1.ogg": {

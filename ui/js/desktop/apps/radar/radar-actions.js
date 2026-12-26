@@ -342,7 +342,11 @@
             if (url) window.open(url, '_blank', 'noopener,noreferrer');
         }
 
-        return { startScan, stopScan, deleteScan, exportReport, deepProbe, livePing, wakeOnLan, quickConnect, importInventory, saveMeta, copyText, openWeb };
+        return {
+            startScan, stopScan, deleteScan, exportReport, deepProbe, livePing, wakeOnLan, quickConnect, importInventory, saveMeta, copyText, openWeb,
+            monitorHost: (host) => app.monitors.open(host),
+            showMonitors: () => app.monitors.open()
+        };
     }
 
     window.RadarActions = { create };

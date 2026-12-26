@@ -1390,6 +1390,8 @@ New app-scoped prefixes must contain no `ad` substring; verify
   lines, afterglow store, bloom, final pass); `crt-scene.js` owns start and stop, geometry, chat reactions, sound events and
   the quality levels. Both load after the interface scripts from `theme-effects.js`, so run `npm run build:ui` after
   changes there. Control parts: `img/crt/`, built by `../assets/chat-crt/`.
+- The Retro CRT pack in `img/soundscapes/retro-crt/` plays three complete pieces from `../assets/chat-crt/`.
+  Keep the shared soundscape engine's shuffle and gapless crossfade. Set the music level in the pack independently of the effects.
 - The style sheet is the only source of the geometry: `--crt-left`, `--crt-right`, `--crt-top`, `--crt-bottom`, `--crt-lip`
   and `--crt-radius` are plain px values, changed only by media queries. The scene reads them and draws the device around
   them; never repeat the numbers in a script.
@@ -1730,7 +1732,7 @@ New app-scoped prefixes must contain no `ad` substring; verify
   `$env:AURAGO_RUN_BROWSER_SMOKE='1'; go test -count=1 ./ui -run LollipopBrowserSmoke`.
 - Cyberwar picker, map rendering, chat reactions, time-zone framing, instruments, layout, disposal and
   failure modes: `$env:AURAGO_RUN_BROWSER_SMOKE='1'; go test -count=1 ./ui -run CyberwarBrowserSmoke`.
-- Retro CRT picker, tube rendering, chat reactions, knobs, drive, layout, disposal and failure modes:
+- Retro CRT picker, tube rendering, chat reactions, knobs, drive, music rotation, layout, disposal and failure modes:
   `$env:AURAGO_RUN_BROWSER_SMOKE='1'; go test -count=1 ./ui -run RetroCRTBrowserSmoke`.
 - 8bit picker, world rendering, chat reactions, hours, status bar, layout, disposal and failure modes:
   `$env:AURAGO_RUN_BROWSER_SMOKE='1'; go test -count=1 ./ui -run EightBitBrowserSmoke`.

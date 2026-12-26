@@ -89,6 +89,7 @@ The dossier opens when you select a device. Select the same device again to keep
   - **Open Web UI** (primary, when the device has a web port): opens the device's `http` or `https` address in a new tab. Only a dotted-quad IPv4 address with octets 0–255 is used; IPv6 addresses and host names are never opened.
   - **Deep Probe**: scans this device with the port profile, custom ports, speed and SNMP settings from the deck, then updates the device.
   - **Live Ping**: sends 10 samples and shows the result in the ping panel.
+  - **Monitor** opens this device’s monitor settings. Open it again to change them.
   - **Wake-on-LAN** (when the device has a MAC address and is not this host): sends a magic packet after confirmation. The button shows "Sent" for a few seconds.
   - **Quick Connect** (when a remote-access port is open: SSH, Telnet, RDP, VNC or WinRM): opens the Quick Connect app for the device.
   - **Add to Inventory**: adds the device to the AuraGo inventory as an unverified entry.
@@ -100,6 +101,22 @@ The dossier opens when you select a device. Select the same device again to keep
 - **Security & History tab**: security notes with severity icon, title and detail, followed by the history (first and last seen, changes since the previous scan).
 
 Edits in **Your notes** survive re-renders, such as live updates, tab changes and probes, until you save them or close the window.
+
+### Device monitors
+
+Select a device and choose **Monitor**. Set how many seconds Radar should wait after the first missed reply. The default is 60 seconds. Choose one or more actions under **Device unreachable** or **Reachable again**. You can use different actions for each event or leave either section empty.
+
+- Pick any combination of configured notification channels. Each channel uses its existing recipients. Telnyx SMS may incur charges. Set the reminder interval in minutes to repeat only outage notifications. Zero disables reminders.
+- **Activate agent** starts one background run per selected transition. Add an optional instruction for each event. This uses the agent’s usual permissions and model budget. The separate read-only `network_radar` tool keeps its own access policy.
+- **Start EasyDrag flow** lists eligible entry points of enabled, published flows. Manual entries use their published inputs. An **App event** entry for **Radar · Device unreachable** or **Radar · Reachable again** receives the observation. See the [EasyDrag guide](manuals/en/24-easydrag.md).
+
+For example, set a 60-second delay for a NAS, choose a notification and a diagnostic flow for an outage, then choose a recovery flow for its return. A 15-minute reminder repeats the notification alone. A brief interruption that clears before the confirmation check triggers nothing.
+
+The AuraGo server checks immediately and normally every 15 seconds, with a check at the confirmation deadline. Closing Radar leaves checks running. The first successful reply arms the monitor silently, even when the device was offline at setup. A local probe error shows **Unknown**. It clears an unconfirmed outage and leaves a confirmed one open. The reported duration starts at the first missed reply.
+
+Radar can follow a stable MAC address when a scan or local neighbor table reveals the new address and a live response confirms that identity. Across a routed network or a Docker bridge the required MAC may be invisible. Devices without a stable MAC stay bound to the displayed IP. A DHCP reservation helps avoid address reuse.
+
+Open **Device monitors** on the command deck, or in the scan settings on a phone, to see all monitors even without a current scan. Pause suspends checks and new actions. Resume checks the device again. **Event history** shows times, duration, delivery results and EasyDrag run IDs. Unconfirmed attempts interrupted by restart are marked unknown. Removing a monitor also removes its event history and keeps the device in Radar.
 
 ### Network overview
 
@@ -127,6 +144,8 @@ On wide layouts the side panel sits beside the main view. The panel toggle hides
 - **No match**: when the search or facet hides every device, the stage and the cards or table say so. Clear filters restores the full list.
 
 ### Read-only mode
+
+Monitor settings are locked and monitoring work stops while Desktop is read-only. You can still view monitors and their history. Disabling Desktop or Radar also suspends the checks.
 
 When the desktop is read-only, the controls for the following actions are disabled and their tooltip explains why: Start, Delete scan, Deep Probe, Live Ping, Wake-on-LAN, Add to Inventory, and the label, notes, trusted and Save controls in the dossier. The same actions require `virtual_desktop.readonly: false` (see [Configuration & Permissions](#configuration--permissions)).
 
@@ -187,4 +206,5 @@ In **host network mode** (`network_mode: host`), Radar can inspect physical Laye
 - Radar's web requests go only to private addresses, do not follow redirects and send no credentials. UPnP description addresses that contain a user name or password are ignored.
 - All device-supplied strings (hostnames, banners, titles, certificates, mDNS TXT, UPnP, SMB/NetBIOS/SNMP) are treated as untrusted external data. The user interface shows them as plain text only.
 - Scan history and user metadata persist in SQLite at `data/radar.db` (`config.RadarDBFilename`), retaining up to 50 completed scans.
+- The same database holds monitor settings, including optional instructions, and their event histories independently of scan retention. Keep secrets out of instructions. A database upgrade creates a private backup before migrating.
 - Optional sonar audio pings are muted by default and use local Web Audio synthesis (zero external assets).

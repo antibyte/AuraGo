@@ -12,6 +12,7 @@ Runtime prompt, tool-discovery, dispatch, and context rules.
 
 - Report final Guardian tool denials to SystemGuard after policy evaluation. Derive event tool and operation names from the active native catalog and keep arguments, session IDs, and judge prose outside the event. Reporting has no authority over the verdict.
 - `network_radar` (`native_tools_radar.go`, `agent_dispatch_radar.go`) is a read-only native tool gated by `virtual_desktop.enabled && virtual_desktop.radar.enabled && virtual_desktop.radar.agent_access` and `tools.RadarAvailable()`. Propagate `NetworkRadarEnabled` into `prompts.ContextFlags` and cache keys. Deny A2A peers in `tool_role_policy.go`, classify output as untrusted (`security.UntrustedContentTool`), and keep `prompts/tools_manuals/network_radar.md` and `tool_search_terms/infrastructure_a.yaml` aligned. Verify `go test ./internal/agent -run NetworkRadar -count=1`.
+- The user-configured Radar wake runs as the autonomous `radar` source under `radar:<monitor ID>`. Keep device observations isolated and separate from instructions. `LoopbackResult` reports completion or rejection without sharing replies. Verify `TestRadarAutonomousLoopbackReportsResult`.
 
 - `browser_linux` (`dispatch_browserlinux.go`, `native_tools_browserlinux.go`) is main-agent only. Its flag `ToolFeatureFlags.BrowserLinuxEnabled` comes from `browserLinuxConfigEnabled` (`unkernel.enabled`, `unkernel.agent_access`, and `agent.allow_network_requests` while `unkernel.network.enabled` is on) and is cleared unless `tools.BrowserLinuxAvailable()` (a published bridge) holds at build time (`tooling_policy.go`). The flag is part of the schema key, the prompt cache key and the prompt roster (`system_prompt_cache.go`). The dispatcher checks the config gate again and, while the guest network is on, the run's network permission (the stricter of the live and the captured permission). Co-agents and A2A peers are refused by `roleToolRestriction` (`tool_role_policy.go`). Action policy: `exec` and `write_file` are mutating and high risk; `status` and `read_file` are reads (`action_policy_risk.go`); the target is `tool:browser_linux` (`action_policy_targets.go`). The arguments pass the copied-span and private-URL checks (`copied_span.go`, `private_url_egress.go`); a `content_base64` value is decoded for the Vault scan (`browserLinuxPolicyArguments`, 5 MiB bound). Output is untrusted (`security.UntrustedContentTool`). Verify `go test ./internal/agent -run '(?i)BrowserLinux' -count=1`.
 - The first `browser_linux` call with a live page pins the shared loop dispatch state to its `BridgeTarget`. Policy previews leave selection to dispatch. Both approval paths snapshot the target, show it in the preview and match it alongside the exact argument hash. A stale target refuses dispatch, including on approval replay. Mutations with a lost result use `ToolResultUnknown`.
@@ -201,6 +202,12 @@ Runtime prompt, tool-discovery, dispatch, and context rules.
   Minimal-loop rounds and final summaries enforce the same finish boundary
   after booking response usage and before success telemetry or tool dispatch.
   Verify `TestMinimalIncompleteResponsesNeverExecuteAndChargeOnce`.
+- A short reply embedding the successful `generate_image` result's exact
+  `web_path` may finish without `<done/>`. For ordinary post-tool corrections,
+  a bare `<done/>` confirms only the preceding eligible visible answer. Keep
+  that candidate run-local and discard it on another reply or tool call.
+  Never recover it from hidden history or relax Studio completion rules.
+  Verify `TestAgentLoopPostToolCompletion` and `TestPostToolConfirmationScope`.
 - Streaming waits for the first token within the call deadline, then renews
   its idle timeout only on output/tool/completion progress. Empty keepalives
   cannot keep a stalled run alive. Measured throughput may extend the base
@@ -891,7 +898,7 @@ Tools are defined in `internal/tools/`:
   `ruleSearchText`: no URLs, no `<external_data>` blocks. `taskRuleMessage` reads
   the authenticated `HumanInput` first, because chat channels fence the owner's own
   message. `LoopbackContext` runs (heartbeat, SMS, MQTT, Frigate, camera, Uptime
-  Kuma, Space Agent) arrive fenced as a whole and select no rule by keyword; cron,
+  Kuma, Radar, Space Agent) arrive fenced as a whole and select no rule by keyword; cron,
   follow-up and planner prompts use the internal chat API, unfenced.
   `ensureTaskRulesBeforeToolExecution` stays the guarantee that a missed
   keyword never costs a guardrail. Verify `TestTaskRulePromptHandling`,

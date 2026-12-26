@@ -2,7 +2,7 @@
 
 ## Purpose
 
-CGO-free LAN discovery engine, protocol fingerprinter, device classifier, and persistent SQLite scan history store for the Desktop Radar app and the read-only `network_radar` agent tool.
+CGO-free LAN discovery, device classification and persistent scan history for Desktop Radar and the read-only `network_radar` tool. Desktop also uses the device reachability state machine and durable monitor store.
 
 ## Ownership
 
@@ -20,6 +20,8 @@ CGO-free LAN discovery engine, protocol fingerprinter, device classifier, and pe
 - HTTP/HTTPS probes contact only the scanned host's IP and cap body reads at 32 KiB. Both HTTP clients disable redirects, use no proxy and send no credentials. Keep the `internal/radar/` entry in `internal/audit/audit_manifests.go` in step with this.
 - Sanitize all network-derived strings (valid UTF-8, no control characters, bounded lengths).
 - Retain at most 50 scans in `data/radar.db` (`config.RadarDBFilename`). Back up before schema version upgrades via `dbutil.BackupSQLite`.
+- `monitor.go` arms on a successful probe, times confirmed loss from the first miss and emits one recovery per outage. Uncertain probes interrupt a pending loss. Only notification targets repeat. `monitor_probe.go` requires a live answer and matching unambiguous neighbor identity to follow a stable MAC.
+- Schema v2 keeps monitors and events independent of scan pruning. Commit state and per-target intents together in `monitor_store.go`. Claim before dispatch and preserve uncertain results after restart. Never replay a claimed mutation. The server owns scheduling and all outbound effects.
 
 ## Work Guidance
 

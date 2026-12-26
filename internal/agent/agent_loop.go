@@ -161,6 +161,8 @@ type agentLoopState struct {
 	homepageUsedInChain    bool
 	homepageRuleProjectDir string
 	lastResponseWasTool    bool
+	generatedImagePath     string
+	pendingPostToolAnswer  string
 	coreMemDirty           bool
 	memoryCorrections      *memoryCorrectionRun
 	personalityEnabled     bool

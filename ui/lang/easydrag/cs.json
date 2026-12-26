@@ -1,4 +1,6 @@
 {
+  "easydrag.option.event_radar_down": "Radar · Zařízení není dostupné",
+  "easydrag.option.event_radar_recovered": "Radar · Opět dostupné",
   "easydrag.ui.bool_false": "Ne",
   "easydrag.ui.bool_true": "Ano",
   "easydrag.help.file_write_path": "Zadej složku napevno, například reports/. Externí data mohou určit pouze název souboru, ne podsložky ani cesty s ..",

@@ -1,4 +1,6 @@
 {
+  "easydrag.option.event_radar_down": "Radar · Dispositivo irraggiungibile",
+  "easydrag.option.event_radar_recovered": "Radar · Di nuovo raggiungibile",
   "easydrag.ui.bool_false": "No",
   "easydrag.ui.bool_true": "Sì",
   "easydrag.help.file_write_path": "Imposta una cartella fissa, ad esempio reports/. I dati esterni possono fornire solo il nome del file, non sottocartelle o percorsi con ..",

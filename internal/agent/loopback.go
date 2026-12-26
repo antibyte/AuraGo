@@ -121,6 +121,12 @@ func Loopback(runCfg RunConfig, message string, broker FeedbackBroker) {
 // LoopbackContext injects an external message into the agent loop and cancels
 // the work when ctx is canceled.
 func LoopbackContext(ctx context.Context, runCfg RunConfig, message string, broker FeedbackBroker) {
+	_ = LoopbackResult(ctx, runCfg, message, broker)
+}
+
+// LoopbackResult lets a background dispatcher distinguish completion from
+// rejection or cancellation without recording the model's response.
+func LoopbackResult(ctx context.Context, runCfg RunConfig, message string, broker FeedbackBroker) error {
 	if ctx == nil {
 		ctx = context.Background()
 	}
@@ -134,14 +140,14 @@ func LoopbackContext(ctx context.Context, runCfg RunConfig, message string, brok
 		if logger != nil {
 			logger.Info("[Loopback] Canceled before start", "error", err)
 		}
-		return
+		return err
 	}
 
 	if shortTermMem == nil || historyManager == nil || cfg == nil {
 		if logger != nil {
 			logger.Error("[Loopback] Missing required dependencies")
 		}
-		return
+		return errors.New("loopback dependencies unavailable")
 	}
 
 	sessionID := runCfg.SessionID
@@ -151,13 +157,13 @@ func LoopbackContext(ctx context.Context, runCfg RunConfig, message string, brok
 	isInternalMessage := isAutonomousLoopback(runCfg, sessionID)
 	ctx, releaseTurn, err := shortTermMem.BeginSessionTurn(ctx, sessionID)
 	if err != nil {
-		return
+		return err
 	}
 	defer releaseTurn()
 	select {
 	case loopbackLimiter <- struct{}{}:
 	case <-ctx.Done():
-		return
+		return ctx.Err()
 	}
 	defer func() { <-loopbackLimiter }()
 
@@ -172,9 +178,9 @@ func LoopbackContext(ctx context.Context, runCfg RunConfig, message string, brok
 	mid, err := shortTermMem.InsertMessage(sessionID, openai.ChatMessageRoleUser, safeMessage, false, isInternalMessage)
 	if err != nil {
 		logger.Error("[Loopback] Failed to insert message", "error", err)
-		return
+		return err
 	}
-	if !isRelayLoopback(runCfg, sessionID) {
+	if !isRelayLoopback(runCfg, sessionID) && runCfg.MessageSource != "radar" {
 		NoteInnerVoiceUserTurn(sessionID)
 	}
 	if shouldPersistLoopbackHistory(sessionID) && !isInternalMessage && ShouldAppendHistoryMessage(mid, err) {
@@ -223,7 +229,7 @@ func LoopbackContext(ctx context.Context, runCfg RunConfig, message string, brok
 	if err != nil {
 		if errors.Is(err, ErrActionRuleRequired) || errors.Is(ctx.Err(), context.Canceled) {
 			logger.Info("[Loopback] Agent loop stopped", "error", err)
-			return
+			return err
 		}
 		logger.Error("[Loopback] Agent loop failed", "error", err)
 		recordOperationalIssue(runCfg, planner.OperationalIssue{
@@ -237,7 +243,7 @@ func LoopbackContext(ctx context.Context, runCfg RunConfig, message string, brok
 			OccurredAt:  time.Now(),
 		}, logger)
 		broker.Send("error_recovery", i18n.T(cfg.Server.UILanguage, "backend.stream_error_recovery_loopback"))
-		return
+		return err
 	}
 	if runCfg.PlannerDB != nil {
 		if _, err := planner.ResolveOperationalIssue(runCfg.PlannerDB, fingerprint, "The same background agent loop completed successfully.", time.Now()); err != nil {
@@ -254,4 +260,5 @@ func LoopbackContext(ctx context.Context, runCfg RunConfig, message string, brok
 	}
 
 	logger.Info("[Loopback] Completed", "session", sessionID)
+	return nil
 }

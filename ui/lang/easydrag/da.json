@@ -1,4 +1,6 @@
 {
+  "easydrag.option.event_radar_down": "Radar · Enhed utilgængelig",
+  "easydrag.option.event_radar_recovered": "Radar · Tilgængelig igen",
   "easydrag.ui.bool_false": "Nej",
   "easydrag.ui.bool_true": "Ja",
   "easydrag.help.file_write_path": "Angiv en fast mappe, for eksempel reports/. Data udefra må kun angive filnavnet, ikke undermapper eller stier med ..",

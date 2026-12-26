@@ -858,6 +858,8 @@ the contracts below describe the implemented behavior of each delivered slice.
   hard-coded in Go and ambiguous for English readers.
 
 ## Service
+
+- Radar uses `RadarEntries` and `StartRadar` to bind a single published, enabled entry point. Keep the automatic gate, mission check and queue rules on both paths. A manual entry receives its own published sample via nil data with automatic provenance. A matching `trigger.app_event` receives the untrusted `radar_down` or `radar_recovered` payload after filtering by resource and reserving the minimum interval. Do not broadcast these targeted events. Verify `TestRadarTargetsPublishedEntryAndPreservesManualInput`.
 - `Service` owns the store, engine, runner and timers and reaches Mission Control only through `MissionBridge`
   (`internal/server` implements it, see Integration). `SaveDraft` validates with draft rules; the store's
   revision check is its only guard (no flow lock).

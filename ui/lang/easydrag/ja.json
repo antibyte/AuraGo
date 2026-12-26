@@ -1,4 +1,6 @@
 {
+  "easydrag.option.event_radar_down": "Radar · デバイスに接続できません",
+  "easydrag.option.event_radar_recovered": "Radar · 接続が復旧しました",
   "easydrag.ui.bool_false": "いいえ",
   "easydrag.ui.bool_true": "はい",
   "easydrag.help.file_write_path": "reports/ などの固定フォルダーを指定してください。外部データで指定できるのはファイル名のみです。サブフォルダーや .. を含むパスは指定できません。",
