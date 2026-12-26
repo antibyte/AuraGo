@@ -267,14 +267,17 @@ func TestConnectionPool_MaxConnsLimit(t *testing.T) {
 	}
 }
 
-// closingVault closes the pool while a connection is opening.
-type closingVault struct {
-	pool  *ConnectionPool
-	creds string
+// hookVault runs during, once, while a connection is opening.
+type hookVault struct {
+	creds  string
+	during func()
 }
 
-func (v closingVault) ReadSecret(string) (string, error) {
-	v.pool.CloseAll()
+func (v *hookVault) ReadSecret(string) (string, error) {
+	if during := v.during; during != nil {
+		v.during = nil
+		during()
+	}
 	return v.creds, nil
 }
 
@@ -294,7 +297,7 @@ func TestClosedPoolOpensNothing(t *testing.T) {
 	if err != nil {
 		t.Fatalf("MarshalCredentials failed: %v", err)
 	}
-	pool.vault = closingVault{pool: pool, creds: creds}
+	pool.vault = &hookVault{creds: creds, during: pool.CloseAll}
 
 	if _, err := pool.GetConnection(id); !errors.Is(err, ErrPoolClosed) {
 		t.Fatalf("GetConnection closed while opening = %v, want ErrPoolClosed", err)
@@ -314,6 +317,99 @@ func TestClosedPoolOpensNothing(t *testing.T) {
 	}
 	if got := pool.PoolStats()["max_connections"]; got != 2 {
 		t.Fatalf("max_connections = %v, want 2", got)
+	}
+}
+
+func TestConcurrentFirstOpenersShareOneConnection(t *testing.T) {
+	pool, metaDB, cleanup := setupTestPool(t)
+	defer cleanup()
+	defer pool.CloseAll()
+
+	id, err := Create(metaDB, "testconn", "sqlite", "", 0, t.TempDir()+"/test.db", "test",
+		true, false, false, false, "secret-id", "")
+	if err != nil {
+		t.Fatalf("Create failed: %v", err)
+	}
+	importFixture(t, pool, id)
+
+	creds, err := MarshalCredentials("", "")
+	if err != nil {
+		t.Fatalf("MarshalCredentials failed: %v", err)
+	}
+	var second *sql.DB
+	var secondErr error
+	pool.vault = &hookVault{creds: creds, during: func() {
+		second, secondErr = pool.GetConnection(id)
+	}}
+
+	first, err := pool.GetConnection(id)
+	if err != nil || secondErr != nil {
+		t.Fatalf("GetConnection errors: first = %v, second = %v", err, secondErr)
+	}
+	if first != second {
+		t.Fatal("first openers got different connections; one of them is never closed")
+	}
+}
+
+func TestChangeWhileOpeningIsNotPooled(t *testing.T) {
+	tests := []struct {
+		name   string
+		change func(t *testing.T, svc *Service, pool *ConnectionPool, id string)
+	}{
+		{
+			name: "credentials",
+			change: func(t *testing.T, svc *Service, _ *ConnectionPool, id string) {
+				if err := svc.Update(UpdateRequest{ID: id, Name: "testconn", AllowRead: true,
+					CredentialAction: "replace", Username: "new-user", Password: "new-password"}); err != nil {
+					t.Errorf("Update failed: %v", err)
+				}
+			},
+		},
+		{
+			name: "deleted",
+			change: func(t *testing.T, svc *Service, _ *ConnectionPool, id string) {
+				if err := svc.Delete(DeleteRequest{ID: id}); err != nil {
+					t.Errorf("Delete failed: %v", err)
+				}
+			},
+		},
+		{
+			name: "import",
+			change: func(t *testing.T, _ *Service, pool *ConnectionPool, id string) {
+				importFixture(t, pool, id)
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			pool, metaDB, cleanup := setupTestPool(t)
+			defer cleanup()
+			defer pool.CloseAll()
+
+			id, err := Create(metaDB, "testconn", "sqlite", "", 0, t.TempDir()+"/test.db", "test",
+				true, false, false, false, "secret-id", "")
+			if err != nil {
+				t.Fatalf("Create failed: %v", err)
+			}
+			importFixture(t, pool, id)
+
+			creds, err := MarshalCredentials("", "")
+			if err != nil {
+				t.Fatalf("MarshalCredentials failed: %v", err)
+			}
+			svc := NewService(ServiceConfig{DB: metaDB, Vault: &mockVault{secrets: map[string]string{"secret-id": creds}}, Pool: pool})
+			pool.vault = &hookVault{creds: creds, during: func() {
+				tt.change(t, svc, pool, id)
+			}}
+
+			if _, err := pool.GetConnection(id); err == nil {
+				t.Error("GetConnection succeeded although the connection changed while opening")
+			}
+			if got := pool.PoolStats()["total_connections"]; got != 0 {
+				t.Errorf("total_connections = %v, want 0", got)
+			}
+		})
 	}
 }
 

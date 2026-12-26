@@ -63,8 +63,8 @@ type ConnectionPool struct {
 
 	generation uint64 // grows with every CloseAll and Configure
 
-	// Written only with mu held, but atomic to read: a SQLite upload holds mu,
-	// and a connection test must not wait for it.
+	// Written only with mu held, but atomic to read: connections are opened and
+	// tested without mu.
 	closed atomic.Bool // a closed pool opens no new connections
 	limits atomic.Pointer[poolLimits]
 
@@ -285,6 +285,28 @@ func (p *ConnectionPool) GetConnection(id string) (*sql.DB, error) {
 			return nil, ErrPoolClosed
 		}
 		return nil, errPoolReconfigured
+	}
+
+	// A change that ran while the connection was opening found nothing in the pool
+	// to close; a later one waits for p.mu and closes the entry stored here. No
+	// retry: the caller checked permissions against the old record.
+	current, err := GetByID(p.metaDB, id)
+	if err != nil {
+		db.Close()
+		return nil, fmt.Errorf("failed to get connection record: %w", err)
+	}
+	if current != rec {
+		db.Close()
+		return nil, errPoolReconfigured
+	}
+
+	// Another first caller was faster with the same record. Storing this one would
+	// leave theirs open with nobody to close it. This must precede the limit check,
+	// because the entry already has its place in the pool.
+	if entry, ok := p.conns[id]; ok {
+		db.Close()
+		entry.lastUsed = time.Now()
+		return entry.db, nil
 	}
 
 	// Double-check we haven't exceeded limit (another goroutine might have added)
