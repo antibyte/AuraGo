@@ -279,14 +279,8 @@ func TestCodeStudioProgramsWhoseStartIsLost(t *testing.T) {
 		b := newCodeStudioKeepBench(t, true)
 		pid := filepath.Join(t.TempDir(), "pid")
 		t.Setenv("PID", pid)
-		standIn(t, "sleep", `echo $$ >"$PID"; exec "$0.real" 300`)
-		real, err := os.ReadFile("/bin/sleep")
-		if err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(filepath.Join(strings.Split(os.Getenv("PATH"), ":")[0], "sleep.real"), real, 0o755); err != nil {
-			t.Fatal(err)
-		}
+		// Under its own path: a sleep that is one program for many tools refuses another name.
+		standIn(t, "sleep", `echo $$ >"$PID"; exec /bin/sleep 300`)
 		h, deaf := b.deafHost()
 		backend, err := h.codeStudioBackendByID(t.Context(), b.one)
 		if err != nil {

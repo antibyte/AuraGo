@@ -11,7 +11,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
-	"reflect"
 	"runtime"
 	"strings"
 	"sync"
@@ -101,7 +100,7 @@ func newPortTestEnv(t *testing.T, servers ...*httptest.Server) *portTestEnv {
 	}
 
 	go func() {
-		for x := range engine.streams {
+		for x := engine.next(); x != nil; x = engine.next() {
 			tag, _ := strings.CutPrefix(x.Env[len(x.Env)-1], codeStudioSessionEnv+"=")
 			parsed, _ := parseCodeStudioProcessTag(tag)
 			startedOK(x, parsed.Nonce)
@@ -141,14 +140,12 @@ func newPortTestEnv(t *testing.T, servers ...*httptest.Server) *portTestEnv {
 		env.client.CloseIdleConnections()
 		plain.Close()
 		secure.Close()
-		sessions := reflect.ValueOf(s.DesktopService.CodeContainer()).Elem().FieldByName("activeSessions")
 		waitCodeStudioLSP(t, "admissions, slots and tunnels of the ports", func() bool {
 			s.codeStudioWork.mu.Lock()
 			runs := len(s.codeStudioWork.runs)
 			s.codeStudioWork.mu.Unlock()
-			return runs == 0 && sessions.Int() == 0 && len(s.codeStudioPorts.slots) == 0 && portTestTunnels() == 0
+			return runs == 0 && s.DesktopService.CodeContainer().Status(context.Background()).ActiveTerminalSessions == 0 && len(s.codeStudioPorts.slots) == 0 && portTestTunnels() == 0
 		})
-		close(engine.streams)
 	})
 	return env
 }

@@ -92,6 +92,7 @@ type Store struct {
 	now    func() time.Time
 	logger *slog.Logger
 
+	writing  chan struct{} // holds one: the transaction that runs, see tx
 	syncing  sync.Mutex
 	unsynced atomic.Bool // a version may not be on the disk yet, see Sync
 
@@ -227,7 +228,8 @@ func Open(dir string, logger *slog.Logger) (*Store, error) {
 		return nil, fmt.Errorf("create code history content folder: %w", err)
 	}
 	s := &Store{db: db, blobs: blobs, limits: DefaultLimits(), inline: inlineBytes, now: time.Now, logger: logger,
-		inUse: map[string]*blobUse{}, usage: map[string]int64{}}
+		writing: make(chan struct{}, 1),
+		inUse:   map[string]*blobUse{}, usage: map[string]int64{}}
 	if err := s.initSchema(); err != nil {
 		_ = db.Close()
 		return nil, err
@@ -305,8 +307,16 @@ func (s *Store) enableShrinking() error {
 // Close closes the database. Calls after it return an error.
 func (s *Store) Close() error { return s.db.Close() }
 
-// tx runs fn in one write transaction.
+// tx runs fn in one write transaction. The transactions of a process stand in line here:
+// SQLite lets those that wait for its write lock look again in no order, and one without
+// luck fails after busy_timeout. fn must not call tx.
 func (s *Store) tx(ctx context.Context, fn func(tx *sql.Tx) error) error {
+	select {
+	case s.writing <- struct{}{}:
+		defer func() { <-s.writing }()
+	case <-ctx.Done():
+		return ctx.Err()
+	}
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return err

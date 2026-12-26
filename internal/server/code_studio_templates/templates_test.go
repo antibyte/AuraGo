@@ -246,37 +246,44 @@ func TestWasBasDrawsAMaze(t *testing.T) {
 	}
 }
 
-// The run control of Code Studio must find a way to start and to test every project.
+// Code Studio must find a way to start and to test every project.
 func TestRunEntriesAreFound(t *testing.T) {
-	finder := os.Getenv("AURAGO_RUN_ENTRIES")
-	if finder == "" {
-		finder, _ = filepath.Abs("../../../ui/js/desktop/apps/code-studio/run-entries.js")
-	}
-	if _, err := os.Stat(finder); err != nil {
-		t.Skipf("NOT CHECKED: %v", err)
+	models, err := filepath.Abs("../../../ui/js/desktop/apps/code-studio")
+	if err != nil {
+		t.Fatal(err)
 	}
 	node := tool(t, "node")
-	want := map[string][]string{
-		"go-service": {"go run ./cmd/my-app", "make run", "make test", "make build"},
-		"web-app":    {"npm run dev", "npm run test"},
-		"python":     {"make run", "make test"},
-		DesktopApp:   {"npm run test"},
-		"wasbas":     {"make run", "make check"},
+	want := map[string]struct{ Start, Tests []string }{
+		"go-service": {[]string{"go run ./cmd/my-app", "make run", "make test", "make build"}, []string{"go"}},
+		"web-app":    {[]string{"npm run dev"}, []string{"node"}},
+		"python":     {[]string{"python3 app/main.py", "make run", "make test"}, []string{"unittest"}},
+		DesktopApp:   {[]string{"app:publish"}, []string{"node"}},
+		"wasbas":     {[]string{"wasbas-dev run .", "make run", "make check"}, []string{"wasbas"}},
 	}
-	const script = `const fs = require('node:fs');
-const read = name => { try { return fs.readFileSync(name, 'utf8'); } catch { return ''; } };
-const files = fs.readdirSync('.', { recursive: true }).map(name => name.replaceAll('\\', '/'));
-const module = { exports: {} };
-new Function('module', fs.readFileSync(process.argv[1], 'utf8'))(module);
-const found = module.exports.detectRunEntries({ files, packageJson: read('package.json'), makefile: read('Makefile') });
-console.log(JSON.stringify(found.map(entry => entry.command)));`
+	const script = `const fs = require('node:fs'), path = require('node:path');
+const { P, R } = require(path.join(process.argv[1], 'test-samples.fixture.cjs'));
+const { pureModel } = require(path.join(process.argv[1], 'commands.fixture.cjs'));
+const { detectRunEntries } = pureModel('run-entries.js', 'run-codes.js', 'hidden-signs.js', 'fingerprint.js', 'run-model.js');
+// The paths as the page sees them from the workspace on; folder: where the project lies there.
+const folder = process.argv[2];
+const files = fs.readdirSync('.', { recursive: true }).map(name => name.replaceAll('\\', '/')).filter(name => fs.statSync(name).isFile()).map(name => folder + name);
+const projects = P.findProjects(files).map(found => P.describeProject(found, Object.fromEntries(P.manifestsToRead(found).map(name => [name, fs.readFileSync(path.join(found.dir.slice(folder.length), name), 'utf8')]))));
+console.log(JSON.stringify({
+  start: projects.flatMap(project => detectRunEntries(project, { local: true })).map(entry => entry.command || entry.id),
+  tests: R.testProjects(projects, files).flatMap(project => project.runners).map(runner => runner.id)
+}));`
 	for _, id := range IDs() {
 		_, dir := write(t, id, "my-app")
-		var got []string
-		if err := json.Unmarshal([]byte(run(t, dir, nil, node, "-e", script, finder)), &got); err != nil {
+		// An app of the desktop counts only in its folder below Apps.
+		folder := ""
+		if id == DesktopApp {
+			folder = "Apps/my-app/"
+		}
+		var got struct{ Start, Tests []string }
+		if err := json.Unmarshal([]byte(run(t, dir, nil, node, "-e", script, models, folder)), &got); err != nil {
 			t.Fatal(err)
 		}
-		if !slices.Equal(got, want[id]) {
+		if !slices.Equal(got.Start, want[id].Start) || !slices.Equal(got.Tests, want[id].Tests) {
 			t.Errorf("%s: %q, want %q", id, got, want[id])
 		}
 	}

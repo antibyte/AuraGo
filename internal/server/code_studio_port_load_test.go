@@ -19,7 +19,11 @@ import (
 
 // What an answer may cost AuraGo.
 
-const loadTestSize = 1 << 20
+// The run with the race detector sets its own values.
+var (
+	loadTestSize  = 1 << 20
+	loadTestLimit = 5 * time.Second // a busy machine can take a second
+)
 
 func loadTestText(unit string) string { return strings.Repeat(unit, loadTestSize/len(unit)+1) }
 
@@ -31,7 +35,7 @@ func loadTestNumbered(format string, count int) string {
 	return text.String()
 }
 
-// loadTestPages are pages of one megabyte that are as expensive as possible.
+// loadTestPages are pages of loadTestSize that are as expensive as possible.
 func loadTestPages() map[string]string {
 	many := "<a" + loadTestNumbered(" a%d=/1", 900) + ">"
 	inputs := map[string]string{
@@ -103,7 +107,7 @@ func TestCodeStudioPortRewriteCost(t *testing.T) {
 		}
 	}
 	t.Logf("slowest: %s, %v", which, slowest)
-	if slowest > 5*time.Second { // a busy machine can take a second
+	if slowest > loadTestLimit {
 		t.Errorf("%s took %v", which, slowest)
 	}
 

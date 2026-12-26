@@ -19,6 +19,8 @@ Other packages import only the rule about credentials.
   before its time, and it ages from the moment something replaced it. Only the clean-up of the user, `PurgeWorkspace` and a new
   name that sounds like a secret end it earlier. A workspace that holds too many promises gets an ordinary version and
   `Kept: false`. Verify `TestPromisedVersionsStay` and `TestReplacedVersionAgesFromItsReplacement`.
+- Write transactions go through `tx`, which lets one in at a time: SQLite serves those that wait for its write lock in no
+  order, and one can fail after `busy_timeout`.
 - `Version.Mode` holds the permissions of the file, 0 when nobody knows them.
 - Contents up to 256 KiB (compressed) are in `history.db`, because one sync brings many of them to the disk; larger ones are
   files, each synced before its row. Rows survive a crash at once, a power failure after a sync: `Seal` syncs a turn, `Sync` the
