@@ -9,6 +9,17 @@ import (
 	"aurago/internal/push"
 )
 
+// AvailableNotificationChannels returns only channel names, never their destinations.
+func AvailableNotificationChannels(cfg *config.Config, discord DiscordSendFunc, sms TelnyxSendFunc) []string {
+	out := []string{}
+	for _, ch := range []NotificationChannel{ChannelTelegram, ChannelWhatsApp, ChannelDiscord, ChannelPush, ChannelNtfy, ChannelPushover, ChannelTelnyx, ChannelCYD} {
+		if validateNotification(cfg, ch, "Radar", "Radar", discord, sms) == nil {
+			out = append(out, string(ch))
+		}
+	}
+	return out
+}
+
 // Validate locally before reserving a receipt; helpers retain their own guards
 // for callers outside SendNotificationContext and for runtime availability races.
 func validateNotification(cfg *config.Config, channel NotificationChannel, title, message string, discordSend DiscordSendFunc, telnyxSend ...TelnyxSendFunc) error {

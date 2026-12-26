@@ -216,6 +216,12 @@
         });
         expAnchor.appendChild(expBtn);
         expAnchor.appendChild(expPop);
+        const monitors = button('rdr-btn rdr-mon-launch', 'monitors');
+        monitors.title = tr('mon_title');
+        monitors.setAttribute('aria-label', tr('mon_title'));
+        monitors.append(UI.iconEl('shield-check', 16), el('span', '', tr('mon_title')));
+        monitors.addEventListener('click', () => actions.showMonitors());
+        tail.appendChild(monitors);
         tail.appendChild(historyField);
         tail.appendChild(delScanBtn);
         tail.appendChild(expAnchor);

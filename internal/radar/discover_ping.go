@@ -2,12 +2,14 @@ package radar
 
 import (
 	"context"
+	"errors"
 	"math"
 	"net"
 	"net/netip"
 	"strconv"
 	"sync"
 	"sync/atomic"
+	"syscall"
 	"time"
 
 	probing "github.com/prometheus-community/pro-bing"
@@ -172,6 +174,13 @@ func singleICMPPing(ctx context.Context, ipStr string, timeout time.Duration, pr
 }
 
 func probeTCPLiveness(ctx context.Context, ipStr string, timeout time.Duration) (float64, bool) {
+	rtt, ok, _ := tcpLiveness(ctx, ipStr, timeout, false)
+	return rtt, ok
+}
+
+// For monitors a refused connection also proves that the host responded.
+// Distinguish a local routing or permission failure from a remote timeout.
+func tcpLiveness(ctx context.Context, ipStr string, timeout time.Duration, monitor bool) (float64, bool, bool) {
 	pTimeout := timeout / 2
 	if pTimeout < 180*time.Millisecond {
 		pTimeout = 180 * time.Millisecond
@@ -183,6 +192,7 @@ func probeTCPLiveness(ctx context.Context, ipStr string, timeout time.Duration) 
 	defer cancel()
 	dialer := net.Dialer{Timeout: pTimeout}
 	resCh := make(chan float64, len(sentinelPorts))
+	var observed atomic.Bool
 	var wg sync.WaitGroup
 	for _, port := range sentinelPorts {
 		wg.Add(1)
@@ -190,10 +200,15 @@ func probeTCPLiveness(ctx context.Context, ipStr string, timeout time.Duration) 
 			defer wg.Done()
 			start := time.Now()
 			conn, err := dialer.DialContext(pctx, "tcp", net.JoinHostPort(ipStr, strconv.Itoa(p)))
-			if err != nil {
+			if err != nil && !(monitor && errors.Is(err, syscall.ECONNREFUSED)) {
+				if errors.Is(err, context.DeadlineExceeded) || errors.Is(err, syscall.ETIMEDOUT) || errors.Is(err, syscall.EHOSTUNREACH) {
+					observed.Store(true)
+				}
 				return
 			}
-			conn.Close()
+			if conn != nil {
+				conn.Close()
+			}
 			rtt := roundMS(float64(time.Since(start).Microseconds()) / 1000.0)
 			select {
 			case resCh <- rtt:
@@ -207,7 +222,7 @@ func probeTCPLiveness(ctx context.Context, ipStr string, timeout time.Duration) 
 		close(resCh)
 	}()
 	rtt, ok := <-resCh
-	return rtt, ok
+	return rtt, ok, ok || observed.Load()
 }
 
 // measureRTTProfile performs count echo/TCP checks for latency, jitter, loss, and TTL stats.

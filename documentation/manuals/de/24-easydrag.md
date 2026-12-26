@@ -380,6 +380,19 @@ Beobachtung einschließlich der Erkennung von Duplikaten neu. Ein unbekannter Ge
 keine Wiederherstellung. Veraltete Exporte lösen keine Fertigmeldung aus. Fehler eines Flows zur
 Störungsbehandlung starten keinen weiteren solchen Flow.
 
+**Geräteüberwachungen in Radar** haben eigene Prüfintervalle. Wähle im
+**App-Ereignis** den Eintrag **Radar · Gerät nicht erreichbar** oder
+**Radar · Wieder erreichbar**. Veröffentliche und aktiviere den Flow. Wähle
+in Radar das Gerät und öffne **Überwachen**. Ordne den Einstieg dem passenden
+Ereignis zu. Bei leerem Ressourcenfilter kannst Du jedes Gerät zuordnen.
+Nur der gewählte Einstieg startet. Ein manueller Einstieg verwendet seine
+veröffentlichten Eingaben. Erinnerungen starten keinen Flow.
+
+Unter `trigger.data` findest Du `device_name`, `ip`, `device_id`, `resource_id`,
+`event`, `time` und `outage_seconds`. Behandle Gerätedaten als fremden Text.
+`event_id` kennzeichnet den Übergang. Über `outage_id` kannst Du Ausfall und
+Rückkehr einander zuordnen.
+
 **Store-Aktionen** werden nur einmal übermittelt. Prüfe `outcome` und `completed`, bevor Du
 das Ergebnis weiterverwendest. Bei unklarer Zustellung prüfst Du zuerst das Ziel. Bei OliveTin
 kannst Du die Ausführungs-ID aus der Fehlermeldung mit `get_execution` abfragen. Storymaker-Aufträge

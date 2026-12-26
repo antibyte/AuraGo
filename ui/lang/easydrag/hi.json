@@ -1,4 +1,6 @@
 {
+  "easydrag.option.event_radar_down": "Radar · डिवाइस उपलब्ध नहीं है",
+  "easydrag.option.event_radar_recovered": "Radar · फिर से उपलब्ध है",
   "easydrag.ui.bool_false": "नहीं",
   "easydrag.ui.bool_true": "हाँ",
   "easydrag.help.file_write_path": "एक निश्चित फ़ोल्डर तय करो, जैसे reports/। बाहरी डेटा केवल फ़ाइल का नाम दे सकता है, सबफ़ोल्डर या .. वाले पथ नहीं।",

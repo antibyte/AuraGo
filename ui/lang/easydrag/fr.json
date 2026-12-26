@@ -1,4 +1,6 @@
 {
+  "easydrag.option.event_radar_down": "Radar · Appareil inaccessible",
+  "easydrag.option.event_radar_recovered": "Radar · De nouveau accessible",
   "easydrag.ui.bool_false": "Non",
   "easydrag.ui.bool_true": "Oui",
   "easydrag.help.file_write_path": "Indique un dossier fixe, par exemple reports/. Les données externes peuvent fournir uniquement le nom du fichier, sans sous-dossiers ni chemins contenant ..",

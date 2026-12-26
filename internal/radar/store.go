@@ -17,7 +17,7 @@ import (
 )
 
 const (
-	radarSchemaVersion = 1
+	radarSchemaVersion = 2
 	maxRetainedScans   = 50
 )
 
@@ -50,7 +50,7 @@ func Open(dbPath string) (*Store, error) {
 func migrateStore(db *sql.DB, dbPath string) error {
 	current, err := dbutil.GetUserVersion(db)
 	if err != nil {
-		current = 0
+		return fmt.Errorf("read radar schema version: %w", err)
 	}
 	if current > 0 && current < radarSchemaVersion {
 		if _, err := dbutil.BackupSQLite(context.Background(), db, dbPath+".pre-migrate.bak"); err != nil {
@@ -84,7 +84,7 @@ func migrateStore(db *sql.DB, dbPath string) error {
 		last_seen TEXT NOT NULL DEFAULT '',
 		updated_at TEXT NOT NULL DEFAULT ''
 	);`
-	if _, err := db.Exec(schema); err != nil {
+	if _, err := db.Exec(schema + monitorSchema); err != nil {
 		return fmt.Errorf("initialize radar schema: %w", err)
 	}
 	if current < radarSchemaVersion {
