@@ -2,6 +2,7 @@ package resume
 
 import (
 	"fmt"
+	"math/bits"
 	"strings"
 
 	"aurago/internal/wasbas/ir"
@@ -18,13 +19,79 @@ type frameLayout struct {
 // appear in one live set never share a slot, and a slot holds one type.
 func layoutFrame(lives [][]*ir.Value) frameLayout {
 	fl := frameLayout{slotOf: map[*ir.Value]int{}}
-	nbrs := map[*ir.Value]map[*ir.Value]bool{}
+	idx := map[*ir.Value]int{}
 	var order []*ir.Value
+	for _, live := range lives {
+		for _, x := range live {
+			if _, ok := idx[x]; !ok {
+				idx[x] = len(order)
+				order = append(order, x)
+			}
+		}
+	}
+	n := len(order)
+	if n == 0 {
+		return fl
+	}
+	words := (n + 63) / 64
+	if n <= 4096 {
+		adj := make([]uint64, n*words)
+		ids := make([]int, 0, 16)
+		for _, live := range lives {
+			ids = ids[:0]
+			for _, x := range live {
+				ids = append(ids, idx[x])
+			}
+			for i, a := range ids {
+				row := adj[a*words : (a+1)*words]
+				for j := i + 1; j < len(ids); j++ {
+					b := ids[j]
+					if b != a {
+						row[b/64] |= 1 << (uint(b) % 64)
+						adj[b*words+a/64] |= 1 << (uint(a) % 64)
+					}
+				}
+			}
+		}
+		assigned := make([]int, n)
+		for i := range assigned {
+			assigned[i] = -1
+		}
+		var used []int
+		for i, x := range order {
+			stamp := i + 1
+			row := adj[i*words : (i+1)*words]
+			for wi, w := range row {
+				for w != 0 {
+					bit := bits.TrailingZeros64(w)
+					if s := assigned[wi*64+bit]; s >= 0 {
+						used[s] = stamp
+					}
+					w &= w - 1
+				}
+			}
+			slot := -1
+			for s, t := range fl.slots {
+				if used[s] != stamp && t.Equal(x.Type) {
+					slot = s
+					break
+				}
+			}
+			if slot < 0 {
+				slot = len(fl.slots)
+				fl.slots = append(fl.slots, x.Type)
+				used = append(used, 0)
+			}
+			assigned[i] = slot
+			fl.slotOf[x] = slot
+		}
+		return fl
+	}
+	nbrs := map[*ir.Value]map[*ir.Value]bool{}
 	for _, live := range lives {
 		for _, x := range live {
 			if nbrs[x] == nil {
 				nbrs[x] = map[*ir.Value]bool{}
-				order = append(order, x)
 			}
 			for _, y := range live {
 				if y != x {

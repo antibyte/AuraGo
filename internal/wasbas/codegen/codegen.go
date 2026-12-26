@@ -54,14 +54,39 @@ func EmitContext(ctx context.Context, m *ir.Module, o Options) (*Output, error) 
 		return nil, err
 	}
 	g := newGen(m, o)
-	marks := map[*ir.Func][][2]int{}
-	g.emitBody = func(f *ir.Func) (wasm.FuncBody, error) {
-		if err := ctx.Err(); err != nil {
-			return wasm.FuncBody{}, err
+	marks := make([][][2]int, len(m.Funcs))
+	g.emitBodies = func(funcs []*ir.Func) ([]wasm.FuncBody, error) {
+		bodies := make([]wasm.FuncBody, len(funcs))
+		vecs := make([]bool, len(funcs))
+		errs := make([]error, len(funcs))
+		ir.ForEachFunc(funcs, func(_, i int) {
+			if err := ctx.Err(); err != nil {
+				errs[i] = err
+				return
+			}
+			body, mk, vec, err := g.emitFunctionInfo(funcs[i])
+			bodies[i] = body
+			marks[i] = mk
+			vecs[i] = vec
+			if err != nil {
+				errs[i] = fmt.Errorf("%s: %v", funcs[i].Name, err)
+			}
+		})
+		if cerr := ctx.Err(); cerr != nil {
+			return nil, cerr
 		}
-		body, mk, err := g.emitFunction(f)
-		marks[f] = mk
-		return body, err
+		for _, err := range errs {
+			if err != nil {
+				return nil, err
+			}
+		}
+		for _, v := range vecs {
+			if v {
+				g.vectorized = true
+				break
+			}
+		}
+		return bodies, nil
 	}
 	mod, err := g.build()
 	if err != nil {
@@ -94,6 +119,7 @@ type gen struct {
 	o            Options
 	mod          *wasm.Module
 	emitBody     func(f *ir.Func) (wasm.FuncBody, error)
+	emitBodies   func(funcs []*ir.Func) ([]wasm.FuncBody, error)
 	typeIdx      map[*ir.HeapType]uint32
 	strIdx       uint32
 	frameIdx     uint32
@@ -129,7 +155,7 @@ func (g *gen) build() (*wasm.Module, error) {
 	if f := g.m.ParRoot(); f != nil && (f.Index < 0 || f.Index >= len(g.m.Funcs) || g.m.Funcs[f.Index] != f || len(f.Params) != 0 || len(f.Results) != 0) {
 		return nil, fmt.Errorf("wb_par_worker: %s is not a function of the module without parameters and results", f.Name)
 	}
-	if g.emitBody == nil {
+	if g.emitBody == nil && g.emitBodies == nil {
 		return nil, fmt.Errorf("no body emitter")
 	}
 	g.planTypes()
@@ -146,11 +172,21 @@ func (g *gen) build() (*wasm.Module, error) {
 	g.data(mod)
 	for _, f := range g.m.Funcs {
 		mod.Funcs = append(mod.Funcs, g.funcType(g.valTypes(f.Params), g.valTypes(f.Results)))
-		body, err := g.emitBody(f)
+	}
+	if g.emitBodies != nil {
+		bodies, err := g.emitBodies(g.m.Funcs)
 		if err != nil {
-			return nil, fmt.Errorf("%s: %v", f.Name, err)
+			return nil, err
 		}
-		mod.Code = append(mod.Code, body)
+		mod.Code = bodies
+	} else {
+		for _, f := range g.m.Funcs {
+			body, err := g.emitBody(f)
+			if err != nil {
+				return nil, fmt.Errorf("%s: %v", f.Name, err)
+			}
+			mod.Code = append(mod.Code, body)
+		}
 	}
 	for _, rf := range g.runtimeFuncs() {
 		mod.Funcs = append(mod.Funcs, g.funcType(rf.params, rf.results))

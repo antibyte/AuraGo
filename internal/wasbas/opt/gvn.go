@@ -53,7 +53,7 @@ type gvnState struct {
 	catchable bool
 	f         *ir.Func
 	dom       *ir.DomTree
-	uses      analysis.UseMap
+	uses      *analysis.UseTable
 	preds     map[*ir.Block][]*ir.Block
 	cross     bool
 	consts    map[gvnKey]*ir.Value
@@ -91,7 +91,7 @@ func gvn(pc *passCtx, f *ir.Func) bool {
 		catchable: sbCatchable(pc.m),
 		f:         f,
 		dom:       f.Dominators(),
-		uses:      analysis.Uses(f),
+		uses:      analysis.NewUseTable(f),
 		preds:     map[*ir.Block][]*ir.Block{},
 		cross:     len(f.Blocks) <= gvnMaxBlocks,
 		consts:    map[gvnKey]*ir.Value{},
@@ -100,12 +100,12 @@ func gvn(pc *passCtx, f *ir.Func) bool {
 		fields:    map[analysis.FieldKey]bool{},
 		dead:      map[*ir.Value]bool{},
 	}
-	for _, b := range f.RPO() {
+	for _, b := range s.dom.ReversePostorder() {
 		for _, e := range b.Term.Succs {
 			s.preds[e.To] = append(s.preds[e.To], b)
 		}
 	}
-	s.walk(f.Entry(), map[gvnKey]gvnLoad{})
+	s.walk(f.Entry(), nil)
 	if !s.changed {
 		return false
 	}
@@ -126,11 +126,20 @@ func gvn(pc *passCtx, f *ir.Func) bool {
 // start of b; b's values extend and kill it, and every child starts from its own copy (enter).
 func (s *gvnState) walk(b *ir.Block, avail map[gvnKey]gvnLoad) {
 	mark := len(s.undo)
+	if avail == nil && len(b.Values) > 0 {
+		avail = map[gvnKey]gvnLoad{}
+	}
 	for _, v := range b.Values {
 		s.value(v, avail)
 	}
-	for _, c := range s.dom.Children(b) {
-		s.walk(c, s.enter(c, avail))
+	kids := s.dom.Children(b)
+	for i, c := range kids {
+		if i == len(kids)-1 {
+			s.walk(c, s.enterInPlace(b, c, avail))
+			avail = nil
+		} else {
+			s.walk(c, s.enter(b, c, avail))
+		}
 	}
 	for _, k := range s.undo[mark:] {
 		delete(s.pure, k)
@@ -394,12 +403,15 @@ func (s *gvnState) effect(v *ir.Value, avail map[gvnKey]gvnLoad) {
 
 // enter returns the loads known at the start of child c: those known at the end of its
 // immediate dominator that no writer between the two blocks may overwrite.
-func (s *gvnState) enter(c *ir.Block, out map[gvnKey]gvnLoad) map[gvnKey]gvnLoad {
-	in := make(map[gvnKey]gvnLoad, len(out))
+func (s *gvnState) enter(parent, c *ir.Block, out map[gvnKey]gvnLoad) map[gvnKey]gvnLoad {
 	if !s.cross || len(out) == 0 {
-		return in
+		return nil
 	}
-	ws := s.between(c)
+	var ws []*ir.Value
+	if ps := s.preds[c]; !(len(ps) == 1 && ps[0] == parent) {
+		ws = s.between(c)
+	}
+	in := make(map[gvnKey]gvnLoad, len(out))
 	for k, l := range out {
 		killed := false
 		for _, w := range ws {
@@ -413,6 +425,31 @@ func (s *gvnState) enter(c *ir.Block, out map[gvnKey]gvnLoad) map[gvnKey]gvnLoad
 		}
 	}
 	return in
+}
+
+// enterInPlace filters out in place for the last dominator-tree child of parent,
+// avoiding a map copy.
+func (s *gvnState) enterInPlace(parent, c *ir.Block, out map[gvnKey]gvnLoad) map[gvnKey]gvnLoad {
+	if !s.cross || len(out) == 0 {
+		return nil
+	}
+	ps := s.preds[c]
+	if len(ps) == 1 && ps[0] == parent {
+		return out
+	}
+	ws := s.between(c)
+	if len(ws) == 0 {
+		return out
+	}
+	for k, l := range out {
+		for _, w := range ws {
+			if s.e.Writes(w, l.class) {
+				delete(out, k)
+				break
+			}
+		}
+	}
+	return out
 }
 
 // between lists the writers, one per gvnWriter, of the blocks on a path from the end of

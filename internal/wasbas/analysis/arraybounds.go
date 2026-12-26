@@ -103,6 +103,16 @@ func AnalyzeArrayBounds(m *ir.Module, e *Effects) *ArrayBoundsInfo {
 	if m == nil || e == nil {
 		return ab
 	}
+	hasArray := false
+	for _, h := range m.Types {
+		if h != nil && h.Kind == ir.HArray {
+			hasArray = true
+			break
+		}
+	}
+	if !hasArray {
+		return ab
+	}
 	funcs := make([]*ir.Func, 0, len(m.Funcs)+2)
 	funcs = append(funcs, m.Funcs...)
 	if _, listed := e.calls.posOf[m.QBFlush]; m.QBFlush != nil && !listed {
@@ -297,6 +307,24 @@ func analyzeParamArrayBounds(m *ir.Module, e *Effects, ab *ArrayBoundsInfo, inel
 	eligible := func(g *ir.Func) bool {
 		return g != nil && g.Kind == ir.FuncUser && !cg.Recursive[g] && !ineligible[g] &&
 			g != m.Entry && g != m.QBFlush && g != m.ParRoot() && len(g.Blocks) > 0 && cg.Sites[g] > 0
+	}
+	hasArrayParam := false
+	for _, f := range m.Funcs {
+		if !eligible(f) {
+			continue
+		}
+		for _, p := range f.Params {
+			if isArrayRef(p) && !ab.boundsWritten[p.Heap] {
+				hasArrayParam = true
+				break
+			}
+		}
+		if hasArrayParam {
+			break
+		}
+	}
+	if !hasArrayParam {
+		return
 	}
 	paramState := map[*ir.Value]uint8{} // 0=top, 1=known, 2=bottom
 	paramBound := map[*ir.Value]*ArrayBound{}

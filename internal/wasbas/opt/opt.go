@@ -148,11 +148,12 @@ func (pc *passCtx) arrayBounds() *analysis.ArrayBoundsInfo {
 }
 
 type pass struct {
-	name    string
-	on      bool
-	effects bool                               // reads Effects answers: also depends on the effects version
-	run     func(pc *passCtx, f *ir.Func) bool // per function with blocks, in m.Funcs order
-	module  func(pc *passCtx) bool             // whole-module pass (inline); run is nil then
+	name        string
+	on          bool
+	effects     bool                               // reads Effects answers: also depends on the effects version
+	arrayBounds bool                               // reads ArrayBounds answers: also depends on the array-bounds version
+	run         func(pc *passCtx, f *ir.Func) bool // per function with blocks, in m.Funcs order
+	module      func(pc *passCtx) bool             // whole-module pass (inline); run is nil then
 
 	// parallel: run may be called for several functions at once. It changes only its function,
 	// reads no other function body and writes nothing shared (module tables, pc).
@@ -195,9 +196,10 @@ func pipeline(ctx context.Context, m *ir.Module, o Options) (int, error) {
 	pc := &passCtx{ctx: ctx, m: m, o: o, ver: map[*ir.Func]uint64{}, clean: map[cleanKey]cleanStamp{}}
 	// After simplification a call's original exception test may no longer be
 	// visible. Leave catchable programs on the original inline path.
-	if o.Inline && o.Specialize && o.Profile != nil && len(o.Profile.Hot) != 0 && !sbCatchable(m) {
+	hasProfile := o.Inline && o.Specialize && o.Profile != nil && len(o.Profile.Hot) != 0 && !sbCatchable(m)
+	if o.Inline && !sbCatchable(m) && (o.InlineSingle > 0 || hasProfile) {
 		pc.inlineGrowth = make(map[*ir.Func]int)
-		if o.Range {
+		if hasProfile && o.Range {
 			pc.exactI32 = make(map[*ir.Value]*ir.Value)
 		}
 	}
@@ -213,14 +215,15 @@ func pipeline(ctx context.Context, m *ir.Module, o Options) (int, error) {
 		{name: "constfold", on: o.ConstFold, run: func(_ *passCtx, f *ir.Func) bool { return constFold(f) }, parallel: true},
 		{name: "copyprop", on: o.CopyProp, run: func(_ *passCtx, f *ir.Func) bool { return copyProp(f) }, parallel: true},
 		{name: "sra", on: o.SRA, run: sra, parallel: true},
-		{name: "gvn", on: o.GVN, run: gvn, effects: true, parallel: true},
-		{name: "licm", on: o.LICM, run: licm, effects: true, parallel: true},
-		{name: "range", on: o.Range, run: rangeChecks, scan: rangeAnalyze, effects: true},
+		{name: "gvn", on: o.GVN, run: gvn, effects: true, arrayBounds: true, parallel: true},
+		{name: "licm", on: o.LICM, run: licm, effects: true, arrayBounds: true, parallel: true},
+		{name: "range", on: o.Range, run: rangeChecks, scan: rangeAnalyze, effects: true, arrayBounds: true},
 		{name: "dce", on: o.DCE, run: func(_ *passCtx, f *ir.Func) bool { return dce(f) }, parallel: true},
 		{name: "simplifycfg", on: o.SimplifyCFG, run: func(_ *passCtx, f *ir.Func) bool { return simplifyCFG(f) }, parallel: true},
 	}
 	late := []pass{
 		{name: "inline", on: pc.inlineGrowth != nil, module: specializeHotCalls},
+		{name: "promote", on: o.Promote && pc.inlineGrowth != nil, run: promote, effects: true},
 		{name: "strbuild", on: o.StrBuild, run: strBuild},
 		{name: "unroll", on: o.Unroll, run: unroll, parallel: true},
 	}
@@ -289,7 +292,7 @@ func runStep(pc *passCtx, p pass, always bool) (bool, error) {
 		return c, err
 	}
 	if c || always {
-		if verr := pc.verify(always); verr != nil {
+		if verr := pc.verify(false); verr != nil {
 			return c, fmt.Errorf("%s: %v", p.name, verr)
 		}
 	}
@@ -330,15 +333,17 @@ func runPass(pc *passCtx, p pass) (changed bool, err error) {
 		if len(f.Blocks) == 0 {
 			continue
 		}
-		if p.effects {
-			// Both snapshots exist before any function runs and stay read-only until the
+		if p.effects && pc.eff == nil {
+			// Snapshots exist before any function runs and stay read-only until the
 			// next pass run, so concurrent calls may share them.
 			pc.effects()
 			effVer = pc.effVer
-			pc.arrayBounds()
-			abVer = pc.abVer
+			if p.arrayBounds {
+				pc.arrayBounds()
+				abVer = pc.abVer
+			}
 		}
-		if st, ok := pc.clean[cleanKey{p.name, f}]; ok && st.ver == pc.version(f) && (!p.effects || (st.effVer == effVer && st.abVer == abVer)) {
+		if st, ok := pc.clean[cleanKey{p.name, f}]; ok && st.ver == pc.version(f) && (!p.effects || st.effVer == effVer) && (!p.arrayBounds || st.abVer == abVer) {
 			continue
 		}
 		todo = append(todo, f)
@@ -396,6 +401,61 @@ func incoming(f *ir.Func) map[*ir.Block][]*ir.Edge {
 		}
 	}
 	return in
+}
+
+type edgeTable struct {
+	slots [][]*ir.Edge
+	extra map[*ir.Block][]*ir.Edge
+}
+
+// incomingTable maps every block to pointers at the edges targeting it in one contiguous backing slice.
+func incomingTable(f *ir.Func) edgeTable {
+	nb := f.NextBlockID()
+	counts := make([]int, nb)
+	total := 0
+	for _, b := range f.Blocks {
+		for i := range b.Term.Succs {
+			to := b.Term.Succs[i].To
+			if uint(to.ID) < uint(nb) {
+				counts[to.ID]++
+				total++
+			}
+		}
+	}
+	data := make([]*ir.Edge, total)
+	slots := make([][]*ir.Edge, nb)
+	off := 0
+	for i, c := range counts {
+		if c > 0 {
+			slots[i] = data[off : off : off+c]
+			off += c
+		}
+	}
+	var extra map[*ir.Block][]*ir.Edge
+	for _, b := range f.Blocks {
+		for i := range b.Term.Succs {
+			e := &b.Term.Succs[i]
+			if uint(e.To.ID) < uint(nb) {
+				slots[e.To.ID] = append(slots[e.To.ID], e)
+				continue
+			}
+			if extra == nil {
+				extra = map[*ir.Block][]*ir.Edge{}
+			}
+			extra[e.To] = append(extra[e.To], e)
+		}
+	}
+	return edgeTable{slots: slots, extra: extra}
+}
+
+func (t edgeTable) of(b *ir.Block) []*ir.Edge {
+	if uint(b.ID) < uint(len(t.slots)) {
+		return t.slots[b.ID]
+	}
+	if t.extra != nil {
+		return t.extra[b]
+	}
+	return nil
 }
 
 // removeParam deletes param k of b and the matching argument of every incoming edge.

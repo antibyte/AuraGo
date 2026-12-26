@@ -8,6 +8,7 @@ import (
 	"unicode/utf16"
 
 	"aurago/internal/wasbas/analysis"
+	"aurago/internal/wasbas/host"
 	"aurago/internal/wasbas/interp"
 	"aurago/internal/wasbas/ir"
 	"aurago/internal/wasbas/lower"
@@ -358,6 +359,105 @@ Print F(1, 1); F(0, 1); F(1, 0)
 			if b.Term.Kind == ir.TermSwitch {
 				t.Fatalf("switch block should be threaded away:\n%s", ir.PrintFunc(m, f))
 			}
+		}
+	})
+}
+
+func TestConstFoldRemZero(t *testing.T) {
+	t.Run("rewrites power-of-two remainder equality and inequality", func(t *testing.T) {
+		for _, tc := range []struct {
+			name string
+			typ  ir.Type
+			div  int64
+			op   ir.Op
+			lhs  bool
+			want bool
+		}{
+			{"i32_eq_pos2", ir.I32, 2, ir.OpEq, false, true},
+			{"i32_ne_neg8", ir.I32, -8, ir.OpNe, true, true},
+			{"i32_eq_maxpow2", ir.I32, 1 << 30, ir.OpEq, false, true},
+			{"i32_eq_negmaxpow2", ir.I32, -(1 << 30), ir.OpEq, false, true},
+			{"i64_eq_pos16", ir.I64, 16, ir.OpEq, false, true},
+			{"i64_ne_neg64", ir.I64, -64, ir.OpNe, true, true},
+			{"i32_skip_zero", ir.I32, 0, ir.OpEq, false, false},
+			{"i32_skip_one", ir.I32, 1, ir.OpEq, false, false},
+			{"i32_skip_negone", ir.I32, -1, ir.OpEq, false, false},
+			{"i32_skip_three", ir.I32, 3, ir.OpEq, false, false},
+			{"i32_skip_minint", ir.I32, math.MinInt32, ir.OpEq, false, false},
+			{"i64_skip_minint", ir.I64, math.MinInt64, ir.OpEq, false, false},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				m := newMod()
+				f := m.NewFunc("R", ir.FuncUser, []ir.Type{tc.typ}, []ir.Type{ir.I32})
+				b := f.Entry()
+				rem := b.NewValue(ir.OpRemS, tc.typ, b.Params[0], ci(b, tc.typ, tc.div))
+				zero := ci(b, tc.typ, 0)
+				var cmp *ir.Value
+				if tc.lhs {
+					cmp = b.NewValue(tc.op, ir.I32, zero, rem)
+				} else {
+					cmp = b.NewValue(tc.op, ir.I32, rem, zero)
+				}
+				b.SetReturn(cmp)
+				verify(t, m)
+				changed := constFold(f)
+				verify(t, m)
+				if changed != tc.want {
+					t.Fatalf("constFold changed=%v, want %v:\n%s", changed, tc.want, ir.PrintFunc(m, f))
+				}
+				if tc.want {
+					arg := cmp.Args[0]
+					if tc.lhs {
+						arg = cmp.Args[1]
+					}
+					if arg.Op != ir.OpAnd {
+						t.Fatalf("expected OpAnd operand in compare:\n%s", ir.PrintFunc(m, f))
+					}
+					wantMask := tc.div
+					if wantMask < 0 {
+						wantMask = -wantMask
+					}
+					wantMask--
+					if arg.Args[1].AuxInt != wantMask {
+						t.Fatalf("mask=%d, want %d", arg.Args[1].AuxInt, wantMask)
+					}
+				}
+			})
+		}
+	})
+
+	t.Run("matches interp across signed edge values", func(t *testing.T) {
+		m := newMod()
+		f := m.NewFunc("Check32", ir.FuncUser, []ir.Type{ir.I32}, []ir.Type{ir.I32})
+		b := f.Entry()
+		x := b.Params[0]
+		r2 := b.NewValue(ir.OpRemS, ir.I32, x, ci(b, ir.I32, 2))
+		r8 := b.NewValue(ir.OpRemS, ir.I32, x, ci(b, ir.I32, -8))
+		e1 := b.NewValue(ir.OpEq, ir.I32, r2, ci(b, ir.I32, 0))
+		e2 := b.NewValue(ir.OpNe, ir.I32, r8, ci(b, ir.I32, 0))
+		b.SetReturn(b.NewValue(ir.OpAdd, ir.I32, e1, b.NewValue(ir.OpShl, ir.I32, e2, ci(b, ir.I32, 1))))
+		m.Entry.Entry().Values = nil
+		mb := m.Entry.Entry()
+		acc := ci(mb, ir.I32, 0)
+		for _, val := range []int64{math.MinInt32, math.MinInt32 + 1, -9, -8, -7, -2, -1, 0, 1, 2, 7, 8, 9, math.MaxInt32} {
+			c := mb.NewValue(ir.OpCall, ir.I32, ci(mb, ir.I32, val))
+			c.Func = f
+			acc = mb.NewValue(ir.OpAdd, ir.I32, mb.NewValue(ir.OpShl, ir.I32, acc, ci(mb, ir.I32, 2)), c)
+		}
+		h := host.Use(m, "wb.end")
+		end := mb.NewValue(ir.OpCallHost, ir.Void, acc)
+		end.AuxInt = int64(h.Index)
+		end.Sym = h.FullName()
+		mb.SetUnreachable()
+		verify(t, m)
+		want := interp.Run(context.Background(), m, interp.Options{})
+		if !constFold(f) {
+			t.Fatal("expected foldRemZero to rewrite Check32")
+		}
+		verify(t, m)
+		got := interp.Run(context.Background(), m, interp.Options{})
+		if got.Stop != want.Stop || got.ExitCode != want.ExitCode {
+			t.Fatalf("mismatch: got=(%s,%d) want=(%s,%d)", got.Stop, got.ExitCode, want.Stop, want.ExitCode)
 		}
 	})
 }

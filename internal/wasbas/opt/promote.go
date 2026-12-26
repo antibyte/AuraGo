@@ -14,7 +14,7 @@ type promoteParam struct {
 // promoteState is one run of promote over $main.
 type promoteState struct {
 	dom    *ir.DomTree
-	uses   analysis.UseMap
+	uses   *analysis.UseTable
 	index  map[*ir.Global]int
 	init   map[*ir.Value]bool
 	params map[*ir.Block][]promoteParam
@@ -63,7 +63,7 @@ func promote(pc *passCtx, f *ir.Func) bool {
 		s.init[v] = true
 		cur[i] = v
 	}
-	s.uses = analysis.Uses(f)
+	s.uses = analysis.NewUseTable(f)
 	s.rename(entry, cur)
 	for _, b := range f.Blocks {
 		filterValues(b, func(v *ir.Value) bool { return !s.dead[v] })

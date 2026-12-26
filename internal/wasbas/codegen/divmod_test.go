@@ -1,6 +1,7 @@
 package codegen
 
 import (
+	"math"
 	"testing"
 
 	"aurago/internal/wasbas/ir"
@@ -46,5 +47,70 @@ func TestReleaseConstantDivMod(t *testing.T) {
 				t.Errorf("%s divisor=%d profile=%v peephole=%v: i64.mul=%v, div/rem=%v", op, tc.divisor, tc.profile, tc.peephole, mul, div)
 			}
 		}
+	}
+}
+
+func TestPow2RemS(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		typ     ir.Type
+		div     int64
+		peep    bool
+		wantRem bool
+		remOp   byte
+		cOp     ir.Op
+	}{
+		{"i32_1", ir.I32, 1, true, false, wasm.OpI32RemS, ir.OpConstI32},
+		{"i32_neg1", ir.I32, -1, true, false, wasm.OpI32RemS, ir.OpConstI32},
+		{"i32_2", ir.I32, 2, true, false, wasm.OpI32RemS, ir.OpConstI32},
+		{"i32_neg8", ir.I32, -8, true, false, wasm.OpI32RemS, ir.OpConstI32},
+		{"i32_maxpow2", ir.I32, 1 << 30, true, false, wasm.OpI32RemS, ir.OpConstI32},
+		{"i32_negmaxpow2", ir.I32, -(1 << 30), true, false, wasm.OpI32RemS, ir.OpConstI32},
+		{"i32_0", ir.I32, 0, true, true, wasm.OpI32RemS, ir.OpConstI32},
+		{"i32_minint", ir.I32, math.MinInt32, true, true, wasm.OpI32RemS, ir.OpConstI32},
+		{"i32_peep_off", ir.I32, 8, false, true, wasm.OpI32RemS, ir.OpConstI32},
+		{"i64_1", ir.I64, 1, true, false, wasm.OpI64RemS, ir.OpConstI64},
+		{"i64_neg1", ir.I64, -1, true, false, wasm.OpI64RemS, ir.OpConstI64},
+		{"i64_2", ir.I64, 2, true, false, wasm.OpI64RemS, ir.OpConstI64},
+		{"i64_neg8", ir.I64, -8, true, false, wasm.OpI64RemS, ir.OpConstI64},
+		{"i64_maxpow2", ir.I64, 1 << 62, true, false, wasm.OpI64RemS, ir.OpConstI64},
+		{"i64_negmaxpow2", ir.I64, -(1 << 62), true, false, wasm.OpI64RemS, ir.OpConstI64},
+		{"i64_0", ir.I64, 0, true, true, wasm.OpI64RemS, ir.OpConstI64},
+		{"i64_minint", ir.I64, math.MinInt64, true, true, wasm.OpI64RemS, ir.OpConstI64},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			m := ir.NewModule("pow2rem")
+			m.Level = ir.L2
+			f := m.NewFunc("Rem", ir.FuncUser, []ir.Type{tc.typ}, []ir.Type{tc.typ})
+			b := f.Entry()
+			c := b.NewValue(tc.cOp, tc.typ)
+			c.AuxInt = tc.div
+			b.SetReturn(b.NewValue(ir.OpRemS, tc.typ, b.Params[0], c))
+			main := m.NewFunc("$main", ir.FuncMain, nil, nil)
+			mb := main.Entry()
+			mc := mb.NewValue(tc.cOp, tc.typ)
+			mc.AuxInt = 7
+			call := builder{mb}.v(ir.OpCall, tc.typ, mc)
+			call.Func = f
+			mb.SetReturn()
+			g := newGen(m, Options{Profile: ir.ProfileRelease, Peephole: tc.peep})
+			g.emitBody = structured(g)
+			mod, err := g.build()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := wasm.ValidateModule(mod); err != nil {
+				t.Fatal(err)
+			}
+			hasRem := false
+			for _, in := range decodeInsns(t, mod.Code[f.Index].Body) {
+				if in.op == tc.remOp {
+					hasRem = true
+				}
+			}
+			if hasRem != tc.wantRem {
+				t.Fatalf("hasRem=%v, want %v", hasRem, tc.wantRem)
+			}
+		})
 	}
 }

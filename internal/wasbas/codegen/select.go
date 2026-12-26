@@ -360,6 +360,12 @@ func (fc *fctx) emitOp(v *ir.Value) bool {
 			if v.Op == ir.OpMul && k < 2 && g.o.Peephole && fc.shiftMul(v, k) {
 				break
 			}
+			if v.Op == ir.OpMul && k >= 2 && g.o.Peephole && fc.doubleFloatMul(v, k) {
+				break
+			}
+			if v.Op == ir.OpRemS && k < 2 && g.o.Peephole && fc.pow2RemS(v, k) {
+				break
+			}
 			if v.Op == ir.OpRemS && fc.constantDivMod(v) {
 				break
 			}
@@ -452,6 +458,78 @@ func (fc *fctx) shiftMul(v *ir.Value, k int) bool {
 		}
 	}
 	return false
+}
+
+// doubleFloatMul rewrites 2.0 * x or x * 2.0 into x + x when x lives in a local.
+// Exact for all IEEE 754 values including -0.0, +0.0, subnormals, infinities and NaN.
+func (fc *fctx) doubleFloatMul(v *ir.Value, k int) bool {
+	cOp := ir.OpConstF32
+	addOp := wasm.OpF32Add
+	if k == 3 {
+		cOp = ir.OpConstF64
+		addOp = wasm.OpF64Add
+	}
+	for i, c := range v.Args {
+		if c.Op == cOp && c.AuxF == 2.0 {
+			x := v.Args[1-i]
+			if fc.tree[x] || fc.immediate(x) {
+				return false
+			}
+			fc.get(x)
+			fc.get(x)
+			fc.a.Op(addOp)
+			return true
+		}
+	}
+	return false
+}
+
+// pow2RemS computes exact signed x % d without division when |d| is a power of two.
+// Excludes d == 0 and d == MinInt (where |d| overflows signed width).
+func (fc *fctx) pow2RemS(v *ir.Value, k int) bool {
+	y := v.Args[1]
+	if k == 0 && y.Op != ir.OpConstI32 || k == 1 && y.Op != ir.OpConstI64 {
+		return false
+	}
+	d := y.AuxInt
+	if k == 0 {
+		d = int64(int32(d))
+	}
+	if d == 0 || d == minInt(k) {
+		return false
+	}
+	mag := d
+	if mag < 0 {
+		mag = -mag
+	}
+	if mag == 1 {
+		fc.iconst(k, 0)
+		return true
+	}
+	if mag&(mag-1) != 0 {
+		return false
+	}
+	width := int64(32 << k)
+	shift := int64(bits.TrailingZeros64(uint64(mag)))
+	x := v.Args[0]
+	shrS, _ := binOpcode(ir.OpShrS)
+	shrU, _ := binOpcode(ir.OpShrU)
+	add, _ := binOpcode(ir.OpAdd)
+	and, _ := binOpcode(ir.OpAnd)
+	sub, _ := binOpcode(ir.OpSub)
+	a := &fc.a
+	fc.get(x)
+	fc.get(x)
+	fc.get(x)
+	fc.iconst(k, width-1)
+	a.Op(shrS[k])
+	fc.iconst(k, width-shift)
+	a.Op(shrU[k])
+	a.Op(add[k])
+	fc.iconst(k, -mag)
+	a.Op(and[k])
+	a.Op(sub[k])
+	return true
 }
 
 // For a non-power-of-two divisor d, m = ceil(2^s / |d|) fits in 32

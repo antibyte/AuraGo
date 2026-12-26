@@ -4,6 +4,7 @@ import (
 	"context"
 	"testing"
 
+	"aurago/internal/wasbas/host"
 	"aurago/internal/wasbas/interp"
 	"aurago/internal/wasbas/ir"
 )
@@ -204,5 +205,59 @@ End Try
 	}
 	if r := interp.Run(context.Background(), cm, interp.Options{}); r.Stop != interp.StopDone || r.Stdout != " 3\n" {
 		t.Fatalf("catchable run: %s %q %s", r.Stop, r.Stdout, r.Internal)
+	}
+}
+
+func TestLateSingleSiteInlining(t *testing.T) {
+	// Build a helper with >200 values in L0 that shrinks well below 200 after fixpoint opts,
+	// so early inline leaves it alone and late inline inlines it at a single call site (but not at two).
+	build := func(twoSites bool) *ir.Module {
+		m := newMod()
+		callee := m.NewFunc("Shrinkable", ir.FuncUser, []ir.Type{ir.I32}, []ir.Type{ir.I32})
+		cb := callee.Entry()
+		// 120 dead adds (240+ values before DCE) plus one live return expression.
+		for i := 0; i < 120; i++ {
+			cb.NewValue(ir.OpAdd, ir.I32, ci(cb, ir.I32, int64(i)), ci(cb, ir.I32, 1))
+		}
+		cb.SetReturn(cb.NewValue(ir.OpAdd, ir.I32, cb.Params[0], ci(cb, ir.I32, 7)))
+		mb := m.Entry.Entry()
+		mb.Values = nil
+		c1 := mb.NewValue(ir.OpCall, ir.I32, ci(mb, ir.I32, 10))
+		c1.Func = callee
+		res := c1
+		if twoSites {
+			c2 := mb.NewValue(ir.OpCall, ir.I32, ci(mb, ir.I32, 20))
+			c2.Func = callee
+			res = mb.NewValue(ir.OpAdd, ir.I32, c1, c2)
+		}
+		h := host.Use(m, "wb.end")
+		end := mb.NewValue(ir.OpCallHost, ir.Void, res)
+		end.AuxInt = int64(h.Index)
+		end.Sym = h.FullName()
+		mb.SetUnreachable()
+		verify(t, m)
+		return m
+	}
+
+	m1 := build(false)
+	o := DefaultOptions()
+	o.InlineBudget = 1
+	o.InlineSingle = 200
+	if err := Run(m1, o); err != nil {
+		t.Fatal(err)
+	}
+	if m1.FuncByName("Shrinkable") != nil || inlineCallsTo(m1.Entry, "Shrinkable") != 0 {
+		t.Fatalf("expected single-site shrinkable callee to inline late and prune:\n%s", ir.Print(m1))
+	}
+	if r := interp.Run(context.Background(), m1, interp.Options{}); r.Stop != interp.StopDone || r.ExitCode != 17 {
+		t.Fatalf("single-site run: %+v", r)
+	}
+
+	m2 := build(true)
+	if err := Run(m2, o); err != nil {
+		t.Fatal(err)
+	}
+	if m2.FuncByName("Shrinkable") == nil || inlineCallsTo(m2.Entry, "Shrinkable") != 2 {
+		t.Fatalf("expected two-site callee to survive without PGO:\n%s", ir.Print(m2))
 	}
 }

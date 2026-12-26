@@ -1,10 +1,12 @@
 package resume
 
-import "aurago/internal/wasbas/ir"
+import (
+	"math/bits"
+
+	"aurago/internal/wasbas/ir"
+)
 
 type bitset []uint64
-
-func newBitset(n int) bitset { return make(bitset, (n+63)/64) }
 
 func (s bitset) set(i int) { s[i/64] |= 1 << (uint(i) % 64) }
 
@@ -29,10 +31,14 @@ func (s bitset) equal(t bitset) bool {
 
 // liveness holds block live-in/live-out sets over the tracked values of one function.
 type liveness struct {
-	vals  []*ir.Value
-	index map[*ir.Value]int
-	in    map[*ir.Block]bitset
-	out   map[*ir.Block]bitset
+	vals       []*ir.Value
+	index      []int
+	indexExtra map[*ir.Value]int
+	bpos       []int
+	bposExtra  map[*ir.Block]int
+	in         []bitset
+	out        []bitset
+	scratch    bitset
 }
 
 // tracked reports whether v can be live in a frame (not void, not a tuple).
@@ -41,8 +47,25 @@ func tracked(v *ir.Value) bool {
 }
 
 func computeLiveness(f *ir.Func) *liveness {
-	l := &liveness{index: map[*ir.Value]int{}, in: map[*ir.Block]bitset{}, out: map[*ir.Block]bitset{}}
-	for _, b := range f.Blocks {
+	nv := f.NextValueID()
+	nb := f.NextBlockID()
+	index := make([]int, nv)
+	for i := range index {
+		index[i] = -1
+	}
+	l := &liveness{index: index, bpos: make([]int, nb)}
+	for i := range l.bpos {
+		l.bpos[i] = -1
+	}
+	for bi, b := range f.Blocks {
+		if uint(b.ID) < uint(nb) {
+			l.bpos[b.ID] = bi
+		} else {
+			if l.bposExtra == nil {
+				l.bposExtra = map[*ir.Block]int{}
+			}
+			l.bposExtra[b] = bi
+		}
 		for _, p := range b.Params {
 			l.add(p)
 		}
@@ -53,22 +76,31 @@ func computeLiveness(f *ir.Func) *liveness {
 		}
 	}
 	n := len(l.vals)
-	for _, b := range f.Blocks {
-		l.in[b] = newBitset(n)
-		l.out[b] = newBitset(n)
+	words := (n + 63) / 64
+	numBlocks := len(f.Blocks)
+	slab := make([]uint64, (2*numBlocks+1)*words)
+	l.in = make([]bitset, numBlocks)
+	l.out = make([]bitset, numBlocks)
+	for i := 0; i < numBlocks; i++ {
+		start := 2 * i * words
+		l.in[i] = slab[start : start+words : start+words]
+		l.out[i] = slab[start+words : start+2*words : start+2*words]
 	}
+	l.scratch = slab[2*numBlocks*words:]
 	for changed := true; changed; {
 		changed = false
-		for i := len(f.Blocks) - 1; i >= 0; i-- {
+		for i := numBlocks - 1; i >= 0; i-- {
 			b := f.Blocks[i]
-			out := newBitset(n)
+			out := l.out[i]
+			clear(out)
 			for _, e := range b.Term.Succs {
-				out.orWith(l.in[e.To])
+				if j := l.blockPos(e.To); j >= 0 {
+					out.orWith(l.in[j])
+				}
 			}
-			l.out[b] = out
-			in := l.walk(b, out, nil)
-			if !in.equal(l.in[b]) {
-				l.in[b] = in
+			l.walk(b, out, l.scratch, nil)
+			if !l.scratch.equal(l.in[i]) {
+				copy(l.in[i], l.scratch)
 				changed = true
 			}
 		}
@@ -76,21 +108,55 @@ func computeLiveness(f *ir.Func) *liveness {
 	return l
 }
 
+func (l *liveness) blockPos(b *ir.Block) int {
+	if uint(b.ID) < uint(len(l.bpos)) {
+		return l.bpos[b.ID]
+	}
+	if l.bposExtra != nil {
+		if j, ok := l.bposExtra[b]; ok {
+			return j
+		}
+	}
+	return -1
+}
+
 func (l *liveness) add(v *ir.Value) {
-	l.index[v] = len(l.vals)
+	id := len(l.vals)
 	l.vals = append(l.vals, v)
+	if uint(v.ID) < uint(len(l.index)) {
+		l.index[v.ID] = id
+		return
+	}
+	if l.indexExtra == nil {
+		l.indexExtra = map[*ir.Value]int{}
+	}
+	l.indexExtra[v] = id
+}
+
+func (l *liveness) idxOf(v *ir.Value) int {
+	if v == nil {
+		return -1
+	}
+	if uint(v.ID) < uint(len(l.index)) {
+		return l.index[v.ID]
+	}
+	if l.indexExtra != nil {
+		if i, ok := l.indexExtra[v]; ok {
+			return i
+		}
+	}
+	return -1
 }
 
 func (l *liveness) use(live bitset, v *ir.Value) {
-	if i, ok := l.index[v]; ok {
+	if i := l.idxOf(v); i >= 0 {
 		live.set(i)
 	}
 }
 
-// walk runs backward over b starting from out. visit(j, live) sees the set
-// live right after b.Values[j]. The result is the live-in set (params removed).
-func (l *liveness) walk(b *ir.Block, out bitset, visit func(j int, live bitset)) bitset {
-	live := newBitset(len(l.vals))
+// walk runs backward over b starting from out into live. visit(j, live) sees the set
+// live right after b.Values[j]. On return live holds the live-in set (params removed).
+func (l *liveness) walk(b *ir.Block, out, live bitset, visit func(j int, live bitset)) {
 	copy(live, out)
 	if b.Term.Cond != nil {
 		l.use(live, b.Term.Cond)
@@ -108,7 +174,7 @@ func (l *liveness) walk(b *ir.Block, out bitset, visit func(j int, live bitset))
 		if visit != nil {
 			visit(j, live)
 		}
-		if i, ok := l.index[v]; ok {
+		if i := l.idxOf(v); i >= 0 {
 			live.clear(i)
 		}
 		for _, a := range v.Args {
@@ -116,21 +182,28 @@ func (l *liveness) walk(b *ir.Block, out bitset, visit func(j int, live bitset))
 		}
 	}
 	for _, p := range b.Params {
-		live.clear(l.index[p])
+		if i := l.idxOf(p); i >= 0 {
+			live.clear(i)
+		}
 	}
-	return live
 }
 
 // after returns the values live right after b.Values[j], without that value, in index order.
 func (l *liveness) after(b *ir.Block, j int) []*ir.Value {
 	var out []*ir.Value
-	l.walk(b, l.out[b], func(k int, live bitset) {
+	l.walk(b, l.out[l.blockPos(b)], l.scratch, func(k int, live bitset) {
 		if k != j {
 			return
 		}
-		for i, v := range l.vals {
-			if live.has(i) && v != b.Values[j] {
-				out = append(out, v)
+		target := b.Values[j]
+		for wi, w := range live {
+			for w != 0 {
+				bit := bits.TrailingZeros64(w)
+				v := l.vals[wi*64+bit]
+				if v != target {
+					out = append(out, v)
+				}
+				w &= w - 1
 			}
 		}
 	})

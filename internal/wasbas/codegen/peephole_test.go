@@ -387,3 +387,121 @@ func TestNarrowI32AndMulOverflowCompact(t *testing.T) {
 		t.Fatalf("expected zero temp locals for NarrowI32 + i32 ArithMul overflow, got %+v", mod.Code[f.Index].Locals)
 	}
 }
+
+func TestCoalesceEdgeLocals(t *testing.T) {
+	t.Run("coalesces non-interfering back-edge values", func(t *testing.T) {
+		m := ir.NewModule("coal")
+		m.Level = ir.L2
+		f := m.NewFunc("Loop", ir.FuncUser, []ir.Type{ir.I32}, []ir.Type{ir.I32})
+		b0, h, body, exit := f.Entry(), f.NewBlock(), f.NewBlock(), f.NewBlock()
+		b0.SetJump(h, i32c(b0, 0), i32c(b0, 0))
+		i := h.AddParam(ir.I32)
+		acc := h.AddParam(ir.I32)
+		h.SetIf(builder{h}.v(ir.OpLt, ir.I32, i, b0.Params[0]), ir.Edge{To: body}, ir.Edge{To: exit})
+		// Compute acc1 before i1 so neither i nor acc is read after its replacement is defined.
+		// An OpStmtMark keeps the values out of planTrees so coalesceEdges is exercised directly.
+		acc1 := builder{body}.v(ir.OpAdd, ir.I32, acc, i)
+		i1 := builder{body}.v(ir.OpAdd, ir.I32, i, i32c(body, 1))
+		builder{body}.aux(ir.OpStmtMark, ir.Void, 0)
+		body.SetJump(h, i1, acc1)
+		exit.SetReturn(acc)
+		fc := newFctx(newGen(m, Options{Profile: ir.ProfileRelease, Peephole: true}), f)
+		if fc.local[i1] != fc.local[i] {
+			t.Fatalf("expected i1 to share local with i: i1=%d i=%d", fc.local[i1], fc.local[i])
+		}
+		if fc.local[acc1] != fc.local[acc] {
+			t.Fatalf("expected acc1 to share local with acc: acc1=%d acc=%d", fc.local[acc1], fc.local[acc])
+		}
+	})
+
+	t.Run("keeps separate local when param is read after def or in other edge arg", func(t *testing.T) {
+		m := ir.NewModule("coal_swap")
+		m.Level = ir.L2
+		f := m.NewFunc("Swap", ir.FuncUser, []ir.Type{ir.I32}, []ir.Type{ir.I32})
+		b0, h, body, exit := f.Entry(), f.NewBlock(), f.NewBlock(), f.NewBlock()
+		b0.SetJump(h, i32c(b0, 1), i32c(b0, 2))
+		a := h.AddParam(ir.I32)
+		b := h.AddParam(ir.I32)
+		h.SetIf(builder{h}.v(ir.OpLt, ir.I32, a, b0.Params[0]), ir.Edge{To: body}, ir.Edge{To: exit})
+		na := builder{body}.v(ir.OpAdd, ir.I32, b, i32c(body, 1))
+		builder{body}.aux(ir.OpStmtMark, ir.Void, 0)
+		// Pass (na, a): a is read in edge arg 1, so na must NOT clobber a's local.
+		body.SetJump(h, na, a)
+		exit.SetReturn(b)
+		fc := newFctx(newGen(m, Options{Profile: ir.ProfileRelease, Peephole: true}), f)
+		if fc.local[na] == fc.local[a] {
+			t.Fatalf("na clobbered a which is read in another edge arg: local %d", fc.local[a])
+		}
+
+		m2 := ir.NewModule("coal_after")
+		m2.Level = ir.L2
+		f2 := m2.NewFunc("After", ir.FuncUser, []ir.Type{ir.I32}, []ir.Type{ir.I32})
+		e0, h2, bd2, ex2 := f2.Entry(), f2.NewBlock(), f2.NewBlock(), f2.NewBlock()
+		e0.SetJump(h2, i32c(e0, 0), i32c(e0, 0))
+		x := h2.AddParam(ir.I32)
+		y := h2.AddParam(ir.I32)
+		h2.SetIf(builder{h2}.v(ir.OpLt, ir.I32, x, e0.Params[0]), ir.Edge{To: bd2}, ir.Edge{To: ex2})
+		nx := builder{bd2}.v(ir.OpAdd, ir.I32, x, i32c(bd2, 1))
+		ny := builder{bd2}.v(ir.OpAdd, ir.I32, y, x) // reads x after nx is defined
+		builder{bd2}.aux(ir.OpStmtMark, ir.Void, 0)
+		bd2.SetJump(h2, nx, ny)
+		ex2.SetReturn(y)
+		fc2 := newFctx(newGen(m2, Options{Profile: ir.ProfileRelease, Peephole: true}), f2)
+		if fc2.local[nx] == fc2.local[x] {
+			t.Fatalf("nx clobbered x which is read later by ny: local %d", fc2.local[x])
+		}
+		if fc2.local[ny] != fc2.local[y] {
+			t.Fatalf("expected ny to share local with y: ny=%d y=%d", fc2.local[ny], fc2.local[y])
+		}
+	})
+}
+
+func TestPeepholeDoubleFloatMul(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		typ    ir.Type
+		cOp    ir.Op
+		addOp  byte
+		mulOp  byte
+		peep   bool
+		wantAdd bool
+	}{
+		{"f64_peep_on", ir.F64, ir.OpConstF64, wasm.OpF64Add, wasm.OpF64Mul, true, true},
+		{"f32_peep_on", ir.F32, ir.OpConstF32, wasm.OpF32Add, wasm.OpF32Mul, true, true},
+		{"f64_peep_off", ir.F64, ir.OpConstF64, wasm.OpF64Add, wasm.OpF64Mul, false, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			m := ir.NewModule("dmul")
+			m.Level = ir.L2
+			f := m.NewFunc("D", ir.FuncUser, []ir.Type{tc.typ}, []ir.Type{tc.typ})
+			b := f.Entry()
+			two := b.NewValue(tc.cOp, tc.typ)
+			two.AuxF = 2.0
+			b.SetReturn(builder{b}.v(ir.OpMul, tc.typ, two, b.Params[0]))
+			main := m.NewFunc("$main", ir.FuncMain, nil, nil)
+			mb := main.Entry()
+			arg := mb.NewValue(tc.cOp, tc.typ)
+			arg.AuxF = 1.5
+			call := builder{mb}.v(ir.OpCall, tc.typ, arg)
+			call.Func = f
+			mb.SetReturn()
+			g := newGen(m, Options{Profile: ir.ProfileRelease, Peephole: tc.peep})
+			g.emitBody = structured(g)
+			mod, err := g.build()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := wasm.ValidateModule(mod); err != nil {
+				t.Fatal(err)
+			}
+			hasAdd, hasMul := false, false
+			for _, in := range decodeInsns(t, mod.Code[f.Index].Body) {
+				hasAdd = hasAdd || in.op == tc.addOp
+				hasMul = hasMul || in.op == tc.mulOp
+			}
+			if hasAdd != tc.wantAdd || hasMul == tc.wantAdd {
+				t.Fatalf("hasAdd=%v hasMul=%v, wantAdd=%v", hasAdd, hasMul, tc.wantAdd)
+			}
+		})
+	}
+}

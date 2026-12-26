@@ -24,6 +24,9 @@ func licm(pc *passCtx, f *ir.Func) bool {
 		if l == nil {
 			continue
 		}
+		if reassociateAdds(f, l) {
+			changed = true
+		}
 		vals := ls.collect(fo, l)
 		if len(vals) == 0 {
 			continue
@@ -32,6 +35,50 @@ func licm(pc *passCtx, f *ir.Func) bool {
 		licmMove(s.preheader, vals)
 		fo = s.forest
 		changed = true
+	}
+	return changed
+}
+
+// reassociateAdds transforms wrapping integer (variant + inv1) + inv2 into
+// variant + (inv1 + inv2) when the inner add has a single use, exposing the
+// invariant sum for hoisting into the loop preheader.
+func reassociateAdds(f *ir.Func, l *analysis.Loop) bool {
+	var uses *analysis.UseTable
+	isInv := func(v *ir.Value) bool {
+		return licmConst(v) || !l.Contains(v.Block)
+	}
+	changed := false
+	for _, b := range l.Blocks {
+		for i := 0; i < len(b.Values); i++ {
+			v := b.Values[i]
+			if v.Op != ir.OpAdd || !v.Type.IsInt() || len(v.Args) != 2 {
+				continue
+			}
+			inner, inv2 := v.Args[0], v.Args[1]
+			if isInv(inner) && !isInv(inv2) {
+				inner, inv2 = inv2, inner
+			}
+			if !isInv(inv2) || licmConst(inner) || inner.Op != ir.OpAdd || len(inner.Args) != 2 || !l.Contains(inner.Block) {
+				continue
+			}
+			variant, inv1 := inner.Args[0], inner.Args[1]
+			if isInv(variant) && !isInv(inv1) {
+				variant, inv1 = inv1, variant
+			}
+			if !isInv(inv1) || isInv(variant) {
+				continue
+			}
+			if uses == nil {
+				uses = analysis.NewUseTable(f)
+			}
+			if len(uses.Of(inner)) != 1 {
+				continue
+			}
+			invSum := b.InsertValue(i, ir.OpAdd, v.Type, inv1, inv2)
+			v.Args[0], v.Args[1] = variant, invSum
+			i++
+			changed = true
+		}
 	}
 	return changed
 }

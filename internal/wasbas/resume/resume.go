@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"aurago/internal/wasbas/analysis"
 	"aurago/internal/wasbas/ir"
 )
 
@@ -98,11 +99,19 @@ func LowerContext(ctx context.Context, m *ir.Module, o Options) error {
 
 // repairVar is one value that got extra definitions (frame loads) in state blocks.
 type repairVar struct {
-	orig *ir.Value
-	defs map[*ir.Block]*ir.Value
+	orig      *ir.Value
+	defs      map[*ir.Block]*ir.Value
+	defBlocks []*ir.Block
 }
 
-// repair restores SSA form for every value saved in the frame.
+func (rv *repairVar) setDef(b *ir.Block, v *ir.Value) {
+	if rv.defs[b] == nil {
+		rv.defBlocks = append(rv.defBlocks, b)
+	}
+	rv.defs[b] = v
+}
+
+// repair restores SSA form for every value saved in the frame in a single pass.
 func (r *rewriter) repair() {
 	var vars []*repairVar
 	byOrig := map[*ir.Value]*repairVar{}
@@ -115,7 +124,7 @@ func (r *rewriter) repair() {
 				byOrig[c] = rv
 				vars = append(vars, rv)
 			}
-			rv.defs[rp.state] = rp.state.Values[i]
+			rv.setDef(rp.state, rp.state.Values[i])
 		}
 	}
 	for _, d := range r.routeDefs {
@@ -125,7 +134,7 @@ func (r *rewriter) repair() {
 			byOrig[d.orig] = rv
 			vars = append(vars, rv)
 		}
-		rv.defs[d.block] = d.val
+		rv.setDef(d.block, d.val)
 	}
 	for _, x := range r.routeVars {
 		if byOrig[x] == nil {
@@ -137,143 +146,210 @@ func (r *rewriter) repair() {
 	if len(vars) == 0 {
 		return
 	}
-	dom := r.f.Dominators()
-	df := frontiers(r.f, dom)
-	for _, rv := range vars {
-		r.repairOne(rv, dom, df)
+	f := r.f
+	nv := f.NextValueID()
+	nb := f.NextBlockID()
+	origIdx := make([]int, nv)
+	for i := range origIdx {
+		origIdx[i] = -1
 	}
-}
-
-// frontiers computes dominance frontiers (Cooper, Harvey and Kennedy).
-func frontiers(f *ir.Func, dom *ir.DomTree) map[*ir.Block][]*ir.Block {
-	df := map[*ir.Block][]*ir.Block{}
-	seen := map[[2]*ir.Block]bool{}
-	for _, b := range f.Blocks {
-		if len(b.Preds) < 2 {
-			continue
+	var origExtra map[*ir.Value]int
+	valDefs := map[*ir.Value][]int{}
+	for vi, rv := range vars {
+		x := rv.orig
+		if uint(x.ID) < uint(nv) {
+			origIdx[x.ID] = vi
+		} else {
+			if origExtra == nil {
+				origExtra = map[*ir.Value]int{}
+			}
+			origExtra[x] = vi
 		}
-		id := dom.Idom(b)
-		for _, p := range b.Preds {
-			for x := p; x != nil && x != id; x = dom.Idom(x) {
-				if !seen[[2]*ir.Block{x, b}] {
-					seen[[2]*ir.Block{x, b}] = true
-					df[x] = append(df[x], b)
+		for _, b := range rv.defBlocks {
+			dv := rv.defs[b]
+			valDefs[dv] = append(valDefs[dv], vi)
+		}
+	}
+	lookupOrig := func(v *ir.Value) int {
+		if v == nil {
+			return -1
+		}
+		if uint(v.ID) < uint(nv) {
+			return origIdx[v.ID]
+		}
+		if origExtra != nil {
+			if vi, ok := origExtra[v]; ok {
+				return vi
+			}
+		}
+		return -1
+	}
+	usedIn := make([][]*ir.Block, len(vars))
+	seen := make([]int32, nb)
+	var stamp int32
+	noteUse := func(a *ir.Value, b *ir.Block) {
+		vi := lookupOrig(a)
+		if vi < 0 {
+			return
+		}
+		if uint(b.ID) < uint(nb) {
+			if seen[b.ID] == int32(vi+1) {
+				return
+			}
+			seen[b.ID] = int32(vi + 1)
+		}
+		usedIn[vi] = append(usedIn[vi], b)
+	}
+	for _, b := range f.Blocks {
+		for _, v := range b.Values {
+			for _, a := range v.Args {
+				noteUse(a, b)
+			}
+		}
+		if b.Term.Cond != nil {
+			noteUse(b.Term.Cond, b)
+		}
+		for _, a := range b.Term.Args {
+			noteUse(a, b)
+		}
+		for _, e := range b.Term.Succs {
+			for _, a := range e.Args {
+				noteUse(a, b)
+			}
+		}
+	}
+	dom := f.Dominators()
+	df := analysis.Frontiers(f, dom)
+	type repairPhi struct {
+		vi int
+		p  *ir.Value
+	}
+	blockPhis := make([][]repairPhi, nb)
+	isDef := make([]int32, nb)
+	live := make([]int32, nb)
+	phiStamp := make([]int32, nb)
+	queued := make([]int32, nb)
+	var work, lw []*ir.Block
+	for vi, rv := range vars {
+		stamp++
+		x := rv.orig
+		work = work[:0]
+		lw = lw[:0]
+		isDef[x.Block.ID] = stamp
+		work = append(work, x.Block)
+		for _, b := range rv.defBlocks {
+			if isDef[b.ID] != stamp {
+				isDef[b.ID] = stamp
+				work = append(work, b)
+			}
+		}
+		for _, b := range usedIn[vi] {
+			if isDef[b.ID] != stamp && live[b.ID] != stamp {
+				live[b.ID] = stamp
+				lw = append(lw, b)
+			}
+		}
+		for len(lw) > 0 {
+			b := lw[len(lw)-1]
+			lw = lw[:len(lw)-1]
+			for _, p := range b.Preds {
+				if isDef[p.ID] != stamp && live[p.ID] != stamp {
+					live[p.ID] = stamp
+					lw = append(lw, p)
+				}
+			}
+		}
+		for len(work) > 0 {
+			b := work[len(work)-1]
+			work = work[:len(work)-1]
+			for _, y := range df[b] {
+				if phiStamp[y.ID] != stamp && live[y.ID] == stamp {
+					phiStamp[y.ID] = stamp
+					p := y.AddParam(x.Type)
+					blockPhis[y.ID] = append(blockPhis[y.ID], repairPhi{vi: vi, p: p})
+					if queued[y.ID] != stamp {
+						queued[y.ID] = stamp
+						work = append(work, y)
+					}
 				}
 			}
 		}
 	}
-	return df
-}
-
-func usesValue(b *ir.Block, x *ir.Value) bool {
-	for _, v := range b.Values {
-		for _, a := range v.Args {
-			if a == x {
-				return true
+	type undoEntry struct {
+		vi   int
+		prev *ir.Value
+	}
+	cur := make([]*ir.Value, len(vars))
+	var undo []undoEntry
+	setCur := func(vi int, v *ir.Value) {
+		if cur[vi] != v {
+			undo = append(undo, undoEntry{vi: vi, prev: cur[vi]})
+			cur[vi] = v
+		}
+	}
+	var walk func(b *ir.Block)
+	walk = func(b *ir.Block) {
+		mark := len(undo)
+		if uint(b.ID) < uint(nb) {
+			for _, ph := range blockPhis[b.ID] {
+				setCur(ph.vi, ph.p)
 			}
 		}
-	}
-	if b.Term.Cond == x {
-		return true
-	}
-	for _, a := range b.Term.Args {
-		if a == x {
-			return true
-		}
-	}
-	for _, e := range b.Term.Succs {
-		for _, a := range e.Args {
-			if a == x {
-				return true
+		for _, p := range b.Params {
+			if vi := lookupOrig(p); vi >= 0 {
+				setCur(vi, p)
 			}
-		}
-	}
-	return false
-}
-
-func (r *rewriter) repairOne(rv *repairVar, dom *ir.DomTree, df map[*ir.Block][]*ir.Block) {
-	f, x := r.f, rv.orig
-	isDef := map[*ir.Block]bool{x.Block: true}
-	work := []*ir.Block{x.Block}
-	for _, b := range f.Blocks {
-		if rv.defs[b] != nil {
-			isDef[b] = true
-			work = append(work, b)
-		}
-	}
-	live := map[*ir.Block]bool{}
-	var lw []*ir.Block
-	for _, b := range f.Blocks {
-		if !isDef[b] && usesValue(b, x) {
-			live[b] = true
-			lw = append(lw, b)
-		}
-	}
-	for len(lw) > 0 {
-		b := lw[len(lw)-1]
-		lw = lw[:len(lw)-1]
-		for _, p := range b.Preds {
-			if !isDef[p] && !live[p] {
-				live[p] = true
-				lw = append(lw, p)
-			}
-		}
-	}
-	phis := map[*ir.Block]*ir.Value{}
-	for len(work) > 0 {
-		b := work[len(work)-1]
-		work = work[:len(work)-1]
-		for _, y := range df[b] {
-			if phis[y] == nil && live[y] {
-				phis[y] = y.AddParam(x.Type)
-				work = append(work, y)
-			}
-		}
-	}
-	var walk func(b *ir.Block, cur *ir.Value)
-	walk = func(b *ir.Block, cur *ir.Value) {
-		if p := phis[b]; p != nil {
-			cur = p
-		}
-		if x.Op == ir.OpParam && x.Block == b {
-			cur = x
 		}
 		for _, v := range b.Values {
 			for i, a := range v.Args {
-				if a == x && cur != nil {
-					v.Args[i] = cur
+				if vi := lookupOrig(a); vi >= 0 && cur[vi] != nil {
+					v.Args[i] = cur[vi]
 				}
 			}
-			if v == x || rv.defs[b] == v {
-				cur = v
+			if vi := lookupOrig(v); vi >= 0 {
+				setCur(vi, v)
+			}
+			if vis := valDefs[v]; vis != nil {
+				for _, vi := range vis {
+					setCur(vi, v)
+				}
 			}
 		}
-		if b.Term.Cond == x && cur != nil {
-			b.Term.Cond = cur
+		if b.Term.Cond != nil {
+			if vi := lookupOrig(b.Term.Cond); vi >= 0 && cur[vi] != nil {
+				b.Term.Cond = cur[vi]
+			}
 		}
 		for i, a := range b.Term.Args {
-			if a == x && cur != nil {
-				b.Term.Args[i] = cur
+			if vi := lookupOrig(a); vi >= 0 && cur[vi] != nil {
+				b.Term.Args[i] = cur[vi]
 			}
 		}
 		for si := range b.Term.Succs {
 			e := &b.Term.Succs[si]
 			for i, a := range e.Args {
-				if a == x && cur != nil {
-					e.Args[i] = cur
+				if vi := lookupOrig(a); vi >= 0 && cur[vi] != nil {
+					e.Args[i] = cur[vi]
 				}
 			}
-			if phis[e.To] != nil {
-				arg := cur
-				if arg == nil {
-					arg = zeroValue(r.entry, x.Type)
+			if uint(e.To.ID) < uint(nb) {
+				for _, ph := range blockPhis[e.To.ID] {
+					arg := cur[ph.vi]
+					if arg == nil {
+						arg = zeroValue(r.entry, vars[ph.vi].orig.Type)
+					}
+					e.Args = append(e.Args, arg)
 				}
-				e.Args = append(e.Args, arg)
 			}
 		}
 		for _, c := range dom.Children(b) {
-			walk(c, cur)
+			walk(c)
+		}
+		for len(undo) > mark {
+			u := undo[len(undo)-1]
+			undo = undo[:len(undo)-1]
+			cur[u.vi] = u.prev
 		}
 	}
-	walk(r.entry, nil)
+	walk(r.entry)
 }

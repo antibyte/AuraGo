@@ -44,7 +44,7 @@ func strBuild(pc *passCtx, f *ir.Func) bool {
 
 // sbFind returns the first match, inner loops before outer ones, or nil.
 func sbFind(f *ir.Func, fo *analysis.Forest, tried map[*ir.Value]bool) *sbMatch {
-	var u analysis.UseMap
+	var u *analysis.UseTable
 	for i := len(fo.Loops) - 1; i >= 0; i-- {
 		l := fo.Loops[i]
 		for _, s := range l.Header.Params {
@@ -52,7 +52,7 @@ func sbFind(f *ir.Func, fo *analysis.Forest, tried map[*ir.Value]bool) *sbMatch 
 				continue
 			}
 			if u == nil {
-				u = analysis.Uses(f)
+				u = analysis.NewUseTable(f)
 			}
 			if mt := sbCheck(f, fo, l, s, u); mt != nil {
 				return mt
@@ -70,7 +70,7 @@ func sbIsStr(t ir.Type) bool {
 // sbCheck matches header param s of l before any simplification. It also predicts what
 // loopSimplify will do, so that a loop which cannot be rewritten is never split (section 5.0
 // rule 6).
-func sbCheck(f *ir.Func, fo *analysis.Forest, l *analysis.Loop, s *ir.Value, u analysis.UseMap) *sbMatch {
+func sbCheck(f *ir.Func, fo *analysis.Forest, l *analysis.Loop, s *ir.Value, u *analysis.UseTable) *sbMatch {
 	var last *ir.Value
 	edges := 0
 	for _, b := range l.Latches {
@@ -119,13 +119,13 @@ func sbCheck(f *ir.Func, fo *analysis.Forest, l *analysis.Loop, s *ir.Value, u a
 // sbChain walks from the latch arg back to s through left operands. Every step must be a
 // $rt_str_concat call with exactly one use, in a block whose innermost loop is l, and with a
 // right operand defined in l. It returns c_1 ... c_k, or nil.
-func sbChain(fo *analysis.Forest, l *analysis.Loop, s, last *ir.Value, u analysis.UseMap) []*ir.Value {
+func sbChain(fo *analysis.Forest, l *analysis.Loop, s, last *ir.Value, u *analysis.UseTable) []*ir.Value {
 	var rev []*ir.Value
 	for v := last; v != s; v = v.Args[0] {
 		if v.Op != ir.OpCall || v.Func == nil || v.Func.Name != "$rt_str_concat" || len(v.Args) != 2 {
 			return nil
 		}
-		if fo.Innermost(v.Block) != l || len(u[v]) != 1 || !l.Contains(v.Args[1].Block) {
+		if fo.Innermost(v.Block) != l || len(u.Of(v)) != 1 || !l.Contains(v.Args[1].Block) {
 			return nil
 		}
 		rev = append(rev, v)
@@ -191,8 +191,8 @@ func sbOutsidePred(f *ir.Func, l *analysis.Loop, x *ir.Block) bool {
 
 // sbUses sorts the uses of s: the left operand of c_1, edge args into exit (their param
 // positions) and uses outside l. Any other use inside l makes ok false.
-func sbUses(l *analysis.Loop, s, c1 *ir.Value, exit *ir.Block, u analysis.UseMap) (outside []analysis.Use, params []int, ok bool) {
-	for _, x := range u[s] {
+func sbUses(l *analysis.Loop, s, c1 *ir.Value, exit *ir.Block, u *analysis.UseTable) (outside []analysis.Use, params []int, ok bool) {
+	for _, x := range u.Of(s) {
 		switch {
 		case x.Kind == analysis.UseArg && x.User == c1 && x.Index == 0:
 		case !l.Contains(x.Block):
@@ -258,9 +258,9 @@ func sbRewrite(m *ir.Module, f *ir.Func, mt *sbMatch) bool {
 	}
 	s, chain := mt.s, mt.chain
 	last := chain[len(chain)-1]
-	u := analysis.Uses(f)
+	u := analysis.NewUseTable(f)
 	outside, params, ok := sbUses(sh.loop, s, chain[0], exit, u)
-	if !ok || len(u[last]) != 1 {
+	if !ok || len(u.Of(last)) != 1 {
 		return changed
 	}
 	for _, o := range outside {
@@ -277,7 +277,7 @@ func sbRewrite(m *ir.Module, f *ir.Func, mt *sbMatch) bool {
 	b := pre.NewValue(ir.OpCall, ir.Ref(rtlib.SBType(m)), pre.Term.Succs[0].Args[s.AuxInt])
 	b.Func = rtlib.Require(m, "rt_sb_new")
 	// The latch passes s itself back; copyprop folds the header param to s0.
-	sbStore(u[last][0], s)
+	sbStore(u.Of(last)[0], s)
 	fuse := !sbCatchable(m)
 	var add, addSlice *ir.Func
 	for _, c := range chain {
@@ -352,8 +352,8 @@ func sbQuietBetween(b *ir.Block, x *ir.Value, i int) bool {
 // sbSlice reports whether the chain operand x of c is a $rt_str_mid3 call that only c uses, in
 // c's block with only speculable values between them. rt_sb_add_slice then raises the errors of
 // rt_str_mid3 and rt_sb_add in the same order, with the same statement operand.
-func sbSlice(c, x *ir.Value, u analysis.UseMap) bool {
-	if !sbIsCall(x, "$rt_str_mid3", 4) || x.Block != c.Block || len(u[x]) != 1 {
+func sbSlice(c, x *ir.Value, u *analysis.UseTable) bool {
+	if !sbIsCall(x, "$rt_str_mid3", 4) || x.Block != c.Block || len(u.Of(x)) != 1 {
 		return false
 	}
 	for i, v := range c.Block.Values {
@@ -372,7 +372,7 @@ func sbCodeAt(m *ir.Module, f *ir.Func) bool {
 	if sbCatchable(m) {
 		return false
 	}
-	var u analysis.UseMap
+	var u *analysis.UseTable
 	var codeAt *ir.Func
 	changed := false
 	for _, b := range f.Blocks {
@@ -389,9 +389,9 @@ func sbCodeAt(m *ir.Module, f *ir.Func) bool {
 				continue
 			}
 			if u == nil {
-				u = analysis.Uses(f)
+				u = analysis.NewUseTable(f)
 			}
-			if len(u[t]) != 1 || !sbQuietBetween(b, t, i) {
+			if len(u.Of(t)) != 1 || !sbQuietBetween(b, t, i) {
 				continue
 			}
 			if codeAt == nil {

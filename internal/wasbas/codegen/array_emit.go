@@ -164,7 +164,7 @@ func (fc *fctx) emitGroups(k *arrayKernel, vec vectorOps, start, end int32, grou
 	t := fc.g.valType(k.load.Type)
 	vector := vec.lanes > 1
 	if vector {
-		fc.g.vectorized = true
+		fc.vectorized = true
 		t = wasm.V128
 	}
 	acc := func(j int) uint32 { return fc.temp(t, 2+j) }

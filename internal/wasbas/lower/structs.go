@@ -31,6 +31,7 @@ func (l *lowerer) genFunc(name string, params, results []ir.Type, build func(fs 
 	fs.sealed[f.Entry()] = true
 	fs.b = f.Entry()
 	build(fs)
+	fs.flushReplaced()
 	f.RemoveUnreachable()
 	return f
 }

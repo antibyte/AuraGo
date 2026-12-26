@@ -46,41 +46,66 @@ func trivialParams(f *ir.Func) bool {
 	}
 	changed := false
 	dom := f.Dominators()
+	in := incomingTable(f)
+	var repl map[*ir.Value]*ir.Value
+	resolve := func(v *ir.Value) *ir.Value {
+		if repl == nil {
+			return v
+		}
+		for {
+			r, ok := repl[v]
+			if !ok {
+				return v
+			}
+			v = r
+		}
+	}
 	for again := true; again; {
 		again = false
-		in := incoming(f)
 		for _, b := range f.Blocks[1:] {
+			edges := in.of(b)
 			for k := len(b.Params) - 1; k >= 0; k-- {
 				p := b.Params[k]
-				w := sameArg(b, p, in[b], dom)
+				w := sameArg(b, p, edges, dom, resolve)
 				if w == nil {
 					continue
 				}
-				f.ReplaceUses(p, w)
-				removeParam(b, k, in[b])
+				if repl == nil {
+					repl = map[*ir.Value]*ir.Value{}
+				}
+				repl[p] = w
+				removeParam(b, k, edges)
 				again, changed = true, true
 			}
 		}
+	}
+	if len(repl) > 0 {
+		mapOperands(f, resolve)
 	}
 	return changed
 }
 
 // sameArg returns the value that replaces p, or nil if p is not trivial.
-func sameArg(b *ir.Block, p *ir.Value, in []*ir.Edge, dom *ir.DomTree) *ir.Value {
-	var args []*ir.Value
+func sameArg(b *ir.Block, p *ir.Value, in []*ir.Edge, dom *ir.DomTree, resolve func(*ir.Value) *ir.Value) *ir.Value {
+	var w *ir.Value
+	same, consts := true, false
+	seen := 0
 	for _, e := range in {
-		if a := e.Args[p.AuxInt]; a != p {
-			args = append(args, a)
+		a := resolve(e.Args[p.AuxInt])
+		if a == p {
+			continue
 		}
+		if seen == 0 {
+			w = a
+			consts = isConst(w)
+		} else {
+			same = same && a == w
+			consts = consts && isConst(a) && a.Op == w.Op && a.AuxInt == w.AuxInt && math.Float64bits(a.AuxF) == math.Float64bits(w.AuxF)
+		}
+		seen++
 	}
-	if len(args) == 0 {
+	if seen == 0 {
 		return nil
-	}
-	w := args[0]
-	same, consts := true, isConst(w)
-	for _, a := range args[1:] {
-		same = same && a == w
-		consts = consts && isConst(a) && a.Op == w.Op && a.AuxInt == w.AuxInt && math.Float64bits(a.AuxF) == math.Float64bits(w.AuxF)
 	}
 	if same && w.Block != b && dom.Dominates(w.Block, b) {
 		return w

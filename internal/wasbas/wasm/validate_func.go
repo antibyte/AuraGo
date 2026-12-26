@@ -1,6 +1,11 @@
 package wasm
 
-import "fmt"
+import (
+	"fmt"
+	"runtime"
+	"sync"
+	"sync/atomic"
+)
 
 // vfail carries a validation error through panic/recover inside funcVal.
 type vfail struct{ err error }
@@ -59,6 +64,38 @@ func ValidateModule(m *Module) error {
 		}
 	}
 	nImpF := m.ImportCount(ExternFunc)
+	workers := min(runtime.GOMAXPROCS(0), 8, len(m.Code))
+	if workers > 1 && len(m.Code) >= 16 {
+		errs := make([]error, len(m.Code))
+		var next atomic.Int64
+		work := func() {
+			for {
+				i := int(next.Add(1)) - 1
+				if i >= len(m.Code) {
+					return
+				}
+				if err := c.validateFunc(m.Funcs[i], m.Code[i]); err != nil {
+					errs[i] = fmt.Errorf("function %d: %v", nImpF+i, err)
+				}
+			}
+		}
+		var wg sync.WaitGroup
+		for w := 1; w < workers; w++ {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				work()
+			}()
+		}
+		work()
+		wg.Wait()
+		for _, err := range errs {
+			if err != nil {
+				return err
+			}
+		}
+		return nil
+	}
 	for i, fb := range m.Code {
 		if err := c.validateFunc(m.Funcs[i], fb); err != nil {
 			return fmt.Errorf("function %d: %v", nImpF+i, err)
@@ -193,6 +230,12 @@ func (v *funcVal) popsExpect(ts []ValType) []ValType {
 	return out
 }
 
+func (v *funcVal) popsExpectDiscard(ts []ValType) {
+	for i := len(ts) - 1; i >= 0; i-- {
+		v.popExpect(ts[i])
+	}
+}
+
 func (v *funcVal) pushCtrl(op byte, params, results []ValType) {
 	v.ctrls = append(v.ctrls, ctrlFrame{op: op, params: params, results: results, height: len(v.stack)})
 	v.pushes(params)
@@ -200,7 +243,7 @@ func (v *funcVal) pushCtrl(op byte, params, results []ValType) {
 
 func (v *funcVal) popCtrl() ctrlFrame {
 	f := v.ctrls[len(v.ctrls)-1]
-	v.popsExpect(f.results)
+	v.popsExpectDiscard(f.results)
 	if len(v.stack) != f.height {
 		v.fail("%d extra values on the stack at the end of a block", len(v.stack)-f.height)
 	}
@@ -307,8 +350,10 @@ func (v *funcVal) step(op byte) bool {
 		v.memAccess(op)
 		return false
 	case op >= OpI32Eqz && op <= OpI64Extend32S:
-		params, result := numSig(op)
-		v.popsExpect(params)
+		arg, count, result := numSig(op)
+		for i := 0; i < count; i++ {
+			v.popExpect(arg)
+		}
 		v.push(result)
 		return false
 	}
@@ -318,12 +363,12 @@ func (v *funcVal) step(op byte) bool {
 	case OpNop:
 	case OpBlock, OpLoop:
 		params, results := v.blockType()
-		v.popsExpect(params)
+		v.popsExpectDiscard(params)
 		v.pushCtrl(op, params, results)
 	case OpIf:
 		params, results := v.blockType()
 		v.popExpect(I32)
-		v.popsExpect(params)
+		v.popsExpectDiscard(params)
 		v.pushCtrl(op, params, results)
 	case OpElse:
 		f := v.popCtrl()
@@ -346,17 +391,17 @@ func (v *funcVal) step(op byte) bool {
 		v.pushes(f.results)
 		return len(v.ctrls) == 0
 	case OpBr:
-		v.popsExpect(v.label(v.u32()))
+		v.popsExpectDiscard(v.label(v.u32()))
 		v.setUnreachable()
 	case OpBrIf:
 		ts := v.label(v.u32())
 		v.popExpect(I32)
-		v.popsExpect(ts)
+		v.popsExpectDiscard(ts)
 		v.pushes(ts)
 	case OpBrTable:
 		v.brTable()
 	case OpReturn:
-		v.popsExpect(v.results)
+		v.popsExpectDiscard(v.results)
 		v.setUnreachable()
 	case OpCall:
 		x := v.u32()
@@ -364,7 +409,7 @@ func (v *funcVal) step(op byte) bool {
 			v.fail("function index %d out of range", x)
 		}
 		ft := v.c.types[v.c.funcs[x]].Comp
-		v.popsExpect(ft.Params)
+		v.popsExpectDiscard(ft.Params)
 		v.pushes(ft.Results)
 	case OpDrop:
 		v.pop()
@@ -464,7 +509,7 @@ func (v *funcVal) brTable() {
 		}
 		v.pushes(v.popsExpect(ts))
 	}
-	v.popsExpect(dts)
+	v.popsExpectDiscard(dts)
 	v.setUnreachable()
 }
 
@@ -545,75 +590,73 @@ func (v *funcVal) memAccess(op byte) {
 	v.push(t)
 }
 
-// numSig returns the signature of a numeric opcode in 0x45..0xC4.
-func numSig(op byte) ([]ValType, ValType) {
-	un := func(a, r ValType) ([]ValType, ValType) { return []ValType{a}, r }
-	bin := func(a, r ValType) ([]ValType, ValType) { return []ValType{a, a}, r }
+// numSig returns the signature of a numeric opcode in 0x45..0xC4 without allocating.
+func numSig(op byte) (ValType, int, ValType) {
 	switch {
 	case op == OpI32Eqz:
-		return un(I32, I32)
+		return I32, 1, I32
 	case op <= OpI32GeU:
-		return bin(I32, I32)
+		return I32, 2, I32
 	case op == OpI64Eqz:
-		return un(I64, I32)
+		return I64, 1, I32
 	case op <= OpI64GeU:
-		return bin(I64, I32)
+		return I64, 2, I32
 	case op <= OpF32Ge:
-		return bin(F32, I32)
+		return F32, 2, I32
 	case op <= OpF64Ge:
-		return bin(F64, I32)
+		return F64, 2, I32
 	case op <= OpI32Popcnt:
-		return un(I32, I32)
+		return I32, 1, I32
 	case op <= OpI32Rotr:
-		return bin(I32, I32)
+		return I32, 2, I32
 	case op <= OpI64Popcnt:
-		return un(I64, I64)
+		return I64, 1, I64
 	case op <= OpI64Rotr:
-		return bin(I64, I64)
+		return I64, 2, I64
 	case op <= OpF32Sqrt:
-		return un(F32, F32)
+		return F32, 1, F32
 	case op <= OpF32Copysign:
-		return bin(F32, F32)
+		return F32, 2, F32
 	case op <= OpF64Sqrt:
-		return un(F64, F64)
+		return F64, 1, F64
 	case op <= OpF64Copysign:
-		return bin(F64, F64)
+		return F64, 2, F64
 	case op == OpI32WrapI64:
-		return un(I64, I32)
+		return I64, 1, I32
 	case op <= OpI32TruncF32U:
-		return un(F32, I32)
+		return F32, 1, I32
 	case op <= OpI32TruncF64U:
-		return un(F64, I32)
+		return F64, 1, I32
 	case op <= OpI64ExtendI32U:
-		return un(I32, I64)
+		return I32, 1, I64
 	case op <= OpI64TruncF32U:
-		return un(F32, I64)
+		return F32, 1, I64
 	case op <= OpI64TruncF64U:
-		return un(F64, I64)
+		return F64, 1, I64
 	case op <= OpF32ConvertI32U:
-		return un(I32, F32)
+		return I32, 1, F32
 	case op <= OpF32ConvertI64U:
-		return un(I64, F32)
+		return I64, 1, F32
 	case op == OpF32DemoteF64:
-		return un(F64, F32)
+		return F64, 1, F32
 	case op <= OpF64ConvertI32U:
-		return un(I32, F64)
+		return I32, 1, F64
 	case op <= OpF64ConvertI64U:
-		return un(I64, F64)
+		return I64, 1, F64
 	case op == OpF64PromoteF32:
-		return un(F32, F64)
+		return F32, 1, F64
 	case op == OpI32ReinterpretF32:
-		return un(F32, I32)
+		return F32, 1, I32
 	case op == OpI64ReinterpretF64:
-		return un(F64, I64)
+		return F64, 1, I64
 	case op == OpF32ReinterpretI32:
-		return un(I32, F32)
+		return I32, 1, F32
 	case op == OpF64ReinterpretI64:
-		return un(I64, F64)
+		return I64, 1, F64
 	case op <= OpI32Extend16S:
-		return un(I32, I32)
+		return I32, 1, I32
 	}
-	return un(I64, I64)
+	return I64, 1, I64
 }
 
 func (v *funcVal) miscOp(sub uint32) {
@@ -633,16 +676,22 @@ func (v *funcVal) miscOp(sub uint32) {
 	case MiscMemoryInit:
 		v.dataIndex(v.u32())
 		v.memIndex()
-		v.popsExpect([]ValType{I32, I32, I32})
+		v.popExpect(I32)
+		v.popExpect(I32)
+		v.popExpect(I32)
 	case MiscDataDrop:
 		v.dataIndex(v.u32())
 	case MiscMemoryCopy:
 		v.memIndex()
 		v.memIndex()
-		v.popsExpect([]ValType{I32, I32, I32})
+		v.popExpect(I32)
+		v.popExpect(I32)
+		v.popExpect(I32)
 	case MiscMemoryFill:
 		v.memIndex()
-		v.popsExpect([]ValType{I32, I32, I32})
+		v.popExpect(I32)
+		v.popExpect(I32)
+		v.popExpect(I32)
 	default:
 		v.fail("misc instruction %d is outside the P1 feature set", sub)
 	}

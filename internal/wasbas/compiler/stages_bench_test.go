@@ -101,7 +101,7 @@ func benchmarkStages(b *testing.B, ctx context.Context, p *project.Project, prof
 			elapsed[i] += now.Sub(last)
 			last = now
 		}
-		r := sema.CheckProjectContext(ctx, p)
+		r := sema.CheckProjectNoIndex(ctx, p)
 		if r.HasErrors() {
 			b.Fatal(r.Diags)
 		}

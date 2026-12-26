@@ -235,11 +235,11 @@ func TestLiveness(t *testing.T) {
 	if got, want := l.after(b1, 0), []*ir.Value{s}; !reflect.DeepEqual(got, want) {
 		t.Errorf("live after add = %v, want [s]", got)
 	}
-	in1 := l.in[b1]
-	if !in1.has(l.index[s]) || in1.has(l.index[i]) || in1.has(l.index[x]) {
+	in1 := l.in[l.blockPos(b1)]
+	if !in1.has(l.idxOf(s)) || in1.has(l.idxOf(i)) || in1.has(l.idxOf(x)) {
 		t.Error("live-in of the loop header must be exactly {s}")
 	}
-	if in2 := l.in[b2]; !in2.has(l.index[x]) || !in2.has(l.index[s]) {
+	if in2 := l.in[l.blockPos(b2)]; !in2.has(l.idxOf(x)) || !in2.has(l.idxOf(s)) {
 		t.Error("live-in of the latch must contain x and s")
 	}
 }

@@ -208,22 +208,73 @@ func (lx *lexer) underscore() {
 	lx.pos = j
 }
 
+func isASCIIIdent(c byte) bool {
+	return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_'
+}
+
+func isASCIIIdentStart(c byte) bool {
+	return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_'
+}
+
 func (lx *lexer) ident() {
 	start := lx.pos
 	i := start
-	for identRuneAt(lx.src, i) {
-		_, size := utf8.DecodeRuneInString(lx.src[i:])
+	ascii := true
+	for i < len(lx.src) {
+		c := lx.src[i]
+		if c < 0x80 {
+			if !isASCIIIdent(c) {
+				break
+			}
+			i++
+			continue
+		}
+		ascii = false
+		r, size := utf8.DecodeRuneInString(lx.src[i:])
+		if r != '_' && !unicode.IsLetter(r) && !unicode.IsDigit(r) {
+			break
+		}
 		i += size
 	}
 	word := lx.src[start:i]
-	lower := strings.ToLower(word)
-	if lower == "rem" {
-		lx.pos = lx.lineEnd(i)
-		return
+	var k Kind
+	var ok bool
+	if ascii && len(word) <= 16 {
+		var buf [16]byte
+		for j := 0; j < len(word); j++ {
+			c := word[j]
+			if c >= 'A' && c <= 'Z' {
+				c += 'a' - 'A'
+			}
+			buf[j] = c
+		}
+		if len(word) == 3 && buf[0] == 'r' && buf[1] == 'e' && buf[2] == 'm' {
+			lx.pos = lx.lineEnd(i)
+			return
+		}
+		k, ok = keywords[string(buf[:len(word)])]
+	} else {
+		lower := strings.ToLower(word)
+		if lower == "rem" {
+			lx.pos = lx.lineEnd(i)
+			return
+		}
+		k, ok = keywords[lower]
 	}
-	if k, ok := keywords[lower]; ok && !(lx.qb && qbIdentWords[k]) {
+	if ok && !(lx.qb && qbIdentWords[k]) {
 		if !lx.qb && lx.at(i) == '=' {
-			if assign, ok := map[Kind]Kind{AND: ANDASSIGN, OR: ORASSIGN, XOR: XORASSIGN, MOD: MODASSIGN}[k]; ok {
+			var assign Kind
+			switch k {
+			case AND:
+				assign = ANDASSIGN
+			case OR:
+				assign = ORASSIGN
+			case XOR:
+				assign = XORASSIGN
+			case MOD:
+				assign = MODASSIGN
+			}
+			if assign != 0 {
 				lx.pos = i + 1
 				lx.emit(assign, start, lx.pos, lx.src[start:lx.pos], 0)
 				return
@@ -245,9 +296,60 @@ func (lx *lexer) ident() {
 	lx.emit(IDENT, start, i, word, suffix)
 }
 
-var twoCharOps = map[string]Kind{"<>": NE, "<=": LE, ">=": GE, "+=": ADDASSIGN, "-=": SUBASSIGN, "*=": MULASSIGN, "/=": DIVASSIGN, "\x5c=": INTDIVASSIGN, "^=": POWASSIGN, "&=": CATASSIGN, ":=": COLONEQ}
+var oneCharOps = [128]Kind{
+	'+': PLUS, '-': MINUS, '*': STAR, '/': SLASH, '\x5c': BACKSLASH, '^': CARET, '&': AMP,
+	'=': EQ, '<': LT, '>': GT, '(': LPAREN, ')': RPAREN, ',': COMMA, ';': SEMI, ':': COLON,
+	'.': DOT, '?': PRINT, '{': LBRACE, '}': RBRACE,
+}
 
-var oneCharOps = map[byte]Kind{'+': PLUS, '-': MINUS, '*': STAR, '/': SLASH, '\x5c': BACKSLASH, '^': CARET, '&': AMP, '=': EQ, '<': LT, '>': GT, '(': LPAREN, ')': RPAREN, ',': COMMA, ';': SEMI, ':': COLON, '.': DOT, '?': PRINT, '{': LBRACE, '}': RBRACE}
+func matchTwoCharOp(a, b byte) Kind {
+	switch a {
+	case '<':
+		switch b {
+		case '>':
+			return NE
+		case '=':
+			return LE
+		}
+	case '>':
+		if b == '=' {
+			return GE
+		}
+	case '+':
+		if b == '=' {
+			return ADDASSIGN
+		}
+	case '-':
+		if b == '=' {
+			return SUBASSIGN
+		}
+	case '*':
+		if b == '=' {
+			return MULASSIGN
+		}
+	case '/':
+		if b == '=' {
+			return DIVASSIGN
+		}
+	case '\x5c':
+		if b == '=' {
+			return INTDIVASSIGN
+		}
+	case '^':
+		if b == '=' {
+			return POWASSIGN
+		}
+	case '&':
+		if b == '=' {
+			return CATASSIGN
+		}
+	case ':':
+		if b == '=' {
+			return COLONEQ
+		}
+	}
+	return 0
+}
 
 func (lx *lexer) punct() {
 	if !lx.qb && lx.at(lx.pos) == '#' && lx.at(lx.pos+11) == '#' && lx.at(lx.pos+5) == '-' && lx.at(lx.pos+8) == '-' {
@@ -257,9 +359,10 @@ func (lx *lexer) punct() {
 		return
 	}
 	start := lx.pos
-	if !lx.qb && (lx.at(start) == '<' || lx.at(start) == '>') && lx.at(start+1) == lx.at(start) {
+	c0 := lx.src[start]
+	if !lx.qb && (c0 == '<' || c0 == '>') && lx.at(start+1) == c0 {
 		k := SHL
-		if lx.at(start) == '>' {
+		if c0 == '>' {
 			k = SHR
 		}
 		lx.pos += 2
@@ -275,24 +378,26 @@ func (lx *lexer) punct() {
 		return
 	}
 	if start+2 <= len(lx.src) {
-		if k, ok := twoCharOps[lx.src[start:start+2]]; ok {
+		if k := matchTwoCharOp(c0, lx.src[start+1]); k != 0 {
 			lx.pos += 2
 			lx.emit(k, start, lx.pos, lx.src[start:lx.pos], 0)
 			return
 		}
 	}
-	if k, ok := oneCharOps[lx.src[start]]; ok {
-		lx.pos++
-		switch k {
-		case LPAREN, LBRACE:
-			lx.depth++
-		case RPAREN, RBRACE:
-			if lx.depth > 0 {
-				lx.depth--
+	if c0 < 128 {
+		if k := oneCharOps[c0]; k != 0 {
+			lx.pos++
+			switch k {
+			case LPAREN, LBRACE:
+				lx.depth++
+			case RPAREN, RBRACE:
+				if lx.depth > 0 {
+					lx.depth--
+				}
 			}
+			lx.emit(k, start, lx.pos, lx.src[start:lx.pos], 0)
+			return
 		}
-		lx.emit(k, start, lx.pos, lx.src[start:lx.pos], 0)
-		return
 	}
 	if lx.qb && lx.src[start] == '#' {
 		lx.pos++
@@ -315,6 +420,9 @@ func identRuneAt(s string, i int) bool {
 	if i >= len(s) {
 		return false
 	}
+	if c := s[i]; c < 0x80 {
+		return isASCIIIdent(c)
+	}
 	r, _ := utf8.DecodeRuneInString(s[i:])
 	return r == '_' || unicode.IsLetter(r) || unicode.IsDigit(r)
 }
@@ -322,6 +430,9 @@ func identRuneAt(s string, i int) bool {
 func identStartAt(s string, i int) bool {
 	if i >= len(s) {
 		return false
+	}
+	if c := s[i]; c < 0x80 {
+		return isASCIIIdentStart(c)
 	}
 	r, _ := utf8.DecodeRuneInString(s[i:])
 	return r == '_' || unicode.IsLetter(r)

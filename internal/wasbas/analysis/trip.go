@@ -42,14 +42,14 @@ func Trip(f *ir.Func, l *Loop) (Counted, bool) {
 	if in0 == l.Contains(t.Succs[1].To) {
 		return Counted{}, false
 	}
-	var preds map[*ir.Block][]*ir.Block
+	var predsFn func(*ir.Block) []*ir.Block
 	if l.forest != nil {
-		preds = l.forest.preds
+		predsFn = l.forest.predsOf
+	} else {
+		preds := termPreds(f.RPO())
+		predsFn = func(b *ir.Block) []*ir.Block { return preds[b] }
 	}
-	if preds == nil {
-		preds = termPreds(f.RPO())
-	}
-	ev := &tripEval{entry: f.Entry(), preds: preds, memo: map[*ir.Value]tripVal{}}
+	ev := &tripEval{entry: f.Entry(), predsFn: predsFn, memo: map[*ir.Value]tripVal{}}
 	for _, p := range h.Params {
 		if !p.Type.IsInt() {
 			continue
@@ -82,11 +82,11 @@ type tripFn func(x int64) int64
 
 // tripEval evaluates the header test of one loop.
 type tripEval struct {
-	entry *ir.Block
-	preds map[*ir.Block][]*ir.Block
-	memo  map[*ir.Value]tripVal // konst results; a value under evaluation counts as not constant
-	iv    *ir.Value
-	sawIV bool
+	entry   *ir.Block
+	predsFn func(*ir.Block) []*ir.Block
+	memo    map[*ir.Value]tripVal // konst results; a value under evaluation counts as not constant
+	iv      *ir.Value
+	sawIV   bool
 }
 
 // induction reports the start and the step of p when every edge from outside l enters p with
@@ -95,7 +95,7 @@ func (ev *tripEval) induction(l *Loop, p *ir.Value) (Counted, bool) {
 	c := Counted{IV: p}
 	start, step := false, false
 	var last *ir.Block
-	for _, pr := range ev.preds[l.Header] {
+	for _, pr := range ev.predsFn(l.Header) {
 		if pr == last {
 			continue
 		}
@@ -257,7 +257,7 @@ func (ev *tripEval) konstParam(p *ir.Value, depth int) (int64, bool) {
 	var n int64
 	have := false
 	var last *ir.Block
-	for _, pr := range ev.preds[b] {
+	for _, pr := range ev.predsFn(b) {
 		if pr == last {
 			continue
 		}
