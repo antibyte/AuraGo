@@ -104,7 +104,7 @@
         const { section, body } = view.sections.variables;
         body.innerHTML = '<div></div>';
         view.tree = createDebugTree(body.firstElementChild, {
-            program: () => view.sheet.program, scroller: body, edit: true, label: debugSectionLabel('variables'), changed: rows => holdDebugHeight(view, rows)
+            program: () => (view.sheet ? view.sheet.program : null), scroller: body, edit: true, label: debugSectionLabel('variables'), changed: rows => holdDebugHeight(view, rows)
         });
         // Beside the name of the section, so that nothing moves when the program runs.
         section.querySelector('.cs-debug-section-head').insertAdjacentHTML('beforeend', '<span class="cs-debug-run" hidden></span>');
@@ -119,6 +119,7 @@
     // are; the room is given back when a row is closed.
     function holdDebugHeight(view, rows) {
         const { sheet, tree } = view;
+        if (!sheet) return; // An answer came in the moment between the end of a program and the next drawing.
         const open = rows.filter(row => row.open).length;
         const same = sheet.keptPlace === sheet.place && sheet.keptOpen <= open;
         Object.assign(sheet, { kept: same ? Math.max(sheet.kept, rows.length) : rows.length, keptPlace: sheet.place, keptOpen: open });
