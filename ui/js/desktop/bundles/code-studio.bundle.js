@@ -68612,6 +68612,7 @@ chmod +x "$file"
     //                                changed; without it a moment later, because several files often change together
     //   activeProject()              the one of the file in front, else of the chosen start entry, else the only one, else null
     //   projectOfPath(path)          the one a file of the workspace belongs to, or null
+    //   projectIsFound(path)         resolves when that is certain: also for a folder that another program has made meanwhile
     //   runConfigOf(dir)             the own start entries of a folder: { path, entries, problems, config, sha }, see run-config.js.
     //                                sha is null while there is no such file
     //   event 'projects'             after a change
@@ -68642,6 +68643,24 @@ chmod +x "$file"
     function projectsAreRead() { return !!projectBook().projects; }
 
     function projectOfPath(path) { return PROJECTS.projectOf(codeStudioDesktopPath(path), studioProjects()); }
+
+    // The folders above a file without a project of its own are looked at, because no list knows what was made elsewhere.
+    async function projectIsFound(path) {
+        const instance = state;
+        const ask = requestsOf(instance);
+        const again = () => runWithInstance(instance, () => refreshProjects({ wait: true }));
+        if (!projectsAreRead()) return again();
+        const project = projectOfPath(path);
+        if (project && project.dir) return null;
+        const folders = [];
+        for (let dir = parentPath(path); dir !== WORKSPACE_ROOT; dir = parentPath(dir)) folders.push(codeStudioDesktopPath(dir));
+        let found = false;
+        await treeInParallel(folders, () => ask.here() && !found, async dir => {
+            const entries = await readProjectFolder(ask, dir);
+            if (entries && entries.some(entry => entry.type !== 'directory' && PROJECTS.isProjectFile(entry.path))) found = true;
+        }, PROJECT_READS).catch(() => { /* Then what is known has to do. */ });
+        return found && ask.here() ? again() : null;
+    }
 
     function activeProject() {
         const tab = activeTab();
@@ -69972,7 +69991,7 @@ chmod +x "$file"
         return onceOnTheWay('file:' + path, async () => {
             if ((tab.modified || tab.pendingSave) && !await saveForRun(instance, () => saveTabWithActions(instance, tab), [tab])) return null;
             // Which folder the file is run in depends on its project.
-            if (!runWithInstance(instance, projectsAreRead)) await runWithInstance(instance, () => refreshProjects({ wait: true }));
+            await runWithInstance(instance, () => projectIsFound(path));
             if (!stillMayRun(instance, ask) || !instance.openTabs.includes(tab) || tab.path !== path) return null;
             return runWithInstance(instance, () => {
                 const spec = currentFileRun(tab);
@@ -70464,6 +70483,8 @@ chmod +x "$file"
         });
         if (!menu.handle) return null;
         instance.runMenu = menu;
+        // A folder that another program has made meanwhile comes in while the menu is open.
+        lookAtProjectsSoon();
         // A time that goes on is written anew while it is looked at.
         menu.timer = setInterval(bindInstance(instance, () => { if (activeRuns().length && !document.hidden) drawRunMenu(menu); }), 1000);
         const chosen = menu.list.querySelector('[aria-current="true"]');

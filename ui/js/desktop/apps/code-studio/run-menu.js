@@ -20,6 +20,8 @@
         });
         if (!menu.handle) return null;
         instance.runMenu = menu;
+        // A folder that another program has made meanwhile comes in while the menu is open.
+        lookAtProjectsSoon();
         // A time that goes on is written anew while it is looked at.
         menu.timer = setInterval(bindInstance(instance, () => { if (activeRuns().length && !document.hidden) drawRunMenu(menu); }), 1000);
         const chosen = menu.list.querySelector('[aria-current="true"]');

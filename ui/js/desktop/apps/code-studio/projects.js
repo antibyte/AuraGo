@@ -6,6 +6,7 @@
     //                                changed; without it a moment later, because several files often change together
     //   activeProject()              the one of the file in front, else of the chosen start entry, else the only one, else null
     //   projectOfPath(path)          the one a file of the workspace belongs to, or null
+    //   projectIsFound(path)         resolves when that is certain: also for a folder that another program has made meanwhile
     //   runConfigOf(dir)             the own start entries of a folder: { path, entries, problems, config, sha }, see run-config.js.
     //                                sha is null while there is no such file
     //   event 'projects'             after a change
@@ -36,6 +37,24 @@
     function projectsAreRead() { return !!projectBook().projects; }
 
     function projectOfPath(path) { return PROJECTS.projectOf(codeStudioDesktopPath(path), studioProjects()); }
+
+    // The folders above a file without a project of its own are looked at, because no list knows what was made elsewhere.
+    async function projectIsFound(path) {
+        const instance = state;
+        const ask = requestsOf(instance);
+        const again = () => runWithInstance(instance, () => refreshProjects({ wait: true }));
+        if (!projectsAreRead()) return again();
+        const project = projectOfPath(path);
+        if (project && project.dir) return null;
+        const folders = [];
+        for (let dir = parentPath(path); dir !== WORKSPACE_ROOT; dir = parentPath(dir)) folders.push(codeStudioDesktopPath(dir));
+        let found = false;
+        await treeInParallel(folders, () => ask.here() && !found, async dir => {
+            const entries = await readProjectFolder(ask, dir);
+            if (entries && entries.some(entry => entry.type !== 'directory' && PROJECTS.isProjectFile(entry.path))) found = true;
+        }, PROJECT_READS).catch(() => { /* Then what is known has to do. */ });
+        return found && ask.here() ? again() : null;
+    }
 
     function activeProject() {
         const tab = activeTab();

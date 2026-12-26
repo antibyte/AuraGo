@@ -593,3 +593,37 @@ func TestCodeStudioRunHelpBrowser(t *testing.T) {
 	}
 	d.step("no browser errors", `()=>({ok:window.fixtureErrors.length===0,errors:window.fixtureErrors})`)
 }
+
+// A project that another program has made while the studio was open: no change on the page tells of it.
+func TestCodeStudioProjectMadeElsewhereBrowser(t *testing.T) {
+	d, _ := newCodeStudioRunControl(t)
+	made := func(files map[string]string) {
+		d.backend.mu.Lock()
+		defer d.backend.mu.Unlock()
+		for file, text := range files {
+			d.backend.put("/workspace/"+file, text)
+		}
+	}
+	made(map[string]string{
+		"far/away/package.json": `{"name":"away","type":"module","dependencies":{"left-pad":"1.3.0"}}`,
+		"far/away/lib/main.js":  "import pad from \"left-pad\";\nconsole.log(pad(\"7\", 3));\n",
+	})
+	d.step("a file of it is started, and its packages are missing", `async()=>{
+		await CodeStudioApp.openFile('/workspace/far/away/lib/main.js',true);
+		const known=csInner('studioProjects')().some(p=>p.dir==='far/away');
+		csInner('runCurrentFile')();
+		const bar=await lab.wait('the bar',()=>csRoot().querySelector('.cs-missing'));
+		return {ok:!known&&csInner('studioProjects')().some(p=>p.dir==='far/away')&&bar.innerText.includes('npm install'),known,bar:bar.innerText};
+	}`)
+
+	made(map[string]string{"near/package.json": `{"name":"near","scripts":{"dev":"node dev.js"}}`})
+	d.step("the menu shows a new folder while it is open", `async()=>{
+		const button=csDeck().querySelector('[data-run-entry]');
+		button.click();
+		const menu=await lab.wait('the menu',lab.menu);
+		const before=menu.innerText.includes('npm run dev');
+		await lab.wait('its entry',()=>lab.menu().innerText.includes('npm run dev'));
+		return {ok:!before,before};
+	}`)
+	d.step("no browser errors", `()=>({ok:window.fixtureErrors.length===0,errors:window.fixtureErrors})`)
+}
