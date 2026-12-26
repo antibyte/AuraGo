@@ -1,4 +1,6 @@
 {
+  "easydrag.option.event_radar_down": "Radar · Gerät nicht erreichbar",
+  "easydrag.option.event_radar_recovered": "Radar · Wieder erreichbar",
   "easydrag.ui.bool_false": "Nein",
   "easydrag.ui.bool_true": "Ja",
   "easydrag.help.file_write_path": "Gib den Ordner fest vor, zum Beispiel reports/. Fremddaten dürfen nur den Dateinamen liefern, keine Unterordner oder Pfade mit ..",

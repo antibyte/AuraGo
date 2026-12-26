@@ -1,0 +1,123 @@
+package agent
+
+import (
+	"context"
+	"fmt"
+	"testing"
+
+	openai "github.com/sashabaranov/go-openai"
+)
+
+func TestAgentLoopPostToolCompletion(t *testing.T) {
+	const imagePath = "/files/generated_images/img_test.png"
+	const imageAnswer = "Hier ist dein Alien:\n\n![Kleines Alien](" + imagePath + ")"
+	const imageResult = `{"status":"success","web_path":"` + imagePath + `","markdown":"![Generated Image](` + imagePath + `)"}`
+	const shortAnswer = "Der Prozess läuft."
+	for _, tt := range []struct {
+		name, tool, result, answer, confirmation, want string
+		rounds                                         int
+	}{
+		{"generated image", "generate_image", imageResult, imageAnswer, "<done/>", imageAnswer, 3},
+		{"different image", "generate_image", imageResult, "![Other](/files/generated_images/other.png)", imageAnswer + "<done/>", imageAnswer, 4},
+		{"confirmed answer", "list_processes", `{"status":"success"}`, shortAnswer, "<done/>", shortAnswer, 4},
+		{"private reasoning", "list_processes", `{"status":"success"}`, "<think>private</think>" + shortAnswer, " <done/> ", shortAnswer, 4},
+		{"revised answer", "list_processes", `{"status":"success"}`, shortAnswer, "Der Prozess ist beendet. <done/>", "Der Prozess ist beendet.", 4},
+	} {
+		for _, stream := range []bool{false, true} {
+			t.Run(fmt.Sprintf("%s/stream=%t", tt.name, stream), func(t *testing.T) {
+				call := gameMakerCacheToolResponse("test-call", "status")
+				if tt.tool == "generate_image" {
+					call.Choices[0].Message.ToolCalls[0].Function = openai.FunctionCall{Name: tt.tool, Arguments: `{"prompt":"a small alien"}`}
+				}
+				reply := func(text string) openai.ChatCompletionResponse {
+					resp := gameMakerCacheFinalResponse()
+					resp.Choices[0].Message.Content = text
+					return resp
+				}
+				client := &turnWireScriptClient{steps: []func() (openai.ChatCompletionResponse, error){
+					turnWireAnswer(call),
+					turnWireAnswer(reply("")), // Empty provider round before the short answer.
+					turnWireAnswer(reply(tt.answer)),
+					turnWireAnswer(reply(tt.confirmation)),
+				}}
+				run := turnWireRun(t, client, "default")
+				run.Config.Agent.AnnouncementDetector.Enabled = true
+				run.Config.Agent.AnnouncementDetector.MaxRetries = 2
+				run.AllowedTools = []string{tt.tool}
+				if tt.tool == "generate_image" {
+					run.Config.ImageGeneration.Enabled = true
+					run.NativeToolSchemas = []openai.Tool{tool(tt.tool, "Generate an image.", schema(map[string]any{"prompt": prop("string", "Image description")}, "prompt"))}
+				}
+				calls := 0
+				run.ExecutionHooks = &ExecutionHooks{HandleTool: func(_ context.Context, tc ToolCall) (string, bool) {
+					calls++
+					if tc.Action != tt.tool {
+						t.Fatalf("unexpected tool %q", tc.Action)
+					}
+					return "Tool Output: " + tt.result, true
+				}}
+				req := openai.ChatCompletionRequest{Model: run.Config.LLM.Model, Messages: []openai.ChatCompletionMessage{
+					{Role: "assistant", Content: "Hallo! Was kann ich für dich tun?"},
+					{Role: "user", Content: "Zeig mir das Ergebnis."},
+				}}
+				resp, err := ExecuteAgentLoop(t.Context(), req, run, stream, NoopBroker{})
+				if err != nil {
+					t.Fatal(err)
+				}
+				if len(resp.Choices) != 1 {
+					t.Fatalf("got %d choices", len(resp.Choices))
+				}
+				if got := resp.Choices[0].Message.Content; got != tt.want {
+					t.Errorf("final response = %q, want %q", got, tt.want)
+				}
+				if calls != 1 || len(client.requests) != tt.rounds {
+					t.Errorf("tool calls = %d, model rounds = %d, want 1 and %d", calls, len(client.requests), tt.rounds)
+				}
+				var visible []string
+				for _, msg := range run.HistoryManager.GetAll() {
+					if !msg.IsInternal && msg.Role == openai.ChatMessageRoleAssistant {
+						visible = append(visible, msg.Content)
+					}
+				}
+				if len(visible) != 1 || visible[0] != tt.want {
+					t.Errorf("visible assistant history = %q, want only %q", visible, tt.want)
+				}
+			})
+		}
+	}
+}
+
+func TestPostToolConfirmationScope(t *testing.T) {
+	const answer = "Der Prozess läuft."
+	for _, tt := range []struct {
+		name, text  string
+		anotherTool bool
+	}{
+		{"intervening tool", answer, true},
+		{"promise", "Ich prüfe das jetzt.", false},
+		{"plan", "1. Check logs\n2. Restart service", false},
+		{"fabricated output", "<tool_response>success</tool_response>", false},
+		{"unconfirmed image", "![Alien](/files/generated_images/other.png)", false},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			s := newPostToolRecoveryTestState(t)
+			s.runCfg.MessageSource = "web_chat"
+			s.lastTool = "list_processes"
+			parsed := ParsedToolResponse{Content: tt.text, SanitizedContent: tt.text}
+			_, _, retry, _ := handleAgentLoopRecoveries(s, tt.text, ToolCall{}, parsed, false, emotionBehaviorPolicy{})
+			if !retry {
+				t.Fatal("expected a correction request")
+			}
+			if tt.anotherTool {
+				call := ToolCall{IsTool: true, Action: "list_processes"}
+				if _, got, retry, _ := handleAgentLoopRecoveries(s, "", call, ParsedToolResponse{ToolCall: call}, true, emotionBehaviorPolicy{}); retry || !got.IsTool {
+					t.Fatal("the new tool call must take precedence")
+				}
+			}
+			done := ParsedToolResponse{Content: "<done/>", IsFinished: true}
+			if got, _, _, _ := handleAgentLoopRecoveries(s, "", ToolCall{}, done, false, emotionBehaviorPolicy{}); got != "" {
+				t.Errorf("bare marker restored ineligible text %q", got)
+			}
+		})
+	}
+}

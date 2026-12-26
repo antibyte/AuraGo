@@ -226,17 +226,17 @@ The shipped values, read from `manifest.json`:
 
 ### Retro CRT pack
 
-The Retro CRT pack (`ui/img/soundscapes/retro-crt/`, registry key `retro-crt`) is the sixth shipped pack, for the picture tube theme. It uses the same schema and file set. Its `LICENSE.txt` names two origins: ElevenLabs generations made by the account holder, and sounds computed by `assets/chat-crt/build_sounds.py`. It has no third-party recordings. The masters are not part of the repository.
+The Retro CRT pack (`ui/img/soundscapes/retro-crt/`, registry key `retro-crt`) is the sixth shipped pack, for the picture tube theme. Its `LICENSE.txt` identifies the ElevenLabs effects and the original synth opening. The remaining audio comes from `assets/chat-crt/build_sounds.py` and `build_music.py`. The latter renders the arrangements in `scores.py` and uses `opening.ogg` once. The pack contains no third-party recordings.
 
 The shipped values, read from `manifest.json`:
 
 - Pack `gainDb` 8, `sceneGapS` 0.15, `space` decay 1.5 s, low pass 3600 Hz, wet 0.2.
 - Beds: `room` at -11 dB, `tube` (the hum of the tube) at -14 dB and `drive` (the disk drive) at -12 dB, silent unless the chat is busy (`busy.bed` is `drive`).
-- Music: a synthesizer piece of 180 s and a computed chip piece of 185 s at -13 dB, shuffled, with an 8 s fade and 20 to 60 s of silence between tracks.
+- Music plays at -15 dB with a 6 s equal-power crossfade and no scheduled silence. Each shuffle round plays all three pieces once and avoids consecutive repeats across rounds. *Afterglow* (162 s) develops the original four-bar synth opening. *Night Bus* (154 s) gives the chip melody a lower register and short answering phrases. *Pale Orbit* (153 s) pairs electric piano and synth in 6/8. All three are mastered to -18 LUFS.
 - Random: `tube` (the glass ticks, every 35 to 100 s) and `modem` (every 180 to 420 s, far away).
 - Chat events: `enter` (switch and tube), `sent` (keyboard), `start`, `received` (bell), `done` (printer), `error`, levels -10 to -17 dB.
 - Scene events: `scene:pulse`, `scene:object`, `scene:spark`, `scene:glitch`, `scene:degauss`, `scene:saucer`, `scene:disk` and `scene:knob`. The first four are named `beam`, `model`, `sparks` and `static` in the status line. `scene:power` has no file, because `enter` already plays the switch.
-- Size: the `files` entries add up to about 6.6 MB of the 9,500,000 byte budget.
+- The pack uses 5,830,855 bytes of the 9,500,000 byte budget.
 
 ### 8bit pack
 
@@ -314,7 +314,8 @@ Four files. Add the real sizes and hashes. The placeholders below will fail the 
 - `node scripts/test-soundscape-scheduler.mjs`: scheduler, event gate, ducking, clip curve and impulse.
 - `go test ./ui -run TestChatSoundscapeManifestsAndRegistry`: registry, manifests, hashes, budget, licence, button placement.
 - `npm run check:ui` also runs the bundle check for the chat runtime and the aquarium.
-- No browser test of the soundscape is in the repository. Check by hand: switch the sound on in the theme, send a message, let an answer finish, speak with the microphone, open a second tab and confirm the first one goes quiet, and reload to confirm the click is asked for again.
+- With `AURAGO_RUN_BROWSER_SMOKE=1`, `go test ./ui -run TestRetroCRTBrowserSmoke -count=1` checks the switch, playback of the three real tracks, overlapping transitions, the next shuffle round and stopping. It seeks past the middle of each track.
+- Also check speech and tab arbitration by hand. Send a message, let an answer finish, speak with the microphone, open a second tab and confirm the first one goes quiet, and reload to confirm the click is asked for again.
 
 ## Ocean aquarium
 

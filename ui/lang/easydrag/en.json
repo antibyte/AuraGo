@@ -1,4 +1,6 @@
 {
+  "easydrag.option.event_radar_down": "Radar · Device unreachable",
+  "easydrag.option.event_radar_recovered": "Radar · Reachable again",
   "easydrag.ui.bool_false": "No",
   "easydrag.ui.bool_true": "Yes",
   "easydrag.help.file_write_path": "Set a fixed folder, for example reports/. Outside data may supply only the file name, not subfolders or paths containing ..",

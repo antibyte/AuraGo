@@ -111,6 +111,7 @@ Agent filesystem, external service and Docker tool safety boundaries.
 
 - `local_wikipedia` (`local_wikipedia.go`) is read-only. The server publishes the edition manager with `SetLocalWikipediaSource` and withdraws it with nil; `ExecuteLocalWikipedia` gates on `local_wikipedia.enabled` and `agent_access`, holds one refcounted library handle per call, isolates every article text field with `IsolateExternalData` and maps library errors to fixed messages, so archive error text never reaches the model. `LocalWikipediaAvailable` drives schema, prompt and MCP visibility. Verify `TestLocalWikipedia*`.
 - `ExecuteNetworkRadar` (`radar.go`) shares the server-published `RadarToolRuntime` via `SetRadarRuntime` / `WithdrawRadarRuntime`, gates on `virtual_desktop.enabled && virtual_desktop.radar.enabled && virtual_desktop.radar.agent_access`, and caps serialized JSON results to 48 KiB. Verify `go test ./internal/tools -run Radar -count=1`.
+- `AvailableNotificationChannels` uses the send-time validators and registered senders. Radar exposes only the resulting names and rechecks every chosen destination at dispatch. Never expand a monitor into an all-channel broadcast or add monitoring mutations to `network_radar`.
 
 ### Web scraper and site crawler
 - `web_scraper` and `site_crawler` share `tools.web_scraper.enabled`. Public fetches use `security.MaxSSRFResponseBytes`. Dynamic mode uses `security.LaunchEgressBrowser` and one process-wide slot.

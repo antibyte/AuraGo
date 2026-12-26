@@ -1,0 +1,98 @@
+/* Radar monitoring. Native modal focus and a separate scrolling content area. */
+.rdr-mon-launch .rdr-icon, .rdr-mon-bar .rdr-icon { color: var(--rdr-accent); }
+.rdr-mon {
+    width: min(590px, calc(100vw - 24px));
+    max-width: calc(100vw - 24px);
+    max-height: min(840px, calc(100dvh - 32px));
+    margin: auto;
+    padding: 0;
+    overflow: hidden;
+    background: var(--vd-mat-canvas, var(--vd-surface, #0f141d));
+    color: var(--vd-text);
+    border: 1px solid var(--rdr-line);
+    border-radius: var(--rdr-r-lg);
+    box-shadow: 0 24px 80px rgb(0 0 0 / 38%);
+    font: inherit;
+    overflow-wrap: anywhere;
+}
+.rdr-mon[open] { display: flex; flex-direction: column; }
+.rdr-mon::backdrop { background: rgb(5 12 23 / 55%); }
+.rdr-mon[aria-busy] { cursor: progress; }
+.rdr-mon[aria-busy] .rdr-btn { pointer-events: none; opacity: .6; }
+.rdr-mon-bar, .rdr-mon-device, .rdr-mon-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--rdr-s2);
+}
+.rdr-mon-bar {
+    padding: 12px 16px;
+    flex: none;
+    border-bottom: 1px solid var(--rdr-line);
+}
+.rdr-mon-bar h2 { font-size: var(--rdr-fs-lg); margin: 0; flex: 1; }
+.rdr-mon footer { border-top: 1px solid var(--rdr-line); border-bottom: 0; justify-content: space-between; }
+.rdr-mon-body, .rdr-mon-form, .rdr-mon-card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+}
+.rdr-mon-body {
+    overflow: auto;
+    padding: var(--rdr-s4);
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+}
+.rdr-mon-card {
+    margin: 0;
+    padding: 12px;
+    flex: none;
+    border: 1px solid var(--rdr-line);
+    background: color-mix(in srgb, var(--vd-text) 3%, transparent);
+    border-radius: var(--rdr-r-lg);
+}
+.rdr-mon-device strong { font-size: var(--rdr-fs-lg); }
+.rdr-mon-device .rdr-mon-badge { margin-left: auto; }
+.rdr-mon-info { color: var(--rdr-muted); font-size: var(--rdr-fs-sm); margin: 0; line-height: 1.4; }
+.rdr-mon legend { padding: 0 6px; font-size: var(--rdr-fs-md); font-weight: 650; color: var(--rdr-err); }
+.rdr-mon fieldset + fieldset legend { color: var(--rdr-ok); }
+.rdr-mon-field, .rdr-mon-check { display: flex; gap: 8px; align-items: center; }
+.rdr-mon-field { justify-content: space-between; flex-wrap: wrap; }
+.rdr-mon-field input { width: 104px; }
+.rdr-mon-field select { min-width: 0; width: 100%; appearance: auto; }
+.rdr-mon-check { cursor: pointer; min-height: 30px; }
+.rdr-mon-check input { margin: 0; width: 16px; height: 16px; accent-color: var(--rdr-accent); }
+.rdr-mon-check:has(:checked) { font-weight: 600; }
+.rdr-mon-row .rdr-mon-check {
+    border: 1px solid var(--rdr-line);
+    border-radius: var(--rdr-r-md);
+    padding: 4px 8px;
+}
+.rdr-mon-row .rdr-mon-check:has(:checked) {
+    border-color: var(--rdr-accent);
+    background: color-mix(in srgb, var(--rdr-accent) 9%, transparent);
+}
+.rdr-mon textarea.rdr-input { min-height: 68px; resize: vertical; padding: 8px; }
+.rdr-mon [hidden], .rdr-mon-error:empty { display: none; }
+.rdr-mon-error { padding: 8px 16px; color: var(--rdr-err); }
+.rdr-mon-badge {
+    border-radius: var(--rdr-r-pill);
+    padding: 4px 9px;
+    font-weight: 600;
+    font-size: var(--rdr-fs-sm);
+    color: var(--rdr-muted);
+    background: color-mix(in srgb, currentColor 11%, transparent);
+}
+.rdr-mon-badge:is([data-state="online"],[data-state="recovered"],[data-state="success"]) { color: var(--rdr-ok); }
+.rdr-mon-badge:is([data-state="offline"],[data-state="down"],[data-state="error"]) { color: var(--rdr-err); }
+.rdr-mon-badge:is([data-state="pending"],[data-state="reminder"],[data-state="skipped"]) { color: var(--rdr-warn); }
+@container rdr-root (min-width: 641px) and (max-width: 1430px) {
+    .rdr-mon-launch span:not(.rdr-icon) { display: none; }
+}
+@container rdr-root (max-width: 640px) {
+    .rdr-mon-body { padding: 12px; scrollbar-gutter: auto; }
+    .rdr-mon .rdr-btn, .rdr-mon input.rdr-input, .rdr-mon .rdr-select, .rdr-mon-check { min-height: 42px; }
+    .rdr-mon .rdr-btn-icon { min-width: 42px; }
+    .rdr-mon-launch { flex: 1 1 100%; }
+}

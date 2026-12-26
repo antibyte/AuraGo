@@ -32,11 +32,13 @@ requires a GPU throughout.
 3. Open **SVG Magic** from the Creative category. Drop a PNG or JPEG on the
    window, click the source plate, use **Open image** or **From desktop**, or pick
    **Open with → SVG Magic** in File Manager.
-4. Convert it and use **Download SVG** or **Save to desktop**. A new
-   conversion starts after the current process stops. With at least 4500,
-   5500 or 8192 MiB of free VRAM, the output budget is 14,000, 22,000 or
-   30,000 tokens respectively. If the larger context fails to allocate before
-   generation starts, SVG Magic retries once with the smallest context.
+4. Convert it and use **Download SVG** or **Save to desktop**. After reading
+   the image, the server allows up to one hour for conversion. Press `Esc` to
+   cancel sooner. A new conversion starts after the current process stops.
+   With at least 4500, 5500 or 8192 MiB of free VRAM, the output budget is
+   14,000, 22,000 or 30,000 tokens respectively. If the larger context fails
+   to allocate before generation starts, SVG Magic retries once with the
+   smallest context.
 
 The window keeps the runtime state in the status capsule at the top, the source
 and the result on two plates, and the conversion in the action bar at the

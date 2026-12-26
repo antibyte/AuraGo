@@ -174,6 +174,7 @@
             history: [],
             currentRun: null,
             hostsByKey: new Map(),
+            monitoredHosts: new Set(),
             hosts: [],
             mode: pick('mode', ['quick', 'deep'], 'quick'),
             subnet: '',
@@ -258,6 +259,7 @@
         };
 
         // --- Build the UI from the modules ---
+        app.monitors = window.RadarMonitors.create(app);
         const deck = window.RadarDeck.create(app);
         app.deck = deck;
         const stage = window.RadarStage.create(app);
@@ -461,6 +463,7 @@
                 state.loadFailed = false;
                 state.enabled = data.enabled !== false;
                 state.readonly = !!data.readonly;
+                state.monitoredHosts = new Set(data.monitored_hosts || []);
                 state.interfaces = data.interfaces || [];
                 state.dockerNotice = data.docker_notice || null;
                 state.history = data.history || [];
@@ -800,6 +803,7 @@
         const onPolicy = (ev) => {
             if (ev && ev.detail && typeof ev.detail.readonly === 'boolean') {
                 state.readonly = ev.detail.readonly;
+                app.monitors.policyChanged();
                 deck.renderBanners();
                 app.refresh.controls();
                 renderInspectorPane();
@@ -833,6 +837,7 @@
             clearTimeout(inspTimer);
             window.RadarViews.dispose(cardsPane);
             window.RadarViews.dispose(tablePane);
+            app.monitors.dispose();
             client.dispose();
             audio.dispose();
             deck.dispose();

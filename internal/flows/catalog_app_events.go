@@ -8,6 +8,7 @@ import (
 func appEventTrigger(interval ParamSpec) triggerType {
 	events := []string{"planner_operational_issue", "flow_recovered", "stock_low", "stock_recovered", "infra_down", "infra_recovered", "tubewatch_new_video", "tubewatch_summary_ready", "storymaker_ready", "storymaker_failed", "edition_ready", "delivery_failed", "egg_hatched", "nest_cleared"}
 	var options []Option
+	events = append(events, "radar_down", "radar_recovered")
 	samples := map[string]map[string]any{}
 	for _, event := range events {
 		options = append(options, option(event, "event_"+event))
@@ -20,6 +21,11 @@ func appEventTrigger(interval ParamSpec) triggerType {
 	}
 	for _, event := range []string{"infra_down", "infra_recovered"} {
 		samples[event]["node_id"] = "sample"
+	}
+	for _, event := range []string{"radar_down", "radar_recovered"} {
+		samples[event] = map[string]any{"event": event, "event_id": "sample-1", "outage_id": "outage-1",
+			"resource_id": "ip:192.168.1.50", "device_id": "ip:192.168.1.50", "device_name": "NAS",
+			"ip": "192.168.1.50", "time": sampleTime, "outage_seconds": 60}
 	}
 	for _, event := range []string{"storymaker_ready", "storymaker_failed"} {
 		samples[event]["project_id"] = "sample"

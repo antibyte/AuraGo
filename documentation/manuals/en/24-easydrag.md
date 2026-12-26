@@ -345,6 +345,17 @@ Brief changes between polls can be missed. Restarting clears observation and ded
 An unknown device state cannot confirm recovery. A stale render never supplies a ready event.
 An incident handler cannot trigger another handler by failing.
 
+**Radar device monitors** use their own checks. Choose **App event** and select
+**Radar · Device unreachable** or **Radar · Reachable again**. Publish and enable
+the flow. In Radar select the device, open **Monitor** and choose that entry for
+the matching event. An empty resource filter allows any device to be assigned.
+Only the selected entry runs. A manual entry uses its published inputs instead.
+Reminders never start a flow.
+
+Use `trigger.data.device_name`, `ip`, `device_id`, `resource_id`, `event`, `time`
+and `outage_seconds` under `trigger.data`. Treat device fields as untrusted text.
+`event_id` identifies the transition and `outage_id` links it to the same outage.
+
 **Store actions** get one submission attempt. Check `outcome` and `completed` before using a result.
 If delivery is unconfirmed, check the target first. For OliveTin, use the execution ID shown in
 the error with `get_execution`. Storymaker jobs and TubeWatch summary requests require an explicit

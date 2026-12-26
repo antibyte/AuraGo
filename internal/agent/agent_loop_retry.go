@@ -27,6 +27,17 @@ func handleAgentLoopRecoveries(s *agentLoopState, content string, tc ToolCall, p
 		s.explicitTools = s.explicitTools[:0]
 	}
 
+	imagePath := s.generatedImagePath
+	s.generatedImagePath = ""
+	// A bare confirmation answers the preceding nudge. Never search history for
+	// a candidate, and discard it on any other reply (including a tool call).
+	if previous := s.pendingPostToolAnswer; previous != "" {
+		s.pendingPostToolAnswer = ""
+		if !tc.IsTool && !useNativePath && parsedToolResp.IsFinished && strings.TrimSpace(parsedToolResp.Content) == "<done/>" {
+			return previous, tc, false, false
+		}
+	}
+
 	if _, building := normalizedAllowedToolSet(s.runCfg.AllowedTools)["game_maker_validate"]; !building &&
 		!tc.IsTool && strings.TrimSpace(content) != "" && s.runCfg.RunComplete != nil && (s.gameMakerRun() || s.runCfg.RecoveryNudge != nil) {
 		// Planning requires a submitted design, regardless of prose or completion markers.
@@ -240,9 +251,7 @@ func handleAgentLoopRecoveries(s *agentLoopState, content string, tc ToolCall, p
 		return content, tc, true, false
 	}
 
-	// Language-agnostic recovery: if the PREVIOUS iteration was a tool call (mid-task)
-	// and the model now outputs only text without <done/> and without a new tool call,
-	// it is stuck.
+	// Short answers after a tool can deliver the result without a completion marker.
 	announcementContent := parsedToolResp.SanitizedContent
 	xmlFallbackPostToolChain := s.xmlFallbackCount > 0 && s.lastResponseWasTool
 	midTaskTextOnly := announcementContent != "" &&
@@ -264,15 +273,11 @@ func handleAgentLoopRecoveries(s *agentLoopState, content string, tc ToolCall, p
 				content += "\n<done/>"
 			}
 			content = strings.TrimSpace(strings.ReplaceAll(content, "<done/>", ""))
-		} else if containsCompletionEvidence(strings.ToLower(announcementContent)) &&
-			!isAnnouncementOnlyResponse(announcementContent, tc, useNativePath, s.lastResponseWasTool, s.lastUserMsg) {
+		} else if deliversGeneratedImage(announcementContent, imagePath) || containsCompletionEvidence(announcementContent) {
 			currentLogger.Info("[Sync] Mid-task text-only response with completion evidence — treating as implicit completion", "content_len", len(announcementContent))
 			parsedToolResp.IsFinished = true
-			if !strings.Contains(content, "<done/>") {
-				content += "\n<done/>"
-			}
-			content = strings.TrimSpace(strings.ReplaceAll(content, "<done/>", ""))
 		} else if s.announcementCount < cfg.Agent.AnnouncementDetector.MaxRetries {
+			s.pendingPostToolAnswer = s.postToolAnswerCandidate(content, tc, parsedToolResp)
 			s.announcementCount++
 			currentLogger.Warn("[Sync] Mid-task text-only response without <done/> — requesting tool call or completion signal", "attempt", s.announcementCount, "content_preview", Truncate(announcementContent, 120))
 			feedbackMsg := applyEmotionRecoveryNudge(s.announcementFeedback(), emotionPolicy)

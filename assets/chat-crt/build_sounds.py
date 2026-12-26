@@ -1,5 +1,4 @@
-"""Computes the sounds of the Retro CRT theme that come from no recording: the room, the tube, the electronic voices of the
-scene and the piece of chip music (three voices of a 1983 home computer with a tape echo).
+"""Computes the room, tube and electronic scene voices for Retro CRT. See build_music.py for the scores.
 
 usage: python build_sounds.py <output directory> [name ...]
 Writes 48 kHz stereo WAV masters (32 bit float). Needs numpy and scipy only; the same arguments always give the same samples.
@@ -279,108 +278,7 @@ def tick_sound(i):
     return room(y, 0.6, 0.12, 5000)
 
 
-# ── Chip music ─────────────────────────────────────────────────────────────────
-BPM = 76
-BEAT = 60 / BPM
-CHORDS = {  # bass note, tones of the arpeggio from low to high
-    'Dm': ('D2', ['D3', 'A3', 'C4', 'E4', 'F4', 'A4']), 'Bb': ('Bb1', ['D3', 'F3', 'A3', 'C4', 'D4', 'F4']), 'F': ('F2', ['C3', 'F3', 'A3', 'C4', 'E4', 'G4']),
-    'C': ('C2', ['C3', 'G3', 'Bb3', 'D4', 'E4', 'G4']), 'Gm': ('G1', ['D3', 'G3', 'Bb3', 'D4', 'F4', 'A4']), 'DmA': ('A1', ['D3', 'F3', 'A3', 'D4', 'E4', 'F4']),
-    'As': ('A1', ['D3', 'E3', 'A3', 'B3', 'D4', 'E4']), 'A': ('A1', ['C#3', 'E3', 'A3', 'B3', 'C#4', 'E4']), 'Am': ('A1', ['C3', 'E3', 'G3', 'B3', 'C4', 'E4'])}
-VERSE = ['Dm', 'Bb', 'F', 'C', 'Gm', 'DmA', 'Bb', 'As/A']
-BRIDGE = ['Bb', 'C', 'Am', 'Dm', 'Gm', 'C', 'F', 'As/A']
-R = None
-TUNE_A = [[('D5', 1.5), ('E5', .5), ('F5', 1), ('E5', 1)], [('D5', 3), ('C5', .5), ('D5', .5)], [('C5', 1.5), ('A4', .5), ('C5', 1), ('F5', 1)], [('E5', 3), (R, 1)],
-          [('D5', 1.5), ('Bb4', .5), ('D5', 1), ('G5', 1)], [('F5', 2), ('E5', 1), ('D5', 1)], [('F5', 1.5), ('E5', .5), ('D5', 1), ('C5', 1)], [('E5', 2), ('D5', 1), ('C#5', 1)]]
-TUNE_B = [[('A5', 1.5), ('G5', .5), ('F5', 1), ('E5', 1)], [('F5', 2.5), ('D5', .5), ('Bb4', 1)], [('C5', 1), ('F5', 1), ('A5', 1.5), ('G5', .5)], [('G5', 2), ('E5', 1), ('C5', 1)],
-          [('Bb5', 1.5), ('A5', .5), ('G5', 1), ('F5', 1)], [('A5', 2), ('F5', 1), ('D5', 1)], [('D5', 1), ('F5', 1), ('E5', 1), ('C5', 1)], [('D5', 3), (R, 1)]]
-TUNE_C = [[('F5', 3), ('D5', 1)], [('E5', 3), ('G5', 1)], [('E5', 2), ('C5', 2)], [('D5', 3), ('F5', 1)], [('G5', 2), ('Bb5', 2)], [('A5', 1), ('G5', 3)], [('A5', 2), ('F5', 2)], [('E5', 2), ('C#5', 2)]]
-
-
-def lead(freq, length, before=None, high=2700):
-    """Singing voice: a pulse that slides in from the note before and starts to vibrate after a while."""
-    n = seconds(length)
-    t = np.arange(n) / SR
-    f = np.full(n, freq)
-    if before:
-        k = min(n, seconds(0.07))
-        f[:k] = before * (freq / before) ** np.linspace(0, 1, k)
-    f = f * 2 ** (np.clip((t - 0.32) / 0.5, 0, 1) * 0.0125 * np.sin(2 * np.pi * 5.1 * t))
-    y = pulse(f, 0.42 + 0.10 * np.sin(2 * np.pi * 0.31 * t)) * 0.55 + triangle(f) * 0.6
-    return band(y * envelope(n, 0.022, 0.5, 0.62, min(0.16, length * 0.3)), 160, high, 1)
-
-
-def music():
-    bars = [('intro', VERSE, None)] + [('verse', VERSE, TUNE_A), ('verse', VERSE, TUNE_B), ('bridge', BRIDGE, TUNE_C), ('verse2', VERSE, TUNE_A), ('verse2', VERSE, TUNE_B), ('outro', VERSE, None)]
-    total = sum(len(c) for _, c, _ in bars) * 4 * BEAT + 6
-    n = seconds(total)
-    arp, chords, bass, voice, second, hat = (np.zeros((n, 2)) for _ in range(6))
-    rng = np.random.default_rng(7)
-    at, count, last = 0.0, 0, None
-    order = [0, 2, 3, 4, 5, 4, 3, 1, 0, 2, 4, 5, 3, 4, 2, 3]
-    for part, sequence, tune in bars:
-        for index, name in enumerate(sequence):
-            halves = name.replace('As/A', 'As,A').split(',')
-            for h in range(2):
-                low, tones = CHORDS[halves[h * (len(halves) - 1)]]
-                # Sixteenth notes with a pulse that opens and closes slowly
-                for s in range(8):
-                    k = count * 16 + h * 8 + s
-                    swell = 0.62 + 0.38 * np.sin(k * 0.049 + 0.6)
-                    accent = 1.0 if s % 4 == 0 else 0.72 if s % 2 == 0 else 0.55
-                    note = chip(hz(tones[order[(h * 8 + s) % 16]]), BEAT * 0.25 + 0.10, 0.5 - 0.36 * swell, attack=0.004, decay=0.16, sustain=0.10, release=0.07, high=1500 + 1700 * swell)
-                    add(arp, stereo(note, -0.45 + 0.12 * (s % 3)), at + (h * 2 + s * 0.25) * BEAT, accent * (0.9 if part != 'intro' else 0.9 * min(1, 0.35 + index / 6)))
-                # The chord: three notes that one voice plays in turn, fifty times a second
-                m = seconds(2 * BEAT + 0.05)
-                turn = (np.arange(m) // (SR // 50)) % 3
-                f = np.array([hz(tones[i]) for i in (1, 3, 4)])[turn]
-                pad = band(pulse(f, np.full(m, 0.5)), 200, 1150, 1) * envelope(m, 0.25, 0.6, 0.7, 0.35)
-                add(chords, stereo(pad, 0.5), at + h * 2 * BEAT, 0.0 if part == 'intro' and index < 4 else 0.8 if part != 'bridge' else 1.0)
-                # Bass
-                steps = ((0, 1.4), (1.5, 0.45)) if part in ('intro', 'outro') else ((0, 0.9), (1.0, 0.4), (1.5, 0.45))
-                for j, (when, length) in enumerate(steps):
-                    b = seconds(length * BEAT + 0.06)
-                    fb = np.full(b, hz(low) * (2 if j == 1 and part.startswith('verse') else 1))
-                    tone_ = band(triangle(fb) + 0.35 * pulse(fb, np.full(b, 0.5)), 32, 620, 1) * envelope(b, 0.008, 0.4, 0.55, 0.07)
-                    add(bass, stereo(tone_), at + (h * 2 + when) * BEAT, 1.0 if j == 0 else 0.7)
-            if part in ('verse2', 'bridge') or (part == 'verse' and count >= 16):
-                for s in range(8):          # a brush of noise on the off-beats
-                    k = seconds(0.05)
-                    tick = band(rng.standard_normal(k), 3200, 9000, 1) * np.exp(-np.arange(k) / SR / 0.012)
-                    add(hat, stereo(tick, 0.25), at + (s * 0.5) * BEAT, 0.8 if s % 2 else 0.25)
-            if tune:
-                when = 0.0
-                for note, beats in tune[index]:
-                    if note:
-                        f = hz(note)
-                        add(voice, stereo(lead(f, beats * BEAT * 0.97, last), 0.08), at + when * BEAT, 0.9)
-                        if part == 'verse2' or part == 'bridge':      # a second voice a third or fourth below, from the chord
-                            low, tones = CHORDS[halves[-1 if when >= 2 else 0]]
-                            under = max([x for x in (hz(q) * m for q in tones for m in (1, 2)) if x < f * 0.93], default=f / 2)
-                            add(second, stereo(lead(under, beats * BEAT * 0.97, None, 1700), -0.3), at + when * BEAT, 0.42)
-                        last = f
-                    else:
-                        last = None
-                    when += beats
-            at += 4 * BEAT
-            count += 1
-    m = seconds(5.5)
-    for name, g in (('D2', 1), ('A3', 0.4), ('D4', 0.35), ('F4', 0.3), ('E5', 0.16)):
-        end = band(pulse(np.full(m, hz(name)), 0.4 + 0.15 * looped(m, 2)), 40, 1500, 1) * envelope(m, 0.03, 3.0, 0.2, 3.5)
-        add(arp, stereo(end, 0.0), at, g * 0.8)
-    arp = echo(arp, BEAT * 0.75, 0.46, 0.62, 2200)
-    voice = echo(voice + second, BEAT * 0.75, 0.42, 0.5, 2400)
-    mix = arp * 0.34 + chords * 0.10 + bass * 0.42 + voice * 0.27 + hat * 0.045
-    # A little of the tape: speed that wanders, soft saturation, the room.
-    t = np.arange(n) / SR
-    wander = 0.0011 * np.sin(2 * np.pi * 0.53 * t) + 0.0004 * np.sin(2 * np.pi * 5.7 * t)
-    at_ = np.clip(np.arange(n) + np.cumsum(wander), 0, n - 1)
-    mix = np.stack([np.interp(at_, np.arange(n), mix[:, c]) for c in (0, 1)], 1)
-    mix = np.tanh(mix * 1.15) / 1.15
-    mix = room(mix, 2.2, 0.16, 3800)
-    return band(mix, 34, 9500, 1)
-
-
-SOUNDS = {'bed-room': bed_room, 'bed-tube': bed_tube, 'music-2': music}
+SOUNDS = {'bed-room': bed_room, 'bed-tube': bed_tube}
 for base, make, takes in (('pulse', pulse_sound, 3), ('object', object_sound, 3), ('spark', spark_sound, 3), ('saucer', saucer_sound, 2), ('received', received_sound, 3), ('start', start_sound, 3), ('error', error_sound, 2), ('tick', tick_sound, 4)):
     for take in range(takes):
         SOUNDS[f'{base}-{take + 1}'] = lambda make=make, take=take: make(take)

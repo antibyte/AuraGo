@@ -1,4 +1,6 @@
 {
+  "easydrag.option.event_radar_down": "Radar · 设备无法访问",
+  "easydrag.option.event_radar_recovered": "Radar · 设备已恢复连接",
   "easydrag.ui.bool_false": "否",
   "easydrag.ui.bool_true": "是",
   "easydrag.help.file_write_path": "请指定固定文件夹，例如 reports/。外部数据只能提供文件名，不能指定子文件夹或包含 .. 的路径。",

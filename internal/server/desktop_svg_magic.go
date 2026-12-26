@@ -189,25 +189,24 @@ func (s *Server) handleSVGMagicConvert(w http.ResponseWriter, r *http.Request) {
 		svgMagicJSON(w, http.StatusBadRequest, map[string]string{"error": svggen.Code(err)})
 		return
 	}
-	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Minute)
-	defer cancel()
-	if s.integrationCtx != nil {
-		stop := context.AfterFunc(s.integrationCtx, cancel)
-		defer stop()
-	}
 	if !s.svgMagicAllowed(dir) {
 		svgMagicJSON(w, http.StatusForbidden, map[string]string{"error": "disabled"})
 		return
 	}
-	go s.watchSVGMagic(ctx, dir, cancel)
-	s.streamSVGMagic(ctx, w, dir, func(ctx context.Context, progress, preview func(string)) (string, error) {
+	s.streamSVGMagic(r.Context(), w, dir, func(ctx context.Context, progress, preview func(string)) (string, error) {
 		return s.svgGenerator.ConvertWithAdmission(ctx, dir, data, svggen.ConversionOptions{AdmitGPU: s.admitSVGVRAM, Progress: progress, Preview: preview})
 	})
 }
 
 func (s *Server) streamSVGMagic(ctx context.Context, w http.ResponseWriter, dataDir string, convert func(context.Context, func(string), func(string)) (string, error)) {
-	ctx, cancel := context.WithCancel(ctx)
+	ctx, cancel := context.WithTimeout(ctx, time.Hour)
 	defer cancel()
+	if s.integrationCtx != nil {
+		stop := context.AfterFunc(s.integrationCtx, cancel)
+		defer stop()
+	}
+	go s.watchSVGMagic(ctx, dataDir, cancel)
+
 	rc := http.NewResponseController(w)
 	header := w.Header()
 	header.Set("Content-Type", "text/event-stream; charset=utf-8")

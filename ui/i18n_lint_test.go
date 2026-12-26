@@ -1152,6 +1152,7 @@ var desktopLocalI18nHelpers = map[string]localI18nHelper{
 	"js/desktop/apps/radar/radar-stage.js":                  {name: "tr", prefix: "radar."},
 	"js/desktop/apps/radar/radar-deck.js":                   {name: "tr", prefix: "radar."},
 	"js/desktop/apps/radar/radar-actions.js":                {name: "tr", prefix: "radar."},
+	"js/desktop/apps/radar/radar-monitors.js":               {name: "tr", prefix: "radar."},
 	"js/desktop/apps/radar/radar-overview.js":               {name: "tr", prefix: "radar."},
 	"js/desktop/apps/radar/radar-strip.js":                  {name: "tr", prefix: "radar."},
 	"js/desktop/apps/radar/radar-scope-draw.js":             {name: "tr", prefix: "radar."},

@@ -14,6 +14,40 @@ var completionPhrasePattern = regexp.MustCompile(`(?i)\b(?:ist\s+abgeschlossen|w
 var actionPromisePattern = regexp.MustCompile(`(?i)\b(?:ich\s+(?:werde|pr[üu]fe|schaue|checke|mache|starte|f[üu]hre|erstelle|sende|aktualisiere|behebe|repariere|k[üu]mmere)|i\s+(?:will|am going to)|i'll|i'm going to|let me)\b`)
 var actionableUserIntentPattern = regexp.MustCompile(`(?i)\b(?:ja|ok|okay|weiter|mach|go ahead|do it|check|fix|run|repair|pr[üu]f|sende|erstelle|beheb|reparier|starte|f[üu]hre)\b`)
 var refusalPattern = regexp.MustCompile(`(?i)\b(?:cannot|can't|can not|unable|nicht|kann\s+nicht|keine\s+berechtigung|not allowed)\b`)
+var generatedImageMarkdown = regexp.MustCompile(`!\[[^\]\r\n]*\]\((/files/generated_images/[A-Za-z0-9._-]+)\)`)
+
+// Match the delivered image to the immediately preceding successful result.
+// The model can translate the alt text. A path mentioned in a plan is insufficient.
+func deliversGeneratedImage(text, webPath string) bool {
+	if webPath == "" {
+		return false
+	}
+	for _, match := range generatedImageMarkdown.FindAllStringSubmatch(text, -1) {
+		if match[1] == webPath {
+			return true
+		}
+	}
+	return false
+}
+
+// Only retain visible prose for the ordinary post-tool completion question.
+// Isolated jobs have their own completion contracts.
+func (s *agentLoopState) postToolAnswerCandidate(content string, tc ToolCall, parsed ParsedToolResponse) string {
+	if s.lastTool == "" || s.runCfg.RunComplete != nil || s.runCfg.RecoveryNudge != nil || s.gameMakerRun() ||
+		tc.RawCodeDetected || parsed.IncompleteToolCall {
+		return ""
+	}
+	text, err := minimalLoopFinalText(content)
+	if err != nil {
+		return ""
+	}
+	text = stripTTSMarkup(text)
+	if generatedImageMarkdown.MatchString(text) || actionPromisePattern.MatchString(text) ||
+		isAnnouncementOnlyResponse(text, tc, parsed.UseNativePath, s.lastResponseWasTool, s.lastUserMsg) {
+		return ""
+	}
+	return text
+}
 
 func isAnnouncementOnlyResponse(content string, tc ToolCall, useNativePath, lastResponseWasTool bool, lastUserMsg string) bool {
 	if tc.IsTool || tc.RawCodeDetected || len(content) > 1000 {

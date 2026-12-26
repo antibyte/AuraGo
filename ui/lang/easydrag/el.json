@@ -1,4 +1,6 @@
 {
+  "easydrag.option.event_radar_down": "Radar · Η συσκευή δεν αποκρίνεται",
+  "easydrag.option.event_radar_recovered": "Radar · Η συσκευή αποκρίνεται ξανά",
   "easydrag.ui.bool_false": "Όχι",
   "easydrag.ui.bool_true": "Ναι",
   "easydrag.help.file_write_path": "Όρισε έναν σταθερό φάκελο, για παράδειγμα reports/. Τα εξωτερικά δεδομένα μπορούν να ορίσουν μόνο το όνομα αρχείου, όχι υποφακέλους ή διαδρομές με ..",

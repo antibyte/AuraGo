@@ -1,4 +1,6 @@
 {
+  "easydrag.option.event_radar_down": "Radar · Urządzenie niedostępne",
+  "easydrag.option.event_radar_recovered": "Radar · Ponownie dostępne",
   "easydrag.ui.bool_false": "Nie",
   "easydrag.ui.bool_true": "Tak",
   "easydrag.help.file_write_path": "Wskaż stały folder, na przykład reports/. Dane zewnętrzne mogą określać tylko nazwę pliku, bez podfolderów ani ścieżek z ..",

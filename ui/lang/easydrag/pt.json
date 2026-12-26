@@ -1,4 +1,6 @@
 {
+  "easydrag.option.event_radar_down": "Radar · Dispositivo inacessível",
+  "easydrag.option.event_radar_recovered": "Radar · Acessível novamente",
   "easydrag.ui.bool_false": "Não",
   "easydrag.ui.bool_true": "Sim",
   "easydrag.help.file_write_path": "Define uma pasta fixa, por exemplo reports/. Os dados externos só podem indicar o nome do arquivo, sem subpastas ou caminhos com ..",

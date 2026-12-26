@@ -25,10 +25,11 @@ const (
 )
 
 type radarRuntime struct {
-	server  *Server
-	store   *radar.Store
-	dataDir string
-	err     error
+	server   *Server
+	store    *radar.Store
+	monitors *radarMonitors
+	dataDir  string
+	err      error
 
 	mu          sync.Mutex
 	closed      bool
@@ -83,6 +84,7 @@ func (s *Server) startRadar() {
 		logger.Warn("Radar storage initialization failed", "error", rt.err)
 		return
 	}
+	rt.monitors = newRadarMonitors(rt)
 	tools.SetRadarRuntime(rt, func() *config.Config {
 		current := s.ConfigSnapshot()
 		if current == nil {
@@ -115,6 +117,9 @@ func (s *Server) closeRadar() {
 	// holding radarPublished.RLock() exit promptly instead of stalling shutdown.
 	if cancel != nil {
 		cancel()
+	}
+	if rt.monitors != nil {
+		rt.monitors.stop()
 	}
 	tools.WithdrawRadarRuntime(rt)
 	rt.wg.Wait()
@@ -545,6 +550,17 @@ func registerRadarRoutes(mux *http.ServeMux, s *Server) {
 		}
 
 		switch {
+		case sub == "/monitors" || strings.HasPrefix(sub, "/monitors/"):
+			if isMutation && cfg.VirtualDesktop.ReadOnly {
+				jsonError(w, "desktop_readonly", http.StatusLocked)
+				return
+			}
+			if rt.monitors == nil {
+				jsonError(w, "radar_unavailable", http.StatusServiceUnavailable)
+				return
+			}
+			rt.monitors.handle(w, r, strings.TrimPrefix(sub, "/monitors"))
+
 		case sub == "/state" && r.Method == http.MethodGet:
 			rt.handleState(w, r, cfg)
 
@@ -627,15 +643,22 @@ func (r *radarRuntime) handleState(w http.ResponseWriter, req *http.Request, cfg
 		last, _ = r.store.LatestScan()
 	}
 	r.overlayHostMeta(last)
+	keys := []string{}
+	if r.monitors != nil {
+		for _, m := range r.monitors.list() {
+			keys = append(keys, m.HostKey)
+		}
+	}
 	writeJSON(w, map[string]any{
-		"enabled":       cfg.VirtualDesktop.Radar.Enabled,
-		"agent_access":  cfg.VirtualDesktop.Radar.AgentAccess,
-		"readonly":      cfg.VirtualDesktop.ReadOnly,
-		"interfaces":    ifaces,
-		"docker_notice": notice,
-		"active":        active,
-		"last":          last,
-		"history":       history,
+		"monitored_hosts": keys,
+		"enabled":         cfg.VirtualDesktop.Radar.Enabled,
+		"agent_access":    cfg.VirtualDesktop.Radar.AgentAccess,
+		"readonly":        cfg.VirtualDesktop.ReadOnly,
+		"interfaces":      ifaces,
+		"docker_notice":   notice,
+		"active":          active,
+		"last":            last,
+		"history":         history,
 	})
 }
 

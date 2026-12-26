@@ -180,6 +180,9 @@
         const grid = el('div', 'rdr-act-grid');
         grid.appendChild(actBtn('radar', tr('action_deep_probe'), 'act-probe', () => actions.deepProbe(host), { disabled: ro, title: roTitle, busy: st.probingIp === host.ip }));
         grid.appendChild(actBtn('activity', tr('action_live_ping'), 'act-ping', () => actions.livePing(host), { disabled: ro, title: roTitle, busy: st.pingingIp === host.ip }));
+        const watched = st.monitoredHosts.has(Core.hostKey(host));
+        const watchLabel = watched ? tr('mon_edit') : tr('mon_watch');
+        grid.appendChild(actBtn('shield-check', watchLabel, 'act-monitor', () => actions.monitorHost(host), { disabled: ro, title: roTitle || watchLabel }));
         if (host.mac && !host.is_self) {
             const sent = st.ui.wolSent.ip === host.ip && st.ui.wolSent.until > Date.now();
             const b = actBtn(sent ? 'check' : 'power', sent ? tr('wol_sent') : tr('action_wol'), 'act-wol', () => {

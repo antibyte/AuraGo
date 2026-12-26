@@ -1,4 +1,6 @@
 {
+  "easydrag.option.event_radar_down": "Radar · Apparaat onbereikbaar",
+  "easydrag.option.event_radar_recovered": "Radar · Weer bereikbaar",
   "easydrag.ui.bool_false": "Nee",
   "easydrag.ui.bool_true": "Ja",
   "easydrag.help.file_write_path": "Geef een vaste map op, bijvoorbeeld reports/. Externe gegevens mogen alleen de bestandsnaam bepalen, geen submappen of paden met ..",

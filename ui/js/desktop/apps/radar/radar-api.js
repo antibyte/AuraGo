@@ -152,6 +152,11 @@
 
         return {
             getState: () => request('/state'),
+            monitors: () => request('/monitors'),
+            monitorOptions: () => request('/monitors/options'),
+            saveMonitor: (id, body) => id ? jsonPost('/monitors/' + encodeURIComponent(id), body, 'PUT') : jsonPost('/monitors', body),
+            deleteMonitor: (id, revision) => request('/monitors/' + encodeURIComponent(id) + '?revision=' + revision, { method: 'DELETE' }),
+            monitorHistory: (id, before) => request('/monitors/' + encodeURIComponent(id) + '/events' + (before ? '?before=' + before : '')),
             startScan: (payload) => jsonPost('/scans', payload, 'POST'),
             getScan: (id) => request('/scans/' + encodeURIComponent(id)),
             cancelScan: (id) => request('/scans/' + encodeURIComponent(id || 'active') + '/cancel', { method: 'POST' }),
