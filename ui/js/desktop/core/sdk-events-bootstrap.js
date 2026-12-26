@@ -57,26 +57,6 @@
         }).filter(Boolean);
     }
 
-    // Apps send frame-local points (clientX/Y); the menu is positioned in the shell's viewport. The values come from a
-    // sandboxed frame, so the result stays inside that frame. A frame that is not on screen has no place for a menu.
-    function sdkContextMenuPoint(client, payload) {
-        const frame = client.frame;
-        const rect = frame && frame.isConnected ? frame.getBoundingClientRect() : null;
-        if (!rect || !rect.width || !rect.height) return null;
-        // The app's origin lies inside border and padding (widget frames are padded by the shell stylesheet).
-        const style = getComputedStyle(frame);
-        const toShell = (value, start, end, inset, size, layoutSize) => {
-            const local = Number.isFinite(Number(value)) ? Number(value) : 0;
-            // A CSS transform on the window scales the frame on screen but not its own coordinates.
-            const scale = layoutSize ? size / layoutSize : 1;
-            return Math.max(start, Math.min(end, start + (inset + local) * scale));
-        };
-        return {
-            x: toShell(payload.x, rect.left, rect.right, frame.clientLeft + (parseFloat(style.paddingLeft) || 0), rect.width, frame.offsetWidth),
-            y: toShell(payload.y, rect.top, rect.bottom, frame.clientTop + (parseFloat(style.paddingTop) || 0), rect.height, frame.offsetHeight)
-        };
-    }
-
     function declaredPermissions(client) {
         const appPermissions = (client.app && client.app.permissions) || [];
         const widgetPermissions = (client.widget && client.widget.permissions) || [];
@@ -884,16 +864,6 @@
 
     // An Escape press that the shell used belongs to it as a whole: repeats and keyup do not go to the active app either.
     let escapeUsedByShell = false;
-
-    // Closes what lies on top of the windows, one layer per press.
-    function closeTopShellLayer() {
-        if (document.getElementById('vd-shortcuts-help')) closeShortcutsHelp();
-        else if (isSpacesOverviewOpen()) closeSpacesOverview();
-        else if (document.getElementById('vd-spotlight-backdrop')) closeSpotlight();
-        else if (shellMenuOpen()) closeShellMenus();
-        else return false;
-        return true;
-    }
 
     function handleDesktopKeydown(event) {
         if (event.key === 'Escape') {
