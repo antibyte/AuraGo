@@ -161,7 +161,19 @@ type auraDriftStats struct {
 
 func auraDriftReadStats(t *testing.T, page *rod.Page) (auraDriftStats, string) {
 	t.Helper()
-	raw := page.MustEval(`()=>JSON.stringify(window.AuraDriftApp.stats()[0]||{})`).Str()
+	return auraDriftParseStats(t, page.MustEval(`()=>JSON.stringify(window.AuraDriftApp.stats()[0]||{})`).Str())
+}
+
+// auraDriftDriveStats drives, draws the final pose and reads its stats in one page task. Models that
+// arrive after the start are drawn once all together to warm the GPU; read in a second task, the draw
+// call and triangle counts could belong to that picture.
+func auraDriftDriveStats(t *testing.T, page *rod.Page, seconds float64) (auraDriftStats, string) {
+	t.Helper()
+	return auraDriftParseStats(t, page.MustEval(`seconds=>{AuraDriftApp.debug.fastForward(seconds,{renderEvery:Math.round(seconds/AuraDriftCore.STEP)});return JSON.stringify(window.AuraDriftApp.stats()[0]||{});}`, seconds).Str())
+}
+
+func auraDriftParseStats(t *testing.T, raw string) (auraDriftStats, string) {
+	t.Helper()
 	var stats auraDriftStats
 	if err := json.Unmarshal([]byte(raw), &stats); err != nil {
 		t.Fatalf("bad stats JSON %q: %v", raw, err)
@@ -645,8 +657,7 @@ func TestDesktopAuraDriftQualityMatrixBrowser(t *testing.T) {
 
 			page.MustElement(".agdrift-menu .agdrift-primary").MustClick()
 			auraDriftSkipCountdown(t, page)
-			auraDriftDrive(page, 0.1)
-			state, raw := auraDriftReadStats(t, page)
+			state, raw := auraDriftDriveStats(t, page, 0.1)
 			t.Logf("matrix %d %s %dx%d reduced=%v: %s", i, item.quality, item.width, item.height, item.reduced, raw)
 
 			if state.Quality != item.quality {
