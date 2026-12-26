@@ -129,7 +129,12 @@
     /* ---- What went wrong ---- */
 
     // field: the setting to look at there, as the configuration names it.
-    const openConfigPage = (section, field = '') => window.open(`/config#${section}${field ? '?' + field : ''}`, '_blank', 'noopener');
+    // All in one tab. It goes to the setting without loading again, so what is changed there and not saved yet stays. And each
+    // page of AuraGo keeps a connection open, of which a browser allows six where the address begins with http.
+    function openConfigPage(section, field = '') {
+        const page = window.open(`/config#${section}${field ? '?' + field : ''}`, 'aurago-settings');
+        if (page) page.focus();
+    }
 
     // The button for one of the ways in ai-model.js, or null when nobody here can go it. ways: { [id]: run | { label, run } }.
     function aiAction(id, ways = {}) {
