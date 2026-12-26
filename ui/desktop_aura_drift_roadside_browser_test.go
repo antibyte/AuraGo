@@ -41,7 +41,7 @@ func TestDesktopAuraDriftRoadsideBrowser(t *testing.T) {
 				AD.drawRoadside = function(c, show, ...rest) { seenShows.add(show.story); return draw(c, show, ...rest); };
 				AD.paintPuddle = function(c) { poolFrames++; return paint(c); };
 				await d.start({ mode: 'drift_attack', trackId: 'alpenpass', seed: 42 });
-				d.fastForward(10, {renderEvery: 60}); d.freeze(true);
+				d.fastForward(10, {renderEvery: 1200}); d.freeze(true);
 			}`
 			const inspect = `(kind, renderer) => {
 				const AD = AuraDriftCore, d = AuraDriftApp.debug, track = d.race().track;
@@ -102,7 +102,7 @@ func TestDesktopAuraDriftRoadsideBrowser(t *testing.T) {
 				if (AuraDriftCore.readFinishes() !== 0) throw Error('Restart counted as a finish');
 				d.fastForward(100, {renderEvery:100000});
 				if (!d.view().results || AuraDriftCore.readFinishes() !== 1) throw Error('Missing first finish');
-				await start(); d.fastForward(10, {renderEvery:60}); d.freeze(true);
+				await start(); d.fastForward(10, {renderEvery:1200}); d.freeze(true);
 			}`)
 			capture("gnome-parade")
 			page.MustEval(`() => {
@@ -117,7 +117,7 @@ func TestDesktopAuraDriftRoadsideBrowser(t *testing.T) {
 			page.MustEval(`async () => {
 				const d = AuraDriftApp.debug;
 				await d.start({mode:'drift_attack', trackId:'neon-hafen', seed:42});
-				d.fastForward(10, {renderEvery:60}); d.freeze(true);
+				d.fastForward(10, {renderEvery:1200}); d.freeze(true);
 			}`)
 			capture("duck-juggler")
 			auraDriftNoErrors(t, page)
@@ -144,7 +144,7 @@ func TestDesktopAuraDriftTracksideReactionsBrowser(t *testing.T) {
 				const d = AuraDriftApp.debug, AD = AuraDriftCore;
 				aurora.state.bootstrap.settings['windows.animations'] = true; aurora.applyDesktopSettings();
 				await d.start({mode:'drift_attack',trackId:'neon-hafen',seed:42});
-				d.freeze(true); d.fastForward(9, {renderEvery:120});
+				d.freeze(true); d.fastForward(9, {renderEvery:1080});
 				const race = d.race(), site = AD.roadsideSites(race.track)[0], v = race.cars[0].v;
 				const watch = AD.watchRoadside, pulse = AD.roadsidePulse;
 				let stands = [];

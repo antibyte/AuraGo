@@ -124,12 +124,12 @@ func TestDesktopAuraDriftAnimalsBrowser(t *testing.T) {
     }`).Str())
 
 	ok("pause", page.MustEval(`async()=>{
-        const d=AuraDriftApp.debug,A=window.__animals,rig=A.feature(window.__walk.kind,window.__walk.id),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+        const d=AuraDriftApp.debug,A=window.__animals,rig=A.feature(window.__walk.kind,window.__walk.id),frame=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
         if(!rig)return 'the walking animal lost its rig';
         d.pause(true);
-        await sleep(500);
+        await frame();
         const a=A.signature(rig);
-        await sleep(500);
+        await frame();
         const b=A.signature(rig);
         d.pause(false);
         if(A.moved(a,b))return 'a paused frame advanced the mixer';

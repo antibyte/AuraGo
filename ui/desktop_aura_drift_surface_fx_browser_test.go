@@ -24,7 +24,7 @@ func TestDesktopAuraDriftSurfaceEffectsBrowser(t *testing.T) {
 				aurora.state.bootstrap.settings['windows.animations'] = true; aurora.applyDesktopSettings();
 				AD.surfacePrintCanvas = kind => { const c = art(kind); c.dataset.print = kind; return c; };
 				await d.start({mode:'time_trial', trackId:'neon-hafen', seed:42});
-				d.freeze(true); d.fastForward(9, {renderEvery:60}); d.setCamera('chase');
+				d.freeze(true); d.fastForward(9, {renderEvery:1080}); d.setCamera('chase');
 				if (AuraDriftApp.stats()[0].renderer.kind !== renderer) throw Error('Unexpected renderer');
 				const r = d.race(), v = r.cars[0].v, drawn = new Set();
 				if (renderer === 'canvas2d') {

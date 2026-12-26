@@ -48,6 +48,9 @@ func newDesktopAudioPlayerPage(t *testing.T) *rod.Page {
 	// A synthetic click is not a user gesture, so Chrome would block playback.
 	browser := newSmokeBrowserWith(t, func(l *launcher.Launcher) {
 		l.Set("autoplay-policy", "no-user-gesture-required")
+		// Behave like a runner without a graphics card, where Chrome ignores
+		// failIfMajorPerformanceCaveat and hands out SwiftShader.
+		l.Set("use-angle", "swiftshader")
 	})
 	page := browser.MustPage(server.URL + "/fixture").Timeout(40 * time.Second)
 	t.Cleanup(func() { _ = page.Close() })
@@ -109,6 +112,9 @@ func TestDesktopAudioPlayerWindowBrowser(t *testing.T) {
 		}
 
 		// Without a graphics card the 2D renderer draws the stage.
+		if kind := page.MustEval(`()=>document.querySelector('.vd-player').dataset.renderer`).Str(); kind != "canvas" {
+			t.Fatalf("software WebGL must fall back to the 2D renderer at %dx%d, got %q", viewport[0], viewport[1], kind)
+		}
 		painted := page.MustEval(`async()=>{
 			const canvas=document.querySelector('.vd-player-canvas');
 			await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
