@@ -38,23 +38,23 @@
     function clickForBreakpoint() { return tr('codeStudio.debugClickLine', 'Click to the left of a line number. The program stops there.'); }
 
     function startCard() {
-        const { label, detail, adapter, reason, instead = null } = debugTarget();
+        const { kind, label, detail, adapter, reason, instead = null } = debugTarget();
         const start = adapter || debugLocked() || debugChoosing() ? commandAction('debug-start', tr('codeStudio.debugStart', 'Debug'), { icon: 'debug-start', primary: true })
             : commandAction('debug-pick', tr('codeStudio.debugPick', 'Choose what to debug…'), { icon: 'debug', primary: true });
         return {
             text: hasBreakpoints() ? '' : clickForBreakpoint(), note: instead ? debugMenuReason(instead) : reason, hint: debugLocked() || !adapter ? '' : detail && !detail.endsWith(label) ? `${label} · ${detail}` : detail || label,
-            actions: [start], rows: startRows(label)
+            actions: [start], rows: startRows(label, !!adapter && kind !== 'entry')
         };
     }
 
     // What else could be meant. The open file only where the button does not mean it already.
-    function startRows(taken) {
+    function startRows(taken, isFile) {
         const tab = activeTab();
-        const file = isSourceTab(tab) ? baseName(tab.path) : '';
+        const file = isSourceTab(tab) && !isFile ? baseName(tab.path) : '';
         const test = commandAvailable('debug-test') && testAtCursor();
         const last = commandAvailable('debug-last') ? debugLastLabel() : '';
         return [
-            { id: 'debug-current', icon: 'file', label: file && file !== taken && commandAvailable('debug-current') ? tr('codeStudio.debugCardFile', 'Current file: {{name}}', { name: file }) : '' },
+            { id: 'debug-current', icon: 'file', label: file && commandAvailable('debug-current') ? tr('codeStudio.debugCardFile', 'Current file: {{name}}', { name: file }) : '' },
             { id: 'debug-test', icon: 'test', label: test && test.tests ? tr('codeStudio.debugCardTest', 'Test at the cursor: {{name}}', { name: test.tests[0].name }) : '' },
             { id: 'debug-last', icon: 'history', label: last && last !== taken ? tr('codeStudio.debugCardLast', 'Last: {{name}}', { name: last }) : '' }
         ].filter(({ label }) => label).map(row => ({ ...row, run: () => runCommand(row.id) }));
@@ -93,6 +93,8 @@
         if (!end) return '';
         const words = debugEndText(end);
         if (words) return words;
+        const tests = debugTestsText(program);
+        if (tests && !(sheet && sheet.crash)) return tests.text;
         const time = startedAt && endedAt ? runText(RUNS.duration(endedAt - startedAt, { coarse: true })) : '';
         if (sheet && sheet.crash && !endedWell(program) && end.kind === 'exit') return tr('codeStudio.debugCrashed', 'Crashed: {{reason}}', { reason: sheet.crash.text });
         if (end.kind === 'exit' && end.exitCode) {
@@ -115,7 +117,7 @@
         }
         if (actions.length) actions[0].primary = true;
         return {
-            tone: !end ? '' : end.tone !== 'info' ? end.tone : end.kind === 'exit' ? 'success' : 'muted', title, actions, rows: startRows(title), hint: '',
+            tone: !end ? '' : end.tone !== 'info' ? end.tone : end.kind === 'exit' ? 'success' : 'muted', title, actions, rows: startRows(title, debugIsOfFile(program.entryKey, activeTab())), hint: '',
             text: through ? tr('codeStudio.debugRanThrough', 'The program ran through without stopping.') : debugOverText(program, sheet), note: through ? missedText(program) : ''
         };
     }

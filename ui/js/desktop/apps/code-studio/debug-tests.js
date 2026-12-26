@@ -5,6 +5,7 @@
     //                                 stops once at the line of its failure
     //   debugTestNode(node)           a row of the tests; whyNotDebugTestNode(node) is '' when that is possible
     //   debugTestWishOfKey(key)       the wish of an earlier start, null when its tests are not there any more
+    //   debugTestsText(program)       how its tests ended, { tone, text }, or null when it has none or nobody knows
 
     function debugTestWish(owner, scope, name) {
         const { files = null, tests = null } = scope || {};
@@ -119,11 +120,15 @@
 
     /* ---- Its end ---- */
 
-    // js-debug never tells how a program of Node has ended, and every other code has its own sentence.
+    // js-debug never tells how a program of Node has ended, and every other code has its own sentence: then it is null.
+    function debugTestsText(program) {
+        const { wish = null, tests = false } = debugWishes.get(program) || {};
+        if (!tests || !program.end || program.end.kind !== 'exit' || ![0, 1].includes(program.exitCode)) return null;
+        if (program.exitCode) return { tone: 'danger', text: wish.isOne ? tr('codeStudio.debugTestFailed', 'Test failed') : tr('codeStudio.debugTestsFailed', 'Not all tests passed') };
+        return { tone: '', text: wish.isOne ? tr('codeStudio.debugTestPassed', 'Test passed') : tr('codeStudio.debugTestsPassed', 'Tests passed') };
+    }
+
     on('debug-state', ({ program, change }) => {
-        const own = change === 'end' && program ? debugWishes.get(program) : null;
-        if (!own || !own.wish.isTest || !program.end || program.end.kind !== 'exit' || ![0, 1].includes(program.exitCode)) return;
-        const { isOne } = own.wish;
-        if (program.exitCode) debugLog({ tone: 'danger', text: isOne ? tr('codeStudio.debugTestFailed', 'Test failed') : tr('codeStudio.debugTestsFailed', 'Not all tests passed') });
-        else debugLog({ tone: '', text: isOne ? tr('codeStudio.debugTestPassed', 'Test passed') : tr('codeStudio.debugTestsPassed', 'Tests passed') });
+        const said = change === 'end' && program ? debugTestsText(program) : null;
+        if (said) debugLog(said);
     });

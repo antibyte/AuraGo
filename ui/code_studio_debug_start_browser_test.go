@@ -206,7 +206,9 @@ func TestCodeStudioDebugChoiceBrowser(t *testing.T) {
 		const before=csInner('debugProgram')();
 		lab.pick('internal/store');
 		await lab.wait('the end of its tests',()=>csInner('debugProgram')()!==before&&csInner('debugProgram')()?.end);
-		return {ok:items[0]==='internal/store'&&csInner('debugProgram')().end.exitCode===1,items,end:csInner('debugProgram')().end};
+		csInner('showView')('debug');
+		const card=await lab.wait('the card',lab.card);
+		return {ok:items[0]==='internal/store'&&csInner('debugProgram')().end.exitCode===1&&card.includes(lab.tr('codeStudio.debugTestsFailed','Not all tests passed')),items,card};
 	}`)
 	wantCodeStudioLaunch(t, "one package", fake.launched(t), map[string]any{"mode": "test", "program": "/workspace/orbit/internal/store", "cwd": "/workspace/orbit/internal/store", "args": []string{"-test.v"}})
 
@@ -291,6 +293,13 @@ func TestCodeStudioDebugMissingBrowser(t *testing.T) {
 		return {ok:csState().problems.every(({file,source})=>file==='/workspace/orbit/cmd/broken/main.go'&&source.includes('main.go')),problems:csState().problems,output:csInner('debugProgram')().end.output};
 	}`)
 	wantCodeStudioLaunch(t, "the folder of the program", fake.launched(t), map[string]any{"program": "/workspace/orbit/cmd/broken"})
+	d.step("another file of the same name can be debugged, the one that was not once more", `async()=>{
+		const row=lab.tr('codeStudio.debugCardFile','Current file: {{name}}',{name:'main.go'});
+		const own=lab.card();
+		await lab.open('`+codeStudioDebugMain+`');
+		await lab.wait('the row',()=>lab.card().includes(row));
+		return {ok:!own.includes(row),own,card:lab.card()};
+	}`)
 	d.step("the card leads to the first one", `async()=>{
 		await lab.open('`+codeStudioDebugMain+`');
 		const button=await lab.wait('the button',()=>document.querySelector('[data-debug-action="problems"]'));

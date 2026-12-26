@@ -17,8 +17,8 @@ const server = (more = {}) => ({
 });
 
 test('the local workspace: an older image is renewed, an image of the user gets the command', () => {
-    assert.equal(short(remedy('dlv', { outdated: true, renewable: true })), 'dlv debugImageOld renew');
-    assert.equal(short(remedy('dlv', { outdated: true, renewable: false })), 'dlv debugImageOld', 'no button for an image that is not published yet');
+    assert.equal(short(remedy('dlv', { outdated: true, renewable: true })), 'dlv renewOld renew');
+    assert.equal(short(remedy('dlv', { outdated: true, renewable: false })), 'dlv renewOld', 'no button for an image that is not published yet');
     ['dlv', 'debugpy', 'js_debug'].forEach(tool => {
         const found = remedy(tool, { tools: { go: true, node: true, python3: true }, network: true, project: { dir: 'shop' } });
         assert.equal(short(found), `${tool} debugImageLacks install command debugInstallWhere`);

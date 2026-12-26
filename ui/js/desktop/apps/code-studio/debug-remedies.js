@@ -73,7 +73,7 @@
         const [language, name] = DEBUGGERS[tool];
         const vars = { language, name };
         const say = (text, action = '') => ({ text, note: null, command: '', action, offline: false, words: null });
-        if (!remote && outdated) return say(label('debugImageOld', 'This workspace uses an older image. It has no debuggers yet.'), renewable ? 'renew' : '');
+        if (!remote && outdated) return say(label('renewOld', 'This workspace uses an older image. The debuggers are missing.'), renewable ? 'renew' : '');
         const adapters = debuggers && debuggers.adapters || {};
         const own = remote ? adapters[tool] : INSTALLS[tool];
         const refused = remote && debuggers && (debuggers.refused || own && own.refused);

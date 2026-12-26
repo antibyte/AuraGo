@@ -20,7 +20,7 @@
     // agreed to an entry is not asked again.
 
     const PROJECTS_NOTE_MS = 10000; // It goes with the wait. This is only for one that never ends.
-    const debugWishes = new WeakMap(); // program -> { program, wish, next }. next: another wish for the same thing
+    const debugWishes = new WeakMap(); // program -> { program, wish, next, tests }. next: another wish for the same thing. tests: it runs tests
 
     /* ---- What was wished for ---- */
 
@@ -36,6 +36,15 @@
         if (entry === CURRENT_FILE_ENTRY) return debugCurrentFile(options);
         const target = debugEntryTarget(entry);
         return target.adapter ? beginDebug({ ...debugEntryWish(entry), ...options }) : refuseDebug(target);
+    }
+
+    // Is what this key stands for the same that the file in front would start?
+    function debugIsOfFile(key, tab) {
+        if (!isSourceTab(tab)) return false;
+        const path = codeStudioDesktopPath(tab.path);
+        if (!key.startsWith('tests:')) return key === 'file:' + path;
+        const [, files] = JSON.parse(key.slice('tests:'.length));
+        return !!files && files.length === 1 && files[0] === path;
     }
 
     async function debugFile(path, options) { return beginDebug({ ...debugFileWish(path), ...options }); }
@@ -179,7 +188,7 @@
 
     function startReadyDebug(plan, wish) {
         const instance = state;
-        const own = { program: null, wish: laterDebugWish(wish), next: null };
+        const own = { program: null, wish: laterDebugWish(wish), next: null, tests: wish.isTest || launchRunsTests(plan.launch) };
         own.program = startDebugProgram({ ...plan, label: wish.label, entryKey: wish.key, respawn: () => respawnDebug(own, instance) });
         debugWishes.set(own.program, own);
         instance.debugAgain = { id: instance.workspaceId, wish: own.wish };
@@ -187,6 +196,8 @@
         sayDebugStart(plan);
         return own.program;
     }
+
+    function launchRunsTests({ mode, module }) { return mode === 'test' || ['pytest', 'unittest'].includes(module); }
 
     // A place to stop at is meant for one start, and so is an answer. What the user has seen of the packages stays true.
     function laterDebugWish(wish) { return { ...wish, stopAt: null, stopAtStart: false, asked: false }; }
@@ -215,6 +226,7 @@
             setTimeout(bindInstance(instance, () => beginDebug(wish)));
             return null;
         }
+        own.tests = wish.isTest || launchRunsTests(plan.launch);
         runWithInstance(instance, () => sayDebugStart(plan));
         return { launch: plan.launch, cwd: plan.cwd, label: wish.label, stopAt: plan.stopAt };
     }
