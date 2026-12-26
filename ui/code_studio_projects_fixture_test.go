@@ -27,6 +27,7 @@ type csProjects struct {
 	debuggers        map[string]any // what an SSH server says about its debuggers
 	noContainer      bool           // the tools cannot be asked for
 	noNetwork        bool
+	networkWaits     bool                // the settings allow it by now, and the container that runs does not have it yet
 	agreed           map[string][]string // app and the permissions it has
 	busy             map[string]bool     // folders that a clone is filling
 	pages            map[string]int      // token and port
@@ -184,6 +185,8 @@ func (b *codeStudioFixtureBackend) clone(workspace, address, dir, branch string)
 		return nil, csRefuse(400, "clone_http_public", "Use https for this server. Addresses with http work only for servers in your own network.")
 	case branch != "" && csBadBranch.MatchString(branch):
 		return nil, csRefuse(400, "clone_branch_invalid", "This is not a valid name of a branch or tag.")
+	case workspace == "local" && b.projects.networkWaits:
+		return nil, csRefuse(409, "network_not_yet", "Network access is allowed now. The container gets it when it is replaced.")
 	case workspace == "local" && b.projects.noNetwork:
 		return nil, csRefuse(409, "network_disabled", "The local workspace has no network access. Allow it in the settings of Code Studio first.")
 	}

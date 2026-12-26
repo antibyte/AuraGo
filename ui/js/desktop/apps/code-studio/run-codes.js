@@ -84,6 +84,7 @@
             clone_http_public: 'Use https for this server. Addresses with http work only for servers in your own network.',
             clone_branch_invalid: 'This is not a valid name of a branch or tag.',
             network_disabled: 'The local workspace has no network access. Allow it in the settings of Code Studio first.',
+            network_not_yet: 'Network access is allowed now. The container gets it when it is replaced.',
             clone_stopped: 'The clone was stopped.',
             clone_has_submodules: 'The repository uses submodules. They were not fetched.',
             clone_ssh_missing: 'The workspace has no ssh program. Use an https address.',

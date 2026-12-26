@@ -201,8 +201,9 @@
         }
         const icon = bar.packages ? 'package' : 'build';
         if (remedy.offline) {
-            const settings = { id: 'settings', label: tr('codeStudio.missingSettings', 'Open settings'), icon: 'external', primary: true, run: () => openConfigPage('virtual_desktop', CODE_NETWORK_SETTING) };
-            return { icon: 'offline', tone: 'warning', text: tr('codeStudio.missingOffline', 'The workspace has no network access.'), note: text, actions: [settings, ...anyway], ...command };
+            const waits = networkIsAllowed();
+            const way = { ...networkWay(), primary: true, locked: waits && locked };
+            return { icon: 'offline', tone: 'warning', text: tr('codeStudio.missingOffline', 'The workspace has no network access.'), note: [networkNote(), text, waits && locked].filter(Boolean).join(' '), actions: [way, ...anyway], ...command };
         }
         if (remedy.action === 'install') {
             const stopped = bar.phase === 'stopped' ? tr('codeStudio.missingStopped', 'The installation was stopped.') : '';
@@ -280,4 +281,4 @@
     }
 
     ['runs', 'projects'].forEach(name => on(name, noteTroubles));
-    ['runs', 'tools', 'projects', 'workspace'].forEach(name => on(name, () => { if (state.missingBars) Array.from(state.missingBars).forEach(updateMissing); }));
+    ['runs', 'tools', 'projects', 'workspace', 'container'].forEach(name => on(name, () => { if (state.missingBars) Array.from(state.missingBars).forEach(updateMissing); }));

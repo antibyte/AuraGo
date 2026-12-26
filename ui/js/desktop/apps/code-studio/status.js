@@ -115,8 +115,15 @@
 
     registerStatusItem({
         id: 'network', side: 'left', order: 50,
-        render: () => (!workspaceIsRemote() && (state.containerInfo || {}).network === 'none'
-            ? { icon: 'offline', text: tr('codeStudio.networkOff', 'Network off'), dataset: { network: 'none' } } : null)
+        render() {
+            if (!networkIsOff()) return null;
+            const { label, run } = networkWay();
+            const locked = networkIsAllowed() && !canWrite();
+            return {
+                icon: 'offline', text: tr('codeStudio.networkOff', 'Network off'), dataset: { network: 'none' }, run: locked ? undefined : run,
+                title: [networkNote() || tr('codeStudio.missingOffline', 'The workspace has no network access.'), locked ? tr('codeStudio.readOnlyReason', 'The desktop is read-only.') : label].join('\n')
+            };
+        }
     });
 
     registerStatusItem({

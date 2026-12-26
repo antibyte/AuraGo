@@ -5146,6 +5146,8 @@
   "codeStudio.settingsDebugValuesHint": "Mentre un programma è in pausa, i valori delle variabili appaiono a fine riga. Sono quelli caricati dalla vista Debug.",
   "codeStudio.toolPythonName": "Qui Python si chiama «python3». Non esiste un programma «python».",
   "codeStudio.undoRuns": "Annullamento…",
+  "codeStudio.cloneError_network_not_yet": "L’accesso alla rete ora è consentito. Il container lo otterrà quando verrà sostituito.",
+  "codeStudio.networkNotYet": "L’accesso alla rete ora è consentito. Il container lo otterrà quando verrà sostituito.",
   "config.section.virtual_desktop.desc": "Offre un desktop nel browser in cui l'agente controlla app, file e widget.",
   "config.section.virtual_desktop.label": "Desktop virtuale",
   "config.virtual_desktop.agent_control_label": "Consenti controllo agente",

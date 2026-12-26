@@ -5146,6 +5146,8 @@
   "codeStudio.settingsDebugValuesHint": "Når et program er på pause, vises innholdet i variablene på slutten av linjene. Det er verdiene som visningen Feilsøking har lastet inn.",
   "codeStudio.toolPythonName": "Python heter «python3» her. Det finnes ikke noe program som heter «python».",
   "codeStudio.undoRuns": "Angrer…",
+  "codeStudio.cloneError_network_not_yet": "Nettverkstilgang er nå tillatt. Containeren får den når den blir erstattet.",
+  "codeStudio.networkNotYet": "Nettverkstilgang er nå tillatt. Containeren får den når den blir erstattet.",
   "config.section.virtual_desktop.desc": "Tilbyr et nettleserskrivebord der agenten styrer apper, filer og widgeter.",
   "config.section.virtual_desktop.label": "Virtuelt skrivebord",
   "config.virtual_desktop.agent_control_label": "Tillat agentkontroll",

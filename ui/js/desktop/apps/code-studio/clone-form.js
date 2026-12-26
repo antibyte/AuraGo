@@ -61,6 +61,7 @@
             'forget-key': () => tr('codeStudio.cloneForgetKey', 'Remove the old key in the terminal'),
             default: () => tr('codeStudio.cloneTakeDefault', 'Take the default branch'),
             settings: () => tr('codeStudio.aiDesktopSettings', 'Open the settings'),
+            replace: () => tr('codeStudio.containerReplaceAsk', 'Replace…'),
             retry: () => tr('codeStudio.tryAgain', 'Try again')
         };
 
@@ -82,8 +83,15 @@
                 draft.clone.branch = branchInput.value = '';
                 go();
             } else if (step === 'retry') go();
-            else if (step === 'settings') openConfigPage('virtual_desktop', CODE_NETWORK_SETTING);
+            else if (step === 'settings' || step === 'replace') wayToNetwork(go);
             else prepareCloneCommand({ 'sign-in': CLONE.signInCommand, 'host-key': CLONE.hostKeyCommand, 'forget-key': CLONE.forgetKeyCommand }[step](addressNow(), RUNS.shellQuote));
+        }
+
+        // The page may not know yet that the settings have changed. Whoever comes back with a network wants to go on with the clone.
+        async function wayToNetwork(go) {
+            if (form.trouble && form.trouble.actions.some(action => action.id === 'replace') && !networkIsAllowed()) await readContainerStatus().catch(() => {});
+            if (!ask.here()) return;
+            runWithInstance(instance, () => networkWay(() => { if (dialog.isOpen() && dialog.form === form && !form.busy()) go(); }).run());
         }
 
         // The command stands in the terminal and waits for Enter. The way back is offered beside it.
@@ -99,6 +107,7 @@
 
         // failure: { code, text, output } of a refusal or of a clone that has ended, see cloneFailure() in clone-watch.js.
         function showTrouble({ code, text, output = '', busyRun = null }) {
+            if (code === 'network_disabled' && networkIsAllowed()) [code, text] = ['network_not_yet', codeText('clone', 'network_not_yet')];
             const step = CLONE.nextStep(code, addressNow());
             const actions = step.steps.map(item => {
                 const name = item.id === 'use' ? 'use-' + item.way : item.id;
@@ -108,7 +117,7 @@
             const say = { text, note: step.note ? runText(step.note) : '', actions };
             form.tried = true;
             if (!step.at) {
-                form.trouble = { ...say, output: step.output ? output : '', tone: code === 'clone_stopped' ? 'info' : 'danger' };
+                form.trouble = { ...say, code, output: step.output ? output : '', tone: code === 'clone_stopped' ? 'info' : 'danger' };
                 return;
             }
             form.says[step.at] = say;
@@ -179,6 +188,7 @@
             part('running').hidden = !running;
             if (running) drawRunning();
             else {
+                if (form.trouble && form.trouble.code === 'network_disabled' && networkIsAllowed()) showTrouble(form.trouble); // The settings have changed meanwhile.
                 drawProjectPrefix(element);
                 if (folderInput.value !== folderNow()) folderInput.value = folderNow();
                 Object.values(inputs).forEach(input => { input.readOnly = form.sending; });

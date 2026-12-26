@@ -5146,6 +5146,8 @@
   "codeStudio.settingsDebugValuesHint": "程序暂停时，变量的值会显示在代码行的末尾。显示的是调试视图已加载的值。",
   "codeStudio.toolPythonName": "Python 在此处名为“python3”。没有名为“python”的程序。",
   "codeStudio.undoRuns": "正在撤销…",
+  "codeStudio.cloneError_network_not_yet": "现已允许网络访问。容器被替换后即可使用网络。",
+  "codeStudio.networkNotYet": "现已允许网络访问。容器被替换后即可使用网络。",
   "config.section.virtual_desktop.desc": "提供一个浏览器桌面，代理可在其中控制应用、文件和小组件。",
   "config.section.virtual_desktop.label": "虚拟桌面",
   "config.virtual_desktop.agent_control_label": "允许智能体控制",

@@ -5146,6 +5146,8 @@
   "codeStudio.settingsDebugValuesHint": "प्रोग्राम रुका होने पर वेरिएबल के मान पंक्तियों के अंत में दिखते हैं। ये वही मान हैं जो डिबग व्यू में लोड हो चुके हैं।",
   "codeStudio.toolPythonName": "यहाँ Python का नाम “python3” है। “python” नाम का कोई प्रोग्राम नहीं है।",
   "codeStudio.undoRuns": "पूर्ववत हो रहा है…",
+  "codeStudio.cloneError_network_not_yet": "नेटवर्क की अनुमति अब है। कंटेनर को यह बदले जाने पर मिलेगी।",
+  "codeStudio.networkNotYet": "नेटवर्क की अनुमति अब है। कंटेनर को यह बदले जाने पर मिलेगी।",
   "config.section.virtual_desktop.desc": "एक ब्राउज़र डेस्कटॉप उपलब्ध कराता है जिसमें एजेंट ऐप, फ़ाइलें और विजेट नियंत्रित करता है।",
   "config.section.virtual_desktop.label": "वर्चुअल डेस्कटॉप",
   "config.virtual_desktop.agent_control_label": "एजेंट नियंत्रण की अनुमति दें",

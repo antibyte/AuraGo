@@ -132,7 +132,8 @@ Each head comment names what the part offers to others. Models have no DOM and a
   `reason` of the answer (area `app` of `run-codes.js`); without it the words of the server stand there as its own.
 - The container is renewed only after the question of `askToRenewWorkspace()`, and without `update_available` there is no button.
   `container-start.js` hands the job of every status answer to `noteRenewal()`. The event `container` has `{ back: true }` when the
-  container is there again, perhaps another one, and `{ back: false }` while a renewal goes on.
+  container is there again, perhaps another one, and `{ back: false }` while a renewal goes on or when something else that is offered
+  has changed: a newer image, or the network.
 - Verify `TestCodeStudio{Publish,PublishTrouble,Missing,MissingWindows,MissingCommand,Tools}Browser` and `node --test` for
   `publish-model`, `tools-model`, `tools-list-model`, `container-update-model`, `container-start`.
 

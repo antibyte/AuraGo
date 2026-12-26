@@ -12,9 +12,8 @@
     ]);
 
     function gitSyncPlan() {
-        const offline = !workspaceIsRemote() && !!state.containerInfo && state.containerInfo.network === 'none';
         return GIT_MODEL.syncPlan({
-            tracking: state.gitIsRepo ? state.gitReview.tracking : null, branch: state.gitBranch, head: state.gitLog[0] && state.gitLog[0].hash, offline, preferred: state.gitReview.remote
+            tracking: state.gitIsRepo ? state.gitReview.tracking : null, branch: state.gitBranch, head: state.gitLog[0] && state.gitLog[0].hash, offline: networkIsOff(), preferred: state.gitReview.remote
         });
     }
 

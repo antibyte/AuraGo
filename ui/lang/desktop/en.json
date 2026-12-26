@@ -5146,6 +5146,8 @@
   "codeStudio.debugResult": "Return value",
   "codeStudio.debugResultNumber": "Return value {{number}}",
   "codeStudio.debugStartsElsewhere": "{{name}} is being started for the debugger in another window.",
+  "codeStudio.cloneError_network_not_yet": "Network access is allowed now. The container gets it when it is replaced.",
+  "codeStudio.networkNotYet": "Network access is allowed now. The container gets it when it is replaced.",
   "config.section.virtual_desktop.desc": "Provides a browser desktop where the agent controls apps, files and widgets.",
   "config.section.virtual_desktop.label": "Virtual Desktop",
   "config.virtual_desktop.agent_control_label": "Allow agent control",

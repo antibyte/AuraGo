@@ -5146,6 +5146,8 @@
   "codeStudio.settingsDebugValuesHint": "Když je program pozastavený, uvidíš na konci řádků aktuální hodnoty proměnných. Jsou to ty, které načetl panel Ladění.",
   "codeStudio.toolPythonName": "Python se tu jmenuje „python3“. Program „python“ tu není.",
   "codeStudio.undoRuns": "Vracení zpět…",
+  "codeStudio.cloneError_network_not_yet": "Přístup k síti je teď povolený. Kontejner ho dostane, až bude nahrazen.",
+  "codeStudio.networkNotYet": "Přístup k síti je teď povolený. Kontejner ho dostane, až bude nahrazen.",
   "config.section.virtual_desktop.desc": "Poskytuje plochu v prohlížeči, na které agent ovládá aplikace, soubory a widgety.",
   "config.section.virtual_desktop.label": "Virtuální plocha",
   "config.virtual_desktop.agent_control_label": "Povolit ovládání agentem",

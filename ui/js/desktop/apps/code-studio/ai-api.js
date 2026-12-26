@@ -128,8 +128,6 @@
 
     /* ---- What went wrong ---- */
 
-    const CODE_NETWORK_SETTING = 'virtual_desktop.code_studio.allow_network';
-
     // field: the setting to look at there, as the configuration names it.
     const openConfigPage = (section, field = '') => window.open(`/config#${section}${field ? '?' + field : ''}`, '_blank', 'noopener');
 

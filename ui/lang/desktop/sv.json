@@ -5146,6 +5146,8 @@
   "codeStudio.settingsDebugValuesHint": "När ett program är pausat visas variablernas värden i slutet av raderna. Det är de värden som vyn Felsökning har läst in.",
   "codeStudio.toolPythonName": "Python heter ”python3” här. Det finns inget program som heter ”python”.",
   "codeStudio.undoRuns": "Ångrar…",
+  "codeStudio.cloneError_network_not_yet": "Nätverksåtkomst är nu tillåten. Containern får den när den ersätts.",
+  "codeStudio.networkNotYet": "Nätverksåtkomst är nu tillåten. Containern får den när den ersätts.",
   "config.section.virtual_desktop.desc": "Erbjuder ett webbläsarskrivbord där agenten styr appar, filer och widgetar.",
   "config.section.virtual_desktop.label": "Virtuellt skrivbord",
   "config.virtual_desktop.agent_control_label": "Tillåt agentstyrning",

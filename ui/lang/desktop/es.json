@@ -5146,6 +5146,8 @@
   "codeStudio.settingsDebugValuesHint": "Mientras un programa está en pausa, el contenido de sus variables se muestra al final de las líneas. Son los valores que ha cargado la vista Depuración.",
   "codeStudio.toolPythonName": "Aquí Python se llama «python3». No existe ningún programa «python».",
   "codeStudio.undoRuns": "Deshaciendo…",
+  "codeStudio.cloneError_network_not_yet": "El acceso a la red ya está permitido. El contenedor lo obtendrá cuando se reemplace.",
+  "codeStudio.networkNotYet": "El acceso a la red ya está permitido. El contenedor lo obtendrá cuando se reemplace.",
   "config.section.virtual_desktop.desc": "Ofrece un escritorio en el navegador donde el agente controla aplicaciones, archivos y widgets.",
   "config.section.virtual_desktop.label": "Escritorio virtual",
   "config.virtual_desktop.agent_control_label": "Permitir control del agente",

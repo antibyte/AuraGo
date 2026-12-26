@@ -76,7 +76,8 @@ their state. You can open several Code Studio windows and use another workspace 
 
 The container comes with Go, Python, Node.js, TypeScript, C and WasBas. It has **no network access** until you allow it under
 **Config → Virtual Desktop → Code Studio → Allow network**. Only then can `go`, `pip`, `npm` and Git fetch something from the Internet.
-AuraGo then creates the container anew, and your files stay.
+A click on **Network off** in the status bar takes you there. When you have allowed it and come back to Code Studio, it asks whether it may
+replace the container: a container that runs gets its network only that way. If you were about to clone, that goes on by itself afterwards.
 
 When you do not use it for a while, AuraGo stops it (default: 30 minutes). The status bar shows until when it keeps running. An open
 terminal keeps it awake. When it stands still, it starts again by itself as soon as you do something, and what you wanted goes on afterwards.
@@ -578,7 +579,8 @@ Alt still work there. On a Mac, use the Command key where Ctrl stands here.
 - **The container does not start:** Is Docker running on the AuraGo server? In a Docker installation the socket proxy has to allow pulling images and running
   commands, see [Docker installation](../../docker_installation.md). The bar at the top names the reason. **Try again** starts it once
   more, and you can use SSH folders meanwhile.
-- **`npm install`, `pip install` or Git find no server:** Network access is off. The status bar shows it.
+- **`npm install`, `pip install` or Git find no server:** Network access is off. The status bar then shows **Network off**. A click on it leads to
+  the setting, or to replacing the container when access is already allowed.
 - **No suggestions while typing:** Click on the language server in the status bar. The reason stands there. In an SSH folder it has to be installed on the other
   computer.
 - **A command is grey:** Move the mouse over it. The hint names the reason.

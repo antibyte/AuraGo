@@ -166,6 +166,7 @@ test('every code of the server has a sentence, a place and a step', () => {
     for (const code of ['clone_unreachable', 'clone_interrupted']) assert.deepEqual(at(code), ['', 'retry', false, false]);
     for (const code of ['disk_full', 'permission_denied', 'git_not_installed', 'target_not_empty', 'target_busy', 'invalid_path']) assert.deepEqual(at(code), ['folder', '', false, false]);
     assert.deepEqual(at('network_disabled'), ['', 'settings', false, false]);
+    assert.deepEqual(at('network_not_yet'), ['', 'replace', false, false]);
     assert.deepEqual(at('clone_failed'), ['', 'retry', false, true]);
     assert.deepEqual(at('clone_stopped'), ['', '', false, false]);
     for (const code of CODES.codesOf('clone')) assert.ok(CODES.codeLabel(code, 'clone'), code);

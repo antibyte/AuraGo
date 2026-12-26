@@ -49,7 +49,8 @@ What all of them use:
 - `lost-answer.js` - The one rule for an answer that got lost (`LOST.isLost()`); nobody writes a second list of codes.
   `file-lost.js` looks at the folder after such an answer, `git-lost.js` at the repository.
 - `container-start-model.js`, `container-start.js` - What the server says about the container and what follows from it;
-  the one start for all windows, requests and connections that wait for it, its question and its notes.
+  the one start for all windows, requests and connections that wait for it, its question and its notes. `container-network.js` - The
+  way to its network: the settings, the question, and then what the user wanted it for.
 - `hidden-signs.js`, `hidden-signs-view.js` - The one rule for characters that nobody sees or that turn a text around. Whatever a model
   or a project wrote goes through it before somebody agrees to it. `name-view.js` - Names in markup, titles and rows of any width. `seen-model.js` - Which rows were in view. `edge-marks.js` - The mark where a line goes on.
 - `workspace-model.js`, `workspace.js`, `workspace-errors.js`, `workspace-menu.js`, `workspace-connect.js`,
@@ -235,6 +236,9 @@ What all of them use:
   needs nothing does so (`containerIsBack()`), also after a renewal. Tests use a fixture and never a real Docker engine. Verify
   `TestCodeStudioContainerStartBrowser`, `TestCodeStudioToolsBrowser` and `container-start.test.cjs`.
 - The status bar shows `codeStudio.readOnly` when the desktop is read-only and `codeStudio.networkOff` when `network` is `none`.
+  Whoever needs the network offers `networkWay(goOn)` and builds no way of its own. A container that runs without it is as good as
+  before, whatever the settings say by now: nothing marks it as away, and only a yes of the user replaces it, because its programs
+  end. Verify `TestCodeStudioNetworkBrowser`.
   It names no time at which the container goes to sleep: an open terminal or language server keeps it awake. Search shows `codeStudio.searchLimit` when the response sets `truncated`; the number of hits stands in the view
   only, never in the status bar.
 - Initial and reused launches use `openPath`, resolving directories before reading files. `openFile` remains the file-specific

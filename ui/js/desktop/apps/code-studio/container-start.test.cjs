@@ -66,7 +66,7 @@ const windowOf = (windowId, workspaceId = 'local') => ({ windowId, workspaceId, 
 
 // server(path, options) answers like fetch() would, with { status, body }. answers: what the user says to each question.
 function studio(server, { windows = [windowOf('a')], answers = [] } = {}) {
-    const window = {};
+    const window = Object.assign(new EventTarget(), { opened: [] });
     vm.runInNewContext(read('workspace-model.js'), { window });
     vm.runInNewContext(read('container-start-model.js'), { window });
     vm.runInNewContext(read('ai-model.js'), { window });
@@ -77,7 +77,7 @@ function studio(server, { windows = [windowOf('a')], answers = [] } = {}) {
     const source = read('api.js');
     const api = source.slice(source.indexOf('    const api = '), source.indexOf('    // Every Git request goes through here.'));
     const context = {
-        window, console, document: { hidden: false }, FormData, DOMException, Headers, Map, Set, Promise, Date,
+        window, console, document: Object.assign(new EventTarget(), { hidden: false }), FormData, DOMException, Headers, Map, Set, Promise, Date,
         setTimeout: (fn, ms) => { const timer = setTimeout(fn, ms > 10000 ? ms : 0); timer.unref?.(); return timer; }, clearTimeout,
         instances: new Map(windows.map(item => [item.windowId, item])), sent, asked, answers: [...answers],
         fetch: async (path, options = {}) => {
@@ -95,18 +95,20 @@ function studio(server, { windows = [windowOf('a')], answers = [] } = {}) {
         const currentInstance = () => state || Array.from(instances.values()).at(-1) || null;
         const isLiveInstance = instance => !!instance && instances.get(instance.windowId) === instance;
         const runWithInstance = (instance, fn) => { const previous = state; state = instance; try { return fn(); } finally { state = previous; } };
-        const workspaceIsRemote = instance => WS_MODEL.isRemote(instance.workspaceId);
+        const workspaceIsRemote = (instance = state) => WS_MODEL.isRemote(instance.workspaceId);
         const tr = (key, text) => text;
         const errorText = err => 'text of ' + (err.code || err.message);
         const askChoice = async question => { asked.push(question.message); return answers.shift() || 'cancel'; };
         const addDisposer = (instance, fn) => instance.disposers.push(fn);
         const studioRoot = () => null, shellPart = () => null, applyStudioPolicy = () => {}, workspaceNoteRequestError = () => {}, noteServerTime = () => {}, noteRenewal = () => {}, canRenewWorkspace = () => false, workspaceRenewal = () => null;
+        const renderWindowMenus = () => {}, renderStatus = () => {}, openConfigPage = (...at) => window.opened.push(at.join()), showNotice = notice => asked.push(notice.detail);
         const flashStatus = () => {}, startTerminal = () => {}, canWrite = () => true, workspaceCatchUp = () => { state.caughtUp = (state.caughtUp || 0) + 1; };
         const emit = name => { (state.told = state.told || []).push(name); };
         ${read('place.js')}
         ${api}
         ${read('container-start.js')}
-        return { requestsOf, api: (instance, path, options) => runWithInstance(instance, () => api(path, options)), note: containerNote, box: containerStart, startContainer, openContainer, askContainer, readContainerStatus, instances, sent, asked };
+        ${read('container-network.js')}
+        return { window, way: (instance, goOn) => runWithInstance(instance, () => { const { id, run } = networkWay(goOn); return { id, run: () => runWithInstance(instance, run) }; }), requestsOf, api: (instance, path, options) => runWithInstance(instance, () => api(path, options)), note: containerNote, box: containerStart, startContainer, openContainer, askContainer, readContainerStatus, instances, sent, asked };
     })()`, context);
 }
 
@@ -321,4 +323,58 @@ test('a container that comes back by itself can be used again', async () => {
     await s.readContainerStatus();
     assert.equal(a.caughtUp, 1, 'only once');
     assert.equal(starts(s.sent).length, 0);
+});
+
+// The container runs without a network. box.allowed: the settings allow it by now.
+function offlineContainer() {
+    const server = missingContainer({ code: 'container_replace_needed', reason: 'network', loads: 1 });
+    const { box } = server;
+    const offline = request => {
+        const route = request.path.replace('/api/code-studio/', '').split('?')[0];
+        if (box.running || box.job) {
+            const answer = server(request);
+            if (answer.body.code_studio) answer.body.code_studio.network = 'bridge';
+            return answer;
+        }
+        if (route === 'status') return { body: { code_studio: { enabled: true, running: true, network: 'none', start_needed: box.allowed ? 'network' : '' } } };
+        if (route === 'start') return box.refuse ? { status: 403, body: { code: 'desktop_scope_required' } } : server(request);
+        return { body: { path: request.path } }; // Whoever works in it goes on.
+    };
+    return Object.assign(offline, { box });
+}
+
+test('the network: allowed in the settings, taken after a yes, and then what the user wanted it for', async () => {
+    const server = offlineContainer();
+    const s = studio(server, { answers: ['cancel', 'replace', 'replace'] });
+    const [a] = s.instances.values();
+    let went = 0;
+    const back = async () => { s.window.dispatchEvent(new Event('focus')); await soon(); await soon(); };
+    await s.readContainerStatus();
+    const way = s.way(a, () => { went += 1; });
+    assert.equal(way.id, 'settings');
+    way.run();
+    assert.deepEqual(Array.from(s.window.opened), ['virtual_desktop,virtual_desktop.code_studio.allow_network']);
+    await back();
+    assert.equal(s.asked.length, 0, 'nothing has changed there');
+
+    server.box.allowed = true;
+    await back();
+    assert.deepEqual([s.asked.length, starts(s.sent).length, s.box.away, went], [1, 0, false, 0], 'not now changes nothing');
+    await back();
+    assert.equal(s.asked.length, 1, 'and is not asked again');
+    await s.api(a, FILE);
+
+    server.box.refuse = true;
+    s.way(a, () => { went += 1; }).run();
+    while (s.asked.length < 3) await soon();
+    assert.deepEqual([s.asked[2], s.box.away, went], ['Only an administrator of AuraGo may do that.', false, 0]);
+    server.box.refuse = false;
+    s.sent.length = 0;
+    const again = s.way(a, () => { went += 1; });
+    assert.equal(again.id, 'replace');
+    again.run();
+    again.run();
+    while (!went) await soon();
+    assert.deepEqual(starts(s.sent).map(request => request.body.replace), [true], 'two clicks replace it once');
+    assert.deepEqual([server.box.running, s.box.away, went, s.asked.length], [true, false, 1, 4]);
 });

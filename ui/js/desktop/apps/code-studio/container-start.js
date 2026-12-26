@@ -45,7 +45,8 @@
     /* ---- Starting ---- */
 
     // again: try once more although the last attempt failed. ask: the user pressed the button, so the question comes again.
-    function startContainer({ again = false, ask = false } = {}) {
+    // job: what the server has begun for somebody who has asked the user already.
+    function startContainer({ again = false, ask = false, job = null } = {}) {
         const box = containerStart;
         if (box.promise) return box.promise;
         if (box.trouble && !again && !ask) return Promise.reject(containerError(box.trouble));
@@ -53,7 +54,7 @@
         const now = Date.now();
         // A window that shows the trouble goes over to the new attempt without a gap.
         Object.assign(box, { began: box.trouble ? 0 : now, trouble: null, phase: 'starting', since: now });
-        box.promise = bringContainer().then(() => {
+        box.promise = bringContainer(job).then(() => {
             const returned = box.away;
             Object.assign(box, { promise: null, away: false, need: '', phase: '', keptFor: '', denied: '' });
             containerChanged();
@@ -71,14 +72,15 @@
         return box.promise;
     }
 
-    async function bringContainer() {
+    async function bringContainer(begun) {
         const box = containerStart;
         let replace = false;
         for (let round = 1; ; round += 1) {
             try {
-                const answer = await sendRequest('/api/code-studio/start', { method: 'POST', body: replace ? JSON.stringify({ replace }) : undefined }, WS_MODEL.LOCAL_ID);
+                const answer = begun ? { start: begun } : await sendRequest('/api/code-studio/start', { method: 'POST', body: replace ? JSON.stringify({ replace }) : undefined }, WS_MODEL.LOCAL_ID);
                 const job = answer && CONTAINER_MODEL.jobRuns(answer.start) ? answer.start : null;
                 if (!job) break;
+                begun = null;
                 replace = false;
                 noteContainerPhase(CONTAINER_MODEL.phaseOf(job.state));
                 if (await containerJobEnds(job.started_at)) break;
@@ -239,8 +241,14 @@
         }
         noteContainerPhase('asking');
         const here = sameWorkspace(target);
-        const answer = await runWithInstance(target, () => askChoice({
-            title: tr('codeStudio.containerReplaceTitle', 'Replace the container?'), message: containerNeedText(need),
+        const agreed = await runWithInstance(target, () => askReplaceQuestion(containerNeedText(need)));
+        if (!agreed && here()) box.keptFor = need; // Otherwise nobody has said no.
+        return agreed;
+    }
+
+    async function askReplaceQuestion(message) {
+        return await askChoice({
+            title: tr('codeStudio.containerReplaceTitle', 'Replace the container?'), message,
             details: [
                 tr('codeStudio.containerReplaceStays', 'Everything in /workspace stays.'),
                 tr('codeStudio.containerReplaceEnds', 'Running programs and terminals end.'),
@@ -248,9 +256,7 @@
             ],
             // It comes unasked, maybe while somebody types: Enter must not end any programs.
             focus: 'cancel', prose: true, choices: [{ id: 'replace', kind: 'primary', label: tr('codeStudio.containerReplace', 'Replace container') }], cancelLabel: tr('codeStudio.notNow', 'Not now')
-        }));
-        if (answer !== 'replace' && here()) box.keptFor = need; // Otherwise nobody has said no.
-        return answer === 'replace';
+        }) === 'replace';
     }
 
     function containerNeedText(need) {
@@ -290,11 +296,13 @@
         if (answer && answer.ai) info.ai = answer.ai;
         // What container-update.js needs: its job, and whether a newer image waits.
         if (answer) Object.assign(info, { update: answer.update || null, update_available: answer.update_available === true });
-        const could = canRenewWorkspace();
+        const offers = () => [canRenewWorkspace(), networkIsOff(), networkIsAllowed()].join();
+        const before = offers();
         state.containerInfo = info;
-        // Its buttons stand in the tools and in the menus.
-        if (state.root && could !== canRenewWorkspace()) {
+        // Its buttons stand in the tools, in the menus and wherever the network is needed.
+        if (state.root && before !== offers()) {
             renderWindowMenus();
+            renderStatus();
             emit('container', { back: false });
         }
         if (policyRevision === state.policyRevision && typeof info.read_only === 'boolean') applyStudioPolicy(info.read_only);

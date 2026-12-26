@@ -5146,6 +5146,8 @@
   "codeStudio.settingsDebugValuesHint": "Når et program er på pause, vises variablernes værdier for enden af linjerne. Det er de værdier, som visningen Debug har indlæst.",
   "codeStudio.toolPythonName": "Python hedder »python3« her. Der er intet program ved navn »python«.",
   "codeStudio.undoRuns": "Fortryder…",
+  "codeStudio.cloneError_network_not_yet": "Netværksadgang er nu tilladt. Containeren får den, når den bliver udskiftet.",
+  "codeStudio.networkNotYet": "Netværksadgang er nu tilladt. Containeren får den, når den bliver udskiftet.",
   "config.section.virtual_desktop.desc": "Giver et browserbaseret skrivebord, hvor agenten styrer apps, filer og widgets.",
   "config.section.virtual_desktop.label": "Virtuelt skrivebord",
   "config.virtual_desktop.agent_control_label": "Tillad agentstyring",

@@ -2,6 +2,7 @@ package ui
 
 import (
 	"encoding/json"
+	"maps"
 	"net/http"
 	"slices"
 	"strings"
@@ -25,6 +26,8 @@ type csWorkspaceBox struct {
 	starts    int
 	asked     int // how often the tools were looked at anew
 	need      string
+	start     map[string]any // the job that replaces the container
+	replaced  int
 }
 
 func (c *csWorkspaceBox) set(change func()) {
@@ -61,9 +64,18 @@ func (c *csWorkspaceBox) over(next http.Handler) http.Handler {
 	})
 }
 
+// waits says whether the settings allow a network that the container does not have yet.
+func (c *csWorkspaceBox) waits() (waits bool) {
+	c.tools(func(projects *csProjects) { waits = projects.networkWaits })
+	return waits
+}
+
 func (c *csWorkspaceBox) needed(sleeps bool) string {
 	if sleeps {
 		return "stopped"
+	}
+	if c.waits() {
+		return "network"
 	}
 	return c.need
 }
@@ -80,8 +92,27 @@ func (c *csWorkspaceBox) answer(r *http.Request, answer func(status int, value m
 			}
 		})
 		answer(200, map[string]any{"status": "ok", "code_studio": map[string]any{"enabled": true, "running": !sleeps, "start_needed": c.needed(sleeps), "network": network, "image": "ghcr.io/antibyte/aurago-code-studio:latest"},
-			"start": nil, "update": c.job, "update_available": c.available})
+			"start": c.start, "update": c.job, "update_available": c.available})
 	case "POST /api/code-studio/start":
+		var ask struct{ Replace bool }
+		_ = json.NewDecoder(r.Body).Decode(&ask)
+		waits := c.waits()
+		switch {
+		case waits && !ask.Replace:
+			answer(409, map[string]any{"code": "container_replace_needed", "reason": "network", "error": "The container does not fit the settings."})
+			return true
+		case waits && c.refuse != 0:
+			answer(c.refuse, map[string]any{"code": "desktop_scope_required", "error": "Admin scope required"})
+			c.refuse = 0
+			return true
+		case waits:
+			c.replaced++
+			c.tools(func(projects *csProjects) { projects.noNetwork, projects.networkWaits = false, false })
+			c.start = map[string]any{"kind": "start", "state": "starting", "started_at": "2026-12-26T10:00:00Z"}
+			answer(202, map[string]any{"status": "ok", "running": false, "start": maps.Clone(c.start)})
+			c.start["state"], c.start["ended_at"], c.start["message_code"] = "done", "2026-12-26T10:00:02Z", "workspace_started"
+			return true
+		}
 		c.starts++
 		c.tools(func(projects *csProjects) { projects.noContainer = false })
 		answer(200, map[string]any{"status": "ok", "running": true, "start": nil})

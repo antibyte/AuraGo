@@ -78,7 +78,9 @@ SSH-Ordner mit ihrem Zustand. Du kannst mehrere Code-Studio-Fenster öffnen und 
 
 Der Container bringt Go, Python, Node.js, TypeScript, C und WasBas mit. Er hat **keinen Netzwerkzugriff**, bis du ihn erlaubst: unter
 **Konfiguration → Virtual Desktop → Code Studio → Netzwerk erlauben**. Erst damit können `go`, `pip`, `npm` und Git etwas aus dem
-Internet holen. AuraGo legt den Container dann neu an, deine Dateien bleiben.
+Internet holen. Am schnellsten kommst du mit einem Klick auf **Netz aus** in der Statusleiste dorthin. Hast du den Zugriff erlaubt und
+kommst zu Code Studio zurück, fragt es, ob es den Container ersetzen darf: Ein laufender Container bekommt sein Netzwerk erst dadurch. Wolltest
+du gerade klonen, geht es danach von selbst weiter.
 
 Benutzt du ihn eine Weile nicht, hält AuraGo ihn an (Voreinstellung: 30 Minuten). Die Statusleiste zeigt, bis wann er noch läuft. Ein
 offenes Terminal hält ihn wach. Steht er still, startet er von selbst wieder, sobald du etwas tust, und was du gerade wolltest, geht danach
@@ -613,7 +615,8 @@ mit Strg und Umschalt oder Strg und Alt. Auf einem Mac nimmst du die Befehlstast
 - **Der Container startet nicht:** Läuft Docker auf dem AuraGo-Server? In einer Docker-Installation muss der Socket-Proxy das Herunterladen
   von Abbildern und das Ausführen von Befehlen erlauben, siehe [Docker-Installation](../../docker_installation.md). Die Leiste oben
   nennt den Grund. **Erneut versuchen** startet ihn noch einmal, und SSH-Ordner kannst du solange benutzen.
-- **`npm install`, `pip install` oder Git finden keinen Server:** Der Netzwerkzugriff ist aus. Die Statusleiste zeigt das an.
+- **`npm install`, `pip install` oder Git finden keinen Server:** Der Netzwerkzugriff ist aus. Die Statusleiste zeigt dann **Netz aus**. Ein Klick
+  darauf führt zur Einstellung, und wenn der Zugriff schon erlaubt ist, zum Ersetzen des Containers.
 - **Keine Vorschläge beim Tippen:** Klicke in der Statusleiste auf den Sprachserver. Dort steht der Grund. In einem SSH-Ordner muss er auf
   dem anderen Computer installiert sein.
 - **Ein Befehl ist grau:** Fahre mit der Maus darüber. Der Hinweis nennt den Grund.

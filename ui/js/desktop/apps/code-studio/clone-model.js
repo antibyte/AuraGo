@@ -283,6 +283,7 @@
                 break;
             case 'clone_branch_invalid': case 'clone_branch_not_found': step.steps = [{ id: 'default' }]; break;
             case 'network_disabled': step.steps = [{ id: 'settings' }]; break;
+            case 'network_not_yet': step.steps = [{ id: 'replace' }]; break;
             case 'clone_failed': step.output = true; break;
         }
         if (AGAIN.includes(code)) step.steps.push({ id: 'retry' });

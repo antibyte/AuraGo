@@ -5146,6 +5146,8 @@
   "codeStudio.settingsDebugValuesHint": "プログラムの一時停止中、変数の値を行の末尾に表示します。表示されるのは、「デバッグ」ビューで読み込み済みの値です。",
   "codeStudio.toolPythonName": "ここでは Python のコマンド名は「python3」です。「python」というプログラムはありません。",
   "codeStudio.undoRuns": "元に戻しています…",
+  "codeStudio.cloneError_network_not_yet": "ネットワークアクセスが許可されました。コンテナーを置き換えると使えるようになります。",
+  "codeStudio.networkNotYet": "ネットワークアクセスが許可されました。コンテナーを置き換えると使えるようになります。",
   "config.section.virtual_desktop.desc": "エージェントがアプリ、ファイル、ウィジェットを操作できる、ブラウザー上のデスクトップを提供します。",
   "config.section.virtual_desktop.label": "仮想デスクトップ",
   "config.virtual_desktop.agent_control_label": "エージェント制御を許可",

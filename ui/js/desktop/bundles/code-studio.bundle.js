@@ -32090,9 +32090,8 @@
     ]);
 
     function gitSyncPlan() {
-        const offline = !workspaceIsRemote() && !!state.containerInfo && state.containerInfo.network === 'none';
         return GIT_MODEL.syncPlan({
-            tracking: state.gitIsRepo ? state.gitReview.tracking : null, branch: state.gitBranch, head: state.gitLog[0] && state.gitLog[0].hash, offline, preferred: state.gitReview.remote
+            tracking: state.gitIsRepo ? state.gitReview.tracking : null, branch: state.gitBranch, head: state.gitLog[0] && state.gitLog[0].hash, offline: networkIsOff(), preferred: state.gitReview.remote
         });
     }
 
@@ -53342,7 +53341,8 @@
     /* ---- Starting ---- */
 
     // again: try once more although the last attempt failed. ask: the user pressed the button, so the question comes again.
-    function startContainer({ again = false, ask = false } = {}) {
+    // job: what the server has begun for somebody who has asked the user already.
+    function startContainer({ again = false, ask = false, job = null } = {}) {
         const box = containerStart;
         if (box.promise) return box.promise;
         if (box.trouble && !again && !ask) return Promise.reject(containerError(box.trouble));
@@ -53350,7 +53350,7 @@
         const now = Date.now();
         // A window that shows the trouble goes over to the new attempt without a gap.
         Object.assign(box, { began: box.trouble ? 0 : now, trouble: null, phase: 'starting', since: now });
-        box.promise = bringContainer().then(() => {
+        box.promise = bringContainer(job).then(() => {
             const returned = box.away;
             Object.assign(box, { promise: null, away: false, need: '', phase: '', keptFor: '', denied: '' });
             containerChanged();
@@ -53368,14 +53368,15 @@
         return box.promise;
     }
 
-    async function bringContainer() {
+    async function bringContainer(begun) {
         const box = containerStart;
         let replace = false;
         for (let round = 1; ; round += 1) {
             try {
-                const answer = await sendRequest('/api/code-studio/start', { method: 'POST', body: replace ? JSON.stringify({ replace }) : undefined }, WS_MODEL.LOCAL_ID);
+                const answer = begun ? { start: begun } : await sendRequest('/api/code-studio/start', { method: 'POST', body: replace ? JSON.stringify({ replace }) : undefined }, WS_MODEL.LOCAL_ID);
                 const job = answer && CONTAINER_MODEL.jobRuns(answer.start) ? answer.start : null;
                 if (!job) break;
+                begun = null;
                 replace = false;
                 noteContainerPhase(CONTAINER_MODEL.phaseOf(job.state));
                 if (await containerJobEnds(job.started_at)) break;
@@ -53536,8 +53537,14 @@
         }
         noteContainerPhase('asking');
         const here = sameWorkspace(target);
-        const answer = await runWithInstance(target, () => askChoice({
-            title: tr('codeStudio.containerReplaceTitle', 'Replace the container?'), message: containerNeedText(need),
+        const agreed = await runWithInstance(target, () => askReplaceQuestion(containerNeedText(need)));
+        if (!agreed && here()) box.keptFor = need; // Otherwise nobody has said no.
+        return agreed;
+    }
+
+    async function askReplaceQuestion(message) {
+        return await askChoice({
+            title: tr('codeStudio.containerReplaceTitle', 'Replace the container?'), message,
             details: [
                 tr('codeStudio.containerReplaceStays', 'Everything in /workspace stays.'),
                 tr('codeStudio.containerReplaceEnds', 'Running programs and terminals end.'),
@@ -53545,9 +53552,7 @@
             ],
             // It comes unasked, maybe while somebody types: Enter must not end any programs.
             focus: 'cancel', prose: true, choices: [{ id: 'replace', kind: 'primary', label: tr('codeStudio.containerReplace', 'Replace container') }], cancelLabel: tr('codeStudio.notNow', 'Not now')
-        }));
-        if (answer !== 'replace' && here()) box.keptFor = need; // Otherwise nobody has said no.
-        return answer === 'replace';
+        }) === 'replace';
     }
 
     function containerNeedText(need) {
@@ -53587,11 +53592,13 @@
         if (answer && answer.ai) info.ai = answer.ai;
         // What container-update.js needs: its job, and whether a newer image waits.
         if (answer) Object.assign(info, { update: answer.update || null, update_available: answer.update_available === true });
-        const could = canRenewWorkspace();
+        const offers = () => [canRenewWorkspace(), networkIsOff(), networkIsAllowed()].join();
+        const before = offers();
         state.containerInfo = info;
-        // Its buttons stand in the tools and in the menus.
-        if (state.root && could !== canRenewWorkspace()) {
+        // Its buttons stand in the tools, in the menus and wherever the network is needed.
+        if (state.root && before !== offers()) {
             renderWindowMenus();
+            renderStatus();
             emit('container', { back: false });
         }
         if (policyRevision === state.policyRevision && typeof info.read_only === 'boolean') applyStudioPolicy(info.read_only);
@@ -53739,6 +53746,90 @@
                 emit('container', { back: true });
             });
         });
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/container-network.js */
+    // The network of the local container. Allowing it in the settings is only the first step: a container that runs keeps what it
+    // was started with, because taking it away would end the programs in it. So it gets its network when the user lets it be replaced.
+    //
+    //   networkIsOff()           the container of this window has no network
+    //   networkIsAllowed()       and the settings allow it by now
+    //   networkWay(goOn)         { id, label, icon, run } of the step that comes next. goOn: what the user wanted the network for;
+    //                            it follows once the network is there
+    //   networkNote()            a sentence about it, '' when the settings do not allow it
+
+    const CODE_NETWORK_SETTING = 'virtual_desktop.code_studio.allow_network';
+    const containerNetwork = { asked: false, forget: null }; // One for all windows, because there is one local workspace.
+
+    function networkIsOff() { return !workspaceIsRemote() && !!state.containerInfo && state.containerInfo.network === 'none'; }
+
+    function networkIsAllowed() { return networkIsOff() && state.containerInfo.start_needed === 'network'; }
+
+    function networkNote() { return networkIsAllowed() ? tr('codeStudio.networkNotYet', 'Network access is allowed now. The container gets it when it is replaced.') : ''; }
+
+    function networkWay(goOn = () => {}) {
+        if (networkIsAllowed()) return { id: 'replace', label: tr('codeStudio.containerReplaceAsk', 'Replace…'), icon: 'container', run: () => { takeNetwork(goOn); } };
+        return {
+            id: 'settings', label: tr('codeStudio.missingSettings', 'Open settings'), icon: 'external', run: () => {
+                openConfigPage('virtual_desktop', CODE_NETWORK_SETTING);
+                lookForNetwork(goOn);
+            }
+        };
+    }
+
+    // Whoever comes back from the settings is asked at once. As long as nothing has changed there, the next return looks again.
+    function lookForNetwork(goOn) {
+        const instance = state;
+        const ask = requestsOf(instance);
+        let looks = false;
+        const look = async () => {
+            if (looks || document.hidden) return;
+            looks = true;
+            await readContainerStatus().catch(() => {});
+            looks = false;
+            if (containerNetwork.forget !== forget) return;
+            if (!ask.here()) return forget();
+            runWithInstance(instance, () => {
+                if (networkIsOff() && !networkIsAllowed()) return;
+                forget();
+                if (networkIsAllowed()) takeNetwork(goOn);
+                else goOn();
+            });
+        };
+        const forget = () => {
+            window.removeEventListener('focus', look);
+            document.removeEventListener('visibilitychange', look);
+            if (containerNetwork.forget === forget) containerNetwork.forget = null;
+        };
+        if (containerNetwork.forget) containerNetwork.forget();
+        containerNetwork.forget = forget;
+        window.addEventListener('focus', look);
+        document.addEventListener('visibilitychange', look);
+        addDisposer(instance, forget);
+    }
+
+    // Until the user agrees and the server has begun, the container is as good as before, so nothing here says that it is away.
+    async function takeNetwork(goOn) {
+        const instance = state;
+        const ask = requestsOf(instance);
+        if (containerNetwork.asked || containerStart.promise || !canWrite()) return;
+        containerNetwork.asked = true;
+        try {
+            if (!await askReplaceQuestion(networkNote())) return;
+            const answer = await sendRequest('/api/code-studio/start', { method: 'POST', body: JSON.stringify({ replace: true }) }, WS_MODEL.LOCAL_ID);
+            await startContainer({ again: true, job: answer && answer.start }).then(() => {
+                if (ask.here()) runWithInstance(instance, goOn);
+            }, () => {}); // The window says it.
+        } catch (err) {
+            if (!ask.here()) return;
+            runWithInstance(instance, () => {
+                const code = GIT_MODEL.errorCode(err);
+                showNotice({ text: tr('codeStudio.containerReplaceNeeded', 'The container has to be replaced'), detail: code === 'desktop_scope_required' ? tr('codeStudio.containerAskAdmin', 'Only an administrator of AuraGo may do that.') : errorText(err), tone: 'warning', stays: true });
+            });
+        } finally {
+            containerNetwork.asked = false;
+        }
     }
 
 ;
@@ -60338,8 +60429,6 @@
     }
 
     /* ---- What went wrong ---- */
-
-    const CODE_NETWORK_SETTING = 'virtual_desktop.code_studio.allow_network';
 
     // field: the setting to look at there, as the configuration names it.
     const openConfigPage = (section, field = '') => window.open(`/config#${section}${field ? '?' + field : ''}`, '_blank', 'noopener');
@@ -66972,6 +67061,7 @@
             clone_http_public: 'Use https for this server. Addresses with http work only for servers in your own network.',
             clone_branch_invalid: 'This is not a valid name of a branch or tag.',
             network_disabled: 'The local workspace has no network access. Allow it in the settings of Code Studio first.',
+            network_not_yet: 'Network access is allowed now. The container gets it when it is replaced.',
             clone_stopped: 'The clone was stopped.',
             clone_has_submodules: 'The repository uses submodules. They were not fetched.',
             clone_ssh_missing: 'The workspace has no ssh program. Use an https address.',
@@ -81923,6 +82013,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
                 break;
             case 'clone_branch_invalid': case 'clone_branch_not_found': step.steps = [{ id: 'default' }]; break;
             case 'network_disabled': step.steps = [{ id: 'settings' }]; break;
+            case 'network_not_yet': step.steps = [{ id: 'replace' }]; break;
             case 'clone_failed': step.output = true; break;
         }
         if (AGAIN.includes(code)) step.steps.push({ id: 'retry' });
@@ -82293,6 +82384,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     // Another workspace has other folders and tools. What was typed waits for the next time.
     on('workspace', () => { if (state.projectDialog && state.projectDialog.workspaceId !== state.workspaceId) state.projectDialog.close(); });
     on('tools', () => { if (state.projectDialog) state.projectDialog.form.refresh(); });
+    on('container', () => { if (state.projectDialog) state.projectDialog.form.refresh(); });
 
     registerStudioCommands('file', [
         ['project-new', () => tr('codeStudio.projectNew', 'New project…'), { icon: 'package', writes: true, run: () => openProjectDialog({}) }],
@@ -82669,6 +82761,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             'forget-key': () => tr('codeStudio.cloneForgetKey', 'Remove the old key in the terminal'),
             default: () => tr('codeStudio.cloneTakeDefault', 'Take the default branch'),
             settings: () => tr('codeStudio.aiDesktopSettings', 'Open the settings'),
+            replace: () => tr('codeStudio.containerReplaceAsk', 'Replace…'),
             retry: () => tr('codeStudio.tryAgain', 'Try again')
         };
 
@@ -82690,8 +82783,15 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
                 draft.clone.branch = branchInput.value = '';
                 go();
             } else if (step === 'retry') go();
-            else if (step === 'settings') openConfigPage('virtual_desktop', CODE_NETWORK_SETTING);
+            else if (step === 'settings' || step === 'replace') wayToNetwork(go);
             else prepareCloneCommand({ 'sign-in': CLONE.signInCommand, 'host-key': CLONE.hostKeyCommand, 'forget-key': CLONE.forgetKeyCommand }[step](addressNow(), RUNS.shellQuote));
+        }
+
+        // The page may not know yet that the settings have changed. Whoever comes back with a network wants to go on with the clone.
+        async function wayToNetwork(go) {
+            if (form.trouble && form.trouble.actions.some(action => action.id === 'replace') && !networkIsAllowed()) await readContainerStatus().catch(() => {});
+            if (!ask.here()) return;
+            runWithInstance(instance, () => networkWay(() => { if (dialog.isOpen() && dialog.form === form && !form.busy()) go(); }).run());
         }
 
         // The command stands in the terminal and waits for Enter. The way back is offered beside it.
@@ -82707,6 +82807,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
         // failure: { code, text, output } of a refusal or of a clone that has ended, see cloneFailure() in clone-watch.js.
         function showTrouble({ code, text, output = '', busyRun = null }) {
+            if (code === 'network_disabled' && networkIsAllowed()) [code, text] = ['network_not_yet', codeText('clone', 'network_not_yet')];
             const step = CLONE.nextStep(code, addressNow());
             const actions = step.steps.map(item => {
                 const name = item.id === 'use' ? 'use-' + item.way : item.id;
@@ -82716,7 +82817,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             const say = { text, note: step.note ? runText(step.note) : '', actions };
             form.tried = true;
             if (!step.at) {
-                form.trouble = { ...say, output: step.output ? output : '', tone: code === 'clone_stopped' ? 'info' : 'danger' };
+                form.trouble = { ...say, code, output: step.output ? output : '', tone: code === 'clone_stopped' ? 'info' : 'danger' };
                 return;
             }
             form.says[step.at] = say;
@@ -82787,6 +82888,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             part('running').hidden = !running;
             if (running) drawRunning();
             else {
+                if (form.trouble && form.trouble.code === 'network_disabled' && networkIsAllowed()) showTrouble(form.trouble); // The settings have changed meanwhile.
                 drawProjectPrefix(element);
                 if (folderInput.value !== folderNow()) folderInput.value = folderNow();
                 Object.values(inputs).forEach(input => { input.readOnly = form.sending; });
@@ -84098,8 +84200,9 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         }
         const icon = bar.packages ? 'package' : 'build';
         if (remedy.offline) {
-            const settings = { id: 'settings', label: tr('codeStudio.missingSettings', 'Open settings'), icon: 'external', primary: true, run: () => openConfigPage('virtual_desktop', CODE_NETWORK_SETTING) };
-            return { icon: 'offline', tone: 'warning', text: tr('codeStudio.missingOffline', 'The workspace has no network access.'), note: text, actions: [settings, ...anyway], ...command };
+            const waits = networkIsAllowed();
+            const way = { ...networkWay(), primary: true, locked: waits && locked };
+            return { icon: 'offline', tone: 'warning', text: tr('codeStudio.missingOffline', 'The workspace has no network access.'), note: [networkNote(), text, waits && locked].filter(Boolean).join(' '), actions: [way, ...anyway], ...command };
         }
         if (remedy.action === 'install') {
             const stopped = bar.phase === 'stopped' ? tr('codeStudio.missingStopped', 'The installation was stopped.') : '';
@@ -84177,7 +84280,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     }
 
     ['runs', 'projects'].forEach(name => on(name, noteTroubles));
-    ['runs', 'tools', 'projects', 'workspace'].forEach(name => on(name, () => { if (state.missingBars) Array.from(state.missingBars).forEach(updateMissing); }));
+    ['runs', 'tools', 'projects', 'workspace', 'container'].forEach(name => on(name, () => { if (state.missingBars) Array.from(state.missingBars).forEach(updateMissing); }));
 
 ;
 /* ui/js/desktop/apps/code-studio/container-update-model.js */
@@ -99405,8 +99508,15 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     registerStatusItem({
         id: 'network', side: 'left', order: 50,
-        render: () => (!workspaceIsRemote() && (state.containerInfo || {}).network === 'none'
-            ? { icon: 'offline', text: tr('codeStudio.networkOff', 'Network off'), dataset: { network: 'none' } } : null)
+        render() {
+            if (!networkIsOff()) return null;
+            const { label, run } = networkWay();
+            const locked = networkIsAllowed() && !canWrite();
+            return {
+                icon: 'offline', text: tr('codeStudio.networkOff', 'Network off'), dataset: { network: 'none' }, run: locked ? undefined : run,
+                title: [networkNote() || tr('codeStudio.missingOffline', 'The workspace has no network access.'), locked ? tr('codeStudio.readOnlyReason', 'The desktop is read-only.') : label].join('\n')
+            };
+        }
     });
 
     registerStatusItem({
