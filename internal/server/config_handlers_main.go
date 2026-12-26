@@ -1694,8 +1694,8 @@ func handleUpdateConfig(s *Server) http.HandlerFunc {
 			s.Logger.Info("[Config UI] Configuration hot-reloaded successfully")
 		}
 		s.CfgMu.Unlock()
-		// The SQL pool is reconfigured after the unlock: its lock can be held for the
-		// length of a SQLite upload. CfgSaveMu still keeps saves in order.
+		// The SQL pool is reconfigured after the unlock: Configure waits for the pool lock
+		// and closes connections. CfgSaveMu still keeps saves in order.
 		if loadErr == nil && newCfg != nil {
 			if settings := SQLPoolSettings(newCfg); settings != SQLPoolSettings(&oldCfg) {
 				if s.SQLConnectionPool != nil {

@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"context"
 	"database/sql"
+	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -79,5 +81,61 @@ func TestSQLiteImportBoundaryAndReadOnlyConnection(t *testing.T) {
 	cancel()
 	if err = p.ImportSQLite(ctx, id, bytes.NewReader(sqliteFixture(t))); err == nil {
 		t.Fatal("cancelled import accepted")
+	}
+}
+
+// hookReader runs during, once, on the first read of an upload.
+type hookReader struct {
+	source io.Reader
+	during func()
+}
+
+func (r *hookReader) Read(b []byte) (int, error) {
+	if during := r.during; during != nil {
+		r.during = nil
+		during()
+	}
+	return r.source.Read(b)
+}
+
+func TestSQLiteImportUploadLeavesThePoolFree(t *testing.T) {
+	p, meta, cleanup := setupTestPool(t)
+	defer cleanup()
+	defer p.CloseAll()
+	id, err := Create(meta, "local", "sqlite", "", 0, "", "", true, false, false, false, "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	importFixture(t, p, id)
+	rec, err := GetByID(meta, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	upload := &hookReader{source: bytes.NewReader(sqliteFixture(t)), during: func() {
+		done := make(chan error, 1)
+		go func() {
+			_, err := p.GetConnection(id)
+			p.CloseAll()
+			done <- err
+		}()
+		select {
+		case err := <-done:
+			if err != nil {
+				t.Errorf("query during the upload failed: %v", err)
+			}
+		case <-time.After(10 * time.Second):
+			t.Error("the upload blocks the pool")
+		}
+	}}
+	if err = p.ImportSQLite(context.Background(), id, upload); !errors.Is(err, ErrPoolClosed) {
+		t.Errorf("ImportSQLite on a pool closed during the upload = %v, want ErrPoolClosed", err)
+	}
+	after, err := GetByID(meta, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if after.DatabaseName != rec.DatabaseName {
+		t.Errorf("DatabaseName = %q, want unchanged %q", after.DatabaseName, rec.DatabaseName)
 	}
 }
