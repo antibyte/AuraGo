@@ -683,15 +683,18 @@
             ctx.lineJoin = 'round';
             ctx.lineWidth = 3;
             ctx.strokeStyle = '#09111a';
+            const placed = sim.floatingTexts.length > 1 ? [] : null;
             sim.floatingTexts.forEach(function (ft) {
                 const word = ft.key && translate ? translate(ft.key) : '';
                 const label = word && word !== ft.key ? word + (ft.suffix || '') : ft.text;
-                const x = ft.icon ? ft.x - 9 : ft.x;
+                const half = ctx.measureText(label).width / 2;
+                const pos = road?.pickupPosition(ft, sim.player, frameView, half + (ft.icon ? 13 : 0), placed) ?? ft;
+                const x = ft.icon ? pos.x - 9 : pos.x, y = pos.y;
                 ctx.globalAlpha = Math.min(1, ft.timer * 1.6);
-                ctx.strokeText(label, x, ft.y);
+                ctx.strokeText(label, x, y);
                 ctx.fillStyle = ft.color || '#ffe066';
-                ctx.fillText(label, x, ft.y);
-                if (ft.icon) drawStaticAsset('jump-and-run', ft.icon, x + ctx.measureText(label).width / 2, ft.y - 17, 22, 22);
+                ctx.fillText(label, x, y);
+                if (ft.icon) drawStaticAsset('jump-and-run', ft.icon, x + half, y - 17, 22, 22);
             });
             ctx.restore();
 

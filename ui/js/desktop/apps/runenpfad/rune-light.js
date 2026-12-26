@@ -376,12 +376,51 @@
             g.restore();
         }
 
+        // Let pickup notices rise with a jumping hero, then keep drifting up
+        // from their high point. Do not write presentation state into the sim.
+        const notices = new WeakMap();
+        function pickupPosition(ft, p, v, halfWidth, placed) {
+            if (!ft.icon && ft.key !== 'runenpfad.hud_gems' && ft.key !== 'runenpfad.hud_key_on') return ft;
+            let pos = notices.get(ft);
+            if (!pos) {
+                pos = { x: ft.x, y: ft.y, lift: 0 };
+                notices.set(ft, pos);
+            }
+            const gap = halfWidth + 34;
+            if (Math.abs(ft.x - p.x) < gap && ft.y - pos.lift < p.y + 32) {
+                pos.lift = Math.max(pos.lift, ft.y - p.y + 84);
+            }
+            const top = v.sy + Math.min(v.viewH * 0.26, 116 / v.zoom);
+            pos.y = Math.min(ft.y, Math.max(top, ft.y - pos.lift));
+            // A key and gem can share the same platform and pickup tick.
+            if (placed) {
+                pos.half = halfWidth;
+                for (const other of placed) {
+                    if (Math.abs(other.x - pos.x) < halfWidth + other.half + 4 && Math.abs(other.y - pos.y) < 22) {
+                        const above = other.y - 22;
+                        pos.y = above >= v.sy + Math.min(0.21 * v.viewH, 90 / v.zoom) ? above : other.y + 22;
+                        pos.lift = Math.max(pos.lift, ft.y - pos.y);
+                    }
+                }
+                placed.push(pos);
+            }
+            // In short windows the HUD can occupy the space above a jump.
+            // Leave the notice beside the hero on the trailing side when it fits.
+            if (pos.y > p.y - 78 && pos.y < p.y + 32 && Math.abs(pos.x - p.x) < gap) {
+                const left = p.x - v.sx, right = v.viewW - left;
+                const room = gap + halfWidth + 4;
+                const behind = right < room || (left >= room && !(p.vx < 0));
+                pos.x = p.x + (behind ? -gap : gap);
+            }
+            return pos;
+        }
+
         function dispose() {
             cache.clear();
             surfaces = stage = null;
             waves.length = 0;
         }
-        return { drawSurface, drawDeck, glint, onEvent, dispose };
+        return { drawSurface, drawDeck, glint, pickupPosition, onEvent, dispose };
     }
 
     root.RunenpfadRuneLight = { create, updraft };

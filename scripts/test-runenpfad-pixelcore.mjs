@@ -164,6 +164,7 @@ assert.equal(frame(check, { ...s, elapsed: 2 }, view), frame(recordingCanvas(), 
     'landing light expires');
 
 // Hold right and use real combat and jumps to prove the rendered route through the first gate.
+let gemFrames = 0;
 const control = S.createSimulation({ levelId: 1 });
 let hold = 0;
 for (let i = 0; i < 1100 && s.state === 'playing'; i++) {
@@ -176,12 +177,41 @@ for (let i = 0; i < 1100 && s.state === 'playing'; i++) {
     const events = S.stepSimulation(s, S.STEP, { ...input });
     S.stepSimulation(control, S.STEP, { ...input });
     for (const e of events) check.road.onEvent(e, s);
+    for (const ft of s.floatingTexts) {
+        if (ft.key !== 'runenpfad.hud_gems' || Math.abs(ft.x - p.x) > 60) continue;
+        const before = { ...ft };
+        const { y } = check.road.pickupPosition(ft, p, { ...view, sy: p.y - 300 }, 56);
+        assert.ok(y <= p.y - 80, 'gem count crossed the hero');
+        assert.deepEqual({ ...ft }, before);
+        gemFrames++;
+    }
     if (i % 6 === 0) frame(check, s, { ...view, sx: Math.max(48, s.player.x - 350) });
     assert.equal(s.player.x, control.player.x);
     assert.equal(s.player.y, control.player.y);
     assert.equal(s.player.hp, control.player.hp);
 }
 assert.equal(s.state, 'won');
+assert.ok(gemFrames > 12);
+for (const camera of [view, { ...view, viewH: 320, zoom: 1 }]) {
+    const placed = [], hero = { x: 300, y: 370 };
+    for (const key of ['runenpfad.hud_gems', 'runenpfad.hud_key_on']) {
+        check.road.pickupPosition({ key, x: 310, y: 321 }, hero, camera, 64, placed);
+    }
+    assert.ok(Math.abs(placed[0].y - placed[1].y) >= 22, 'simultaneous pickups must not overlap');
+}
+const loot = { x: 220, y: 430, icon: 'heart' };
+const high = check.road.pickupPosition(loot, { x: 205, y: 446 }, view, 25).y;
+loot.y -= 2;
+assert.equal(check.road.pickupPosition(loot, { x: 340, y: 560 }, view, 25).y, high - 2);
+assert.equal(check.road.pickupPosition({ ...loot, icon: null }, { x: 220, y: 465 }, view, 25).y, loot.y);
+const short = { ...view, viewW: 568, viewH: 320, zoom: 1 };
+for (const [x, vx, side] of [[265, 300, -1], [265, -300, 1], [95, 300, 1], [560, -300, -1]]) {
+    const note = { x, y: 300, key: 'runenpfad.hud_gems' };
+    const placed = check.road.pickupPosition(note, { x, y: 325, vx }, short, 56);
+    assert.ok(placed.y >= 275 && (placed.x - x) * side >= 90);
+    assert.ok(placed.x - 56 >= short.sx && placed.x + 56 <= short.sx + short.viewW);
+    assert.equal(note.x, x);
+}
 assert.equal(s.hasKey, true);
 assert.equal(saved(s), saved(control));
 console.log('Runenpfad relief, motion, six biomes, fallback, resource release and first gate passed.');
