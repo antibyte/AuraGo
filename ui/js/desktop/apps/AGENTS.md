@@ -2559,7 +2559,9 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   reason (`easydrag.ui.reason_*`), drawn as `disabledHint` in menus and as title plus
   `aria-description` on `aria-disabled` buttons; Run now of a paused flow says `reason_paused`, and a
   stale click gets the server's 409 `FLOW_DISABLED`. `TestEasyDragMenusUseTheActionRegistry` fails on
-  a menu entry with its own label or shortcut.
+  a menu entry with its own label or shortcut. `ED.actions.display` alone spells a shortcut for the
+  reader (⌘ and ⇧ on macOS, localized key names such as "Strg", "Umschalt", "Entf"); no surface
+  translates keys itself.
 - Undo affordances live in `easydrag-history.js` (`ED.history.create(ed, {host, toastHost, undo, redo, focusCanvas})`): the header group `[data-ed-history-host]` holds Undo/Redo (`data-ed-history`, `aria-disabled`, never `disabled`, hidden on a read-only desktop) and `.ed-toast` offers Undo after `interact.removeSteps` emits `steps-deleted` ({names}); the toast is no live region (the canvas announced the delete), closes after 8 s or on any other model change, and its Undo acts only on the version right after the delete. No delete confirmation.
 - The header row (W1c): Back, the name and the pill (`[data-ed-pill]`, easydrag-pill.js) on the left; on the right a group of the Stop slot (`[data-ed-stop-slot]`, fixed width), Test, Publish, Undo, Redo and ⋯ (8 controls at most; `TestEasyDragControlBudgetsBrowser` counts the state with Publish). Publish ("Veröffentlichen · N Änderungen", plural key `publish_with_changes`) stays in place whenever there is something to publish and is hidden only on a clean live flow or read-only; `[data-ed-primary]` (the filled look) sits on Test until `ED.flowState.isTested` says the exact draft passed, then on Publish (`ED.pill.primaryOf`). Nothing in the header may move when a run starts or ends (`TestEasyDragStopPositions*Browser`). The pill says one thing in a fixed order (a run, a past run, a problem, a pause, the version) and stays at every width, cutting its text with an ellipsis. Its popover (`ED.kit.popover`) holds Active, the next run, Run now, Runs and the action that finishes a partial publish; its entries are `[data-ed-pop]` and run through the action registry. The server's facts (`next_run`, `tested`, `changes`) sit on `ed.flow` (easydrag-flow-state.js): taken from the GET, from every save answer and from every re-read; the popover reads the flow again when it opens. A skipped Run now (202 `{status: "skipped"}`) notifies `run_now_skipped`. The run view hides the revision line and a "Saved" chip; other save states explicitly say they belong to the draft, retaining the same saver and all failure warnings. Its banner offers `rerun-viewed` (Test again with this data: the run's `trigger_data` prefills the test dialog, which still lists effects and asks; nothing is remembered unless ticked). `canRerun` hides that button for stub trigger data (the store keeps oversized data as `{_preview}` or `{_preview: "", _omitted}`: a test would run real effects on the stub) and while a run is going (the viewed run is active, or a live run is parked: `runs.hasParked()`); a click that still finds a run going keeps the run view and notifies `run_going`. `GET runs/{id}?include=doc` without `doc` carries `doc_missing` (`version_pruned` shows `run_view_pruned`).
 - The one Stop (W1c): `ED.runStop` (easydrag-run-stop.js: `focusRun`, `paint`, `sync`) paints the header's `[data-ed-cmd="cancel"]` in `[data-ed-stop-slot]` (10.5rem, never resized) for the run in focus: the viewed run while it can be stopped (a durable one by its checkpoint's `cancel_available`), else the editor's own run, also the one parked behind a past run. The run banner and the runs list have no Stop. Pending reads "Wird gestoppt…" with `aria-busy` (the registry adds `aria-disabled`), never `disabled`; when the Stop goes away under the focus, the focus moves to "Zurück zum Entwurf" or the canvas.
@@ -2780,16 +2782,17 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   decision inputs that have no `edCommit` commit on change, and only the focused one is flushed
   this way. Invalid JSON, a number outside its range, an IME composition, or a data name the
   model refuses stays in the control and blocks the action. The typed text is not replaced.
-- Window menus pass canonical keys ("Ctrl+S"); the shell dispatches a `shortcut` item before the
-  editor sees the key, a `shortcutHint` ("?") is only drawn. Mod+S is always prevented in the
-  editor. It saves only when no real EasyDrag dialog (`.ed-modal-backdrop`) and no
-  `.vd-context-menu` is open. The inspector is not that dialog: Ctrl+S, Ctrl+Enter and Ctrl+K
-  still run. `unlessModal` waits for a real dialog or a context menu. `unlessOverlay` also waits
-  for quick-add and the restore offer. Under a real dialog, Ctrl+Enter, Ctrl+K and Ctrl+F are
-  prevented (the browser would take Ctrl+K to the address bar). Text fields keep native undo and
-  IME. The start page disables New and Import while `createOff` is true (read-only desktop,
-  `FLOWS_DISABLED`, a stale list, or a lost session). Reload stays enabled. A later list that
-  succeeds enables New and Import again unless the desktop is read-only.
+- A window menu entry the desktop dispatches carries the canonical `shortcut` ("Ctrl+S") plus the
+  drawn `shortcutHint` ("Strg+S"); the desktop draws the hint when both are set. The shell
+  dispatches a `shortcut` item before the editor sees the key, an entry with only a `shortcutHint`
+  ("?") is only drawn. Mod+S is always prevented in the editor. It saves only when no real EasyDrag
+  dialog (`.ed-modal-backdrop`) and no `.vd-context-menu` is open. The inspector is not that dialog:
+  Ctrl+S, Ctrl+Enter and Ctrl+K still run. `unlessModal` waits for a real dialog or a context menu.
+  `unlessOverlay` also waits for quick-add and the restore offer. Under a real dialog, Ctrl+Enter,
+  Ctrl+K and Ctrl+F are prevented (the browser would take Ctrl+K to the address bar). Text fields
+  keep native undo and IME. The start page disables New and Import while `createOff` is true
+  (read-only desktop, `FLOWS_DISABLED`, a stale list, or a lost session). Reload stays enabled. A
+  later list that succeeds enables New and Import again unless the desktop is read-only.
 - `editor.leave()` aborts a drag, runs `flushPendingEdits` (false keeps the editor open),
   flushes the saver and shares one in-flight promise. `pagehide` and a hidden page flush a
   pending note before the emergency copy. Sessions

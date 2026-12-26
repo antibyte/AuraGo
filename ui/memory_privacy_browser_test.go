@@ -6,17 +6,10 @@ import (
 	"net/http/httptest"
 	"testing"
 	"time"
-
-	"github.com/go-rod/rod"
-	"github.com/go-rod/rod/lib/launcher"
 )
 
 func TestMemoryPrivacyControlsBrowser(t *testing.T) {
 	requirePrecisionBrowserSmoke(t)
-	bin, ok := browserExecutable()
-	if !ok {
-		t.Fatal("Chrome or Edge required")
-	}
 	mux := http.NewServeMux()
 	mux.Handle("/", http.FileServer(http.FS(Content)))
 	mux.HandleFunc("/fixture", func(w http.ResponseWriter, r *http.Request) {
@@ -25,10 +18,9 @@ func TestMemoryPrivacyControlsBrowser(t *testing.T) {
 	})
 	srv := httptest.NewServer(mux)
 	defer srv.Close()
-	launch := launcher.New().Bin(bin).Headless(true).NoSandbox(true)
-	browser := rod.New().ControlURL(launch.MustLaunch()).MustConnect()
-	defer launch.Cleanup()
-	defer browser.Close()
+	// Chrome sends a dialog's close event with the next animation frame. In a fresh Chrome with a GPU the
+	// first page got none for more than 1.5 s on Windows; the shared launcher runs without the GPU.
+	browser := newSmokeBrowser(t)
 	for _, theme := range []string{"standard", "fruity"} {
 		t.Run(theme, func(t *testing.T) {
 			page := browser.MustPage(srv.URL + "/fixture").Timeout(30 * time.Second)
