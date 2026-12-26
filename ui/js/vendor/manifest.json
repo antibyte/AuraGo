@@ -164,6 +164,10 @@
       "version": "13.0.0",
       "license": "MIT"
     },
+    "@mermaid-js/plugin-math": {
+      "version": "13.0.0",
+      "license": "MIT"
+    },
     "@mermaid-js/shared": {
       "version": "13.0.0",
       "license": "MIT"
@@ -1438,9 +1442,13 @@
       "bytes": 1314608,
       "sha256": "3f0df0a74fc65a9b5c3c172b3dd2fe842a8d73cbe3f0a84b43c252cf4ab18877"
     },
+    "ui/js/vendor/mermaid-math.min.js": {
+      "bytes": 1862833,
+      "sha256": "506ebef01adc91e0d04a4607f3505560776f550ce15a2ec8666975b0feb7cb0c"
+    },
     "ui/js/vendor/mermaid.min.js": {
-      "bytes": 2629945,
-      "sha256": "de5a6d6764607030a90e608c6c2c366a0b8842d7efa44ab0cd6e962b0d92529c"
+      "bytes": 2631592,
+      "sha256": "39474d16d87cbddac4a0f879ecc28ba50a7bfe6996d36d7d60246d5bde0388e4"
     },
     "ui/js/vendor/novnc.min.js": {
       "bytes": 188679,
@@ -1495,8 +1503,8 @@
       "sha256": "dab03a561c0c75c05519a4275509f01523b700118b671b8a8071754d3a380932"
     },
     "ui/js/vendor/LICENSES.md": {
-      "bytes": 181293,
-      "sha256": "588e95bc5b9edd4c0a3906d14be16c715da37daec1a65849e6caaf1c813d9bcc"
+      "bytes": 222832,
+      "sha256": "c6ca9d3ef33405b71a9a0c793d87086c11e9834ddd95e2e20c06a405c563540f"
     }
   }
 }

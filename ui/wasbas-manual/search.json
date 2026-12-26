@@ -4666,6 +4666,14 @@
       "words": "world space version collision wind particles emitted by moving object commands below give control of individual emitters"
     },
     {
+      "id": "particles--mixing-effects",
+      "chapter": "particles",
+      "kind": "section",
+      "title": "Mixing effects",
+      "text": "Open Effect editor in a BASIC file. Choose 2D, pick a fire, press +, then choose Distortion and swirl. Move the lens over the flame with X and Y. Select a layer to edit it. The arrows change the drawing order from left to right. Move the swirl before the fire to see the background bend while the fl…",
+      "words": "stays straight combine up eight layers screen mix or separate 3d give name save keep under my mixes this browser use new variation insert command writes call at cursor named procedure end of entire by changing coordinates other their offsets first program now contains works offline without library"
+    },
+    {
       "id": "particles--emitters-and-particles",
       "chapter": "particles",
       "kind": "section",
@@ -9655,7 +9663,7 @@
       "kind": "ref",
       "title": "Effect2D",
       "text": "Command Draw one frame of an effect at x, y. Repeat the call before each Flip. The simplest moving fire needs just Effect2D \"fire\", 160, 90 inside the frame loop. The current camera and SetAlpha apply. A later drawing command can cover the effect. WebGL2 draws procedural shaders. On a Canvas2D devi…",
-      "words": "device same particles use simpler shapes name is 30 strings in effectname2d case does not matter give centre pixels or units for effect3d add z world size scale measured it defaults to 96 2d 1 3d typical extends about either side sparks travel farther age elapsed time seconds omit running clock which repeats bursts pass 0 impact count upwards shot hold value freeze tint rgb colour default selects preset palette density multiplies number from 4 only large layers remain pure particle then disappears speed 100 you see initial rotation turns whole clockwise degrees around vertical axis starts opacity runs invisible full strength seed integer change vary paths simultaneous effects without changing rnd arguments after position are optional positional error 5 means unknown invalid must be positive most 000 explicit between coordinates limited magnitude 10 12 8 respectively"
+      "words": "device same particles use simpler shapes name is 50 strings in effectname2d case does not matter give centre pixels or units for effect3d add z world size scale measured it defaults to 96 2d 1 3d typical extends about either side sparks travel farther age elapsed time seconds omit running clock which repeats bursts pass 0 impact count upwards shot hold value freeze tint rgb colour default selects preset palette density multiplies number from 4 only large layers remain pure particle then disappears speed 100 you see initial rotation turns whole clockwise degrees around vertical axis starts opacity runs invisible full strength seed integer change vary paths simultaneous effects without changing rnd arguments after position are optional positional screen 31 read picture drawn so far they move average existing ignore as lens radius disables animated lenses shifts phase try swirl 68 landscape score will stay sharp error 5 means unknown invalid must be positive most 000 explicit between coordinates limited magnitude 10 12 8 respectively"
     },
     {
       "id": "ref-effect3d",
@@ -9670,8 +9678,8 @@
       "chapter": "reference-e",
       "kind": "ref",
       "title": "EffectName2D",
-      "text": "Function Returns the preset at an Integer index from 1 through 30. Any other index returns an empty string. Use this list in a menu or try the Lightworks 2D example. Index 2D name 3D name 1 fire fire 2 sparkles sparkles 3 lightning lightning 4 explosion explosion 5 spellcast spellcast 6 smoke smoke…",
-      "words": "7 fireworks 8 portal 9 shockwave 10 healing 11 rain meteorshower 12 snow blizzard 13 confetti crystalburst 14 bubbles fountain 15 hearts spiritwisps 16 slash tornado 17 laser orbitalstrike 18 muzzleflash thruster 19 comet meteor 20 fireflies galaxy 21 aurora northernlights 22 plasma reactor 23 nebula supernova 24 ripple waterfall 25 sunburst lightpillars 26 vortex singularity 27 hologram forcefield 28 frost icespikes 29 toxic lavageyser eclipse wormhole with explicit age and end after seconds of scaled time all effects continue to restart burst reset its zero"
+      "text": "Function Returns the preset at an Integer index from 1 through 50. Any other index returns an empty string. Try Lightworks for the first 30 and Glassworks for the 20 screen distortions. Index 2D name 3D name 1 fire fire 2 sparkles sparkles 3 lightning lightning 4 explosion explosion 5 spellcast spe…",
+      "words": "6 smoke 7 fireworks 8 portal 9 shockwave 10 healing 11 rain meteorshower 12 snow blizzard 13 confetti crystalburst 14 bubbles fountain 15 hearts spiritwisps 16 slash tornado 17 laser orbitalstrike 18 muzzleflash thruster 19 comet meteor fireflies galaxy 21 aurora northernlights 22 plasma reactor 23 nebula supernova 24 ripple waterfall 25 sunburst lightpillars 26 vortex singularity 27 hologram forcefield 28 frost icespikes 29 toxic lavageyser eclipse wormhole 31 blur 32 motionblur 33 zoomblur 34 spinblur 35 transform 36 smudge 37 swirl 38 pinch 39 bulge 40 wave 41 ripplewarp 42 heatwave 43 frostedglass 44 pixelate 45 mirror 46 kaleidoscope 47 shear 48 squeeze 49 tunnel slices with explicit age end after seconds of scaled time all effects continue to restart a burst reset its zero"
     },
     {
       "id": "ref-effectname3d",

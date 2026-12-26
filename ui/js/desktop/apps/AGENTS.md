@@ -24,8 +24,9 @@
 - **Install** in the toolbar and palette uses the current buffers and the export asset picker. Keep the name, sensitive commands and replacement review explicit. Refresh the desktop on success and wait for an explicit launch. `wasbas/wasbas-player.js` mounts the verified client in the normal opaque runner, with its own SaveData root and no editor, SDK grants or project tools. Test install, update cancellation, desktop reload, shortcut launch and cleanup with `TestWasBasInstallBrowser`.
 - Preview the shell's automatic or installed icon by app name. Let users choose a local PNG, JPEG or WebP up to 5 MiB or restore automatic artwork. Fit to 64 × 64 with transparent padding. Send only the RGBA thumbnail on replacement and reset approval whenever the icon changes. Keep this picker out of export modes.
 - `wasbas/wasbas-layout.js` owns the searchable library, responsive view switching and resizable panes. Keep the editor and runner mounted through view changes. The welcome image `/img/wasbas-pulse.jpg` is a capture of the bundled PULSE 128 demo with its instruments hidden. The image launches Release. Open every example in memory, including its validated assets. GUI examples launch automatically. Keep edits on a repeat click. Only an explicit named save creates a project.
-- List Lightworks in Graphics, Aether in the 3D group and Ember Ward and Rift Rush in Games. The exporter includes `effects.js` only for `wb_fx`, with Three loaded separately by 3D imports. Verify the exported galleries and games offline.
-- Load `wasbas-effects.js` on demand for editable client BASIC. Its 2D and 3D previews run fixed programs in a dedicated runner. Keep the command, slider tuple and ordered preset names aligned with the compiler catalogue. Reuse the runner within a dimension, dispose it on close or project change and recheck the document before inserting through `insertLines`. Test with `TestWasBasProjectLibraryBrowser`.
+- List Lightworks and Glassworks in Graphics, Aether in the 3D group and Ember Ward and Rift Rush in Games. The exporter includes `effects.js` and `distortions.js` only for `wb_fx`, with Three loaded separately by 3D imports. Verify the exported galleries and games offline.
+- Load `wasbas-effects.js` on demand for editable client BASIC. Its 2D and 3D previews run fixed programs in a dedicated runner. Keep commands, numeric layer tuples and ordered preset names aligned with the compiler catalogue. Reuse the runner within a dimension, dispose it on close or project change and recheck the document before inserting through `insertLines`. Test with `TestWasBasProjectLibraryBrowser`.
+- Store up to 64 named mixes per dimension in the browser. Validate names and 1–8 numeric layers before use. Save copies under fresh names. Insert the call and its private procedure together, preserving existing code and reusing an unchanged definition. Keep the editable Solar Tide recipe aligned with `examples/glassworks/main.bas` and test with `scripts/wasbas/test-runner-unit.mjs`.
 - Group WasBas gallery entries 41–45 under `music`. Accept `.mid`, `.midi`, `.mod` and `.bfxr` in preview assets within the existing gallery budgets. Mirror `runtime/core.js` audio dependencies in `wasbas-export.js`, including vendor notices only when required. Keep local browser speech independent of microphone access. Verify `TestWasBasMusicBrowser`.
 - List sprite demo IDs in the `sprites` group of `wasbas/wasbas-examples.js`. Keep Koi Garden, Prism Pass and Silk Sky together and verify the unsaved previews and standalone players with pointer and keyboard input.
 - WasBas supports HTTP, text WebSockets, JSON and XML in ordinary BASIC and form projects. Group the three interactive network examples ahead of the generic GUI tag match. Keep sample inspection offline and require a user action for demo traffic. `wasbas-run.js` validates messages against the current frame and run, checks methods, destinations and headers, and asks for a per-run grant per method and origin. Allow HTTPS/WSS and loopback HTTP/WS on localhost or 127.0.0.1. Reject the application host. Keep transport ports, grants and prompts scoped to the run. Never send secrets in telemetry or saved examples.
@@ -36,7 +37,7 @@
 - Use the three-way `IconColor` selector on every icon host. Apply the same mode to the picker, design surface and compiled form, including item lists and title icons. Preserve the artwork name, mode and `Clickable` independently across theme changes.
 - Insert standalone icons with `Clickable="0"`. Keep them selectable in Design, outside tab order and free of input handlers or disabled styling during playback. Preserve bindings when toggling. Missing `Clickable` keeps existing icons interactive. Icons attached to controls follow their host.
 - Build the theme tiles from `WasBasForms.themes` in the shared runtime. Use the canonical name for VB6, iOS, Ubuntu and Amiga and localized labels for the other designs. Keep the nine swatches in `desktop-app-wasbas-designer.css` aligned with `wasbas-forms.css`. The stage follows the selected window in Design and the main window in the player. Preserve the BASIC file format.
-- The Apps & servers group in `wasbas/wasbas-examples.js` and the server panel use the same authenticated application catalog and preview workflow. Keep its ten form projects distinct from the 65 compiler examples. Group `c64` with `zxspectrum` under graphics. Localize the group and searchable descriptions in all WasBas locales. Start with local data and require deliberate actions for external calls or changes. Test `TestWasBasApplicationGalleryBrowser` and `TestWasBasProjectLibraryBrowser`.
+- The Apps & servers group in `wasbas/wasbas-examples.js` and the server panel use the same authenticated application catalog and preview workflow. Keep its ten form projects distinct from the 66 compiler examples. Group `c64` with `zxspectrum` under graphics. Localize the group and searchable descriptions in all WasBas locales. Start with local data and require deliberate actions for external calls or changes. Test `TestWasBasApplicationGalleryBrowser` and `TestWasBasProjectLibraryBrowser`.
 - Use built-in theme icons on form titles and relevant actions in the four Designer templates. Leave a blank project undecorated. Check localized button captions in all themes with the icon present.
 - The WasBas server panel in `wasbas/wasbas-export.js` edits the current manifest, server modules and table definitions. Keep server code out of the player build. Clear optional agent tools on project changes. Preview through the authenticated host routes, and use only release-pinned binaries for backend exports.
 - `wasbas/wasbas-export.js` builds Release from the current buffers without saving. Retain the scalar fallback, negotiate SIMD, include only selected visible assets (16 MiB each, 64 MiB total) and omit saved state, source files and debug maps. Keep the fixed script list aligned with `runtime/core.js` and the runner page. Exported programs use the same opaque sandbox and permission-aware player in `/js/wasbas/standalone.js`. Verify `TestWasBasExportBrowser`, a downloaded HTML file offline, and both compact and wide layouts.
@@ -552,6 +553,10 @@ after the built-in installers and before the markup exists. DOM work belongs in 
 
 ## Infra
 
+- The inspector and context menu share `app.appLabel` and `model.appLinkContext`. The server's
+  `docker-manager` link opens Containers on `local` with the full container ID or the host list for target
+  `local`. It stays out of the manual picker. Verify `TestDesktopInfraDockerManagerTargetBrowser` and
+  `TestDesktopInfraHeaderActionFitsBrowser`.
 - The command bar owns view/search/edit controls; the bottom status bar keeps inventory totals, selection,
   synchronization and explicit Refresh reachable down to 360 px. Totals include unplaced assets, stay hidden until
   the first snapshot, and survive refresh failures. Passive sync updates are not live announcements; paused is neutral.
@@ -831,6 +836,11 @@ after the built-in installers and before the markup exists. DOM work belongs in 
 
 ## Docker Manager
 
+- Infra launches with `section: 'containers'`, `host_id: 'local'` and optional `container_id`. Resolve the
+  exact ID only after a successful container list read. Reveal its group and Overview without starting a
+  terminal or action. A newer target or user navigation cancels a pending selection. The Desktop shell reuses
+  a window unless it has an open form, unsaved stack, modal or active terminal. Verify
+  `TestDesktopInfraDockerManagerTargetBrowser` and `TestDesktopInfraDockerManagerDraftBrowser`.
 - **Clean up** in the toolbar and window menu opens the host and category picker in `docker-manager-dialogs.js`. A host or category change clears the selection. Page checkboxes select visible images only. Volume deletion also requires typing each name. Keep preview available in read-only mode, the size total an estimate, and per-item outcomes visible until refresh. Verify `TestDesktopDockerManagerCleanupBrowser`.
 
 - Load order (module-loader `docker-manager`, pinned by `TestDockerManagerWiring`; `xterm.css`, `xterm.min.js` and `xterm-addon-fit.min.js`
@@ -1027,7 +1037,7 @@ after the built-in installers and before the markup exists. DOM work belongs in 
 - `audio-player-library.js` scans `Music` (all subfolders), reads tags in a small worker queue and caches tags, covers, analysis and play counts in IndexedDB `aurago-audio-player`. Playlists are plain `Music/Playlists/*.m3u8` files; `Favorites.m3u8` holds the favorites; lyrics are saved as `.lrc` next to the song. A playlist that could not be read keeps `paths = null` and must never be written back (`readable()`), and entries without a file stay in the list.
 - A song object carries its track number in `track`; queue entries wrap the song as `{ track }`. Test for `path` to tell them apart.
 - `audio-player-engine.js` plays on two `<audio>` decks for gapless joins and crossfades; the audible one carries `data-live`. Graph: deck, loudness, fade, EQ, effects (only while used), analyser, volume. `audio-player-eq.js` owns the 8-band chain, the presets, the response curve and the saved profiles (`aurago.audio-player.eq.v1`, at most 24).
-- `audio-player-visualizer.js` controls ten WebGL2 scenes (`MODES`). The `-viz-*.js` files register a scene with `AudioPlayerGL.scene(id, factory)`; shared passes, noise, bloom and the GPU budget live in `-viz-gl.js`, the beat and band analysis in `-viz-signal.js`. Quality `auto` refuses software rendering and falls back to the 2D renderer, whose flat modes map through `FLAT_MODES`. Shaders are our own; do not paste third-party code. A new scene needs a `mode_*` text in all languages and a picture `ui/img/audio-player/<mode>.webp` (320x180).
+- `audio-player-visualizer.js` controls ten WebGL2 scenes (`MODES`). The `-viz-*.js` files register a scene with `AudioPlayerGL.scene(id, factory)`; shared passes, noise, bloom and the GPU budget live in `-viz-gl.js`, the beat and band analysis in `-viz-signal.js`. Quality `auto` refuses software rendering and falls back to the 2D renderer, whose flat modes map through `FLAT_MODES`. Chrome ignores `failIfMajorPerformanceCaveat` without a graphics card, so `createKit` reads the renderer name from a spare canvas before the real one gets a context. Shaders are our own; do not paste third-party code. A new scene needs a `mode_*` text in all languages and a picture `ui/img/audio-player/<mode>.webp` (320x180).
 - Only visible playback with motion enabled drives the frame loop. `data-animations="false"` and `prefers-reduced-motion` show a still picture; for the latter the stage offers a start button (`forceMotion`). Pausing lets the scene come to rest. Hidden and minimized windows stop drawing without stopping audio. `--pl-pulse` is written only on `.vd-player-glow`, and nothing over the canvas may use `backdrop-filter`.
 - Media events publish idle/paused/playing/buffering/ended/error through the shared owner registration. Return asynchronous transport results, retain priority 60 and prevent late events or promises from claiming ownership after disposal.
 - Visible copy uses `desktop.audio_player_*` keys across all 16 locales. Verify `node scripts/test-audio-player-eq.mjs`, `npm run check:ui`, and `AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run 'TestAudioPlayer|TestDesktopAudioPlayer.*Browser'`.
@@ -6800,6 +6810,11 @@ Verification (System World):
   late microphone stream is stopped. A stored input that is gone falls back to
   the default microphone. Failed state requests and a closed `EventSource` are
   retried after 2, 4, 8, 16 and then every 30 s.
+- Event stream: the runtime holds `/api/desktop/integrations/sip/events` only
+  while `sip_phone_enabled` is true, taken from the bootstrap at start and from
+  `aurago:desktop-policy` live. Switching off closes it and reads the state once;
+  a policy without the field (a closed desktop socket) changes nothing. Over
+  plain http all tabs share six connections per host.
 - Double presses: dialling, hanging up and closing a result put another control
   under the pointer and the focus. `dropStrayPress` in `sip-phone.js` therefore
   drops the second click of a double click, a second Enter or Space within 600 ms
@@ -7441,6 +7456,8 @@ Verification (System World):
   modules; load session and panels before writer.js. Rebuild and check local vendor
   assets with `node scripts/build-writer-vendor.js [--check]`.
 - Build/check Sheets with `node scripts/build-sheets-vendor.js [--check]`.
+  Univer 1.7 takes BCP 47 tags only (`en-US`, never `enUS`); stored workbooks may
+  still carry the old id, so the app sets the tag before `createWorkbook`.
   Univer 1.7.0 disposes its delayed formula-progress timer before locale
   teardown upstream. Keep `TestDesktopSheetsDisposePendingFormulaProgressBrowser` on close/remount.
   Both the main engine and worker register AVG as the AVERAGE compatibility

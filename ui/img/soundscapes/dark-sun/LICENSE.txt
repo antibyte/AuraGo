@@ -1,0 +1,14 @@
+AuraGo Dark Sun observatory soundscape pack
+
+The files of this pack have two origins. They contain no third-party recordings.
+
+Codex sound tool generations. The effects of the chat and of the scene (enter, sent, start, received, done, error, lens,
+ravens, rings, ember, ignite, hiss, diamond, eruption, comet, lava) and the beds bed-lava.ogg, bed-fire.ogg, bed-night.ogg
+and bed-gears.ogg were generated with the sound tool of Codex for AuraGo, then cut, tuned, looped and levelled offline by
+assets/chat-dark-sun/build_sounds.py.
+
+YuE2 generations. The instrumental music (music-*.ogg) was generated for AuraGo on the maintainer's own computer with the
+open model YuE2; the pieces are shortened inside and levelled by the same script.
+
+manifest.json records the size, SHA-256, length and loudness of every shipped file. The masters are not part of the
+repository.

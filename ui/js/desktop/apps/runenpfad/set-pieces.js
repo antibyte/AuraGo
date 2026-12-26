@@ -915,7 +915,8 @@
             if (!path) return;
             const runes = path.runes;
             if (!vis(view, runes[0].x, runes[runes.length - 1].x)) return;
-            put('prop-waystones.' + view.biome.id, 0, runes[0].x - 24, path.groundY + 1, { height: 93 });
+            // Leave a clear silhouette between the spawn and the first rune.
+            put('prop-waystones.' + view.biome.id, 0, runes[0].x - 84, path.groundY + 1, { height: 83 });
             if (path.complete) return;
             const first = path.nextRune;
             const time = view.reducedMotion ? 0 : view.nowSec;

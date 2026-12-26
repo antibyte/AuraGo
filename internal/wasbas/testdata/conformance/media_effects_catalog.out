@@ -34,3 +34,25 @@ size 5 21
 density 5 26
 age 5 31
 done
+blur
+motionblur
+zoomblur
+spinblur
+transform
+smudge
+swirl
+pinch
+bulge
+wave
+ripplewarp
+heatwave
+frostedglass
+pixelate
+mirror
+kaleidoscope
+shear
+squeeze
+tunnel
+slices
+[]
+screen only 5

@@ -385,6 +385,7 @@
             soundBtn.textContent = label;
             soundBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
             hudSoundBtn.textContent = label;
+            hudSoundBtn.title = label;
             hudSoundBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
             shell.dataset.rpSound = on ? '1' : '0';
         }

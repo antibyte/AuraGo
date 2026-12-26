@@ -916,7 +916,7 @@
     const MESH_ICONS = new Set(['mesh-node', 'radio-gateway']);
     const APP_ORDER = ['network-cameras', 'software-store', 'meshcore'];
     // The apps an asset can link to; the inspector and the context menus read this one set.
-    const APP_LINK_TARGETS = new Set(['quick-connect', 'network-cameras', 'software-store', 'meshcore']);
+    const APP_LINK_TARGETS = new Set(['quick-connect', 'network-cameras', 'software-store', 'meshcore', 'docker-manager']);
     const isMeshAsset = node => MESH_ICONS.has(node?.icon) || /mesh/i.test(String(node?.profile?.role || '')) || (node?.profile?.tags || []).some(tag => /mesh/i.test(String(tag)));
     const tokensOf = value => new Set(String(value || '').toLocaleLowerCase().split(/[^\p{L}\p{N}]+/u).filter(token => token.length >= 3));
     const targetScore = (node, target) => {
@@ -953,7 +953,17 @@
         }
         return { groups, hiddenMesh };
     };
-    const appLinkContext = link => ({ 'quick-connect': { device_id: link?.target_id }, 'network-cameras': { camera_id: link?.target_id }, 'software-store': { app_id: link?.target_id }, meshcore: { conversation_id: link?.target_id } }[link?.app] || { target_id: link?.target_id });
+    function appLinkContext(link) {
+        const id = link?.target_id;
+        switch (link?.app) {
+            case 'quick-connect': return { device_id: id };
+            case 'network-cameras': return { camera_id: id };
+            case 'software-store': return { app_id: id };
+            case 'meshcore': return { conversation_id: id };
+            case 'docker-manager': return { section: 'containers', host_id: 'local', container_id: id === 'local' ? '' : id };
+            default: return { target_id: id };
+        }
+    }
     // placePath: place names from the outermost place down to id's parent (or id).
     const placePath = (id, nodeById, { includeSelf = false } = {}) => {
         const path = [], seen = new Set();

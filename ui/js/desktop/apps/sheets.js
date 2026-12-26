@@ -185,8 +185,8 @@
                 if(conditionsLocked)structuralLocked=true;
                 const limitations=[...(doc.limitations||[])];
                 if(structuralLocked&&!limitations.includes('structure_locked'))limitations.push('structure_locked');
-                const localeName=({de:'de-DE',es:'es-ES',fr:'fr-FR',it:'it-IT',ja:'ja-JP',pl:'pl-PL',pt:'pt-BR',zh:'zh-CN'})[locale.split('-')[0]]||'en-US',localeID=localeName.replace('-','');
-                const created=lib.createUniver({locale:localeID,locales:{[localeID]:localeName==='en-US'&&!locale.startsWith('en')?SheetsData.nativeLocale(lib.locales[localeName],tr,locale):lib.locales[localeName]},logLevel:4,presets:[
+                const localeName=({de:'de-DE',es:'es-ES',fr:'fr-FR',it:'it-IT',ja:'ja-JP',pl:'pl-PL',pt:'pt-BR',zh:'zh-CN'})[locale.split('-')[0]]||'en-US';
+                const created=lib.createUniver({locale:localeName,locales:{[localeName]:localeName==='en-US'&&!locale.startsWith('en')?SheetsData.nativeLocale(lib.locales[localeName],tr,locale):lib.locales[localeName]},logLevel:4,presets:[
                     lib.UniverSheetsCorePreset({container:mount,header:false,toolbar:false,formulaBar:false,footer:false,contextMenu:!ctx.showContextMenu,disableAutoFocus:true,workerURL:window.AuraLazyAssets.versionedURL('/js/vendor/sheets/worker.js'),customFontFamily:['Geist','Carlito'],formula:{initialFormulaComputing:0,function:[lib.averageAlias]}}),
                     lib.UniverSheetsFilterPreset(),lib.UniverSheetsSortPreset(),lib.UniverSheetsDataValidationPreset(),lib.UniverSheetsConditionalFormattingPreset(),lib.UniverSheetsFindReplacePreset(),lib.UniverSheetsNotePreset(),lib.UniverSheetsHyperLinkPreset(),lib.UniverSheetsTablePreset()
                 ]});
@@ -198,8 +198,8 @@
                     const value=SheetsData.parseInput(nativeEdit.text,locale);if(value.t===1)value.t=4;nativeEdit=null;
                     return {...cell,...value,...(value.s?{s:{...book.getSheetBySheetId(context.subUnitId).getRange(context.row,context.col).getCellStyleData(),...value.s}}:{}),...(!value.f?{f:null,si:null}:{}),p:null};
                 }});
-                doc.workbook.id='sheets-'+windowId;doc.workbook.locale=localeID;
-                book=api.createWorkbook(doc.workbook);book.setEditable(!ctx.readonly);book.setNumfmtLocal(locale.split('-')[0]==='zh'?'zh_CN':locale.replace('-','_'));
+                doc.workbook.id='sheets-'+windowId;doc.workbook.locale=localeName;
+                book=api.createWorkbook(doc.workbook);book.setEditable(!ctx.readonly);book.setNumfmtLocal(locale.split('-')[0]==='zh'?'zh-CN':locale);
                 panels=window.SheetsPanels.create(state);chartView=window.SheetsCharts.create(state);imageView=window.SheetsImages.create(state);
                 // A new document starts with closed panels; stale panel DOM from the previous document
                 // would stay visible but inert and invert the view toggles.

@@ -241,6 +241,7 @@ Browser packages and SHA-256 checksums are recorded in `ui/js/vendor/manifest.js
 | highlight.js GitHub themes | `ui/css/hljs-github.min.css`, `ui/css/hljs-github-dark.min.css` | BSD-3-Clause (theme lineage) | https://github.com/highlightjs/highlight.js |
 | DOMPurify 3.5.2 | `ui/js/vendor/purify.min.js` | Apache-2.0 **or** MPL-2.0 | https://github.com/cure53/DOMPurify |
 | Mermaid | `ui/js/vendor/mermaid.min.js` | MIT | https://github.com/mermaid-js/mermaid |
+| Mermaid math plugin, with MathJax 4.1.3 and the MathJax TeX font 4.1.3 | `ui/js/vendor/mermaid-math.min.js` | MIT (plugin); Apache-2.0 (MathJax, TeX font) | https://github.com/mermaid-js/mermaid / https://github.com/mathjax/MathJax-src |
 | CodeMirror 6 (bundled) | `ui/js/vendor/codemirror-bundle.esm.js` | MIT | https://codemirror.net / https://github.com/codemirror/dev |
 | xterm.js | `ui/js/vendor/xterm.min.js`, `ui/css/xterm.css` | MIT | https://github.com/xtermjs/xterm.js |
 | xterm-addon-fit | `ui/js/vendor/xterm-addon-fit.min.js` | MIT | https://github.com/xtermjs/xterm.js |

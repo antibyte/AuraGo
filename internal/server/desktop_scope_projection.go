@@ -28,6 +28,7 @@ func filterDesktopBootstrap(s *Server, r *http.Request, payload desktop.Bootstra
 	payload.SerialBrowserEnabled = false
 	payload.USBBrowserEnabled = false
 	payload.SerialHostEnabled = false
+	payload.SIPPhoneEnabled = false
 	if token, _ := bearerCredential(r.Header.Get("Authorization")); !desktopTokenHasScope(s, token, desktopScopeWrite) {
 		payload.ReadOnly = true
 		payload.RetroNetEnabled = false

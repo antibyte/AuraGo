@@ -86,7 +86,7 @@
             });
             // ledge caps and grass tufts on exposed tile corners / tops
             const ledge = LEDGES[biomeId];
-            const grass = stage.biome && stage.biome.surface && stage.biome.surface.grass;
+            const grass = !root.RunenpfadRuneLight && stage.biome?.surface?.grass;
             (stage.tiles || []).forEach(function (t) {
                 if (t.broken || (t.kind && t.kind !== 'solid')) return;
                 if (solid[t.tx + ',' + (t.ty - 1)]) return;
@@ -191,7 +191,7 @@
             }
             ctx.restore();
             // swaying grass tufts
-            const grass = sim.stage.biome && sim.stage.biome.surface && sim.stage.biome.surface.grass;
+            const grass = d.tufts.length && sim.stage.biome?.surface?.grass;
             if (grass) {
                 const batches = [[grass.color, []], [grass.color2, []]];
                 for (let i = 0; i < d.tufts.length; i++) {

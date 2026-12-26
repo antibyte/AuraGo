@@ -427,7 +427,7 @@
             getText: () => view.state.doc.toString(),
             setText,
             appendPreview,
-            insertLines(code) {
+            insertLines(code, declaration) {
                 if (destroyed || readonly) return;
                 const { doc, selection } = view.state;
                 let cursor = selection.main.head;
@@ -450,7 +450,9 @@
                 const blank = !line.text.trim();
                 const from = after ? line.to : line.from;
                 const insert = after ? '\n' + block : block + (blank ? '' : '\n');
-                view.dispatch({ changes: { from, to: blank ? line.to : from, insert },
+                const changes = [{ from, to: blank ? line.to : from, insert }];
+                if (declaration) changes.push({ from: doc.length, insert: '\n\n' + declaration + '\n' });
+                view.dispatch({ changes,
                     selection: { anchor: from + block.length + (after ? 1 : 0) },
                     scrollIntoView: true, userEvent: 'input' });
                 view.focus();

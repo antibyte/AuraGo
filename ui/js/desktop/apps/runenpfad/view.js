@@ -398,8 +398,8 @@
             ctx.imageSmoothingEnabled = true;
             if (atmosphere) {
                 const groundScreenY = Math.min(viewH * 1.15, Math.max(viewH * 0.5, (stage.groundY - sy) * z));
-                atmosphere.paintBackdrop(biome, sx * z, viewW, viewH, groundScreenY, nowSec, reduced);
-                if (typeof atmosphere.sunPosition === 'function') sunScreen = atmosphere.sunPosition(biome, sx * z, viewW, viewH, groundScreenY) || null;
+                sunScreen = atmosphere.paintBackdrop(biome, sx * z, viewW, viewH, groundScreenY, nowSec, reduced) || null;
+                callHook(canopy, 'drawSky', sim, frameView, viewW, viewH);
                 callHook(setPieces, 'drawFar', sim, frameView, viewW, viewH);
                 atmosphere.paintWeather(biome, viewW, viewH, nowSec, reduced ? 0.35 : 1, groundScreenY, rainWeather);
             } else {
@@ -475,12 +475,18 @@
                 }
             });
 
+            ctx.save();
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            callHook(canopy, 'drawFront', sim, frameView, viewW, viewH);
+            ctx.restore();
             callHook(decor, 'drawSurface', sim, frameView);
+            callHook(road, 'drawSurface', sim, frameView);
 
             // Static / crumbling / spring platforms (deck top sits flush at p.y, edge-to-edge tiles)
             stage.platforms.forEach(function (p) {
                 if (p.kind === 'moon_step' || !p.solid) return;
                 if (p.x + p.w < sx || p.x > sx + vw) return;
+                if (road?.drawDeck(p, sim, frameView)) return;
                 const jitter = p.crumbleTimer > 0 && !prefersReducedMotion() ? Math.sin(nowSec * 55) * 2.5 : 0;
                 const crop = PLATFORM_CROPS[p.assetId];
                 if (crop) {
@@ -634,6 +640,7 @@
                 } else {
                     drawStaticAsset('jump-and-run', item.assetId, item.x - 18, item.y - 18 + bob, 36, 36);
                 }
+                callHook(road, 'glint', item, sim, frameView, bob);
            }
 
             // Runic Key
@@ -676,15 +683,18 @@
             ctx.lineJoin = 'round';
             ctx.lineWidth = 3;
             ctx.strokeStyle = '#09111a';
+            const placed = sim.floatingTexts.length > 1 ? [] : null;
             sim.floatingTexts.forEach(function (ft) {
                 const word = ft.key && translate ? translate(ft.key) : '';
                 const label = word && word !== ft.key ? word + (ft.suffix || '') : ft.text;
-                const x = ft.icon ? ft.x - 9 : ft.x;
+                const half = ctx.measureText(label).width / 2;
+                const pos = road?.pickupPosition(ft, sim.player, frameView, half + (ft.icon ? 13 : 0), placed) ?? ft;
+                const x = ft.icon ? pos.x - 9 : pos.x, y = pos.y;
                 ctx.globalAlpha = Math.min(1, ft.timer * 1.6);
-                ctx.strokeText(label, x, ft.y);
+                ctx.strokeText(label, x, y);
                 ctx.fillStyle = ft.color || '#ffe066';
-                ctx.fillText(label, x, ft.y);
-                if (ft.icon) drawStaticAsset('jump-and-run', ft.icon, x + ctx.measureText(label).width / 2, ft.y - 17, 22, 22);
+                ctx.fillText(label, x, y);
+                if (ft.icon) drawStaticAsset('jump-and-run', ft.icon, x + half, y - 17, 22, 22);
             });
             ctx.restore();
 
@@ -709,6 +719,7 @@
                     lt.y = (lt.y - sy) * z;
                     lt.radius = (lt.radius || 100) * z;
                 }
+                callHook(canopy, 'screenLights', lights);
                 atmosphere.paintLighting(biome, 0, 0, viewW, viewH, lights, nowSec, ambient);
             }
             if (duelEnc && duelView) duelView.drawWipe(sim, viewW, viewH, frameView);
@@ -819,6 +830,7 @@
                 if (artFx && art) artFx.onEvent(ev, sim);
                 if (feelFx) feelFx.onEvent(ev, sim);
                 if (echo) echo.onEvent(ev, sim);
+                callHook(road, 'onEvent', ev, sim);
                 if (SHOCKWAVE_EVENTS[ev.type] && postfx) {
                     const sp = worldToScreen(wx, wy);
                     postfx.pushShockwave(sp.x, sp.y, SHOCKWAVE_EVENTS[ev.type]);
@@ -851,7 +863,7 @@
             if (disposed) return;
             disposed = true;
             // The app owns the post-processing object and disposes it itself.
-            [decor, actors, stageArt, setPieces, npcView, duelView, placeView, interiorView].forEach(function (m) {
+            [canopy, road, decor, actors, stageArt, setPieces, npcView, duelView, placeView, interiorView].forEach(function (m) {
                 if (m && typeof m.dispose === 'function') {
                     try { m.dispose(); } catch (err) { /* ignore */ }
                 }
@@ -882,6 +894,8 @@
         function makeHook(mod) {
             return mod && typeof mod.create === 'function' ? mod.create(helper) : null;
         }
+        const canopy = makeHook(root.RunenpfadCanopy);
+        const road = makeHook(root.RunenpfadRuneLight);
         const decor = makeHook(root.RunenpfadDecor);
         const actors = makeHook(root.RunenpfadActors);
         const stageArt = makeHook(root.RunenpfadStageArt);

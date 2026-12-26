@@ -70,7 +70,7 @@ func TestDesktopAuraDriftFloraPackBrowser(t *testing.T) {
         const d=AuraDriftApp.debug, race=d.race();
         const before=d.floraPack().render.visible;
         d.warp(0.5);
-        await new Promise(resolve=>setTimeout(resolve,600));
+        await new Promise(resolve=>{let left=2;const next=()=>left--?requestAnimationFrame(next):resolve();next();});
         const after=d.floraPack().render.visible;
         if(after<1)return 'no plant is drawn at the far side of the lap: '+JSON.stringify(d.floraPack().render);
         return 'ok '+before+' -> '+after;

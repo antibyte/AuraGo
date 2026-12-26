@@ -14,9 +14,8 @@
     const isEditable = target => !!target?.closest?.('input, textarea, select, [contenteditable="true"], [contenteditable=""]');
 
     function create(app) {
-        const { ctx, store, state, t, esc, model } = app;
+        const { ctx, store, state, t, esc, model, appLabel } = app;
         const canWrite = () => store.canWrite();
-        const appLabel = appId => t(`desktop.infra_app_${String(appId).replaceAll('-', '_')}`);
         const selectedNodes = () => [...state.selection].filter(id => store.nodeById(id));
         const show = (x, y, items) => {
             if (typeof ctx.showContextMenu !== 'function') return false;

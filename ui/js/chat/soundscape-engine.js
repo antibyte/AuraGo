@@ -29,6 +29,13 @@
         return typeof value === 'number' ? value : fallback;
     }
 
+    // Whether a clock time lies in [from, to) hours; the range may run over midnight. No range means always.
+    function hourIn(hours, date) {
+        if (!Array.isArray(hours)) return true;
+        const hour = date.getHours() + date.getMinutes() / 60;
+        return hours[0] <= hours[1] ? hour >= hours[0] && hour < hours[1] : hour >= hours[0] || hour < hours[1];
+    }
+
     // Per shot changes from the detail of an activity event; anything that is not a finite number is ignored.
     function shotTweak(detail) {
         const clamp = (value, lo, hi, fallback) => (Number.isFinite(value) ? Math.min(hi, Math.max(lo, value)) : fallback);
@@ -246,6 +253,7 @@
         let failed = false;
         let ready = false;
         let entered = false;
+        let bedsAt = 0;         // next look at the clock for beds with hours
         let loadedBytes = 0;
         let peak = 0;
         let samples = null;
@@ -366,7 +374,7 @@
 
         function bedGain(spec) {
             const only = spec.busyOnly || (manifest.busy && manifest.busy.bed === spec.id);
-            if (only && !busy) return 0;
+            if ((only && !busy) || !hourIn(spec.hours, new Date())) return 0;
             return dbToGain((spec.gainDb || 0) + (busy ? spec.busyDb || 0 : 0));
         }
 
@@ -617,6 +625,10 @@
                 entered = true;
                 playEvent('enter');
             }
+            if (ctx.currentTime >= bedsAt) {
+                bedsAt = ctx.currentTime + 20;
+                beds.forEach(bed => { if (bed.level && bed.spec.hours) bed.level.to(bedGain(bed.spec), 8); });
+            }
             tickRandom(ctx.currentTime);
             tickMusic(ctx.currentTime);
             shots.forEach(shot => { shot.audible = ctx.currentTime >= shot.startAt; });
@@ -813,6 +825,6 @@
     if (typeof window !== 'undefined') window.AuraSoundscapeEngine = { create };
     // Node unit test of the scheduler and ducking rules.
     if (typeof module === 'object' && module.exports) {
-        module.exports = { pick, shotTweak, seededRandom, shuffleBag, eventGate, duckGain, randomSchedule, impulse, clipCurve, ramp, dbToGain };
+        module.exports = { pick, hourIn, shotTweak, seededRandom, shuffleBag, eventGate, duckGain, randomSchedule, impulse, clipCurve, ramp, dbToGain };
     }
 })();

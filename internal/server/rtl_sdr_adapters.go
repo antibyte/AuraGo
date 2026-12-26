@@ -33,7 +33,7 @@ func (s *Server) initRTLSDR() {
 		c := s.ConfigSnapshot()
 		return rtlsdr.Policy{Enabled: c.RTLSDR.Enabled && c.VirtualDesktop.Enabled, ReadOnly: c.RTLSDR.ReadOnly || c.VirtualDesktop.ReadOnly || !c.Docker.Enabled || c.Docker.ReadOnly, AllowAgent: c.RTLSDR.AllowAgent, QuotaBytes: int64(c.RTLSDR.QuotaGB) << 30}
 	}, NewTranscriber: s.rtlSDRTranscriber, Register: s.rtlSDRRegister, Unregister: s.rtlSDRUnregister, Issue: s.rtlSDRIssue, NotifyUpcoming: func() {
-		broadcastDesktopEvent(s, s.DesktopHub, desktop.Event{Type: "rtl_sdr_recording_soon", CreatedAt: time.Now()})
+		broadcastDesktopEvent(s, s.currentDesktopHub(), desktop.Event{Type: "rtl_sdr_recording_soon", CreatedAt: time.Now()})
 	}})
 	if err != nil {
 		s.Logger.Error("RTL-SDR initialization failed", "error", err)

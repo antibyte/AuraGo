@@ -177,7 +177,8 @@ func (r codeStudioEndRequest) argv() []string {
 // reaches it, or it waits for a device that does not answer.
 //
 // Every environment is read by the shell itself unless grep can search binary data in
-// one go; the one of busybox stops at the first NUL. Without /proc, ps does the work.
+// one go; some builds of busybox stop at the first NUL, that of Debian only with -F. Without
+// /proc, ps does the work.
 const codeStudioEndGroupScript = `exec 2>/dev/null
 mode=$1 want=$2 hint=$3 name=AURAGO_STUDIO_SESSION
 group=' ' sessions=' ' left= own= first= state= ppid= sid= born=
@@ -205,7 +206,7 @@ tagged() {
   return 1
 }
 candidates() {
-  if [ "$(printf 'a\000b' | grep -c b)" = 1 ]; then
+  if [ "$(printf 'a\000b' | grep -cF b)" = 1 ]; then
     grep -lsF "$name=" /proc/[0-9]*/environ
   else
     for c in /proc/[0-9]*/environ; do [ -r "$c" ] && echo "$c"; done

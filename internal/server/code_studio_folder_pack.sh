@@ -18,8 +18,11 @@ unset TAR_OPTIONS
 set -f
 out='-name .aurago-*' without=--exclude=.aurago-* plain=''
 if [ "$3" != git ]; then out="$out -o -name .git" without="$without --exclude=.git"; fi
+help=$(tar --help 2>&1)
 # A second name of a file is a file in a ZIP. Other tars write only which one it was.
-case $(tar --help 2>&1) in *--hard-dereference*) plain='--hard-dereference --quoting-style=literal' ;; esac
+case $help in *--hard-dereference*) plain='--hard-dereference --quoting-style=literal' ;; esac
+# Small builds of busybox cannot leave anything out; code_studio_folder_zip.go does it in any case.
+case $help in *--exclude*) ;; *) without='' ;; esac
 
 mark tar
 tar -cf - $plain $without .

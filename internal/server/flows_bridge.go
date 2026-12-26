@@ -490,6 +490,6 @@ func (s *Server) broadcastFlowsChanged(flowID, reason string) {
 	if s.Flows != nil {
 		s.Flows.InvalidateCredentialScan()
 	}
-	broadcastDesktopEvent(s, s.DesktopHub, desktop.Event{Type: "flows_changed",
+	broadcastDesktopEvent(s, s.currentDesktopHub(), desktop.Event{Type: "flows_changed",
 		Payload: map[string]interface{}{"flow_id": flowID, "reason": reason}, CreatedAt: time.Now().UTC()})
 }

@@ -184,7 +184,7 @@
             pg.imageSmoothingEnabled = true;
             pg.imageSmoothingQuality = 'high';
             const bottom = mix(cfg.body, cfg.color, 0.35);
-            const grad = g.createLinearGradient(0, Math.max(0, span - amp - 10), 0, span + 24);
+            const grad = g.createLinearGradient(0, Math.max(0, span - amp), 0, span + 24);
             // Let the distant painting show through the crest beneath the grounded props.
             grad.addColorStop(0, rgba(cfg.body, 0));
             grad.addColorStop(0.6, rgba(cfg.body, 0.48));
@@ -208,6 +208,14 @@
                 });
             });
             veil(pg, P, H, cfg);
+            // Lose the hard cut at the foot of a prop in atmospheric haze.
+            // The crest behind it continues below the horizon, including over pits.
+            const feet = pg.createLinearGradient(0, span - amp - 24, 0, span + 4);
+            feet.addColorStop(0, 'rgba(0,0,0,0)');
+            feet.addColorStop(1, 'rgba(0,0,0,1)');
+            pg.globalCompositeOperation = 'destination-out';
+            pg.fillStyle = feet;
+            pg.fillRect(0, 0, P, H);
             g.drawImage(pc, 0, 0, P * d, H * d, 0, 0, P, H);
             release(pc);
             return { canvas: cv, d: d, period: P, h: H, span: span, factor: cfg.factor, lift: cfg.lift || 0, top: false, solid: bottom, fill: true };
@@ -288,7 +296,7 @@
                     if (l.fill && fillTop < viewH) {
                         ctx.globalAlpha = alpha;
                         ctx.fillStyle = l.solid;
-                        ctx.fillRect(0, fillTop - 1, viewW, viewH - fillTop + 1);
+                        ctx.fillRect(0, fillTop, viewW, viewH - fillTop);
                         ctx.globalAlpha = 1;
                     }
                     blit(l, off, viewW, y0, alpha);

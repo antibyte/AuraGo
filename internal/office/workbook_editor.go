@@ -156,7 +156,7 @@ func workbookFingerprint(parts map[string][]byte) string {
 	return hex.EncodeToString(h.Sum(nil))
 }
 func emptyEditorWorkbook() EditorWorkbook {
-	return EditorWorkbook{ID: "aurago-workbook", Name: "Workbook", AppVersion: "0.25.1", Locale: "enUS", Styles: map[string]json.RawMessage{}, Sheets: map[string]*EditorSheet{}, SheetOrder: []string{}}
+	return EditorWorkbook{ID: "aurago-workbook", Name: "Workbook", AppVersion: "0.25.1", Locale: "en-US", Styles: map[string]json.RawMessage{}, Sheets: map[string]*EditorSheet{}, SheetOrder: []string{}}
 }
 func boolInt(v bool) int {
 	if v {

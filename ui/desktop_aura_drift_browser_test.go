@@ -90,6 +90,10 @@ func auraDriftFixtureServed(t *testing.T, script, failPath string) *rod.Page {
 	if failPath != "" {
 		mux.HandleFunc(failPath, func(w http.ResponseWriter, r *http.Request) { http.NotFound(w, r) })
 	}
+	mux.HandleFunc("/js/desktop/apps/aura-drift-render3d.js", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/javascript")
+		fmt.Fprint(w, readDesktopAssetText(t, "js/desktop/apps/aura-drift-render3d.js"), readDesktopAssetText(t, "testdata/aura-drift-software-gl.js"))
+	})
 	mux.HandleFunc("/fixture", func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, html) })
 	mux.HandleFunc("/racer-shell.js", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/javascript")
@@ -224,6 +228,12 @@ func auraDriftDrive(page *rod.Page, seconds float64) {
 	page.MustEval(`seconds=>AuraDriftApp.debug.fastForward(seconds,{renderEvery:Math.round(seconds/AuraDriftCore.STEP)})`, seconds)
 }
 
+// auraDriftFrames waits until the page has drawn count frames. Without a graphics card frames are
+// slow and far apart (testdata/aura-drift-software-gl.js), so a fixed pause can pass without one.
+func auraDriftFrames(page *rod.Page, count int) {
+	page.MustEval(`count=>new Promise(resolve=>{const next=()=>count--?requestAnimationFrame(next):resolve();next();})`, count)
+}
+
 // Track cards can be taller than the scrollport; bring their click point inside it.
 func auraDriftClickTrack(t *testing.T, page *rod.Page, track string) {
 	t.Helper()
@@ -268,7 +278,7 @@ const auraDriftSurfaceJS = `()=>{
     if(!canvas)return 'no active canvas for '+s.renderer.kind;
     const dpr=window.devicePixelRatio||1;
     const tierDpr=three?AuraDriftCore.QUALITY[s.quality].gl.dpr:2;
-    const expected=Math.round(r.width*Math.min(tierDpr,dpr));
+    const expected=Math[three?'floor':'round'](r.width*Math.min(tierDpr,dpr));
     if(canvas.width!==expected)issues.push('canvas '+canvas.width+' != '+expected);
     const cr=canvas.getBoundingClientRect();
     if(Math.abs(cr.width-r.width)>1||Math.abs(cr.height-r.height)>1)issues.push('canvas css box '+cr.width+'x'+cr.height+' != '+r.width+'x'+r.height);
@@ -449,12 +459,12 @@ func TestDesktopAuraDriftKeyboardJourneyBrowser(t *testing.T) {
 	// Another desktop window taking the focus fires no blur: the active-window
 	// check must pause the race (and with it suspend the audio) all the same.
 	page.MustEval(`async()=>{await fixtureOpen('calculator');}`)
-	auraDriftSleep(page, 400)
+	auraDriftFrames(page, 2)
 	if stats, raw := auraDriftReadStats(t, page); !stats.Paused {
 		t.Fatalf("another window taking the focus did not pause the race: %s", raw)
 	}
 	page.MustEval(`()=>{const w=[...aurora.state.windows.values()].find(x=>x.appId!=='aura-drift');aurora.closeWindow(w.id);}`)
-	auraDriftSleep(page, 200)
+	auraDriftFrames(page, 2)
 	if stats, raw := auraDriftReadStats(t, page); !stats.Paused {
 		t.Fatalf("refocusing resumed the race without the player pressing resume: %s", raw)
 	}
@@ -517,7 +527,7 @@ func TestDesktopAuraDriftNightHarbourBrowser(t *testing.T) {
 	}
 	page.MustElement(".agdrift-menu .agdrift-primary").MustClick()
 	auraDriftSkipCountdown(t, page)
-	auraDriftSleep(page, 800)
+	auraDriftDrive(page, 0.1)
 	stats, raw := auraDriftReadStats(t, page)
 	t.Logf("harbour stats: %s", raw)
 	if stats.Quality != "ultra" {
@@ -538,7 +548,7 @@ func TestDesktopAuraDriftNightHarbourBrowser(t *testing.T) {
 	}
 	/* The drift aura is presentation only, but it has to reach the renderer: overdrive lights it up. */
 	page.MustEval(`()=>{window.AuraDriftApp.debug.give('overdrive');window.AuraDriftApp.debug.fire();}`)
-	auraDriftSleep(page, 400)
+	auraDriftDrive(page, 0.1)
 	if auraStats, fresh := auraDriftReadStats(t, page); auraStats.Renderer.Kind == "three" && auraStats.Renderer.Aura != 1 {
 		t.Fatalf("overdrive did not raise the drift aura: %s", fresh)
 	}
@@ -635,7 +645,7 @@ func TestDesktopAuraDriftQualityMatrixBrowser(t *testing.T) {
 
 			page.MustElement(".agdrift-menu .agdrift-primary").MustClick()
 			auraDriftSkipCountdown(t, page)
-			auraDriftSleep(page, 700)
+			auraDriftDrive(page, 0.1)
 			state, raw := auraDriftReadStats(t, page)
 			t.Logf("matrix %d %s %dx%d reduced=%v: %s", i, item.quality, item.width, item.height, item.reduced, raw)
 
@@ -942,7 +952,7 @@ func TestDesktopAuraDriftGLBFallbackBrowser(t *testing.T) {
 	auraDriftReopen(page, map[string]interface{}{"quality": "medium"}, "")
 	page.MustEval(`async()=>{await AuraDriftApp.debug.start({mode:'quick',trackId:'alpenpass',laps:1,carId:'vektor'});}`)
 	auraDriftSkipCountdown(t, page)
-	auraDriftSleep(page, 800)
+	auraDriftDrive(page, 0.1)
 	stats, raw := auraDriftReadStats(t, page)
 	t.Logf("glb fallback stats: %s", raw)
 	if stats.Renderer.Kind != "three" || stats.Renderer.StandIns < 1 {
@@ -964,7 +974,7 @@ func TestDesktopAuraDriftDisposeBrowser(t *testing.T) {
 		// Models and scenery still arrive after the start: compare settled scenes, not two moments of loading.
 		stats, _ := auraDriftReadStats(t, page)
 		for calm, i := 0, 0; calm < 4 && i < 60; i++ {
-			auraDriftSleep(page, 300)
+			auraDriftFrames(page, 1)
 			next, _ := auraDriftReadStats(t, page)
 			if next.Renderer.Geometries == stats.Renderer.Geometries {
 				calm++

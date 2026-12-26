@@ -112,6 +112,7 @@ func TestCodeStudioCloneFailureCauses(t *testing.T) {
 		{128, "No ED25519 host key is known for x and you have requested strict checking.\r\nHost key verification failed.\r\nfatal: Could not read from remote repository.", "clone_host_key_unknown"},
 		{128, "git@x: Permission denied (publickey).\r\nfatal: Could not read from remote repository.", "clone_auth_required"},
 		{128, "fatal: could not read Username for 'https://github.com': terminal prompts disabled", "clone_auth_required"},
+		{128, "fatal: unable to get password from user", "clone_auth_required"},
 		{128, "remote: connection refused\nERROR: Repository not found.\nfatal: Could not read from remote repository.", "clone_not_found"},
 		{128, "remote: The project could not be reached\nfatal: Could not read from remote repository.", "clone_not_found"},
 		{128, "ssh: connect to host x port 22: Connection refused\r\nfatal: Could not read from remote repository.", "clone_unreachable"},

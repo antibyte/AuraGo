@@ -171,6 +171,7 @@ func (s *Server) enrichDesktopBootstrap(payload *desktop.BootstrapPayload) {
 	payload.USBBrowserEnabled = policy.USBBrowserEnabled
 	payload.SerialHostEnabled = policy.SerialHostEnabled
 	payload.RetroNetEnabled = policy.RetroNetEnabled
+	payload.SIPPhoneEnabled = policy.SIPPhoneEnabled
 	payload.RemoteMaxSessionMinutes = policy.RemoteMaxSessionMinutes
 	payload.RemoteIdleTimeoutMinutes = policy.RemoteIdleTimeoutMinutes
 }
@@ -311,6 +312,15 @@ func desktopWSAuthorizationValid(s *Server, r *http.Request, requiredScope strin
 	enabled, secret := s.Cfg.Auth.Enabled, s.Cfg.Auth.SessionSecret
 	s.CfgMu.RUnlock()
 	return !enabled || IsAuthenticated(r, secret)
+}
+
+// currentDesktopHub returns the live desktop hub, nil without one. getDesktopService creates
+// and replaces the hub while the server runs and shutdownDesktopStorage drops it, both under
+// DesktopMu, so background work must not read the field itself.
+func (s *Server) currentDesktopHub() *desktop.Hub {
+	s.DesktopMu.Lock()
+	defer s.DesktopMu.Unlock()
+	return s.DesktopHub
 }
 
 // broadcastDesktopEvent sends one event over the desktop WebSocket hub and SSE.

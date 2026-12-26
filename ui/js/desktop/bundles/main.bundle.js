@@ -11105,6 +11105,8 @@ void main(){
         phase: 'loading',
         error: '',
         eventSource: null,
+        /* the server has a switched-on phone account; only then this tab holds the event stream */
+        accountEnabled: false,
         peerConnection: null,
         localStream: null,
         localSender: null,
@@ -11466,6 +11468,24 @@ void main(){
             clearTimeout(sipPhoneShellState.reconnectTimer);
             sipPhoneShellState.reconnectTimer = setTimeout(connectSIPPhoneEvents, sipPhoneBackoff(sipPhoneShellState.reconnectTries++));
         });
+    }
+
+    function closeSIPPhoneEvents() {
+        clearTimeout(sipPhoneShellState.reconnectTimer);
+        sipPhoneShellState.reconnectTries = 0;
+        if (sipPhoneShellState.eventSource) sipPhoneShellState.eventSource.close();
+        sipPhoneShellState.eventSource = null;
+    }
+
+    /* Over plain http all tabs share six connections per host, so a desktop without a switched-on account holds none.
+       A policy without the field (the desktop socket closed) says nothing about the phone. */
+    function followSIPPhoneAccount(policy) {
+        const enabled = policy && policy.sip_phone_enabled;
+        if (typeof enabled !== 'boolean' || enabled === sipPhoneShellState.accountEnabled) return;
+        sipPhoneShellState.accountEnabled = enabled;
+        if (enabled) connectSIPPhoneEvents();
+        else closeSIPPhoneEvents();
+        refreshSIPPhoneState();
     }
 
     function canonicalSIPPhoneTarget(rawTarget, domain) {
@@ -12093,10 +12113,8 @@ void main(){
         teardownSIPPhoneMedia(true);
         stopSIPPhoneTestTone();
         removeSIPPhoneCallPill();
-        clearTimeout(sipPhoneShellState.reconnectTimer);
         clearTimeout(sipPhoneShellState.refreshTimer);
-        if (sipPhoneShellState.eventSource) sipPhoneShellState.eventSource.close();
-        sipPhoneShellState.eventSource = null;
+        closeSIPPhoneEvents();
     }
 
     function initSIPPhoneShellRuntime() {
@@ -12107,8 +12125,10 @@ void main(){
             ? modules.loadAppI18nSections('sip-phone')
             : Promise.resolve();
         translations.finally(() => {
-            connectSIPPhoneEvents();
-            refreshSIPPhoneState();
+            followSIPPhoneAccount(state.bootstrap);
+            /* without an account the phone still asks once, to say that it is not set up */
+            if (!sipPhoneShellState.accountEnabled) refreshSIPPhoneState();
+            document.addEventListener('aurago:desktop-policy', event => followSIPPhoneAccount(event.detail));
         });
         if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) {
             navigator.mediaDevices.addEventListener('devicechange', refreshSIPPhoneDevices);
@@ -14085,6 +14105,8 @@ void main(){
     // mode 'home' (HomeDash only): the window shows the home list, so it can be navigated to context.dashboard_id.
     function matchesExistingAppWindow(win, appId, context, mode) {
         if (win.appId !== appId) return false;
+        // Keep a Docker editor or connected shell intact when Infra opens another container.
+        if (appId === 'docker-manager' && context?.section === 'containers') return window.DockerManagerApp?.canNavigate?.(win.id) !== false;
         if (appId === 'quick-connect') return !!(context && typeof context.device_id === 'string' && context.device_id.length > 0);
         if ((appId === 'editor' || appId === 'writer' || appId === 'sheets' || appId === 'notes' || appId === 'synth-studio' || appId === 'layerling' || appId === 'store-ziro-designer') && context && context.path != null) {
             const requestedPath = normalizeDesktopPath(context.path);
@@ -14275,6 +14297,11 @@ void main(){
             if (appId === 'quick-connect' && context && context.device_id) {
                 updateWindowContext(existing.id, { device_id: context.device_id });
                 applyQuickConnectLaunchContext(existing.id, context);
+            }
+            if (appId === 'docker-manager' && context?.section === 'containers') {
+                // The lazy renderer holds this same object until the module has loaded.
+                Object.assign(existing.context, { section: 'containers', host_id: context.host_id, container_id: context.container_id });
+                window.DockerManagerApp?.open?.(existing.id, context);
             }
             if (appId === 'homedash' && context && context.dashboard_id && !(existing.context && existing.context.dashboard_id === context.dashboard_id)) window.HomeDashApp?.open?.(existing.id, context.dashboard_id);
             if (appId === 'agent-chat' && context && typeof applyChatLaunchContext === 'function') applyChatLaunchContext(existing.id, context);

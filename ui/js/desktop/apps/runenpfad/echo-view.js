@@ -53,21 +53,8 @@
         g.fillRect(0, 0, w, h);
         g.globalCompositeOperation = 'lighter';
         const colour = biome.light.color;
-        // Narrow drifting shafts and suspended dust. Reduced motion supplies a stationary time.
-        for (let i = 0; i < 7; i++) {
-            const u = ((i * 0.163 + 1 - (cam * 0.00006) % 1 + 0.014 * Math.sin(t * 0.25 + i)) % 1.2) * w;
-            const beam = g.createLinearGradient(u, 0, u - h * 0.36, h * 0.78);
-            beam.addColorStop(0, colour);
-            beam.addColorStop(1, colour + '00');
-            g.fillStyle = beam;
-            g.globalAlpha = alpha * (0.042 + Math.sin(i * 19 + t * 0.42) * 0.018);
-            g.beginPath();
-            g.moveTo(u, 0);
-            g.lineTo(u + 10 + (i % 3) * 22, 0);
-            g.lineTo(u - h * 0.25, h * 0.78);
-            g.lineTo(u - h * 0.4, h * 0.78);
-            g.fill();
-        }
+        // The glints and GPU light share a projected origin even in portrait crops.
+        const sun = root.RunenpfadVistaLife?.draw(g, biome.id, x, y, width, t, alpha);
         for (let i = 0; i < Math.min(52, w / 20); i++) {
             const px = ((i * 137 + Math.sin(i + 0.5 * t) * 22 - cam * (0.17 + i % 4 * 0.1)) % w + w) % w;
             const py = (((i * 73 - t * (7 + i % 9)) % h + h) % h) * 0.78;
@@ -80,7 +67,7 @@
             if (!(i % 4)) g.fillRect(px + 0.5, py - 2, 1, 6);
         }
         g.restore();
-        return true;
+        return { sun };
     }
 
     // Each strip covers sixteen tiles. Mirror alternate repeats to join the same rock at both edges.

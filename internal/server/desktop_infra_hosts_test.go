@@ -187,6 +187,22 @@ func TestDesktopInfraHostProjectionUsesProxmoxEdgesDockerMappingAndInference(t *
 	if got := nodeByID(snapshot, brain.ID); got.HostID != "" {
 		t.Fatalf("a device received a host: %q", got.HostID)
 	}
+	checkDockerLink := func(node infra.Node, want bool) {
+		t.Helper()
+		for _, link := range node.AppLinks {
+			if link.App == "docker-manager" {
+				if !want || link.TargetID != "local" {
+					t.Fatalf("unexpected Docker link on %s: %+v", node.Name, link)
+				}
+				return
+			}
+		}
+		if want {
+			t.Fatalf("no Docker link on %s", node.Name)
+		}
+	}
+	checkDockerLink(nodeByID(snapshot, brain.ID), true)
+	checkDockerLink(nodeByID(snapshot, nas.ID), false)
 	if len(snapshot.SourceHosts) != 1 || snapshot.SourceHosts[0].Instance != dockerInstance ||
 		snapshot.SourceHosts[0].InferredNodeID != brain.ID || snapshot.SourceHosts[0].Version != 0 {
 		t.Fatalf("source hosts = %#v", snapshot.SourceHosts)
@@ -194,10 +210,16 @@ func TestDesktopInfraHostProjectionUsesProxmoxEdgesDockerMappingAndInference(t *
 	if _, err := store.SetSourceHost(ctx, infra.SourceHost{Kind: "docker", Instance: dockerInstance, NodeID: nas.ID}); err != nil {
 		t.Fatal(err)
 	}
-	if got := nodeByID(decorated(), container.ID); got.HostID != nas.ID || got.HostInferred {
+	snapshot = decorated()
+	checkDockerLink(nodeByID(snapshot, brain.ID), false)
+	checkDockerLink(nodeByID(snapshot, nas.ID), true)
+	if got := nodeByID(snapshot, container.ID); got.HostID != nas.ID || got.HostInferred {
 		t.Fatalf("mapped Docker guest host = %q inferred=%v; want %q", got.HostID, got.HostInferred, nas.ID)
 	}
-	written := desktopInfraApplyHosts(ctx, store, cfg, []infra.Node{container})
+	written := desktopInfraApplyHosts(ctx, store, cfg, []infra.Node{container, nas})
+	checkDockerLink(written[1], true)
+	cfg.Docker.Host = "tcp://192.0.2.55:2375"
+	checkDockerLink(nodeByID(decorated(), nas.ID), false)
 	if written[0].HostID != nas.ID || written[0].HostInferred {
 		t.Fatalf("write response host = %q inferred=%v; want %q", written[0].HostID, written[0].HostInferred, nas.ID)
 	}

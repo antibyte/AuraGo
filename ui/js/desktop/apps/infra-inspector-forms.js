@@ -36,7 +36,7 @@
     }
 
     function create(app) {
-        const { store, state, t, esc, model } = app;
+        const { store, state, t, esc, model, appLabel } = app;
         const { clone, iconId, iconLabelKey, sourceActions, sourceIdentity, validCIDR, validHTTPLink, validIP, validMAC, validVLAN, validCustomKey } = model;
         const S = app.safeId;
         const ICON_LIST = model.iconIds();
@@ -98,7 +98,6 @@
         };
 
         // ---- app links ------------------------------------------------------------------------------
-        const appLabel = appId => t(`desktop.infra_app_${String(appId).replaceAll('-', '_')}`);
         function chipsHTML(draft) {
             const available = new Set(state.appTargets.map(target => `${target.app}\x00${target.target_id}`));
             const write = canWrite();

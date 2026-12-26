@@ -132,7 +132,7 @@ func (s *Server) notifyFlowFailure(info flows.RunFinishedInfo, message string) {
 		s.sendFlowNotification(cfg, channel, title, body)
 		return
 	}
-	broadcastDesktopEvent(s, s.DesktopHub, desktop.Event{Type: "notification", Payload: payload, CreatedAt: time.Now().UTC()})
+	broadcastDesktopEvent(s, s.currentDesktopHub(), desktop.Event{Type: "notification", Payload: payload, CreatedAt: time.Now().UTC()})
 }
 
 // flowSendNotification is tools.SendNotification; tests replace it.

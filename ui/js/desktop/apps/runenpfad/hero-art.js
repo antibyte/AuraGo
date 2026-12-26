@@ -158,6 +158,7 @@
             }
         }
 
+        const keyColours = ['#ffe897', '#95eaff', '#ffc87d', '#a8fff7', '#ffbc73', '#fff2bf'];
         function frame(ctx, atlas, clip, time, x, y, sc, flip, alpha, flash, composite, tint) {
             O.scale = sc; O.height = 0; O.flip = flip; O.alpha = alpha; O.flash = flash; O.rotation = 0;
             O.composite = composite || ''; O.tint = tint || ''; O.tintAmount = 0.6;
@@ -179,12 +180,14 @@
             const flash = v.flash || 0;
             const x = typeof v.x === 'number' ? v.x : p.x;
             aura(ctx, sim, view, atlas);
+            O.rim = '';
             const bl = st.blink;
             if (bl && st.now - bl.at < BLINK_S && !view.reducedMotion) {
                 const k = (st.now - bl.at) / BLINK_S;
                 frame(ctx, atlas, 'hero-' + heroId + '-action.special_a', 0, bl.x0, bl.y0, sc, bl.dir < 0, (1 - k) * 0.85, 0, 'lighter', '#c4b5fd');
             }
             let ok;
+            O.rim = keyColours[sim.stage?.worldIndex];
             if (r.anchor === 'feet') {
                 ctx.save();
                 ctx.translate(x, p.y);
@@ -210,6 +213,7 @@
                 }
                 ctx.restore();
             }
+            O.rim = '';
             if (ok) { st.last.clip = r.clip; st.last.time = r.time; st.last.flip = r.flip; st.last.sc = sc; }
             return !!ok;
         }

@@ -122,13 +122,13 @@ var THEME_COLORS = {
     'retro-crt': '#211e1c',
     'cyberwar': '#051517',
     'lollipop': '#fff8fd',
-    'dark-sun': '#140b09',
+    'dark-sun': '#17111d',
     'ocean': '#02101f',
     'sandstorm': '#3a1517',
-    'papyrus': '#bca784',
+    'papyrus': '#2b4a8b',
     'threedee': '#070b14',
     'galaxy': '#05060d',
-    'black-matrix': '#030404',
+    'black-matrix': '#07130f',
     '8bit': '#060c33'
 };
 

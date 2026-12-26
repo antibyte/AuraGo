@@ -19,8 +19,6 @@ import (
 func TestFlowStartFailureIsRecordedOncePerStreak(t *testing.T) {
 	allowMissionMutationsForTest(t)
 	c15LoadI18n()
-	s := c16StartedServer(t, nil)
-	rec := createTestFlow(t, s, waitFlowJSON) // a draft; it is never published
 	plannerDB, err := planner.InitDB(filepath.Join(t.TempDir(), "planner.db"))
 	if err != nil {
 		t.Fatalf("planner db: %v", err)
@@ -32,7 +30,18 @@ func TestFlowStartFailureIsRecordedOncePerStreak(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(cancel)
-	s.PlannerDB, s.DesktopHub = plannerDB, hub
+	s := c16StartedServer(t, nil, func(s *Server) { s.PlannerDB, s.DesktopHub = plannerDB, hub })
+	// The check after the start sends a flows_changed of its own; the events counted below
+	// begin after it.
+	select {
+	case ev := <-events:
+		if payload, _ := ev.Payload.(map[string]interface{}); ev.Type != "flows_changed" || payload["reason"] != "checked" {
+			t.Fatalf("first desktop event = %+v, want flows_changed with reason checked", ev)
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("the check after the start did not finish")
+	}
+	rec := createTestFlow(t, s, waitFlowJSON) // a draft; it is never published
 
 	drain := func() (notifications, changed int) {
 		for {

@@ -85,8 +85,8 @@ func TestChatThemeOpticsCoversEveryChatTheme(t *testing.T) {
 
 	themeIDs := chatThemeIDsFromDefinitions(t)
 	for _, theme := range themeIDs {
-		// The Standard theme deliberately stays plain, and ThreeDee, Galaxy, Lollipop, Cyberwar, Retro CRT, 8Bit and Sandstorm fill the page with their own scene.
-		if theme == "dark" || theme == "threedee" || theme == "galaxy" || theme == "lollipop" || theme == "cyberwar" || theme == "retro-crt" || theme == "8bit" || theme == "sandstorm" {
+		// The Standard theme deliberately stays plain, and ThreeDee, Galaxy, Lollipop, Cyberwar, Retro CRT, 8Bit, Sandstorm, Papyrus, Dark Sun and Black Matrix fill the page with their own scene.
+		if theme == "dark" || theme == "threedee" || theme == "galaxy" || theme == "lollipop" || theme == "cyberwar" || theme == "retro-crt" || theme == "8bit" || theme == "sandstorm" || theme == "papyrus" || theme == "dark-sun" || theme == "black-matrix" {
 			continue
 		}
 		if !strings.Contains(recipes, "'"+theme+"': {") {
@@ -453,6 +453,29 @@ func TestThemeOpticsEngineSurvivesWithoutWebGL(t *testing.T) {
 	} {
 		if !strings.Contains(source, marker) {
 			t.Errorf("theme optics engine missing defensive marker %q", marker)
+		}
+	}
+}
+
+// TestChatThemeBrowserTestsAllowSoftwareWebGL keeps the scene tests running on
+// machines without a GPU. Chrome gives such a page no WebGL unless it is asked
+// for, the theme then shows its still picture, and the test waits in vain. That
+// never shows on a computer with a graphics card.
+func TestChatThemeBrowserTestsAllowSoftwareWebGL(t *testing.T) {
+	t.Parallel()
+
+	files, err := filepath.Glob("chat_*_browser_test.go")
+	if err != nil || len(files) == 0 {
+		t.Fatalf("no chat browser tests found: %v", err)
+	}
+	for _, file := range files {
+		data, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		source := string(data)
+		if strings.Contains(source, "launcher.New()") && strings.Contains(source, "-scene.js") && !strings.Contains(source, `"enable-unsafe-swiftshader"`) {
+			t.Errorf("%s starts Chrome without enable-unsafe-swiftshader, so its scene never starts on a runner without a GPU", file)
 		}
 	}
 }

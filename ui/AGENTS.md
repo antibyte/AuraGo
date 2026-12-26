@@ -384,8 +384,8 @@ New app-scoped prefixes must contain no `ad` substring; verify
 - WasBas `wb_host` jobs use the existing opaque iframe. The trusted parent owns credentials, CSRF, project selection and cancellation. Only return run-scoped results. Never add network access to the runner. Verify `TestWasBasHostBrowser` and all export modes.
 - Load `js/wasbas/runtime/preview.js` only in the authenticated runner. Capture the visible program surface inside the opaque iframe. Keep screenshots and simulated input on a private, per-run MessageChannel opened by the IDE. Never grant desktop capture, system input, network access or export the test driver. Check `TestWasBasPreviewBrowser` and `TestWasBasRunnerPageIsFrozen`.
 - Native WasBas exports reuse the standalone player. Keep playback controls in the bottom status disclosure, preserve the opaque iframe and measure the final text cell in `screen-view.js` for `data-wb-native` to avoid clipped columns in system WebViews. Check narrow portrait and desktop displays.
-- Only the dedicated WasBas effect editor run accepts `wb:effect-values`. Check the run ID and the 12 finite numbers before supplying them to the preview's transient `LoadData("fx")`. Keep ordinary program stores and focus unchanged. Generate the two thumbnail sheets under `img/` with the effects browser check in `scripts/AGENTS.md`.
-- WasBas loads `runtime/effects.js` for `wb_fx` only. Keep both 2D paths in draw order under Camera and SetAlpha. The WebGL2 instance stream flushes at camera and batch boundaries. Render 3D instances inside the scene with depth tests before bloom. Remove them after each RenderWorld, release them on ClearWorld or teardown and keep Canvas2D independent of Three. Verify with `node scripts/wasbas/test-effects-browser.mjs`.
+- Only the dedicated WasBas effect editor run accepts `wb:effect-values`. Check the run ID and one to eight complete layers of 12 finite numbers each before supplying them to the preview's transient `LoadData("fx")`. Keep ordinary program stores and focus unchanged. Generate the three thumbnail sheets under `img/` with the effects browser check in `scripts/AGENTS.md`.
+- WasBas loads `runtime/effects.js` and browser-only `runtime/distortions.js` for `wb_fx` only. Keep both 2D paths in draw order under Camera and SetAlpha. The WebGL2 instance stream flushes at camera and batch boundaries. Flush both streams before sampling an immutable clipped region for each distortion. Keep flat colour unchanged, including at the lens edge, on both devices. Render 3D instances inside the scene with depth tests before bloom. Remove them after each RenderWorld, release them on ClearWorld or teardown and keep Canvas2D independent of Three. Verify with `node scripts/wasbas/test-effects-browser.mjs`.
 - WasBas `DrawSpriteQuad` maps a sheet frame to two triangles along the top-left to bottom-right diagonal, including mirrored winding and camera transforms. Preserve this mapping in the Canvas2D affine and clipped draws and the WebGL2 batch. Keep it aligned with `internal/wasbas/prelude/sprites.bas` collision tests. Check `TestWasBasGfxDevicesBrowser`.
 - WasBas model playback advances once per `RenderWorld`. Keep each copied model's skeleton and mixer independent. Bind named clips case-insensitively, hold completed one-shots and preserve numeric `Animate` speed changes. Verify `node scripts/wasbas/test-g3d-unit.mjs` and the offline player in `TestWasBasLibraryBrowser`.
 - WasBas WebGL2 keeps the picture in a persistent back buffer across `Flip`. Initialize only the default canvas before presenting. Verify `TestWasBasWebGLPresentBrowser` with an animation frame between drawing and presentation, including a 3D layer after its overlay disappears.
@@ -1439,28 +1439,44 @@ New app-scoped prefixes must contain no `ad` substring; verify
   picture with the same code; without `DecompressionStream` or after a failed load the page keeps its painted sky. Look at
   single steps through `AuraGoBit.debug({clock, cam, chat, tool, visit, seconds})`. Texts are `chat.bit_*`. It has no
   theme-optics recipe. Keep styles scoped to `[data-theme="8bit"]`.
-- Dark Sun is an eclipse scene. `body` paints the violet-black sky, star specks
-  and the horizon glow; `body::before` carries the static eclipse and lava
-  horizon SVG (the no-JS, reduced-motion and narrow-screen baseline) and fades
-  out while the engine is live. `js/chat/dark-sun-shader.js` is the whole
-  engine: `#dark-sun-sky` (WebGL, at most 1280x720: stars, breathing corona,
-  prominence loops, the black disc, a travelling diamond-ring glint, the
-  eruption plume and light wave) and `#dark-sun-scene` (2D layered volcanic
-  ridges with a cinder-cone landmark, a basalt plain with cached glowing
-  fissures and the 2D eclipse fallback) sit
-  behind the chat; `#dark-sun-overlay` (2D, screen blend) carries embers that
-  rise from the cracks, sparks when an ember meets a bubble, pointer heat and
-  the light wave over the chat. Pools: 160 embers, 240 sparks; a single RAF
-  loop; canvas bounds never transition. Every 20–35 s a 5 s eruption triples
-  the ember spawn, launches the wave after one second and publishes
-  `html[data-darksun="calm"|"flare"]` plus `--darksun-flash` on
-  `.app-header`/`.app-footer`; `css/chat-themes.css` reacts and `stop()`
-  clears both. Bubble tails keep the anchored `::before` contract. Gates:
-  theme, hidden tab, reduced motion and `innerWidth >= 768`. The DOM ember
-  layer (`dark-sun-embers.js`) is retired; `theme-effects.js` loads only the
-  engine. Contracts: `TestDarkSunEclipseBrowserSmoke`
-  (`AURAGO_RUN_BROWSER_SMOKE=1`, `AURAGO_DARKSUN_BENCHMARK=1` for 120
-  native-RAF frames at 1920x1080) and `TestChatFrontend_DarkSunSceneStaysPolished`.
+- Dark Sun is an observatory on the shore of a lava sea under a sun that never comes out. `js/chat/dark-sun-scene.js`
+  (`AuraGoDarkSun`) owns start and stop, the framing, chat reactions, quiet guests, sound events and the quality ladder;
+  `dark-sun-sky.js` (`AuraDarkSunSky`) the hours, corona, clouds, aurora and comet; `dark-sun-sphere.js` (`AuraDarkSunSphere`) the
+  bronze armillary sphere, built in the browser; `dark-sun-world.js` (`AuraDarkSunWorld`) coast, lava sea, falls, fires, smoke, ravens,
+  embers and the mirror; `dark-sun-interface.js` configures `rail-interface.js`. `galaxy-post.js` is shared. Load order:
+  `theme-effects.js`. Art: `img/dark-sun/`, built by `../assets/chat-dark-sun/`.
+- The coast is a rendered picture on three plates, but its light is live: every source (sky, sun, lava, sphere, each bowl) is a grey
+  channel of its own and the shader adds them up in the colours of the hour. Never tint a plate; change the colour of a light in `hour()`.
+- Dark Sun reactions: a sent message draws a ray of the corona into the lens and rouses the ravens, busy turns the rings and wakes the
+  glass core, every started tool sends an ember that lights a bowl, a failed tool blows one out, the answer flashes the diamond ring
+  and lines the rings up, an error makes the sun erupt with a red sky, wind and ash. Red sky and ash always mean a failure. A comet,
+  ravens and lava bubbles come only in quiet times.
+- The sun stays eclipsed at every hour; height and colour follow the local clock, stars and aurora belong to the night. On upright
+  screens the sphere fills the picture, the sun stands behind its rings and the greeting card moves down.
+- Thin bronze edges flicker when bright reflections get only one pixel wide: the material darkens grazing angles and limits the
+  outgoing light. Keep both when changing the metal; more antialiasing does not help.
+- Reduced motion paints one composed picture without a frame loop and renews it with the hour. Without WebGL2, after a failed load or
+  while the graphics context is lost, `--umbra-poster` shows `img/dark-sun/poster-{day,night}-{wide,tall}.webp`. Texts are
+  `chat.umbra_*`. No shared optics recipe. Keep styles scoped to `[data-theme="dark-sun"]`. Contracts:
+  `TestChatFrontend_DarkSunObservatoryChrome`, `TestDarkSunPictures`.
+- Black Matrix is a rainy city written in code that becomes real for moments. Keep it flat: drawn houses, no meshes.
+  `js/chat/black-matrix-code.js` (`AuraMatrixCode`) draws the sheet of signs and turns words into sign numbers; `black-matrix-world.js`
+  (`AuraMatrixWorld`) is the WebGL2 painter (colour and light of the city, falling code, wet street, light veil);
+  `black-matrix-scene.js` (`AuraGoBlackMatrix`) owns start and stop, the geometry, windows, chat reactions, passers-by, sound events and
+  the quality ladder; `black-matrix-interface.js` configures `rail-interface.js`. Load order: `theme-effects.js`. Art:
+  `img/black-matrix/`, built by `../assets/chat-black-matrix/`.
+- The city is always painted in full. The code samples it cell by cell, so every sign takes brightness and hue from the picture behind it.
+  Up to nine round openings (`HOLES`) show the real picture: the answer, the gopher, the pointer, three neon signs, three passers-by.
+- Every window has a number in the light map and its own power. `world.json` names its place and size; light on walls and
+  street follows from the powers. Never paint light into a picture.
+- Black Matrix reactions: a sent message climbs as glowing letters into the code, busy makes the rain fall faster and sends a train over
+  the viaduct, every started tool lights the neon sign of its trade (`TRADES`), a failed one blows its fuse, the answer opens the
+  code from the gopher over the whole city, an error cuts the power until the lights return block by block. Darkness and
+  red always mean a failure. Cat, walkers, scooter, paper boat, drone, airship, pigeons and thunderstorm come only in quiet times.
+- The light and the share of lit windows follow the local clock. Green belongs to the code, amber to windows and lamps.
+- Reduced motion paints one composed picture without a frame loop. Without WebGL2, after a failed load or while the graphics
+  context is lost, `--matrix-poster` shows `img/black-matrix/poster.webp`. Texts are `chat.matrix_*`. No shared optics recipe. Keep
+  styles scoped to `[data-theme="black-matrix"]`. Contracts: `TestChatFrontend_BlackMatrixChrome`, `TestBlackMatrixPictures`.
 - Sandstorm is a painted, strictly flat voyage: dune layers glide past and the gopher steers a sand ship. Keep it 2D.
   `js/chat/sandstorm-world.js` (`AuraSandWorld`) is the WebGL2 painter (sky, dunes, storm wall, ship, figures, dust, light
   of the hour); `sandstorm-scene.js` (`AuraGoSandstorm`) owns start and stop, the ship, chat reactions, visitors, sound
@@ -1477,6 +1493,23 @@ New app-scoped prefixes must contain no `ad` substring; verify
   load or while the graphics context is lost, `--sand-poster` shows `img/sandstorm/poster.webp`. The theme takes no shared
   optics recipe. Keep styles scoped to `[data-theme="sandstorm"]`. Contracts: `TestChatFrontend_SandstormVoyageChrome`,
   `TestSandstormPictures`.
+- Papyrus is an ancient Egyptian painting that comes alive on its sheet. Keep it flat: profiles, outlines, mineral colours.
+  `js/chat/papyrus-script.js` (`AuraPapyrusScript`) turns words into hieroglyphs and writes them stroke by stroke;
+  `papyrus-world.js` (`AuraPapyrusWorld`) is the WebGL2 painter (sheet, sky, river, sprites, gold, ink, light of the hour);
+  `papyrus-scene.js` (`AuraGoPapyrus`) owns start and stop, the figures, chat reactions, visitors, sound events and the quality
+  ladder; `papyrus-interface.js` configures `rail-interface.js`. Load order: `theme-effects.js`. Art: `img/papyrus/`,
+  built by `../assets/chat-papyrus/`.
+- Papyrus reactions: a sent message leaves with an ibis and the scribe starts to write, every started tool brings a bearer,
+  every tool that finished well leaves an offering, a failed tool drops its pot, an error spills the ink pot, the answer is
+  sealed. Ink blots always mean a failure. Where the sides are too narrow for columns, a paler register runs below the sky
+  behind the conversation, so the writing is seen at every width. The words of the chat only appear as painted signs; never log or send them.
+- The sun barque follows the local clock; from 20:06 to 5:30 the goddess Nut bends over the land. Her back is made longer by
+  whole stars, never by stretching the picture. Gold, wear and ink belong into the shader, not into the sheets.
+- Papyrus uses dark ink on paper panels and menus. Scope the lapis header's light ink to `.radial-trigger` so
+  `.radial-menu` resolves its label colours against paper. Reduced motion, missing WebGL2, failed loads and context loss
+  behave as in Sandstorm, with `--papy-poster` and `img/papyrus/poster.webp`. No shared optics recipe.
+  Keep styles scoped to `[data-theme="papyrus"]`.
+  Contracts: `TestChatFrontend_LivingPapyrusChrome`, `TestPapyrusPictures`.
 - Galaxy is a research ship at the event horizon of a black hole. `js/chat/galaxy-scene.js` owns start and stop, the
   slow camera, chat reactions, sound events and the quality levels; `galaxy-hole.js` the bent light, gas disk and sky;
   `galaxy-ship.js` ship, probe, plumes and lamps; `galaxy-post.js` bloom, waves, the darkened chat lane and the final
@@ -1505,9 +1538,9 @@ New app-scoped prefixes must contain no `ad` substring; verify
   rail. Static contract: `TestChatFrontend_GalaxyFrameStaysSymmetric`.
   Keep its styles scoped to `[data-theme="galaxy"]` in `css/chat-themes.css`.
   The logic lives in `js/chat/rail-interface.js` (`AuraGoRailInterface`), a factory
-  shared with Lollipop, Cyberwar, Retro CRT, 8bit and Sandstorm; `galaxy-interface.js`, `lollipop-interface.js`,
-  `cyberwar-interface.js`, `crt-interface.js`, `8bit-interface.js` and `sandstorm-interface.js` only configure it and load
-  after it. A theme that uses it must be named in `isDesktopView()` (`js/chat/main/i18n-ui-chrome.js`), otherwise the
+  shared with Lollipop, Cyberwar, Retro CRT, 8bit, Sandstorm, Papyrus, Dark Sun and Black Matrix; `galaxy-interface.js`, `lollipop-interface.js`,
+  `cyberwar-interface.js`, `crt-interface.js`, `8bit-interface.js`, `sandstorm-interface.js`, `papyrus-interface.js`,
+  `dark-sun-interface.js` and `black-matrix-interface.js` only configure it and load after it. A theme that uses it must be named in `isDesktopView()` (`js/chat/main/i18n-ui-chrome.js`), otherwise the
   composer's Tools button does nothing on wide windows. It builds class names from the theme prefix, shares the
   `chat.galaxy_*` generic labels and lazily relocates the real composer/drawer controls;
   comment anchors restore the exact original order on theme exit. Do not clone
@@ -1653,7 +1686,10 @@ New app-scoped prefixes must contain no `ad` substring; verify
 - Shared browser libraries are built from `package-lock.json` by
   `scripts/build-browser-vendor.js`. Its read-only `--check` verifies all outputs;
   the manifest records versions and SHA-256 hashes. PDF.js and noVNC load as
-  awaited ES modules before their Desktop app scripts.
+  awaited ES modules before their Desktop app scripts. `mermaid.min.js` registers
+  the math plugin itself, so chat, Desktop and Notes need no extra call;
+  `mermaid-math.min.js` loads only for a diagram with `$$…$$`, which
+  `TestBrowserVendorESModules` checks.
 
 ## Verification
 
@@ -1721,6 +1757,14 @@ New app-scoped prefixes must contain no `ad` substring; verify
   a single expiring browser context across all five cases.
   Mode completion and reduced-motion result delays use that simulation clock;
   keep their state and timing assertions independent of software-GL throughput.
+  The test browser draws on the CPU everywhere (`disable-gpu`) and needs up to 40 seconds for a full frame.
+  So the shared fixture appends `testdata/aura-drift-software-gl.js`: the 3D canvas gets a quarter of its
+  resolution and the page a slow frame clock. Tiers, passes, draw calls and triangles stay. Where a test
+  needs a new picture, wait with `auraDriftFrames`, not with a fixed pause, and let `fastForward` draw only
+  the pictures the test looks at.
+- GitHub runners have no GPU. Browser tests of chat scenes start Chrome with `enable-unsafe-swiftshader`, otherwise the theme shows its
+  still picture and the test waits in vain (`TestChatThemeBrowserTestsAllowSoftwareWebGL`). Rest the scene through its `debug()` while
+  checking hover or layout. Before a push run a new scene test once with `use-angle=swiftshader`.
 - Full UI: `go test -count=1 ./ui/...`.
 - Generated bundles: `npm run build:ui -- --check`.
 - UI delivery regressions: `npm run test:ui-regressions`.
@@ -1731,6 +1775,15 @@ New app-scoped prefixes must contain no `ad` substring; verify
 - Sandstorm picker, painting, chat reactions, hours, tools menu, layout, context loss, disposal and failure modes:
   `$env:AURAGO_RUN_BROWSER_SMOKE='1'; go test -count=1 ./ui -run SandstormBrowserSmoke`.
   Steps are advanced through `AuraGoSandstorm.debug()`. `AURAGO_BROWSER_ARTIFACT_DIR` saves screenshots.
+- Papyrus picker, painting, writing, chat reactions, hours, tools menu, radial menu contrast, layout, context loss, disposal and failure modes:
+  `$env:AURAGO_RUN_BROWSER_SMOKE='1'; go test -count=1 ./ui -run PapyrusBrowserSmoke`.
+  Steps are advanced through `AuraGoPapyrus.debug()`. `AURAGO_BROWSER_ARTIFACT_DIR` saves screenshots.
+- Dark Sun picker, scene, chat reactions, hours, tools menu, layout, context loss, disposal and failure modes:
+  `$env:AURAGO_RUN_BROWSER_SMOKE='1'; go test -count=1 ./ui -run DarkSunBrowserSmoke`.
+  Steps are advanced through `AuraGoDarkSun.debug()`. `AURAGO_BROWSER_ARTIFACT_DIR` saves screenshots.
+- Black Matrix picker, scene, chat reactions, hours, tools menu, radial menu contrast, layout, context loss, disposal and failure modes:
+  `$env:AURAGO_RUN_BROWSER_SMOKE='1'; go test -count=1 ./ui -run BlackMatrixBrowserSmoke`.
+  Steps are advanced through `AuraGoBlackMatrix.debug()`. `AURAGO_BROWSER_ARTIFACT_DIR` saves screenshots.
 - Galaxy picker, real rendering, responsive controls, drawers, dialogs,
   disposal and failure modes:
   `$env:AURAGO_RUN_BROWSER_SMOKE='1'; go test -count=1 ./ui -run GalaxyBrowserSmoke`.

@@ -110,6 +110,7 @@ type BootstrapPayload struct {
 	USBBrowserEnabled        bool              `json:"usb_browser_enabled"`
 	SerialHostEnabled        bool              `json:"serial_host_enabled"`
 	RetroNetEnabled          bool              `json:"retronet_enabled"`
+	SIPPhoneEnabled          bool              `json:"sip_phone_enabled"`
 	RemoteMaxSessionMinutes  int               `json:"remote_max_session_minutes"`
 	RemoteIdleTimeoutMinutes int               `json:"remote_idle_timeout_minutes"`
 	Workspace                WorkspaceInfo     `json:"workspace"`

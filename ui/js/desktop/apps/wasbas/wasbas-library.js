@@ -170,11 +170,12 @@
                 state.current === current && getEditor()?.getPath() === current && canInsertAsset();
             if (!IDE.openEffects) await import('/js/desktop/apps/wasbas/wasbas-effects.js');
             if (!active() || effects) return;
-            effects = IDE.openEffects({ root, api, t, esc, onClose: () => { effects = null; },
-                insert(source) {
+            effects = IDE.openEffects({ root, api, t, esc, readStore, writeStore, onClose: () => { effects = null; },
+                getSource: () => active() ? getEditor().getText() : '',
+                insert(source, declaration) {
                     if (!active()) return;
                     layout.editor();
-                    getEditor().insertLines(source);
+                    getEditor().insertLines(source, declaration);
                 }
             });
         }

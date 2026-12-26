@@ -103,7 +103,7 @@ func TestDesktopSheetsDisposePendingFormulaProgressBrowser(t *testing.T) {
 func seedSheetsLockedWorkbook(t *testing.T, files map[string][]byte, versions map[string]int) {
 	t.Helper()
 	workbook := office.EditorWorkbook{
-		ID: "native", Name: "Native", AppVersion: "1.0.4", Locale: "enUS",
+		ID: "native", Name: "Native", AppVersion: "1.0.4", Locale: "en-US",
 		SheetOrder: []string{"s1"},
 		Sheets: map[string]*office.EditorSheet{"s1": {
 			ID: "s1", Name: "Data", RowCount: 100, ColumnCount: 10,
@@ -256,6 +256,9 @@ export const locales={...current,'en-US':english};`)
 					doc.Limitations = append(doc.Limitations, "conditions_preserved")
 				}
 			}
+			// An answer cached before Univer 1.7 still carries the old locale id, which the
+			// engine rejects; the app has to replace it before createWorkbook.
+			doc.Workbook.Locale = "enUS"
 			json.NewEncoder(w).Encode(struct {
 				office.WorkbookEditorDocument
 				SourceData []byte `json:"source_data"`
@@ -542,7 +545,7 @@ func testSheetsAppInteractions(t *testing.T, page *rod.Page) {
   s.getRange('M30').activate();await wait();s.getRange('N30').activate();await wait();selectionOff.dispose();
   check(app.state.dataRevision===revisionBefore,'Selection bumped data revision '+revisionBefore+' -> '+app.state.dataRevision+' '+JSON.stringify(selectionEvents));
   check(app.state.charts.computed===computedBefore,'Selection changes recomputed chart data '+computedBefore+' -> '+app.state.charts.computed);
-  s.getRange('B5').setValue(99);await wait();check(app.state.charts.computed>computedBefore,'Cell edit did not recompute chart data');
+  s.getRange('B5').setValue(99);for(let i=0;i<100&&app.state.charts.computed<=computedBefore;i++)await wait();check(app.state.charts.computed>computedBefore,'Cell edit did not recompute chart data');
   app.state.charts.select(app.state.aux.charts[0].id);await app.act('chart');
   root.querySelector('[data-field="chartRange"]').value='';root.querySelector('[data-panel-action="updateChart"]').click();await wait();
   check(app.state.aux.charts[0].range!=='','Empty chart range was accepted');app.state.notice('');await app.act('closeRight');

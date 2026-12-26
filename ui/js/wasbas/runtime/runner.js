@@ -80,13 +80,13 @@
   }
 
   const validSeq = (n) => Number.isInteger(n) && n >= 1 && n <= SEQ_MAX;
-  // Clean IDE messages. Only a fixed numeric vector can reach the effect preview.
+  // Only 1..8 complete numeric layers can reach the dedicated effect preview.
   function checkRunnerMessage(msg) {
     if (!isPlainObject(msg) || typeof msg.type !== 'string') return null;
     if (typeof msg.runId !== 'string' || msg.runId.length === 0 || msg.runId.length > RUN_ID_MAX) return null;
     const fx = msg.effectValues;
     if (msg.type === 'wb:effect-values' || (msg.type === 'wb:run' && fx !== undefined)) {
-      if (!Array.isArray(fx) || fx.length !== 12 || ![...fx].every(n => Number.isFinite(n) && Math.abs(n) <= 2147483648)) return null;
+      if (!Array.isArray(fx) || !fx.length || fx.length > 96 || fx.length % 12 || ![...fx].every(n => Number.isFinite(n) && Math.abs(n) <= 2147483648)) return null;
       if (msg.type === 'wb:effect-values') return { type: msg.type, runId: msg.runId, effectValues: fx.slice() };
     }
     if (msg.type === 'wb:download-result') return WasBasForms.downloadResultMessage(msg);

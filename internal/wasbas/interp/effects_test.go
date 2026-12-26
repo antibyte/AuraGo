@@ -35,6 +35,21 @@ Effect3D "reactor", 1, 2, 3, 0.5, 0, -1, 0
 	}
 }
 
+func TestDistortionStamps(t *testing.T) {
+	src := `Effect2D "Swirl", 12, 16, 50, 0.25, &HFF6432, 1.5, 2, -15, 0.6
+Effect2D EffectName2D(37), 12, 16, 50, 0.5, -1, 1.5, 1, 345, 0.6
+Effect2D "blur", 12, 16, 50, 0, -1, 0
+Effect2D "slices", 12, 16, 50, 0, -1, 1, 1, 0, 0
+`
+	for i, r := range mediaRuns(t, src, Options{}) {
+		want := []any{int64(0), int64(34), 12.0, 16.0, 0.0, 50.0, 1.5, 345.0, 0.5, int64(0), 0.6}
+		if r.Stop != StopDone || r.Log.Counts["wb_fx.stamp"] != 2 || len(r.Log.Last) != 2 ||
+			!reflect.DeepEqual(r.Log.Last[0].Args, want) || !reflect.DeepEqual(r.Log.Last[1].Args, want) {
+			t.Errorf("run %d: error %+v, stamps %+v", i, r.Error, r.Log.Last)
+		}
+	}
+}
+
 func TestEffectQueueLimit(t *testing.T) {
 	src := `Dim cam As Integer = CreateCamera(60)
 Try

@@ -195,7 +195,26 @@ void main() {
         };
     }
 
+    // failIfMajorPerformanceCaveat alone is not enough: without a graphics card
+    // Chrome still returns a SwiftShader context. Ask a spare canvas for the
+    // renderer name, because the real one must stay free for the 2D stage.
+    let softwareGL;
+    function softwareRenderer() {
+        if (softwareGL !== undefined) return softwareGL;
+        const probe = document.createElement('canvas');
+        probe.width = probe.height = 1;
+        const gl = probe.getContext('webgl2');
+        if (!gl) return (softwareGL = false);
+        const info = gl.getExtension('WEBGL_debug_renderer_info');
+        const name = (info && gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) || gl.getParameter(gl.RENDERER);
+        softwareGL = /swiftshader|llvmpipe|lavapipe|softpipe|software|basic render/i.test(name);
+        const lose = gl.getExtension('WEBGL_lose_context');
+        if (lose) lose.loseContext();
+        return softwareGL;
+    }
+
     function createKit(canvas, allowSoftware) {
+        if (!allowSoftware && softwareRenderer()) return null;
         const gl = canvas.getContext('webgl2', {
             alpha: false, antialias: false, depth: false, stencil: false,
             powerPreference: 'high-performance',

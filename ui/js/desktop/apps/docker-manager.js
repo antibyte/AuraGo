@@ -16,7 +16,12 @@
     const instances = new Map(), warned = new Set();
     // The sections in which the stack pane can show (it is covered in the others, as before for Containers).
     const PANE_SECTIONS = ['overview', 'map', 'stacks'];
-    function dispose(id) { instances.get(id)?.(); instances.delete(id); }
+    function dispose(id) { instances.get(id)?.dispose(); instances.delete(id); }
+    function containerTarget(ctx) {
+        if (ctx?.section !== 'containers' || ctx.host_id !== 'local') return null;
+        const id = ctx.container_id ?? '';
+        return typeof id === 'string' && (!id || /^[a-f0-9]{64}$/.test(id)) ? { id } : null;
+    }
     // The containers whose stats the window asks for: the load cells on screen and the ones a section wants, at most 50 per host.
     function mergeLoads(...lists) {
         const out = {};
@@ -47,6 +52,8 @@
         const views = Views.create({ t, esc, model, stackModel: sm, charts, groups: Groups, lang, uid, insight });
         const shell = Shell.create({ t, dt, esc, views, model, stackModel: sm, uid });
         const prefs = shell.loadPrefs();
+        let pendingTarget = containerTarget(ctx);
+        if (pendingTarget) Object.assign(prefs, { section: 'containers', scope: 'local', filter: 'all' });
         const lifetime = new AbortController(), signal = lifetime.signal;
         const store = Store.create({ api: ctx.api, readonly: !!ctx.readonly, scope: prefs.scope, section: prefs.section });
         const state = store.state;
@@ -508,6 +515,40 @@
             Groups.reveal(ui.grp, isNarrowed(), ui.layout, key);
             store.openDetail(row, tab);
         }
+        // A launch can precede both visibility and the first host list. Join the store's
+        // in-flight list read and never resolve a container from cached or partial IDs.
+        async function followTarget() {
+            const target = pendingTarget;
+            if (!target || target.started || disposed || !state.visible) return;
+            if (state.disabled || state.hostsFailed) { pendingTarget = null; return; }
+            if (!state.hostsLoaded) return;
+            target.started = true;
+            if (!state.hosts.some(host => host.id === 'local')) {
+                pendingTarget = null;
+                toast(t('error_host_not_found'), 'error');
+                return;
+            }
+            palette.close();
+            ops.setOpen(false);
+            store.closeDetail();
+            setQuery('');
+            setFilter('all');
+            await pickHost('local');
+            if (disposed || pendingTarget !== target || state.scope !== 'local') return;
+            setSection('containers');
+            const loaded = await store.loadContainers('local');
+            if (disposed || pendingTarget !== target) return;
+            pendingTarget = null;
+            if (!loaded || !target.id || state.scope !== 'local' || ui.section !== 'containers') return;
+            const key = 'local/' + target.id;
+            if (!findRow(key)) { toast(t('error_container_not_found'), 'error'); return; }
+            // The previous paint may still describe a different section, host or filter.
+            ui.layout = Groups.layout(snapshot());
+            const at = Groups.locate(ui.layout, key);
+            if (at) ui.collapsed.delete(at.section);
+            ui.activeKey = ui.pendingFocus = key;
+            openDetail(key, 'overview', true);
+        }
         // Where the focus goes when the drawer closes: the row it was opened from; when that row is not on the page (its group is closed,
         // or it sits behind "show more") its group row or the show-more control; else the search box.
         function closeTarget(key) {
@@ -902,7 +943,14 @@
 
         // ---- start -----------------------------------------------------------------------------------------------
 
-        const unsubscribe = store.subscribe(schedulePaint);
+        const unsubscribe = store.subscribe(() => {
+            schedulePaint();
+            if (pendingTarget) void followTarget();
+        });
+        // A new launch or a manual choice supersedes a slow lookup.
+        for (const type of ['pointerdown', 'keydown', 'input']) {
+            root.addEventListener(type, () => { pendingTarget = null; }, { capture: true, signal });
+        }
         // Stats go straight to the cells of their container, host stats to the gauges: no snapshot, no table repaint.
         const unsubscribeStats = store.onStats((host, id) => {
             dirtyLoads.add(host + '/' + id);
@@ -945,7 +993,7 @@
         paint();
         store.attach({ root, win: host.closest('.vd-window') });
 
-        instances.set(id, () => {
+        function disposeWindow() {
             if (disposed) return;
             disposed = true;
             lifetime.abort();
@@ -972,8 +1020,21 @@
             store.dispose();
             ctx.setWindowMenus?.(id, []);
             root.replaceChildren();
+        }
+        instances.set(id, {
+            dispose: disposeWindow,
+            canNavigate: () => !newStack.isOpen() && !workbench.anyDirty() && !dialogs.isOpen()
+                && !root.querySelector('[data-tp-status][data-phase="connected"], [data-tp-status][data-phase="connecting"]'),
+            open(context) {
+                pendingTarget = containerTarget(context);
+                void followTarget();
+            }
         });
     }
 
-    window.DockerManagerApp = { render, dispose };
+    window.DockerManagerApp = {
+        render, dispose,
+        canNavigate: id => instances.get(id)?.canNavigate() !== false,
+        open: (id, context) => instances.get(id)?.open(context)
+    };
 })();

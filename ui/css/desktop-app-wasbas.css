@@ -301,7 +301,7 @@
 @container (max-width: 930px) {
     .wb-tabs-row [data-wb="insert-effect"] span { display: none; }
 }
-.wb-fx { width: min(1120px, 96vw); max-width: 96vw; height: min(650px, 94dvh); max-height: 94dvh; }
+.wb-fx { width: min(1190px, 96vw); max-width: 96vw; height: min(770px, 94dvh); max-height: 94dvh; }
 .wb-fx[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; overflow: hidden; }
 .wb-fx header, .wb-fx footer, .wb-fx-bar, .wb-fx-info { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .wb-fx header, .wb-fx footer { padding: 12px 16px; background: var(--wb-surface); }
@@ -310,6 +310,9 @@
 .wb-fx header .wb-views { flex: none; }
 .wb-fx header .wb-fx-pick { flex: 1 1 0; max-width: 260px; }
 .wb-fx .wb-views .wb-btn { min-height: 28px; min-width: 46px; justify-content: center; }
+.wb-fx .wb-views [data-action="distort"] span { display: inline; }
+.wb-fx [data-action="distort"] svg { width: 18px; height: 18px; }
+.wb-fx select.wb-select { appearance: auto; cursor: pointer; }
 .wb-fx :is([data-action="reset"], [data-action="close"]) { width: 32px; justify-content: center; padding: 0; font-size: 20px; font-weight: 400; }
 .wb-fx-work { display: grid; min-height: 0; min-width: 0; grid-template-columns: 196px minmax(0, 1fr) 302px; }
 .wb-fx aside, .wb-fx-controls { min-height: 0; min-width: 0; background: var(--vd-mat-side, var(--vd-theme-panel-bg)); }
@@ -323,9 +326,12 @@
 .wb-fx button[aria-pressed="true"] { border-color: color-mix(in srgb, var(--vd-accent) 70%, transparent); background: color-mix(in srgb, var(--vd-accent) 16%, transparent); }
 .wb-fx-list span { width: 48px; height: 36px; overflow: hidden; border-radius: var(--ds-radius-sm); flex: none; }
 .wb-fx-list img { display: block; width: 500%; max-width: none; height: 600%; }
+.wb-fx-list[data-mode="distort"] img { height: 400%; }
+.wb-fx-list button[hidden], .wb-fx[data-lens="true"] .wb-fx-controls .wb-fx-bar :is(label, input) { display: none; }
+.wb-fx[data-lens="true"] .wb-fx-controls .wb-fx-bar::before { content: attr(data-label); font-weight: 600; }
 .wb-fx .wb-fx-pick { display: none; }
 .wb-fx-view, .wb-fx-controls { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; min-width: 0; }
-.wb-fx-view { grid-template-rows: auto minmax(0, 1fr) auto; padding: 0 16px; }
+.wb-fx-view { grid-template-rows: auto minmax(0, 1fr) auto auto; padding: 0 16px; }
 .wb-fx-bar { min-height: 50px; }
 .wb-fx-bar strong { font: 600 15px var(--wb-mono); }
 .wb-fx-bar label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
@@ -338,6 +344,17 @@
 .wb-fx-host, .wb-fx-host iframe { display: block; height: 100%; width: 100%; min-height: 0; min-width: 0; border: 0; pointer-events: none; }
 .wb-fx-canvas [role="status"] { z-index: 1; padding: 12px; background: var(--wb-surface); overflow-wrap: anywhere; }
 .wb-fx-info { padding-block: 10px; justify-content: space-between; font: 12px var(--wb-mono); color: var(--vd-theme-muted); }
+.wb-fx-mixer { grid-row: 4; min-width: 0; border-top: 1px solid var(--wb-line); padding-block: 9px; }
+.wb-fx-tools, .wb-fx-track { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.wb-fx-tools small { color: var(--vd-theme-muted); font: 12px var(--wb-mono); }
+.wb-fx-tools .wb-btn { justify-content: center; min-width: 32px; padding-inline: 8px; }
+.wb-fx-tools .wb-btn:not([data-action="save"]) { font-size: 17px; }
+.wb-fx-tools [data-action="add"] { background: var(--vd-accent); color: var(--vd-accent-contrast, var(--vd-text)); }
+.wb-fx-track { margin: 7px 0; overflow-x: auto; scrollbar-width: thin; padding: 2px; }
+.wb-fx-track .wb-btn { font: 12px var(--wb-mono); min-height: 32px; }
+.wb-fx-save .wb-select { min-width: 0; flex: 1 1 0; width: 0; }
+.wb-fx-save .wb-btn { font-size: 12px; }
+.wb-fx-mixer .wb-fx-message { font-size: 12px; line-height: 1.4; margin-top: 5px; }
 .wb-fx-controls { border-inline-start: 1px solid var(--wb-line); }
 .wb-fx-controls .wb-fx-bar { margin-inline: 14px; }
 .wb-fx-sliders { padding: 0 14px 10px; }
@@ -351,14 +368,20 @@
 .wb-fx footer p { font-size: 12px; margin-top: 4px; }
 .wb-fx footer button { min-height: 38px; padding-inline: 18px; }
 @media (max-width: 940px) {
+    .wb-fx header h2 { display: none; }
     .wb-fx aside { display: none; }
     .wb-fx .wb-fx-pick { display: block; min-width: 0; }
     .wb-fx-work { grid-template-columns: minmax(0, 1fr) 282px; }
 }
 @media (max-width: 690px) {
     .wb-fx header, .wb-fx footer { padding: 8px 10px; gap: 6px; }
+    .wb-fx .wb-views [data-action="distort"] span { display: none; }
+    .wb-fx .wb-views .wb-btn { min-width: 38px; padding-inline: 5px; }
     .wb-fx header h2, .wb-fx header .wb-fill, .wb-fx-info { display: none; }
-    .wb-fx-work { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 44fr) minmax(0, 56fr); }
+    .wb-fx-work { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 57fr) minmax(0, 43fr); }
+    .wb-fx-mixer { padding-block: 4px; }
+    .wb-fx-track { margin: 2px 0; }
+    .wb-fx-mixer .wb-fx-message { font-size: 11px; }
     .wb-fx-view { padding-inline: 8px; }
     .wb-fx-controls { border: 0; }
     .wb-fx-bar { min-height: 38px; }
@@ -366,13 +389,18 @@
     .wb-fx footer :is(code, p) { font-size: 11px; }
     .wb-fx footer button { justify-content: center; min-height: 32px; }
 }
-@media (max-height: 480px) {
+@media (max-height: 650px) {
+    .wb-fx footer p, .wb-fx .wb-fx-info { display: none; }
+    .wb-fx-mixer { max-height: 26dvh; overflow-y: auto; }
+}
+@media (max-height: 480px) and (min-width: 560px) {
     .wb-fx header, .wb-fx footer { padding-block: 4px; }
     .wb-fx .wb-fx-info, .wb-fx footer p { display: none; }
     .wb-fx-work { grid-template-columns: minmax(0, 1fr) minmax(225px, 42%); grid-template-rows: minmax(0, 1fr); }
     .wb-fx .wb-fx-pick { display: block; min-width: 0; }
     .wb-fx aside { display: none; }
     .wb-fx-bar { min-height: 34px; }
+    .wb-fx-mixer { max-height: 30dvh; padding-block: 4px; }
 }
 /* An isolated editor takes the workspace while the last project stays mounted. */
 .wb-app[data-agent-live] > :is(.wb-toolbar, .wb-body, .wb-console-divider, [data-wb="console-host"], .wb-meta) { display: none; }

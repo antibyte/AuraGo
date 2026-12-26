@@ -24,7 +24,7 @@ func TestChatFrontend_SandstormVoyageChrome(t *testing.T) {
 			`prefers-reduced-motion: reduce`, `webglcontextlost`, `visibilitychange`, `poster.webp`,
 		},
 		// The tools menu stays with the composer; the inline desktop toolbar would leave its button dead.
-		"js/chat/main/i18n-ui-chrome.js": {`'8bit', 'sandstorm']`},
+		"js/chat/main/i18n-ui-chrome.js": {`'8bit', 'sandstorm'`},
 	} {
 		source := readDesktopAssetText(t, path)
 		for _, marker := range markers {

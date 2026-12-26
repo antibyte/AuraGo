@@ -160,7 +160,9 @@ function world() {
     const tracks = [];
     let lease = null;
     let serial = 0;
-    const api = { server, requests, dialFailure: null, refused: new Map(), microphone: null, streams: [], waits: [], leaseHeld: () => lease };
+    const api = { server, requests, dialFailure: null, refused: new Map(), microphone: null, streams: [], waits: [], leaseHeld: () => lease, desktop: { bootstrap: {} } };
+    const policyListeners = [];
+    api.policy = detail => policyListeners.forEach(listener => listener({ detail }));
     const stream = () => {
         const track = { enabled: true, stopped: false, stop() { this.stopped = true; } };
         tracks.push(track);
@@ -238,12 +240,14 @@ function world() {
     /* waits of two seconds and more are only written down; the check runs them itself */
     const later = (run, ms, ...rest) => (ms >= 2000 && ms <= 30000 && ms !== 8000 ? api.waits.push({ run, ms }) : setTimeout(run, ms, ...rest));
     const context = vm.createContext({
-        window, console, EventSource: Events, setTimeout: later, clearTimeout, setInterval, clearInterval, performance, encodeURIComponent, Intl, fetch,
+        window, console, state: api.desktop, EventSource: Events, setTimeout: later, clearTimeout, setInterval, clearInterval, performance, encodeURIComponent, Intl, fetch,
         requestAnimationFrame: () => 1, cancelAnimationFrame() {}, location: { hostname: 'localhost' },
         localStorage: storage(), sessionStorage: storage(), CustomEvent: class {}, HTMLMediaElement: function () {},
         MediaStream: class {}, RTCPeerConnection: Peer,
         navigator: { mediaDevices: { getUserMedia: async constraints => (api.microphone ? api.microphone(stream, constraints) : stream()), enumerateDevices: async () => [] } },
-        document: { querySelector: () => null, getElementById: () => null, createElement: node, body: { appendChild() {}, dataset: {} } },
+        document: { querySelector: () => null, getElementById: () => null, createElement: node, body: { appendChild() {}, dataset: {} },
+            addEventListener(type, listener) { if (type === 'aurago:desktop-policy') policyListeners.push(listener); }
+        },
         t: key => key, esc: value => value, api: async () => [], showDesktopNotification() {}, openApp() {}
     });
     vm.runInContext(['people', 'look', 'chrome', 'audio', 'runtime'].map(source).join('\n'), context);
@@ -416,6 +420,7 @@ runtimeCheck('a failed state request and a refused event stream are tried again'
     w.refused.clear();
     await w.waits.shift().run();
     assert.deepEqual([runtime.getState().phase, runtime.getState().error, w.waits.length], ['idle', '', 0]);
+    w.desktop.bootstrap.sip_phone_enabled = true;
     runtime.initialize();
     await soon();
     const [stream] = w.streams;
@@ -427,6 +432,58 @@ runtimeCheck('a failed state request and a refused event stream are tried again'
     assert.deepEqual(w.waits.map(wait => wait.ms), [2000]);
     w.waits.shift().run();
     assert.equal(w.streams.length, 2);
+});
+
+const openStreams = w => w.streams.filter(stream => stream.readyState !== 2);
+const stateRequests = w => w.requests.filter(request => request === 'GET app/state').length;
+const announce = async stream => {
+    stream.handlers.sip({ data: JSON.stringify({ type: 'call' }) });
+    await soon();
+};
+
+runtimeCheck('without a phone account the tab holds no event stream', async (w, runtime) => {
+    w.desktop.bootstrap.sip_phone_enabled = false;
+    const asked = stateRequests(w);
+    runtime.initialize();
+    await soon();
+    w.policy({ serial_browser_enabled: false });
+    await soon();
+    assert.equal(w.streams.length, 0);
+    assert.equal(stateRequests(w), asked + 1, 'the phone still says that it is not set up');
+});
+
+runtimeCheck('with a phone account one stream brings the calls, a silent policy keeps it', async (w, runtime) => {
+    w.desktop.bootstrap.sip_phone_enabled = true;
+    runtime.initialize();
+    await soon();
+    assert.equal(w.streams.length, 1);
+    w.server.inbound_route = 'manual';
+    w.server.active_call = ringing('in-5');
+    await announce(w.streams[0]);
+    assert.equal(runtime.getState().call.id, 'in-5');
+    w.policy({ serial_browser_enabled: false });
+    w.policy({ sip_phone_enabled: true });
+    assert.deepEqual([w.streams.length, openStreams(w).length], [1, 1]);
+});
+
+runtimeCheck('the account switched on and off while the desktop is open', async (w, runtime) => {
+    runtime.initialize();
+    await soon();
+    assert.equal(w.streams.length, 0);
+    w.policy({ sip_phone_enabled: true });
+    await soon();
+    assert.equal(openStreams(w).length, 1);
+    w.server.inbound_route = 'manual';
+    w.server.active_call = ringing('in-6');
+    await announce(w.streams[0]);
+    assert.equal(runtime.getState().call.id, 'in-6');
+    w.end('remote_cancel');
+    w.policy({ sip_phone_enabled: false });
+    await soon();
+    assert.equal(openStreams(w).length, 0);
+    assert.equal(runtime.getState().call, null, 'switching off reads the state once more');
+    w.policy({ sip_phone_enabled: true });
+    assert.deepEqual([w.streams.length, openStreams(w).length], [2, 1]);
 });
 
 runtimeCheck('an unplugged microphone is replaced by the default one', async (w, runtime) => {

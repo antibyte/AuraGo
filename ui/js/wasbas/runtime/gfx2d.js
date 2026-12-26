@@ -854,6 +854,11 @@
       },
       effect: function (kind, x, y, pw, ph, angle, t, rgb, a) {
         if (skip) return;
+        if (kind >= 28) {
+          const lens = R.distortionLens(matrix || IDENTITY, w, h, kind, x, y, pw, ph, angle, t, a);
+          if (lens) R.distortCanvas(ctx, lens);
+          return;
+        }
         ctx.save();
         ctx.setTransform(...(matrix || IDENTITY));
         ctx.translate(x, y);

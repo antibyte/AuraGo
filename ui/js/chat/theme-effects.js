@@ -45,7 +45,16 @@
             ]
         },
         'dark-sun': {
-            scripts: ['/js/chat/dark-sun-shader.js']
+            scripts: [
+                '/js/chat/rail-interface.js',
+                '/js/chat/dark-sun-interface.js',
+                '/js/vendor/three.min.js',
+                '/js/chat/galaxy-post.js',
+                '/js/chat/dark-sun-sky.js',
+                '/js/chat/dark-sun-sphere.js',
+                '/js/chat/dark-sun-world.js',
+                '/js/chat/dark-sun-scene.js'
+            ]
         },
         'ocean': {
             scripts: ['/js/chat/ocean-aquarium.js']
@@ -56,6 +65,15 @@
                 '/js/chat/sandstorm-interface.js',
                 '/js/chat/sandstorm-world.js',
                 '/js/chat/sandstorm-scene.js'
+            ]
+        },
+        'papyrus': {
+            scripts: [
+                '/js/chat/rail-interface.js',
+                '/js/chat/papyrus-interface.js',
+                '/js/chat/papyrus-script.js',
+                '/js/chat/papyrus-world.js',
+                '/js/chat/papyrus-scene.js'
             ]
         },
         'galaxy': {
@@ -82,7 +100,13 @@
             ]
         },
         'black-matrix': {
-            scripts: ['/js/chat/black-matrix-shader.js']
+            scripts: [
+                '/js/chat/rail-interface.js',
+                '/js/chat/black-matrix-interface.js',
+                '/js/chat/black-matrix-code.js',
+                '/js/chat/black-matrix-world.js',
+                '/js/chat/black-matrix-scene.js'
+            ]
         }
     };
 

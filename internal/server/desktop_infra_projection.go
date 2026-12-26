@@ -11,6 +11,7 @@ import (
 	"aurago/internal/config"
 	"aurago/internal/desktop"
 	"aurago/internal/desktopstore"
+	"aurago/internal/dockerhost"
 	"aurago/internal/infra"
 	"aurago/internal/tools"
 )
@@ -188,6 +189,43 @@ func desktopInfraDecorateSnapshot(ctx context.Context, s *Server, cfg *config.Co
 		snapshot.SourceHosts = []infra.SourceHost{}
 	}
 	desktopInfraProjectHosts(cfg, snapshot, desktopInfraLocalAddresses())
+	desktopInfraLinkDockerHost(cfg, snapshot.SourceHosts, snapshot.Nodes)
+}
+
+// Infra observes docker.host, which Docker Manager exposes as its built-in host
+// even when the configured endpoint is remote. Only that engine's device gets
+// the list link. An explicit mapping takes precedence over address inference.
+func desktopInfraLinkDockerHost(cfg *config.Config, hosts []infra.SourceHost, nodes []infra.Node) {
+	if cfg == nil || !cfg.Docker.Enabled {
+		return
+	}
+	instance := desktopInfraDockerInstance(cfg)
+	var id string
+	for _, host := range hosts {
+		if host.Kind == "docker" && host.Instance == instance {
+			id = host.NodeID
+			if id == "" {
+				id = host.InferredNodeID
+			}
+			break
+		}
+	}
+	if id == "" {
+		return
+	}
+	for i := range nodes {
+		node := &nodes[i]
+		if node.ID != id || node.Kind != infra.NodeDevice {
+			continue
+		}
+		for _, link := range node.AppLinks {
+			if link.App == "docker-manager" {
+				return // An explicitly linked container already opens this list with its detail selected.
+			}
+		}
+		node.AppLinks = append(node.AppLinks, infra.AppLink{App: "docker-manager", TargetID: dockerhost.LocalHostID})
+		return
+	}
 }
 
 func desktopInfraProjectSourceStates(cfg *config.Config, sources []infra.Source) []infra.Source {
@@ -258,18 +296,27 @@ func desktopInfraProjectNode(node infra.Node, cfg *config.Config, targets map[st
 			add(binding)
 		}
 	}
-	// A Software Store association is trusted only when the full Docker ID
-	// matches the Store's persisted container ledger exactly.
+	// Source states already exclude other engines. Never turn a name or short
+	// ID into a detail link, or guess between multiple current containers.
+	var managerTarget, storeApp string
 	for _, source := range node.Sources {
-		if source.Kind != "docker" || source.State != infra.SourceCurrent || !desktopInfraSourceConfigured(cfg, source) {
+		if source.Kind != "docker" || source.State != infra.SourceCurrent {
 			continue
 		}
-		if appID, ok := storeAppsByContainer[strings.ToLower(strings.TrimSpace(source.Key))]; ok {
-			if _, current := targets["software-store\x00"+appID]; current {
-				add(infra.AppLink{App: "software-store", TargetID: appID})
+		if dockerFullID.MatchString(source.Key) {
+			if managerTarget == "" {
+				managerTarget = source.Key
+			} else if managerTarget != source.Key {
+				managerTarget = dockerhost.LocalHostID
 			}
-			break
 		}
+		if storeApp == "" {
+			storeApp = storeAppsByContainer[strings.ToLower(strings.TrimSpace(source.Key))]
+		}
+	}
+	add(infra.AppLink{App: "docker-manager", TargetID: managerTarget})
+	if _, current := targets["software-store\x00"+storeApp]; current {
+		add(infra.AppLink{App: "software-store", TargetID: storeApp})
 	}
 	node.Power = desktopInfraProjectPower(node.Sources)
 	node.Live = desktopInfraProjectLive(node, liveness)

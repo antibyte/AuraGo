@@ -755,7 +755,6 @@ func TestChatFrontend_PersonaPreviewDescriptionsRemainLocalized(t *testing.T) {
 		`.personality-preview-image-frame`,
 		`.personality-description-card`,
 		`background: var(--persona-description-bg, var(--bg-glass));`,
-		`[data-theme="black-matrix"] .personality-description-card`,
 	} {
 		if !strings.Contains(chatCSS, marker) {
 			t.Fatalf("css/chat.css missing themed persona description marker %q", marker)
@@ -847,59 +846,6 @@ func TestChatFrontend_PersonaPreviewHoverDoesNotResetSameImageSrc(t *testing.T) 
 	}
 }
 
-func TestChatFrontend_BlackMatrixEdgeTabsStayAnchoredOnHover(t *testing.T) {
-	t.Parallel()
-
-	blackMatrixCSS := readChatThemeSectionCSS(t, "chat-black-matrix.css")
-	for _, marker := range []string{
-		`[data-theme="black-matrix"] .session-edge-tab:hover`,
-		`[data-theme="black-matrix"] .session-edge-tab:focus-visible`,
-		`[data-theme="black-matrix"] .integrations-edge-tab:hover`,
-		`[data-theme="black-matrix"] .integrations-edge-tab:focus-visible`,
-		`transform: translateY(-50%);`,
-	} {
-		if !strings.Contains(blackMatrixCSS, marker) {
-			t.Fatalf("black matrix CSS missing anchored edge tab hover marker %q", marker)
-		}
-	}
-}
-
-func TestChatFrontend_BlackMatrixRainStaysBehindMessages(t *testing.T) {
-	t.Parallel()
-
-	matrixCSS := readChatThemeSectionCSS(t, "chat-black-matrix.css")
-	for _, marker := range []string{
-		// The rain canvas (z 2) only slots under #chat-content (z 3) while #chat-box forms no stacking context.
-		"[data-theme=\"black-matrix\"] #chat-box {\n    isolation: auto;\n    position: relative;\n    z-index: auto;",
-		// #chat-box is the scroll container, not #chat-content.
-		`[data-theme="black-matrix"] #chat-box::-webkit-scrollbar-thumb`,
-		"[data-theme=\"black-matrix\"] ::selection {",
-	} {
-		if !strings.Contains(matrixCSS, marker) {
-			t.Fatalf("black matrix CSS missing marker %q", marker)
-		}
-	}
-	// Chrome drops a whole selector list that names ::-moz-selection.
-	if strings.Contains(matrixCSS, "::selection,\n[data-theme=\"black-matrix\"] ::-moz-selection") {
-		t.Fatal("black matrix ::selection must not share a selector list with ::-moz-selection")
-	}
-
-	content, err := os.ReadFile(filepath.Join("js", "chat", "black-matrix-shader.js"))
-	if err != nil {
-		t.Fatalf("read black-matrix-shader.js: %v", err)
-	}
-	shader := normalizeAssetText(content)
-	for _, marker := range []string{
-		`'visibilitychange'`,
-		`getElementById('agentStatusContainer')`,
-		`globalCompositeOperation = 'destination-out'`,
-	} {
-		if !strings.Contains(shader, marker) {
-			t.Fatalf("black matrix shader missing marker %q", marker)
-		}
-	}
-}
-
 func TestChatFrontend_ThreeDeeImpactsUseCinematicParticleBurst(t *testing.T) {
 	t.Parallel()
 
@@ -982,7 +928,7 @@ func TestChatFrontend_ThemedEdgeTabsStayAnchoredOnHover(t *testing.T) {
 	}
 
 	controlsCSS := string(controlsContent)
-	for _, theme := range []string{"dark-sun", "ocean", "papyrus"} {
+	for _, theme := range []string{"ocean"} {
 		for _, marker := range []string{
 			`[data-theme="` + theme + `"] .session-edge-tab:hover`,
 			`[data-theme="` + theme + `"] .session-edge-tab:focus-visible`,
@@ -996,50 +942,6 @@ func TestChatFrontend_ThemedEdgeTabsStayAnchoredOnHover(t *testing.T) {
 	}
 	if !strings.Contains(controlsCSS, `transform: translateY(-50%) !important;`) {
 		t.Fatal("header controls CSS must keep themed edge tabs vertically anchored on hover")
-	}
-}
-
-func TestChatFrontend_DarkSunBubbleTailsStayAnchoredToAvatarSide(t *testing.T) {
-	t.Parallel()
-
-	darkSunCSS := readChatThemeSectionCSS(t, "chat-dark-sun.css")
-	blockFor := func(selector string) string {
-		start := strings.Index(darkSunCSS, selector+" {")
-		if start < 0 {
-			t.Fatalf("dark sun CSS missing selector %q", selector)
-		}
-		end := strings.Index(darkSunCSS[start:], "\n}")
-		if end < 0 {
-			t.Fatalf("dark sun CSS selector %q is missing closing brace", selector)
-		}
-		return darkSunCSS[start : start+end]
-	}
-
-	for _, tc := range []struct {
-		name     string
-		selector string
-		markers  []string
-	}{
-		{
-			name:     "bot",
-			selector: `[data-theme="dark-sun"] .bubble.bot::before`,
-			markers:  []string{"left: -7px;", "right: auto;", "bottom: 0;"},
-		},
-		{
-			name:     "user",
-			selector: `[data-theme="dark-sun"] .bubble.user::before`,
-			markers:  []string{"right: -7px;", "left: auto;", "bottom: 0;"},
-		},
-	} {
-		block := blockFor(tc.selector)
-		if strings.Contains(block, "inset:") {
-			t.Fatalf("dark sun %s bubble tail must not reset its anchor with inset: %s", tc.name, block)
-		}
-		for _, marker := range tc.markers {
-			if !strings.Contains(block, marker) {
-				t.Fatalf("dark sun %s bubble tail missing anchor marker %q in block: %s", tc.name, marker, block)
-			}
-		}
 	}
 }
 
@@ -1177,28 +1079,6 @@ func TestChatFrontend_HeaderControlsRemainNormalizedAcrossThemes(t *testing.T) {
 	} {
 		if !strings.Contains(controlsCSS, marker) {
 			t.Fatalf("header controls CSS missing normalization marker %q", marker)
-		}
-	}
-}
-
-func TestPapyrusHeaderTextControlsStayVerticallyCentered(t *testing.T) {
-	t.Parallel()
-
-	papyrusCSS := readChatThemeSectionCSS(t, "chat-papyrus.css")
-
-	for _, marker := range []string{
-		`[data-theme="papyrus"] .app-header .header-actions :where(.pill, .select-personality, .btn-header, .btn-header-link, #logout-btn) {`,
-		"display: inline-flex !important;",
-		`[data-theme="papyrus"] .app-header .header-actions :where(.pill, .select-personality, .mood-toggle, .btn-header, .btn-header-link, #logout-btn) {`,
-		"align-items: center !important;",
-		"justify-content: center !important;",
-		"line-height: 1 !important;",
-		"padding-top: 0 !important;",
-		"padding-bottom: 0 !important;",
-		`[data-theme="papyrus"] .app-header .header-actions :where(.personality-select-label, #moodText) {`,
-	} {
-		if !strings.Contains(papyrusCSS, marker) {
-			t.Fatalf("papyrus header text controls missing vertical centering marker %q", marker)
 		}
 	}
 }
@@ -1347,10 +1227,6 @@ func TestChatFrontend_8BitThemeRemainsWired(t *testing.T) {
 			t.Fatalf("css/chat.css missing compact mobile header marker %q", marker)
 		}
 	}
-	papyrusCSS := readChatThemeSectionCSS(t, "chat-papyrus.css")
-	if !strings.Contains(papyrusCSS, `max-height: min(calc(100dvh - 5rem), 34rem);`) {
-		t.Fatalf("css/chat-themes.css still caps the theme dropdown before viewport space is exhausted")
-	}
 
 	for _, assetPath := range []string{
 		filepath.Join("fonts", "press-start-2p-latin-400-normal.woff2"),
@@ -1362,56 +1238,6 @@ func TestChatFrontend_8BitThemeRemainsWired(t *testing.T) {
 		}
 		if info.Size() == 0 {
 			t.Fatalf("8Bit theme asset %s is empty", assetPath)
-		}
-	}
-}
-
-func TestChatThemeDrawerSelectorsRemainWired(t *testing.T) {
-	t.Parallel()
-
-	themePath := filepath.Join("css", "chat-themes.css")
-	papyrusCSS := readChatThemeSectionCSS(t, "chat-papyrus.css")
-	for _, marker := range []string{
-		`[data-theme="papyrus"] .session-drawer,`,
-		`[data-theme="papyrus"] .integrations-drawer,`,
-		`[data-theme="papyrus"] .integrations-drawer { position: fixed; top: 0; right: 0;`,
-		`[data-theme="papyrus"] .integrations-drawer::before`,
-		`[data-theme="papyrus"] .integrations-drawer > *`,
-		`[data-theme="papyrus"] .integrations-drawer ::-webkit-scrollbar`,
-	} {
-		if !strings.Contains(papyrusCSS, marker) {
-			t.Fatalf("%s missing drawer selector marker %q", themePath, marker)
-		}
-	}
-	for _, broken := range []string{
-		"[data-theme=\"papyrus\"] .session-drawer\n[data-theme=\"papyrus\"] .modal-card",
-		"[data-theme=\"papyrus\"] .integrations-drawer,\n\n/* Parchment fiber overlay */",
-		"[data-theme=\"papyrus\"] .session-drawer ::-webkit-scrollbar {\n[data-theme=\"papyrus\"] .integrations-drawer,",
-	} {
-		if strings.Contains(papyrusCSS, broken) {
-			t.Fatalf("%s still contains broken drawer selector fragment %q", themePath, broken)
-		}
-	}
-
-	matrixCSS := readChatThemeSectionCSS(t, "chat-black-matrix.css")
-	for _, marker := range []string{
-		`[data-theme="black-matrix"] .session-drawer,`,
-		`[data-theme="black-matrix"] .integrations-drawer,`,
-		`repeating-linear-gradient(135deg,`,
-		`[data-theme="black-matrix"] .integrations-drawer ::-webkit-scrollbar`,
-		`[data-theme="black-matrix"] .integrations-edge-tab:hover`,
-	} {
-		if !strings.Contains(matrixCSS, marker) {
-			t.Fatalf("%s missing drawer selector marker %q", themePath, marker)
-		}
-	}
-	for _, broken := range []string{
-		"[data-theme=\"black-matrix\"] .session-drawer\n[data-theme=\"black-matrix\"] .integrations-drawer",
-		"[data-theme=\"black-matrix\"] .session-edge-tab\n[data-theme=\"black-matrix\"] .integrations-edge-tab",
-		"[data-theme=\"black-matrix\"] .session-drawer ::-webkit-scrollbar {\n[data-theme=\"black-matrix\"] .integrations-drawer,",
-	} {
-		if strings.Contains(matrixCSS, broken) {
-			t.Fatalf("%s still contains broken drawer selector fragment %q", themePath, broken)
 		}
 	}
 }
@@ -2305,31 +2131,6 @@ func TestChatRobotMascotUsesRedSpriteForAggressivePersonas(t *testing.T) {
 		if !strings.Contains(string(cssContent), marker) {
 			t.Fatalf("%s missing aggressive persona robot CSS marker %q", cssPath, marker)
 		}
-	}
-}
-
-func TestChatPapyrusThemeUsesRefinedManuscriptPalette(t *testing.T) {
-	t.Parallel()
-
-	papyrusPath := filepath.Join("css", "chat-themes.css")
-	papyrusCSS := readChatThemeSectionCSS(t, "chat-papyrus.css")
-	requiredMarkers := []string{
-		"--papyrus-ink-blue: #1e3f66;",
-		"--papyrus-verdigris: #2f7f73;",
-		"--papyrus-wax: #9f3f35;",
-		"--papyrus-font-body: 'Geist', system-ui, sans-serif;",
-		"linear-gradient(135deg, rgba(30, 63, 102, 0.34) 0%, rgba(47, 127, 115, 0.2) 38%, rgba(159, 63, 53, 0.16) 72%, rgba(20, 35, 51, 0.98) 100%)",
-		"linear-gradient(135deg, rgba(30, 63, 102, 0.96), rgba(47, 127, 115, 0.92))",
-		"opacity: 0.38;",
-	}
-	for _, marker := range requiredMarkers {
-		if !strings.Contains(papyrusCSS, marker) {
-			t.Fatalf("%s is missing refined papyrus marker %q", papyrusPath, marker)
-		}
-	}
-
-	if strings.Contains(papyrusCSS, "[data-theme=\"papyrus\"] body {\n    background: url('../wood.jpg');") {
-		t.Fatalf("%s still uses the old wood-only body background", papyrusPath)
 	}
 }
 

@@ -123,6 +123,7 @@
     "@docx-editor.dev/core": "2.46.0",
     "@docx-editor.dev/fonts": "2.46.0",
     "@highlightjs/cdn-assets": "11.13.0",
+    "@mermaid-js/plugin-math": "13.0.0",
     "@milkdown/crepe": "7.27.0",
     "@milkdown/kit": "7.27.0",
     "@noble/hashes": "2.5.1",
