@@ -47,8 +47,11 @@ func TestRadarTargetsPublishedEntryAndPreservesManualInput(t *testing.T) {
 	if err != nil || len(entries) != 5 {
 		t.Fatalf("entries %+v, %v", entries, err)
 	}
-	data := map[string]any{"event": "radar_down", "name": "external", "resource_id": "nas", "outage_id": "case-1"}
-	result, err := s.StartRadar(ctx, rec.ID, second, "manual", data, nil)
+	// Every start needs its own map: the run keeps it and reads it in the background.
+	eventData := func(event, resource string) map[string]any {
+		return map[string]any{"event": event, "name": "external", "resource_id": resource, "outage_id": "case-1"}
+	}
+	result, err := s.StartRadar(ctx, rec.ID, second, "manual", eventData("radar_down", "nas"), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -76,12 +79,11 @@ func TestRadarTargetsPublishedEntryAndPreservesManualInput(t *testing.T) {
 		t.Fatal(run, err)
 	}
 	accept := func(d time.Duration) bool { return d == 30*time.Second }
-	if res, err := s.StartRadar(ctx, rec.ID, down, "radar", data, func(time.Duration) bool { return false }); err != nil || res.Status != StartSkipped || res.RunID != "" {
+	if res, err := s.StartRadar(ctx, rec.ID, down, "radar", eventData("radar_down", "nas"), func(time.Duration) bool { return false }); err != nil || res.Status != StartSkipped || res.RunID != "" {
 		t.Fatal(res, err)
 	}
 	for _, test := range []struct{ id, event string }{{down, "radar_down"}, {up, "radar_recovered"}} {
-		data["event"] = test.event
-		res, err := s.StartRadar(ctx, rec.ID, test.id, "radar", data, accept)
+		res, err := s.StartRadar(ctx, rec.ID, test.id, "radar", eventData(test.event, "nas"), accept)
 		if err != nil || res.RunID == "" {
 			t.Fatal(res, err)
 		}
@@ -93,21 +95,19 @@ func TestRadarTargetsPublishedEntryAndPreservesManualInput(t *testing.T) {
 			t.Fatal(sample)
 		}
 	}
-	reject := func(node string) {
+	reject := func(node, event, resource string) {
 		t.Helper()
-		if _, err := s.StartRadar(ctx, rec.ID, node, "radar", data, accept); !errors.Is(err, ErrNoTrigger) {
+		if _, err := s.StartRadar(ctx, rec.ID, node, "radar", eventData(event, resource), accept); !errors.Is(err, ErrNoTrigger) {
 			t.Fatalf("wanted ErrNoTrigger, got %v", err)
 		}
 	}
-	reject(down)
-	data["event"] = "radar_down"
-	data["resource_id"] = "someone_else"
-	reject(down)
-	reject(second)
+	reject(down, "radar_recovered", "nas")
+	reject(down, "radar_down", "someone_else")
+	reject(second, "radar_down", "someone_else")
 	if err := s.SetEnabled(ctx, rec.ID, false); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.StartRadar(ctx, rec.ID, second, "manual", data, accept); err == nil {
+	if _, err := s.StartRadar(ctx, rec.ID, second, "manual", eventData("radar_down", "someone_else"), accept); err == nil {
 		t.Fatal("disabled mission started")
 	}
 	entries, err = s.RadarEntries(ctx)
@@ -124,5 +124,5 @@ func TestRadarTargetsPublishedEntryAndPreservesManualInput(t *testing.T) {
 	if err := s.SetEnabled(ctx, rec.ID, true); err != nil {
 		t.Fatal(err)
 	}
-	reject(up)
+	reject(up, "radar_recovered", "nas")
 }
