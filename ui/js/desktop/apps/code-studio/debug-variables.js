@@ -92,6 +92,7 @@
         if (tree.options.flat) tree.host.classList.toggle('is-flat', !rows.some(({ parts }) => parts));
         tree.list.set(rows);
         if (tree.options.changed) tree.options.changed(rows);
+        if (tree.options.edit) debugValuesArrived(); // The lists of the view. What they have stands behind the code too.
     }
 
     /* ---- Rows ---- */

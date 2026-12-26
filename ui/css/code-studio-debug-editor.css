@@ -1,5 +1,172 @@
-/* The debugger in the editor: the line, values, controls, the card of an exception. Package D4. */
+/* The debugger in the editor: the line, values, controls, the card of an exception, the text of a library. Package D4. */
+
+/* ---- The line ---------------------------------------------------------------------------------------------------------- */
+
 .code-studio :is(.cs-stop-line, .cs-frame-line) { --cs-syn-comment: var(--cs-soft); } /* a comment is too weak on their colour */
-.code-studio .cs-stop-line { background: var(--cs-stop-line); }
-.code-studio .cs-frame-line { background: var(--cs-frame-line); }
-.cs-debug-bar { position: absolute; background: var(--cs-raise); }
+.code-studio .cs-editor .cm-line.cs-stop-line { background: var(--cs-stop-line); }
+.code-studio .cs-editor .cm-line.cs-frame-line { background: var(--cs-frame-line); }
+/* All the way to the left. The cells of the gutter cover the code that is moved under them, so the colour lies on their ground. */
+.code-studio .cs-editor .cm-gutter .cm-gutterElement.cs-stop-number { background: linear-gradient(var(--cs-stop-line), var(--cs-stop-line)) var(--cs-isle); }
+.code-studio .cs-editor .cm-gutter .cm-gutterElement.cs-frame-number { background: linear-gradient(var(--cs-frame-line), var(--cs-frame-line)) var(--cs-isle); }
+.code-studio .cs-editor .cm-lineNumbers .cs-stop-number { color: var(--cs-warning-ink); font-weight: 600; }
+.code-studio .cs-editor .cm-lineNumbers .cs-frame-number { color: var(--cs-info-ink); font-weight: 600; }
+.cs-gutter-signs .cs-stop-number .cs-gutter-sign.cs-gutter-sign { --cs-sign-ground: color-mix(in srgb, var(--cs-warning) 13%, var(--cs-isle)); }
+/* Nobody can say whether this is the line: the program was made of another text. */
+.code-studio .cs-editor .cm-line.cs-stop-line.is-unsure { background: repeating-linear-gradient(135deg, var(--cs-stop-line) 0 6px, transparent 6px 12px); }
+.code-studio .cs-editor .cm-line.cs-frame-line.is-unsure { background: repeating-linear-gradient(135deg, var(--cs-frame-line) 0 6px, transparent 6px 12px); }
+.code-studio .cs-editor .cm-gutter .cm-gutterElement.cs-unsure { background: var(--cs-isle); }
+
+/* An arrow, where no breakpoint is. */
+.cs-gutter-sign.cs-gutter-sign[data-sign="debug-line"] {
+    width: 9px;
+    height: 10px;
+    border-radius: 0;
+    background: var(--cs-warning);
+    clip-path: polygon(0 0, 35% 0, 100% 50%, 35% 100%, 0 100%);
+}
+.cs-gutter-sign.cs-gutter-sign[data-sign="debug-line"][data-kind="frame"] { background: var(--cs-info); }
+.cs-gutter-sign[data-sign="debug-line"]::after { content: none; }
+
+.code-studio .code-studio-textarea.has-stop {
+    background-image: linear-gradient(var(--cs-stop-line), var(--cs-stop-line));
+    background-position: 0 var(--cs-stop-top);
+    background-size: 100% var(--cs-stop-height);
+    background-repeat: no-repeat;
+    background-attachment: local;
+}
+
+/* ---- Values behind the code --------------------------------------------------------------------------------------------- */
+
+/* Without a width, as the name of who wrote a line: nothing breaks or scrolls because of them. */
+.cs-debug-values { display: inline-block; width: 0; text-indent: 0; user-select: none; vertical-align: baseline; white-space: nowrap; }
+.cs-debug-values.is-away { display: none; }
+.cs-debug-values > span { display: inline-flex; gap: 6px; margin-left: 22px; vertical-align: baseline; }
+.cs-debug-value {
+    flex: 0 1 auto;
+    min-width: 3em;
+    padding: 0 7px;
+    overflow: hidden;
+    border-radius: 6px;
+    background: var(--cs-raise-2);
+    color: var(--cs-soft);
+    font: 400 0.885em/1.55 var(--cs-mono-font);
+    letter-spacing: 0;
+    text-overflow: ellipsis;
+    white-space: pre;
+}
+.cs-debug-value > span { color: var(--cs-muted); }
+.cs-debug-value.is-changed { color: var(--cs-text); }
+.cs-debug-value.is-changed > span { color: var(--cs-soft); }
+.cs-stop-line .cs-debug-value { background: color-mix(in srgb, var(--cs-warning) 14%, var(--cs-raise-2)); }
+/* A step that takes longer: these are those of the last stop. */
+.code-studio:is([data-debug-late], [data-debug-old]) .cs-debug-values { opacity: 0.55; }
+/* A line shows one thing behind its code, and what is in a variable now is worth more than who wrote it. */
+.cm-line.has-debug-values > .cs-blame-line,
+.cm-line:has(> .cs-ghost) > .cs-debug-values { display: none; }
+
+/* ---- The text of a library ---------------------------------------------------------------------------------------------- */
+
+.cs-library { display: flex; flex-direction: column; min-height: 0; }
+.cs-library-head {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    min-height: 28px;
+    padding: 0 14px;
+    border-bottom: 1px solid var(--cs-line);
+    color: var(--cs-soft);
+    font-size: var(--cs-ui-small);
+}
+.cs-library-head > span:not(.cs-library-path) { flex: none; }
+.cs-library-path { min-width: 0; overflow: hidden; color: var(--cs-muted); font-family: var(--cs-mono-font); text-overflow: ellipsis; white-space: nowrap; }
+.cs-library-text { position: relative; display: flex; flex: 1; min-height: 0; }
+.cs-library-text > * { flex: 1; min-width: 0; }
+.cs-library-place { display: grid; grid-template-columns: auto minmax(0, auto); gap: 4px 12px; max-width: min(560px, 100%); margin: 6px 0; font-size: var(--cs-ui-small); text-align: left; }
+.cs-library-place > dt { color: var(--cs-muted); }
+.cs-library-place > dd { margin: 0; color: var(--cs-text); font-family: var(--cs-mono-font); overflow-wrap: anywhere; }
+
+@media (forced-colors: active) {
+    .code-studio .cs-editor .cm-line:is(.cs-stop-line, .cs-frame-line) { outline: 1px solid Highlight; outline-offset: -1px; background: none; }
+    .code-studio .cs-editor .cm-line.cs-frame-line { outline-style: dashed; }
+    .cs-gutter-sign.cs-gutter-sign[data-sign="debug-line"] { background: Highlight; forced-color-adjust: none; }
+    .cs-debug-value { border: 1px solid GrayText; }
+}
+
+/* ---- The value at the pointer ------------------------------------------------------------------------------------------- */
+
+.cs-debug-hover { display: flex; align-items: flex-start; gap: 4px; min-width: 200px; max-width: min(560px, calc(100vw - 24px)); padding: 5px; }
+.cs-debug-hover-value { flex: 1; min-width: 0; max-height: min(320px, 45vh); overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--cs-line-2) transparent; }
+.cs-debug-hover > .cs-iconbtn { flex: none; width: 22px; height: 22px; }
+@media (pointer: coarse) { .cs-debug-hover > .cs-iconbtn { width: 40px; height: 40px; } }
+
+/* ---- The bar with the controls ------------------------------------------------------------------------------------------- */
+
+.cs-editor-isle > .cs-debug-bar { z-index: 4; padding: 3px 4px; } /* the search field is above it */
+.desktop-body .cs-debug-bar > .cs-float-btn { justify-content: center; min-width: 28px; height: 28px; padding: 0; }
+.cs-debug-bar > .cs-float-btn > svg { color: var(--cs-text); }
+.cs-debug-bar > .cs-float-btn[data-cs-tone="danger"] > svg { color: var(--cs-danger); }
+.cs-debug-bar > .cs-float-btn[aria-disabled="true"] > svg { color: var(--cs-faint); }
+.desktop-body .cs-debug-bar > .cs-float-btn[aria-disabled="true"]:hover { background: none; }
+.desktop-body .cs-debug-bar > .cs-float-btn:focus-visible { outline: 2px solid var(--cs-focus); outline-offset: -2px; }
+.desktop-body .cs-debug-bar > .cs-debug-bar-choice { max-width: 160px; margin-right: 3px; padding: 0 7px 0 9px; }
+.cs-debug-bar-choice > span { overflow: hidden; text-overflow: ellipsis; }
+.cs-debug-bar-choice > span + svg { display: none; }
+.cs-debug-bar-words { display: inline-flex; flex: 0 1 auto; align-items: center; gap: 8px; min-width: 0; height: 28px; padding: 0 6px 0 8px; color: var(--cs-soft); white-space: nowrap; }
+.cs-debug-bar-words > time { color: var(--cs-muted); font-variant-numeric: tabular-nums; }
+.desktop-body .cs-debug-bar > .cs-debug-bar-values { display: none; }
+/* Under the text, where a thumb is. */
+.cs-editor-isle > .cs-debug-bar.is-row { position: static; flex: none; justify-content: center; border-width: 1px 0 0; border-radius: 0; background: var(--cs-isle); box-shadow: none; animation: none; }
+@media (pointer: coarse) {
+    .desktop-body .cs-debug-bar > .cs-float-btn { min-width: 44px; height: 44px; }
+    .desktop-body .cs-debug-bar.is-row > .cs-float-btn { flex: 1 1 44px; max-width: 72px; }
+    /* On a phone there is no room for a name as well. The menu has them. */
+    .cs-debug-bar.is-row > .cs-debug-bar-choice > span { display: none; }
+    .cs-debug-bar.is-row > .cs-debug-bar-choice > span + svg { display: block; }
+    .desktop-body .cs-debug-bar.is-row:has(> .cs-debug-bar-choice) > .cs-float-btn { flex-basis: 34px; min-width: 34px; }
+    .desktop-body .cs-debug-bar.is-row > .cs-debug-bar-choice { gap: 2px; margin: 0; }
+    .desktop-body .cs-debug-bar.is-row > .cs-debug-bar-values { display: inline-flex; flex: 0 0 auto; max-width: none; padding: 0 10px; font-size: 14px; }
+    .cs-debug-bar-words { height: 44px; }
+}
+
+/* ---- The card of an exception ------------------------------------------------------------------------------------------- */
+
+.cs-debug-exception-room { position: sticky; left: var(--cs-code-left, 0); box-sizing: border-box; width: min(720px, var(--cs-code-room, 100%)); max-width: 100%; padding: 4px 14px 8px 0; white-space: normal; cursor: default; user-select: none; }
+.cs-debug-exception {
+    container-type: inline-size;
+    display: grid;
+    gap: 6px;
+    box-sizing: border-box;
+    padding: 9px 10px 10px 13px;
+    border: 1px solid color-mix(in srgb, var(--cs-danger) 45%, var(--cs-line));
+    border-left-width: 3px;
+    border-radius: min(9px, var(--cs-corner));
+    background: var(--cs-raise);
+    color: var(--cs-text);
+    font: 400 var(--cs-ui-size)/1.5 var(--cs-ui-font);
+    text-indent: 0;
+}
+.cs-debug-exception-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.cs-debug-exception-head > svg { flex: none; color: var(--cs-danger); }
+.cs-debug-exception-head > strong { flex: 0 1 auto; min-width: 0; overflow: hidden; font: 600 var(--cs-code-size)/1.4 var(--cs-code-font); text-overflow: ellipsis; white-space: nowrap; }
+.cs-debug-exception-head > span { flex: 1 1 0; min-width: 0; overflow: hidden; color: var(--cs-soft); font-size: var(--cs-ui-small); text-overflow: ellipsis; white-space: nowrap; }
+.cs-debug-exception-head > .cs-iconbtn { flex: none; width: 22px; height: 22px; margin: -3px -3px -3px 0; }
+.cs-debug-exception > p { margin: 0; }
+.cs-debug-exception > [hidden] { display: none; }
+.cs-debug-exception-text { max-height: calc(6 * 1.5em); overflow: auto; font: 400 0.95em/1.5 var(--cs-mono-font); overflow-wrap: anywhere; scrollbar-width: thin; user-select: text; white-space: pre-wrap; cursor: text; }
+.cs-debug-exception-place { color: var(--cs-soft); font-size: var(--cs-ui-small); overflow-wrap: anywhere; }
+.cs-debug-exception-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+@container (max-width: 380px) {
+    .cs-debug-exception-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; }
+    .cs-debug-exception-head > span { grid-area: 2 / 2 / auto / -1; white-space: normal; }
+    .cs-debug-exception-head > span:empty { display: none; }
+    .cs-debug-exception-head > .cs-iconbtn { grid-area: 1 / 3; }
+    .cs-debug-exception-actions > [data-act="copy"] > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .cs-debug-exception-actions > [data-act="explain"] { order: 1; }
+}
+/* Without a line of its own: a strip above the text. */
+.cs-debug-exception:not(.cs-debug-exception-room > *) { flex: none; width: auto; margin: 8px 12px; text-align: left; }
+@media (pointer: coarse) {
+    .cs-debug-exception-actions > .cs-btn { height: 40px; }
+    .cs-debug-exception-head > .cs-iconbtn { width: 40px; height: 40px; margin: -9px -7px -9px 0; }
+}

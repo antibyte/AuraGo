@@ -84,7 +84,7 @@
     // The new tab takes the place of the old preview. One that is changed, pinned or shown in the other pane stays.
     function takePreviewPlace(tab) {
         const other = state.splitMode ? (state.splitFocus === 'secondary' ? state.splitPrimaryTab : state.splitSecondaryTab) : null;
-        const old = state.openTabs.find(item => item.preview && item !== other && !item.pinned && !tabHasLocalState(item));
+        const old = state.openTabs.find(item => item.preview && item !== other && !item.pinned && (item.kind === 'debug-source' || !tabHasLocalState(item)));
         if (!old) {
             const at = activeTab() ? state.activeTabIndex + 1 : state.openTabs.length;
             state.openTabs.splice(Math.max(at, state.openTabs.filter(item => item.pinned).length), 0, tab);

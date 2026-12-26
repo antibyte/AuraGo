@@ -212,6 +212,7 @@ func TestCodeStudioDebugLayoutBrowser(t *testing.T) {
 		t.Helper()
 		d.step(name, `async()=>{
 			if(lab.layout()!=='code')csInner('applyLayout')('code');
+			await lab.open('`+codeStudioDebugMain+`'); // The last stop has brought the other one.
 			csInner('focusEditor')();
 			lab.bug().click();
 			await lab.wait('the program',()=>lab.program()&&!lab.program().end);
@@ -238,7 +239,7 @@ func TestCodeStudioDebugLayoutBrowser(t *testing.T) {
 	d.key(input.ShiftLeft, input.F5)
 	d.step("goes back at once", `async()=>{const kind=await lab.over();return {ok:kind==='stopped'&&lab.layout()==='code',kind,layout:lab.layout()};}`)
 
-	d.step("a program that never stops", `async()=>{lab.bug().click();return {ok:true};}`)
+	d.step("a program that never stops", `async()=>{await lab.open('`+codeStudioDebugMain+`');lab.bug().click();return {ok:true};}`)
 	d.step("stays, and says why and what helps", `async()=>{
 		await lab.wait('the end',()=>lab.program()?.end&&lab.program().stops===0);
 		await lab.wait('the card',()=>lab.card());
@@ -272,7 +273,7 @@ func TestCodeStudioDebugLayoutBrowser(t *testing.T) {
 	d.step("a start that is refused stays too", `async()=>{
 		csInner('applyLayout')('code');
 		const before=lab.program();
-		lab.bug().click();
+		await lab.open('`+codeStudioDebugMain+`');lab.bug().click();
 		await lab.wait('the refusal',()=>lab.program()!==before&&lab.program()?.end);
 		await lab.pause(200);
 		return {ok:lab.layout()==='debug'&&!!lab.card(),card:lab.card()};

@@ -314,6 +314,19 @@ with Rust if the computer has `rustc`.
   a check that has failed.
 - **Output** (**Ctrl+Shift+U**) shows what checks and formatters have written.
 
+### Values in the Code While Debugging
+
+When a program pauses, its line has a golden ground. Behind the lines before it you see what the variables hold. These are the values that the
+Debug view has loaded: with that view closed there are none in the code either. You can switch this off in the settings with **Show values in
+the code**.
+
+- When the pointer rests on a name, Code Studio shows its value, to be opened further. On a phone you tap the name. It asks only for names and
+  their fields, never for a call or an assignment. Even so, reading can run code when a field is a function in truth, such as a getter in
+  JavaScript or a `@property` in Python.
+- The bar in the editor has the buttons to continue and to step. Hold a step down to go on line by line.
+- When the program crashes, a card with the message stands below the line. **Fix it with Aura** suggests a change.
+- The source of libraries opens for reading. You can set breakpoints there as well.
+
 ## Aura
 
 **Ctrl+Shift+A** opens Aura in the right sidebar. Write a task, or use one of the ready-made ones: **Explain**, **Generate Tests**, **Generate Comments** and

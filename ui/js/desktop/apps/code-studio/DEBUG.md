@@ -22,7 +22,7 @@ Each head comment names what the part offers to others. Models have no DOM and a
   row and the list.
 - `debug-view.js` with `debug-variables*.js`, `debug-watch.js`, `debug-stack*.js`, `debug-card.js` - The view on the left. The card is
   what stands there without values: what can be debugged, that it runs, how it ended and what helps next.
-- `debug-line.js`, `debug-exception.js`, `debug-inline*.js`, `debug-hover.js`, `debug-bar.js`, `debug-source.js` - In the editor.
+- `debug-line.js`, `debug-exception.js`, `debug-names-model.js`, `debug-inline*.js`, `debug-hover.js`, `debug-bar.js`, `debug-source.js` - In the editor.
 - `debug-console.js` - Pages, output and what Code Studio itself says there. `debug-console-model.js`, `debug-ansi.js` (both pure) -
   the lines and their colours. `debug-console-lines.js` draws them, `debug-console-input.js` is the field below them.
 - `debug-explain.js`, `debug-explain-model.js` (pure) - What Aura gets to see of a stop. `debug-ports.js` - The ports of a debugged
@@ -126,6 +126,33 @@ A part that is not finished answers with `sayNotAvailable()`, and its commands a
   the chips goes through `debug-explain-model.js`, whole and before it is cut. `TestCodeStudioDebugAuraBrowser` looks for a password that
   stands in a variable, in a field, in the text of the exception and in the arguments of a caller.
 
+### In the editor
+
+- `debugPlaces()` in `debug-line.js` is the one answer to "where does it stand" for everything in the text, `onDebugPlace(fn)` tells when
+  it is another one. `stop` is the frame of the program, `frame` the chosen one, `lead` the one the program has chosen itself: at an
+  exception in a library that is the first own line, and gold stands there. Blue is only for a caller that somebody has chosen.
+- The line is drawn in the same call as the answer that names it, and stays until the next place is known. After 200 ms of a step it goes
+  and the values turn pale. Whoever writes keeps the keyboard and the file: another one comes to the front 1.5 s after the last letter.
+- `keepDebugLineSeen()`: at another size of the text whoever has seen the line goes on seeing it, and its card where both have room. Whoever
+  has scrolled away stays there. A new thing that takes height from the text needs nothing more than that.
+- A held key takes its next step when the last one can be seen (`debugStepIsShown()`, `repeats` of the commands): the line within 400 ms,
+  the values within 60 ms. Otherwise the line would stand still with a slow adapter and be somewhere else in the end. Values that are older
+  than their line for more than 200 ms are pale (`data-debug-old`).
+- A file that is brought by a stop is a passing tab of the debugger. The next one takes its place, never that of a tab somebody has opened,
+  and "Back" does not lead through all of them.
+- Values in the code are those the Debug view has loaded for this stop, and never ask anything: with that view or its section "Variables"
+  closed there are none. A name counts where the syntax tree says that it is a variable of the function that stands still
+  (`debug-names-model.js`). `debug-inline-model.js` decides which line shows it and leaves out what says nothing, such as locks and addresses.
+- The pointer asks only for what `debug-names-model.js` allows: names, members and an index that is a literal or a name. It is a list of
+  what is allowed, on the syntax tree and not on the text. A value that is here already is not asked again. A getter, a proxy or a property
+  of Python can still run code when it is read; nobody can see that from outside, so nothing is asked before the pointer has rested.
+- `debugBarSpot()` weighs what the bar would cover: search field, cards and strips, the line of the stop, the caret, sticky lines. It stays
+  where it is as long as nothing of that is below it. Something new that floats over the text belongs into `debugBarRoom()`. With less than
+  640 pixels of text the bar is a row below it.
+- A library is a tab of the kind `debug-source`: read-only, with line, values and breakpoints. Without a text the page says where the program
+  is and why there is nothing to read. Its text stays when the program ends, a reload of the page closes it.
+- Conversations with other places, answers for the pointer and an exception in a library: `debug-editor.fixture.cjs`.
+
 ### What is not ours
 
 - Names, values, messages, paths and output are text of a stranger: `textContent`, never a title of the desktop, a notice, a log or a
@@ -146,7 +173,7 @@ A part that is not finished answers with `sayNotAvailable()`, and its commands a
 | D1 start | `debug-start.js`, `debug-launch*.js`, `debug-shell-line.js`, `debug-missing.js` | `canDebug`, `debugEntry`, `debugTest`, `debugAgain` |
 | D2 breakpoints | `breakpoint*.js`, `code-studio-breakpoints.css` | `toggleBreakpoint`, `runToLine`, `editBreakpoint`, the two line functions, `mountBreakpointList` |
 | D3 view | `debug-view.js`, `debug-variables*.js`, `debug-watch.js`, `debug-stack*.js`, `debug-card.js`, `code-studio-debug.css` | `renderVariableTree`, `addWatch`, `showDebug` |
-| D4 editor | `debug-line.js`, `debug-exception.js`, `debug-inline*.js`, `debug-hover.js`, `debug-bar.js`, `debug-source.js`, `code-studio-debug-editor.css` | `revealFrame`, `debugValueRows` |
+| D4 editor | `debug-line.js`, `debug-exception.js`, `debug-names-model.js`, `debug-inline*.js`, `debug-hover.js`, `debug-bar.js`, `debug-source.js`, `code-studio-debug-editor.css` | `revealFrame`, `debugValueRows` |
 | D5 console | `debug-console*.js`, `debug-ansi.js`, `debug-explain*.js`, `debug-ports.js`, `code-studio-debug-console.css` | `debugLog`, `evaluateInConsole`, `explainStop`, `program.note` and the notices |
 
 Nobody changes `dap-*.js`, `debug-program.js`, `debug-store*.js` or `debug-commands.js` for a view: what is missing there is added

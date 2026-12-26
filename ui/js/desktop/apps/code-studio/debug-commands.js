@@ -42,10 +42,10 @@
             run: () => (debugCan('pause') ? debugProgram().pause() : debugProgram().resume())
         }],
         ['debug-over', () => tr('codeStudio.debugStepOver', 'Step over'), {
-            icon: 'step-over', shortcut: 'F10', repeats: true, takesKey: () => debugHasKeys(), why: () => debugWaitText(), when: () => debugCan('step'), run: () => debugProgram().step('over')
+            icon: 'step-over', shortcut: 'F10', repeats: () => debugStepIsShown(), takesKey: () => debugHasKeys(), why: () => debugWaitText(), when: () => debugCan('step'), run: () => debugProgram().step('over')
         }],
         ['debug-into', () => tr('codeStudio.debugStepInto', 'Step into'), {
-            icon: 'step-into', shortcut: 'F11', moreShortcuts: ['Ctrl+F11'], repeats: true, takesKey: () => debugHasKeys(), why: () => debugWaitText(), when: () => debugCan('step'), run: () => debugProgram().step('into')
+            icon: 'step-into', shortcut: 'F11', moreShortcuts: ['Ctrl+F11'], repeats: () => debugStepIsShown(), takesKey: () => debugHasKeys(), why: () => debugWaitText(), when: () => debugCan('step'), run: () => debugProgram().step('into')
         }],
         ['debug-out', () => tr('codeStudio.debugStepOut', 'Step out'), {
             icon: 'step-out', shortcut: 'Shift+F11', takesKey: () => debugHasKeys(), why: () => debugWaitText(), when: () => debugCan('step'), run: () => debugProgram().step('out')
