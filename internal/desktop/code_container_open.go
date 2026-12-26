@@ -112,7 +112,7 @@ func (s *CodeContainerService) acquireContainer(ctx context.Context, grant codeC
 	if err != nil {
 		return "", err
 	}
-	id, err := s.runningContainerLocked(ctx)
+	id, err := s.usedContainerLocked(ctx, cfg, grant)
 	if grant > codeContainerOpen && !s.isPrepared() {
 		id = ""
 	}
@@ -165,16 +165,21 @@ func (s *CodeContainerService) openContainer(ctx context.Context, cfg CodeStudio
 	}
 	defer unlock()
 	// Another caller may have completed startup while we waited.
-	if id, err = s.runningContainerLocked(ctx); err != nil {
+	if id, err = s.usedContainerLocked(ctx, cfg, grant); err != nil {
 		return "", "", err
 	}
 	if id == "" {
+		used, _ := s.runningContainerLocked(ctx)
 		s.setState(StateStarting)
 		id, image, err = s.startContainerLocked(ctx, cfg, grant, loaded, phase)
 		var notReady *CodeContainerNotReadyError
+		var failed *CodeContainerUpdateError
 		switch {
 		case id != "" && err == nil:
 			s.markRunning(id)
+		case used != "" && (image != "" || errors.As(err, &failed) && failed.Left == CodeWorkspaceUnchanged):
+			s.markRunning(used) // whoever works in it goes on
+			return "", image, err
 		case err != nil && !errors.As(err, &notReady):
 			s.setState(StateError)
 			return "", "", err
@@ -187,6 +192,23 @@ func (s *CodeContainerService) openContainer(ctx context.Context, cfg CodeStudio
 		s.prepareWorkspaceLocked(ctx, id)
 	}
 	return id, "", nil
+}
+
+// usedContainerLocked returns the ID of the container that this service has started or found, or "". When the settings have
+// changed since then, everybody goes on in it until the user agrees to replace it.
+func (s *CodeContainerService) usedContainerLocked(ctx context.Context, cfg CodeStudioConfig, grant codeContainerGrant) (string, error) {
+	id, err := s.runningContainerLocked(ctx)
+	if err != nil || id == "" || grant != codeContainerReplace {
+		return id, err
+	}
+	container, err := s.docker.InspectContainer(ctx, id)
+	if err != nil {
+		return "", &CodeContainerUpdateError{Code: "container_inspect_failed", Left: CodeWorkspaceUnchanged, Err: err}
+	}
+	if s.startNeeded(cfg, id, container) != "" {
+		return "", nil
+	}
+	return id, nil
 }
 
 // startContainerLocked does what grant allows; its results are those of openContainer.

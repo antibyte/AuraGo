@@ -10,6 +10,8 @@ import (
 	"regexp"
 	"strings"
 	"time"
+
+	"aurago/internal/desktop"
 )
 
 // Cloning a repository. The clone is a run, so progress, output and stopping come from the
@@ -33,6 +35,7 @@ var (
 	errCodeStudioCloneHTTP        = codeStudioProjectError(http.StatusBadRequest, "clone_http_public", "Use https for this server. Addresses with http work only for servers in your own network.")
 	errCodeStudioCloneBranch      = codeStudioProjectError(http.StatusBadRequest, "clone_branch_invalid", "This is not a valid name of a branch or tag.")
 	errCodeStudioCloneNetwork     = codeStudioProjectError(http.StatusConflict, "network_disabled", "The local workspace has no network access. Allow it in the settings of Code Studio first.")
+	errCodeStudioCloneNotYet      = codeStudioProjectError(http.StatusConflict, "network_not_yet", "Network access is allowed now. The container gets it when it is replaced.")
 )
 
 // codeStudioClone is a checked request.
@@ -157,6 +160,10 @@ func (h codeStudioHandlers) startClone(r *http.Request, clone codeStudioClone) (
 		}
 		if !svc.Config().CodeStudio.AllowNetwork {
 			return codeStudioRun{}, errCodeStudioCloneNetwork
+		}
+		// A container in use keeps what it was started with; one that does not run is refused below.
+		if status := svc.CodeContainer().Status(ctx); status.Running && status.StartNeeded == desktop.CodeContainerNetwork {
+			return codeStudioRun{}, errCodeStudioCloneNotYet
 		}
 	}
 	runs, err := h.runService()

@@ -13,6 +13,8 @@ import (
 	"testing"
 	"time"
 
+	"aurago/internal/config"
+
 	"github.com/gorilla/websocket"
 )
 
@@ -231,6 +233,45 @@ func TestCodeStudioStart(t *testing.T) {
 			}
 		})
 	}
+}
+
+// The network is allowed while a page works in the container. That goes on as before, but Git would look for a server in vain.
+func TestCodeStudioNetworkForAContainerInUse(t *testing.T) {
+	u := newStartTest(t, "running")
+	close(u.pulling)
+	works := func(when string) {
+		t.Helper()
+		if w := u.send(http.MethodGet, "files", "", nil); strings.Contains(w.Body.String(), "container_") {
+			t.Errorf("%s: files = %d %s", when, w.Code, w.Body)
+		}
+	}
+	clone := func(code string) {
+		t.Helper()
+		u.refused(t, "clone", u.send(http.MethodPost, "clone", `{"url":"https://example.invalid/a"}`, nil), http.StatusConflict, code, "")
+	}
+	works("at first")
+	clone("network_disabled")
+	configureServer(u.s, func(cfg *config.Config) { cfg.VirtualDesktop.CodeStudio.AllowNetwork = true })
+	u.mu.Lock()
+	u.network = "bridge" // what a new container has to ask for
+	u.mu.Unlock()
+	works("with the new setting")
+	clone("network_not_yet")
+	u.refused(t, "a start without the word of the user", u.send(http.MethodPost, "start", "", nil), http.StatusConflict, "container_replace_needed", "network")
+	if changes, _ := u.seen(); len(changes) > 0 {
+		t.Fatalf("changes = %q", changes)
+	}
+
+	if w := u.send(http.MethodPost, "start", `{"replace":true}`, nil); w.Code != http.StatusAccepted {
+		t.Fatalf("start = %d %s", w.Code, w.Body)
+	}
+	u.want(t, u.started(t), "done", "", "workspace_started")
+	want := []string{"POST /containers/" + updateTestOldID + "/stop?t=10", "DELETE /containers/" + updateTestOldID + "?v=false&force=false",
+		"POST /containers/create?name=aurago-code-studio", "POST /containers/" + updateTestNewID + "1/start"}
+	if changes, _ := u.seen(); !slices.Equal(changes, want) || u.startNeeded(t) != "" {
+		t.Errorf("changes = %q, want %q; start_needed %q", changes, want, u.startNeeded(t))
+	}
+	works("in the new container")
 }
 
 func TestCodeStudioStartIsRefused(t *testing.T) {

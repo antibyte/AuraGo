@@ -226,6 +226,69 @@ func TestStartContainer(t *testing.T) {
 	}
 }
 
+// The network is allowed while somebody works in the container. It goes on running as it is until the user agrees.
+func TestStartContainerReplacesTheOneInUse(t *testing.T) {
+	for name, tc := range map[string]struct {
+		prepare func(*codeUpdateDocker)
+		code    string
+		log     []string
+		keeps   bool // the old one is used as before
+	}{
+		"agreed": {log: []string{"stop old", "remove old", "create old", "start old"}},
+		"its image is gone": {prepare: func(d *codeUpdateDocker) {
+			d.gone, d.images[defaultCodeContainerImage] = codeUpdateOldImage, codeUpdateNewImage
+		}, log: []string{"load aurago-code-studio", "stop old", "remove old", "create new", "start new"}},
+		"no other image comes": {prepare: func(d *codeUpdateDocker) {
+			d.gone, d.fail["load aurago-code-studio"] = codeUpdateOldImage, errors.New("broken")
+		}, code: "image_pull_failed", log: []string{"load aurago-code-studio"}, keeps: true},
+		"it does not stop": {prepare: func(d *codeUpdateDocker) { d.fail["stop old"] = errors.New("broken") },
+			code: "container_stop_failed", log: []string{"stop old"}, keeps: true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			svc, docker, _ := openCodeCase(t, "running")
+			old, err := svc.EnsureContainer(t.Context())
+			if err != nil {
+				t.Fatal(err)
+			}
+			works := func(when string) {
+				t.Helper()
+				for _, open := range []func(context.Context) (string, error){svc.OpenContainer, svc.EnsureContainer} {
+					if id, err := open(t.Context()); err != nil || id != old {
+						t.Errorf("%s: %q %v", when, id, err)
+					}
+				}
+				if status := svc.Status(t.Context()); !status.Running || status.StartNeeded != CodeContainerNetwork || status.Network != "none" {
+					t.Errorf("%s: %+v", when, status)
+				}
+			}
+			svc.cfg.CodeStudio.AllowNetwork = true
+			works("before the user agrees")
+			if left, err := svc.Start(t.Context(), false, withoutPhases); err != nil || left != CodeWorkspaceStarted || len(docker.log) > 0 {
+				t.Errorf("a start without the word of the user: %q %v after %q", left, err, docker.log)
+			}
+
+			if tc.prepare != nil {
+				tc.prepare(docker)
+			}
+			left, err := svc.Start(t.Context(), true, withoutPhases)
+			var failed *CodeContainerUpdateError
+			if errors.As(err, &failed); err != nil && (failed == nil || failed.Code != tc.code || left != CodeWorkspaceUnchanged) || err == nil && tc.code != "" {
+				t.Errorf("result = %q %v, want the code %q", left, err, tc.code)
+			}
+			if !slices.Equal(docker.log, tc.log) {
+				t.Errorf("changes = %q, want %q", docker.log, tc.log)
+			}
+			if tc.keeps {
+				works("afterwards")
+				return
+			}
+			if status := svc.Status(t.Context()); !status.Running || status.StartNeeded != "" || status.Network != "bridge" {
+				t.Errorf("afterwards: %+v", status)
+			}
+		})
+	}
+}
+
 // Loading the image takes minutes. Meanwhile others get their answer, and nobody loads it twice.
 func TestContainerIsMissingWhileItsImageLoads(t *testing.T) {
 	svc, docker, _ := openCodeCase(t, "missing")
