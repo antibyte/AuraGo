@@ -33,7 +33,7 @@ func TestDesktopAuraDriftZombieBrowser(t *testing.T) {
 	}
 
 	page.MustEval(`()=>{AuraDriftApp.debug.warpToZombie(45,0);}`)
-	auraDriftSleep(page, 1500)
+	auraDriftFrames(page, 2)
 	result := page.MustEval(`()=>{
         const s=AuraDriftApp.debug.zombie();
         if(!s.feature||!s.render)return 'no zombie: '+JSON.stringify(s);
@@ -48,7 +48,7 @@ func TestDesktopAuraDriftZombieBrowser(t *testing.T) {
 		t.Fatal("zombie model: ", result)
 	}
 	before := page.MustEval(`()=>AuraDriftApp.debug.zombie().render.mixerTime`).Num()
-	auraDriftSleep(page, 1000)
+	auraDriftFrames(page, 2)
 	after := page.MustEval(`()=>AuraDriftApp.debug.zombie().render.mixerTime`).Num()
 	if page.MustEval(`()=>AuraDriftApp.debug.zombie().render.reduced`).Bool() {
 		// The Windows animation setting turns prefers-reduced-motion on in rod browsers; the mixer rightly stands still.
@@ -58,7 +58,7 @@ func TestDesktopAuraDriftZombieBrowser(t *testing.T) {
 	}
 	shot("zombie-standing")
 	page.MustEval(`()=>{AuraDriftApp.debug.warpToZombie(14,0);}`)
-	auraDriftSleep(page, 1200)
+	auraDriftFrames(page, 1)
 	shot("zombie-close")
 
 	// Real collision: drive at the zombie on its road half.

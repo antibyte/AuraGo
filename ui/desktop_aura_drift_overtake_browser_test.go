@@ -29,7 +29,7 @@ func TestDesktopAuraDriftSlingshotBrowser(t *testing.T) {
 				aurora.applyDesktopSettings();
 				const d = AuraDriftApp.debug;
 				await d.start({mode:'quick', trackId:'alpenpass', seed:42});
-				d.freeze(true); d.fastForward(7, {renderEvery:240}); d.warp(.10);
+				d.freeze(true); d.fastForward(7, {renderEvery:840}); d.warp(.10);
 				if (AuraDriftApp.stats()[0].renderer.kind !== renderer) throw Error('Wrong renderer');
 				const [player, rival] = d.race().cars, v = player.v;
 				v.vx = 38; v.draftTime = .45;

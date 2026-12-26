@@ -1736,6 +1736,11 @@ New app-scoped prefixes must contain no `ad` substring; verify
   a single expiring browser context across all five cases.
   Mode completion and reduced-motion result delays use that simulation clock;
   keep their state and timing assertions independent of software-GL throughput.
+  The test browser draws on the CPU everywhere (`disable-gpu`) and needs up to 40 seconds for a full frame.
+  So the shared fixture appends `testdata/aura-drift-software-gl.js`: the 3D canvas gets a quarter of its
+  resolution and the page a slow frame clock. Tiers, passes, draw calls and triangles stay. Where a test
+  needs a new picture, wait with `auraDriftFrames`, not with a fixed pause, and let `fastForward` draw only
+  the pictures the test looks at.
 - GitHub runners have no GPU. Browser tests of chat scenes start Chrome with `enable-unsafe-swiftshader`, otherwise the theme shows its
   still picture and the test waits in vain (`TestChatThemeBrowserTestsAllowSoftwareWebGL`). Rest the scene through its `debug()` while
   checking hover or layout. Before a push run a new scene test once with `use-angle=swiftshader`.

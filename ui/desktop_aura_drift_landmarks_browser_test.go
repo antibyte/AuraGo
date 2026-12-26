@@ -48,7 +48,7 @@ func TestDesktopAuraDriftLandmarksBrowser(t *testing.T) {
 
 	// Spider: a warp close to the spot, so the renderer draws it, then the GLB state.
 	page.MustEval(`()=>{AuraDriftApp.debug.warpToSpider(80,0);}`)
-	auraDriftSleep(page, 1500)
+	auraDriftFrames(page, 2)
 	result = page.MustEval(`()=>{
         const s=AuraDriftApp.debug.spider();
         if(!s.feature||!s.render)return 'no spider: '+JSON.stringify(s);
@@ -61,7 +61,7 @@ func TestDesktopAuraDriftLandmarksBrowser(t *testing.T) {
 		t.Fatal("spider model: ", result)
 	}
 	before := page.MustEval(`()=>AuraDriftApp.debug.spider().render.mixerTime`).Num()
-	auraDriftSleep(page, 1000)
+	auraDriftFrames(page, 2)
 	after := page.MustEval(`()=>AuraDriftApp.debug.spider().render.mixerTime`).Num()
 	if page.MustEval(`()=>AuraDriftApp.debug.spider().render.reduced`).Bool() {
 		// The Windows animation setting turns prefers-reduced-motion on in rod browsers; the mixer rightly stands still.
@@ -106,7 +106,7 @@ func TestDesktopAuraDriftLandmarksBrowser(t *testing.T) {
 	}
 	t.Log("collision: ", result)
 	// The spider rears up after the hit.
-	auraDriftSleep(page, 600)
+	auraDriftFrames(page, 1)
 	if action := page.MustEval(`()=>AuraDriftApp.debug.spider().render.action`).Str(); action != "rear" {
 		t.Logf("spider action after the hit: %s (rear lasts 1.6 s of race time)", action)
 	}
