@@ -12,6 +12,14 @@
 
     // Go: 'panic' and a quoted message. Python: the type and the message, and behind the type sometimes a note for itself. Node:
     // both in one, "TypeError: x is not a function".
+    // The kind of the error and what it says, as one text. js-debug says only that there was one, and what it was when it is asked.
+    async function debugErrorText(program) {
+        const { text, description, thread, session } = program.stopped;
+        const answer = text ? { ok: false } : await program.exception(thread, session);
+        const { id = '', message = '', description: words = '' } = answer.ok ? answer.value : {};
+        return id || message || words || DEBUG_BOOK.errorWords({ text, description });
+    }
+
     function debugExceptionWords(stopped, info) {
         const { mode = '', message = '', trace = '' } = info || {};
         const [description, text, id, type] = [stopped.description, stopped.text, info && info.id, info && info.type].map(words => String(words || '').replace(/ +\(note: full exception trace [^)]*\)?$/, ''));

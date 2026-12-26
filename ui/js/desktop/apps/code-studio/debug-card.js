@@ -89,6 +89,15 @@
 
     function endedWell({ end }) { return !!end && end.kind === 'exit' && !end.exitCode && !end.crashed; }
 
+    // The code of a program that ends with an error that nothing catches.
+    const DEBUG_DIED = { go: 2, python: 1, node: 1 };
+
+    // The error of its last stop, when the program has ended with it. After one that it has caught it ends in another way.
+    function lastError({ end, adapter }, sheet) {
+        const crash = sheet && sheet.crash;
+        return crash && (end.kind !== 'exit' || end.crashed || end.exitCode === DEBUG_DIED[adapter]) ? crash : null;
+    }
+
     // In words, for the card, the status bar and whoever hears it. With an error of the program its last words.
     function debugOverText(program, sheet) {
         const { end, startedAt, endedAt } = program;
@@ -96,9 +105,10 @@
         const words = debugEndText(end);
         if (words) return words;
         const tests = debugTestsText(program);
-        if (tests && !(sheet && sheet.crash)) return tests.text;
+        const error = lastError(program, sheet);
+        if (tests && !error) return tests.text;
         const time = startedAt && endedAt ? runText(RUNS.duration(endedAt - startedAt, { coarse: true })) : '';
-        if (sheet && sheet.crash && !endedWell(program) && end.kind === 'exit') return tr('codeStudio.debugCrashed', 'Crashed: {{reason}}', { reason: sheet.crash.text });
+        if (error && error.text && end.kind === 'exit') return tr('codeStudio.debugCrashed', 'Crashed: {{reason}}', { reason: error.text });
         if (end.kind === 'exit' && end.exitCode) {
             return time ? tr('codeStudio.debugExitAfter', 'Ended with code {{code}}, after {{time}}', { code: end.exitCode, time }) : tr('codeStudio.debugExit', 'Ended with code {{code}}', { code: end.exitCode });
         }
@@ -110,11 +120,12 @@
     function endCard(program, sheet) {
         const { end, label: title, stops } = program;
         const through = endedWell(program) && !stops;
-        const tests = sheet.crash ? null : debugTestsText(program);
+        const error = lastError(program, sheet);
+        const tests = error ? null : debugTestsText(program);
         // Failed tests are red here as they are in the console and among the tests.
         const tone = !end ? '' : tests && tests.tone || (end.tone !== 'info' ? end.tone : end.exitCode === 0 ? 'success' : 'muted');
         const actions = (end ? end.next : []).flatMap(id => (id === 'programs' ? roomSteps(program) : debugNextStep(id, program, sheet) || []));
-        if (sheet.crash) actions.unshift({ id: 'place', label: tr('codeStudio.debugGoThere', 'Go to the line'), icon: 'arrow-right', run: () => revealFrame(sheet.crash.frame, { focus: true }) });
+        if (error) actions.unshift({ id: 'place', label: tr('codeStudio.debugGoThere', 'Go to the line'), icon: 'arrow-right', run: () => revealFrame(error.frame, { focus: true }) });
         if (through) {
             actions.unshift({
                 id: 'start', label: tr('codeStudio.debugStopAtStart', 'Stop at the start'), icon: 'debug-start', disabled: !canWrite(), reason: canWrite() ? '' : tr('codeStudio.readOnlyReason', 'The desktop is read-only.'),

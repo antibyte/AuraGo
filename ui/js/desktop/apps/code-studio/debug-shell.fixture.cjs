@@ -112,7 +112,7 @@ function createShell(options = {}) {
             if (refuse()) throw refuse();
             return WS_MODEL.socketURL(location, path, instance.workspaceId);
         }
-        ${part(read('run-words.js'), '    const RUNS', '    // For what a part does not bring yet')}
+        ${part(read('run-words.js'), '    const RUNS', '    // A command that is grey without saying why')}
         ${[SEALING[1], ...PARTS].map(read).join('\n')}
         lockOf(debugLock);
         return {

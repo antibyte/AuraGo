@@ -135,15 +135,13 @@
 
     const debugPausedWords = place => (place ? tr('codeStudio.debugPausedAt', 'Paused in {{place}}', { place }) : tr('codeStudio.debugPaused', 'Paused'));
 
-    // js-debug says only that there was an error, and what it was when it is asked.
     async function askWhyDebugHalts(page, program) {
         const { halt } = page;
-        const { stopped } = program;
-        if (stopped.text) return;
+        if (program.stopped.text) return;
         const instance = state;
-        const answer = await program.exception(stopped.thread, stopped.session);
-        if (!answer.ok || !isLiveInstance(instance) || !program.stopped || halt.stops !== program.stops) return;
-        halt.why = answer.value.id || answer.value.message || answer.value.description;
+        const why = await debugErrorText(program);
+        if (!why || !isLiveInstance(instance) || !program.stopped || halt.stops !== program.stops) return;
+        halt.why = why;
         runWithInstance(instance, () => {
             DEBUG_BOOK.changeLine(page.book, halt.line, debugHaltLine(program, halt.why));
             drawDebugConsoleSoon();

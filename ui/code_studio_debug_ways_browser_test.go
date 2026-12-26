@@ -382,7 +382,7 @@ func TestCodeStudioDebugNodeCrashBrowser(t *testing.T) {
 		const {end}=csInner('debugProgram')(),box=document.querySelector('.cs-debug-card'),card=box?.innerText||'';
 		const lines=[...document.querySelectorAll('.cs-debug-console .cs-debug-line-text,.cs-debug-console [data-line]')].map(e=>e.textContent).join('\n')||document.querySelector('.cs-debug-console')?.innerText||'';
 		const tone=box?.querySelector('.cs-debug-card-head .cs-dot').getAttribute('data-cs-tone');
-		return {ok:end.kind==='exit'&&end.crashed&&end.exitCode===null&&tone==='warning'&&card.includes(lab.tr('codeStudio.debugCrashed','Crashed: {{reason}}',{reason:''}).trim())
+		return {ok:end.kind==='exit'&&end.crashed&&end.exitCode===null&&tone==='warning'&&card.includes(lab.tr('codeStudio.debugCrashed','Crashed: {{reason}}',{reason:'SyntaxError: Unexpected token'}))
 			&&csInner('currentLayout')()==='debug'&&/Error/.test(lines)&&!/Debugger attached|Waiting for the debugger/.test(lines),end,tone,card,lines:lines.slice(-600)};
 	}`)
 	d.step("no browser errors", `async()=>{await lab.pause(200);return {ok:window.fixtureErrors.length===0,errors:window.fixtureErrors};}`)

@@ -94286,6 +94286,15 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     function endedWell({ end }) { return !!end && end.kind === 'exit' && !end.exitCode && !end.crashed; }
 
+    // The code of a program that ends with an error that nothing catches.
+    const DEBUG_DIED = { go: 2, python: 1, node: 1 };
+
+    // The error of its last stop, when the program has ended with it. After one that it has caught it ends in another way.
+    function lastError({ end, adapter }, sheet) {
+        const crash = sheet && sheet.crash;
+        return crash && (end.kind !== 'exit' || end.crashed || end.exitCode === DEBUG_DIED[adapter]) ? crash : null;
+    }
+
     // In words, for the card, the status bar and whoever hears it. With an error of the program its last words.
     function debugOverText(program, sheet) {
         const { end, startedAt, endedAt } = program;
@@ -94293,9 +94302,10 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const words = debugEndText(end);
         if (words) return words;
         const tests = debugTestsText(program);
-        if (tests && !(sheet && sheet.crash)) return tests.text;
+        const error = lastError(program, sheet);
+        if (tests && !error) return tests.text;
         const time = startedAt && endedAt ? runText(RUNS.duration(endedAt - startedAt, { coarse: true })) : '';
-        if (sheet && sheet.crash && !endedWell(program) && end.kind === 'exit') return tr('codeStudio.debugCrashed', 'Crashed: {{reason}}', { reason: sheet.crash.text });
+        if (error && error.text && end.kind === 'exit') return tr('codeStudio.debugCrashed', 'Crashed: {{reason}}', { reason: error.text });
         if (end.kind === 'exit' && end.exitCode) {
             return time ? tr('codeStudio.debugExitAfter', 'Ended with code {{code}}, after {{time}}', { code: end.exitCode, time }) : tr('codeStudio.debugExit', 'Ended with code {{code}}', { code: end.exitCode });
         }
@@ -94307,11 +94317,12 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     function endCard(program, sheet) {
         const { end, label: title, stops } = program;
         const through = endedWell(program) && !stops;
-        const tests = sheet.crash ? null : debugTestsText(program);
+        const error = lastError(program, sheet);
+        const tests = error ? null : debugTestsText(program);
         // Failed tests are red here as they are in the console and among the tests.
         const tone = !end ? '' : tests && tests.tone || (end.tone !== 'info' ? end.tone : end.exitCode === 0 ? 'success' : 'muted');
         const actions = (end ? end.next : []).flatMap(id => (id === 'programs' ? roomSteps(program) : debugNextStep(id, program, sheet) || []));
-        if (sheet.crash) actions.unshift({ id: 'place', label: tr('codeStudio.debugGoThere', 'Go to the line'), icon: 'arrow-right', run: () => revealFrame(sheet.crash.frame, { focus: true }) });
+        if (error) actions.unshift({ id: 'place', label: tr('codeStudio.debugGoThere', 'Go to the line'), icon: 'arrow-right', run: () => revealFrame(error.frame, { focus: true }) });
         if (through) {
             actions.unshift({
                 id: 'start', label: tr('codeStudio.debugStopAtStart', 'Stop at the start'), icon: 'debug-start', disabled: !canWrite(), reason: canWrite() ? '' : tr('codeStudio.readOnlyReason', 'The desktop is read-only.'),
@@ -94836,6 +94847,13 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         }));
     }
 
+    // What the card says when the program ends there. text is '' as long as nobody has said what it was.
+    function crashOf(program) {
+        const crash = { text: '', frame: program.focus.frame };
+        debugErrorText(program).then(words => { crash.text = DEBUG_VALUES.coverText(words.split('\n')[0]).slice(0, 200); });
+        return crash;
+    }
+
     // Registers are for people who read machine code. What costs much, and the globals of Python, wait until somebody opens them.
     // The values of a JavaScript module are what its own code works with. Inside a function they would be in the way.
     function debugScopes(scopes) {
@@ -94911,7 +94929,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             case 'focus':
                 if (!stopped || !stopped.frame || sheet.saidAt === program.stops) break;
                 sheet.saidAt = program.stops;
-                sheet.crash = stopped.reason === 'exception' ? { text: DEBUG_VALUES.coverText((stopped.text || stopped.description || '').split('\n')[0]).slice(0, 200), frame: program.focus.frame } : null;
+                sheet.crash = stopped.reason === 'exception' ? crashOf(program) : null;
                 sayDebug(debugStopWords(program));
                 break;
             case 'state':
@@ -95484,6 +95502,14 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     // Go: 'panic' and a quoted message. Python: the type and the message, and behind the type sometimes a note for itself. Node:
     // both in one, "TypeError: x is not a function".
+    // The kind of the error and what it says, as one text. js-debug says only that there was one, and what it was when it is asked.
+    async function debugErrorText(program) {
+        const { text, description, thread, session } = program.stopped;
+        const answer = text ? { ok: false } : await program.exception(thread, session);
+        const { id = '', message = '', description: words = '' } = answer.ok ? answer.value : {};
+        return id || message || words || DEBUG_BOOK.errorWords({ text, description });
+    }
+
     function debugExceptionWords(stopped, info) {
         const { mode = '', message = '', trace = '' } = info || {};
         const [description, text, id, type] = [stopped.description, stopped.text, info && info.id, info && info.type].map(words => String(words || '').replace(/ +\(note: full exception trace [^)]*\)?$/, ''));
@@ -96824,15 +96850,13 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     const debugPausedWords = place => (place ? tr('codeStudio.debugPausedAt', 'Paused in {{place}}', { place }) : tr('codeStudio.debugPaused', 'Paused'));
 
-    // js-debug says only that there was an error, and what it was when it is asked.
     async function askWhyDebugHalts(page, program) {
         const { halt } = page;
-        const { stopped } = program;
-        if (stopped.text) return;
+        if (program.stopped.text) return;
         const instance = state;
-        const answer = await program.exception(stopped.thread, stopped.session);
-        if (!answer.ok || !isLiveInstance(instance) || !program.stopped || halt.stops !== program.stops) return;
-        halt.why = answer.value.id || answer.value.message || answer.value.description;
+        const why = await debugErrorText(program);
+        if (!why || !isLiveInstance(instance) || !program.stopped || halt.stops !== program.stops) return;
+        halt.why = why;
         runWithInstance(instance, () => {
             DEBUG_BOOK.changeLine(page.book, halt.line, debugHaltLine(program, halt.why));
             drawDebugConsoleSoon();
@@ -97905,7 +97929,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const frames = await debugFramesToExplain(program);
         const own = isOwnDebugFrame(frame) && frame.path ? frame : frames.find(other => other.path);
         const [values, code, reason] = await Promise.all([
-            debugValuesToExplain(program), own ? runWithInstance(instance, () => debugCodeToExplain(own)) : null, stopped.reason === 'exception' ? debugReasonToExplain(program) : ''
+            debugValuesToExplain(program), own ? runWithInstance(instance, () => debugCodeToExplain(own)) : null, stopped.reason === 'exception' ? debugErrorText(program) : ''
         ]);
         if (!isLiveInstance(instance) || program.stops !== stops || program.state !== 'paused') return;
         runWithInstance(instance, () => {
@@ -97943,14 +97967,6 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const answer = await program.stack(thread, { start: 0, count: DEBUG_EXPLAIN_STACK, session });
         const own = answer.ok ? answer.value.frames.filter(isOwnDebugFrame) : [];
         return (own.length ? own : [frame]).slice(0, DEBUG_EXPLAIN_FRAMES);
-    }
-
-    // js-debug has to be asked what it was.
-    async function debugReasonToExplain(program) {
-        const { text, description, thread, session } = program.stopped;
-        const answer = text ? { ok: false } : await program.exception(thread, session);
-        const { id = '', description: words = '' } = answer.ok ? answer.value : {};
-        return id || words || DEBUG_BOOK.errorWords({ text, description });
     }
 
     // What is on the screen is there already, with the parts that somebody has opened. Else the variables of the function.

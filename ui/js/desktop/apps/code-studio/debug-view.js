@@ -283,6 +283,13 @@
         }));
     }
 
+    // What the card says when the program ends there. text is '' as long as nobody has said what it was.
+    function crashOf(program) {
+        const crash = { text: '', frame: program.focus.frame };
+        debugErrorText(program).then(words => { crash.text = DEBUG_VALUES.coverText(words.split('\n')[0]).slice(0, 200); });
+        return crash;
+    }
+
     // Registers are for people who read machine code. What costs much, and the globals of Python, wait until somebody opens them.
     // The values of a JavaScript module are what its own code works with. Inside a function they would be in the way.
     function debugScopes(scopes) {
@@ -358,7 +365,7 @@
             case 'focus':
                 if (!stopped || !stopped.frame || sheet.saidAt === program.stops) break;
                 sheet.saidAt = program.stops;
-                sheet.crash = stopped.reason === 'exception' ? { text: DEBUG_VALUES.coverText((stopped.text || stopped.description || '').split('\n')[0]).slice(0, 200), frame: program.focus.frame } : null;
+                sheet.crash = stopped.reason === 'exception' ? crashOf(program) : null;
                 sayDebug(debugStopWords(program));
                 break;
             case 'state':

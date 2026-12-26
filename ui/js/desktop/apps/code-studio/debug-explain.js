@@ -21,7 +21,7 @@
         const frames = await debugFramesToExplain(program);
         const own = isOwnDebugFrame(frame) && frame.path ? frame : frames.find(other => other.path);
         const [values, code, reason] = await Promise.all([
-            debugValuesToExplain(program), own ? runWithInstance(instance, () => debugCodeToExplain(own)) : null, stopped.reason === 'exception' ? debugReasonToExplain(program) : ''
+            debugValuesToExplain(program), own ? runWithInstance(instance, () => debugCodeToExplain(own)) : null, stopped.reason === 'exception' ? debugErrorText(program) : ''
         ]);
         if (!isLiveInstance(instance) || program.stops !== stops || program.state !== 'paused') return;
         runWithInstance(instance, () => {
@@ -59,14 +59,6 @@
         const answer = await program.stack(thread, { start: 0, count: DEBUG_EXPLAIN_STACK, session });
         const own = answer.ok ? answer.value.frames.filter(isOwnDebugFrame) : [];
         return (own.length ? own : [frame]).slice(0, DEBUG_EXPLAIN_FRAMES);
-    }
-
-    // js-debug has to be asked what it was.
-    async function debugReasonToExplain(program) {
-        const { text, description, thread, session } = program.stopped;
-        const answer = text ? { ok: false } : await program.exception(thread, session);
-        const { id = '', description: words = '' } = answer.ok ? answer.value : {};
-        return id || words || DEBUG_BOOK.errorWords({ text, description });
     }
 
     // What is on the screen is there already, with the parts that somebody has opened. Else the variables of the function.
