@@ -21,7 +21,7 @@ func TestBrowserVendorESModules(t *testing.T) {
 	mux.Handle("/", http.FileServer(http.Dir(".")))
 	mux.HandleFunc("/vendor-fixture", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html")
-		fmt.Fprint(w, `<!doctype html><meta charset="utf-8"><script>window.BUILD_VERSION='vendor-test';</script><script src="/js/shared/lazy-assets.js"></script><script src="/js/desktop/core/module-loader.js"></script><canvas id="pdf"></canvas>`)
+		fmt.Fprint(w, `<!doctype html><meta charset="utf-8"><script>window.BUILD_VERSION='vendor-test';</script><script src="/js/shared/lazy-assets.js"></script><script src="/js/desktop/core/module-loader.js"></script><script src="/js/chat/modules/mermaid-loader.js"></script><canvas id="pdf"></canvas>`)
 	})
 	srv := httptest.NewServer(mux)
 	defer srv.Close()
@@ -47,13 +47,26 @@ func TestBrowserVendorESModules(t *testing.T) {
         await first.render({canvasContext:canvas.getContext('2d'),viewport}).promise;
         if(doc.numPages!==1)throw Error('PDF page did not load');
         await doc.loadingTask.destroy();
-        await new Promise((resolve,reject)=>{
-            const script=document.createElement('script');
-            script.src='/js/vendor/mermaid.min.js';script.onload=resolve;script.onerror=reject;
-            document.head.appendChild(script);
-        });
-        mermaid.initialize({startOnLoad:false,securityLevel:'strict'});
-        const diagram=await mermaid.render('vendor-math','flowchart LR\n A["$$x^2 + y^2$$"] --> B[Result]');
-        if(!diagram.svg.includes('katex')||!diagram.svg.includes('Result'))throw Error('Mermaid math rendering failed with the shared KaTeX version');
+        const diagram=async(source)=>{
+            const host=document.createElement('div'),block=document.createElement('div');
+            block.className='mermaid-raw';block.textContent=source;host.appendChild(block);document.body.appendChild(host);
+            await MermaidLoader.processBlocks();
+            const svg=host.querySelector('.mermaid-diagram svg');
+            if(!svg)throw Error('Mermaid did not render '+source+': '+(host.querySelector('.me-msg')?.textContent||'loader did not run'));
+            return svg;
+        };
+        const mathLoaded=()=>performance.getEntriesByType('resource').some(entry=>entry.name.includes('mermaid-math'));
+        await diagram('flowchart LR\n A[Start] --> B[Result]');
+        if(mathLoaded())throw Error('a diagram without math loaded the math engine');
+        const svg=await diagram('flowchart LR\n A["$$x^2 + y^2$$"] --> B[Result]');
+        const labels=[...svg.querySelectorAll('text')].map(node=>node.textContent).join(' ');
+        if(labels.includes('$$'))throw Error('math is shown as raw TeX: '+labels);
+        if(!labels.includes('Result'))throw Error('plain label next to math is missing: '+labels);
+        const math=svg.querySelector('[role="math"]');
+        if(!math)throw Error('typeset math group is missing');
+        if(math.getAttribute('aria-label')!=='x^2 + y^2')throw Error('math aria-label is not the TeX: '+math.getAttribute('aria-label'));
+        const glyphs=[...math.querySelectorAll('path')].filter(path=>path.getBBox().width>0);
+        if(glyphs.length<3)throw Error('typeset math has only '+glyphs.length+' visible glyph paths');
+        if(!mathLoaded())throw Error('math was typeset without loading mermaid-math.min.js');
     }`)
 }

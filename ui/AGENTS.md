@@ -1668,7 +1668,10 @@ New app-scoped prefixes must contain no `ad` substring; verify
 - Shared browser libraries are built from `package-lock.json` by
   `scripts/build-browser-vendor.js`. Its read-only `--check` verifies all outputs;
   the manifest records versions and SHA-256 hashes. PDF.js and noVNC load as
-  awaited ES modules before their Desktop app scripts.
+  awaited ES modules before their Desktop app scripts. `mermaid.min.js` registers
+  the math plugin itself, so chat, Desktop and Notes need no extra call;
+  `mermaid-math.min.js` loads only for a diagram with `$$…$$`, which
+  `TestBrowserVendorESModules` checks.
 
 ## Verification
 

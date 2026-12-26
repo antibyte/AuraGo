@@ -26,6 +26,18 @@ const sharedThree = {
             Object.keys(three).map(name => `export const ${name}=window.THREE.${name};`).join('\n') }));
     },
 };
+// Mermaid's math plugin imports its 1.9 MB engine only for a diagram with math. An iife bundle would inline it, so
+// the import points at the separately vendored file, with the query string of mermaid.min.js.
+const mermaidMathEngine = {
+    name: 'mermaid-math-engine', setup(builder) {
+        builder.onLoad({ filter: /[\\/]@mermaid-js[\\/]plugin-math[\\/]dist[\\/]index\.js$/ }, async ({ path: file }) => {
+            const parts = (await readFile(file, 'utf8')).split('import("./engine.js")');
+            if (parts.length !== 2) throw Error(`Mermaid math engine import found ${parts.length - 1} times, expected 1`);
+            return { contents: parts.join('import(Object.assign(new URL("mermaid-math.min.js", import.meta.url), ' +
+                '{ search: new URL(import.meta.url).search }).href)') };
+        });
+    },
+};
 async function bundle(name, contents, target, plugins = [], format = 'iife', resolveDir = process.cwd()) {
     packages.add(name);
     const result = await build({ stdin: { contents, resolveDir }, bundle: true,
@@ -78,7 +90,9 @@ for (const [name, dir] of [['GLTFLoader', 'loaders'], ['STLLoader', 'loaders'], 
     await bundle('three', `import {${name}} from 'three/addons/${dir}/${name}.js'; window.THREE.${name}=${name};`, vendor + name + '.min.js', [sharedThree]);
 }
 await bundle('3d-force-graph', "import ForceGraph3D from '3d-force-graph'; window.ForceGraph3D=ForceGraph3D;", vendor + '3d-force-graph.min.js', [sharedThree]);
-await bundle('mermaid', "import mermaid from 'mermaid'; window.mermaid=mermaid;", vendor + 'mermaid.min.js');
+// The engine imports @mermaid-js/core helpers, so it is bundled. A relative path: the exports map hides dist/.
+await bundle('@mermaid-js/plugin-math', "export * from './node_modules/@mermaid-js/plugin-math/dist/engine.js';", vendor + 'mermaid-math.min.js', [], 'esm');
+await bundle('mermaid', "import mermaid from 'mermaid'; import { math } from '@mermaid-js/plugin-math'; mermaid.registerPlugins([math]); window.mermaid=mermaid;", vendor + 'mermaid.min.js', [mermaidMathEngine]);
 await bundle('@novnc/novnc', "import RFB from '@novnc/novnc'; window.RFB=RFB;", vendor + 'novnc.min.js', [], 'esm');
 // CYD Creator flasher: an ES module the flasher imports lazily (pako and atob-lite are bundled in).
 await bundle('esptool-js', "export * from 'esptool-js';", vendor + 'esptool-js/esptool-js.min.mjs', [], 'esm');
@@ -169,7 +183,7 @@ for (const name of [...packages].sort()) {
     versions[name] = { version: pkg.version, license: pkg.license };
     notices.push(`\n## ${name} ${pkg.version} — ${pkg.license || 'See upstream notice'}\n`);
     for (const file of await readdir(root, { withFileTypes: true })) {
-        if (file.isFile() && /^(license|copying|notice)/i.test(file.name)) notices.push(await readFile(root + '/' + file.name, 'utf8'));
+        if (file.isFile() && /^(license|copying|notice|third[-_]party[-_]notices)/i.test(file.name)) notices.push(await readFile(root + '/' + file.name, 'utf8'));
     }
 }
 outputs.set(vendor + 'LICENSES.md', Buffer.from(notices.join('\n').replaceAll('\r\n', '\n')));

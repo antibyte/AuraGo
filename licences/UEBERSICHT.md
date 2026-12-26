@@ -160,6 +160,7 @@ AuraGo-eigene Oberflächen ohne Fremdcode stehen hier nicht.
 | Storymaker | PixiJS 8.24.0, GSAP 3.15.1 | PixiJS: MIT. GSAP: Standard No Charge License mit Einschränkungen für direkt mit Webflow konkurrierende visuelle Animationswerkzeuge; siehe `THIRD_PARTY_NOTICES.md` und `ui/js/vendor/storymaker/LICENSES.txt`. |
 | Game Maker 3D | Google Draco | Apache-2.0 |
 | Diagramme | Chart.js 4.6.4, Mermaid 13 | MIT |
+| Formeln in Diagrammen | Mermaid-Mathe-Plugin 13.0.0, MathJax 4.1.3, MathJax-TeX-Schrift 4.1.3 | Plugin: MIT. MathJax und Schrift: Apache-2.0. Wird nur für Diagramme mit `$$…$$` geladen. |
 | Personas | Rive Canvas 2.61.0 | MIT. Die `.riv`-Dateien sind eigene AuraGo-Assets. |
 | Tresor | argon2id 1.0.1 | MIT |
 | Live Speech | ONNX Runtime Web 1.31.1, Silero VAD 6.2.1 | MIT |
