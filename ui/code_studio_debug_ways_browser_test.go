@@ -48,6 +48,23 @@ func TestCodeStudioDebugLanguagesBrowser(t *testing.T) {
 	d.step("no browser errors", `async()=>{await lab.pause(200);return {ok:window.fixtureErrors.length===0,errors:window.fixtureErrors};}`)
 }
 
+// A project that another program has made while the studio was open: the debugger needs its folder and its packages.
+func TestCodeStudioDebugProjectMadeElsewhereBrowser(t *testing.T) {
+	d, _ := newCodeStudioDebugStart(t, "node-steps") // the player needs one, though nothing starts here
+	d.backend.mu.Lock()
+	d.backend.put("/workspace/far/away/package.json", `{"name":"away","type":"module","dependencies":{"left-pad":"1.3.0"}}`)
+	d.backend.put("/workspace/far/away/lib/main.js", "import pad from \"left-pad\";\nconsole.log(pad(\"7\", 3));\n")
+	d.backend.mu.Unlock()
+	d.step("its file is debugged as a part of it, and its packages are missing", `async()=>{
+		await lab.open('/workspace/far/away/lib/main.js');
+		const known=csInner('studioProjects')().some(p=>p.dir==='far/away');
+		csInner('debugCurrentFile')();
+		const bar=await lab.wait('the bar',()=>csRoot().querySelector('.cs-missing'));
+		return {ok:!known&&csInner('studioProjects')().some(p=>p.dir==='far/away')&&bar.innerText.includes('npm install')&&!csInner('debugIsOn')(),known,bar:bar.innerText};
+	}`)
+	d.step("no browser errors", `()=>({ok:window.fixtureErrors.length===0,errors:window.fixtureErrors})`)
+}
+
 func TestCodeStudioDebugObstaclesBrowser(t *testing.T) {
 	d, fake := newCodeStudioDebugStart(t, "go-steps", "go-steps", "go-steps")
 	d.step("a file that cannot be saved is named, and nothing starts", `async()=>{

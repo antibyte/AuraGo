@@ -119,15 +119,16 @@
     }
 
     // The folder of a program is that of its project. Right after the start of the page only those near the root are known, so
-    // while the names are being read a nearer one may still come, unless it is in the very folder of the file.
+    // while the names are being read a nearer one may still come, unless it is in the very folder of the file. And one that
+    // another program has made meanwhile is in no list yet.
     async function projectIsKnown(path) {
         const project = projectOfPath(path);
-        const reading = !projectsAreRead() ? refreshProjects({ wait: true }) : project && projectPath(project.dir) === parentPath(path) ? null : projectBook().loading;
-        if (!reading) return;
+        if (projectsAreRead() && project && projectPath(project.dir) === parentPath(path)) return;
         const instance = state;
         const text = tr('codeStudio.debugProjectsRead', 'Looking for the project of the file first…');
         const note = setTimeout(bindInstance(instance, () => flashStatus(text, PROJECTS_NOTE_MS)), 300);
-        await reading;
+        if (projectsAreRead()) await projectBook().loading;
+        await runWithInstance(instance, () => projectIsFound(path));
         clearTimeout(note);
         if (instance.statusMessage !== text || !isLiveInstance(instance)) return;
         instance.statusMessage = '';
