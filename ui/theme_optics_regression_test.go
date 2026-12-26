@@ -85,8 +85,8 @@ func TestChatThemeOpticsCoversEveryChatTheme(t *testing.T) {
 
 	themeIDs := chatThemeIDsFromDefinitions(t)
 	for _, theme := range themeIDs {
-		// The Standard theme deliberately stays plain, and ThreeDee, Galaxy, Lollipop, Cyberwar, Retro CRT and 8Bit fill the page with their own scene.
-		if theme == "dark" || theme == "threedee" || theme == "galaxy" || theme == "lollipop" || theme == "cyberwar" || theme == "retro-crt" || theme == "8bit" {
+		// The Standard theme deliberately stays plain, and ThreeDee, Galaxy, Lollipop, Cyberwar, Retro CRT, 8Bit and Sandstorm fill the page with their own scene.
+		if theme == "dark" || theme == "threedee" || theme == "galaxy" || theme == "lollipop" || theme == "cyberwar" || theme == "retro-crt" || theme == "8bit" || theme == "sandstorm" {
 			continue
 		}
 		if !strings.Contains(recipes, "'"+theme+"': {") {
