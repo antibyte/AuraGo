@@ -78,7 +78,8 @@ function studio(server, { windows = [windowOf('a')], answers = [] } = {}) {
     const api = source.slice(source.indexOf('    const api = '), source.indexOf('    // Every Git request goes through here.'));
     const context = {
         window, console, document: Object.assign(new EventTarget(), { hidden: false }), FormData, DOMException, Headers, Map, Set, Promise, Date,
-        setTimeout: (fn, ms) => { const timer = setTimeout(fn, ms > 10000 ? ms : 0); timer.unref?.(); return timer; }, clearTimeout,
+        // Only the long ones are let go: without the short ones Node 22 ends while a test still waits.
+        setTimeout: (fn, ms) => { const long = ms > 10000, timer = setTimeout(fn, long ? ms : 0); if (long) timer.unref?.(); return timer; }, clearTimeout,
         instances: new Map(windows.map(item => [item.windowId, item])), sent, asked, answers: [...answers],
         fetch: async (path, options = {}) => {
             const workspace = options.headers && options.headers[window.CodeStudioWorkspaceModel.HEADER] || 'local';
