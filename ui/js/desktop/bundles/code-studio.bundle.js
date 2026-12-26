@@ -67833,14 +67833,20 @@
         return `(cs_run_dir=$(mktemp -d /tmp/cs-run.XXXXXX) && trap 'rm -rf "$cs_run_dir"' EXIT && ${compiler} -o "$cs_run_dir/program" && "$cs_run_dir/program")`;
     }
 
+    function folderWord(path) {
+        const folder = path.split('/').slice(0, -1).join('/');
+        return folder ? fileWord('./' + folder) : '.';
+    }
+
     // How a file is started. path: from the workspace on. language: as languageForPath() names it. project: the one it
-    // belongs to, or null. => { command, dir } or null when nothing starts such a file
-    function runCommandFor(path, language, project) {
+    // belongs to, or null. asFolder: Go builds the program from all the files beside it, see goBuildsFolder().
+    // => { command, dir } or null when nothing starts such a file
+    function runCommandFor(path, language, project, asFolder = false) {
         const dir = project ? project.dir : '';
         const file = fileWord(dir ? path.slice(dir.length + 1) : path);
         const ext = path.split('.').pop().toLowerCase();
         const line = command => (file ? { command, dir } : null);
-        if (language === 'go') return line('go run ' + file);
+        if (language === 'go') return line('go run ' + (asFolder ? folderWord(dir ? path.slice(dir.length + 1) : path) : file));
         if (language === 'python') return line(`${pythonOf(project)} ${file}`);
         // A module of a WasBas project is not started by itself: the program of the project imports it.
         if (language === 'wasbas') return line('wasbas-dev run ' + (project && project.kinds.includes('wasbas') ? '.' : file));
@@ -69904,7 +69910,8 @@ chmod +x "$file"
     //   runEntrySign(entry)       a file name for fileBadge(), '' for the open file
     //   runEntryReason(entry)     why it cannot be started, '' when it can
     //   runKeyOf(entry)           what its runs carry as entry, '' without one; the open file has a run for each file
-    //   currentFileRun(tab)       { command, dir, name, entry } for an open file, or null when nothing starts such a file
+    //   currentFileRun(tab, asFolder)   { command, dir, name, entry } for an open file, or null when nothing starts such a file;
+    //                             asFolder as goBuildsFolder() says
 
     const RUN_ENTRY_MODEL = window.CodeStudioRunEntries;
     const CURRENT_FILE_ENTRY = Object.freeze({ id: 'file', dir: '', kind: 'file', label: '', command: '' });
@@ -70012,10 +70019,10 @@ chmod +x "$file"
         return isSourceTab(tab) ? RUN_ENTRY_MODEL.entryKey({ dir: '', id: 'file:' + codeStudioDesktopPath(tab.path) }) : '';
     }
 
-    function currentFileRun(tab = activeTab()) {
+    function currentFileRun(tab = activeTab(), asFolder = false) {
         if (!isSourceTab(tab)) return null;
         const path = codeStudioDesktopPath(tab.path);
-        const found = RUN_ENTRY_MODEL.runCommandFor(path, languageForPath(path), projectOfPath(tab.path));
+        const found = RUN_ENTRY_MODEL.runCommandFor(path, languageForPath(path), projectOfPath(tab.path), asFolder);
         return found && { ...found, name: shownName(baseName(path)), entry: RUN_ENTRY_MODEL.entryKey({ dir: '', id: 'file:' + path }) };
     }
 
@@ -70235,9 +70242,19 @@ chmod +x "$file"
             if (!await saveForRun(instance, saveAllFiles)) return null;
             // Which folder the file is run in depends on its project.
             await runWithInstance(instance, () => projectIsFound(path));
-            if (!stillMayRun(instance, ask) || !instance.openTabs.includes(tab) || tab.path !== path) return null;
+            const isSame = () => stillMayRun(instance, ask) && instance.openTabs.includes(tab) && tab.path === path;
+            if (!isSame()) return null;
+            // The same as for the debugger: a file of tests has no program, and some files of Go belong to none.
+            const target = runWithInstance(instance, () => debugFileTarget(tab));
+            if (target.kind === 'tests') return runWithInstance(instance, () => runTests(target.scope, { reveal }));
+            if (target.language === 'go') {
+                runWithInstance(instance, () => flashStatus(target.reason, 6000));
+                return null;
+            }
+            const asFolder = languageForPath(path) === 'go' && await goBuildsFolder(instance, ask, path);
+            if (!isSame()) return null;
             return runWithInstance(instance, () => {
-                const spec = currentFileRun(tab);
+                const spec = currentFileRun(tab, asFolder);
                 if (spec) return launchRun({ kind: 'run', ...spec }, { fresh, reveal });
                 flashStatus(tr('codeStudio.noRunner', 'No runner for this file'), 4000);
                 return null;
@@ -90807,6 +90824,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     //   debugFileText(instance, ask, path) -> text or null     what is on the disk: the text of the tab, which is saved by then
     //   debugGoMains(ask, folder) -> number                    the files in this folder, and not below it, that are a program of
     //                                                          their own together with the others there
+    //   goBuildsFolder(instance, ask, path) -> bool            the program of this Go file is its whole folder, and not the file alone
     //   debugPytestSettings(ask, project)                      what the project gives to every start of pytest
     //   debugTestPackages(dir) -> [folder]                     the folders with Go tests in the module in dir, from the workspace on
 
@@ -90841,6 +90859,15 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         }
         return Array.from(files.values(), hits => hits.sort((a, b) => a.line - b.line).map(({ preview }) => String(preview).trim()).join('\n'))
             .filter(text => DEBUG_GO.isGoProgram(text) && /^func\s+main\(/m.test(text) && !DEBUG_GO.isBuiltAlone(text)).length;
+    }
+
+    async function goBuildsFolder(instance, ask, path) {
+        const text = await debugFileText(instance, ask, path);
+        if (text === null) return false;
+        const mains = await debugGoMains(ask, parentPath(path));
+        const { dir = '', module = '' } = runWithInstance(instance, () => projectOfPath(path)) || {};
+        const { launch } = DEBUG_GO.goFileLaunch({ path, text, mains, folder: projectPath(dir), module });
+        return !!launch && launch.program !== path;
     }
 
     async function debugPytestSettings(ask, project) {
@@ -91170,7 +91197,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const folder = projectPath(project ? project.dir : '');
         const plan = DEBUG_LAUNCH.launchOfFile({ path, language, text, mains }, { label: name, folder, dir: folder, project, env: {}, libraries: within(debugStore).libraries });
         const place = codeStudioDesktopPath(path);
-        const { command = '', dir = '' } = RUN_ENTRY_MODEL.runCommandFor(place, language, project) || {};
+        const { command = '', dir = '' } = RUN_ENTRY_MODEL.runCommandFor(place, language, project, language === 'go' && !!plan.launch && plan.launch.program !== path) || {};
         return {
             plan, project, spec: { name: within(() => shownName(name)), kind: 'run', command, dir, entry: RUN_ENTRY_MODEL.entryKey({ dir: '', id: 'file:' + place }), own: false },
             needs: TOOLS_MODEL.missingPackages(project, command), about: { kind: 'file', path, label: name, ways: [] }

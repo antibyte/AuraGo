@@ -10,7 +10,8 @@
     //   runEntrySign(entry)       a file name for fileBadge(), '' for the open file
     //   runEntryReason(entry)     why it cannot be started, '' when it can
     //   runKeyOf(entry)           what its runs carry as entry, '' without one; the open file has a run for each file
-    //   currentFileRun(tab)       { command, dir, name, entry } for an open file, or null when nothing starts such a file
+    //   currentFileRun(tab, asFolder)   { command, dir, name, entry } for an open file, or null when nothing starts such a file;
+    //                             asFolder as goBuildsFolder() says
 
     const RUN_ENTRY_MODEL = window.CodeStudioRunEntries;
     const CURRENT_FILE_ENTRY = Object.freeze({ id: 'file', dir: '', kind: 'file', label: '', command: '' });
@@ -118,10 +119,10 @@
         return isSourceTab(tab) ? RUN_ENTRY_MODEL.entryKey({ dir: '', id: 'file:' + codeStudioDesktopPath(tab.path) }) : '';
     }
 
-    function currentFileRun(tab = activeTab()) {
+    function currentFileRun(tab = activeTab(), asFolder = false) {
         if (!isSourceTab(tab)) return null;
         const path = codeStudioDesktopPath(tab.path);
-        const found = RUN_ENTRY_MODEL.runCommandFor(path, languageForPath(path), projectOfPath(tab.path));
+        const found = RUN_ENTRY_MODEL.runCommandFor(path, languageForPath(path), projectOfPath(tab.path), asFolder);
         return found && { ...found, name: shownName(baseName(path)), entry: RUN_ENTRY_MODEL.entryKey({ dir: '', id: 'file:' + path }) };
     }
 

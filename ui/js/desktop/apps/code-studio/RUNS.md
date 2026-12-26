@@ -260,6 +260,9 @@ Each head comment names what the part offers to others. Models have no DOM and a
 ### What a file is started with
 
 - `runCommandFor` in `run-entries.js` knows the runners. A file without one says so (`codeStudio.noRunner`) and starts nothing.
+- `runCurrentFile()` decides like the debugger (`debugFileTarget()`): a file of tests runs its tests, a Go file outside
+  `package main` says why it starts nothing, and a Go program is its folder (`go run ./cmd/app`) unless `goBuildsFolder()` says that
+  the file is built alone. Verify `TestCodeStudioRunCurrentFileBrowser`.
 - `.c` is compiled as C17 with GCC into a private `mktemp` directory, runs only after a successful build and is cleaned up
   afterward; Rust uses the same directory and `"$cs_run_dir/program"`. Headers do not run. Verify `TestDesktopCodeStudioC`.
 - `.js`, `.mjs` and `.cjs` run with `node`; `.jsx`, `.ts` and `.tsx` with `tsx`. Verify `TestDesktopCodeStudioNode`.

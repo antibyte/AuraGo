@@ -608,7 +608,7 @@ func TestDesktopCodeStudioBrowser(t *testing.T) {
 	check("the shell is still there beside the run", `()=>csRoot().querySelectorAll('.cs-terminal-row').length===2 && csState().terminalSessions.length===1`)
 
 	// Unsaved changes guard the window close (Run saved the file, so dirty it again first).
-	page.MustEval(`async()=>{const tab=csState().openTabs[csState().activeTabIndex];tab.view.dispatch({changes:{from:0,insert:'// dirty\n'}});await csWait(()=>tab.modified,2000);}`)
+	page.MustEval(`async()=>{const tab=csState().openTabs[csState().activeTabIndex];tab.view.dispatch({changes:{from:0,insert:'// dirty\n'}});await csWait(()=>tab.modified&&csRoot().querySelector('.cs-status-unsaved'),2000);}`)
 	check("status bar counts unsaved files", `()=>!!csRoot().querySelector('.cs-status-unsaved')`)
 	page.MustEval(`()=>{codeStudioTest.closeWindow(codeStudioTest.state.windows.keys().next().value);}`)
 	page.MustEval(`async()=>{await new Promise(r=>setTimeout(r,200));}`)

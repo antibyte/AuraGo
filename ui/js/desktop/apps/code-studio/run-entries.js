@@ -129,14 +129,20 @@
         return `(cs_run_dir=$(mktemp -d /tmp/cs-run.XXXXXX) && trap 'rm -rf "$cs_run_dir"' EXIT && ${compiler} -o "$cs_run_dir/program" && "$cs_run_dir/program")`;
     }
 
+    function folderWord(path) {
+        const folder = path.split('/').slice(0, -1).join('/');
+        return folder ? fileWord('./' + folder) : '.';
+    }
+
     // How a file is started. path: from the workspace on. language: as languageForPath() names it. project: the one it
-    // belongs to, or null. => { command, dir } or null when nothing starts such a file
-    function runCommandFor(path, language, project) {
+    // belongs to, or null. asFolder: Go builds the program from all the files beside it, see goBuildsFolder().
+    // => { command, dir } or null when nothing starts such a file
+    function runCommandFor(path, language, project, asFolder = false) {
         const dir = project ? project.dir : '';
         const file = fileWord(dir ? path.slice(dir.length + 1) : path);
         const ext = path.split('.').pop().toLowerCase();
         const line = command => (file ? { command, dir } : null);
-        if (language === 'go') return line('go run ' + file);
+        if (language === 'go') return line('go run ' + (asFolder ? folderWord(dir ? path.slice(dir.length + 1) : path) : file));
         if (language === 'python') return line(`${pythonOf(project)} ${file}`);
         // A module of a WasBas project is not started by itself: the program of the project imports it.
         if (language === 'wasbas') return line('wasbas-dev run ' + (project && project.kinds.includes('wasbas') ? '.' : file));

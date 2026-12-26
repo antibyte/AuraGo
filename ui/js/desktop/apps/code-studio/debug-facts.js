@@ -4,6 +4,7 @@
     //   debugFileText(instance, ask, path) -> text or null     what is on the disk: the text of the tab, which is saved by then
     //   debugGoMains(ask, folder) -> number                    the files in this folder, and not below it, that are a program of
     //                                                          their own together with the others there
+    //   goBuildsFolder(instance, ask, path) -> bool            the program of this Go file is its whole folder, and not the file alone
     //   debugPytestSettings(ask, project)                      what the project gives to every start of pytest
     //   debugTestPackages(dir) -> [folder]                     the folders with Go tests in the module in dir, from the workspace on
 
@@ -38,6 +39,15 @@
         }
         return Array.from(files.values(), hits => hits.sort((a, b) => a.line - b.line).map(({ preview }) => String(preview).trim()).join('\n'))
             .filter(text => DEBUG_GO.isGoProgram(text) && /^func\s+main\(/m.test(text) && !DEBUG_GO.isBuiltAlone(text)).length;
+    }
+
+    async function goBuildsFolder(instance, ask, path) {
+        const text = await debugFileText(instance, ask, path);
+        if (text === null) return false;
+        const mains = await debugGoMains(ask, parentPath(path));
+        const { dir = '', module = '' } = runWithInstance(instance, () => projectOfPath(path)) || {};
+        const { launch } = DEBUG_GO.goFileLaunch({ path, text, mains, folder: projectPath(dir), module });
+        return !!launch && launch.program !== path;
     }
 
     async function debugPytestSettings(ask, project) {

@@ -347,6 +347,7 @@ aus, das kleine Dreieck daneben startet ihn. **F5** speichert zuerst alle geänd
 startet F5 sie neu. **Umschalt+F5** stoppt sie.
 
 Die offene Datei lässt sich mit Go, Python, JavaScript, TypeScript, C und WasBas ausführen, mit Rust nach dem Einrichten.
+Eine Go-Datei startet das Programm ihres Ordners mit allen Dateien, die dazugehören. Bei einer Testdatei laufen ihre Tests.
 
 Jedes gestartete Programm hat unten im Terminal seine eigene Zeile. Es läuft weiter, wenn du die Seite neu lädst oder das Fenster schließt, und du
 findest es beim nächsten Öffnen wieder. Ist es abgestürzt, steht der Grund oben an seiner Ausgabe, die Stelle unter **Probleme**, und **Mit Aura

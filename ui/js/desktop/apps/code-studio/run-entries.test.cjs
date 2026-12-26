@@ -110,6 +110,8 @@ test('one file: seen from the folder of its project, and never an option', () =>
     const data = { dir: 'data', kinds: ['python'], environment: '.venv' };
     const maze = { dir: 'maze', kinds: ['wasbas'], environment: '' };
     assert.equal(run('main.go', 'go'), ' $ go run main.go');
+    const go = (path, owner) => { const { dir, command } = E.runCommandFor(path, 'go', owner, true); return [dir, command].join(' $ '); };
+    assert.deepEqual([go('main.go', null), go('orbit/main.go', { dir: 'orbit', kinds: ['go'] }), go('orbit/cmd/x/main.go', { dir: 'orbit', kinds: ['go'] })], [' $ go run .', 'orbit $ go run .', 'orbit $ go run ./cmd/x']);
     assert.equal(run('web/src/it\'s.js', 'javascript', web), `web $ node ${RUNS.shellQuote("src/it's.js")}`);
     assert.equal(run('data/x.py', 'python', data), 'data $ .venv/bin/python x.py');
     assert.equal(run('-rf.py', 'python'), ' $ python3 ./-rf.py');

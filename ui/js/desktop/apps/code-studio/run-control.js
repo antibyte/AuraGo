@@ -96,9 +96,19 @@
             if (!await saveForRun(instance, saveAllFiles)) return null;
             // Which folder the file is run in depends on its project.
             await runWithInstance(instance, () => projectIsFound(path));
-            if (!stillMayRun(instance, ask) || !instance.openTabs.includes(tab) || tab.path !== path) return null;
+            const isSame = () => stillMayRun(instance, ask) && instance.openTabs.includes(tab) && tab.path === path;
+            if (!isSame()) return null;
+            // The same as for the debugger: a file of tests has no program, and some files of Go belong to none.
+            const target = runWithInstance(instance, () => debugFileTarget(tab));
+            if (target.kind === 'tests') return runWithInstance(instance, () => runTests(target.scope, { reveal }));
+            if (target.language === 'go') {
+                runWithInstance(instance, () => flashStatus(target.reason, 6000));
+                return null;
+            }
+            const asFolder = languageForPath(path) === 'go' && await goBuildsFolder(instance, ask, path);
+            if (!isSame()) return null;
             return runWithInstance(instance, () => {
-                const spec = currentFileRun(tab);
+                const spec = currentFileRun(tab, asFolder);
                 if (spec) return launchRun({ kind: 'run', ...spec }, { fresh, reveal });
                 flashStatus(tr('codeStudio.noRunner', 'No runner for this file'), 4000);
                 return null;

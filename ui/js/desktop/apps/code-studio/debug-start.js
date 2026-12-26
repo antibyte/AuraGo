@@ -111,7 +111,7 @@
         const folder = projectPath(project ? project.dir : '');
         const plan = DEBUG_LAUNCH.launchOfFile({ path, language, text, mains }, { label: name, folder, dir: folder, project, env: {}, libraries: within(debugStore).libraries });
         const place = codeStudioDesktopPath(path);
-        const { command = '', dir = '' } = RUN_ENTRY_MODEL.runCommandFor(place, language, project) || {};
+        const { command = '', dir = '' } = RUN_ENTRY_MODEL.runCommandFor(place, language, project, language === 'go' && !!plan.launch && plan.launch.program !== path) || {};
         return {
             plan, project, spec: { name: within(() => shownName(name)), kind: 'run', command, dir, entry: RUN_ENTRY_MODEL.entryKey({ dir: '', id: 'file:' + place }), own: false },
             needs: TOOLS_MODEL.missingPackages(project, command), about: { kind: 'file', path, label: name, ways: [] }

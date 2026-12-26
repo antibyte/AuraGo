@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -187,6 +188,50 @@ func TestCodeStudioDebugObstaclesBrowser(t *testing.T) {
 	}`)
 	d.count(t, "nothing starts on the other computer", fake.starts(), 1)
 	d.step("no browser errors", `async()=>{await lab.pause(200);return {ok:window.fixtureErrors.length===0,errors:window.fixtureErrors};}`)
+}
+
+// Without the debugger the file in front is the same program: Go builds it from its whole folder, tests are tests, and a file
+// that belongs to no program says so instead of failing.
+func TestCodeStudioRunCurrentFileBrowser(t *testing.T) {
+	d, _ := newCodeStudioDebugStart(t, "go-steps")
+	started := func(what string, want ...string) {
+		t.Helper()
+		if got := d.runs.commands(); !slices.Equal(got, want) {
+			t.Fatalf("%s: started %q, want %q", what, got, want)
+		}
+	}
+	d.step("a program of several files", `async()=>{
+		await lab.open('/workspace/orbit/cmd/orbit/main.go');
+		lab.command('run-current');
+		await lab.wait('the run',()=>csInner('studioRuns')().length===1);
+		return {ok:true};
+	}`)
+	started("its folder", "go run ./cmd/orbit")
+	d.step("a package", `async()=>{
+		await lab.open('/workspace/orbit/internal/store/store.go');
+		lab.command('run-current');
+		const why=lab.tr('codeStudio.debugNoGoProgram','This Go file does not belong to a program of its own (package main).');
+		await lab.wait('why not',()=>lab.said()===why);
+		await lab.pause(200);
+		return {ok:csInner('studioRuns')().length===1};
+	}`)
+	started("no program", "go run ./cmd/orbit")
+	d.step("a script that is built alone", `async()=>{
+		await lab.open('/workspace/orbit/tools/version.go');
+		lab.command('run-current');
+		await lab.wait('the run',()=>csInner('studioRuns')().length===2);
+		return {ok:true};
+	}`)
+	started("the file", "go run ./cmd/orbit", "go run tools/version.go")
+	d.step("tests", `async()=>{
+		await lab.open('/workspace/orbit/internal/store/store_test.go');
+		lab.command('run-current');
+		await lab.wait('the tests',()=>csInner('studioRuns')().length===3);
+		return {ok:true};
+	}`)
+	if got := d.runs.commands(); len(got) != 3 || !strings.Contains(got[2], "go test") {
+		t.Fatalf("a file of tests: started %q", got)
+	}
 }
 
 func TestCodeStudioDebugServerBrowser(t *testing.T) {
