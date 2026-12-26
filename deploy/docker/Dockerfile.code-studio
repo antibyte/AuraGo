@@ -193,6 +193,10 @@ RUN node -e 'const want=[22,22,2];const have=process.versions.node.split(".").ma
     && pyright --version \
     && rm -rf /tmp/node-compile-cache /root/.npm
 
+# Debian calls it python3 only. Instructions and the entries of many projects
+# say "python".
+RUN ln -s python3 /usr/bin/python && python --version
+
 RUN if getent passwd 1000 >/dev/null; then \
         existing_user="$(getent passwd 1000 | cut -d: -f1)"; \
         if [ "$existing_user" != "developer" ]; then usermod -l developer "$existing_user"; fi; \

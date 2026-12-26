@@ -221,6 +221,9 @@ var dapRecordings = []dapRecording{
 	{name: "python-input", shows: "a program that reads its input and gets none; the page ends it after a few seconds if it has not ended", record: func(r *dapRecorder) {
 		r.run(dapRecordPyProgram(nil, map[string]any{"program": dapRecordPy + "/ask.py"}), (*dapRecordPage).waitAndLeave)
 	}},
+	{name: "python-start-fails", shows: "a Python that is not there: the refused launch names it", record: func(r *dapRecorder) {
+		r.run(dapRecordPyProgram(nil, map[string]any{"program": dapRecordPy + "/main.py", "python": []string{"not-here"}}), (*dapRecordPage).launchFails)
+	}},
 	{name: "python-restart", shows: "as go-restart", record: func(r *dapRecorder) {
 		const main = dapRecordPy + "/serve.py"
 		r.restart(main, dapRecordPyProgram(nil, map[string]any{"program": main}))
