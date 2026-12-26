@@ -107,7 +107,9 @@ function studio(server, { windows = [windowOf('a')], answers = [] } = {}) {
         ${read('place.js')}
         ${api}
         ${read('container-start.js')}
+        const bindInstance = (instance, fn) => () => runWithInstance(instance, fn), registerDisposer = fn => state.disposers.push(fn);
         ${read('container-network.js')}
+        instances.forEach(instance => runWithInstance(instance, watchNetwork));
         return { window, way: (instance, goOn) => runWithInstance(instance, () => { const { id, run } = networkWay(goOn); return { id, run: () => runWithInstance(instance, run) }; }), requestsOf, api: (instance, path, options) => runWithInstance(instance, () => api(path, options)), note: containerNote, box: containerStart, startContainer, openContainer, askContainer, readContainerStatus, instances, sent, asked };
     })()`, context);
 }
@@ -377,4 +379,18 @@ test('the network: allowed in the settings, taken after a yes, and then what the
     while (!went) await soon();
     assert.deepEqual(starts(s.sent).map(request => request.body.replace), [true], 'two clicks replace it once');
     assert.deepEqual([server.box.running, s.box.away, went, s.asked.length], [true, false, 1, 4]);
+});
+
+test('whoever goes to the settings by another way finds the step that fits, and is asked nothing', async () => {
+    const server = offlineContainer();
+    const s = studio(server, { windows: [windowOf('a'), windowOf('b')] });
+    const [a, b] = s.instances.values();
+    const back = async () => { s.sent.length = 0; s.window.dispatchEvent(new Event('focus')); await soon(); return s.sent.length; };
+    await s.readContainerStatus();
+    assert.equal(s.way(a).id, 'settings');
+    server.box.allowed = true;
+    assert.equal(await back(), 1, 'two windows look once');
+    assert.deepEqual([s.way(a).id, s.way(b).id, s.asked.length], ['replace', 'replace', 0]);
+    s.instances.forEach(instance => instance.disposers.forEach(stop => stop()));
+    assert.equal(await back(), 0, 'a window that is closed looks no more');
 });

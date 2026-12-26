@@ -117,7 +117,7 @@
             const say = { text, note: step.note ? runText(step.note) : '', actions };
             form.tried = true;
             if (!step.at) {
-                form.trouble = { ...say, code, output: step.output ? output : '', tone: code === 'clone_stopped' ? 'info' : 'danger' };
+                form.trouble = { ...say, code, output: step.output ? output : '', tone: { clone_stopped: 'info', network_disabled: 'warning', network_not_yet: 'info' }[code] || 'danger' };
                 return;
             }
             form.says[step.at] = say;
@@ -181,6 +181,14 @@
 
         /* ---- Drawing ---- */
 
+        // The settings or the container have changed, maybe by a way that has nothing to do with this form.
+        form.containerChanged = () => {
+            const code = form.trouble && form.trouble.code;
+            if (code === 'network_disabled' && networkIsAllowed()) showTrouble({ code });
+            else if (['network_disabled', 'network_not_yet'].includes(code) && !networkIsOff() && !containerStart.promise) form.trouble = null;
+            form.refresh();
+        };
+
         form.refresh = () => {
             if (!dialog.isOpen()) return;
             const running = !!form.runId;
@@ -188,7 +196,6 @@
             part('running').hidden = !running;
             if (running) drawRunning();
             else {
-                if (form.trouble && form.trouble.code === 'network_disabled' && networkIsAllowed()) showTrouble(form.trouble); // The settings have changed meanwhile.
                 drawProjectPrefix(element);
                 if (folderInput.value !== folderNow()) folderInput.value = folderNow();
                 Object.values(inputs).forEach(input => { input.readOnly = form.sending; });
@@ -309,11 +316,14 @@
 
         form.footer = () => {
             if (!form.runId) {
+                // The user has agreed: the container gets its network now, and the clone follows.
+                const waits = !!form.trouble && form.trouble.code === 'network_not_yet' && containerStart.away && !!containerStart.promise;
+                const busy = form.sending || waits;
                 return {
-                    trouble: form.trouble,
+                    trouble: waits ? { tone: 'info', text: containerPhaseText(containerStart.phase).title } : form.trouble,
                     buttons: [
                         { id: 'cancel', label: form.sending ? tr('desktop.close', 'Close') : tr('desktop.cancel', 'Cancel'), run: dialog.close },
-                        { id: 'clone', kind: 'primary', busy: form.sending, disabled: form.sending, label: form.sending ? tr('codeStudio.cloneStepConnect', 'Connecting…') : tr('codeStudio.cloneStart', 'Clone'), run: () => form.submit() }
+                        { id: 'clone', kind: 'primary', busy, disabled: busy, label: form.sending ? tr('codeStudio.cloneStepConnect', 'Connecting…') : tr('codeStudio.cloneStart', 'Clone'), run: () => form.submit() }
                     ]
                 };
             }

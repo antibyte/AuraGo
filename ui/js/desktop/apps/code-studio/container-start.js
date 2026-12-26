@@ -399,6 +399,7 @@
         renderStatus();
         workspaceRenderBanner();
         if (state.containerWait) coverWithContainerNote();
+        if (state.projectDialog) state.projectDialog.form.refresh(); // A clone may be waiting for it.
         state.terminalSessions.filter(session => session.status === 'connecting' && !session.ws).forEach(session => renderTerminalNote(session, true));
     }
 

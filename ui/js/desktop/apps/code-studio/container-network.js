@@ -8,7 +8,7 @@
     //   networkNote()            a sentence about it, '' when the settings do not allow it
 
     const CODE_NETWORK_SETTING = 'virtual_desktop.code_studio.allow_network';
-    const containerNetwork = { asked: false, forget: null }; // One for all windows, because there is one local workspace.
+    const containerNetwork = { asked: false, looks: false, wish: null }; // One for all windows, because there is one local workspace.
 
     function networkIsOff() { return !workspaceIsRemote() && !!state.containerInfo && state.containerInfo.network === 'none'; }
 
@@ -21,40 +21,39 @@
         return {
             id: 'settings', label: tr('codeStudio.missingSettings', 'Open settings'), icon: 'external', run: () => {
                 openConfigPage('virtual_desktop', CODE_NETWORK_SETTING);
-                lookForNetwork(goOn);
+                containerNetwork.wish = { ask: requestsOf(), goOn };
             }
         };
     }
 
-    // Whoever comes back from the settings is asked at once. As long as nothing has changed there, the next return looks again.
-    function lookForNetwork(goOn) {
+    // Whoever comes back to the page may have been in the settings, from here or by a way of their own.
+    function watchNetwork() {
         const instance = state;
-        const ask = requestsOf(instance);
-        let looks = false;
-        const look = async () => {
-            if (looks || document.hidden) return;
-            looks = true;
-            await readContainerStatus().catch(() => {});
-            looks = false;
-            if (containerNetwork.forget !== forget) return;
-            if (!ask.here()) return forget();
-            runWithInstance(instance, () => {
-                if (networkIsOff() && !networkIsAllowed()) return;
-                forget();
-                if (networkIsAllowed()) takeNetwork(goOn);
-                else goOn();
-            });
-        };
-        const forget = () => {
-            window.removeEventListener('focus', look);
-            document.removeEventListener('visibilitychange', look);
-            if (containerNetwork.forget === forget) containerNetwork.forget = null;
-        };
-        if (containerNetwork.forget) containerNetwork.forget();
-        containerNetwork.forget = forget;
+        const look = bindInstance(instance, lookForNetwork);
         window.addEventListener('focus', look);
         document.addEventListener('visibilitychange', look);
-        addDisposer(instance, forget);
+        registerDisposer(() => {
+            window.removeEventListener('focus', look);
+            document.removeEventListener('visibilitychange', look);
+            if (containerNetwork.wish && containerNetwork.wish.ask.window === instance) containerNetwork.wish = null;
+        });
+    }
+
+    // Only whoever was sent to the settings from here is asked at once. As long as nothing has changed there, the next return looks again.
+    async function lookForNetwork() {
+        const box = containerNetwork;
+        if (box.looks || document.hidden || !(networkIsOff() || box.wish)) return;
+        box.looks = true;
+        await readContainerStatus().catch(() => {});
+        box.looks = false;
+        const { wish } = box;
+        if (wish && !wish.ask.here()) box.wish = null;
+        else if (wish) runWithInstance(wish.ask.window, () => {
+            if (networkIsOff() && !networkIsAllowed()) return;
+            box.wish = null;
+            if (networkIsAllowed()) takeNetwork(wish.goOn);
+            else wish.goOn();
+        });
     }
 
     // Until the user agrees and the server has begun, the container is as good as before, so nothing here says that it is away.

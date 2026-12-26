@@ -334,7 +334,10 @@
     // Another workspace has other folders and tools. What was typed waits for the next time.
     on('workspace', () => { if (state.projectDialog && state.projectDialog.workspaceId !== state.workspaceId) state.projectDialog.close(); });
     on('tools', () => { if (state.projectDialog) state.projectDialog.form.refresh(); });
-    on('container', () => { if (state.projectDialog) state.projectDialog.form.refresh(); });
+    on('container', () => {
+        const { form } = state.projectDialog || {};
+        if (form && form.containerChanged) form.containerChanged();
+    });
 
     registerStudioCommands('file', [
         ['project-new', () => tr('codeStudio.projectNew', 'New project…'), { icon: 'package', writes: true, run: () => openProjectDialog({}) }],

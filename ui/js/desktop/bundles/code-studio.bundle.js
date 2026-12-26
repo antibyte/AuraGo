@@ -1022,6 +1022,7 @@
         latestWindowId = windowId;
         runWithInstance(instance, () => {
             watchStudioPolicy();
+            watchNetwork();
             loadState();
             container.innerHTML = shellMarkup();
             offerMenusByPress(container.firstElementChild);
@@ -53695,6 +53696,7 @@
         renderStatus();
         workspaceRenderBanner();
         if (state.containerWait) coverWithContainerNote();
+        if (state.projectDialog) state.projectDialog.form.refresh(); // A clone may be waiting for it.
         state.terminalSessions.filter(session => session.status === 'connecting' && !session.ws).forEach(session => renderTerminalNote(session, true));
     }
 
@@ -53760,7 +53762,7 @@
     //   networkNote()            a sentence about it, '' when the settings do not allow it
 
     const CODE_NETWORK_SETTING = 'virtual_desktop.code_studio.allow_network';
-    const containerNetwork = { asked: false, forget: null }; // One for all windows, because there is one local workspace.
+    const containerNetwork = { asked: false, looks: false, wish: null }; // One for all windows, because there is one local workspace.
 
     function networkIsOff() { return !workspaceIsRemote() && !!state.containerInfo && state.containerInfo.network === 'none'; }
 
@@ -53773,40 +53775,39 @@
         return {
             id: 'settings', label: tr('codeStudio.missingSettings', 'Open settings'), icon: 'external', run: () => {
                 openConfigPage('virtual_desktop', CODE_NETWORK_SETTING);
-                lookForNetwork(goOn);
+                containerNetwork.wish = { ask: requestsOf(), goOn };
             }
         };
     }
 
-    // Whoever comes back from the settings is asked at once. As long as nothing has changed there, the next return looks again.
-    function lookForNetwork(goOn) {
+    // Whoever comes back to the page may have been in the settings, from here or by a way of their own.
+    function watchNetwork() {
         const instance = state;
-        const ask = requestsOf(instance);
-        let looks = false;
-        const look = async () => {
-            if (looks || document.hidden) return;
-            looks = true;
-            await readContainerStatus().catch(() => {});
-            looks = false;
-            if (containerNetwork.forget !== forget) return;
-            if (!ask.here()) return forget();
-            runWithInstance(instance, () => {
-                if (networkIsOff() && !networkIsAllowed()) return;
-                forget();
-                if (networkIsAllowed()) takeNetwork(goOn);
-                else goOn();
-            });
-        };
-        const forget = () => {
-            window.removeEventListener('focus', look);
-            document.removeEventListener('visibilitychange', look);
-            if (containerNetwork.forget === forget) containerNetwork.forget = null;
-        };
-        if (containerNetwork.forget) containerNetwork.forget();
-        containerNetwork.forget = forget;
+        const look = bindInstance(instance, lookForNetwork);
         window.addEventListener('focus', look);
         document.addEventListener('visibilitychange', look);
-        addDisposer(instance, forget);
+        registerDisposer(() => {
+            window.removeEventListener('focus', look);
+            document.removeEventListener('visibilitychange', look);
+            if (containerNetwork.wish && containerNetwork.wish.ask.window === instance) containerNetwork.wish = null;
+        });
+    }
+
+    // Only whoever was sent to the settings from here is asked at once. As long as nothing has changed there, the next return looks again.
+    async function lookForNetwork() {
+        const box = containerNetwork;
+        if (box.looks || document.hidden || !(networkIsOff() || box.wish)) return;
+        box.looks = true;
+        await readContainerStatus().catch(() => {});
+        box.looks = false;
+        const { wish } = box;
+        if (wish && !wish.ask.here()) box.wish = null;
+        else if (wish) runWithInstance(wish.ask.window, () => {
+            if (networkIsOff() && !networkIsAllowed()) return;
+            box.wish = null;
+            if (networkIsAllowed()) takeNetwork(wish.goOn);
+            else wish.goOn();
+        });
     }
 
     // Until the user agrees and the server has begun, the container is as good as before, so nothing here says that it is away.
@@ -82384,7 +82385,10 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     // Another workspace has other folders and tools. What was typed waits for the next time.
     on('workspace', () => { if (state.projectDialog && state.projectDialog.workspaceId !== state.workspaceId) state.projectDialog.close(); });
     on('tools', () => { if (state.projectDialog) state.projectDialog.form.refresh(); });
-    on('container', () => { if (state.projectDialog) state.projectDialog.form.refresh(); });
+    on('container', () => {
+        const { form } = state.projectDialog || {};
+        if (form && form.containerChanged) form.containerChanged();
+    });
 
     registerStudioCommands('file', [
         ['project-new', () => tr('codeStudio.projectNew', 'New project…'), { icon: 'package', writes: true, run: () => openProjectDialog({}) }],
@@ -82817,7 +82821,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             const say = { text, note: step.note ? runText(step.note) : '', actions };
             form.tried = true;
             if (!step.at) {
-                form.trouble = { ...say, code, output: step.output ? output : '', tone: code === 'clone_stopped' ? 'info' : 'danger' };
+                form.trouble = { ...say, code, output: step.output ? output : '', tone: { clone_stopped: 'info', network_disabled: 'warning', network_not_yet: 'info' }[code] || 'danger' };
                 return;
             }
             form.says[step.at] = say;
@@ -82881,6 +82885,14 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
         /* ---- Drawing ---- */
 
+        // The settings or the container have changed, maybe by a way that has nothing to do with this form.
+        form.containerChanged = () => {
+            const code = form.trouble && form.trouble.code;
+            if (code === 'network_disabled' && networkIsAllowed()) showTrouble({ code });
+            else if (['network_disabled', 'network_not_yet'].includes(code) && !networkIsOff() && !containerStart.promise) form.trouble = null;
+            form.refresh();
+        };
+
         form.refresh = () => {
             if (!dialog.isOpen()) return;
             const running = !!form.runId;
@@ -82888,7 +82900,6 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             part('running').hidden = !running;
             if (running) drawRunning();
             else {
-                if (form.trouble && form.trouble.code === 'network_disabled' && networkIsAllowed()) showTrouble(form.trouble); // The settings have changed meanwhile.
                 drawProjectPrefix(element);
                 if (folderInput.value !== folderNow()) folderInput.value = folderNow();
                 Object.values(inputs).forEach(input => { input.readOnly = form.sending; });
@@ -83009,11 +83020,14 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
         form.footer = () => {
             if (!form.runId) {
+                // The user has agreed: the container gets its network now, and the clone follows.
+                const waits = !!form.trouble && form.trouble.code === 'network_not_yet' && containerStart.away && !!containerStart.promise;
+                const busy = form.sending || waits;
                 return {
-                    trouble: form.trouble,
+                    trouble: waits ? { tone: 'info', text: containerPhaseText(containerStart.phase).title } : form.trouble,
                     buttons: [
                         { id: 'cancel', label: form.sending ? tr('desktop.close', 'Close') : tr('desktop.cancel', 'Cancel'), run: dialog.close },
-                        { id: 'clone', kind: 'primary', busy: form.sending, disabled: form.sending, label: form.sending ? tr('codeStudio.cloneStepConnect', 'Connecting…') : tr('codeStudio.cloneStart', 'Clone'), run: () => form.submit() }
+                        { id: 'clone', kind: 'primary', busy, disabled: busy, label: form.sending ? tr('codeStudio.cloneStepConnect', 'Connecting…') : tr('codeStudio.cloneStart', 'Clone'), run: () => form.submit() }
                     ]
                 };
             }

@@ -304,6 +304,7 @@
         latestWindowId = windowId;
         runWithInstance(instance, () => {
             watchStudioPolicy();
+            watchNetwork();
             loadState();
             container.innerHTML = shellMarkup();
             offerMenusByPress(container.firstElementChild);

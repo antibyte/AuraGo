@@ -77,9 +77,12 @@ func TestCodeStudioNetworkBrowser(t *testing.T) {
 	replaced(0)
 	d.step("after a yes the container gets its network, and the clone goes on by itself", `async()=>{
 		lab.act('replace');lab.one('[data-project-action="replace"]')?.click();
+		const seen=new Set(),watch=setInterval(()=>seen.add(lab.trouble()+' '+!!lab.one('.cs-project-buttons [data-key="clone"][disabled]')),15);
 		await lab.answer('replace');
 		await lab.wait('the clone',()=>lab.share()==='45');
-		return {ok:!lab.item()&&!lab.away()&&lab.clones().length===1,clones:lab.clones(),away:lab.away()};
+		clearInterval(watch);
+		const said=[...seen],starts=kit.tr('starting','Starting container…');
+		return {ok:!lab.item()&&!lab.away()&&lab.clones().length===1&&said.includes(starts+' true')&&!said.some(s=>s.includes(starts)&&s.includes('…')&&s.endsWith('false')),clones:lab.clones(),away:lab.away(),said};
 	}`)
 	replaced(1)
 	d.step("and packages can be installed", `async()=>{
@@ -95,6 +98,22 @@ func TestCodeStudioNetworkBrowser(t *testing.T) {
 		await lab.answer('cancel');
 		return {ok:!opened.length};
 	}`)
+	d.step("a clone that was refused hears that the network has come by another way", `async()=>{
+		await lab.open({clone:true});
+		lab.paste('address','https://git.example.org/acme/comet.git');
+		lab.press('clone');
+		await lab.wait('the refusal',()=>lab.one('[data-project-action="replace"]'));
+		lab.item().click();
+		await lab.answer('replace');
+		await lab.wait('the end of the refusal',()=>!lab.trouble());
+		const ready=!lab.one('.cs-project-buttons [data-key="clone"]').disabled,clones=lab.clones().length;
+		lab.press('cancel');await lab.gone();
+		return {ok:ready&&clones===1&&!lab.item(),ready,clones};
+	}`)
+	replaced(2)
+
+	d.box.tools(func(projects *csProjects) { projects.noNetwork, projects.networkWaits = true, true })
+	d.step("the item is back", `async()=>{await csInner('readContainerStatus')();return {ok:!!lab.item()};}`)
 	d.step("a read-only desktop replaces nothing and says why", `async()=>{
 		const readonly=csInner('tr')('codeStudio.readOnlyReason','The desktop is read-only.'),before=kit.bar();
 		document.dispatchEvent(new CustomEvent('aurago:desktop-policy',{detail:{readonly:true}}));
@@ -102,6 +121,6 @@ func TestCodeStudioNetworkBrowser(t *testing.T) {
 		lab.item().click();await lab.pause(150);
 		return {ok:!!before&&!lab.question()&&lab.item().title.includes(readonly),title:lab.item().title};
 	}`)
-	replaced(1)
+	replaced(2)
 	d.step("no errors in the browser", `()=>({ok:!fixtureErrors.length})`)
 }
