@@ -24,7 +24,8 @@ const codeStudioDebugStartLab = `()=>{
 		pick:text=>{const item=[...lab.menu().querySelectorAll('[role^="menuitem"]')].find(entry=>entry.innerText.includes(text));if(!item)throw new Error('no '+text+' in '+lab.items().join(' | '));item.click();},
 		card:()=>flat(document.querySelector('.cs-debug-card:not([hidden])')),
 		bar:()=>document.querySelector('.cs-debug-missing .cs-missing'),
-		said:()=>csState().statusMessage||''
+		said:()=>csState().statusMessage||'',
+		logged:()=>CodeStudioDebugConsoleModel.textOfAll(csInner('debugPageOf')(lab.program()).book)
 	});
 	return true;
 }`
@@ -132,7 +133,8 @@ func TestCodeStudioDebugStartBrowser(t *testing.T) {
 		const [run]=csInner('activeRuns')();
 		lab.bug().click();
 		await lab.stops('store.go:44');
-		return {ok:csInner('activeRuns')().length===0&&csInner('findRun')(run.id)?.state==='stopped'&&!lab.question(),runs:csInner('activeRuns')().length,state:csInner('findRun')(run.id)?.state};
+		const said=lab.logged(),note=lab.tr('codeStudio.debugRunEnded','The running start of {{name}} was ended.',{name:'orbit · Orbit'});
+		return {ok:csInner('activeRuns')().length===0&&csInner('findRun')(run.id)?.state==='stopped'&&!lab.question()&&said.includes('\norbit · Orbit\n'+note+'\nBuilding '),said,note,state:csInner('findRun')(run.id)?.state};
 	}`)
 	wantCodeStudioLaunch(t, "with what was typed", fake.launched(t), map[string]any{"args": []string{"--none", "a b", "$HOME;x", ""}})
 	d.step("no browser errors", `async()=>{await lab.pause(200);return {ok:window.fixtureErrors.length===0,errors:window.fixtureErrors};}`)
@@ -208,7 +210,7 @@ func TestCodeStudioDebugChoiceBrowser(t *testing.T) {
 		await lab.wait('the end of its tests',()=>csInner('debugProgram')()!==before&&csInner('debugProgram')()?.end);
 		csInner('showView')('debug');
 		const card=await lab.wait('the card',lab.card);
-		return {ok:items[0]==='internal/store'&&csInner('debugProgram')().end.exitCode===1&&card.includes(lab.tr('codeStudio.debugTestsFailed','Not all tests passed')),items,card};
+		return {ok:items[0]==='internal/store'&&csInner('debugProgram')().end.exitCode===1&&card.includes(lab.tr('codeStudio.debugTestsFailed','Not all tests passed'))&&lab.logged().includes(lab.tr('codeStudio.debugTestsFailed','Not all tests passed')),items,card,said:lab.logged()};
 	}`)
 	wantCodeStudioLaunch(t, "one package", fake.launched(t), map[string]any{"mode": "test", "program": "/workspace/orbit/internal/store", "cwd": "/workspace/orbit/internal/store", "args": []string{"-test.v"}})
 

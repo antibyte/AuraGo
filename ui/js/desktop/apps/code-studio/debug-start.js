@@ -20,7 +20,7 @@
     // agreed to an entry is not asked again.
 
     const PROJECTS_NOTE_MS = 10000; // It goes with the wait. This is only for one that never ends.
-    const debugWishes = new WeakMap(); // program -> { program, wish, next, tests }. next: another wish for the same thing. tests: it runs tests
+    const debugWishes = new WeakMap(); // program -> { program, wish, next, tests, notes }. next: another wish for the same thing. tests: it runs tests
 
     /* ---- What was wished for ---- */
 
@@ -188,12 +188,11 @@
 
     function startReadyDebug(plan, wish) {
         const instance = state;
-        const own = { program: null, wish: laterDebugWish(wish), next: null, tests: wish.isTest || launchRunsTests(plan.launch) };
+        const own = { program: null, wish: laterDebugWish(wish), next: null, tests: wish.isTest || launchRunsTests(plan.launch), notes: plan.notes };
         own.program = startDebugProgram({ ...plan, label: wish.label, entryKey: wish.key, respawn: () => respawnDebug(own, instance) });
         debugWishes.set(own.program, own);
         instance.debugAgain = { id: instance.workspaceId, wish: own.wish };
         changeDebugStore(store => { store.last = wish.key; });
-        sayDebugStart(plan);
         return own.program;
     }
 
@@ -226,8 +225,7 @@
             setTimeout(bindInstance(instance, () => beginDebug(wish)));
             return null;
         }
-        own.tests = wish.isTest || launchRunsTests(plan.launch);
-        runWithInstance(instance, () => sayDebugStart(plan));
+        Object.assign(own, { tests: wish.isTest || launchRunsTests(plan.launch), notes: plan.notes });
         return { launch: plan.launch, cwd: plan.cwd, label: wish.label, stopAt: plan.stopAt };
     }
 
@@ -297,8 +295,14 @@
         return [{ tone: 'warning', text: runWithInstance(instance, () => tr('codeStudio.debugReloads', 'This program restarts itself in a second process, where no breakpoint works. Start it with use_reloader=False or reload=False.')) }];
     }
 
-    // In the output, in front of what the program writes.
-    function sayDebugStart({ notes }) { notes.forEach(note => debugLog(note)); }
+    // In the console, in front of what the program writes. With its first news a program gets a line there that begins it, and
+    // these belong below that line.
+    on('debug-state', ({ program }) => {
+        const own = program ? debugWishes.get(program) : null;
+        if (!own || !own.notes.length) return;
+        const notes = own.notes.splice(0);
+        queueMicrotask(bind(() => notes.forEach(note => debugLog(note))));
+    });
 
     /* ---- Again ---- */
 
