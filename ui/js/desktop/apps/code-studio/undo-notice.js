@@ -8,17 +8,19 @@
     //          offers Undo while something was kept. Undo writes a file back only while nobody else has changed it, reloads
     //          tree, clean tabs and Git, and says what it did. restored() is called with the paths that are back.
     //          For another way back than the history: offerUndo({ text, count, bringBack: async (ask, items) => ({ restored, changed, failed, left }) }).
+    //          failed: [{ path, error, item }]. Those with the item are offered once more, as items.
     //          Every request goes through ask(), which ends with workspace_changed once the window shows another workspace;
     //          left names what was not reached then, items is that list when the undo goes on. Other fields as in showNotice.
     // Stopped: keepUndo(workspaceId, { text, answers }) or, as above, { text, count, bringBack }
     //          For an action during which the window changed to another workspace. Says so, and offers Undo once it is back.
-    // Plain:   showNotice({ text, detail, tone, actions: [{ label, icon, run }], stays })
+    // Plain:   showNotice({ text, detail, tone, actions: [{ label, icon, run }], stays, busy })    busy: with the sign that something is going on
     //
     // One notice at a time and window. The last ten removals of a window can also be undone with the command undo-removal.
 
     const NOTICE_TIME = 6000;
     const NOTICE_TIME_ACTIONS = 14000;
     const REMOVALS_KEPT = 10;
+    const UNDO_WAIT_MS = 500;
 
     function undoNoticeHost() {
         const root = studioRoot();
@@ -34,7 +36,7 @@
         return host;
     }
 
-    function showNotice({ text, detail, tone, actions, stays }) {
+    function showNotice({ text, detail, tone, actions, stays, busy }) {
         const host = undoNoticeHost();
         if (!host) return null;
         const instance = state;
@@ -44,7 +46,7 @@
         instance.noticeReturn = before;
         const notice = document.createElement('div');
         notice.className = 'cs-notice cs-card';
-        notice.innerHTML = `${tone ? `<span class="cs-notice-icon" data-cs-tone="${esc(tone)}">${csIcon(tone === 'danger' ? 'error' : tone === 'warning' ? 'warning' : 'check', 16)}</span>` : ''}
+        notice.innerHTML = `${busy ? '<span class="cs-notice-icon"><span class="cs-loader"></span></span>' : ''}${tone ? `<span class="cs-notice-icon" data-cs-tone="${esc(tone)}">${csIcon(tone === 'danger' ? 'error' : tone === 'warning' ? 'warning' : 'check', 16)}</span>` : ''}
             <span class="cs-notice-text"><span>${signHTML(text)}</span>${detail ? `<small>${signHTML(detail)}</small>` : ''}</span>`;
         const row = document.createElement('span');
         row.className = 'cs-notice-actions';
@@ -187,7 +189,12 @@
         // What came back is counted, whatever the window shows by then.
         const here = sameWorkspace(target);
         const ask = askingFrom(target, here, true);
-        const { restored, changed, failed, left = [], changedText } = await entry.bringBack(ask, entry.items);
+        let wait = null;
+        const timer = setTimeout(bindInstance(target, () => { if (here()) wait = showNotice({ text: tr('codeStudio.undoRuns', 'Undoing…'), busy: true, stays: true }); }), UNDO_WAIT_MS);
+        const { restored, changed, failed, left = [], changedText } = await entry.bringBack(ask, entry.items).finally(() => {
+            clearTimeout(timer);
+            if (wait && wait.isConnected) runWithInstance(target, hideNotice);
+        });
         const paths = restored.map(item => item.path);
         // A file that went back to its old place (was: where it lay) has given its new one free, or back to the file that it
         // had replaced there (again).
@@ -201,7 +208,8 @@
         runWithInstance(target, () => {
             if (paths.length && here() && entry.restored) entry.restored(paths);
             if (!left.length) {
-                showUndoResult({ restored, changed, failed, changedText });
+                const items = failed.filter(one => one.item && !isUnsure(one)).map(({ item }) => item);
+                showUndoResult({ restored, changed, failed, changedText, again: items.length ? { ...entry, items, count: items.length } : null });
                 return;
             }
             const count = left.length + paths.length + changed.length + failed.length;
@@ -212,15 +220,17 @@
         });
     }
 
-    // changedText(names): another sentence about those that were changed.
-    function showUndoResult({ restored, changed, failed, changedText = names => tr('codeStudio.undoChanged', 'Changed since then and left alone: {{names}}.', { names }) }) {
+    // changedText(names): another sentence about those that were changed. again: what is left to be undone, for another try.
+    function showUndoResult({ restored, changed, failed, again, changedText = names => tr('codeStudio.undoChanged', 'Changed since then and left alone: {{names}}.', { names }) }) {
         const lines = [];
         if (changed.length) lines.push(changedText(fileNames(changed)));
         if (failed.length) lines.push(failedFilesText(failed));
         const text = !restored.length ? nothingDoneText(tr('codeStudio.undoNothing', 'Nothing was undone'), failed)
             : restored.length === 1 ? tr('codeStudio.undoDoneOne', 'Undone: {{name}}', { name: baseName(restored[0].path) })
             : tr('codeStudio.undoDone', 'Undone: {{count}} files', { count: restored.length });
-        showNotice({ text, detail: lines.join(' '), tone: lines.length ? 'warning' : 'success', stays: !!failed.length });
+        if (again) rememberRemoval(again);
+        const actions = again ? [{ id: 'again', label: tr('codeStudio.tryAgain', 'Try again'), icon: 'undo', run: () => undoRemoval(again) }] : [];
+        showNotice({ text, detail: lines.join(' '), tone: lines.length ? 'warning' : 'success', stays: !!failed.length, actions });
     }
 
     // Removals wait for the window to come back to their workspace.

@@ -92,7 +92,7 @@
                     break;
                 }
                 if (error.code === 'history_file_changed') result.changed.push({ path });
-                else result.failed.push({ path, error });
+                else result.failed.push({ path, error, item: isBack || error.lasts ? null : item });
             }
         }
         return result;
@@ -110,7 +110,7 @@
         for (let looked = 0; waiting.length;) {
             const some = waiting.splice(0, 4);
             looked += some.length;
-            if (looked > COPY_CHECK_FOLDERS) throw new Error(tr('codeStudio.copyTooLarge', 'It has too many folders to compare them all with the original. You can delete it in the file tree.'));
+            if (looked > COPY_CHECK_FOLDERS) throw Object.assign(new Error(tr('codeStudio.copyTooLarge', 'It has too many folders to compare them all with the original. You can delete it in the file tree.')), { lasts: true });
             const pairs = await Promise.all(some.map(async ([own, from]) => FILE_MOVES.sameListing(...await Promise.all([list(own), list(from)]), DOC.fileStamp)));
             if (pairs.includes(null)) return false;
             waiting.push(...pairs.flat());

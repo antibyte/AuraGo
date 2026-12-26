@@ -78,7 +78,7 @@
                         result.left.push(item, ...waiting.splice(0));
                         return;
                     }
-                    result[code === 'history_file_changed' || code === 'file_changed' ? 'changed' : 'failed'].push({ path: item.path, error });
+                    result[code === 'history_file_changed' || code === 'file_changed' ? 'changed' : 'failed'].push({ path: item.path, error, item });
                 }
             }
         };

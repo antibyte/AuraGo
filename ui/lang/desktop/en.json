@@ -5074,6 +5074,7 @@
   "codeStudio.debugWatchThis": "Watch",
   "codeStudio.settingsDebugValues": "Show values in the code",
   "codeStudio.settingsDebugValuesHint": "While a program is paused, what its variables hold stands behind the lines. The values are those that the Debug view has loaded.",
+  "codeStudio.undoRuns": "Undoing…",
   "config.section.virtual_desktop.desc": "Provides a browser desktop where the agent controls apps, files and widgets.",
   "config.section.virtual_desktop.label": "Virtual Desktop",
   "config.virtual_desktop.agent_control_label": "Allow agent control",

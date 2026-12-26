@@ -27,6 +27,7 @@
         copying: {}, // more for the answer of a copy: { skipped, changed, left }; with { status, code } it is refused
         downloads: [], // [name, query] of the links that were clicked
         lost: [], // methods and routes whose next answer gets lost after the thing was done: 'PATCH file'
+        refusing: null, // { method, route, status, code }: every such request is refused, and nothing is done
         sent: [], hold: null, changes: [{ path: 'internal/store/store.go', index: ' ', worktree: 'M' }, { path: 'docs/guide.md', index: '?', worktree: '?' }],
         wait: (label, check, ms) => csWait(check, ms || 9000).catch(() => { throw Error('waited in vain for ' + label); }),
         get: selector => csRoot().querySelector(selector), all: selector => [...csRoot().querySelectorAll(selector)],
@@ -103,6 +104,8 @@
             gate.reached = true;
             await gate.open;
         }
+        const no = lab.refusing;
+        if (no && no.method === method && no.route === route) return refuse(no.status, no.code);
         const path = target.searchParams.get('path');
         const inside = folder => [...at.files.keys()].filter(name => name === folder || name.startsWith(folder + '/'));
         if (route === 'files') {

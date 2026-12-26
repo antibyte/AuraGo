@@ -125,6 +125,20 @@ func TestCodeStudioCopyFilesBrowser(t *testing.T) {
         return {ok:full.includes('big.bin, store.go')&&full.includes('3')&&full.includes('copy-1f')&&rest.includes('copy-2f')&&!rest.startsWith(failed)&&unsure.includes(lab.word('codeStudio.lostNothing','The answer got lost. Looking again shows that nothing has changed.'))&&ended.includes(lab.word('codeStudio.errorInterrupted','AuraGo has interrupted this. Try again.'))&&none&&done.includes('copy-3f'),full,failed,rest,ended,unsure,none,done};
     }`)
 
+	step("an undo that takes long says so, and one that nobody answered can be tried again", `async()=>{
+        lab.key('internal',{key:'ArrowDown',shiftKey:true,altKey:true});await lab.wait('the copy',()=>lab.row('internal copy'));await lab.said('internal copy');
+        const word=(key,english)=>lab.word('codeStudio.'+key,english), gate=lab.pause('DELETE','file');
+        await lab.undo();await lab.wait('the request',()=>gate.reached);
+        const runs=await lab.said(word('undoRuns','Undoing…')), turns=csShown(document.querySelector('.cs-notice .cs-loader'));
+        // The container is busy: nothing was changed, and the way back stays.
+        lab.refusing={method:'DELETE',route:'file',status:503,code:'workspace_unavailable'};gate.release();
+        const said=await lab.said(word('undoNothing','Nothing was undone')), again=document.querySelector('.cs-notice [data-notice-action="again"]');
+        const kept=!!lab.row('internal copy'), sign=!!document.querySelector('.cs-notice .cs-loader');
+        lab.refusing=null;again.click();await lab.wait('the copy to go',()=>!lab.row('internal copy'));
+        const done=await lab.said('internal copy'), over=!document.querySelector('.cs-notice [data-notice-action="again"]');
+        return {ok:turns&&kept&&!sign&&over&&lab.text('internal/store/store.go')!==undefined,runs,turns,said,kept,sign,done,over};
+    }`)
+
 	step("a copy that takes long says so and can be stopped", `async()=>{
         const gate=lab.pause('POST','file/copy');
         lab.key('internal',{key:'ArrowDown',shiftKey:true,altKey:true});

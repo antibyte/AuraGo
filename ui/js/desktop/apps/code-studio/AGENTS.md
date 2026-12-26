@@ -501,6 +501,8 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
 - Everything that takes contents out of the workspace uses `undo-notice.js`: `removalOutlook()` writes the sentence for the
   question, `offerUndo()` the notice with Undo from the `kept` and `not_kept` of the answer. The question only promises what the
   server keeps; `sensitive-model.js` repeats `internal/codehistory/sensitive.go`, `undo-model.js` `internal/server/code_studio_keep.go`.
+  An undo that takes longer than half a second says so. What could not be undone is offered again with "Try again" when its
+  entry in `failed` names the `item`; leave the item out where another try cannot help or the answer got lost.
 - An action of several requests belongs to the window and to the workspace it began in. Git chains send each request through
   `gitSteps()`, undo through the `ask` that `bringBack(ask, items)` gets, loops over files check the workspace before each one.
   When the window shows another workspace the action stops, says how far it came, and `keepUndo()` offers Undo after switching

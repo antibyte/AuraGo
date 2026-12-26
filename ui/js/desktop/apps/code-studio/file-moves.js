@@ -152,7 +152,8 @@
                     result.left = items.slice(index + (isBack ? 1 : 0));
                     break;
                 }
-                result.failed.push({ path: isBack ? item.path : item.from, error }); // Once it is back, only what it had replaced can fail.
+                // Once it is back, only what it had replaced can fail, and that is not tried again.
+                result.failed.push(isBack ? { path: item.path, error } : { path: item.from, error, item });
             }
         }
         return result;

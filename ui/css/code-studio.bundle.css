@@ -2095,6 +2095,7 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 }
 
 .cs-notice-icon { display: grid; flex: none; align-self: flex-start; margin-top: 1px; }
+.cs-notice-icon > .cs-loader { box-sizing: border-box; width: 14px; height: 14px; margin: 1px; border-width: 1.5px; }
 .cs-notice-text { display: grid; flex: 1; gap: 1px; min-width: 0; max-height: 40vh; margin-right: 6px; overflow-y: auto; overflow-wrap: anywhere; }
 .cs-notice-text > small { color: var(--cs-soft); font-size: var(--cs-ui-small); line-height: 1.45; }
 
