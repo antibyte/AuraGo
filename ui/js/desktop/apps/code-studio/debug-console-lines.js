@@ -10,6 +10,7 @@
     const DEBUG_NEAR_PX = 600;
     const DEBUG_END_PX = 24;
     const DEBUG_RUSH_MS = 80;
+    const DEBUG_SIGNS_NAMED = 20;
 
     function drawDebugConsoleSoon() {
         const { debugConsole: view } = state;
@@ -240,16 +241,18 @@
         const parts = [];
         let text = '';
         for (const part of line.parts) {
-            const own = part.text.slice(0, DEBUG_LINE_SHOWN - text.length);
-            if (!own) break;
-            parts.push({ from: text.length, to: text.length + own.length, style: part.style });
-            text += own;
+            const piece = part.text.slice(0, DEBUG_LINE_SHOWN - text.length);
+            if (!piece) break;
+            parts.push({ from: text.length, to: text.length + piece.length, style: part.style });
+            text += piece;
         }
-        // What nobody sees and what turns a text around is a point, as everywhere. The length stays.
-        const shown = debugMark(text);
+        // What nobody sees and what turns a text around is a point, and the point says what it is. Not hundreds of them in a line.
+        const own = ['own', 'start'].includes(line.kind);
+        const shown = own ? debugMark(text) : signCode(text);
+        const write = !own && shown !== text && HIDDEN_SIGNS.mark(text).hidden.length <= DEBUG_SIGNS_NAMED ? signWriter(text) : (parent, from, to) => parent.append(shown.slice(from, to));
         const links = debugLinksIn(line, text);
         if (!links.length && parts.length < 2 && !(parts[0] && parts[0].style)) {
-            words.textContent = shown;
+            write(words, 0, text.length);
             return words;
         }
         let next = 0;
@@ -264,7 +267,10 @@
                 const inside = !!link && link.start <= at;
                 const end = Math.min(to, !link ? to : inside ? link.end : link.start);
                 if (inside && !anchor) words.append(anchor = debugLink(link, text));
-                (inside ? anchor : words).append(style ? debugSpan(debugStyleClass(style), shown.slice(at, end)) : shown.slice(at, end));
+                const place = inside ? anchor : words;
+                const coloured = style ? debugSpan(debugStyleClass(style)) : null;
+                write(coloured || place, at, end);
+                if (coloured) place.append(coloured);
                 at = end;
             }
         }
@@ -297,10 +303,9 @@
 
     // The place an output has named itself. A file outside of the workspace is only a word.
     function debugPlaceLink(place) {
-        const label = debugMark(debugPlace(place));
         const element = place.path ? debugLink({ place }) : document.createElement('span');
         element.classList.add('cs-debug-place');
-        element.textContent = label;
+        setText(element, debugPlace(place));
         return element;
     }
 

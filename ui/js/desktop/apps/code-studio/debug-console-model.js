@@ -180,7 +180,9 @@
     /* ---- Text ---- */
 
     const wordsOf = line => line.parts.map(part => part.text).join('');
-    const textOf = line => '    '.repeat(line.depth) + (line.kind === 'input' ? '> ' : '') + wordsOf(line);
+    // Our own sentences keep names that are written from right to left apart with a pair of signs, and a copy does not need it.
+    const PAIR = new RegExp(`[${[0x2066, 0x2068, 0x2069].map(code => String.fromCodePoint(code)).join('')}]`, 'g');
+    const textOf = line => '    '.repeat(line.depth) + (line.kind === 'input' ? '> ' : '') + (line.kind === 'own' ? wordsOf(line).replace(PAIR, '') : wordsOf(line));
     const textOfAll = book => linesOf(book).map(textOf).join('\n');
 
     function matches(line, words) {

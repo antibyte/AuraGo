@@ -134,7 +134,7 @@
         if (!stop) return;
         const seen = program.stopped.reason === 'step' || studioIsSeen();
         const close = seen ? () => {} : raiseStudioNotice({
-            type: program.stopped.reason === 'exception' ? 'error' : 'info', title: debugPausedWords(debugMark(debugPlace(program.stopped.frame))), message: '', show: () => bringStopToFront(program.id)
+            type: program.stopped.reason === 'exception' ? 'error' : 'info', title: debugPausedWords(debugPlace(program.stopped.frame)), message: '', show: () => bringStopToFront(program.id)
         });
         state.debugStopSaid = { stop, program: program.id, close };
     });

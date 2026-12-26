@@ -71,7 +71,8 @@ test('the code around the line, without a password that is written in it', () =>
 
 test('an error and the callers say everything but a secret', () => {
     assert.deepEqual(plain(MODEL.explainWords("KeyError: 'hubble'")), { text: "KeyError: 'hubble'", covered: false });
-    for (const text of ['ValueError: login failed, password=hunter2', 'connect postgres://orbit:hunter2@db/orbit', 'main.login(user="anna", password="hunter2")  store.go:46']) {
+    for (const text of ['ValueError: login failed, password=hunter2', 'connect postgres://orbit:hunter2@db/orbit', 'main.login(user="anna", password="hunter2")  store.go:46',
+        "panic: can't log in: password=hunter2 for anna", "it's over\n  can't log in: password=correct horse hunter2\n  at a.js:3"]) {
         const words = MODEL.explainWords(text);
         assert.ok(words.covered && !words.text.includes('hunter2'), words.text);
     }

@@ -15,7 +15,7 @@
 })(typeof window !== 'undefined' ? window : null, (VALUES_MODEL, SENSITIVE_MODEL) => {
     'use strict';
 
-    const { isSecretName, coverText, COVER } = VALUES_MODEL;
+    const { isSecretName, coverText, coverOutput, COVER } = VALUES_MODEL;
     const { showsPrivateKey } = SENSITIVE_MODEL;
 
     const VALUES = 40;
@@ -72,7 +72,8 @@
     }
 
     function explainWords(words) {
-        const text = coverText(words);
+        // coverOutput() stops at the end of a word. A password can have more of them, and here nobody needs what stands behind it.
+        const text = coverOutput(words).split('\n').map(line => coverText(line)).join('\n');
         return { text: cut(text, WORDS_LONG), covered: text !== words };
     }
 

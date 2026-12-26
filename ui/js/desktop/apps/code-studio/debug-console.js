@@ -120,7 +120,7 @@
     function debugHaltLine(program, why = '') {
         const { reason, hits, frame, text, description } = program.stopped;
         const place = debugPlace(frame);
-        const at = { place: frame && frame.path && frame.line ? { path: frame.path, line: frame.line, column: frame.column, label: place } : null };
+        const at = { place: frame && frame.path && frame.line ? { path: frame.path, line: frame.line, column: frame.column, label: signName(place) } : null };
         if (reason === 'exception') {
             const words = why || DEBUG_BOOK.errorWords({ text, description });
             const shown = DEBUG_VALUES.coverText(words.split('\n')[0]).slice(0, DEBUG_REASON);
@@ -269,7 +269,7 @@
         ].filter(Boolean);
     }
 
-    const debugProgramItems = () => activeDebugPrograms().map(program => ({ label: debugMark(program.label), type: 'radio', checked: program === debugProgram(), run: () => chooseDebugProgram(program.id) }));
+    const debugProgramItems = () => activeDebugPrograms().map(program => ({ label: program.label, type: 'radio', checked: program === debugProgram(), run: () => chooseDebugProgram(program.id) }));
 
     // The name says when it is on, because nothing remembered means the usual: lines are wrapped.
     const debugWraps = () => !sectionIsOpen('debug-console-long');

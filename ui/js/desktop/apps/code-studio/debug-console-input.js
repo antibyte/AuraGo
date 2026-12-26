@@ -190,7 +190,7 @@
         const { value: item } = answer;
         const { value } = item.shown;
         const covered = DEBUG_VALUES.coverValue(text, value);
-        if (item.ref > 0 || covered !== value) return { text: [DEBUG_VALUES.typeBeside(item), covered].filter(Boolean).join(' '), item, tree: true, program, name: debugMark(text).slice(0, 120) };
+        if (item.ref > 0 || covered !== value) return { text: [DEBUG_VALUES.typeBeside(item), covered].filter(Boolean).join(' '), item, tree: true, program, name: signCode(text).slice(0, 120) };
         if (value) return { text: value, look: DEBUG_VALUES.toneOf(value) };
         // print() has said something itself.
         return spoke ? null : { text: tr('codeStudio.debugNoResult', 'Done, without a result'), look: 'muted' };
@@ -275,7 +275,7 @@
             row.className = 'cs-row';
             row.id = `${list.id}-${i}`;
             row.setAttribute('role', 'option');
-            row.append(debugSpan('cs-row-label', debugMark(choice.label)), debugSpan('cs-row-end', debugMark(choice.detail).slice(0, 80)));
+            row.append(debugSpan('cs-row-label', signCode(choice.label)), debugSpan('cs-row-end', signCode(choice.detail).slice(0, 80)));
             return row;
         }));
         list.hidden = !choices.length;

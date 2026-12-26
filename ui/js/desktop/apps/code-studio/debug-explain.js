@@ -99,7 +99,7 @@
         const target = state;
         const { path } = frame;
         const place = debugPlace(frame);
-        const label = tr('codeStudio.debugCodeAround', 'Code around {{place}}', { place });
+        const label = tr('codeStudio.debugCodeAround', 'Code around {{place}}', { place }, { exact: true }); // It goes along.
         // A file with login data is only named, as everywhere.
         if (SENSITIVE_MODEL.isSensitivePath(path)) return { kind: 'range', path, from: frame.line, to: frame.line, label, text: '', secret: true };
         let content = null;

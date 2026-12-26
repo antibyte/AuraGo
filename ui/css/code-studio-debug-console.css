@@ -46,17 +46,17 @@
 .cs-debug-console.is-long .cs-debug-words { flex: 1 0 auto; }
 .cs-debug-console.is-long .cs-debug-line:has(> .cs-debug-objects) { flex-wrap: wrap; }
 
-.cs-debug-line.is-stderr { color: color-mix(in srgb, var(--cs-danger) 58%, var(--cs-text)); }
+.cs-debug-line.is-stderr { color: var(--cs-danger-ink); }
 .cs-debug-line:is(.is-console, .is-own, .is-start, .is-muted) { color: var(--cs-muted); }
 .cs-debug-line:is(.is-important, .is-warning) { color: var(--cs-soft); }
-.cs-debug-line.is-danger { color: var(--cs-danger); }
+.cs-debug-line.is-danger { color: var(--cs-danger-ink); }
 .cs-debug-line.is-input { color: var(--cs-text); }
 .cs-debug-line.is-string { color: var(--cs-syn-string); }
 .cs-debug-line.is-number { color: var(--cs-syn-number); }
 .cs-debug-line.is-keyword { color: var(--cs-syn-keyword); }
 
 .cs-debug-line-icon { display: grid; flex: none; align-self: flex-start; place-items: center; height: var(--cs-console-line); margin-right: -2px; color: var(--cs-warning); }
-.cs-debug-prompt { flex: none; width: 1ch; color: var(--cs-info); user-select: none; }
+.cs-debug-prompt { flex: none; width: 1ch; color: var(--cs-info-ink); user-select: none; }
 
 /* What takes longer than a glance shows it where the arrow was. */
 .cs-debug-line.is-busy > .cs-debug-prompt { animation: cs-debug-busy 900ms 200ms ease-in-out infinite alternate; }
@@ -72,7 +72,7 @@
 /* The colour of a link is that of its words: it may have several. */
 .cs-debug-line .cs-debug-place { flex: none; max-width: 40%; margin-left: auto; overflow: hidden; color: var(--cs-muted); text-overflow: ellipsis; white-space: nowrap; }
 .cs-debug-line a.cs-debug-place { text-decoration-color: transparent; }
-.cs-debug-line a.cs-debug-place:hover { color: var(--cs-info); text-decoration-color: currentcolor; }
+.cs-debug-line a.cs-debug-place:hover { color: var(--cs-info-ink); text-decoration-color: currentcolor; }
 
 .cs-debug-line-button {
     flex: none;
@@ -81,7 +81,7 @@
     border: 0;
     background: none;
     box-shadow: none;
-    color: var(--cs-info);
+    color: var(--cs-info-ink);
     font: inherit;
     text-decoration: underline transparent;
     text-underline-offset: 3px;
@@ -111,11 +111,11 @@
    Those of the theme, so that all of them can be read on its ground. As a ground each of them carries that of the console. */
 
 .cs-debug-console {
-    --cs-ansi-red: var(--cs-danger);
-    --cs-ansi-green: var(--cs-success);
-    --cs-ansi-yellow: var(--cs-warning);
-    --cs-ansi-blue: var(--cs-info);
-    --cs-ansi-magenta: color-mix(in srgb, var(--cs-danger) 46%, var(--cs-info));
+    --cs-ansi-red: var(--cs-danger-ink);
+    --cs-ansi-green: var(--cs-success-ink);
+    --cs-ansi-yellow: var(--cs-warning-ink);
+    --cs-ansi-blue: var(--cs-info-ink);
+    --cs-ansi-magenta: color-mix(in srgb, var(--cs-danger-ink) 46%, var(--cs-info-ink));
     --cs-ansi-cyan: var(--cs-syn-type);
 }
 .cs-debug-words .is-bold { font-weight: 700; }

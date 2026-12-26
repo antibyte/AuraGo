@@ -77,6 +77,7 @@ func codeStudioDebugOdd() string {
 	output := []any{
 		esc + "[1;32mready" + esc + "[0m on http://localhost:8080\n",
 		"bad " + esc + "]52;c;aHVudGVyMg==\x07clip " + esc + "]8;;https://evil.example/\x07link" + esc + "]8;;\x07 " + esc + "[2J" + esc + "[Hcursor " + esc + "]0;my title\x07" + esc + "[c<img src=x onerror=\"window.debugHurt=1\"><b>bold</b>\n",
+		"turned " + "\u202e" + "gnp.exe\n",
 		"half a colour " + esc + "[3", "1mis one\n" + esc + "[0m",
 		map[string]any{"category": "stderr", "output": "no cache\n"},
 		"10%", "\r60%", "\r100%\n",
@@ -130,6 +131,7 @@ func TestCodeStudioDebugConsoleBrowser(t *testing.T) {
 		return {ok:has('bad clip link cursor <img src=x onerror="window.debugHurt=1"><b>bold</b>')&&!odd.querySelector('img,b,a')&&!window.debugHurt&&!document.title.includes('my title')&&dockClip.writes===0
 			&&!view.textContent.includes(String.fromCharCode(27))&&line('ready on').querySelector('.is-bold.is-color-2')?.textContent==='ready'&&line('half a colour').querySelector('.is-color-1')?.textContent==='is one'
 			&&has('100%')&&!texts.some(text=>text.includes('60%'))&&line('no cache').matches('.is-stderr')&&line('3 satellites').querySelector('.cs-debug-place').textContent==='store.go:31'
+			&&line('gnp.exe').querySelector('.cs-sign')?.title.startsWith('U+202E')&&!view.textContent.includes(String.fromCharCode(0x202e))
 			&&[...view.querySelectorAll('a[href]')].length===0,texts:texts.slice(-9)};
 	}`)
 
@@ -182,9 +184,19 @@ func TestCodeStudioDebugConsoleBrowser(t *testing.T) {
 		await lab.wait('the old value',()=>!orbit().hasAttribute('aria-expanded'));
 		return {ok:lab.result('store.Satellite').textContent.includes('535')&&orbit().title.endsWith(lab.tr('codeStudio.debugNotOpenable','cannot be opened any more')),title:orbit().title};
 	}`)
-	asked := len(fake.requests("variables"))
+	// The satellite and its orbit. The Debug view may still be reading the variables of the new stop.
+	ofOldValue := func() int {
+		count := 0
+		for _, request := range fake.requests("variables") {
+			if strings.Contains(string(request.Arguments), "1001") || strings.Contains(string(request.Arguments), "1002") {
+				count++
+			}
+		}
+		return count
+	}
+	asked := ofOldValue()
 	d.step("and a click on it asks for nothing", `async()=>{for(const row of lab.result('store.Satellite').querySelectorAll('.cs-debug-row'))row.click();await lab.pause(200);lab.field().focus();return {ok:true};}`)
-	d.count(t, "questions about an old value", len(fake.requests("variables"))-asked, 0)
+	d.count(t, "questions about an old value", ofOldValue()-asked, 0)
 
 	d.key(input.ControlLeft, input.KeyF)
 	d.writes(t, "satell")
