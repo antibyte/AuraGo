@@ -746,7 +746,7 @@
     },
     wb_fx: {
       requires: [], vendor: [],
-      runtime: [{ file: 'effects.js', realOnly: false }],
+      runtime: [{ file: 'effects.js', realOnly: false }, { file: 'distortions.js', realOnly: true }],
     },
     wb_g3d: {
       requires: [],

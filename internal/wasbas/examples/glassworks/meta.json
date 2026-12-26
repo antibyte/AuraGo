@@ -1,0 +1,32 @@
+{
+  "id": "glassworks",
+  "order": 66,
+  "tags": [
+    "graphics",
+    "effects",
+    "distortion",
+    "showcase"
+  ],
+  "title": {
+    "en": "Glassworks",
+    "de": "Glassworks"
+  },
+  "description": {
+    "de": "Ziehe die Linse über die Küste. Wähle eine von 20 Verzerrungen mit den Pfeiltasten oder per Klick. M schaltet den Mix „Solar Tide“ um. Halte die Leertaste für das Original.",
+    "en": "Drag the lens over the coast. Click or use the arrow keys to select one of 20 distortions. M toggles the Solar Tide mix. Hold Space for the original.",
+    "cs": "Táhni čočku nad pobřežím. Kliknutím nebo šipkami vyber jedno z 20 zkreslení. M přepne mix Solar Tide. Podržením mezerníku zobrazíš originál.",
+    "da": "Træk linsen over kysten. Klik eller brug piletasterne til at vælge en af 20 forvrængninger. M slår mikset Solar Tide til og fra. Hold mellemrum nede for at se originalen.",
+    "el": "Σύρε τον φακό πάνω από την ακτή. Με κλικ ή με τα βέλη επίλεξε μία από τις 20 παραμορφώσεις. Το M ενεργοποιεί ή απενεργοποιεί τη μίξη Solar Tide. Κράτησε πατημένο το διάστημα για το αρχικό τοπίο.",
+    "es": "Arrastra la lente sobre la costa. Haz clic o usa las flechas para elegir una de 20 distorsiones. M activa o desactiva la mezcla Solar Tide. Mantén pulsada la barra espaciadora para ver el original.",
+    "fr": "Fais glisser la lentille sur la côte. Clique ou utilise les flèches pour choisir parmi 20 distorsions. M active ou désactive le mélange Solar Tide. Maintiens la barre d’espace pour voir l’original.",
+    "hi": "लेंस को तट के ऊपर खींचें। क्लिक या तीर कुंजियों से 20 विकृतियों में से एक चुनें। M से Solar Tide मिश्रण चालू या बंद करें। मूल दृश्य के लिए स्पेस दबाकर रखें।",
+    "it": "Trascina la lente sulla costa. Fai clic o usa le frecce per scegliere una delle 20 distorsioni. M attiva o disattiva il mix Solar Tide. Tieni premuta la barra spaziatrice per vedere l’originale.",
+    "ja": "海岸の上でレンズをドラッグしましょう。クリックまたは矢印キーで20種類のゆがみから選択できます。M でミックス Solar Tide を切り替え、スペースキーを押し続けると元の風景を表示します。",
+    "nl": "Sleep de lens over de kust. Klik of gebruik de pijltjestoetsen om een van de 20 vervormingen te kiezen. M schakelt de mix Solar Tide in of uit. Houd de spatiebalk ingedrukt voor het origineel.",
+    "no": "Dra linsen over kysten. Klikk eller bruk piltastene for å velge en av 20 forvrengninger. M slår miksen Solar Tide av og på. Hold inne mellomromstasten for å se originalen.",
+    "pl": "Przeciągnij soczewkę nad wybrzeżem. Kliknij lub użyj strzałek, aby wybrać jedno z 20 zniekształceń. M przełącza miks Solar Tide. Przytrzymaj spację, aby zobaczyć oryginał.",
+    "pt": "Arrasta a lente sobre a costa. Clica ou usa as setas para escolher uma das 20 distorções. M ativa ou desativa a mistura Solar Tide. Mantém a barra de espaço premida para ver o original.",
+    "sv": "Dra linsen över kusten. Klicka eller använd piltangenterna för att välja en av 20 förvrängningar. M växlar mixen Solar Tide. Håll ned mellanslag för att se originalet.",
+    "zh": "在海岸上拖动镜头。点击或使用方向键选择 20 种扭曲效果之一。按 M 切换 Solar Tide 混合效果，按住空格键查看原图。"
+  }
+}

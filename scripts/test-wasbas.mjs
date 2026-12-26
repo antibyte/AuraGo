@@ -45,6 +45,7 @@ const BUDGET_FILES = [
   path.join(RUNTIME_DIR, 'gfx3d-assets.js'),
   path.join(RUNTIME_DIR, 'gfx3d-fx.js'),
   path.join(RUNTIME_DIR, 'effects.js'),
+  path.join(RUNTIME_DIR, 'distortions.js'),
   path.join(ROOT, 'scripts', 'wasbas', 'test-effects-browser.mjs'),
   path.join(ROOT, 'scripts', 'wasbas', 'test-runner-unit.mjs'),
   path.join(ROOT, 'scripts', 'wasbas', 'test-g3d-unit.mjs'),

@@ -1,4 +1,4 @@
-' Exercise the 30 screen and 30 world presets through both catalogue functions.
+' Exercise the 50 screen and 30 world presets through both catalogue functions.
 Screen 320, 180
 Dim cam As Integer = CreateCamera(60)
 For i As Integer = 1 To 30
@@ -33,3 +33,13 @@ Catch e As RuntimeError
     Print "age " & e.Number & " " & e.Line
 End Try
 Print "done"
+For i As Integer = 31 To 50
+    Print EffectName2D(i)
+    Effect2D EffectName2D(i), 160, 90, 50, 0.4
+Next
+Print "[" & EffectName2D(51) & "]"
+Try
+    Effect3D "swirl", 0, 0, 0
+Catch e As RuntimeError
+    Print "screen only " & e.Number
+End Try

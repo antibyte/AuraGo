@@ -801,6 +801,16 @@
       },
       effect: function (kind, x, y, pw, ph, angle, t, rgb, a) {
         if (skip || lost) return;
+        if (kind >= 28) {
+          const lens = R.distortionLens(matrix || IDENTITY, w, h, kind, x, y, pw, ph, angle, t, a);
+          if (!lens) return;
+          flush();
+          if (!gpu.distort) gpu.distort = R.createDistortionPass(gl, shader, texture);
+          setBlend(0);
+          gpu.distort(gpu.back, w, h, lens);
+          restoreStream();
+          return;
+        }
         if (count) flush();
         if (!gpu.effects) {
           gpu.effects = R.createEffectBatch(gl, shader);

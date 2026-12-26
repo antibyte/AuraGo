@@ -10,7 +10,7 @@ import { REPO_ROOT, RUNTIME_DIR, RUNTIME_FILES, VENDOR_DIR, runModule } from './
 
 const tmp = mkdtempSync(path.join(tmpdir(), 'wasbas-effects-'));
 
-function program(world) {
+function program(world, distortion = false) {
   const bas = path.join(tmp, 'main.bas');
   const wasm = path.join(tmp, 'main.wasm');
   const setup = world ? `Dim cam As Integer = CreateCamera(42)
@@ -39,7 +39,57 @@ SetAlpha 0
 Effect2D "sparkles", 128, 96, 72, 0.39
 SetAlpha 1
 Flip`;
-  writeFileSync(bas, `Screen 256, 192
+  writeFileSync(bas, distortion ? `Screen 256, 192
+Sub Pattern()
+    Cls &H0D2040
+    For j As Integer = 0 To 19
+        Line 0, j*13 - 56, 256, j*13 + 36, &H32E3CD
+        Line j*15, 0, j*15 - 25, 192, &H3378B4
+    Next
+    Circle 132, 96, 54, &HFF9061, False
+    Circle 93, 90, 22, &HF95965
+    Circle 143, 111, 32, &H38D3CC
+    TextSize 26
+    DrawText 98, 79, "FX", &HFFFFFF
+End Sub
+For i As Integer = 31 To 50
+    Pattern
+    Effect2D EffectName2D(i), 128, 96, 88, 0.39
+    Flip
+Next
+Pattern
+Flip
+SetAlpha 0
+Effect2D "swirl", 128, 96, 88, 0.39
+SetAlpha 1
+Camera 3000, 3000, 1, 0
+Effect2D "smudge", 128, 96, 88, 0.39
+CameraOff
+Flip
+Camera 25, 35, 2, 0
+Effect2D "swirl", 25, 35, 44, 0.39
+CameraOff
+Flip
+Pattern
+Effect2D "blur", 128, 96, 88, 0.39
+Effect2D "swirl", 128, 96, 88, 0.39
+Flip
+Pattern
+Effect2D "swirl", 128, 96, 88, 0.39
+Effect2D "blur", 128, 96, 88, 0.39
+Flip
+Cls &H2C527A
+Flip
+For i As Integer = 31 To 50
+    Effect2D EffectName2D(i), 128, 96, 88, 0.39, &HFF0000
+Next
+Flip
+Cls 0
+Effect2D "fire", 128, 96, 64, 0.39
+Effect2D "wave", 128, 96, 88, 0.39
+Rect 0, 0, 256, 192, 0
+Flip
+` : `Screen 256, 192
 ${setup}
 For i As Integer = 1 To 30
     ${draw}
@@ -53,7 +103,7 @@ ${visibility}
   return readFileSync(wasm);
 }
 
-async function render(base64, canvas2d, thumbnails) {
+async function render(base64, canvas2d, thumbnails, distortion) {
   const R = globalThis.WasBasRuntime;
   const canvas = document.createElement('canvas');
   const device = canvas2d ? R.createCanvasDevice(canvas) : R.createWebGLDevice(canvas);
@@ -71,7 +121,7 @@ async function render(base64, canvas2d, thumbnails) {
   const frames = [];
   const sheet = document.createElement('canvas');
   sheet.width = 5 * 96;
-  sheet.height = 6 * 72;
+  sheet.height = (distortion ? 4 : 6) * 72;
   const tiles = sheet.getContext('2d');
   tiles.imageSmoothingQuality = 'high';
   let status = ex.wb_main();
@@ -80,16 +130,26 @@ async function render(base64, canvas2d, thumbnails) {
       device.present();
       ctx.drawImage(canvas, 0, 0);
       const data = ctx.getImageData(0, 0, 256, 192).data;
-      let lit = 0, checksum = 0;
+      if (distortion && (frames.length === 25 || frames.length === 26)) {
+        for (let i = 0; i < data.length; i += 4) {
+          if (data[i] !== 44 || data[i+1] !== 82 || data[i+2] !== 122 || data[i+3] !== 255) {
+            throw new Error('flat colour changed at pixel ' + i/4 + ' in frame ' + frames.length);
+          }
+        }
+      }
+      let lit = 0, checksum = 0, outside = 0;
       for (let i = 0; i < data.length; i += 4) {
         const rgb = data[i] + data[i + 1] + data[i + 2];
         if (rgb > 48) lit++;
         checksum = (Math.imul(checksum, 31) + rgb) | 0;
+        if (distortion && ((i/4)%256-127.5)**2 + (Math.floor(i/1024)-95.5)**2 >= 88**2) {
+          outside = (Math.imul(outside, 31) + rgb) | 0;
+        }
       }
-      if (thumbnails && frames.length < 30) {
+      if (thumbnails && frames.length < (distortion ? 20 : 30)) {
         tiles.drawImage(copy, (frames.length % 5) * 96, Math.floor(frames.length / 5) * 72, 96, 72);
       }
-      frames.push({ lit, checksum });
+      frames.push({ lit, checksum, outside });
       if (!canvas2d && device.context().getError()) throw new Error('WebGL error at frame ' + frames.length);
     }
     await host.perform();
@@ -100,7 +160,7 @@ async function render(base64, canvas2d, thumbnails) {
   return { frames, image: thumbnails && sheet.toDataURL('image/webp', 0.92) };
 }
 
-async function check(browser, bytes, label, canvas2d = false) {
+async function check(browser, bytes, label, canvas2d = false, distortion = false) {
   const page = await browser.newPage();
   try {
     const load = (dir, file) => page.evaluate(readFileSync(path.join(dir, file), 'utf8') + '\n;void 0');
@@ -110,9 +170,22 @@ async function check(browser, bytes, label, canvas2d = false) {
     assert.equal(list.some(row => row.file === 'effects.js'), true);
     assert.equal(list.some(row => row.dir === 'vendor'), label === '3D');
     for (const { dir, file } of list) await load(dir === 'vendor' ? VENDOR_DIR : RUNTIME_DIR, file);
-    const thumbs = !canvas2d && process.argv.includes('--thumbnails');
-    const { frames, image } = await page.evaluate(`(${render})('${bytes.toString('base64')}',${canvas2d},${thumbs})`, 120000);
+    const thumbs = !canvas2d && (process.argv.includes('--thumbnails') || (distortion && process.argv.includes('--distortion-thumbnails')));
+    const { frames, image } = await page.evaluate(`(${render})('${bytes.toString('base64')}',${canvas2d},${thumbs},${distortion})`, 120000);
     assert.deepEqual(page.errors, []);
+    if (distortion) {
+      assert.equal(frames.length, 28);
+      assert.equal(new Set(frames.slice(0, 21).map(f => f.checksum)).size, 21, 'identical or empty distortion');
+      assert.equal(new Set(frames.slice(0, 25).map(f => f.outside)).size, 1, 'pixels outside the lens changed');
+      assert.deepEqual(frames[20], frames[21], 'camera or zero alpha');
+      assert.deepEqual(frames[22], frames[6], 'camera did not scale and translate swirl');
+      assert.notEqual(frames[23].checksum, frames[24].checksum, 'ignored layer order');
+      assert.deepEqual(frames[25], frames[26], 'distortions must preserve a constant colour');
+      assert.equal(frames[27].lit, 0, 'later draw was distorted');
+      if (thumbs) writeFileSync(path.join(REPO_ROOT, 'ui/img/wasbas-effects-distort.webp'), Buffer.from(image.split(',')[1], 'base64'));
+      console.log(label + ': 20 different, colourless lenses, clipped, ordered and camera-aware');
+      return;
+    }
     assert.equal(frames.length, 33);
     const [before, after] = frames.splice(31);
     if (label === '3D') {
@@ -184,8 +257,11 @@ try {
   await playGame('riftrush', 'HULL BREACH', 'RIFT CLEARED');
   const two = program(false);
   const three = program(true);
+  const lenses = program(false, true);
   const browser = await launchChrome();
   try {
+    await check(browser, lenses, 'WebGL2', false, true);
+    await check(browser, lenses, 'Canvas2D', true, true);
     await check(browser, two, 'WebGL2');
     await check(browser, two, 'Canvas2D', true);
     await check(browser, three, '3D');

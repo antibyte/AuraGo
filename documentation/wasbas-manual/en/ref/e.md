@@ -23,7 +23,7 @@ The current camera and [[SetAlpha]] apply. A later drawing command can cover the
 WebGL2 draws procedural shaders. On a Canvas2D device the same particles use simpler shapes.
 
 #### Parameters
-- *name* is one of the 30 strings in [[EffectName2D]]. Case does not matter.
+- *name* is one of the 50 strings in [[EffectName2D]]. Case does not matter.
 - *x*, *y* give the centre in pixels or camera units. For [[Effect3D]] add *z* in world units.
 - *size* is a scale measured in the same units. It defaults to 96 in 2D and 1 in 3D. A typical effect extends about one size either side of the centre. Sparks can travel farther.
 - *age* is elapsed time in seconds. Omit it or use -1 for the running clock, which repeats bursts. Pass 0 at impact and count upwards for one shot. Hold the value to freeze the effect.
@@ -35,6 +35,11 @@ WebGL2 draws procedural shaders. On a Canvas2D device the same particles use sim
 - *seed* is an Integer. Change it to vary the paths of simultaneous effects without changing [[Rnd]].
 
 Density, speed, opacity and seed default to 1. Arguments after the position are optional and positional.
+
+Screen effects 31–50 read the picture drawn so far. They move or average the existing pixels.
+They ignore *tint*. Use *size* as the lens radius and *density* as the strength (0 disables it).
+For animated lenses, *seed* shifts the phase. Try `Effect2D "swirl", 160, 90, 68` after drawing
+the landscape and before drawing a score. The score will stay sharp.
 
 #### Errors
 Error 5 means an unknown name or invalid number. Size must be positive and at most 1,000,000.
@@ -89,8 +94,8 @@ Next
 EffectName2D(*index*)
 ```
 
-Returns the preset at an Integer index from 1 through 30. Any other index returns an empty string.
-Use this list in a menu or try the Lightworks 2D example.
+Returns the preset at an Integer index from 1 through 50. Any other index returns an empty string.
+Try Lightworks for the first 30 and Glassworks for the 20 screen distortions.
 
 | Index | 2D name | 3D name |
 | --- | --- | --- |
@@ -124,6 +129,26 @@ Use this list in a menu or try the Lightworks 2D example.
 | 28 | `frost` | `icespikes` |
 | 29 | `toxic` | `lavageyser` |
 | 30 | `eclipse` | `wormhole` |
+| 31 | `blur` | — |
+| 32 | `motionblur` | — |
+| 33 | `zoomblur` | — |
+| 34 | `spinblur` | — |
+| 35 | `transform` | — |
+| 36 | `smudge` | — |
+| 37 | `swirl` | — |
+| 38 | `pinch` | — |
+| 39 | `bulge` | — |
+| 40 | `wave` | — |
+| 41 | `ripplewarp` | — |
+| 42 | `heatwave` | — |
+| 43 | `frostedglass` | — |
+| 44 | `pixelate` | — |
+| 45 | `mirror` | — |
+| 46 | `kaleidoscope` | — |
+| 47 | `shear` | — |
+| 48 | `squeeze` | — |
+| 49 | `tunnel` | — |
+| 50 | `slices` | — |
 
 With an explicit age, `explosion`, `fireworks`, `shockwave`, `slash`, `muzzleflash`,
 `crystalburst` and `supernova` end after 1.5 seconds of scaled time. All other effects continue.

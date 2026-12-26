@@ -1,0 +1,9 @@
+{
+  "frames": 6,
+  "key_events": [
+    { "frame": 1, "key": "RIGHT", "hold": 1 },
+    { "frame": 2, "key": "LEFT", "hold": 1 },
+    { "frame": 3, "key": "SPACE", "hold": 1 },
+    { "frame": 4, "key": "M", "hold": 1 }
+  ]
+}

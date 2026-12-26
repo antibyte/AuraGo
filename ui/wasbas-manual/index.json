@@ -2333,6 +2333,10 @@
       "chapter": "particles",
       "title": "Drawing an effect in one call"
     },
+    "particles--mixing-effects": {
+      "chapter": "particles",
+      "title": "Mixing effects"
+    },
     "particles--emitters-and-particles": {
       "chapter": "particles",
       "title": "Emitters and particles"

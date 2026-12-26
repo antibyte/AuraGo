@@ -17,6 +17,17 @@ For example, the following loop draws a fire with drifting sparks. No handle or 
 <span class="hl-kw">Next</span></code></pre>
 </figure>
 <p>See <a class="wbm-xref" href="#ref-effectname2d" data-anchor="ref-effectname2d">EffectName2D</a> for the full selection, including procedural shaders, and <a class="wbm-xref" href="#ref-effect3d" data-anchor="ref-effect3d">Effect3D</a> for the world-space version. For collision, wind or particles emitted by a moving object, the commands below give you control of individual emitters.</p>
+<h2 id="particles--mixing-effects">Mixing effects</h2>
+<p>Open <strong>Effect editor</strong> in a BASIC file. Choose <strong>2D</strong>, pick a fire, press <strong>+</strong>, then
+choose <strong>Distortion</strong> and <strong>swirl</strong>. Move the lens over the flame with X and Y.
+Select a layer to edit it. The arrows change the drawing order from left to right.
+Move the swirl before the fire to see the background bend while the flame stays straight.</p>
+<p>Combine up to eight layers in a screen mix or a separate 3D mix. Give the mix a name
+and press <strong>Save</strong> to keep it under <strong>My mixes</strong> in this browser. Use a new name to
+keep a variation. <strong>Insert command</strong> writes the call at the cursor and the named
+procedure at the end of the file. Move the entire mix by changing the coordinates
+in the call. The other layers keep their offsets from the first layer.
+The program now contains the mix and works offline without the browser library.</p>
 <h2 id="particles--emitters-and-particles">Emitters and particles</h2>
 <pre class="wbm-syntax"><var>e</var> = CreateParticles(<var>max</var> <span class="wbm-opt">[, <var>image</var>]</span>)
 ParticleBurst <var>e</var>, <var>count</var>

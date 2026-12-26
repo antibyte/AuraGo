@@ -368,7 +368,54 @@ func wbnbEffects(t *testing.T, page *rod.Page) {
 	click(".wb-fx [data-action=insert]")
 	wbnbWait(t, page, "effect inserted", `()=>!document.querySelector('.wb-fx') &&
 		document.querySelector('.wb-app .cm-content').textContent.includes('Effect3D "reactor", 0, 0, 0.25, 1, 0.37, &H49CCFF, 1, 1, 0, 1, 1')`)
+	wbnbSetText(t, page, "mix insertion target", "Screen 640, 360\n")
 	click(".wb-tabs-row [data-wb=insert-effect]")
+	waitPreview()
+	click(".wb-fx [data-action=add]")
+	click(".wb-fx [data-action=distort]")
+	click(".wb-fx-list [data-index='37']")
+	click(".wb-fx [data-action=earlier]")
+	wbnbWait(t, page, "lens first", `()=>document.querySelector('.wb-fx-track button').textContent.includes('swirl') &&
+		document.querySelector('.wb-fx [data-action=distort] span').getBoundingClientRect().width>0 &&
+		!document.querySelector('.wb-fx input[type=color]').getClientRects().length && document.querySelectorAll('.wb-fx-list button').length===20`)
+	click(".wb-fx [data-action=later]")
+	page.MustEval(`()=>{const el=document.querySelector('.wb-fx [data-name]');el.value='Solar Tide';el.dispatchEvent(new Event('input'))}`)
+	click(".wb-fx [data-action=save]")
+	wbnbWait(t, page, "named effect persisted", `()=>document.querySelector('.wb-fx [data-mixes]').value==='Solar Tide'`)
+	if dir := os.Getenv("WASBAS_FX_CAPTURE"); dir != "" {
+		time.Sleep(time.Second)
+		page.MustScreenshot(filepath.Join(dir, "editor-mix.png"))
+	}
+	click(".wb-fx [data-action=remove]")
+	click(".wb-fx [data-action=close]")
+	click(".wb-tabs-row [data-wb=insert-effect]")
+	waitPreview()
+	page.MustEval(`()=>{const el=document.querySelector('.wb-fx [data-mixes]');el.value='Solar Tide';el.dispatchEvent(new Event('change'))}`)
+	wbnbWait(t, page, "mix loaded", `()=>document.querySelector('.wb-fx code').textContent==='Fx_Solar_Tide 320, 180' &&
+		document.querySelectorAll('.wb-fx-track button').length===2 && document.querySelectorAll('.wb-fx iframe').length===1`)
+	click(".wb-fx [data-action=insert]")
+	wbnbWait(t, page, "portable mix inserted", `()=>{const src=document.querySelector('.wb-app .cm-content').textContent;
+		return src.includes('Fx_Solar_Tide 320, 180') && src.includes('Private Sub Fx_Solar_Tide(') &&
+			src.indexOf('Effect2D "fire"')>=0 && src.indexOf('Effect2D "swirl"')>src.indexOf('Effect2D "fire"')}`)
+	click(".wb-tabs-row [data-wb=insert-effect]")
+	waitPreview()
+	page.MustEval(`()=>{const el=document.querySelector('.wb-fx [data-mixes]');el.value='@glassworks';el.dispatchEvent(new Event('change'))}`)
+	click(".wb-fx-track button:nth-child(2)")
+	page.MustSetViewport(390, 844, 1, false)
+	wbnbWait(t, page, "editable demo mix in portrait", `() => {
+		const fx=document.querySelector('.wb-fx');
+		const rect=sel=>fx.querySelector(sel).getBoundingClientRect();
+		return fx.querySelectorAll('.wb-fx-track button').length===3 &&
+			fx.querySelector('code').textContent==='Fx_SolarTide 320, 180' &&
+			rect('[data-action=distort] svg').width>0 && rect('[data-name]').width>60 &&
+			rect('[data-action=forget]').right<=innerWidth && rect('[data-action=insert]').bottom<=innerHeight &&
+			rect('iframe').height>90 && fx.scrollWidth<=fx.clientWidth+1;
+	}`)
+	if dir := os.Getenv("WASBAS_FX_CAPTURE"); dir != "" {
+		time.Sleep(time.Second)
+		page.MustScreenshot(filepath.Join(dir, "editor-mix-portrait.png"))
+	}
+	page.MustSetViewport(1280, 900, 1, false)
 	click(".wb-fx [data-action=close]")
 	wbnbWait(t, page, "effect dismissed", `()=>!document.querySelector('.wb-fx') && document.querySelectorAll('.wb-app .wb-runner-frame').length===1`)
 }
@@ -394,9 +441,9 @@ func TestWasBasProjectLibraryBrowser(t *testing.T) {
 		page.MustEval(`name=>{document.querySelector('.vd-modal-input').value=name}`, name)
 		click(".vd-modal [type=submit]")
 	}
-	wbnbWait(t, page, "grouped examples", `()=>document.querySelectorAll('.wb-groups details:not([data-group=apps]) [data-id]').length===65 &&
+	wbnbWait(t, page, "grouped examples", `()=>document.querySelectorAll('.wb-groups details:not([data-group=apps]) [data-id]').length===66 &&
 		document.querySelectorAll('.wb-groups [data-group=games] :is([data-id=emberward],[data-id=riftrush])').length===2 &&
-		document.querySelectorAll('.wb-groups [data-group=graphics] [data-id=lightworks]').length===1 &&
+		document.querySelectorAll('.wb-groups [data-group=graphics] :is([data-id=lightworks],[data-id=glassworks])').length===2 &&
 		document.querySelectorAll('.wb-groups [data-group=world] [data-id=aether]').length===1 &&
 		document.querySelectorAll('.wb-groups [data-group=graphics] [data-id=c64]').length===1 &&
 		document.querySelectorAll('.wb-groups [data-group=graphics] [data-id=zxspectrum]').length===1 &&
@@ -419,10 +466,10 @@ func TestWasBasProjectLibraryBrowser(t *testing.T) {
 	}`)
 	wbnbWait(t, page, "clear restores groups", `()=>document.querySelectorAll('.wb-groups details[open]').length===1 &&
 		document.querySelectorAll('.wb-groups details[hidden]').length===0`)
-	for _, id := range []string{"lightworks", "aether", "emberward", "riftrush", "orbitlab", "stepgrid", "wavescope"} {
+	for _, id := range []string{"glassworks", "lightworks", "aether", "emberward", "riftrush", "orbitlab", "stepgrid", "wavescope"} {
 		click(".wb-groups [data-id=" + id + "]")
 		// Graphics examples open in the editor. Only form previews auto-run.
-		if id == "lightworks" || id == "aether" || id == "emberward" || id == "riftrush" {
+		if id == "glassworks" || id == "lightworks" || id == "aether" || id == "emberward" || id == "riftrush" {
 			wbnbWait(t, page, id+" opens", `()=>document.querySelector('.wb-app').dataset.example===`+wbnbJS(id))
 			click(wbnbWin + ` [data-wb="run"]`)
 		}

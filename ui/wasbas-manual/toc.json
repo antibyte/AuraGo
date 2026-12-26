@@ -3053,6 +3053,11 @@
               "level": 2
             },
             {
+              "id": "particles--mixing-effects",
+              "title": "Mixing effects",
+              "level": 2
+            },
+            {
               "id": "particles--emitters-and-particles",
               "title": "Emitters and particles",
               "level": 2

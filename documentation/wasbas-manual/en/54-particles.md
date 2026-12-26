@@ -27,6 +27,20 @@ Next
 
 See [[EffectName2D]] for the full selection, including procedural shaders, and [[Effect3D]] for the world-space version. For collision, wind or particles emitted by a moving object, the commands below give you control of individual emitters.
 
+## Mixing effects
+
+Open **Effect editor** in a BASIC file. Choose **2D**, pick a fire, press **+**, then
+choose **Distortion** and **swirl**. Move the lens over the flame with X and Y.
+Select a layer to edit it. The arrows change the drawing order from left to right.
+Move the swirl before the fire to see the background bend while the flame stays straight.
+
+Combine up to eight layers in a screen mix or a separate 3D mix. Give the mix a name
+and press **Save** to keep it under **My mixes** in this browser. Use a new name to
+keep a variation. **Insert command** writes the call at the cursor and the named
+procedure at the end of the file. Move the entire mix by changing the coordinates
+in the call. The other layers keep their offsets from the first layer.
+The program now contains the mix and works offline without the browser library.
+
 ## Emitters and particles
 
 ```syntax

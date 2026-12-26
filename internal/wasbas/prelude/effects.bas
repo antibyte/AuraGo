@@ -29,6 +29,8 @@ Const __FX_HEART = 24
 Const __FX_ICE = 25
 Const __FX_SWIRL = 26
 Const __FX_CROSS = 27
+' Screen-only sampler kinds 28..47 follow the coloured stamps.
+Const __FX_DISTORT = 28
 Dim __fxSpatial As Boolean
 Dim __fxX, __fxY, __fxZ, __fxSize, __fxTime, __fxDensity, __fxAlpha As Double
 Dim __fxRotation, __fxCosR, __fxSinR As Double
@@ -137,12 +139,53 @@ Private Function __FxName(id As Integer) As String
             Return "lavageyser"
         Case 50
             Return "wormhole"
+        Case 51
+            Return "blur"
+        Case 52
+            Return "motionblur"
+        Case 53
+            Return "zoomblur"
+        Case 54
+            Return "spinblur"
+        Case 55
+            Return "transform"
+        Case 56
+            Return "smudge"
+        Case 57
+            Return "swirl"
+        Case 58
+            Return "pinch"
+        Case 59
+            Return "bulge"
+        Case 60
+            Return "wave"
+        Case 61
+            Return "ripplewarp"
+        Case 62
+            Return "heatwave"
+        Case 63
+            Return "frostedglass"
+        Case 64
+            Return "pixelate"
+        Case 65
+            Return "mirror"
+        Case 66
+            Return "kaleidoscope"
+        Case 67
+            Return "shear"
+        Case 68
+            Return "squeeze"
+        Case 69
+            Return "tunnel"
+        Case 70
+            Return "slices"
     End Select
     Return ""
 End Function
 
 Public Function EffectName2D(index As Integer) As String
-    If index < 1 OrElse index > 30 Then Return ""
+    If index < 1 OrElse index > 50 Then Return ""
+    If index > 30 Then index = index + 20
     Return __FxName(index)
 End Function
 
@@ -162,9 +205,11 @@ Private Function __FxIndex(label As String) As Integer
         Case "sparkle"
             Return 2
     End Select
-    For i As Integer = 1 To 30
+    Dim count As Integer = 50
+    If __fxSpatial Then count = 30
+    For i As Integer = 1 To count
         Dim id As Integer = i
-        If __fxSpatial AndAlso i > 10 Then id = i + 20
+        If i > 30 OrElse (__fxSpatial AndAlso i > 10) Then id = i + 20
         If key = __FxName(id) Then Return id
     Next
     __Raise(5)
@@ -322,6 +367,17 @@ Private Sub __FxPlay(spatial As Boolean, label As String, x As Double, y As Doub
     __fxSpatial = spatial
     Dim id As Integer = __FxIndex(label)
     If opacity = 0 Then Return
+    Dim automatic As Boolean = age = -1
+    If automatic Then age = Millisecs() / 1000.0
+    __fxTime = age * speed
+    If id >= 51 Then
+        ' Width carries radius, height carries strength. Never emit a tint or a mote.
+        If density = 0 Then Return
+        Dim phase As Double = __fxTime + ((seed Mod 1024) - 1) * 0.61803398875
+        phase = phase - Int(phase / 4096) * 4096
+        __FxStamp(0, __FX_DISTORT + id - 51, x, y, 0, size, density, rotation - 360 * Int(rotation / 360), phase, 0, opacity)
+        Return
+    End If
     __fxSeed = (CLng(seed) + 2147483648) Mod 2147483646 + 1
     __fxX = x
     __fxY = y
@@ -335,9 +391,6 @@ Private Sub __FxPlay(spatial As Boolean, label As String, x As Double, y As Doub
     If tint = -1 Then tint = __FxPalette(id)
     __fxColor = tint And &HFFFFFF
     __fxLight = ((__fxColor And &HFEFEFE) \ 2) + &H808080
-    Dim automatic As Boolean = age = -1
-    If automatic Then age = Millisecs() / 1000.0
-    __fxTime = age * speed
     Select Case id
         Case 4, 7, 9, 16, 18, 33, 43
             If automatic Then __fxTime = __FxFrac(__fxTime / 1.5) * 1.5
