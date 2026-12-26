@@ -61,6 +61,13 @@ func (s *agentLoopState) applyToolOutcome(ctx context.Context, tc ToolCall, rawR
 	if eventContent == "" {
 		eventContent = content
 	}
+	// Match image delivery against the actual dispatch, before context trimming
+	// or compression can remove the path from the model's copy.
+	s.generatedImagePath = ""
+	if executed && tc.Action == "generate_image" && policyResult.Status == ToolResultSuccess {
+		payload, _ := toolResultPayload(eventContent)
+		s.generatedImagePath, _ = toolResultJSON(payload)["web_path"].(string)
+	}
 	switch {
 	case opts.NotExecuted:
 		// A declared native call still needs one protocol result, but it was

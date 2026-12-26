@@ -201,6 +201,12 @@ Runtime prompt, tool-discovery, dispatch, and context rules.
   Minimal-loop rounds and final summaries enforce the same finish boundary
   after booking response usage and before success telemetry or tool dispatch.
   Verify `TestMinimalIncompleteResponsesNeverExecuteAndChargeOnce`.
+- A short reply embedding the successful `generate_image` result's exact
+  `web_path` may finish without `<done/>`. For ordinary post-tool corrections,
+  a bare `<done/>` confirms only the preceding eligible visible answer. Keep
+  that candidate run-local and discard it on another reply or tool call.
+  Never recover it from hidden history or relax Studio completion rules.
+  Verify `TestAgentLoopPostToolCompletion` and `TestPostToolConfirmationScope`.
 - Streaming waits for the first token within the call deadline, then renews
   its idle timeout only on output/tool/completion progress. Empty keepalives
   cannot keep a stalled run alive. Measured throughput may extend the base
