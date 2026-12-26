@@ -99,6 +99,9 @@ SessionDrawer.init();initTheme();initChatThemePicker();
 		case "/js/chat/papyrus-scene.js":
 			w.Header().Set("Content-Type", "application/javascript")
 			_, _ = w.Write([]byte(scene))
+		case "/api/auth/status":
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"enabled":true,"authenticated":true}`))
 		case "/api/realtime-speech/config", "/api/realtime-speech/catalog":
 			w.Header().Set("Content-Type", "application/json")
 			_, _ = w.Write([]byte(`{"enabled":true,"profiles":[{"id":"local","name":"Live fixture","provider":"speech_lab","enabled":true}]}`))
@@ -228,6 +231,21 @@ SessionDrawer.init();initTheme();initChatThemePicker();
 		check(`() => {const m=document.getElementById('papyrus-scene').getBoundingClientRect();return m.left===0 && m.top===0 && m.width>=innerWidth && m.height>=innerHeight}`, fmt.Sprintf("the scene does not fill the page at %v", size))
 		check(`() => AuraGoPapyrus.debug().script.signs>0`, fmt.Sprintf("no hieroglyphs on the wall at %v", size))
 		artifact(fmt.Sprintf("papyrus-greeting-%dx%d", size[0], size[1]))
+
+		// Only the trigger sits on lapis. The open menu labels sit on light paper.
+		p.MustElement("#radialTrigger").MustClick()
+		p.Timeout(5 * time.Second).MustWait(`() => {
+			const last = document.querySelector('#radialMenu.open #radialLogout:not(.is-hidden)');
+			return last && getComputedStyle(last).opacity === '1';
+		}`)
+		if low := p.MustEval(localWikipediaLowContrastJS, []string{
+			".radial-item.active .radial-item-label",
+			"a.radial-item:not(.active) .radial-item-label",
+			"#radialLogout .radial-item-label",
+		}).Str(); low != "" {
+			t.Errorf("radial menu label contrast below 4.5:1 at %v: %s", size, low)
+		}
+		artifact(fmt.Sprintf("papyrus-menu-%dx%d", size[0], size[1]))
 	}
 	p.MustSetViewport(1280, 720, 1, false)
 	reduce("no-preference")

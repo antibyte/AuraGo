@@ -12120,7 +12120,7 @@ pre,
 
 /* What stands on lapis is written in ivory. */
 [data-theme="papyrus"] :where(.app-header):not(._):not(._),
-[data-theme="papyrus"] :where(.radial-menu):not(._):not(._),
+[data-theme="papyrus"] :where(.radial-trigger):not(._):not(._),
 [data-theme="papyrus"] .bubble.user { --papy-ink: #fbeecb; --papy-ink-soft: #cfd9ef; --papy-warm: #f2c25a; --papy-line: rgba(250, 222, 150, 0.30); --papy-hover: rgba(250, 222, 150, 0.16); --papy-press: rgba(250, 222, 150, 0.26); --papy-strong: #fff; --text-primary: #fbeecb; --text-secondary: #cfd9ef; }
 [data-theme="papyrus"] .chat-theme-dropdown,
 [data-theme="papyrus"] .personality-dropdown,
