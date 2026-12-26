@@ -30,7 +30,7 @@ func (s *Server) initMailer(ctx context.Context) {
 			return run, cancel, err
 		},
 		OnChange: func(change mailer.Event) {
-			broadcastDesktopEvent(s, s.DesktopHub, desktop.Event{Type: "mailer_changed", Payload: change, CreatedAt: time.Now().UTC()})
+			broadcastDesktopEvent(s, s.currentDesktopHub(), desktop.Event{Type: "mailer_changed", Payload: change, CreatedAt: time.Now().UTC()})
 		},
 		MaxAttachmentBytes:      25 << 20,
 		MaxAttachmentTotalBytes: 512 << 20,

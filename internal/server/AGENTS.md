@@ -2242,6 +2242,10 @@ depends on the API, SSE and error contracts below; its side is in `ui/js/desktop
   each one over the Desktop WebSocket hub and SSE with one `id` (assigned when
   empty). The shell handles an id once; never give two events the same id or
   broadcast to only one transport (`TestBroadcastDesktopEvent*`).
+- A changed desktop setting replaces `s.DesktopHub` and the shutdown drops it, both under
+  `DesktopMu`. Background work takes the hub from `currentDesktopHub` (or holds `DesktopMu`)
+  and never reads the field itself. `TestBroadcastDesktopEventSurvivesAHubChange` checks it
+  under the race detector.
 
 ## Storymaker audio
 

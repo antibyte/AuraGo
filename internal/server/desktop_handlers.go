@@ -314,6 +314,15 @@ func desktopWSAuthorizationValid(s *Server, r *http.Request, requiredScope strin
 	return !enabled || IsAuthenticated(r, secret)
 }
 
+// currentDesktopHub returns the live desktop hub, nil without one. getDesktopService creates
+// and replaces the hub while the server runs and shutdownDesktopStorage drops it, both under
+// DesktopMu, so background work must not read the field itself.
+func (s *Server) currentDesktopHub() *desktop.Hub {
+	s.DesktopMu.Lock()
+	defer s.DesktopMu.Unlock()
+	return s.DesktopHub
+}
+
 // broadcastDesktopEvent sends one event over the desktop WebSocket hub and SSE.
 // The shell listens to both and drops the second copy by its shared ID.
 func broadcastDesktopEvent(s *Server, hub *desktop.Hub, event desktop.Event) {

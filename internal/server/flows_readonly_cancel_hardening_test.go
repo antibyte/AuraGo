@@ -9,6 +9,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"aurago/internal/config"
 )
 
 // A run cancel stops work. Main's Desktop contract lets stop and cancel routes through a
@@ -38,7 +40,7 @@ func fuStartWaitingRun(t *testing.T, s *Server, token string) string {
 func TestFUReadOnlyDesktopStillCancelsFlowRuns(t *testing.T) {
 	s, token := newFlowsTestServer(t)
 	runID := fuStartWaitingRun(t, s, token)
-	s.Cfg.VirtualDesktop.ReadOnly = true
+	c15PublishConfig(t, s, func(cfg *config.Config) { cfg.VirtualDesktop.ReadOnly = true })
 
 	// Other writes stay refused with the flows API's code.
 	if w := flowsCall(t, s, http.MethodPost, "/api/desktop/flows", token, `{"name":"x"}`); w.Code != http.StatusForbidden || flowsBody(t, w)["code"] != "FLOW_PERMISSION_DENIED" {
@@ -61,7 +63,7 @@ func TestFUReadOnlyDesktopStillCancelsFlowRuns(t *testing.T) {
 func TestFUDisabledFlowsStillCancelRunningRuns(t *testing.T) {
 	s, token := newFlowsTestServer(t)
 	runID := fuStartWaitingRun(t, s, token)
-	s.Cfg.Flows.Enabled = false
+	c15PublishConfig(t, s, func(cfg *config.Config) { cfg.Flows.Enabled = false })
 
 	if w := flowsCall(t, s, http.MethodGet, "/api/desktop/flows", token, ""); w.Code != http.StatusServiceUnavailable || flowsBody(t, w)["code"] != "FLOWS_DISABLED" {
 		t.Fatalf("list while flows are disabled = %d %s", w.Code, w.Body.String())
@@ -69,13 +71,18 @@ func TestFUDisabledFlowsStillCancelRunningRuns(t *testing.T) {
 	if w := flowsCall(t, s, http.MethodPost, "/api/desktop/flows/runs/"+runID+"/cancel", token, ""); w.Code != http.StatusAccepted || flowsBody(t, w)["cancelled"] != true {
 		t.Fatalf("cancel while flows are disabled = %d %s", w.Code, w.Body.String())
 	}
-	s.Cfg.Flows.Enabled = true
+	c15PublishConfig(t, s, func(cfg *config.Config) { cfg.Flows.Enabled = true })
 	waitFlowRunStatus(t, s, token, runID, "cancelled")
+}
 
-	svc := s.Flows
-	s.Flows = nil
-	w := flowsCall(t, s, http.MethodPost, "/api/desktop/flows/runs/"+runID+"/cancel", token, "")
-	s.Flows = svc
+// Flows are switched on, but the server has no flow service (its database did not open).
+func TestFUCancelWithoutAFlowServiceIsRefused(t *testing.T) {
+	s := c16Server(t, true, nil)
+	token, _, err := s.TokenManager.Create("fu admin", []string{desktopScopeRead, desktopScopeWrite, desktopScopeAdmin}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w := flowsCall(t, s, http.MethodPost, "/api/desktop/flows/runs/run_a/cancel", token, "")
 	if w.Code != http.StatusServiceUnavailable || flowsBody(t, w)["code"] != "FLOWS_DISABLED" {
 		t.Fatalf("cancel without a flow service = %d %s", w.Code, w.Body.String())
 	}
@@ -84,8 +91,10 @@ func TestFUDisabledFlowsStillCancelRunningRuns(t *testing.T) {
 func TestFUDisabledFlowsKeepReadOnlyMissionCancelRefusal(t *testing.T) {
 	s, token := newFlowsTestServer(t)
 	runID := fuStartWaitingRun(t, s, token)
-	s.Cfg.Flows.Enabled = false
-	s.Cfg.Tools.Missions.ReadOnly = true
+	c15PublishConfig(t, s, func(cfg *config.Config) {
+		cfg.Flows.Enabled = false
+		cfg.Tools.Missions.ReadOnly = true
+	})
 	w := flowsCall(t, s, http.MethodPost, "/api/desktop/flows/runs/"+runID+"/cancel", token, "")
 	if w.Code != http.StatusForbidden || flowsBody(t, w)["code"] != "FLOW_PERMISSION_DENIED" {
 		t.Fatalf("cancel while disabled and missions are read-only = %d %s", w.Code, w.Body.String())
@@ -95,12 +104,12 @@ func TestFUDisabledFlowsKeepReadOnlyMissionCancelRefusal(t *testing.T) {
 func TestFUReadOnlyMissionsRefuseFlowRunCancel(t *testing.T) {
 	s, token := newFlowsTestServer(t)
 	runID := fuStartWaitingRun(t, s, token)
-	s.Cfg.Tools.Missions.ReadOnly = true
+	c15PublishConfig(t, s, func(cfg *config.Config) { cfg.Tools.Missions.ReadOnly = true })
 	w := flowsCall(t, s, http.MethodPost, "/api/desktop/flows/runs/"+runID+"/cancel", token, "")
 	if w.Code != http.StatusForbidden || flowsBody(t, w)["code"] != "FLOW_PERMISSION_DENIED" {
 		t.Fatalf("cancel with read-only missions = %d %s, want 403 FLOW_PERMISSION_DENIED", w.Code, w.Body.String())
 	}
-	s.Cfg.Tools.Missions.ReadOnly = false
+	c15PublishConfig(t, s, func(cfg *config.Config) { cfg.Tools.Missions.ReadOnly = false })
 	if w := flowsCall(t, s, http.MethodPost, "/api/desktop/flows/runs/"+runID+"/cancel", token, ""); w.Code != http.StatusAccepted {
 		t.Fatalf("cancel after missions are writable again = %d %s", w.Code, w.Body.String())
 	}

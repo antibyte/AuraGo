@@ -92,3 +92,36 @@ func TestBroadcastDesktopEventKeepsCallerID(t *testing.T) {
 		t.Fatalf("SSE id = %q, want evt-fixed", got)
 	}
 }
+
+// Background work broadcasts while the shutdown drops the hub (a changed desktop setting
+// replaces it the same way). The race detector checks that both use DesktopMu.
+func TestBroadcastDesktopEventSurvivesAHubChange(t *testing.T) {
+	hub := desktop.NewHub(1)
+	events, unsubscribe, err := hub.Subscribe()
+	if err != nil {
+		t.Fatalf("subscribe hub: %v", err)
+	}
+	defer unsubscribe()
+	s := c16Server(t, true, nil)
+	s.DesktopHub = hub
+	stop, done := make(chan struct{}), make(chan struct{})
+	go func() {
+		defer close(done)
+		for {
+			select {
+			case <-stop:
+				return
+			default:
+				s.broadcastFlowsChanged("", "checked")
+			}
+		}
+	}()
+	receiveDesktopHubEvent(t, events)
+	s.shutdownDesktopStorage()
+	time.Sleep(10 * time.Millisecond) // broadcasts without a hub
+	close(stop)
+	<-done
+	if s.currentDesktopHub() != nil {
+		t.Fatal("the shutdown kept the desktop hub")
+	}
+}
