@@ -1254,38 +1254,6 @@ func Start(opts StartOptions) error {
 	)
 
 	// Initialize Heartbeat scheduler
-	hbRunCfg := agent.RunConfig{
-		Config:             cfg,
-		Logger:             logger,
-		LLMClient:          llmClient,
-		ShortTermMem:       shortTermMem,
-		HistoryManager:     opts.HistoryManager,
-		LongTermMem:        longTermMem,
-		KG:                 kg,
-		InventoryDB:        inventoryDB,
-		InvasionDB:         opts.InvasionDB,
-		CheatsheetDB:       cheatsheetDB,
-		ImageGalleryDB:     opts.ImageGalleryDB,
-		MediaRegistryDB:    opts.MediaRegistryDB,
-		HomepageRegistryDB: opts.HomepageRegistryDB,
-		ContactsDB:         opts.ContactsDB,
-		PlannerDB:          opts.PlannerDB,
-		SQLConnectionsDB:   opts.SQLConnectionsDB,
-		SQLConnectionPool:  opts.SQLConnectionPool,
-		RemoteHub:          s.RemoteHub,
-		Vault:              vault,
-		Registry:           registry,
-		Manifest:           tools.NewManifest(cfg.Directories.ToolsDir),
-		CronManager:        opts.CronManager,
-		MissionManagerV2:   s.MissionManagerV2,
-		CoAgentRegistry:    s.CoAgentRegistry,
-		BudgetTracker:      s.BudgetTracker,
-		LLMGuardian:        s.currentLLMGuardian(),
-		WorkspaceSearch:    s.WorkspaceSearch,
-		SessionID:          "heartbeat",
-		MessageSource:      "heartbeat",
-	}
-	s.configureRunKnowledge(&hbRunCfg)
 	s.HeartbeatScheduler = heartbeat.New(cfg, logger, func(prompt string) {
 		correlationID := fmt.Sprintf("heartbeat_%d", time.Now().UTC().UnixNano())
 		started := time.Now()
@@ -1295,7 +1263,9 @@ func Start(opts StartOptions) error {
 			return
 		}
 		recordHeartbeatAuditStart(shortTermMem, correlationID)
-		agent.Loopback(hbRunCfg, prompt, agent.NoopBroker{})
+		// Built for each wake-up, so it uses the current settings, guardian and remote
+		// hub (the hub is created after the scheduler).
+		agent.Loopback(s.buildHeartbeatRunConfig(), prompt, agent.NoopBroker{})
 		recordHeartbeatAuditFinish(shortTermMem, correlationID, memory.AuditStatusSuccess, "Heartbeat wake-up completed", "", time.Since(started))
 	})
 	s.restartUptimeKumaPoller()
@@ -1494,7 +1464,6 @@ func Start(opts StartOptions) error {
 			logger.Info("Webhook system initialized", "max_webhooks", webhooks.MaxWebhooks)
 		}
 	}
-	hbRunCfg.WebhookManager = s.WebhookManager
 	s.HeartbeatScheduler.Start()
 
 	// Start MissionManagerV2 with enhanced callback that reports completion

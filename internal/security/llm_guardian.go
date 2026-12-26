@@ -1066,6 +1066,25 @@ func (g *LLMGuardian) EvaluateContent(ctx context.Context, contentType string, c
 	return result
 }
 
+// LLMGuardianSource returns the guardian that is current at the moment of the call.
+// A service that outlives a configuration save holds this instead of a guardian,
+// because the save replaces the guardian.
+type LLMGuardianSource func() *LLMGuardian
+
+// Current returns the current guardian, or nil for a nil source.
+func (s LLMGuardianSource) Current() *LLMGuardian {
+	if s == nil {
+		return nil
+	}
+	return s()
+}
+
+// EvaluateContent scans content with the current guardian. Without a guardian the
+// content is quarantined as unavailable, which is what a nil *LLMGuardian answers.
+func (s LLMGuardianSource) EvaluateContent(ctx context.Context, contentType, content string) GuardianResult {
+	return s.Current().EvaluateContent(ctx, contentType, content)
+}
+
 func buildContentScanPrompt(contentType string, content string) string {
 	return "CONTENT:\n" + IsolateExternalData("CONTENT_TYPE: "+contentType+"\n"+content) + "\nCLASSIFY:"
 }

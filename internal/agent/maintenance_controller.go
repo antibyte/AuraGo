@@ -22,7 +22,8 @@ import (
 
 // MaintenanceControllerDependencies contains the long-lived services used by
 // one maintenance run. The controller keeps this set stable while each run
-// receives its own immutable configuration snapshot.
+// receives its own immutable configuration snapshot and asks Guardian for the
+// guardian that is current when it starts.
 type MaintenanceControllerDependencies struct {
 	BudgetTracker    *budget.Tracker
 	Logger           *slog.Logger
@@ -41,7 +42,7 @@ type MaintenanceControllerDependencies struct {
 	CheatsheetDB     *sql.DB
 	MissionManagerV2 *tools.MissionManagerV2
 	WebhookManager   *webhooks.Manager
-	Guardian         *security.LLMGuardian
+	Guardian         security.LLMGuardianSource
 	DaemonSupervisor *tools.DaemonSupervisor
 }
 
@@ -156,7 +157,7 @@ func newMaintenanceController(ctx context.Context, cfg *config.Config, deps Main
 				return
 			}
 			runCtx = budget.WithTracking(runCtx, deps.BudgetTracker, "maintenance")
-			runMaintenanceTask(runCtx, runCfg, deps.Logger, deps.LLMClient, deps.Vault, deps.Registry, deps.Manifest, deps.CronManager, deps.LongTermMem, deps.ShortTermMem, deps.HistoryManager, deps.KG, deps.InventoryDB, deps.ContactsDB, deps.PlannerDB, deps.CheatsheetDB, deps.MissionManagerV2, deps.Guardian, deps.DaemonSupervisor, deps.WebhookManager)
+			runMaintenanceTask(runCtx, runCfg, deps.Logger, deps.LLMClient, deps.Vault, deps.Registry, deps.Manifest, deps.CronManager, deps.LongTermMem, deps.ShortTermMem, deps.HistoryManager, deps.KG, deps.InventoryDB, deps.ContactsDB, deps.PlannerDB, deps.CheatsheetDB, deps.MissionManagerV2, deps.Guardian.Current(), deps.DaemonSupervisor, deps.WebhookManager)
 		}
 	}
 	if opts.claimDay == nil {

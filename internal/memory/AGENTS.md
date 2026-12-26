@@ -55,6 +55,12 @@ Memory retrieval, hygiene, indexing, and maintenance.
   with `OnRecovered`; `internal/warnings` removes its warning on recovery. Verify
   `TestVectorDBSwitchesItselfOnAfterFailedStartupCheck`,
   `TestVectorDBCloseEndsRecoveryPause` and `TestVectorDBMonitor_RemovesWarningAfterRecovery`.
+- `EnableEmbeddings` switches a store that is off on with new embedding settings.
+  The object stays the same, because services and the knowledge graph keep it.
+  It ends the earlier check first, stays `disabled` until the new check passes and
+  then runs the `OnRecovered` hooks. `embeddingFunc` never changes and calls the
+  current provider; read `embedder` and the fingerprint through their helpers.
+  Verify `TestVectorDBEnableEmbeddingsReplacesAFailedProvider`.
 
 ### Shutdown
 

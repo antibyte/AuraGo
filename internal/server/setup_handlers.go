@@ -1,15 +1,12 @@
 package server
 
 import (
-	"aurago/internal/agent"
 	"aurago/internal/config"
 	"aurago/internal/i18n"
 	"aurago/internal/llm"
-	"aurago/internal/memory"
 	"aurago/internal/security"
 	"aurago/internal/setup"
 	"aurago/internal/warnings"
-	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
@@ -377,41 +374,22 @@ func handleSetupSave(s *Server) http.HandlerFunc {
 				restartReasons = append(restartReasons, "llm client not FailoverManager")
 			}
 
-			// Re-initialize the VectorDB (LTM / embeddings) if it was disabled at
-			// startup because no API key was available yet, but the setup wizard
-			// has now configured one.  Without this, long-term memory stays broken
-			// until the next process restart.
-			previous := s.currentLongTermMem()
-			if previous != nil && previous.IsDisabled() &&
+			// Switch long-term memory (embeddings) on if it was off at startup because
+			// no API key was available yet and the setup wizard has now configured one.
+			// The store must stay the same object: heartbeat, maintenance, file indexer,
+			// bots, A2A and the knowledge graph received it at startup and keep it.
+			// Publication recovery and startup indexing run through the OnRecovered
+			// hooks that main registered on it.
+			store := s.currentLongTermMem()
+			if store != nil && store.IsDisabled() &&
 				newCfg.Embeddings.Provider != "" && newCfg.Embeddings.Provider != "disabled" {
-				if newVDB, vdbErr := memory.NewChromemVectorDB(newCfg, s.Logger); vdbErr == nil {
-					newVDB.BindMemoryMetadata(s.ShortTermMem)
-					if recoveryErr := agent.RecoverMemoryPublications(r.Context(), newCfg, s.ShortTermMem, newVDB); recoveryErr != nil {
-						s.Logger.Warn("[Setup] Memory publication recovery remains pending", "error", recoveryErr)
-					}
-					if cols, colsErr := s.ShortTermMem.GetIndexedCollections(); colsErr == nil {
-						newVDB.RegisterCollections(cols)
-					}
-					// Publish the new store before closing the old one, so nobody is
-					// handed a store that is already closed.
-					s.replaceLongTermMem(newVDB)
-					if closeErr := previous.Close(); closeErr != nil {
-						s.Logger.Warn("[Setup] Failed to close previous disabled VectorDB during re-initialization", "error", closeErr)
-					}
-					promptsDir, configFile, stm := newCfg.Directories.PromptsDir, newCfg.ConfigPath, s.ShortTermMem
-					newVDB.IndexStartupSourcesAsync(promptsDir, configFile, stm)
-					// Skipped while the embedding check fails; repeated once it passes.
-					newVDB.OnRecovered(func() {
-						if recoveryErr := agent.RecoverMemoryPublications(context.Background(), newCfg, stm, newVDB); recoveryErr != nil {
-							s.Logger.Warn("[Setup] Memory publication recovery remains pending", "error", recoveryErr)
-						}
-						newVDB.IndexStartupSourcesAsync(promptsDir, configFile, stm)
-					})
-					warnings.WatchVectorDBRecovery(s.WarningsRegistry, newCfg, newVDB, s.Logger)
-					s.Logger.Info("[Setup] VectorDB re-initialized with embedding provider",
+				switchable, ok := store.(interface{ EnableEmbeddings(*config.Config) bool })
+				if ok && switchable.EnableEmbeddings(newCfg) {
+					warnings.WatchVectorDBRecovery(s.WarningsRegistry, newCfg, store, s.Logger)
+					s.Logger.Info("[Setup] Long-term memory is being switched on",
 						"provider", newCfg.Embeddings.Provider)
 				} else {
-					s.Logger.Warn("[Setup] VectorDB re-initialization failed — embeddings unavailable until restart", "error", vdbErr)
+					s.Logger.Warn("[Setup] Long-term memory could not be switched on; embeddings stay unavailable until restart")
 				}
 			}
 

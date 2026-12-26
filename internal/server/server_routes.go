@@ -281,7 +281,7 @@ func (s *Server) run(shutdownCh chan struct{}) error {
 
 	// Phase 68: Start the daily maintenance loop
 	manifest := tools.NewManifest(s.Cfg.Directories.ToolsDir)
-	s.MaintenanceScheduler = agent.StartMaintenanceLoop(serverCtx, s.Cfg, s.Logger, s.LLMClient, s.Vault, s.Registry, manifest, s.CronManager, s.currentLongTermMem(), s.ShortTermMem, s.HistoryManager, s.KG, s.InventoryDB, s.ContactsDB, s.PlannerDB, s.CheatsheetDB, s.MissionManagerV2, s.currentLLMGuardian(), s.DaemonSupervisor, s.WebhookManager, s.BudgetTracker)
+	s.MaintenanceScheduler = agent.StartMaintenanceLoop(serverCtx, s.Cfg, s.Logger, s.LLMClient, s.Vault, s.Registry, manifest, s.CronManager, s.currentLongTermMem(), s.ShortTermMem, s.HistoryManager, s.KG, s.InventoryDB, s.ContactsDB, s.PlannerDB, s.CheatsheetDB, s.MissionManagerV2, s.currentLLMGuardian, s.DaemonSupervisor, s.WebhookManager, s.BudgetTracker)
 
 	// Start Planner Notifier for appointment reminders with agent wake-up
 	if s.PlannerDB != nil && s.Cfg.Tools.Planner.Enabled {
@@ -737,7 +737,7 @@ func (s *Server) run(shutdownCh chan struct{}) error {
 		discord.StartBot(s.Cfg, s.Logger, s.LLMClient, s.ShortTermMem, s.currentLongTermMem(), s.Vault, s.Registry, s.CronManager, s.HistoryManager, s.KG, s.InventoryDB, s.MissionManagerV2, s.RemoteHub, s.Guardian, s.budgetTrackerSnapshot, s.WebhookManager, s.chatRuntimeSnapshot, taskDecisionService{s})
 
 		// Email Watcher: poll IMAP for new messages and wake the agent
-		s.EmailWatcher = tools.StartEmailWatcherContext(serverCtx, s.Cfg, s.Logger, s.Guardian, s.currentLLMGuardian(), s.internalToken, s.CheatsheetDB)
+		s.EmailWatcher = tools.StartEmailWatcherContext(serverCtx, s.Cfg, s.Logger, s.Guardian, security.LLMGuardianSource(s.currentLLMGuardian), s.internalToken, s.CheatsheetDB)
 		if s.EmailWatcher != nil {
 			s.MissionManagerV2.SetEmailWatcher(s.EmailWatcher)
 			s.EmailWatcher.SetTriageService(taskDecisionService{s}, s.ConfigSnapshot)

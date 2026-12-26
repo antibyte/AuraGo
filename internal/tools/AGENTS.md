@@ -75,7 +75,9 @@ Agent filesystem, external service and Docker tool safety boundaries.
 - Web/RSS/selector/search adapters and summary helpers call the shared Guardian content
   gate before isolation or LLM use. Main and structured HTML share `scraper.CleanHiddenHTML`;
   preserve accessible panels/short labels/noscript. Mail watchers quarantine failures
-  and never invoke mission callbacks for datamarked mail. Their external-source header
+  and never invoke mission callbacks for datamarked mail. They read `scan_emails` and the
+  LLM Guardian anew for every batch; without a guardian, mail to be scanned is quarantined.
+  Verify `TestEmailWatcherFollowsConfigAndGuardianChanges`. Their external-source header
   has meaning only with the process loopback token. See `../injectionguard/AGENTS.md`;
   verify `TestInjectionGuard*`, scraper/search/summary and email-watcher suites.
 

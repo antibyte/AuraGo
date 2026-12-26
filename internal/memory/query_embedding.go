@@ -47,7 +47,7 @@ func (cv *ChromemVectorDB) WarmQueryVectors(ctx context.Context, queries []strin
 // managed local embedder is eligible. A local-looking URL or provider name
 // is insufficient since a compatible endpoint may forward requests.
 func (cv *ChromemVectorDB) WarmLocalQueryVector(ctx context.Context, query string) {
-	if _, ok := cv.embedder.(*embeddings.Manager); !ok || query == "" ||
+	if _, ok := cv.currentEmbedder().(*embeddings.Manager); !ok || query == "" ||
 		ctx.Err() != nil || cv.closed.Load() || cv.disabled.Load() || !cv.ready.Load() || cv.indexing.Load() != 0 {
 		return
 	}

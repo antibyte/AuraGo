@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"aurago/internal/config"
 	"aurago/internal/memory"
@@ -60,7 +61,10 @@ func TestLLMGuardianIsReplacedWhileItIsRead(t *testing.T) {
 	}
 }
 
-func TestSetupReplacesTheMemoryStoreWhileItIsRead(t *testing.T) {
+// The heartbeat, the maintenance loop, the file indexer, the bots and the knowledge
+// graph all get the memory store when the server starts. After the setup that very
+// store has to work, because none of them asks for it again.
+func TestSetupSwitchesOnTheMemoryStoreThatServicesHold(t *testing.T) {
 	embedder := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write([]byte(`{"object":"list","data":[{"object":"embedding","index":0,"embedding":[0.1,0.2,0.3]}]}`))
@@ -73,7 +77,6 @@ func TestSetupReplacesTheMemoryStoreWhileItIsRead(t *testing.T) {
 		t.Fatalf("vector DB directory %q is outside the test directory %q", s.Cfg.Directories.VectorDBDir, root)
 	}
 
-	// Cleanups run last first: the new store, the old store, the SQLite memory, the directories.
 	stm, err := memory.NewSQLiteMemory(filepath.Join(t.TempDir(), "memory.db"), s.Logger)
 	if err != nil {
 		t.Fatalf("NewSQLiteMemory: %v", err)
@@ -84,17 +87,15 @@ func TestSetupReplacesTheMemoryStoreWhileItIsRead(t *testing.T) {
 	disabledCfg := &config.Config{}
 	disabledCfg.Embeddings.Provider = "disabled"
 	disabledCfg.Directories.VectorDBDir = t.TempDir()
-	old, err := memory.NewChromemVectorDB(disabledCfg, s.Logger)
+	held, err := memory.NewChromemVectorDB(disabledCfg, s.Logger)
 	if err != nil {
 		t.Fatalf("NewChromemVectorDB: %v", err)
 	}
-	t.Cleanup(func() { _ = old.Close() })
-	s.LongTermMem = old
-	t.Cleanup(func() {
-		if s.LongTermMem != nil {
-			_ = s.LongTermMem.Close()
-		}
-	})
+	t.Cleanup(func() { _ = held.Close() })
+	s.LongTermMem = held
+	// main registers the graph's semantic search and the startup indexing like this.
+	skippedWork := make(chan struct{})
+	held.OnRecovered(func() { close(skippedWork) })
 
 	var patch map[string]interface{}
 	if err := json.Unmarshal([]byte(setupClaimPatch(t)), &patch); err != nil {
@@ -125,14 +126,16 @@ func TestSetupReplacesTheMemoryStoreWhileItIsRead(t *testing.T) {
 		t.Fatalf("status = %d body=%s", rec.Code, rec.Body.String())
 	}
 
-	if s.LongTermMem == memory.VectorDB(old) {
-		t.Fatal("the memory store was not replaced")
+	select {
+	case <-skippedWork:
+	case <-time.After(15 * time.Second):
+		t.Fatalf("the work skipped at startup never ran: closed=%v disabled=%v", held.IsClosed(), held.IsDisabled())
 	}
-	if !old.IsClosed() {
-		t.Fatal("the old memory store is still open")
+	if s.currentLongTermMem() != memory.VectorDB(held) {
+		t.Fatal("the server uses another memory store than its services")
 	}
-	next, ok := s.LongTermMem.(*memory.ChromemVectorDB)
-	if !ok || next.IsClosed() {
-		t.Fatalf("new memory store = %T, want an open *memory.ChromemVectorDB", s.LongTermMem)
+	ids, err := held.StoreDocument("Garage", "The garage door opens with the blue remote.")
+	if err != nil || len(ids) != 1 {
+		t.Fatalf("store through a service: ids=%v err=%v", ids, err)
 	}
 }

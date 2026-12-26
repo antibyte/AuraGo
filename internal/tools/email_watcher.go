@@ -68,7 +68,7 @@ type EmailRelayCheatsheet struct {
 	Content string
 }
 
-func NewEmailWatcher(cfg *config.Config, logger *slog.Logger, guardian *security.Guardian, llmGuardian *security.LLMGuardian) *EmailWatcher {
+func NewEmailWatcher(cfg *config.Config, logger *slog.Logger, guardian *security.Guardian, llmGuardian emailWatcherContentEvaluator) *EmailWatcher {
 	return &EmailWatcher{
 		cfg:         cfg,
 		logger:      logger,
@@ -170,6 +170,20 @@ func (ew *EmailWatcher) SetInternalToken(token string) {
 	ew.mu.Lock()
 	ew.internalToken = strings.TrimSpace(token)
 	ew.mu.Unlock()
+}
+
+// currentConfig returns the live configuration when a source is set, otherwise
+// the configuration the watcher was started with.
+func (ew *EmailWatcher) currentConfig() *config.Config {
+	ew.mu.Lock()
+	cfgSource := ew.cfgSource
+	ew.mu.Unlock()
+	if cfgSource != nil {
+		if live := cfgSource(); live != nil {
+			return live
+		}
+	}
+	return ew.cfg
 }
 
 // seedAllAccounts fetches current unseen UIDs for every watched account so we
@@ -334,6 +348,7 @@ func (ew *EmailWatcher) collectMessages(ctx context.Context, acct config.EmailAc
 	var items []emailSummaryItem
 	var quarantined []quarantinedWatcherEmail
 	processedUIDs := make(map[uint32]bool, len(messages))
+	cfg := ew.currentConfig()
 	for _, msg := range messages {
 		if ctx.Err() != nil {
 			return items, quarantined, processedUIDs
@@ -349,7 +364,7 @@ func (ew *EmailWatcher) collectMessages(ctx context.Context, acct config.EmailAc
 			result := security.ContentScanQuarantine(security.QuarantineSuspicious)
 			blocked = &result
 		}
-		if blocked == nil && ew.cfg != nil && ew.cfg.LLMGuardian.ScanEmails {
+		if blocked == nil && cfg != nil && cfg.LLMGuardian.ScanEmails {
 			if ew.guardian == nil || ew.llmGuardian == nil {
 				result := security.ContentScanQuarantine(security.QuarantineUnavailable)
 				blocked = &result
@@ -548,11 +563,11 @@ func (ew *EmailWatcher) notifyAgent(ctx context.Context, prompt string, eventIDs
 
 // StartEmailWatcher creates and starts an email watcher if any account has
 // watch_enabled=true (or the legacy email.enabled + watch_enabled is set).
-func StartEmailWatcher(cfg *config.Config, logger *slog.Logger, guardian *security.Guardian, llmGuardian *security.LLMGuardian, internalToken string, cheatsheetDBs ...*sql.DB) *EmailWatcher {
+func StartEmailWatcher(cfg *config.Config, logger *slog.Logger, guardian *security.Guardian, llmGuardian emailWatcherContentEvaluator, internalToken string, cheatsheetDBs ...*sql.DB) *EmailWatcher {
 	return StartEmailWatcherContext(context.Background(), cfg, logger, guardian, llmGuardian, internalToken, cheatsheetDBs...)
 }
 
-func StartEmailWatcherContext(ctx context.Context, cfg *config.Config, logger *slog.Logger, guardian *security.Guardian, llmGuardian *security.LLMGuardian, internalToken string, cheatsheetDBs ...*sql.DB) *EmailWatcher {
+func StartEmailWatcherContext(ctx context.Context, cfg *config.Config, logger *slog.Logger, guardian *security.Guardian, llmGuardian emailWatcherContentEvaluator, internalToken string, cheatsheetDBs ...*sql.DB) *EmailWatcher {
 	hasWatchAccount := false
 	for _, acct := range cfg.EmailAccounts {
 		if !acct.Disabled && acct.WatchEnabled && acct.AllowsAgentAccess() && emailAccountCanWatch(acct) && acct.IMAPHost != "" && acct.Username != "" && acct.Password != "" {
