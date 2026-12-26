@@ -432,7 +432,7 @@
         const { end } = program;
         const words = endedWell(program) && end.exitCode === 0 ? tr('codeStudio.debugOverCode', '{{name}} ended, code {{code}}', { name: program.label, code: 0 })
             : endedWell(program) || (end.kind === 'stopped' && !debugEndText(end)) ? tr('codeStudio.debugOver', '{{name}} ended', { name: program.label }) : `${program.label}: ${debugOverText(program, sheet)}`;
-        const over = { text: debugMark(words), tone: ['danger', 'warning'].includes(end.tone) ? end.tone : '' };
+        const over = { text: debugMark(words), short: shownName(program.label, 24), tone: ['danger', 'warning'].includes(end.tone) ? end.tone : '' };
         state.debugOver = over;
         renderStatus();
         setTimeout(bind(() => {
@@ -444,7 +444,7 @@
 
     registerStatusItem({
         id: 'debug-over', side: 'left', order: 36.1,
-        render: () => (state.debugOver && !debugIsOn() ? { icon: 'debug', text: state.debugOver.text, tone: state.debugOver.tone, title: tr('codeStudio.debugShow', 'Debug'), run: () => showDebug() } : null)
+        render: () => (state.debugOver && !debugIsOn() ? { icon: 'debug', text: state.debugOver.text, short: state.debugOver.short, tone: state.debugOver.tone, title: tr('codeStudio.debugShow', 'Debug'), run: () => showDebug() } : null)
     });
     registerStatusItem({
         id: 'debug-output', side: 'left', order: 36.2,

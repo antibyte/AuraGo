@@ -200,7 +200,7 @@
 
     function auraChipMark(mark) {
         return {
-            secret: tr('codeStudio.auraNotSent', 'its content is not sent'), cut: tr('codeStudio.auraCut', 'shortened'), name: tr('codeStudio.auraNameOnly', 'only the name'), out: tr('codeStudio.auraNoRoom', 'does not fit')
+            secret: tr('codeStudio.auraNotSent', 'its content is not sent'), cut: tr('codeStudio.auraCut', 'shortened'), name: tr('codeStudio.auraNameOnly', 'only the name'), out: tr('codeStudio.auraNoRoom', 'no longer fits')
         }[mark] || '';
     }
 

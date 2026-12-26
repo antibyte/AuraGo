@@ -24288,7 +24288,7 @@
     function pasteReason() {
         if (!treeClipboard) return tr('codeStudio.nothingToPaste', 'Cut or copy something in the file tree first.');
         if (treeClipboard.workspaceId === state.workspaceId) return '';
-        return tr('codeStudio.pasteElsewhere', '{{names}} belongs to another workspace ({{workspace}}). Download it there and upload it here.', { names: fileNames(treeClipboard.entries, 1), workspace: treeClipboard.workspace });
+        return tr('codeStudio.pasteElsewhere', 'This comes from another workspace ({{workspace}}): {{names}}. Download it there and upload it here.', { names: fileNames(treeClipboard.entries, 1), workspace: treeClipboard.workspace });
     }
 
     async function pasteTreeFiles(folder) {
@@ -47282,7 +47282,7 @@
 
     function auraChipMark(mark) {
         return {
-            secret: tr('codeStudio.auraNotSent', 'its content is not sent'), cut: tr('codeStudio.auraCut', 'shortened'), name: tr('codeStudio.auraNameOnly', 'only the name'), out: tr('codeStudio.auraNoRoom', 'does not fit')
+            secret: tr('codeStudio.auraNotSent', 'its content is not sent'), cut: tr('codeStudio.auraCut', 'shortened'), name: tr('codeStudio.auraNameOnly', 'only the name'), out: tr('codeStudio.auraNoRoom', 'no longer fits')
         }[mark] || '';
     }
 
@@ -51080,7 +51080,7 @@
         ['terminal-rename', () => tr('codeStudio.terminalRename', 'Rename Terminal'), {
             icon: 'rename', words: ['rename terminal', 'name shell', 'terminal umbenennen', 'konsole benennen'],
             when: () => viewIsVisible('terminal') && !activeTerminalItem() && state.terminalSessions.length > 1,
-            why: () => tr('codeStudio.terminalOnlyOne', 'Names help from the second terminal on'), run: () => renameTerminal()
+            why: () => tr('codeStudio.terminalOnlyOne', 'Names are for two or more terminals'), run: () => renameTerminal()
         }],
         ['terminal-close', () => tr('codeStudio.terminalClose', 'Close Terminal'), {
             icon: 'close', words: ['kill terminal', 'close terminal', 'end shell', 'terminal schließen', 'konsole beenden'],
@@ -92989,7 +92989,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const { end } = program;
         const words = endedWell(program) && end.exitCode === 0 ? tr('codeStudio.debugOverCode', '{{name}} ended, code {{code}}', { name: program.label, code: 0 })
             : endedWell(program) || (end.kind === 'stopped' && !debugEndText(end)) ? tr('codeStudio.debugOver', '{{name}} ended', { name: program.label }) : `${program.label}: ${debugOverText(program, sheet)}`;
-        const over = { text: debugMark(words), tone: ['danger', 'warning'].includes(end.tone) ? end.tone : '' };
+        const over = { text: debugMark(words), short: shownName(program.label, 24), tone: ['danger', 'warning'].includes(end.tone) ? end.tone : '' };
         state.debugOver = over;
         renderStatus();
         setTimeout(bind(() => {
@@ -93001,7 +93001,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     registerStatusItem({
         id: 'debug-over', side: 'left', order: 36.1,
-        render: () => (state.debugOver && !debugIsOn() ? { icon: 'debug', text: state.debugOver.text, tone: state.debugOver.tone, title: tr('codeStudio.debugShow', 'Debug'), run: () => showDebug() } : null)
+        render: () => (state.debugOver && !debugIsOn() ? { icon: 'debug', text: state.debugOver.text, short: state.debugOver.short, tone: state.debugOver.tone, title: tr('codeStudio.debugShow', 'Debug'), run: () => showDebug() } : null)
     });
     registerStatusItem({
         id: 'debug-output', side: 'left', order: 36.2,

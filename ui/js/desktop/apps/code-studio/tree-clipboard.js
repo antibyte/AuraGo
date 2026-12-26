@@ -35,7 +35,7 @@
     function pasteReason() {
         if (!treeClipboard) return tr('codeStudio.nothingToPaste', 'Cut or copy something in the file tree first.');
         if (treeClipboard.workspaceId === state.workspaceId) return '';
-        return tr('codeStudio.pasteElsewhere', '{{names}} belongs to another workspace ({{workspace}}). Download it there and upload it here.', { names: fileNames(treeClipboard.entries, 1), workspace: treeClipboard.workspace });
+        return tr('codeStudio.pasteElsewhere', 'This comes from another workspace ({{workspace}}): {{names}}. Download it there and upload it here.', { names: fileNames(treeClipboard.entries, 1), workspace: treeClipboard.workspace });
     }
 
     async function pasteTreeFiles(folder) {
