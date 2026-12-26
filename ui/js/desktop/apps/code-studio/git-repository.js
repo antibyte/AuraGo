@@ -210,6 +210,7 @@
     async function loadGitRepositories(target) {
         const { found } = target.gitReview;
         found.tried = Date.now();
+        const before = found.list;
         try {
             const list = GIT_MODEL.normalizeRepositories(await runWithInstance(target, () => apiClient.gitRepositories()));
             if (!isLiveInstance(target) || target.gitReview.found !== found) return;
@@ -220,8 +221,9 @@
             return;
         }
         runWithInstance(target, () => {
-            // The file in front decides only once. Later the view stays where it is as long as there is something.
-            const chosen = GIT_MODEL.chooseRepository(found.list, state.gitRepository, found.known ? '' : gitActivePath());
+            // The file in front decides once, and again when its own repository is new. Else the view stays where it is.
+            const late = found.known ? lateGitRepository(before) : null;
+            const chosen = late ? late.path : GIT_MODEL.chooseRepository(found.list, state.gitRepository, found.known ? '' : gitActivePath());
             found.known = found.list.length > 0;
             if (chosen === state.gitRepository) return;
             switchGitRepository(chosen);
@@ -314,6 +316,14 @@
     function gitKeepsView() {
         const { busy, syncing, moving, questions, aside, operation, course, amend, acted } = state.gitReview;
         return !!(busy || syncing || moving || questions || aside || operation || amend || state.gitIdentityPrompt || (course && course.rest.length)) || Date.now() - acted < GIT_ACTED_STAYS;
+    }
+
+    // The file of a new project is opened before anybody knows that there is a repository. -> that one, or null
+    function lateGitRepository(before) {
+        const path = gitActivePath();
+        const { found } = state.gitReview;
+        const own = path && path === found.followed && !gitKeepsView() ? GIT_MODEL.repositoryOf(path, found.list) : null;
+        return own && !before.some(({ path: known }) => known === own.path) ? own : null;
     }
 
     on('file-open', followGitRepository);
