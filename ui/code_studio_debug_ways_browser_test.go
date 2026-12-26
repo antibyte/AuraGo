@@ -1,8 +1,12 @@
 package ui
 
 import (
+	"encoding/json"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/go-rod/rod/lib/input"
 )
@@ -182,4 +186,109 @@ func TestCodeStudioDebugServerBrowser(t *testing.T) {
 	d.debugs(t, "then the program is debugged", "store.go:44")
 	d.count(t, "once", fake.starts(), 1)
 	d.step("no browser errors", `async()=>{await lab.pause(200);return {ok:window.fixtureErrors.length===0,errors:window.fixtureErrors};}`)
+}
+
+// From a result to the debugger: a test that has failed, a run that has failed.
+func TestCodeStudioDebugResultsBrowser(t *testing.T) {
+	d, fake := newCodeStudioDebugStart(t, "go-tests", "go-steps")
+	d.page.MustEval(codeStudioTestsLab)
+	result := strings.ReplaceAll(csGoLines("example.com/orbit/internal/store", "ok TestPutGet", "no TestFails 30 fails on purpose"), "many_test.go", "store_test.go")
+	d.runs.program("go test", csPrints(result, 1, 10*time.Millisecond, 1))
+	d.step("a test has failed", `async()=>{
+		await lab.open('/workspace/orbit/internal/store/store_test.go');
+		csInner('showView')('tests');
+		await lab.wait('the tests',()=>lab.node('TestFails'));
+		csInner('runTests')({tests:[lab.book().model.testOf(lab.node('TestFails')),lab.book().model.testOf(lab.node('TestPutGet'))]});
+		await lab.wait('its result',()=>lab.stands('TestFails')==='failed');
+		await lab.wait('the row',()=>lab.row('TestFails'));
+		const [,debug]=lab.row('TestFails').querySelectorAll('button.cs-iconbtn');
+		return {ok:!!debug&&!debug.hidden&&debug.title===lab.tr('codeStudio.debugNamed','Debug: {{name}}',{name:'TestFails'}),title:debug?.title};
+	}`)
+	d.step("its row starts it in the debugger", `async()=>{
+		const [,debug]=lab.row('TestFails').querySelectorAll('button.cs-iconbtn');debug.click();
+		await lab.wait('the program',()=>lab.program());
+		await lab.wait('its end',()=>lab.program().end);
+		return {ok:lab.program().label.includes('TestFails'),label:lab.program().label};
+	}`)
+	wantCodeStudioLaunch(t, "this test alone", fake.launched(t), map[string]any{"mode": "test", "args": []string{"-test.v", "-test.run", "^TestFails$"}})
+	stops := 0
+	for _, message := range fake.requests("setBreakpoints") {
+		if text := string(message.Arguments); strings.Contains(text, "store_test.go") && strings.Contains(text, `"line":30`) {
+			stops++
+		}
+	}
+	if stops == 0 {
+		t.Fatal("it was not to stop where the test has failed")
+	}
+	d.step("its result stays the one of the run, and no breakpoint was left behind", `async()=>({ok:lab.stands('TestFails')==='failed'&&!Object.values(csInner('debugStore')().files).flat().length,points:csInner('debugStore')().files})`)
+	fake.takeMisfits() // The test is another one than the recorded one, and see TestCodeStudioDebugChoiceBrowser for the folder.
+
+	d.runs.program("cmd/crash", csProgram{Steps: []csStep{{Out: "panic: no fuel\r\n"}, {End: true, Exit: 2}}})
+	d.step("a run has failed: the debugger is offered beside it", `async()=>{
+		await lab.open('/workspace/orbit/cmd/crash/main.go');
+		csInner('runEntry')(lab.entry('cmd/crash'));
+		await lab.wait('the end of the run',()=>csInner('studioRuns')().some(run=>run.command.includes('cmd/crash')&&run.state==='exited'));
+		await lab.wait('the button',()=>csRunScreen()?.screen.pane.querySelector('[data-run-action="debug"]'));
+		const text=csRunScreen().screen.pane.querySelector('[data-run-action="debug"]').innerText.trim();
+		return {ok:text===lab.tr('codeStudio.debugRepeat','Repeat with the debugger'),text};
+	}`)
+	d.step("and starts the same program", `async()=>{
+		const before=lab.program();
+		csRunScreen().screen.pane.querySelector('[data-run-action="debug"]').click();
+		await lab.wait('the program',()=>lab.program()!==before&&lab.program());
+		return {ok:lab.program().label.includes('cmd/crash'),label:lab.program().label};
+	}`)
+	d.arrives(t, "the launch", func() bool { return fake.launched(t)["program"] == "/workspace/orbit/cmd/crash" }, func() string { return "another program" })
+	fake.takeMisfits()
+	d.step("no browser errors", `async()=>{await lab.pause(200);return {ok:window.fixtureErrors.length===0,errors:window.fixtureErrors};}`)
+}
+
+// The environment of a project came with a copy or a clone, and its Python is not there. The recording is made here, with the
+// words the real adapter has for it.
+func TestCodeStudioDebugBrokenPythonBrowser(t *testing.T) {
+	const words = `Failed to spawn launcher: [Errno 2] No such file or directory: '/workspace/py/.venv/bin/python'`
+	recording := filepath.Join(t.TempDir(), "python-broken")
+	lines := []any{map[string]any{"recording": "python-broken"}}
+	say := func(from string, message map[string]any) {
+		lines = append(lines, map[string]any{"socket": 1, "from": from, "message": message})
+	}
+	lines = append(lines, map[string]any{"socket": 1, "open": map[string]any{"adapter": "python", "cwd": "/workspace/py", "session": strings.Repeat("0", 31) + "1"}})
+	for _, line := range readFakeDAPLines(t, "python-steps")[:3] {
+		if line.Message != nil {
+			lines = append(lines, map[string]any{"socket": 1, "from": line.From, "message": line.Message})
+		}
+	}
+	say("page", map[string]any{"seq": 2, "type": "request", "command": "launch", "arguments": map[string]any{}})
+	say("adapter", map[string]any{"seq": 5, "type": "response", "request_seq": 2, "success": false, "command": "launch", "message": words})
+	say("page", map[string]any{"seq": 3, "type": "request", "command": "disconnect", "arguments": map[string]any{"terminateDebuggee": true}})
+	say("adapter", map[string]any{"seq": 6, "type": "response", "request_seq": 3, "success": true, "command": "disconnect"})
+	lines = append(lines, map[string]any{"socket": 1, "close": map[string]any{"code": 1000, "reason": "debug session ended"}})
+	var text strings.Builder
+	for _, line := range lines {
+		if err := json.NewEncoder(&text).Encode(line); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(recording+".jsonl", []byte(text.String()), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	d, fake := newCodeStudioDebugWith(t, map[string]string{"/workspace/py/.venv/pyvenv.cfg": "home = /usr/bin\n", "/workspace/py/requirements.txt": "httpx\n"}, filepath.ToSlash(recording), "python-steps")
+	d.page.MustEval(codeStudioDebugStartLab)
+	d.runs.program("venv", csProgram{Steps: []csStep{{Out: "making it\r\n"}}})
+	d.step("the environment does not start: it is made anew after a click", `async()=>{
+		await lab.open('/workspace/py/main.py');
+		await lab.points({'/workspace/py/main.py':[19]});
+		csInner('debugCurrentFile')();
+		const bar=await lab.wait('the bar',lab.bar);
+		return {ok:/\.venv/.test(lab.flat(bar))&&/venv --clear|-m venv/.test(lab.flat(bar))&&!csInner('activeRuns')().length,text:lab.flat(bar)};
+	}`)
+	d.count(t, "sockets", fake.starts(), 1)
+	d.step("the click", `async()=>{lab.bar().querySelector('[data-key="install"]').click();await lab.wait('the run',()=>csInner('activeRuns')().length===1);return {ok:true};}`)
+	d.runs.mu.Lock()
+	d.runs.finish(d.runs.runs[len(d.runs.runs)-1], "exited", 0, "")
+	d.runs.mu.Unlock()
+	d.debugs(t, "then the program is debugged", "main.py:19")
+	d.count(t, "sockets", fake.starts(), 2)
+	d.step("and the bar is gone", `async()=>{await lab.pause(200);return {ok:!lab.bar()&&window.fixtureErrors.length===0,errors:window.fixtureErrors};}`)
 }
