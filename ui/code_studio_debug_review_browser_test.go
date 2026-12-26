@@ -163,6 +163,37 @@ func TestCodeStudioDebugReviewExitCodeBrowser(t *testing.T) {
 	}`)
 }
 
+// input() fails at once, because a debugged program has none. The card says that, and where the program can be answered.
+func TestCodeStudioDebugReviewMissingInputBrowser(t *testing.T) {
+	name := remadeCodeStudioDebug(t, "python-errors", func(lines []codeStudioDebugLine) []codeStudioDebugLine {
+		for i, line := range lines {
+			text, err := json.Marshal(line)
+			if err != nil {
+				t.Fatal(err)
+			}
+			changed := strings.NewReplacer("invalid literal for int() with base 10: 'again'", "EOF when reading a line", "ValueError", "EOFError").Replace(string(text))
+			lines[i] = codeStudioDebugLine{}
+			if err := json.Unmarshal([]byte(changed), &lines[i]); err != nil {
+				t.Fatal(err)
+			}
+		}
+		return lines
+	})
+	d, _ := newCodeStudioDebugReview(t, name)
+	d.step("the card says why, and offers the terminal instead of a repair", `async()=>{
+		await lab.open('/workspace/py/errors.py');
+		lab.bug().click();
+		const card=await lab.wait('the card',()=>document.querySelector('.cs-debug-exception'));
+		const why=lab.tr('codeStudio.debugNoInput','While it is debugged the program has no input, so reading one fails at once.');
+		return {ok:card.innerText.includes('EOFError')&&card.innerText.includes(why)&&!!card.querySelector('[data-act="terminal"]')&&!card.querySelector('[data-act="fix"]'),card:card.innerText};
+	}`)
+	d.step("there it runs without the debugger", `async()=>{
+		document.querySelector('.cs-debug-exception [data-act="terminal"]').click();
+		await lab.wait('the run',()=>csInner('activeRuns')().length===1);
+		return {ok:!csInner('debugIsOn')()||csInner('debugProgram')().state==='ending',runs:csInner('activeRuns')().map(run=>run.command)};
+	}`)
+}
+
 // Delve stops when it cannot evaluate a condition, and calls that a runtime error. The program is fine.
 func TestCodeStudioDebugReviewBrokenConditionIsNoCrashBrowser(t *testing.T) {
 	requirePrecisionBrowserSmoke(t)

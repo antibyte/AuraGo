@@ -131,9 +131,11 @@
         setText(head.children[2], words.isCondition ? tr('codeStudio.debugProgramFine', 'The program itself is fine') : program.adapter === 'go' ? tr('codeStudio.debugCrashesHere', 'The program crashes here') : words.unhandled ? tr('codeStudio.debugUnhandled', 'Nothing catches it') : '');
         setSignText(text, words.message); // It can have lines.
         text.hidden = !words.message;
-        const raised = debugRaisedIn(own);
-        setText(place, raised);
-        place.hidden = !raised;
+        // Nothing is wrong with a program that asks for something, only nobody can answer it here.
+        const asks = !words.isCondition && DEBUG_BOOK.endsInput([words.type, words.message].join(': '));
+        const hint = asks ? tr('codeStudio.debugNoInput', 'While it is debugged the program has no input, so reading one fails at once.') : debugRaisedIn(own);
+        setText(place, hint);
+        place.hidden = !hint;
         const close = studioButton('cs-iconbtn', () => {
             const inside = element.contains(document.activeElement);
             takeDebugExceptionOut(own, inside);
@@ -160,7 +162,8 @@
             if (breakpointOfStop(own).item) action('edit', 'edit', tr('codeStudio.breakpointEditCondition', 'Edit the condition'), () => editConditionOfStop(own));
             action('copy', 'copy', tr('desktop.copy', 'Copy'), () => copyDebugText(words.message));
         } else {
-            if (frame.path) action('fix', 'ai-fix', fixText(), () => fixDebugException(own), available ? canWrite() ? '' : tr('codeStudio.readOnlyReason', 'The desktop is read-only.') : reason);
+            if (asks && debugRunsInTerminal(program)) action('terminal', 'terminal', tr('codeStudio.debugInTerminal', 'Start in the terminal'), () => runDebuggedInTerminal(program));
+            else if (frame.path) action('fix', 'ai-fix', fixText(), () => fixDebugException(own), available ? canWrite() ? '' : tr('codeStudio.readOnlyReason', 'The desktop is read-only.') : reason);
             action('explain', 'spark', tr('codeStudio.debugExplain', 'Explain this stop'), () => runCommand('debug-explain'), commandReason('debug-explain'));
             action('copy', 'copy', tr('desktop.copy', 'Copy'), () => copyDebugText([[words.type, words.message].filter(Boolean).join(': '), words.trace || debugPlace(frame)].filter(Boolean).join('\n')));
         }
