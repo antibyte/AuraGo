@@ -60,7 +60,7 @@
     const WAYS = {
         // Who may do what
         unauthorized: 'sign-in', access_revoked: 'sign-in',
-        desktop_readonly: 'desktop-settings', desktop_disabled: 'desktop-settings', code_studio_disabled: 'desktop-settings', desktop_scope_required: '',
+        desktop_readonly: 'desktop-readonly', desktop_disabled: 'desktop-settings', code_studio_disabled: 'desktop-settings', desktop_scope_required: '',
         // The model and what it costs
         ai_provider_unavailable: 'provider', ai_budget: 'budget', ai_busy: 'again', ai_rate_limited: 'again', ai_failed: 'again', ai_timeout: 'again',
         ai_unreadable: 'again', ai_truncated: '', ai_secret_copied: 'again',

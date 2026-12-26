@@ -298,7 +298,7 @@ function consumeConfigResponse(data) {
     return data;
 }
 
-let activeSection = (window.location.hash || '').replace(/^#/, '') || localStorage.getItem('aurago-cfg-section') || 'overview';
+let activeSection = readConfigHash().key || localStorage.getItem('aurago-cfg-section') || 'overview';
 let isDirty = false;
 let configSaveInFlight = false;
 let restartInFlight = false;
@@ -504,7 +504,7 @@ async function init() {
     installConfigStatusRetry();
     if (window.AuraConfigSectionState) window.AuraConfigSectionState.setSections(SECTIONS.flatMap(group => group.items.map(item => item.key)));
     buildSidebar();
-    await selectSection(activeSection, { scrollBehavior: 'auto', history: 'replace' });
+    await selectSection(activeSection, { scrollBehavior: 'auto', history: 'replace', focusPath: readConfigHash().field });
     resetDirtySnapshot();
     // A restart marker from an earlier save ends once the server has started again.
     if (window.AuraConfigSectionState) {
@@ -1529,9 +1529,20 @@ function closeConfigDialogsForNavigation() {
     return true;
 }
 
+// "#virtual_desktop?virtual_desktop.code_studio.allow_network" is a section and the setting in it to look at.
+function readConfigHash() {
+    const [key, field = ''] = (window.location.hash || '').replace(/^#/, '').split('?');
+    return { key, field };
+}
+
 function handleConfigHashChange() {
-    const key = (window.location.hash || '').replace(/^#/, '') || 'overview';
-    if (key === activeSection) return;
+    const { key: asked, field } = readConfigHash();
+    const key = asked || 'overview';
+    if (key === activeSection) {
+        if (field) history.replaceState(null, '', '#' + key);
+        focusConfigField(field);
+        return;
+    }
     // Back/forward with a dialog open: dialog edits are not in the draft, so the unsaved guard would not
     // stop the switch. Let the dialog veto (canClose); if it stays open keep the current section.
     if (!closeConfigDialogsForNavigation()) {
@@ -1541,7 +1552,7 @@ function handleConfigHashChange() {
     // The address bar already holds the new hash (back/forward, typed hash): no new entry, and an
     // unknown hash is normalised in place. Leaving is refused by the unsaved-changes guard, which
     // restores the old hash.
-    navigateToConfigSection(key, { scrollBehavior: 'auto', history: 'replace' });
+    navigateToConfigSection(key, { scrollBehavior: 'auto', history: 'replace', focusPath: field });
 }
 
 function syncSidebarActiveState(key) {

@@ -4577,7 +4577,7 @@
   "codeStudio.debugError_debugger_limit": "In einem Arbeitsbereich lassen sich höchstens zwei Programme zugleich debuggen, insgesamt vier. Beende zuerst eines davon.",
   "codeStudio.debugError_debugger_message_invalid": "Code Studio und der Debugger haben sich nicht verstanden. Lade Code Studio neu.",
   "codeStudio.debugError_debugger_message_too_large": "Der Debugger hat mehr als 8 MB auf einmal geschickt. Sieh dir einen kleineren Teil des Werts an.",
-  "codeStudio.debugError_debugger_missing": "{{tool}} ist in diesem Arbeitsbereich nicht installiert. Ohne lassen sich Programme dieser Sprache nicht debuggen.",
+  "codeStudio.debugError_debugger_missing": "{{tool}} ist in diesem Arbeitsbereich nicht installiert. Programme dieser Sprache lassen sich erst damit debuggen.",
   "codeStudio.debugError_debugger_parent_unknown": "Das Programm dieses Prozesses wird nicht mehr debuggt.",
   "codeStudio.debugError_debugger_processes": "Der Debugger ist mit acht Prozessen dieses Programms verbunden. Die übrigen laufen ohne ihn.",
   "codeStudio.debugError_debugger_ptrace_blocked": "Dieser Arbeitsbereich lässt Delve das Programm nicht steuern (ptrace ist gesperrt). Ohne Debugger kannst du es trotzdem ausführen.",

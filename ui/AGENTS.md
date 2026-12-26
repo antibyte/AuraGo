@@ -1638,6 +1638,8 @@ New app-scoped prefixes must contain no `ad` substring; verify
 
 - Keep the generic Config UI state/action contracts in `ui/js/config/` and
   integration-specific behavior in `ui/cfg/`.
+- `/config#<section>?<data-path>` opens a section at one of its settings (`readConfigHash()` in `js/config/main.js`). A link that
+  sends somebody there for one switch names it. Verify `TestConfigAddressOpensASettingBrowser`.
 - Backup restore translates the flow-key pairing refusal and skipped-key warning from stable codes. Passwordless backups do not carry the Vault keys needed to recover encrypted EasyDrag test data or checkpoints. Verify `TestBackupRestoreStaged*` and `node --check ui/cfg/backup.js`.
 - Schema-rendered integration connection tests use the shared registry in
   `ui/js/config/integration_actions.js`; keep their saved-state/Vault gating,

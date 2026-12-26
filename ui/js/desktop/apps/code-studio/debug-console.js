@@ -214,9 +214,17 @@
 
     const debugRunsInTerminal = program => !!program && canWrite() && !!(debugEntryOf(program) || debugFileOf(program));
 
+    // It is started there to be answered, so the keyboard goes along.
     function runDebuggedInTerminal(program) {
+        const instance = state;
+        const start = async wanted => {
+            const run = await runWithInstance(instance, () => runEntry(wanted));
+            if (run && isLiveInstance(instance)) runWithInstance(instance, () => showRun(run.id, { focus: true }));
+        };
         if (!DEBUG_OVER.includes(program.state)) program.stop();
-        return runDebugNext('run', program, debugSheet(program));
+        const entry = debugEntryOf(program);
+        if (entry) start(entry);
+        else openFilePreview(normalizeCodeStudioPath(debugFileOf(program)), () => start(CURRENT_FILE_ENTRY));
     }
 
     /* ---- This tab was debugging when its page was left ---- */

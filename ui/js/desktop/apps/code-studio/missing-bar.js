@@ -201,7 +201,7 @@
         }
         const icon = bar.packages ? 'package' : 'build';
         if (remedy.offline) {
-            const settings = { id: 'settings', label: tr('codeStudio.missingSettings', 'Open settings'), icon: 'external', primary: true, run: () => openConfigPage('virtual_desktop') };
+            const settings = { id: 'settings', label: tr('codeStudio.missingSettings', 'Open settings'), icon: 'external', primary: true, run: () => openConfigPage('virtual_desktop', CODE_NETWORK_SETTING) };
             return { icon: 'offline', tone: 'warning', text: tr('codeStudio.missingOffline', 'The workspace has no network access.'), note: text, actions: [settings, ...anyway], ...command };
         }
         if (remedy.action === 'install') {

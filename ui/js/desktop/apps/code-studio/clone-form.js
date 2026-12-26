@@ -82,7 +82,7 @@
                 draft.clone.branch = branchInput.value = '';
                 go();
             } else if (step === 'retry') go();
-            else if (step === 'settings') openConfigPage('virtual_desktop');
+            else if (step === 'settings') openConfigPage('virtual_desktop', CODE_NETWORK_SETTING);
             else prepareCloneCommand({ 'sign-in': CLONE.signInCommand, 'host-key': CLONE.hostKeyCommand, 'forget-key': CLONE.forgetKeyCommand }[step](addressNow(), RUNS.shellQuote));
         }
 

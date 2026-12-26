@@ -21777,10 +21777,10 @@
     // question, or a route of ai-api.js; only a task needs the right to use the desktop. An older server does not tell about
     // its model; then only the desktop counts. The budget is that of the routes: whether the chat still has one, the server says.
     function auraOutageOf(feature) {
-        if (!canWrite()) return { text: tr('codeStudio.auraReadOnly', 'The desktop is read-only. Aura is off here.'), action: 'desktop-settings' };
+        if (!canWrite()) return { text: tr('codeStudio.auraReadOnly', 'The desktop is read-only. Aura is off here.'), action: 'desktop-readonly' };
         const ai = state.containerInfo && state.containerInfo.ai;
         if (!ai) return null;
-        if (feature === 'agent' && ai.agent_enabled === false) return { text: tr('codeStudio.auraOff', 'The assistant of the desktop is switched off in the settings of AuraGo.'), action: 'desktop-settings' };
+        if (feature === 'agent' && ai.agent_enabled === false) return { text: tr('codeStudio.auraOff', 'The assistant of the desktop is switched off in the settings of AuraGo.'), action: 'desktop-agent' };
         if (ai.budget_blocked === true && AI_ROUTES[feature]) return { text: tr('codeStudio.auraBudget', 'The budget for language models is used up.'), action: 'budget' };
         return ai.available === false ? { text: tr('codeStudio.auraNoModel', 'AuraGo has no language model yet. Add one to the providers in its settings.'), action: 'provider' } : null;
     }
@@ -59089,7 +59089,7 @@
     const WAYS = {
         // Who may do what
         unauthorized: 'sign-in', access_revoked: 'sign-in',
-        desktop_readonly: 'desktop-settings', desktop_disabled: 'desktop-settings', code_studio_disabled: 'desktop-settings', desktop_scope_required: '',
+        desktop_readonly: 'desktop-readonly', desktop_disabled: 'desktop-settings', code_studio_disabled: 'desktop-settings', desktop_scope_required: '',
         // The model and what it costs
         ai_provider_unavailable: 'provider', ai_budget: 'budget', ai_busy: 'again', ai_rate_limited: 'again', ai_failed: 'again', ai_timeout: 'again',
         ai_unreadable: 'again', ai_truncated: '', ai_secret_copied: 'again',
@@ -60339,11 +60339,15 @@
 
     /* ---- What went wrong ---- */
 
-    const openConfigPage = section => window.open('/config#' + section, '_blank', 'noopener');
+    const CODE_NETWORK_SETTING = 'virtual_desktop.code_studio.allow_network';
+
+    // field: the setting to look at there, as the configuration names it.
+    const openConfigPage = (section, field = '') => window.open(`/config#${section}${field ? '?' + field : ''}`, '_blank', 'noopener');
 
     // The button for one of the ways in ai-model.js, or null when nobody here can go it. ways: { [id]: run | { label, run } }.
     function aiAction(id, ways = {}) {
         const runOf = way => (way && way.run) || way;
+        const settingsAt = field => [tr('codeStudio.aiDesktopSettings', 'Open the settings'), 'external', () => openConfigPage('virtual_desktop', field)];
         const known = {
             'again': [tr('codeStudio.tryAgain', 'Try again'), 'refresh'],
             'resend': [tr('codeStudio.auraAgain', 'Send again'), 'send', runOf(ways.again)],
@@ -60353,7 +60357,9 @@
             'provider': [tr('codeStudio.aiSetUpProvider', 'Set up a provider'), 'external', () => openConfigPage('providers')],
             'provider-check': [tr('codeStudio.aiCheckProvider', 'Check the provider'), 'external', () => openConfigPage('providers')],
             'budget': [tr('codeStudio.aiSeeBudget', 'See the budget'), 'external', () => openConfigPage('budget')],
-            'desktop-settings': [tr('codeStudio.aiDesktopSettings', 'Open the settings'), 'external', () => openConfigPage('virtual_desktop')],
+            'desktop-settings': settingsAt('virtual_desktop.enabled'),
+            'desktop-readonly': settingsAt('virtual_desktop.readonly'),
+            'desktop-agent': settingsAt('virtual_desktop.allow_agent_control'),
             'reconnect': workspaceIsRemote() ? [tr('codeStudio.workspaceReconnect', 'Reconnect'), 'refresh', () => workspaceReconnect()]
                 : [tr('codeStudio.tryAgain', 'Try again'), 'refresh', runOf(ways.again)],
             'stage-all': [tr('codeStudio.aiStageAll', 'Stage everything'), 'plus'],
@@ -82512,7 +82518,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         }
 
         function remediesFor(err) {
-            if (err.code === 'apps_disabled') return [{ id: 'settings', label: tr('codeStudio.aiDesktopSettings', 'Open the settings'), run: () => openConfigPage('virtual_desktop') }];
+            if (err.code === 'apps_disabled') return [{ id: 'settings', label: tr('codeStudio.aiDesktopSettings', 'Open the settings'), run: () => openConfigPage('virtual_desktop', 'virtual_desktop.allow_generated_apps') }];
             if (err.code !== 'git_not_installed') return [];
             return [{ id: 'without-git', label: tr('codeStudio.projectWithoutGit', 'Create it without Git'), run: () => {
                 draft.git = false;
@@ -82684,7 +82690,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
                 draft.clone.branch = branchInput.value = '';
                 go();
             } else if (step === 'retry') go();
-            else if (step === 'settings') openConfigPage('virtual_desktop');
+            else if (step === 'settings') openConfigPage('virtual_desktop', CODE_NETWORK_SETTING);
             else prepareCloneCommand({ 'sign-in': CLONE.signInCommand, 'host-key': CLONE.hostKeyCommand, 'forget-key': CLONE.forgetKeyCommand }[step](addressNow(), RUNS.shellQuote));
         }
 
@@ -84092,7 +84098,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         }
         const icon = bar.packages ? 'package' : 'build';
         if (remedy.offline) {
-            const settings = { id: 'settings', label: tr('codeStudio.missingSettings', 'Open settings'), icon: 'external', primary: true, run: () => openConfigPage('virtual_desktop') };
+            const settings = { id: 'settings', label: tr('codeStudio.missingSettings', 'Open settings'), icon: 'external', primary: true, run: () => openConfigPage('virtual_desktop', CODE_NETWORK_SETTING) };
             return { icon: 'offline', tone: 'warning', text: tr('codeStudio.missingOffline', 'The workspace has no network access.'), note: text, actions: [settings, ...anyway], ...command };
         }
         if (remedy.action === 'install') {
@@ -97451,9 +97457,17 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     const debugRunsInTerminal = program => !!program && canWrite() && !!(debugEntryOf(program) || debugFileOf(program));
 
+    // It is started there to be answered, so the keyboard goes along.
     function runDebuggedInTerminal(program) {
+        const instance = state;
+        const start = async wanted => {
+            const run = await runWithInstance(instance, () => runEntry(wanted));
+            if (run && isLiveInstance(instance)) runWithInstance(instance, () => showRun(run.id, { focus: true }));
+        };
         if (!DEBUG_OVER.includes(program.state)) program.stop();
-        return runDebugNext('run', program, debugSheet(program));
+        const entry = debugEntryOf(program);
+        if (entry) start(entry);
+        else openFilePreview(normalizeCodeStudioPath(debugFileOf(program)), () => start(CURRENT_FILE_ENTRY));
     }
 
     /* ---- This tab was debugging when its page was left ---- */

@@ -128,11 +128,15 @@
 
     /* ---- What went wrong ---- */
 
-    const openConfigPage = section => window.open('/config#' + section, '_blank', 'noopener');
+    const CODE_NETWORK_SETTING = 'virtual_desktop.code_studio.allow_network';
+
+    // field: the setting to look at there, as the configuration names it.
+    const openConfigPage = (section, field = '') => window.open(`/config#${section}${field ? '?' + field : ''}`, '_blank', 'noopener');
 
     // The button for one of the ways in ai-model.js, or null when nobody here can go it. ways: { [id]: run | { label, run } }.
     function aiAction(id, ways = {}) {
         const runOf = way => (way && way.run) || way;
+        const settingsAt = field => [tr('codeStudio.aiDesktopSettings', 'Open the settings'), 'external', () => openConfigPage('virtual_desktop', field)];
         const known = {
             'again': [tr('codeStudio.tryAgain', 'Try again'), 'refresh'],
             'resend': [tr('codeStudio.auraAgain', 'Send again'), 'send', runOf(ways.again)],
@@ -142,7 +146,9 @@
             'provider': [tr('codeStudio.aiSetUpProvider', 'Set up a provider'), 'external', () => openConfigPage('providers')],
             'provider-check': [tr('codeStudio.aiCheckProvider', 'Check the provider'), 'external', () => openConfigPage('providers')],
             'budget': [tr('codeStudio.aiSeeBudget', 'See the budget'), 'external', () => openConfigPage('budget')],
-            'desktop-settings': [tr('codeStudio.aiDesktopSettings', 'Open the settings'), 'external', () => openConfigPage('virtual_desktop')],
+            'desktop-settings': settingsAt('virtual_desktop.enabled'),
+            'desktop-readonly': settingsAt('virtual_desktop.readonly'),
+            'desktop-agent': settingsAt('virtual_desktop.allow_agent_control'),
             'reconnect': workspaceIsRemote() ? [tr('codeStudio.workspaceReconnect', 'Reconnect'), 'refresh', () => workspaceReconnect()]
                 : [tr('codeStudio.tryAgain', 'Try again'), 'refresh', runOf(ways.again)],
             'stage-all': [tr('codeStudio.aiStageAll', 'Stage everything'), 'plus'],

@@ -189,8 +189,9 @@ func TestCodeStudioDebugReviewMissingInputBrowser(t *testing.T) {
 	}`)
 	d.step("there it runs without the debugger", `async()=>{
 		document.querySelector('.cs-debug-exception [data-act="terminal"]').click();
-		await lab.wait('the run',()=>csInner('activeRuns')().length===1);
-		return {ok:!csInner('debugIsOn')()||csInner('debugProgram')().state==='ending',runs:csInner('activeRuns')().map(run=>run.command)};
+		await lab.wait('the run',()=>csInner('studioRuns')().length===1);
+		await lab.wait('the keyboard',()=>document.activeElement.closest('.xterm'));
+		return {ok:!csInner('debugIsOn')()||csInner('debugProgram')().state==='ending',runs:csInner('studioRuns')().map(run=>run.command)};
 	}`)
 }
 

@@ -23,10 +23,10 @@
     // question, or a route of ai-api.js; only a task needs the right to use the desktop. An older server does not tell about
     // its model; then only the desktop counts. The budget is that of the routes: whether the chat still has one, the server says.
     function auraOutageOf(feature) {
-        if (!canWrite()) return { text: tr('codeStudio.auraReadOnly', 'The desktop is read-only. Aura is off here.'), action: 'desktop-settings' };
+        if (!canWrite()) return { text: tr('codeStudio.auraReadOnly', 'The desktop is read-only. Aura is off here.'), action: 'desktop-readonly' };
         const ai = state.containerInfo && state.containerInfo.ai;
         if (!ai) return null;
-        if (feature === 'agent' && ai.agent_enabled === false) return { text: tr('codeStudio.auraOff', 'The assistant of the desktop is switched off in the settings of AuraGo.'), action: 'desktop-settings' };
+        if (feature === 'agent' && ai.agent_enabled === false) return { text: tr('codeStudio.auraOff', 'The assistant of the desktop is switched off in the settings of AuraGo.'), action: 'desktop-agent' };
         if (ai.budget_blocked === true && AI_ROUTES[feature]) return { text: tr('codeStudio.auraBudget', 'The budget for language models is used up.'), action: 'budget' };
         return ai.available === false ? { text: tr('codeStudio.auraNoModel', 'AuraGo has no language model yet. Add one to the providers in its settings.'), action: 'provider' } : null;
     }

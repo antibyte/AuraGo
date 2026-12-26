@@ -215,7 +215,7 @@
         }
 
         function remediesFor(err) {
-            if (err.code === 'apps_disabled') return [{ id: 'settings', label: tr('codeStudio.aiDesktopSettings', 'Open the settings'), run: () => openConfigPage('virtual_desktop') }];
+            if (err.code === 'apps_disabled') return [{ id: 'settings', label: tr('codeStudio.aiDesktopSettings', 'Open the settings'), run: () => openConfigPage('virtual_desktop', 'virtual_desktop.allow_generated_apps') }];
             if (err.code !== 'git_not_installed') return [];
             return [{ id: 'without-git', label: tr('codeStudio.projectWithoutGit', 'Create it without Git'), run: () => {
                 draft.git = false;
