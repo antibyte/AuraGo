@@ -15,6 +15,7 @@
             status: 'connecting', connectingAt: performance.now(), end: null, lineMode: false, ready: false, leaving: false, lastCols: term.cols, lastRows: term.rows,
             activity: TERMINAL_MODEL.newActivity()
         });
+        if (again) renderTerminal(); // The list says that it was gone.
         if (!workspaceIsRemote(instance) && containerIsAway()) {
             terminalWaitsForContainer(session);
             return;

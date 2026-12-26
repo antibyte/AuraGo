@@ -95,9 +95,12 @@ func TestCodeStudioContainerStartBrowser(t *testing.T) {
 		CodeStudioApp.command('new-terminal',[],csState().windowId);
 		await csWait(()=>csState().terminalSessions.length===2&&csState().terminalSessions[1].status==='closed'&&banner()==='danger',9000);
 		const wished=take('/start').length, note=csState().terminalSessions[1].end.text;
+		const signs=()=>[...csRoot().querySelectorAll('[data-terminal-list] .cs-terminal-row')].map(row=>row.title.split('\n').length).join();
+		const gone=signs();
 		Object.assign(box,{fail:null,loads:0});press('again');
 		await csWait(()=>!banner()&&box.state==='running'&&csState().terminalSessions.every(s=>s.status==='open'),9000);
-		return {ok:codes.every(c=>c==='image_pull_failed')&&once===1&&wished===1&&take('/start').length===1&&text.length>40&&text.includes(note)&&!text.includes('image_pull_failed'),codes,once,wished,text,note};
+		const back=signs();
+		return {ok:gone.includes('2')&&back==='1,1'&&codes.every(c=>c==='image_pull_failed')&&once===1&&wished===1&&take('/start').length===1&&text.length>40&&text.includes(note)&&!text.includes('image_pull_failed'),codes,once,wished,text,note,gone,back};
 	}`)
 
 	step("a container that does not fit asks once; not now leaves a quiet notice with a button", `async()=>{
