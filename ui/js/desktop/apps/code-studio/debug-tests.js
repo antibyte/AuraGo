@@ -129,6 +129,7 @@
     }
 
     on('debug-state', ({ program, change }) => {
-        const said = change === 'end' && program ? debugTestsText(program) : null;
+        // The console shows the program that is chosen. Another one says it on its own card.
+        const said = change === 'end' && program && program === debugProgram() ? debugTestsText(program) : null;
         if (said) debugLog(said);
     });
