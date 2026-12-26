@@ -1,0 +1,46 @@
+{
+  "pinout": "rpi_debug_swd",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 1,
+        "ground": 1,
+        "data": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "SWCLK",
+          "type": "signal",
+          "ref": "Raspberry Pi RP-003139-SP rev. 4, Pinout at target"
+        },
+        {
+          "number": "2",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Raspberry Pi RP-003139-SP rev. 4, Pinout at target"
+        },
+        {
+          "number": "3",
+          "name": "SWDIO",
+          "type": "data",
+          "ref": "Raspberry Pi RP-003139-SP rev. 4, Pinout at target"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Target connector",
+          "ref": "Raspberry Pi RP-003139-SP rev. 4, Pinout at target"
+        },
+        {
+          "param": "interface",
+          "text": "SWD",
+          "ref": "Raspberry Pi RP-003139-SP rev. 4, Pinout at target"
+        }
+      ]
+    }
+  ]
+}

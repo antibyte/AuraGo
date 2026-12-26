@@ -279,8 +279,17 @@ Active reads 1 for the foreground form and 0 for other forms. After a drag, Left
 <p>Use the names in the property grid. Custom properties store text. Setting a property in code does not queue a Change event.</p>
 <p>Set Active to &quot;1&quot; to show and raise a form. Set Visible to &quot;0&quot; to hide the form and remove its
 entry from the window strip. Set Left and Top to move a form without generating a Move event.
-The form property Theme accepts VB6 (default), AuraGoDark, AuraGoLight, iOS, Futuristic, GlossyBlack
-or Glass. The values ignore case. An unknown theme raises runtime error 5. <a class="wbm-xref" href="#ref-guiget" data-anchor="ref-guiget">GuiGet</a> reads the
+The Icon property takes a built-in name such as <code>save</code>. A standalone Icon control starts with <code>star</code>.
+Use <code>GuiSet &quot;Icon1&quot;, &quot;Clickable&quot;, &quot;0&quot;</code> to display an icon without mouse events, keyboard input or focus.
+Set Clickable to &quot;1&quot; to use the icon as a button. <a class="wbm-xref" href="#ref-guiadd" data-anchor="ref-guiadd">GuiAdd</a> defaults to &quot;1&quot; for compatibility.
+The designer explicitly sets &quot;0&quot; for newly inserted icons. Icons inside other controls follow their host.</p>
+<p>For MenuBar, ToolBar, TabStrip and TreeView, Icons matches Items by position, for example <code>new||print</code>.
+Empty or unknown names draw no icon. Changing a form's theme restyles its icons automatically.
+Use <code>GuiSet &quot;Icon1&quot;, &quot;IconColor&quot;, &quot;White&quot;</code> for a white outline. <strong>Black</strong> also keeps its color
+across themes. <strong>Color</strong> restores the default theme artwork. IconColor applies to the whole control,
+including all entries of a toolbar, menu, tab strip or tree.</p>
+<p>The form property Theme accepts VB6 (default), AuraGoDark, AuraGoLight, iOS, Futuristic, GlossyBlack,
+Glass, Ubuntu or Amiga. The values ignore case. An unknown theme raises runtime error 5. <a class="wbm-xref" href="#ref-guiget" data-anchor="ref-guiget">GuiGet</a> reads the
 canonical name. See <a class="wbm-xref" href="#ide" data-anchor="ide">ide</a> for the visual selector.</p>
 <h4 id="ref-guiset--example">Example</h4>
 <figure class="wbm-example" data-example="reference-g-8" data-mode="run">

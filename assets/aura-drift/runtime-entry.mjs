@@ -9,5 +9,5 @@ export { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 export { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 export { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 export { FXAAPass } from 'three/addons/postprocessing/FXAAPass.js';
-export { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+export { GTAOPass } from 'three-gtao/addons/postprocessing/GTAOPass.js';
 export { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';

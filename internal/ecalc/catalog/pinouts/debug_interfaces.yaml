@@ -1,0 +1,61 @@
+# Pin maps, orientation and references in documentation/ecalc-sources/pinouts/.
+
+- id: avr_updi_6
+  kind: pinout
+  category: pinouts
+  group: debug
+  name: {cs: "AVR UPDI (2×3)", da: "AVR UPDI (2×3)", de: "AVR UPDI (2×3)", el: "AVR UPDI (2×3)", en: "AVR UPDI (2×3)", es: "AVR UPDI (2×3)", fr: "AVR UPDI (2×3)", hi: "AVR UPDI (2×3)", it: "AVR UPDI (2×3)", ja: "AVR UPDI (2×3)", nl: "AVR UPDI (2×3)", "no": "AVR UPDI (2×3)", pl: "AVR UPDI (2×3)", pt: "AVR UPDI (2×3)", sv: "AVR UPDI (2×3)", zh: "AVR UPDI (2×3)"}
+  doc: {en: "Microchip six-pin, 100 mil target header for single-wire programming.", de: "Sechspolige Microchip-Zielleiste im 2,54-mm-Raster für die Eindrahtprogrammierung."}
+  notes: {en: "This is the three-signal pinout with pins 3, 4 and 5 unconnected. Check the target before using an ISP cable.", de: "Diese Belegung nutzt drei Signale. Pins 3, 4 und 5 bleiben offen. Vor Anschluss eines ISP-Kabels die Zielplatine prüfen."}
+  tags: ["avr_updi_6", "debug", "updi", "avr", "atmel", "microchip", "programming", "avrxt", "6-pin"]
+  source: "Microchip, 100-mil 6-pin UPDI connector diagram"
+  views: {plug: {en: "Target header, pin 1 upper left", de: "Zielleiste, Pin 1 oben links"}, socket: {en: "Cable socket, pin 1 upper right", de: "Kabelbuchse, Pin 1 oben rechts"}}
+  shape: {type: "rows", outline: "rect", contact: "square", drawn: "plug", key: "none", rows: [{pins: ["1", "2"]}, {pins: ["3", "4"]}, {pins: ["5", "6"]}]}
+  specs:
+    - {param: "type", text: {en: "Debug header", de: "Debug-Stiftleiste"}}
+    - {param: "interface", text: {en: "UPDI", de: "UPDI"}}
+  pins:
+    - {number: "1", name: "UPDI", type: "data", function: {en: "Bidirectional programming and debug line", de: "Bidirektionale Programmier- und Debugleitung"}}
+    - {number: "2", name: "VDD", type: "power", function: {en: "Supply voltage", de: "Versorgungsspannung"}}
+    - {number: "3", name: "NC", type: "nc", function: {en: "No connection", de: "Nicht verbunden"}}
+    - {number: "4", name: "NC", type: "nc", function: {en: "No connection", de: "Nicht verbunden"}}
+    - {number: "5", name: "NC", type: "nc", function: {en: "No connection", de: "Nicht verbunden"}}
+    - {number: "6", name: "GND", type: "ground", function: {en: "Ground", de: "Masse"}}
+
+- id: rpi_debug_swd
+  kind: pinout
+  category: pinouts
+  group: debug
+  name: {cs: "Raspberry Pi Debug SWD (JST SH)", da: "Raspberry Pi Debug SWD (JST SH)", de: "Raspberry Pi Debug SWD (JST SH)", el: "Raspberry Pi Debug SWD (JST SH)", en: "Raspberry Pi Debug SWD (JST SH)", es: "Raspberry Pi Debug SWD (JST SH)", fr: "Raspberry Pi Debug SWD (JST SH)", hi: "Raspberry Pi Debug SWD (JST SH)", it: "Raspberry Pi Debug SWD (JST SH)", ja: "Raspberry Pi Debug SWD (JST SH)", nl: "Raspberry Pi Debug SWD (JST SH)", "no": "Raspberry Pi Debug SWD (JST SH)", pl: "Raspberry Pi Debug SWD (JST SH)", pt: "Raspberry Pi Debug SWD (JST SH)", sv: "Raspberry Pi Debug SWD (JST SH)", zh: "Raspberry Pi Debug SWD (JST SH)"}
+  doc: {en: "Raspberry Pi three-pin debug connector, signals named at the target.", de: "Dreipoliger Debuganschluss von Raspberry Pi. Die Signale gelten aus Sicht des Zielgeräts."}
+  notes: {en: "Check pin 1 on the target. The middle contact is ground. A UART connection uses different signals.", de: "Markierung für Pin 1 am Ziel prüfen. Der mittlere Kontakt liegt an Masse. UART nutzt andere Signale."}
+  tags: ["rpi_debug_swd", "raspberry", "pi", "pico", "rpi", "jst", "sh", "debug", "probe", "swd"]
+  source: "Raspberry Pi RP-003139-SP rev. 4, Pinout at target"
+  views: {socket: {en: "Board connector, pin 1 on the left", de: "Platinenanschluss, Pin 1 links"}, plug: {en: "Mating cable, pin 1 on the right", de: "Kabelgegenstück, Pin 1 rechts"}}
+  shape: {type: "rows", outline: "rect", contact: "blade", drawn: "socket", key: "none", rows: [{pins: ["1", "2", "3"]}]}
+  specs:
+    - {param: "type", text: {en: "Target connector", de: "Zielanschluss"}}
+    - {param: "interface", text: {en: "SWD", de: "SWD"}}
+  pins:
+    - {number: "1", name: "SWCLK", type: "signal", function: {en: "Serial Wire Debug clock", de: "Takt für Serial Wire Debug"}}
+    - {number: "2", name: "GND", type: "ground", function: {en: "Ground", de: "Masse"}}
+    - {number: "3", name: "SWDIO", type: "data", function: {en: "Bidirectional debug data", de: "Bidirektionale Debugdaten"}}
+
+- id: rpi_debug_uart
+  kind: pinout
+  category: pinouts
+  group: debug
+  name: {cs: "Raspberry Pi Debug UART (JST SH)", da: "Raspberry Pi Debug UART (JST SH)", de: "Raspberry Pi Debug UART (JST SH)", el: "Raspberry Pi Debug UART (JST SH)", en: "Raspberry Pi Debug UART (JST SH)", es: "Raspberry Pi Debug UART (JST SH)", fr: "Raspberry Pi Debug UART (JST SH)", hi: "Raspberry Pi Debug UART (JST SH)", it: "Raspberry Pi Debug UART (JST SH)", ja: "Raspberry Pi Debug UART (JST SH)", nl: "Raspberry Pi Debug UART (JST SH)", "no": "Raspberry Pi Debug UART (JST SH)", pl: "Raspberry Pi Debug UART (JST SH)", pt: "Raspberry Pi Debug UART (JST SH)", sv: "Raspberry Pi Debug UART (JST SH)", zh: "Raspberry Pi Debug UART (JST SH)"}
+  doc: {en: "Raspberry Pi three-pin debug connector, signals named at the target.", de: "Dreipoliger Debuganschluss von Raspberry Pi. Die Signale gelten aus Sicht des Zielgeräts."}
+  notes: {en: "Pin 1 receives from the host. Pin 3 transmits to it. The debug probe labels these lines from the opposite end.", de: "Pin 1 empfängt vom Host, Pin 3 sendet zum Host. Der Debug Probe beschriftet die Leitungen aus der Gegenrichtung."}
+  tags: ["rpi_debug_uart", "raspberry", "pi", "pico", "rpi", "jst", "sh", "debug", "probe", "uart"]
+  source: "Raspberry Pi RP-003139-SP rev. 4, Pinout at target"
+  views: {socket: {en: "Board connector, pin 1 on the left", de: "Platinenanschluss, Pin 1 links"}, plug: {en: "Mating cable, pin 1 on the right", de: "Kabelgegenstück, Pin 1 rechts"}}
+  shape: {type: "rows", outline: "rect", contact: "blade", drawn: "socket", key: "none", rows: [{pins: ["1", "2", "3"]}]}
+  specs:
+    - {param: "type", text: {en: "Target connector", de: "Zielanschluss"}}
+    - {param: "interface", text: {en: "UART", de: "UART"}}
+  pins:
+    - {number: "1", name: "RX", type: "data", function: {en: "Data into the target", de: "Empfangsdaten des Zielgeräts"}}
+    - {number: "2", name: "GND", type: "ground", function: {en: "Ground", de: "Masse"}}
+    - {number: "3", name: "TX", type: "data", function: {en: "Data from the target", de: "Sendedaten des Zielgeräts"}}

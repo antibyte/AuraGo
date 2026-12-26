@@ -4,6 +4,7 @@ This package turns a validated Storymaker story into an MP4: the job manager, th
 frame ingest, browser provisioning, the egress guard and the FFmpeg frame-input pipeline. The HTTP handlers live in `internal/server`
 (`storymaker_*.go`); nothing here imports it. The design is `docs/superpowers/specs/2026-11-01-storymaker-design.md` (Rendering and export).
 
+- Check ambience `end_ms` against its own scene and reject windows on one-shots. Mix the single PCM take modulo its frame count through the window, fading only its outer edges (up to 60 ms). `TestMotionLibraryExportBrowser` checks a repeat and the following silent scene in the exported SFX stem.
 - **Jobs** (`jobs.go`): one render runs at a time from a queue of at most 16 (`ErrBusy`, HTTP 429 `busy`). `jobs.json` holds the public job
   fields plus the SHA-256 of the render prefix (`HashPrefix`); the prefix itself is never stored or logged. A job that was queued or running at
   start-up becomes `interrupted`; `<DataDir>/storymaker/staging/` is emptied at start. Progress is throttled (150 ms notification, 3 s

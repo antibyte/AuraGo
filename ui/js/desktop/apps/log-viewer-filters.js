@@ -3,6 +3,7 @@
 
     const LEVELS = ['DEBUG', 'INFO', 'WARN', 'ERROR'];
     const STORAGE_PREFIX = 'aurago.desktop.log_viewer.filters.';
+    const MAX_HIGHLIGHT_SPANS = 64;
 
     function cloneLevels(source) {
         const levels = {};
@@ -18,6 +19,80 @@
         } catch (_) {
             return null;
         }
+    }
+
+    function validateRegex(query) {
+        const raw = String(query == null ? '' : query).trim();
+        if (!raw) return { valid: true, regex: null, error: '' };
+        try {
+            return { valid: true, regex: new RegExp(raw, 'i'), error: '' };
+        } catch (err) {
+            return { valid: false, regex: null, error: err && err.message ? String(err.message) : 'Invalid regular expression' };
+        }
+    }
+
+    function highlightParts(text, query, isRegex) {
+        const source = String(text == null ? '' : text);
+        const rawQuery = String(query == null ? '' : query).trim();
+        if (!source || !rawQuery) return [{ text: source, match: false }];
+
+        const parts = [];
+        let matches = 0;
+
+        if (isRegex) {
+            let re;
+            try {
+                re = new RegExp(rawQuery, 'gi');
+            } catch (_) {
+                return [{ text: source, match: false }];
+            }
+            let lastIndex = 0;
+            let m;
+            while ((m = re.exec(source)) !== null) {
+                if (m[0].length === 0) {
+                    re.lastIndex += 1;
+                    if (re.lastIndex > source.length) break;
+                    continue;
+                }
+                if (m.index > lastIndex) {
+                    parts.push({ text: source.slice(lastIndex, m.index), match: false });
+                }
+                parts.push({ text: m[0], match: true });
+                lastIndex = m.index + m[0].length;
+                matches += 1;
+                if (matches >= MAX_HIGHLIGHT_SPANS) break;
+            }
+            if (lastIndex < source.length) {
+                parts.push({ text: source.slice(lastIndex), match: false });
+            }
+            return parts.length ? parts : [{ text: source, match: false }];
+        }
+
+        const hayLower = source.toLowerCase();
+        const needle = rawQuery.toLowerCase();
+        const needleLen = needle.length;
+        if (!needleLen) return [{ text: source, match: false }];
+        let cursor = 0;
+        let idx = hayLower.indexOf(needle, cursor);
+        while (idx !== -1 && matches < MAX_HIGHLIGHT_SPANS) {
+            if (idx > cursor) {
+                parts.push({ text: source.slice(cursor, idx), match: false });
+            }
+            parts.push({ text: source.slice(idx, idx + needleLen), match: true });
+            cursor = idx + needleLen;
+            matches += 1;
+            idx = hayLower.indexOf(needle, cursor);
+        }
+        if (cursor < source.length) {
+            parts.push({ text: source.slice(cursor), match: false });
+        }
+        return parts.length ? parts : [{ text: source, match: false }];
+    }
+
+    function normalizedLevel(record) {
+        const raw = String(record && record.level || '').toUpperCase();
+        if (raw === 'DEBUG' || raw === 'INFO' || raw === 'WARN' || raw === 'ERROR') return raw;
+        return 'INFO';
     }
 
     function recordText(record) {
@@ -51,11 +126,47 @@
             });
         }
 
+        function countLevels(records) {
+            const counts = { DEBUG: 0, INFO: 0, WARN: 0, ERROR: 0 };
+            const list = Array.isArray(records) ? records : [];
+            for (let i = 0; i < list.length; i += 1) {
+                counts[normalizedLevel(list[i])] += 1;
+            }
+            return counts;
+        }
+
         function toggleLevel(level) {
             const key = String(level || '').toUpperCase();
             if (!Object.prototype.hasOwnProperty.call(state.levels, key)) return state.levels[key];
             state.levels[key] = !state.levels[key];
             return state.levels[key];
+        }
+
+        function soloLevel(level) {
+            const key = String(level || '').toUpperCase();
+            if (!Object.prototype.hasOwnProperty.call(state.levels, key)) return;
+            const onlyThisOn = LEVELS.every((item) => (item === key ? state.levels[item] !== false : state.levels[item] === false));
+            LEVELS.forEach((item) => {
+                state.levels[item] = onlyThisOn ? true : item === key;
+            });
+        }
+
+        function reset() {
+            state.query = '';
+            state.regex = false;
+            LEVELS.forEach((item) => {
+                state.levels[item] = true;
+            });
+        }
+
+        function hasActiveFilters() {
+            if (state.query.trim() !== '') return true;
+            return LEVELS.some((item) => state.levels[item] === false);
+        }
+
+        function regexInvalid() {
+            const trimmed = state.query.trim();
+            return !!(state.regex && trimmed && !compileRegex(trimmed));
         }
 
         function setQuery(query) {
@@ -105,7 +216,12 @@
         return {
             levels: state.levels,
             apply,
+            countLevels,
             toggleLevel,
+            soloLevel,
+            reset,
+            hasActiveFilters,
+            regexInvalid,
             setQuery,
             setRegex,
             serialize,
@@ -118,5 +234,5 @@
         };
     }
 
-    window.LogViewerFilters = { create, LEVELS, STORAGE_PREFIX };
+    window.LogViewerFilters = { create, LEVELS, STORAGE_PREFIX, compileRegex, validateRegex, highlightParts };
 }());

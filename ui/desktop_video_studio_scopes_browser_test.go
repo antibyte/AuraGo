@@ -247,10 +247,12 @@ func videoStudioReadScaledPart(t *testing.T) {
 //   - Escape in the bar closes the panel and focuses the toggle;
 //   - source mode hides the dock;
 //   - at 1280x900, 900x900 and 390x844: the centre column does not scroll sideways, the toggle stays in the transport
-//     row, and the panel is 132 px high (96 px on the phone);
+//     row, and the panel stands 228 px wide beside the picture, as high as the picture area, without taking height from
+//     the timeline (on the phone "More" holds the toggle, and the panel is a strip of 128 px below the transport);
 //   - with the panel open at those sizes the centre column fits its grid row (scrollHeight - clientHeight at most 1 px),
 //     the transport ends inside the workspace and the timeline panel stays whole below it (review I-2); on the phone the
-//     open panel collapses the library row (the stage keeps 150 px or more), source mode and closing bring it back;
+//     open panel leaves the picture its size (150 px or more) and the timeline 90 px or more, the media sheet opens over
+//     it with 100 px or more, in source mode too, and closing gives the timeline its height back;
 //   - the screenshots for review (wide, narrow, phone open and closed, 2D), with no script errors.
 func videoStudioScopesPanelPart(t *testing.T) {
 	page := openVideoStudioKeyframes(t, newWebGLSmokeBrowser(t), newVideoStudioKeyframesServer(t, videoStudioKeyframesProject()))
@@ -386,11 +388,15 @@ func videoStudioScopesPanelPart(t *testing.T) {
 		AppEnd    float64 `json:"appEnd"`
 		Library   int     `json:"library"`
 		InRow     bool    `json:"inRow"`
+		PanelW    int     `json:"panelW"`
+		PanelGap  float64 `json:"panelGap"`
+		PanelTop  float64 `json:"panelTop"`
+		StageTop  float64 `json:"stageTop"`
 	}
 	measure := func(name string) layout {
 		t.Helper()
 		var got layout
-		raw := text(`() => { const center = document.querySelector('.vs-center'), transport = document.querySelector('.vs-transport').getBoundingClientRect(), button = document.querySelector('[data-action="scopes"]').getBoundingClientRect(), panel = document.querySelector('.vs-scopes'), time = document.querySelector('.vs-timeline-panel').getBoundingClientRect(); return JSON.stringify({overflow: center.scrollWidth - center.clientWidth, overflowY: center.scrollHeight - center.clientHeight, panel: panel.hidden ? 0 : panel.offsetHeight, stage: document.querySelector('.vs-preview-stage').offsetHeight, transport: transport.bottom, workspace: document.querySelector('.vs-workspace').getBoundingClientRect().bottom, timeTop: time.top, timeEnd: time.bottom, appEnd: document.querySelector('.vs-app').getBoundingClientRect().bottom, library: document.querySelector('.vs-library').offsetHeight, inRow: button.width > 0 && button.left >= transport.left - 1 && button.right <= transport.right + 1 && button.top >= transport.top - 1 && button.bottom <= transport.bottom + 1}); }`)
+		raw := text(`() => { const center = document.querySelector('.vs-center'), transport = document.querySelector('.vs-transport').getBoundingClientRect(), button = document.querySelector('[data-action="scopes"]').getBoundingClientRect(), panel = document.querySelector('.vs-scopes'), time = document.querySelector('.vs-timeline-panel').getBoundingClientRect(); return JSON.stringify({overflow: center.scrollWidth - center.clientWidth, overflowY: center.scrollHeight - center.clientHeight, panel: panel.hidden ? 0 : panel.offsetHeight, panelW: panel.hidden ? 0 : panel.offsetWidth, panelGap: panel.getBoundingClientRect().left - document.querySelector('.vs-preview-stage').getBoundingClientRect().right, panelTop: panel.getBoundingClientRect().top, stageTop: document.querySelector('.vs-preview-stage').getBoundingClientRect().top, stage: document.querySelector('.vs-preview-stage').offsetHeight, transport: transport.bottom, workspace: document.querySelector('.vs-workspace').getBoundingClientRect().bottom, timeTop: time.top, timeEnd: time.bottom, appEnd: document.querySelector('.vs-app').getBoundingClientRect().bottom, library: document.querySelector('.vs-library').offsetHeight, inRow: button.width > 0 && button.left >= transport.left - 1 && button.right <= transport.right + 1 && button.top >= transport.top - 1 && button.bottom <= transport.bottom + 1}); }`)
 		if err := json.Unmarshal([]byte(raw), &got); err != nil {
 			t.Fatalf("%s layout: %v (%s)", name, err, raw)
 		}
@@ -405,7 +411,35 @@ func videoStudioScopesPanelPart(t *testing.T) {
 		}
 		return got
 	}
-	for _, size := range []struct{ width, height, panel int }{{1280, 900, 132}, {900, 900, 132}, {390, 844, 96}} {
+	// Phones: "More" holds the toggle. Reports whether a finger reaches it and its state, and closes the sheet again.
+	moreScopes := func() string {
+		t.Helper()
+		return text(`async () => {
+			const done = () => Promise.all([...document.querySelectorAll('.vs-more-sheet')].flatMap(el => el.getAnimations()).map(run => run.finished.catch(() => {})));
+			document.querySelector('[data-phone-bar] [data-sheet="more"]').click(); await done();
+			const button = document.querySelector('[data-more="scopes"]');
+			button.scrollIntoView({ block: 'center' });
+			const r = button.getBoundingClientRect(), found = r.width > 0 && button.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)), state = button.getAttribute('aria-pressed');
+			document.querySelector('.vs-more-sheet [data-action="close-sheet"]').click(); await done();
+			return found + '|' + state;
+		}`)
+	}
+	tapMoreScopes := func() {
+		t.Helper()
+		page.MustEval(`() => { document.querySelector('[data-phone-bar] [data-sheet="more"]').click(); document.querySelector('[data-more="scopes"]').click(); }`)
+	}
+	// The height of the media sheet; it is closed again.
+	mediaSheet := func() int {
+		t.Helper()
+		return page.MustEval(`async () => {
+			const el = document.querySelector('.vs-library'), done = () => Promise.all(el.getAnimations().map(run => run.finished.catch(() => {})));
+			document.querySelector('[data-phone-bar] [data-sheet="media"]').click(); await done();
+			const r = el.getBoundingClientRect(), found = el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+			document.querySelector('[data-phone-bar] [data-sheet="media"]').click(); await done();
+			return found ? Math.round(r.height) : 0;
+		}`).Int()
+	}
+	for _, size := range []struct{ width, height int }{{1280, 900}, {900, 900}, {390, 844}} {
 		name := fmt.Sprintf("%dx%d", size.width, size.height)
 		page.MustSetViewport(size.width, size.height, 1, false)
 		time.Sleep(300 * time.Millisecond)
@@ -413,36 +447,58 @@ func videoStudioScopesPanelPart(t *testing.T) {
 		if got.Overflow > 1 {
 			t.Errorf("%s: the centre column scrolls sideways by %d px", name, got.Overflow)
 		}
-		if !got.InRow {
+		if size.width != 390 && !got.InRow {
 			t.Errorf("%s: the scopes toggle left the transport row", name)
 		}
-		if got.Panel != size.panel {
-			t.Errorf("%s: the panel is %d px high, want %d", name, got.Panel, size.panel)
+		if size.width == 390 {
+			if got.Panel != 128 {
+				t.Errorf("%s: the strip is %d px high, want 128", name, got.Panel)
+			}
+			if scopes := moreScopes(); scopes != "true|true" {
+				t.Errorf("%s: the scopes entry of More reachable|pressed = %s, want true|true", name, scopes)
+			}
+		} else {
+			if got.PanelW != 228 || got.PanelGap < -1 || got.PanelGap > 1 || got.Panel != got.Stage || got.PanelTop != got.StageTop {
+				t.Errorf("%s: the panel is %dx%d px at y %.1f, %.1f px beside the stage (%d px high at y %.1f); want 228 px wide, directly beside it and as high", name, got.PanelW, got.Panel, got.PanelTop, got.PanelGap, got.Stage, got.StageTop)
+			}
+			click(toggle)
+			waitForJSBool(t, page, `() => document.querySelector('`+section+`').hidden`)
+			time.Sleep(300 * time.Millisecond)
+			if closed := measure(name + " closed"); closed.TimeTop != got.TimeTop || closed.TimeEnd != got.TimeEnd {
+				t.Errorf("%s: the panel changes the timeline from y %.1f..%.1f to %.1f..%.1f", name, closed.TimeTop, closed.TimeEnd, got.TimeTop, got.TimeEnd)
+			}
+			click(toggle)
+			waitForJSBool(t, page, `() => !document.querySelector('`+section+`').hidden`)
 		}
 		t.Logf("%s open: panel %d px, stage %d px, library %d px, centre overflow %d px, transport bottom %.1f, workspace bottom %.1f, timeline %.1f..%.1f", name, got.Panel, got.Stage, got.Library, got.OverflowY, got.Transport, got.Workspace, got.TimeTop, got.TimeEnd)
 		page.MustScreenshot(filepath.Join(shots, "scopes-"+name+".png"))
 		if size.width == 390 {
-			// Source mode hides the dock, so the library row comes back with it; the timeline brings the dock back.
+			openMedia := mediaSheet()
+			// Source mode hides the dock, and the media sheet opens there too; the timeline brings the dock back.
 			page.MustEval(`() => window.VideoStudioParts.openSource(` + app + `, 'art1')`)
 			waitForJSBool(t, page, `() => document.querySelector('.vs-scopes-dock').hidden`)
-			if library := page.MustEval(`() => document.querySelector('.vs-library').offsetHeight`).Int(); library < 100 {
-				t.Errorf("%s: source mode left the library %d px high, want it back (100 px or more)", name, library)
+			if library := mediaSheet(); library < 100 {
+				t.Errorf("%s: source mode left the media sheet %d px high, want 100 px or more", name, library)
 			}
 			page.MustEval(`() => window.VideoStudioParts.setStageMode(` + app + `, 'timeline')`)
 			waitForJSBool(t, page, `() => !document.querySelector('.vs-scopes-dock').hidden && !document.querySelector('`+section+`').hidden`)
 			// The closed phone layout is the reference the open one must not break: same checks, screenshot for review.
-			click(toggle)
+			tapMoreScopes()
 			waitForJSBool(t, page, `() => document.querySelector('`+section+`').hidden`)
 			time.Sleep(300 * time.Millisecond)
 			closed := measure(name + " closed")
 			t.Logf("%s closed: stage %d px, library %d px, centre overflow %d px, transport bottom %.1f, workspace bottom %.1f, timeline %.1f..%.1f", name, closed.Stage, closed.Library, closed.OverflowY, closed.Transport, closed.Workspace, closed.TimeTop, closed.TimeEnd)
-			// The open panel takes the library row (review I-2): the stage keeps 150 px or more instead of its 90 px floor,
-			// and closing the panel brings the library back.
-			if got.Library != 0 || got.Stage < 150 || closed.Library < 100 {
-				t.Errorf("%s: library %d px and stage %d px with the panel open, library %d px closed; want the library collapsed, a stage of 150 px or more, and the library back (100 px or more) after closing", name, got.Library, got.Stage, closed.Library)
+			// The open panel takes its height from the timeline only (review I-2): the picture keeps its size, 90 px or more
+			// of the timeline stay, and closing the panel gives them back. The media sheet has its room in both cases.
+			closedMedia := mediaSheet()
+			if got.Stage != closed.Stage || got.Stage < 150 || openMedia < 100 || closedMedia < 100 {
+				t.Errorf("%s: stage %d px and media sheet %d px with the panel open, %d px and %d px closed; want the same stage of 150 px or more and a sheet of 100 px or more", name, got.Stage, openMedia, closed.Stage, closedMedia)
+			}
+			if open, whole := got.TimeEnd-got.TimeTop, closed.TimeEnd-closed.TimeTop; open < 90 || whole < open+100 {
+				t.Errorf("%s: the timeline is %.0f px high with the panel open and %.0f px closed, want 90 px or more and its height back", name, open, whole)
 			}
 			page.MustScreenshot(filepath.Join(shots, "scopes-"+name+"-closed.png"))
-			click(toggle)
+			tapMoreScopes()
 			waitForJSBool(t, page, `() => !document.querySelector('`+section+`').hidden`)
 		}
 	}

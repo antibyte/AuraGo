@@ -14,7 +14,7 @@
     "side"
   ],
   "schema_version": 1,
-  "version": "2",
+  "version": "3",
   "image": "sheet.png",
   "columns": 10,
   "rows": 10,
@@ -2432,7 +2432,7 @@
         90,
         91
       ],
-      "frame_rate": 10,
+      "frame_rate": 16,
       "repeat": -1,
       "yoyo": false,
       "entity": "rotor_spin",
@@ -2461,7 +2461,7 @@
     }
   ],
   "provenance": {
-    "generator": "OpenAI Imagegen",
+    "generator": "OpenAI Imagegen and AuraGo pixel art",
     "license": "MIT",
     "license_text": "MIT License\n\nCopyright (c) 2025 AuraGo contributors\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.",
     "source_manifest": "production/manifest.json",
@@ -2469,9 +2469,21 @@
       {
         "file": "vehicles-side.png",
         "sha256": "078cd4fb40c326f06c2e545315363bab1dd53adbe7dbb622fa6c7b394a817022"
+      },
+      {
+        "file": "machines.mjs",
+        "sha256": "7fd8da82e46d124b4cb67640cc9a795d761609706f2240536fec0cf7702c7333"
+      },
+      {
+        "file": "pixels.mjs",
+        "sha256": "0654392e25601b287c34a21b3b09f2a94b7cb558ffa18ac4e04f1f3ad345d971"
+      },
+      {
+        "file": "pose-sheet.mjs",
+        "sha256": "3055ae3cf3397708321e83b477a9ddb707a2610280db231d7a922b024bf7549b"
       }
     ],
-    "note": "Reviewed source poses; repeated source frames are intentional animation holds."
+    "note": "Original pixel drawings and frame poses. Animation uses a fixed local origin."
   },
   "assemblies": [
     {

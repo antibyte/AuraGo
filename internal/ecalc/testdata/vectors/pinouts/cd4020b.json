@@ -1,0 +1,58 @@
+{
+  "pinout": "cd4020b",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 14,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "Q12",
+          "type": "signal",
+          "ref": "Texas Instruments CD4020B, Functional Diagram, CD4020B"
+        },
+        {
+          "number": "2",
+          "name": "Q13",
+          "type": "signal",
+          "ref": "Texas Instruments CD4020B, Functional Diagram, CD4020B"
+        },
+        {
+          "number": "8",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "Texas Instruments CD4020B, Functional Diagram, CD4020B"
+        },
+        {
+          "number": "15",
+          "name": "Q11",
+          "type": "signal",
+          "ref": "Texas Instruments CD4020B, Functional Diagram, CD4020B"
+        },
+        {
+          "number": "16",
+          "name": "VDD",
+          "type": "power",
+          "ref": "Texas Instruments CD4020B, Functional Diagram, CD4020B"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "14-stage counter",
+          "ref": "Texas Instruments CD4020B, Functional Diagram, CD4020B"
+        },
+        {
+          "param": "interface",
+          "text": "CMOS",
+          "ref": "Texas Instruments CD4020B, Functional Diagram, CD4020B"
+        }
+      ]
+    }
+  ]
+}

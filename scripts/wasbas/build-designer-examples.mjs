@@ -11,9 +11,10 @@ for (const file of ['ui/js/wasbas/runtime/gui.js', 'ui/js/desktop/apps/wasbas/wa
     vm.runInContext(readFileSync(path.join(root, file), 'utf8'), ctx, { filename:file });
 }
 const S = ctx.WasBasIDE.formSource;
-function project(title) {
+function project(title, icon) {
     const model = S.parse('');
     model.controls[0].caption = title;
+    model.controls[0].props.Icon = icon;
     model.controls[0].w = 640;
     model.controls[0].h = 400;
     return model;
@@ -37,11 +38,11 @@ function save(name, model) {
     writeFileSync(path.join(dir, 'src/main.bas'), S.generate(model));
 }
 
-const measurements = project('Messwerte');
+const measurements = project('Messwerte', 'chart');
 add(measurements, 'Chart', 1, 16, 16, 360, 208, '');
 add(measurements, 'DataGrid', 1, 392, 16, 232, 208, '', { Items:'Sample,Value|1,20|2,45|3,30|4,65' });
-add(measurements, 'CommandButton', 1, 16, 248, 152, 32, 'Reload');
-add(measurements, 'CommandButton', 2, 184, 248, 192, 32, 'Line / Bar');
+add(measurements, 'CommandButton', 1, 16, 248, 152, 32, 'Reload', { Icon:'refresh' });
+add(measurements, 'CommandButton', 2, 184, 248, 192, 32, 'Line / Bar', { Icon:'chart' });
 add(measurements, 'Label', 1, 16, 300, 600, 32, 'Ready');
 add(measurements, 'DataSource', 1, 0, 0, 0, 0, null, { Target:'Chart1', GridTarget:'Grid1' });
 add(measurements, 'Settings', 1, 0, 0, 0, 0, null, { Default:'Line' });
@@ -64,22 +65,22 @@ handler(measurements, 'Data1_Loaded', [
 handler(measurements, 'Data1_Error', ['GuiSet "Label1", "Caption", "Invalid data"']);
 save('measurements', measurements);
 
-const media = project('Mediennotiz');
+const media = project('Mediennotiz', 'edit');
 media.controls[0].h = 552;
 media.before = 'Dim workStage As Integer, lastAction As Integer, photo As Integer, audio As Integer\n' +
     'Dim description As String, transcriptText As String, noteText As String\n';
-add(media, 'PictureBox', 1, 16, 16, 208, 144, '');
-add(media, 'CommandButton', 1, 240, 16, 176, 32, 'Camera and describe');
-add(media, 'CommandButton', 2, 424, 16, 192, 32, 'Describe image file');
+add(media, 'PictureBox', 1, 16, 16, 208, 144, '', { Icon:'image' });
+add(media, 'CommandButton', 1, 240, 16, 176, 32, 'Camera and describe', { Icon:'camera' });
+add(media, 'CommandButton', 2, 424, 16, 192, 32, 'Describe image file', { Icon:'image' });
 add(media, 'TextBox', 1, 240, 52, 376, 28, 'assets/photo-1.jpg');
-add(media, 'CommandButton', 3, 240, 88, 176, 32, 'Record');
-add(media, 'CommandButton', 4, 424, 88, 192, 32, 'Stop and transcribe');
-add(media, 'CommandButton', 5, 240, 124, 176, 32, 'Transcribe audio file');
+add(media, 'CommandButton', 3, 240, 88, 176, 32, 'Record', { Icon:'play' });
+add(media, 'CommandButton', 4, 424, 88, 192, 32, 'Stop and transcribe', { Icon:'stop' });
+add(media, 'CommandButton', 5, 240, 124, 176, 32, 'Transcribe audio file', { Icon:'music' });
 add(media, 'TextBox', 2, 424, 124, 192, 28, 'assets/clip-de.wav');
-add(media, 'CommandButton', 6, 240, 164, 176, 32, 'Load text model');
-add(media, 'CommandButton', 7, 424, 164, 192, 32, 'Generate note');
-add(media, 'CommandButton', 8, 240, 204, 176, 32, 'Cancel');
-add(media, 'CommandButton', 9, 424, 204, 192, 32, 'Retry last action');
+add(media, 'CommandButton', 6, 240, 164, 176, 32, 'Load text model', { Icon:'open' });
+add(media, 'CommandButton', 7, 424, 164, 192, 32, 'Generate note', { Icon:'edit' });
+add(media, 'CommandButton', 8, 240, 204, 176, 32, 'Cancel', { Icon:'close' });
+add(media, 'CommandButton', 9, 424, 204, 192, 32, 'Retry last action', { Icon:'refresh' });
 add(media, 'TextArea', 1, 16, 252, 600, 212, '');
 add(media, 'Label', 1, 16, 472, 600, 28, 'Choose an action');
 add(media, 'ProgressBar', 1, 16, 508, 600, 24, '', { Value:'0' });

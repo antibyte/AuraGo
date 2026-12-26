@@ -1,0 +1,59 @@
+{
+  "pinout": "adafruit_mcp4725",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "ground": 2,
+        "signal": 4,
+        "data": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VIN",
+          "type": "power",
+          "ref": "Adafruit MCP4725 STEMMA QT, EAGLE board layout and signal assignments"
+        },
+        {
+          "number": "2",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Adafruit MCP4725 STEMMA QT, EAGLE board layout and signal assignments"
+        },
+        {
+          "number": "4",
+          "name": "SDA",
+          "type": "data",
+          "ref": "Adafruit MCP4725 STEMMA QT, EAGLE board layout and signal assignments"
+        },
+        {
+          "number": "7",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Adafruit MCP4725 STEMMA QT, EAGLE board layout and signal assignments"
+        },
+        {
+          "number": "8",
+          "name": "VOUT",
+          "type": "signal",
+          "ref": "Adafruit MCP4725 STEMMA QT, EAGLE board layout and signal assignments"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "12-bit DAC",
+          "ref": "Adafruit MCP4725 STEMMA QT, EAGLE board layout and signal assignments"
+        },
+        {
+          "param": "interface",
+          "text": "I²C",
+          "ref": "Adafruit MCP4725 STEMMA QT, EAGLE board layout and signal assignments"
+        }
+      ]
+    }
+  ]
+}

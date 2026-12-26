@@ -1,6 +1,7 @@
 // Builds the noise and shape volumes once, then paints cloud panoramas as a list of small tile jobs.
 import * as THREE from 'three';
 import { buildShapes, placeClouds, seeded } from './sysworld-sky-field.js';
+import { retireMaterials } from './sysworld-compile.js';
 import { PANO_FLOOR } from './sysworld-sky-shaders.js';
 import { QUAD_VERTEX, NOISE_FRAGMENT, SHAPE_FRAGMENT, CLOUD_VERTEX, CLOUD_FRAGMENT, CIRRUS_FRAGMENT } from './sysworld-sky-paint-shaders.js';
 
@@ -21,6 +22,8 @@ export function createScreen(renderer) {
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
   mesh.frustumCulled = false;
   return {
+    geometry: mesh.geometry,      // compile ahead with this one: its normals are part of the program
+    retire: materials => retireMaterials(renderer, materials),
     draw(material, target, layer = 0) {
       mesh.material = material;
       renderer.setRenderTarget(target, layer);
@@ -65,7 +68,6 @@ export function createVolumes(screen, tier, warm) {
       screen.draw(noiseMaterial, target, z);
     }
   }
-  noiseMaterial.dispose();
 
   const u = shapeMaterial.uniforms;
   shapes.forEach((shape, slot) => {
@@ -84,7 +86,7 @@ export function createVolumes(screen, tier, warm) {
       screen.draw(shapeMaterial, atlas, slot * vz + z);
     }
   });
-  shapeMaterial.dispose();
+  screen.retire([noiseMaterial, shapeMaterial]);
   return {
     noise, detail, atlas, shapes, painter,
     bytes: (tier.noise ** 3 + 32 ** 3) * 4 + vx * vy * vz * shapes.length,

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "rate": 44100,
-  "total_bytes": 11896149,
+  "total_bytes": 14933077,
   "sounds": [
     {
       "id": "music-day",
@@ -275,6 +275,224 @@
       "seconds": 2.055,
       "channels": 1,
       "peak_db": -6.0
+    },
+    {
+      "id": "boat-idle",
+      "file": "boat-idle.ogg",
+      "kind": "loop",
+      "bytes": 72097,
+      "sha256": "f8e6e32e91dc36b07c0ad49aec9533a8b70d877fb197d1475d02f42e8a261d02",
+      "seconds": 9.38,
+      "channels": 1,
+      "peak_db": -12.8,
+      "lufs": -30.0
+    },
+    {
+      "id": "boat-cruise",
+      "file": "boat-cruise.ogg",
+      "kind": "loop",
+      "bytes": 78068,
+      "sha256": "11f21e4d249cc863c63d280b5315165de4a530fd9e8a2b070982d0e2c58468d7",
+      "seconds": 9.38,
+      "channels": 1,
+      "peak_db": -18.6,
+      "lufs": -30.0
+    },
+    {
+      "id": "boat-full",
+      "file": "boat-full.ogg",
+      "kind": "loop",
+      "bytes": 79081,
+      "sha256": "052e46dced05bfec80013052fce0e154b073a3345feeae6222395670862f21fe",
+      "seconds": 9.38,
+      "channels": 1,
+      "peak_db": -17.0,
+      "lufs": -30.0
+    },
+    {
+      "id": "boat-water",
+      "file": "boat-water.ogg",
+      "kind": "loop",
+      "bytes": 162946,
+      "sha256": "c3d9781ebfb4791ef7ccf61a8e6f0a0cc4f2d1d8c30f1c1ab1d53fa8fe394c86",
+      "seconds": 12.38,
+      "channels": 2,
+      "peak_db": -17.1,
+      "lufs": -30.0
+    },
+    {
+      "id": "boat-slam-1",
+      "file": "boat-slam-1.ogg",
+      "kind": "shot",
+      "bytes": 16238,
+      "sha256": "7d403faeff399b8f71f04ab0c74af5b9d39a07311b654374b39a7cf4c40ab873",
+      "seconds": 1.76,
+      "channels": 1,
+      "peak_db": -6.0
+    },
+    {
+      "id": "boat-slam-2",
+      "file": "boat-slam-2.ogg",
+      "kind": "shot",
+      "bytes": 15895,
+      "sha256": "39a10a8349148b5c11c898ed7f72ccad432c2de9167c321a065599ff1fbe4e53",
+      "seconds": 1.674,
+      "channels": 1,
+      "peak_db": -6.0
+    },
+    {
+      "id": "boat-slam-3",
+      "file": "boat-slam-3.ogg",
+      "kind": "shot",
+      "bytes": 16742,
+      "sha256": "19a97d4227f0229e347d549aeac76889b91b6547cfc7929d8ebfe3659a557458",
+      "seconds": 1.752,
+      "channels": 1,
+      "peak_db": -6.0
+    },
+    {
+      "id": "boat-start",
+      "file": "boat-start.ogg",
+      "kind": "shot",
+      "bytes": 34790,
+      "sha256": "c69916d15dee6920f74414b41bc46f94c7559591754d21e7477db718fc3204f3",
+      "seconds": 3.56,
+      "channels": 1,
+      "peak_db": -6.0
+    },
+    {
+      "id": "boat-ground",
+      "file": "boat-ground.ogg",
+      "kind": "shot",
+      "bytes": 23794,
+      "sha256": "5c2507115dd5f6ed8fbd532ac41cd1d28fc4329bdd943c5f57feffb628be67f0",
+      "seconds": 2.474,
+      "channels": 1,
+      "peak_db": -6.0
+    },
+    {
+      "id": "boat-moor",
+      "file": "boat-moor.ogg",
+      "kind": "shot",
+      "bytes": 26463,
+      "sha256": "9c8681b46d1806056312c3bfaaba86af378674de670ed5f2059b64ad69c32654",
+      "seconds": 2.917,
+      "channels": 1,
+      "peak_db": -6.0
+    },
+    {
+      "id": "phone-lift",
+      "file": "phone-lift.ogg",
+      "kind": "shot",
+      "bytes": 12617,
+      "sha256": "645455c7677c8cc3e22e01c81e2ae827f7266d5b5c7bdd174c6d5c685c78b9c0",
+      "seconds": 1.151,
+      "channels": 1,
+      "peak_db": -6.0
+    },
+    {
+      "id": "phone-hang",
+      "file": "phone-hang.ogg",
+      "kind": "shot",
+      "bytes": 12936,
+      "sha256": "c5b121205ea3c325885078c48dcd147bfa3e028d87b74596d75bfb02517eb218",
+      "seconds": 1.163,
+      "channels": 1,
+      "peak_db": -6.0
+    },
+    {
+      "id": "booth-door",
+      "file": "booth-door.ogg",
+      "kind": "shot",
+      "bytes": 11553,
+      "sha256": "90867cafd2f83329b04fed0df2388625eb6f490a071ca68f16cc859b088da3fa",
+      "seconds": 1.092,
+      "channels": 1,
+      "peak_db": -6.0
+    },
+    {
+      "id": "coin",
+      "file": "coin.ogg",
+      "kind": "shot",
+      "bytes": 14790,
+      "sha256": "2d427af86ac92f9adff862665283c24a4af9fb954bdefb8d9271ec27ec69a641",
+      "seconds": 1.236,
+      "channels": 1,
+      "peak_db": -6.0
+    },
+    {
+      "id": "arcade-room",
+      "file": "arcade-room.ogg",
+      "kind": "loop",
+      "bytes": 238911,
+      "sha256": "180b4447423a47c063ff9b116a40fe0f66bbac55e3a8c92fe020adc08a6451e7",
+      "seconds": 18.38,
+      "channels": 2,
+      "peak_db": -15.4,
+      "lufs": -30.0
+    },
+    {
+      "id": "chest",
+      "file": "chest.ogg",
+      "kind": "shot",
+      "bytes": 25721,
+      "sha256": "1e8bdeabe3eeb0df8b216cbf96916aa5616fedc3e5c474afba8d2cb91e8be06e",
+      "seconds": 2.768,
+      "channels": 1,
+      "peak_db": -6.0
+    },
+    {
+      "id": "fire",
+      "file": "fire.ogg",
+      "kind": "loop",
+      "bytes": 112453,
+      "sha256": "8ee76cdf026ab5ba3d093d7c448eca03ddceb6fab3cf95f6e9a8afa0ca84441b",
+      "seconds": 12.38,
+      "channels": 1,
+      "peak_db": -1.5,
+      "lufs": -37.9
+    },
+    {
+      "id": "windchimes",
+      "file": "windchimes.ogg",
+      "kind": "shot",
+      "bytes": 44468,
+      "sha256": "3e45f0f6e89875c6285fabc05724a2f0061ed47d90616456664120f331541ee1",
+      "seconds": 5.602,
+      "channels": 1,
+      "peak_db": -6.0
+    },
+    {
+      "id": "message",
+      "file": "message.ogg",
+      "kind": "shot",
+      "bytes": 23421,
+      "sha256": "ed2fb3a7f716ab933ce2787dbf91f20abb4fa2a9b886b74ceda51507158c5901",
+      "seconds": 2.328,
+      "channels": 1,
+      "peak_db": -6.0
+    },
+    {
+      "id": "music-regatta",
+      "file": "music-regatta.ogg",
+      "kind": "loop",
+      "bytes": 959231,
+      "sha256": "e91b9480d42145e74c8b3f6f88b8ddfdbe95a5206f2411ccc21ab03c49e380c1",
+      "seconds": 60.0,
+      "channels": 2,
+      "peak_db": -8.9,
+      "lufs": -21.0
+    },
+    {
+      "id": "music-corallo",
+      "file": "music-corallo.ogg",
+      "kind": "loop",
+      "bytes": 1054713,
+      "sha256": "6075fa9098d27753d432f366f41cd91f2573910b357fc941c00c442facdc3d37",
+      "seconds": 64.286,
+      "channels": 2,
+      "peak_db": -8.4,
+      "lufs": -21.0
     }
   ]
 }

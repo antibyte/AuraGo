@@ -191,5 +191,20 @@ func TestCodeStudioSearchAndGitBrowser(t *testing.T) {
         return {ok:stays&&own&&entries.length===2&&draft==='For the root',stays,own,entries:entries.length,draft};
     }`)
 
+	// The file of a new project is opened before anybody knows that the project has a repository.
+	step("a repository that is found late: the view turns to it when its file is in front, and only once", `async()=>{
+        const look=async()=>{const {found}=csState().gitReview;csInner('lookForGitRepositories')();await lab.wait('the list',()=>found.loaded);await lab.idle();};
+        await CodeStudioApp.openFile('/workspace/src/app.js');
+        lab.repositories=[{path:'',branch:'main',head:''}];
+        await look();
+        const before=csState().gitRepository;
+        lab.repositories=[{path:'',branch:'main',head:''},{path:'src',branch:'src',head:''}];
+        await look();
+        const late=csState().gitRepository;
+        csInner('selectGitRepository')('');
+        await look();
+        return {ok:before===''&&late==='src'&&csState().gitRepository==='',before,late,after:csState().gitRepository};
+    }`)
+
 	step("no browser errors", `()=>({ok:window.fixtureErrors.length===0,errors:window.fixtureErrors})`)
 }

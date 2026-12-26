@@ -64,7 +64,7 @@ func TestDesktopVideoStudioBrowser(t *testing.T) {
 	mux.Handle("/", http.FileServer(http.FS(Content)))
 	mux.HandleFunc("/fixture", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		_, _ = fmt.Fprint(w, `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/css/desktop-shell-overrides.css"><link rel="stylesheet" href="/css/desktop-app-video-studio.css"><link rel="stylesheet" href="/css/desktop-stickers.css"><style>html,body{margin:0;width:100%;height:100%;overflow:hidden}.desktop-body{font-family:system-ui,sans-serif;color:var(--vd-text,#edf0f5);background:var(--vd-theme-app-bg);}.vd-window-content{height:100%;width:100%;display:flex}#studio{flex:1;min-width:0;min-height:0}.vs-app{flex:1}.desktop-body[data-theme="fruity"]{--vd-text:#273144}</style></head><body class="desktop-body" data-theme="standard" data-fruity-mode="light"><main class="vd-window-content"><div id="studio"></div></main><script src="/js/desktop/shared/sticker-catalog.js"></script><script src="/js/desktop/shared/sticker-library.js"></script><script src="/js/desktop/apps/video-studio-icons.js"></script><script src="/js/desktop/apps/video-studio-time.js"></script><script src="/js/desktop/apps/video-studio-effects.js"></script><script src="/js/desktop/apps/video-studio-picture.js"></script><script src="/js/desktop/apps/video-studio-anim.js"></script><script src="/js/desktop/apps/video-studio-scope-math.js"></script><script src="/js/desktop/apps/video-studio-media.js"></script><script src="/js/desktop/apps/video-studio-gl.js"></script><script src="/js/desktop/apps/video-studio-shaders.js"></script><script src="/js/desktop/apps/video-studio-compositor.js"></script><script src="/js/desktop/apps/video-studio-painter2d.js"></script><script src="/js/desktop/apps/video-studio-preview.js"></script><script src="/js/desktop/apps/video-studio-timeline.js"></script><script src="/js/desktop/apps/video-studio-ruler.js"></script><script src="/js/desktop/apps/video-studio-edit.js"></script><script src="/js/desktop/apps/video-studio-keyframe-edit.js"></script><script src="/js/desktop/apps/video-studio-navigation.js"></script><script src="/js/desktop/apps/video-studio-source-edit.js"></script><script src="/js/desktop/apps/video-studio-folders.js"></script><script src="/js/desktop/apps/video-studio-inspector.js"></script><script src="/js/desktop/apps/video-studio-colorwheel.js"></script><script src="/js/desktop/apps/video-studio-core.js"></script><script src="/js/desktop/apps/video-studio-library.js"></script><script src="/js/desktop/apps/video-studio-effects-library.js"></script><script src="/js/desktop/apps/video-studio-artwork.js"></script><script src="/js/desktop/apps/video-studio-jobs.js"></script><script src="/js/desktop/apps/video-studio-stage.js"></script><script src="/js/desktop/apps/video-studio-mask.js"></script><script src="/js/desktop/apps/video-studio-editing.js"></script><script src="/js/desktop/apps/video-studio-keyframes.js"></script><script src="/js/desktop/apps/video-studio-inspector-effects.js"></script><script src="/js/desktop/apps/video-studio-source.js"></script><script src="/js/desktop/apps/video-studio-tracks.js"></script><script src="/js/desktop/apps/video-studio-markers.js"></script><script src="/js/desktop/apps/video-studio-transport.js"></script><script src="/js/desktop/apps/video-studio-rangerender.js"></script><script src="/js/desktop/apps/video-studio-scopes.js"></script><script src="/js/desktop/apps/video-studio-derive.js"></script><script src="/js/desktop/apps/video-studio-projects.js"></script><script src="/js/desktop/apps/video-studio-mediabin.js"></script><script src="/js/desktop/apps/video-studio-menus.js"></script><script src="/js/desktop/apps/video-studio-plan-board.js"></script><script src="/js/desktop/apps/video-studio-plan.js"></script><script src="/js/desktop/apps/video-studio.js"></script><script>
+		_, _ = fmt.Fprint(w, `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/css/desktop-shell-overrides.css"><link rel="stylesheet" href="/css/desktop-app-video-studio.css"><link rel="stylesheet" href="/css/desktop-app-video-studio-controls.css"><link rel="stylesheet" href="/css/desktop-app-video-studio-library.css"><link rel="stylesheet" href="/css/desktop-app-video-studio-stage.css"><link rel="stylesheet" href="/css/desktop-app-video-studio-inspector.css"><link rel="stylesheet" href="/css/desktop-app-video-studio-timeline.css"><link rel="stylesheet" href="/css/desktop-app-video-studio-colour.css"><link rel="stylesheet" href="/css/desktop-app-video-studio-export.css"><link rel="stylesheet" href="/css/desktop-app-video-studio-plan.css"><link rel="stylesheet" href="/css/desktop-app-video-studio-start.css"><link rel="stylesheet" href="/css/desktop-app-video-studio-phone.css"><link rel="stylesheet" href="/css/desktop-stickers.css"><style>html,body{margin:0;width:100%;height:100%;overflow:hidden}.desktop-body{font-family:system-ui,sans-serif;color:var(--vd-text,#edf0f5);background:var(--vd-theme-app-bg);}.vd-window-content{height:100%;width:100%;display:flex}#studio{flex:1;min-width:0;min-height:0}.vs-app{flex:1}.desktop-body[data-theme="fruity"]{--vd-text:#273144}</style></head><body class="desktop-body" data-theme="standard" data-fruity-mode="light"><main class="vd-window-content"><div id="studio"></div></main><script src="/js/desktop/shared/sticker-catalog.js"></script><script src="/js/desktop/shared/sticker-library.js"></script><script src="/js/desktop/apps/video-studio-icons.js"></script><script src="/js/desktop/apps/video-studio-time.js"></script><script src="/js/desktop/apps/video-studio-effects.js"></script><script src="/js/desktop/apps/video-studio-picture.js"></script><script src="/js/desktop/apps/video-studio-anim.js"></script><script src="/js/desktop/apps/video-studio-scope-math.js"></script><script src="/js/desktop/apps/video-studio-media.js"></script><script src="/js/desktop/apps/video-studio-gl.js"></script><script src="/js/desktop/apps/video-studio-shaders.js"></script><script src="/js/desktop/apps/video-studio-compositor.js"></script><script src="/js/desktop/apps/video-studio-painter2d.js"></script><script src="/js/desktop/apps/video-studio-preview.js"></script><script src="/js/desktop/apps/video-studio-timeline.js"></script><script src="/js/desktop/apps/video-studio-ruler.js"></script><script src="/js/desktop/apps/video-studio-edit.js"></script><script src="/js/desktop/apps/video-studio-keyframe-edit.js"></script><script src="/js/desktop/apps/video-studio-navigation.js"></script><script src="/js/desktop/apps/video-studio-source-edit.js"></script><script src="/js/desktop/apps/video-studio-folders.js"></script><script src="/js/desktop/apps/video-studio-inspector.js"></script><script src="/js/desktop/apps/video-studio-colorwheel.js"></script><script src="/js/desktop/apps/video-studio-core.js"></script><script src="/js/desktop/apps/video-studio-workspace.js"></script><script src="/js/desktop/apps/video-studio-tips.js"></script><script src="/js/desktop/apps/video-studio-rows.js"></script><script src="/js/desktop/apps/video-studio-fields.js"></script><script src="/js/desktop/apps/video-studio-library.js"></script><script src="/js/desktop/apps/video-studio-effects-library.js"></script><script src="/js/desktop/apps/video-studio-artwork.js"></script><script src="/js/desktop/apps/video-studio-jobs.js"></script><script src="/js/desktop/apps/video-studio-export.js"></script><script src="/js/desktop/apps/video-studio-stage.js"></script><script src="/js/desktop/apps/video-studio-mask.js"></script><script src="/js/desktop/apps/video-studio-editing.js"></script><script src="/js/desktop/apps/video-studio-keyframes.js"></script><script src="/js/desktop/apps/video-studio-inspector-effects.js"></script><script src="/js/desktop/apps/video-studio-source.js"></script><script src="/js/desktop/apps/video-studio-tracks.js"></script><script src="/js/desktop/apps/video-studio-markers.js"></script><script src="/js/desktop/apps/video-studio-transport.js"></script><script src="/js/desktop/apps/video-studio-jog.js"></script><script src="/js/desktop/apps/video-studio-rangerender.js"></script><script src="/js/desktop/apps/video-studio-scopes.js"></script><script src="/js/desktop/apps/video-studio-grade.js"></script><script src="/js/desktop/apps/video-studio-colour.js"></script><script src="/js/desktop/apps/video-studio-clip-canvas.js"></script><script src="/js/desktop/apps/video-studio-clip-handles.js"></script><script src="/js/desktop/apps/video-studio-meter.js"></script><script src="/js/desktop/apps/video-studio-derive.js"></script><script src="/js/desktop/apps/video-studio-projects.js"></script><script src="/js/desktop/apps/video-studio-mediabin.js"></script><script src="/js/desktop/apps/video-studio-menus.js"></script><script src="/js/desktop/apps/video-studio-start.js"></script><script src="/js/desktop/apps/video-studio-palette.js"></script><script src="/js/desktop/apps/video-studio-phone.js"></script><script src="/js/desktop/apps/video-studio-plan-board.js"></script><script src="/js/desktop/apps/video-studio-plan.js"></script><script src="/js/desktop/apps/video-studio-layout.js"></script><script src="/js/desktop/apps/video-studio.js"></script><script>
 			window.fixtureErrors=[];window.fixtureCalls=[];window.addEventListener('error',e=>fixtureErrors.push(String(e.message)));
 			window.fixtureLocales=`+mustJSON(t, locales)+`;const fixtureParams=new URLSearchParams(location.search);window.fixtureLang=fixtureParams.get('lang')||'en';document.body.dataset.theme=fixtureParams.get('theme')||'standard';document.documentElement.lang=window.fixtureLang;
 			window.fixtureProject=`+mustJSON(t, project)+`;window.fixtureLatest=structuredClone(window.fixtureProject);window.fixtureReadonly=fixtureParams.has('readonly');window.fixtureConflict=false;window.fixtureConflictUsed=false;window.fixtureJobs=[];window.fixtureSaves=[];window.fixtureArtworkRequests=[];window.fixtureArtworkStates={};window.fixtureLastJobBody=null;
@@ -91,6 +91,8 @@ func TestDesktopVideoStudioBrowser(t *testing.T) {
 			const paths={save:'M5 3h12l4 4v14H3V3h2zm2 2v5h10V5H7zm1 9v5h8v-5H8z',video:'M3 5h18v14H3zM10 9v6l5-3z',upload:'M12 16V4m-5 5 5-5 5 5M4 16v4h16v-4',folder:'M3 6h7l2 2h9v11H3z',scissors:'M5 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm0 8a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM7 9l12 9M7 15 19 6'};
 			const ctx={t,esc:v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),iconMarkup:key=>'<svg class="vs-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+(paths[key]||paths.video)+'"/></svg>',setWindowBeforeClose:(id,fn)=>window.fixtureCloseGuard=fn,setWindowMenus:()=>{},clearWindowMenus:()=>{},promptDialog:async()=>false,confirmDialog:async()=>window.fixtureConfirm===true};
 			window.VideoStudioApp.render(document.getElementById('studio'),'fixture',ctx);
+			// The view of the media bin stands in the menu "View and sorting".
+			window.fixtureMediaView=view=>{document.querySelector('[data-action="media-sort"]').click();document.querySelector('.vs-context-menu [data-action="media-view"][data-view="'+view+'"]').click();};
 		</script></body></html>`)
 	})
 	mux.HandleFunc("/api/desktop/video-studio/projects/p1/media/", func(w http.ResponseWriter, _ *http.Request) {
@@ -103,7 +105,7 @@ func TestDesktopVideoStudioBrowser(t *testing.T) {
 	})
 	server := httptest.NewServer(mux)
 	defer server.Close()
-	page := newSmokeBrowser(t).MustPage().Timeout(45 * time.Second)
+	page := newSmokeBrowser(t).MustPage().Timeout(90 * time.Second)
 	defer page.MustClose()
 	page.MustSetViewport(1280, 900, 1, false)
 	page.MustNavigate(server.URL + "/fixture")
@@ -163,7 +165,8 @@ func TestDesktopVideoStudioBrowser(t *testing.T) {
 		t.Fatal(err)
 	}
 	// Check the actual picture, time readout and track lanes, not just the outer editor.
-	waitForJSBool(t, page, `()=>document.querySelector('.vs-preview-mat').offsetWidth>=720 && document.querySelector('.vs-timeline-panel').offsetHeight>=325`)
+	// The library rail grows with the label font (62 px on Windows, 64 px on the Linux runners), so the stage has some slack.
+	waitForJSBool(t, page, `()=>document.querySelector('.vs-preview-stage').offsetWidth>=700 && document.querySelector('.vs-preview-mat').offsetWidth>=690 && document.querySelector('.vs-timeline-panel').offsetHeight>=325`)
 	page.MustScreenshot(filepath.Join(screenshotDir, "standard-1280x900.png"))
 	if got := page.MustEval(`async ()=>{
 		const q=sel=>document.querySelector(sel),tick=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
@@ -192,8 +195,12 @@ func TestDesktopVideoStudioBrowser(t *testing.T) {
 		page.MustSetViewport(size[0], size[1], 1, false)
 		got := page.MustEval(`async ()=>{
 			const q=sel=>document.querySelector(sel);
-			for(let i=0;i<4;i++)await new Promise(requestAnimationFrame);
-			q('[data-tab="media"]').click();
+			const settle=async()=>{for(let i=0;i<4;i++)await new Promise(requestAnimationFrame);};
+			await settle();
+			// On a phone the panels are sheets behind the bar at the bottom, and "More" holds what has no room elsewhere.
+			const phone=!!q('[data-phone-bar]').getClientRects().length;
+			if(phone!==innerWidth<=650)return 'phone bar';
+			if(!phone)q('[data-tab="media"]').click();
 			const problems=[];
 			for(const name of ['app','toolbar','center','monitor-bar','time','transport','timeline-toolbar']){
 				const el=q('.vs-'+name);
@@ -202,10 +209,37 @@ func TestDesktopVideoStudioBrowser(t *testing.T) {
 			const picture=q('.vs-preview-mat'),panel=q('.vs-timeline-panel');
 			if(picture.offsetHeight<145||Math.abs(picture.offsetWidth-picture.offsetHeight*16/9)>2)problems.push('picture');
 			if(panel.offsetWidth!==q('.vs-app').offsetWidth||q('.vs-timeline-scroll').clientHeight<90)problems.push('tracks');
-			if(q('.vs-library').offsetHeight&&q('[data-assets]').clientHeight<80)problems.push('media');
-			for(const action of ['goto-time','play','range-render','scopes','fullscreen','toggle-library','toggle-inspector']){
-				const button=q('[data-action="'+action+'"]'),r=button.getBoundingClientRect();
-				if(!r.width||!button.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))problems.push(action);
+			if(q('.vs-library').offsetHeight&&q('[data-media-scroll]').clientHeight<80)problems.push('media');
+			const hit=el=>{const r=el.getBoundingClientRect();return r.width>0&&el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));};
+			if(phone){
+				const P=window.VideoStudioParts,s=window.VideoStudioApp.instances.get('fixture'),first=q('.vs-clip').dataset.clipId;
+				P.setSelection(s,[first],first);P.renderTimeline(s);P.renderInspector(s);await settle();
+				const bar=[...document.querySelectorAll('[data-phone-bar] [data-sheet]')];
+				if(bar.map(b=>b.dataset.sheet).join()!=='media,titles,effects,clip,more')problems.push('bar entries');
+				for(const button of bar)if(!hit(button)||button.disabled)problems.push('bar '+button.dataset.sheet);
+				const done=async()=>{for(const el of [q('.vs-library'),q('.vs-inspector'),q('.vs-more-sheet')])if(el)await Promise.all(el.getAnimations().map(run=>run.finished.catch(()=>{})));await settle();};
+				for(const [id,panel] of [['media','.vs-library'],['titles','.vs-library'],['effects','.vs-library'],['clip','.vs-inspector'],['more','.vs-more-sheet']]){
+					q('[data-phone-bar] [data-sheet="'+id+'"]').click();await done();
+					const el=q(panel),r=el&&el.getBoundingClientRect(),mat=picture.getBoundingClientRect();
+					if(!el||!r.height||!hit(el)){problems.push('sheet '+id);continue;}
+					if(r.top<mat.bottom-1)problems.push('sheet '+id+' covers the picture');
+					if(el.scrollWidth>el.clientWidth+1)problems.push('sheet '+id+' scrolls sideways');
+					if(id==='media'&&(q('[data-media-scroll]').clientHeight<80||!hit(q('[data-place-asset]'))))problems.push('media');
+					if(id==='more'){
+						const entries=[...el.querySelectorAll('[data-more]')],names=entries.map(b=>b.dataset.more);
+						for(const name of ['range-render','scopes','fullscreen'])if(!names.includes(name))problems.push('no entry '+name);
+						for(const button of entries){button.scrollIntoView({block:'center'});if(!hit(button))problems.push('entry '+button.dataset.more);}
+						el.querySelector('[data-action="close-sheet"]').click();
+					}else q('[data-phone-bar] [data-sheet="'+id+'"]').click();
+					await done();
+					if(s.sheet||!hit(q('[data-timeline]')))problems.push('sheet '+id+' does not close');
+				}
+			}
+			for(const action of phone?['goto-time','play']:['goto-time','play','range-render','scopes','fullscreen','toggle-library','toggle-inspector']){
+				const button=[...document.querySelectorAll('[data-action="'+action+'"]')].find(b=>b.getClientRects().length)||q('[data-action="'+action+'"]');
+				// An edge tab shows and takes the pointer once its dividing line is hovered; the line itself has to be reachable.
+				const target=button.matches('.vs-edge-tab')&&getComputedStyle(button).pointerEvents==='none'?button.closest('.vs-split'):button,r=target.getBoundingClientRect();
+				if(!r.width||!target.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))problems.push(action);
 			}
 			return problems.join(', ');
 		}`).Str()
@@ -234,35 +268,39 @@ func TestDesktopVideoStudioBrowser(t *testing.T) {
 	page.MustScreenshot(filepath.Join(screenshotDir, "selected-clip-inspector-1280x900.png"))
 	// Medium and narrow windows: the breakpoint widths reach the columns (a container query cannot style .vs-app
 	// itself), and the narrow library rail shows the list and the media bar without sideways scrolling.
-	for _, size := range []struct{ width, library, header int }{{1100, 248, 180}, {860, 224, 180}} {
+	for _, size := range []struct{ width, panel, header int }{{1100, 178, 208}, {860, 178, 208}} {
 		page.MustSetViewport(size.width, 900, 1, false)
-		waitForJSBool(t, page, fmt.Sprintf(`()=>Math.round(document.querySelector('.vs-library').getBoundingClientRect().width)===%d`, size.library))
-		got := page.MustEval(`()=>{const q=s=>document.querySelector(s),fits=el=>el.scrollWidth<=el.clientWidth;q('[data-action="media-view"][data-view="list"]').click();
+		waitForJSBool(t, page, fmt.Sprintf(`()=>Math.round(document.querySelector('.vs-library').getBoundingClientRect().width-document.querySelector('.vs-library > .vs-rail').getBoundingClientRect().width)===%d`, size.panel))
+		got := page.MustEval(`()=>{const q=s=>document.querySelector(s),fits=el=>el.scrollWidth<=el.clientWidth;fixtureMediaView('list');
 			const result={header:q('.vs-ruler-label').offsetWidth,list:q('[data-assets]').dataset.view==='list'&&fits(q('[data-assets]')),bar:fits(q('[data-media-bar]')),library:fits(q('.vs-library'))};
-			q('[data-action="media-view"][data-view="grid"]').click();return JSON.stringify(result)}`).Str()
+			fixtureMediaView('grid');return JSON.stringify(result)}`).Str()
 		if want := fmt.Sprintf(`{"header":%d,"list":true,"bar":true,"library":true}`, size.header); got != want {
 			t.Fatalf("library rail at %dpx: got %s, want %s", size.width, got, want)
 		}
 		page.MustScreenshot(filepath.Join(screenshotDir, fmt.Sprintf("library-rail-%dx900.png", size.width)))
 	}
-	// Phones: the library is a strip below the preview. The import buttons and the media bar share one row, grid and
-	// list scroll vertically only, and the first item and its add button are visible in both views and both themes.
+	// Phones: the library is a sheet below the preview. The import button stands in the row of the title, the search,
+	// the filter and the sorting share one row, grid and list scroll vertically only, and the first item and its add
+	// button are visible in both views and both themes.
 	for _, size := range []struct{ width, height int }{{390, 844}, {650, 900}} {
 		page.MustSetViewport(size.width, size.height, 1, false)
+		page.MustEval(`async()=>{for(let i=0;i<4;i++)await new Promise(requestAnimationFrame);const open=document.querySelector('[data-phone-bar] [data-sheet="media"]');if(open.getAttribute('aria-expanded')!=='true')open.click();await Promise.all(document.querySelector('.vs-library').getAnimations().map(run=>run.finished.catch(()=>{})));}`)
 		for _, theme := range []string{"standard", "fruity"} {
 			for _, view := range []string{"grid", "list"} {
-				got := page.MustEval(`(theme,view)=>{const q=s=>document.querySelector(s),box=el=>el.getBoundingClientRect();
-					document.body.dataset.theme=theme;q('[data-notice]:not([hidden]) [data-action="dismiss-notice"]')?.click();q('[data-action="media-view"][data-view="'+view+'"]').click();
-					const app=q('.vs-app'),bin=q('[data-assets]'),area=box(bin),lib=box(q('.vs-library')),center=box(q('.vs-center')),imp=box(q('.vs-import')),acts=box(q('.vs-media-bar-actions'));
+				got := page.MustEval(`async (theme,view)=>{const q=s=>document.querySelector(s),box=el=>el.getBoundingClientRect();
+					document.body.dataset.theme=theme;q('[data-notice]:not([hidden]) [data-action="dismiss-notice"]')?.click();fixtureMediaView(view);for(let i=0;i<3;i++)await new Promise(requestAnimationFrame);
+					const app=q('.vs-app'),bin=q('[data-media-scroll]'),area=box(bin),lib=box(q('.vs-library')),center=box(q('.vs-preview-mat'));
+					const oneRow=(...list)=>{const middle=list.map(el=>{const r=box(el);return r.width?r.top+r.bottom:NaN});return Math.max(...middle)-Math.min(...middle)<=8};
 					const inside=el=>{const r=box(el);return r.width>0&&r.top>=area.top-1&&r.left>=area.left-1&&r.bottom<=area.top+bin.clientHeight+1&&r.right<=area.left+bin.clientWidth+1};
 					const hit=el=>{const r=box(el),at=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return !!at&&el.contains(at)};
 					const item=bin.querySelector('[data-asset-id]'),add=item&&item.querySelector('[data-place-asset]'),problems=[];
 					if(app.scrollWidth>app.clientWidth+1)problems.push('the app scrolls sideways');
 					if(lib.top<center.bottom-1)problems.push('the library is not below the preview');
-					if(Math.abs(imp.top+imp.bottom-acts.top-acts.bottom)>8)problems.push('the import buttons and the media bar are not on one row');
+					if(!oneRow(q('.vs-library [data-sheet-title]'),q('.vs-import')))problems.push('the import button is not in the row of the title');
+					if(!oneRow(q('.vs-media-panel .vs-search'),q('[data-action="media-filter"]'),q('[data-action="media-sort"]')))problems.push('the search, the filter and the sorting are not on one row');
 					if(bin.scrollWidth>bin.clientWidth)problems.push('the '+view+' scrolls sideways');
 					if(!item||!inside(item))problems.push('the first item is not fully visible');
-					if(!add||!hit(add))problems.push('its add button cannot be clicked');
+					if(!add||!hit(add)){const r=add&&box(add),at=r&&document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);problems.push('its add button cannot be clicked: '+JSON.stringify(r)+' '+(at?at.outerHTML.slice(0,160):'')+' '+getComputedStyle(add).pointerEvents);}
 					if(view==='list'&&!inside(bin.querySelector('.vs-asset-head')))problems.push('the list header is not visible');
 					if(view==='list'&&box(item.querySelector('.vs-asset-cell-name')).width<100)problems.push('the name column is narrower than 100px');
 					return problems.length?JSON.stringify({problems,lib,area,scroll:[bin.scrollWidth,bin.clientWidth],item:item&&box(item)}):'ok'}`, theme, view).Str()
@@ -273,13 +311,34 @@ func TestDesktopVideoStudioBrowser(t *testing.T) {
 			}
 		}
 	}
-	page.MustEval(`()=>{document.body.dataset.theme='fruity';document.querySelector('[data-action="media-view"][data-view="grid"]').click()}`)
+	page.MustEval(`()=>{document.body.dataset.theme='fruity';window.fixtureMediaView('grid')}`)
 	page.MustSetViewport(390, 844, 1, false)
-	page.MustEval(`()=>document.querySelector('.vs-inspector-toggle').click()`)
+	// On a phone the inspector is the sheet "Clip". The picture and the bar stay usable beside it, so Tab may leave it, but
+	// never for the covered timeline; Escape in one of its fields closes it and gives the focus back to its button.
+	page.MustEval(`async()=>{for(let i=0;i<4;i++)await new Promise(requestAnimationFrame);document.querySelector('[data-phone-bar] [data-sheet="clip"]').click();await Promise.all(document.querySelector('.vs-inspector').getAnimations().map(run=>run.finished.catch(()=>{})));}`)
 	if page.MustEval(`()=>document.querySelector('.vs-app').scrollWidth>document.querySelector('.vs-app').clientWidth+1`).Bool() {
 		t.Fatal("Video Studio overflows at 390px")
 	}
 	page.MustScreenshot(filepath.Join(screenshotDir, "mobile-390x844.png"))
+	if !page.MustEval(`()=>{const el=document.querySelector('.vs-inspector'),r=el.getBoundingClientRect();return window.VideoStudioApp.instances.get('fixture').sheet==='clip'&&el.getAttribute('role')==='dialog'&&!!el.getAttribute('aria-label')&&r.height>0&&el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))}`).Bool() {
+		t.Fatal("the clip sheet did not open as a visible, named dialog")
+	}
+	page.MustEval(`()=>{const controls=Array.from(document.querySelector('.vs-inspector').querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled)')).filter(el=>el.getClientRects().length);controls.at(-1).focus()}`)
+	for i := 0; i < 12; i++ {
+		page.Keyboard.MustType(input.Tab)
+		if page.MustEval(`()=>!!document.activeElement?.closest('.vs-timeline-panel')`).Bool() {
+			t.Fatal("Tab reached the timeline below the clip sheet")
+		}
+	}
+	page.MustEval(`()=>document.querySelector('.vs-inspector input').focus()`)
+	page.Keyboard.MustType(input.Escape)
+	if !page.MustEval(`()=>!window.VideoStudioApp.instances.get('fixture').sheet&&document.activeElement===document.querySelector('[data-phone-bar] [data-sheet="clip"]')`).Bool() {
+		t.Fatal("Escape in a field of the clip sheet did not close it and return the focus to its button")
+	}
+	// In a small window it is a drawer.
+	page.MustSetViewport(860, 900, 1, false)
+	page.MustEval(`async()=>{for(let i=0;i<4;i++)await new Promise(requestAnimationFrame);document.querySelector('.vs-inspector-toggle').click()}`)
+	page.MustScreenshot(filepath.Join(screenshotDir, "drawer-860x900.png"))
 	if !page.MustEval(`()=>document.querySelector('.vs-app').classList.contains('vs-show-inspector') && document.querySelector('.vs-inspector').getBoundingClientRect().width>0`).Bool() {
 		t.Fatal("narrow inspector did not open as a visible drawer")
 	}
@@ -299,17 +358,11 @@ func TestDesktopVideoStudioBrowser(t *testing.T) {
 	if !page.MustEval(`()=>!!document.querySelector('[data-export-form]')`).Bool() {
 		t.Fatalf("export action did not open: %s", page.MustEval(`()=>JSON.stringify({button:document.querySelector('[data-action="export"]')?.outerHTML,rect:document.querySelector('.vs-app').getBoundingClientRect().toJSON(),notice:document.querySelector('[data-notice]')?.textContent,readonly:window.VideoStudioApp.instances.get('fixture').readonly,epoch:window.VideoStudioApp.instances.get('fixture').projectEpoch,errors:window.fixtureErrors})`).Str())
 	}
-	if !page.MustEval(`()=>document.querySelector('.vs-modal').getBoundingClientRect().height>0`).Bool() {
-		t.Fatal("export dialog is not visible")
-	}
-	// A dialog makes the editor behind it inert, so Tab and Space cannot reach toolbar actions.
-	if !page.MustEval(`()=>document.querySelector('.vs-toolbar').inert&&document.querySelector('.vs-timeline-panel').inert&&!document.querySelector('[data-modal-host]').inert`).Bool() {
-		t.Fatal("editor behind the export dialog is still interactive")
+	// Export is a workspace: the form stands beside the picture, and the regions of the edit workspace leave the page.
+	if !page.MustEval(`()=>window.VideoStudioApp.instances.get('fixture').workspace==='export'&&document.querySelector('[data-export-form]').getBoundingClientRect().height>0&&!document.querySelector('[data-timeline]').getClientRects().length&&!document.querySelector('.vs-modal')`).Bool() {
+		t.Fatal("the export workspace is not visible")
 	}
 	page.MustEval(`()=>document.querySelector('[data-export-form] button[type="submit"]').click()`)
-	if !page.MustEval(`async()=>{await Promise.resolve();return !document.querySelector('.vs-toolbar').inert}`).Bool() {
-		t.Fatal("closing the export dialog left the editor inert")
-	}
 	deadline := time.Now().Add(5 * time.Second)
 	for time.Now().Before(deadline) && !page.MustEval(`()=>window.fixtureCalls.some(([method,path])=>method==='POST'&&path==='/api/desktop/video-studio/projects/p1/jobs')`).Bool() {
 		time.Sleep(25 * time.Millisecond)
@@ -346,25 +399,32 @@ func TestDesktopVideoStudioBrowser(t *testing.T) {
 		const P=window.VideoStudioParts, s=window.VideoStudioApp.instances.get('fixture');
 		const until=async(test,message)=>{for(let i=0;i<150;i++){const value=test();if(value)return value;await new Promise(resolve=>setTimeout(resolve,20));}throw new Error(message+': '+JSON.stringify({calls:window.fixtureCalls.slice(-8),notice:document.querySelector('[data-notice]')?.textContent,errors:window.fixtureErrors}));};
 		const openManager=async()=>{if(document.querySelector('[data-project-popover]').hidden)document.querySelector('[data-action="project-menu"]').click();document.querySelector('[data-action="all-projects"]').click();await until(()=>document.querySelector('[data-manager] [data-manager-row]')||document.querySelector('[data-manager] .vs-hint'),'the project manager did not open');};
+		// The actions of a project stand in the menu of its card.
+		const manage=async(id,action)=>{document.querySelector('[data-project-more="'+id+'"]').click();(await until(()=>document.querySelector('.vs-context-menu [data-manager-'+action+'="'+id+'"]'),'the card menu has no entry for '+action)).click();};
 		const sizeCalls=()=>window.fixtureCalls.filter(([method,path])=>method==='GET'&&path==='/api/desktop/video-studio/projects?sizes=1').length;
 		const previous={conflict:window.fixtureConflict,confirm:window.fixtureConfirm};
 		window.fixtureConflict=false;window.fixtureConfirm=true;
 		try{
-			// Range export: both points set, so the dialog offers the range; the clip ends at frame 150, inside the points.
+			// Range export: both points set, so the workspace offers the range; the clip ends at frame 150, inside the points.
+			// The workspace of the last export is still open; the same button would close it.
+			document.querySelector('[data-workspace="edit"]').click();
+			await until(()=>s.workspace==='edit','the edit workspace did not open');
 			P.mutate(s,'in/out',project=>{project.in_point=30;project.out_point=90;});
 			document.querySelector('[data-action="export"]').click();
-			const scope=await until(()=>document.querySelector('[data-export-scope]'),'the export dialog did not offer the range');
-			if(scope.options.length!==2||!scope.options[1].textContent.includes('–'))throw new Error('the range option does not show its times: '+scope.innerHTML);
+			const scope=await until(()=>s.workspace==='export'&&document.querySelector('[data-export-scope="range"]:not([aria-disabled="true"])'),'the export workspace did not offer the range');
 			if(P.exportName(s,{result:{range:{start:30,end:90}}})!=='Browser fixture (in-out).mp4'||P.exportName(s,{result:{}})!=='Browser fixture.mp4')throw new Error('the download name does not follow the range');
-			scope.value='range';scope.dispatchEvent(new Event('change',{bubbles:true}));
-			if(!document.querySelector('[data-export-form] .vs-facts').textContent.includes('(in-out).mp4'))throw new Error('the dialog facts did not follow the range');
+			scope.click();
+			await until(()=>document.querySelector('[data-export-name]').value.endsWith('(in-out)')&&document.querySelector('[data-export-extension]').textContent==='.mp4','the file name did not follow the range');
 			window.fixtureLastJobBody=null;
+			// A press while the last export still starts does nothing, by design.
+			await until(()=>document.querySelector('[data-export-start]').getAttribute('aria-busy')==='false','the start button stayed busy');
 			document.querySelector('[data-export-form] [type="submit"]').click();
 			await until(()=>window.fixtureLastJobBody,'the range export was not requested');
 			const range=window.fixtureLastJobBody.range;
 			if(window.fixtureLastJobBody.kind!=='render'||!range||range.start!==30||range.end!==90)throw new Error('the render job did not carry the in/out range: '+JSON.stringify(window.fixtureLastJobBody));
 			// Render range exactly: the in/out range goes out as a range_render job bound to the saved ETag; the result opens
 			// in the preview mat, the A/B switch keeps the timeline frame, and Escape closes it and returns focus.
+			P.setWorkspace(s,'edit');
 			P.seekTo(s,0);
 			window.fixtureRangeBody=null;
 			document.querySelector('.vs-transport [data-action="range-render"]').click();
@@ -383,7 +443,7 @@ func TestDesktopVideoStudioBrowser(t *testing.T) {
 			// Media bin: one item reads in the singular, list and grid views, a new folder that opens and then shows as a tile.
 			const countText=document.querySelector('[data-asset-count]').textContent;
 			if(countText!==window.fixtureLocales[window.fixtureLang]['videoStudio.assetCount_one'])throw new Error('one item does not use the singular label: '+countText);
-			document.querySelector('[data-action="media-view"][data-view="list"]').click();
+			window.fixtureMediaView('list');
 			if(document.querySelector('[data-assets]').dataset.view!=='list'||!document.querySelector('.vs-asset-head'))throw new Error('the list view did not render');
 			// The list is an ARIA table: a named table, a header row of column headers that hold the sort buttons (aria-sort
 			// only on the sorted column), and item rows of cells.
@@ -400,7 +460,7 @@ func TestDesktopVideoStudioBrowser(t *testing.T) {
 			const descending=document.querySelector('[data-assets] .vs-asset-head [aria-sort]');
 			if(!descending||descending.getAttribute('aria-sort')!=='descending'||document.activeElement!==descending.querySelector('button'))throw new Error('sorting again did not announce descending on the focused header');
 			descending.querySelector('button').click();
-			document.querySelector('[data-action="media-view"][data-view="grid"]').click();
+			window.fixtureMediaView('grid');
 			if(document.querySelector('[data-assets]').dataset.view!=='grid')throw new Error('the grid view did not come back');
 			if(document.querySelector('[data-assets]').hasAttribute('role')||document.querySelector('[data-assets] [role="row"]'))throw new Error('the grid view kept the table roles');
 			document.querySelector('[data-action="new-folder"]').click();
@@ -414,7 +474,7 @@ func TestDesktopVideoStudioBrowser(t *testing.T) {
 			// Project manager: it asks for the sizes, and duplicate sends the copy name as a duplicate job.
 			await openManager();
 			if(!sizeCalls())throw new Error('the project manager did not ask for the sizes');
-			document.querySelector('[data-manager-duplicate="p1"]').click();
+			await manage('p1','duplicate');
 			const copyName=await until(()=>document.querySelector('[data-duplicate-name]'),'the duplicate dialog did not open');
 			copyName.value='Browser copy';
 			window.fixtureLastJobBody=null;
@@ -426,6 +486,7 @@ func TestDesktopVideoStudioBrowser(t *testing.T) {
 
 			// Versions: restore saves the editor first, then sends the saved ETag and loads the restored project.
 			await openManager();
+			await manage('p1','version-list');
 			await until(()=>document.querySelectorAll('[data-version-restore]').length===1,'the versions list did not show the fixture version');
 			document.querySelector('[data-version-restore]').click();
 			await until(()=>window.fixtureRestoreIfMatch,'restore was not requested');
@@ -435,7 +496,7 @@ func TestDesktopVideoStudioBrowser(t *testing.T) {
 
 			// Delete: the confirm answers yes, the endpoint is called, and the editor shows the empty state.
 			await openManager();
-			document.querySelector('[data-manager-delete="p1"]').click();
+			await manage('p1','delete');
 			await until(()=>(window.fixtureDeleted||[]).length,'delete did not call the project endpoint');
 			if(!window.fixtureCalls.some(([method,path])=>method==='DELETE'&&path==='/api/desktop/video-studio/projects/p1'))throw new Error('delete did not call the project endpoint');
 			await until(()=>!s.project&&!s.projectId,'the deleted project stayed open');

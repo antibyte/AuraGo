@@ -239,7 +239,7 @@
             q('summary').textContent = text('pages')+' ('+files.length+')'+(warnings.length ? ' · '+label('checks')+' ('+warnings.length+')' : '');
             // Same short instructions as the checks panel of the sidebar.
             const finding = ({key, detail}) => {
-                if (key === 'href') return label(detail === 'mailto:studio@example.org' ? 'check_hrefExample' : 'check_href');
+                if (key === 'href') return label(window.HomepageStudioWorkspace.isExampleContact(detail) ? 'check_hrefExample' : 'check_href');
                 if (key === 'alt') return label(detail === 'icon' ? 'check_altIcon' : 'check_alt');
                 return label(['title','description','anchor'].includes(key) ? 'check_'+key : key);
             };

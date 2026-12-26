@@ -73,7 +73,7 @@ func TestFreeGameMakerModelImageDelivery(t *testing.T) {
 				if mode != "native" && imageCount > 0 {
 					t.Error("text-only coding route received pixels")
 				}
-				if len(request.Tools) != 4 {
+				if len(request.Tools) != 5 {
 					t.Errorf("tool count=%d", len(request.Tools))
 				}
 				for _, tool := range request.Tools {

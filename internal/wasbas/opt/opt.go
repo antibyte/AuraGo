@@ -23,7 +23,7 @@ type passCtx struct {
 	ctx          context.Context
 	m            *ir.Module
 	o            Options
-	eff          *analysis.Effects       // nil until effects() is called; reset before every pass run
+	eff          *analysis.Effects // nil until effects() is called; reset before every pass run
 	ab           *analysis.ArrayBoundsInfo
 	inlineGrowth map[*ir.Func]int        // shared by both inlining rounds of a profiled build
 	exactI32     map[*ir.Value]*ir.Value // i32 to Single conversions proven lossless by range
@@ -153,6 +153,13 @@ type pass struct {
 	effects bool                               // reads Effects answers: also depends on the effects version
 	run     func(pc *passCtx, f *ir.Func) bool // per function with blocks, in m.Funcs order
 	module  func(pc *passCtx) bool             // whole-module pass (inline); run is nil then
+
+	// parallel: run may be called for several functions at once. It changes only its function,
+	// reads no other function body and writes nothing shared (module tables, pc).
+	parallel bool
+	// scan replaces run for a pass with shared results: it follows the rules of parallel, and
+	// the commit it returns does the shared writes, one function at a time in m.Funcs order.
+	scan func(pc *passCtx, f *ir.Func) func() bool
 }
 
 // maxRounds bounds a fixpoint loop; programs usually reach the fixed point in two rounds.
@@ -202,20 +209,20 @@ func pipeline(ctx context.Context, m *ir.Module, o Options) (int, error) {
 		{name: "promote", on: o.Promote, run: promote, effects: true},
 	}
 	fix := []pass{
-		{name: "sccp", on: o.SCCP, run: sccp},
-		{name: "constfold", on: o.ConstFold, run: func(_ *passCtx, f *ir.Func) bool { return constFold(f) }},
-		{name: "copyprop", on: o.CopyProp, run: func(_ *passCtx, f *ir.Func) bool { return copyProp(f) }},
-		{name: "sra", on: o.SRA, run: sra},
-		{name: "gvn", on: o.GVN, run: gvn, effects: true},
-		{name: "licm", on: o.LICM, run: licm, effects: true},
-		{name: "range", on: o.Range, run: rangeChecks, effects: true},
-		{name: "dce", on: o.DCE, run: func(_ *passCtx, f *ir.Func) bool { return dce(f) }},
-		{name: "simplifycfg", on: o.SimplifyCFG, run: func(_ *passCtx, f *ir.Func) bool { return simplifyCFG(f) }},
+		{name: "sccp", on: o.SCCP, run: sccp, parallel: true},
+		{name: "constfold", on: o.ConstFold, run: func(_ *passCtx, f *ir.Func) bool { return constFold(f) }, parallel: true},
+		{name: "copyprop", on: o.CopyProp, run: func(_ *passCtx, f *ir.Func) bool { return copyProp(f) }, parallel: true},
+		{name: "sra", on: o.SRA, run: sra, parallel: true},
+		{name: "gvn", on: o.GVN, run: gvn, effects: true, parallel: true},
+		{name: "licm", on: o.LICM, run: licm, effects: true, parallel: true},
+		{name: "range", on: o.Range, run: rangeChecks, scan: rangeAnalyze, effects: true},
+		{name: "dce", on: o.DCE, run: func(_ *passCtx, f *ir.Func) bool { return dce(f) }, parallel: true},
+		{name: "simplifycfg", on: o.SimplifyCFG, run: func(_ *passCtx, f *ir.Func) bool { return simplifyCFG(f) }, parallel: true},
 	}
 	late := []pass{
 		{name: "inline", on: pc.inlineGrowth != nil, module: specializeHotCalls},
 		{name: "strbuild", on: o.StrBuild, run: strBuild},
-		{name: "unroll", on: o.Unroll, run: unroll},
+		{name: "unroll", on: o.Unroll, run: unroll, parallel: true},
 	}
 	if _, err := runOnce(pc, early); err != nil {
 		return 0, err
@@ -291,9 +298,12 @@ func runStep(pc *passCtx, p pass, always bool) (bool, error) {
 
 // runPass runs p once over the module.
 //
-// A per-function pass sees the functions that have blocks, in m.Funcs order, and ctx is checked
-// before each of them. A module pass is called once, and ctx is checked after it. Effects are
-// recomputed for every run. A panic becomes "<pass>: internal error: <panic>".
+// A per-function pass sees the functions that have blocks, and ctx is checked before each of
+// them. A parallel pass, or one with scan, may run them concurrently (ir.ForEachFunc); the
+// result is that of m.Funcs order, because shared state is only updated here afterwards, in
+// that order. Every other pass runs in m.Funcs order. A module pass is called once, and ctx is
+// checked after it. Effects are recomputed for every run. A panic becomes
+// "<pass>: internal error: <panic>"; of several the one of the first function wins.
 func runPass(pc *passCtx, p pass) (changed bool, err error) {
 	defer func() {
 		if r := recover(); r != nil {
@@ -311,25 +321,60 @@ func runPass(pc *passCtx, p pass) (changed bool, err error) {
 		}
 		return changed, pc.ctx.Err()
 	}
+	var todo []*ir.Func
+	var effVer, abVer uint64
 	for _, f := range pc.m.Funcs {
 		if cerr := pc.ctx.Err(); cerr != nil {
-			return changed, cerr
+			return false, cerr
 		}
 		if len(f.Blocks) == 0 {
 			continue
 		}
-		var effVer, abVer uint64
 		if p.effects {
+			// Both snapshots exist before any function runs and stay read-only until the
+			// next pass run, so concurrent calls may share them.
 			pc.effects()
 			effVer = pc.effVer
 			pc.arrayBounds()
 			abVer = pc.abVer
 		}
-		key := cleanKey{p.name, f}
-		if st, ok := pc.clean[key]; ok && st.ver == pc.version(f) && (!p.effects || (st.effVer == effVer && st.abVer == abVer)) {
+		if st, ok := pc.clean[cleanKey{p.name, f}]; ok && st.ver == pc.version(f) && (!p.effects || (st.effVer == effVer && st.abVer == abVer)) {
 			continue
 		}
-		if p.run(pc, f) {
+		todo = append(todo, f)
+	}
+	did := make([]bool, len(todo))
+	var commits []func() bool
+	// The range walk writes pc.exactI32 in a profiled build.
+	scan := p.scan != nil && pc.exactI32 == nil
+	if scan {
+		commits = make([]func() bool, len(todo))
+	}
+	call := func(_, i int) {
+		switch {
+		case pc.ctx.Err() != nil:
+		case scan:
+			commits[i] = p.scan(pc, todo[i])
+		default:
+			did[i] = p.run(pc, todo[i])
+		}
+	}
+	if scan || p.parallel {
+		ir.ForEachFunc(todo, call)
+	} else {
+		for i := range todo {
+			call(0, i)
+		}
+	}
+	if cerr := pc.ctx.Err(); cerr != nil {
+		return false, cerr
+	}
+	for i, f := range todo {
+		if scan && commits[i] != nil {
+			did[i] = commits[i]()
+		}
+		key := cleanKey{p.name, f}
+		if did[i] {
 			changed = true
 			pc.ver[f]++
 			pc.modVer++

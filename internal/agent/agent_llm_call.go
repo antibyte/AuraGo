@@ -166,11 +166,20 @@ func streamedToolCallTextPrefixes() []string {
 }
 
 func shouldSuppressStreamedToolCallText(content string) (int, bool) {
-	combined := strings.ToLower(content)
-	for _, prefix := range streamedToolCallTextPrefixes() {
-		if idx := strings.Index(combined, prefix); idx != -1 {
-			return idx, true
+	// Search in input order and use offsets in the original UTF-8 string.
+	// Lowercasing the entire string can change the byte length of earlier runes.
+	for start := 0; start < len(content); {
+		i := strings.IndexAny(content[start:], "<[mM")
+		if i < 0 {
+			break
 		}
+		start += i
+		for _, prefix := range streamedToolCallTextPrefixes() {
+			if len(content)-start >= len(prefix) && strings.EqualFold(content[start:start+len(prefix)], prefix) {
+				return start, true
+			}
+		}
+		start++
 	}
 	return -1, false
 }
@@ -218,22 +227,14 @@ func handleStreamingResponse(
 	defer streamCancel()
 	defer stm.Close()
 
-	var assembledResponse strings.Builder
+	var textFilter streamTextFilter
+	assembledResponse := &textFilter.raw
 	legacyFunctionCallSeen := false
 	var assembledReasoning strings.Builder
 	var lastFinishReason string
 	var responseModel string
 	tcAssembler := NewStreamToolCallAssembler()
 
-	const doneTagStr = "<done/>"
-	// holdLen must cover the longest tag prefix so that it is never split across
-	// the send/hold boundary.  With holdLen == P the entire P-byte prefix stays
-	// in the hold buffer until the next chunk arrives, guaranteeing detection.
-	const doneTagHoldLen = len("minimax:tool_call") // 17 bytes (>= all other prefixes)
-	const doneTagStreamBufMaxLen = 8192             // max buffer to prevent unbounded growth
-	const toolCallJSONHoldMaxLen = 512              // enough to classify common JSON tool-call wrappers
-	doneTagStreamBuf := ""
-	xmlToolCallSuppressed := false // once true, suppress all remaining stream chunks
 	type recvResult struct {
 		chunk openai.ChatCompletionStreamResponse
 		err   error
@@ -390,42 +391,8 @@ func handleStreamingResponse(
 				broker.Send("model_progress", "receiving")
 			}
 			if delta.Content != "" {
-				assembledResponse.WriteString(delta.Content)
-				suppressToolCallJSON := shouldSuppressStreamedToolCallJSON(delta.Content)
-				if suppressToolCallJSON {
-					xmlToolCallSuppressed = true
-					doneTagStreamBuf = ""
-				}
-				if !suppressToolCallJSON && !xmlToolCallSuppressed {
-					if len(doneTagStreamBuf)+len(delta.Content) > doneTagStreamBufMaxLen {
-						doneTagStreamBuf = utf8SafeSuffix(doneTagStreamBuf, doneTagHoldLen)
-					}
-					doneTagStreamBuf += delta.Content
-					if shouldSuppressStreamedToolCallJSON(doneTagStreamBuf) {
-						xmlToolCallSuppressed = true
-						doneTagStreamBuf = ""
-						continue
-					}
-					if shouldHoldPotentialStreamedToolCallJSON(doneTagStreamBuf) && len(doneTagStreamBuf) < toolCallJSONHoldMaxLen {
-						continue
-					}
-					var toSend string
-					if len(doneTagStreamBuf) > doneTagHoldLen {
-						toSend, doneTagStreamBuf = utf8SafePrefixSplit(doneTagStreamBuf, len(doneTagStreamBuf)-doneTagHoldLen)
-					}
-					toSend = strings.ReplaceAll(toSend, doneTagStr, "")
-					// Check combined toSend+holdBuffer for prefixes so that a prefix
-					// straddling the send/hold boundary is still detected and suppressed.
-					if idx, ok := shouldSuppressStreamedToolCallText(toSend + doneTagStreamBuf); ok {
-						if idx < len(toSend) {
-							toSend = toSend[:idx]
-						}
-						xmlToolCallSuppressed = true
-						doneTagStreamBuf = ""
-					}
-					if toSend != "" {
-						broker.SendLLMStreamDelta(toSend, "", "", chunk.Choices[0].Index, "")
-					}
+				if text := textFilter.push(delta.Content); text != "" {
+					broker.SendLLMStreamDelta(text, "", "", chunk.Choices[0].Index, "")
 				}
 			}
 			for _, tc := range delta.ToolCalls {
@@ -452,17 +419,10 @@ func handleStreamingResponse(
 	if strict {
 		currentLogger.Info("[Stream] Completion summary", "finish_reason", lastFinishReason, "text_bytes", assembledResponse.Len(), "reasoning_bytes", assembledReasoning.Len(), "tool_calls", len(tcAssembler.Assemble()), "interrupted", midStreamError != nil)
 	}
-	if midStreamError == nil && doneTagStreamBuf != "" && !xmlToolCallSuppressed {
-		remaining := strings.ReplaceAll(doneTagStreamBuf, doneTagStr, "")
-		if idx, ok := shouldSuppressStreamedToolCallText(remaining); ok {
-			remaining = remaining[:idx]
-		}
-		if remaining != "" {
+	if midStreamError == nil {
+		if remaining := textFilter.finish(); remaining != "" {
 			broker.SendLLMStreamDelta(remaining, "", "", 0, "")
 		}
-		doneTagStreamBuf = ""
-	}
-	if midStreamError == nil {
 		broker.SendLLMStreamDone(lastFinishReason)
 	}
 	content := assembledResponse.String()

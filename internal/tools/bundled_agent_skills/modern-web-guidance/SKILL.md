@@ -7,8 +7,8 @@ metadata:
   author: GoogleChrome and contributors; AuraGo adapter
   source: https://github.com/GoogleChrome/modern-web-guidance-src
   distribution: https://github.com/GoogleChrome/modern-web-guidance
-  revision: 4dd968349e54ca45a05dd5c818fb035c9054b022
-  version: "1.0.0"
+  revision: f86bda736bdb4cf7391e097b74adb0c2c8b700d0
+  version: "1.0.5"
 ---
 
 # Modern Web Guidance

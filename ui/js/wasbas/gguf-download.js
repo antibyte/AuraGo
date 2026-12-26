@@ -1,8 +1,8 @@
 // Dedicated worker. No URL, headers, credentials or model bytes are supplied by BASIC.
 // It keeps nothing: the page stores the verified model. The page either asks for a download or hands over its
 // saved copy (a Blob) to be checked again.
-import { sha256 } from '@noble/hashes/sha256';
-import { bytesToHex } from '@noble/hashes/utils';
+import { sha256 } from '@noble/hashes/sha2.js';
+import { bytesToHex } from '@noble/hashes/utils.js';
 import { size, digest, blockSize, blocks } from './gguf-blocks.json';
 
 const url = 'https://huggingface.co/LiquidAI/LFM3-1.7B-GGUF/resolve/cd0c74c575b5c416f3011b5b4c298077f26ca8c2/LFM3-1.7B-Q4_K_M.gguf';

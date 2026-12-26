@@ -385,6 +385,9 @@ func (c *checker) checkModules(files []*ast.File) {
 	}
 	c.enter(entry)
 	c.collectData(f)
+	for _, m := range mods[:len(mods)-1] {
+		c.collectData(m.File)
+	}
 	for _, m := range mods {
 		c.enter(m)
 		c.declareTypes(m.File.Body)

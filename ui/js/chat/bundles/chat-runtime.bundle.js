@@ -1070,21 +1070,43 @@
     const EFFECTS = {
         'retro-crt': {
             scripts: [
-                '/js/crt-persistence-shader.js',
-                '/js/crt-shader.js'
+                '/js/chat/rail-interface.js',
+                '/js/chat/crt-interface.js',
+                '/js/chat/crt-panel.js',
+                '/js/chat/crt-tube.js',
+                '/js/chat/crt-scene.js'
             ]
         },
         '8bit': {
-            scripts: ['/js/chat/8bit-pixelate.js']
+            scripts: [
+                '/js/chat/rail-interface.js',
+                '/js/chat/8bit-interface.js',
+                '/js/chat/8bit-hud.js',
+                '/js/chat/8bit-world.js',
+                '/js/chat/8bit-scene.js'
+            ]
         },
         'cyberwar': {
             scripts: [
-                '/js/chat/cyberwar-shader.js',
-                '/js/chat/cyberwar-hud.js'
+                '/js/chat/rail-interface.js',
+                '/js/chat/cyberwar-interface.js',
+                '/js/chat/cyberwar-instruments.js',
+                '/js/chat/cyberwar-map.js',
+                '/js/chat/cyberwar-scene.js'
             ]
         },
         'lollipop': {
-            scripts: ['/js/chat/lollipop-petals.js']
+            scripts: [
+                '/js/chat/rail-interface.js',
+                '/js/chat/lollipop-interface.js',
+                '/js/vendor/three.min.js',
+                '/js/vendor/GLTFLoader.min.js',
+                '/js/vendor/DRACOLoader.min.js',
+                '/js/chat/galaxy-post.js',
+                '/js/chat/lollipop-world.js',
+                '/js/chat/lollipop-folk.js',
+                '/js/chat/lollipop-scene.js'
+            ]
         },
         'dark-sun': {
             scripts: ['/js/chat/dark-sun-shader.js']
@@ -1093,10 +1115,16 @@
             scripts: ['/js/chat/ocean-aquarium.js']
         },
         'sandstorm': {
-            scripts: ['/js/chat/sandstorm-particles.js']
+            scripts: [
+                '/js/chat/rail-interface.js',
+                '/js/chat/sandstorm-interface.js',
+                '/js/chat/sandstorm-world.js',
+                '/js/chat/sandstorm-scene.js'
+            ]
         },
         'galaxy': {
             scripts: [
+                '/js/chat/rail-interface.js',
                 '/js/chat/galaxy-interface.js',
                 '/js/vendor/three.min.js',
                 '/js/vendor/GLTFLoader.min.js',
@@ -3600,9 +3628,7 @@ if (typeof module !== 'undefined' && module.exports) {
             const baseConfig = {
                 startOnLoad: false,
                 securityLevel: 'strict',
-                fontFamily: theme === '8bit'
-                    ? '"Press Start 2P", ui-monospace, SFMono-Regular, Consolas, monospace'
-                    : theme === 'cyberwar' || theme === 'dark-sun' || theme === 'black-matrix'
+                fontFamily: theme === 'cyberwar' || theme === 'dark-sun' || theme === 'black-matrix'
                     ? '"Oxanium", "Inter", system-ui, sans-serif'
                     : theme === 'papyrus'
                         ? '"Darker Grotesque", "Inter", system-ui, sans-serif'
@@ -3659,33 +3685,33 @@ if (typeof module !== 'undefined' && module.exports) {
                     ...baseConfig,
                     theme: 'base',
                     themeVariables: {
-                        background: '#fff8fd',
-                        primaryColor: '#ffe0f2',
-                        primaryTextColor: '#56384d',
-                        primaryBorderColor: '#f39cca',
-                        lineColor: '#ba81b2',
-                        secondaryColor: '#efe7ff',
-                        tertiaryColor: '#e3fff2',
-                        mainBkg: '#fff3fb',
-                        secondBkg: '#f5eeff',
-                        tertiaryBkg: '#effff6',
-                        clusterBkg: '#fff7dc',
-                        clusterBorder: '#f0b56c',
-                        edgeLabelBackground: '#fff9fd',
-                        nodeTextColor: '#56384d',
-                        textColor: '#5b4860',
-                        actorBkg: '#ffe6f4',
-                        actorBorder: '#e39bd2',
-                        actorTextColor: '#56384d',
-                        signalColor: '#ba81b2',
-                        signalTextColor: '#56384d',
-                        labelBoxBkgColor: '#fff0f9',
-                        labelBoxBorderColor: '#f39cca',
-                        noteBkgColor: '#fff8cf',
-                        noteBorderColor: '#ebb46b',
-                        noteTextColor: '#6a4f35',
-                        activationBorderColor: '#d392c8',
-                        activationBkgColor: '#fff0fb'
+                        background: '#fffaf7',
+                        primaryColor: '#ffdfe6',
+                        primaryTextColor: '#4a2338',
+                        primaryBorderColor: '#e58aa8',
+                        lineColor: '#ae1a55',
+                        secondaryColor: '#ffead2',
+                        tertiaryColor: '#dcf3ec',
+                        mainBkg: '#fff4f1',
+                        secondBkg: '#fff0e2',
+                        tertiaryBkg: '#e8f7f2',
+                        clusterBkg: '#fff3e4',
+                        clusterBorder: '#e0a36a',
+                        edgeLabelBackground: '#fffaf7',
+                        nodeTextColor: '#4a2338',
+                        textColor: '#74495f',
+                        actorBkg: '#ffe4ea',
+                        actorBorder: '#d97a9c',
+                        actorTextColor: '#4a2338',
+                        signalColor: '#ae1a55',
+                        signalTextColor: '#4a2338',
+                        labelBoxBkgColor: '#fff0f3',
+                        labelBoxBorderColor: '#e58aa8',
+                        noteBkgColor: '#fff0d8',
+                        noteBorderColor: '#d9a05b',
+                        noteTextColor: '#6a4326',
+                        activationBorderColor: '#c9628a',
+                        activationBkgColor: '#ffeef2'
                     }
                 });
                 return;
@@ -3770,33 +3796,33 @@ if (typeof module !== 'undefined' && module.exports) {
                     ...baseConfig,
                     theme: 'base',
                     themeVariables: {
-                        background: '#1d140d',
-                        primaryColor: '#4a3421',
-                        primaryTextColor: '#f0dfc4',
-                        primaryBorderColor: '#d4aa72',
-                        lineColor: '#ddb77f',
-                        secondaryColor: '#372618',
-                        tertiaryColor: '#251912',
-                        mainBkg: '#342315',
-                        secondBkg: '#513823',
-                        tertiaryBkg: '#221710',
-                        clusterBkg: '#2b1d13',
-                        clusterBorder: '#d7af79',
-                        edgeLabelBackground: '#2b1d13',
-                        nodeTextColor: '#f0dfc4',
-                        textColor: '#dcc6a5',
-                        actorBkg: '#4a3421',
-                        actorBorder: '#d8b27c',
-                        actorTextColor: '#fff1dc',
-                        signalColor: '#ddb77f',
-                        signalTextColor: '#fff1dc',
-                        labelBoxBkgColor: '#46301f',
-                        labelBoxBorderColor: '#c79358',
-                        noteBkgColor: '#5c4028',
-                        noteBorderColor: '#e0bf8f',
-                        noteTextColor: '#fff0d8',
-                        activationBorderColor: '#d5ac74',
-                        activationBkgColor: '#422d1c'
+                        background: '#1d0a0c',
+                        primaryColor: '#5a241c',
+                        primaryTextColor: '#ffefd9',
+                        primaryBorderColor: '#ecb862',
+                        lineColor: '#f3bd5e',
+                        secondaryColor: '#7e3016',
+                        tertiaryColor: '#35161a',
+                        mainBkg: '#4a1e1b',
+                        secondBkg: '#6b2f22',
+                        tertiaryBkg: '#2f1213',
+                        clusterBkg: '#35161a',
+                        clusterBorder: '#c98f45',
+                        edgeLabelBackground: '#35161a',
+                        nodeTextColor: '#ffefd9',
+                        textColor: '#f0d3b4',
+                        actorBkg: '#5a241c',
+                        actorBorder: '#ecb862',
+                        actorTextColor: '#fff4e2',
+                        signalColor: '#f3bd5e',
+                        signalTextColor: '#fff4e2',
+                        labelBoxBkgColor: '#4a1e1b',
+                        labelBoxBorderColor: '#c98f45',
+                        noteBkgColor: '#2f4a45',
+                        noteBorderColor: '#62b7a8',
+                        noteTextColor: '#e6fff8',
+                        activationBorderColor: '#ecb862',
+                        activationBkgColor: '#7e3016'
                     }
                 });
                 return;
@@ -3807,33 +3833,33 @@ if (typeof module !== 'undefined' && module.exports) {
                     ...baseConfig,
                     theme: 'base',
                     themeVariables: {
-                        background: '#071128',
-                        primaryColor: '#122955',
-                        primaryTextColor: '#eef7ff',
-                        primaryBorderColor: '#54f7ff',
-                        lineColor: '#54f7ff',
-                        secondaryColor: '#1d1443',
-                        tertiaryColor: '#160f34',
-                        mainBkg: '#0a1535',
-                        secondBkg: '#121f47',
-                        tertiaryBkg: '#091126',
-                        clusterBkg: '#091126',
-                        clusterBorder: '#68f1ff',
-                        edgeLabelBackground: '#091126',
-                        nodeTextColor: '#eef7ff',
-                        textColor: '#d7e6ff',
-                        actorBkg: '#101d42',
-                        actorBorder: '#8b7dff',
-                        actorTextColor: '#eef7ff',
-                        signalColor: '#54f7ff',
-                        signalTextColor: '#eef7ff',
-                        labelBoxBkgColor: '#111d44',
-                        labelBoxBorderColor: '#68f1ff',
-                        noteBkgColor: '#261348',
-                        noteBorderColor: '#ff47c8',
-                        noteTextColor: '#f8dcff',
-                        activationBorderColor: '#54f7ff',
-                        activationBkgColor: '#0f2550'
+                        background: '#031012',
+                        primaryColor: '#0b2a2e',
+                        primaryTextColor: '#e6fbfc',
+                        primaryBorderColor: '#7fe9f2',
+                        lineColor: '#7fe9f2',
+                        secondaryColor: '#0a2420',
+                        tertiaryColor: '#08201c',
+                        mainBkg: '#061a1d',
+                        secondBkg: '#0a2529',
+                        tertiaryBkg: '#041416',
+                        clusterBkg: '#041416',
+                        clusterBorder: '#7fe9f2',
+                        edgeLabelBackground: '#041416',
+                        nodeTextColor: '#e6fbfc',
+                        textColor: '#cfeef0',
+                        actorBkg: '#0a2529',
+                        actorBorder: '#43f592',
+                        actorTextColor: '#e6fbfc',
+                        signalColor: '#7fe9f2',
+                        signalTextColor: '#e6fbfc',
+                        labelBoxBkgColor: '#0a2529',
+                        labelBoxBorderColor: '#7fe9f2',
+                        noteBkgColor: '#2a2008',
+                        noteBorderColor: '#ffb63d',
+                        noteTextColor: '#fff0d2',
+                        activationBorderColor: '#7fe9f2',
+                        activationBkgColor: '#0b2f33'
                     }
                 });
                 return;
@@ -5043,7 +5069,8 @@ userInput.addEventListener('keydown', (e) => {
 });
 
 function updateChatInputPlaceholder() {
-    if (!userInput) return;
+    // A theme with the rail chrome brings its own hint (rail-interface.js).
+    if (!userInput || userInput.dataset.themePlaceholder) return;
     const isMobile = window.matchMedia && window.matchMedia('(max-width: 639px)').matches;
     userInput.placeholder = isMobile ? t('chat.input_placeholder_mobile') : t('chat.input_placeholder');
 }
@@ -5160,9 +5187,10 @@ function chatSetHidden(el, hidden) {
 }
 
 /* ── Desktop detection for inline footer buttons ── */
+/* The themes with the shared rail chrome keep the tools in a popover (rail-interface.js). */
 const _desktopMQ = window.matchMedia('(min-width: 768px)');
 function isDesktopView() {
-    return _desktopMQ.matches && document.documentElement.dataset.theme !== 'galaxy';
+    return _desktopMQ.matches && !['galaxy', 'lollipop', 'cyberwar', 'retro-crt', '8bit', 'sandstorm'].includes(document.documentElement.dataset.theme);
 }
 
 function closeComposerPanel() {
@@ -6133,7 +6161,7 @@ const lightboxImg = document.getElementById('img-lightbox-img');
 const lightboxClose = document.getElementById('img-lightbox-close');
 
 chatContent.addEventListener('click', (e) => {
-    if (e.target.tagName === 'IMG' && e.target.closest('.bubble')) {
+    if (e.target.tagName === 'IMG' && e.target.closest('.bubble') && !e.target.closest('a, button, .chat-ui-icon')) {
         if (lightboxImg) lightboxImg.src = e.target.src;
         if (lightbox) lightbox.classList.add('open');
     }
@@ -6775,12 +6803,20 @@ document.addEventListener('DOMContentLoaded', async () => {
     const packs = {
         ocean: '/img/soundscapes/ocean/manifest.json',
         threedee: '/img/soundscapes/threedee/manifest.json',
-        galaxy: '/img/soundscapes/galaxy/manifest.json'
+        galaxy: '/img/soundscapes/galaxy/manifest.json',
+        lollipop: '/img/soundscapes/lollipop/manifest.json',
+        cyberwar: '/img/soundscapes/cyberwar/manifest.json',
+        'retro-crt': '/img/soundscapes/retro-crt/manifest.json',
+        '8bit': '/img/soundscapes/8bit/manifest.json',
+        sandstorm: '/img/soundscapes/sandstorm/manifest.json'
     };
     const STORAGE_KEY = 'aurago-soundscape';
     const DEFAULTS = { on: false, master: 0.6, atmosphere: 1, music: 0.7, effects: 0.8 };
     const SLIDERS = ['master', 'atmosphere', 'music', 'effects'];
-    const SOUNDS = ['whale', 'dolphin', 'bubbles', 'school', 'swim', 'duel', 'probe', 'flare', 'wave', 'star', 'hull', 'signal'];
+    const SOUNDS = ['whale', 'dolphin', 'bubbles', 'school', 'swim', 'duel', 'probe', 'flare', 'wave', 'star', 'hull', 'signal',
+        'whistle', 'train', 'arrive', 'sprinkles', 'plop', 'giggle', 'boing', 'yawn', 'uplink', 'link', 'impact', 'scan', 'radar', 'radio', 'relay',
+        'beam', 'model', 'sparks', 'static', 'degauss', 'saucer', 'disk', 'knob', 'tube', 'modem',
+        'thunder', 'bells', 'falcon', 'creak', 'lantern', 'flap'];
 
     const byId = id => document.getElementById(id);
     const root = byId('chat-soundscape');
@@ -8840,7 +8876,7 @@ function docFormatIcon(fmt) {
         cancel.type = 'button';
         cancel.setAttribute('data-question-cancel', '');
         cancel.className = 'question-modal-option';
-        cancel.textContent = tr('common.cancel', 'Cancel');
+        cancel.textContent = tr('common.btn_cancel', 'Cancel');
         panel.append(error, cancel);
         overlay.appendChild(panel);
         document.body.appendChild(overlay);

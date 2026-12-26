@@ -228,6 +228,7 @@ func decodeProjectAssets(p Project, data map[string][]byte) ([]genImage, map[str
 			return nil, nil, NewError(CodeBadRequest, fmt.Sprintf("asset %s is %dx%d but the layout says %dx%d", a.ID, b.Dx(), b.Dy(), a.W, a.H),
 				map[string]any{"asset": a.ID})
 		}
+		img = alignedIconFrame(a, img)
 		alpha := imageHasAlpha(img)
 		images = append(images, genImage{asset: a, img: img, alpha: alpha})
 		sizes[a.ID] = assetDataSize(a, alpha)

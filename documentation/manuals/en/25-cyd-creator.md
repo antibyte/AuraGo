@@ -79,7 +79,8 @@ Technical details for administrators (configuration, Docker, OTA protocol, error
 5. **Build** compiles the app. Progress shows in the **Build log** tab of the dock at the bottom, errors and warnings
    under **Problems**. The dock starts collapsed in Design mode and in narrow windows; drag its handle or use its
    toggle to open it. Clicking a problem shows the widget in the designer or opens the file at that line.
-6. Plug in the board and click **Flash**. In the dialog, check the **Build** (the newest successful one is selected)
+6. Plug in the board and click **Flash**. The dialog lists successful builds for the current board profile.
+   Check the **Build** (the newest matching one is selected)
    and the install mode (see below), then click **Connect and flash** and pick the port in the browser dialog. If the
    board does not respond, hold the BOOT button while it connects. The dialog marks each step as it runs: Prepare,
    Connect, Write, Verify and Restart. Afterwards the serial monitor opens by itself (switch that off
@@ -135,8 +136,9 @@ checks in with AuraGo regularly (every minute by default).
 **Devices** in the toolbar lists the project's boards with their state (*Online*, *Offline*, *Waiting for first
 contact*), running build, last contact, IP address and Wi-Fi signal:
 
-- **Update to** picks a successful build. The device fetches it at its next check-in, shows a progress bar and
-  restarts.
+- **Update to** lists successful builds for this board profile with the AuraGo link enabled. If a build is
+  missing, turn on the link and rebuild the app. The device fetches your selection at its next check-in,
+  shows a progress bar and restarts.
 - If a build installed over Wi-Fi crashes three times in a row before it has checked in as stable, the device
   returns to the previous build on its own. Choosing the same build again then has no effect until the board
   restarts: make a new build or switch the board off and on to retry.
@@ -172,8 +174,8 @@ HTTP configuration ignore updates but continue reporting status over an unencryp
 ## Icon Library
 
 Select an image or button and open **Icon library** in its inspector. Choose
-from 110 motifs in four styles, each in colour or monochrome and still or
-animated form: 1,760 variants. Search by name, filter by category and select
+from 160 motifs in four styles, each in colour or monochrome and still or
+animated form, for 2,560 variants. Search by name, filter by category and select
 24, 32, 48 or 64 pixels as the source resolution. Resize image widgets using
 the canvas handles or inspector width/height; the image keeps its proportions.
 Choosing another icon or resolution preserves the widget frame. Button icons
@@ -182,9 +184,12 @@ display helps you choose. Monochrome icons inherit the device theme text
 colour; an explicit icon colour can be set in the inspector.
 
 The library includes household appliances, energy and nature, network devices,
-everyday objects and animals/characters. Thirty-two motifs have six-frame
-animations, including the gopher, coffee machine, robot and rocket. Other motifs
-offer simple motion effects; every animation also has a still-image option.
+travel, everyday objects and animals. The 52 six-frame animations include
+the coffee machine, equalizer, butterfly and lighthouse. Filter by **Frame
+sequences** under **Category** and choose **Animated** to preview them. Other motifs offer
+simple motion effects. Every animation also has a still-image option.
+To update older animations on a device, rebuild and install the firmware.
+You can keep the icons already in the project.
 
 Only selected variants enter the project. Reused images and frames count once
 against image memory. If an import exceeds the budget, choose a smaller size
@@ -203,9 +208,10 @@ before you export. Wi-Fi settings and device keys are never in an export. Your c
 **check `src/app` for keys or passwords before you share the archive.** An export may unpack to at most 128 MiB; at
 most two exports run at the same time.
 
-**Import ZIP** on the start screen opens a CYD Creator export as a new project; an existing project is never
-overwritten. The archive may be at most 20 MiB with at most 500 entries, and the files it keeps may unpack to at
-most 20 MiB. Generated files, fonts and the README in the archive are ignored and generated again. CYD Creator
+**Import ZIP** on the start screen opens an export as a new project and keeps existing projects intact.
+The archive and the unpacked files it keeps each have a 20 MiB limit. The ZIP can contain up to 4,096
+image files listed in the layout plus 500 other entries.
+Generated files, fonts and the README in the archive are ignored and generated again. CYD Creator
 refuses an archive when
 
 - it is no ZIP, or `cyd.project.json` is missing or damaged,
@@ -236,7 +242,7 @@ refuses an archive when
   *generated* is in the generated code: a problem of CYD Creator, not of your code. By default CYD Creator keeps the
   last five builds per project, plus always the newest successful one and every build a device runs or is due to
   get.
-- **Themes.** Clear, Night, Terminal, Sandstorm, Dark Sun, Synthwave and High contrast. Each widget can also be
+- **Themes.** Clear, Night, Terminal, Sandstorm, Dark Sun, Synthwave, High contrast, Sea Glass and Aurora. Each widget can also be
   recoloured individually in its properties.
 - **Languages.** The CYD Creator interface comes in AuraGo's 16 languages. The device itself speaks Czech, Danish,
   Dutch, English, French, German, Italian, Norwegian, Polish, Portuguese, Spanish and Swedish.

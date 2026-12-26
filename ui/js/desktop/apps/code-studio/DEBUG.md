@@ -23,7 +23,10 @@ Each head comment names what the part offers to others. Models have no DOM and a
 - `debug-view.js` with `debug-variables*.js`, `debug-watch.js`, `debug-stack*.js`, `debug-card.js` - The view on the left. The card is
   what stands there without values: what can be debugged, that it runs, how it ended and what helps next.
 - `debug-line.js`, `debug-exception.js`, `debug-names-model.js`, `debug-inline*.js`, `debug-hover.js`, `debug-bar.js`, `debug-source.js` - In the editor.
-- `debug-console*.js`, `debug-ansi.js`, `debug-explain.js` - The console, and what Aura gets to see of a stop.
+- `debug-console.js` - Pages, output and what Code Studio itself says there. `debug-console-model.js`, `debug-ansi.js` (both pure) -
+  the lines and their colours. `debug-console-lines.js` draws them, `debug-console-input.js` is the field below them.
+- `debug-explain.js`, `debug-explain-model.js` (pure) - What Aura gets to see of a stop. `debug-ports.js` - The ports of a debugged
+  program, and their pages while it stands still; see "Ports and their pages" in `RUNS.md`.
 
 A part that is not finished answers with `sayNotAvailable()`, and its commands are grey with "Not available yet".
 
@@ -95,9 +98,33 @@ A part that is not finished answers with `sayNotAvailable()`, and its commands a
 - A start turns to the layout "Debug" and remembers the one before (`state.debugReturn`). The end of the last program goes back when
   the user has stopped it, or when it ended well after a stop and the keyboard is neither in the view nor in the console. Any other
   end stays. Another layout, chosen in between, ends the memory; Zen and a restart change nothing. `TestCodeStudioDebugLayoutBrowser`.
-- Offered as soon as they exist: `evaluateInConsole(text)` (D5) in the menu of a value, `debugLastLabel()` (D1) for "Last: …" on the
+- Offered as soon as they exist: `debugLastLabel()` (D1) for "Last: …" on the
   card, `installDebugger(program)` (D1) for the step `install`. "Stop at the start" calls `debugAgain({ stopAtStart: true })` (D1).
-- Conversations no recording has are made by `debug-view.fixture.cjs`: `newCodeStudioDebugView(t, '{"stops":20}')`.
+- Conversations no recording has are made by `debug-view.fixture.cjs`: `newCodeStudioDebugView(t, '{"stops":20}')`. Those with much or
+  odd output, questions and secrets come from `debug-console.fixture.cjs`: `newCodeStudioDebugConsole(t, '{"flood":100000}')`.
+
+### The console
+
+- Hearing output only sorts it into the book (`addOutput`): the server ends a program whose page is too slow. Drawing happens once for
+  a frame, at most every 80 ms while more than a block of lines has come, and only while the console can be seen. Kept are 5,000 lines
+  and 2 MiB; the line at the top names how many are gone. `TestCodeStudioDebugConsoleBrowser` types while 100,000 lines come.
+- An escape sequence can set a colour and nothing else. `debug-ansi.js` throws the others away, also when they are cut in two by the end
+  of a message. No line is made with `innerHTML`.
+- An element belongs to its line for as long as the line is there; that keeps a selection, the keyboard and open objects. What makes a
+  line higher after it was drawn goes through `keepDebugEnd()`, or the console leaves its end and stops following.
+- An object can be opened while its stop lasts. Afterwards `renderVariableTree().end()` leaves what was read, without arrows for the rest.
+- An expression runs on Enter and at no other time, also not to complete it: suggestions are names (`completions` of the adapter, or
+  the loaded values). Enter takes a suggestion only when an arrow key has chosen it. After an evaluation the values are read again.
+- What was evaluated is remembered in memory and nowhere else. Neither it nor output may go to `console.*`, a title or a notice.
+- The program has no input. `asksForInput()` looks for a question nobody can answer, and the console offers the start in a terminal.
+
+### Explaining a stop
+
+- `explainStop()` sends nothing: it puts a sentence into the field of Aura and a chip for each part. What a chip shows is what goes along,
+  letter by letter; foreign text is never a part of the sentence.
+- A value whose name, content or neighbour looks like login data is left out as a whole and named only on the chip. A new source for
+  the chips goes through `debug-explain-model.js`, whole and before it is cut. `TestCodeStudioDebugAuraBrowser` looks for a password that
+  stands in a variable, in a field, in the text of the exception and in the arguments of a caller.
 
 ### In the editor
 
@@ -147,7 +174,7 @@ A part that is not finished answers with `sayNotAvailable()`, and its commands a
 | D2 breakpoints | `breakpoint*.js`, `code-studio-breakpoints.css` | `toggleBreakpoint`, `runToLine`, `editBreakpoint`, the two line functions, `mountBreakpointList` |
 | D3 view | `debug-view.js`, `debug-variables*.js`, `debug-watch.js`, `debug-stack*.js`, `debug-card.js`, `code-studio-debug.css` | `renderVariableTree`, `addWatch`, `showDebug` |
 | D4 editor | `debug-line.js`, `debug-exception.js`, `debug-names-model.js`, `debug-inline*.js`, `debug-hover.js`, `debug-bar.js`, `debug-source.js`, `code-studio-debug-editor.css` | `revealFrame`, `debugValueRows` |
-| D5 console | `debug-console*.js`, `debug-ansi.js`, `debug-explain.js`, `code-studio-debug-console.css` | `debugLog`, `explainStop`, `program.note` and the notices |
+| D5 console | `debug-console*.js`, `debug-ansi.js`, `debug-explain*.js`, `debug-ports.js`, `code-studio-debug-console.css` | `debugLog`, `evaluateInConsole`, `explainStop`, `program.note` and the notices |
 
 Nobody changes `dap-*.js`, `debug-program.js`, `debug-store*.js` or `debug-commands.js` for a view: what is missing there is added
 there, with a test.

@@ -1,0 +1,58 @@
+{
+  "pinout": "xiao_rp2350",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "io": 11,
+        "power": 2,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "D0",
+          "type": "io",
+          "ref": "Seeed Studio XIAO RP2350, Getting Started, Pin Multiplexing"
+        },
+        {
+          "number": "2",
+          "name": "D1",
+          "type": "io",
+          "ref": "Seeed Studio XIAO RP2350, Getting Started, Pin Multiplexing"
+        },
+        {
+          "number": "7",
+          "name": "D6",
+          "type": "io",
+          "ref": "Seeed Studio XIAO RP2350, Getting Started, Pin Multiplexing"
+        },
+        {
+          "number": "13",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Seeed Studio XIAO RP2350, Getting Started, Pin Multiplexing"
+        },
+        {
+          "number": "14",
+          "name": "5V",
+          "type": "power",
+          "ref": "Seeed Studio XIAO RP2350, Getting Started, Pin Multiplexing"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Microcontroller board",
+          "ref": "Seeed Studio XIAO RP2350, Getting Started, Pin Multiplexing"
+        },
+        {
+          "param": "interface",
+          "text": "USB-C / I²C / SPI / UART",
+          "ref": "Seeed Studio XIAO RP2350, Getting Started, Pin Multiplexing"
+        }
+      ]
+    }
+  ]
+}

@@ -26,6 +26,8 @@ Runtime instructions and executable examples delivered to the isolated Storymake
 
 ## Work Guidance
 
+Keep the animation topic's search, instance targeting and sound examples aligned with real catalog hits and the preview/export timing rules. Code scenes use prop handles. Catalog sound beats belong in storyboard scenes.
+
 Update these references with the player API, schemas and agent profile together. Keep examples short enough for the 8 KiB agent source limit.
 
 ## Verification

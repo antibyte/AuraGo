@@ -1,0 +1,61 @@
+{
+  "pinout": "mcp23008",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 6,
+        "data": 1,
+        "nc": 1,
+        "ground": 1,
+        "io": 8,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "SCL",
+          "type": "signal",
+          "ref": "Microchip MCP23008, Package Types"
+        },
+        {
+          "number": "2",
+          "name": "SDA",
+          "type": "data",
+          "ref": "Microchip MCP23008, Package Types"
+        },
+        {
+          "number": "9",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "Microchip MCP23008, Package Types"
+        },
+        {
+          "number": "17",
+          "name": "GP7",
+          "type": "io",
+          "ref": "Microchip MCP23008, Package Types"
+        },
+        {
+          "number": "18",
+          "name": "VDD",
+          "type": "power",
+          "ref": "Microchip MCP23008, Package Types"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "8-bit GPIO expander",
+          "ref": "Microchip MCP23008, Package Types"
+        },
+        {
+          "param": "interface",
+          "text": "I²C",
+          "ref": "Microchip MCP23008, Package Types"
+        }
+      ]
+    }
+  ]
+}

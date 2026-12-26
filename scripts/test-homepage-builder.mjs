@@ -634,8 +634,16 @@ const appsDir = fileURLToPath(new URL('../ui/js/desktop/apps/', import.meta.url)
     // Every block type of the v1 renderer plus legacy design keys. Only for byte-identity checks.
     const OLD_TYPES = ['nav', 'hero', 'split', 'columns', 'thirds', 'banner', 'footer', 'heading', 'text', 'quote', 'list', 'steps',
         'button', 'divider', 'space', 'image', 'gallery', 'feature', 'price', 'stat', 'faq', 'contact'];
+    // The old service page used the split block's default heading. Keep
+    // testing those saved bytes independently of the current starter.
+    function legacyService(B, label, lang) {
+        const page = B.newPage('service', label, lang);
+        assert.equal(page.blocks[1].design.heading, 'h1');
+        delete page.blocks[1].design;
+        return page;
+    }
     function allOld(B, label, px) {
-        const page = B.newPage('service', label, 'en');
+        const page = legacyService(B, label, 'en');
         for (const t of OLD_TYPES) page.blocks.push(B.makeBlock(t, label));
         const by = t => page.blocks.filter(b => b.type === t).at(-1);
         by('thirds').cols[0].push(B.makeBlock('banner', label));
@@ -710,7 +718,7 @@ const appsDir = fileURLToPath(new URL('../ui/js/desktop/apps/', import.meta.url)
             const dict = JSON.parse(fs.readFileSync(appsDir + '../../../lang/desktop/' + lang + '.json', 'utf8'));
             const label = k => dict['homepage_studio.builder_' + k] || k;
             const images = Object.fromEntries([...T.entries.map(e => e.id), 'wheel'].map((id, i) => [id, px(i)]));
-            const pages = { portfolio: B.newPage('portfolio', label, lang), service: B.newPage('service', label, lang) };
+            const pages = { portfolio: B.newPage('portfolio', label, lang), service: legacyService(B, label, lang) };
             for (const e of T.entries) pages[e.id] = T.build(e, label, lang, images);
             const gal = B.newPage('portfolio', label, lang), g = gal.blocks.find(b => b.type === 'gallery');
             g.src = px(90); g.src3 = px(91); g.alt3 = 'x'; gal.blocks[1].src = px(92); gal.blocks[1].bg = '#112233'; gal.blocks[1].bold = true;

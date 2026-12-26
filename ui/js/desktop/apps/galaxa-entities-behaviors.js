@@ -36,6 +36,7 @@
                 b.x = ctx.W - b.x;
                 if (b.baseX !== undefined) b.baseX = ctx.W - b.baseX;
                 if (b.steerX !== undefined) b.steerX = ctx.W - b.steerX;
+                if (b.curveDir) b.curveDir = -b.curveDir;
                 if (b.vx) b.vx = -b.vx;
             }
 
@@ -58,6 +59,7 @@
                         ctx.G.ebul.push(...ctx.ATTACK_PATTERNS.aimed_burst(e, 5, 0.55, 0, ebSpd, ctx.G.p.x, ctx.G.p.y));
                         ctx.G.ebul.push(...ctx.ATTACK_PATTERNS.random_spread(e, 4, 0.4, 0.8, ebSpd, ctx.random));
                         if (ctx.random() < 0.5) ctx.G.ebul.push(...P.fan_sweep(e, 7, 0.4, 2.0, ebSpd));
+                        if (ctx.G.stage >= 6 && ctx.random() < 0.35) ctx.G.ebul.push(...P.burst_orb(e, 0.34, ebSpd));
                         ctx.SFX.hunterShot(e.x);
                         break;
                     case 3:
@@ -78,12 +80,14 @@
                       for (let i = -2; i <= 2; i++) { const a = baseA + i * 0.22; ctx.G.ebul.push({ x: px, y: py, w: 2, h: 5, vx: Math.cos(a) * spd * 0.62, vy: Math.sin(a) * spd * 0.62, kind: 'hunter' }); } }
                     break;
                 case 'spinner':
+                    if (variant(5, 0.3)) { if (ctx.SFX.turnWhip) ctx.SFX.turnWhip(e.x); else ctx.SFX.spinnerShot(e.x); ctx.G.ebul.push(...P.boomerang_shot(e, 0.48, spd)); break; }
                     if (variant(3, 0.45)) { ctx.SFX.spinnerShot(e.x); ctx.G.ebul.push(...P.fan_sweep(e, 7, 0.42, 1.9, spd)); break; }
                     ctx.SFX.spinnerShot(e.x);
                     e.shootPh = (e.shootPh || 0) + Math.PI / 3;
                     for (let i = 0; i < 8; i++) { const a = e.shootPh + i * Math.PI / 4; ctx.G.ebul.push({ x: px, y: py, w: 2, h: 4, vx: Math.cos(a) * spd * 0.44, vy: Math.sin(a) * spd * 0.44, kind: 'spiral' }); }
                     break;
                 case 'bomber':
+                    if (variant(6, 0.35)) { if (ctx.SFX.lobShot) ctx.SFX.lobShot(e.x); else ctx.SFX.bomberDrop(e.x); ctx.G.ebul.push(...P.burst_orb(e, 0.36, spd)); break; }
                     if (variant(5, 0.4)) { if (ctx.SFX.lobShot) ctx.SFX.lobShot(e.x); ctx.G.ebul.push(...P.lob(e, 3, 0.5, spd, ctx.random)); break; }
                     ctx.SFX.bomberDrop(e.x);
                     for (let i = -1; i <= 1; i++) ctx.G.ebul.push({ x: px + i * 10, y: py, w: 3, h: 3, vx: i * 38, vy: spd * 0.22, kind: 'mine', fuse: 2200, t: 0 });
@@ -101,6 +105,7 @@
                 case 'weaver':
                     if (!ctx.G.p.alive) break;
                     if (variant(6, 0.36)) { if (ctx.SFX.helixShot) ctx.SFX.helixShot(e.x); ctx.G.ebul.push(...P.cross_helix(e, 0.46, spd, 22, 0.0085)); break; }
+                    if (variant(5, 0.28)) { if (ctx.SFX.pincerShot) ctx.SFX.pincerShot(e.x); ctx.G.ebul.push(...P.boomerang_shot(e, 0.46, spd)); break; }
                     if (variant(3, 0.5)) { if (ctx.SFX.pincerShot) ctx.SFX.pincerShot(e.x); ctx.G.ebul.push(...P.pincer(e, 0.45, spd, player.x)); break; }
                     { const dx = ctx.G.p.x - px, dy = ctx.G.p.y - py, dist = Math.hypot(dx, dy) || 1;
                       ctx.G.ebul.push({ x: px, y: py, w: 2, h: 5, vx: (dx / dist) * spd * 0.45, vy: (dy / dist) * spd * 0.45, kind: 'hunter' }); }
@@ -120,6 +125,7 @@
                     // Kamikaze doesn't shoot — it charges
                     break;
                 case 'carrier':
+                    if (variant(6, 0.32)) { if (ctx.SFX.lobShot) ctx.SFX.lobShot(e.x); ctx.G.ebul.push(...P.burst_orb(e, 0.34, spd)); break; }
                     if (variant(4, 0.5)) { if (ctx.SFX.lobShot) ctx.SFX.lobShot(e.x); ctx.G.ebul.push(...P.lob(e, 4, 0.45, spd, ctx.random)); break; }
                     ctx.G.ebul.push(...ctx.ATTACK_PATTERNS.aimed_burst(e, 3, 0.4, 0, spd, ctx.G.p.x, ctx.G.p.y));
                     break;
@@ -242,6 +248,52 @@
                 const swing = Math.cos(d.ph * 0.78);
                 d.yMul = 0.55 + 0.65 * Math.abs(swing);
                 e.x = Math.max(20, Math.min(ctx.W - 20, e.x + swing * (d.amp * 3.0 + 42) * eDt));
+            } else if (k === 'boomerang') {
+                // Plunges down, snaps a sharp U-turn whip upward, then rejoins formation.
+                if (!d.uTurn) {
+                    d.yMul = 1.22;
+                    const px = ctx.G.p ? ctx.G.p.x : ctx.W / 2;
+                    e.x = Math.max(22, Math.min(ctx.W - 22, e.x + Math.sign(px - e.x) * 36 * eDt));
+                    if (e.y >= ctx.H * 0.64 || d.ph >= 5.2) {
+                        d.uTurn = true;
+                        d.turnT = 0;
+                        d.turnDir = e.x < ctx.W / 2 ? 1 : -1;
+                        e.sTmr = Math.min(e.sTmr, 80);
+                        if (ctx.fxTurnWhip) ctx.fxTurnWhip(e.x, e.y, d.turnDir, -1, '#ffaa44');
+                    }
+                } else {
+                    d.turnT = (d.turnT || 0) + eDt * 1000;
+                    d.yMul = -1.15;
+                    e.x = Math.max(22, Math.min(ctx.W - 22, e.x + (d.turnDir || 1) * 155 * eDt));
+                    if (e.y <= Math.max(ctx.FTOP + 24, (e.fy || ctx.FTOP) + 16) || d.turnT >= 1200) {
+                        e.st = 'RETURN';
+                        e.dPath = null;
+                    }
+                }
+            } else if (k === 'flank_cut') {
+                // Hugs the nearest side margin, then slashes horizontally across the lane.
+                const side = d.flankSide || (d.flankSide = (e.x < ctx.W / 2 ? -1 : 1));
+                if (!d.cutting && !d.cutDone) {
+                    const marginX = side < 0 ? 38 : ctx.W - 38;
+                    const dx = marginX - e.x;
+                    e.x += Math.sign(dx) * Math.min(Math.abs(dx), 185 * eDt);
+                    d.yMul = 1.2;
+                    if (e.y >= ctx.H * 0.52) {
+                        d.cutting = true;
+                        e.sTmr = Math.min(e.sTmr, 140);
+                        if (ctx.fxTurnWhip) ctx.fxTurnWhip(e.x, e.y, -side, 0, '#66eeff');
+                    }
+                } else if (d.cutting) {
+                    d.yMul = 0.08;
+                    e.x += -side * 225 * eDt;
+                    if ((side < 0 && e.x >= ctx.W - 42) || (side > 0 && e.x <= 42)) {
+                        d.cutting = false;
+                        d.cutDone = true;
+                        d.yMul = 1.35;
+                    }
+                } else {
+                    d.yMul = 1.35;
+                }
             } else {
                 e.x += d.vx * eDt + Math.cos(d.ph) * d.amp * 3 * eDt;
             }
@@ -280,6 +332,8 @@
                 return;
             }
             e.diveReady = false; e.st = 'DIVING'; e.surged = false;
+            e.escortOf = null; e.escortSlot = 0; e.mirageUsed = false;
+            if (e.aegisWard) { e.aegisWard.aegisBy = null; e.aegisWard = null; }
             const forcedPath = opts && opts.forcePath ? opts.forcePath : pickDivePath(e);
             const forcedVx = opts && opts.forceVx != null ? opts.forceVx : (ctx.random() - 0.5) * (e.type === 'hunter' ? 70 : 130);
             e.dPath = { ph: 0, kind: forcedPath, amp: e.type === 'hunter' ? 18 + ctx.random() * 20 : 30 + ctx.random() * 40, vx: forcedVx, swoopDir: opts && opts.forceVx != null ? Math.sign(opts.forceVx) : undefined };
@@ -298,6 +352,30 @@
             else if (e.type === 'stalker' && ctx.SFX.stalkerDive) { ctx.SFX.stalkerDive(e.x); if (ctx.fxPhaseStep) ctx.fxPhaseStep(e.x, e.y, e.x, e.y + 6, '#aa66ee'); }
             else ctx.SFX.dive(e.x);
             if (e.st === 'DIVING' && ctx.fxEnemyDiveStart) ctx.fxEnemyDiveStart(e.x, e.y);
+            // Escort V-formation dive: leaders may recruit up to 2 nearby FORM wingmates.
+            if (e.st === 'DIVING' && (!opts || (!opts.noEscort && !opts.isEscort)) && ctx.G.st === 'PLAYING' && !ctx.G.chal && !e.sectorBoss
+                && GC.ESCORT_DIVE && ctx.G.stage >= GC.ESCORT_DIVE.stageMin
+                && (e.type === 'boss' || e.type === 'miniboss' || e.type === 'hunter' || e.type === 'carrier')
+                && ctx.random() < GC.ESCORT_DIVE.chance) {
+                const maxEsc = GC.ESCORT_DIVE.maxEscorts || 2;
+                const rangeX = GC.ESCORT_DIVE.rangeX || 145;
+                const cands = ctx.G.enemies.filter(o =>
+                    o !== e && !o.sectorBoss && o.st === 'FORM' && !o.divePending && o.quirk !== 'shy'
+                    && o.type !== 'boss' && o.type !== 'miniboss' && Math.abs(o.x - e.x) <= rangeX
+                ).sort((a, b) => Math.hypot(a.x - e.x, a.y - e.y) - Math.hypot(b.x - e.x, b.y - e.y));
+                const escorts = [];
+                for (let i = 0; i < Math.min(maxEsc, cands.length); i++) {
+                    const w = cands[i];
+                    const slot = i === 0 ? -1 : 1;
+                    if (w.aegisWard) { w.aegisWard.aegisBy = null; w.aegisWard = null; }
+                    w.st = 'DIVING'; w.diveReady = false; w.divePending = false; w.shotWarning = 0;
+                    w.escortOf = e; w.escortSlot = slot; w.mirageUsed = false;
+                    w.dTmr = e.dTmr; w.sTmr = 650 + ctx.random() * 650;
+                    w.dPath = { ph: 0, kind: 'sine', amp: 24, vx: slot * 55 };
+                    escorts.push(w);
+                }
+                if (escorts.length > 0 && ctx.fxEscortLaunch) ctx.fxEscortLaunch(e, escorts);
+            }
             if ((e.type === 'boss' || e.type === 'miniboss') && !e.hasCap && !ctx.G.beam && ctx.G.stage > 1 && ctx.random() < 0.3) {
                 // Beam "feint": with a chance the tractor beam collapses before
                 // it can pull the player, then recharges.
@@ -378,7 +456,7 @@
                     e.x = e.fx + formationX + (e.repositionOff || 0); e.y = e.fy + Math.sin(formationTime * 2 + (e.rowPhase || e.col * 0.5)) * (e.bobAmp || 3);
                     if ((e.spawnAnim || 0) < (e.spawnDur || 400)) e.spawnAnim = Math.min(e.spawnDur, (e.spawnAnim || 0) + dtMs);
                     if (ctx.G.st === 'PLAYING' && !ctx.G.chal && ctx.G.freezeT <= 0) {
-                        // Shield-bee / Armor-Crab periodic phalanx guard stance
+                        // Shield-bee / Armor-Crab periodic phalanx guard stance (+ Aegis Link)
                         if (e.type === 'shield_bee' && e.hp >= 2 && GC.SHIELD_GUARD && ctx.G.stage >= GC.SHIELD_GUARD.stageMin) {
                             if (e.guardT > 0) e.guardT = Math.max(0, e.guardT - dtMs);
                             if (e.guardCd == null) e.guardCd = GC.SHIELD_GUARD.intervalMinMs + ctx.random() * (GC.SHIELD_GUARD.intervalMaxMs - GC.SHIELD_GUARD.intervalMinMs);
@@ -386,6 +464,25 @@
                             if (e.guardCd <= 0) {
                                 e.guardT = GC.SHIELD_GUARD.durMs;
                                 e.guardCd = GC.SHIELD_GUARD.intervalMinMs + ctx.random() * (GC.SHIELD_GUARD.intervalMaxMs - GC.SHIELD_GUARD.intervalMinMs);
+                                if (GC.AEGIS_LINK && ctx.G.stage >= GC.AEGIS_LINK.stageMin) {
+                                    let best = null, bestScore = -Infinity;
+                                    const range = GC.AEGIS_LINK.range || 112;
+                                    for (const o of ctx.G.enemies) {
+                                        if (o === e || o.sectorBoss || o.st !== 'FORM' || o.aegisBy) continue;
+                                        const d = Math.hypot(o.x - e.x, o.y - e.y);
+                                        if (d > range) continue;
+                                        const score = (o.hp < o.maxHp ? 1000 : 0) + (o.maxHp || 1) * 10 - d * 0.1;
+                                        if (score > bestScore) { bestScore = score; best = o; }
+                                    }
+                                    if (best) {
+                                        if (e.aegisWard) e.aegisWard.aegisBy = null;
+                                        e.aegisWard = best; best.aegisBy = e;
+                                        if (ctx.fxAegisLink) ctx.fxAegisLink(e, best);
+                                    }
+                                }
+                            }
+                            if (e.aegisWard && (e.guardT <= 0 || e.aegisWard.st !== 'FORM')) {
+                                e.aegisWard.aegisBy = null; e.aegisWard = null;
                             }
                         }
                         // Carrier / Swarm-Carrier live escort wingman deployment
@@ -493,36 +590,69 @@
                     e.dTmr -= dtMs;
                     if (e.dTmr <= 0 || e.y > ctx.H + 20) {
                         e.st = 'RETURN'; e.y = -20;
+                        e.escortOf = null; e.escortSlot = 0;
                         e.trail = null; e.trailFade = 0; e.trailAcc = 0;
                     }
                     else {
-                        const diveSpd = ctx.DIVE_SPD * (e.type === 'hunter' ? 2.1 : e.type === 'stalker' ? 1.5 : e.type === 'kamikaze' ? 2.5 : 1) * (e.rageSpeedMult || 1);
-                        e.y += diveSpd * eDt * (e.dPath && e.dPath.yMul != null ? e.dPath.yMul : 1);
-                        if (e.type === 'hunter' && ctx.G.p.alive) {
-                            e.x += (ctx.G.p.x - e.x) * eDt * 4.8;
-                            e.y += (ctx.G.p.y - e.y) * eDt * 1.1;
-                        } else if (e.type === 'stalker' && ctx.G.p.alive) { e.x += (ctx.G.p.x - e.x) * eDt * 2.5; }
-                        // NEW: Kamikaze charges directly at player, then locks into an afterburner surge mid-dive
-                        else if (e.type === 'kamikaze' && ctx.G.p.alive) {
-                            const surgeCfg = GC.KAMIKAZE_SURGE;
-                            if (!e.surged && surgeCfg && ctx.G.stage >= 6 && e.y > ctx.H * surgeCfg.triggerYFrac) {
-                                e.surged = true;
-                                const ldx = ctx.G.p.x + (ctx.G.p.vx || 0) * 0.14 - e.x, ldy = Math.max(40, ctx.G.p.y - e.y);
-                                const ldist = Math.hypot(ldx, ldy) || 1;
-                                e.surgeDx = ldx / ldist; e.surgeDy = ldy / ldist;
-                                if (ctx.fxAfterburnerSurge) ctx.fxAfterburnerSurge(e.x, e.y);
-                            }
-                            if (e.surged) {
-                                const mult = (surgeCfg && surgeCfg.boostMult) || 1.45;
-                                e.x += e.surgeDx * diveSpd * 1.8 * mult * eDt;
-                                e.y += (e.surgeDy * 0.72) * diveSpd * 1.8 * mult * eDt;
+                        let followingLeader = false;
+                        if (e.escortOf && GC.ESCORT_DIVE) {
+                            const leader = e.escortOf;
+                            if (leader.st === 'DIVING') {
+                                const tx = Math.max(24, Math.min(ctx.W - 24, leader.x + (e.escortSlot || 0) * GC.ESCORT_DIVE.offsetX));
+                                const ty = Math.max(30, leader.y + GC.ESCORT_DIVE.offsetY);
+                                const k = Math.min(1, eDt * 7.5);
+                                e.x += (tx - e.x) * k; e.y += (ty - e.y) * k;
+                                followingLeader = true;
+                            } else if (leader.st === 'DEAD' || leader.st === 'SMOLDER') {
+                                const sl = e.escortSlot || 1;
+                                e.escortOf = null; e.escortSlot = 0;
+                                e.dPath = { ph: 0, kind: 'swoop', amp: 34, vx: sl * GC.ESCORT_DIVE.scatterSpeed, swoopDir: sl };
+                                e.dTmr = Math.min(e.dTmr, 1100);
                             } else {
-                                const kdx = ctx.G.p.x - e.x, kdy = ctx.G.p.y - e.y, kdist = Math.hypot(kdx, kdy) || 1;
-                                e.x += (kdx / kdist) * diveSpd * 1.8 * eDt;
-                                e.y += (kdy / kdist) * diveSpd * 1.8 * eDt;
+                                e.escortOf = null; e.escortSlot = 0;
                             }
                         }
-                        else if (e.dPath) moveDivePath(e, eDt);
+                        if (!followingLeader) {
+                            const diveSpd = ctx.DIVE_SPD * (e.type === 'hunter' ? 2.1 : e.type === 'stalker' ? 1.5 : e.type === 'kamikaze' ? 2.5 : 1) * (e.rageSpeedMult || 1);
+                            e.y += diveSpd * eDt * (e.dPath && e.dPath.yMul != null ? e.dPath.yMul : 1);
+                            if (e.type === 'hunter' && ctx.G.p.alive) {
+                                e.x += (ctx.G.p.x - e.x) * eDt * 4.8;
+                                e.y += (ctx.G.p.y - e.y) * eDt * 1.1;
+                            } else if (e.type === 'stalker' && ctx.G.p.alive) { e.x += (ctx.G.p.x - e.x) * eDt * 2.5; }
+                            // NEW: Kamikaze charges directly at player, then locks into an afterburner surge mid-dive
+                            else if (e.type === 'kamikaze' && ctx.G.p.alive) {
+                                const surgeCfg = GC.KAMIKAZE_SURGE;
+                                if (!e.surged && surgeCfg && ctx.G.stage >= 6 && e.y > ctx.H * surgeCfg.triggerYFrac) {
+                                    e.surged = true;
+                                    const ldx = ctx.G.p.x + (ctx.G.p.vx || 0) * 0.14 - e.x, ldy = Math.max(40, ctx.G.p.y - e.y);
+                                    const ldist = Math.hypot(ldx, ldy) || 1;
+                                    e.surgeDx = ldx / ldist; e.surgeDy = ldy / ldist;
+                                    if (ctx.fxAfterburnerSurge) ctx.fxAfterburnerSurge(e.x, e.y);
+                                }
+                                if (e.surged) {
+                                    const mult = (surgeCfg && surgeCfg.boostMult) || 1.45;
+                                    e.x += e.surgeDx * diveSpd * 1.8 * mult * eDt;
+                                    e.y += (e.surgeDy * 0.72) * diveSpd * 1.8 * mult * eDt;
+                                } else {
+                                    const kdx = ctx.G.p.x - e.x, kdy = ctx.G.p.y - e.y, kdist = Math.hypot(kdx, kdy) || 1;
+                                    e.x += (kdx / kdist) * diveSpd * 1.8 * eDt;
+                                    e.y += (kdy / kdist) * diveSpd * 1.8 * eDt;
+                                }
+                            }
+                            else if (e.dPath) moveDivePath(e, eDt);
+                            // Quirk "flicker": shifts laterally once mid-dive, leaving a holographic decoy.
+                            if (!e.escortOf && e.quirk === 'flicker' && !e.mirageUsed && GC.FLICKER
+                                && e.y > ctx.H * GC.FLICKER.triggerYFrac && e.y < ctx.H * GC.FLICKER.maxYFrac) {
+                                e.mirageUsed = true;
+                                let dir = ctx.random() < 0.5 ? -1 : 1;
+                                const jump = GC.FLICKER.jumpPx || 42;
+                                if (e.x + dir * jump < 36 || e.x + dir * jump > ctx.W - 36) dir = -dir;
+                                const oldX = e.x, oldY = e.y;
+                                e.x = Math.max(36, Math.min(ctx.W - 36, e.x + dir * jump));
+                                e.trail = null; e.trailAcc = 0; e.trailFade = 0;
+                                if (ctx.fxMirageClone) ctx.fxMirageClone(e, oldX, oldY);
+                            }
+                        }
                         if (ctx.G.beam && ctx.G.beam.owner === e) { ctx.G.beam.x = e.x; ctx.G.beam.y = e.y + 16; }
                         e.sTmr -= _sTmrDt;
                         if (e.sTmr <= 0 && !ctx.G.chal) {
@@ -724,6 +854,25 @@
         // formation and strike back immediately (briefened telegraph, rage aura).
         function onEnemyKilled(x, y) {
             const G = ctx.G;
+            // Leader break: detach and scatter any wingmates escorting a fallen leader.
+            if (GC.ESCORT_DIVE && G.enemies) {
+                const scattered = [];
+                for (const o of G.enemies) {
+                    if (o.st !== 'DIVING' || !o.escortOf) continue;
+                    if (o.escortOf.st === 'DEAD' || o.escortOf.st === 'SMOLDER') {
+                        const slot = o.escortSlot || 1;
+                        o.escortOf = null; o.escortSlot = 0;
+                        o.dPath = { ph: 0, kind: 'swoop', amp: 34, vx: slot * GC.ESCORT_DIVE.scatterSpeed, swoopDir: slot };
+                        o.dTmr = Math.min(o.dTmr, 1100);
+                        scattered.push(o);
+                    }
+                }
+                if (scattered.length > 0) {
+                    if (ctx.fxLeaderBreak) ctx.fxLeaderBreak(x, y, scattered);
+                    if (ctx.addScore) ctx.addScore(GC.ESCORT_DIVE.leaderBreakBonus, x, y - 14, '#66f2ff');
+                    if (G.combatText) G.combatText.push({ x, y: y - 22, text: 'LEADER BREAK!', t: 0, dur: 780, col: '#66f2ff', big: true });
+                }
+            }
             // Legacy formation commanders dive without telegraph; they are
             // always fair game (handled first so the RNG stream below stays
             // attached to the filtered candidate loop only).

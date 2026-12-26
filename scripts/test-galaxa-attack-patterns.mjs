@@ -59,8 +59,19 @@ assert.equal(helix.length, 2);
 assert.ok(helix.every(b => b.vy > 0 && b.baseX === 270 && b.helixAmp === 22), 'cross_helix bolts must carry helix parameters');
 assert.notEqual(helix[0].helixPhase, helix[1].helixPhase, 'cross_helix bolts must be counter-phased');
 
-for (const k of ['loop', 'strafe', 'hover', 'swoop', 'corkscrew', 'pendulum']) assert.ok(GC.DIVE_PATHS[k] && GC.DIVE_PATHS[k].stageMin > 0, 'DIVE_PATHS.' + k);
+// boomerang_shot: twin outward crescents curving back inward.
+const boom = P.boomerang_shot({ x: 270, y: 100 }, 0.48, ebSpd);
+assert.equal(boom.length, 2);
+assert.ok(boom[0].vx < 0 && boom[0].curveDir > 0 && boom[1].vx > 0 && boom[1].curveDir < 0, 'boomerang_shot crescents must counter-curve');
+assert.ok(boom.every(b => b.kind === 'boomerang' && b.curveAfterMs > 0 && b.curveMaxMs > b.curveAfterMs));
+
+// burst_orb: single splitting orb.
+const orb = P.burst_orb({ x: 270, y: 100 }, 0.36, ebSpd);
+assert.equal(orb.length, 1);
+assert.ok(orb[0].kind === 'orb' && orb[0].splitMs > 0 && orb[0].splitSpeed > 0);
+
+for (const k of ['loop', 'strafe', 'hover', 'swoop', 'corkscrew', 'pendulum', 'boomerang', 'flank_cut']) assert.ok(GC.DIVE_PATHS[k] && GC.DIVE_PATHS[k].stageMin > 0, 'DIVE_PATHS.' + k);
 assert.ok(GC.ENEMY_HEADING.default && GC.ENEMY_HEADING.hunter.face && GC.ENEMY_HEADING.spinner.spin, 'ENEMY_HEADING profiles');
-assert.ok(GC.ENEMY_QUIRKS.some(q => q.id === 'sidestep') && GC.ENEMY_QUIRKS.some(q => q.id === 'berserk'), 'new enemy quirks');
+assert.ok(GC.ENEMY_QUIRKS.some(q => q.id === 'sidestep') && GC.ENEMY_QUIRKS.some(q => q.id === 'berserk') && GC.ENEMY_QUIRKS.some(q => q.id === 'flicker') && GC.ENEMY_QUIRKS.some(q => q.id === 'martyr'), 'new enemy quirks');
 
 console.log('galaxa attack pattern checks passed');

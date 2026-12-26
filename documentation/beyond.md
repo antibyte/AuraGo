@@ -75,6 +75,26 @@ calls.").
 A read-only desktop refuses every start; stopping a running experiment stays
 possible.
 
+## Pause and resume
+
+Select **Pause** in the header of any running experiment. Wait for **Resume**
+and the expiry time before leaving. You can now return to the programme or
+close the Beyond window. Keep the browser tab open. In that tab, open Beyond
+again, select the experiment under **Paused**, then choose **Resume**.
+Choose **Stop** to end it and free its place.
+
+An outstanding model request can finish and count towards the budget. Beyond
+holds the answer and starts no further requests while paused. Pauses share
+24 hours per run. They preserve the remaining active time (45 minutes,
+or four hours for Robinson). The run still occupies one parallel place.
+A paused Oracle day also reserves its village. A server restart or revocation
+ends the run. The tab stores only its reference, experiment type and expiry.
+
+In the open window, narration and animation continue from the paused position.
+Reopening restores the latest server state and transcript. It skips past speech
+and animation. If the server has already finished and only playback remains,
+you can pause that playback while the window stays open.
+
 ## Incognito
 
 Pick a restaurant visit, a kindergarten job interview, an apartment viewing,
@@ -504,7 +524,8 @@ the limits of the server loop were measured before a campfire needed wind to spa
   reachable from an experiment.
 - Model texts are treated as untrusted data: they are wrapped as external data,
   scanned before sending and shown as plain text only.
-- Closing the window requests a stop. Runs and transcripts are held in memory.
+- Closing the window requests a stop unless the server confirmed a pause.
+  Runs and transcripts are held in memory.
   Completed Oracle days survive restarts as structured facts in the Desktop
   database. Village saves contain no dialogue or prompts.
 - A run the user stops ends with the reason "stopped" ("Stopped by you."); a run

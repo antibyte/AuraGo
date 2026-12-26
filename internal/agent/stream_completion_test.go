@@ -40,7 +40,7 @@ func TestInterruptedAnthropicInitialZeroUsageBooksObservedOutput(t *testing.T) {
 				var input, output, total int
 				var err error
 				if minimal {
-					response, streamErr := minimalLoopStreamText(ctx, client, request)
+					response, streamErr := minimalLoopStreamText(ctx, client, request, 0, nil)
 					err = streamErr
 					_, input, output, total, _, _, _ = normalizeResponseUsage(request, response)
 				} else {

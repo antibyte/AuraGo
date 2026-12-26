@@ -282,6 +282,12 @@ test('a login inside of a summary is covered, the rest of it is not', () => {
     covers('"Bearer abcdefgh12345"', '"Bearer #"');
     covers('{Key: "-----BEGIN RSA PRIVATE KEY-----\\nMIIE", Port: 1}', '{Key: "-----BEGIN RSA PRIVATE KEY----- #');
     covers('Map(2) {size: 2, hubble => 535, secret => abc}', 'Map(2) {size: 2, hubble => 535, secret => #}');
+    // An apostrophe is no quotation mark, and a harmless name before the secret hides nothing of it.
+    covers("panic: can't log in: password=hunter2 for anna, again", "panic: can't log in: password=#, again");
+    covers("{b'password': b'hunter2', 'n': 1}", "{b'password': #, 'n': 1}");
+    covers("it's 'x', can't go in: apiKey: hunter2", "it's 'x', can't go in: apiKey: #");
+    covers("can't log in: a: b=c, token := 'hunter2'", "can't log in: a: b=c, token := #");
+    covers('"log in: password=hunter2"', '"log in: password=#"');
     ['535', '"hubble"', '{ID: "hubble", Altitude: 535}', 'http://127.0.0.1:8080/a?b=c', "can't open a: b", ''].forEach(text => covers(text, text));
     assert.equal(MODEL.coverText(undefined), '');
     // As long as a value can be, and with every kind of bracket in it.
@@ -301,6 +307,7 @@ test('what a program has printed is covered line by line', () => {
     covers('$ TOKEN=sunflower-field PORT=80 ./start --password=violet-7 -v', '$ TOKEN=# PORT=80 ./start --password=# -v');
     covers('host=db password=\'a b\' user=ada: refused, {"password": "a b", "port": 80}', 'host=db password=# user=ada: refused, {"password": #, "port": 80}');
     covers('login as violet-7 failed (violet-7-meadow)', 'login as # failed (#)', ['violet-7-meadow', 'violet-7']);
+    covers("can't log in: password=hunter2 for anna", "can't log in: password=# for anna");
     const once = MODEL.coverOutput('token: abcdef, port: 80');
     assert.equal(MODEL.coverOutput(once), once, 'a second cover changes nothing');
 });
@@ -344,4 +351,19 @@ test('the type stands where the value does not say it', () => {
 test('values have the colours of the code', () => {
     const tones = { string: ['"a"', "'a'", '`a`', "b'a'"], number: ['1', '-0.5', '0x1f', '1e9', 'NaN', '18:42:11.204'], keyword: ['true', 'False', 'nil', 'None', 'undefined'], '': ['{ID: 1}', 'len: 3', '', 'Infinite'] };
     Object.entries(tones).forEach(([tone, values]) => values.forEach(value => assert.equal(MODEL.toneOf(value), tone, value)));
+});
+
+test('when the program has gone on, what was read stays and nothing else has an arrow', () => {
+    const tree = MODEL.newTree();
+    stop(tree, 1, [variable('a', 'A', { ref: 5 }), variable('b', 'B', { ref: 6 }), variable('n', 1)]);
+    MODEL.setOpen(tree, node(tree, 'a'), true);
+    MODEL.useParts(tree, node(tree, 'a'), [variable('part', 'P', { ref: 7 })]);
+    MODEL.setOpen(tree, node(tree, 'b'), true); // still being read
+    MODEL.endTree(tree);
+    assert.deepEqual(names(tree), ['-a', ' part', 'b', 'n']);
+    assert.deepEqual(MODEL.toLoad(tree), []);
+    assert.deepEqual([...tree.nodes.values()].filter(other => other.ended).map(other => other.name), ['b', 'part']);
+    MODEL.setOpen(tree, node(tree, 'b'), true);
+    MODEL.setOpen(tree, node(tree, 'a'), false);
+    assert.deepEqual(names(tree), ['+a', 'b', 'n']);
 });

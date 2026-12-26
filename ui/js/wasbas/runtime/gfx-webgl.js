@@ -342,8 +342,21 @@
       else gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     }
 
+    // Effects have a separate instanced layout. Flush on the boundary in
+    // either direction so text, sprites and effects keep BASIC draw order.
+    function restoreStream() {
+      gl.useProgram(gpu.program);
+      gl.bindVertexArray(gpu.vao);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gpu.vbo);
+    }
+
     // flush draws the stream with the batch's texture and blend mode.
     function flush() {
+      if (gpu.effects && gpu.effects.count) {
+        setBlend(0);
+        gpu.effects.draw(w, h, matrix || IDENTITY);
+        restoreStream();
+      }
       if (count === 0) return;
       gl.bindTexture(gl.TEXTURE_2D, batchTex.held.tex);
       setBlend(batchBlend);
@@ -357,6 +370,7 @@
     // or a full stream, draws the batch first. It returns false while the context is lost.
     function begin(token, need, mode) {
       if (lost || !token.held.tex) return false;
+      if (gpu.effects && gpu.effects.count) flush();
       const bm = mode === undefined ? blend : mode;
       if (count > 0 && (token !== batchTex || bm !== batchBlend || count + need > BATCH_VERTS)) flush();
       batchTex = token;
@@ -595,6 +609,7 @@
         w = nw;
         h = nh;
         count = 0;
+        if (gpu.effects) gpu.effects.count = 0;
         canvas.width = w;
         canvas.height = h;
         if (!lost) allocate();
@@ -606,6 +621,7 @@
         tint = premul(0xffffff, a);
       },
       camera: function (m) {
+        if (!lost && gpu.effects && gpu.effects.count) flush();
         matrix = m;
         skip = m !== null && !m.every(Number.isFinite);
       },
@@ -614,6 +630,7 @@
       clear: function (rgb) {
         if (lost) return;
         count = 0;
+        if (gpu.effects) gpu.effects.count = 0;
         gl.clearColor(((rgb >> 16) & 255) / 255, ((rgb >> 8) & 255) / 255, (rgb & 255) / 255, 1);
         gl.clear(gl.COLOR_BUFFER_BIT);
       },
@@ -781,6 +798,16 @@
         const hx = sw / 2;
         const hy = sh / 2;
         quad(e - a * hx - c * hy, f - b * hx - d * hy, e + a * hx - c * hy, f + b * hx - d * hy, e + a * hx + c * hy, f + b * hx + d * hy, e - a * hx + c * hy, f - b * hx + d * hy, sx / token.w, sy / token.h, (sx + sw) / token.w, (sy + sh) / token.h, tint);
+      },
+      effect: function (kind, x, y, pw, ph, angle, t, rgb, a) {
+        if (skip || lost) return;
+        if (count) flush();
+        if (!gpu.effects) {
+          gpu.effects = R.createEffectBatch(gl, shader);
+          restoreStream();
+        }
+        if (gpu.effects.count === gpu.effects.capacity) flush();
+        gpu.effects.add(kind, x, y, pw, ph, angle, t, rgb, a);
       },
       // particle draws one particle (particles Part 0 contract E): token is an image token with the frame (sx, sy,
       // sw, sh), or 0 (the soft dot) or -1 (the streak), which use their whole texture. The quad is pw x ph world

@@ -185,6 +185,12 @@ test('a shell without a screen: half a line is known, a sent one is gone', () =>
     assert.equal(activity.running, false);
 });
 
+test('a command that only looks at files writes none, and everything else may have written some', () => {
+    ['ls', ' ls -la src', 'cd ..', 'cat a.txt | grep "x y" | wc -l', 'git status', 'git log --oneline'].forEach(line => assert.equal(model.onlyLooks(line), true, line));
+    ['', 'make', 'gofmt -w .', 'echo a > b', 'cat a | tee b', 'ls; rm b', 'cat $(touch b)', 'cd src && touch b', 'git', 'git pull', 'git checkout main', 'FILE=b ls', 'lsx', 'constructor']
+        .forEach(line => assert.equal(model.onlyLooks(line), false, line));
+});
+
 test('a new shell gets a new number', () => {
     assert.equal(model.nextNumber([]), 1);
     assert.equal(model.nextNumber([1, 3]), 4);

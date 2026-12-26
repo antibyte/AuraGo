@@ -24,6 +24,9 @@ func TestDesktopLocalWikipediaModuleContract(t *testing.T) {
 		"function backTarget()",
 		"st.statusStale = true",
 		"v.adoptLinks(doc, window.location.origin)",
+		"v.adoptTheme(",
+		"st.themeObserver",
+		"st.themeObserver.disconnect()",
 		"v.toolbarTarget(",
 		"button.setAttribute('tabindex'",
 		"loadSuggestions(query, true)",
@@ -46,6 +49,8 @@ func TestDesktopLocalWikipediaModuleContract(t *testing.T) {
 		"link.removeAttribute('attributionsrc')",
 		"link.setAttribute('rel', 'noopener noreferrer')",
 		"function toolbarTarget(",
+		"function articleThemeCSS(",
+		"aurago-lw-theme",
 		`sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"`,
 		`role="combobox"`,
 		`role="listbox"`,
@@ -72,7 +77,7 @@ func TestDesktopLocalWikipediaModuleContract(t *testing.T) {
 		":focus-visible",
 		"@container (max-width: 640px)",
 		"@media (prefers-reduced-motion: reduce)",
-		"background: #ffffff;",
+		"color-scheme: inherit;",
 	} {
 		if !strings.Contains(css, marker) {
 			t.Errorf("desktop-app-local-wikipedia.css missing %q", marker)

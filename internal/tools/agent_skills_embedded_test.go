@@ -26,7 +26,7 @@ func TestModernWebGuidanceLoadsOfflineAndPreservesDisable(t *testing.T) {
 		t.Fatalf("bundle not ready by default: %+v", entry)
 	}
 	pkg, err := manager.LoadCurrentAgentSkillPackage(entry, "test")
-	if err != nil || len(pkg.Scripts) != 0 || len(pkg.Resources) != 212 {
+	if err != nil || len(pkg.Scripts) != 0 || len(pkg.Resources) != 220 {
 		t.Fatalf("incomplete or executable bundle: %+v, %v", pkg, err)
 	}
 	for _, path := range []string{"references/INDEX.md", "references/guides/ui-components/dialog.md", "references/LICENSE.txt"} {

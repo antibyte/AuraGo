@@ -159,10 +159,11 @@ func assetList(assets map[string][]byte) string {
 }
 
 type testServiceOptions struct {
-	limits   ServiceLimits
-	generate func(GenerateInput) (GenerateOutput, error)
-	dir      string
-	noWorker bool
+	simulator Simulator
+	limits    ServiceLimits
+	generate  func(GenerateInput) (GenerateOutput, error)
+	dir       string
+	noWorker  bool
 }
 
 type testEnv struct {
@@ -192,6 +193,7 @@ func newTestService(t *testing.T, opts ...testServiceOptions) *testEnv {
 		DataDir:      filepath.Join(dir, "data"),
 		DBPath:       filepath.Join(dir, "data", "cyd_creator.db"),
 		Builder:      builder,
+		Simulator:    o.simulator,
 		Generate:     generate,
 		IDs:          &SeqIDs{},
 		Now:          (&testClock{t: time.Date(2026, 10, 10, 8, 0, 0, 0, time.UTC)}).Now,

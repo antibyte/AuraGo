@@ -321,6 +321,91 @@
 @media (prefers-reduced-transparency: reduce) {
     .wbf-window[data-skin=Glass] { background: #dceaff; -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
+
+/* Ubuntu Ambiance: warm paper, charcoal header and a left-hand orange close button. */
+[data-wbf-theme=Ubuntu] {
+    background:
+        linear-gradient(32deg, #f569282e 28%, transparent 28.1%),
+        linear-gradient(151deg, transparent 53%, #300a243d 53.1%, transparent 83%),
+        radial-gradient(ellipse at 2% 102%, #ff8a36, #dc431f 30%, transparent 66%),
+        linear-gradient(128deg, #792454, #4b164d 62%, #2c0a30);
+}
+.wbf-window[data-skin=Ubuntu] {
+    --corner: 7px; --radius: 5px; --ink: #302d2b; --muted: #56514d; --link: #9c330c;
+    --panel: #f2f1f0; --face: #e6e3e1; --paper: #fff; --stroke: #bcb7b3; --hover: #ffdbc8;
+    --chrome: linear-gradient(#504c49, #383532); --track: #d4cfcb; --dial: linear-gradient(#fff, #d7d3d0);
+    --accent: #c6400e; --on-action: white; --action: linear-gradient(#cd460f, #ae3309);
+    --fill: linear-gradient(#ff8146, #e95420 50%, #cc400e); --ring: #e95420;
+    --field: inset 0 0 0 1px #afa9a4, inset 0 2px 3px #31212020, 0 1px #fff;
+    --button-shadow: inset 0 1px #ffffff50, inset 0 0 0 1px #30100040, 0 1px 2px #27101a38;
+    --depth: 0 0 0 1px #21181a99, 0 12px 36px #210c1ba6, 0 2px 6px #210c1b50;
+    font-family: Ubuntu, 'Segoe UI', sans-serif;
+}
+[data-skin=Ubuntu] .wbf-title {
+    height: 32px; padding-inline: 8px; color: #f6f4f3; text-shadow: 0 1px #111;
+    box-shadow: inset 0 1px #ffffff38, inset 0 -1px #25211f;
+}
+[data-skin=Ubuntu] .wbf-title::before { content: none; }
+[data-skin=Ubuntu] .wbf-title button {
+    order: -1; width: 20px; height: 20px; font: bold 16px/18px sans-serif; color: #291a15;
+    background: var(--fill); box-shadow: inset 0 1px #ffffff80, 0 0 0 1px #211b19, 0 1px 1px #fff6;
+}
+[data-skin=Ubuntu] .wbf-title button:enabled:hover { background: #ff8d56; color: #201510; }
+[data-skin=Ubuntu] .wbf-Frame { box-shadow: inset 0 1px #fff, 0 1px #fff; }
+[data-skin=Ubuntu] .wbf-ProgressBar { border-radius: 12px; box-shadow: var(--field); }
+[data-skin=Ubuntu] .wbf-StatusBar { background: linear-gradient(#eeeae7, #dfdcd9); }
+
+/* Amiga Workbench: hard two-tone bevels, square gadgets and a blue drag bar. */
+[data-wbf-theme=Amiga] {
+    background: repeating-conic-gradient(#0055aa 0 25%, #004c99 0 50%) 0 0 / 4px 4px;
+}
+.wbf-window[data-skin=Amiga] {
+    --corner: 0px; --radius: 0px; --ink: #000; --muted: #111; --link: #002c66; --ring: #002c66;
+    --panel: #aaa; --face: #aaa; --paper: #fff; --stroke: #000; --track: #777; --hover: #ffb650;
+    --chrome: #0055aa; --accent: #0055aa; --on-action: #fff; --dial: #aaa;
+    --raised: inset 2px 1px white, inset -2px -1px black;
+    --field: inset 2px 1px black, inset -2px -1px white;
+    --button-shadow: var(--field); --depth: var(--raised), 0 0 0 1px black, 4px 4px #0006;
+    --fill: repeating-linear-gradient(90deg, #ff9900 0 7px, black 7px 8px);
+    font-family: 'Courier New', monospace; font-weight: bold; padding: 3px 4px 5px;
+}
+[data-skin=Amiga] .wbf-title {
+    height: 26px; padding: 0; gap: 6px; color: white; box-shadow: var(--raised);
+}
+[data-skin=Amiga] .wbf-title strong { font-weight: bold; }
+[data-skin=Amiga] .wbf-title button {
+    order: -1; width: 28px; height: 100%; color: white; border-radius: 0; box-shadow: var(--raised);
+    font: bold 19px/1 monospace;
+}
+[data-skin=Amiga] .wbf-title button:enabled:hover { background: var(--hover); color: black; }
+[data-skin=Amiga] .wbf-title::before {
+    order: 1; width: 28px; height: 100%; border-radius: 0; box-shadow: var(--raised);
+    background: linear-gradient(white 0 0) 10px 11px / 11px 8px no-repeat,
+        linear-gradient(black 0 0) 6px 6px / 11px 8px no-repeat;
+}
+[data-skin=Amiga] .wbf-client { box-shadow: var(--field); }
+[data-skin=Amiga] :is(.wbf-CommandButton, .wbf-TabStrip button, .wbf-CheckBox input) {
+    background: var(--face); color: black; box-shadow: var(--raised); border-radius: 0;
+}
+[data-skin=Amiga] .wbf-CommandButton:enabled:hover { background: var(--hover); filter: none; }
+[data-skin=Amiga] button:enabled:active { background: var(--accent); color: white; box-shadow: var(--field); filter: none; }
+[data-skin=Amiga] .wbf-TabStrip { padding: 0; border-radius: 0; }
+[data-skin=Amiga] .wbf-Frame { box-shadow: 1px 1px white, inset 1px 1px white; }
+[data-skin=Amiga] :is(.wbf-ProgressBar, .wbf-StatusBar) { box-shadow: var(--field); }
+[data-skin=Amiga] .wbf-ProgressBar { border: 1px solid black; }
+[data-skin=Amiga] input[type=range]::-webkit-slider-thumb { border-radius: 0; box-shadow: var(--raised); }
+[data-skin=Amiga] input[type=range]::-moz-range-thumb { border-radius: 0; box-shadow: var(--raised); }
+
+/* Icons are local, decorative images. All pointer and keyboard events stay on their control. */
+.wbf-window .wbf-icon { display: inline-block; vertical-align: middle; object-fit: contain; width: 1.4em; height: 1.4em; max-height: 100%; flex: none; pointer-events: none; user-select: none; }
+.wbf-window .wbf-title:has(> .wbf-icon)::before { content: none; }
+.wbf-window .wbf-Label:has(> .wbf-icon) { display: block; align-content: center; }
+.wbf-window :is(button,legend,.wbf-Label) > .wbf-icon { margin-inline-end: .28em; }
+.wbf-window button.wbf-Icon { padding: 0; border: 0; background: transparent; box-shadow: none; }
+.wbf-window :is(.wbf-Icon,.wbf-Image,.wbf-PictureBox) > .wbf-icon { display: block; width: 100%; height: 100%; min-width: 0; min-height: 0; margin: 0; }
+.wbf-window button.wbf-Icon:enabled:hover .wbf-icon { filter: brightness(1.13) drop-shadow(0 1px 2px #0004); }
+.wbf-window button.wbf-Icon:enabled:active .wbf-icon { transform: translateY(1px); }
+
 @media (forced-colors: active) {
     .wbf-window.wbf-modern, .wbf-modern :is(.wbf-control,button) { border: 1px solid ButtonText; }
     .wbf-modern :is(input[type=checkbox],input[type=radio],input[type=range],progress) { appearance: auto; }

@@ -1,5 +1,5 @@
-/* Finishing of the Galaxy theme: HDR target, glow and the composite with tone curve, calm chat lane and
-   the ripples that a gravitational wave draws through the whole picture. */
+/* Finishing of a chat scene: HDR target, glow and the composite. The composite of the Galaxy theme brings tone curve,
+   calm chat lane and the ripples that a gravitational wave draws through the whole picture; other scenes hand in their own. */
 (() => {
     'use strict';
 
@@ -10,7 +10,7 @@
 
     // Taps weighted by brightness, so that one hot star cannot make the glow flicker.
     const BRIGHT = HEAD + `
-        uniform float uSpread;
+        uniform float uSpread; uniform vec2 uKnee;
         vec3 sum = vec3(0.0); float total = 0.0;
         void tap(float x, float y) {
             vec3 c = min(texture(uMap, vUv + uTexel * vec2(x, y) * uSpread).rgb, vec3(24.0));
@@ -19,7 +19,7 @@
         void main() {
             tap(-1.0, -1.0); tap(1.0, -1.0); tap(-1.0, 1.0); tap(1.0, 1.0);
             vec3 c = sum / total; float peak = max(c.r, max(c.g, c.b));
-            color = vec4(c * smoothstep(0.25, 1.5, peak), 1.0);
+            color = vec4(c * smoothstep(uKnee.x, uKnee.y, peak), 1.0);
         }`;
 
     const DOWN = HEAD + `
@@ -81,7 +81,8 @@
             color = vec4(c + (hash(gl_FragCoord.xy) + hash(gl_FragCoord.yx + 71.7) - 1.0) / 255.0, 1.0);
         }`;
 
-    function create(renderer) {
+    /* options: composite (fragment body behind HEAD), uniforms for it, knee (light at which the glow starts and is full), glow. */
+    function create(renderer, options = {}) {
         const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4, depthBuffer: true, resolveDepthBuffer: false });
         const mips = Array.from({ length: 6 }, () => new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false }));
         const triangle = new THREE.BufferGeometry();
@@ -90,12 +91,12 @@
             glslVersion: THREE.GLSL3, vertexShader: VERTEX, fragmentShader, depthTest: false, depthWrite: false, toneMapped: false,
             uniforms: Object.assign({ uMap: { value: null }, uTexel: { value: new THREE.Vector2() } }, more)
         }, extra));
-        const blit = pass(BLIT), bright = pass(BRIGHT, { uSpread: { value: 1 } }), down = pass(DOWN);
+        const blit = pass(BLIT), bright = pass(BRIGHT, { uSpread: { value: 1 }, uKnee: { value: new THREE.Vector2(...(options.knee || [0.25, 1.5])) } }), down = pass(DOWN);
         const up = pass(UP, {}, { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor });
-        const composite = pass(COMPOSITE, {
+        const composite = pass(options.composite ? HEAD + options.composite : COMPOSITE, {
             uBloom: { value: mips[0].texture }, uCenter: { value: new THREE.Vector2(0.5, 0.5) },
             uWave: { value: [0, 1, 2].map(() => new THREE.Vector2()) }, uLane: { value: new THREE.Vector3(0.25, 0.75, 0) },
-            uAspect: { value: 1 }, uStrength: { value: 0.1 }, uExposure: { value: 1 }
+            uAspect: { value: 1 }, uStrength: { value: 0.1 }, uExposure: { value: 1 }, ...options.uniforms
         });
         const quad = new THREE.Mesh(triangle, blit), camera = new THREE.Camera();
         quad.frustumCulled = false;
@@ -134,7 +135,7 @@
                 draw(bright, target.texture, width, height, mips[0]);
                 for (let i = 1; i < levels; i++) draw(down, mips[i - 1].texture, mips[i - 1].width, mips[i - 1].height, mips[i]);
                 for (let i = levels - 1; i > 0; i--) draw(up, mips[i].texture, mips[i].width, mips[i].height, mips[i - 1]);
-                composite.uniforms.uStrength.value = 0.26 / levels;
+                composite.uniforms.uStrength.value = (options.glow || 0.26) / levels;
                 draw(composite, target.texture, width, height, to || null);
             },
             dispose() {

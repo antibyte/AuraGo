@@ -216,15 +216,16 @@ func TestExportLegacyRuntimeAndPrivateFiles(t *testing.T) {
 	}
 }
 
-func TestExportKeepsBothReferencedThreeVersions(t *testing.T) {
+func TestExportKeepsReferencedThreeVersions(t *testing.T) {
 	const current = "vendor/three-" + ThreeVersion
-	const previous = "vendor/three-0.186.1"
-	source := previous + ".module.min.js " + current + ".module.min.js"
+	const previous = "vendor/three-0.187.0"
+	const older = "vendor/three-0.186.1"
+	source := older + ".module.min.js " + previous + ".module.min.js " + current + ".module.min.js"
 	seen := map[string]int{}
 	for _, a := range matchPublishedRuntime(referencedBundledRuntimeAssets(source), nil, source) {
 		seen[a.projectPath]++
 	}
-	for _, base := range []string{previous, current} {
+	for _, base := range []string{older, previous, current} {
 		for _, suffix := range []string{".module.min.js", ".core.min.js"} {
 			if seen[base+suffix] != 1 {
 				t.Fatalf("unexpected runtime set: %v", seen)

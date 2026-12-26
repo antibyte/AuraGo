@@ -212,6 +212,17 @@ Public Class Mesh
     Sub Play(clip As Integer, Optional speed As Double = 1)
         Animate h, clip, speed
     End Sub
+    Sub PlayNamed(name As String, Optional speed As Double = 1, Optional looping As Boolean = True)
+        PlayAnimation h, name, speed, looping
+    End Sub
+    Function ClipName(index As Integer) As String
+        Return AnimationName(h, index)
+    End Function
+    ReadOnly Property Playing As Boolean
+        Get
+            Return AnimationPlaying(h)
+        End Get
+    End Property
 End Class
 
 Public Class Camera3D

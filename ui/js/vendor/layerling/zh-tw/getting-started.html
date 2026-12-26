@@ -26,6 +26,7 @@
     <link rel="alternate" hreflang="sv" href="https://layerling.com/handbok/getting-started.html">
     <link rel="alternate" hreflang="tr" href="https://layerling.com/kilavuz/getting-started.html">
     <link rel="alternate" hreflang="ru" href="https://layerling.com/ru/getting-started.html">
+    <link rel="alternate" hreflang="uk" href="https://layerling.com/posibnyk/getting-started.html">
     <link rel="alternate" hreflang="he" href="https://layerling.com/madrich/getting-started.html">
     <link rel="alternate" hreflang="ar" href="https://layerling.com/dalil/getting-started.html">
     <link rel="alternate" hreflang="th" href="https://layerling.com/guide-th/getting-started.html">
@@ -38,7 +39,7 @@
     <meta property="og:description" content="五分鐘內從一張空白頁面做出第一個 3D 列印零件，不需帳號，也不必安裝任何東西。">
     <meta property="og:image" content="https://layerling.com/assets/layerling/layerling-social.png">
     <link rel="icon" href="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg">
-    <script>try{var t=localStorage.getItem("layerling.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;else if(t==="graphite"){document.documentElement.dataset.theme="dark";document.documentElement.dataset.palette="graphite"}}catch(e){}</script>
+    <script>try{var t=localStorage.getItem("layerling.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;else if(t==="graphite"){document.documentElement.dataset.theme="dark";document.documentElement.dataset.palette="graphite"}else if(t==="silver"){document.documentElement.dataset.theme="light";document.documentElement.dataset.palette="silver"}}catch(e){}</script>
     <style>
 :root {
   color-scheme: light;
@@ -61,6 +62,11 @@
 :root[data-theme="dark"][data-palette="graphite"] {
   --ground: #1a1a1a; --card: #202020; --ink: #e7e7e7; --muted: #8d8d8d; --edge: #303030;
   --accent-ink: #191919; --tint: #262626; --code: #272727;
+}
+/* Silver is the light theme with the warm beige/sepia turned neutral grey; the orange accent stays. */
+:root[data-theme="light"][data-palette="silver"] {
+  --ground: #f5f5f5; --card: #ffffff; --ink: #242424; --muted: #5a5a5a; --edge: #dcdcdc;
+  --accent-ink: #ffffff; --tint: #ededed; --code: #efefef;
 }
 * { box-sizing: border-box; }
 html { scroll-padding-top: 76px; }
@@ -112,7 +118,7 @@ h3 { margin: 26px 0 6px; font-size: 17px; }
 .lead { color: var(--muted); font-size: 18px; margin: 0 0 20px; }
 p, ul, ol { margin: 0 0 14px; }
 li { margin-bottom: 4px; }
-strong.ui { font-weight: 700; white-space: nowrap; }
+strong.ui { font-weight: 700; }
 kbd { padding: 1px 6px; border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 5px; background: var(--card); font: 600 0.86em/1.5 ui-monospace, Consolas, monospace; }
 code { padding: 1px 5px; border-radius: 5px; background: var(--code); font: 0.9em ui-monospace, Consolas, monospace; }
 pre { overflow-x: auto; padding: 14px 16px; border-radius: 8px; background: var(--code); direction: ltr; text-align: left; }
@@ -132,7 +138,6 @@ aside.tip > :last-child { margin-bottom: 0; }
 :root[data-theme="dark"] .card-icon { background: #ece4d6; border-color: transparent; }
 :root[data-theme="dark"][data-palette="graphite"] .card-icon { background: #e4e4e4; }
 .card-title { font-size: 17px; font-weight: 700; line-height: 1.35; }
-.card-title strong.ui { white-space: normal; }
 .card-keys { margin-inline-start: auto; color: var(--muted); font-size: 14px; white-space: nowrap; }
 .card-steps { list-style: none; margin: 0; padding: 0; }
 .tool-card:not(.no-icon) .card-steps { padding-inline-start: 52px; }
@@ -209,7 +214,7 @@ footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: va
 @media (max-width: 560px) { .print-contents { columns: 1; } }
 @media print {
   @page { margin: 16mm 14mm; }
-  :root, :root[data-theme="dark"], :root[data-theme="dark"][data-palette="graphite"] {
+  :root, :root[data-theme="dark"], :root[data-theme="dark"][data-palette="graphite"], :root[data-theme="light"][data-palette="silver"] {
     color-scheme: light;
     --ground: #ffffff; --card: #ffffff; --ink: #1a1a1a; --muted: #5c5c5c; --edge: #cfcfcf;
     --accent: #8a4d04; --tint: #f1f1f1; --code: #f1f1f1;
@@ -241,7 +246,7 @@ footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: va
     <header class="bar"><div class="bar-inner">
       <a class="brand" href="/api/desktop/layerling/ui/zh-tw/index.html"><img src="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg" alt=""><span class="brand-text"><b>layerling</b><span class="brand-note">使用者指南</span></span></a>
       <form class="guide-search" id="guide-search" role="search" data-index="/zh-tw/search-index.json" data-nothing="找不到結果。" data-umlauts="false"><input type="search" id="guide-search-input" name="q" placeholder="搜尋指南" aria-label="搜尋指南" aria-controls="guide-results" aria-expanded="false" autocomplete="off" spellcheck="false"><div class="guide-results" id="guide-results" hidden></div></form>
-      <details class="lang-menu"><summary aria-label="語言">繁體中文</summary><ul><li><a href="/api/desktop/layerling/ui/guide/getting-started.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/getting-started.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="/api/desktop/layerling/ui/prirucka/getting-started.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/getting-started.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/erste-schritte.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/getting-started.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/getting-started.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/getting-started.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/getting-started.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/aan-de-slag.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/veiledning/getting-started.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/getting-started.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/getting-started.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/getting-started.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/ghid/getting-started.html" hreflang="ro" lang="ro">Română</a></li><li><a href="/api/desktop/layerling/ui/navodila/prvi-koraki.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/opas/getting-started.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="/api/desktop/layerling/ui/handbok/getting-started.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/getting-started.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/getting-started.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="/api/desktop/layerling/ui/madrich/getting-started.html" hreflang="he" lang="he">עברית</a></li><li><a href="/api/desktop/layerling/ui/dalil/getting-started.html" hreflang="ar" lang="ar">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-th/getting-started.html" hreflang="th" lang="th">ไทย</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/getting-started.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/getting-started.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/getting-started.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/getting-started.html" hreflang="zh-TW" lang="zh-TW" aria-current="true">繁體中文</a></li></ul></details>
+      <details class="lang-menu"><summary aria-label="語言">繁體中文</summary><ul><li><a href="/api/desktop/layerling/ui/guide/getting-started.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/getting-started.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="/api/desktop/layerling/ui/prirucka/getting-started.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/getting-started.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/erste-schritte.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/getting-started.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/getting-started.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/getting-started.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/getting-started.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/aan-de-slag.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/veiledning/getting-started.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/getting-started.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/getting-started.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/getting-started.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/ghid/getting-started.html" hreflang="ro" lang="ro">Română</a></li><li><a href="/api/desktop/layerling/ui/navodila/prvi-koraki.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/opas/getting-started.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="/api/desktop/layerling/ui/handbok/getting-started.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/getting-started.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/getting-started.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/getting-started.html" hreflang="uk" lang="uk">Українська</a></li><li><a href="/api/desktop/layerling/ui/madrich/getting-started.html" hreflang="he" lang="he">עברית</a></li><li><a href="/api/desktop/layerling/ui/dalil/getting-started.html" hreflang="ar" lang="ar">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-th/getting-started.html" hreflang="th" lang="th">ไทย</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/getting-started.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/getting-started.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/getting-started.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/getting-started.html" hreflang="zh-TW" lang="zh-TW" aria-current="true">繁體中文</a></li></ul></details>
       <a class="button" id="open-editor" href="/api/desktop/layerling/ui/">開啟編輯器</a>
     </div><p class="editor-elsewhere" id="editor-elsewhere" role="status" hidden>編輯器已在另一個分頁中開啟，請切換到那裡。</p></header>
     <div class="shell">
@@ -254,15 +259,15 @@ footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: va
 <figure><img src="/api/desktop/layerling/ui/guide/img/start-page.webp" alt="layerling 的起始頁：最上方是「建立新的 3D 設計」，下方是你的設計與快速指南。" width="1280" height="800" loading="lazy"><figcaption>layerling 的起始頁：最上方是「建立新的 3D 設計」，下方是你的設計與快速指南。</figcaption></figure>
 <section class="guide-part"><h2 id="creating-a-design">建立設計</h2>
 <p>開啟 <a href="https://layerling.com/" rel="noopener">layerling.com</a>。在起始頁點擊 <strong class="ui">「建立新的 3D 設計」</strong>。編輯器會開啟一個空白的工作平面，也就是所有東西成形所在的網格。</p>
-<p>如果你已經有想接著做的檔案，請用 <strong class="ui">「開啟設計或匯入幾何」</strong>。它支援 layerling 設計（<code>.lyl</code>），也支援 STL、OBJ、3MF、STEP 或 SVG 檔案。</p>
-<p>你所有的設計之後都會出現在起始頁，並附有預覽圖。這些設計存放在瀏覽器的儲存空間，每次變更後自動儲存，所以沒有儲存按鈕。<strong>layerling 不對存放在瀏覽器裡的設計負責。</strong> 瀏覽器可能故障，瀏覽器更新也可能帶來問題，所以請不時用起始頁的 <strong class="ui">「全部備份」</strong> 備份設計，或把它們存成檔案。備份可以用 <strong class="ui">「還原備份」</strong> 還原。如何把設計打包成檔案並轉交他人，見<a href="/api/desktop/layerling/ui/zh-tw/files-and-saving.html">檔案與儲存</a>。 如果想要一個提醒，請在設定（功能區中的齒輪）中開啟<strong class="ui">「關閉分頁前詢問」</strong>：之後在關閉或重新整理有開啟設計的分頁之前，瀏覽器會先詢問。這項設定對此瀏覽器中的每個設計都有效。</p>
+<p>如果你已經有想接著做的檔案，請用 <strong class="ui">「開啟設計或匯入幾何」</strong>。它支援 layerling 設計（<code>.lyl</code>），也支援 STL、OBJ、3MF、STEP 或 SVG 檔案。也可以把檔案從檔案管理員拖到起始頁上。</p>
+<p>你所有的設計之後都會出現在起始頁，並附有預覽圖。這些設計存放在瀏覽器的儲存空間，每次變更後自動儲存，所以沒有儲存按鈕。<strong>layerling 不對存放在瀏覽器裡的設計負責。</strong> 瀏覽器可能故障，瀏覽器更新也可能帶來問題，所以請不時用起始頁的 <strong class="ui">「全部備份」</strong> 備份設計，或把它們存成檔案。備份可以用 <strong class="ui">「還原備份」</strong> 還原。如何把設計打包成檔案並轉交他人，見<a href="/api/desktop/layerling/ui/zh-tw/files-and-saving.html">檔案與儲存</a>。 如果想要一個提醒，請在設定（標題列中的齒輪）中開啟<strong class="ui">「關閉分頁前詢問」</strong>：之後在關閉或重新整理有開啟設計的分頁之前，瀏覽器會先詢問。這項設定對此瀏覽器中的每個設計都有效。</p>
 </section><section class="guide-part"><h2 id="the-editor-at-a-glance">編輯器一覽</h2>
 <figure><img src="/api/desktop/layerling/ui/zh-tw/img/editor-areas.webp" alt="標示了各區域的編輯器：上方是功能區，左側是視圖立方體，其下是檢視列，旁邊是狀態訊息與物件清單，右側是所選形狀的屬性。" width="1280" height="800" loading="lazy"><figcaption>標示了各區域的編輯器：上方是功能區，左側是視圖立方體，其下是檢視列，旁邊是狀態訊息與物件清單，右側是所選形狀的屬性。</figcaption></figure>
-<ul><li><strong>上方</strong>是<strong>功能區</strong>。它依任務分類：<strong class="ui">「剪貼簿」</strong>、<strong class="ui">「歷史記錄」</strong>、<strong class="ui">「形狀」</strong>、<strong class="ui">「可見性」</strong>、<strong class="ui">「合併」</strong>、<strong class="ui">「鏡像與陣列」</strong>、<strong class="ui">「分割與造型」</strong>、<strong class="ui">「邊與壁」</strong>、<strong class="ui">「表面」</strong>、<strong class="ui">「排列」</strong> 與 <strong class="ui">「檔案」</strong>；<strong class="ui">「說明」</strong> 位於其上方的標題列，分頁旁的小房子圖示可回到起始頁。視窗太窄、放不下所有群組時，最少用的群組會收進一個寫著群組名稱的按鈕，下方掛著一個群組顏色的小箭頭：指向或點按它，它的工具就在下方展開。收起的 <strong class="ui">「歷史記錄」</strong> 是例外：它的按鈕就是 <strong class="ui">「復原」</strong> 本身，只有下方的箭頭才會開啟 <strong class="ui">「重做」</strong> 與其餘工具。<strong class="ui">「形狀」</strong> 按鈕下也掛著同樣的箭頭：滑鼠在箭頭上停一下，形狀庫就會打開；滑鼠離開後不久它會再關上，除非你點了按鈕、在庫裡操作過或把它釘住。右上角放大鏡左邊的圖釘則讓所有群組保持展開。將滑鼠移到圖示上就能看到名稱，灰色的也一樣；<strong class="ui">「互動式說明」</strong>（<strong class="ui">「說明」</strong> 下的問號，或 Shift+F1）點一下就能解釋任何圖示，並帶你到本指南中對應的小節。凡是看到小問號的地方，例如形狀的設定裡、形狀庫中或工具視窗裡，它都會直接帶你到本指南對應的章節。灰色的圖示還會說明它在等什麼，例如 <strong class="ui">「請只選擇一個實體」</strong> 或 <strong class="ui">「所選內容已鎖定：請先解鎖」</strong>。找不到某個工具？按 <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>K</kbd></span> 並輸入它的名稱；空白設計會在檢視底部提醒你。</li><li><strong>中間</strong>是工作平面。你在這裡放置形狀、把它們拉成想要的樣子，並看到結果。</li><li><strong>右側</strong>會顯示所選形狀的<strong>屬性</strong>：顏色、尺寸、位置，以及構成該形狀的其他內容。輸入數字比拖曳更精確。</li><li><strong>左側</strong>是檢視列，上方是視圖立方體。它們帶你在場景中移動，詳見<a href="/api/desktop/layerling/ui/zh-tw/view-and-workplane.html">視圖與工作平面</a>。</li><li><strong>檢視列旁邊</strong>會開啟<strong>物件清單</strong>（<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd></span>），列出設計中的所有形狀。詳見<a href="/api/desktop/layerling/ui/zh-tw/select-and-arrange.html">選取與排列</a>。</li><li><strong>視圖立方體右側</strong>會出現<strong>狀態訊息</strong>，在 layerling 有話要告訴你時顯示，例如某個工具正等著你做什麼。沒有要說的，它就不出現。 在合併等步驟之後，它會簡要說明剛才做了什麼，並提供<strong class="ui">「復原」</strong>；在設定中關閉<strong class="ui">「每一步之後顯示提示」</strong>即可不再顯示這些提示。</li><li>啟動 <strong class="ui">「圓角」</strong>、<strong class="ui">「陣列」</strong> 或 <strong class="ui">「抽殼」</strong> 等工具時，<strong>工具視窗</strong>會在工作平面上方開啟。擋住內容時，拖曳標題列把它移開。</li><li><strong>最上方</strong>可以切換 <strong class="ui">「3D 編輯器」</strong> 與 <strong class="ui">「草圖」</strong>、重新命名設計，並選擇語言與配色方案。</li></ul>
+<ul><li><strong>上方</strong>是<strong>功能區</strong>。它依任務分類：<strong class="ui">「剪貼簿」</strong>、<strong class="ui">「歷史記錄」</strong>、<strong class="ui">「形狀」</strong>、<strong class="ui">「可見性」</strong>、<strong class="ui">「合併」</strong>、<strong class="ui">「鏡像與陣列」</strong>、<strong class="ui">「分割與造型」</strong>、<strong class="ui">「邊與壁」</strong>、<strong class="ui">「表面」</strong>、<strong class="ui">「排列」</strong>、<strong class="ui">「列印」</strong> 與 <strong class="ui">「檔案」</strong>；<strong class="ui">「說明」</strong> 位於其上方的標題列，分頁旁的小房子圖示可回到起始頁。視窗太窄、放不下所有群組時，最少用的群組會收進一個寫著群組名稱的按鈕，下方掛著一個群組顏色的小箭頭：指向或點按它，它的工具就在下方展開。收起的 <strong class="ui">「歷史記錄」</strong> 是例外：它的按鈕就是 <strong class="ui">「復原」</strong> 本身，只有下方的箭頭才會開啟 <strong class="ui">「重做」</strong> 與其餘工具。<strong class="ui">「形狀」</strong> 按鈕下也掛著同樣的箭頭：滑鼠在箭頭上停一下，形狀庫就會打開；滑鼠離開後不久它會再關上，除非你點了按鈕、在庫裡操作過或把它釘住。右上角放大鏡左邊的圖釘則讓所有群組保持展開。將滑鼠移到圖示上就能看到名稱，灰色的也一樣；<strong class="ui">「互動式說明」</strong>（<strong class="ui">「說明」</strong> 下的問號，或 Shift+F1）點一下就能解釋任何圖示，並帶你到本指南中對應的小節。凡是看到小問號的地方，例如形狀的設定裡、形狀庫中或工具視窗裡，它都會直接帶你到本指南對應的章節。灰色的圖示還會說明它在等什麼，例如 <strong class="ui">「請只選擇一個實體」</strong> 或 <strong class="ui">「所選內容已鎖定：請先解鎖」</strong>。找不到某個工具？按 <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>K</kbd></span> 並輸入它的名稱；空白設計會在檢視底部提醒你。</li><li><strong>中間</strong>是工作平面。你在這裡放置形狀、把它們拉成想要的樣子，並看到結果。</li><li><strong>右側</strong>會顯示所選形狀的<strong>屬性</strong>：顏色、尺寸、位置，以及構成該形狀的其他內容。輸入數字比拖曳更精確。</li><li><strong>左側</strong>是檢視列，上方是視圖立方體。它們帶你在場景中移動，詳見<a href="/api/desktop/layerling/ui/zh-tw/view-and-workplane.html">視圖與工作平面</a>。</li><li><strong>檢視列旁邊</strong>會開啟<strong>物件清單</strong>（<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd></span>），列出設計中的所有形狀。詳見<a href="/api/desktop/layerling/ui/zh-tw/select-and-arrange.html">選取與排列</a>。</li><li><strong>視圖左上角</strong>會出現<strong>狀態訊息</strong>，在 layerling 有話要告訴你時顯示，例如某個工具正等著你做什麼。沒有要說的，它就不出現。 在合併等步驟之後，它會簡要說明剛才做了什麼，並提供<strong class="ui">「復原」</strong>；在設定中關閉<strong class="ui">「每一步之後顯示提示」</strong>即可不再顯示這些提示。</li><li><strong>工具視窗</strong>會在你啟動圓角、陣列或挖空等工具時，於工作平面上方開啟。擋住內容時，拖曳標題列把它移開。</li><li><strong>最上方</strong>可以切換 <strong class="ui">「3D 編輯器」</strong> 與 <strong class="ui">「草圖」</strong>、重新命名設計，並選擇語言與配色方案。</li></ul>
 </section><section class="guide-part"><h2 id="the-buttons-around-the-work-area">工作區周圍的按鈕</h2>
 <p>將滑鼠移到按鈕上就能看到名稱。如果不確定某個按鈕的作用，先點擊 <strong class="ui">「互動式說明」</strong>（位於 <strong class="ui">「說明」</strong> 區域，<span dir="ltr"><kbd>Shift</kbd>+<kbd>F1</kbd></span>），再點那個按鈕。以下是詢問度最高的幾個。</p>
 <section class="guide-part"><h3 id="paste">貼上</h3>
-<p><strong class="ui">「貼上」</strong>（<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>V</kbd></span>）會把用 <strong class="ui">「複製」</strong> 複製的內容加入設計。<strong class="ui">「複製」</strong> 則一步完成複製與貼上。 貼上時，每個零件會放在原位置稍旁邊一點。來自其他程式的零件可能落在離平台很遠的地方，為此設定中 <strong class="ui">「操作」</strong> 下有 <strong class="ui">「貼到中間並放置」</strong>：貼上時，這些零件會一起放到工作平面中央並落在上面。要貼上到某個位置，在那裡按右鍵並選擇 <strong class="ui">「貼上到此處」</strong>，或把指標指向那裡並按 <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd></span>。各零件會一起以中心對準該位置，並立在工作平面上。</p>
+<p><strong class="ui">「貼上」</strong>（<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>V</kbd></span>）會把用 <strong class="ui">「複製」</strong> 複製的內容加入設計。<strong class="ui">「複製」</strong> 則一步完成複製與貼上。 貼上時，每個零件會放在原位置稍旁邊一點。來自其他程式的零件可能落在離平台很遠的地方，為此設定中 <strong class="ui">「操作」</strong> 下有 <strong class="ui">「貼到中間並放置」</strong>：貼上時，這些零件會一起放到工作平面中央並落在上面。要貼上到某個位置，在那裡按右鍵並選擇 <strong class="ui">「貼上到此處」</strong>，或把指標指向那裡並按 <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd></span>。各零件會一起以中心對準該位置，並立在工作平面上。啟用<strong class="ui">「吸附格線」</strong>時，兩種方式都依格線間距放置：位於格線上的零件，其副本也位於格線上。</p>
 </section><section class="guide-part"><h3 id="delete">刪除</h3>
 <p><strong class="ui">「刪除」</strong>（<kbd>Delete</kbd>）會移除所選形狀。<strong class="ui">「復原」</strong> 可以把它們找回來。</p>
 </section><section class="guide-part"><h3 id="ungroup">取消群組</h3>
@@ -270,9 +275,9 @@ footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: va
 </section><section class="guide-part"><h3 id="workspace-settings">工作區設定</h3>
 <p><strong class="ui">「工作區設定」</strong> 會開啟工作區的設定：單位、平台大小、印表機、網格、顏色、光源等。詳見<a href="/api/desktop/layerling/ui/zh-tw/view-and-workplane.html">視圖與工作平面</a>。</p>
 </section><section class="guide-part"><h3 id="theme">主題</h3>
-<p>最上方的 <strong class="ui">「主題」</strong> 決定 layerling 的外觀：跟隨系統、淺色、深色或石墨色。</p>
+<p>最上方的 <strong class="ui">「主題」</strong> 決定 layerling 的外觀：跟隨系統、淺色、銀灰、深色或石墨色。</p>
 </section><section class="guide-part"><h3 id="rename-design">重新命名設計</h3>
-<p><strong class="ui">「重新命名設計」</strong>：最上方名稱旁邊的鉛筆圖示。輸入新名稱並按 <kbd>Enter</kbd>。</p>
+<p><strong class="ui">「重新命名設計」</strong>：最上方名稱旁邊的鉛筆圖示。輸入新名稱並按 <kbd>Enter</kbd>。旁邊的<strong class="ui">「名稱和說明」</strong>按鈕會開啟一個視窗，名稱和說明都在其中。</p>
 </section><section class="guide-part"><h3 id="design-name">設計名稱</h3>
 <p>設計的名稱（<strong class="ui">「設計名稱」</strong>）位於最上方。點擊它、輸入，按 <kbd>Enter</kbd> 即可保留該名稱。</p>
 </section><section class="guide-part"><h3 id="visibility-options">顯示選項</h3>
@@ -285,12 +290,15 @@ footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: va
 <p><strong class="ui">「隱藏檢視列」</strong> 會收起左側的檢視列，讓工作區更寬敞；<strong class="ui">「顯示檢視列」</strong> 會把它們叫回來。</p>
 </section><section class="guide-part"><h3 id="snap-grid">吸附網格</h3>
 <p>屬性面板底部的 <strong class="ui">「吸附格線」</strong> 是移動與調整尺寸時吸附的步距。旁邊的小開關 <strong>mm | in</strong> 用來切換單位。詳見<a href="/api/desktop/layerling/ui/zh-tw/view-and-workplane.html">視圖與工作平面</a>。</p>
-</section><section class="guide-part"><h3 id="unit-millimetres-or-inches">單位：公釐或英吋</h3>
-<p><strong class="ui">「吸附格線」</strong> 旁的開關 <strong>mm | in</strong> 會為這份設計更改單位、平台網格與吸附步距。</p>
+</section><section class="guide-part"><h3 id="unit-and-scale">單位與比例</h3>
+<p><strong class="ui">「吸附格線」</strong> 旁的開關 <strong>mm | in</strong> 會為這份設計更改單位、平台網格與吸附步距。當設計中包含積木或正在使用 <strong>stud</strong> 單位時，旁邊還會出現第三個按鈕 <span class="ui-icon"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" viewBox="0 0 24 24" stroke-width="2"><path d="M2 9h20v11H2Z" /><path d="M5 9V5h5v4" /><path d="M14 9V5h5v4" /></svg></span>。目前單位的按鈕會顯示你在設定中選擇的比例（以 cm、m 或 ft 取代 mm 或 in），其提示文字會列出完整比例，例如 1:10（公分）。</p>
 </section><section class="guide-part"><h3 id="the-footer">頁尾</h3>
 <p>視窗底部：<strong class="ui">「捐款給 layerling」</strong> 通往可以贊助本專案的頁面；<strong class="ui">「使用者指南」</strong> 開啟本指南；<strong class="ui">「討論區」</strong> 通往提問、分享想法與回報錯誤的地方（GitHub 上的討論區，德語使用者則是 drucktipps3d 論壇）；<strong class="ui">「錯誤回報」</strong> 會產生一份回報錯誤用的 ZIP；<strong class="ui">「在 GitHub 上了解更多」</strong> 通往 GitHub 上的專案，版本號則會開啟版本說明。法律聲明與隱私權政策的連結，屬於你所使用的那份 layerling 的營運者。在開始頁面，<strong class="ui">「快速鍵」</strong>會開啟鍵盤快速鍵清單，版權資訊與隱私權政策位於下方的小行中，在商標說明旁邊。</p>
 </section><section class="guide-part"><h3 id="focus-mode">專注模式</h3>
 <p>在小螢幕上，<strong class="ui">「專注模式」</strong>把標題列和頁尾讓給工作區：右上角帶兩個向外箭頭的按鈕、<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd></span> 或指令搜尋都可以開啟它。功能區上移，檢視一直延伸到視窗邊緣。功能區下方的小工具列保留了返回起始頁的房子圖示、<strong class="ui">「3D 編輯器」</strong> 和 <strong class="ui">「草圖」</strong> 分頁、放大鏡、設定以及帶兩個向內箭頭的按鈕（用於退出專注模式）；拖動小工具列的把手可以把它移到別處，雙擊把手可放回原位。layerling 會在此瀏覽器中記住這個選擇；當瀏覽器佔滿整個螢幕（F11）時，會自動進入專注模式。 該列也會顯示設計的名稱；點一下即可在不離開專注模式的情況下重新命名設計。</p>
+</section><section class="guide-part"><h3 id="preview-and-presentation">預覽與簡報</h3>
+<p>想不受編輯器干擾地檢視模型時，按 <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>P</kbd></span> 開啟<strong class="ui">「預覽」</strong>：功能區、標題列、頁尾、物件清單、屬性和相機列都會隱藏，帶格線的工作平面和視圖方塊保留。按 <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>F</kbd></span> 開啟<strong class="ui">「簡報」</strong>：只留下模型，沒有工作平面和選取，瀏覽器全螢幕顯示，適合展示設計或擷取乾淨的螢幕畫面。再按同一鍵、<kbd>Esc</kbd> 或右上角的按鈕即可恢復原狀；兩者也都在命令搜尋中。在開啟的草圖中也可使用：預覽中可以繼續繪製，<kbd>Esc</kbd> 先結束線條、工具和選取，然後才結束視圖；簡報只顯示圖形，可以移動和縮放，沒有轉盤。 在簡報中，按 <kbd>T</kbd> 或點選 <strong class="ui">「轉台」</strong> 按鈕，視圖會繞模型緩慢旋轉，適合展示或錄製簡短的螢幕影片；用滑鼠拖曳可暫停。有多個列印平台時，轉盤會繞目前平台上的零件旋轉；離開簡報時，會回到先前的視角與縮放。旁邊的 <strong class="ui">「儲存」</strong> 會把完整的一圈做成可以傳送的檔案，例如傳給客戶：12 秒的影片，或在許多郵件和論壇中自動播放的動態 GIF。它從目前看到的角度和縮放開始，只顯示模型，並以設計的名稱命名；按 <kbd>Esc</kbd> 取消。</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/preview-mode.webp" alt="預覽模式：只剩下帶格線的工作平面、視圖立方體與模型，右上角有「離開預覽」按鈕。" width="1280" height="800" loading="lazy"><figcaption>預覽模式：只剩下帶格線的工作平面、視圖立方體與模型，右上角有「離開預覽」按鈕。</figcaption></figure>
 </section></section><section class="guide-part"><h2 id="your-first-part">你的第一個零件</h2>
 <p>以下用一個帶孔的立方體作範例。</p>
 <ol><li>點擊功能區中的 <strong class="ui">「新增形狀」</strong>，然後選 <strong class="ui">「長方體」</strong>。形狀會跟著滑鼠指標移動。在工作平面上點一下就能放下。</li><li>在右側設定尺寸，例如長 40 mm、寬 40 mm、高 20 mm。</li><li>用同樣的方式在中央放一個 <strong class="ui">「圓柱體」</strong>，直徑 14 mm、高 30 mm。它要比立方體高，才能貫穿整個立方體。</li><li>選取圓柱體，點擊右側的 <strong class="ui">「孔」</strong>。它會變成半透明：實體變成了一個挖除材料的工具。</li><li>同時選取兩個形狀，點擊 <strong class="ui">「群組」</strong>。立方展現了一個孔。</li></ol>
@@ -299,7 +307,7 @@ footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: va
 <p>孔、槽與凹槽就是這樣做出來的。<a href="/api/desktop/layerling/ui/zh-tw/solids-and-holes.html">實體與孔</a>一章有詳細說明。</p>
 </section><section class="guide-part"><h2 id="new-since-your-last-visit">上次造訪後的新內容</h2>
 <p>更新之後再次開啟 layerling 時，起始頁上會有一張卡片列出你上次造訪以來新增的內容：從那時起的每個版本，最新的排在最上面。隔了很久才回來，就在卡片裡向下捲動。在這些版本下方，<strong class="ui">「顯示更早的版本」</strong> 會把上次造訪之前的版本也加進來。用 <strong class="ui">「知道了」</strong> 關掉它，它就會一直消失到下次更新。起始頁頁尾的 <strong class="ui">「有哪些新功能？」</strong> 隨時可以再次顯示最新的新增內容。在編輯器中，右上角 <strong class="ui">「快速指南」</strong> 旁邊的 <strong class="ui">「有哪些新功能？」</strong> 按鈕或命令搜尋會打開同一份清單；你試用新功能時，它一直開在設計旁邊。瀏覽器會記住你上次看到的版本，關於你的任何資訊都不會離開瀏覽器。</p>
-<p>有時上方還會出現第二張卡片：layerling 作者的通知，例如關於回覆會變慢的休息期。它只在指定的日子裡顯示，<strong class="ui">「知道了」</strong> 可將其隱藏。</p>
+<p>有時上方還會出現第二張卡片：layerling 作者的通知，例如關於回覆會變慢的休息期。它只在指定的日子裡顯示，<strong class="ui">「隱藏」</strong> 可將其隱藏。有些通知（例如節日問候）在最初幾天會一直顯示，之後才能隱藏。</p>
 <p>在自己電腦或伺服器上執行的 layerling 副本中，「有可用更新」的提示會有一個按鈕 <strong class="ui">「預覽：這次更新帶來什麼？」</strong>，讓你在安裝前先看這次更新帶來什麼。只有在你按下按鈕時，清單才會從 GitHub 取得。</p>
 </section><section class="guide-part"><h2 id="from-design-to-print">從設計到列印</h2>
 <p>零件做好後，點擊 <strong class="ui">「匯出」</strong>，選擇 STL 或 3MF 並下載檔案。用你的切片軟體開啟它，例如 Bambu Studio、PrusaSlicer、OrcaSlicer 或 Cura。如果在設定中選好印表機，你在建模時就能看出零件是否放得下列印床。詳見<a href="/api/desktop/layerling/ui/zh-tw/printing.html">列印</a>。</p>
@@ -308,17 +316,21 @@ footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: va
       </main>
     </div>
     <footer class="note">本指南隨程式一同完善。如有缺漏或錯誤，請到 <a href="https://github.com/henmedia/layerling/discussions" rel="noopener">討論區告訴我們</a>.</footer>
-    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=zh-tw" rel="noopener">捐款給 layerling</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">討論區</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">在 GitHub 上了解更多</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">v1.200.0</a></div><p class="trademark">Tinkercad 是 Autodesk, Inc. 的商標。layerling 是獨立專案，與 Autodesk 無關聯，也未獲其認可或贊助。</p></footer>
+    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=zh-tw" rel="noopener">捐款給 layerling</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">討論區</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">在 GitHub 上了解更多</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">v1.214.0</a></div><p class="trademark">Tinkercad 是 Autodesk, Inc. 的商標。layerling 是獨立專案，與 Autodesk 無關聯，也未獲其認可或贊助。</p></footer>
     <script>(function(){var b=document.getElementById("open-editor");if(!b||typeof BroadcastChannel==="undefined")return;var elsewhere=false,c=new BroadcastChannel("layerling-tabs"),id="guide-"+Math.random().toString(36).slice(2);c.onmessage=function(e){var m=e.data;if(m&&m.kind==="here"&&m.tabId!==id&&!elsewhere){elsewhere=true;b.textContent="返回編輯器";}};c.postMessage({kind:"ask",tabId:id});b.addEventListener("click",function(e){if(!elsewhere)return;e.preventDefault();window.close();setTimeout(function(){elsewhere=false;b.textContent="開啟編輯器";var n=document.getElementById("editor-elsewhere");if(n)n.hidden=false;},400);});})();</script>
     <script>
 function guideFold(text        )         {
-  var out = "";
+  var out = "", start = 0;
   for (var i = 0; i < text.length; i++) {
+    if (text.charCodeAt(i) < 128) continue;
+    if (i > start) out += text.slice(start, i).toLowerCase();
     var letter = text.charAt(i).toLowerCase().normalize("NFD").charAt(0);
     // "ł" has no decomposition, so it is mapped by hand (Polish): one letter in, one letter out.
-    out += letter === "ł" ? "l" : letter;
+    // So has the Ukrainian "ґ", often typed "г"; the apostrophes of a text and of a phone are the straight one of a keyboard.
+    out += letter === "ł" ? "l" : letter === "ґ" ? "г" : letter === "’" || letter === "‘" || letter === "ʼ" ? "'" : letter;
+    start = i + 1;
   }
-  return out;
+  return start === 0 ? text.toLowerCase() : (start < text.length ? out + text.slice(start).toLowerCase() : out);
 }
 function guideForms(word        , umlauts         )           {
   var forms = [word];
@@ -326,10 +338,10 @@ function guideForms(word        , umlauts         )           {
   if (word.indexOf("ss") >= 0) forms.push(word.split("ss").join(String.fromCharCode(223)));
   if (word.indexOf(String.fromCharCode(223)) >= 0) forms.push(word.split(String.fromCharCode(223)).join("ss"));
   // The English guide is written in British English, and "select by color" has to find "colour" (Discussion #2210).
-  var spellings = ["color colour", "gray grey", "center centre", "centered centred", "centering centring", "meter metre", "neighbor neighbour", "license licence", "labeled labelled", "modeled modelled", "modeling modelling", "canceled cancelled", "beveled bevelled", "mold mould", "fiber fibre", "miter mitre"];
-  for (var s = 0; s < spellings.length; s++) {
-    var pair = spellings[s].split(" ");
-    for (var side = 0; side < 2; side++) if (word.indexOf(pair[side]) >= 0) forms.push(word.split(pair[side]).join(pair[1 - side]));
+  var spellings = ["color", "colour", "gray", "grey", "center", "centre", "centered", "centred", "centering", "centring", "meter", "metre", "neighbor", "neighbour", "license", "licence", "labeled", "labelled", "modeled", "modelled", "modeling", "modelling", "canceled", "cancelled", "beveled", "bevelled", "mold", "mould", "fiber", "fibre", "miter", "mitre"];
+  for (var s = 0; s < spellings.length; s += 2) {
+    if (word.indexOf(spellings[s]) >= 0) forms.push(word.split(spellings[s]).join(spellings[s + 1]));
+    if (word.indexOf(spellings[s + 1]) >= 0) forms.push(word.split(spellings[s + 1]).join(spellings[s]));
   }
   return forms;
 }

@@ -1,0 +1,32 @@
+{
+  "id": "lightworks",
+  "order": 62,
+  "tags": [
+    "graphics",
+    "effects",
+    "particles",
+    "showcase"
+  ],
+  "title": {
+    "en": "Lightworks 2D",
+    "de": "Lightworks 2D"
+  },
+  "description": {
+    "en": "Try 30 animated 2D effects. Click a preview or use the arrow keys. C changes the tint, D the density and Space pauses the animation.",
+    "de": "Probiere 30 animierte 2D-Effekte aus. Klicke auf eine Vorschau oder nutze die Pfeiltasten. C ändert den Farbton, D die Dichte und die Leertaste pausiert die Animation.",
+    "cs": "Vyzkoušej 30 animovaných 2D efektů. Klikni na náhled nebo použij šipky. C mění barvu, D hustotu a mezerník pozastaví animaci.",
+    "da": "Prøv 30 animerede 2D-effekter. Klik på en forhåndsvisning eller brug piletasterne. C skifter farve, D ændrer tætheden og mellemrum sætter på pause.",
+    "el": "Δοκίμασε 30 κινούμενα εφέ 2D. Επίλεξε μια προεπισκόπηση ή χρησιμοποίησε τα βέλη. Με το C αλλάζεις χρώμα, με το D πυκνότητα και με το διάστημα κάνεις παύση.",
+    "es": "Prueba 30 efectos 2D animados. Haz clic en una vista previa o usa las flechas. C cambia el color, D la densidad y la barra espaciadora pausa la animación.",
+    "fr": "Essaie 30 effets 2D animés. Clique sur un aperçu ou utilise les flèches. C change la teinte, D la densité et la barre d’espace met en pause.",
+    "hi": "30 एनिमेटेड 2D प्रभाव आज़माएँ। झलक पर क्लिक करें या तीर कुंजियाँ दबाएँ। C से रंग, D से घनत्व बदलें और स्पेस से रोकें।",
+    "it": "Prova 30 effetti 2D animati. Fai clic su un’anteprima o usa le frecce. C cambia il colore, D la densità e la barra spaziatrice mette in pausa.",
+    "ja": "30種類の2Dエフェクトを試せます。プレビューをクリックするか矢印キーで選択し、Cで色、Dで密度を変更。スペースキーで一時停止できます。",
+    "nl": "Probeer 30 bewegende 2D-effecten. Klik op een voorbeeld of gebruik de pijltjestoetsen. C wijzigt de kleur, D de dichtheid en de spatiebalk pauzeert de animatie.",
+    "no": "Prøv 30 animerte 2D-effekter. Klikk på en forhåndsvisning eller bruk piltastene. C endrer fargen, D tettheten og mellomrom setter animasjonen på pause.",
+    "pl": "Wypróbuj 30 animowanych efektów 2D. Kliknij podgląd lub użyj strzałek. C zmienia kolor, D gęstość, a spacja wstrzymuje animację.",
+    "pt": "Experimenta 30 efeitos 2D animados. Clica numa pré-visualização ou usa as setas. C altera a cor, D a densidade e a barra de espaço pausa a animação.",
+    "sv": "Prova 30 animerade 2D-effekter. Klicka på en förhandsvisning eller använd piltangenterna. C ändrar färg, D täthet och mellanslag pausar animeringen.",
+    "zh": "试用 30 种动态 2D 特效。点击预览或使用方向键选择，按 C 改变色调，按 D 调整密度，按空格键暂停。"
+  }
+}

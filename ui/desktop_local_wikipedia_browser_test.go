@@ -40,6 +40,10 @@ var localWikipediaFixturePages = map[string]string{
 		`<a id="to-api" href="/api/vault" ping="/ping-sink">Tresor</a> · ` +
 		`<a id="to-relative-api" href="../vault">Relativ</a> · ` +
 		`<a id="to-anchor">Ohne Ziel</a></p>` +
+		`<div class="hatnote">Hinweis</div>` +
+		`<table class="infobox"><tr><th>Begriff</th></tr><tr><td>Wert</td></tr></table>` +
+		`<table class="wikitable"><tr><th>Spalte</th></tr><tr><td>Eintrag</td></tr></table>` +
+		`<div class="equation-box" style="background-color:#ECFCF4"><img class="mwe-math-fallback-image-inline mw-invert" alt="x=1" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12'%3E%3C/svg%3E"></div>` +
 		`<map name="m"><area id="area-content" shape="rect" coords="0,0,5,5" href="Bern" ping="/ping-sink" alt="Bern"><area id="area-outside" shape="rect" coords="5,5,9,9" href="{{EXTERNAL}}/external-sink" attributionsrc="/attr-sink" alt="Extern"></map>` +
 		`<script>window.parent.injected=true</script></body></html>`,
 	"Berlin": `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Berlin</title></head><body><h1>Berlin</h1><p>Berlin ist die Hauptstadt Deutschlands. <a id="to-bern" href="Bern">Bern</a></p></body></html>`,
@@ -840,15 +844,16 @@ snippet:document.querySelector('.lw-result span').textContent,scripts:document.q
 		if err := os.MkdirAll(dir, 0o755); err != nil {
 			t.Fatal(err)
 		}
-		measure := `()=>{const box=s=>document.querySelector(s).getBoundingClientRect();const app=document.querySelector('.lw-app');const submit=document.querySelector('.lw-submit');return JSON.stringify({
+		measure := `()=>{const box=s=>document.querySelector(s).getBoundingClientRect();const app=document.querySelector('.lw-app');const submit=document.querySelector('.lw-submit');const frame=document.querySelector('.lw-frame');const fdoc=frame.contentDocument;return JSON.stringify({
 overflowApp:app.scrollWidth>app.clientWidth+1,overflowDocument:document.documentElement.scrollWidth>document.documentElement.clientWidth+1,
 stacked:box('.lw-search').top>=box('.lw-nav').bottom-1,searchFull:box('.lw-search').width>=box('.lw-toolbar').width-24,searchInside:box('.lw-search').right<=box('.lw-app').right+1,
 submitWidth:Math.round(box('.lw-submit').width),labelHidden:getComputedStyle(submit.querySelector('span')).display==='none',toolWidth:Math.round(box('.lw-tool').width),inputHeight:Math.round(box('.lw-input').height),
-frameHeight:box('.lw-frame').height>200,frameBackground:getComputedStyle(document.querySelector('.lw-frame')).backgroundColor,banners:document.querySelectorAll('.lw-banner').length})}`
+frameHeight:box('.lw-frame').height>200,appBackground:getComputedStyle(app).backgroundColor,frameBackground:getComputedStyle(frame).backgroundColor,docBackground:fdoc&&fdoc.body?getComputedStyle(fdoc.body).backgroundColor:'',docScheme:fdoc&&fdoc.documentElement?fdoc.documentElement.dataset.lwScheme||'':'',hasThemeStyle:!!(fdoc&&fdoc.getElementById('aurago-lw-theme')),banners:document.querySelectorAll('.lw-banner').length})}`
 		for _, combo := range []struct{ theme, mode string }{{"standard", "dark"}, {"fruity", "light"}, {"fruity", "dark"}} {
 			for _, width := range []int{1280, 420} {
 				page.MustSetViewport(width, 860, 1, false)
 				page.MustEval(`(theme,mode)=>{document.body.dataset.theme=theme;document.body.dataset.fruityMode=mode}`, combo.theme, combo.mode)
+				waitFor(t, "theme "+combo.theme+"-"+combo.mode, `(mode)=>document.querySelector('.lw-frame').contentDocument?.documentElement?.dataset?.lwScheme===mode`, combo.mode)
 				name := fmt.Sprintf("%s-%s-%d", combo.theme, combo.mode, width)
 				var got struct {
 					OverflowApp      bool   `json:"overflowApp"`
@@ -861,14 +866,18 @@ frameHeight:box('.lw-frame').height>200,frameBackground:getComputedStyle(documen
 					SubmitWidth      int    `json:"submitWidth"`
 					ToolWidth        int    `json:"toolWidth"`
 					InputHeight      int    `json:"inputHeight"`
+					AppBackground    string `json:"appBackground"`
 					FrameBackground  string `json:"frameBackground"`
+					DocBackground    string `json:"docBackground"`
+					DocScheme        string `json:"docScheme"`
+					HasThemeStyle    bool   `json:"hasThemeStyle"`
 					Banners          int    `json:"banners"`
 				}
 				raw := page.MustEval(measure).Str()
 				if err := json.Unmarshal([]byte(raw), &got); err != nil {
 					t.Fatal(err)
 				}
-				if got.OverflowApp || got.OverflowDocument || !got.SearchInside || !got.FrameHeight || got.FrameBackground != "rgb(255, 255, 255)" || got.Banners != 2 {
+				if got.OverflowApp || got.OverflowDocument || !got.SearchInside || !got.FrameHeight || !got.HasThemeStyle || got.DocScheme != combo.mode || got.FrameBackground != got.AppBackground || got.DocBackground != got.AppBackground || got.Banners != 2 {
 					t.Fatalf("layout %s: %s", name, raw)
 				}
 				if width == 420 {

@@ -51,16 +51,19 @@
         const { el } = NS.hudKit;
         const card = el('div', 'sw-place'), name = el('strong'), line = el('span'), spoken = el('div', 'sw-sr');
         card.append(name, line); card.hidden = true; card.setAttribute('aria-hidden', 'true'); spoken.setAttribute('aria-live', 'polite'); shell.append(card, spoken);
-        let current = '', timer = 0;
+        let current = '', timer = 0, held = false;
         const hide = () => { clearTimeout(timer); card.hidden = true; };
         return {
-            // {id, name, line}: announced once per arrival; null when the visitor is in no named place.
+            // {id, name, line, hold?}: announced once per arrival; null when the visitor is in no named place. A text to
+            // read brings its own time in ms and goes when it is taken back.
             show(place) {
-                if (!place) { current = ''; return; }
+                if (!place) { if (held) hide(); current = ''; held = false; return; }
                 if (place.id === current) return;
-                current = place.id; name.textContent = place.name; line.textContent = place.line || '';
+                current = place.id; held = !!place.hold;
+                card.hidden = true; card.style.animationDuration = place.hold ? place.hold + 'ms' : ''; void card.offsetWidth;
+                name.textContent = place.name; line.textContent = place.line || '';
                 card.hidden = false; spoken.textContent = [place.name, place.line].filter(Boolean).join(', ');
-                clearTimeout(timer); timer = setTimeout(hide, PLACE);
+                clearTimeout(timer); timer = setTimeout(hide, place.hold || PLACE);
             },
             reset() { current = ''; hide(); },
             hide,

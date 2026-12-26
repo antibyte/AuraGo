@@ -5,9 +5,10 @@ Dim points As Integer = 850
 Dim meter As Integer
 Dim stepSize As Integer
 
-' <WasBas-Form b9f0950>
+' <WasBas-Form 2370bfbf>
 GuiAdd "Form", "Main", "Online Highscores", 0, 0, 544, 378
 GuiSet "Main", "Theme", "Futuristic"
+GuiSet "Main", "Icon", "star"
 GuiAdd "Shape", "Accent", "", 18, 17, 5, 21
 GuiSet "Accent", "Round", "1"
 GuiSet "Accent", "BackColor", "#70f9d9"
@@ -25,8 +26,11 @@ GuiSet "Needle", "Max", "100"
 GuiSet "Needle", "Value", "50"
 GuiAdd "Label", "Target", "0                                       50                                        100", 18, 156, 508, 26
 GuiAdd "CommandButton", "StartRound", "Play", 18, 195, 118, 34
+GuiSet "StartRound", "Icon", "play"
 GuiAdd "CommandButton", "Freeze", "Stop", 148, 195, 104, 34
+GuiSet "Freeze", "Icon", "stop"
 GuiAdd "CommandButton", "Submit", "Submit score", 264, 195, 150, 34
+GuiSet "Submit", "Icon", "upload"
 GuiAdd "TextArea", "Leaders", "", 18, 244, 508, 80
 GuiSet "Leaders", "ReadOnly", "1"
 GuiAdd "Timer", "Tick", "", 500, 4, 32, 32

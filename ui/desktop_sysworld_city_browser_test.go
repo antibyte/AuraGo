@@ -148,7 +148,7 @@ func verifySystemWorldCity(t *testing.T, page *rod.Page, dir string) {
         window.cityAudioContexts=[];window.cityOriginalAudio=window.AudioContext;
         window.AudioContext=class extends cityOriginalAudio{constructor(...args){super(...args);cityAudioContexts.push(this);}};
         window.cityIssueSeverity='warning';
-        window.cityErrors=[];addEventListener('error',e=>cityErrors.push(e.message));
+        window.cityErrors=[];addEventListener('error',e=>cityErrors.push(e.message+' '+(e.error?.stack||'').slice(0,900)));
         addEventListener('unhandledrejection',e=>cityErrors.push(String(e.reason)));
         const cityConsoleError=console.error.bind(console);
         console.error=(...args)=>{const text=args.map(String).join(' ');if(/THREE|shader|WebGL/i.test(text))cityErrors.push(text.slice(0,900));cityConsoleError(...args);};
@@ -494,7 +494,7 @@ func verifySystemWorldCity(t *testing.T, page *rod.Page, dir string) {
 	page.MustEval(`()=>aurora.focusWindow(cityId)`)
 	page.Timeout(10 * time.Second).MustWait(`()=>SysWorldApp.inspect(cityId).sound.state==='running'`)
 	viewport(430, 932, 2, true)
-	page.MustEval(`()=>{const r=document.querySelector('.sysworld').getBoundingClientRect();for(const [opener,selector] of [['open-sound','.sw-volume'],['open-sound','[data-sw-action="sound"]'],['open-picture','.sw-quality']]){if(document.querySelector(selector).closest('.sw-pop').hidden)document.querySelector('[data-sw-action="'+opener+'"]').click();const b=document.querySelector(selector).getBoundingClientRect();if(b.left<r.left||b.right>r.right||b.bottom>r.bottom||!document.querySelector(selector).contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2)))throw Error('Sound control obscured: '+selector+' '+JSON.stringify({bounds:b,app:r,viewport:[innerWidth,innerHeight],touch:matchMedia('(pointer:coarse)').matches}));}}`)
+	page.MustEval(`()=>{const r=document.querySelector('.sysworld').getBoundingClientRect();for(const [opener,selector] of [['open-sound','.sw-volume'],['open-sound','[data-sw-action="sound"]'],['open-picture','.sw-quality']]){if(document.querySelector(selector).closest('.sw-pop').hidden)document.querySelector('[data-sw-action="'+opener+'"]').click();const b=document.querySelector(selector).getBoundingClientRect();if(b.left<r.left||b.right>r.right||b.bottom>r.bottom||!document.querySelector(selector).contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2)))throw Error('Sound control obscured: '+selector+' '+JSON.stringify({by:document.elementFromPoint(b.x+b.width/2,b.y+b.height/2)?.outerHTML.slice(0,200),bounds:b,app:r,viewport:[innerWidth,innerHeight],touch:matchMedia('(pointer:coarse)').matches}));}}`)
 	page.MustScreenshot(filepath.Join(dir, "city-touch-sound.png"))
 	viewport(1366, 768, 1, false)
 	page.MustEval(`()=>{const s=SysWorldApp.inspect(cityId).sound;if(s.rms>.28*s.volume)throw Error('Ambience too loud: '+s.rms+' at volume '+s.volume);document.querySelector('[data-sw-mode="map"]').click();}`)

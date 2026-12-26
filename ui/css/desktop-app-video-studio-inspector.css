@@ -1,0 +1,253 @@
+/* Video Studio: the inspector. Rows, values, switches and keyframe marks come from the controls sheet; here are the head, the tabs,
+   and what only this panel has. Everything keeps two edges: 16 px on the left, and on the right 16 px or the keyframe column. */
+
+/* ---------------------------------------------------------------------------------------- head and tabs: they stay while the sections scroll */
+.vs-app .vs-inspector > .vs-insp-head { flex: none; display: flex; align-items: center; justify-content: flex-start; gap: 10px; height: 60px; padding: 0 8px 0 16px; border-bottom: 0; }
+.vs-app .vs-insp-thumb { flex: none; position: relative; display: grid; place-items: center; width: 56px; height: 32px; overflow: hidden; border-radius: 4px; background-color: var(--vs-dark); background-position: center; background-size: cover; background-repeat: no-repeat; color: var(--vs-muted); }
+.vs-app .vs-insp-thumb > b { color: var(--vd-mat-ink, var(--vs-text)); font: 600 17px/1 Georgia, "Times New Roman", serif; }
+.vs-app .vs-insp-thumb.vs-kind-text { background-color: var(--vs-clip-text-body); }
+.vs-app .vs-insp-thumb.vs-kind-text > b { color: #fff; }
+.vs-app .vs-insp-thumb.vs-kind-audio { background-color: var(--vs-clip-audio-body); }
+.vs-app .vs-insp-thumb:is(.vs-kind-project, .vs-kind-layers):not([style]) { background-color: var(--vs-control); }
+.vs-app .vs-insp-thumb.vs-kind-lut { background-image: linear-gradient(135deg, #1f6f8b, #d9822b); color: #fff; }
+.vs-app .vs-insp-thumb > canvas { width: 100%; height: 100%; }
+.vs-app .vs-insp-title { flex: 1; display: grid; min-width: 0; }
+.vs-app .vs-insp-title > :is(strong, span) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vs-app .vs-insp-title > strong { font-size: var(--vs-fs-lg); font-weight: 600; line-height: 20px; }
+.vs-app .vs-insp-title > span { color: var(--vs-muted); font-size: var(--vs-fs-sm); font-variant-numeric: tabular-nums; line-height: 16px; }
+.vs-app .vs-insp-actions { flex: none; display: flex; align-items: center; }
+.vs-app .vs-insp-actions > .vs-icon-button { width: 28px; height: 32px; color: var(--vs-muted); }
+.vs-app .vs-insp-actions > .vs-icon-button:hover:not(:disabled) { color: var(--vs-text); }
+.vs-app .vs-insp-size[aria-pressed="false"] > .vs-icon:last-child, .vs-app .vs-insp-size[aria-pressed="true"] > .vs-icon:first-child { display: none; }
+.vs-app .vs-inspector-close { display: none; }
+
+.vs-app .vs-insp-tabs { flex: none; display: flex; gap: 0; height: 36px; padding: 0 9px; border-bottom: 1px solid var(--vs-border); }
+.vs-app .vs-insp-tabs > button { position: relative; flex: 0 1 auto; min-width: 28px; height: 36px; overflow: hidden; padding: 0 7px; border: 0; background: none; color: var(--vs-muted); font-size: var(--vs-fs); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; --ring: -3px; }
+.vs-app .vs-insp-tabs > button:is(:hover, [aria-selected="true"]) { color: var(--vs-text); }
+.vs-app .vs-insp-tabs > button[aria-selected="true"]::after { content: ""; position: absolute; left: 7px; right: 7px; bottom: 0; height: 2px; background: var(--vs-accent); pointer-events: none; }
+
+/* All sections are in the DOM; the open tab shows its own. */
+.vs-app .vs-inspector[data-itab="picture"] .vs-insp-section:not([data-itab~="picture"]),
+.vs-app .vs-inspector[data-itab="colour"] .vs-insp-section:not([data-itab~="colour"]),
+.vs-app .vs-inspector[data-itab="motion"] .vs-insp-section:not([data-itab~="motion"]),
+.vs-app .vs-inspector[data-itab="sound"] .vs-insp-section:not([data-itab~="sound"]),
+.vs-app .vs-inspector[data-itab="clip"] .vs-insp-section:not([data-itab~="clip"]),
+.vs-app .vs-inspector[data-itab="text"] .vs-insp-section:not([data-itab~="text"]) { display: none; }
+
+/* ---------------------------------------------------------------------------------------- sections */
+.vs-app .vs-inspector .vs-inspector-body { padding: 0; }
+.vs-app .vs-insp-section > h3 > .vs-section-toggle > span { flex: none; max-width: 100%; }
+.vs-app .vs-insp-section > h3 > .vs-section-toggle > small { flex: 0 1 auto; min-width: 0; margin-left: 4px; overflow: hidden; font-variant-numeric: tabular-nums; text-overflow: ellipsis; white-space: nowrap; }
+.vs-app .vs-section-toggle[aria-expanded="true"] > small.is-fold { display: none; }
+.vs-app .vs-section-toggle > small.is-fold::before { content: none; }
+.vs-app .vs-insp-section > h3 > .vs-section-reset { width: 28px; height: 28px; }
+.vs-app .vs-insp-locked { display: flex; align-items: center; gap: 8px; min-height: 36px; margin: 0; padding: 4px 16px; border-bottom: 1px solid var(--vs-border); background: color-mix(in srgb, var(--vs-warn) 14%, transparent); font-size: var(--vs-fs-sm); line-height: 18px; }
+.vs-app .vs-insp-locked > .vs-icon { flex: none; }
+.vs-app .vs-inspector .vs-hint { margin: 0; padding: 4px 16px; color: var(--vs-muted); font-size: var(--vs-fs-sm); line-height: 18px; }
+.vs-app .vs-inspector .vs-hint.has-icon { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 8px; }
+.vs-app .vs-inspector .vs-hint.has-icon > .vs-icon { margin-top: 1px; }
+.vs-app .vs-inspector .vs-section-body > .vs-hint:first-child { padding-top: 0; }
+.vs-app .vs-inspector .vs-hint[data-multi-hint] { padding-block: 12px; }
+/* The word for different values takes room from its slider, whose thumb stands for one of the clips only. */
+.vs-app .vs-inspector :is(.vs-slider, .vs-kf-field.has-mate).is-mixed { grid-template-columns: 100px minmax(0, 1fr) 84px 56px; }
+.vs-app .vs-inspector .is-mixed > input[type=range] { opacity: .5; }
+.vs-app .vs-inspector .is-mixed > output { margin-left: 8px; }
+.vs-app .vs-inspector .vs-choices + .vs-hint { padding-top: 8px; }
+.vs-app .vs-inspector .vs-hint[data-fx-empty] { padding-block: 0 1px; }
+.vs-app .vs-hint[data-fx-empty] + .vs-choices { padding-top: 0; }
+.vs-app .vs-choices { display: flex; align-items: center; gap: 8px; padding: 8px 16px 0; }
+.vs-app .vs-section-body > .vs-choices:first-child { padding-top: 0; }
+.vs-app .vs-choices > * { flex: 1; min-width: 0; margin: 0; }
+.vs-app .vs-inspector .vs-choices > .vs-segmented { grid-auto-columns: minmax(0, auto); margin: 0; }
+.vs-app .vs-choices > .is-square, .vs-app .vs-fx-lut > .is-square { flex: none; width: 32px; padding: 0; }
+.vs-app .vs-choices > .is-square[aria-pressed="true"] { background: color-mix(in srgb, var(--vs-text) 20%, transparent); }
+
+/* ---------------------------------------------------------------------------------------- rows */
+/* A long name takes a second line of its row instead of losing its end. */
+.vs-app .vs-inspector .vs-section-body :is(.vs-slider, .vs-field) > span:first-child { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 16px; white-space: normal; hyphens: auto; }
+/* A number field shows its unit in a twin over it: the field keeps the plain number, its own text is not drawn. */
+.vs-app .vs-inspector .vs-kf-field > .vs-field > * { grid-row: 1; }
+.vs-app .vs-inspector .vs-kf-field { position: relative; grid-template-columns: minmax(0, 1fr) 66px 56px; }
+.vs-app .vs-inspector .vs-kf-field > .vs-field > :is(.vs-value, .vs-value-input, .vs-shown) { grid-column: 2; justify-self: stretch; width: 66px; }
+.vs-app .vs-inspector .vs-kf-field > .vs-kf-tools { grid-column: 3; grid-row: 1; }
+.vs-app .vs-inspector .vs-kf-field.has-mate { grid-template-columns: 100px minmax(0, 1fr) 66px 56px; }
+.vs-app .vs-inspector .vs-kf-field.has-mate > .vs-field > :is(.vs-value, .vs-value-input, .vs-shown) { grid-column: 3; }
+.vs-app .vs-inspector .vs-kf-field.has-mate > .vs-mate { grid-column: 2; grid-row: 1; }
+.vs-app .vs-inspector .vs-kf-field.has-mate > .vs-kf-tools { grid-column: 4; }
+.vs-app .vs-inspector .vs-kf-field > .vs-field > input.vs-value, .vs-app .vs-inspector .vs-kf-field > .vs-field > input.vs-value:is(.is-set, :hover, .is-dragging, :disabled) { color: transparent; }
+.vs-app .vs-inspector input.vs-value::placeholder { color: transparent; }
+.vs-app .vs-inspector .vs-field > span.vs-shown { position: relative; overflow: hidden; padding: 0 6px; color: var(--vs-muted); font-size: var(--vs-fs); font-variant-numeric: tabular-nums; line-height: 28px; text-align: right; white-space: pre; pointer-events: none; }
+.vs-app .vs-shown > small, .vs-app .vs-inspector .vs-value > small { color: var(--vs-muted); font-size: inherit; }
+.vs-app .vs-inspector .vs-field > :is(.vs-value.is-set, .vs-value:hover, .vs-value.is-dragging) ~ span.vs-shown { color: var(--vs-text); }
+.vs-app .vs-inspector .vs-field > .vs-value:disabled ~ span.vs-shown { color: var(--vs-muted); opacity: .5; }
+.vs-app .vs-value.is-editing ~ .vs-shown { visibility: hidden; }
+/* The dot of a changed value, in the free edge before the name. It is a button: a click sets the default. */
+.vs-app .vs-row-reset { position: absolute; left: 0; top: 0; z-index: 1; display: none; width: 28px; height: 100%; padding: 0; border: 0; border-radius: 4px; background: radial-gradient(circle at 8px 50%, var(--vs-accent-ink) 2.4px, transparent 3px); }
+.vs-app .vs-row-reset:hover { background: radial-gradient(circle at 8px 50%, var(--vs-text) 3.4px, transparent 4px); }
+.vs-app :is(.vs-kf-line, .vs-kf-field, .vs-slider):not(.is-free):has(.vs-value.is-set) > .vs-row-reset { display: block; }
+.vs-app .vs-pad-values .vs-row-reset { left: -16px; }
+.vs-app .vs-switch-row, .vs-app .vs-wide-row { display: grid; align-items: center; min-height: 32px; padding: 0 12px 0 16px; line-height: 20px; }
+.vs-app .vs-switch-row { grid-template-columns: minmax(0, 1fr) 36px; gap: 8px; }
+.vs-app .vs-wide-row { grid-template-columns: 100px minmax(0, 1fr); padding-right: 16px; }
+.vs-app :is(.vs-switch-row, .vs-wide-row) > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vs-app .vs-inspector .vs-wide-row > .vs-segmented { margin: 0; }
+.vs-app .vs-inspector :is(.vs-wide-row, .vs-choices) > .vs-icon-segmented { grid-auto-columns: minmax(0, 1fr); width: auto; }
+.vs-app .vs-inspector .vs-choices > .vs-icon-segmented { flex: 1; }
+.vs-app .vs-text-box { padding: 0 16px 8px; }
+.vs-app .vs-text-box > textarea { display: block; width: 100%; height: 84px; min-height: 48px; padding: 8px 10px; line-height: 20px; resize: vertical; }
+.vs-app .vs-inspector .vs-text-status { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0; padding: 8px 16px 0; }
+.vs-app .vs-text-status.is-error { color: color-mix(in srgb, var(--vs-danger) 80%, var(--vs-text)); }
+
+/* ---------------------------------------------------------------------------------------- picture */
+.vs-app .vs-pad-row { display: grid; grid-template-columns: 84px minmax(0, 1fr); align-items: center; gap: 16px; padding: 0 8px 0 16px; }
+.vs-app .vs-inspector .vs-pad-values .vs-kf-field { padding: 0; }
+.vs-app .vs-position-grid button { cursor: default; }
+
+/* The effect stack: one line per effect, its settings below in the same rows as everything else. */
+.vs-app .vs-inspector .vs-fx-stack { display: block; margin: 0; padding: 0; list-style: none; }
+.vs-app .vs-fx-entry { border: 0; background: none; }
+.vs-app .vs-fx-head { display: flex; align-items: center; gap: 0; min-height: 36px; margin: 0 8px; padding: 0; border-radius: var(--vs-btn-radius); }
+.vs-app .vs-fx-head:hover { background: var(--vs-hover); }
+.vs-app .vs-fx-grip { flex: none; display: grid; place-items: center; width: 28px; height: 32px; color: var(--vs-muted); cursor: grab; }
+.vs-app .vs-fx-toggle { flex: 1; display: flex; align-items: center; gap: 4px; min-width: 0; height: 32px; padding: 0 4px 0 0; border: 0; border-radius: 4px; background: none; color: var(--vs-text); font-size: var(--vs-fs); text-align: left; --ring: -2px; }
+.vs-app .vs-fx-toggle > .vs-icon { flex: none; color: var(--vs-muted); transition: transform .14s var(--vs-ease); }
+.vs-app .vs-fx-toggle[aria-expanded="true"] > .vs-icon { transform: rotate(90deg); }
+.vs-app .vs-fx-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vs-app .vs-fx-head > .vs-icon-button { flex: none; width: 28px; height: 32px; color: var(--vs-muted); }
+.vs-app .vs-fx-head > .vs-icon-button:hover:not(:disabled) { color: var(--vs-text); }
+.vs-app .vs-fx-badge { flex: none; display: grid; place-items: center; width: 24px; height: 28px; padding: 0; background: none; color: var(--vs-muted); }
+.vs-app .vs-fx-badge.is-warn { background: none; color: var(--vs-warn); }
+.vs-app .vs-fx-entry.is-off .vs-fx-name { color: var(--vs-muted); }
+.vs-app .vs-fx-entry.is-off > .vs-fx-body { opacity: .6; }
+.vs-app .vs-fx-entry.is-dragging { opacity: .5; }
+.vs-app .vs-fx-entry.is-drop-before { box-shadow: 0 -2px 0 var(--vs-accent); }
+.vs-app .vs-fx-entry.is-drop-after { box-shadow: 0 2px 0 var(--vs-accent); }
+.vs-app .vs-fx-body { padding: 0 0 8px; }
+.vs-app .vs-fx-lut { position: relative; }
+.vs-app .vs-inspector .vs-fx-lut > .vs-field { padding-right: 56px; }
+.vs-app .vs-inspector .vs-fx-lut > .is-square { position: absolute; right: 16px; top: 2px; margin: 0; }
+.vs-app .vs-inspector .vs-key-presets { display: flex; gap: 8px; margin: 0; padding: 4px 16px 8px; }
+.vs-app .vs-key-presets > button { flex: 1; min-width: 0; }
+.vs-app .vs-key-swatch { flex: none; display: inline-block; width: 12px; height: 12px; border-radius: 3px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .35); }
+.vs-app .vs-key-preset[data-fx-key-preset="green"] .vs-key-swatch { background: #00b140; }
+.vs-app .vs-key-preset[data-fx-key-preset="blue"] .vs-key-swatch { background: #0047bb; }
+.vs-app .vs-fx-menu-heading { color: var(--vs-muted); }
+
+/* ---------------------------------------------------------------------------------------- colour wheels */
+.vs-app .vs-wheel-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 0 12px 4px; }
+.vs-app .vs-wheel-cell { display: grid; justify-items: center; align-content: start; gap: 4px; min-width: 0; }
+.vs-app .vs-wheel { width: 84px; max-width: 100%; aspect-ratio: 1; border-radius: 50%; cursor: crosshair; touch-action: none; }
+.vs-app .vs-wheel:focus-visible { outline: 2px solid var(--vs-accent); outline-offset: 1px; }
+.vs-app .vs-wheel[aria-disabled="true"] { cursor: default; opacity: .5; }
+.vs-app .vs-wheel-svg { display: block; width: 100%; height: 100%; overflow: visible; }
+/* The face is dark in every theme, like the picture: a bright plate would tint the judgement. */
+.vs-app .vs-wheel-svg :is(circle, .vs-wheel-cross, .vs-wheel-push) { vector-effect: non-scaling-stroke; }
+.vs-app .vs-wheel-disc { fill: #15161a; stroke: rgba(255, 255, 255, .1); stroke-width: 1px; }
+.vs-app .vs-wheel-cross { fill: none; stroke: rgba(255, 255, 255, .13); stroke-width: 1px; }
+.vs-app .vs-wheel-push { fill: none; stroke-width: 1.5px; stroke-linecap: round; }
+.vs-app .vs-wheel-point { fill: #15161a; stroke: rgba(255, 255, 255, .86); stroke-width: 1.5px; }
+.vs-app .vs-wheel-point.is-pushed { fill: #fff; stroke: rgba(0, 0, 0, .7); stroke-width: 1px; }
+.vs-app .vs-wheel-title { max-width: 100%; overflow: hidden; font-weight: 500; line-height: 16px; text-overflow: ellipsis; white-space: nowrap; }
+/* Below a wheel: its value and its keyframe mark side by side. The slider is there for the keyboard and the tests, the value is what you drag. */
+.vs-app .vs-wheel-foot { position: relative; display: flex; align-items: center; justify-content: center; height: 28px; padding-left: 24px; }
+.vs-app .vs-wheel-foot > .vs-kf-tools:not(.is-animated) { grid-template-columns: 0 24px 0; }
+.vs-app .vs-wheel-foot:has(> .is-animated) { padding: 0; }
+.vs-app .vs-wheel-foot .vs-kf-line, .vs-app .vs-wheel-foot .vs-slider { display: contents; }
+.vs-app .vs-inspector .vs-section-body .vs-wheel-foot .vs-slider > :is(span:first-child, input[type=range]) { display: none; }
+.vs-app .vs-wheel-foot .vs-value { justify-content: center; min-width: 44px; padding: 0 4px; }
+.vs-app .vs-wheel-foot .vs-value-input { width: 56px; }
+.vs-app .vs-wheel-cell .vs-kf-tools { grid-column: auto; }
+
+/* ---------------------------------------------------------------------------------------- motion */
+.vs-app .vs-inspector .vs-anim-preset { min-height: 36px; }
+.vs-app .vs-anim-side.is-off > .vs-anim-length { display: none; }
+.vs-app .vs-ramp-glyph { width: 36px; height: 24px; }
+.vs-app .vs-ramp-glyph path { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.vs-app .vs-inspector .vs-tx { display: block; margin: 0; }
+.vs-app .vs-tx-card { display: flex; align-items: center; gap: 12px; padding: 0 16px 4px; }
+.vs-app .vs-tx-card > canvas { flex: none; width: 88px; height: 50px; border-radius: 4px; background: var(--vs-dark); }
+.vs-app .vs-tx-summary { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; height: 32px; padding: 0 8px; border: 0; border-radius: var(--vs-btn-radius); background: var(--vs-control); color: var(--vs-text); font-size: var(--vs-fs); text-align: left; }
+.vs-app .vs-tx-summary > .vs-tx-icon { display: none; }
+.vs-app .vs-tx-summary > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vs-app .vs-tx-summary > .vs-icon { flex: none; color: var(--vs-muted); }
+.vs-app .vs-tx-summary:hover:not(:disabled) { background: var(--vs-hover); }
+.vs-app .vs-tx-summary[aria-expanded="true"] { background: var(--vs-press); }
+.vs-app .vs-tx-summary[aria-expanded="true"] > .vs-icon { transform: rotate(180deg); }
+.vs-app .vs-tx-icon { flex: none; display: block; border-radius: 3px; }
+.vs-app .vs-tx-picker { display: grid; gap: 4px; padding: 8px 12px 4px; border: 0; background: none; }
+.vs-app .vs-tx-group h4 { margin: 0; padding: 4px; color: var(--vs-muted); font: 500 var(--vs-fs-sm)/16px var(--vd-font-ui, inherit); letter-spacing: normal; text-transform: none; }
+.vs-app .vs-tx-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 0; }
+.vs-app .vs-tx-list button { display: grid; justify-items: center; align-content: start; gap: 4px; min-width: 0; min-height: 56px; padding: 8px 4px 4px; border: 0; border-radius: var(--vs-btn-radius); background: none; color: var(--vs-text); font-size: var(--vs-fs-xs); line-height: 14px; text-align: center; --ring: -2px; }
+.vs-app .vs-tx-list button > span { max-width: 100%; overflow-wrap: anywhere; }
+.vs-app .vs-tx-list button:hover:not(:disabled) { background: var(--vs-hover); }
+.vs-app .vs-tx-list button[aria-pressed="true"] { background: var(--vs-press); box-shadow: inset 0 0 0 1.5px var(--vs-text); }
+
+/* ---------------------------------------------------------------------------------------- sound */
+.vs-app .vs-minimap { color: color-mix(in srgb, var(--vs-text) 84%, transparent); position: relative; height: 48px; margin: 0 16px 8px; overflow: hidden; border-radius: 4px; background: var(--vs-clip-audio-body); }
+.vs-app .vs-minimap > canvas { display: block; width: 100%; height: 100%; }
+.vs-app .vs-minimap > i { position: absolute; left: var(--head, 0); top: 0; display: none; width: 1px; height: 100%; background: var(--vs-playhead); }
+.vs-app .vs-minimap.has-head > i { display: block; }
+
+/* ---------------------------------------------------------------------------------------- lists: actions, markers, facts */
+.vs-app .vs-inspector .vs-actions-list { display: grid; margin: 0; padding: 0 8px; list-style: none; }
+.vs-app .vs-actions-list > button, .vs-app .vs-marker-list button[data-marker-jump] { display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; height: 32px; padding: 0 8px; border: 0; border-radius: var(--vs-btn-radius); background: none; color: var(--vs-text); font-size: var(--vs-fs); text-align: left; --ring: -2px; }
+.vs-app .vs-actions-list > button:hover:not(:disabled), .vs-app .vs-marker-list li:is(:hover, :focus-within) { background: var(--vs-hover); }
+.vs-app .vs-actions-list > button:active:not(:disabled) { background: var(--vs-press); }
+.vs-app .vs-actions-list > button > .vs-icon { flex: none; color: var(--vs-muted); }
+.vs-app .vs-actions-list button > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vs-app .vs-actions-list button > small { flex: none; color: var(--vs-muted); font-size: var(--vs-fs-sm); font-variant-numeric: tabular-nums; }
+.vs-app .vs-marker-list > li { position: relative; min-width: 0; border-radius: var(--vs-btn-radius); }
+/* The pencil takes the place of the time while the row is under the pointer or has the focus. */
+.vs-app .vs-marker-list .vs-icon-button { position: absolute; right: 0; top: 0; width: 32px; height: 32px; color: var(--vs-muted); }
+@media (hover: hover) {
+    .vs-app .vs-marker-list > li:not(:hover, :focus-within) > .vs-icon-button, .vs-app .vs-marker-list > li:is(:hover, :focus-within) small { opacity: 0; }
+}
+.vs-app .vs-marker-tag { flex: none; width: 3px; height: 16px; border-radius: 1.5px; background: var(--vs-marker-color, var(--vs-muted)); }
+.vs-app .vs-inspector .vs-facts { display: block; margin: 0; padding: 0 16px; }
+.vs-app .vs-inspector .vs-facts > div { display: grid; grid-template-columns: 100px minmax(0, 1fr); gap: 0; font-size: var(--vs-fs); line-height: 24px; }
+.vs-app .vs-inspector .vs-facts dt { overflow: hidden; color: var(--vs-muted); text-overflow: ellipsis; white-space: nowrap; }
+.vs-app .vs-inspector .vs-facts dd { margin: 0; overflow: hidden; font-weight: 400; font-variant-numeric: tabular-nums; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
+.vs-app .vs-inspector .vs-insp-tips { margin: 0; }
+.vs-app .vs-insp-tips ol { display: grid; gap: 6px; margin: 0; padding: 0 16px 0 34px; color: var(--vs-text); font-size: var(--vs-fs-sm); line-height: 18px; }
+.vs-app .vs-insp-tips li::marker { color: var(--vs-muted); }
+.vs-app .vs-insp-tips .vs-hint { padding-top: 8px; }
+
+/* ---------------------------------------------------------------------------------------- a narrow panel, the drawer, touch */
+@container vs-inspector (max-width: 303px) {
+    .vs-app .vs-inspector > .vs-insp-head { gap: 8px; }
+    .vs-app .vs-insp-thumb { width: 48px; }
+    .vs-app .vs-insp-tabs { padding: 0 6px 0 8px; }
+    .vs-app .vs-pad-row { gap: 12px; }
+    .vs-app .vs-pad-values .vs-row-reset { left: -14px; }
+    .vs-app .vs-inspector .vs-kf-field { grid-template-columns: minmax(0, 1fr) 64px 30px; }
+    .vs-app .vs-inspector .vs-kf-field.has-mate { grid-template-columns: 100px minmax(0, 1fr) 64px 30px; }
+    .vs-app .vs-inspector :is(.vs-slider, .vs-kf-field.has-mate).is-mixed { grid-template-columns: 100px minmax(0, 1fr) 80px 30px; }
+    .vs-app .vs-inspector .vs-kf-field > .vs-field > :is(.vs-value, .vs-value-input, .vs-shown) { width: 64px; }
+    .vs-app .vs-inspector [data-fit] { padding: 0 4px; }
+    .vs-app .vs-wheel { width: 76px; }
+    .vs-app .vs-wheel-foot { padding-left: 20px; }
+    .vs-app .vs-wheel-foot .vs-value { min-width: 40px; }
+    .vs-app .vs-wheel-foot > .vs-kf-tools:not(.is-animated) { grid-template-columns: 24px; }
+}
+/* Only a wide window can run the panel down beside the timeline. */
+@container vs-app (max-width: 1359.9px) { .vs-app .vs-insp-size { display: none; } }
+@container vs-app (max-width: 920px) {
+    .vs-app .vs-inspector-close { display: grid; }
+}
+@media (pointer: coarse) {
+    .vs-app .vs-marker-list button[data-marker-jump] { padding-right: 44px; }
+    .vs-app .vs-insp-tabs, .vs-app .vs-insp-tabs > button, .vs-app .vs-actions-list > button, .vs-app .vs-marker-list button[data-marker-jump], .vs-app .vs-marker-list .vs-icon-button,
+    .vs-app .vs-fx-head, .vs-app .vs-fx-toggle, .vs-app .vs-fx-head > .vs-icon-button, .vs-app .vs-insp-actions > .vs-icon-button { height: 40px; }
+    .vs-app :is(.vs-marker-list, .vs-fx-head, .vs-insp-actions) .vs-icon-button { width: 40px; }
+    .vs-app :is(.vs-switch-row, .vs-wide-row) { min-height: 40px; }
+    .vs-app .vs-insp-section > h3, .vs-app .vs-insp-section > h3 > :is(.vs-section-toggle, .vs-section-reset), .vs-app .vs-insp-actions > .vs-switch, .vs-app .vs-fx-head > .vs-fx-switch, .vs-app.vs-app .vs-inspector :is(.vs-slider, .vs-kf-field) input[type=range],
+    .vs-app .vs-inspector :is(.vs-tx-summary, .vs-ramp-presets > button, .vs-choices > button, .vs-key-presets > button, .is-square, .vs-section-body select) { height: 40px; }
+    .vs-app .vs-insp-section > h3 > .vs-section-reset, .vs-app .vs-inspector .is-square { width: 40px; }
+    .vs-app .vs-inspector .vs-anim-preset { min-height: 48px; }
+    .vs-app .vs-pad-row { grid-template-columns: 120px minmax(0, 1fr); gap: 8px; }
+    .vs-app .vs-inspector .vs-position-grid { grid-template: repeat(3, 40px) / repeat(3, 40px); width: 120px; height: 120px; padding: 0; }
+    .vs-app .vs-inspector .vs-position-grid button { width: 40px; height: 40px; }
+    .vs-app .vs-inspector .vs-fx-lut > .vs-field { padding-right: 64px; }
+    .vs-app .vs-inspector .vs-fx-lut > .is-square { top: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .vs-app .vs-fx-toggle > .vs-icon { transition: none; } }

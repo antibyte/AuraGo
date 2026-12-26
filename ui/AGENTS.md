@@ -144,7 +144,7 @@ New app-scoped prefixes must contain no `ad` substring; verify
 
 - Aura Drift (`aura-drift`, category `games`) is a first-party offline Virtual Desktop racer
   with a three.js 3D view (default) and a Canvas 2D fallback. Its three.js runtime
-  (`js/vendor/aura-drift/`, three.js 0.187.0), lazy-loaded app modules, stylesheet, icon and
+  (`js/vendor/aura-drift/`, three.js 0.188.0), lazy-loaded app modules, stylesheet, icon and
   `aura_drift.*` keys in all sixteen `lang/desktop/*.json` bundles are owned by
   `js/desktop/apps/AGENTS.md`. The 3D models and sound pack are owned by
   `../ui/3d/aura-drift/` (payload) and `../assets/aura-drift/` (model kit and audio sources).
@@ -382,8 +382,12 @@ New app-scoped prefixes must contain no `ad` substring; verify
 - For installed WasBas programs, `appLogoIconKey` uses the shell's `wasBasIconURL` in `icon-theme-runtime.js`. Prefer the bounded PNG thumbnail or generate stable artwork from the program name. Override legacy JSON shortcut icons without changing saved positions. Verify `TestDesktopWasBasIconsBrowser` and `TestWasBasInstallBrowser`.
 - WasBas GGUF inference runs in a trusted player worker. Keep the model chooser, verified download, runtime and weights outside the opaque program frame. The dedicated download worker has its own server CSP. Use `npm run check:wasbas-vendor` and the WasBas browser checks in `js/desktop/apps/AGENTS.md`.
 - WasBas `wb_host` jobs use the existing opaque iframe. The trusted parent owns credentials, CSRF, project selection and cancellation. Only return run-scoped results. Never add network access to the runner. Verify `TestWasBasHostBrowser` and all export modes.
+- Load `js/wasbas/runtime/preview.js` only in the authenticated runner. Capture the visible program surface inside the opaque iframe. Keep screenshots and simulated input on a private, per-run MessageChannel opened by the IDE. Never grant desktop capture, system input, network access or export the test driver. Check `TestWasBasPreviewBrowser` and `TestWasBasRunnerPageIsFrozen`.
 - Native WasBas exports reuse the standalone player. Keep playback controls in the bottom status disclosure, preserve the opaque iframe and measure the final text cell in `screen-view.js` for `data-wb-native` to avoid clipped columns in system WebViews. Check narrow portrait and desktop displays.
+- Only the dedicated WasBas effect editor run accepts `wb:effect-values`. Check the run ID and the 12 finite numbers before supplying them to the preview's transient `LoadData("fx")`. Keep ordinary program stores and focus unchanged. Generate the two thumbnail sheets under `img/` with the effects browser check in `scripts/AGENTS.md`.
+- WasBas loads `runtime/effects.js` for `wb_fx` only. Keep both 2D paths in draw order under Camera and SetAlpha. The WebGL2 instance stream flushes at camera and batch boundaries. Render 3D instances inside the scene with depth tests before bloom. Remove them after each RenderWorld, release them on ClearWorld or teardown and keep Canvas2D independent of Three. Verify with `node scripts/wasbas/test-effects-browser.mjs`.
 - WasBas `DrawSpriteQuad` maps a sheet frame to two triangles along the top-left to bottom-right diagonal, including mirrored winding and camera transforms. Preserve this mapping in the Canvas2D affine and clipped draws and the WebGL2 batch. Keep it aligned with `internal/wasbas/prelude/sprites.bas` collision tests. Check `TestWasBasGfxDevicesBrowser`.
+- WasBas model playback advances once per `RenderWorld`. Keep each copied model's skeleton and mixer independent. Bind named clips case-insensitively, hold completed one-shots and preserve numeric `Animate` speed changes. Verify `node scripts/wasbas/test-g3d-unit.mjs` and the offline player in `TestWasBasLibraryBrowser`.
 - WasBas WebGL2 keeps the picture in a persistent back buffer across `Flip`. Initialize only the default canvas before presenting. Verify `TestWasBasWebGLPresentBrowser` with an animation frame between drawing and presentation, including a 3D layer after its overlay disappears.
 - WasBas Release builds advertise `simd: true` only when the current browser validates the SIMD128 probe in `wasbas-run.js`. Leave the field absent on probe failure, Debug and IDE runs. Verify with `node scripts/wasbas/test-runner-unit.mjs` and `TestWasBasBuildSIMDNegotiation`.
 - The WasBas desktop or exported player owns microphone consent and capture. The sandbox receives only run-scoped `wb:levels` messages (four normalized numbers or null). Keep audio analysis local, never grant the frame microphone access, and test with simulated devices. See `js/desktop/apps/AGENTS.md` for lifecycle and `../internal/wasbas/AGENTS.md` for handbook and compiler checks.
@@ -685,7 +689,7 @@ New app-scoped prefixes must contain no `ad` substring; verify
   shows variant decisions separately from legacy traces. Chat action indicators
   distinguish unknown, deferred and needs-setup results from successful execution.
 
-- System World (desktop app `system-world`): an island city. Its renderer is the isolated Three.js 0.187.0 ESM
+- System World (desktop app `system-world`): an island city. Its renderer is the isolated Three.js 0.188.0 ESM
   bundle `js/vendor/system-world/city.esm.js`, built by `scripts/build-system-world.js` (`--check` before packaging);
   it does not replace the shared global Three.js. Models come from `3d/system-world/` (island kit, plus v1, v2, v3,
   sea-life and `spot.glb`; see `3d/system-world/AGENTS.md`). The app owns the island map, the visitor's exploration,
@@ -714,7 +718,7 @@ New app-scoped prefixes must contain no `ad` substring; verify
   `core/screensaver-runtime.js` in `main.bundle.js` owns idle detection, suppression
   and swallowed wake input; the overlay host, five scenes and CSS load lazily from
   `js/desktop/screensavers/` and `css/desktop-screensaver.css`. Tiefsee uses its own
-  Three.js 0.187.0 bundle (`js/vendor/screensaver-abyss/`) and Blender GLBs in
+  Three.js 0.188.0 bundle (`js/vendor/screensaver-abyss/`) and Blender GLBs in
   `3d/screensaver/`. Posters in `img/screensaver/` are the reduced-motion/no-WebGL
   fallback and Settings thumbnails. See the child contract.
 
@@ -777,7 +781,7 @@ New app-scoped prefixes must contain no `ad` substring; verify
 - The Chat integrations drawer omits `boring_computers` from its webhost list.
   The shared webhosts API remains available to other consumers.
 
-- Tabellen uses the local Univer OSS 1.6.3 resource set under `js/vendor/sheets/`.
+- Tabellen uses the local Univer OSS 1.7.0 resource set under `js/vendor/sheets/`.
   Keep its own Autor-style chrome and permanently light grid. Localized input,
   native formulas/clipboard/undo, ETag saves, recovery and Chart.js overlays are
   covered by `TestDesktopSheetsAppBrowser`; the Aurora fixture's
@@ -1128,6 +1132,29 @@ New app-scoped prefixes must contain no `ad` substring; verify
   Speech, user voice, pending output, actions and errors override decoration;
   hidden/reduced-motion views and persona switches reset its schedule.
   Verify with `node scripts/test-realtime-speech.mjs` (includes avatar checks).
+- Live Speech output lines: `AudioOutput.setLine(line)` in `provider-common.js`
+  takes `line(context, from, to)` and returns an `undo()`. The output fades its
+  input (`LINE_FADE`), reroutes through the line and dispatches a `linechange`
+  event with `{active}`. `provider-openai.js` mutes its `<audio>` element while a
+  line is active and a tap can play the audio. A line that throws only warns
+  (`[RealtimeSpeech] Output line failed`) and the input connects directly.
+  `ui/js/realtime-speech/phone-line.js` (`window.AuraRealtimePhoneLine`) is the
+  telephone line used by the System World booth: band 292–3520 Hz, a presence
+  peak, compression, µ-law companding and line hum. It is loaded only by the
+  lazy entry `system-world-phone`; keep its filter order and the measurement in
+  `scripts/test-system-world-phone.mjs` in step.
+- `start({noTakeover: true})` never shows the takeover prompt. A second session
+  in the same page fails with `session_active`; one in another tab with
+  `session_busy`. Owned stop paths (`releaseSpeech`) stop only their own session.
+- Live Speech `start()` errors carry a stable `code`, shown as one sentence each:
+  `disabled`, `profile_unavailable`, `key_missing`, `unsupported_provider`,
+  `cancelled`, `session_active`, `session_busy`, `insecure` (booth only). Network
+  and provider failures map by status: 429 `rate_limited`, 401/403 `forbidden`,
+  500+ `server_error`, other statuses `request_failed`, and a fetch `TypeError`
+  `offline`. Microphone errors map to `mic_denied` (not allowed or security),
+  `mic_missing` (not found or overconstrained) and `mic_unavailable` (not
+  readable or aborted). Desktop sessions run on the surface `desktop` and the
+  chat session `virtual-desktop`.
 - Configuration density is a browser-local presentation preference and never
   belongs in `config.yaml`.
 - Every visible UI string must use translations in all supported locales.
@@ -1171,7 +1198,7 @@ New app-scoped prefixes must contain no `ad` substring; verify
 - The Dashboard operational-issues view uses the sanitized admin API only, renders dynamic issue data with `textContent`, and requires an inline confirmation before archival or resolution. It must never decode or display internal fingerprints, raw logs, or unredacted error text.
 - Dashboard Audit and Cronjobs searches use one `createLatestRequestGate` per card: a newer request aborts the older one, only the newest response renders or reports an error, and the audit offset changes only after its page loaded. Verify `npm run test:ui-regressions`.
 - Config treats an unreadable `/api/vault/status` or `/api/runtime` as unknown, never as absent or available: runtime-gated sections (Firewall, Sandbox, Updates, Invasion Control) stay locked behind a retry banner, the master-key field is disabled, and the Knowledge Secrets tab shows `config.secrets.vault_status_unknown` with a retry instead of "No vault found". Retries never re-render over unsaved edits. Verify `TestConfigRuntimeStatusUnknownLocksSectionsBrowser` and `TestSecretsSectionShowsUnknownVaultStatusBrowser`.
-- The Dashboard knowledge-graph visual (`js/dashboard/widgets-knowledge.js`) ships two renderers: a 3D WebGL constellation (`ui/js/vendor/3d-force-graph.min.js`, default) and an enhanced 2D canvas (`force-graph.min.js`), switched by the 2D|3D toggle persisted in `aurago.dashboard.kgview.v1` with automatic 2D fallback when WebGL or the vendor bundle is unavailable. `3d-force-graph` **1.80.3** and its loaders share the vendored Three.js **0.187.0** global through `build-browser-vendor.js`; regenerate them together. Construct renderers with `new ForceGraph3D(element, {controlType: "orbit"})` / `new ForceGraph(element)`. WebGL2 is required for 3D; preserve the 2D fallback. Node clicks keep opening the KG detail modal; effects (glow, particles, pulse, starfields, auto-rotation) live inside the canvas only, honor `prefers-reduced-motion`, pause on hidden tabs, and rebuild on `aurago:themechange`. Renderer instances, ResizeObserver, visibility listener, and 3D geometries are disposed through `destroyKnowledgeGraphVisual` on every mode switch and empty state.
+- The Dashboard knowledge-graph visual (`js/dashboard/widgets-knowledge.js`) ships two renderers: a 3D WebGL constellation (`ui/js/vendor/3d-force-graph.min.js`, default) and an enhanced 2D canvas (`force-graph.min.js`), switched by the 2D|3D toggle persisted in `aurago.dashboard.kgview.v1` with automatic 2D fallback when WebGL or the vendor bundle is unavailable. `3d-force-graph` **1.81.9** and its loaders share the vendored Three.js **0.188.0** global through `build-browser-vendor.js`; regenerate them together. Construct renderers with `new ForceGraph3D(element, {controlType: "orbit"})` / `new ForceGraph(element)`. WebGL2 is required for 3D; preserve the 2D fallback. Node clicks keep opening the KG detail modal; effects (glow, particles, pulse, starfields, auto-rotation) live inside the canvas only, honor `prefers-reduced-motion`, pause on hidden tabs, and rebuild on `aurago:themechange`. Renderer instances, ResizeObserver, visibility listener, and 3D geometries are disposed through `destroyKnowledgeGraphVisual` on every mode switch and empty state.
 - The Dashboard personality card shows affect valence/arousal, recent sanitized affect events, and lived notes. Affect cause codes and sources are localized; chat-sourced event details never include the raw user message. Config Personality and Prompts warn when V2 mood, emotion synthesis, or inner voice need the Helper LLM; Prompts lists live notes as read-only and points management to the Dashboard. Note and event text use `textContent`.
 - Config Personality and the Dashboard share `js/shared/personality-dynamics.js` for load, familiarity, friction, trend and the short-term reset. Preserve config drafts, reject older state revisions and show reset failures without clearing current values. Keep all 16 common locale bundles complete; verify `TestPersonalityDynamicsBrowser` and `npm run check:ui`.
 - Skill-card list fields must render in deterministic sorted order matching
@@ -1198,7 +1225,9 @@ New app-scoped prefixes must contain no `ad` substring; verify
   across server updates; each page that loads such a module must therefore
   declare a `type="importmap"` entry mapping the bare URL to its
   `?v={{.BuildVersion}}` form (desktop.html → droplets.js, login.html →
-  flame-wrap.js). Login uses Flame Wrap on the
+  flame-wrap.js). The server answers 409 to any other `?v=`, so stylesheets name
+  their files without a query (`TestStylesheetsNameExistingFilesWithoutVersion`)
+  and scripts append `BUILD_VERSION`. Login uses Flame Wrap on the
   auth card. The login shell stays viewport-locked and centered; Flame Wrap
   must paint outside the card without expanding document scroll or uncentering
   the form. Login controls remain ordinary HTML siblings of the decorative
@@ -1314,7 +1343,7 @@ New app-scoped prefixes must contain no `ad` substring; verify
 - Without the stage (phones, reduced motion, no WebGL) the page shows a still from `3d/chat-threedee/v1/`:
   `poster.webp` (wide windows), `poster-medium.webp` (up to 8:5) or `poster-portrait.webp` (up to 11:10). Both robots must
   stay inside the window over the whole range of each picture. `#chat-box` stays transparent so the picture is visible. Capture new stills
-  from the running scene after visible changes and bump the `?v=` in the CSS. ThreeDee has no theme-optics recipe:
+  from the running scene after visible changes. ThreeDee has no theme-optics recipe:
   a second WebGL context only delayed the start.
 - ThreeDee combat uses a fixed four-light impact pool, at most 240 sprites
   (40 slots reserved for smoke/debris), six blink ghosts, at most six mines and six fuel slicks. The white robot
@@ -1330,7 +1359,7 @@ New app-scoped prefixes must contain no `ad` substring; verify
   bounded backoff. Bone, empty and mesh names are a contract with the rig code. Keep reduced-motion and theme-exit
   disposal intact.
 - Shared chat theme optics (`js/shared/theme-optics-core.js`) paint one WebGL
-  backdrop per recipe; `8bit` and `retro-crt` both use the `lattice` grid.
+  backdrop per recipe; the desktop agent chat theme `amiga` uses the `lattice` grid.
   `gl_FragCoord` is bottom-up, so the grid belongs above `horizon = 0.52` and
   the sky wash below it. Never divide by a clamped near-zero depth in the sky
   half: `fract()` of ~10^5 coordinates painted the whole lower half with
@@ -1341,10 +1370,73 @@ New app-scoped prefixes must contain no `ad` substring; verify
   `AURAGO_RUN_BROWSER_SMOKE=1`, `TestChatLatticeOpticsKeepsTheLowerHalfCalm`
   (real GPU frames: the lower half must not change between neighbouring
   frames while the upper grid keeps moving).
-- Cyberwar uses the generated `img/cyberwar-city.webp` as a static, centered
-  cover background in `#chat-box`, beneath a navy dimming gradient and the HUD.
-  Keep the image position fixed in the scanline keyframes and retain readable
-  message surfaces, including on narrow screens and with reduced motion.
+- Cyberwar is a situation room and stays flat: a 2D world map, no models and no perspective. `js/chat/cyberwar-map.js`
+  draws it in raw WebGL2 (one map pass, instanced arcs, sprites and city codes); `cyberwar-scene.js` owns start and stop,
+  framing, chat reactions, sound events and the quality levels. They load after the interface scripts from
+  `theme-effects.js`, so run `npm run build:ui` after changes there. Map data: `img/cyberwar/`, built by
+  `../assets/chat-cyberwar/`.
+- Home is the city of the browser's own time zone, read locally and never sent. Traffic is an animation: city codes at the
+  ends of the arcs are picked by the scene. Never label them as real servers, visitors or attackers.
+- The chat steers the map through `aurago:chat-activity`: `sent` sends an uplink, `busy` speeds up the radar, `received`
+  brings the answer home with a wave, `error` lets three attacks break on the shield. `agent_action` turns each tool into
+  a green arc to its own city and back; failed or blocked tools become a red strike. `aurago:cyberwar-threat`
+  (`level` 0 to 1) colours the shield. The map emits `scene:uplink`, `scene:link`, `scene:impact`, `scene:probe` with `pan`.
+- The map gives way behind the chat column (`#chat-content`); home stands in the free strip beside it. City labels keep
+  clear of each other and of the shield. Reduced motion draws one still map with the same code; without WebGL2 or after a
+  failed load the page shows `img/cyberwar/poster.webp`, which is fetched only then. Capture a new one through
+  `AuraGoCyberwar.debug()` after visible changes.
+- The Cyberwar interface wears the slim rail chrome of Galaxy (`rail-interface.js`, configured by
+  `cyberwar-interface.js`), with clipped corners and one instrument strip on the right (`cyberwar-instruments.js`):
+  connection, tokens, credits, threat dial, load history, CPU, RAM, disk, network and the last tool calls. Instruments
+  show only real values from `system_metrics` and `agent_action`; a missing value is a dash, never an invented number.
+  The threat level rises with failed tool calls and a lost connection and falls by itself. Its own texts are
+  `chat.cyberwar_*`. It has no theme-optics recipe. Keep styles scoped to `[data-theme="cyberwar"]`.
+- Retro CRT is one device of 1983 that fills the window: a curved picture tube in its housing, keys on the left, control
+  panel on the right. `js/chat/crt-tube.js` draws housing, glass and the picture on it in raw WebGL2 on one canvas (beam
+  lines, afterglow store, bloom, final pass); `crt-scene.js` owns start and stop, geometry, chat reactions, sound events and
+  the quality levels. Both load after the interface scripts from `theme-effects.js`, so run `npm run build:ui` after
+  changes there. Control parts: `img/crt/`, built by `../assets/chat-crt/`.
+- The style sheet is the only source of the geometry: `--crt-left`, `--crt-right`, `--crt-top`, `--crt-bottom`, `--crt-lip`
+  and `--crt-radius` are plain px values, changed only by media queries. The scene reads them and draws the device around
+  them; never repeat the numbers in a script.
+- The text on the glass is ordinary HTML in front of the canvas and is never bent or blurred. `body::after` lays fine scan
+  lines over it (none at picture level 0). The picture gives way behind the chat column.
+- `data-crt-phosphor` (`green`, `amber`, `white`) and `data-crt-effect` (`0` to `2`) on `<html>` hold the two knobs, stored as
+  `aurago.crt.phosphor` and `aurago.crt.effect`; `prepaint-theme.js` sets them before the first paint. Every colour of the
+  chrome comes from a variable that follows the phosphor. `crt-panel.js` reports through `aurago:crt-picture`,
+  `aurago:crt-degauss` and `aurago:crt-drive` (`state`: `in`, `ok`, `failed`, `out`).
+- The chat steers the scene through `aurago:chat-activity`: `sent` runs a band of light into the distance, `busy` speeds up
+  the flight, `received` brings a wave back, `error` tears the picture. `agent_action` builds a wire model for each tool that
+  bursts into sparks at the end or falls apart on a failure. It emits `scene:power`, `scene:pulse`, `scene:object`, `scene:spark`,
+  `scene:glitch`, `scene:degauss`, `scene:saucer`, `scene:disk` and `scene:knob` with `pan`.
+- The control panel (`crt-panel.js`) shows only real values from `system_metrics` and `agent_action`; a missing value is a dash,
+  never an invented number. Reduced motion draws one still picture with the same code; without WebGL2 the page shows
+  `img/crt/poster-<phosphor>.webp`, which is fetched only then. Capture new ones through `AuraGoCrt.debug()` after visible
+  changes. Texts are `chat.crt_*`. It has no theme-optics recipe. Keep styles scoped to `[data-theme="retro-crt"]`.
+- 8bit is a jump-and-run world in many depth layers. `js/chat/8bit-world.js` (`AuraBitWorld`) decodes the palette pictures
+  itself, recolours the palette for the hour and paints sky and water; `8bit-scene.js` (`AuraGoBit`) owns start and stop,
+  layers, the gopher, all encounters, chat reactions and sound events on one 2D canvas. Both load after the interface
+  scripts from `theme-effects.js`, so run `npm run build:ui` after changes there. Art: `img/8bit/`, built by
+  `../assets/chat-8bit/`.
+- The world is painted on a small canvas and enlarged by a whole number (`image-rendering: pixelated`). Every position is a
+  whole art pixel. Never scale by a fraction, blur or rotate; soft light is a dithered pattern.
+- The hour comes from the clock of the browser: dawn, day, golden hour, dusk and night, blended between the entries of
+  `HOURS`. Windows, lamps and the lighthouse burn when it is dark. The palette is only recalculated every 45 seconds.
+- The walking line follows the upper edge of `#chat-form` and the gopher stands in the free strip beside `#chat-content`; on
+  phones both stand between chat and composer. The world never moves the layout.
+- The chat steers the world through `aurago:chat-activity`: `sent` lets a dove carry the letter away, `busy` makes the
+  gopher run, `received` brings coins, `error` lets a slime win. `agent_action` turns each tool into one encounter: a slime to
+  stomp, a crystal or a coin row; a failed tool leaves the gopher dizzy; a finished answer opens a chest. Coins fly to
+  `#bit-coins` and dispatch `aurago:bit-coin`. It emits `scene:jump`, `step`, `coin`, `dizzy`, `slime`, `crystal`, `stomp`,
+  `laugh`, `chest`, `letter`, `bird`, `dragon`, `splash`, `cricket` and `fire` with `pan`. At night an idle gopher sits by a
+  campfire; crickets and fire sound only then.
+- The status bar (`8bit-hud.js`) shows only real values: hearts for the connection, a coin for every tool that finished well
+  since the page was opened, processor and memory from `system_metrics`. A missing value stays empty, never an invented
+  number. `8bit-interface.js` configures `rail-interface.js`, names the picture of each icon and marks warning rows.
+- Headings, buttons and displays use pixel fonts, message text stays in the reading font. Reduced motion draws one still
+  picture with the same code; without `DecompressionStream` or after a failed load the page keeps its painted sky. Look at
+  single steps through `AuraGoBit.debug({clock, cam, chat, tool, visit, seconds})`. Texts are `chat.bit_*`. It has no
+  theme-optics recipe. Keep styles scoped to `[data-theme="8bit"]`.
 - Dark Sun is an eclipse scene. `body` paints the violet-black sky, star specks
   and the horizon glow; `body::before` carries the static eclipse and lava
   horizon SVG (the no-JS, reduced-motion and narrow-screen baseline) and fades
@@ -1367,43 +1459,22 @@ New app-scoped prefixes must contain no `ad` substring; verify
   engine. Contracts: `TestDarkSunEclipseBrowserSmoke`
   (`AURAGO_RUN_BROWSER_SMOKE=1`, `AURAGO_DARKSUN_BENCHMARK=1` for 120
   native-RAF frames at 1920x1080) and `TestChatFrontend_DarkSunSceneStaysPolished`.
-- Sandstorm is a layered desert scene. `body` paints sky, sun bloom and static
-  SVG dunes (the no-JS, reduced-motion and narrow-screen baseline). The engine
-  adds `#sandstorm-fog` (WebGL sky, sun, crepuscular rays, dust, the dust wall
-  of a storm and the lightning tint) and `#sandstorm-scene` (three cached dune
-  ridges with parallax, clouds, dust rolls, the lightning bolt and the 2D sky
-  fallback) behind the chat, and `#sandstorm-overlay` (grains, trails, ground
-  pile, sand resting on bubbles) above it. Dust, grains and ground lift share
-  a smooth wind/gust envelope; three moving counter-rotating eddies drive the
-  fog and particle velocity field; grains must visibly turn, rise and
-  recirculate, and wind changes direction gradually. Each 9 s storm sends a
-  dust wall across the scene from the windward side (`u_front`), dims the sun,
-  schedules one to three dry-lightning strikes (the first always shortly after
-  the attack) and sweeps the sand off bubbles. While live the engine publishes
-  `html[data-sandstorm="calm"|"storm"]` and sets `--sandstorm-flash` on
-  `.app-header`/`.app-footer` during strikes; `css/chat-themes.css` reacts to
-  both and `stop()` clears them. A `pointermove` gust pushes nearby grains
-  without extra loops or pointer capture. Keep the fixed particle pools and
-  the fog buffer at most 960x540 pixels; soft dust does not need device-pixel
-  resolution. Canvas bounds must not transition. Preserve the 2D fallback,
-  hidden-tab pause and reduced-motion and narrow-screen gates. Static
-  contract: `TestChatFrontend_SandstormSceneStaysPolished`.
-- Sandstorm desert life: `ui/js/chat/sandstorm-life.js` (exports
-  `window.AuraGoSandstormLife`) loads lazily (`loadDesertLife()`, again in
-  `start()`); a failed load removes its script element and the scene runs without it.
-  No timers or frames: the engine's RAF loop calls `update` and `draw`, the latter
-  between the dune layers. Draws: worm, heat shimmer, crest wisps, vultures,
-  tumbleweed, beetle, caravan. The worm, beetle and caravan pick spots against the
-  live bubble, avatar and mascot rectangles (`#chat-content .msg-row .bubble` and
-  `.avatar`, clipped to `#chat-box`) and `#chat-robot-mascot`, read once per spawn.
-  The vultures' thermal is picked against the sky-band rectangles, re-checked every
-  15 s; it drifts there at most 24 px/s. Nothing reads the chat per frame. A storm
-  fades every creature, sends the vultures off, dissolves the caravan and makes the
-  beetle burrow; a running worm finishes. Calm ahead needed: worm 9 s, beetle and
-  caravan 6 s. Fixed pools (`MAX_*` caps). Harness: `stats()`, `force*()`,
-  `debug.where()`. Tests: `TestSandstormDesertLifeCompanionStaysWired`,
-  `TestSandstormDesertLifeVulturesAvoidTheChat` and
-  `TestSandstormDesertLifeBrowserSmoke`.
+- Sandstorm is a painted, strictly flat voyage: dune layers glide past and the gopher steers a sand ship. Keep it 2D.
+  `js/chat/sandstorm-world.js` (`AuraSandWorld`) is the WebGL2 painter (sky, dunes, storm wall, ship, figures, dust, light
+  of the hour); `sandstorm-scene.js` (`AuraGoSandstorm`) owns start and stop, the ship, chat reactions, visitors, sound
+  events and the quality ladder; `sandstorm-interface.js` configures `rail-interface.js`. They load in this order from
+  `theme-effects.js`. Art: `img/sandstorm/`, built by `../assets/chat-sandstorm/`.
+- Sandstorm reactions: busy raises the storm wall and the speed, a sent message lets the falcon fly, every tool that
+  starts a sand dolphin, every tool that finished well one of the ship's lanterns, a failed tool distant lightning, an error
+  a strike beside the ship, the answer clears the sky. The storm at work only glows inside; a bolt and thunder always mean a
+  failure. Caravan, whale, tumbleweed, falcon, a far ship and shooting stars
+  pass only in quiet times. The colours follow the local hour through one table (`lightAt`); do not tint single layers.
+- The outline of the storm wall comes from one calm sample, only its inside streams; two moving outlines show ghost edges.
+  Use the gradient noise of the painter, value noise shows blocks in large soft areas.
+- Reduced motion paints one still picture without a frame loop and renews it with the hour. Without WebGL2, after a failed
+  load or while the graphics context is lost, `--sand-poster` shows `img/sandstorm/poster.webp`. The theme takes no shared
+  optics recipe. Keep styles scoped to `[data-theme="sandstorm"]`. Contracts: `TestChatFrontend_SandstormVoyageChrome`,
+  `TestSandstormPictures`.
 - Galaxy is a research ship at the event horizon of a black hole. `js/chat/galaxy-scene.js` owns start and stop, the
   slow camera, chat reactions, sound events and the quality levels; `galaxy-hole.js` the bent light, gas disk and sky;
   `galaxy-ship.js` ship, probe, plumes and lamps; `galaxy-post.js` bloom, waves, the darkened chat lane and the final
@@ -1421,7 +1492,7 @@ New app-scoped prefixes must contain no `ad` substring; verify
   level that failed is not tried again. Never judge by frame rate alone: remote displays run at 30 or 32 Hz.
 - Pause hidden tabs, release all GPU resources on exit, reject stale loads. Reduced motion, missing WebGL, failed loads
   and context loss show the still `img/galaxy/poster-{4k,2k,mobile}.webp`. Capture new stills through
-  `AuraGoGalaxy.debug()` after visible changes and bump `?v=galaxy-N` in the CSS. Galaxy has no theme-optics recipe.
+  `AuraGoGalaxy.debug()` after visible changes. Galaxy has no theme-optics recipe.
 - The ship (`3d/chat-galaxy/v1/`) is built by `../assets/chat-galaxy/`; node names are the contract. Sky pictures and
   their provenance: `img/galaxy/CREDITS.md`.
 - Galaxy chrome stays slim so that the world remains visible: a header without a frame, a 56px icon rail on the left
@@ -1431,7 +1502,12 @@ New app-scoped prefixes must contain no `ad` substring; verify
   chat lane sits between them (`--galaxy-lane-inset`). Phones show the navigation as a strip and hide the status
   rail. Static contract: `TestChatFrontend_GalaxyFrameStaysSymmetric`.
   Keep its styles scoped to `[data-theme="galaxy"]` in `css/chat-themes.css`.
-  `galaxy-interface.js` lazily relocates the real composer/drawer controls;
+  The logic lives in `js/chat/rail-interface.js` (`AuraGoRailInterface`), a factory
+  shared with Lollipop, Cyberwar, Retro CRT, 8bit and Sandstorm; `galaxy-interface.js`, `lollipop-interface.js`,
+  `cyberwar-interface.js`, `crt-interface.js`, `8bit-interface.js` and `sandstorm-interface.js` only configure it and load
+  after it. A theme that uses it must be named in `isDesktopView()` (`js/chat/main/i18n-ui-chrome.js`), otherwise the
+  composer's Tools button does nothing on wide windows. It builds class names from the theme prefix, shares the
+  `chat.galaxy_*` generic labels and lazily relocates the real composer/drawer controls;
   comment anchors restore the exact original order on theme exit. Do not clone
   actionable controls or change other themes' inline desktop toolbar behavior.
   Live is the existing realtime-speech launcher and retains its dialog and session
@@ -1445,6 +1521,28 @@ New app-scoped prefixes must contain no `ad` substring; verify
   accessible Tools popover.
   Theme exit removes owned nodes/observers/timers; hidden tabs pause the clock.
   No additional render loop. Keep matching full-scene fallback posters current.
+- Lollipop is a candy valley with a chocolate river. `js/chat/lollipop-scene.js` owns start and stop, framing, the chat
+  lane, chat reactions and the quality levels; `lollipop-world.js` the valley layers on their relief, sky, lollipops,
+  chocolate, sprinkles and splashes; `lollipop-folk.js` the bears and the train. They share `galaxy-post.js` and load
+  in this order from `theme-effects.js`, so run `npm run build:ui` after changes there.
+- The chat steers it through `aurago:chat-activity`: `sent` lets the train depart, `busy` makes the bears dance,
+  `received` rains sprinkles, `error` drops the yellow bear into the chocolate, from which it returns by itself; a finished
+  answer calls the train back. The scene emits `scene:whistle`, `scene:train`, `scene:arrive`, `scene:sprinkles`,
+  `scene:plop`, `scene:giggle`, `scene:boing` and `scene:yawn` with `pan`.
+- Starting must not block typing: pictures are decoded with `createImageBitmap`, and `breath()` gives the page a turn
+  between the steps of the build. Keep new work split the same way. Nothing is drawn before everything is ready.
+- The cream lane behind the chat is mixed after the conversion to sRGB; mixed in linear light it turns the dark chocolate
+  milky. Governor, pausing, disposal and still pictures (`img/lollipop/poster-*.webp`, `AuraGoLollipop.debug()`)
+  follow the Galaxy rules above. Models and layers: `../assets/chat-lollipop/`.
+- The Lollipop interface wears the same slim rail chrome in bright milk glass: plum
+  text, raspberry actions, no frames, dots or candy pills. Its eight own texts are
+  `chat.lollipop_*`; its mark is an inline SVG swirl that turns on hover only.
+  Schoolbell is used for the greeting title and `h1`-`h3` in messages only. The
+  `#lollipop-scene` canvas lies above `--lollipop-poster` (CSS default, sized by the scene script)
+  and a CSS sky gradient, so the interface works without the scene. It has no
+  theme-optics recipe. Text needs 4.5:1 and icons 3:1 on the bright picture. Keep
+  styles scoped to `[data-theme="lollipop"]`. Static contract:
+  `TestChatFrontend_LollipopSlimGlassChrome`.
 
 
 - RuView's pinned upstream UI is regenerated through `scripts/ruview/vendor-ui.mjs`;
@@ -1626,19 +1724,22 @@ New app-scoped prefixes must contain no `ad` substring; verify
   `$env:AURAGO_RUN_BROWSER_SMOKE='1'; go test -count=1 ./ui -run ThreeDeeCombatBrowserSmoke`.
 - ThreeDee fight pacing and bundle: `npm run test:chat-threedee-director`,
   `node scripts/build-chat-threedee.js --check`.
-- Sandstorm WebGL/2D weather, resource bounds and lifecycle:
-  `$env:AURAGO_RUN_BROWSER_SMOKE='1'; go test -count=1 ./ui -run SandstormWeatherBrowserSmoke`.
-  With `AURAGO_BROWSER_ARTIFACT_DIR` and `AURAGO_SANDSTORM_RECORD=1`, capture
-  96 frames per renderer at 10 FPS for visual motion review.
-  `AURAGO_SANDSTORM_BENCHMARK=1` measures 120 native-RAF frames at 1920x1080
-  with synchronized WebGL completion for each renderer.
-- Sandstorm desert life (worm, storm response, critters, occluder-aware spots):
-  `$env:AURAGO_RUN_BROWSER_SMOKE='1'; go test -count=1 ./ui -run SandstormDesertLife`.
+- Sandstorm picker, painting, chat reactions, hours, tools menu, layout, context loss, disposal and failure modes:
+  `$env:AURAGO_RUN_BROWSER_SMOKE='1'; go test -count=1 ./ui -run SandstormBrowserSmoke`.
+  Steps are advanced through `AuraGoSandstorm.debug()`. `AURAGO_BROWSER_ARTIFACT_DIR` saves screenshots.
 - Galaxy picker, real rendering, responsive controls, drawers, dialogs,
   disposal and failure modes:
   `$env:AURAGO_RUN_BROWSER_SMOKE='1'; go test -count=1 ./ui -run GalaxyBrowserSmoke`.
   Page layout is checked over the still picture, the scene itself at one size. Steps are advanced through
   `AuraGoGalaxy.debug()`. `AURAGO_BROWSER_ARTIFACT_DIR` saves screenshots.
+- Lollipop picker, real rendering, chat reactions, layout, disposal and failure modes:
+  `$env:AURAGO_RUN_BROWSER_SMOKE='1'; go test -count=1 ./ui -run LollipopBrowserSmoke`.
+- Cyberwar picker, map rendering, chat reactions, time-zone framing, instruments, layout, disposal and
+  failure modes: `$env:AURAGO_RUN_BROWSER_SMOKE='1'; go test -count=1 ./ui -run CyberwarBrowserSmoke`.
+- Retro CRT picker, tube rendering, chat reactions, knobs, drive, layout, disposal and failure modes:
+  `$env:AURAGO_RUN_BROWSER_SMOKE='1'; go test -count=1 ./ui -run RetroCRTBrowserSmoke`.
+- 8bit picker, world rendering, chat reactions, hours, status bar, layout, disposal and failure modes:
+  `$env:AURAGO_RUN_BROWSER_SMOKE='1'; go test -count=1 ./ui -run EightBitBrowserSmoke`.
 - Dashboard knowledge-graph visual (3D constellation, 2D fallback, view switch,
   reduced motion, theme change):
   `$env:AURAGO_RUN_BROWSER_SMOKE='1'; go test -count=1 ./ui -run TestDashboardKnowledgeGraphVisualBrowserSmoke`.

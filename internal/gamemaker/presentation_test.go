@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/binary"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -16,6 +17,7 @@ import (
 func TestPresentationCatalog(t *testing.T) {
 	s := newTestService(t)
 	var total int64
+	recordings := map[string]string{}
 	for _, id := range []string{EffectsPackID, SoundsPackID} {
 		m, err := readPresentationPack(id)
 		if err != nil {
@@ -23,7 +25,7 @@ func TestPresentationCatalog(t *testing.T) {
 		}
 		want := 52
 		if id == SoundsPackID {
-			want = 40
+			want = 90
 		}
 		if len(m.Assets) != want {
 			t.Fatal(id, len(m.Assets))
@@ -31,6 +33,26 @@ func TestPresentationCatalog(t *testing.T) {
 		for _, a := range m.Assets {
 			if _, err := s.describeAsset(id, a.ID, ""); err != nil {
 				t.Fatal(err)
+			}
+			if id == SoundsPackID {
+				if len(a.Files) != 1 || a.Files[0].File != "sounds/"+a.ID+".wav" || a.Duration <= 0 {
+					t.Fatal("invalid audio entry", a.ID)
+				}
+				if prior := recordings[a.Files[0].SHA256]; prior != "" {
+					t.Fatalf("%s duplicates %s", a.ID, prior)
+				}
+				recordings[a.Files[0].SHA256] = a.ID
+				var origin struct {
+					Layers []struct{ License, Author, Page, SHA256 string }
+				}
+				if json.Unmarshal(a.Provenance, &origin) != nil || len(origin.Layers) == 0 {
+					t.Fatal("missing source layers", a.ID)
+				}
+				for _, layer := range origin.Layers {
+					if layer.License != "CC0-1.0" || layer.Author == "" || layer.Page == "" || len(layer.SHA256) != 64 {
+						t.Fatal("incomplete recording credit", a.ID)
+					}
+				}
 			}
 			for _, f := range a.Files {
 				b, err := bundledPresentationFile(id, f.File)
@@ -43,6 +65,12 @@ func TestPresentationCatalog(t *testing.T) {
 				channels := binary.LittleEndian.Uint16(b[22:])
 				if a.Loop && channels != 2 || !a.Loop && channels != 1 {
 					t.Fatal(a.ID, "channel layout")
+				}
+				if float64(len(b)-44)/float64(2*int(channels)*48000) != a.Duration {
+					t.Fatal(a.ID, "duration does not match PCM")
+				}
+				if !a.Loop && (binary.LittleEndian.Uint16(b[44:]) != 0 || binary.LittleEndian.Uint16(b[len(b)-2:]) != 0) {
+					t.Fatal(a.ID, "one-shot must fade at both edges")
 				}
 				var peak int
 				for i := 44; i+1 < len(b); i += 2 {
@@ -107,6 +135,66 @@ func TestPresentationCatalog(t *testing.T) {
 		if _, _, err := resolvePresentation(p); err == nil {
 			t.Fatal("invalid plan accepted", p)
 		}
+	}
+}
+
+func TestPresentationSoundSelectionExport(t *testing.T) {
+	s := newTestService(t)
+	project := createTestProject(t, s, "2d")
+	ctx := context.Background()
+	const base = "assets/builtin/" + SoundsPackID + "/"
+	const current = base + soundsPackVersion + "/"
+	const previous = base + "1.0.0/sounds/ui-click.wav"
+	ids := []string{"ui-click", "ui-confirm", "bow-shot"}
+	plan := Presentation{Version: "1.0.0", Sounds: []SoundBinding{{"ui", "ui-confirm"}, {"shot", "bow-shot"}}}
+	config, err := presentationConfig(&plan)
+	if err != nil || !strings.Contains(config, `"base":"`+current+`"`) {
+		t.Fatal("wrong sound path for existing plan schema", err)
+	}
+	s.SetRunner(testRunner{service: s, mutate: func(ctx context.Context, run JobRun) error {
+		stage, err := s.JobDirectory(run.Job.ID)
+		if err != nil {
+			return err
+		}
+		old := filepath.Join(stage, filepath.FromSlash(previous))
+		if err := os.MkdirAll(filepath.Dir(old), 0750); err != nil {
+			return err
+		}
+		if err := os.WriteFile(old, []byte("pinned sample"), 0640); err != nil {
+			return err
+		}
+		result, err := s.ImportAssetPack(ctx, run.Job.ID, SoundsPackID, ids...)
+		if err != nil {
+			return err
+		}
+		if result.Version != soundsPackVersion || len(result.Manifests) != len(ids) {
+			return errors.New("wrong audio import version or selection")
+		}
+		if !strings.Contains(result.Example, `"event":"ui"`) || !strings.Contains(result.Example, `audio.play("ui-click")`) {
+			return errors.New("expected a non-spatial UI playback example")
+		}
+		return nil
+	}})
+	job, err := s.StartJob(ctx, project.ID, StartJobRequest{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if done := waitJob(t, s, job.ID); done.Status != "ready" {
+		t.Fatal(done.Error)
+	}
+	files := readExportFixture(t, s, project)
+	if string(files[previous]) != "pinned sample" || files[current+"LICENSE.txt"] == nil {
+		t.Fatal("old project copy or new audio license lost")
+	}
+	for _, id := range ids {
+		name := "sounds/" + id + ".wav"
+		want, err := s.AssetPackFile(SoundsPackID, name)
+		if err != nil || !bytes.Equal(files[current+name], want) || files[current+"assets/"+id+".json"] == nil {
+			t.Fatal("exported audio or metadata missing", id, err)
+		}
+	}
+	if files[current+"sounds/rifle.wav"] != nil {
+		t.Fatal("unselected audio exported")
 	}
 }
 
@@ -182,7 +270,7 @@ func TestPresentationImportTransaction(t *testing.T) {
 			s.SetRunner(testRunner{service: s, mutate: func(ctx context.Context, run JobRun) error {
 				stage, _ := s.JobDirectory(run.Job.ID)
 				target := filepath.Join(stage, "assets", "builtin")
-				sample := filepath.Join(target, SoundsPackID, PresentationVersion, "sounds", "rain-heavy.wav")
+				sample := filepath.Join(target, SoundsPackID, soundsPackVersion, "sounds", "rain-heavy.wav")
 				if failure == "modified" {
 					os.MkdirAll(filepath.Dir(sample), 0750)
 					os.WriteFile(sample, []byte("user version"), 0640)

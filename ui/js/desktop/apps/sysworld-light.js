@@ -2,7 +2,7 @@
 // fixed ones. Cascades sit side by side in one depth atlas; near ones refresh every frame, far ones every few frames
 // and by turns, so that no frame carries two of them unless the camera has outrun both.
 // Filtering is contact-hardening: blocker search, then bilinear taps with a receiver-plane bias. Metres, world space.
-// The renderer must use THREE.BasicShadowMap (the filter reads raw depth): light.attach(renderer), or post.setSun(light).
+// The renderer must use the light's shadowType (the filter reads raw depth): light.attach(renderer), or post.setSun(light).
 import * as THREE from 'three';
 import { SunLight } from 'three/addons/lights/SunLight.js';
 import { PHASES } from './sysworld-phases.js';
@@ -82,6 +82,10 @@ class CascadeShadow extends THREE.LightShadow {
 
 export function createLight({ quality = 'high' } = {}) {
   const tier = TIERS[quality] || TIERS.high;
+  // Every number three does not know is a basic shadow map to it, and the number is part of each program's key. One per
+  // tier, because the cascades and taps are baked into the chunk below: with a shared number three would hand a material
+  // the program of the tier before, whose matrix array may then come up short.
+  const shadowType = 100 + Object.values(TIERS).indexOf(tier);
   const count = tier.period.length;
   THREE.ShaderChunk.shadowmap_pars_fragment = sunShadowChunk(PRISTINE, { count, taps: tier.taps, search: tier.search });
 
@@ -234,10 +238,10 @@ export function createLight({ quality = 'high' } = {}) {
 
   return {
     group, sun, bounce, fill, setPhase, update,
-    shadowType: THREE.BasicShadowMap,
+    shadowType,
     attach(renderer) {
       renderer.shadowMap.enabled = true;
-      renderer.shadowMap.type = THREE.BasicShadowMap;
+      renderer.shadowMap.type = shadowType;
       renderer.shadowMap.autoUpdate = true;
       if (!cleared && renderer.clear) clearDue(renderer);
     },

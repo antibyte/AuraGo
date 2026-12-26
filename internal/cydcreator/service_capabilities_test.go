@@ -27,7 +27,7 @@ func TestCapabilitiesMatchTheOverviewShape(t *testing.T) {
 		keys = append(keys, k)
 	}
 	sort.Strings(keys)
-	want := []string{"active_job", "boards", "build_queue", "enabled", "fonts", "languages", "libraries", "limits", "ota",
+	want := []string{"active_job", "boards", "build_queue", "enabled", "fonts", "icon_offsets", "languages", "libraries", "limits", "ota",
 		"readonly", "symbols", "template_version", "themes", "toolchain", "widgets"}
 	if !slices.Equal(keys, want) {
 		t.Fatalf("keys = %v, want %v", keys, want)
@@ -50,7 +50,7 @@ func TestCapabilitiesMatchTheOverviewShape(t *testing.T) {
 	if !strings.Contains(string(top["libraries"]), `"depends":[`) {
 		t.Fatalf("libraries lack the pinned depends lists: %s", top["libraries"])
 	}
-	if len(caps.Boards) == 0 || len(caps.Themes) != 7 || len(caps.Widgets) == 0 || len(caps.Libraries) == 0 ||
+	if len(caps.Boards) == 0 || len(caps.Themes) != len(themeSpecRows) || len(caps.Widgets) == 0 || len(caps.Libraries) == 0 ||
 		len(caps.Languages) != 16 || len(caps.Symbols) == 0 {
 		t.Fatalf("catalogs incomplete: %d boards, %d themes, %d widgets", len(caps.Boards), len(caps.Themes), len(caps.Widgets))
 	}

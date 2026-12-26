@@ -1,0 +1,59 @@
+{
+  "pinout": "mcp4921",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 2,
+        "signal": 4,
+        "data": 1,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VDD",
+          "type": "power",
+          "ref": "Microchip MCP4921, Package Types"
+        },
+        {
+          "number": "2",
+          "name": "CS#",
+          "type": "signal",
+          "ref": "Microchip MCP4921, Package Types"
+        },
+        {
+          "number": "4",
+          "name": "SDI",
+          "type": "data",
+          "ref": "Microchip MCP4921, Package Types"
+        },
+        {
+          "number": "7",
+          "name": "AVSS",
+          "type": "ground",
+          "ref": "Microchip MCP4921, Package Types"
+        },
+        {
+          "number": "8",
+          "name": "VOUTA",
+          "type": "signal",
+          "ref": "Microchip MCP4921, Package Types"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "12-bit DAC",
+          "ref": "Microchip MCP4921, Package Types"
+        },
+        {
+          "param": "interface",
+          "text": "SPI",
+          "ref": "Microchip MCP4921, Package Types"
+        }
+      ]
+    }
+  ]
+}

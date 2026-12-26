@@ -46,7 +46,7 @@ func go2RTCManagedImage(base string) string {
 		input = append(input, part...)
 	}
 	sum := sha256.Sum256(input)
-	return fmt.Sprintf("aurago/go2rtc:1.10.0-lease-%x", sum[:8])
+	return fmt.Sprintf("aurago/go2rtc:1.11.0-lease-%x", sum[:8])
 }
 
 func go2RTCManagedBase(image string) string {

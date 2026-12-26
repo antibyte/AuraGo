@@ -126,12 +126,21 @@ type rangeState struct {
 // that the operand ranges decide (Part 0 §5.5 with change requests C5-1 and C5-2). It walks the
 // dominator tree once and applies its decisions afterwards.
 func rangeChecks(pc *passCtx, f *ir.Func) bool {
+	commit := rangeAnalyze(pc, f)
+	return commit != nil && commit()
+}
+
+// rangeAnalyze does the work of rangeChecks that only reads pc and only changes f, so that it may
+// run for several functions at once (not with pc.exactI32 set: the walk writes that map). The
+// returned commit, nil when there is nothing to do, updates the shared state and reports
+// whether the pass changed anything. Commits run one at a time, in m.Funcs order.
+func rangeAnalyze(pc *passCtx, f *ir.Func) func() bool {
 	if !rangeWorth(f) {
-		return false
+		return nil
 	}
 	fo := analysis.Loops(f)
 	if fo.Irreducible {
-		return false
+		return nil
 	}
 	s := &rangeState{pc: pc, f: f, dom: fo.Dom}
 	s.heads = map[*ir.Block]*analysis.Loop{}
@@ -160,10 +169,30 @@ func rangeChecks(pc *passCtx, f *ir.Func) bool {
 		}
 	}
 	s.walk()
+	safe := s.safe
+	// Packing may add a data type to the module, so it waits for the commit. Without a
+	// candidate, apply changes f alone and the state of the walk is released here.
+	if pc.o.PackArrays && s.mayPack() {
+		return func() bool {
+			safeGrew := pc.keepSafeData(f, safe)
+			packed := s.packPrivateArrays()
+			return s.apply() || packed || safeGrew
+		}
+	}
+	changed := s.apply()
+	return func() bool {
+		safeGrew := pc.keepSafeData(f, safe)
+		return changed || safeGrew
+	}
+}
+
+// keepSafeData stores the loads range proved safe in f for licm and reports whether there is a
+// new one.
+func (pc *passCtx) keepSafeData(f *ir.Func, safe map[safeDataKey]bool) bool {
 	safeGrew := false
-	if pc.o.LICM && (len(s.safe) > 0 || len(pc.safeData[f]) > 0) {
+	if pc.o.LICM && (len(safe) > 0 || len(pc.safeData[f]) > 0) {
 		prev := pc.safeData[f]
-		for k := range s.safe {
+		for k := range safe {
 			if !prev[k] {
 				safeGrew = true
 				break
@@ -172,17 +201,16 @@ func rangeChecks(pc *passCtx, f *ir.Func) bool {
 		if safeGrew {
 			delete(pc.clean, cleanKey{"licm", f})
 		}
-		if len(s.safe) > 0 {
+		if len(safe) > 0 {
 			if pc.safeData == nil {
 				pc.safeData = map[*ir.Func]map[safeDataKey]bool{}
 			}
-			pc.safeData[f] = s.safe
+			pc.safeData[f] = safe
 		} else {
 			delete(pc.safeData, f)
 		}
 	}
-	packed := pc.o.PackArrays && s.packPrivateArrays()
-	return s.apply() || packed || safeGrew
+	return safeGrew
 }
 
 // walk visits the dominator tree depth first with the children in reverse postorder, so every

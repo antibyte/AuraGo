@@ -38,6 +38,7 @@
             /* select() toggles: it lets go only of the site that is selected. */
             const siteId = sites ? sites.getSelected() : (getSiteId ? Number(getSiteId()) || 0 : 0);
             if (siteId && sites) sites.select(siteId);
+            else sites?.setSelected?.(0);
             if (modules && modules.designs) modules.designs.setSelectedId(result.designId);
             if (targetSelect && result.target !== targetSelect.value && Array.from(targetSelect.options).some(o => o.value === result.target)) {
                 targetSelect.value = result.target;

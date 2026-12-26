@@ -335,6 +335,8 @@ SessionDrawer.init();initTheme();initChatThemePicker();
 	for _, drawer := range []string{"session", "integrations"} {
 		p.MustElement("#" + drawer + "-toggle-btn").MustClick()
 		p.MustElement("#" + drawer + "-drawer.open")
+		// Rod gives up at once on a button that still slides in from outside the window.
+		p.Timeout(10*time.Second).MustWait(`id => {const r=document.getElementById(id).getBoundingClientRect();return r.left>=0 && r.right<=innerWidth}`, drawer+"-drawer-close")
 		artifact("galaxy-" + drawer)
 		p.MustElement("#" + drawer + "-drawer-close").MustClick()
 	}

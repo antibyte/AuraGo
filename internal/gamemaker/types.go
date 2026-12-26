@@ -9,7 +9,7 @@ import (
 
 const (
 	PhaserVersion = "4.3.0"
-	ThreeVersion  = "0.187.0"
+	ThreeVersion  = "0.188.0"
 )
 
 var (

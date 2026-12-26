@@ -9,7 +9,9 @@ import {createSociety} from './sysworld-society.js';
 import {furnishingPlaces} from './sysworld-furnishing.js';
 import {createMachinery} from './sysworld-machinery.js';
 import {markUpright} from './sysworld-land-view.js';
-import {landHeight,landScale} from './sysworld-land.js';
+import {landHeight,landScale,landAngle} from './sysworld-land.js';
+import {createStops,createHeldView} from './sysworld-stops.js';
+import {BERTHS,isle} from './sysworld-isles.js';
 import {worldHeight} from './sysworld-island-city-walk.js';
 import {swapLevel} from './sysworld-island-city-lod.js';
 import {leisurePlaces} from './sysworld-island-city-goals.js';
@@ -35,6 +37,11 @@ export function createExperience(scene,options){
   const wrapAngle=a=>Math.atan2(Math.sin(a),Math.cos(a)),smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
   const traffic=options.traffic||createTraffic(),machinery=createMachinery(scene),living=new Map();
   const lobbyDoors=createLobbyDoors();let lobby=null;
+  // Things to use with E, the view held at a screen or in the booth, and the world visit (boat, islands), which owns
+  // the visitor while active.
+  const usable=options.stops||createStops(),held=createHeldView({camera,onScreen:options.onScreen,onStop:options.onStop});
+  const outing=options.visit||null;let visiting=false;
+  const holding=()=>ride?.kind==='screen'||ride?.kind==='booth';
   // Installation floors never move with their animated parts or visual LOD.
   // Resolve the manifest once instead of looking it up under every footstep.
   const platforms=[];
@@ -51,7 +58,7 @@ export function createExperience(scene,options){
     walkable:(x,z)=>{if(roomAt(x,z)||lobbyGround(x,z)!==null||!canWalk(x,z,{x,z},()=>false,options.districts||[]))return false;const p={x,y:groundAt(x,z)+2.4,z,heading:0};return !visitorBody()||traffic.clear(visitorBody(),p,p);}});
   const society=createSociety(scene,{traffic,camera,floor:placeFloor,catalog:options.kit3,onSelect:options.onSociety,onDemonstrate:machinery.demonstrate,active:options.active,onGait:options.onGait,shadows:options.shadows});
   let placementSequence=0,lodClock=0;
-  try{visited=new Set(JSON.parse(localStorage.getItem('aurago.desktop.sysworld.discoveries')||'[]').filter(id=>stations.some(s=>s.id===id)));}catch(_){}
+  try{visited=new Set(JSON.parse(localStorage.getItem('aurago.desktop.sysworld.discoveries')||'[]').filter(id=>stations.some(s=>s.id===id)||isle(id)));}catch(_){}
   const route=streetCurve(tramWaypoints),length=route.getLength();
   const stops=stations.map(s=>{let best=Infinity,u=0;for(let i=0;i<3000;i++){route.getPointAt(i/3000,tmp);const d=Math.hypot(tmp.x-s.x,tmp.z-s.z);if(d<best){best=d;u=i/3000;}}return {...s,u};});
   // Where the tram's floor sits and how it pitches: both bogies stand on the track, on ramps too.
@@ -336,10 +343,35 @@ export function createExperience(scene,options){
     const key=[Math.round(s.altitude),Math.round(s.speed*3.6),s.landing].join();
     if(key!==hoverKey){hoverKey=key;options.onFlight?.({altitude:Math.round(s.altitude),speed:Math.round(s.speed*3.6),landing:s.landing});}
   }
+  function hold(spec){
+    stopRide();held.open(spec);ride={kind:spec.screen?'screen':'booth',id:spec.id};
+    const b=visitorBody();if(b)b.enabled=false;
+    options.onHold?.(ride.kind);
+  }
+  function useStop(stop){
+    if(stop.screen){hold({kind:stop.kind,id:stop.id,screen:stop.screen});stop.start?.(stop);return;}
+    stop.start?.(stop);options.onStop?.({kind:stop.kind,id:stop.id,open:true});
+  }
+  // While the visit is active the visitor's body is out of the city; afterwards they stand on the quay again.
+  function syncVisit(){
+    const on=!!outing?.active();if(on===visiting)return;visiting=on;
+    const b=visitorBody();if(b)b.enabled=!on&&!holding();
+    if(on)return;
+    const step=BERTHS[0].step,{x,z}=step.plan;
+    camera.position.set(x,2.4+groundAt(x,z),z);camera.quaternion.setFromEuler(euler.set(outing.home?.pitch||0,(outing.home?.yaw??step.yaw)+landAngle(x,z),0,'YXZ'));seat();
+  }
+  function leaveOuting(cut){if(!outing?.active())return false;outing.leave({cut});visiting=true;syncVisit();return true;}
+  // Ends whatever holds the visitor, the world visit included (teleports, mode changes).
+  function endRide(){stopRide();leaveOuting(true);}
+  // Escape: one step back from a telescope, a screen, the booth or the visit; false when there is nothing to leave.
+  function stepBack(){if(holding()||ride?.kind==='scope'){stopRide();return true;}if(outing?.standUp?.())return true;return leaveOuting(false);}
   function interact(){
     if(ride?.kind==='hover'){if(flight.state().landing)flight.cancel();else flight.land();reportHover();return;}
-    if(ride){if(ride.kind==='tram'&&trams[ride.index].dwell<=1){ride.exitRequested=true;return;}endRide();return;}
+    // Cabinets keep E as a game key.
+    if(ride){if(ride.kind==='screen'&&!held.exitKey)return;if(ride.kind==='tram'&&trams[ride.index].dwell<=1){ride.exitRequested=true;return;}stopRide();return;}
     if(!near)return;
+    if(near.visit){outing.interact();return;}
+    if(near.stop){useStop(near.stop);return;}
     if(near.kind==='telescope'){startScope(near.id);return;}
     if(near.kind==='skycall'){moveCab(camera.position.y>40?skyDeck.lift.travel:0,7,true);return;}
     if(near.kind==='skyup'||near.kind==='skydown'){rideSky(near.kind==='skyup'?skyDeck.lift.travel:0);return;}
@@ -358,8 +390,10 @@ export function createExperience(scene,options){
       r.liftTarget=level?0:4;ride={kind:'lift',id:near.id};options.onRide?.('lift');callSound('lift',camera.position);
     }}
   }
-  function endRide(){
+  function stopRide(){
     if(!ride)return;
+    // Cleared first: closing tells the app, which may call back to leave the same view.
+    if(holding()){ride=null;held.close();const b=visitorBody();if(b&&!visiting){b.enabled=true;seat();}options.onRide?.(null);return;}
     if(ride.kind==='hover'){
       // Whatever ends the ride (Escape, a visit, reduced motion) the visitor never stays in the air: land at once
       // on the nearest street-level spot, or back in front of the pad, and re-dock the pack.
@@ -382,9 +416,19 @@ export function createExperience(scene,options){
     if(ride.kind==='tram'||ride.kind==='drone'||ride.kind==='lift'||ride.kind==='scope')seat();
     ride=null;options.onRide?.(null);
   }
+  // What E does out on the water and the islands: the visit's own act, and on an island the things registered there.
+  function outThere(){
+    const ear=outing.ear(),result=outing.candidates().map(c=>({kind:c.kind,id:c.id,label:c.label,fallback:c.fallback,visit:true,
+      distance:Number.isFinite(c.x)?Math.hypot(c.x-ear.x,c.z-ear.z):0}));
+    if(outing.state==='island')usable.collect(ear,true,{x:ear.fx,z:ear.fz},result);
+    return result.sort((a,b)=>a.distance-b.distance);
+  }
   function candidates(){
     if(ride?.kind==='hover')return flight.state().landing?[]:[{kind:'land',id:ride.id,distance:0}];
+    if(ride?.kind==='screen')return [];
+    if(ride?.kind==='booth')return [{kind:'hangup',id:ride.id,distance:0}];
     if(ride)return [{kind:ride.kind==='scope'?'unscope':'exit',id:ride.kind,distance:0}];
+    if(visiting)return outThere();
     camera.getWorldDirection(tmp);
     const result=society.nearby().filter(p=>(p.x-camera.position.x)*tmp.x+(p.z-camera.position.z)*tmp.z>p.distance*.3);
     const add=(kind,id,x,z,radius)=>{const distance=Math.hypot(camera.position.x-x,camera.position.z-z);if(distance<radius)result.push({kind,id,distance});};
@@ -398,13 +442,16 @@ export function createExperience(scene,options){
     }
     for(const s of scopes)if(Math.abs(camera.position.y-(s.floor+2.4))<1.5)add('telescope',s.id,s.x,s.z,1.7);
     if(camera.position.y<SOLID_TOP)for(const d of DOORS)if(lobbyDoors.usable(d.key))add('door',d.key,d.x,d.z,SENSE*.75);
+    if(camera.position.y<5)usable.collect(camera.position,false,tmp,result);
     return result.sort((a,b)=>a.distance-b.distance);
   }
   function update(dt,animated,mode){
     if(disposed||!manifest)return;const step=animated?Math.min(dt,.05):0;clock+=step;
-    const high=ride?.kind==='hover'&&camera.position.y>8.3,hall=high||camera.position.y>SOLID_TOP?null:lobbyAt(camera.position.x,camera.position.z);lobby=hall?.id||null;
+    syncVisit();
+    const high=ride?.kind==='hover'&&camera.position.y>8.3,hall=visiting||high||camera.position.y>SOLID_TOP?null:lobbyAt(camera.position.x,camera.position.z);lobby=hall?.id||null;
     // The atrium is open to the sky: a place, but not indoors for rain and audio.
-    room=(high?null:roomAt(camera.position.x,camera.position.z)?.id)||(hall&&!hall.open?hall.id:null)||null;
+    // Out on the water a chase camera above a pavilion is not indoors; in the booth the visitor is.
+    room=visiting?null:ride?.kind==='booth'?'booth':(high?null:roomAt(camera.position.x,camera.position.z)?.id)||(hall&&!hall.open?hall.id:null)||null;
     lodClock+=dt;if(lodClock>.5){lodClock=0;for(const [id,model]of living){const distance=camera.position.distanceTo(model.node.position),level=tier==='low'||distance>55?2:tier==='medium'||distance>32?1:0;void livingLOD(id,model,level);}}
     if(!options.traffic)traffic.begin();
     for(const r of interiors)if(Math.hypot(camera.position.x-r.x,camera.position.z-r.z)<32)void loadRoom(r);
@@ -423,7 +470,7 @@ export function createExperience(scene,options){
     society.update(step,animated);machinery.update(step,animated);
     // Lobby doors slide for residents on every tier and for the visitor once the interior is shown (never on low).
     const crowd=[];for(let i=0;i<residents.length;i++){const b=traffic.body('resident-'+i);if(b?.enabled)crowd.push(b);}
-    for(const d of lobbyDoors.update(Math.min(dt,.1),mode==='street'&&!ride?camera.position:null,crowd,!animated))
+    for(const d of lobbyDoors.update(Math.min(dt,.1),mode==='street'&&!ride&&!visiting?camera.position:null,crowd,!animated))
       if(Math.hypot(camera.position.x-d.x,camera.position.z-d.z)<20)callSound('door',{x:d.x,y:PODIUM+1.5,z:d.z},d.key);
     trams.forEach((t,i)=>{
       t.node.visible=!!t.body&&i<(tier==='low'?1:2);
@@ -450,14 +497,14 @@ export function createExperience(scene,options){
       if(t.body){t.body.enabled=t.node.visible;traffic.propose(t.body,{...t.node.position,heading:t.node.rotation.y},(accepted,b)=>{if(!accepted){Object.assign(t,previous);t.speed=0;}t.node.position.set(b.x,b.y,b.z);t.node.rotation.y=b.heading;if(accepted&&arrived)callSound('tram',t.node.position);});}
       t.door.time=(t.dwell>1?1:0)*t.door.getClip().duration;t.mixer.update(0);
       if(ride?.kind==='waiting'&&stops[t.stop].id===ride.station&&t.dwell>1){ride={kind:'tram',index:i,station:ride.station,offset:0};options.onRide?.('tram');}
-      if(ride?.kind==='tram'&&ride.index===i){if(t.dwell>1){ride.station=stops[t.stop].id;if(ride.exitRequested){endRide();return;}}camera.position.copy(t.node.position).addScaledVector(ahead,ride.offset);camera.position.y+=.9+1.4;camera.lookAt(t.node.position.x+ahead.x*16,camera.position.y,t.node.position.z+ahead.z*16);}
+      if(ride?.kind==='tram'&&ride.index===i){if(t.dwell>1){ride.station=stops[t.stop].id;if(ride.exitRequested){stopRide();return;}}camera.position.copy(t.node.position).addScaledVector(ahead,ride.offset);camera.position.y+=.9+1.4;camera.lookAt(t.node.position.x+ahead.x*16,camera.position.y,t.node.position.z+ahead.z*16);}
     });
     if(ride?.kind==='drone'){
       ride.elapsed+=Math.min(dt,.1);const a=ride.elapsed/40*Math.PI*2;
-      camera.position.set(Math.cos(a)*100,45+Math.sin(a*2)*12,Math.sin(a)*95-10);camera.lookAt(0,22,-12);if(ride.elapsed>=40)endRide();
+      camera.position.set(Math.cos(a)*100,45+Math.sin(a*2)*12,Math.sin(a)*95-10);camera.lookAt(0,22,-12);if(ride.elapsed>=40)stopRide();
     }
     near=mode==='street'?candidates()[0]||null:null;
-    if(mode==='street'&&!ride){const distance=camera.position.distanceTo(lastPosition);if(distance<3)footClock+=distance;if(footClock>1.8){callSound(room?'step_inside':'step',camera.position);footClock=0;}}
+    if(mode==='street'&&!ride&&!visiting){const distance=camera.position.distanceTo(lastPosition);if(distance<3)footClock+=distance;if(footClock>1.8){callSound(room?'step_inside':'step',camera.position);footClock=0;}}
     lastPosition.copy(camera.position);options.onEnvironment?.(!!room);
     for(const [i,box]of freight.entries()) {
       box.elapsed+=step;box.node.visible=animated&&box.elapsed<8;
@@ -481,8 +528,21 @@ export function createExperience(scene,options){
   }
   // Door openness for the soundscape (phase 5): 'pavilion:<id>' for the waterfront pavilions, lobby door keys otherwise.
   const PAVILION_KEYS=new Map(interiors.map(r=>['pavilion:'+r.id,r.id]));
-  function doorValue(key){const id=PAVILION_KEYS.get(key);return id!==undefined?(doors.get(id)?.value||0):lobbyDoors.value(key);}
-  return {update,interact,endRide,setTier,society,lobbies:lobbyDoors,doorValue,
+  function doorValue(key){if(key==='booth:door')return options.boothDoor?.()||0;const id=PAVILION_KEYS.get(key);return id!==undefined?(doors.get(id)?.value||0):lobbyDoors.value(key);}
+  // An island's one discovery counts with the station discoveries.
+  function discover(id){
+    if(visited.has(id))return;visited.add(id);try{localStorage.setItem('aurago.desktop.sysworld.discoveries',JSON.stringify([...visited]));}catch(_){}
+    options.onDiscover?.(id);callSound('discover',camera.position);
+  }
+  return {update,interact,endRide,setTier,society,lobbies:lobbyDoors,doorValue,stepBack,discover,addStop:usable.add,
+    // The held view (screen ride, booth): hold({kind,id,screen?|view?,release?}), its world pose, the glass report, and
+    // leaving it (by kind, or whichever is open).
+    hold,held:()=>holding()?held.kind:null,
+    world:(fov,aspect)=>holding()?held.pose(fov,aspect):null,
+    report(view,width,height){if(ride?.kind==='screen')held.report(view,width,height);},
+    release(kind){if(holding()&&(!kind||ride.kind===kind))stopRide();},
+    // Reduced motion came on: rides end as before; the visit finishes where it is.
+    calm(){stopRide();outing?.reduce();},
     settle(dt){if(!disposed&&manifest)society.settle(dt);},
     suspend(){society.suspend();machinery.clear();missionSeeded=false;for(const box of freight){box.elapsed=9;box.node.visible=false;if(box.body)traffic.remove(box.body.id);box.body=null;}},
     syncRide(){if(ride?.kind==='tram'){const t=trams[ride.index];route.getTangentAt(t.u,ahead);camera.position.copy(t.node.position).addScaledVector(ahead,ride.offset);camera.position.y+=2.3;camera.lookAt(t.node.position.x+ahead.x*16,camera.position.y,t.node.position.z+ahead.z*16);}},
@@ -525,7 +585,7 @@ export function createExperience(scene,options){
       // Sky deck arrival beside the north-east viewer, looking north over the skyline and coast.
       if(id==='skydeck'){const b=57*Math.PI/180,x=skyDeck.x+Math.sin(b)*7.2,z=skyDeck.z-Math.cos(b)*7.2;camera.position.set(x,skyDeck.floor+2.4,z);camera.lookAt(x,skyDeck.floor+.4,z-10);return;}const s=stations.find(s=>s.id===id);if(s){const offset=visited.has(id)?0:5,x=s.platformX+(s.angle===0?offset:0),z=s.platformZ+(s.angle===0?0:offset);camera.position.set(x,2.4+groundHeight(x,z),z);camera.lookAt(s.platformX,2,s.platformZ===z?s.platformZ+1:s.platformZ);}},
     destination(id){const r=interiors.find(r=>r.id===id);if(r){endRide();ride=null;const z=r.doorZ+r.front*4;camera.position.set(r.x,2.4+groundHeight(r.x,z),z);camera.lookAt(r.x,2.4+groundHeight(r.x,z),r.z);}},
-    isRiding:()=>!!ride,interaction:()=>near,lobby:()=>lobby,
+    isRiding:()=>!!ride||visiting,interaction:()=>near,lobby:()=>lobby,
     rideBody:()=>ride?.kind==='tram'?'tram-'+ride.index:ride?.kind==='scope'?ride.scope.model.owner:ride?.kind==='sky'?sky.lift?.owner||null:null,
     stats:()=>({society:society.stats(),machinery:machinery.stats(),details:[...living].map(([id,m])=>({id,level:m.level})),loaded:[...loaded],bytes,freightEvents,residents:residents.filter(r=>r.node.visible).length,trams:trams.filter(t=>t.node.visible).length,rooms:[...rooms].filter(([,r])=>r.ready).map(([id])=>id),inside:room,lobby,lobbies:lobbyDoors.stats(),ride:ride?.kind||null,station:ride?.station||null,discovered:[...visited],loading,interactions:near?{kind:near.kind,id:near.id}:null,
       landmarks:landmarks.map(l=>l.id),

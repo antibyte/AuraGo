@@ -1,6 +1,6 @@
 # Storyboard animation reference
 
-Use storyboard scenes for staged characters, dialogue and narrated explanations. Search/describe the current catalog for exact IDs and usage examples: three 3D characters (char.hoodie, char.professor, char.punk), twelve day/night environments and eighty props. Never invent assets or change a character's clothing with unsupported parameters. Old human IDs resolve saved stories to these pets; choose the canonical IDs for new casts. Models have continuous joints and localized mouth/expression morphs. The original Desktop pets stay unchanged.
+Use storyboard scenes for staged characters, dialogue and narrated explanations. Search/describe the current catalog for exact IDs and usage examples: three 3D characters (char.hoodie, char.professor, char.punk), twelve day/night environments, a board and 180 props. Never invent assets or change a character's clothing with unsupported parameters. Old human IDs resolve saved stories to these pets; choose the canonical IDs for new casts. Models have continuous joints and localized mouth/expression morphs. The original Desktop pets stay unchanged.
 
 ## Stage and composition
 
@@ -22,7 +22,7 @@ Use storyboard scenes for staged characters, dialogue and narrated explanations.
 | --- | --- |
 | enter / exit | enter needs who, from and to; exit needs who and to |
 | walk | who, to; use the character walking cycle |
-| move | who, to; move props or slide an element without walking |
+| move | target (a prop instance ID) or who (an actor), to. Slide an element without walking |
 | pose | who, pose; stand, sit, typing, pointing and other catalog poses |
 | gesture | who, gesture, optional count; a short action that returns to the base pose |
 | emote | who, expression; change facial expression |
@@ -36,6 +36,25 @@ Use storyboard scenes for staged characters, dialogue and narrated explanations.
 | wait | seconds; leave room to understand what changed |
 
 Never substitute move for a person's walk. Combine a meaningful gesture with a matching expression; do not repeat the same wave or entry in every scene. Breathing, blinking, rig articulation and storyboard lip-sync are automatic. In a v3 film the legs follow the distance walked, so a standing foot stays on the ground at any walk speed, and the legs settle for 0.35 s after a walk. A walk needs no extra beats. In a v2 film the walk runs on time, and the feet may slide. In a v3 film with `auto_sfx` true, walks on carpet, wood, concrete and grass get footsteps by themselves; do not add sfx beats for them. Abstract-tech and board scenes stay silent, and code scenes get no footsteps. Perspective follows supported poses/look controls; do not invent a view field. Separate environment layers provide parallax during camera movement automatically.
+
+## Animated props and ambience
+
+1. Call `storymaker_catalog` with `{"operation":"search","kind":"prop","query":"animated"}` to browse, or use a subject such as `storm`, `owl` or `rocket`. Read the returned IDs and usage examples. The 100 entries with `animated:true` have independent moving layers. Put one in `props` for the whole scene or reveal it with `show`. Its motion follows scene time automatically. Use the instance ID for an extra move, highlight or hide.
+2. Search kind `sfx` for a concrete sound such as `thunder` or for `loop`. A hit with `loop:true` repeats from its beat until the scene ends. The take length in milliseconds describes one pass. Put the beat first for continuous ambience, or time it to a cue. An explicit `duration` in seconds limits the loop and advances the beat cursor. For an overlay, start the next beat with `"with":"prev"`. Set the scene length with narration or a scene duration.
+3. Use this storm scene as the data of a storyboard `put_scene` call.
+
+```json
+{
+  "environment":"env.board","duration":5,"silent":true,
+  "beats":[
+    {"do":"sfx","sound":"sfx.rain-light"},
+    {"do":"show","item":"prop.storm","id":"cloud","entry":"pop","at":"center","scale":1.3},
+    {"do":"sfx","sound":"sfx.thunder","with":"prev"}
+  ]
+}
+```
+
+Choose one quiet bed under speech. Use a single effect to mark a change. Explicit sound beats work independently of `auto_sfx`. The catalog flags `animated` and `loop` are metadata. Do not copy them into story JSON. Preview the entrance and the cut, and listen for competing sounds.
 
 ## Cuts
 

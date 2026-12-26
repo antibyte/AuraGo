@@ -314,6 +314,7 @@ var intrinsics = map[string]struct {
 
 	// The particle intrinsic (particles Part 0 contract B).
 	"__partdraw": {9, types.TVoid},
+	"__fxstamp":  {11, types.TVoid},
 
 	// The AI intrinsics (AI plan 2, contract K4). __AiResult has the type of
 	// its sample; the entry is a placeholder.
@@ -424,6 +425,8 @@ func (c *checker) intrinsic(node ast.Node, id *ast.Ident, args []ast.Expr, inExp
 		ok = c.parArgs(args, t, types.TInteger) && ok
 	case "__mediasetimagepixels":
 		ok = c.parArgs(args, t, types.TInteger, types.TString) && ok
+	case "__fxstamp":
+		ok = c.parArgs(args, t, types.TInteger, types.TInteger, types.TDouble, types.TDouble, types.TDouble, types.TDouble, types.TDouble, types.TDouble, types.TDouble, types.TInteger, types.TDouble) && ok
 	case "__partdraw":
 		ok = c.parArgs(args, t, types.TInteger, types.TDouble, types.TDouble, types.TDouble, types.TDouble, types.TInteger, types.TInteger, types.TDouble, types.TInteger) && ok
 	case "__aillm":

@@ -80,13 +80,15 @@
   }
 
   const validSeq = (n) => Number.isInteger(n) && n >= 1 && n <= SEQ_MAX;
-  // checkRunnerMessage returns a cleaned copy of an IDE message (wb:run, wb:stop, wb:focus; Part 0 §6.2;
-  // wb:asset, P3 Part 0 §6.1) or null. wb:run needs a non-empty ArrayBuffer; profile, fuel and debugMap fall
-  // back to safe defaults. store (P4c Part K) is the IDE's {version: 1, data, files} or null; storage.js drops
-  // every entry that breaks the store rules.
+  // Clean IDE messages. Only a fixed numeric vector can reach the effect preview.
   function checkRunnerMessage(msg) {
     if (!isPlainObject(msg) || typeof msg.type !== 'string') return null;
     if (typeof msg.runId !== 'string' || msg.runId.length === 0 || msg.runId.length > RUN_ID_MAX) return null;
+    const fx = msg.effectValues;
+    if (msg.type === 'wb:effect-values' || (msg.type === 'wb:run' && fx !== undefined)) {
+      if (!Array.isArray(fx) || fx.length !== 12 || ![...fx].every(n => Number.isFinite(n) && Math.abs(n) <= 2147483648)) return null;
+      if (msg.type === 'wb:effect-values') return { type: msg.type, runId: msg.runId, effectValues: fx.slice() };
+    }
     if (msg.type === 'wb:download-result') return WasBasForms.downloadResultMessage(msg);
     if (msg.type === 'wb:stop' || msg.type === 'wb:focus') return { type: msg.type, runId: msg.runId };
     if (msg.type === 'wb:asset') return checkAssetMessage(msg);
@@ -126,7 +128,7 @@
     return {
       type: 'wb:run',
       runId: msg.runId,
-      wasm: msg.wasm,
+      wasm: msg.wasm, ...(fx ? { effectValues: fx.slice() } : {}),
       debugMap: isPlainObject(msg.debugMap) ? msg.debugMap : {},
       profile: PROFILES.indexOf(msg.profile) >= 0 ? msg.profile : 'ide',
       fuel: Number.isInteger(msg.fuel) && msg.fuel >= 1 && msg.fuel <= FUEL_MAX ? msg.fuel : R.DEFAULT_FUEL,
@@ -642,7 +644,7 @@
       const r = {
         id: msg.runId, host: null, debugMap: msg.debugMap, state: 'running', ended: false, cancel: null, waitingKey: false, input: null, lastYield: now, lastFlush: now,
         flipping: false, flipped: false, lastPresent: null, canvasShown: false, asset: null, assetSeq: 0, audioPosted: false,
-        storeChanges: 0, storeAt: now - STORE_POST_MS,
+        effectValues: msg.effectValues, storeChanges: 0, storeAt: now - STORE_POST_MS,
       };
       if (env.showCanvas) env.showCanvas(false);
       if (env.showQb) env.showQb(false);
@@ -650,7 +652,7 @@
       run = r;
       lastRunId = r.id;
       post({ type: 'wb:started', runId: r.id });
-      if (env.focus) env.focus();
+      if (!r.effectValues && env.focus) env.focus();
       // P6 (P6 Part 0 §4.3): a module that imports wb_g3d or wb_phys first loads the runtime files and vendor bundles
       // that R.ON_DEMAND lists for it, in state loading. Console and 2D modules need none and start as before. r.host
       // stays null until the load ends; a wb:stop or a new wb:run in between ends this run.
@@ -702,7 +704,7 @@
           qbDevice: env.qbDevice || null,
           audioDevice: env.audioDevice || null,
           gamepads: env.gamepads || null,
-          store: msg.store,
+          store: msg.store, effectValues: r.effectValues ? () => r.effectValues.join(' ') : null,
           device: msg => post({ ...msg, runId: r.id }),
         });
       } catch (err) {
@@ -717,12 +719,8 @@
           post({ type: 'wb:threads', runId: r.id, running: Math.min(Math.max(stat.running | 0, 0), 1000000), total: Math.min(Math.max(stat.total | 0, 0), 1000000), mode: host.parMode === 'workers' ? 'workers' : 'inline' });
         };
       }
-      host.wb.timer = function () {
-        return env.localSeconds();
-      };
-      host.wb.inkey = function () {
-        return host.writeStr(takeKey());
-      };
+      host.wb.timer = () => env.localSeconds();
+      host.wb.inkey = () => host.writeStr(takeKey());
       r.host = host;
       requestFrame();
       let instance;
@@ -749,6 +747,10 @@
       const msg = checkRunnerMessage(raw);
       if (!msg) return undefined;
       if (msg.type === 'wb:run') return start(msg);
+      if (msg.type === 'wb:effect-values') {
+        if (run?.effectValues && !run.ended && run.id === msg.runId) run.effectValues = msg.effectValues;
+        return undefined;
+      }
       if (msg.type === 'wb:host-result') {
         if (run && run.id === msg.runId && !run.ended) {
           if (msg.result.id < 0) run.host?.speechReply?.(msg.result);
@@ -883,7 +885,8 @@
       post({ type: 'wb:ready' });
     }
 
-    return { ready: ready, handle: handle, keydown: keydown, keyup: keyup, blur: blur, pointer: pointer, wheel: wheel };
+    const preview = id => run && id === run.id ? (run.ended ? 'finished' : 'running') : '';
+    return { preview, ready: ready, handle: handle, keydown: keydown, keyup: keyup, blur: blur, pointer: pointer, wheel: wheel };
   }
 
   // localSeconds is Timer in the browser: real local seconds since midnight (P2-9).
@@ -1075,6 +1078,7 @@
     canvas.addEventListener('contextmenu', function (event) {
       event.preventDefault();
     });
+    R.installPreview?.(parentOrigin, session, () => gfx.device?.present());
     session.ready();
   }
 

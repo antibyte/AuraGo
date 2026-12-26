@@ -1,8 +1,8 @@
 # Third-Party Libraries and Assets
 
 Modern Web Guidance (GoogleChrome and contributors, Apache-2.0) ships as an
-offline Agent Skill with 209 unchanged guides from distribution revision
-`4dd968349e54ca45a05dd5c818fb035c9054b022` (v1.0.0). The entrypoint is adapted
+offline Agent Skill with 217 unchanged guides from distribution revision
+`f86bda736bdb4cf7391e097b74adb0c2c8b700d0` (v1.0.5). The entrypoint is adapted
 to AuraGo; the compressed package includes the upstream license and provenance.
 See [notices](THIRD_PARTY_NOTICES.md#modern-web-guidance).
 
@@ -35,19 +35,22 @@ the CC BY-NC 4.0, noncommercial-only Phonon 40m multilingual weights are deliver
 as separate local speech resources. See [provenance and attribution](../documentation/phonon.md).
 
 The WasBas speech engine (`ui/js/vendor/wasbas/wasbas-speech.wasm` and `wasbas-speech-relaxed.wasm`) is AuraGo's crate
-`tools/wasbas-speech` (MIT OR Apache-2.0) compiled to WebAssembly with Gradium's `ptts` 0.10.0 (MIT OR Apache-2.0,
-gradium-ai/xn-ptts tag v0.10.0) and its Rust dependencies. The licence of every compiled-in crate ships in
+`tools/wasbas-speech` (MIT OR Apache-2.0) compiled to WebAssembly with Gradium's `ptts` 0.10.2 (MIT OR Apache-2.0,
+gradium-ai/xn-ptts tag v0.10.2) and its Rust dependencies. The licence of every compiled-in crate ships in
 `wasbas-speech-LICENSES.txt`. The modules contain no weights; they load the Phonon speech resources above. Binaryen
-132.0.0 (Apache-2.0) optimizes them at build time and is not shipped.
+134.0.0 (Apache-2.0) optimizes them at build time and is not shipped.
 
 Inventory of external libraries, runtimes, fonts, icons, and other third-party assets used by **AuraGo**.
 
 The German compact listing and the license texts that must travel with a redistribution are in [`licences/UEBERSICHT.md`](UEBERSICHT.md).
 
-Layerling 1.200.0 (commit `d37e1f7d79f743dd79f1a7727d40b974fd41b9fa`, tag `v1.200.0`)
+Layerling 1.214.0 (commit `5a57d95586713fd0e17c9b8b2cc8525453d95a8d`, tag `v1.214.0`)
 is an optional AGPL-3.0-only browser CAD application, vendored in `ui/js/vendor/layerling`.
 Its license and complete corresponding source archive (including AuraGo's
-adapter and build instructions) are shipped as `LICENSE.txt` and `source.zip`.
+adapter and build instructions) are available as `LICENSE.txt` and one `source.zip` download from the two verified source parts.
+Layerling also bundles liblouis 3.40.0 (LGPL-2.1-or-later) with its UEB tables.
+See `ui/js/vendor/layerling/liblouis/COPYING.LESSER` and `README.txt` for the license,
+[upstream source](https://github.com/liblouis/liblouis/releases/tag/v3.40.0) and rebuild instructions.
 The running editor exposes both downloads. The Japanese and Chinese typefaces are generated
 from Zen Maru Gothic and Resource Han Rounded (SIL OFL-1.1). The runtime ships
 `OFL.txt` and `OFL-resource-han-rounded.txt` alongside them.
@@ -106,7 +109,7 @@ QR caption resources under `ui/fonts/qr/` are Noto Sans Arabic/Devanagari, Noto 
 | `github.com/sashabaranov/go-openai` | v1.44.0 | Apache-2.0 | https://github.com/sashabaranov/go-openai |
 | `codeberg.org/readeck/go-readability/v2` | v2.1.3 | MIT | https://codeberg.org/readeck/go-readability |
 | `github.com/BurntSushi/toml` | v1.6.0 | MIT | https://github.com/BurntSushi/toml |
-| `github.com/JohannesKaufmann/html-to-markdown/v2` | v2.5.2 | MIT | https://github.com/JohannesKaufmann/html-to-markdown |
+| `github.com/JohannesKaufmann/html-to-markdown/v2` | v2.5.3 | MIT | https://github.com/JohannesKaufmann/html-to-markdown |
 | `github.com/PuerkitoBio/goquery` | v1.14.0 | BSD-2-Clause | https://github.com/PuerkitoBio/goquery |
 | `github.com/SherClockHolmes/webpush-go` | v1.4.0 | MIT | https://github.com/SherClockHolmes/webpush-go |
 | `github.com/a2aproject/a2a-go/v2` | v2.9.0 | Apache-2.0 | https://github.com/a2aproject/a2a-go |
@@ -115,7 +118,7 @@ QR caption resources under `ui/fonts/qr/` are Noto Sans Arabic/Devanagari, Noto 
 | `github.com/bwmarrin/discordgo` | v0.29.0 | BSD-3-Clause | https://github.com/bwmarrin/discordgo |
 | `github.com/danielthedm/promptsec` | v0.1.0 | Apache-2.0 | https://github.com/danielthedm/promptsec |
 | `github.com/emiago/diago` | v0.42.2 | MPL-2.0 | https://github.com/emiago/diago |
-| `github.com/emiago/sipgo` | v1.7.5 | BSD-2-Clause | https://github.com/emiago/sipgo |
+| `github.com/emiago/sipgo` | v1.7.6 | BSD-2-Clause | https://github.com/emiago/sipgo |
 | `github.com/dlclark/regexp2` | v1.12.0 | MIT | https://github.com/dlclark/regexp2 |
 | `github.com/ebitengine/purego` | v0.11.3 | Apache-2.0 | https://github.com/ebitengine/purego |
 | `github.com/eclipse/paho.mqtt.golang` | v1.5.2 | EPL-2.0 or EDL-1.0 (BSD-3-Clause); GPL-3.0 binaries use EDL-1.0 | https://github.com/eclipse/paho.mqtt.golang |
@@ -129,7 +132,7 @@ QR caption resources under `ui/fonts/qr/` are Noto Sans Arabic/Devanagari, Noto 
 | `github.com/huin/goupnp` | v1.3.1 | BSD-2-Clause | https://github.com/huin/goupnp |
 | `github.com/hajimehoshi/go-mp3` | v0.3.4 | Apache-2.0 | https://github.com/hajimehoshi/go-mp3 |
 | `github.com/johnfercher/maroto/v2` | v2.4.4 | MIT | https://github.com/johnfercher/maroto |
-| `github.com/klauspost/compress` | v1.20.5 | BSD-3-Clause (`zstd/internal/xxhash`: MIT) | https://github.com/klauspost/compress |
+| `github.com/klauspost/compress` | v1.21.0 | BSD-3-Clause (`zstd/internal/xxhash`: MIT) | https://github.com/klauspost/compress |
 | `github.com/lib/pq` | v1.12.3 | MIT | https://github.com/lib/pq |
 | `github.com/miekg/dns` | v1.1.74 | BSD-3-Clause | https://github.com/miekg/dns |
 | `github.com/minio/minio-go/v7` | v7.4.1 | Apache-2.0 | https://github.com/minio/minio-go |
@@ -143,24 +146,24 @@ QR caption resources under `ui/fonts/qr/` are Noto Sans Arabic/Devanagari, Noto 
 | `github.com/shirou/gopsutil/v4` | v4.26.11 | BSD-3-Clause | https://github.com/shirou/gopsutil |
 | `github.com/tailscale/go-winio` | v0.0.0-20231025203758-c4f33415bf55 | MIT | https://github.com/tailscale/go-winio |
 | `github.com/tetratelabs/wazero` | v1.12.0 | Apache-2.0 | https://github.com/wazero/wazero |
-| `github.com/tidwall/gjson` | v1.21.3 | MIT | https://github.com/tidwall/gjson |
+| `github.com/tidwall/gjson` | v1.22.1 | MIT | https://github.com/tidwall/gjson |
 | `github.com/tidwall/sjson` | v1.2.12 | MIT | https://github.com/tidwall/sjson |
 | `github.com/ulikunitz/xz` | v0.5.18 | BSD-3-Clause | https://github.com/ulikunitz/xz |
 | `github.com/vishen/go-chromecast` | v0.3.4 | Apache-2.0 | https://github.com/vishen/go-chromecast |
 | `github.com/xeipuuv/gojsonschema` | v1.2.0 | Apache-2.0 | https://github.com/xeipuuv/gojsonschema |
 | `github.com/xuri/excelize/v2` | v2.11.1 | BSD-3-Clause | https://github.com/qax-os/excelize |
-| `go.mau.fi/whatsmeow` | v0.0.0-20261209130540-c9d56b97bb4c | MPL-2.0 | https://github.com/tulir/whatsmeow |
-| `golang.org/x/crypto` | v0.61.0 | BSD-3-Clause | https://pkg.go.dev/golang.org/x/crypto |
+| `go.mau.fi/whatsmeow` | v0.0.0-20261222190848-64f7de68a738 | MPL-2.0 | https://github.com/tulir/whatsmeow |
+| `golang.org/x/crypto` | v0.62.0 | BSD-3-Clause | https://pkg.go.dev/golang.org/x/crypto |
 | `golang.org/x/image` | v0.49.0 | BSD-3-Clause | https://pkg.go.dev/golang.org/x/image |
 | `golang.org/x/net` | v0.65.0 | BSD-3-Clause | https://pkg.go.dev/golang.org/x/net |
 | `golang.org/x/sync` | v0.25.0 | BSD-3-Clause | https://pkg.go.dev/golang.org/x/sync |
 | `golang.org/x/sys` | v0.51.0 | BSD-3-Clause | https://pkg.go.dev/golang.org/x/sys |
 | `google.golang.org/grpc` | v1.86.0 | Apache-2.0 | https://github.com/grpc/grpc-go |
 | `modernc.org/sqlite` | v1.64.0 | BSD-3-Clause | https://gitlab.com/cznic/sqlite |
-| `github.com/aws/aws-sdk-go-v2` | v1.49.1 | Apache-2.0 | https://github.com/aws/aws-sdk-go-v2 |
-| `github.com/chromedp/cdproto` | v0.161.7 | MIT | https://github.com/chromedp/cdproto |
-| `github.com/chromedp/chromedp` | v0.24.8 | MIT | https://github.com/chromedp/chromedp |
-| `github.com/creack/pty` | v1.1.24 | MIT | https://github.com/creack/pty |
+| `github.com/aws/aws-sdk-go-v2` | v1.51.2 | Apache-2.0 | https://github.com/aws/aws-sdk-go-v2 |
+| `github.com/chromedp/cdproto` | v0.162.7 | MIT | https://github.com/chromedp/cdproto |
+| `github.com/chromedp/chromedp` | v0.25.0 | MIT | https://github.com/chromedp/chromedp |
+| `github.com/creack/pty` | v1.1.25-0.20260601142114-9246436fffe8 | MIT | https://github.com/creack/pty |
 | `github.com/emersion/go-imap` | v1.2.1 | MIT | https://github.com/emersion/go-imap |
 | `github.com/emersion/go-message` | v0.18.2 | MIT | https://github.com/emersion/go-message |
 | `github.com/emersion/go-sasl` | v0.0.0-20241020182733-b788ff22d5a6 | MIT | https://github.com/emersion/go-sasl |
@@ -187,7 +190,7 @@ QR caption resources under `ui/fonts/qr/` are Noto Sans Arabic/Devanagari, Noto 
 | `golang.org/x/term` | v0.49.0 | BSD-3-Clause | https://pkg.go.dev/golang.org/x/term |
 | `golang.org/x/text` | v0.45.0 | BSD-3-Clause | https://pkg.go.dev/golang.org/x/text |
 | `google.golang.org/protobuf` | v1.36.12 | BSD-3-Clause | https://pkg.go.dev/google.golang.org/protobuf |
-| `tailscale.com` | v1.106.5 | BSD-3-Clause | https://github.com/tailscale/tailscale |
+| `tailscale.com` | v1.106.8 | BSD-3-Clause | https://github.com/tailscale/tailscale |
 
 ---
 
@@ -231,12 +234,12 @@ Browser packages and SHA-256 checksums are recorded in `ui/js/vendor/manifest.js
 
 | Asset / component | Path | License | Project |
 |---|---|---|---|
-| Chart.js v4.6.3 | `ui/chart.min.js` | MIT | https://www.chartjs.org / https://github.com/chartjs/Chart.js |
-| markdown-it 15.0.3 | `ui/js/vendor/markdown-it.min.js` | MIT | https://github.com/markdown-it/markdown-it |
+| Chart.js v4.6.4 | `ui/chart.min.js` | MIT | https://www.chartjs.org / https://github.com/chartjs/Chart.js |
+| markdown-it 15.2.1 | `ui/js/vendor/markdown-it.min.js` | MIT | https://github.com/markdown-it/markdown-it |
 | marked | `ui/js/vendor/marked.min.js` | MIT | https://github.com/markedjs/marked |
 | highlight.js | `ui/js/vendor/highlight.min.js` | BSD-3-Clause | https://github.com/highlightjs/highlight.js |
 | highlight.js GitHub themes | `ui/css/hljs-github.min.css`, `ui/css/hljs-github-dark.min.css` | BSD-3-Clause (theme lineage) | https://github.com/highlightjs/highlight.js |
-| DOMPurify 3.5.1 | `ui/js/vendor/purify.min.js` | Apache-2.0 **or** MPL-2.0 | https://github.com/cure53/DOMPurify |
+| DOMPurify 3.5.2 | `ui/js/vendor/purify.min.js` | Apache-2.0 **or** MPL-2.0 | https://github.com/cure53/DOMPurify |
 | Mermaid | `ui/js/vendor/mermaid.min.js` | MIT | https://github.com/mermaid-js/mermaid |
 | CodeMirror 6 (bundled) | `ui/js/vendor/codemirror-bundle.esm.js` | MIT | https://codemirror.net / https://github.com/codemirror/dev |
 | xterm.js | `ui/js/vendor/xterm.min.js`, `ui/css/xterm.css` | MIT | https://github.com/xtermjs/xterm.js |
@@ -249,17 +252,17 @@ Browser packages and SHA-256 checksums are recorded in `ui/js/vendor/manifest.js
 | qrcode | `ui/js/vendor/qrcode.min.js` | MIT | https://github.com/davidshimjs/qrcodejs (common embed lineage) |
 | noVNC | `ui/js/vendor/novnc.min.js` | MPL-2.0 | https://github.com/novnc/noVNC |
 | IronRDP browser client 0.12.1 / 0.9.0 | `ui/js/vendor/ironrdp/` (iron-remote-desktop, iron-remote-desktop-rdp, wasm; Quick Connect RDP) | MIT OR Apache-2.0 | https://github.com/Devolutions/IronRDP |
-| esptool-js 0.7.1 | `ui/js/vendor/esptool-js/esptool-js.min.mjs` (bundles pako and atob-lite for CYD Creator, TurboFlash and ESPSDR) | Apache-2.0 (pako: MIT AND Zlib, atob-lite: MIT) | https://github.com/espressif/esptool-js |
+| esptool-js 0.8.0 | `ui/js/vendor/esptool-js/esptool-js.min.mjs` (bundles pako and atob-lite for CYD Creator, TurboFlash and ESPSDR) | Apache-2.0 (pako: MIT AND Zlib, atob-lite: MIT) | https://github.com/espressif/esptool-js |
 | ESP-WebSDR 6995ed789, ESP-SDR b1e65189a | `ui/js/vendor/espsdr/` (receiver, native USB, firmware, sources) | GPL-3.0-or-later, ESP-DSP and ESP-IDF components Apache-2.0 | [ESPARGOS](https://github.com/ESPARGOS/esp-web-sdr), [build and source pins](../documentation/espsdr.md) |
 
 ### 3D / graphics
 
 | Asset / component | Path | License | Project |
 |---|---|---|---|
-| PixiJS 8.23.0 | `ui/js/vendor/storymaker/runtime.js` | MIT; verbatim notice in adjacent `LICENSES.txt` | https://github.com/pixijs/pixijs |
+| PixiJS 8.24.0 | `ui/js/vendor/storymaker/runtime.js` | MIT; verbatim notice in adjacent `LICENSES.txt` | https://github.com/pixijs/pixijs |
 | GSAP 3.15.1 | `ui/js/vendor/storymaker/runtime.js` | Standard No Charge License; see adjacent `LICENSES.txt` and restrictions in `THIRD_PARTY_NOTICES.md` | https://gsap.com/community/standard-license/ |
 | @pixi/colord 2.9.6 | Included in the Storymaker PixiJS runtime | MIT; upstream text retained in `storymaker-colord-LICENSE.txt` and the generated runtime `LICENSES.txt` | https://github.com/pixijs/colord |
-| three.js 0.187.0 | `ui/js/vendor/three.min.js`; Storymaker's local runtime, including GLTFLoader and SkeletonUtils | MIT; bundled notices retained in `ui/js/vendor/storymaker/LICENSES.txt` | https://threejs.org / https://github.com/mrdoob/three.js |
+| three.js 0.188.0 and WebGL GTAO 0.187.0 | `ui/js/vendor/three.min.js`; Storymaker's local runtime, including GLTFLoader and SkeletonUtils | MIT; bundled notices retained in `ui/js/vendor/storymaker/LICENSES.txt` | https://threejs.org / https://github.com/mrdoob/three.js |
 | Lucide icons (lucide-static 1.82.0) | ui/img/storymaker/icons/lucide.json | ISC; Feather-derived icons MIT; texts in adjacent LICENSE.txt and NOTICE.txt | https://lucide.dev |
 | Lucide icons, Homepage Studio subset (285 icons, inline SVG path data; 247 Lucide and 38 editor icons) | ui/js/desktop/apps/homepage-studio-icons.js, generated by scripts/gen-homepage-studio-icons.mjs | ISC; Feather-derived icons MIT; texts and icon list in `ui/js/desktop/apps/homepage-studio-icons.NOTICE.txt` | https://lucide.dev |
 | GLTFLoader | `ui/js/vendor/GLTFLoader.min.js` | MIT | three.js examples |
@@ -333,7 +336,7 @@ Root `package.json` (`aurago-web-assets`) — used to build/vendor UI assets; no
 | Package | Declared version | License | Project |
 |---|---|---|---|
 | `playwright-core` | 1.65.2 | Apache-2.0 | https://github.com/microsoft/playwright |
-| `cloakbrowser` | ^0.8.0 | MIT | https://www.npmjs.com/package/cloakbrowser |
+| `cloakbrowser` | ^0.8.1 | MIT | https://www.npmjs.com/package/cloakbrowser |
 
 ---
 
@@ -357,7 +360,7 @@ Self-hosted under `ui/fonts/` (see `ui/fonts/fonts.css`).
 | Shadows Into Light Two | SIL Open Font License 1.1 | https://fonts.google.com/specimen/Shadows+Into+Light+Two |
 | Press Start 2P | SIL Open Font License 1.1 | https://fonts.google.com/specimen/Press+Start+2P |
 | Montserrat | SIL Open Font License 1.1 | https://github.com/JulietaUla/Montserrat · npm `@fontsource/montserrat@5.3.0` (weight 500, latin + latin-ext; CYD Creator designer preview, `Montserrat-LICENSE.txt`) |
-| JetBrains Mono | SIL Open Font License 1.1 | https://github.com/JetBrains/JetBrainsMono · npm `@fontsource/jetbrains-mono@5.3.0` (weight 400, latin + latin-ext; CYD Creator designer preview and RuView) and release 2.304 `JetBrainsMono-SemiBold.woff2` (weight 600, RuView); `JetBrainsMono-LICENSE.txt` |
+| JetBrains Mono | SIL Open Font License 1.1 | https://github.com/JetBrains/JetBrainsMono · npm `@fontsource/jetbrains-mono@5.3.0` (weight 400, latin + latin-ext; CYD Creator designer preview, RuView, Retro CRT and 8bit chat themes) and release 2.304 `JetBrainsMono-SemiBold.woff2` (weight 600, RuView, Retro CRT and 8bit chat themes); `JetBrainsMono-LICENSE.txt` |
 | Datatype | Check upstream (self-hosted specialty face) | Vendor/original foundry for the Datatype files in `ui/fonts/` |
 | Px437 IBM VGA 8x16 (The Ultimate Oldschool PC Font Pack, VileR) | CC BY-SA 4.0 | https://int10h.org/oldschool-pc-fonts/ · `ui/fonts/Px437_IBM_VGA_8x16.woff`, unmodified (attribution: `ui/fonts/Px437-LICENSE.txt`) |
 | C64 Pro Mono 1.2.1 (C64 TrueType, Style) | Style C64 TrueType licence (custom): only in software provided to end users free of charge, `@font-face` embedding allowed, no modification or renaming, no separate download | http://style64.org/c64-truetype · `ui/fonts/C64_Pro_Mono-STYLE.woff`, unmodified, original file name (licence text and hashes: `ui/fonts/C64_Pro_Mono-LICENSE.txt`) |
@@ -414,7 +417,7 @@ Not third-party, listed for completeness:
 
 ### WasBas GGUF inference
 
-The browser player uses wllama 4.1.0, llama.cpp and @noble/hashes 1.8.0. See [the runtime and optional model notices](THIRD_PARTY_NOTICES.md#wasbas-gguf-inference).
+The browser player uses wllama 4.1.0, llama.cpp and @noble/hashes 2.5.1. See [the runtime and optional model notices](THIRD_PARTY_NOTICES.md#wasbas-gguf-inference).
 
 ### WasBas native exports
 
@@ -450,6 +453,8 @@ upstream source.
 
 | Component | Use | License | Project |
 |---|---|---|---|
+| esp32sim `7b6559d7c727f5fff016cb89bc402ec668623d4d` with AuraGo's board and transport changes | Offline CYD firmware tests | MIT and Apache-2.0 (ADC), see `/opt/cyd-sim/LICENSE` and `LICENSE-ADC` | https://github.com/mikroverk/esp32sim |
+| Espressif ROM ELFs 20260528 | ESP32 rev300 and ESP32-S3 rev0 boot ROMs | Apache-2.0, see builder NOTICE | https://github.com/espressif/esp-rom-elfs |
 | Base image `node:22-bookworm-slim` | Node.js 22 runtime for lv_font_conv; Debian 12 packages `python3`, `curl`, `tini`, `unzip`, `ca-certificates` | Node.js: MIT; Debian packages: their own licences (`/usr/share/doc/*/copyright` in the image) | https://hub.docker.com/_/node |
 | PlatformIO Core 6.1.19 | Build system | Apache-2.0 | https://github.com/platformio/platformio-core |
 | PlatformIO's Python dependencies (hash-pinned in `deploy/docker/cyd-builder/requirements.txt`) | PlatformIO runtime | MIT (ajsonrpc, anyio, bottle, charset-normalizer, h11, marshmallow, tabulate, urllib3, wsproto, pip, setuptools), BSD-3-Clause (click, colorama, idna, pyserial, starlette, uvicorn), BSD-2-Clause (semantic-version), Apache-2.0 (requests), Apache-2.0 OR BSD-2-Clause (packaging), PSF-2.0 (typing_extensions), MPL-2.0 (certifi), public domain (pyelftools) | https://pypi.org |
@@ -488,7 +493,7 @@ These use strong or network-relevant copyleft licenses. Redistributors should re
 | whatsmeow | MPL-2.0 | WhatsApp channel |
 | go.mau.fi/util | MPL-2.0 | WhatsApp channel (whatsmeow dependency) |
 | go.mau.fi/libsignal | GPL-3.0 | WhatsApp channel (whatsmeow dependency); makes distributed AuraGo binaries GPL-3.0 combined works |
-| Forma v0.4.5 | GPL-3.0-or-later | Embedded WASM for Forma Studio and optional Game Maker modeling. Exact corresponding source and build instructions in [notices](THIRD_PARTY_NOTICES.md#forma). |
+| Sculta v0.5.1 (Forma Studio) | GPL-3.0-or-later | Embedded WASM for Forma Studio and optional Game Maker modeling. Exact corresponding source and build instructions in [notices](THIRD_PARTY_NOTICES.md#forma). |
 | gotreesitter `grammars/runtime`: `caddy_scanner.go`, `disassembly_scanner.go` | GPL-3.0 | Native code graph; compiled by default (build tag `!gotreesitter_no_copyleft`, not set by the release builders); the linker drops the scanner functions and keeps their data; distributed AuraGo binaries are GPL-3.0 combined works for this reason as well |
 | gotreesitter `grammars/runtime`: `nim_scanner.go`, `support_nim.go` | MPL-2.0 | Native code graph; same build tag and linker behaviour |
 | Eclipse Paho MQTT | EPL-2.0 or EDL-1.0 (BSD-3-Clause); GPL-3.0 binaries use EDL-1.0 | MQTT client |
@@ -498,7 +503,7 @@ These use strong or network-relevant copyleft licenses. Redistributors should re
 | Xtensa GCC toolchains | GPL-3.0 (runtime libraries under the GCC runtime library exception) | CYD Creator builder image (compilers) |
 | certifi | MPL-2.0 | CYD Creator builder image (PlatformIO dependency, unmodified) |
 | Adafruit NeoPixel | LGPL-3.0 | CYD Creator builder image; linked only when an app selects it |
-| Px437 IBM VGA 8x16 font | CC BY-SA 4.0 (share-alike) | Terminal Retro-Net 80×25 BBS mode (`ui/fonts/Px437_IBM_VGA_8x16.woff`) |
+| Px437 IBM VGA 8x16 font | CC BY-SA 4.0 (share-alike) | Terminal Retro-Net 80×25 BBS mode, Retro CRT and 8bit chat themes (`ui/fonts/Px437_IBM_VGA_8x16.woff`) |
 | C64 Pro Mono font (Style) | Style C64 TrueType licence (custom, not open source): AuraGo must stay free of charge; file unmodified under its original name; never offered as a separate download | Terminal Retro-Net 40×25 Commodore 64 mode (`ui/fonts/C64_Pro_Mono-STYLE.woff`) |
 | unkernel kernel bundles: Linux 7.3.4 with unkernel's `arch/wasm` and kwemu, BusyBox in the base system | GPL-2.0-only (unkernel's own parts GPL-2.0-or-later) | Browser Linux, `ui/unkernel/release/v0.3.0-261130-3ef745b/unkernel-up.wasm.gz`, `unkernel-smp.wasm.gz`; licence `ui/unkernel/LICENSE`; sources `ui/unkernel/SOURCES.md` and `ui/unkernel/unkernel-3ef745b6d1bb-source.tar.gz` |
 | BusyBox 1.37.0 (Alpine `busybox-static` 1.37.0-r31) | GPL-2.0-only | Browser Linux, base initramfs inside the kernel bundles; source at busybox.net and Alpine aports 3.24-stable (`ui/unkernel/SOURCES.md`) |

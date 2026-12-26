@@ -132,6 +132,7 @@ func TestHomepageStudioSitesBrowser(t *testing.T) {
 		t.Run(site.folder, func(t *testing.T) {
 			page := browser.MustPage(server.URL).Timeout(90 * time.Second)
 			defer page.MustClose()
+			page.MustWaitLoad()
 			page.MustSetViewport(1520, 930, 1, false)
 			loadHomepageStudioEditor(t, page)
 			page.MustEval(homepageStudioSitesSetup, string(mustReadUIFile(t, "lang/desktop/de.json")), site.second, dir != "")
@@ -320,6 +321,7 @@ const homepageStudioSitesSetup = `(dict,slug,photos)=>{
 	window.builder=HomepageStudioBuilder.create({root,context,windowId:'test',state:{modules:{}},tr:key=>lang[key]||key});
 	root.querySelector('[data-hp-builder]').click();
 	const q=sel=>root.querySelector('.hpb '+sel);
+	if (!q('.hpb-paper')) throw Error('editor did not mount: '+errors.join(', '));
 	const board=q('.hpb-paper').shadowRoot;
 	function assert(ok,what){if(!ok)throw Error(what)}
 	function set(el,v){
@@ -340,7 +342,8 @@ const homepageStudioSitesSetup = `(dict,slug,photos)=>{
 	const align=key=>q('[data-align="'+key+'"]').click();
 	const inspect=()=>assert(!errors.length,errors.join(', '));
 	const night=slug==='programm';
-	const mail=night?'hallo@nachtform.example':'post@tonundlicht.example';
+	// These are the edited contacts of the completed fixtures. Untouched .example links must fail review.
+	const mail=night?'hallo@nachtform.test':'post@tonundlicht.test';
 	const photo=async(name,alt)=>{
 		let blob;
 		if(photos&&!night) blob=await (await fetch('/'+name+'.png')).blob();

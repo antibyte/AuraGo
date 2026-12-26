@@ -1,0 +1,562 @@
+<!doctype html>
+<html lang="uk">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Ескізи: від контуру до тіла - Посібник користувача layerling</title>
+    <meta name="description" content="Намалюйте плоский контур, заокругліть його кути або зніміть на них фаску й видавіть його чи створіть із нього тіло обертання.">
+    <link rel="canonical" href="https://layerling.com/posibnyk/sketches.html">
+    <link rel="alternate" hreflang="en" href="https://layerling.com/guide/sketches.html">
+    <link rel="alternate" hreflang="ms" href="https://layerling.com/guide-ms/sketches.html">
+    <link rel="alternate" hreflang="cs" href="https://layerling.com/prirucka/sketches.html">
+    <link rel="alternate" hreflang="da" href="https://layerling.com/vejledning/sketches.html">
+    <link rel="alternate" hreflang="de" href="https://layerling.com/anleitung/skizzen.html">
+    <link rel="alternate" hreflang="es-ES" href="https://layerling.com/guia-es/sketches.html">
+    <link rel="alternate" hreflang="fr" href="https://layerling.com/guide-fr/sketches.html">
+    <link rel="alternate" hreflang="it" href="https://layerling.com/it/sketches.html">
+    <link rel="alternate" hreflang="hu" href="https://layerling.com/utmutato/sketches.html">
+    <link rel="alternate" hreflang="nl" href="https://layerling.com/handleiding/schetsen.html">
+    <link rel="alternate" hreflang="nb" href="https://layerling.com/veiledning/sketches.html">
+    <link rel="alternate" hreflang="pl" href="https://layerling.com/instrukcja/sketches.html">
+    <link rel="alternate" hreflang="pt-PT" href="https://layerling.com/guia-pt-pt/sketches.html">
+    <link rel="alternate" hreflang="pt-BR" href="https://layerling.com/guia/sketches.html">
+    <link rel="alternate" hreflang="ro" href="https://layerling.com/ghid/sketches.html">
+    <link rel="alternate" hreflang="sl" href="https://layerling.com/navodila/skice.html">
+    <link rel="alternate" hreflang="fi" href="https://layerling.com/opas/sketches.html">
+    <link rel="alternate" hreflang="sv" href="https://layerling.com/handbok/sketches.html">
+    <link rel="alternate" hreflang="tr" href="https://layerling.com/kilavuz/sketches.html">
+    <link rel="alternate" hreflang="ru" href="https://layerling.com/ru/sketches.html">
+    <link rel="alternate" hreflang="uk" href="https://layerling.com/posibnyk/sketches.html">
+    <link rel="alternate" hreflang="he" href="https://layerling.com/madrich/sketches.html">
+    <link rel="alternate" hreflang="ar" href="https://layerling.com/dalil/sketches.html">
+    <link rel="alternate" hreflang="th" href="https://layerling.com/guide-th/sketches.html">
+    <link rel="alternate" hreflang="ko" href="https://layerling.com/guide-ko/sketches.html">
+    <link rel="alternate" hreflang="ja" href="https://layerling.com/guide-ja/sketches.html">
+    <link rel="alternate" hreflang="zh-CN" href="https://layerling.com/zh-cn/sketches.html">
+    <link rel="alternate" hreflang="zh-TW" href="https://layerling.com/zh-tw/sketches.html">
+    <link rel="alternate" hreflang="x-default" href="https://layerling.com/guide/sketches.html">
+    <meta property="og:title" content="Ескізи: від контуру до тіла - Посібник користувача layerling">
+    <meta property="og:description" content="Намалюйте плоский контур, заокругліть його кути або зніміть на них фаску й видавіть його чи створіть із нього тіло обертання.">
+    <meta property="og:image" content="https://layerling.com/assets/layerling/layerling-social.png">
+    <link rel="icon" href="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg">
+    <script>try{var t=localStorage.getItem("layerling.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;else if(t==="graphite"){document.documentElement.dataset.theme="dark";document.documentElement.dataset.palette="graphite"}else if(t==="silver"){document.documentElement.dataset.theme="light";document.documentElement.dataset.palette="silver"}}catch(e){}</script>
+    <style>
+:root {
+  color-scheme: light;
+  --ground: #fbf8f0; --card: #ffffff; --ink: #231a11; --muted: #7a6650; --edge: #ede4d4;
+  --accent: #ad6206; --accent-ink: #ffffff; --tint: #f6ecd9; --code: #f3ece0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+    --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+  --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+}
+/* Graphite is the dark theme with the warm browns turned grey (the program's own Graphite, see scripts/generate-graphite-theme.mjs); the orange accent stays. */
+:root[data-theme="dark"][data-palette="graphite"] {
+  --ground: #1a1a1a; --card: #202020; --ink: #e7e7e7; --muted: #8d8d8d; --edge: #303030;
+  --accent-ink: #191919; --tint: #262626; --code: #272727;
+}
+/* Silver is the light theme with the warm beige/sepia turned neutral grey; the orange accent stays. */
+:root[data-theme="light"][data-palette="silver"] {
+  --ground: #f5f5f5; --card: #ffffff; --ink: #242424; --muted: #5a5a5a; --edge: #dcdcdc;
+  --accent-ink: #ffffff; --tint: #ededed; --code: #efefef;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 76px; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.7 "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+a { color: var(--accent); }
+.bar { position: sticky; top: 0; z-index: 5; background: var(--ground); border-bottom: 1px solid var(--edge); }
+.bar-inner { max-width: 1100px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 14px; }
+.brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; margin-right: auto; }
+.brand img { width: 34px; height: 34px; }
+.brand b { font-size: 19px; letter-spacing: -0.03em; }
+.brand-text { display: flex; align-items: baseline; gap: 10px; }
+.brand-note { color: var(--muted); font-size: 13px; font-weight: 600; }
+.guide-search { position: relative; flex: 0 1 280px; min-width: 0; margin: 0; }
+.guide-search input { width: 100%; padding: 7px 12px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; }
+.guide-search input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.guide-results { position: absolute; left: 0; right: 0; top: calc(100% + 6px); max-height: min(70vh, 460px); overflow-y: auto; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); z-index: 7; }
+.guide-results[hidden] { display: none; }
+.guide-results a { display: block; padding: 8px 12px; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--edge); }
+.guide-results a:last-child { border-bottom: 0; }
+.guide-results a:hover, .guide-results a:focus-visible { background: var(--tint); outline: none; }
+.guide-results b { display: block; font-size: 14px; }
+.guide-results span { display: block; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.guide-results mark { background: transparent; color: var(--accent); font-weight: 800; }
+.guide-results p { margin: 0; padding: 10px 12px; color: var(--muted); font-size: 14px; }
+mark.guide-hit { background: #ffd54a; color: #231a11; border-radius: 2px; padding: 0 1px; cursor: pointer; }
+.editor-elsewhere { max-width: 1100px; margin: 0 auto; padding: 0 16px 10px; color: var(--muted); font-size: 14px; text-align: right; }
+.editor-elsewhere[hidden] { display: none; }
+.bar a.button { padding: 7px 14px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 14px; text-decoration: none; }
+.bar .lang-menu { position: relative; font-size: 14px; font-weight: 600; }
+.bar .lang-menu summary { color: var(--muted); cursor: pointer; list-style: none; }
+.bar .lang-menu summary::-webkit-details-marker { display: none; }
+.bar .lang-menu summary::after { content: " \25BE"; font-size: 11px; }
+.bar .lang-menu ul { position: absolute; right: 0; margin: 8px 0 0; padding: 4px; list-style: none; min-width: 9em; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); }
+.bar .lang-menu a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; }
+.bar .lang-menu a:hover { background: var(--tint); }
+.bar .lang-menu a[aria-current] { font-weight: 800; }
+.not-translated { margin: 0 0 20px; padding: 10px 14px; border-radius: 8px; background: var(--tint); color: var(--ink); font-size: 15px; }
+.shell { max-width: 1100px; margin: 0 auto; padding: 24px 16px 72px; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 40px; align-items: start; }
+nav.chapters { position: sticky; top: 76px; font-size: 14px; }
+nav.chapters h2 { margin: 0 0 8px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+nav.chapters ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+nav.chapters a { display: block; padding: 5px 10px; border-radius: 7px; color: var(--ink); text-decoration: none; line-height: 1.35; }
+nav.chapters a:hover { background: var(--tint); }
+nav.chapters a[aria-current="page"] { background: var(--tint); color: var(--accent); font-weight: 700; }
+main { min-width: 0; max-width: 760px; }
+h1 { margin: 0 0 8px; font-size: 34px; line-height: 1.15; letter-spacing: -0.025em; text-wrap: balance; }
+h2 { margin: 40px 0 8px; font-size: 23px; letter-spacing: -0.015em; text-wrap: balance; }
+h3 { margin: 26px 0 6px; font-size: 17px; }
+.lead { color: var(--muted); font-size: 18px; margin: 0 0 20px; }
+p, ul, ol { margin: 0 0 14px; }
+li { margin-bottom: 4px; }
+strong.ui { font-weight: 700; }
+kbd { padding: 1px 6px; border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 5px; background: var(--card); font: 600 0.86em/1.5 ui-monospace, Consolas, monospace; }
+code { padding: 1px 5px; border-radius: 5px; background: var(--code); font: 0.9em ui-monospace, Consolas, monospace; }
+pre { overflow-x: auto; padding: 14px 16px; border-radius: 8px; background: var(--code); direction: ltr; text-align: left; }
+pre code { padding: 0; background: none; }
+figure { margin: 22px 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); }
+figcaption { margin-top: 6px; color: var(--muted); font-size: 13.5px; }
+aside.tip { margin: 18px 0; padding: 12px 16px; border-radius: 8px; background: var(--tint); border: 1px solid var(--edge); }
+aside.tip > :last-child { margin-bottom: 0; }
+/* A card: one tool, one step to a line (#1322). The picture sits on a light tile in every theme, as the
+   toolbar button shows it; the steps line up under the tool's name. */
+.tool-card { margin: 12px 0; padding: 12px 16px 10px; border: 1px solid var(--edge); border-radius: 12px; background: var(--card); }
+.card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.card-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #ffffff; border: 1px solid var(--edge); }
+.card-icon img { width: 30px; height: 30px; object-fit: contain; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .card-icon { background: #ece4d6; border-color: transparent; } }
+:root[data-theme="dark"] .card-icon { background: #ece4d6; border-color: transparent; }
+:root[data-theme="dark"][data-palette="graphite"] .card-icon { background: #e4e4e4; }
+.card-title { font-size: 17px; font-weight: 700; line-height: 1.35; }
+.card-keys { margin-inline-start: auto; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.card-steps { list-style: none; margin: 0; padding: 0; }
+.tool-card:not(.no-icon) .card-steps { padding-inline-start: 52px; }
+.card-steps li { position: relative; margin: 0; padding: 3px 0; padding-inline-start: 20px; }
+.card-steps li.step::before { content: ""; position: absolute; inset-inline-start: 5px; top: 0.82em; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: 0.6; }
+.card-steps li.result::before { content: "\2192"; position: absolute; inset-inline-start: 0; top: 3px; color: var(--accent); font-weight: 700; }
+[dir="rtl"] .card-steps li.result::before { content: "\2190"; }
+.card-steps li.result { color: var(--accent); }
+.card-steps li.result a { text-decoration: underline; }
+.card-steps li.tip { margin: 6px 0 4px; padding: 7px 12px; border-radius: 8px; background: var(--tint); font-size: 15px; }
+@media (max-width: 560px) { .tool-card:not(.no-icon) .card-steps { padding-inline-start: 0; } }
+.table-scroll { overflow-x: auto; margin: 0 0 16px; }
+table { border-collapse: collapse; font-size: 15px; min-width: 100%; }
+table.keys { table-layout: fixed; }
+table.keys td:first-child { width: 42%; }
+th, td { padding: 7px 12px; border-bottom: 1px solid var(--edge); text-align: start; vertical-align: top; }
+th { color: var(--muted); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+/* Where a link from the program lands, the section is outlined from its heading to its end. */
+.guide-part:has(> :is(h2, h3):is(:target, :has(.heading-alias:target))) { outline: 3px solid var(--accent); outline-offset: 10px; border-radius: 6px; }
+:is(h2, h3):is(:target, :has(.heading-alias:target)), .heading-alias:target { scroll-margin-top: 24px; }
+.toc { margin: 0 0 24px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); font-size: 14.5px; }
+.toc b { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+.toc ul { margin: 0; padding-inline-start: 18px; }
+.toc-deep > ul > li { margin-top: 8px; font-weight: 600; }
+.toc-deep ul ul { font-weight: 400; }
+.faq-link { margin: 0 0 18px; }
+.faq-link a { display: block; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 8px; background: var(--card); text-decoration: none; }
+.faq-link b { display: block; }
+.faq-link span { color: var(--muted); font-size: 14.5px; }
+.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--edge); }
+.pager a { display: block; max-width: 48%; padding: 10px 14px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.pager a small { display: block; color: var(--muted); font-size: 12px; }
+.pager a.next { margin-inline-start: auto; text-align: end; }
+.cards { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.cards a { display: block; height: 100%; padding: 14px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.cards a:hover { border-color: var(--accent); }
+.cards b { display: block; margin-bottom: 2px; }
+.cards span { color: var(--muted); font-size: 14px; line-height: 1.45; display: block; }
+footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: var(--muted); font-size: 14px; }
+.site-footer { max-width: 1100px; margin: 0 auto; padding: 14px 16px 40px; border-top: 1px solid var(--edge); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; color: var(--muted); font-size: 13px; }
+.site-footer .trademark { flex: 1 0 100%; margin: 0; font-size: 12px; line-height: 1.45; }
+.site-footer a { color: var(--muted); text-decoration: none; }
+.site-footer a:hover { color: var(--accent); text-decoration: underline; }
+.site-footer .dot { margin: 0 8px; }
+@media (max-width: 820px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  nav.chapters { position: static; }
+  nav.chapters ol { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  h1 { font-size: 28px; }
+  .brand-note { display: none; }
+}
+@media (max-width: 720px) {
+  .bar-inner { flex-wrap: wrap; }
+  .guide-search { order: 5; flex: 1 1 100%; }
+}
+.print-link { margin: 0 0 14px; }
+.print-link a, nav.chapters .print-link a { display: flex; align-items: center; gap: 9px; padding: 9px 12px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font-weight: 700; line-height: 1.3; text-decoration: none; }
+.print-link a:hover, .print-link a:focus-visible, nav.chapters .print-link a:hover, nav.chapters .print-link a:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-link svg { flex: none; }
+.print-link.in-page { margin: 0 0 22px; max-width: 360px; }
+.print-actions { margin: 0 0 24px; }
+.print-actions button { padding: 8px 16px; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.ui-icon { display: inline-flex; vertical-align: -5px; color: var(--ink); }
+.ui-icon svg { width: 22px; height: 22px; }
+.print-sheet-actions { margin: 0 0 10px; }
+.print-sheet-button { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
+.print-sheet-button:hover, .print-sheet-button:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-sheet-copy { display: none; }
+.print-all .print-sheet-actions { display: none; }
+.print-chapter { margin-top: 56px; padding-top: 8px; border-top: 1px solid var(--edge); }
+.print-chapter > h2 { margin-top: 20px; font-size: 28px; }
+.print-contents { margin: 0 0 24px; padding-inline-start: 22px; columns: 2; column-gap: 32px; }
+.print-contents li { break-inside: avoid; }
+@media (max-width: 560px) { .print-contents { columns: 1; } }
+@media print {
+  @page { margin: 16mm 14mm; }
+  :root, :root[data-theme="dark"], :root[data-theme="dark"][data-palette="graphite"], :root[data-theme="light"][data-palette="silver"] {
+    color-scheme: light;
+    --ground: #ffffff; --card: #ffffff; --ink: #1a1a1a; --muted: #5c5c5c; --edge: #cfcfcf;
+    --accent: #8a4d04; --tint: #f1f1f1; --code: #f1f1f1;
+  }
+  body { font-size: 11pt; line-height: 1.55; }
+  .bar, nav.chapters, .pager, .print-actions { display: none; }
+  mark.guide-hit { background: none; color: inherit; padding: 0; }
+  .shell { display: block; padding: 0; }
+  main { max-width: none; }
+  h2, h3, h4 { break-after: avoid; }
+  figure, table, pre, aside.tip, .tool-card { break-inside: avoid; }
+  figure img { max-height: 120mm; width: auto; max-width: 100%; }
+  .print-all .site-footer, .print-all footer.note { display: none; }
+  .print-chapter { margin-top: 0; padding-top: 0; border-top: 0; break-before: page; }
+  .print-sheet-actions { display: none; }
+  /* The table of a print button alone, on one sheet (#2297). */
+  html.printing-sheet body > * { display: none !important; }
+  html.printing-sheet body > .print-sheet-copy { display: block !important; font-size: 9.5pt; line-height: 1.35; }
+  .print-sheet-copy h2 { margin: 0 0 8px; font-size: 15pt; }
+  .print-sheet-copy .table-scroll { overflow: visible; }
+  .print-sheet-copy table { width: 100%; }
+  .print-sheet-copy th, .print-sheet-copy td { padding: 3px 6px; }
+  .print-sheet-copy .ui-icon svg { width: 18px; height: 18px; }
+  .print-sheet-copy tr { break-inside: avoid; }
+}
+</style>
+  </head>
+  <body>
+    <header class="bar"><div class="bar-inner">
+      <a class="brand" href="/api/desktop/layerling/ui/posibnyk/index.html"><img src="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg" alt=""><span class="brand-text"><b>layerling</b><span class="brand-note">Посібник</span></span></a>
+      <form class="guide-search" id="guide-search" role="search" data-index="/posibnyk/search-index.json" data-nothing="Нічого не знайдено." data-umlauts="false"><input type="search" id="guide-search-input" name="q" placeholder="Пошук у посібнику" aria-label="Пошук у посібнику" aria-controls="guide-results" aria-expanded="false" autocomplete="off" spellcheck="false"><div class="guide-results" id="guide-results" hidden></div></form>
+      <details class="lang-menu"><summary aria-label="Мова">Українська</summary><ul><li><a href="/api/desktop/layerling/ui/guide/sketches.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/sketches.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="/api/desktop/layerling/ui/prirucka/sketches.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/sketches.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/skizzen.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/sketches.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/sketches.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/sketches.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/sketches.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/schetsen.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/veiledning/sketches.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/sketches.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/sketches.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/sketches.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/ghid/sketches.html" hreflang="ro" lang="ro">Română</a></li><li><a href="/api/desktop/layerling/ui/navodila/skice.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/opas/sketches.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="/api/desktop/layerling/ui/handbok/sketches.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/sketches.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/sketches.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/sketches.html" hreflang="uk" lang="uk" aria-current="true">Українська</a></li><li><a href="/api/desktop/layerling/ui/madrich/sketches.html" hreflang="he" lang="he">עברית</a></li><li><a href="/api/desktop/layerling/ui/dalil/sketches.html" hreflang="ar" lang="ar">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-th/sketches.html" hreflang="th" lang="th">ไทย</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/sketches.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/sketches.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/sketches.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/sketches.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li></ul></details>
+      <a class="button" id="open-editor" href="/api/desktop/layerling/ui/">Відкрити редактор</a>
+    </div><p class="editor-elsewhere" id="editor-elsewhere" role="status" hidden>Редактор уже відкрито в іншій вкладці – просто перейдіть туди.</p></header>
+    <div class="shell">
+      <nav class="chapters" aria-label="Розділи"><h2>Розділи</h2><p class="print-link"><a href="/api/desktop/layerling/ui/posibnyk/print-all.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>Увесь посібник для друку</span></a></p><ol><li><a href="/api/desktop/layerling/ui/posibnyk/getting-started.html">Перші кроки</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/view-and-workplane.html">Вигляд і робоча площина</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/shapes.html">Розміщення й налаштування фігур</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/select-and-arrange.html">Вибір і розташування</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/solids-and-holes.html">Суцільні тіла й отвори</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/edges-and-hollowing.html">Обробка ребер і видовбування тіл</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/sketches.html" aria-current="page">Ескізи: від контуру до тіла</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/text.html">Текст і вигнуті написи</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/threads-and-mechanics.html">Різьби, шестерні та інші деталі</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/measuring-and-notes.html">Вимірювання й нотатки</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/printing.html">Підготовка до 3D-друку</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/files-and-saving.html">Файли, збереження й обмін</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/shortcuts.html">Сполучення клавіш</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/ai-with-mcp.html">Робота з ШІ (MCP)</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/offline-and-install.html">Встановлення як програми, робота офлайн і власний сервер</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/videos.html">Відео про layerling</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/tablet-and-touch.html">Планшет і сенсорне керування</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/faq.html">Поширені запитання</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/features.html">Усе одним поглядом</a></li></ol></nav>
+      <main>
+<h1>Ескізи: від контуру до тіла</h1>
+<p class="lead">Намалюйте плоский контур, заокругліть його кути або зніміть на них фаску й видавіть його чи створіть із нього тіло обертання.</p>
+<div class="toc"><b>На цій сторінці</b><ul><li><a href="#pochatok-eskizu">Початок ескізу</a></li><li><a href="#malyuvannya">Малювання</a></li><li><a href="#liniyi-za-chislami">Лінії за числами</a></li><li><a href="#vigin-pryamoyi-storoni">Вигин прямої сторони</a></li><li><a href="#chitannya-y-vvedennya-kutiv">Читання й введення кутів</a></li><li><a href="#zaokruglennya-kutiv-i-znyattya-faski">Заокруглення кутів і зняття фаски</a></li><li><a href="#viddzerkalennya">Віддзеркалення</a></li><li><a href="#dopomizhni-liniyi">Допоміжні лінії</a></li><li><a href="#yak-zrobiti-z-tsogo-tilo">Як зробити з цього тіло</a></li><li><a href="#protyaguvannya-vzdovzh-shlyakhu">Протягування вздовж шляху</a></li><li><a href="#pobudova-shtrikhom">Побудова штрихом</a></li><li><a href="#zapovnennya-y-siluet">Заповнення й силует</a></li><li><a href="#pokhili-stinki-dlya-shtampiv">Похилі стінки для штампів</a></li><li><a href="#zobrazhennya-yak-shablon">Зображення як шаблон</a></li><li><a href="#klavishi-v-rezhimi-eskizu">Клавіші в режимі ескізу</a></li></ul></div>
+<p>Не все можна скласти з основних фігур. Для деталей із власним контуром, як-от кронштейн, профіль зубця чи ваза, спершу малюють <strong>контур</strong>, а потім роблять із нього тіло. Саме для цього є режим ескізу.</p>
+<section class="guide-part"><h2 id="pochatok-eskizu"><span class="heading-alias" id="starting-a-sketch"></span>Початок ескізу</h2>
+<p>Угорі перемкніться з режиму <strong class="ui">«3D-редактор»</strong> на <strong class="ui">«Ескіз»</strong>. У групі <strong class="ui">«Створення»</strong> на стрічці поруч стоять три кнопки, які визначають, чим має стати контур:</p>
+<ul><li><strong><strong class="ui">«Видавити ескіз»</strong>:</strong> контур витягується вгору, як у формочці для печива.</li><li><strong><strong class="ui">«Тіло обертання з ескізу»</strong>:</strong> контур обертається навколо осі, як на токарному верстаті. Так виходять вази, чашки, конуси й усе кругле.</li><li><strong><strong class="ui">«Протягнути ескіз»</strong>:</strong> контур протягується вздовж шляху: кабельний канал, що завертає за ріг, труба для проводки, кільце навколо фігури. Див. «Протягування вздовж шляху» нижче.</li></ul>
+<p>Потім редактор показує аркуш із сіткою. Це ваша поверхня для малювання.</p>
+<p>Ескіз лежить на робочій площині. Щоб малювати на грані тіла, скажімо для контуру, який має починатися вище, спершу поставте робочу площину на цю грань клавішею <kbd>W</kbd> (див. <a href="/api/desktop/layerling/ui/posibnyk/view-and-workplane.html">Вигляд і робоча площина</a>), а потім почніть ескіз.</p>
+</section><section class="guide-part"><h2 id="malyuvannya"><span class="heading-alias" id="drawing"></span>Малювання</h2>
+<p>Стрічка в режимі ескізу поділена на ділянки. Нижче кожен інструмент має власну картку: що ви робите, по кроку на рядок, а після стрілки – що тоді відбувається. Клавіша праворуч на картці вибирає інструмент.</p>
+<section class="guide-part"><h3 id="instrumenti-malyuvannya"><span class="heading-alias" id="drawing-tools"></span>Інструменти малювання</h3>
+<div class="tool-card"><div class="card-head"><span class="card-icon"><img src="/api/desktop/layerling/ui/assets/editor/sketch-tool-line.png" alt="" width="30" height="30" loading="lazy"></span><span class="card-title"><strong class="ui">Лінія</strong></span><span class="card-keys"><kbd>1</kbd></span></div><ul class="card-steps"><li class="step">Клацайте точки одну за одною.</li><li class="step">Утримуйте <kbd>Shift</kbd>, щоб прив’язати нову лінію до кроків по 15°, зокрема до горизонталі й вертикалі.</li><li class="step">Натискання <kbd>X</kbd> або <kbd>Y</kbd> натомість тримає лінію точно горизонтальною або вертикальною, доки ви не клацнете; це показують пунктирна лінія й примітка вгорі, а та сама клавіша ще раз відпускає.</li><li class="step">Коліщатко миші під час малювання масштабує вигляд. Утримуйте <kbd>Z</kbd>, обертаючи його, щоб натомість зробити лінію трохи довшою або коротшою: 0,01 mm на поділку, а разом із <kbd>Shift</kbd> – 0,1 mm.</li><li class="result">Довжину й кут нової лінії видно біля вказівника.</li><li class="step">Як ввести потрібну довжину, див. <a href="#lines-by-numbers">Лінії за числами</a>.</li><li class="tip">Клацнута точка лягає на крок, заданий у полі <strong class="ui">«Крок прив’язки»</strong>, якщо не прив’язується до кута чи середини поблизу. З утриманою клавішею <kbd>Shift</kbd> крок 15° має перевагу: довжина й далі змінюється кроками сітки, але кінець може лежати між лініями сітки.</li></ul></div>
+<div class="tool-card"><div class="card-head"><span class="card-icon"><img src="/api/desktop/layerling/ui/assets/editor/sketch-tool-arc.png" alt="" width="30" height="30" loading="lazy"></span><span class="card-title"><strong class="ui">Дуга</strong></span><span class="card-keys"><kbd>2</kbd></span></div><ul class="card-steps"><li class="step">Клацніть обидва кінці дуги.</li><li class="step">Клацніть третю точку, через яку проходить дуга.</li><li class="result">До цього третього клацання за вказівником іде попередній перегляд; після нього повідомлення називає радіус.</li><li class="result">Кінець, клацнутий на наявній точці, з’єднується з нею, тож дуга може замкнути контур.</li><li class="step"><kbd>Esc</kbd> відкидає вже клацнуті точки; другий <kbd>Esc</kbd> повертає до інструмента <strong class="ui">«Вибрати»</strong>.</li><li class="tip">Намальована дуга – це звичайна геометрія з точок і кривих: переміщуйте, вирізайте чи стирайте її, як будь-яку іншу лінію.</li></ul></div>
+<div class="tool-card"><div class="card-head"><span class="card-icon"><img src="/api/desktop/layerling/ui/assets/editor/sketch-tool-bezier-curve.png" alt="" width="30" height="30" loading="lazy"></span><span class="card-title"><strong class="ui">Крива Безьє</strong></span><span class="card-keys"><kbd>3</kbd></span></div><ul class="card-steps"><li class="step">Клацніть точку й тягніть у напрямку, у якому лінія має продовжуватися, як інструментом «Перо» в Illustrator чи Inkscape.</li><li class="result">Що далі ви тягнете, то сильніше вона вигинається.</li><li class="result">Відрізок до нової точки вигинається під час перетягування, тож ви бачите, що отримаєте.</li><li class="result">Коли ви відпустите кнопку, пунктирна лінія до вказівника теж вигнеться: вона показує наступний відрізок таким, яким його намалювало б клацання.</li><li class="tip">Ви перейшли з Tinkercad і хочете просто клацати точки? Візьміть інструмент <strong class="ui">«Плавна крива»</strong>.</li><li class="tip">Перший відрізок вигинається на початку лише тоді, коли ви тягнете й біля першої точки. Якщо її просто клацнути, лінія виходить із неї прямо; щоб вигнути її пізніше, виберіть точку інструментом <strong class="ui">«Вибрати»</strong> і перетягніть її маркер.</li><li class="tip">Точка, яку ви лише клацнули, нічого не вигинає: між двома клацнутими точками лінія лишається прямою, як у Tinkercad. Її маркери все одно показано, тож вигнути лінію можна й пізніше.</li><li class="tip">Якщо в групі малювання ввімкнено <strong class="ui">«Роздільні маркери Безьє»</strong> (<kbd>8</kbd>), нові точки Безьє, створені перетягуванням, одразу мають роз’єднані маркери: поки ви тягнете, обидва витягуються симетрично, а потім кожен бік налаштовується окремо; layerling запам’ятовує цей перемикач.</li></ul></div>
+<div class="tool-card"><div class="card-head"><span class="card-icon"><img src="/api/desktop/layerling/ui/assets/editor/sketch-tool-smooth-curve.png" alt="" width="30" height="30" loading="lazy"></span><span class="card-title"><strong class="ui">Плавна крива</strong></span><span class="card-keys"><kbd>4</kbd></span></div><ul class="card-steps"><li class="step">Клацайте точки одну за одною.</li><li class="result">Через клацнуті точки проходить плавна лінія.</li><li class="tip">На обох кінцях незамкненої лінії крива йде прямо до наступної точки, тож перший і останній відрізки вигинаються менше за інші. Щоб вигнути якийсь із них більше, виберіть його кінцеву точку інструментом <strong class="ui">«Вибрати»</strong> і перетягніть її маркер. У замкненому контурі всі точки вигинаються однаково.</li></ul></div>
+<div class="tool-card no-icon"><div class="card-head"><span class="card-title">Замкнути або завершити лінію</span></div><ul class="card-steps"><li class="step">Щоб замкнути контур, наприкінці знову клацніть першу точку.</li><li class="step">Щоб завершити ланцюжок ліній, не замикаючи контур, клацніть правою кнопкою, не рухаючи вказівник, або двічі клацніть останню точку.</li><li class="step">Якщо посеред ланцюжка перейти до інструмента <strong class="ui">«Лінія»</strong>, <strong class="ui">«Крива Безьє»</strong> або <strong class="ui">«Плавна крива»</strong>, лінія продовжиться від своєї останньої точки.</li><li class="result">Тіло виходить лише із <strong>замкненого</strong> контуру.</li></ul></div>
+<div class="tool-card"><div class="card-head"><span class="card-icon"><img src="/api/desktop/layerling/ui/assets/editor/sketch-tool-freehand.png" alt="" width="30" height="30" loading="lazy"></span><span class="card-title"><strong class="ui">Від руки</strong></span><span class="card-keys"><kbd>5</kbd></span></div><ul class="card-steps"><li class="step">Малюйте пером, пальцем або мишею, як на папері.</li><li class="result">Коли ви його піднімаєте, лінія стає звичайними точками: кут там, де вона різко повернула, плавні точки між ними, лише стільки, скільки потрібно формі, тож кожну можна потім перетягнути.</li><li class="step">Наблизьте вигляд для дрібних деталей: що ближче ви дивитеся, то точніше лінія йде за рукою.</li><li class="result">Лінія, що закінчується там, де почалася, замикається в контур, який може стати тілом; незамкнена лишається лінією для інструмента <strong class="ui">«Штрих»</strong> або шляхом, уздовж якого протягують.</li><li class="step">Починайте на лініях або на зображенні-шаблоні, щоб обвести зображення від руки.</li><li class="step">Почніть або закінчіть штрих на вільному кінці, щоб продовжити ту лінію: так контур можна намалювати кількома штрихами.</li><li class="tip">Штрих не тримається кроку прив’язки, щоб іти за вашою рукою. Точка, яку ви потім перетягуєте, до нього прив’язується, якщо поле <strong class="ui">«Крок прив’язки»</strong> не вимкнено.</li></ul></div>
+<aside class="tip"><p>Поки жодна лінія не малюється, клавіші від <kbd>1</kbd> до <kbd>5</kbd> вибирають інструмент малювання, а від <kbd>6</kbd> до <kbd>8</kbd> вмикають і вимикають <strong class="ui">«Допоміжна лінія»</strong>, <strong class="ui">«Лінія від середини»</strong> і <strong class="ui">«Роздільні маркери Безьє»</strong>; поки лінія малюється, цифри вводять її довжину (див. нижче). З інструментом <strong class="ui">«Вибрати»</strong> і вибраними лініями чи точками клавіші від <kbd>1</kbd> до <kbd>3</kbd> натомість змінюють їх: <kbd>1</kbd> робить лінії прямими, а точки – кутами, <kbd>2</kbd> перетворює лінії на криві, а <kbd>3</kbd> робить точки плавними. <kbd>8</kbd> роз’єднує маркери вибраних плавних точок. Коли нічого не вибрано, вони вибирають інструмент, як раніше.</p></aside>
+<aside class="tip"><p>Поки малюється лінія, крива чи дуга, клавіші зі стрілками переміщують наступну точку на один крок сітки (<kbd>Shift</kbd> – більший крок, <kbd>Alt</kbd> – дрібний), показуючи, як завжди, лінію попереднього перегляду з довжиною й кутом; <kbd>Enter</kbd> ставить там точку, а рух миші знову передає керування вказівнику.</p></aside>
+</section><section class="guide-part"><h3 id="figuri"><span class="heading-alias" id="shapes"></span>Фігури</h3>
+<div class="tool-card no-icon"><div class="card-head"><span class="card-title"><strong class="ui">Додати фігуру ескізу</strong></span></div><ul class="card-steps"><li class="step">Виберіть готовий контур: <strong class="ui">«Прямокутник»</strong>, <strong class="ui">«Коло»</strong>, <strong class="ui">«Еліпс»</strong>, <strong class="ui">«Півколо»</strong>, <strong class="ui">«Сектор кола»</strong>, <strong class="ui">«Коло отворів під болти»</strong> (диск з отворами), <strong class="ui">«Трикутник»</strong>, <strong class="ui">«Шестикутник»</strong>, <strong class="ui">«Багатокутник»</strong> або <strong class="ui">«Зірка»</strong>.</li><li class="step">Натисніть його, щоб нести на вказівнику, і клацніть там, де він має стати (якщо опцію <strong class="ui">«Розміщувати нові фігури на льоту»</strong> вимкнено, він стає в початок координат ескізу; <kbd>Esc</kbd> скасовує), або перетягніть його з меню туди, куди потрібно. Нова фігура одразу лишається вибраною.</li><li class="step">Унизу меню поле <strong class="ui">«Сторони / промені»</strong> задає кількість сторін багатокутника й променів зірки, а <strong class="ui">«Внутрішній розмір зірки»</strong> – наскільки глибоко западини зірки сягають до середини (від 10 до 90 відсотків зовнішнього радіуса).</li><li class="result">Обидва значення діють для наступної доданої фігури.</li><li class="result">Як і кожна фігура ескізу, вони потім складаються зі звичайних кутових точок, тож ви можете переміщувати їх, заокруглювати чи знімати на них фаску по одній.</li><li class="tip">Прямокутник спочатку має ширину й глибину, задані для паралелепіпеда в розділі <strong class="ui">«Типові значення фігур»</strong> у налаштуваннях, коло й еліпс – ширину циліндра звідти ж; без власного типового значення, а також для інших фігур початковий розмір – 20 mm упоперек.</li></ul></div>
+<div class="tool-card no-icon"><div class="card-head"><span class="card-title"><strong class="ui">Імпортувати SVG</strong></span></div><ul class="card-steps"><li class="step">Додайте файл SVG прямо в ескіз як лінії й криві Безьє з групи <strong class="ui">«Малювання»</strong> – підходять і замкнені контури, і незамкнені штрихи, у розмірі, указаному у файлі. Якщо файл указує розмір сторінки в міліметрах, сантиметрах, дюймах або пунктах (<code>width=&quot;14.9906mm&quot;</code>), як це роблять CorelDRAW, Illustrator чи Inkscape під час експорту, саме такий розмір ви й отримаєте, хоч би якою дрібною була власна координатна сітка файлу; файл без такого розміру читається так, що одна одиниця дорівнює одному міліметру.</li><li class="step">Виберіть <strong class="ui">«Імпортувати SVG як допоміжні лінії»</strong>, щоб за один крок додати всі імпортовані лінії як допоміжні, готові стати шляхом для протягування.</li><li class="result">Імпортовані лінії лишаються вибраними, тож їх можна одразу переміщувати, масштабувати чи розміщувати, а <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Z</kbd></span> скасовує весь імпорт за один крок.</li></ul></div>
+<div class="tool-card no-icon"><div class="card-head"><span class="card-title">Контури, що перекриваються</span></div><ul class="card-steps"><li class="step">Насуньте два замкнені контури один на один.</li><li class="result">Вони лишаються двома тілами, які об’єднуються в 3D-редакторі; перекриття не є отвором.</li><li class="result">Переміщення не з’єднує лінії в місцях перетину, тож фігури можна знову розсунути.</li><li class="step">Якщо ж провести лінію через інші, layerling поставить точку на кожному перетині.</li><li class="tip">Отвір виходить лише з контуру, що повністю лежить усередині іншого.</li></ul></div>
+</section><section class="guide-part"><h3 id="vibir-i-zmina"><span class="heading-alias" id="select-and-change"></span>Вибір і зміна</h3>
+<div class="tool-card"><div class="card-head"><span class="card-icon"><img src="/api/desktop/layerling/ui/assets/editor/sketch-tool-select.png" alt="" width="30" height="30" loading="lazy"></span><span class="card-title"><strong class="ui">Вибрати</strong></span></div><ul class="card-steps"><li class="step">Клацніть точку або лінію й перетягніть, щоб перемістити її.</li><li class="step">Клацніть усередині замкненого контуру, щоб вибрати весь контур; усередині отвору вибирається отвір.</li><li class="result">Його можна одразу перетягнути або змінити в розмірі.</li><li class="step">Утримуйте <kbd>Shift</kbd> і клацайте, щоб додати до вибраного точку, лінію чи замкнений контур або знову прибрати їх: так можна перемістити кілька разом.</li><li class="step">Розтягніть рамку на порожньому місці, щоб вибрати все в ній; утримуйте <kbd>Shift</kbd> під час розтягування, щоб додати до вибраного.</li><li class="step">Перетягніть лінію, щоб перемістити її за обидва кінці, або все вибране, якщо вона є його частиною.</li><li class="step">Клавіші зі стрілками переміщують вибране на один крок сітки, разом із <kbd>Shift</kbd> – на більший.</li><li class="step">Утримуйте <kbd>Shift</kbd> під час перетягування, щоб рухатися лише вздовж однієї осі.</li><li class="step">Натисніть <kbd>X</kbd> або <kbd>Y</kbd> під час перетягування, щоб утримувати рух на цій осі, доки не відпустите кнопку; та сама клавіша ще раз його звільняє.</li><li class="step">Обертайте коліщатко миші під час перетягування, щоб просунутися ще на крок у тому самому напрямку; додане коліщатком зберігається, доки ви не відпустите кнопку.</li></ul></div>
+<div class="tool-card no-icon"><div class="card-head"><span class="card-title">Рамка навколо вибраного</span></div><ul class="card-steps"><li class="step">Перетягніть кутовий маркер, щоб змінити ширину й висоту разом; утримуйте <kbd>Shift</kbd>, щоб зберегти пропорції, і <kbd>Alt</kbd>, щоб змінювати розмір навколо центра (можна поєднати з <kbd>Shift</kbd>).</li><li class="step">Перетягніть бічний маркер, щоб змінити лише один напрямок (з <kbd>Alt</kbd> – симетрично навколо центра).</li><li class="step">Клацніть підпис ширини або висоти, щоб ввести новий розмір, також як суму («60+12,5») або у відсотках («150%»).</li><li class="step">Тягніть вигнуті стрілки за кутами, щоб повернути все вибране навколо його середини.</li><li class="result">Число над вказівником показує кут; з утриманою клавішею <kbd>Shift</kbd> він змінюється кроками по 15°.</li><li class="result">Під час повороту з’являється кільце: коли вказівник усередині нього, поворот прив’язується до 22,5°, зовні – іде цілими градусами, незалежно від сітки.</li><li class="step"><kbd>R</kbd> з кожним натисканням повертає цілий замкнений контур на 45°.</li><li class="step">Обертайте коліщатко миші, утримуючи маркер, щоб зробити вибране на крок більшим чи меншим або повернути його ще на крок. Під час повороту один клац дорівнює 0,1°, а з <kbd>Ctrl</kbd> 0,01°, тож доступні й частки градуса.</li></ul></div>
+<div class="tool-card no-icon"><div class="card-head"><span class="card-title">Панель над ескізом</span></div><ul class="card-steps"><li class="step">Кнопка <strong class="ui">«Зберігати пропорції»</strong> зберігає пропорції без <kbd>Shift</kbd>: кути й сторони тоді розтягують обидва напрямки однаково, а введена ширина чи висота змінює й друге значення.</li><li class="result">layerling запам’ятовує цей перемикач.</li><li class="step">Поля X і Y показують, де лежить середина вибраного, в одиниці робочої області, від початку координат ескізу. Введіть значення, щоб перемістити її туди, скажімо для отвору точно за 12 mm від середини. Y відлічується вгору, як у 3D-редакторі.</li><li class="step">Якщо вибрано два або більше контурів, панель вирівнює їх: ліворуч, по центру чи праворуч і вгорі, по центру чи внизу, за рамкою навколо всіх.</li><li class="result">Кожен контур переміщується цілком і зберігає форму; центровані в обох напрямках два кола стають кільцем.</li></ul></div>
+<div class="tool-card no-icon"><div class="card-head"><span class="card-title">Блокування контуру</span><span class="card-keys"><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>L</kbd></span></span></div><ul class="card-steps"><li class="step">Натисніть <strong class="ui">«Заблокувати»</strong> на панелі, щоб заблокувати вибраний контур, як заблоковане тіло в 3D-редакторі.</li><li class="result">Його більше не можна перемістити, змінити в розмірі, повернути чи змінити. Його лінії бліднуть, точки сіріють, а маркери рамки сіріють і більше не реагують.</li><li class="result">Лінії й далі можна починати з його кутів.</li><li class="result">Коли контури вирівнюють, заблокований лишається на місці, а інші вирівнюються за ним.</li><li class="step">Щоб звільнити його, натисніть замок у його куті, поки контур вибрано, або кнопку <strong class="ui">«Розблокувати»</strong>.</li></ul></div>
+<div class="tool-card"><div class="card-head"><span class="card-icon"><img src="/api/desktop/layerling/ui/assets/editor/sketch-tool-add-or-remove-points.png" alt="" width="30" height="30" loading="lazy"></span><span class="card-title"><strong class="ui">Додати або прибрати точки</strong></span></div><ul class="card-steps"><li class="step">Клацніть відрізок, щоб додати точку.</li><li class="result">Інструмент лишається активним, тож можна додати кілька точок одну за одною.</li><li class="step">З інструментом <strong class="ui">«Вибрати»</strong> подвійне клацання лінії теж додає там точку.</li><li class="step">Клацніть точку, щоб прибрати її.</li><li class="result">layerling з’єднує дві сусідні точки, тож контур лишається замкненим.</li><li class="result">На перетині, наприклад там, де лінія перетинає коло, з’єднуються сторони, що йдуть прямо далі: дуга з дугою, лінія з лінією, і коло лишається круглим.</li></ul></div>
+<div class="tool-card"><div class="card-head"><span class="card-icon"><img src="/api/desktop/layerling/ui/assets/editor/sketch-tool-erase.png" alt="" width="30" height="30" loading="lazy"></span><span class="card-title"><strong class="ui">Стерти</strong></span></div><ul class="card-steps"><li class="step">Клацніть точку або лінію, щоб прибрати її.</li><li class="step">Розтягніть рамку над кількома, щоб прибрати все в ній.</li><li class="step">Якщо щось вибрано, кнопка стирає вибране.</li><li class="step">Щоб позбутися лише шматка кола, скажімо для заокругленого кута, клацніть саме цей шматок дуги між двома точками.</li><li class="result">Решта лишається.</li></ul></div>
+<div class="tool-card no-icon"><div class="card-head"><span class="card-title">Закрити розрив</span></div><ul class="card-steps"><li class="step">Перетягніть один вільний кінець на інший, наприклад після того, як стерли одну сторону шестикутника.</li><li class="result">Він прив’язується там, і обидва стають однією точкою, тож контур знову замкнений.</li></ul></div>
+<div class="tool-card"><div class="card-head"><span class="card-icon"><img src="/api/desktop/layerling/ui/assets/editor/sketch-tool-add-image.png" alt="" width="30" height="30" loading="lazy"></span><span class="card-title"><strong class="ui">Додати зображення</strong></span></div><ul class="card-steps"><li class="step">Покладіть під ескіз зображення-шаблон, щоб його обвести, див. <a href="#a-picture-as-template">Зображення як шаблон</a>.</li></ul></div>
+</section><section class="guide-part"><h3 id="bufer-obminu-y-istoriya"><span class="heading-alias" id="clipboard-and-history"></span>Буфер обміну й історія</h3>
+<div class="tool-card no-icon"><div class="card-head"><span class="card-title">Копіювати, вставити, дублювати, видалити</span></div><ul class="card-steps"><li class="step">Команди <strong class="ui">«Копіювати»</strong>, <strong class="ui">«Вставити»</strong>, <strong class="ui">«Дублювати»</strong> і <strong class="ui">«Видалити»</strong> діють на вибрані точки, лінії й зображення, як у 3D-редакторі; <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>X</kbd></span> вирізає.</li><li class="result">Вставлена чи продубльована геометрія лягає поруч з оригіналом із проміжком щонайменше 10 mm, цілими кроками прив’язки, на вільне місце, де вона не торкається жодної наявної лінії, тож ніколи не з’єднується з тим, що вже є.</li><li class="result">Вона лишається вибраною, тож її можна одразу перетягнути на місце.</li><li class="result">Щоб поставити копію там, де потрібно, виберіть кілька частин, утримуйте <kbd>Alt</kbd> (<kbd>Option</kbd> на Mac) і перетягніть одну з їхніх ліній або місце всередині їхньої рамки. Одну-єдину вибрану лінію таке перетягування натомість вигинає.</li><li class="step">Кнопки <strong class="ui">«Скасувати в ескізі»</strong> і <strong class="ui">«Повторити в ескізі»</strong> роблять крок назад і знову вперед.</li></ul></div>
+</section><section class="guide-part"><h3 id="notatki"><span class="heading-alias" id="notes"></span>Нотатки</h3>
+<div class="tool-card no-icon"><div class="card-head"><span class="card-title"><strong class="ui">Нотатка</strong></span><span class="card-keys"><kbd>N</kbd></span></div><ul class="card-steps"><li class="step">Натисніть <strong class="ui">«Нотатка»</strong> у групі <strong class="ui">«Керування виглядом ескізу»</strong>, а потім клацніть там, де має бути нотатка: будь-де, також на лінії.</li><li class="step">Перетягніть шпильку, щоб перемістити її; клацання шпильки згортає картку.</li><li class="result">Нотатки ескізу належать його тілу: у 3D-вигляді вони стоять на верху видавленого чи протягнутого тіла й на намальованому профілі тіла обертання та переміщуються разом із ним.</li><li class="result">Коли ви знову відкриваєте ескіз, видно всі нотатки тіла, також поставлені в 3D.</li><li class="step">Кнопка <strong class="ui">«Скасувати в ескізі»</strong> скасовує нотатку, як лінію, а <strong class="ui">«Скасувати»</strong> відкидає зміни в нотатках.</li><li class="tip">Докладніше в розділі <a href="/api/desktop/layerling/ui/posibnyk/measuring-and-notes.html">Вимірювання й нотатки</a>.</li></ul></div>
+</section><section class="guide-part"><h3 id="viglyad-i-rozmiri"><span class="heading-alias" id="view-and-dimensions"></span>Вигляд і розміри</h3>
+<div class="tool-card no-icon"><div class="card-head"><span class="card-title">Переміщення вигляду</span></div><ul class="card-steps"><li class="step">Зсувайте вигляд середньою кнопкою миші або клавішею <kbd>Shift</kbd> чи <kbd>Ctrl</kbd> разом із правою кнопкою, як у 3D-редакторі. Перетягування лівою кнопкою з утриманою клавішею <kbd>Ctrl</kbd> теж зсуває.</li><li class="step">Якщо середньої кнопки немає, скажімо на сенсорній панелі ноутбука, опція <strong class="ui">«Показати смуги прокручування»</strong> на панелі <strong class="ui">«Панель вигляду»</strong> дає ескізу ті самі дві смуги прокручування, що й у 3D-редакторі: одну внизу, другу біля правого краю.</li><li class="step">Коли нічого не вибрано, <kbd>Ctrl</kbd> і клавіші зі стрілками теж зсувають його: на десяту частину вигляду за натискання, а разом із <kbd>Shift</kbd> – на половину; ескіз рухається туди, куди вказують стрілки.</li><li class="step"><kbd>Home</kbd> знову показує всю робочу площину, <kbd>F</kbd> наближає вибране (коли нічого не вибрано, робить те саме, що й <kbd>Home</kbd>), а <kbd>+</kbd> і <kbd>−</kbd> наближають і віддаляють, як у 3D-редакторі.</li><li class="step">Коли нічого не вибрано, двічі клацніть порожнє місце, щоб зсунути його в середину вигляду.</li><li class="tip">Опція <strong class="ui">«Подвійне клацання на робочій площині центрує там вигляд»</strong> у налаштуваннях вимикає подвійне клацання.</li></ul></div>
+<div class="tool-card no-icon"><div class="card-head"><span class="card-title">Розміри</span></div><ul class="card-steps"><li class="step">Клацніть лінію або точку.</li><li class="result">Ескіз показує довжину лінії, а для точки – довжини ліній, що в ній сходяться.</li><li class="step">Кнопка <strong class="ui">«Показати виміри»</strong> на панелі вигляду ліворуч ховає й показує ці розміри, коли вони заважають, наприклад під час роботи з кривими. Коли вказівник стоїть на точці, невеликий підпис поруч показує її X і Y, в одиниці робочої області, від початку координат ескізу, і йде за точкою, поки її перетягують; кнопка ховає і цей підпис.</li><li class="step">Інструмент <strong class="ui">«Рулетка»</strong> на панелі вигляду ліворуч вимірює відстань між двома точками; він працює й тоді, коли розміри сховано.</li></ul></div>
+<figure><img src="/api/desktop/layerling/ui/guide/img/sketch-outline.webp" alt="Контур у формі літери L. Біля вибраної кутової точки вгорі ліворуч показано довжини двох ліній у міліметрах і кут між ними в градусах." width="1280" height="800" loading="lazy"><figcaption>Контур у формі літери L. Біля вибраної кутової точки вгорі ліворуч показано довжини двох ліній у міліметрах і кут між ними в градусах.</figcaption></figure>
+<div class="tool-card no-icon"><div class="card-head"><span class="card-title">Введення довжини</span></div><ul class="card-steps"><li class="step">Клацніть підпис розміру прямої лінії й введіть довжину.</li><li class="step"><kbd>Enter</kbd> застосовує її, <kbd>Esc</kbd> скасовує.</li><li class="result">Лінія зберігає свій напрямок, її початкова точка лишається на місці, а лінії на іншому кінці йдуть за нею. Якщо вибрано кінцеву точку, рухається саме вона.</li><li class="step"><span dir="ltr"><kbd>Alt</kbd>+<kbd>Enter</kbd></span> натомість подовжує лінію в обидва боки від її середини.</li><li class="result">На кривих підпис лише показує довжину.</li></ul></div>
+</section></section><section class="guide-part"><h2 id="liniyi-za-chislami"><span class="heading-alias" id="lines-by-numbers"></span>Лінії за числами</h2>
+<p>Щойно ви поставили першу точку інструментом <strong class="ui">«Лінія»</strong> або <strong class="ui">«Плавна крива»</strong>, просто введіть число: поруч із лінією відкриються два поля, <strong class="ui">«Довжина»</strong> в одиниці робочої області і <strong class="ui">«Кут»</strong> у градусах. <kbd>&lt;</kbd> або <kbd>Tab</kbd> переходить до кута, тож «50&lt;30» дає лінію завдовжки 50 mm під кутом 30°, як в AutoCAD. <kbd>Enter</kbd> ставить точку, і можна одразу вводити наступну лінію; <kbd>Esc</kbd> закриває поля, не завершуючи ланцюжок ліній.</p>
+<p>Кут відлічується проти годинникової стрілки від напрямку праворуч: 0° – праворуч, 90° – угору, 180° – ліворуч, 270° – униз. Залиште його порожнім, і лінія піде за вказівником, тож ви задаєте лише довжину, а напрямок показуєте мишею. Суми на зразок «40+12,5» працюють в обох полях. Якщо точка опинилася б задалеко від пластини, поле повідомляє про це й чекає на інше значення.</p>
+</section><section class="guide-part"><h2 id="vigin-pryamoyi-storoni"><span class="heading-alias" id="curving-a-straight-side"></span>Вигин прямої сторони</h2>
+<p>Виберіть пряму лінію й натисніть <strong class="ui">«Вигнути лінію»</strong> на панелі, що з’явиться: сторона вигинається в криву, як у Tinkercad, і показує два свої маркери. Перетягуйте їх, щоб надати кривій форми; що далі стоїть маркер, то сильніший вигин. Під вказівником маркер стає помаранчевим, і він ловить також клацання одразу поруч, тож зображення-шаблон під ним не зсунеться випадково. Кнопка <strong class="ui">«Випрямити лінію»</strong> знову робить сторону прямою. Вибрану точку можна зробити плавною кнопкою <strong class="ui">«Плавна крива»</strong>: вона отримує власні маркери, а сусідні лінії стають кривими. Якщо вибрано три або більше точок, кнопка <strong class="ui">«Крива через точки»</strong> на панелі прокладає одну плавну криву від першої з них до останньої через кожну точку між ними, так само, як малює інструмент <strong class="ui">«Плавна крива»</strong>; лінії за обома кінцями лишаються, як були. В інших програмах це називається «Fit curve» або «Fit point spline». Вони різні: <strong class="ui">«Вигнути лінію»</strong> вигинає кожну вибрану сторону окремо й зберігає кути між ними, для арки на одній стороні; <strong class="ui">«Крива через точки»</strong> веде одну криву через точки, не лишаючи кутів, для згладжування зубчастого обведеного краю. Клацніть маркер, і він засвітиться: клавіші зі стрілками тоді переміщують його на один крок сітки, з <kbd>Shift</kbd> – на більший крок, тож криву можна задати точно. Кнопка <strong class="ui">«Перевернути криву»</strong> переносить вигин кривої сторони на інший її бік, віддзеркалюючи його відносно лінії між її кінцями, якщо вона вигинається не туди. Кнопка <strong class="ui">«Роз’єднати маркери»</strong> на панелі роз’єднує маркери вибраної плавної точки або одразу кількох вибраних точок і ліній за один крок «Скасувати», не змінюючи форму; гострі кути без маркерів і заблоковані точки лишаються без змін.</p>
+<p>Вид точки видно з її форми: <strong>коло</strong> – плавна точка, <strong>квадрат</strong> – точка, маркери якої рухаються окремо (роз’єднані маркери), <strong>ромб</strong> – кут без маркерів.</p>
+<p>З інструментом <strong class="ui">«Вибрати»</strong> клавіша <kbd>Alt</kbd> і клацання точки перетворюють кут на плавну точку, а плавну точку чи точку з роз’єднаними маркерами – назад на кут. Утримуйте <kbd>Alt</kbd>, беручись за маркер, і два маркери роз’єднаються, тож рухатиметься лише цей бік. <kbd>8</kbd> роз’єднує маркери вибраних плавних точок.</p>
+<p>З інструментом <strong class="ui">«Вибрати»</strong> утримуйте <kbd>Alt</kbd> і тягніть за будь-яке місце лінії, щоб вигнути пряму сторону одразу в криву або змінити форму наявної кривої з живим попереднім переглядом; кінцеві точки лишаються на місці, а маркери підлаштовуються автоматично (плавні точки тримають протилежний маркер на одній лінії). Коли ви відпускаєте кнопку, зміна застосовується за один крок «Скасувати», <kbd>Esc</kbd> скасовує перетягування, а звичайне перетягування й далі переміщує лінію.</p>
+<p>Значення можна також вводити. Вибрана точка показує на панелі <strong class="ui">«X»</strong> і <strong class="ui">«Y»</strong>: де вона лежить, в одиниці робочої області, від початку координат ескізу, причому Y відлічується вгору. Клацніть маркер, і панель покаже натомість <strong class="ui">«Маркер X»</strong> і <strong class="ui">«Маркер Y»</strong>: де лежить маркер відносно своєї точки. На плавній точці протилежний маркер повертається разом із ним. Задайте відповідному маркеру з іншого боку таке саме значення Y і значення X з протилежним знаком, і крива вийде точно віддзеркаленою; кнопка <strong class="ui">«Віддзеркалити»</strong> віддзеркалює одразу цілу половину.</p>
+<p>Щоб вирівняти дві прямі лінії між собою, виберіть ту, яка має повернутися, і натисніть <strong class="ui">«Паралельно»</strong> або <strong class="ui">«Прямий кут»</strong> на панелі, а потім клацніть іншу лінію. Вибрана лінія повертається навколо одного зі своїх кінців, доки не стане паралельною або перпендикулярною до іншої, хоч би яким був її кут, і зберігає свою довжину; інша лінія лишається на місці. На прямій стороні замкненого контуру навколо цього кінця повертається вся фігура, тож її форма зберігається, хіба що інша лінія є стороною тієї самої фігури: тоді повертається лише вибрана сторона. Де дві лінії сходяться в куті, поворот іде навколо цього кута. Це одноразовий крок: нічого не лишається пов’язаним, тож будь-яку з ліній потім можна перемістити.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/sketch-curve.webp" alt="Нижня сторона контуру у формі літери L, вигнута в криву, з двома маркерами на кінцях." width="1280" height="800" loading="lazy"><figcaption>Нижня сторона контуру у формі літери L, вигнута в криву, з двома маркерами на кінцях.</figcaption></figure>
+</section><section class="guide-part"><h2 id="chitannya-y-vvedennya-kutiv"><span class="heading-alias" id="reading-and-typing-angles"></span>Читання й введення кутів</h2>
+<p>Клацніть кутову точку, де сходяться <strong>дві прямі лінії</strong>: поруч із довжинами layerling показує <strong>кут</strong> між ними в градусах, з невеликою дугою. На замкненому контурі це кут усередині фігури, тож западина має понад 180°. Клацніть значення й введіть новий кут. Одна з двох ліній тоді повертається навколо цього кута й зберігає довжину, а інша лишається на місці. Лінію, що повертається, показано пунктиром; <kbd>Tab</kbd> перемикає на іншу, <kbd>Enter</kbd> застосовує, а <kbd>Esc</kbd> скасовує. Те, що приєднано до дальнього кінця повернутої лінії, рухається разом із нею.</p>
+<p>Заблокована точка лишається на місці, і введене значення це враховує: довжина рухає вільний кінець лінії, а кут повертає ту лінію, дальній кінець якої вільний. Заблокувати можна й окрему точку: виберіть її й натисніть <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>L</kbd></span>. Так можна зробити контур точним, кут за кутом: заблокуйте кут, введіть довжину й кут наступної лінії, заблокуйте її кінець і йдіть далі.</p>
+<p>Переміщення точки змінює три кути: у самій точці та у двох сусідніх кутах на дальніх кінцях її ліній. Тому layerling показує і ці два, і кожен можна клацнути та ввести. Так ви, скажімо, задаєте нижньому лівому куту 75,5°, поки вибрано верхню ліву точку, яка для цього переміщується. Тут теж можна обчислювати, наприклад «90-14,5».</p>
+<p>Кут не показано там, де до вершини підходить крива або де сходиться більше ніж дві лінії. Кнопка <strong class="ui">«Показати виміри»</strong> на панелі вигляду ліворуч ховає кут разом із довжинами.</p>
+</section><section class="guide-part"><h2 id="zaokruglennya-kutiv-i-znyattya-faski"><span class="heading-alias" id="rounding-or-chamfering-corners"></span>Заокруглення кутів і зняття фаски</h2>
+<p>Клацніть кутову точку й виберіть <strong class="ui">«Заокруглити кут»</strong> або <strong class="ui">«Зняти фаску на куті»</strong>. З’явиться невелике поле <strong class="ui">«Радіус»</strong> або <strong class="ui">«Відстань»</strong>. Введіть розмір і підтвердьте позначкою. Це працює для кутів між двома прямими лініями. Поле спочатку має розмір, який ви використали востаннє, окремо для заокруглення й для фаски, тож наступний кут отримує такий самий одним клацанням і <kbd>Enter</kbd>.</p>
+<p>Можна обробити й кілька кутів одразу: виберіть їх, клацаючи з утриманою клавішею <kbd>Shift</kbd>, або обведіть рамкою й виберіть <strong class="ui">«Заокруглити кут»</strong> або <strong class="ui">«Зняти фаску на куті»</strong> на панелі, що з’явиться. Усі вони отримують однаковий радіус чи відстань. Де два вибрані кути мають спільну сторону, кожен бере щонайбільше 45 % її довжини, тож прямокутник, заокруглений з усіх боків, виходить однаковим у кожному куті. Точки, які не є кутом між двома прямими лініями, пропускаються, і повідомлення показує, скільки їх. Рамка навколо цілої фігури або клацання всередині неї вибирає її кути й лінії разом, і тоді панель поруч з інструментами для кутів пропонує <strong class="ui">«Вигнути лінію»</strong> і <strong class="ui">«Випрямити лінію»</strong> для всіх вибраних ліній.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/sketch-fillet.webp" alt="Кут угорі ліворуч заокруглено з радіусом 12 mm." width="1280" height="800" loading="lazy"><figcaption>Кут угорі ліворуч заокруглено з радіусом 12 mm.</figcaption></figure>
+</section><section class="guide-part"><h2 id="viddzerkalennya"><span class="heading-alias" id="mirroring"></span>Віддзеркалення</h2>
+<p>Виберіть точки й лінії (клацанням, клацанням із <kbd>Shift</kbd> або рамкою навколо них) і натисніть <strong class="ui">«Віддзеркалити»</strong> на панелі. Потім виберіть вісь: <strong class="ui">«Ліво-право»</strong> віддзеркалює відносно вертикальної осі, що проходить через середину пластини, <strong class="ui">«Верх-низ»</strong> – відносно горизонтальної, а <strong class="ui">«Відносно лінії»</strong> – відносно прямої лінії ескізу, яку ви клацнете далі. Копія додається з іншого боку, а оригінал лишається; нічого не пов’язано, тож кожну частину можна змінювати окремо. Точки, що лежать на осі, стають спільними, тож половина контуру, кінці якої лежать на осі, стає одним замкненим контуром: намалюйте половину кронштейна, виберіть її, віддзеркальте й зробіть тіло. Допоміжна лінія добре підходить як вісь. <kbd>Esc</kbd> скасовує.</p>
+</section><section class="guide-part"><h2 id="dopomizhni-liniyi"><span class="heading-alias" id="construction-lines"></span>Допоміжні лінії</h2>
+<p>Допоміжна лінія допомагає ставити точки, але не стає частиною тіла. Її показано пунктиром, і вона ніколи не вважається контуром: її можна витягнути за межі фігури як завгодно далеко, і тіло не збільшиться.</p>
+<ul><li>Увімкніть <strong class="ui">«Допоміжна лінія»</strong> (<kbd>6</kbd>) у групі <strong class="ui">«Малювання»</strong>. Нові лінії, також введені за розмірами, стають тоді допоміжними. Та сама кнопка повертає до звичайних ліній.</li><li>Уже намальована лінія стає допоміжною, коли ви клацаєте її й вибираєте <strong class="ui">«Допоміжна»</strong>. Кнопка <strong class="ui">«Зробити лінією»</strong> знову робить її звичайною. Це працює і для кількох вибраних ліній або цілої вибраної фігури (розтягніть рамку або натисніть <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>A</kbd></span>): одне натискання перетворює всі вибрані лінії за один крок «Скасувати».</li><li>Нові точки прив’язуються до місця, де допоміжна лінія перетинає іншу лінію, це показує синє кільце, а також до кінців допоміжної лінії. Так ви ставите кут на середину, на сталій відстані від краю або на перетин, нічого не обчислюючи.</li><li>Нові точки прив’язуються також до середини кожної прямої лінії ескізу, до центра кожного кола й заокругленого кута та до середин сторін паралелепіпеда, показаного під ескізом. Точка, яку перетягують, не зважає на середини власних ліній.</li><li>Вибране, яке ви перетягуєте, прив’язується своєю серединою і своїми точками: вони лягають на кінці, кути й середини інших ліній, на центри кіл та інших замкнених контурів, на перетини допоміжних ліній і на кути тіла під ескізом; синє кільце показує де. Фігура, яку ви несете або перетягуєте з меню <strong class="ui">«Додати фігуру ескізу»</strong>, теж лягає серединою на ці точки. Утримуйте <kbd>Alt</kbd>, щоб триматися лише сітки.</li><li><strong class="ui">«Лінія від середини»</strong> (<kbd>7</kbd>) у групі <strong class="ui">«Малювання»</strong> малює лінію від її середини: клацніть спершу середину, потім кінець, і лінія пройде на таку саму довжину в інший бік. Середина стає окремою точкою. Натисніть кнопку ще раз, щоб малювати звичайні лінії.</li><li>Допоміжна лінія не розрізає контур там, де його перетинає. Для тіла обертання вона може лежати й праворуч від осі.</li></ul>
+</section><section class="guide-part"><h2 id="yak-zrobiti-z-tsogo-tilo"><span class="heading-alias" id="making-a-body-from-it"></span>Як зробити з цього тіло</h2>
+<p>Натисніть <strong class="ui">«Завершити ескіз»</strong>. Контур стоїть як тіло на робочій площині. У його параметрах ви змінюєте висоту, колір і все інше, як у будь-якої іншої фігури. Коли ви змінюєте його розмір, layerling за мить будує його з ескізу наново, і ескіз росте разом із ним. Тож воно лишається точним тілом, на якому можна робити фаски й заокруглення, а під час наступного редагування ескіз має той самий розмір, що й тіло. Ескіз, у якому нічого немає, кнопка <strong class="ui">«Завершити ескіз»</strong> просто закриває, як і <strong class="ui">«Скасувати»</strong>. Якщо ви відкрили ескіз тіла й видалили в ньому все, кнопка <strong class="ui">«Завершити ескіз»</strong> прибирає тіло; «Скасувати» повертає його. Якщо контур не замкнений, повідомлення каже про це, а вільні кінці обведено червоними кільцями, доки ви не зміните ескіз.</p>
+<p>Кожен замкнений контур має бути однозначним. Де три або більше ліній сходяться так, що це неясно, скажімо коли два кути прямокутника з’єднано ще одним шляхом в обхід, кнопка <strong class="ui">«Завершити ескіз»</strong> нічого не будує: ці точки обведено червоними кільцями, доки ви не видалите там зайві лінії. Два контури, що мають лише одну спільну точку, – це нормально. Лінії, які не належать жодному замкненому контуру, наприклад кінець, що стирчить, не входять до тіла, і повідомлення показує, скільки їх було. Сторона без довжини, що лишилася після перетягування точки на сусідню, прибирається.</p>
+<p>Якщо робоча площина лежить на боці тіла, ви малюєте так, як дивитеся на цей бік: верх на ескізі є верхом і на готовому тілі. Блідий контур тіла у вигляді ескізу показує, де воно стоїть. Якщо робоча площина проходить крізь тіло, вигляд ескізу натомість показує контур цього перерізу, тож порожнисте тіло має вигляд кільця, і ескіз можна вирівняти за його стінками. Точка, яку ви ставите або перетягуєте близько до кута цих контурів, прив’язується точно до нього; це показує невелике синє кільце. Так ви переносите в ескіз ребра інших тіл, навіть якщо робоча площина не лежить точно на них. Щоб обвести наявну роботу, увімкніть <strong class="ui">«Показати деталі напівпрозоро: усі їхні ребра на площині ескізу»</strong> (кнопка із шарами серед кнопок вигляду ліворуч): тоді на площині ескізу малюються всі ребра тіл, тонко й блідо, ніби ви дивитеся крізь них, хоч би на якій висоті вони лежали. Площина, що стоїть вертикально, наприклад на передній грані, показує так вигляд спереду. Вибір зберігається в браузері. Кнопка із шарами на панелі вигляду має три стани: деталі з усіма їхніми ребрами, лише їхні бліді контури або зовсім без них, коли вони тільки заважають; до деталей, яких не показано, прив’язки немає. Точка, яку ви малюєте або перетягуєте близько до висоти чи бічного положення іншої точки ескізу, вирівнюється за нею, і це показує пунктирна синя лінія; <kbd>Alt</kbd> тримає точку лише на сітці. Клацання всередині рамки вибраного, але не на його лініях, скасовує вибір, тож не треба віддаляти вигляд, щоб знайти порожнє місце.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/sketch-result.webp" alt="Контур став тілом. Кут заокруглено." width="1280" height="800" loading="lazy"><figcaption>Контур став тілом. Кут заокруглено.</figcaption></figure>
+<p>Кнопкою <strong class="ui">«Редагувати ескіз»</strong> ви будь-коли можете повернутися до ескізу й змінити його. Те саме робить подвійне клацання тіла, як у Tinkercad (заблоковане тіло не відкривається); опція <strong class="ui">«Подвійне клацання відкриває ескіз»</strong> у налаштуваннях це вимикає. Якщо завершити ескіз, нічого не змінивши, тіло залишається таким, як є. Інакше воно будується наново, з новими ребрами. Його заокруглення й фаски знову кладуться на ребра, що лежать там, де лежали попередні, якщо нове тіло має стільки ж ребер, як старе: точку переміщено, сторону подовжено. Якщо кутом більше або менше, вони пропускаються, і повідомлення показує, скільки; видовбування, зміщення й видалені грані зникають завжди, а разом із ними й заокруглення та фаски такого тіла. «Скасувати» повертає все. Тіло, яке ви повернули або перемістили в 3D-редакторі, відкривається там, де стоїть на пластині, повернуте так, як ви його там бачите, і на сітці пластини; лише нахилене або віддзеркалене тіло відкривається у власній рамці.</p>
+<p>Ескіз із кількома контурами дає одне тіло, і контури, що перекриваються, у ньому об’єднуються. Щоб мати кожен контур окремо, виберіть тіло й натисніть <strong class="ui">«Відокремити деталі»</strong>: кожен зовнішній контур стає окремим тілом разом з отворами, що в ньому лежать, і зберігає висоту, колір і місце тіла. Кожна деталь має власний ескіз для редагування, з допоміжними лініями, тож деталі можна по одній піднімати чи опускати, а потім об’єднувати або вирізати. Обробка ребер цьому заважає: тоді тіло розбирається як меш.</p>
+<p><strong>Інший вид тіла з того самого ескізу:</strong> позначка вгорі ескізу показує, чим він стане: <strong class="ui">«Видавити ескіз»</strong>, <strong class="ui">«Тіло обертання з ескізу»</strong> або <strong class="ui">«Протягнути ескіз»</strong>. Натисніть її й виберіть інший варіант, також під час редагування наявного тіла: імпортований SVG, який спочатку видавлено, стає вазою або круглою ручкою, коли ви перемикаєте його на <strong class="ui">«Тіло обертання з ескізу»</strong>. Контур, що заходить за вісь, зсувається ліворуч, доки його правий край не ляже на вісь, тож половина поперечного перерізу з SVG обертається навколо своєї прямої сторони; <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Z</kbd></span> скасовує цей зсув. Коли ви завершуєте, нове тіло займає місце старого, з його назвою й кольором, а його низ лишається на тій самій висоті. Обробка ребер зникає.</p>
+<section class="guide-part"><h3 id="tilo-obertannya"><span class="heading-alias" id="revolving"></span>Тіло обертання</h3>
+<p>Для тіла обертання ви малюєте половину поперечного перерізу <strong>ліворуч від осі</strong>, показаної на ескізі. Поруч видно 3D-перегляд тіла обертання. Він одразу показує, який вигляд матиме тіло. Його можна обертати, зсувати й масштабувати мишею; маленька кнопка в його правому верхньому куті або подвійне клацання повертає перший вигляд. Контур має бути замкненим, або ви будуєте незамкнену лінію як штрих, див. нижче. Наприкінці натисніть <strong class="ui">«Завершити тіло обертання»</strong>. Інші тіла проєкту показано спереду, у тому самому вигляді, що й профіль, а вісь стоїть посередині: малюйте профіль поруч із ними або над ними. Тіло стоїть там, де ви його намалювали, а горизонтальна лінія через середину ескізу – це підлога: профіль, намальований над нею, дає тіло, що стоїть вище, а його найнижча точка є низом тіла. Для більшого радіуса відсуньте профіль далі від осі, за потреби й за край пластини: пластина росте разом з ескізом, її сітка підлаштовується, коли ви відпускаєте кнопку, а кнопка «мінус» віддаляє вигляд, доки все не вміститься.</p>
+<p>Тіло обертання – це точне тіло, як і видавлене: на ньому можна робити фаски й заокруглення, і його можна видовбати, для чашки чи вази. Тіло обертання, створене старішою версією layerling, є мешем; відкрийте <strong class="ui">«Редагувати ескіз»</strong> і завершіть його ще раз, щоб зробити точним. Профіль, що заходить за вісь, не можна побудувати точно, і він, як і раніше, стає мешем. Якщо ви масштабуєте тіло обертання в 3D-редакторі, рівномірно по колу або за висотою, його ескіз набуває нового розміру: профіль масштабується впоперек осі й за висотою від низу, тож тіло лишається таким великим, яким ви його зробили, коли ви знову редагуєте ескіз. Масштабування, якого профіль не може повторити, наприклад овальне, втрачається, коли ви змінюєте ескіз і завершуєте його; про це каже повідомлення, коли ви його відкриваєте.</p>
+<p><strong>Гладкіші круглі грані: <strong class="ui">«Гладкість»</strong>.</strong> Точне тіло обертання для показу, експорту й друку розбивається на маленькі плоскі площинки, і на великому горщику їх може бути видно на надрукованій деталі. Виберіть тіло й установіть у полі <strong class="ui">«Гладкість»</strong> на панелі властивостей значення <strong class="ui">«Висока»</strong> або <strong class="ui">«Дуже висока»</strong>: круглі грані розбиваються дрібніше ціною більшої кількості трикутників і повільнішого проєкту. Гвинтова лінія або тіло обертання у вигляді меша мають для цього натомість поле <strong class="ui">«Сторони»</strong>.</p>
+<p><strong>Одна суцільна нитка: <strong class="ui">«Крок»</strong>.</strong> Тіло обертання перетворює свій контур на замкнені кільця. Виберіть його й задайте на панелі властивостей у полі <strong class="ui">«Крок»</strong> значення понад 0, тобто висоту, на яку контур піднімається за оберт, і він натомість навиватиметься гвинтовою лінією: однією суцільною ниткою, як філамент на котушці або спіраль. Поле <strong class="ui">«Кут охоплення»</strong> стає тоді полем <strong class="ui">«Витки»</strong>, до 200; від’ємне число навиває ліворуч. Витки, розташовані щільніше, ніж висота контуру, зливаються в одне тіло, тож підходить і суцільне осердя з дрібним кроком. Гвинтова лінія будується як меш, тому заокруглення, фаска й видовбування на ній не працюють; за великої кількості витків тримайте значення <strong class="ui">«Сторони»</strong> малим. Крок 0 знову дає кільця.</p>
+</section></section><section class="guide-part"><h2 id="protyaguvannya-vzdovzh-shlyakhu"><span class="heading-alias" id="sweeping-along-a-path"></span>Протягування вздовж шляху</h2>
+<p>Інструмент <strong class="ui">«Протягнути ескіз»</strong> протягує контур уздовж шляху: кабельний канал, що завертає за ріг, труба для проводки, захист навколо паса, кільце навколо шестикутника. Він стоїть поруч з інструментами <strong class="ui">«Видавити ескіз»</strong> і <strong class="ui">«Тіло обертання з ескізу»</strong> у групі <strong class="ui">«Створення»</strong>.</p>
+<p>На одному аркуші ви малюєте дві речі:</p>
+<ul><li><strong>Поперечний переріз</strong> як замкнений контур, як завжди. Малюйте його так, як бачили б, дивлячись уздовж шляху від його початку: впоперек шляху – це ліворуч і праворуч на ескізі, верх є верхом і на готовому тілі. Порожнистий переріз, канал чи труба, – це контур з іншим контуром усередині. Зазвичай переріз центровано на шляху. Меню поруч із позначкою режиму вгорі дає змогу натомість поставити на шлях його лівий або правий край (<strong class="ui">«На шляху: лівий край»</strong>, <strong class="ui">«На шляху: правий край»</strong>, якщо дивитися вздовж шляху), тож рейка може стояти з одного боку лінії або йти за краєм деталі. Тіло стоїть на площині ескізу найнижчою точкою перерізу.</li></ul>
+<ul><li><strong>Шлях</strong> як <strong class="ui">«Допоміжна лінія»</strong>: увімкніть її й малюйте лінії чи криві, один ланцюжок, незамкнений або замкнений (замкнений ланцюжок дає кільце). Шлях лежить пласко в площині ескізу.</li></ul>
+<p>Намалюйте переріз біля того кінця шляху, де він має починатися; шлях починається з кінця, ближчого до нього. Потім натисніть <strong class="ui">«Завершити протягування»</strong>. Кут між прямими відрізками стає скісним стиком, крива лишається плавною, а переріз увесь час стоїть вертикально. Тіло точне, як і видавлене: на ньому працюють заокруглення, фаска й експорт STEP. Якщо бракує замкненого контуру чи шляху або є кілька окремих шляхів, layerling про це повідомляє. Кнопкою <strong class="ui">«Редагувати ескіз»</strong> можна повернутися до ескізу й змінити переріз або шлях. Шлях можна також імпортувати прямо із SVG кнопкою <strong class="ui">«Імпортувати SVG як допоміжні лінії»</strong> (незамкнені лінії дозволено), а поперечний переріз – кнопкою <strong class="ui">«Імпортувати SVG»</strong>, обидва в розмірі, указаному у файлах.</p>
+<p><strong>Переріз, що змінює розмір: <strong class="ui">«Розмір на кінці»</strong>.</strong> Поле вгорі, поруч із меню для краю на шляху, задає, якого розміру переріз на кінці шляху, у відсотках від початкового. 30 тоншає до кінця, для рогу, гачка чи гілки; 150 розширюється, для лійки або сопла; 100 зберігає розмір. Переріз змінюється рівномірно вздовж шляху й навколо своєї середини, тож кругла труба лишається центрованою на шляху; якщо на шляху лежить його лівий чи правий край, там лишається цей край. Стінка порожнистого перерізу змінюється в тій самій пропорції. Шлях має бути незамкненим і складатися або лише з прямих ліній, кути яких стають скісними стиками, або з ліній і кривих, що сходяться без гострого кута. Уздовж дуги розмір змінюється точно за довжиною; уздовж будь-якої іншої кривої він може проміж кінцями трохи випереджати або відставати, а на кінці знову правильний.</p>
+</section><section class="guide-part"><h2 id="pobudova-shtrikhom"><span class="heading-alias" id="building-as-a-stroke"></span>Побудова штрихом</h2>
+<p>Зазвичай тілом стає площа всередині замкненого контуру. Кнопкою <strong class="ui">«Штрих»</strong> у групі <strong class="ui">«Завершення»</strong> ви натомість будуєте саму лінію, з шириною, яку задаєте. Установіть прапорець <strong class="ui">«Будувати як штрих»</strong> у вікні штриха; ескіз одразу показує, що вийде. Кнопка вмикає штрих, щойно відкриває вікно, тож прапорець уже встановлено; зніміть його, щоб знову будувати площу.</p>
+<ul><li><strong>Замкнений контур</strong> стає рамкою. Поле <strong class="ui">«Положення»</strong> визначає, де лежить стінка: <strong class="ui">«По центру»</strong> – на намальованій лінії, <strong class="ui">«Усередині»</strong> – всередині від неї, <strong class="ui">«Ззовні»</strong> – зовні. Зовнішнє положення зручне для допуску: намалюйте контур отвору, наприклад ластівчиного хвоста, і дайте йому штрих 0,2 mm зовні, щоб отримати зазор, потрібний для друку.</li><li><strong>Незамкнена лінія</strong> стає смугою, центрованою на лінії. Поле <strong class="ui">«Кінці»</strong> задає вигляд її кінців: <strong class="ui">«Плоскі»</strong>, <strong class="ui">«Квадратні»</strong> (довші на половину ширини) або <strong class="ui">«Заокруглені»</strong>.</li><li>Поле <strong class="ui">«Кути»</strong> стосується обох: <strong class="ui">«Гострі»</strong>, <strong class="ui">«Заокруглені»</strong> або <strong class="ui">«Скошені»</strong>.</li></ul>
+<p>Ескіз зберігає намальовану лінію. Відкрийте його знову, і ви й далі змінюватимете лінію та штрих; зніміть прапорець, і знову будуватиметься площа. Криві для цього розбиваються на короткі прямі відрізки.</p>
+<p>Для тіла обертання штрих – це тонка стінка: намалюйте стінку вази чи чашки як <strong>одну незамкнену лінію</strong> ліворуч від осі, увімкніть <strong class="ui">«Штрих»</strong> і задайте ширину, і навколо осі обертатиметься ця смуга. Те, що заходить за вісь, біля неї обрізається.</p>
+</section><section class="guide-part"><h2 id="zapovnennya-y-siluet"><span class="heading-alias" id="fill-and-silhouette"></span>Заповнення й силует</h2>
+<p>Штрих можна задати, і не відкриваючи ескіз: у властивостях тіла з ескізу виберіть <strong class="ui">«Площа»</strong>, <strong class="ui">«Штрих зовні»</strong>, <strong class="ui">«Штрих усередині»</strong> або <strong class="ui">«Штрих по центру»</strong> у полі <strong class="ui">«Заповнення»</strong>, разом із полями <strong class="ui">«Ширина лінії»</strong> і <strong class="ui">«Кути»</strong>. Тіло одразу будується наново там, де стоїть. Це відповідає режимам заповнення імпорту SVG у Tinkercad: типовий, зовнішня лінія та внутрішня лінія. Варіант <strong class="ui">«Ширше»</strong> лишає площу заповненою й збільшує її з усіх боків на ширину лінії, з гострими, заокругленими чи скошеними кутами: базовий шар під логотипом для багатоколірного друку, який сам лише зовнішній штрих дав би тільки як кільце. Варіант <strong class="ui">«Вужче»</strong> робить протилежне: площа лишається заповненою, а її край з усіх боків відступає всередину на ширину лінії, разом з отворами (вони збільшуються). Застосуйте обидва до копій одного ескізу, щоб отримати посадку: отвір у намальованому розмірі, а для деталі, що крізь нього проходить, – <strong class="ui">«Вужче»</strong> на 0,5 mm, або стінка всередині фігури, вирізаної з того самого контуру. Ширина, більша, ніж дозволяє контур, нічого не лишає. У вікні штриха ескізу ті самі два варіанти стоять у полі <strong class="ui">«Положення»</strong>. Для лінії зовні, усередині або по центру поле <strong class="ui">«Різальний край»</strong> робить стінку гострою вгорі: її верх звужується до цієї ширини фаскою 45° з обох боків, як у формочки для печива. 0 лишає верх плоским; цей край зберігається, коли ви змінюєте ширину лінії.</p>
+<p>Перемикач <strong class="ui">«Силует (без отворів)»</strong> пропускає кожен контур, що лежить усередині іншого: отвори й усе, що в них. Лишається тільки зовнішній контур. Разом із варіантом <strong class="ui">«Штрих зовні»</strong> виходить формочка для печива: імпортуйте SVG двічі, один раз із силуетом як площею для основи, а другий – із силуетом і штрихом зовні від 1 до 2 mm як стінку. Перемикач є також у вікні <strong class="ui">«Штрих»</strong> у режимі ескізу.</p>
+<p>Заокруглення й фаски на ребрах зникають, коли тіло будується наново. <strong class="ui">«Конусність»</strong> і <strong class="ui">«Скручування й нахил»</strong> зберігаються; конусність збільшується або зменшується разом із контуром.</p>
+</section><section class="guide-part"><h2 id="pokhili-stinki-dlya-shtampiv"><span class="heading-alias" id="slanted-walls-for-stamps"></span>Похилі стінки для штампів</h2>
+<p>Видавлений ескіз має вертикальні стінки. Штамп, матриця для тиснення чи пробійник потребують похилих, зовні й усередині, з однаковою товщиною стінки по всій висоті. Layerling не має кута ухилу для видавлювання, але для простих контурів до мети веде <strong class="ui">«Конусність»</strong>. Один зі способів, що працює:</p>
+<ol><li>Намалюйте контур із потрібним отвором і зробіть із нього тіло. Продублюйте тіло (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>D</kbd></span>).</li><li>На першому тілі ввімкніть <strong class="ui">«Силует (без отворів)»</strong>, щоб отвір заповнився, і карткою <strong class="ui">«Конусність»</strong> зробіть його низ ширшим за верх.</li><li>На копії знову відкрийте ескіз і видаліть зовнішній контур, щоб лишився тільки контур отвору. Завершіть ескіз, перемкніть тіло на <strong class="ui">«Отвір»</strong> і карткою <strong class="ui">«Конусність»</strong> зробіть його низ вужчим за верх.</li><li>Перемістіть отвір у перше тіло, туди, де був отвір, і згрупуйте обидва.</li></ol>
+<p>Тепер стінки похилі зовні й усередині. Конусність масштабує весь контур, тож це точно для простих форм, де розміри можна дібрати так, щоб стінки йшли паралельно, і лише приблизно для дрібних деталей, як-от написів.</p>
+</section><section class="guide-part"><h2 id="zobrazhennya-yak-shablon"><span class="heading-alias" id="a-picture-as-template"></span>Зображення як шаблон</h2>
+<p>Кнопкою <strong class="ui">«Додати зображення»</strong> ви кладете під ескіз фото або малюнок і обводите його, будь-коли, також перед першою лінією. Можна задати його розмір, непрозорість і положення. Щойно зображення лежить правильно, заблокуйте його клавішами <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>L</kbd></span>, щоб випадково не зсунути під час малювання. Заблоковане зображення не заважає: клацання проходять крізь нього, тож можна вибирати лінії й точки поверх нього та розтягувати над ними рамку. Замок у його куті розблоковує його одним натисканням; <kbd>Alt</kbd>+клацання вибирає його, не розблоковуючи. Якщо його параметри біля правого краю закривають зображення, відтягніть їх за рядок заголовка; подвійне клацання по ньому знову їх закріплює.</p>
+<p>Поля <strong class="ui">«Яскравість»</strong> і <strong class="ui">«Контраст»</strong> полегшують обведення від руки вицвілого або темного фото. Вони змінюють лише те, як зображення показано, а не саме зображення чи те, що читає <strong class="ui">«Обвести»</strong>.</p>
+<p>У розділі <strong class="ui">«Вирівняти»</strong> ви вирівнюєте фото, зняте не рівно:</p>
+<ul><li><strong><strong class="ui">«Поворот»</strong>:</strong> поверніть зображення навколо його центра вигнутими стрілками за його кутами або числом у градусах. З <kbd>Shift</kbd> стрілки прив’язуються до кроків по 15°. Усередині кільця, що з’являється під час повороту, вони прив’язуються до 22,5°, поза ним – до цілих градусів.</li><li><strong><strong class="ui">«До X = 0»</strong></strong> і <strong><strong class="ui">«До Y = 0»</strong>:</strong> ставлять центр зображення на X = 0 або Y = 0. Для тіла обертання X = 0 є віссю, тож зображення тоді лежить симетрично відносно неї.</li><li><strong><strong class="ui">«Калібрувати»</strong>:</strong> ця кнопка стоїть угорі, одразу під попереднім переглядом. Клацніть на зображенні дві точки, відстань між якими ви знаєте, кінці лінійки чи відомий діаметр, і введіть справжню відстань. Зображення рівномірно масштабується так, щоб ця відстань була правильною; перша точка лишається там, де була.</li><li><strong><strong class="ui">«Обрізати»</strong>:</strong> маркери на рамці тепер обрізають зображення, а не масштабують його; відрізане зберігається й повертається кнопкою <strong class="ui">«Показати все зображення»</strong> або коли маркер знову відтягують назовні.</li></ul>
+<p>Усі чотири змінюють лише шаблон, а не ескіз.</p>
+<p>Кнопка <strong><strong class="ui">«Обвести»</strong></strong> у параметрах зображення ставить точки за вас: вона обводить контур фігури на зображенні – силуету, логотипа, слова – і показує його червоним поверх зображення, квадратні точки для кутів, круглі для плавних точок. <strong class="ui">«Темна фігура»</strong> або <strong class="ui">«Світла фігура»</strong> визначає, яка частина зображення є фігурою, <strong class="ui">«Поріг»</strong> – де темне переходить у світле, <strong class="ui">«Точки»</strong> – скільки точок отримують контури разом (менше дає плавніші криві, більше точніше йде за зображенням), <strong class="ui">«Кут від»</strong> – з якого повороту точка є кутом, <strong class="ui">«Пропускати цятки до»</strong> – наскільки малі цятки пропускаються, а <strong class="ui">«Зберігати отвори»</strong> зберігає середину літери A чи O. Кнопка <strong class="ui">«Застосувати»</strong> кладе контури в ескіз точно туди, де лежить зображення, з його розміром, поворотом і обрізанням, і вибирає їх: це звичайні точки, які можна переміщувати, вигинати чи прибирати, а <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Z</kbd></span> скасовує їх за один крок. Найкраще це працює з чітким контрастом; фото зі строкатим тлом спершу виріжте. Те, що відпадає, – навколо контурів, в отворах, відрізане – попередній перегляд закриває кольором пластини, тож від зображення видно лише те, що лишається. Контури, що лежать так близько, що грубі криві перетнулися б, самі отримують більше точок; картка про це повідомляє. Для облямівки зовні або всередині контуру дайте тілу з ескізу штрих зовні або всередині його ліній чи змістіть готове тіло.</p>
+<p>Для фото – скажімо, іграшки на білому столі – виберіть <strong><strong class="ui">«Об’єкт»</strong></strong> у полі <strong class="ui">«Фігура»</strong>: тлом є колір біля краю зображення, а все, що від нього відрізняється, стає одним контуром, хоч би яких кольорів воно було; <strong class="ui">«Поріг»</strong> задає тоді, наскільки виразно воно має відрізнятися. Різнобарвне зображення на рівному тлі починає саме так. Кнопка <strong class="ui">«Вибрати ділянки»</strong> обводить більше: клацніть ділянку на зображенні, скажімо вікно, і буде обведено пляму схожого кольору навколо цього місця (<strong class="ui">«Допуск кольору»</strong> задає, наскільки схожого). Отвори й клацнуті ділянки перелічено в розділі <strong class="ui">«Отвори й ділянки»</strong>; наведення на рядок показує його в попередньому перегляді, ✕ прибирає його, а якщо вимкнути <strong class="ui">«Вирізати»</strong>, його буде намальовано допоміжною лінією, а не отвором. Ділянка, що сягає краю зображення, є тлом і не береться. Те, чого не може розрізнити жоден поріг і жоден колір, – тінь, таку саму темну, як колеса над нею, – прибирає <strong class="ui">«Відрізати зайве»</strong>: клацніть кути навколо неї (клацання першого кута, подвійне клацання або <kbd>Enter</kbd> замикає її), і контур піде вздовж розрізу; у списку це «Відрізане 1».</p>
+<p>Дерево біля будинку, фігура на строкатому тлі – де жоден колір не відрізняє фігуру від решти, її вловлює <strong><strong class="ui">«Магнітне ласо»</strong></strong>: клацайте приблизно вздовж її краю, і між двома клацаннями лінія сама йде за краєм, також на його вигинах; поки ви рухаєте вказівник, попередній перегляд уже показує, де вона пройде. Клацання першої точки, подвійне клацання або <kbd>Enter</kbd> замикає ласо, <kbd>Esc</kbd> відкидає його. У списку це «Ласо 1» з вибором <strong class="ui">«Додати»</strong> (ділянка приєднується до фігури) або <strong class="ui">«Відрізати зайве»</strong> (її прибрано); кожне відрізане має такий самий вибір. У полі <strong class="ui">«Фігура»</strong> варіант <strong><strong class="ui">«Лише ласо»</strong></strong> робить фігуру лише з того, що ви так вловили, – і більше нічого із зображення.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/trace-house.webp" alt="Намальований будинок, обведений як об’єкт, з порогом, зниженим для його світлої стіни: магнітне ласо відрізало дерево, а вісім шибок вибрано як отвори." width="1280" height="800" loading="lazy"><figcaption>Намальований будинок, обведений як об’єкт, з порогом, зниженим для його світлої стіни: магнітне ласо відрізало дерево, а вісім шибок вибрано як отвори.</figcaption></figure>
+<figure><img src="/api/desktop/layerling/ui/guide/img/trace-house-body.webp" alt="Будинок як тіло: без дерева, вікна прорізано наскрізь." width="1280" height="800" loading="lazy"><figcaption>Будинок як тіло: без дерева, вікна прорізано наскрізь.</figcaption></figure>
+</section><section class="guide-part"><h2 id="klavishi-v-rezhimi-eskizu"><span class="heading-alias" id="keys-in-sketch-mode"></span>Клавіші в режимі ескізу</h2>
+<div class="table-scroll"><table><thead><tr><th>Клавіша</th><th>Дія</th></tr></thead><tbody><tr><td><kbd>Esc</kbd></td><td>відкласти інструмент нотаток; інакше відкласти інструмент (назад до <strong class="ui">«Вибрати»</strong>), потім скасувати вибір</td></tr><tr><td><kbd>Delete</kbd></td><td>видалити вибраний елемент</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>C</kbd></span></td><td>копіювати вибране</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>X</kbd></span></td><td>вирізати вибране</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>V</kbd></span></td><td>вставити</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>D</kbd></span></td><td>дублювати вибране</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Z</kbd></span></td><td>скасувати</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>A</kbd></span></td><td>вибрати всі точки й лінії</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>I</kbd></span></td><td><strong class="ui">«Додати зображення»</strong></td></tr><tr><td><kbd>Shift</kbd></td><td>під час малювання: прив’язати лінію до кроків по 15°; під час перетягування: рухатися лише вздовж однієї осі</td></tr><tr><td><kbd>X</kbd>, <kbd>Y</kbd></td><td>під час малювання або перетягування: тримати лінію чи рух на цій осі; та сама клавіша ще раз відпускає</td></tr><tr><td>коліщатко миші</td><td>під час малювання: масштаб вигляду, з утриманою <kbd>Z</kbd> – трохи довше або коротше; під час перетягування: трохи довше або коротше, з утриманою <kbd>Z</kbd> – масштаб вигляду</td></tr><tr><td><kbd>Alt</kbd></td><td>під час встановлення або перетягування точки: лише за сіткою, без прив’язки до кутів і середин; з інструментом <strong class="ui">«Вибрати»</strong>: клацнути точку, щоб перемкнути між кутом і плавною, перетягнути маркер, щоб роз’єднати маркери, перетягнути лінію, щоб вигнути її в криву, перетягнути вибране з кількох частин, щоб перетягнути копію</td></tr><tr><td>цифра, <kbd>&lt;</kbd>, <kbd>Tab</kbd>, <kbd>Enter</kbd></td><td>під час малювання: ввести й задати довжину та кут наступної лінії</td></tr><tr><td>від <kbd>1</kbd> до <kbd>5</kbd></td><td>коли нічого не малюється: вибрати <strong class="ui">«Лінія»</strong>, <strong class="ui">«Дуга»</strong>, <strong class="ui">«Крива Безьє»</strong>, <strong class="ui">«Плавна крива»</strong> або <strong class="ui">«Від руки»</strong>; з інструментом <strong class="ui">«Вибрати»</strong> і вибраним <kbd>1</kbd>–<kbd>3</kbd> роблять пряму/кут, криву або плавну</td></tr><tr><td><kbd>6</kbd>, <kbd>7</kbd>, <kbd>8</kbd></td><td>коли нічого не малюється: увімкнути чи вимкнути <strong class="ui">«Допоміжна лінія»</strong>, <strong class="ui">«Лінія від середини»</strong> і <strong class="ui">«Роздільні маркери Безьє»</strong>; <kbd>8</kbd> роз’єднує маркери вибраних плавних точок</td></tr><tr><td><kbd>R</kbd></td><td>повернути замкнений ескіз на 45°</td></tr><tr><td><span dir="ltr"><kbd>Ctrl</kbd>+<kbd>L</kbd></span></td><td>заблокувати або розблокувати вибраний контур чи зображення-шаблон</td></tr><tr><td><kbd>N</kbd></td><td>поставити нотатку: наступне клацання ставить її на ескіз</td></tr><tr><td><span dir="ltr"><kbd>Shift</kbd>+<kbd>N</kbd></span></td><td>показати або сховати нотатки</td></tr></tbody></table></div>
+<aside class="tip"><p><strong>Порада:</strong> малюйте якнайменше точок. Контур із кількома вдало поставленими точками дає гладкіше тіло, ніж плутанина з багатьох.</p></aside></section>
+<div class="pager"><a href="/api/desktop/layerling/ui/posibnyk/edges-and-hollowing.html"><small>Попередній розділ</small>Обробка ребер і видовбування тіл</a><a class="next" href="/api/desktop/layerling/ui/posibnyk/text.html"><small>Наступний розділ</small>Текст і вигнуті написи</a></div>
+      </main>
+    </div>
+    <footer class="note">Цей посібник росте разом із програмою. Якщо чогось бракує або щось не так, напишіть нам в <a href="https://github.com/henmedia/layerling/discussions" rel="noopener">обговореннях</a>.</footer>
+    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=uk" rel="noopener">Підтримати layerling</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">Обговорення</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">Більше на GitHub</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">v1.214.0</a></div><p class="trademark">Tinkercad є торговельною маркою Autodesk, Inc. layerling – незалежний проєкт, який не пов’язаний з Autodesk, не схвалений і не спонсорований цією компанією.</p></footer>
+    <script>(function(){var b=document.getElementById("open-editor");if(!b||typeof BroadcastChannel==="undefined")return;var elsewhere=false,c=new BroadcastChannel("layerling-tabs"),id="guide-"+Math.random().toString(36).slice(2);c.onmessage=function(e){var m=e.data;if(m&&m.kind==="here"&&m.tabId!==id&&!elsewhere){elsewhere=true;b.textContent="Повернутися до редактора";}};c.postMessage({kind:"ask",tabId:id});b.addEventListener("click",function(e){if(!elsewhere)return;e.preventDefault();window.close();setTimeout(function(){elsewhere=false;b.textContent="Відкрити редактор";var n=document.getElementById("editor-elsewhere");if(n)n.hidden=false;},400);});})();</script>
+    <script>
+function guideFold(text        )         {
+  var out = "", start = 0;
+  for (var i = 0; i < text.length; i++) {
+    if (text.charCodeAt(i) < 128) continue;
+    if (i > start) out += text.slice(start, i).toLowerCase();
+    var letter = text.charAt(i).toLowerCase().normalize("NFD").charAt(0);
+    // "ł" has no decomposition, so it is mapped by hand (Polish): one letter in, one letter out.
+    // So has the Ukrainian "ґ", often typed "г"; the apostrophes of a text and of a phone are the straight one of a keyboard.
+    out += letter === "ł" ? "l" : letter === "ґ" ? "г" : letter === "’" || letter === "‘" || letter === "ʼ" ? "'" : letter;
+    start = i + 1;
+  }
+  return start === 0 ? text.toLowerCase() : (start < text.length ? out + text.slice(start).toLowerCase() : out);
+}
+function guideForms(word        , umlauts         )           {
+  var forms = [word];
+  if (umlauts) { var plain = word.split("ae").join("a").split("oe").join("o").split("ue").join("u"); if (plain !== word) forms.push(plain); }
+  if (word.indexOf("ss") >= 0) forms.push(word.split("ss").join(String.fromCharCode(223)));
+  if (word.indexOf(String.fromCharCode(223)) >= 0) forms.push(word.split(String.fromCharCode(223)).join("ss"));
+  // The English guide is written in British English, and "select by color" has to find "colour" (Discussion #2210).
+  var spellings = ["color", "colour", "gray", "grey", "center", "centre", "centered", "centred", "centering", "centring", "meter", "metre", "neighbor", "neighbour", "license", "licence", "labeled", "labelled", "modeled", "modelled", "modeling", "modelling", "canceled", "cancelled", "beveled", "bevelled", "mold", "mould", "fiber", "fibre", "miter", "mitre"];
+  for (var s = 0; s < spellings.length; s += 2) {
+    if (word.indexOf(spellings[s]) >= 0) forms.push(word.split(spellings[s]).join(spellings[s + 1]));
+    if (word.indexOf(spellings[s + 1]) >= 0) forms.push(word.split(spellings[s + 1]).join(spellings[s]));
+  }
+  return forms;
+}
+function guideWordChar(letter        )          {
+  return letter !== letter.toUpperCase() || (letter >= "0" && letter <= "9");
+}
+function guideFind(text        , forms          , from        )                    {
+  var best                    = null;
+  for (var i = 0; i < forms.length; i++) {
+    // An exact phrase (it begins with a quotation mark) must not start or end inside a word.
+    var exact = forms[i].charAt(0) === String.fromCharCode(34), word = exact ? forms[i].slice(1) : forms[i], k = text.indexOf(word, from);
+    while (exact && k >= 0 && (guideWordChar(text.charAt(k - 1)) || guideWordChar(text.charAt(k + word.length)))) k = text.indexOf(word, k + 1);
+    if (k >= 0 && (!best || k < best.at)) best = { at: k, len: word.length };
+  }
+  return best;
+}
+function guidePrepare(entries                    )                  {
+  return entries.map(function (e) { return { e: e, c: guideFold(e.c), h: guideFold(e.h), t: guideFold(e.t) }; });
+}
+function guideTokens(query        )           {
+  var folded = guideFold(query), marks = String.fromCharCode(34, 171, 187, 8220, 8221, 8222, 12300, 12301, 12302, 12303), straight = String.fromCharCode(34);
+  var tokens           = [], word = "", quoted = false;
+  function isMark(at        ) { return marks.indexOf(folded.charAt(at)) >= 0; }
+  function closes(at        ) { for (var j = at + 1; j < folded.length; j++) if (isMark(j)) return true; return false; }
+  function push() {
+    var w = quoted ? word.split(" ").filter(function (part) { return part.length > 0; }).join(" ") : word;
+    if (w) tokens.push(quoted ? straight + w : w);
+    word = "";
+  }
+  for (var i = 0; i < folded.length; i++) {
+    if (isMark(i)) { var open          = !quoted && closes(i); push(); quoted = open; }
+    else if (folded.charAt(i) === " " && !quoted) push();
+    else word += folded.charAt(i);
+  }
+  push();
+  return tokens;
+}
+function guideSearch(prepared                 , query        , limit         , umlauts          )             {
+  var tokens = guideTokens(query); if (!tokens.length) return [];
+  var forms = tokens.map(function (w) { return guideForms(w, !!umlauts); }), phrase = guideForms(tokens.join(" ").split(String.fromCharCode(34)).join(""), !!umlauts), found             = [];
+  prepared.forEach(function (p) {
+    var score = 0;
+    for (var i = 0; i < tokens.length; i++) {
+      var inH = guideFind(p.h, forms[i], 0), inC = guideFind(p.c, forms[i], 0), at = guideFind(p.t, forms[i], 0);
+      if (!inH && !inC && !at) return;
+      if (inH) score += 10;
+      if (inC) score += 3;
+      if (at) { score += 1; var n = 0, k                    = at; while (k && n < 5) { n++; k = guideFind(p.t, forms[i], k.at + k.len); } score += n * 0.3; }
+    }
+    if (tokens.length > 1 && (guideFind(p.h, phrase, 0) || guideFind(p.t, phrase, 0))) score += 6;
+    found.push({ entry: p.e, score: score, folded: p.t, forms: forms });
+  });
+  found.sort(function (a, b) { return b.score - a.score; });
+  return found.slice(0, limit || 8);
+}
+function guideRanges(text        , query        , umlauts          )               {
+  var tokens = guideTokens(query), longer = tokens.filter(function (w) { return w.length > 1; });
+  if (longer.length) tokens = longer;
+  var all               = [];
+  tokens.forEach(function (w) {
+    var forms = guideForms(w, !!umlauts), f = guideFind(text, forms, 0);
+    while (f) { all.push(f); f = guideFind(text, forms, f.at + f.len); }
+  });
+  all.sort(function (a, b) { return a.at - b.at; });
+  var joined               = [];
+  all.forEach(function (f) {
+    var last = joined[joined.length - 1];
+    if (last && f.at <= last.at + last.len) last.len = Math.max(last.len, f.at + f.len - last.at);
+    else joined.push({ at: f.at, len: f.len });
+  });
+  return joined;
+}
+
+function guideSnippet(hit){
+  var text=hit.entry.t,first=-1;
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,0);if(f&&(first<0||f.at<first))first=f.at;});
+  var from=first>40?first-40:0;
+  if(from>0){var gap=text.indexOf(" ",from);if(gap>=0&&gap<first)from=gap+1;}
+  var end=Math.min(text.length,from+150),marked=[];
+  for(var i=from;i<end;i++)marked.push(false);
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,from);while(f&&f.at<end){for(var j=f.at;j<f.at+f.len&&j<end;j++)marked[j-from]=true;f=guideFind(hit.folded,group,f.at+f.len);}});
+  var parts=[],run="",state=false;
+  if(from>0)parts.push({text:"... ",mark:false});
+  for(var m=0;m<marked.length;m++){if(marked[m]!==state&&run){parts.push({text:run,mark:state});run="";}state=marked[m];run+=text.charAt(from+m);}
+  if(run)parts.push({text:run,mark:state});
+  if(end<text.length)parts.push({text:" ...",mark:false});
+  return parts;
+}
+function guideUnmarkPage(){
+  Array.prototype.forEach.call(document.querySelectorAll("mark.guide-hit"),function(mark){var parent=mark.parentNode;parent.replaceChild(document.createTextNode(mark.textContent),mark);parent.normalize();});
+}
+function guideMarkPage(query,umlauts,anchor){
+  var main=document.querySelector("main");if(!main)return;
+  guideUnmarkPage();
+  var walker=document.createTreeWalker(main,NodeFilter.SHOW_TEXT,null),nodes=[],node,marks=[];
+  while((node=walker.nextNode()))if(node.nodeValue.trim()&&!node.parentNode.closest("script,style"))nodes.push(node);
+  nodes.forEach(function(node){
+    var text=node.nodeValue,ranges=guideRanges(guideFold(text),query,umlauts);if(!ranges.length)return;
+    var piece=document.createDocumentFragment(),pos=0;
+    ranges.forEach(function(r){
+      if(r.at>pos)piece.appendChild(document.createTextNode(text.slice(pos,r.at)));
+      var mark=document.createElement("mark");mark.className="guide-hit";mark.textContent=text.slice(r.at,r.at+r.len);piece.appendChild(mark);marks.push(mark);pos=r.at+r.len;
+    });
+    if(pos<text.length)piece.appendChild(document.createTextNode(text.slice(pos)));
+    node.parentNode.replaceChild(piece,node);
+  });
+  if(!marks.length)return;
+  var target=anchor?document.getElementById(anchor):null,first=marks[0];
+  if(target)for(var i=0;i<marks.length;i++){if(target.compareDocumentPosition(marks[i])&Node.DOCUMENT_POSITION_FOLLOWING){first=marks[i];break;}}
+  first.scrollIntoView({block:"center"});
+}
+(function(){
+  var form=document.getElementById("guide-search");if(!form||!window.fetch)return;
+  var input=form.querySelector("input"),box=document.getElementById("guide-results"),prepared=null,loading=null;
+  var umlauts=form.getAttribute("data-umlauts")==="true";
+  function remember(link){
+    try{sessionStorage.setItem("layerling.guideHit",JSON.stringify({q:input.value,p:link.pathname}));}catch(e){}
+    if(link.pathname===location.pathname)setTimeout(markRemembered,0);
+  }
+  function markRemembered(){
+    var hit=null;try{hit=JSON.parse(sessionStorage.getItem("layerling.guideHit")||"null");sessionStorage.removeItem("layerling.guideHit");}catch(e){}
+    if(!hit||hit.p!==location.pathname||!guideTokens(hit.q||"").length)return;
+    var anchor="";try{anchor=decodeURIComponent(location.hash.slice(1));}catch(e){}
+    guideMarkPage(hit.q,umlauts,anchor);
+  }
+  if(document.readyState==="complete")markRemembered();else window.addEventListener("load",markRemembered);
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")guideUnmarkPage();});
+  document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("mark.guide-hit"))guideUnmarkPage();});
+  function load(){if(!loading){loading=fetch(form.getAttribute("data-index")).then(function(r){return r.json();}).then(function(list){prepared=guidePrepare(list);}).catch(function(){loading=null;});}return loading;}
+  function close(){box.hidden=true;input.setAttribute("aria-expanded","false");}
+  function render(){
+    if(!guideTokens(input.value).length){close();return;}
+    if(!prepared){load().then(function(){if(prepared)render();});return;}
+    var hits=guideSearch(prepared,input.value,8,umlauts);
+    box.textContent="";
+    if(!hits.length){var none=document.createElement("p");none.textContent=form.getAttribute("data-nothing");box.appendChild(none);}
+    hits.forEach(function(hit){
+      var link=document.createElement("a"),title=document.createElement("b"),line=document.createElement("span");
+      link.href=hit.entry.u;link.addEventListener("click",function(){remember(link);});
+      title.textContent=hit.entry.h?hit.entry.c+" > "+hit.entry.h:hit.entry.c;
+      guideSnippet(hit).forEach(function(part){if(part.mark){var mark=document.createElement("mark");mark.textContent=part.text;line.appendChild(mark);}else line.appendChild(document.createTextNode(part.text));});
+      link.appendChild(title);link.appendChild(line);box.appendChild(link);
+    });
+    box.hidden=false;input.setAttribute("aria-expanded","true");
+  }
+  input.addEventListener("input",render);
+  input.addEventListener("focus",function(){load();if(input.value)render();});
+  input.addEventListener("keydown",function(e){
+    if(e.key==="ArrowDown"){var first=box.querySelector("a");if(first){e.preventDefault();first.focus();}}
+    else if(e.key==="Escape"){input.value="";close();}
+  });
+  form.addEventListener("submit",function(e){e.preventDefault();var first=box.querySelector("a");if(first){remember(first);window.location.href=first.href;}});
+  box.addEventListener("keydown",function(e){
+    var current=document.activeElement;
+    if(e.key==="ArrowDown"&&current.nextElementSibling){e.preventDefault();current.nextElementSibling.focus();}
+    else if(e.key==="ArrowUp"){e.preventDefault();if(current.previousElementSibling)current.previousElementSibling.focus();else input.focus();}
+    else if(e.key==="Escape"){input.focus();close();}
+  });
+  box.addEventListener("click",close);
+  document.addEventListener("click",function(e){if(!form.contains(e.target))close();});
+})();
+</script>
+  </body>
+</html>

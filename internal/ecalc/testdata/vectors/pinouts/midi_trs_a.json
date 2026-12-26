@@ -1,0 +1,45 @@
+{
+  "pinout": "midi_trs_a",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "data": 2,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "T",
+          "name": "Tip",
+          "type": "data",
+          "ref": "MIDI Association, TRS to MIDI 5-pin DIN cables, Type A"
+        },
+        {
+          "number": "R",
+          "name": "Ring",
+          "type": "data",
+          "ref": "MIDI Association, TRS to MIDI 5-pin DIN cables, Type A"
+        },
+        {
+          "number": "S",
+          "name": "Sleeve",
+          "type": "ground",
+          "ref": "MIDI Association, TRS to MIDI 5-pin DIN cables, Type A"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "MIDI adapter",
+          "ref": "MIDI Association, TRS to MIDI 5-pin DIN cables, Type A"
+        },
+        {
+          "param": "interface",
+          "text": "TRS ↔ DIN-5",
+          "ref": "MIDI Association, TRS to MIDI 5-pin DIN cables, Type A"
+        }
+      ]
+    }
+  ]
+}

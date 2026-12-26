@@ -142,15 +142,21 @@ func TestStudioReferenceAndMetaAnimationControls(t *testing.T) {
 			t.Fatal(res.Errors)
 		}
 	}
-	start := strings.Index(animationReference, "```json\n") + len("```json\n")
-	end := strings.Index(animationReference[start:], "\n```") + start
-	var example map[string]any
-	if err := json.Unmarshal([]byte(animationReference[start:end]), &example); err != nil {
-		t.Fatal(err)
-	}
 	s.SetPhase(PhaseFill, "s1")
-	if got := codeCall(t, s, "put_scene", "s1", example, ""); got["status"] != "ok" {
-		t.Fatal("the embedded storyboard example is invalid", got)
+	// Validate both complete scenes through the same authoring tool as the agent.
+	examples := strings.Split(animationReference, "```json\n")
+	if len(examples) < 3 {
+		t.Fatal("missing storyboard examples")
+	}
+	for _, block := range examples[1:3] {
+		scene, _, _ := strings.Cut(block, "\n```")
+		var example map[string]any
+		if err := json.Unmarshal([]byte(scene), &example); err != nil {
+			t.Fatal(err)
+		}
+		if got := codeCall(t, s, "put_scene", "s1", example, ""); got["status"] != "ok" {
+			t.Fatal("the embedded storyboard example is invalid", got)
+		}
 	}
 }
 

@@ -18,8 +18,8 @@ import (
 	"time"
 )
 
-const commit = "df570bf4b7546c7b55c05657d77cedf1df12aab0"
-const version = "0.49.0-aurago1"
+const commit = "ead56138691ecddb983dafc61be5044e8c7c2ede"
+const version = "0.52.0-aurago1"
 
 type artifact struct {
 	OS            string `json:"os"`
@@ -65,7 +65,7 @@ func build() {
 	fatal(e)
 	if _, e = os.Stat(filepath.Join(src, ".git")); os.IsNotExist(e) {
 		fatal(os.MkdirAll(filepath.Dir(src), 0700))
-		run(root, nil, "git", "clone", "--config", "core.autocrlf=false", "--depth", "1", "--branch", "v0.49.0", "https://github.com/openclaw/gogcli.git", src)
+		run(root, nil, "git", "clone", "--config", "core.autocrlf=false", "--depth", "1", "--branch", "v0.52.0", "https://github.com/openclaw/gogcli.git", src)
 	}
 	if string(run(src, nil, "git", "rev-parse", "HEAD")) != commit {
 		fatal(fmt.Errorf("unexpected gog source commit"))

@@ -271,6 +271,7 @@ func initAgentLoopState(req openai.ChatCompletionRequest, runCfg RunConfig, brok
 	coreMemLoadedAt := time.Time{}
 	coreMemDirty := true // Force initial load
 	tokenCache := newTokenCountCache(4096)
+	tokenCache.session = runCfg.ShortTermMem.TokenCountsForRun(runCfg.SessionID)
 
 	cachedSysPromptKey := ""
 	cachedSysPrompt := ""
@@ -422,6 +423,9 @@ func initAgentLoopState(req openai.ChatCompletionRequest, runCfg RunConfig, brok
 			}
 			sort.Strings(history)
 			history = append(history, recentNativeToolNamesFromMessages(req.Messages, cfg.Agent.AdaptiveTools.SessionToolRetentionTurns)...)
+			if len(history) == 0 && !runCfg.IsMission && !isAutonomousAgentRun(runCfg, sessionID) && isSimpleChatMessage(initialUserMsg) {
+				guideSearcher = nil
+			}
 			plan := planAdaptiveFirstSelection(adaptiveSelectionInput{
 				Config:    cfg,
 				RunConfig: runCfg,

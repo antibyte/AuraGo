@@ -4,7 +4,7 @@ AuraGo can manage [go2rtc](https://github.com/AlexxIT/go2rtc) as an optional Doc
 
 ## Security model
 
-- The reviewed default image is `alexxit/go2rtc:1.10.0@sha256:1908d097d1747e52abc5d17b337869d8bc7c3929938b7d26606550b23287752f`.
+- The reviewed default image is `alexxit/go2rtc:1.11.0@sha256:9d36e11da12b098efae2342c50f11e4531874762f4b275151ddb23fe8f3e2a81`.
 - The go2rtc API and Web UI are never bound directly to the LAN. Native AuraGo binds API port 1984 only to `127.0.0.1`; Docker deployments use an internal network alias.
 - Camera source URLs and the internal go2rtc API password are stored only in AuraGo's encrypted Vault. Generated `data/go2rtc/go2rtc.yaml` contains no camera sources or plaintext password.
 - Sources are injected through go2rtc's runtime stream API after startup. Only the camera types listed under [Camera types](#camera-types) are accepted.
@@ -84,7 +84,7 @@ The profile response reports `probe_backend: "direct"`. It includes `snapshot_av
 
 The complete profile operation is limited to 20 seconds. Snapshot-capability detection is optional and receives at most five seconds within that budget. Every SOAP response is limited to 1 MiB.
 
-The raw upstream `api/onvif` endpoint remains blocked for browsers, agents, and the optional administrator Web UI, and AuraGo does not call it during setup. The pinned go2rtc 1.10.0 ONVIF client does not provide the request cancellation and per-camera response limits required at this trust boundary. Camera credentials and returned source URLs are never exposed through AuraGo's API.
+The raw upstream `api/onvif` endpoint remains blocked for browsers, agents, and the optional administrator Web UI, and AuraGo does not call it during setup. The pinned go2rtc 1.11.0 ONVIF client does not provide the request cancellation and per-camera response limits required at this trust boundary. Camera credentials and returned source URLs are never exposed through AuraGo's API.
 
 ### Mutation and recovery contract
 
@@ -230,7 +230,7 @@ The optional administrator Web UI is a read-only subset of the original go2rtc i
 
 ## License
 
-go2rtc is Copyright AlexxIT and contributors and is distributed under the MIT License. AuraGo builds its managed sidecar from pinned upstream sources and base images, adding the reviewed private lifecycle and Tuya patches. Review the upstream [license](https://github.com/AlexxIT/go2rtc/blob/v1.10.0/LICENSE) and [release notes](https://github.com/AlexxIT/go2rtc/releases/tag/v1.10.0) before overriding the pinned image.
+go2rtc is Copyright AlexxIT and contributors and is distributed under the MIT License. AuraGo builds its managed sidecar from pinned upstream sources and base images, adding the reviewed private lifecycle and Tuya patches. Review the upstream [license](https://github.com/AlexxIT/go2rtc/blob/v1.11.0/LICENSE) and [release notes](https://github.com/AlexxIT/go2rtc/releases/tag/v1.11.0) before overriding the pinned image.
 
 ## Tuya cameras
 

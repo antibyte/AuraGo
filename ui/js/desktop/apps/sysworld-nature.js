@@ -10,6 +10,7 @@ import { createMaterialSets } from './sysworld-terrain-textures.js';
 import { createSea } from './sysworld-sea.js';
 import { createWater } from './sysworld-water.js';
 import { createPlants, scatterIsland } from './sysworld-plants.js';
+import { createWake } from './sysworld-wake.js';
 import { createRain } from './sysworld-nature-weather.js';
 import { createTimeline } from './sysworld-nature-time.js';
 import { createJobs } from './sysworld-nature-jobs.js';
@@ -27,10 +28,15 @@ export function createNature({ renderer, scene, resourceURL, quality = 'high', r
   onThunder = null, time = 'local', weather = 'clear', now = () => new Date() }) {
   const timeline = createTimeline({ mode: time, weather, now }), look = timeline.look;
   const jobs = createJobs(resourceURL('/js/vendor/system-world/nature-worker.js'));
+  // One wake map for the life of the renderer: the sea of every tier samples the same uniforms.
+  const wake = createWake(renderer);
+  wake.setTier(quality);
   const timer = createGpuTimer(renderer);
   const wind = { x: 1, z: 0, strength: 0 }, air = { x: 0, z: 0 };
   const sunDirection = new THREE.Vector3(0, 1, 0), haze = new THREE.Color();
-  const seaLight = { day: { value: 1 }, dusk: { value: 0 }, sunDir: { value: new THREE.Vector3() }, sunColor: { value: new THREE.Color() }, shallow: { value: new THREE.Color() }, sky: { value: new THREE.Color() } };
+  const seaLight = { day: { value: 1 }, dusk: { value: 0 }, sunDir: { value: new THREE.Vector3() }, sunColor: { value: new THREE.Color() }, shallow: { value: new THREE.Color() }, sky: { value: new THREE.Color() },
+    // for the boat's spray: the sun as the sea gets it, the air's drift (m/s) and the tier it counts its drops by
+    sunLight: { value: new THREE.Color() }, wind: { value: new THREE.Vector2() }, tier: { value: quality } };
   let tier = quality, parts = null, light = null, disposed = false, holding = true, elapsedNow = 0, indoor = false;
   let width = 1, height = 1, dpr = 1, planting = null, floor = null, building = null;
   const fallSpots = [];
@@ -76,14 +82,14 @@ export function createNature({ renderer, scene, resourceURL, quality = 'high', r
     const seaShaders = await seaReady;
     alive();
     const sea = createSea({
-      renderer, island: { meta: terrain.meta, heights: terrain.heights, field: terrain.seaField }, quality: q, reduced,
+      renderer, island: { meta: terrain.meta, heights: terrain.heights, field: terrain.seaField }, quality: q, reduced, wake,
       sky: { glsl: sky.panorama.GLSL, uniforms: sky.panorama.uniforms }, grabUniforms: post.grab.uniforms,
     });
     seaShaders.dispose();
     terrain.setSea({ wetnessGLSL: sea.wetnessGLSL, uniforms: sea.wetnessUniforms });
     post.grab.attach(sea.mesh);
     post.setSky({ horizonTexture: sky.horizonTexture });
-    const rain = createRain({ quality: q, ground: terrain.heightAt, seaHeight: sea.seaHeight, reduced, onThunder });
+    const rain = createRain({ quality: q, ground: terrain.surfaceAt, seaHeight: sea.seaHeight, reduced, onThunder });
     if (floor) rain.setFloor(floor);
     return { sky, post, terrain, sea, rain, plants: null, water: null };
   }
@@ -112,12 +118,12 @@ export function createNature({ renderer, scene, resourceURL, quality = 'high', r
     });
     alive();
     report('gardens', .6);
-    const wild = await jobs.run('scatter', { meta: terrain.meta, heights: terrain.heights.slice(), masks: terrain.masks.data.slice(), maskSize: terrain.masks.size, quality: q });
+    const wild = await jobs.run('scatter', { meta: terrain.meta, heights: terrain.heights.slice(), drawn: terrain.drawn.slice(), masks: terrain.masks.data.slice(), maskSize: terrain.masks.size, quality: q });
     alive();
     plants.set(list.length ? wild.concat(list) : wild);
     await rest();
     const inCity = cityPolygon();
-    const fields = { heightAt: terrain.heightAt, normalAt: terrain.normalAt, maskAt: terrain.maskAt, bounds: [-320, -360, 320, 240] };
+    const fields = { heightAt: terrain.surfaceAt, normalAt: terrain.normalAt, maskAt: terrain.maskAt, bounds: [-320, -360, 320, 240] };
     const bare = { x: 0, y: 0, z: 0 };
     plants.addGrass(grassField ? { bounds: fields.bounds, ...grassField(fields) }
       : { ...fields, maskAt: (x, z, out) => (inCity(x, z) ? bare : terrain.maskAt(x, z, out)) });
@@ -147,6 +153,7 @@ export function createNature({ renderer, scene, resourceURL, quality = 'high', r
     seaLight.dusk.value = Math.min(1, Math.max(0, (look.warmth - .1) * 7));
     seaLight.sunDir.value.copy(sunDirection);
     seaLight.sunColor.value.fromArray(look.sunColor);
+    seaLight.sunLight.value.fromArray(look.sunColor).multiplyScalar(look.sunPower);
     seaLight.shallow.value.fromArray(look.seaShallow);
     seaLight.sky.value.fromArray(look.horizon);
     light?.setPhase(look);
@@ -209,6 +216,7 @@ export function createNature({ renderer, scene, resourceURL, quality = 'high', r
     light.dispose();
     parts = made;
     tier = next;
+    seaLight.tier.value = next;
     show(parts);
     addLight();
     disposeParts(old);
@@ -221,7 +229,7 @@ export function createNature({ renderer, scene, resourceURL, quality = 'high', r
   }
 
   const api = {
-    ready, built, look, water,
+    ready, built, look, water, wake,
     get terrain() { return parts?.terrain; },
     get sea() { return parts?.sea; },
     get sky() { return parts?.sky; },
@@ -235,7 +243,7 @@ export function createNature({ renderer, scene, resourceURL, quality = 'high', r
     get tier() { return tier; },
     get holding() { return holding; },
     wind, haze, sunDirection, seaLight,
-    ground: (x, z) => parts?.terrain.heightAt(x, z) ?? 0,
+    ground: (x, z) => parts?.terrain.surfaceAt(x, z) ?? 0,
     seaHeight: (x, z, t = elapsedNow) => parts?.sea.seaHeight(x, z, t) ?? 0,
     shoreDistance: (x, z) => parts?.sea.shoreDistance(x, z) ?? 0,
     // where rain lands on something higher than the terrain (the city's floors)
@@ -262,6 +270,7 @@ export function createNature({ renderer, scene, resourceURL, quality = 'high', r
     },
     setTier(next) {
       if (next === tier && !building) return building || Promise.resolve();
+      wake.setTier(next); wake.clear();
       const run = (building || ready).then(() => (next === tier || disposed ? null : rebuild(next)));
       building = run.catch(error => { if (!disposed) console.error('sysworld nature: tier change failed', error); holding = false; })
         .finally(() => { if (building === mine) building = null; });
@@ -278,6 +287,7 @@ export function createNature({ renderer, scene, resourceURL, quality = 'high', r
       windAt(elapsedNow, timeline.weather, wind);
       const speed = 2 + wind.strength * 7;
       air.x = wind.x * speed; air.z = wind.z * speed;
+      seaLight.wind.value.set(air.x, air.z);
       const { sky, terrain, sea, rain, plants, water: falls } = parts;
       sky.update(reduced ? 0 : dt, elapsedNow);
       terrain.update(elapsedNow);
@@ -315,6 +325,7 @@ export function createNature({ renderer, scene, resourceURL, quality = 'high', r
       disposed = true;
       jobs.dispose();
       timer.dispose();
+      wake.dispose();
       if (parts) {
         for (const mesh of meshesOf(parts)) mesh.removeFromParent();
         disposeParts(parts);

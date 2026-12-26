@@ -15,8 +15,11 @@ import (
 )
 
 func TestGo2RTCPinnedPlayerFixtures(t *testing.T) {
-	for file, expected := range map[string]string{"video-stream.js": "0f8aa649462ea491d91ddb56338322e52acb2317a5dfe41309d3a8e94d4ffdbe", "video-rtc.js": "3fc4141c0a1540f02b13c9d3a23619ca3886a6d3f021ac8d7454f118796e88fa"} {
-		data, err := os.ReadFile(filepath.Join("testdata", "go2rtc-1.10.0", file))
+	for file, expected := range map[string]string{
+		"video-stream.js": "0f8aa649462ea491d91ddb56338322e52acb2317a5dfe41309d3a8e94d4ffdbe",
+		"video-rtc.js":    "67d7921b820c28caff5d8b0efd807b8e22b317085325b42cc8b357fc50ab4d56",
+	} {
+		data, err := os.ReadFile(filepath.Join("testdata", "go2rtc-1.11.0", file))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -45,7 +48,7 @@ func TestGo2RTCPlayerProtocolsBrowser(t *testing.T) {
 			return
 		}
 		w.Header().Set("Content-Type", "text/javascript")
-		data, _ := os.ReadFile(filepath.Join("testdata", "go2rtc-1.10.0", file))
+		data, _ := os.ReadFile(filepath.Join("testdata", "go2rtc-1.11.0", file))
 		w.Write(data)
 	})
 	mux.HandleFunc("/movie", func(w http.ResponseWriter, r *http.Request) { w.Write(mp4) })

@@ -214,9 +214,19 @@
                 e.hp = Math.max(floor, e.hp - damage);
                 if (floor && e.hp === floor) e.hp = floor - 0.01;
                 } else {
+                    if (e.aegisBy && e.aegisBy.st === 'FORM' && e.aegisBy.guardT > 0 && e.aegisBy.aegisWard === e && GC.AEGIS_LINK) {
+                        const g = e.aegisBy;
+                        damage *= GC.AEGIS_LINK.dmgScale;
+                        g.guardT = 0; g.aegisWard = null; e.aegisBy = null;
+                        if (ctx.fxAegisBreak) ctx.fxAegisBreak(g.x, g.y, e.x, e.y);
+                    }
                     if (e.guardT > 0 && GC.SHIELD_GUARD) {
                         damage *= GC.SHIELD_GUARD.dmgScale;
                         e.guardT = 0;
+                        if (e.aegisWard) {
+                            const w = e.aegisWard; e.aegisWard = null; w.aegisBy = null;
+                            if (ctx.fxAegisBreak) ctx.fxAegisBreak(e.x, e.y, w.x, w.y);
+                        }
                         if (ctx.fxShieldGuardHit) ctx.fxShieldGuardHit(e.x, e.y, 0, -1);
                     }
                     e.hp -= damage;
@@ -233,6 +243,7 @@
             const _fresh = e.hitF <= 0;
             e.hitF = 90;
             if (_fresh && ctx.fxEnemyHit) ctx.fxEnemyHit(e.x, e.y, '#ffffff');
+            if (_fresh && ctx.fxSpeciesHit) ctx.fxSpeciesHit(e, e.x, e.y);
             return damage;
         };
         ctx.reflectPlayerShot = function (bullet) {

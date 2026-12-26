@@ -14,7 +14,7 @@ Offline production of three articulated Desktop-pet characters, illustrated envi
 
 ## Local Contracts
 
-- Deliver Hoodie, Professor and Punk, twelve day/night environments and eighty props. Human bitmap sprites are retired. Never reintroduce them as a fallback or modify source Desktop pets.
+- Deliver Hoodie, Professor and Punk, twelve day/night environments, a drawn board, 180 props and 111 sounds. Human bitmap sprites are retired. Never reintroduce them as a fallback or modify source Desktop pets.
 - The near-camera foreground atlas holds one accent per environment. An accent that reaches the edge of its atlas cell bleeds off that edge of the picture: the build anchors the drawn pixels to the frame edge, so an accent never floats inside the frame with a visible cut.
 - A foreground accent hangs in front of the stage, so the edge spot next to it stands clear of it and the next spot keeps its distance to it (FOREGROUND_SPOTS in lib/environments.mjs). An actor at an edge spot is never behind the accent.
 - Preserve storymaker/1, all twelve old character IDs through aliases, and pose/gesture/expression/mouth names. Aliases resolve saved stories but never add library entries.
@@ -41,6 +41,7 @@ Offline production of three articulated Desktop-pet characters, illustrated envi
 
 ## Child DOX Index
 
+- `motion/AGENTS.md` owns the 100 layered props, 80 additional effects, 20 ambience loops and retained `masters/motion` inputs.
 - ASSET-CONTRACT.md: model/image inventory, bounds, provenance and production verification.
 
 ## Icons and the board

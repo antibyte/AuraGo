@@ -305,6 +305,10 @@ async function flashWith(plan, extra) {
     await rejects('a wrong chip stops at once', wrong.run, 'CYD_FLASH_WRONG_CHIP');
     eq('a wrong chip does not retry', wrong.fake.calls.attempts, [921600]);
 
+    const changed = await flashWith({}, { checkBoard() { throw Object.assign(new Error('board changed'), { code: 'FLASH_ABORTED' }); } });
+    await rejects('a board change during connection stops the flash', changed.run, 'FLASH_ABORTED');
+    eq('a board change never writes or retries', [changed.fake.calls.files, changed.fake.calls.attempts, changed.manager.owner()], [null, [921600], '']);
+
     const unplugged = await flashWith({ mainError: Object.assign(new Error('The device has been lost.'), { name: 'NetworkError' }) });
     await rejects('an unplugged board stops at once', unplugged.run, 'CYD_FLASH_DISCONNECTED');
     eq('an unplugged board does not retry', unplugged.fake.calls.attempts, [921600]);

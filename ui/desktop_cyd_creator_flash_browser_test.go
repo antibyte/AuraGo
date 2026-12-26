@@ -49,8 +49,11 @@ func TestDesktopCYDCreatorFlashBrowser(t *testing.T) {
 	policy(`{serial_browser_enabled:true,readonly:false}`)
 	s.wait(`()=>!document.querySelector('[data-cc-flash-unsupported]') && !document.querySelector('.cydc-dialog [data-cc-dialog-action="flash"]').hidden && document.querySelector('[data-cc-flash-mode]')?.value==='auto' && !document.querySelector('[data-cc-monitor-action="connect"]').disabled && document.querySelector('[data-cc-monitor-notice]').hidden`)
 
-	// The newest green build is preselected and has the AuraGo link.
-	s.wait(`()=>document.querySelectorAll('[data-cc-flash-build] option').length===2 && document.querySelector('[data-cc-flash-build]').value==='ccb_green_000002' && document.querySelector('[data-cc-flash-link]')?.dataset.ccFlashLink==='on'`)
+	// USB keeps the offline build but excludes another board with the same ESP32 chip.
+	s.wait(`()=>{const sel=document.querySelector('[data-cc-flash-build]');return sel?.value==='ccb_green_000002' &&
+		Array.from(sel.options,o=>o.value).join()==='ccb_green_000002,ccb_green_000001,ccb_link_000000' &&
+		sel.selectedOptions[0].textContent.startsWith(t('cyd_creator.flash.build_option',{n:4,time:''}).trim()) &&
+		sel.selectedOptions[0].textContent.includes(cydFixture.inst().project.board) && document.querySelector('[data-cc-flash-link]')?.dataset.ccFlashLink==='on'}`)
 	s.noRawKeys("flash dialog")
 	s.shot("flash-dialog")
 
@@ -113,8 +116,17 @@ func TestDesktopCYDCreatorFlashBrowser(t *testing.T) {
 	s.wait(`()=>document.querySelectorAll('[data-cc-device]').length===1 && document.querySelector('[data-cc-device]').dataset.ccDevice==='ccd_000000000002' && document.querySelector('[data-cc-device-state]')?.dataset.ccDeviceState==='pending' && !!document.querySelector('[data-cc-devices-insecure]')`)
 	page.MustEval(`()=>cydFlashFixture.deviceChanged('ccd_000000000002',{status:'active',online:true,ip:'192.168.1.77',rssi:-58,last_seen:new Date().toISOString(),template_version:'1.0.0',ota_state:'idle'})`)
 	s.wait(`()=>document.querySelector('[data-cc-device-state]')?.dataset.ccDeviceState==='online' && document.querySelector('.cydc-device-facts').textContent.includes('192.168.1.77')`)
-	page.MustEval(`()=>cydFlashFixture.deviceChanged('ccd_000000000002',{ota_state:'rolled_back',last_error:'rolled_back: rolled back from ccb_green_000001'})`)
-	s.wait(`()=>{const e=document.querySelector('[data-cc-device-error]')?.textContent||'';return e.startsWith(t('cyd_creator.devices.error_rolled_back')+' (rolled back from ccb_green_000001)') && e.endsWith(t('cyd_creator.devices.rollback_hint'))}`)
+	// OTA requires both the exact board and a linked firmware, regardless of the live layout.
+	s.wait(`()=>Array.from(document.querySelectorAll('[data-cc-device-target] option'),o=>o.value).join()==='ccb_green_000002,ccb_link_000000'`)
+	// A stale offline target or a withdrawn grant requires an explicit new selection.
+	page.MustEval(`()=>cydFlashFixture.deviceChanged('ccd_000000000002',{target_build_id:'ccb_green_000001'})`)
+	s.wait(`()=>document.querySelector('[data-cc-device-target]').selectedIndex===-1 && document.querySelector('[data-cc-device-action="update"]').disabled`)
+	page.MustEval(`()=>cydFlashFixture.deviceChanged('ccd_000000000002',{target_build_id:''})`)
+	s.wait(`()=>!document.querySelector('.cydc-device-waiting') && document.querySelector('[data-cc-device-target]').selectedIndex===-1`)
+	page.MustEval(`()=>cydFlashFixture.deviceChanged('ccd_000000000002',{target_build_id:'ccb_green_000002'})`)
+	s.wait(`()=>document.querySelector('[data-cc-device-target]').value==='ccb_green_000002'`)
+	page.MustEval(`()=>cydFlashFixture.deviceChanged('ccd_000000000002',{ota_state:'rolled_back',last_error:'rolled_back: rolled back from ccb_link_000000'})`)
+	s.wait(`()=>{const e=document.querySelector('[data-cc-device-error]')?.textContent||'';return e.startsWith(t('cyd_creator.devices.error_rolled_back')+' (rolled back from ccb_link_000000)') && e.endsWith(t('cyd_creator.devices.rollback_hint'))}`)
 	s.noRawKeys("devices")
 	s.shot("devices")
 	page.MustElement(`[data-cc-device-action="rename"]`).MustClick()
@@ -122,9 +134,9 @@ func TestDesktopCYDCreatorFlashBrowser(t *testing.T) {
 	field.MustSelectAllText().MustInput("Küche")
 	page.Keyboard.MustType(input.Enter)
 	s.wait(`()=>cydFlashFixture.state.patches.some(p=>p.name==='Küche') && document.querySelector('[data-cc-device-name]')?.textContent==='Küche'`)
-	page.MustEval(`()=>{const sel=document.querySelector('[data-cc-device-target]');sel.value='ccb_green_000001';sel.dispatchEvent(new Event('change'));}`)
+	page.MustEval(`()=>{const sel=document.querySelector('[data-cc-device-target]');sel.value='ccb_link_000000';sel.dispatchEvent(new Event('change'));}`)
 	page.MustElement(`[data-cc-device-action="update"]`).MustClick()
-	s.wait(`()=>cydFlashFixture.state.patches.some(p=>p.target_build_id==='ccb_green_000001') && document.querySelector('.cydc-device-facts').textContent.includes(t('cyd_creator.devices.target'))`)
+	s.wait(`()=>cydFlashFixture.state.patches.some(p=>p.target_build_id==='ccb_link_000000') && document.querySelector('.cydc-device-facts').textContent.includes(t('cyd_creator.devices.target'))`)
 	page.Keyboard.MustType(input.Escape)
 	s.wait(`()=>!document.querySelector('.cydc-dialog')`)
 
@@ -162,6 +174,7 @@ func TestDesktopCYDCreatorFlashBrowser(t *testing.T) {
 	page.MustElement(`[data-cc-action="flash"]`).MustClick()
 	s.wait(`()=>!!document.querySelector('[data-cc-flash-mode]') && !document.querySelector('.cydc-dialog [data-cc-dialog-action="flash"]').hidden`)
 	page.MustEval(`()=>{const set=(q,v)=>{const n=document.querySelector(q);n.value=v;n.dispatchEvent(new Event('change'));};set('[data-cc-flash-build]','ccb_green_000001');set('[data-cc-flash-mode]','full');document.querySelector('[data-cc-flash-monitor]').checked=false;}`)
+	s.wait(`()=>!document.querySelector('[data-cc-flash-link]')`)
 	page.MustElement(`.cydc-dialog [data-cc-dialog-action="flash"]`).MustClick()
 	s.wait(`()=>document.querySelector('[data-cc-flash-phase]')?.dataset.ccFlashPhase==='done' && document.querySelector('[data-cc-flash-mode-chosen]').textContent===t('cyd_creator.flash.mode_chosen_full')`)
 	s.wait(`()=>{const st=cydFlashFixture.state,w=st.esptool.writes;return w.length===3 && JSON.stringify(w[2].files)===JSON.stringify([[0,36864,'ccb_green_000001/merged.bin'],[3997696,4096,'ff']]) && st.mints.length===2 && st.calls.at(-1)==='artifact:ccb_green_000001/merged.bin' && st.esptool.after.at(-1)==='hard_reset'}`)

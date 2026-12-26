@@ -1,4 +1,6 @@
 {
+  "config.cyd_creator.simulator_disabled_label": "Simulator deaktivieren",
+  "config.cyd_creator.simulator_disabled_help": "Stoppt Simulationen und automatische Starttests. Du kannst weiterhin Firmware bauen.",
   "config.cyd_creator.agent_title": "Agent",
   "config.cyd_creator.build_timeout_seconds_label": "Build-Zeitlimit (Sekunden)",
   "config.cyd_creator.build_title": "Build-Container",

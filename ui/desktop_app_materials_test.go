@@ -656,6 +656,7 @@ var desktopAppMaterialsExempt = map[string]string{
 	"/css/desktop-app-retro-games-cabinet.css":   "theme-independent skin: the Retro Games arcade player cabinet",
 	"/css/desktop-app-pinball.css":               "theme-independent skin: the AuraPinball cabinet game, its DMD and HUD",
 	"/css/ha-switchboard.css":                    "theme-independent skin: the walnut and brass Home Assistant switchboard cabinet",
+	"/css/desktop-app-fritz-deluxe.css":          "theme-independent skin: the Fritz Deluxe router console, painted from its own FRITZ!OS-inspired light and dark --fdx-* palette",
 	"/css/go2rtc-source-form.css":                "no painted region: layout and hint rules only",
 	"/css/desktop-app-quick-connect.css":         "theme-independent console deck tinted by the theme accent",
 	"/css/desktop-app-quick-connect-session.css": "sign-in dialog and find bar of the same console deck",

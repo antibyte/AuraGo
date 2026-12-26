@@ -790,6 +790,11 @@ the corners run counter-clockwise.</p>
 <h4 id="cls-mesh-triangle--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-addtriangle" data-anchor="ref-addtriangle">AddTriangle</a> · <a class="wbm-xref" href="#cls-mesh-vertex" data-anchor="cls-mesh-vertex">Mesh.Vertex</a></p>
 </section>
+<section class="wbm-entry" data-anchor="cls-mesh-clipname">
+<h3 id="cls-mesh-clipname">Mesh.ClipName</h3>
+<p><code>mesh.ClipName(index)</code> returns the name at the zero-based clip index, or an empty string.
+See <a class="wbm-xref" href="#ref-animationname" data-anchor="ref-animationname">AnimationName</a>.</p>
+</section>
 <section class="wbm-entry" data-anchor="cls-mesh-copy">
 <h3 id="cls-mesh-copy">Mesh.Copy</h3>
 <pre class="wbm-syntax"><var>mesh</var>.Copy()</pre>
@@ -822,6 +827,15 @@ cube.Play(<span class="hl-op">-</span><span class="hl-num">2</span>)</code></pre
 </figure>
 <h4 id="cls-mesh-play--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-animate" data-anchor="ref-animate">Animate</a> · <a class="wbm-xref" href="#ref-animationcount" data-anchor="ref-animationcount">AnimationCount</a> · <a class="wbm-xref" href="#cls-mesh-load" data-anchor="cls-mesh-load">Mesh.Load</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-mesh-playing">
+<h3 id="cls-mesh-playing">Mesh.Playing</h3>
+<p><code>mesh.Playing</code> is True while this instance's clip advances. See <a class="wbm-xref" href="#ref-animationplaying" data-anchor="ref-animationplaying">AnimationPlaying</a>.</p>
+</section>
+<section class="wbm-entry" data-anchor="cls-mesh-playnamed">
+<h3 id="cls-mesh-playnamed">Mesh.PlayNamed</h3>
+<p><code>mesh.PlayNamed(name [, speed, looping])</code> starts a clip by name. For example,
+<code>mesh.PlayNamed(&quot;hit&quot;, 1, False)</code> plays once. See <a class="wbm-xref" href="#ref-playanimation" data-anchor="ref-playanimation">PlayAnimation</a>.</p>
 </section>
 </section>
 <section class="wbm-entry" data-anchor="ref-miclevel">

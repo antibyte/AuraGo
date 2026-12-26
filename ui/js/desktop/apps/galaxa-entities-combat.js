@@ -913,22 +913,28 @@ ctx.G.p.alive = false; ctx.boom(ctx.G.p.x, ctx.G.p.y, false, 'player'); ctx.SFX.
                     const radius = 45 + (650 - b.orbitT) * 0.04;
                     b.x = b.orbitX + Math.cos(b.orbitAngle) * radius; b.y = b.orbitY + Math.sin(b.orbitAngle) * radius;
                     if (b.orbitT <= 0) { b.vx = Math.cos(b.orbitAngle) * 90; b.vy = Math.sin(b.orbitAngle) * 90; }
-                } else if (b.kind === 'mine') {
-                    b.y += (b.vy || ebSpd * 0.2) * eDt;
-                    b.x += (b.vx || 0) * eDt;
-                    if (ctx.hitAsteroidEnemyShot(b)) continue;
-                    if (b.fuse !== undefined) b.fuse -= dtMs;
-                    const nearP = ctx.G.p.alive && Math.hypot(ctx.G.p.x - b.x, ctx.G.p.y - b.y) < 36;
-                    if (b.fuse !== undefined && b.fuse <= 0 || nearP) {
-                        for (let mi = 0; mi < 6; mi++) { const ma = (mi / 6) * Math.PI * 2; ctx.G.ebul.push({ x: b.x, y: b.y, w: 2, h: 3, vx: Math.cos(ma) * ebSpd * 0.35, vy: Math.sin(ma) * ebSpd * 0.35, kind: 'spiral' }); }
-                        ctx.bulletImpact(b.x, b.y, '#cc66ff');
-                        continue;
-                    }
-                } else if (b.vx !== undefined || b.vy !== undefined) {
-                    b.x += (b.vx || 0) * eDt;
-                    b.y += (b.vy || 0) * eDt;
                 } else {
-                    b.y += ebSpd * eDt;
+                    const _spBul = ctx.stepSpecialEnemyBullet ? ctx.stepSpecialEnemyBullet(b, eDt, dtMs, ebSpd) : null;
+                    if (_spBul === 'remove') continue;
+                    if (_spBul === 'handled') {
+                        // handled by special bullet stepper (bounds/hit/parry still run below)
+                    } else if (b.kind === 'mine') {
+                        b.y += (b.vy || ebSpd * 0.2) * eDt;
+                        b.x += (b.vx || 0) * eDt;
+                        if (ctx.hitAsteroidEnemyShot(b)) continue;
+                        if (b.fuse !== undefined) b.fuse -= dtMs;
+                        const nearP = ctx.G.p.alive && Math.hypot(ctx.G.p.x - b.x, ctx.G.p.y - b.y) < 36;
+                        if (b.fuse !== undefined && b.fuse <= 0 || nearP) {
+                            for (let mi = 0; mi < 6; mi++) { const ma = (mi / 6) * Math.PI * 2; ctx.G.ebul.push({ x: b.x, y: b.y, w: 2, h: 3, vx: Math.cos(ma) * ebSpd * 0.35, vy: Math.sin(ma) * ebSpd * 0.35, kind: 'spiral' }); }
+                            ctx.bulletImpact(b.x, b.y, '#cc66ff');
+                            continue;
+                        }
+                    } else if (b.vx !== undefined || b.vy !== undefined) {
+                        b.x += (b.vx || 0) * eDt;
+                        b.y += (b.vy || 0) * eDt;
+                    } else {
+                        b.y += ebSpd * eDt;
+                    }
                 }
                 if (b.y > ctx.H + 14 || b.y < -14 || b.x < -14 || b.x > ctx.W + 14) continue;
                 // Ricochet world mutation

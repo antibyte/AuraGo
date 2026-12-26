@@ -1,0 +1,58 @@
+{
+  "pinout": "uln2004a",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 7,
+        "ground": 1,
+        "power": 8
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "1B",
+          "type": "signal",
+          "ref": "Texas Instruments ULN2004A, ULN200x, Pin Configuration, N package"
+        },
+        {
+          "number": "2",
+          "name": "2B",
+          "type": "signal",
+          "ref": "Texas Instruments ULN2004A, ULN200x, Pin Configuration, N package"
+        },
+        {
+          "number": "8",
+          "name": "E",
+          "type": "ground",
+          "ref": "Texas Instruments ULN2004A, ULN200x, Pin Configuration, N package"
+        },
+        {
+          "number": "15",
+          "name": "2C",
+          "type": "power",
+          "ref": "Texas Instruments ULN2004A, ULN200x, Pin Configuration, N package"
+        },
+        {
+          "number": "16",
+          "name": "1C",
+          "type": "power",
+          "ref": "Texas Instruments ULN2004A, ULN200x, Pin Configuration, N package"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Darlington array",
+          "ref": "Texas Instruments ULN2004A, ULN200x, Pin Configuration, N package"
+        },
+        {
+          "param": "interface",
+          "text": "7 channels",
+          "ref": "Texas Instruments ULN2004A, ULN200x, Pin Configuration, N package"
+        }
+      ]
+    }
+  ]
+}

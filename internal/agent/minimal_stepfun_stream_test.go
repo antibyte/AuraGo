@@ -47,14 +47,19 @@ func TestMinimalLoopStepFunStreamBudgetAndPrivateReasoning(t *testing.T) {
 			cfg.LLM.Model, cfg.LLM.ProviderType, cfg.LLM.Provider = "step-5-preview", "stepfun", "fixture"
 			cfg.Providers = []config.ProviderEntry{{ID: "fixture", Type: "stepfun", Model: cfg.LLM.Model, ContextWindow: 65536, MaxOutputTokens: 12000}}
 			client := llm.WrapOpenAIClient(llm.NewClientFromProviderWithConfig(cfg, "stepfun", provider.URL+"/v1", "fixture", ""))
+			var observed strings.Builder
 			var checkpoint []openai.ChatCompletionMessage
 			result, _, err := ExecuteMinimalLoop(context.Background(), client, cfg.LLM.Model, "Return source.", "Implement the game.", nil, &DispatchContext{Cfg: cfg}, nil, budgetTestLogger(), &MinimalLoopOptions{
 				MaxToolRounds: 0, MaxOutputTokens: 16384, StreamText: true, PreserveReasoning: true,
+				OnTextDelta: func(text string) { observed.WriteString(text) },
 				Checkpoint: func(messages []openai.ChatCompletionMessage) error {
 					checkpoint = append([]openai.ChatCompletionMessage(nil), messages...)
 					return nil
 				},
 			})
+			if observed.String() != "export const game = 1;" {
+				t.Fatal("preview must receive only content deltas, even on an interrupted stream")
+			}
 			if complete {
 				if err != nil || result.Response != "export const game = 1;" {
 					t.Fatalf("complete stream failed: %+v %v", result, err)

@@ -61,17 +61,22 @@ func TestWasBasPico8Browser(t *testing.T) {
 		}
 	}
 	status("Neon Wake")
-	wbnbWait(t, frame, "enable sound", `()=>document.querySelector('[data-control=Sound]').textContent==='Enable sound'`)
+	wbnbWait(t, frame, "enable sound and six illustrated tabs", `()=>
+		document.querySelector('[data-control=Sound]').textContent==='Enable sound' &&
+		!!document.querySelector('[data-control=Sound] [data-wbf-icon=volume]') &&
+		document.querySelectorAll('[data-control=Pages] [data-wbf-icon]').length===6`)
 	tap(input.KeyY) // Physical Z on QWERTZ, including short taps.
 	checkOutput("Neon Wake", true)
 	tap(input.KeyM)
 	wbnbWait(t, frame, "mute", `()=>document.querySelector('[data-control=Sound]').textContent==='Unmute'`)
 	checkOutput("muted", false)
 	click("Sound")
-	wbnbWait(t, frame, "unmute", `()=>document.querySelector('[data-control=Sound]').textContent==='Mute'`)
+	wbnbWait(t, frame, "unmute", `()=>document.querySelector('[data-control=Sound]').textContent==='Mute' &&
+		!!document.querySelector('[data-control=Sound] [data-wbf-icon=mute]')`)
 	checkOutput("unmuted", true)
 	tap(input.KeyP)
 	status("Paused")
+	wbnbWait(t, frame, "resume action", `()=>!!document.querySelector('[data-control=HoldBtn] [data-wbf-icon=play]')`)
 	checkOutput("paused", false)
 	click("HoldBtn")
 	status("Playing")

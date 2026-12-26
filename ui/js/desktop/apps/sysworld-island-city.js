@@ -207,7 +207,7 @@ export function createIslandCity({ renderer, scene, resourceURL, quality = 'high
     step(.7);
 
     // the meadow grows on the city's lawns too
-    if (terrain) api.grass = ground.grassField({ heightAt: terrain.heightAt, maskAt: terrain.maskAt, normalAt: terrain.normalAt });
+    if (terrain) api.grass = ground.grassField({ heightAt: terrain.surfaceAt, maskAt: terrain.maskAt, normalAt: terrain.normalAt });
     if (ownPlants) {
       const { createPlants } = await import('./sysworld-plants.js');
       plants = await createPlants({ renderer, quality, reduced, load: file => fetchAs('island/plants/' + file, 'blob') });

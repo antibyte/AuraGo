@@ -1,0 +1,45 @@
+{
+  "pinout": "rpi_debug_uart",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "data": 2,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "RX",
+          "type": "data",
+          "ref": "Raspberry Pi RP-003139-SP rev. 4, Pinout at target"
+        },
+        {
+          "number": "2",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Raspberry Pi RP-003139-SP rev. 4, Pinout at target"
+        },
+        {
+          "number": "3",
+          "name": "TX",
+          "type": "data",
+          "ref": "Raspberry Pi RP-003139-SP rev. 4, Pinout at target"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Target connector",
+          "ref": "Raspberry Pi RP-003139-SP rev. 4, Pinout at target"
+        },
+        {
+          "param": "interface",
+          "text": "UART",
+          "ref": "Raspberry Pi RP-003139-SP rev. 4, Pinout at target"
+        }
+      ]
+    }
+  ]
+}

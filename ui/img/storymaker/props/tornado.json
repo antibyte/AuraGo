@@ -1,0 +1,1 @@
+{"viewbox":[0,0,120,120],"image":{"file":"textures/props/tornado.png","rect":[0,0,480,480]},"motion":[{"rect":[480,0,480,480]},{"rect":[960,0,480,480],"seconds":1.2,"dx":6,"dy":2},{"rect":[0,480,480,480],"seconds":1.5,"x":55,"y":88,"angle":26}]}

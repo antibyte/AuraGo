@@ -2,9 +2,10 @@
 Import jobs
 Dim firstTip As Boolean = True
 
-' <WasBas-Form f6d6e339>
+' <WasBas-Form 3e2e8843>
 GuiAdd "Form", "Main", "AI Assistant", 0, 0, 544, 334
 GuiSet "Main", "Theme", "Glass"
+GuiSet "Main", "Icon", "chat"
 GuiAdd "Shape", "Accent", "", 18, 17, 5, 21
 GuiSet "Accent", "Round", "1"
 GuiSet "Accent", "BackColor", "#79cfff"
@@ -17,9 +18,13 @@ GuiAdd "Label", "Notice", "Live prompts and speech may reach a paid provider. Om
 GuiAdd "TextBox", "Prompt", "Give one short tip for taking better notes.", 18, 82, 508, 34
 GuiSet "Prompt", "ToolTip", "Your public test question"
 GuiAdd "CommandButton", "Sample", "Local tip", 18, 128, 112, 34
+GuiSet "Sample", "Icon", "info"
 GuiAdd "CommandButton", "Ask", "Ask model", 141, 128, 128, 34
+GuiSet "Ask", "Icon", "send"
 GuiAdd "CommandButton", "ReadAloud", "Speak", 290, 128, 112, 34
+GuiSet "ReadAloud", "Icon", "volume"
 GuiAdd "CommandButton", "Silence", "Stop", 413, 128, 113, 34
+GuiSet "Silence", "Icon", "stop"
 GuiAdd "TextArea", "Reply", "", 18, 177, 508, 102
 GuiSet "Reply", "ReadOnly", "1"
 GuiAdd "Label", "Status", "", 18, 293, 508, 29

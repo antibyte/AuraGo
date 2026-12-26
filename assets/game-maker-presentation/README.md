@@ -1,40 +1,36 @@
-# AuraGo game presentation 1.0.0
+# AuraGo game presentation
 
-The existing Game Maker catalog contains `aurago-effects` (44 effects and eight
-atmospheres) and `aurago-sounds` (40 sounds). Runtime data is local. Original
-code/synthesis is MIT; the five retained recording sources are CC0. The source
-lock and each sound's manifest contain origin, author, license, mastering and
-SHA-256. Production inputs never enter exported games.
+`aurago-effects` 1.0.0 contains 44 effects and eight atmospheres.
+`aurago-sounds` 1.1.0 contains 78 mono cues and 12 stereo loops, all local
+48 kHz PCM16 WAVs. The 40 original IDs have new mixes. The 50 additions
+include 30 gameplay sounds and 20 interface cues. Original code is MIT.
+Audio sources are CC0. See [the source lock](sources/sources.json) and each
+asset's manifest for authors, licenses, checksums and processing.
+Production inputs stay out of exported games.
+
+In Studio, select audio in the asset browser and filter by category or search
+for an ID such as `ui-toggle-on`, `dice-roll` or `bow-shot`. Preview a sound
+and select it for the next job. Studio supports up to 40 sound bindings.
 
 ## Agent workflow
 
-Use `search_assets` with `asset_kind: "effect"` or `"audio"`, then
-`describe_asset`. Include semantic choices in `set_design`:
+Use `game_maker_asset` with `search_assets` and `asset_kind: "effect"` or
+`"audio"`, then inspect the selected IDs with `describe_asset`. Import only
+the required assets (1–64 exact IDs per call). For example:
 
 ```json
 {
-  "base": "fps",
-  "objective": "Clear the forest patrol route",
-  "features": ["WASD movement", "aim and shoot", "reload", "restart"],
-  "presentation": {
-    "environment": "forest-rain",
-    "effects": ["blood-spray", "blood-pool", "muzzle-flash"],
-    "sounds": [
-      {"event": "step", "sound": "step-grass"},
-      {"event": "shot", "sound": "rifle"},
-      {"event": "hit", "sound": "impact-flesh"}
-    ],
-    "quality": "auto"
-  }
+  "operation": "import_pack",
+  "pack_id": "aurago-sounds",
+  "asset_ids": ["step-grass", "bow-shot", "arrow-hit", "ui-confirm"]
 }
 ```
 
-Model/sprite roles are selected through the existing `assets` field. The server
-resolves schema 3, versions, exact paths and dependencies after plan acceptance.
-`src/presentation.json` is generated data. Guided templates already own all
-controller hooks. Existing schemas 1/2 remain valid; omitted presentation
-preserves the prior selection during edits. A manual `import_pack` requires
-exact `asset_ids` and uses the same atomic, non-overwriting import transaction.
+Use the returned local paths in your game. Imports are atomic and carry the
+selected WAVs, metadata and license. Existing 1.0.0 project copies remain
+intact. To adopt a new mix in an existing game, import the ID again and
+update the game's path to the new copy. Games using the optional presentation
+controller can use the generated `src/presentation.json` and the hooks below.
 
 ## Custom game hooks
 
@@ -90,9 +86,10 @@ disabled with `setBlood(false)`; Reduced Motion limits flashes/distortion.
 
 ## Reproduce and verify
 
-Production requires Python with NumPy, ffmpeg and the repository's pinned Node
-dependencies. First acquisition checks CC0 pages and locks original hashes.
-Normal rebuilds reuse the reviewed originals:
+Production requires Python with NumPy, FFmpeg and the repository's pinned Node
+dependencies. The checked-in mixes were built with NumPy 2.5.4 and FFmpeg 8.1.1.
+The acquisition script verifies local files and checks CC0 pages and hashes
+when fetching missing originals. Normal rebuilds are offline.
 
 ```text
 python -X utf8 assets/game-maker-presentation/acquire.py
@@ -101,14 +98,12 @@ node scripts/build-game-maker-presentation.js --check
 go test ./internal/gamemaker
 ```
 
-Remove `--check` to regenerate. The JS build pins Three.js 0.186.1 and exposes
+Remove `--check` to regenerate. The JS build pins Three.js 0.187.0 and exposes
 Water's render-target disposal with a checked build-time patch. Tests validate
 all WAV formats, peaks, hashes and total uncompressed runtime against 64 MiB.
 
-Set `GAMEMAKER_PRESENTATION_BROWSER=1` for actual Chrome scenes and Studio;
+Set `GAMEMAKER_PRESENTATION_BROWSER=1` for actual Chrome scenes and Studio.
 `GAMEMAKER_PRESENTATION_GALLERY=1` additionally captures every effect in both
-engines. `GAMEMAKER_GUIDED_BROWSER=1 GAMEMAKER_PRESENTATION=1` exercises all
-guided templates. Screenshots and metrics go to ignored `reports/`.
-`GAMEMAKER_EVAL_PRESENTATION=1` extends the opt-in live provider comparison.
-Listening quality and hardware frame-rate acceptance require actual observation;
-decode, compile and startup checks do not substitute for them.
+engines. `GAMEMAKER_NIGHTLY_BROWSER=1` exercises 2D and 3D exports.
+Screenshots and metrics go to ignored `reports/`. Review actual playback for
+relative level, loop seams and response time.

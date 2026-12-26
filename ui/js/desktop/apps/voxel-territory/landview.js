@@ -11,6 +11,7 @@ import { Batch } from './scenery.js';
 import { exposedBrick, fracture } from './ruins.js';
 import { random } from './maps.js';
 import { roofFinish, storey, syncBreaks } from './landscape.js';
+import { chimneyMast } from './rooftops.js';
 import { ladderLayout } from './rungs.js';
 
 const dark = 0x343b3c,
@@ -249,6 +250,7 @@ export function highGround(w, scene, mat, light, lamps, field = null, history = 
         } else {
             roofAccess(s.roof, B, L);
             const c = s.chimney;
+            chimneyMast(B, c, roof, s === w.structures[0]);
             B(c.x, roof + 0.65, c.z, c.w, 1.3, c.d, 0x945440);
             B(c.x, roof + 1.32, c.z, 0.98, 0.17, 0.82, dark);
             // Weathered roof panels, flashing and two recessed drains. The

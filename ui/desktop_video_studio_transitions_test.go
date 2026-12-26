@@ -132,7 +132,11 @@ func TestVideoStudioTransitionPicker(t *testing.T) {
 	}
 	app := read("js", "desktop", "apps", "video-studio.js")
 	timeline := read("js", "desktop", "apps", "video-studio-timeline.js")
-	css := read("css", "desktop-app-video-studio.css")
+	css := read("css", "desktop-app-video-studio-inspector.css")
+	sheets, err := filepath.Glob(filepath.Join("css", "desktop-app-video-studio*.css"))
+	if err != nil || len(sheets) < 2 {
+		t.Fatalf("Video Studio stylesheets: %v %v", sheets, err)
+	}
 	for _, want := range []string{"function setTransitionPicker(s, open) {", "action === 'transition-picker'", "transitionPickerOpen: !!s.transitionPickerOpen", "applyTransition(s, transition.dataset.transition, frames); setTransitionPicker(s, false); return; }"} {
 		if !strings.Contains(app, want) {
 			t.Errorf("video-studio.js lacks %s", want)
@@ -162,8 +166,10 @@ func TestVideoStudioTransitionPicker(t *testing.T) {
 		t.Error("the timeline's transition tooltip must read the registry label_key")
 	}
 	for _, gone := range []string{".vs-transition-grid", "linear-gradient(90deg, #4f5fd6"} {
-		if strings.Contains(css, gone) {
-			t.Errorf("the stylesheet still holds the 2a rule %s", gone)
+		for _, sheet := range sheets {
+			if strings.Contains(read(sheet), gone) {
+				t.Errorf("%s still holds the 2a rule %s", sheet, gone)
+			}
 		}
 	}
 	for _, want := range []string{".vs-tx-picker", ".vs-tx-summary", ".vs-tx-icon", ".vs-tx-list"} {

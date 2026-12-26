@@ -214,6 +214,23 @@
                 x: e.x, baseX: e.x, y: e.y + 8, w: 2, h: 5,
                 vx: 0, vy, helixAmp: span, helixFreq: wFreq, helixPhase: ph, t: 0, kind: 'plasma'
             }));
+        },
+        // Twin outward-launched crescents that bend back inward mid-flight.
+        boomerang_shot: function (e, speed, ebSpd) {
+            return [-1, 1].map(side => ({
+                x: e.x + side * 6, y: e.y + 8, w: 3, h: 5,
+                vx: side * ebSpd * speed * 0.85, vy: ebSpd * speed * 0.52,
+                curveDir: -side, curveForce: ebSpd * speed * 1.15,
+                curveAfterMs: 260, curveMaxMs: 920, t: 0, kind: 'boomerang'
+            }));
+        },
+        // Heavy descending orb that splits mid-air into four diagonal plasma bolts.
+        burst_orb: function (e, speed, ebSpd) {
+            return [{
+                x: e.x, y: e.y + 10, w: 5, h: 5,
+                vx: 0, vy: ebSpd * speed,
+                splitMs: 760, splitDur: 760, splitSpeed: ebSpd * 0.44, t: 0, kind: 'orb'
+            }];
         }
     };
 
@@ -374,7 +391,11 @@
         // Phasenschritt: jukes sideways out of an incoming bullet's lane on a cooldown
         { id: 'sidestep', stageMin: 5, weight: 2, types: ['stalker', 'hunter', 'teleporter', 'sniper', 'weaver', 'butterfly'] },
         // Überladung: flares into a brief rage surge the first time its hull drops low
-        { id: 'berserk', stageMin: 7, weight: 2, types: ['hunter', 'spinner', 'lasher', 'bomber', 'carrier', 'splitter'] }
+        { id: 'berserk', stageMin: 7, weight: 2, types: ['hunter', 'spinner', 'lasher', 'bomber', 'carrier', 'splitter'] },
+        // Trugbild: shifts laterally once mid-dive, leaving a cyan holographic decoy
+        { id: 'flicker', stageMin: 5, weight: 2, types: ['stalker', 'weaver', 'teleporter', 'butterfly', 'sniper'] },
+        // Märtyrer: destabilizes on death and emits a telegraphed 4-bolt cross-burst
+        { id: 'martyr', stageMin: 6, weight: 2, types: ['bomber', 'kamikaze', 'splitter', 'spinner', 'lasher'] }
     ];
     GC.QUIRK_CHANCE = { easy: 0, normal: 0.2, hard: 0.36 }; // fraction of spawned enemies that receive a quirk
     GC.FEINT = { minMs: 700, maxMs: 1250, chance: 0.55, speedMult: 0.78 };
@@ -402,7 +423,9 @@
         corkscrew: { stageMin: 6, weight: 2 },
         loop: { stageMin: 4, weight: 2 },
         strafe: { stageMin: 5, weight: 2 },
-        hover: { stageMin: 6, weight: 2 }
+        hover: { stageMin: 6, weight: 2 },
+        boomerang: { stageMin: 4, weight: 2 },
+        flank_cut: { stageMin: 6, weight: 2 }
     };
     // Rage aura + biome tint colours for enemy motion FX / auras (galaxa-enemy-fx.js).
     GC.ENEMY_RAGE_COL = '#ff4a2a';
@@ -429,6 +452,18 @@
     GC.SHY = { noticeMs: 420, radius: 120, commitChance: 0.25 };
     // Quirk "berserk": the overdrive flare at low hull.
     GC.BERSERK = { hpFrac: 0.6, rageMs: 2400, speedMult: 1.4, shotUrgentMs: 260 };
+    // Tactical squadron synergies & new attacker behaviors (galaxa-enemy-tactics.js).
+    GC.ESCORT_DIVE = { stageMin: 4, chance: 0.26, maxEscorts: 2, rangeX: 145, offsetX: 34, offsetY: -22, scatterSpeed: 175, leaderBreakBonus: 250 };
+    GC.AEGIS_LINK = { stageMin: 5, range: 112, durMs: 1400, dmgScale: 0.5, breakBonus: 150 };
+    GC.FLICKER = { triggerYFrac: 0.28, maxYFrac: 0.65, jumpPx: 42, decoyLifeMs: 560 };
+    GC.MARTYR = { delayMs: 320, bolts: 4, speedMult: 0.36 };
+    GC.ATTACKER_THRUST_COL = {
+        default: '#66ccff', bee: '#ffd866', butterfly: '#ff6699', hunter: '#ff7722',
+        stalker: '#b678ff', kamikaze: '#ff3322', sniper: '#7ce8ff', spinner: '#44ffff',
+        bomber: '#cc66ff', lasher: '#44ff88', weaver: '#ff9955', splitter: '#aaff66',
+        shield_bee: '#ffd86b', carrier: '#d6a4ff', teleporter: '#66eeff', boss: '#ffaa44',
+        miniboss: '#ff6644'
+    };
 
     // Smoldering crash dives (galaxa-enemy-fx.js): a hit enemy sometimes does
     // not explode at once but tumbles toward the player, trailing smoke and
@@ -480,9 +515,9 @@
     // NEW: FX module tuning (galaxa-fx.js) — per-particle-setting caps so every
     // new effect scales with the PARTICLES setting (low/medium/high).
     GC.FX_CAPS = {
-        low: { sparkCone: 4, sparkle: 8, glint: 3, ghost: 4, streak: 10, ring: 2, graze: 2, fireTrail: 4, confetti: 8, deathFlash: 2, muzzle: 2, respawn: 6, telegraph: 2, enemyMarks: 10, chain: 4, smolder: 2, dust: 4, afterimage: 3, charge: 3 },
-        medium: { sparkCone: 7, sparkle: 14, glint: 5, ghost: 6, streak: 18, ring: 3, graze: 4, fireTrail: 8, confetti: 16, deathFlash: 3, muzzle: 3, respawn: 10, telegraph: 3, enemyMarks: 18, chain: 6, smolder: 4, dust: 9, afterimage: 6, charge: 5 },
-        high: { sparkCone: 10, sparkle: 20, glint: 8, ghost: 8, streak: 26, ring: 3, graze: 6, fireTrail: 12, confetti: 28, deathFlash: 5, muzzle: 4, respawn: 14, telegraph: 4, enemyMarks: 28, chain: 8, smolder: 6, dust: 14, afterimage: 10, charge: 8 }
+        low: { sparkCone: 4, sparkle: 8, glint: 3, ghost: 4, streak: 10, ring: 2, graze: 2, fireTrail: 4, confetti: 8, deathFlash: 2, muzzle: 2, respawn: 6, telegraph: 2, enemyMarks: 10, chain: 4, smolder: 2, dust: 4, afterimage: 3, charge: 3, tactics: 8, mirage: 2, martyr: 2, thruster: 4 },
+        medium: { sparkCone: 7, sparkle: 14, glint: 5, ghost: 6, streak: 18, ring: 3, graze: 4, fireTrail: 8, confetti: 16, deathFlash: 3, muzzle: 3, respawn: 10, telegraph: 3, enemyMarks: 18, chain: 6, smolder: 4, dust: 9, afterimage: 6, charge: 5, tactics: 16, mirage: 4, martyr: 4, thruster: 8 },
+        high: { sparkCone: 10, sparkle: 20, glint: 8, ghost: 8, streak: 26, ring: 3, graze: 6, fireTrail: 12, confetti: 28, deathFlash: 5, muzzle: 4, respawn: 14, telegraph: 4, enemyMarks: 28, chain: 8, smolder: 6, dust: 14, afterimage: 10, charge: 8, tactics: 24, mirage: 6, martyr: 6, thruster: 12 }
     };
     GC.FX_WARP_DUR = 1400;      // ms warp speed-line streaks stay active after a stage advance
     GC.FX_GHOST_INTERVAL = 90;  // ms between ship afterimage snapshots

@@ -182,42 +182,35 @@ func handleBeyondRunSteps(s *Server, w http.ResponseWriter, r *http.Request, id 
 		writeBeyondError(w, http.StatusBadRequest, "wrong_run", "This run has no steps to fill up.")
 		return
 	}
-	resumed := false
-	if !run.Active() {
-		// The run has ended: it only goes on when it ran out of steps and still holds its island.
-		sess, held := rt.robinsonSession(id)
-		_, reason, _ := run.State()
-		if !held || reason != beyond.ReasonLimit {
+	if !cfg.Beyond.Enabled {
+		writeBeyondError(w, http.StatusForbidden, "disabled", "Beyond is switched off.")
+		return
+	}
+	sess, held := rt.robinsonSession(id)
+	if !held {
+		writeBeyondError(w, http.StatusConflict, "run_ended", "This run cannot go on.")
+		return
+	}
+	ctx, cancel, err := s.beginDesktopBackgroundRun(beyondRobinsonTimeout + beyond.PauseLimit)
+	if err != nil {
+		writeBeyondError(w, http.StatusForbidden, "desktop_readonly", "The desktop does not allow this action.")
+		return
+	}
+	budget, resumed, err := rt.store.Refill(run, req.Steps, ctx, cancel, beyondRobinsonTimeout)
+	if resumed {
+		go s.runBeyondRobinson(ctx, cancel, run, rt, cfg, sess)
+	} else {
+		cancel()
+		if err == beyond.ErrBusy {
+			writeBeyondError(w, http.StatusTooManyRequests, "busy", "Too many runs are active.")
+			return
+		}
+		if err != nil {
 			writeBeyondError(w, http.StatusConflict, "run_ended", "This run cannot go on.")
 			return
 		}
-		budget := run.AddSteps(req.Steps)
-		run.SetStatus(beyond.StatusRunning, "")
-		if err := s.beyondRobinsonGo(rt, run, cfg, sess); err != nil {
-			rt.dropRobinsonSession(id)
-			beyondFinish(run, beyond.StatusFailed, beyond.ReasonRevoked)
-			writeBeyondError(w, http.StatusForbidden, "desktop_readonly", "The desktop does not allow this action.")
-			return
-		}
-		resumed = true
-		writeBeyondJSON(w, http.StatusOK, map[string]any{"ok": true, "steps": budget, "resumed": resumed})
-		return
 	}
-	// The run is still working: it simply gets more steps.
-	budget := run.AddSteps(req.Steps)
 	writeBeyondJSON(w, http.StatusOK, map[string]any{"ok": true, "steps": budget, "resumed": resumed})
-}
-
-// beyondRobinsonGo starts the goroutine of a Robinson run. The run keeps the context of its
-// goroutine, so that stopping the run still works after a pause.
-func (s *Server) beyondRobinsonGo(rt *beyondRuntime, run *beyond.Run, cfg *config.Config, sess *beyondRobinsonSession) error {
-	ctx, cancel, err := s.beginDesktopBackgroundRun(beyondRobinsonTimeout)
-	if err != nil {
-		return err
-	}
-	run.SetCancel(cancel)
-	go s.runBeyondRobinson(ctx, cancel, run, rt, cfg, sess)
-	return nil
 }
 
 // waitBeyondRobinsonRetry gives a transient provider failure a bounded, cancellable backoff.
@@ -265,9 +258,7 @@ func (s *Server) runBeyondRobinson(ctx context.Context, cancel context.CancelFun
 		beyondFinish(run, beyond.StatusFailed, beyond.ReasonNoTools)
 		return
 	}
-	if status, _, _ := run.State(); status != beyond.StatusRunning {
-		run.SetStatus(beyond.StatusRunning, "")
-	}
+	run.StartEpisode()
 
 	world := sess.world
 	persona := sess.persona
@@ -280,9 +271,7 @@ func (s *Server) runBeyondRobinson(ctx context.Context, cancel context.CancelFun
 		beyondFinish(run, status, reason)
 	}
 	for step := sess.steps + 1; ; step++ {
-		if step > run.StepBudget() {
-			// The steps are used up. The run keeps its island and its log; the steps can be filled up.
-			beyondFinish(run, beyond.StatusFinished, beyond.ReasonLimit)
+		if run.FinishAtLimit(step) {
 			return
 		}
 		if reason, done := beyondEndReason(ctx, run); done {
@@ -348,16 +337,15 @@ func (s *Server) runBeyondRobinson(ctx context.Context, cancel context.CancelFun
 			sess.log = sess.log[len(sess.log)-robinson.MaxLogEntries:]
 		}
 		sess.steps = step
-		run.Append("action", map[string]any{
+		run.Publish("action", map[string]any{
 			"step": entry.Step, "tool": entry.Tool, "args": entry.Args, "ok": res.OK, "error": res.Error,
 			"minutes": res.Minutes, "facts": res.Facts, "fx": res.FX, "world": res.World,
 			"subject": subject, "target": target,
 			"ignored": len(calls) - 1,
-			"steps":   sess.steps, "budget": run.StepBudget(),
-		})
-		run.SetSnapshot(beyondToMap(beyondRobinsonState{
+			"steps":   sess.steps,
+		}, beyondToMap(beyondRobinsonState{
 			World: world.Snapshot(), Persona: persona, Seed: world.Seed,
-			Steps: sess.steps, Budget: run.StepBudget(),
+			Steps: sess.steps,
 		}))
 		switch {
 		case world.Agent.Dead:

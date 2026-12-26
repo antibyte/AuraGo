@@ -50,7 +50,7 @@ function loadCommands(language, env) {
         selectedRunEntry: () => null,
         stopLabel: () => 'Stop',
         notAvailable: () => 'not yet',
-        debugIsOn: () => false, debugHasKeys: () => false, debugCan: () => false, debugTarget: () => ({ label: 'main.go', reason: 'no debugger' }),
+        debugIsOn: () => false, debugHasKeys: () => false, debugConsoleHasFocus: () => false, debugCan: () => false, debugTarget: () => ({ label: 'main.go', reason: 'no debugger' }),
         gitWhy: own => () => (own ? 'reason' : 'no repository'), gitPushReason: () => 'no remote', gitStashReason: () => 'nothing to stash', gitCommitReason: () => 'nothing',
         gitAmendReason: () => 'published', gitUndoReason: () => 'published', gitContinueReason: () => 'nothing waits', gitStartReason: () => 'a merge waits', gitChosenReason: () => 'choose one'
     };

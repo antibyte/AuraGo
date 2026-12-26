@@ -563,7 +563,7 @@ func TestCYDCreatorEveryMutatingRouteNeedsTheWritePermission(t *testing.T) {
 	f := newCYDTestServer(t)
 	routes := cydCreatorRoutes(f.s)
 	for _, route := range routes {
-		mutating := route.Method != http.MethodGet && route.Method != http.MethodHead && route.Pattern != "builds/{id}/decode-backtrace"
+		mutating := route.Pattern == "builds/{id}/simulate" || (route.Method != http.MethodGet && route.Method != http.MethodHead && route.Pattern != "builds/{id}/decode-backtrace")
 		if mutating != (route.Write || route.Stop) {
 			t.Errorf("%s %s: mutating=%v but Write=%v Stop=%v", route.Method, route.Pattern, mutating, route.Write, route.Stop)
 		}

@@ -19,7 +19,7 @@ board, theme, orientation and device language; a live preview of the board's
 screen updates as you choose, and Enter in the name field creates the project.
 
 The project window has a toolbar with a way back to all projects, the project title
-and board, the Design/Code switch and a save state (saved, saving, changed, locked,
+and board, the Design/Code/Simulator switch and a save state (saved, saving, changed, locked,
 offline, conflict). Versions, Export, Devices (the over-Wi-Fi update dialog), Flash
 and Build sit on its right. Below 620 px of width the toolbar moves less common
 actions under **More actions**, and the side panels become a bar of sheets: Screens,
@@ -46,8 +46,8 @@ The dock at the bottom has three tabs: **Build log**, **Monitor** (the serial mo
 and **Problems**. On first use the dock starts collapsed in Design mode and in narrow
 windows; drag its handle to resize it, or use the collapse button.
 
-Flash opens a dialog. It offers the newest successful build by default, a choice of
-install mode (Automatic, Keep settings or Full install), and **Connect and flash**.
+Flash offers successful builds for the project's current board profile, newest first.
+Choose Automatic, Keep settings or Full install, then **Connect and flash**.
 The dialog shows the steps Prepare, Connect, Write, Verify and Restart. When it is
 done, the serial monitor opens by itself unless you switched that off; **Open monitor** brings it
 back. After a failure, **Try again** and **Change options** appear. Without Web Serial the dialog says why and offers **Download image**.
@@ -58,8 +58,8 @@ Waiting for first contact) and lets you update a device to a build, rename it or
 ## Icon library
 
 Select an image or button in the designer and open **Icon library** in its
-inspector. The library contains 110 common motifs in playful, modern, comic
-and sober styles, each in colour/monochrome and still/animated form (1,760
+inspector. The library contains 160 common motifs in playful, modern, comic
+and sober styles, each in colour/monochrome and still/animated form (2,560
 variants). Search by translated name or motif ID, filter by category, and
 choose a source resolution of 24/32/48/64 px. Image widgets scale proportionally
 using their canvas handles or inspector width/height. Changing the selected
@@ -68,10 +68,16 @@ The two picker previews show the source pixels after RGB565
 conversion; monochrome masks inherit the device theme text colour unless an
 explicit icon colour is set. When the system asks for reduced motion, animated icons show their first frame.
 
-The 50 additional motifs cover home appliances, energy/weather/nature, network
-and security, media/everyday life and characters/animals. Twenty have new
-six-frame animations, bringing the total to 32; the other 30 use single images
-with optional pulse motion. Every style/tone has the same subjects.
+All styles include the same 52 six-frame sequences, from a coffee machine
+and a wind turbine to a butterfly, an equalizer and a lighthouse. Choose
+**Category → Frame sequences** to find them and **Animated** to play them. The remaining
+108 motifs offer simple motion effects. The preview and firmware generator
+align older sequences to their first frame. Rebuild and install the firmware
+to apply the correction to an existing device. There is no need to reimport icons.
+
+The nine device themes include **Sea Glass** with dark teal controls on a pale
+background and **Aurora** with mint outlines on dark green. Choose one when
+creating a design or change the theme in the designer.
 
 Only selected images enter the project. Repeated imports and identical frames
 count once. The picker displays image bytes and the current project budget;
@@ -130,6 +136,7 @@ A key that is written wrong is ignored silently: the loader does not complain ab
 | Key | Default | Range | Applies | Meaning |
 |---|---|---|---|---|
 | `enabled` | `false` | | switching on: restart | turns the feature on; switching off answers `CYD_DISABLED` at once |
+| `simulator_disabled` | `false` | | live | stop simulations and skip automatic checks while retaining build and flash history |
 | `builder_image` | `ghcr.io/antibyte/aurago-cyd-builder:1` | image reference, ≤ 255 bytes | restart | toolchain image, pulled from the app, never built by AuraGo; see [Builder image](#builder-image) |
 | `build_timeout_seconds` | `300` | 60–1800 | live | build limit once a build of that project and board succeeded |
 | `cold_build_timeout_seconds` | `600` | 60–3600, ≥ `build_timeout_seconds` | live | build limit until then |
@@ -176,7 +183,7 @@ The build takes about ten minutes (the prewarm compiles every board profile once
 reference without `/` (such as `aurago-cyd-builder:dev`) is a local-only tag the administrator chose: AuraGo uses it
 as it is and never pulls it.
 
-Contents (version `1.0.4`, `CYD_BUILDER_VERSION`): Node 22 bookworm-slim base with `tini`, PlatformIO Core 6.2.0
+Contents (version `1.1.0`, `CYD_BUILDER_VERSION`): Node 22 bookworm-slim base with `tini`, PlatformIO Core 6.2.0
 (hash-pinned), platform `espressif32@6.13.0` with Arduino-ESP32 2.0.17 (framework-arduinoespressif32
 3.20017.241212) and exactly pinned packages including SCons 4.11.1, LVGL 9.5.0, LovyanGFX 1.2.30,
 WiFiManager 2.0.17, ArduinoJson 7.4.3 and the curated libraries a project can enable in its settings:
@@ -224,6 +231,68 @@ output: fine for a single-owner install, no boundary between users.
 - After each build, AuraGo keeps the project's last build, the newest `keep_builds_per_project` − 1 other
   finished builds, the newest successful build and each device's running, target and approved rollback builds.
 - Typical size on the classic CYD: 70–82 % of its 1.875 MiB app slot (template plus a full layout).
+
+## Test a firmware build
+
+Install or update the build tools from CYD Creator once a builder with simulation support (1.1.0) is published.
+For a development checkout use the [local image instructions](#builder-image) above. The same trusted image
+provides both programs. AuraGo starts a separate disposable Docker container for each run. There is no
+additional service, exposed port, host USB connection, project mount or shared build cache in that container.
+The 64 MiB writable temporary filesystem disappears on exit. Each run also inherits the configured CPU and
+memory limits, so allow capacity for a build, one background test and one interactive session at the same time.
+
+1. Choose **Build**. The build remains available while its separate startup check waits or runs.
+   The queue survives a server restart. Choose **Simulator** to see the result and retry a check.
+2. Select a successful build and start it. The screen accepts mouse or touch input. The serial pane shows
+   recent output. Show the code alongside it if needed. The running image stays selected through editor mode
+   changes and new builds. Stop before choosing another build. Closing the project or losing the connection
+   ends the session. One interactive slot is available per server for up to 20 minutes.
+   The display and touch coordinates follow the selected firmware's orientation, including during setup.
+   To see a new orientation, build again and select that build. Eight boards support both landscape
+   and portrait in either direction. The NV3041A (`jc4827w543`) supports both landscape directions.
+3. The normal start uses disposable touch calibration and a synthetic Wi-Fi network named
+   `AuraGoTest`. Select first-time setup before starting to test calibration and Wi-Fi with empty settings.
+   Neither mode changes the original firmware, provisions a device or transfers real Wi-Fi credentials.
+4. For interactive TCP testing, explicitly enable network access and enter one IPv4 address and port for
+   a test service you control. The server requires `agent.allow_network_requests`. A new session or restart
+   needs a fresh grant. Stop revokes the grant and closes the connection. No DNS names, UDP, host addresses,
+   link-local destinations or common administration ports are accepted. Use only a trusted target. Firmware
+   may send arbitrary bytes to that endpoint. Automatic tests always run offline.
+
+The automatic check runs the SHA-256-verified `merged.bin` from reset for 15 virtual seconds. It requires the
+expected board and build ID, one completed boot and at least five further virtual seconds of observation.
+A successful check covers startup only. Physical display timing, sensors, power, radio conditions and the
+actual device update process still require hardware testing. Interactive results never clear an automatic failure.
+
+| Automatic result | Agent action | USB | Wi-Fi update |
+|---|---|---|---|
+| Waiting or running | Wait | Wait | Wait |
+| Passed | Publish the checked draft | Allowed | Allowed |
+| Reproduced application crash | Repair within the configured budget and test the new build | Confirm this exact build | Blocked |
+| Missing support or disabled | Continue with a warning | Warning | Warning |
+| Setup or uncertain result | Request a decision on the tested draft | Warning | Warning |
+
+A crash requires matching traces in two clean runs and an editable application location in this build's ELF.
+After a confirmed failure the agent keeps a draft until a replacement passes. A timed-out retry cannot remove
+an existing block. Older builds without a result can be checked manually. Disable the simulator in the CYD
+Creator configuration to stop active runs. No firmware rebuild is needed to re-enable testing.
+
+The simulator source is [esp32sim at 7b6559d7](https://github.com/mikroverk/esp32sim/tree/7b6559d7c727f5fff016cb89bc402ec668623d4d).
+The image build verifies the pinned [Espressif ROM files](https://github.com/espressif/esp-rom-elfs/releases/tag/20260528)
+and generates the panel and touch models from the nine CYD board descriptors. The builder workflow runs
+`TestCYDSimulationLive` on native Linux with the reference firmware. It checks startup, slider colour,
+button position and the screen change after a press and release. To repeat locally, set `CYD_SIM_IT_IMAGE`
+to a trusted local image and `CYD_SIM_IT_DIR` to a directory containing `<board>/merged.bin` from
+`cyd-selftest`. Run `go test -count=1 -v -timeout 45m ./internal/server -run '^TestCYDSimulationLive$'`.
+
+To verify all 34 board and orientation combinations, set `CYD_SIM_IT_IMAGE` to the local image,
+set `CYD_SIM_DISPLAY_IT=1` and run
+`go test -count=1 -v -timeout 3h ./internal/server -run '^TestCYDSimulationDisplayLive$'`.
+This opt-in test builds a small LVGL app from `internal/server/testdata/cyd_display.cpp`, checks
+RGB565 colours in the four corners and centre, then checks press and release coordinates at each target.
+To reuse previously compiled copies of this fixture, set `CYD_SIM_DISPLAY_DIR` to a directory of
+merged images named `<board>-<rotation>.bin` (0 landscape, 1 portrait, 2 and 3 flipped).
+Use `-parallel 2` to limit concurrent simulations with prebuilt images.
 
 ## Boards
 
@@ -290,7 +359,11 @@ back; `POST /api/tokens` refuses the device scope.
   browser leaves the old entry until it is removed by hand.
 - *Online* means the last heartbeat is at most three intervals old.
 - **Remove** (`DELETE devices/{id}`) revokes the token at once. **Update to** (`PATCH devices/{id}` with
-  `target_build_id`) sets the build the device fetches at its next heartbeat; **Rename** sets `name`.
+  `target_build_id`) selects the build the device fetches at its next heartbeat. **Rename** sets `name`.
+- Wi-Fi updates require the device's exact board profile and the AuraGo link in the selected build.
+  Changing the project settings leaves previous builds unchanged. For older builds without link metadata,
+  AuraGo checks the stored image against its recorded size and SHA-256 and looks for the heartbeat path.
+  Build again with the link enabled if the image cannot be verified. USB also accepts offline builds.
 
 ## OTA protocol
 
@@ -368,9 +441,10 @@ lets you keep Wi-Fi and calibration. Revoke any obsolete device records left by 
   device tokens. App code is exported as it is; the README tells users to check `src/app` for keys before sharing.
 - Limits: at most 128 MiB unpacked (`CYD_FILE_LIMIT`, `details.limit: export_bytes`), two exports at a time
   (`CYD_BUSY`, `details.reason: export`), none while the project awaits a publication review.
-- `POST import` (multipart field `file`) creates a new project, never touching an existing one: archive at most
-  20 MiB, at most 500 entries, the kept entries (layout, `src/app` sources, listed PNG/JPEG images) at most 20 MiB
-  unpacked. Generated and template files, the README and hidden folders are dropped unread and generated again. A
+- `POST import` (multipart field `file`) creates a new project. The archive and the unpacked files it keeps
+  each have a 20 MiB limit. The layout may list up to 4,096 image files. The archive can contain 500 other
+  entries, including the layout, app sources and ignored files. Generated and template files, the README
+  and hidden folders are dropped unread and generated again. A
   newer template than installed is `CYD_TEMPLATE_TOO_NEW`. Other refusals are `CYD_IMPORT_INVALID` with
   `details.reason`: `not_zip`, `too_large`, `too_many_entries`, `unsafe_path` (zip slip, absolute paths, drive
   letters, backslashes, `.`/`..`, Windows device names, trailing dots or spaces, duplicates), `layout_missing`,
@@ -388,7 +462,7 @@ lets you keep Wi-Fi and calibration. Revoke any obsolete device records left by 
 | Agent | one job at a time across all projects, prompt 8000 characters, up to 4 log attachments with 16 KiB together |
 | Devices | 64 per project, pending for at most one hour |
 | Versions | 50 per project |
-| Import / export | 20 MiB and 500 entries / 128 MiB unpacked, two at a time |
+| Import / export | 20 MiB and 500 entries plus listed images / 128 MiB unpacked, two at a time |
 
 ## Disk space
 
@@ -423,4 +497,5 @@ again: the next build of each project is a cold build. Build artefacts on the Au
 | Device never shows up under Devices | Check that `ota.public_url` (or the derived URL) is reachable from the device's network; the serial monitor shows the link attempts. A pending device disappears after one hour. |
 | Device shows "AuraGo certificate changed – please reflash via USB" | AuraGo's TLS certificate changed (renewal or new self-signed certificate): flash the device once more over USB. |
 | `CYD_RATE_LIMITED` on device requests | 20 distinct bad tokens from one address within 10 minutes; remove stale devices or wait. |
-| `CYD_BUSY` with `publication_review` | A project directory swap was interrupted. Stop AuraGo; the server log ("CYD Creator receipt needs review") names the receipt in `<data_dir>/cyd_creator/transactions/`. Keep the tree you want as `CYD/<slug>` (the other one is `CYD/<slug>.cyd-backup-<receipt>` or the stage in `.cyd-creator-staging/`), move the other one out of the workspace, delete the receipt file and start AuraGo. Do not edit the database. Details: `internal/cydcreator/AGENTS.md` (Publication fence). |
+| `CYD_BUSY` with `publication_review` after a layout save | For “CYD Creator layout save needs recovery” in the log, resolve the reported storage issue and restart AuraGo. Startup checks the file against the pending save and completes its version update. Keep the database and project files together. |
+| `CYD_BUSY` with `publication_review` after a directory swap | For “CYD Creator receipt needs review”, stop AuraGo. The log names a receipt in `<data_dir>/cyd_creator/transactions/`. Keep the desired tree as `CYD/<slug>`. Move the other tree (`CYD/<slug>.cyd-backup-<receipt>` or the stage in `.cyd-creator-staging/`) out of the workspace, delete that receipt file and start AuraGo. Do not edit the database. See `internal/cydcreator/AGENTS.md` (Publication fence). |

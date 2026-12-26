@@ -6,6 +6,8 @@ import (
 	"strings"
 	"time"
 
+	"aurago/internal/embeddings"
+
 	chromem "github.com/philippgille/chromem-go"
 	"golang.org/x/sync/singleflight"
 )
@@ -39,6 +41,25 @@ func (cv *ChromemVectorDB) WarmQueryVectors(ctx context.Context, queries []strin
 		}
 		cv.startQueryEmbedding(query) // the result channel is buffered
 	}
+}
+
+// WarmLocalQueryVector prepares one likely query during ranking. Only the
+// managed local embedder is eligible. A local-looking URL or provider name
+// is insufficient since a compatible endpoint may forward requests.
+func (cv *ChromemVectorDB) WarmLocalQueryVector(ctx context.Context, query string) {
+	if _, ok := cv.embedder.(*embeddings.Manager); !ok || query == "" ||
+		ctx.Err() != nil || cv.closed.Load() || cv.disabled.Load() || !cv.ready.Load() || cv.indexing.Load() != 0 {
+		return
+	}
+	if _, cached := cv.cachedQueryEmbedding(query); cached || !cv.localQueryWarm.CompareAndSwap(false, true) {
+		return
+	}
+	// Share the normal fingerprint, singleflight, timeout and shutdown path.
+	done := cv.startQueryEmbedding(query)
+	go func() {
+		<-done
+		cv.localQueryWarm.Store(false)
+	}()
 }
 
 // getQueryEmbedding returns a cached embedding for the query string, or computes a new one.

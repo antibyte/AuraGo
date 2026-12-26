@@ -45,6 +45,9 @@ const (
 // error (the code itself in the English text), so the client shows its own
 // sentence for the code like job_failed.
 var stepTexts = map[string]string{
+	"simulation_crash":       "The same app crash occurred twice. Checking the repair budget.",
+	"simulation_unsupported": "Simulation unavailable for this build. Check the firmware on the board.",
+	"simulation_review":      "The simulation was inconclusive. Review the build before publishing.",
 	"plan_submitted":         "Plan submitted · screens: {{screens}} · widgets: {{widgets}} · data sources: {{data_sources}}",
 	"layout_updated":         "Layout changes ({{count}}): {{changes}}",
 	"file_written":           "Wrote {{path}} (lines: {{lines}})",

@@ -1,0 +1,59 @@
+{
+  "pinout": "ds1621",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "data": 1,
+        "signal": 5,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "SDA",
+          "type": "data",
+          "ref": "Analog Devices DS1621, Pin Assignment, 8-pin DIP"
+        },
+        {
+          "number": "2",
+          "name": "SCL",
+          "type": "signal",
+          "ref": "Analog Devices DS1621, Pin Assignment, 8-pin DIP"
+        },
+        {
+          "number": "4",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Analog Devices DS1621, Pin Assignment, 8-pin DIP"
+        },
+        {
+          "number": "7",
+          "name": "A0",
+          "type": "signal",
+          "ref": "Analog Devices DS1621, Pin Assignment, 8-pin DIP"
+        },
+        {
+          "number": "8",
+          "name": "VDD",
+          "type": "power",
+          "ref": "Analog Devices DS1621, Pin Assignment, 8-pin DIP"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Digital thermostat",
+          "ref": "Analog Devices DS1621, Pin Assignment, 8-pin DIP"
+        },
+        {
+          "param": "interface",
+          "text": "2-wire",
+          "ref": "Analog Devices DS1621, Pin Assignment, 8-pin DIP"
+        }
+      ]
+    }
+  ]
+}

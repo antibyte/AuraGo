@@ -75,6 +75,7 @@
         // data-kf-path may hold several paths joined by spaces (a colour wheel's x and y): they act together.
         const found = visualSelection(s), path = button.dataset.kfPath, action = button.dataset.kfAction, paths = path.split(' ');
         if (!found || button.disabled) return true;
+        if (path.startsWith('effects.+')) { animateNew(s, found.clip, paths, button); return true; }
         if (action === 'prev' || action === 'next') {
             const frame = K().neighbor(found.clip, paths, s.frame, action === 'prev' ? -1 : 1);
             if (frame != null) P.seekTo(s, frame);
@@ -87,6 +88,21 @@
         else return false;
         refocus(s, path, action);
         return true;
+    }
+    // The first keyframe of an effect the clip does not have yet ("effects.+color.exposure", the Colour tab): the effect
+    // and the animation are one undo step.
+    function animateNew(s, clip, paths, button) {
+        const [, id] = /^effects\.\+([a-z_]+)\./.exec(paths[0]) || [], entry = button.closest('[data-fx-entry]');
+        const real = index => paths.map(path => path.replace('+' + id, String(index)));
+        const ok = P.applyEdit(s, 'animate', project => {
+            const index = window.VideoStudioInspectorEffects.ensureEntry(project, clip.id, id);
+            if (typeof index !== 'number') return index;
+            for (const path of real(index)) { const result = K().setAnimated(project, clip.id, path, true, s.frame); if (result !== true) return result; }
+            return true;
+        });
+        if (!ok || !entry) return;
+        const now = T().clipFor(s.project, clip.id).clip.effects.findIndex(item => item.id === id);
+        refocus(s, real(now).join(' '), 'key');
     }
     // One stopwatch for several paths: they all start or all stop in one undo step (one path: applyAnimated).
     function applyAnimatedAll(s, clipId, paths, on) {
@@ -116,12 +132,12 @@
 
     // One keyframe button follows the playhead: enabled state, aria-pressed, label and the diamond's icon.
     function syncButton(s, view, button) {
-        const path = button.dataset.kfPath, action = button.dataset.kfAction, c = P.I().controlFor(view, path);
+        const path = button.dataset.kfPath, action = button.dataset.kfAction, c = P.I().controlOf(view, path);
         if (!c) return;
         const name = (button.parentElement && button.parentElement.getAttribute('aria-label')) || path;
         const text = (key, fallback) => tr(s, key, fallback).split('{{name}}').join(name);
         const label = value => { button.setAttribute('aria-label', value); button.title = value; };
-        button.disabled = view.locked || !view.inside || (action === 'prev' && c.prev == null) || (action === 'next' && c.next == null);
+        button.disabled = !view.inside || (action === 'prev' ? c.prev == null : action === 'next' ? c.next == null : view.locked);
         if (action === 'stopwatch') {
             button.setAttribute('aria-pressed', String(c.animated));
             label(c.animated ? text('keyframeStopwatchOff', 'Stop animating {{name}} (keeps the value at the playhead)') : text('keyframeStopwatch', 'Animate {{name}}'));
@@ -147,7 +163,7 @@
             if (!input) return;
             input.disabled = view.locked || frozen(paths);
             input.title = frozen(paths) ? outside : '';
-            if (input._vsBefore || (input === active && input.type !== 'range')) return;
+            if (input._vsBefore || (input === active && input.type !== 'range' && (!P.keepsInspectorValue || P.keepsInspectorValue(s)))) return;
             input.value = String(value);
             if (text) P.updateOutput(input, text);
         };
@@ -165,7 +181,7 @@
         const found = visualSelection(s);
         if (!found) return false;
         const clip = found.clip, frame = s.frame, paths = animatedPaths(clip);
-        if (!paths.length) { showNotice(s, 'keyframeNeedsParam', 'Turn on the stopwatch of a value first to set keyframes.', false); return false; }
+        if (!paths.length) { showNotice(s, 'keyframeNeedsParam', 'First set a keyframe on a value: click the empty diamond next to it.', false); return false; }
         if (!inside(clip, frame)) { showNotice(s, 'keyframeOutside', 'Move the playhead into the clip to set keyframes.', false); return false; }
         const allOn = paths.every(path => K().atPlayhead(clip, path, frame));
         return P.applyEdit(s, 'keyframe', project => {
@@ -320,13 +336,36 @@
         }).join('');
         return `<div class="vs-kf-row vs-speed-lane" data-kf-row="speed"><div class="vs-kf-rowhead">${P.icon('ramp', 14)}<span class="vs-kf-rowname">${esc(tr('speedLane', 'Speed over time'))}</span></div><div class="vs-kf-track" style="width:${width}px"><span class="vs-kf-extent" style="left:${model.left.toFixed(2)}px;width:${w.toFixed(2)}px"></span><svg class="vs-speed-curve" style="left:${model.left.toFixed(2)}px;width:${w.toFixed(2)}px" viewBox="0 0 ${w.toFixed(2)} ${RAMP_LANE.height}" preserveAspectRatio="none" aria-hidden="true" focusable="false"><line class="vs-speed-one" x1="0" x2="${w.toFixed(2)}" y1="${one}" y2="${one}"/><path d="${path}"/></svg>${points}</div></div>`;
     }
+    // Whether a clip has something for the rows below it: keyframes, a speed ramp or copied keyframes to paste.
+    function hasKeyRows(s, clipId) {
+        const found = s.project && clipId ? P.T().clipFor(s.project, clipId) : null;
+        return !!found && found.track.kind !== 'audio' && (K().keyedPaths(found.clip).length > 0 || window.VideoStudioEffects.hasRamp(found.clip) || !!s.kfBoard);
+    }
+    function setKeyRows(s, on) {
+        if (!s.view || s.view.keyRows === on) return;
+        s.view.keyRows = on;
+        if (!on && s.kfStrip) s.kfStrip.selected = [];
+        P.saveView(s);
+    }
+    // The diamond in the head of a clip, its menu and the command search open and close the rows. The choice stays for the
+    // next clips and the next session.
+    function toggleKeyRows(s, clipId) {
+        if (!hasKeyRows(s, clipId)) return false;
+        const other = s.selectedClipId !== clipId;
+        if (other) P.setSelection(s, [clipId], clipId);
+        setKeyRows(s, other || !s.view.keyRows);
+        P.renderTimeline(s);
+        s.q('[data-timeline] [data-kf-strip]')?.scrollIntoView({ block: 'nearest' });
+        return true;
+    }
     // Edit in the timeline, and the Custom preset: expand the strip of the selected ramped clip and focus its first
     // point. The narrow inspector drawer is modal, so it closes first.
     function openSpeedLane(s) {
         const found = s.project && s.selectedClipId ? P.T().clipFor(s.project, s.selectedClipId) : null;
         if (!found || !window.VideoStudioEffects.hasRamp(found.clip)) return false;
-        if (s.app.classList.contains('vs-show-inspector') && s.app.getBoundingClientRect().width <= 920) P.setInspectorOpen(s, false, false);
+        if (s.sheet || s.app.classList.contains('vs-show-inspector') && s.app.getBoundingClientRect().width <= 920) P.setInspectorOpen(s, false, false);
         stripView(s, found.clip.id).expanded = true;
+        setKeyRows(s, true);
         P.renderTimeline(s);
         P.T().revealFrame(s.q('[data-timeline]'), s, found.clip.start);
         const point = s.q('[data-timeline] [data-kf-strip] [data-ramp-point]');
@@ -719,5 +758,5 @@
     }
 
     window.VideoStudioKeyframes = { controlState, stripModel };
-    Object.assign(P, { keyframeView, handleKeyframeClick, syncKeyframeControls, applyAnimated, keyframeCommand, isKeyframeShortcut, handleKeyframeKeys, keyframeStrip, wireKeyframeStrip, applyRampPreset });
+    Object.assign(P, { keyframeView, handleKeyframeClick, syncKeyframeControls, applyAnimated, keyframeCommand, isKeyframeShortcut, handleKeyframeKeys, keyframeStrip, hasKeyRows, toggleKeyRows, wireKeyframeStrip, applyRampPreset });
 })();

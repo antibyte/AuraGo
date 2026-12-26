@@ -185,7 +185,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   means the core is intact. An empty list releases every remaining slat.
   `inscriptions.js` places posters, newspapers, paintings and enamel signs. `paintings.js` generates the six landscape studies.
   `rooms.js` places furniture, solid volumes and wall art. Use the actual window
-  bays for wall fittings. `interior.js` adds household details. `civilian.js`
+  bays for wall fittings. `interior.js` fits kitchen racks, tools and route
+  boards on free returns or upper centre piers. Keep each fitting on a
+  single masonry pin, away from window openings and landings. `civilian.js`
   places two static civilian casualties per site in the room batches, outside
   the roster and aid logic. `yard.js` owns the two sheds and two privies per
   map. Keep `yard-view.js` aligned with their destructible board assemblies,
@@ -442,7 +444,13 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   outdoor airstrike bounce across both renderers, suppress it in reduced
   motion and reset the pool on replay, expiry or return to the menu.
   `district.js` and `landmarks.js` supply original procedural street furniture,
-  trade signs, distant ridges and site models. `ruins.js` owns facade damage,
+  trade signs, distant ridges and site models. `rooftops.js` seats equipment
+  on intact roofs in the building's cuttable batch. Only chimney fittings
+  belong on playable roofs. Keep the rooftop crossing and ladder exit clear.
+  `outskirts.js` extends the scenery beyond the playable perimeter in the
+  same spatial batches. Keep these distant silhouettes outside the damage
+  grid and independent of the map and match random streams.
+  `ruins.js` owns facade damage,
   exposed roof framing and breach edges. `fires.js` draws window and debris fires,
   smoke, sparks and nearby firelight.
   `fall.js` samples the hit time and last movement from the match snapshot for
@@ -576,7 +584,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `ui/css/desktop-app-voxel-territory.css`. `store.js` owns the local profile.
   `equipment.js` renders held tools, racks and drops from the same supply layouts.
   `collapse-sound.js` maps strain, timber, collapse and landing phases to separate
-  recordings. Reserve playback for structural breaks and landings separately
+  recordings. Preload the five collapse takes and shuffle once per cycle
+  without adjacent repeats. Play the landing accent on actual contact.
+  Reserve playback for structural breaks and landings separately
   from blasts and small spalls. `ambience.js` positions fire, aircraft and motor beds, and fades in
   underground sound. `horizon.js` plays six independent distant cues from the
   match clock. Alternate two takes per family, rotate families without adjacent
@@ -605,21 +615,25 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   radio, fade with distance, stop on death or session change. Never acquire a target from a voice.
   Keep both on the presentation clock, independent of simulation randomness.
   Play `rocket-launch` at its original pitch for Panzerfaust launches only,
-  without a second room echo. Preload `rocket-impact` and play it immediately at
-  normal speed for launcher impacts only. Keep the heavy blast for other ordnance
-  separate. Keep CC0 shots, mortar and tank launches. Preserve
-  role-based selection, per-actor pitch, close gain and the 92 ms room return.
-  Compensate for the three recordings' loudness differences throughout the
-  range. Reserve separate voices for nearby and distant reports. Fade remote
+  without a second room echo. Preload `mortar-launch` and play the complete
+  recording once on mortar load. Commit ammunition and aim then. Start flight,
+  flash and recoil on ignition 220 ms later, without a second latch or report.
+  Keep the CC0 tank launch. Use the firing event's
+  mount, slot and team with the shooter's primary profile. Both MGs use MG 42,
+  sidearms use Luger, the carbine and scoped rifle use K43, and compact weapons
+  use Thompson for Allies and MP 40 for Axis. Preload all five reports from
+  `audio-takes.js`. Fall back to the CC0 shots on load failure and retry.
+  Preserve per-actor pitch, calibrated gain and the 92 ms room return.
+  Reserve separate voices for nearby and distant reports. Fade remote
   shots and launches from 60 to 90 m and preserve tunnel attenuation.
   Select the brief metal cue from the pre-damage
   helmet state. Use quieter hit feedback on a separate channel.
   Preload all four hand grenade reports. Play one immediately at normal speed
   per audible ground or air burst. Scale grenade report and pressure gain by 0.8.
   Use `audio-takes.js` for independent shuffled
-  cycles for grenades and each radio call, without repeats across cycle boundaries.
-  Keep the 1.94-second Pixabay mortar impact at its original pitch and the launcher report separate. Reserve
-  the short CC0 blast for mines. A live mine latches one enemy life and
+  cycles for grenades, mortar impacts, rocket impacts and each radio call,
+  without repeats across cycle boundaries. Preload all five impacts per weapon,
+  playing one at normal speed per audible blast. Reserve the short CC0 blast for mines. A live mine latches one enemy life and
   emits `mine-pressure` once. Allow braking, hold indefinitely at rest and
   explode only on release. Keep disarming and spotting rules independent.
   On the first downward hand grenade contact
@@ -650,7 +664,11 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   independently of left and right. Mix wet mud only on exposed soft ground in rain.
   Keep the original buffers for other effects.
   `action-audio.js` mixes contacts, movement, kit, work and objective sounds
-  separately from gunfire. Use actual hit and landing positions, one shower
+  separately from gunfire. Measure bullet impacts from the contact, including
+  water. Fade the seven materials and tank ricochets to silence by 10 m.
+  Advance an independent shuffle only after range and burst gating. Use the
+  actual hit part for wood and the local ground and shelter for soil or snow.
+  Use actual hit and landing positions, one shower
   per affected blast and one flyby per passing rocket. Never advertise a
   hidden mine. Gate track and wagon loops by motion. Drop stale cues on a
   camera switch, pause, leg reset or closure.
@@ -658,8 +676,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   five quiet armour ricochets at bullet contact points on convoy and
   scenery tanks. Mix short sections of the existing helmet and deflect
   recordings on demand and advance the shuffle only on audible hits. Alternate
-  local ticks below 5.5 m. Mix three reload cues with cached metal and
-  switch recordings and discard pending phases on interruption. Preload and mix
+  local ticks below 5.5 m. Preload one reload per primary profile and one for
+  the pistol. Use the reload's actual sidearm flag and duration for all three
+  phases, including veteran timing. Discard pending phases on interruption. Preload and mix
   ratchet, saw and hammer in sync only during active engineering repairs.
   Prioritize the listener's own repair, otherwise the most audible worker within
   13 m. Cancel late decodes and fade on interruption.
@@ -693,6 +712,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   repeats. Each includes its own short air lead. Keep helmet
   hits distinct. Test a passing ray against the local stance before the
   first obstruction. Only the live human hears a miss closer than 0.5 m.
+  Give the five directional head passes priority over the body pass. Use the
+  head centre from `rules.js` for the current pose and test against the final
+  ray length. Never double a direct hit or play the private cue in free flight.
   Play a pressure thump only for a recorded strike on the current listener.
   Separate the two pack throws from pickup and the trunk fracture from landing.
   `concussion.js` drives short first-person offsets without modifying aim.
@@ -1431,7 +1453,8 @@ search, before and after cuts.
   Add `AURAGO_VT_COMIC=1` to check the comic pass in play, including
   recovery from native device loss and saved settings on reopen.
   Use `AURAGO_VT_SURVEY=1` for screenshots under ignored `ui/reports/voxel-territory`,
-  decoding all 476 clips and checking voice start and cutoff on the respawn transition.
+  decoding all 507 audio files and checking voice start and cutoff on the respawn transition.
+  Use `AURAGO_VT_AUDIO=1` to include the full decode checks in the compact browser run.
   Add `AURAGO_VT_FULL_THEME=1` to play through the complete title and loop boundary.
   See `documentation/voxel-territory.md` for optional hardware and pointer checks.
 

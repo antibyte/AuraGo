@@ -1,12 +1,12 @@
-"""Pack reviewed Imagegen artwork into deterministic fixed-grid RGBA game sheets.
+"""Pack original artwork and joint animation into deterministic RGBA game sheets.
 
-Requires Pillow. Sources and explicit frame selections live in the production
-manifest; no background is guessed from RGB colors and no artwork is synthesized.
+Requires Pillow and Node. Sources and pose counts live in the production manifest.
 """
 import argparse
 import hashlib
 import json
 import io
+import subprocess
 import tempfile
 from pathlib import Path
 
@@ -67,12 +67,51 @@ def assembly_cell(crop, layout):
     return canvas.crop((x, y, x + 64, y + 64))
 
 
+def render_cells(definition):
+    """Request native-resolution poses once, preserving manifest frame ownership."""
+    artists = {a["renderer"] for a in definition["assets"] if "renderer" in a}
+    if not artists:
+        return {}, []
+    production = PACKS / "production"
+    modules = {"pose-sheet", "pixels"} | {name + "s" for name in artists}
+    if not artists <= {"actor", "creature", "machine", "effect", "card"}:
+        raise ValueError("Invalid sprite renderer")
+    sources = [{"file": name + ".mjs", "sha256": hashlib.sha256(
+        (production / (name + ".mjs")).read_text(encoding="utf8").encode("utf8")).hexdigest()} for name in sorted(modules)]
+    raw = subprocess.run(["node", str(production / "pose-sheet.mjs")], check=True,
+                         input=json.dumps(definition).encode("utf8"), stdout=subprocess.PIPE).stdout
+    result, offset = {}, 0
+    for asset in definition["assets"]:
+        if "renderer" not in asset:
+            continue
+        poses = []
+        for _ in range(asset["pose_count"]):
+            image = Image.frombytes("RGBA", (64, 64), raw[offset:offset+16384])
+            offset += 16384
+            bounds = image.getbbox()
+            if not bounds or ("slice" not in asset and (min(bounds[:2]) < 1 or max(bounds[2:]) > 63)):
+                raise ValueError(f"Empty or clipped pose: {asset['id']} {len(poses)} {bounds}")
+            poses.append(image)
+        result[asset["id"]] = poses
+    if offset != len(raw):
+        raise ValueError("Unexpected sprite renderer output")
+    return result, sources
+
+
 def pack(definition, source_root, check=False):
     sheet_rows = definition.get("rows", 10)
     if not isinstance(sheet_rows, int) or isinstance(sheet_rows, bool) or not 10 <= sheet_rows <= 32:
         raise ValueError("Sprite sheets require 10–32 rows")
+    for asset in definition["assets"]:
+        if "renderer" in asset:
+            count = asset.get("pose_count")
+            if type(count) is not int or not 1 <= count <= sheet_rows * 10 or "source" in asset or "source_frames" in asset:
+                raise ValueError(f"Invalid pose source: {asset['id']}")
+        elif not asset.get("source_frames") or "source" not in asset or "pose_count" in asset:
+            raise ValueError(f"Invalid image source: {asset['id']}")
     sheet = Image.new("RGBA", (640, sheet_rows * 64))
     frames, assets, animations = [], [], []
+    rendered, artists = render_cells(definition)
     sources = {}
     for key, spec in definition["sources"].items():
         data = (source_root / spec["file"]).read_bytes()
@@ -87,10 +126,11 @@ def pack(definition, source_root, check=False):
         sources[key] = (image, spec)
         spec["sha256"] = hashlib.sha256(data).hexdigest()
     for asset in definition["assets"]:
-        image, spec = sources[asset["source"]]
-        cols, rows = spec["columns"], spec["rows"]
         crops = []
-        for index in asset["source_frames"]:
+        if "source" in asset:
+            image, spec = sources[asset["source"]]
+            cols, rows = spec["columns"], spec["rows"]
+        for index in asset.get("source_frames", []):
             x, y = index % cols, index // cols
             rect = spec.get("rects", {}).get(str(index),
                 (round(x * image.width / cols), round(y * image.height / rows),
@@ -100,9 +140,17 @@ def pack(definition, source_root, check=False):
             if not bbox:
                 raise ValueError(f"Empty source cell: {asset['id']} {index}")
             crops.append((crop, bbox))
-        scale = spec.get("scale", min(56 / (image.width / cols), 56 / (image.height / rows)))
         ids = []
-        for source_index, (crop, bbox) in zip(asset["source_frames"], crops):
+        for sprite in rendered.get(asset["id"], []):
+            index = len(frames)
+            if index >= sheet_rows * 10:
+                raise ValueError("More frames than grid cells")
+            x, y = index % 10 * 64, index // 10 * 64
+            sheet.alpha_composite(sprite, (x, y))
+            ids.append(index)
+            frames.append({"index": index, "asset_id": asset["id"], "x": x, "y": y, "w": 64, "h": 64})
+        for source_index, (crop, bbox) in zip(asset.get("source_frames", []), crops):
+            scale = spec.get("scale", min(56 / (image.width / cols), 56 / (image.height / rows)))
             index = len(frames)
             if index >= sheet_rows * 10:
                 raise ValueError("More frames than grid cells")
@@ -169,11 +217,22 @@ def pack(definition, source_root, check=False):
                                "direction": asset.get("direction", "none")})
     if len(frames) != sheet_rows * 10:
         raise ValueError(f"{definition['id']}: expected {sheet_rows * 10} frames, got {len(frames)}")
+    # A stationary fuselage is fine if the propeller moves on the same clock.
+    motion = {}
+    assets_by_id = {a["id"]: a for a in assets}
     for animation in animations:
-        poses = {sheet.crop((i % 10 * 64, i // 10 * 64, i % 10 * 64 + 64, i // 10 * 64 + 64)).tobytes() for i in animation["frames"]}
-        asset = next(a for a in assets if a["id"] == animation["asset_id"])
-        if len(animation["frames"]) > 1 and len(poses) < 2 and not asset.get("assembly_part"):
-            raise ValueError(f"Animation has no movement: {animation['id']}")
+        asset = assets_by_id[animation["asset_id"]]
+        if len(animation["frames"]) < 2:
+            continue
+        group = asset["entity"] if asset.get("assembly_part") else asset["id"]
+        poses = set()
+        for index in animation["frames"]:
+            x, y = frames[index]["x"], frames[index]["y"]
+            poses.add(sheet.crop((x, y, x + 64, y + 64)).tobytes())
+        motion[group] = motion.get(group, False) or len(poses) > 1
+    for group, moving in motion.items():
+        if not moving:
+            raise ValueError(f"Animation has no movement: {group}")
     for alias in definition.get("animation_aliases", []):
         asset = next(a for a in assets if a["id"] == alias["asset_id"])
         animations.append({"id": alias["id"], "asset_id": asset["id"], "frames": [asset["frames"][0]],
@@ -185,6 +244,12 @@ def pack(definition, source_root, check=False):
                     provenance={"generator": "OpenAI Imagegen", "license": "MIT", "license_text": (ROOT / "LICENSE").read_text(encoding="utf8"), "source_manifest": "production/manifest.json",
                                 "sources": [{"file": s["file"], "sha256": s["sha256"]} for s in definition["sources"].values()],
                                 "note": "Reviewed source poses; repeated source frames are intentional animation holds."})
+    if artists:
+        provenance = metadata["provenance"]
+        refs = {a["source"] for a in definition["assets"] if "source" in a}
+        provenance["sources"] = [s for k, s in zip(definition["sources"], provenance["sources"]) if k in refs] + artists
+        provenance["generator"] = ("OpenAI Imagegen and " if refs else "") + "AuraGo pixel art"
+        provenance["note"] = "Original pixel drawings and frame poses. Animation uses a fixed local origin."
     if definition.get("assemblies"):
         metadata["assemblies"] = []
         asset_map = {a["id"]: a for a in assets}

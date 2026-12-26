@@ -268,6 +268,79 @@ func TestSaveLayoutMirrorsOnlyValidMetadata(t *testing.T) {
 	}
 }
 
+func TestLayoutSaveRecoversInterruptedVersionBump(t *testing.T) {
+	env := newTestService(t)
+	ctx := context.Background()
+	p := env.createProject(t, "Original")
+	old, v, _, err := env.svc.GetLayout(ctx, p.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	next := old
+	next.Name = "Published"
+	if _, err := env.svc.db.Exec(`CREATE TRIGGER fail_version BEFORE UPDATE OF version ON cc_projects
+		BEGIN SELECT RAISE(ABORT,'version failed'); END`); err != nil {
+		t.Fatal(err)
+	}
+	_, _, err = env.svc.PutLayout(ctx, p.ID, next, v, OriginUser)
+	wantCode(t, err, CodeInternal)
+	_, _, _, err = env.svc.GetLayout(ctx, p.ID)
+	wantCode(t, err, CodeBusy)
+	_, _, err = env.svc.PutLayout(ctx, p.ID, old, v, OriginUser)
+	wantCode(t, err, CodeBusy)
+	if err := env.svc.Close(); err != nil {
+		t.Fatal(err)
+	}
+	// A repeated failure still fences only this project.
+	blocked := newTestService(t, testServiceOptions{dir: env.dir})
+	if summary, err := blocked.svc.GetProject(ctx, p.ID); err != nil || !summary.PublishReview {
+		t.Fatalf("missing fence after restart: %+v, %v", summary, err)
+	}
+	if _, err := blocked.svc.db.Exec("DROP TRIGGER fail_version"); err != nil {
+		t.Fatal(err)
+	}
+	if err := blocked.svc.Close(); err != nil {
+		t.Fatal(err)
+	}
+	recovered := newTestService(t, testServiceOptions{dir: env.dir})
+	got, version, _, err := recovered.svc.GetLayout(ctx, p.ID)
+	if err != nil || got.Name != next.Name || version != v+1 {
+		t.Fatalf("recovered %q at v%d: %v", got.Name, version, err)
+	}
+	if summary, err := recovered.svc.GetProject(ctx, p.ID); err != nil || summary.Name != next.Name || summary.PublishReview {
+		t.Fatalf("recovered metadata: %+v, %v", summary, err)
+	}
+	_, _, err = recovered.svc.PutLayout(ctx, p.ID, old, v, OriginUser)
+	wantCode(t, err, CodeProjectConflict)
+	if _, _, err := recovered.svc.PutLayout(ctx, p.ID, got, version, OriginUser); err != nil {
+		t.Fatalf("new write after recovery: %v", err)
+	}
+}
+
+func TestLayoutSaveInterruptedBeforeRename(t *testing.T) {
+	env := newTestService(t)
+	ctx := context.Background()
+	p := env.createProject(t, "Original")
+	row, err := env.svc.loadProjectRow(ctx, p.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := env.svc.beginLayoutSave(ctx, row, []byte("never published")); err != nil {
+		t.Fatal(err)
+	}
+	if err := env.svc.Close(); err != nil {
+		t.Fatal(err)
+	}
+	recovered := newTestService(t, testServiceOptions{dir: env.dir})
+	layout, version, _, err := recovered.svc.GetLayout(ctx, p.ID)
+	if err != nil || layout.Name != p.Name || version != p.Version {
+		t.Fatalf("interrupted write changed layout or version: %q, v%d, %v", layout.Name, version, err)
+	}
+	if _, _, err := recovered.svc.PutLayout(ctx, p.ID, layout, version, OriginUser); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestSaveLayoutRefusesAStaleVersion(t *testing.T) {
 	env := newTestService(t)
 	ctx := context.Background()
@@ -285,8 +358,12 @@ func TestSaveLayoutRefusesAStaleVersion(t *testing.T) {
 	if _, err := env.svc.db.Exec(`UPDATE cc_projects SET version=7 WHERE id=?`, p.ID); err != nil {
 		t.Fatal(err)
 	}
+	layout.Name = "Stale"
 	if _, err := env.svc.saveLayoutLocked(ctx, root, row, layout); err == nil {
 		t.Fatal("saveLayoutLocked accepted a stale row version")
+	}
+	if stored, err := readLayout(root); err != nil || stored.Name != p.Name {
+		t.Fatalf("stale write replaced layout: %q, %v", stored.Name, err)
 	}
 	got, _ := env.svc.GetProject(ctx, p.ID)
 	if got.Version != 7 {

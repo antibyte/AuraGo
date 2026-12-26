@@ -42,7 +42,7 @@ func TestPersistentHistoryThresholdStopsBeforeOldUncachedMessages(t *testing.T) 
 		{ChatCompletionMessage: openai.ChatCompletionMessage{Content: "recent message"}},
 	}
 	cache := newTokenCountCache(16)
-	cache.counts[cacheHashKey("recent message", "test")] = 100
+	cache.counts[cacheHashKey("recent message")] = 100
 	if !persistentHistoryExceedsTokenThreshold(context.Background(), history, "test", 100, cache) {
 		t.Fatal("recent cached count did not exceed the threshold")
 	}
@@ -56,13 +56,12 @@ func TestPersistentHistoryThresholdStopsBeforeOldUncachedMessages(t *testing.T) 
 	}
 }
 
-func TestPersistentHistoryThresholdKeepsModelCacheKeys(t *testing.T) {
+func TestPersistentHistoryThresholdAppliesEachModelMargin(t *testing.T) {
 	history := []memory.HistoryMessage{{ChatCompletionMessage: openai.ChatCompletionMessage{Content: "same text"}}}
 	cache := newTokenCountCache(16)
-	cache.counts[cacheHashKey("same text", "model-a")] = 100
-	cache.counts[cacheHashKey("same text", "model-b")] = 5
-	if !persistentHistoryExceedsTokenThreshold(context.Background(), history, "model-a", 20, cache) ||
-		persistentHistoryExceedsTokenThreshold(context.Background(), history, "model-b", 20, cache) {
+	cache.counts[cacheHashKey("same text")] = 100
+	if !persistentHistoryExceedsTokenThreshold(context.Background(), history, "claude", 110, cache) ||
+		persistentHistoryExceedsTokenThreshold(context.Background(), history, "gpt-4o", 110, cache) {
 		t.Fatal("compression reused a count belonging to another model")
 	}
 }

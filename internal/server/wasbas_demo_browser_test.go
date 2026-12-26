@@ -89,6 +89,11 @@ func TestWasBasApplicationGalleryBrowser(t *testing.T) {
             return d.example===`+wbnbJS(id)+` && d.runState==='running' && !d.project && !document.querySelector('.wb-project-row')}`)
 		frame := page.MustElement(wbnbWin + " .wb-runner-frame").MustFrame()
 		wbDemoWait(t, frame, "Mode", "AURAGO")
+		wbnbWait(t, frame, "rendered form and action icons for "+id, `() => {
+			const icons = document.querySelectorAll('.wbf-window img[data-wbf-icon]');
+			return !!document.querySelector('.wbf-title img[data-wbf-icon]') && icons.length >= 2 &&
+				[...icons].every(img => img.naturalWidth > 0 && img.clientWidth > 0);
+		}`)
 		if ops := page.MustEval(`()=>demoOps.join(',')`).String(); ops != "" {
 			t.Fatalf("opening %s issued host requests: %s", id, ops)
 		}

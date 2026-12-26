@@ -110,6 +110,14 @@ type csRunsFixture struct {
 	knows    bool   // a start that comes twice with the same "request" is one run
 	next     int
 	events   []map[string]any // the payloads of the desktop event code_studio_run
+	debugged *csDebuggedPort
+}
+
+// csDebuggedPort is the server of a program at the debugger. While it is paused nobody gets an answer in time.
+type csDebuggedPort struct {
+	port    int
+	session string
+	paused  bool
 }
 
 type csNamedProgram struct {

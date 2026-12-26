@@ -74,13 +74,16 @@ collaborative simultaneous editing or direct printer control.
 
 ## Packaging and licensing
 
-Upstream is Layerling **1.200.0**, commit
-`d37e1f7d79f743dd79f1a7727d40b974fd41b9fa` (tag `v1.200.0`), licensed **AGPL-3.0-only**.
+Upstream is Layerling **1.214.0**, commit
+`5a57d95586713fd0e17c9b8b2cc8525453d95a8d` (tag `v1.214.0`), licensed **AGPL-3.0-only**.
 The editor toolbar offers **Source code** and **AGPL-3.0** controls. They provide
 the corresponding source archive including the integration changes, dependency
 lockfile, license and build guide. Both stay reachable when Layerling is
 disabled, because the server still serves `source.zip` and `LICENSE.txt` in that
-state.
+state. The server combines the two verified ZIP parts while streaming the file,
+including range requests. The offline Grade 2 braille translator uses liblouis
+3.40.0 and nine UEB tables. Its license and rebuild instructions are in
+`ui/js/vendor/layerling/liblouis/`.
 Build details and upstream archive checksum: `scripts/layerling/README.md`.
 Browser assets live under `ui/js/vendor/layerling` and are included in AuraGo's
 verified external web resource set. Asset packaging and deployment follow

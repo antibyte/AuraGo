@@ -381,6 +381,32 @@ func TestBuildLogEventsAreThrottled(t *testing.T) {
 	}
 }
 
+func TestBuildLogThrottleAfterSlowDelivery(t *testing.T) {
+	const interval = 40 * time.Millisecond
+	started, release := make(chan struct{}), make(chan struct{})
+	var completed time.Time
+	elapsed := make(chan time.Duration, 1)
+	throttle := newLogThrottle(interval, func(lines []string) {
+		if lines[0] == "first" {
+			close(started)
+			<-release
+			completed = time.Now()
+		} else {
+			elapsed <- time.Since(completed)
+		}
+	})
+	throttle.add("first")
+	<-started
+	throttle.add("second")
+	// A slow event sink can take longer than a whole timer interval.
+	time.Sleep(2 * interval)
+	close(release)
+	throttle.stop()
+	if gap := <-elapsed; gap < interval-time.Millisecond {
+		t.Fatalf("next delivery after %s, expected at least %s", gap, interval)
+	}
+}
+
 func TestBuildRetentionKeepsTheNewestBuilds(t *testing.T) {
 	env := newTestService(t, testServiceOptions{limits: ServiceLimits{KeepBuildsPerProject: 2}})
 	ctx := context.Background()

@@ -164,6 +164,7 @@ assert(S.PLACE_MASKED.includes('uniform vec4 u_reveal;') && S.PLACE_MASKED.inclu
 assert(S.ANIM_MIX.startsWith('#version 300 es') && ['uniform sampler2D u_source;', 'uniform vec2 u_size;', 'uniform sampler2D u_base;', 'uniform float u_mix;'].every(text => S.ANIM_MIX.includes(text)), 'ANIM_MIX follows the pass contract');
 // A failed blur_in mix is an effect failure: the stage shows previewEffectFallback.
 window.VideoStudioParts = {PREF_TIMELINE: 'vs.timeline', tr: (s, key) => key};
+require('./js/desktop/apps/video-studio-fields.js');
 require('./js/desktop/apps/video-studio-stage.js');
 const notice = {textContent: '', hidden: true};
 window.VideoStudioParts.syncPreviewNotice({project: {}, q: selector => (selector === '[data-preview-notice]' ? notice : null), preview: {painterKind: () => 'gl', failedPrograms: () => [{kind: 'effect', id: 'anim:blur_in'}]}});
@@ -420,7 +421,7 @@ for (const name of ['in', 'out']) {
   assert(new RegExp('<input type="range" data-anim-duration="' + name + '" min="6" max="90" step="1" value="15"[^>]*disabled').test(html), name + ': a disabled slider at the default length');
   assert(side(html, name).includes('<output>0.5 s</output>') && side(html, name).includes('data-anim-clamped="' + name + '" hidden'), name + ': 0.5 s and no hint');
 }
-assert(side(html, 'in').includes('aria-label="[animIn]: [animLength]"') && side(html, 'out').includes('<span class="vs-fx-subhead">[animOut]</span>'), 'each side names its list and its slider');
+assert(side(html, 'in').includes('aria-label="[animIn]: [animLength]"') && side(html, 'out').includes('<span class="vs-fx-subhead">[animEnd]</span><select data-anim-preset="out" aria-label="[animOut]">'), 'each side names its list and its slider');
 
 // Stored animations: the presets are selected and the sliders hold the lengths. The out side's 80 frames are more than
 // half the 100-frame clip, so the hint names the 50 frames (1.7 s) the render plays.

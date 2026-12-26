@@ -145,6 +145,9 @@
 .hpb-clipboard button>span { font-size:14px; }
 .hpb-clipboard button:last-child { flex-basis:100%; }
 .hpb-list { min-height:0; overflow:auto; overscroll-behavior:contain; scrollbar-width:thin; }
+.hpb-list [data-contacts] { display:grid; gap:5px; margin:9px 0; }
+.hpb-list [data-contacts] input { width:100%; min-width:0; box-sizing:border-box; }
+.hpb-list [data-contacts] button { white-space:normal; height:auto; min-height:32px; }
 .hpb-list h4 { margin:16px 0 8px; overflow-wrap:anywhere; }
 .hpb-list button { width:100%; font-size:12px; margin-bottom:3px; }
 .hpb-list button[data-jump] { flex-direction:column; text-align:left; align-items:start; gap:4px; padding:9px; overflow-wrap:anywhere; }

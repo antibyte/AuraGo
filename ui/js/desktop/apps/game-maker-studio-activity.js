@@ -6,7 +6,7 @@
     const phases = new Set(['queued', 'planning', 'building', 'validating', 'polishing', 'cancelling']);
     const tools = {
         game_maker_project: 'building', game_maker_file: 'files',
-        game_maker_asset: 'assets', game_maker_preview: 'preview',
+        game_maker_asset: 'assets', find_assets: 'find_assets', game_maker_preview: 'preview',
         activate_agent_skill: 'skills'
     };
 

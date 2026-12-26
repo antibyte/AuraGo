@@ -195,6 +195,7 @@ func (s *SQLiteMemory) cancelSessionRuns(sessionID string) {
 		s.closingSessions = make(map[string]int)
 	}
 	s.closingSessions[sessionID]++
+	delete(s.sessionCounts, sessionID)
 	var cancels []context.CancelFunc
 	for _, cancel := range s.sessionRuns[sessionID] {
 		cancels = append(cancels, cancel)

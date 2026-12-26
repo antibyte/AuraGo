@@ -1,0 +1,60 @@
+{
+  "pinout": "rpi_csi_22",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "ground": 7,
+        "data": 9,
+        "signal": 3,
+        "io": 2,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Raspberry Pi Camera documentation, 22-pin connector pinout"
+        },
+        {
+          "number": "2",
+          "name": "CAM_DN0",
+          "type": "data",
+          "ref": "Raspberry Pi Camera documentation, 22-pin connector pinout"
+        },
+        {
+          "number": "11",
+          "name": "CAM_DN2",
+          "type": "data",
+          "ref": "Raspberry Pi Camera documentation, 22-pin connector pinout"
+        },
+        {
+          "number": "21",
+          "name": "SDA",
+          "type": "data",
+          "ref": "Raspberry Pi Camera documentation, 22-pin connector pinout"
+        },
+        {
+          "number": "22",
+          "name": "3V3",
+          "type": "power",
+          "ref": "Raspberry Pi Camera documentation, 22-pin connector pinout"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Camera connector",
+          "ref": "Raspberry Pi Camera documentation, 22-pin connector pinout"
+        },
+        {
+          "param": "interface",
+          "text": "MIPI CSI-2",
+          "ref": "Raspberry Pi Camera documentation, 22-pin connector pinout"
+        }
+      ]
+    }
+  ]
+}

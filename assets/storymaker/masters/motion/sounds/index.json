@@ -1,0 +1,3625 @@
+[
+  {
+    "id": "forest-day",
+    "loop": true,
+    "tags": [
+      "forest",
+      "day",
+      "ambience",
+      "bird",
+      "birdsong",
+      "woods",
+      "ambient",
+      "environment",
+      "loop"
+    ],
+    "take": {
+      "dur_ms": 14000.0,
+      "onset_ms": 0.04,
+      "peak_ms": 885.46,
+      "impact_ms": 0,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -11.64
+    },
+    "sha256": "268a8acc8d9822243389b87fd5fbdf4cea6b796016e3341197403b3f60b77424",
+    "sources": [
+      {
+        "pack": "aurago-sounds/forest-day",
+        "author": "isaiah658",
+        "page": "https://opengameart.org/content/ambient-bird-sounds",
+        "license": "CC0-1.0",
+        "file": "forest"
+      },
+      {
+        "pack": "aurago-sounds/forest-day",
+        "author": "Joseph SARDIN",
+        "page": "https://bigsoundbank.com/forest-wind-in-the-trees-s0904.html",
+        "license": "CC0-1.0",
+        "file": "foley-wind"
+      }
+    ]
+  },
+  {
+    "id": "forest-night",
+    "loop": true,
+    "tags": [
+      "forest",
+      "night",
+      "ambience",
+      "crickets",
+      "insects",
+      "woods",
+      "ambient",
+      "environment",
+      "loop"
+    ],
+    "take": {
+      "dur_ms": 10000.0,
+      "onset_ms": 0.0,
+      "peak_ms": 3023.38,
+      "impact_ms": 0,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -8.02
+    },
+    "sha256": "4b71b8399c82aa5f574f91c107ae18e2f7e58e56d997a9558b8d2e24ca575b25",
+    "sources": [
+      {
+        "pack": "aurago-sounds/forest-night",
+        "author": "Ted Kerr / Wolfgang_",
+        "page": "https://opengameart.org/content/crickets-ambient-noise-loopable",
+        "license": "CC0-1.0",
+        "file": "crickets"
+      },
+      {
+        "pack": "aurago-sounds/forest-night",
+        "author": "Joseph SARDIN",
+        "page": "https://bigsoundbank.com/forest-wind-in-the-trees-s0904.html",
+        "license": "CC0-1.0",
+        "file": "foley-wind"
+      }
+    ]
+  },
+  {
+    "id": "rain-light",
+    "loop": true,
+    "tags": [
+      "rain",
+      "light",
+      "ambience",
+      "ambient",
+      "environment",
+      "loop"
+    ],
+    "take": {
+      "dur_ms": 13000.0,
+      "onset_ms": 0.17,
+      "peak_ms": 3457.9,
+      "impact_ms": 0,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -3.31
+    },
+    "sha256": "8a254149128d6dad39d7e648b343e5fb8b3138c0d77dcc94076ea33aef376a95",
+    "sources": [
+      {
+        "pack": "aurago-sounds/rain-light",
+        "author": "Kresiek The Furry",
+        "page": "https://opengameart.org/content/amb-rain-loop-2",
+        "license": "CC0-1.0",
+        "file": "rain"
+      },
+      {
+        "pack": "aurago-sounds/rain-light",
+        "author": "Pierre SIBANARCO",
+        "page": "https://bigsoundbank.com/rain-under-an-umbrella-s2679.html",
+        "license": "CC0-1.0",
+        "file": "foley-rain"
+      }
+    ]
+  },
+  {
+    "id": "rain-heavy",
+    "loop": true,
+    "tags": [
+      "rain",
+      "heavy",
+      "ambience",
+      "ambient",
+      "environment",
+      "loop"
+    ],
+    "take": {
+      "dur_ms": 15000.0,
+      "onset_ms": 0.04,
+      "peak_ms": 13196.25,
+      "impact_ms": 0,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -4.97
+    },
+    "sha256": "1f37784d7b8fccf538cec81e00bcd82b13e5667ca19a437f264c769c3af87377",
+    "sources": [
+      {
+        "pack": "aurago-sounds/rain-heavy",
+        "author": "Pierre SIBANARCO",
+        "page": "https://bigsoundbank.com/rain-under-an-umbrella-s2679.html",
+        "license": "CC0-1.0",
+        "file": "foley-rain"
+      },
+      {
+        "pack": "aurago-sounds/rain-heavy",
+        "author": "Kresiek The Furry",
+        "page": "https://opengameart.org/content/amb-rain-loop-2",
+        "license": "CC0-1.0",
+        "file": "rain"
+      }
+    ]
+  },
+  {
+    "id": "wind-gentle",
+    "loop": true,
+    "tags": [
+      "wind",
+      "gentle",
+      "ambience",
+      "ambient",
+      "environment",
+      "loop"
+    ],
+    "take": {
+      "dur_ms": 13000.0,
+      "onset_ms": 0.04,
+      "peak_ms": 7172.98,
+      "impact_ms": 0,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -7.86
+    },
+    "sha256": "864aa60ef760c97f75126afb63a7abfee37709fe5e182b2f1ea7c9c7f9d7aec1",
+    "sources": [
+      {
+        "pack": "aurago-sounds/wind-gentle",
+        "author": "Joseph SARDIN",
+        "page": "https://bigsoundbank.com/forest-wind-in-the-trees-s0904.html",
+        "license": "CC0-1.0",
+        "file": "foley-wind"
+      },
+      {
+        "pack": "aurago-sounds/wind-gentle",
+        "author": "Joseph SARDIN",
+        "page": "https://bigsoundbank.com/forest-wind-in-the-trees-s0904.html",
+        "license": "CC0-1.0",
+        "file": "foley-wind"
+      }
+    ]
+  },
+  {
+    "id": "wind-strong",
+    "loop": true,
+    "tags": [
+      "wind",
+      "strong",
+      "ambience",
+      "gust",
+      "storm",
+      "ambient",
+      "environment",
+      "loop"
+    ],
+    "take": {
+      "dur_ms": 14000.0,
+      "onset_ms": 0.04,
+      "peak_ms": 5281.75,
+      "impact_ms": 0,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -7.77
+    },
+    "sha256": "f0d991e5dd1133c0700c055eaa247958b8f374a8dd5681500d8ca3740332285f",
+    "sources": [
+      {
+        "pack": "aurago-sounds/wind-strong",
+        "author": "Joseph SARDIN",
+        "page": "https://bigsoundbank.com/strong-wind-and-trees-3-s1452.html",
+        "license": "CC0-1.0",
+        "file": "1452"
+      },
+      {
+        "pack": "aurago-sounds/wind-strong",
+        "author": "Joseph SARDIN",
+        "page": "https://bigsoundbank.com/forest-wind-in-the-trees-s0904.html",
+        "license": "CC0-1.0",
+        "file": "foley-wind"
+      }
+    ]
+  },
+  {
+    "id": "stream",
+    "loop": true,
+    "tags": [
+      "stream",
+      "ambience",
+      "water",
+      "creek",
+      "river",
+      "brook",
+      "ambient",
+      "environment",
+      "loop"
+    ],
+    "take": {
+      "dur_ms": 14000.0,
+      "onset_ms": 0.1,
+      "peak_ms": 5050.71,
+      "impact_ms": 0,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -3.23
+    },
+    "sha256": "fb8400c9885899433995c418fea56275be6bdf547b5e0f5921e7923e8e8ccea5",
+    "sources": [
+      {
+        "pack": "aurago-sounds/stream",
+        "author": "Joseph SARDIN",
+        "page": "https://bigsoundbank.com/small-stream-4-s1354.html",
+        "license": "CC0-1.0",
+        "file": "1354"
+      }
+    ]
+  },
+  {
+    "id": "ocean",
+    "loop": true,
+    "tags": [
+      "ocean",
+      "ambience",
+      "waves",
+      "sea",
+      "beach",
+      "surf",
+      "ambient",
+      "environment",
+      "loop"
+    ],
+    "take": {
+      "dur_ms": 16000.0,
+      "onset_ms": 0.08,
+      "peak_ms": 4399.35,
+      "impact_ms": 0,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -5.68
+    },
+    "sha256": "5d139c2733a8ba5920044a723f99fe7cc6efe361c9a9c000f5b2b889a52a31c5",
+    "sources": [
+      {
+        "pack": "aurago-sounds/ocean",
+        "author": "DenisChardonnet",
+        "page": "https://bigsoundbank.com/beach-small-waves-s0265.html",
+        "license": "CC0-1.0",
+        "file": "foley-sea"
+      },
+      {
+        "pack": "aurago-sounds/ocean",
+        "author": "DenisChardonnet",
+        "page": "https://bigsoundbank.com/beach-small-waves-s0265.html",
+        "license": "CC0-1.0",
+        "file": "foley-sea"
+      }
+    ]
+  },
+  {
+    "id": "industrial",
+    "loop": true,
+    "tags": [
+      "industrial",
+      "ambience",
+      "factory",
+      "machinery",
+      "ambient",
+      "environment",
+      "loop"
+    ],
+    "take": {
+      "dur_ms": 11000.0,
+      "onset_ms": 0.0,
+      "peak_ms": 5070.79,
+      "impact_ms": 0,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -6.57
+    },
+    "sha256": "bd76751874c28470d3da528d8ffd046629cf98b59f7350f96fdd35b219876469",
+    "sources": [
+      {
+        "pack": "aurago-sounds/industrial",
+        "author": "Joseph SARDIN",
+        "page": "https://bigsoundbank.com/technical-room-of-an-industry-s0504.html",
+        "license": "CC0-1.0",
+        "file": "0504"
+      },
+      {
+        "pack": "aurago-sounds/industrial",
+        "author": "Joseph SARDIN",
+        "page": "https://bigsoundbank.com/technical-room-of-an-industry-s0504.html",
+        "license": "CC0-1.0",
+        "file": "0504"
+      }
+    ]
+  },
+  {
+    "id": "space-hum",
+    "loop": true,
+    "tags": [
+      "space",
+      "hum",
+      "ambience",
+      "spaceship",
+      "drone",
+      "sci-fi",
+      "ambient",
+      "environment",
+      "loop"
+    ],
+    "take": {
+      "dur_ms": 5000.0,
+      "onset_ms": 0.0,
+      "peak_ms": 107.15,
+      "impact_ms": 0,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -3.42
+    },
+    "sha256": "c8e8870e4a95dd445685d833bef6dec43885b6b65fecf13f6ce98fec3ee2dac2",
+    "sources": [
+      {
+        "pack": "aurago-sounds/space-hum",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/sci-fi-sounds",
+        "license": "CC0-1.0",
+        "file": "Audio/spaceEngineLow_002.ogg"
+      },
+      {
+        "pack": "aurago-sounds/space-hum",
+        "author": "Joseph SARDIN",
+        "page": "https://bigsoundbank.com/technical-room-of-an-industry-s0504.html",
+        "license": "CC0-1.0",
+        "file": "0504"
+      },
+      {
+        "pack": "aurago-sounds/space-hum",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/sci-fi-sounds",
+        "license": "CC0-1.0",
+        "file": "Audio/computerNoise_003.ogg"
+      }
+    ]
+  },
+  {
+    "id": "step-gravel",
+    "loop": false,
+    "tags": [
+      "step",
+      "gravel",
+      "movement",
+      "footstep",
+      "footsteps",
+      "walking"
+    ],
+    "take": {
+      "dur_ms": 460.0,
+      "onset_ms": 11.33,
+      "peak_ms": 206.27,
+      "impact_ms": 11.33,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -2.34
+    },
+    "sha256": "a8bb5b7a4d7b50357dfe133bc8f1d3451bc42f3e17e69075b74bcce24475868a",
+    "sources": [
+      {
+        "pack": "aurago-sounds/step-gravel",
+        "author": "Pierre",
+        "page": "https://bigsoundbank.com/step-on-gravel-s0085.html",
+        "license": "CC0-1.0",
+        "file": "0085"
+      },
+      {
+        "pack": "aurago-sounds/step-gravel",
+        "author": "Fantozzi, qubodup",
+        "page": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
+        "license": "CC0-1.0",
+        "file": "foley-stone2"
+      }
+    ]
+  },
+  {
+    "id": "step-stone",
+    "loop": false,
+    "tags": [
+      "step",
+      "stone",
+      "movement",
+      "footstep",
+      "footsteps",
+      "walking"
+    ],
+    "take": {
+      "dur_ms": 372.917,
+      "onset_ms": 3.52,
+      "peak_ms": 33.27,
+      "impact_ms": 3.52,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -4.49
+    },
+    "sha256": "7b273dae45fb18211c54f6334c4112bd188e120a0761150004ab833cd60b75c5",
+    "sources": [
+      {
+        "pack": "aurago-sounds/step-stone",
+        "author": "Fantozzi, qubodup",
+        "page": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
+        "license": "CC0-1.0",
+        "file": "foley-stone1"
+      },
+      {
+        "pack": "aurago-sounds/step-stone",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/impact-sounds",
+        "license": "CC0-1.0",
+        "file": "Audio/footstep_concrete_003.ogg"
+      }
+    ]
+  },
+  {
+    "id": "step-metal",
+    "loop": false,
+    "tags": [
+      "step",
+      "metal",
+      "movement",
+      "footstep",
+      "footsteps",
+      "walking"
+    ],
+    "take": {
+      "dur_ms": 391.021,
+      "onset_ms": 4.77,
+      "peak_ms": 28.85,
+      "impact_ms": 4.77,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -5.3
+    },
+    "sha256": "312d107839d9c39f766b51bbec76ae0da6ac53cb0b6dda7ebf8b520e8805a083",
+    "sources": [
+      {
+        "pack": "aurago-sounds/step-metal",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/impact-sounds",
+        "license": "CC0-1.0",
+        "file": "Audio/impactPlate_light_003.ogg"
+      },
+      {
+        "pack": "aurago-sounds/step-metal",
+        "author": "Fantozzi, qubodup",
+        "page": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
+        "license": "CC0-1.0",
+        "file": "foley-stone2"
+      },
+      {
+        "pack": "aurago-sounds/step-metal",
+        "author": "rubberduck",
+        "page": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+        "license": "CC0-1.0",
+        "file": "foley-metal"
+      }
+    ]
+  },
+  {
+    "id": "step-water",
+    "loop": false,
+    "tags": [
+      "step",
+      "water",
+      "movement",
+      "wet",
+      "puddle",
+      "footstep",
+      "footsteps",
+      "walking"
+    ],
+    "take": {
+      "dur_ms": 352.938,
+      "onset_ms": 19.81,
+      "peak_ms": 46.9,
+      "impact_ms": 19.81,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -5.93
+    },
+    "sha256": "b3a6b3821e3359a76b3e2786f3a8b24852cfef089b1a3d7d3e86675f5d99b481",
+    "sources": [
+      {
+        "pack": "aurago-sounds/step-water",
+        "author": "ezwa, qubodup",
+        "page": "https://opengameart.org/content/6-short-water-splashes",
+        "license": "CC0-1.0",
+        "file": "foley-splash"
+      },
+      {
+        "pack": "aurago-sounds/step-water",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/rpg-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/footstep07.ogg"
+      }
+    ]
+  },
+  {
+    "id": "jump",
+    "loop": false,
+    "tags": [
+      "jump",
+      "movement"
+    ],
+    "take": {
+      "dur_ms": 374.521,
+      "onset_ms": 28.31,
+      "peak_ms": 58.23,
+      "impact_ms": 28.31,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -7.04
+    },
+    "sha256": "0d4fb75d93cac430e5594817b4ea17850ab0c4fb8993e96a90078f9188436461",
+    "sources": [
+      {
+        "pack": "aurago-sounds/jump",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/rpg-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/cloth3.ogg"
+      },
+      {
+        "pack": "aurago-sounds/jump",
+        "author": "Joseph SARDIN",
+        "page": "https://bigsoundbank.com/whoosh-1-s0572.html",
+        "license": "CC0-1.0",
+        "file": "0572"
+      },
+      {
+        "pack": "aurago-sounds/jump",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/digital-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/phaseJump5.ogg"
+      }
+    ]
+  },
+  {
+    "id": "land",
+    "loop": false,
+    "tags": [
+      "land",
+      "movement",
+      "landing",
+      "fall"
+    ],
+    "take": {
+      "dur_ms": 529.208,
+      "onset_ms": 1.02,
+      "peak_ms": 31.58,
+      "impact_ms": 1.02,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -3.22
+    },
+    "sha256": "8bcb24a48a86b4765daf87373880b298014b9fef6fe3dacb0378e708dc939359",
+    "sources": [
+      {
+        "pack": "aurago-sounds/land",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/impact-sounds",
+        "license": "CC0-1.0",
+        "file": "Audio/impactSoft_heavy_002.ogg"
+      },
+      {
+        "pack": "aurago-sounds/land",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/rpg-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/footstep05.ogg"
+      },
+      {
+        "pack": "aurago-sounds/land",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/rpg-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/clothBelt2.ogg"
+      }
+    ]
+  },
+  {
+    "id": "step-snow",
+    "loop": false,
+    "tags": [
+      "step",
+      "snow",
+      "movement",
+      "footstep",
+      "footsteps",
+      "walking"
+    ],
+    "take": {
+      "dur_ms": 503.792,
+      "onset_ms": 9.25,
+      "peak_ms": 17.73,
+      "impact_ms": 9.25,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -8.01
+    },
+    "sha256": "2a6807fcf8ad6d1b5bede5d38e93d722a99641f82847800258a2ea8237697180",
+    "sources": [
+      {
+        "pack": "aurago-sounds/step-snow",
+        "author": "qubodup",
+        "page": "https://opengameart.org/content/4-dry-snow-steps",
+        "license": "CC0-1.0",
+        "file": "foley-snow1"
+      },
+      {
+        "pack": "aurago-sounds/step-snow",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/impact-sounds",
+        "license": "CC0-1.0",
+        "file": "Audio/footstep_snow_003.ogg"
+      }
+    ]
+  },
+  {
+    "id": "step-sand",
+    "loop": false,
+    "tags": [
+      "step",
+      "sand",
+      "movement",
+      "footstep",
+      "footsteps",
+      "walking"
+    ],
+    "take": {
+      "dur_ms": 442.542,
+      "onset_ms": 16.88,
+      "peak_ms": 29.1,
+      "impact_ms": 16.88,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -4.71
+    },
+    "sha256": "3cc2b682b0704d3087f97de7490609945ecd0302382baf4f2eabe87b427d9300",
+    "sources": [
+      {
+        "pack": "aurago-sounds/step-sand",
+        "author": "Fantozzi, qubodup",
+        "page": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
+        "license": "CC0-1.0",
+        "file": "foley-sand2"
+      },
+      {
+        "pack": "aurago-sounds/step-sand",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/rpg-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/footstep02.ogg"
+      }
+    ]
+  },
+  {
+    "id": "dash",
+    "loop": false,
+    "tags": [
+      "dash",
+      "movement",
+      "whoosh",
+      "sprint"
+    ],
+    "take": {
+      "dur_ms": 292.125,
+      "onset_ms": 55.67,
+      "peak_ms": 68.83,
+      "impact_ms": 55.67,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -5.89
+    },
+    "sha256": "8e9bb802787554d356b190e2a49eefde2fe695e3abc56a6db587e93ea0997442",
+    "sources": [
+      {
+        "pack": "aurago-sounds/dash",
+        "author": "Joseph SARDIN",
+        "page": "https://bigsoundbank.com/whoosh-5-s1797.html",
+        "license": "CC0-1.0",
+        "file": "1797"
+      },
+      {
+        "pack": "aurago-sounds/dash",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/rpg-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/cloth2.ogg"
+      }
+    ]
+  },
+  {
+    "id": "dodge-roll",
+    "loop": false,
+    "tags": [
+      "dodge",
+      "roll",
+      "movement",
+      "evade"
+    ],
+    "take": {
+      "dur_ms": 739.396,
+      "onset_ms": 44.12,
+      "peak_ms": 499.54,
+      "impact_ms": 44.12,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -3.94
+    },
+    "sha256": "2163e05b9b6e3ee9712744f90ac75bd22e13e90dfc5bbab5aca819e8795d9f0c",
+    "sources": [
+      {
+        "pack": "aurago-sounds/dodge-roll",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/rpg-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/clothBelt.ogg"
+      },
+      {
+        "pack": "aurago-sounds/dodge-roll",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/impact-sounds",
+        "license": "CC0-1.0",
+        "file": "Audio/impactSoft_medium_002.ogg"
+      },
+      {
+        "pack": "aurago-sounds/dodge-roll",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/rpg-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/dropLeather.ogg"
+      },
+      {
+        "pack": "aurago-sounds/dodge-roll",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/rpg-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/cloth1.ogg"
+      }
+    ]
+  },
+  {
+    "id": "double-jump",
+    "loop": false,
+    "tags": [
+      "double",
+      "jump",
+      "movement"
+    ],
+    "take": {
+      "dur_ms": 241.0,
+      "onset_ms": 6.69,
+      "peak_ms": 44.04,
+      "impact_ms": 6.69,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -7.01
+    },
+    "sha256": "9e2c4b99bceca8ee4d122e93817ceffb7eb56a49dc1acd87218fc632d4538e63",
+    "sources": [
+      {
+        "pack": "aurago-sounds/double-jump",
+        "author": "Joseph SARDIN",
+        "page": "https://bigsoundbank.com/whoosh-1-s0572.html",
+        "license": "CC0-1.0",
+        "file": "0572"
+      },
+      {
+        "pack": "aurago-sounds/double-jump",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/digital-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/phaserUp5.ogg"
+      },
+      {
+        "pack": "aurago-sounds/double-jump",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/interface-sounds",
+        "license": "CC0-1.0",
+        "file": "Audio/pluck_002.ogg"
+      }
+    ]
+  },
+  {
+    "id": "laser",
+    "loop": false,
+    "tags": [
+      "laser",
+      "combat",
+      "gun",
+      "shoot",
+      "shot",
+      "weapon"
+    ],
+    "take": {
+      "dur_ms": 560.188,
+      "onset_ms": 0.85,
+      "peak_ms": 88.77,
+      "impact_ms": 0.85,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -7.26
+    },
+    "sha256": "072c9110dbb90bef3964b91f73548c091084a0064797fed76946c681ad451fc1",
+    "sources": [
+      {
+        "pack": "aurago-sounds/laser",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/sci-fi-sounds",
+        "license": "CC0-1.0",
+        "file": "Audio/laserLarge_002.ogg"
+      },
+      {
+        "pack": "aurago-sounds/laser",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/digital-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/laser8.ogg"
+      },
+      {
+        "pack": "aurago-sounds/laser",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/ui-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/switch18.ogg"
+      }
+    ]
+  },
+  {
+    "id": "impact-metal",
+    "loop": false,
+    "tags": [
+      "impact",
+      "metal",
+      "combat",
+      "clang",
+      "hit"
+    ],
+    "take": {
+      "dur_ms": 331.292,
+      "onset_ms": 5.98,
+      "peak_ms": 6.46,
+      "impact_ms": 5.98,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -6.7
+    },
+    "sha256": "eccc23dab15f60b24b04b82d6540c6b2ccd478487c5eb05413701f578da8a4b4",
+    "sources": [
+      {
+        "pack": "aurago-sounds/impact-metal",
+        "author": "rubberduck",
+        "page": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+        "license": "CC0-1.0",
+        "file": "foley-metal"
+      },
+      {
+        "pack": "aurago-sounds/impact-metal",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/impact-sounds",
+        "license": "CC0-1.0",
+        "file": "Audio/impactPlate_heavy_001.ogg"
+      }
+    ]
+  },
+  {
+    "id": "impact-stone",
+    "loop": false,
+    "tags": [
+      "impact",
+      "stone",
+      "combat",
+      "rock",
+      "hit"
+    ],
+    "take": {
+      "dur_ms": 530.0,
+      "onset_ms": 0.56,
+      "peak_ms": 19.62,
+      "impact_ms": 0.56,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -6.44
+    },
+    "sha256": "56298a2cacbc2549db4baaabdc069b9894c07198b198dd986335f8666491d452",
+    "sources": [
+      {
+        "pack": "aurago-sounds/impact-stone",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/impact-sounds",
+        "license": "CC0-1.0",
+        "file": "Audio/impactMining_002.ogg"
+      },
+      {
+        "pack": "aurago-sounds/impact-stone",
+        "author": "Joseph SARDIN",
+        "page": "https://bigsoundbank.com/fall-of-stone-s1022.html",
+        "license": "CC0-1.0",
+        "file": "1022"
+      }
+    ]
+  },
+  {
+    "id": "explosion-small",
+    "loop": false,
+    "tags": [
+      "explosion",
+      "small",
+      "combat"
+    ],
+    "take": {
+      "dur_ms": 1094.229,
+      "onset_ms": 2.31,
+      "peak_ms": 12.0,
+      "impact_ms": 2.31,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -6.57
+    },
+    "sha256": "015a72f1b29937012e749170d78cc03294b15a2c172ced85e6e2860f73feb5c9",
+    "sources": [
+      {
+        "pack": "aurago-sounds/explosion-small",
+        "author": "Joseph SARDIN",
+        "page": "https://bigsoundbank.com/explosion-1-s1807.html",
+        "license": "CC0-1.0",
+        "file": "1807"
+      },
+      {
+        "pack": "aurago-sounds/explosion-small",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/sci-fi-sounds",
+        "license": "CC0-1.0",
+        "file": "Audio/explosionCrunch_001.ogg"
+      },
+      {
+        "pack": "aurago-sounds/explosion-small",
+        "author": "sidohzen",
+        "page": "https://freesound.org/people/sidohzen/sounds/165808/",
+        "license": "CC0-1.0",
+        "file": "165808"
+      },
+      {
+        "pack": "aurago-sounds/explosion-small",
+        "author": "Joseph SARDIN",
+        "page": "https://bigsoundbank.com/fall-of-stone-s1022.html",
+        "license": "CC0-1.0",
+        "file": "1022"
+      }
+    ]
+  },
+  {
+    "id": "explosion-large",
+    "loop": false,
+    "tags": [
+      "explosion",
+      "large",
+      "combat"
+    ],
+    "take": {
+      "dur_ms": 3950.0,
+      "onset_ms": 6.38,
+      "peak_ms": 155.5,
+      "impact_ms": 6.38,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -7.05
+    },
+    "sha256": "95d13d992bd2d7c065101e97d6f471d849dc695ce47d2a5083504d0dcd0783fb",
+    "sources": [
+      {
+        "pack": "aurago-sounds/explosion-large",
+        "author": "sidohzen",
+        "page": "https://freesound.org/people/sidohzen/sounds/165808/",
+        "license": "CC0-1.0",
+        "file": "165808"
+      },
+      {
+        "pack": "aurago-sounds/explosion-large",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/sci-fi-sounds",
+        "license": "CC0-1.0",
+        "file": "Audio/lowFrequency_explosion_000.ogg"
+      },
+      {
+        "pack": "aurago-sounds/explosion-large",
+        "author": "Joseph SARDIN",
+        "page": "https://bigsoundbank.com/fall-of-stone-s1022.html",
+        "license": "CC0-1.0",
+        "file": "1022"
+      }
+    ]
+  },
+  {
+    "id": "sword-draw",
+    "loop": false,
+    "tags": [
+      "sword",
+      "draw",
+      "combat",
+      "blade",
+      "equip"
+    ],
+    "take": {
+      "dur_ms": 495.646,
+      "onset_ms": 22.69,
+      "peak_ms": 138.69,
+      "impact_ms": 22.69,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -9.32
+    },
+    "sha256": "1caff97f14d533817553eac9678c14d741e7ff482aa34143478955f99e77695a",
+    "sources": [
+      {
+        "pack": "aurago-sounds/sword-draw",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/rpg-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/drawKnife2.ogg"
+      },
+      {
+        "pack": "aurago-sounds/sword-draw",
+        "author": "rubberduck",
+        "page": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+        "license": "CC0-1.0",
+        "file": "foley-metal"
+      }
+    ]
+  },
+  {
+    "id": "sword-swing",
+    "loop": false,
+    "tags": [
+      "sword",
+      "swing",
+      "combat",
+      "blade",
+      "melee",
+      "slash",
+      "whoosh"
+    ],
+    "take": {
+      "dur_ms": 447.812,
+      "onset_ms": 15.02,
+      "peak_ms": 46.23,
+      "impact_ms": 15.02,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -6.26
+    },
+    "sha256": "4407aed9e4ebde5b527dff8e07c28a5c4f3eff0444e2d64ceccc25f5e0dd3d66",
+    "sources": [
+      {
+        "pack": "aurago-sounds/sword-swing",
+        "author": "Joseph SARDIN",
+        "page": "https://bigsoundbank.com/whoosh-1-s0572.html",
+        "license": "CC0-1.0",
+        "file": "0572"
+      },
+      {
+        "pack": "aurago-sounds/sword-swing",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/rpg-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/knifeSlice2.ogg"
+      }
+    ]
+  },
+  {
+    "id": "shield-block",
+    "loop": false,
+    "tags": [
+      "shield",
+      "block",
+      "combat",
+      "metal",
+      "parry",
+      "clash"
+    ],
+    "take": {
+      "dur_ms": 650.104,
+      "onset_ms": 0.52,
+      "peak_ms": 3.46,
+      "impact_ms": 0.52,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -4.27
+    },
+    "sha256": "58a8bd83ff0184e57c4981926caecfdfb1f79162474bda8958dca8907307f5fb",
+    "sources": [
+      {
+        "pack": "aurago-sounds/shield-block",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/impact-sounds",
+        "license": "CC0-1.0",
+        "file": "Audio/impactPlate_heavy_004.ogg"
+      },
+      {
+        "pack": "aurago-sounds/shield-block",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/rpg-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/metalPot3.ogg"
+      },
+      {
+        "pack": "aurago-sounds/shield-block",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/sci-fi-sounds",
+        "license": "CC0-1.0",
+        "file": "Audio/impactMetal_000.ogg"
+      }
+    ]
+  },
+  {
+    "id": "bow-shot",
+    "loop": false,
+    "tags": [
+      "bow",
+      "shot",
+      "combat",
+      "archery",
+      "arrow",
+      "shoot"
+    ],
+    "take": {
+      "dur_ms": 178.292,
+      "onset_ms": 26.96,
+      "peak_ms": 27.42,
+      "impact_ms": 26.96,
+      "l50_lufs": -19.58,
+      "true_peak_dbtp": -2.0
+    },
+    "sha256": "fce1dd0bd670a8abcb431db69a288b958ee9989f3060b05016caef515e87c797",
+    "sources": [
+      {
+        "pack": "aurago-sounds/bow-shot",
+        "author": "Joseph SARDIN",
+        "page": "https://bigsoundbank.com/archery-s0549.html",
+        "license": "CC0-1.0",
+        "file": "0549"
+      },
+      {
+        "pack": "aurago-sounds/bow-shot",
+        "author": "Joseph SARDIN",
+        "page": "https://bigsoundbank.com/whoosh-1-s0572.html",
+        "license": "CC0-1.0",
+        "file": "0572"
+      }
+    ]
+  },
+  {
+    "id": "arrow-hit",
+    "loop": false,
+    "tags": [
+      "arrow",
+      "hit",
+      "combat",
+      "target",
+      "archery"
+    ],
+    "take": {
+      "dur_ms": 251.312,
+      "onset_ms": 8.77,
+      "peak_ms": 37.35,
+      "impact_ms": 8.77,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -2.99
+    },
+    "sha256": "6b503375989d20e0525f7ac669aab7fffb0f7a2c5609789e4f5dfa8d4de15a62",
+    "sources": [
+      {
+        "pack": "aurago-sounds/arrow-hit",
+        "author": "Joseph SARDIN",
+        "page": "https://bigsoundbank.com/archery-s0549.html",
+        "license": "CC0-1.0",
+        "file": "0549"
+      },
+      {
+        "pack": "aurago-sounds/arrow-hit",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/impact-sounds",
+        "license": "CC0-1.0",
+        "file": "Audio/impactPlank_medium_004.ogg"
+      }
+    ]
+  },
+  {
+    "id": "water-splash",
+    "loop": false,
+    "tags": [
+      "water",
+      "splash",
+      "world"
+    ],
+    "take": {
+      "dur_ms": 789.25,
+      "onset_ms": 15.48,
+      "peak_ms": 75.94,
+      "impact_ms": 15.48,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -6.28
+    },
+    "sha256": "b05b3c3d66f86093d003058a616567378ffd88d7140c72d0ab72bec130e1375c",
+    "sources": [
+      {
+        "pack": "aurago-sounds/water-splash",
+        "author": "ezwa, qubodup",
+        "page": "https://opengameart.org/content/6-short-water-splashes",
+        "license": "CC0-1.0",
+        "file": "foley-splash"
+      },
+      {
+        "pack": "aurago-sounds/water-splash",
+        "author": "DenisChardonnet",
+        "page": "https://bigsoundbank.com/beach-small-waves-s0265.html",
+        "license": "CC0-1.0",
+        "file": "foley-sea"
+      },
+      {
+        "pack": "aurago-sounds/water-splash",
+        "author": "ezwa, qubodup",
+        "page": "https://opengameart.org/content/6-short-water-splashes",
+        "license": "CC0-1.0",
+        "file": "foley-splash"
+      }
+    ]
+  },
+  {
+    "id": "fire",
+    "loop": true,
+    "tags": [
+      "fire",
+      "world",
+      "flame",
+      "fireplace",
+      "campfire",
+      "crackle",
+      "ambient",
+      "environment",
+      "loop"
+    ],
+    "take": {
+      "dur_ms": 12000.0,
+      "onset_ms": 0.04,
+      "peak_ms": 10197.9,
+      "impact_ms": 0,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -6.18
+    },
+    "sha256": "48babb788c3555b0e2ea273300a3ea3475fdc314006577e634556c72e8dc2412",
+    "sources": [
+      {
+        "pack": "aurago-sounds/fire",
+        "author": "Joseph SARDIN",
+        "page": "https://bigsoundbank.com/big-branching-fire-2-s0988.html",
+        "license": "CC0-1.0",
+        "file": "0988"
+      },
+      {
+        "pack": "aurago-sounds/fire",
+        "author": "Joseph SARDIN",
+        "page": "https://bigsoundbank.com/big-branching-fire-2-s0988.html",
+        "license": "CC0-1.0",
+        "file": "0988"
+      }
+    ]
+  },
+  {
+    "id": "thunder",
+    "loop": false,
+    "tags": [
+      "thunder",
+      "world",
+      "storm",
+      "lightning"
+    ],
+    "take": {
+      "dur_ms": 8100.0,
+      "onset_ms": 1.56,
+      "peak_ms": 157.83,
+      "impact_ms": 1.56,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -9.89
+    },
+    "sha256": "38feb5b46d9451320328d47168a2fafdc2de8062f7829c8a92252cd53557f908",
+    "sources": [
+      {
+        "pack": "aurago-sounds/thunder",
+        "author": "Joseph SARDIN",
+        "page": "https://bigsoundbank.com/thunder-s2718.html",
+        "license": "CC0-1.0",
+        "file": "2718"
+      }
+    ]
+  },
+  {
+    "id": "door-wood",
+    "loop": false,
+    "tags": [
+      "door",
+      "wood",
+      "world"
+    ],
+    "take": {
+      "dur_ms": 996.979,
+      "onset_ms": 17.35,
+      "peak_ms": 165.19,
+      "impact_ms": 17.35,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -7.05
+    },
+    "sha256": "deeb8edcdfe99ac5af26dd1e0906c378cc7e4ccf27754656dfa407fd0c6ffa90",
+    "sources": [
+      {
+        "pack": "aurago-sounds/door-wood",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/rpg-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/doorOpen_1.ogg"
+      },
+      {
+        "pack": "aurago-sounds/door-wood",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/rpg-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/creak2.ogg"
+      }
+    ]
+  },
+  {
+    "id": "door-metal",
+    "loop": false,
+    "tags": [
+      "door",
+      "metal",
+      "world"
+    ],
+    "take": {
+      "dur_ms": 692.417,
+      "onset_ms": 22.54,
+      "peak_ms": 24.71,
+      "impact_ms": 22.54,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -6.15
+    },
+    "sha256": "f1605a8409e70718ddf123657adc9733d2ef5e2a8b5098c65c8917910e82e9a5",
+    "sources": [
+      {
+        "pack": "aurago-sounds/door-metal",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/rpg-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/metalLatch.ogg"
+      },
+      {
+        "pack": "aurago-sounds/door-metal",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/sci-fi-sounds",
+        "license": "CC0-1.0",
+        "file": "Audio/doorClose_001.ogg"
+      },
+      {
+        "pack": "aurago-sounds/door-metal",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/impact-sounds",
+        "license": "CC0-1.0",
+        "file": "Audio/impactMetal_heavy_003.ogg"
+      }
+    ]
+  },
+  {
+    "id": "crate-break",
+    "loop": false,
+    "tags": [
+      "crate",
+      "break",
+      "world",
+      "wood",
+      "smash",
+      "box"
+    ],
+    "take": {
+      "dur_ms": 600.0,
+      "onset_ms": 4.65,
+      "peak_ms": 27.94,
+      "impact_ms": 4.65,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -7.97
+    },
+    "sha256": "021974da77958e55921db9d17def586ea52b4e1cc082daf499b255a1a29e0d0f",
+    "sources": [
+      {
+        "pack": "aurago-sounds/crate-break",
+        "author": "rubberduck",
+        "page": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+        "license": "CC0-1.0",
+        "file": "foley-crack"
+      },
+      {
+        "pack": "aurago-sounds/crate-break",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/impact-sounds",
+        "license": "CC0-1.0",
+        "file": "Audio/impactWood_heavy_002.ogg"
+      },
+      {
+        "pack": "aurago-sounds/crate-break",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/impact-sounds",
+        "license": "CC0-1.0",
+        "file": "Audio/impactPlank_medium_003.ogg"
+      },
+      {
+        "pack": "aurago-sounds/crate-break",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/impact-sounds",
+        "license": "CC0-1.0",
+        "file": "Audio/impactWood_light_002.ogg"
+      },
+      {
+        "pack": "aurago-sounds/crate-break",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/impact-sounds",
+        "license": "CC0-1.0",
+        "file": "Audio/impactPlank_medium_001.ogg"
+      }
+    ]
+  },
+  {
+    "id": "engine",
+    "loop": true,
+    "tags": [
+      "engine",
+      "world",
+      "vehicle",
+      "motor",
+      "diesel",
+      "ambient",
+      "environment",
+      "loop"
+    ],
+    "take": {
+      "dur_ms": 9000.0,
+      "onset_ms": 0.1,
+      "peak_ms": 83.69,
+      "impact_ms": 0,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -5.78
+    },
+    "sha256": "9b4834388fe93f4f6d78b4c2243a10b9040fe46abb2bc98e070dc6502816cbed",
+    "sources": [
+      {
+        "pack": "aurago-sounds/engine",
+        "author": "Joseph SARDIN",
+        "page": "https://bigsoundbank.com/big-diesel-engine-s0967.html",
+        "license": "CC0-1.0",
+        "file": "0967"
+      },
+      {
+        "pack": "aurago-sounds/engine",
+        "author": "Joseph SARDIN",
+        "page": "https://bigsoundbank.com/big-diesel-engine-s0967.html",
+        "license": "CC0-1.0",
+        "file": "0967"
+      }
+    ]
+  },
+  {
+    "id": "electric-spark",
+    "loop": false,
+    "tags": [
+      "electric",
+      "spark",
+      "world",
+      "zap",
+      "arc"
+    ],
+    "take": {
+      "dur_ms": 530.0,
+      "onset_ms": 6.77,
+      "peak_ms": 217.29,
+      "impact_ms": 6.77,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -3.86
+    },
+    "sha256": "c3961dd55fa8a392fa65c004afb732d11da292a5be52c2bef83bc51712cf0520",
+    "sources": [
+      {
+        "pack": "aurago-sounds/electric-spark",
+        "author": "Joseph SARDIN",
+        "page": "https://bigsoundbank.com/short-welds-s0952.html",
+        "license": "CC0-1.0",
+        "file": "0952"
+      },
+      {
+        "pack": "aurago-sounds/electric-spark",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/interface-sounds",
+        "license": "CC0-1.0",
+        "file": "Audio/glitch_003.ogg"
+      }
+    ]
+  },
+  {
+    "id": "chest-open",
+    "loop": false,
+    "tags": [
+      "chest",
+      "open",
+      "world",
+      "loot",
+      "treasure"
+    ],
+    "take": {
+      "dur_ms": 816.479,
+      "onset_ms": 5.79,
+      "peak_ms": 105.44,
+      "impact_ms": 5.79,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -6.27
+    },
+    "sha256": "43df6ce49820d10224c60091b20a04b396c4236a171182cb7b39c92a72178a5f",
+    "sources": [
+      {
+        "pack": "aurago-sounds/chest-open",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/rpg-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/beltHandle1.ogg"
+      },
+      {
+        "pack": "aurago-sounds/chest-open",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/rpg-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/creak1.ogg"
+      },
+      {
+        "pack": "aurago-sounds/chest-open",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/rpg-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/handleCoins2.ogg"
+      }
+    ]
+  },
+  {
+    "id": "lock-open",
+    "loop": false,
+    "tags": [
+      "lock",
+      "open",
+      "world",
+      "key",
+      "padlock"
+    ],
+    "take": {
+      "dur_ms": 306.688,
+      "onset_ms": 70.15,
+      "peak_ms": 80.19,
+      "impact_ms": 70.15,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -2.66
+    },
+    "sha256": "d02d6a4b383cc47a21f6fe3da3e17f35fe79ce9f15d0b366484b4497e59f3b40",
+    "sources": [
+      {
+        "pack": "aurago-sounds/lock-open",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/rpg-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/metalClick.ogg"
+      },
+      {
+        "pack": "aurago-sounds/lock-open",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/ui-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/switch9.ogg"
+      }
+    ]
+  },
+  {
+    "id": "coin-drop",
+    "loop": false,
+    "tags": [
+      "coin",
+      "drop",
+      "world",
+      "money",
+      "gold"
+    ],
+    "take": {
+      "dur_ms": 443.188,
+      "onset_ms": 32.79,
+      "peak_ms": 162.48,
+      "impact_ms": 32.79,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -4.04
+    },
+    "sha256": "9b20fb25b7bad71129101ae62bd372ad829147b17a16aee8ba9d6c0130a3d587",
+    "sources": [
+      {
+        "pack": "aurago-sounds/coin-drop",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/rpg-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/handleCoins2.ogg"
+      },
+      {
+        "pack": "aurago-sounds/coin-drop",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/casino-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/chips-collide-2.ogg"
+      },
+      {
+        "pack": "aurago-sounds/coin-drop",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/casino-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/chip-lay-3.ogg"
+      }
+    ]
+  },
+  {
+    "id": "glass-break",
+    "loop": false,
+    "tags": [
+      "glass",
+      "break",
+      "world",
+      "shatter",
+      "window"
+    ],
+    "take": {
+      "dur_ms": 1834.583,
+      "onset_ms": 11.21,
+      "peak_ms": 31.23,
+      "impact_ms": 11.21,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -15.02
+    },
+    "sha256": "fceff9f251c915065466d0f2283bda81cc9c89a9127b2cd2b4bf5f2dc7691308",
+    "sources": [
+      {
+        "pack": "aurago-sounds/glass-break",
+        "author": "Joseph SARDIN",
+        "page": "https://bigsoundbank.com/glass-burst-s0148.html",
+        "license": "CC0-1.0",
+        "file": "0148"
+      }
+    ]
+  },
+  {
+    "id": "rockfall",
+    "loop": false,
+    "tags": [
+      "rockfall",
+      "world",
+      "debris",
+      "cave"
+    ],
+    "take": {
+      "dur_ms": 1998.167,
+      "onset_ms": 4.15,
+      "peak_ms": 1600.17,
+      "impact_ms": 4.15,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -3.92
+    },
+    "sha256": "74c9667fffda7c3382b91d5335cff611bf61ae6da10b33d51f8a55f4fb99794f",
+    "sources": [
+      {
+        "pack": "aurago-sounds/rockfall",
+        "author": "Joseph SARDIN",
+        "page": "https://bigsoundbank.com/fall-of-stone-s1022.html",
+        "license": "CC0-1.0",
+        "file": "1022"
+      },
+      {
+        "pack": "aurago-sounds/rockfall",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/impact-sounds",
+        "license": "CC0-1.0",
+        "file": "Audio/impactMining_004.ogg"
+      }
+    ]
+  },
+  {
+    "id": "page-turn",
+    "loop": false,
+    "tags": [
+      "page",
+      "turn",
+      "world",
+      "book",
+      "paper"
+    ],
+    "take": {
+      "dur_ms": 391.312,
+      "onset_ms": 22.65,
+      "peak_ms": 23.12,
+      "impact_ms": 22.65,
+      "l50_lufs": -21.52,
+      "true_peak_dbtp": -2.0
+    },
+    "sha256": "338d6a818343bfd923de3705a3ca8ecb060a0e3b1252188e60acebdc2945a3e2",
+    "sources": [
+      {
+        "pack": "aurago-sounds/page-turn",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/rpg-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/bookFlip2.ogg"
+      }
+    ]
+  },
+  {
+    "id": "pickup",
+    "loop": false,
+    "tags": [
+      "pickup",
+      "feedback",
+      "collect",
+      "reward"
+    ],
+    "take": {
+      "dur_ms": 525.5,
+      "onset_ms": 6.21,
+      "peak_ms": 51.65,
+      "impact_ms": 6.21,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -6.26
+    },
+    "sha256": "7bcf8f1d63c6e3d0ae867b69851ad29562d1b5af62fb55e44c49a6ea13f7b618",
+    "sources": [
+      {
+        "pack": "aurago-sounds/pickup",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/rpg-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/handleCoins2.ogg"
+      },
+      {
+        "pack": "aurago-sounds/pickup",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/interface-sounds",
+        "license": "CC0-1.0",
+        "file": "Audio/glass_001.ogg"
+      },
+      {
+        "pack": "aurago-sounds/pickup",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/interface-sounds",
+        "license": "CC0-1.0",
+        "file": "Audio/glass_004.ogg"
+      }
+    ]
+  },
+  {
+    "id": "victory",
+    "loop": false,
+    "tags": [
+      "victory",
+      "feedback",
+      "win",
+      "success"
+    ],
+    "take": {
+      "dur_ms": 968.708,
+      "onset_ms": 32.54,
+      "peak_ms": 183.27,
+      "impact_ms": 32.54,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -10.74
+    },
+    "sha256": "70d05b072818c6e4f79251d53a05f80693eebba13f54a509785d1463325126ec",
+    "sources": [
+      {
+        "pack": "aurago-sounds/victory",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/interface-sounds",
+        "license": "CC0-1.0",
+        "file": "Audio/confirmation_004.ogg"
+      },
+      {
+        "pack": "aurago-sounds/victory",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/digital-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/powerUp3.ogg"
+      },
+      {
+        "pack": "aurago-sounds/victory",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/impact-sounds",
+        "license": "CC0-1.0",
+        "file": "Audio/impactBell_heavy_002.ogg"
+      }
+    ]
+  },
+  {
+    "id": "defeat",
+    "loop": false,
+    "tags": [
+      "defeat",
+      "feedback",
+      "lose",
+      "failure",
+      "game",
+      "over"
+    ],
+    "take": {
+      "dur_ms": 1221.146,
+      "onset_ms": 5.4,
+      "peak_ms": 23.06,
+      "impact_ms": 5.4,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -7.62
+    },
+    "sha256": "7b3e9a85ba710f67a1724f1025dfacfa3b516f4584031c4c1878ee35d5a6bc39",
+    "sources": [
+      {
+        "pack": "aurago-sounds/defeat",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/digital-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/lowDown.ogg"
+      },
+      {
+        "pack": "aurago-sounds/defeat",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/impact-sounds",
+        "license": "CC0-1.0",
+        "file": "Audio/impactSoft_heavy_003.ogg"
+      },
+      {
+        "pack": "aurago-sounds/defeat",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/sci-fi-sounds",
+        "license": "CC0-1.0",
+        "file": "Audio/spaceEngineLow_001.ogg"
+      }
+    ]
+  },
+  {
+    "id": "level-up",
+    "loop": false,
+    "tags": [
+      "level",
+      "up",
+      "feedback",
+      "rank",
+      "xp"
+    ],
+    "take": {
+      "dur_ms": 859.417,
+      "onset_ms": 6.9,
+      "peak_ms": 183.6,
+      "impact_ms": 6.9,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -10.23
+    },
+    "sha256": "7be52b42cc9e8eaba75e101a1e22e95178f4f5e5902e52c034ded5d355b9f709",
+    "sources": [
+      {
+        "pack": "aurago-sounds/level-up",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/digital-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/powerUp1.ogg"
+      },
+      {
+        "pack": "aurago-sounds/level-up",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/rpg-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/handleCoins.ogg"
+      }
+    ]
+  },
+  {
+    "id": "checkpoint",
+    "loop": false,
+    "tags": [
+      "checkpoint",
+      "feedback",
+      "save",
+      "progress"
+    ],
+    "take": {
+      "dur_ms": 391.5,
+      "onset_ms": 38.31,
+      "peak_ms": 82.02,
+      "impact_ms": 38.31,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -8.06
+    },
+    "sha256": "d7735c78d80eb8cef92a5cda9d72a9f6405dc93e4ae58d37980a11d3fb8991b2",
+    "sources": [
+      {
+        "pack": "aurago-sounds/checkpoint",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/rpg-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/bookPlace2.ogg"
+      },
+      {
+        "pack": "aurago-sounds/checkpoint",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/interface-sounds",
+        "license": "CC0-1.0",
+        "file": "Audio/confirmation_001.ogg"
+      }
+    ]
+  },
+  {
+    "id": "respawn",
+    "loop": false,
+    "tags": [
+      "respawn",
+      "feedback",
+      "revive",
+      "spawn"
+    ],
+    "take": {
+      "dur_ms": 648.208,
+      "onset_ms": 0.71,
+      "peak_ms": 371.44,
+      "impact_ms": 0.71,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -5.97
+    },
+    "sha256": "d67470b724075a8afb62814ff4d9b81c40be7fa842dc07d7d21893a3e30cad87",
+    "sources": [
+      {
+        "pack": "aurago-sounds/respawn",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/sci-fi-sounds",
+        "license": "CC0-1.0",
+        "file": "Audio/doorOpen_000.ogg"
+      },
+      {
+        "pack": "aurago-sounds/respawn",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/digital-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/highUp.ogg"
+      },
+      {
+        "pack": "aurago-sounds/respawn",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/interface-sounds",
+        "license": "CC0-1.0",
+        "file": "Audio/pluck_002.ogg"
+      }
+    ]
+  },
+  {
+    "id": "power-up",
+    "loop": false,
+    "tags": [
+      "power",
+      "up",
+      "feedback",
+      "bonus",
+      "boost"
+    ],
+    "take": {
+      "dur_ms": 464.042,
+      "onset_ms": 6.81,
+      "peak_ms": 222.31,
+      "impact_ms": 6.81,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -10.24
+    },
+    "sha256": "a77dbe2cdecf0c6a2518db88688d299309a75129faebb7c624d50260dce4f47b",
+    "sources": [
+      {
+        "pack": "aurago-sounds/power-up",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/digital-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/powerUp11.ogg"
+      },
+      {
+        "pack": "aurago-sounds/power-up",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/sci-fi-sounds",
+        "license": "CC0-1.0",
+        "file": "Audio/thrusterFire_001.ogg"
+      }
+    ]
+  },
+  {
+    "id": "spell-cast",
+    "loop": false,
+    "tags": [
+      "spell",
+      "cast",
+      "magic",
+      "wizard"
+    ],
+    "take": {
+      "dur_ms": 1279.5,
+      "onset_ms": 30.83,
+      "peak_ms": 93.62,
+      "impact_ms": 30.83,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -8.46
+    },
+    "sha256": "09fde8ed9d30f72ef8985749847d9a7097bb97229c44ad9d3f9b106f979f7209",
+    "sources": [
+      {
+        "pack": "aurago-sounds/spell-cast",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/rpg-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/cloth4.ogg"
+      },
+      {
+        "pack": "aurago-sounds/spell-cast",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/digital-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/zapTwoTone.ogg"
+      },
+      {
+        "pack": "aurago-sounds/spell-cast",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/interface-sounds",
+        "license": "CC0-1.0",
+        "file": "Audio/glass_004.ogg"
+      }
+    ]
+  },
+  {
+    "id": "fireball",
+    "loop": false,
+    "tags": [
+      "fireball",
+      "magic",
+      "flame",
+      "attack"
+    ],
+    "take": {
+      "dur_ms": 902.646,
+      "onset_ms": 14.33,
+      "peak_ms": 69.19,
+      "impact_ms": 14.33,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -6.77
+    },
+    "sha256": "8a9b781698ff8803e174ab8ecb0c808efe9705c23302266611db33406a54e2fb",
+    "sources": [
+      {
+        "pack": "aurago-sounds/fireball",
+        "author": "Joseph SARDIN",
+        "page": "https://bigsoundbank.com/whoosh-1-s0572.html",
+        "license": "CC0-1.0",
+        "file": "0572"
+      },
+      {
+        "pack": "aurago-sounds/fireball",
+        "author": "Joseph SARDIN",
+        "page": "https://bigsoundbank.com/big-branching-fire-2-s0988.html",
+        "license": "CC0-1.0",
+        "file": "0988"
+      },
+      {
+        "pack": "aurago-sounds/fireball",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/sci-fi-sounds",
+        "license": "CC0-1.0",
+        "file": "Audio/explosionCrunch_000.ogg"
+      }
+    ]
+  },
+  {
+    "id": "frost-shatter",
+    "loop": false,
+    "tags": [
+      "frost",
+      "shatter",
+      "magic",
+      "ice",
+      "freeze"
+    ],
+    "take": {
+      "dur_ms": 1012.5,
+      "onset_ms": 0.48,
+      "peak_ms": 3.77,
+      "impact_ms": 0.48,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -4.28
+    },
+    "sha256": "58256cfc299a67e66d02bacd6555653fa5f695bca5be5640e95f3adbf81c2597",
+    "sources": [
+      {
+        "pack": "aurago-sounds/frost-shatter",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/impact-sounds",
+        "license": "CC0-1.0",
+        "file": "Audio/impactGlass_heavy_004.ogg"
+      },
+      {
+        "pack": "aurago-sounds/frost-shatter",
+        "author": "Joseph SARDIN",
+        "page": "https://bigsoundbank.com/glass-burst-s0148.html",
+        "license": "CC0-1.0",
+        "file": "0148"
+      },
+      {
+        "pack": "aurago-sounds/frost-shatter",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/interface-sounds",
+        "license": "CC0-1.0",
+        "file": "Audio/glass_003.ogg"
+      }
+    ]
+  },
+  {
+    "id": "heal",
+    "loop": false,
+    "tags": [
+      "heal",
+      "magic",
+      "health",
+      "potion"
+    ],
+    "take": {
+      "dur_ms": 631.667,
+      "onset_ms": 0.52,
+      "peak_ms": 149.5,
+      "impact_ms": 0.52,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -11.49
+    },
+    "sha256": "b78494ac7f20f94956a0a1ef88222d51d6d95a1fbffc69c978a3e38240d914c9",
+    "sources": [
+      {
+        "pack": "aurago-sounds/heal",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/interface-sounds",
+        "license": "CC0-1.0",
+        "file": "Audio/glass_004.ogg"
+      },
+      {
+        "pack": "aurago-sounds/heal",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/interface-sounds",
+        "license": "CC0-1.0",
+        "file": "Audio/glass_001.ogg"
+      },
+      {
+        "pack": "aurago-sounds/heal",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/digital-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/powerUp8.ogg"
+      }
+    ]
+  },
+  {
+    "id": "teleport",
+    "loop": false,
+    "tags": [
+      "teleport",
+      "magic",
+      "portal",
+      "warp"
+    ],
+    "take": {
+      "dur_ms": 988.479,
+      "onset_ms": 0.81,
+      "peak_ms": 311.15,
+      "impact_ms": 0.81,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -6.66
+    },
+    "sha256": "48e9427bdfbc43e8f0e8aefa9d6a0df5c8f696124745499b2050b8a3d0fbe965",
+    "sources": [
+      {
+        "pack": "aurago-sounds/teleport",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/sci-fi-sounds",
+        "license": "CC0-1.0",
+        "file": "Audio/doorOpen_002.ogg"
+      },
+      {
+        "pack": "aurago-sounds/teleport",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/digital-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/phaseJump3.ogg"
+      },
+      {
+        "pack": "aurago-sounds/teleport",
+        "author": "Joseph SARDIN",
+        "page": "https://bigsoundbank.com/whoosh-5-s1797.html",
+        "license": "CC0-1.0",
+        "file": "1797"
+      },
+      {
+        "pack": "aurago-sounds/teleport",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/sci-fi-sounds",
+        "license": "CC0-1.0",
+        "file": "Audio/forceField_004.ogg"
+      }
+    ]
+  },
+  {
+    "id": "shield-up",
+    "loop": false,
+    "tags": [
+      "shield",
+      "up",
+      "magic",
+      "barrier",
+      "protection"
+    ],
+    "take": {
+      "dur_ms": 721.833,
+      "onset_ms": 29.69,
+      "peak_ms": 83.04,
+      "impact_ms": 29.69,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -9.04
+    },
+    "sha256": "5fbe418f841b2a308b4156944ae5c479aeaaee1ddccf5e24a15b0ba0fd5c98fb",
+    "sources": [
+      {
+        "pack": "aurago-sounds/shield-up",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/sci-fi-sounds",
+        "license": "CC0-1.0",
+        "file": "Audio/forceField_000.ogg"
+      },
+      {
+        "pack": "aurago-sounds/shield-up",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/impact-sounds",
+        "license": "CC0-1.0",
+        "file": "Audio/impactGlass_medium_003.ogg"
+      }
+    ]
+  },
+  {
+    "id": "card-shuffle",
+    "loop": false,
+    "tags": [
+      "card",
+      "shuffle",
+      "tabletop",
+      "deck"
+    ],
+    "take": {
+      "dur_ms": 2963.5,
+      "onset_ms": 18.1,
+      "peak_ms": 156.62,
+      "impact_ms": 18.1,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -7.79
+    },
+    "sha256": "5a4edd929fb0d450b5464ee5b4b2cc1c2cb6dcbbc7e4d7cb573c76a71d57365b",
+    "sources": [
+      {
+        "pack": "aurago-sounds/card-shuffle",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/casino-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/card-shuffle.ogg"
+      }
+    ]
+  },
+  {
+    "id": "card-deal",
+    "loop": false,
+    "tags": [
+      "card",
+      "deal",
+      "tabletop",
+      "play",
+      "draw"
+    ],
+    "take": {
+      "dur_ms": 603.312,
+      "onset_ms": 177.17,
+      "peak_ms": 207.71,
+      "impact_ms": 177.17,
+      "l50_lufs": -19.37,
+      "true_peak_dbtp": -2.0
+    },
+    "sha256": "5ba3836338f5e23d0345e8c71aa4ce7010fffa6ff6477ca7261aa730759ea9e4",
+    "sources": [
+      {
+        "pack": "aurago-sounds/card-deal",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/casino-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/card-slide-8.ogg"
+      },
+      {
+        "pack": "aurago-sounds/card-deal",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/casino-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/card-place-2.ogg"
+      }
+    ]
+  },
+  {
+    "id": "dice-roll",
+    "loop": false,
+    "tags": [
+      "dice",
+      "roll",
+      "tabletop",
+      "throw"
+    ],
+    "take": {
+      "dur_ms": 1200.542,
+      "onset_ms": 31.73,
+      "peak_ms": 339.81,
+      "impact_ms": 31.73,
+      "l50_lufs": -19.71,
+      "true_peak_dbtp": -2.0
+    },
+    "sha256": "94cd27e70990ad24ba71d4e0baa3f0e6818a56c1740eff306a6faeb10d0b2cee",
+    "sources": [
+      {
+        "pack": "aurago-sounds/dice-roll",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/casino-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/dice-shake-1.ogg"
+      },
+      {
+        "pack": "aurago-sounds/dice-roll",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/casino-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/dice-throw-3.ogg"
+      },
+      {
+        "pack": "aurago-sounds/dice-roll",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/casino-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/die-throw-3.ogg"
+      }
+    ]
+  },
+  {
+    "id": "ui-hover",
+    "loop": false,
+    "tags": [
+      "ui",
+      "hover",
+      "rollover",
+      "focus",
+      "interface",
+      "menu"
+    ],
+    "take": {
+      "dur_ms": 74.938,
+      "onset_ms": 18.25,
+      "peak_ms": 28.17,
+      "impact_ms": 18.25,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -2.24
+    },
+    "sha256": "11854c3d844c3346113b6d9dd78678462d72a7aaa632b73823ee7a9b7f1e2a5f",
+    "sources": [
+      {
+        "pack": "aurago-sounds/ui-hover",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/ui-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/rollover4.ogg"
+      }
+    ]
+  },
+  {
+    "id": "ui-select",
+    "loop": false,
+    "tags": [
+      "ui",
+      "select",
+      "interface",
+      "menu"
+    ],
+    "take": {
+      "dur_ms": 244.479,
+      "onset_ms": 6.62,
+      "peak_ms": 21.67,
+      "impact_ms": 6.62,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -5.02
+    },
+    "sha256": "91ef13cd4434a32ac309139ce32113c626f5409ab188fb13f8236fbf37aa063c",
+    "sources": [
+      {
+        "pack": "aurago-sounds/ui-select",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/interface-sounds",
+        "license": "CC0-1.0",
+        "file": "Audio/select_003.ogg"
+      },
+      {
+        "pack": "aurago-sounds/ui-select",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/ui-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/click3.ogg"
+      }
+    ]
+  },
+  {
+    "id": "ui-back",
+    "loop": false,
+    "tags": [
+      "ui",
+      "back",
+      "return",
+      "interface",
+      "menu"
+    ],
+    "take": {
+      "dur_ms": 83.104,
+      "onset_ms": 0.52,
+      "peak_ms": 15.69,
+      "impact_ms": 0.52,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -2.7
+    },
+    "sha256": "25f87272084dba592625bdab130603036fb4d6a505b0c866f0fc48b7ddaddee1",
+    "sources": [
+      {
+        "pack": "aurago-sounds/ui-back",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/interface-sounds",
+        "license": "CC0-1.0",
+        "file": "Audio/back_002.ogg"
+      },
+      {
+        "pack": "aurago-sounds/ui-back",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/ui-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/mouseclick1.ogg"
+      }
+    ]
+  },
+  {
+    "id": "ui-confirm",
+    "loop": false,
+    "tags": [
+      "ui",
+      "confirm",
+      "accept",
+      "success",
+      "ok",
+      "interface",
+      "menu"
+    ],
+    "take": {
+      "dur_ms": 322.021,
+      "onset_ms": 0.54,
+      "peak_ms": 10.58,
+      "impact_ms": 0.54,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -9.68
+    },
+    "sha256": "c8e332c490b43a5bf4a5a960cc8fe91e0668f4cdbf8e0bb17c17aa38062d8ad0",
+    "sources": [
+      {
+        "pack": "aurago-sounds/ui-confirm",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/interface-sounds",
+        "license": "CC0-1.0",
+        "file": "Audio/confirmation_003.ogg"
+      },
+      {
+        "pack": "aurago-sounds/ui-confirm",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/ui-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/click2.ogg"
+      }
+    ]
+  },
+  {
+    "id": "ui-cancel",
+    "loop": false,
+    "tags": [
+      "ui",
+      "cancel",
+      "reject",
+      "dismiss",
+      "interface",
+      "menu"
+    ],
+    "take": {
+      "dur_ms": 172.312,
+      "onset_ms": 0.46,
+      "peak_ms": 18.08,
+      "impact_ms": 0.46,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -3.66
+    },
+    "sha256": "96e37e6f0fc8bba4276009cfdac74d29793ec77130122534517f9131322325f6",
+    "sources": [
+      {
+        "pack": "aurago-sounds/ui-cancel",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/interface-sounds",
+        "license": "CC0-1.0",
+        "file": "Audio/back_004.ogg"
+      },
+      {
+        "pack": "aurago-sounds/ui-cancel",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/interface-sounds",
+        "license": "CC0-1.0",
+        "file": "Audio/drop_003.ogg"
+      }
+    ]
+  },
+  {
+    "id": "ui-warning",
+    "loop": false,
+    "tags": [
+      "ui",
+      "warning",
+      "alert",
+      "interface",
+      "menu"
+    ],
+    "take": {
+      "dur_ms": 365.417,
+      "onset_ms": 14.29,
+      "peak_ms": 47.21,
+      "impact_ms": 14.29,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -7.0
+    },
+    "sha256": "32e68702a2292e2012331e723da2c510f0ae91c5bf4f42a6028dcf28778d6ef5",
+    "sources": [
+      {
+        "pack": "aurago-sounds/ui-warning",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/interface-sounds",
+        "license": "CC0-1.0",
+        "file": "Audio/question_002.ogg"
+      },
+      {
+        "pack": "aurago-sounds/ui-warning",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/interface-sounds",
+        "license": "CC0-1.0",
+        "file": "Audio/tick_004.ogg"
+      }
+    ]
+  },
+  {
+    "id": "ui-notification",
+    "loop": false,
+    "tags": [
+      "ui",
+      "notification",
+      "message",
+      "ping",
+      "interface",
+      "menu"
+    ],
+    "take": {
+      "dur_ms": 542.771,
+      "onset_ms": 0.58,
+      "peak_ms": 88.02,
+      "impact_ms": 0.58,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -6.97
+    },
+    "sha256": "c4eb4f811ec9dae68a9d9d401d0ab9908e431c143cedf51217e3ac6ad1f0f652",
+    "sources": [
+      {
+        "pack": "aurago-sounds/ui-notification",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/interface-sounds",
+        "license": "CC0-1.0",
+        "file": "Audio/glass_004.ogg"
+      },
+      {
+        "pack": "aurago-sounds/ui-notification",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/interface-sounds",
+        "license": "CC0-1.0",
+        "file": "Audio/pluck_001.ogg"
+      }
+    ]
+  },
+  {
+    "id": "ui-toggle-on",
+    "loop": false,
+    "tags": [
+      "ui",
+      "toggle",
+      "on",
+      "switch",
+      "enable",
+      "interface",
+      "menu"
+    ],
+    "take": {
+      "dur_ms": 254.167,
+      "onset_ms": 12.83,
+      "peak_ms": 116.71,
+      "impact_ms": 12.83,
+      "l50_lufs": -18.1,
+      "true_peak_dbtp": -2.0
+    },
+    "sha256": "bfd92bad8875d23c833ed0c41629ac6917d01228d817c11d4f37feb34601f49a",
+    "sources": [
+      {
+        "pack": "aurago-sounds/ui-toggle-on",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/ui-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/switch6.ogg"
+      },
+      {
+        "pack": "aurago-sounds/ui-toggle-on",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/interface-sounds",
+        "license": "CC0-1.0",
+        "file": "Audio/toggle_001.ogg"
+      }
+    ]
+  },
+  {
+    "id": "ui-toggle-off",
+    "loop": false,
+    "tags": [
+      "ui",
+      "toggle",
+      "off",
+      "switch",
+      "disable",
+      "interface",
+      "menu"
+    ],
+    "take": {
+      "dur_ms": 153.167,
+      "onset_ms": 6.38,
+      "peak_ms": 8.15,
+      "impact_ms": 6.38,
+      "l50_lufs": -18.96,
+      "true_peak_dbtp": -2.0
+    },
+    "sha256": "ae27a9571ec8928154387c1496c0ace48bc8fcc5914f5473925b2d5f0ac1e73a",
+    "sources": [
+      {
+        "pack": "aurago-sounds/ui-toggle-off",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/ui-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/switch4.ogg"
+      },
+      {
+        "pack": "aurago-sounds/ui-toggle-off",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/interface-sounds",
+        "license": "CC0-1.0",
+        "file": "Audio/toggle_002.ogg"
+      }
+    ]
+  },
+  {
+    "id": "ui-slider",
+    "loop": false,
+    "tags": [
+      "ui",
+      "slider",
+      "tick",
+      "volume",
+      "adjust",
+      "interface",
+      "menu"
+    ],
+    "take": {
+      "dur_ms": 131.771,
+      "onset_ms": 0.52,
+      "peak_ms": 1.38,
+      "impact_ms": 0.52,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -3.32
+    },
+    "sha256": "2c8a1e5d22401cd2d82b5327f1c4b89a9146c8641a7f79e279b55b37d85f8ae4",
+    "sources": [
+      {
+        "pack": "aurago-sounds/ui-slider",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/interface-sounds",
+        "license": "CC0-1.0",
+        "file": "Audio/tick_002.ogg"
+      },
+      {
+        "pack": "aurago-sounds/ui-slider",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/casino-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/chip-lay-1.ogg"
+      }
+    ]
+  },
+  {
+    "id": "ui-menu-open",
+    "loop": false,
+    "tags": [
+      "ui",
+      "menu",
+      "open",
+      "interface"
+    ],
+    "take": {
+      "dur_ms": 456.521,
+      "onset_ms": 17.44,
+      "peak_ms": 106.4,
+      "impact_ms": 17.44,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -6.99
+    },
+    "sha256": "6d3c88705f6646383a093c92b0bbed5dea9a6ddcf40e3122b164c8a4b1aacbd6",
+    "sources": [
+      {
+        "pack": "aurago-sounds/ui-menu-open",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/interface-sounds",
+        "license": "CC0-1.0",
+        "file": "Audio/open_001.ogg"
+      },
+      {
+        "pack": "aurago-sounds/ui-menu-open",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/casino-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/card-slide-4.ogg"
+      }
+    ]
+  },
+  {
+    "id": "ui-menu-close",
+    "loop": false,
+    "tags": [
+      "ui",
+      "menu",
+      "close",
+      "interface"
+    ],
+    "take": {
+      "dur_ms": 385.583,
+      "onset_ms": 0.79,
+      "peak_ms": 124.58,
+      "impact_ms": 0.79,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -2.29
+    },
+    "sha256": "439a34bdbccab3a70ffdc52bced47e29437413c0211609aba5333a9fe81e4f01",
+    "sources": [
+      {
+        "pack": "aurago-sounds/ui-menu-close",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/interface-sounds",
+        "license": "CC0-1.0",
+        "file": "Audio/close_001.ogg"
+      },
+      {
+        "pack": "aurago-sounds/ui-menu-close",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/casino-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/card-slide-5.ogg"
+      }
+    ]
+  },
+  {
+    "id": "ui-tab",
+    "loop": false,
+    "tags": [
+      "ui",
+      "tab",
+      "navigation",
+      "interface",
+      "menu"
+    ],
+    "take": {
+      "dur_ms": 197.729,
+      "onset_ms": 11.62,
+      "peak_ms": 28.12,
+      "impact_ms": 11.62,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -4.09
+    },
+    "sha256": "b3b8f4864b848c91ac686cd58dc9b28dd7124994a638f1b13016190473c230af",
+    "sources": [
+      {
+        "pack": "aurago-sounds/ui-tab",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/ui-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/switch23.ogg"
+      },
+      {
+        "pack": "aurago-sounds/ui-tab",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/interface-sounds",
+        "license": "CC0-1.0",
+        "file": "Audio/select_008.ogg"
+      }
+    ]
+  },
+  {
+    "id": "ui-type",
+    "loop": false,
+    "tags": [
+      "ui",
+      "type",
+      "keyboard",
+      "typing",
+      "key",
+      "interface",
+      "menu"
+    ],
+    "take": {
+      "dur_ms": 163.208,
+      "onset_ms": 9.15,
+      "peak_ms": 10.88,
+      "impact_ms": 9.15,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -4.0
+    },
+    "sha256": "d24d6f5bc2563a157cccc688c99a3431560e39b30001abaf7b1e4d6dd4e6fb9b",
+    "sources": [
+      {
+        "pack": "aurago-sounds/ui-type",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/ui-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/click5.ogg"
+      },
+      {
+        "pack": "aurago-sounds/ui-type",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/ui-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/switch15.ogg"
+      }
+    ]
+  },
+  {
+    "id": "ui-delete",
+    "loop": false,
+    "tags": [
+      "ui",
+      "delete",
+      "remove",
+      "trash",
+      "interface",
+      "menu"
+    ],
+    "take": {
+      "dur_ms": 198.75,
+      "onset_ms": 0.92,
+      "peak_ms": 90.96,
+      "impact_ms": 0.92,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -2.3
+    },
+    "sha256": "2c8c2488a2868c22bf43e49a50d556fb882a7045cbd67026392ab72b2f085e05",
+    "sources": [
+      {
+        "pack": "aurago-sounds/ui-delete",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/interface-sounds",
+        "license": "CC0-1.0",
+        "file": "Audio/scratch_001.ogg"
+      },
+      {
+        "pack": "aurago-sounds/ui-delete",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/ui-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/switch8.ogg"
+      }
+    ]
+  },
+  {
+    "id": "ui-drag",
+    "loop": false,
+    "tags": [
+      "ui",
+      "drag",
+      "grab",
+      "interface",
+      "menu"
+    ],
+    "take": {
+      "dur_ms": 766.854,
+      "onset_ms": 0.9,
+      "peak_ms": 210.06,
+      "impact_ms": 0.9,
+      "l50_lufs": -18.26,
+      "true_peak_dbtp": -2.0
+    },
+    "sha256": "8a7b481a80e154608f14cb7fc55094b50d7033240b95f3e3c8e3a0ac5648fdfb",
+    "sources": [
+      {
+        "pack": "aurago-sounds/ui-drag",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/casino-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/card-shove-2.ogg"
+      },
+      {
+        "pack": "aurago-sounds/ui-drag",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/interface-sounds",
+        "license": "CC0-1.0",
+        "file": "Audio/pluck_002.ogg"
+      }
+    ]
+  },
+  {
+    "id": "ui-drop",
+    "loop": false,
+    "tags": [
+      "ui",
+      "drop",
+      "release",
+      "interface",
+      "menu"
+    ],
+    "take": {
+      "dur_ms": 232.688,
+      "onset_ms": 4.25,
+      "peak_ms": 65.48,
+      "impact_ms": 4.25,
+      "l50_lufs": -19.32,
+      "true_peak_dbtp": -2.0
+    },
+    "sha256": "0ca974cc77fcba1fee8fd1c52b8cefa95851888395f7b50c191b3b268ab43dbf",
+    "sources": [
+      {
+        "pack": "aurago-sounds/ui-drop",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/casino-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/chip-lay-3.ogg"
+      },
+      {
+        "pack": "aurago-sounds/ui-drop",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/interface-sounds",
+        "license": "CC0-1.0",
+        "file": "Audio/drop_001.ogg"
+      }
+    ]
+  },
+  {
+    "id": "ui-save",
+    "loop": false,
+    "tags": [
+      "ui",
+      "save",
+      "file",
+      "stored",
+      "interface",
+      "menu"
+    ],
+    "take": {
+      "dur_ms": 386.729,
+      "onset_ms": 8.52,
+      "peak_ms": 9.25,
+      "impact_ms": 8.52,
+      "l50_lufs": -19.01,
+      "true_peak_dbtp": -2.0
+    },
+    "sha256": "30e4ffa6daed1ca261cd2ea373b8f767f3411aaa2725a420b6cf6e34b8c38725",
+    "sources": [
+      {
+        "pack": "aurago-sounds/ui-save",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/ui-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/switch34.ogg"
+      },
+      {
+        "pack": "aurago-sounds/ui-save",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/interface-sounds",
+        "license": "CC0-1.0",
+        "file": "Audio/select_004.ogg"
+      }
+    ]
+  },
+  {
+    "id": "ui-unlock",
+    "loop": false,
+    "tags": [
+      "ui",
+      "unlock",
+      "achievement",
+      "interface",
+      "menu"
+    ],
+    "take": {
+      "dur_ms": 375.875,
+      "onset_ms": 14.06,
+      "peak_ms": 16.75,
+      "impact_ms": 14.06,
+      "l50_lufs": -18.71,
+      "true_peak_dbtp": -2.0
+    },
+    "sha256": "3d121d649b7d96c83e98800d179f673fa2488f172ebfa1534172d9d833c9e22c",
+    "sources": [
+      {
+        "pack": "aurago-sounds/ui-unlock",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/ui-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/switch38.ogg"
+      },
+      {
+        "pack": "aurago-sounds/ui-unlock",
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/interface-sounds",
+        "license": "CC0-1.0",
+        "file": "Audio/maximize_007.ogg"
+      }
+    ]
+  },
+  {
+    "id": "book-open",
+    "loop": false,
+    "tags": [
+      "foley",
+      "book",
+      "open"
+    ],
+    "take": {
+      "dur_ms": 153.729,
+      "onset_ms": 17.96,
+      "peak_ms": 60.0,
+      "impact_ms": 17.96,
+      "l50_lufs": -18.55,
+      "true_peak_dbtp": -2.0
+    },
+    "sha256": "e4e33e4312d375a937a7f92cfc292018222fae3f8be2bc4c8f109aab868844ec",
+    "sources": [
+      {
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/rpg-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/bookOpen.ogg"
+      }
+    ]
+  },
+  {
+    "id": "book-close",
+    "loop": false,
+    "tags": [
+      "foley",
+      "book",
+      "close"
+    ],
+    "take": {
+      "dur_ms": 230.604,
+      "onset_ms": 72.98,
+      "peak_ms": 78.52,
+      "impact_ms": 72.98,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -4.29
+    },
+    "sha256": "9f30e7d9ca63456d509f389ac0b88605dd67f652469c7f71fb5505ccca57c6d9",
+    "sources": [
+      {
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/rpg-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/bookClose.ogg"
+      }
+    ]
+  },
+  {
+    "id": "book-place",
+    "loop": false,
+    "tags": [
+      "foley",
+      "book",
+      "place"
+    ],
+    "take": {
+      "dur_ms": 276.708,
+      "onset_ms": 25.98,
+      "peak_ms": 70.08,
+      "impact_ms": 25.98,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -6.66
+    },
+    "sha256": "27670998b6d76c11711a8114ee613daf3e8d9b15351122fc748c26cd10187bb7",
+    "sources": [
+      {
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/rpg-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/bookPlace1.ogg"
+      }
+    ]
+  },
+  {
+    "id": "chop",
+    "loop": false,
+    "tags": [
+      "foley",
+      "chop"
+    ],
+    "take": {
+      "dur_ms": 240.25,
+      "onset_ms": 48.65,
+      "peak_ms": 53.81,
+      "impact_ms": 48.65,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -7.32
+    },
+    "sha256": "4c8b60ae50c11e3215c76d56e7d53e0c84def4f787c715ad5fa665683cb16983",
+    "sources": [
+      {
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/rpg-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/chop.ogg"
+      }
+    ]
+  },
+  {
+    "id": "cloth",
+    "loop": false,
+    "tags": [
+      "foley",
+      "cloth"
+    ],
+    "take": {
+      "dur_ms": 654.438,
+      "onset_ms": 104.77,
+      "peak_ms": 130.79,
+      "impact_ms": 104.77,
+      "l50_lufs": -19.29,
+      "true_peak_dbtp": -2.0
+    },
+    "sha256": "f04283f115d1e38c25ccb13581974d21ce2d31d2ed293ee042faafc52af4980a",
+    "sources": [
+      {
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/rpg-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/cloth1.ogg"
+      }
+    ]
+  },
+  {
+    "id": "creak",
+    "loop": false,
+    "tags": [
+      "foley",
+      "creak"
+    ],
+    "take": {
+      "dur_ms": 640.938,
+      "onset_ms": 155.21,
+      "peak_ms": 410.42,
+      "impact_ms": 155.21,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -11.15
+    },
+    "sha256": "28e7a6144119eccc244573f94bab6051c31eebe4d0e28c5f92eb2f55e6bb9584",
+    "sources": [
+      {
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/rpg-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/creak1.ogg"
+      }
+    ]
+  },
+  {
+    "id": "door-close",
+    "loop": false,
+    "tags": [
+      "foley",
+      "door",
+      "close"
+    ],
+    "take": {
+      "dur_ms": 673.208,
+      "onset_ms": 10.31,
+      "peak_ms": 212.44,
+      "impact_ms": 10.31,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -11.21
+    },
+    "sha256": "10cf620a48bae0592f3a2b141d5dd4ecd56f96975210f0c271c485e3fdb3572b",
+    "sources": [
+      {
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/rpg-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/doorClose_1.ogg"
+      }
+    ]
+  },
+  {
+    "id": "coins",
+    "loop": false,
+    "tags": [
+      "foley",
+      "coins"
+    ],
+    "take": {
+      "dur_ms": 755.396,
+      "onset_ms": 29.29,
+      "peak_ms": 129.12,
+      "impact_ms": 29.29,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -3.24
+    },
+    "sha256": "f0444f9bda1ea11244a79f4eca2f9712519214534bddc41af3a0994a18a4dd57",
+    "sources": [
+      {
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/rpg-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/handleCoins.ogg"
+      }
+    ]
+  },
+  {
+    "id": "knife-slice",
+    "loop": false,
+    "tags": [
+      "foley",
+      "knife",
+      "slice"
+    ],
+    "take": {
+      "dur_ms": 452.104,
+      "onset_ms": 42.38,
+      "peak_ms": 197.27,
+      "impact_ms": 42.38,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -9.91
+    },
+    "sha256": "9525aab5923a40d5402801f9c6281c6a27ee8b66e792cdceef9d7d78a1b9077e",
+    "sources": [
+      {
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/rpg-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/knifeSlice.ogg"
+      }
+    ]
+  },
+  {
+    "id": "latch",
+    "loop": false,
+    "tags": [
+      "foley",
+      "latch"
+    ],
+    "take": {
+      "dur_ms": 261.333,
+      "onset_ms": 42.04,
+      "peak_ms": 44.98,
+      "impact_ms": 42.04,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -5.8
+    },
+    "sha256": "3f85a03184b72dcdba13f998c8acdbb3cbeb65d4a45358744dd73a97d0933ee3",
+    "sources": [
+      {
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/rpg-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/metalLatch.ogg"
+      }
+    ]
+  },
+  {
+    "id": "pot",
+    "loop": false,
+    "tags": [
+      "foley",
+      "pot"
+    ],
+    "take": {
+      "dur_ms": 1404.979,
+      "onset_ms": 34.81,
+      "peak_ms": 58.17,
+      "impact_ms": 34.81,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -10.05
+    },
+    "sha256": "72b4ea7013eb984de20ad719a913d6d487fbcff9b4228a462b784ee7bf87b4bd",
+    "sources": [
+      {
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/rpg-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/metalPot1.ogg"
+      }
+    ]
+  },
+  {
+    "id": "belt",
+    "loop": false,
+    "tags": [
+      "foley",
+      "belt"
+    ],
+    "take": {
+      "dur_ms": 276.708,
+      "onset_ms": 18.5,
+      "peak_ms": 116.08,
+      "impact_ms": 18.5,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -3.97
+    },
+    "sha256": "fd620f42776dc0ca12777d6d801cf5d4e0f259776c91f994b1a12d26f6254a6f",
+    "sources": [
+      {
+        "author": "Kenney",
+        "page": "https://kenney.nl/assets/rpg-audio",
+        "license": "CC0-1.0",
+        "file": "Audio/beltHandle1.ogg"
+      }
+    ]
+  },
+  {
+    "id": "marina",
+    "loop": true,
+    "tags": [
+      "marina",
+      "water"
+    ],
+    "take": {
+      "dur_ms": 29000.0,
+      "onset_ms": 9.21,
+      "peak_ms": 8724.27,
+      "impact_ms": 0,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -3.55
+    },
+    "sha256": "bff318208fa0dd7382ea771fa47dc794c6ab73e3507e101e336994d6591a8b38",
+    "sources": [
+      {
+        "author": "Joseph SARDIN",
+        "page": "https://bigsoundbank.com/pontoon-marina-s1444.html",
+        "license": "CC0-1.0",
+        "file": "Pontoon, marina"
+      }
+    ]
+  },
+  {
+    "id": "leaves",
+    "loop": true,
+    "tags": [
+      "leaves"
+    ],
+    "take": {
+      "dur_ms": 29000.0,
+      "onset_ms": 0.0,
+      "peak_ms": 7533.62,
+      "impact_ms": 0,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -5.13
+    },
+    "sha256": "a00f5b6da69532b35327db468ccbeaf17d7baf04aaf40dc61d5e71ca2431a99d",
+    "sources": [
+      {
+        "author": "Joseph SARDIN",
+        "page": "https://bigsoundbank.com/forest-wind-in-the-trees-s0904.html",
+        "license": "CC0-1.0",
+        "file": "Wind in the Trees"
+      }
+    ]
+  },
+  {
+    "id": "city-birds",
+    "loop": true,
+    "tags": [
+      "city",
+      "birds"
+    ],
+    "take": {
+      "dur_ms": 29000.0,
+      "onset_ms": 28.67,
+      "peak_ms": 7320.65,
+      "impact_ms": 0,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -13.19
+    },
+    "sha256": "b51cd0d61c06e08956fcb681aed62671b2a2dacfb43652f7026bbb3707e49838",
+    "sources": [
+      {
+        "author": "Joseph SARDIN",
+        "page": "https://bigsoundbank.com/birds-in-the-city-1-s3575.html",
+        "license": "CC0-1.0",
+        "file": "Birds in the City #1"
+      }
+    ]
+  },
+  {
+    "id": "gulls",
+    "loop": true,
+    "tags": [
+      "gulls"
+    ],
+    "take": {
+      "dur_ms": 20000.0,
+      "onset_ms": 0.0,
+      "peak_ms": 16100.04,
+      "impact_ms": 0,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -9.86
+    },
+    "sha256": "ff748d0773df0d68bf58a34b542585aae152763d990ad34737962d7c085f244e",
+    "sources": [
+      {
+        "author": "Joseph SARDIN",
+        "page": "https://bigsoundbank.com/gulls-on-the-harbor-s2573.html",
+        "license": "CC0-1.0",
+        "file": "Gulls on the Harbor"
+      }
+    ]
+  },
+  {
+    "id": "city",
+    "loop": true,
+    "tags": [
+      "city"
+    ],
+    "take": {
+      "dur_ms": 29000.0,
+      "onset_ms": 0.21,
+      "peak_ms": 7348.71,
+      "impact_ms": 0,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -7.56
+    },
+    "sha256": "ec4d857048fc871d474ab04201a399ba5e9d9c8cd4fab87253e6e3abbabfcce9",
+    "sources": [
+      {
+        "author": "softwalls",
+        "page": "https://freesound.org/people/softwalls/sounds/385104/",
+        "license": "CC0-1.0",
+        "file": "XY_City hum_Night_River_ambience.wav"
+      }
+    ]
+  },
+  {
+    "id": "drizzle",
+    "loop": true,
+    "tags": [
+      "drizzle",
+      "rain"
+    ],
+    "take": {
+      "dur_ms": 25000.0,
+      "onset_ms": 38.81,
+      "peak_ms": 18529.65,
+      "impact_ms": 0,
+      "l50_lufs": -23.93,
+      "true_peak_dbtp": -2.0
+    },
+    "sha256": "9bb5fc1c488a2467118dfd0b26e09c27ac25359b8f8c4c3bb797d1fdd44c18eb",
+    "sources": [
+      {
+        "author": "SoundAppProject",
+        "page": "https://freesound.org/people/SoundAppProject/sounds/537558/",
+        "license": "CC0-1.0",
+        "file": "Rain_light_3.mp3"
+      }
+    ]
+  },
+  {
+    "id": "campsite",
+    "loop": true,
+    "tags": [
+      "camp",
+      "night",
+      "crickets",
+      "fire"
+    ],
+    "take": {
+      "dur_ms": 9000.0,
+      "onset_ms": 0.0,
+      "peak_ms": 6359.29,
+      "impact_ms": 0,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -7.39
+    },
+    "sha256": "176a2ccbbd7869bcbef717a7e9daf176899209ffed2f73fa5b9a2392227d521b",
+    "sources": [
+      {
+        "pack": "aurago-sounds/fire",
+        "author": "Joseph SARDIN",
+        "page": "https://bigsoundbank.com/big-branching-fire-2-s0988.html",
+        "license": "CC0-1.0",
+        "file": "0988"
+      },
+      {
+        "pack": "aurago-sounds/fire",
+        "author": "Joseph SARDIN",
+        "page": "https://bigsoundbank.com/big-branching-fire-2-s0988.html",
+        "license": "CC0-1.0",
+        "file": "0988"
+      },
+      {
+        "pack": "aurago-sounds/forest-night",
+        "author": "Ted Kerr / Wolfgang_",
+        "page": "https://opengameart.org/content/crickets-ambient-noise-loopable",
+        "license": "CC0-1.0",
+        "file": "crickets"
+      },
+      {
+        "pack": "aurago-sounds/forest-night",
+        "author": "Joseph SARDIN",
+        "page": "https://bigsoundbank.com/forest-wind-in-the-trees-s0904.html",
+        "license": "CC0-1.0",
+        "file": "foley-wind"
+      }
+    ]
+  },
+  {
+    "id": "riverbank",
+    "loop": true,
+    "tags": [
+      "river",
+      "water",
+      "birds",
+      "spring"
+    ],
+    "take": {
+      "dur_ms": 13000.0,
+      "onset_ms": 0.02,
+      "peak_ms": 12884.85,
+      "impact_ms": 0,
+      "l50_lufs": -18.0,
+      "true_peak_dbtp": -8.72
+    },
+    "sha256": "b6bc2f639fdbc1854fbb1c15e98c61156982a2b28571a479473c7e56172d2200",
+    "sources": [
+      {
+        "pack": "aurago-sounds/stream",
+        "author": "Joseph SARDIN",
+        "page": "https://bigsoundbank.com/small-stream-4-s1354.html",
+        "license": "CC0-1.0",
+        "file": "1354"
+      },
+      {
+        "pack": "aurago-sounds/forest-day",
+        "author": "isaiah658",
+        "page": "https://opengameart.org/content/ambient-bird-sounds",
+        "license": "CC0-1.0",
+        "file": "forest"
+      },
+      {
+        "pack": "aurago-sounds/forest-day",
+        "author": "Joseph SARDIN",
+        "page": "https://bigsoundbank.com/forest-wind-in-the-trees-s0904.html",
+        "license": "CC0-1.0",
+        "file": "foley-wind"
+      }
+    ]
+  }
+]

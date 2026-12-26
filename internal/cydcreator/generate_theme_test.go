@@ -34,6 +34,8 @@ func TestRenderThemeSubstitutions(t *testing.T) {
 		"dark_sun":      {"1", "true", "ui_font_montserrat_14", "ui_font_montserrat_16", "ui_font_montserrat_20", "ui_font_jetbrains_mono_16"},
 		"synthwave":     {"1", "true", "ui_font_montserrat_14", "ui_font_montserrat_16", "ui_font_montserrat_20", "ui_font_jetbrains_mono_16"},
 		"high_contrast": {"0", "true", "ui_font_montserrat_16", "ui_font_montserrat_20", "ui_font_montserrat_24", "ui_font_jetbrains_mono_20"},
+		"sea_glass":     {"0", "false", "ui_font_montserrat_14", "ui_font_montserrat_16", "ui_font_montserrat_20", "ui_font_jetbrains_mono_16"},
+		"aurora":        {"1", "true", "ui_font_montserrat_14", "ui_font_montserrat_16", "ui_font_montserrat_20", "ui_font_jetbrains_mono_16"},
 	}
 	themes, err := Themes()
 	if err != nil {

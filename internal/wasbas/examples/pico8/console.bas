@@ -19,25 +19,27 @@ Sub StatusText(s As String)
     lastStatus = s
     GuiSet "Status","Caption",Left(s,110)
 End Sub
-
 Sub FocusPad()
     If page<>1 Then GuiSet "Display","Focus","1"
 End Sub
-
 Sub Hints(a As String,b As String)
     GuiSet "HintA","Caption",a
     GuiSet "HintB","Caption",b
 End Sub
 
 Sub Transport()
-    Dim action As String = "Pause", audio As String = "Mute"
+    Dim action As String = "Pause", audio As String = "Mute", actionIcon As String = "play"
     If paused Or stopped Then action = "Resume"
     If page>0 Or failure<>"" Then action = "Run"
     If page=1 And (srcStart>1 Or Len(srcTail)>0) Then action = "Next page"
+    If action="Pause" Then actionIcon="pause"
+    If action="Next page" Then actionIcon="forward"
     GuiSet "HoldBtn","Caption",action
+    GuiSet "HoldBtn","Icon",actionIcon
     If muted Then audio = "Unmute"
     If waitingForAudio Then audio = "Enable sound"
     GuiSet "Sound","Caption",audio
+    If audio="Mute" Then GuiSet "Sound","Icon","mute" Else GuiSet "Sound","Icon","volume"
     GuiSet "NowPlaying","Caption",Left(title,24)
     Select Case page
         Case 0
@@ -70,13 +72,11 @@ Sub StoreCode()
     If s<>sourceCode Then dirty = True
     sourceCode = s
 End Sub
-
 Sub ShowCode()
     srcTail = Mid(sourceCode,srcStart+16384)
     GuiSet "Editor","Text",Mid(sourceCode,srcStart,16384)
     GuiSet "Editor","Visible","1"
 End Sub
-
 Sub PlayPage()
     page = 0
     GuiSet "Editor","Visible","0"

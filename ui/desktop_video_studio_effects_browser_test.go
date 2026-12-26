@@ -112,13 +112,26 @@ func effectsFocused(page *rod.Page, selector string) bool {
 	return page.MustEval(`sel => document.activeElement === document.querySelector(sel)`, selector).Bool()
 }
 
+// videoStudioInspectorTab shows one tab of the inspector for every kind of clip, also for clips selected later.
+func videoStudioInspectorTab(t *testing.T, page *rod.Page, tab string) {
+	t.Helper()
+	page.MustEval(`tab => { const s = window.VideoStudioApp.instances.get('kf'); ['video', 'image', 'title'].forEach(kind => { s.view.itab[kind] = tab; }); window.VideoStudioParts.renderInspector(s); }`, tab)
+}
+
+// effectsOpen unfolds an entry of the stack: a stored effect starts folded.
+func effectsOpen(t *testing.T, page *rod.Page, index int) {
+	t.Helper()
+	page.MustEval(`sel => { const head = document.querySelector(sel); if (head.getAttribute('aria-expanded') !== 'true') head.click(); }`, fmt.Sprintf(`[data-inspector] [data-fx-entry="%d"] [data-fx-head]`, index))
+	waitForJSBool(t, page, fmt.Sprintf(`() => document.querySelector('[data-inspector] [data-fx-entry="%d"] [data-fx-head]').getAttribute('aria-expanded') === 'true'`, index))
+}
+
 // effectsAdd adds an effect to the selected clip through "+ Effect" and its menu, with real clicks.
 func effectsAdd(t *testing.T, page *rod.Page, id string) {
 	t.Helper()
 	count := len(effectsStack(t, page))
 	page.MustElement(`[data-inspector] [data-fx-action="add"]`).MustClick()
 	page.MustElement(`.vs-context-menu [data-fx-add="` + id + `"]`).MustClick()
-	waitForJSBool(t, page, fmt.Sprintf(`() => document.querySelectorAll('[data-inspector] [data-fx-entry]').length === %d`, count+1))
+	waitForJSBool(t, page, fmt.Sprintf(`() => document.querySelectorAll('.vs-fx-stack [data-fx-entry]').length === %d`, count+1))
 }
 
 // TestDesktopVideoStudioEffectsBrowser drives the 2c effect stack in the real app under the SwiftShader launcher, so the
@@ -296,6 +309,7 @@ func colorWheelBrowserPart(t *testing.T, page *rod.Page, shots string) {
 		if (!P.mutate(s, 'wheel fixture', project => { const clip = T.clipFor(project, 'c1').clip; clip.effects = [{id: 'color', on: true, params: window.VideoStudioEffects.defaults('color')}]; delete clip.crop; delete clip.flip_h; })) throw new Error('the wheel fixture was refused');
 		P.setSelection(s, ['c1'], 'c1'); s.preview.pause(); s.preview.seek(0); }`)
 	waitForJSBool(t, page, `() => !!document.querySelector('`+wheel("gain")+`')`)
+	effectsOpen(t, page, 0)
 	params := func() map[string]any {
 		t.Helper()
 		stack := effectsStack(t, page)
@@ -633,8 +647,15 @@ return JSON.stringify({types: Array.from(dt.types), accepted: over.defaultPreven
 	page.MustEval(`() => { const s = ` + app + `; s.timelineOptions.onSelect(''); s.preview.pause(); s.preview.seek(30); }`)
 	page.MustElement(`[data-tab="effects"]`).MustClick()
 	waitForJSBool(t, page, `() => { const panel = document.querySelector('[data-panel="effects"]'); return !!panel && !panel.hidden && !!panel.querySelector('[data-effect-item="look:teal_orange"][aria-disabled="false"]'); }`)
-	if page.MustHas(`[data-filters] [data-filter="lut"]`) {
-		t.Fatal("the LUT filter chip shows before the project has a LUT")
+	const offersLUTs = `window.VideoStudioParts.mediaKinds(` + app + `).some(([kind]) => kind === 'lut')`
+	if page.MustEval(`() => ` + offersLUTs).Bool() {
+		t.Fatal("the filter menu offers LUTs before the project has one")
+	}
+	// filter chooses a kind of media in the filter menu, with real clicks.
+	filter := func(kind string) {
+		t.Helper()
+		page.MustElement(`[data-action="media-filter"]`).MustClick()
+		page.MustElement(`.vs-context-menu [data-filter="` + kind + `"]`).MustClick()
 	}
 
 	// Drag the colour effect onto c1: copied onto the clip under the pointer, with complete params; c1 gets selected.
@@ -650,11 +671,14 @@ return JSON.stringify({types: Array.from(dt.types), accepted: over.defaultPreven
 		t.Fatalf("the drop selected %q, want c1", selected)
 	}
 
-	// A double-click on a look adds it to the selected clip; so does Enter on a focused look.
+	// A double-click on a look adds it to the selected clip once: its first click counts. So does Enter on a focused look.
+	page.MustElement(`[data-effect-item="look:teal_orange"]`).MustScrollIntoView()
 	rect := page.MustEval(`() => { const r = document.querySelector('[data-effect-item="look:teal_orange"]').getBoundingClientRect(); return {x: r.left + r.width / 2, y: r.top + r.height / 2}; }`)
 	page.Mouse.MustMoveTo(rect.Get("x").Num(), rect.Get("y").Num())
-	if err := page.Mouse.Click(proto.InputMouseButtonLeft, 2); err != nil {
-		t.Fatal(err)
+	for _, click := range []int{1, 2} {
+		if err := page.Mouse.Click(proto.InputMouseButtonLeft, click); err != nil {
+			t.Fatal(err)
+		}
 	}
 	page.MustElement(`[data-effect-item="look:mono"]`).MustFocus()
 	page.KeyActions().Type(input.Enter).MustDo()
@@ -663,7 +687,7 @@ return JSON.stringify({types: Array.from(dt.types), accepted: over.defaultPreven
 		t.Fatalf("after the double-click and Enter: %+v", list)
 	}
 
-	// Upload a .cube through the library's file input: a LUT card with its kind label and the LUT filter chip.
+	// Upload a .cube through the library's file input: a LUT card with its kind label and LUTs in the filter menu.
 	dir := t.TempDir()
 	good, bad := filepath.Join(dir, "Teal test.cube"), filepath.Join(dir, "Broken.cube")
 	if err := os.WriteFile(good, []byte("TITLE \"Library test\"\nLUT_3D_SIZE 2\n0 0 0\n1 0 0\n0 1 0\n1 1 0\n0 0 1\n1 0 1\n0 1 1\n1 1 1\n"), 0o600); err != nil {
@@ -673,7 +697,7 @@ return JSON.stringify({types: Array.from(dt.types), accepted: over.defaultPreven
 		t.Fatal(err)
 	}
 	page.MustElement(`[data-file-input]`).MustSetFiles(good)
-	waitForJSBool(t, page, `() => !!document.querySelector('[data-assets] [data-asset-id="lut1"]') && !!document.querySelector('[data-filters] [data-filter="lut"]')`)
+	waitForJSBool(t, page, `() => !!document.querySelector('[data-assets] [data-asset-id="lut1"]') && `+offersLUTs)
 	if kind := page.MustEval(`() => document.querySelector('[data-assets] [data-asset-id="lut1"] .vs-asset-meta').textContent.trim()`).Str(); kind != "LUT" {
 		t.Fatalf("LUT card kind label %q", kind)
 	}
@@ -705,9 +729,9 @@ return JSON.stringify({types: Array.from(dt.types), accepted: over.defaultPreven
 	}
 
 	// The LUT filter shows only LUTs.
-	page.MustElement(`[data-filters] [data-filter="lut"]`).MustClick()
+	filter("lut")
 	waitForJSBool(t, page, `() => { const cards = Array.from(document.querySelectorAll('[data-assets] [data-asset-id]')); return cards.length === 1 && cards[0].dataset.assetId === 'lut1'; }`)
-	page.MustElement(`[data-filters] [data-filter="all"]`).MustClick()
+	filter("all")
 	page.MustElement(`[data-tab="effects"]`).MustClick()
 	page.MustScreenshot(filepath.Join(shots, "effects-library-1280x900.png"))
 	if errs := page.MustEval(`() => JSON.stringify(window.kfErrors)`).Str(); errs != "[]" {

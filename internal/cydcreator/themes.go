@@ -16,7 +16,7 @@ import (
 // Theme is one device theme (spec §5). The designer and the generator read the
 // same values; nothing hard-codes them.
 type Theme struct {
-	ID          string      `json:"id"`           // clear night terminal sandstorm dark_sun synthwave high_contrast
+	ID          string      `json:"id"`           // Stable identifier from themes.json.
 	Font        string      `json:"font"`         // montserrat | jetbrains_mono
 	FontSize    int         `json:"font_size"`    // base size, one of FontSizes
 	ButtonStyle string      `json:"button_style"` // filled | outline | bracket

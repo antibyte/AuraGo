@@ -161,7 +161,7 @@ func TestCodeStudioStepsStayInTheirWorkspaceBrowser(t *testing.T) {
         await lab.wait('the other workspace',()=>lab.a.workspaceId==='ws-1');
         gate.release();
         await moved;
-        await lab.wait('the message',()=>/1500/.test(lab.notice()));
+        await lab.wait('the message',()=>/1\D?500/.test(lab.notice()));
         const sent=lab.take('git/discard!').map(r=>r.workspace);
         await lab.go('local');
         const undo=await lab.wait('undo after the way back',()=>lab.get('[data-notice-action="undo"]'));

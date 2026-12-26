@@ -72,7 +72,7 @@ function archetypeFor(name) {
   if (/^(?:terminal|terminal-app|termix|code|code-studio|commandcode|openscad|nasscad)$/.test(name)) return 'terminal';
   if (/^(?:mail|email)$/.test(name)) return 'mail';
   if (/^(?:chat|agent-chat|live-speech|phone|phone-symbolic)$/.test(name)) return name === 'phone' || name === 'live-speech' ? 'phone' : 'chat';
-  if (/^(?:network|mesh|bluetooth|cloud|backup|server|dozzle|n8n|node-red|olivetin|ha-switchboard|ruview)$/.test(name)) return name === 'cloud' || name === 'backup' ? 'cloud' : 'network';
+  if (/^(?:network|mesh|bluetooth|cloud|backup|server|dozzle|n8n|node-red|olivetin|ha-switchboard|fritz-deluxe|ruview)$/.test(name)) return name === 'cloud' || name === 'backup' ? 'cloud' : 'network';
   if (/^(?:database|analytics)$/.test(name)) return name === 'analytics' ? 'calculator' : 'database';
   if (/^(?:audio|audio-player|personal-radio|radio|sound-symbolic|music|speaker|headphones)$/.test(name)) return 'audio';
   if (/^(?:image|gallery|gallery-action-.*|camera|video|video-studio)$/.test(name)) return name === 'video' || name === 'video-studio' ? 'video' : name === 'camera' ? 'camera' : 'image';

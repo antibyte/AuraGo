@@ -7,6 +7,37 @@ import (
 	"aurago/internal/wasbas/host"
 )
 
+func TestGUIIcons(t *testing.T) {
+	it := mustInterp(t, newModule(), Options{})
+	str := func(s string) *strObj { return it.newStr(host.UTF16(s)) }
+	for _, kind := range []string{"Form", "Icon", "CommandButton", "ToolBar"} {
+		args := []any{str(kind), str(kind), str(""), int64(0), int64(0), int64(40), int64(40)}
+		if it.guiCall(host.IdxGuiAdd, args)[0].(int64) != 0 {
+			t.Fatalf("cannot add %s", kind)
+		}
+	}
+	get := func(name, key string) string {
+		return host.UTF8(argU16(it.guiCall(host.IdxGuiGet, []any{str(name), str(key)}), 0))
+	}
+	for _, name := range []string{"Form", "Icon", "CommandButton", "ToolBar"} {
+		if get(name, "IconColor") != "Color" {
+			t.Errorf("%s has no default icon color", name)
+		}
+	}
+	if get("Icon", "Icon") != "star" || get("Icon", "Clickable") != "1" || get("CommandButton", "Icon") != "" || get("CommandButton", "Clickable") != "" {
+		t.Fatal("wrong icon defaults")
+	}
+	for _, tc := range [][3]string{
+		{"Icon", "Icon", "home"}, {"Icon", "Clickable", "0"}, {"Icon", "clickable", "1"},
+		{"CommandButton", "Icon", "save"}, {"ToolBar", "Icons", "open||save"},
+		{"Form", "IconColor", "Black"}, {"Icon", "iconcolor", "White"}, {"ToolBar", "IconColor", "Color"},
+	} {
+		if it.guiCall(host.IdxGuiSet, []any{str(tc[0]), str(tc[1]), str(tc[2])})[0].(int64) != 0 || get(tc[0], tc[1]) != tc[2] {
+			t.Errorf("failed to round trip %v", tc)
+		}
+	}
+}
+
 func TestGUIWindowOwnership(t *testing.T) {
 	it := mustInterp(t, newModule(), Options{})
 	str := func(s string) *strObj { return it.newStr(host.UTF16(s)) }
@@ -23,6 +54,10 @@ func TestGUIWindowOwnership(t *testing.T) {
 	if add("Label", "Early") != 5 || add("Form", "Main") != 0 || add("OptionButton", "A") != 0 ||
 		set("A", "Value", "1") != 0 || add("Form", "Other") != 0 || add("Form", "main") != 5 {
 		t.Fatal("form creation must preserve globally unique names")
+	}
+	if get("Main", "Theme") != "VB6" || set("Main", "Theme", "ubuntu") != 0 || set("Other", "Theme", "AMIGA") != 0 ||
+		set("Other", "Theme", "unknown") != 5 || get("Main", "Theme") != "Ubuntu" || get("Other", "Theme") != "Amiga" {
+		t.Fatal("themes must retain their canonical names independently across windows and invalid writes")
 	}
 	if set("MAIN", "Active", "1") != 0 || add("OptionButton", "B") != 0 || get("B", "Parent") != "Other" ||
 		set("B", "Parent", "Main") != 5 || set("B", "Value", "1") != 0 || get("A", "Value") != "1" {

@@ -181,6 +181,7 @@ func TestVideoStudioPreviewEffectNotice(t *testing.T) {
 	runVideoStudioPictureNode(t, "preview notice", `
 const assert = require('node:assert/strict');
 global.window = {VideoStudioParts: {PREF_TIMELINE: 'vs.timeline', tr: (s, key) => key}};
+require('./js/desktop/apps/video-studio-fields.js');
 require('./js/desktop/apps/video-studio-stage.js');
 const P = window.VideoStudioParts;
 const notice = {textContent: 'stale', hidden: false};

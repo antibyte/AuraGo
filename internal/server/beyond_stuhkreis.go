@@ -115,8 +115,8 @@ func handleBeyondStuhkreisStart(s *Server, w http.ResponseWriter, r *http.Reques
 		return
 	}
 	if _, ok := rt.casts.Take(castID); !ok {
-		cancel()
 		run.Stop()
+		run.SetStatus(beyond.StatusStopped, beyond.ReasonStopped)
 		writeBeyondError(w, http.StatusNotFound, "unknown_cast", "This cast is not known.")
 		return
 	}
@@ -129,7 +129,7 @@ func (s *Server) runBeyondStuhkreis(ctx context.Context, cancel context.CancelFu
 	defer cancel()
 	defer rt.store.Sweep()
 	session := stuhkreis.NewSession(state.Cast, state.Topic.ID, state.Topic.Text, state.Locale)
-	run.SetStatus(beyond.StatusRunning, "")
+	run.StartEpisode()
 	addressed := ""
 	for turn := 0; turn <= maxTurns; turn++ {
 		if reason, done := beyondEndReason(ctx, run); done {

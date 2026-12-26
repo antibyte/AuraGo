@@ -1,0 +1,219 @@
+/* Video Studio: the colour workspace. Looks on the left, a large picture, scopes on the right, the clips of the film under the
+   transport, the deck over the full width. The heights follow the window (--vs-deck-h), so that the picture stays larger than in
+   Edit at every size. What measures colour is the same neutral dark in every theme: the looks and clips behind their pictures, the
+   discs of the wheels and the scopes. */
+.vs-app { --vs-colour-well: var(--vd-mat-well, var(--vs-panel)); --vs-badge: rgba(8, 9, 11, .74); }
+
+/* ---------------------------------------------------------------------------------------- looks */
+.vs-looks > .vs-panel-head { height: var(--vs-monitor-h); padding-right: 8px; }
+.vs-look-amount { flex: none; min-height: 40px; padding: 4px 0 4px; }
+.vs-look-amount > p { margin: 0; padding: 0 12px; color: var(--vs-muted); font-size: var(--vs-fs-sm); line-height: 16px; text-wrap: pretty; }
+.vs-app .vs-look-amount .vs-kf-line { grid-template-columns: 48px minmax(0, 1fr) 54px 28px; padding: 0 8px 0 12px; }
+.vs-looks > .vs-panel-scroll { padding-top: 4px; }
+.vs-look-grid { display: grid; grid-template-columns: 1fr 1fr; align-items: start; gap: 10px 8px; padding: 3px 0; }
+.vs-look-tiles > .vs-group-title { margin: 14px 0 6px; }
+.vs-app .vs-look-tile { display: block; width: auto; height: auto; min-width: 0; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 5px; background: none; color: var(--vs-muted); font-size: var(--vs-fs-sm); font-weight: 400; line-height: 16px; text-align: left; transition: color .12s; --ring: 2px; }
+.vs-look-tile canvas { display: block; width: 100%; aspect-ratio: 16 / 9; margin-bottom: 5px; border-radius: 5px; background: var(--vs-dark); }
+.vs-look-tile > span { display: block; overflow-wrap: break-word; white-space: normal; text-wrap: balance; }
+.vs-app .vs-look-tile:is(:hover, :focus-visible, [aria-pressed="true"]) { background: none; color: var(--vs-text); font-weight: 400; }
+.vs-look-tile:hover canvas { box-shadow: 0 0 0 1.5px var(--vs-muted); }
+.vs-look-tile[aria-pressed="true"] canvas { box-shadow: 0 0 0 2px var(--vs-panel), 0 0 0 4px var(--vs-text); }
+.vs-app .vs-look-tile:focus-visible { outline: none; }
+.vs-look-tile:focus-visible canvas { outline: 2px solid var(--vs-accent-ink); outline-offset: 2px; }
+.vs-look-tile[aria-pressed="true"]:focus-visible canvas { outline-offset: 5px; }
+.vs-look-tiles.is-quiet .vs-look-tile:not([aria-pressed="true"]) { opacity: .62; }
+.vs-look-tiles.is-off .vs-look-tile { opacity: .32; }
+.vs-app .vs-look-tiles.is-off .vs-look-tile { cursor: default; color: var(--vs-muted); }
+.vs-look-tiles.is-off canvas { box-shadow: none; }
+/* The same tiles in the inspector: three beside each other, smaller, inside the padding of the panel. */
+.vs-app .vs-inspector [data-look-tiles] { padding: 0 16px 4px; }
+.vs-app .vs-inspector .vs-look-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; gap: 8px; margin: 0; padding: 3px 0; }
+.vs-app .vs-inspector .vs-look-tile { font-size: var(--vs-fs-xs); line-height: 14px; }
+.vs-inspector .vs-look-tile canvas { margin-bottom: 3px; border-radius: 4px; }
+.vs-app .vs-inspector .vs-look-load { margin-top: 8px; }
+
+/* ---------------------------------------------------------------------------------------- over the picture */
+.vs-app[data-mode="colour"] .vs-monitor-lead { display: flex; align-items: baseline; gap: 8px; }
+.vs-monitor-lead > b { min-width: 14px; color: var(--vs-muted); font-weight: 600; font-variant-numeric: tabular-nums; }
+.vs-app[data-mode="colour"] .vs-monitor-lead > span { min-width: 0; overflow: hidden; font-weight: 600; text-overflow: ellipsis; }
+.vs-monitor-lead > small { flex: none; color: var(--vs-muted); font-size: var(--vs-fs-sm); }
+.vs-app .vs-monitor-tools .vs-before { margin-right: 4px; }
+.vs-app .vs-monitor-tools .vs-toggle[data-action="split-view"][aria-pressed="true"] { color: var(--vs-text); }
+.vs-preview-mat > canvas.vs-compare { clip-path: inset(0 calc(100% - var(--at, 50%)) 0 0); }
+.vs-split-view { overflow: clip; }
+.vs-split-view > * { display: none; }
+.vs-split-tag, .vs-split-note { position: absolute; margin: 0; padding: 0 7px; border-radius: 4px; background: var(--vs-badge); color: #fff; font-size: var(--vs-fs-xs); font-weight: 500; line-height: 20px; white-space: nowrap; }
+.vs-split-tag { top: 8px; }
+.vs-split-view[data-show="before"] > .is-before { display: block; left: 8px; }
+.vs-split-view[data-show="split"] > :is(.vs-split-tag, .vs-split-line) { display: block; }
+.vs-split-view[data-show="split"] > .is-before { right: calc(100% - var(--at) + 10px); }
+.vs-split-view[data-show="split"] > .is-after { left: calc(var(--at) + 10px); }
+.vs-split-view[data-show="split"].is-left > .is-before, .vs-split-view[data-show="split"].is-right > .is-after { visibility: hidden; }
+.vs-split-view[data-show="slow"] > .vs-split-note { display: block; top: 8px; left: 8px; max-width: calc(100% - 16px); padding: 4px 9px; font-weight: 400; line-height: 16px; white-space: normal; }
+.vs-split-line { position: absolute; top: 0; bottom: 0; left: var(--at); width: 32px; margin-left: -16px; cursor: ew-resize; outline: none; pointer-events: auto; touch-action: none; }
+.vs-split-line::before { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 1.5px; margin-left: -.75px; background: #fff; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .5); pointer-events: none; }
+.vs-split-grip { position: absolute; left: 50%; top: 50%; width: 20px; height: 32px; margin: -16px 0 0 -10px; border-radius: 5px; background: linear-gradient(90deg, transparent 6.5px, #3a3d44 0 8px, transparent 0 12px, #3a3d44 0 13.5px, transparent 0) center / 100% 12px no-repeat #fff; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .5), 0 1px 5px rgba(0, 0, 0, .4); }
+.vs-split-line:focus-visible > .vs-split-grip { outline: 2px solid var(--vs-accent-ink); outline-offset: 2px; }
+/* A colour from the picture: a swatch goes with the pointer. */
+.vs-preview-mat.is-picking { cursor: crosshair; }
+.vs-split-view[data-show="pick"] { cursor: crosshair; pointer-events: auto; }
+.vs-split-view[data-show="pick"].has-point > .vs-pick-point { display: flex; }
+.vs-pick-point { position: absolute; align-items: center; gap: 7px; margin: 14px 0 0 14px; padding: 4px 9px 4px 5px; border-radius: 6px; background: var(--vs-badge); color: #fff; font-size: var(--vs-fs-xs); line-height: 20px; pointer-events: none; }
+.vs-pick-point.is-flipped { transform: translateX(calc(-100% - 28px)); }
+.vs-pick-point > span { width: 20px; height: 20px; border-radius: 4px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .3); }
+.vs-pick-point > b { font-weight: 500; font-variant-numeric: tabular-nums; }
+
+/* ---------------------------------------------------------------------------------------- the clips of the film */
+.vs-app .vs-films.vs-filmstrip { position: relative; inset: auto; flex: none; display: flex; gap: 6px; min-height: 0; padding: 4px 12px 8px; overflow: auto hidden; overscroll-behavior-x: contain; background: var(--vs-viewer-bar); scrollbar-width: none; touch-action: pan-x; }
+.vs-films::-webkit-scrollbar { display: none; }
+.vs-app .vs-film { flex: none; display: block; width: clamp(72px, calc((100cqw - 24px - (var(--n) - 1) * 6px) / var(--n)), 112px); height: auto; min-width: 0; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 4px; background: none; --ring: 2px; }
+.vs-film-pic { position: relative; display: block; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 4px; background: var(--vs-dark); }
+.vs-film-pic > canvas { display: block; width: 100%; height: 100%; }
+.vs-film-pic::after { content: ""; position: absolute; inset: 0; border-radius: 4px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .09); pointer-events: none; }
+.vs-film:hover .vs-film-pic::after { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .55); }
+.vs-film[aria-selected="true"] .vs-film-pic { box-shadow: 0 0 0 1.5px var(--vs-bg), 0 0 0 3.5px var(--vs-text); }
+.vs-film-pic > :is(b, em) { position: absolute; left: 4px; top: 4px; min-width: 16px; padding: 0 4px; border-radius: 3px; background: var(--vs-badge); color: #fff; font-size: var(--vs-fs-xs); font-style: normal; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 15px; text-align: center; }
+.vs-film-pic > em { left: auto; right: 4px; font-weight: 500; }
+.vs-film-dot { position: absolute; right: 6px; bottom: 6px; display: none; width: 6px; height: 6px; border-radius: 3px; background: #fff; box-shadow: 0 0 0 1.5px rgba(8, 9, 11, .7); }
+.vs-film.is-graded .vs-film-dot { display: block; }
+.vs-film-needle { position: absolute; z-index: 1; top: 2px; bottom: 2px; width: 1.5px; margin-left: -.75px; background: var(--vs-playhead); }
+.vs-film-name { display: none; margin-top: 3px; overflow: hidden; color: var(--vs-muted); font-size: var(--vs-fs-xs); font-weight: 400; line-height: 15px; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+.vs-film[aria-selected="true"] .vs-film-name { color: var(--vs-text); }
+@container vs-app (min-height: 900px) { .vs-film-name { display: block; } }
+
+/* ---------------------------------------------------------------------------------------- scopes: a measuring field */
+.vs-app .vs-scope-panel { padding-bottom: 8px; background: var(--vs-stage); color: #eceef2; }
+.vs-scope-panel > header { flex: none; display: flex; align-items: center; justify-content: space-between; height: var(--vs-monitor-h); padding: 0 8px 0 12px; }
+.vs-scope-panel h2 { margin: 0; color: inherit; font-size: var(--vs-fs); font-weight: 600; line-height: 20px; }
+.vs-app .vs-scope-panel .vs-icon-button { background: none; color: var(--vs-dark-text); }
+.vs-app .vs-scope-panel .vs-icon-button:is(:hover, [aria-expanded="true"]) { background: rgba(255, 255, 255, .1); color: #fff; }
+.vs-scope-list { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.vs-scope-list > figure { flex: 1 1 0; display: flex; flex-direction: column; min-height: 0; margin: 0; padding: 0 12px; }
+.vs-scope-list > figure.is-vector { flex-grow: 1.25; }
+.vs-scope-list figcaption { flex: none; display: flex; align-items: center; justify-content: space-between; height: 26px; margin-right: -6px; color: var(--vs-dark-text); font-size: var(--vs-fs-sm); }
+.vs-app .vs-scope-list figcaption .vs-icon-button { opacity: 0; }
+.vs-app .vs-scope-list figure:hover figcaption .vs-icon-button, .vs-app .vs-scope-list figcaption .vs-icon-button:focus-visible { opacity: 1; }
+.vs-scope-list figure > div { position: relative; flex: 1; min-height: 0; }
+.vs-scope-list figure canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.vs-scope-list > p { margin: auto; color: var(--vs-dark-text); }
+
+/* ---------------------------------------------------------------------------------------- deck */
+.vs-deck { --vs-wheel: min(168px, calc(var(--vs-deck-h) - 92px)); }
+.vs-deck-grid { display: grid; grid-template-columns: auto minmax(280px, 1fr) minmax(280px, 344px); height: 100%; min-height: 0; }
+.vs-deck-grid.is-wide { grid-template-columns: auto minmax(280px, 1fr) 312px 312px; }
+.vs-deck-part { display: contents; }
+.vs-deck-grid > *, .vs-deck-part > * { min-width: 0; min-height: 0; }
+.vs-deck-tone, .vs-deck-stack { border-left: 1px solid var(--vs-border); }
+.vs-deck-wheels { display: flex; gap: clamp(12px, calc(23px + (100cqw - 1440px) * .05), 48px); padding: 0 clamp(12px, calc(20px + (100cqw - 1440px) * .03), 36px); }
+.vs-grade-wheel { display: flex; flex-direction: column; align-items: center; width: max(148px, var(--vs-wheel)); }
+.vs-grade-wheel > header { align-self: stretch; display: flex; align-items: center; gap: 4px; height: 32px; margin-right: -8px; }
+.vs-grade-wheel > header > strong { font-weight: 600; }
+.vs-grade-wheel > header > small { flex: 1; min-width: 0; overflow: hidden; color: var(--vs-muted); font-size: var(--vs-fs-sm); text-overflow: ellipsis; white-space: nowrap; }
+/* The reset button lies over the end of the second name and shows only while there is something to reset. */
+.vs-grade-wheel > header { position: relative; }
+.vs-app .vs-grade-wheel > header > .vs-icon-button { position: absolute; top: 2px; right: 21px; opacity: 0; }
+.vs-grade-wheel.is-changed:is(:hover, :focus-within) > header > small { margin-right: 22px; }
+.vs-app .vs-grade-wheel:hover > header > .vs-icon-button:not(:disabled), .vs-app .vs-grade-wheel > header > .vs-icon-button:focus-visible { opacity: 1; }
+.vs-app .vs-grade-wheel > header > .vs-kf-tools { flex: none; margin-right: -7px; }
+.vs-app .vs-grade-wheel > header > .vs-kf-tools:not(.is-animated) { grid-template-columns: 0 28px 0; }
+.vs-grade-face { position: relative; flex: none; width: var(--vs-wheel); height: var(--vs-wheel); }
+.vs-grade-face > canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.vs-app .vs-grade-face > .vs-wheel { position: relative; width: 100%; max-width: none; height: 100%; margin: 0; border-radius: 50%; cursor: grab; }
+.vs-app .vs-grade-face > .vs-wheel.is-dragging { cursor: grabbing; }
+.vs-app .vs-grade-face > .vs-wheel[aria-disabled="true"] { cursor: default; }
+.vs-app .vs-grade-face > .vs-wheel:focus-visible { outline: 2px solid var(--vs-accent-ink); outline-offset: 1px; }
+.vs-grade-face > .vs-wheel > svg { display: none; }
+.vs-dial-row { align-self: stretch; display: grid; grid-template-columns: minmax(0, 1fr) 52px; align-items: center; gap: 4px; height: 28px; margin-top: 4px; }
+.vs-dial { display: grid; align-items: center; height: 28px; border-radius: 4px; cursor: ew-resize; outline: none; touch-action: none; }
+.vs-dial > canvas { display: block; width: 100%; height: 20px; border-radius: 4px; background: var(--vs-control); color: var(--vs-text); }
+.vs-dial:hover > canvas, .vs-dial.is-dragging > canvas { background: var(--vs-press); }
+.vs-dial[aria-disabled="true"] { cursor: default; }
+.vs-dial[aria-disabled="true"] > canvas { background: var(--vs-control); }
+.vs-dial:focus-visible > canvas { outline: 2px solid var(--vs-accent-ink); outline-offset: 1px; }
+.vs-app .vs-deck.is-pointer .vs-wheel:focus-visible, .vs-deck.is-pointer .vs-dial:focus-visible > canvas { outline: none; }
+.vs-app .vs-dial-value { display: block; min-width: 0; margin: 0; }
+.vs-app .vs-dial-value > .vs-value { width: 100%; padding: 0 4px; }
+.vs-app .vs-dial-value > .vs-value-input { width: 100%; }
+.vs-channels { align-self: stretch; display: grid; grid-template-columns: repeat(3, 1fr); height: 20px; color: var(--vs-muted); font-size: var(--vs-fs-xs); font-variant-numeric: tabular-nums; line-height: 16px; text-align: center; }
+.vs-channels > span { position: relative; }
+.vs-channels > span.is-set { color: var(--vs-text); }
+.vs-channels > span::after { content: ""; position: absolute; left: 6px; right: 6px; bottom: 0; height: 2px; border-radius: 1px; background: #d2564f; }
+.vs-channels > span:nth-child(2)::after { background: #4a9f60; }
+.vs-channels > span:nth-child(3)::after { background: #4f79d6; }
+
+.vs-deck-tone > header, .vs-deck-stack > header { display: flex; align-items: center; justify-content: space-between; height: 32px; padding: 0 8px 0 16px; }
+.vs-deck-stack > header { flex: none; padding-left: 8px; }
+.vs-deck-tone > header > strong, .vs-deck-stack > header > strong { font-weight: 600; }
+.vs-deck-stack > header > strong { padding-left: 8px; }
+.vs-deck-stack > header > strong > small { color: var(--vs-muted); font-size: inherit; font-weight: 500; }
+.vs-app .vs-deck-tone > header > .vs-icon-button { opacity: 0; }
+.vs-app .vs-deck-tone:hover > header > .vs-icon-button:not(:disabled), .vs-app .vs-deck-tone > header > .vs-icon-button:focus-visible { opacity: 1; }
+.vs-app .vs-deck-tone .vs-kf-line { grid-template-columns: 100px minmax(0, 1fr) 74px 56px; height: clamp(32px, calc((var(--vs-deck-h) - 40px) / 5), 40px); min-height: 0; }
+
+.vs-deck-stack { display: flex; flex-direction: column; }
+.vs-deck-stack .vs-text-tabs { height: 32px; }
+.vs-app .vs-deck-stack .vs-text-tabs button { display: flex; align-items: center; height: 32px; }
+.vs-app .vs-text-tabs button[aria-selected="true"] { color: var(--vs-text); }
+.vs-app .vs-text-tabs button[aria-selected="true"]::after { content: ""; position: absolute; left: 8px; right: 8px; bottom: 0; height: 2px; background: var(--vs-text); }
+.vs-deck-stack .vs-text-tabs small { color: var(--vs-muted); font-size: inherit; font-weight: 500; white-space: pre; }
+.vs-tab-dot { flex: none; width: 5px; height: 5px; margin-left: 5px; border-radius: 3px; background: var(--vs-accent-ink); }
+.vs-deck-body { flex: 1; min-height: 0; padding: 4px 0 8px; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.vs-app .vs-deck-body .vs-hint { margin: 0; padding: 4px 16px; text-wrap: pretty; }
+.vs-stack { padding: 0 8px; }
+.vs-stack-row { display: flex; align-items: center; height: 34px; border-radius: var(--vs-btn-radius); }
+.vs-stack-row:hover, .vs-stack-item.is-sorting > .vs-stack-row { background: var(--vs-hover); }
+.vs-stack-item.is-sorting > .vs-stack-row { box-shadow: 0 0 0 1px var(--vs-border-strong); }
+.vs-stack-row > .vs-grip { flex: none; display: grid; place-items: center; width: 28px; height: 34px; color: var(--vs-muted); cursor: grab; touch-action: none; }
+.vs-stack-item.is-sorting .vs-grip { cursor: grabbing; }
+.vs-deck.is-quiet .vs-grip { opacity: .4; cursor: default; }
+.vs-app .vs-stack-row > .vs-stack-name { flex: 1; display: flex; align-items: center; gap: 4px; min-width: 0; height: 34px; padding: 0; border: 0; border-radius: var(--vs-btn-radius); background: none; color: var(--vs-text); font-weight: 400; text-align: left; --ring: -2px; }
+.vs-stack-name > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vs-stack-name > .vs-icon { flex: none; color: var(--vs-muted); transition: transform .14s var(--vs-ease); }
+.vs-stack-name[aria-expanded="true"] > .vs-icon { transform: rotate(180deg); }
+.vs-app .vs-stack-item.is-off > .vs-stack-row > .vs-stack-name { color: var(--vs-muted); }
+.vs-app .vs-stack-rows .vs-kf-line { grid-template-columns: 72px minmax(0, 1fr) 58px 28px; padding: 0 0 0 28px; }
+.vs-app .vs-deck-body > :is([data-mask-values], [data-fx-entry]) > [data-rows] > .vs-kf-line { grid-template-columns: 92px minmax(0, 1fr) 58px 28px; padding: 0 8px 0 16px; }
+.vs-app .vs-deck-body .vs-wide-row { grid-template-columns: 92px minmax(0, 1fr); }
+.vs-app .vs-deck-body .vs-icon-segmented { width: 100%; grid-auto-columns: minmax(0, 1fr); justify-content: stretch; }
+.vs-app .vs-deck-body .vs-choices { padding-top: 6px; }
+.vs-app .vs-deck-body .vs-choices > * { flex: none; }
+.vs-key-tools { display: flex; align-items: center; gap: 2px; overflow: visible; }
+.vs-app .vs-key-tools > .vs-color { display: flex; align-items: center; gap: 6px; margin: 0; font-size: var(--vs-fs-sm); }
+.vs-app .vs-key-tools > .vs-color > input { flex: none; width: 30px; height: 24px; }
+.vs-app .vs-key-tools > .vs-color > .vs-hex { display: none; }
+.vs-app .vs-key-tools > .vs-key-preset[aria-pressed="true"] { background: var(--vs-on); }
+.vs-app .vs-key-tools > .vs-button { margin-left: auto; padding: 0 8px; }
+
+/* One keyframe mark instead of three, where a row is narrow. */
+.vs-app :is(.vs-look-amount, .vs-deck-body) .vs-kf-tools { grid-template-columns: 28px; justify-content: end; }
+.vs-app :is(.vs-look-amount, .vs-deck-body) .vs-kf-tools > .vs-kf-button:is([data-kf-action="key"], [data-kf-action="stopwatch"]) { grid-column: 1; margin: 0; }
+.vs-app :is(.vs-look-amount, .vs-deck-body) .vs-kf-tools > .vs-kf-button:is([data-kf-action="prev"], [data-kf-action="next"]) { display: none; }
+
+/* Nothing to grade here, or it may not be changed: everything keeps its place and steps back. */
+.vs-deck.is-quiet :is(.vs-grade-face, .vs-dial, .vs-channels), .vs-deck.is-quiet .vs-deck-body > :not(.vs-hint, [data-rows]) .vs-segmented { opacity: .5; }
+.vs-deck.is-empty :is(.vs-deck-wheels, .vs-deck-tone) { opacity: .34; }
+
+@container vs-app (max-width: 1359px) {
+    .vs-grade-wheel { width: max(132px, var(--vs-wheel)); }
+    .vs-app .vs-deck-tone .vs-kf-line { grid-template-columns: 102px minmax(0, 1fr) 68px 30px; }
+    .vs-app .vs-deck-tone .vs-kf-tools { grid-template-columns: 28px; justify-content: end; }
+    .vs-app .vs-deck-tone .vs-kf-tools > .vs-kf-button:is([data-kf-action="key"], [data-kf-action="stopwatch"]) { grid-column: 1; margin: 0; }
+    .vs-app .vs-deck-tone .vs-kf-tools > .vs-kf-button:is([data-kf-action="prev"], [data-kf-action="next"]) { display: none; }
+}
+/* Narrow windows: looks and scopes step back before the picture does; the deck scrolls sideways inside itself. */
+@container vs-app (max-width: 1199px) {
+    .vs-app .vs-scope-panel { width: 236px; }
+    .vs-deck-grid { grid-template-columns: minmax(420px, 1fr) 300px 300px; overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: thin; }
+    .vs-deck-wheels { justify-content: space-between; }
+}
+@container vs-app (max-width: 920px) {
+    .vs-app .vs-scope-panel { display: none; }
+}
+
+@media (forced-colors: active) {
+    .vs-look-tile[aria-pressed="true"] canvas, .vs-film[aria-selected="true"] .vs-film-pic { outline: 2px solid Highlight; outline-offset: 2px; }
+    .vs-app .vs-text-tabs button[aria-selected="true"]::after { background: Highlight; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .vs-app .vs-look-tile, .vs-stack-name > .vs-icon { transition: none; }
+}

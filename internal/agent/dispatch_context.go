@@ -63,6 +63,7 @@ type DispatchContext struct {
 	Cfg                  *config.Config
 	Logger               *slog.Logger
 	LLMClient            llm.ChatClient
+	toolLLMUsageObserver *PromptUsageObserver
 	Vault                *security.Vault
 	Registry             *tools.ProcessRegistry
 	Manifest             *tools.Manifest

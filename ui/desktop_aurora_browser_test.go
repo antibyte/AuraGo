@@ -13,6 +13,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -73,6 +74,11 @@ func TestDesktopAuroraBrowser(t *testing.T) {
 	srv := httptest.NewServer(mux)
 	defer srv.Close()
 	launch := launcher.New().Bin(bin).Headless(true).NoSandbox(true).Set("enable-unsafe-swiftshader")
+	if runtime.GOOS == "windows" {
+		// Rod's leakless helper can hang on Windows, and virus scanners block it.
+		launch.Leakless(false)
+	}
+	t.Cleanup(launch.Kill)
 	browser := rod.New().ControlURL(launch.MustLaunch()).MustConnect()
 	defer launch.Cleanup()
 	defer browser.Close()

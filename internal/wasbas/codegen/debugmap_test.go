@@ -318,4 +318,8 @@ func TestModulesFollowJSFiles(t *testing.T) {
 	if got := g.modules(); !reflect.DeepEqual(got, []string{"core", "console", "gfx2d", "input", "audio"}) {
 		t.Errorf("all modules = %v", got)
 	}
+	g.imports = append(g.imports, &importInfo{name: "wb_fx.stamp"})
+	if got := g.modules(); !reflect.DeepEqual(got, []string{"core", "console", "gfx2d", "input", "audio", "effects"}) {
+		t.Errorf("effect modules = %v", got)
+	}
 }

@@ -1,6 +1,7 @@
 package cydcreator
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"database/sql"
@@ -82,10 +83,11 @@ type DeviceEndpoint struct {
 // MintDeviceInput is POST /projects/{id}/devices plus the resolved endpoint.
 // Name is optional ("<project name> #<n>" when empty).
 type MintDeviceInput struct {
-	BuildID          string
-	Name             string
-	Endpoint         DeviceEndpoint
-	ConfirmedHTTPURL string // exact endpoint shown in the flasher's risk confirmation
+	ConfirmedCrashBuild string
+	BuildID             string
+	Name                string
+	Endpoint            DeviceEndpoint
+	ConfirmedHTTPURL    string // exact endpoint shown in the flasher's risk confirmation
 }
 
 // MintedDevice is the answer of POST /projects/{id}/devices. ConfigBlob is the
@@ -310,9 +312,42 @@ func (s *Service) purgeExpiredDevices(ctx context.Context, projectID string) {
 	}
 }
 
-// firmwareBuild returns a succeeded build of the project together with its
-// firmware.bin artefact: the only builds a device may be flashed with or
-// updated to.
+// resolveLegacyLink handles builds saved before firmware.bin recorded the link
+// setting. Use the same heartbeat marker as USB and only trust an intact image.
+// New builds always use their snapshot, even if app code contains this literal.
+func (s *Service) resolveLegacyLink(b *Build) {
+	if b.Status != BuildSucceeded || !validBuildID(b.ID) {
+		return
+	}
+	for i := range b.Artifacts {
+		a := &b.Artifacts[i]
+		if a.Name != ArtifactFirmwareBin || a.AuraGoLink != nil {
+			continue
+		}
+		board, err := BoardByID(b.Board)
+		if err != nil {
+			return
+		}
+		slot, err := AppSlotSize(board.FlashMB)
+		if err != nil || a.Size <= 0 || a.Size > int64(slot) {
+			return
+		}
+		cached, ok := s.legacyLinks.Load(a.SHA256)
+		if !ok {
+			data, err := s.readArtifact(b.ID, a.Name, a.Size)
+			if err != nil || int64(len(data)) != a.Size || sha256Hex(data) != a.SHA256 {
+				return
+			}
+			cached = bytes.Contains(data, []byte("/api/cyd-creator/device/heartbeat"))
+			s.legacyLinks.Store(a.SHA256, cached)
+		}
+		link := cached.(bool)
+		a.AuraGoLink = &link
+	}
+}
+
+// firmwareBuild is shared by device registration, target selection, heartbeat
+// offers and firmware downloads. Offline builds remain usable over USB.
 func (s *Service) firmwareBuild(ctx context.Context, projectID, buildID string) (Build, ArtifactInfo, error) {
 	if !validBuildID(buildID) {
 		return Build{}, ArtifactInfo{}, NewError(CodeBadRequest, "a valid build_id is required", nil)
@@ -328,8 +363,13 @@ func (s *Service) firmwareBuild(ctx context.Context, projectID, buildID string) 
 		return Build{}, ArtifactInfo{}, NewError(CodeBadRequest, "only a succeeded build can be flashed or installed",
 			map[string]any{"build_id": buildID, "status": b.Status})
 	}
+	s.resolveLegacyLink(&b)
 	for _, a := range b.Artifacts {
 		if a.Name == ArtifactFirmwareBin {
+			if a.AuraGoLink == nil || !*a.AuraGoLink {
+				return Build{}, ArtifactInfo{}, NewError(CodeBadRequest, "the firmware requires the AuraGo link for device updates",
+					map[string]any{"build_id": buildID, "reason": "aurago_link"})
+			}
 			return b, a, nil
 		}
 	}
@@ -368,6 +408,9 @@ func (s *Service) MintDevice(ctx context.Context, projectID string, in MintDevic
 	build, _, err := s.firmwareBuild(ctx, projectID, in.BuildID)
 	if err != nil {
 		return MintedDevice{}, s.internalError("mint device", err)
+	}
+	if build.SimulationPending() || (build.otaBlocked() && in.ConfirmedCrashBuild != build.ID) {
+		return MintedDevice{}, NewError(CodeBadRequest, "simulation pending or crash confirmation required", map[string]any{"build_id": build.ID})
 	}
 	board, err := BoardByID(build.Board)
 	if err != nil {
@@ -501,6 +544,9 @@ func (s *Service) UpdateDevice(ctx context.Context, deviceID string, in DeviceUp
 		build, _, err := s.firmwareBuild(ctx, d.ProjectID, *in.TargetBuildID)
 		if err != nil {
 			return Device{}, s.internalError("update device", err)
+		}
+		if build.otaBlocked() {
+			return Device{}, NewError(CodeBadRequest, "simulation prevents Wi-Fi update", map[string]any{"build_id": build.ID})
 		}
 		if build.Board != d.Board {
 			return Device{}, NewError(CodeBadRequest, "the build is for another board",

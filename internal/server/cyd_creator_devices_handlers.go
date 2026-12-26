@@ -65,9 +65,10 @@ func (s *Server) cydListDevices(w http.ResponseWriter, r *http.Request, params m
 
 func (s *Server) cydMintDevice(w http.ResponseWriter, r *http.Request, params map[string]string) {
 	var body struct {
-		BuildID          string `json:"build_id"`
-		Name             string `json:"name"`
-		ConfirmedHTTPURL string `json:"confirmed_http_url"`
+		BuildID             string `json:"build_id"`
+		ConfirmedCrashBuild string `json:"confirmed_crash_build"`
+		Name                string `json:"name"`
+		ConfirmedHTTPURL    string `json:"confirmed_http_url"`
 	}
 	if !cydDecodeJSON(w, r, cydSmallBodyLimit, &body) {
 		return
@@ -82,7 +83,7 @@ func (s *Server) cydMintDevice(w http.ResponseWriter, r *http.Request, params ma
 		return
 	}
 	minted, err := s.CYDCreator.MintDevice(r.Context(), params["id"], cydcreator.MintDeviceInput{
-		BuildID: body.BuildID, Name: body.Name, Endpoint: endpoint, ConfirmedHTTPURL: body.ConfirmedHTTPURL,
+		ConfirmedCrashBuild: body.ConfirmedCrashBuild, BuildID: body.BuildID, Name: body.Name, Endpoint: endpoint, ConfirmedHTTPURL: body.ConfirmedHTTPURL,
 	})
 	if err != nil {
 		s.cydError(w, r, err)

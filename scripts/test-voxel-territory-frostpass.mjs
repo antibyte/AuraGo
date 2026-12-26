@@ -198,8 +198,9 @@ function ricochets() {
     assert.ok(hit.armour && hit.metal && !hit.hit);
     assert.equal(o.integrity, 100);
     const cues = actionAudio(), heard = [];
-    const hear = (path, gain) => {
-        if (path.startsWith('mechanical/armour-') || path === 'foley/deflect') {
+    const hear = (clip, gain) => {
+        const path = clip.path ?? clip;
+        if (path.startsWith('mechanical/armour-') || path === 'foley/strike-metal') {
             assert.ok(gain > 0 && gain <= 0.28);
             heard.push(path);
         }
@@ -213,7 +214,7 @@ function ricochets() {
     assert.deepEqual(new Set(heard.slice(5)), new Set(armourTakes));
     assert.notEqual(heard[4], heard[5]);
     send(p, { ...hit, armour: false }, 12);
-    assert.equal(heard.at(-1), 'foley/deflect');
+    assert.equal(heard.at(-1), 'foley/strike-metal');
     const ctx = { sampleRate: 44100, createBuffer(_, length) {
         const data = new Float32Array(length);
         return { sampleRate: this.sampleRate, getChannelData: () => data };

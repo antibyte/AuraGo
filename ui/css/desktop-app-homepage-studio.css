@@ -198,6 +198,14 @@
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
+.vd-hp-environment {
+    max-width: min(200px, 23vw);
+}
+
+.vd-hp-environment[hidden] {
+    display: none;
+}
+
 .vd-hp-target-select:hover {
     border-color: color-mix(in srgb, var(--hp-accent) 45%, transparent);
 }
@@ -1406,7 +1414,9 @@
 }
 
 .vd-hp-site-row-provider {
-    flex: 0 0 auto;
+    flex: 0 1 auto;
+    max-width: 100%;
+    overflow-wrap: anywhere;
     padding: 1px 6px;
     border-radius: 5px;
     background: var(--vd-mat-btn-color, var(--hp-control));

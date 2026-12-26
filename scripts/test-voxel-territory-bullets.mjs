@@ -36,8 +36,24 @@ function ballistics() {
     miss.shooter.x += 0.46;
     miss.shooter.pitch = 0;
     fire(miss.g, miss.shooter);
-    assert.ok(miss.g.events.some(e => e.type === 'shot' && e.pass != null));
+    assert.ok(miss.g.events.some(e => e.type === 'shot' && e.headPass && e.pass != null));
     assert.equal(miss.victim.hp, 100);
+    function byEar(offset, height, pose = {}, block = false) {
+        const { g, shooter, victim } = range();
+        Object.assign(victim, pose, { yaw: Math.PI / 2 });
+        Object.assign(shooter, { yaw: 0, x: -59, z: offset, y: height - shooter.height * 0.9, pitch: 0 });
+        if (block) Object.assign(g.actors.find(a => a !== shooter && a !== victim),
+            { x: -57, y: 0, z: offset, hp: 100, height: 1.75, shield: 0 });
+        fire(g, shooter);
+        return g.events.find(e => e.type === 'shot');
+    }
+    assert.ok(byEar(0.56, 1.59).headPass);
+    assert.ok(!byEar(0.58, 1.59).headPass, 'outside 50 cm of head centre');
+    assert.ok(!byEar(0.46, 0.76).headPass, 'leg-height pass');
+    assert.ok(byEar(0.56, 1.17, { height: 1.3 }).headPass);
+    assert.ok(byEar(1.95, 0.29, { height: 0.5, prone: true }).headPass);
+    assert.ok(!byEar(0.46, 1.59, {}, true).headPass, 'nearer actor intercepted bullet');
+    assert.equal(byEar(0.07, 1.59).pass, undefined, 'direct hit');
     for (const hp of [0, 6, 100]) assert.equal(damageOpacity({ hp }, 4, 3, false), 0);
     for (const hp of [1, 5]) {
         const critical = { hp, hit: 2 };

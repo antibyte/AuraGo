@@ -25,11 +25,11 @@ type Build struct {
 // compares it with every other copy.
 var EngineInfo = Build{
 	ABI:  1,
-	Ptts: "v0.10.0",
+	Ptts: "v0.10.2",
 	Files: map[string]File{
-		"wasbas-speech.wasm":         {Size: 3934422, SHA256: "6428cac3022263a742122a0b0c637ecad0f4d797b9c6e7b1a6f71dc4031f5462"},
-		"wasbas-speech-relaxed.wasm": {Size: 3955152, SHA256: "5f3352d57ddee80b9b80b75b95695454e4c8111a4118fbc3f0e57044ef4b66d3"},
-		"wasbas-speech-LICENSES.txt": {Size: 296537, SHA256: "e42dc05032ec1a2da96277fa19f57bc5b9c6f3dd8b538b3deefbde9c95a8d2ad"},
+		"wasbas-speech.wasm":         {Size: 3998643, SHA256: "f0e4f9e625a3f72b9c3999fec40b5f24c363476492a5813ec9c098f7e4abeaf3"},
+		"wasbas-speech-relaxed.wasm": {Size: 4019373, SHA256: "a84f7d71666524dccc27d99b9f5851536565a0edd301d1b1bd58ef282c05c1a9"},
+		"wasbas-speech-LICENSES.txt": {Size: 296537, SHA256: "864beedf33a2e63e539ac738443c9177c40f713f938bc4c1957d935c3c975d21"},
 	},
 }
 

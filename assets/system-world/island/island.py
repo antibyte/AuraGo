@@ -8,7 +8,7 @@ import numpy as np, cv2
 from numba import njit
 from scipy import ndimage as nd
 sys.path.insert(0, os.path.dirname(__file__))
-import land
+import land, isles_land
 
 N, SIZE, CX, CZ = 1600, 640.0, 0.0, -40.0
 CELL = SIZE / N
@@ -215,16 +215,18 @@ def build():
     keep = np.clip(face * 2.2, 0, 1) * S(1.5, 9, out) * S(-2, 1, h)
     for pts in falls: keep *= S(3, 8, polyline(X, Z, pts[:5])[0])
     h = h + (calm - h) * keep
+    h, trod = isles_land.shape(X, Z, h, n1, n3)
     h = np.where(city, land.height(px, pz), h)
-    return X, Z, h, dict(city=city, out=out, coast=coast, beach=beach, plan=(px, pz), falls=falls, steep=steep, n1=n1, n3=n3)
+    return X, Z, h, dict(city=city, out=out, coast=coast, beach=beach, plan=(px, pz), falls=falls, steep=steep, n1=n1, n3=n3, trod=trod)
 
 
 def masks(X, Z, h, info):
     gy, gx = np.gradient(nd.gaussian_filter(h, .8), CELL); slope = np.hypot(gx, gy)
     n1, n3 = info['n1'], info['n3']
     rock = S(.62, 1.05, slope + .12 * n3); sand = S(3.4, 1.7, h + .7 * n3) * (1 - rock) * np.maximum(info['beach'], S(.2, -1.5, h))
+    trod = info['trod']; bank = S(26, 20, np.hypot(X - 232, Z - 41)) * S(-2, -.5, h); sand = np.maximum(sand, np.maximum(trod * .8, bank)); rock = rock * (1 - np.maximum(trod * .85, bank))
     relief = h - nd.gaussian_filter(h, 9); ao = np.clip(1 - np.maximum(-relief, 0) * .16, .35, 1) * np.clip(1 - np.maximum(-(h - nd.gaussian_filter(h, 28)), 0) * .03, .55, 1)
-    lush = np.clip((1 - rock) * (1 - sand) * S(1.8, 4.5, h) * (.55 + .5 * S(-.3, .5, n1) + .3 * S(0, -2, relief)), 0, 1)
+    lush = np.clip((1 - rock) * (1 - sand) * (1 - trod) * S(1.8, 4.5, h) * (.55 + .5 * S(-.3, .5, n1) + .3 * S(0, -2, relief)), 0, 1)
     return np.stack([rock, lush, sand, ao], -1)
 
 

@@ -9,7 +9,7 @@
     "platformer"
   ],
   "schema_version": 1,
-  "version": "3",
+  "version": "4",
   "image": "sheet.png",
   "columns": 10,
   "rows": 12,
@@ -1609,7 +1609,9 @@
         0,
         1,
         2,
-        1
+        3,
+        4,
+        5
       ],
       "frame_rate": 4,
       "repeat": -1,
@@ -1622,14 +1624,16 @@
       "id": "ranger_walk",
       "asset_id": "ranger_walk",
       "frames": [
+        6,
+        7,
         8,
         9,
         10,
         11,
-        7,
-        6
+        12,
+        13
       ],
-      "frame_rate": 8,
+      "frame_rate": 10,
       "repeat": -1,
       "yoyo": false,
       "entity": "ranger",
@@ -1641,13 +1645,15 @@
       "asset_id": "ranger_run",
       "frames": [
         14,
+        15,
         16,
+        17,
         18,
         19,
-        17,
-        15
+        20,
+        21
       ],
-      "frame_rate": 12,
+      "frame_rate": 14,
       "repeat": -1,
       "yoyo": false,
       "entity": "ranger",
@@ -1685,7 +1691,7 @@
         34,
         35
       ],
-      "frame_rate": 10,
+      "frame_rate": 12,
       "repeat": 0,
       "yoyo": false,
       "entity": "ranger",
@@ -1701,7 +1707,7 @@
         38,
         39
       ],
-      "frame_rate": 6,
+      "frame_rate": 7,
       "repeat": 0,
       "yoyo": false,
       "entity": "ranger",
@@ -1723,7 +1729,7 @@
         48,
         49
       ],
-      "frame_rate": 8,
+      "frame_rate": 10,
       "repeat": 0,
       "yoyo": false,
       "entity": "ranger",
@@ -1737,7 +1743,9 @@
         50,
         51,
         52,
-        51
+        53,
+        54,
+        55
       ],
       "frame_rate": 4,
       "repeat": -1,
@@ -1750,14 +1758,16 @@
       "id": "knight_walk",
       "asset_id": "knight_walk",
       "frames": [
+        56,
+        57,
         58,
         59,
         60,
         61,
-        57,
-        56
+        62,
+        63
       ],
-      "frame_rate": 8,
+      "frame_rate": 10,
       "repeat": -1,
       "yoyo": false,
       "entity": "knight",
@@ -1769,13 +1779,15 @@
       "asset_id": "knight_run",
       "frames": [
         64,
+        65,
         66,
+        67,
         68,
         69,
-        67,
-        65
+        70,
+        71
       ],
-      "frame_rate": 12,
+      "frame_rate": 14,
       "repeat": -1,
       "yoyo": false,
       "entity": "knight",
@@ -1813,7 +1825,7 @@
         84,
         85
       ],
-      "frame_rate": 10,
+      "frame_rate": 12,
       "repeat": 0,
       "yoyo": false,
       "entity": "knight",
@@ -1829,7 +1841,7 @@
         88,
         89
       ],
-      "frame_rate": 6,
+      "frame_rate": 7,
       "repeat": 0,
       "yoyo": false,
       "entity": "knight",
@@ -1851,7 +1863,7 @@
         98,
         99
       ],
-      "frame_rate": 8,
+      "frame_rate": 10,
       "repeat": 0,
       "yoyo": false,
       "entity": "knight",
@@ -1864,10 +1876,9 @@
       "frames": [
         100,
         101,
-        101,
         102,
         103,
-        103
+        104
       ],
       "frame_rate": 8,
       "repeat": -1,
@@ -1882,10 +1893,9 @@
       "frames": [
         105,
         106,
-        106,
         107,
         108,
-        108
+        109
       ],
       "frame_rate": 8,
       "repeat": -1,
@@ -1900,10 +1910,9 @@
       "frames": [
         110,
         111,
-        111,
         112,
         113,
-        113
+        114
       ],
       "frame_rate": 8,
       "repeat": -1,
@@ -1918,10 +1927,9 @@
       "frames": [
         115,
         116,
-        116,
         117,
         118,
-        118
+        119
       ],
       "frame_rate": 8,
       "repeat": -1,
@@ -1932,20 +1940,24 @@
     }
   ],
   "provenance": {
-    "generator": "OpenAI Imagegen",
+    "generator": "AuraGo pixel art",
     "license": "MIT",
     "license_text": "MIT License\n\nCopyright (c) 2025 AuraGo contributors\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.",
     "source_manifest": "production/manifest.json",
     "sources": [
       {
-        "file": "humans-side.png",
-        "sha256": "c3803565567eabf2ef6b69bb96051e24e7c2fa784ba7581a4e97c4b173e52759"
+        "file": "actors.mjs",
+        "sha256": "f70f92568044dc8964efae3361a3eedcd6e6fae87de65acc4fad3c5360c46e7c"
       },
       {
-        "file": "humans-climbing.png",
-        "sha256": "f3a86c3994979395eaaecfbffcb5ac55c50e8517b53897acaf95ee31755a323a"
+        "file": "pixels.mjs",
+        "sha256": "0654392e25601b287c34a21b3b09f2a94b7cb558ffa18ac4e04f1f3ad345d971"
+      },
+      {
+        "file": "pose-sheet.mjs",
+        "sha256": "3055ae3cf3397708321e83b477a9ddb707a2610280db231d7a922b024bf7549b"
       }
     ],
-    "note": "Reviewed source poses; repeated source frames are intentional animation holds."
+    "note": "Original pixel drawings and frame poses. Animation uses a fixed local origin."
   }
 }
