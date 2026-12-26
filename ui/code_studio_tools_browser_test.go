@@ -173,6 +173,17 @@ func TestCodeStudioMissingBrowser(t *testing.T) {
 		const bar=await lab.wait('the bar',kit.bar);
 		return {ok:kit.command(bar)==='npm install'&&kit.keys(bar)==='install,anyway'&&/shop/.test(kit.flat(bar))&&!/sudo/.test(kit.flat(bar))&&!csInner('studioRuns')().length,text:kit.flat(bar),keys:kit.keys(bar)};
 	}`)
+	d.step("in a low dock the command and the button for it stand there whole", `async()=>{
+		const dock=csRoot().querySelector('.cs-dock[data-dock="bottom"]'),before=dock.style.height,bar=kit.bar(),note=bar.closest('.cs-terminal-note');
+		const edge=dock.getBoundingClientRect().height-dock.querySelector('.cs-dock-body').getBoundingClientRect().height;
+		dock.style.height=dock.style.minHeight=dock.style.maxHeight=edge+170+'px';dock.style.flex='none';
+		await csFrame();await csFrame();
+		const inside=[...bar.querySelectorAll('.cs-missing-command,[data-key]')].every(part=>{const box=part.getBoundingClientRect(),room=note.getBoundingClientRect();return box.height>10&&box.top>=room.top-1&&box.bottom<=room.bottom+1;});
+		const whole=note.scrollHeight<=note.clientHeight,host=getComputedStyle(note.parentElement.querySelector('.cs-terminal-host')).visibility;
+		dock.style.minHeight=dock.style.maxHeight=dock.style.flex='';dock.style.height=before;
+		await csFrame();
+		return {ok:inside&&whole&&host==='hidden',inside,whole,host,room:[note.clientHeight,note.scrollHeight],edge};
+	}`)
 	d.started("before the click")
 	d.step("the click starts a run that can be seen, once", `async()=>{
 		const bar=kit.bar(),button=bar.querySelector('[data-key="install"]');button.click();button.click();

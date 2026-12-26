@@ -71065,6 +71065,7 @@ chmod +x "$file"
         const note = screen.pane.querySelector('[data-run-note]');
         const slot = document.createElement('div');
         slot.className = 'cs-run-offer';
+        slot.toggleAttribute('data-before-start', !screen.run);
         note.replaceChildren(slot);
         note.hidden = false;
         delete note.dataset.shown;

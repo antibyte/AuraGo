@@ -7315,6 +7315,8 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 .cs-run-screen:has(> .cs-terminal-note > .cs-run-offer) > .cs-terminal-host { min-height: 0; }
 .cs-terminal-note:has(> .cs-run-offer) { flex: 0 1 auto; align-items: flex-start; overflow: hidden auto; scrollbar-width: thin; }
 .cs-run-offer .cs-missing-command { max-height: 50px; }
+/* Nothing has been written yet: the bar stands where the output will begin. */
+.cs-run-screen:has(> .cs-terminal-note > .cs-run-offer[data-before-start]) > .cs-terminal-host { order: 1; visibility: hidden; }
 .cs-missing-actions { display: flex; flex: 0 1 auto; flex-wrap: wrap; gap: 6px; margin-left: auto; }
 .cs-missing-actions:empty { display: none; }
 .cs-missing-actions > .cs-btn > span:first-child { display: grid; }
@@ -7411,6 +7413,15 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 
 @container cs-missing (max-width: 560px) {
     .cs-missing-actions { flex-basis: 100%; justify-content: flex-end; }
+}
+
+/* In a low dock the bar needs the room of the row above it: what is installed and the button for it stand there together. */
+@container cs-dock-body (height < 240px) {
+    .cs-run-screen:has(> .cs-terminal-note > .cs-run-offer) > .cs-run-head { display: none; }
+    .cs-terminal-note:has(> .cs-run-offer) { padding-block: 0; border-top: 0; }
+    .cs-run-offer > .cs-missing { row-gap: 6px; padding-block: 5px 4px; }
+    .cs-run-offer .cs-missing-body { gap: 2px; }
+    .cs-run-offer .cs-missing-command { margin-top: 1px; padding-block: 3px; }
 }
 
 @container code-studio (width < 640px) {
