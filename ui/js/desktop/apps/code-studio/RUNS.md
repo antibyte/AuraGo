@@ -261,6 +261,7 @@ Each head comment names what the part offers to others. Models have no DOM and a
 ### What a file is started with
 
 - `runCommandFor` in `run-entries.js` knows the runners. A file without one says so (`codeStudio.noRunner`) and starts nothing.
+  A script runs with the shell and the options of its first line, without one with `bash`.
 - `runCurrentFile()` decides like the debugger (`debugFileTarget()`): a file of tests runs its tests, a Go file outside
   `package main` says why it starts nothing, and a Go program is its folder (`go run ./cmd/app`) unless `goBuildsFolder()` says that
   the file is built alone. Verify `TestCodeStudioRunCurrentFileBrowser`.

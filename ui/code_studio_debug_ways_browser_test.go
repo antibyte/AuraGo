@@ -223,13 +223,23 @@ func TestCodeStudioRunCurrentFileBrowser(t *testing.T) {
 		return {ok:true};
 	}`)
 	started("the file", "go run ./cmd/orbit", "go run tools/version.go")
+	d.backend.mu.Lock()
+	d.backend.put("/workspace/orbit/tools/check.sh", "#!/bin/bash -eu\nmake test\n")
+	d.backend.mu.Unlock()
+	d.step("a script of a shell", `async()=>{
+		await lab.open('/workspace/orbit/tools/check.sh');
+		lab.command('run-current');
+		await lab.wait('the run',()=>csInner('studioRuns')().length===3);
+		return {ok:true};
+	}`)
+	started("with the shell of its first line", "go run ./cmd/orbit", "go run tools/version.go", "bash -eu tools/check.sh")
 	d.step("tests", `async()=>{
 		await lab.open('/workspace/orbit/internal/store/store_test.go');
 		lab.command('run-current');
-		await lab.wait('the tests',()=>csInner('studioRuns')().length===3);
+		await lab.wait('the tests',()=>csInner('studioRuns')().length===4);
 		return {ok:true};
 	}`)
-	if got := d.runs.commands(); len(got) != 3 || !strings.Contains(got[2], "go test") {
+	if got := d.runs.commands(); len(got) != 4 || !strings.Contains(got[3], "go test") {
 		t.Fatalf("a file of tests: started %q", got)
 	}
 }

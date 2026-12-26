@@ -326,6 +326,7 @@ from the `Makefile`, programs below `cmd/` and your own launch entries. A click 
 all changed files first and then starts the chosen entry. If that is running already, F5 starts it again. **Shift+F5** stops it.
 
 The open file can be run with Go, Python, JavaScript, TypeScript, C and WasBas, and with Rust after you have set that up.
+A shell script runs with the shell and the options of its first line (`#!/bin/bash -e`), and with `bash` when it has no such line.
 A Go file starts the program of its folder with all the files that belong to it. With a file of tests, its tests run.
 
 Every program you start has a row of its own in the terminal at the bottom. It goes on when you reload the page or close the window, and you find it again the

@@ -123,3 +123,13 @@ test('one file: seen from the folder of its project, and never an option', () =>
     assert.match(run('a.rs', 'rust'), /rustc a\.rs -o /);
     assert.deepEqual([run('notes.txt', null), run('a\nb.py', 'python')], [null, null]);
 });
+
+test('a script is started with the shell its first line asks for, and with its options', () => {
+    const run = (text, path = 'tools/do it.sh') => (E.runCommandFor(path, 'shell', null, false, text) || { command: null }).command;
+    const file = "'tools/do it.sh'";
+    assert.deepEqual([run('echo hi'), run('#!/bin/bash\necho hi'), run('#!/bin/sh\r\necho hi'), run('#!/usr/bin/env bash'), run('#!/bin/bash -eu\n'), run('#! /usr/bin/env -S bash -e -x\n')],
+        ['bash ' + file, 'bash ' + file, 'sh ' + file, 'bash ' + file, 'bash -eu ' + file, 'bash -e -x ' + file]);
+    assert.deepEqual([run('#!/usr/bin/env fish\n'), run('#!/bin/bash; rm x\n'), run('#!/usr/bin/python3\n')], [null, null, null], 'no shell, no guess');
+    assert.equal(run('', '-x.sh'), 'bash ./-x.sh');
+    assert.equal(E.runCommandFor('web/build.sh', 'shell', { dir: 'web', kinds: ['node'] }, false, '').dir, 'web');
+});

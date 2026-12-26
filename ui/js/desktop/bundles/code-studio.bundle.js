@@ -67944,10 +67944,20 @@
         return folder ? fileWord('./' + folder) : '.';
     }
 
+    // The shell a script asks for in its first line, with the options that change what it does: "#!/bin/bash -eu". Without
+    // such a line it is bash. Anything else there (fish, python) is not a script of a shell, and '' says so.
+    function shellOf(text) {
+        const [first] = String(text || '').split(/\r?\n/, 1);
+        if (!first.startsWith('#!')) return 'bash';
+        const found = /^#!\s*(?:\S*\/env\s+(?:-S\s+)?)?(?:\S*\/)?(sh|bash|dash|ksh|zsh)((?:\s+-[A-Za-z]+)*)\s*$/.exec(first);
+        return found ? found[1] + found[2].replace(/\s+/g, ' ') : '';
+    }
+
     // How a file is started. path: from the workspace on. language: as languageForPath() names it. project: the one it
-    // belongs to, or null. asFolder: Go builds the program from all the files beside it, see goBuildsFolder().
+    // belongs to, or null. asFolder: Go builds the program from all the files beside it, see goBuildsFolder(). text: what the
+    // file holds; the first line of a script names its shell.
     // => { command, dir } or null when nothing starts such a file
-    function runCommandFor(path, language, project, asFolder = false) {
+    function runCommandFor(path, language, project, asFolder = false, text = '') {
         const dir = project ? project.dir : '';
         const file = fileWord(dir ? path.slice(dir.length + 1) : path);
         const ext = path.split('.').pop().toLowerCase();
@@ -67960,6 +67970,7 @@
         if (['jsx', 'ts', 'tsx'].includes(ext)) return line('tsx ' + file);
         if (ext === 'c') return line(compiled(`gcc -std=c17 -Wall -Wextra -x c ${file}`));
         if (language === 'rust') return line(compiled(`rustc ${file}`));
+        if (language === 'shell' && shellOf(text)) return line(`${shellOf(text)} ${file}`);
         return null;
     }
 
@@ -70128,7 +70139,7 @@ chmod +x "$file"
     function currentFileRun(tab = activeTab(), asFolder = false) {
         if (!isSourceTab(tab)) return null;
         const path = codeStudioDesktopPath(tab.path);
-        const found = RUN_ENTRY_MODEL.runCommandFor(path, languageForPath(path), projectOfPath(tab.path), asFolder);
+        const found = RUN_ENTRY_MODEL.runCommandFor(path, languageForPath(path), projectOfPath(tab.path), asFolder, tab.text);
         return found && { ...found, name: shownName(baseName(path)), entry: RUN_ENTRY_MODEL.entryKey({ dir: '', id: 'file:' + path }) };
     }
 

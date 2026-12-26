@@ -122,7 +122,7 @@
     function currentFileRun(tab = activeTab(), asFolder = false) {
         if (!isSourceTab(tab)) return null;
         const path = codeStudioDesktopPath(tab.path);
-        const found = RUN_ENTRY_MODEL.runCommandFor(path, languageForPath(path), projectOfPath(tab.path), asFolder);
+        const found = RUN_ENTRY_MODEL.runCommandFor(path, languageForPath(path), projectOfPath(tab.path), asFolder, tab.text);
         return found && { ...found, name: shownName(baseName(path)), entry: RUN_ENTRY_MODEL.entryKey({ dir: '', id: 'file:' + path }) };
     }
 
