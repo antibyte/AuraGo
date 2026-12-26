@@ -126,7 +126,7 @@
     function exitView(run, took, memoryMB) {
         const code = Number(run.exit_code);
         if (code === 0) return { state: 'done', tone: 'success', icon: 'success', word: withTime(took, 'runDone', 'Finished after {{time}}', 'Finished'), actions: ['again'] };
-        const failed = { state: 'failed', tone: 'danger', icon: 'error', actions: ['fix', 'again'] };
+        const failed = { state: 'failed', tone: 'danger', icon: 'error', actions: ['fix', 'debug', 'again'] };
         // Ctrl+C in the screen of the run is the same wish as Stop.
         if (code === 130) return { state: 'stopped', tone: '', icon: 'stop', word: withTime(took, 'runInterrupted', 'Ended with Ctrl+C after {{time}}', 'Ended with Ctrl+C'), actions: ['again'] };
         if (code === 126 || code === 127) {
@@ -165,7 +165,7 @@
     //   state     'running', 'stopping', 'done', 'failed', 'stopped' or 'lost'
     //   tone      'success', 'warning', 'danger' or ''; icon: a name for csIcon(), 'loading' for a spinner
     //   word      one line that says enough by itself; detail: one more sentence or null
-    //   actions   ids, the best one first: 'stop', 'stop-again', 'again', 'retry', 'fix', 'tools', 'entry', 'reconnect'
+    //   actions   ids, the best one first: 'stop', 'stop-again', 'again', 'retry', 'fix', 'debug', 'tools', 'entry', 'reconnect'
     function runView(run, now, { memoryMB = 0, say = () => '' } = {}) {
         if (isActive(run)) return { detail: null, ...runningView(run, now) };
         const view = endedView(run, now, { memoryMB, say });

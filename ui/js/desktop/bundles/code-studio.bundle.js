@@ -67064,7 +67064,7 @@
     function exitView(run, took, memoryMB) {
         const code = Number(run.exit_code);
         if (code === 0) return { state: 'done', tone: 'success', icon: 'success', word: withTime(took, 'runDone', 'Finished after {{time}}', 'Finished'), actions: ['again'] };
-        const failed = { state: 'failed', tone: 'danger', icon: 'error', actions: ['fix', 'again'] };
+        const failed = { state: 'failed', tone: 'danger', icon: 'error', actions: ['fix', 'debug', 'again'] };
         // Ctrl+C in the screen of the run is the same wish as Stop.
         if (code === 130) return { state: 'stopped', tone: '', icon: 'stop', word: withTime(took, 'runInterrupted', 'Ended with Ctrl+C after {{time}}', 'Ended with Ctrl+C'), actions: ['again'] };
         if (code === 126 || code === 127) {
@@ -67103,7 +67103,7 @@
     //   state     'running', 'stopping', 'done', 'failed', 'stopped' or 'lost'
     //   tone      'success', 'warning', 'danger' or ''; icon: a name for csIcon(), 'loading' for a spinner
     //   word      one line that says enough by itself; detail: one more sentence or null
-    //   actions   ids, the best one first: 'stop', 'stop-again', 'again', 'retry', 'fix', 'tools', 'entry', 'reconnect'
+    //   actions   ids, the best one first: 'stop', 'stop-again', 'again', 'retry', 'fix', 'debug', 'tools', 'entry', 'reconnect'
     function runView(run, now, { memoryMB = 0, say = () => '' } = {}) {
         if (isActive(run)) return { detail: null, ...runningView(run, now) };
         const view = endedView(run, now, { memoryMB, say });
@@ -67232,6 +67232,7 @@
             case 'retry': return tr('codeStudio.tryAgain', 'Try again');
             case 'reconnect': return tr('codeStudio.workspaceReconnect', 'Reconnect');
             case 'fix': return tr('codeStudio.runFix', 'Fix with Aura');
+            case 'debug': return tr('codeStudio.debugRepeat', 'Repeat with the debugger');
             case 'tools': return tr('codeStudio.runTools', 'What is missing?');
             case 'entry': return tr('codeStudio.runEditEntry', 'Edit launch entry…');
             default: return '';
@@ -68320,6 +68321,8 @@
    a package.json needs none of the packages.
      packagesOfCommand(line)   'node', 'python' or ''. '' too for everything nobody can tell from here: make, a shell script, another
                                folder, a program that brings its packages along
+     programsOf(line)          the first words of its commands, ['npm', 'go'] for "npm ci && PORT=1 go run .". [] for more than commands
+                               in a row
      compilerOf(line)          'Go' or 'Cargo' when these compile the program first, which can take a minute without a word. Else ''
    Pure functions without DOM access. Runs in the code-studio bundle (window.CodeStudioCommandNeeds) and under node. */
 (function (root, factory) {
@@ -68408,6 +68411,8 @@
         return at < 0 ? [] : words.slice(at);
     }
 
+    function programsOf(line) { return (commandsOf(String(line || '')) || []).map(fromProgram).map(([program]) => program).filter(Boolean); }
+
     function compilerOf(line) {
         const found = (commandsOf(String(line || '')) || []).map(fromProgram).find(([program, first]) => (program === 'go' ? /^(?:run|test|build|install|vet)$/ : program === 'cargo' ? /^(?:run|r|test|t|build|b|check|bench)$/ : /^$/).test(first || '-'));
         return found ? { go: 'Go', cargo: 'Cargo' }[found[0]] : '';
@@ -68434,7 +68439,100 @@
         return '';
     }
 
-    return { packagesOfCommand, compilerOf };
+    return { packagesOfCommand, compilerOf, programsOf };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/debug-remedies.js */
+/* What to do when a debugger is missing on the computer of the workspace. remedyFor() of tools-model.js asks here for dlv, debugpy
+   and js_debug, so the Debug view and the list of the tools say the same.
+     debuggerRemedy(tool, context) -> { need } a tool that has to be there first, or { text, note, command, action, offline, words }
+       context   { remote, network, outdated, renewable, tools, debuggers } as for remedyFor(). debuggers is that member of
+                 GET /tools: an SSH server names the commands for itself
+       words     { button, runs, failed } when the command repairs something instead of installing it, else null
+     isDebugger(tool)
+   An image of the user gets the commands from here. They are those of the server (code_studio_debug_adapters.go) with the
+   versions of the image; ui/code_studio_debug_missing_contract_test.go compares all of it. A new version needs its checksum.
+   Pure functions without DOM access. Runs in the code-studio bundle (window.CodeStudioDebugRemedies) and under node. */
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioDebugRemedies = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    const VERSIONS = { dlv: 'v1.28.0', debugpy: '1.8.23', js_debug: '1.151.0' };
+    const SHA256 = {
+        debugpy: '3de923cdca73124a59f380cef34fbfd7c04d1b9640128247551959f85a9c9813',
+        js_debug: 'e106f4b93e28240a6d02587709c9b243b866f0fa4a2db3fc44d6e7f69bef27d4'
+    };
+    // What people call them, and the language they are for.
+    const DEBUGGERS = { dlv: ['Go', 'Delve'], debugpy: ['Python', 'debugpy'], js_debug: ['Node', 'js-debug'] };
+
+    const label = (name, text, vars) => ({ key: 'codeStudio.' + name, text, vars: vars || {} });
+
+    // One line for any shell. What was there before goes only when the new one is complete and has passed its check, and nobody
+    // but the user can write what is made.
+    const line = (...steps) => `sh -c 'umask 022; d="$HOME/.local/share/aurago"; ${steps.join(' && ')}'`;
+    const INSTALLS = {
+        dlv: {
+            needs: ['go'],
+            command: line('mkdir -p "$d/bin"', `PATH="$PATH:/usr/local/go/bin" GOSUMDB=sum.golang.org GOBIN="$d/bin" go install github.com/go-delve/delve/cmd/dlv@${VERSIONS.dlv}`)
+        },
+        debugpy: {
+            needs: ['python3'],
+            command: line('mkdir -p "$d"', 'rm -rf "$d/debugpy.new"', `echo "debugpy==${VERSIONS.debugpy} --hash=sha256:${SHA256.debugpy}" >"$d/debugpy.txt"`,
+                'python3 -m pip install --require-hashes --only-binary :all: --no-deps --target "$d/debugpy.new" -r "$d/debugpy.txt"',
+                'rm -rf "$d/debugpy" "$d/debugpy.txt"', 'mv "$d/debugpy.new" "$d/debugpy"')
+        },
+        js_debug: {
+            needs: ['node', 'curl'],
+            command: line('rm -rf "$d/js-debug.new"', 'mkdir -p "$d/js-debug.new"', 'cd "$d/js-debug.new"',
+                `curl -fsSL -o js-debug.tar.gz https://github.com/microsoft/vscode-js-debug/releases/download/v${VERSIONS.js_debug}/js-debug-dap-v${VERSIONS.js_debug}.tar.gz`,
+                `echo "${SHA256.js_debug}  js-debug.tar.gz" | if command -v sha256sum >/dev/null; then sha256sum -c -; else shasum -a 256 -c -; fi`,
+                'tar -xzof js-debug.tar.gz', 'chmod -R go-w js-debug', 'rm -rf "$d/js-debug"', 'mv js-debug "$d/js-debug"', 'cd "$d"', 'rm -rf js-debug.new')
+        }
+    };
+
+    const isDebugger = tool => Object.hasOwn(DEBUGGERS, tool);
+    const whereNote = () => label('debugInstallWhere', 'Everything goes into ~/.local/share/aurago. Delete that folder to remove it.');
+
+    // It is there, but somebody else could have changed what would be started with the rights of the user.
+    function refusedRemedy({ reason, path, command = '' }) {
+        const vars = { path };
+        const said = {
+            link: label('debugFolderLink', '“{{path}}” is a link. Code Studio starts debuggers only from folders of your own.', vars),
+            owner: label('debugFolderOwner', '“{{path}}” belongs to another user, so the debugger in there is not started.', vars),
+            writable: label('debugFolderWritable', 'Other users can change “{{path}}”, so the debugger in there is not started.', vars)
+        }[reason] || label('debugFolderUnchecked', 'Whether other users can change “{{path}}” could not be checked, so the debugger in there is not started.', vars);
+        if (reason !== 'writable' || !command) return { text: said, note: null, command: '', action: '', offline: false, words: null };
+        return {
+            text: said, note: label('debugRepairNote', 'This command takes the right to change it away from everybody but you.'), command, action: 'install', offline: false,
+            words: {
+                button: label('debugRepair', 'Correct the permissions'), runs: label('debugRepairs', 'The permissions are being corrected…'), failed: label('debugRepairFailed', 'The permissions could not be corrected.')
+            }
+        };
+    }
+
+    function debuggerRemedy(tool, { remote = false, network = null, outdated = false, renewable = false, tools = {}, debuggers = null } = {}) {
+        const [language, name] = DEBUGGERS[tool];
+        const vars = { language, name };
+        const say = (text, action = '') => ({ text, note: null, command: '', action, offline: false, words: null });
+        if (!remote && outdated) return say(label('renewOld', 'This workspace uses an older image. The debuggers are missing.'), renewable ? 'renew' : '');
+        const adapters = debuggers && debuggers.adapters || {};
+        const own = remote ? adapters[tool] : INSTALLS[tool];
+        const refused = remote && debuggers && (debuggers.refused || own && own.refused);
+        if (refused) return refusedRemedy(refused);
+        const need = own && (own.needs || []).find(other => tools[other] === false);
+        if (need) return { need };
+        const text = remote ? label('debugServerLacks', 'The debugger for {{language}} ({{name}}) is missing on this server.', vars) : label('debugImageLacks', 'The image of this workspace has no debugger for {{language}} ({{name}}).', vars);
+        // An older AuraGo says nothing about the way there.
+        if (!own || !own.command) return say(text);
+        return { text, note: whereNote(), command: own.command, action: 'install', offline: !remote && network === false, words: null };
+    }
+
+    return { VERSIONS, SHA256, INSTALLS, isDebugger, debuggerRemedy };
 });
 
 ;
@@ -68445,10 +68543,10 @@
    under node (tools-model.test.cjs). */
 (function (root, factory) {
     'use strict';
-    const api = factory(root && root.CodeStudioCommandNeeds);
+    const api = factory(root && root.CodeStudioCommandNeeds, root && root.CodeStudioDebugRemedies);
     if (typeof module === 'object' && module && module.exports) module.exports = api;
     if (root) root.CodeStudioToolsModel = api;
-})(typeof window !== 'undefined' ? window : null, NEEDS => {
+})(typeof window !== 'undefined' ? window : null, (NEEDS, DEBUGGERS) => {
     'use strict';
 
     // The names GET /tools has, and what people call them.
@@ -68457,7 +68555,7 @@
         git: 'Git', bash: 'bash', docker: 'Docker', wasbas_dev: 'wasbas-dev', dlv: 'Delve', debugpy: 'debugpy', js_debug: 'js-debug'
     };
     // The image AuraGo brings is made anew with these. The others come from the image the user chose, or from nowhere.
-    const NEWER_IMAGE = ['wasbas_dev', 'dlv', 'debugpy', 'js_debug'];
+    const NEWER_IMAGE = ['wasbas_dev'];
 
     function label(name, text, vars) { return { key: 'codeStudio.' + name, text, vars: vars || {} }; }
 
@@ -68594,13 +68692,16 @@ chmod +x "$file"
     //   project     the one it is needed for
     //   tools       { name: true | false } of GET /tools
     //   setups      { tool: { command, note } } for what goes into the home folder of the local workspace, such as Rust
-    // => { tool, text, note, command, dir, action, offline }
+    //   debuggers   the member debuggers of GET /tools, which only an SSH server has, see debug-remedies.js
+    // => { tool, text, note, command, dir, action, offline, words }
     //   text       what is wrong, or what the user can do. A label
     //   note       what one should know before, null when there is nothing
     //   command    for a run of kind "task" in dir, '' when there is none
     //   action     'install' (run command), 'renew' (a newer image waits) or '' (only the text)
     //   offline    true when the command needs a network the workspace does not have: say that first
-    // On an SSH server only the packages of a project are installed from here. How its system gets a program is not guessed.
+    //   words      { button, runs, failed } for a command that installs nothing, else null or nothing
+    // On an SSH server only the packages of a project and the debuggers are installed from here. How its system gets another
+    // program is not guessed.
     function remedyFor(tool, context = {}) {
         const { remote = false, network = null, outdated = false, renewable = false, project = null, tools = {}, setups = {} } = context;
         const dir = project ? project.dir : '';
@@ -68610,6 +68711,10 @@ chmod +x "$file"
         // The program that would install them can be missing itself.
         const needed = { 'node-packages': project && project.manager || 'npm', 'python-packages': 'python3', pytest: 'python3' }[tool];
         if (needed && tools[needed] === false) return remedyFor(needed, context);
+        if (DEBUGGERS.isDebugger(tool)) {
+            const { need, ...found } = DEBUGGERS.debuggerRemedy(tool, context);
+            return need ? remedyFor(need, context) : { tool, dir: '', ...found };
+        }
         if (tool === 'node-packages' || tool === 'python-packages') {
             const packages = tool.replace('-packages', '');
             return install(packagesText(project, packages), packages === 'node' ? nodeCommand(project) : pythonCommand(project));
@@ -69024,14 +69129,14 @@ chmod +x "$file"
 /* ui/js/desktop/apps/code-studio/tools.js */
     // Which programs the workspace has: compilers, package managers, Docker. The answer of the server is kept for each
     // workspace and shared by its windows. For the other parts:
-    //   workspaceTools({ refresh })     resolves with { tools: { go: true, … }, image_outdated }. It rejects when nobody knows,
+    //   workspaceTools({ refresh })     resolves with { tools: { go: true, … }, image_outdated, debuggers }. It rejects when nobody knows,
     //                                   with an error for codeText('run', err). A container that sleeps goes on sleeping:
     //                                   then the code is container_not_running
     //   checkTools()                    looks now. The server does that every five seconds at most, so it can wait that long
     //   knownTools()                    the last answer and when it came, { answer, at }; answer is null when there is none
     //   hasTool(name)                   true, false, or null while it is not known. It never asks by itself
     //   toolRemedy(tool, { project })   what helps, see remedyFor() in tools-model.js; for this workspace and project
-    //   event 'tools'                   the answer has changed. { tools, image_outdated }
+    //   event 'tools'                   the answer has changed. { tools, image_outdated, debuggers }
 
     const TOOLS_MODEL = window.CodeStudioToolsModel;
     const TOOLS_FRESH_MS = 5 * 60 * 1000;   // The server keeps its answer as long.
@@ -69055,7 +69160,7 @@ chmod +x "$file"
         const send = workspaceIsRemote() ? () => api(path) : () => sendRequest(path, undefined, WS_MODEL.LOCAL_ID);
         const loading = requestsOf(instance)(send).then(answer => {
             const known = JSON.stringify(book.answer);
-            Object.assign(book, { answer: { tools: answer.tools || {}, image_outdated: answer.image_outdated === true }, at: Date.now() });
+            Object.assign(book, { answer: { tools: answer.tools || {}, image_outdated: answer.image_outdated === true, debuggers: answer.debuggers || null }, at: Date.now() });
             if (JSON.stringify(book.answer) !== known) windowsOnWorkspace(id).forEach(window => runWithInstance(window, () => emit('tools', book.answer)));
             return book.answer;
         }).finally(() => { if (book.loading === loading) book.loading = null; });
@@ -69088,7 +69193,7 @@ chmod +x "$file"
         const remote = workspaceIsRemote();
         const info = remote ? null : state.containerInfo;
         return TOOLS_MODEL.remedyFor(tool, {
-            project, remote, setups: TOOL_SETUPS, tools: answer ? answer.tools : {}, network: info ? info.network !== 'none' : null,
+            project, remote, setups: TOOL_SETUPS, tools: answer ? answer.tools : {}, debuggers: answer ? answer.debuggers : null, network: info ? info.network !== 'none' : null,
             outdated: !!answer && answer.image_outdated, renewable: !!info && info.update_available === true
         });
     }
@@ -69957,20 +70062,25 @@ chmod +x "$file"
             await publishApp(entry.dir, { open: true });
             return null;
         }
-        const ask = requestsOf(instance);
-        const key = RUN_ENTRY_MODEL.entryKey(entry);
-        return onceOnTheWay(key, async () => {
-            const typed = entry.kind === 'own' && runConfigIsTyped(entry.dir);
-            if (!await saveForRun(instance, saveAllFiles) || !stillMayRun(instance, ask)) return null;
-            // What was just saved is what the user wants to start, not what the file said before.
-            if (typed) await runWithInstance(instance, () => refreshProjects({ wait: true }));
-            if (!stillMayRun(instance, ask)) return null;
-            return runWithInstance(instance, () => {
-                const now = typed ? projectRunEntries().find(other => RUN_ENTRY_MODEL.entryKey(other) === key) : entry;
-                if (now) return launchRun(specOfEntry(now), { fresh: fresh || now.again === 'parallel', reveal, instead });
-                sayEntryGone(entry);
-                return null;
-            });
+        return onceOnTheWay(RUN_ENTRY_MODEL.entryKey(entry), async () => {
+            const now = await savedEntry(entry, instance, requestsOf(instance));
+            return now && runWithInstance(instance, () => launchRun(specOfEntry(now), { fresh: fresh || now.again === 'parallel', reveal, instead }));
+        });
+    }
+
+    // Saves everything. What was just saved is what the user wants to start, not what run.json said before. null when nothing
+    // may start, which has been said by then.
+    async function savedEntry(entry, instance, ask) {
+        const typed = entry.kind === 'own' && runConfigIsTyped(entry.dir);
+        if (!await saveForRun(instance, saveAllFiles) || !stillMayRun(instance, ask)) return null;
+        if (!typed) return entry;
+        await runWithInstance(instance, () => refreshProjects({ wait: true }));
+        if (!stillMayRun(instance, ask)) return null;
+        return runWithInstance(instance, () => {
+            const key = RUN_ENTRY_MODEL.entryKey(entry);
+            const now = projectRunEntries().find(other => RUN_ENTRY_MODEL.entryKey(other) === key);
+            if (!now) sayEntryGone(entry);
+            return now || null;
         });
     }
 
@@ -70054,25 +70164,44 @@ chmod +x "$file"
         });
     }
 
-    // packages: false once the user has seen what is missing. Everything has been asked by then.
-    async function launchRun({ own, ...spec }, { fresh = false, reveal = true, instead = null, packages = true } = {}) {
+    // Everything that is asked before something starts, for a run and for the debugger: { beside, instead, old }, old is the run
+    // that has to end first. null when nothing shall start. goOn() starts it beside what is left of the last run, see
+    // holdForRest(). asked: what is there and how long it runs has been asked before.
+    async function prepareRun(spec, { fresh = false, reveal = true, instead = null, asked = false, goOn = null } = {}) {
         const instance = state;
         const ask = requestsOf(instance);
         let beside = fresh;
-        if (!await mayStart({ ...spec, own }) || !stillMayRun(instance, ask)) return null;
+        if (!await mayStart(spec) || !stillMayRun(instance, ask)) return null;
         // Another window of the browser may have started the entry a moment ago. Nothing starts before the list was read once;
         // later a slow answer holds nobody up.
         const { read } = runWithInstance(instance, runBook);
         const list = runWithInstance(instance, refreshRuns);
         await Promise.all([runSignIsPainted(), read ? Promise.race([list, new Promise(resolve => setTimeout(resolve, RUNS_ASK_FIRST_MS))]) : list]);
         if (!stillMayRun(instance, ask)) return null;
-        if (!beside && runWithInstance(instance, () => holdForRest(restOf(spec.entry, instead), { reveal }))) return null;
+        if (!beside && runWithInstance(instance, () => holdForRest(restOf(spec.entry, instead), { reveal, goOn }))) return null;
         let old = runWithInstance(instance, () => runToReplace(spec.entry, { beside, instead }));
-        if (old && packages && RUN_START.looksLikeWork(old, runsNow(), runWithInstance(instance, () => portsOfRun(old.id)))) {
+        if (old && !asked && RUN_START.looksLikeWork(old, runsNow(), runWithInstance(instance, () => portsOfRun(old.id)))) {
             const answer = await runWithInstance(instance, () => askAboutLongRun(old));
             if (answer === 'cancel' || !stillMayRun(instance, ask)) return null;
             if (answer === 'beside') [beside, instead, old] = [true, null, null];
         }
+        return { beside, instead, old };
+    }
+
+    // Resolves when it is over, with the run when something of it is left. A second one beside that would only find its port taken.
+    async function endRunForStart(run, ask) {
+        if (!run.stopping) await ask(() => stopRun(run.id));
+        const ended = await ask(() => runEnded(run.id));
+        return RUNS.isActive(ended) || RUNS.mayGoOn(ended) ? ended : null;
+    }
+
+    // packages: false once the user has seen what is missing. Everything has been asked by then.
+    async function launchRun({ own, ...spec }, { fresh = false, reveal = true, packages = true, ...options } = {}) {
+        const instance = state;
+        const ask = requestsOf(instance);
+        const plan = await prepareRun({ ...spec, own }, { fresh, reveal, instead: options.instead, asked: !packages });
+        if (!plan) return null;
+        const { beside, instead, old } = plan;
         return runWithInstance(instance, async () => {
             instance.runHeld = '';
             instance.runStopped = null; // Whoever starts something has seen what stopped.
@@ -70086,14 +70215,12 @@ chmod +x "$file"
                         putRunAside(run.id, 'replaced');
                         screen.waitForEnd();
                     }
-                    if (!run.stopping) await ask(() => stopRun(run.id));
-                    const ended = await ask(() => runEnded(run.id));
-                    // A second one beside what is left would only find its port taken.
-                    if (RUNS.isActive(ended) || RUNS.mayGoOn(ended)) {
+                    const left = await endRunForStart(run, ask);
+                    if (left) {
                         if (screen) screen.discard();
                         runWithInstance(instance, () => {
-                            takeRunBack(ended.id, 'replaced');
-                            holdForRest(ended, { reveal });
+                            takeRunBack(left.id, 'replaced');
+                            holdForRest(left, { reveal });
                         });
                         return null;
                     }
@@ -70125,10 +70252,12 @@ chmod +x "$file"
 
     function runRestsSeen() { return state.runRestsSeen || (state.runRestsSeen = new Set()); }
 
-    // Nothing starts beside a rest without a click. Its row says what is left and has the ways on.
-    function holdForRest(run, { reveal }) {
+    // Nothing starts beside a rest without a click. Its row says what is left and has the ways on. "Start anyway" does goOn(),
+    // without it the run starts again.
+    function holdForRest(run, { reveal, goOn = null }) {
         if (!run) return false;
         state.runHeld = run.id;
+        state.runHeldGoOn = goOn;
         if (reveal) showRun(run.id);
         const screen = runScreenOf(run.id);
         if (screen) drawRunNote(screen);
@@ -70137,9 +70266,10 @@ chmod +x "$file"
     }
 
     function startBesideRest(run) {
+        const { runHeld, runHeldGoOn } = state;
         runRestsSeen().add(run.id);
         state.runHeld = '';
-        return startAgain(run);
+        return runHeld === run.id && runHeldGoOn ? runHeldGoOn() : startAgain(run);
     }
 
     // The connection broke off, and the browser has sent the start once more by itself.
@@ -70321,7 +70451,7 @@ chmod +x "$file"
     // What is not possible is no button, see runActions().
     const RUN_ACTIONS = {
         stop: stopStudioRun, 'stop-again': stopStudioRun, again: startAgain, retry: startAgain, anyway: startBesideRest, 'end-rest': stopStudioRun, tools: showWhatIsMissing,
-        fix: fixFailedRun,
+        fix: fixFailedRun, debug: debugRun,
         entry: run => openRunEntryDialog(entryOfRun(run), { field: RUN_ENTRY_FIELDS[run.reason_code], reason: runText(viewOfRun(run).word) }),
         reconnect: () => (workspaceIsLost() ? runCommand('workspace-reconnect') : refreshRuns())
     };
@@ -70330,7 +70460,7 @@ chmod +x "$file"
     function canFixRun(run) { return !['clone', 'test'].includes(run.kind) && aiState('agent').available; }
 
     function runActions(run) {
-        const possible = { again: canStartAgain, retry: canStartAgain, anyway: canStartAgain, 'end-rest': () => canWrite(), fix: canFixRun, tools: () => canWrite() && canSetUpTools(), entry: () => canWrite() && canEditEntry(entryOfRun(run)) };
+        const possible = { again: canStartAgain, retry: canStartAgain, anyway: canStartAgain, 'end-rest': () => canWrite(), fix: canFixRun, debug: canDebugRun, tools: () => canWrite() && canSetUpTools(), entry: () => canWrite() && canEditEntry(entryOfRun(run)) };
         return viewOfRun(run).actions.filter(id => Object.hasOwn(RUN_ACTIONS, id) && (!Object.hasOwn(possible, id) || possible[id](run)));
     }
 
@@ -70567,7 +70697,7 @@ chmod +x "$file"
         ];
         if (terms.length) return rows.length ? rows : [{ key: 'none', empty: tr('codeStudio.runNoMatch', 'No entry has this name or command.') }];
         const troubles = runConfigTroubles().map(({ key, text, action }) => ({ key, sign: csIcon('warning', 16), tone: 'warning', label: text, wraps: true, title: action.label, run: action.run }));
-        const commands = commandMenu([...(active.length ? [] : ['?stop-run']), ...(activeRuns().length > 1 ? ['?run-stop-all'] : []), 'run-checks', 'tests-all', 'new-terminal', '-', 'run-new-entry', 'run-edit-config'])
+        const commands = commandMenu([...(active.length ? [] : ['?stop-run']), ...(activeRuns().length > 1 ? ['?run-stop-all'] : []), '?debug-pick', 'run-checks', 'tests-all', 'new-terminal', '-', 'run-new-entry', 'run-edit-config'])
             .map((item, index) => (item.type === 'separator' ? { key: 'line:' + index, line: true }
                 : { key: 'command:' + item.id, sign: csIcon(item.icon, 16), label: item.label, keys: item.shortcut, reason: item.disabled ? item.reason || notAvailable() : '', run: item.run }));
         return [...rows, ...(troubles.length ? [{ key: 'line:trouble', line: true }, ...troubles] : []), { key: 'line', line: true }, ...commands];
@@ -70599,6 +70729,13 @@ chmod +x "$file"
             title: [label, command].filter(Boolean).join('\n'), current: entry === selected, run: pick,
             side: [
                 ...(canEditEntry(entry) && canWrite() ? [{ id: 'edit', icon: 'edit', label: entry.kind === 'own' ? tr('codeStudio.runEditNamed', 'Edit: {{name}}', { name: label }) : tr('codeStudio.runAdaptNamed', 'Adapt: {{name}}', { name: label }), run: () => openRunEntryDialog(entry) }] : []),
+                ...(canDebug(entry).ok ? [{
+                    id: 'debug', icon: 'debug-start', label: tr('codeStudio.debugNamed', 'Debug: {{name}}', { name: label }),
+                    run() {
+                        pick();
+                        debugEntry(entry);
+                    }
+                }] : []),
                 {
                     id: 'start', icon: 'run', label: tr('codeStudio.runNamed', 'Run: {{name}}', { name: label }), disabled: !!reason, reason,
                     run() {
@@ -71376,7 +71513,7 @@ chmod +x "$file"
         if (!head && RUNS.isActive(run) && !run.stopping && canStartAgain(run)) actions.push('restart');
         const ended = endedRuns();
         return [
-            ...actions.map(id => ({ label: runActionText(id), icon: id.startsWith('stop') ? 'stop' : id === 'tools' ? 'info' : id === 'fix' ? 'ai-fix' : id === 'reconnect' ? 'refresh' : 'restart', run: () => again(id === 'restart' ? 'again' : id) })),
+            ...actions.map(id => ({ label: runActionText(id), icon: id.startsWith('stop') ? 'stop' : id === 'tools' ? 'info' : id === 'fix' ? 'ai-fix' : id === 'debug' ? 'debug-start' : id === 'reconnect' ? 'refresh' : 'restart', run: () => again(id === 'restart' ? 'again' : id) })),
             { type: 'separator' },
             { label: tr('codeStudio.terminalFind', 'Find in Terminal'), icon: 'search', shortcut: shortcutText('Ctrl+F'), hidden: !head, run: () => openTerminalFind() },
             { label: tr('codeStudio.runOutputTab', 'Open the output in a tab'), icon: 'file', hidden: !screen.term, run: () => openRunOutput(run) },
@@ -72048,6 +72185,8 @@ chmod +x "$file"
     // The places a failed run has printed, in the list of problems and in the text. Only of a run that is over and has failed:
     // a server that goes on writes places into its log that are no problem. The tests bring their own (tests-run.js).
     //   runOutputIsComplete(id)   everything the run has written is on its screen now
+    //   outputProblems(text, source, base)     the problems a program has printed. base: the folder it ran in, from the workspace on
+    //   withProjectFiles(fn)      fn() once the list of files is there, which says what of it is a file of the project
     // They have the source "Start: <name>" and go with the next start of the entry, or when the run leaves the list.
 
     const RUN_CRASH = window.CodeStudioRunCrash;
@@ -72064,35 +72203,40 @@ chmod +x "$file"
         if (!run || ['test', 'clone'].includes(run.kind) || !Number.isInteger(run.exit_code) || viewOfRun(run).state !== 'failed') return;
         if (studioRuns().find(other => (run.entry ? RUNS.sameEntry(other, run.entry) : other.id === id)) !== run) return; // An older one says nothing about now.
         const instance = state;
-        const take = () => {
+        withProjectFiles(() => {
             if (!isLiveInstance(instance) || !findRun(id)) return; // started again meanwhile
             const source = tr('codeStudio.runProblemSource', 'Start: {{name}}', { name: runName(run) });
-            const text = runOutput(id).split('\n').slice(-RUN_PROBLEM_LINES).join('\n');
-            const { crashes, rest } = RUN_CRASH.crashesIn(text);
-            const base = codeStudioDesktopPath(run.cwd);
-            const found = [
-                ...crashes.map(({ message, places }) => {
-                    const at = places.map(place => ({ ...place, file: runProblemFile(place, base) })).find(place => place.file);
-                    return at && { file: at.file, line: at.line, column: at.column, severity: 'error', message, source };
-                }),
-                ...parseDiagnosticOutput(rest, source, RUN_PROBLEM_BASE).map(problem => {
-                    const file = problem.file && runProblemFile({ path: problem.file.startsWith(RUN_PROBLEM_BASE + '/') ? problem.file.slice(RUN_PROBLEM_BASE.length + 1) : problem.file, line: problem.line }, base);
-                    return file && { ...problem, file };
-                })
-            ].filter(Boolean);
-            const known = new Set();
-            const once = found.filter(({ file, line, column, message }) => {
-                const key = JSON.stringify([file, line, column, message]);
-                return !known.has(key) && known.add(key);
-            }).slice(0, RUN_PROBLEM_MAX);
+            const found = outputProblems(runOutput(id), source, codeStudioDesktopPath(run.cwd));
             dropRunProblems(source);
-            if (!once.length) return;
+            if (!found.length) return;
             runProblemSources().set(source, id);
-            setProblems([...state.problems, ...once]);
-        };
-        // Which names are files of the project is known once their list is there.
-        if (projectFiles().length) take();
-        else runAsyncStep(instance, () => refreshProjectIndex()).then(() => runWithInstance(instance, take), () => {});
+            setProblems([...state.problems, ...found]);
+        });
+    }
+
+    function outputProblems(output, source, base) {
+        const { crashes, rest } = RUN_CRASH.crashesIn(output.split('\n').slice(-RUN_PROBLEM_LINES).join('\n'));
+        const found = [
+            ...crashes.map(({ message, places }) => {
+                const at = places.map(place => ({ ...place, file: runProblemFile(place, base) })).find(place => place.file);
+                return at && { file: at.file, line: at.line, column: at.column, severity: 'error', message, source };
+            }),
+            ...parseDiagnosticOutput(rest, source, RUN_PROBLEM_BASE).map(problem => {
+                const file = problem.file && runProblemFile({ path: problem.file.startsWith(RUN_PROBLEM_BASE + '/') ? problem.file.slice(RUN_PROBLEM_BASE.length + 1) : problem.file, line: problem.line }, base);
+                return file && { ...problem, file };
+            })
+        ].filter(Boolean);
+        const known = new Set();
+        return found.filter(({ file, line, column, message }) => {
+            const key = JSON.stringify([file, line, column, message]);
+            return !known.has(key) && known.add(key);
+        }).slice(0, RUN_PROBLEM_MAX);
+    }
+
+    function withProjectFiles(fn) {
+        const instance = state;
+        if (projectFiles().length) fn();
+        else runAsyncStep(instance, () => refreshProjectIndex()).then(() => runWithInstance(instance, fn), () => {});
     }
 
     // The file a printed name means, as the list of problems names it; '' for one outside or of somebody else.
@@ -74551,8 +74695,8 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
        prefix   what stands in front of the tool: variables, cross-env, c8
        words    [{ raw, text }], the tool and its arguments. raw is the word as the script has it, with its quotes
        usesPackages   whether before or prefix need the programs of node_modules, which npm finds and a shell does not
-     argumentsOf(tool, words) -> { options: [{ name, raw, value }], places: [raw] }: places is what is no option: files, folders
-       and patterns
+     argumentsOf(tool, words) -> { options: [{ name, raw, value, words }], places: [raw] }: places is what is no option: files,
+       folders and patterns. words are the one or two of the option
    A word stays as the user has written it, so that it means the same to the shell. Pure functions without DOM access. */
 (function (root, factory) {
     'use strict';
@@ -74666,9 +74810,10 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const takesValue = new Set(WITH_VALUE[tool]);
         for (let at = 0; at < words.length; at += 1) {
             const { raw, text } = words[at];
+            const own = words.slice(at, at + 2);
             if (!text.startsWith('-')) places.push(raw);
-            else if (takesValue.has(text) && words[at + 1]) options.push({ name: text, raw: `${raw} ${words[at += 1].raw}`, value: words[at].text });
-            else options.push({ name: text.replace(/=[^]*$/, ''), raw, value: text.includes('=') ? text.slice(text.indexOf('=') + 1) : '' });
+            else if (takesValue.has(text) && words[at + 1]) options.push({ name: text, raw: `${raw} ${words[at += 1].raw}`, value: words[at].text, words: own });
+            else options.push({ name: text.replace(/=[^]*$/, ''), raw, value: text.includes('=') ? text.slice(text.indexOf('=') + 1) : '', words: own.slice(0, 1) });
         }
         return { options, places };
     }
@@ -74700,6 +74845,12 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
          'around'   the test around the chosen one, because it is a part of it
          'file'     the whole file, 'files' also files whose path contains the chosen one
          'package'  the whole Go package, 'all' everything
+     testParts(runner, project, scope) -> what testCommand() makes its line of, for a debugger that starts the tests itself:
+       { runner, asked, line, parts }, one part for each start. null as there. line is a whole command without single tests
+         Go      { place, pattern }                              the folder of the package, what -run gets
+         Node    { files, pattern, prefix, before: [commands], start, early, options }    in the words of the script "test":
+                 start the tool, early and options [{ name, words: [{ raw, text }] }] in front of and behind --test
+         Python  { tests: [{ file, names }] }                    the classes, the test, and its case at its end: test_a[1-2]
      testContextOf(run, project) -> the context of a run that was found again, null when it is none of these
      testEntryKey(entry) -> what the entries of all runs of a runner have in common
      testUnit(id, file, place) -> what the runner loads or compiles as one piece: the package of Go, else the file. '' for all of it
@@ -74892,13 +75043,14 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             const list = files.filter(file => file.endsWith('.go'));
             if (!list.length) return null;
             if (list.every(file => mine(file).length)) return goCommand(runner, project, { tests: list.flatMap(mine) });
-            return { commands: [`go test -json ${[...new Set(list.map(folderOf))].map(packageWord).join(' ')}`], asked: 'package' };
+            const places = [...new Set(list.map(folderOf))];
+            return { commands: [`go test -json ${places.map(packageWord).join(' ')}`], asked: 'package', parts: places.map(place => ({ place, pattern: '' })) };
         }
         if (!tests) return { commands: ['go test -json ./...'], asked: 'exact' };
         // Go goes down the names one after the other, also through a "/" inside of one.
         const pattern = test => [...test.path, test.name].join('/').split('/').map(name => `^${escapeGo(name)}$`).join('/');
-        const commands = [...groupBy(tests, test => test.place)].map(([dir, some]) => `go test -json -count=1 -run ${shellQuote(some.map(pattern).join('|'))} ${packageWord(dir)}`);
-        return { commands, asked: 'exact' };
+        const parts = [...groupBy(tests, test => test.place)].map(([place, some]) => ({ place, pattern: some.map(pattern).join('|') }));
+        return { commands: parts.map(part => `go test -json -count=1 -run ${shellQuote(part.pattern)} ${packageWord(part.place)}`), asked: 'exact', parts };
     }
 
     /* ---- Node, vitest, jest ---- */
@@ -74940,26 +75092,33 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     const NEVER = ['--watch', '--watchAll', '-w', '--ui', '--open', '--no-watch', '--run', '--test'];
     const isNever = (tool, name) => NEVER.includes(name) && !(tool === 'jest' && name === '-w');
 
+    // What stays of the script "test", in its own words.
+    function scriptParts(tool, script, some) {
+        const isKept = ({ name }) => !isNever(tool, name) && !(some && NOT_FOR_ONE[tool].some(one => name === one || tool !== 'node' && name.startsWith(one + '.')));
+        const test = script.words.findIndex(word => word.text === '--test');
+        const at = tool === 'node' ? 0 : script.words.findIndex(word => new RegExp(`(?:^|/)${tool}(?:\\.[cm]?js)?$`).test(word.text));
+        const { options, places } = argumentsOf(tool, script.words.slice(at + 1));
+        const early = tool === 'node' ? argumentsOf('node', script.words.slice(1, test)).options.length : 0;
+        return { start: script.words.slice(0, at + 1), early: options.slice(0, early).filter(isKept), options: options.slice(early).filter(isKept), places };
+    }
+
+    const rawOf = list => list.map(({ raw }) => raw);
+
     function nodeWords(script, some, names) {
-        const { options, places } = argumentsOf('node', script.words.slice(1));
-        const at = script.words.findIndex(word => word.text === '--test');
-        const early = argumentsOf('node', script.words.slice(1, at)).options.length;
-        const keep = list => list.filter(({ name }) => !isNever('node', name) && !(some && NOT_FOR_ONE.node.includes(name))).map(({ raw }) => raw);
+        const { start, early, options, places } = scriptParts('node', script, some);
         const reporters = options.filter(({ name }) => name === '--test-reporter').length;
         const targets = options.filter(({ name }) => name === '--test-reporter-destination').length;
         const to = '--test-reporter-destination=stdout';
         // Every reporter needs a place to write to, in the same order. Without one of its own the run shows what Node would.
         const own = reporters ? (targets < reporters ? [to] : []) : ['--test-reporter=spec', to];
         const pattern = names ? [`--test-name-pattern=${shellQuote(names)}`] : [];
-        return [script.words[0].raw, ...keep(options.slice(0, early)), '--test', '--test-reporter="$CS_TEST_HELPER"', to, ...keep(options.slice(early)), ...own, ...pattern, ...(some ? some.map(pathWord) : places)];
+        return [...rawOf([...start, ...early]), '--test', '--test-reporter="$CS_TEST_HELPER"', to, ...rawOf(options), ...own, ...pattern, ...(some ? some.map(pathWord) : places)];
     }
 
     function toolWords(tool, script, some, names) {
-        const at = script.words.findIndex(word => new RegExp(`(?:^|/)${tool}(?:\\.[cm]?js)?$`).test(word.text));
-        const { options, places } = argumentsOf(tool, script.words.slice(at + 1));
-        const keep = options.filter(({ name }) => !isNever(tool, name) && !(some && NOT_FOR_ONE[tool].some(one => name === one || name.startsWith(one + '.')))).map(({ raw }) => raw);
+        const { start, options, places } = scriptParts(tool, script, some);
+        const [own, keep] = [start, options].map(rawOf);
         const left = places.filter(raw => !(tool === 'vitest' && ['run', 'watch', 'dev'].includes(raw)));
-        const own = script.words.slice(0, at + 1).map(({ raw }) => raw);
         const pattern = names ? [`--testNamePattern=${shellQuote(names)}`] : [];
         const list = some ? some.map(pathWord) : left;
         if (tool === 'vitest') return [...own, 'run', ...keep, ...pattern, ...list];
@@ -74973,13 +75132,15 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             const words = tool === 'node' ? nodeWords(script, some, names) : ['node -e "$CS_TEST_HELPER"', ...toolWords(tool, script, some, names)];
             return [script.prefix, ...words].filter(Boolean).join(' ');
         };
-        const before = [script.usesPackages ? packagePrograms(project) : '', scriptOf(project, 'pre' + script.name) && script.name ? `${project.manager || 'npm'} run ${shellQuote('pre' + script.name)}` : '', script.before];
+        const first = [scriptOf(project, 'pre' + script.name) && script.name ? `${project.manager || 'npm'} run ${shellQuote('pre' + script.name)}` : '', script.before].filter(Boolean);
+        const before = [script.usesPackages ? packagePrograms(project) : '', ...first];
+        const partOf = (some, pattern) => ({ files: some, pattern, prefix: script.prefix, before: first, ...scriptParts(tool, script, some) });
         // vitest takes a part of a path for the path.
         const alike = list => (tool === 'vitest' && runner.files.some(file => !list.includes(file) && list.some(one => file.toLowerCase().includes(one.toLowerCase()))) ? 'files' : 'exact');
         if (!tests) {
             const some = files && files.filter(file => runner.files.includes(file));
             if (some && !some.length) return null;
-            return { before, commands: [make(some || null)], asked: some ? alike(some) : 'exact' };
+            return { before, commands: [make(some || null)], asked: some ? alike(some) : 'exact', parts: [partOf(some || [], '')] };
         }
         const between = tool === 'vitest' ? '(?: > | )' : ' ';
         const asked = [];
@@ -75005,9 +75166,9 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         // One start for all files is enough when no name of one file means something in another one.
         const together = byFile.flatMap(({ names }) => names);
         const all = byFile.map(({ file }) => file);
-        if (all.length > 1 && known.length && check(tests, together, all) === 'exact') return { before, commands: [make(all, patternOf(together))], asked: worst([...asked, alike(all)]) };
+        if (all.length > 1 && known.length && check(tests, together, all) === 'exact') return { before, commands: [make(all, patternOf(together))], asked: worst([...asked, alike(all)]), parts: [partOf(all, patternOf(together))] };
         byFile.forEach(({ file, some, names }) => asked.push(check(some, names, [file]), alike([file])));
-        return { before, commands: byFile.map(({ file, names }) => make([file], patternOf(names))), asked: worst(asked) };
+        return { before, commands: byFile.map(({ file, names }) => make([file], patternOf(names))), asked: worst(asked), parts: byFile.map(({ file, names }) => partOf([file], patternOf(names))) };
     }
 
     /* ---- Python ---- */
@@ -75019,10 +75180,10 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         if (!tests && !files) return { commands: [start], asked: 'exact' };
         if (!tests) {
             const some = files.filter(file => runner.files.includes(file));
-            return some.length ? { commands: [`${start} ${some.map(pathWord).join(' ')}`], asked: 'exact' } : null;
+            return some.length ? { commands: [`${start} ${some.map(pathWord).join(' ')}`], asked: 'exact', parts: [{ tests: some.map(file => ({ file, names: [] })) }] } : null;
         }
         const asked = [];
-        const ids = tests.map(test => {
+        const chosen = tests.map(test => {
             // subTest: a part of its test.
             const isPart = Number.isInteger(test.groups) && test.groups < test.path.length;
             if (isPart) asked.push('around');
@@ -75030,9 +75191,10 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             const last = names[names.length - 1];
             // The case of a parametrized test stands behind its name: test_a[1-2].
             const isCase = !isPart && names.length > 1 && last.startsWith('[');
-            return [test.file, ...(isCase ? [...names.slice(0, -2), names[names.length - 2] + last] : names)].join('::');
+            return { file: test.file, names: isCase ? [...names.slice(0, -2), names[names.length - 2] + last] : names };
         });
-        return { commands: [`${start} ${[...new Set(ids)].map(pathWord).join(' ')}`], asked: worst(asked) };
+        const ids = chosen.map(({ file, names }) => [file, ...names].join('::'));
+        return { commands: [`${start} ${[...new Set(ids)].map(pathWord).join(' ')}`], asked: worst(asked), parts: [{ tests: chosen }] };
     }
 
     /* ---- Rust ---- */
@@ -75138,6 +75300,13 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         };
     }
 
+    function testParts(runner, project, scope) {
+        const plan = planOf(runner, project, scope);
+        if (!plan) return null;
+        const { commands, asked, parts = [] } = plan;
+        return { runner: runner.id, asked, line: runner.can.one ? '' : joined([], commands), parts };
+    }
+
     function testUnit(id, file, place) {
         if (id === 'go') return typeof place === 'string' ? place : (file || '').split('/').slice(0, -1).join('/');
         return id === 'rust' ? '' : file || place || '';
@@ -75153,7 +75322,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         return found ? 'test:' + found[1] : '';
     }
 
-    return { testRunnersOf, testProjects, mattersForTests, testCommand, testContextOf, testEntryKey, testUnit };
+    return { testRunnersOf, testProjects, mattersForTests, testCommand, testParts, testContextOf, testEntryKey, testUnit };
 });
 
 ;
@@ -77194,11 +77363,19 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const instance = state;
         const book = testBook();
         const isSave = reason === 'save';
+        if (!await testsAreReadFor(scope)) return null;
+        return runWithInstance(instance, () => startTests(book, scope, { reveal, isSave }));
+    }
+
+    // Resolves with false when the window has turned to another workspace meanwhile.
+    async function testsAreReadFor(scope) {
+        const instance = state;
+        const book = testBook();
         for (let round = 0; round < TEST_LOOK_ROUNDS && runWithInstance(instance, () => testsAreUnread(book, scope)); round += 1) {
             await runWithInstance(instance, () => book.seeks || book.loading || findTests());
-            if (!isLiveInstance(instance) || instance.workspaceId !== book.id) return null;
+            if (!isLiveInstance(instance) || instance.workspaceId !== book.id) return false;
         }
-        return runWithInstance(instance, () => startTests(book, scope, { reveal, isSave }));
+        return true;
     }
 
     // Nothing was read yet, or what is asked for is newer than the list: a project that was made a moment ago.
@@ -77588,6 +77765,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const isTest = kind === 'test' || kind === 'group';
         return [
             { label: tr('codeStudio.testRun', 'Run'), icon: 'run', disabled: !canRunTestNode(node), reason: canWrite() ? tr('codeStudio.testsWhole', 'This tool reports no single tests.') : testsReason(), run: () => runTestNode(node) },
+            { label: tr('codeStudio.debugStart', 'Debug'), icon: 'debug-start', disabled: !!whyNotDebugTestNode(node), reason: whyNotDebugTestNode(node), run: () => debugTestNode(node) },
             ...(isTest && result ? [{ label: tr('codeStudio.testShowResult', 'Show the result'), icon: 'output', run: () => showTestResult(node.key, { focus: true }) }] : []),
             ...(kind === 'project' && lastTestRecords().some(record => record.key === node.owner.key) ? [{ label: tr('codeStudio.testShowOutput', 'Show the output'), icon: 'output', run: () => showTestResult(testRunKey({ key: node.owner.key }), { focus: true }) }] : []),
             ...(failed && canFixTests() ? [{ label: fixText(), icon: 'ai-fix', run: () => { fixTestNode(node); } }] : []),
@@ -77954,14 +78132,16 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const row = document.createElement('div');
         row.setAttribute('role', 'row');
         row.innerHTML = `<span class="cs-search-main" role="gridcell"><span class="cs-search-fold">${csIcon('chevron-down', 12)}</span><span class="cs-test-sign"></span><span class="cs-test-name"></span><span class="cs-row-label"></span></span><span class="cs-test-end" role="gridcell"></span><span class="cs-search-actions" role="gridcell"></span>`;
-        const run = studioButton('cs-iconbtn is-small', event => {
-            event.stopPropagation();
-            const item = testRowItem(row);
-            if (item) runTestNode(item.node);
+        [['run', runTestNode], ['debug-start', debugTestNode]].forEach(([icon, does]) => {
+            const button = studioButton('cs-iconbtn is-small', event => {
+                event.stopPropagation();
+                const item = testRowItem(row);
+                if (item) does(item.node);
+            });
+            button.innerHTML = csIcon(icon, 12);
+            button.tabIndex = -1;
+            row.lastChild.append(button);
         });
-        run.innerHTML = csIcon('run', 12);
-        run.tabIndex = -1;
-        row.lastChild.append(run);
         row.querySelector('.cs-search-fold').addEventListener('click', bind(event => {
             const item = testRowItem(row);
             if (!item || item.open === null) return;
@@ -78009,9 +78189,12 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         setAttribute(end, 'data-cs-tone', !isLeaf && failed ? 'danger' : null);
         end.classList.toggle('is-old', isLeaf && !!node.live);
         actions.hidden = !canRunTestNode(node);
-        const label = tr('codeStudio.testRunNamed', 'Run: {{name}}', { name: text });
-        setAttribute(actions.firstChild, 'aria-label', label);
-        setAttribute(actions.firstChild, 'title', label);
+        const [run, debug] = actions.children;
+        [[run, tr('codeStudio.testRunNamed', 'Run: {{name}}', { name: text })], [debug, tr('codeStudio.debugNamed', 'Debug: {{name}}', { name: text })]].forEach(([button, label]) => {
+            setAttribute(button, 'aria-label', label);
+            setAttribute(button, 'title', label);
+        });
+        debug.hidden = !isCase || !debugsSingleTests(node.owner);
     }
 
     function explainTestRow(event) {
@@ -78642,6 +78825,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             actions: [
                 place.path && { id: 'place', icon: 'goto-line', label: tr('codeStudio.testToPlaceShort', 'To the place'), run: () => openTest(node, {}) },
                 testAgainAction(() => runTestNode(node), testsReason() || (testNodeScope(node) ? '' : tr('codeStudio.testsWhole', 'This tool reports no single tests.'))),
+                hasFailed && !whyNotDebugTestNode(node) && { id: 'debug', icon: 'debug-start', label: runActionText('debug'), run: () => { debugTestNode(node); } },
                 hasFailed && canFixTests() && { id: 'aura', icon: 'ai-fix', label: fixText(), run: () => { fixTestNode(node); } }
             ]
         });
@@ -83602,7 +83786,8 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             return running;
         }
         const projects = studioProjects();
-        const name = projects.length > 1 && project && remedy.dir ? `${shownName(PROJECTS.projectLabel(project, projects), 30)} · ${setupLabel(remedy.tool)}` : setupLabel(remedy.tool);
+        const what = remedy.words ? runText(remedy.words.button) : setupLabel(remedy.tool);
+        const name = projects.length > 1 && project && remedy.dir ? `${shownName(PROJECTS.projectLabel(project, projects), 30)} · ${what}` : what;
         return onceOnTheWay(setupKey(remedy), () => launchRun({ name, kind: 'task', command: remedy.command, dir: remedy.dir, entry: setupKey(remedy) }));
     }
 
@@ -83688,6 +83873,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     }
 
     async function followSetup(bar, run) {
+        const remedy = remedyOfMissing(bar);
         Object.assign(bar, { phase: 'running', run });
         const ended = await bar.ask(() => runEnded(run.id)).catch(() => null);
         const mine = () => missingIsOpen(bar) && bar.run.id === run.id;
@@ -83699,8 +83885,17 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         runWithInstance(bar.instance, () => drawMissing(bar));
         if (!done) return;
         // Whoever goes on reads the new state of the project, not the one from before the installation.
-        await bar.ask(() => (bar.packages || bar.project && bar.tool === 'pytest' ? refreshProjects({ wait: true }) : checkTools())).catch(() => {});
-        if (mine()) runWithInstance(bar.instance, () => setupIsDone(bar));
+        const { packages, tool } = bar;
+        await bar.ask(() => (packages || bar.project && tool === 'pytest' ? refreshProjects({ wait: true }) : checkTools())).catch(() => {});
+        if (!mine()) return;
+        runWithInstance(bar.instance, () => (!packages && tool !== 'pytest' && hasTool(tool) === false ? offerNextRemedy(bar, remedy) : setupIsDone(bar)));
+    }
+
+    // It went through, and the tool is not there: that was only the first step, or it did not help.
+    function offerNextRemedy(bar, before) {
+        const same = remedyOfMissing(bar).command === before.command;
+        Object.assign(bar, { phase: 'offer', wanted: false, hint: same ? tr('codeStudio.missingStill', '{{name}} is still not there.', { name: TOOLS_MODEL.TOOLS[bar.tool] || bar.tool }) : '' });
+        drawMissing(bar);
     }
 
     function setupIsDone(bar) {
@@ -83742,20 +83937,21 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const output = bar.run && findRun(bar.run.id) ? [{ id: 'output', label: tr('codeStudio.missingOutput', 'Show output'), icon: 'terminal', run: () => showRun(bar.run.id) }] : [];
         // Without its packages a program may still do what the user wants to see. Without its tool it does not start at all.
         const anyway = bar.packages && bar.goOn ? [{ id: 'anyway', label: tr('codeStudio.missingAnyway', 'Start anyway'), run: () => goOnWithWish(bar, true), locked }] : [];
-        const install = again => ({ id: 'install', label: again ? tr('codeStudio.tryAgain', 'Try again') : setupLabel(remedy.tool), primary: true, run: () => startMissing(bar), locked });
+        const words = remedy.words || {};
+        const install = again => ({ id: 'install', label: again ? tr('codeStudio.tryAgain', 'Try again') : runText(words.button) || setupLabel(remedy.tool), primary: true, run: () => startMissing(bar), locked });
         const command = remedy.action === 'install' ? { command: remedy.command, dir: remedy.dir } : {};
         switch (bar.phase) {
             case 'starting':
             case 'running': {
                 const view = bar.run && bar.phase === 'running' ? viewOfRun(findRun(bar.run.id) || bar.run) : null;
                 const lost = !!view && view.state === 'unknown';
-                return { icon: lost ? 'warning' : 'loading', tone: lost ? 'warning' : '', text: lost ? runText(view.word) : setupIsRunning(remedy.tool), note: '', actions: output, ...command };
+                return { icon: lost ? 'warning' : 'loading', tone: lost ? 'warning' : '', text: lost ? runText(view.word) : runText(words.runs) || setupIsRunning(remedy.tool), note: '', actions: output, ...command };
             }
             case 'checking': return { icon: 'loading', text: tr('codeStudio.missingChecks', 'Checking whether everything is there…'), actions: [] };
             case 'there': return { icon: 'success', tone: 'success', text: setupIsThere(remedy.tool), actions: [{ id: 'go', label: tr('codeStudio.missingGoOn', 'Continue'), primary: true, run: () => goOnWithWish(bar), locked }] };
             case 'failed': {
                 const { word, detail } = viewOfRun(bar.run);
-                return { icon: 'error', tone: 'danger', text: tr('codeStudio.missingFailed', 'The installation has failed.'), note: [word, detail].map(runText).filter(Boolean).join('. '), actions: [install(true), ...output, ...anyway], ...command };
+                return { icon: 'error', tone: 'danger', text: runText(words.failed) || tr('codeStudio.missingFailed', 'The installation has failed.'), note: [word, detail].map(runText).filter(Boolean).join('. '), actions: [install(true), ...output, ...anyway], ...command };
             }
             default: break;
         }
@@ -83766,7 +83962,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         }
         if (remedy.action === 'install') {
             const stopped = bar.phase === 'stopped' ? tr('codeStudio.missingStopped', 'The installation was stopped.') : '';
-            return { icon, tone: 'warning', text: stopped || text, note: [runText(remedy.note), locked].filter(Boolean).join(' '), actions: [install(!!stopped), ...(stopped ? output : []), ...anyway], ...command };
+            return { icon, tone: 'warning', text: stopped || text, note: [bar.hint, runText(remedy.note), locked].filter(Boolean).join(' '), actions: [install(!!stopped), ...(stopped ? output : []), ...anyway], ...command };
         }
         const check = { id: 'check', label: tr('codeStudio.toolsCheck', 'Check again'), icon: 'refresh', run: () => checkMissing(bar) };
         const renew = { id: 'renew', label: commandLabel('workspace-renew'), primary: true, run: () => runCommand('workspace-renew'), locked };
@@ -83826,9 +84022,13 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     // The projects learn from the runs before the bars look at them.
     function noteTroubles() {
-        const runs = studioRuns().map(({ kind, entry, state: phase, exit_code: code, cwd, argv, command }) => ({
-            task: kind === 'task', entry, state: phase, exit_code: code, dir: codeStudioDesktopPath(cwd), program: String(Array.isArray(argv) && argv.length ? argv[0] : command || '').trim().split(/\s/)[0]
-        }));
+        const runs = [
+            // The debugger has just tried it, and that is newer than every run.
+            ...Array.from(debugBrokenPython(), ([dir, environment]) => ({ task: false, state: 'exited', exit_code: 127, dir, program: environment + '/bin/python' })),
+            ...studioRuns().map(({ kind, entry, state: phase, exit_code: code, cwd, argv, command }) => ({
+                task: kind === 'task', entry, state: phase, exit_code: code, dir: codeStudioDesktopPath(cwd), program: String(Array.isArray(argv) && argv.length ? argv[0] : command || '').trim().split(/\s/)[0]
+            }))
+        ];
         studioProjects().forEach(project => {
             const setup = tool => setupKey({ dir: project.dir, tool });
             project.trouble = TOOLS_MODEL.packagesTrouble(project, runs, { node: setup('node-packages'), python: setup('python-packages') });
@@ -86268,7 +86468,18 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
 ;
 /* ui/js/desktop/apps/code-studio/debug-shell-line.js */
-/* Reads a shell line as far as the debugger needs its parts. Package D1. Pure functions without DOM access. */
+/* Takes the line of a start entry apart, for a debugger that needs the program and its arguments one by one. The line is only
+   read here, nothing executes it.
+     readShellLine(text) -> { env: { NAME: value }, words: [text] }    one simple command. words are what /bin/sh hands to the
+                                                                       program, the program itself first; [] when only variables are set
+                         or { no, part }                               why the line is more than that
+       no    'part'   the shell would have to do something: part is that piece of the line, "&&" or "$HOME"
+             'lines'  several commands below each other
+             'open'   part is a quotation mark that nothing closes
+             'empty'  nothing is there
+   The shells behind /bin/sh do not agree on everything: "$'…'" and "{a,b}" mean one thing to dash and another to bash. Such a
+   piece is a "no" as well, never a guess. What a wildcard stands for only the folder knows, so it is one too.
+   Pure functions without DOM access. */
 (function (root, factory) {
     'use strict';
     const api = factory();
@@ -86277,61 +86488,990 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 })(typeof window !== 'undefined' ? window : null, () => {
     'use strict';
 
-    return {};
+    const OPERATORS = ['&&', '||', ';;', '>>', '<<', '>&', '<&', '&>', '|&', '&', '|', ';', '<', '>', '(', ')'];
+    // Where a command begins these are no program. The last ones are words of bash only.
+    const RESERVED = new Set(['!', '{', '}', 'case', 'do', 'done', 'elif', 'else', 'esac', 'fi', 'for', 'if', 'in', 'then', 'until', 'while', '[[', 'function', 'select', 'time', 'coproc']);
+    const PART_MAX = 40;
+
+    class No extends Error {
+        constructor(no, part = '') {
+            super(no);
+            this.answer = { no, part: part.slice(0, PART_MAX) };
+        }
+    }
+
+    // What begins with this "$" and is more than the sign itself, '' when it is only that.
+    function expansionAt(text, at) {
+        const rest = text.slice(at, at + 200);
+        if (rest[1] === '{') return rest.slice(0, rest.indexOf('}') + 1 || rest.length);
+        if (rest[1] === '(' || rest[1] === '[') return rest.slice(0, 2);
+        const name = /^\$(?:[A-Za-z_][A-Za-z0-9_]*|[0-9@*#?$!-])/.exec(rest);
+        return name ? name[0] : '';
+    }
+
+    function readShellLine(line) {
+        try {
+            return read(String(line === undefined || line === null ? '' : line));
+        } catch (err) {
+            if (err instanceof No) return err.answer;
+            throw err;
+        }
+    }
+
+    function read(text) {
+        const env = [];
+        const words = [];
+        let word = null;   // { text, name, bare, last }. name: of the variable. bare: nothing quoted so far. last: its last sign when that stood alone
+        let ended = false; // a line break came after the command
+        let at = 0;
+
+        function open() {
+            if (ended) throw new No('lines');
+            word = word || { text: '', name: '', bare: true, last: '' };
+            return word;
+        }
+        function close() {
+            if (!word) return;
+            if (word.name) env.push([word.name, word.text]);
+            else if (!words.length && word.bare && RESERVED.has(word.text)) throw new No('part', word.text);
+            else words.push(word.text);
+            word = null;
+        }
+        // What a quotation mark or a backslash protects means itself.
+        function keep(signs) { Object.assign(open(), { text: word.text + signs, bare: false, last: 'quoted' }); }
+
+        // Both begin at the quotation mark and end behind the closing one.
+        function single() {
+            const end = text.indexOf("'", at + 1);
+            if (end < 0) throw new No('open', "'");
+            keep(text.slice(at + 1, end));
+            at = end + 1;
+        }
+        function double() {
+            keep('');
+            for (at += 1; text[at] !== '"'; at += 1) {
+                const sign = text[at];
+                if (sign === undefined) throw new No('open', '"');
+                if (sign === '\0') throw new No('part', '\\0');
+                if (sign === '`') throw new No('part', sign);
+                if (sign === '$' && expansionAt(text, at)) throw new No('part', expansionAt(text, at));
+                if (sign === '\\' && at + 1 < text.length && '$`"\\\n'.includes(text[at + 1])) {
+                    at += 1;
+                    if (text[at] !== '\n') keep(text[at]);
+                } else {
+                    keep(sign);
+                }
+            }
+            at += 1;
+        }
+
+        function plain(sign) {
+            open();
+            if (sign === '~' && (!word.last || word.name && word.last === ':')) throw new No('part', sign);
+            if (!word.name) {
+                // Behind the command "A=1" is an argument like any other.
+                const before = sign === '=' && word.bare && !words.length ? word.text : '';
+                if (/^[A-Za-z_][A-Za-z0-9_]*$/.test(before)) {
+                    Object.assign(word, { text: '', name: before, last: '' });
+                    return;
+                }
+                // Bash adds to a variable with it, dash looks for a program of that name.
+                if (/^[A-Za-z_][A-Za-z0-9_]*\+$/.test(before)) throw new No('part', before + sign);
+                if (sign === '*' || sign === '?') throw new No('part', sign);
+                const rest = text.slice(at, at + 200);
+                // No file has the name of a pytest test: tests/test_a.py::test_b[1-2].
+                const list = sign === '[' && !word.text.includes('::') ? /^\[[^\s\]]+\]/.exec(rest) : null;
+                const several = sign === '{' ? /^\{[^\s{}]*(?:,|\.\.)[^\s}]*\}/.exec(rest) : null;
+                if (list || several) throw new No('part', (list || several)[0]);
+            }
+            Object.assign(word, { text: word.text + sign, last: sign });
+        }
+
+        while (at < text.length) {
+            const sign = text[at];
+            const next = text[at + 1];
+            if (sign === "'") single();
+            else if (sign === '"') double();
+            else if (sign === '\\') {
+                if (next === undefined) throw new No('open', sign);
+                if (next !== '\n') keep(next); // else the line goes on below
+                at += 2;
+            } else if (sign === ' ' || sign === '\t' || sign === '\n') {
+                close();
+                ended = ended || sign === '\n' && words.length + env.length > 0;
+                at += 1;
+            } else if (sign === '#' && !word) {
+                at = text.indexOf('\n', at) < 0 ? text.length : text.indexOf('\n', at);
+            } else {
+                if (ended) throw new No('lines');
+                if (sign === '\0') throw new No('part', '\\0'); // no argument can hold it
+                const quoted = sign === '$' && (next === "'" || next === '"') ? sign + next : '';
+                const part = sign === '`' ? sign : sign === '$' ? quoted || expansionAt(text, at) : OPERATORS.find(one => text.startsWith(one, at));
+                if (part) throw new No('part', part);
+                plain(sign);
+                at += 1;
+            }
+        }
+        close();
+        if (!words.length && !env.length) throw new No('empty');
+        if ([...words, ...env.flat()].some(one => one.includes('\0'))) throw new No('part', '\\0');
+        return { env: Object.fromEntries(env), words };
+    }
+
+    return { readShellLine };
 });
 
 ;
-/* ui/js/desktop/apps/code-studio/debug-launch.js */
-/* What the debugger is told to start. Package D1. So far a single file in the form that the recordings have proven.
-     adapterOfFile(path, language) -> { adapter } or { reason }       without its text, so it can be asked after every key
-     launchOfFile({ path, language, text, folder }) -> { adapter, cwd, launch } or { reason }
-       path, folder   of the file and of its project, both from /workspace on. reason: a label { key, text }
+/* ui/js/desktop/apps/code-studio/debug-launch-words.js */
+/* What the three languages share when the words of a command become a launch configuration.
+     pathFrom(folder, word) -> '/workspace/…'    where a word of the command leads from this folder, '' outside of the workspace
+     readOptions(words, values) -> { options: [{ name, value, words }], rest, at }    the options at the beginning. values: names
+                            of those that take the next word. at: how many words they are. "--" ends them and is left out
+     withoutOptions(words, plain, values) -> { words, dropped }    all words without these options, wherever they stand
+     baseOf(word)           the name of the program: 'python' for /usr/bin/python.exe
+     fromFolder(folder, path) -> './a/b.js'    the same place, seen from this folder. For what no backend translates into a path
+                            of its own computer
+   A launch says why not with { reason, ways }: reason is a label { key, text, vars }, ways what helps besides another program:
+   'edit' the entry, 'run' it without the debugger, 'packages' to choose one of them.
    Pure functions without DOM access. */
 (function (root, factory) {
     'use strict';
     const api = factory();
     if (typeof module === 'object' && module && module.exports) module.exports = api;
-    if (root) root.CodeStudioDebugLaunch = api;
+    if (root) root.CodeStudioDebugLaunchWords = api;
 })(typeof window !== 'undefined' ? window : null, () => {
     'use strict';
 
-    const label = (name, text) => ({ key: 'codeStudio.' + name, text });
-    const NODE = { console: 'internalConsole', outputCapture: 'std', sourceMaps: true, skipFiles: ['<node_internals>/**', '**/node_modules/**'] };
+    const ROOT = '/workspace';
+
+    // A path in the words of an entry is that of the computer the program runs on. In the local workspace both are the same.
+    function pathFrom(folder, word) {
+        const parts = [];
+        for (const part of (word.startsWith('/') ? word : `${folder}/${word}`).split('/')) {
+            if (part === '..') parts.pop();
+            else if (part && part !== '.') parts.push(part);
+        }
+        const path = '/' + parts.join('/');
+        return path === ROOT || path.startsWith(ROOT + '/') ? path : '';
+    }
+
+    function fromFolder(folder, path) {
+        const [from, to] = [folder, path].map(one => one.split('/').filter(Boolean));
+        let same = 0;
+        while (same < from.length && same < to.length && from[same] === to[same]) same += 1;
+        const up = from.slice(same).map(() => '..');
+        return [...(up.length ? up : ['.']), ...to.slice(same)].join('/');
+    }
+
+    const nameOf = word => word.replace(/=[^]*$/, '');
+
+    function readOptions(words, values) {
+        const options = [];
+        let at = 0;
+        while (at < words.length && /^-[^]/.test(words[at])) {
+            const word = words[at];
+            at += 1;
+            if (word === '--') break;
+            const name = nameOf(word);
+            if (word === name && values.includes(name) && at < words.length) {
+                options.push({ name, value: words[at], words: [word, words[at]] });
+                at += 1;
+            } else {
+                options.push({ name, value: word === name ? '' : word.slice(name.length + 1), words: [word] });
+            }
+        }
+        return { options, rest: words.slice(at), at };
+    }
+
+    function withoutOptions(words, plain, values = []) {
+        const left = [];
+        const dropped = [];
+        for (let at = 0; at < words.length; at += 1) {
+            const name = nameOf(words[at]);
+            const takesNext = values.includes(name) && words[at] === name;
+            if (!takesNext && !plain.includes(name) && !values.includes(name)) left.push(words[at]);
+            else {
+                dropped.push(name);
+                if (takesNext) at += 1;
+            }
+        }
+        return { words: left, dropped };
+    }
+
+    const baseOf = word => word.split('/').pop().replace(/\.exe$/, '');
+
+    return { ROOT, pathFrom, fromFolder, readOptions, withoutOptions, baseOf };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/debug-launch-go.js */
+/* What Delve is told to start for "go run …", "go test …", a Go file and the tests of a package.
+     goLaunch(words, { dir, folder, module }) -> { launch, look } or { reason, ways, packages }
+       words    the command from "go" on. dir: the folder it is executed in, folder: that of the project, both from /workspace on
+       look     the file that can tell whether the program reads its input
+     goFileLaunch({ path, text, mains, folder, module }) -> the same for a file that is open. mains: how many files of its folder
+              have a main. module: '' when no go.mod is above it
+     goTestLaunch({ folder, pattern }) -> { launch } for the tests of the package in this folder, all of them without a pattern
+     isGoProgram(text), isBuiltAlone(text)     of the text of a file: package main; only somebody who names the file builds it
+   Delve builds the program itself, without optimization. What would take the names and lines out of it again is left away: -s and
+   -w for the linker, -trimpath, -gcflags. Pure functions without DOM access. */
+(function (root, factory) {
+    'use strict';
+    const api = factory(root && root.CodeStudioDebugLaunchWords);
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioDebugLaunchGo = api;
+})(typeof window !== 'undefined' ? window : null, WORDS => {
+    'use strict';
+
+    const { pathFrom, readOptions } = WORDS;
+    const label = (name, text, vars) => ({ key: 'codeStudio.' + name, text, ...(vars ? { vars } : {}) });
+    const COMMON = { outputMode: 'remote', hideSystemGoroutines: true };
+
+    const BUILD_VALUES = ['C', 'p', 'asmflags', 'buildmode', 'compiler', 'covermode', 'coverpkg', 'exec', 'gccgoflags', 'gcflags', 'installsuffix', 'ldflags', 'mod', 'modfile', 'overlay', 'pgo', 'pkgdir', 'tags', 'toolexec'];
+    const BUILD_PLAIN = ['a', 'asan', 'buildvcs', 'cover', 'json', 'linkshared', 'modcacherw', 'msan', 'n', 'race', 'trimpath', 'v', 'work', 'x'];
+    const TEST_VALUES = ['bench', 'benchtime', 'blockprofile', 'blockprofilerate', 'count', 'coverprofile', 'cpu', 'cpuprofile', 'fuzz', 'fuzztime', 'fuzzminimizetime', 'list', 'memprofile', 'memprofilerate', 'mutexprofile',
+        'mutexprofilefraction', 'o', 'outputdir', 'parallel', 'run', 'shuffle', 'skip', 'timeout', 'trace', 'vet'];
+    // They only say what the build prints, or they stand against the debugger.
+    const NOT_FOR_DELVE = ['C', 'cover', 'covermode', 'coverpkg', 'gcflags', 'json', 'trimpath', 'v', 'work', 'x'];
+    // Another program would start the one that is to be debugged, or nothing would be built.
+    const REFUSED = ['exec', 'toolexec', 'n'];
+    // What the program of the tests understands itself. A time limit would end it while somebody reads a value.
+    const FOR_TESTS = ['bench', 'benchmem', 'benchtime', 'count', 'cpu', 'failfast', 'fullpath', 'list', 'parallel', 'run', 'short', 'shuffle', 'skip'];
+
+    const no = (reason, ways = ['edit', 'run'], more = {}) => ({ reason, ways, ...more });
+    const noPart = part => no(label('debugShellPart', 'This line uses “{{part}}”. The debugger needs a simple command.', { part }));
+    const noCommand = part => no(label('debugNoProgramIn', '“{{part}}” starts no program that could be debugged.', { part }));
+
+    // -X main.version=1.2 stays, -s and -w do not. The value can have quotes of its own.
+    function linkerFlags(value) {
+        const flags = value.match(/(?:'[^']*'|"[^"]*"|[^\s'"])+/g) || [];
+        return flags.filter(flag => !/^--?[sw](?:=(?:true|1))?$/.test(flag)).join(' ');
+    }
+
+    // -tags, --tags and -tags=x are the same flag.
+    function readFlags(words, values) {
+        const spelled = values.flatMap(name => ['-' + name, '--' + name]);
+        const { options, rest } = readOptions(words, spelled);
+        return { flags: options.map(({ name, value, words: own }) => ({ name: name.replace(/^--?/, ''), value, hasValue: own.length > 1 || own[0].includes('=') })), rest };
+    }
+
+    function buildFlags(flags) {
+        return flags.filter(({ name }) => !NOT_FOR_DELVE.includes(name)).map(({ name, value, hasValue }) => {
+            const wanted = name === 'ldflags' ? linkerFlags(value) : value;
+            return name === 'ldflags' && !wanted ? '' : `-${name}${hasValue ? '=' + wanted : ''}`;
+        }).filter(Boolean);
+    }
+
+    const withFlags = flags => (flags.length ? { buildFlags: flags } : {});
+
+    // The folder of a package: ./cmd/orbit, or its whole name below that of the module.
+    function packageFolder(word, dir, { folder, module }) {
+        if (/^(?:\.{1,2}(?:\/|$)|\/)/.test(word)) return pathFrom(dir, word);
+        if (module && (word === module || word.startsWith(module + '/'))) return pathFrom(folder, '.' + word.slice(module.length));
+        return '';
+    }
+
+    function goLaunch(all, context) {
+        // Behind -args everything belongs to the program of the tests.
+        const cut = all[1] === 'run' ? -1 : all.findIndex(word => /^--?args$/.test(word));
+        const [words, own] = cut < 0 ? [all, []] : [all.slice(0, cut), all.slice(cut + 1)];
+        // "go -C folder run ." and "go run -C folder ." go there first.
+        const front = readFlags(words.slice(1), ['C']);
+        const [command = ''] = front.rest;
+        if (command !== 'run' && command !== 'test') return noCommand(`go ${command}`.trim());
+        const values = command === 'test' ? [...BUILD_VALUES, ...TEST_VALUES] : BUILD_VALUES;
+        const read = readFlags(front.rest.slice(1), values);
+        const flags = [...front.flags, ...read.flags];
+        const goes = flags.find(({ name }) => name === 'C');
+        const base = goes ? pathFrom(context.dir, goes.value) : context.dir;
+        const refused = flags.find(({ name }) => REFUSED.includes(name));
+        if (refused) return noPart('-' + refused.name);
+        if (!base) return noOutside(goes.value);
+        return command === 'test' ? testLine(read.rest, flags, own, base, context) : runLine(read.rest, flags, base, context);
+    }
+
+    const noOutside = part => no(label('debugNotInWorkspace', 'The debugger starts programs of this workspace. “{{part}}” is none of them.', { part }));
+
+    function runLine(rest, flags, base, context) {
+        const count = rest.findIndex(word => !word.endsWith('.go'));
+        const files = rest.slice(0, count < 0 ? rest.length : count);
+        const [word = ''] = rest;
+        if (!word) return noCommand('go run');
+        if (word.includes('...')) return noPart('...');
+        const paths = files.map(file => pathFrom(base, file));
+        const program = !files.length ? packageFolder(word, base, context) : files.length === 1 ? paths[0] : paths.every(Boolean) ? paths[0].slice(0, paths[0].lastIndexOf('/')) : '';
+        if (!program) return noOutside(word);
+        return {
+            launch: { mode: 'debug', program, cwd: base, ...COMMON, ...withFlags(buildFlags(flags)), args: rest.slice(files.length || 1) },
+            look: files.length ? paths[0] : program + '/main.go'
+        };
+    }
+
+    // go test [flags] [packages] [flags] [-args …]
+    function testLine(rest, early, own, base, context) {
+        const split = rest.findIndex(word => word.startsWith('-'));
+        const packages = split < 0 ? rest : rest.slice(0, split);
+        const late = readFlags(split < 0 ? [] : rest.slice(split), [...BUILD_VALUES, ...TEST_VALUES]);
+        const flags = [...early, ...late.flags];
+        const [word = '.'] = packages;
+        const refused = flags.find(({ name }) => REFUSED.includes(name) || name === 'c');
+        if (refused) return noPart('-' + refused.name);
+        if (packages.length > 1 || word.includes('...')) {
+            const named = packages.map(one => (one.includes('...') ? '' : packageFolder(one, base, context)));
+            return no(label('debugWhichPackage', 'The debugger runs the tests of one package. Which one?'), ['packages', 'edit', 'run'], { packages: named.every(Boolean) ? named : null });
+        }
+        const program = packageFolder(word, base, context);
+        if (!program) return noOutside(word);
+        const isBuild = ({ name }) => BUILD_VALUES.includes(name) || BUILD_PLAIN.includes(name);
+        const written = ({ name, value, hasValue }) => name + (hasValue ? '=' + value : '');
+        const args = flags.filter(flag => !isBuild(flag) && (FOR_TESTS.includes(flag.name) || !TEST_VALUES.includes(flag.name))).map(flag => (FOR_TESTS.includes(flag.name) ? '-test.' : '-') + written(flag));
+        return { launch: { mode: 'test', program, cwd: program, ...COMMON, ...withFlags(buildFlags(flags.filter(isBuild))), args: ['-test.v', ...args, ...late.rest, ...own] } };
+    }
+
+    /* ---- A file ---- */
+
+    // The first of these words counts, a text further below could hold it as well.
+    const isGoProgram = text => (/^\uFEFF?package[ \t]+([\p{L}\p{N}_]+)/mu.exec(text.replace(/\/\*[^]*?\*\//g, '')) || [])[1] === 'main';
+
+    // Whether "//go:build …" keeps the file out of its package, as "ignore" does for helpers that are started one by one. For which
+    // processor is not known here, so every name of one fits.
+    function isBuiltAlone(text) {
+        const head = text.slice(0, Math.max(0, text.search(/^package\b/m)));
+        const line = /^\/\/go:build[ \t]+(.+)$/m.exec(head);
+        if (!line) return false;
+        const tokens = line[1].match(/&&|\|\||[!()]|[^\s!()&|]+/g) || [];
+        if (tokens.length > 200) return false;
+        const fits = tag => /^(?:linux|unix|gc|cgo|amd64|arm64|go1(?:\.\d+)*)$/.test(tag);
+        let at = 0;
+        const one = () => {
+            const token = tokens[at];
+            at += 1;
+            if (token === '!') return !one();
+            if (token !== '(') return token !== undefined && fits(token);
+            const inside = any();
+            at += 1;
+            return inside;
+        };
+        const all = () => {
+            let value = one();
+            while (tokens[at] === '&&') {
+                at += 1;
+                value = one() && value;
+            }
+            return value;
+        };
+        function any() {
+            let value = all();
+            while (tokens[at] === '||') {
+                at += 1;
+                value = all() || value;
+            }
+            return value;
+        }
+        return !any();
+    }
+
+    // Go builds no package without a module, and none whose folder has a name with a space or an umlaut. It builds a file there.
+    const isPackage = (inside, module) => !!module && /^[\w./~+-]*$/.test(inside);
+
+    function goFileLaunch({ path, text, mains = 0, folder = '', module = '' }) {
+        if (!isGoProgram(text)) return no(label('debugNoGoProgram', 'This Go file does not belong to a program of its own (package main).'), []);
+        const own = path.slice(0, path.lastIndexOf('/'));
+        const alone = isBuiltAlone(text) || mains > 1 || !isPackage(own.slice(folder.length), module);
+        return { launch: { mode: 'debug', program: alone ? path : own, ...COMMON, args: [] }, look: path };
+    }
+
+    function goTestLaunch({ folder, pattern = '' }) {
+        return { launch: { mode: 'test', program: folder, cwd: folder, ...COMMON, args: ['-test.v', ...(pattern ? ['-test.run', pattern] : [])] } };
+    }
+
+    return { goLaunch, goFileLaunch, goTestLaunch, isGoProgram, isBuiltAlone };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/debug-launch-python.js */
+/* What debugpy is told to start for a Python command, a Python file and a test.
+     isPythonWord(word), pythonProgram(name)    whether a word is an interpreter; the module behind a program such as uvicorn, or ''
+     pythonLaunch(words, { dir, folder, environment, settings }) -> { launch, look, notes } or { reason, ways }
+       words        the command from its program on: python, a program of Python such as flask, or a script beside an interpreter
+       environment  '.venv', 'venv' or '' of the project. settings: { coverage, workers } from pytestSettings()
+     pythonFileLaunch({ path, folder, environment }) -> { launch, look }
+     pythonTestLaunch({ id, tests, folder, environment, settings }) -> { launch } or { reason, ways }
+       tests        [{ file, names, last }]: the file below the project, the classes and the test, [1-2] behind a parametrized one
+     pytestSettings(texts) -> { coverage, workers }    from { name: text } of the files that pytest reads
+   debugpy sees one process only. So a program must not reload itself in a child, and pytest must not hand its tests out to
+   workers. Pure functions without DOM access. */
+(function (root, factory) {
+    'use strict';
+    const api = factory(root && root.CodeStudioDebugLaunchWords);
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioDebugLaunchPython = api;
+})(typeof window !== 'undefined' ? window : null, WORDS => {
+    'use strict';
+
+    const { pathFrom, readOptions, withoutOptions, baseOf } = WORDS;
+    const label = (name, text, vars) => ({ key: 'codeStudio.' + name, text, ...(vars ? { vars } : {}) });
+    const COMMON = { console: 'internalConsole', redirectOutput: true, subProcess: false };
+
+    // The programs whose module has the same name. Everything else in the folder of an interpreter is a script of Python.
+    const PROGRAMS = { uvicorn: 'uvicorn', flask: 'flask', 'django-admin': 'django', fastapi: 'fastapi', streamlit: 'streamlit', celery: 'celery', gunicorn: 'gunicorn', pytest: 'pytest', 'py.test': 'pytest' };
+    const RUNNERS = ['uv', 'poetry', 'pdm', 'pipenv', 'rye', 'hatch'];
+
+    const no = (reason, ways = ['edit', 'run']) => ({ reason, ways });
+    const noProgram = part => no(label('debugNoProgramIn', '“{{part}}” starts no program that could be debugged.', { part }));
+    const noPart = part => no(label('debugShellPart', 'This line uses “{{part}}”. The debugger needs a simple command.', { part }));
+    const reloadNote = () => label('debugReloadOff', 'Reloading by itself is off while debugging. Start again after a change.');
+
+    const isPythonWord = word => /^python(?:\d+(?:\.\d+)*)?$/.test(baseOf(word));
+    const pythonProgram = name => (Object.hasOwn(PROGRAMS, name) ? PROGRAMS[name] : '');
+
+    // A path is that of the folder the command runs in; debugpy itself stands in the folder of the project.
+    const interpreterOf = (word, dir) => (word.includes('/') ? pathFrom(dir, word) || word : word);
+    const ownPython = ({ folder, environment }) => (environment ? `${folder}/${environment}/bin/python` : 'python3');
+
+    /* ---- What the well-known programs need ---- */
+
+    function pytestArgs(args, { coverage = false, workers = false } = {}) {
+        const { words, dropped } = withoutOptions(args, [], ['-n', '--numprocesses', '--dist']);
+        const joined = words.filter(word => !/^-n\d+$/.test(word));
+        const spread = workers || dropped.length > 0 || joined.length < words.length;
+        const covers = (coverage || joined.some(word => /^--cov\b/.test(word))) && !joined.includes('--no-cov');
+        return [...joined, ...(covers ? ['--no-cov'] : []), ...(spread ? ['-n0'] : [])];
+    }
+
+    const isTrue = value => !!value && !/^(?:0|false|no)$/i.test(value);
+
+    function moduleWords(module, args, { settings, env = {} }) {
+        const same = { args, notes: [] };
+        const reload = () => [reloadNote()];
+        if (module === 'pytest') return { args: pytestArgs(args, settings), notes: [] };
+        if (module === 'gunicorn') return null;
+        if (module === 'celery') {
+            const pool = args.map((word, at) => (/^(?:-P|--pool)$/.test(word) ? args[at + 1] : (/^(?:-P|--pool=)(.+)$/.exec(word) || [])[1])).find(Boolean);
+            return args.includes('worker') && !['solo', 'threads'].includes(pool) ? null : same;
+        }
+        if (module === 'uvicorn') {
+            const { words, dropped } = withoutOptions(args, ['--reload'], ['--reload-dir', '--reload-include', '--reload-exclude', '--reload-delay', '--workers']);
+            const notes = [...(dropped.some(name => name.startsWith('--reload')) ? reload() : []), ...(dropped.includes('--workers') ? [label('debugOneWorker', 'While debugging there is one process and no further workers.')] : [])];
+            return { args: words, notes };
+        }
+        if (module === 'flask' && args.includes('run')) {
+            const { words, dropped } = withoutOptions(args, ['--reload', '--no-reload']);
+            const reloads = dropped.includes('--reload') || !dropped.includes('--no-reload') && (words.includes('--debug') || isTrue(env.FLASK_DEBUG));
+            return { args: [...words, '--no-reload'], notes: reloads ? reload() : [] };
+        }
+        if (module === 'fastapi' && ['dev', 'run'].some(word => args.includes(word))) {
+            const { words, dropped } = withoutOptions(args, ['--reload', '--no-reload'], ['--workers']);
+            const isDev = args.includes('dev');
+            return { args: isDev ? [...words, '--no-reload'] : words, notes: isDev && !dropped.includes('--no-reload') || dropped.includes('--reload') ? reload() : [] };
+        }
+        if (module === 'django' && args[0] === 'runserver') return djangoServer(args);
+        return same;
+    }
+
+    function djangoServer(args) {
+        const has = args.includes('--noreload');
+        return { args: has ? args : [...args, '--noreload'], notes: has ? [] : [reloadNote()] };
+    }
+
+    function launchModule(module, args, python, context) {
+        const read = moduleWords(module, args, context);
+        if (!read) return no(label('debugNoChildren', 'This program works in child processes, which the debugger does not see in Python.'), ['run']);
+        return { launch: { module, python, ...COMMON, args: read.args }, notes: read.notes, look: '' };
+    }
+
+    /* ---- A command ---- */
+
+    // "python -um pytest": the letters of short options can stand together, and m, c, W and X take what comes after them.
+    function readInterpreter(words) {
+        const flags = [];
+        for (let at = 0; at < words.length; at += 1) {
+            const word = words[at];
+            if (word === '-' || !word.startsWith('-')) return { flags, file: word, args: words.slice(at + 1) };
+            if (word.startsWith('--')) {
+                flags.push(word);
+                if (word === '--check-hash-based-pycs' && at + 1 < words.length) flags.push(words[at += 1]);
+                continue;
+            }
+            const found = /^-([A-Za-z]*?)([mcWX])([^]*)$/.exec(word);
+            if (!found) {
+                flags.push(word);
+                continue;
+            }
+            const [, before, letter, behind] = found;
+            const value = behind || words[at + 1] || '';
+            if (!behind) at += 1;
+            if (letter === 'm' || letter === 'c') return { flags: [...flags, ...(before ? ['-' + before] : [])], [letter === 'm' ? 'module' : 'code']: value, args: words.slice(at + 1) };
+            flags.push(...(behind ? [word] : [word, value]));
+        }
+        return { flags, args: [] };
+    }
+
+    function interpreterLaunch(words, context) {
+        const read = readInterpreter(words.slice(1));
+        const python = [interpreterOf(words[0], context.dir), ...read.flags];
+        if (read.code !== undefined) return noPart('-c');
+        if (read.module) return launchModule(read.module, read.args, python, context);
+        if (!read.file || read.file === '-') return noProgram(baseOf(words[0]));
+        return launchScript(read.file, read.args, python, context);
+    }
+
+    function launchScript(file, args, python, { dir }) {
+        const program = pathFrom(dir, file);
+        if (!program) return no(label('debugNotInWorkspace', 'The debugger starts programs of this workspace. “{{part}}” is none of them.', { part: file }));
+        const django = baseOf(file) === 'manage.py' && args[0] === 'runserver' ? djangoServer(args) : { args, notes: [] };
+        return { launch: { program, python, ...COMMON, args: django.args }, notes: django.notes, look: program };
+    }
+
+    function pythonLaunch(words, context) {
+        const [word, ...args] = words;
+        const name = baseOf(word);
+        if (RUNNERS.includes(name)) {
+            const inside = args[0] === 'run' ? args.slice(args[1] === '--' ? 2 : 1) : [];
+            if (!inside.length) return noProgram([name, args[0]].filter(Boolean).join(' '));
+            if (inside[0].startsWith('-')) return noPart(inside[0]);
+            if (!context.environment) return no(label('debugNoEnvironment', '“{{tool}}” keeps the Python of this project in a place Code Studio does not know. With a folder .venv in the project it can be debugged.', { tool: name }));
+            // uv starts a file itself, the others know programs only.
+            if (inside[0].endsWith('.py')) return launchScript(inside[0], inside.slice(1), [ownPython(context)], context);
+            return pythonLaunch(isPythonWord(inside[0]) || inside[0].includes('/') ? [isPythonWord(inside[0]) ? ownPython(context) : inside[0], ...inside.slice(1)] : [`${context.folder}/${context.environment}/bin/${inside[0]}`, ...inside.slice(1)], context);
+        }
+        if (isPythonWord(word)) return interpreterLaunch(words, context);
+        const path = word.includes('/') ? pathFrom(context.dir, word) : '';
+        const python = [path ? path.slice(0, path.lastIndexOf('/')) + '/python' : ownPython(context)];
+        const module = pythonProgram(name);
+        if (module) return launchModule(module, args, python, context);
+        const script = path || (context.environment ? `${context.folder}/${context.environment}/bin/${name}` : '');
+        return script ? { launch: { program: script, python, ...COMMON, args }, notes: [], look: '' } : noProgram(name);
+    }
+
+    /* ---- A file and a test ---- */
+
+    function pythonFileLaunch({ path, ...context }) { return { launch: { program: path, python: [ownPython(context)], ...COMMON, args: [] }, look: path }; }
+
+    function pythonTestLaunch({ id, tests, settings, ...context }) {
+        const python = [ownPython(context)];
+        if (id === 'pytest') {
+            const ids = tests.map(({ file, names }) => [/^[-@]/.test(file) ? './' + file : file, ...names].join('::'));
+            return { launch: { module: 'pytest', python, ...COMMON, args: pytestArgs([...new Set(ids)], settings) } };
+        }
+        // unittest wants tests.test_main.ReadTest.test_a, so no part of it may have a dot.
+        const names = tests.map(({ file, names: own }) => ({ file, parts: [...file.replace(/\.py$/, '').split('/'), ...own] }));
+        const odd = names.find(({ parts }) => parts.some(part => part.includes('.')));
+        if (odd) return no(label('debugTestName', 'unittest cannot start a single test from “{{file}}”, because its path has a dot.', { file: odd.file }), ['run']);
+        return { launch: { module: 'unittest', python, ...COMMON, args: [...new Set(names.map(({ parts }) => parts.join('.')))] } };
+    }
+
+    // addopts of pytest.ini, pyproject.toml, tox.ini and setup.cfg. Whatever stands there is given to every start.
+    function pytestSettings(texts) {
+        const all = Object.values(texts || {}).filter(text => typeof text === 'string').map(text => {
+            const found = /^[ \t]*addopts[ \t]*=[ \t]*([^]*?)(?=^(?:[A-Za-z_][\w.-]*[ \t]*=|\[)|(?![^]))/m.exec(text.replace(/\r/g, ''));
+            return found ? found[1].replace(/^[ \t]*#.*$/gm, '') : '';
+        }).join('\n');
+        return { coverage: /(?:^|[\s"',[])--cov\b/.test(all), workers: /(?:^|[\s"',[])(?:-n[\s"',=]*(?:\d+|auto|logical)|--numprocesses|--dist)\b/.test(all) };
+    }
+
+    return { isPythonWord, pythonProgram, pythonLaunch, pythonFileLaunch, pythonTestLaunch, pytestSettings, RUNNERS };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/debug-launch-node.js */
+/* What js-debug is told to start for a Node command, a file and a test.
+     nodeLaunch(words, { dir, folder }) -> { launch, look } or { reason, ways }    a command of node, tsx, npm, npx, …
+     nodeShellLaunch(line, { folder }) -> { launch }    any other line of a Node project: a shell starts it, and js-debug follows
+                                          into every Node process below it
+     nodeFileLaunch({ path, folder }) -> { launch, look }
+     nodeTestLaunch({ id, parts, env, folder }) -> { launch }    parts of testParts() in test-runners.js. env: what the script
+                                          "test" sets, null when a shell is needed for it. places: [{ raw, text }], what it
+                                          names itself, for all tests
+     isNodeWord(word)                     whether nodeLaunch() knows this program
+     showsPages(text)                     a command or a script that brings a web page into the browser
+   __workspaceFolder is what js-debug finds its patterns by. Pure functions without DOM access. */
+(function (root, factory) {
+    'use strict';
+    const api = factory(root && root.CodeStudioDebugLaunchWords, root && root.CodeStudioRuns);
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioDebugLaunchNode = api;
+})(typeof window !== 'undefined' ? window : null, (WORDS, RUNS) => {
+    'use strict';
+
+    const { ROOT, pathFrom, fromFolder, readOptions, baseOf } = WORDS;
+    const { shellQuote } = RUNS;
+    const label = (name, text, vars) => ({ key: 'codeStudio.' + name, text, ...(vars ? { vars } : {}) });
+    // Without resolveSourceMapLocations npm prints a warning for each of its own files whose map is not there.
+    const common = folder => ({
+        console: 'internalConsole', outputCapture: 'std', sourceMaps: true, skipFiles: ['<node_internals>/**', '**/node_modules/**'],
+        resolveSourceMapLocations: [ROOT + '/**', '!**/node_modules/**'], __workspaceFolder: folder
+    });
+
+    const VALUES = ['-r', '--require', '--import', '--loader', '--experimental-loader', '-C', '--conditions', '--env-file', '--env-file-if-exists', '--title', '--tsconfig', '--input-type', '--stack-trace-limit', '--watch-path',
+        '--test-name-pattern', '--test-skip-pattern', '--test-reporter', '--test-reporter-destination', '--test-concurrency', '--test-timeout', '--test-shard'];
+    const PROGRAM = ['node', 'nodejs', 'tsx'];
+    const RUN_FILES = ['nodemon', 'ts-node', 'ts-node-esm', 'ts-node-dev', 'ts-node-transpile-only', 'vite-node'];
+    const STARTERS = ['npm', 'npx', 'pnpm', 'pnpx', 'yarn', 'yarnpkg', 'corepack', ...RUN_FILES, 'vitest', 'jest', 'mocha', 'ava'];
+    // Words of npm that start nothing of the project.
+    const NO_PROGRAM = ['install', 'i', 'ci', 'add', 'remove', 'rm', 'uninstall', 'update', 'up', 'upgrade', 'init', 'config', 'cache', 'link', 'list', 'ls', 'outdated', 'audit', 'publish', 'pack', 'login', 'why', 'store', 'prune', 'dedupe'];
+
+    const isNodeWord = word => PROGRAM.includes(baseOf(word)) || STARTERS.includes(baseOf(word));
+    const showsPages = text => /(?:^|[\s"'/])(?:vite|next|nuxt|nuxi|astro|webpack|webpack-dev-server|rspack|rsbuild|parcel|ng|react-scripts|vue-cli-service|svelte-kit|gatsby|storybook|remix)(?=$|[\s"'])/.test(text);
+
+    const isInspect = ({ name }) => /^--(?:inspect|debug)(?:-|$)/.test(name);
+    const noProgram = part => ({ reason: label('debugNoProgramIn', '“{{part}}” starts no program that could be debugged.', { part }), ways: ['edit', 'run'] });
+
+    // A path to a program is one of the folder the command runs in, a name is looked up by js-debug itself.
+    const executable = (word, dir) => (word.includes('/') ? pathFrom(dir, word) || word : word);
+    // Without one js-debug takes node.
+    const runtimeOf = (word, dir) => (word === 'node' ? {} : { runtimeExecutable: executable(word, dir) });
+
+    function runtimeLaunch([word, ...args], { dir, folder }, look = '') { return { launch: { runtimeExecutable: executable(word, dir), runtimeArgs: args, args: [], ...common(folder) }, look }; }
+
+    // The file that "npx tsx src/a.ts", "nodemon a.js" and "node --watch a.js" start in the end.
+    function fileIn(words, { dir }) {
+        const { rest } = readOptions(words, VALUES);
+        const [first = ''] = rest;
+        if (['watch', 'exec', ...PROGRAM, ...RUN_FILES].includes(baseOf(first))) return fileIn(rest.slice(1), { dir });
+        return /\.[cm]?[jt]sx?$/.test(first) ? pathFrom(dir, first) : '';
+    }
+
+    function nodeLaunch(words, context) {
+        const [word, ...args] = words;
+        const name = baseOf(word);
+        if (!PROGRAM.includes(name)) {
+            const first = args.find(one => !one.startsWith('-')) || '';
+            const isManager = ['npm', 'pnpm', 'yarn', 'yarnpkg'].includes(name);
+            if (isManager && (NO_PROGRAM.includes(first) || !first)) return noProgram([name, first].filter(Boolean).join(' '));
+            const starts = ['npx', 'pnpx', ...RUN_FILES].includes(name) || isManager && ['exec', 'dlx'].includes(first);
+            return runtimeLaunch(words, context, starts ? fileIn(args, context) : '');
+        }
+        const { options, rest } = readOptions(args, VALUES);
+        const has = (...names) => options.some(option => names.includes(option.name));
+        const kept = options.filter(option => !isInspect(option)).flatMap(option => option.words);
+        const [file] = rest;
+        // Several files of tests, a piece of code and "tsx watch" are no single file: js-debug follows from the first process on.
+        const isOther = has('--test', '--watch', '--watch-path', '-e', '--eval', '-p', '--print', '-pe', '--run') || name === 'tsx' && ['watch', 'repl'].includes(file);
+        if (isOther) return runtimeLaunch([word, ...kept, ...rest], context, has('--watch') && !has('--test') || file === 'watch' ? fileIn(rest, context) : '');
+        if (!file || file === '-') return noProgram(name);
+        const program = pathFrom(context.dir, file);
+        if (!program) return { reason: label('debugNotInWorkspace', 'The debugger starts programs of this workspace. “{{part}}” is none of them.', { part: file }), ways: ['edit', 'run'] };
+        const given = rest.slice(1);
+        // js-debug takes empty words out of args. A shell hands them on.
+        if (given.includes('')) return { ...nodeShellLaunch([word, ...kept, fromFolder(context.dir, program), ...given].map(one => own(one).raw).join(' '), context), look: program };
+        return { launch: { program, args: given, ...(kept.length ? { runtimeArgs: kept } : {}), ...runtimeOf(word, context.dir), ...common(context.folder) }, look: program };
+    }
+
+    function nodeShellLaunch(line, { folder }) { return { launch: { runtimeExecutable: '/bin/sh', runtimeArgs: ['-c', line], args: [], ...common(folder) }, look: '' }; }
+
+    // The same programs as for a normal start: node for JavaScript, tsx for everything Node does not read by itself.
+    const needsTsx = path => /\.(?:jsx|[cm]?tsx?)$/i.test(path);
+
+    function nodeFileLaunch({ path, folder }) { return { launch: { program: path, args: [], ...(needsTsx(path) ? { runtimeExecutable: 'tsx' } : {}), ...common(folder) }, look: path }; }
+
+    /* ---- Tests ---- */
+
+    // What would end a test while somebody reads a value, or stands against LIMITS.
+    const NOT_KEPT = {
+        node: ['--test-timeout'],
+        vitest: ['--testTimeout', '--hookTimeout', '--fileParallelism', '--no-file-parallelism', '--maxWorkers', '--minWorkers'],
+        jest: ['--testTimeout', '--runInBand', '-i', '--maxWorkers', '-w']
+    };
+    const LIMITS = { node: [], vitest: ['run', '--no-file-parallelism', '--testTimeout=0', '--hookTimeout=0'], jest: ['--runInBand', '--testTimeout=3600000'] };
+    const own = text => ({ text, raw: /^[\w./:=@%+,-]+$/.test(text) ? text : shellQuote(text) });
+
+    function nodeTestLaunch({ id, parts, env, folder }) {
+        const { before, prefix, start, early, options, files, places = [], pattern } = parts;
+        const kept = list => list.filter(({ name }) => !NOT_KEPT[id].includes(name)).flatMap(({ words }) => words);
+        const list = files.length ? files.map(file => own(/^[-@]/.test(file) ? './' + file : file)) : places;
+        const [program, ...inFront] = start;
+        // Without a terminal Node writes a report for other programs. Here somebody reads it.
+        const reports = [...early, ...options].some(({ name }) => name === '--test-reporter') ? [] : [own('--test-reporter=spec')];
+        const words = id === 'node' ? [...kept(early), own('--test'), ...reports, ...kept(options), ...(pattern ? [own('--test-name-pattern=' + pattern)] : [])]
+            : [...inFront, ...LIMITS[id].map(own), ...kept(options), ...(pattern ? [own('-t'), own(pattern)] : []), ...(id === 'jest' && files.length ? [own('--runTestsByPath')] : [])];
+        const texts = some => some.map(({ text }) => text);
+        // What has to run before the tests, or in front of them, only a shell can start.
+        if (before.length || !env) return nodeShellLaunch([...before, [prefix, program.raw, ...[...words, ...list].map(({ raw }) => raw)].filter(Boolean).join(' ')].join(' && '), { folder });
+        const more = { ...common(folder), ...(Object.keys(env).length ? { env } : {}) };
+        if (id !== 'node' || !files.length) return { launch: { runtimeExecutable: executable(program.text, folder), runtimeArgs: texts([...words, ...list]), args: [], ...more } };
+        return { launch: { program: `${folder}/${files[0]}`, args: files.slice(1), runtimeArgs: texts(words), ...runtimeOf(program.text, folder), ...more } };
+    }
+
+    return { nodeLaunch, nodeShellLaunch, nodeFileLaunch, nodeTestLaunch, isNodeWord, showsPages };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/debug-launch.js */
+/* What the debugger is told to start: for a start entry, a line or a file. Or why it cannot be debugged, and what helps.
+     launchOfLine(line, context) -> { adapter, cwd, launch, notes, look } or { reason, ways, packages }
+       context   { label, dir, folder, project, env, settings, libraries }. dir is the folder of the entry, folder that of its project,
+                 both from /workspace on. project as project-model.js describes it, or null. settings from pytestSettings().
+                 libraries: steps go into libraries too
+       cwd       the folder of the debugger itself. notes: labels to be said when it starts. look: the file whose text can tell
+                 what the program expects, '' when nobody knows it
+       reason    a label { key, text, vars }. ways: 'edit' the entry, 'run' it normally, 'packages' to choose one of them, all of
+                 the project when packages is null
+     adapterOfFile(path, language) -> { adapter, isTest } or { reason, ways }    without its text, so it can be asked after every key
+     launchOfFile({ path, language, text, mains }, context) -> as launchOfLine()
+     finished(adapter, found, context) -> found with everything that all launches have in common
+     startsAtBeginning({ adapter, launch, look }) -> { launch, stopAt }    the same start, but it stops at the beginning. null when
+                                          nobody knows where that is: js-debug has to be told the file
+     programReloads(text) -> bool         whether a Python program seems to restart itself in a child, where no breakpoint counts
+   Only a line that the shell would not change is taken apart, see debug-shell-line.js. In a Node project any other line may stay
+   with the shell, because js-debug follows from there into every Node process. Nothing here is ever guessed: what no debugger can
+   take is a reason. Pure functions without DOM access. */
+(function (root, factory) {
+    'use strict';
+    const api = factory(root && root.CodeStudioDebugLaunchWords, root && root.CodeStudioDebugShellLine, root && root.CodeStudioCommandNeeds, root && root.CodeStudioDebugLaunchGo, root && root.CodeStudioDebugLaunchPython,
+        root && root.CodeStudioDebugLaunchNode, root && root.CodeStudioRuns);
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioDebugLaunch = api;
+})(typeof window !== 'undefined' ? window : null, (WORDS, LINE, NEEDS, GO, PYTHON, NODE, RUNS) => {
+    'use strict';
+
+    const { shellQuote } = RUNS;
+    const { baseOf, fromFolder } = WORDS;
+    const SCRIPTS_DEEP = 5;    // a script that starts a script …
+    const label = (name, text, vars) => ({ key: 'codeStudio.' + name, text, ...(vars ? { vars } : {}) });
+    const no = (reason, ways = ['run'], more = {}) => ({ reason, ways, ...more });
+
+    // Programs that Code Studio can start and no debugger here understands.
+    const LANGUAGES = {
+        Rust: ['cargo', 'rustc'], C: ['gcc', 'cc', 'clang', 'tcc'], 'C++': ['g++', 'c++', 'clang++'], Java: ['java', 'javac', 'mvn', 'mvnw', 'gradle', 'gradlew'], '.NET': ['dotnet'], Ruby: ['ruby', 'bundle', 'rails', 'rake'],
+        PHP: ['php', 'composer'], Deno: ['deno'], Swift: ['swift'], Zig: ['zig'], Dart: ['dart', 'flutter'], Elixir: ['elixir', 'mix'], Lua: ['lua'], Perl: ['perl'], R: ['Rscript']
+    };
+    const FILE_LANGUAGES = { rust: 'Rust', c: 'C', cpp: 'C++', java: 'Java', csharp: 'C#', ruby: 'Ruby', php: 'PHP', swift: 'Swift', kotlin: 'Kotlin', dart: 'Dart', lua: 'Lua', perl: 'Perl' };
+    const CONTAINERS = ['docker', 'docker-compose', 'podman', 'podman-compose', 'nerdctl', 'kubectl'];
+    const MAKE = ['make', 'gmake', 'nmake'];
+
+    const noLanguage = language => no(label('debugNoLanguage', 'There is no debugger for {{language}} here.', { language }));
+    const noMake = () => no(label('debugNoMake', 'Make targets cannot be debugged, because Code Studio does not know which program they start.'));
+    const noWasBas = () => no(label('debugNoWasBas', 'WasBas programs cannot be debugged in Code Studio.'));
+
+    // The reason that lies in the program itself, whatever stands around it. null when there is none.
+    function reasonOfProgram(name) {
+        if (MAKE.includes(name)) return noMake();
+        if (CONTAINERS.includes(name)) return no(label('debugNoContainer', 'The debugger does not reach programs in other containers.'));
+        if (name === 'bun' || name === 'bunx') return no(label('debugNoBun', 'Bun cannot be debugged here.'));
+        if (/^wasbas(?:-dev)?$/.test(name)) return noWasBas();
+        const language = Object.keys(LANGUAGES).find(one => LANGUAGES[one].includes(name));
+        return language ? noLanguage(language) : null;
+    }
+
+    const isGo = word => baseOf(word) === 'go';
+    const isPython = word => PYTHON.isPythonWord(word) || !!PYTHON.pythonProgram(baseOf(word)) || PYTHON.RUNNERS.includes(baseOf(word)) || /^(?:\.\/)?\.?venv\/bin\//.test(word);
+
+    /* ---- What all have in common ---- */
+
+    function finished(adapter, found, { label: name = '', dir, folder, env = {}, libraries = false }) {
+        if (found.reason) return found;
+        const launch = { request: 'launch', name, cwd: dir, args: [], ...found.launch };
+        const all = { ...env, ...found.launch.env };
+        if (Object.keys(all).length) launch.env = all;
+        if (libraries && adapter === 'python') launch.justMyCode = false;
+        if (libraries && adapter === 'node') {
+            launch.skipFiles = launch.skipFiles.filter(pattern => !pattern.includes('node_modules'));
+            delete launch.resolveSourceMapLocations;
+        }
+        return { adapter, cwd: folder, launch, notes: found.notes || [], look: found.look || '' };
+    }
+
+    /* ---- A line ---- */
+
+    // "exec go run ." and "env NAME=x go run ." start the same program without them.
+    function unwrapped(words, env) {
+        const [first, second = ''] = words;
+        if (first === 'exec' && !second.startsWith('-')) return unwrapped(words.slice(1), env);
+        if (first !== 'env' && first !== 'cross-env' || second.startsWith('-')) return { words, env };
+        const at = words.findIndex((word, index) => index > 0 && !/^[A-Za-z_]\w*=/.test(word));
+        if (at < 0) return { words, env };
+        const pairs = words.slice(1, at).map(word => [word.slice(0, word.indexOf('=')), word.slice(word.indexOf('=') + 1)]);
+        return unwrapped(words.slice(at), { ...env, ...Object.fromEntries(pairs) });
+    }
+
+    // Behind "npm run dev" can stand a program of any language. line: the script with the words that npm puts behind it.
+    function scriptOf(words, project) {
+        const [manager] = words;
+        if (!['npm', 'pnpm', 'yarn'].includes(manager) || !project) return null;
+        const at = words.findIndex((word, index) => index > 0 && !word.startsWith('-') && word !== 'run' && word !== 'run-script');
+        const script = (project.scripts || []).find(({ name }) => name === words[at]);
+        if (!script) return null;
+        const cut = words.indexOf('--', at);
+        const own = cut >= 0 ? words.slice(cut + 1) : manager === 'npm' ? words.slice(at + 1).filter(word => !word.startsWith('-')) : words.slice(at + 1);
+        return { ...script, line: [script.command, ...own.map(shellQuote)].join(' ') };
+    }
+
+    function shellReason({ no: why, part }) {
+        if (why === 'lines') return label('debugShellLines', 'This entry has several lines. The debugger needs one simple command.');
+        if (why === 'open') return label('debugShellOpen', 'A quotation mark in this line is not closed.');
+        if (why === 'empty') return label('debugShellEmpty', 'This line starts no program.');
+        return label('debugShellPart', 'This line uses “{{part}}”. The debugger needs a simple command.', { part });
+    }
+
+    const isNodeProject = project => !!project && project.kinds.includes('node');
+
+    // The last program that anybody knows says what the line is about: "npm run build && go run ." is a Go program.
+    function longLine(line, read, context) {
+        const names = NEEDS.programsOf(line);
+        const last = [...names].reverse().find(word => NODE.isNodeWord(word) || isGo(word) || isPython(word) || reasonOfProgram(baseOf(word)));
+        const why = last && !NODE.isNodeWord(last) ? reasonOfProgram(baseOf(last)) : null;
+        if (why) return why;
+        if (read.no !== 'open' && (last ? NODE.isNodeWord(last) : isNodeProject(context.project))) return withPages(finished('node', NODE.nodeShellLaunch(line, context), context), line, context);
+        return no(shellReason(read), ['edit', 'run']);
+    }
+
+    function withPages(found, line, { project }) {
+        const script = scriptOf(line.trim().split(/\s+/), project);
+        if (!found.launch || !NODE.showsPages(line + (script ? ' ' + script.command : ''))) return found;
+        return { ...found, notes: [...found.notes, label('debugNotBrowser', 'It stops in the Node part, not in the browser.')] };
+    }
+
+    // What npm runs in front of a script, it does not run for the debugger.
+    function withoutPre(found, { name }, { project }) {
+        const pre = (project.scripts || []).find(script => script.name === 'pre' + name);
+        if (!found.launch || !pre) return found;
+        return { ...found, notes: [...found.notes, label('debugNoPre', 'The script “{{name}}” does not run first when debugging.', { name: pre.name })] };
+    }
+
+    function launchOfLine(line, context, depth = 0) {
+        const read = LINE.readShellLine(line);
+        if (read.no === 'empty') return no(shellReason(read), ['edit']);
+        if (read.no) return longLine(line, read, context);
+        const { words, env } = unwrapped(read.words, { ...context.env, ...read.env });
+        if (!words.length) return no(shellReason({ no: 'empty' }), ['edit']);
+        const all = { ...context, env };
+        const [word] = words;
+        const name = baseOf(word);
+        const why = reasonOfProgram(name);
+        if (why) return why;
+        const { project } = context;
+        if (isGo(word)) return finished('go', GO.goLaunch(words, { ...all, module: project ? project.module : '' }), all);
+        const environment = project ? project.environment : '';
+        if (isPython(word) || project && project.python && project.python.scripts.some(script => script.name === word)) return finished('python', PYTHON.pythonLaunch(words, { ...all, environment }), all);
+        if (NODE.isNodeWord(word)) {
+            const script = depth < SCRIPTS_DEEP ? scriptOf(words, project) : null;
+            const inside = script && launchOfLine(script.line, { ...all, dir: context.folder }, depth + 1);
+            const other = script && NEEDS.programsOf(script.command).pop();
+            // js-debug would find no Node program behind it.
+            if (inside && (inside.launch && inside.adapter !== 'node' || inside.reason && other && !NODE.isNodeWord(other))) return withoutPre(inside, script, context);
+            const found = finished('node', NODE.nodeLaunch(words, all), all);
+            return withPages(inside && inside.look ? { ...found, look: inside.look } : found, line, context);
+        }
+        // Some program of the project or the computer. Whether Node is behind it only js-debug finds out.
+        if (isNodeProject(project)) return withPages(finished('node', NODE.nodeShellLaunch(line, context), context), line, context);
+        return no(label('debugUnknownProgram', 'The debugger does not know “{{part}}”. It starts programs of Go, Python and Node.', { part: name }), ['edit', 'run']);
+    }
+
+    /* ---- A file ---- */
 
     const ADAPTERS = { go: 'go', python: 'python', javascript: 'node', typescript: 'node' };
-    const noProgram = () => ({ reason: label('debugNoGoProgram', 'This Go file does not belong to a program of its own (package main).') });
 
     function adapterOfFile(path, language) {
-        if (!Object.hasOwn(ADAPTERS, language)) return { reason: label('debugNoDebugger', 'There is no debugger for this file') };
-        return path.endsWith('_test.go') ? noProgram() : { adapter: ADAPTERS[language] };
+        if (Object.hasOwn(ADAPTERS, language)) return { adapter: ADAPTERS[language], isTest: path.endsWith('_test.go') };
+        if (language === 'wasbas') return noWasBas();
+        if (Object.hasOwn(FILE_LANGUAGES, language)) return noLanguage(FILE_LANGUAGES[language]);
+        return no(label('debugNoDebugger', 'There is no debugger for this file'), []);
     }
 
-    function launchOfFile({ path, language, text, folder }) {
-        const { adapter, reason } = adapterOfFile(path, language);
-        if (reason) return { reason };
-        const common = { request: 'launch', name: path.split('/').pop(), cwd: folder, args: [] };
-        const start = launch => ({ adapter, cwd: folder, launch: { ...common, ...launch } });
-        if (adapter === 'python') return start({ program: path, console: 'internalConsole', redirectOutput: true, subProcess: false });
-        if (adapter === 'node') return start({ ...NODE, program: path, __workspaceFolder: folder, ...(language === 'typescript' ? { runtimeExecutable: 'tsx' } : {}) });
-        if (!/^package main\b/m.test(text)) return noProgram();
-        return start({ mode: 'debug', program: path.slice(0, path.lastIndexOf('/')), outputMode: 'remote', hideSystemGoroutines: true });
+    function launchOfFile({ path, language, text, mains }, context) {
+        const { adapter, reason, ways } = adapterOfFile(path, language);
+        if (reason) return { reason, ways };
+        const { environment = '', module = '' } = context.project || {};
+        const found = adapter === 'go' ? GO.goFileLaunch({ path, text, mains, folder: context.folder, module }) : adapter === 'python' ? PYTHON.pythonFileLaunch({ path, folder: context.folder, environment }) : NODE.nodeFileLaunch({ path, folder: context.folder });
+        return finished(adapter, found, { ...context, dir: context.folder });
     }
 
-    return { adapterOfFile, launchOfFile };
+    /* ---- Before it starts ---- */
+
+    function startsAtBeginning({ adapter, launch, look = '' }) {
+        if (adapter === 'go') return { launch, stopAt: { name: 'main.main' } };
+        if (adapter !== 'node' || launch.program) return { launch: { ...launch, stopOnEntry: true }, stopAt: null };
+        return look ? { launch: { ...launch, stopOnEntry: fromFolder(launch.cwd, look) }, stopAt: null } : null;
+    }
+
+    // Remarks are left out, as far as a line alone can tell.
+    function programReloads(text) {
+        const code = String(text || '').slice(0, 400000).replace(/(?:^|[ \t])#.*$/gm, '');
+        return /\.run\([^)]{0,400}\b(?:debug|reload|use_reloader)\s*=\s*True\b/.test(code) && !/\buse_reloader\s*=\s*False\b/.test(code);
+    }
+
+    return { launchOfLine, adapterOfFile, launchOfFile, finished, startsAtBeginning, programReloads };
 });
 
 ;
 /* ui/js/desktop/apps/code-studio/debug-launch-tests.js */
-/* What the debugger is told to start for a test. Package D1. Pure functions without DOM access. */
+/* What the debugger is told to start for tests. The parts come from testParts() of test-runners.js, so the debugger starts the
+   very tests that a normal run of them would.
+     launchOfTests(found, context) -> { adapter, cwd, launch, notes, look } or { reason, ways, packages }
+       found     what testParts() says, not null. context as for launchOfLine() in debug-launch.js, dir is the folder of the project
+     testsStopAt(runnerId, test, folder) -> stopAt for startDebugProgram(): the beginning of this test
+   Pure functions without DOM access. */
 (function (root, factory) {
     'use strict';
-    const api = factory();
+    const api = factory(root && root.CodeStudioDebugLaunch, root && root.CodeStudioDebugShellLine, root && root.CodeStudioDebugLaunchGo, root && root.CodeStudioDebugLaunchPython, root && root.CodeStudioDebugLaunchNode);
     if (typeof module === 'object' && module && module.exports) module.exports = api;
     if (root) root.CodeStudioDebugLaunchTests = api;
-})(typeof window !== 'undefined' ? window : null, () => {
+})(typeof window !== 'undefined' ? window : null, (LAUNCH, LINE, GO, PYTHON, NODE) => {
     'use strict';
 
-    return {};
+    const label = (name, text, vars) => ({ key: 'codeStudio.' + name, text, ...(vars ? { vars } : {}) });
+    const no = (reason, ways = ['run'], more = {}) => ({ reason, ways, ...more });
+
+    // What the script "test" writes in front of its tool: variables, and c8 or nyc, which count lines and are no use here. null for
+    // everything else, a shell has to do that.
+    function prefixEnv(prefix) {
+        if (!prefix) return {};
+        const read = LINE.readShellLine(prefix + ' x');
+        if (read.no) return null;
+        const words = read.words.slice(0, -1);
+        const env = { ...read.env };
+        const [first] = words;
+        if (first === 'cross-env' || first === 'env') {
+            words.shift();
+            for (let pair; words.length && (pair = /^([A-Za-z_]\w*)=([^]*)$/.exec(words[0])); words.shift()) env[pair[1]] = pair[2];
+        }
+        while (['c8', 'nyc'].includes(words[0])) words.shift();
+        return words.length ? null : env;
+    }
+
+    // A word without the shell, null when that would make something else of it: "test/*.js" are many.
+    function plainWord(raw) {
+        const read = LINE.readShellLine('x ' + raw);
+        return !read.no && read.words.length === 2 ? read.words[1] : null;
+    }
+
+    function nodeTests(id, part, { folder }) {
+        const words = [...part.start, ...[...part.early, ...part.options].flatMap(option => option.words)];
+        const places = (part.places || []).map(raw => ({ raw, text: plainWord(raw) }));
+        const isPlain = words.every(({ raw, text }) => plainWord(raw) === text) && (part.files.length > 0 || places.every(({ text }) => text !== null));
+        return NODE.nodeTestLaunch({ id, parts: { ...part, places }, env: isPlain ? prefixEnv(part.prefix) : null, folder });
+    }
+
+    const inFolder = (folder, place) => (place ? `${folder}/${place}` : folder);
+
+    function launchOfTests({ runner, line, parts }, context) {
+        // A tool without single tests is started by its command, as in the view of the tests.
+        if (line) return LAUNCH.launchOfLine(line, context);
+        const { folder, environment, settings } = context;
+        if (runner === 'rust') return LAUNCH.launchOfLine('cargo test', context);
+        if (runner === 'go') {
+            if (parts.length !== 1) return no(label('debugWhichPackage', 'The debugger runs the tests of one package. Which one?'), ['packages'], { packages: parts.length ? parts.map(({ place }) => inFolder(folder, place)) : null });
+            return LAUNCH.finished('go', GO.goTestLaunch({ folder: inFolder(folder, parts[0].place), pattern: parts[0].pattern }), context);
+        }
+        if (parts.length > 1) return no(label('debugOneTestFile', 'The debugger runs the tests of one file at a time.'), []);
+        if (runner === 'pytest' || runner === 'unittest') {
+            const { tests } = parts[0] || { tests: [] };
+            return LAUNCH.finished('python', PYTHON.pythonTestLaunch({ id: runner, tests, folder, environment, settings }), context);
+        }
+        return LAUNCH.finished('node', nodeTests(runner, parts[0], context), context);
+    }
+
+    // A line of Python with "def" counts when the file is loaded, the name when the test begins. In JavaScript the first line
+    // only announces the test.
+    function testsStopAt(id, { name, path = [], file, line, group = false }, folder) {
+        // The case of a test, [1-2], runs the function around it.
+        const called = name.startsWith('[') && path.length ? path[path.length - 1] : name;
+        if ((id === 'pytest' || id === 'unittest') && !group && /^[\p{L}_][\p{L}\p{N}_]*$/u.test(called)) return { name: called };
+        return { path: `${folder}/${file}`, line: ['node', 'vitest', 'jest'].includes(id) ? line + 1 : line };
+    }
+
+    return { launchOfTests, testsStopAt };
 });
 
 ;
@@ -89174,7 +90314,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     // The bug stands at the end of the run group. deckRunText() in run-deck.js counts it there.
     function mountDeckDebug(group) {
-        const button = studioButton('cs-run-debug', () => runCommand('debug-start'));
+        const button = studioButton('cs-run-debug', () => pressDebugButton(button));
         button.dataset.action = 'debug';
         button.innerHTML = csIcon('debug', 14);
         group.append(button);
@@ -89184,8 +90324,17 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const button = group.querySelector('[data-action="debug"]');
         button.disabled = !ready || !commandAvailable('debug-start');
         button.classList.toggle('is-active', debugHasKeys());
-        setAttribute(button, 'title', titleWithReason([commandTitle('debug-start'), button.disabled && ready ? knownReason('debug-start') : ''].filter(Boolean).join('\n'), 'debug-start'));
+        // What is chosen may be nothing for a debugger: then a click says why, and what is possible.
+        const { label = '', adapter, reason, instead = null } = debugIsOn() ? { adapter: 'on' } : debugTarget();
+        const why = button.disabled ? ready && knownReason('debug-start') : instead ? debugMenuReason(instead) : adapter ? '' : reason;
+        setAttribute(button, 'aria-haspopup', !button.disabled && (instead || !adapter) ? 'menu' : null);
+        setAttribute(button, 'title', titleWithReason([commandTitle('debug-start'), why].filter(Boolean).join('\n'), 'debug-start'));
         setAttribute(button, 'aria-label', commandLabel('debug-start'));
+        // The card of the Debug view names the same thing, and nobody else tells it about another choice.
+        const meant = [label, adapter, why].join('\n');
+        if (state.debugMeant === meant) return;
+        state.debugMeant = meant;
+        if (debugViewIsShown() && !debugIsOn()) redrawDebugView();
     }
 
     registerStatusItem({
@@ -89236,67 +90385,401 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     }));
 
 ;
-/* ui/js/desktop/apps/code-studio/debug-start.js */
-    // What is debugged, and the only caller of startDebugProgram(). Package D1. So far only the file in front.
-    //   debugTarget() -> { label, detail, adapter, reason }    what the bug and Ctrl+Shift+F5 take. adapter is null and reason
-    //                                                          says why when there is nothing
-    //   canDebug(entry) -> { ok, reason }                      an entry of runEntries()
-    //   debugEntry(entry, { stopAt, stopAtStart })             all four resolve with the program, or with null when nothing was
-    //   debugTest(scope, { stopAt })                           started; the reason has been said then
-    //   debugCurrentFile({ stopAt })
-    //   debugAgain()                                           what was debugged last
-    //   prepareDebug(label, async () => plan) -> plan          around everything that has to be waited for before a start. null
-    //                                                          when it was called off or another start is on its way
-    //   debugIsPreparing() -> bool                             callOffDebug() ends it
-    // stopAt as for startDebugProgram().
+/* ui/js/desktop/apps/code-studio/debug-facts.js */
+    // What has to be read before something is debugged, because only the disk knows it. All of them are asked with requestsOf().
+    // An answer that does not come changes a detail of the start and never prevents it, unless the window has turned to another
+    // workspace.
+    //   debugFileText(instance, ask, path) -> text or null     what is on the disk: the text of the tab, which is saved by then
+    //   debugGoMains(ask, folder) -> number                    the files in this folder, and not below it, that are a program of
+    //                                                          their own together with the others there
+    //   debugPytestSettings(ask, project)                      what the project gives to every start of pytest
+    //   debugTestPackages(dir) -> [folder]                     the folders with Go tests in the module in dir, from the workspace on
 
-    const DEBUG_LAUNCH = window.CodeStudioDebugLaunch;
-    const PROJECTS_NOTE_MS = 10000; // It goes with the wait. This is only for one that never ends.
+    const DEBUG_GO_LINES = '^func[[:space:]]+main[(]|^//go:build|^package[[:space:]]';
+    const DEBUG_GO_LINES_MAX = 400;
+    const DEBUG_PYTEST_FILES = ['pytest.ini', '.pytest.ini', 'pyproject.toml', 'tox.ini', 'setup.cfg'];
+    const DEBUG_GO = window.CodeStudioDebugLaunchGo;
+    const DEBUG_PYTHON = window.CodeStudioDebugLaunchPython;
 
-    function debugPlanOf(tab) {
-        const project = projectOfPath(tab.path);
-        return DEBUG_LAUNCH.launchOfFile({ path: tab.path, language: languageForPath(tab.path), text: String(tab.text), folder: projectPath(project ? project.dir : '') });
+    async function debugFact(ask, read, otherwise) {
+        try {
+            return await read();
+        } catch (err) {
+            if (!ask.here()) throw err;
+            return otherwise;
+        }
     }
 
-    // The title bar asks after every key.
+    async function debugFileText(instance, ask, path) {
+        const tab = instance.openTabs.find(other => other.path === path && !isVirtualTab(other));
+        const doc = tab && !tab.modified ? runWithInstance(instance, () => tabDoc(tab)) : null;
+        return doc ? doc.toString() : debugFact(ask, () => readTestFile(ask, codeStudioDesktopPath(path)), null);
+    }
+
+    // A file that is built alone says nothing about its neighbours: "//go:build ignore" stands above many small helpers.
+    async function debugGoMains(ask, folder) {
+        const answer = await debugFact(ask, () => ask(() => apiClient.search({ q: DEBUG_GO_LINES, regex: 'true', case: 'true', limit: String(DEBUG_GO_LINES_MAX), include: '*.go', path: folder })), null);
+        const files = new Map();
+        for (const hit of answer && answer.results || []) {
+            if (!hit || hit.path.endsWith('_test.go') || codeStudioDesktopPath(parentPath(hit.path)) !== codeStudioDesktopPath(folder)) continue;
+            files.set(hit.path, [...(files.get(hit.path) || []), hit]);
+        }
+        return Array.from(files.values(), hits => hits.sort((a, b) => a.line - b.line).map(({ preview }) => String(preview).trim()).join('\n'))
+            .filter(text => DEBUG_GO.isGoProgram(text) && /^func\s+main\(/m.test(text) && !DEBUG_GO.isBuiltAlone(text)).length;
+    }
+
+    async function debugPytestSettings(ask, project) {
+        const dir = project ? project.dir : '';
+        const files = new Set(projectFiles());
+        const names = DEBUG_PYTEST_FILES.map(name => joinNames(dir, name)).filter(name => (files.size ? files.has(name) : !!project && project.manifests.some(manifest => name === joinNames(dir, manifest))));
+        const texts = await Promise.all(names.map(name => debugFact(ask, () => readTestFile(ask, name), null)));
+        return DEBUG_PYTHON.pytestSettings(Object.fromEntries(names.map((name, index) => [name, texts[index]])));
+    }
+
+    function debugTestPackages(dir) {
+        const folders = Array.from(testBook().files).filter(([path, owner]) => owner.dir === dir && path.endsWith('_test.go')).map(([path]) => path.split('/').slice(0, -1).join('/'));
+        return [...new Set(folders)].sort((a, b) => a.localeCompare(b));
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/debug-target.js */
+    // What can be debugged, and what the bug and Ctrl+Shift+F5 take. How it is started: debug-start.js.
+    //   debugTarget() -> target          first what is chosen in the deck, then the file in front, then the only entry of the
+    //                                    project that a debugger can take. Asked after every key, so it only looks
+    //     { kind, label, detail, adapter, reason, ways, instead, … }     adapter is null and reason says why when there is nothing.
+    //                                    ways as in debug-launch.js. instead: what was chosen, when it cannot be debugged and
+    //                                    this is taken in its place. kind and what belongs to it: 'entry' entry; 'file' path;
+    //                                    'tests' scope, as for runTests()
+    //   canDebug(entry) -> { ok, reason, adapter }     an entry of runEntries()
+    //   debugLocked() -> text            why nothing can be started at this moment, whatever it is
+    //   debugChoosing() -> text          why the chosen entry cannot: a new project whose start entry is still being looked for
+    //   debugEntryPlan(entry, settings), debugTestsPlan(owner, scope, name, settings)     what debug-launch.js says of it
+    //   debugsSingleTests(owner)         an owner of testOwnerOf(): whether a debugger knows its tool
+    //   openDebugMenu(anchor, target)    why it is not possible, and everything that is. target: the one it is about, else
+    //                                    debugTarget()
+
+    const DEBUG_LAUNCH = window.CodeStudioDebugLaunch;
+    const DEBUG_LAUNCH_TESTS = window.CodeStudioDebugLaunchTests;
+    const DEBUG_GO_HEAD = 20000;            // characters in which the line "package main" stands
+    const debugPlansKnown = new WeakMap();  // entry -> { libraries, plan }. The entries are new when their projects change
+    const debugGoTexts = new WeakMap();     // document -> why it is no program, '' when it is one
+
+    function debugLocked() { return canWrite() ? '' : tr('codeStudio.readOnlyReason', 'The desktop is read-only.'); }
+
+    // Until then the entry chosen before is still the chosen one, and it belongs to another project. Unlike F5 the debugger does
+    // not wait for it: a breakpoint has to be set first anyway.
+    function debugChoosing() {
+        const held = pendingRunChoice();
+        return held ? tr('codeStudio.runChoosing', 'Still looking for what starts {{name}}.', { name: held.name }) : '';
+    }
+
+    /* ---- Entries ---- */
+
+    function debugEntryPlan(entry, settings = null) {
+        const { libraries } = debugStore();
+        const known = debugPlansKnown.get(entry);
+        if (!settings && known && known.libraries === libraries) return known.plan;
+        const { dir } = entry;
+        const plan = entry.kind === 'app' ? { reason: { key: 'codeStudio.debugNoApp', text: 'This entry publishes the app. It starts no program.' }, ways: ['run'] }
+            : DEBUG_LAUNCH.launchOfLine(entry.command, {
+                label: runEntryLabel(entry), dir: projectPath(entry.cwd === undefined ? dir : entry.cwd), folder: projectPath(dir), project: studioProjects().find(project => project.dir === dir) || null, env: entry.env || {}, settings, libraries
+            });
+        if (!settings) debugPlansKnown.set(entry, { libraries, plan });
+        return plan;
+    }
+
+    function debugEntryTarget(entry) {
+        const { adapter = null, reason, ways = [], packages } = debugEntryPlan(entry);
+        return { kind: 'entry', entry, label: runEntryLabel(entry), detail: RUNS.cleanLabel(entry.command, 200), adapter: reason ? null : adapter, reason: reason ? runText(reason) : '', ways, packages, dir: entry.dir };
+    }
+
+    // The tests of one package of Go, for a line that means several. It is no entry of the project and behaves like one.
+    function debugPackageEntry(dir, folder) {
+        const place = dir ? folder.slice(dir.length + 1) : folder;
+        const command = `go test ./${/^[\w@%+=:,./-]*$/.test(place) ? place : RUNS.shellQuote(place)}`;
+        return { id: 'package:' + place, dir, kind: 'package', label: command, command };
+    }
+
+    // Which one it is now: the entries are read anew all the time.
+    function debugEntryOfKey(key) {
+        const found = projectRunEntries().find(entry => RUN_ENTRY_MODEL.entryKey(entry) === key);
+        const [, dir, place] = /^([^|]*)\|package:([^]*)$/.exec(key) || [];
+        return found || (dir === undefined ? null : debugPackageEntry(dir, joinNames(dir, place)));
+    }
+
+    /* ---- The file in front ---- */
+
+    function debugFileTarget(tab = activeTab()) {
+        const target = { kind: 'file', path: '', label: '', detail: '', adapter: null, reason: '', ways: [] };
+        if (!isSourceTab(tab)) return { ...target, reason: tr('codeStudio.noFileOpen', 'No file open') };
+        const path = codeStudioDesktopPath(tab.path);
+        const { adapter = null, isTest = false, reason, ways = [] } = DEBUG_LAUNCH.adapterOfFile(tab.path, languageForPath(tab.path));
+        Object.assign(target, { path: tab.path, label: baseName(tab.path), detail: path, adapter, reason: reason ? runText(reason) : '', ways });
+        if (!adapter) return target;
+        const owner = testOwnerOf(tab.path);
+        if (owner ? debugsSingleTests(owner) : isTest) return { ...target, kind: 'tests', scope: { files: [path] } };
+        const why = adapter === 'go' ? whyNoGoProgram(tab) : '';
+        return why ? { ...target, adapter: null, reason: why, language: 'go' } : target;
+    }
+
+    function whyNoGoProgram(tab) {
+        const doc = tabDoc(tab);
+        if (!doc) return '';
+        if (!debugGoTexts.has(doc)) debugGoTexts.set(doc, runText(DEBUG_GO.goFileLaunch({ path: tab.path, text: doc.sliceString(0, DEBUG_GO_HEAD) }).reason));
+        return debugGoTexts.get(doc);
+    }
+
+    /* ---- Tests ---- */
+
+    function debugsSingleTests(owner) { return owner.runner.can.one && owner.runner.id !== 'rust'; }
+
+    function debugTestsPlan(owner, scope, name = '', settings = null) {
+        const parts = TESTS.testParts(owner.runner, owner.project, scope && { ...scope, known: testBook().model.known(owner.key) });
+        if (!parts) return { reason: { key: 'codeStudio.testsCannotOne', text: '{{tool}} cannot run just these tests.', vars: { tool: owner.runner.label } }, ways: [] };
+        const folder = projectPath(owner.dir);
+        return DEBUG_LAUNCH_TESTS.launchOfTests(parts, { label: name || owner.runner.label, dir: folder, folder, project: owner.project, env: {}, settings, libraries: debugStore().libraries });
+    }
+
+    /* ---- What is taken ---- */
+
     function debugTarget() {
-        const tab = activeTab();
-        const label = isSourceTab(tab) ? baseName(tab.path) : '';
-        const nothing = reason => ({ label, detail: '', adapter: null, reason });
-        if (!canWrite()) return nothing(tr('codeStudio.readOnlyReason', 'The desktop is read-only.'));
-        if (!label) return nothing(tr('codeStudio.noFileOpen', 'No file open'));
-        const { adapter = null, reason } = DEBUG_LAUNCH.adapterOfFile(tab.path, languageForPath(tab.path));
-        return { label, detail: codeStudioDesktopPath(tab.path), adapter, reason: reason ? runText(reason) : '' };
+        const choosing = debugChoosing();
+        if (choosing) return { kind: 'choosing', label: '', detail: '', adapter: null, reason: choosing, ways: [] };
+        const chosen = selectedRunEntry();
+        const file = debugFileTarget();
+        const own = chosen === CURRENT_FILE_ENTRY ? null : debugEntryTarget(chosen);
+        if (own && own.adapter) return own;
+        if (file.adapter) return own ? { ...file, instead: own } : file;
+        const only = onlyDebugEntry(file.language || '');
+        if (only) return own || file.label ? { ...only, instead: own || file } : only;
+        return own || file;
+    }
+
+    // One that starts the program to which a Go file without one belongs, or the only thing there is to debug.
+    function onlyDebugEntry(adapter) {
+        const list = projectRunEntries();
+        const { dir = null } = activeProject() || {};
+        const { libraries } = debugStore();
+        const known = state.debugOnly;
+        if (known && known.list === list && known.dir === dir && known.adapter === adapter && known.libraries === libraries) return known.target;
+        const found = list.filter(entry => dir === null || entry.dir === dir).map(debugEntryTarget).filter(target => target.adapter && (!adapter || target.adapter === adapter));
+        const target = found.length === 1 ? found[0] : null;
+        state.debugOnly = { list, dir, adapter, libraries, target };
+        return target;
     }
 
     function canDebug(entry) {
-        const { reason } = entry === CURRENT_FILE_ENTRY ? debugTarget() : { reason: notAvailable() };
-        return { ok: !reason, reason };
+        const locked = debugLocked();
+        const { adapter, reason } = entry === CURRENT_FILE_ENTRY ? debugFileTarget() : debugEntryTarget(entry);
+        return { ok: !locked && !!adapter, reason: locked || reason, adapter };
     }
 
-    async function debugEntry(entry, { stopAt } = {}) {
-        if (entry === CURRENT_FILE_ENTRY) return debugCurrentFile({ stopAt });
-        sayNotAvailable();
+    /* ---- The menu ---- */
+
+    // The button that was pressed, else the bug, and on a phone, where there is none, the name of what is chosen.
+    function debugMenuAnchor() {
+        const { element } = state.deck;
+        const { activeElement: focused } = document;
+        if (focused && focused.closest('.cs-debug-card')) return focused;
+        const bug = element.querySelector('[data-action="debug"]');
+        return bug && bug.offsetParent ? bug : element.querySelector('[data-run-entry]');
+    }
+
+    function debugMenuReason({ label, reason }) { return label ? `${label}: ${reason}` : reason; }
+
+    function debugMenuItems(about) {
+        const target = about || debugTarget();
+        const why = target.instead || (target.adapter ? null : target);
+        const item = (icon, { label, detail = '', ...found }) => ({ label, icon, hint: detail === label ? '' : detail, run: () => startDebugTarget(found) });
+        const entries = projectRunEntries().map(debugEntryTarget);
+        const file = debugFileTarget();
+        const last = debugLastLabel();
+        const front = [
+            ...(file.adapter ? [item('file', { ...file, label: tr('codeStudio.debugCardFile', 'Current file: {{name}}', { name: file.label }), detail: '' })] : []),
+            ...(commandAvailable('debug-test') ? commandMenu(['debug-test']) : []),
+            ...(last && last !== file.label ? [{ label: tr('codeStudio.debugCardLast', 'Last: {{name}}', { name: last }), icon: 'history', run: () => debugAgain() }] : [])
+        ];
+        const cannot = entries.filter(entry => !entry.adapter && !(why && why.entry === entry.entry)).map(({ label, reason }) => ({ label, disabled: true, reason, run() {} }));
+        const parts = [
+            why ? debugPackageItems(why) : [], front, entries.filter(entry => entry.adapter).map(entry => item('debug-start', entry)), [...(why ? debugOtherWays(why) : []), ...(cannot.length ? [{ label: tr('codeStudio.debugCannot', 'Cannot be debugged'), icon: 'info', items: () => cannot }] : [])]
+        ].filter(part => part.length);
+        if (!parts.length) parts.push(commandMenu(['run-new-entry']));
+        return [...(why ? [{ type: 'header', label: debugMenuReason(why) }] : []), ...parts.flatMap((part, index) => (index ? [{ type: 'separator' }, ...part] : part))];
+    }
+
+    // "go test ./..." means several packages, and the debugger takes one.
+    function debugPackageItems({ ways, packages, dir = '' }) {
+        if (!ways.includes('packages')) return [];
+        const folders = packages ? packages.map(codeStudioDesktopPath) : debugTestPackages(dir);
+        return folders.map(folder => {
+            const entry = debugPackageEntry(dir, folder);
+            return { label: entry.id.slice('package:'.length) || tr('codeStudio.debugPackageRoot', 'The folder of the project'), icon: 'folder', run: () => debugEntry(entry) };
+        });
+    }
+
+    function debugOtherWays({ kind, entry, ways }) {
+        if (kind !== 'entry' || entry.kind === 'package') return [];
+        const edit = entry.kind === 'own' ? tr('codeStudio.runEditEntry', 'Edit launch entry…') : tr('codeStudio.runAdaptEntry', 'Adapt launch entry…');
+        return [
+            ...(ways.includes('edit') && canEditEntry(entry) ? [{ label: edit, icon: 'edit', run: () => openRunEntryDialog(entry, { field: 'command', reason: runText(debugEntryPlan(entry).reason) }) }] : []),
+            ...(ways.includes('run') ? [{ label: debugActionText('run'), icon: 'run', run: () => runEntry(entry) }] : [])
+        ];
+    }
+
+    async function openDebugMenu(anchor = null, about = null) {
+        const instance = state;
+        const { ways, packages, dir = '' } = (about || debugTarget().instead || debugTarget());
+        // Which packages have tests is known once the tests were looked for.
+        if (ways.includes('packages') && !packages && !debugTestPackages(dir).length) {
+            const { here } = requestsOf(instance);
+            flashStatus(tr('codeStudio.testsLooking', 'Looking for tests…'), 4000);
+            await findTests();
+            if (!here()) return null;
+        }
+        const place = anchor && anchor.isConnected ? anchor : runWithInstance(instance, debugMenuAnchor);
+        return runWithInstance(instance, () => openMenu(place, () => debugMenuItems(about), { label: tr('codeStudio.debugPick', 'Choose what to debug…'), className: 'cs-debug-menu' }));
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/debug-start.js */
+    // Starting the debugger, whoever asks for it, and the only caller of startDebugProgram(). What there is to debug: debug-target.js.
+    //   debugEntry(entry, options)       all of them resolve with the program, or with null when nothing was started; the reason
+    //   debugFile(path, options)         has been said by then
+    //   debugCurrentFile(options)
+    //   debugTest(scope, options)        in debug-tests.js
+    //   debugAgain(options)              what was debugged last, also after a reload of the page
+    //     options   { stopAt, stopAtStart }: stop once at a place, as for startDebugProgram(), or where the program begins
+    //   debugLastLabel() -> text         its name, '' when there is none (any more)
+    //   beginDebug(wish)                 wish: { key, label, read(instance, ask), stopAt, stopAtStart, without, asked }
+    //     read(…) saves and looks: { plan, project, spec, fresh, needs, test }, or null when it has said why not. plan as in
+    //     debug-launch.js; spec as for launchRun(), when a run may be in the way; needs: the packages it may wait for
+    //   prepareDebug(label, async isOn => plan) -> plan     around everything that has to be waited for before a start. null when
+    //                                    it was called off or another start is on its way. isOn() is false from then on
+    //   debugIsPreparing() -> bool       callOffDebug() ends it
+    //   refuseDebug(target)              says why not, and what is possible: the menu of debug-target.js
+    //
+    // Every start takes the same way, and every restart takes it again: save, look what the entry says now, name a debugger that
+    // is missing, ask about an entry that came with the project and about a long calculation, set up missing packages, end the
+    // normal run of the same thing, start. The questions are those of a run (run-control.js, run-ask.js), so whoever has
+    // agreed to an entry is not asked again.
+
+    const PROJECTS_NOTE_MS = 10000; // It goes with the wait. This is only for one that never ends.
+    const debugWishes = new WeakMap(); // program -> { program, wish, next, tests, notes }. next: another wish for the same thing. tests: it runs tests
+
+    /* ---- What was wished for ---- */
+
+    function debugEntryWish(entry) {
+        return { key: RUN_ENTRY_MODEL.entryKey(entry), label: runEntryLabel(entry), read: (instance, ask) => readDebugEntry(entry, instance, ask) };
+    }
+
+    function debugFileWish(path) {
+        return { key: 'file:' + codeStudioDesktopPath(path), label: RUNS.cleanLabel(baseName(path)), read: (instance, ask) => readDebugFile(path, instance, ask) };
+    }
+
+    async function debugEntry(entry, options) {
+        if (entry === CURRENT_FILE_ENTRY) return debugCurrentFile(options);
+        const target = debugEntryTarget(entry);
+        return target.adapter ? beginDebug({ ...debugEntryWish(entry), ...options }) : refuseDebug(target);
+    }
+
+    // Is what this key stands for the same that the file in front would start?
+    function debugIsOfFile(key, tab) {
+        if (!isSourceTab(tab)) return false;
+        const path = codeStudioDesktopPath(tab.path);
+        if (!key.startsWith('tests:')) return key === 'file:' + path;
+        const [ownerKey, files] = JSON.parse(key.slice('tests:'.length));
+        const owner = testOwnerOf(tab.path);
+        return !!files && files.length === 1 && !!owner && owner.key === ownerKey && joinNames(owner.dir, files[0]) === path;
+    }
+
+    async function debugFile(path, options) { return beginDebug({ ...debugFileWish(path), ...options }); }
+
+    async function debugCurrentFile(options) {
+        const target = debugFileTarget();
+        return target.adapter ? startDebugTarget(target, options) : refuseDebug(target);
+    }
+
+    function startDebugTarget({ kind, entry, path, scope }, options) {
+        return kind === 'entry' ? debugEntry(entry, options) : kind === 'tests' ? debugTest(scope, options) : debugFile(path, options);
+    }
+
+    function refuseDebug(target) {
+        const locked = debugLocked();
+        if (locked) flashStatus(locked, 4000);
+        else openDebugMenu(null, target);
         return null;
     }
 
-    async function debugCurrentFile({ stopAt = null } = {}) {
-        const instance = state;
-        const tab = activeTab();
-        const { reason, adapter } = debugTarget();
-        if (reason) {
-            flashStatus(reason, 4000);
+    /* ---- What it is now ---- */
+
+    // npm reads package.json by itself, the debugger gets its launch from what the page knows of it.
+    async function readDebugEntry(wanted, instance, ask) {
+        const within = fn => runWithInstance(instance, fn);
+        const key = RUN_ENTRY_MODEL.entryKey(wanted);
+        const folder = projectPath(wanted.dir);
+        const isTyped = instance.openTabs.some(tab => tab.modified && parentPath(tab.path) === folder);
+        const saved = await savedEntry(within(() => debugEntryOfKey(key)) || wanted, instance, ask);
+        if (!saved) return null;
+        await within(() => (isTyped ? refreshProjects({ wait: true }) : projectBook().loading));
+        if (!stillMayRun(instance, ask)) return null;
+        const entry = within(() => debugEntryOfKey(key));
+        if (!entry) {
+            within(() => (saved.kind === 'own' ? sayEntryGone(saved) : flashStatus(tr('codeStudio.debugEntryGone', '“{{name}}” is not there any more, so nothing was started.', { name: runEntryLabel(saved) }), 6000)));
             return null;
         }
-        const ask = requestsOf(instance);
-        const { path } = tab;
-        return onceOnTheWay('debug:' + path, async () => {
-            const plan = await prepareDebug(baseName(path), () => debugPlanFor(instance, ask, path));
-            if (!plan) return null;
-            const respawn = () => debugPlanFor(instance, ask, path);
-            return runWithInstance(instance, () => startDebugProgram({ ...plan, adapter, stopAt, label: RUNS.cleanLabel(baseName(path)), entryKey: 'file:' + codeStudioDesktopPath(path), respawn }));
-        });
+        const project = within(() => studioProjects().find(({ dir }) => dir === entry.dir)) || null;
+        let plan = within(() => debugEntryPlan(entry));
+        if (plan.launch && plan.launch.module === 'pytest') {
+            const settings = await debugPytestSettings(ask, project);
+            plan = within(() => debugEntryPlan(entry, settings));
+        }
+        const spec = within(() => specOfEntry(entry));
+        return { plan, project, spec, fresh: entry.again === 'parallel', needs: TOOLS_MODEL.missingPackages(project, commandOf(spec)), about: within(() => debugEntryTarget(entry)) };
     }
+
+    async function readDebugFile(path, instance, ask) {
+        const within = fn => runWithInstance(instance, fn);
+        // All of them: the program is built from the other files too, and the lines of their breakpoints are those on the screen.
+        if (!await saveForRun(instance, saveAllFiles)) return null;
+        await within(() => projectIsKnown(path));
+        if (!stillMayRun(instance, ask)) return null;
+        const name = baseName(path);
+        const language = languageForPath(path);
+        const text = await debugFileText(instance, ask, path);
+        if (text === null) {
+            within(() => flashStatus(tr('codeStudio.debugFileGone', '{{name}} cannot be read any more, so it was not started.', { name: RUNS.cleanLabel(name) }), 6000));
+            return null;
+        }
+        const project = within(() => projectOfPath(path)) || null;
+        const mains = language === 'go' ? await debugGoMains(ask, parentPath(path)) : 0;
+        const folder = projectPath(project ? project.dir : '');
+        const plan = DEBUG_LAUNCH.launchOfFile({ path, language, text, mains }, { label: name, folder, dir: folder, project, env: {}, libraries: within(debugStore).libraries });
+        const place = codeStudioDesktopPath(path);
+        const { command = '', dir = '' } = RUN_ENTRY_MODEL.runCommandFor(place, language, project) || {};
+        return {
+            plan, project, spec: { name: within(() => shownName(name)), kind: 'run', command, dir, entry: RUN_ENTRY_MODEL.entryKey({ dir: '', id: 'file:' + place }), own: false },
+            needs: TOOLS_MODEL.missingPackages(project, command), about: { kind: 'file', path, label: name, ways: [] }
+        };
+    }
+
+    // The folder of a program is that of its project. Right after the start of the page only those near the root are known, so
+    // while the names are being read a nearer one may still come, unless it is in the very folder of the file. And one that
+    // another program has made meanwhile is in no list yet.
+    async function projectIsKnown(path) {
+        const project = projectOfPath(path);
+        if (projectsAreRead() && project && projectPath(project.dir) === parentPath(path)) return;
+        const instance = state;
+        const text = tr('codeStudio.debugProjectsRead', 'Looking for the project of the file first…');
+        const note = setTimeout(bindInstance(instance, () => flashStatus(text, PROJECTS_NOTE_MS)), 300);
+        if (projectsAreRead()) await projectBook().loading;
+        await runWithInstance(instance, () => projectIsFound(path));
+        clearTimeout(note);
+        if (instance.statusMessage !== text || !isLiveInstance(instance)) return;
+        instance.statusMessage = '';
+        runWithInstance(instance, () => renderStatus());
+    }
+
+    /* ---- The one way to a start ---- */
 
     // Until the file is saved and its project is known there is no program yet. The keys belong to the debugger all the same,
     // or F5 would start the program beside it, and stop calls the start off.
@@ -89310,81 +90793,511 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const own = { label, off: false };
         const tell = now => {
             instance.debugPreparing = now;
-            if (isLiveInstance(instance)) runWithInstance(instance, () => { renderDeckState(); renderWindowMenus(); });
+            if (isLiveInstance(instance)) runWithInstance(instance, () => { renderDeckState(); renderWindowMenus(); redrawDebugView(); });
         };
         tell(own);
         try {
-            const plan = await prepare();
+            const plan = await prepare(() => !own.off);
             return own.off ? null : plan;
         } finally {
             tell(null);
         }
     }
 
-    // Saves and looks again: what is on the screen is what gets started, at the first start and at every other one.
-    async function debugPlanFor(instance, ask, path) {
-        const tab = instance.openTabs.find(other => other.path === path && !isVirtualTab(other));
-        if (!tab) {
-            if (ask.here()) runWithInstance(instance, () => flashStatus(tr('codeStudio.debugFileClosed', 'The file is not open any more, so it was not started.'), 6000));
+    function redrawDebugView() { if (state.debugView) drawDebugView(state.debugView); }
+
+    async function beginDebug(wish) {
+        const instance = state;
+        const locked = debugLocked();
+        if (locked) {
+            flashStatus(locked, 4000);
             return null;
         }
-        if ((tab.modified || tab.pendingSave) && !await saveForRun(instance, () => saveTabWithActions(instance, tab), [tab])) return null;
-        await runWithInstance(instance, () => projectIsKnown(path));
-        if (!stillMayRun(instance, ask)) return null;
-        const { cwd, launch, reason } = runWithInstance(instance, () => debugPlanOf(tab));
-        if (reason) runWithInstance(instance, () => flashStatus(runText(reason), 6000));
-        return launch ? { cwd, launch } : null;
+        // The other start is on its way to the server, where nobody could end it yet.
+        if (runsOnTheirWay.has(`${instance.workspaceId}|${wish.key}`)) {
+            flashStatus(tr('codeStudio.debugStartsAlready', '{{name}} is being started without the debugger at this moment.', { name: wish.label }), 5000);
+            return null;
+        }
+        const ask = requestsOf(instance);
+        return onceOnTheWay('debug:' + wish.key, async () => {
+            const same = activeDebugPrograms().map(program => debugWishes.get(program)).find(own => own && own.program.entryKey === wish.key);
+            if (same) return restartDebug(same, wish);
+            let plan = null;
+            try {
+                plan = await prepareDebug(wish.label, isOn => readyDebug(wish, instance, ask, isOn));
+            } catch (err) {
+                if (err.code !== 'workspace_changed' && isLiveInstance(instance)) runWithInstance(instance, () => showOperationError(err));
+            }
+            return plan && ask.here() ? runWithInstance(instance, () => startReadyDebug(plan, wish)) : null;
+        });
     }
 
-    // The folder of a program is that of its project. Right after the start of the page only those near the root are known, so
-    // while the names are being read a nearer one may still come, unless it is in the very folder of the file.
-    async function projectIsKnown(path) {
-        const project = projectOfPath(path);
-        const reading = !projectsAreRead() ? refreshProjects({ wait: true }) : project && projectPath(project.dir) === parentPath(path) ? null : projectBook().loading;
-        if (!reading) return;
+    function startReadyDebug(plan, wish) {
         const instance = state;
-        const text = tr('codeStudio.debugProjectsRead', 'Looking for the project of the file first…');
-        const note = setTimeout(bindInstance(instance, () => flashStatus(text, PROJECTS_NOTE_MS)), 300);
-        await reading;
-        clearTimeout(note);
-        if (instance.statusMessage !== text || !isLiveInstance(instance)) return;
-        instance.statusMessage = '';
-        runWithInstance(instance, () => renderStatus());
+        const own = { program: null, wish: laterDebugWish(wish), next: null, tests: wish.isTest || launchRunsTests(plan.launch), notes: plan.notes };
+        own.program = startDebugProgram({ ...plan, label: wish.label, entryKey: wish.key, respawn: () => respawnDebug(own, instance) });
+        debugWishes.set(own.program, own);
+        instance.debugAgain = { id: instance.workspaceId, wish: own.wish };
+        changeDebugStore(store => { store.last = wish.key; });
+        return own.program;
     }
 
-    async function debugTest() {
-        sayNotAvailable();
+    function launchRunsTests({ mode, module }) { return mode === 'test' || ['pytest', 'unittest'].includes(module); }
+
+    // A place to stop at is meant for one start, and so is an answer. What the user has seen of the packages stays true.
+    function laterDebugWish(wish) { return { ...wish, stopAt: null, stopAtStart: false, asked: false }; }
+
+    // Two of the same would take each other's port. It ends first, and then its wish is read again.
+    function restartDebug(own, wish) {
+        const { program } = own;
+        if (!program.can.restart) {
+            flashStatus(debugWaitText(), 4000);
+            return program;
+        }
+        own.next = wish;
+        chooseDebugProgram(program.id);
+        program.restart();
+        return program;
+    }
+
+    async function respawnDebug(own, instance) {
+        const wish = own.next || own.wish;
+        Object.assign(own, { next: null, wish: laterDebugWish(wish) });
+        const ask = requestsOf(instance);
+        const plan = await readyDebug(wish, instance, ask, () => true);
+        if (!plan || !ask.here()) return null;
+        // The entry starts a program of another language now, and that one needs another debugger.
+        if (plan.adapter !== own.program.adapter) {
+            setTimeout(bindInstance(instance, () => beginDebug(wish)));
+            return null;
+        }
+        Object.assign(own, { tests: wish.isTest || launchRunsTests(plan.launch), notes: plan.notes });
+        return { launch: plan.launch, cwd: plan.cwd, label: wish.label, stopAt: plan.stopAt };
+    }
+
+    // => { adapter, cwd, launch, stopAt, notes }, or null when nothing shall start, which has been said by then. isOn() is false
+    // once the user has called it off.
+    async function readyDebug(wish, instance, ask, isOn) {
+        const within = fn => runWithInstance(instance, fn);
+        const goesOn = () => isOn() && stillMayRun(instance, ask);
+        const again = more => bindInstance(instance, () => beginDebug({ ...wish, ...more }));
+        const found = await wish.read(instance, ask);
+        if (!found || !goesOn()) return null;
+        const { plan, project, spec, needs } = found;
+        if (plan.reason) {
+            within(() => refuseDebug({ ...found.about, adapter: null, reason: runText(plan.reason), ways: plan.ways, packages: plan.packages }));
+            return null;
+        }
+        const { tool } = DAP_ADAPTERS.adapterInfo(plan.adapter);
+        if (within(() => hasTool(tool)) === false) {
+            within(() => showDebugMissing({ tool, project, label: wish.label, then: again() }));
+            return null;
+        }
+        const begins = wish.stopAtStart ? debugBeginning(plan, found) : { launch: plan.launch, stopAt: wish.stopAt || null };
+        if (!begins) {
+            within(() => flashStatus(whyNoDebugBeginning(), 8000));
+            return null;
+        }
+        const run = spec ? await within(() => prepareRun(spec, { fresh: found.fresh, asked: wish.asked, goOn: again() })) : {};
+        if (!run || !goesOn()) return null;
+        if (needs && !wish.without && !(spec && within(() => goesWithoutPackages(spec, project)))) {
+            const goOn = ({ without }) => {
+                if (without && spec) within(() => rememberWithoutPackages(spec, project));
+                again({ without, asked: true })();
+            };
+            within(() => showDebugMissing({ packages: needs, project, label: wish.label, then: goOn }));
+            return null;
+        }
+        if (run.old && !await endRunBeforeDebug(run.old, instance, ask, again({ asked: true })) || !goesOn()) return null;
+        if (found.test && !await within(() => endTestsOf(found.test.owner, ask, { isSave: false, again: again() })) || !goesOn()) return null;
+        const notes = [...plan.notes.map(note => ({ text: runText(note) })), ...await within(() => debugReloadNote(plan, instance, ask))];
+        if (run.old) notes.unshift({ text: tr('codeStudio.debugRunEnded', 'The running start of {{name}} was ended.', { name: shownName(run.old.name) }) });
+        return goesOn() ? { adapter: plan.adapter, cwd: plan.cwd, ...begins, notes } : null;
+    }
+
+    function debugBeginning(plan, { test }) {
+        const first = test && test.first;
+        return first ? { launch: plan.launch, stopAt: DEBUG_LAUNCH_TESTS.testsStopAt(test.owner.runner.id, first, projectPath(test.owner.dir)) } : DEBUG_LAUNCH.startsAtBeginning(plan);
+    }
+
+    function whyNoDebugBeginning() { return tr('codeStudio.debugNoBeginning', 'Where this program begins is not known, because its command starts it through others. Set a breakpoint in its first file instead.'); }
+
+    async function endRunBeforeDebug(run, instance, ask, goOn) {
+        const within = fn => runWithInstance(instance, fn);
+        try {
+            const left = await endRunForStart(run, ask);
+            if (left) within(() => holdForRest(left, { reveal: true, goOn }));
+            return !left;
+        } catch (err) {
+            if (err.code !== 'workspace_changed') within(() => showNotice({ text: tr('codeStudio.runNotStopped', '{{name}} was not stopped', { name: shownName(run.name) }), detail: codeText('run', err), tone: 'danger' }));
+            return false;
+        }
+    }
+
+    // A server that starts itself again does so in a child, where no breakpoint counts.
+    async function debugReloadNote(plan, instance, ask) {
+        const text = plan.look && plan.adapter === 'python' ? await debugFileText(instance, ask, plan.look) : '';
+        if (!text || !DEBUG_LAUNCH.programReloads(text)) return [];
+        return [{ tone: 'warning', text: runWithInstance(instance, () => tr('codeStudio.debugReloads', 'This program restarts itself in a second process, where no breakpoint works. Start it with use_reloader=False or reload=False.')) }];
+    }
+
+    // In the console, in front of what the program writes. With its first news a program gets a line there that begins it, and
+    // these belong below that line.
+    on('debug-state', ({ program }) => {
+        const own = program ? debugWishes.get(program) : null;
+        if (!own || !own.notes.length) return;
+        const notes = own.notes.splice(0);
+        queueMicrotask(bind(() => notes.forEach(note => debugLog(note))));
+    });
+
+    /* ---- Again ---- */
+
+    // What a run in the terminal has started, null when no debugger can take it.
+    function debugTargetOfRun(run) {
+        const entry = entryOfRun(run);
+        const [, path = ''] = entry ? [] : /^\|file:([^]+)$/.exec(run.entry || '') || [];
+        if (path) return DEBUG_LAUNCH.adapterOfFile(path, languageForPath(path)).adapter ? { kind: 'file', path: desktopToCodeStudioPath(path) } : null;
+        const target = entry && debugEntryTarget(entry);
+        return target && target.adapter ? target : null;
+    }
+
+    function canDebugRun(run) { return !debugLocked() && !!debugTargetOfRun(run); }
+
+    function debugRun(run) { return startDebugTarget(debugTargetOfRun(run)); }
+
+    function lastDebugWish() {
+        const { debugAgain: last, workspaceId } = state;
+        if (last && last.id === workspaceId) return last.wish;
+        const key = debugStore().last;
+        if (!key) return null;
+        if (key.startsWith('file:')) return debugFileWish(desktopToCodeStudioPath(key.slice(5)));
+        if (key.startsWith('tests:')) return debugTestWishOfKey(key);
+        const entry = debugEntryOfKey(key);
+        return entry && debugEntryWish(entry);
+    }
+
+    function debugLastLabel() { return (lastDebugWish() || { label: '' }).label; }
+
+    async function debugAgain(options) {
+        const wish = lastDebugWish();
+        if (wish) return beginDebug({ ...wish, ...options });
+        flashStatus(whyNotDebugLast(), 4000);
         return null;
     }
 
-    async function debugAgain() {
-        sayNotAvailable();
-        return null;
-    }
+    function whyNotDebugLast() { return debugLocked() || (lastDebugWish() ? '' : tr('codeStudio.debugNoLast', 'Nothing was debugged here yet.')); }
 
-    // From the beginning: what is debugged once more, else what debugTarget() says.
+    /* ---- Commands ---- */
+
+    // From the beginning: what is debugged once more, else what debugTarget() says. The keyboard means the next best thing when
+    // what is chosen cannot be debugged, and hears about it. The bug asks first, see pressDebugButton().
     function debugFromStart() {
         if (debugIsOn()) return debugProgram().restart();
-        return debugCurrentFile();
+        const target = debugTarget();
+        if (!target.adapter) return refuseDebug(target);
+        if (target.instead) flashStatus(tr('codeStudio.debugInstead', '{{reason}} Now {{name}} is debugged.', { reason: debugMenuReason(target.instead), name: target.label }), 8000);
+        return startDebugTarget(target);
+    }
+
+    // The bug: it never does nothing.
+    function pressDebugButton(button) {
+        const target = debugIsOn() ? null : debugTarget();
+        if (target && (!target.adapter || target.instead)) openDebugMenu(button);
+        else runCommand('debug-start');
     }
 
     registerStudioCommands('debug', [
         ['debug-start', () => (debugIsOn() ? tr('codeStudio.debugRestartNamed', 'Debug from the start: {{name}}', { name: debugProgram().label })
-            : debugTarget().label ? tr('codeStudio.debugNamed', 'Debug: {{name}}', { name: debugTarget().label }) : tr('codeStudio.debugStart', 'Debug')), {
-            icon: 'debug-start', shortcut: 'Ctrl+Shift+F5', writes: true, why: () => (debugIsOn() ? debugWaitText() : debugTarget().reason),
-            when: () => (debugIsOn() ? debugProgram().can.restart : !debugTarget().reason), run: () => debugFromStart()
+            : debugTarget().adapter ? tr('codeStudio.debugNamed', 'Debug: {{name}}', { name: debugTarget().label }) : tr('codeStudio.debugStart', 'Debug')), {
+            icon: 'debug-start', shortcut: 'Ctrl+Shift+F5', writes: true, why: () => (debugIsOn() ? debugWaitText() : debugLocked() || debugChoosing()),
+            when: () => (debugIsOn() ? debugProgram().can.restart : !debugLocked() && !debugChoosing()), run: () => debugFromStart()
         }],
-        ['debug-pick', () => tr('codeStudio.debugPick', 'Choose what to debug…'), { icon: 'debug', why: notAvailable, when: () => false, run: () => sayNotAvailable() }],
+        ['debug-pick', () => tr('codeStudio.debugPick', 'Choose what to debug…'), { icon: 'debug', writes: true, why: () => debugLocked(), when: () => !debugLocked(), run: () => openDebugMenu() }],
         ['debug-current', () => tr('codeStudio.debugCurrent', 'Debug current file'), {
-            icon: 'debug-start', writes: true, why: () => debugTarget().reason, when: () => !debugTarget().reason, run: () => debugCurrentFile()
+            icon: 'debug-start', writes: true, why: () => debugLocked() || debugFileTarget().reason, when: () => !debugLocked() && !!debugFileTarget().adapter, run: () => debugCurrentFile()
         }],
-        ['debug-test', () => tr('codeStudio.debugTestHere', 'Debug the test at the cursor'), { icon: 'debug-start', writes: true, why: notAvailable, when: () => false, run: () => debugTest() }],
-        ['debug-last', () => tr('codeStudio.debugLast', 'Debug the last one again'), { icon: 'restart', writes: true, why: notAvailable, when: () => false, run: () => debugAgain() }]
+        ['debug-last', () => tr('codeStudio.debugLast', 'Debug the last one again'), { icon: 'restart', writes: true, why: () => whyNotDebugLast(), when: () => !whyNotDebugLast(), run: () => debugAgain() }]
     ]);
 
 ;
+/* ui/js/desktop/apps/code-studio/debug-tests.js */
+    // Tests in the debugger: above a test in the text, in the rows of the tests and at the cursor. The debugger starts the very
+    // tests that a run of them would, see testParts() in test-runners.js. The results stay those of the last run: a test that
+    // somebody has stopped and looked at for minutes says nothing about them. How it ended stands in the output.
+    //   debugTest(scope, options)     scope as for runTests(), of one tool. options as for debugEntry(). A test that has failed
+    //                                 stops once at the line of its failure
+    //   debugTestNode(node)           a row of the tests; whyNotDebugTestNode(node) is '' when that is possible
+    //   debugTestWishOfKey(key)       the wish of an earlier start, null when its tests are not there any more
+    //   debugTestsText(program)       how its tests ended, { tone, text }, or null when it has none or nobody knows
+
+    function debugTestWish(owner, scope, name) {
+        const { files = null, tests = null } = scope || {};
+        return {
+            key: 'tests:' + JSON.stringify([owner.key, files, tests && tests.map(({ id }) => id)]), label: name, isTest: true, isOne: !!tests && tests.length === 1 && !tests[0].group,
+            read: (instance, ask) => readDebugTests(owner.key, scope, name, instance, ask)
+        };
+    }
+
+    function debugTestWishOfKey(key) {
+        const { owners, model } = testBook();
+        try {
+            const [ownerKey, files, ids] = JSON.parse(key.slice('tests:'.length));
+            const owner = owners.find(other => other.key === ownerKey);
+            const nodes = ids && ids.map(id => model.test(ownerKey, id));
+            if (!owner || nodes && !nodes.every(node => node && node.test)) return null;
+            const request = namedTestRequest({ owner, scope: files ? { files } : nodes ? { tests: nodes.map(model.testOf) } : null });
+            return debugTestWish(owner, request.scope, request.name);
+        } catch (_) {
+            return null; // damaged in the browser
+        }
+    }
+
+    async function debugTest(scope, options = {}) {
+        const instance = state;
+        const locked = debugLocked();
+        if (locked) {
+            flashStatus(locked, 4000);
+            return null;
+        }
+        const isKnown = await onceOnTheWay('debug:tests', () => testsAreReadFor(scope));
+        if (!isKnown || !isLiveInstance(instance)) return null;
+        return runWithInstance(instance, () => {
+            const [request] = scope ? testRequests(scope) : [];
+            if (!request) {
+                flashStatus(testsReason() || tr('codeStudio.testsNotInFile', 'There are no tests in this file.'), 4000);
+                return null;
+            }
+            const { owner, scope: some, name } = request;
+            return beginDebug({ ...debugTestWish(owner, some, name), stopAt: options.stopAtStart ? null : debugFailureOf(owner, some), ...options });
+        });
+    }
+
+    // Where the only test of a scope has failed. The text may have moved since.
+    function debugFailureOf(owner, scope) {
+        const tests = scope && scope.tests || [];
+        const node = tests.length === 1 ? testBook().model.test(owner.key, tests[0].id) : null;
+        const { path, line, isFailure } = node ? testPlace(node) : {};
+        if (!isFailure || !path || RUN_FOREIGN_CODE.test(path)) return null;
+        const tab = state.openTabs.find(other => other.path === path && !isVirtualTab(other));
+        return { path, line: tab ? testLineNow(tab, line, null) : line };
+    }
+
+    async function readDebugTests(key, scope, name, instance, ask) {
+        const within = fn => runWithInstance(instance, fn);
+        const book = within(() => testBook());
+        if (!await saveForRun(instance, saveAllFiles) || !stillMayRun(instance, ask)) return null;
+        await within(testsAreRead);
+        const owner = book.owners.find(other => other.key === key);
+        if (!owner) {
+            within(() => flashStatus(tr('codeStudio.debugTestsGone', 'These tests are not there any more, so nothing was started.'), 6000));
+            return null;
+        }
+        const { dir, project, runner } = owner;
+        const settings = runner.id === 'pytest' ? await debugPytestSettings(ask, project) : null;
+        const plan = within(() => debugTestsPlan(owner, scope, name, settings));
+        const needs = { python: 'python', node: 'node' }[plan.adapter] || '';
+        const [file] = scope && scope.files || [];
+        const first = scope && scope.tests ? scope.tests[0] : book.model.known(key, file && [file]).filter(test => !test.group).sort((a, b) => a.line - b.line)[0];
+        return { plan, project, needs: needs && TOOLS_MODEL.lacksPackages(project, needs) ? needs : '', test: { owner, first }, about: { kind: 'tests', label: name, dir, ways: [] } };
+    }
+
+    /* ---- Rows, the text and the cursor ---- */
+
+    function whyNotDebugTestNode(node) {
+        const locked = debugLocked();
+        const scope = testNodeScope(node);
+        if (locked || !scope) return locked || tr('codeStudio.testsWhole', 'This tool reports no single tests.');
+        const [request] = testRequests(scope);
+        if (!request) return testsReason() || tr('codeStudio.testsNotInFile', 'There are no tests in this file.');
+        const { reason, ways } = debugTestsPlan(node.owner, request.scope);
+        return reason && !ways.includes('packages') ? runText(reason) : ''; // Of several packages one can be chosen.
+    }
+
+    function debugTestNode(node) { return debugTest(testNodeScope(node)); }
+
+    function whyNotDebugTestHere() {
+        const tab = activeTab();
+        const owner = isSourceTab(tab) ? testOwnerOf(tab.path) : null;
+        if (debugLocked() || !owner) return debugLocked() || tr('codeStudio.testsNotInFile', 'There are no tests in this file.');
+        if (owner.runner.id === 'rust') return tr('codeStudio.debugNoLanguage', 'There is no debugger for {{language}} here.', { language: 'Rust' });
+        return debugsSingleTests(owner) ? '' : tr('codeStudio.testsWhole', 'This tool reports no single tests.');
+    }
+
+    registerStudioCommands('debug', [
+        ['debug-test', () => tr('codeStudio.debugTestHere', 'Debug the test at the cursor'), { icon: 'debug-start', writes: true, why: () => whyNotDebugTestHere(), when: () => !whyNotDebugTestHere(), run: () => debugTest(testAtCursor()) }]
+    ]);
+
+    // Beside "Test: …" in the same row.
+    registerLensProvider('debug', {
+        order: 21,
+        provide(tab) {
+            const owner = isSourceTab(tab) && !tab.problem ? testOwnerOf(tab.path) : null;
+            if (!owner || !debugsSingleTests(owner)) return [];
+            const locked = debugLocked();
+            return testsInTab(tab).map(test => {
+                const title = test.group ? tr('codeStudio.debugLensGroup', 'Debug these tests') : tr('codeStudio.debugLensTest', 'Debug this test');
+                return { line: test.line, items: [{ text: tr('codeStudio.debugStart', 'Debug'), icon: 'debug-start', title: [title, locked].filter(Boolean).join('\n'), run: locked ? null : () => debugTest({ owner: owner.key, tests: [test] }) }] };
+            });
+        }
+    });
+
+    /* ---- Its end ---- */
+
+    // js-debug never tells how a program of Node has ended, and every other code has its own sentence: then it is null.
+    function debugTestsText(program) {
+        const { wish = null, tests = false } = debugWishes.get(program) || {};
+        if (!tests || !program.end || program.end.kind !== 'exit' || ![0, 1].includes(program.exitCode)) return null;
+        if (program.exitCode) return { tone: 'danger', text: wish.isOne ? tr('codeStudio.debugTestFailed', 'Test failed') : tr('codeStudio.debugTestsFailed', 'Not all tests passed') };
+        return { tone: '', text: wish.isOne ? tr('codeStudio.debugTestPassed', 'Test passed') : tr('codeStudio.debugTestsPassed', 'Tests passed') };
+    }
+
+    on('debug-state', ({ program, change }) => {
+        // The console shows the program that is chosen. Another one says it on its own card.
+        const said = change === 'end' && program && program === debugProgram() ? debugTestsText(program) : null;
+        if (said) debugLog(said);
+    });
+
+;
 /* ui/js/desktop/apps/code-studio/debug-missing.js */
-    // A debugger is missing on the computer of the workspace. Package D1. So far its sentence is that of debugEndText().
+    // Something is missing before a program can be debugged: the debugger, or the packages of the project. The bar of missing-bar.js
+    // stands in the Debug view in the place of its card. It shows the exact command and starts it after a click, and then the
+    // debugging that was wished for goes on, once.
+    //   showDebugMissing({ tool, packages, project, label, then })     as for showMissing(); label: the program it is about
+    //   installDebugger(program)       for a program whose start has found out that its debugger is not there
+    //   debugMissingCard()             for debug-card.js: the card while it is being looked up, null while the bar stands there,
+    //                                  undefined when nothing is missing
+    //   placeDebugMissing(host)        puts the bar into the view, also after the view was made anew
+    //   focusDebugMissing()
+
+    function showDebugMissing({ tool = '', packages = '', project = null, label = '', then }) {
+        const instance = state;
+        takeDebugMissing();
+        const slot = document.createElement('div');
+        slot.className = 'cs-debug-missing';
+        const mine = instance.debugMissing = { label, slot, away: null, watcher: null };
+        // The user can close the bar, and it goes by itself with the workspace.
+        mine.watcher = new MutationObserver(bindInstance(instance, () => { if (!slot.firstChild) takeDebugMissing(mine); }));
+        mine.away = showMissing(slot, { tool, packages, project, then: how => {
+            takeDebugMissing(mine);
+            then(how);
+        } });
+        mine.watcher.observe(slot, { childList: true });
+        redrawDebugView();
+        showDebug();
+    }
+
+    function takeDebugMissing(mine = state.debugMissing) {
+        if (!mine || state.debugMissing !== mine) return;
+        state.debugMissing = null;
+        if (mine.watcher) mine.watcher.disconnect();
+        if (mine.away) mine.away();
+        if (mine.slot) mine.slot.remove();
+        redrawDebugView();
+    }
+
+    function debugMissingCard() {
+        const { debugMissing: missing } = state;
+        if (!missing) return undefined;
+        return missing.slot ? null : { busy: true, title: missing.label, text: tr('codeStudio.missingChecks', 'Checking whether everything is there…'), actions: [] };
+    }
+
+    function placeDebugMissing(host) {
+        const { slot } = state.debugMissing || {};
+        if (slot && slot.parentNode !== host) host.append(slot);
+    }
+
+    function focusDebugMissing() {
+        const button = state.debugMissing && state.debugMissing.slot && state.debugMissing.slot.querySelector('.cs-missing-actions button:not(:disabled)');
+        if (button) button.focus();
+        return !!button;
+    }
+
+    // An SSH server says how it gets the debugger, and what is wrong with one that is there. So it is asked first.
+    async function installDebugger(program) {
+        const instance = state;
+        const { label, adapter, end } = program;
+        const own = debugWishes.get(program);
+        const tool = end && end.tool || DAP_ADAPTERS.adapterInfo(adapter).tool;
+        const ask = requestsOf(instance);
+        takeDebugMissing();
+        const mine = instance.debugMissing = { label, slot: null };
+        redrawDebugView();
+        await ask(checkTools).catch(err => { if (ask.here()) runWithInstance(instance, () => flashStatus(codeText('run', err), 6000)); });
+        if (!isLiveInstance(instance) || instance.debugMissing !== mine) return;
+        runWithInstance(instance, () => {
+            takeDebugMissing(mine);
+            if (!ask.here()) return;
+            const again = bindInstance(instance, () => (own ? beginDebug(own.wish) : debugAgain()));
+            if (hasTool(tool) === true) again();
+            else showDebugMissing({ tool, project: projectOfPath(program.cwd + '/x'), label, then: again });
+        });
+    }
+
+    /* ---- A Python environment that does not start ---- */
+
+    // debugpy tells it only by an error of the system. The bar for packages knows what to do with such an environment, see
+    // packagesTrouble(): it is made anew, with the packages of the project.
+    const DEBUG_NO_PYTHON = /Failed to spawn launcher: .*'(\/[^']*)\/bin\/python[\d.]*'/;
+
+    on('debug-state', ({ program, change }) => {
+        if (change !== 'end' || !program || program.adapter !== 'python' || !program.end) return;
+        const [, folder] = DEBUG_NO_PYTHON.exec(`${program.end.detail}\n${program.end.output}`) || [];
+        const project = folder ? studioProjects().find(({ dir, environment }) => environment && projectPath(dir, environment) === folder) : null;
+        const own = debugWishes.get(program);
+        if (!project || !own) return;
+        debugBrokenPython().set(project.dir, project.environment);
+        noteTroubles();
+        showDebugMissing({ packages: 'python', project, label: program.label, then: bindInstance(state, () => beginDebug(own.wish)) });
+    });
+
+    // dir of the project -> its environment. Until an installation has gone through.
+    function debugBrokenPython() { return state.debugBrokenPython || (state.debugBrokenPython = new Map()); }
+
+    on('run-exit', ({ run }) => { if (run && run.kind === 'task' && run.exit_code === 0) debugBrokenPython().delete(codeStudioDesktopPath(run.cwd)); });
+    on('workspace', () => debugBrokenPython().clear());
+
+;
+/* ui/js/desktop/apps/code-studio/debug-problems.js */
+    // What the Go compiler says when it builds a program for the debugger, in the list of problems and in the text. The same words as
+    // those of a run, see run-problems.js.
+    //   openDebugProblem(program) -> bool     goes to the first one; false when none of them names a file of the workspace
+    // They have the source "Debug: <name>" and go with the next start of the same program.
+
+    function debugProblemSource(label) { return tr('codeStudio.debugNamed', 'Debug: {{name}}', { name: label }); }
+
+    // source -> key of the program
+    function debugProblems() { return state.debugProblems || (state.debugProblems = new Map()); }
+
+    function dropDebugProblems(source) {
+        debugProblems().delete(source);
+        if (state.problems.some(problem => problem.source === source)) setProblems(state.problems.filter(problem => problem.source !== source));
+    }
+
+    on('debug-state', ({ program, change }) => {
+        if (!program || !program.entryKey) return;
+        if (change === 'state') debugProblems().forEach((key, source) => { if (key === program.entryKey) dropDebugProblems(source); });
+        if (change !== 'end' || !program.end || program.end.code !== 'build_failed') return;
+        const instance = state;
+        const { output, detail } = program.end;
+        const source = debugProblemSource(program.label);
+        const take = () => {
+            if (!isLiveInstance(instance) || debugProgram() !== program) return; // something else was started meanwhile
+            const found = outputProblems(output || detail, source, codeStudioDesktopPath(program.cwd));
+            dropDebugProblems(source);
+            if (!found.length) return;
+            debugProblems().set(source, program.entryKey);
+            setProblems([...state.problems, ...found]);
+        };
+        withProjectFiles(take);
+    });
+    on('workspace', () => debugProblems().clear());
+
+    function openDebugProblem({ label }) {
+        const first = state.problems.find(problem => problem.source === debugProblemSource(label));
+        if (!first) return false;
+        openFilePreview(first.file, () => jumpToLine(first.line, first.column || 1));
+        return true;
+    }
 
 ;
 /* ui/js/desktop/apps/code-studio/breakpoints.js */
@@ -92276,8 +94189,11 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         if (state.debugPreparing) {
             return { busy: true, title: state.debugPreparing.label, text: tr('codeStudio.debugPreparing', 'Getting ready…'), actions: [commandAction('debug-stop', tr('desktop.cancel', 'Cancel'))] };
         }
+        const isOver = !!program && DEBUG_OVER.includes(program.state);
+        const missing = !program || isOver ? debugMissingCard() : undefined;
+        if (missing !== undefined) return missing;
         if (!program) return startCard();
-        if (DEBUG_OVER.includes(program.state)) return endCard(program, sheet);
+        if (isOver) return endCard(program, sheet);
         return sheet.ready && program.stops > 0 ? null : liveCard(program);
     }
 
@@ -92295,21 +94211,23 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     function clickForBreakpoint() { return tr('codeStudio.debugClickLine', 'Click to the left of a line number. The program stops there.'); }
 
     function startCard() {
-        const { label, detail, reason } = debugTarget();
+        const { kind, label, detail, adapter, reason, instead = null } = debugTarget();
+        const start = adapter || debugLocked() || debugChoosing() ? commandAction('debug-start', tr('codeStudio.debugStart', 'Debug'), { icon: 'debug-start', primary: true })
+            : commandAction('debug-pick', tr('codeStudio.debugPick', 'Choose what to debug…'), { icon: 'debug', primary: true });
         return {
-            text: hasBreakpoints() ? '' : clickForBreakpoint(), hint: reason || (detail && !detail.endsWith(label) ? `${label} · ${detail}` : detail || label),
-            actions: [commandAction('debug-start', tr('codeStudio.debugStart', 'Debug'), { icon: 'debug-start', primary: true })], rows: startRows(label)
+            text: hasBreakpoints() ? '' : clickForBreakpoint(), note: instead ? debugMenuReason(instead) : reason, hint: debugLocked() || !adapter ? '' : detail && !detail.endsWith(label) ? `${label} · ${detail}` : detail || label,
+            actions: [start], rows: startRows(label, !!adapter && kind !== 'entry')
         };
     }
 
     // What else could be meant. The open file only where the button does not mean it already.
-    function startRows(taken) {
+    function startRows(taken, isFile) {
         const tab = activeTab();
-        const file = isSourceTab(tab) ? baseName(tab.path) : '';
+        const file = isSourceTab(tab) && !isFile ? baseName(tab.path) : '';
         const test = commandAvailable('debug-test') && testAtCursor();
-        const last = commandAvailable('debug-last') && typeof debugLastLabel === 'function' ? debugLastLabel() : '';
+        const last = commandAvailable('debug-last') ? debugLastLabel() : '';
         return [
-            { id: 'debug-current', icon: 'file', label: file && file !== taken && commandAvailable('debug-current') ? tr('codeStudio.debugCardFile', 'Current file: {{name}}', { name: file }) : '' },
+            { id: 'debug-current', icon: 'file', label: file && commandAvailable('debug-current') ? tr('codeStudio.debugCardFile', 'Current file: {{name}}', { name: file }) : '' },
             { id: 'debug-test', icon: 'test', label: test && test.tests ? tr('codeStudio.debugCardTest', 'Test at the cursor: {{name}}', { name: test.tests[0].name }) : '' },
             { id: 'debug-last', icon: 'history', label: last && last !== taken ? tr('codeStudio.debugCardLast', 'Last: {{name}}', { name: last }) : '' }
         ].filter(({ label }) => label).map(row => ({ ...row, run: () => runCommand(row.id) }));
@@ -92348,6 +94266,8 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         if (!end) return '';
         const words = debugEndText(end);
         if (words) return words;
+        const tests = debugTestsText(program);
+        if (tests && !(sheet && sheet.crash)) return tests.text;
         const time = startedAt && endedAt ? runText(RUNS.duration(endedAt - startedAt, { coarse: true })) : '';
         if (sheet && sheet.crash && !endedWell(program) && end.kind === 'exit') return tr('codeStudio.debugCrashed', 'Crashed: {{reason}}', { reason: sheet.crash.text });
         if (end.kind === 'exit' && end.exitCode) {
@@ -92360,6 +94280,9 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     function endCard(program, sheet) {
         const { end, label: title, stops } = program;
         const through = endedWell(program) && !stops;
+        const tests = sheet.crash ? null : debugTestsText(program);
+        // Failed tests are red here as they are in the console and among the tests.
+        const tone = !end ? '' : tests && tests.tone || (end.tone !== 'info' ? end.tone : end.kind === 'exit' ? 'success' : 'muted');
         const actions = (end ? end.next : []).map(id => debugNextStep(id, program, sheet)).filter(Boolean);
         if (sheet.crash) actions.unshift({ id: 'place', label: tr('codeStudio.debugGoThere', 'Go to the line'), icon: 'arrow-right', run: () => revealFrame(sheet.crash.frame, { focus: true }) });
         if (through) {
@@ -92370,7 +94293,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         }
         if (actions.length) actions[0].primary = true;
         return {
-            tone: !end ? '' : end.tone !== 'info' ? end.tone : end.kind === 'exit' ? 'success' : 'muted', title, actions, rows: startRows(title), hint: '',
+            tone, title, actions, rows: startRows(title, debugIsOfFile(program.entryKey, activeTab())), hint: '',
             text: through ? tr('codeStudio.debugRanThrough', 'The program ran through without stopping.') : debugOverText(program, sheet), note: through ? missedText(program) : ''
         };
     }
@@ -92401,7 +94324,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const locked = canWrite() ? '' : tr('codeStudio.readOnlyReason', 'The desktop is read-only.');
         const reasons = { again: locked, retry: locked, run: locked, entry: locked, fix: aiState('edit').reason || locked };
         const missing = {
-            again: !program.can.restart, retry: !program.can.restart, entry: !canEditEntry(debugEntryOf(program)), run: !debugEntryOf(program) && !debugFileOf(program), install: typeof installDebugger !== 'function',
+            again: !program.can.restart, retry: !program.can.restart, entry: !canEditEntry(debugEntryOf(program)), run: !debugEntryOf(program) && !debugFileOf(program),
             programs: activeDebugPrograms().length === 0
         };
         return missing[id] || !step.label ? null : { ...step, disabled: !!reasons[id], reason: reasons[id] || '' };
@@ -92412,7 +94335,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         switch (id) {
             case 'again':
             case 'retry': return program.restart();
-            case 'problems': return runCommand('panel-problems');
+            case 'problems': return openDebugProblem(program) || runCommand('panel-problems');
             case 'fix': return fixDebugged(program, sheet);
             case 'entry': return openRunEntryDialog(entry, { reason: debugEndText(program.end) });
             case 'run': return entry ? runEntry(entry) : openFilePreview(normalizeCodeStudioPath(debugFileOf(program)), () => runEntry(CURRENT_FILE_ENTRY));
@@ -92430,7 +94353,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     function fixDebugged(program, { output }) {
         const { end, cwd, label: name } = program;
         const crash = output || (end && end.output) || '';
-        return fixRun({ command: name, cwd, exitCode: end && Number.isInteger(end.exitCode) ? end.exitCode : undefined, output: DEBUG_VALUES.coverText(crash) });
+        return fixRun({ command: name, cwd, exitCode: end && Number.isInteger(end.exitCode) ? end.exitCode : undefined, output: DEBUG_VALUES.coverText(crash), secrets: secretsOfEntry(debugEntryOf(program)) });
     }
 
     /* ---- Drawing ---- */
@@ -92461,12 +94384,14 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             tick,
             get card() { return card; },
             focus() {
+                if (focusDebugMissing()) return true;
                 const button = box.hidden ? null : box.querySelector('.cs-debug-card-actions button:not(:disabled), .cs-debug-card-rows button');
                 if (button) button.focus();
                 return !!button;
             },
             draw(program, sheet) {
                 drawDebugPrograms(programs, program);
+                placeDebugMissing(host);
                 const had = box.contains(document.activeElement);
                 card = debugCardOf(program, sheet);
                 box.hidden = !card;
@@ -92672,7 +94597,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const { section, body } = view.sections.variables;
         body.innerHTML = '<div></div>';
         view.tree = createDebugTree(body.firstElementChild, {
-            program: () => view.sheet.program, scroller: body, edit: true, label: debugSectionLabel('variables'), changed: rows => holdDebugHeight(view, rows)
+            program: () => (view.sheet ? view.sheet.program : null), scroller: body, edit: true, label: debugSectionLabel('variables'), changed: rows => holdDebugHeight(view, rows)
         });
         // Beside the name of the section, so that nothing moves when the program runs.
         section.querySelector('.cs-debug-section-head').insertAdjacentHTML('beforeend', '<span class="cs-debug-run" hidden></span>');
@@ -92687,6 +94612,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     // are; the room is given back when a row is closed.
     function holdDebugHeight(view, rows) {
         const { sheet, tree } = view;
+        if (!sheet) return; // An answer came in the moment between the end of a program and the next drawing.
         const open = rows.filter(row => row.open).length;
         const same = sheet.keptPlace === sheet.place && sheet.keptOpen <= open;
         Object.assign(sheet, { kept: same ? Math.max(sheet.kept, rows.length) : rows.length, keptPlace: sheet.place, keptOpen: open });
@@ -96184,7 +98110,8 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     function capitalize(text, language) {
         const [first = ''] = String(text || '');
-        return first ? first.toLocaleUpperCase(language || undefined) + text.slice(first.length) : '';
+        // In Greek the rule of the language is made for words in capitals only, and takes the accent away.
+        return first ? (/^el\b/i.test(language) ? first.toUpperCase() : first.toLocaleUpperCase(language || undefined)) + text.slice(first.length) : '';
     }
 
     return { gitFacts, numberWord, capitalize };

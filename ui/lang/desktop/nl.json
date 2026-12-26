@@ -2203,7 +2203,6 @@
   "codeStudio.debugExit": "Beëindigd met code {{code}}",
   "codeStudio.debugExitAfter": "Beëindigd met code {{code}}, na {{time}}",
   "codeStudio.debugExplain": "Uitleggen waarom het hier stopt",
-  "codeStudio.debugFileClosed": "Het bestand is niet meer open en is daarom niet gestart.",
   "codeStudio.debugFilterThreads": "Filteren op functie of nummer",
   "codeStudio.debugFirstError": "Naar de eerste fout",
   "codeStudio.debugFold": "+ nog {{count}}",

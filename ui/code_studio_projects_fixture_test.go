@@ -24,7 +24,8 @@ type csProjects struct {
 	mode, modeReason string
 	tools            map[string]bool
 	imageOutdated    bool
-	noContainer      bool // the tools cannot be asked for
+	debuggers        map[string]any // what an SSH server says about its debuggers
+	noContainer      bool           // the tools cannot be asked for
 	noNetwork        bool
 	agreed           map[string][]string // app and the permissions it has
 	busy             map[string]bool     // folders that a clone is filling
@@ -295,7 +296,11 @@ func (b *codeStudioFixtureBackend) registerProjects(mux *http.ServeMux) {
 		if b.projects.noContainer {
 			return nil, csRefuse(409, "container_not_running", "The workspace is not running.")
 		}
-		return map[string]any{"tools": maps.Clone(b.projects.tools), "image_outdated": b.projects.imageOutdated}, nil
+		answer := map[string]any{"tools": maps.Clone(b.projects.tools), "image_outdated": b.projects.imageOutdated}
+		if b.projects.debuggers != nil {
+			answer["debuggers"] = maps.Clone(b.projects.debuggers)
+		}
+		return answer, nil
 	})
 	route("POST /projects", true, 201, func(r *http.Request) (map[string]any, error) {
 		var body struct {

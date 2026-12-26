@@ -66,8 +66,10 @@ A part that is not finished answers with `sayNotAvailable()`, and its commands a
 - Text of programs, projects and servers is untrusted: `shownName` for names (hidden signs become points by the one rule of
   `hidden-signs.js`, and equal labels get a number), `textContent` for everything, and `RUNS.shellQuote` for each word in a command.
   Reading a manifest never throws and never runs anything.
-- Every run, also that of one file, saves all changed files through the tab queue first and stops after a failed save. Text typed while that goes on is no failed save: what was
-  there at F5 is started (`saveForRun`). A restart waits for the old run and for what is left of it (`RUNS.mayGoOn`, `holdForRest`):
+- Every run, also that of one file, saves all changed files through the tab queue first and stops after a failed save. Text typed
+  while that goes on is no failed save: what was there at F5 is started (`saveForRun`). `prepareRun()` is everything before the
+  start and `endRunForStart()` ends the old one: the debugger uses all three, so nobody is asked twice. A restart waits for the old
+  run and for what is left of it (`RUNS.mayGoOn`, `holdForRest`):
   nothing starts beside a rest without a click. The new run takes the row of the last ended one of its entry.
 - What the deck names is what Stop, Restart and Shift+F5 mean: everybody asks `meantRunsNow()`. A run that is being stopped keeps its
   place, so a second click never reaches the next program. Verify `TestCodeStudioRunMeaningBrowser` and `run-target-model.test.cjs`.

@@ -2203,7 +2203,6 @@
   "codeStudio.debugExit": "Ukončeno s kódem {{code}}",
   "codeStudio.debugExitAfter": "Ukončeno s kódem {{code}} po {{time}}",
   "codeStudio.debugExplain": "Vysvětlit toto zastavení",
-  "codeStudio.debugFileClosed": "Soubor už není otevřený, proto se nespustil.",
   "codeStudio.debugFilterThreads": "Filtrovat podle funkce nebo čísla",
   "codeStudio.debugFirstError": "Přejít na první chybu",
   "codeStudio.debugFold": "Další: {{count}}",

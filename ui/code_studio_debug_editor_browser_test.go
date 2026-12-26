@@ -228,8 +228,8 @@ func TestCodeStudioDebugHoverBrowser(t *testing.T) {
 		const view=lab.view(),line=view.state.doc.line(44);
 		view.focus();view.dispatch({selection:{anchor:line.to}});
 		lab.command('debug-value-here');
-		await lab.wait('it',()=>document.querySelector('.cs-debug-hover-box'));
-		return {ok:/Altitude/.test(document.querySelector('.cs-debug-hover-box').innerText)&&document.querySelector('.cs-debug-hover-box').contains(document.activeElement)};
+		await lab.wait('it with its parts',()=>/Altitude/.test(document.querySelector('.cs-debug-hover-box')?.innerText)); // they may be asked for first
+		return {ok:document.querySelector('.cs-debug-hover-box').contains(document.activeElement)};
 	}`)
 	d.key(input.Escape)
 	d.step("Escape leads back into the text", `async()=>{await lab.wait('the text',()=>!document.querySelector('.cs-debug-hover-box')&&lab.view().hasFocus);return {ok:window.fixtureErrors.length===0,errors:window.fixtureErrors};}`)

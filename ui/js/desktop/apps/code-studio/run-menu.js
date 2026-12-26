@@ -79,7 +79,7 @@
         ];
         if (terms.length) return rows.length ? rows : [{ key: 'none', empty: tr('codeStudio.runNoMatch', 'No entry has this name or command.') }];
         const troubles = runConfigTroubles().map(({ key, text, action }) => ({ key, sign: csIcon('warning', 16), tone: 'warning', label: text, wraps: true, title: action.label, run: action.run }));
-        const commands = commandMenu([...(active.length ? [] : ['?stop-run']), ...(activeRuns().length > 1 ? ['?run-stop-all'] : []), 'run-checks', 'tests-all', 'new-terminal', '-', 'run-new-entry', 'run-edit-config'])
+        const commands = commandMenu([...(active.length ? [] : ['?stop-run']), ...(activeRuns().length > 1 ? ['?run-stop-all'] : []), '?debug-pick', 'run-checks', 'tests-all', 'new-terminal', '-', 'run-new-entry', 'run-edit-config'])
             .map((item, index) => (item.type === 'separator' ? { key: 'line:' + index, line: true }
                 : { key: 'command:' + item.id, sign: csIcon(item.icon, 16), label: item.label, keys: item.shortcut, reason: item.disabled ? item.reason || notAvailable() : '', run: item.run }));
         return [...rows, ...(troubles.length ? [{ key: 'line:trouble', line: true }, ...troubles] : []), { key: 'line', line: true }, ...commands];
@@ -111,6 +111,13 @@
             title: [label, command].filter(Boolean).join('\n'), current: entry === selected, run: pick,
             side: [
                 ...(canEditEntry(entry) && canWrite() ? [{ id: 'edit', icon: 'edit', label: entry.kind === 'own' ? tr('codeStudio.runEditNamed', 'Edit: {{name}}', { name: label }) : tr('codeStudio.runAdaptNamed', 'Adapt: {{name}}', { name: label }), run: () => openRunEntryDialog(entry) }] : []),
+                ...(canDebug(entry).ok ? [{
+                    id: 'debug', icon: 'debug-start', label: tr('codeStudio.debugNamed', 'Debug: {{name}}', { name: label }),
+                    run() {
+                        pick();
+                        debugEntry(entry);
+                    }
+                }] : []),
                 {
                     id: 'start', icon: 'run', label: tr('codeStudio.runNamed', 'Run: {{name}}', { name: label }), disabled: !!reason, reason,
                     run() {

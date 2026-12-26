@@ -131,6 +131,7 @@
             actions: [
                 place.path && { id: 'place', icon: 'goto-line', label: tr('codeStudio.testToPlaceShort', 'To the place'), run: () => openTest(node, {}) },
                 testAgainAction(() => runTestNode(node), testsReason() || (testNodeScope(node) ? '' : tr('codeStudio.testsWhole', 'This tool reports no single tests.'))),
+                hasFailed && !whyNotDebugTestNode(node) && { id: 'debug', icon: 'debug-start', label: runActionText('debug'), run: () => { debugTestNode(node); } },
                 hasFailed && canFixTests() && { id: 'aura', icon: 'ai-fix', label: fixText(), run: () => { fixTestNode(node); } }
             ]
         });

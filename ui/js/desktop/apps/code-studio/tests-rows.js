@@ -179,6 +179,7 @@
         const isTest = kind === 'test' || kind === 'group';
         return [
             { label: tr('codeStudio.testRun', 'Run'), icon: 'run', disabled: !canRunTestNode(node), reason: canWrite() ? tr('codeStudio.testsWhole', 'This tool reports no single tests.') : testsReason(), run: () => runTestNode(node) },
+            { label: tr('codeStudio.debugStart', 'Debug'), icon: 'debug-start', disabled: !!whyNotDebugTestNode(node), reason: whyNotDebugTestNode(node), run: () => debugTestNode(node) },
             ...(isTest && result ? [{ label: tr('codeStudio.testShowResult', 'Show the result'), icon: 'output', run: () => showTestResult(node.key, { focus: true }) }] : []),
             ...(kind === 'project' && lastTestRecords().some(record => record.key === node.owner.key) ? [{ label: tr('codeStudio.testShowOutput', 'Show the output'), icon: 'output', run: () => showTestResult(testRunKey({ key: node.owner.key }), { focus: true }) }] : []),
             ...(failed && canFixTests() ? [{ label: fixText(), icon: 'ai-fix', run: () => { fixTestNode(node); } }] : []),

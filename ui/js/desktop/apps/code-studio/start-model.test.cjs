@@ -36,5 +36,6 @@ test('numbers are words where the language has them', () => {
     assert.equal(M.capitalize('zwei Commits', 'de'), 'Zwei Commits');
     assert.equal(M.capitalize('\u00f6ffne', 'de'), '\u00d6ffne');
     assert.equal(M.capitalize('3 files', 'en'), '3 files');
+    assert.equal(M.capitalize('\u03ad\u03bd\u03b1 commit', 'el'), '\u0388\u03bd\u03b1 commit');
     assert.equal(M.capitalize('', 'en'), '');
 });

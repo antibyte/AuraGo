@@ -2203,7 +2203,6 @@
   "codeStudio.debugExit": "Encerrado com código {{code}}",
   "codeStudio.debugExitAfter": "Encerrado com código {{code}}, após {{time}}",
   "codeStudio.debugExplain": "Explicar esta parada",
-  "codeStudio.debugFileClosed": "O arquivo não está mais aberto, por isso não foi iniciado.",
   "codeStudio.debugFilterThreads": "Filtrar por função ou número",
   "codeStudio.debugFirstError": "Ir para o primeiro erro",
   "codeStudio.debugFold": "+ {{count}}",

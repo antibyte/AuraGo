@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const test = require('node:test');
 const { pureModel } = require('./commands.fixture.cjs');
 
-const M = pureModel('tools-model.js', 'command-needs.js');
+const M = pureModel('tools-model.js', 'command-needs.js', 'debug-remedies.js');
 const project = more => ({ dir: 'shop', kinds: ['node'], manifests: ['package.json'], manager: 'pnpm', locks: [], packages: 'missing', environment: '', dependencies: ['vite'], pythonDependencies: [], python: null, ...more });
 const python = more => project({ kinds: ['python'], manifests: ['requirements.txt'], manager: '', packages: '', dependencies: ['flask'], pythonDependencies: ['flask'], ...more });
 const toml = (...tables) => ({ name: '', scripts: [], dependencies: [], tables });

@@ -14,8 +14,12 @@ Each head comment names what the part offers to others. Models have no DOM and a
 - `debug-ends.js` - Every way a program can end, its sentence and what helps next.
 - `debug-store-model.js`, `debug-store.js` - Breakpoints, watch expressions and choices of a workspace, locked in the browser.
 - `debug-commands.js` - Keys, the bug in the title bar, the word in the status bar, the question before a program ends.
-- `debug-start.js` - What is debugged, and the only caller of `startDebugProgram()`. `debug-launch.js`, `debug-launch-tests.js`,
-  `debug-shell-line.js` say with which configuration. `debug-missing.js` - a debugger that is not installed.
+- `debug-start.js` - The way of every start, and the only caller of `startDebugProgram()`. `debug-target.js` - what a start would take, why
+  not, and the menu behind the bug. `debug-facts.js` - what has to be read for it first. `debug-tests.js` - tests: above the text, in
+  the rows, at the cursor. `debug-missing.js` - a debugger, packages or an environment that is missing; `debug-remedies.js` (pure) knows
+  what helps. `debug-problems.js` - a program that does not build, in the list of the problems.
+- `debug-launch.js` - From a start line or a file to a configuration, `debug-launch-tests.js` from a test. `debug-shell-line.js` splits
+  the line, `debug-launch-{go,python,node}.js` know the tools, `debug-launch-words.js` has what they share. All pure.
 - `breakpoint-model.js`, `breakpoints.js` - Breakpoints that stay with their line of code, and what each looks like now.
   `breakpoint-files.js` - the same for files that nobody has open. `breakpoint-texts.js` - the lines of the program in a text that has
   changed, and the strip above it. `breakpoint-actions.js` - signs, menus, commands. `breakpoint-edit.js`, `breakpoints-list.js` - the
@@ -50,6 +54,29 @@ A part that is not finished answers with `sayNotAvailable()`, and its commands a
 - A question never rejects: `{ ok, value }` or `{ ok: false, why, text, code }`. `old` is no error: the program has gone on, so the
   answer is dropped without a word. An item (`frame`, scope, value) is good until the next stop, never keep one longer.
 - Thread 0 exists (js-debug), and so does a line 0 (unknown). Compare with `undefined`, never with "falsy".
+
+### A start
+
+- `debugTarget()` answers for the bug, its key, the card and the menu: the chosen entry, else the file in front, else the only entry a
+  debugger can take. What is chosen and cannot be debugged comes along as `instead`. The key takes the next best thing and says so, a
+  click opens the menu with the reason: the bug never does nothing. While a new project is still being read (`debugChoosing()`) neither
+  means the former entry.
+- A wish `{ key, label, read(instance, ask), … }` stands for one thing to debug. `beginDebug(wish)` is the only way to start one, and a
+  restart reads its wish again: a line that was changed is asked about once more. The key is that of the runs (`entryKey`), `file:` with a path, or
+  `tests:` with the tests. Two programs with one key do not exist.
+- `readyDebug()` is the order: save every changed file and read, reason, debugger there?, place to stop, `prepareRun()` (question, long calculation, what is
+  left of a run), packages, end the run or the tests. The first of them that says no has told the user, and `null` comes back.
+  Running and debugging share the question, its memory and `prepareRun()` / `endRunForStart()` in `run-control.js`.
+- A line goes to the debugger word for word, or not at all: `debug-shell-line.js` refuses whatever a shell would have to work out, and
+  the reason names that part. A new tool belongs into `debug-launch-{go,python,node}.js` with a row in `debug-launch.test.cjs`,
+  and is tried with the real adapter: js-debug drops empty arguments, for example, and Go builds no package in a folder named `größe`.
+- Only a line of Node may go through `/bin/sh -c`, because js-debug follows the processes below it: for what js-debug would lose, and for
+  scripts and tests whose line needs a shell.
+- Tests are those of `testParts()`, so a debugged test is the one a run would take. Its result stays that of the last run. A single test
+  that has failed stops at its failure once. How tests ended is known only for the codes 0 and 1 (`debugTestsText`), never in Node.
+- The commands for a missing debugger stand twice, here for an image of the user and in the server for an SSH host.
+  `code_studio_debug_missing_contract_test.go` compares them, and their versions and checksums with the image.
+- What was missing goes on by itself after a click, once: with the same wish, and only in the workspace it was asked in.
 
 ### Keys
 
@@ -170,7 +197,7 @@ A part that is not finished answers with `sayNotAvailable()`, and its commands a
 
 | Package | Files | Hooks that wait for it |
 | --- | --- | --- |
-| D1 start | `debug-start.js`, `debug-launch*.js`, `debug-shell-line.js`, `debug-missing.js` | `canDebug`, `debugEntry`, `debugTest`, `debugAgain` |
+| D1 start | `debug-start.js`, `debug-target.js`, `debug-tests.js`, `debug-launch*.js`, `debug-shell-line.js`, `debug-facts.js`, `debug-missing.js`, `debug-remedies.js`, `debug-problems.js` | `canDebug`, `debugEntry`, `debugTest`, `debugRun`, `debugAgain`, `debugLastLabel`, `installDebugger`, `openDebugProblem` |
 | D2 breakpoints | `breakpoint*.js`, `code-studio-breakpoints.css` | `toggleBreakpoint`, `runToLine`, `editBreakpoint`, the two line functions, `mountBreakpointList` |
 | D3 view | `debug-view.js`, `debug-variables*.js`, `debug-watch.js`, `debug-stack*.js`, `debug-card.js`, `code-studio-debug.css` | `renderVariableTree`, `addWatch`, `showDebug` |
 | D4 editor | `debug-line.js`, `debug-exception.js`, `debug-names-model.js`, `debug-inline*.js`, `debug-hover.js`, `debug-bar.js`, `debug-source.js`, `code-studio-debug-editor.css` | `revealFrame`, `debugValueRows` |
@@ -190,7 +217,8 @@ comments on it take `--cs-soft`.
 - `node --test ui/js/desktop/apps/code-studio/dap-*.test.cjs ui/js/desktop/apps/code-studio/debug-*.test.cjs`. `debug-shell.fixture.cjs`
   is a window without a browser, `dap-replay.fixture.cjs` plays the recordings and calls everything a misfit that no recording fits.
 - `go test ./ui -run '(?i)(CodeStudioDebug|FakeCodeStudioDAP)' -count=1`, with `AURAGO_RUN_BROWSER_SMOKE=1` in the browser
-  (`newCodeStudioDebug(t, recording)`). Breakpoints: `node --test ui/js/desktop/apps/code-studio/breakpoint*.test.cjs` and
+  (`newCodeStudioDebug(t, recording)`; a recording with several starts gives one to each). `code_studio_debug_start_browser_test.go` has
+  the ways to a start, `code_studio_debug_ways_browser_test.go` what stands between. Breakpoints: `node --test ui/js/desktop/apps/code-studio/breakpoint*.test.cjs` and
   `go test ./ui -run '(?i)CodeStudioBreakpoint' -count=1` in the browser. `code_studio_debug_contract_test.go` compares codes and limits with the server.
 - A recording is right only for the versions it was made with. A new version of an adapter is recorded anew
   (`TestCodeStudioDAPRecord` in `internal/server`), and the client is tried against the real bridge.

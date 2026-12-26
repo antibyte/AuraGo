@@ -37,7 +37,8 @@
 
     function capitalize(text, language) {
         const [first = ''] = String(text || '');
-        return first ? first.toLocaleUpperCase(language || undefined) + text.slice(first.length) : '';
+        // In Greek the rule of the language is made for words in capitals only, and takes the accent away.
+        return first ? (/^el\b/i.test(language) ? first.toUpperCase() : first.toLocaleUpperCase(language || undefined)) + text.slice(first.length) : '';
     }
 
     return { gitFacts, numberWord, capitalize };

@@ -38,6 +38,7 @@
             case 'retry': return tr('codeStudio.tryAgain', 'Try again');
             case 'reconnect': return tr('codeStudio.workspaceReconnect', 'Reconnect');
             case 'fix': return tr('codeStudio.runFix', 'Fix with Aura');
+            case 'debug': return tr('codeStudio.debugRepeat', 'Repeat with the debugger');
             case 'tools': return tr('codeStudio.runTools', 'What is missing?');
             case 'entry': return tr('codeStudio.runEditEntry', 'Edit launch entry…');
             default: return '';

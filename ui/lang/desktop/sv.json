@@ -2203,7 +2203,6 @@
   "codeStudio.debugExit": "Avslutades med kod {{code}}",
   "codeStudio.debugExitAfter": "Avslutades med kod {{code}} efter {{time}}",
   "codeStudio.debugExplain": "Förklara det här stoppet",
-  "codeStudio.debugFileClosed": "Filen är inte öppen längre, så den startades inte.",
   "codeStudio.debugFilterThreads": "Filtrera efter funktion eller nummer",
   "codeStudio.debugFirstError": "Gå till det första felet",
   "codeStudio.debugFold": "+ {{count}} till",
