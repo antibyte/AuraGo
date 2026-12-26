@@ -111,6 +111,7 @@
 .desktop-body .cs-debug-bar > .cs-float-btn:focus-visible { outline: 2px solid var(--cs-focus); outline-offset: -2px; }
 .desktop-body .cs-debug-bar > .cs-debug-bar-choice { max-width: 160px; margin-right: 3px; padding: 0 7px 0 9px; }
 .cs-debug-bar-choice > span { overflow: hidden; text-overflow: ellipsis; }
+.cs-debug-bar-choice > span + svg { display: none; }
 .cs-debug-bar-words { display: inline-flex; flex: 0 1 auto; align-items: center; gap: 8px; min-width: 0; height: 28px; padding: 0 6px 0 8px; color: var(--cs-soft); white-space: nowrap; }
 .cs-debug-bar-words > time { color: var(--cs-muted); font-variant-numeric: tabular-nums; }
 .desktop-body .cs-debug-bar > .cs-debug-bar-values { display: none; }
@@ -119,6 +120,11 @@
 @media (pointer: coarse) {
     .desktop-body .cs-debug-bar > .cs-float-btn { min-width: 44px; height: 44px; }
     .desktop-body .cs-debug-bar.is-row > .cs-float-btn { flex: 1 1 44px; max-width: 72px; }
+    /* On a phone there is no room for a name as well. The menu has them. */
+    .cs-debug-bar.is-row > .cs-debug-bar-choice > span { display: none; }
+    .cs-debug-bar.is-row > .cs-debug-bar-choice > span + svg { display: block; }
+    .desktop-body .cs-debug-bar.is-row:has(> .cs-debug-bar-choice) > .cs-float-btn { flex-basis: 34px; min-width: 34px; }
+    .desktop-body .cs-debug-bar.is-row > .cs-debug-bar-choice { gap: 2px; margin: 0; }
     .desktop-body .cs-debug-bar.is-row > .cs-debug-bar-values { display: inline-flex; flex: 0 0 auto; max-width: none; padding: 0 10px; font-size: 14px; }
     .cs-debug-bar-words { height: 44px; }
 }

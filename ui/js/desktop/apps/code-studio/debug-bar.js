@@ -45,8 +45,9 @@
         if (!program || DEBUG_OVER.includes(program.state)) return null;
         const words = debugBarWords(program);
         const programs = activeDebugPrograms();
+        const name = debugMark(debugProgramName(program, programs));
         return {
-            words, choice: programs.length > 1 ? { text: debugMark(program.label), title: tr('codeStudio.debugOtherProgram', 'Choose the program: {{name}}', { name: debugMark(program.label) }) } : null,
+            words, choice: programs.length > 1 ? { text: name, title: tr('codeStudio.debugOtherProgram', 'Choose the program: {{name}}', { name }) } : null,
             // Before the first stop there is only a way out.
             buttons: debugBarButtons(program, bar.late).filter(({ id }) => !words || id === 'debug-stop')
         };
@@ -126,7 +127,7 @@
         element.dataset.act = key;
         if (key === 'choice') {
             element.className += ' cs-debug-bar-choice';
-            element.innerHTML = `<span></span>${csIcon('chevron-down', 12)}`;
+            element.innerHTML = `<span></span>${csIcon('debug', 16)}${csIcon('chevron-down', 12)}`; // on a phone the bug stands for the name
             element.setAttribute('aria-haspopup', 'menu');
         } else if (key === 'values') { // Only where the view is not beside the text, see the styles.
             element.className += ' cs-debug-bar-values';
@@ -141,6 +142,7 @@
         if (choice) {
             setText(element.firstChild, choice.text);
             setAttribute(element, 'title', choice.title);
+            setAttribute(element, 'aria-label', choice.title);
         }
         if (!button) return;
         const { icon, label, title, off, tone, does } = button;
@@ -176,9 +178,9 @@
     }
 
     function chooseInDebugBar(anchor) {
-        openMenu(anchor, () => activeDebugPrograms().map(program => ({
-            label: debugMark(program.label), detail: debugStateText(program), type: 'radio', checked: program === debugProgram(), run: () => chooseDebugProgram(program.id)
-        })), { placement: 'bottom-start' });
+        openMenu(anchor, () => activeDebugPrograms().map((program, index, programs) => ({
+            label: debugMark(debugProgramName(program, programs)), detail: debugStateText(program), type: 'radio', checked: program === debugProgram(), run: () => chooseDebugProgram(program.id)
+        })), { placement: 'bottom-start', label: tr('codeStudio.debugPrograms', 'Programs') });
     }
 
     // Held down it goes on like a held key: one step after the other, never two at once.

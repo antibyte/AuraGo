@@ -10,9 +10,11 @@
 
     /* ---- Its words ---- */
 
-    // Go: 'panic' and a quoted message. Python: the type and the message. Node: both in one, "TypeError: x is not a function".
-    function debugExceptionWords({ description, text }, info) {
-        const { id = '', type = '', message = '', mode = '', trace = '' } = info || {};
+    // Go: 'panic' and a quoted message. Python: the type and the message, and behind the type sometimes a note for itself. Node:
+    // both in one, "TypeError: x is not a function".
+    function debugExceptionWords(stopped, info) {
+        const { mode = '', message = '', trace = '' } = info || {};
+        const [description, text, id, type] = [stopped.description, stopped.text, info && info.id, info && info.type].map(words => String(words || '').replace(/ +\(note: full exception trace [^)]*\)?$/, ''));
         let kind = type || id || (/^\S+$/.test(text) && description !== text ? text : description);
         let words = message || (info && info.description !== kind ? info.description : '') || (text !== kind ? text : '') || (description !== kind ? description : '');
         const both = /^((?:[\w$.]*(?:Error|Exception|Warning)|Error)): ([\s\S]*)$/.exec(kind);
