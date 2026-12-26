@@ -477,6 +477,10 @@ func TestCodeStudioTerminalEndsBrowser(t *testing.T) {
 		show('run-1',{focus:true});
 		await csFrame();
 		const inside=[document.activeElement.textContent,lab.all('.cs-terminal-pane').filter(csShown).length];
+		row.update({label:'a server whose name is longer than its row'});
+		await csFrame();
+		const port=lab.all('.cs-terminal-row')[0].querySelector('.cs-terminal-row-end'),name=port.previousElementSibling;
+		const whole=port.scrollWidth<=port.clientWidth&&name.scrollWidth>name.clientWidth;
 		row.update({trailing:'2',tone:'danger'});
 		await csFrame();
 		const changed=lab.all('.cs-terminal-row')[0].querySelector('.cs-terminal-row-end').textContent;
@@ -486,7 +490,7 @@ func TestCodeStudioTerminalEndsBrowser(t *testing.T) {
 		show('run-1');
 		lab.all('.cs-terminal-row')[0].querySelector('[data-terminal-close]').click();
 		await csFrame();
-		return {ok:looks.join()==='run-1,:8080,0'&&inside.join()==='inside,0'&&changed==='2'&&back===1&&!lab.get('[data-terminal-item]')&&calls.join()==='mount,show,focus,hide,show,dispose'&&lab.all('.cs-terminal-pane').filter(csShown).length===1,looks,inside,changed,back,calls};
+		return {ok:looks.join()==='run-1,:8080,0'&&inside.join()==='inside,0'&&whole&&changed==='2'&&back===1&&!lab.get('[data-terminal-item]')&&calls.join()==='mount,show,focus,hide,show,dispose'&&lab.all('.cs-terminal-pane').filter(csShown).length===1,looks,inside,whole,changed,back,calls};
 	}`)
 	d.step("no browser errors", `()=>({ok:window.fixtureErrors.length===0,errors:window.fixtureErrors})`)
 }

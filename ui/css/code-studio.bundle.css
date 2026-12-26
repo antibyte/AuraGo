@@ -4438,7 +4438,8 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 .cs-terminal-row-icon { display: grid; flex: none; width: 14px; }
 .cs-terminal-row-icon:not([data-cs-tone]) { color: var(--cs-muted); }
 .cs-terminal-row-end { flex: 0 1 auto; min-width: 0; overflow: hidden; font: 400 var(--cs-ui-small)/1.45 var(--cs-mono-font); text-overflow: ellipsis; }
-/* A host gives way before the name does, a port does not. */
+/* A host gives way before the name does. The port or the time of a run does not: cut off it says something else. */
+.cs-terminal-row[data-terminal-item] > .cs-terminal-row-end { flex-shrink: 0; max-width: 65%; }
 .cs-terminal-row[data-terminal-tab] > .cs-terminal-row-end { flex-shrink: 1000; }
 .cs-terminal-row-end:empty,
 .cs-terminal-rename ~ .cs-terminal-row-end { display: none; }
