@@ -7,17 +7,8 @@ param(
 $ErrorActionPreference = "Stop"
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
-$cacheDir = Join-Path $repoRoot "disposable\gocache"
-New-Item -ItemType Directory -Force $cacheDir | Out-Null
-
-if (-not $env:GOCACHE) {
-    $env:GOCACHE = $cacheDir
-}
-
-if (-not $env:LOCALAPPDATA) {
-    $localAppData = Join-Path $repoRoot "disposable\localappdata"
-    New-Item -ItemType Directory -Force $localAppData | Out-Null
-    $env:LOCALAPPDATA = $localAppData
+if (-not $env:LOCALAPPDATA -and $env:OS -eq 'Windows_NT') {
+    $env:LOCALAPPDATA = [Environment]::GetFolderPath('LocalApplicationData')
 }
 
 if (-not $Packages -or $Packages.Count -eq 0) {
@@ -33,5 +24,5 @@ $Packages = @($Packages | ForEach-Object {
     }
 })
 
-& go test @Packages
+& go -C $repoRoot test @Packages
 exit $LASTEXITCODE

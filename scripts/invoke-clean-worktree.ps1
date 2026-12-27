@@ -5,9 +5,8 @@
 Runs a command in a disposable detached AuraGo worktree.
 
 .DESCRIPTION
-Creates the worktree below the Windows temporary directory and removes it in a
-finally block. Git metadata is pruned even when the command fails. Use this for
-clean build and release validation instead of ad-hoc clones or worktrees.
+Runs a synchronous check in a private temporary worktree. On success or failure,
+Git removes only that checkout if its detached revision and contents are safe.
 
 .EXAMPLE
 .\scripts\invoke-clean-worktree.ps1 -Command go -ArgumentList @('test', './...')
@@ -46,7 +45,9 @@ if (-not $worktreePath.StartsWith($tempRoot, [System.StringComparison]::OrdinalI
 $worktreeCreated = $false
 $locationPushed = $false
 try {
-    & git -C $repoRoot worktree add --detach -- $worktreePath $Revision
+    $commit = & git -C $repoRoot rev-parse --verify --end-of-options "${Revision}^{commit}"
+    if ($LASTEXITCODE -ne 0) { throw "Cannot resolve revision $Revision." }
+    & git -C $repoRoot worktree add --detach -- $worktreePath $commit
     if ($LASTEXITCODE -ne 0) {
         throw "Could not create temporary worktree for revision $Revision."
     }
@@ -67,14 +68,32 @@ try {
         Pop-Location
     }
 
-    if ($worktreeCreated -and (Test-Path -LiteralPath $worktreePath)) {
-        Get-ChildItem -LiteralPath $worktreePath -File -Force -Recurse -ErrorAction SilentlyContinue |
-            ForEach-Object { $_.IsReadOnly = $false }
-        & git -C $repoRoot worktree remove --force -- $worktreePath
-        if ($LASTEXITCODE -ne 0) {
+    if ($worktreeCreated) {
+        $tree = Get-Item -LiteralPath $worktreePath -Force
+        if ($tree.FullName -ne $worktreePath -or ($tree.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+            throw "Temporary checkout path changed: $worktreePath"
+        }
+        $head = & git -C $worktreePath rev-parse --verify HEAD
+        if ($LASTEXITCODE -ne 0 -or $head -ne $commit) {
+            throw "Preserving changed revision: $worktreePath"
+        }
+        & git -C $worktreePath symbolic-ref --quiet HEAD | Out-Null
+        if ($LASTEXITCODE -ne 1) { throw "Preserving non-detached checkout: $worktreePath" }
+
+        # Only disposable build outputs may be ignored in this fresh checkout.
+        $status = @(& git -C $worktreePath status --porcelain=v1 --untracked-files=all --ignored)
+        $generated = '^!! ((bin/)?aurago(\.exe)?|bin/(aurago-remote|config-merger)(\.exe)?' +
+            '|assets/web/[a-f0-9]{64}/.+|node_modules/.+|\.trail/cache/.+' +
+            '|deploy/(phonon/.+|aurago-web-assets-[a-f0-9]{64}\.tar\.gz|web-assets\.(json|ldflags|name)))$'
+        if ($LASTEXITCODE -ne 0 -or @($status | Where-Object { $_ -cnotmatch $generated }).Count) {
+            throw "Preserving unexpected files or edits: $worktreePath"
+        }
+        if (Get-ChildItem -LiteralPath $worktreePath -Force -Recurse -Attributes ReparsePoint | Select-Object -First 1) {
+            throw "Preserving checkout containing links: $worktreePath"
+        }
+        & git -C $repoRoot worktree remove -- $worktreePath
+        if ($LASTEXITCODE -ne 0 -or (Test-Path -LiteralPath $worktreePath)) {
             Write-Error "Failed to remove temporary worktree: $worktreePath"
         }
     }
-
-    & git -C $repoRoot worktree prune
 }

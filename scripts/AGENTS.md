@@ -10,6 +10,8 @@ This folder owns the maintained helpers and the `start.*`, `kill_all.*`, `instal
 
 ## Local Contracts
 
+- `go-test-with-cache.ps1` runs from the repository root with the host's Go cache and temporary directory. Leave both environment and Go configuration in control across checkouts.
+- Use `invoke-clean-worktree.ps1` for synchronous Windows checks. It removes its own unchanged detached checkout through Git, including known disposable build outputs. Preserve unexpected edits, files, links and locked trees for inspection. Never force removal or prune other registrations.
 - `node scripts/wasbas/test-effects-browser.mjs` compiles the full 2D and 3D effect catalogues in Release. It also replays both games through pause, loss, restart and victory on the synthetic clock. Use Chrome with WebGL2. Check the 30 coloured presets and 20 colourless distortions on both 2D devices, unchanged pixels on flat input and outside the lens, layer ordering, 30 distinct world effects, a clean following frame, draw order, camera, opacity and occlusion by opaque geometry. Pass `--thumbnails` to refresh all three WebP sheets from WebGL. Use `--distortion-thumbnails` for only the 5 × 4 distortion sheet. Run `node scripts/wasbas/test-runner-unit.mjs` to compare preset order, arguments and preview messages with the BASIC catalogue.
 - Build both embedded Rapier versions via `npm run build:wasbas-vendor` and check with `npm run check:wasbas-vendor`. `npm run test:wasbas` exercises both actual solvers in `wasbas/test-physics.mjs` and the compiled mixed-world fixture. `node scripts/wasbas/test-physics-browser.mjs` writes two offline Release players and desktop, action and portrait captures to ignored `reports/wasbas-physics/` and opens them with network access disabled.
 - `node scripts/wasbas/test-g3d-unit.mjs` runs the bundled Three.js loader and mixer offline. Check independent bones on copies, reverse and one-shot playback, finished poses and resource release. The server's `TestWasBasLibraryBrowser` exercises a packaged Game Maker model in Chrome.
@@ -57,6 +59,7 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
 
 ## Verification
 
+- Check `go env GOCACHE GOTMPDIR` before and after a focused wrapper run. Test worktree cleanup in a small local Git fixture with a successful command, a failed command and unexpected ignored and untracked files.
 - `wasbas/build-native.py` reproduces the checked-in WebView hosts independently of ordinary builds and releases. Keep SDK pins and the `--check` procedure in `../internal/wbapp/native/AGENTS.md`.
 - For handbook changes run `npm run test:wasbas-manual`, `npm run build:wasbas-manual`, `npm run build:wasbas-manual -- --check` and `go test ./internal/wasbas/manual -run 'TestFresh|TestCoverage'`. The partial build modes leave the PDF untouched.
 
