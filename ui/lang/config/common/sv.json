@@ -181,6 +181,7 @@
   "config.precision.groups_title": "Alla områden",
   "config.precision.restart_save_first": "Spara eller förkasta ändringarna före omstart.",
   "config.precision.changed_fields": "{count} ändrade fält",
+  "config.precision.changed_field": "1 ändrat fält",
   "config.precision.validation_ready": "Redo för kontroll",
   "config.precision.validation_valid": "Kontrollen lyckades",
   "config.precision.validation_invalid": "Kontrollera de markerade fälten",

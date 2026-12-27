@@ -181,6 +181,7 @@
   "config.precision.groups_title": "Toutes les zones",
   "config.precision.restart_save_first": "Enregistre ou annule tes modifications avant de redémarrer.",
   "config.precision.changed_fields": "{count} champs modifiés",
+  "config.precision.changed_field": "1 champ modifié",
   "config.precision.validation_ready": "Prêt à vérifier",
   "config.precision.validation_valid": "Vérification réussie",
   "config.precision.validation_invalid": "Vérifie les champs signalés",

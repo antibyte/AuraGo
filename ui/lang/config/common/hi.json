@@ -181,6 +181,7 @@
   "config.precision.groups_title": "सभी क्षेत्र",
   "config.precision.restart_save_first": "रीस्टार्ट करने से पहले बदलाव सहेजें या छोड़ें।",
   "config.precision.changed_fields": "{count} बदले हुए फ़ील्ड",
+  "config.precision.changed_field": "1 बदला हुआ फ़ील्ड",
   "config.precision.validation_ready": "जाँच के लिए तैयार",
   "config.precision.validation_valid": "जाँच सफल रही",
   "config.precision.validation_invalid": "चिह्नित फ़ील्ड जाँचें",

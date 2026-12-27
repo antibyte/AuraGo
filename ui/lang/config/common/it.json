@@ -181,6 +181,7 @@
   "config.precision.groups_title": "Tutte le aree",
   "config.precision.restart_save_first": "Salva o annulla le modifiche prima di riavviare.",
   "config.precision.changed_fields": "{count} campi modificati",
+  "config.precision.changed_field": "1 campo modificato",
   "config.precision.validation_ready": "Pronto per la verifica",
   "config.precision.validation_valid": "Verifica completata",
   "config.precision.validation_invalid": "Controlla i campi evidenziati",

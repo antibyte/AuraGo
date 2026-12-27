@@ -2999,6 +2999,7 @@ function toggleBool(el) {
 
 function togglePassword(btn) {
     const input = btn.closest('.password-wrap').querySelector('.field-input');
+    input.dataset.cfgSecretInput = 'true';
     const isVisible = btn.dataset.visible === 'true';
     if (isVisible) {
         input.type = 'password';
@@ -3271,6 +3272,14 @@ function markDirty(event) {
     setDirty(dirty);
 }
 
+function configChangedFieldLabel(path) {
+    const control = document.querySelector('[data-path="' + CSS.escape(path) + '"]');
+    if (!control) return '';
+    const label = control.closest('.field-group')?.querySelector('.field-label')?.textContent ||
+        control.getAttribute('aria-label') || (control.labels && control.labels.length ? control.labels[0].textContent : '');
+    return String(label).replace(/\s*\*\s*/g, ' ').trim();
+}
+
 function setDirty(dirty) {
     const sipDirty = typeof window.sipHasUnsavedChanges === 'function' && window.sipHasUnsavedChanges();
     const telephoneAgentDirty = typeof window.telephoneAgentHasUnsavedChanges === 'function' && window.telephoneAgentHasUnsavedChanges();
@@ -3304,7 +3313,9 @@ function setDirty(dirty) {
     if (btn) btn.disabled = !dirty || configSaveInFlight;
     if (pill) pill.classList.toggle('visible', dirty);
     if (changeCount) {
-        changeCount.textContent = t('config.precision.changed_fields').replace('{count}', String(count));
+        const fieldNames = window.AuraConfigState ? window.AuraConfigState.dirtyPaths().map(configChangedFieldLabel).filter(Boolean) : [];
+        const countLabel = count === 1 ? t('config.precision.changed_field') : t('config.precision.changed_fields').replace('{count}', String(count));
+        changeCount.textContent = countLabel + (fieldNames.length ? ': ' + fieldNames.join(', ') : '');
         changeCount.classList.toggle('visible', dirty);
     }
     if (validation) {
@@ -3444,6 +3455,7 @@ function setConfigSaveBusy(busy) {
 
 function attachChangeListeners() {
     // Include data-path controls even when modules omit field-* classes (e.g. indexing selects).
+    document.querySelectorAll('input[type="password"]').forEach(el => { el.dataset.cfgSecretInput = 'true'; });
     document.querySelectorAll('.field-input, .field-select, .field-textarea, .cfg-input, [data-path]').forEach(el => {
         if (el.closest('#auth-webauthn')) return;
         if (el.dataset.cfgDirtyBound === 'true') return;

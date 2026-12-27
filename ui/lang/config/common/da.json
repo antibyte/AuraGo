@@ -181,6 +181,7 @@
   "config.precision.groups_title": "Alle områder",
   "config.precision.restart_save_first": "Gem eller kassér dine ændringer før genstart.",
   "config.precision.changed_fields": "{count} ændrede felter",
+  "config.precision.changed_field": "1 ændret felt",
   "config.precision.validation_ready": "Klar til kontrol",
   "config.precision.validation_valid": "Kontrollen lykkedes",
   "config.precision.validation_invalid": "Kontrollér de markerede felter",

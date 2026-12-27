@@ -181,6 +181,7 @@
   "config.precision.groups_title": "Όλες οι ενότητες",
   "config.precision.restart_save_first": "Αποθήκευσε ή απόρριψε τις αλλαγές πριν από την επανεκκίνηση.",
   "config.precision.changed_fields": "{count} αλλαγμένα πεδία",
+  "config.precision.changed_field": "1 αλλαγμένο πεδίο",
   "config.precision.validation_ready": "Έτοιμο για έλεγχο",
   "config.precision.validation_valid": "Ο έλεγχος πέτυχε",
   "config.precision.validation_invalid": "Έλεγξε τα επισημασμένα πεδία",

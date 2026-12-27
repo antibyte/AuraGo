@@ -181,6 +181,7 @@
   "config.precision.groups_title": "Všechny oblasti",
   "config.precision.restart_save_first": "Před restartem změny ulož nebo zahoď.",
   "config.precision.changed_fields": "Změněná pole: {count}",
+  "config.precision.changed_field": "1 změněné pole",
   "config.precision.validation_ready": "Připraveno ke kontrole",
   "config.precision.validation_valid": "Kontrola proběhla úspěšně",
   "config.precision.validation_invalid": "Zkontroluj označená pole",

@@ -181,6 +181,7 @@
   "config.precision.groups_title": "所有区域",
   "config.precision.restart_save_first": "重启前请保存或放弃更改。",
   "config.precision.changed_fields": "已更改 {count} 个字段",
+  "config.precision.changed_field": "已更改 1 个字段",
   "config.precision.validation_ready": "可以验证",
   "config.precision.validation_valid": "验证通过",
   "config.precision.validation_invalid": "请检查突出显示的字段",

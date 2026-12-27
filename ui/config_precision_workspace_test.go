@@ -15,6 +15,9 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/go-rod/rod/lib/input"
 )
 
 func TestConfigPrecisionWorkspaceIsOptIn(t *testing.T) {
@@ -167,6 +170,70 @@ func TestConfigMainUsesPrecisionStateForSaveAndDiscard(t *testing.T) {
 	}
 }
 
+func TestConfigSecretDialogSubmissionsUseExplicitInput(t *testing.T) {
+	t.Parallel()
+
+	for file, marker := range map[string]string{
+		"cfg/sql_connections.js": `getUserEnteredSecret(document.getElementById('sqlconn-field-password'))`,
+		"cfg/secrets.js":         `secretsUserEnteredValue(secretValueInput)`,
+		"cfg/meshcore.js":        `getUserEnteredSecret(pin)`,
+	} {
+		if !strings.Contains(normalizeAssetText(mustReadUIFile(t, file)), marker) {
+			t.Errorf("%s must reject an unedited browser-filled secret", file)
+		}
+	}
+	secrets := normalizeAssetText(mustReadUIFile(t, "cfg/secrets.js"))
+	for _, marker := range []string{`for="secret-key"`, `for="secret-value"`, `aria-describedby="secret-value-help"`, `aria-controls="secret-value"`, `aria-pressed="false"`, `secretsTogglePassword(this)`, `secretsBindExplicitInput(secretValueInput)`, `secretsUserEnteredValue(secretValueInput)`} {
+		if !strings.Contains(secrets, marker) {
+			t.Errorf("Secrets dialog missing accessible control contract %q", marker)
+		}
+	}
+
+	state := normalizeAssetText(mustReadUIFile(t, "js/config/state.js"))
+	for _, marker := range []string{"insertReplacementText", "resetSecretInputState()", "getUserEnteredSecret: userEnteredSecretValue"} {
+		if !strings.Contains(state, marker) {
+			t.Errorf("Config secret input guard missing %q", marker)
+		}
+	}
+	mainJS := normalizeAssetText(mustReadUIFile(t, "js/config/main.js"))
+	for _, marker := range []string{"configChangedFieldLabel", "config.precision.changed_field"} {
+		if !strings.Contains(mainJS, marker) {
+			t.Errorf("Config change summary missing %q", marker)
+		}
+	}
+
+	locales := []string{"cs", "da", "de", "el", "en", "es", "fr", "hi", "it", "ja", "nl", "no", "pl", "pt", "sv", "zh"}
+	var english map[string]string
+	for _, locale := range locales {
+		var values map[string]string
+		if err := json.Unmarshal(mustReadUIFile(t, "lang/config/secrets/"+locale+".json"), &values); err != nil {
+			t.Fatalf("parse %s Secrets translations: %v", locale, err)
+		}
+		for _, key := range []string{"config.secrets.show_value", "config.secrets.hide_value"} {
+			if strings.TrimSpace(values[key]) == "" {
+				t.Errorf("%s is missing non-empty translation %q", locale, key)
+			}
+		}
+		if locale == "en" {
+			english = values
+		}
+	}
+	for _, locale := range locales {
+		if locale == "en" {
+			continue
+		}
+		var values map[string]string
+		if err := json.Unmarshal(mustReadUIFile(t, "lang/config/secrets/"+locale+".json"), &values); err != nil {
+			t.Fatalf("parse %s Secrets translations: %v", locale, err)
+		}
+		for _, key := range []string{"config.secrets.show_value", "config.secrets.hide_value"} {
+			if values[key] == english[key] {
+				t.Errorf("%s %q must be translated, not copied from English", locale, key)
+			}
+		}
+	}
+}
+
 func TestConfigStateBrowserSmoke(t *testing.T) {
 	if os.Getenv("AURAGO_RUN_BROWSER_SMOKE") != "1" {
 		t.Skip("set AURAGO_RUN_BROWSER_SMOKE=1 to run the headless browser smoke test")
@@ -178,6 +245,8 @@ func TestConfigStateBrowserSmoke(t *testing.T) {
 	defer page.MustClose()
 	page.MustSetDocumentContent(`
 		<input id="port" data-path="server.port" type="number" value="8080">
+		<input id="api-key" data-path="provider.api_key" type="password">
+		<input id="secret-dialog" type="password">
 		<select id="context" data-path="local_llm.context_size" data-type="number">
 			<option value="2048">2K</option>
 			<option value="8192" selected>8K</option>
@@ -188,7 +257,7 @@ func TestConfigStateBrowserSmoke(t *testing.T) {
 	}
 
 	page.MustEval(`() => {
-		window.AuraConfigState.init({server: {port: 8080}, local_llm: {context_size: 2048}});
+		window.AuraConfigState.init({server: {port: 8080}, local_llm: {context_size: 2048}, provider: {api_key: '••••••••'}});
 		window.AuraConfigState.bind(document);
 		window.AuraConfigState.setRules({
 			'server.port': {type: 'number', min: 1, max: 65535, required: true},
@@ -214,6 +283,47 @@ func TestConfigStateBrowserSmoke(t *testing.T) {
 	if got := page.MustEval(`() => window.AuraConfigState.get('local_llm.context_size')`).Int(); got != 8192 {
 		t.Fatalf("draft Local LLM context size = %d, want numeric 8192", got)
 	}
+	page.MustEval(`() => window.AuraConfigState.discard()`)
+	page.MustEval(`() => {
+		for (const input of [document.getElementById('api-key'), document.getElementById('secret-dialog')]) {
+			input.value = 'simulated-password-manager-value';
+			input.dispatchEvent(new Event('input', {bubbles: true}));
+			input.dispatchEvent(new Event('change', {bubbles: true}));
+		}
+		window.AuraConfigState.syncFromDOM();
+	}`)
+	if page.MustEval(`() => window.AuraConfigState.isDirty()`).Bool() {
+		t.Fatal("simulated autofill must not create a config draft")
+	}
+	if got := page.MustEval(`() => window.AuraConfigState.get('provider.api_key', {saved: true})`).String(); got != "••••••••" {
+		t.Fatal("autofill must not replace the saved provider key")
+	}
+	if got := page.MustEval(`() => JSON.stringify(window.AuraConfigState.buildPatch())`).String(); strings.Contains(got, "simulated-password-manager-value") {
+		t.Fatal("autofilled value must not appear in the config patch")
+	}
+	page.MustElement("#api-key").MustFocus()
+	page.Keyboard.MustType(input.KeyI, input.KeyN, input.KeyT, input.KeyE, input.KeyN, input.KeyT, input.KeyI, input.KeyO, input.KeyN, input.KeyA, input.KeyL, input.Minus, input.KeyT, input.KeyE, input.KeyS, input.KeyT, input.Minus, input.KeyK, input.KeyE, input.KeyY)
+	page.MustElement("#secret-dialog").MustFocus()
+	page.Keyboard.MustType(input.KeyI, input.KeyN, input.KeyT, input.KeyE, input.KeyN, input.KeyT, input.KeyI, input.KeyO, input.KeyN, input.KeyA, input.KeyL, input.Minus, input.KeyD, input.KeyI, input.KeyA, input.KeyL, input.KeyO, input.KeyG, input.Minus, input.KeyV, input.KeyA, input.KeyL, input.KeyU, input.KeyE)
+	if got := page.MustEval(`() => window.AuraConfigState.buildPatch().provider.api_key`).String(); got != "intentional-test-key" {
+		t.Fatalf("intentional provider replacement = %q, want typed test value", got)
+	}
+	if got := page.MustEval(`() => window.AuraConfigState.getUserEnteredSecret(document.getElementById('secret-dialog'))`).String(); got != "intentional-dialog-value" {
+		t.Fatalf("intentional dialog value = %q, want typed test value", got)
+	}
+	page.MustEval(`() => window.AuraConfigState.discard()`)
+	page.MustEval(`() => {
+		const input = document.getElementById('api-key');
+		input.value = 'late-autofill-after-discard';
+		input.dispatchEvent(new Event('input', {bubbles: true}));
+		input.dispatchEvent(new Event('change', {bubbles: true}));
+	}`)
+	if page.MustEval(`() => window.AuraConfigState.isDirty()`).Bool() {
+		t.Fatal("late autofill after discard must not restore the dirty state")
+	}
+	if got := page.MustEval(`() => window.AuraConfigState.get('provider.api_key')`).String(); got != "••••••••" {
+		t.Fatal("discard must restore the saved provider key")
+	}
 
 	page.MustEval(`() => {
 		const input = document.getElementById('port');
@@ -227,6 +337,42 @@ func TestConfigStateBrowserSmoke(t *testing.T) {
 	page.MustEval(`() => window.AuraConfigState.discard()`)
 	if got := page.MustElement("#port").MustProperty("value").String(); got != "8080" {
 		t.Fatalf("discarded DOM value = %q, want 8080", got)
+	}
+}
+
+func TestConfigAutofillAndLateEventsDoNotDirtyTailscaleBrowser(t *testing.T) {
+	requirePrecisionBrowserSmoke(t)
+	browser := newSmokeBrowser(t)
+	page := browser.MustPage(configRefreshFixtureOrigin(t, "de", false) + "/config#overview")
+	page = page.Timeout(30 * time.Second)
+	defer page.MustClose()
+	waitForJSBool(t, page, `() => !!document.querySelector('.pw-overview-card')`)
+	page.MustEval(`async () => { await selectSection('tailscale', {scrollBehavior:'auto'}); resetDirtySnapshot(); }`)
+	page.MustEval(`() => {
+		const field = document.getElementById('ts-api-key-input');
+		field.value = 'simulated-password-manager-value';
+		field.dispatchEvent(new Event('input', {bubbles:true}));
+		field.dispatchEvent(new Event('change', {bubbles:true}));
+	}`)
+	autofillState := page.MustEval(`() => ({dirty: AuraConfigState.isDirty(), paths: AuraConfigState.dirtyPaths(), count: document.getElementById('saveChangeCount').textContent, visible: document.getElementById('saveChangeCount').classList.contains('visible'), saveDisabled: document.getElementById('btnSave').disabled})`).Map()
+	if autofillState["dirty"].Bool() || autofillState["visible"].Bool() || !autofillState["saveDisabled"].Bool() {
+		t.Fatalf("an autofilled Tailscale key must not show a save draft: %v", autofillState)
+	}
+	page.MustElement("#ts-api-key-input").MustFocus()
+	page.Keyboard.MustType(input.KeyI, input.KeyN, input.KeyT, input.KeyE, input.KeyN, input.KeyT, input.KeyI, input.KeyO, input.KeyN, input.KeyA, input.KeyL, input.Minus, input.KeyT, input.KeyE, input.KeyS, input.KeyT, input.Minus, input.KeyK, input.KeyE, input.KeyY)
+	state := page.MustEval(`() => ({dirty: AuraConfigState.isDirty(), text: document.getElementById('saveChangeCount').textContent, label: document.querySelector('#ts-api-key-input').closest('.field-group').querySelector('.field-label').textContent.trim()})`).Map()
+	if !state["dirty"].Bool() || !strings.Contains(state["text"].Str(), "1 geändertes Feld") || !strings.Contains(state["text"].Str(), state["label"].Str()) {
+		t.Fatalf("intentional Tailscale replacement should name one changed field: %v", state)
+	}
+	page.MustEval(`() => {
+		AuraConfigState.discard();
+		const field = document.getElementById('ts-api-key-input');
+		field.value = 'late-autofill-after-discard';
+		field.dispatchEvent(new Event('input', {bubbles:true}));
+		field.dispatchEvent(new Event('change', {bubbles:true}));
+	}`)
+	if page.MustEval(`() => AuraConfigState.isDirty() || document.getElementById('saveChangeCount').classList.contains('visible') || !document.getElementById('btnSave').disabled || document.getElementById('ts-api-key-input').value !== ''`).Bool() {
+		t.Fatal("late Tailscale autofill after discard must be removed without restoring the warning")
 	}
 }
 
@@ -855,6 +1001,7 @@ func TestConfigPrecisionTranslationsAreComplete(t *testing.T) {
 		"config.precision.groups_title",
 		"config.precision.restart_save_first",
 		"config.precision.changed_fields",
+		"config.precision.changed_field",
 		"config.precision.validation_ready",
 		"config.precision.validation_valid",
 		"config.precision.validation_invalid",
