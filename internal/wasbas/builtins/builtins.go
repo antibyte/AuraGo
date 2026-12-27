@@ -82,7 +82,12 @@ func collect() []*Builtin {
 	all = append(all, inputBuiltins()...)
 	all = append(all, soundBuiltins()...)
 	all = append(all, g3dBuiltins()...)
-	all = append(all, physBuiltins()...)
+	for _, b := range physBuiltins() {
+		if b.Category == "physics" {
+			b.Aliases = append(b.Aliases, b.Name+"3D")
+		}
+		all = append(all, b)
+	}
 	all = append(all, liveBuiltins()...)
 	all = append(all, guiBuiltins()...)
 	all = append(all, dataBuiltins()...)
@@ -93,6 +98,7 @@ func collect() []*Builtin {
 	all = append(all, aiBuiltins()...)
 	all = append(all, ttsBuiltins()...)
 	all = append(all, animationBuiltins()...)
+	all = append(all, physicsExtensions()...)
 	all = append(all, qbBuiltins()...)
 	attachQBLists(all)
 	return all

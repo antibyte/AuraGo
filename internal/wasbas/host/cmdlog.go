@@ -53,10 +53,10 @@ func (l *cmdLog) record(name string, args []any) {
 }
 
 // roundsF64 reports whether the f64 arguments of a call are logged rounded to
-// six decimals (P6 Part 0 P6-11): every wb_g3d and wb_phys call and
+// six decimals (P6 Part 0 P6-11): every 3D and physics call and
 // wb_snd.emit_sound, so Go and V8 agree when a last bit differs.
 func roundsF64(name string) bool {
-	return strings.HasPrefix(name, "wb_g3d.") || strings.HasPrefix(name, "wb_phys.") || name == "wb_snd.emit_sound"
+	return strings.HasPrefix(name, "wb_g3d.") || strings.HasPrefix(name, "wb_phys.") || strings.HasPrefix(name, "wb_phys2.") || name == "wb_snd.emit_sound"
 }
 
 // snapshot returns a copy of the log with Last oldest first.

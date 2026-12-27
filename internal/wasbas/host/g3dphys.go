@@ -43,7 +43,7 @@ func (g *G3d) physRow(idx int, a G3dArgs) G3dResult {
 	}
 	switch idx {
 	case IdxPhysRemoveBody:
-		delete(g.bodies, a.I[0])
+		g.removeBody(a.I[0])
 	case IdxPhysBodyMaterial, IdxPhysBodyDamping:
 		return g3dCheck(!(a.F[0] >= 0 && a.F[1] >= 0))
 	case IdxPhysSetVelocity:

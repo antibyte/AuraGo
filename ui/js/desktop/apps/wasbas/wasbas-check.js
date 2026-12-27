@@ -347,6 +347,26 @@
             .sort((a, b) => (a.range.start.line - b.range.start.line) || (a.range.start.col - b.range.start.col));
     }
 
+    // The short scene helpers are ordinary BASIC procedures in the prelude.
+    // Offer them even before the user has typed their first reference.
+    function physicsOptions(cm, ref, t) {
+        const options = [];
+        const helpers = {
+            PhysicsFrame2D: '', PhysicsScene3D: '', PhysicsFrame3D: '',
+            Floor3D: 'y', Ball3D: 'x y z radius', Box3D: 'x y z w h depth', Cylinder3D: 'x y z radius h'
+        };
+        for (const [label, fields] of Object.entries(helpers)) {
+            const topic = ref.topics.get(lower(label));
+            if (!topic || topic.id !== 'physics' || ref.builtins.has(lower(label))) continue;
+            const base = { label, type: 'function', detail: t('wasbas.editor.kind_builtin'), info: () => topicInfo(t, topic) };
+            if (fields) {
+                const text = label + '(' + fields.split(' ').map(snippetField).join(', ') + ')';
+                options.push(cm.snippetCompletion(text, base));
+            } else options.push(base);
+        }
+        return options;
+    }
+
     function snippetField(name) {
         return '${' + String(name == null ? '' : name).replace(/[{}$\\]/g, '') + '}';
     }
@@ -531,7 +551,7 @@
 
         function staticList() {
             if (staticOptions) return staticOptions;
-            const builtins = [];
+            const builtins = physicsOptions(cm, ref, o.t);
             list(o.reference && o.reference.builtins).forEach(b => {
                 if (!b || typeof b.name !== 'string') return;
                 const base = {
@@ -843,7 +863,7 @@
     IDE.createChecker = createChecker;
     IDE.checkInternal = {
         derive, toOffset, toLineCol, kindLabel, diagMessage, lintItems, rangeHas, declAt, enclosingProc, containerOf,
-        visibleDecls, typeNameOf, fieldsOf, memberChain, chainFields, snippetFor, procSnippet, wordAt, declByName,
+        visibleDecls, typeNameOf, fieldsOf, memberChain, chainFields, snippetFor, physicsOptions, procSnippet, wordAt, declByName,
         declText, paramText
     };
 })();

@@ -15,7 +15,7 @@ func (it *interp) g3dCall(mc *host.Machine, h *ir.HostImport, args []any) ([]any
 		return nil, false
 	}
 	row := host.Registry[h.Registry]
-	if row.Phase != 6 && row.Module != "wb_g3d" {
+	if row.Phase != 6 && row.Module != "wb_g3d" && row.Module != "wb_phys2" && row.Module != "wb_phys" {
 		return nil, false
 	}
 	mc.Media.Record(h.FullName(), logArgs(h.Registry, args))

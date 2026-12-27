@@ -531,6 +531,18 @@ check('check: member chains resolve through declared types', () => {
   assert.deepEqual(names(C.fieldsOf(INDEX, 'vec')), ['x', 'y']);
 });
 
+check('check: physics shortcuts complete from the topic without shadowing builtins', () => {
+  const cm = { snippetCompletion: (snippet, base) => ({ ...base, snippet }) };
+  const keywords = ['PhysicsScene3D', 'PhysicsFrame3D', 'PhysicsFrame2D', 'Ball3D', 'Floor3D', 'Box3D', 'Cylinder3D'];
+  const topics = [{ id: 'physics', keywords }];
+  const options = C.physicsOptions(cm, C.derive({ topics }), s => s);
+  assert.equal(options.length, keywords.length);
+  assert.equal(options.find(o => o.label === 'Ball3D').snippet, 'Ball3D(${x}, ${y}, ${z}, ${radius})');
+  assert.equal(options.find(o => o.label === 'PhysicsFrame2D').snippet, undefined);
+  assert.equal(C.physicsOptions(cm, C.derive({}), s => s).length, 0);
+  assert.equal(C.physicsOptions(cm, C.derive({ topics, builtins: [{ name: 'floor3d' }] }), s => s).length, 6);
+});
+
 check('check: snippets for builtins and declared procedures', () => {
   const [mid, locate, cls, timer, print, crlf] = REF.builtins;
   assert.equal(C.snippetFor(mid), 'Mid(${s}, ${start})');

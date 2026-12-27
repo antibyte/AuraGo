@@ -3,6 +3,7 @@
 //   FullScreenQuad;
 // - three-loaders.iife.js (global WasBasThreeLoaders): GLTFLoader, MeshoptDecoder, OBJLoader, MTLLoader and STLLoader,
 //   with "three" resolved to globalThis.WasBasThree, so a page holds one copy of three;
+// - rapier2d.iife.js (global WasBasRapier2D) embeds the independent 2D WASM engine.
 // - rapier.iife.js (global WasBasRapier): @dimforge/rapier3d-compat. Its init() decodes the wasm the package embeds
 //   as base64 and instantiates it from those bytes. The fetch and new URL fallbacks of the wasm-bindgen glue run only
 //   when init gets no bytes, which never happens, so esbuild needs no define and the runner CSP nothing new;
@@ -23,7 +24,7 @@ import { createGPUCommands, gpuHooks } from './wasbas/gguf-webgpu.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT_DIR = path.join(ROOT, 'ui', 'js', 'vendor', 'wasbas');
 const CHECK = process.argv.includes('--check');
-const PINS = { three: '0.188.0', rapier: '0.21.0', esbuild: '0.28.2', wllama: '4.1.0', hashes: '2.5.1' };
+const PINS = { three: '0.188.0', rapier: '0.21.0', rapier2d: '0.21.0', esbuild: '0.28.2', wllama: '4.1.0', hashes: '2.5.1' };
 // Cactus engine files are vendored as they are; size and SHA-256 come from the pinned download record.
 const CACTUS = {
   version: '4.2.2',
@@ -44,9 +45,10 @@ const SPEECH = {
     'wasbas-speech-LICENSES.txt': { bytes: 296537, sha256: '864beedf33a2e63e539ac738443c9177c40f713f938bc4c1957d935c3c975d21' },
   },
 };
-const PACKAGES = { three: 'three', rapier: '@dimforge/rapier3d-compat', esbuild: 'esbuild', wllama: '@wllama/wllama', hashes: '@noble/hashes' };
+const PACKAGES = { three: 'three', rapier: '@dimforge/rapier3d-compat', rapier2d: '@dimforge/rapier2d-compat', esbuild: 'esbuild', wllama: '@wllama/wllama', hashes: '@noble/hashes' };
 // A bundle over its cap means that an unexpected dependency came in.
 const CAPS = { 'three-core.iife.js': 1.25 * 1024 * 1024, 'three-loaders.iife.js': 512 * 1024, 'rapier.iife.js': 6 * 1024 * 1024 };
+CAPS['rapier2d.iife.js'] = 4 * 1024 * 1024;
 CAPS['gguf-download.iife.js'] = 16 * 1024;
 CAPS['wllama.iife.js'] = 150 * 1024;
 const FENCE = '`'.repeat(3);
@@ -148,6 +150,8 @@ async function bundle(file, globalName, contents, plugins) {
 
 const core = await bundle('three-core.iife.js', 'WasBasThree', CORE_ENTRY, []);
 const loaders = await bundle('three-loaders.iife.js', 'WasBasThreeLoaders', LOADERS_ENTRY, [sharedThree]);
+const rapier2d = await bundle('rapier2d.iife.js', 'WasBasRapier2D', "export * from '@dimforge/rapier2d-compat';", []);
+if (!rapier2d.data.includes('AGFzbQ')) fail('rapier2d.iife.js does not embed its wasm');
 const rapier = await bundle('rapier.iife.js', 'WasBasRapier', RAPIER_ENTRY, []);
 
 // wllama builds its worker from JavaScript in a custom WASM section. Verify the exact
@@ -268,6 +272,14 @@ const licenses = [
   MIT_TERMS,
   FENCE,
   '',
+  `## @dimforge/rapier2d-compat ${PINS.rapier2d} (Apache-2.0)`,
+  '',
+  'In `rapier2d.iife.js`, with its WebAssembly module embedded as base64.',
+  '',
+  FENCE + 'text',
+  await packageText('@dimforge/rapier2d-compat/LICENSE'),
+  FENCE,
+  '',
   `## @dimforge/rapier3d-compat ${PINS.rapier} (Apache-2.0)`,
   '',
   'In `rapier.iife.js`, with its WebAssembly module embedded as base64.',
@@ -298,6 +310,7 @@ const outputs = new Map([
   ['three-core.iife.js', core.data],
   ['three-loaders.iife.js', loaders.data],
   ['rapier.iife.js', rapier.data],
+  ['rapier2d.iife.js', rapier2d.data],
   ['LICENSES.txt', Buffer.from(licenses)],
   ...cactusFiles,
   ...speechFiles,
