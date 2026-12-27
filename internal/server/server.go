@@ -1914,7 +1914,7 @@ func Start(opts StartOptions) error {
 	if cfg.A2A.Server.Enabled || cfg.A2A.Client.Enabled {
 		if cfg.A2A.Server.Enabled {
 			a2aDeps := &a2apkg.ExecutorDeps{
-				Config:         cfg,
+				Config:         s.ConfigSnapshot,
 				Logger:         logger,
 				LLMClient:      llmClient,
 				ShortTermMem:   shortTermMem,
@@ -1925,7 +1925,7 @@ func Start(opts StartOptions) error {
 				Manifest:       tools.NewManifest(cfg.Directories.ToolsDir),
 				KG:             kg,
 				InventoryDB:    inventoryDB,
-				Budget:         s.BudgetTracker,
+				Budget:         s.budgetTrackerSnapshot,
 				WebhookManager: s.WebhookManager,
 			}
 			s.A2AServer = a2apkg.NewServer(cfg, logger, a2aDeps)

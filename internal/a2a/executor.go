@@ -25,7 +25,10 @@ import (
 
 // ExecutorDeps holds the shared dependencies for the A2A executor.
 type ExecutorDeps struct {
-	Config         *config.Config
+	// Config and Budget return the current values. A settings save publishes a new
+	// configuration, and peers must not keep revoked permissions, keys or models.
+	Config         func() *config.Config
+	Budget         func() *budget.Tracker
 	Logger         *slog.Logger
 	LLMClient      llm.ChatClient
 	ShortTermMem   *memory.SQLiteMemory
@@ -36,7 +39,6 @@ type ExecutorDeps struct {
 	Manifest       *tools.Manifest
 	KG             *memory.KnowledgeGraph
 	InventoryDB    *sql.DB
-	Budget         *budget.Tracker
 	WebhookManager *webhooks.Manager
 }
 
@@ -82,20 +84,8 @@ func (e *Executor) Execute(ctx context.Context, execCtx *a2asrv.ExecutorContext)
 			return
 		}
 
-		// Build a dedicated LLM client for A2A requests (uses resolved A2A LLM config)
-		a2aClient := e.buildLLMClient()
-		model := e.deps.Config.A2A.LLM.Model
-
-		// Build system prompt for A2A context
-		systemPrompt := buildA2ASystemPrompt(e.deps.Config)
-
-		llmReq, trustedAddenda := buildA2APromptRequest(model, userText, systemPrompt)
-
-		// Ephemeral history for A2A requests
-		historyMgr := memory.NewEphemeralHistoryManager()
 		sessionID := fmt.Sprintf("a2a-%s", execCtx.TaskID)
-
-		runCfg := e.buildRunConfig(logger, a2aClient, historyMgr, sessionID, model, userText, trustedAddenda)
+		llmReq, runCfg := e.buildRun(logger, sessionID, userText)
 
 		broker := &agent.NoopBroker{}
 		resp, err := agent.ExecuteAgentLoop(ctx, llmReq, runCfg, false, broker)
@@ -132,18 +122,38 @@ func (e *Executor) Execute(ctx context.Context, execCtx *a2asrv.ExecutorContext)
 	}
 }
 
+// buildRun builds the request and the agent run of one A2A task from a single
+// read of the configuration.
+func (e *Executor) buildRun(logger *slog.Logger, sessionID, userText string) (openai.ChatCompletionRequest, agent.RunConfig) {
+	cfg := e.deps.Config()
+
+	// A dedicated LLM client for A2A requests (uses the resolved A2A LLM config).
+	client := e.buildLLMClient(cfg)
+	llmReq, trustedAddenda := buildA2APromptRequest(cfg.A2A.LLM.Model, userText, buildA2ASystemPrompt(cfg))
+
+	// Ephemeral history for A2A requests
+	historyMgr := memory.NewEphemeralHistoryManager()
+
+	return llmReq, e.buildRunConfig(cfg, logger, client, historyMgr, sessionID, userText, trustedAddenda)
+}
+
 // buildRunConfig builds the agent run of one A2A task. userText is the peer's
 // text after IsolateExternalData and is also the run's UserIntent: the peer is
 // not the owner, so its words must never reach routing, recall or learning as
 // the human-authored request (RunConfig.UserIntent is that contract).
-func (e *Executor) buildRunConfig(logger *slog.Logger, client llm.ChatClient, historyMgr *memory.HistoryManager, sessionID, model, userText string, trustedAddenda []prompts.PromptAddendum) agent.RunConfig {
+func (e *Executor) buildRunConfig(cfg *config.Config, logger *slog.Logger, client llm.ChatClient, historyMgr *memory.HistoryManager, sessionID, userText string, trustedAddenda []prompts.PromptAddendum) agent.RunConfig {
+	var tracker *budget.Tracker
+	if e.deps.Budget != nil {
+		tracker = e.deps.Budget()
+	}
+
 	// Build config with A2A-specific overrides
-	a2aCfg := *e.deps.Config
-	a2aCfg.LLM.Provider = resolvedA2AProviderID(e.deps.Config)
-	a2aCfg.LLM.ProviderType = e.deps.Config.A2A.LLM.ProviderType
-	a2aCfg.LLM.APIKey = e.deps.Config.A2A.LLM.APIKey
-	a2aCfg.LLM.BaseURL = e.deps.Config.A2A.LLM.BaseURL
-	a2aCfg.LLM.Model = model
+	a2aCfg := *cfg
+	a2aCfg.LLM.Provider = resolvedA2AProviderID(cfg)
+	a2aCfg.LLM.ProviderType = cfg.A2A.LLM.ProviderType
+	a2aCfg.LLM.APIKey = cfg.A2A.LLM.APIKey
+	a2aCfg.LLM.BaseURL = cfg.A2A.LLM.BaseURL
+	a2aCfg.LLM.Model = cfg.A2A.LLM.Model
 	a2aCfg.Personality.Engine = false
 	a2aCfg.FallbackLLM.Enabled = false
 	// A remote peer may read the workspace, never change it: this copy of the
@@ -168,7 +178,7 @@ func (e *Executor) buildRunConfig(logger *slog.Logger, client llm.ChatClient, hi
 		Manifest:             e.deps.Manifest,
 		CronManager:          nil, // A2A agents cannot manage cron
 		CoAgentRegistry:      nil, // A2A agents cannot spawn co-agents
-		BudgetTracker:        e.deps.Budget,
+		BudgetTracker:        tracker,
 		PreparationService:   nil,
 		SessionID:            sessionID,
 		UserIntent:           userText,
@@ -199,8 +209,7 @@ func (e *Executor) Cancel(ctx context.Context, execCtx *a2asrv.ExecutorContext) 
 }
 
 // buildLLMClient creates an LLM client for A2A requests.
-func (e *Executor) buildLLMClient() llm.ChatClient {
-	cfg := e.deps.Config
+func (e *Executor) buildLLMClient(cfg *config.Config) llm.ChatClient {
 	a2aCfg := *cfg
 	a2aCfg.LLM.Provider = resolvedA2AProviderID(cfg)
 	a2aCfg.LLM.ProviderType = cfg.A2A.LLM.ProviderType

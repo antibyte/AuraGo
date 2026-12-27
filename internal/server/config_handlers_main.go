@@ -1142,6 +1142,10 @@ func handleUpdateConfig(s *Server) http.HandlerFunc {
 				needsRestart = true
 				restartReasons = append(restartReasons, restartReasonFlows)
 			}
+			if a2aStartupConfigChanged(&oldCfg, newCfg) {
+				needsRestart = true
+				restartReasons = append(restartReasons, restartReasonA2A)
+			}
 			if embeddingsConfigChanged(oldCfg, *newCfg) {
 				embeddingsChanged = true
 				needsRestart = true
@@ -1264,17 +1268,9 @@ func handleUpdateConfig(s *Server) http.HandlerFunc {
 				s.Logger.Info("[Config UI] BudgetTracker disabled")
 			}
 
-			// Re-create LLMGuardian when its settings change so the new model,
-			// provider and protection level take effect without a restart.
-			oldG, newG := oldCfg.LLMGuardian, newCfg.LLMGuardian
-			guardianChanged := oldG.Enabled != newG.Enabled ||
-				oldG.Provider != newG.Provider ||
-				oldG.Model != newG.Model ||
-				oldG.DefaultLevel != newG.DefaultLevel ||
-				oldG.FailSafe != newG.FailSafe ||
-				oldG.TimeoutSecs != newG.TimeoutSecs ||
-				oldG.CacheTTL != newG.CacheTTL
-			if guardianChanged || !reflect.DeepEqual(oldCfg.AIGateway, newCfg.AIGateway) {
+			// Re-create LLMGuardian when any of its settings change, including the model and
+			// key it takes from the main LLM. It keeps its limits and tool levels from creation.
+			if !reflect.DeepEqual(oldCfg.LLMGuardian, newCfg.LLMGuardian) || !reflect.DeepEqual(oldCfg.AIGateway, newCfg.AIGateway) {
 				s.replaceLLMGuardian(security.NewLLMGuardian(newCfg, s.Logger))
 				if newCfg.LLMGuardian.Enabled {
 					s.Logger.Info("[Config UI] LLMGuardian reconfigured",

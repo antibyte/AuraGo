@@ -132,6 +132,7 @@
   "config.save_bar.restart_reason.cyd_creator_builder": "CYD Creator 构建器",
   "config.save_bar.restart_reason.cyd_creator_service": "CYD Creator 服务",
   "config.save_bar.restart_reason.flows": "EasyDrag 流程",
+  "config.save_bar.restart_reason.a2a": "A2A 协议",
   "config.save_bar.restart_reason.embeddings": "嵌入 / 长期记忆",
   "config.save_bar.restart_reason.embeddings_corpus_max_size_mb": "嵌入语料库上限",
   "config.save_bar.restart_reason.chromecast": "Chromecast/TTS 服务器",

@@ -60,7 +60,9 @@ Memory retrieval, hygiene, indexing, and maintenance.
   It ends the earlier check first, stays `disabled` until the new check passes and
   then runs the `OnRecovered` hooks. `embeddingFunc` never changes and calls the
   current provider; read `embedder` and the fingerprint through their helpers.
-  Verify `TestVectorDBEnableEmbeddingsReplacesAFailedProvider`.
+  `WatchVectorDBRecovery` then also removes `vectordb_disabled`, because a provider
+  is configured by then. Verify `TestVectorDBEnableEmbeddingsReplacesAFailedProvider`
+  and `TestVectorDBRecoveryWatchRemovesTheDisabledWarning`.
 
 ### Shutdown
 

@@ -132,6 +132,7 @@
   "config.save_bar.restart_reason.cyd_creator_builder": "CYD Creator बिल्डर",
   "config.save_bar.restart_reason.cyd_creator_service": "CYD Creator सेवा",
   "config.save_bar.restart_reason.flows": "EasyDrag फ़्लो",
+  "config.save_bar.restart_reason.a2a": "A2A प्रोटोकॉल",
   "config.save_bar.restart_reason.embeddings": "एंबेडिंग्स / दीर्घकालिक स्मृति",
   "config.save_bar.restart_reason.embeddings_corpus_max_size_mb": "एंबेडिंग्स दस्तावेज़ संग्रह की सीमा",
   "config.save_bar.restart_reason.chromecast": "क्रोमकास्ट/TTS सर्वर",

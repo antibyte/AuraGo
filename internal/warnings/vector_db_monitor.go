@@ -14,6 +14,7 @@ const (
 	// itself on.
 	vectorDBRecoveryPollInterval = 5 * time.Second
 	vectorDBWarningID            = "vectordb_validation_failed"
+	vectorDBDisabledWarningID    = "vectordb_disabled"
 )
 
 // VectorDBHealth exposes the runtime readiness state needed for warning producers.
@@ -152,7 +153,8 @@ func (c *VectorDBRecoveryCoordinator) isStale(gen uint64) bool {
 }
 
 // WatchVectorDBRecovery monitors a replacement VectorDB after hot-reload (e.g. setup
-// wizard) and keeps vectordb_validation_failed in step with it.
+// wizard) and keeps vectordb_validation_failed in step with it. It also removes the
+// warning about a disabled provider, because cfg has one configured.
 func WatchVectorDBRecovery(reg *Registry, cfg *config.Config, vdb VectorDBHealth, logger *slog.Logger) {
 	defaultVectorDBRecoveryCoordinator.Watch(reg, cfg, vdb, logger)
 }
@@ -162,6 +164,9 @@ func (c *VectorDBRecoveryCoordinator) Watch(reg *Registry, cfg *config.Config, v
 	if c == nil || reg == nil || vdb == nil || !embeddingsConfigured(cfg) {
 		return
 	}
+	// The provider is configured now, so the warning about a disabled one is outdated.
+	// The watch below reports a store that does not come up.
+	reg.Remove(vectorDBDisabledWarningID)
 	gen := c.nextGeneration()
 	go watchVectorDBHealth(reg, vdb, logger, vectorDBRecoveryPollInterval, func() bool { return c.isStale(gen) })
 }

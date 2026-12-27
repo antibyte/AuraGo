@@ -132,6 +132,7 @@
   "config.save_bar.restart_reason.cyd_creator_builder": "Construtor do CYD Creator",
   "config.save_bar.restart_reason.cyd_creator_service": "Serviço do CYD Creator",
   "config.save_bar.restart_reason.flows": "Fluxos do EasyDrag",
+  "config.save_bar.restart_reason.a2a": "Protocolo A2A",
   "config.save_bar.restart_reason.embeddings": "Embeddings / memória de longo prazo",
   "config.save_bar.restart_reason.embeddings_corpus_max_size_mb": "Limite do corpus de embeddings",
   "config.save_bar.restart_reason.chromecast": "Servidor Chromecast/TTS",

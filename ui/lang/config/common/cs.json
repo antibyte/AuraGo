@@ -132,6 +132,7 @@
   "config.save_bar.restart_reason.cyd_creator_builder": "Sestavovací část CYD Creator",
   "config.save_bar.restart_reason.cyd_creator_service": "Služba CYD Creator",
   "config.save_bar.restart_reason.flows": "Toky EasyDrag",
+  "config.save_bar.restart_reason.a2a": "Protokol A2A",
   "config.save_bar.restart_reason.embeddings": "Embeddingy / dlouhodobá paměť",
   "config.save_bar.restart_reason.embeddings_corpus_max_size_mb": "Limit korpusu embeddingů",
   "config.save_bar.restart_reason.chromecast": "Server Chromecast/TTS",

@@ -89,7 +89,7 @@ func checkVectorDBDisabled(reg *Registry, cfg *config.Config, logger *slog.Logge
 		return
 	}
 	reg.Add(Warning{
-		ID:          "vectordb_disabled",
+		ID:          vectorDBDisabledWarningID,
 		Severity:    SeverityInfo,
 		Title:       "Long-Term Memory Disabled",
 		Description: "The embedding provider is disabled in configuration. The agent will not be able to store or search long-term memory.",

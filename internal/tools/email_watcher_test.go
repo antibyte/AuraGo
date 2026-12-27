@@ -205,16 +205,12 @@ func TestEmailWatcherQuarantineUIDAcknowledgedOnlyAfterNoticeSucceeds(t *testing
 	}
 }
 
-func TestDisabledEmailWatchAccountDoesNotStartOrPoll(t *testing.T) {
+func TestDisabledEmailWatchAccountIsNotPolled(t *testing.T) {
 	account := config.EmailAccount{
 		ID: "disabled", Disabled: true, WatchEnabled: true,
 		IMAPHost: "imap.invalid", Username: "user", Password: "pass",
 	}
 	cfg := &config.Config{EmailAccounts: []config.EmailAccount{account}}
-	if watcher := StartEmailWatcherContext(context.Background(), cfg, slog.Default(), nil, nil, ""); watcher != nil {
-		t.Fatal("disabled email account started a watcher")
-	}
-
 	watcher := NewEmailWatcher(cfg, slog.Default(), nil, nil)
 	watcher.pollAccount(context.Background(), account)
 	if _, exists := watcher.lastUIDs[account.ID]; exists {

@@ -235,6 +235,10 @@ func handleSetupSave(s *Server) http.HandlerFunc {
 		}
 		stripSetupAdminPassword(authPatch)
 
+		// Taken before the patch, because saving the first admin password below already
+		// publishes the patched configuration.
+		oldCfg := *s.ConfigSnapshot()
+
 		// Apply the patch: extract secrets to vault (TTS keys via vaultKeyMap),
 		// deep-merge, write to disk, reload and resolve vault secrets. This is the
 		// shared read/merge/write/reload sequence used by /api/setup and /api/config.
@@ -381,8 +385,14 @@ func handleSetupSave(s *Server) http.HandlerFunc {
 			// Publication recovery and startup indexing run through the OnRecovered
 			// hooks that main registered on it.
 			store := s.currentLongTermMem()
-			if store != nil && store.IsDisabled() &&
-				newCfg.Embeddings.Provider != "" && newCfg.Embeddings.Provider != "disabled" {
+			memoryNeedsRestart := false
+			switch {
+			case store == nil:
+			case !store.IsDisabled():
+				// A store that is on, or still in its first check, keeps the embedding
+				// settings it started with.
+				memoryNeedsRestart = embeddingsConfigChanged(oldCfg, *newCfg) || oldCfg.Embeddings.APIKey != newCfg.Embeddings.APIKey
+			case newCfg.Embeddings.Provider != "" && newCfg.Embeddings.Provider != "disabled":
 				switchable, ok := store.(interface{ EnableEmbeddings(*config.Config) bool })
 				if ok && switchable.EnableEmbeddings(newCfg) {
 					warnings.WatchVectorDBRecovery(s.WarningsRegistry, newCfg, store, s.Logger)
@@ -390,7 +400,12 @@ func handleSetupSave(s *Server) http.HandlerFunc {
 						"provider", newCfg.Embeddings.Provider)
 				} else {
 					s.Logger.Warn("[Setup] Long-term memory could not be switched on; embeddings stay unavailable until restart")
+					memoryNeedsRestart = true
 				}
+			}
+			if memoryNeedsRestart {
+				needsRestart = true
+				restartReasons = append(restartReasons, restartReasonEmbeddings.Label)
 			}
 
 			s.Logger.Info("[Setup] Configuration hot-reloaded successfully")

@@ -736,12 +736,11 @@ func (s *Server) run(shutdownCh chan struct{}) error {
 		// Discord Bot: listen for messages and relay to the agent
 		discord.StartBot(s.Cfg, s.Logger, s.LLMClient, s.ShortTermMem, s.currentLongTermMem(), s.Vault, s.Registry, s.CronManager, s.HistoryManager, s.KG, s.InventoryDB, s.MissionManagerV2, s.RemoteHub, s.Guardian, s.budgetTrackerSnapshot, s.WebhookManager, s.chatRuntimeSnapshot, taskDecisionService{s})
 
-		// Email Watcher: poll IMAP for new messages and wake the agent
-		s.EmailWatcher = tools.StartEmailWatcherContext(serverCtx, s.Cfg, s.Logger, s.Guardian, security.LLMGuardianSource(s.currentLLMGuardian), s.internalToken, s.CheatsheetDB)
-		if s.EmailWatcher != nil {
-			s.MissionManagerV2.SetEmailWatcher(s.EmailWatcher)
-			s.EmailWatcher.SetTriageService(taskDecisionService{s}, s.ConfigSnapshot)
-		}
+		// Email Watcher: poll IMAP for new messages and wake the agent. It runs without
+		// accounts too, because accounts can be saved later.
+		s.EmailWatcher = tools.StartEmailWatcherContext(serverCtx, s.ConfigSnapshot, s.Logger, s.Guardian, security.LLMGuardianSource(s.currentLLMGuardian), s.internalToken, s.CheatsheetDB)
+		s.MissionManagerV2.SetEmailWatcher(s.EmailWatcher)
+		s.EmailWatcher.SetTriageService(taskDecisionService{s}, s.ConfigSnapshot)
 		s.configureAgentMailRelay(s.Cfg)
 
 		// Rocket.Chat Bot: listen for messages and relay to the agent
