@@ -1,4 +1,6 @@
 {
+  "chat.audio_seek": "播放位置",
+  "chat.audio_position": "当前 {{current}}，共 {{total}}",
   "chat.sse_tool_failed": "工具失败：",
   "chat.sse_tool_blocked": "工具被阻止：",
   "chat.sse_tool_cancelled": "工具已取消：",

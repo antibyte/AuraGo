@@ -185,6 +185,7 @@ function onHashChange() {
 // ═══════════════════════════════════════════════════════════════
 function initKeyboardNav() {
     document.addEventListener('keydown', (e) => {
+        if (e.defaultPrevented) return;
         if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') return;
         if (e.key >= '1' && e.key <= '7') {
             const idx = parseInt(e.key) - 1;
@@ -215,6 +216,34 @@ function updateTabCount(tab, count) {
     if (el) el.textContent = count;
 }
 
+function showKnowledgeEmpty(empty) {
+    const tab = empty.id.replace(/-empty$/, '');
+    const search = document.getElementById(tab + '-search');
+    const filter = document.getElementById(tab + '-filter');
+    const selected = filter?.value ? filter.selectedOptions[0]?.textContent : '';
+    const query = [search.value.trim(), selected].filter(Boolean).join(' · ');
+    const title = empty.querySelector('h3');
+    title.textContent = query ? t('common.no_results_for', { query }) : t(title.dataset.i18n);
+    empty.querySelectorAll('p, .kc-empty-cta').forEach(el => el.classList.toggle('is-hidden', !!query));
+    let clear = empty.querySelector('[data-clear-filter]');
+    if (!clear) {
+        clear = document.createElement('button');
+        clear.type = 'button';
+        clear.className = 'btn btn-secondary';
+        clear.dataset.clearFilter = tab;
+        clear.textContent = t('common.clear_filters');
+        clear.addEventListener('click', () => {
+            if (filter) filter.value = '';
+            search.value = '';
+            search.dispatchEvent(new Event('input', { bubbles: true }));
+            search.focus();
+        });
+        empty.appendChild(clear);
+    }
+    clear.classList.toggle('is-hidden', !query);
+    empty.classList.remove('is-hidden');
+}
+
 function updateAllTabCounts() {
     updateTabCount('contacts', allContacts.length);
     updateTabCount('files', allFiles.length);
@@ -238,10 +267,13 @@ async function loadContacts() {
     const url = q ? '/api/contacts?q=' + encodeURIComponent(q) : '/api/contacts';
     showTableSkeleton('contacts-tbody', 5);
     try {
-        const resp = await fetch(url).then(r => r.json());
+        const response = await fetch(url);
+        if (!response.ok) throw new Error(response.statusText);
+        const resp = await response.json();
+        if (q !== (document.getElementById('contacts-search')?.value || '').trim()) return;
         allContacts = resp || [];
         renderContacts();
-        updateTabCount('contacts', allContacts.length);
+        if (!q) updateTabCount('contacts', allContacts.length);
     } catch (e) {
         console.error('Failed to load contacts:', e);
         showToast(t('common.error') + ': ' + e.message, 'error');
@@ -256,7 +288,7 @@ function renderContacts() {
     if (!allContacts.length) {
         tbody.innerHTML = '';
         tableWrap.classList.add('is-hidden');
-        empty.classList.remove('is-hidden');
+        showKnowledgeEmpty(empty);
         return;
     }
     tableWrap.classList.remove('is-hidden');
@@ -390,7 +422,7 @@ function renderFiles() {
     if (!filtered.length) {
         tbody.innerHTML = '';
         tableWrap.classList.add('is-hidden');
-        empty.classList.remove('is-hidden');
+        showKnowledgeEmpty(empty);
         return;
     }
     tableWrap.classList.remove('is-hidden');
@@ -403,19 +435,27 @@ function renderFiles() {
         return `
         <tr>
             <td>
-                <a class="kc-file-link" href="#" onclick="openFilePreview('${previewName}'); return false;">
+                <a class="kc-file-link" href="#" data-file-preview>
                     <span class="kc-file-icon">${icon}</span><span>${esc(f.name)}</span>
                 </a>
             </td>
             <td class="kc-size">${formatSize(f.size)}</td>
             <td>${formatDate(f.modified)}</td>
             <td class="kc-actions">
-                <button class="kc-icon-btn" onclick="openFilePreview('${previewName}')" title="${t('knowledge.files_preview')}">${svgIcon('eye')}</button>
-                <a class="kc-icon-btn" href="/api/knowledge/${encodeURIComponent(f.name)}" target="_blank" title="${t('knowledge.files_download')}">${svgIcon('download')}</a>
-                <button class="kc-icon-btn kc-icon-btn-danger" onclick="askDeleteFile('${esc(f.name)}')" title="${t('common.btn_delete')}">${svgIcon('delete')}</button>
+                <button class="kc-icon-btn" data-file-preview title="${t('knowledge.files_preview')}" aria-label="${t('knowledge.files_preview')} ${previewName}">${svgIcon('eye')}</button>
+                <a class="kc-icon-btn" href="/api/knowledge/${encodeURIComponent(f.name)}" target="_blank" title="${t('knowledge.files_download')}" aria-label="${t('knowledge.files_download')} ${previewName}">${svgIcon('download')}</a>
+                <button class="kc-icon-btn kc-icon-btn-danger" data-file-delete title="${t('common.btn_delete')}" aria-label="${t('common.btn_delete')} ${previewName}">${svgIcon('delete')}</button>
             </td>
         </tr>`;
     }).join('');
+    tbody.querySelectorAll('tr').forEach((row, i) => {
+        const filename = sorted[i].name;
+        row.querySelectorAll('[data-file-preview]').forEach(control => control.addEventListener('click', event => {
+            event.preventDefault();
+            openFilePreview(filename);
+        }));
+        row.querySelector('[data-file-delete]').addEventListener('click', () => askDeleteFile(filename));
+    });
 }
 
 function openFilePreview(name) {
@@ -740,7 +780,7 @@ function renderDevices() {
     if (!filtered.length) {
         tbody.innerHTML = '';
         tableWrap.classList.add('is-hidden');
-        empty.classList.remove('is-hidden');
+        showKnowledgeEmpty(empty);
         return;
     }
     tableWrap.classList.remove('is-hidden');
@@ -776,9 +816,17 @@ function openDeviceModal(device) {
 
     document.getElementById('device-id').value = device ? device.id : '';
     document.getElementById('device-name').value = device ? device.name : '';
-    document.getElementById('device-type').value = device ? (device.type || 'server') : 'server';
+    const type = document.getElementById('device-type');
+    type.querySelector('[data-existing-type]')?.remove();
+    const deviceType = device?.type || 'server';
+    if (!Array.from(type.options).some(option => option.value === deviceType)) {
+        const option = new Option(deviceType, deviceType);
+        option.dataset.existingType = '';
+        type.add(option);
+    }
+    type.value = deviceType;
     document.getElementById('device-ip').value = device ? device.ip_address : '';
-    document.getElementById('device-port').value = device ? (device.port || 22) : 22;
+    document.getElementById('device-port').value = device?.port ?? 22;
     document.getElementById('device-description').value = device ? device.description : '';
     document.getElementById('device-mac').value = device ? device.mac_address : '';
     document.getElementById('device-tags').value = device ? (device.tags || []).join(', ') : '';
@@ -802,19 +850,20 @@ async function saveDevice() {
 
     const tagsRaw = document.getElementById('device-tags').value.trim();
     const tags = tagsRaw ? tagsRaw.split(',').map(s => s.trim()).filter(Boolean) : [];
+    const id = document.getElementById('device-id').value;
+    const port = document.getElementById('device-port').valueAsNumber;
 
     const data = {
         name: name,
         type: document.getElementById('device-type').value,
         ip_address: document.getElementById('device-ip').value.trim(),
-        port: parseInt(document.getElementById('device-port').value) || 22,
+        port: Number.isNaN(port) ? allDevices.find(d => d.id === id)?.port ?? 22 : port,
         credential_id: document.getElementById('device-credential').value || '',
         description: document.getElementById('device-description').value.trim(),
         mac_address: document.getElementById('device-mac').value.trim(),
         tags: tags
     };
 
-    const id = document.getElementById('device-id').value;
     try {
         let resp;
         if (id) {
@@ -926,7 +975,7 @@ function renderCredentials() {
     if (!filtered.length) {
         tbody.innerHTML = '';
         tableWrap.classList.add('is-hidden');
-        empty.classList.remove('is-hidden');
+        showKnowledgeEmpty(empty);
         return;
     }
     tableWrap.classList.remove('is-hidden');

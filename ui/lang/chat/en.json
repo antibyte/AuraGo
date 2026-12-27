@@ -1,4 +1,6 @@
 {
+  "chat.audio_seek": "Playback position",
+  "chat.audio_position": "{{current}} of {{total}}",
   "chat.sse_tool_failed": "Tool failed: ",
   "chat.sse_tool_blocked": "Tool blocked: ",
   "chat.sse_tool_cancelled": "Tool cancelled: ",

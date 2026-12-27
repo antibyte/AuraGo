@@ -27,9 +27,10 @@ async function loadAppointments() {
         const r = await fetch(url);
         if (!r.ok) throw new Error(r.status + ' ' + r.statusText);
         const resp = await r.json();
+        if (q !== document.getElementById('appointments-search').value.trim() || status !== document.getElementById('appointments-filter').value) return;
         allAppointments = resp || [];
         renderAppointments();
-        if (typeof updateTabCount === 'function') updateTabCount('appointments', allAppointments.length);
+        if (!q && !status && typeof updateTabCount === 'function') updateTabCount('appointments', allAppointments.length);
     } catch (e) {
         console.error('Failed to load appointments:', e);
         showToast(t('common.error') + ': ' + e.message, 'error');
@@ -43,7 +44,7 @@ function renderAppointments() {
     if (!allAppointments.length) {
         list.innerHTML = '';
         list.classList.add('is-hidden');
-        empty.classList.remove('is-hidden');
+        showKnowledgeEmpty(empty);
         return;
     }
     list.classList.remove('is-hidden');

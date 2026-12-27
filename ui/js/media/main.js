@@ -17,7 +17,7 @@ let audioItems = [];
 let audioOffset = 0;
 let audioTotal = 0;
 let currentAudioModalId = null;
-let isLoadingAudio = false;
+let pendingAudio = null;
 const MEDIA_LIMIT = 30;
 
 function mediaStatusNode(icon, message, title, action) {
@@ -141,7 +141,7 @@ function lastMediaOffset(total) {
 let videoItems = [];
 let videoOffset = 0;
 let videoTotal = 0;
-let isLoadingVideos = false;
+let pendingVideos = null;
 // Ids whose player is already open, so a re-render keeps the player.
 const activatedVideoCards = new Set();
 
@@ -150,7 +150,7 @@ let docItems = [];
 let docOffset = 0;
 let docTotal = 0;
 let currentDocModalId = null;
-let isLoadingDocs = false;
+let pendingDocs = null;
 
 // ── Init ─────────────────────────────────────────────────────────────────────
 /** Fills static [data-pw-icon] placeholders with the shared inline icons. */
@@ -276,7 +276,13 @@ function bindMediaChrome() {
     document.querySelectorAll('[data-media-page]').forEach((btn) => {
         btn.addEventListener('click', () => {
             const handler = MEDIA_PAGE_ACTIONS[btn.dataset.mediaPage];
-            if (typeof handler === 'function') handler();
+            if (typeof handler !== 'function') return;
+            handler();
+            const panel = btn.closest('.media-panel');
+            if (panel) {
+                panel.focus({ preventScroll: true });
+                panel.scrollIntoView({ block: 'start', behavior: 'instant' });
+            }
         });
     });
 }
@@ -285,6 +291,7 @@ function bindMediaChrome() {
 const MEDIA_TABS_ORDER = ['images', 'audio', 'videos', 'documents'];
 
 document.addEventListener('keydown', function (e) {
+    if (e.defaultPrevented) return;
     // Only handle arrow keys when no modal is open and no input focused
     const audioModal = document.getElementById('audio-modal');
     if (audioModal && audioModal.classList.contains('active')) return;
@@ -365,10 +372,11 @@ function getSearchQuery() {
 
 // ── Audio tab ─────────────────────────────────────────────────────────────────
 async function loadAudio() {
-    if (isLoadingAudio) return;
-    isLoadingAudio = true;
+    pendingAudio?.abort();
+    const request = pendingAudio = new AbortController();
     const grid = document.getElementById('audio-grid');
-    grid.replaceChildren(mediaSkeletonGrid(6, 'card'));
+    const placeholder = mediaSkeletonGrid(6, 'card');
+    grid.replaceChildren(placeholder);
 
     const params = new URLSearchParams({
         type: 'audio',
@@ -379,8 +387,9 @@ async function loadAudio() {
     if (q) params.set('q', q);
 
     try {
-        const resp = await fetch('/api/media?' + params.toString());
+        const resp = await fetch('/api/media?' + params.toString(), { signal: request.signal });
         const data = await resp.json();
+        if (request.signal.aborted) return;
 
         if (data.status !== 'ok') {
             grid.replaceChildren(mediaStatusNode('alert', data.message || t('common.error')));
@@ -401,9 +410,11 @@ async function loadAudio() {
         renderAudioGrid(audioItems);
         updateAudioPagination();
     } catch (e) {
+        if (request.signal.aborted) return;
         grid.replaceChildren(mediaStatusNode('alert', e.message || t('common.error')));
     } finally {
-        isLoadingAudio = false;
+        placeholder.remove();
+        if (pendingAudio === request) pendingAudio = null;
     }
 }
 
@@ -881,12 +892,13 @@ function handleMediaGalleryCardClick(event, id, source) {
 
 // ── Videos tab ────────────────────────────────────────────────────────────────
 async function loadVideos() {
-    if (isLoadingVideos) return;
-    isLoadingVideos = true;
+    pendingVideos?.abort();
+    const request = pendingVideos = new AbortController();
     // A fresh page of videos starts with fresh posters.
     activatedVideoCards.clear();
     const grid = document.getElementById('video-grid');
-    grid.replaceChildren(mediaSkeletonGrid(6, 'card'));
+    const placeholder = mediaSkeletonGrid(6, 'card');
+    grid.replaceChildren(placeholder);
 
     const params = new URLSearchParams({
         type: 'video',
@@ -897,8 +909,9 @@ async function loadVideos() {
     if (q) params.set('q', q);
 
     try {
-        const resp = await fetch('/api/media?' + params.toString());
+        const resp = await fetch('/api/media?' + params.toString(), { signal: request.signal });
         const data = await resp.json();
+        if (request.signal.aborted) return;
 
         if (data.status !== 'ok') {
             grid.replaceChildren(mediaStatusNode('alert', data.message || t('common.error')));
@@ -919,9 +932,11 @@ async function loadVideos() {
         renderVideoGrid(videoItems);
         updateVideoPagination();
     } catch (e) {
+        if (request.signal.aborted) return;
         grid.replaceChildren(mediaStatusNode('alert', e.message || t('common.error')));
     } finally {
-        isLoadingVideos = false;
+        placeholder.remove();
+        if (pendingVideos === request) pendingVideos = null;
     }
 }
 
@@ -1139,10 +1154,11 @@ function formatVideoDuration(ms) {
 
 // ── Documents tab ─────────────────────────────────────────────────────────────
 async function loadDocuments() {
-    if (isLoadingDocs) return;
-    isLoadingDocs = true;
+    pendingDocs?.abort();
+    const request = pendingDocs = new AbortController();
     const list = document.getElementById('doc-list');
-    list.replaceChildren(mediaSkeletonGrid(6, 'list'));
+    const placeholder = mediaSkeletonGrid(6, 'list');
+    list.replaceChildren(placeholder);
 
     const params = new URLSearchParams({
         type: 'document',
@@ -1153,8 +1169,9 @@ async function loadDocuments() {
     if (q) params.set('q', q);
 
     try {
-        const resp = await fetch('/api/media?' + params.toString());
+        const resp = await fetch('/api/media?' + params.toString(), { signal: request.signal });
         const data = await resp.json();
+        if (request.signal.aborted) return;
 
         if (data.status !== 'ok') {
             list.replaceChildren(mediaStatusNode('alert', data.message || t('common.error')));
@@ -1175,9 +1192,11 @@ async function loadDocuments() {
         renderDocList(docItems);
         updateDocPagination();
     } catch (e) {
+        if (request.signal.aborted) return;
         list.replaceChildren(mediaStatusNode('alert', e.message || t('common.error')));
     } finally {
-        isLoadingDocs = false;
+        placeholder.remove();
+        if (pendingDocs === request) pendingDocs = null;
     }
 }
 

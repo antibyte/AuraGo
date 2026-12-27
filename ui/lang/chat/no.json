@@ -1,4 +1,6 @@
 {
+  "chat.audio_seek": "Avspillingsposisjon",
+  "chat.audio_position": "{{current}} av {{total}}",
   "chat.sse_tool_failed": "Verktøy mislyktes: ",
   "chat.sse_tool_blocked": "Verktøy blokkert: ",
   "chat.sse_tool_cancelled": "Verktøy avbrutt: ",

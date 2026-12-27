@@ -2422,6 +2422,7 @@ function initTablistKeyboard() {
     function bind(tablist) {
         if (tablist._tablistKbdBound) return;
         tablist._tablistKbdBound = true;
+        let pendingSelection;
 
         tablist.addEventListener('keydown', (e) => {
             const tabs = tabsOf(tablist);
@@ -2461,7 +2462,8 @@ function initTablistKeyboard() {
             const tab = e.target.closest('[role="tab"]');
             if (!tab || !tablist.contains(tab)) return;
             // Defer so any onclick="switchTab(...)" handlers run first.
-            setTimeout(() => selectTab(tablist, tab, false), 0);
+            clearTimeout(pendingSelection);
+            pendingSelection = setTimeout(() => selectTab(tablist, tab, false), 0);
         });
 
         // Initial sync: respect whichever tab is marked aria-selected="true",

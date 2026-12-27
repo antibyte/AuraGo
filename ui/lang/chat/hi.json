@@ -1,4 +1,6 @@
 {
+  "chat.audio_seek": "प्लेबैक की स्थिति",
+  "chat.audio_position": "कुल {{total}} में से {{current}}",
   "chat.sse_tool_failed": "उपकरण विफल: ",
   "chat.sse_tool_blocked": "उपकरण अवरुद्ध: ",
   "chat.sse_tool_cancelled": "उपकरण रद्द: ",

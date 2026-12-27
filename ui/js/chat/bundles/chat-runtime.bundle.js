@@ -1482,7 +1482,8 @@ class ChatAudioPlayer {
 
     init() {
         this.audio.addEventListener('loadedmetadata', () => {
-            this.duration = this.audio.duration;
+            this.duration = Number.isFinite(this.audio.duration) ? this.audio.duration : 0;
+            this.updateProgress();
             this.updateTimeDisplay();
         });
 
@@ -1490,6 +1491,8 @@ class ChatAudioPlayer {
             this.isPlaying = false;
             this.currentTime = 0;
             this.updatePlayButton();
+            this.updateProgress();
+            this.updateTimeDisplay();
             this.stopProgressUpdate();
         });
 
@@ -1504,6 +1507,7 @@ class ChatAudioPlayer {
         ['pause', 'ended', 'error', 'emptied'].forEach(name => this.audio.addEventListener(name, () => report('end')));
 
         this.element = this.createElement();
+        this.updateProgress();
     }
 
     createElement() {
@@ -1516,7 +1520,7 @@ class ChatAudioPlayer {
                 <span class="audio-emoji-icon pause-icon is-hidden" aria-hidden="true">⏸️</span>
             </button>
             <div class="audio-progress-container">
-                <div class="audio-progress-bar">
+                <div class="audio-progress-bar" role="slider" tabindex="0" aria-valuemin="0">
                     <div class="audio-progress-fill"></div>
                     <div class="audio-progress-handle"></div>
                 </div>
@@ -1535,6 +1539,7 @@ class ChatAudioPlayer {
         playBtn.addEventListener('click', () => this.togglePlay());
 
         const progressBar = container.querySelector('.audio-progress-bar');
+        progressBar.setAttribute('aria-label', t('chat.audio_seek'));
         progressBar.addEventListener('click', (e) => this.seek(e));
 
         const speedBtn = container.querySelector('.audio-speed-btn');
@@ -1545,7 +1550,15 @@ class ChatAudioPlayer {
 
         // Keyboard shortcuts
         container.addEventListener('keydown', (e) => {
-            if (e.code === 'Space') {
+            if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+            if (e.target === progressBar && ['Home', 'End', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+                e.preventDefault();
+                e.stopPropagation();
+                if (e.key === 'Home') this.seekTo(0);
+                else if (e.key === 'End') this.seekTo(this.duration);
+                else if (e.key === 'ArrowUp' || e.key === 'ArrowRight') this.seekForward(1);
+                else this.seekBackward(1);
+            } else if (e.code === 'Space' && !e.target.closest('button')) {
                 e.preventDefault();
                 this.togglePlay();
             } else if (e.code === 'ArrowLeft') {
@@ -1589,20 +1602,23 @@ class ChatAudioPlayer {
 
     seek(e) {
         const rect = e.currentTarget.getBoundingClientRect();
-        const percent = (e.clientX - rect.left) / rect.width;
-        const time = percent * this.duration;
+        if (rect.width > 0) this.seekTo((e.clientX - rect.left) / rect.width * this.duration);
+    }
 
-        this.audio.currentTime = time;
-        this.currentTime = time;
+    seekTo(seconds) {
+        if (!this.audio || !Number.isFinite(seconds) || !(this.duration > 0)) return;
+        this.currentTime = Math.max(0, Math.min(this.duration, seconds));
+        this.audio.currentTime = this.currentTime;
         this.updateProgress();
+        this.updateTimeDisplay();
     }
 
     seekForward(seconds = 10) {
-        this.audio.currentTime = Math.min(this.audio.currentTime + seconds, this.duration);
+        this.seekTo(this.audio.currentTime + seconds);
     }
 
     seekBackward(seconds = 10) {
-        this.audio.currentTime = Math.max(this.audio.currentTime - seconds, 0);
+        this.seekTo(this.audio.currentTime - seconds);
     }
 
     cycleSpeed() {
@@ -1634,6 +1650,15 @@ class ChatAudioPlayer {
     }
 
     updateProgress() {
+        const slider = this.element.querySelector('.audio-progress-bar');
+        if (slider) {
+            slider.setAttribute('aria-disabled', String(!(this.duration > 0)));
+            slider.setAttribute('aria-valuemax', String(this.duration));
+            slider.setAttribute('aria-valuenow', String(Math.min(this.duration, this.currentTime)));
+            slider.setAttribute('aria-valuetext', t('chat.audio_position', {
+                current: this.formatTime(this.currentTime), total: this.formatTime(this.duration)
+            }));
+        }
         const percent = this.duration > 0 ? (this.currentTime / this.duration) * 100 : 0;
         const fill = this.element.querySelector('.audio-progress-fill');
         const handle = this.element.querySelector('.audio-progress-handle');

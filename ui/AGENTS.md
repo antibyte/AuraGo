@@ -908,6 +908,7 @@ New app-scoped prefixes must contain no `ad` substring; verify
   template). Entry pages use `{{template "brand-lockup" .}}`. The header carries the
   logo, subtitle, density toggle, language slot and theme toggle.
 - Skills shows counts and empty states only after a successful list response for that tab. Keep credential names optional, reject superseded results and offer retry on errors or long waits. Template IDs are stable API inputs. Translate their descriptions in all Skills locales and open a fresh template at its selector.
+- Media and Knowledge use one keyboard handler per tablist. Remove loading cards when results arrive, bring the new gallery page into view and expose audio seeking as a labelled keyboard slider. Keep the unfiltered count on empty searches, name file actions per row and preserve custom device types and zero ports through edits. Verify with the operational forms browser tests.
 - Search fields on operational pages use `pw-search` (often dual-classed with
   legacy ids such as `ct-search`, `sk-search`, `kc-search`, or
   `gallery-search`). List pages expose one page-level `pw-search` in the

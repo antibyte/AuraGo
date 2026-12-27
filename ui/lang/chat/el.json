@@ -1,4 +1,6 @@
 {
+  "chat.audio_seek": "Θέση αναπαραγωγής",
+  "chat.audio_position": "{{current}} από {{total}}",
   "chat.sse_tool_failed": "Αποτυχία εργαλείου: ",
   "chat.sse_tool_blocked": "Αποκλεισμένο εργαλείο: ",
   "chat.sse_tool_cancelled": "Ακύρωση εργαλείου: ",

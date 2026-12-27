@@ -15,7 +15,11 @@ import (
 func operationalFixture(t *testing.T, browser *rod.Browser, route, template, section string, replies map[string]string) *rod.Page {
 	t.Helper()
 	words := map[string]string{}
-	for _, locale := range []string{"common", section} {
+	locales := []string{"common", section}
+	if section == "media" {
+		locales = append(locales, "gallery", "chat")
+	}
+	for _, locale := range locales {
 		if err := json.Unmarshal(mustReadUIFile(t, "lang/"+locale+"/de.json"), &words); err != nil {
 			t.Fatal(err)
 		}
@@ -31,6 +35,10 @@ func operationalFixture(t *testing.T, browser *rod.Browser, route, template, sec
 		case r.URL.Path == route:
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
 			_, _ = w.Write([]byte(html))
+		case r.URL.Path == "/audio.wav":
+			// Three silent seconds, mono unsigned PCM at 8 kHz.
+			w.Header().Set("Content-Type", "audio/wav")
+			_, _ = w.Write([]byte("RIFF\xe4\x5d\x00\x00WAVEfmt \x10\x00\x00\x00\x01\x00\x01\x00\x40\x1f\x00\x00\x40\x1f\x00\x00\x01\x00\x08\x00data\xc0\x5d\x00\x00" + strings.Repeat("\x80", 24000)))
 		case strings.HasPrefix(r.URL.Path, "/api/"):
 			w.Header().Set("Content-Type", "application/json")
 			if r.Method != http.MethodGet {
@@ -38,6 +46,12 @@ func operationalFixture(t *testing.T, browser *rod.Browser, route, template, sec
 				return
 			}
 			body := replies[r.URL.Path]
+			if r.URL.Query().Get("q") == "nomatch" {
+				body = "[]"
+			}
+			if more := replies[r.URL.Path+"?offset="+r.URL.Query().Get("offset")]; more != "" {
+				body = more
+			}
 			if body == "" {
 				body = "[]"
 			}
@@ -51,6 +65,132 @@ func operationalFixture(t *testing.T, browser *rod.Browser, route, template, sec
 	t.Cleanup(func() { _ = page.Close() })
 	page.MustSetViewport(390, 844, 1, false)
 	return page.Timeout(20 * time.Second).MustNavigate(server.URL + route).MustWaitLoad()
+}
+
+func TestOperationalMediaAndKnowledgeBrowser(t *testing.T) {
+	requirePrecisionBrowserSmoke(t)
+	browser := newSmokeBrowser(t)
+	checkTabs := func(t *testing.T, page *rod.Page, selector string) {
+		t.Helper()
+		for _, width := range []int{390, 1280} {
+			page.MustSetViewport(width, 844, 1, false)
+			tabs := page.MustElements(selector)
+			if len(tabs) < 4 {
+				t.Fatalf("expected tabs for %s", selector)
+			}
+			tabs.First().MustClick()
+			for i := range tabs {
+				page.Keyboard.MustType(input.ArrowRight)
+				want := tabs[(i+1)%len(tabs)].MustAttribute("id")
+				got := page.MustEval(`() => {
+					const el = document.activeElement;
+					const panel = document.getElementById(el.getAttribute('aria-controls'));
+					return el.getAttribute('aria-selected') === 'true' && el.classList.contains('active') &&
+						panel?.classList.contains('active') && panel.getClientRects().length > 0 ? el.id : JSON.stringify({
+							focus:el.id, selected:el.getAttribute('aria-selected'), active:el.className,
+							panel:panel?.className, visible:panel?.getClientRects().length, display:panel && getComputedStyle(panel).display,
+							selectedTab:document.querySelector('[role=tab][aria-selected=true]')?.id
+						});
+				}`).String()
+				if want == nil || *want != got {
+					t.Fatalf("%s width %d step %d: focus and selection %q, want %v", selector, width, i+1, got, tabs[(i+1)%len(tabs)].MustProperty("id").String())
+				}
+			}
+		}
+	}
+	t.Run("knowledge tab arrows", func(t *testing.T) {
+		page := operationalFixture(t, browser, "/knowledge", "knowledge.html", "knowledge", nil)
+		checkTabs(t, page, ".kc-tabs [role=tab]")
+	})
+	t.Run("knowledge files, labels, counts and device values", func(t *testing.T) {
+		page := operationalFixture(t, browser, "/knowledge", "knowledge.html", "knowledge", map[string]string{
+			"/api/knowledge":    `[{"name":"File's long repeated-name-for-mobile-viewports.txt","size":5122,"modified":"2026-01-02T03:04:05Z"}]`,
+			"/api/devices":      `[{"id":"device1","name":"Example","type":"lab-host","protocol":"rdp","port":0,"ip_address":"192.0.2.1"}]`,
+			"/api/contacts":     `[{"id":"contact1","name":"Example"}]`,
+			"/api/credentials":  `[{"id":"cred1","name":"Example","type":"ssh"}]`,
+			"/api/appointments": `[{"id":"appt1","title":"Example","status":"completed"}]`,
+			"/api/todos":        `[{"id":"task1","title":"Example","status":"done"}]`,
+		})
+		if missing := page.MustEval(`() => [...document.querySelectorAll('.modal-overlay input:not([type=hidden]), .modal-overlay textarea, .modal-overlay select')]
+			.filter(el => !el.getAttribute('aria-label') && !el.hasAttribute('aria-labelledby') && ![...el.labels].some(l=>l.textContent.trim()))
+			.map(el => el.id).join(',')`).String(); missing != "" {
+			t.Fatalf("missing field labels: %s", missing)
+		}
+		page.MustElement("#tab-files").MustClick()
+		page.MustWait(`() => document.querySelectorAll('#files-tbody .kc-icon-btn').length === 3`)
+		for _, width := range []int{390, 600, 1280} {
+			page.MustSetViewport(width, 844, 1, false)
+			if !page.MustEval(`() => {
+				const table = document.querySelector('#files-table');
+				return table.parentNode.scrollWidth <= table.parentNode.clientWidth + 1 &&
+					[...table.querySelectorAll('td.kc-actions .kc-icon-btn')].every(button => {
+						const rect = button.getBoundingClientRect();
+						return button.getAttribute('aria-label')?.includes("File's") && rect.width > 0 && rect.left >= 0 && rect.right <= innerWidth;
+					});
+			}`).Bool() {
+				t.Fatalf("file action visibility at width %d", width)
+			}
+		}
+		for _, tab := range []string{"files", "devices", "contacts", "credentials", "appointments", "todos"} {
+			page.MustElement("#tab-" + tab).MustClick()
+			page.MustWait(`name => document.getElementById('count-'+name).textContent === '1'`, tab)
+			page.MustElement("#" + tab + "-search").MustInput("nomatch")
+			page.MustWait(`name => document.getElementById(name+'-empty').querySelector('[data-clear-filter]')?.getClientRects().length > 0`, tab)
+			if !page.MustEval(`name => document.getElementById('count-'+name).textContent === '1' &&
+				document.getElementById(name+'-empty').querySelector('.kc-empty-cta').getClientRects().length === 0`, tab).Bool() {
+				t.Fatalf("empty filter for %s concealed totals or offered creation", tab)
+			}
+			page.MustElement("#" + tab + "-empty [data-clear-filter]").MustClick()
+			page.MustWait(`name => document.getElementById(name+'-empty').getClientRects().length === 0 && document.getElementById(name+'-search').value === ''`, tab)
+		}
+		page.MustElement("#tab-devices").MustClick()
+		if !page.MustEval(`() => {
+			editDevice('device1');
+			return document.getElementById('device-type').value === 'lab-host' && document.getElementById('device-port').value === '0';
+		}`).Bool() {
+			t.Fatal("knowledge editor dropped a custom device type or port zero")
+		}
+	})
+	t.Run("media grid, paging, tabs and seek", func(t *testing.T) {
+		images := make([]map[string]any, 33)
+		for i := range images {
+			images[i] = map[string]any{"id": i + 1, "filename": "test.png", "prompt": "Example"}
+		}
+		imagePage := func(first, last int) string {
+			b, _ := json.Marshal(map[string]any{"status": "ok", "images": images[first:last], "total": len(images)})
+			return string(b)
+		}
+		page := operationalFixture(t, browser, "/media", "media.html", "media", map[string]string{
+			"/api/image-gallery":           imagePage(0, 30),
+			"/api/image-gallery?offset=30": imagePage(30, 33),
+			"/api/media":                   `{"status":"ok","items":[{"id":1,"filename":"test.wav","web_path":"/audio.wav","format":"wav","media_type":"audio"}],"total":1}`,
+		})
+		page.MustWait(`() => document.querySelectorAll('.gallery-card').length === 30`)
+		page.MustElement("#gallery-next").MustClick()
+		page.MustWait(`() => document.querySelectorAll('.gallery-card').length === 3`)
+		if !page.MustEval(`() => {
+			const rect = document.querySelector('.gallery-card').getBoundingClientRect();
+			return rect.top >= 0 && rect.top < innerHeight && document.activeElement.id === 'panel-images' &&
+				!document.querySelector('.media-skeleton-grid');
+		}`).Bool() {
+			t.Fatal("page 2 is outside the viewport, retained placeholders or lost focus", page.MustEval(`() => JSON.stringify({
+				focus:document.activeElement.id, top:document.querySelector('.gallery-card').getBoundingClientRect().top,
+				bottom:document.querySelector('.gallery-card').getBoundingClientRect().bottom,
+				height:innerHeight, skeletons:document.querySelectorAll('.media-skeleton-grid').length
+			})`).String())
+		}
+		checkTabs(t, page, ".media-tabs [role=tab]")
+		page.MustElement("#tab-audio").MustClick()
+		page.MustWait(`() => document.querySelector('.audio-progress-bar')?.getAttribute('aria-valuemax') === '3'`)
+		page.MustEval(`() => document.querySelector('.audio-play-btn').focus()`)
+		page.Keyboard.MustType(input.Tab, input.ArrowRight)
+		if !page.MustEval(`() => document.activeElement.getAttribute('role') === 'slider' &&
+			document.activeElement.getAttribute('aria-valuenow') === '1' &&
+			document.activeElement.getAttribute('aria-valuetext') === '0:01 von 0:03' &&
+			!document.querySelector('.media-skeleton-grid')`).Bool() {
+			t.Fatal("audio seek did not expose the new position or a media placeholder remained")
+		}
+	})
 }
 
 func TestOperationalFormsBrowser(t *testing.T) {

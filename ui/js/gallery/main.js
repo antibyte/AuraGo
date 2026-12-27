@@ -3,6 +3,7 @@
 let galleryImages = [];
 let galleryOffset = 0;
 let galleryTotal = 0;
+let pendingGallery = null;
 const GALLERY_LIMIT = 30;
 let currentLightboxId = null;
 let currentLightboxSource = '';
@@ -71,8 +72,11 @@ function galleryEmptyState() {
 }
 
 async function loadGallery() {
+    pendingGallery?.abort();
+    const request = pendingGallery = new AbortController();
     const grid = document.getElementById('gallery-grid');
-    grid.replaceChildren(gallerySkeletonGrid(8));
+    const placeholder = gallerySkeletonGrid(8);
+    grid.replaceChildren(placeholder);
 
     const q = (document.getElementById('gallery-search') || document.getElementById('media-search') || {value: ''}).value;
     const provider = document.getElementById('gallery-provider-filter').value;
@@ -85,8 +89,9 @@ async function loadGallery() {
     if (provider) params.set('provider', provider);
 
     try {
-        const resp = await fetch('/api/image-gallery?' + params.toString());
+        const resp = await fetch('/api/image-gallery?' + params.toString(), { signal: request.signal });
         const data = await resp.json();
+        if (request.signal.aborted) return;
 
         if (data.status !== 'ok') {
             grid.replaceChildren(makeStatusNode('alert', data.message || t('common.error')));
@@ -108,7 +113,11 @@ async function loadGallery() {
         renderGrid(galleryImages);
         updatePagination();
     } catch (e) {
+        if (request.signal.aborted) return;
         grid.replaceChildren(makeStatusNode('alert', e.message || t('common.error')));
+    } finally {
+        placeholder.remove();
+        if (pendingGallery === request) pendingGallery = null;
     }
 }
 

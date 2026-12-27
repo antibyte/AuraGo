@@ -1,4 +1,6 @@
 {
+  "chat.audio_seek": "Afspeelpositie",
+  "chat.audio_position": "{{current}} van {{total}}",
   "chat.sse_tool_failed": "Hulpmiddel mislukt: ",
   "chat.sse_tool_blocked": "Hulpmiddel geblokkeerd: ",
   "chat.sse_tool_cancelled": "Hulpmiddel geannuleerd: ",

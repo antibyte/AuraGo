@@ -1,4 +1,6 @@
 {
+  "chat.audio_seek": "再生位置",
+  "chat.audio_position": "全体 {{total}}、現在 {{current}}",
   "chat.sse_tool_failed": "ツール失敗: ",
   "chat.sse_tool_blocked": "ツールがブロックされました: ",
   "chat.sse_tool_cancelled": "ツールがキャンセルされました: ",

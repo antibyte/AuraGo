@@ -80,7 +80,7 @@
         <div id="panel-contacts" class="kc-panel active" role="tabpanel" aria-labelledby="tab-contacts" tabindex="0">
             <div class="kc-panel-header">
                 <div class="kc-search-row pw-toolbar">
-                    <input type="search" id="contacts-search" class="kc-search pw-search"
+                    <input type="search" id="contacts-search" class="kc-search pw-search" data-i18n-aria-label="knowledge.contacts_search_placeholder"
                         placeholder="" data-i18n-placeholder="knowledge.contacts_search_placeholder"
                         data-kc-search="contacts">
                     <button class="btn btn-primary" type="button" data-kc-action="open-contact">
@@ -115,7 +115,7 @@
         <div id="panel-files" class="kc-panel" role="tabpanel" aria-labelledby="tab-files" tabindex="0">
             <div class="kc-panel-header">
                 <div class="kc-search-row pw-toolbar">
-                    <input type="search" id="files-search" class="kc-search pw-search"
+                    <input type="search" id="files-search" class="kc-search pw-search" data-i18n-aria-label="knowledge.files_search_placeholder"
                         placeholder="" data-i18n-placeholder="knowledge.files_search_placeholder"
                         data-kc-search="files">
                     <button type="button" class="btn btn-primary kc-upload-btn" onclick="document.getElementById('file-upload-input').click()">
@@ -158,7 +158,7 @@
         <div id="panel-devices" class="kc-panel" role="tabpanel" aria-labelledby="tab-devices" tabindex="0">
             <div class="kc-panel-header">
                 <div class="kc-search-row pw-toolbar">
-                    <input type="search" id="devices-search" class="kc-search pw-search"
+                    <input type="search" id="devices-search" class="kc-search pw-search" data-i18n-aria-label="knowledge.devices_search_placeholder"
                         placeholder="" data-i18n-placeholder="knowledge.devices_search_placeholder"
                         data-kc-search="devices">
                     <button class="btn btn-primary" type="button" data-kc-action="open-device">
@@ -205,7 +205,7 @@
         <div id="panel-credentials" class="kc-panel" role="tabpanel" aria-labelledby="tab-credentials" tabindex="0">
             <div class="kc-panel-header">
                 <div class="kc-search-row pw-toolbar">
-                    <input type="search" id="credentials-search" class="kc-search pw-search"
+                    <input type="search" id="credentials-search" class="kc-search pw-search" data-i18n-aria-label="knowledge.credentials_search_placeholder"
                         placeholder="" data-i18n-placeholder="knowledge.credentials_search_placeholder"
                         data-kc-search="credentials">
                     <button class="btn btn-primary" type="button" data-kc-action="open-credential">
@@ -247,7 +247,7 @@
         <div id="panel-appointments" class="kc-panel" role="tabpanel" aria-labelledby="tab-appointments" tabindex="0">
             <div class="kc-panel-header">
                 <div class="kc-search-row pw-toolbar">
-                    <input type="search" id="appointments-search" class="kc-search pw-search"
+                    <input type="search" id="appointments-search" class="kc-search pw-search" data-i18n-aria-label="knowledge.appointments_search_placeholder"
                         placeholder="" data-i18n-placeholder="knowledge.appointments_search_placeholder"
                         data-kc-search="appointments">
                     <label class="kc-filter-label" for="appointments-filter" data-i18n="knowledge.filter_status_label"></label>
@@ -276,7 +276,7 @@
         <div id="panel-todos" class="kc-panel" role="tabpanel" aria-labelledby="tab-todos" tabindex="0">
             <div class="kc-panel-header">
                 <div class="kc-search-row pw-toolbar">
-                    <input type="search" id="todos-search" class="kc-search pw-search"
+                    <input type="search" id="todos-search" class="kc-search pw-search" data-i18n-aria-label="knowledge.todos_search_placeholder"
                         placeholder="" data-i18n-placeholder="knowledge.todos_search_placeholder"
                         data-kc-search="todos">
                     <label class="kc-filter-label" for="todos-filter" data-i18n="knowledge.filter_status_label"></label>
@@ -311,13 +311,13 @@
             </div>
             <input type="hidden" id="device-id">
             <div class="form-group">
-                <label data-i18n="knowledge.devices_col_name"></label>
+                <label for="device-name" data-i18n="knowledge.devices_col_name"></label>
                 <input type="text" id="device-name" maxlength="200" required
                     placeholder="" data-i18n-placeholder="knowledge.devices_name_placeholder">
             </div>
             <div class="form-row">
                 <div class="form-group">
-                    <label data-i18n="knowledge.devices_type_label"></label>
+                    <label for="device-type" data-i18n="knowledge.devices_type_label"></label>
                     <select id="device-type">
                         <option value="server" data-i18n="knowledge.devices_type_server"></option>
                         <option value="router" data-i18n="knowledge.devices_type_router"></option>
@@ -332,32 +332,32 @@
                     </select>
                 </div>
                 <div class="form-group">
-                    <label data-i18n="knowledge.devices_port"></label>
+                    <label for="device-port" data-i18n="knowledge.devices_port"></label>
                     <input type="number" id="device-port" placeholder="22" value="22">
                 </div>
             </div>
             <div class="form-row">
                 <div class="form-group">
-                    <label data-i18n="knowledge.devices_ip_address"></label>
+                    <label for="device-ip" data-i18n="knowledge.devices_ip_address"></label>
                     <input type="text" id="device-ip" maxlength="200" placeholder="192.168.1.100">
                 </div>
                 <div class="form-group">
-                    <label data-i18n="knowledge.devices_access_label"></label>
+                    <label for="device-credential" data-i18n="knowledge.devices_access_label"></label>
                     <select id="device-credential"></select>
                 </div>
             </div>
             <div class="form-group">
-                <label data-i18n="knowledge.devices_description"></label>
+                <label for="device-description" data-i18n="knowledge.devices_description"></label>
                 <input type="text" id="device-description" maxlength="500"
                     placeholder="" data-i18n-placeholder="knowledge.devices_desc_placeholder">
             </div>
             <div class="form-group">
-                <label><span data-i18n="knowledge.devices_mac_address"></span>
+                <label for="device-mac"><span data-i18n="knowledge.devices_mac_address"></span>
                     <small class="form-hint" data-i18n="knowledge.devices_mac_hint"></small></label>
                 <input type="text" id="device-mac" maxlength="17" placeholder="AA:BB:CC:DD:EE:FF">
             </div>
             <div class="form-group">
-                <label><span data-i18n="knowledge.devices_tags_label"></span> <small class="form-hint" data-i18n="knowledge.devices_tags_hint"></small></label>
+                <label for="device-tags"><span data-i18n="knowledge.devices_tags_label"></span> <small class="form-hint" data-i18n="knowledge.devices_tags_hint"></small></label>
                 <input type="text" id="device-tags" maxlength="500"
                     placeholder="" data-i18n-placeholder="knowledge.devices_tags_placeholder">
             </div>
@@ -377,36 +377,36 @@
             </div>
             <input type="hidden" id="contact-id">
             <div class="form-group">
-                <label data-i18n="knowledge.col_name"></label>
+                <label for="contact-name" data-i18n="knowledge.col_name"></label>
                 <input type="text" id="contact-name" maxlength="200" required>
             </div>
             <div class="form-row">
                 <div class="form-group">
-                    <label data-i18n="knowledge.col_email"></label>
+                    <label for="contact-email" data-i18n="knowledge.col_email"></label>
                     <input type="email" id="contact-email" maxlength="200">
                 </div>
                 <div class="form-group">
-                    <label data-i18n="knowledge.col_relationship"></label>
+                    <label for="contact-relationship" data-i18n="knowledge.col_relationship"></label>
                     <input type="text" id="contact-relationship" maxlength="100"
                         placeholder="" data-i18n-placeholder="knowledge.relationship_placeholder">
                 </div>
             </div>
             <div class="form-row">
                 <div class="form-group">
-                    <label data-i18n="knowledge.col_phone"></label>
+                    <label for="contact-phone" data-i18n="knowledge.col_phone"></label>
                     <input type="tel" id="contact-phone" maxlength="50">
                 </div>
                 <div class="form-group">
-                    <label data-i18n="knowledge.col_mobile"></label>
+                    <label for="contact-mobile" data-i18n="knowledge.col_mobile"></label>
                     <input type="tel" id="contact-mobile" maxlength="50">
                 </div>
             </div>
             <div class="form-group">
-                <label data-i18n="knowledge.col_address"></label>
+                <label for="contact-address" data-i18n="knowledge.col_address"></label>
                 <textarea id="contact-address" rows="2" maxlength="500"></textarea>
             </div>
             <div class="form-group">
-                <label data-i18n="knowledge.col_notes"></label>
+                <label for="contact-notes" data-i18n="knowledge.col_notes"></label>
                 <textarea id="contact-notes" rows="2" maxlength="1000"></textarea>
             </div>
             <div class="modal-actions">
@@ -425,13 +425,13 @@
             </div>
             <input type="hidden" id="credential-id">
             <div class="form-group">
-                <label data-i18n="knowledge.credentials_col_name"></label>
+                <label for="credential-name" data-i18n="knowledge.credentials_col_name"></label>
                 <input type="text" id="credential-name" maxlength="200" required
                     placeholder="" data-i18n-placeholder="knowledge.credentials_name_placeholder">
             </div>
             <div class="form-row">
                 <div class="form-group">
-                    <label data-i18n="knowledge.credentials_type_label"></label>
+                    <label for="credential-type" data-i18n="knowledge.credentials_type_label"></label>
                     <select id="credential-type" onchange="updateCredentialTypeFields()">
                         <option value="ssh" data-i18n="knowledge.credentials_type_ssh"></option>
                         <option value="login" data-i18n="knowledge.credentials_type_login"></option>
@@ -439,7 +439,7 @@
                     </select>
                 </div>
                 <div class="form-group" id="credential-host-group">
-                    <label id="credential-host-label" data-i18n="knowledge.credentials_host_label"></label>
+                    <label for="credential-host" id="credential-host-label" data-i18n="knowledge.credentials_host_label"></label>
                     <input type="text" id="credential-host" maxlength="200"
                         placeholder="" data-i18n-placeholder="knowledge.credentials_host_placeholder">
                     <small class="form-hint is-hidden" id="credential-host-hint" data-i18n="knowledge.credentials_host_optional_hint"></small>
@@ -447,45 +447,45 @@
             </div>
             <div class="form-row">
                 <div class="form-group">
-                    <label data-i18n="knowledge.credentials_username_label"></label>
+                    <label for="credential-username" data-i18n="knowledge.credentials_username_label"></label>
                     <input type="text" id="credential-username" maxlength="200"
                         placeholder="" data-i18n-placeholder="knowledge.credentials_username_placeholder">
                 </div>
                 <div class="form-group" id="credential-password-group">
-                    <label data-i18n="knowledge.credentials_password_label"></label>
+                    <label for="credential-password" data-i18n="knowledge.credentials_password_label"></label>
                     <input type="password" id="credential-password" maxlength="1000"
                         placeholder="" data-i18n-placeholder="knowledge.credentials_password_placeholder">
                     <div class="kc-secret-state is-hidden" id="credential-password-state" data-i18n="knowledge.credentials_password_stored"></div>
                 </div>
             </div>
             <div class="form-group is-hidden" id="credential-token-group">
-                <label data-i18n="knowledge.credentials_token_label"></label>
+                <label for="credential-token" data-i18n="knowledge.credentials_token_label"></label>
                 <input type="password" id="credential-token" maxlength="2000"
                     placeholder="" data-i18n-placeholder="knowledge.credentials_token_placeholder">
                 <div class="kc-secret-state is-hidden" id="credential-token-state" data-i18n="knowledge.credentials_token_stored"></div>
             </div>
             <div id="credential-certificate-section">
                 <div class="form-group">
-                    <label data-i18n="knowledge.credentials_certificate_mode_label"></label>
+                    <label for="credential-certificate-mode" data-i18n="knowledge.credentials_certificate_mode_label"></label>
                     <select id="credential-certificate-mode" onchange="updateCredentialCertificateMode()">
                         <option value="text" data-i18n="knowledge.credentials_certificate_mode_text"></option>
                         <option value="upload" data-i18n="knowledge.credentials_certificate_mode_upload"></option>
                     </select>
                 </div>
                 <div class="form-group" id="credential-certificate-text-group">
-                    <label data-i18n="knowledge.credentials_certificate_label"></label>
+                    <label for="credential-certificate-text" data-i18n="knowledge.credentials_certificate_label"></label>
                     <textarea id="credential-certificate-text" rows="5"
                         placeholder="" data-i18n-placeholder="knowledge.credentials_certificate_text_placeholder"></textarea>
                 </div>
                 <div class="form-group is-hidden" id="credential-certificate-file-group">
-                    <label data-i18n="knowledge.credentials_certificate_upload"></label>
+                    <label for="credential-certificate-file" data-i18n="knowledge.credentials_certificate_upload"></label>
                     <input type="file" id="credential-certificate-file" accept=".pem,.key,.pub,.crt,.cer,.txt" onchange="handleCredentialCertificateUpload(event)">
                     <div class="kc-upload-state" id="credential-certificate-file-state"></div>
                 </div>
                 <div class="kc-secret-state is-hidden" id="credential-certificate-state" data-i18n="knowledge.credentials_certificate_stored"></div>
             </div>
             <div class="form-group">
-                <label data-i18n="knowledge.credentials_description"></label>
+                <label for="credential-description" data-i18n="knowledge.credentials_description"></label>
                 <input type="text" id="credential-description" maxlength="500"
                     placeholder="" data-i18n-placeholder="knowledge.credentials_desc_placeholder">
             </div>
@@ -495,7 +495,7 @@
                         <input type="checkbox" id="credential-allow-python">
                         <span class="slider"></span>
                     </label>
-                    <span class="toggle-label" data-i18n="knowledge.credentials_allow_python"></span>
+                    <label for="credential-allow-python" class="toggle-label" data-i18n="knowledge.credentials_allow_python"></label>
                 </div>
                 <small class="form-hint" data-i18n="knowledge.credentials_allow_python_hint"></small>
             </div>
@@ -505,7 +505,7 @@
                         <input type="checkbox" id="credential-allow-virtual-computers">
                         <span class="slider"></span>
                     </label>
-                    <span class="toggle-label" data-i18n="knowledge.credentials_grantable_vc"></span>
+                    <label for="credential-allow-virtual-computers" class="toggle-label" data-i18n="knowledge.credentials_grantable_vc"></label>
                 </div>
                 <small class="form-hint" data-i18n="knowledge.credentials_grantable_vc_hint"></small>
             </div>
@@ -525,22 +525,22 @@
             </div>
             <input type="hidden" id="appointment-id">
             <div class="form-group">
-                <label data-i18n="knowledge.appointments_title_label"></label>
+                <label for="appointment-title" data-i18n="knowledge.appointments_title_label"></label>
                 <input type="text" id="appointment-title" maxlength="200" required
                     placeholder="" data-i18n-placeholder="knowledge.appointments_title_placeholder">
             </div>
             <div class="form-group">
-                <label data-i18n="knowledge.appointments_desc_label"></label>
+                <label for="appointment-description" data-i18n="knowledge.appointments_desc_label"></label>
                 <textarea id="appointment-description" rows="3"
                     placeholder="" data-i18n-placeholder="knowledge.appointments_desc_placeholder"></textarea>
             </div>
             <div class="form-row">
                 <div class="form-group">
-                    <label data-i18n="knowledge.appointments_datetime_label">Date &amp; Time</label>
+                    <label for="appointment-datetime" data-i18n="knowledge.appointments_datetime_label">Date &amp; Time</label>
                     <input type="datetime-local" id="appointment-datetime" required>
                 </div>
                 <div class="form-group">
-                    <label data-i18n="knowledge.appointments_notify_label"></label>
+                    <label for="appointment-notification" data-i18n="knowledge.appointments_notify_label"></label>
                     <input type="datetime-local" id="appointment-notification">
                     <small class="form-hint" data-i18n="knowledge.appointments_notify_hint"></small>
                 </div>
@@ -551,11 +551,11 @@
                         <input type="checkbox" id="appointment-wake-agent" onchange="toggleAgentInstruction()">
                         <span class="slider"></span>
                     </label>
-                    <span class="toggle-label" data-i18n="knowledge.appointments_wake_agent"></span>
+                    <label for="appointment-wake-agent" class="toggle-label" data-i18n="knowledge.appointments_wake_agent"></label>
                 </div>
             </div>
             <div class="form-group" id="appointment-participants-section">
-                <label data-i18n="knowledge.appointments_participants_label"></label>
+                <label for="appointment-participant-search" data-i18n="knowledge.appointments_participants_label"></label>
                 <div id="appointment-participant-chips" class="kc-chip-list"></div>
                 <div class="kc-picker-input-wrap">
                     <input type="text" id="appointment-participant-search"
@@ -568,7 +568,7 @@
                 <small class="form-hint" data-i18n="knowledge.appointments_participants_hint"></small>
             </div>
             <div class="form-group is-hidden" id="agent-instruction-group">
-                <label data-i18n="knowledge.appointments_instruction_label"></label>
+                <label for="appointment-instruction" data-i18n="knowledge.appointments_instruction_label"></label>
                 <textarea id="appointment-instruction" rows="2"
                     placeholder="" data-i18n-placeholder="knowledge.appointments_instruction_placeholder"></textarea>
                 <small class="form-hint" data-i18n="knowledge.appointments_instruction_hint"></small>
@@ -589,18 +589,18 @@
             </div>
             <input type="hidden" id="todo-id">
             <div class="form-group">
-                <label data-i18n="knowledge.todos_title_label"></label>
+                <label for="todo-title" data-i18n="knowledge.todos_title_label"></label>
                 <input type="text" id="todo-title" maxlength="200" required
                     placeholder="" data-i18n-placeholder="knowledge.todos_title_placeholder">
             </div>
             <div class="form-group">
-                <label data-i18n="knowledge.todos_desc_label"></label>
+                <label for="todo-description" data-i18n="knowledge.todos_desc_label"></label>
                 <textarea id="todo-description" rows="3"
                     placeholder="" data-i18n-placeholder="knowledge.todos_desc_placeholder"></textarea>
             </div>
             <div class="form-row">
                 <div class="form-group">
-                    <label data-i18n="knowledge.todos_priority_label"></label>
+                    <label for="todo-priority" data-i18n="knowledge.todos_priority_label"></label>
                     <select id="todo-priority">
                         <option value="low" data-i18n="knowledge.todos_priority_low"></option>
                         <option value="medium" selected data-i18n="knowledge.todos_priority_medium"></option>
@@ -608,7 +608,7 @@
                     </select>
                 </div>
                 <div class="form-group">
-                    <label data-i18n="knowledge.todos_due_label"></label>
+                    <label for="todo-due-date" data-i18n="knowledge.todos_due_label"></label>
                     <input type="date" id="todo-due-date">
                     <small class="form-hint" data-i18n="knowledge.todos_due_hint"></small>
                 </div>
@@ -619,7 +619,7 @@
                         <input type="checkbox" id="todo-remind-daily">
                         <span class="slider"></span>
                     </label>
-                    <span class="toggle-label" data-i18n="knowledge.todos_remind_daily_label"></span>
+                    <label for="todo-remind-daily" class="toggle-label" data-i18n="knowledge.todos_remind_daily_label"></label>
                 </div>
                 <small class="form-hint" data-i18n="knowledge.todos_remind_daily_hint"></small>
             </div>

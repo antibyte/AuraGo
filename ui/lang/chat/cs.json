@@ -1,4 +1,6 @@
 {
+  "chat.audio_seek": "Pozice přehrávání",
+  "chat.audio_position": "{{current}} z {{total}}",
   "chat.sse_tool_failed": "Nástroj selhal: ",
   "chat.sse_tool_blocked": "Nástroj zablokován: ",
   "chat.sse_tool_cancelled": "Nástroj zrušen: ",

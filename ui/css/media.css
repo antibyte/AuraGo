@@ -742,6 +742,7 @@
 
 .pw-page[data-workspace-page="media"] .media-panel {
     display: none;
+    scroll-margin-top: calc(var(--pw-header-height) + var(--pw-space-3));
 }
 
 .pw-page[data-workspace-page="media"] .media-panel.active {
@@ -840,6 +841,11 @@
 .pw-page[data-workspace-page="media"] .audio-progress-container {
     flex: 1;
     min-width: 60px;
+}
+
+.pw-page[data-workspace-page="media"] .audio-progress-bar:focus-visible {
+    outline: 2px solid var(--pw-accent);
+    outline-offset: 4px;
 }
 
 .pw-page[data-workspace-page="media"] .audio-progress-bar {
