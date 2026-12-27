@@ -449,14 +449,13 @@ function renderMissions() {
         const title = isSearchEmpty
             ? t('missions.empty_search_title')
             : (currentFilter === 'all' ? t('missions.empty_title') : t('missions.empty_no_missions_of_type'));
-        const desc = isSearchEmpty
-            ? t('missions.empty_search_desc')
-            : (currentFilter === 'all' ? t('missions.empty_desc') : t('missions.empty_no_missions_of_type'));
-        const cta = (!isSearchEmpty && currentFilter === 'all')
+        const filteredEmpty = isSearchEmpty || currentFilter !== 'all';
+        const desc = filteredEmpty ? t('missions.empty_search_desc') : t('missions.empty_desc');
+        const cta = !filteredEmpty
             ? `<button class="btn btn-primary" type="button" id="missions-empty-create-btn">
                     <span>+</span> <span>${t('missions.btn_new_mission')}</span>
                </button>`
-            : '';
+            : `<button class="btn btn-secondary" type="button" id="missions-clear-filter">${t('common.clear_filters')}</button>`;
         container.innerHTML = `
             <div class="empty-state">
                 <div class="empty-icon">${pwIcon('bolt')}</div>
@@ -466,6 +465,13 @@ function renderMissions() {
             </div>
         `;
         document.getElementById('missions-empty-create-btn')?.addEventListener('click', () => openMissionModal());
+        document.getElementById('missions-clear-filter')?.addEventListener('click', () => {
+            const search = document.getElementById('missions-search');
+            search.value = '';
+            missionSearchQuery = '';
+            filterMissions('all');
+            search.focus();
+        });
         return;
     }
 
@@ -812,6 +818,7 @@ function filterMissions(type) {
 // Modal
 function openMissionModal(missionId = null) {
     editingId = missionId;
+    selectTriggerType('');
     document.getElementById('modal-title').textContent = missionId ? t('missions.modal_title_edit') : t('missions.modal_title_new');
 
     if (missionId) {
@@ -894,11 +901,7 @@ function updateRemoteTriggerAvailability() {
         btn.title = disabled ? t('missions.trigger_remote_disabled_title') : '';
     });
 
-    const active = document.querySelector('.trigger-type-btn.active');
-    if (active && active.disabled) {
-        active.classList.remove('active');
-        document.querySelectorAll('.trigger-fields').forEach(field => field.classList.remove('active'));
-    }
+    if (document.querySelector('.trigger-type-btn.active:disabled')) selectTriggerType('');
 }
 
 // Cron Preset Selection
@@ -917,22 +920,17 @@ function syncCronPreset(schedule) {
 
 // Trigger Type Selection
 function selectTriggerType(type) {
+    let selected = '';
     document.querySelectorAll('.trigger-type-btn').forEach(btn => {
-        btn.classList.remove('active');
-        if (btn.dataset.trigger === type) {
-            btn.classList.add('active');
-        }
+        const active = !btn.disabled && btn.dataset.trigger === type;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-pressed', String(active));
+        if (active) selected = type;
     });
 
     document.querySelectorAll('.trigger-fields').forEach(field => {
-        field.classList.remove('active');
+        field.classList.toggle('active', !!selected && field.id === 'trigger-' + selected);
     });
-
-    const fieldId = 'trigger-' + type;
-    const field = document.getElementById(fieldId);
-    if (field) {
-        field.classList.add('active');
-    }
 }
 
 // Load mission selector

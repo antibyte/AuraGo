@@ -1,4 +1,6 @@
 {
+  "common.clear_filters": "Filters wissen",
+  "common.no_results_for": "Geen resultaten voor ‘{{query}}’.",
   "common.llm_router.tool_calling_unavailable": "Dit model ondersteunt geen ingebouwde hulpmiddelaanroepen",
   "common.llm_router.decisions_busy": "Decisions is bezig",
   "common.llm_router.helper_cooldown": "Wachttijd voor de helper",

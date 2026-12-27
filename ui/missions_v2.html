@@ -156,8 +156,8 @@
                     </div>
 
                     <div class="form-group">
-                        <label data-i18n="missions.form_runner_label"></label>
-                        <div class="mission-runner-selector">
+                        <div id="mission-runner-label" class="font-medium" data-i18n="missions.form_runner_label"></div>
+                        <div class="mission-runner-selector" role="radiogroup" aria-labelledby="mission-runner-label">
                             <label class="mission-runner-option" data-runner-type="local">
                                 <input type="radio" name="runner-type" value="local" checked>
                                 <span class="runner-label" data-i18n="missions.form_runner_local_label"></span>
@@ -331,7 +331,7 @@
                                     <input type="checkbox" id="require-success">
                                     <span class="slider"></span>
                                 </label>
-                                <span class="inline-note" data-i18n="missions.trigger_require_success"></span>
+                                <label for="require-success" class="inline-note" data-i18n="missions.trigger_require_success"></label>
                             </div>
                         </div>
 
@@ -488,23 +488,23 @@
 
                     <div class="form-group form-group-inline mt-lg">
                         <label class="toggle">
-                            <input type="checkbox" id="mission-locked">
+                            <input type="checkbox" id="mission-locked" aria-describedby="mission-lock-hint">
                             <span class="slider"></span>
                         </label>
                         <div>
-                            <div class="font-medium" data-i18n="missions.form_lock_label"></div>
-                            <div class="form-hint" data-i18n="missions.form_lock_hint"></div>
+                            <label for="mission-locked" class="font-medium" data-i18n="missions.form_lock_label"></label>
+                            <div id="mission-lock-hint" class="form-hint" data-i18n="missions.form_lock_hint"></div>
                         </div>
                     </div>
 
                     <div class="form-group form-group-inline">
                         <label class="toggle">
-                            <input type="checkbox" id="mission-auto-prepare">
+                            <input type="checkbox" id="mission-auto-prepare" aria-describedby="mission-auto-hint">
                             <span class="slider"></span>
                         </label>
                         <div>
-                            <div class="font-medium" data-i18n="missions.prep_auto"></div>
-                            <div class="form-hint" data-i18n="missions.prep_auto_hint"></div>
+                            <label for="mission-auto-prepare" class="font-medium" data-i18n="missions.prep_auto"></label>
+                            <div id="mission-auto-hint" class="form-hint" data-i18n="missions.prep_auto_hint"></div>
                         </div>
                     </div>
                 </form>

@@ -1,4 +1,6 @@
 {
+  "common.clear_filters": "Filter zurücksetzen",
+  "common.no_results_for": "Keine Treffer für „{{query}}“.",
   "common.llm_router.tool_calling_unavailable": "Dieses Modell unterstützt keine nativen Werkzeugaufrufe",
   "common.llm_router.decisions_busy": "Entscheidungen sind ausgelastet",
   "common.llm_router.helper_cooldown": "Wartefrist für den Helfer",

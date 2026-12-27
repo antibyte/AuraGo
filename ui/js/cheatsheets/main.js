@@ -27,6 +27,13 @@ document.addEventListener('DOMContentLoaded', () => {
 function bindCheatsheetChrome() {
     document.getElementById('btn-create')?.addEventListener('click', () => openCreate());
     document.getElementById('cheatsheets-search')?.addEventListener('input', () => filterCheatsheets());
+    document.getElementById('attachment-upload')?.addEventListener('click', () => document.getElementById('attachment-file-input').click());
+    document.querySelectorAll('[data-clear-search]').forEach(button => button.addEventListener('click', () => {
+        const search = document.getElementById('cheatsheets-search');
+        search.value = '';
+        filterCheatsheets();
+        search.focus();
+    }));
     document.querySelectorAll('#view-toggle [data-view-mode]').forEach((btn) => {
         btn.addEventListener('click', () => setViewMode(btn.dataset.viewMode));
     });
@@ -126,13 +133,12 @@ function renderSheets() {
         const haystack = `${sheet.name || ''} ${sheet.content || ''}`.toLowerCase();
         return haystack.includes(query);
     };
-    const userSheets = sheetsData.filter(s => s.created_by !== 'agent').filter(matchesQuery);
-    const agentSheets = sheetsData.filter(s => s.created_by === 'agent').filter(matchesQuery);
-
-    renderSheetGroup('user', userSheets, mode);
-    renderSheetGroup('agent', agentSheets, mode);
-    setGroupCount('user', userSheets.length);
-    setGroupCount('agent', agentSheets.length);
+    for (const group of ['user', 'agent']) {
+        const all = sheetsData.filter(s => (s.created_by === 'agent') === (group === 'agent'));
+        const matches = all.filter(matchesQuery);
+        renderSheetGroup(group, matches, mode);
+        setGroupCount(group, query ? `${matches.length} / ${all.length}` : all.length);
+    }
     updateViewToggle();
     switchCheatTab(currentCheatTab);
     bindSheetActionEvents();
@@ -151,6 +157,11 @@ function renderSheetGroup(groupKey, sheets, mode) {
 
     if (!sheets || sheets.length === 0) {
         grid.innerHTML = '';
+        const query = cheatsheetSearchQuery.trim();
+        const title = empty.querySelector('h3');
+        title.textContent = query ? t('common.no_results_for', { query }) : t('cheatsheets.empty_title');
+        empty.querySelector('p').classList.toggle('is-hidden', !!query);
+        empty.querySelector('[data-clear-search]').classList.toggle('is-hidden', !query);
         empty.classList.remove('is-hidden');
         return;
     }
@@ -488,10 +499,13 @@ function renderAttachments() {
             <div class="attachment-item${a.isPending ? ' attachment-pending' : ''}">
                 <span class="attachment-icon">${sourceIcon}</span>
                 <span class="attachment-name" title="${esc(a.filename)}">${esc(a.filename)}</span>
-                <span class="attachment-size">${(a.char_count || a.charCount || 0).toLocaleString()} chars</span>
-                <button class="btn btn-sm btn-danger attachment-remove" onclick="removeAttachment('${esc(a.displayId)}')" title="${esc(t('cheatsheets.remove_attachment'))}" aria-label="${esc(t('cheatsheets.remove_attachment'))}">${pwIcon('x')}</button>
+                <span class="attachment-size">${(a.char_count || a.charCount || 0).toLocaleString()} ${esc(t('cheatsheets.characters'))}</span>
+                <button type="button" class="btn btn-sm btn-danger attachment-remove" data-attachment-id="${esc(a.displayId)}" title="${esc(t('cheatsheets.remove_attachment'))}" aria-label="${esc(t('cheatsheets.remove_attachment'))} ${esc(a.filename)}">${pwIcon('x')}</button>
             </div>`;
     }).join('');
+    list.querySelectorAll('.attachment-remove').forEach(button => {
+        button.addEventListener('click', () => removeAttachment(button.dataset.attachmentId));
+    });
 }
 
 async function uploadAttachment(input) {
@@ -555,11 +569,21 @@ async function uploadAttachment(input) {
 }
 
 async function removeAttachment(attachmentID) {
+    const list = document.getElementById('attachments-list');
+    const buttons = Array.from(list.querySelectorAll('.attachment-remove'));
+    const index = buttons.findIndex(button => button.dataset.attachmentId === attachmentID);
+    const renderAfterRemoval = () => {
+        const restore = index >= 0 && document.activeElement === buttons[index];
+        renderAttachments();
+        if (!restore) return;
+        const remaining = list.querySelectorAll('.attachment-remove');
+        (remaining[index] || remaining[index - 1] || document.getElementById('attachment-knowledge')).focus();
+    };
     // Check if it's a pending (not yet saved) attachment
     const pendingIdx = pendingAttachments.findIndex(a => a.localId === attachmentID);
     if (pendingIdx !== -1) {
         pendingAttachments.splice(pendingIdx, 1);
-        renderAttachments();
+        renderAfterRemoval();
         return;
     }
 
@@ -574,8 +598,9 @@ async function removeAttachment(attachmentID) {
             const err = await resp.json().catch(() => ({ error: resp.statusText }));
             throw new Error(err.error || resp.statusText);
         }
-        currentAttachments = currentAttachments.filter(a => a.id !== attachmentID);
-        renderAttachments();
+        if (document.getElementById('sheet-id').value !== csID) return;
+        currentAttachments = currentAttachments.filter(a => String(a.id) !== attachmentID);
+        renderAfterRemoval();
         showToast(t('cheatsheets.attachment_removed'), 'success');
     } catch (e) {
         showToast((t('cheatsheets.error')) + ': ' + e.message, 'error');
@@ -611,7 +636,8 @@ async function openKnowledgePicker() {
         const available = textFiles.filter(f => !attachedNames.has(f.name));
 
         if (available.length === 0) {
-            list.innerHTML = `<div class="knowledge-picker-empty">${esc(t('cheatsheets.no_knowledge_files'))}</div>`;
+            const key = textFiles.length ? 'cheatsheets.already_attached' : 'cheatsheets.no_knowledge_files';
+            list.innerHTML = `<div class="knowledge-picker-empty">${esc(t(key))}</div>`;
             return;
         }
 
@@ -675,7 +701,7 @@ async function confirmKnowledgePick() {
         closeModal('knowledge-picker-modal');
         renderAttachments();
         if (added > 0) {
-            showToast(t('cheatsheets.attachments_added', { count: added }) || `${added} attachment(s) added.`, 'success');
+            showToast(t(added === 1 ? 'cheatsheets.attachment_added' : 'cheatsheets.attachments_added', { count: added }), 'success');
         }
         return;
     }
@@ -704,7 +730,7 @@ async function confirmKnowledgePick() {
     closeModal('knowledge-picker-modal');
     renderAttachments();
     if (added > 0) {
-        showToast(t('cheatsheets.attachments_added', { count: added }) || `${added} attachment(s) added.`, 'success');
+        showToast(t(added === 1 ? 'cheatsheets.attachment_added' : 'cheatsheets.attachments_added', { count: added }), 'success');
     }
 }
 

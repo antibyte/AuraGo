@@ -1,4 +1,6 @@
 {
+  "common.clear_filters": "Ryd filtre",
+  "common.no_results_for": "Ingen resultater for »{{query}}«.",
   "common.llm_router.tool_calling_unavailable": "Denne model understøtter ikke indbyggede værktøjskald",
   "common.llm_router.decisions_busy": "Decisions er optaget",
   "common.llm_router.helper_cooldown": "Hjælperens ventetid",

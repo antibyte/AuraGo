@@ -1,4 +1,6 @@
 {
+  "common.clear_filters": "Wyczyść filtry",
+  "common.no_results_for": "Brak wyników dla „{{query}}”.",
   "common.llm_router.tool_calling_unavailable": "Ten model nie obsługuje natywnych wywołań narzędzi",
   "common.llm_router.decisions_busy": "Decisions jest zajęty",
   "common.llm_router.helper_cooldown": "Czas oczekiwania pomocnika",

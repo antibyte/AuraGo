@@ -1,4 +1,6 @@
 {
+  "common.clear_filters": "清除筛选条件",
+  "common.no_results_for": "没有找到与“{{query}}”匹配的结果。",
   "common.llm_router.tool_calling_unavailable": "此模型不支持原生工具调用",
   "common.llm_router.decisions_busy": "Decisions 正忙",
   "common.llm_router.helper_cooldown": "辅助模型等待时间",

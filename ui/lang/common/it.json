@@ -1,4 +1,6 @@
 {
+  "common.clear_filters": "Azzera filtri",
+  "common.no_results_for": "Nessun risultato per «{{query}}».",
   "common.llm_router.tool_calling_unavailable": "Questo modello non supporta chiamate native agli strumenti",
   "common.llm_router.decisions_busy": "Decisions è occupato",
   "common.llm_router.helper_cooldown": "Attesa del modello ausiliario",

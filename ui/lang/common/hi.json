@@ -1,4 +1,6 @@
 {
+  "common.clear_filters": "फ़िल्टर हटाएँ",
+  "common.no_results_for": "“{{query}}” का कोई नतीजा नहीं मिला।",
   "common.llm_router.tool_calling_unavailable": "यह मॉडल मूल उपकरण कॉल का समर्थन नहीं करता",
   "common.llm_router.decisions_busy": "Decisions व्यस्त है",
   "common.llm_router.helper_cooldown": "सहायक का प्रतीक्षा समय",

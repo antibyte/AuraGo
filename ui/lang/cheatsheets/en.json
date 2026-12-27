@@ -1,4 +1,5 @@
 {
+  "cheatsheets.already_attached": "All compatible files are already attached.",
   "cheatsheets.abstract": "Abstract",
   "cheatsheets.activate": "Activate",
   "cheatsheets.active": "Active",
@@ -6,7 +7,7 @@
   "cheatsheets.attachment_added": "Attachment added.",
   "cheatsheets.attachment_removed": "Attachment removed.",
   "cheatsheets.attachments": "Attachments",
-  "cheatsheets.attachments_added": "{{count}} attachment(s) added.",
+  "cheatsheets.attachments_added": "{{count}} attachments added.",
   "cheatsheets.attachments_hint": "Only .txt and .md files. Max 25,000 characters total.",
   "cheatsheets.cancel": "Cancel",
   "cheatsheets.char_limit_exceeded": "Character limit exceeded",

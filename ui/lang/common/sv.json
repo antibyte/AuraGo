@@ -1,4 +1,6 @@
 {
+  "common.clear_filters": "Rensa filter",
+  "common.no_results_for": "Inga träffar för ”{{query}}”.",
   "common.llm_router.tool_calling_unavailable": "Den här modellen stöder inte inbyggda verktygsanrop",
   "common.llm_router.decisions_busy": "Decisions är upptaget",
   "common.llm_router.helper_cooldown": "Väntetid för hjälparen",

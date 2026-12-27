@@ -1,4 +1,6 @@
 {
+  "common.clear_filters": "Zrušit filtry",
+  "common.no_results_for": "Pro výraz „{{query}}“ nebyly nalezeny žádné výsledky.",
   "common.llm_router.tool_calling_unavailable": "Tento model nepodporuje nativní volání nástrojů",
   "common.llm_router.decisions_busy": "Decisions je zaneprázdněn",
   "common.llm_router.helper_cooldown": "Čekací doba pomocníka",
