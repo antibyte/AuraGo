@@ -16,16 +16,20 @@ const server = (more = {}) => ({
     }, ...more
 });
 
-test('the local workspace: an older image is renewed, an image of the user gets the command', () => {
-    assert.equal(short(remedy('dlv', { outdated: true, renewable: true })), 'dlv renewOld renew');
-    assert.equal(short(remedy('dlv', { outdated: true, renewable: false })), 'dlv renewOld', 'no button for an image that is not published yet');
+test('a local image without a replacement can install the missing debugger in the home folder', () => {
     ['dlv', 'debugpy', 'js_debug'].forEach(tool => {
+        assert.equal(short(remedy(tool, { outdated: true, renewable: true })), `${tool} renewOld renew`);
         const found = remedy(tool, { tools: { go: true, node: true, python3: true }, network: true, project: { dir: 'shop' } });
         assert.equal(short(found), `${tool} debugImageLacks install command debugInstallWhere`);
         assert.equal(found.command, DEBUGGERS.INSTALLS[tool].command);
         assert.equal(found.dir, '', 'the home folder is one for all projects');
         assert.equal(remedy(tool, { network: false }).offline, true);
+        const older = remedy(tool, { outdated: true, renewable: false, network: true });
+        assert.equal(older.action, 'install');
+        assert.equal(older.command, found.command);
+        assert.equal(remedy(tool, { outdated: true, network: false }).offline, true);
     });
+    assert.equal(short(remedy('dlv', { outdated: true, tools: { go: false } })), 'go toolNewerImage');
 });
 
 test('an SSH server says how it gets the debugger, and what has to be there first', () => {

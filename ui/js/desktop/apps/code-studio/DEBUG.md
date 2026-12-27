@@ -80,8 +80,10 @@ Each head comment names what the part offers to others. Models have no DOM and a
   scripts and tests whose line needs a shell.
 - Tests are those of `testParts()`, so a debugged test is the one a run would take. Its result stays that of the last run. A single test
   that has failed stops at its failure once. How tests ended is known only for the codes 0 and 1 (`debugTestsText`), never in Node.
-- The commands for a missing debugger stand twice, here for an image of the user and in the server for an SSH host.
-  `code_studio_debug_missing_contract_test.go` compares them, and their versions and checksums with the image.
+- For an older managed image, offer renewal only when Docker has a replacement. Otherwise offer the missing adapter in the
+  user's home folder alongside "Check again". Use the same setup, network and write checks as for a custom image.
+  `code_studio_debug_missing_contract_test.go` compares the local commands with the server's SSH commands and the image pins.
+  Verify `debug-remedies.test.cjs` and `TestCodeStudioDebugMissingBrowser`.
 - What was missing goes on by itself after a click, once: with the same wish, and only in the workspace it was asked in.
 
 ### Keys

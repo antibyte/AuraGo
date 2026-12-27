@@ -200,16 +200,17 @@
             default: break;
         }
         const icon = bar.packages ? 'package' : 'build';
+        const check = { id: 'check', label: tr('codeStudio.toolsCheck', 'Check again'), icon: 'refresh', run: () => checkMissing(bar) };
+        const alternatives = remedy.recheck ? [check] : anyway;
         if (remedy.offline) {
             const waits = networkIsAllowed();
             const way = { ...networkWay(), primary: true, locked: waits && locked };
-            return { icon: 'offline', tone: 'warning', text: tr('codeStudio.missingOffline', 'The workspace has no network access.'), note: [networkNote(), text, waits && locked].filter(Boolean).join(' '), actions: [way, ...anyway], ...command };
+            return { icon: 'offline', tone: 'warning', text: tr('codeStudio.missingOffline', 'The workspace has no network access.'), note: [networkNote(), bar.hint || text, waits && locked].filter(Boolean).join(' '), actions: [way, ...alternatives], ...command };
         }
         if (remedy.action === 'install') {
             const stopped = bar.phase === 'stopped' ? tr('codeStudio.missingStopped', 'The installation was stopped.') : '';
-            return { icon, tone: 'warning', text: stopped || text, note: [bar.hint, runText(remedy.note), locked].filter(Boolean).join(' '), actions: [install(!!stopped), ...(stopped ? output : []), ...anyway], ...command };
+            return { icon, tone: 'warning', text: stopped || text, note: [bar.hint, runText(remedy.note), locked].filter(Boolean).join(' '), actions: [install(!!stopped), ...(stopped ? output : []), ...alternatives], ...command };
         }
-        const check = { id: 'check', label: tr('codeStudio.toolsCheck', 'Check again'), icon: 'refresh', run: () => checkMissing(bar) };
         const renew = { id: 'renew', label: commandLabel('workspace-renew'), primary: true, run: () => { askToRenewWorkspace(); }, locked };
         // The local workspace gets no Docker while it runs, so looking again finds nothing.
         const helps = remedy.action === 'renew' ? [renew] : bar.tool === 'docker' && !workspaceIsRemote() ? [] : [check];

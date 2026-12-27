@@ -1,11 +1,11 @@
 /* What to do when a debugger is missing on the computer of the workspace. remedyFor() of tools-model.js asks here for dlv, debugpy
    and js_debug, so the Debug view and the list of the tools say the same.
-     debuggerRemedy(tool, context) -> { need } a tool that has to be there first, or { text, note, command, action, offline, words }
+     debuggerRemedy(tool, context) -> { need } a tool that has to be there first, or { text, note, command, action, offline, words, recheck }
        context   { remote, network, outdated, renewable, tools, debuggers } as for remedyFor(). debuggers is that member of
                  GET /tools: an SSH server names the commands for itself
        words     { button, runs, failed } when the command repairs something instead of installing it, else null
      isDebugger(tool)
-   An image of the user gets the commands from here. They are those of the server (code_studio_debug_adapters.go) with the
+   Local images get the commands from here. They are those of the server (code_studio_debug_adapters.go) with the
    versions of the image; ui/code_studio_debug_missing_contract_test.go compares all of it. A new version needs its checksum.
    Pure functions without DOM access. Runs in the code-studio bundle (window.CodeStudioDebugRemedies) and under node. */
 (function (root, factory) {
@@ -73,7 +73,7 @@
         const [language, name] = DEBUGGERS[tool];
         const vars = { language, name };
         const say = (text, action = '') => ({ text, note: null, command: '', action, offline: false, words: null });
-        if (!remote && outdated) return say(label('renewOld', 'This workspace uses an older image. The debuggers are missing.'), renewable ? 'renew' : '');
+        if (!remote && outdated && renewable) return say(label('renewOld', 'This workspace uses an older image. The debuggers are missing.'), 'renew');
         const adapters = debuggers && debuggers.adapters || {};
         const own = remote ? adapters[tool] : INSTALLS[tool];
         const refused = remote && debuggers && (debuggers.refused || own && own.refused);
@@ -83,7 +83,7 @@
         const text = remote ? label('debugServerLacks', 'The debugger for {{language}} ({{name}}) is missing on this server.', vars) : label('debugImageLacks', 'The image of this workspace has no debugger for {{language}} ({{name}}).', vars);
         // An older AuraGo says nothing about the way there.
         if (!own || !own.command) return say(text);
-        return { text, note: whereNote(), command: own.command, action: 'install', offline: !remote && network === false, words: null };
+        return { text, note: whereNote(), command: own.command, action: 'install', offline: !remote && network === false, recheck: !remote && outdated, words: null };
     }
 
     return { VERSIONS, SHA256, INSTALLS, isDebugger, debuggerRemedy };

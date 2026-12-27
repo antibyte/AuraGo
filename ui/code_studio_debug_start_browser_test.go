@@ -293,17 +293,19 @@ func TestCodeStudioDebugMissingBrowser(t *testing.T) {
 		d.backend.mu.Lock()
 		defer d.backend.mu.Unlock()
 		d.backend.projects.tools["dlv"] = there
+		d.backend.projects.imageOutdated = !there
 	}
 	tools(false)
 	d.runs.program("go install", csProgram{Steps: []csStep{{Out: "installing\r\n"}}})
-	d.step("the debugger is not there", `async()=>{
+	d.step("an older image without a replacement offers to install Delve or check again", `async()=>{
 		await lab.open('`+codeStudioDebugMain+`');
 		await lab.points({'`+codeStudioDebugStore+`':[44]});
 		await csInner('checkTools')();
 		lab.bug().click();lab.bug().click();
 		const bar=await lab.wait('the bar',lab.bar);
 		const text=lab.flat(bar);
-		return {ok:/Go/.test(text)&&/Delve/.test(text)&&/go install github\.com\/go-delve\/delve\/cmd\/dlv@v1\.28\.0/.test(text)&&/\.local\/share\/aurago/.test(text)&&!lab.card()&&!csInner('activeRuns')().length,text,card:lab.card()};
+		const actions=[...bar.querySelectorAll('.cs-missing-actions button:enabled')].map(button=>button.dataset.key);
+		return {ok:actions.join()==='install,check'&&/Go/.test(text)&&/Delve/.test(text)&&/go install github\.com\/go-delve\/delve\/cmd\/dlv@v1\.28\.0/.test(text)&&/\.local\/share\/aurago/.test(text)&&!lab.card()&&!csInner('activeRuns')().length,text,actions,card:lab.card()};
 	}`)
 	d.count(t, "sockets while it is missing", fake.starts(), 0)
 	d.started(t, "before the click")
