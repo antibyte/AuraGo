@@ -38,22 +38,23 @@
             return messages.reduce((sum, message) => sum + plainText(message).length, 0) >= SUMMARY_FROM.characters;
         }
 
-        // Newest first, cut between messages at 32 KiB.
+        // Cut between messages and reserve the newline between text and context.
         function conversation(thread) {
+            const limit = inst.state.assist_guardian && inst.state.assist_scan_bytes ? Math.min(MAX_BYTES, inst.state.assist_scan_bytes - 1) : MAX_BYTES;
             const messages = [...(thread.messages || [])].reverse();
             const blocks = [];
             let size = 0;
             for (const message of messages) {
                 const block = `From: ${message.from || ''}\nTo: ${[...(message.to || []), ...(message.cc || [])].join(', ')}\nDate: ${message.date || ''}\nSubject: ${message.subject || thread.subject || ''}\n\n${plainText(message)}`;
                 const added = bytes(block) + (blocks.length ? 7 : 0);
-                if (size + added > MAX_BYTES) {
-                    if (!blocks.length) blocks.push(cutBytes(block, MAX_BYTES));
+                if (size + added > limit) {
+                    if (!blocks.length) blocks.push(cutBytes(block, limit));
                     break;
                 }
                 blocks.push(block);
                 size += added;
             }
-            const cut = blocks.length < messages.length || messages.length === 1 && bytes(blocks[0] || '') >= MAX_BYTES;
+            const cut = blocks.length < messages.length || messages.length === 1 && bytes(blocks[0] || '') >= limit;
             return { text: blocks.join('\n\n---\n\n'), cut, count: blocks.length };
         }
 
@@ -170,7 +171,7 @@
         async function reloadRouting() {
             try {
                 const fresh = await inst.api.state();
-                for (const key of ['providers', 'default_provider_id', 'assist_guardian', 'assist_policy']) inst.state[key] = fresh[key];
+                for (const key of ['providers', 'default_provider_id', 'assist_guardian', 'assist_policy', 'assist_scan_bytes']) inst.state[key] = fresh[key];
             } catch (_) { /* the next request answers 409 again and says so */ }
         }
 

@@ -9,6 +9,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"io"
+	"io/fs"
 	"log/slog"
 	"mime/multipart"
 	"net/http"
@@ -19,6 +20,7 @@ import (
 	"testing"
 
 	"aurago/internal/config"
+	"aurago/internal/mailer"
 	"aurago/internal/security"
 
 	_ "modernc.org/sqlite"
@@ -579,7 +581,7 @@ func TestHandleBackupCreateIncludesRuntimeFilesAndConsistentSQLiteSnapshots(t *t
 			t.Fatalf("MkdirAll(%s): %v", dir, err)
 		}
 	}
-	for _, rel := range []string{"mailer/mailer.db", "huggingface.db", "manus.db", "sip_calls.db", "detective.db"} {
+	for _, rel := range []string{"huggingface.db", "manus.db", "sip_calls.db", "detective.db"} {
 		writeTestSQLiteDB(t, filepath.Join(dataDir, filepath.FromSlash(rel)))
 	}
 	for _, rel := range []string{"core_memory.md", "github_trust.json", "speech_lab/deployment.json", "documents/report.md"} {
@@ -591,6 +593,34 @@ func TestHandleBackupCreateIncludesRuntimeFilesAndConsistentSQLiteSnapshots(t *t
 		t.Fatalf("WriteFile(agent skill): %v", err)
 	}
 
+	store, e := mailer.OpenStore(filepath.Join(dataDir, "mailer", "mailer.db"))
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer store.Close()
+	files, e := mailer.OpenBlobStore(filepath.Join(dataDir, "mailer", "blobs"), store, 0, 0)
+	if e != nil {
+		t.Fatal(e)
+	}
+	draft, e := store.SaveDraft(t.Context(), mailer.Draft{AccountID: "test", Subject: "backup fixture"})
+	if e != nil {
+		t.Fatal(e)
+	}
+	att, e := files.Put(t.Context(), "draft", draft.ID, "example.txt", "text/plain", strings.NewReader("sample"))
+	inline, e := files.Put(t.Context(), "draft", draft.ID, "sticker.png", "image/png", strings.NewReader("sticker"))
+	if e != nil {
+		t.Fatal(e)
+	}
+	inline.Inline, inline.ContentID = true, "sticker"
+	draft.Attachments = []mailer.Attachment{att, inline}
+	draft, e = store.SaveDraft(t.Context(), draft)
+	if e != nil {
+		t.Fatal(e)
+	}
+	job, e := store.QueueSend(t.Context(), mailer.SendRequest{DraftID: draft.ID, Revision: draft.Revision}, draft)
+	if e != nil {
+		t.Fatal(e)
+	}
 	cfg := &config.Config{
 		ConfigPath: configPath,
 	}
@@ -641,6 +671,7 @@ func TestHandleBackupCreateIncludesRuntimeFilesAndConsistentSQLiteSnapshots(t *t
 		"data/desktop_store.db",
 		"data/tresor.db",
 		"data/mailer/mailer.db",
+		"data/mailer/blobs/" + att.ID + ".blob", "data/mailer/blobs/" + inline.ID + ".blob",
 		"data/huggingface.db",
 		"data/manus.db",
 		"data/sip_calls.db",
@@ -655,6 +686,56 @@ func TestHandleBackupCreateIncludesRuntimeFilesAndConsistentSQLiteSnapshots(t *t
 		if !entries[want] {
 			t.Fatalf("backup missing %s; entries=%v", want, entries)
 		}
+	}
+	restored := t.TempDir()
+	for _, name := range []string{"mailer.db", "blobs/" + att.ID + ".blob", "blobs/" + inline.ID + ".blob"} {
+		payload, err := fs.ReadFile(zr, "data/mailer/"+name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		dest := filepath.Join(restored, name)
+		if err = os.MkdirAll(filepath.Dir(dest), 0700); err != nil {
+			t.Fatal(err)
+		}
+		if err = os.WriteFile(dest, payload, 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	copyDB, err := mailer.OpenStore(filepath.Join(restored, "mailer.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer copyDB.Close()
+	copyFiles, err := mailer.OpenBlobStore(filepath.Join(restored, "blobs"), copyDB, 0, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	saved, err := copyDB.GetDraft(t.Context(), draft.ID)
+	if err != nil || len(saved.Attachments) != 2 || saved.Attachments[1].ContentID != "sticker" {
+		t.Fatalf("restored draft: %+v %v", saved, err)
+	}
+	scheduled, err := copyDB.GetOutbox(t.Context(), job.ID)
+	if err != nil || scheduled.DraftID != draft.ID || scheduled.Status != "scheduled" {
+		t.Fatalf("restored job: %+v %v", scheduled, err)
+	}
+	for i, a := range saved.Attachments {
+		_, file, err := copyFiles.Open(t.Context(), a.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		b, err := io.ReadAll(file)
+		file.Close()
+		if err != nil || string(b) != []string{"sample", "sticker"}[i] {
+			t.Fatalf("restored file %d: %v", i, err)
+		}
+	}
+	if err = os.Remove(filepath.Join(dataDir, "mailer", "blobs", att.ID+".blob")); err != nil {
+		t.Fatal(err)
+	}
+	incomplete := httptest.NewRecorder()
+	handleBackupCreate(s).ServeHTTP(incomplete, httptest.NewRequest(http.MethodPost, "/api/backup/create", strings.NewReader("{}")))
+	if incomplete.Code != 500 || !strings.Contains(incomplete.Body.String(), "Mailer attachments") {
+		t.Fatalf("missing file: %d", incomplete.Code)
 	}
 	if entries["data/short_term.db-wal"] {
 		t.Fatal("backup should contain a consistent SQLite snapshot, not live WAL sidecars")

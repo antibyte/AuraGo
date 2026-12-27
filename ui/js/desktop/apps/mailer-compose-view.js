@@ -303,6 +303,7 @@
             event.preventDefault();
             if (at >= 0) accept(); else deps.addRecipient(inst, field, input.value);
         } else if (event.key === ',' || event.key === ';') {
+            if ((input.value.match(/(?<!\\)"/g) || []).length % 2) return;
             event.preventDefault(); deps.addRecipient(inst, field, input.value);
         } else if (event.key === 'Tab' && !event.shiftKey && input.value.trim()) {
             if (at >= 0) { event.preventDefault(); accept(); }
@@ -314,6 +315,7 @@
     }
 
     function bindRecipients(inst) {
+        let drag;
         const { listen, validAddress } = deps;
         const form = $(inst, '[data-compose-form]');
         listen(inst, form, 'keydown', event => {
@@ -351,11 +353,12 @@
             const chip = event.target.closest?.('[data-chip]');
             if (!chip || editingLocked(inst)) return;
             event.dataTransfer.effectAllowed = 'move';
-            event.dataTransfer.setData(CHIP_TYPE, JSON.stringify([chip.dataset.chipField, Number(chip.dataset.chip)]));
+            drag = [chip.dataset.chipField, Number(chip.dataset.chip), inst.recipients[chip.dataset.chipField][Number(chip.dataset.chip)], String(crypto.getRandomValues(new Uint32Array(4)))];
+            event.dataTransfer.setData(CHIP_TYPE, drag[3]);
             // Changing the layout inside dragstart would cancel the drag.
             setTimeout(() => { if (!inst.disposed) { showCopy(inst, 'cc'); showCopy(inst, 'bcc'); form.classList.add('is-moving-chip'); } });
         });
-        const rowOf = event => event.dataTransfer?.types?.includes(CHIP_TYPE) ? event.target.closest('[data-recipient-row]') : null;
+        const rowOf = event => drag && event.dataTransfer?.types?.includes(CHIP_TYPE) ? event.target.closest('[data-recipient-row]') : null;
         const unmark = () => form.querySelectorAll('.vd-mailer-recipient-row.is-target').forEach(row => row.classList.remove('is-target'));
         listen(inst, form, 'dragover', event => {
             const row = rowOf(event);
@@ -366,11 +369,10 @@
             const row = rowOf(event);
             if (!row) return;
             event.preventDefault();
-            let data;
-            try { data = JSON.parse(event.dataTransfer.getData(CHIP_TYPE)); } catch (_) { return; }
-            moveChip(inst, data[0], data[1], row.dataset.recipientRow);
+            if (editingLocked(inst) || event.dataTransfer.getData(CHIP_TYPE) !== drag[3] || inst.recipients[drag[0]][drag[1]] !== drag[2]) return;
+            moveChip(inst, drag[0], drag[1], row.dataset.recipientRow);
         });
-        listen(inst, form, 'dragend', () => { form.classList.remove('is-moving-chip'); unmark(); tidyCopyRows(inst); });
+        listen(inst, form, 'dragend', () => { drag = null; form.classList.remove('is-moving-chip'); unmark(); tidyCopyRows(inst); });
         listen(inst, form, 'paste', event => {
             const data = event.clipboardData;
             if (!data || editingLocked(inst)) return;
@@ -378,9 +380,9 @@
             if (input && !input.value.trim()) {
                 const text = data.getData('text/plain');
                 if (!/[;,\n<>]/.test(text)) return;
-                const addresses = text.split(/[,;\r\n]+/).map(entry => entry.trim()).filter(Boolean).map(bare);
+                const addresses = window.MailerComposeDraft.emailList(text).map(bare);
                 // A list with a broken entry becomes chips too, the broken one marked; plain text stays text.
-                if (!addresses.some(validAddress)) return;
+                if (!addresses.some(address => validAddress(bare(address)))) return;
                 event.preventDefault();
                 deps.addRecipient(inst, input.dataset.recipientInput, addresses);
                 return;
@@ -428,7 +430,7 @@
             actions: `<span class="vd-mailer-file-progress" role="progressbar" aria-label="${esc(t(inst.ctx, 'upload_progress') + ' ' + item.name)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(item.progress * 100)}">${RING}</span>`
         })).join('');
         const failed = Array.from(inst.failedUploads, ([key, item]) => fileCard({
-            key, name: item.name, note: t(inst.ctx, 'upload_failed_block_send'), state: 'is-failed',
+            key, name: item.name, note: t(inst.ctx, item.error?.message === 'message_too_large' || item.error?.status === 413 ? 'outbox_why_size' : 'upload_failed_block_send'), state: 'is-failed',
             attrs: `data-upload-failed="${esc(key)}" role="group" aria-label="${esc(t(inst.ctx, 'upload_failed_named', { filename: item.name }))}"`,
             actions: `<button type="button" class="vd-mailer-button" data-retry-upload="${esc(key)}">${esc(t(inst.ctx, 'retry'))}</button>` + removeTool(`data-remove-upload="${esc(key)}"`, remove, item.name)
         })).join('');
@@ -719,15 +721,11 @@
 
     // --- Drop target --------------------------------------------------------
 
-    async function desktopFiles(paths) {
-        const files = [];
-        for (const path of paths) {
-            const response = await fetch('/api/desktop/download?path=' + encodeURIComponent(path), { credentials: 'same-origin' });
-            if (!response.ok) throw new Error('download_failed');
-            const blob = await response.blob();
-            files.push(new File([blob], String(path).split('/').filter(Boolean).pop() || 'file', { type: blob.type }));
-        }
-        return files;
+    function desktopFiles(inst, paths) {
+        return window.AuraDesktopEmail.files(paths.map(path => ({
+            url: '/api/desktop/download?path=' + encodeURIComponent(path),
+            name: String(path).split('/').filter(Boolean).pop() || 'file'
+        })), inst.uploadController.signal);
     }
 
     // The whole window takes files, from the computer and from the desktop.
@@ -762,10 +760,7 @@
             let paths = [];
             try { paths = JSON.parse(event.dataTransfer.getData(FILE_TYPE) || '{}').paths || []; } catch (_) {}
             if (!paths.length) return;
-            deps.queueUpload(inst, async () => {
-                try { return await desktopFiles(paths); }
-                catch (_) { deps.setStatus(inst, t(inst.ctx, 'compose_desktop_file_failed'), true); return []; }
-            })?.catch(() => {});
+            deps.queueUpload(inst, () => desktopFiles(inst, paths), true)?.catch(() => {});
         }, true);
     }
 

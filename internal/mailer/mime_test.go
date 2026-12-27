@@ -44,6 +44,23 @@ func TestBuildMIMEAlternativesAttachmentsAndSafeHeaders(t *testing.T) {
 	}
 }
 
+func TestMIMEFilenameRoundTripAndEncodedBudget(t *testing.T) {
+	const name = "Prüfung – 日本語.txt"
+	d := Draft{To: []string{"to@example.test"}, Attachments: []Attachment{{Filename: name, Data: []byte("fixture"), ContentType: "text/plain"}}}
+	raw, err := BuildMIME("from@example.test", d, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _, _, _, _, _, files, _, err := ParseMIME(raw, 1<<20)
+	if err != nil || len(files) != 1 || files[0].Filename != name {
+		t.Fatal("international filename", files, err)
+	}
+	d.Attachments[0].Size = maxOutgoingAttachmentBytes
+	if encodedMessageSize(d) <= maxOutgoingMessageBytes {
+		t.Fatal("missing Base64 overhead")
+	}
+}
+
 func TestParseMIMECharsetAndBounds(t *testing.T) {
 	raw := []byte("From: sender@example.test\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=iso-8859-1\r\nContent-Transfer-Encoding: 8bit\r\n\r\ncaf\xe9")
 	_, _, _, _, text, _, _, _, err := ParseMIME(raw, 1024)

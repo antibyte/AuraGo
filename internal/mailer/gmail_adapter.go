@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"aurago/internal/httporigin"
+	"aurago/internal/security"
 )
 
 const gmailAPI = "https://gmail.googleapis.com/gmail/v1/users/me"
@@ -67,6 +68,7 @@ func (a *gmailAdapter) requestLimit(ctx context.Context, grant, method, path str
 	if err != nil {
 		return err
 	}
+	defer security.RegisterScopedSensitiveExact(token)()
 	var rd io.Reader
 	if body != nil {
 		b, e := json.Marshal(body)
@@ -431,6 +433,7 @@ func (a *gmailAdapter) syncHistoryPage(ctx context.Context, folder string, state
 	label := gmailProviderLabel(a.accountID(), folder)
 	work := maxGmailSyncMessages
 	for work > 0 && len(state.Pending) > 0 {
+		work--
 		ref := state.Pending[0]
 		state.Pending = state.Pending[1:]
 		m, err := a.readMetadata(ctx, ref.ID, ref.ThreadID, folder)
@@ -447,7 +450,6 @@ func (a *gmailAdapter) syncHistoryPage(ctx context.Context, folder string, state
 			continue
 		}
 		result.Messages = append(result.Messages, m)
-		work--
 	}
 	for work > 0 && len(state.Deleted) > 0 {
 		result.DeletedRemoteIDs = append(result.DeletedRemoteIDs, state.Deleted[0])
@@ -747,7 +749,10 @@ func gmailProviderLabel(account, id string) string {
 	}
 	return v
 }
-func (a *gmailAdapter) CreateFolder(ctx context.Context, name string) (Folder, error) {
+
+var _ FolderManager = (*gmailAdapter)(nil)
+
+func (a *gmailAdapter) CreateFolder(ctx context.Context, name, parentID string) (Folder, error) {
 	name = strings.TrimSpace(name)
 	if name == "" || strings.ContainsAny(name, "\r\n\x00") {
 		return Folder{}, fmt.Errorf("invalid label name")
@@ -755,6 +760,23 @@ func (a *gmailAdapter) CreateFolder(ctx context.Context, name string) (Folder, e
 	var out struct {
 		ID   string `json:"id"`
 		Name string `json:"name"`
+	}
+	if parentID != "" {
+		folders, err := a.Folders(ctx)
+		if err != nil {
+			return Folder{}, err
+		}
+		parent := ""
+		for _, f := range folders {
+			if f.ID == parentID && f.Kind == "label" {
+				parent = f.Name
+				break
+			}
+		}
+		if parent == "" || strings.Contains(name, "/") {
+			return Folder{}, ErrInvalid
+		}
+		name = parent + "/" + name
 	}
 	err := a.request(ctx, "create", http.MethodPost, "/labels", nil, map[string]string{"name": name, "labelListVisibility": "labelShow", "messageListVisibility": "show"}, &out)
 	if err != nil {

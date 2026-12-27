@@ -51,7 +51,6 @@
 .vd-mailer-icon-button { display: grid; flex: none; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 9px; background: transparent; color: var(--mail-muted); cursor: pointer; }
 .vd-mailer-icon-button:hover:not(:disabled) { background: var(--mail-hover); color: var(--mail-text); }
 .vd-mailer-button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 34px; padding: 0 13px; border: 0; border-radius: 10px; background: var(--vd-mat-btn, var(--mail-hover)); box-shadow: inset 0 0 0 1px var(--vd-mat-btn-border, var(--mail-line)); color: var(--vd-mat-btn-text, var(--mail-text)); font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; }
-.vd-mailer-primary { background: var(--mail-fill); box-shadow: var(--vd-mat-primary-shadow, none); color: var(--mail-on-fill); }
 
 .vd-mailer-avatar { --c: var(--mail-tone-0); --surface: color-mix(in srgb, var(--c) 72%, #000); position: relative; display: grid; flex: none; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: linear-gradient(150deg, color-mix(in srgb, var(--surface) 94%, #fff), var(--surface) 60%, color-mix(in srgb, var(--surface) 82%, #000)); color: #fff; font-size: 13px; font-weight: 680; letter-spacing: .01em; }
 .vd-mailer-avatar.is-square { border-radius: 11px; }
@@ -617,14 +616,14 @@ body:not([data-scheme="light"]) .vd-mailer-sky .vd-mailer-sky-dart path:first-ch
 @media (prefers-reduced-motion: no-preference) {
     .vd-mailer button:active:not(:disabled) { transform: translateY(1px); }
 }
-.vd-mailer-primary {
-    border-color: var(--vd-mat-primary-border, transparent) !important;
-    background: var(--vd-mat-primary, linear-gradient(135deg, color-mix(in srgb, var(--mail-accent) 92%, white 8%), var(--mail-accent))) !important;
-    color: var(--vd-mat-primary-text, var(--vd-accent-contrast, #ffffff)) !important;
+:is(.vd-mailer, .vd-mailer-compose) .vd-mailer-button.vd-mailer-primary {
+    border-color: var(--vd-mat-primary-border, transparent);
+    background: var(--mail-fill);
+    color: var(--mail-on-fill);
     font-weight: 640;
-    box-shadow: var(--vd-mat-primary-shadow, 0 6px 16px -8px color-mix(in srgb, var(--mail-accent) 70%, transparent));
+    box-shadow: var(--vd-mat-primary-shadow, none);
 }
-.vd-mailer-primary:hover:not(:disabled) { filter: brightness(1.07); background: var(--vd-mat-primary-hover, linear-gradient(135deg, color-mix(in srgb, var(--mail-accent) 92%, white 8%), var(--mail-accent))) !important; }
+.vd-mailer-primary:hover:not(:disabled) { filter: brightness(1.07); }
 .vd-mailer-readonly-banner {
     display: flex;
     align-items: center;
@@ -721,6 +720,12 @@ body:not([data-scheme="light"]) .vd-mailer-sky .vd-mailer-sky-dart path:first-ch
 @keyframes vd-mailer-slide { from { transform: translateX(-32px); opacity: .4; } }
 @keyframes vd-mailer-nib { 50% { transform: translate(2px, -1px) rotate(8deg); } }
 @keyframes vd-mailer-stroke { from { stroke-dashoffset: 1; opacity: 1; } to { stroke-dashoffset: 0; opacity: 1; } }
+body[data-animations="false"] :is(.vd-mailer, .vd-mailer-compose, .vd-mailer *, .vd-mailer-compose *) {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+}
+body[data-animations="false"] .vd-mailer button:active:not(:disabled) { transform: none; }
 @media (prefers-reduced-motion: reduce) {
     .vd-mailer, .vd-mailer *, .vd-mailer-compose, .vd-mailer-compose * { transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
 }

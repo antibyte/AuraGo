@@ -15,7 +15,7 @@ func (s *Service) ListOutbox(ctx context.Context) ([]OutboxItem, error) {
 	if err != nil {
 		return nil, err
 	}
-	allowed, err := s.allowedAccountIDs(ctx)
+	allowed, err := s.allowedAccountIDs(ctx, "read", "send")
 	if err != nil {
 		return nil, err
 	}
@@ -29,7 +29,7 @@ func (s *Service) ListOutbox(ctx context.Context) ([]OutboxItem, error) {
 }
 
 func (s *Service) ListOutboxPage(ctx context.Context, cursor string, limit int) (OutboxPage, error) {
-	allowed, err := s.allowedAccountIDs(ctx)
+	allowed, err := s.allowedAccountIDs(ctx, "read", "send")
 	if err != nil {
 		return OutboxPage{}, err
 	}
@@ -60,6 +60,9 @@ func (s *Service) QueueSend(ctx context.Context, req SendRequest) (OutboxItem, e
 	if len(d.To)+len(d.CC)+len(d.BCC) == 0 {
 		return OutboxItem{}, fmt.Errorf("%w: sending requires a recipient", ErrInvalid)
 	}
+	if err := s.bindAttachments(ctx, &d); err != nil {
+		return OutboxItem{}, err
+	}
 	if err := validateOutgoingSize(d); err != nil {
 		return OutboxItem{}, err
 	}
@@ -69,16 +72,15 @@ func (s *Service) QueueSend(ctx context.Context, req SendRequest) (OutboxItem, e
 	if _, err := time.LoadLocation(req.Timezone); err != nil {
 		return OutboxItem{}, fmt.Errorf("%w: invalid schedule timezone", ErrInvalid)
 	}
-	if _, _, err := s.sendAccount(ctx, d.AccountID); err != nil {
+	_, sender, err := s.sendAccount(ctx, d.AccountID)
+	if err != nil {
 		return OutboxItem{}, err
 	}
 	if err := ctx.Err(); err != nil {
 		return OutboxItem{}, err
 	}
-	for _, a := range d.Attachments {
-		if !s.store.BlobOwnedBy(ctx, a.ID, "draft", d.ID) {
-			return OutboxItem{}, fmt.Errorf("attachment %q is not owned by this draft", a.ID)
-		}
+	if sender.Protocol != "agentmail" && encodedMessageSize(d) > maxOutgoingMessageBytes {
+		return OutboxItem{}, ErrTooLarge
 	}
 	item, err := s.store.QueueSend(ctx, req, d)
 	if err != nil {
@@ -112,6 +114,9 @@ func (s *Service) CancelSend(ctx context.Context, id string) error {
 	}
 	if account.ReadOnly {
 		return ErrReadOnly
+	}
+	if _, _, err := s.sendAccount(ctx, found.AccountID); err != nil {
+		return err
 	}
 	if err := s.store.CancelSend(ctx, id); err != nil {
 		return err
@@ -151,7 +156,7 @@ func (s *Service) authorizedOutboxItem(ctx context.Context, id string) (OutboxIt
 	if err != nil {
 		return OutboxItem{}, Account{}, err
 	}
-	allowed, err := s.allowedAccountIDs(ctx)
+	allowed, err := s.allowedAccountIDs(ctx, "read", "send")
 	if err != nil {
 		return OutboxItem{}, Account{}, err
 	}
@@ -181,6 +186,7 @@ func (s *Service) sendAccount(ctx context.Context, id string) (Adapter, Account,
 
 func (s *Service) outboxLoop(ctx context.Context) {
 	defer s.lifeWG.Done()
+	slots := make(chan struct{}, 3)
 	ticker := time.NewTicker(time.Second)
 	defer ticker.Stop()
 	for {
@@ -188,16 +194,18 @@ func (s *Service) outboxLoop(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
-			s.dispatchDue(ctx)
+			select {
+			case slots <- struct{}{}:
+				s.lifeWG.Go(func() { defer func() { <-slots }(); s.dispatchDue(ctx) })
+			default:
+			}
 		}
 	}
 }
 
 func (s *Service) dispatchDue(parent context.Context) {
-	if !s.outboxMu.TryLock() {
-		return
-	}
-	defer s.outboxMu.Unlock()
+	parent, stop := context.WithTimeout(parent, 2*smtpDataDeadline(maxOutgoingMessageBytes)+time.Minute)
+	defer stop()
 	p := s.runtimePolicy()
 	if !p.Enabled || p.ReadOnly {
 		return
@@ -211,7 +219,9 @@ func (s *Service) dispatchDue(parent context.Context) {
 		return
 	}
 	defer cancel()
+	s.outboxMu.Lock()
 	item, draft, err := s.store.ClaimDue(ctx, time.Now())
+	s.outboxMu.Unlock()
 	if err != nil {
 		return
 	}
@@ -293,8 +303,9 @@ func (s *Service) dispatchDue(parent context.Context) {
 	}
 	// The mail was delivered: finishSend logs and retries its own failure, so
 	// the Sent copy, local index and outbox event must still follow.
-	_ = s.finishSend(ctx, item.ID, "sent", "", result.RemoteID)
+	recorded := s.finishSend(ctx, item.ID, "sent", "", result.RemoteID) == nil
 	appendErr := error(nil)
+	copied := account.Protocol == "gmail_api"
 	accountSettings, _ := s.store.AccountSettings(ctx, account.ID)
 	if ctx.Err() != nil {
 		appendErr = ctx.Err()
@@ -314,15 +325,20 @@ func (s *Service) dispatchDue(parent context.Context) {
 				appendErr = ErrCapability
 			} else {
 				appendErr = appender.AppendSentTo(ctx, Outgoing{Draft: draft}, result, mapped)
+				copied = copied || account.Protocol == "imap"
 			}
 		} else if appender, ok := adapter.(SentAppender); ok {
 			appendErr = appender.AppendSent(ctx, Outgoing{Draft: draft}, result)
+			copied = copied || account.Protocol == "imap"
 		}
 	} else if appender, ok := adapter.(SentAppender); ok {
 		appendErr = appender.AppendSent(ctx, Outgoing{Draft: draft}, result)
+		copied = copied || account.Protocol == "imap"
 	}
 	if appendErr != nil {
 		_ = s.store.SetSentAppendError(context.WithoutCancel(ctx), item.ID, "sent_copy_failed")
+	} else if recorded && copied {
+		s.releaseSent(context.WithoutCancel(ctx), draft, item.ID)
 	}
 	if result.Message != nil {
 		m := *result.Message
@@ -344,6 +360,15 @@ func (s *Service) dispatchDue(parent context.Context) {
 		}
 	}
 	s.emit(Event{Type: "outbox", AccountID: item.AccountID, ID: item.ID, Status: "sent"})
+}
+
+func encodedMessageSize(d Draft) int64 {
+	size := int64(len(d.Text) + len(d.HTML))
+	for _, a := range d.Attachments {
+		n := (a.Size + 2) / 3 * 4
+		size += n + 2*(n/76)
+	}
+	return size
 }
 
 func validateOutgoingSize(draft Draft) error {

@@ -482,7 +482,7 @@ func (s *Store) ClaimDue(ctx context.Context, now time.Time) (OutboxItem, Draft,
 	var item OutboxItem
 	var sendAt, undo, created, updated int64
 	var b []byte
-	err = tx.QueryRowContext(ctx, "SELECT id,account_id,draft_id,revision,timezone,send_at,undo_until,body,created_at,updated_at FROM mailer_outbox WHERE status='scheduled' AND send_at<=? ORDER BY send_at,created_at LIMIT 1", timeNS(now)).Scan(&item.ID, &item.AccountID, &item.DraftID, &item.Revision, &item.Timezone, &sendAt, &undo, &b, &created, &updated)
+	err = tx.QueryRowContext(ctx, "SELECT id,account_id,draft_id,revision,timezone,send_at,undo_until,body,created_at,updated_at FROM mailer_outbox o WHERE status='scheduled' AND send_at<=? AND NOT EXISTS (SELECT 1 FROM mailer_outbox active WHERE active.account_id=o.account_id AND active.status='sending') ORDER BY send_at,created_at LIMIT 1", timeNS(now)).Scan(&item.ID, &item.AccountID, &item.DraftID, &item.Revision, &item.Timezone, &sendAt, &undo, &b, &created, &updated)
 	if errors.Is(err, sql.ErrNoRows) {
 		return OutboxItem{}, Draft{}, ErrNotFound
 	}
@@ -501,6 +501,16 @@ func (s *Store) ClaimDue(ctx context.Context, now time.Time) (OutboxItem, Draft,
 	} else if err != nil {
 		return OutboxItem{}, Draft{}, err
 	}
+	var snapshot storedOutgoing
+	if err := unmarshal(b, &snapshot); err != nil || snapshot.Draft.ID != item.DraftID || snapshot.Draft.AccountID != item.AccountID || snapshot.Draft.Revision != item.Revision {
+		if _, e := tx.ExecContext(ctx, "UPDATE mailer_outbox SET status='failed',error='invalid_snapshot',updated_at=? WHERE id=?", timeNS(now), item.ID); e != nil {
+			return OutboxItem{}, Draft{}, e
+		}
+		if e := tx.Commit(); e != nil {
+			return OutboxItem{}, Draft{}, e
+		}
+		return OutboxItem{}, Draft{}, ErrInvalid
+	}
 	res, err := tx.ExecContext(ctx, "UPDATE mailer_outbox SET status='sending',updated_at=? WHERE id=? AND status='scheduled'", timeNS(now), item.ID)
 	if err != nil {
 		return OutboxItem{}, Draft{}, err
@@ -509,10 +519,6 @@ func (s *Store) ClaimDue(ctx context.Context, now time.Time) (OutboxItem, Draft,
 		return OutboxItem{}, Draft{}, ErrConflict
 	}
 	if err := tx.Commit(); err != nil {
-		return OutboxItem{}, Draft{}, err
-	}
-	var snapshot storedOutgoing
-	if err := unmarshal(b, &snapshot); err != nil {
 		return OutboxItem{}, Draft{}, err
 	}
 	item.SendAt = fromNS(sendAt)
@@ -552,7 +558,7 @@ func (s *Store) CancelSend(ctx context.Context, id string) error {
 
 func (s *Store) RetrySend(ctx context.Context, id string) (OutboxItem, error) {
 	now := time.Now().UTC()
-	res, err := s.db.ExecContext(ctx, "UPDATE mailer_outbox SET status='scheduled',send_at=?,undo_until=?,error='',updated_at=? WHERE id=? AND status='failed'", timeNS(now.Add(10*time.Second)), timeNS(now.Add(10*time.Second)), timeNS(now), id)
+	res, err := s.db.ExecContext(ctx, "UPDATE mailer_outbox SET status='scheduled',send_at=?,undo_until=?,error='',updated_at=? WHERE id=? AND status='failed' AND error!='invalid_snapshot'", timeNS(now.Add(10*time.Second)), timeNS(now.Add(10*time.Second)), timeNS(now), id)
 	if err != nil {
 		return OutboxItem{}, err
 	}

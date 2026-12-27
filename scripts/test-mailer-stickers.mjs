@@ -1,13 +1,10 @@
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {readFile, mkdir} from 'node:fs/promises';
-import {createRequire} from 'node:module';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {mailerScripts, mailerStyles} from './mailer-assets.mjs';
+import {launchBrowser, mailerScripts, mailerStyles} from './mailer-assets.mjs';
 
-const require = createRequire(import.meta.url);
-const {chromium} = require(process.env.AURAGO_PLAYWRIGHT || 'playwright');
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const words = {...JSON.parse(await readFile(path.join(root, 'ui/lang/desktop/en.json'), 'utf8')), ...JSON.parse(await readFile(path.join(root, 'ui/lang/mailer/en.json'), 'utf8'))};
 const report = path.join(root, 'reports/mailer/stickers');
@@ -24,7 +21,7 @@ const server = createServer(async (req, res) => {
 });
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const origin = `http://127.0.0.1:${server.address().port}`;
-const browser = await chromium.launch({headless:true, channel:process.env.PLAYWRIGHT_CHANNEL || 'chrome'});
+const browser = await launchBrowser();
 try {
     // Two windows cover every case below: wide with the failure paths, narrow with the plain text editor.
     await Promise.all([['standard','dark',1280], ['standard','light',390]].map(async ([theme, mode, width]) => {

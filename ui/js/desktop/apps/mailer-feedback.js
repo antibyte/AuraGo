@@ -3,7 +3,7 @@
     'use strict';
 
     const EASE = 'cubic-bezier(.2,.8,.2,1)';
-    const reduced = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const reduced = () => document.body?.dataset.animations === 'false' || !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const once = fn => { let done = false; return () => { if (!done) { done = true; fn?.(); } }; };
     const appRoot = node => node.closest('.vd-mailer, .vd-mailer-compose') || node.parentElement || document.body;
 
@@ -230,7 +230,7 @@
     }
 
     // The compact countdown line for discarding a draft. It waits while somebody points at it.
-    function ringCard(host, { text, seconds = 6, label, onUndo, onClose }) {
+    function ringCard(host, { text, seconds = 6, label, onUndo, onClose, finishOnDetach = false }) {
         const node = document.createElement('div');
         node.className = 'vd-mailer-ringcard';
         node.innerHTML = `<span class="vd-mailer-ringcard-count" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="10" pathLength="1"/></svg><b></b></span>
@@ -251,7 +251,7 @@
             const now = Date.now();
             if (!held.size) left -= now - last;
             last = now;
-            if (!node.isConnected) { remove(); return; }
+            if (!node.isConnected) { remove(); if (finishOnDetach) onClose?.(); return; }
             paint();
             if (left <= 0) { remove(); onClose?.(); }
         };

@@ -44,10 +44,11 @@ Each account type has its own prerequisites:
 - **Classic IMAP or POP3 accounts** need server names and a password. Use TLS or STARTTLS; see
   [Email Configuration](./08-integrations.md#email-configuration).
 - **Google accounts** need the gog integration (**Config → Productivity → Google Workspace via gog**) or **Config → Productivity →
-  Google Workspace**, with mail permissions for the account. Gmail API accounts also need **Config → ⚠️ Danger Zone** →
-  "Network Requests (api_request)" (`agent.allow_network_requests`) switched on. That switch also lets the agent send
-  arbitrary HTTP requests, so weigh it first. See [Google Workspace Through gog](./08-integrations.md#google-workspace-through-gog).
+  Google Workspace**, with mail permissions for the account.
+  See [Google Workspace Through gog](./08-integrations.md#google-workspace-through-gog).
 - **Microsoft accounts** need your own Microsoft app registration (client ID and secret).
+- For **Google and Microsoft**, enable **OAuth for Mailer only** in the Desktop settings to keep
+  `agent.allow_network_requests` off. This option starts off. Existing network permissions still work.
 - **AgentMail** needs **Config → Communication → AgentMail** with **Enabled** on and a primary inbox ID. Mailer links that
   inbox; it does not create one. See [AgentMail Integration](./08-integrations.md#agentmail-integration).
 
@@ -63,6 +64,9 @@ Without an account, Mailer greets you with "Connect your first account" and the 
 4. Click **Test receiving** and **Test sending** on the new account. The tests only sign in, they do not send anything.
 
 Your mail then appears, and Mailer keeps it up to date in the background.
+
+Enter a separate SMTP password when the host or username differs. IMAP moves need MOVE and permanent deletion needs
+UIDPLUS. When the destination UID is unavailable after a move, wait for the next sync before acting on that message.
 
 ## Connecting Accounts
 
@@ -183,7 +187,7 @@ Mailer shows all messages of a conversation below each other. Those you have rea
 them. In long conversations the middle ones are folded, for example into "3 more messages". Your own messages are called "You".
 
 - **Pictures:** pictures from the internet stay hidden, because they can tell a sender that you opened the email. **Load
-  pictures** shows them for this conversation. Mailer never loads addresses from your home network.
+  pictures** shows them for this message only. Printing uses the same choice. Mailer never loads addresses from your home network.
 - **Look:** simple emails take the colors of your desktop. Designed newsletters stay on white paper.
 - **One-time codes:** when an email contains a sign-in code, it appears as a button above the text. A click copies it.
 - **Attachments:** pictures open in a large view in which the arrow keys browse. All other files are downloaded, from two files on
@@ -310,7 +314,7 @@ The gear at the bottom of the sidebar opens the settings.
 - **Templates** and **Signatures:** the list is on the left, editing with a preview on the right. You choose the signature per
   account.
 - **Rules:** a rule reads like a sentence, for example: when the sender contains "Nordbahn", then move to Travel. The preview shows
-  which emails it would affect, and you can apply it to them right away. The condition "has attachments" also counts pictures
+  which emails it would affect, and you can apply it to them right away. The condition "has attachments" ignores pictures
   embedded in the text.
 - **Appearance:** density, what happens after archiving or deleting, and when an email counts as read. These three settings apply to
   this browser only. Colors and type come from the desktop theme.
@@ -377,7 +381,9 @@ server; AuraGo does not proxy them, so the sender sees your network address and 
 
 - `data/mailer/mailer.db`: metadata, list previews, POP3 copies, drafts, rules, templates, signatures, outbox jobs and sync
   positions.
-- `data/mailer/blobs/`: attachments.
+- `data/mailer/blobs/` holds private attachments. After a confirmed IMAP Sent copy or a confirmed Gmail API send,
+  Mailer frees the space used by those local attachments. An uncertain delivery or failed copy keeps the files.
+- New `.ago` backups verify the attachment files. Check older archives for missing files before restoring.
 - Before a schema upgrade, Mailer saves a backup beside the database (`mailer.db.pre-v<n>-<timestamp>.bak`, owner-readable
   only).
 - Passwords, client secrets and OAuth tokens stay in the Vault: `email_<id>_password`, `email_<id>_smtp_password`,
@@ -403,7 +409,7 @@ forward or permanently delete. If a server's certificate fails the check, fix th
 | "Connection test partly passed" | Receiving or sending works, but not both. Test each direction on its own. |
 | "The account was created, but its connection could not be completed." | The account is saved. Fix the settings and connect it again under **Available accounts**. |
 | "Sign-in is required or has expired. Authorize this account again." | Click **Re-authorize** under **Settings → Accounts**. |
-| "Network access is disabled in AuraGo settings." | An administrator enables **Network Requests (api_request)** in the Danger Zone. Gmail accounts need it. |
+| "Network access is disabled in AuraGo settings." | An administrator enables **OAuth for Mailer only** in the Desktop settings. |
 | "Allow pop-ups to open the authorization window." | Allow pop-ups for AuraGo, then click **Continue in the authorization window**. |
 | "Not sent" | The **Outbox** names the reason. Click **Send again** or **Edit** there. |
 | "Upload failed. Retry or remove this file before sending." | Retry the upload or remove the attachment. A file may be at most 25 MiB. |

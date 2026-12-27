@@ -16,9 +16,16 @@
     // --- Text helpers -------------------------------------------------------
 
     function emailList(value) {
-        return (Array.isArray(value) ? value : String(value || '').split(/[;,\n]+/))
-            .map(item => typeof item === 'string' ? item.trim() : item.email || '')
-            .filter(Boolean);
+        if (Array.isArray(value)) return value.map(item => typeof item === 'string' ? item.trim() : item.email || '').filter(Boolean);
+        const addresses = [];
+        let quoted = false, token = '', escaped = false;
+        for (const char of String(value || '')) {
+            if (!escaped && char === '"') quoted = !quoted;
+            escaped = !escaped && quoted && char === '\\';
+            if (!quoted && /[,;\r\n]/.test(char)) { addresses.push(token.trim()); token = ''; }
+            else token += char;
+        }
+        return addresses.concat(token.trim()).filter(Boolean);
     }
 
     function validAddress(address) {
@@ -51,6 +58,7 @@
     function errorText(inst, error) {
         if (error?.body?.error === 'assist_configuration_changed' || error?.message === 'assist_configuration_changed') return t(inst.ctx, 'assist_configuration_changed');
         if (error && error.status === 409) return t(inst.ctx, 'draft_conflict');
+        if (error?.status === 413 || error?.message === 'message_too_large') return t(inst.ctx, 'outbox_why_size');
         if (error && error.status === 403) return t(inst.ctx, 'readonly');
         return t(inst.ctx, 'action_failed');
     }
@@ -139,9 +147,10 @@
         inst.retryTimer = setTimeout(() => { if (dirty(inst)) saveSafely(inst); }, wait);
     }
 
-    function changed(inst) {
+    function changed(inst, transfer = false) {
         if (inst.readonly || inst.disposed || inst.committed || inst.silent) return;
         inst.editGeneration++;
+        if (!transfer && !inst.placingFile) inst.userRevision = (inst.userRevision || 0) + 1;
         paintSaveState(inst, 'saving');
         deps.edited(inst);
         clearTimeout(inst.saveTimer);
@@ -191,12 +200,12 @@
         return result;
     }
 
-    // The page goes away: hand the text to the browser so it arrives even without us.
+    // Visibility changes already start a full save. Browser keepalive has a shared 64 KiB budget.
     function saveOnLeave(inst) {
-        if (!dirty(inst) || inst.draftConflict || inst.disposed) return;
-        const payload = snapshot(inst);
+        if (!dirty(inst) || inst.autosaving || inst.sending || inst.committed || inst.draftConflict || inst.disposed) return;
+        const payload = snapshot(inst), body = JSON.stringify(payload);
         const path = '/api/desktop/mailer/drafts' + (payload.id ? '/' + encodeURIComponent(payload.id) : '');
-        Promise.resolve(inst.ctx.api(path, { method: payload.id ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), keepalive: true })).catch(() => {});
+        Promise.resolve(inst.ctx.api(path, { method: payload.id ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: new Blob([body]).size <= 64 * 1024 })).catch(() => {});
     }
 
     // --- Conflicts ----------------------------------------------------------
@@ -340,15 +349,25 @@
         return queueUpload(inst, async () => files);
     }
 
-    function queueUpload(inst, loadFiles) {
+    function queueUpload(inst, loadFiles, desktop = false) {
         if (editingLocked(inst)) return;
+        inst.userRevision = (inst.userRevision || 0) + 1;
         inst.uploadQueueCount++;
         inst.attachmentBusy = true;
         syncSendButton(inst);
         // Where the writer was when the files were handed over (see placePicture).
         const then = { generation: inst.editGeneration, from: inst.editorView ? inst.editorView.state.selection.from : inst.host.querySelector('[data-body-fallback]')?.selectionStart };
         const task = inst.uploadTask.then(async () => {
-            const files = await loadFiles();
+            let files;
+            try { files = await loadFiles(); }
+            catch (error) {
+                if (!desktop) throw error;
+                if (inst.disposed) return;
+                const name = t(inst.ctx, 'compose_desktop_file_failed');
+                inst.failedUploads.set('import-' + Math.random().toString(36).slice(2), { name, loadFiles, error });
+                setStatus(inst, name, true);
+                return;
+            }
             const places = inst.places || (inst.places = new WeakMap());
             for (const file of files) places.set(file, then);
             if (!inst.disposed) await uploadFiles(inst, files);
@@ -406,6 +425,7 @@
 
     async function uploadFiles(inst, files) {
         if (!files.length || inst.readonly) return;
+        const completed = new Set();
         try {
             if (!inst.draft.id) await save(inst, { once: true });
             if (!inst.draft.id) throw new Error('draft_missing');
@@ -416,6 +436,9 @@
                 view().paintAttachments(inst);
                 try {
                     await exclusive(inst, async () => {
+                        const limits = inst.ctx.state?.attachment_limits || {};
+                        const used = (inst.draft.attachments || []).reduce((total, item) => total + Number(item.size || 0), 0);
+                        if (file.size > limits.max_file_bytes || used + file.size > limits.max_message_bytes) throw new Error('message_too_large');
                         const previousIDs = new Set((inst.draft.attachments || []).map(item => item.id));
                         const result = await inst.api.upload(inst.draft.id, inst.draft.revision, file, value => {
                             const item = inst.uploads.get(key);
@@ -425,25 +448,30 @@
                         if (result && result.revision != null && Array.isArray(result.attachments)) takeDraft(inst, result);
                         else if (result && result.draft) takeDraft(inst, result.draft);
                         else inst.draft.attachments = (inst.draft.attachments || []).concat([result.attachment || result]);
-                        if (!inst.disposed) placePicture(inst, file, previousIDs);
+                        completed.add(file);
+                        if (!inst.disposed) {
+                            inst.placingFile = true;
+                            try { placePicture(inst, file, previousIDs); } finally { inst.placingFile = false; }
+                        }
                     });
                     if (inst.disposed) return;
                     inst.failedUploads.delete(key);
                 } catch (error) {
                     if (inst.disposed) return;
+                    if (completed.has(file)) { changed(inst, true); saveFailed(inst, error); continue; }
                     inst.failedUploads.set(key, { file, name: file.name, error });
                     if (error?.status === 409) setDraftConflict(inst, error, snapshot(inst));
                     else setStatus(inst, t(inst.ctx, 'upload_failed_block_send'), true);
                 } finally { inst.uploads.delete(key); view().paintAttachments(inst); }
             }
-            if (!inst.draftConflict && inst.failedUploads.size === 0) {
-                changed(inst);
-                await save(inst, { once: true });
+            if (!inst.draftConflict && completed.size) {
+                changed(inst, true);
+                try { await save(inst, { once: true }); } catch (error) { saveFailed(inst, error); }
             }
         } catch (error) {
             if (inst.disposed) return;
             for (const file of files) {
-                if (!Array.from(inst.failedUploads.values()).some(item => item.file === file)) {
+                if (!completed.has(file) && !Array.from(inst.failedUploads.values()).some(item => item.file === file)) {
                     const key = 'upload-' + Math.random().toString(36).slice(2);
                     inst.failedUploads.set(key, { file, name: file.name, error });
                 }
@@ -464,7 +492,8 @@
         if (!pending || editingLocked(inst)) return;
         inst.failedUploads.delete(String(key));
         view().paintAttachments(inst);
-        trackUpload(inst, [pending.file]);
+        if (pending.loadFiles) queueUpload(inst, pending.loadFiles, true);
+        else trackUpload(inst, [pending.file]);
     }
 
     function removeFailedUpload(inst, key) {
@@ -481,7 +510,8 @@
     async function removeAttachment(inst, attachmentId) {
         if (editingLocked(inst) || inst.attachmentBusy || !inst.draft.id) return;
         const removed = (inst.draft.attachments || []).find(item => String(item.id) === String(attachmentId));
-        inst.attachmentBusy = true;
+        inst.userRevision = (inst.userRevision || 0) + 1;
+        inst.attachmentMutation = inst.attachmentBusy = true;
         syncSendButton(inst);
         inst.attachmentTask = inst.attachmentTask.catch(() => {}).then(async () => {
             try {
@@ -489,13 +519,14 @@
                 inst.draft.attachments = (inst.draft.attachments || []).filter(item => String(item.id) !== String(attachmentId));
                 inst.stickers?.remove(removed);
                 view().paintAttachments(inst);
-                changed(inst);
+                changed(inst, true);
                 await save(inst, { once: true });
             } catch (error) {
                 if (error?.status === 409) setDraftConflict(inst, error, snapshot(inst));
                 setStatus(inst, errorText(inst, error), true);
             } finally {
-                inst.attachmentBusy = false;
+                inst.attachmentMutation = false;
+                inst.attachmentBusy = inst.uploadQueueCount > 0;
                 view().paintAttachments(inst);
                 syncSendButton(inst);
             }

@@ -157,6 +157,8 @@
   "help.virtual_desktop.serial_browser_enabled": "Consenti a Quick Connect / TurboFlash / ESPSDR di usare i dispositivi seriali collegati al computer del browser. Servono un browser supportato, HTTPS o localhost e la selezione esplicita del dispositivo. Disattivato in modalità di sola lettura.",
   "config.virtual_desktop.usb_browser_label": "Dispositivi USB su questo computer",
   "help.virtual_desktop.usb_browser_enabled": "Consente a TurboFlash di usare i programmatori USB e a ESPSDR di accedere alla porta USB nativa dell’ESP32. L’amministratore sceglie il dispositivo nel browser. Disattivato in sola lettura.",
+  "config.virtual_desktop.mailer_oauth_label": "OAuth solo per Mailer",
+  "help.virtual_desktop.allow_mailer_oauth": "Consenti l’accesso alla posta e il rinnovo dei token sul desktop anche quando le richieste di rete dell’agente sono disattivate.",
   "config.virtual_desktop.serial_host_label": "Porte seriali sul server AuraGo",
   "help.virtual_desktop.serial_host_enabled": "Consenti agli amministratori di aprire in Quick Connect i dispositivi seriali collegati al server AuraGo. Le installazioni in container richiedono il passthrough del dispositivo e le autorizzazioni del sistema operativo. Disattivato in modalità di sola lettura.",
   "config.virtual_desktop.retronet_label": "Retro-Net nel Terminale",

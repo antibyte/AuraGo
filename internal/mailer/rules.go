@@ -105,6 +105,28 @@ func (s *Service) SaveRule(ctx context.Context, r Rule) (Rule, error) {
 	} else if _, _, err := s.writableAccount(ctx, r.AccountID, "read"); err != nil {
 		return Rule{}, err
 	}
+	for _, action := range r.Actions {
+		if action.DestinationFolderID == "" {
+			continue
+		}
+		if r.AccountID == "" {
+			return Rule{}, ErrInvalid
+		}
+		folders, err := s.Folders(ctx, r.AccountID)
+		if err != nil {
+			return Rule{}, err
+		}
+		valid := false
+		for _, f := range folders {
+			if f.ID == action.DestinationFolderID {
+				valid = true
+				break
+			}
+		}
+		if !valid {
+			return Rule{}, ErrInvalid
+		}
+	}
 	saved, err := s.store.SaveRule(ctx, r)
 	if err == nil {
 		s.emit(Event{Type: "rule", AccountID: saved.AccountID, ID: saved.ID, Status: "saved"})
@@ -163,7 +185,7 @@ func (s *Service) PreviewRule(ctx context.Context, r Rule, messageIDs []string) 
 	}
 	out := make([]RulePreview, 0, len(messageIDs))
 	for _, id := range messageIDs {
-		m, err := s.GetMessage(ctx, id)
+		m, err := s.ruleMessage(ctx, r, id, true)
 		if err != nil {
 			return nil, err
 		}
@@ -208,7 +230,7 @@ func (s *Service) ApplyRule(ctx context.Context, id string, revision int64, mess
 		}
 	}
 	for _, messageID := range messageIDs {
-		m, err := s.GetMessage(ctx, messageID)
+		m, err := s.ruleMessage(ctx, r, messageID, false)
 		if err != nil {
 			return err
 		}
@@ -329,7 +351,10 @@ func (s *Service) processRuleRunLocked(ctx context.Context, messageID, ruleID st
 		s.reportRuleRunFailure(context.WithoutCancel(ctx), run, "failed")
 		return err
 	}
-	if needsBody(run.Rule) {
+	if validateRule(run.Rule) != nil {
+		return s.store.FinishRuleRun(ctx, messageID, ruleID, "skipped", "invalid or expired rule")
+	}
+	if ruleNeedsFetch(run.Rule, m) {
 		m, err = s.GetMessage(ctx, messageID)
 		if err != nil {
 			_ = s.store.FinishRuleRun(context.WithoutCancel(ctx), messageID, ruleID, "failed", "message body could not be loaded; retry is safe")
@@ -451,7 +476,56 @@ func (s *Service) applyRuleActions(ctx context.Context, m Message, actions []Rul
 	return nil
 }
 
+func ruleNeedsFetch(r Rule, m Message) bool {
+	if !needsBody(r) {
+		return false
+	}
+	for _, c := range r.Conditions {
+		if strings.EqualFold(c.Field, "body") || strings.EqualFold(c.Field, "has_attachments") {
+			continue
+		}
+		if ok, _ := matchesRule(Rule{Conditions: []RuleCondition{c}}, m); !ok {
+			return false
+		}
+	}
+	return m.Text == "" && m.HTML == "" && len(m.Raw) == 0
+}
+func (s *Service) ruleMessage(ctx context.Context, r Rule, id string, preview bool) (Message, error) {
+	m, err := s.store.GetMessage(ctx, id)
+	if err != nil {
+		return Message{}, err
+	}
+	if err = s.readable(ctx, m.AccountID); err != nil {
+		return Message{}, err
+	}
+	if r.AccountID != "" && m.AccountID != r.AccountID || !ruleNeedsFetch(r, m) {
+		return m, nil
+	}
+	if !preview {
+		return s.GetMessage(ctx, id)
+	}
+	settings, err := s.store.GetSettings(ctx)
+	if err != nil || !settings.Enabled {
+		return Message{}, ErrDisabled
+	}
+	adapter, a, err := s.resolve(ctx, m.AccountID)
+	if err != nil {
+		return Message{}, err
+	}
+	if a.Disabled || !hasCapability(a.Capabilities, "read") {
+		return Message{}, ErrCapability
+	}
+	fetched, err := adapter.Read(ctx, m.FolderID, m.RemoteID)
+	if err != nil {
+		return Message{}, err
+	}
+	mergeHydratedMessage(&fetched, m)
+	return fetched, s.readable(ctx, m.AccountID)
+}
 func matchesRule(r Rule, m Message) (bool, error) {
+	if r.AccountID != "" && r.AccountID != m.AccountID {
+		return false, nil
+	}
 	for _, c := range r.Conditions {
 		field := strings.ToLower(c.Field)
 		var actual string
@@ -465,7 +539,17 @@ func matchesRule(r Rule, m Message) (bool, error) {
 		case "body":
 			actual = m.Text + " " + m.HTML
 		case "has_attachments":
-			actual = fmt.Sprint(len(m.Attachments) > 0 || m.AttachmentCount > 0)
+			has := m.AttachmentCount > 0
+			if len(m.Attachments) > 0 {
+				has = false
+				for _, a := range m.Attachments {
+					if !a.Inline {
+						has = true
+						break
+					}
+				}
+			}
+			actual = fmt.Sprint(has)
 		}
 		want := strings.ToLower(c.Value)
 		got := strings.ToLower(actual)

@@ -20,14 +20,34 @@
 
     const isPicture = attachment => IMAGE_TYPES.has(declaredType(attachment)) && !(Number(attachment.size) > IMAGE_LIMIT);
 
-    // Pictures the mail shows in its own text are no attachments.
-    function visible(message) {
-        const html = String(message.html || '');
-        const referenced = new Set([...html.matchAll(/cid:([^"'\s)>]+)/gi)].map(match => window.MailerContent.normalizeContentID(match[1])));
-        return (message.attachments || []).filter(item => !item.content_id || !referenced.has(window.MailerContent.normalizeContentID(item.content_id)));
-    }
-
     function create(inst, parts) {
+        const renderedIDs = new Map();
+        function visible(message) {
+            const ids = renderedIDs.get(String(message.id));
+            return (message.attachments || []).filter(item => !ids?.has(item.id));
+        }
+
+        function rendered(card, id) {
+            const slot = card.node.querySelector(`[data-thumb="${window.MailerViews.cssEscape(String(id))}"]`);
+            const list = slot?.closest('ul');
+            if (!list) return;
+            const key = card.node.dataset.messageCard;
+            if (!renderedIDs.has(key)) {
+                renderedIDs.set(key, new Set());
+                card.abort.signal.addEventListener('abort', () => renderedIDs.delete(key), { once: true });
+            }
+            renderedIDs.get(key).add(id);
+            slot.closest('li').remove();
+            if (list.children.length <= 2) list.querySelector('.is-all')?.remove();
+            if (!list.children.length) list.remove();
+        }
+
+        function imageBlob(card, message, item) {
+            card.blobs ||= new Map();
+            if (!card.blobs.has(item.id)) card.blobs.set(item.id, isPicture(item)
+                ? fetchImage(inst.api, message.id, item, card.abort.signal) : null);
+            return card.blobs.get(item.id);
+        }
         const V = window.MailerViews, { esc } = V;
         const t = (key, vars) => V.t(inst.ctx, key, vars);
         const icon = (name, size = 18) => window.MailerIcons.icon(name, size);
@@ -60,7 +80,7 @@
             for (const item of visible(message).filter(isPicture)) {
                 if (signal.aborted) return;
                 try {
-                    const blob = await fetchImage(inst.api, message.id, item, signal);
+                    const blob = await imageBlob(card, message, item);
                     if (signal.aborted) return;
                     const slot = card.node.querySelector(`[data-thumb="${V.cssEscape(String(item.id))}"]`);
                     if (!blob || !slot) continue;
@@ -180,8 +200,8 @@
             } catch (_) { if (viewer === current && !current.abort.signal.aborted) fail(); }
         }
 
-        return { markup, thumbs, open, close: closeViewer, saveOne, saveAll };
+        return { markup, thumbs, rendered, imageBlob, open, close: closeViewer, saveOne, saveAll };
     }
 
-    window.MailerReaderFiles = { create, fetchImage, visible, IMAGE_TYPES };
+    window.MailerReaderFiles = { create, fetchImage, IMAGE_TYPES };
 })();

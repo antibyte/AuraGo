@@ -375,7 +375,7 @@
 .vd-mailer-compose.is-phone .vd-mailer-compose-foot { flex-wrap: nowrap; justify-content: space-between; gap: 0; padding-right: 0; padding-left: 0; }
 .vd-mailer-compose.is-phone :is(.vd-mailer-tool-gap, .vd-mailer-foot-space) { display: none; }
 .vd-mailer-compose.is-phone .vd-mailer-send-split { margin: 0; }
-.vd-mailer-compose.is-phone [data-add-copy="bcc"] { display: none; }
+.vd-mailer-compose.is-phone [data-add-copy="cc"]:not([hidden]) ~ [data-add-copy="bcc"] { display: none; }
 .vd-mailer-compose.is-phone .vd-mailer-compose-phonehead button.vd-mailer-save-button { min-height: 24px; height: auto; max-width: 100%; margin: 0; padding: 0; font-size: 12px; }
 /* A long warning wraps under the title; it never runs under the send button. */
 .vd-mailer-compose.is-phone .vd-mailer-compose-phonehead .vd-mailer-save-state.is-error { min-width: 0; line-height: 1.2; text-align: left; white-space: normal; }

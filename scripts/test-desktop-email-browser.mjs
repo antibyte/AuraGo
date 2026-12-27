@@ -2,13 +2,10 @@ import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {Readable} from 'node:stream';
 import {readFile,mkdir} from 'node:fs/promises';
-import {createRequire} from 'node:module';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {mailerScripts, mailerStyles} from './mailer-assets.mjs';
+import {launchBrowser, mailerScripts, mailerStyles} from './mailer-assets.mjs';
 
-const require=createRequire(import.meta.url);
-const {chromium}=require(process.env.AURAGO_PLAYWRIGHT||'playwright');
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const words={...JSON.parse(await readFile(path.join(root,'ui/lang/desktop/en.json'))),...JSON.parse(await readFile(path.join(root,'ui/lang/mailer/en.json')))};
 const runtime=await readFile(path.join(root,'ui/js/desktop/core/email-export-runtime.js'),'utf8');
@@ -46,7 +43,7 @@ const server=createServer(async(req,res)=>{
 });
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const origin='http://127.0.0.1:'+server.address().port;
-const browser=await chromium.launch({headless:true,...(process.env.PLAYWRIGHT_CHANNEL?{channel:process.env.PLAYWRIGHT_CHANNEL}:{})});
+const browser=await launchBrowser();
 const report=path.join(root,'ui/reports/desktop-email');await mkdir(report,{recursive:true});
 try {
     for(const theme of ['standard','fruity'])for(const mode of ['light','dark'])for(const width of [390,1280]){

@@ -32,8 +32,12 @@ func (s *Server) mailerFeaturesHTTP(w http.ResponseWriter, r *http.Request, p []
 				return
 			}
 			if len(p) == 2 {
+				if body.Revision < 1 || body.ID != "" && body.ID != p[1] {
+					mailerHTTPError(w, mailer.ErrInvalid)
+					return
+				}
 				body.ID = p[1]
-			} else if body.ID != "" {
+			} else if body.ID != "" || body.Revision != 0 {
 				mailerJSON(w, 400, map[string]string{"error": "invalid_request"})
 				return
 			}
@@ -120,8 +124,12 @@ func (s *Server) mailerFeaturesHTTP(w http.ResponseWriter, r *http.Request, p []
 				return
 			}
 			if len(p) == 2 {
+				if body.Revision < 1 || body.ID != "" && body.ID != p[1] {
+					mailerHTTPError(w, mailer.ErrInvalid)
+					return
+				}
 				body.ID = p[1]
-			} else if body.ID != "" {
+			} else if body.ID != "" || body.Revision != 0 {
 				mailerJSON(w, 400, map[string]string{"error": "invalid_request"})
 				return
 			}

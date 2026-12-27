@@ -14105,6 +14105,7 @@ void main(){
     // mode 'home' (HomeDash only): the window shows the home list, so it can be navigated to context.dashboard_id.
     function matchesExistingAppWindow(win, appId, context, mode) {
         if (win.appId !== appId) return false;
+        if (appId === 'mailer') return !win.context?.compose && !context?.compose;
         // Keep a Docker editor or connected shell intact when Infra opens another container.
         if (appId === 'docker-manager' && context?.section === 'containers') return window.DockerManagerApp?.canNavigate?.(win.id) !== false;
         if (appId === 'quick-connect') return !!(context && typeof context.device_id === 'string' && context.device_id.length > 0);
@@ -14272,6 +14273,10 @@ void main(){
             if (context && context.reload === true && !isBuiltinApp(appId)) {
                 renderAppContent(existing.id, appId, existing.context);
                 return;
+            }
+            if (appId === 'mailer' && (context?.view || context?.showSettings)) {
+                if (window.MailerApp) window.MailerApp.open(existing.id, context);
+                else Object.assign(existing.context, context);
             }
             if (appId === 'findit' && context && (context.item_id || context.location_id)) {
                 updateWindowContext(existing.id, context.item_id ? { item_id: context.item_id } : { location_id: context.location_id });

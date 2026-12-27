@@ -202,5 +202,9 @@ func (b *BlobStore) removeFile(id string) error {
 }
 
 func validBlobID(id string) bool {
-	return strings.HasPrefix(id, "blob_") && !strings.ContainsAny(id, "/\\") && filepath.Base(id) == id
+	if len(id) != len("blob_")+32 || !strings.HasPrefix(id, "blob_") || strings.ToLower(id) != id {
+		return false
+	}
+	_, err := hex.DecodeString(id[len("blob_"):])
+	return err == nil
 }

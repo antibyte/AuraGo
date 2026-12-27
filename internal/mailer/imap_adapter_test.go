@@ -235,7 +235,7 @@ func TestIMAPRawFetchUsesPeekInTLSProtocolSession(t *testing.T) {
 					_, err = fmt.Fprintf(serverConn, "%s BAD expected UID FETCH with BODY.PEEK[]\r\n", tag)
 					break
 				}
-				_, err = fmt.Fprintf(serverConn, "* 1 FETCH (UID 12 BODY[] {%d}\r\n", len(raw))
+				_, err = fmt.Fprintf(serverConn, "* 1 FETCH (UID 12 FLAGS (\\Seen))\r\n* 1 FETCH (UID 12 FLAGS (\\Seen))\r\n* 1 FETCH (UID 12 BODY[] {%d}\r\n", len(raw))
 				if err == nil {
 					_, err = serverConn.Write(raw)
 				}

@@ -238,7 +238,7 @@ export function createMailbox(flags = {}) {
                 return ok(item);
             }
             note('send');
-            const queued = {id: 'out' + ++serial, draft_id: data.draft_id, revision: data.revision, status: 'scheduled', live: true, undo_until: await undoUntil(), send_at: NOW.toISOString(), updated_at: NOW.toISOString()};
+            const queued = {id: 'out' + ++serial, account_id: box.drafts.find(draft => draft.id === data.draft_id)?.account_id, draft_id: data.draft_id, revision: data.revision, status: 'scheduled', live: true, undo_until: await undoUntil(), send_at: NOW.toISOString(), updated_at: NOW.toISOString()};
             box.outbox.unshift(queued);
             return {status: 201, body: queued};
         }
@@ -283,6 +283,6 @@ export async function mountMailer(page, origin, words) {
                 window.MailerApp.render(compose, 'composer', {...options, ...window.ctx}, options);
             }
         };
-        window.MailerApp.render(host, 'mail', window.ctx, {});
+        window.mailWindow = window.MailerApp.render(host, 'mail', window.ctx, {});
     }, words);
 }

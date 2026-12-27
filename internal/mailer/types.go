@@ -117,6 +117,7 @@ type Thread struct {
 	Subject       string    `json:"subject"`
 	Participants  []string  `json:"participants"`
 	LastMessageAt time.Time `json:"last_message_at"`
+	SnoozedUntil  time.Time `json:"snoozed_until,omitempty"`
 	Count         int       `json:"count"`
 	// ConversationCount is the number of mails that opening the conversation
 	// returns. Count covers only those matching the current view.
@@ -185,6 +186,7 @@ const (
 )
 
 type Mutation struct {
+	imapMove            *string      // Destination UID or a request for a fresh snapshot.
 	Kind                MutationKind `json:"kind"`
 	DestinationFolderID string       `json:"destination_folder_id,omitempty"`
 	Label               string       `json:"label,omitempty"`

@@ -66,6 +66,10 @@ func TestDesktopMailerResponsiveAndReaderContracts(t *testing.T) {
 	app := readMailerSources(t, "js/desktop/apps/mailer*.js")
 	settings := readMailerSources(t, "js/desktop/apps/mailer-settings*.js")
 	loader := readDesktopAssetText(t, "js/desktop/core/module-loader.js")
+	if !strings.Contains(loader, "'/js/desktop/bundles/mailer.bundle.js'") {
+		t.Fatal("missing Mailer bundle")
+	}
+	bundle := readDesktopAssetText(t, "js/desktop/bundles/mailer.bundle.js")
 	if !strings.Contains(app, "window.MailerSettings.create(inst") {
 		t.Fatal("desktop Mailer must initialize its lazy settings module")
 	}
@@ -88,17 +92,17 @@ func TestDesktopMailerResponsiveAndReaderContracts(t *testing.T) {
 			t.Fatalf("desktop Mailer account settings are missing authorization/status behavior %q", marker)
 		}
 	}
-	settingsIndex := strings.Index(loader, "'/js/desktop/apps/mailer-settings.js'")
-	appIndex := strings.Index(loader, "'/js/desktop/apps/mailer.js'")
+	settingsIndex := strings.Index(bundle, "/* ui/js/desktop/apps/mailer-settings.js */")
+	appIndex := strings.Index(bundle, "/* ui/js/desktop/apps/mailer.js */")
 	if settingsIndex < 0 || appIndex <= settingsIndex {
 		t.Fatal("desktop Mailer settings module must load before its app entry point")
 	}
-	viewsIndex := strings.Index(loader, "'/js/desktop/apps/mailer-views.js'")
+	viewsIndex := strings.Index(bundle, "/* ui/js/desktop/apps/mailer-views.js */")
 	if viewsIndex < 0 || appIndex <= viewsIndex {
 		t.Fatal("desktop Mailer views module must load before its app entry point")
 	}
-	sessionActionsIndex := strings.Index(loader, "'/js/desktop/apps/mailer-session-actions.js'")
-	composeIndex := strings.Index(loader, "'/js/desktop/apps/mailer-compose.js'")
+	sessionActionsIndex := strings.Index(bundle, "/* ui/js/desktop/apps/mailer-session-actions.js */")
+	composeIndex := strings.Index(bundle, "/* ui/js/desktop/apps/mailer-compose.js */")
 	if sessionActionsIndex < 0 || composeIndex <= sessionActionsIndex || appIndex <= composeIndex {
 		t.Fatal("Mailer session-action adapter must load before the composer and app entry point")
 	}
@@ -123,7 +127,7 @@ func TestDesktopMailerResponsiveAndReaderContracts(t *testing.T) {
 		"draft?.account_id || thread?.account_id || options.accountId || inst.accountId",
 		"reply_remote_id: account?.source === 'agentmail' && ['reply', 'reply_all'].includes(replyType) ? last.remote_id || '' : ''",
 		"if (!draft && !thread)",
-		"const account = preferred || inst.state.accounts.find(item => canThreadCapability(inst, { account_id: item.id }, 'send'))",
+		"const account = preferred || (!accountId && inst.state.accounts.find(item => canThreadCapability(inst, { account_id: item.id }, 'send')))",
 		"!account.disabled",
 		"account.protocol === 'imap'",
 		"params.cursor = inst.nextCursor",
@@ -224,8 +228,12 @@ func TestDesktopMailerFeatureContracts(t *testing.T) {
 	app := readMailerSources(t, "js/desktop/apps/mailer*.js")
 	workflow := readMailerSources(t, "js/desktop/apps/mailer*.js")
 	loader := readDesktopAssetText(t, "js/desktop/core/module-loader.js")
-	workflowIndex := strings.Index(loader, "'/js/desktop/apps/mailer-workflow.js'")
-	appIndex := strings.Index(loader, "'/js/desktop/apps/mailer.js'")
+	if !strings.Contains(loader, "'/js/desktop/bundles/mailer.bundle.js'") {
+		t.Fatal("missing Mailer bundle")
+	}
+	bundle := readDesktopAssetText(t, "js/desktop/bundles/mailer.bundle.js")
+	workflowIndex := strings.Index(bundle, "/* ui/js/desktop/apps/mailer-workflow.js */")
+	appIndex := strings.Index(bundle, "/* ui/js/desktop/apps/mailer.js */")
 	if workflowIndex < 0 || appIndex <= workflowIndex {
 		t.Fatal("desktop Mailer workflow module must load before its app entry point")
 	}

@@ -598,6 +598,7 @@ const parts = {
 
         // The older message of a conversation is answered with its own addresses and text.
         await find(row('t4')).click();
+        await until(() => box.sent('mark_read').some(write => write.thread === 't4'), 'the selected thread is marked read');
         const older = find('[data-message-card="m44"]');
         await older.waitFor();
         const answerOlder = async action => {
@@ -922,7 +923,7 @@ const parts = {
         const ui = await open();
         const {find, box} = ui;
         box.outbox.push(...Array.from({length: 54}, (_, i) => ({
-            id: 'job-' + i, draft_id: 'd' + i, status: i === 0 ? 'failed' : i === 1 ? 'scheduled' : 'sent', send_at: new Date(NOW.getTime() + 3600000).toISOString(),
+            id: 'job-' + i, account_id: box.accounts[0].id, draft_id: 'd' + i, status: i === 0 ? 'failed' : i === 1 ? 'scheduled' : 'sent', send_at: new Date(NOW.getTime() + 3600000).toISOString(),
             updated_at: new Date(NOW.getTime() - i * 60000).toISOString()
         })));
         await find('[data-view="outbox"]:not([data-account-id])').click();

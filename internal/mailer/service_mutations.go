@@ -2,6 +2,8 @@ package mailer
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
@@ -17,7 +19,11 @@ func (s *Service) Mutate(ctx context.Context, id string, mutation Mutation) erro
 		return err
 	}
 	defer cancel()
-	m, err := s.store.GetMessage(ctx, id)
+	m := Message{ID: id}
+	err = s.store.db.QueryRowContext(ctx, "SELECT account_id,folder_id,remote_id FROM mailer_messages WHERE id=?", id).Scan(&m.AccountID, &m.FolderID, &m.RemoteID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return ErrNotFound
+	}
 	if err != nil {
 		return err
 	}
@@ -105,11 +111,34 @@ func (s *Service) Mutate(ctx context.Context, id string, mutation Mutation) erro
 		if err := s.checkMutationPublication(ctx); err != nil {
 			return err
 		}
+		var moved string
+		mutation.imapMove = &moved
 		if err := adapter.Mutate(ctx, m.FolderID, m.RemoteID, mutation); err != nil {
 			return err
 		}
 		if err := s.checkMutationPublication(ctx); err != nil {
 			return err
+		}
+		if moved != "" {
+			dest := mutation.DestinationFolderID
+			if moved == "pending" {
+				moved = "pending:" + m.ID
+			}
+			if err := s.store.UpdateMessageState(ctx, id, func(cur *Message) { cur.FolderID = dest; cur.RemoteID = moved }); err != nil {
+				return err
+			}
+			if strings.HasPrefix(moved, "pending:") {
+				for _, folder := range []string{m.FolderID, dest} {
+					if err := s.store.SetCursor(ctx, m.AccountID, folder, ""); err != nil {
+						return err
+					}
+					if err := s.store.BeginRemoteSnapshot(ctx, m.AccountID, folder); err != nil {
+						return err
+					}
+				}
+			}
+			s.emit(Event{Type: "message", AccountID: m.AccountID, ID: id, Status: string(mutation.Kind)})
+			return nil
 		}
 		if mutation.Kind == MutationDelete {
 			if err := s.store.DeleteMessage(ctx, id); err != nil {
@@ -136,6 +165,9 @@ func (s *Service) Mutate(ctx context.Context, id string, mutation Mutation) erro
 func (s *Service) ensureCurrentRemoteMessage(ctx context.Context, account Account, message Message) error {
 	if !strings.EqualFold(account.Protocol, "imap") && !(account.Protocol == "" && strings.EqualFold(account.Source, "email")) {
 		return nil
+	}
+	if strings.HasPrefix(message.RemoteID, "pending:") {
+		return ErrConflict
 	}
 	validity, err := s.store.CursorValidity(ctx, message.AccountID, message.FolderID)
 	if err != nil {

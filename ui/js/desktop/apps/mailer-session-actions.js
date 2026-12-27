@@ -2,14 +2,7 @@
     'use strict';
 
     function revision(inst) {
-        return JSON.stringify([
-            Number(inst.editGeneration) || 0,
-            Number(inst.uploadQueueCount) || 0,
-            !!inst.attachmentBusy,
-            !!inst.forwardCopying,
-            !!inst.draftConflict,
-            !!inst.sending
-        ]);
+        return JSON.stringify([inst.userRevision ?? inst.editGeneration ?? 0, !!inst.draftConflict, !!inst.sending]);
     }
 
     function t(ctx, key) {
@@ -44,7 +37,7 @@
             inspect: () => ({
                 dirty: !inst.committed && (
                     inst.savedGeneration !== inst.editGeneration || inst.uploadQueueCount > 0 ||
-                    !!inst.attachmentBusy || !!inst.forwardCopying || !!inst.draftConflict || !!inst.sending
+                    !!inst.attachmentBusy || !!inst.forwardCopying || !!inst.draftConflict || !!inst.failedUploads.size || !!inst.sending
                 ),
                 revision: revision(inst),
                 label: String(inst.draft.subject || inst.draft.id || t(ctx, 'compose'))
@@ -56,9 +49,9 @@
                 await inst.uploadTask.catch(() => {});
                 await inst.forwardCopyPromise;
                 await inst.attachmentTask;
-                if (inst.failedUploads.size || revision(inst) !== expected) return false;
+                if (inst.disposed || inst.failedUploads.size || inst.attachmentBusy || inst.forwardCopying || inst.draftConflict || revision(inst) !== expected) return false;
                 await save(inst);
-                return !inst.draftConflict && !inst.failedUploads.size &&
+                return !inst.disposed && !inst.draftConflict && !inst.failedUploads.size &&
                     inst.savedGeneration === inst.editGeneration && revision(inst) === expected
                     ? { revision: expected }
                     : false;

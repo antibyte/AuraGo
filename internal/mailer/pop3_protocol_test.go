@@ -141,6 +141,16 @@ func newPOP3Fixture(t *testing.T, messages [][]byte, uidl bool, block *pop3Block
 							total += len(raw)
 						}
 						_, err = fmt.Fprintf(serverConn, "+OK %d %d\r\n", len(messages), total)
+					case "LIST":
+						_, err = io.WriteString(serverConn, "+OK sizes follow\r\n")
+						for i, raw := range messages {
+							if err == nil {
+								_, err = fmt.Fprintf(serverConn, "%d %d\r\n", i+1, len(raw))
+							}
+						}
+						if err == nil {
+							_, err = io.WriteString(serverConn, ".\r\n")
+						}
 					case "UIDL":
 						if !uidl {
 							_, err = io.WriteString(serverConn, "-ERR not supported\r\n")

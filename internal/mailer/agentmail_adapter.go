@@ -107,6 +107,7 @@ func (a *agentMailAdapter) Sync(ctx context.Context, folder, cursor string) (Syn
 	}
 	out := SyncResult{Messages: make([]Message, 0, len(res.Messages)), NextCursor: res.NextCursor, HasMore: res.HasMore,
 		RemoteSnapshotComplete: !res.HasMore && res.NextCursor == ""}
+	a.observeLabels(res.Messages)
 	for _, raw := range res.Messages {
 		if !agentMailMessageInFolder(raw, label) {
 			continue

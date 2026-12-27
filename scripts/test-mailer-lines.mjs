@@ -4,12 +4,10 @@
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
-import {createRequire} from 'node:module';
+import {launchBrowser} from './mailer-assets.mjs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
-const require = createRequire(import.meta.url);
-const {chromium} = require(process.env.AURAGO_PLAYWRIGHT || 'playwright');
 const ui = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'ui');
 const server = createServer(async (request, response) => {
     const name = new URL(request.url, 'http://localhost').pathname;
@@ -52,7 +50,7 @@ const older = [
     ['old soft breaks', 'Von: a\nBetreff: b', ['Von: a', 'Betreff: b']]
 ];
 
-const browser = await chromium.launch();
+const browser = await launchBrowser();
 try {
     const page = await browser.newPage();
     const errors = [];

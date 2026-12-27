@@ -35,6 +35,7 @@ import (
 	"aurago/internal/config"
 	"aurago/internal/desktopstore"
 	"aurago/internal/fileutil"
+	"aurago/internal/mailer"
 	"aurago/internal/memory"
 	"aurago/internal/restorepending"
 	"aurago/internal/security"
@@ -873,6 +874,26 @@ func handleBackupCreate(s *Server) http.HandlerFunc {
 				s.Logger.Warn("[Backup] Failed to create SQLite snapshot", "path", absDB, "error", snapshotErr)
 				jsonError(w, "Failed to create a consistent SQLite backup: "+filepath.Base(absDB), http.StatusInternalServerError)
 				return
+			}
+			if sameRestorePath(absDB, filepath.Join(absData, "mailer", "mailer.db")) {
+				db, err := sql.Open("sqlite", agoSQLiteURI(snapshotPath, "mode=ro&immutable=1"))
+				if err == nil {
+					err = mailer.BackupAttachments(r.Context(), db, absData, func(name string, size int64) (io.Writer, error) {
+						entry := "data/mailer/blobs/" + name
+						if _, exists := seenZipPaths[entry]; exists || size < 0 || size > agoMaxBackupEntrySize || totalSelectedBytes > agoMaxExtractSize-size {
+							return nil, errors.New("invalid or oversized mail attachment")
+						}
+						seenZipPaths[entry] = struct{}{}
+						totalSelectedBytes += size
+						return zw.Create(entry)
+					})
+					err = errors.Join(err, db.Close())
+				}
+				if err != nil {
+					s.Logger.Warn("[Backup] Incomplete Mailer attachment snapshot", "error", err)
+					jsonError(w, "Failed to back up all Mailer attachments", http.StatusInternalServerError)
+					return
+				}
 			}
 			if store := sqlitePaths[config.SQLiteArchivePrefix+"desktop_store.db"]; store != "" && sameRestorePath(absDB, store) {
 				var vault desktopstore.SecretStore

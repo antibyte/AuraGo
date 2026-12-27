@@ -32,7 +32,36 @@ func (s *Service) authorizedAccount(ctx context.Context, id string) (Account, er
 	return account, nil
 }
 
-func (s *Service) allowedAccountIDs(ctx context.Context) ([]string, error) {
+func (s *Service) readable(ctx context.Context, id string) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if !s.runtimePolicy().Enabled {
+		return ErrDisabled
+	}
+	var a Account
+	var err error
+	if s.opts.LookupSource != nil {
+		a, err = s.authorizedAccount(ctx, id)
+	} else {
+		_, a, err = s.resolve(ctx, id)
+	}
+	if err != nil {
+		return err
+	}
+	if a.Disabled {
+		return ErrDisabled
+	}
+	if !hasCapability(a.Capabilities, "read") {
+		return ErrCapability
+	}
+	return nil
+}
+
+func (s *Service) allowedAccountIDs(ctx context.Context, grants ...string) ([]string, error) {
+	if len(grants) == 0 {
+		grants = []string{"read"}
+	}
 	accounts, err := s.Accounts(ctx)
 	if err != nil {
 		return nil, err
@@ -42,8 +71,15 @@ func (s *Service) allowedAccountIDs(ctx context.Context) ([]string, error) {
 		if account.Disabled || !account.Linked {
 			continue
 		}
-		_, current, err := s.resolve(ctx, account.ID)
-		if err != nil || current.Disabled || !hasCapability(current.Capabilities, "read") {
+		current := account
+		if s.opts.LookupSource == nil {
+			_, resolved, err := s.resolve(ctx, account.ID)
+			if err != nil {
+				continue
+			}
+			current = resolved
+		}
+		if current.Disabled || !hasCapability(current.Capabilities, grants...) {
 			continue
 		}
 		ids = append(ids, account.ID)
@@ -172,15 +208,9 @@ func (s *Service) Folders(ctx context.Context, accountID string) ([]Folder, erro
 // ThreadCounts counts the conversations of linked accounts that are not
 // disabled by their source or their local settings.
 func (s *Service) ThreadCounts(ctx context.Context, now time.Time) (ThreadCounts, error) {
-	accounts, err := s.Accounts(ctx)
+	ids, err := s.allowedAccountIDs(ctx)
 	if err != nil {
 		return ThreadCounts{}, err
-	}
-	ids := make([]string, 0, len(accounts))
-	for _, account := range accounts {
-		if !account.Disabled {
-			ids = append(ids, account.ID)
-		}
 	}
 	return s.store.threadCounts(ctx, now, ids)
 }

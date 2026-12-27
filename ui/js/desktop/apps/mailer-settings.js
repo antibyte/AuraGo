@@ -171,8 +171,10 @@
             ['pointerup', 'pointercancel'].forEach(type => node.addEventListener(type, () => { pressed = false; }, true));
             node.addEventListener('focusin', event => { if (!pressed) requestAnimationFrame(() => reveal(event.target)); });
             node.addEventListener('scroll', edges, true);
-            new MutationObserver(edges).observe(node, { childList: true, subtree: true, attributes: true, attributeFilter: ['open', 'hidden'] });
-            new ResizeObserver(edges).observe(node);
+            const mutations = new MutationObserver(edges), size = new ResizeObserver(edges);
+            mutations.observe(node, { childList: true, subtree: true, attributes: true, attributeFilter: ['open', 'hidden'] });
+            size.observe(node);
+            inst.cleanups.push(() => { mutations.disconnect(); size.disconnect(); });
         }
 
         function attach() {
@@ -189,7 +191,9 @@
             node.addEventListener('keydown', own(onKey));
             watchEdges(node);
             // Others may hide the sheet; the mailbox behind it must become usable again.
-            new MutationObserver(() => { if (node.hidden) release(); }).observe(node, { attributes: true, attributeFilter: ['hidden'] });
+            const visibility = new MutationObserver(() => { if (node.hidden) release(); });
+            inst.cleanups.push(() => { generation++; visibility.disconnect(); wipe(node); release(); });
+            visibility.observe(node, { attributes: true, attributeFilter: ['hidden'] });
         }
 
         function hold() {

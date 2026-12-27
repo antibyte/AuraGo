@@ -191,6 +191,9 @@
             if (!overlay.hidden) return;
             inst.shortcutReturnFocus = document.activeElement;
             overlay.innerHTML = shortcutsMarkup();
+            overlay.querySelector('button').onkeydown = event => {
+                if (event.key === 'Tab') event.preventDefault();
+            };
             overlay.hidden = false;
             overlay.querySelector('[data-close-shortcuts]').focus();
         }

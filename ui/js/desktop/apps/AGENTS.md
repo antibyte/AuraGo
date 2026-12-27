@@ -6909,7 +6909,7 @@ Verification (System World):
   Verify `scripts/test-mailer-stickers.mjs`, `scripts/test-mailer-browser.mjs`, and
   `TestStickerDraftAndMIMERoundTrip` / `TestAgentMailStickerWireFormat`.
 - Mailer ownership (binding): `mailer.js` is only the shell (render, dispose,
-  state, `handleEvent`, `window.MailerApp = { render, dispose }`).
+  state, `handleEvent`, `window.MailerApp = { render, open, dispose }`).
   `mailer-api.js` is HTTP only. `mailer-actions.js` owns every user action
   (`TABLE`, `run`, `direct`, `pick`, `menu`). `mailer-queue.js` owns the undo
   window and delayed commits. `mailer-views.js` (`MailerViews`) owns escaping
@@ -6922,9 +6922,15 @@ Verification (System World):
   `mailer-home.js`; the command field is `mailer-palette.js`; reader parts
   `mailer-reader*.js`; composer `mailer-compose*.js` (view, draft, assist,
   scene, lines, inline); settings `mailer-settings*.js`. Do not put a
-  responsibility into a second file. New files go into the loader list in
-  `ui/js/desktop/core/module-loader.js` (app `mailer`). Every Mailer JS file
-  stays below 900 lines (DECISIONS); split before you reach it.
+  responsibility into a second file. List new modules in order in the Mailer bundle
+  in `scripts/build-ui-bundles.js`. The loader keeps vendors and shared
+  sticker scripts ahead of it. Keep each source module below 900 lines.
+- Mailbox navigation reuses a mailbox window and leaves composers alone.
+  Guard late responses against view changes. Bind remote image consent and
+  print to one message and keep failed inline attachments accessible.
+- Wait for active transfers and the final saved revision before enqueue.
+  Disposal prevents a pending send. Retrying a failed save must never repeat
+  a successful upload. Logout tracks user edits separately from transfer progress.
 - Mailer connection tests disable their account-test buttons while pending,
   including settings repaints. Translate the server's 429/mail_test_busy into a
   wait/retry notice in all sixteen Mailer locales. Completion preserves current
@@ -7027,7 +7033,8 @@ Verification (System World):
   `TestDesktopMailerFeatureContracts`, `TestDesktopMailerLocaleCoverage`,
   `TestDesktopMailerConnectionProbeFeedback`) and `ui/desktop_email_test.go`
   (`TestDesktopEmailLocaleCoverage`); the browser behaviour in
-  `scripts/test-mailer-browser.mjs` (plus `scripts/test-mailer-lines.mjs` and
+  `scripts/test-mailer-browser.mjs` and `scripts/test-mailer-integrity.mjs`
+  (plus `scripts/test-mailer-lines.mjs` and
   `scripts/test-mailer-stickers.mjs` for the composer lines and stickers). Keep
   `documentation/mailer.md` and the two handbook chapters in step with changes.
 - A thread row shows one person. `threadIdentity` picks the sender of the

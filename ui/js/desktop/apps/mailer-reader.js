@@ -142,7 +142,7 @@
             const summary = thread() && assist.offersSummary(thread())
                 ? `<button type="button" class="vd-mailer-summarize" data-summarize>${icon('sparkle', 15)}<span>${esc(t(inst.ctx, 'reader_summarize'))}</span></button>` : '';
             const long = short.length > 80 && inst.mailerRoot.clientWidth < 720, whole = long && subjectsOpen.has(inst.activeThread);
-            const fold = long ? ` data-subject-fold tabindex="0" aria-expanded="${whole}"` : '';
+            const fold = long ? ` data-subject-fold role="button" tabindex="0" aria-expanded="${whole}"` : '';
             return `<div class="vd-mailer-headline"><h2${long ? ` class="is-long${whole ? ' is-whole' : ''}"` : ''} title="${esc(full)}"${fold}>${esc(short)}</h2>${summary}</div>${chips ? `<p class="vd-mailer-head-chips">${chips}</p>` : ''}`;
         }
 
@@ -174,19 +174,19 @@
             const readError = message.read_error === 'message_unavailable' || message.read_error === 'message_unparsed' ? message.read_error : (message.read_error ? 'message_unavailable' : '');
             const notice = text => `<p class="vd-mailer-message-notice">${icon('warning', 16)}<span>${esc(text)}</span></p>`;
             const notices = readError ? notice(t(inst.ctx, readError)) : message.html_skipped ? notice(t(inst.ctx, 'html_skipped')) : '';
-            const remote = !!message.html && window.MailerContent.hasRemoteImages(message.html);
+            const remote = !!window.DOMPurify && !!message.html && window.MailerContent.hasRemoteImages(message.html);
             target.innerHTML = `${parts.codeMarkup(parts.codeOf(message))}
                 ${remote ? '<div class="vd-mailer-remote-warning" data-remote-line></div>' : ''}${notices}
                 <div class="vd-mailer-message-body"></div>${files.markup(message)}`;
             const body = target.querySelector('.vd-mailer-message-body');
-            if (message.html) {
+            if (message.html && window.DOMPurify) {
                 card.wrap = document.createElement('div');
                 card.wrap.className = 'vd-mailer-html-wrap';
                 body.append(card.wrap);
             } else {
                 const plain = document.createElement('div');
                 plain.className = 'vd-mailer-plain-body';
-                plain.innerHTML = window.MailerContent.plainBody(String(message.text || '').trim(), { quotedLabel: t(inst.ctx, 'quoted_message') });
+                plain.innerHTML = window.MailerContent.plainBody(window.MailerContent.messageText(message).trim(), { quotedLabel: t(inst.ctx, 'quoted_message') });
                 for (const quote of plain.querySelectorAll('details')) {
                     const before = quote.previousSibling;
                     if (before) before.textContent = before.textContent.replace(/\s+$/, '');
@@ -201,9 +201,13 @@
             if (!card.wrap || card.frame) return;
             card.frame = window.MailerFrame.mount(card.wrap, {
                 id: message.id, html: message.html, title: t(inst.ctx, 'email_content'), quotedLabel: t(inst.ctx, 'quoted_message'),
-                allowRemote: inst.remoteImages.has(inst.activeThread),
+                allowRemote: inst.remoteImages.has(String(message.id)),
+                onInline: cid => {
+                    const item = card.inline?.get(cid);
+                    if (item && !card.abort.signal.aborted) files.rendered(card, item.id);
+                },
                 onLink: showLink,
-                onMail: href => inst.app.openCompose({ mailto: decodeURIComponent(href.replace(/^mailto:/i, '').split('?')[0]) }),
+                onMail: href => inst.app.openCompose({ mailto: href }),
                 onKey: event => { if (!printKey(event)) inst.workflow.shortcutKey(inst, event); },
                 onPress: () => inst.layer.close()
             });
@@ -219,16 +223,19 @@
                 .map(image => image.getAttribute('src') || '').filter(src => /^cid:/i.test(src)).map(normalize));
             if (!referenced.size) return;
             const signal = card.abort.signal;
+            card.inline = new Map();
             for (const attachment of message.attachments || []) {
                 const contentID = normalize(attachment.content_id);
                 const declaredType = String(attachment.content_type || '').split(';')[0].trim().toLowerCase();
                 if (!contentID || !referenced.has(contentID) || !INLINE_IMAGE_TYPES.has(declaredType)) continue;
                 try {
-                    const blob = await window.MailerReaderFiles.fetchImage(inst.api, message.id, attachment, signal);
+                    if (card.inline.has(contentID)) continue;
+                    const blob = await files.imageBlob(card, message, attachment);
                     if (signal.aborted) return;
                     if (!blob) continue;
                     const url = URL.createObjectURL(blob);
                     card.urls.add(url);
+                    card.inline.set(contentID, attachment);
                     card.images.set(contentID, url);
                 } catch (_) {
                     if (signal.aborted) return;
@@ -289,7 +296,7 @@
             buildContent(card, message);
             const line = card.node.querySelector('[data-remote-line]');
             if (line) {
-                const enabled = inst.remoteImages.has(inst.activeThread);
+                const enabled = inst.remoteImages.has(String(message.id));
                 line.hidden = enabled;
                 put(line, enabled ? '' : `${icon('imageOff', 16)}<span>${esc(t(inst.ctx, 'reader_images_hidden'))}</span><button type="button" data-load-images>${esc(t(inst.ctx, 'reader_images_load'))}</button>`);
                 if (enabled) card.frame?.allowRemote();
@@ -507,12 +514,16 @@
             await Promise.all(targets.map(async message => {
                 const id = String(message.id);
                 const state = inst.ruleRunsByMessage[id] || (inst.ruleRunsByMessage[id] = {});
+                const turn = state.request = Symbol();
+                const current = () => !inst.disposed && inst.activeThread === threadId &&
+                    inst.ruleRunsByMessage[id] === state && state.request === turn;
                 try {
                     const response = await inst.api.ruleRuns(id);
+                    if (!current()) return;
                     state.items = Array.isArray(response) ? response : response?.items || [];
                     state.error = false;
-                } catch (_) { state.error = true; }
-                if (!inst.disposed && inst.activeThread === threadId) paintRuns(id);
+                } catch (_) { if (!current()) return; state.error = true; }
+                paintRuns(id);
             }));
         }
 
@@ -545,7 +556,7 @@
             const data = thread();
             if (!data) return;
             const images = new Map([...cards].map(([id, card]) => [id, card.images]));
-            parts.print(data, images, inst.remoteImages.has(inst.activeThread));
+            parts.print(data, images, inst.remoteImages);
         }
 
         function printKey(event) {
@@ -630,8 +641,8 @@
         on('[data-do="prev"]', () => { inst.app.step(-1); });
         on('[data-do="next"]', () => { inst.app.step(1); });
         on('[data-remove-label]', node => { inst.actions.run('label_remove', [inst.activeThread], { label_id: node.dataset.removeLabel }); focus(); });
-        on('[data-load-images]', () => {
-            inst.remoteImages.add(inst.activeThread);
+        on('[data-load-images]', node => {
+            inst.remoteImages.add(String(messageOf(node).id));
             inst.paint.now('reader');
             focus();
         });
@@ -654,7 +665,7 @@
         });
         on('.vd-mailer-plain-body a[href^="mailto:"]', (node, event) => {
             event.preventDefault();
-            inst.app.openCompose({ mailto: decodeURIComponent(node.getAttribute('href').slice(7).split('?')[0]) });
+            inst.app.openCompose({ mailto: node.getAttribute('href') });
         });
         on('[data-view-attachment]', node => { files.open(messageOf(node), node.dataset.viewAttachment, node); });
         on('[data-file]', (node, event) => {

@@ -145,6 +145,8 @@
         };
         if (window.ResizeObserver) {
             const observer = new ResizeObserver(() => { if (!inst.disposed && bottom.isConnected) clear(); });
+            inst.inlineObserver?.disconnect();
+            inst.inlineObserver = observer;
             observer.observe(bottom);
             if (scroller) observer.observe(scroller);
         }

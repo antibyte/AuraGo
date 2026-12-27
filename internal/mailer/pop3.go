@@ -106,6 +106,7 @@ type pop3SyncCursor struct {
 	Version        int            `json:"v"`
 	Next           int            `json:"next"`
 	Num            int            `json:"num"`
+	Known          []string       `json:"known,omitempty"`
 	FallbackCounts map[string]int `json:"fallback_counts,omitempty"`
 }
 
@@ -179,7 +180,7 @@ func (a *pop3Adapter) connect(ctx context.Context) (*textproto.Conn, net.Conn, f
 		if tokenErr != nil {
 			return fail(tokenErr)
 		}
-		security.RegisterSensitive(token)
+		defer security.RegisterScopedSensitiveExact(token)()
 		initial := base64.StdEncoding.EncodeToString([]byte("user=" + a.cfg.Username + "\x01auth=Bearer " + token + "\x01\x01"))
 		if err = popExpectOK(tc, "AUTH XOAUTH2 "+initial); err != nil {
 			return fail(pop3AuthError("POP3 OAuth authentication failed", err))
@@ -263,6 +264,25 @@ func (a *pop3Adapter) Sync(ctx context.Context, folder, cursor string) (SyncResu
 		if err != nil {
 			return err
 		}
+		stable := len(uids) == num
+		keys := make(map[int]string, len(uids))
+		known := map[string]bool{}
+		for i, uid := range uids {
+			sum := sha256.Sum256([]byte(uid))
+			key := base64.RawURLEncoding.EncodeToString(sum[:16])
+			if _, exists := known[key]; exists {
+				stable = false
+			}
+			known[key] = false
+			keys[i] = key
+		}
+		var oversized map[int]bool
+		if size > maxPOP3MessageBytes {
+			oversized, err = popOversized(c, num)
+			if err != nil {
+				return err
+			}
+		}
 		start := 0
 		fallbackCounts := make(map[string]int)
 		legacyCursor := false
@@ -271,8 +291,15 @@ func (a *pop3Adapter) Sync(ctx context.Context, folder, cursor string) (SyncResu
 			if decodeErr != nil {
 				return decodeErr
 			}
+			if stable {
+				for _, key := range state.Known {
+					if _, ok := known[key]; ok {
+						known[key] = true
+					}
+				}
+			}
 			legacyCursor = legacy
-			if state.Num == 0 || state.Num == num {
+			if !stable && (state.Num == 0 || state.Num == num) {
 				start = state.Next
 				if state.FallbackCounts != nil {
 					fallbackCounts = state.FallbackCounts
@@ -303,13 +330,31 @@ func (a *pop3Adapter) Sync(ctx context.Context, folder, cursor string) (SyncResu
 			}
 		}
 		end := num
-		if end-start > 50 {
+		if !stable && end-start > 50 {
 			end = start + 50
 		}
 		totalRaw := int64(0)
 		for i := start + 1; i <= end; i++ {
 			if err := ctx.Err(); err != nil {
 				return err
+			}
+			if stable && known[keys[i]] {
+				continue
+			}
+			if len(result.Messages) >= 50 {
+				end = i - 1
+				break
+			}
+			if oversized[i] {
+				id := "uidl:" + uids[i]
+				if uids[i] == "" {
+					id = "oversize:" + strconv.Itoa(i)
+				}
+				result.Messages = append(result.Messages, Message{AccountID: a.cfg.Source + ":" + a.cfg.ID, FolderID: a.cfg.Source + ":" + a.cfg.ID + ":inbox", RemoteID: id, ReadError: "message_too_large"})
+				if stable {
+					known[keys[i]] = true
+				}
+				continue
 			}
 			raw, e := popRetrieve(c, i)
 			if e != nil {
@@ -339,7 +384,22 @@ func (a *pop3Adapter) Sync(ctx context.Context, folder, cursor string) (SyncResu
 				msg.InReplyTo = irt
 				msg.References = refs
 			}
+			if stable {
+				known[keys[i]] = true
+			}
 			result.Messages = append(result.Messages, msg)
+		}
+		if stable {
+			state := pop3SyncCursor{Version: 1, Num: num}
+			for i := 1; i <= num; i++ {
+				if known[keys[i]] {
+					state.Known = append(state.Known, keys[i])
+				}
+			}
+			result.HasMore = end < num
+			result.RemoteSnapshotComplete = !result.HasMore
+			result.NextCursor, err = encodePOPSyncCursor(state)
+			return err
 		}
 		if end < num {
 			result.HasMore = true
@@ -351,7 +411,6 @@ func (a *pop3Adapter) Sync(ctx context.Context, folder, cursor string) (SyncResu
 			result.RemoteSnapshotComplete = true
 			result.NextCursor = ""
 		}
-		_ = size
 		return nil
 	})
 	return result, err
@@ -419,6 +478,35 @@ func popUIDLs(c *textproto.Conn, num int) (map[int]string, bool, error) {
 	c.EndResponse(id)
 	return out, e == nil, e
 }
+func popOversized(c *textproto.Conn, num int) (map[int]bool, error) {
+	id, err := c.Cmd("LIST")
+	if err != nil {
+		return nil, err
+	}
+	c.StartResponse(id)
+	defer c.EndResponse(id)
+	line, err := c.ReadLine()
+	if err != nil || !strings.HasPrefix(line, "+OK") {
+		return nil, err
+	}
+	large := map[int]bool{}
+	scan := bufio.NewScanner(c.DotReader())
+	for count := 0; scan.Scan(); count++ {
+		if count >= num {
+			return nil, ErrInvalid
+		}
+		var n int
+		var size int64
+		if _, err := fmt.Sscan(scan.Text(), &n, &size); err != nil || n < 1 || n > num || size < 0 {
+			return nil, ErrInvalid
+		}
+		if size > maxPOP3MessageBytes {
+			large[n] = true
+		}
+	}
+	return large, scan.Err()
+}
+
 func popRetrieve(c *textproto.Conn, n int) ([]byte, error) {
 	id, e := c.Cmd("RETR %d", n)
 	if e != nil {
@@ -474,6 +562,9 @@ func (a *pop3Adapter) Raw(ctx context.Context, folder, id string) ([]byte, error
 		fallbackCounts := make(map[string]int)
 		var scannedBytes int64
 		for i := 1; i <= num; i++ {
+			if uids[i] != "" && "uidl:"+uids[i] != id {
+				continue
+			}
 			raw, e := popRetrieve(c, i)
 			if e != nil {
 				return e
@@ -526,7 +617,7 @@ func decodePOPSyncCursor(raw string) (pop3SyncCursor, bool, error) {
 		return pop3SyncCursor{}, false, fmt.Errorf("invalid POP3 sync cursor")
 	}
 	var state pop3SyncCursor
-	if json.Unmarshal(data, &state) != nil || state.Version != 1 || state.Next < 0 || state.Num < 0 || len(state.FallbackCounts) > maxPOP3FallbackHashes {
+	if json.Unmarshal(data, &state) != nil || state.Version != 1 || state.Next < 0 || state.Num < 0 || len(state.Known) > maxPOP3Messages || len(state.FallbackCounts) > maxPOP3FallbackHashes {
 		return pop3SyncCursor{}, false, fmt.Errorf("invalid POP3 sync cursor")
 	}
 	return state, false, nil

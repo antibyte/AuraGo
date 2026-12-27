@@ -458,6 +458,8 @@ func TestFrontend_StaticI18nKeysExistInEnglishBundle(t *testing.T) {
 	}
 	skipFiles := map[string]bool{
 		filepath.ToSlash(filepath.Join("js", "chat", "bundles", "chat-vendor.bundle.js")): true,
+		// Mailer mixes t(ctx,key) and t(key). Check its individual sources with their namespace rules below.
+		"js/desktop/bundles/mailer.bundle.js": true,
 	}
 	referenced := make(map[string][]string)
 

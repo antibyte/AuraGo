@@ -9,7 +9,7 @@
     const QUIET_FOLDERS = ['junk', 'spam', 'trash', 'deleted', 'sent', 'drafts'];
     const OPEN_OUTBOX = ['scheduled', 'sending', 'unknown', 'failed'];
     const RELOGIN = ['oauth_reauthorization_required', 'auth_required', 'missing_scope'];
-    const SYSTEM_LABEL = /^(?:INBOX|UNREAD|SENT|DRAFT|TRASH|SPAM|IMPORTANT|STARRED|CATEGORY_.*)$/i;
+    const { SYSTEM_LABEL } = window.MailerViews;
     const CHECK_MS = 1400;
 
     function mount(inst) {
@@ -128,7 +128,7 @@
             const labels = (inst.state.labels || []).filter(label => {
                 if (inst.scopeAccountId && label.account_id !== inst.scopeAccountId) return false;
                 const folder = folders.find(item => item.id === label.folder_id);
-                return (folder || label).kind === 'label' && !SYSTEM_LABEL.test(label.id || '') && !SYSTEM_LABEL.test(label.name || '');
+                return (folder || label).kind === 'label' && !SYSTEM_LABEL.test(label.provider_id || folder?.provider_id || label.id || '') && !SYSTEM_LABEL.test(label.name || '');
             });
             if (!labels.length) return '';
             const twice = new Set(labels.map(label => label.name).filter((name, at, all) => all.indexOf(name) !== at));

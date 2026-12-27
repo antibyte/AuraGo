@@ -99,7 +99,21 @@ Classic account TLS/STARTTLS choices also apply when explicitly enabling the
 shared agent email tools or watcher; changing the port does not override an
 explicit transport choice.
 
+Classic accounts may reuse a receiving password only on the same host with
+the same login. Enter a separate SMTP password when those differ. LOGIN
+requires TLS. IMAP uses special-use attributes and explicit folder mappings.
+A move requires MOVE. Without a verified COPYUID response, follow-up actions
+wait for a fresh listing of the source and destination. Permanent deletion
+requires UIDPLUS and verifies removal of the requested UID. No fallback
+expunges the whole mailbox.
+
 ## OAuth application registration
+
+For Desktop-only access to Google or Microsoft mail, enable
+`virtual_desktop.allow_mailer_oauth` (off by default). This permits Mailer
+sign-in, access and refresh while `agent.allow_network_requests` stays off.
+Existing network grants continue to work. Desktop enablement, account access,
+read-only settings, service permissions and current provider scopes still apply.
 
 OAuth requires the operator's own Google or Microsoft application registration.
 Use the exact callback address shown during setup. Register that address with the
@@ -206,8 +220,8 @@ are:
 | `message_count`, `conversation_count` | Messages in the thread; the row shows the conversation size |
 | `snoozed_until` | Return time; the **Snoozed** view groups by it and shows a "Back at" chip |
 
-The `mailer.Thread` struct itself does not carry `labels`, `attachments` or
-`snoozed_until`; the handler adds them.
+The handler adds labels and attachments. A conversation is starred if any
+message is starred. Its return time is the latest snooze across the conversation.
 
 ### Thread list query
 
@@ -337,6 +351,10 @@ invoice numbers are excluded.
 Rule results in the reader show the action words only when the rule revision
 matches the run's revision; otherwise only the count is shown.
 
+Remote pictures require explicit approval for each message. Printing honors
+the same choices and strips message styles. A failed inline image stays
+available as a file. Without the HTML sanitizer the reader uses plain text.
+
 Attachments are cards with a kind label. PNG, JPEG, GIF and WebP open in a
 viewer (keyboard arrows, Escape, zoom "Fit" or "100 %").
 
@@ -427,7 +445,11 @@ The source is the marked words (one paragraph), the marked paragraphs, or the
 whole mail. The result replaces exactly the marked part. The panel shows
 **Before** and **After**, with **Apply** and **Discard**. An applied result can
 be reverted with **Undo**. The draft and the context are each limited to 32 KB,
-and the context field to 6000 characters. The server refuses a request with 422
+and the context field to 6000 characters. When email scanning is enabled,
+the combined UTF-8 input including the separator must fit the scanner budget
+(`assist_scan_bytes`, 29,184 bytes). Oversized requests return 413. External
+mail protection runs before the disclosed writer, without provider failover.
+The server refuses a request with 422
 when the safety check blocks the text, and 409 (`assist_configuration_changed`)
 when the provider configuration changed during the run.
 
@@ -471,11 +493,23 @@ message metadata, list previews, read notices, durable POP3 content, drafts,
 rules, templates, snoozes, cursors, and queued jobs. A preview or a read notice
 does not replace the message body. Credentials remain in the existing encrypted
 Vault entries.
-Keep the Mailer directory and Vault in a coherent backup; never treat POP3 mail or
-unsent drafts as disposable cache. Existing databases are backed up before schema
-migration, and newer unsupported schemas fail closed.
+Keep the Mailer directory and Vault together. New `.ago` backups verify the
+files in `mailer/blobs` against the frozen database index. A missing file or
+digest mismatch aborts the backup. Check older archives for missing attachments
+before restoring. POP3 messages and unsent drafts are durable user data.
 
-Desktop read-only mode blocks writes, including drafts, rules, read markers,
+The private attachment store has a 512 MiB server limit. Replaced attachments
+are reclaimed once unreferenced. After a confirmed Gmail API send or a
+successful IMAP Sent copy, Mailer can free the matching sent revision's local
+files while keeping its history. Uncertain delivery and failed Sent copies
+retain the files. Each account sends one job at a time, with up to three
+accounts sending concurrently. A timeout after submission is not retried
+automatically. Never requeue a corrupt snapshot. Existing databases are backed
+up before schema migration, and newer unsupported schemas fail closed.
+
+Disabling Desktop also blocks cached Mailer reads. Rule previews start with the
+local index and can read missing message bodies from the provider. They do not
+save changes. Desktop read-only mode blocks writes, including drafts, rules, read markers,
 account changes, and sends. Source account permissions and provider capabilities
 also apply; local preferences can restrict but cannot expand them. One failing
 account must not stop other accounts. Mailer API routes require an authenticated
@@ -483,6 +517,9 @@ administrator session or a `desktop:admin` token; downloads follow that boundary
 
 For development, run the focused Mailer, account/OAuth, existing email/watcher,
 GoG/Gmail/AgentMail, Desktop, translation, UI bundle, and web-resource checks.
+After `npm ci`, run `node scripts/build-ui-bundles.js --check` and
+`node scripts/test-mailer-integrity.mjs` with `PLAYWRIGHT_CHANNEL=chrome`.
+The Mailer bundle lists its ordered source modules in `scripts/build-ui-bundles.js`.
 Browser fixtures use synthetic mail and exercise both themes, color schemes,
 narrow/wide windows, keyboard navigation, and large lists. Live OAuth consent and
 real delivery require separate acceptance using an operator-controlled test

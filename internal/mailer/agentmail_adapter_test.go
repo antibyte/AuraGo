@@ -221,6 +221,13 @@ func TestAgentMailFoldersDiscoverLabelsAcrossEveryPage(t *testing.T) {
 	if requests != 4 {
 		t.Fatalf("discovery/probe requests = %d, want 2 pages plus 2 protected-folder probes", requests)
 	}
+	a := adapter.(*agentMailAdapter)
+	t.Cleanup(func() { invalidateAgentMailFolderCache(a.cfg) })
+	a.observeLabels([]agentmail.Message{{Labels: []string{"sent", "added", "added"}}})
+	labels, err := a.discoverAgentMailFolderLabels(context.Background())
+	if err != nil || requests != 4 || !reflect.DeepEqual(labels, []string{"added", "first-label", "late-label"}) {
+		t.Fatalf("incremental labels %v, requests %d, err %v", labels, requests, err)
+	}
 }
 
 func TestAgentMailFoldersHideProtectedSpamAndTrashWhenKeyCannotReadThem(t *testing.T) {

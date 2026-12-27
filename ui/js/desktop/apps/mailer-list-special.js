@@ -125,7 +125,7 @@
 
         function outboxParts(item, draft) {
             const button = (attribute, label, primary) => `<button type="button" class="vd-mailer-button vd-mailer-row-button${primary ? ' vd-mailer-primary' : ''}" ${attribute}="${esc(item.id)}">${esc(label)}</button>`;
-            const readonly = inst.state.readonly;
+            const readonly = !inst.app.can(item, 'send');
             const out = { state: '', tone: '', reason: '', buttons: '', time: item.updated_at || item.created_at, mark: '' };
             const edit = draft && !readonly ? button('data-outbox-edit', t(inst.ctx, item.status === 'cancelled' ? 'out_open_draft' : 'out_edit')) : '';
             if (item.status === 'scheduled') {
@@ -147,7 +147,7 @@
                 out.tone = 'is-bad';
                 out.state = t(inst.ctx, 'out_failed');
                 out.reason = t(inst.ctx, REASONS[item.error] || 'outbox_why_other');
-                out.buttons = readonly ? '' : button('data-retry', t(inst.ctx, 'retry_send'), true) + edit;
+                out.buttons = readonly || item.error === 'invalid_snapshot' ? edit : button('data-retry', t(inst.ctx, 'retry_send'), true) + edit;
             } else if (item.status === 'unknown') {
                 out.tone = 'is-warn';
                 out.state = t(inst.ctx, 'outbox_unknown');
@@ -255,9 +255,9 @@
             if (node.getAttribute('aria-busy') === 'true') return;
             node.setAttribute('aria-busy', 'true');
             const item = outboxItem(id);
-            await (kind === 'retry' ? inst.app.retryOutbox(id) : inst.app.cancelOutbox(id));
+            const success = await (kind === 'retry' ? inst.app.retryOutbox(id) : inst.app.cancelOutbox(id));
             node.removeAttribute('aria-busy');
-            if (kind !== 'cancel' || inst.disposed || !item) return;
+            if (!success || kind !== 'cancel' || inst.disposed || !item) return;
             if (outboxItem(id)?.status === 'scheduled') return;          // the server refused
             const draft = draftOf(item);
             inst.app.notice(t(inst.ctx, 'out_cancel_done'), draft ? { label: t(inst.ctx, 'out_open_draft'), action: () => openDraft(draft) } : undefined);

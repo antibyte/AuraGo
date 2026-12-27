@@ -60,11 +60,28 @@ func mailerScopedGmailCapabilities(a *mailer.Account, grants config.GogGrants, s
 	}
 }
 
+type mailerStateSourcesKey struct{}
+type mailerStateSources struct{ accounts []mailer.Account }
+
 // Source enumeration is passive. It never connects, refreshes tokens, or copies
 // credentials into the Mailer store or an HTTP response.
 func (s *Server) mailerSourceAccounts(ctx context.Context) ([]mailer.Account, error) {
+	return s.mailerSources(ctx, "")
+}
+func (s *Server) mailerSources(ctx context.Context, only string) ([]mailer.Account, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
+	}
+	if view, ok := ctx.Value(mailerStateSourcesKey{}).(mailerStateSources); ok {
+		if only == "" {
+			return append([]mailer.Account(nil), view.accounts...), nil
+		}
+		for _, a := range view.accounts {
+			if a.ID == only {
+				return []mailer.Account{a}, nil
+			}
+		}
+		return nil, mailer.ErrNotFound
 	}
 	cfg := s.ConfigSnapshot()
 	if cfg == nil {
@@ -72,13 +89,16 @@ func (s *Server) mailerSourceAccounts(ctx context.Context) ([]mailer.Account, er
 	}
 	accounts := []mailer.Account{}
 	for _, entry := range cfg.EmailAccounts {
+		if only != "" && only != "email:"+entry.ID {
+			continue
+		}
 		a := mailer.AccountFromTransportConfig(mailerClassicTransport(entry))
-		a.Disabled = entry.Disabled
+		a.Disabled = entry.Disabled || entry.OAuthSource == "mailer" && !cfg.MailerOAuthAllowed()
 		a.ReauthorizeSupported = entry.OAuthSource == "gog" && entry.OAuthProvider == "google" || entry.OAuthSource == "mailer" && entry.OAuthProvider == "microsoft"
 		if entry.OAuthSource == "gog" {
 			parent, exists := cfg.Gog.Account(entry.OAuthAccountID)
 			grants := parent.Services["gmail"]
-			a.Disabled = a.Disabled || !exists || !cfg.Gog.Enabled || !parent.Enabled || !parent.DesktopAccess || !grants.Read || !cfg.Agent.AllowNetworkRequests
+			a.Disabled = a.Disabled || !exists || !cfg.Gog.Enabled || !parent.Enabled || !parent.DesktopAccess || !grants.Read || !cfg.MailerOAuthAllowed()
 			a.ReadOnly = a.ReadOnly || cfg.Gog.ReadOnly
 			scopes := s.gogService().MailerGmailScopeCapabilities(entry.OAuthAccountID)
 			mailerScopedGmailCapabilities(&a, grants, gog.MailerGmailScopes{Read: scopes.Protocol, Send: scopes.Protocol, Modify: scopes.Protocol, CreateLabel: scopes.Protocol, PermanentDelete: scopes.Protocol})
@@ -92,6 +112,9 @@ func (s *Server) mailerSourceAccounts(ctx context.Context) ([]mailer.Account, er
 		accounts = append(accounts, a)
 	}
 	for _, entry := range cfg.Gog.Accounts {
+		if only != "" && only != "gog:"+entry.ID {
+			continue
+		}
 		grants := entry.Services["gmail"]
 		a := mailer.Account{ID: "gog:" + entry.ID, Source: "gog", Protocol: "gmail_api", Name: entry.Name, AgentAccess: entry.AgentAccess, ReadOnly: cfg.Gog.ReadOnly,
 			ReauthorizeSupported: true}
@@ -108,7 +131,7 @@ func (s *Server) mailerSourceAccounts(ctx context.Context) ([]mailer.Account, er
 		case !grants.Read:
 			a.Disabled = true
 			a.Reason = "mail_read_required"
-		case !cfg.Agent.AllowNetworkRequests:
+		case !cfg.MailerOAuthAllowed():
 			a.Disabled = true
 			a.Reason = "network_disabled"
 		}
@@ -116,7 +139,7 @@ func (s *Server) mailerSourceAccounts(ctx context.Context) ([]mailer.Account, er
 		accounts = append(accounts, a)
 	}
 	gw := cfg.GoogleWorkspace
-	if gw.ClientID != "" || gw.Enabled {
+	if (only == "" || only == "google_workspace:default") && (gw.ClientID != "" || gw.Enabled) {
 		a := mailer.Account{ID: "google_workspace:default", Source: "google_workspace", Protocol: "gmail_api", Name: "Google Workspace", ReadOnly: gw.ReadOnly,
 			AgentAccess: gw.Enabled && gw.Gmail, ReauthorizeSupported: true}
 		switch {
@@ -126,7 +149,7 @@ func (s *Server) mailerSourceAccounts(ctx context.Context) ([]mailer.Account, er
 		case !gw.Gmail:
 			a.Disabled = true
 			a.Reason = "mail_read_required"
-		case !cfg.Agent.AllowNetworkRequests:
+		case !cfg.MailerOAuthAllowed():
 			a.Disabled = true
 			a.Reason = "network_disabled"
 		}
@@ -134,7 +157,7 @@ func (s *Server) mailerSourceAccounts(ctx context.Context) ([]mailer.Account, er
 		accounts = append(accounts, a)
 	}
 	am := cfg.AgentMail
-	if am.InboxID != "" {
+	if am.InboxID != "" && (only == "" || only == "agentmail:"+am.InboxID) {
 		a := mailer.AccountFromTransportConfig(mailer.TransportConfig{ID: am.InboxID, Source: "agentmail", Name: am.DisplayName, Address: am.InboxID, ReceiveProtocol: "agentmail", ReadOnly: am.ReadOnly, AgentAccess: am.Enabled})
 		if !am.AllowDelete {
 			caps := a.Capabilities[:0]
@@ -158,9 +181,12 @@ func (s *Server) mailerSourceAccounts(ctx context.Context) ([]mailer.Account, er
 }
 
 func (s *Server) mailerSource(ctx context.Context, id string) (mailer.Account, error) {
-	accounts, err := s.mailerSourceAccounts(ctx)
+	accounts, err := s.mailerSources(ctx, id)
 	if err != nil {
 		return mailer.Account{}, err
+	}
+	if len(accounts) > 1 {
+		return mailer.Account{}, mailer.ErrInvalid
 	}
 	for _, a := range accounts {
 		if a.ID == id {

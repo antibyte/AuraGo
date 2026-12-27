@@ -310,20 +310,10 @@
         try { return Intl.getCanonicalLocales(tag)[0]; } catch (_) { return 'en'; }
     }
 
-    // First weekday of the locale as getUTCDay() counts it.
-    function firstWeekday(tag) {
-        try {
-            const value = new Intl.Locale(tag);
-            const info = value.getWeekInfo ? value.getWeekInfo() : value.weekInfo;
-            if (info?.firstDay) return info.firstDay % 7;
-        } catch (_) {}
-        return 1;
-    }
-
     function openDatePicker(inst, layer, anchor, options) {
         const { ctx } = inst, send = options.mode === 'send';
         const timezone = inst.state?.timezone || options.timezone || '';
-        const time = zone(timezone), tag = locale(), first = firstWeekday(tag);
+        const time = zone(timezone), tag = locale(), first = window.MailerViews.weekStart(tag);
         const fmt = (parts, date, zoneName) => new Intl.DateTimeFormat(tag, Object.assign({ timeZone: zoneName }, parts)).format(date);
         const utc = day => new Date(Date.UTC(day.year, day.month - 1, day.day));
         const short = day => fmt({ weekday: 'short' }, utc(day), 'UTC').replace(/\.$/, '');

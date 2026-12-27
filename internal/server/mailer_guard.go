@@ -31,7 +31,7 @@ func mailerSourceIdentity(cfg *config.Config, account mailer.Account) any {
 						Account                    config.EmailAccount
 						Parent                     config.GogAccount
 						Enabled, ReadOnly, Network bool
-					}{entry, parent, cfg.Gog.Enabled, cfg.Gog.ReadOnly, cfg.Agent.AllowNetworkRequests}
+					}{entry, parent, cfg.Gog.Enabled, cfg.Gog.ReadOnly, cfg.MailerOAuthAllowed()}
 				}
 				return entry
 			}
@@ -42,14 +42,14 @@ func mailerSourceIdentity(cfg *config.Config, account mailer.Account) any {
 				return struct {
 					Account                    config.GogAccount
 					Enabled, ReadOnly, Network bool
-				}{entry, cfg.Gog.Enabled, cfg.Gog.ReadOnly, cfg.Agent.AllowNetworkRequests}
+				}{entry, cfg.Gog.Enabled, cfg.Gog.ReadOnly, cfg.MailerOAuthAllowed()}
 			}
 		}
 	case "google_workspace":
 		return struct {
 			Settings any
 			Network  bool
-		}{cfg.GoogleWorkspace, cfg.Agent.AllowNetworkRequests}
+		}{cfg.GoogleWorkspace, cfg.MailerOAuthAllowed()}
 	case "agentmail":
 		return cfg.AgentMail
 	}

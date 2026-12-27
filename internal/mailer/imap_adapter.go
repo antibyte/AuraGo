@@ -146,7 +146,7 @@ func (a *imapAdapter) Folders(ctx context.Context) ([]Folder, error) {
 		go func() { done <- c.List("", "*", ch) }()
 		for info := range ch {
 			name := info.Name
-			kind := imapFolderKind(name)
+			kind := specialUseKind(info)
 			out = append(out, Folder{ID: imapFolderID(a.cfg, name), AccountID: a.accountID(), ProviderID: name, Name: name, Kind: kind, ReadOnly: a.cfg.ReadOnly})
 		}
 		if err := <-done; err != nil {
@@ -316,13 +316,12 @@ func (a *imapAdapter) fetchUIDs(c *imapclient.Client, folder string, uids []uint
 		set.AddNum(uid)
 	}
 	peek := &imap.BodySectionName{Peek: true}
-	ch := make(chan *imap.Message, len(uids))
-	err := c.UidFetch(set, []imap.FetchItem{imap.FetchUid, imap.FetchEnvelope, imap.FetchFlags, imap.FetchInternalDate, peek.FetchItem()}, ch)
+	messages, err := fetchIMAP(c, set, []imap.FetchItem{imap.FetchUid, imap.FetchEnvelope, imap.FetchFlags, imap.FetchInternalDate, peek.FetchItem()})
 	if err != nil {
 		return nil, err
 	}
 	out := make([]Message, 0, len(uids))
-	for im := range ch {
+	for _, im := range messages {
 		raw, e := readIMAPBody(im.GetBody(peek), maxIMAPMessageBytes)
 		if e != nil {
 			return nil, e
@@ -345,13 +344,12 @@ func (a *imapAdapter) fetchMetadataUIDs(c *imapclient.Client, folder string, uid
 	}
 	headers := &imap.BodySectionName{Peek: true, BodyPartName: imap.BodyPartName{Specifier: imap.HeaderSpecifier, Fields: []string{"Reply-To", "Message-ID", "In-Reply-To", "References"}}}
 	snippet := &imap.BodySectionName{Peek: true, BodyPartName: imap.BodyPartName{Specifier: imap.TextSpecifier}, Partial: []int{0, 2048}}
-	ch := make(chan *imap.Message, len(uids))
-	err := c.UidFetch(set, []imap.FetchItem{imap.FetchUid, imap.FetchEnvelope, imap.FetchFlags, imap.FetchInternalDate, imap.FetchBodyStructure, headers.FetchItem(), snippet.FetchItem()}, ch)
+	messages, err := fetchIMAP(c, set, []imap.FetchItem{imap.FetchUid, imap.FetchEnvelope, imap.FetchFlags, imap.FetchInternalDate, imap.FetchBodyStructure, headers.FetchItem(), snippet.FetchItem()})
 	if err != nil {
 		return nil, err
 	}
 	out := make([]Message, 0, len(uids))
-	for im := range ch {
+	for _, im := range messages {
 		remoteID := imapRemoteID(validity, im.Uid)
 		m := Message{AccountID: a.accountID(), FolderID: imapFolderID(a.cfg, folder), RemoteID: remoteID, ThreadID: remoteID, Date: im.InternalDate, Unread: true}
 		for _, flag := range im.Flags {
@@ -635,11 +633,11 @@ func (a *imapAdapter) Raw(ctx context.Context, folder, id string) ([]byte, error
 		set := new(imap.SeqSet)
 		set.AddNum(uid)
 		peek := &imap.BodySectionName{Peek: true}
-		ch := make(chan *imap.Message, 1)
-		if e = c.UidFetch(set, []imap.FetchItem{peek.FetchItem()}, ch); e != nil {
+		messages, e := fetchIMAP(c, set, []imap.FetchItem{imap.FetchUid, peek.FetchItem()})
+		if e != nil {
 			return e
 		}
-		for im := range ch {
+		for _, im := range messages {
 			out, e = readIMAPBody(im.GetBody(peek), maxIMAPMessageBytes)
 			if e != nil {
 				return e
@@ -669,6 +667,9 @@ func (a *imapAdapter) Attachment(ctx context.Context, folder, id, part string) (
 	return nil, fmt.Errorf("attachment not found")
 }
 func (a *imapAdapter) Mutate(ctx context.Context, folder, id string, mu Mutation) error {
+	if !strings.Contains(id, ":") {
+		return ErrConflict
+	}
 	return a.withClient(ctx, func(c *imapclient.Client) error {
 		f := a.providerFolder(folder)
 		status, e := c.Select(f, false)
@@ -712,12 +713,12 @@ func (a *imapAdapter) Mutate(ctx context.Context, folder, id string, mu Mutation
 			if dest == "" {
 				return fmt.Errorf("destination folder is required")
 			}
-			return c.UidMove(set, dest)
-		case MutationDelete:
-			if e := c.UidStore(set, imap.FormatFlagsOp(imap.AddFlags, true), []interface{}{imap.DeletedFlag}, nil); e != nil {
-				return e
+			if dest == f {
+				return ErrInvalid
 			}
-			return nil
+			return moveIMAP(c, set, uid, dest, mu.imapMove)
+		case MutationDelete:
+			return deleteIMAP(c, set)
 		case MutationLabelAdd, MutationLabelRemove:
 			if !validMailLabel(mu.Label) || strings.HasPrefix(mu.Label, "\\") || strings.Contains(mu.Label, ":") {
 				return fmt.Errorf("invalid IMAP keyword")
@@ -733,7 +734,16 @@ func (a *imapAdapter) Mutate(ctx context.Context, folder, id string, mu Mutation
 	})
 }
 func (a *imapAdapter) AppendSent(ctx context.Context, out Outgoing, result SendResult) error {
-	return a.AppendSentTo(ctx, out, result, Folder{ProviderID: "Sent"})
+	folders, err := a.Folders(ctx)
+	if err != nil {
+		return err
+	}
+	for _, f := range folders {
+		if f.Kind == "sent" {
+			return a.AppendSentTo(ctx, out, result, f)
+		}
+	}
+	return fmt.Errorf("%w: no Sent folder", ErrCapability)
 }
 
 func (a *imapAdapter) AppendSentTo(ctx context.Context, out Outgoing, result SendResult, folder Folder) error {
@@ -755,7 +765,7 @@ func (a *imapAdapter) AppendSentTo(ctx context.Context, out Outgoing, result Sen
 		return fmt.Errorf("invalid sent folder")
 	}
 	return a.withClient(ctx, func(c *imapclient.Client) error {
-		return c.Append(name, []string{}, time.Now(), strings.NewReader(string(raw)))
+		return c.Append(name, []string{imap.SeenFlag}, time.Now(), bytes.NewReader(raw))
 	})
 }
 func (a *imapAdapter) accountID() string { return a.cfg.Source + ":" + a.cfg.ID }
@@ -794,12 +804,35 @@ func imapFolderKind(name string) string {
 	}
 }
 
-func (a *imapAdapter) CreateFolder(ctx context.Context, name string) (Folder, error) {
+var _ FolderManager = (*imapAdapter)(nil)
+
+func (a *imapAdapter) CreateFolder(ctx context.Context, name, parentID string) (Folder, error) {
 	name = strings.TrimSpace(name)
 	if name == "" || strings.ContainsAny(name, "\r\n\x00") {
 		return Folder{}, fmt.Errorf("invalid folder name")
 	}
-	err := a.withClient(ctx, func(c *imapclient.Client) error { return c.Create(name) })
+	err := a.withClient(ctx, func(c *imapclient.Client) error {
+		if parentID != "" {
+			parent := a.providerFolder(parentID)
+			ch := make(chan *imap.MailboxInfo)
+			done := make(chan error, 1)
+			go func() { done <- c.List("", "*", ch) }()
+			delim := ""
+			for info := range ch {
+				if info.Name == parent {
+					delim = info.Delimiter
+				}
+			}
+			if err := <-done; err != nil {
+				return err
+			}
+			if delim == "" || strings.Contains(name, delim) {
+				return ErrInvalid
+			}
+			name = parent + delim + name
+		}
+		return c.Create(name)
+	})
 	if err != nil {
 		return Folder{}, err
 	}

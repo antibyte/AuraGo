@@ -680,8 +680,14 @@ type DograhConfig struct {
 	AuraGoMCPToken          string   `yaml:"-" json:"aurago_mcp_token,omitempty" vault:"dograh_aurago_mcp_token"`       // vault-only metadata copy
 }
 
+// MailerOAuthAllowed preserves existing network grants and permits a narrower Desktop-only opt-in.
+func (c *Config) MailerOAuthAllowed() bool {
+	return c != nil && (c.Agent.AllowNetworkRequests || c.VirtualDesktop.Enabled && c.VirtualDesktop.AllowMailerOAuth)
+}
+
 // VirtualDesktopConfig holds settings for AuraGo's browser-native virtual desktop.
 type VirtualDesktopConfig struct {
+	AllowMailerOAuth         bool             `yaml:"allow_mailer_oauth" json:"allow_mailer_oauth"`
 	Enabled                  bool             `yaml:"enabled" json:"enabled"`                                         // enable the virtual desktop web UI and APIs
 	ReadOnly                 bool             `yaml:"readonly" json:"readonly"`                                       // block writes while keeping the desktop browsable
 	AllowAgentControl        bool             `yaml:"allow_agent_control" json:"allow_agent_control"`                 // expose the virtual_desktop tool to the agent
@@ -2721,9 +2727,6 @@ type Config struct {
 
 	// YepAPI integration for SEO, SERP, scraping, YouTube, TikTok, Instagram, Amazon and LLM access
 	YepAPI YepAPIConfig `yaml:"yepapi"`
-
-	// gwProvider is a synthetic ProviderEntry used by FindProvider for Google Workspace OAuth.
-	gwProvider ProviderEntry `yaml:"-" json:"-"`
 }
 
 // TrueNASConfig holds configuration for TrueNAS integration.

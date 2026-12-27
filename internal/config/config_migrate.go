@@ -24,7 +24,7 @@ func (c *Config) FindProvider(id string) *ProviderEntry {
 	if id == "google_workspace" && c.GoogleWorkspace.ClientID != "" {
 		secret := c.GoogleWorkspace.ClientSecret
 		scopes := c.googleWorkspaceOAuthScopes()
-		c.gwProvider = ProviderEntry{
+		return &ProviderEntry{
 			ID:                "google_workspace",
 			Name:              "Google Workspace",
 			AuthType:          "oauth2",
@@ -34,7 +34,6 @@ func (c *Config) FindProvider(id string) *ProviderEntry {
 			OAuthClientSecret: secret,
 			OAuthScopes:       scopes,
 		}
-		return &c.gwProvider
 	}
 	return nil
 }

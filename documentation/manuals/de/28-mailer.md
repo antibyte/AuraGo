@@ -45,10 +45,12 @@ Jede Kontoart hat eigene Voraussetzungen:
 - **Klassische IMAP- oder POP3-Konten** brauchen Serverangaben und ein Passwort. Nutze TLS oder STARTTLS; siehe
   [E-Mail (IMAP/SMTP) Konfiguration](./08-integrations.md#e-mail-imapsmtp-konfiguration).
 - **Google-Konten** brauchen die gog-Integration (**Konfiguration → Produktivität → Google Workspace über gog**) oder
-  **Konfiguration → Produktivität → Google Workspace** mit Mail-Berechtigungen. Gmail-API-Konten brauchen außerdem
-  **Konfiguration → ⚠️ Gefahrenzone** → „Netzwerk-Anfragen (api_request)“ (`agent.allow_network_requests`). Dieser Schalter
-  erlaubt dem Agenten auch beliebige HTTP-Anfragen. Siehe [Google Workspace über gog](./08-integrations.md#google-workspace-über-gog).
+  **Konfiguration → Produktivität → Google Workspace** mit Mail-Berechtigungen.
+  Siehe [Google Workspace über gog](./08-integrations.md#google-workspace-über-gog).
 - **Microsoft-Konten** brauchen deine eigene Microsoft-App-Registrierung (Client-ID und Client-Secret).
+- **Google und Microsoft** können mit **OAuth nur für Mailer** in den Desktop-Einstellungen auf das Postfach zugreifen.
+  Die Option ist anfangs ausgeschaltet. Du kannst damit `agent.allow_network_requests` ausgeschaltet lassen.
+  Eine bereits erteilte Netzwerkfreigabe funktioniert weiterhin.
 - **AgentMail** braucht **Konfiguration → Kommunikation → AgentMail** mit eingeschaltetem **Aktiviert** und einer primären Postfach-ID.
   Mailer verbindet dieses Postfach, legt aber keines an. Siehe [AgentMail Integration](./08-integrations.md#agentmail-integration).
 
@@ -64,6 +66,10 @@ Ohne Konto begrüßt dich der Mailer mit „Verbinde dein erstes Konto“ und de
 4. Klicke beim neuen Konto auf **Empfang testen** und **Versand testen**. Die Tests melden sich nur an, sie verschicken nichts.
 
 Danach erscheint deine Post, und der Mailer hält sie im Hintergrund aktuell.
+
+Für einen anderen SMTP-Server oder Benutzernamen trägst du ein eigenes SMTP-Passwort ein.
+Zum Verschieben über IMAP braucht der Server MOVE, zum endgültigen Löschen UIDPLUS.
+Fehlt nach dem Verschieben die neue Nachrichtenkennung, warte auf die nächste Synchronisierung.
 
 ## Konten verbinden
 
@@ -187,7 +193,7 @@ sie. In langen Unterhaltungen fasst er die mittleren zusammen, zum Beispiel als 
 Nachrichten heißen dort „Du“.
 
 - **Bilder:** Bilder aus dem Internet bleiben ausgeblendet, denn darüber kann ein Absender sehen, dass du seine E-Mail
-  geöffnet hast. **Bilder laden** zeigt sie für diese Unterhaltung. Adressen aus deinem Heimnetz lädt der Mailer nie.
+  geöffnet hast. **Bilder laden** zeigt sie nur für diese Nachricht. Das gilt auch beim Drucken. Adressen aus deinem Heimnetz lädt der Mailer nie.
 - **Aussehen:** Einfache E-Mails übernehmen die Farben deines Desktops. Gestaltete Newsletter bleiben auf weißem Papier.
 - **Einmalcodes:** Enthält eine E-Mail einen Anmeldecode, steht er als Knopf über dem Text. Ein Klick kopiert ihn.
 - **Anhänge:** Bilder öffnen sich in einer großen Ansicht, in der du mit den Pfeiltasten blätterst. Alle anderen Dateien lädst
@@ -316,7 +322,7 @@ Das Zahnrad unten in der Seitenleiste öffnet die Einstellungen.
 - **Vorlagen** und **Signaturen:** Links die Liste, rechts das Bearbeiten mit Vorschau. Welche Signatur gilt, legst du je Konto fest.
 - **Regeln:** Eine Regel liest sich wie ein Satz, zum Beispiel: Wenn der Absender „Nordbahn“ enthält, dann nach Reisen
   verschieben. Die Vorschau zeigt, welche E-Mails sie träfe, und auf Wunsch wendest du sie gleich auf diese an. Die Bedingung
-  „hat Anhänge“ zählt auch Bilder mit, die im Text eingebettet sind.
+  „hat Anhänge“ ignoriert Bilder, die im Text eingebettet sind.
 - **Darstellung:** Dichte, was nach dem Archivieren oder Löschen passiert und wann eine E-Mail als gelesen gilt. Diese drei
   Einstellungen gelten nur in diesem Browser. Farben und Schrift kommen vom Desktop-Theme.
 
@@ -386,7 +392,11 @@ der Absender deine Netzwerkadresse und den Zeitpunkt deines Öffnens.
 
 - `data/mailer/mailer.db`: Metadaten, Vorschauen, POP3-Kopien, Entwürfe, Regeln, Vorlagen, Signaturen, Postausgangsaufträge
   und Synchronisationsstände.
-- `data/mailer/blobs/`: Anhänge.
+- `data/mailer/blobs/` enthält private Anhänge. Nach einer bestätigten Kopie in „Gesendet“ bei IMAP oder einem bestätigten
+  Gmail-API-Versand gibt Mailer den Platz für diese Anhänge wieder frei. Bei unklarer Zustellung oder fehlgeschlagener
+  Kopie bleiben die Dateien erhalten.
+- Neue `.ago`-Sicherungen prüfen die zugehörigen Anhänge. Prüfe bei älteren Archiven vor der Wiederherstellung,
+  ob die Dateien vorhanden sind.
 - Vor einem Schema-Upgrade legt Mailer eine Sicherung neben der Datenbank an (`mailer.db.pre-v<n>-<Zeitstempel>.bak`, nur für
   den Eigentümer lesbar).
 - Passwörter, Client-Secrets und OAuth-Tokens bleiben im Tresor: `email_<id>_password`, `email_<id>_smtp_password`,
@@ -414,7 +424,7 @@ dem Zertifikat.
 | „Verbindungstest teilweise erfolgreich“ | Empfang oder Versand funktioniert, aber nicht beides. Teste jede Richtung einzeln. |
 | „Das Konto wurde angelegt, aber die Verbindung konnte nicht abgeschlossen werden.“ | Das Konto ist gespeichert. Korrigiere die Einstellungen und verbinde es unter **Vorhandene Konten** erneut. |
 | „Die Anmeldung ist erforderlich oder abgelaufen. Autorisiere dieses Konto erneut.“ | Klicke unter **Einstellungen → Konten** auf **Neu autorisieren**. |
-| „Der Netzwerkzugriff ist in den AuraGo-Einstellungen deaktiviert.“ | Ein Admin schaltet **Netzwerk-Anfragen (api_request)** in der Gefahrenzone ein. Gmail-Konten brauchen das. |
+| „Der Netzwerkzugriff ist in den AuraGo-Einstellungen deaktiviert.“ | Ein Admin aktiviert **OAuth nur für Mailer** in den Desktop-Einstellungen. |
 | „Erlaube Pop-ups, um das Freigabefenster zu öffnen.“ | Erlaube Pop-ups für AuraGo und klicke danach auf **Im Freigabefenster fortfahren**. |
 | „Nicht gesendet“ | Der **Postausgang** nennt den Grund. Klicke dort auf **Noch einmal senden** oder **Bearbeiten**. |
 | „Upload fehlgeschlagen. Versuche es erneut oder entferne die Datei, bevor Du sendest.“ | Lade die Datei erneut hoch oder entferne den Anhang. Eine Datei darf höchstens 25 MiB groß sein. |

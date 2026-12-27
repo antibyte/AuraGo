@@ -13,49 +13,79 @@ func (s *Service) GetMessage(ctx context.Context, id string) (Message, error) {
 	if err != nil {
 		return Message{}, err
 	}
-	adapter, account, err := s.resolve(ctx, m.AccountID)
-	if err != nil {
+	messages := []Message{m}
+	if err := s.readMessages(ctx, messages, false); err != nil {
 		return Message{}, err
 	}
-	if account.Disabled {
-		return Message{}, ErrDisabled
+	return messages[0], nil
+}
+
+func (s *Service) readMessages(ctx context.Context, messages []Message, partial bool) error {
+	if len(messages) == 0 {
+		return ErrNotFound
 	}
-	if !hasCapability(account.Capabilities, "read") {
-		return Message{}, ErrCapability
-	}
-	if m.Text != "" || m.HTML != "" || len(m.Raw) > 0 {
-		return m, nil
-	}
-	if !s.runtimePolicy().Enabled {
-		return m, nil
-	}
-	settings, err := s.store.GetSettings(ctx)
-	if err != nil {
-		return Message{}, err
-	}
-	if !settings.Enabled {
-		return m, nil
-	}
-	hydrated, err := adapter.Read(ctx, m.FolderID, m.RemoteID)
-	if err != nil {
-		return Message{}, err
-	}
-	mergeHydratedMessage(&hydrated, m)
-	if err := ctx.Err(); err != nil {
-		return Message{}, err
-	}
-	// Persist only the fetched content onto the current row so a mutation
-	// that ran during the network read is not reverted.
-	merged, err := s.store.MergeMessageContent(ctx, hydrated, s.opts.MaxMessageCacheBytes)
-	if err != nil {
-		if errors.Is(err, ErrStorageFull) {
-			// The cache budget is exhausted: serve the hydrated copy without
-			// persisting its body so the cache stays bounded.
-			return merged, nil
+	id := messages[0].AccountID
+	for _, m := range messages {
+		if m.AccountID != id {
+			return ErrCapability
 		}
-		return Message{}, err
 	}
-	return merged, nil
+	if err := s.readable(ctx, id); err != nil {
+		return err
+	}
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	ctx, release := s.trackAccountOperation(ctx, cancel, id)
+	defer release()
+	var adapter Adapter
+	for i, m := range messages {
+		if m.ReadError != "" || m.Text != "" || m.HTML != "" || len(m.Raw) > 0 {
+			continue
+		}
+		if adapter == nil {
+			settings, err := s.store.GetSettings(ctx)
+			if err != nil {
+				return err
+			}
+			if !settings.Enabled {
+				break
+			}
+			current, a, err := s.resolve(ctx, id)
+			if err != nil {
+				return err
+			}
+			if a.Disabled {
+				return ErrDisabled
+			}
+			if !hasCapability(a.Capabilities, "read") {
+				return ErrCapability
+			}
+			adapter = current
+		}
+		hydrated, err := adapter.Read(ctx, m.FolderID, m.RemoteID)
+		if err != nil {
+			if !partial || errors.Is(err, ErrDisabled) || errors.Is(err, ErrCapability) || errors.Is(err, ErrReadOnly) || errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+				return err
+			}
+			messages[i].ReadError = "message_unavailable"
+			continue
+		}
+		mergeHydratedMessage(&hydrated, m)
+		gate := s.accountGate(id)
+		gate.RLock()
+		err = s.readable(ctx, id)
+		if err == nil {
+			messages[i], err = s.store.MergeMessageContent(ctx, hydrated, s.opts.MaxMessageCacheBytes)
+		}
+		gate.RUnlock()
+		if err != nil && !errors.Is(err, ErrStorageFull) {
+			return err
+		}
+	}
+	if adapter != nil {
+		return s.readable(ctx, id)
+	}
+	return ctx.Err()
 }
 
 func mergeHydratedMessage(hydrated *Message, indexed Message) {
@@ -117,18 +147,43 @@ func (s *Service) GetThread(ctx context.Context, id string) (Thread, error) {
 	if err != nil {
 		return Thread{}, err
 	}
-	thread := buildThread(messages)
-	for i := range thread.Messages {
-		message, err := s.GetMessage(ctx, thread.Messages[i].ID)
-		if err != nil {
-			kept := thread.Messages[i]
-			kept.ReadError = "message_unavailable"
-			thread.Messages[i] = kept
-			continue
-		}
-		thread.Messages[i] = message
+	if err := s.readMessages(ctx, messages, true); err != nil {
+		return Thread{}, err
 	}
-	return buildThread(thread.Messages), nil
+	return buildThread(messages), nil
+}
+
+// ThreadActions selects only the local state needed to target a conversation.
+func (s *Service) ThreadActions(ctx context.Context, id string, kind MutationKind) ([]Message, error) {
+	if !validMutation(kind) && kind != "snooze" && kind != "unsnooze" {
+		return nil, ErrInvalid
+	}
+	rows, err := s.store.db.QueryContext(ctx, "SELECT id,account_id,folder_id,unread,starred FROM mailer_messages WHERE thread_id=? ORDER BY date,id", id)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var messages []Message
+	for rows.Next() {
+		var m Message
+		if err := rows.Scan(&m.ID, &m.AccountID, &m.FolderID, &m.Unread, &m.Starred); err != nil {
+			return nil, err
+		}
+		if len(messages) > 0 && m.AccountID != messages[0].AccountID {
+			return nil, ErrCapability
+		}
+		messages = append(messages, m)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	if len(messages) == 0 {
+		return nil, ErrNotFound
+	}
+	if err := s.readable(ctx, messages[0].AccountID); err != nil {
+		return nil, err
+	}
+	return messages, nil
 }
 
 func (s *Service) RawMessage(ctx context.Context, id string) ([]byte, error) {
@@ -142,9 +197,6 @@ func (s *Service) RawMessage(ctx context.Context, id string) ([]byte, error) {
 	}
 	if account.Disabled {
 		return nil, ErrDisabled
-	}
-	if !hasCapability(account.Capabilities, "read") {
-		return nil, ErrCapability
 	}
 	if !hasCapability(account.Capabilities, "read") {
 		return nil, ErrCapability

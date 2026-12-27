@@ -216,7 +216,7 @@ func dialIMAP(ctx context.Context, cfg TransportConfig) (*imapclient.Client, net
 			c.Logout()
 			return fail(c, e)
 		}
-		security.RegisterSensitive(token)
+		defer security.RegisterScopedSensitiveExact(token)()
 		ok, e := c.SupportAuth("XOAUTH2")
 		if e != nil || !ok {
 			c.Logout()
@@ -294,17 +294,22 @@ func sendSMTP(ctx context.Context, cfg TransportConfig, out Outgoing) (SendResul
 	if username == "" {
 		username = cfg.Username
 	}
-	password := cfg.SMTPPassword
+	password := smtpPassword(cfg)
 	if strings.EqualFold(cfg.SMTPAuthMethod, "xoauth2") && cfg.Token != nil {
 		var e error
-		password, e = cfg.Token(ctx, "smtp", true)
+		password, e = cfg.Token(ctx, "send", true)
 		if e != nil {
 			return SendResult{}, e
 		}
 	} else if strings.EqualFold(cfg.SMTPAuthMethod, "xoauth2") {
 		return SendResult{}, fmt.Errorf("SMTP OAuth token source unavailable")
 	}
-	registerLogin(username, password)
+	if strings.EqualFold(cfg.SMTPAuthMethod, "xoauth2") {
+		security.RegisterIdentity(username)
+		defer security.RegisterScopedSensitiveExact(password)()
+	} else {
+		registerLogin(username, password)
+	}
 	addr := net.JoinHostPort(host, fmt.Sprint(port))
 	conn, err := dialTransport(ctx, cfg, "tcp", addr, 10*time.Second)
 	if err != nil {
@@ -344,12 +349,7 @@ func sendSMTP(ctx context.Context, cfg TransportConfig, out Outgoing) (SendResul
 		}
 	}
 	if strings.TrimSpace(username) != "" {
-		var auth smtp.Auth
-		if strings.EqualFold(cfg.SMTPAuthMethod, "xoauth2") {
-			auth = xoauth2SMTPAuth{username: username, token: password}
-		} else {
-			auth = smtp.PlainAuth("", username, password, host)
-		}
+		auth := smtpAuthentication(cfg.SMTPAuthMethod, username, password, host)
 		if err = c.Auth(auth); err != nil {
 			return SendResult{Rejected: true}, fmt.Errorf("SMTP authentication rejected: %w", err)
 		}
@@ -426,7 +426,7 @@ func TestSMTPAuth(ctx context.Context, cfg TransportConfig) error {
 	if username == "" {
 		username = cfg.Username
 	}
-	password := cfg.SMTPPassword
+	password := smtpPassword(cfg)
 	if strings.EqualFold(cfg.SMTPAuthMethod, "xoauth2") {
 		if cfg.Token == nil {
 			return fmt.Errorf("OAuth token source unavailable")
@@ -437,7 +437,12 @@ func TestSMTPAuth(ctx context.Context, cfg TransportConfig) error {
 			return e
 		}
 	}
-	registerLogin(username, password)
+	if strings.EqualFold(cfg.SMTPAuthMethod, "xoauth2") {
+		security.RegisterIdentity(username)
+		defer security.RegisterScopedSensitiveExact(password)()
+	} else {
+		registerLogin(username, password)
+	}
 	conn, err := dialTransport(ctx, cfg, "tcp", net.JoinHostPort(host, fmt.Sprint(port)), 10*time.Second)
 	if err != nil {
 		return fmt.Errorf("connect SMTP: %w", err)
@@ -477,17 +482,59 @@ func TestSMTPAuth(ctx context.Context, cfg TransportConfig) error {
 		}
 	}
 	if username != "" {
-		var auth smtp.Auth
-		if strings.EqualFold(cfg.SMTPAuthMethod, "xoauth2") {
-			auth = xoauth2SMTPAuth{username: username, token: password}
-		} else {
-			auth = smtp.PlainAuth("", username, password, host)
-		}
+		auth := smtpAuthentication(cfg.SMTPAuthMethod, username, password, host)
 		if err = c.Auth(auth); err != nil {
 			return fmt.Errorf("SMTP authentication rejected: %w", err)
 		}
 	}
 	return nil
+}
+
+func smtpPassword(cfg TransportConfig) string {
+	receive := cfg.IMAPHost
+	if strings.EqualFold(cfg.ReceiveProtocol, "pop3") {
+		receive = cfg.POP3Host
+	}
+	if cfg.SMTPPassword == "" && receive != "" && strings.EqualFold(receive, cfg.SMTPHost) && (cfg.SMTPUsername == "" || cfg.SMTPUsername == cfg.Username) {
+		return cfg.Password
+	}
+	return cfg.SMTPPassword
+}
+func smtpAuthentication(method, user, password, host string) smtp.Auth {
+	switch strings.ToLower(method) {
+	case "xoauth2":
+		return xoauth2SMTPAuth{username: user, token: password}
+	case "login":
+		return &loginSMTPAuth{user: user, password: password, host: host}
+	default:
+		return smtp.PlainAuth("", user, password, host)
+	}
+}
+
+type loginSMTPAuth struct {
+	user, password, host string
+	step                 int
+}
+
+func (a *loginSMTPAuth) Start(s *smtp.ServerInfo) (string, []byte, error) {
+	if !s.TLS || !strings.EqualFold(s.Name, a.host) {
+		return "", nil, ErrMailAuthentication
+	}
+	a.step = 0
+	return "LOGIN", nil, nil
+}
+func (a *loginSMTPAuth) Next(_ []byte, more bool) ([]byte, error) {
+	if !more {
+		return nil, nil
+	}
+	a.step++
+	switch a.step {
+	case 1:
+		return []byte(a.user), nil
+	case 2:
+		return []byte(a.password), nil
+	}
+	return nil, ErrMailAuthentication
 }
 
 func smtpTransportMode(configured string, port int) (string, error) {

@@ -17,6 +17,7 @@ func (s *Server) initMailer(ctx context.Context) {
 		DataDir:        cfg.Directories.DataDir,
 		ResolveAdapter: s.resolveMailerAdapter,
 		ListSources:    s.mailerSourceAccounts,
+		LookupSource:   s.mailerSource,
 		SetAgentAccess: s.updateMailerAgentAccess,
 		Policy: func() mailer.RuntimePolicy {
 			current := s.ConfigSnapshot()

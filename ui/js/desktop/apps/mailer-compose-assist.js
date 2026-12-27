@@ -203,7 +203,7 @@
         const language = action === 'translate' ? panel.querySelector('[data-assist-language]').value.trim() || defaultLanguage() : '';
         if (action !== 'draft' && !(source.text + context).trim() || action === 'draft' && !(source.text.trim() || typed)) { status(inst, t(inst.ctx, 'assist2_need_text')); return; }
         const bytes = value => new TextEncoder().encode(String(value || '')).length;
-        if (bytes(source.text) > MAX_BYTES || bytes(context) > MAX_BYTES) { status(inst, t(inst.ctx, 'assist_too_large')); return; }
+        if (bytes(source.text) > MAX_BYTES || bytes(context) > MAX_BYTES || (inst.ctx.state?.assist_guardian && bytes(source.text) + bytes(context) + 1 > inst.ctx.state.assist_scan_bytes)) { status(inst, t(inst.ctx, 'assist_too_large')); return; }
         syncReview(inst);
         discardPreview(inst);
         const controller = new AbortController();

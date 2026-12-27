@@ -86,11 +86,8 @@ func (s *Store) putMessages(ctx context.Context, messages []Message, maxRawBytes
 		err := tx.QueryRowContext(ctx, "SELECT body,raw FROM mailer_messages WHERE account_id=? AND folder_id=? AND remote_id=?", m.AccountID, m.FolderID, m.RemoteID).Scan(&oldRaw, &oldRFC822)
 		// POP3 has one remote mailbox and the local folder is a client-side
 		// organization. Re-indexing an archived message must not move it back.
-		if errors.Is(err, sql.ErrNoRows) {
-			var source string
-			if e := tx.QueryRowContext(ctx, "SELECT protocol FROM mailer_accounts WHERE id=?", m.AccountID).Scan(&source); e == nil && strings.EqualFold(source, "pop3") {
-				err = tx.QueryRowContext(ctx, "SELECT id,folder_id,body,raw FROM mailer_messages WHERE account_id=? AND remote_id=? LIMIT 1", m.AccountID, m.RemoteID).Scan(&m.ID, &m.FolderID, &oldRaw, &oldRFC822)
-			}
+		if errors.Is(err, sql.ErrNoRows) && strings.EqualFold(protocol, "pop3") {
+			err = tx.QueryRowContext(ctx, "SELECT id,folder_id,body,raw FROM mailer_messages WHERE account_id=? AND remote_id=? LIMIT 1", m.AccountID, m.RemoteID).Scan(&m.ID, &m.FolderID, &oldRaw, &oldRFC822)
 		}
 		isNew := errors.Is(err, sql.ErrNoRows)
 		if err == nil {
@@ -98,6 +95,7 @@ func (s *Store) putMessages(ctx context.Context, messages []Message, maxRawBytes
 			if err := unmarshal(oldRaw, &old); err != nil {
 				return nil, err
 			}
+			m.ID = old.ID
 			if m.Text == "" {
 				m.Text = old.Text
 			}
@@ -150,6 +148,16 @@ VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(account_id,folder_id,remote_
 		usedCacheBytes += delta
 		if err := replaceMessageReferences(ctx, tx, m); err != nil {
 			return nil, err
+		}
+		if isNew && strings.EqualFold(protocol, "imap") {
+			// Possible copies of an unconfirmed MOVE must not run arrival rules.
+			var moved bool
+			if err := tx.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM mailer_messages WHERE account_id=? AND folder_id=? AND remote_id GLOB 'pending:*' AND message_id=? AND subject=? AND sender=?)", m.AccountID, m.FolderID, normalizeMessageID(m.MessageID), m.Subject, m.From).Scan(&moved); err != nil {
+				return nil, err
+			}
+			if moved {
+				isNew = false
+			}
 		}
 		if isNew {
 			created = append(created, m)
@@ -370,9 +378,13 @@ func replaceMessageReferences(ctx context.Context, tx *sql.Tx, message Message) 
 }
 
 func (s *Store) GetMessage(ctx context.Context, id string) (Message, error) {
+	return scanStoredMessage(s.db.QueryRowContext(ctx, "SELECT body,raw,thread_id FROM mailer_messages WHERE id=?", id))
+}
+
+func scanStoredMessage(row *sql.Row) (Message, error) {
 	var body, raw []byte
 	var threadID string
-	err := s.db.QueryRowContext(ctx, "SELECT body,raw,thread_id FROM mailer_messages WHERE id=?", id).Scan(&body, &raw, &threadID)
+	err := row.Scan(&body, &raw, &threadID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Message{}, ErrNotFound
 	}
@@ -620,17 +632,6 @@ func (s *Store) QueryThreadPage(ctx context.Context, q MessageQuery) (ThreadPage
 	// A covering index answers both statements without reading message rows,
 	// except for mail whose attachment and recipient facts are still missing.
 	from := " FROM mailer_messages m INDEXED BY " + threadIndex(q) + " WHERE " + where
-	// The total runs beside the page query; each takes its own connection.
-	type counted struct {
-		total int
-		err   error
-	}
-	counting := make(chan counted, 1)
-	go func() {
-		var c counted
-		c.err = s.db.QueryRowContext(ctx, "SELECT count(*) FROM (SELECT m.account_id,m.thread_id"+from+" GROUP BY m.account_id,m.thread_id)", args...).Scan(&c.total)
-		counting <- c
-	}()
 	page := ThreadPage{Threads: make([]Thread, 0), Limit: q.Limit, Offset: q.Offset}
 	query := "SELECT m.account_id,m.thread_id,COUNT(*),SUM(m.unread),MAX(m.date)" + from + " GROUP BY m.account_id,m.thread_id"
 	queryArgs := append([]any(nil), args...)
@@ -646,6 +647,17 @@ func (s *Store) QueryThreadPage(ctx context.Context, q MessageQuery) (ThreadPage
 	}
 	query += " ORDER BY MAX(m.date) " + direction + ",m.account_id,m.thread_id LIMIT ? OFFSET ?"
 	queryArgs = append(queryArgs, q.Limit+1, q.Offset)
+	// The total runs beside the page query; each takes its own connection.
+	type counted struct {
+		total int
+		err   error
+	}
+	counting := make(chan counted, 1)
+	go func() {
+		var c counted
+		c.err = s.db.QueryRowContext(ctx, "SELECT count(*) FROM (SELECT m.account_id,m.thread_id"+from+" GROUP BY m.account_id,m.thread_id)", args...).Scan(&c.total)
+		counting <- c
+	}()
 	rows, err := s.db.QueryContext(ctx, query, queryArgs...)
 	if err != nil {
 		return ThreadPage{}, fmt.Errorf("list mail threads: %w", err)
@@ -696,7 +708,6 @@ func (s *Store) QueryThreadPage(ctx context.Context, q MessageQuery) (ThreadPage
 			latest := messages[len(messages)-1]
 			t.Subject = latest.Subject
 			t.Preview = messagePreview(latest)
-			t.Starred = latest.Starred
 		}
 		for _, m := range messages {
 			for _, p := range append(append(append([]string{}, m.To...), m.CC...), m.From) {
@@ -727,7 +738,7 @@ func (s *Store) countConversations(ctx context.Context, threads []Thread) error 
 	marks, args := threadKeys(threads)
 	// CROSS JOIN keeps the page as the outer loop, one index range per thread.
 	rows, err := s.db.QueryContext(ctx, `WITH wanted(account_id,thread_id) AS (VALUES `+marks+`)
-SELECT m.account_id,m.thread_id,COUNT(*) FROM wanted w
+SELECT m.account_id,m.thread_id,COUNT(*),MAX(m.starred),MAX(m.snoozed_until) FROM wanted w
 CROSS JOIN mailer_messages m INDEXED BY mailer_messages_thread ON m.account_id=w.account_id AND m.thread_id=w.thread_id
 GROUP BY m.account_id,m.thread_id`, args...)
 	if err != nil {
@@ -737,11 +748,15 @@ GROUP BY m.account_id,m.thread_id`, args...)
 	for rows.Next() {
 		var c conversation
 		var count int
-		if err := rows.Scan(&c.account, &c.thread, &count); err != nil {
+		var snoozed int64
+		var starred bool
+		if err := rows.Scan(&c.account, &c.thread, &count, &starred, &snoozed); err != nil {
 			return fmt.Errorf("read mail conversation length: %w", err)
 		}
 		if i, ok := rowsOf[c]; ok {
 			threads[i].ConversationCount = count
+			threads[i].Starred = starred
+			threads[i].SnoozedUntil = fromNS(snoozed)
 		}
 	}
 	if err := rows.Err(); err != nil {
@@ -1114,7 +1129,7 @@ func (s *Store) UpdateMessageState(ctx context.Context, id string, mutate func(*
 	if err != nil {
 		return err
 	}
-	if _, err := tx.ExecContext(ctx, "UPDATE mailer_messages SET folder_id=?,unread=?,starred=?,labels=?,snoozed_until=?,body=? WHERE id=?", m.FolderID, m.Unread, m.Starred, labels, timeNS(m.SnoozedUntil), body, id); err != nil {
+	if _, err := tx.ExecContext(ctx, "UPDATE mailer_messages SET folder_id=?,remote_id=?,unread=?,starred=?,labels=?,snoozed_until=?,body=? WHERE id=?", m.FolderID, m.RemoteID, m.Unread, m.Starred, labels, timeNS(m.SnoozedUntil), body, id); err != nil {
 		return fmt.Errorf("update indexed message state: %w", err)
 	}
 	return tx.Commit()

@@ -298,6 +298,7 @@
         const openPopup = () => window.open('about:blank', 'mailer-oauth-' + Date.now(), 'popup,width=640,height=760');
 
         function listenFor(popup) {
+            inst.stopMailerOAuth?.();
             if (!popup) return () => {};
             const handler = event => {
                 if (event.origin !== window.location.origin || event.source !== popup || event.data?.type !== 'aurago-mailer-oauth') return;
@@ -308,7 +309,12 @@
                     reloadState(inst).catch(error => showError(inst, error));
                 } else setStatus(inst, t('oauth_failed'), true);
             };
-            const stop = () => window.removeEventListener('message', handler);
+            const stop = inst.stopMailerOAuth = () => {
+                window.removeEventListener('message', handler);
+                clearInterval(timer);
+                if (inst.stopMailerOAuth === stop) inst.stopMailerOAuth = null;
+            };
+            const timer = setInterval(() => { if (popup.closed || inst.disposed) stop(); }, 1000);
             window.addEventListener('message', handler);
             return stop;
         }
@@ -322,6 +328,7 @@
             const popup = openPopup(), stop = listenFor(popup);
             try {
                 const auth = await inst.api.startOAuth({ account_id: accountId });
+                if (inst.disposed || (popup && inst.stopMailerOAuth !== stop)) { stop(); popup?.close(); return; }
                 const authURL = String(auth?.auth_url || '');
                 if (!authURL) throw new Error('oauth_start_failed');
                 if (popup && !popup.closed) { popup.location.href = authURL; banner = null; }
@@ -521,6 +528,7 @@
                 form.querySelectorAll('input[type=password]').forEach(control => { control.value = ''; });
                 if (oauth) {
                     const auth = await inst.api.startOAuth({ account_id: created.account_id });
+                    if (inst.disposed || (popup && inst.stopMailerOAuth !== stop)) { stop(); popup?.close(); return; }
                     authURL = String(auth?.auth_url || '');
                     if (popup && !popup.closed && authURL) popup.location.href = authURL;
                 }

@@ -32,14 +32,42 @@ type mailerAssistRequest struct {
 }
 
 // Bind disclosure to provider routing, including a changed model or endpoint.
+func mailerAssistProviders(cfg *config.Config) []map[string]string {
+	rows := []map[string]string{}
+	add := func(p config.ProviderEntry) {
+		name := p.Name
+		if name == "" {
+			name = p.ID
+		}
+		route := llm.ResolveProviderAIGatewayRoute(cfg, p)
+		if route.RouteSupported {
+			name += " · Cloudflare AI Gateway (" + route.GatewayID + ")"
+		}
+		rows = append(rows, map[string]string{"id": p.ID, "name": name, "model": p.Model})
+	}
+	if cfg.LLM.Provider != "" {
+		p := config.ProviderEntry{ID: cfg.LLM.Provider, Model: cfg.LLM.Model, Type: cfg.LLM.ProviderType, BaseURL: cfg.LLM.BaseURL, AccountID: cfg.LLM.AccountID, GatewayID: cfg.LLM.GatewayID}
+		if source := cfg.FindProvider(p.ID); source != nil {
+			p.Name = source.Name
+		}
+		add(p)
+	}
+	for _, p := range cfg.Providers {
+		if p.ID != cfg.LLM.Provider && config.ProviderUsageAllowsGeneralChat(&p) {
+			add(p)
+		}
+	}
+	return rows
+}
+
 func mailerAssistPolicy(cfg *config.Config) (string, map[string]string) {
 	if cfg == nil {
 		return "", nil
 	}
-	routes := []map[string]string{{"id": cfg.LLM.Provider, "model": cfg.LLM.Model, "url": cfg.LLM.BaseURL, "type": cfg.LLM.ProviderType}}
+	routes := []map[string]string{{"gateway": cfg.LLM.GatewayID, "account": cfg.LLM.AccountID, "gateway_enabled": fmt.Sprint(cfg.AIGateway.Enabled), "gateway_account": cfg.AIGateway.AccountID, "gateway_id": cfg.AIGateway.GatewayID, "id": cfg.LLM.Provider, "model": cfg.LLM.Model, "url": cfg.LLM.BaseURL, "type": cfg.LLM.ProviderType}}
 	for _, provider := range cfg.Providers {
 		if config.ProviderUsageAllowsGeneralChat(&provider) {
-			routes = append(routes, map[string]string{"id": provider.ID, "model": provider.Model, "url": provider.BaseURL, "type": provider.Type})
+			routes = append(routes, map[string]string{"id": provider.ID, "name": provider.Name, "gateway": provider.GatewayID, "account": provider.AccountID, "model": provider.Model, "url": provider.BaseURL, "type": provider.Type})
 		}
 	}
 	var destination map[string]string
@@ -63,6 +91,12 @@ func mailerAssistPolicy(cfg *config.Config) (string, map[string]string) {
 	}
 	if model == "" {
 		model = cfg.LLM.Model
+	}
+	if provider != nil {
+		route := llm.ResolveProviderAIGatewayRoute(cfg, *provider)
+		if route.RouteSupported {
+			name += " · Cloudflare AI Gateway (" + route.GatewayID + ")"
+		}
 	}
 	destination = map[string]string{"id": id, "name": name, "model": model}
 	routes = append(routes, map[string]string{"guardian": "enabled", "id": id, "model": model, "url": cfg.LLMGuardian.BaseURL, "type": cfg.LLMGuardian.ProviderType})
@@ -125,7 +159,7 @@ func (s *Server) handleMailerAssist(w http.ResponseWriter, r *http.Request) {
 		mailerDecodeFailed(w, err)
 		return
 	}
-	system, input, err := mailerAssistPrompt(body)
+	_, _, err = mailerAssistPrompt(body)
 	if err != nil {
 		mailerJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 		return
@@ -153,31 +187,56 @@ func (s *Server) handleMailerAssist(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	client := s.LLMClient
-	providerID := body.ProviderID
-	if providerID == "" {
-		providerID = cfg.LLM.Provider
-	}
-	if providerID != "" {
-		provider := cfg.FindProvider(providerID)
-		if provider == nil || !config.ProviderUsageAllowsGeneralChat(provider) {
+	if id := body.ProviderID; id != "" && id != cfg.LLM.Provider {
+		provider := cfg.FindProvider(id)
+		if provider == nil || !config.ProviderUsageAllowsGeneralChat(provider) || provider.HasMaskedCredentials() || provider.AuthType == "oauth2" && provider.RuntimeAPIKey() == "" {
 			mailerJSON(w, http.StatusBadRequest, map[string]string{"error": "provider_unavailable"})
 			return
 		}
-		cfg.LLM.Provider, cfg.LLM.ProviderType = provider.ID, provider.Type
-		cfg.LLM.BaseURL, cfg.LLM.APIKey, cfg.LLM.AccountID = provider.BaseURL, provider.APIKey, provider.AccountID
-		cfg.LLM.Model = provider.Model
-		client = llm.WrapOpenAIClient(llm.NewClientFromProviderWithConfig(cfg, provider.Type, provider.BaseURL, provider.APIKey, provider.AccountID, provider.GatewayID))
+		cfg = llm.TaskProviderConfig(cfg, *provider)
+	}
+	// Pin the disclosed route. Never pass private mail to a global failover client.
+	if cfg.LLM.Provider != "" || cfg.LLM.BaseURL != "" || cfg.FallbackLLM.Enabled {
+		cfg.FallbackLLM.Enabled = false
+		registerStaticLLMSecret(cfg.LLM.APIKey)
+		registerStaticLLMSecret(cfg.AIGateway.Token)
+		client = llm.WrapOpenAIClient(llm.NewClientFromProviderWithConfig(cfg, cfg.LLM.ProviderType, cfg.LLM.BaseURL, cfg.LLM.APIKey, cfg.LLM.AccountID, cfg.LLM.GatewayID))
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 90*time.Second)
 	defer cancel()
+	if cfg.LLMGuardian.ScanEmails && len(body.Text)+1+len(body.Context) > security.ContentScanMaxBytes {
+		mailerHTTPError(w, mailer.ErrTooLarge)
+		return
+	}
+	for _, part := range []*string{&body.Text, &body.Context} {
+		if *part == "" {
+			continue
+		}
+		protected := s.Guardian.ProtectExternal(ctx, security.ExternalEmail, *part)
+		if protected.Quarantined || !protected.Datamarked && protected.Text != *part {
+			mailerJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": "mail_content_quarantined"})
+			return
+		}
+		*part = protected.Text
+	}
 	content := body.Text + "\n" + body.Context
-	if s.Guardian != nil && s.Guardian.ScanForInjectionLocal(content).Level >= security.ThreatHigh {
+	scan, held := security.GateScan(s.Guardian, content)
+	if held || scan.Incomplete || scan.Level >= security.ThreatHigh || cfg.LLMGuardian.ScanEmails && len(content) > security.ContentScanMaxBytes {
 		mailerJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": "mail_content_quarantined"})
 		return
 	}
 	guardian := s.currentLLMGuardian()
 	if cfg.LLMGuardian.ScanEmails && (s.Guardian == nil || guardian == nil || guardian.EvaluateContent(ctx, "email", content).Decision != security.DecisionAllow) {
 		mailerJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": "mail_content_quarantined"})
+		return
+	}
+	system, input, err := mailerAssistPrompt(body)
+	if err != nil {
+		mailerHTTPError(w, mailer.ErrTooLarge)
+		return
+	}
+	if latest, _ := mailerAssistPolicy(s.ConfigSnapshot()); latest != policy {
+		mailerJSON(w, http.StatusConflict, map[string]string{"error": "assist_configuration_changed"})
 		return
 	}
 	dc := &agent.DispatchContext{Cfg: cfg, Logger: s.Logger, LLMClient: client, Guardian: s.Guardian, LLMGuardian: guardian, BudgetTracker: s.BudgetTracker, SessionID: "mailer-assist", MessageSource: "mailer_assist", Broker: agent.NoopBroker{}, AllowedTools: map[string]struct{}{}, ToolScopeRestricted: true, AllowedAgentSkills: map[string]struct{}{}, SkillScopeRestricted: true}

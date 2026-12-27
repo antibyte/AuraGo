@@ -302,19 +302,29 @@
         };
 
         // images: content id -> blob address of each message, so embedded pictures are printed too.
-        function print(thread, images, allowRemote) {
+        function print(thread, images, approvals) {
             const quoted = t('quoted_message');
             const body = thread.messages.map(message => {
-                const content = message.html
-                    ? window.MailerContent.cleanMailBody(message.html, { quotedLabel: quoted, foldQuotes: false, allowRemote, images: images.get(String(message.id)) })
-                    : `<div class="plain">${esc(message.text || '')}</div>`;
+                const allowRemote = approvals.has(String(message.id));
+                let content;
+                if (message.html && window.DOMPurify) {
+                    const safe = document.createElement('template');
+                    safe.innerHTML = window.MailerContent.cleanMailBody(message.html, {
+                        quotedLabel: quoted, foldQuotes: false, allowRemote, images: images.get(String(message.id))
+                    });
+                    safe.content.querySelectorAll('style').forEach(node => node.remove());
+                    for (const attr of ['class', 'style', 'id']) {
+                        safe.content.querySelectorAll('[' + attr + ']').forEach(node => node.removeAttribute(attr));
+                    }
+                    content = safe.innerHTML;
+                } else content = `<div class="plain">${esc(window.MailerContent.messageText(message))}</div>`;
                 const to = (message.to || []).concat(message.cc || []).join(', ');
                 return `<article><header><p><b>${esc(message.from || '')}</b></p><p>${esc(to)}</p><p>${esc(full(message.date))}</p></header>${content}</article>`;
             }).join('');
             const popup = window.open('', '_blank');
             if (!popup) { inst.app.notice(t('print_blocked'), { error: true }); return; }
             popup.opener = null;
-            const sources = allowRemote ? 'blob: https:' : 'blob:';
+            const sources = approvals.size ? 'blob: https:' : 'blob:';
             popup.document.write(`<!doctype html><html lang="${esc(locale() || '')}"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src ${sources}; style-src 'unsafe-inline'; script-src 'none'; form-action 'none'; base-uri 'none'"><title>${esc(V.threadSubject(thread) || t('title'))}</title><style>body{font:14px/1.6 system-ui,sans-serif;max-width:820px;margin:32px auto;padding:0 16px;color:#1d2632}h1{font-size:21px;line-height:1.3}header{margin:0 0 12px;color:#566274;font-size:12px}header p{margin:0}header b{color:#1d2632;font-size:13px}article{padding:16px 0;border-top:1px solid #d5dae1}img{max-width:100%;height:auto}table{max-width:100%}pre,.plain{white-space:pre-wrap;overflow-wrap:anywhere}blockquote{margin-left:0;padding-left:12px;border-left:3px solid #c2cbd6;color:#566274}</style></head><body><h1>${esc(V.threadSubject(thread) || t('no_subject'))}</h1>${body}</body></html>`);
             popup.document.close();
             // Pictures first, else they are missing on paper.

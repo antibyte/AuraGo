@@ -30,7 +30,7 @@
                 delete query.signal;
                 return request('/threads?' + new URLSearchParams(query).toString(), { signal });
             },
-            thread: threadId => request('/threads/' + id(threadId)),
+            thread: (threadId, signal) => request('/threads/' + id(threadId), { signal }),
             read: (threadId, read) => request('/threads/' + id(threadId) + '/read', json('POST', { read })),
             // keepalive: an action sent while the window or page closes still arrives.
             action: (threadId, action) => request('/threads/' + id(threadId) + '/actions',

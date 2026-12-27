@@ -7,7 +7,8 @@ revisioned drafts, templates/signatures, rules, snooze state, scheduled outbox,
 and private attachment blobs. Adapters own provider protocols, authentication,
 MIME parsing/composition, and provider-specific identifiers. Account records
 persist source references and presentation/policy metadata only; credentials
-remain in the Vault and are resolved only when an adapter is created.
+remain in the Vault. The server may check current OAuth scopes without opening
+a protocol adapter. Keep request-local source lists out of live adapter guards.
 
 Classic agent tools and inbox watchers also reuse `ParseMIME` for transfer encoding,
 multipart text and declared charset decoding; their legacy result and fallback
@@ -38,6 +39,13 @@ contracts remain in `../tools/AGENTS.md`.
   minutes; new mail, a leftover page, deletions, or another error wait 60
   seconds. Disabled and read-only passes use the idle interval. The outbox loop
   stays at one second. The due map is in memory.
+- Manual and scheduled sync exclude concurrent passes for the same account.
+  POP3 persists bounded UIDL fingerprints, retains local mail across server
+  deletions and uses LIST to skip oversized messages when available.
+- IMAP mutations require a generation-bound UID. Use native UID MOVE and
+  verified COPYUID mappings. Without a mapping retire the source identity,
+  refresh both folders and suppress duplicate arrival rules. Deletion requires
+  targeted UID EXPUNGE and verification. Never use global EXPUNGE.
 - One IMAP session serves each account pass, with sequential commands. A failed
   command closes that session so the next folder dials again. Cancellation still
   stops the pass. Completion
@@ -76,6 +84,13 @@ contracts remain in `../tools/AGENTS.md`.
   sends survive restart and run when due. A send left in `sending` at restart is
   marked `unknown` and must never be replayed. Store confirmed sends separately
   from the Sent-folder append attempt.
+- Claim only validated snapshots, one per account and up to three accounts
+  concurrently. Keep failures isolated and uncertain deliveries non-replayable.
+  Release files only after a confirmed IMAP Sent copy or Gmail API delivery
+  for the same revision, retaining history and all other active references.
+  BackupAttachments copies immutable files against a frozen database index.
+- Cached reads require current linked read rights. Recheck after network waits.
+  Thread actions select IDs and flags without fetching provider bodies.
 - Permission changes revoke active writes and prevent new ones. Check the gate
   immediately before every external mutation and before publishing local state.
 - Outgoing text/plain is derived from the HTML body (`plaintext.go`), because
@@ -102,6 +117,7 @@ contracts remain in `../tools/AGENTS.md`.
 Run focused `go test ./internal/mailer` tests for store migration, message
 indexing/cursors, draft revision conflicts, rule preview/new-only behavior,
 outbox restart reconciliation and no-replay semantics, revocation, and attachment
-root/size bounds.
+root/size bounds. Run `go test -race ./internal/mailer` for lifecycle changes.
+Measure quota checks with `BenchmarkMailerHydrateIndexedMailbox`.
 
 - Migration backups use `dbutil.BackupSQLite`: owner-only staging and file permissions/Windows ACL, WAL-inclusive copy, sync and atomic publication. Backup failure aborts migration. Keep existing copies; collisions insert a unique suffix before the extension. Restore guidance: `documentation/migration-backups.md`.

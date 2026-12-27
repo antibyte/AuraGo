@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"io"
@@ -9,9 +10,9 @@ import (
 	"strings"
 	"time"
 
-	"aurago/internal/config"
 	"aurago/internal/contacts"
 	"aurago/internal/mailer"
+	"aurago/internal/security"
 )
 
 func registerMailerRoutes(mux *http.ServeMux, s *Server) {
@@ -98,16 +99,14 @@ func (s *Server) handleMailer(w http.ResponseWriter, r *http.Request) {
 		mailerJSON(w, http.StatusForbidden, map[string]string{"error": "same_origin_required"})
 		return
 	}
-	if !isSafeMethod(r.Method) {
-		cfg := s.ConfigSnapshot()
-		if cfg == nil || !cfg.VirtualDesktop.Enabled {
-			mailerHTTPError(w, mailer.ErrDisabled)
-			return
-		}
-		if cfg.VirtualDesktop.ReadOnly {
-			mailerHTTPError(w, mailer.ErrReadOnly)
-			return
-		}
+	cfg := s.ConfigSnapshot()
+	if cfg == nil || !cfg.VirtualDesktop.Enabled {
+		mailerHTTPError(w, mailer.ErrDisabled)
+		return
+	}
+	if cfg.VirtualDesktop.ReadOnly && desktopRequestOperation(r) != desktopRead {
+		mailerHTTPError(w, mailer.ErrReadOnly)
+		return
 	}
 	if s.Mailer == nil {
 		mailerJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "mailer_unavailable"})
@@ -177,6 +176,12 @@ func (s *Server) mailerState(w http.ResponseWriter, r *http.Request) {
 		mailerHTTPError(w, err)
 		return
 	}
+	view, err := s.mailerSourceAccounts(ctx)
+	if err != nil {
+		mailerHTTPError(w, err)
+		return
+	}
+	ctx = context.WithValue(ctx, mailerStateSourcesKey{}, mailerStateSources{accounts: view})
 	accounts, err := s.Mailer.Accounts(ctx)
 	if err != nil {
 		mailerHTTPError(w, err)
@@ -245,13 +250,9 @@ func (s *Server) mailerState(w http.ResponseWriter, r *http.Request) {
 		readonly = cfg.VirtualDesktop.ReadOnly
 		defaultProvider = cfg.LLM.Provider
 		assistPolicy, assistGuardian = mailerAssistPolicy(cfg)
-		for _, p := range cfg.Providers {
-			if config.ProviderUsageAllowsGeneralChat(&p) {
-				providers = append(providers, map[string]string{"id": p.ID, "name": p.Name, "model": p.Model})
-			}
-		}
+		providers = mailerAssistProviders(cfg)
 	}
-	mailerJSON(w, 200, map[string]any{"enabled": settings.Enabled, "readonly": readonly, "timezone": time.Local.String(), "accounts": accounts, "sources": sources, "account_settings": accountSettings, "folders": folders, "templates": regularTemplates, "signatures": signatures, "rules": rules, "contacts": contactChoices, "providers": providers, "default_provider_id": defaultProvider, "assist_guardian": assistGuardian, "assist_policy": assistPolicy, "attachment_limits": s.Mailer.AttachmentLimits(), "counts": counts})
+	mailerJSON(w, 200, map[string]any{"enabled": settings.Enabled, "readonly": readonly, "timezone": time.Local.String(), "accounts": accounts, "sources": sources, "account_settings": accountSettings, "folders": folders, "templates": regularTemplates, "signatures": signatures, "rules": rules, "contacts": contactChoices, "providers": providers, "default_provider_id": defaultProvider, "assist_guardian": assistGuardian, "assist_policy": assistPolicy, "assist_scan_bytes": security.ContentScanMaxBytes, "attachment_limits": s.Mailer.AttachmentLimits(), "counts": counts})
 }
 
 func (s *Server) mailerAccountsHTTP(w http.ResponseWriter, r *http.Request, parts []string) {

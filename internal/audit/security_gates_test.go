@@ -101,7 +101,7 @@ func TestGoSecurityChecksRunIndependently(t *testing.T) {
 							}
 						}
 					}
-					for _, pkg := range []string{"llm", "server", "memory", "tools", "telegram", "whatsapp", "agent", "flows", "invasion", "security", "discord", "dbutil"} {
+					for _, pkg := range []string{"llm", "server", "memory", "tools", "telegram", "whatsapp", "agent", "flows", "invasion", "security", "discord", "mailer", "config", "dbutil"} {
 						if packages[pkg] == 0 {
 							t.Errorf("race check omits %s", pkg)
 						}

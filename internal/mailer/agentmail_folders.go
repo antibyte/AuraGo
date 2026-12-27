@@ -12,7 +12,7 @@ import (
 )
 
 const (
-	agentMailFolderDiscoveryTTL = 30 * time.Second
+	agentMailFolderDiscoveryTTL = 10 * time.Minute
 	maxAgentMailFolderListPages = 1000
 )
 
@@ -25,6 +25,31 @@ var agentMailFolderCache = struct {
 	sync.Mutex
 	entries map[string]agentMailFolderCacheEntry
 }{entries: make(map[string]agentMailFolderCacheEntry)}
+
+func (a *agentMailAdapter) observeLabels(messages []agentmail.Message) {
+	key := a.cfg.AgentMailBaseURL + "\x00" + a.cfg.AgentMailInboxID
+	agentMailFolderCache.Lock()
+	defer agentMailFolderCache.Unlock()
+	entry, ok := agentMailFolderCache.entries[key]
+	if !ok || time.Now().After(entry.expires) {
+		return
+	}
+	labels := make(map[string]bool, len(entry.labels))
+	for _, l := range entry.labels {
+		labels[l] = true
+	}
+	for _, message := range messages {
+		for _, l := range message.Labels {
+			l = strings.TrimSpace(l)
+			if !labels[l] && validMailLabel(l) && !agentMailSystemLabel(l) {
+				entry.labels = append(entry.labels, l)
+				labels[l] = true
+			}
+		}
+	}
+	sort.Strings(entry.labels)
+	agentMailFolderCache.entries[key] = entry
+}
 
 func (a *agentMailAdapter) discoverAgentMailFolderLabels(ctx context.Context) ([]string, error) {
 	key := a.cfg.AgentMailBaseURL + "\x00" + a.cfg.AgentMailInboxID

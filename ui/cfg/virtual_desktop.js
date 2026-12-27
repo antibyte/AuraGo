@@ -52,6 +52,7 @@ function renderVirtualDesktopSection(section) {
 
     html += '<div class="cfg-note-banner cfg-note-banner-info">' + t('config.virtual_desktop.first_party_note') + '</div>';
     html += vdCfgToggleRow('config.virtual_desktop.readonly_label', 'help.virtual_desktop.readonly', data.readonly === true, 'virtual_desktop.readonly');
+    html += vdCfgToggleRow('config.virtual_desktop.mailer_oauth_label', 'help.virtual_desktop.allow_mailer_oauth', data.allow_mailer_oauth === true, 'virtual_desktop.allow_mailer_oauth');
     html += vdCfgToggleRow('config.virtual_desktop.agent_control_label', 'help.virtual_desktop.allow_agent_control', data.allow_agent_control === true, 'virtual_desktop.allow_agent_control', "vdCfgToggleAgentControl(this)");
     html += vdCfgToggleRow('config.virtual_desktop.generated_apps_label', 'help.virtual_desktop.allow_generated_apps', data.allow_generated_apps !== false, 'virtual_desktop.allow_generated_apps');
     html += vdCfgToggleRow('config.virtual_desktop.python_jobs_label', 'help.virtual_desktop.allow_python_jobs', data.allow_python_jobs === true, 'virtual_desktop.allow_python_jobs');

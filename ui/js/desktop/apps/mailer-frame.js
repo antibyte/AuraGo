@@ -220,7 +220,13 @@
             observer = new ResizeObserver(measure);
             observer.observe(root);
             root.addEventListener('scroll', sides, { passive: true });
-            doc.addEventListener('load', measure, true);       // every image that arrives later
+            const loaded = image => {
+                if (image?.naturalWidth && image.dataset.mailCid && image.src === set.images?.get(image.dataset.mailCid)) {
+                    set.onInline?.(image.dataset.mailCid);
+                }
+            };
+            doc.addEventListener('load', event => { loaded(event.target); measure(); }, true);
+            root.querySelectorAll('img[data-mail-cid]').forEach(loaded);
             doc.addEventListener('error', measure, true);
             doc.addEventListener('toggle', measure, true);     // folded quotes
             doc.addEventListener('click', press);
@@ -288,7 +294,9 @@
             frameId = requestAnimationFrame(run);
             timer = setTimeout(run, 400);          // a theme style sheet may arrive after the attribute
         });
-        for (const node of [document.documentElement, document.body]) observer.observe(node, { attributes: true });
+        for (const node of [document.documentElement, document.body]) observer.observe(node, {
+            attributes: true, attributeFilter: ['class', 'style', 'data-theme', 'data-theme-mode', 'data-shell', 'data-scheme', 'data-polish', 'data-animations']
+        });
         return () => { observer.disconnect(); cancelAnimationFrame(frameId); clearTimeout(timer); };
     }
 

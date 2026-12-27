@@ -16,6 +16,7 @@ import (
 	"net/http"
 	"net/url"
 	"reflect"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -35,7 +36,8 @@ const (
 	mailerGoogleTokenURL    = "https://oauth2.googleapis.com/token"
 )
 
-var mailerOAuthRefreshMu sync.Mutex
+var mailerOAuthRefreshes sync.Map
+var mailerCallbackSlots = make(chan struct{}, 4)
 var newMailerOAuthHTTPClient = security.NewSSRFProtectedHTTPClientSameOrigin
 
 type mailerOAuthPending struct {
@@ -134,11 +136,15 @@ func (s *Server) mailerOAuthIdentity(r *http.Request, cfg *config.Config) (kind,
 		if raw == "" {
 			return "", "", false
 		}
-		if !desktopTokenHasScope(s, raw, desktopScopeAdmin) {
+		tm := s.currentTokenManager()
+		if tm == nil {
 			return "", "", false
 		}
-		security.RegisterSensitive(raw)
-		return "bearer", raw, true
+		meta, ok := tm.Validate(raw, desktopScopeAdmin)
+		if !ok {
+			return "", "", false
+		}
+		return "bearer", meta.ID, true
 	}
 	if cfg == nil || !cfg.Auth.Enabled {
 		return "open", "", true
@@ -147,7 +153,17 @@ func (s *Server) mailerOAuthIdentity(r *http.Request, cfg *config.Config) (kind,
 	if err != nil || !validateSessionValue(cfg.Auth.SessionSecret, cookie.Value) {
 		return "", "", false
 	}
-	return "session", cookie.Value, true
+	secret := cfg.Auth.SessionSecret
+	binding := mailerSessionBinding{Key: sessionRevocationKey(secret, cookie.Value), Expiry: sessionExpiry(secret, cookie.Value)}
+	binding.Owner = mailerOAuthHash(secret + string(binding.Key[:]))
+	encoded, _ := json.Marshal(binding)
+	return "session", string(encoded), true
+}
+
+type mailerSessionBinding struct {
+	Key    [32]byte
+	Expiry time.Time
+	Owner  string
 }
 
 func (s *Server) mailerOAuthIdentityStillValid(p mailerOAuthPending) bool {
@@ -159,9 +175,20 @@ func (s *Server) mailerOAuthIdentityStillValid(p mailerOAuthPending) bool {
 	case "open":
 		return !cfg.Auth.Enabled
 	case "session":
-		return cfg.Auth.Enabled && validateSessionValue(cfg.Auth.SessionSecret, p.Identity)
+		var binding mailerSessionBinding
+		if !cfg.Auth.Enabled || json.Unmarshal([]byte(p.Identity), &binding) != nil || !time.Now().Before(binding.Expiry) || binding.Owner != mailerOAuthHash(cfg.Auth.SessionSecret+string(binding.Key[:])) {
+			return false
+		}
+		revokedSessions.Lock()
+		defer revokedSessions.Unlock()
+		return !time.Now().Before(revokedSessions.entries[binding.Key])
 	case "bearer":
-		return desktopTokenHasScope(s, p.Identity, desktopScopeAdmin)
+		tm := s.currentTokenManager()
+		if tm == nil {
+			return false
+		}
+		meta, err := tm.Get(p.Identity)
+		return err == nil && meta.Enabled && (meta.ExpiresAt == nil || time.Now().Before(*meta.ExpiresAt)) && slices.Contains(meta.Scopes, desktopScopeAdmin)
 	default:
 		return false
 	}
@@ -208,9 +235,8 @@ func (s *Server) beginMailerOAuth(w http.ResponseWriter, r *http.Request, accoun
 			return nil, fmt.Errorf("Google protocol mailbox is unavailable")
 		}
 	}
-	if identity != "" {
-		security.RegisterSensitive(identity)
-	}
+	defer security.RegisterScopedSensitiveExact(nonce)()
+	defer security.RegisterScopedSensitiveExact(p.Verifier)()
 	var authURL string
 	switch provider {
 	case "microsoft":
@@ -389,7 +415,7 @@ func (s *Server) handleMailerOAuthStart(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	cfg := s.ConfigSnapshot()
-	if cfg == nil || !cfg.Agent.AllowNetworkRequests {
+	if cfg == nil || !cfg.MailerOAuthAllowed() {
 		mailerJSON(w, http.StatusForbidden, map[string]string{"error": "network_disabled"})
 		return
 	}
@@ -421,7 +447,7 @@ func (s *Server) handleMailerOAuthStart(w http.ResponseWriter, r *http.Request) 
 		case account.OAuthSource == "gog" && account.OAuthProvider == "google":
 			parent, exists := cfg.Gog.Account(account.OAuthAccountID)
 			grants := parent.Services["gmail"]
-			if !exists || !cfg.Gog.Enabled || !parent.Enabled || !parent.DesktopAccess || !grants.Read || !grants.Send || cfg.Gog.ReadOnly || !cfg.Agent.AllowNetworkRequests {
+			if !exists || !cfg.Gog.Enabled || !parent.Enabled || !parent.DesktopAccess || !grants.Read || !grants.Send || cfg.Gog.ReadOnly || !cfg.MailerOAuthAllowed() {
 				mailerJSON(w, http.StatusForbidden, map[string]string{"error": "google_mail_permissions_required"})
 				return
 			}
@@ -554,6 +580,16 @@ func (s *Server) consumeMailerOAuthPending(r *http.Request, state string) (maile
 	if err != nil || cookie.Value == "" {
 		return mailerOAuthPending{}, fmt.Errorf("OAuth browser binding is missing")
 	}
+	if _, err := hex.DecodeString(state); err != nil || len(cookie.Value) != 43 {
+		return mailerOAuthPending{}, fmt.Errorf("invalid browser state")
+	}
+	select {
+	case mailerCallbackSlots <- struct{}{}:
+		defer func() { <-mailerCallbackSlots }()
+	default:
+		return mailerOAuthPending{}, fmt.Errorf("OAuth callback busy")
+	}
+	defer security.RegisterScopedSensitiveExact(cookie.Value)()
 	raw, err := s.Vault.ReadSecret(mailerOAuthStatePrefix + state)
 	if err != nil || raw == "" {
 		return mailerOAuthPending{}, fmt.Errorf("invalid OAuth state")
@@ -577,7 +613,6 @@ func (s *Server) consumeMailerOAuthPending(r *http.Request, state string) (maile
 	}
 	// The CAS above is the single-use guard; the emptied entry itself is dead weight.
 	_ = s.Vault.DeleteSecret(mailerOAuthStatePrefix + state)
-	security.RegisterSensitive(cookie.Value)
 	return p, nil
 }
 
@@ -609,7 +644,7 @@ func (s *Server) handleMailerOAuthCallback(w http.ResponseWriter, r *http.Reques
 		writeMailerOAuthResult(w, http.StatusBadRequest, "error", cfg)
 		return
 	}
-	security.RegisterSensitive(code)
+	defer security.RegisterScopedSensitiveExact(code)()
 	ctx, cancel := context.WithTimeout(r.Context(), 25*time.Second)
 	defer cancel()
 	switch pending.Provider {
@@ -625,7 +660,6 @@ func (s *Server) handleMailerOAuthCallback(w http.ResponseWriter, r *http.Reques
 		err = fmt.Errorf("unsupported OAuth provider")
 	}
 	if err != nil {
-		security.RegisterSensitive(err.Error())
 		writeMailerOAuthResult(w, http.StatusBadGateway, "error", cfg)
 		return
 	}
@@ -635,7 +669,6 @@ func (s *Server) handleMailerOAuthCallback(w http.ResponseWriter, r *http.Reques
 	}
 	if s.Mailer != nil {
 		if err := s.Mailer.Connect(ctx, pending.AccountID); err != nil {
-			security.RegisterSensitive(err.Error())
 			writeMailerOAuthResult(w, http.StatusBadGateway, "error", cfg)
 			return
 		}
@@ -645,7 +678,7 @@ func (s *Server) handleMailerOAuthCallback(w http.ResponseWriter, r *http.Reques
 
 func (s *Server) mailerOAuthCallbackAllowed(p mailerOAuthPending) error {
 	cfg := s.ConfigSnapshot()
-	if cfg == nil || !cfg.VirtualDesktop.Enabled || cfg.VirtualDesktop.ReadOnly || !cfg.Agent.AllowNetworkRequests || s.Vault == nil || s.Mailer == nil {
+	if cfg == nil || !cfg.VirtualDesktop.Enabled || cfg.VirtualDesktop.ReadOnly || !cfg.MailerOAuthAllowed() || s.Vault == nil || s.Mailer == nil {
 		return fmt.Errorf("Mailer setup is disabled")
 	}
 	if !s.mailerOAuthIdentityStillValid(p) {
@@ -705,7 +738,7 @@ func (s *Server) completeMailerGogOAuth(ctx context.Context, p mailerOAuthPendin
 			return fmt.Errorf("Google protocol account changed")
 		}
 		grants := a.Services["gmail"]
-		if !grants.Read || !grants.Send || cfg.Gog.ReadOnly || !cfg.Agent.AllowNetworkRequests {
+		if !grants.Read || !grants.Send || cfg.Gog.ReadOnly || !cfg.MailerOAuthAllowed() {
 			return fmt.Errorf("Google protocol permissions changed")
 		}
 		if !scopeSetContains(p.Scopes, []string{"https://mail.google.com/"}) {
@@ -801,7 +834,7 @@ func (s *Server) completeMailerWorkspaceOAuth(ctx context.Context, p mailerOAuth
 	if secret == "" {
 		return fmt.Errorf("Google Workspace client secret is unavailable")
 	}
-	security.RegisterSensitive(code)
+	defer security.RegisterScopedSensitiveExact(code)()
 	data := url.Values{"grant_type": {"authorization_code"}, "code": {code}, "redirect_uri": {p.RedirectURI},
 		"client_id": {prov.OAuthClientID}, "client_secret": {secret}, "code_verifier": {p.Verifier}}
 	response, err := mailerOAuthTokenRequest(ctx, mailerGoogleTokenURL, data)
@@ -931,7 +964,7 @@ func scopeSetContains(have, required []string) bool {
 
 func mailerOAuthTokenRequest(ctx context.Context, endpoint string, values url.Values) (*tokenExchangeResponse, error) {
 	for _, key := range []string{"client_secret", "code", "code_verifier", "refresh_token"} {
-		security.RegisterSensitive(values.Get(key))
+		defer security.RegisterScopedSensitiveExact(values.Get(key))()
 	}
 	client := newMailerOAuthHTTPClient(20 * time.Second)
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, strings.NewReader(values.Encode()))
@@ -949,7 +982,7 @@ func mailerOAuthTokenRequest(ctx context.Context, endpoint string, values url.Va
 		return nil, fmt.Errorf("OAuth token endpoint rejected request")
 	}
 	var token tokenExchangeResponse
-	if json.Unmarshal(body, &token) != nil || token.AccessToken == "" || token.ExpiresIn < 0 || token.ExpiresIn > 31536000 {
+	if json.Unmarshal(body, &token) != nil || token.AccessToken == "" || token.ExpiresIn <= 0 || token.ExpiresIn > 31536000 {
 		return nil, fmt.Errorf("OAuth token response is invalid")
 	}
 	security.RegisterSensitive(token.AccessToken)
@@ -965,7 +998,7 @@ func (s *Server) mailerOAuthAccessToken(ctx context.Context, a config.EmailAccou
 		grant = "send"
 	}
 	cfg := s.ConfigSnapshot()
-	if cfg == nil || !cfg.Agent.AllowNetworkRequests || s.Vault == nil {
+	if cfg == nil || !cfg.MailerOAuthAllowed() || s.Vault == nil {
 		return "", fmt.Errorf("mailer OAuth is unavailable")
 	}
 	switch strings.ToLower(strings.TrimSpace(a.OAuthSource)) {
@@ -1061,7 +1094,7 @@ func (s *Server) googleWorkspaceMailerScopeCapabilities() gog.MailerGmailScopes 
 }
 
 func (s *Server) microsoftMailerToken(ctx context.Context, a config.EmailAccount, grant string) (string, error) {
-	if grant == "delete" || (grant == "send" && a.ReadOnly) {
+	if microsoftGrantScope(a, grant) == "" || grant != "read" && a.ReadOnly {
 		return "", fmt.Errorf("permission_denied")
 	}
 	clientSecret := s.mailerSecret("email_"+a.ID+"_oauth_client_secret", a.OAuthClientSecret)
@@ -1088,8 +1121,19 @@ func (s *Server) oauthTokenFromVault(ctx context.Context, key, requiredScope, en
 		return "", fmt.Errorf("OAuth client is not configured")
 	}
 	security.RegisterSensitive(clientSecret)
-	mailerOAuthRefreshMu.Lock()
-	defer mailerOAuthRefreshMu.Unlock()
+	for {
+		ch := make(chan struct{})
+		current, busy := mailerOAuthRefreshes.LoadOrStore(key, ch)
+		if !busy {
+			defer func() { mailerOAuthRefreshes.Delete(key); close(ch) }()
+			break
+		}
+		select {
+		case <-ctx.Done():
+			return "", ctx.Err()
+		case <-current.(chan struct{}):
+		}
+	}
 	raw, err := s.Vault.ReadSecret(key)
 	if err != nil || raw == "" {
 		return "", fmt.Errorf("sign_in_required")
@@ -1103,15 +1147,11 @@ func (s *Server) oauthTokenFromVault(ctx context.Context, key, requiredScope, en
 	if requiredScope != "" && !mailerHasScope(token.Scopes, requiredScope) {
 		return "", fmt.Errorf("missing_scope")
 	}
-	refresh := false
-	if token.Expiry != "" {
-		expiry, parseErr := time.Parse(time.RFC3339, token.Expiry)
-		if parseErr != nil {
-			return "", fmt.Errorf("invalid_token_expiry")
-		}
-		refresh = time.Until(expiry) <= time.Minute
+	expiry, parseErr := time.Parse(time.RFC3339, token.Expiry)
+	if parseErr != nil {
+		return "", fmt.Errorf("invalid_token_expiry")
 	}
-	if !refresh {
+	if time.Until(expiry) > time.Minute {
 		return token.AccessToken, nil
 	}
 	if token.RefreshToken == "" {
@@ -1119,22 +1159,31 @@ func (s *Server) oauthTokenFromVault(ctx context.Context, key, requiredScope, en
 	}
 	values := url.Values{"grant_type": {"refresh_token"}, "client_id": {clientID}, "client_secret": {clientSecret}, "refresh_token": {token.RefreshToken}}
 	if exactScope != "" {
-		if strings.Contains(endpoint, "login.microsoftonline.com") {
-			values.Set("scope", strings.Join(token.Scopes, " "))
-		} else {
-			values.Set("scope", exactScope)
+		if !scopeSetContains(token.Scopes, allowedScopes) {
+			return "", fmt.Errorf("missing_scope")
 		}
+		values.Set("scope", exactScope)
 	}
 	response, err := mailerOAuthTokenRequest(ctx, endpoint, values)
 	if err != nil {
 		return "", err
 	}
 	nextScopes := append([]string(nil), token.Scopes...)
+	if allowedScopes != nil {
+		nextScopes = append([]string(nil), allowedScopes...)
+	}
 	if strings.TrimSpace(response.Scope) != "" {
 		nextScopes = strings.Fields(response.Scope)
 	}
 	if len(nextScopes) == 0 {
 		return "", fmt.Errorf("missing_scope")
+	}
+	permitted := token.Scopes
+	if allowedScopes != nil {
+		permitted = strings.Fields(exactScope)
+	}
+	if !scopeSetContains(permitted, nextScopes) {
+		return "", fmt.Errorf("unexpected_scope")
 	}
 	if allowedScopes != nil && !scopeSetContains(nextScopes, allowedScopes) {
 		return "", fmt.Errorf("missing_scope")

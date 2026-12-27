@@ -27,11 +27,13 @@ type Event struct {
 }
 
 type ServiceOptions struct {
-	DataDir                 string
-	BlobRoot                string
-	Store                   *Store
-	ResolveAdapter          AdapterResolver
-	ListSources             AccountSourceProvider
+	DataDir        string
+	BlobRoot       string
+	Store          *Store
+	ResolveAdapter AdapterResolver
+	ListSources    AccountSourceProvider
+	// LookupSource is the authoritative, credential-free view for local reads when provided.
+	LookupSource            func(context.Context, string) (Account, error)
 	Policy                  func() RuntimePolicy
 	BeginOperation          func(context.Context) (context.Context, func(), error)
 	SetAgentAccess          func(context.Context, string, bool) error
@@ -53,9 +55,11 @@ type Service struct {
 	lifeCancel   context.CancelFunc
 	lifeWG       sync.WaitGroup
 	syncMu       sync.Mutex
+	syncing      sync.Map // account ID -> active sync
 	scheduleMu   sync.Mutex
 	syncDueAt    map[string]time.Time
 	outboxMu     sync.Mutex
+	draftMu      sync.Mutex
 	activeMu     sync.Mutex
 	activeNext   uint64
 	activeOps    map[uint64]context.CancelFunc
@@ -96,6 +100,9 @@ func NewService(opts ServiceOptions) (*Service, error) {
 			_ = store.Close()
 		}
 		return nil, err
+	}
+	if owns {
+		blobs.reclaim(context.Background(), "")
 	}
 	return &Service{store: store, blobs: blobs, opts: opts, ownsStore: owns, activeOps: make(map[uint64]context.CancelFunc), accountOps: make(map[string]map[uint64]context.CancelFunc), accountGates: make(map[string]*sync.RWMutex), ruleGates: make(map[string]*sync.Mutex)}, nil
 }
@@ -304,6 +311,13 @@ func (s *Service) currentSources(ctx context.Context) ([]Account, error) {
 }
 
 func (s *Service) currentSource(ctx context.Context, id string) (Account, error) {
+	if s.opts.LookupSource != nil {
+		a, err := s.opts.LookupSource(ctx, id)
+		if err == nil && a.ID != id {
+			return Account{}, ErrNotFound
+		}
+		return a, err
+	}
 	sources, err := s.currentSources(ctx)
 	if err != nil {
 		return Account{}, err
@@ -625,11 +639,14 @@ func buildThread(messages []Message) Thread {
 		if m.Unread {
 			t.UnreadCount++
 		}
+		t.Starred = t.Starred || m.Starred
+		if m.SnoozedUntil.After(t.SnoozedUntil) {
+			t.SnoozedUntil = m.SnoozedUntil
+		}
 		if m.Date.After(t.LastMessageAt) {
 			t.LastMessageAt = m.Date
 			t.Subject = m.Subject
 			t.Preview = messagePreview(m)
-			t.Starred = m.Starred
 			t.FolderID = m.FolderID
 		}
 		for _, p := range append(append(append([]string{}, m.To...), m.CC...), m.From) {
@@ -643,7 +660,7 @@ func buildThread(messages []Message) Thread {
 }
 
 func (s *Service) MarkRead(ctx context.Context, threadID string, read bool) error {
-	thread, err := s.GetThread(ctx, threadID)
+	messages, err := s.ThreadActions(ctx, threadID, "read")
 	if err != nil {
 		return err
 	}
@@ -651,7 +668,10 @@ func (s *Service) MarkRead(ctx context.Context, threadID string, read bool) erro
 	if read {
 		kind = MutationRead
 	}
-	for _, m := range thread.Messages {
+	for _, m := range messages {
+		if m.Unread != read {
+			continue
+		}
 		if err := s.Mutate(ctx, m.ID, Mutation{Kind: kind}); err != nil {
 			return err
 		}
@@ -712,6 +732,8 @@ func (s *Service) SaveDraft(ctx context.Context, d Draft) (Draft, error) {
 	if _, _, err := s.writableAccount(ctx, d.AccountID, "send"); err != nil {
 		return Draft{}, err
 	}
+	s.draftMu.Lock()
+	defer s.draftMu.Unlock()
 	if err := validateDraft(d); err != nil {
 		return Draft{}, err
 	}
@@ -735,14 +757,15 @@ func (s *Service) SaveDraft(ctx context.Context, d Draft) (Draft, error) {
 	} else if len(d.Attachments) != 0 {
 		return Draft{}, fmt.Errorf("%w: attachments must be uploaded to the draft", ErrInvalid)
 	}
-	for _, a := range d.Attachments {
-		if !s.store.BlobOwnedBy(ctx, a.ID, "draft", d.ID) {
-			return Draft{}, fmt.Errorf("%w: attachment is not owned by this draft", ErrInvalid)
-		}
+	if err := s.bindAttachments(ctx, &d); err != nil {
+		return Draft{}, err
 	}
 	saved, err := s.store.SaveDraft(ctx, d)
 	if err != nil {
 		return Draft{}, err
+	}
+	if d.Revision > 0 {
+		s.blobs.reclaim(context.WithoutCancel(ctx), d.ID)
 	}
 	s.emit(Event{Type: "draft", AccountID: saved.AccountID, ID: saved.ID, Status: "saved"})
 	return saved, nil
@@ -772,6 +795,8 @@ func (s *Service) DeleteDraft(ctx context.Context, id string, revision int64) er
 	if _, _, err := s.writableAccount(ctx, draft.AccountID, "send"); err != nil {
 		return err
 	}
+	s.draftMu.Lock()
+	defer s.draftMu.Unlock()
 	pending, err := s.store.DraftHasPendingSend(ctx, id)
 	if err != nil {
 		return err
@@ -818,6 +843,8 @@ func (s *Service) AddDraftAttachment(ctx context.Context, draftID string, revisi
 	if _, _, err := s.writableAccount(ctx, d.AccountID, "send"); err != nil {
 		return Draft{}, err
 	}
+	s.draftMu.Lock()
+	defer s.draftMu.Unlock()
 	a, err := s.blobs.put(ctx, "draft", draftID, filename, contentType, src, s.AttachmentLimits().MaxMessageBytes)
 	if err != nil {
 		return Draft{}, err
@@ -859,6 +886,8 @@ func (s *Service) RemoveDraftAttachment(ctx context.Context, draftID string, rev
 	if _, _, err := s.writableAccount(ctx, d.AccountID, "send"); err != nil {
 		return Draft{}, err
 	}
+	s.draftMu.Lock()
+	defer s.draftMu.Unlock()
 	saved, err := s.store.RemoveDraftAttachment(ctx, draftID, revision, attachmentID)
 	if err != nil {
 		return Draft{}, err

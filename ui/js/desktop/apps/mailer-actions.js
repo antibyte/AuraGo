@@ -31,7 +31,7 @@
     const HANDLED = new Set(['archive', 'trash', 'junk', 'move', 'snooze', 'delete']);    // counted as "done today"
     const SINGLE_ACCOUNT = new Set(['move', 'label_add', 'label_remove']);
     const QUEUED = new Set(['delete', 'unsnooze']);
-    const SYSTEM_LABEL = /^(?:INBOX|UNREAD|SENT|DRAFT|TRASH|SPAM|IMPORTANT|STARRED|CATEGORY_.*)$/i;
+    const { SYSTEM_LABEL } = window.MailerViews;
     const TRASHED = ['trash', 'deleted'];
 
     // The i18n key naming why an account cannot do something, or '' when it can.
@@ -163,7 +163,7 @@
         function back(batch, entries, options) {
             if (inst.disposed) return;
             const area = focusArea();
-            const here = entries.filter(item => item.listed && item.scope === inst.listScopeKey);
+            const here = entries.filter(item => item.listed && item.scope === inst.listScopeKey && app.accountOf(item.item)?.capabilities?.includes('read'));
             const missing = here.filter(item => !inst.threads.some(row => row.id === item.id));
             if (missing.length) {
                 inst.threads = V.insertRows(inst.threads, missing.map(item => item.item), inst.oldestFirst);
@@ -173,7 +173,7 @@
             if (here.length) inst.cursorId = here[0].id;
             if (HANDLED.has(batch.kind)) inst.home?.countHandled(-entries.length);
             // Reopen the mail only while the reader still shows what the app itself opened after it.
-            const reopen = batch.opened && entries.some(item => item.id === batch.opened) && (inst.activeThread || '') === batch.autoOpened;
+            const reopen = batch.opened && here.some(item => item.id === batch.opened) && (inst.activeThread || '') === batch.autoOpened;
             if (reopen && !options?.failed) app.openThread(batch.opened, { auto: true });
             inst.paint.now('list');
             inst.paint.invalidate('selection', 'rail', 'head', 'home', 'reader');
@@ -189,8 +189,9 @@
             const plain = failed.filter(item => !isPartial(item.error) && !isGone(item.error)).map(item => item.entry);
             if (plain.length) {
                 back(batch, plain, { failed: true });
-                if (plain.length > 1 && plain[0].scope === inst.listScopeKey) {
-                    inst.selected = new Set(plain.map(item => item.id));
+                const visible = plain.filter(item => item.scope === inst.listScopeKey && rowOf(item.id));
+                if (visible.length > 1) {
+                    inst.selected = new Set(visible.map(item => item.id));
                     inst.paint.now('selection');
                     inst.paint.now('list');
                 }
@@ -198,18 +199,17 @@
                 app.notice(V.tn(inst.ctx, 'failed_' + batch.kind, plain.length, { count: plain.length }), {
                     error: true, keep: true,
                     label: repeat ? t(inst.ctx, 'retry') : '',
-                    action: repeat ? () => inst.queue.retry(batch, plain) : null
+                    action: repeat ? () => {
+                        if (inst.disposed || (batch.kind === 'snooze' && new Date(batch.payload.until) <= new Date())) return;
+                        const allowed = plain.filter(entry => entry.scope === inst.listScopeKey && !blocker(batch.kind, [entry.item]));
+                        if (allowed.length) inst.queue.retry(batch, allowed);
+                    } : null
                 });
             } else if (failed.some(item => isPartial(item.error))) {
                 // Some messages of the conversation moved, some did not. Only the server knows which,
                 // so the list is read again and nothing is repeated.
                 app.notice(t(inst.ctx, 'partial_action'), { error: true, keep: true });
             } else if (failed.length) app.notice(t(inst.ctx, 'action_message_gone'), { error: true });
-            else if (batch.kind === 'unsnooze') {
-                const old = batch.entries.filter(item => snoozed(item.item));
-                if (old.length) inst.queue.offer('unsnooze', old.map(item => item.item), () => old.forEach(item =>
-                    inst.queue.dispatch('snooze', [item.item], { until: new Date(item.item.snoozed_until).toISOString() })), { turn: batch.turn });
-            }
             app.scheduleRefresh(failed.length ? 0 : 400);
         }
 
@@ -270,7 +270,12 @@
                     : t(inst.ctx, isPartial([...failed.values()][0]) ? 'partial_action' : 'action_failed'), { error: true });
             } else if (!options?.noUndo) {
                 const changed = items.filter(item => before.get(item.id) !== wanted);
-                if (changed.length) inst.queue.offer(kind, changed, () => direct(OPPOSITE[kind], changed, extra, { noUndo: true }),
+                if (changed.length) inst.queue.offer(kind, changed, () => {
+                    if (inst.disposed || scope !== inst.listScopeKey) return;
+                    const rows = changed.map(item => rowOf(item.id)).filter((row, i) => row &&
+                        row.account_id === changed[i].account_id && valueOf(row, kind, extra) === wanted);
+                    if (rows.length && !blocker(OPPOSITE[kind], rows)) direct(OPPOSITE[kind], rows, extra, { noUndo: true });
+                },
                     { quiet: changed.length === 1 && !!FIELD[kind], turn });
             }
             app.scheduleRefresh(0);

@@ -79,7 +79,7 @@ func (s *Server) mailerDraftsHTTP(w http.ResponseWriter, r *http.Request, p []st
 				return
 			}
 		} else {
-			if body.ID != "" && body.ID != p[1] {
+			if body.Revision < 1 || body.ID != "" && body.ID != p[1] {
 				mailerJSON(w, 400, map[string]string{"error": "draft_mismatch"})
 				return
 			}

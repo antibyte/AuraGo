@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"io"
+	"mime"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -193,12 +194,17 @@ func buildMIME(from string, draft Draft, now time.Time, includeBCC bool) ([]byte
 			if ct == "" || strings.ContainsAny(ct, "\r\n") {
 				ct = "application/octet-stream"
 			}
-			h.Set("Content-Type", ct)
+			kind, params, parseErr := mime.ParseMediaType(ct)
+			if parseErr != nil || !strings.Contains(kind, "/") {
+				kind = "application/octet-stream"
+				params = nil
+			}
+			h.Set("Content-Type", mime.FormatMediaType(kind, params))
 			disp := "attachment"
 			if a.Inline {
 				disp = "inline"
 			}
-			h.Set("Content-Disposition", disp+`; filename="`+strings.ReplaceAll(strings.ReplaceAll(name, `\`, `\\`), `"`, `\"`)+`"`)
+			h.Set("Content-Disposition", mime.FormatMediaType(disp, map[string]string{"filename": name}))
 			if a.ContentID != "" {
 				id, e := safeMessageID(a.ContentID)
 				if e != nil {
@@ -298,7 +304,7 @@ func ParseMIME(raw []byte, maxBytes int64) (subject, from string, to, cc []strin
 		decodedTotal += int64(len(data))
 		if h, ok := p.Header.(*mailmime.InlineHeader); ok {
 			ct, _, _ := h.ContentType()
-			if !strings.HasPrefix(strings.ToLower(ct), "text/") {
+			if !strings.EqualFold(ct, "text/plain") && !strings.EqualFold(ct, "text/html") {
 				p.Header = &mailmime.AttachmentHeader{Header: h.Header}
 			}
 		}
@@ -315,7 +321,7 @@ func ParseMIME(raw []byte, maxBytes int64) (subject, from string, to, cc []strin
 				}
 				html = sanitized
 				htmlSkipped = false
-			} else if strings.HasPrefix(strings.ToLower(ct), "text/") && text == "" {
+			} else if strings.EqualFold(ct, "text/plain") && text == "" {
 				text = string(data)
 			}
 		case *mailmime.AttachmentHeader:

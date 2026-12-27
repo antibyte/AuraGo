@@ -47,6 +47,18 @@ jobs:
       - name: Verify deterministic UI bundle drift
         run: node scripts/build-ui-bundles.js --check
 
+      - name: Verify Mailer and Desktop email workflows in Chrome
+        env:
+          PLAYWRIGHT_CHANNEL: chrome
+        run: |
+          node scripts/test-mailer-browser.mjs
+          node scripts/test-mailer-integrity.mjs
+          node scripts/test-mailer-lines.mjs
+          node scripts/test-mailer-stickers.mjs
+          node scripts/test-desktop-email.mjs
+          node scripts/test-desktop-email-adapters.mjs
+          node scripts/test-desktop-email-browser.mjs
+
       - name: Verify the vendored unkernel page
         run: node scripts/unkernel/vendor.mjs --check
 
@@ -347,6 +359,14 @@ jobs:
             skip: '^$'
           - name: discord
             package: discord
+            run: '.'
+            skip: '^$'
+          - name: mailer
+            package: mailer
+            run: '.'
+            skip: '^$'
+          - name: config
+            package: config
             run: '.'
             skip: '^$'
           - name: dbutil

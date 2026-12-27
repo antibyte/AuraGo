@@ -477,7 +477,7 @@
     window.MailerViews = {
         esc, t, tn, cssEscape, clamp, formatter,
         displayName, initials, parseSender, formatBytes, formatDate, iconSVG,
-        smartDate, dayGroup,
+        smartDate, dayGroup, weekStart, SYSTEM_LABEL,
         avatar, toneFor, accountColour, rememberAccounts, labelColour, rememberLabels, folderName, threadSubject, keyName, isPerson, takesNoAnswers, fileKind, labelNames,
         mentionsAttachment, leavesView, insertRows, emptyState, skeleton,
         normalizeContentID

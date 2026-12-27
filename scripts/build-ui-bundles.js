@@ -152,6 +152,45 @@ const chatRuntimeParts = [
 
 const jsBundles = [
   {
+    out: 'ui/js/desktop/bundles/mailer.bundle.js',
+    parts: [
+      'ui/js/desktop/apps/mailer-api.js',
+      'ui/js/desktop/apps/mailer-icons.js',
+      'ui/js/desktop/apps/mailer-views.js',
+      'ui/js/desktop/apps/mailer-content.js',
+      'ui/js/desktop/apps/mailer-queue.js',
+      'ui/js/desktop/apps/mailer-feedback.js',
+      'ui/js/desktop/apps/mailer-popover.js',
+      'ui/js/desktop/apps/mailer-frame.js',
+      'ui/js/desktop/apps/mailer-actions.js',
+      'ui/js/desktop/apps/mailer-workflow.js',
+      'ui/js/desktop/apps/mailer-stickers.js',
+      'ui/js/desktop/apps/mailer-session-actions.js',
+      'ui/js/desktop/apps/mailer-compose-lines.js',
+      'ui/js/desktop/apps/mailer-compose-scene.js',
+      'ui/js/desktop/apps/mailer-compose-draft.js',
+      'ui/js/desktop/apps/mailer-compose-view.js',
+      'ui/js/desktop/apps/mailer-compose-assist.js',
+      'ui/js/desktop/apps/mailer-compose-inline.js',
+      'ui/js/desktop/apps/mailer-compose.js',
+      'ui/js/desktop/apps/mailer-settings-accounts.js',
+      'ui/js/desktop/apps/mailer-settings-rules.js',
+      'ui/js/desktop/apps/mailer-settings.js',
+      'ui/js/desktop/apps/mailer-rail.js',
+      'ui/js/desktop/apps/mailer-gestures.js',
+      'ui/js/desktop/apps/mailer-list-special.js',
+      'ui/js/desktop/apps/mailer-list.js',
+      'ui/js/desktop/apps/mailer-home.js',
+      'ui/js/desktop/apps/mailer-palette.js',
+      'ui/js/desktop/apps/mailer-inline-reply.js',
+      'ui/js/desktop/apps/mailer-reader-parts.js',
+      'ui/js/desktop/apps/mailer-reader-files.js',
+      'ui/js/desktop/apps/mailer-reader-assist.js',
+      'ui/js/desktop/apps/mailer-reader.js',
+      'ui/js/desktop/apps/mailer.js'
+    ]
+  },
+  {
     out: 'ui/js/desktop/bundles/virtual-computers.bundle.js',
     parts: [
       'ui/js/desktop/apps/virtual-computers-view.js',

@@ -40,7 +40,7 @@
             if (field === 'has_attachments') return boxed(t(String(condition.value).toLowerCase() === 'false' ? 'set_if_attach_no' : 'set_if_attach_yes'));
             const subject = FIELDS.includes(field) ? boxed(t('set_sf_' + field)) : chip(condition.field);
             const frame = OPERATORS.includes(operator) ? t('set_if_' + operator, { field: '%F%', value: '%V%' }) : `%F% ${operator} %V%`;
-            return esc(frame).replace('%F%', () => subject).replace('%V%', () => chip(condition.value || '…'));
+            return esc(frame).replace(/%[FV]%/g, mark => mark === '%F%' ? subject : chip(condition.value || '…'));
         }
 
         function actionHTML(action) {
@@ -53,8 +53,8 @@
         function sentence(rule) {
             const and = ` ${esc(t('set_and'))} `;
             return esc(t('set_rule_sentence', { conditions: '%C%', actions: '%A%' }))
-                .replace('%C%', () => (rule.conditions || []).map(conditionHTML).join(and))
-                .replace('%A%', () => (rule.actions || []).map(actionHTML).join(and));
+                .replace(/%[CA]%/g, mark => mark === '%C%' ? (rule.conditions || []).map(conditionHTML).join(and)
+                    : (rule.actions || []).map(actionHTML).join(and));
         }
 
         /* ---- list ---------------------------------------------------------- */

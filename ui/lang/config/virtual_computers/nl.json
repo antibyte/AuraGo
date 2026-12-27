@@ -157,6 +157,8 @@
   "help.virtual_desktop.serial_browser_enabled": "Sta Quick Connect / TurboFlash / ESPSDR toe om seriële apparaten te gebruiken die op de computer van de browser zijn aangesloten. Een ondersteunde browser, HTTPS of localhost en een expliciete apparaatkeuze zijn vereist. Uitgeschakeld in de alleen-lezenmodus.",
   "config.virtual_desktop.usb_browser_label": "USB-apparaten op deze computer",
   "help.virtual_desktop.usb_browser_enabled": "Geef TurboFlash toegang tot USB-programmers en ESPSDR tot de ingebouwde USB-poort van de ESP32. De beheerder kiest het apparaat in de browser. Uitgeschakeld in alleen-lezenmodus.",
+  "config.virtual_desktop.mailer_oauth_label": "OAuth alleen voor Mailer",
+  "help.virtual_desktop.allow_mailer_oauth": "Sta aanmelden bij e-mail en het vernieuwen van tokens op het bureaublad toe, ook als netwerkverzoeken voor de agent zijn uitgeschakeld.",
   "config.virtual_desktop.serial_host_label": "Seriële poorten op de AuraGo-server",
   "help.virtual_desktop.serial_host_enabled": "Sta beheerders toe om in Quick Connect seriële apparaten te openen die op de AuraGo-server zijn aangesloten. Containerinstallaties vereisen apparaattoegang en machtigingen van het besturingssysteem. Uitgeschakeld in de alleen-lezenmodus.",
   "config.virtual_desktop.retronet_label": "Retro-Net in Terminal",

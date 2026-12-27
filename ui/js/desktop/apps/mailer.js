@@ -28,7 +28,7 @@
             query: '', filters: prefs.unreadOnly ? { unread: true } : {}, oldestFirst: false, remoteSearch: false, searchResult: null,
             selected: new Set(), selectionAnchor: '', cursorId: '', bulkBusy: false,
             activeThread: null, activeThreadData: null, readerError: false, expanded: new Map(), ruleRunsByMessage: Object.create(null), remoteImages: new Set(),
-            loadGeneration: 0, listScopeKey: '', placeKey: '', loading: true, showSkeleton: false, loadingMore: false, loadingRemote: false, loadError: null,
+            loadGeneration: 0, listScopeKey: '', loading: true, showSkeleton: false, loadingMore: false, loadingRemote: false, loadError: null,
             leaving: null, returned: null, newRows: null, arrived: 0, abort: null,
             counts: null, countsMark: 0, sync: { state: 'idle', at: 0, reason: '' },
             density: prefs.density, settingsTab: 'accounts', records: {}, shortcutReturnFocus: null,
@@ -250,6 +250,8 @@
         window.MailerViews.rememberAccounts?.(state.accounts);
         window.MailerViews.rememberLabels?.(state.folders.concat(state.labels));
         const known = id => !id || state.accounts.some(account => account.id === id);
+        if (inst.activeThreadData && !state.accounts.some(account => account.id === inst.activeThreadData.account_id &&
+            !account.disabled && account.capabilities?.includes('read'))) closeReader(inst, { focus: false });
         if (!known(inst.scopeAccountId)) inst.scopeAccountId = '';
         if (!known(inst.accountId)) inst.accountId = inst.scopeAccountId;
         inst.mailerRoot.classList.toggle('is-readonly', state.readonly);
@@ -259,10 +261,11 @@
 
     async function loadFolders(inst) {
         if (!inst.state) return;
-        const accountId = inst.accountId;
+        const { accountId, state } = inst;
         if (accountId && !inst.state.folders.some(folder => folder.account_id === accountId)) {
             try {
                 const fetched = responseItems(await inst.api.request('/accounts/' + encodeURIComponent(accountId) + '/folders'), 'folders');
+                if (inst.disposed || inst.accountId !== accountId || inst.state !== state) return;
                 inst.state.folders = inst.state.folders.filter(folder => folder.account_id !== accountId).concat(fetched);
             } catch (_) { /* keep the folders already known */ }
         }
@@ -270,12 +273,23 @@
     }
 
     async function fetchState(inst) {
-        const mark = inst.queue.mark();
-        const response = await inst.api.state();
-        if (inst.disposed) return false;
+        const mark = inst.queue.mark(), turn = inst.stateRequest = Symbol();
+        let response;
+        try { response = await inst.api.state(); }
+        catch (error) {
+            if (inst.disposed || turn !== inst.stateRequest) return false;
+            if ([401, 403, 404].includes(error.status)) {
+                inst.abort?.abort();
+                inst.loadGeneration++;
+                inst.threads = []; inst.drafts = []; inst.outbox = [];
+                closeReader(inst, { focus: false });
+            }
+            throw error;
+        }
+        if (inst.disposed || turn !== inst.stateRequest) return false;
         applyState(inst, response, mark);
         await loadFolders(inst);
-        return !inst.disposed;
+        return !inst.disposed && turn === inst.stateRequest;
     }
 
     function paintState(inst) {
@@ -308,9 +322,10 @@
 
     // Drafts and outbox are read quietly for their counters.
     async function loadSide(inst) {
+        const turn = inst.sideRequest = Symbol();
         try {
             const [drafts, outbox] = await Promise.all([inst.api.drafts(), inst.api.outbox({ limit: 50 })]);
-            if (inst.disposed) return;
+            if (inst.disposed || turn !== inst.sideRequest) return;
             if (inst.view !== 'drafts') inst.drafts = responseItems(drafts, 'drafts');
             if (inst.view !== 'outbox') inst.outbox = responseItems(outbox, 'items');
             inst.paint.invalidate('rail', 'home');
@@ -343,6 +358,11 @@
     // ---- the list ------------------------------------------------------------------------------
 
     async function changeMailbox(inst, options) {
+        const turn = inst.mailboxRequest = Symbol();
+        inst.abort?.abort();
+        inst.loadGeneration++;
+        inst.sideRequest = null;
+        if (inst.activeThread) closeReader(inst, { focus: false });
         if (options.scope) inst.scopeAccountId = options.accountId || '';
         inst.view = options.view || 'inbox';
         inst.folderId = options.folderId || '';
@@ -350,7 +370,7 @@
         inst.remoteSearch = false;
         if (inst.view !== 'folder') window.MailerWorkflow.writePrefs(inst, { accountId: inst.scopeAccountId, view: inst.view });
         await loadFolders(inst);
-        if (inst.disposed || !inst.state) return;
+        if (inst.disposed || !inst.state || turn !== inst.mailboxRequest) return;
         inst.paint.now('rail');
         inst.paint.now('palette');
         loadCurrent(inst);
@@ -403,10 +423,7 @@
 
     // Another view, folder, account or search starts with an empty list.
     function startScope(inst, scope) {
-        const place = JSON.stringify([inst.view, inst.folderId, inst.accountId]);
-        const moved = place !== inst.placeKey;
         inst.listScopeKey = scope;
-        inst.placeKey = place;
         inst.threads = [];
         inst.total = 0;
         inst.selected.clear();
@@ -421,7 +438,7 @@
         clearTimeout(inst.skeletonTimer);
         // A fast answer never shows the skeleton.
         inst.skeletonTimer = setTimeout(() => { inst.showSkeleton = true; if (inst.loading) inst.paint.now('list'); }, 150);
-        if (moved && inst.activeThread) closeReader(inst, { focus: false });
+        if (inst.activeThread) closeReader(inst, { focus: false });
         inst.list.scrollTop();
         inst.paint.now('list');
     }
@@ -482,7 +499,7 @@
         inst.paint.invalidate('head', 'selection', 'list');
         const since = inst.queue.mark();
         try {
-            if (special(inst)) { await loadSpecial(inst, append, current); return; }
+            if (special(inst)) { inst.sideRequest = null; await loadSpecial(inst, append, current); return; }
             const result = await inst.api.threads(Object.assign(queryFor(inst, append), { signal: abort.signal }));
             if (!current()) return;
             const answer = inst.queue.filter(responseItems(result, 'items'), since, inst.actions.leaves);
@@ -554,7 +571,8 @@
         clearTimeout(inst.readTimer);
         if (inst.activeThread !== threadId) {
             inst.activeThreadData = null;
-            inst.remoteImages.delete(threadId);
+            inst.remoteImages.clear();
+            inst.ruleRunsByMessage = Object.create(null);
             inst.host.querySelector('[data-reader]').scrollTop = 0;
         }
         inst.activeThread = threadId;
@@ -567,9 +585,11 @@
     }
 
     async function loadOpenThread(inst, threadId, options) {
+        inst.readerAbort?.abort();
+        const { signal } = inst.readerAbort = new AbortController();
         try {
-            const thread = await inst.api.thread(threadId);
-            if (inst.disposed || inst.activeThread !== threadId) return;
+            const thread = await inst.api.thread(threadId, signal);
+            if (signal.aborted || inst.disposed || inst.activeThread !== threadId) return;
             const item = inst.threads.find(row => row.id === threadId);
             const messages = thread.messages || [];
             const last = messages[messages.length - 1] || {};
@@ -585,8 +605,11 @@
             inst.paint.now('reader');
             inst.reader.loadRuns(threadId, messages);
             if (!options?.quiet) scheduleRead(inst, threadId, options?.auto);
-        } catch (_) {
-            if (inst.disposed || inst.activeThread !== threadId || (options?.quiet && inst.activeThreadData?.id === threadId)) return;
+        } catch (error) {
+            if (signal.aborted || inst.disposed || inst.activeThread !== threadId) return;
+            if (options?.quiet && inst.activeThreadData?.id === threadId && ![401, 403, 404].includes(error.status)) return;
+            inst.activeThreadData = null;
+            inst.remoteImages.clear();
             inst.readerError = true;
             inst.paint.now('reader');
         }
@@ -620,6 +643,9 @@
     }
 
     function closeReader(inst, options) {
+        inst.readerAbort?.abort();
+        inst.remoteImages.clear();
+        inst.ruleRunsByMessage = Object.create(null);
         clearTimeout(inst.readTimer);
         if (inst.activeThread && inst.threads.some(row => row.id === inst.activeThread)) inst.cursorId = inst.activeThread;
         inst.activeThread = null;
@@ -722,10 +748,18 @@
         let accountId = draft?.account_id || thread?.account_id || options.accountId || inst.accountId || '';
         if (!draft && !thread) {
             const preferred = inst.state.accounts.find(account => account.id === accountId && canThreadCapability(inst, { account_id: account.id }, 'send'));
-            const account = preferred || inst.state.accounts.find(item => canThreadCapability(inst, { account_id: item.id }, 'send'));
+            const account = preferred || (!accountId && inst.state.accounts.find(item => canThreadCapability(inst, { account_id: item.id }, 'send')));
             if (!account) { notice(inst, t(inst.ctx, 'no_accounts'), { error: true }); return null; }
             accountId = account.id;
-            if (options.mailto) draft = { account_id: accountId, to: [options.mailto], subject: '', text: '' };
+            if (options.mailto) {
+                try {
+                    const url = new URL('mailto:' + options.mailto.replace(/^mailto:/i, ''));
+                    const to = decodeURIComponent(url.pathname).split(',').map(addr => addr.trim()).filter(Boolean);
+                    if (to.some(addr => /[\r\n\0]/.test(addr))) return null;
+                    draft = { account_id: accountId, to, subject: (url.searchParams.get('subject') || '').replace(/[\r\n]/g, ' '),
+                        text: url.searchParams.get('body') || '' };
+                } catch (_) { return null; }
+            }
         }
         if (!canThreadCapability(inst, { account_id: accountId }, 'send')) {
             notice(inst, t(inst.ctx, 'reason_missing_scope'), { error: true });
@@ -799,14 +833,14 @@
 
     async function retryOutbox(inst, id) {
         const item = inst.outbox.find(entry => String(entry.id) === String(id));
-        if (!item || item.status !== 'failed' || inst.state.readonly) return;
+        if (!item || item.status !== 'failed' || item.error === 'invalid_snapshot' || !canThreadCapability(inst, item, 'send')) return;
         try { await inst.api.retrySend(id); await loadCurrent(inst); } catch (error) { showError(inst, error); }
     }
 
     async function cancelOutbox(inst, id) {
         const item = inst.outbox.find(entry => String(entry.id) === String(id));
-        if (!item || !['scheduled', 'sending'].includes(item.status) || inst.state.readonly) return;
-        try { await inst.api.cancelSend(id); await loadCurrent(inst); } catch (error) { showError(inst, error); }
+        if (!item || item.status !== 'scheduled' || !canThreadCapability(inst, item, 'send')) return;
+        try { await inst.api.cancelSend(id); await loadCurrent(inst); return true; } catch (error) { showError(inst, error); }
     }
 
     function dispose(windowId) {
@@ -818,6 +852,8 @@
         for (const timer of ['readTimer', 'refreshSoon', 'sideSoon', 'skeletonTimer']) clearTimeout(inst[timer]);
         clearInterval(inst.refreshTimer);
         inst.abort?.abort();
+        inst.readerAbort?.abort();
+        inst.stopMailerOAuth?.();
         inst.inline.dispose();
         inst.reader.dispose();
         inst.cleanups.splice(0).forEach(cleanup => cleanup());
@@ -830,5 +866,18 @@
         window.MailerCompose.dispose(windowId);
     }
 
-    window.MailerApp = { render, dispose };
+    async function open(windowId, context) {
+        const inst = instances.get(windowId);
+        if (!inst || inst.disposed) return;
+        try {
+            if (!inst.state) await loadState(inst);
+            if (!inst.state || inst.disposed) return;
+            if (context.showSettings) return await inst.settings.show();
+            if (!VIEWS.includes(context.view) || !await inst.settings.close() || inst.disposed) return;
+            const accountId = context.accountId || '';
+            await changeMailbox(inst, { view: context.view, accountId, scope: true });
+        } catch (error) { showError(inst, error); }
+    }
+
+    window.MailerApp = { render, open, dispose };
 })();

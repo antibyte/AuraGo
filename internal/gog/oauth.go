@@ -154,7 +154,8 @@ func (s *Service) Exchange(ctx context.Context, a config.GogAccount, values url.
 		return fmt.Errorf("client_secret_required")
 	}
 	security.RegisterSensitive(secret)
-	security.RegisterSensitive(values.Get("code"))
+	defer security.RegisterScopedSensitiveExact(values.Get("code"))()
+	defer security.RegisterScopedSensitiveExact(values.Get("code_verifier"))()
 	security.RegisterSensitive(values.Get("refresh_token"))
 	values.Set("client_id", a.ClientID)
 	values.Set("client_secret", secret)
@@ -272,7 +273,7 @@ func (s *Service) MailAccessToken(ctx context.Context, id, grant string) (string
 		return "", fmt.Errorf("account_disabled")
 	}
 	cfg := s.Config()
-	if cfg == nil || !cfg.Gog.Enabled || !cfg.Agent.AllowNetworkRequests {
+	if cfg == nil || !cfg.Gog.Enabled || !cfg.MailerOAuthAllowed() {
 		return "", fmt.Errorf("account_disabled")
 	}
 	a, ok := cfg.Gog.Account(id)
@@ -367,7 +368,7 @@ func (s *Service) MailProtocolToken(ctx context.Context, id, grant string) (stri
 		return "", fmt.Errorf("account_disabled")
 	}
 	cfg := s.Config()
-	if cfg == nil || !cfg.Gog.Enabled || !cfg.Agent.AllowNetworkRequests {
+	if cfg == nil || !cfg.Gog.Enabled || !cfg.MailerOAuthAllowed() {
 		return "", fmt.Errorf("account_disabled")
 	}
 	a, ok := cfg.Gog.Account(id)

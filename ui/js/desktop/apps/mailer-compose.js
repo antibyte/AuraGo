@@ -30,7 +30,8 @@
         const api = window.MailerAPI.create(ctx.api);
         const draft = Object.assign({ to: [], cc: [], bcc: [], subject: '', text: '', html: '', reply_remote_id: '', attachments: [], revision: 0 }, options.draft || {});
         const accounts = ctx.state.accounts || [];
-        const account = accounts.find(item => item.id === (draft.account_id || options.accountId)) || accounts.find(item => !item.disabled) || accounts[0];
+        const requested = draft.account_id || options.accountId;
+        const account = requested ? accounts.find(item => item.id === requested) : accounts.find(item => view().usableAccount(item));
         const { emailList } = drafts();
         const inst = {
             windowId, host, ctx, api, draft, accountId: account ? account.id : '', readonly: !!ctx.readonly,
@@ -129,7 +130,6 @@
         }
     }
 
-    // --- Editor -------------------------------------------------------------
 
     async function mountEditor(inst, text) {
         const root = $(inst, '[data-rich-editor]');
@@ -383,7 +383,6 @@
         ], { placement: 'top-end' });
     }
 
-    // --- Events -------------------------------------------------------------
 
     function bind(inst) {
         const root = $(inst, '[data-compose-root]');
@@ -522,11 +521,13 @@
     // A wrong address becomes a red chip: it stays visible, blocks sending and is never sent to the server.
     function addRecipient(inst, field, value, focus = true) {
         if (editingLocked(inst)) return false;
-        const addresses = Array.isArray(value) ? value : [String(value || '').trim().replace(/[;,]+$/, '')];
+        const addresses = drafts().emailList(value);
         const input = $(inst, `[data-recipient-input="${field}"]`);
         if (!addresses[0]) return false;
         const unique = new Map();
+        const taken = new Set(Object.keys(inst.recipients).filter(k => k !== field).flatMap(k => inst.recipients[k].map(a => view().bare(a).toLowerCase())));
         for (const address of inst.recipients[field].concat(addresses)) {
+            if (taken.has(view().bare(address).toLowerCase())) continue;
             const key = view().bare(address).toLowerCase();
             if (!unique.has(key)) unique.set(key, address);
         }
@@ -540,7 +541,7 @@
     }
 
     function editingLocked(inst) {
-        return !!inst.readonly || !!inst.sending || !!inst.committed || !!inst.conflictResolving || !!inst.discarding;
+        return !!inst.disposed || !!inst.readonly || !!inst.sending || !!inst.committed || !!inst.conflictResolving || !!inst.discarding;
     }
 
     const hasSomething = inst => !!inst.draft.id || inst.editGeneration > 0;
@@ -653,16 +654,16 @@
         try {
             await inst.saveQueue.catch(() => {});
             await inst.uploadTask.catch(() => {});
-            if (payload) Object.assign(inst.draft, await api.saveDraft(Object.assign(payload, { id: inst.draft.id || undefined, revision: Number(inst.draft.revision || 0) })));
+            if (payload) Object.assign(inst.draft, await api.saveDraft(Object.assign(payload, { attachments: inst.draft.attachments, id: inst.draft.id || undefined, revision: Number(inst.draft.revision || 0) })));
         } catch (_) {
             return discardNow(inst);
         }
         const draft = Object.assign({}, inst.draft);
         if (!draft.id) return true;
         window.MailerFeedback.ringCard(shelf, {
-            text: t(ctx, 'draft_discarded'), seconds: 10, label: t(ctx, 'undo'),
+            text: t(ctx, 'draft_discarded'), seconds: 10, label: t(ctx, 'undo'), finishOnDetach: true,
             onUndo: () => ctx.openApp?.('mailer', { forceNew: true, compose: true, state: ctx.state, draft, accountId }),
-            onClose: () => api.deleteDraft(draft).catch(() => {})
+            onClose: () => api.deleteDraft(draft).catch(() => ctx.notify?.({ title: t(ctx, 'title'), message: t(ctx, 'action_failed') }))
         });
         return true;
     }
@@ -674,6 +675,7 @@
     }
 
     async function beforeClose(inst) {
+        if (inst.sending) await inst.sendTask;
         if (inst.discarding && !inst.committed) return discardLater(inst);
         if (!inst.committed && !inst.readonly) {
             commitRecipients(inst);
@@ -683,7 +685,6 @@
         return window.MailerSessionActions.beforeClose(inst, drafts().save);
     }
 
-    // --- Sending ------------------------------------------------------------
 
     function forgot(inst) {
         if (inst.draft.attachments?.length || inst.uploadQueueCount || inst.forwardSources.length) return false;
@@ -740,7 +741,11 @@
         return true;
     }
 
-    async function send(inst) {
+    function send(inst) {
+        if (!editingLocked(inst)) inst.sendTask = queueSend(inst);
+    }
+
+    async function queueSend(inst) {
         if (editingLocked(inst) || $(inst, '[data-send]').disabled) return;
         commitRecipients(inst);
         if (!checksPass(inst)) return;
@@ -752,11 +757,13 @@
         syncSendButton(inst);
         try {
             await Promise.all([inst.uploadTask, inst.forwardCopyPromise, inst.attachmentTask]);
+            if (inst.disposed || inst.attachmentBusy || inst.uploadQueueCount || inst.forwardCopying) return;
             if (inst.draftConflict) { setStatus(inst, t(inst.ctx, 'draft_conflict_message'), true); return; }
             if (inst.failedUploads.size) { setStatus(inst, t(inst.ctx, 'upload_failed_block_send'), true); return; }
             if (inst.conflictMissingAttachments.length) { setStatus(inst, t(inst.ctx, 'draft_conflict_attachments_changed'), true); return; }
             if (drafts().forwardPending(inst)) { setStatus(inst, t(inst.ctx, 'forward_attachment_copy_review'), true); return; }
             const draft = await drafts().save(inst);
+            if (inst.disposed || inst.draftConflict || inst.failedUploads.size || inst.savedGeneration !== inst.editGeneration) return;
             if (!draft.id || !draft.account_id) throw new Error('draft_missing');
             const payload = { draft_id: draft.id, revision: draft.revision };
             if (inst.sendAt) { payload.send_at = inst.sendAt; payload.timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; }
@@ -866,6 +873,7 @@
         }
         inst.disposed = true;
         inst.observer?.disconnect();
+        inst.inlineObserver?.disconnect();
         inst.scene?.dispose();
         inst.plane?.();
         inst.ring?.remove();

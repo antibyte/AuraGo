@@ -22,6 +22,7 @@
         const library = window.AuraStickerLibrary;
         const panel = inst.host.querySelector('[data-mailer-stickers]');
         const toggle = inst.host.querySelector('[data-stickers-open]');
+        if (!library?.mount) { if (toggle) toggle.hidden = true; return null; }
         const pending = new Map();
         const abort = new AbortController();
         let bookmark = null, fallbackSelection = null;

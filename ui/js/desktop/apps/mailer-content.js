@@ -205,12 +205,17 @@
         return all('style').some(node => !/MsoNormal|WordSection/.test(node.textContent) && /(?:^|[^-])color\s*:|background/i.test(node.textContent)) ? 'paper' : 'theme';
     }
 
+    const extracted = new WeakMap();
     function messageText(message) {
         if (message.text) return String(message.text);
         if (!message.html) return '';
+        const cached = extracted.get(message);
+        if (cached?.html === message.html) return cached.text;
         const safe = window.DOMPurify ? window.DOMPurify.sanitize(String(message.html), { FORBID_TAGS: ['script', 'style', 'iframe', 'object', 'embed', 'svg', 'math'] }) : String(message.html).replace(/<[^>]*>/g, ' ');
         const doc = new DOMParser().parseFromString(safe, 'text/html');
-        return String(doc.body.textContent || '').replace(/\s+/g, ' ').trim();
+        const text = String(doc.body.textContent || '').replace(/\s+/g, ' ').trim();
+        extracted.set(message, { html: message.html, text });
+        return text;
     }
 
     function linkify(line) {

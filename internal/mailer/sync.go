@@ -34,7 +34,7 @@ func (s *Service) syncDue(accountID string, now time.Time) bool {
 }
 
 func (s *Service) noteSyncSchedule(accountID string, changed bool, err error) {
-	if accountID == "" {
+	if accountID == "" || errors.Is(err, ErrConflict) {
 		return
 	}
 	interval := syncIdleInterval
@@ -56,10 +56,6 @@ func (s *Service) SyncAccount(ctx context.Context, accountID string) error {
 		return err
 	}
 	defer cancel()
-	if !s.syncMu.TryLock() {
-		return ErrConflict
-	}
-	defer s.syncMu.Unlock()
 	changed, err := s.syncAccount(ctx, accountID)
 	s.noteSyncSchedule(accountID, changed, err)
 	return err
@@ -116,6 +112,10 @@ accountsLoop:
 }
 
 func (s *Service) syncAccount(parent context.Context, accountID string) (bool, error) {
+	if _, busy := s.syncing.LoadOrStore(accountID, struct{}{}); busy {
+		return false, ErrConflict
+	}
+	defer s.syncing.Delete(accountID)
 	ctx, cancel, err := s.begin(parent, true)
 	if err != nil {
 		return false, err
@@ -235,7 +235,7 @@ func (s *Service) syncAccount(parent context.Context, accountID string) (bool, e
 				// of a replacement snapshot, discard its incremental cursor and
 				// ask for a clean first page. Keep the previous cache until the
 				// complete snapshot can atomically reconcile it.
-				if !result.ResetSnapshot {
+				if !result.ResetSnapshot && cursor != "" {
 					if err := s.store.SetCursor(ctx, accountID, folder.ID, ""); err != nil {
 						return false, s.failSync(ctx, accountID, err)
 					}
@@ -264,6 +264,10 @@ func (s *Service) syncAccount(parent context.Context, accountID string) (bool, e
 			if currentErr != nil {
 				gate.RUnlock()
 				return false, currentErr
+			}
+			if current.Disabled || !hasCapability(current.Capabilities, "read") {
+				gate.RUnlock()
+				return false, ErrCapability
 			}
 			readOnly := resolved.ReadOnly || current.ReadOnly
 			if readOnly {

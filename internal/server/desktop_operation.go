@@ -46,7 +46,7 @@ func chibiImportPreview(method, path string) bool {
 }
 
 func desktopRequestOperation(r *http.Request) desktopOperation {
-	if chibiImportPreview(r.Method, r.URL.Path) {
+	if chibiImportPreview(r.Method, r.URL.Path) || (r.Method == http.MethodPost && r.URL.Path == "/api/desktop/mailer/rules/preview") {
 		return desktopRead
 	}
 	if r.Method == http.MethodDelete && strings.HasPrefix(r.URL.Path, "/api/desktop/fritz-deluxe/tv/sessions/") {

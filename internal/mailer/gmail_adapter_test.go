@@ -3,6 +3,7 @@ package mailer
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"reflect"
@@ -69,6 +70,35 @@ func TestGmailExpiredHistoryStartsFreshSnapshot(t *testing.T) {
 	}
 }
 
+func TestGmailHistoryBoundsMissesAndResumesDeletions(t *testing.T) {
+	calls := 0
+	client := &http.Client{Transport: gmailFixtureTransport(func(r *http.Request) (*http.Response, error) {
+		calls++
+		return &http.Response{StatusCode: http.StatusNotFound, Body: io.NopCloser(strings.NewReader(`{}`)), Header: make(http.Header)}, nil
+	})}
+	a := &gmailAdapter{cfg: TransportConfig{ID: "google", Source: "gog", HTTPClient: client, Token: func(context.Context, string, bool) (string, error) { return "fixture-token", nil }}}
+	state := gmailSyncCursor{HistoryID: "1", LatestHistoryID: "2"}
+	for i := range maxGmailSyncMessages + 1 {
+		state.Pending = append(state.Pending, gmailMessageRef{ID: fmt.Sprint(i + 1)})
+	}
+	cursor := encodeGmailCursor(state)
+	deleted := map[string]bool{}
+	for i := range 3 {
+		result, err := a.Sync(context.Background(), "", cursor)
+		if err != nil || result.HasMore != (i < 2) || i == 0 && calls != maxGmailSyncMessages {
+			t.Fatal("metadata page", i, calls, result.HasMore, err)
+		}
+		cursor = result.NextCursor
+		for _, id := range result.DeletedRemoteIDs {
+			deleted[id] = true
+		}
+	}
+	last, err := decodeGmailCursor(cursor)
+	if err != nil || last.HistoryID != "2" || calls != maxGmailSyncMessages+1 || len(deleted) != calls {
+		t.Fatal("lost history", last.HistoryID, calls, len(deleted), err)
+	}
+}
+
 func TestGmailMetadataIncludesReplyTo(t *testing.T) {
 	client := &http.Client{Transport: gmailFixtureTransport(func(r *http.Request) (*http.Response, error) {
 		if !strings.HasSuffix(r.URL.Path, "/messages/msg-1") || !containsMailString(r.URL.Query()["metadataHeaders"], "Reply-To") {
@@ -100,7 +130,7 @@ func TestGmailCreateFolderUsesCreateGrant(t *testing.T) {
 		seenGrant = grant
 		return "fixture-token", nil
 	}}}
-	folder, err := adapter.CreateFolder(context.Background(), "Fixture")
+	folder, err := adapter.CreateFolder(context.Background(), "Fixture", "")
 	if err != nil {
 		t.Fatal(err)
 	}

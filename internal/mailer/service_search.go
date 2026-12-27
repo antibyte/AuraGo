@@ -24,6 +24,8 @@ func (s *Service) SearchRemote(ctx context.Context, query MessageQuery) (ThreadP
 	}
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
+	ctx, release := s.trackAccountOperation(ctx, cancel, query.AccountID)
+	defer release()
 	adapter, account, err := s.resolve(ctx, query.AccountID)
 	if err != nil {
 		return ThreadPage{}, err
@@ -68,11 +70,17 @@ func (s *Service) SearchRemote(ctx context.Context, query MessageQuery) (ThreadP
 		}
 		m.ID = messageID(account.ID, query.FolderID, m.RemoteID)
 	}
-	current, err := s.authorizedAccount(ctx, account.ID)
+	gate := s.accountGate(account.ID)
+	gate.RLock()
+	defer gate.RUnlock()
+	if err := ctx.Err(); err != nil {
+		return ThreadPage{}, err
+	}
+	_, current, err := s.resolve(ctx, account.ID)
 	if err != nil {
 		return ThreadPage{}, err
 	}
-	if current.Disabled || !hasCapability(current.Capabilities, "read") {
+	if current.Disabled || !hasCapability(current.Capabilities, "read") || !hasCapability(current.Capabilities, "search") {
 		return ThreadPage{}, ErrDisabled
 	}
 	settings, err = s.store.GetSettings(ctx)
@@ -88,7 +96,8 @@ func (s *Service) SearchRemote(ctx context.Context, query MessageQuery) (ThreadP
 	result := ThreadPage{Threads: []Thread{}, Total: page.Total, Limit: 100}
 	positions := map[string]int{}
 	for _, m := range page.Messages {
-		stored, err := s.store.GetMessage(ctx, m.ID)
+		// A mapped MOVE keeps its local ID, even after the destination UID changes.
+		stored, err := scanStoredMessage(s.store.db.QueryRowContext(ctx, "SELECT body,NULL,thread_id FROM mailer_messages WHERE account_id=? AND folder_id=? AND remote_id=?", m.AccountID, m.FolderID, m.RemoteID))
 		if err != nil {
 			return ThreadPage{}, err
 		}
