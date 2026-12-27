@@ -121,7 +121,7 @@ func TestNestCRUD(t *testing.T) {
 	}
 
 	// ListActive (should be 0 since we toggled off)
-	activeNests, err := ListActiveNests(db)
+	activeNests, err := ListActiveNestsContext(t.Context(), db)
 	if err != nil {
 		t.Fatalf("ListActiveNests: %v", err)
 	}

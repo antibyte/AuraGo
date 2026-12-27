@@ -186,7 +186,7 @@ func handleWebAuthnBegin(s *Server, registration bool) http.HandlerFunc {
 				valid := a.PasswordHash != "" && CheckPassword(req.Password, a.PasswordHash)
 				release()
 				if !valid {
-					RecordFailedLoginForKeys(a.MaxAttempts, a.LockoutMinutes, ipKey, accountKey)
+					s.recordAdminFailure(a.MaxAttempts, a.LockoutMinutes, ipKey, accountKey)
 					webAuthnError(w, "webauthn_invalid_credentials", http.StatusUnauthorized)
 					return
 				}
@@ -329,7 +329,7 @@ func handleWebAuthnFinish(s *Server, registration bool) http.HandlerFunc {
 			}
 		}
 		if err != nil || credential == nil || !credential.Flags.UserVerified || credential.Authenticator.CloneWarning {
-			RecordFailedLoginForKeys(a.MaxAttempts, a.LockoutMinutes, ipKey, accountKey)
+			s.recordAdminFailure(a.MaxAttempts, a.LockoutMinutes, ipKey, accountKey)
 			if s.Logger != nil {
 				s.Logger.Warn("[Auth] WebAuthn verification rejected")
 			}
@@ -361,6 +361,7 @@ func handleWebAuthnFinish(s *Server, registration bool) http.HandlerFunc {
 		}
 		ClearLoginRecords(ipKey, accountKey)
 		if !registration {
+			s.recordAdminSuccess()
 			SetSessionCookie(w, r, a.SessionSecret, time.Duration(a.TimeoutHours)*time.Hour)
 		}
 		webAuthnJSON(w, map[string]any{"ok": true, "redirect": tx.Redirect})

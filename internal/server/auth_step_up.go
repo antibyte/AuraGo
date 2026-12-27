@@ -59,7 +59,7 @@ func verifyAdminCredentials(s *Server, r *http.Request, currentPassword, current
 	}
 	defer releaseVerification()
 	if !CheckPassword(currentPassword, hash) || (totpActive && !VerifyTOTP(totpSecret, currentTOTPCode)) {
-		RecordFailedLoginForKeys(maxAttempts, lockoutMinutes, ipKey, accountKey)
+		s.recordAdminFailure(maxAttempts, lockoutMinutes, ipKey, accountKey)
 		if s.Logger != nil {
 			s.Logger.Warn("[Auth] Failed credential step-up", "ip", ip, "path", r.URL.Path)
 		}

@@ -1,13 +1,9 @@
 # Kapitel 40: SystemGuard — Guardian-Entscheidungen und Systemscan
 
-SystemGuard ist eine App im Virtual Desktop. Sie beantwortet zwei Fragen: „Was hat der LLM
-Guardian in diesem Serverlauf entschieden?“ und „Was sieht ein passiver Systemscan auf dem
-Rechner, auf dem AuraGo läuft?“. Beide Antworten stehen in derselben App, in drei Reitern.
-
-Der Systemscan liest nur. Er startet keine Dienste, ändert keine Datei, öffnet keinen Port und
-sendet nichts nach außen. Er sammelt Nachweise über das, was bereits läuft, und legt sie als
-Bericht ab. Die Bewertung dieser Nachweise übernimmt optional der konfigurierte Agent — der
-Blick auf den Rechner bleibt trotzdem deiner.
+SystemGuard zeigt Dir Guardian-Entscheidungen, prüft die lokale AuraGo-Laufzeit und meldet
+auf Wunsch Änderungen. Die Prüfungen sind passiv. Bei einem Vollscan kann der Agent die
+Befunde priorisieren. Die Überwachung speichert einen lokalen Vergleichsstand und ändert
+keine der geprüften Einstellungen.
 
 SystemGuard ist kein Scanner für das Internet. Er prüft keine Schwachstellen-Datenbank, keine
 bekannten Exploits und keine Erreichbarkeit von außen. Was er sieht, steht in diesem Kapitel
@@ -48,18 +44,37 @@ sich dann nicht starten — der Server antwortet mit einem Rechtefehler.
 
 ### Bedienung der Reiter
 
-Die drei Reiter bilden eine echte Reiterleiste. Mit **←** und **→** wechselst du zwischen
-**Übersicht**, **Guardian-Meldungen** und **Systemscan**, mit **Home** und **End** springst du
+Mit **←** und **→** wechselst Du den Reiter. Mit **Home** und **End** springst Du
 an den Anfang oder ans Ende. Die Vorschau im Taskbar zeigt nur das App-Symbol, niemals Inhalte
 des Berichts.
 
-## Die drei Reiter
+## Die vier Reiter
 
 | Reiter | Inhalt |
 | --- | --- |
 | **Übersicht** | Letzter Scan mit Fundstellen nach Schweregrad, Prüfungsbilanz, Scanumfang und Plattform; Guardian-Zähler; die wichtigsten Fundstellen. |
 | **Guardian-Meldungen** | Die Ereignishistorie des Guardians, filterbar nach Quelle und Entscheidung. |
 | **Systemscan** | Der vollständige Bericht des letzten Scans: Prüfungen, Firewall, Updates, Fundstellen und Portlisten. |
+| **Überwachung** | Automatische Prüfungen einschalten, Änderungen ansehen und akzeptierte Risiken verwalten. |
+
+### Überwachung
+
+Mit **Überwachung aktivieren** legst Du einen lokalen Vergleichsstand an. Die Überwachung
+läuft bei geschlossenem Fenster weiter und pausiert im schreibgeschützten Desktop. Zu den
+Prüfungen gehören Zugriffsrechte auf sensible Dateien, privilegierte Tokens, Tokens ohne
+Ablaufdatum oder mit mindestens 90 Tagen Inaktivität, TLS-Zertifikate mit höchstens 30 Tagen
+Restlaufzeit, Invasion-Verbindungen, Guardian-Ausfälle und wiederholte Fehlanmeldungen.
+
+Änderungen an der Konfiguration und Anmeldewarnungen lösen eine Prüfung aus. Alle fünf Minuten
+prüft SystemGuard Guardian, Anmeldungen, Einstellungen und Tokens. Alle 30 Minuten kommen Ports
+und Firewall hinzu. Nur der erste und der tägliche Vollscan sowie manuelle Vollscans können
+Modellbudget verbrauchen. Nach einem abgebrochenen automatischen Vollscan wartet SystemGuard
+24 Stunden bis zum nächsten automatischen Versuch. Du kannst weiterhin manuell prüfen.
+Neue Warnungen und kritische Befunde lösen eine Desktop-Meldung aus.
+Unter **Offen** kannst Du ein Risiko für sieben Tage oder dauerhaft akzeptieren. Unter
+**Akzeptiert** kannst Du es wieder öffnen. Eine vollständige Prüfung kann einen Befund als
+behoben markieren. Beim Stoppen bleiben Vergleichsstand und Verlauf in `systemguard.json`
+im Datenverzeichnis erhalten. Der ausführliche Scanbericht bleibt im Arbeitsspeicher.
 
 ### Die Statusleiste
 

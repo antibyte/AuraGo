@@ -1,10 +1,12 @@
 package server
 
 import (
+	"context"
 	"database/sql"
 	"fmt"
 	"log/slog"
 	"strings"
+	"time"
 
 	"aurago/internal/invasion"
 )
@@ -21,12 +23,22 @@ func invasionSecurityHints(db *sql.DB, logger *slog.Logger) []SecurityHint {
 	if db == nil {
 		return nil
 	}
-	nests, err := invasion.ListActiveNests(db)
+	hints, err := activeNestSecurityHints(context.Background(), db)
+	if err != nil && logger != nil {
+		logger.Warn("[Security] Invasion nest check for the security hints failed", "error", err)
+	}
+	return hints
+}
+
+func activeNestSecurityHints(ctx context.Context, db *sql.DB) ([]SecurityHint, error) {
+	if db == nil {
+		return nil, sql.ErrConnDone
+	}
+	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
+	defer cancel()
+	nests, err := invasion.ListActiveNestsContext(ctx, db)
 	if err != nil {
-		if logger != nil {
-			logger.Warn("[Security] Invasion nest check for the security hints failed", "error", err)
-		}
-		return nil
+		return nil, err
 	}
 	var names []string
 	for _, nest := range nests {
@@ -35,7 +47,7 @@ func invasionSecurityHints(db *sql.DB, logger *slog.Logger) []SecurityHint {
 		}
 	}
 	if len(names) == 0 {
-		return nil
+		return nil, nil
 	}
 	return []SecurityHint{{
 		ID:       "invasion_docker_remote_plaintext",
@@ -45,7 +57,7 @@ func invasionSecurityHints(db *sql.DB, logger *slog.Logger) []SecurityHint {
 			"Every hatch and reconfigure sends the egg configuration (shared key, egg vault key and, with inherit_llm, the master's LLM API key) in clear text, " +
 			"and a Docker Engine without TLS accepts commands from every host that reaches it. " + invasionDockerRemotePlaintextAdvice,
 		AutoFixable: false,
-	}}
+	}}, nil
 }
 
 // warnPlaintextDockerRemote logs that an operation is about to send the egg

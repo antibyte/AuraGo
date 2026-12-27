@@ -230,7 +230,7 @@ func handleAuthLogin(s *Server) http.HandlerFunc {
 			return
 		}
 		if !CheckPassword(req.Password, hash) {
-			RecordFailedLoginForKeys(maxAttempts, lockoutMinutes, ipKey, accountKey)
+			s.recordAdminFailure(maxAttempts, lockoutMinutes, ipKey, accountKey)
 			s.Logger.Warn("[Auth] Failed login attempt", "ip", ip)
 			w.Header().Set("Content-Type", "application/json")
 			if IsLockedOutAny(ipKey, accountKey) {
@@ -246,7 +246,7 @@ func handleAuthLogin(s *Server) http.HandlerFunc {
 		// Validate TOTP if enabled
 		if totpEnabled && totpSecret != "" {
 			if !VerifyTOTP(totpSecret, req.TOTPCode) {
-				RecordFailedLoginForKeys(maxAttempts, lockoutMinutes, ipKey, accountKey)
+				s.recordAdminFailure(maxAttempts, lockoutMinutes, ipKey, accountKey)
 				s.Logger.Warn("[Auth] Failed TOTP attempt", "ip", ip)
 				w.Header().Set("Content-Type", "application/json")
 				if IsLockedOutAny(ipKey, accountKey) {
@@ -274,6 +274,7 @@ func handleAuthLogin(s *Server) http.HandlerFunc {
 			return
 		}
 		ClearLoginRecords(ipKey, accountKey)
+		s.recordAdminSuccess()
 		timeout := time.Duration(timeoutHours) * time.Hour
 		SetSessionCookie(w, r, secret, timeout)
 		s.Logger.Info("[Auth] Successful login", "ip", ip)

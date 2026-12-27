@@ -116,6 +116,7 @@ the Egg runtime in `cmd/aurago`.
 - Remote Docker secret bootstrap requires explicit TLS/mTLS or SSH. docker_local accepts only local Unix sockets, local Windows pipes and loopback TCP for secrets, including DOCKER_HOST overrides. Plain remote TCP is refused.
   Stop the previous container before writing its shared data volume. Only backups
   marked with the current Egg security version may be started by binary rollback.
+- Use `ListActiveNestsContext` for cancellable checks. Security hints and SystemGuard inspect active deployment metadata without connecting to a nest.
 - `docker_remote` nests with an empty `docker_tls` keep plain HTTP (default port
   2375). `tls`/`mtls` use HTTPS (default 2376), TLS 1.2+, the stored CA or system
   roots and never skip verification; unusable material fails every request

@@ -392,7 +392,8 @@ func CheckSecurity(cfg *config.Config) []SecurityHint {
 	}
 
 	// 10. totp_disabled — internet-facing with password-only auth
-	if cfg.Auth.Enabled && cfg.Auth.PasswordHash != "" && !cfg.Auth.TOTPEnabled && facing {
+	if cfg.Auth.Enabled && cfg.Auth.PasswordHash != "" && !cfg.Auth.TOTPEnabled && facing &&
+		webAuthnPasswordLoginAllowed(webAuthnAuth{Config: cfg.Auth.WebAuthn}) {
 		hints = append(hints, SecurityHint{
 			ID: "totp_disabled", Severity: SevInfo,
 			Title: "Two-factor authentication not enabled",
@@ -829,19 +830,6 @@ func CheckSecurity(cfg *config.Config) []SecurityHint {
 		})
 	}
 
-	// 27. auth_no_lockout — authentication enabled but no brute-force protection
-	if cfg.Auth.Enabled && cfg.Auth.MaxLoginAttempts <= 0 {
-		hints = append(hints, SecurityHint{
-			ID: "auth_no_lockout", Severity: SevWarning,
-			Title: "Login lockout is disabled",
-			Description: "auth.max_login_attempts is 0 or negative, meaning there is no limit on " +
-				"failed login attempts. This allows unlimited brute-force attacks against the password. " +
-				"Set max_login_attempts to a sensible value (e.g. 10).",
-			AutoFixable: true,
-			FixPatch:    map[string]interface{}{"auth": map[string]interface{}{"max_login_attempts": 10}},
-		})
-	}
-
 	return hints
 }
 
@@ -915,25 +903,29 @@ func ApplyHardening(s *Server, ids []string) ([]string, error) {
 }
 
 func countDangerZoneCapabilities(cfg *config.Config) int {
-	count := 0
-	for _, enabled := range []bool{
-		cfg.Agent.AllowShell,
-		cfg.Agent.AllowPython,
-		cfg.Agent.AllowFilesystemWrite,
-		cfg.Agent.AllowNetworkRequests,
-		cfg.Agent.AllowRemoteShell,
-		cfg.Agent.AllowSelfUpdate,
-		cfg.Agent.AllowMCP && cfg.MCP.Enabled,
-		cfg.Agent.SudoEnabled,
-		cfg.Agent.SudoUnrestricted,
-		cfg.NetworkShares.Enabled && !cfg.NetworkShares.ReadOnly &&
+	return len(dangerZoneCapabilities(cfg))
+}
+
+func dangerZoneCapabilities(cfg *config.Config) []string {
+	var active []string
+	for name, enabled := range map[string]bool{
+		"agent.allow_shell":            cfg.Agent.AllowShell,
+		"agent.allow_python":           cfg.Agent.AllowPython,
+		"agent.allow_filesystem_write": cfg.Agent.AllowFilesystemWrite,
+		"agent.allow_network_requests": cfg.Agent.AllowNetworkRequests,
+		"agent.allow_remote_shell":     cfg.Agent.AllowRemoteShell,
+		"agent.allow_self_update":      cfg.Agent.AllowSelfUpdate,
+		"agent.allow_mcp":              cfg.Agent.AllowMCP && cfg.MCP.Enabled,
+		"agent.sudo_enabled":           cfg.Agent.SudoEnabled,
+		"agent.sudo_unrestricted":      cfg.Agent.SudoUnrestricted,
+		"network_shares.write": cfg.NetworkShares.Enabled && !cfg.NetworkShares.ReadOnly &&
 			(cfg.NetworkShares.AllowCreate || cfg.NetworkShares.AllowUpdate || cfg.NetworkShares.AllowDelete),
 	} {
 		if enabled {
-			count++
+			active = append(active, name)
 		}
 	}
-	return count
+	return active
 }
 
 // sipBindsAllInterfaces reports whether the SIP socket listens on every interface.

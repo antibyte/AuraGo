@@ -7,7 +7,7 @@ import (
 	"os"
 )
 
-func localFileAccess(ctx context.Context, path string) (bool, error) {
+func localFileAccess(ctx context.Context, path string, directory bool) (bool, error) {
 	if err := ctx.Err(); err != nil {
 		return false, err
 	}
@@ -15,7 +15,10 @@ func localFileAccess(ctx context.Context, path string) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	if !info.Mode().IsRegular() {
+	if directory && info.IsDir() {
+		return info.Mode().Perm()&0o022 != 0, nil
+	}
+	if directory || !info.Mode().IsRegular() {
 		return false, errUnavailable
 	}
 	return info.Mode().Perm()&0o066 != 0, nil

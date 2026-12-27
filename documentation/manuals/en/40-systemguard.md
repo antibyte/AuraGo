@@ -1,12 +1,8 @@
 # Chapter 40: SystemGuard — Guardian decisions and system scan
 
-SystemGuard is an app on the Virtual Desktop. It answers two questions: “What has the LLM
-Guardian decided during this server run?” and “What does a passive system scan find on the
-machine AuraGo runs on?”. Both answers live in the same app, across three tabs.
-
-The system scan only reads. It starts no service, changes no file, opens no port and sends
-nothing outward. It collects evidence about what is already running and files it as a report.
-The configured agent may prioritise those findings — but the view of the machine stays yours.
+SystemGuard shows Guardian decisions, checks the local AuraGo runtime and can notify you of
+changes. Its checks are passive. Full scans can request agent prioritisation. Monitoring
+stores a local comparison record and never changes the settings it checks.
 
 SystemGuard is not an internet scanner. It checks no vulnerability database, no known exploits
 and no reachability from outside. What it sees is spelled out in this chapter — and so is what
@@ -47,17 +43,34 @@ permission error.
 
 ### Working the tabs
 
-The three tabs form a real tab list. **←** and **→** move between **Overview**, **Guardian
-events** and **System scan**; **Home** and **End** jump to the first or the last tab. The taskbar
+Use **←** and **→** to move between tabs. **Home** and **End** jump to the first or last tab. The taskbar
 preview shows only the app icon, never the contents of the report.
 
-## The three tabs
+## The four tabs
 
 | Tab | Content |
 | --- | --- |
 | **Overview** | The last scan with findings per severity, the check tally, scan scope and platform; the Guardian counters; the most important findings. |
 | **Guardian events** | The Guardian event history, filterable by source and decision. |
 | **System scan** | The full report of the last scan: checks, firewall, updates, findings and socket tables. |
+| **Monitoring** | Enable automatic checks, review changes and manage accepted risks. |
+
+### Monitoring
+
+Choose **Enable monitoring** to start with a local reference. Monitoring runs on the server
+when the window is closed and pauses in read-only mode. Checks include sensitive file access,
+token privileges, missing expiry or 90 days of inactivity, TLS expiry within 30 days, Invasion
+connections, Guardian failures and repeated admin login failures.
+
+Settings changes and login alerts trigger a check. Every five minutes SystemGuard reviews
+Guardian, logins, settings and tokens. It also checks ports and firewall every 30 minutes.
+Only the first and daily full scans and manual full scans can use the model budget.
+After an interrupted automatic full scan, SystemGuard waits 24 hours before another
+automatic full scan. You can still start a manual scan.
+New warnings and critical findings trigger a Desktop notification. Review **Open** alerts,
+accept a risk for seven days or indefinitely, or reopen it. A complete check can mark a
+finding resolved. Stopping monitoring keeps the local reference and history in
+`systemguard.json` in the data directory. The detailed scan report remains in memory.
 
 ### The status bar
 

@@ -1,6 +1,7 @@
 package invasion
 
 import (
+	"context"
 	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
@@ -437,8 +438,13 @@ func ListNests(db *sql.DB) ([]NestRecord, error) {
 
 // ListActiveNests returns only active nest records.
 func ListActiveNests(db *sql.DB) ([]NestRecord, error) {
+	return ListActiveNestsContext(context.Background(), db)
+}
+
+// ListActiveNestsContext allows a security check to stop while waiting for the database.
+func ListActiveNestsContext(ctx context.Context, db *sql.DB) ([]NestRecord, error) {
 	query := `SELECT ` + nestColumns + ` FROM nests WHERE active = 1 ORDER BY name`
-	rows, err := db.Query(query)
+	rows, err := db.QueryContext(ctx, query)
 	if err != nil {
 		return nil, fmt.Errorf("failed to list active nests: %w", err)
 	}

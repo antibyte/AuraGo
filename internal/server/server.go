@@ -787,6 +787,7 @@ func (s *Server) replaceConfigSnapshot(cfg *config.Config) {
 	RegisterLLMSecrets(cfg, s.Vault)
 	s.Cfg = cfg
 	s.cfgSnapshot.Store(cfg)
+	s.systemGuard.signal()
 	if svc := s.desktopPolicyService.Load(); svc != nil { // after the snapshot, see getDesktopService
 		svc.FollowSettings(desktop.ConfigFromAuraConfig(cfg))
 	}

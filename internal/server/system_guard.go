@@ -26,11 +26,16 @@ import (
 const systemGuardAPI = "/api/desktop/systemguard"
 
 type systemGuardRuntime struct {
-	mu      sync.Mutex
-	active  *systemGuardScan
-	last    *systemGuardScan
-	outcome *systemGuardScan
-	dropped atomic.Uint64
+	mu          sync.Mutex
+	active      *systemGuardScan
+	last        *systemGuardScan
+	outcome     *systemGuardScan
+	dropped     atomic.Uint64
+	activity    systemGuardActivity
+	wake        chan struct{}
+	path        string
+	watch       *systemguard.State
+	writeFailed bool
 }
 
 // Scan fields are read and written under the runtime lock. A published report
@@ -43,10 +48,15 @@ type systemGuardScan struct {
 	Review     string              `json:"review,omitempty"`
 	Priority   []string            `json:"priority,omitempty"`
 	Report     *systemguard.Report `json:"report,omitempty"`
+	Automatic  bool                `json:"automatic,omitempty"`
+	Kind       string              `json:"kind"`
 	cancel     context.CancelFunc
 }
 
 func registerSystemGuardRoutes(mux *http.ServeMux, s *Server) {
+	if cfg := s.ConfigSnapshot(); cfg != nil {
+		s.systemGuard.load(cfg.Directories.DataDir)
+	}
 	mux.Handle(systemGuardAPI+"/", requireAdmin(s, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		if !authenticateDesktopPermission(s, w, r, desktopScopeAdmin) {
@@ -68,12 +78,14 @@ func registerSystemGuardRoutes(mux *http.ServeMux, s *Server) {
 			s.writeSystemGuardState(w, cfg)
 		case path == "/events" && r.Method == http.MethodGet:
 			s.writeSystemGuardEvents(w, r)
-		case r.Method == http.MethodPost && (path == "/scans" || strings.HasPrefix(path, "/scans/") && strings.HasSuffix(path, "/cancel")):
+		case r.Method == http.MethodPost && (strings.HasPrefix(path, "/monitor/") || path == "/scans" || strings.HasPrefix(path, "/scans/") && strings.HasSuffix(path, "/cancel")):
 			if !bearer && !checkCSRFOriginWithPolicy(r, true) {
 				jsonError(w, "csrf_check_failed", http.StatusForbidden)
 				return
 			}
-			if path == "/scans" {
+			if strings.HasPrefix(path, "/monitor/") {
+				s.updateSystemGuard(w, r, path)
+			} else if path == "/scans" {
 				s.startSystemGuardScan(w, r)
 			} else {
 				id := strings.TrimSuffix(strings.TrimPrefix(path, "/scans/"), "/cancel")
@@ -117,6 +129,11 @@ func (s *Server) writeSystemGuardState(w http.ResponseWriter, cfg *config.Config
 		active = &value
 	}
 	last, outcome := runtime.last, runtime.outcome
+	var monitoring *systemguard.Monitor
+	if runtime.watch != nil && runtime.path == filepath.Join(cfg.Directories.DataDir, "systemguard.json") {
+		monitoring = &runtime.watch.Monitor
+	}
+	writeFailed := runtime.writeFailed
 	runtime.mu.Unlock()
 	scope := "native"
 	if cfg.Runtime.IsDocker {
@@ -125,6 +142,7 @@ func (s *Server) writeSystemGuardState(w http.ResponseWriter, cfg *config.Config
 	writeJSON(w, map[string]interface{}{
 		"scope": scope, "readonly": cfg.VirtualDesktop.ReadOnly,
 		"active": active, "last": last, "outcome": outcome,
+		"monitor": monitoring, "storage_error": writeFailed,
 		"provider": security.Scrub(cfg.LLM.Provider), "model": security.Scrub(cfg.LLM.Model),
 		"guardian": map[string]interface{}{
 			"local": true, "llm_enabled": cfg.LLMGuardian.Enabled, "llm_ready": guard != nil,
@@ -151,7 +169,7 @@ func (s *Server) startSystemGuardScan(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	scan := &systemGuardScan{ID: uid.New(), StartedAt: time.Now().UTC(), Phase: "checking", cancel: cancel}
+	scan := &systemGuardScan{ID: uid.New(), StartedAt: time.Now().UTC(), Phase: "checking", Kind: "full", cancel: cancel}
 	active := s.systemGuard.start(scan)
 	if !active {
 		cancel()
@@ -198,53 +216,53 @@ func (s *Server) cancelSystemGuardScan(w http.ResponseWriter, id string) {
 
 func (s *Server) runSystemGuardScan(ctx context.Context, cfg *config.Config, client llm.ChatClient, scan *systemGuardScan) {
 	defer scan.cancel()
-	bind := strings.Trim(config.EffectiveServerHost(cfg.Server.Host), "[]")
-	addr, err := netip.ParseAddr(bind)
-	loopback := strings.EqualFold(bind, "localhost") || err == nil && addr.IsLoopback()
-	report := systemguard.Collect(ctx, systemguard.Options{
-		Container: cfg.Runtime.IsDocker, LoopbackOnly: loopback,
-		AuraGoPorts: []int{cfg.Server.Port, cfg.Server.HTTPS.HTTPSPort}, ConfigFile: cfg.ConfigPath,
-		VaultFile: filepath.Join(cfg.Directories.DataDir, "vault.bin"),
-	})
-	if cfg.Runtime.IsDocker {
-		rows, err := s.systemGuardDockerPorts(ctx, cfg)
-		report.AddPublished(rows, err)
+	runtime := &s.systemGuard
+	runtime.mu.Lock()
+	watch := runtime.watch
+	if runtime.path != filepath.Join(cfg.Directories.DataDir, "systemguard.json") {
+		watch = nil
 	}
-	hints := CheckSecurity(cfg)
-	configState := systemguard.StatusOK
-	if len(hints) != 0 {
-		configState = systemguard.StatusFinding
-	}
-	report.AddCheck("aurago_config", configState)
-	for _, hint := range hints {
-		report.Findings = append(report.Findings, systemguard.Finding{
-			Code: hint.ID, Severity: hint.Severity,
-			Title: security.Scrub(hint.Title), Description: security.Scrub(hint.Description),
-		})
-	}
+	runtime.mu.Unlock()
+	report, refs := s.collectSystemGuard(ctx, cfg, scan.Kind, watch)
 	slices.SortStableFunc(report.Findings, func(a, b systemguard.Finding) int {
 		return systemGuardSeverity(b.Severity) - systemGuardSeverity(a.Severity)
 	})
 	for i := range report.Findings {
 		report.Findings[i].ID = fmt.Sprintf("f%d", i+1)
 	}
-	runtime := &s.systemGuard
-	runtime.mu.Lock()
-	if scan.Phase != "cancelling" && ctx.Err() == nil {
-		scan.Phase = "reviewing"
+	var priority []string
+	review := "not_needed"
+	if scan.Kind == "full" && ctx.Err() == nil {
+		runtime.mu.Lock()
+		if scan.Phase != "cancelling" && ctx.Err() == nil {
+			scan.Phase = "reviewing"
+		}
+		runtime.mu.Unlock()
+		reviewCtx := ctx
+		if deadline, ok := ctx.Deadline(); ok {
+			var cancel context.CancelFunc
+			reviewCtx, cancel = context.WithDeadline(ctx, deadline.Add(-time.Second))
+			defer cancel()
+		}
+		priority, review = s.reviewSystemGuard(reviewCtx, cfg, client, report.Findings)
 	}
-	runtime.mu.Unlock()
-	priority, review := s.reviewSystemGuard(ctx, cfg, client, report.Findings)
 
 	finished := time.Now().UTC()
-	err = publishDesktopResult(ctx, func() error {
+	var count int
+	var critical bool
+	err := publishDesktopResult(ctx, func() error {
 		runtime.mu.Lock()
 		defer runtime.mu.Unlock()
 		if scan.Phase == "cancelling" || ctx.Err() != nil {
 			return context.Canceled
 		}
-		scan.Phase, scan.Review, scan.Priority, scan.Report, scan.FinishedAt = "completed", review, priority, &report, &finished
-		runtime.last, runtime.outcome, runtime.active = scan, scan, nil
+		count, critical = runtime.apply(watch, scan, report, refs, finished)
+		scan.Phase, scan.FinishedAt = "completed", &finished
+		if scan.Kind == "full" {
+			scan.Review, scan.Priority, scan.Report = review, priority, &report
+			runtime.last = scan
+		}
+		runtime.outcome, runtime.active = scan, nil
 		return nil
 	})
 	if err != nil {
@@ -255,7 +273,51 @@ func (s *Server) runSystemGuardScan(ctx context.Context, cfg *config.Config, cli
 		}
 		runtime.outcome, runtime.active = scan, nil
 		runtime.mu.Unlock()
+		return
 	}
+	s.notifySystemGuard(ctx, count, critical)
+}
+
+func (s *Server) collectSystemGuard(ctx context.Context, cfg *config.Config, kind string, watch *systemguard.State) (systemguard.Report, map[string][]systemguard.Reference) {
+	var report systemguard.Report
+	refs := map[string][]systemguard.Reference{}
+	var tls *TLSConfig
+	var files map[string]string
+	if kind == "full" || kind == "startup" {
+		tls = systemGuardTLSFiles(cfg)
+		files = systemGuardFiles(cfg, tls)
+	}
+	if kind != "health" {
+		bind := strings.Trim(config.EffectiveServerHost(cfg.Server.Host), "[]")
+		addr, err := netip.ParseAddr(bind)
+		loopback := strings.EqualFold(bind, "localhost") || err == nil && addr.IsLoopback()
+		report = systemguard.Collect(ctx, systemguard.Options{
+			Container: cfg.Runtime.IsDocker, LoopbackOnly: loopback,
+			AuraGoPorts: []int{cfg.Server.Port, cfg.Server.HTTPS.HTTPSPort}, ConfigFile: cfg.ConfigPath,
+			VaultFile:  filepath.Join(cfg.Directories.DataDir, "vault.bin"),
+			ExtraFiles: files, NetworkOnly: kind == "network",
+		})
+		refs["listeners"] = systemguard.SocketReferences(report.Sockets)
+		if cfg.Runtime.IsDocker {
+			rows, err := s.systemGuardDockerPorts(ctx, cfg)
+			report.AddPublished(rows, err)
+			refs["docker_ports"] = systemguard.SocketReferences(report.Published)
+		}
+	}
+	now := time.Now().UTC()
+	if tls != nil {
+		refs["certificate"] = checkSystemGuardTLS(&report, tls, now)
+	}
+	s.checkSystemGuardHealth(&report, cfg, now)
+	checkSystemGuardTokens(&report, s.currentTokenManager(), now)
+	refs["aurago_config"] = s.checkSystemGuardConfig(ctx, &report, cfg)
+	if watch != nil && watch.Enabled {
+		watch.Compare(&report, "listeners", "new_listener", refs["listeners"])
+		watch.Compare(&report, "docker_ports", "new_mapping", refs["docker_ports"])
+		watch.Compare(&report, "certificate", "cert_changed", refs["certificate"])
+		watch.Compare(&report, "aurago_config", "config_changed", refs["aurago_config"])
+	}
+	return report, refs
 }
 
 func systemGuardSeverity(value string) int {

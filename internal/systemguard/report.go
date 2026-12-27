@@ -4,6 +4,7 @@ package systemguard
 import (
 	"context"
 	"errors"
+	"maps"
 	"net/netip"
 	"os"
 	"runtime"
@@ -33,6 +34,11 @@ type Finding struct {
 	Severity    string `json:"severity"`
 	Title       string `json:"title,omitempty"`
 	Description string `json:"description,omitempty"`
+	Detail      string `json:"detail,omitempty"`
+	Before      string `json:"before,omitempty"`
+	After       string `json:"after,omitempty"`
+	Check       string `json:"-"`
+	Subject     string `json:"-"`
 }
 
 type Socket struct {
@@ -75,6 +81,8 @@ type Options struct {
 	AuraGoPorts  []int
 	ConfigFile   string
 	VaultFile    string
+	ExtraFiles   map[string]string
+	NetworkOnly  bool
 }
 
 func Collect(ctx context.Context, opts Options) Report {
@@ -107,8 +115,10 @@ func Collect(ctx context.Context, opts Options) Report {
 		}
 		for _, socket := range report.Sockets {
 			if opts.LoopbackOnly && socket.PID == os.Getpid() && socket.Binding != "loopback" && slices.Contains(opts.AuraGoPorts, socket.Port) {
-				report.AddFinding("listener_scope_drift", "warning")
-				status = StatusFinding
+				report.AddFinding("listeners", "listener_scope_drift", "warning")
+				if !partial {
+					status = StatusFinding
+				}
 				break
 			}
 		}
@@ -126,7 +136,7 @@ func Collect(ctx context.Context, opts Options) Report {
 		status := StatusOK
 		for _, profile := range firewall {
 			if profile.State == "disabled" {
-				report.AddFinding("firewall_disabled", "warning")
+				report.AddFinding("firewall", "firewall_disabled", "warning")
 				status = StatusFinding
 				break
 			}
@@ -137,18 +147,27 @@ func Collect(ctx context.Context, opts Options) Report {
 		report.AddCheck("firewall", status)
 	}
 
-	for _, file := range []struct{ id, path string }{{"config_permissions", opts.ConfigFile}, {"vault_permissions", opts.VaultFile}} {
+	if opts.NetworkOnly {
+		return report
+	}
+	files := map[string]string{"config_permissions": opts.ConfigFile, "vault_permissions": opts.VaultFile}
+	maps.Copy(files, opts.ExtraFiles)
+	for _, id := range slices.Sorted(maps.Keys(files)) {
 		fileCtx, cancel := context.WithTimeout(ctx, 4*time.Second)
-		broad, err := localFileAccess(fileCtx, file.path)
+		broad, err := localFileAccess(fileCtx, files[id], id == "data_permissions")
 		cancel()
 		switch {
 		case err != nil:
-			report.AddCheck(file.id, StatusUnknown)
+			report.AddCheck(id, StatusUnknown)
 		case broad:
-			report.AddFinding(file.id, "warning")
-			report.AddCheck(file.id, StatusFinding)
+			severity := "warning"
+			if id == "env_permissions" || id == "key_permissions" {
+				severity = "critical"
+			}
+			report.AddFinding(id, id, severity)
+			report.AddCheck(id, StatusFinding)
 		default:
-			report.AddCheck(file.id, StatusOK)
+			report.AddCheck(id, StatusOK)
 		}
 	}
 
@@ -160,7 +179,7 @@ func Collect(ctx context.Context, opts Options) Report {
 		report.AddCheck("updates", StatusUnknown)
 	case updates.Count > 0:
 		report.Updates = updates
-		report.AddFinding("updates_pending", "warning")
+		report.AddFinding("updates", "updates_pending", "warning")
 		report.AddCheck("updates", StatusFinding)
 	default:
 		report.Updates = updates
@@ -183,7 +202,10 @@ func (r *Report) AddPublished(rows []Socket, err error) {
 	}
 	for _, socket := range r.Published {
 		if socket.Binding == "all" {
-			r.AddFinding("docker_wide_binding", "info")
+			r.AddFinding("docker_ports", "docker_wide_binding", "info")
+			if status == StatusOK {
+				status = StatusFinding
+			}
 			break
 		}
 	}
@@ -194,8 +216,8 @@ func (r *Report) AddCheck(id, status string) {
 	r.Checks = append(r.Checks, Check{ID: id, Status: status})
 }
 
-func (r *Report) AddFinding(code, severity string) {
-	r.Findings = append(r.Findings, Finding{ID: code, Code: code, Severity: severity})
+func (r *Report) AddFinding(check, code, severity string) {
+	r.Findings = append(r.Findings, Finding{Check: check, Code: code, Severity: severity})
 }
 
 func NewSocket(protocol, address string, port, pid int, service string) (Socket, bool) {

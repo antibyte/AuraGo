@@ -6,12 +6,14 @@ Collect read-only local evidence for the SystemGuard Desktop report.
 
 ## Ownership
 
-This package owns the host probes and report evidence. The server owns authorization, run lifecycle and report delivery.
+This package owns host probes, report evidence and comparisons. The server owns authorization, scheduling, persistence and delivery.
 
 ## Local Contracts
 
 - Run fixed native utilities with bounded output and the caller's context. Apply `sandbox.FilterEnv` to the process environment before adding explicit probe inputs.
 - Preserve observed listener addresses and keep partial platform coverage visible in the report.
+- Compare complete sources independently. Missing or partial evidence cannot retire alerts or replace a reference. Ignore PID changes. Persist comparison keys and port/binding labels without addresses or service names.
+- Keep report-local model IDs separate from stable alert identities. Acceptance is specific to the finding and severity. A confirmed resolution ends acceptance. Keep the latest 64 resolutions.
 
 ## Work Guidance
 
@@ -19,6 +21,6 @@ Use the existing platform probes for host evidence and synthetic fixtures for pl
 
 ## Verification
 
-Run `go test ./internal/systemguard` and the audit environment guards in `internal/audit`.
+Run `go test ./internal/systemguard`, server `TestSystemGuard*` and `TestSubprocessLaunchesDoNotInheritRawProcessEnvironment` in `internal/audit`.
 
 ## Child DOX Index

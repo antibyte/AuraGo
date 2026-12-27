@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strconv"
 	"time"
 )
 
@@ -39,15 +40,18 @@ func localFirewall(ctx context.Context) ([]Firewall, error) {
 	return profiles, err
 }
 
-func localFileAccess(ctx context.Context, path string) (bool, error) {
+func localFileAccess(ctx context.Context, path string, directory bool) (bool, error) {
 	if path == "" {
 		return false, errUnavailable
 	}
 	var broad bool
-	err := powershellProbe(ctx, []string{"AURAGO_SYSTEMGUARD_FILE=" + path}, `
+	err := powershellProbe(ctx, []string{"AURAGO_SYSTEMGUARD_FILE=" + path, "AURAGO_SYSTEMGUARD_DIRECTORY=" + strconv.FormatBool(directory)}, `
+		$directory = $env:AURAGO_SYSTEMGUARD_DIRECTORY -eq 'true'
+		if ((Get-Item -Force -LiteralPath $env:AURAGO_SYSTEMGUARD_FILE).PSIsContainer -ne $directory) { throw 'Unexpected file type' }
 		$acl = Get-Acl -LiteralPath $env:AURAGO_SYSTEMGUARD_FILE
 		$rules = $acl.GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier])
 		$mask = [System.Security.AccessControl.FileSystemRights]::ReadData -bor [System.Security.AccessControl.FileSystemRights]::WriteData -bor [System.Security.AccessControl.FileSystemRights]::AppendData -bor [System.Security.AccessControl.FileSystemRights]::ChangePermissions
+		if ($directory) { $mask = $mask -band (-bnot [int][System.Security.AccessControl.FileSystemRights]::ReadData) -bor [System.Security.AccessControl.FileSystemRights]::DeleteSubdirectoriesAndFiles }
 		$broad = @($rules | Where-Object {
 			$_.IdentityReference.Value -in @('S-1-1-0','S-1-5-11','S-1-5-32-545') -and
 			$_.AccessControlType -eq 'Allow' -and

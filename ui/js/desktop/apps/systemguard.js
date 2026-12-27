@@ -52,12 +52,12 @@
             const h = Math.floor(total / 3600);
             return h ? `${h}:${pad(Math.floor(total / 60) % 60)}:${pad(total % 60)}` : `${Math.floor(total / 60)}:${pad(total % 60)}`;
         };
-        const tabs = ['overview', 'guardian', 'scan'];
+        const tabs = ['overview', 'guardian', 'scan', 'monitor'];
         const uid = String(id).replace(/[^a-zA-Z0-9_-]/g, '') || 'x';
         const app = {
             host, selected: 'overview', offset: 0, pageVersion: 0, page: null, state: null, error: '',
             readonly: context.readonly, busy: false, timer: null, pending: false, control: new AbortController(),
-            sevFilter: 'all', socketQuery: ''
+            sevFilter: 'all', socketQuery: '', group: 'open', limit: 25, revision: 0
         };
         instances.set(id, app);
 
@@ -127,6 +127,23 @@
                             <div data-sg-published></div>
                         </div>
                     </section>
+                    <section role="tabpanel" id="sg-panel-monitor-${uid}" aria-labelledby="sg-tab-monitor-${uid}" tabindex="0" data-sg-view="monitor" hidden>
+                        <div class="sg-card sg-watch">
+                            <div class="sg-row sg-card-head"><h3>${tx('monitor')}</h3>
+                                <span data-sg-watch-status></span>
+                                <button type="button" class="sg-primary" data-sg-switch disabled></button>
+                            </div>
+                            <p class="sg-muted">${tx('schedule')}</p>
+                            <div data-sg-times class="sg-times"></div>
+                            <div data-sg-coverage></div>
+                            <p class="sg-notice" data-sg-storage hidden>${tx('storage')}</p>
+                        </div>
+                        <div class="sg-row sg-groups" role="group" aria-label="${tx('findings')}">
+                            ${['open','accepted','resolved'].map(key => `<button type="button" data-sg-group="${key}"></button>`).join('')}
+                        </div>
+                        <div data-sg-alerts></div>
+                        <button type="button" data-sg-more hidden>${tx('next')}</button>
+                    </section>
                 </div>
             </section>`;
         const find = selector => host.querySelector(selector);
@@ -138,14 +155,56 @@
             node.sgHTML = html;
         };
 
-        function finding(row, priorities) {
+        function finding(row, priorities, actions = '') {
             const title = row.title || label(row.code);
-            const detail = row.description || label(row.code + '_help');
+            const help = ['listener_scope_drift', 'firewall_disabled', 'docker_wide_binding', 'updates_pending', 'vault_permissions', 'config_permissions'].includes(row.code)
+                ? label(row.code + '_help') : row.code?.endsWith('_permissions') ? label('permission_help') : '';
+            const detail = row.description || help;
+            const binding = value => value ? label(value === 'all' ? 'all_interfaces' : value) : '';
+            const evidence = [row.detail, [binding(row.before), binding(row.after)].filter(Boolean).join(' → ')].filter(Boolean).join(' · ');
             const sev = sevOf(row);
             return `<article class="sg-finding sg-sev-${sev}">
                 <div class="sg-row sg-finding-head">${chip(sev)}${priorities.includes(row.id) ? chip('priority', 'accent') : ''}${row.code ? `<code class="sg-code">${esc(row.code)}</code>` : ''}</div>
-                <strong>${esc(title)}</strong><p>${esc(detail)}</p>
+                <strong>${esc(title)}</strong>${evidence ? `<p class="sg-evidence">${esc(evidence)}</p>` : ''}
+                ${detail ? `<p>${esc(detail)}</p>` : ''}${actions}
             </article>`;
+        }
+
+        const groupOf = alert => alert.resolved ? 'resolved' : alert.accepted ? 'accepted' : 'open';
+        function monitor() {
+            const watch = app.state?.monitor;
+            const enabled = !!watch?.enabled;
+            const blocked = app.busy || !watch || app.readonly || app.state?.readonly;
+            const toggle = find('[data-sg-switch]');
+            toggle.disabled = blocked;
+            toggle.textContent = label(enabled ? 'disable_watch' : 'enable_watch');
+            const paused = enabled && (app.readonly || app.state?.readonly);
+            update(find('[data-sg-watch-status]'), paused ? chip('paused', 'warning') : chip(enabled ? 'enabled' : 'disabled', enabled ? 'ok' : 'unknown'));
+            find('[data-sg-storage]').hidden = !app.state || (!!watch && !app.state.storage_error);
+            const times = [['guardian_health', watch?.last_health], ['listeners', watch?.last_network], ['last_scan', watch?.last_full]];
+            update(find('[data-sg-times]'), enabled ? times.map(([key, time]) =>
+                `<div><span class="sg-muted">${tx(key)}</span><strong>${esc(dt(time))}</strong></div>`).join('') : '');
+            const alerts = watch?.alerts || [];
+            const gaps = Object.entries(watch?.checks || {}).filter(([, value]) => value === 'partial' || value === 'unknown');
+            update(find('[data-sg-coverage]'), enabled && gaps.length ? `<details class="sg-coverage">
+                <summary>${tx('checks')} · ${tx('partial')} (${gaps.length})</summary>
+                <ul class="sg-checks">${gaps.map(([key,status]) => `<li>${tx(key)}${chip(status)}</li>`).join('')}</ul></details>` : '');
+            for (const btn of findAll('[data-sg-group]')) {
+                const key = btn.dataset.sgGroup;
+                btn.setAttribute('aria-pressed', String(app.group === key));
+                btn.textContent = label(key) + ' · ' + alerts.filter(a => groupOf(a) === key).length;
+            }
+            const rows = alerts.filter(a => groupOf(a) === app.group);
+            const cards = rows.slice(0, app.limit).map(a => {
+                const buttons = a.accepted ? ['reopen'] : ['week', 'accept'];
+                const actions = a.resolved || !enabled ? '' : buttons.map(op =>
+                    `<button type="button" data-sg-action="${op}" data-id="${esc(a.id)}">${tx(op)}</button>`).join('');
+                return finding(a, [], `<div class="sg-row sg-actions"><span class="sg-muted">${esc(dt(a.first))}
+                    ${a.until || a.resolved ? ' → ' + esc(dt(a.until || a.resolved)) : ''}</span>${actions}</div>`);
+            });
+            update(find('[data-sg-alerts]'), cards.join('') || `<div class="sg-empty sg-empty-card">${tx('empty_watch')}</div>`);
+            for (const btn of findAll('[data-sg-action]')) btn.disabled = blocked || !!app.state?.active;
+            find('[data-sg-more]').hidden = rows.length <= app.limit;
         }
 
         function overview() {
@@ -184,6 +243,12 @@
                 </div>`;
             update(body('overview'), `
                 ${hero}
+                ${state.storage_error || !state.monitor ? `<p class="sg-notice" role="status">${tx('storage')}</p>` : ''}
+                <div class="sg-row sg-card sg-watch-link">
+                    ${chip(state.monitor?.enabled ? (app.readonly ? 'paused' : 'enabled') : 'disabled', state.monitor?.enabled && !app.readonly ? 'ok' : 'unknown')}
+                    <strong>${tx('monitor')}</strong>
+                    <button class="sg-link" type="button" data-sg-link="monitor">${tx('open')} · ${(state.monitor?.alerts || []).filter(a => groupOf(a) === 'open').length} →</button>
+                </div>
                 <div class="sg-card sg-guardian-card">
                     <div class="sg-row sg-card-head"><h3>${tx('guardian')}</h3><span class="sg-muted">${tx('local_protection')}</span>${chip('enabled', 'ok')}</div>
                     <div class="sg-metrics">
@@ -353,7 +418,8 @@
                     const took = elapsed(live.started_at);
                     parts.push(`${label('started')} ${timeOnly(live.started_at)}${took ? ' (' + took + ')' : ''}`);
                 }
-                if (provider) parts.push(provider);
+                if (live.automatic) parts.push(label('monitor'));
+                if (provider && (!live.kind || live.kind === 'full')) parts.push(provider);
                 line = parts.join(' · ');
             } else if (!state) line = t('desktop.loading');
             else {
@@ -368,6 +434,7 @@
             if (app.selected === 'overview') overview();
             if (app.selected === 'scan') scanReport();
             if (app.selected === 'guardian') eventRows();
+            if (app.selected === 'monitor') monitor();
         }
 
         function visible() {
@@ -377,6 +444,7 @@
 
         async function poll() {
             if (app.pending || app.control.signal.aborted) return;
+            const revision = app.revision;
             clearTimeout(app.timer);
             app.pending = true;
             try {
@@ -389,7 +457,9 @@
                     const page = await request('/events?' + query, app.control.signal);
                     if (pageVersion === app.pageVersion) app.page = page;
                 }
-                app.state = await request('/state', app.control.signal);
+                const state = await request('/state', app.control.signal);
+                if (revision !== app.revision || app.busy) return;
+                app.state = state;
                 app.readonly = app.state.readonly;
                 app.error = '';
             } catch (error) {
@@ -416,19 +486,23 @@
             void poll();
         }
 
-        async function activate() {
+        async function activate(mutation = '') {
             if (!app.state || app.busy) return;
             const live = app.state.active;
             app.busy = true;
-            if (!live) select('scan');
+            app.revision++;
+            if (!live && !mutation) select('scan');
             refreshView();
             try {
-                await request(live ? '/scans/' + encodeURIComponent(live.id) + '/cancel' : '/scans', app.control.signal, 'POST');
+                const path = mutation || (live ? '/scans/' + encodeURIComponent(live.id) + '/cancel' : '/scans');
+                await request(path, app.control.signal, 'POST');
                 app.state = await request('/state', app.control.signal);
+                app.readonly = app.state.readonly;
                 app.error = '';
             } catch (error) {
                 if (!app.control.signal.aborted) app.error = error.message === 'systemguard_scan_running' ? label('checking') : t('desktop.request_failed');
             } finally {
+                app.revision++;
                 app.busy = false;
                 if (!app.control.signal.aborted) refreshView();
             }
@@ -455,6 +529,17 @@
             const tab = button.dataset.sgTab || button.dataset.sgLink;
             if (tabs.includes(tab)) select(tab);
             if (button.hasAttribute('data-sg-start')) void activate();
+            if (button.hasAttribute('data-sg-switch')) void activate('/monitor/' + (app.state.monitor.enabled ? 'disable' : 'enable'));
+            if (button.dataset.sgAction) void activate('/monitor/' + button.dataset.sgAction + '/' + encodeURIComponent(button.dataset.id));
+            if (button.dataset.sgGroup) {
+                app.group = button.dataset.sgGroup;
+                app.limit = 25;
+                monitor();
+            }
+            if (button.hasAttribute('data-sg-more')) {
+                app.limit += 25;
+                monitor();
+            }
             if (button.hasAttribute('data-sg-reset')) resetFilters();
             if (button.dataset.sgSeverity) {
                 app.sevFilter = button.dataset.sgSeverity;

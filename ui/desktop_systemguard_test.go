@@ -27,6 +27,7 @@ func TestDesktopSystemGuardLocales(t *testing.T) {
 func TestDesktopSystemGuardBrowser(t *testing.T) {
 	var running atomic.Bool
 	var readonly atomic.Bool
+	var monitoring, accepted atomic.Bool
 	page := desktopAuditBrowserWithAPI(t, map[string]http.Handler{
 		"/api/desktop/systemguard/": http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Content-Type", "application/json")
@@ -39,10 +40,22 @@ func TestDesktopSystemGuardBrowser(t *testing.T) {
 				json.NewEncoder(w).Encode(map[string]interface{}{
 					"scope": "native", "model": "fixture", "active": active, "readonly": readonly.Load(),
 					"guardian": map[string]bool{"local": true},
+					"monitor": map[string]any{"enabled": monitoring.Load(), "alerts": []any{
+						map[string]any{"id": "test-alert", "code": "new_listener", "severity": "warning", "detail": "TCP 5432 <img id=unsafe-watch>", "before": "loopback", "after": "all", "first": "2026-01-01T10:00:00Z", "accepted": accepted.Load()},
+						map[string]any{"id": "old", "code": "cert_due", "severity": "warning", "resolved": "2026-01-02T10:00:00Z"},
+					}},
 					"last": json.RawMessage(`{"phase":"completed","review":"budget","finished_at":"2026-01-01T10:00:00Z","report":{
 						"scope":"native","platform":"Linux","version":"fixture","checks":[{"id":"listeners","status":"ok"}],"findings":[],
 						"sockets":[{"protocol":"tcp","address":"127.0.0.1","port":8080,"binding":"loopback","service":"<img id=unsafe-systemguard>"}]}}`),
 				})
+			case "monitor/enable", "monitor/week/test-alert", "monitor/reopen/test-alert":
+				if r.Method != "POST" || readonly.Load() {
+					http.Error(w, "blocked", 403)
+					return
+				}
+				monitoring.Store(true)
+				accepted.Store(strings.Contains(r.URL.Path, "/week/"))
+				w.WriteHeader(http.StatusNoContent)
 			case "scans":
 				running.Store(true)
 				w.WriteHeader(http.StatusAccepted)
@@ -74,6 +87,19 @@ func TestDesktopSystemGuardBrowser(t *testing.T) {
 	page.MustWait(`()=>!document.querySelector('[data-sg-reset]')?.disabled`)
 	page.MustElement("[data-sg-reset]").MustClick()
 	page.MustWait(`()=>document.querySelector('[data-sg-source]')?.value==='' && document.querySelector('.sg-event')?.textContent.includes('Telegram')`)
+	page.MustElement(`[data-sg-tab="monitor"]`).MustClick()
+	page.MustElement(`[data-sg-switch]`).MustClick()
+	page.MustWait(`()=>document.querySelector('[data-sg-action=week]')?.disabled===false`)
+	if page.MustEval(`()=>!!document.getElementById('unsafe-watch') || !document.querySelector('[data-sg-alerts]').textContent.includes('5432')`).Bool() {
+		t.Fatal("unsafe or missing port evidence")
+	}
+	page.MustElement(`[data-sg-action=week]`).MustClick()
+	page.MustWait(`()=>document.querySelector('[data-sg-group=accepted]').textContent.includes('1')`)
+	page.MustElement(`[data-sg-group=accepted]`).MustClick()
+	page.MustElement(`[data-sg-action=reopen]`).MustClick()
+	page.MustWait(`()=>document.querySelector('[data-sg-group=open]').textContent.includes('1')`)
+	page.MustElement(`[data-sg-group=resolved]`).MustClick()
+	page.MustWait(`()=>document.querySelector('[data-sg-alerts]').textContent.includes('TLS')`)
 	page.MustElement("[data-sg-start]").MustClick()
 	page.MustWait(`()=>document.querySelector('[data-sg-start]')?.textContent.includes('abbrechen')`)
 	readonly.Store(true)
@@ -90,12 +116,18 @@ func TestDesktopSystemGuardBrowser(t *testing.T) {
 	page.MustEval(`()=>{const el=document.querySelector('[data-sg-socket-filter]');el.value='8080';el.dispatchEvent(new Event('input',{bubbles:true}));}`)
 	page.MustWait(`()=>document.querySelector('.sg-table')?.textContent.includes('127.0.0.1')`)
 	page.MustEval(`()=>{const el=document.querySelector('[data-sg-socket-filter]');el.value='';el.dispatchEvent(new Event('input',{bubbles:true}));}`)
+	page.MustElement(`[data-sg-tab="monitor"]`).MustClick()
+	page.MustElement(`[data-sg-group=open]`).MustClick()
+	page.MustWait(`()=>document.querySelector('[data-sg-switch]').disabled && document.querySelector('[data-sg-action=week]')?.disabled`)
 	for _, theme := range []string{"standard", "fruity"} {
 		page.MustEval(`theme=>{auditTest.state.bootstrap.settings['appearance.theme']=theme;auditTest.applyDesktopSettings();}`, theme)
 		page.MustSetViewport(420, 740, 1, false)
 		page.MustEval(`()=>auditTest.refreshSpacesForViewport()`)
 		if !page.MustElement(".sg-window").MustVisible() {
 			t.Fatalf("SystemGuard is hidden in %s", theme)
+		}
+		if !page.MustEval(`()=>{const el=document.querySelector('[data-sg-view=monitor]');return el.clientWidth>0 && el.scrollWidth<=el.clientWidth+1}`).Bool() {
+			t.Fatalf("monitor overflows in %s", theme)
 		}
 	}
 }
