@@ -147,7 +147,7 @@
         return IDE.speechExport;
     }
 
-    // Mirror the runner's import families. A 2D app must not carry Three.js or Rapier.
+    // Mirror the runner's import families. A 2D app needs neither Three.js nor the 3D engine.
     async function runtime(imports, signal, native, t) {
         const data = imports.some(name => name.startsWith('wb_data.'));
         const net = imports.some(name => name.startsWith('wb_net.'));
@@ -177,6 +177,11 @@
         if (uses('wb_bfxr')) {
             vendor.push('bfxr.iife');
             extra.push('bfxr');
+        }
+        if (physics || uses('wb_phys2')) extra.push('physics-tools');
+        if (uses('wb_phys2')) {
+            vendor.push('rapier2d.iife');
+            extra.push('physics2d');
         }
         if (physics) {
             vendor.push('rapier.iife');

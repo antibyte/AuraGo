@@ -441,7 +441,8 @@ func TestWasBasProjectLibraryBrowser(t *testing.T) {
 		page.MustEval(`name=>{document.querySelector('.vd-modal-input').value=name}`, name)
 		click(".vd-modal [type=submit]")
 	}
-	wbnbWait(t, page, "grouped examples", `()=>document.querySelectorAll('.wb-groups details:not([data-group=apps]) [data-id]').length===66 &&
+	wbnbWait(t, page, "grouped examples", `()=>document.querySelectorAll('.wb-groups details:not([data-group=apps]) [data-id]').length===68 &&
+		document.querySelectorAll('.wb-groups [data-group=physics] :is([data-id=pinwheel],[data-id=breakwater])').length===2 &&
 		document.querySelectorAll('.wb-groups [data-group=games] :is([data-id=emberward],[data-id=riftrush])').length===2 &&
 		document.querySelectorAll('.wb-groups [data-group=graphics] :is([data-id=lightworks],[data-id=glassworks])').length===2 &&
 		document.querySelectorAll('.wb-groups [data-group=world] [data-id=aether]').length===1 &&
@@ -466,10 +467,10 @@ func TestWasBasProjectLibraryBrowser(t *testing.T) {
 	}`)
 	wbnbWait(t, page, "clear restores groups", `()=>document.querySelectorAll('.wb-groups details[open]').length===1 &&
 		document.querySelectorAll('.wb-groups details[hidden]').length===0`)
-	for _, id := range []string{"glassworks", "lightworks", "aether", "emberward", "riftrush", "orbitlab", "stepgrid", "wavescope"} {
+	for _, id := range []string{"pinwheel", "breakwater", "glassworks", "lightworks", "aether", "emberward", "riftrush", "orbitlab", "stepgrid", "wavescope"} {
 		click(".wb-groups [data-id=" + id + "]")
 		// Graphics examples open in the editor. Only form previews auto-run.
-		if id == "glassworks" || id == "lightworks" || id == "aether" || id == "emberward" || id == "riftrush" {
+		if id == "pinwheel" || id == "breakwater" || id == "glassworks" || id == "lightworks" || id == "aether" || id == "emberward" || id == "riftrush" {
 			wbnbWait(t, page, id+" opens", `()=>document.querySelector('.wb-app').dataset.example===`+wbnbJS(id))
 			click(wbnbWin + ` [data-wb="run"]`)
 		}

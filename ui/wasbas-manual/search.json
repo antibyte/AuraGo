@@ -8074,6 +8074,102 @@
       "words": ""
     },
     {
+      "id": "physics--two-short-ways-to-start",
+      "chapter": "physics",
+      "kind": "section",
+      "title": "Two short ways to start",
+      "text": "Each solver runs in its own local WebAssembly module. The player loads just the dimensions you use. Open Pinwheel or Breakwater in the gallery's physics group for complete, playable examples. In 2D the origin is at the top left. Measure positions from the centres of shapes. One metre is 100 pixels.…",
+      "words": "gravity starts 981 per second squared downwards 3d metres and positive y up same idea works with a lit view ordinary mesh handles these constructors default 1 kg dynamic body pass mass moving object 0 fixed scenery platform move yourself an optional rgb integer after sets colour floor always all sizes are full apart radii invalid masses raise error 5 commands earlier versions also accept suffix instance physicsstep3d physicsstep advance world reuse existing model addbody"
+    },
+    {
+      "id": "ref-physicsscene3d",
+      "chapter": "physics",
+      "kind": "ref",
+      "title": "Quick 3D scene and frames",
+      "text": "Call PhysicsScene3D [width, height] once for a 960 × 576 default view with a camera and two lights. PhysicsFrame3D calls PhysicsStep, RenderWorld and Flip. PhysicsFrame2D [background] clears to dark blue by default, then calls PhysicsStep2D, DrawPhysics2D and Flip. Use either shortcut once per fram…",
+      "words": "frame overlays or mixed worlds the individual operations finish one shared floor3d centres 20 slab on x z top surface at y free shape freeentity"
+    },
+    {
+      "id": "ref-ball2d",
+      "chapter": "physics",
+      "kind": "ref",
+      "title": "Create a 2D body",
+      "text": "Each function returns a body handle. Keep it to read the position, give a push or test for contacts. A capsule has a straight middle and two semicircular ends. A regular polygon takes 3 to 32 corners.",
+      "words": ""
+    },
+    {
+      "id": "ref-physicsstep2d",
+      "chapter": "physics",
+      "kind": "ref",
+      "title": "Advance and draw the 2D world",
+      "text": "The step uses DeltaTime by default and accumulates 1/120-second ticks with at most 0.1 seconds accepted per call. Draw all bodies or supply one handle. For your own artwork, use the centre and angle to draw a sprite. Removing a body also frees its joints. Clearing resets gravity and removes all bod…",
+      "words": "in joint handles belong their dimension invalid raise error 5 exceeding 8 192 live raises 7"
+    },
+    {
+      "id": "ref-positionbody2d",
+      "chapter": "physics",
+      "kind": "ref",
+      "title": "Place a body and read its movement",
+      "text": "Angles are clockwise degrees. Set the target of a kinematic body before stepping. Other bodies move to the given position immediately. Velocities are pixels per second. Impulses are kg times pixels per second. Friction, restitution and damping cannot be negative. A bounce of zero absorbs a hit, one…",
+      "words": "is elastic rapier combines both surfaces materials for predictable rebounds"
+    },
+    {
+      "id": "ref-collisioncount2d",
+      "chapter": "physics",
+      "kind": "ref",
+      "title": "Observe collisions and find a body",
+      "text": "Read up to 256 new pairs per 2D step with indices from zero. An index outside the list raises error 9. Speed is the relative speed just before impact. Pick after stepping with world X and Y. Zero means no hit. The headless model reports no contacts or picks and keeps explicit poses and velocities w…",
+      "words": "without integrating motion"
+    },
+    {
+      "id": "physics--forces-and-queries-in-either-dimension",
+      "chapter": "physics",
+      "kind": "section",
+      "title": "Forces and queries in either dimension",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "ref-applyforce2d",
+      "chapter": "physics",
+      "kind": "ref",
+      "title": "Push and spin",
+      "text": "Forces and torques accumulate until you clear them. For a single push use an impulse. The final coordinates of an off-centre impulse are the world point of application. Spin is in degrees per second, gravity scale 0 makes a body weightless, and rotation locks keep characters upright.",
+      "words": ""
+    },
+    {
+      "id": "ref-bodysensor2d",
+      "chapter": "physics",
+      "kind": "ref",
+      "title": "Sensors, fast objects and filters",
+      "text": "Use a sensor as a goal line and enable continuous collision detection (CCD) for fast projectiles. Pass False to disable a switch. Each group and filter is a 16-bit mask. Each object's group must share at least one bit with the other's filter. Use Touching after a step for a lasting contact, or Coll…",
+      "words": "collided check start of particular body any"
+    },
+    {
+      "id": "ref-raycast2d",
+      "chapter": "physics",
+      "kind": "ref",
+      "title": "Cast a segment",
+      "text": "After stepping, supply the two end points. Optionally skip one body, for example the shooter. The result is the nearest body handle or zero. Read the hit point and surface normal before the next cast. A miss resets both to zero.",
+      "words": ""
+    },
+    {
+      "id": "ref-hinge2d",
+      "chapter": "physics",
+      "kind": "ref",
+      "title": "Connect bodies",
+      "text": "Each joint connects two different bodies and returns a joint handle. The bodies stop colliding with one another. Hinges, sliders and ball joints take one pivot in world coordinates. Use a nonzero axis for a 3D hinge or slider. Align both bodies before adding a slider. A weld preserves the current r…",
+      "words": "relative pose rope limits distance between centres spring pulls pushes towards its rest length ropes need positive stiffness damping must be nonnegative"
+    },
+    {
+      "id": "ref-jointmotor2d",
+      "chapter": "physics",
+      "kind": "ref",
+      "title": "Drive, limit and release joints",
+      "text": "Only hinges and sliders accept motors or limits. Use degrees for a hinge and world units for a slider. The target speed is per second. Strength is a nonnegative velocity gain. Lower limits cannot exceed upper limits. Freeing a joint leaves both bodies intact.",
+      "words": ""
+    },
+    {
       "id": "physics--bodies",
       "chapter": "physics",
       "kind": "section",

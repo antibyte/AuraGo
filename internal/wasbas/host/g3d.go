@@ -79,6 +79,8 @@ type G3d struct {
 	cameras  []int32
 	memo     map[string]int32
 	bodies   map[int32]*g3dBody
+	planar   physicsModel
+	spatial  physicsModel
 }
 
 // Named animation imports follow the scalar operations. Keep the numeric clip ABI intact.
@@ -98,6 +100,8 @@ var animationImports = []Import{
 // (§5.1-§5.3, §6.3); any other row gives the zero result.
 func (g *G3d) Call(idx int, a G3dArgs) G3dResult {
 	switch {
+	case idx >= FirstPhysicsExtension && idx < FirstPhysicsExtension+len(PhysicsCommands):
+		return g.physicsExtension(PhysicsCommands[idx-FirstPhysicsExtension], a)
 	case idx < IdxG3dRenderWorld:
 		return G3dResult{}
 	case idx <= IdxG3dProjectedY:
@@ -185,7 +189,7 @@ func (g *G3d) register(e, parent *g3dEntity) int32 {
 // entityFreed).
 func (g *G3d) forget(h int32) {
 	delete(g.ents, h)
-	delete(g.bodies, h)
+	g.removeBody(h)
 	g.cameras = slices.DeleteFunc(g.cameras, func(c int32) bool { return c == h })
 }
 

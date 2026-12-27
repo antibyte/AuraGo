@@ -18449,7 +18449,95 @@
       "id": "physics-1",
       "chapter": "physics",
       "source": "en/43-physics.md",
-      "line": 66,
+      "line": 27,
+      "title": "A bouncing ball in 2D",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Screen 640, 360\nDim ground As Integer = Floor2D(320, 340, 640)\nDim orb As Integer = Ball2D(320, 40, 18)\nBodyMaterial2D orb, 0.3, 0.92\nDo\n    PhysicsFrame2D\nLoop\n"
+        }
+      ],
+      "mode": "no-run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "physics-2",
+      "chapter": "physics",
+      "source": "en/43-physics.md",
+      "line": 39,
+      "title": "A bouncing ball in 3D",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "PhysicsScene3D\nDim ground As Integer = Floor3D(0)\nDim orb As Integer = Ball3D(0, 4, 0, 0.6)\nBodyMaterial3D orb, 0.3, 0.92\nDo\n    PhysicsFrame3D\nLoop\n"
+        }
+      ],
+      "mode": "no-run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "physics-3",
+      "chapter": "physics",
+      "source": "en/43-physics.md",
+      "line": 220,
+      "title": "Count a goal once on entry",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Screen 640, 360\nDim goal As Integer = Box2D(320, 270, 240, 8, 0)\nBodySensor2D goal\nDim ball As Integer = Ball2D(320, 52, 16)\nBodyCCD2D ball\nDo\n    PhysicsStep2D\n    If Collided2D(ball, goal) Then ApplyImpulse2D ball, 0, -1300\n    Cls &H101633\n    DrawPhysics2D\n    Flip\nLoop\n"
+        }
+      ],
+      "mode": "no-run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "physics-4",
+      "chapter": "physics",
+      "source": "en/43-physics.md",
+      "line": 330,
+      "title": "Build a motorised gate",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Screen 640, 360\nDim pin As Integer = Ball2D(320, 180, 8, 0)\nDim arm As Integer = Box2D(320, 180, 160, 12)\nDim drive As Integer = Hinge2D(pin, arm, 320, 180)\nJointMotor2D drive, 90, 12000\nDo\n    PhysicsFrame2D\nLoop\n"
+        }
+      ],
+      "mode": "no-run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "physics-5",
+      "chapter": "physics",
+      "source": "en/43-physics.md",
+      "line": 400,
       "title": "A ball above a floor",
       "files": [
         {
@@ -18468,10 +18556,10 @@
       "image": ""
     },
     {
-      "id": "physics-2",
+      "id": "physics-6",
       "chapter": "physics",
       "source": "en/43-physics.md",
-      "line": 97,
+      "line": 431,
       "title": "A drop of ten boxes",
       "files": [
         {
@@ -18490,10 +18578,10 @@
       "image": ""
     },
     {
-      "id": "physics-3",
+      "id": "physics-7",
       "chapter": "physics",
       "source": "en/43-physics.md",
-      "line": 144,
+      "line": 478,
       "title": "Bodies with the Entity class",
       "files": [
         {
@@ -18512,10 +18600,10 @@
       "image": ""
     },
     {
-      "id": "physics-4",
+      "id": "physics-8",
       "chapter": "physics",
       "source": "en/43-physics.md",
-      "line": 176,
+      "line": 510,
       "title": "Reading the contacts of a step",
       "files": [
         {
@@ -18534,10 +18622,10 @@
       "image": ""
     },
     {
-      "id": "physics-5",
+      "id": "physics-9",
       "chapter": "physics",
       "source": "en/43-physics.md",
-      "line": 211,
+      "line": 545,
       "title": "Clicking boxes away",
       "files": [
         {
@@ -18556,10 +18644,10 @@
       "image": ""
     },
     {
-      "id": "physics-6",
+      "id": "physics-10",
       "chapter": "physics",
       "source": "en/43-physics.md",
-      "line": 238,
+      "line": 572,
       "title": "Picking in the model",
       "files": [
         {
@@ -18578,10 +18666,10 @@
       "image": ""
     },
     {
-      "id": "physics-7",
+      "id": "physics-11",
       "chapter": "physics",
       "source": "en/43-physics.md",
-      "line": 255,
+      "line": 589,
       "title": "A wheel below its car",
       "files": [
         {
@@ -18600,10 +18688,10 @@
       "image": ""
     },
     {
-      "id": "physics-8",
+      "id": "physics-12",
       "chapter": "physics",
       "source": "en/43-physics.md",
-      "line": 269,
+      "line": 603,
       "title": "A moving body with exact triangles",
       "files": [
         {
@@ -18622,10 +18710,10 @@
       "image": ""
     },
     {
-      "id": "physics-9",
+      "id": "physics-13",
       "chapter": "physics",
       "source": "en/43-physics.md",
-      "line": 277,
+      "line": 611,
       "title": "A body kind that does not exist",
       "files": [
         {
@@ -18644,10 +18732,10 @@
       "image": ""
     },
     {
-      "id": "physics-10",
+      "id": "physics-14",
       "chapter": "physics",
       "source": "en/43-physics.md",
-      "line": 287,
+      "line": 621,
       "title": "A velocity without a body",
       "files": [
         {
@@ -18666,10 +18754,10 @@
       "image": ""
     },
     {
-      "id": "physics-11",
+      "id": "physics-15",
       "chapter": "physics",
       "source": "en/43-physics.md",
-      "line": 318,
+      "line": 652,
       "title": "Solution 1: five bounces",
       "files": [
         {
@@ -18688,10 +18776,10 @@
       "image": ""
     },
     {
-      "id": "physics-12",
+      "id": "physics-16",
       "chapter": "physics",
       "source": "en/43-physics.md",
-      "line": 344,
+      "line": 678,
       "title": "Solution 2: a kinematic paddle",
       "files": [
         {
@@ -18710,10 +18798,10 @@
       "image": ""
     },
     {
-      "id": "physics-13",
+      "id": "physics-17",
       "chapter": "physics",
       "source": "en/43-physics.md",
-      "line": 359,
+      "line": 693,
       "title": "Solution 3: an empty contact list",
       "files": [
         {

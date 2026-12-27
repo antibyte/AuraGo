@@ -16,6 +16,340 @@ the screen, such as the mouse.
 > nothing, `BodySleeping` is `False`, `CollisionCount` is 0, and `CameraPick` gives 0. The examples here print only
 > values that are the same everywhere.
 
+## Two short ways to start
+
+Each solver runs in its own local WebAssembly module. The player loads just the dimensions you use.
+Open **Pinwheel** or **Breakwater** in the gallery's physics group for complete, playable examples.
+
+In 2D the origin is at the top left. Measure positions from the centres of shapes. One metre is 100 pixels.
+Gravity starts at 981 pixels per second squared, downwards.
+
+```basic no-run title="A bouncing ball in 2D"
+Screen 640, 360
+Dim ground As Integer = Floor2D(320, 340, 640)
+Dim orb As Integer = Ball2D(320, 40, 18)
+BodyMaterial2D orb, 0.3, 0.92
+Do
+    PhysicsFrame2D
+Loop
+```
+
+In 3D use metres and positive Y for up. The same idea works with a lit view and ordinary mesh handles.
+
+```basic no-run title="A bouncing ball in 3D"
+PhysicsScene3D
+Dim ground As Integer = Floor3D(0)
+Dim orb As Integer = Ball3D(0, 4, 0, 0.6)
+BodyMaterial3D orb, 0.3, 0.92
+Do
+    PhysicsFrame3D
+Loop
+```
+
+These constructors default to a 1 kg dynamic body. Pass a positive mass for a moving object, 0 for fixed scenery
+or -1 for a platform you move yourself. An optional RGB integer after the mass sets the colour. A floor is
+always fixed. All sizes are full dimensions apart from radii. Invalid sizes or masses raise error 5.
+The 3D commands from earlier versions also accept a 3D suffix. For instance, `PhysicsStep3D` and
+`PhysicsStep` advance the same world. Reuse an existing model with [[AddBody]].
+
+### Quick 3D scene and frames {#ref-physicsscene3d}
+
+{{names PhysicsFrame3D, Ball3D, Box3D, Cylinder3D, Floor3D, PhysicsFrame2D}}
+
+Call `PhysicsScene3D [width, height]` once for a 960 × 576 default view with a camera and two lights.
+`PhysicsFrame3D` calls [[PhysicsStep]], [[RenderWorld]] and [[Flip]]. `PhysicsFrame2D [background]` clears to dark
+blue by default, then calls [[PhysicsStep2D]], [[DrawPhysics2D]] and [[Flip]]. Use either shortcut once per frame.
+For overlays or mixed worlds call the individual operations and finish with one shared Flip.
+
+```syntax
+Ball3D(x, y, z, radius [, mass, tint])
+Box3D(x, y, z, width, height, depth [, mass, tint])
+Cylinder3D(x, y, z, radius, height [, mass, tint])
+Floor3D(y [, width, depth, tint])
+```
+
+`Floor3D` centres a 20 × 20 slab on X and Z, with the top surface at Y. Free a 3D shape with [[FreeEntity]].
+
+
+### Create a 2D body {#ref-ball2d}
+
+{{names Box2D, Floor2D, Capsule2D, PolygonBody2D}}
+
+Each function returns a body handle. Keep it to read the position, give a push or test for contacts.
+A capsule has a straight middle and two semicircular ends. A regular polygon takes 3 to 32 corners.
+
+{{signatures Ball2D}}
+
+{{signatures Box2D}}
+
+{{signatures Floor2D}}
+
+{{signatures Capsule2D}}
+
+{{signatures PolygonBody2D}}
+
+
+### Advance and draw the 2D world {#ref-physicsstep2d}
+
+{{names PhysicsGravity2D, DrawPhysics2D, BodyColor2D, RemoveBody2D, ClearPhysics2D}}
+
+The step uses [[DeltaTime]] by default and accumulates 1/120-second ticks with at most 0.1 seconds accepted
+per call. Draw all bodies or supply one handle. For your own artwork, use the centre and angle to draw a sprite.
+Removing a body also frees its joints. Clearing resets gravity and removes all bodies in the 2D world.
+Body and joint handles belong to their own dimension. Invalid handles raise error 5. Exceeding 8,192 live
+2D bodies or 8,192 live joints per dimension raises error 7.
+
+{{signatures PhysicsStep2D}}
+
+{{signatures PhysicsGravity2D}}
+
+{{signatures DrawPhysics2D}}
+
+{{signatures BodyColor2D}}
+
+{{signatures RemoveBody2D}}
+
+{{signatures ClearPhysics2D}}
+
+
+### Place a body and read its movement {#ref-positionbody2d}
+
+{{names RotateBody2D, BodyX2D, BodyY2D, BodyAngle2D, SetVelocity2D, VelocityX2D, VelocityY2D, ApplyImpulse2D, BodyMaterial2D, BodyDamping2D, BodySleeping2D}}
+
+Angles are clockwise degrees. Set the target of a kinematic body before stepping. Other bodies move to the
+given position immediately. Velocities are pixels per second. Impulses are kg times pixels per second.
+Friction, restitution and damping cannot be negative. A bounce of zero absorbs a hit, one is elastic.
+Rapier combines both surfaces. Set both materials for predictable rebounds.
+
+{{signatures PositionBody2D}}
+
+{{signatures RotateBody2D}}
+
+{{signatures BodyX2D}}
+
+{{signatures BodyY2D}}
+
+{{signatures BodyAngle2D}}
+
+{{signatures SetVelocity2D}}
+
+{{signatures VelocityX2D}}
+
+{{signatures VelocityY2D}}
+
+{{signatures ApplyImpulse2D}}
+
+{{signatures BodyMaterial2D}}
+
+{{signatures BodyDamping2D}}
+
+{{signatures BodySleeping2D}}
+
+
+### Observe collisions and find a body {#ref-collisioncount2d}
+
+{{names CollisionA2D, CollisionB2D, CollisionSpeed2D, PickBody2D}}
+
+Read up to 256 new pairs per 2D step with indices from zero. An index outside the list raises error 9.
+Speed is the relative speed just before impact. Pick after stepping with world X and Y. Zero means no hit.
+The headless model reports no contacts or picks and keeps explicit poses and velocities without integrating motion.
+
+{{signatures CollisionCount2D}}
+
+{{signatures CollisionA2D}}
+
+{{signatures CollisionB2D}}
+
+{{signatures CollisionSpeed2D}}
+
+{{signatures PickBody2D}}
+
+
+## Forces and queries in either dimension
+
+### Push and spin {#ref-applyforce2d}
+
+{{names ApplyForce3D, ApplyTorque2D, ApplyTorque3D, ClearForces2D, ClearForces3D, ApplyImpulseAt2D, ApplyImpulseAt3D, SetSpin2D, SetSpin3D, BodyGravity2D, BodyGravity3D, LockRotation2D, LockRotation3D, WakeBody2D, WakeBody3D}}
+
+Forces and torques accumulate until you clear them. For a single push use an impulse.
+The final coordinates of an off-centre impulse are the world point of application.
+Spin is in degrees per second, gravity scale 0 makes a body weightless, and rotation locks keep characters upright.
+
+{{signatures ApplyForce2D}}
+
+{{signatures ApplyForce3D}}
+
+{{signatures ApplyTorque2D}}
+
+{{signatures ApplyTorque3D}}
+
+{{signatures ClearForces2D}}
+
+{{signatures ClearForces3D}}
+
+{{signatures ApplyImpulseAt2D}}
+
+{{signatures ApplyImpulseAt3D}}
+
+{{signatures SetSpin2D}}
+
+{{signatures SetSpin3D}}
+
+{{signatures BodyGravity2D}}
+
+{{signatures BodyGravity3D}}
+
+{{signatures LockRotation2D}}
+
+{{signatures LockRotation3D}}
+
+{{signatures WakeBody2D}}
+
+{{signatures WakeBody3D}}
+
+
+### Sensors, fast objects and filters {#ref-bodysensor2d}
+
+{{names BodySensor3D, BodyCCD2D, BodyCCD3D, BodyGroups2D, BodyGroups3D, Touching2D, Touching3D, Collided2D, Collided3D}}
+
+Use a sensor as a goal line and enable continuous collision detection (CCD) for fast projectiles.
+Pass False to disable a switch. Each group and filter is a 16-bit mask.
+Each object's group must share at least one bit with the other's filter. Use Touching after a step for a
+lasting contact, or Collided to check the start of a contact with a particular body or any body.
+
+```basic no-run title="Count a goal once on entry"
+Screen 640, 360
+Dim goal As Integer = Box2D(320, 270, 240, 8, 0)
+BodySensor2D goal
+Dim ball As Integer = Ball2D(320, 52, 16)
+BodyCCD2D ball
+Do
+    PhysicsStep2D
+    If Collided2D(ball, goal) Then ApplyImpulse2D ball, 0, -1300
+    Cls &H101633
+    DrawPhysics2D
+    Flip
+Loop
+```
+
+{{signatures BodySensor2D}}
+
+{{signatures BodySensor3D}}
+
+{{signatures BodyCCD2D}}
+
+{{signatures BodyCCD3D}}
+
+{{signatures BodyGroups2D}}
+
+{{signatures BodyGroups3D}}
+
+{{signatures Touching2D}}
+
+{{signatures Touching3D}}
+
+{{signatures Collided2D}}
+
+{{signatures Collided3D}}
+
+
+### Cast a segment {#ref-raycast2d}
+
+{{names RayCast3D, RayHitX2D, RayHitX3D, RayHitY2D, RayHitY3D, RayNormalX2D, RayNormalX3D, RayNormalY2D, RayNormalY3D, RayHitZ3D, RayNormalZ3D}}
+
+After stepping, supply the two end points. Optionally skip one body, for example the shooter.
+The result is the nearest body handle or zero. Read the hit point and surface normal before the next cast.
+A miss resets both to zero.
+
+{{signatures RayCast2D}}
+
+{{signatures RayCast3D}}
+
+{{signatures RayHitX2D}}
+
+{{signatures RayHitX3D}}
+
+{{signatures RayHitY2D}}
+
+{{signatures RayHitY3D}}
+
+{{signatures RayNormalX2D}}
+
+{{signatures RayNormalX3D}}
+
+{{signatures RayNormalY2D}}
+
+{{signatures RayNormalY3D}}
+
+{{signatures RayHitZ3D}}
+
+{{signatures RayNormalZ3D}}
+
+
+### Connect bodies {#ref-hinge2d}
+
+{{names Hinge3D, Slider2D, Slider3D, Weld2D, Weld3D, Spring2D, Spring3D, Rope2D, Rope3D, BallJoint3D}}
+
+Each joint connects two different bodies and returns a joint handle. The bodies stop colliding with one another.
+Hinges, sliders and ball joints take one pivot in world coordinates. Use a nonzero axis for a 3D hinge or
+slider. Align both bodies before adding a slider. A weld preserves the current relative pose.
+A rope limits the distance between centres. A spring pulls or pushes towards its rest length.
+Ropes need a positive length. Spring length, stiffness and damping must be nonnegative.
+
+{{signatures Hinge2D}}
+
+{{signatures Hinge3D}}
+
+{{signatures Slider2D}}
+
+{{signatures Slider3D}}
+
+{{signatures Weld2D}}
+
+{{signatures Weld3D}}
+
+{{signatures Spring2D}}
+
+{{signatures Spring3D}}
+
+{{signatures Rope2D}}
+
+{{signatures Rope3D}}
+
+{{signatures BallJoint3D}}
+
+
+### Drive, limit and release joints {#ref-jointmotor2d}
+
+{{names JointMotor3D, JointLimits2D, JointLimits3D, FreeJoint2D, FreeJoint3D}}
+
+Only hinges and sliders accept motors or limits. Use degrees for a hinge and world units for a slider.
+The target speed is per second. Strength is a nonnegative velocity gain. Lower limits cannot exceed upper limits.
+Freeing a joint leaves both bodies intact.
+
+```basic no-run title="Build a motorised gate"
+Screen 640, 360
+Dim pin As Integer = Ball2D(320, 180, 8, 0)
+Dim arm As Integer = Box2D(320, 180, 160, 12)
+Dim drive As Integer = Hinge2D(pin, arm, 320, 180)
+JointMotor2D drive, 90, 12000
+Do
+    PhysicsFrame2D
+Loop
+```
+
+{{signatures JointMotor2D}}
+
+{{signatures JointMotor3D}}
+
+{{signatures JointLimits2D}}
+
+{{signatures JointLimits3D}}
+
+{{signatures FreeJoint2D}}
+
+{{signatures FreeJoint3D}}
+
 ## Bodies
 
 ```syntax

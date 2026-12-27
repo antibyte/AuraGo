@@ -1,0 +1,32 @@
+{
+  "id": "pinwheel",
+  "order": 67,
+  "tags": [
+    "physics",
+    "graphics",
+    "motor",
+    "game"
+  ],
+  "title": {
+    "en": "Pinwheel",
+    "de": "Pinwheel"
+  },
+  "description": {
+    "de": "Lass per Klick oder Leertaste Murmeln fallen und triff das goldene Fach. V kehrt den Motor um, R startet neu.",
+    "en": "Click or press Space to drop marbles into the gold pocket. V reverses the motor. R resets the track.",
+    "cs": "Kliknutím nebo mezerníkem pouštěj kuličky do zlaté přihrádky. V obrátí motor, R vše obnoví.",
+    "da": "Klik eller tryk på mellemrum for at slippe kugler i det gyldne felt. V vender motoren, R starter forfra.",
+    "el": "Με κλικ ή διάστημα ρίξε βόλους στη χρυσή θήκη. Το V αντιστρέφει το μοτέρ και το R ξεκινά από την αρχή.",
+    "es": "Haz clic o pulsa espacio para soltar canicas en la casilla dorada. V invierte el motor y R reinicia la pista.",
+    "fr": "Clique ou appuie sur Espace pour faire tomber les billes dans la case dorée. V inverse le moteur et R relance la partie.",
+    "hi": "सुनहरे खाने में कंचे गिराने के लिए क्लिक करो या स्पेस दबाओ। V से मोटर की दिशा बदलो और R से फिर शुरू करो।",
+    "it": "Fai clic o premi Spazio per far cadere le biglie nello scomparto dorato. V inverte il motore e R riavvia la pista.",
+    "ja": "クリックまたはスペースキーでビー玉を落とし、金色のポケットを狙おう。V でモーターを逆転し、R でリセット。",
+    "nl": "Klik of druk op de spatiebalk om knikkers in het gouden vak te laten vallen. V keert de motor om en R begint opnieuw.",
+    "no": "Klikk eller trykk på mellomrom for å slippe kuler i det gylne feltet. V snur motoren og R starter på nytt.",
+    "pl": "Kliknij lub naciśnij spację, aby wrzucić kulki do złotej kieszeni. V odwraca kierunek silnika, R zaczyna od nowa.",
+    "pt": "Clique ou pressione Espaço para soltar bolinhas no compartimento dourado. V inverte o motor e R reinicia a pista.",
+    "sv": "Klicka eller tryck på blanksteg för att släppa kulor i guldfacket. V vänder motorn och R startar om.",
+    "zh": "点击或按空格键释放弹珠，瞄准金色球槽。按 V 反转电机，按 R 重置轨道。"
+  }
+}

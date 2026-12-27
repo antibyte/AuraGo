@@ -43,7 +43,7 @@ check('scriptsFor puts vendor before runtime files, adds required modules once a
   const phys = [
     'vendor/three-core.iife.js', 'vendor/three-loaders.iife.js', 'vendor/rapier.iife.js',
     'runtime/gfx3d-scene.js', 'runtime/gfx3d.js', 'runtime/gfx3d-render.js', 'runtime/gfx3d-assets.js', 'runtime/gfx3d-fx.js',
-    'runtime/physics.js',
+    'runtime/physics-tools.js', 'runtime/physics.js',
   ];
   assert.deepEqual(R.scriptsFor(['wb_phys'], true).map(scriptKey), phys);
   assert.deepEqual(R.scriptsFor(['wb', 'wb_g3d', 'wb_phys', 'wb_g3d', 'wb_phys'], true).map(scriptKey), phys);

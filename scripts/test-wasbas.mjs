@@ -49,8 +49,9 @@ const BUDGET_FILES = [
   path.join(ROOT, 'scripts', 'wasbas', 'test-effects-browser.mjs'),
   path.join(ROOT, 'scripts', 'wasbas', 'test-runner-unit.mjs'),
   path.join(ROOT, 'scripts', 'wasbas', 'test-g3d-unit.mjs'),
+  path.join(ROOT, 'scripts', 'wasbas', 'test-physics.mjs'),
   path.join(ROOT, 'scripts', 'wasbas', 'test-studio.mjs'),
-  ...['synth', 'synth-dsp', 'midi', 'mod', 'bfxr', 'speech', 'par', 'tts'].map(name => path.join(RUNTIME_DIR, name + '.js')),
+  ...['physics', 'physics2d', 'physics-tools', 'synth', 'synth-dsp', 'midi', 'mod', 'bfxr', 'speech', 'par', 'tts'].map(name => path.join(RUNTIME_DIR, name + '.js')),
 ];
 
 function hexBytes(hex) {
@@ -304,6 +305,17 @@ const DROP_BOXES = 20;
 const DROP_MIN_IMPACT = 2000;
 
 async function runDropStage(exe, tmp, failures) {
+  const mixed = path.join(tmp, 'physics-worlds.wasm');
+  const program = path.join('scripts', 'wasbas', 'testdata', 'physics-worlds.bas');
+  const release = runTool(exe, ['build', '--profile', 'release', '-o', mixed, program]);
+  if (release.status !== 0) failures.push('mixed physics: ' + release.stderr);
+  else {
+    const run = await runModule(readFileSync(mixed), { g3dModel: false, maxFrames: 300 });
+    if (run.stop !== 'done' || run.frames !== 270 || run.stdout !== 'independent\n2D settled\n3D settled\nrays\nfreed\n') {
+      failures.push('mixed physics: ' + JSON.stringify([run.stop, run.frames, run.stdout, run.detail, run.error]));
+    } else console.log('wasbas: independent 2D and 3D worlds, frame helpers, ray hits and cleanup OK');
+  }
+
   const wasmFile = path.join(tmp, 'g3d-drop.wasm');
   const built = runTool(exe, ['build', '--profile', 'ide', '-o', wasmFile, DROP_PROGRAM]);
   if (built.status !== 0) {
@@ -634,6 +646,7 @@ async function main() {
   if (spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'wasbas', 'test-models-export-unit.mjs')], { cwd: ROOT, stdio: 'inherit' }).status !== 0) { console.error('wasbas: models export unit tests failed'); process.exit(1); }
   if (spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'wasbas', 'test-speech-export-unit.mjs')], { cwd: ROOT, stdio: 'inherit' }).status !== 0) { console.error('wasbas: speech export unit tests failed'); process.exit(1); }
   if (spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'wasbas', 'test-runner-unit.mjs')], { cwd: ROOT, stdio: 'inherit' }).status !== 0) { console.error('wasbas: runner unit tests failed'); process.exit(1); }
+  if (spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'wasbas', 'test-physics.mjs')], { cwd: ROOT, stdio: 'inherit' }).status !== 0) { console.error('wasbas: physics tests failed'); process.exit(1); }
   if (spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'wasbas', 'test-g3d-unit.mjs')], { cwd: ROOT, stdio: 'inherit' }).status !== 0) { console.error('wasbas: g3d unit tests failed'); process.exit(1); }
   if (spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'wasbas', 'test-studio.mjs')], { cwd: ROOT, stdio: 'inherit' }).status !== 0) { console.error('wasbas: studio tests failed'); process.exit(1); }
   const editorUnit = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'wasbas', 'test-editor-unit.mjs')], { cwd: ROOT, stdio: 'inherit' });

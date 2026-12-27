@@ -186,6 +186,8 @@ export async function runModule(input, opts = {}) {
     out.assetsMissing = host.assetsMissing.slice();
     out.pix = host.qbScreen ? host.qbScreen.hash : '';
     if (host.parDispose) host.parDispose();
+    host.phys?.sim?.dispose();
+    host.phys2?.sim?.dispose();
     if (host.storage) host.storage.closeAll();
     out.store = host.storage ? host.storage.snapshot() : null;
     return out;

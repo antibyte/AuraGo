@@ -67,6 +67,12 @@ var llmText string
 //go:embed particles.bas
 var particlesText string
 
+//go:embed physics2d.bas
+var physics2dText string
+
+//go:embed physics3d.bas
+var physics3dText string
+
 //go:embed effects.bas
 var effectsText string
 
@@ -89,6 +95,8 @@ func Modules() []Module {
 		{Name: "media", Path: "@prelude/media.bas", Text: mediaText, Names: []string{"ImagePixels", "SetImagePixels", "Polygon", "FillPolygon", "MicSamples", "SoundSamples"}},
 		{Name: "ai", Path: "@prelude/ai.bas", Text: aiText, Names: []string{"AiConfidence", "AiReason", "Understand", "StartUnderstand", "Extract", "StartExtract", "Embed", "StartEmbed", "Transcribe", "StartTranscribe", "Describe", "StartDescribe", "Similarity", "Job", "Understanding", "ToolCall"}},
 		{Name: "llm", Path: "@prelude/llm.bas", Text: llmText, Names: []string{"LlmLoad", "LlmStartLoad", "LlmReady", "LlmBusy", "LlmProgress", "LlmBackend", "LlmStart", "LlmGenerate", "LlmText", "LlmError", "LlmCancel", "LlmUnload"}},
+		{Name: "physics2d", Path: "@prelude/physics2d.bas", Text: physics2dText, Names: []string{"PhysicsFrame2D"}, CallerLines: true},
+		{Name: "physics3d", Path: "@prelude/physics3d.bas", Text: physics3dText, Names: []string{"Box3D", "Ball3D", "Cylinder3D", "Floor3D", "PhysicsScene3D", "PhysicsFrame3D"}, CallerLines: true},
 		{Name: "effects", Path: "@prelude/effects.bas", Text: effectsText, Names: []string{"Effect2D", "Effect3D", "EffectName2D", "EffectName3D"}, CallerLines: true},
 		{Name: "particles", Path: "@prelude/particles.bas", Text: particlesText, Names: []string{"CreateParticles", "FreeParticles", "ParticlePreset", "ParticleRate", "ParticleMotion", "ParticleShape", "ParticleLook", "ParticleFade", "ParticleBlend", "ParticleSpin", "ParticleDrag", "ParticleFrames", "ParticleCollide", "ParticleOnDeath", "ParticleOnHit", "ParticlePosition", "ParticleBurst", "ParticleBurstAt", "UpdateParticles", "DrawParticles", "ParticleCount", "ParticleWind", "ParticleAttractor", "ParticleGround", "ParticleWall", "MoveParticleZone", "ParticleZoneForce", "FreeParticleZone"}, CallerLines: true},
 	}
