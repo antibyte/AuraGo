@@ -64,6 +64,8 @@
   "config.devices.protocol_none": "Ingen fjärråtkomst",
   "config.devices.protocol_ssh": "SSH",
   "config.devices.protocol_vnc": "VNC",
+  "config.devices.protocol_rdp": "RDP",
+  "config.devices.protocol_change_confirm": "Om en filåtkomstregel finns sparad för enheten tas den bort när du byter från RDP. Vill du fortsätta?",
   "config.devices.credential_label": "Inloggningsuppgift",
   "config.devices.credential_none": "Ingen länkad inloggningsuppgift",
   "config.devices.credential_unavailable": "Listan med inloggningsuppgifter är inte tillgänglig"

@@ -64,6 +64,8 @@
   "config.devices.protocol_none": "Ingen ekstern tilgang",
   "config.devices.protocol_ssh": "SSH",
   "config.devices.protocol_vnc": "VNC",
+  "config.devices.protocol_rdp": "RDP",
+  "config.devices.protocol_change_confirm": "Hvis enheten har en lagret regel for filtilgang, slettes den når du bytter fra RDP. Vil du fortsette?",
   "config.devices.credential_label": "Påloggingsinformasjon",
   "config.devices.credential_none": "Ingen tilknyttet påloggingsinformasjon",
   "config.devices.credential_unavailable": "Listen over påloggingsinformasjon er ikke tilgjengelig"

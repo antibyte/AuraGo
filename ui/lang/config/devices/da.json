@@ -64,6 +64,8 @@
   "config.devices.protocol_none": "Ingen fjernadgang",
   "config.devices.protocol_ssh": "SSH",
   "config.devices.protocol_vnc": "VNC",
+  "config.devices.protocol_rdp": "RDP",
+  "config.devices.protocol_change_confirm": "Hvis enheden har en gemt filadgangsregel, slettes den, når du skifter væk fra RDP. Vil du fortsætte?",
   "config.devices.credential_label": "Legitimationsoplysninger",
   "config.devices.credential_none": "Ingen tilknyttede legitimationsoplysninger",
   "config.devices.credential_unavailable": "Listen over legitimationsoplysninger er ikke tilgængelig"

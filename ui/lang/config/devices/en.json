@@ -64,6 +64,8 @@
   "config.devices.protocol_none": "No remote access",
   "config.devices.protocol_ssh": "SSH",
   "config.devices.protocol_vnc": "VNC",
+  "config.devices.protocol_rdp": "RDP",
+  "config.devices.protocol_change_confirm": "If this device has a saved file access rule, switching away from RDP will delete it. Continue?",
   "config.devices.credential_label": "Credential",
   "config.devices.credential_none": "No linked credential",
   "config.devices.credential_unavailable": "Credential list unavailable"

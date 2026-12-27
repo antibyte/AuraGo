@@ -173,17 +173,6 @@ func handleUpdateDevice(s *Server) http.HandlerFunc {
 			jsonCodedError(w, "name_required", "name is required", http.StatusBadRequest)
 			return
 		}
-		if req.Type == "" {
-			req.Type = "generic"
-		}
-		req.Protocol = normalizeDeviceProtocolForAPI(req.Protocol)
-		if !isAllowedDeviceProtocol(req.Protocol) {
-			jsonCodedError(w, "protocol_invalid", "protocol must be ssh, vnc, rdp, or none", http.StatusBadRequest)
-			return
-		}
-		if req.Tags == nil {
-			req.Tags = []string{}
-		}
 		existing, err := inventory.GetDeviceByID(s.InventoryDB, id)
 		if err != nil {
 			if strings.Contains(err.Error(), "not found") {
@@ -192,6 +181,24 @@ func handleUpdateDevice(s *Server) http.HandlerFunc {
 				jsonLoggedError(w, s.Logger, http.StatusInternalServerError, "Failed to load device", "Failed to load device", err, "device_id", id)
 			}
 			return
+		}
+		if req.Type == "" {
+			req.Type = existing.Type
+			if req.Type == "" {
+				req.Type = "generic"
+			}
+		}
+		existingProtocol := normalizeDeviceProtocolForAPI(existing.Protocol)
+		if strings.TrimSpace(req.Protocol) == "" {
+			req.Protocol = existingProtocol
+		}
+		req.Protocol = normalizeDeviceProtocolForAPI(req.Protocol)
+		if !isAllowedDeviceProtocol(req.Protocol) && req.Protocol != existingProtocol {
+			jsonCodedError(w, "protocol_invalid", "protocol must be ssh, vnc, rdp, or none", http.StatusBadRequest)
+			return
+		}
+		if req.Tags == nil {
+			req.Tags = []string{}
 		}
 		req.CredentialID = strings.TrimSpace(req.CredentialID)
 		if req.CredentialID != "" {
@@ -216,8 +223,19 @@ func handleUpdateDevice(s *Server) http.HandlerFunc {
 		if !ok {
 			return
 		}
+		if req.Protocol != inventory.ProtocolRDP && existingProtocol != inventory.ProtocolRDP && fileAccess != nil {
+			jsonCodedError(w, "file_access_invalid", "file access settings require rdp protocol", http.StatusBadRequest)
+			return
+		}
 
-		if err := inventory.UpdateDevice(s.InventoryDB, req); err != nil {
+		var updateErr error
+		if existingProtocol == inventory.ProtocolRDP && req.Protocol != inventory.ProtocolRDP {
+			updateErr = inventory.UpdateDeviceAndDeleteFileAccess(s.InventoryDB, req)
+		} else {
+			updateErr = inventory.UpdateDevice(s.InventoryDB, req)
+		}
+		if updateErr != nil {
+			err := updateErr
 			if strings.Contains(err.Error(), "not found") {
 				jsonCodedError(w, "device_not_found", "device not found", http.StatusNotFound)
 			} else {
@@ -225,9 +243,7 @@ func handleUpdateDevice(s *Server) http.HandlerFunc {
 			}
 			return
 		}
-		if req.Protocol != inventory.ProtocolRDP {
-			_ = inventory.DeleteDeviceFileAccess(s.InventoryDB, id)
-		} else if fileAccess != nil {
+		if req.Protocol == inventory.ProtocolRDP && fileAccess != nil {
 			if err := inventory.SetDeviceFileAccess(s.InventoryDB, id, *fileAccess); err != nil {
 				jsonLoggedError(w, s.Logger, http.StatusInternalServerError, "Failed to store file access", "Failed to store file access", err, "device_id", id)
 				return

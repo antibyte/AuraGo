@@ -64,6 +64,8 @@
   "config.devices.protocol_none": "Nessun accesso remoto",
   "config.devices.protocol_ssh": "SSH",
   "config.devices.protocol_vnc": "VNC",
+  "config.devices.protocol_rdp": "RDP",
+  "config.devices.protocol_change_confirm": "Se per questo dispositivo è salvata una regola di accesso ai file, uscendo da RDP verrà eliminata. Continuare?",
   "config.devices.credential_label": "Credenziale",
   "config.devices.credential_none": "Nessuna credenziale collegata",
   "config.devices.credential_unavailable": "Elenco credenziali non disponibile"

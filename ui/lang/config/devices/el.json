@@ -64,6 +64,8 @@
   "config.devices.protocol_none": "Χωρίς απομακρυσμένη πρόσβαση",
   "config.devices.protocol_ssh": "SSH",
   "config.devices.protocol_vnc": "VNC",
+  "config.devices.protocol_rdp": "RDP",
+  "config.devices.protocol_change_confirm": "Αν αυτή η συσκευή έχει αποθηκευμένο κανόνα πρόσβασης σε αρχεία, θα διαγραφεί αν φύγεις από το RDP. Συνέχεια;",
   "config.devices.credential_label": "Διαπιστευτήρια",
   "config.devices.credential_none": "Χωρίς συνδεδεμένα διαπιστευτήρια",
   "config.devices.credential_unavailable": "Η λίστα διαπιστευτηρίων δεν είναι διαθέσιμη"

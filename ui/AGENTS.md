@@ -30,6 +30,8 @@ New app-scoped prefixes must contain no `ad` substring; verify
 
 ## Ownership
 
+- Config device editing (`cfg/devices.js`) keeps stored device types and protocols visible when an older value is absent from the current options, and a blank port retains its stored value including zero. RDP is a selectable protocol; leaving RDP explains and confirms the effect on saved file-access rules. Keep these messages in all sixteen `lang/config/devices/` locales and verify `TestConfigDevicesTranslationsCoverAllLocales` and `TestConfigDevicesProtectStoredChoicesBrowser`.
+
 - Forma Studio Config (`cfg/forma.js`) uses the shared provider selector and
   persists activation, read-only, main-agent grants and separate Game Maker and Storymaker
   access through the normal configuration draft. Its offline geometry self-test

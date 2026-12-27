@@ -130,7 +130,11 @@ func DeleteDeviceFileAccess(db *sql.DB, deviceID string) error {
 	if err := EnsureDeviceFileAccessTable(db); err != nil {
 		return err
 	}
-	if _, err := db.Exec(`DELETE FROM device_file_access WHERE device_id = ?`, strings.TrimSpace(deviceID)); err != nil {
+	return deleteDeviceFileAccess(db, deviceID)
+}
+
+func deleteDeviceFileAccess(exec deviceRecordExecutor, deviceID string) error {
+	if _, err := exec.Exec(`DELETE FROM device_file_access WHERE device_id = ?`, strings.TrimSpace(deviceID)); err != nil {
 		return fmt.Errorf("delete device file access: %w", err)
 	}
 	return nil

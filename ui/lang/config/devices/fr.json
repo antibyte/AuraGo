@@ -64,6 +64,8 @@
   "config.devices.protocol_none": "Aucun accès distant",
   "config.devices.protocol_ssh": "SSH",
   "config.devices.protocol_vnc": "VNC",
+  "config.devices.protocol_rdp": "RDP",
+  "config.devices.protocol_change_confirm": "Si une règle d’accès aux fichiers est enregistrée pour cet appareil, quitter le RDP la supprimera. Continuer ?",
   "config.devices.credential_label": "Identifiant",
   "config.devices.credential_none": "Aucun identifiant lié",
   "config.devices.credential_unavailable": "Liste des identifiants indisponible"

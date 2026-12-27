@@ -64,6 +64,8 @@
   "config.devices.protocol_none": "无远程访问",
   "config.devices.protocol_ssh": "SSH",
   "config.devices.protocol_vnc": "VNC",
+  "config.devices.protocol_rdp": "RDP",
+  "config.devices.protocol_change_confirm": "如果此设备已保存文件访问规则，切换离开 RDP 时会删除该规则。要继续吗？",
   "config.devices.credential_label": "凭据",
   "config.devices.credential_none": "未关联凭据",
   "config.devices.credential_unavailable": "凭据列表不可用"
