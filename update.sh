@@ -2,7 +2,7 @@
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 #  AuraGo Update Script (Linux)
 #
-#  Usage:  ./update.sh [--yes] [--no-restart] [--force-reset] [--rebuild]
+#  Usage:  ./update.sh [--yes] [--no-restart] [--force-reset] [--rebuild] [--startup-timeout=SECONDS]
 #  Diverged local deployment commits are checked for conflicts before shutdown
 #  and merged automatically. --force-reset explicitly replaces them with origin/main.
 #
@@ -636,6 +636,7 @@ AUTO_YES=false
 NO_RESTART=false
 FORCE_RESET=false
 REBUILD=false
+STARTUP_TIMEOUT_SECONDS=180
 BT_FLAG=""
 _AU_ESCAPED=""
 for arg in "$@"; do
@@ -644,15 +645,22 @@ for arg in "$@"; do
         --no-restart) NO_RESTART=true ;;
         --force-reset) FORCE_RESET=true ;;
         --rebuild)     REBUILD=true ;;
+        --startup-timeout|--startup-timeout=*)
+            STARTUP_TIMEOUT_SECONDS="${arg#*=}"
+            if ! [[ "$STARTUP_TIMEOUT_SECONDS" =~ ^[1-9][0-9]{0,3}$ ]] || (( STARTUP_TIMEOUT_SECONDS > 3600 )); then
+                die "Use --startup-timeout=SECONDS with a whole number from 1 to 3600."
+            fi
+            ;;
         --bluetooth)    BT_FLAG=yes ;;
         --no-bluetooth) BT_FLAG=no ;;
         --escaped)    _AU_ESCAPED=1 ;;   # internal: already running in an independent scope
         --help|-h)
-            echo "Usage: $0 [--yes] [--no-restart] [--force-reset] [--rebuild] [--bluetooth|--no-bluetooth]"
+            echo "Usage: $0 [--yes] [--no-restart] [--force-reset] [--rebuild] [--startup-timeout=SECONDS] [--bluetooth|--no-bluetooth]"
             echo "  --yes          Skip confirmation prompts (never answers the Bluetooth question)"
             echo "  --no-restart   Do not restart the service after update"
             echo "  --force-reset  Replace diverged local commits with origin/main instead of preserving them"
             echo "  --rebuild      Rebuild/reinstall even when the version is unchanged"
+            echo "  --startup-timeout=SECONDS  Wait for the API after each start (1-3600, default 180). Build time is excluded."
             echo "  --bluetooth    Use Bluetooth in AuraGo and prepare this server for it"
             echo "  --no-bluetooth Turn Bluetooth off in AuraGo"
             exit 0 ;;
@@ -2653,6 +2661,9 @@ else
         preflight_source_merge
         prepare_untracked_merge_collisions "$GIT_REVIEWED_ORIGIN" true || die "An untracked file conflicts with the incoming update. AuraGo was not stopped."
     fi
+    if ${GO_FOUND:-false}; then
+        info "AuraGo will be offline during the source build. The API timeout applies only after restart."
+    fi
     confirm "Proceed with update?" || { info "Update cancelled."; exit 0; }
 fi
 
@@ -2889,6 +2900,15 @@ elif [ -n "$(_find_install_pids "bin/aurago_linux" "bin/aurago" | tr -d '[:space
 fi
 info "Pre-update start mode: ${PRE_START_MODE}"
 
+wait_for_core_ready() {
+    # A running process still has to verify the entire web set and initialize
+    # its databases before it can listen. Recovery pays the same startup cost.
+    local binary="$1" startup_timeout="${STARTUP_TIMEOUT_SECONDS}s" started=$SECONDS
+    info "Waiting up to $startup_timeout for AuraGo to verify web assets and start the API..."
+    "$binary" --config "$DIR/config.yaml" --healthcheck --healthcheck-timeout "$startup_timeout" >/dev/null || return 1
+    ok "Core readiness verified after $((SECONDS - started))s."
+}
+
 restart_unchanged_after_failed_stop() {
     local launch_pid=""
     case "$PRE_START_MODE" in
@@ -2923,7 +2943,7 @@ restart_unchanged_after_failed_stop() {
     esac
 
     if [ "$CORE_WAS_READY" = "ready" ] && binary_supports_option "$CURRENT_AURAGO_BIN" "healthcheck"; then
-        "$CURRENT_AURAGO_BIN" --config "$DIR/config.yaml" --healthcheck --healthcheck-timeout 60s >/dev/null 2>&1 || return 1
+        wait_for_core_ready "$CURRENT_AURAGO_BIN" || return 1
     elif [ "$PRE_START_MODE" = "systemd" ]; then
         systemctl is-active --quiet aurago 2>/dev/null || return 1
     elif [ "$PRE_START_MODE" = "direct" ]; then
@@ -3728,6 +3748,7 @@ mkdir -p "$DIR/bin"
 if $GO_FOUND; then
     # ── Source build (Go available) ───────────────────────────────────────
     info "Go $GO_VERSION found — building from source..."
+    _source_build_start=$SECONDS
 
     if [ "$GOARCH" = "arm" ] && [ -n "${GOARM:-}" ]; then
         export GOARM
@@ -3780,7 +3801,7 @@ if $GO_FOUND; then
     done
 
     [ -f "$DIR/bin/aurago_linux" ] || abort_update "Required AuraGo binary missing after source build."
-    ok "Main binary built successfully"
+    ok "Main binary built successfully" "(packaging and compilation took $((SECONDS - _source_build_start))s)"
     if python3 scripts/prepare-phonon.py --from-release latest --target "linux_${GOARCH}" --install-dir "$DIR/bin"; then
         ok "Offline Phonon speech resources installed."
     else
@@ -4066,10 +4087,9 @@ if $STARTED_AFTER_UPDATE; then
         ok "Updated systemd process is active."
     fi
 
-    if ! "$LAUNCH_BIN" --config "$DIR/config.yaml" --healthcheck --healthcheck-timeout 60s; then
+    if ! wait_for_core_ready "$LAUNCH_BIN"; then
         abort_update "Core readiness failed after the update."
     fi
-    ok "Core readiness verified."
 
     if [ "$TSNET_WAS_READY" = "ready" ]; then
         TSNET_HEALTH_OUTPUT=""

@@ -33,6 +33,21 @@ collection. A new version becomes confirmed only after asset verification,
 core readiness and the existing conditional tsnet readiness check. Cleanup
 failures do not roll back a healthy update.
 
+After a restart, systemd can report an active process while AuraGo is still
+verifying web files and opening databases. The updater waits up to 180 seconds
+for the local API to report readiness with the expected asset set. It continues
+as soon as this succeeds. The same startup allowance applies when restoring a
+previously ready installation. If the new core fails this check, the updater
+rolls back. A previously ready tsnet node has a separate 210-second check
+after the new core is ready.
+
+On a slow machine or VM, run `./update.sh --startup-timeout=600` to allow ten
+minutes per API start, including recovery. The option takes 1 to 3600 whole
+seconds. The updater validates it before stopping the service. Packaging and
+Go compilation have no updater deadline and use none of this startup time.
+AuraGo stays offline during the source build. The updater reports build time
+and the wait for the API separately.
+
 The cleanup readiness subprocess probes the running server and checks its pinned,
 verified resource-set headers. It does not repeat the local file hashing already
 performed by cleanup: slow storage must not exhaust the 20-second subprocess

@@ -17,7 +17,8 @@ func TestTsNetUpdaterLifecycleContract(t *testing.T) {
 		"refresh_git_relationship",
 		`[ "$GIT_REMOTE_AHEAD" -eq 0 ]`,
 		"integrate_origin_main",
-		"--healthcheck-timeout 60s",
+		`wait_for_core_ready "$LAUNCH_BIN"`,
+		`wait_for_core_ready "$CURRENT_AURAGO_BIN"`,
 		"--healthcheck-timeout 210s --healthcheck-require-tsnet",
 		"--print-tsnet-state-dir",
 		"TSNET_WAS_READY",
@@ -215,6 +216,84 @@ exit 0`)
 	}
 }
 
+func updaterRestartHelpers(t *testing.T, update string) string {
+	t.Helper()
+	return shellSection(t, update, "wait_for_core_ready() {", "\nabort_before_file_changes() {")
+}
+
+func TestUpdaterColdStartReadiness(t *testing.T) {
+	bash, ok := findBash()
+	if !ok {
+		t.Skip("bash is unavailable")
+	}
+	update := readRepoFile(t, "update.sh")
+	flags := shellSection(t, update, "AUTO_YES=false", "\nconfirm() {")
+	restart := updaterRestartHelpers(t, update)
+	check := shellSection(t, update, "if $STARTED_AFTER_UPDATE; then", "\nUPDATE_RECOVERY=off   # update settled")
+	// Model a service that is active immediately but needs 63 seconds to
+	// verify its assets, initialize the databases and open the HTTPS port.
+	const harness = `set -euo pipefail
+exec 3>&1
+DIR="/fixture with spaces"
+SUDO=""
+PRE_START_MODE=systemd
+START_MODE=systemd
+STARTED_AFTER_UPDATE=true
+CORE_WAS_READY=ready
+TSNET_WAS_READY=no
+LAUNCH_BIN=probe
+CURRENT_AURAGO_BIN=probe
+info() { :; }
+ok() { :; }
+die() { echo "INVALID $*"; exit 1; }
+systemctl() { return 0; }
+binary_supports_option() { return 0; }
+abort_update() { echo "ROLLBACK $*"; exit 42; }
+probe() {
+    [[ "$#" == 5 && "$1" == --config && "$2" == "$DIR/config.yaml" ]] || exit 99
+    [[ "$3" == --healthcheck && "$4" == --healthcheck-timeout ]] || exit 99
+    echo "PROBE $5" >&3
+    [[ "$5" =~ ^([0-9]+)s$ ]] && (( READY_AFTER <= BASH_REMATCH[1] ))
+}
+`
+	const recovery = "restart_unchanged_after_failed_stop"
+	for _, tc := range []struct {
+		name, path, args, readyAfter, timeout string
+		wantFailure, rollback                 bool
+	}{
+		{"slow update", check, "", "63", "180s", false, false},
+		{"slow recovery", recovery, "", "63", "180s", false, false},
+		{"unready update rolls back", check, "", "181", "180s", true, true},
+		{"unready recovery fails", recovery, "", "181", "180s", true, false},
+		{"slow VM", check, "--yes --startup-timeout=600", "590", "600s", false, false},
+		{"slow VM recovery", recovery, "--startup-timeout=600", "590", "600s", false, false},
+		{"custom limit enforced", check, "--startup-timeout=600", "601", "600s", true, true},
+		{"maximum budget", check, "--startup-timeout=3600", "3599", "3600s", false, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			// A long source build has already elapsed when the probe starts.
+			script := strings.Join([]string{
+				harness, "set -- " + tc.args, flags, "SECONDS=7200", "READY_AFTER=" + tc.readyAfter,
+				restart, tc.path, "",
+			}, "\n")
+			out, err := runBashScript(t, bash, script)
+			if (err != nil) != tc.wantFailure || strings.Contains(out, "ROLLBACK") != tc.rollback ||
+				strings.Count(out, "PROBE "+tc.timeout) != 1 {
+				t.Fatalf("unexpected readiness result: %v\n%s", err, out)
+			}
+		})
+	}
+	for _, arg := range []string{
+		"--startup-timeout", "--startup-timeout=", "--startup-timeout=0", "--startup-timeout=-1",
+		"--startup-timeout=1.5", "--startup-timeout=3601", "--startup-timeout=99999999999999999999",
+	} {
+		out, err := runBashScript(t, bash, harness+"set -- "+arg+"\n"+flags+"\necho CONTINUED\n")
+		if err == nil || !strings.Contains(out, "INVALID") || strings.Contains(out, "CONTINUED") {
+			t.Errorf("%s must fail during option parsing: %v\n%s", arg, err, out)
+		}
+	}
+}
+
 func TestUpdaterFailedStopRestartHonorsPreviousStartModeAndFailures(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("behavioral updater test requires a POSIX shell")
@@ -224,7 +303,7 @@ func TestUpdaterFailedStopRestartHonorsPreviousStartModeAndFailures(t *testing.T
 	}
 
 	update := readRepoFile(t, "update.sh")
-	functions := shellSection(t, update, "restart_unchanged_after_failed_stop() {", "\nabort_before_file_changes() {")
+	functions := updaterRestartHelpers(t, update)
 
 	for _, test := range []struct {
 		name          string
@@ -282,10 +361,12 @@ set -u
 SUDO=""
 NO_RESTART=false
 CORE_WAS_READY="ready"
+STARTUP_TIMEOUT_SECONDS=180
 DIR="$AURAGO_TEST_ROOT"
 CURRENT_AURAGO_BIN="$AURAGO_TEST_BINARY"
 PRE_START_MODE="$AURAGO_TEST_MODE"
 info() { :; }
+ok() { :; }
 die() { return 1; }
 read_master_key_from_env() { printf ''; }
 binary_supports_option() { return 0; }

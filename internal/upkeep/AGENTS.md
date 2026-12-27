@@ -37,6 +37,11 @@ The updater owns transaction manifests; this package verifies them before collec
 - The readiness subprocess checks the running server's pinned, verified resource
   set without rehashing local assets. Keep full local verification in cleanup and
   explicit `--check-assets`; disk reads must not consume the readiness deadline.
+- Use `wait_for_core_ready` for the first core probe after starting a candidate
+  or restarting a previously ready installation. Validate `--startup-timeout=SECONDS`
+  (1–3600, default 180) before shutdown. Start a fresh wait per launch for
+  service-side asset verification and database startup. Keep source build time,
+  preflight probes and tsnet checks independent. Verify `TestUpdaterColdStartReadiness`.
 - Keep cleanup results sanitized in `data/update_cleanup_status.json`; private
   backups may contain credentials.
 - The updater's retention helper emits a compact summary with removed/kept counts
