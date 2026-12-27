@@ -179,7 +179,12 @@
             '<div role="group" data-export aria-label="' + esc(tr('export')) + '">' +
             [['wav', 'audio', 'WAV'], ['midi', 'midi', 'MIDI'], ['stems', 'mixer', tr('stems')]].map(([value, symbol, text]) => '<button type="button" role="menuitem" value="' + value + '">' + icon(symbol, 16) + '<span>' + esc(text) + '</span></button>').join('') +
             '</div><div class="ss-file-actions" role="none"></div>' +
-            item('demo', 'demo', 'demo') +
+            '<hr><div class="ss-menu-title" aria-hidden="true">' + esc(tr('demos')) + '</div>' +
+            '<div role="group" data-demos aria-label="' + esc(tr('demos')) + '">' +
+            item('demo', 'demo', 'demo_neon_sketch') +
+            '<button type="button" role="menuitem" data-demo="velvet-horizon">' + icon('demo', 16) + '<span>' + esc(tr('demo_velvet_horizon')) + '</span></button>' +
+            '<button type="button" role="menuitem" data-demo="solar-pulse">' + icon('demo', 16) + '<span>' + esc(tr('demo_solar_pulse')) + '</span></button>' +
+            '</div>' +
             '<hr><div class="ss-menu-title" aria-hidden="true">' + esc(tr('finish')) + '</div>' +
             '<div role="group" aria-label="' + esc(tr('finish')) + '">' +
             FINISHES.map(value => '<button type="button" role="menuitemradio" data-finish-choice="' + value + '" aria-checked="false"><i class="ss-finish-chip" data-chip="' + value + '" aria-hidden="true"></i><span>' + esc(tr('finish_' + value)) + '</span></button>').join('') +
@@ -418,6 +423,7 @@
             find('[data-loop-start]').value = Math.floor(p.loop.start / BAR) + 1;
             find('[data-loop-end]').value = Math.floor(p.loop.end / BAR) + 1;
             for (const action of ['new', 'save', 'saveAs', 'demo', 'record', 'importMidi']) disable('[data-action="' + action + '"]', !idle || readonly);
+            disable('[data-demo]', !idle || readonly);
             disable('[data-action="open"]', !idle);
             disable('[data-tempo],[data-loop],[data-loop-start],[data-loop-end]', blocked);
             find('[data-action="undo"]').disabled = blocked || !state.canUndo;

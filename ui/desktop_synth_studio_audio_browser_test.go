@@ -272,6 +272,15 @@ func TestDesktopSynthStudioAudioBrowser(t *testing.T) {
  for(const sample of demoWav.samples){const a=Math.abs(sample);if(a>demoPeak)demoPeak=a;if(sample===32767||sample===-32768)demoRails++;}
  check(demoRails===0,'the showcase exports without hard-clipped samples');
  check(demoPeak>10000,'the showcase exports with audible level');
+ for(const extraId of ['velvet-horizon','solar-pulse']){
+  const extra=SynthStudioModel.demo(extraId);
+  const extraBlob=await window.SynthStudioAudio.renderWav(extra);
+  const extraWav=await readPCM(extraBlob);
+  let extraPeak=0,extraRails=0;
+  for(const sample of extraWav.samples){const a=Math.abs(sample);if(a>extraPeak)extraPeak=a;if(sample===32767||sample===-32768)extraRails++;}
+  check(extraRails===0,extraId+' exports without hard-clipped samples');
+  check(extraPeak>8000,extraId+' exports with audible level');
+ }
  const upload=await fetch('/artifact',{method:'POST',body:demoBlob});
  check(upload.ok,'the fixture accepts the complete WAV upload');
  return JSON.stringify({ok:true,notes:sparse.length,longWavBytes:long.bytes,heldRms:held.rms(0.2,0.42),sections});

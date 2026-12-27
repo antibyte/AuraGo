@@ -795,17 +795,21 @@
             } catch (error) { if (asFile) throw error; fail(error); } finally { busy = false; status(); }
         }
 
+        function loadDemo(id) {
+            const p = M.demo(id);
+            if (!id || id === 'neon-sketch') {
+                p.tracks.forEach(t => { const pat = M.patterns.find(x => x.instrument === t.instrument); if (pat) { t.name = patternName(pat); t.clips.forEach(c => c.name = patternName(pat)); } });
+            }
+            return replaceProject(p);
+        }
+
         const actions = {
             play: () => playing ? stop() : play(),
             pause: () => stop(),
             stop: () => stop(true),
             record: startRecording,
             new: () => replaceProject(M.create(tr('untitled'))),
-            demo: () => {
-                const p = M.demo();
-                p.tracks.forEach(t => { const pat = M.patterns.find(x => x.instrument === t.instrument); if (pat) { t.name = patternName(pat); t.clips.forEach(c => c.name = patternName(pat)); } });
-                return replaceProject(p);
-            },
+            demo: () => loadDemo('neon-sketch'),
             open: () => { flushSpeechText(); stop(); return storage.open(); },
             save: () => { flushSpeechText(); return storage.save(false); },
             saveAs: () => { flushSpeechText(); return storage.save(true); },
@@ -840,6 +844,7 @@
         root.addEventListener('click', e => {
             const target = e.target.closest('button'); if (!target) return;
             if (target.dataset.template) { replaceProject(M.template(target.dataset.template, tr('template_' + target.dataset.template))).catch(fail); return; }
+            if (target.dataset.demo) { loadDemo(target.dataset.demo).catch(fail); return; }
             if (target.parentElement?.hasAttribute('data-export')) { exportFile(target.value); return; }
             if (target.dataset.action) { Promise.resolve().then(() => actions[target.dataset.action]?.()).catch(fail); return; }
             if (target.hasAttribute('data-rail-add')) { window.SynthStudioLibrary.trackMenu(app, target); return; }

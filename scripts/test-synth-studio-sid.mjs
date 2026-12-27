@@ -2350,7 +2350,7 @@ async function p5DemoLib() {
   console.log('p5 demo lib ok');
 }
 
-const P5_SPEC_IDS = ['title-theme', 'demo-intro', 'chip-ballad', 'filter-groove', 'jingle'];
+const P5_SPEC_IDS = ['title-theme', 'demo-intro', 'chip-ballad', 'filter-groove', 'jingle', 'orbital-boss', 'cyber-loader'];
 const p5UsesCmd = (song, cmd) => song.patterns.some((p) => { for (let i = 2; i < p.length; i += 4) if (p[i] === cmd) return true; return false; });
 const p5Jumps = (table) => { let n = 0; for (let i = 0; i < 255; i++) if (table.left[i] === 0xff && table.right[i] !== 0) n++; return n; };
 // Each demo shows its own SID feature; these checks prove the data really uses it.
@@ -2359,7 +2359,9 @@ const P5_FEATURES = {
   'demo-intro': (s) => s.tables[0].left.includes(0x23),
   'chip-ballad': (s) => p5Jumps(s.tables[0]) >= 3,
   'filter-groove': (s) => s.tables[2].left.some((l) => l >= 0x80 && l !== 0xff) && p5UsesCmd(s, 0x0a),
-  jingle: (s) => p5UsesCmd(s, 0x03) && p5UsesCmd(s, 0x0e)
+  jingle: (s) => p5UsesCmd(s, 0x03) && p5UsesCmd(s, 0x0e),
+  'orbital-boss': (s) => s.tables[0].left.includes(0x15),
+  'cyber-loader': (s) => p5UsesCmd(s, 0x03) && p5UsesCmd(s, 0x0e) && p5UsesCmd(s, 0x0a)
 };
 
 async function p5DemoSpecs() {
@@ -2388,7 +2390,7 @@ async function p5Demos() {
   const M = lib.Model;
   const dir = path.join(lib.ROOT, 'ui/js/desktop/apps/sid-demos');
   const demos = JSON.parse(fs.readFileSync(path.join(dir, 'demos.json'), 'utf8'));
-  const ids = ['title-theme', 'demo-intro', 'chip-ballad', 'filter-groove', 'jingle'];
+  const ids = ['title-theme', 'demo-intro', 'chip-ballad', 'filter-groove', 'jingle', 'orbital-boss', 'cyber-loader'];
   assert.deepEqual(demos.map((d) => d.id), ids);
   assert.deepEqual(fs.readdirSync(dir).sort(), ['demos.json', ...ids.flatMap((id) => [id + '.sid', id + '.sng'])].sort());
   const roms = lib.loadRoms();

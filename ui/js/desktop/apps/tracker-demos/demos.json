@@ -48,5 +48,25 @@
     "lufs": -16,
     "truePeak": -3.96,
     "sha256Render": "eb20ab95c4e9d982bd86ab40427ce3a7b5007c4795855811e84773668fc9d6e4"
+  },
+  {
+    "file": "midnight-funk.mod",
+    "title": "Midnight Funk",
+    "style": "Amiga funk fusion",
+    "channels": 4,
+    "seconds": 66.2,
+    "lufs": -15.94,
+    "truePeak": -4.38,
+    "sha256Render": "667c1ec5888f1581b8e967b7b1dfbbeafcffb9e844906abc38bb9b2075830c86"
+  },
+  {
+    "file": "neon-overdrive.mod",
+    "title": "Neon Overdrive",
+    "style": "8-channel synthwave",
+    "channels": 8,
+    "seconds": 65.4,
+    "lufs": -16.01,
+    "truePeak": -4.01,
+    "sha256Render": "179895c6fb0753c7c2f52e37eea40625a2036cb05687ae10d015f897239b4fd9"
   }
 ]

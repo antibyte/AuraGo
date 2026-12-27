@@ -16,10 +16,12 @@ import demoIntro from './sid-demos/demo-intro.mjs';
 import chipBallad from './sid-demos/chip-ballad.mjs';
 import filterGroove from './sid-demos/filter-groove.mjs';
 import jingle from './sid-demos/jingle.mjs';
+import orbitalBoss from './sid-demos/orbital-boss.mjs';
+import cyberLoader from './sid-demos/cyber-loader.mjs';
 
 const OUT = path.join(ROOT, 'ui/js/desktop/apps/sid-demos');
-const SPECS = [titleTheme, demoIntro, chipBallad, filterGroove, jingle];
-const IDS = ['title-theme', 'demo-intro', 'chip-ballad', 'filter-groove', 'jingle'];
+const SPECS = [titleTheme, demoIntro, chipBallad, filterGroove, jingle, orbitalBoss, cyberLoader];
+const IDS = ['title-theme', 'demo-intro', 'chip-ballad', 'filter-groove', 'jingle', 'orbital-boss', 'cyber-loader'];
 const TARGET_LUFS = -16;
 const LUFS_TOLERANCE = 1;
 const MAX_TRUE_PEAK = -1;

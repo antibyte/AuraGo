@@ -207,6 +207,8 @@ const jsBundles = [
       'ui/js/desktop/apps/speech-songs/nachtstrom.js',
       'ui/js/desktop/apps/speech-songs/satellite-lullaby.js',
       'ui/js/desktop/apps/speech-songs/three-chip-choir.js',
+      'ui/js/desktop/apps/speech-songs/sternenfunk.js',
+      'ui/js/desktop/apps/speech-songs/electric-horizon.js',
       'ui/js/desktop/apps/synth-studio-speech-demos.js',
       'ui/js/desktop/apps/synth-studio-speech.js'
     ]

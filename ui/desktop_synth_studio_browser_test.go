@@ -736,9 +736,9 @@ func TestDesktopSynthStudioBrowser(t *testing.T) {
 		check("the UADE check leaves no browser errors", `()=>fixtureErrors.length===0`)
 	}
 	// Plan 6: a demo from the Demos menu plays, then Send to Arrange adds a rendered Tracker clip.
-	tkFirst := page.MustEval(`async()=>{const l=await (await fetch('/js/desktop/apps/tracker-demos/demos.json')).json();return l.length===5?l[0].title:''}`).Str()
+	tkFirst := page.MustEval(`async()=>{const l=await (await fetch('/js/desktop/apps/tracker-demos/demos.json')).json();return l.length===7?l[0].title:''}`).Str()
 	if tkFirst == "" {
-		t.Fatal("tracker-demos/demos.json must list five demos")
+		t.Fatal("tracker-demos/demos.json must list seven demos")
 	}
 	page.MustElement("[data-work-tab=tracker]").MustClick()
 	tkWait("Tracker ready for the demo", `()=>!!document.querySelector('.ss-tk[data-tk-ready]')`)
@@ -863,7 +863,7 @@ func TestDesktopSynthStudioBrowser(t *testing.T) {
 		}
 		sdDemo := page.MustEval(`async()=>{
 			const l=await (await fetch('/js/desktop/apps/sid-demos/demos.json')).json();
-			if(!Array.isArray(l)||l.length!==5)return '';
+			if(!Array.isArray(l)||l.length!==7)return '';
 			const d=l.slice().sort((a,b)=>a.lengthMs-b.lengthMs)[0];
 			const sng=new Uint8Array(await (await fetch('/js/desktop/apps/sid-demos/'+d.sng)).arrayBuffer());
 			const idx=await (await fetch('/js/vendor/sid/hvsc/index.json')).json();
@@ -878,7 +878,7 @@ func TestDesktopSynthStudioBrowser(t *testing.T) {
 			return d.id;
 		}`).Str()
 		if sdDemo == "" {
-			t.Fatal("SID: sid-demos/demos.json must list five demos and hvsc/index.json two single-SID PSID tunes")
+			t.Fatal("SID: sid-demos/demos.json must list seven demos and hvsc/index.json two single-SID PSID tunes")
 		}
 		page.MustElement("[data-work-tab=sid]").MustClick()
 		p6Wait("SID: the panel is ready", `!!document.querySelector('.ss-sd[data-sd-ready]')`, 30)

@@ -52,5 +52,23 @@
     "bars": 64,
     "file": "dub-station-zero.rbs",
     "seconds": 125.9
+  },
+  {
+    "id": "hypnotic-goa",
+    "title": "Hypnotic Goa",
+    "style": "Acid Goa trance",
+    "bpm": 136,
+    "bars": 64,
+    "file": "hypnotic-goa.rbs",
+    "seconds": 112.9
+  },
+  {
+    "id": "chrome-breakbeat",
+    "title": "Chrome Breakbeat",
+    "style": "Detroit acid breaks",
+    "bpm": 126,
+    "bars": 64,
+    "file": "chrome-breakbeat.rbs",
+    "seconds": 121.9
   }
 ]

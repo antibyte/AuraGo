@@ -11,7 +11,7 @@ import { pathToFileURL } from 'node:url';
 import { ROOT, Model, openEngine, renderWav, measureWav, sha256, loadPack, pickRole, buildKit, buildSong, applyLevels } from './tracker-demos/lib.mjs';
 
 // The order of the songs in demos.json and in the Demos menu.
-export const SONGS = ['copper-bars', 'warehouse-92', 'crystal-keep', 'quiet-pixels', 'eight-lanes'];
+export const SONGS = ['copper-bars', 'warehouse-92', 'crystal-keep', 'quiet-pixels', 'eight-lanes', 'midnight-funk', 'neon-overdrive'];
 export const OUT_DIR = path.join(ROOT, 'ui/js/desktop/apps/tracker-demos');
 const SPEC_DIR = path.join(ROOT, 'scripts/tracker-demos');
 const PICKS = path.join(SPEC_DIR, 'picks.json');

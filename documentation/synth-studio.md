@@ -35,8 +35,9 @@ Stop/Pause stop it immediately. Starting the arrangement stops Strudel, and
 starting Strudel stops the arrangement. Closing the window, hiding the browser
 tab or revoking Desktop write access also stops its evaluator.
 
-The eight built-in demo pieces (Synthwave, Acid Techno, Liquid Drum & Bass,
-Ambient, Dub Techno, Melody, Groove and Chiptune) use built-in synthesizers and
+The ten built-in demo pieces (Synthwave, Acid Techno, Liquid Drum & Bass,
+Ambient, Dub Techno, Melody, Groove, Chiptune, plus the two multi-movement
+suites Cyber Symphony and Polyrhythm Odyssey) use built-in synthesizers and
 AudioWorklet effects. Local synthesized percussion (`bd`, `sd`, `cp`, `hh`, `oh`,
 `rim`, `cb`, `lt`, `mt`, `ht`) replaces the online REPL's drum samples, so
 patterns like `s("bd sd cp hh")` run with no network or sample downloads. External
@@ -152,13 +153,15 @@ round-trips byte-identical. `.mod` has no Desktop-wide file association, because
 the extension. The editor module is kept as a draft in this browser (at most 4 MiB) and offered
 for restore when the window reopens.
 
-**Demos.** **Demos** loads one of five original modules made for AuraGo. Their drums come from
+**Demos.** **Demos** loads one of seven original modules made for AuraGo. Their drums come from
 the ST disks and their instruments are synthesized:
 - "Copper Bars" (demoscene intro, four channels);
 - "Warehouse 92" (1992 rave, four channels);
 - "Crystal Keep" (game title theme, four channels);
 - "Quiet Pixels" (chip ballad, four channels);
-- "Eight Lanes" (eight channels).
+- "Eight Lanes" (eight channels);
+- "Midnight Funk" (Amiga funk fusion, four channels);
+- "Neon Overdrive" (8-channel synthwave, eight channels).
 
 Each is mastered to -16 LUFS integrated with a true peak at or below -1 dBTP.
 
@@ -230,8 +233,9 @@ for RSID and BASIC tunes. **Open in Editor** appears for the shipped demo `.sid`
 Upload, download and drag-and-drop work too. The editor song is kept as a draft in this browser (at
 most 1 MiB) and offered for restore when the window reopens.
 
-**Demos.** **Demos** loads one of five original songs made for AuraGo into the editor: a title theme,
-a demo intro, a chip ballad, a filter groove and a jingle. Each is mastered to within 1 LU of
+**Demos.** **Demos** loads one of seven original songs made for AuraGo into the editor: a title theme,
+a demo intro, a chip ballad, a filter groove, a jingle, a ring-modulated sci-fi boss theme
+("Orbital Boss") and a swung funky loader groove ("Cyber Loader"). Each is mastered to within 1 LU of
 -16 LUFS integrated, with a true peak at or below -1 dBTP.
 
 **Send to Arrange.** Renders a clip at the arrangement cursor, on an audio track named "SID".
@@ -344,14 +348,17 @@ format v5.
 - MIDI export writes speech tracks with the General MIDI sound "Synth Voice" (program change value 54,
   number 55 in lists that count from 1).
 
-**Demo songs.** The **Demo songs** menu of the Speech tab lists four songs. A click loads the song,
+**Demo songs.** The **Demo songs** menu of the Speech tab lists six songs. A click loads the song,
 switches to Arrange and starts it. With unsaved work, Synth Studio asks first.
 - Silicon Heart (synth-pop, 112 BPM, English)
 - Nachtstrom (electro, 122 BPM, German lyrics)
 - Lullaby for a Lost Satellite (ballad, 72 BPM, English)
 - Three Chip Choir (a cappella, 96 BPM, English)
+- Sternenfunk (kosmische electro, 118 BPM, German lyrics)
+- Electric Horizon (synth-funk disco, 120 BPM, English)
 
-**Demo song** in the project menu loads "Neon Sketch".
+**Demo songs** in the project menu and welcome screen load "Neon Sketch" (synthwave),
+"Velvet Horizon" (lo-fi jazztronica) or "Solar Pulse" (melodic techno).
 
 Maintenance:
 - `node scripts/build-speech-vendor.mjs --check` verifies `speech.wasm` and its manifest; `--verify`

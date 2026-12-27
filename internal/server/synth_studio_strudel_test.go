@@ -145,8 +145,8 @@ window.studio=SynthStudioStrudel.create(document.querySelector('#studio'),{tr:k=
 		t.Fatal("live update lost transport handoff")
 	}
 	exampleKeys := page.MustEval(`()=>Object.keys(SynthStudioStrudel.examples)`).Arr()
-	if len(exampleKeys) != 8 {
-		t.Fatalf("expected 8 Strudel examples, got %d", len(exampleKeys))
+	if len(exampleKeys) != 10 {
+		t.Fatalf("expected 10 Strudel examples, got %d", len(exampleKeys))
 	}
 	for _, k := range exampleKeys {
 		key := k.Str()

@@ -969,8 +969,8 @@ async function p6Demos() {
   const Model = loadUmd('ui/js/desktop/apps/synth-studio-tracker-model.js');
   const dir = 'ui/js/desktop/apps/tracker-demos/';
   const list = JSON.parse(fs.readFileSync(dir + 'demos.json', 'utf8'));
-  assert.equal(list.length, 5, 'five demos');
-  assert.deepEqual(list.map((d) => d.channels).sort(), [4, 4, 4, 4, 8], 'four 4-channel songs and one 8-channel song');
+  assert.equal(list.length, 7, 'seven demos');
+  assert.deepEqual(list.map((d) => d.channels).sort(), [4, 4, 4, 4, 4, 8, 8], 'five 4-channel songs and two 8-channel songs');
   const mods = fs.readdirSync(dir).filter((f) => f.endsWith('.mod')).sort();
   assert.deepEqual(mods, list.map((d) => d.file).sort(), 'demos.json lists exactly the shipped modules');
   const eng = await loadEngine('openmpt');

@@ -394,6 +394,19 @@ async function main() {
     assert.ok(new Set(demo.tracks.flatMap(track => track.clips.map(clip => clip.start))).size >= 9, 'the showcase arrangement spans many bars');
     assert.equal(Math.max(...demo.tracks.flatMap(track => track.clips.map(clip => clip.start + clip.length))), Model.BAR * 32, 'the showcase covers the whole loop');
     assert.ok(demo.tracks.every(track => track.clips.some(clip => clip.notes.length > 0)), 'every showcase track is audible');
+    equalJSON(Model.demos().map(item => item.id), ['neon-sketch', 'velvet-horizon', 'solar-pulse'], 'three showcase demo songs are listed');
+    for (const [id, expectedName, expectedTempo] of [['velvet-horizon', 'Velvet Horizon', 94], ['solar-pulse', 'Solar Pulse', 128]]) {
+        const extra = Model.demo(id);
+        assert.equal(extra.name, expectedName);
+        assert.equal(extra.tempo, expectedTempo);
+        assert.equal(extra.version, 3);
+        assert.equal(extra.loop.end, Model.BAR * 32);
+        assert.equal(extra.tracks.length, 6);
+        assert.ok(extra.scenes.length >= 2, id + ' ships scenes');
+        assert.ok(extra.tracks.some(track => track.automation.length > 0), id + ' ships automation');
+        assert.ok(extra.tracks.every(track => track.clips.length > 0 && track.clips.some(clip => clip.notes.length > 0)), id + ' tracks are audible');
+        assert.equal(Math.max(...extra.tracks.flatMap(track => track.clips.map(clip => clip.start + clip.length))), Model.BAR * 32, id + ' covers the full 32-bar loop');
+    }
     for (const style of ['electronic', 'chill', 'retro']) {
         const built = Model.template(style, style);
         assert.equal(built.tracks.length, 5);

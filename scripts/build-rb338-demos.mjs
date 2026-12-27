@@ -10,7 +10,7 @@ import { pathToFileURL } from 'node:url';
 import { ROOT, openEngine, buildSong, analysePcm, integratedLufs, truePeakDb } from './rb338-demos/lib.mjs';
 
 // The order of the songs in demos.json and in the demo menu.
-export const SONGS = ['acid-sunrise', 'midnight-platform', 'plastic-circuits', 'iron-voltage', 'subwoofer-sunset', 'dub-station-zero'];
+export const SONGS = ['acid-sunrise', 'midnight-platform', 'plastic-circuits', 'iron-voltage', 'subwoofer-sunset', 'dub-station-zero', 'hypnotic-goa', 'chrome-breakbeat'];
 export const OUT_DIR = path.join(ROOT, 'ui/js/desktop/apps/rb338-demos');
 
 // A built song is checked before it is written: it reloads and saves to the same bytes, plays

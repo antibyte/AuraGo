@@ -1073,7 +1073,7 @@ after the built-in installers and before the markup exists. DOM work belongs in 
 - Retro Speech (`speech`, Alt+9). Contracts live in `plans/2026-12-10-synth-studio-retro-speech-plan-0-overview.md`.
 - Files: `synth-studio-speech-abi.js` (rs_* ABI for every realm); `-worker.js` (render Worker, fetched by URL, never bundled); `-lexicon.js` (CMUdict, NRL rules, German rule engine) and `-text.js` (tokens, numbers, syllables, `parse`); `-chips.js` (phone mapping, measured durations, leads, gains); `-ti99.js` (own allophone data to CD2501E frames: formant tracks with consonant loci, energy from the engine's measured spectra; its segment names such as `T.c` or `AY.g` are internal to it); `-pitch.js` and `-score.js` (notes and syllables to chip event timelines, the Speak contour); `-host.js` (assets, two Workers: one for clips and Speak, one for live notes; `clips` cache, `live()`, `speak()`, `encodeWavMono`). Text and score run on the main thread; the Workers only render.
 - One `speech.wasm` holds the three MAME cores (BSD-3-Clause). No GPL or LGPL code: MAME `speechsyn.cpp`, eSpeak-NG and GmEsoft code stay out; only the AL2 ROM bytes are pinned from GmEsoft's published source (`tools/speech-content/sources.json`).
-- The bundle `synth-studio-speech.bundle.js` concatenates `-voice.js`, `-strip.js`, `-keys.js`, `-songs.js`, the four `speech-songs/*.js` files, `-demos.js` (the "Demo songs" menu) and the panel `synth-studio-speech.js` last. `PRESETS` lives in `-voice.js`; the panel re-exports it as `SynthStudioSpeech.PRESETS`.
+- The bundle `synth-studio-speech.bundle.js` concatenates `-voice.js`, `-strip.js`, `-keys.js`, `-songs.js`, the six `speech-songs/*.js` files, `-demos.js` (the "Demo songs" menu) and the panel `synth-studio-speech.js` last. `PRESETS` lives in `-voice.js`; the panel re-exports it as `SynthStudioSpeech.PRESETS`.
 - Demo songs: one file per song in `speech-songs/`, which calls `SynthStudioSpeechSongs.add`. To add a song, add its path to the speech bundle entry in `scripts/build-ui-bundles.js` (before `synth-studio-speech-demos.js`) and run `npm run build:ui`. `p5Songs` in `scripts/test-synth-studio-speech.mjs` checks every file in `speech-songs/`.
 - Speech tracks are `instrument:'speech'` with `track.speech` (`chip, speed, glide, vibratoDepth, vibratoRate, clock`) and note clips with an optional `clip.speech` (`text`, `lang`), project format v5 (`SPEECH_CHIPS`, `SPEECH_DEFAULTS`, `SPEECH_TEXT_MAX`, `isSpeechTrack` in `synth-studio-model.js`). The audio engine plays them through `speechBuffer(track, clip, {tempo, ppq})`.
 - `clips` in `-host.js` follows the SID cache (owner per window, `KEEP_UNUSED = 4`, failed entries retried, exports wait), keyed by `clipKey(track, clip, timing)`, the canonical JSON of the render inputs. It has no `put` and no `guardClose`. A failed clip never calls `onReady`. `clipProgressTracker` in `synth-studio.js` redraws at most once per interval while clips render and draws once at the end of a run.
@@ -1084,8 +1084,9 @@ after the built-in installers and before the markup exists. DOM work belongs in 
 - `synth-studio-strudel.js` owns the Strudel workbench, a 64 KiB browser-local
   scratch draft (`aurago:synth-studio:strudel:1`), explicit `.strudel` import/download,
   a collapsible snippet sidebar (`[data-strudel-ref-toggle]`) inserting into the
-  code cursor, and eight sample-free showcase examples (`synthwave`, `acid`, `dnb`, `ambient`,
-  `dub_techno`, `melody`, `groove`, `chiptune`). Keep `status` as the sole `<output>`
+  code cursor, and ten sample-free showcase examples (`synthwave`, `acid`, `dnb`, `ambient`,
+  `dub_techno`, `melody`, `groove`, `chiptune`, plus the two 48-cycle multi-movement suites
+  `cyber_symphony` and `polyrhythm_odyssey`). Keep `status` as the sole `<output>`
   inside `.ss-strudel-workbench` (`TestSynthStudioStrudel*` queries the first `<output>`). `bd`, `sd`, `cp`, `hh`, `oh`,
   `rim`, `cb`, `lt`, `mt` and `ht` use local Web Audio / Strudel drum synthesis
   registered in `synth-studio-strudel-player.js`, which also bridges superdough's

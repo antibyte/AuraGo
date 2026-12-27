@@ -815,8 +815,12 @@
         return api.createDemoSongs({ BAR, create, addTrack, validate, cloneClip, insertSpec, patternById, instrumentFor, makePattern, newID: randomId });
     }
 
-    function demo() {
-        return demoSongs().demo();
+    function demo(id) {
+        return demoSongs().demo(id);
+    }
+
+    function demos() {
+        return demoSongs().demos();
     }
 
     function template(style, name) {
@@ -848,5 +852,5 @@
         };
     }
 
-    return { PPQ, BAR, SCALES, newID: randomId, create, validate, upgrade, addTrack, defaultParamsFor, defaultInsertsFor, createClip, patterns, patternById, demo, template, events, endTick, clone, cloneClip, history, FX_TYPES, MASTER_DEFAULTS, MAX_INSERTS, insertSpec, SPEECH_CHIPS, SPEECH_DEFAULTS, SPEECH_TEXT_MAX, isSpeechTrack };
+    return { PPQ, BAR, SCALES, newID: randomId, create, validate, upgrade, addTrack, defaultParamsFor, defaultInsertsFor, createClip, patterns, patternById, demo, demos, template, events, endTick, clone, cloneClip, history, FX_TYPES, MASTER_DEFAULTS, MAX_INSERTS, insertSpec, SPEECH_CHIPS, SPEECH_DEFAULTS, SPEECH_TEXT_MAX, isSpeechTrack };
 });

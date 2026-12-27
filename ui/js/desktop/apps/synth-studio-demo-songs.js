@@ -210,8 +210,434 @@
             return validate(project);
         }
 
+        // Compact step helpers for composed multi-bar demo phrases (480 ppq, BAR = 1920, STEP = 120).
+        const STEP = BAR / 16;
+        const DRUM_MAP = { k: 36, K: 35, s: 38, S: 40, c: 39, r: 37, h: 42, o: 46, x: 49, d: 51, k2: 70, tL: 41, tM: 45, tH: 50 };
+        function drumSeq(barsCount, rows) {
+            const out = [];
+            for (const [key, pattern, baseVel = 0.72] of rows) {
+                const pitch = DRUM_MAP[key] || Number(key);
+                const steps = pattern.replace(/[\s|]/g, '');
+                for (let i = 0; i < barsCount * 16; i++) {
+                    const ch = steps[i % steps.length];
+                    if (ch === '.' || ch === '-') continue;
+                    const mult = ch === 'X' ? 1.12 : ch === 'x' ? 0.92 : ch === 'o' ? 0.52 : ch === 'g' ? 0.24 : 0.75;
+                    out.push([pitch, i * STEP, pitch === 49 || pitch === 51 ? 420 : 90, Math.min(1, baseVel * mult)]);
+                }
+            }
+            return out.sort((a, b) => a[1] - b[1] || a[0] - b[0]);
+        }
+        function chordSeq(chords, dur = 1800, baseVel = 0.42, strum = 0) {
+            const out = [];
+            chords.forEach((pitches, bar) => {
+                pitches.forEach((p, idx) => out.push([p, bar * BAR + idx * strum, Math.max(120, dur - idx * strum), Math.max(0.18, baseVel - idx * 0.025)]));
+            });
+            return out;
+        }
+        function stabSeq(chords, hits, dur = 210, baseVel = 0.44) {
+            const out = [];
+            chords.forEach((pitches, bar) => {
+                hits.forEach(([step, mult = 1, customDur]) => {
+                    pitches.forEach((p, idx) => out.push([p, bar * BAR + step * STEP, customDur || dur, Math.min(1, (baseVel - idx * 0.02) * mult)]));
+                });
+            });
+            return out;
+        }
+        function arpPattern(chords, order, stepLen = 1, vel = 0.42, gate = 0.8) {
+            const out = [];
+            chords.forEach((pitches, bar) => {
+                const count = Math.floor(16 / stepLen);
+                for (let i = 0; i < count; i++) {
+                    const idx = order[i % order.length];
+                    if (idx < 0) continue;
+                    const p = pitches[idx % pitches.length];
+                    const accent = i % 4 === 0 ? 1.14 : i % 2 === 0 ? 0.94 : 0.8;
+                    out.push([p, bar * BAR + i * stepLen * STEP, Math.max(50, Math.round(stepLen * STEP * gate)), Math.min(1, vel * accent)]);
+                }
+            });
+            return out;
+        }
+        function bassPattern(roots, pattern, vel = 0.68) {
+            const out = [];
+            roots.forEach((root, bar) => {
+                pattern.forEach(([step, semi, lenSteps, mult = 1]) => {
+                    out.push([root + semi, bar * BAR + step * STEP, Math.max(60, Math.round(lenSteps * STEP * 0.88)), Math.min(1, vel * mult)]);
+                });
+            });
+            return out;
+        }
+        function melodyBars(bars) {
+            const out = [];
+            bars.forEach((items, bar) => {
+                items.forEach(([pitch, step, lenSteps, vel = 0.62]) => {
+                    out.push([pitch, bar * BAR + Math.round(step * STEP), Math.max(60, Math.round(lenSteps * STEP * 0.92)), vel]);
+                });
+            });
+            return out;
+        }
+
+        // Demo 2: "Velvet Horizon" — 94 BPM Neo-Soul / Lo-Fi Jazztronica in D Dorian over 32 bars.
+        function velvetHorizon() {
+            const phrase = (id, instrument, notes, barsCount = 4) => makePattern(id, id, 'demo', instrument, notes, BAR * barsCount);
+            const d = 'drums-kit';
+            const bInst = instrumentFor('bass-fretless', 'bass', 1);
+            const kInst = instrumentFor('key-rhodes-mk2', 'keys', 0);
+            const lInst = instrumentFor('lead-breathy', 'leads', 3);
+            const pInst = instrumentFor('pad-warm-swell', 'pads', 0);
+            const vInst = instrumentFor('key-vibraphone-mk2', 'keys', 5);
+            const C_MAIN = [[50, 57, 60, 64], [55, 59, 62, 69], [48, 55, 59, 62], [57, 60, 64, 67]]; // Dm9 G13 CM9 Am7
+            const C_BUILD = [[46, 53, 57, 62], [45, 52, 55, 60], [43, 50, 53, 57], [45, 55, 61, 65]]; // BbM7 Am7 Gm7 A7#5
+            const C_BREAK = [[43, 50, 53, 57], [45, 52, 55, 60], [46, 53, 57, 62], [48, 55, 59, 64]]; // Gm7 Am7 BbM7 CM7
+            const C_FINAL = [[46, 53, 57, 62], [48, 55, 60, 64], [50, 57, 60, 64], [50, 57, 60, 69]]; // BbM7 C6 Dm9 Dm9
+            const V_MAIN = [[62, 65, 69, 72, 76], [62, 67, 71, 74, 76], [60, 64, 67, 71, 74], [60, 64, 67, 69, 72]];
+            const V_BUILD = [[62, 65, 69, 70, 74], [60, 64, 67, 69, 72], [58, 62, 65, 67, 70], [61, 64, 67, 69, 73]];
+            const V_FINAL = [[62, 65, 69, 70, 74], [64, 67, 69, 72, 76], [62, 65, 69, 72, 76], [62, 69, 72, 76, 81]];
+
+            const phrases = [
+                phrase('vh-drums-intro', d, drumSeq(4, [
+                    ['k2', 'o.o.o.o.o.o.o.o.', 0.34],
+                    ['h', '................|x.o.x.o.x.o.x.o.|x.o.x.o.x.o.x.o.|x.o.x.o.x.o.x.o.', 0.34],
+                    ['r', '................|................|....x.......x...|....x.......x...', 0.48],
+                    ['k', '................|................|X.........x.....|X.......x.x.....', 0.58]
+                ])),
+                phrase('vh-drums-verse', d, drumSeq(4, [
+                    ['k', 'X......x..x.....|X.......x.x.....|X......x..x...x.|X.......x..x....', 0.68],
+                    ['s', '....x..g....x...|....x.....g.x...|....x..g....x...|....x.......x.g.', 0.62],
+                    ['r', '....o.......o...|....o.......o...|....o.......o...|....o.......o...', 0.36],
+                    ['h', 'x.o.x.o.x.o.x.o.', 0.34],
+                    ['k2', '..o...o...o...o.', 0.28],
+                    ['o', '..............o.', 0.34]
+                ])),
+                phrase('vh-drums-build', d, drumSeq(4, [
+                    ['k', 'X.....x...x.....|X.....x...x...x.|X...x...X...x...|X...x...X.......', 0.72],
+                    ['s', '....x..g....x...|....x..g....x...|....x.......x...|....x...o.x.x.X.', 0.66],
+                    ['c', '............o...|............o...|....o.......x...|....o.......X...', 0.44],
+                    ['h', 'x.o.x.o.x.o.x.o.|x.o.x.o.x.o.x.o.|x.x.x.x.x.x.x.x.|x.x.x.x.........', 0.38],
+                    ['tH', '................|................|................|..........x.....', 0.56],
+                    ['tM', '................|................|................|...........x....', 0.58],
+                    ['tL', '................|................|................|............x.x.', 0.62]
+                ])),
+                phrase('vh-drums-chorus', d, drumSeq(4, [
+                    ['x', 'X...............|................|................|................', 0.55],
+                    ['k', 'X.....x...x...x.|X.....x...x.....|X.....x...x...x.|X.....x...x.x...', 0.76],
+                    ['s', '....X..g....X...|....X..g....X.g.|....X..g....X...|....X.......X.x.', 0.7],
+                    ['c', '....o.......o...|....o.......o...|....o.......o...|....o.......x...', 0.42],
+                    ['d', 'x...x...x...x...', 0.38],
+                    ['h', '..x...x...x...x.', 0.34],
+                    ['k2', 'o.x.o.x.o.x.o.x.', 0.28]
+                ])),
+                phrase('vh-drums-break', d, drumSeq(4, [
+                    ['K', 'X...............|X...............|X.......x.......|X.......x.......', 0.5],
+                    ['k2', 'o.o.o.o.o.o.o.o.', 0.26],
+                    ['r', '....o...........|....o...........|....x.......x...|....x.......x...', 0.44],
+                    ['s', '................|................|................|..........o.o.x.', 0.5]
+                ])),
+                phrase('vh-drums-final', d, drumSeq(4, [
+                    ['x', 'X...............|................|X...............|................', 0.58],
+                    ['k', 'X.....x...x...x.|X.....x...x.....|X.....x...x...x.|X...............', 0.78],
+                    ['s', '....X..g....X...|....X..g....X.g.|....X..g....X...|................', 0.72],
+                    ['d', 'x...x...x...x...|x...x...x...x...|x...x...x...x...|X...............', 0.42],
+                    ['k2', 'o.x.o.x.o.x.o.x.|o.x.o.x.o.x.o.x.|o.x.o.x.o.x.o.x.|o...............', 0.28]
+                ])),
+                phrase('vh-bass-intro', bInst, bassPattern([38, 43, 36, 45], [[0, 0, 12, 0.7], [12, 7, 4, 0.55]], 0.58)),
+                phrase('vh-bass-verse', bInst, bassPattern([38, 43, 36, 45], [[0, 0, 5, 0.92], [6, 0, 2, 0.68], [8, 7, 2, 0.76], [10, 12, 3, 0.8], [14, 10, 2, 0.68]], 0.68)),
+                phrase('vh-bass-build', bInst, bassPattern([46, 45, 43, 45], [[0, 0, 3, 0.85], [4, 7, 2, 0.72], [6, 12, 2, 0.78], [8, 0, 4, 0.88], [12, 5, 2, 0.74], [14, 7, 2, 0.82]], 0.72)),
+                phrase('vh-bass-chorus', bInst, bassPattern([38, 43, 36, 45], [[0, 0, 4, 0.96], [4, 12, 2, 0.76], [6, 10, 2, 0.74], [8, 7, 2, 0.82], [10, 0, 2, 0.86], [12, 12, 2, 0.82], [14, 14, 2, 0.78]], 0.74)),
+                phrase('vh-bass-break', bInst, bassPattern([43, 45, 46, 48], [[0, 0, 14, 0.68], [14, 7, 2, 0.56]], 0.58)),
+                phrase('vh-bass-final', bInst, [
+                    ...bassPattern([46, 48, 38], [[0, 0, 4, 0.95], [6, 7, 2, 0.78], [8, 12, 4, 0.86], [12, 7, 2, 0.75], [14, 10, 2, 0.8]], 0.74),
+                    [38, 3 * BAR, 1800, 0.72]
+                ]),
+                phrase('vh-keys-intro', kInst, chordSeq(C_MAIN, 1680, 0.44, 30)),
+                phrase('vh-keys-verse', kInst, stabSeq(C_MAIN, [[0, 1.0, 480], [6, 0.84, 300], [10, 0.92, 420], [14, 0.74, 220]], 320, 0.45)),
+                phrase('vh-keys-build', kInst, stabSeq(C_BUILD, [[0, 0.95, 360], [4, 0.82, 280], [8, 1.0, 420], [12, 0.9, 360]], 320, 0.48)),
+                phrase('vh-keys-chorus', kInst, stabSeq(C_MAIN, [[0, 1.06, 540], [5, 0.8, 220], [8, 0.96, 420], [13, 0.86, 300]], 360, 0.5)),
+                phrase('vh-keys-break', kInst, chordSeq(C_BREAK, 1740, 0.42, 40)),
+                phrase('vh-keys-final', kInst, [
+                    ...stabSeq(C_FINAL.slice(0, 3), [[0, 1.05, 520], [6, 0.85, 320], [10, 0.96, 480]], 360, 0.5),
+                    ...[50, 57, 60, 64, 69].map((p, i) => [p, 3 * BAR + i * 35, 1760 - i * 35, 0.46 - i * 0.02])
+                ]),
+                phrase('vh-lead-verse', lInst, melodyBars([
+                    [[69, 2, 4, 0.58], [72, 6, 2, 0.52], [74, 8, 6, 0.64]],
+                    [[76, 2, 3, 0.6], [74, 5, 3, 0.54], [71, 8, 6, 0.58]],
+                    [[72, 2, 4, 0.58], [71, 6, 2, 0.5], [67, 8, 6, 0.6]],
+                    [[69, 4, 4, 0.56], [67, 8, 2, 0.5], [64, 10, 4, 0.54]]
+                ])),
+                phrase('vh-lead-build', lInst, melodyBars([
+                    [[69, 0, 4, 0.6], [70, 4, 4, 0.62], [74, 8, 6, 0.68]],
+                    [[72, 0, 4, 0.6], [74, 4, 4, 0.64], [76, 8, 6, 0.7]],
+                    [[74, 0, 4, 0.62], [77, 4, 4, 0.68], [79, 8, 6, 0.72]],
+                    [[79, 0, 4, 0.72], [77, 4, 4, 0.68], [76, 8, 4, 0.74], [73, 12, 4, 0.78]]
+                ])),
+                phrase('vh-lead-chorus', lInst, melodyBars([
+                    [[74, 0, 4, 0.72], [76, 4, 2, 0.64], [77, 6, 2, 0.68], [81, 8, 6, 0.78], [79, 14, 2, 0.64]],
+                    [[76, 0, 6, 0.72], [74, 6, 2, 0.62], [71, 8, 6, 0.7]],
+                    [[72, 0, 4, 0.68], [74, 4, 2, 0.64], [76, 6, 2, 0.68], [79, 8, 6, 0.76], [76, 14, 2, 0.64]],
+                    [[74, 0, 4, 0.68], [72, 4, 4, 0.64], [69, 8, 6, 0.7]]
+                ])),
+                phrase('vh-lead-break', lInst, melodyBars([
+                    [[74, 4, 8, 0.54]],
+                    [[72, 4, 8, 0.52]],
+                    [[74, 2, 6, 0.58], [77, 8, 6, 0.62]],
+                    [[76, 2, 6, 0.62], [79, 8, 6, 0.66]]
+                ])),
+                phrase('vh-lead-final', lInst, melodyBars([
+                    [[77, 0, 4, 0.74], [79, 4, 4, 0.76], [81, 8, 8, 0.8]],
+                    [[79, 0, 4, 0.74], [76, 4, 4, 0.7], [79, 8, 8, 0.78]],
+                    [[81, 0, 6, 0.8], [79, 6, 2, 0.68], [76, 8, 4, 0.72], [74, 12, 4, 0.7]],
+                    [[74, 0, 14, 0.76]]
+                ])),
+                phrase('vh-pad-main', pInst, chordSeq(C_MAIN, 1840, 0.36)),
+                phrase('vh-pad-build', pInst, chordSeq(C_BUILD, 1840, 0.42)),
+                phrase('vh-pad-break', pInst, chordSeq(C_BREAK, 1860, 0.44)),
+                phrase('vh-pad-final', pInst, chordSeq(C_FINAL, 1860, 0.46)),
+                phrase('vh-vibes-verse', vInst, arpPattern(V_MAIN, [0, -1, 2, 4, -1, 3, 2, -1], 2, 0.36, 0.9)),
+                phrase('vh-vibes-build', vInst, arpPattern(V_BUILD, [0, 2, 3, 4, 3, 2, 4, 1], 2, 0.42, 0.9)),
+                phrase('vh-vibes-chorus', vInst, arpPattern(V_MAIN, [0, 2, 4, 3, 2, 4, 3, 1], 2, 0.44, 0.9)),
+                phrase('vh-vibes-break', vInst, melodyBars([
+                    [[74, 0, 4, 0.48], [77, 4, 4, 0.44], [79, 8, 4, 0.5], [81, 12, 4, 0.46]],
+                    [[76, 0, 4, 0.48], [79, 4, 4, 0.46], [81, 8, 8, 0.52]],
+                    [[77, 0, 4, 0.5], [81, 4, 4, 0.48], [82, 8, 4, 0.52], [81, 12, 4, 0.48]],
+                    [[79, 0, 4, 0.5], [81, 4, 4, 0.52], [84, 8, 8, 0.56]]
+                ])),
+                phrase('vh-vibes-final', vInst, arpPattern(V_FINAL, [0, 2, 4, 3, 2, 4, 3, 1], 2, 0.44, 0.92))
+            ];
+
+            return arrangement('Velvet Horizon', 94, {
+                bars: 32,
+                tracks: [
+                    { name: 'Drums', instrument: 'drums-kit', volume: 0.72, pan: 0, params: { tone: 0.68, resonance: 0.08, drive: 0.16, attack: 0.003, release: 0.14, reverb: 0.08, delay: 0 }, inserts: [{ type: 'softclip', mix: 0.28, drive: 0.22 }] },
+                    { name: 'Bass', instrument: bInst, volume: 0.58, pan: -0.04, params: { tone: 0.56, resonance: 0.22, drive: 0.14, attack: 0.012, release: 0.22, reverb: 0.05, delay: 0.02 }, inserts: [{ type: 'eq3', mix: 1, low: 2.5, mid: -1, high: 0.5, freq: 800 }] },
+                    { name: 'Rhodes', instrument: kInst, volume: 0.54, pan: -0.24, params: { tone: 0.74, resonance: 0.12, drive: 0.1, attack: 0.005, release: 0.34, reverb: 0.24, delay: 0.12 }, inserts: [{ type: 'tremolo', mix: 0.24, rate: 4.4, depth: 0.38 }, { type: 'tape', mix: 0.24, rate: 0.55, depth: 0.3, drive: 0.2 }] },
+                    { name: 'Lead', instrument: lInst, volume: 0.52, pan: 0.2, params: { tone: 0.66, resonance: 0.16, drive: 0.08, attack: 0.03, release: 0.32, reverb: 0.28, delay: 0.18 }, inserts: [{ type: 'pingpong', mix: 0.26, time: 0.478, feedback: 0.34, spread: 0.8 }] },
+                    { name: 'Pads', instrument: pInst, volume: 0.42, pan: 0.16, params: { tone: 0.54, resonance: 0.14, drive: 0.04, attack: 0.55, release: 0.9, reverb: 0.42, delay: 0.14 }, inserts: [{ type: 'shimmer', mix: 0.28, size: 0.72, decay: 0.72, shimmer: 0.45 }, { type: 'chorus', mix: 0.36, rate: 0.45, depth: 0.42 }] },
+                    { name: 'Vibes', instrument: vInst, volume: 0.46, pan: 0.3, params: { tone: 0.8, resonance: 0.1, drive: 0.04, attack: 0.003, release: 0.52, reverb: 0.32, delay: 0.2 }, inserts: [{ type: 'delay', mix: 0.22, time: 0.319, feedback: 0.32 }] }
+                ],
+                sections: [
+                    { track: 0, pattern: 'vh-drums-intro', bars: [0] },
+                    { track: 0, pattern: 'vh-drums-verse', bars: [4, 8] },
+                    { track: 0, pattern: 'vh-drums-build', bars: [12] },
+                    { track: 0, pattern: 'vh-drums-chorus', bars: [16, 20] },
+                    { track: 0, pattern: 'vh-drums-break', bars: [24] },
+                    { track: 0, pattern: 'vh-drums-final', bars: [28] },
+                    { track: 1, pattern: 'vh-bass-intro', bars: [0] },
+                    { track: 1, pattern: 'vh-bass-verse', bars: [4, 8] },
+                    { track: 1, pattern: 'vh-bass-build', bars: [12] },
+                    { track: 1, pattern: 'vh-bass-chorus', bars: [16, 20] },
+                    { track: 1, pattern: 'vh-bass-break', bars: [24] },
+                    { track: 1, pattern: 'vh-bass-final', bars: [28] },
+                    { track: 2, pattern: 'vh-keys-intro', bars: [0] },
+                    { track: 2, pattern: 'vh-keys-verse', bars: [4, 8] },
+                    { track: 2, pattern: 'vh-keys-build', bars: [12] },
+                    { track: 2, pattern: 'vh-keys-chorus', bars: [16, 20] },
+                    { track: 2, pattern: 'vh-keys-break', bars: [24] },
+                    { track: 2, pattern: 'vh-keys-final', bars: [28] },
+                    { track: 3, pattern: 'vh-lead-verse', bars: [8] },
+                    { track: 3, pattern: 'vh-lead-build', bars: [12] },
+                    { track: 3, pattern: 'vh-lead-chorus', bars: [16, 20] },
+                    { track: 3, pattern: 'vh-lead-break', bars: [24] },
+                    { track: 3, pattern: 'vh-lead-final', bars: [28] },
+                    { track: 4, pattern: 'vh-pad-main', bars: [0, 4, 8] },
+                    { track: 4, pattern: 'vh-pad-build', bars: [12] },
+                    { track: 4, pattern: 'vh-pad-main', bars: [16, 20], velocity: 1.1 },
+                    { track: 4, pattern: 'vh-pad-break', bars: [24] },
+                    { track: 4, pattern: 'vh-pad-final', bars: [28] },
+                    { track: 5, pattern: 'vh-vibes-verse', bars: [4, 8] },
+                    { track: 5, pattern: 'vh-vibes-build', bars: [12] },
+                    { track: 5, pattern: 'vh-vibes-chorus', bars: [16, 20] },
+                    { track: 5, pattern: 'vh-vibes-break', bars: [24] },
+                    { track: 5, pattern: 'vh-vibes-final', bars: [28] }
+                ],
+                scenes: [
+                    { name: 'Groove', start: 0, end: 16 },
+                    { name: 'Chorus', start: 16, end: 24 },
+                    { name: 'Break & Finale', start: 24, end: 32 }
+                ],
+                automation: [
+                    { track: 3, parameter: 'tone', points: [[8, 0.54], [12, 0.62], [15.75, 0.84], [16, 0.78], [24, 0.56], [28, 0.84], [31.5, 0.68]] },
+                    { track: 4, parameter: 'reverb', points: [[0, 0.36], [23.75, 0.4], [24.25, 0.7], [27.75, 0.66], [28.25, 0.44]] }
+                ],
+                master: { volume: 0.52, low: 1.5, mid: -0.5, high: 0.5, threshold: -16, ratio: 5, width: 1.08, plateSize: 0.64, plateDecay: 0.74, echoFeedback: 0.24, echoSync: '1/8' },
+                lookup: id => phrases.find(pattern => pattern.id === id) || patternById(id)
+            });
+        }
+
+        // Demo 3: "Solar Pulse" — 128 BPM Melodic Progressive Techno / Cyber-Trance in F minor over 32 bars.
+        function solarPulse() {
+            const phrase = (id, instrument, notes, barsCount = 4) => makePattern(id, id, 'demo', instrument, notes, BAR * barsCount);
+            const d = 'drums-kit';
+            const bInst = instrumentFor('bass-outrun', 'bass', 2);
+            const lInst = instrumentFor('lead-supersaw', 'leads', 10);
+            const pInst = instrumentFor('pad-nebula', 'pads', 11);
+            const aInst = instrumentFor('lead-arp-pluck', 'leads', 0);
+            const kInst = instrumentFor('key-dx7-tines', 'keys', 11);
+            const C_MAIN = [[53, 56, 60, 67], [49, 56, 60, 65], [56, 60, 63, 67], [51, 55, 58, 63]]; // Fm9 DbM7 AbM7 Eb
+            const C_BUILD = [[58, 61, 65, 68], [55, 60, 63, 67], [49, 53, 56, 60], [55, 60, 64, 70]]; // Bbm7 Cm7 Db C7
+            const C_BREAK = [[49, 56, 60, 65], [51, 58, 63, 67], [53, 60, 65, 68], [55, 60, 63, 67]]; // DbM7 Eb6 Fm Cm7
+            const C_FINAL = [[49, 56, 60, 65], [51, 58, 63, 67], [53, 60, 65, 68], [53, 60, 65, 72]]; // DbM7 Eb6 Fm Fm
+            const A_MAIN = [[65, 68, 72, 75], [61, 65, 68, 72], [63, 68, 72, 75], [63, 67, 70, 75]];
+            const A_BUILD = [[65, 68, 70, 73], [63, 67, 70, 72], [65, 68, 72, 73], [64, 67, 70, 76]];
+            const A_FINAL = [[65, 68, 72, 73], [67, 70, 75, 79], [65, 68, 72, 77], [65, 72, 77, 80]];
+
+            const phrases = [
+                phrase('sp-drums-intro', d, drumSeq(4, [
+                    ['k', 'X...x...X...x...', 0.72],
+                    ['h', '................|..x...x...x...x.|o.x.o.x.o.x.o.x.|o.x.o.x.o.x.o.x.', 0.36],
+                    ['o', '................|................|..............x.|..x...x...x...x.', 0.42]
+                ])),
+                phrase('sp-drums-verse', d, drumSeq(4, [
+                    ['k', 'X...x...X...x...', 0.76],
+                    ['c', '....x.......x...', 0.56],
+                    ['h', 'o.x.o.x.o.x.o.x.', 0.38],
+                    ['o', '..x...x...x...x.', 0.44],
+                    ['r', '.......o.......o', 0.34]
+                ])),
+                phrase('sp-drums-build', d, drumSeq(4, [
+                    ['k', 'X...x...X...x...|X...x...X...x...|X...x...X...x...|X.x.X.x.X.x.X...', 0.78],
+                    ['c', '....x.......x...|....x.......x...|....x.......x...|....x...x.x.X.X.', 0.62],
+                    ['S', '................|................|........o.o.x.x.|x.x.x.x.x.x.X.X.', 0.7],
+                    ['o', '..x...x...x...x.|..x...x...x...x.|..x...x...x...x.|................', 0.46]
+                ])),
+                phrase('sp-drums-drop', d, drumSeq(4, [
+                    ['x', 'X...............|................|................|................', 0.64],
+                    ['k', 'X...x...X...x...', 0.82],
+                    ['s', '....x.......x...|....x.......x...|....x.......x...|....x.......x.x.', 0.68],
+                    ['c', '....X.......X...', 0.6],
+                    ['h', 'o.x.x.x.o.x.x.x.', 0.4],
+                    ['o', '..X...X...X...X.', 0.5]
+                ])),
+                phrase('sp-drums-break', d, drumSeq(4, [
+                    ['K', 'X...............|X...............|X.......x.......|X...x...X...x...', 0.54],
+                    ['r', '..o...o...o...o.|..o...o...o...o.|..x...x...x...x.|................', 0.36],
+                    ['S', '................|................|................|o.o.x.x.x.x.X.X.', 0.68]
+                ])),
+                phrase('sp-drums-final', d, drumSeq(4, [
+                    ['x', 'X...............|................|X...............|X...............', 0.68],
+                    ['k', 'X...x...X...x...|X...x...X...x...|X...x...X...x...|X...............', 0.84],
+                    ['s', '....X.......X...|....X.......X...|....X.......X...|................', 0.7],
+                    ['c', '....X.......X...|....X.......X...|....X.......X...|................', 0.62],
+                    ['o', '..X...X...X...X.|..X...X...X...X.|..X...X...X...X.|................', 0.5]
+                ])),
+                phrase('sp-bass-intro', bInst, bassPattern([41, 37, 44, 39], [[0, 0, 2, 0.78], [4, 0, 2, 0.72], [8, 0, 2, 0.78], [12, 0, 2, 0.74], [14, 12, 2, 0.66]], 0.62)),
+                phrase('sp-bass-verse', bInst, bassPattern([41, 37, 44, 39], [[0, 0, 2, 0.92], [2, 0, 1, 0.64], [3, 12, 1, 0.76], [4, 0, 2, 0.86], [6, 12, 2, 0.78], [8, 0, 2, 0.9], [10, 0, 2, 0.72], [12, 12, 2, 0.84], [14, 10, 2, 0.76]], 0.7)),
+                phrase('sp-bass-build', bInst, bassPattern([46, 48, 37, 48], [[0, 0, 1, 0.82], [2, 0, 1, 0.72], [4, 0, 1, 0.84], [6, 12, 1, 0.8], [8, 0, 1, 0.86], [10, 0, 1, 0.76], [12, 0, 1, 0.9], [14, 12, 1, 0.88], [15, 12, 1, 0.92]], 0.74)),
+                phrase('sp-bass-drop', bInst, bassPattern([41, 37, 44, 39], [[0, 0, 2, 0.96], [2, 12, 1, 0.78], [3, 0, 1, 0.72], [4, 0, 2, 0.92], [6, 12, 2, 0.84], [8, 0, 2, 0.96], [10, 12, 1, 0.8], [11, 0, 1, 0.74], [12, 7, 2, 0.88], [14, 12, 2, 0.86]], 0.76)),
+                phrase('sp-bass-break', bInst, bassPattern([37, 39, 41, 48], [[0, 0, 14, 0.64]], 0.56)),
+                phrase('sp-bass-final', bInst, [
+                    ...bassPattern([37, 39, 41], [[0, 0, 2, 0.96], [2, 12, 1, 0.8], [4, 0, 2, 0.94], [6, 12, 2, 0.86], [8, 0, 2, 0.96], [10, 12, 2, 0.84], [12, 7, 2, 0.88], [14, 12, 2, 0.9]], 0.78),
+                    [41, 3 * BAR, 1800, 0.78]
+                ]),
+                phrase('sp-lead-verse', lInst, melodyBars([
+                    [[72, 0, 4, 0.58], [75, 4, 4, 0.6], [77, 8, 6, 0.66]],
+                    [[73, 0, 4, 0.58], [72, 4, 4, 0.56], [68, 8, 6, 0.62]],
+                    [[75, 0, 4, 0.62], [72, 4, 4, 0.58], [70, 8, 6, 0.64]],
+                    [[70, 0, 6, 0.6], [72, 8, 6, 0.64]]
+                ])),
+                phrase('sp-lead-build', lInst, melodyBars([
+                    [[73, 0, 4, 0.62], [77, 4, 4, 0.66], [80, 8, 6, 0.72]],
+                    [[75, 0, 4, 0.64], [79, 4, 4, 0.68], [82, 8, 6, 0.74]],
+                    [[77, 0, 4, 0.68], [80, 4, 4, 0.72], [85, 8, 8, 0.78]],
+                    [[84, 0, 4, 0.76], [82, 4, 4, 0.74], [79, 8, 4, 0.78], [84, 12, 4, 0.84]]
+                ])),
+                phrase('sp-lead-drop', lInst, melodyBars([
+                    [[77, 0, 6, 0.78], [75, 6, 2, 0.68], [72, 8, 4, 0.72], [75, 12, 4, 0.74]],
+                    [[73, 0, 6, 0.74], [72, 6, 2, 0.66], [68, 8, 4, 0.7], [72, 12, 4, 0.74]],
+                    [[80, 0, 4, 0.78], [79, 4, 2, 0.7], [75, 6, 2, 0.72], [77, 8, 6, 0.78], [75, 14, 2, 0.68]],
+                    [[79, 0, 6, 0.76], [75, 6, 2, 0.68], [70, 8, 4, 0.72], [75, 12, 2, 0.74], [77, 14, 2, 0.78]]
+                ])),
+                phrase('sp-lead-final', lInst, melodyBars([
+                    [[80, 0, 6, 0.8], [77, 6, 2, 0.72], [73, 8, 4, 0.76], [77, 12, 4, 0.78]],
+                    [[82, 0, 6, 0.82], [79, 6, 2, 0.74], [75, 8, 4, 0.78], [79, 12, 4, 0.8]],
+                    [[84, 0, 6, 0.84], [80, 6, 2, 0.76], [77, 8, 4, 0.8], [80, 12, 4, 0.82]],
+                    [[84, 0, 14, 0.84]]
+                ])),
+                phrase('sp-pad-main', pInst, chordSeq(C_MAIN, 1840, 0.38)),
+                phrase('sp-pad-build', pInst, chordSeq(C_BUILD, 1840, 0.44)),
+                phrase('sp-pad-break', pInst, chordSeq(C_BREAK, 1860, 0.46)),
+                phrase('sp-pad-final', pInst, chordSeq(C_FINAL, 1860, 0.48)),
+                phrase('sp-arp-main', aInst, arpPattern(A_MAIN, [0, 1, 2, 3, 2, 1, 3, 2], 1, 0.42, 0.74)),
+                phrase('sp-arp-build', aInst, arpPattern(A_BUILD, [0, 2, 1, 3, 2, 3, 1, 2], 1, 0.48, 0.74)),
+                phrase('sp-arp-final', aInst, arpPattern(A_FINAL, [0, 1, 2, 3, 2, 3, 1, 2], 1, 0.5, 0.76)),
+                phrase('sp-keys-break', kInst, melodyBars([
+                    [[77, 0, 4, 0.56], [80, 4, 4, 0.52], [84, 8, 8, 0.62]],
+                    [[79, 0, 4, 0.56], [82, 4, 4, 0.54], [87, 8, 8, 0.64]],
+                    [[80, 0, 4, 0.58], [84, 4, 4, 0.56], [89, 8, 8, 0.66]],
+                    [[84, 0, 4, 0.62], [82, 4, 4, 0.6], [79, 8, 4, 0.64], [84, 12, 4, 0.7]]
+                ])),
+                phrase('sp-keys-drop', kInst, stabSeq(A_MAIN, [[0, 1.0, 260], [6, 0.84, 200], [12, 0.92, 240]], 240, 0.42))
+            ];
+
+            return arrangement('Solar Pulse', 128, {
+                bars: 32,
+                tracks: [
+                    { name: 'Drums', instrument: 'drums-kit', volume: 0.78, pan: 0, params: { tone: 0.82, resonance: 0.14, drive: 0.28, attack: 0.002, release: 0.1, reverb: 0.04, delay: 0 }, inserts: [{ type: 'softclip', mix: 0.4, drive: 0.34 }] },
+                    { name: 'Bass', instrument: bInst, volume: 0.54, pan: -0.05, params: { tone: 0.42, resonance: 0.42, drive: 0.32, attack: 0.003, release: 0.12, reverb: 0.03, delay: 0.06 }, inserts: [{ type: 'eq3', mix: 1, low: 2.5, mid: -1.5, high: 1, freq: 950 }, { type: 'cabinet', mix: 0.36, model: 2 }] },
+                    { name: 'Lead', instrument: lInst, volume: 0.52, pan: 0.18, params: { tone: 0.66, resonance: 0.28, drive: 0.24, attack: 0.008, release: 0.22, reverb: 0.24, delay: 0.22 }, inserts: [{ type: 'pingpong', mix: 0.28, time: 0.351, feedback: 0.36, spread: 0.85 }] },
+                    { name: 'Pads', instrument: pInst, volume: 0.42, pan: -0.18, params: { tone: 0.54, resonance: 0.22, drive: 0.06, attack: 0.35, release: 0.8, reverb: 0.4, delay: 0.16 }, inserts: [{ type: 'phaser', mix: 0.36, rate: 0.45, depth: 0.55 }, { type: 'shimmer', mix: 0.3, size: 0.75, decay: 0.74, shimmer: 0.5 }] },
+                    { name: 'Arp', instrument: aInst, volume: 0.46, pan: -0.28, params: { tone: 0.68, resonance: 0.32, drive: 0.12, attack: 0.002, release: 0.14, reverb: 0.22, delay: 0.26 }, inserts: [{ type: 'autofilter', mix: 0.42, rate: 0.45, depth: 0.48, freq: 1100, resonance: 0.36 }, { type: 'delay', mix: 0.24, time: 0.351, feedback: 0.34 }] },
+                    { name: 'Keys', instrument: kInst, volume: 0.46, pan: 0.28, params: { tone: 0.82, resonance: 0.12, drive: 0.06, attack: 0.002, release: 0.34, reverb: 0.3, delay: 0.2 }, inserts: [{ type: 'chorus', mix: 0.36, rate: 0.8, depth: 0.4 }] }
+                ],
+                sections: [
+                    { track: 0, pattern: 'sp-drums-intro', bars: [0] },
+                    { track: 0, pattern: 'sp-drums-verse', bars: [4, 8] },
+                    { track: 0, pattern: 'sp-drums-build', bars: [12] },
+                    { track: 0, pattern: 'sp-drums-drop', bars: [16, 20] },
+                    { track: 0, pattern: 'sp-drums-break', bars: [24] },
+                    { track: 0, pattern: 'sp-drums-final', bars: [28] },
+                    { track: 1, pattern: 'sp-bass-intro', bars: [0] },
+                    { track: 1, pattern: 'sp-bass-verse', bars: [4, 8] },
+                    { track: 1, pattern: 'sp-bass-build', bars: [12] },
+                    { track: 1, pattern: 'sp-bass-drop', bars: [16, 20] },
+                    { track: 1, pattern: 'sp-bass-break', bars: [24] },
+                    { track: 1, pattern: 'sp-bass-final', bars: [28] },
+                    { track: 2, pattern: 'sp-lead-verse', bars: [8] },
+                    { track: 2, pattern: 'sp-lead-build', bars: [12] },
+                    { track: 2, pattern: 'sp-lead-drop', bars: [16, 20] },
+                    { track: 2, pattern: 'sp-lead-final', bars: [28] },
+                    { track: 3, pattern: 'sp-pad-main', bars: [0, 4, 8] },
+                    { track: 3, pattern: 'sp-pad-build', bars: [12] },
+                    { track: 3, pattern: 'sp-pad-main', bars: [16, 20], velocity: 1.12 },
+                    { track: 3, pattern: 'sp-pad-break', bars: [24] },
+                    { track: 3, pattern: 'sp-pad-final', bars: [28] },
+                    { track: 4, pattern: 'sp-arp-main', bars: [4, 8, 16, 20] },
+                    { track: 4, pattern: 'sp-arp-build', bars: [12] },
+                    { track: 4, pattern: 'sp-arp-final', bars: [28] },
+                    { track: 5, pattern: 'sp-keys-drop', bars: [16, 20] },
+                    { track: 5, pattern: 'sp-keys-break', bars: [24] },
+                    { track: 5, pattern: 'sp-keys-drop', bars: [28] }
+                ],
+                scenes: [
+                    { name: 'Build', start: 0, end: 16 },
+                    { name: 'Drop', start: 16, end: 24 },
+                    { name: 'Break & Finale', start: 24, end: 32 }
+                ],
+                automation: [
+                    { track: 1, parameter: 'tone', points: [[0, 0.34], [8, 0.44], [12, 0.48], [15.75, 0.72], [16, 0.62], [24, 0.36], [27.75, 0.72], [28, 0.66], [31.5, 0.5]] },
+                    { track: 2, parameter: 'tone', points: [[8, 0.52], [12, 0.56], [15.75, 0.92], [16, 0.84], [28, 0.9], [31.5, 0.74]] },
+                    { track: 3, parameter: 'reverb', points: [[0, 0.38], [23.75, 0.4], [24.25, 0.72], [27.75, 0.68], [28.25, 0.44]] }
+                ],
+                master: { volume: 0.5, low: 1.5, mid: -1, high: 1, threshold: -16, ratio: 6, width: 1.1, plateSize: 0.6, plateDecay: 0.72, echoFeedback: 0.28, echoSync: '1/16' },
+                lookup: id => phrases.find(pattern => pattern.id === id) || patternById(id)
+            });
+        }
+
+        const DEMO_LIST = [
+            { id: 'neon-sketch', name: 'Neon Sketch', tempo: 112, bars: 32, build: demoNeonSketch },
+            { id: 'velvet-horizon', name: 'Velvet Horizon', tempo: 94, bars: 32, build: velvetHorizon },
+            { id: 'solar-pulse', name: 'Solar Pulse', tempo: 128, bars: 32, build: solarPulse }
+        ];
+
+        function demos() {
+            return DEMO_LIST.map(({ id, name, tempo, bars }) => ({ id, name, tempo, bars }));
+        }
+
+        function demo(id) {
+            const entry = id ? DEMO_LIST.find(item => item.id === id) : DEMO_LIST[0];
+            return (entry || DEMO_LIST[0]).build();
+        }
+
         // The showcase arranges composed four-bar phrases into a synthwave song.
-        function demo() {
+        function demoNeonSketch() {
             const phrases = demoPhrases();
             return arrangement('Neon Sketch', 112, {
                 bars: 32,
@@ -337,7 +763,7 @@
             return arrangement(name || style, plan.tempo, plan);
         }
 
-        return { demo, template };
+        return { demo, demos, template };
     }
 
     return { createDemoSongs };

@@ -391,7 +391,9 @@
         welcome.append(title, styles, starts);
         for (const [name, symbol] of [['electronic', 'bolt'], ['chill', 'pad'], ['retro', 'sid']]) welcomeKey(symbol, tr('template_' + name), true).dataset.template = name;
         welcomeKey('plus', tr('add_track')).dataset.railAdd = '';
-        welcomeKey('demo', tr('demo')).dataset.action = 'demo';
+        welcomeKey('demo', tr('demo_neon_sketch')).dataset.action = 'demo';
+        welcomeKey('demo', tr('demo_velvet_horizon')).dataset.demo = 'velvet-horizon';
+        welcomeKey('demo', tr('demo_solar_pulse')).dataset.demo = 'solar-pulse';
         welcomeKey('import', tr('import_midi')).dataset.action = 'importMidi';
         for (const action of ['new', 'open']) welcomeKey(action, tr(action)).dataset.action = action;
         if (typeof options.onTour === 'function') welcomeKey('tour', tr('tour')).dataset.action = 'tour';
@@ -436,7 +438,7 @@
             isNoteExpanded: () => view.noteExpanded,
             refresh() {
                 welcome.hidden = options.project().tracks.length > 0;
-                welcome.querySelectorAll('[data-template]').forEach(b => b.disabled = options.blocked());
+                welcome.querySelectorAll('[data-template],[data-demo]').forEach(b => b.disabled = options.blocked());
             }
         };
     }
