@@ -10,6 +10,7 @@ let daemonSystemEnabled = false;  // true when daemon_skills.enabled in config
 let currentTypeFilter = 'all';
 let currentSecFilter = 'all';
 let currentSkillMode = 'python';
+const skillLists = { python: {}, agent: {} };
 let currentDetailId = '';
 let currentAgentSkillId = '';
 let selectedFile = null;
@@ -32,15 +33,15 @@ let agentFileDeleteBusy = false;
 
 // ── Initialization ──────────────────────────────────────────────────────────
 
-document.addEventListener('DOMContentLoaded', async () => {
-    await loadCredentialMap();
+document.addEventListener('DOMContentLoaded', () => {
+    bindSkillChrome();
     loadSkills();
     loadAgentSkills();
+    loadCredentialMap();
     loadTemplates();
     initDropzone();
     applyPlaceholders();
     initDaemonSSE();
-    bindSkillChrome();
 });
 
 function bindSkillChrome() {
@@ -60,6 +61,9 @@ function bindSkillChrome() {
         const actionBtn = event.target.closest('[data-action]');
         if (!actionBtn) return;
         switch (actionBtn.dataset.action) {
+            case 'retry-skills':
+                loadSkillList(currentSkillMode);
+                break;
             case 'show-upload':
                 showUploadModal();
                 break;
@@ -107,59 +111,107 @@ async function loadCredentialMap() {
         const list = Array.isArray(data) ? data : (data.items || data.credentials || []);
         credentialMap = {};
         list.forEach(c => { credentialMap[String(c.id)] = c.name || c.id; });
+        if (currentSkillMode === 'python' && skillLists.python.ready) renderSkills();
     } catch (_) { }
 }
 
 // ── Data fetching ───────────────────────────────────────────────────────────
 
-async function loadSkills() {
+function loadSkills() {
+    return loadSkillList('python');
+}
+
+function loadAgentSkills() {
+    return loadSkillList('agent');
+}
+
+async function loadSkillList(mode) {
+    const state = skillLists[mode];
+    state.request?.abort();
+    const request = new AbortController();
+    state.request = request;
+    state.error = false;
+    state.disabled = false;
+    state.slow = false;
+    if (mode === currentSkillMode) renderSkillListState();
+    const timer = setTimeout(() => {
+        if (state.request !== request) return;
+        state.slow = true;
+        if (mode === currentSkillMode) renderSkillListState();
+    }, 12000);
     try {
-        const resp = await fetch('/api/skills');
+        const resp = await fetch(mode === 'agent' ? '/api/agent-skills' : '/api/skills', { signal: request.signal });
+        if (state.request !== request) return;
         if (resp.status === 503) {
-            showDisabledState();
+            state.ready = false;
+            state.disabled = true;
             return;
         }
+        if (!resp.ok) throw new Error();
         const data = await resp.json();
-        if (data.status !== 'ok') {
-            showDisabledState();
-            return;
+        if (state.request !== request) return;
+        if (data.status !== 'ok' || !Array.isArray(data.skills)) throw new Error();
+        if (mode === 'agent') {
+            allAgentSkills = data.skills;
+        } else {
+            allSkills = data.skills;
+            state.stats = data.stats;
+            daemonSystemEnabled = !!data.daemon_system_enabled;
+            daemonStates = data.daemon_states || {};
         }
-        allSkills = data.skills || [];
-        updateStats(data.stats);
-        // Track whether the daemon system is enabled so we can hide daemon
-        // action buttons when the supervisor is not running.
-        daemonSystemEnabled = !!data.daemon_system_enabled;
-        if (data.daemon_states && typeof data.daemon_states === 'object') {
-            daemonStates = data.daemon_states;
+        state.ready = true;
+        state.disabled = false;
+    } catch (_) {
+        if (state.request !== request) return;
+        state.error = true;
+        state.disabled = false;
+        state.ready = false;
+    } finally {
+        clearTimeout(timer);
+        if (state.request === request) {
+            state.request = null;
+            state.slow = false;
+            if (mode === currentSkillMode) renderSkillListState();
         }
-        renderSkills();
-    } catch (e) {
-        console.error('Failed to load skills:', e);
     }
 }
 
-async function loadAgentSkills() {
-    try {
-        const resp = await fetch('/api/agent-skills');
-        if (resp.status === 503) {
-            allAgentSkills = [];
-            if (currentSkillMode === 'agent') showDisabledState();
-            return;
-        }
-        const data = await resp.json();
-        if (data.status !== 'ok') {
-            allAgentSkills = [];
-            if (currentSkillMode === 'agent') showDisabledState();
-            return;
-        }
-        allAgentSkills = data.skills || [];
-        if (currentSkillMode === 'agent') {
-            updateAgentSkillStats();
-            renderAgentSkills();
-        }
-    } catch (e) {
-        console.error('Failed to load Agent Skills:', e);
+function renderSkillListState() {
+    const agent = currentSkillMode === 'agent';
+    const state = skillLists[currentSkillMode];
+    const loading = document.getElementById('sk-load');
+    const message = document.getElementById('sk-load-message');
+    const busy = String(!!state.request);
+    const bar = document.getElementById('sk-status-bar');
+    const grid = document.getElementById('sk-grid');
+    bar.setAttribute('aria-busy', busy);
+    grid.setAttribute('aria-busy', busy);
+    loading.classList.toggle('is-hidden', !!((state.ready && !state.slow) || state.disabled));
+    document.getElementById('sk-heading-create-python')?.classList.toggle('is-hidden', agent || !!state.disabled);
+    document.getElementById('sk-heading-create-agent')?.classList.toggle('is-hidden', !agent || !!state.disabled);
+    if (state.disabled) {
+        showDisabledState();
+        return;
     }
+    document.getElementById('sk-disabled').classList.add('is-hidden');
+    bar.style.display = '';
+    document.getElementById('sk-security-filters').style.display = '';
+    document.getElementById('sk-toolbar-actions').style.display = agent ? 'none' : '';
+    document.getElementById('agent-toolbar-actions').classList.toggle('is-hidden', currentSkillMode !== 'agent');
+    if (!state.ready || state.slow) {
+        message.dataset.i18n = state.error ? 'skills.load_failed' : 'common.loading';
+        message.textContent = t(message.dataset.i18n);
+        loading.querySelector('button').classList.toggle('is-hidden', !(state.slow || state.error));
+    }
+    if (!state.ready) {
+        grid.style.display = 'none';
+        document.getElementById('sk-empty').classList.add('is-hidden');
+        bar.querySelectorAll('.sk-stat-value').forEach(el => { el.textContent = '—'; });
+        return;
+    }
+    if (agent) updateAgentSkillStats();
+    else updateStats(state.stats);
+    renderSkills();
 }
 
 async function loadTemplates() {
@@ -372,11 +424,11 @@ function showDisabledState() {
     // ── Stats ───────────────────────────────────────────────────────────────────
 
     function updateStats(stats) {
-        if (!stats) return;
-        document.getElementById('sk-total').textContent = stats.total || 0;
-        document.getElementById('sk-agent').textContent = stats.agent || 0;
-        document.getElementById('sk-user').textContent = stats.user || 0;
-        document.getElementById('sk-pending').textContent = stats.pending || 0;
+        document.getElementById('sk-total').textContent = allSkills.length;
+        for (const key of ['agent', 'user', 'pending']) {
+            const count = stats?.[key];
+            document.getElementById('sk-' + key).textContent = Number.isInteger(count) ? count : '—';
+        }
     }
 
     function updateAgentSkillStats() {
@@ -400,21 +452,15 @@ function showDisabledState() {
             btn.classList.toggle('active', active);
             btn.setAttribute('aria-selected', active ? 'true' : 'false');
         });
-        document.getElementById('sk-toolbar-actions').style.display = currentSkillMode === 'python' ? '' : 'none';
-        document.getElementById('agent-toolbar-actions').classList.toggle('is-hidden', currentSkillMode !== 'agent');
-        document.getElementById('sk-heading-create-python')?.classList.toggle('is-hidden', currentSkillMode !== 'python');
-        document.getElementById('sk-heading-create-agent')?.classList.toggle('is-hidden', currentSkillMode !== 'agent');
         const typeFilter = document.querySelector('.sk-filter-group');
         if (typeFilter) typeFilter.style.display = currentSkillMode === 'python' ? '' : 'none';
-        document.getElementById('sk-disabled').classList.add('is-hidden');
-        document.getElementById('sk-status-bar').style.display = '';
-        document.getElementById('sk-security-filters').style.display = '';
-        if (currentSkillMode === 'agent') {
-            updateAgentSkillStats();
-            renderAgentSkills();
-        } else {
-            loadSkills();
+        for (const key of ['agent', 'user']) {
+            const label = document.querySelector('.sk-stat-' + key + ' .sk-stat-label');
+            label.dataset.i18n = currentSkillMode === 'python' ? 'skills.stat_' + key : key === 'agent' ? 'skills.sec_clean' : 'skills.sec_warning';
+            label.textContent = t(label.dataset.i18n);
         }
+        if (skillLists[currentSkillMode].request) renderSkillListState();
+        else loadSkillList(currentSkillMode);
     }
 
     function sortedSnapshotArray(value, mapFn) {
@@ -435,7 +481,7 @@ function showDisabledState() {
             warningApproved: !!(s.WarningApproved || s.warning_approved),
             tags: sortedSnapshotArray(s.Tags || s.tags),
             dependencies: sortedSnapshotArray(s.Dependencies || s.dependencies),
-            vaultKeys: sortedSnapshotArray(s.VaultKeys || s.vault_keys),
+            vaultKeys: sortedSnapshotArray(s.VaultKeys || s.vault_keys, k => String(k).startsWith('cred:') ? [k, credentialMap[k.slice(5)]] : k),
             internalTools: sortedSnapshotArray(s.InternalTools || s.internal_tools),
             isDaemon: !!(s.IsDaemon || s.is_daemon),
             daemonSystemEnabled: !!daemonSystemEnabled,
@@ -449,6 +495,7 @@ function showDisabledState() {
     }
 
     function renderSkills() {
+        if (!skillLists[currentSkillMode].ready) return;
         if (currentSkillMode === 'agent') {
             renderAgentSkills();
             return;
@@ -583,6 +630,7 @@ function showDisabledState() {
     }
 
     function renderAgentSkills() {
+        if (currentSkillMode !== 'agent' || !skillLists.agent.ready) return;
         const grid = document.getElementById('sk-grid');
         const empty = document.getElementById('sk-empty');
         const disabled = document.getElementById('sk-disabled');
@@ -1960,7 +2008,9 @@ function showDisabledState() {
         const tmpl = allTemplates.find(t => (t.Name || t.name) === sel.value);
 
         if (tmpl) {
-            descDiv.textContent = tmpl.Description || tmpl.description || '';
+            const key = 'skills.template_info_' + sel.value;
+            const info = t(key);
+            descDiv.textContent = info && info !== key ? info : tmpl.Description || tmpl.description || '';
             descDiv.classList.remove('is-hidden');
             btn.disabled = false;
         } else {
@@ -1977,10 +2027,14 @@ function showDisabledState() {
         document.getElementById('template-tags-input').value = '';
         document.getElementById('template-base-url-input').value = '';
         document.getElementById('template-dependencies-input').value = '';
+        document.getElementById('template-documentation').value = '';
         document.getElementById('template-select').selectedIndex = 0;
         document.getElementById('template-description').classList.add('is-hidden');
         document.getElementById('template-submit-btn').disabled = true;
-        openModal('template-modal');
+        const modal = document.getElementById('template-modal');
+        modal.querySelector('.modal-body').scrollTop = 0;
+        modal.querySelector('.modal').scrollTop = 0;
+        openModal('template-modal', { initialFocus: '#template-select' });
     }
 
     // eslint-disable-next-line no-unused-vars

@@ -905,6 +905,7 @@ New app-scoped prefixes must contain no `ad` substring; verify
   `app-header-lead`, `app-header-status`, `app-header-actions` (define them in the page
   template). Entry pages use `{{template "brand-lockup" .}}`. The header carries the
   logo, subtitle, density toggle, language slot and theme toggle.
+- Skills shows counts and empty states only after a successful list response for that tab. Keep credential names optional, reject superseded results and offer retry on errors or long waits. Template IDs are stable API inputs. Translate their descriptions in all Skills locales and open a fresh template at its selector.
 - Search fields on operational pages use `pw-search` (often dual-classed with
   legacy ids such as `ct-search`, `sk-search`, `kc-search`, or
   `gallery-search`). List pages expose one page-level `pw-search` in the

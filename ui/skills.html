@@ -57,21 +57,21 @@
         </header>
 
         <!-- Status bar -->
-        <div class="sk-status-bar pw-status-strip" id="sk-status-bar">
+        <div class="sk-status-bar pw-status-strip" id="sk-status-bar" aria-busy="true">
             <div class="sk-stat pw-status-item">
-                <span class="sk-stat-value pw-status-value" id="sk-total">0</span>
+                <span class="sk-stat-value pw-status-value" id="sk-total">—</span>
                 <span class="sk-stat-label pw-status-label" data-i18n="skills.stat_total"></span>
             </div>
             <div class="sk-stat sk-stat-agent pw-status-item">
-                <span class="sk-stat-value pw-status-value" id="sk-agent">0</span>
+                <span class="sk-stat-value pw-status-value" id="sk-agent">—</span>
                 <span class="sk-stat-label pw-status-label" data-i18n="skills.stat_agent"></span>
             </div>
             <div class="sk-stat sk-stat-user pw-status-item">
-                <span class="sk-stat-value pw-status-value" id="sk-user">0</span>
+                <span class="sk-stat-value pw-status-value" id="sk-user">—</span>
                 <span class="sk-stat-label pw-status-label" data-i18n="skills.stat_user"></span>
             </div>
             <div class="sk-stat sk-stat-pending pw-status-item">
-                <span class="sk-stat-value pw-status-value" id="sk-pending">0</span>
+                <span class="sk-stat-value pw-status-value" id="sk-pending">—</span>
                 <span class="sk-stat-label pw-status-label" data-i18n="skills.stat_pending"></span>
             </div>
         </div>
@@ -113,7 +113,11 @@
         </div>
 
         <!-- Skill cards grid -->
-        <div class="sk-grid" id="sk-grid"></div>
+        <div id="sk-load" class="pw-empty-state">
+            <span id="sk-load-message" role="status" data-i18n="common.loading"></span>
+            <button type="button" class="btn btn-secondary is-hidden" data-action="retry-skills" data-i18n="skills.retry"></button>
+        </div>
+        <div class="sk-grid" id="sk-grid" aria-busy="true"></div>
 
         <!-- Empty state -->
         <div class="empty-state pw-empty-state is-hidden" id="sk-empty">
@@ -407,40 +411,40 @@
             </div>
             <div class="modal-body">
                 <div class="sk-form-group">
-                    <label data-i18n="skills.template_select"></label>
-                    <select id="template-select" class="sk-select" onchange="onTemplateSelect()">
+                    <label for="template-select" data-i18n="skills.template_select"></label>
+                    <select id="template-select" aria-describedby="template-description" class="sk-select" onchange="onTemplateSelect()">
                         <option value="" data-i18n="skills.template_choose"></option>
                     </select>
                 </div>
                 <div id="template-description" class="sk-template-desc is-hidden"></div>
                 <div class="sk-form-group">
-                    <label data-i18n="skills.template_skill_name"></label>
+                    <label for="template-skill-name" data-i18n="skills.template_skill_name"></label>
                     <input type="text" id="template-skill-name" class="sk-input" placeholder="" data-i18n-placeholder="skills.template_name_hint">
                 </div>
                 <div class="sk-form-group">
-                    <label data-i18n="skills.template_description"></label>
+                    <label for="template-description-input" data-i18n="skills.template_description"></label>
                     <input type="text" id="template-description-input" class="sk-input" placeholder="" data-i18n-placeholder="skills.template_desc_hint">
                 </div>
                 <div class="sk-code-meta-grid">
                     <div class="sk-form-group">
-                        <label data-i18n="skills.field_category"></label>
+                        <label for="template-category-input" data-i18n="skills.field_category"></label>
                         <input type="text" id="template-category-input" class="sk-input" data-i18n-placeholder="skills.placeholder_category" placeholder="">
                     </div>
                     <div class="sk-form-group">
-                        <label data-i18n="skills.field_tags"></label>
+                        <label for="template-tags-input" data-i18n="skills.field_tags"></label>
                         <input type="text" id="template-tags-input" class="sk-input" data-i18n-placeholder="skills.placeholder_tags" placeholder="">
                     </div>
                 </div>
                 <div class="sk-form-group">
-                    <label data-i18n="skills.field_base_url"></label>
+                    <label for="template-base-url-input" data-i18n="skills.field_base_url"></label>
                     <input type="url" id="template-base-url-input" class="sk-input" data-i18n-placeholder="skills.placeholder_base_url" placeholder="">
                 </div>
                 <div class="sk-form-group">
-                    <label data-i18n="skills.field_dependencies"></label>
+                    <label for="template-dependencies-input" data-i18n="skills.field_dependencies"></label>
                     <input type="text" id="template-dependencies-input" class="sk-input" data-i18n-placeholder="skills.placeholder_dependencies" placeholder="">
                 </div>
                 <div class="sk-form-group">
-                    <label data-i18n="skills.documentation_label"></label>
+                    <label for="template-documentation" data-i18n="skills.documentation_label"></label>
                     <textarea id="template-documentation" class="sk-input sk-textarea" rows="6" data-i18n-placeholder="skills.documentation_placeholder" placeholder=""></textarea>
                     <p class="sk-inline-help" data-i18n="skills.documentation_hint"></p>
                 </div>

@@ -3,10 +3,21 @@ package ui
 import (
 	"encoding/json"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 )
+
+func TestSkillListLoadingAndTemplates(t *testing.T) {
+	node, err := exec.LookPath("node")
+	if err != nil {
+		t.Skip("Node.js is required for the Skills runtime check")
+	}
+	if out, err := exec.Command(node, "testdata/skills-loading.cjs").CombinedOutput(); err != nil {
+		t.Fatalf("Skills loading and template dialogs: %v\n%s", err, out)
+	}
+}
 
 func TestAgentSkillResourceDialogTranslationsExist(t *testing.T) {
 	t.Parallel()
