@@ -428,7 +428,7 @@ func persistProviderEntries(s *Server, expectedRevision string, mutate providerM
 	if fm, ok := s.LLMClient.(*llm.FailoverManager); ok && transportChanged {
 		fm.Reconfigure(newCfg)
 	}
-	s.LLMGuardian = security.NewLLMGuardian(newCfg, s.Logger)
+	s.replaceLLMGuardian(security.NewLLMGuardian(newCfg, s.Logger))
 	agent.ResetGlobalHelperLLMManager()
 	if s.Logger != nil {
 		s.Logger.Info("[Providers] Settings saved", "count", len(entries))

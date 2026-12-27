@@ -154,7 +154,7 @@ func handleDeleteChatSession(s *Server) http.HandlerFunc {
 			return
 		}
 		deleteMemories := r.URL.Query().Get("delete_memories") == "true"
-		job, prepareErr := s.ShortTermMem.PrepareChatPrivacyDeletion(r.Context(), sessionID, s.LongTermMem, s.KG, deleteMemories)
+		job, prepareErr := s.ShortTermMem.PrepareChatPrivacyDeletion(r.Context(), sessionID, s.currentLongTermMem(), s.KG, deleteMemories)
 		if job.DeletionJobID == "" {
 			status := http.StatusInternalServerError
 			code := "deletion_prepare_failed"
@@ -180,7 +180,7 @@ func handleDeleteChatSession(s *Server) http.HandlerFunc {
 		if prepareErr == nil {
 			// The bounded worker may encounter an unrelated older job first. The
 			// response below is derived from this request's persisted job only.
-			_ = s.ShortTermMem.ProcessDuePrivacyDeletionJobs(r.Context(), s.LongTermMem, s.KG, time.Now().UTC(), 1)
+			_ = s.ShortTermMem.ProcessDuePrivacyDeletionJobs(r.Context(), s.currentLongTermMem(), s.KG, time.Now().UTC(), 1)
 		}
 		if current, err := s.ShortTermMem.GetPrivacyDeletionJob(r.Context(), job.DeletionJobID); err == nil {
 			job = current

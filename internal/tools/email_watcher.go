@@ -19,13 +19,16 @@ import (
 
 // EmailWatcher polls IMAP folders for unseen messages across all configured
 // email accounts and wakes the agent via a loopback HTTP request when new
-// mail arrives.
+// mail arrives. Accounts, passwords, agent access, the polling interval and the
+// relay cheatsheet are read from the current configuration.
 type EmailWatcher struct {
 	cfg         *config.Config
 	logger      *slog.Logger
 	guardian    *security.Guardian
 	llmGuardian emailWatcherContentEvaluator
 	relaySheet  EmailRelayCheatsheet
+	// cheatsheetDB holds the relay cheatsheet; it is loaded when new mail arrives.
+	cheatsheetDB *sql.DB
 	// internalToken is the per-process loopback auth token. The wake-the-agent
 	// request carries it with the internal follow-up header, so the turn is
 	// labelled internal and is accepted when web auth is enabled.
@@ -34,8 +37,11 @@ type EmailWatcher struct {
 	done          chan struct{}
 	mu            sync.Mutex
 	running       bool
-	// per-account UID tracking: accountID → set of known UIDs
+	// per-account UID tracking: accountID → set of known UIDs. lastUIDs and
+	// mailboxes belong to the polling goroutine.
 	lastUIDs map[string]map[uint32]bool
+	// mailboxes is accountID → the mailbox its known UIDs come from.
+	mailboxes map[string]string
 	// mission trigger callbacks
 	missionCallbacks []missionTriggerCallback
 	triage           EmailTriageService
@@ -68,14 +74,65 @@ type EmailRelayCheatsheet struct {
 	Content string
 }
 
-func NewEmailWatcher(cfg *config.Config, logger *slog.Logger, guardian *security.Guardian, llmGuardian *security.LLMGuardian) *EmailWatcher {
+func NewEmailWatcher(cfg *config.Config, logger *slog.Logger, guardian *security.Guardian, llmGuardian emailWatcherContentEvaluator) *EmailWatcher {
 	return &EmailWatcher{
 		cfg:         cfg,
 		logger:      logger,
 		guardian:    guardian,
 		llmGuardian: llmGuardian,
 		lastUIDs:    make(map[string]map[uint32]bool),
+		mailboxes:   make(map[string]string),
 	}
+}
+
+// emailAccountIsWatched reports whether the watcher may poll an account.
+func emailAccountIsWatched(acct config.EmailAccount) bool {
+	return !acct.Disabled && acct.WatchEnabled && acct.AllowsAgentAccess() && emailAccountCanWatch(acct) &&
+		acct.IMAPHost != "" && acct.Username != "" && acct.Password != ""
+}
+
+// watchedAccounts returns the accounts to poll. It forgets the known UIDs of
+// accounts that are no longer watched or whose mailbox changed, so that their
+// next poll only records the mail that is already there.
+func (ew *EmailWatcher) watchedAccounts() []config.EmailAccount {
+	var watched []config.EmailAccount
+	current := make(map[string]string)
+	for _, acct := range ew.currentConfig().EmailAccounts {
+		if !emailAccountIsWatched(acct) {
+			continue
+		}
+		watched = append(watched, acct)
+		current[acct.ID] = fmt.Sprintf("%q %d %q %q", acct.IMAPHost, acct.IMAPPort, acct.Username, acct.WatchFolder)
+	}
+	for id, mailbox := range ew.mailboxes {
+		if current[id] != mailbox {
+			delete(ew.lastUIDs, id)
+			delete(ew.mailboxes, id)
+		}
+	}
+	for id, mailbox := range current {
+		ew.mailboxes[id] = mailbox
+	}
+	return watched
+}
+
+// pollInterval is the shortest interval of the watched accounts: 120 seconds by
+// default and never below 30 seconds.
+func (ew *EmailWatcher) pollInterval() time.Duration {
+	interval := 120 * time.Second
+	for _, acct := range ew.currentConfig().EmailAccounts {
+		if !emailAccountIsWatched(acct) {
+			continue
+		}
+		acctInterval := time.Duration(acct.WatchInterval) * time.Second
+		if acctInterval > 0 && acctInterval < interval {
+			interval = acctInterval
+		}
+	}
+	if interval < 30*time.Second {
+		interval = 30 * time.Second
+	}
+	return interval
 }
 
 // Start begins the polling loop in a background goroutine.
@@ -95,23 +152,6 @@ func (ew *EmailWatcher) StartContext(parent context.Context) {
 	done := make(chan struct{})
 	ew.done = done
 
-	// Find minimum interval across accounts
-	interval := 120 * time.Second
-	for _, acct := range ew.cfg.EmailAccounts {
-		if acct.Disabled || !acct.WatchEnabled || !acct.AllowsAgentAccess() || !emailAccountCanWatch(acct) {
-			continue
-		}
-		acctInterval := time.Duration(acct.WatchInterval) * time.Second
-		if acctInterval > 0 && acctInterval < interval {
-			interval = acctInterval
-		}
-	}
-	if interval < 30*time.Second {
-		interval = 30 * time.Second
-	}
-
-	ew.logger.Info("[EmailWatcher] Starting multi-account watcher", "accounts", len(ew.cfg.EmailAccounts), "interval", interval)
-
 	go func() {
 		defer func() {
 			cancel()
@@ -120,18 +160,20 @@ func (ew *EmailWatcher) StartContext(parent context.Context) {
 			close(done)
 			ew.mu.Unlock()
 		}()
+		ew.logger.Info("[EmailWatcher] Starting multi-account watcher", "accounts", len(ew.currentConfig().EmailAccounts), "interval", ew.pollInterval())
+
 		// Initial seed: record current unseen UIDs without triggering
 		ew.seedAllAccounts(ctx)
 
-		ticker := time.NewTicker(interval)
-		defer ticker.Stop()
-
 		for {
+			// Taken before every round, so a saved interval applies without a restart.
+			timer := time.NewTimer(ew.pollInterval())
 			select {
 			case <-ctx.Done():
+				timer.Stop()
 				ew.logger.Info("[EmailWatcher] Stopped")
 				return
-			case <-ticker.C:
+			case <-timer.C:
 				ew.pollAllAccounts(ctx)
 			}
 		}
@@ -172,15 +214,26 @@ func (ew *EmailWatcher) SetInternalToken(token string) {
 	ew.mu.Unlock()
 }
 
+// currentConfig returns the live configuration when a source is set, otherwise
+// the configuration the watcher was started with.
+func (ew *EmailWatcher) currentConfig() *config.Config {
+	ew.mu.Lock()
+	cfgSource := ew.cfgSource
+	ew.mu.Unlock()
+	if cfgSource != nil {
+		if live := cfgSource(); live != nil {
+			return live
+		}
+	}
+	return ew.cfg
+}
+
 // seedAllAccounts fetches current unseen UIDs for every watched account so we
 // don't alert on old mail at startup.
 func (ew *EmailWatcher) seedAllAccounts(ctx context.Context) {
-	for _, acct := range ew.cfg.EmailAccounts {
+	for _, acct := range ew.watchedAccounts() {
 		if ctx.Err() != nil {
 			return
-		}
-		if acct.Disabled || !acct.WatchEnabled || !acct.AllowsAgentAccess() || !emailAccountCanWatch(acct) || acct.IMAPHost == "" || acct.Username == "" || acct.Password == "" {
-			continue
 		}
 		uids, err := searchUnseenUIDsTransportContext(ctx,
 			acct.IMAPHost, acct.IMAPPort,
@@ -201,19 +254,16 @@ func (ew *EmailWatcher) seedAllAccounts(ctx context.Context) {
 }
 
 func (ew *EmailWatcher) pollAllAccounts(ctx context.Context) {
-	for _, acct := range ew.cfg.EmailAccounts {
+	for _, acct := range ew.watchedAccounts() {
 		if ctx.Err() != nil {
 			return
-		}
-		if acct.Disabled || !acct.WatchEnabled || !acct.AllowsAgentAccess() || !emailAccountCanWatch(acct) || acct.IMAPHost == "" || acct.Username == "" || acct.Password == "" {
-			continue
 		}
 		ew.pollAccount(ctx, acct)
 	}
 }
 
 func (ew *EmailWatcher) pollAccount(ctx context.Context, acct config.EmailAccount) {
-	if acct.Disabled || !acct.WatchEnabled || !acct.AllowsAgentAccess() || !emailAccountCanWatch(acct) || acct.IMAPHost == "" || acct.Username == "" || acct.Password == "" {
+	if !emailAccountIsWatched(acct) {
 		return
 	}
 	uids, err := searchUnseenUIDsTransportContext(ctx,
@@ -248,6 +298,12 @@ func (ew *EmailWatcher) pollAccount(ctx context.Context, acct config.EmailAccoun
 	}
 
 	ew.logger.Info("[EmailWatcher] New unseen emails detected", "account", acct.ID, "count", len(newUIDs))
+
+	// Loaded per batch with new mail: the prompt and the relay header of every
+	// notice below follow the cheatsheet that is configured now.
+	if ew.cheatsheetDB != nil {
+		ew.relaySheet = loadEmailRelayCheatsheet(ew.cheatsheetDB, ew.currentConfig().Email.RelayCheatsheetID, ew.logger)
+	}
 
 	// Fetch the specific new messages by UID (not by sequence number)
 	messages, err := fetchEmailsByUIDTransportContext(ctx,
@@ -334,6 +390,7 @@ func (ew *EmailWatcher) collectMessages(ctx context.Context, acct config.EmailAc
 	var items []emailSummaryItem
 	var quarantined []quarantinedWatcherEmail
 	processedUIDs := make(map[uint32]bool, len(messages))
+	cfg := ew.currentConfig()
 	for _, msg := range messages {
 		if ctx.Err() != nil {
 			return items, quarantined, processedUIDs
@@ -349,7 +406,7 @@ func (ew *EmailWatcher) collectMessages(ctx context.Context, acct config.EmailAc
 			result := security.ContentScanQuarantine(security.QuarantineSuspicious)
 			blocked = &result
 		}
-		if blocked == nil && ew.cfg != nil && ew.cfg.LLMGuardian.ScanEmails {
+		if blocked == nil && cfg != nil && cfg.LLMGuardian.ScanEmails {
 			if ew.guardian == nil || ew.llmGuardian == nil {
 				result := security.ContentScanQuarantine(security.QuarantineUnavailable)
 				blocked = &result
@@ -546,32 +603,20 @@ func (ew *EmailWatcher) notifyAgent(ctx context.Context, prompt string, eventIDs
 	return nil
 }
 
-// StartEmailWatcher creates and starts an email watcher if any account has
-// watch_enabled=true (or the legacy email.enabled + watch_enabled is set).
-func StartEmailWatcher(cfg *config.Config, logger *slog.Logger, guardian *security.Guardian, llmGuardian *security.LLMGuardian, internalToken string, cheatsheetDBs ...*sql.DB) *EmailWatcher {
-	return StartEmailWatcherContext(context.Background(), cfg, logger, guardian, llmGuardian, internalToken, cheatsheetDBs...)
+// StartEmailWatcher creates and starts an email watcher. It runs without watched
+// accounts too, because an account can be saved later. The loopback port and the
+// model are taken from the configuration at start.
+func StartEmailWatcher(cfgSource func() *config.Config, logger *slog.Logger, guardian *security.Guardian, llmGuardian emailWatcherContentEvaluator, internalToken string, cheatsheetDBs ...*sql.DB) *EmailWatcher {
+	return StartEmailWatcherContext(context.Background(), cfgSource, logger, guardian, llmGuardian, internalToken, cheatsheetDBs...)
 }
 
-func StartEmailWatcherContext(ctx context.Context, cfg *config.Config, logger *slog.Logger, guardian *security.Guardian, llmGuardian *security.LLMGuardian, internalToken string, cheatsheetDBs ...*sql.DB) *EmailWatcher {
-	hasWatchAccount := false
-	for _, acct := range cfg.EmailAccounts {
-		if !acct.Disabled && acct.WatchEnabled && acct.AllowsAgentAccess() && emailAccountCanWatch(acct) && acct.IMAPHost != "" && acct.Username != "" && acct.Password != "" {
-			hasWatchAccount = true
-			break
-		}
-	}
-	if !hasWatchAccount {
-		if cfg.Email.Enabled && !cfg.Email.WatchEnabled {
-			logger.Info("[Email] Email enabled but watch_enabled is false — watcher not started")
-		}
-		return nil
-	}
-
-	watcher := NewEmailWatcher(cfg, logger, guardian, llmGuardian)
+func StartEmailWatcherContext(ctx context.Context, cfgSource func() *config.Config, logger *slog.Logger, guardian *security.Guardian, llmGuardian emailWatcherContentEvaluator, internalToken string, cheatsheetDBs ...*sql.DB) *EmailWatcher {
+	watcher := NewEmailWatcher(cfgSource(), logger, guardian, llmGuardian)
+	watcher.cfgSource = cfgSource
 	// Set before the poll loop starts so no wakeup goes out without it.
 	watcher.SetInternalToken(internalToken)
 	if len(cheatsheetDBs) > 0 {
-		watcher.relaySheet = loadEmailRelayCheatsheet(cheatsheetDBs[0], cfg.Email.RelayCheatsheetID, logger)
+		watcher.cheatsheetDB = cheatsheetDBs[0]
 	}
 	watcher.StartContext(ctx)
 	return watcher

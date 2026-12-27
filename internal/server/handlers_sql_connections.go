@@ -1,6 +1,7 @@
 package server
 
 import (
+	"aurago/internal/config"
 	"encoding/json"
 	"errors"
 	"io"
@@ -24,6 +25,17 @@ type sqlConnectionRequest struct {
 	AllowWrite   *bool  `json:"allow_write"`
 	AllowChange  *bool  `json:"allow_change"`
 	AllowDelete  *bool  `json:"allow_delete"`
+}
+
+// SQLPoolSettings returns the pool settings of a config.
+func SQLPoolSettings(cfg *config.Config) sqlconnections.PoolSettings {
+	return sqlconnections.PoolSettings{
+		Enabled:              cfg.SQLConnections.Enabled,
+		MaxPoolSize:          cfg.SQLConnections.MaxPoolSize,
+		ConnectionTimeoutSec: cfg.SQLConnections.ConnectionTimeoutSec,
+		RateLimitWindowSec:   cfg.SQLConnections.RateLimitWindowSec,
+		IdleTTLSec:           cfg.SQLConnections.IdleTTLSec,
+	}
 }
 
 func boolValueOrDefault(value *bool, fallback bool) bool {
@@ -380,7 +392,7 @@ func handleSQLConnectionTest(s *Server) http.HandlerFunc {
 			jsonError(w, "SQL connections database not initialized", http.StatusServiceUnavailable)
 			return
 		}
-		if s.SQLConnectionPool == nil {
+		if !s.SQLConnectionPool.Available() {
 			w.Header().Set("Content-Type", "application/json")
 			w.WriteHeader(http.StatusServiceUnavailable)
 			json.NewEncoder(w).Encode(map[string]interface{}{

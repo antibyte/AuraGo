@@ -305,7 +305,7 @@ func applyOAuthTokenToRuntime(s *Server) {
 	if fm, ok := s.LLMClient.(*llm.FailoverManager); ok {
 		fm.Reconfigure(&updatedConfig)
 	}
-	s.LLMGuardian = security.NewLLMGuardian(&updatedConfig, s.Logger)
+	s.replaceLLMGuardian(security.NewLLMGuardian(&updatedConfig, s.Logger))
 	s.CfgMu.Unlock()
 	agent.ResetGlobalHelperLLMManager()
 }

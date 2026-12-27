@@ -3,12 +3,14 @@ package sqlconnections
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net"
 	"net/url"
 	"strconv"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/go-sql-driver/mysql"
@@ -20,6 +22,21 @@ type VaultReader interface {
 	ReadSecret(key string) (string, error)
 }
 
+// ErrPoolClosed reports that SQL connections are switched off or AuraGo is stopping.
+var ErrPoolClosed = errors.New("SQL connections are switched off")
+
+var errPoolReconfigured = errors.New("the SQL connection settings just changed; try again")
+
+// PoolSettings are the runtime settings of a pool. Limits of zero or less mean the default;
+// a rate limit window of zero or less means no rate limit.
+type PoolSettings struct {
+	Enabled              bool
+	MaxPoolSize          int
+	ConnectionTimeoutSec int
+	RateLimitWindowSec   int
+	IdleTTLSec           int
+}
+
 // poolEntry holds a database connection along with metadata for lifecycle management.
 type poolEntry struct {
 	db        *sql.DB
@@ -28,17 +45,28 @@ type poolEntry struct {
 	rec       ConnectionRecord // connection metadata for reference
 }
 
+// poolLimits are the limits Configure can change. A value is never modified after it is published.
+type poolLimits struct {
+	maxConns int
+	timeout  time.Duration
+}
+
 // ConnectionPool manages lazy-opened database connections keyed by connection ID.
 // It provides TTL-based eviction and non-blocking connection retrieval.
 type ConnectionPool struct {
-	mu       sync.Mutex
-	conns    map[string]*poolEntry
-	metaDB   *sql.DB
-	vault    VaultReader
-	maxConns int
-	timeout  time.Duration
-	idleTTL  time.Duration // how long idle connections are kept
-	logger   *slog.Logger
+	mu      sync.Mutex
+	conns   map[string]*poolEntry
+	metaDB  *sql.DB
+	vault   VaultReader
+	idleTTL time.Duration // how long idle connections are kept
+	logger  *slog.Logger
+
+	generation uint64 // grows with every CloseAll and Configure
+
+	// Written only with mu held, but atomic to read: connections are opened and
+	// tested without mu.
+	closed atomic.Bool // a closed pool opens no new connections
+	limits atomic.Pointer[poolLimits]
 
 	// Rate limiting
 	rateLimiter        *RateLimiter
@@ -107,21 +135,55 @@ func (rl *RateLimiter) RemainingDelay(connID string) float64 {
 
 // NewConnectionPool creates a ready-to-use pool.
 func NewConnectionPool(metaDB *sql.DB, vault VaultReader, maxConns int, timeoutSec int, logger *slog.Logger) *ConnectionPool {
+	p := &ConnectionPool{
+		conns:  make(map[string]*poolEntry),
+		metaDB: metaDB,
+		vault:  vault,
+		logger: logger,
+	}
+	p.applyLimitsLocked(maxConns, timeoutSec, 0) // not shared yet, so no lock
+	return p
+}
+
+// applyLimitsLocked sets the limits and fills in the defaults.
+// Caller must hold p.mu.
+func (p *ConnectionPool) applyLimitsLocked(maxConns, timeoutSec, idleTTLSec int) {
 	if maxConns <= 0 {
 		maxConns = 5
 	}
 	if timeoutSec <= 0 {
 		timeoutSec = 30
 	}
-	return &ConnectionPool{
-		conns:    make(map[string]*poolEntry),
-		metaDB:   metaDB,
-		vault:    vault,
-		maxConns: maxConns,
-		timeout:  time.Duration(timeoutSec) * time.Second,
-		idleTTL:  10 * time.Minute, // default idle TTL
-		logger:   logger,
+	idleTTL := time.Duration(idleTTLSec) * time.Second
+	if idleTTL <= 0 {
+		idleTTL = 10 * time.Minute
 	}
+	p.limits.Store(&poolLimits{maxConns: maxConns, timeout: time.Duration(timeoutSec) * time.Second})
+	p.idleTTL = idleTTL
+}
+
+// Configure closes all pooled connections and applies new settings. The server keeps
+// one pool for its whole life, so every holder (a running agent, a flow, the heartbeat)
+// follows a changed setting and none keeps a retired pool.
+func (p *ConnectionPool) Configure(settings PoolSettings) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.closeAllLocked()
+	p.applyLimitsLocked(settings.MaxPoolSize, settings.ConnectionTimeoutSec, settings.IdleTTLSec)
+	p.rateLimiter = nil
+	if settings.RateLimitWindowSec > 0 {
+		p.rateLimiter = NewRateLimiter(settings.RateLimitWindowSec)
+	}
+	p.closed.Store(!settings.Enabled)
+	limits := p.limits.Load()
+	logSafe(p.logger, "SQL connection pool configured", "enabled", settings.Enabled,
+		"max_connections", limits.maxConns, "timeout", limits.timeout,
+		"rate_limit_window_sec", max(settings.RateLimitWindowSec, 0), "idle_ttl", p.idleTTL)
+}
+
+// Available reports whether the pool exists and may open connections.
+func (p *ConnectionPool) Available() bool {
+	return p != nil && !p.closed.Load()
 }
 
 // SetIdleTTL sets the maximum idle time before a connection is evicted.
@@ -143,6 +205,12 @@ func (p *ConnectionPool) SetRateLimit(windowSeconds int) {
 // It applies rate limiting and TTL-based eviction before returning a connection.
 func (p *ConnectionPool) GetConnection(id string) (*sql.DB, error) {
 	p.mu.Lock()
+
+	if p.closed.Load() {
+		p.mu.Unlock()
+		return nil, ErrPoolClosed
+	}
+	generation := p.generation
 
 	// Check rate limit first (fast path under lock)
 	if p.rateLimiter != nil && !p.rateLimiter.Allow(id) {
@@ -183,13 +251,14 @@ func (p *ConnectionPool) GetConnection(id string) (*sql.DB, error) {
 	}
 
 	// Pool limit check
-	if len(p.conns) >= p.maxConns {
+	maxConns := p.limits.Load().maxConns // stable while p.mu is held
+	if len(p.conns) >= maxConns {
 		// Try to evict one idle connection to make room
 		if evicted := p.evictOneIdleLocked(); evicted {
 			logSafe(p.logger, "Pool limit reached, evicted idle connection to make room", "remaining", len(p.conns))
 		} else {
 			p.mu.Unlock()
-			return nil, fmt.Errorf("connection pool limit reached (%d); close unused connections first", p.maxConns)
+			return nil, fmt.Errorf("connection pool limit reached (%d); close unused connections first", maxConns)
 		}
 	}
 	p.mu.Unlock()
@@ -208,10 +277,43 @@ func (p *ConnectionPool) GetConnection(id string) (*sql.DB, error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 
-	// Double-check we haven't exceeded limit (another goroutine might have added)
-	if len(p.conns) >= p.maxConns {
+	// CloseAll or Configure ran while the connection was opening. Keeping it would
+	// leave it open with nobody to close it, or with the old limits.
+	if p.generation != generation {
 		db.Close()
-		return nil, fmt.Errorf("connection pool limit reached (%d); close unused connections first", p.maxConns)
+		if p.closed.Load() {
+			return nil, ErrPoolClosed
+		}
+		return nil, errPoolReconfigured
+	}
+
+	// A change that ran while the connection was opening found nothing in the pool
+	// to close; a later one waits for p.mu and closes the entry stored here. No
+	// retry: the caller checked permissions against the old record.
+	current, err := GetByID(p.metaDB, id)
+	if err != nil {
+		db.Close()
+		return nil, fmt.Errorf("failed to get connection record: %w", err)
+	}
+	if current != rec {
+		db.Close()
+		return nil, errPoolReconfigured
+	}
+
+	// Another first caller was faster with the same record. Storing this one would
+	// leave theirs open with nobody to close it. This must precede the limit check,
+	// because the entry already has its place in the pool.
+	if entry, ok := p.conns[id]; ok {
+		db.Close()
+		entry.lastUsed = time.Now()
+		return entry.db, nil
+	}
+
+	// Double-check we haven't exceeded limit (another goroutine might have added)
+	// The generation is unchanged, so maxConns is still the current limit.
+	if len(p.conns) >= maxConns {
+		db.Close()
+		return nil, fmt.Errorf("connection pool limit reached (%d); close unused connections first", maxConns)
 	}
 
 	p.conns[id] = &poolEntry{
@@ -255,13 +357,16 @@ func (p *ConnectionPool) evictOneIdleLocked() bool {
 
 // TestConnection opens a connection, pings it, and closes immediately without caching.
 func (p *ConnectionPool) TestConnection(rec ConnectionRecord) error {
+	if p.closed.Load() {
+		return ErrPoolClosed
+	}
 	db, err := p.openConnection(rec)
 	if err != nil {
 		return err
 	}
 	defer db.Close()
 
-	ctx, cancel := context.WithTimeout(context.Background(), p.timeout)
+	ctx, cancel := context.WithTimeout(context.Background(), p.limits.Load().timeout)
 	defer cancel()
 	return db.PingContext(ctx)
 }
@@ -269,13 +374,16 @@ func (p *ConnectionPool) TestConnection(rec ConnectionRecord) error {
 // TestConnectionWithCredentials pings a record with explicit credentials (edited,
 // not yet saved) without caching the connection or reading the vault.
 func (p *ConnectionPool) TestConnectionWithCredentials(rec ConnectionRecord, username, password string) error {
+	if p.closed.Load() {
+		return ErrPoolClosed
+	}
 	db, err := p.openWithCredentials(rec, username, password, false)
 	if err != nil {
 		return err
 	}
 	defer db.Close()
 
-	ctx, cancel := context.WithTimeout(context.Background(), p.timeout)
+	ctx, cancel := context.WithTimeout(context.Background(), p.limits.Load().timeout)
 	defer cancel()
 	return db.PingContext(ctx)
 }
@@ -290,10 +398,19 @@ func (p *ConnectionPool) CloseConnection(id string) {
 	}
 }
 
-// CloseAll shuts down every pooled connection.
+// CloseAll shuts down every pooled connection. The pool refuses new connections
+// until Configure opens it again.
 func (p *ConnectionPool) CloseAll() {
 	p.mu.Lock()
 	defer p.mu.Unlock()
+	p.closeAllLocked()
+	p.closed.Store(true)
+}
+
+// closeAllLocked closes every pooled connection and starts a new generation.
+// Caller must hold p.mu.
+func (p *ConnectionPool) closeAllLocked() {
+	p.generation++
 	for id, entry := range p.conns {
 		entry.db.Close()
 		delete(p.conns, id)
@@ -317,7 +434,7 @@ func (p *ConnectionPool) PoolStats() map[string]interface{} {
 		"total_connections": total,
 		"idle":              idle,
 		"in_use":            inUse,
-		"max_connections":   p.maxConns,
+		"max_connections":   p.limits.Load().maxConns,
 		"rate_limit_window": func() int {
 			if p.rateLimiter != nil {
 				return p.rateLimiter.windowSec
@@ -354,7 +471,9 @@ func (p *ConnectionPool) openWithMode(rec ConnectionRecord, readOnly bool) (*sql
 // openWithCredentials opens the database with explicit credentials instead of the
 // vault secret referenced by the record.
 func (p *ConnectionPool) openWithCredentials(rec ConnectionRecord, username, password string, readOnly bool) (*sql.DB, error) {
-	dsn, driverName, err := BuildDSN(rec, username, password, p.timeout)
+	limits := p.limits.Load()
+	maxOpenConns, timeout := limits.maxConns, limits.timeout
+	dsn, driverName, err := BuildDSN(rec, username, password, timeout)
 	if rec.Driver == "sqlite" {
 		driverName = "sqlite"
 		dsn, err = p.managedSQLiteDSN(rec, readOnly)
@@ -368,7 +487,6 @@ func (p *ConnectionPool) openWithCredentials(rec ConnectionRecord, username, pas
 		return nil, fmt.Errorf("failed to open %s connection: %w", rec.Driver, err)
 	}
 
-	maxOpenConns := p.maxConns
 	if maxOpenConns <= 0 {
 		maxOpenConns = 5
 	}
@@ -377,7 +495,7 @@ func (p *ConnectionPool) openWithCredentials(rec ConnectionRecord, username, pas
 	db.SetConnMaxLifetime(30 * time.Minute)
 	db.SetConnMaxIdleTime(5 * time.Minute)
 
-	ctx, cancel := context.WithTimeout(context.Background(), p.timeout)
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 	if err := db.PingContext(ctx); err != nil {
 		db.Close()

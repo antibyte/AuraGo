@@ -32,9 +32,10 @@ func handleDashboardMemory(s *Server) http.HandlerFunc {
 
 		vectorCount := 0
 		vectorDisabled := false
-		if s.LongTermMem != nil {
-			vectorCount = s.LongTermMem.Count()
-			vectorDisabled = s.LongTermMem.IsDisabled()
+		longTermMem := s.currentLongTermMem()
+		if longTermMem != nil {
+			vectorCount = longTermMem.Count()
+			vectorDisabled = longTermMem.IsDisabled()
 		}
 
 		kgPayload := knowledgeGraphDashboardPayload(s.KG)
@@ -75,7 +76,7 @@ func handleDashboardMemory(s *Server) http.HandlerFunc {
 			exhaustedWrites = &count
 		}
 		var corpus *embeddings.CorpusStatus
-		if source, ok := s.LongTermMem.(interface {
+		if source, ok := longTermMem.(interface {
 			CorpusStatus(context.Context) embeddings.CorpusStatus
 		}); ok {
 			status := source.CorpusStatus(r.Context())
@@ -141,7 +142,7 @@ func handleDashboardMemoryReflectionRun(s *Server) http.HandlerFunc {
 			s.Logger,
 			s.ShortTermMem,
 			s.KG,
-			s.LongTermMem,
+			s.currentLongTermMem(),
 			s.LLMClient,
 			s.PlannerDB,
 			"week",
@@ -355,9 +356,9 @@ func handleDashboardCoreMemoryMutate(s *Server, sse *SSEBroadcaster) http.Handle
 		coreCount, _ := s.ShortTermMem.GetCoreMemoryCount()
 		msgCount, _ := s.ShortTermMem.GetMessageCount()
 		vectorCount, vectorDisabled := 0, false
-		if s.LongTermMem != nil {
-			vectorCount = s.LongTermMem.Count()
-			vectorDisabled = s.LongTermMem.IsDisabled()
+		if longTermMem := s.currentLongTermMem(); longTermMem != nil {
+			vectorCount = longTermMem.Count()
+			vectorDisabled = longTermMem.IsDisabled()
 		}
 		sse.BroadcastType(EventMemoryUpdate, map[string]interface{}{
 			"core_memory_facts": coreCount,

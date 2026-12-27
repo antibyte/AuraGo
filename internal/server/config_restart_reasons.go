@@ -1,6 +1,11 @@
 package server
 
-import "strings"
+import (
+	"reflect"
+	"strings"
+
+	"aurago/internal/config"
+)
 
 // configRestartReason names a settings group whose saved change only takes
 // effect after AuraGo restarts. The config save answer lists the IDs in
@@ -34,6 +39,7 @@ var (
 	restartReasonCYDBuilder       = newConfigRestartReason("cyd_creator_builder", "CYD Creator builder")
 	restartReasonCYDService       = newConfigRestartReason("cyd_creator_service", "CYD Creator service")
 	restartReasonFlows            = newConfigRestartReason("flows", "EasyDrag flows")
+	restartReasonA2A              = newConfigRestartReason("a2a", "A2A protocol")
 	restartReasonEmbeddings       = newConfigRestartReason("embeddings", "Embeddings / long-term memory")
 	restartReasonCorpusMaxSize    = newConfigRestartReason("embeddings_corpus_max_size_mb", "Embeddings corpus limit")
 	restartReasonChromecast       = newConfigRestartReason("chromecast", "Chromecast/TTS Server")
@@ -41,6 +47,20 @@ var (
 	restartReasonDaemonSkills     = newConfigRestartReason("daemon_skills", "Daemon Skills")
 	restartReasonSudoUnrestricted = newConfigRestartReason("sudo_unrestricted", "Sudo system-wide write access (systemd unit update required)")
 )
+
+// a2aStartupConfigChanged reports a change to A2A settings that the running server
+// and client read only at startup: routes, ports, the agent card with its sign-in
+// methods, and the list of remote agents. Keys, tokens and the A2A model are read live.
+func a2aStartupConfigChanged(oldCfg, newCfg *config.Config) bool {
+	oldA2A, newA2A := oldCfg.A2A, newCfg.A2A
+	server := (oldA2A.Server.Enabled || newA2A.Server.Enabled) &&
+		(!reflect.DeepEqual(oldA2A.Server, newA2A.Server) ||
+			oldA2A.Auth.APIKeyEnabled != newA2A.Auth.APIKeyEnabled ||
+			oldA2A.Auth.BearerEnabled != newA2A.Auth.BearerEnabled)
+	client := (oldA2A.Client.Enabled || newA2A.Client.Enabled) &&
+		!reflect.DeepEqual(oldA2A.Client, newA2A.Client)
+	return server || client
+}
 
 // configRestartAnswer builds the restart fields of the config save answer:
 // stable IDs for the UI, the legacy English labels and the English message.

@@ -14,7 +14,7 @@ import (
 
 // startGRPCTransport starts the gRPC transport for the A2A server.
 func (s *Server) startGRPCTransport(ctx context.Context, lis net.Listener) error {
-	grpcSrv := newAuthenticatedGRPCServer(s.cfg)
+	grpcSrv := newAuthenticatedGRPCServer(s.liveCfg)
 	a2aGRPC := a2agrpc.NewHandler(s.handler)
 	a2aGRPC.RegisterWith(grpcSrv)
 
@@ -26,7 +26,7 @@ func (s *Server) startGRPCTransport(ctx context.Context, lis net.Listener) error
 	return grpcSrv.Serve(lis)
 }
 
-func newAuthenticatedGRPCServer(cfg *config.Config) *grpc.Server {
+func newAuthenticatedGRPCServer(cfg func() *config.Config) *grpc.Server {
 	authenticate := func(ctx context.Context) error {
 		md, _ := metadata.FromIncomingContext(ctx)
 		value := func(key string) string {
@@ -36,7 +36,7 @@ func newAuthenticatedGRPCServer(cfg *config.Config) *grpc.Server {
 			}
 			return ""
 		}
-		if !validCredentials(cfg, value("x-api-key"), value("authorization")) {
+		if !validCredentials(cfg(), value("x-api-key"), value("authorization")) {
 			return status.Error(codes.Unauthenticated, "Unauthorized")
 		}
 		return nil

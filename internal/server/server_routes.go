@@ -281,7 +281,7 @@ func (s *Server) run(shutdownCh chan struct{}) error {
 
 	// Phase 68: Start the daily maintenance loop
 	manifest := tools.NewManifest(s.Cfg.Directories.ToolsDir)
-	s.MaintenanceScheduler = agent.StartMaintenanceLoop(serverCtx, s.Cfg, s.Logger, s.LLMClient, s.Vault, s.Registry, manifest, s.CronManager, s.LongTermMem, s.ShortTermMem, s.HistoryManager, s.KG, s.InventoryDB, s.ContactsDB, s.PlannerDB, s.CheatsheetDB, s.MissionManagerV2, s.LLMGuardian, s.DaemonSupervisor, s.WebhookManager, s.BudgetTracker)
+	s.MaintenanceScheduler = agent.StartMaintenanceLoop(serverCtx, s.Cfg, s.Logger, s.LLMClient, s.Vault, s.Registry, manifest, s.CronManager, s.currentLongTermMem(), s.ShortTermMem, s.HistoryManager, s.KG, s.InventoryDB, s.ContactsDB, s.PlannerDB, s.CheatsheetDB, s.MissionManagerV2, s.currentLLMGuardian, s.DaemonSupervisor, s.WebhookManager, s.BudgetTracker)
 
 	// Start Planner Notifier for appointment reminders with agent wake-up
 	if s.PlannerDB != nil && s.Cfg.Tools.Planner.Enabled {
@@ -734,14 +734,13 @@ func (s *Server) run(shutdownCh chan struct{}) error {
 	s.configureWhatsAppBot()
 	if !s.Cfg.EggMode.Enabled {
 		// Discord Bot: listen for messages and relay to the agent
-		discord.StartBot(s.Cfg, s.Logger, s.LLMClient, s.ShortTermMem, s.LongTermMem, s.Vault, s.Registry, s.CronManager, s.HistoryManager, s.KG, s.InventoryDB, s.MissionManagerV2, s.RemoteHub, s.Guardian, s.budgetTrackerSnapshot, s.WebhookManager, s.chatRuntimeSnapshot, taskDecisionService{s})
+		discord.StartBot(s.Cfg, s.Logger, s.LLMClient, s.ShortTermMem, s.currentLongTermMem(), s.Vault, s.Registry, s.CronManager, s.HistoryManager, s.KG, s.InventoryDB, s.MissionManagerV2, s.RemoteHub, s.Guardian, s.budgetTrackerSnapshot, s.WebhookManager, s.chatRuntimeSnapshot, taskDecisionService{s})
 
-		// Email Watcher: poll IMAP for new messages and wake the agent
-		s.EmailWatcher = tools.StartEmailWatcherContext(serverCtx, s.Cfg, s.Logger, s.Guardian, s.LLMGuardian, s.internalToken, s.CheatsheetDB)
-		if s.EmailWatcher != nil {
-			s.MissionManagerV2.SetEmailWatcher(s.EmailWatcher)
-			s.EmailWatcher.SetTriageService(taskDecisionService{s}, s.ConfigSnapshot)
-		}
+		// Email Watcher: poll IMAP for new messages and wake the agent. It runs without
+		// accounts too, because accounts can be saved later.
+		s.EmailWatcher = tools.StartEmailWatcherContext(serverCtx, s.ConfigSnapshot, s.Logger, s.Guardian, security.LLMGuardianSource(s.currentLLMGuardian), s.internalToken, s.CheatsheetDB)
+		s.MissionManagerV2.SetEmailWatcher(s.EmailWatcher)
+		s.EmailWatcher.SetTriageService(taskDecisionService{s}, s.ConfigSnapshot)
 		s.configureAgentMailRelay(s.Cfg)
 
 		// Rocket.Chat Bot: listen for messages and relay to the agent
@@ -1134,7 +1133,7 @@ func (s *Server) incomingSMSRunConfig(sessionID string, routingText *string, add
 		LLMClient:          s.LLMClient,
 		ShortTermMem:       s.ShortTermMem,
 		HistoryManager:     s.HistoryManager,
-		LongTermMem:        s.LongTermMem,
+		LongTermMem:        s.currentLongTermMem(),
 		KG:                 s.KG,
 		InventoryDB:        s.InventoryDB,
 		InvasionDB:         s.InvasionDB,
@@ -1155,7 +1154,7 @@ func (s *Server) incomingSMSRunConfig(sessionID string, routingText *string, add
 		CoAgentRegistry:    s.CoAgentRegistry,
 		BudgetTracker:      s.BudgetTracker,
 		DaemonSupervisor:   s.DaemonSupervisor,
-		LLMGuardian:        s.LLMGuardian,
+		LLMGuardian:        s.currentLLMGuardian(),
 		PreparationService: s.PreparationService,
 		WorkspaceSearch:    s.WorkspaceSearch,
 		SessionID:          sessionID,

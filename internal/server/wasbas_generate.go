@@ -115,7 +115,7 @@ func handleWasBasGenerate(s *Server, library *wasbasLibrary) http.HandlerFunc {
 		ctx, cancel := context.WithTimeout(r.Context(), budget)
 		defer cancel()
 		dc := &agent.DispatchContext{
-			Cfg: cfg, Logger: s.Logger, LLMClient: client, Guardian: s.Guardian, LLMGuardian: s.LLMGuardian,
+			Cfg: cfg, Logger: s.Logger, LLMClient: client, Guardian: s.Guardian, LLMGuardian: s.currentLLMGuardian(),
 			BudgetTracker: s.BudgetTracker, MessageSource: "wasbas", Broker: agent.NoopBroker{},
 			AllowedTools: map[string]struct{}{}, ToolScopeRestricted: true,
 			AllowedAgentSkills: map[string]struct{}{}, SkillScopeRestricted: true,

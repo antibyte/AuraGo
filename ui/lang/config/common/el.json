@@ -132,6 +132,7 @@
   "config.save_bar.restart_reason.cyd_creator_builder": "Builder του CYD Creator",
   "config.save_bar.restart_reason.cyd_creator_service": "Υπηρεσία CYD Creator",
   "config.save_bar.restart_reason.flows": "Ροές EasyDrag",
+  "config.save_bar.restart_reason.a2a": "Πρωτόκολλο A2A",
   "config.save_bar.restart_reason.embeddings": "Ενσωματώσεις / μακροπρόθεσμη μνήμη",
   "config.save_bar.restart_reason.embeddings_corpus_max_size_mb": "Όριο σώματος εγγράφων ενσωματώσεων",
   "config.save_bar.restart_reason.chromecast": "Διακομιστής Chromecast/TTS",

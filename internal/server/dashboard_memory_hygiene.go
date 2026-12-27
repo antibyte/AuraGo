@@ -180,7 +180,7 @@ func handleDashboardMemoryHygieneApply(s *Server, w http.ResponseWriter, r *http
 	} else {
 		plan.Journal = journalReport
 	}
-	canonicalReport, err := s.ShortTermMem.RepairCanonicalMemoryNames(s.LongTermMem, memory.CanonicalRepairOptions{
+	canonicalReport, err := s.ShortTermMem.RepairCanonicalMemoryNames(s.currentLongTermMem(), memory.CanonicalRepairOptions{
 		Limit: req.Limit,
 		Actor: "dashboard",
 	})
@@ -272,7 +272,7 @@ func buildDashboardMemoryHygienePlan(s *Server, limit int, dryRun bool) (dashboa
 	if err != nil {
 		return dashboardMemoryHygienePlan{}, err
 	}
-	canonicalReport, err := s.ShortTermMem.RepairCanonicalMemoryNames(s.LongTermMem, memory.CanonicalRepairOptions{
+	canonicalReport, err := s.ShortTermMem.RepairCanonicalMemoryNames(s.currentLongTermMem(), memory.CanonicalRepairOptions{
 		Limit:  limit,
 		DryRun: dryRun,
 		Actor:  "dashboard",

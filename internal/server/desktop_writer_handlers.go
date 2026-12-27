@@ -204,7 +204,7 @@ func handleDesktopWriterAssist(s *Server) http.HandlerFunc {
 		}
 		ctx, cancel := context.WithTimeout(r.Context(), 90*time.Second)
 		defer cancel()
-		dc := &agent.DispatchContext{Cfg: cfg, Logger: s.Logger, LLMClient: s.LLMClient, Guardian: s.Guardian, LLMGuardian: s.LLMGuardian, BudgetTracker: s.BudgetTracker, SessionID: "writer-assist", MessageSource: "writer_assist", Broker: agent.NoopBroker{}, AllowedTools: map[string]struct{}{}, ToolScopeRestricted: true, AllowedAgentSkills: map[string]struct{}{}, SkillScopeRestricted: true}
+		dc := &agent.DispatchContext{Cfg: cfg, Logger: s.Logger, LLMClient: s.LLMClient, Guardian: s.Guardian, LLMGuardian: s.currentLLMGuardian(), BudgetTracker: s.BudgetTracker, SessionID: "writer-assist", MessageSource: "writer_assist", Broker: agent.NoopBroker{}, AllowedTools: map[string]struct{}{}, ToolScopeRestricted: true, AllowedAgentSkills: map[string]struct{}{}, SkillScopeRestricted: true}
 		result, _, err := agent.ExecuteMinimalLoop(ctx, s.LLMClient, cfg.LLM.Model, system, input, nil, dc, nil, s.Logger, &agent.MinimalLoopOptions{MaxToolRounds: 0, BudgetCategory: "writer"})
 		if writeMinimalLoopBudgetError(w, err, cfg.Server.UILanguage) {
 			return

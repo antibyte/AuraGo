@@ -146,15 +146,19 @@ var vectorDBCloseWait = 10 * time.Second
 
 // ChromemVectorDB keeps canonical SQLite documents and a derived chromem index.
 type ChromemVectorDB struct {
-	corpus                 *documentCorpus
-	db                     *chromem.DB
-	dataDir                string // persistent directory for the vector DB (used for version files)
-	collection             *chromem.Collection
-	logger                 *slog.Logger
-	mu                     sync.RWMutex   // Protects indexing operations; reads use RLock
-	lifecycleMu            sync.Mutex     // Serializes operation registration with Close.
-	conceptLocks           [64]sync.Mutex // Striped locks to serialise checks/stores per concept bucket
+	corpus       *documentCorpus
+	db           *chromem.DB
+	dataDir      string // persistent directory for the vector DB (used for version files)
+	collection   *chromem.Collection
+	logger       *slog.Logger
+	mu           sync.RWMutex   // Protects indexing operations; reads use RLock
+	lifecycleMu  sync.Mutex     // Serializes operation registration with Close.
+	conceptLocks [64]sync.Mutex // Striped locks to serialise checks/stores per concept bucket
+	// embeddingFunc is set once and calls the current provider. Collections and
+	// the knowledge graph keep it, so they follow a provider change.
 	embeddingFunc          chromem.EmbeddingFunc
+	embeddingMu            sync.RWMutex // Protects providerFunc, embedder and embeddingFingerprint.
+	providerFunc           chromem.EmbeddingFunc
 	embedder               embeddings.Embedder
 	embeddingFingerprint   string
 	embeddingDimension     atomic.Int64
@@ -168,8 +172,9 @@ type ChromemVectorDB struct {
 	queryCacheTTL          time.Duration
 	indexing               atomic.Int32       // Counter: >0 while async indexing is in progress
 	indexingWg             sync.WaitGroup     // Tracks in-flight async indexing goroutines
-	validationWg           sync.WaitGroup     // Tracks startup embedding validation and its recovery loop.
+	validationWg           sync.WaitGroup     // Tracks embedding validation and its recovery loop.
 	validationCancel       context.CancelFunc // Cancels validation and recovery during Close.
+	validationDone         chan struct{}      // Closed when the latest validation run has ended; guarded by lifecycleMu.
 	recovery               embeddingRecovery
 	dedupSem               chan struct{}      // semaphore to limit concurrent dedup checks
 	storeWg                sync.WaitGroup     // Tracks in-flight single-document store operations
@@ -219,8 +224,8 @@ func (cv *ChromemVectorDB) Close() error {
 		}
 		return err
 	}
-	if cv.embedder != nil {
-		if err := cv.embedder.Close(); err != nil {
+	if embedder := cv.currentEmbedder(); embedder != nil {
+		if err := embedder.Close(); err != nil {
 			return fmt.Errorf("close embedding runtime: %w", err)
 		}
 	}
@@ -284,10 +289,43 @@ func (cv *ChromemVectorDB) GetEmbeddingFunc() chromem.EmbeddingFunc {
 // stored documents. Callers can persist it to detect stale embeddings after
 // model or endpoint changes.
 func (cv *ChromemVectorDB) EmbeddingFingerprint() string {
-	if cv.embedder != nil {
-		return cv.embedder.Fingerprint()
+	if embedder := cv.currentEmbedder(); embedder != nil {
+		return embedder.Fingerprint()
 	}
+	return cv.configuredFingerprint()
+}
+
+// embedWithCurrentProvider is the stable embeddingFunc of the store. The lock is
+// released before the provider call.
+func (cv *ChromemVectorDB) embedWithCurrentProvider(ctx context.Context, text string) ([]float32, error) {
+	cv.embeddingMu.RLock()
+	provider := cv.providerFunc
+	cv.embeddingMu.RUnlock()
+	return provider(ctx, text)
+}
+
+func (cv *ChromemVectorDB) currentEmbedder() embeddings.Embedder {
+	cv.embeddingMu.RLock()
+	defer cv.embeddingMu.RUnlock()
+	return cv.embedder
+}
+
+func (cv *ChromemVectorDB) configuredFingerprint() string {
+	cv.embeddingMu.RLock()
+	defer cv.embeddingMu.RUnlock()
 	return cv.embeddingFingerprint
+}
+
+// setEmbeddingRuntime switches to another provider and returns the former
+// embedder, which the caller has to close.
+func (cv *ChromemVectorDB) setEmbeddingRuntime(runtime embeddingRuntimeConfig) (replaced embeddings.Embedder) {
+	cv.embeddingMu.Lock()
+	defer cv.embeddingMu.Unlock()
+	replaced = cv.embedder
+	cv.providerFunc = runtime.EmbeddingFunc
+	cv.embedder = runtime.Embedder
+	cv.embeddingFingerprint = runtime.Fingerprint
+	return replaced
 }
 
 // EmbeddingStatus returns the active runtime state for the configuration UI.
@@ -305,8 +343,8 @@ func (cv *ChromemVectorDB) EmbeddingStatus() (status embeddings.Status) {
 			}
 		}
 	}()
-	if cv.embedder != nil {
-		return cv.embedder.Status()
+	if embedder := cv.currentEmbedder(); embedder != nil {
+		return embedder.Status()
 	}
 	state := "disabled"
 	if !cv.disabled.Load() {
@@ -316,17 +354,18 @@ func (cv *ChromemVectorDB) EmbeddingStatus() (status embeddings.Status) {
 		State:       state,
 		Provider:    "disabled",
 		Dimensions:  int(cv.embeddingDimension.Load()),
-		Fingerprint: cv.embeddingFingerprint,
+		Fingerprint: cv.configuredFingerprint(),
 		UpdatedAt:   time.Now().UTC(),
 	}
 }
 
 // TestEmbedding exercises the same active Embedder used by VectorDB and KG.
 func (cv *ChromemVectorDB) TestEmbedding(ctx context.Context, text string) ([]float32, error) {
-	if cv.embedder == nil {
+	embedder := cv.currentEmbedder()
+	if embedder == nil {
 		return nil, fmt.Errorf("embedding runtime is unavailable")
 	}
-	vectors, err := cv.embedder.Embed(ctx, []string{text})
+	vectors, err := embedder.Embed(ctx, []string{text})
 	if err != nil {
 		return nil, err
 	}
@@ -374,7 +413,7 @@ func (cv *ChromemVectorDB) EmbedTexts(ctx context.Context, texts []string) ([][]
 
 // RebenchmarkEmbeddings reruns local hardware selection when supported.
 func (cv *ChromemVectorDB) RebenchmarkEmbeddings(ctx context.Context) error {
-	benchmarkable, ok := cv.embedder.(interface {
+	benchmarkable, ok := cv.currentEmbedder().(interface {
 		Rebenchmark(context.Context) error
 	})
 	if !ok {
@@ -533,12 +572,6 @@ func NewChromemVectorDB(cfg *config.Config, logger *slog.Logger) (*ChromemVector
 		return nil, err
 	}
 	db := chromem.NewDB()
-	collection, err := db.GetOrCreateCollection("aurago_memories", nil, runtime.EmbeddingFunc)
-	if err != nil {
-		closeEmbeddingRuntime(runtime, logger)
-		return nil, fmt.Errorf("failed to get/create collection: %w", err)
-	}
-
 	queryCtx, cancelQueries := context.WithCancel(context.Background())
 	vdb := &ChromemVectorDB{
 		queryCtx:               queryCtx,
@@ -546,15 +579,19 @@ func NewChromemVectorDB(cfg *config.Config, logger *slog.Logger) (*ChromemVector
 		db:                     db,
 		corpus:                 corpus,
 		dataDir:                dataDir,
-		collection:             collection,
 		logger:                 logger,
-		embeddingFunc:          runtime.EmbeddingFunc,
-		embedder:               runtime.Embedder,
-		embeddingFingerprint:   runtime.Fingerprint,
 		queryCache:             make(map[string]queryCacheEntry),
 		queryCacheTTL:          5 * time.Minute,
 		dedupSem:               make(chan struct{}, 16),
 		fileIndexerCollections: make(map[string]struct{}),
+	}
+	vdb.setEmbeddingRuntime(runtime)
+	vdb.embeddingFunc = vdb.embedWithCurrentProvider
+	vdb.collection, err = db.GetOrCreateCollection("aurago_memories", nil, vdb.embeddingFunc)
+	if err != nil {
+		cancelQueries()
+		closeEmbeddingRuntime(runtime, logger)
+		return nil, fmt.Errorf("failed to get/create collection: %w", err)
 	}
 
 	if runtime.Disabled || corpus.indexPaused {
@@ -571,13 +608,7 @@ func NewChromemVectorDB(cfg *config.Config, logger *slog.Logger) (*ChromemVector
 	// it, so operations fail gracefully, and is then repeated in the background
 	// until long-term memory can be switched on again.
 	logger.Info("Validating embedding pipeline (async)...")
-	validationCtx, validationCancel := context.WithCancel(context.Background())
-	vdb.validationCancel = validationCancel
-	vdb.validationWg.Add(1)
-	go func() {
-		defer vdb.validationWg.Done()
-		vdb.runStartupValidation(validationCtx, runtime)
-	}()
+	vdb.startValidation(runtime, nil, false)
 
 	return vdb, nil
 }

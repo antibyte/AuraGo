@@ -132,6 +132,7 @@
   "config.save_bar.restart_reason.cyd_creator_builder": "CYD Creator-builder",
   "config.save_bar.restart_reason.cyd_creator_service": "CYD Creator-tjeneste",
   "config.save_bar.restart_reason.flows": "EasyDrag-flows",
+  "config.save_bar.restart_reason.a2a": "A2A-protokol",
   "config.save_bar.restart_reason.embeddings": "Indlejringer / langtidshukommelse",
   "config.save_bar.restart_reason.embeddings_corpus_max_size_mb": "Korpusgrænse for indlejringer",
   "config.save_bar.restart_reason.chromecast": "Chromecast/TTS-server",

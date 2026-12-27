@@ -178,12 +178,12 @@ func (h codeStudioHandlers) deleteConversation(w http.ResponseWriter, r *http.Re
 	defer release()
 	// A page that goes away must not leave a half deleted conversation.
 	ctx := context.WithoutCancel(r.Context())
-	job, err := store.PrepareChatPrivacyDeletion(ctx, session, h.server.LongTermMem, h.server.KG, false)
+	job, err := store.PrepareChatPrivacyDeletion(ctx, session, h.server.currentLongTermMem(), h.server.KG, false)
 	if job.DeletionJobID == "" {
 		return err
 	}
 	if err == nil {
-		_ = store.ProcessDuePrivacyDeletionJobs(ctx, h.server.LongTermMem, h.server.KG, time.Now().UTC(), 1)
+		_ = store.ProcessDuePrivacyDeletionJobs(ctx, h.server.currentLongTermMem(), h.server.KG, time.Now().UTC(), 1)
 	}
 	if current, err := store.GetPrivacyDeletionJob(ctx, job.DeletionJobID); err == nil {
 		job = current

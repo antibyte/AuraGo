@@ -27,7 +27,7 @@ func TestGRPCAuthenticatesUnaryAndStreaming(t *testing.T) {
 				cfg.A2A.Auth.APIKey = "fixture-key"
 			}
 			cfg.A2A.Auth.BearerSecret = "fixture-token"
-			server := newAuthenticatedGRPCServer(cfg)
+			server := newAuthenticatedGRPCServer(staticConfig(cfg))
 			healthpb.RegisterHealthServer(server, health.NewServer())
 			listener := bufconn.Listen(1 << 20)
 			go server.Serve(listener)

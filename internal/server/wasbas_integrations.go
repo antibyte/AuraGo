@@ -38,7 +38,7 @@ func (s *Server) wasbasIntegration(ctx context.Context, run *wasbasRun, store wb
 		if _, hold := security.GateScanComposedPrompt(guardian, text); hold {
 			return wbapp.Fail("withheld")
 		}
-		dc := &agent.DispatchContext{Cfg: cfg, Logger: s.Logger, LLMClient: s.LLMClient, Guardian: s.Guardian, LLMGuardian: s.LLMGuardian, BudgetTracker: s.BudgetTracker, SessionID: "wasbas-" + wbapp.Digest([]byte(run.dir)), MessageSource: "wasbas", Broker: agent.NoopBroker{}, AllowedTools: map[string]struct{}{}, ToolScopeRestricted: true, AllowedAgentSkills: map[string]struct{}{}, SkillScopeRestricted: true}
+		dc := &agent.DispatchContext{Cfg: cfg, Logger: s.Logger, LLMClient: s.LLMClient, Guardian: s.Guardian, LLMGuardian: s.currentLLMGuardian(), BudgetTracker: s.BudgetTracker, SessionID: "wasbas-" + wbapp.Digest([]byte(run.dir)), MessageSource: "wasbas", Broker: agent.NoopBroker{}, AllowedTools: map[string]struct{}{}, ToolScopeRestricted: true, AllowedAgentSkills: map[string]struct{}{}, SkillScopeRestricted: true}
 		var list []openai.Tool
 		rounds := 0
 		if len(run.tools) > 0 {

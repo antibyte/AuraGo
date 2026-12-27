@@ -17,7 +17,8 @@ type EmailTriageService interface {
 }
 
 // SetTriageService enables optional Decisions triage of new mail. A nil
-// service keeps the flat summary.
+// service keeps the flat summary. cfgSource is the live configuration: it also
+// decides whether mail is scanned by the LLM Guardian.
 func (ew *EmailWatcher) SetTriageService(service EmailTriageService, cfgSource func() *config.Config) {
 	if ew == nil {
 		return
@@ -73,18 +74,12 @@ func triageEmail(ctx context.Context, snapshot consumers.Snapshot, item emailSum
 // classified (the caller then keeps today's flat summary).
 func (ew *EmailWatcher) triageItems(ctx context.Context, items []emailSummaryItem) map[int]string {
 	ew.mu.Lock()
-	service, cfgSource := ew.triage, ew.cfgSource
+	service := ew.triage
 	ew.mu.Unlock()
 	if service == nil || len(items) == 0 {
 		return nil
 	}
-	cfg := ew.cfg
-	if cfgSource != nil {
-		if live := cfgSource(); live != nil {
-			cfg = live
-		}
-	}
-	snapshot := service.Snapshot(cfg, consumers.MailTriage)
+	snapshot := service.Snapshot(ew.currentConfig(), consumers.MailTriage)
 	if !snapshot.Available || snapshot.Evaluate == nil || snapshot.Current == nil {
 		return nil
 	}

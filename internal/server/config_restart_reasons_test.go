@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -155,5 +156,79 @@ func TestConfigRestartReasonsAreStableAndTranslated(t *testing.T) {
 	}
 	if locales != 16 {
 		t.Fatalf("found %d config/common locales, want 16", locales)
+	}
+}
+
+func TestHandleUpdateConfigRebuildsTheGuardianForEachOfItsSettings(t *testing.T) {
+	const yaml = `providers:
+  - id: main
+    type: openai
+    name: Main
+    base_url: https://main.example/v1
+    model: main-model
+  - id: other
+    type: openai
+    name: Other
+    base_url: https://other.example/v1
+    model: other-model
+llm:
+  provider: main
+embeddings:
+  provider: disabled
+llm_guardian:
+  enabled: true
+`
+	tests := []struct {
+		name     string
+		patch    string
+		replaced bool
+	}{
+		{"rate limit", `{"llm_guardian":{"max_checks_per_minute":5}}`, true},
+		{"tool level", `{"llm_guardian":{"tool_overrides":{"execute_shell":"off"}}}`, true},
+		{"inherited main provider", `{"llm":{"provider":"other"}}`, true},
+		{"unrelated save", `{"discord":{"enabled":true,"allowed_user_id":"1234","default_channel_id":"5678"}}`, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			s := newConfigSaveTestServer(t, yaml)
+			s.LLMGuardian = security.NewLLMGuardian(s.Cfg, s.Logger)
+			before := s.currentLLMGuardian()
+			if before == nil {
+				t.Fatal("no guardian before the save")
+			}
+			saveConfigPatch(t, s, tt.patch)
+			after := s.currentLLMGuardian()
+			if replaced := after != before; replaced != tt.replaced {
+				t.Fatalf("guardian replaced = %v, want %v", replaced, tt.replaced)
+			}
+		})
+	}
+}
+
+func TestHandleUpdateConfigReportsA2ARestartOnlyForStartupSettings(t *testing.T) {
+	const on = "a2a:\n  server:\n    enabled: true\n    agent_name: Old\n"
+	const off = "a2a:\n  server:\n    enabled: false\n    agent_name: Old\n"
+	tests := []struct {
+		name  string
+		yaml  string
+		patch string
+		want  bool
+	}{
+		{"card name", on, `{"a2a":{"server":{"agent_name":"New"}}}`, true},
+		{"api key", on, `{"a2a":{"auth":{"api_key":"new-key"}}}`, false},
+		{"server off", off, `{"a2a":{"server":{"agent_name":"New"}}}`, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			s := newConfigSaveTestServer(t, tt.yaml)
+			resp := saveConfigPatch(t, s, tt.patch)
+			var reasons []string
+			if raw, ok := resp["restart_reasons"].([]any); ok && len(raw) > 0 {
+				reasons = jsonStrings(t, resp, "restart_reasons")
+			}
+			if got := slices.Contains(reasons, "a2a"); got != tt.want {
+				t.Fatalf("restart_reasons = %v, want a2a listed = %v", reasons, tt.want)
+			}
+		})
 	}
 }

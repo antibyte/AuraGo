@@ -14,7 +14,7 @@ func handleSQLiteImport(s *Server) http.HandlerFunc {
 			jsonError(w, "method not allowed", http.StatusMethodNotAllowed)
 			return
 		}
-		if s.SQLConnectionPool == nil {
+		if !s.SQLConnectionPool.Available() {
 			jsonError(w, "SQL connections unavailable", http.StatusServiceUnavailable)
 			return
 		}

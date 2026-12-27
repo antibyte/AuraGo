@@ -289,6 +289,7 @@ type Server struct {
 	BudgetTracker             *budget.Tracker
 	TokenManager              *security.TokenManager
 	tokenManagerMu            sync.RWMutex // guards TokenManager replacement (backup import)
+	runtimeRefsMu             sync.RWMutex // guards replacing LLMGuardian and LongTermMem; see runtime_refs.go
 	CydHub                    *cyd.Hub
 	WebhookManager            *webhooks.Manager
 	WebhookHandler            *webhooks.Handler
@@ -325,11 +326,11 @@ type Server struct {
 	PlannerDB                 *sql.DB
 	LaunchpadDB               *sql.DB
 	SQLConnectionsDB          *sql.DB
-	SQLConnectionPool         *sqlconnections.ConnectionPool
-	A2AServer                 *a2apkg.Server        // A2A protocol server (nil if disabled)
-	A2AClientMgr              *a2apkg.ClientManager // A2A client manager (nil if disabled)
-	A2ABridge                 *a2apkg.Bridge        // A2A co-agent bridge (nil if disabled)
-	SkillManager              *tools.SkillManager   // Skill Manager for registry and security scanning
+	SQLConnectionPool         *sqlconnections.ConnectionPool // one object for the whole run; settings change through Configure
+	A2AServer                 *a2apkg.Server                 // A2A protocol server (nil if disabled)
+	A2AClientMgr              *a2apkg.ClientManager          // A2A client manager (nil if disabled)
+	A2ABridge                 *a2apkg.Bridge                 // A2A co-agent bridge (nil if disabled)
+	SkillManager              *tools.SkillManager            // Skill Manager for registry and security scanning
 	AgentSkillManager         *tools.AgentSkillManager
 	SkillsDB                  *sql.DB // Skills registry database
 	PreparedMissionsDB        *sql.DB // Prepared missions SQLite database
@@ -1253,38 +1254,6 @@ func Start(opts StartOptions) error {
 	)
 
 	// Initialize Heartbeat scheduler
-	hbRunCfg := agent.RunConfig{
-		Config:             cfg,
-		Logger:             logger,
-		LLMClient:          llmClient,
-		ShortTermMem:       shortTermMem,
-		HistoryManager:     opts.HistoryManager,
-		LongTermMem:        longTermMem,
-		KG:                 kg,
-		InventoryDB:        inventoryDB,
-		InvasionDB:         opts.InvasionDB,
-		CheatsheetDB:       cheatsheetDB,
-		ImageGalleryDB:     opts.ImageGalleryDB,
-		MediaRegistryDB:    opts.MediaRegistryDB,
-		HomepageRegistryDB: opts.HomepageRegistryDB,
-		ContactsDB:         opts.ContactsDB,
-		PlannerDB:          opts.PlannerDB,
-		SQLConnectionsDB:   opts.SQLConnectionsDB,
-		SQLConnectionPool:  opts.SQLConnectionPool,
-		RemoteHub:          s.RemoteHub,
-		Vault:              vault,
-		Registry:           registry,
-		Manifest:           tools.NewManifest(cfg.Directories.ToolsDir),
-		CronManager:        opts.CronManager,
-		MissionManagerV2:   s.MissionManagerV2,
-		CoAgentRegistry:    s.CoAgentRegistry,
-		BudgetTracker:      s.BudgetTracker,
-		LLMGuardian:        s.LLMGuardian,
-		WorkspaceSearch:    s.WorkspaceSearch,
-		SessionID:          "heartbeat",
-		MessageSource:      "heartbeat",
-	}
-	s.configureRunKnowledge(&hbRunCfg)
 	s.HeartbeatScheduler = heartbeat.New(cfg, logger, func(prompt string) {
 		correlationID := fmt.Sprintf("heartbeat_%d", time.Now().UTC().UnixNano())
 		started := time.Now()
@@ -1294,7 +1263,9 @@ func Start(opts StartOptions) error {
 			return
 		}
 		recordHeartbeatAuditStart(shortTermMem, correlationID)
-		agent.Loopback(hbRunCfg, prompt, agent.NoopBroker{})
+		// Built for each wake-up, so it uses the current settings, guardian and remote
+		// hub (the hub is created after the scheduler).
+		agent.Loopback(s.buildHeartbeatRunConfig(), prompt, agent.NoopBroker{})
 		recordHeartbeatAuditFinish(shortTermMem, correlationID, memory.AuditStatusSuccess, "Heartbeat wake-up completed", "", time.Since(started))
 	})
 	s.restartUptimeKumaPoller()
@@ -1481,19 +1452,18 @@ func Start(opts StartOptions) error {
 			logger.Error("Failed to migrate webhook signature secrets; public webhook handler disabled", "error", err)
 		} else {
 			s.WebhookManager = whMgr
-			s.WebhookHandler = webhooks.NewHandler(whMgr, tm, vault, s.Guardian, s.LLMGuardian, cfg, logger, cfg.Server.Port, int64(cfg.Webhooks.MaxPayloadSize), cfg.Webhooks.RateLimit)
+			s.WebhookHandler = webhooks.NewHandler(whMgr, tm, vault, s.Guardian, s.currentLLMGuardian(), cfg, logger, cfg.Server.Port, int64(cfg.Webhooks.MaxPayloadSize), cfg.Webhooks.RateLimit)
 			s.WebhookHandler.SetTokenManagerSource(s.currentTokenManager)
 			s.WebhookHandler.SetDecisionService(taskDecisionService{s})
 			s.WebhookHandler.SetRuntimeSource(func() (*config.Config, *security.Guardian, *security.LLMGuardian) {
 				s.CfgMu.RLock()
 				defer s.CfgMu.RUnlock()
-				return s.ConfigSnapshot(), s.Guardian, s.LLMGuardian
+				return s.ConfigSnapshot(), s.Guardian, s.currentLLMGuardian()
 			})
 			s.WebhookHandler.SetInternalToken(s.internalToken)
 			logger.Info("Webhook system initialized", "max_webhooks", webhooks.MaxWebhooks)
 		}
 	}
-	hbRunCfg.WebhookManager = s.WebhookManager
 	s.HeartbeatScheduler.Start()
 
 	// Start MissionManagerV2 with enhanced callback that reports completion
@@ -1944,7 +1914,7 @@ func Start(opts StartOptions) error {
 	if cfg.A2A.Server.Enabled || cfg.A2A.Client.Enabled {
 		if cfg.A2A.Server.Enabled {
 			a2aDeps := &a2apkg.ExecutorDeps{
-				Config:         cfg,
+				Config:         s.ConfigSnapshot,
 				Logger:         logger,
 				LLMClient:      llmClient,
 				ShortTermMem:   shortTermMem,
@@ -1955,7 +1925,7 @@ func Start(opts StartOptions) error {
 				Manifest:       tools.NewManifest(cfg.Directories.ToolsDir),
 				KG:             kg,
 				InventoryDB:    inventoryDB,
-				Budget:         s.BudgetTracker,
+				Budget:         s.budgetTrackerSnapshot,
 				WebhookManager: s.WebhookManager,
 			}
 			s.A2AServer = a2apkg.NewServer(cfg, logger, a2aDeps)
@@ -2212,7 +2182,7 @@ func (s *Server) syncAgentSkills(ctx context.Context, cfg *config.Config, instal
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
 	defer cancel()
 	s.CfgMu.RLock()
-	guardian := s.LLMGuardian
+	guardian := s.currentLLMGuardian()
 	useGuardian := cfg.Tools.SkillManager.ScanWithGuardian
 	s.CfgMu.RUnlock()
 	bundledOrigins := make(map[string]tools.SkillOrigin, len(installResult.Skills))

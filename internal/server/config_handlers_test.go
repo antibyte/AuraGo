@@ -927,7 +927,7 @@ agent:
 	}
 }
 
-func TestHandleUpdateConfigRecreatesSQLPoolWhenPoolSettingsChange(t *testing.T) {
+func TestHandleUpdateConfigChangesTheSQLPoolInPlace(t *testing.T) {
 	tmpDir := t.TempDir()
 	configPath := filepath.Join(tmpDir, "config.yaml")
 	sqlMetaPath := filepath.Join(tmpDir, "sql_connections.db")
@@ -967,27 +967,38 @@ func TestHandleUpdateConfigRecreatesSQLPoolWhenPoolSettingsChange(t *testing.T) 
 		SQLConnectionPool: oldPool,
 	}
 
-	body := strings.NewReader(`{"sql_connections":{"enabled":true,"max_pool_size":4,"connection_timeout_sec":7,"rate_limit_window_sec":3,"idle_ttl_sec":30}}`)
-	req := httptest.NewRequest(http.MethodPut, "/api/config", body)
-	rec := httptest.NewRecorder()
+	put := func(payload string) *httptest.ResponseRecorder {
+		rec := httptest.NewRecorder()
+		handleUpdateConfig(s).ServeHTTP(rec, httptest.NewRequest(http.MethodPut, "/api/config", strings.NewReader(payload)))
+		return rec
+	}
 
-	handleUpdateConfig(s).ServeHTTP(rec, req)
+	var rec *httptest.ResponseRecorder
+	whileReading(func() {
+		newSQLConnectionService(s)
+	}, func() {
+		rec = put(`{"sql_connections":{"enabled":true,"max_pool_size":4,"connection_timeout_sec":7,"rate_limit_window_sec":3,"idle_ttl_sec":30}}`)
+	})
 
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200; body=%s", rec.Code, rec.Body.String())
 	}
-	if s.SQLConnectionPool == nil {
-		t.Fatal("SQLConnectionPool is nil after SQL pool settings update")
+	if s.SQLConnectionPool != oldPool {
+		t.Fatal("SQLConnectionPool pointer was replaced; the pool must be changed in place")
 	}
-	if s.SQLConnectionPool == oldPool {
-		t.Fatal("SQLConnectionPool pointer was not replaced after pool settings changed")
-	}
-	stats := s.SQLConnectionPool.PoolStats()
+	stats := oldPool.PoolStats()
 	if stats["max_connections"] != 4 {
 		t.Fatalf("max_connections = %v, want 4", stats["max_connections"])
 	}
 	if stats["rate_limit_window"] != 3 {
 		t.Fatalf("rate_limit_window = %v, want 3", stats["rate_limit_window"])
+	}
+
+	if rec = put(`{"sql_connections":{"enabled":false}}`); rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200; body=%s", rec.Code, rec.Body.String())
+	}
+	if _, err := oldPool.GetConnection("any"); err == nil || !strings.Contains(err.Error(), "switched off") {
+		t.Fatalf("GetConnection after switching off = %v, want a switched-off error", err)
 	}
 }
 

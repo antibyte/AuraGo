@@ -132,6 +132,7 @@
   "config.save_bar.restart_reason.cyd_creator_builder": "CYD Creatorのビルダー",
   "config.save_bar.restart_reason.cyd_creator_service": "CYD Creatorのサービス",
   "config.save_bar.restart_reason.flows": "EasyDragフロー",
+  "config.save_bar.restart_reason.a2a": "A2Aプロトコル",
   "config.save_bar.restart_reason.embeddings": "埋め込み / 長期記憶",
   "config.save_bar.restart_reason.embeddings_corpus_max_size_mb": "埋め込みコーパスの上限",
   "config.save_bar.restart_reason.chromecast": "Chromecast/TTSサーバー",

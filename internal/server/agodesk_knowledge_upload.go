@@ -452,13 +452,14 @@ func (c *agodeskKnowledgeCoordinator) rollbackIndexedDocument(record memory.AgoD
 		c.server.Logger.Warn("Keeping knowledge index tracking; tracked embeddings unreadable", "document_id", record.DocumentID, "error", scrubAgodeskKnowledgeLogError(err))
 		return
 	}
-	if len(docIDs) > 0 && c.server.LongTermMem == nil {
+	longTermMem := c.server.currentLongTermMem()
+	if len(docIDs) > 0 && longTermMem == nil {
 		c.server.Logger.Warn("Keeping knowledge index tracking; vector store unavailable", "document_id", record.DocumentID, "vectors", len(docIDs))
 		return
 	}
 	deleted := make([]string, 0, len(docIDs))
 	for _, docID := range docIDs {
-		if deleteErr := c.server.LongTermMem.DeleteDocumentFromCollection(docID, record.Collection); deleteErr != nil {
+		if deleteErr := longTermMem.DeleteDocumentFromCollection(docID, record.Collection); deleteErr != nil {
 			c.server.Logger.Warn("Failed to roll back knowledge embedding", "document_id", record.DocumentID, "vector_id", docID, "error", scrubAgodeskKnowledgeLogError(deleteErr))
 			continue
 		}
@@ -1151,7 +1152,10 @@ func validateAgodeskKnowledgeZIP(path, requiredEntry, requiredMimetype string) e
 }
 
 func agodeskKnowledgeArchiveUploadsEnabled(s *Server) bool {
-	if s == nil || s.Cfg == nil || s.ShortTermMem == nil || s.fileIndexer() == nil || s.LongTermMem == nil || s.LongTermMem.IsDisabled() {
+	if s == nil || s.Cfg == nil || s.ShortTermMem == nil || s.fileIndexer() == nil {
+		return false
+	}
+	if longTermMem := s.currentLongTermMem(); longTermMem == nil || longTermMem.IsDisabled() {
 		return false
 	}
 	s.CfgMu.RLock()

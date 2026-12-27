@@ -8,6 +8,10 @@ import (
 	"aurago/internal/config"
 )
 
+func staticConfig(cfg *config.Config) func() *config.Config {
+	return func() *config.Config { return cfg }
+}
+
 func okHandler() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
@@ -17,7 +21,7 @@ func okHandler() http.Handler {
 
 func TestAuthMiddleware_NoAuthConfiguredDeniesProtectedEndpoints(t *testing.T) {
 	cfg := &config.Config{}
-	handler := AuthMiddleware(cfg, okHandler())
+	handler := AuthMiddleware(staticConfig(cfg), okHandler())
 
 	req := httptest.NewRequest(http.MethodGet, "/a2a/tasks", nil)
 	w := httptest.NewRecorder()
@@ -33,7 +37,7 @@ func TestAuthMiddleware_APIKeyValid(t *testing.T) {
 	cfg.A2A.Auth.APIKeyEnabled = true
 	cfg.A2A.Auth.APIKey = "test-key-123"
 
-	handler := AuthMiddleware(cfg, okHandler())
+	handler := AuthMiddleware(staticConfig(cfg), okHandler())
 
 	req := httptest.NewRequest(http.MethodGet, "/a2a/tasks", nil)
 	req.Header.Set("X-API-Key", "test-key-123")
@@ -50,7 +54,7 @@ func TestAuthMiddleware_APIKeyInvalid(t *testing.T) {
 	cfg.A2A.Auth.APIKeyEnabled = true
 	cfg.A2A.Auth.APIKey = "test-key-123"
 
-	handler := AuthMiddleware(cfg, okHandler())
+	handler := AuthMiddleware(staticConfig(cfg), okHandler())
 
 	req := httptest.NewRequest(http.MethodGet, "/a2a/tasks", nil)
 	req.Header.Set("X-API-Key", "wrong-key")
@@ -67,7 +71,7 @@ func TestAuthMiddlewareRejectsAPIKeyQueryParam(t *testing.T) {
 	cfg.A2A.Auth.APIKeyEnabled = true
 	cfg.A2A.Auth.APIKey = "test-key-123"
 
-	handler := AuthMiddleware(cfg, okHandler())
+	handler := AuthMiddleware(staticConfig(cfg), okHandler())
 
 	req := httptest.NewRequest(http.MethodGet, "/a2a/tasks?api_key=test-key-123", nil)
 	w := httptest.NewRecorder()
@@ -83,7 +87,7 @@ func TestAuthMiddleware_BearerValid(t *testing.T) {
 	cfg.A2A.Auth.BearerEnabled = true
 	cfg.A2A.Auth.BearerSecret = "my-token"
 
-	handler := AuthMiddleware(cfg, okHandler())
+	handler := AuthMiddleware(staticConfig(cfg), okHandler())
 
 	req := httptest.NewRequest(http.MethodGet, "/a2a/tasks", nil)
 	req.Header.Set("Authorization", "Bearer my-token")
@@ -100,7 +104,7 @@ func TestAuthMiddleware_BearerInvalid(t *testing.T) {
 	cfg.A2A.Auth.BearerEnabled = true
 	cfg.A2A.Auth.BearerSecret = "my-token"
 
-	handler := AuthMiddleware(cfg, okHandler())
+	handler := AuthMiddleware(staticConfig(cfg), okHandler())
 
 	req := httptest.NewRequest(http.MethodGet, "/a2a/tasks", nil)
 	req.Header.Set("Authorization", "Bearer wrong-token")
@@ -117,7 +121,7 @@ func TestAuthMiddleware_AgentCardBypassesAuth(t *testing.T) {
 	cfg.A2A.Auth.APIKeyEnabled = true
 	cfg.A2A.Auth.APIKey = "test-key-123"
 
-	handler := AuthMiddleware(cfg, okHandler())
+	handler := AuthMiddleware(staticConfig(cfg), okHandler())
 
 	req := httptest.NewRequest(http.MethodGet, "/.well-known/agent-card.json", nil)
 	w := httptest.NewRecorder()
@@ -134,7 +138,7 @@ func TestAuthMiddleware_NoCredentials(t *testing.T) {
 	cfg.A2A.Auth.APIKeyEnabled = true
 	cfg.A2A.Auth.APIKey = "test-key-123"
 
-	handler := AuthMiddleware(cfg, okHandler())
+	handler := AuthMiddleware(staticConfig(cfg), okHandler())
 
 	req := httptest.NewRequest(http.MethodGet, "/a2a/tasks", nil)
 	w := httptest.NewRecorder()
@@ -142,5 +146,34 @@ func TestAuthMiddleware_NoCredentials(t *testing.T) {
 
 	if w.Code != http.StatusUnauthorized {
 		t.Errorf("expected 401 with no credentials, got %d", w.Code)
+	}
+}
+
+func TestAuthMiddlewareRefusesAReplacedKey(t *testing.T) {
+	current := &config.Config{}
+	current.A2A.Auth.APIKeyEnabled = true
+	current.A2A.Auth.APIKey = "old-key"
+	handler := AuthMiddleware(func() *config.Config { return current }, okHandler())
+	status := func(key string) int {
+		req := httptest.NewRequest(http.MethodGet, "/a2a/tasks", nil)
+		req.Header.Set("X-API-Key", key)
+		w := httptest.NewRecorder()
+		handler.ServeHTTP(w, req)
+		return w.Code
+	}
+	if code := status("old-key"); code != http.StatusOK {
+		t.Fatalf("configured key: status %d, want 200", code)
+	}
+
+	replaced := &config.Config{}
+	replaced.A2A.Auth.APIKeyEnabled = true
+	replaced.A2A.Auth.APIKey = "new-key"
+	current = replaced
+
+	if code := status("old-key"); code != http.StatusUnauthorized {
+		t.Errorf("replaced key: status %d, want 401", code)
+	}
+	if code := status("new-key"); code != http.StatusOK {
+		t.Errorf("new key: status %d, want 200", code)
 	}
 }

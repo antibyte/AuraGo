@@ -218,7 +218,7 @@ func handleWasBasPreview(s *Server) http.HandlerFunc {
 			}},
 		}
 		client = wasbasPreviewClient{ChatClient: client, image: req.Image}
-		dc := &agent.DispatchContext{Cfg: cfg, Logger: s.Logger, LLMClient: client, Guardian: s.Guardian, LLMGuardian: s.LLMGuardian,
+		dc := &agent.DispatchContext{Cfg: cfg, Logger: s.Logger, LLMClient: client, Guardian: s.Guardian, LLMGuardian: s.currentLLMGuardian(),
 			BudgetTracker: s.BudgetTracker, MessageSource: "wasbas", Broker: agent.NoopBroker{}, ToolScopeRestricted: true, SkillScopeRestricted: true}
 		ctx, cancel := context.WithTimeout(r.Context(), wasbasCallBudget)
 		defer cancel()

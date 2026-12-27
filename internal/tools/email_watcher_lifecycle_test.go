@@ -77,16 +77,61 @@ func TestEmailWatcherStopCancelsTLSHandshakeAndCanRestart(t *testing.T) {
 	}
 }
 
-func TestEmailWatcherDoesNotStartWithoutAgentAccess(t *testing.T) {
+func TestEmailWatcherDoesNotPollWithoutAgentAccess(t *testing.T) {
+	listener, connections := countingIMAPListener(t)
 	deny := false
 	cfg := &config.Config{EmailAccounts: []config.EmailAccount{{
-		ID: "private", IMAPHost: "mail.example.test", IMAPPort: 993,
+		ID: "private", IMAPHost: "127.0.0.1", IMAPPort: listener.Addr().(*net.TCPAddr).Port,
 		Username: "user", Password: "password", WatchEnabled: true, AgentAccess: &deny,
 	}}}
-	watcher := StartEmailWatcherContext(context.Background(), cfg, slog.New(slog.NewTextHandler(io.Discard, nil)), nil, nil, "")
-	if watcher != nil {
-		watcher.Stop()
-		t.Fatal("watcher started for an account with agent_access=false")
+	watcher := NewEmailWatcher(cfg, slog.New(slog.NewTextHandler(io.Discard, nil)), nil, nil)
+	watcher.pollAllAccounts(context.Background())
+	if got := connections(); got != 0 {
+		t.Fatalf("connections = %d for an account with agent_access=false", got)
+	}
+	if len(watcher.lastUIDs) != 0 {
+		t.Fatalf("UIDs recorded without agent access: %v", watcher.lastUIDs)
+	}
+}
+
+// countingIMAPListener closes every connection at once, so a poll fails fast.
+// The second result connects once itself and returns how many connections were
+// accepted before that one.
+func countingIMAPListener(t *testing.T) (net.Listener, func() int) {
+	t.Helper()
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	accepted := make(chan string, 16)
+	go func() {
+		for {
+			conn, err := listener.Accept()
+			if err != nil {
+				return
+			}
+			accepted <- conn.RemoteAddr().String()
+			_ = conn.Close()
+		}
+	}()
+	t.Cleanup(func() { _ = listener.Close() })
+	return listener, func() int {
+		t.Helper()
+		probe, err := net.Dial("tcp", listener.Addr().String())
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer probe.Close()
+		for count := 0; ; count++ {
+			select {
+			case remote := <-accepted:
+				if remote == probe.LocalAddr().String() {
+					return count
+				}
+			case <-time.After(3 * time.Second):
+				t.Fatal("listener did not accept the probe connection")
+			}
+		}
 	}
 }
 
@@ -131,7 +176,7 @@ func TestEmailWatcherNotificationIsAnInternalLoopback(t *testing.T) {
 		ID: "fixture", IMAPHost: "127.0.0.1", IMAPPort: closedPort,
 		Username: "fixture", Password: "fixture", WatchEnabled: true,
 	}}}
-	started := StartEmailWatcherContext(context.Background(), watchCfg, slog.New(slog.NewTextHandler(io.Discard, nil)), nil, nil, "started-token")
+	started := StartEmailWatcherContext(context.Background(), func() *config.Config { return watchCfg }, slog.New(slog.NewTextHandler(io.Discard, nil)), nil, nil, "started-token")
 	if started == nil {
 		t.Fatal("watcher with a watch-enabled account was not started")
 	}
@@ -187,5 +232,61 @@ func TestEmailWatcherNotificationHonorsCancellation(t *testing.T) {
 	case <-cancelled:
 	case <-time.After(time.Second):
 		t.Fatal("notification transport remained open")
+	}
+}
+
+func TestEmailWatcherFollowsSavedAccounts(t *testing.T) {
+	listener, connections := countingIMAPListener(t)
+	current := &config.Config{}
+	watcher := StartEmailWatcherContext(context.Background(), func() *config.Config { return current }, slog.New(slog.NewTextHandler(io.Discard, nil)), nil, nil, "")
+	if watcher == nil {
+		t.Fatal("no watcher without accounts, so an account saved later is never watched")
+	}
+	// The polls below run on this goroutine, which owns the UID state only while
+	// the loop is stopped.
+	watcher.Stop()
+
+	if got := watcher.pollInterval(); got != 120*time.Second {
+		t.Fatalf("interval without accounts = %v, want 120s", got)
+	}
+	save := func(change func(*config.EmailAccount)) {
+		account := config.EmailAccount{
+			ID: "saved", IMAPHost: "127.0.0.1", IMAPPort: listener.Addr().(*net.TCPAddr).Port,
+			Username: "fixture", Password: "fixture", WatchEnabled: true, WatchInterval: 45, WatchFolder: "INBOX",
+		}
+		if change != nil {
+			change(&account)
+		}
+		current = &config.Config{EmailAccounts: []config.EmailAccount{account}}
+	}
+
+	save(nil)
+	watcher.pollAllAccounts(context.Background())
+	if got := connections(); got == 0 {
+		t.Fatal("the saved account was not polled")
+	}
+	if got := watcher.pollInterval(); got != 45*time.Second {
+		t.Fatalf("interval = %v, want 45s", got)
+	}
+
+	known := func() bool { return watcher.lastUIDs["saved"][91] }
+	remember := func() { watcher.lastUIDs["saved"] = map[uint32]bool{91: true} }
+
+	remember()
+	save(nil)
+	watcher.pollAllAccounts(context.Background())
+	if !known() {
+		t.Fatal("known UIDs were dropped although the mailbox is the same")
+	}
+	save(func(a *config.EmailAccount) { a.WatchFolder = "Archive" })
+	watcher.pollAllAccounts(context.Background())
+	if known() {
+		t.Fatal("known UIDs of the previous folder were kept")
+	}
+	remember()
+	save(func(a *config.EmailAccount) { a.WatchEnabled = false })
+	watcher.pollAllAccounts(context.Background())
+	if known() {
+		t.Fatal("known UIDs were kept after watching was switched off")
 	}
 }

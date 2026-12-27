@@ -9,8 +9,9 @@ import (
 )
 
 // AuthMiddleware wraps an http.Handler and enforces A2A auth based on config.
-// It skips authentication for the Agent Card endpoint.
-func AuthMiddleware(cfg *config.Config, next http.Handler) http.Handler {
+// It skips authentication for the Agent Card endpoint. cfg is called for every
+// request, so a replaced or revoked credential stops working at once.
+func AuthMiddleware(cfg func() *config.Config, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// Agent Card endpoint is always public (discovery must work unauthenticated)
 		if strings.HasSuffix(r.URL.Path, "/.well-known/agent-card.json") {
@@ -18,7 +19,7 @@ func AuthMiddleware(cfg *config.Config, next http.Handler) http.Handler {
 			return
 		}
 
-		if validCredentials(cfg, r.Header.Get("X-API-Key"), r.Header.Get("Authorization")) {
+		if validCredentials(cfg(), r.Header.Get("X-API-Key"), r.Header.Get("Authorization")) {
 			next.ServeHTTP(w, r)
 			return
 		}

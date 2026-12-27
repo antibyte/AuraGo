@@ -18,10 +18,11 @@ type activeEmbeddingRuntime interface {
 }
 
 func serverEmbeddingRuntime(s *Server) (activeEmbeddingRuntime, bool) {
-	if s == nil || s.LongTermMem == nil {
+	if s == nil {
 		return nil, false
 	}
-	runtime, ok := s.LongTermMem.(activeEmbeddingRuntime)
+	// A nil store fails the type assertion.
+	runtime, ok := s.currentLongTermMem().(activeEmbeddingRuntime)
 	return runtime, ok
 }
 

@@ -1,15 +1,12 @@
 package server
 
 import (
-	"aurago/internal/agent"
 	"aurago/internal/config"
 	"aurago/internal/i18n"
 	"aurago/internal/llm"
-	"aurago/internal/memory"
 	"aurago/internal/security"
 	"aurago/internal/setup"
 	"aurago/internal/warnings"
-	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
@@ -238,6 +235,10 @@ func handleSetupSave(s *Server) http.HandlerFunc {
 		}
 		stripSetupAdminPassword(authPatch)
 
+		// Taken before the patch, because saving the first admin password below already
+		// publishes the patched configuration.
+		oldCfg := *s.ConfigSnapshot()
+
 		// Apply the patch: extract secrets to vault (TTS keys via vaultKeyMap),
 		// deep-merge, write to disk, reload and resolve vault secrets. This is the
 		// shared read/merge/write/reload sequence used by /api/setup and /api/config.
@@ -377,39 +378,34 @@ func handleSetupSave(s *Server) http.HandlerFunc {
 				restartReasons = append(restartReasons, "llm client not FailoverManager")
 			}
 
-			// Re-initialize the VectorDB (LTM / embeddings) if it was disabled at
-			// startup because no API key was available yet, but the setup wizard
-			// has now configured one.  Without this, long-term memory stays broken
-			// until the next process restart.
-			if s.LongTermMem != nil && s.LongTermMem.IsDisabled() &&
-				newCfg.Embeddings.Provider != "" && newCfg.Embeddings.Provider != "disabled" {
-				if newVDB, vdbErr := memory.NewChromemVectorDB(newCfg, s.Logger); vdbErr == nil {
-					newVDB.BindMemoryMetadata(s.ShortTermMem)
-					if recoveryErr := agent.RecoverMemoryPublications(r.Context(), newCfg, s.ShortTermMem, newVDB); recoveryErr != nil {
-						s.Logger.Warn("[Setup] Memory publication recovery remains pending", "error", recoveryErr)
-					}
-					if closeErr := s.LongTermMem.Close(); closeErr != nil {
-						s.Logger.Warn("[Setup] Failed to close previous disabled VectorDB during re-initialization", "error", closeErr)
-					}
-					s.LongTermMem = newVDB
-					if cols, colsErr := s.ShortTermMem.GetIndexedCollections(); colsErr == nil {
-						s.LongTermMem.RegisterCollections(cols)
-					}
-					promptsDir, configFile, stm := newCfg.Directories.PromptsDir, newCfg.ConfigPath, s.ShortTermMem
-					newVDB.IndexStartupSourcesAsync(promptsDir, configFile, stm)
-					// Skipped while the embedding check fails; repeated once it passes.
-					newVDB.OnRecovered(func() {
-						if recoveryErr := agent.RecoverMemoryPublications(context.Background(), newCfg, stm, newVDB); recoveryErr != nil {
-							s.Logger.Warn("[Setup] Memory publication recovery remains pending", "error", recoveryErr)
-						}
-						newVDB.IndexStartupSourcesAsync(promptsDir, configFile, stm)
-					})
-					warnings.WatchVectorDBRecovery(s.WarningsRegistry, newCfg, newVDB, s.Logger)
-					s.Logger.Info("[Setup] VectorDB re-initialized with embedding provider",
+			// Switch long-term memory (embeddings) on if it was off at startup because
+			// no API key was available yet and the setup wizard has now configured one.
+			// The store must stay the same object: heartbeat, maintenance, file indexer,
+			// bots, A2A and the knowledge graph received it at startup and keep it.
+			// Publication recovery and startup indexing run through the OnRecovered
+			// hooks that main registered on it.
+			store := s.currentLongTermMem()
+			memoryNeedsRestart := false
+			switch {
+			case store == nil:
+			case !store.IsDisabled():
+				// A store that is on, or still in its first check, keeps the embedding
+				// settings it started with.
+				memoryNeedsRestart = embeddingsConfigChanged(oldCfg, *newCfg) || oldCfg.Embeddings.APIKey != newCfg.Embeddings.APIKey
+			case newCfg.Embeddings.Provider != "" && newCfg.Embeddings.Provider != "disabled":
+				switchable, ok := store.(interface{ EnableEmbeddings(*config.Config) bool })
+				if ok && switchable.EnableEmbeddings(newCfg) {
+					warnings.WatchVectorDBRecovery(s.WarningsRegistry, newCfg, store, s.Logger)
+					s.Logger.Info("[Setup] Long-term memory is being switched on",
 						"provider", newCfg.Embeddings.Provider)
 				} else {
-					s.Logger.Warn("[Setup] VectorDB re-initialization failed — embeddings unavailable until restart", "error", vdbErr)
+					s.Logger.Warn("[Setup] Long-term memory could not be switched on; embeddings stay unavailable until restart")
+					memoryNeedsRestart = true
 				}
+			}
+			if memoryNeedsRestart {
+				needsRestart = true
+				restartReasons = append(restartReasons, restartReasonEmbeddings.Label)
 			}
 
 			s.Logger.Info("[Setup] Configuration hot-reloaded successfully")

@@ -7,6 +7,9 @@ import (
 	"path/filepath"
 	"sync"
 	"time"
+
+	"aurago/internal/config"
+	"aurago/internal/embeddings"
 )
 
 // embeddingRecoveryPause is the pause before the recovery check with the given
@@ -46,9 +49,9 @@ func (cv *ChromemVectorDB) RecoveryPending() bool {
 }
 
 // OnRecovered registers work that was skipped because long-term memory was off
-// at startup. fn runs once, in its own goroutine, after a successful recovery, or
-// at once when recovery already happened. It never runs after a normal start or
-// after Close. Close waits for it.
+// at startup. fn runs once, in its own goroutine, after a successful recovery or
+// after EnableEmbeddings switched the store on, or at once when that already
+// happened. It never runs after a normal start or after Close. Close waits for it.
 func (cv *ChromemVectorDB) OnRecovered(fn func()) {
 	if fn == nil {
 		return
@@ -86,21 +89,85 @@ func (cv *ChromemVectorDB) IndexStartupSourcesAsync(promptsDir, configPath strin
 	cv.IndexDirectoryAsync(docDir, "documentation", stm, false)
 }
 
-// markReady records that startup validation reached a final state. A closed
-// store stays not ready, so nothing treats it as usable again.
-func (cv *ChromemVectorDB) markReady() {
+// EnableEmbeddings switches on long-term memory that is off, using the embedding
+// settings in cfg, for example after the first setup supplied a provider. The
+// store stays the same object, so everything that received it at startup keeps
+// working. The check of the provider runs in the background; the store stays off
+// until it passes, and the check is repeated after a failure.
+//
+// It returns false when cfg disables embeddings, or when the store is closed,
+// already on or still in its first check, or its document corpus is paused.
+// Calling it again while its own check has not passed yet replaces the settings.
+func (cv *ChromemVectorDB) EnableEmbeddings(cfg *config.Config) bool {
+	// Built before the lock: creating a local runtime can take a while.
+	runtime := buildEmbeddingRuntimeFromConfig(cfg, cv.logger)
+	if runtime.Disabled {
+		return false
+	}
+	cv.lifecycleMu.Lock()
+	if cv.closed.Load() || !cv.disabled.Load() || (cv.corpus != nil && cv.corpus.indexPaused) {
+		cv.lifecycleMu.Unlock()
+		closeEmbeddingRuntime(runtime, cv.logger)
+		return false
+	}
+	defer cv.lifecycleMu.Unlock()
+	replaced := cv.setEmbeddingRuntime(runtime)
+	// disabled stays set until the check passes, so no operation slips in between.
+	cv.ready.Store(false)
+	cv.recovery.mu.Lock()
+	cv.recovery.pending = true
+	cv.recovery.mu.Unlock()
+	cv.startValidation(runtime, replaced, true)
+	return true
+}
+
+// startValidation ends an earlier validation run and starts one for runtime. The
+// new run waits for the earlier one, so only one of them touches the store, and
+// then closes the embedder that runtime replaced. Callers hold lifecycleMu,
+// except the constructor.
+func (cv *ChromemVectorDB) startValidation(runtime embeddingRuntimeConfig, replaced embeddings.Embedder, late bool) {
+	if cv.validationCancel != nil {
+		cv.validationCancel()
+	}
+	earlier := cv.validationDone
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	cv.validationCancel, cv.validationDone = cancel, done
+	cv.validationWg.Add(1)
+	go func() {
+		defer cv.validationWg.Done()
+		defer close(done)
+		if earlier != nil {
+			<-earlier
+		}
+		if replaced != nil {
+			if err := replaced.Close(); err != nil && cv.logger != nil {
+				cv.logger.Warn("Could not close the replaced embedding runtime", "error", err)
+			}
+		}
+		// Another model can have another vector size.
+		cv.embeddingDimension.Store(0)
+		cv.runStartupValidation(ctx, runtime, late)
+	}()
+}
+
+// markReady records that validation reached a final state. A closed store stays
+// not ready, so nothing treats it as usable again, and a cancelled run no longer
+// changes the store.
+func (cv *ChromemVectorDB) markReady(ctx context.Context) {
 	cv.lifecycleMu.Lock()
 	defer cv.lifecycleMu.Unlock()
-	if !cv.closed.Load() {
+	if !cv.closed.Load() && ctx.Err() == nil {
 		cv.ready.Store(true)
 	}
 }
 
-// switchOn enables a validated store unless Close has started.
-func (cv *ChromemVectorDB) switchOn() bool {
+// switchOn enables a validated store unless Close has started or the run was
+// cancelled.
+func (cv *ChromemVectorDB) switchOn(ctx context.Context) bool {
 	cv.lifecycleMu.Lock()
 	defer cv.lifecycleMu.Unlock()
-	if cv.closed.Load() {
+	if cv.closed.Load() || ctx.Err() != nil {
 		return false
 	}
 	cv.disabled.Store(false)
@@ -109,9 +176,11 @@ func (cv *ChromemVectorDB) switchOn() bool {
 }
 
 // runStartupValidation checks the embedding pipeline, loads the semantic index
-// and, after a failure, keeps checking until both succeed or ctx ends.
-func (cv *ChromemVectorDB) runStartupValidation(ctx context.Context, runtime embeddingRuntimeConfig) {
-	defer cv.markReady()
+// and, after a failure, keeps checking until both succeed or ctx ends. late
+// marks a store that was off before this run, so the OnRecovered hooks are due
+// even when the first check passes.
+func (cv *ChromemVectorDB) runStartupValidation(ctx context.Context, runtime embeddingRuntimeConfig, late bool) {
+	defer cv.markReady(ctx)
 	start := time.Now()
 	dimensions := 0
 	vec, err := validateEmbeddingWithRetry(ctx, runtime.EmbeddingFunc, 3, cv.logger)
@@ -119,10 +188,10 @@ func (cv *ChromemVectorDB) runStartupValidation(ctx context.Context, runtime emb
 		dimensions = len(vec)
 		err = cv.loadValidatedIndex(ctx, dimensions)
 	}
-	recovered := false
+	recovered := late
 	if err != nil {
 		if ctx.Err() != nil {
-			cv.logger.Debug("Embedding pipeline validation canceled during VectorDB close")
+			cv.logger.Debug("Embedding pipeline validation canceled: the store is closing or its embedding settings were replaced")
 			return
 		}
 		cv.logger.Warn("Embedding pipeline validation failed. Long-term memory is off; AuraGo keeps checking in the background.", "error", err)
@@ -130,7 +199,7 @@ func (cv *ChromemVectorDB) runStartupValidation(ctx context.Context, runtime emb
 		cv.recovery.mu.Lock()
 		cv.recovery.pending = true
 		cv.recovery.mu.Unlock()
-		cv.markReady()
+		cv.markReady(ctx)
 		var ok bool
 		if dimensions, ok = cv.awaitEmbeddingRecovery(ctx); !ok {
 			return
@@ -138,7 +207,7 @@ func (cv *ChromemVectorDB) runStartupValidation(ctx context.Context, runtime emb
 		recovered = true
 	}
 	// The index is loaded before the store is switched on, so no search sees it half filled.
-	if !cv.switchOn() {
+	if !cv.switchOn(ctx) {
 		return
 	}
 	if err := cv.reconcileCorpusSingleFlight(ctx); err != nil {

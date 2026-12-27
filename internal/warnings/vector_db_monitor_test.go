@@ -226,3 +226,26 @@ func TestVectorDBMonitor_RemovesWarningAfterRecovery(t *testing.T) {
 		t.Fatalf("warning left after recovery: %d", total)
 	}
 }
+
+func TestVectorDBRecoveryWatchRemovesTheDisabledWarning(t *testing.T) {
+	cfg := &config.Config{}
+	cfg.Embeddings.Provider = "disabled"
+	reg := NewRegistry()
+	checkVectorDBDisabled(reg, cfg, nil)
+	if total, _ := reg.Count(); total != 1 {
+		t.Fatalf("expected the disabled warning, got %d warnings", total)
+	}
+	vdb := &fakeVectorDBHealth{ready: true}
+
+	NewVectorDBRecoveryCoordinator().Watch(reg, cfg, vdb, nil)
+	if total, _ := reg.Count(); total != 1 {
+		t.Fatalf("warning removed while the provider is disabled, got %d warnings", total)
+	}
+
+	configured := &config.Config{}
+	configured.Embeddings.Provider = "openai"
+	NewVectorDBRecoveryCoordinator().Watch(reg, configured, vdb, nil)
+	if total, _ := reg.Count(); total != 0 {
+		t.Fatalf("outdated warning left: %+v", reg.Warnings())
+	}
+}

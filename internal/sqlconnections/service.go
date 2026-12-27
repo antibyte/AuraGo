@@ -329,13 +329,13 @@ func (s *Service) Delete(req DeleteRequest) error {
 		return err
 	}
 
-	// Close pooled connection
-	if s.pool != nil {
-		s.pool.CloseConnection(existing.ID)
-	}
-
 	if err := Delete(s.db, req.ID); err != nil {
 		return err
+	}
+
+	// Close after the row is gone, so that a connection still opening is discarded.
+	if s.pool != nil {
+		s.pool.CloseConnection(existing.ID)
 	}
 
 	// Clean up vault secret

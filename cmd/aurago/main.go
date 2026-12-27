@@ -724,8 +724,7 @@ func main() {
 	var sqlConnectionsDB *sql.DB
 	var sqlConnectionPool *sqlconnections.ConnectionPool
 	// Always initialize the metadata DB so the UI can manage connection configs
-	// regardless of whether the feature is enabled. The pool (external DB connections)
-	// is only created when explicitly enabled.
+	// regardless of whether the feature is enabled.
 	{
 		var scErr error
 		sqlConnectionsDB, scErr = sqlconnections.InitDB(cfg.SQLite.SQLConnectionsPath)
@@ -738,26 +737,17 @@ func main() {
 		}
 	}
 
-	// Initialize SQL Connections pool now that vault is available.
-	// Pool is only created when the feature is explicitly enabled -- it manages
-	// live connections to external databases, which should be opt-in.
-	if sqlConnectionsDB != nil && cfg.SQLConnections.Enabled {
+	// Initialize SQL Connections pool now that vault is available. It also exists when
+	// the feature is off: a switched-off pool opens nothing, and switching it on needs
+	// no new object.
+	if sqlConnectionsDB != nil {
 		sqlConnectionPool = sqlconnections.NewConnectionPool(
 			sqlConnectionsDB, vault,
 			cfg.SQLConnections.MaxPoolSize,
 			cfg.SQLConnections.ConnectionTimeoutSec,
 			appLog,
 		)
-		// Configure rate limiting: minimum seconds between accesses per connection
-		if cfg.SQLConnections.RateLimitWindowSec > 0 {
-			sqlConnectionPool.SetRateLimit(cfg.SQLConnections.RateLimitWindowSec)
-			appLog.Info("SQL connection pool rate limiting enabled", "window_sec", cfg.SQLConnections.RateLimitWindowSec)
-		}
-		// Configure idle TTL: how long to keep idle connections before eviction
-		if cfg.SQLConnections.IdleTTLSec > 0 {
-			sqlConnectionPool.SetIdleTTL(time.Duration(cfg.SQLConnections.IdleTTLSec) * time.Second)
-			appLog.Info("SQL connection pool idle TTL configured", "idle_ttl_sec", cfg.SQLConnections.IdleTTLSec)
-		}
+		sqlConnectionPool.Configure(server.SQLPoolSettings(cfg))
 		defer sqlConnectionPool.CloseAll()
 	}
 

@@ -17,7 +17,10 @@ import (
 
 // Server manages the A2A protocol server lifecycle.
 type Server struct {
+	// cfg holds the startup values: routes, ports and the agent card. liveCfg
+	// returns the current configuration and decides which credentials are accepted.
 	cfg       *config.Config
+	liveCfg   func() *config.Config
 	logger    *slog.Logger
 	executor  *Executor
 	taskStore *TaskStore
@@ -48,6 +51,7 @@ func NewServer(cfg *config.Config, logger *slog.Logger, deps *ExecutorDeps) *Ser
 
 	return &Server{
 		cfg:       cfg,
+		liveCfg:   deps.Config,
 		logger:    logger,
 		executor:  executor,
 		taskStore: taskStore,
@@ -67,13 +71,13 @@ func (s *Server) RegisterRoutes(mux *http.ServeMux) {
 	// Protocol bindings — wrapped in auth middleware
 	if s.cfg.A2A.Server.Bindings.REST {
 		restHandler := a2asrv.NewRESTHandler(s.handler)
-		mux.Handle(basePath+"/", AuthMiddleware(s.cfg, http.StripPrefix(basePath, restHandler)))
+		mux.Handle(basePath+"/", AuthMiddleware(s.liveCfg, http.StripPrefix(basePath, restHandler)))
 		s.logger.Info("A2A REST binding registered", "path", basePath)
 	}
 
 	if s.cfg.A2A.Server.Bindings.JSONRPC {
 		jsonrpcHandler := a2asrv.NewJSONRPCHandler(s.handler)
-		mux.Handle(basePath+"/jsonrpc", AuthMiddleware(s.cfg, jsonrpcHandler))
+		mux.Handle(basePath+"/jsonrpc", AuthMiddleware(s.liveCfg, jsonrpcHandler))
 		s.logger.Info("A2A JSON-RPC binding registered", "path", basePath+"/jsonrpc")
 	}
 }

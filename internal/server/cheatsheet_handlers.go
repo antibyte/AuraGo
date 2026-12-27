@@ -96,7 +96,7 @@ func handleCheatSheets(s *Server) http.HandlerFunc {
 				go generateAndStoreCheatsheetAbstract(s, sheet.ID, sheet.Name, sheet.Content)
 			}
 			// Index cheatsheet in vector DB for semantic search (best-effort, non-blocking)
-			if storeErr := tools.ReindexCheatsheetInVectorDB(s.CheatsheetDB, s.LongTermMem, sheet.ID); storeErr != nil {
+			if storeErr := tools.ReindexCheatsheetInVectorDB(s.CheatsheetDB, s.currentLongTermMem(), sheet.ID); storeErr != nil {
 				s.Logger.Warn("Failed to index cheatsheet in vector DB", "cs_id", sheet.ID, "error", storeErr)
 			}
 			w.WriteHeader(http.StatusCreated)
@@ -158,7 +158,7 @@ func handleCheatSheetByID(s *Server) http.HandlerFunc {
 				return
 			}
 			// Update cheatsheet in vector DB (best-effort, non-blocking)
-			if storeErr := tools.ReindexCheatsheetInVectorDB(s.CheatsheetDB, s.LongTermMem, sheet.ID); storeErr != nil {
+			if storeErr := tools.ReindexCheatsheetInVectorDB(s.CheatsheetDB, s.currentLongTermMem(), sheet.ID); storeErr != nil {
 				s.Logger.Warn("Failed to update cheatsheet in vector DB", "cs_id", sheet.ID, "error", storeErr)
 			}
 			writeJSON(w, sheet)
@@ -182,8 +182,8 @@ func handleCheatSheetByID(s *Server) http.HandlerFunc {
 				return
 			}
 			// Remove cheatsheet from vector DB (best-effort, non-blocking)
-			if s.LongTermMem != nil {
-				if delErr := s.LongTermMem.DeleteCheatsheet(id); delErr != nil {
+			if longTermMem := s.currentLongTermMem(); longTermMem != nil {
+				if delErr := longTermMem.DeleteCheatsheet(id); delErr != nil {
 					s.Logger.Warn("Failed to delete cheatsheet from vector DB", "cs_id", id, "error", delErr)
 				}
 			}
@@ -363,7 +363,7 @@ func handleCheatSheetAttachments(s *Server) http.HandlerFunc {
 			writeJSON(w, attachment)
 
 			// Re-index in vector DB and invalidate mission preparations
-			if storeErr := tools.ReindexCheatsheetInVectorDB(s.CheatsheetDB, s.LongTermMem, csID); storeErr != nil {
+			if storeErr := tools.ReindexCheatsheetInVectorDB(s.CheatsheetDB, s.currentLongTermMem(), csID); storeErr != nil {
 				s.Logger.Warn("Failed to re-index cheatsheet after attachment add", "cs_id", csID, "error", storeErr)
 			}
 			if s.PreparationService != nil {
@@ -404,7 +404,7 @@ func handleCheatSheetAttachmentByID(s *Server) http.HandlerFunc {
 			writeJSON(w, map[string]string{"status": "deleted"})
 
 			// Re-index in vector DB and invalidate mission preparations
-			if storeErr := tools.ReindexCheatsheetInVectorDB(s.CheatsheetDB, s.LongTermMem, csID); storeErr != nil {
+			if storeErr := tools.ReindexCheatsheetInVectorDB(s.CheatsheetDB, s.currentLongTermMem(), csID); storeErr != nil {
 				s.Logger.Warn("Failed to re-index cheatsheet after attachment remove", "cs_id", csID, "error", storeErr)
 			}
 			if s.PreparationService != nil {
@@ -435,7 +435,7 @@ func generateAndStoreCheatsheetAbstract(s *Server, id, name, content string) {
 		s.Logger.Warn("Failed to store cheatsheet abstract", "cs_id", id, "error", err)
 		return
 	}
-	if storeErr := tools.ReindexCheatsheetInVectorDB(s.CheatsheetDB, s.LongTermMem, id); storeErr != nil {
+	if storeErr := tools.ReindexCheatsheetInVectorDB(s.CheatsheetDB, s.currentLongTermMem(), id); storeErr != nil {
 		s.Logger.Warn("Failed to re-index cheatsheet after abstract generation", "cs_id", id, "error", storeErr)
 	}
 }

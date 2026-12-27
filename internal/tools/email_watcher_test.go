@@ -205,19 +205,54 @@ func TestEmailWatcherQuarantineUIDAcknowledgedOnlyAfterNoticeSucceeds(t *testing
 	}
 }
 
-func TestDisabledEmailWatchAccountDoesNotStartOrPoll(t *testing.T) {
+func TestDisabledEmailWatchAccountIsNotPolled(t *testing.T) {
 	account := config.EmailAccount{
 		ID: "disabled", Disabled: true, WatchEnabled: true,
 		IMAPHost: "imap.invalid", Username: "user", Password: "pass",
 	}
 	cfg := &config.Config{EmailAccounts: []config.EmailAccount{account}}
-	if watcher := StartEmailWatcherContext(context.Background(), cfg, slog.Default(), nil, nil, ""); watcher != nil {
-		t.Fatal("disabled email account started a watcher")
-	}
-
 	watcher := NewEmailWatcher(cfg, slog.Default(), nil, nil)
 	watcher.pollAccount(context.Background(), account)
 	if _, exists := watcher.lastUIDs[account.ID]; exists {
 		t.Fatal("disabled email account was polled or seeded")
+	}
+}
+
+func TestEmailWatcherFollowsConfigAndGuardianChanges(t *testing.T) {
+	var calls atomic.Int32
+	model := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		calls.Add(1)
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"choices":[{"finish_reason":"stop","message":{"role":"assistant","content":"safe 5 ordinary mail"}}]}`))
+	}))
+	defer model.Close()
+
+	current := &config.Config{}
+	var guardian *security.LLMGuardian
+	source := security.LLMGuardianSource(func() *security.LLMGuardian { return guardian })
+	watcher := NewEmailWatcher(current, slog.Default(), security.NewGuardian(nil), source)
+	watcher.SetTriageService(nil, func() *config.Config { return current })
+	account := config.EmailAccount{ID: "primary", WatchFolder: "INBOX"}
+	process := func(uid uint32, body string) (int, int) {
+		_, count, quarantined, _ := watcher.processMessages(context.Background(), account, []EmailMessage{{UID: uid, From: "sender", Subject: "subject", Body: body}})
+		return count, len(quarantined)
+	}
+
+	if count, held := process(1, "first ordinary note"); count != 1 || held != 0 {
+		t.Fatalf("scanning off: count=%d quarantined=%d", count, held)
+	}
+
+	current = &config.Config{}
+	current.LLMGuardian.ScanEmails = true
+	if count, held := process(2, "second ordinary note"); count != 0 || held != 1 {
+		t.Fatalf("scanning on without guardian: count=%d quarantined=%d", count, held)
+	}
+
+	guardianCfg := &config.Config{}
+	guardianCfg.LLMGuardian.Enabled = true
+	guardianCfg.LLMGuardian.BaseURL, guardianCfg.LLMGuardian.ProviderType, guardianCfg.LLMGuardian.ResolvedModel, guardianCfg.LLMGuardian.APIKey = model.URL, "openai", "test-model", "synthetic-test-key"
+	guardian = security.NewLLMGuardian(guardianCfg, slog.Default())
+	if count, held := process(3, "third ordinary note"); count != 1 || held != 0 || calls.Load() == 0 {
+		t.Fatalf("scanning on with new guardian: count=%d quarantined=%d model calls=%d", count, held, calls.Load())
 	}
 }
