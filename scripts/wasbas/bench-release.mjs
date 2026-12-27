@@ -60,6 +60,47 @@ function signedSums() {
   return [q, m];
 }
 
+// Exercise a changing divisor in both evaluation orders. The Long dividend
+// exceeds i32, but the reference and both final sums stay exact JS integers.
+function pairedDivision(wide) {
+  const source = `Dim i, x As Integer
+Dim y, d, q, m As ${wide ? 'Long' : 'Integer'}
+For i = 1 To 6000000
+ x = x * 1664525 + 1013904223
+ y = ${wide ? 'CLng(x) * 3' : 'x'}
+ d = (i And 4095) + 1
+ ${wide ? 'm += y Mod d\n q += y \\ d' : 'q += y \\ d\n m += y Mod d'}
+Next
+Print q
+Print m
+`;
+  let x = 0, q = 0, m = 0;
+  for (let i = 1; i <= 6000000; i++) {
+    x = (Math.imul(x, 1664525) + 1013904223) | 0;
+    const y = wide ? x * 3 : x, d = (i & 4095) + 1;
+    q += Math.trunc(y / d);
+    m += y % d;
+  }
+  return [source, wide ? [q, m] : [q | 0, m | 0]];
+}
+
+const list = `Dim i As Integer, s As String
+For i = 1 To 8000
+ s = s & i
+ If i < 8000 Then s = s + Chr$(44)
+Next
+Print Len(s)
+Print InStr(s, ",7999,8000")
+`;
+const search = `Dim s As String = String$(80000, "a") + "bcd"
+Dim i, total As Integer
+For i = 1 To 100
+ total += InStr(i, s, "bcd")
+ total += InStr(i, s, "aaaaaaaaaaab")
+Next
+Print total
+`;
+
 function measure(runtime, dir, cli, name, source, expected, passes) {
   const src = path.join(dir, name + '.bas');
   const file = path.join(dir, name + '.wasm');
@@ -100,9 +141,16 @@ try {
   const sieve = readFileSync(path.join(REPO_ROOT, 'internal/wasbas/testdata/bench/sieve.bas'), 'utf8');
   const bigSum = updateSum(32770);
   const variants = ['default,-arrayloops', 'default,-simd', 'default'];
+  const paired = ['default,-peephole', 'default'];
+  const csv = Array.from({ length: 8000 }, (_, i) => i + 1).join(',');
+  const text = 'a'.repeat(80000) + 'bcd';
   const results = [
     ...bench('sieve', sieve, [countPrimes()], ['default,-packed', 'default']),
-    ...bench('divmod', divmod, signedSums(), ['default,-peephole', 'default']),
+    ...bench('divmod', divmod, signedSums(), paired),
+    ...bench('paired-i32', ...pairedDivision(false), paired),
+    ...bench('paired-i64', ...pairedDivision(true), paired),
+    ...bench('list', list, [csv.length, csv.indexOf(',7999,8000') + 1], ['default,-strbuild', 'default']),
+    ...bench('instr', search, [100 * (text.indexOf('bcd') + text.indexOf('aaaaaaaaaaab') + 2)], ['default']),
     ...bench('fixed', 'Const n = 32770\n' + update, [bigSum], variants),
     ...bench('dynamic', `Sub Transform(n As Integer)
 ${update}End Sub

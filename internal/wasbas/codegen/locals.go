@@ -15,16 +15,16 @@ const maxLocals = 50000
 type fctx struct {
 	vectorized bool
 	g          *gen
-	f       *ir.Func
-	a       wasm.Asm
-	nParams uint32
-	decls   []wasm.ValType
-	local   map[*ir.Value]uint32
-	tuple   map[*ir.Value][]uint32
-	uses    map[*ir.Value]int
-	temps   map[string][]uint32
-	marks   [][2]int
-	err     error
+	f          *ir.Func
+	a          wasm.Asm
+	nParams    uint32
+	decls      []wasm.ValType
+	local      map[*ir.Value]uint32
+	tuple      map[*ir.Value][]uint32
+	uses       map[*ir.Value]int
+	temps      map[string][]uint32
+	marks      [][2]int
+	err        error
 	// fuel is the i32 local that caches $wb_fuel; hasFuel is set when f has an OpFuelDec
 	// (P5 Part 0 §6.1).
 	fuel    uint32
@@ -35,6 +35,8 @@ type fctx struct {
 	tree     map[*ir.Value]bool
 	loops    *analysis.Forest
 	literals map[int64]uint32
+	// A quotient can live across other instructions, unlike a temp.
+	quotient [2]uint32 // i32/i64 local index plus one
 	// Only the immediately preceding local.set can be elided or fused.
 	setStart, setEnd int
 	setValue         *ir.Value
@@ -389,11 +391,25 @@ func (fc *fctx) fuelStore() {
 // values emits every value of b in order (not the terminator).
 func (fc *fctx) values(b *ir.Block) error {
 	fc.setEnd = 0
-	for _, v := range b.Values {
+	var pending *ir.Value
+	for i, v := range b.Values {
 		if fc.negCond[v] || fc.immediate(v) || fc.tree[v] {
 			continue
 		}
-		fc.value(v)
+		switch {
+		case v == pending:
+			fc.pairedDivMod(v, false)
+			pending = nil
+		case (v.Op == ir.OpDivS || v.Op == ir.OpRemS) && fc.g.o.Peephole && fc.g.o.Profile == ir.ProfileRelease:
+			pending = fc.divModMate(v, b.Values[i+1:])
+			if pending != nil {
+				fc.pairedDivMod(v, true)
+			} else {
+				fc.value(v)
+			}
+		default:
+			fc.value(v)
+		}
 		if fc.err != nil {
 			return fmt.Errorf("b%d: %v", b.ID, fc.err)
 		}

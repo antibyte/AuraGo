@@ -1,6 +1,8 @@
 package opt
 
 import (
+	"slices"
+
 	"aurago/internal/wasbas/analysis"
 	"aurago/internal/wasbas/ir"
 	"aurago/internal/wasbas/rtlib"
@@ -13,18 +15,20 @@ type sbMatch struct {
 	loop  *analysis.Loop
 	s     *ir.Value
 	chain []*ir.Value
+	join  *ir.Value // optional final append merged with its unchanged prefix
 }
 
 // strBuild turns "s = s + x_1 + ... + x_k" in a loop into a string builder: rt_sb_new(s0) at the
 // end of the preheader, rt_sb_add(b, x_j) in place of every concat of the chain, and
 // rt_sb_str(b) at the start of the one exit block for the uses of s after the loop. Loops are
-// tried innermost first, each header param at most once per run. Two fusions save one string
-// allocation each (P5b Part 0 section 17.8): a chain operand Mid$(w, start, n) and its append
-// become one rt_sb_add_slice call (sbRewrite), and Asc(Mid$(w, k, 1)) becomes one
-// rt_str_code_at call anywhere in f, irreducible functions included (sbCodeAt). Neither fusion
-// runs in a catchable program (sbCatchable).
+// tried innermost first, each header param at most once per run. Outside catchable programs
+// sbRewrite appends Mid$ slices and Chr$ units directly. sbCodeAt fuses Asc(Mid$(w, k, 1))
+// anywhere in f, irreducible functions included.
 func strBuild(pc *passCtx, f *ir.Func) bool {
 	changed := sbCodeAt(pc.m, f)
+	if !sbHasAccumulator(f) {
+		return changed
+	}
 	tried := map[*ir.Value]bool{}
 	for {
 		fo := analysis.Loops(f)
@@ -40,6 +44,21 @@ func strBuild(pc *passCtx, f *ir.Func) bool {
 			changed = true
 		}
 	}
+}
+
+// Most functions need no loop forest for this pass.
+func sbHasAccumulator(f *ir.Func) bool {
+	for _, b := range f.Blocks {
+		if b == f.Entry() {
+			continue
+		}
+		for _, v := range b.Params {
+			if sbIsStr(v.Type) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // sbFind returns the first match, inner loops before outer ones, or nil.
@@ -84,15 +103,24 @@ func sbCheck(f *ir.Func, fo *analysis.Forest, l *analysis.Loop, s *ir.Value, u *
 	if edges != 1 {
 		return nil
 	}
-	chain := sbChain(fo, l, s, last, u)
-	if chain == nil || !sbNoExitAfter(l, chain[0].Block) {
+	mt := &sbMatch{loop: l, s: s}
+	if last.Op == ir.OpParam && last.Block != l.Header {
+		appendCall := sbOptional(f, fo, l, last, u)
+		if appendCall == nil {
+			return nil
+		}
+		mt.join = last
+		mt.chain = append(mt.chain, appendCall)
+		last = appendCall.Args[0]
+	}
+	if !mt.sbChain(fo, last, u) || !sbNoExitAfter(l, mt.chain[0].Block) {
 		return nil
 	}
 	x := sbExitTarget(l)
 	if x == nil {
 		return nil
 	}
-	outside, params, ok := sbUses(l, s, chain[0], x, u)
+	outside, params, ok := mt.sbUses(l, x, u)
 	if !ok {
 		return nil
 	}
@@ -101,7 +129,7 @@ func sbCheck(f *ir.Func, fo *analysis.Forest, l *analysis.Loop, s *ir.Value, u *
 		if len(l.Exits) != 1 || len(outside) > 0 {
 			return nil
 		}
-		return &sbMatch{loop: l, s: s, chain: chain}
+		return mt
 	}
 	for _, o := range outside {
 		if !fo.Dom.Dominates(x, o.Block) {
@@ -113,31 +141,58 @@ func sbCheck(f *ir.Func, fo *analysis.Forest, l *analysis.Loop, s *ir.Value, u *
 			return nil
 		}
 	}
-	return &sbMatch{loop: l, s: s, chain: chain}
+	return mt
 }
 
-// sbChain walks from the latch arg back to s through left operands. Every step must be a
-// $rt_str_concat call with exactly one use, in a block whose innermost loop is l, and with a
-// right operand defined in l. It returns c_1 ... c_k, or nil.
-func sbChain(fo *analysis.Forest, l *analysis.Loop, s, last *ir.Value, u *analysis.UseTable) []*ir.Value {
-	var rev []*ir.Value
-	for v := last; v != s; v = v.Args[0] {
-		if v.Op != ir.OpCall || v.Func == nil || v.Func.Name != "$rt_str_concat" || len(v.Args) != 2 {
-			return nil
-		}
-		if fo.Innermost(v.Block) != l || len(u.Of(v)) != 1 || !l.Contains(v.Args[1].Block) {
-			return nil
-		}
-		rev = append(rev, v)
-	}
-	if len(rev) == 0 {
+// Match the diamond for "If cond Then s = s & suffix" at the end of
+// an iteration. The append must run only on its own arm and flow directly
+// into the latch. The other edge passes exactly its unmodified prefix.
+func sbOptional(f *ir.Func, fo *analysis.Forest, l *analysis.Loop, join *ir.Value, u *analysis.UseTable) *ir.Value {
+	b := join.Block
+	if b.Term.Kind != ir.TermJump || b.Term.Succs[0].To != l.Header || len(u.Of(join)) != 1 {
 		return nil
 	}
-	chain := make([]*ir.Value, len(rev))
-	for i, v := range rev {
-		chain[len(rev)-1-i] = v
+	var branch, arm *ir.Block
+	var prefix, call *ir.Value
+	for _, p := range f.Blocks {
+		for _, e := range p.Term.Succs {
+			if e.To != b {
+				continue
+			}
+			switch {
+			case p.Term.Kind == ir.TermIf && branch == nil:
+				branch, prefix = p, e.Args[join.AuxInt]
+			case p.Term.Kind == ir.TermJump && arm == nil:
+				arm, call = p, e.Args[join.AuxInt]
+			default:
+				return nil
+			}
+		}
 	}
-	return chain
+	if branch == nil || arm == nil || fo.Innermost(branch) != l || fo.Innermost(arm) != l || fo.Dom.Idom(arm) != branch ||
+		(branch.Term.Succs[0].To != arm && branch.Term.Succs[1].To != arm) ||
+		!sbIsCall(call, "$rt_str_concat", 2) || call.Block != arm || call.Args[0] != prefix || len(u.Of(call)) != 1 {
+		return nil
+	}
+	return call
+}
+
+// Walk the concatenations backwards. A prefix before an optional append
+// has exactly two uses (the append and the bypass edge). A suffix may be
+// loop-invariant: it is still read at the original call site.
+func (mt *sbMatch) sbChain(fo *analysis.Forest, last *ir.Value, u *analysis.UseTable) bool {
+	for v := last; v != mt.s; v = v.Args[0] {
+		uses := 1
+		if v == last && mt.join != nil {
+			uses++
+		}
+		if !sbIsCall(v, "$rt_str_concat", 2) || fo.Innermost(v.Block) != mt.loop || len(u.Of(v)) != uses {
+			return false
+		}
+		mt.chain = append(mt.chain, v)
+	}
+	slices.Reverse(mt.chain)
+	return len(mt.chain) != 0
 }
 
 // sbNoExitAfter reports whether every path from start stays in l until it reaches the header,
@@ -189,12 +244,12 @@ func sbOutsidePred(f *ir.Func, l *analysis.Loop, x *ir.Block) bool {
 	return false
 }
 
-// sbUses sorts the uses of s: the left operand of c_1, edge args into exit (their param
-// positions) and uses outside l. Any other use inside l makes ok false.
-func sbUses(l *analysis.Loop, s, c1 *ir.Value, exit *ir.Block, u *analysis.UseTable) (outside []analysis.Use, params []int, ok bool) {
-	for _, x := range u.Of(s) {
+// Only the first append, its optional bypass and exit edges may read s in the loop.
+func (mt *sbMatch) sbUses(l *analysis.Loop, exit *ir.Block, u *analysis.UseTable) (outside []analysis.Use, params []int, ok bool) {
+	for _, x := range u.Of(mt.s) {
 		switch {
-		case x.Kind == analysis.UseArg && x.User == c1 && x.Index == 0:
+		case x.Kind == analysis.UseArg && x.User == mt.chain[0] && x.Index == 0:
+		case mt.join != nil && x.Kind == analysis.UseEdge && x.Block.Term.Succs[x.Succ].To == mt.join.Block && x.Index == int(mt.join.AuxInt):
 		case !l.Contains(x.Block):
 			outside = append(outside, x)
 		case x.Kind == analysis.UseEdge && x.Block.Term.Succs[x.Succ].To == exit:
@@ -258,8 +313,11 @@ func sbRewrite(m *ir.Module, f *ir.Func, mt *sbMatch) bool {
 	}
 	s, chain := mt.s, mt.chain
 	last := chain[len(chain)-1]
+	if mt.join != nil {
+		last = mt.join
+	}
 	u := analysis.NewUseTable(f)
-	outside, params, ok := sbUses(sh.loop, s, chain[0], exit, u)
+	outside, params, ok := mt.sbUses(sh.loop, exit, u)
 	if !ok || len(u.Of(last)) != 1 {
 		return changed
 	}
@@ -278,15 +336,25 @@ func sbRewrite(m *ir.Module, f *ir.Func, mt *sbMatch) bool {
 	b.Func = rtlib.Require(m, "rt_sb_new")
 	// The latch passes s itself back; copyprop folds the header param to s0.
 	sbStore(u.Of(last)[0], s)
+	if mt.join != nil {
+		removeParam(last.Block, int(last.AuxInt), incoming(f)[last.Block])
+	}
 	fuse := !sbCatchable(m)
-	var add, addSlice *ir.Func
+	var add, addSlice, addChr *ir.Func
 	for _, c := range chain {
-		if x := c.Args[1]; fuse && sbSlice(c, x, u) {
-			// c_j = concat(c_{j-1}, Mid$(w, start, n)): the slice goes straight into the buffer.
-			if addSlice == nil {
-				addSlice = rtlib.Require(m, "rt_sb_add_slice")
+		x := c.Args[1]
+		if fuse && sbCanFuse(c, x, u) {
+			if sbIsCall(x, "$rt_str_chr", 2) {
+				if addChr == nil {
+					addChr = rtlib.Require(m, "rt_sb_add_chr")
+				}
+				c.Func, c.Type, c.Args = addChr, ir.Void, []*ir.Value{b, x.Args[0], x.Args[1]}
+			} else {
+				if addSlice == nil {
+					addSlice = rtlib.Require(m, "rt_sb_add_slice")
+				}
+				c.Func, c.Type, c.Args = addSlice, ir.Void, []*ir.Value{b, x.Args[0], x.Args[1], x.Args[2], x.Args[3]}
 			}
-			c.Func, c.Type, c.Args = addSlice, ir.Void, []*ir.Value{b, x.Args[0], x.Args[1], x.Args[2], x.Args[3]}
 			filterValues(x.Block, func(v *ir.Value) bool { return v != x })
 			continue
 		}
@@ -311,8 +379,8 @@ func sbRewrite(m *ir.Module, f *ir.Func, mt *sbMatch) bool {
 
 // sbCatchable reports whether m is a catchable program, one with the exception global $wb_exc.
 // Lowering's unwind pass has rewritten the rtlib functions of such a program before opt runs, so
-// a function this pass requires later would keep a fatal raise where Mid$ and Asc raise a
-// catchable error 5. Both fusions stay off there.
+// a function this pass requires later would keep a fatal raise where Mid$, Chr$ and Asc raise
+// a catchable error 5. Disable these fusions in that case.
 func sbCatchable(m *ir.Module) bool {
 	for _, g := range m.Globals {
 		if g.Name == "$wb_exc" {
@@ -349,11 +417,10 @@ func sbQuietBetween(b *ir.Block, x *ir.Value, i int) bool {
 	return false
 }
 
-// sbSlice reports whether the chain operand x of c is a $rt_str_mid3 call that only c uses, in
-// c's block with only speculable values between them. rt_sb_add_slice then raises the errors of
-// rt_str_mid3 and rt_sb_add in the same order, with the same statement operand.
-func sbSlice(c, x *ir.Value, u *analysis.UseTable) bool {
-	if !sbIsCall(x, "$rt_str_mid3", 4) || x.Block != c.Block || len(u.Of(x)) != 1 {
+// Preserve the original error order and statement when combining a single-use
+// Mid$ or Chr$ with its append. Never move a call out of the preheader.
+func sbCanFuse(c, x *ir.Value, u *analysis.UseTable) bool {
+	if x.Block != c.Block || len(u.Of(x)) != 1 || !(sbIsCall(x, "$rt_str_mid3", 4) || sbIsCall(x, "$rt_str_chr", 2)) {
 		return false
 	}
 	for i, v := range c.Block.Values {

@@ -230,7 +230,8 @@ func (f *Func) RPO() []*Block {
 		return true
 	}
 	post := make([]*Block, 0, len(f.Blocks))
-	stack := []frame{{f.Blocks[0], 0}}
+	stack := make([]frame, 1, 32)
+	stack[0].b = f.Blocks[0]
 	visit(f.Blocks[0])
 	for len(stack) > 0 {
 		top := &stack[len(stack)-1]

@@ -128,21 +128,30 @@ func buildInstrAt(g *fn) {
 	zero, one := g.i32(0), g.i32(1)
 	search := func() vals {
 		last := g.sub(ls, lf)
+		// lf >= 2. Reject a candidate by its endpoints before entering the
+		// inner loop. This also handles long runs with a common prefix.
+		tail := g.sub(lf, one)
+		firstUnit, lastUnit := g.sget(find, zero), g.sget(find, tail)
 		vs := g.while(vals{g.sub(start, one), zero},
 			func(v vals) *ir.Value {
 				return g.bin(ir.OpAnd, g.cmp(ir.OpEq, v[1], zero), g.cmp(ir.OpLe, v[0], last))
 			},
 			func(v vals) vals {
 				i := v[0]
-				m := g.while(vals{zero, one},
-					func(w vals) *ir.Value { return g.bin(ir.OpAnd, w[1], g.cmp(ir.OpLt, w[0], lf)) },
-					func(w vals) vals {
-						e := g.cmp(ir.OpEq, g.sget(s, g.add(i, w[0])), g.sget(find, w[0]))
-						return vals{g.add(w[0], one), e}
-					})
-				return vals{g.sel(m[1], i, g.add(i, one)), m[1]}
+				first := g.cmp(ir.OpEq, g.sget(s, i), firstUnit)
+				end := g.cmp(ir.OpEq, g.sget(s, g.add(i, tail)), lastUnit)
+				match := g.ifElse(g.bin(ir.OpAnd, first, end), []ir.Type{ir.I32}, func() vals {
+					m := g.while(vals{one, one},
+						func(w vals) *ir.Value { return g.bin(ir.OpAnd, w[1], g.cmp(ir.OpLt, w[0], tail)) },
+						func(w vals) vals {
+							e := g.cmp(ir.OpEq, g.sget(s, g.add(i, w[0])), g.sget(find, w[0]))
+							return vals{g.add(w[0], one), e}
+						})
+					return vals{m[1]}
+				}, func() vals { return vals{zero} })
+				return vals{g.add(i, one), match[0]}
 			})
-		return vals{g.sel(vs[1], g.add(vs[0], one), zero)}
+		return vals{g.sel(vs[1], vs[0], zero)}
 	}
 	single := func() vals {
 		unit := g.sget(find, zero)

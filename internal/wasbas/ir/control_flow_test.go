@@ -5,6 +5,28 @@ import (
 	"testing"
 )
 
+func TestDominatorsDeepDiamonds(t *testing.T) {
+	f := NewModule("diamonds").NewFunc("$main", FuncMain, nil, nil)
+	head := f.Entry()
+	for range 256 {
+		left, right, join := f.NewBlock(), f.NewBlock(), f.NewBlock()
+		head.SetIf(c32(head, 1), Edge{To: left}, Edge{To: right})
+		left.SetJump(join)
+		right.SetJump(join)
+		head = join
+	}
+	head.SetReturn()
+	d := f.Dominators()
+	for i := 0; i < len(f.Blocks)-1; i += 3 {
+		root, left, right, join := f.Blocks[i], f.Blocks[i+1], f.Blocks[i+2], f.Blocks[i+3]
+		kids := d.Children(root)
+		if !slices.Equal(kids, []*Block{right, left, join}) || cap(kids) != len(kids) ||
+			!d.Dominates(root, head) || d.Dominates(left, join) || d.Dominates(join, right) || d.Dominates(right, left) {
+			t.Fatalf("wrong child order, slice bounds or dominance at block %d", i)
+		}
+	}
+}
+
 func TestDominatorsAndRebuiltPredecessors(t *testing.T) {
 	f := NewModule("cfg").NewFunc("$main", FuncMain, nil, nil)
 	root, head, body, exit, dead := f.Entry(), f.NewBlock(), f.NewBlock(), f.NewBlock(), f.NewBlock()

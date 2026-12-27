@@ -100,9 +100,11 @@ func gvn(pc *passCtx, f *ir.Func) bool {
 		fields:    map[analysis.FieldKey]bool{},
 		dead:      map[*ir.Value]bool{},
 	}
-	for _, b := range s.dom.ReversePostorder() {
-		for _, e := range b.Term.Succs {
-			s.preds[e.To] = append(s.preds[e.To], b)
+	if s.cross {
+		for _, b := range s.dom.ReversePostorder() {
+			for _, e := range b.Term.Succs {
+				s.preds[e.To] = append(s.preds[e.To], b)
+			}
 		}
 	}
 	s.walk(f.Entry(), nil)

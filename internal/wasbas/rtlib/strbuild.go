@@ -9,6 +9,7 @@ func init() {
 	register("rt_sb_add", "bs>", buildSBAdd)
 	register("rt_sb_str", "b>s", buildSBStr)
 	register("rt_sb_add_slice", "bsiii>", buildSBAddSlice)
+	register("rt_sb_add_chr", "bii>", buildSBAddChr)
 	register("rt_sb_add_i32", "bi>", buildSBAddI32)
 	register("rt_sb_add_i64", "bl>", buildSBAddI64)
 	register("rt_sb_room", "bi>i", buildSBRoom)
@@ -119,6 +120,16 @@ func (g *fn) sbReserve(b *ir.Value, n int64) (*ir.Value, *ir.Value) {
 	}, func() vals { return vals{buf} })
 	g.sbSet(b, sbLen, total)
 	return cur[0], l
+}
+
+// Check Chr$ before reserving space so an invalid code still raises error 5
+// at the original statement, even when the builder is full.
+func buildSBAddChr(g *fn) {
+	b, code, stmt := g.p(0), g.p(1), g.p(2)
+	g.raiseIf(g.cmp(ir.OpGtU, code, g.i32(65535)), 5, stmt)
+	buf, i := g.sbReserve(b, 1)
+	g.sset(buf, i, code)
+	g.ret()
 }
 
 // buildSBAddI32: rt_sb_add_i32(b, x) appends x as 2 units, low 16 bits first (blob layout, plan C2).

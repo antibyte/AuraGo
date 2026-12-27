@@ -8,6 +8,59 @@ import (
 	"aurago/internal/wasbas/wasm"
 )
 
+func TestReleasePairedDivMod(t *testing.T) {
+	for _, typ := range []ir.Type{ir.I32, ir.I64} {
+		for _, tc := range []struct {
+			name    string
+			profile ir.Profile
+			peep    bool
+			paired  bool
+		}{
+			{"quotient first", ir.ProfileRelease, true, true},
+			{"remainder first", ir.ProfileRelease, true, true},
+			{"different dividend", ir.ProfileRelease, true, false},
+			{"different divisor", ir.ProfileRelease, true, false},
+			{"disabled", ir.ProfileRelease, false, false},
+			{"ide", ir.ProfileIDERun, true, false},
+			{"debug", ir.ProfileDebug, true, false},
+		} {
+			m := ir.NewModule("divmod")
+			f := m.NewFunc("Pair", ir.FuncUser, []ir.Type{typ, typ, typ}, []ir.Type{typ})
+			b := f.Entry()
+			x, y := b.Params[0], b.Params[1]
+			first, second := ir.OpDivS, ir.OpRemS
+			if tc.name == "remainder first" {
+				first, second = second, first
+			}
+			a := b.NewValue(first, typ, x, y)
+			if tc.name == "different dividend" {
+				x = b.Params[2]
+			}
+			if tc.name == "different divisor" {
+				y = b.Params[2]
+			}
+			c := b.NewValue(second, typ, x, y)
+			b.SetReturn(b.NewValue(ir.OpAdd, typ, a, c))
+			fc := newFctx(newGen(m, Options{Profile: tc.profile, Peephole: tc.peep}), f)
+			if err := fc.values(b); err != nil {
+				t.Fatal(err)
+			}
+			var div, rem int
+			for _, in := range decodeInsns(t, fc.a.Buf) {
+				switch in.op {
+				case wasm.OpI32DivS, wasm.OpI64DivS:
+					div++
+				case wasm.OpI32RemS, wasm.OpI64RemS:
+					rem++
+				}
+			}
+			if div != 1 || (rem == 0) != tc.paired {
+				t.Errorf("%s %s: div=%d rem=%d, want paired=%v", typ, tc.name, div, rem, tc.paired)
+			}
+		}
+	}
+}
+
 func TestReleaseConstantDivMod(t *testing.T) {
 	for _, op := range []ir.Op{ir.OpDivS, ir.OpRemS} {
 		for _, tc := range []struct {

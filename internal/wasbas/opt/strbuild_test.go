@@ -48,12 +48,66 @@ func TestStrBuildLoop(t *testing.T) {
 		t.Fatal(err)
 	}
 	f := m.FuncByName("Build")
-	if f == nil || strBuildCalls(f, "$rt_sb_add") == 0 || strBuildCalls(f, "$rt_str_concat") != 0 {
-		t.Fatalf("Build must append through $rt_sb_add and call no $rt_str_concat:\n%s", ir.Print(m))
+	if f == nil || strBuildCalls(f, "$rt_sb_add") == 0 || strBuildCalls(f, "$rt_sb_add_chr") != 1 ||
+		strBuildCalls(f, "$rt_str_concat")+strBuildCalls(f, "$rt_str_chr") != 0 {
+		t.Fatalf("Build must append the code unit and suffix directly:\n%s", ir.Print(m))
 	}
 	r := interp.Run(context.Background(), m, interp.Options{})
 	if r.Stop != interp.StopDone || r.Stdout != "A.B.C.D.\n" {
 		t.Fatalf("run: %s %q %s", r.Stop, r.Stdout, r.Internal)
+	}
+}
+
+func TestStrBuildConditionalAndInvariant(t *testing.T) {
+	for _, tc := range []struct {
+		name, body string
+		appends    int
+	}{
+		{"invariant", "s = s + part", 1},
+		{"filtered", "If i Mod 2 = 0 Then s = s + part", 1},
+		{"separator", "s = s + part\nIf i < n Then s = s + \",\"", 2},
+		{"read prefix", "s = s + part\nIf Len(s) < 4 Then s = s + part", 0},
+		{"overwrite", "s = s + part\nIf i = 3 Then s = part", 0},
+		{"read accumulator", "If i Mod 2 = 0 Then s = s + s", 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := `Function Build(part As String, n As Integer) As String
+Dim i As Integer, s As String = "."
+For i = 1 To n
+` + tc.body + `
+Next
+Return s
+End Function
+Print Build("AB", 0)
+Print Build("X", 7)
+Print Build("YZ", 20)
+`
+			var reference string
+			for _, enabled := range []bool{false, true} {
+				o := ForProfile(ir.ProfileRelease)
+				o.Inline, o.StrBuild = false, enabled
+				m := lowerSrc(t, src)
+				if err := Run(m, o); err != nil {
+					t.Fatal(err)
+				}
+				r := interp.Run(context.Background(), m, interp.Options{})
+				if r.Stop != interp.StopDone {
+					t.Fatalf("run: %s %s", r.Stop, r.Internal)
+				}
+				if !enabled {
+					reference = r.Stdout
+				} else if r.Stdout != reference {
+					t.Fatalf("got %q, want %q", r.Stdout, reference)
+				}
+				want := 0
+				if enabled {
+					want = tc.appends
+				}
+				if got := strBuildCalls(m.FuncByName("Build"), "$rt_sb_add"); got != want {
+					t.Fatalf("strbuild=%t: got %d appends, want %d", enabled, got, want)
+				}
+			}
+		})
 	}
 }
 

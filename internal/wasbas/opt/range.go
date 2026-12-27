@@ -163,7 +163,7 @@ func rangeAnalyze(pc *passCtx, f *ir.Func) func() bool {
 	for _, l := range fo.Loops {
 		s.heads[l.Header] = l
 	}
-	for _, b := range f.RPO() {
+	for _, b := range fo.Dom.ReversePostorder() {
 		for i, e := range b.Term.Succs {
 			s.preds[e.To] = append(s.preds[e.To], rangeEdge{b, i})
 		}

@@ -7,7 +7,8 @@ type DomTree struct {
 	slots    []int32 // by Block.ID: position in order plus one, 0 when empty
 	extra    map[*Block]int
 	idom     []int
-	children [][]*Block
+	children []*Block
+	offsets  []int // children of i occupy [offsets[i], offsets[i+1])
 	pre      []int
 	post     []int
 }
@@ -15,30 +16,26 @@ type DomTree struct {
 // ReversePostorder returns the read-only traversal used to build this tree.
 func (d *DomTree) ReversePostorder() []*Block { return d.order }
 
-// edgeRows reserves one contiguous buffer for all adjacency lists. A full
-// slice expression prevents an append in one row from touching another row.
-func edgeRows[T any](counts []int) [][]T {
+// rowEnds turns n counts and a sentinel into exclusive row ends. Filling
+// the rows backwards turns these into starts, preserving the original order.
+func rowEnds(counts []int) int {
 	total := 0
-	for _, n := range counts {
-		total += n
-	}
-	data := make([]T, total)
-	rows := make([][]T, len(counts))
 	for i, n := range counts {
-		if n > 0 {
-			rows[i] = data[:0:n]
-			data = data[n:]
-		}
+		total += n
+		counts[i] = total
 	}
-	return rows
+	return total
 }
 
 // Dominators computes the dominator tree from the current terminators.
 func (f *Func) Dominators() *DomTree {
 	rpo := f.RPO()
 	n := len(rpo)
-	indices := make([]int, 3*n)
-	d := &DomTree{order: rpo, slots: make([]int32, f.nextBlock), idom: indices[:n:n], pre: indices[n : 2*n : 2*n], post: indices[2*n:]}
+	indices := make([]int, 4*n+1)
+	d := &DomTree{
+		order: rpo, slots: make([]int32, f.nextBlock), idom: indices[:n:n],
+		pre: indices[n : 2*n : 2*n], post: indices[2*n : 3*n : 3*n], offsets: indices[3*n:],
+	}
 	for i, b := range rpo {
 		d.set(b, i)
 		d.idom[i] = -1
@@ -46,20 +43,21 @@ func (f *Func) Dominators() *DomTree {
 	if n == 0 {
 		return d
 	}
-	// Reuse the traversal numbers as scratch until the tree is complete.
-	counts := d.pre
+	// The predecessor and child tables need their offsets at different times.
+	offsets := d.offsets
 	for _, b := range rpo {
 		for _, e := range b.Term.Succs {
 			if j, ok := d.lookup(e.To); ok {
-				counts[j]++
+				offsets[j]++
 			}
 		}
 	}
-	preds := edgeRows[int](counts)
-	for i, b := range rpo {
-		for _, e := range b.Term.Succs {
+	preds := make([]int, rowEnds(offsets))
+	for i := n - 1; i >= 0; i-- {
+		for _, e := range rpo[i].Term.Succs {
 			if j, ok := d.lookup(e.To); ok {
-				preds[j] = append(preds[j], i)
+				offsets[j]--
+				preds[offsets[j]] = i
 			}
 		}
 	}
@@ -68,7 +66,7 @@ func (f *Func) Dominators() *DomTree {
 		changed = false
 		for i := 1; i < n; i++ {
 			nd := -1
-			for _, p := range preds[i] {
+			for _, p := range preds[offsets[i]:offsets[i+1]] {
 				if d.idom[p] == -1 {
 					continue
 				}
@@ -84,37 +82,37 @@ func (f *Func) Dominators() *DomTree {
 			}
 		}
 	}
-	clear(counts)
+	clear(offsets)
 	for i := 1; i < n; i++ {
 		if p := d.idom[i]; p >= 0 {
-			counts[p]++
+			offsets[p]++
 		}
 	}
-	d.children = edgeRows[*Block](counts)
-	for i := 1; i < n; i++ {
+	d.children = make([]*Block, rowEnds(offsets))
+	for i := n - 1; i > 0; i-- {
 		if p := d.idom[i]; p >= 0 {
-			d.children[p] = append(d.children[p], rpo[i])
+			offsets[p]--
+			d.children[offsets[p]] = rpo[i]
 		}
 	}
-	type item struct{ i, c int }
-	clock := 0
-	d.pre[0] = clock
-	clock++
-	stack := []item{{0, 0}}
-	for len(stack) > 0 {
-		top := &stack[len(stack)-1]
-		kids := d.children[top.i]
-		if top.c < len(kids) {
-			k, _ := d.lookup(kids[top.c])
-			top.c++
+	// Until a node is finished its post slot is the child cursor.
+	// The immediate dominator gives the return path without a DFS stack.
+	clock := 1
+	for i := 0; ; {
+		if next := offsets[i] + d.post[i]; next < offsets[i+1] {
+			k, _ := d.lookup(d.children[next])
+			d.post[i]++
 			d.pre[k] = clock
 			clock++
-			stack = append(stack, item{k, 0})
+			i = k
 			continue
 		}
-		d.post[top.i] = clock
+		d.post[i] = clock
 		clock++
-		stack = stack[:len(stack)-1]
+		if i == 0 {
+			break
+		}
+		i = d.idom[i]
 	}
 	return d
 }
@@ -191,8 +189,9 @@ func (d *DomTree) Dominates(a, b *Block) bool {
 // Children returns the blocks immediately dominated by b, in reverse postorder.
 func (d *DomTree) Children(b *Block) []*Block {
 	i, ok := d.lookup(b)
-	if !ok {
+	if !ok || d.offsets[i] == d.offsets[i+1] {
 		return nil
 	}
-	return d.children[i]
+	end := d.offsets[i+1]
+	return d.children[d.offsets[i]:end:end]
 }
