@@ -1,10 +1,8 @@
-import * as T from 'three';
-
 // Print the resolved colour, including the hands and translucent effects.
 // The two backends share exactly the same inks, screens and edge weights.
 // Pixel coordinates start at the upper left on both. The screen does not
 // swim with camera motion, temporal jitter or the weather clock.
-const print = `
+export const comic = `
     let scale: f32 = clamp(size.y / 900.0, 0.68, 2.10);
     let stride: vec2f = vec2f(scale) / size;
     let dx: vec2f = vec2f(stride.x, 0.0);
@@ -96,95 +94,3 @@ const print = `
     let printed: vec3f = mix(fill * paper, ink, printMix * density);
     let result: vec3f = mix(printed, key, stroke) + vec3f(grain * 0.022);
 `;
-
-export function comicGL(renderer) {
-    const target = new T.WebGLRenderTarget(1, 1, { colorSpace: T.SRGBColorSpace });
-    const size = new T.Vector2();
-    const camera = new T.Camera();
-    const material = new T.ShaderMaterial({
-        uniforms: { source: { value: target.texture }, size: { value: size } },
-        depthTest: false, depthWrite: false, toneMapped: false,
-        vertexShader: 'void main(){gl_Position=vec4(position.xy,0.,1.);}',
-        fragmentShader: `
-            uniform sampler2D source;
-            uniform vec2 size;
-            vec3 readAt(vec2 pos){
-                vec3 rgb = texture2D(source, vec2(pos.x, 1.0-pos.y)).rgb;
-                return sRGBTransferOETF(vec4(rgb,1.0)).rgb;
-            }
-            void main(){
-                vec2 xy = vec2(gl_FragCoord.x, size.y-gl_FragCoord.y);
-                vec2 uv = xy / size;
-                ${print.replace(/let (\w+): (\w+) =/g, '$2 $1 =').replaceAll('f32', 'float')
-                    .replaceAll('vec2f', 'vec2').replaceAll('vec3f', 'vec3')}
-                gl_FragColor = vec4(result,1.0);
-            }`,
-    });
-    const quad = new T.Mesh(new T.PlaneGeometry(2, 2), material);
-    quad.frustumCulled = false;
-    return {
-        begin() {
-            renderer.getDrawingBufferSize(size);
-            target.setSize(size.x, size.y);
-            renderer.setRenderTarget(target);
-            return target;
-        },
-        finish() {
-            renderer.setRenderTarget(null);
-            renderer.render(quad, camera);
-        },
-        dispose() {
-            target.dispose();
-            quad.geometry.dispose();
-            material.dispose();
-        },
-    };
-}
-
-export function comicGPU(device, format) {
-    const module = device.createShaderModule({ label: 'Comic print', code: `
-        @group(0) @binding(0) var source: texture_2d<f32>;
-        @group(0) @binding(1) var linearSampler: sampler;
-        fn readAt(pos: vec2f) -> vec3f {
-            return textureSampleLevel(source, linearSampler, pos, 0.0).rgb;
-        }
-        @vertex fn vertex(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f {
-            return vec4f(f32(i & 1u) * 4.0 - 1.0, f32(i >> 1u) * 4.0 - 1.0, 0.0, 1.0);
-        }
-        @fragment fn fragment(@builtin(position) pixel: vec4f) -> @location(0) vec4f {
-            let size = vec2f(textureDimensions(source));
-            let xy = pixel.xy;
-            let uv = xy / size;
-            ${print}
-            return vec4f(result, 1.0);
-        }` });
-    const pipeline = device.createRenderPipeline({
-        layout: 'auto', vertex: { module, entryPoint: 'vertex' },
-        fragment: { module, entryPoint: 'fragment', targets: [{ format }] },
-    });
-    const sampler = device.createSampler({ minFilter: 'linear', magFilter: 'linear' });
-    let target, view, group;
-    return {
-        begin(width, height) {
-            if (target?.width === width && target.height === height) return view;
-            target?.destroy();
-            target = device.createTexture({ format, size: [width, height],
-                usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING });
-            view = target.createView();
-            group = device.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries: [
-                { binding: 0, resource: view }, { binding: 1, resource: sampler },
-            ] });
-            return view;
-        },
-        finish(encoder, output) {
-            const pass = encoder.beginRenderPass({ colorAttachments: [
-                { view: output, loadOp: 'clear', storeOp: 'store' },
-            ] });
-            pass.setPipeline(pipeline);
-            pass.setBindGroup(0, group);
-            pass.draw(3);
-            pass.end();
-        },
-        dispose() { target?.destroy(); },
-    };
-}

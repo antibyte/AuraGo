@@ -161,6 +161,7 @@
   "voxel_territory.sensitivity": "Citlivost myši",
   "voxel_territory.fov": "Zorné pole",
   "voxel_territory.comic": "Komiksový styl",
+  "voxel_territory.smoothing": "Vyhladit hrany voxelů",
   "voxel_territory.speech_medic_1": "Dáme tě zase dohromady.",
   "voxel_territory.speech_medic_2": "Je to jen škrábnutí.",
   "voxel_territory.speech_medic_3": "Klid. Jsem tady s tebou.",

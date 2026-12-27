@@ -161,6 +161,7 @@
   "voxel_territory.sensitivity": "Mouse sensitivity",
   "voxel_territory.fov": "Field of view",
   "voxel_territory.comic": "Comic book style",
+  "voxel_territory.smoothing": "Smooth voxel edges",
   "voxel_territory.speech_medic_1": "We’ll patch you right up.",
   "voxel_territory.speech_medic_2": "Just a scratch, buddy.",
   "voxel_territory.speech_medic_3": "Easy now. I’m right here.",

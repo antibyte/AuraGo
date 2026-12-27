@@ -161,6 +161,7 @@
   "voxel_territory.sensitivity": "Ευαισθησία ποντικιού",
   "voxel_territory.fov": "Οπτικό πεδίο",
   "voxel_territory.comic": "Στυλ κόμικς",
+  "voxel_territory.smoothing": "Εξομάλυνση ακμών των voxel",
   "voxel_territory.speech_medic_1": "Θα σε κάνουμε περδίκι.",
   "voxel_territory.speech_medic_2": "Μια γρατζουνιά είναι μόνο.",
   "voxel_territory.speech_medic_3": "Ηρέμησε. Είμαι εδώ μαζί σου.",

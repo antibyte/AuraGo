@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { fixtureDamage } from './lamp-damage.js';
-import { comicGL } from './comic.js';
+import { screenGL } from './screen.js';
 import { breath } from './marksmanship.js';
 import { sites, random, clamp, arena } from './maps.js';
 import { makeWorld, floorAt, clear } from './world.js';
@@ -304,7 +304,7 @@ function atmosphere(w, scene, post) {
 }
 export function createView(canvas, kit, posters, native = null, newspapers = null) {
     let output = canvas, renderer, gpu, graphics, mat, rebuildView = false;
-    let post = null, history, instances, comic;
+    let post = null, history, instances, filter;
     function webgl(error) {
         if (error) {
             console.warn('Voxel Territory switching to WebGL 2', error.message);
@@ -775,21 +775,21 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
         planes(menu ? null : s, t, reduced);
         stage(s, t, reduced);
         weather(t, dt, camera, events, reduced, s.stage);
+        const mode = options.comic ? 'comic' : options.smoothing ? 'smoothing' : undefined;
         if (gpu) {
             try {
                 gpu.draw(scene, camera, overlay, hud, sun, lamp, mat, world, soot.texture, post?.uniforms,
-                    reduced ? 0 : t, level, scale, started, options.comic, options.quality === AUTO, rays, tier);
+                    reduced ? 0 : t, level, scale, started, mode, options.quality === AUTO, rays, tier);
             } catch (error) {
                 webgl(error);
             }
             return contacts;
         }
-        if (options.comic) comic ??= comicGL(renderer);
-        else if (comic) {
-            comic.dispose();
-            comic = null;
+        if (filter?.mode !== mode) {
+            filter?.dispose();
+            filter = mode && screenGL(renderer, mode);
         }
-        const target = comic?.begin();
+        const target = filter?.begin();
         instances ??= uniformInstances(unitRoot);
         try {
             instances.prepare();
@@ -806,7 +806,7 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
         rim.position.subVectors(sun.position, sun.target.position).normalize()
             .applyQuaternion(inverseLook.copy(camera.quaternion).invert()).multiplyScalar(2).add(rimBase);
         renderer.render(overlay, hud);
-        comic?.finish();
+        filter?.finish();
         return contacts;
     }
     function project(x, y, z) {
@@ -819,7 +819,7 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
         cast.dispose(disposeTree);
         extras.clear();
         instances?.dispose();
-        comic?.dispose();
+        filter?.dispose();
         wounds.dispose();
         unitRoot.clear();
         if (scene) disposeTree(scene);

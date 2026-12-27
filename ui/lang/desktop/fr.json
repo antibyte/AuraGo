@@ -161,6 +161,7 @@
   "voxel_territory.sensitivity": "Sensibilité de la souris",
   "voxel_territory.fov": "Champ de vision",
   "voxel_territory.comic": "Style bande dessinée",
+  "voxel_territory.smoothing": "Lisser les contours des voxels",
   "voxel_territory.speech_medic_1": "On va te remettre sur pied.",
   "voxel_territory.speech_medic_2": "C’est juste une égratignure.",
   "voxel_territory.speech_medic_3": "Du calme. Je suis là.",

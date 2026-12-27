@@ -161,6 +161,7 @@
   "voxel_territory.sensitivity": "Sensibilità mouse",
   "voxel_territory.fov": "Campo visivo",
   "voxel_territory.comic": "Stile fumetto",
+  "voxel_territory.smoothing": "Smussa i bordi dei voxel",
   "voxel_territory.speech_medic_1": "Ti rimettiamo in sesto.",
   "voxel_territory.speech_medic_2": "È solo un graffio.",
   "voxel_territory.speech_medic_3": "Tranquillo. Sono qui con te.",

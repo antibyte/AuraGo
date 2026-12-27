@@ -161,6 +161,7 @@
   "voxel_territory.sensitivity": "Sensibilidade do rato",
   "voxel_territory.fov": "Campo de visão",
   "voxel_territory.comic": "Estilo de quadrinhos",
+  "voxel_territory.smoothing": "Suavizar as bordas dos voxels",
   "voxel_territory.speech_medic_1": "Vamos te pôr de pé de novo.",
   "voxel_territory.speech_medic_2": "É só um arranhão.",
   "voxel_territory.speech_medic_3": "Calma. Estou aqui com você.",

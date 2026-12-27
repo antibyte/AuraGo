@@ -212,14 +212,21 @@ export function createPanels(root, tr, actions, profile) {
         }
         describeQuality();
         panel.append(label(tr('quality'), quality), description);
-        for (const id of ['comic', 'showFps', 'reduced', 'hdFace']) {
+        for (const id of ['smoothing', 'comic', 'showFps', 'reduced', 'hdFace']) {
             const row = el('label', 'row');
             const input = el('input', id);
             input.type = 'checkbox';
             input.checked = opts[id];
             input.onchange = () => {
                 opts[id] = input.checked;
-                if (id === 'comic') describeQuality();
+                if (id === 'comic' || id === 'smoothing') {
+                    if (input.checked) {
+                        const other = id === 'comic' ? 'smoothing' : 'comic';
+                        opts[other] = false;
+                        panel.querySelector('.vt-' + other).checked = false;
+                    }
+                    describeQuality();
+                }
                 profile.save();
             };
             row.append(el('span', 'label', tr(id)), input);

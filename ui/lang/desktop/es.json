@@ -161,6 +161,7 @@
   "voxel_territory.sensitivity": "Sensibilidad del ratón",
   "voxel_territory.fov": "Campo de visión",
   "voxel_territory.comic": "Estilo de cómic",
+  "voxel_territory.smoothing": "Suavizar bordes de los vóxeles",
   "voxel_territory.speech_medic_1": "Vamos a dejarte como nuevo.",
   "voxel_territory.speech_medic_2": "Solo es un rasguño.",
   "voxel_territory.speech_medic_3": "Tranquilo. Estoy aquí contigo.",

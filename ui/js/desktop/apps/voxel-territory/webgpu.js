@@ -7,7 +7,7 @@ import { rayQuality } from './ray-quality.js';
 import { ultraPipelines, ultraRenderer } from './gpu-ultra.js';
 import { jitterSequence } from './gpu-post.js';
 
-import { comicGPU } from './comic.js';
+import { screenGPU } from './screen.js';
 
 // The existing voxel baker writes these textures on both rendering paths.
 // No WebGL context, WebGL render targets or pixel transfers on this path.
@@ -181,7 +181,7 @@ export function nativeRenderer(canvas, { device, destroy, format, pipes, ray, ad
 
     // Bound the queue on high-refresh screens. Leave input, events and
     // motion sampling in the game loop until another frame can be submitted.
-    let pending = 0, millis = 0, completed = 0, stalled, comic;
+    let pending = 0, millis = 0, completed = 0, stalled, filter;
     let bounceMode = 'full', hadBlast = false;
     const qualityForView = rayQuality();
     let effects;
@@ -201,11 +201,11 @@ export function nativeRenderer(canvas, { device, destroy, format, pipes, ray, ad
         return matrix;
     }
     function draw(scene, camera, overlay, hud, sun, lamp, mat, world, soot, post, time,
-        quality, scale, started, illustrated, automatic, rays, tier = 4) {
+        quality, scale, started, mode, automatic, rays, tier = 4) {
         if (error() || stalled) throw Error(error() || stalled);
         const w = canvas.width, h = canvas.height;
         // The comic look flattens light into steps and keeps its own balance.
-        const rich = quality === 3 && rays && !!ray.kit && !broken && !illustrated;
+        const rich = quality === 3 && rays && !!ray.kit && !broken && mode !== 'comic';
         if (map !== world) {
             budget = smokeBudget();
             textures?.dispose();
@@ -318,19 +318,23 @@ export function nativeRenderer(canvas, { device, destroy, format, pipes, ray, ad
         }
         const shared = upload(frame, items);
         const encoder = device.createCommandEncoder();
+        if (filter?.mode !== mode) {
+            filter?.dispose();
+            filter = mode && screenGPU(device, format, mode);
+        }
+        const output = context.getCurrentTexture().createView();
+        const screen = filter ? filter.begin(w, h) : output;
         if (rich) {
-            comic?.dispose();
-            comic = null;
-            const output = context.getCurrentTexture().createView();
             try {
                 ultra.render(encoder, { shared, items, maps: textures, classic: pipes, draw: submitMeshes,
-                    side: serial & 1, screen: output, reset, bounce: bounceMode, weights: effects.weights,
+                    side: serial & 1, screen, reset, bounce: bounceMode, weights: effects.weights,
                     water: !!world.site.water, leaded: scene.userData.leaded });
             } catch (error) {
                 fail(error.message);
                 scopes();
                 return draw(...arguments);
             }
+            filter?.finish(encoder, output);
             device.queue.submit([encoder.finish()]);
             scopes();
             settle(started);
@@ -380,13 +384,6 @@ export function nativeRenderer(canvas, { device, destroy, format, pipes, ray, ad
             bounce.dispatchWorkgroups(Math.ceil(buffer.rw / 8), Math.ceil(buffer.rh / 8));
             bounce.end();
         }
-        if (illustrated) comic ??= comicGPU(device, format);
-        else if (comic) {
-            comic.dispose();
-            comic = null;
-        }
-        const output = context.getCurrentTexture().createView();
-        const screen = comic ? comic.begin(w, h) : output;
         const compose = begin([colour(screen)]);
         compose.setPipeline(pipes.present);
         compose.setBindGroup(1, current.resolve);
@@ -399,7 +396,7 @@ export function nativeRenderer(canvas, { device, destroy, format, pipes, ray, ad
             hands.draw(4, items.overlay, 0, items.first + items.sprites);
         }
         hands.end();
-        comic?.finish(encoder, output);
+        filter?.finish(encoder, output);
         device.queue.submit([encoder.finish()]);
         settle(started);
         finishFrame(false, world, eye);
@@ -476,7 +473,7 @@ export function nativeRenderer(canvas, { device, destroy, format, pipes, ray, ad
         reset() { history = false; millis = 0; },
         dispose() {
             geometry.dispose();
-            comic?.dispose();
+            filter?.dispose();
             ultra?.dispose();
             textures?.dispose();
             buffer?.dispose();

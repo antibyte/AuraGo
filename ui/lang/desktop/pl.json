@@ -161,6 +161,7 @@
   "voxel_territory.sensitivity": "Czułość myszy",
   "voxel_territory.fov": "Pole widzenia",
   "voxel_territory.comic": "Styl komiksowy",
+  "voxel_territory.smoothing": "Wygładź krawędzie wokseli",
   "voxel_territory.speech_medic_1": "Zaraz cię postawimy na nogi.",
   "voxel_territory.speech_medic_2": "To tylko draśnięcie.",
   "voxel_territory.speech_medic_3": "Spokojnie. Jestem przy tobie.",

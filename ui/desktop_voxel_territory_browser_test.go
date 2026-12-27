@@ -51,6 +51,7 @@ if(window.GPUDevice){
         if(this===window.vtDevice){
             shaderCounts.total++;
             if(descriptor.label==='Ray-traced surfaces')shaderCounts.ray++;
+            if(descriptor.label==='Voxel edges')shaderCounts.smoothing++;
         }
         return create.call(this,descriptor);
     };
@@ -60,7 +61,7 @@ if(window.GPUAdapter){
     const request=GPUAdapter.prototype.requestDevice;
     GPUAdapter.prototype.requestDevice=async function(...args){
         window.vtDevice=await request.apply(this,args);
-        window.shaderCounts={total:0,ray:0};
+        window.shaderCounts={total:0,ray:0,smoothing:0};
         return window.vtDevice;
     };
 }
@@ -253,6 +254,30 @@ await start();window.loaded=true;
                         await gpu.device.queue.onSubmittedWorkDone();
                     }
                 }
+                // A tilted plate exposes pixel stairs. Flat paint and the result after
+                // switching the effect back off must keep their original colours.
+                front.position.z=1;
+                front.rotation.z=.32;
+                const platePixels=async mode=>{
+                    engine.draw(scene,camera,overlay,hud,sun,{intensity:0},null,world,null,null,0,0,1,performance.now(),mode);
+                    read.drawImage(view,0,0);
+                    const rgba=read.getImageData(0,0,192,192).data;
+                    await gpu.device.queue.onSubmittedWorkDone();
+                    return rgba;
+                };
+                const plain=await platePixels(), smooth=await platePixels('smoothing'), restored=await platePixels();
+                front.rotation.z=0;
+                let changed=0;
+                for(let y=2;y<190;y++)for(let x=2;x<190;x++){
+                    const p=4*(y*192+x);
+                    if(plain[p]!==restored[p])throw Error('smoothing leaked into normal rendering');
+                    if(Math.abs(smooth[p]-plain[p])<=1)continue;
+                    const neighbours=[0,-1,1,-2,2,-192,192,-384,384].map(offset=>plain[p+4*offset]);
+                    const lo=Math.min(...neighbours),hi=Math.max(...neighbours);
+                    if(smooth[p]<lo-1||smooth[p]>hi+1)throw Error('smoothing exceeded the local colour range');
+                    if(smooth[p]>lo&&smooth[p]<hi)changed++;
+                }
+                if(changed<60)throw Error('no visible smoothing along the diagonal edges');
                 // The nearer translucent pane must dominate the centre
                 // pixel from either side. Move only the camera between draws.
                 plate.position.set(0,0,0);
@@ -275,7 +300,7 @@ await start();window.loaded=true;
             } finally {engine.dispose()}
             return true;
         }`)
-		t.Log("Verified WebGPU alpha order from both sides, coplanar faces and distant millimetre relief")
+		t.Log("Verified WebGPU alpha order, coplanar faces, distant relief and edge-only smoothing")
 	}
 	page.MustNavigate(server.URL + "/fixture")
 	page.MustWait(`()=>window.loaded`)
@@ -470,7 +495,7 @@ await start();window.loaded=true;
 	}
 	if native && !page.MustEval(`()=>vt().graphics.backend==='WebGPU'&&vt().graphics.traced&&vt().graphics.submissions>0&&
         vt().graphics.rayAvailable&&vt().graphics.rayReady===false&&!vt().graphics.rays&&
-        shaderCounts.total>0&&shaderCounts.ray===0`).Bool() {
+        shaderCounts.total>0&&shaderCounts.ray===0&&shaderCounts.smoothing===0`).Bool() {
 		t.Fatalf("expected classic WebGPU without ray shader preparation, got %s", page.MustEval(`()=>JSON.stringify(vt().graphics)`).Str())
 	}
 	if !native && !benchmark && page.MustEval(`()=>vt().graphics.backend`).Str() != "WebGL 2" {
@@ -478,11 +503,19 @@ await start();window.loaded=true;
 	}
 	shot("graphics")
 	comic := os.Getenv("AURAGO_VT_COMIC") == "1"
-	if !page.MustEval(`on=>{const box=document.querySelector('.vt-comic');
-        if(!box||box.checked||!box.labels[0].textContent.includes('Comic'))return false;
-        box.labels[0].click();if(!box.checked)return false;
-        if(!on)box.click();return box.checked===on}`, comic).Bool() {
-		t.Fatal("expected a switchable comic renderer, off by default")
+	smoothing := os.Getenv("AURAGO_VT_SMOOTHING") == "1" && !comic
+	if !page.MustEval(`(print,smooth)=>{
+        const c=document.querySelector('.vt-comic'),s=document.querySelector('.vt-smoothing');
+        if(!c||!s||c.checked||s.checked||!c.labels[0].textContent.includes('Comic')||
+            !s.labels[0].textContent.includes('Voxel-Kanten glätten'))return false;
+        s.labels[0].click();if(!s.checked)return false;
+        c.labels[0].click();if(!c.checked||s.checked)return false;
+        if(!print)s.click();
+        if(!print&&(!s.checked||c.checked))return false;
+        if(!smooth&&!print)s.click();
+        return c.checked===print&&s.checked===smooth;
+    }`, comic, smoothing).Bool() {
+		t.Fatal("expected independent graphics quality and mutually exclusive, opt-in screen effects")
 	}
 	if !page.MustEval(`()=>{const box=document.querySelector('.vt-showFps');
         if(!box||box.checked||!box.labels[0].textContent.includes('FPS'))return false;
@@ -513,7 +546,10 @@ await start();window.loaded=true;
 			t.Logf("Classic startup shader modules %d", page.MustEval(`()=>shaderCounts.total`).Int())
 			quality(5, 3)
 			if !page.MustEval(`()=>vt().graphics.rayReady&&vt().graphics.rays&&vt().graphics.rtTier===4&&shaderCounts.ray===1`).Bool() {
-				t.Fatal("fixed ray tracing did not start at RT4")
+				t.Fatalf("fixed ray tracing did not start at RT4: %s", page.MustEval(`()=>JSON.stringify([vt().graphics,shaderCounts])`).Str())
+			}
+			if smoothing && !page.MustEval(`()=>shaderCounts.smoothing===1`).Bool() {
+				t.Fatal("edge smoothing should reuse its shader across classic and ray-traced frames")
 			}
 			shot("raytracing")
 			page.MustEval(`async()=>{await start()}`)
@@ -637,6 +673,8 @@ await start();window.loaded=true;
 	t.Log("Simulation bounded during display stall and resumed after presentation")
 	if comic {
 		shot("comic")
+	} else if smoothing {
+		shot("smoothing")
 	}
 	for i, name := range []string{"smoke", "smoke-inside"} {
 		page.MustEval(`d=>{window.screenDistance=d; window.cloudTick=0}`, 8-8*i)
@@ -1003,6 +1041,8 @@ await start();window.loaded=true;
             document.querySelector('[data-fallback]')?.getContext('webgl2')!=null`)
 		if comic {
 			shot("comic-gl")
+		} else if smoothing {
+			shot("smoothing-gl")
 		}
 		page.MustEval(`()=>key('Escape')`)
 		page.MustWait(`()=>vt().mode==='pause'`)
@@ -1041,9 +1081,12 @@ await start();window.loaded=true;
         if(!box.checked)return false;box.click();return true}`).Bool() {
 		t.Fatal("frame counter preference lost on reopen")
 	}
-	if !page.MustEval(`on=>{const box=document.querySelector('.vt-comic');
-        if(box.checked!==on)return false;if(on)box.click();click('.vt-launch');return true}`, comic).Bool() {
-		t.Fatal("comic preference lost on reopen")
+	if !page.MustEval(`(print,smooth)=>{
+        const c=document.querySelector('.vt-comic'),s=document.querySelector('.vt-smoothing');
+        if(c.checked!==print||s.checked!==smooth)return false;
+        if(print)c.click();if(smooth)s.click();click('.vt-launch');return true;
+    }`, comic, smoothing).Bool() {
+		t.Fatal("screen effect preference lost on reopen")
 	}
 	page.MustEval(`()=>click('.vt-resume')`)
 	page.Timeout(15 * time.Second).MustWait(`()=>vt().tick>5&&vt().actors===16&&vt().player.role===2&&vt().index===0&&vt().team===0`)

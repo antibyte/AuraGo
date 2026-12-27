@@ -380,11 +380,14 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   At 18% overall cut the main supply. Reconstruct outages from surviving solids
   on replay. Cool intact panes and fittings without shattering them. Retain
   fire, daylight and unrelated lights. Upload tint changes on both backends.
-  The saved `comic` option defaults off. Keep the two-scale ink contours,
-  colour plates and screen-locked halftone and hatching in one shared
-  `comic.js` pass on both backends. Preserve small glints and fine dark lines.
-  Apply it after the first-person overlay, before the HTML interface. Release its
-  render target when disabled. `wind.js` keeps occasional weather-specific
+- The saved `comic` and `smoothing` options default off and exclude each other.
+  `screen.js` applies one shared effect after hands and smoke, before the HTML
+  interface. Release its targets on change or shutdown. Keep the two-scale ink,
+  colour plates and screen-locked halftone and hatching in `comic.js`.
+  `smoothing.js` follows local colour edges, preserving flat fills, glints and
+  thin lines. Use the resolved WebGL back buffer to retain browser antialiasing.
+  Smooth both classic and ray-traced WebGPU frames, outside temporal history.
+- `wind.js` keeps occasional weather-specific
   drifts on exposed ground, out of tunnels and off under reduced motion.
   Render gusts as shallow, translucent turbulent volumes. Share the smoke
   field in WebGL and send one kind-5 ellipsoid per wisp with RGB tint in
@@ -1458,8 +1461,9 @@ search, before and after cuts.
   it back to the full viewport, leaving the HUD at native size. Start a fresh
   match after the smoke views so gameplay cannot advance past the input checks.
   Surveys, benchmarks and native pointer checks keep their full graphics settings.
-  Add `AURAGO_VT_COMIC=1` to check the comic pass in play, including
-  recovery from native device loss and saved settings on reopen. Compare
+  Add either `AURAGO_VT_COMIC=1` or `AURAGO_VT_SMOOTHING=1` to check the
+  selected effect in play, recovery from device loss and persistence on reopen.
+  Confirm that edge smoothing stays active through fixed RT4. Compare
   helmet edges against snow, overhead wires, stars and lit windows at night,
   and shadow detail inside the tunnel at low and high resolutions.
   Use `AURAGO_VT_SURVEY=1` for screenshots under ignored `ui/reports/voxel-territory`,

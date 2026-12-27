@@ -161,6 +161,7 @@
   "voxel_territory.sensitivity": "Mausempfindlichkeit",
   "voxel_territory.fov": "Sichtfeld",
   "voxel_territory.comic": "Comic-Look",
+  "voxel_territory.smoothing": "Voxel-Kanten glätten",
   "voxel_territory.speech_medic_1": "Das kriegen wir wieder hin.",
   "voxel_territory.speech_medic_2": "Ist nur ein Kratzer.",
   "voxel_territory.speech_medic_3": "Ganz ruhig. Ich bin bei dir.",

@@ -161,6 +161,7 @@
   "voxel_territory.sensitivity": "鼠标灵敏度",
   "voxel_territory.fov": "视野",
   "voxel_territory.comic": "漫画风格",
+  "voxel_territory.smoothing": "平滑体素边缘",
   "voxel_territory.speech_medic_1": "我们会把你治好的。",
   "voxel_territory.speech_medic_2": "只是擦伤而已。",
   "voxel_territory.speech_medic_3": "别紧张，我就在这儿。",

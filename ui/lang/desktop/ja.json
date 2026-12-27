@@ -161,6 +161,7 @@
   "voxel_territory.sensitivity": "マウス感度",
   "voxel_territory.fov": "視野角",
   "voxel_territory.comic": "コミック調",
+  "voxel_territory.smoothing": "ボクセルの輪郭を滑らかにする",
   "voxel_territory.speech_medic_1": "すぐに治してやる。",
   "voxel_territory.speech_medic_2": "ただのかすり傷だ。",
   "voxel_territory.speech_medic_3": "落ち着け。そばにいるぞ。",
