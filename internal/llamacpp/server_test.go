@@ -45,6 +45,10 @@ func TestServerHelpers(t *testing.T) {
 		backend, logs string
 		want          bool
 	}{
+		{"", "offloaded 10/10 layers", false},
+		{"cuda", "cuda using device CPU0", false},
+		{"cuda", "cuda 0 gpu layers", false},
+		{"cuda", "cuda 3 gpu layers", true},
 		{"vulkan", "using device Vulkan0; offloaded 13/13 layers to GPU", true},
 		{"vulkan", "using device CPU only", false},
 		{"cuda", "offloaded 13/13 layers to GPU", false},

@@ -198,6 +198,8 @@ func TestChibiSenseiPreflightEnable(t *testing.T) {
 func TestChibiSenseiConsentAndMeta(t *testing.T) {
 	s, _, token := chibiAPIFixture(t)
 	chibiUseStubKaggle(t, s)
+	chibiWant(t, chibiDo(t, s, token, http.MethodPost, "/consents", map[string]any{"profile_id": "gemma3-270m"}), http.StatusForbidden, "admin_required")
+	token = chibiAdminToken(t, s)
 	chibiWant(t, chibiDo(t, s, token, http.MethodPost, "/consents", map[string]any{"profile_id": "nope"}), http.StatusUnprocessableEntity, "profile_unknown")
 
 	profile := func(id string) map[string]any {

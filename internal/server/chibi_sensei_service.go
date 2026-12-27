@@ -7,6 +7,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -51,8 +52,9 @@ type chibiSenseiRuntime struct {
 	plans       *chibisensei.PlanTokens
 	kaggleReads *chibiKaggleReads
 
-	chat   *chatrt.Manager // the local llama.cpp runtime of the Test step
-	chatMu sync.Mutex
+	chat    *chatrt.Manager // the local llama.cpp runtime of the Test step
+	chatMu  sync.Mutex
+	modelMu sync.RWMutex // chat acquisition vs file deletion
 	// chatRuns maps an instance key to the run that used it last (guarded by chatMu).
 	chatRuns map[string]string
 	// chatSlots limits the chat requests that run at the same time to cap(chatSlots); a handler takes a slot
@@ -63,17 +65,20 @@ type chibiSenseiRuntime struct {
 	drained  chan struct{} // closed after the store is closed
 
 	// guarded by Server.chibiSenseiMu
-	users      int
-	retired    bool
-	jobsClosed bool
-	closed     bool
+	work, local             context.Context
+	cancelWork, cancelLocal context.CancelFunc
+	users                   int
+	retired                 bool
+	jobsClosed              bool
+	closed                  bool
 }
 
 // chibiSenseiAccess is what a handler gets after the gates passed.
 type chibiSenseiAccess struct {
-	cfg *config.Config
-	rt  *chibiSenseiRuntime
-	svc *desktop.Service
+	work, local context.Context
+	cfg         *config.Config
+	rt          *chibiSenseiRuntime
+	svc         *desktop.Service
 }
 
 // chibiLease carries the release of the runtime a request holds. handleChibiSensei puts one into the
@@ -115,7 +120,14 @@ func (s *Server) openChibiRuntime(dataDir string) (*chibiSenseiRuntime, error) {
 	if s.chibiSenseiLauncherOverride != nil {
 		launcher = s.chibiSenseiLauncherOverride
 	}
-	chat := chatrt.NewManager(s.chibiChatConfig(dataDir), launcher, s.Logger)
+	chatConfig := s.chibiChatConfig(dataDir)
+	chat := chatrt.NewManager(func() chatrt.Config {
+		cfg := chatConfig()
+		cfg.StorageRemaining = func() int64 {
+			return s.chibiOrchestratorConfig().StorageMaxBytes - chibiStoreSize(store) - chibiFilesSize(dataDir)
+		}
+		return cfg
+	}, launcher, s.Logger)
 	orch.SetSmoker(chibiSmoker{chat: chat, log: s.Logger})
 	chatCtx := s.integrationCtx
 	if chatCtx == nil {
@@ -164,7 +176,7 @@ func (s *Server) chibiOrchestratorConfig() chibisensei.OrchestratorConfig {
 	}
 	cs := cfg.ChibiSensei
 	_ = config.NormalizeChibiSenseiConfig(&cs) // a range error elsewhere leaves the training values usable
-	out.Disabled = !cs.Enabled
+	out.Disabled = !cs.Enabled || !cfg.VirtualDesktop.Enabled
 	if cs.Training.MachineShape != "" {
 		out.MachineShape = cs.Training.MachineShape
 	}
@@ -200,46 +212,110 @@ func (s *Server) acquireChibiSensei() (*chibiSenseiRuntime, func(), error) {
 	if s == nil {
 		return nil, nil, errors.New("chibi sensei unavailable")
 	}
+	s.chibiOpenMu.Lock()
+	defer s.chibiOpenMu.Unlock()
+	cfg := s.ConfigSnapshot()
+	if cfg == nil || strings.TrimSpace(cfg.Directories.DataDir) == "" {
+		return nil, nil, errors.New("the data directory is unavailable")
+	}
+	dir := normalizedVideoStudioRoot(cfg.Directories.DataDir)
 	s.chibiSenseiMu.Lock()
 	if s.chibiSenseiClosed {
 		s.chibiSenseiMu.Unlock()
 		return nil, nil, errors.New("chibi sensei is shutting down")
 	}
-	cfg := s.ConfigSnapshot()
-	if cfg == nil || strings.TrimSpace(cfg.Directories.DataDir) == "" {
-		s.chibiSenseiMu.Unlock()
-		return nil, nil, errors.New("the data directory is unavailable")
-	}
-	dataDir := normalizedVideoStudioRoot(cfg.Directories.DataDir)
-	var old *chibiSenseiRuntime
-	if s.chibiSensei != nil {
-		if s.chibiSensei.dataDir == dataDir {
-			rt := s.chibiSensei
-			rt.users++
-			s.chibiSenseiMu.Unlock()
-			return rt, s.chibiLeaseRelease(rt), nil
-		}
-		old = s.chibiSensei
-		s.chibiSensei = nil
-		old.retired = true
-		close(old.retiring)
-	}
-	rt, err := s.openChibiRuntime(dataDir)
-	if err == nil {
+	if rt := s.chibiSensei; rt != nil && rt.dataDir == dir {
 		rt.users++
-		s.chibiSensei = rt
+		s.chibiSenseiMu.Unlock()
+		return rt, s.chibiLeaseRelease(rt), nil
 	}
+	s.retireChibiLocked()
+	drain := s.chibiDraining[dir]
 	s.chibiSenseiMu.Unlock()
-	if old != nil {
-		s.finishChibiRetire(old)
+	if drain != nil {
+		select {
+		case <-drain:
+		case <-time.After(chibiShutdownWait):
+			return nil, nil, errors.New("the previous Chibi Sensei store is still closing")
+		}
 	}
+	rt, err := s.openChibiRuntime(dir)
 	if err != nil {
 		return nil, nil, err
 	}
+	s.chibiSenseiMu.Lock()
+	defer s.chibiSenseiMu.Unlock()
+	s.chibiSensei = rt
+	current := s.ConfigSnapshot()
+	if current == nil || normalizedVideoStudioRoot(current.Directories.DataDir) != dir {
+		s.retireChibiLocked()
+		return nil, nil, errors.New("Chibi Sensei data directory changed")
+	}
+	s.configureChibiLocked(rt, current)
+	rt.users++
 	return rt, s.chibiLeaseRelease(rt), nil
 }
 
 // chibiLeaseRelease returns the one-shot release of a holder of rt.
+// Policy changes only signal cancellation here. Store and child shutdown can block.
+func (s *Server) updateChibiPolicy(cfg *config.Config) {
+	if cfg == nil {
+		return
+	}
+	s.chibiSenseiMu.Lock()
+	defer s.chibiSenseiMu.Unlock()
+	if rt := s.chibiSensei; rt != nil {
+		if rt.dataDir != normalizedVideoStudioRoot(cfg.Directories.DataDir) {
+			s.retireChibiLocked()
+			return
+		}
+		s.configureChibiLocked(rt, cfg)
+	}
+}
+
+func (s *Server) configureChibiLocked(rt *chibiSenseiRuntime, cfg *config.Config) {
+	enabled := cfg.VirtualDesktop.Enabled && cfg.ChibiSensei.Enabled
+	if rt.work == nil || enabled && rt.work.Err() != nil {
+		rt.work, rt.cancelWork = context.WithCancel(s.backgroundContext())
+	}
+	if rt.local == nil || enabled && cfg.ChibiSensei.Runtime.Enabled && rt.local.Err() != nil {
+		rt.local, rt.cancelLocal = context.WithCancel(rt.work)
+	}
+	if !enabled && rt.work.Err() == nil {
+		rt.cancelWork()
+		rt.orch.Wake()
+	}
+	if !enabled || !cfg.ChibiSensei.Runtime.Enabled {
+		rt.cancelLocal()
+		rt.chat.RequestStop()
+	}
+}
+
+func (s *Server) retireChibiLocked() {
+	rt := s.chibiSensei
+	if rt == nil {
+		return
+	}
+	s.chibiSensei = nil
+	rt.retired = true
+	close(rt.retiring)
+	if rt.cancelWork != nil {
+		rt.cancelWork()
+	}
+	if s.chibiDraining == nil {
+		s.chibiDraining = make(map[string]<-chan struct{})
+	}
+	for path, ch := range s.chibiDraining {
+		select {
+		case <-ch:
+			delete(s.chibiDraining, path)
+		default:
+		}
+	}
+	s.chibiDraining[rt.dataDir] = rt.drained
+	go s.finishChibiRetire(rt)
+}
+
 func (s *Server) chibiLeaseRelease(rt *chibiSenseiRuntime) func() {
 	var once sync.Once
 	return func() {
@@ -290,30 +366,38 @@ func (s *Server) closeChibiSensei() {
 	if s == nil {
 		return
 	}
+	s.chibiOpenMu.Lock()
 	s.chibiSenseiMu.Lock()
 	s.chibiSenseiClosed = true
-	rt := s.chibiSensei
-	s.chibiSensei = nil
-	if rt != nil {
-		rt.retired = true
-		close(rt.retiring)
-	}
+	s.retireChibiLocked()
+	pending := s.chibiDraining
 	s.chibiSenseiMu.Unlock()
-	if rt == nil {
-		return
-	}
-	s.finishChibiRetire(rt)
-	select {
-	case <-rt.drained:
-	case <-time.After(chibiShutdownWait):
+	s.chibiOpenMu.Unlock()
+	timer := time.NewTimer(chibiShutdownWait)
+	defer timer.Stop()
+	for _, done := range pending {
+		select {
+		case <-done:
+		case <-timer.C:
+			return
+		}
 	}
 }
 
 // initChibiSensei opens the runtime at boot when the app is enabled. A failure only logs a warning;
 // the routes answer 503 storage_unavailable until the store can be opened.
 func (s *Server) initChibiSensei(ctx context.Context) {
-	if s == nil || ctx.Err() != nil || !s.chibiSenseiAvailable() {
+	if s == nil || ctx.Err() != nil {
 		return
+	}
+	if !s.chibiSenseiAvailable() {
+		cfg := s.ConfigSnapshot()
+		if cfg == nil || strings.TrimSpace(cfg.Directories.DataDir) == "" {
+			return
+		}
+		if info, err := os.Stat(filepath.Join(cfg.Directories.DataDir, config.ChibiSenseiDBFilename)); err != nil || !info.Mode().IsRegular() {
+			return
+		}
 	}
 	_, release, err := s.acquireChibiSensei()
 	if err != nil {
@@ -421,8 +505,13 @@ func chibiSenseiAuthorize(s *Server, w http.ResponseWriter, r *http.Request, sco
 		return nil, false
 	}
 	if !cfg.ChibiSensei.Enabled {
-		writeChibiError(w, http.StatusForbidden, "chibi_disabled", "Chibi Sensei is disabled in the configuration.", nil)
-		return nil, false
+		s.chibiSenseiMu.Lock()
+		stopping := op == desktopStop && s.chibiSensei != nil
+		s.chibiSenseiMu.Unlock()
+		if !stopping {
+			writeChibiError(w, http.StatusForbidden, "chibi_disabled", "Chibi Sensei is disabled in the configuration.", nil)
+			return nil, false
+		}
 	}
 	if !cfg.VirtualDesktop.Enabled {
 		writeChibiError(w, http.StatusServiceUnavailable, "desktop_disabled", "The virtual desktop is disabled in the configuration.", nil)
@@ -433,7 +522,14 @@ func chibiSenseiAuthorize(s *Server, w http.ResponseWriter, r *http.Request, sco
 		writeChibiError(w, http.StatusServiceUnavailable, "storage_unavailable", "Chibi Sensei storage is unavailable.", nil)
 		return nil, false
 	}
-	acc := &chibiSenseiAccess{cfg: cfg, rt: rt}
+	s.chibiSenseiMu.Lock()
+	acc := &chibiSenseiAccess{cfg: cfg, rt: rt, work: rt.work, local: rt.local}
+	s.chibiSenseiMu.Unlock()
+	if op != desktopStop && acc.work.Err() != nil {
+		release()
+		writeChibiError(w, http.StatusForbidden, "chibi_disabled", "Chibi Sensei is disabled.", nil)
+		return nil, false
+	}
 	if withService {
 		svc, _, err := s.getDesktopService(r.Context())
 		if err != nil {
@@ -480,7 +576,7 @@ func chibiDomainError(w http.ResponseWriter, err error) {
 	case errors.Is(err, chibisensei.ErrNotArchived):
 		writeChibiError(w, http.StatusConflict, "not_archived", "Only an archived project can be deleted.", nil)
 	case errors.Is(err, chibisensei.ErrProjectArchived):
-		writeChibiError(w, http.StatusConflict, "conflict", "Restore the archived project first.", nil)
+		writeChibiError(w, http.StatusConflict, "project_archived", "Restore the archived project first.", nil)
 	case errors.Is(err, chibisensei.ErrAlreadyUndone):
 		writeChibiError(w, http.StatusConflict, "already_undone", "This change was already undone.", nil)
 	case errors.Is(err, chibisensei.ErrUndoConflict):
@@ -542,6 +638,12 @@ var chibiStoreSize = func(st *chibisensei.Store) int64 { return st.SizeBytes() }
 var chibiFilesSize = func(dataDir string) int64 { return chibisensei.StorageBytes(dataDir) }
 
 const chibiFilesTTL = 30 * time.Second
+
+func (rt *chibiSenseiRuntime) invalidateFiles() {
+	rt.filesMu.Lock()
+	rt.filesAt = time.Time{}
+	rt.filesMu.Unlock()
+}
 
 // filesBytes is chibiFilesSize with a short cache.
 func (rt *chibiSenseiRuntime) filesBytes() int64 {

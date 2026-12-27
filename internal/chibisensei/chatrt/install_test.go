@@ -89,6 +89,7 @@ func TestManagerInstallProgressAndJoin(t *testing.T) {
 	if st.State != "installing" || st.Download.DoneBytes != 1000 {
 		t.Fatalf("status %+v", st)
 	}
+	fx.setConfig(func(c *Config) { c.StorageRemaining = func() int64 { return 0 } })
 	second, err := fx.m.BeginInstall(ctx)
 	if err != nil || second != first {
 		t.Fatalf("second BeginInstall: %v (same channel: %v)", err, second == first)

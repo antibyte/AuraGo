@@ -27,7 +27,9 @@ func (s *Server) chibiChatConfig(dataDir string) func() chatrt.Config {
 			return out
 		}
 		cs := cfg.ChibiSensei
-		_ = config.NormalizeChibiSenseiConfig(&cs) // a range error elsewhere leaves the runtime values usable
+		if config.NormalizeChibiSenseiConfig(&cs) != nil {
+			return out
+		}
 		out.Enabled = cs.Enabled && cs.Runtime.Enabled && cfg.VirtualDesktop.Enabled
 		out.Backend, out.IdleMinutes, out.ContextSize = cs.Runtime.Backend, cs.Runtime.IdleMinutes, cs.Runtime.ContextSize
 		return out
@@ -37,6 +39,8 @@ func (s *Server) chibiChatConfig(dataDir string) func() chatrt.Config {
 // chibiRuntimeError answers an error of the chat runtime with fixed English text; the raw error is logged scrubbed.
 func chibiRuntimeError(w http.ResponseWriter, err error) {
 	switch {
+	case errors.Is(err, chatrt.ErrStorageFull):
+		writeChibiError(w, http.StatusConflict, "storage_full", "The runtime does not fit the Chibi Sensei storage limit.", nil)
 	case errors.Is(err, chatrt.ErrDisabled), errors.Is(err, chatrt.ErrUnsupported), errors.Is(err, chatrt.ErrClosed):
 		writeChibiError(w, http.StatusServiceUnavailable, "runtime_unavailable", "The local chat runtime is not available.", nil)
 	case errors.Is(err, chatrt.ErrNotInstalled):
@@ -109,7 +113,11 @@ func handleChibiRuntimeInstall(s *Server, w http.ResponseWriter, r *http.Request
 		writeChibiError(w, http.StatusForbidden, "admin_required", "Only an administrator can install the local chat runtime.", nil)
 		return
 	}
-	ctx, cancel, err := s.beginDesktopBackgroundRun(chibiRuntimeInstallTimeout)
+	if !acc.cfg.ChibiSensei.Runtime.Enabled {
+		chibiRuntimeError(w, chatrt.ErrDisabled)
+		return
+	}
+	ctx, cancel, err := s.beginBackgroundOperation(acc.local, desktopWrite, chibiRuntimeInstallTimeout)
 	if err != nil {
 		writeChibiError(w, http.StatusForbidden, "desktop_readonly", "The desktop does not allow this action.", nil)
 		return
@@ -122,6 +130,7 @@ func handleChibiRuntimeInstall(s *Server, w http.ResponseWriter, r *http.Request
 	}
 	go func() { // owner of the background context: ends with the download (Close cancels it)
 		<-done
+		acc.rt.invalidateFiles()
 		cancel()
 	}()
 	writeChibiJSON(w, http.StatusAccepted, map[string]any{"runtime": chibiRuntimeView(s, r, acc)})

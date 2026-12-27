@@ -227,6 +227,14 @@ func loadProject(ctx context.Context, q queryer, id string) (Project, error) {
 	return p, err
 }
 
+func writableProject(ctx context.Context, q queryer, id string) (Project, error) {
+	p, err := loadProject(ctx, q, id)
+	if err == nil && p.Archived {
+		err = ErrProjectArchived
+	}
+	return p, err
+}
+
 // GetProject returns one project or ErrNotFound.
 func (s *Store) GetProject(ctx context.Context, id string) (Project, error) {
 	return loadProject(ctx, s.db, id)
@@ -303,7 +311,7 @@ func (s *Store) UpdateProject(ctx context.Context, id string, rev int64, patch P
 		return Project{}, err
 	}
 	defer tx.Rollback()
-	cur, err := loadProject(ctx, tx, id)
+	cur, err := writableProject(ctx, tx, id)
 	if err != nil {
 		return Project{}, err
 	}
@@ -445,8 +453,14 @@ func (s *Store) SetArchived(ctx context.Context, id string, archived bool) (Proj
 }
 
 // DeleteProject deletes an archived project and everything that belongs to it. It refuses with ErrRunActive while a
-// run of the project is not terminal. Files under data/chibi_sensei are removed by the caller beforehand.
+// run of the project is not terminal. Call DeleteProjectWithFiles for projects with local artifacts.
 func (s *Store) DeleteProject(ctx context.Context, id, confirmName string) error {
+	return s.DeleteProjectWithFiles(ctx, id, confirmName, nil)
+}
+
+// DeleteProjectWithFiles serializes final validation, row deletion and file removal against restore and run admission.
+// remove must not re-enter the store. A failed removal rolls back the rows for retry.
+func (s *Store) DeleteProjectWithFiles(ctx context.Context, id, confirmName string, remove func([]string) error) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -470,6 +484,13 @@ func (s *Store) DeleteProject(ctx context.Context, id, confirmName string) error
 	if activeRuns > 0 {
 		return ErrRunActive
 	}
+	var ids []string
+	if remove != nil {
+		ids, err = listRunIDs(ctx, tx, id)
+		if err != nil {
+			return err
+		}
+	}
 	stmts := []string{
 		`DELETE FROM run_events WHERE run_id IN (SELECT id FROM runs WHERE project_id=?)`,
 		`DELETE FROM metrics WHERE run_id IN (SELECT id FROM runs WHERE project_id=?)`,
@@ -491,6 +512,11 @@ func (s *Store) DeleteProject(ctx context.Context, id, confirmName string) error
 			args = append(args, id)
 		}
 		if _, err := tx.ExecContext(ctx, q, args...); err != nil {
+			return err
+		}
+	}
+	if remove != nil {
+		if err := remove(ids); err != nil {
 			return err
 		}
 	}

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -36,17 +37,10 @@ type idleReader struct {
 
 func (r *idleReader) Read(p []byte) (int, error) {
 	n, err := r.r.Read(p)
-	if n > 0 {
-		r.t.Reset(r.limit())
+	if n > 0 && r.first.Load() {
+		r.t.Reset(streamIdleTimeout)
 	}
 	return n, err
-}
-
-func (r *idleReader) limit() time.Duration {
-	if r.first.Load() {
-		return streamIdleTimeout
-	}
-	return firstTokenTimeout
 }
 
 // newLoopbackClient builds the client for one loopback child. Redirects are never followed, so the bearer key
@@ -125,10 +119,17 @@ func streamChat(ctx context.Context, c *http.Client, baseURL, key string, req Ch
 	httpReq.Header.Set("Accept", "text/event-stream")
 	httpReq.Header.Set("Authorization", "Bearer "+key)
 	started := time.Now()
+	var stalled atomic.Bool
+	idle := time.AfterFunc(firstTokenTimeout, func() { stalled.Store(true); cancelReq() })
+	defer idle.Stop()
 	resp, err := c.Do(httpReq)
 	if err != nil {
 		if ctx.Err() != nil {
 			return ChatStats{}, ctx.Err()
+		}
+		var timeout net.Error
+		if stalled.Load() || errors.As(err, &timeout) && timeout.Timeout() {
+			return ChatStats{}, fmt.Errorf("%w: no headers within %s", ErrStalled, firstTokenTimeout)
 		}
 		return ChatStats{}, fmt.Errorf("chat request to llama-server: %s", security.Scrub(err.Error()))
 	}
@@ -136,12 +137,7 @@ func streamChat(ctx context.Context, c *http.Client, baseURL, key string, req Ch
 	if resp.StatusCode != http.StatusOK {
 		return ChatStats{}, decodeErrorAnswer(resp)
 	}
-	// Idle watchdog: the header wait has its own timeout; from here on silence for streamIdleTimeout cancels the
-	// upstream request. The timer is stopped on every return, so it cannot fire after the call.
-	var stalled atomic.Bool
 	var gotDelta atomic.Bool
-	idle := time.AfterFunc(firstTokenTimeout, func() { stalled.Store(true); cancelReq() })
-	defer idle.Stop()
 	var firstDelta time.Time
 	res, err := parseStream(&idleReader{r: resp.Body, t: idle, first: &gotDelta}, func(text string) {
 		if firstDelta.IsZero() {

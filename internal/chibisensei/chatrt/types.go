@@ -5,11 +5,12 @@ const MaxInstances = 2
 
 // Config is the runtime configuration; the manager reads it through a func so config reloads apply at once.
 type Config struct {
-	Enabled     bool
-	Backend     string // auto | cpu | vulkan | cuda
-	IdleMinutes int
-	ContextSize int
-	CacheDir    string // <data>/chibi_sensei/runtime
+	Enabled          bool
+	Backend          string // auto | cpu | vulkan | cuda
+	IdleMinutes      int
+	ContextSize      int
+	StorageRemaining func() int64 // free bytes under the Chibi storage limit, if configured
+	CacheDir         string       // <data>/chibi_sensei/runtime
 }
 
 // ModelRef names one GGUF the caller has verified.

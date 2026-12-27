@@ -176,6 +176,8 @@ func handleChibiEvents(s *Server, w http.ResponseWriter, r *http.Request, id str
 			return
 		case <-acc.rt.retiring:
 			return
+		case <-acc.work.Done():
+			return
 		case <-serverDone:
 			return
 		case ev, open := <-events:
@@ -187,10 +189,24 @@ func handleChibiEvents(s *Server, w http.ResponseWriter, r *http.Request, id str
 				return
 			}
 		case <-heartbeat.C:
+			if !chibiStreamAllowed(s, r) {
+				return
+			}
 			arm()
 			if _, err := io.WriteString(w, ": ping\n\n"); err != nil || !flush() {
 				return
 			}
 		}
 	}
+}
+
+func chibiStreamAllowed(s *Server, r *http.Request) bool {
+	cfg := s.ConfigSnapshot()
+	if cfg == nil || !cfg.ChibiSensei.Enabled || !cfg.VirtualDesktop.Enabled {
+		return false
+	}
+	if token, bearer := bearerCredential(r.Header.Get("Authorization")); bearer {
+		return token != "" && desktopTokenHasScope(s, token, desktopScopeRead)
+	}
+	return !cfg.Auth.Enabled || IsAuthenticated(r, cfg.Auth.SessionSecret)
 }

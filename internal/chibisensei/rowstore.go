@@ -154,7 +154,7 @@ func (s *Store) AddRows(ctx context.Context, projectID string, in []RowInput, o 
 		return AddResult{}, err
 	}
 	defer tx.Rollback()
-	p, err := loadProject(ctx, tx, projectID)
+	p, err := writableProject(ctx, tx, projectID)
 	if err != nil {
 		return AddResult{}, err
 	}
@@ -313,7 +313,7 @@ func (s *Store) UpdateRow(ctx context.Context, projectID string, rowID, rev int6
 		return Row{}, 0, err
 	}
 	defer tx.Rollback()
-	p, err := loadProject(ctx, tx, projectID)
+	p, err := writableProject(ctx, tx, projectID)
 	if err != nil {
 		return Row{}, 0, err
 	}
@@ -636,7 +636,7 @@ func (s *Store) Bulk(ctx context.Context, projectID string, ids []int64, action,
 		return BulkResult{}, err
 	}
 	defer tx.Rollback()
-	p, err := loadProject(ctx, tx, projectID)
+	p, err := writableProject(ctx, tx, projectID)
 	if err != nil {
 		return BulkResult{}, err
 	}
@@ -727,7 +727,7 @@ func (s *Store) DeleteSelected(ctx context.Context, projectID string, sel Select
 		return BulkResult{}, err
 	}
 	defer tx.Rollback()
-	p, err := loadProject(ctx, tx, projectID)
+	p, err := writableProject(ctx, tx, projectID)
 	if err != nil {
 		return BulkResult{}, err
 	}

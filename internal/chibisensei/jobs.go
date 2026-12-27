@@ -211,8 +211,18 @@ func (r *Runner) Start(parent context.Context, release func(), projectID, kind s
 		}
 	}
 	progJSON, _ := json.Marshal(job.Progress)
-	if _, err := r.st.db.ExecContext(parent, `INSERT INTO jobs(id,project_id,kind,state,params_json,progress_json,result_json,error_code,error,created,updated)
-		VALUES(?,?,?,?,?,?,'{}','','',?,?)`, job.ID, projectID, kind, job.State, string(pj), string(progJSON), now, now); err != nil {
+	result, err := r.st.db.ExecContext(parent, `INSERT INTO jobs(id,project_id,kind,state,params_json,progress_json,result_json,error_code,error,created,updated)
+		SELECT ?,id,?,?,?,?,'{}','','',?,? FROM projects WHERE id=? AND archived=0`,
+		job.ID, kind, job.State, string(pj), string(progJSON), now, now, projectID)
+	if err == nil {
+		var n int64
+		if n, err = result.RowsAffected(); err == nil && n == 0 {
+			if _, err = r.st.GetProject(parent, projectID); err == nil {
+				err = ErrProjectArchived
+			}
+		}
+	}
+	if err != nil {
 		if holdsSlot {
 			<-slot
 		}
@@ -275,14 +285,27 @@ func (r *Runner) acquireSlot(ctx context.Context, job *Job) error {
 	case <-ctx.Done():
 		return ctx.Err()
 	}
-	fctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	if err := ctx.Err(); err != nil {
+		<-slot
+		return err
+	}
+	fctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 	now := r.st.stamp()
 	var err error
 	if r.slotWrite != nil {
 		err = r.slotWrite(fctx, `UPDATE jobs SET state=?, updated=? WHERE id=? AND state=?`, JobRunning, now, job.ID, JobQueued)
 	} else {
-		_, err = r.st.db.ExecContext(fctx, `UPDATE jobs SET state=?, updated=? WHERE id=? AND state=?`, JobRunning, now, job.ID, JobQueued)
+		var result sql.Result
+		result, err = r.st.db.ExecContext(fctx, `UPDATE jobs SET state=?, updated=? WHERE id=? AND state=?`, JobRunning, now, job.ID, JobQueued)
+
+		if err == nil {
+			var changed int64
+			changed, err = result.RowsAffected()
+			if err == nil && changed == 0 {
+				err = ErrNotFound
+			}
+		}
 	}
 	if err != nil {
 		<-slot

@@ -2,7 +2,7 @@
 
 Chibi Sensei is the Virtual Desktop app that guides you through building a training dataset for a small language model and training the model on Kaggle. You create a project, collect and clean rows, check the dataset, look at the split and the training plan, export the result as JSONL, and train on a free Kaggle GPU; the result is a GGUF file you can download. Testing the trained model inside AuraGo is in the Test step ([Testing your model](#testing-your-model)); exporting and using it come in a later phase.
 
-The app is on by default. Switch it off with `chibi_sensei.enabled: false` (see [Configuration](configuration.md#chibi_sensei)); the app disappears from the desktop and its API answers `chibi_disabled`. Switching the app off while a training run is active cancels that run: AuraGo asks Kaggle once to stop the notebook, as with a normal cancel (see [Cancel](#cancel)).
+The app is on by default. Switching off `chibi_sensei.enabled` cancels active jobs, closes event streams and stops local work. AuraGo also requests cancellation of active training on Kaggle, including after a restart. Existing work can still be stopped through the API. Turning off `runtime.enabled` alone stops local chats and installation. See [Configuration](configuration.md#chibi_sensei) and [Cancel](#cancel).
 
 ## Projects and recipes
 
@@ -14,7 +14,7 @@ A project has a name, a goal text and one of three recipes:
 | `specialist` | Chat rows for one task kind: `classify` (with labels), `extract`, `rewrite` or `to_json`. | A small model that does exactly one job. |
 | `free` | Text rows (`{"text": "..."}`). | Continued pre-training on plain text. |
 
-Every project is linked to a model profile. The three shipped profiles (Gemma 3 270M, Qwen3.5 0.8B and LFM2.5 1.2B) are **verified**: each passed a full training run on Kaggle with a Tesla T4, and its speed, memory and size figures are measured (see [What to expect](#what-to-expect)). A profile carries the **experimental** badge until it has passed such a run. When you do not pick a profile, the app suggests one from the recipe, the length of the inputs and the language, and shows the reason. Archived projects are read-only until restored: jobs (imports, exports, generation, cleaning) and training runs are refused (`409 conflict`) while archived.
+Every project is linked to a model profile. The three shipped profiles (Gemma 3 270M, Qwen3.5 0.8B and LFM2.5 1.2B) are **verified**: each passed a full training run on Kaggle with a Tesla T4, and its speed, memory and size figures are measured (see [What to expect](#what-to-expect)). A profile carries the **experimental** badge until it has passed such a run. When you do not pick a profile, the app suggests one from the recipe, the length of the inputs and the language, and shows the reason. Archived projects are read-only until restored: jobs (imports, exports, generation, cleaning) and training runs are refused (`409 project_archived`) while archived.
 
 ## The dataset table
 
@@ -115,6 +115,8 @@ The estimate in the start dialog is an upper bound. It differs between the prese
 The Training step lists every requirement, grouped by area. A red item blocks the start, a note only warns. If Kaggle's time limit for runs is too short for the chosen plan, and the training would get less than its minimum time, the check blocks the start and names the minimum time. A limit that is below the plan's need but still leaves the training its minimum time is only a warning. An administrator sees **Enable for Chibi Sensei**: a dialog lists each Kaggle setting it will switch on, and confirming saves exactly those to `config.yaml` (Kaggle on, read-only off, the permissions on, the machine shape added to the allow-list). Others see what to ask the administrator for. Nothing is switched on implicitly. The connection test, the quota and the job list are read at most every 20 seconds; a start always reads them fresh.
 
 ### What leaves the machine
+
+Only an administrator can accept a model license or start training.
 
 Data leaves only after you confirm the start dialog. It names the private dataset `<you>/chibi-data-<run>` and the private notebook `<you>/chibi-<project>-<run>` (`<project>` is the first 8 hex characters of the project ID), the row count and size, the license, the estimated time, the time limit, the remaining quota and what happens afterwards. The confirmation is valid for 15 minutes and for exactly that plan: if rows, settings or the profile change, prepare the start again.
 
@@ -255,6 +257,7 @@ The chat runs your models on llama.cpp, a small program that AuraGo installs onc
 
 - **Nothing is downloaded until an administrator confirms.** In the Chat view an administrator sees the **Install** button. The confirmation names the llama.cpp version (b9994), the backend, the download host and the size, and nothing is downloaded before you confirm. Other users see a request to ask an administrator.
 - The download comes from GitHub: the official `ggml-org/llama.cpp` release b9994, and for the Linux CUDA archive the `hybridgroup/llama-cpp-builder` release. Each file is checked against its SHA-256 before it is used; a file that does not match is discarded.
+- The local storage budget must have room for four times the download size to allow for extraction. If space is insufficient, the download does not start.
 - AuraGo always installs the processor (CPU) archive, and the graphics card archive of the backend it chooses. The download sizes:
 
 | Platform and backend | Downloaded | Size (about) |

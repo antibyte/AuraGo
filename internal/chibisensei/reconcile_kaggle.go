@@ -91,9 +91,15 @@ func (o *Orchestrator) kaggleStep(ctx context.Context, r Run, step, op, project,
 		return kaggleTurn{}, fmt.Errorf("kaggle %s: no job receipt", op)
 	}
 	job := *res.Job
-	if rec != nil && rec.RequestID == id && rec.Refused && job.Status == KaggleJobFailed {
-		_, err := o.commit(ctx, r, NewRunEvent("kaggle", map[string]any{"step": step, "attempt": attempt + 1, "reason": "refused"}),
-			func(x *Run) { setAttempt(x, step, attempt+1) })
+	if rec != nil && rec.RequestID == id && rec.Refused && job.Status == KaggleJobFailed && attempt+1 < maxStepAttempts {
+		// Advancing a refused admission is not progress. Preserve the original blocked deadline.
+		_, err := o.st.UpdateRun(ctx, r.ID, NewRunEvent("kaggle", map[string]any{"step": step, "attempt": attempt + 1, "reason": "refused"}), func(x *Run) error {
+			if x.State != r.State {
+				return errRunMoved
+			}
+			setAttempt(x, step, attempt+1)
+			return nil
+		})
 		return kaggleTurn{}, err
 	}
 	return kaggleTurn{job: job, ok: true, rec: &KaggleStep{Step: step, Attempt: attempt, RequestID: id, JobID: job.ID,
@@ -138,7 +144,13 @@ func (o *Orchestrator) retryRateLimited(ctx context.Context, r Run, t kaggleTurn
 		return o.fail(ctx, r, code, msg, t.save)
 	}
 	_, err := o.commit(ctx, r, NewRunEvent("kaggle", map[string]any{"step": step, "attempt": n, "status": t.job.Status, "reason": "rate_limited"}),
-		func(x *Run) { t.save(x); setAttempt(x, step, n) })
+		func(x *Run) {
+			t.save(x)
+			setAttempt(x, step, n)
+			if step == StepSaveKernel {
+				x.Remote.Submitted = ""
+			}
+		})
 	if err != nil {
 		return stepResult{}, err
 	}
@@ -152,7 +164,13 @@ func (o *Orchestrator) nextAttempt(ctx context.Context, r Run, t kaggleTurn, ste
 		return o.fail(ctx, r, code, msg, t.save)
 	}
 	_, err := o.commit(ctx, r, NewRunEvent("kaggle", map[string]any{"step": step, "attempt": n, "status": t.job.Status}),
-		func(x *Run) { t.save(x); setAttempt(x, step, n) })
+		func(x *Run) {
+			t.save(x)
+			setAttempt(x, step, n)
+			if step == StepSaveKernel {
+				x.Remote.Submitted = ""
+			}
+		})
 	return stepResult{progressed: true}, err
 }
 

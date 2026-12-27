@@ -199,7 +199,8 @@ func (o *Orchestrator) cancelIfDisabled(ctx context.Context, r Run) {
 	}
 }
 
-func (o *Orchestrator) poke() {
+// Wake checks for policy changes without waiting for the next remote poll.
+func (o *Orchestrator) Wake() {
 	select {
 	case o.wake <- struct{}{}:
 	default:
@@ -262,7 +263,7 @@ func (o *Orchestrator) Submit(ctx context.Context, in SubmitInput) (Run, error) 
 		return Run{}, err
 	}
 	o.publishRun(got)
-	o.poke()
+	o.Wake()
 	return got, nil
 }
 
@@ -290,7 +291,7 @@ func (o *Orchestrator) Cancel(ctx context.Context, runID string) (Run, error) {
 	}
 	o.abortSmoke(runID)
 	o.publishRun(next)
-	o.poke()
+	o.Wake()
 	return next, nil
 }
 
@@ -398,7 +399,7 @@ func submitted(r Run) bool {
 		return true
 	}
 	rec := r.Remote.Step(StepSaveKernel)
-	return rec != nil && rec.JobID != ""
+	return rec != nil && rec.JobID != "" && rec.Attempt == r.Remote.Attempts[StepSaveKernel] && rec.Status != KaggleJobFailed && rec.Status != KaggleJobCancelled
 }
 
 // commit applies mut in one UpdateRun while the run is still in r's state, appends ev (Kind "" = none), clears the

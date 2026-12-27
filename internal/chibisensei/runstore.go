@@ -199,7 +199,11 @@ func (s *Store) ActiveRuns(ctx context.Context) ([]Run, error) {
 
 // ListRunIDs lists the IDs of every run of a project (the project-delete file hook).
 func (s *Store) ListRunIDs(ctx context.Context, projectID string) ([]string, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT id FROM runs WHERE project_id=? ORDER BY created, rowid`, projectID)
+	return listRunIDs(ctx, s.db, projectID)
+}
+
+func listRunIDs(ctx context.Context, q queryer, projectID string) ([]string, error) {
+	rows, err := q.QueryContext(ctx, `SELECT id FROM runs WHERE project_id=? ORDER BY created, rowid`, projectID)
 	if err != nil {
 		return nil, err
 	}

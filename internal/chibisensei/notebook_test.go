@@ -57,6 +57,7 @@ func TestBuildNotebookShape(t *testing.T) {
 		`stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace")`,
 		`print(line, end="", flush=True)`,
 		"rc = proc.wait()",
+		"proc.terminate()", "proc.communicate(timeout=30)", "proc.kill()", "proc.wait(timeout=5)",
 		`except BaseException as exc:`,
 		`print("@@chibi " + json.dumps({"v": 1, "t": "exit", "code": rc}`,
 	} {

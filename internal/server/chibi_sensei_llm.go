@@ -70,7 +70,7 @@ func (s *Server) chibiGeneratorConfig(cfg *config.Config) (gcfg *config.Config, 
 		if modelID != "" {
 			entry.Model = modelID
 		}
-		if ok, _ := flowChatProviderEntryOK(&entry); !ok || entry.HasMaskedCredentials() ||
+		if ok, _ := flowChatProviderEntryOK(&entry); !ok || strings.TrimSpace(entry.Type) == "" || entry.HasMaskedCredentials() ||
 			(entry.AuthType == "oauth2" && entry.RuntimeAPIKey() == "") {
 			return nil, false, errChibiProviderUnavailable
 		}
@@ -85,7 +85,12 @@ func (s *Server) chibiGeneratorConfig(cfg *config.Config) (gcfg *config.Config, 
 	if strings.TrimSpace(gcfg.LLM.Model) == "" {
 		return nil, false, errChibiProviderUnavailable
 	}
-	if !ownClient && s.LLMClient == nil && s.chibiSenseiLLMOverride == nil {
+	if providerID == "" && s.LLMClient == nil && s.chibiSenseiLLMOverride == nil {
+		return nil, false, errChibiProviderUnavailable
+	}
+	kind := strings.ToLower(strings.TrimSpace(gcfg.LLM.ProviderType))
+	key := strings.TrimSpace(gcfg.LLM.APIKey)
+	if s.chibiSenseiLLMOverride == nil && (key == maskedKey || key == "" && !providerTypeWorksWithoutKey(kind) && !(kind == "custom" && strings.TrimSpace(gcfg.LLM.BaseURL) != "")) {
 		return nil, false, errChibiProviderUnavailable
 	}
 	return gcfg, ownClient, nil
@@ -109,6 +114,11 @@ func (s *Server) chibiGeneratorRoute(cfg *config.Config) (*chibiRoute, error) {
 		return nil, err
 	}
 	applyGameMakerStreamIdle(gcfg)
+	keys := []string{gcfg.LLM.APIKey}
+	if !ownClient {
+		keys = append(keys, gcfg.FallbackLLM.APIKey)
+	}
+	release := flowCredentialScope(append(append([]string{}, keys...), gcfg.AIGateway.Token)...)
 	var client llm.ChatClient
 	switch {
 	case s.chibiSenseiLLMOverride != nil:
@@ -121,18 +131,11 @@ func (s *Server) chibiGeneratorRoute(cfg *config.Config) (*chibiRoute, error) {
 		client = s.LLMClient
 	}
 	if client == nil {
+		release()
 		return nil, errChibiProviderUnavailable
 	}
-	keys := []string{gcfg.LLM.APIKey}
-	if !ownClient {
-		keys = append(keys, gcfg.FallbackLLM.APIKey) // the main client can fail over
-	}
-	for _, k := range keys {
-		registerStaticLLMSecret(k)
-	}
-	registerStaticLLMSecret(gcfg.AIGateway.Token)
 	return &chibiRoute{client: client, model: gcfg.LLM.Model, structured: llm.ResolveConfigProviderCapabilities(gcfg).StructuredOutputs,
-		limits: gameMakerRouteLimits(gcfg), credentials: keys, release: flowCredentialScope(append(append([]string{}, keys...), gcfg.AIGateway.Token)...)}, nil
+		limits: gameMakerRouteLimits(gcfg), credentials: keys, release: release}, nil
 }
 
 // chibiLLM makes the bounded one-shot calls of generation and cleaning.

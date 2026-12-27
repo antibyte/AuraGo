@@ -23,6 +23,7 @@ func (s *Server) shutdownDesktopStorage() {
 	s.closeVideoStudioManager()
 	s.closeStorymaker()
 	s.revokeDesktopRuns()
+	s.closeChibiSensei()
 	s.DesktopMu.Lock()
 	s.desktopClosed = true
 	if s.DesktopHub != nil {

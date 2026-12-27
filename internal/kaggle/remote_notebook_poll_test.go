@@ -255,3 +255,17 @@ func TestKagglePollRemoteCachesIdentity(t *testing.T) {
 		t.Fatalf("identity endpoint called %d times for three polls, want 1", n)
 	}
 }
+
+func TestKaggleRefreshNotebookLiveReceipt(t *testing.T) {
+	s, f := newNotebookPollService(t)
+	id := seedNotebookJob(t, s, "remote_running", `{"ref":"owner/analysis","versionNumber":1,"kernelId":321}`, time.Minute)
+	f.set(400, `{"error":{"code":400,"message":"temporary failure"}}`)
+	if _, err := s.RefreshNotebook(context.Background(), id); err == nil {
+		t.Fatal("failed read returned stale success")
+	}
+	f.set(200, `{"status":"COMPLETE"}`)
+	j, err := s.RefreshNotebook(context.Background(), id)
+	if err != nil || j.Status != "completed" {
+		t.Fatalf("refresh = %s, %v", j.Status, err)
+	}
+}

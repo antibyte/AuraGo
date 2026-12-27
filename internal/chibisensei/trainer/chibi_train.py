@@ -1372,6 +1372,8 @@ def make_samples(ctx, fmt, role, max_len):
             s["prompt_messages"] = [{"role": m["role"], "content": m["content"]} for m in msgs[:-1]]
             expected = msgs[-1]["content"]
             ids = chat_prompt_ids(tok, msgs[:-1], role)
+        if not ids:  # single-character text and no BOS
+            continue
         s.update(expected=expected, base_output=None, tuned_output=None, base_ms=None, tuned_ms=None, truncated=False)
         s["_prompt_ids"] = truncate_keep_first(ids, max_prompt)
         out.append(s)
@@ -2010,7 +2012,7 @@ def probe_batch(ctx, model, params, pdb, ga):
             if not is_oom(e):
                 raise
             oom = True
-        reserve = None
+        reserve = s = None
         model.zero_grad(set_to_none=True)
         release(ctx)
         info = {"per_device_batch": pdb, "width": len(ex[idxs[0]][0]), "ok": not oom,
@@ -2160,6 +2162,8 @@ def stage_train(ctx):
                 if not is_oom(e):
                     raise
                 oom = True
+            finally:
+                ids = mask = labels = s = None
             if oom:
                 opt.zero_grad(set_to_none=True)
                 release(ctx)
@@ -2167,7 +2171,6 @@ def stage_train(ctx):
                 ctx.warn("oom_step_skipped", "step %d ran out of memory (width %d); skipped"
                          % (step + 1, max(lengths[i] for b in group for i in b)))
                 if oom_skips > 3:
-                    rescue_adapter(ctx, model, step)
                     raise StageError("oom", "training ran out of memory %d times; choose preset quick or a lower "
                                      "max_seq_len" % oom_skips)
                 continue
@@ -2179,6 +2182,7 @@ def stage_train(ctx):
                 raise StageError("train_diverged", "gradient norm became %s at step %d" % (gn, step + 1))
             opt.step()
             step += 1
+            ctx.status["train"].update(steps=step, epochs=rnd(step / float(spe), 3), train_loss=rnd(loss))
             win_loss.append(loss)
             win_tok += tokens
             if step == 1 or step % every == 0 or step == max_steps:
@@ -2337,6 +2341,14 @@ def run_stage(ctx, name, code, fn):
         ctx.log.emit("stage", stage=name, state="done", duration_s=secs)
         return
     fcode, message, trace = failure
+    if name == "train":
+        train = ctx.status["train"]
+        train["stop_reason"] = fcode
+        if train["steps"] and not ctx.fake:
+            try:
+                rescue_adapter(ctx, ctx.model, train["steps"])
+            except Exception:
+                pass  # Even a failed cleanup must preserve the original training error.
     ctx.log.emit("stage", stage=name, state="failed", duration_s=secs)
     ctx.log.emit("error", stage=name, code=fcode, message=message, trace=trace)
     ctx.status.update(state="failed", code=fcode, message=message)
@@ -2699,6 +2711,31 @@ def st_eval_loss():
     eval_loss(ctx, _Model(), ex, 2, deadline=time.monotonic() + 3600)
     expect(ctx.ticks == 3 and not ctx.warnings, "a far deadline changes nothing")
 
+    # No live graph may survive from the failed backward pass into the smaller probe.
+    import weakref
+    graphs = []
+
+    class Graph:
+        def __truediv__(self, _):
+            return self
+
+        def backward(self):
+            if len(graphs) == 1:
+                raise MemoryError()
+
+    def probe_loss(*args, **kwargs):
+        expect(not graphs or graphs[0]() is None, "lost graph retained after OOM")
+        graph = Graph()
+        graphs.append(weakref.ref(graph))
+        return graph, 1
+
+    ctx.examples, ctx.discovery = {"train": ex}, {}
+    ctx.torch.float32, ctx.torch.empty = None, lambda *a, **k: None
+    ctx.loss.sum_loss = probe_loss
+    model = _Model()
+    model.zero_grad = lambda **kwargs: None
+    expect(probe_batch(ctx, model, [], 2, 1) == (1, 2), "probe retries at half the batch size")
+
 
 def st_pinned_and_rescue():
     now = [0.0]
@@ -2749,6 +2786,24 @@ def st_pinned_and_rescue():
     expect(rescue_adapter(ctx, SavingModel(), 3) and os.path.isfile(ctx.path("adapter"))
            and os.path.isfile(ctx.path("adapter_config")), "adapter written after progress")
 
+    ctx.model, ctx.fake = SavingModel(), False
+    ctx.log.emit = ctx.log.info
+    ctx.discovery = {"stage_seconds": {}}
+
+    def abort_after_progress(c):
+        c.status["train"]["steps"] = 2
+        raise Interrupted("test")
+
+    for kind in ("adapter", "adapter_config"):
+        os.remove(ctx.path(kind))
+    ctx.status = {"train": {"steps": 0}}
+    try:
+        run_stage(ctx, "train", "train_failed", abort_after_progress)
+    except RunFailed:
+        pass
+    expect(ctx.status["train"] == {"steps": 2, "stop_reason": "interrupted"}
+           and os.path.isfile(ctx.path("adapter")), "interrupted training keeps progress and adapter")
+
     class BrokenModel:
         def save_pretrained(self, d):
             raise RuntimeError("disk full")
@@ -2790,6 +2845,10 @@ def st_samples():
     expect(sample["id"] == "eval-1" and sample["base_output"] is None, "sample fields")
     short = make_samples(ctx, "messages", "native", 16)[0]["_prompt_ids"]
     expect(len(short) == 16 and short[0] == full[0] and short[1:] == full[-15:], "the eval prompt is cut at max_seq_len")
+    ctx.tok.bos_token_id = None
+    ctx.rows = {"eval": [{"_line": 2, "text": "x"}, {"_line": 3, "text": "long enough"}]}
+    samples = make_samples(ctx, "text", "native", 256)
+    expect(len(samples) == 1 and samples[0]["id"] == "eval-3", "no empty eval prompt without BOS")
 
 
 SELFTESTS = (("log encoder", st_log), ("job schema", st_job), ("marker and sha256", st_marker),

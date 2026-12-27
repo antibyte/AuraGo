@@ -2,6 +2,7 @@ package chibisensei
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -74,7 +75,21 @@ func RunModels(ctx context.Context, st *Store, dataDir string, run Run) (tuned, 
 			return ModelFile{}, ModelFile{}, fmt.Errorf("run models: %w", gerr)
 		}
 		if ok {
-			base = checkModel(root, dataDir, row.RelPath, -1, wantArch, "base:"+row.RelPath)
+			var size int64
+			err := st.db.QueryRowContext(ctx, "SELECT bytes FROM artifacts WHERE kind='gguf_base' AND rel_path=? AND sha256=? LIMIT 1", row.RelPath, row.SHA256).Scan(&size)
+			if errors.Is(err, sql.ErrNoRows) && root != nil {
+				var hash string
+				size, hash, err = hashRootFile(root, row.RelPath)
+				if errors.Is(err, fs.ErrNotExist) {
+					return tuned, ModelFile{Reason: "missing"}, nil
+				}
+				if err != nil || hash != row.SHA256 {
+					return tuned, ModelFile{Reason: "invalid"}, nil
+				}
+			} else if err != nil && !errors.Is(err, sql.ErrNoRows) {
+				return ModelFile{}, ModelFile{}, err
+			}
+			base = checkModel(root, dataDir, row.RelPath, size, wantArch, "base:"+row.RelPath)
 		}
 	}
 	return tuned, base, nil

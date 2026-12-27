@@ -2,13 +2,16 @@ package chatrt
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	"aurago/internal/llamacpp"
 	"aurago/internal/security"
@@ -37,6 +40,43 @@ type nativeProcess struct {
 	stopErr error
 }
 
+func newStartupLog() *startupLog { return &startupLog{LogBuffer: llamacpp.NewLogBuffer(64 << 10)} }
+
+// Retain early offload evidence even if health polling floods the tail.
+type startupLog struct {
+	*llamacpp.LogBuffer
+	mu    sync.Mutex
+	head  []byte
+	ready bool
+}
+
+func (b *startupLog) Write(p []byte) (int, error) {
+	b.mu.Lock()
+	if !b.ready {
+		b.head = append(b.head, p[:min(len(p), (256<<10)-len(b.head))]...)
+	}
+	b.mu.Unlock()
+	return b.LogBuffer.Write(p)
+}
+func (b *startupLog) verified(backend string) bool {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	logs := string(b.head) + "\n" + b.String()
+	b.ready = true
+	b.head = nil
+	return llamacpp.GPUVerified(backend, logs)
+}
+
+func healthy(resp *http.Response) bool {
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return false
+	}
+	data, err := io.ReadAll(io.LimitReader(resp.Body, 4097))
+	var result struct{ Status string }
+	return err == nil && len(data) <= 4096 && json.Unmarshal(data, &result) == nil && result.Status == "ok"
+}
+
 // startServer starts one child on a fresh loopback port and waits until it is healthy. bindFailure is true when
 // the child died because its port was taken, so the caller may retry once with a new port.
 func startServer(ctx context.Context, server string, roots []string, key string, spec LaunchSpec) (proc *nativeProcess, bindFailure bool, err error) {
@@ -45,18 +85,19 @@ func startServer(ctx context.Context, server string, roots []string, key string,
 		return nil, false, err
 	}
 	cmd := newServerCommand(server, roots, key, serverArgs(spec, port))
-	logs := llamacpp.NewLogBuffer(64 << 10)
+	logs := newStartupLog()
 	cmd.Stdout, cmd.Stderr = logs, logs
 	handle, err := llamacpp.StartChild(cmd)
 	if err != nil {
-		return nil, false, fmt.Errorf("start llama-server: %s", security.Scrub(err.Error()))
+		detail := logs.String()
+		return nil, strings.Contains(strings.ToLower(detail), "bind") || strings.Contains(strings.ToLower(detail), "address already in use"), fmt.Errorf("start llama-server: %s: %s", security.Scrub(err.Error()), truncateTail(security.Scrub(detail), 2000))
 	}
 	p := &nativeProcess{
 		handle:  handle,
 		baseURL: "http://127.0.0.1:" + strconv.Itoa(port),
 		key:     key,
 		client:  newLoopbackClient(),
-		logs:    logs,
+		logs:    logs.LogBuffer,
 		backend: spec.Backend,
 	}
 	if err := waitHealthy(ctx, handle.Done(), p.baseURL, logs.String); err != nil {
@@ -65,11 +106,11 @@ func startServer(ctx context.Context, server string, roots []string, key string,
 		exited := errors.Is(err, errProcessExited)
 		return nil, exited && (strings.Contains(lower, "bind") || strings.Contains(lower, "address already in use")), err
 	}
-	p.gpu = spec.Backend != "cpu" && llamacpp.GPUVerified(spec.Backend, logs.String())
+	p.gpu = logs.verified(spec.Backend)
 	return p, false, nil
 }
 
-// waitHealthy polls the public /health endpoint (no key): 200 is ready, 503 means the model still loads. It
+// waitHealthy polls the public /health endpoint (no key): 200 with status ok is ready, 503 means the model still loads. It
 // ends when done closes, ctx ends or healthLimit passes. Errors carry the scrubbed log tail, never the key.
 func waitHealthy(ctx context.Context, done <-chan struct{}, baseURL string, logTail func() string) error {
 	client := newLoopbackClient()
@@ -82,7 +123,7 @@ func waitHealthy(ctx context.Context, done <-chan struct{}, baseURL string, logT
 		if logTail == nil {
 			return ""
 		}
-		return security.Scrub(truncateTail(logTail(), 2000))
+		return truncateTail(security.Scrub(logTail()), 2000)
 	}
 	for {
 		select {
@@ -100,12 +141,9 @@ func waitHealthy(ctx context.Context, done <-chan struct{}, baseURL string, logT
 				return fmt.Errorf("build health request: %w", err)
 			}
 			resp, err := client.Do(req)
+			ok := err == nil && healthy(resp)
 			cancel()
-			if err != nil {
-				continue
-			}
-			_ = resp.Body.Close()
-			if resp.StatusCode == http.StatusOK {
+			if ok {
 				// The answer only counts when this child is alive after it (F4): otherwise a stranger on the
 				// port answered, and the key must never go there.
 				grace := time.NewTimer(healthGrace)
@@ -126,7 +164,11 @@ func waitHealthy(ctx context.Context, done <-chan struct{}, baseURL string, logT
 
 func truncateTail(s string, limit int) string {
 	if len(s) > limit {
-		return "..." + s[len(s)-limit:]
+		start := len(s) - limit
+		for start < len(s) && !utf8.RuneStart(s[start]) {
+			start++
+		}
+		return "..." + s[start:]
 	}
 	return s
 }
@@ -166,4 +208,4 @@ func (p *nativeProcess) Stop() error {
 }
 
 // logTail returns the scrubbed tail of the child's log (tests and diagnostics).
-func (p *nativeProcess) logTail() string { return security.Scrub(truncateTail(p.logs.String(), 2000)) }
+func (p *nativeProcess) logTail() string { return truncateTail(security.Scrub(p.logs.String()), 2000) }

@@ -88,13 +88,13 @@ func truncateText(s string, limit int) string {
 // text. It never trusts the framing details: unknown lines are skipped, a few undecodable payloads are tolerated.
 func parseStream(r io.Reader, onDelta func(string)) (streamResult, error) {
 	var res streamResult
-	scanner := bufio.NewScanner(r)
+	raw := &io.LimitedReader{R: r, N: maxStreamBytes + 1}
+	scanner := bufio.NewScanner(raw)
 	scanner.Buffer(make([]byte, 0, 64<<10), maxStreamLine)
-	total, bad := 0, 0
+	bad := 0
 	for scanner.Scan() {
 		line := strings.TrimRight(scanner.Text(), "\r")
-		total += len(line) + 1
-		if total > maxStreamBytes {
+		if raw.N == 0 {
 			return res, fmt.Errorf("llama-server stream above %d bytes", maxStreamBytes)
 		}
 		if line == "" || line[0] == ':' || strings.HasPrefix(line, "event:") || strings.HasPrefix(line, "id:") || strings.HasPrefix(line, "retry:") {

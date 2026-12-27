@@ -17,11 +17,11 @@ const (
 )
 
 type remoteView struct {
-	status   string // upper-case Kaggle session status
-	final    string // completed | failed | cancelled; "" while running
-	polled   bool   // a read happened
-	notFound bool   // untracked session read answered 403/404
-	untrack  bool   // the tracked job lost its outcome: switch to status reads
+	status     string // upper-case Kaggle session status
+	final      string // completed | failed | cancelled; "" while running
+	polled     bool   // a read happened
+	notFound   bool   // untracked session read answered 403/404
+	unverified bool   // a tracked notebook can no longer be tied to the submitted version
 }
 
 // readRemote reads the tracked save_kernel job, or (untracked) get_kernel_session_status at most every 10 s
@@ -31,18 +31,24 @@ func (o *Orchestrator) readRemote(ctx context.Context, r Run, force bool) (remot
 	if !rem.Untracked {
 		rec := rem.Step(StepSaveKernel)
 		if rec == nil || rec.JobID == "" {
-			return remoteView{untrack: true}, nil
+			return remoteView{unverified: true}, nil
 		}
 		job, err := o.drv.Job(ctx, rec.JobID)
 		if err != nil {
 			return remoteView{}, err
+		}
+		if (force || r.CancelRequested && rem.CancelTried) && (job.Status == KaggleJobRemoteRunning || job.Status == KaggleJobCancelRequested) {
+			job, err = o.drv.RefreshNotebook(ctx, rec.JobID)
+			if err != nil {
+				return remoteView{}, err
+			}
 		}
 		v := remoteView{status: jobFields(job).RemoteStatus, polled: true}
 		switch job.Status {
 		case KaggleJobCompleted, KaggleJobFailed, KaggleJobCancelled:
 			v.final = job.Status
 		case KaggleJobUnknown, KaggleJobResolvedUnknown:
-			v.untrack = true
+			v.unverified = true
 		}
 		return v, nil
 	}
@@ -76,10 +82,8 @@ func (o *Orchestrator) stepRunning(ctx context.Context, r Run) (stepResult, erro
 		return o.timedOut(ctx, r)
 	case err != nil:
 		return o.blocked(ctx, r, err)
-	case v.untrack:
-		_, err := o.commit(ctx, r, NewRunEvent("kaggle", map[string]any{"step": StepSaveKernel, "untracked": true}),
-			func(x *Run) { x.Remote.Untracked, x.Remote.KernelVersion = true, max(x.Remote.KernelVersion, 1) })
-		return stepResult{progressed: true}, err
+	case v.unverified:
+		return o.unverifiedNotebook(ctx, r, kaggleTurn{})
 	case v.notFound:
 		count := rem.UntrackedNotFoundCount + 1
 		since := rem.UntrackedNotFoundSince
@@ -160,6 +164,21 @@ func (o *Orchestrator) stepRunning(ctx context.Context, r Run) (stepResult, erro
 		o.afterLog(ctx, next, *logged)
 	}
 	return stepResult{wait: o.iv.running}, nil
+}
+
+// A slug can now name a different version. Do not fetch its outputs or delete either resource.
+func (o *Orchestrator) unverifiedNotebook(ctx context.Context, r Run, t kaggleTurn) (stepResult, error) {
+	keep := func(x *Run) {
+		t.save(x)
+		markCleanup(x, cleanupNotebook, cleanKept)
+		markCleanup(x, cleanupDataset, cleanKept)
+		x.Remote.WarningCode = "submit_unknown_kept"
+		x.Remote.RemoteStopUnconfirmed = true
+	}
+	if r.CancelRequested {
+		return o.endRun(ctx, r, RunCancelled, codeCancelled, "", keep)
+	}
+	return o.fail(ctx, r, "kaggle_submit_unknown", "Kaggle could not verify the submitted notebook version. Check it on Kaggle.", keep)
 }
 
 func (o *Orchestrator) timedOut(ctx context.Context, r Run) (stepResult, error) {
@@ -308,14 +327,16 @@ func logRunEvent(e LogEvent) (RunEvent, bool) {
 	}
 	if e.T == "warn" {
 		var w struct {
-			Code    string `json:"code"`
-			Message string `json:"message"`
+			RowsSeen int    `json:"rows_seen"`
+			Rows     int    `json:"rows"`
+			Code     string `json:"code"`
+			Message  string `json:"message"`
 		}
 		_ = json.Unmarshal(e.Raw, &w)
 		if !codePattern.MatchString(w.Code) {
 			w.Code = ""
 		}
-		return NewRunEvent("warn", map[string]any{"source": "trainer", "code": w.Code, "message": scrubText(w.Message, 500), "seq": e.Seq}), true
+		return NewRunEvent("warn", map[string]any{"source": "trainer", "code": w.Code, "rows_seen": w.RowsSeen, "rows": w.Rows, "message": scrubText(w.Message, 500), "seq": e.Seq}), true
 	}
 	return RunEvent{}, false
 }

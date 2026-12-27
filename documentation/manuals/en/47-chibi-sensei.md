@@ -23,7 +23,7 @@ The app only appears when `chibi_sensei.enabled` is set (default: on). If it is 
 
 ## Creating projects
 
-A project consists of a name, a goal text (one paragraph), a recipe and a base model. The project page shows, per project, the number of examples, the chosen model and the progress ("Steps: 2 of 5 finished"). At the top you find **New project**, **Rename**, **Archive**, **Restore** and **Delete**. A project can only be deleted after it was archived; to confirm, you type the project name in. There are at most 200 projects per installation, archived ones included (`too_many_projects`). Archived projects are read-only: imports, exports, generating, cleaning and training runs are rejected with 409.
+A project consists of a name, a goal text (one paragraph), a recipe and a base model. The project page shows, per project, the number of examples, the chosen model and the progress ("Steps: 2 of 5 finished"). At the top you find **New project**, **Rename**, **Archive**, **Restore** and **Delete**. A project can only be deleted after it was archived; to confirm, you type the project name in. There are at most 200 projects per installation, archived ones included (`too_many_projects`). Archived projects are read-only. Restore a project in the list to edit it.
 
 ### The recipes
 
@@ -144,7 +144,7 @@ Under **Advanced** you can override **method**, **epochs** (1 to 10), **learning
 
 ### What you need
 
-You need a Kaggle account with a confirmed phone number (Kaggle only gives notebooks a GPU and internet if it is confirmed), the Kaggle API token from **Config → External tool sources → Kaggle** (it lands in the Vault) and the Kaggle integration with its grants: `kaggle.enabled` on, `kaggle.read_only` off, plus `allow_create`, `allow_remote_execute`, `allow_gpu`, `allow_internet`, `allow_download` and the GPU from `chibi_sensei.training.machine_shape` in `kaggle.allowed_machine_shapes`. AuraGo must be able to use the network, to write files, and the Vault must be available. The dataset must be checked: the last check belongs to the current rows and blocks nothing. Gemma and LFM additionally require your consent to the license; the Gemma Terms of Use carry no version number, AuraGo shows 2026-04-01 as the version you consent to. Only an administrator may start a training run — an API token without the admin scope gets 403 `admin_required`. `kaggle.allow_delete` is optional; without it the uploaded data stays on Kaggle after the run, and the run lists it for you.
+You need a Kaggle account with a confirmed phone number (Kaggle only gives notebooks a GPU and internet if it is confirmed), the Kaggle API token from **Config → External tool sources → Kaggle** (it lands in the Vault) and the Kaggle integration with its grants: `kaggle.enabled` on, `kaggle.read_only` off, plus `allow_create`, `allow_remote_execute`, `allow_gpu`, `allow_internet`, `allow_download` and the GPU from `chibi_sensei.training.machine_shape` in `kaggle.allowed_machine_shapes`. AuraGo must be able to use the network, to write files, and the Vault must be available. The dataset must be checked: the last check belongs to the current rows and blocks nothing. Gemma and LFM additionally require your consent to the license; the Gemma Terms of Use carry no version number, AuraGo shows 2026-04-01 as the version you consent to. Only an administrator may accept the model license and start training — an API token without the admin scope gets 403 `admin_required`. `kaggle.allow_delete` is optional; without it the uploaded data stays on Kaggle after the run, and the run lists it for you.
 
 ### The list "Before you start"
 
@@ -248,6 +248,7 @@ The chat runs on llama.cpp, a small program that AuraGo installs once on this se
 
 - **Nothing is downloaded before an administrator confirms.** In the Chat view an administrator gets the button **Install**. The dialog names the llama.cpp version (**b9994**), the backend, the download host and the size. Everybody else sees the request to pass it on to an administrator.
 - The download comes from GitHub: the official release `ggml-org/llama.cpp` **b9994**, for the Linux CUDA archive the release `hybridgroup/llama-cpp-builder`. Every file is checked via its SHA-256; a file that does not match is discarded.
+- The Chibi Sensei storage budget must have room for four times the download size to allow for extraction.
 - AuraGo always installs the CPU archive and in addition the archive of the chosen backend:
 
 | Platform and backend | Loaded | Size (about) |

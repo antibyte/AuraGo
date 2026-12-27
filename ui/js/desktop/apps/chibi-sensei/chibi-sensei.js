@@ -34,7 +34,7 @@
             content: null, root: null,
             parts: {}
         };
-        Object.defineProperty(inst, 'readonly', { get() { return inst.ctxReadonly || inst.forcedReadonly || !!(inst.meta && inst.meta.readonly); } });
+        Object.defineProperty(inst, 'readonly', { get() { return !!inst.project?.archived || inst.ctxReadonly || inst.forcedReadonly || !!(inst.meta && inst.meta.readonly); } });
         inst.notify = (text, kind) => notify(inst, text, kind);
         inst.askConfirm = (title, message) => askConfirm(inst, title, message);
         inst.handleError = err => handleError(inst, err);
@@ -135,7 +135,7 @@
     }
 
     function readonlyBanner(inst) {
-        return P.el('div', { class: 'csn-banner', role: 'status', dataset: { banner: 'readonly', tone: 'info' } }, P.icon('lock'), P.el('span', { text: inst.t('chibi_sensei.readonly_banner') }));
+        return P.el('div', { class: 'csn-banner', role: 'status', dataset: { banner: 'readonly', tone: 'info' } }, P.icon('lock'), P.el('span', { text: inst.t(inst.project?.archived ? 'chibi_sensei.error.project_archived' : 'chibi_sensei.readonly_banner') }));
     }
 
     // ---- start and project list ------------------------------------------------------------------------------------------------
@@ -460,20 +460,29 @@
         const seq = inst.projectSeq;
         const live = fn => body => { if (!inst.disposed && seq === inst.projectSeq) fn(body); };
         inst.refresh = P.debounce(() => refreshProject(inst, seq), REFRESH_MS);
+        let checksRevision = 0;
         inst.events = inst.api.events(inst.project.id, {
             onJob: live(job => applyJob(inst, job)),
             onRows: live(body => {
                 if (body && body.data_rev !== undefined && body.data_rev !== null && inst.project && Number(body.data_rev) === Number(inst.project.data_rev)) {
                     return;
                 }
+                checksRevision++;
                 inst.checksStale = true;
                 inst.bus.emit('rows', body);
                 if (inst.refresh) inst.refresh();
                 recompute(inst);
             }),
-            onChecks: live(() => {
-                inst.checksStale = true;
-                inst.bus.emit('checks', { result: inst.checks, stale: true });
+            onChecks: live(async body => {
+                const mine = ++checksRevision;
+                if (body && body.stale === false) {
+                    const checks = await inst.api.getChecks(inst.project.id).catch(() => null);
+                    if (!checks || inst.disposed || seq !== inst.projectSeq || mine !== checksRevision) return;
+                    inst.checks = checks.result || null;
+                    inst.checksError = '';
+                    inst.checksStale = !!checks.stale || !checks.result;
+                } else inst.checksStale = true;
+                inst.bus.emit('checks', { result: inst.checks, stale: inst.checksStale });
                 recompute(inst);
             }),
             onRun: live(run => applyRun(inst, run)),

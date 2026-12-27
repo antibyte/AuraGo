@@ -127,15 +127,29 @@ func TestLogBufferBounded(t *testing.T) {
 	}
 }
 
-// TestNativeLauncherKeyIsCreatedAndRegisteredOnce covers S2: one key per launcher, registered once.
-func TestNativeLauncherKeyIsCreatedAndRegisteredOnce(t *testing.T) {
-	registered := 0
-	l := &nativeLauncher{register: func(string) { registered++ }}
+func TestNativeLaunchCancelledVerification(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	assets, _ := installSet("linux", "amd64", "cpu")
+	_, err := (&nativeLauncher{}).Launch(ctx, LaunchSpec{CacheDir: t.TempDir(), Assets: assets})
+	if !errors.Is(err, context.Canceled) || errors.Is(err, ErrNotInstalled) {
+		t.Fatalf("cancelled verification: %v", err)
+	}
+}
+
+func TestNativeLauncherKeysScopedPerChild(t *testing.T) {
 	var keys []string
 	for i := 0; i < 2; i++ {
-		key, err := l.apiKey()
+		key, release, err := childKey()
 		if err != nil {
 			t.Fatal(err)
+		}
+		if security.Scrub(key) == key {
+			t.Error("child key not registered")
+		}
+		release()
+		if security.Scrub(key) != key {
+			t.Error("child key still registered")
 		}
 		keys = append(keys, key)
 		cmd := newServerCommand("llama-server", nil, key, []string{"--version"})
@@ -149,10 +163,28 @@ func TestNativeLauncherKeyIsCreatedAndRegisteredOnce(t *testing.T) {
 			t.Fatalf("launch %d: child environment lacks the key", i)
 		}
 	}
-	if keys[0] == "" || keys[0] != keys[1] {
-		t.Fatalf("keys differ or are empty: %q %q", keys[0], keys[1])
+	if keys[0] == "" || keys[0] == keys[1] {
+		t.Fatal("missing or reused key")
 	}
-	if registered != 1 {
-		t.Fatalf("register called %d times, want 1", registered)
+}
+
+func TestStartupLogRetainsGPU(t *testing.T) {
+	b := newStartupLog()
+	b.Write([]byte("CUDA offloaded 10/10 layers\n"))
+	b.Write([]byte(strings.Repeat("health 503\n", 30000)))
+	if !b.verified("cuda") {
+		t.Fatal("offload evidence lost")
+	}
+	if got := truncateTail("üa", 2); got != "...a" {
+		t.Fatal(got)
+	}
+}
+func TestHealthRequiresStatus(t *testing.T) {
+	for _, body := range []string{"", "OK", "{}", "{\"status\":\"loading\"}"} {
+		resp := httptest.NewRecorder()
+		resp.WriteString(body)
+		if healthy(resp.Result()) {
+			t.Fatal(body)
+		}
 	}
 }

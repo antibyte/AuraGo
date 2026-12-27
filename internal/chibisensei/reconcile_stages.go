@@ -305,6 +305,9 @@ func (o *Orchestrator) stepWaitingDataset(ctx context.Context, r Run) (stepResul
 // it answers → running untracked; not found (Kaggle answers 403 for a missing resource) → kaggle_submit_unknown
 // (nothing is sent again).
 func (o *Orchestrator) stepStarting(ctx context.Context, r Run) (stepResult, error) {
+	if r.CancelRequested && !submitted(r) {
+		return o.endRun(ctx, r, RunCancelled, codeCancelled, "", nil)
+	}
 	rem := r.Remote
 	if cfg := o.cfg(); !submitted(r) && cfg.RemoteTimeoutMinutes > 0 && rem.SessionTimeoutMinutes > cfg.RemoteTimeoutMinutes {
 		return o.fail(ctx, r, "submit_failed", "kaggle.remote_timeout_minutes is now shorter than the session of this run.", nil)
@@ -331,6 +334,8 @@ func (o *Orchestrator) stepStarting(ctx context.Context, r Run) (stepResult, err
 	}
 	f := jobFields(t.job)
 	switch {
+	case t.job.Status == KaggleJobResolvedUnknown || t.job.Status == KaggleJobUnknown && f.VersionNumber > 0:
+		return o.unverifiedNotebook(ctx, r, t)
 	case t.job.Status == KaggleJobUnknown:
 		data, err := o.readOp(ctx, "get_kernel_session_status", map[string]any{"userName": rem.Owner, "kernelSlug": rem.NotebookSlug})
 		switch {

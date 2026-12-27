@@ -267,7 +267,7 @@ func (o *Orchestrator) retryCleanup(ctx context.Context, r Run, res string, caus
 // until the receipt shows the job resolved, so a failed call is repeated.
 func (o *Orchestrator) releaseUnknownSave(ctx context.Context, r Run) (stepResult, bool, error) {
 	rec := r.Remote.Step(StepSaveKernel)
-	if !r.Remote.SubmitGone || rec == nil || rec.JobID == "" || rec.Status != KaggleJobUnknown {
+	if rec == nil || rec.JobID == "" || rec.Status != KaggleJobUnknown {
 		return stepResult{}, false, nil
 	}
 	if r.Remote.Attempts[stepReleaseKept] != 0 {
@@ -275,6 +275,19 @@ func (o *Orchestrator) releaseUnknownSave(ctx context.Context, r Run) (stepResul
 	}
 	// Second proof: one 403 on the status read is no proof, so the notebook itself must be missing too.
 	rem := r.Remote
+	if !rem.SubmitGone {
+		if !rem.Untracked || rem.Cleanup[cleanupNotebook] == "" {
+			return stepResult{}, false, nil
+		}
+		if rem.Cleanup[cleanupNotebook] != cleanDeleted || remoteTerminalState(rem.RemoteStatus) == "" {
+			_, err := o.commit(ctx, r, NewRunEvent("warn", map[string]any{"code": "submit_unknown_kept"}), func(x *Run) { setAttempt(x, stepReleaseKept, 1) })
+			return stepResult{progressed: true}, true, err
+		}
+	}
+	account, aerr := o.drv.Account(ctx)
+	if aerr != nil || account != rem.Owner {
+		return o.releaseRound(ctx, r)
+	}
 	_, rerr := o.readOp(ctx, "get_kernel", map[string]any{"userName": rem.Owner, "kernelSlug": rem.NotebookSlug})
 	switch {
 	case ctx.Err() != nil:
@@ -294,6 +307,9 @@ func (o *Orchestrator) releaseUnknownSave(ctx context.Context, r Run) (stepResul
 		return o.releaseRound(ctx, r)
 	}
 	if job.Status == KaggleJobUnknown {
+		if job.Account != rem.Owner || job.Operation != "save_kernel" {
+			return o.releaseRound(ctx, r)
+		}
 		if err := o.drv.ResolveUnknown(ctx, rec.JobID); err != nil {
 			if ctx.Err() != nil {
 				return stepResult{}, true, ctx.Err()
@@ -326,7 +342,7 @@ func (o *Orchestrator) releaseRound(ctx context.Context, r Run) (stepResult, boo
 // admittedStepMayExist reports whether the object a Kaggle job creates may exist: the job was admitted and did not
 // end in a state that proves Kaggle refused it. A running, completed or unknown job counts as "may exist".
 func admittedStepMayExist(rec *KaggleStep) bool {
-	return rec != nil && rec.JobID != "" && rec.Status != KaggleJobFailed && rec.Status != KaggleJobCancelled
+	return rec != nil && rec.JobID != "" && rec.Status != KaggleJobFailed && rec.Status != KaggleJobCancelled && rec.Status != KaggleJobResolvedUnknown
 }
 
 // notebookMayExist derives the notebook's existence from evidence: a version number, a status read that found the

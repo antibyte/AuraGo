@@ -45,16 +45,25 @@
     const newAnswer = () => ({ state: 'waiting', text: '', stats: null, code: '' });
     const isFinal = a => a.state === 'done' || a.state === 'error' || a.state === 'stopped';
 
-    // The last turn of a state with one answer replaced.
+    function activeTurn(state) {
+        return state.turns[state.retryIndex ?? state.turns.length - 1];
+    }
+
+    function replaceActive(state, turn) {
+        const turns = state.turns.slice();
+        turns[state.retryIndex ?? turns.length - 1] = turn;
+        return turns;
+    }
+
     function withAnswer(state, target, answer) {
-        const last = state.turns[state.turns.length - 1];
+        const last = activeTurn(state);
         const turn = Object.assign({}, last, { started: true, answers: Object.assign({}, last.answers, { [target]: answer }) });
-        return Object.assign({}, state, { turns: state.turns.slice(0, -1).concat([turn]) });
+        return Object.assign({}, state, { turns: replaceActive(state, turn) });
     }
 
     function applyEvent(state, ev) {
         if (!state.streaming || !ev || !state.turns.length) return state;
-        const last = state.turns[state.turns.length - 1];
+        const last = activeTurn(state);
         const target = ev.target;
         const a = last.answers[target];
         if (TARGETS.indexOf(target) < 0 || !a || isFinal(a)) return state;
@@ -74,7 +83,7 @@
 
     function applyClose(state, action) {
         if (!state.streaming) return state;
-        const last = state.turns[state.turns.length - 1];
+        const last = activeTurn(state);
         if (last && !last.started && action.error) {
             return Object.assign({}, state, { streaming: false, turns: state.turns.slice(0, -1), draft: last.user + (state.draft ? '\n' + state.draft : ''), notice: action.error });
         }
@@ -86,7 +95,8 @@
             if (isFinal(a)) { answers[kind] = a; return; }
             answers[kind] = action.aborted ? Object.assign({}, a, { state: 'stopped', code: action.reason === 'readonly' ? 'readonly' : 'cancelled' }) : Object.assign({}, a, { state: 'error', code: 'connection_lost' });
         });
-        return Object.assign({}, state, { streaming: false, turns: state.turns.slice(0, -1).concat([Object.assign({}, last, { answers })]) });
+        return Object.assign({}, state, { streaming: false, retryIndex: null, notice: action.error || null,
+            turns: replaceActive(state, Object.assign({}, last, { answers })) });
     }
 
     // reduce(state, action) returns a new object, or the same object when nothing changes.
@@ -99,6 +109,12 @@
             const on = !!a.on;
             if (on === state.compare) return state;
             return Object.assign({}, state, { compare: on, compareFrom: on && state.turns.length ? state.turns.length : state.compareFrom });
+        }
+        case 'retry': {
+            const turn = state.turns[a.index];
+            if (state.streaming || !turn || !turn.answers[a.target] || turn.answers[a.target].state !== 'error') return state;
+            const next = Object.assign({}, state, { streaming: true, retryIndex: a.index, notice: null });
+            return withAnswer(next, a.target, newAnswer());
         }
         case 'send': {
             const text = String(a.text == null ? '' : a.text).trim();
@@ -145,11 +161,11 @@
     }
 
     // canSend -> {ok, reasonKey, vars}
-    function canSend(state, limits, text) {
+    function canSend(state, limits, text, targets = targetsOf(state)) {
         if (state.streaming) return { ok: false, reasonKey: 'chibi_sensei.chat.busy' };
         const msg = String(text || '').trim();
         if (!msg) return { ok: false, reasonKey: '' };
-        for (const target of targetsOf(state)) {
+        for (const target of targets) {
             const msgs = conversation(state, target).concat([{ role: 'user', content: msg }]);
             if (msgs.filter(m => m.role === 'user').length > limits.max_turns) return { ok: false, reasonKey: 'chibi_sensei.chat.limit_turns', vars: { max: limits.max_turns } };
             if (msgs.reduce((n, m) => n + P.charCount(m.content), 0) > limits.max_chars) return { ok: false, reasonKey: 'chibi_sensei.chat.limit_chars', vars: { max: limits.max_chars } };
@@ -157,9 +173,9 @@
         return { ok: true, reasonKey: '' };
     }
 
-    function requestBody(state, runId, text, sampling) {
+    function requestBody(state, runId, text, sampling, targets = targetsOf(state)) {
         const msg = String(text || '').trim();
-        const body = { run_id: runId, targets: targetsOf(state).map(kind => ({ kind, messages: conversation(state, kind).concat([{ role: 'user', content: msg }]) })) };
+        const body = { run_id: runId, targets: targets.map(kind => ({ kind, messages: conversation(state, kind).concat([{ role: 'user', content: msg }]) })) };
         if (sampling && Object.keys(sampling).length) body.sampling = sampling;
         return body;
     }
@@ -434,13 +450,9 @@
             }
         }
 
-        function retryTurn(turnId) {
-            if (disposed || state.streaming || !composerShown()) return;
-            const turn = state.turns.find(x => x.id === turnId);
-            if (!turn) return;
-            input.value = turn.user;
-            dispatch({ type: 'draft', text: turn.user });
-            send();
+        function retryTurn(turnId, target) {
+            const index = state.turns.findIndex(turn => turn.id === turnId);
+            if (index >= 0) send({ index, target });
         }
 
         function buildTurnNodes(turn) {
@@ -453,7 +465,7 @@
                 const stats = el('p', { class: 'csn-chat-stats' });
                 const err = el('p', { class: 'csn-error' });
                 const copyBtn = el('button', { type: 'button', class: 'csn-btn csn-btn-quiet', dataset: { csn: 'chat-copy' }, onClick: () => copyAnswer(turn.id, target) }, icon('copy'), el('span', { text: t('chibi_sensei.chat.copy') }));
-                const retryBtn = el('button', { type: 'button', class: 'csn-btn csn-btn-quiet', dataset: { csn: 'chat-retry' }, onClick: () => retryTurn(turn.id) }, icon('refresh'), el('span', { text: t('chibi_sensei.retry') }));
+                const retryBtn = el('button', { type: 'button', class: 'csn-btn csn-btn-quiet', dataset: { csn: 'chat-retry' }, onClick: () => retryTurn(turn.id, target) }, icon('refresh'), el('span', { text: t('chibi_sensei.retry') }));
                 const actions = el('div', { class: 'csn-chat-answer-actions' }, copyBtn, retryBtn);
                 copyBtn.hidden = retryBtn.hidden = actions.hidden = true;
                 const box = el('div', { class: 'csn-chat-answer', dataset: { csn: 'chat-answer', target, state: 'streaming', phase: 'waiting' } }, textNode, stats, err, actions);
@@ -638,40 +650,46 @@
             samplingError.hidden = true;
         }
 
-        function send() {
+        function send(retry) {
             if (disposed || state.streaming || !composerShown()) return;
             const checked = validateSampling({ temperature: sampling.temperature.input.value, top_p: sampling.top_p.input.value, top_k: sampling.top_k.input.value, max_tokens: sampling.max_tokens.input.value }, limits.max_tokens_cap);
             if (checked.issues.length) { markSamplingIssues(checked.issues); return; }
             markSamplingIssues([]);
-            const text = input.value;
-            if (!canSend(state, limits, text).ok) { paintComposer(); return; }
-            const request = requestBody(state, c.runId, text, checked.sampling);
+            const source = retry ? Object.assign({}, state, { turns: state.turns.slice(0, retry.index) }) : state;
+            const targets = retry ? [retry.target] : targetsOf(state);
+            const text = retry ? state.turns[retry.index].user : input.value;
+            if (!canSend(source, limits, text, targets).ok) { paintComposer(); return; }
+            const request = requestBody(source, c.runId, text, checked.sampling, targets);
             pinned = true;
-            dispatch({ type: 'send', text });
-            input.value = '';
+            if (retry) {
+                if (!dispatch({ type: 'retry', index: retry.index, target: retry.target })) return;
+            } else {
+                dispatch({ type: 'send', text });
+                input.value = '';
+            }
             paintComposer();
             let mine = null;
             mine = stream = inst.api.chatStream(request, {
                 onEvent: ev => {
                     if (disposed || stream !== mine) return;
-                    const last = state.turns[state.turns.length - 1];
+                    const last = activeTurn(state);
                     const before = !!(last && last.started);
                     dispatch({ type: 'event', ev });
                     if (ev && ev.type === 'error' && ev.code === 'runtime_not_installed') refreshRuntime(); // the install card shows at once
-                    const now = state.turns[state.turns.length - 1];
-                    if (!before && now && now.started) announce(t(now.answers.base ? 'chibi_sensei.chat.announce_start_both' : 'chibi_sensei.chat.announce_start'));
+                    const now = activeTurn(state);
+                    if (!before && now && now.started) announce(t(targets.length > 1 ? 'chibi_sensei.chat.announce_start_both' : 'chibi_sensei.chat.announce_start'));
                 },
                 onClose: result => {
                     if (disposed || stream !== mine) return;
                     stream = null;
                     const r = result || {};
-                    const last = state.turns[state.turns.length - 1];
+                    const last = activeTurn(state);
                     const reason = stopReason;
                     stopReason = '';
                     dispatch({ type: 'close', ended: !!r.ended, aborted: !!r.aborted, error: r.error || null, reason });
-                    const now = state.turns[state.turns.length - 1];
+                    const now = state.turns[retry ? retry.index : state.turns.length - 1];
                     if (now && last && now.id === last.id) {
-                        const list = TARGETS.map(kind => now.answers[kind]).filter(Boolean);
+                        const list = targets.map(kind => now.answers[kind]).filter(Boolean);
                         if (r.aborted) announce(t('chibi_sensei.chat.announce_stopped'));
                         else if (list.some(a => a.state === 'error')) announce(t('chibi_sensei.chat.announce_error'));
                         else announce(t(list.length > 1 ? 'chibi_sensei.chat.announce_done_both' : 'chibi_sensei.chat.announce_done'));

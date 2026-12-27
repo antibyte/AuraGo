@@ -165,7 +165,7 @@ func (s *Store) Undo(ctx context.Context, projectID, batchID string) (UndoResult
 		return UndoResult{}, err
 	}
 	defer tx.Rollback()
-	p, err := loadProject(ctx, tx, projectID)
+	p, err := writableProject(ctx, tx, projectID)
 	if err != nil {
 		return UndoResult{}, err
 	}
@@ -261,7 +261,7 @@ func (s *Store) Dedupe(ctx context.Context, projectID string) (BulkResult, error
 		return BulkResult{}, err
 	}
 	defer tx.Rollback()
-	p, err := loadProject(ctx, tx, projectID)
+	p, err := writableProject(ctx, tx, projectID)
 	if err != nil {
 		return BulkResult{}, err
 	}

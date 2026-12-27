@@ -479,7 +479,7 @@ func (s *Store) SaveChecks(ctx context.Context, res CheckResult, flags map[int64
 		return err
 	}
 	defer tx.Rollback()
-	p, err := loadProject(ctx, tx, res.ProjectID)
+	p, err := writableProject(ctx, tx, res.ProjectID)
 	if err != nil {
 		return err
 	}

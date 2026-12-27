@@ -255,13 +255,24 @@ func (s *Store) Reseed(ctx context.Context, projectID string) (Project, error) {
 	if err != nil {
 		return Project{}, err
 	}
-	res, err := s.db.ExecContext(ctx, `UPDATE projects SET split_seed=?, data_rev=data_rev+1, updated=? WHERE id=?`,
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return Project{}, err
+	}
+	defer tx.Rollback()
+	if _, err = writableProject(ctx, tx, projectID); err != nil {
+		return Project{}, err
+	}
+	res, err := tx.ExecContext(ctx, "UPDATE projects SET split_seed=?, data_rev=data_rev+1, updated=? WHERE id=?",
 		seed, s.stamp(), projectID)
 	if err != nil {
 		return Project{}, err
 	}
 	if n, _ := res.RowsAffected(); n == 0 {
 		return Project{}, ErrNotFound
+	}
+	if err := tx.Commit(); err != nil {
+		return Project{}, err
 	}
 	p, err := s.GetProject(ctx, projectID)
 	if err != nil {

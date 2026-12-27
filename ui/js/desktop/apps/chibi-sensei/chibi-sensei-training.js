@@ -361,11 +361,16 @@
                 node.appendChild(el('p', { class: 'csn-ok-line', dataset: { csn: 'license-accepted' }, text: t('chibi_sensei.consent.accepted', vars) }));
                 return;
             }
+            if (!inst.meta?.admin) {
+                node.appendChild(el('p', { class: 'csn-hint', text: t('chibi_sensei.error.admin_required') }));
+                return;
+            }
             const check = el('input', { type: 'checkbox', dataset: { csn: 'license-check' } });
             const accept = el('button', { type: 'button', class: 'csn-btn csn-btn-primary', dataset: { csn: 'license-accept' }, text: t('chibi_sensei.consent.accept') });
             const err = el('p', { class: 'csn-error', role: 'alert', dataset: { csn: 'license-error' } });
             err.hidden = true;
             syncFn = () => {
+                check.disabled = inst.readonly || busy;
                 accept.disabled = !check.checked || inst.readonly || busy;
                 accept.title = inst.readonly ? t('chibi_sensei.readonly_banner') : '';
             };
@@ -403,7 +408,7 @@
 
     function isConflict(err) {
         const e = P.errors.normalize(err);
-        return e.status === 412 || e.code === 'conflict';
+        return e.status === 412;
     }
 
     // patchWithRetry(inst, patch): PATCH with the cached revision. On a conflict (412 / "conflict") the project is read again, the

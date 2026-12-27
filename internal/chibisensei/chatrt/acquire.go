@@ -26,7 +26,8 @@ func (m *Manager) state(ctx context.Context) error {
 	if err := m.precheck(); err != nil {
 		return err
 	}
-	if m.resolve(ctx).unsupported {
+	res := m.resolve(ctx)
+	if res.unsupported {
 		return ErrUnsupported
 	}
 	m.mu.Lock()
@@ -35,7 +36,7 @@ func (m *Manager) state(ctx context.Context) error {
 	if installing {
 		return ErrInstalling
 	}
-	if !m.Installed() {
+	if !m.installedFor(m.cfg(), res) {
 		return ErrNotInstalled
 	}
 	return nil
@@ -168,7 +169,7 @@ func (m *Manager) attach(ref ModelRef) (*instance, error) {
 	startCtx, cancel := context.WithTimeout(m.life, startTimeout)
 	now := m.now()
 	in := &instance{
-		key: ref.Key, started: now, lastUsed: now, ready: make(chan struct{}), startDone: make(chan struct{}), slot: make(chan struct{}, 1),
+		key: ref.Key, started: now, lastUsed: now, ready: make(chan struct{}), slot: make(chan struct{}, 1),
 		waiters: 1, cancelStart: cancel, selected: res.selected, ctxSize: cfg.ContextSize,
 		gone: make(chan struct{}), kill: make(chan struct{}), retired: make(chan struct{}), predecessor: after,
 	}
@@ -182,7 +183,6 @@ func (m *Manager) attach(ref ModelRef) (*instance, error) {
 // startInstance runs in its own goroutine, bounded by startCtx (6 minutes, Close and StopAll cancel it).
 func (m *Manager) startInstance(ctx context.Context, in *instance, ref ModelRef, cfg Config, res resolution) {
 	defer m.wg.Done()
-	defer close(in.startDone)
 	defer in.cancelStart()
 	if in.predecessor != nil {
 		select {
@@ -196,34 +196,33 @@ func (m *Manager) startInstance(ctx context.Context, in *instance, ref ModelRef,
 	var err error
 	if ctx.Err() != nil {
 		err = ctx.Err()
+	} else if !modelFileOK(ref) {
+		err = ErrModelMissing
 	} else {
 		proc, backend, verified, err = m.launchWithFallback(ctx, ref, cfg, res)
 	}
-	var late Process // started after the instance was taken out: stopped here, then the drain ends
 	m.mu.Lock()
 	switch {
+	case in.forceStopped:
+		in.startErr = ErrStopped
+		in.proc = proc // retire owns even a child that ignored cancellation
 	case err != nil:
+		if proc != nil {
+			in.proc = proc
+			if _, ok := m.retiring[in]; !ok {
+				m.retireLocked(in)
+				forceStopLocked(in)
+			}
+		}
 		in.startErr = fmt.Errorf("start chat runtime: %w", err)
 		if m.instances[in.key] == in {
 			delete(m.instances, in.key)
 		}
-	case in.stopping:
-		in.startErr = ErrStopped
-		late = proc
 	default:
 		in.proc, in.backend, in.gpuVerified = proc, backend, verified
 	}
 	m.mu.Unlock()
 	close(in.ready)
-	if late != nil {
-		stopAndWait(context.Background(), late) // the drain below ends only when the child is really gone
-	}
-	m.mu.Lock()
-	if in.drainStart {
-		in.drainStart = false
-		m.draining--
-	}
-	m.mu.Unlock()
 }
 
 // launchWithFallback starts the model on the selected backend. A GPU start that fails or shows no GPU evidence
@@ -236,6 +235,7 @@ func (m *Manager) launchWithFallback(ctx context.Context, ref ModelRef, cfg Conf
 	m.mu.Lock()
 	useCPU := m.gpuFailed && m.failedFor == res.selected
 	m.mu.Unlock()
+	sticky := false
 	if res.selected != "cpu" && !useCPU {
 		spec.Backend, spec.Assets = res.selected, res.launchAssets(res.selected)
 		proc, err := m.launcher.Launch(ctx, spec)
@@ -243,28 +243,36 @@ func (m *Manager) launchWithFallback(ctx context.Context, ref ModelRef, cfg Conf
 			return proc, res.selected, true, nil
 		}
 		if err == nil {
-			_ = proc.Stop()
+			stopAndWait(ctx, proc)
+			if ctx.Err() != nil {
+				return proc, "", false, ctx.Err()
+			}
 			err = errors.New("no GPU evidence in the server log")
 		}
-		if ctx.Err() != nil || errors.Is(err, context.Canceled) {
+		if ctx.Err() != nil {
+			return nil, "", false, ctx.Err()
+		}
+		if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
 			return nil, "", false, err
 		}
 		m.forgetInstalled(err)
 		// Only a GPU failure (or an unknown one) is sticky; a runtime setup problem (unverified archive, link
 		// directory, no binary) says nothing about the GPU, so the next start tries it again.
-		sticky := !errors.Is(err, errRuntimeSetup) && !errors.Is(err, ErrNotInstalled)
+		sticky = !errors.Is(err, errRuntimeSetup) && !errors.Is(err, ErrNotInstalled)
 		m.log.Warn("Chibi Sensei chat runtime fell back to CPU", "backend", res.selected, "sticky", sticky, "error", security.Scrub(err.Error()))
-		if sticky {
-			m.mu.Lock()
-			m.gpuFailed, m.failedFor = true, res.selected
-			m.mu.Unlock()
-		}
 	}
 	spec.Backend, spec.Assets = "cpu", res.launchAssets("cpu")
 	proc, err := m.launcher.Launch(ctx, spec)
 	if err != nil {
 		m.forgetInstalled(err)
 		return nil, "", false, err
+	}
+	if sticky && ctx.Err() == nil {
+		m.mu.Lock()
+		if m.res != nil && m.res.selected == res.selected {
+			m.gpuFailed, m.failedFor = true, res.selected
+		}
+		m.mu.Unlock()
 	}
 	return proc, "cpu", false, nil
 }
@@ -301,7 +309,13 @@ func (m *Manager) lease(ctx context.Context, in *instance) (*Instance, error) {
 	select {
 	case in.slot <- struct{}{}:
 	case <-in.retired: // retire takes the slot for good and never gives it back: do not wait for it
-		done()
+		m.mu.Lock()
+		in.waiters--
+		forced := in.forceStopped
+		m.mu.Unlock()
+		if forced {
+			return nil, ErrStopped
+		}
 		return nil, errRetry
 	case <-timer.C:
 		done()

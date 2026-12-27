@@ -427,6 +427,8 @@ type Server struct {
 
 	// Chibi Sensei: the lazily opened dataset store (chibi_sensei.db).
 	chibiSenseiMu     sync.Mutex
+	chibiOpenMu       sync.Mutex
+	chibiDraining     map[string]<-chan struct{}
 	chibiSensei       *chibiSenseiRuntime
 	chibiSenseiClosed bool
 	// chibiSenseiLLMOverride replaces the generator client in tests.
@@ -787,6 +789,7 @@ func (s *Server) replaceConfigSnapshot(cfg *config.Config) {
 	RegisterLLMSecrets(cfg, s.Vault)
 	s.Cfg = cfg
 	s.cfgSnapshot.Store(cfg)
+	s.updateChibiPolicy(cfg)
 	s.systemGuard.signal()
 	if svc := s.desktopPolicyService.Load(); svc != nil { // after the snapshot, see getDesktopService
 		svc.FollowSettings(desktop.ConfigFromAuraConfig(cfg))
@@ -1034,13 +1037,13 @@ func Start(opts StartOptions) error {
 	defer s.closeFindIt()
 	defer s.closeRadar()
 	defer s.withdrawUnkernelBridge()
-	s.initChibiSensei(serverCtx)
-	defer s.closeChibiSensei()
 	s.InjectionGuard = injectionguard.NewManager(serverCtx, cfg.Directories.DataDir, "")
 	s.InjectionGuard.Configure(cfg.Guardian.InjectionGuard.Enabled, cfg.Guardian.InjectionGuard.Action)
 	queueOptionalInjectionGuardNotice(s)
 	releaseInjectionGuard := security.RegisterExternalContentScanner(s.InjectionGuard)
 	defer func() { releaseInjectionGuard(); s.InjectionGuard.Close() }()
+	s.initChibiSensei(serverCtx)
+	defer s.closeChibiSensei()
 	s.InjectionGuard.Inspect()
 	s.RustFS = rustfs.NewManager(serverCtx, cfg, s.Vault, logger)
 	cfg.AcquireS3 = s.RustFS.AcquireS3

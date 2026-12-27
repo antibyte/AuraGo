@@ -130,7 +130,7 @@ func handleChibiGenerate(s *Server, w http.ResponseWriter, r *http.Request, id s
 		route.release()
 		_ = store.ReleaseDaily(context.Background(), day, req.Count)
 	}
-	ctx, release, err := s.beginDesktopBackgroundRun(chibiLLMJobTimeout)
+	ctx, release, err := s.beginBackgroundOperation(acc.work, desktopWrite, chibiLLMJobTimeout)
 	if err != nil {
 		giveBack()
 		writeChibiError(w, http.StatusForbidden, "desktop_readonly", "The desktop does not allow this action.", nil)
@@ -387,7 +387,7 @@ func handleChibiClean(s *Server, w http.ResponseWriter, r *http.Request, id stri
 		route.release()
 		_ = store.ReleaseDaily(context.Background(), day, len(ids))
 	}
-	ctx, release, err := s.beginDesktopBackgroundRun(chibiLLMJobTimeout)
+	ctx, release, err := s.beginBackgroundOperation(acc.work, desktopWrite, chibiLLMJobTimeout)
 	if err != nil {
 		giveBack()
 		writeChibiError(w, http.StatusForbidden, "desktop_readonly", "The desktop does not allow this action.", nil)

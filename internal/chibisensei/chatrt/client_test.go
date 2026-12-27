@@ -311,3 +311,20 @@ func TestLoopbackClientHeaderWaitFollowsFirstTokenLimit(t *testing.T) {
 		t.Fatal("headers later than the first-token limit were accepted")
 	}
 }
+
+func TestStreamHeaderStall(t *testing.T) {
+	old := firstTokenTimeout
+	firstTokenTimeout = 100 * time.Millisecond
+	defer func() { firstTokenTimeout = old }()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { time.Sleep(200 * time.Millisecond) }))
+	defer srv.Close()
+	if _, err := streamChat(context.Background(), newLoopbackClient(), srv.URL, "k", testRequest, nil); !errors.Is(err, ErrStalled) {
+		t.Fatal(err)
+	}
+}
+func TestStreamCountsRawCarriageReturns(t *testing.T) {
+	data := strings.Repeat(strings.Repeat("\r", 4096)+"\n", maxStreamBytes/4096+1) + "data: [DONE]\n"
+	if _, err := parseStream(strings.NewReader(data), nil); err == nil || !strings.Contains(err.Error(), "above") {
+		t.Fatal(err)
+	}
+}

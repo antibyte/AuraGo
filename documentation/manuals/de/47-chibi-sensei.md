@@ -23,7 +23,7 @@ Die App erscheint nur, wenn `chibi_sensei.enabled` steht (Voreinstellung: an). I
 
 ## Projekte anlegen
 
-Ein Projekt besteht aus einem Namen, einem Zieltext (einem Absatz), einem Rezept und einem Basismodell. Die Projektseite zeigt je Projekt die Zahl der Beispiele, das gewählte Modell und den Fortschritt („Schritte: 2 von 5 abgeschlossen“). Oben findest du **Neues Projekt**, **Umbenennen**, **Archivieren**, **Wiederherstellen** und **Löschen**. Ein Projekt lässt sich nur löschen, wenn es vorher archiviert wurde; zur Bestätigung tippst du den Projektnamen ein. Höchstens 200 Projekte gibt es je Installation, archivierte zählen mit (`too_many_projects`). Archivierte Projekte sind nur lesbar: Importe, Exporte, Generieren, Bereinigen und Trainingsläufe werden mit 409 abgelehnt.
+Ein Projekt besteht aus einem Namen, einem Zieltext (einem Absatz), einem Rezept und einem Basismodell. Die Projektseite zeigt je Projekt die Zahl der Beispiele, das gewählte Modell und den Fortschritt („Schritte: 2 von 5 abgeschlossen“). Oben findest du **Neues Projekt**, **Umbenennen**, **Archivieren**, **Wiederherstellen** und **Löschen**. Ein Projekt lässt sich nur löschen, wenn es vorher archiviert wurde; zur Bestätigung tippst du den Projektnamen ein. Höchstens 200 Projekte gibt es je Installation, archivierte zählen mit (`too_many_projects`). Archivierte Projekte sind schreibgeschützt. Stelle ein Projekt in der Projektliste wieder her, um es zu bearbeiten.
 
 ### Die Rezepte
 
@@ -144,7 +144,7 @@ Unter **Erweitert** kannst du **Methode**, **Epochen** (1 bis 10), **Lernrate** 
 
 ### Was du brauchst
 
-Du brauchst ein Kaggle-Konto mit bestätigter Telefonnummer (Kaggle gibt Notebooks nur dann GPU und Internet), das Kaggle-API-Token aus **Konfiguration → Externe Tool-Quellen → Kaggle** (es landet im Vault) und die Kaggle-Integration mit ihren Freigaben: `kaggle.enabled` an, `kaggle.read_only` aus, dazu `allow_create`, `allow_remote_execute`, `allow_gpu`, `allow_internet`, `allow_download` und die GPU aus `chibi_sensei.training.machine_shape` in `kaggle.allowed_machine_shapes`. AuraGo muss netzwerkfähig sein, Dateien schreiben dürfen und der Vault muss verfügbar sein. Der Datensatz muss geprüft sein: Die letzte Prüfung gehört zu den aktuellen Zeilen und hat nichts blockiert. Gemma und LFM verlangen außerdem deine Zustimmung zur Lizenz; die Gemma Terms of Use tragen keine Versionsnummer, AuraGo zeigt den 2026-04-01 als die Fassung, der du zustimmst. Einen Trainingslauf darf nur eine Administratorin oder ein Administrator starten — ein API-Token ohne den Admin-Scope bekommt 403 `admin_required`. `kaggle.allow_delete` ist optional; ohne sie bleiben die hochgeladenen Daten nach dem Lauf auf Kaggle stehen, und der Lauf listet sie dir auf.
+Du brauchst ein Kaggle-Konto mit bestätigter Telefonnummer (Kaggle gibt Notebooks nur dann GPU und Internet), das Kaggle-API-Token aus **Konfiguration → Externe Tool-Quellen → Kaggle** (es landet im Vault) und die Kaggle-Integration mit ihren Freigaben: `kaggle.enabled` an, `kaggle.read_only` aus, dazu `allow_create`, `allow_remote_execute`, `allow_gpu`, `allow_internet`, `allow_download` und die GPU aus `chibi_sensei.training.machine_shape` in `kaggle.allowed_machine_shapes`. AuraGo muss netzwerkfähig sein, Dateien schreiben dürfen und der Vault muss verfügbar sein. Der Datensatz muss geprüft sein: Die letzte Prüfung gehört zu den aktuellen Zeilen und hat nichts blockiert. Gemma und LFM verlangen außerdem deine Zustimmung zur Lizenz; die Gemma Terms of Use tragen keine Versionsnummer, AuraGo zeigt den 2026-04-01 als die Fassung, der du zustimmst. Nur eine Administratorin oder ein Administrator darf die Modelllizenz bestätigen und ein Training starten — ein API-Token ohne den Admin-Scope bekommt 403 `admin_required`. `kaggle.allow_delete` ist optional; ohne sie bleiben die hochgeladenen Daten nach dem Lauf auf Kaggle stehen, und der Lauf listet sie dir auf.
 
 ### Die Liste „Bevor es losgeht“
 
@@ -248,6 +248,7 @@ Der Chat rechnet auf llama.cpp, einem kleinen Programm, das AuraGo einmalig auf 
 
 - **Nichts wird heruntergeladen, bevor ein Administrator bestätigt.** In der Ansicht Chatten sieht eine Administratorin oder ein Administrator die Schaltfläche **Installieren**. Der Dialog nennt die llama.cpp-Version (**b9994**), das Backend, den Download-Hosts und die Größe. Alle anderen sehen die Bitte, das an eine Administratorin oder einen Administrator zu geben.
 - Der Download kommt von GitHub: dem offiziellen Release `ggml-org/llama.cpp` **b9994**, für das Linux-CUDA-Archiv dem Release `hybridgroup/llama-cpp-builder`. Jede Datei wird über ihre SHA-256 geprüft; eine Datei, die nicht passt, wird verworfen.
+- Zum Herunterladen und Entpacken muss im Speicherbudget von Chibi Sensei noch das Vierfache der Downloadgröße frei sein.
 - AuraGo installiert immer das CPU-Archiv und zusätzlich das Archiv des gewählten Backends:
 
 | Plattform und Backend | Geladen | Größe (etwa) |

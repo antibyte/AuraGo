@@ -152,7 +152,11 @@ func handleChibiChat(s *Server, w http.ResponseWriter, r *http.Request) {
 		acc.rt.chatRuns[baseKey] = run.ID
 		acc.rt.chatMu.Unlock()
 	}
-	streamChibiChat(s, w, r, acc.rt, targets)
+	ctx, cancel := context.WithCancel(r.Context())
+	defer cancel()
+	stop := context.AfterFunc(acc.local, cancel)
+	defer stop()
+	streamChibiChat(s, w, r.WithContext(ctx), acc.rt, targets)
 }
 
 // streamChibiChat runs the targets at the same time and writes their events through one writer.
@@ -295,7 +299,9 @@ func runChibiChatTarget(ctx context.Context, rt *chibiSenseiRuntime, t chibiChat
 			errors.Is(err, chatrt.ErrStopped) || errors.Is(err, chatrt.ErrClosed)
 	}
 	emit(chibiChatEvent{"status", map[string]any{"target": t.kind, "state": "loading"}})
+	rt.modelMu.RLock()
 	inst, err := rt.chat.Acquire(ctx, t.ref)
+	rt.modelMu.RUnlock()
 	switch {
 	case err == nil:
 	case errors.Is(err, chatrt.ErrBusy), errors.Is(err, chatrt.ErrInstalling):

@@ -191,8 +191,28 @@ func TestChibiSenseiAppRealServerBrowser(t *testing.T) {
 	csnbType(t, page, "the goal text is typed", `[data-csn="goal-text"]`, "Answer questions about my smoke test politely.")
 	csnbClick(t, page, "the first model profile is chosen", `[data-csn="profile"]`)
 	csnbWait(t, page, "the primary action is enabled once the goal is complete", `()=>{const b=document.querySelector('[data-csn="primary"]');return !!b&&!b.disabled;}`)
+	chibiWriteFile(t, s, "Imports/browser.csv", "question,answer\nhello,world\n")
+	page.MustEval(`()=>{
+        const data = window.ChibiSenseiParts.data;
+        const create = data.create;
+        data.create = inst => {
+            inst.ctx = {...inst.ctx, openFileDialog: async () => 'Imports/browser.csv'};
+            return create(inst);
+        };
+    }`)
 	csnbClick(t, page, "the primary action saves the goal", `[data-csn="primary"]`)
 	csnbWait(t, page, "the Data step becomes the current step", `()=>!!document.querySelector('[data-csn="step"][data-step="data"][aria-current="step"]')`)
+
+	csnbClick(t, page, "open the CSV preview", `[data-csn="import"]`)
+	csnbWait(t, page, "valid preview enables import", `()=>document.querySelector('[data-csn="import-start"]')?.disabled===false`)
+	csnbType(t, page, "change the import system message", `[data-csn="import-system-text"]`, "Answer clearly.")
+	csnbWait(t, page, "mapping changes require a fresh preview", `()=>document.querySelector('[data-csn="import-start"]').disabled && !document.querySelector('[data-csn="import-stale"]').hidden`)
+	csnbClick(t, page, "refresh the import preview", `[data-csn="import-preview"]`)
+	csnbWait(t, page, "new preview re-enables import", `()=>!document.querySelector('[data-csn="import-start"]').disabled && document.querySelector('[data-csn="import-stale"]').hidden`)
+	csnbClick(t, page, "close the preview", `[data-csn="import-cancel"]`)
+	page.MustEval(`()=>{const button=document.querySelector('[data-csn="export"]');button.click();button.click();}`)
+	csnbWait(t, page, "only one export dialog opens", `()=>document.querySelectorAll('[data-csn="export-dialog"]').length===1`)
+	csnbClick(t, page, "close export dialog", `[data-csn="export-cancel"]`)
 
 	// 4. Data step: one example through the editor, then the table shows one row.
 	csnbClick(t, page, "the new-example button opens the editor", `[data-csn="new-example"]`)
@@ -203,11 +223,21 @@ func TestChibiSenseiAppRealServerBrowser(t *testing.T) {
 	csnbWait(t, page, "the footer counts one example", `()=>(document.querySelector('[data-csn="rows-total"]')?.textContent||'').includes('1')`)
 
 	// 5. Run the dataset checks through the primary action. One row is below the minimum count, so a blocking finding shows.
+	page.MustEval(`()=>{
+        const fetch = window.fetch;
+        window.freshChecks = 0;
+        window.fetch = async (...args) => {
+            const response = await fetch(...args);
+            if (response.ok && response.url.endsWith('/checks')) window.freshChecks++;
+            return response;
+        };
+    }`)
 	csnbClick(t, page, "the primary action runs the checks", `[data-csn="primary"]`)
 	csnbWait(t, page, "the checks list shows at least one finding", `()=>document.querySelectorAll('[data-csn="check"]').length>=1`)
 	csnbWait(t, page, "the minimum-count check reports a problem", `()=>!!document.querySelector('[data-csn="check"][data-id="count_min"][data-level="block"]')`)
 
 	// 6. Training step: the preflight answers with Kaggle switched off; nothing is started.
+	csnbWait(t, page, "fresh check event reloads without a stale warning", `()=>window.freshChecks>0 && document.querySelector('[data-csn="checks-note"]')?.hidden===true`)
 	csnbClick(t, page, "the training step opens", `[data-csn="step"][data-step="training"]`)
 	csnbWait(t, page, "the preflight has loaded", `()=>!!document.querySelector('[data-csn="preflight"][aria-busy="false"]')`)
 	csnbWait(t, page, "the preflight summary says blocked", `()=>!!document.querySelector('[data-csn="preflight-summary"][data-state="blocked"]')`)
@@ -329,6 +359,16 @@ func TestChibiSenseiAppRealServerBrowser(t *testing.T) {
 	if got := csnbGet(t, origin+chibiSenseiAPIBase+"/projects/"+project2.ID); !strings.Contains(got, `"test":"done"`) {
 		t.Fatalf("GET /projects/%s = %s, want steps.test done", project2.ID, got)
 	}
+	if _, err := rt.store.SetArchived(context.Background(), project2.ID, true); err != nil {
+		t.Fatal(err)
+	}
+	csnbClick(t, page, "return to project list", `[data-csn="back"]`)
+	csnbClick(t, page, "show archived projects", `[data-csn="toggle-archived"]`)
+	csnbClick(t, page, "open the archived project", card)
+	csnbWait(t, page, "archive banner and disabled rename", `()=>document.querySelector('[data-csn="rename"]')?.disabled && document.querySelector('[data-banner="readonly"]')?.textContent.includes('archived')`)
+	csnbClick(t, page, "leave the archived project", `[data-csn="back"]`)
+	csnbClick(t, page, "show the restore button", `[data-csn="toggle-archived"]`)
+	csnbWait(t, page, "restore remains available", `()=>document.querySelector('[data-csn="restore-project"]')?.disabled===false`)
 	if n := len(fake.Launches()); n != 2 {
 		t.Fatalf("%d models launched, want 2", n)
 	}

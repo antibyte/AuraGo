@@ -1246,6 +1246,9 @@ func validRouteBearer(s *Server, token, path, method string) bool {
 		if strings.HasPrefix(path, "/api/forma/") {
 			return desktopTokenHasScope(s, token, formaBearerScope(method, path))
 		}
+		if chibiImportPreview(method, path) {
+			return desktopTokenHasScope(s, token, desktopScopeRead)
+		}
 		return desktopTokenHasScope(s, token, desktopMethodScope(method))
 	}
 	if strings.HasPrefix(path, "/api/go2rtc/") {

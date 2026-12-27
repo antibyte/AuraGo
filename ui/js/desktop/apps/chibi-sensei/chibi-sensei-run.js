@@ -200,6 +200,7 @@
         const count = v => (v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v)) ? P.format.number(v) : '-');
         const reason = has(SKIP_REASON_KEYS, d.reason) ? SKIP_REASON_KEYS[d.reason] : SKIP_REASON_KEYS.unknown;
         const key = has(WARNING_KEYS, code) ? WARNING_KEYS[code] : WARNING_KEYS.unknown;
+        if (code === 'staged_left' && typeof d.message === 'string') return t(key) + ' ' + d.message.slice(0, 500);
         if (code === 'eval_loss_partial') return t(key, { rows_seen: count(d.rows_seen), rows: count(d.rows) });
         if (code === 'output_skipped') return t(key, { file: dash(d.file), reason: t(reason) });
         return t(key);
@@ -227,7 +228,7 @@
         case 'warn': return t('chibi_sensei.event.warn', { text: Object.prototype.hasOwnProperty.call(WARNING_KEYS, str(d.code)) ? warningText(t, str(d.code), d) : (str(d.message) || t(WARNING_KEYS.unknown)) });
         case 'error': return t('chibi_sensei.event.error', { text: FAIL_KEYS[str(d.code)] ? t(FAIL_KEYS[str(d.code)].title) : (str(d.message) || t(FAIL_KEYS.unknown.title)) });
         case 'kaggle': return str(d.step) ? t('chibi_sensei.event.kaggle', { step: str(d.step) }) : '';
-        case 'log': return str(d.text);
+        case 'log': return Number.isInteger(d.exit_code) ? t('chibi_sensei.event.exit', { code: d.exit_code }) : str(d.text);
         default: return '';
         }
     }

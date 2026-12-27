@@ -2,12 +2,12 @@ package chatrt
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os/exec"
 	"runtime"
 	"strconv"
 	"strings"
-	"sync"
 
 	"aurago/internal/llamacpp"
 	"aurago/internal/onnxrt"
@@ -16,37 +16,20 @@ import (
 
 const assetUserAgent = "AuraGo/chibi-sensei"
 
-// nativeLauncher gives every child it starts the same API key: security.RegisterSensitive keeps each value for the
-// life of the process, so a key per start would grow the registry with every idle stop and restart.
 type nativeLauncher struct {
-	register func(string) // security.RegisterSensitive in production; a field so a test can count the calls
 	// ensureLinks recreates archive links (nil: ensureArchiveLinks); a field so a test can inject a result.
 	ensureLinks func(ctx context.Context, cacheDir string, spec llamacpp.AssetSpec, runtimeRoot string) (string, error)
-
-	keyMu sync.Mutex // guards key
-	key   string
 }
 
 // NativeLauncher is the real launcher: pinned llama.cpp archives in an onnxrt asset cache and loopback children.
-func NativeLauncher() Launcher { return &nativeLauncher{register: security.RegisterSensitive} }
+func NativeLauncher() Launcher { return &nativeLauncher{} }
 
-// apiKey creates the launcher's key on first use and registers it before it is used anywhere (decision D15).
-// The lock covers only the random read, which does not block.
-func (n *nativeLauncher) apiKey() (string, error) {
-	n.keyMu.Lock()
-	defer n.keyMu.Unlock()
-	if n.key != "" {
-		return n.key, nil
-	}
+func childKey() (string, func(), error) {
 	key, err := llamacpp.RandomAPIKey()
 	if err != nil {
-		return "", err
+		return "", nil, err
 	}
-	if n.register != nil {
-		n.register(key)
-	}
-	n.key = key
-	return key, nil
+	return key, security.RegisterScopedSensitiveExact(key), nil
 }
 
 func (*nativeLauncher) Platform() (string, string) { return runtime.GOOS, runtime.GOARCH }
@@ -115,6 +98,12 @@ func (n *nativeLauncher) Launch(ctx context.Context, spec LaunchSpec) (Process, 
 	for _, asset := range spec.Assets {
 		root, err := cache.VerifyRuntime(ctx, asset)
 		if err != nil {
+			if ctx.Err() != nil {
+				return nil, ctx.Err()
+			}
+			if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+				return nil, err
+			}
 			return nil, fmt.Errorf("llama.cpp runtime %s: %w", asset.ID, ErrNotInstalled)
 		}
 		roots = append(roots, root)
@@ -130,15 +119,20 @@ func (n *nativeLauncher) Launch(ctx context.Context, spec LaunchSpec) (Process, 
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", errRuntimeSetup, err)
 	}
-	key, err := n.apiKey()
-	if err != nil {
-		return nil, fmt.Errorf("%w: %w", errRuntimeSetup, err)
-	}
 	var lastErr error
 	for attempt := 0; attempt < 2; attempt++ {
+		key, release, err := childKey()
+		if err != nil {
+			return nil, fmt.Errorf("%w: %w", errRuntimeSetup, err)
+		}
 		proc, bindFailure, err := startServer(ctx, server, libs, key, spec)
 		if err == nil {
+			go func() { <-proc.Done(); release() }()
 			return proc, nil
+		}
+		release()
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
 		}
 		lastErr = err
 		if !bindFailure || ctx.Err() != nil {

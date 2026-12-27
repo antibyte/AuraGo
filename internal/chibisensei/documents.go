@@ -68,7 +68,7 @@ func (s *Store) AddDocument(ctx context.Context, projectID, workspacePath string
 		return Document{}, err
 	}
 	defer tx.Rollback()
-	if _, err := loadProject(ctx, tx, projectID); err != nil {
+	if _, err := writableProject(ctx, tx, projectID); err != nil {
 		return Document{}, err
 	}
 	var n int
@@ -129,12 +129,20 @@ func (s *Store) GetDocuments(ctx context.Context, projectID string, ids []string
 
 // DeleteDocument removes one document.
 func (s *Store) DeleteDocument(ctx context.Context, projectID, id string) error {
-	res, err := s.db.ExecContext(ctx, `DELETE FROM documents WHERE id=? AND project_id=?`, id, projectID)
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if _, err = writableProject(ctx, tx, projectID); err != nil {
+		return err
+	}
+	res, err := tx.ExecContext(ctx, "DELETE FROM documents WHERE id=? AND project_id=?", id, projectID)
 	if err != nil {
 		return err
 	}
 	if n, _ := res.RowsAffected(); n == 0 {
 		return ErrNotFound
 	}
-	return nil
+	return tx.Commit()
 }

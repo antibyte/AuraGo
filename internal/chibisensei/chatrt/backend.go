@@ -10,7 +10,7 @@ import (
 )
 
 // hardwareProbeTimeout bounds one hardware probe.
-const hardwareProbeTimeout = 20 * time.Second
+var hardwareProbeTimeout = 20 * time.Second
 
 // resolution is the backend choice for one configured backend value.
 type resolution struct {
@@ -133,14 +133,14 @@ func (m *Manager) resolve(_ context.Context) resolution {
 	m.mu.Unlock()
 	probeCtx, cancel := context.WithTimeout(m.life, hardwareProbeTimeout)
 	res := resolveBackend(probeCtx, m.launcher, requested)
+	cacheable := probeCtx.Err() == nil && normalizeBackend(m.cfg().Backend) == requested
 	cancel()
-	cacheable := m.life.Err() == nil
 	m.mu.Lock()
 	if m.res == nil {
 		if cacheable {
 			m.res = &res
 		}
-	} else {
+	} else if m.res.requested == requested {
 		res = *m.res
 	}
 	m.mu.Unlock()

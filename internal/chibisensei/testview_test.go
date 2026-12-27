@@ -2,8 +2,10 @@ package chibisensei
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -171,12 +173,16 @@ func TestRunModels(t *testing.T) {
 		rel := "base/gemma3-270m-" + testRevision[:12] + "-llamacpp-b9994.gguf"
 		fx.put(rel, fakeGGUF("gemma3"))
 		row := BaseGGUF{ProfileID: fx.run.ProfileID, BaseRevision: testRevision, Converter: BaseGGUFConverter("b9994"),
-			RelPath: rel, SHA256: strings.Repeat("b", 64)}
+			RelPath: rel, SHA256: fmt.Sprintf("%x", sha256.Sum256(fakeGGUF("gemma3")))}
 		if err := fx.st.PutBaseGGUF(context.Background(), row); err != nil {
 			t.Fatal(err)
 		}
 		if _, base := fx.models(); !base.Available || base.Key != "base:"+rel {
 			t.Errorf("shared base = %+v", base)
+		}
+		fx.put(rel, append(fakeGGUF("gemma3"), 0))
+		if _, base := fx.models(); base.Available || base.Reason != "invalid" {
+			t.Errorf("changed file size accepted: %+v", base)
 		}
 		fx.put(rel, fakeGGUF("llama"))
 		if _, base := fx.models(); base.Available || base.Reason != "invalid" {

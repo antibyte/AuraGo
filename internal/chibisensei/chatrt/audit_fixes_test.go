@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"sync"
 	"testing"
 	"time"
@@ -86,6 +87,45 @@ func TestAcquireFinishesBusyRequestBeforeRestart(t *testing.T) {
 	}
 }
 
+func TestAcquireRechecksModelAfterRetirement(t *testing.T) {
+	fx := newFixture(t, newFakeLauncher(true))
+	busy := fx.acquire("a")
+	defer busy.Release()
+	ref := fx.model("a")
+	fx.setConfig(func(c *Config) { c.ContextSize *= 2 })
+	next, err := fx.m.attach(ref)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = os.WriteFile(ref.Path, []byte("short"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	busy.Release()
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	if _, err = fx.m.lease(ctx, next); !errors.Is(err, ErrModelMissing) || len(fx.l.launchSpecs()) != 1 {
+		t.Fatalf("launch after model changed: %v", err)
+	}
+}
+
+func TestInstalledRetriesExpiredHardwareProbe(t *testing.T) {
+	saved := hardwareProbeTimeout
+	defer func() { hardwareProbeTimeout = saved }()
+	l := newFakeLauncher(true)
+	l.hw = llamacpp.HardwareInfo{NVIDIA: true}
+	fx := newFixture(t, l)
+	fx.setConfig(func(c *Config) { c.Backend = "auto" })
+	hardwareProbeTimeout = 0
+	if st := fx.m.Status(context.Background()); st.Selected != "cpu" || st.State != "ready" {
+		t.Fatalf("CPU: %+v", st)
+	}
+	hardwareProbeTimeout = saved
+	l.verified = false
+	if st := fx.m.Status(context.Background()); st.Selected != "cuda" || st.State != "not_installed" || l.hardwareCalls != 2 {
+		t.Fatalf("stale CPU result: %+v", st)
+	}
+}
+
 // TestLaunchFallbackStickyOnlyForGPUFailures covers C5: setup problems and cancellation are not GPU evidence.
 func TestLaunchFallbackStickyOnlyForGPUFailures(t *testing.T) {
 	ctx := context.Background()
@@ -120,6 +160,13 @@ func TestLaunchFallbackStickyOnlyForGPUFailures(t *testing.T) {
 			}
 		})
 	}
+	t.Run("both launches fail", func(t *testing.T) {
+		fx, l := newGPU(nil)
+		l.launchFn = func(context.Context, LaunchSpec) (Process, error) { return nil, errors.New("bad model") }
+		if _, err := fx.m.Acquire(ctx, fx.model("a")); err == nil || len(l.launchSpecs()) != 2 || fx.m.Status(ctx).Fallback {
+			t.Fatalf("failed CPU start pinned fallback: %v", err)
+		}
+	})
 	t.Run("cancelled", func(t *testing.T) {
 		fx, l := newGPU(context.Canceled)
 		cctx, cancel := context.WithTimeout(ctx, 5*time.Second)
@@ -157,7 +204,9 @@ func TestStopGivingUpKeepsSlotCounted(t *testing.T) {
 	fx := newFixture(t, l)
 	fx.acquire("a").Release()
 	fx.acquire("b").Release()
-	fx.m.StopAll(context.Background())
+	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
+	defer cancel()
+	fx.m.StopAll(ctx)
 	draining := func() int {
 		fx.m.mu.Lock()
 		defer fx.m.mu.Unlock()
@@ -197,7 +246,7 @@ func TestWaitHealthyRefusesAnswerOfDeadChild(t *testing.T) {
 		default:
 			close(done) // the child dies right after the stranger answered
 		}
-		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte("{\"status\":\"ok\"}"))
 	}))
 	defer srv.Close()
 	err := waitHealthy(context.Background(), done, srv.URL, nil)

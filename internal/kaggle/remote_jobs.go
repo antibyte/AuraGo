@@ -94,38 +94,7 @@ func (s *Service) pollRemote() {
 			continue
 		}
 		if j.Domain == "notebooks" {
-			owner, slug, version, ok := notebookReceipt(p, r)
-			if !ok || j.Operation != "save_kernel" {
-				continue
-			}
-			op, _ := Lookup("notebooks", "get_kernel_session_status")
-			// No versionLabel: a version number is not a label, and Kaggle answers 404 for it.
-			body, e := c.Call(ctx, op, map[string]any{"userName": owner, "kernelSlug": slug})
-			if e != nil {
-				if NotFound(e) {
-					s.endMissingNotebook(ctx, j, r, owner, account, e, snap.Config.RemoteTimeoutMinutes)
-				}
-				continue
-			}
-			var response map[string]any
-			if json.Unmarshal(body, &response) != nil {
-				continue
-			}
-			state := strings.ToUpper(stringValue(response, "status"))
-			status := remoteState(state)
-			if status != "" && !s.verifyNotebookVersion(ctx, c, j, owner, slug, version, snap.Config.RemoteTimeoutMinutes) {
-				continue
-			}
-			r["remote_status"] = state
-			// Any answered status read ends a run of "not found" answers.
-			delete(r, notFoundCountKey)
-			delete(r, notFoundSinceKey)
-			b, _ := json.Marshal(r)
-			if status != "" {
-				s.Store.update(ctx, j.ID, status, j.Progress, cleanOutput(b), "")
-			} else if string(b) != string(j.Result) {
-				s.Store.update(ctx, j.ID, j.Status, j.Progress, cleanOutput(b), "")
-			}
+			_ = s.pollNotebook(ctx, c, j, p, r, account, snap.Config.RemoteTimeoutMinutes)
 		} else if j.Domain == "benchmarks" {
 			op, _ := Lookup("benchmarks", "list_benchmark_task_runs")
 			tasks, _ := p["taskSlugs"].([]any)
@@ -466,4 +435,80 @@ func (s *Service) cancelTracked(ctx context.Context, c *Client, op Operation, p 
 		return results[0], nil
 	}
 	return json.Marshal(map[string]any{"acknowledgements": results})
+}
+
+// RefreshNotebook reads one receipt through the same account and version checks as the monitor.
+func (s *Service) RefreshNotebook(ctx context.Context, id string) (Job, error) {
+	ctx, cancel := context.WithTimeout(ctx, 45*time.Second)
+	defer cancel()
+	j, err := s.Store.Get(ctx, id)
+	if err != nil || j.Status != "remote_running" && j.Status != "cancel_requested" {
+		return j, err
+	}
+	snap, c, err := s.client()
+	if err != nil {
+		return Job{}, err
+	}
+	if !snap.Config.Enabled || !snap.Access.Network {
+		return Job{}, errors.New("Kaggle is unavailable")
+	}
+	account, err := s.cachedIdentity(ctx, snap, c)
+	if err != nil {
+		return Job{}, err
+	}
+	if !strings.EqualFold(j.Account, account) {
+		return Job{}, errors.New("Kaggle account changed")
+	}
+	var req Request
+	var p, r map[string]any
+	if j.Domain != "notebooks" || json.Unmarshal(j.Request, &req) != nil || decodeResponse(req.Parameters, &p) != nil || decodeResponse(j.Result, &r) != nil {
+		return Job{}, errors.New("invalid notebook receipt")
+	}
+	pollErr := s.pollNotebook(ctx, c, j, p, r, account, snap.Config.RemoteTimeoutMinutes)
+	fresh, err := s.Store.Get(ctx, id)
+	if err != nil {
+		return Job{}, err
+	}
+	if fresh.Status == "remote_running" || fresh.Status == "cancel_requested" {
+		return fresh, pollErr
+	}
+	return fresh, nil
+}
+
+func (s *Service) pollNotebook(ctx context.Context, c *Client, j Job, p, r map[string]any, account string, timeout int) error {
+	owner, slug, version, ok := notebookReceipt(p, r)
+	if !ok || j.Operation != "save_kernel" {
+		return errors.New(unverifiedNotebook)
+	}
+	op, _ := Lookup("notebooks", "get_kernel_session_status")
+	body, err := c.Call(ctx, op, map[string]any{"userName": owner, "kernelSlug": slug})
+	if err != nil {
+		if NotFound(err) {
+			s.endMissingNotebook(ctx, j, r, owner, account, err, timeout)
+		}
+		return err
+	}
+	var response map[string]any
+	if err := json.Unmarshal(body, &response); err != nil {
+		return err
+	}
+	state := strings.ToUpper(stringValue(response, "status"))
+	if state == "" {
+		return errors.New("empty notebook status")
+	}
+	status := remoteState(state)
+	if status != "" && !s.verifyNotebookVersion(ctx, c, j, owner, slug, version, timeout) {
+		return errors.New(unverifiedNotebook)
+	}
+	r["remote_status"] = state
+	delete(r, notFoundCountKey)
+	delete(r, notFoundSinceKey)
+	b, _ := json.Marshal(r)
+	if status == "" {
+		if string(b) == string(j.Result) {
+			return nil
+		}
+		status = j.Status
+	}
+	return s.Store.update(ctx, j.ID, status, j.Progress, cleanOutput(b), "")
 }

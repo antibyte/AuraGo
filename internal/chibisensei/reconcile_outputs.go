@@ -226,26 +226,51 @@ func (o *Orchestrator) fetch(ctx context.Context, r Run, facts jobFacts, out Run
 	if limit < 0 {
 		limit = smallOutputMax
 	}
+	localFailure := func(err error) (stepResult, error) {
+		if optional {
+			return soft(err)
+		}
+		return o.localError(ctx, r, err)
+	}
 	root, err := openChibiRoot(o.dataDir)
 	if err != nil {
 		src.Close()
-		return o.localError(ctx, r, err)
+		return localFailure(err)
 	}
-	n, sum, err := copyVerified(root, rel, src, out.Bytes, out.SHA256, limit)
+	defer root.Close()
+	target := rel
+	if out.Kind == "gguf_base" {
+		target += ".candidate"
+	}
+	n, sum, err := copyVerified(root, target, src, out.Bytes, out.SHA256, limit)
 	src.Close()
-	root.Close()
 	switch {
 	case errors.Is(err, errChecksumMismatch):
 		return stop("checksum_mismatch", msgChecksum, t.save)
 	case errors.Is(err, errOutputTooLarge):
 		return stop("artifact_too_large", "A result file is larger than its manifest entry.", t.save)
 	case err != nil:
-		return o.localError(ctx, r, err)
+		return localFailure(err)
+	}
+	if target != rel {
+		defer removeQuiet(root, target)
+		valid, err := o.validBase(root, target, r.ProfileID)
+		if err != nil {
+			return localFailure(err)
+		}
+		if !valid {
+			out.Missing = true
+			_, err = o.commit(ctx, r, NewWarnRunEvent("base_gguf_invalid", "The base model failed verification."), func(x *Run) { t.save(x); putOutput(x, out) })
+			return stepResult{progressed: true}, err
+		}
+		if err := root.Rename(target, rel); err != nil {
+			return localFailure(err)
+		}
 	}
 	got := out
 	got.Bytes, got.SHA256, got.Copied = n, sum, true
 	if err := o.register(ctx, r, facts, got, rel); err != nil {
-		return o.localError(ctx, r, err)
+		return localFailure(err)
 	}
 	// The copy is recorded before the staged file goes: a restart in between must not download the output again.
 	// A failed removal is harmless, cleaning removes the staged names.
@@ -298,7 +323,7 @@ func (o *Orchestrator) checkRoom(out RunOutput) (string, string) {
 	if cfg.StorageMaxBytes > 0 && StorageBytes(o.dataDir)+o.st.SizeBytes()+need > cfg.StorageMaxBytes {
 		return "storage_full", "The Chibi Sensei storage limit cannot hold the results."
 	}
-	if free, err := fileutil.FreeDiskBytes(o.dataDir); err == nil && free < need+minFreeDiskBytes {
+	if free, err := fileutil.FreeDiskBytes(o.dataDir); err == nil && need > (free-minFreeDiskBytes)/2 {
 		return "storage_full", "The disk has no room for the results."
 	}
 	return "", ""
@@ -339,21 +364,19 @@ func (o *Orchestrator) planOutputs(ctx context.Context, r Run, facts jobFacts, s
 				continue
 			}
 			out := RunOutput{Path: f.Path, Kind: f.Kind, Bytes: f.Bytes, SHA256: f.SHA256}
-			if f.Kind == "gguf_base" {
-				reused, stored, err := o.reuseBaseGGUF(ctx, r, facts, out)
-				if err != nil {
-					return o.localError(ctx, r, err)
-				}
-				if reused {
-					out = stored
-				}
-				out.Copied, out.Reused = reused, reused
-			}
 			list = append(list, out)
 		}
 	}
 	if ok && findKind(list, "gguf_tuned") == nil {
 		return o.fail(ctx, r, "manifest_invalid", msgManifestInvalid, nil)
+	}
+	if base := findKind(list, "gguf_base"); base != nil {
+		reused, stored, err := o.reuseBaseGGUF(ctx, r, facts, *base)
+		if err != nil {
+			return o.localError(ctx, r, err)
+		}
+		*base = stored
+		base.Copied, base.Reused = reused, reused
 	}
 	_, err := o.commit(ctx, r, NewRunEvent("kaggle", map[string]any{"step": "outputs", "files": len(list)}), func(x *Run) {
 		for _, out := range list {
@@ -390,6 +413,9 @@ func (o *Orchestrator) reuseBaseGGUF(ctx context.Context, r Run, facts jobFacts,
 	if sum != b.SHA256 {
 		return false, out, nil
 	}
+	if valid, err := o.validBase(root, b.RelPath, r.ProfileID); err != nil || !valid {
+		return false, out, err
+	}
 	if b.SHA256 != out.SHA256 || size != out.Bytes {
 		o.log.Warn("Chibi Sensei run declares another base GGUF than the stored one; using the stored file", "run", r.ID)
 	}
@@ -400,6 +426,24 @@ func (o *Orchestrator) reuseBaseGGUF(ctx context.Context, r Run, facts jobFacts,
 }
 
 // hashRootFile returns the size and sha256 of a file under root; an unreadable file reports an error.
+// ValidBaseHeader performs the same bounded header check for preflight as publication.
+func ValidBaseHeader(root *os.Root, rel string, prof *Profile) bool {
+	info, err := readGGUFInRoot(root, rel)
+	return err == nil && info.Architecture == prof.GGUF.ExpectedArch
+}
+
+func (o *Orchestrator) validBase(root *os.Root, rel, profile string) (bool, error) {
+	info, err := readGGUFInRoot(root, rel)
+	if errors.Is(err, ErrGGUFInvalid) || errors.Is(err, fs.ErrNotExist) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	prof, ok := o.cat.Get(profile)
+	return ok && info.Architecture == prof.GGUF.ExpectedArch, nil
+}
+
 func hashRootFile(root *os.Root, rel string) (int64, string, error) {
 	f, err := root.Open(rel)
 	if err != nil {
@@ -458,6 +502,9 @@ func (o *Orchestrator) finishDownloads(ctx context.Context, r Run, facts jobFact
 	}
 	res := runResult(status)
 	warning := status.WarningCode
+	if base := findKind(r.Remote.Outputs, "gguf_base"); warning == "" && base != nil && base.Missing {
+		warning = "base_gguf_invalid"
+	}
 	if warning == "" && status.Train.StopReason == "time_budget" {
 		warning = "time_budget"
 	}

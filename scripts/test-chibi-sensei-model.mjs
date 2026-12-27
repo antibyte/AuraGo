@@ -248,6 +248,8 @@ eq(R.elapsedSeconds({ state: 'succeeded', created: '2026-11-23T10:00:00Z', remot
 eq([R.liveNote({ state: 'running', live: 'no' }, 0), R.liveNote({ state: 'running', live: 'unknown' }, 0), R.liveNote({ state: 'running', live: 'yes' }, 5), R.liveNote({ state: 'succeeded', live: 'no' }, 0)],
     ['chibi_sensei.run.live_off', 'chibi_sensei.run.live_waiting', '', ''], 'liveNote');
 const tt = (k, vars) => k + (vars ? JSON.stringify(vars) : '');
+ok(R.eventText(tt, { kind: 'warn', data: { code: 'staged_left', message: 'dataset.jsonl' } }).includes('dataset.jsonl'), 'cleanup event names leftover files');
+eq(R.eventText(tt, { kind: 'log', data: { exit_code: 0 } }), 'chibi_sensei.event.exit{"code":0}', 'exit code zero is visible');
 eq(R.eventText(tt, { kind: 'stage', data: { stage: 'train', state: 'start' } }), 'chibi_sensei.event.stage_start{"stage":"chibi_sensei.stage.train"}', 'event: stage');
 eq(R.eventText(tt, { kind: 'stage', data: { stage: 'converter', state: 'done' } }), 'chibi_sensei.event.stage_done{"stage":"chibi_sensei.stage.converter"}', 'event: converter stage');
 eq(R.eventText(tt, { kind: 'stage', data: { stage: 'brand_new', state: 'start' } }), 'chibi_sensei.event.stage_start{"stage":"chibi_sensei.stage.unknown"}', 'event: unknown stage');
@@ -393,6 +395,19 @@ const typed = act(K.initialState(), { type: 'send', text: 'first' }, { type: 'dr
 eq(typed.draft, 'first\nsecond', 'chat: a refused text and what the user typed meanwhile are both kept');
 const preset = act(K.initialState(), { type: 'system', text: 'S' }, { type: 'draft', text: 'U' });
 ok(preset.system === 'S' && preset.draft === 'U' && !preset.streaming, 'chat: a prompt set while no composer is shown stays in the draft state');
+const failedCompare = act(withBase, ev('delta', 'tuned', { text: 'ready' }), ev('done', 'tuned', {}),
+    ev('error', 'base', { code: 'runtime_busy' }), { type: 'close' }, { type: 'draft', text: 'next question' });
+const retryBase = act(failedCompare, { type: 'retry', index: 0, target: 'base' });
+ok(retryBase.streaming && retryBase.turns.length === 1 && retryBase.draft === 'next question', 'retry keeps draft and turn count');
+ok(retryBase.turns[0].answers.tuned === failedCompare.turns[0].answers.tuned && retryBase.turns[0].answers.base.state === 'waiting', 'retry touches only failed target');
+eq(K.requestBody(failedCompare, 'run', 'hi', {}, ['base']).targets, [{ kind: 'base', messages: [{ role: 'user', content: 'hi' }] }], 'retry sends only the selected target');
+const recovered = act(retryBase, ev('delta', 'base', { text: 'also ready' }), ev('done', 'base', {}), { type: 'close' });
+ok(recovered.turns[0].answers.base.text === 'also ready' && recovered.turns[0].answers.tuned.text === 'ready' && !recovered.streaming, 'comparison recovered in place');
+const retryRejected = act(retryBase, { type: 'close', error: { code: 'runtime_busy' } });
+ok(retryRejected.draft === 'next question' && retryRejected.turns[0].answers.tuned.text === 'ready', 'retry rejected before response retains comparison');
+const earlier = act(failedCompare, { type: 'send', text: 'later' }, ev('done', 'tuned', {}), { type: 'close' });
+const retriedEarlier = act(earlier, { type: 'retry', index: 0, target: 'base' }, ev('delta', 'base', { text: 'old turn' }), { type: 'close' });
+ok(retriedEarlier.turns[0].answers.base.text === 'old turn' && retriedEarlier.turns[1] === earlier.turns[1], 'retry an earlier turn preserves later replies');
 const busyChat = act(K.initialState(), { type: 'send', text: 'x' });
 ok(K.reduce(busyChat, { type: 'new_chat' }) === busyChat, 'chat: new_chat is ignored while streaming');
 const midChat = act(K.initialState(), { type: 'send', text: 'x' }, ev('delta', 'tuned', { text: 'a' }), ev('done', 'tuned', {}), { type: 'close', ended: true, aborted: false, error: null }, { type: 'compare', on: true });
@@ -524,6 +539,7 @@ eq(TS.promptOf({ prompt_messages: null, prompt_text: 'plain' }), { system: '', u
     };
     return { inst, calls };
   };
+  ok(!P.training.isConflict({ csn: true, status: 409, code: 'project_archived' }), 'archived project cannot retry a write');
   const conflict = { csn: true, status: 412, code: 'conflict', issues: [] };
   const TR = P.training;
   const okCase = fakeInst([conflict], { id: 'p', rev: 7 });

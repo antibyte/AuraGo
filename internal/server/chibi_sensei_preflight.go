@@ -48,7 +48,10 @@ func chibiNeedBaseGGUF(ctx context.Context, st *chibisensei.Store, dataDir strin
 	}
 	defer root.Close()
 	fi, err := root.Lstat(row.RelPath)
-	return err != nil || !fi.Mode().IsRegular()
+	if err != nil || !fi.Mode().IsRegular() {
+		return true
+	}
+	return !chibisensei.ValidBaseHeader(root, row.RelPath, prof)
 }
 
 // chibiValidPreset accepts "" (the project's preset) and the three preset names; otherwise it answers 422.
@@ -236,36 +239,41 @@ func handleChibiPreflightEnable(s *Server, w http.ResponseWriter, r *http.Reques
 		return
 	}
 	flags := chibiUniqueFlags(req.Flags)
-	s.CfgSaveMu.Lock()
-	defer s.CfgSaveMu.Unlock()
-	current := s.ConfigSnapshot()
-	if current == nil {
-		writeChibiError(w, http.StatusServiceUnavailable, "configuration_invalid", "The configuration is unavailable.", nil)
+	if !func() bool {
+		s.CfgSaveMu.Lock()
+		defer s.CfgSaveMu.Unlock()
+		current := s.ConfigSnapshot()
+		if current == nil {
+			writeChibiError(w, http.StatusServiceUnavailable, "configuration_invalid", "The configuration is unavailable.", nil)
+			return false
+		}
+		cp := current.ChibiSensei
+		_ = config.NormalizeChibiSenseiConfig(&cp)
+		patch, err := chibisensei.PreflightFlagPatch(flags, current.Kaggle.AllowedMachineShapes, cp.Training.MachineShape)
+		if err != nil {
+			chibiValidation(w, "flags", "preflight.unknown_flag", "Unknown setting name.")
+			return false
+		}
+		logger := s.Logger
+		if logger == nil {
+			logger = slog.Default()
+		}
+		reloaded, err := applyConfigPatch(s, patch)
+		if err != nil {
+			logger.Warn("[ChibiSensei] Enabling Kaggle settings failed", "flags", flags, "error", err)
+			writeChibiError(w, http.StatusInternalServerError, "config_save_failed", "The configuration could not be saved.", nil)
+			return false
+		}
+		s.CfgMu.Lock()
+		reloaded.Runtime = s.Cfg.Runtime
+		s.replaceConfigSnapshot(reloaded)
+		s.CfgMu.Unlock()
+		return true
+	}() {
 		return
 	}
-	cp := current.ChibiSensei
-	_ = config.NormalizeChibiSenseiConfig(&cp)
-	patch, err := chibisensei.PreflightFlagPatch(flags, current.Kaggle.AllowedMachineShapes, cp.Training.MachineShape)
-	if err != nil {
-		chibiValidation(w, "flags", "preflight.unknown_flag", "Unknown setting name.")
-		return
-	}
-	logger := s.Logger
-	if logger == nil {
-		logger = slog.Default()
-	}
-	reloaded, err := applyConfigPatch(s, patch)
-	if err != nil {
-		logger.Warn("[ChibiSensei] Enabling Kaggle settings failed", "flags", flags, "error", err)
-		writeChibiError(w, http.StatusInternalServerError, "config_save_failed", "The configuration could not be saved.", nil)
-		return
-	}
-	s.CfgMu.Lock()
-	reloaded.Runtime = s.Cfg.Runtime
-	s.replaceConfigSnapshot(reloaded)
-	s.CfgMu.Unlock()
 	acc.rt.kaggleReads.invalidate()
-	logger.Info("[ChibiSensei] Kaggle settings enabled for training", "flags", flags)
+	slog.Info("[ChibiSensei] Kaggle settings enabled for training", "flags", flags)
 	writeChibiJSON(w, http.StatusOK, map[string]any{"applied": flags})
 }
 
@@ -278,6 +286,10 @@ func handleChibiConsents(s *Server, w http.ResponseWriter, r *http.Request) {
 	}
 	acc, ok := chibiSenseiAuthorize(s, w, r, desktopScopeWrite, desktopWrite, false)
 	if !ok || !chibiSameOrigin(w, r) {
+		return
+	}
+	if !chibiRequestIsAdmin(s, r) {
+		writeChibiError(w, http.StatusForbidden, "admin_required", "Only an administrator can accept a model license.", nil)
 		return
 	}
 	var req struct {

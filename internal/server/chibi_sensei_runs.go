@@ -237,6 +237,8 @@ func handleChibiRunDelete(s *Server, w http.ResponseWriter, r *http.Request, run
 	}
 	// Files first, row last: a failed file removal keeps the row, so the user can try again. Only a run that has ended
 	// loses its files.
+	acc.rt.modelMu.Lock()
+	defer acc.rt.modelMu.Unlock()
 	run, err := acc.rt.store.GetRun(r.Context(), runID)
 	if err == nil && !chibisensei.RunTerminal(run.State) {
 		err = chibisensei.ErrRunNotTerminal
@@ -249,13 +251,20 @@ func handleChibiRunDelete(s *Server, w http.ResponseWriter, r *http.Request, run
 		chibiDomainError(w, err)
 		return
 	}
-	acc.rt.chat.StopKey(r.Context(), "tuned:"+runID)
+	if err := acc.rt.chat.StopKey(r.Context(), "tuned:"+runID); err != nil {
+		chibiDomainError(w, err)
+		return
+	}
+	if r.Context().Err() != nil {
+		return
+	}
+	defer acc.rt.invalidateFiles()
 	if err := chibiRemoveRunFiles(acc.rt.dataDir, runID); err != nil {
 		slog.Warn("[ChibiSensei] Run files could not be removed", "run", runID, "error", err)
 		writeChibiError(w, http.StatusInternalServerError, "storage_failed", "The Chibi Sensei storage failed.", nil)
 		return
 	}
-	err = acc.rt.store.DeleteRun(r.Context(), runID)
+	err = acc.rt.store.DeleteRun(context.WithoutCancel(r.Context()), runID)
 	if errors.Is(err, chibisensei.ErrNotFound) {
 		chibiRunNotFound(w)
 		return

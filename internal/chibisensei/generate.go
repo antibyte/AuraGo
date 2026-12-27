@@ -6,6 +6,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"io"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -120,7 +121,7 @@ func decodeStrict(raw []byte, dst any) error {
 	if err := d.Decode(dst); err != nil {
 		return err
 	}
-	if _, err := d.Token(); err == nil {
+	if _, err := d.Token(); !errors.Is(err, io.EOF) {
 		return errors.New("trailing data")
 	}
 	return nil
@@ -150,7 +151,7 @@ func ParseGenerated(content string, p Project, seeds []Row, want int) (rows []Ro
 	var doc struct {
 		Rows []json.RawMessage `json:"rows"`
 	}
-	if err := json.Unmarshal([]byte(content), &doc); err != nil {
+	if err := decodeStrict([]byte(content), &doc); err != nil {
 		return nil, 0, err
 	}
 	if doc.Rows == nil {
@@ -336,7 +337,7 @@ func ParseClean(content string, batch []Row) (items []CleanItem, invalid int, er
 	var doc struct {
 		Items []json.RawMessage `json:"items"`
 	}
-	if err := json.Unmarshal([]byte(content), &doc); err != nil {
+	if err := decodeStrict([]byte(content), &doc); err != nil {
 		return nil, 0, err
 	}
 	if doc.Items == nil {
@@ -382,6 +383,9 @@ func ParseClean(content string, batch []Row) (items []CleanItem, invalid int, er
 		}
 		items = append(items, it)
 	}
+	if len(items) == 0 && len(batch) > 0 {
+		return nil, invalid, errors.New("the answer has no usable suggestions")
+	}
 	return items, invalid, nil
 }
 
@@ -401,6 +405,9 @@ func validFix(it *CleanItem, orig Row) bool {
 		in.Messages = it.Messages
 	}
 	if len(ValidateRowInput(in)) > 0 {
+		return false
+	}
+	if orig.Kind == rowKindChat && len(StructureProblems(rowKindChat, in.Messages, RecipeAssistant)) != 0 {
 		return false
 	}
 	text := ""
@@ -620,9 +627,19 @@ func (s *Store) ApplySuggestions(ctx context.Context, projectID, jobID string, a
 		return ApplyResult{}, err
 	}
 	defer tx.Rollback()
-	p, err := loadProject(ctx, tx, projectID)
+	p, err := writableProject(ctx, tx, projectID)
 	if err != nil {
 		return ApplyResult{}, err
+	}
+	var owner string
+	if err := tx.QueryRowContext(ctx, "SELECT project_id FROM jobs WHERE id=?", jobID).Scan(&owner); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return ApplyResult{}, ErrNotFound
+		}
+		return ApplyResult{}, err
+	}
+	if owner != projectID {
+		return ApplyResult{}, ErrNotFound
 	}
 	list, err := loadSuggestions(ctx, tx, jobID, true, 0, 0)
 	if err != nil {
@@ -637,7 +654,7 @@ func (s *Store) ApplySuggestions(ctx context.Context, projectID, jobID string, a
 	now := s.stamp()
 	have := map[int64]bool{}
 	for _, sg := range list {
-		have[sg.rowID] = true
+		have[sg.rowID] = sg.action != "keep"
 		var take bool
 		switch sg.action {
 		case "fix":
@@ -729,7 +746,7 @@ func loadDaily(ctx context.Context, tx *sql.Tx, day string) (dailyCount, error) 
 		return dailyCount{}, err
 	}
 	var c dailyCount
-	if json.Unmarshal([]byte(raw), &c) != nil || c.Day != day {
+	if json.Unmarshal([]byte(raw), &c) != nil || c.Day < day {
 		return dailyCount{Day: day}, nil
 	}
 	return c, nil
@@ -744,6 +761,9 @@ func saveDaily(ctx context.Context, tx *sql.Tx, c dailyCount) error {
 // ReserveDaily adds n rows to the count of the local day when the total stays within max; ok is false otherwise.
 // A new day starts at zero.
 func (s *Store) ReserveDaily(ctx context.Context, day string, n, max int) (bool, error) {
+	if n <= 0 || max <= 0 {
+		return false, nil
+	}
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return false, err
@@ -753,7 +773,7 @@ func (s *Store) ReserveDaily(ctx context.Context, day string, n, max int) (bool,
 	if err != nil {
 		return false, err
 	}
-	if c.Rows+n > max {
+	if c.Day != day || n > max-c.Rows {
 		return false, nil
 	}
 	c.Rows += n

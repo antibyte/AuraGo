@@ -184,6 +184,9 @@ type KaggleDriver interface {
 	// Kaggle). cancel_requested: nil. Any other status: error "job is not active".
 	Cancel(ctx context.Context, jobID string) error
 
+	// RefreshNotebook forces a live, version-checked read for an active notebook.
+	RefreshNotebook(ctx context.Context, id string) (kaggle.Job, error)
+
 	// ResolveUnknown releases the compute slot of a save_kernel job whose status is unknown (Store.ResolveUnknown:
 	// unknown becomes resolved_unknown). The orchestrator calls it only with proof that no notebook session exists for
 	// that job. Any other job status is an error; a job that is already resolved is not.

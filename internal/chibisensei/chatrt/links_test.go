@@ -338,8 +338,22 @@ func TestEnsureArchiveLinksConcurrentStarts(t *testing.T) {
 			t.Fatalf("link root %q, want %q", root, want)
 		}
 	}
-	if !linkRootIsCurrent(want, spec, rtRoot) {
+	plan := []plannedLink{{Name: "rt/libx.so.1", Final: "rt/libx.so.1.2.3"}}
+	if !linkRootIsCurrent(want, spec, rtRoot, plan) {
 		t.Fatal("link root is not valid")
+	}
+	unexpected := filepath.Join(want, "rt", "foreign.so")
+	if err := os.WriteFile(unexpected, []byte("x"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if linkRootIsCurrent(want, spec, rtRoot, plan) {
+		t.Fatal("unexpected library accepted")
+	}
+	if _, err := ensureArchiveLinksFor(context.Background(), "linux", cache, spec, rtRoot); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Lstat(unexpected); !os.IsNotExist(err) {
+		t.Fatal("unexpected library survived rebuild")
 	}
 	entries, err := os.ReadDir(filepath.Join(cache, "links"))
 	if err != nil || len(entries) != 1 || entries[0].Name() != spec.ID {

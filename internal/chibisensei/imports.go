@@ -527,10 +527,12 @@ var errCSVRecordTooLong = errors.New("chibisensei: csv record too long")
 type csvLimitReader struct {
 	r                   io.Reader
 	delivered, recStart int64
+	tripped             bool
 }
 
 func (l *csvLimitReader) Read(p []byte) (int, error) {
 	if l.delivered-l.recStart > importLineMax+8192 {
+		l.tripped = true
 		return 0, errCSVRecordTooLong
 	}
 	n, err := l.r.Read(p)
@@ -538,19 +540,44 @@ func (l *csvLimitReader) Read(p []byte) (int, error) {
 	return n, err
 }
 
-// csvRecordEnd returns the offset after the record that starts at start: the first newline with a balanced
-// number of quotes, or the end of the data.
-func csvRecordEnd(data []byte, start int) int {
-	quotes := 0
-	for i := start; i < len(data); i++ {
-		switch data[i] {
-		case '"':
-			quotes++
-		case '\n':
-			if quotes%2 == 0 {
-				return i + 1
-			}
+// Match encoding/csv's blank lines without charging their bytes to the next record.
+func csvStart(data []byte, i int) int {
+	for i < len(data) {
+		switch {
+		case data[i] == '\n':
+			i++
+		case data[i] == '\r' && i+1 < len(data) && data[i+1] == '\n':
+			i += 2
+		default:
+			return i
 		}
+	}
+	return i
+}
+
+// Only a quote at the start of a field opens a multiline field. A bare quote
+// must not swallow the record following an oversized malformed line.
+func csvRecordEnd(data []byte, start int, comma byte) int {
+	quoted, field := false, true
+	for i := start; i < len(data); i++ {
+		c := data[i]
+		if quoted {
+			if c == '"' {
+				if i+1 < len(data) && data[i+1] == '"' {
+					i++
+					continue
+				}
+				quoted = false
+			}
+			continue
+		}
+		if c == '\n' {
+			return i + 1
+		}
+		if field && c == '"' {
+			quoted = true
+		}
+		field = c == comma
 	}
 	return len(data)
 }
@@ -561,7 +588,8 @@ func (s *importState) parseCSV(data []byte, m Mapping) (Mapping, []string, error
 	}
 	// The reader stops a record that grows past importLineMax (an open quote would otherwise pull the rest of the
 	// file into one field); the parser then skips that record and goes on after it.
-	comma := detectDelimiter(data)
+	first := csvStart(data, 0)
+	comma := detectDelimiter(data[first:])
 	var r *csv.Reader
 	var lim *csvLimitReader
 	base, lineBase := 0, 0 // offset of the reader's first byte in data and the lines before it
@@ -571,10 +599,10 @@ func (s *importState) parseCSV(data []byte, m Mapping) (Mapping, []string, error
 		lim = &csvLimitReader{r: bytes.NewReader(data[from:])}
 		r = csv.NewReader(lim)
 		r.Comma = comma
-		r.LazyQuotes = false // strict: a bad record is skipped and reported, and the quote parity of csvRecordEnd stays right
+		r.LazyQuotes = false
 		r.FieldsPerRecord = -1
 	}
-	newReader(0)
+	newReader(first)
 	header, err := r.Read()
 	if errors.Is(err, io.EOF) {
 		return m, nil, importIssue("file", "import.empty", "The file is empty.")
@@ -621,18 +649,22 @@ func (s *importState) parseCSV(data []byte, m Mapping) (Mapping, []string, error
 		}
 	}
 	for !s.stop && !s.cancelled() {
+		start := csvStart(data, base+int(lim.recStart))
+		if start == len(data) {
+			break
+		}
+		lim.recStart = int64(start - base)
 		rec, err := r.Read()
 		if errors.Is(err, io.EOF) {
 			break
 		}
-		if errors.Is(err, errCSVRecordTooLong) {
-			start := base + int(lim.recStart)
+		if lim.tripped || errors.Is(err, errCSVRecordTooLong) {
 			line := lineBase + bytes.Count(data[base:start], []byte{'\n'}) + 1
 			if s.opts.maxLine > 0 && line > s.opts.maxLine {
 				break
 			}
 			s.problem(line, "import.line_too_long", "The record is longer than 1 MiB and was skipped.")
-			newReader(csvRecordEnd(data, start))
+			newReader(csvRecordEnd(data, start, byte(comma)))
 			continue
 		}
 		size := r.InputOffset() - lim.recStart

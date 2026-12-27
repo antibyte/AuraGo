@@ -54,21 +54,21 @@ type instance struct {
 	predecessor <-chan struct{} // closed when the replaced instance's process is gone; the start waits for it
 	gone        chan struct{}   // closed when this instance was retired and its process is gone
 	kill        chan struct{}   // closed by StopAll or Close: a retiring instance stops without waiting for its request
-	killed      bool
+
 	retired     chan struct{} // closed when retire marked the instance stopping: waiters for its slot retry on the new instance
 	gpuVerified bool
 	proc        Process
 	started     time.Time
 	lastUsed    time.Time
-	ready        chan struct{} // closed when the start ended (startErr tells how)
-	startDone    chan struct{} // closed when startInstance finishes (including stopping a late child)
+	ready       chan struct{} // closed when the start ended (startErr tells how)
+
 	startErr     error
 	slot         chan struct{} // capacity 1: held by the lease that runs a request
 	waiters      int
 	stopping     bool
 	forceStopped bool // true when stopped explicitly via StopAll, StopKey, Close, or reaper
-	drainStart   bool // removed while still starting: startInstance ends the drain after its process is stopped
-	cancelStart  context.CancelFunc
+
+	cancelStart context.CancelFunc
 }
 
 // NewManager builds a manager. cfg is read on every call, so configuration changes apply at once.
@@ -118,7 +118,7 @@ func (m *Manager) reapOnce() {
 	cfg := m.cfg()
 	idle := time.Duration(cfg.IdleMinutes) * time.Minute
 	now := m.now()
-	var stop []Process
+	var wait []<-chan struct{}
 	m.mu.Lock()
 	for key, in := range m.instances {
 		if in.stopping {
@@ -134,48 +134,31 @@ func (m *Manager) reapOnce() {
 			reap = true
 		}
 		if reap {
-			if p := m.takeOutLocked(key, in); p != nil {
-				stop = append(stop, p)
-			}
+			delete(m.instances, key)
+			wait = append(wait, m.retireLocked(in))
+			forceStopLocked(in)
+		}
+	}
+	if !cfg.Enabled {
+		for old := range m.retiring {
+			forceStopLocked(old)
 		}
 	}
 	m.mu.Unlock()
-	m.stopDraining(stop)
+	_ = waitForStops(m.life, wait)
 }
 
-// takeOutLocked removes an instance from the map for stopping and keeps it counted (draining) until its process
-// has stopped. It returns the process to stop, or nil while the instance still starts: startInstance then stops
-// the new process itself and ends the drain. Called with m.mu held.
-func (m *Manager) takeOutLocked(key string, in *instance) Process {
-	in.stopping = true
+func forceStopLocked(in *instance) {
+	if in.forceStopped {
+		return
+	}
 	in.forceStopped = true
+	if !in.stopping {
+		in.stopping = true
+		close(in.retired)
+	}
+	close(in.kill)
 	in.cancelStart()
-	delete(m.instances, key)
-	m.draining++
-	if in.proc == nil {
-		in.drainStart = true
-		return nil
-	}
-	return in.proc
-}
-
-// stopDraining stops processes taken out by takeOutLocked, without holding m.mu, and ends their drain.
-func (m *Manager) stopDraining(procs []Process) {
-	for _, p := range procs {
-		if err := p.Stop(); err != nil {
-			// Stop gave up, but the child may still be alive: the slot stays counted until it is really gone.
-			go func(p Process) {
-				<-p.Done()
-				m.mu.Lock()
-				m.draining--
-				m.mu.Unlock()
-			}(p)
-			continue
-		}
-		m.mu.Lock()
-		m.draining--
-		m.mu.Unlock()
-	}
 }
 
 // stopAndWait stops a process and, when Stop gave up, waits until it is really gone (or ctx ends).
@@ -205,8 +188,10 @@ func (m *Manager) retire(old *instance) {
 	defer m.wg.Done()
 	<-old.ready
 	m.mu.Lock()
-	old.stopping = true // waiters that attach later or still wait for the slot retry on the new instance
-	close(old.retired)
+	if !old.stopping {
+		old.stopping = true
+		close(old.retired)
+	}
 	proc := old.proc
 	m.mu.Unlock()
 	if proc != nil {
@@ -221,22 +206,6 @@ func (m *Manager) retire(old *instance) {
 	m.draining--
 	m.mu.Unlock()
 	close(old.gone)
-}
-
-// killRetiringLocked tells every retiring instance to stop now and returns their gone channels. Called with m.mu
-// held.
-func (m *Manager) killRetiringLocked() []chan struct{} {
-	var gone []chan struct{}
-	for old := range m.retiring {
-		if !old.killed {
-			old.killed = true
-			old.forceStopped = true
-			close(old.kill)
-			old.cancelStart()
-		}
-		gone = append(gone, old.gone)
-	}
-	return gone
 }
 
 // isReady reports a finished, successful start. Guarded by Manager.mu for startErr and proc.
@@ -272,13 +241,18 @@ func (m *Manager) Status(ctx context.Context) Status {
 		st.Download.Bytes = res.totalBytes()
 		st.Download.Host = res.host()
 	}
-	installed := cfg.Enabled && !res.unsupported && m.Installed()
+	installed := cfg.Enabled && m.installedFor(cfg, res)
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	st.Fallback = m.gpuFailed
+	if m.installed != nil && m.sameBackendLocked(res) {
+		installed = *m.installed
+	}
+	st.Fallback = m.gpuFailed && m.failedFor == res.selected
 	st.Download.ErrorCode = m.lastErrCode
 	if m.inst != nil {
-		st.Download.DoneBytes = m.inst.doneTotal()
+		if m.inst.requested == res.requested {
+			st.Download.DoneBytes = min(st.Download.Bytes, m.inst.doneTotal())
+		}
 	}
 	switch {
 	case !cfg.Enabled:
@@ -322,82 +296,57 @@ func (m *Manager) instanceStatus(in *instance, now time.Time, selected string) I
 	return s
 }
 
-// StopAll stops every instance. Busy chats end with ErrStopped. It is idempotent.
-func (m *Manager) StopAll(ctx context.Context) {
-	var stop []Process
-	var wait []<-chan struct{}
-	m.mu.Lock()
-	for key, in := range m.instances {
-		if p := m.takeOutLocked(key, in); p != nil {
-			stop = append(stop, p)
-		} else if in.startDone != nil {
-			wait = append(wait, in.startDone)
-		}
-	}
-	for _, ch := range m.killRetiringLocked() {
-		wait = append(wait, ch)
-	}
-	m.mu.Unlock()
-	m.stopDraining(stop)
-	if len(wait) == 0 {
-		return
-	}
-	timer := time.NewTimer(stopWait + 5*time.Second) // a child that ignores its kill does not hold Close forever
-	defer timer.Stop()
-	for _, g := range wait {
-		select {
-		case <-g:
-		case <-ctx.Done():
-			return
-		case <-timer.C:
-			return
-		}
-	}
+// RequestStop signals all current children without holding up configuration reload.
+func (m *Manager) RequestStop() {
+	m.requestStop("")
 }
 
-// StopKey stops any active or retiring instance for key. Busy chats on that key end with ErrStopped.
-func (m *Manager) StopKey(ctx context.Context, key string) {
+// StopAll stops every instance. Busy chats end with ErrStopped. It is idempotent.
+func (m *Manager) StopAll(ctx context.Context) {
+	_ = waitForStops(ctx, m.requestStop(""))
+}
+
+// StopKey returns only after all matching children are gone, or an error on timeout.
+func (m *Manager) StopKey(ctx context.Context, key string) error {
 	if key == "" {
-		return
+		return nil
 	}
-	var stop []Process
-	var wait []<-chan struct{}
+	return waitForStops(ctx, m.requestStop(key))
+}
+
+func (m *Manager) requestStop(key string) []<-chan struct{} {
 	m.mu.Lock()
-	if in, ok := m.instances[key]; ok {
-		if p := m.takeOutLocked(key, in); p != nil {
-			stop = append(stop, p)
-		} else if in.startDone != nil {
-			wait = append(wait, in.startDone)
+	for k, in := range m.instances {
+		if key == "" || key == k {
+			delete(m.instances, k)
+			m.retireLocked(in)
 		}
 	}
+	var wait []<-chan struct{}
 	for old := range m.retiring {
-		if old.key != key {
-			continue
+		if key == "" || key == old.key {
+			forceStopLocked(old)
+			wait = append(wait, old.gone)
 		}
-		if !old.killed {
-			old.killed = true
-			old.forceStopped = true
-			close(old.kill)
-			old.cancelStart()
-		}
-		wait = append(wait, old.gone)
 	}
 	m.mu.Unlock()
-	m.stopDraining(stop)
+	return wait
+}
+
+func waitForStops(ctx context.Context, wait []<-chan struct{}) error {
 	if len(wait) == 0 {
-		return
+		return nil
 	}
-	timer := time.NewTimer(stopWait + 5*time.Second)
-	defer timer.Stop()
+	ctx, cancel := context.WithTimeout(ctx, stopWait+5*time.Second)
+	defer cancel()
 	for _, ch := range wait {
 		select {
 		case <-ch:
 		case <-ctx.Done():
-			return
-		case <-timer.C:
-			return
+			return ctx.Err()
 		}
 	}
+	return nil
 }
 
 // Close ends installs, starts and children and waits for the reaper. Afterwards every call answers ErrClosed.
@@ -406,8 +355,9 @@ func (m *Manager) Close() {
 	m.closed = true
 	done := m.reaperDone
 	m.mu.Unlock()
+	wait := m.requestStop("")
 	m.lifeCancel()
-	m.StopAll(context.Background())
+	_ = waitForStops(context.Background(), wait)
 	if done != nil {
 		select {
 		case <-done:

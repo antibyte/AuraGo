@@ -276,7 +276,8 @@
         const againBtn = el('button', { type: 'button', class: 'csn-btn', dataset: { csn: 'import-preview' }, text: t('chibi_sensei.import.preview_again') });
         const cancelBtn = el('button', { type: 'button', class: 'csn-btn csn-btn-quiet', dataset: { csn: 'import-cancel' }, text: t('chibi_sensei.create.cancel'), onClick: dlg.close });
         const showError = text => { error.textContent = text || ''; error.hidden = !text; };
-        const markStale = () => { staleHint.hidden = false; };
+        let revision = 0;
+        const markStale = () => { revision++; staleHint.hidden = false; importBtn.disabled = true; };
 
         function readMapping() {
             const mapping = { shape: ctl.shape.value, system_text: ctl.system.value };
@@ -329,7 +330,7 @@
                 issues.slice(0, 20).forEach(issue => list.appendChild(el('li', { text: t('chibi_sensei.import.issue_line', { line: P.format.number(issue.line), message: P.errors.knownKey(t, issue.message_key, 'chibi_sensei.import.issue_generic') }) })));
                 body.appendChild(list);
             }
-            importBtn.disabled = busy || inst.readonly || sample.length === 0;
+            importBtn.disabled = busy || inst.readonly || !staleHint.hidden || sample.length === 0;
         }
 
         async function update() {
@@ -338,9 +339,10 @@
             dlg.setBusy(true);
             againBtn.disabled = importBtn.disabled = true;
             showError('');
+            const mine = revision;
             try {
                 const next = await inst.api.importPreview(pid, { workspace_path: path, format: requestFormat(), mapping: readMapping() });
-                if (inst.disposed) return;
+                if (inst.disposed || mine !== revision) return;
                 preview = next;
                 staleHint.hidden = true;
             } catch (err) {
@@ -349,12 +351,12 @@
                 busy = false;
                 dlg.setBusy(false);
                 againBtn.disabled = false;
-                if (!inst.disposed) render();
+                if (!inst.disposed && staleHint.hidden) render();
             }
         }
 
         async function start() {
-            if (busy || inst.readonly) return;
+            if (busy || inst.readonly || !staleHint.hidden || !sampleCount) return;
             busy = true;
             dlg.setBusy(true);
             importBtn.disabled = againBtn.disabled = true;
@@ -373,7 +375,7 @@
                 dlg.setBusy(false);
                 if (!inst.disposed) {
                     againBtn.disabled = false;
-                    importBtn.disabled = inst.readonly || sampleCount === 0;
+                    importBtn.disabled = inst.readonly || !staleHint.hidden || sampleCount === 0;
                 }
             }
         }
@@ -486,6 +488,7 @@
 
     function openExport(inst, ui) {
         if (inst.disposed || !inst.project) return;
+        if (inst.root && inst.root.querySelector('[data-csn="export-dialog"]')) return;
         const { el } = P;
         const t = inst.t;
         const seq = inst.projectSeq;

@@ -36,7 +36,19 @@ func requireDesktopOperation(s *Server, w http.ResponseWriter, r *http.Request, 
 	return checkDesktopOperation(s, w, r, operation)
 }
 
+func chibiImportPreview(method, path string) bool {
+	const prefix = "/api/desktop/chibi-sensei/projects/"
+	if method != http.MethodPost || !strings.HasPrefix(path, prefix) {
+		return false
+	}
+	id, ok := strings.CutSuffix(path[len(prefix):], "/imports/preview")
+	return ok && id != "" && id != "." && id != ".." && !strings.Contains(id, "/")
+}
+
 func desktopRequestOperation(r *http.Request) desktopOperation {
+	if chibiImportPreview(r.Method, r.URL.Path) {
+		return desktopRead
+	}
 	if r.Method == http.MethodDelete && strings.HasPrefix(r.URL.Path, "/api/desktop/fritz-deluxe/tv/sessions/") {
 		return desktopStop
 	}

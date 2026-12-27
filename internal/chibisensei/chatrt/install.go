@@ -15,6 +15,9 @@ import (
 // verifyTimeout bounds one install check (a variable so a test can shorten it).
 var verifyTimeout = 2 * time.Minute
 
+// ErrStorageFull indicates that the download and extraction do not fit the configured storage budget.
+var ErrStorageFull = errors.New("chat runtime exceeds storage limit")
+
 const (
 	installTimeout  = 60 * time.Minute
 	diskHeadroomMul = 4
@@ -47,7 +50,10 @@ func (m *Manager) Installed() bool {
 	if !cfg.Enabled {
 		return false
 	}
-	res := m.resolve(m.life)
+	return m.installedFor(cfg, m.resolve(m.life))
+}
+
+func (m *Manager) installedFor(cfg Config, res resolution) bool {
 	if res.unsupported {
 		return false
 	}
@@ -56,7 +62,7 @@ func (m *Manager) Installed() bool {
 		m.mu.Unlock()
 		return false // a verify would wait for the download's file lock
 	}
-	if m.installed != nil {
+	if m.installed != nil && m.sameBackendLocked(res) {
 		v := *m.installed
 		m.mu.Unlock()
 		return v
@@ -66,7 +72,11 @@ func (m *Manager) Installed() bool {
 	m.verifyMu.Lock()
 	defer m.verifyMu.Unlock()
 	m.mu.Lock()
-	if m.installed != nil {
+	if m.inst != nil {
+		m.mu.Unlock()
+		return false
+	}
+	if m.installed != nil && m.sameBackendLocked(res) {
 		v := *m.installed
 		m.mu.Unlock()
 		return v
@@ -81,10 +91,15 @@ func (m *Manager) Installed() bool {
 		return false
 	}
 	// The result belongs to the backend it was computed for: a backend change meanwhile makes it unknown.
-	if m.inst == nil && m.installed == nil && m.life.Err() == nil && normalizeBackend(m.cfg().Backend) == res.requested {
+	if m.inst == nil && m.installed == nil && m.sameBackendLocked(res) && normalizeBackend(m.cfg().Backend) == res.requested {
 		m.installed = &ok
 	}
 	return ok
+}
+
+// Do not cache a verification or installation for the temporary CPU choice of a timed-out probe.
+func (m *Manager) sameBackendLocked(res resolution) bool {
+	return m.res != nil && m.res.requested == res.requested && m.res.selected == res.selected
 }
 
 // Install starts or joins the download and returns when it ends.
@@ -123,7 +138,8 @@ func (m *Manager) beginInstall(ctx context.Context) (*installOp, error) {
 	if res.unsupported {
 		return nil, ErrUnsupported
 	}
-	if m.Installed() {
+	cfg := m.cfg()
+	if m.installedFor(cfg, res) {
 		m.mu.Lock()
 		m.lastErrCode = ""
 		m.gpuFailed = false
@@ -133,7 +149,7 @@ func (m *Manager) beginInstall(ctx context.Context) (*installOp, error) {
 		close(done)
 		return &installOp{done: done}, nil
 	}
-	cfg := m.cfg()
+	overBudget := cfg.StorageRemaining != nil && cfg.StorageRemaining() < res.totalBytes()*diskHeadroomMul
 	m.mu.Lock()
 	if m.closed {
 		m.mu.Unlock()
@@ -146,6 +162,10 @@ func (m *Manager) beginInstall(ctx context.Context) (*installOp, error) {
 			return nil, ErrInstalling
 		}
 		return op, nil
+	}
+	if overBudget {
+		m.mu.Unlock()
+		return nil, ErrStorageFull
 	}
 	op := &installOp{done: make(chan struct{}), doneBytes: map[string]int64{}, requested: res.requested}
 	m.inst = op
@@ -167,7 +187,7 @@ func (m *Manager) beginInstall(ctx context.Context) (*installOp, error) {
 		m.mu.Lock()
 		// The result belongs to the backend the install was started for. When the configured backend changed in
 		// the meantime, leave the state for the next resolve and check to compute.
-		current := normalizeBackend(m.cfg().Backend) == op.requested
+		current := m.sameBackendLocked(res) && normalizeBackend(m.cfg().Backend) == op.requested
 		switch {
 		case err == nil:
 			if current {

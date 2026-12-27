@@ -1745,3 +1745,7 @@ func TestFakeKaggleScriptedErrorsAndReads(t *testing.T) {
 		t.Fatal("FailEnsureProject ignored")
 	}
 }
+
+func (f *fakeKaggle) RefreshNotebook(ctx context.Context, id string) (kaggle.Job, error) {
+	return f.Job(ctx, id)
+}

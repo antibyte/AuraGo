@@ -27,14 +27,14 @@ func TestChibiSenseiRound4APIFixes(t *testing.T) {
 
 	chibiWant(t, chibiDo(t, s, token, http.MethodPost, "/projects/"+pid+"/imports", map[string]any{
 		"workspace_path": "Imports/a.jsonl", "format": "jsonl", "mapping": map[string]any{"shape": "prompt_completion"},
-	}), http.StatusConflict, "conflict")
+	}), http.StatusConflict, "project_archived")
 	chibiWant(t, chibiDo(t, s, token, http.MethodPost, "/projects/"+pid+"/exports", map[string]any{
 		"workspace_path": "Exports/out.jsonl", "which": "all", "overwrite": true,
-	}), http.StatusConflict, "conflict")
-	chibiWant(t, chibiDo(t, s, token, http.MethodPost, "/projects/"+pid+"/generate", map[string]any{"count": 1}), http.StatusConflict, "conflict")
-	chibiWant(t, chibiDo(t, s, token, http.MethodPost, "/projects/"+pid+"/clean", map[string]any{"select": map[string]any{"ids": []int{1}}}), http.StatusConflict, "conflict")
+	}), http.StatusConflict, "project_archived")
+	chibiWant(t, chibiDo(t, s, token, http.MethodPost, "/projects/"+pid+"/generate", map[string]any{"count": 1}), http.StatusConflict, "project_archived")
+	chibiWant(t, chibiDo(t, s, token, http.MethodPost, "/projects/"+pid+"/clean", map[string]any{"select": map[string]any{"ids": []int{1}}}), http.StatusConflict, "project_archived")
 	adminToken := chibiAdminToken(t, s)
-	chibiWant(t, chibiDo(t, s, adminToken, http.MethodPost, "/projects/"+pid+"/runs/prepare", map[string]any{"preset": "quick"}), http.StatusConflict, "conflict")
+	chibiWant(t, chibiDo(t, s, adminToken, http.MethodPost, "/projects/"+pid+"/runs/prepare", map[string]any{"preset": "quick"}), http.StatusConflict, "project_archived")
 
 	// Unarchive: exports succeed even when storage cap is full.
 	chibiWant(t, chibiDo(t, s, token, http.MethodPost, "/projects/"+pid+"/archive", map[string]any{"archived": false}), http.StatusOK, "")

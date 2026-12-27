@@ -172,3 +172,7 @@ func TestChibiSenseiKaggleReadCache(t *testing.T) {
 		t.Fatalf("after invalidate: %d connection tests, want 5", n)
 	}
 }
+
+func (k *chibiStubKaggle) RefreshNotebook(ctx context.Context, id string) (kaggle.Job, error) {
+	return k.Job(ctx, id)
+}

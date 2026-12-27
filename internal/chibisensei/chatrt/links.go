@@ -71,9 +71,6 @@ func ensureArchiveLinksFor(ctx context.Context, goos, cacheDir string, spec llam
 	linkRoot := filepath.Join(linksDir, spec.ID)
 	unlock := lockLinkRoot(linkRoot)
 	defer unlock()
-	if linkRootIsCurrent(linkRoot, spec, runtimeRoot) {
-		return linkRoot, nil
-	}
 	entries, err := readArchiveLinks(ctx, onnxrt.ArchivePath(cacheDir, spec))
 	if err != nil {
 		return "", fmt.Errorf("archive links of %s: %w", spec.ID, err)
@@ -81,6 +78,9 @@ func ensureArchiveLinksFor(ctx context.Context, goos, cacheDir string, spec llam
 	plan := planArchiveLinks(entries, func(rel string) bool { return isRegularFile(filepath.Join(runtimeRoot, filepath.FromSlash(rel))) })
 	if len(plan) == 0 {
 		return "", nil
+	}
+	if linkRootIsCurrent(linkRoot, spec, runtimeRoot, plan) {
+		return linkRoot, nil
 	}
 	if err := os.MkdirAll(linksDir, 0o750); err != nil {
 		return "", fmt.Errorf("archive links of %s: create link directory: %w", spec.ID, err)
@@ -106,7 +106,7 @@ func ensureArchiveLinksFor(ctx context.Context, goos, cacheDir string, spec llam
 	}
 	if err := os.Rename(tmp, linkRoot); err != nil {
 		cleanup()
-		if linkRootIsCurrent(linkRoot, spec, runtimeRoot) { // another valid link root appeared meanwhile
+		if linkRootIsCurrent(linkRoot, spec, runtimeRoot, plan) {
 			return linkRoot, nil
 		}
 		return "", fmt.Errorf("archive links of %s: publish link directory: %w", spec.ID, err)
@@ -278,7 +278,7 @@ func writeLinksMarker(root string, m linksMarker) error {
 
 // linkRootIsCurrent is true when the marker matches the asset and every recorded link still resolves to a
 // regular file below runtimeRoot.
-func linkRootIsCurrent(linkRoot string, spec llamacpp.AssetSpec, runtimeRoot string) bool {
+func linkRootIsCurrent(linkRoot string, spec llamacpp.AssetSpec, runtimeRoot string, plan []plannedLink) bool {
 	data, err := os.ReadFile(filepath.Join(linkRoot, linkMarkerName))
 	if err != nil {
 		return false
@@ -291,31 +291,35 @@ func linkRootIsCurrent(linkRoot string, spec llamacpp.AssetSpec, runtimeRoot str
 	if err != nil {
 		return false
 	}
-	found := 0
-	ok := true
-	_ = filepath.WalkDir(linkRoot, func(p string, d fs.DirEntry, err error) error {
-		if err != nil {
-			ok = false
-			return fs.SkipAll
+	if len(plan) != m.Links {
+		return false
+	}
+	links := make(map[string]string, len(plan))
+	dirs := map[string]bool{linkRoot: true}
+	for _, l := range plan {
+		p := filepath.Join(linkRoot, filepath.FromSlash(l.Name))
+		links[p] = filepath.Join(absRuntime, filepath.FromSlash(l.Final))
+		for d := filepath.Dir(p); d != linkRoot && d != filepath.Dir(d); d = filepath.Dir(d) {
+			dirs[d] = true
 		}
-		if d.Type()&fs.ModeSymlink == 0 {
+	}
+	err = filepath.WalkDir(linkRoot, func(p string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() && dirs[p] || p == filepath.Join(linkRoot, linkMarkerName) && d.Type().IsRegular() {
 			return nil
 		}
-		found++
-		dest, err := os.Readlink(p)
-		if err != nil {
-			ok = false
-			return fs.SkipAll
+		target, ok := links[p]
+		if !ok || d.Type()&fs.ModeSymlink == 0 {
+			return fs.ErrInvalid
 		}
-		if rel, err := filepath.Rel(absRuntime, dest); err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
-			ok = false
-			return fs.SkipAll
+		actual, err := os.Readlink(p)
+		if err != nil || actual != target || !isRegularFile(target) {
+			return fs.ErrInvalid
 		}
-		if info, err := os.Stat(p); err != nil || !info.Mode().IsRegular() {
-			ok = false
-			return fs.SkipAll
-		}
+		delete(links, p)
 		return nil
 	})
-	return ok && found == m.Links
+	return err == nil && len(links) == 0
 }

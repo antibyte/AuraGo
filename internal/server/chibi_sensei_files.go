@@ -253,7 +253,7 @@ func handleChibiImport(s *Server, w http.ResponseWriter, r *http.Request, id str
 	ws := chibiSlottedWorkspace{chibiWorkspace{acc.svc}}
 	maxFile := int64(acc.cfg.ChibiSensei.Import.MaxFileMB) << 20
 	importMax, datasetMax := acc.cfg.ChibiSensei.Import.MaxRows, acc.cfg.ChibiSensei.Dataset.MaxRows
-	ctx, release, err := s.beginDesktopBackgroundRun(chibiJobTimeout)
+	ctx, release, err := s.beginBackgroundOperation(acc.work, desktopWrite, chibiJobTimeout)
 	if err != nil {
 		writeChibiError(w, http.StatusForbidden, "desktop_readonly", "The desktop does not allow this action.", nil)
 		return
@@ -308,7 +308,7 @@ func handleChibiExport(s *Server, w http.ResponseWriter, r *http.Request, id str
 	}
 	ws := chibiWorkspace{acc.svc}
 	store := acc.rt.store
-	ctx, release, err := s.beginDesktopBackgroundRun(chibiJobTimeout)
+	ctx, release, err := s.beginBackgroundOperation(acc.work, desktopWrite, chibiJobTimeout)
 	if err != nil {
 		writeChibiError(w, http.StatusForbidden, "desktop_readonly", "The desktop does not allow this action.", nil)
 		return

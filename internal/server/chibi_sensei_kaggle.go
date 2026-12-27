@@ -366,31 +366,56 @@ type chibiKaggleRead struct {
 // chibiKaggleReads caches one chibiKaggleRead per runtime. The key covers what changes the answers (chibiKaggleReadKey),
 // so a credential change misses; the enable route calls invalidate.
 type chibiKaggleReads struct {
-	mu  sync.Mutex
-	key string
-	val chibiKaggleRead
+	flight chan struct{}
+	mu     sync.Mutex
+	key    string
+	val    chibiKaggleRead
 }
 
 func (c *chibiKaggleReads) invalidate() {
 	c.mu.Lock()
 	c.key = ""
+	c.flight = nil // invalidate even an outstanding read
 	c.mu.Unlock()
 }
 
 // get returns the cached reads for key while they are younger than the TTL, unless fresh is set (prepare and start).
-// It holds the lock while it reads, so concurrent preflights wait for one round instead of starting more.
 func (c *chibiKaggleReads) get(ctx context.Context, key string, fresh bool, now time.Time, drv chibisensei.KaggleDriver) chibiKaggleRead {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	if !fresh && c.key != "" && c.key == key && now.Sub(c.val.At) < chibiKaggleReadTTL {
-		return c.val
+	for ctx.Err() == nil {
+		c.mu.Lock()
+		if !fresh && c.key != "" && c.key == key && now.Sub(c.val.At) < chibiKaggleReadTTL {
+			v := c.val
+			c.mu.Unlock()
+			return v
+		}
+		if pending := c.flight; pending != nil {
+			c.mu.Unlock()
+			select {
+			case <-pending:
+				continue
+			case <-ctx.Done():
+				return chibiKaggleRead{}
+			}
+		}
+		pending := make(chan struct{})
+		c.flight = pending
+		c.mu.Unlock()
+		v := chibiReadKaggle(ctx, drv)
+		v.At = now
+		c.mu.Lock()
+		if c.flight == pending {
+			c.flight = nil
+			if ctx.Err() == nil {
+				c.key, c.val = key, v
+			}
+		} else {
+			v = chibiKaggleRead{}
+		}
+		close(pending)
+		c.mu.Unlock()
+		return v
 	}
-	v := chibiReadKaggle(ctx, drv)
-	v.At = now
-	if ctx.Err() == nil {
-		c.key, c.val = key, v
-	}
-	return v
+	return chibiKaggleRead{}
 }
 
 // chibiReadKaggle runs the connection test, then (only when it passed) the quota read, then the compute-job list.
@@ -427,4 +452,12 @@ func chibiKaggleReadKey(snap kaggle.Snapshot) string {
 	io.WriteString(h, "|")
 	io.WriteString(h, c.LegacyKey)
 	return hex.EncodeToString(h.Sum(nil))
+}
+
+func (d *chibiKaggleDriver) RefreshNotebook(ctx context.Context, id string) (kaggle.Job, error) {
+	svc, err := d.service()
+	if err != nil {
+		return kaggle.Job{}, err
+	}
+	return svc.RefreshNotebook(ctx, id)
 }
