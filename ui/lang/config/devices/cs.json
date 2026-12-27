@@ -64,6 +64,8 @@
   "config.devices.protocol_none": "Bez vzdáleného přístupu",
   "config.devices.protocol_ssh": "SSH",
   "config.devices.protocol_vnc": "VNC",
+  "config.devices.protocol_rdp": "RDP",
+  "config.devices.protocol_change_confirm": "Pokud má toto zařízení uložené pravidlo přístupu k souborům, přechodem z RDP se odstraní. Pokračovat?",
   "config.devices.credential_label": "Přihlašovací údaje",
   "config.devices.credential_none": "Žádné propojené přihlašovací údaje",
   "config.devices.credential_unavailable": "Seznam přihlašovacích údajů není dostupný"

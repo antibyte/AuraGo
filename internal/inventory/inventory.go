@@ -249,6 +249,14 @@ func AddDevice(db *sql.DB, d DeviceRecord) error {
 
 // UpdateDevice updates an existing device record in the database.
 func UpdateDevice(db *sql.DB, d DeviceRecord) error {
+	return updateDeviceRecord(db, d)
+}
+
+type deviceRecordExecutor interface {
+	Exec(query string, args ...any) (sql.Result, error)
+}
+
+func updateDeviceRecord(exec deviceRecordExecutor, d DeviceRecord) error {
 	tagsJSON, err := json.Marshal(d.Tags)
 	if err != nil {
 		return fmt.Errorf("failed to marshal tags: %w", err)
@@ -260,13 +268,35 @@ func UpdateDevice(db *sql.DB, d DeviceRecord) error {
 	}
 
 	query := `UPDATE devices SET name=?, type=?, protocol=?, ip_address=?, port=?, username=?, vault_secret_id=?, credential_id=?, description=?, tags=?, mac_address=? WHERE id=?`
-	res, err := db.Exec(query, d.Name, d.Type, protocol, d.IPAddress, d.Port, d.Username, d.VaultSecretID, d.CredentialID, d.Description, string(tagsJSON), d.MACAddress, d.ID)
+	res, err := exec.Exec(query, d.Name, d.Type, protocol, d.IPAddress, d.Port, d.Username, d.VaultSecretID, d.CredentialID, d.Description, string(tagsJSON), d.MACAddress, d.ID)
 	if err != nil {
 		return fmt.Errorf("failed to update device: %w", err)
 	}
 	rows, _ := res.RowsAffected()
 	if rows == 0 {
 		return fmt.Errorf("device not found: %s", d.ID)
+	}
+	return nil
+}
+
+// UpdateDeviceAndDeleteFileAccess changes the protocol and its RDP-only settings atomically.
+func UpdateDeviceAndDeleteFileAccess(db *sql.DB, d DeviceRecord) error {
+	if err := EnsureDeviceFileAccessTable(db); err != nil {
+		return err
+	}
+	tx, err := db.Begin()
+	if err != nil {
+		return fmt.Errorf("begin device update: %w", err)
+	}
+	defer tx.Rollback()
+	if err := updateDeviceRecord(tx, d); err != nil {
+		return err
+	}
+	if err := deleteDeviceFileAccess(tx, d.ID); err != nil {
+		return err
+	}
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("commit device update: %w", err)
 	}
 	return nil
 }

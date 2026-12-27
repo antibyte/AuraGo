@@ -84,12 +84,15 @@ func TestCreateDeviceRejectsInvalidFileAccessWithoutCreatingIt(t *testing.T) {
 func TestUpdateDeviceFileAccessLifecycle(t *testing.T) {
 	s := fileAccessTestServer(t)
 	id := createdID(t, postDevice(t, s, map[string]any{
-		"name": "win", "protocol": "rdp", "ip_address": "10.0.0.5",
+		"name": "win", "type": "hypervisor-lab", "protocol": "rdp", "ip_address": "10.0.0.5",
 		"file_access": map[string]any{"mode": "auto"},
 	}))
-	// Update without file_access keeps the row.
-	if rec := putDevice(t, s, id, map[string]any{"name": "win2", "protocol": "rdp", "ip_address": "10.0.0.5"}); rec.Code != http.StatusOK {
+	// An incomplete update keeps the stored type, RDP protocol, and file access.
+	if rec := putDevice(t, s, id, map[string]any{"name": "win2", "ip_address": "10.0.0.5"}); rec.Code != http.StatusOK {
 		t.Fatalf("update: %d %s", rec.Code, rec.Body.String())
+	}
+	if d, _ := inventory.GetDeviceByID(s.InventoryDB, id); d.Type != "hypervisor-lab" || d.Protocol != inventory.ProtocolRDP {
+		t.Fatalf("incomplete update changed type or protocol: %+v", d)
 	}
 	if fa, _ := inventory.GetDeviceFileAccess(s.InventoryDB, id); fa.Mode != "auto" {
 		t.Fatalf("row lost on update without file_access: %+v", fa)
@@ -115,9 +118,72 @@ func TestUpdateDeviceFileAccessLifecycle(t *testing.T) {
 	if rec := putDevice(t, s, id, map[string]any{"name": "win2", "protocol": "ssh", "ip_address": "10.0.0.5"}); rec.Code != http.StatusOK {
 		t.Fatalf("protocol change: %d %s", rec.Code, rec.Body.String())
 	}
+	if d, _ := inventory.GetDeviceByID(s.InventoryDB, id); d.Type != "hypervisor-lab" || d.Protocol != inventory.ProtocolSSH {
+		t.Fatalf("intentional protocol switch changed type or failed: %+v", d)
+	}
 	all, _ := inventory.ListDeviceFileAccess(s.InventoryDB)
 	if _, ok := all[id]; ok {
 		t.Fatal("row survived the switch to ssh")
+	}
+}
+
+func TestUpdateDeviceRetainsStoredProtocolAndRejectsUnsupportedChange(t *testing.T) {
+	s := fileAccessTestServer(t)
+	id, err := inventory.CreateDevice(s.InventoryDB, "legacy", "unknown-hardware", "telnet", "192.0.2.20", 23, "", "", "", "", nil, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rec := putDevice(t, s, id, map[string]any{"name": "legacy renamed"}); rec.Code != http.StatusOK {
+		t.Fatalf("incomplete update: %d %s", rec.Code, rec.Body.String())
+	}
+	if got, err := inventory.GetDeviceByID(s.InventoryDB, id); err != nil || got.Type != "unknown-hardware" || got.Protocol != "telnet" {
+		t.Fatalf("incomplete update changed stored choices: %+v, %v", got, err)
+	}
+
+	sshID := createdID(t, postDevice(t, s, map[string]any{"name": "ssh host", "protocol": "ssh"}))
+	if rec := putDevice(t, s, sshID, map[string]any{"name": "ssh host changed", "protocol": "telnet"}); rec.Code != http.StatusBadRequest {
+		t.Fatalf("unsupported protocol change: %d %s", rec.Code, rec.Body.String())
+	}
+	if got, err := inventory.GetDeviceByID(s.InventoryDB, sshID); err != nil || got.Name != "ssh host" || got.Protocol != inventory.ProtocolSSH {
+		t.Fatalf("rejected protocol change modified device: %+v, %v", got, err)
+	}
+}
+
+func TestUpdateDeviceRejectsFileAccessForNonRDP(t *testing.T) {
+	s := fileAccessTestServer(t)
+	id := createdID(t, postDevice(t, s, map[string]any{"name": "ssh host", "protocol": "ssh"}))
+	rec := putDevice(t, s, id, map[string]any{
+		"name": "ssh host changed", "protocol": "ssh",
+		"file_access": map[string]any{"mode": "sftp", "sftp_port": 2222},
+	})
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("file access on SSH: %d %s", rec.Code, rec.Body.String())
+	}
+	if got, err := inventory.GetDeviceByID(s.InventoryDB, id); err != nil || got.Name != "ssh host" || got.Protocol != inventory.ProtocolSSH {
+		t.Fatalf("rejected file access update modified device: %+v, %v", got, err)
+	}
+	if all, _ := inventory.ListDeviceFileAccess(s.InventoryDB); len(all) != 0 {
+		t.Fatalf("SSH device acquired file access: %v", all)
+	}
+}
+
+func TestUpdateDeviceProtocolSwitchDeleteFailureRollsBack(t *testing.T) {
+	s := fileAccessTestServer(t)
+	id := createdID(t, postDevice(t, s, map[string]any{
+		"name": "win", "type": "hypervisor-lab", "protocol": "rdp",
+		"file_access": map[string]any{"mode": "auto"},
+	}))
+	if _, err := s.InventoryDB.Exec(`CREATE TRIGGER reject_device_file_access_delete BEFORE DELETE ON device_file_access BEGIN SELECT RAISE(FAIL, 'blocked'); END`); err != nil {
+		t.Fatal(err)
+	}
+	if rec := putDevice(t, s, id, map[string]any{"name": "win2", "protocol": "ssh"}); rec.Code != http.StatusInternalServerError {
+		t.Fatalf("failed file access delete: %d %s", rec.Code, rec.Body.String())
+	}
+	if got, err := inventory.GetDeviceByID(s.InventoryDB, id); err != nil || got.Name != "win" || got.Type != "hypervisor-lab" || got.Protocol != inventory.ProtocolRDP {
+		t.Fatalf("failed switch partially updated device: %+v, %v", got, err)
+	}
+	if fa, err := inventory.GetDeviceFileAccess(s.InventoryDB, id); err != nil || fa.Mode != "auto" {
+		t.Fatalf("failed switch lost file access: %+v, %v", fa, err)
 	}
 }
 

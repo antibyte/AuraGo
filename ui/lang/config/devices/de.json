@@ -64,6 +64,8 @@
   "config.devices.protocol_none": "Kein Remote-Zugriff",
   "config.devices.protocol_ssh": "SSH",
   "config.devices.protocol_vnc": "VNC",
+  "config.devices.protocol_rdp": "RDP",
+  "config.devices.protocol_change_confirm": "Wenn für dieses Gerät eine Dateizugriffsregel gespeichert ist, wird sie beim Wechsel von RDP gelöscht. Fortfahren?",
   "config.devices.credential_label": "Zugangsdaten",
   "config.devices.credential_none": "Keine verknüpften Zugangsdaten",
   "config.devices.credential_unavailable": "Zugangsdatenliste nicht verfügbar"
