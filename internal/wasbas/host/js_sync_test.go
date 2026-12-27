@@ -41,6 +41,7 @@ var jsImportFiles = []struct{ module, file string }{
 	{"wb_host", "host.js"},
 	{"wb_g3d", "gfx3d.js"},
 	{"wb_phys", "physics.js"},
+	{"wb_phys2", "physics2d.js"},
 	{"wb_par", "par.js"},
 	{"wb_mic", "mic.js"},
 	{"wb_cam", "cam.js"},

@@ -385,9 +385,9 @@
   }
 
   // roundsF64 reports whether the f64 arguments of a call are logged rounded to six decimals (P6 Part 0 P6-11):
-  // every wb_g3d and wb_phys call and wb_snd.emit_sound, so Go and V8 agree when a last bit differs.
+  // 3D, physics and wb_snd.emit_sound, so Go and V8 agree when a last bit differs.
   function roundsF64(full) {
-    return full.indexOf('wb_g3d.') === 0 || full.indexOf('wb_phys.') === 0 || full === 'wb_snd.emit_sound';
+    return full.indexOf('wb_g3d.') === 0 || full.indexOf('wb_phys.') === 0 || full.indexOf('wb_phys2.') === 0 || full === 'wb_snd.emit_sound';
   }
 
   // Media blobs (plan C5) and 16 kHz PCM (plan C6). Identical to Go host/blob.go and host/wav16k.go. A blob is a
@@ -762,10 +762,15 @@
         { file: 'gfx3d-fx.js', realOnly: true },
       ],
     },
+    wb_phys2: {
+      requires: [],
+      vendor: [{ file: 'rapier2d.iife.js', realOnly: true }],
+      runtime: [{ file: 'physics-tools.js', realOnly: false }, { file: 'physics2d.js', realOnly: false }],
+    },
     wb_phys: {
       requires: ['wb_g3d'],
       vendor: [{ file: 'rapier.iife.js', realOnly: true }],
-      runtime: [{ file: 'physics.js', realOnly: false }],
+      runtime: [{ file: 'physics-tools.js', realOnly: false }, { file: 'physics.js', realOnly: false }],
     },
   });
 
@@ -855,21 +860,16 @@
   // initVendor resolves when the loaded vendor globals are ready. Rapier's compat build needs init(), which decodes the
   // wasm embedded in rapier.iife.js and instantiates it (no fetch). It runs once per page or process; after a failed
   // init the next call tries again.
-  let rapierReady = null;
+  const ready = new WeakMap();
   function initVendor() {
-    const rapier = globalThis.WasBasRapier;
-    if (!rapier || typeof rapier.init !== 'function') return Promise.resolve();
-    if (!rapierReady) {
-      rapierReady = Promise.resolve()
-        .then(function () {
-          return rapier.init();
-        })
-        .catch(function (err) {
-          rapierReady = null;
-          throw err;
-        });
-    }
-    return rapierReady;
+    return Promise.all([globalThis.WasBasRapier, globalThis.WasBasRapier2D].map(engine => {
+      if (!engine || typeof engine.init !== 'function') return;
+      if (!ready.has(engine)) ready.set(engine, Promise.resolve().then(() => engine.init()).catch(err => {
+        ready.delete(engine);
+        throw err;
+      }));
+      return ready.get(engine);
+    }));
   }
 
   // createHost returns the host state with its import object host.imports (module "wb" is host.wb). Options:

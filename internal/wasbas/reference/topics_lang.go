@@ -421,6 +421,23 @@ Flip
 `,
 	},
 	{
+		ID:       "physics",
+		Title:    "2D and 3D physics",
+		Keywords: []string{"PhysicsFrame2D", "Ball2D", "Box2D", "Floor2D", "PhysicsStep2D", "PhysicsScene3D", "PhysicsFrame3D", "Ball3D", "Box3D", "Cylinder3D", "Floor3D", "AddBody", "PhysicsStep", "Hinge2D", "RayCast3D"},
+		Body: "2D uses pixels with Y down. Ball2D(x,y,radius) and Box2D(x,y,width,height) return bodies. Append mass and an RGB colour. Mass defaults to 1. Use 0 for fixed scenery or -1 for a moving platform. PhysicsFrame2D clears, steps, draws and flips. For overlays use PhysicsStep2D, DrawPhysics2D and Flip separately. See Pinwheel.\n" +
+			"3D uses metres with Y up. PhysicsScene3D opens a lit view. Use Floor3D(y), Ball3D(x,y,z,radius), Box3D(x,y,z,w,h,depth) or Cylinder3D(x,y,z,radius,h) with optional mass and colour. PhysicsFrame3D steps, renders and flips. Use ApplyImpulse3D, BodyMaterial3D or any original entity command. See Breakwater.\n" +
+			"Both worlds have joints, motors, sensors, collision groups, continuous collision detection and ray casts. Run in the player for real motion.",
+		Example: `Screen 480, 270
+Dim base As Integer = Floor2D(240, 250, 480)
+Dim orb As Integer = Ball2D(240, 45, 18)
+BodyMaterial2D orb, 0.3, 0.85
+Print base
+For frame As Integer = 1 To 180
+    PhysicsFrame2D
+Next
+`,
+	},
+	{
 		ID:       "effects",
 		Title:    "2D and 3D effects",
 		Keywords: []string{"Effect2D", "Effect3D", "EffectName2D", "EffectName3D"},

@@ -141,6 +141,7 @@ AuraGo-eigene Oberflächen ohne Fremdcode stehen hier nicht.
 
 | Fläche | Fremdprojekt | Lizenz |
 | --- | --- | --- |
+| WasBas-Physik | @dimforge/rapier2d-compat und @dimforge/rapier3d-compat 0.21.0 | Apache-2.0. WASM je Dimension, Lizenztexte in `ui/js/vendor/wasbas/LICENSES.txt` und im Offline-Export. |
 | WasBas GGUF | wllama 4.1.0, llama.cpp, @noble/hashes 2.5.1 | MIT. Optionales Modell LFM3 1.7B Q4_K_M von LiquidAI unter LFM 1.0. Siehe `THIRD_PARTY_NOTICES.md`. |
 | WasBas-Sprachausgabe | Gradium Phonon `ptts` 0.10.2 mit seinen Rust-Abhängigkeiten (Rust→WebAssembly, `tools/wasbas-speech`) | MIT OR Apache-2.0; Abhängigkeiten MIT, Apache-2.0, BSD, ISC, Zlib, Unicode-3.0, Texte in `ui/js/vendor/wasbas/wasbas-speech-LICENSES.txt`. Die Gewichte stehen unter CC BY-NC 4.0 (nur nichtkommerziell) und liegen nicht in den Modulen; siehe Abschnitt Phonon-Sprachausgabe. |
 | WasBas-Export für Windows | Microsoft.Web.WebView2 1.0.4370.26 (statischer Loader), zlib 1.4 | BSD-3-Clause, Zlib. Hinweise im Systemmenü der EXE und in `THIRD_PARTY_NOTICES.md`. |

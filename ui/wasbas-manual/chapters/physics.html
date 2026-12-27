@@ -12,6 +12,882 @@ stores a velocity, and <code>VelocityX</code>, <code>VelocityY</code> and <code>
 nothing, <code>BodySleeping</code> is <code>False</code>, <code>CollisionCount</code> is 0, and <code>CameraPick</code> gives 0. The examples here print only
 values that are the same everywhere.</p>
 </aside>
+<h2 id="physics--two-short-ways-to-start">Two short ways to start</h2>
+<p>Each solver runs in its own local WebAssembly module. The player loads just the dimensions you use.
+Open <strong>Pinwheel</strong> or <strong>Breakwater</strong> in the gallery's physics group for complete, playable examples.</p>
+<p>In 2D the origin is at the top left. Measure positions from the centres of shapes. One metre is 100 pixels.
+Gravity starts at 981 pixels per second squared, downwards.</p>
+<figure class="wbm-example" data-example="physics-1" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A bouncing ball in 2D</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-fn">Screen</span> <span class="hl-num">640</span>, <span class="hl-num">360</span>
+<span class="hl-kw">Dim</span> ground <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">Floor2D</span>(<span class="hl-num">320</span>, <span class="hl-num">340</span>, <span class="hl-num">640</span>)
+<span class="hl-kw">Dim</span> orb <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">Ball2D</span>(<span class="hl-num">320</span>, <span class="hl-num">40</span>, <span class="hl-num">18</span>)
+<span class="hl-fn">BodyMaterial2D</span> orb, <span class="hl-num">0.3</span>, <span class="hl-num">0.92</span>
+<span class="hl-kw">Do</span>
+    PhysicsFrame2D
+<span class="hl-kw">Loop</span></code></pre>
+</figure>
+<p>In 3D use metres and positive Y for up. The same idea works with a lit view and ordinary mesh handles.</p>
+<figure class="wbm-example" data-example="physics-2" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A bouncing ball in 3D</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code>PhysicsScene3D
+<span class="hl-kw">Dim</span> ground <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> Floor3D(<span class="hl-num">0</span>)
+<span class="hl-kw">Dim</span> orb <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> Ball3D(<span class="hl-num">0</span>, <span class="hl-num">4</span>, <span class="hl-num">0</span>, <span class="hl-num">0.6</span>)
+<span class="hl-fn">BodyMaterial3D</span> orb, <span class="hl-num">0.3</span>, <span class="hl-num">0.92</span>
+<span class="hl-kw">Do</span>
+    PhysicsFrame3D
+<span class="hl-kw">Loop</span></code></pre>
+</figure>
+<p>These constructors default to a 1 kg dynamic body. Pass a positive mass for a moving object, 0 for fixed scenery
+or -1 for a platform you move yourself. An optional RGB integer after the mass sets the colour. A floor is
+always fixed. All sizes are full dimensions apart from radii. Invalid sizes or masses raise error 5.
+The 3D commands from earlier versions also accept a 3D suffix. For instance, <code>PhysicsStep3D</code> and
+<code>PhysicsStep</code> advance the same world. Reuse an existing model with <a class="wbm-xref" href="#ref-addbody" data-anchor="ref-addbody">AddBody</a>.</p>
+<section class="wbm-entry" data-anchor="ref-physicsscene3d">
+<h3 id="ref-physicsscene3d">Quick 3D scene and frames</h3>
+<p>Call <code>PhysicsScene3D [width, height]</code> once for a 960 × 576 default view with a camera and two lights.
+<code>PhysicsFrame3D</code> calls <a class="wbm-xref" href="#ref-physicsstep" data-anchor="ref-physicsstep">PhysicsStep</a>, <a class="wbm-xref" href="#ref-renderworld" data-anchor="ref-renderworld">RenderWorld</a> and <a class="wbm-xref" href="#ref-flip" data-anchor="ref-flip">Flip</a>. <code>PhysicsFrame2D [background]</code> clears to dark
+blue by default, then calls <a class="wbm-xref" href="#ref-physicsstep2d" data-anchor="ref-physicsstep2d">PhysicsStep2D</a>, <a class="wbm-xref" href="#ref-physicsstep2d" data-anchor="ref-physicsstep2d">DrawPhysics2D</a> and <a class="wbm-xref" href="#ref-flip" data-anchor="ref-flip">Flip</a>. Use either shortcut once per frame.
+For overlays or mixed worlds call the individual operations and finish with one shared Flip.</p>
+<pre class="wbm-syntax">Ball3D(x, y, z, radius <span class="wbm-opt">[, mass, tint]</span>)
+Box3D(x, y, z, width, height, depth <span class="wbm-opt">[, mass, tint]</span>)
+Cylinder3D(x, y, z, radius, height <span class="wbm-opt">[, mass, tint]</span>)
+Floor3D(y <span class="wbm-opt">[, width, depth, tint]</span>)</pre>
+<p><code>Floor3D</code> centres a 20 × 20 slab on X and Z, with the top surface at Y. Free a 3D shape with <a class="wbm-xref" href="#ref-freeentity" data-anchor="ref-freeentity">FreeEntity</a>.</p>
+</section>
+<section class="wbm-entry" data-anchor="ref-ball2d">
+<h3 id="ref-ball2d">Create a 2D body</h3>
+<p>Each function returns a body handle. Keep it to read the position, give a push or test for contacts.
+A capsule has a straight middle and two semicircular ends. A regular polygon takes 3 to 32 corners.</p>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>Ball2D(x As Double, y As Double, radius As Double, mass As Double = 1, tint As Integer = 4577741) As Integer</code></td><td><code>Integer</code></td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>Box2D(x As Double, y As Double, width As Double, height As Double, mass As Double = 1, tint As Integer = 4577741) As Integer</code></td><td><code>Integer</code></td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>Floor2D(x As Double, y As Double, width As Double, height As Double = 20, tint As Integer = 4577741) As Integer</code></td><td><code>Integer</code></td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>Capsule2D(x As Double, y As Double, radius As Double, length As Double, mass As Double = 1, tint As Integer = 4577741) As Integer</code></td><td><code>Integer</code></td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>PolygonBody2D(x As Double, y As Double, radius As Double, sides As Integer, mass As Double = 1, tint As Integer = 4577741) As Integer</code></td><td><code>Integer</code></td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="wbm-entry" data-anchor="ref-physicsstep2d">
+<h3 id="ref-physicsstep2d">Advance and draw the 2D world</h3>
+<p>The step uses <a class="wbm-xref" href="#ref-deltatime" data-anchor="ref-deltatime">DeltaTime</a> by default and accumulates 1/120-second ticks with at most 0.1 seconds accepted
+per call. Draw all bodies or supply one handle. For your own artwork, use the centre and angle to draw a sprite.
+Removing a body also frees its joints. Clearing resets gravity and removes all bodies in the 2D world.
+Body and joint handles belong to their own dimension. Invalid handles raise error 5. Exceeding 8,192 live
+2D bodies or 8,192 live joints per dimension raises error 7.</p>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>PhysicsStep2D dt As Double = -1</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>PhysicsGravity2D x As Double, y As Double</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>DrawPhysics2D body As Integer = 0</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>BodyColor2D body As Integer, tint As Integer</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>RemoveBody2D body As Integer</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>ClearPhysics2D</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="wbm-entry" data-anchor="ref-positionbody2d">
+<h3 id="ref-positionbody2d">Place a body and read its movement</h3>
+<p>Angles are clockwise degrees. Set the target of a kinematic body before stepping. Other bodies move to the
+given position immediately. Velocities are pixels per second. Impulses are kg times pixels per second.
+Friction, restitution and damping cannot be negative. A bounce of zero absorbs a hit, one is elastic.
+Rapier combines both surfaces. Set both materials for predictable rebounds.</p>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>PositionBody2D body As Integer, x As Double, y As Double</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>RotateBody2D body As Integer, degrees As Double</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>BodyX2D(body As Integer) As Double</code></td><td><code>Double</code></td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>BodyY2D(body As Integer) As Double</code></td><td><code>Double</code></td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>BodyAngle2D(body As Integer) As Double</code></td><td><code>Double</code></td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>SetVelocity2D body As Integer, x As Double, y As Double</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>VelocityX2D(body As Integer) As Double</code></td><td><code>Double</code></td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>VelocityY2D(body As Integer) As Double</code></td><td><code>Double</code></td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>ApplyImpulse2D body As Integer, x As Double, y As Double</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>BodyMaterial2D body As Integer, friction As Double, bounce As Double</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>BodyDamping2D body As Integer, linear As Double, angular As Double</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>BodySleeping2D(body As Integer) As Boolean</code></td><td><code>Boolean</code></td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="wbm-entry" data-anchor="ref-collisioncount2d">
+<h3 id="ref-collisioncount2d">Observe collisions and find a body</h3>
+<p>Read up to 256 new pairs per 2D step with indices from zero. An index outside the list raises error 9.
+Speed is the relative speed just before impact. Pick after stepping with world X and Y. Zero means no hit.
+The headless model reports no contacts or picks and keeps explicit poses and velocities without integrating motion.</p>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>CollisionCount2D As Integer</code></td><td><code>Integer</code></td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>CollisionA2D(index As Integer) As Integer</code></td><td><code>Integer</code></td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>CollisionB2D(index As Integer) As Integer</code></td><td><code>Integer</code></td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>CollisionSpeed2D(index As Integer) As Double</code></td><td><code>Double</code></td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>PickBody2D(x As Double, y As Double) As Integer</code></td><td><code>Integer</code></td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<h2 id="physics--forces-and-queries-in-either-dimension">Forces and queries in either dimension</h2>
+<section class="wbm-entry" data-anchor="ref-applyforce2d">
+<h3 id="ref-applyforce2d">Push and spin</h3>
+<p>Forces and torques accumulate until you clear them. For a single push use an impulse.
+The final coordinates of an off-centre impulse are the world point of application.
+Spin is in degrees per second, gravity scale 0 makes a body weightless, and rotation locks keep characters upright.</p>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>ApplyForce2D body As Integer, x As Double, y As Double</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>ApplyForce3D body As Integer, x As Double, y As Double, z As Double</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>ApplyTorque2D body As Integer, speed As Double</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>ApplyTorque3D body As Integer, x As Double, y As Double, z As Double</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>ClearForces2D body As Integer</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>ClearForces3D body As Integer</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>ApplyImpulseAt2D body As Integer, x As Double, y As Double, px As Double, py As Double</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>ApplyImpulseAt3D body As Integer, x As Double, y As Double, z As Double, px As Double, py As Double, pz As Double</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>SetSpin2D body As Integer, speed As Double</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>SetSpin3D body As Integer, x As Double, y As Double, z As Double</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>BodyGravity2D body As Integer, factor As Double</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>BodyGravity3D body As Integer, factor As Double</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>LockRotation2D body As Integer, locked As Boolean = True</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>LockRotation3D body As Integer, locked As Boolean = True</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>WakeBody2D body As Integer</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>WakeBody3D body As Integer</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="wbm-entry" data-anchor="ref-bodysensor2d">
+<h3 id="ref-bodysensor2d">Sensors, fast objects and filters</h3>
+<p>Use a sensor as a goal line and enable continuous collision detection (CCD) for fast projectiles.
+Pass False to disable a switch. Each group and filter is a 16-bit mask.
+Each object's group must share at least one bit with the other's filter. Use Touching after a step for a
+lasting contact, or Collided to check the start of a contact with a particular body or any body.</p>
+<figure class="wbm-example" data-example="physics-3" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Count a goal once on entry</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-fn">Screen</span> <span class="hl-num">640</span>, <span class="hl-num">360</span>
+<span class="hl-kw">Dim</span> goal <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">Box2D</span>(<span class="hl-num">320</span>, <span class="hl-num">270</span>, <span class="hl-num">240</span>, <span class="hl-num">8</span>, <span class="hl-num">0</span>)
+<span class="hl-fn">BodySensor2D</span> goal
+<span class="hl-kw">Dim</span> ball <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">Ball2D</span>(<span class="hl-num">320</span>, <span class="hl-num">52</span>, <span class="hl-num">16</span>)
+<span class="hl-fn">BodyCCD2D</span> ball
+<span class="hl-kw">Do</span>
+    <span class="hl-fn">PhysicsStep2D</span>
+    <span class="hl-kw">If</span> <span class="hl-fn">Collided2D</span>(ball, goal) <span class="hl-kw">Then</span> <span class="hl-fn">ApplyImpulse2D</span> ball, <span class="hl-num">0</span>, <span class="hl-op">-</span><span class="hl-num">1300</span>
+    <span class="hl-fn">Cls</span> <span class="hl-num">&amp;H101633</span>
+    <span class="hl-fn">DrawPhysics2D</span>
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Loop</span></code></pre>
+</figure>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>BodySensor2D body As Integer, enabled As Boolean = True</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>BodySensor3D body As Integer, enabled As Boolean = True</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>BodyCCD2D body As Integer, enabled As Boolean = True</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>BodyCCD3D body As Integer, enabled As Boolean = True</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>BodyGroups2D body As Integer, groups As Integer, mask As Integer</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>BodyGroups3D body As Integer, groups As Integer, mask As Integer</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>Touching2D(body As Integer, other As Integer) As Boolean</code></td><td><code>Boolean</code></td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>Touching3D(body As Integer, other As Integer) As Boolean</code></td><td><code>Boolean</code></td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>Collided2D(body As Integer, other As Integer = 0) As Boolean</code></td><td><code>Boolean</code></td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>Collided3D(body As Integer, other As Integer = 0) As Boolean</code></td><td><code>Boolean</code></td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="wbm-entry" data-anchor="ref-raycast2d">
+<h3 id="ref-raycast2d">Cast a segment</h3>
+<p>After stepping, supply the two end points. Optionally skip one body, for example the shooter.
+The result is the nearest body handle or zero. Read the hit point and surface normal before the next cast.
+A miss resets both to zero.</p>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>RayCast2D(x As Double, y As Double, toX As Double, toY As Double, ignore As Integer = 0) As Integer</code></td><td><code>Integer</code></td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>RayCast3D(x As Double, y As Double, z As Double, toX As Double, toY As Double, toZ As Double, ignore As Integer = 0) As Integer</code></td><td><code>Integer</code></td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>RayHitX2D As Double</code></td><td><code>Double</code></td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>RayHitX3D As Double</code></td><td><code>Double</code></td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>RayHitY2D As Double</code></td><td><code>Double</code></td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>RayHitY3D As Double</code></td><td><code>Double</code></td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>RayNormalX2D As Double</code></td><td><code>Double</code></td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>RayNormalX3D As Double</code></td><td><code>Double</code></td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>RayNormalY2D As Double</code></td><td><code>Double</code></td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>RayNormalY3D As Double</code></td><td><code>Double</code></td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>RayHitZ3D As Double</code></td><td><code>Double</code></td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>RayNormalZ3D As Double</code></td><td><code>Double</code></td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="wbm-entry" data-anchor="ref-hinge2d">
+<h3 id="ref-hinge2d">Connect bodies</h3>
+<p>Each joint connects two different bodies and returns a joint handle. The bodies stop colliding with one another.
+Hinges, sliders and ball joints take one pivot in world coordinates. Use a nonzero axis for a 3D hinge or
+slider. Align both bodies before adding a slider. A weld preserves the current relative pose.
+A rope limits the distance between centres. A spring pulls or pushes towards its rest length.
+Ropes need a positive length. Spring length, stiffness and damping must be nonnegative.</p>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>Hinge2D(body As Integer, other As Integer, px As Double, py As Double) As Integer</code></td><td><code>Integer</code></td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>Hinge3D(body As Integer, other As Integer, px As Double, py As Double, pz As Double, axisX As Double, axisY As Double, axisZ As Double) As Integer</code></td><td><code>Integer</code></td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>Slider2D(body As Integer, other As Integer, px As Double, py As Double, axisX As Double, axisY As Double) As Integer</code></td><td><code>Integer</code></td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>Slider3D(body As Integer, other As Integer, px As Double, py As Double, pz As Double, axisX As Double, axisY As Double, axisZ As Double) As Integer</code></td><td><code>Integer</code></td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>Weld2D(body As Integer, other As Integer) As Integer</code></td><td><code>Integer</code></td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>Weld3D(body As Integer, other As Integer) As Integer</code></td><td><code>Integer</code></td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>Spring2D(body As Integer, other As Integer, length As Double, stiffness As Double = 60, damping As Double = 5) As Integer</code></td><td><code>Integer</code></td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>Spring3D(body As Integer, other As Integer, length As Double, stiffness As Double = 60, damping As Double = 5) As Integer</code></td><td><code>Integer</code></td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>Rope2D(body As Integer, other As Integer, length As Double) As Integer</code></td><td><code>Integer</code></td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>Rope3D(body As Integer, other As Integer, length As Double) As Integer</code></td><td><code>Integer</code></td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>BallJoint3D(body As Integer, other As Integer, px As Double, py As Double, pz As Double) As Integer</code></td><td><code>Integer</code></td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="wbm-entry" data-anchor="ref-jointmotor2d">
+<h3 id="ref-jointmotor2d">Drive, limit and release joints</h3>
+<p>Only hinges and sliders accept motors or limits. Use degrees for a hinge and world units for a slider.
+The target speed is per second. Strength is a nonnegative velocity gain. Lower limits cannot exceed upper limits.
+Freeing a joint leaves both bodies intact.</p>
+<figure class="wbm-example" data-example="physics-4" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Build a motorised gate</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-fn">Screen</span> <span class="hl-num">640</span>, <span class="hl-num">360</span>
+<span class="hl-kw">Dim</span> pin <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">Ball2D</span>(<span class="hl-num">320</span>, <span class="hl-num">180</span>, <span class="hl-num">8</span>, <span class="hl-num">0</span>)
+<span class="hl-kw">Dim</span> arm <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">Box2D</span>(<span class="hl-num">320</span>, <span class="hl-num">180</span>, <span class="hl-num">160</span>, <span class="hl-num">12</span>)
+<span class="hl-kw">Dim</span> drive <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">Hinge2D</span>(pin, arm, <span class="hl-num">320</span>, <span class="hl-num">180</span>)
+<span class="hl-fn">JointMotor2D</span> drive, <span class="hl-num">90</span>, <span class="hl-num">12000</span>
+<span class="hl-kw">Do</span>
+    PhysicsFrame2D
+<span class="hl-kw">Loop</span></code></pre>
+</figure>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>JointMotor2D joint As Integer, speed As Double, strength As Double = 10</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>JointMotor3D joint As Integer, speed As Double, strength As Double = 10</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>JointLimits2D joint As Integer, low As Double, high As Double</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>JointLimits3D joint As Integer, low As Double, high As Double</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>FreeJoint2D joint As Integer</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>FreeJoint3D joint As Integer</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+</section>
 <h2 id="physics--bodies">Bodies</h2>
 <pre class="wbm-syntax">AddBody <var>entity</var>, <var>kind</var>, <var>shape</var> <span class="wbm-opt">[, <var>mass</var>]</span>
 RemoveBody <var>entity</var>
@@ -95,7 +971,7 @@ and a model without any triangles, raises runtime error 5.</li>
 back to the same height. <code>BodyDamping</code> slows the moving and the turning down, like air. Both start at 0. None of these
 may be negative. Gravity starts at (0, -9.81, 0) metres per second squared, and <code>PhysicsGravity</code> changes it.
 <code>RemoveBody</code> takes the body away, and the entity stays.</p>
-<figure class="wbm-example" data-example="physics-1" data-mode="run">
+<figure class="wbm-example" data-example="physics-5" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">A ball above a floor</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' The floor is static; the ball is dynamic and starts moving to the right</span>
 <span class="hl-kw">Dim</span> floor <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCube</span>()
@@ -118,7 +994,7 @@ The engine always works in fixed steps of 1/60 second. It runs as many steps as 
 keeps the rest for the next call. A rest of more than one step after 5 steps is dropped, so a long pause does not make
 the world race. After the steps, each dynamic body's place and turn are copied to its entity.</p>
 <p>Call <code>PhysicsStep</code> once per frame, before <code>RenderWorld</code>:</p>
-<figure class="wbm-example" data-example="physics-2" data-mode="no-run">
+<figure class="wbm-example" data-example="physics-6" data-mode="no-run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">A drop of ten boxes</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Ten turned boxes fall onto a floor and come to rest</span>
 <span class="hl-kw">Dim</span> cam <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCamera</span>()
@@ -158,7 +1034,7 @@ speed. A body that has not moved for a while falls asleep and costs no time unti
 <code>BodySleeping</code> tells whether it sleeps. A static body always sleeps. Each of these commands raises runtime error 5 for
 an entity without a body.</p>
 <p>The <a class="wbm-xref" href="#cls-entity" data-anchor="cls-entity">Entity</a> class has the same commands as members: <code>Body</code>, <code>Push</code>, <code>Velocity</code>, <code>VX</code>, <code>VY</code>, <code>VZ</code> and <code>Sleeping</code>:</p>
-<figure class="wbm-example" data-example="physics-3" data-mode="run">
+<figure class="wbm-example" data-example="physics-7" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Bodies with the Entity class</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Body is AddBody, Velocity is SetVelocity, VY is VelocityY, Push is ApplyImpulse</span>
 <span class="hl-kw">Dim</span> crate <span class="hl-kw">As</span> Mesh <span class="hl-op">=</span> Mesh.Cube()
@@ -182,7 +1058,7 @@ entities, and <code>CollisionSpeed</code> gives how fast they met: the differenc
 per second. A static or sleeping body counts as still. Use the speed for the volume of an impact sound, as chapter
 <a class="wbm-xref" href="#3d-sound" data-anchor="3d-sound">3d-sound</a> shows. An index outside the list raises runtime error 9.</p>
 <p>Write the loop as <code>For i = 0 To CollisionCount() - 1</code>. With no contacts, the loop runs zero times:</p>
-<figure class="wbm-example" data-example="physics-4" data-mode="run">
+<figure class="wbm-example" data-example="physics-8" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Reading the contacts of a step</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' One step of 1/60 second: the ball is still in the air, so nothing touches yet</span>
 <span class="hl-kw">Dim</span> floor <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCube</span>()
@@ -210,7 +1086,7 @@ and point clouds never can. When the shape is a part without its own handle, suc
 the nearest entity above it that has a handle. <a class="wbm-xref" href="#ref-pickedentity" data-anchor="ref-pickedentity">PickedEntity</a> repeats the result. <a class="wbm-xref" href="#ref-pickedx" data-anchor="ref-pickedx">PickedX</a>, <a class="wbm-xref" href="#ref-pickedy" data-anchor="ref-pickedy">PickedY</a> and
 <a class="wbm-xref" href="#ref-pickedz" data-anchor="ref-pickedz">PickedZ</a> give the point that was hit, in world space. <code>EntityPickable entity, False</code> makes an entity and its parts
 unpickable, down to the next entity below it that has its own handle.</p>
-<figure class="wbm-example" data-example="physics-5" data-mode="no-run">
+<figure class="wbm-example" data-example="physics-9" data-mode="no-run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Clicking boxes away</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A left click frees the box under the mouse</span>
 <span class="hl-kw">Dim</span> cam <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCamera</span>()
@@ -236,7 +1112,7 @@ unpickable, down to the next entity below it that has its own handle.</p>
 </figure>
 <p>The model never picks. The next program prints <code>picked 0 at z 0</code> here. In the IDE, it picks the cube, handle 2, at a z
 near -4.5:</p>
-<figure class="wbm-example" data-example="physics-6" data-mode="run">
+<figure class="wbm-example" data-example="physics-10" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Picking in the model</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' The camera looks along -Z through the middle of the 640 x 360 screen</span>
 <span class="hl-kw">Dim</span> cam <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCamera</span>()
@@ -248,7 +1124,7 @@ near -4.5:</p>
 <h2 id="physics--common-mistakes">Common mistakes</h2>
 <h3 id="physics--a-body-below-a-parent">A body below a parent</h3>
 <p>Only an entity on the scene can have a body:</p>
-<figure class="wbm-example" data-example="physics-7" data-mode="runtime-error">
+<figure class="wbm-example" data-example="physics-11" data-mode="runtime-error">
 <figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">A wheel below its car</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Mistake: the wheel has a parent</span>
 <span class="hl-kw">Dim</span> car <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCube</span>()
@@ -260,7 +1136,7 @@ near -4.5:</p>
 <p>Give the car the body, or give the wheel a body and no parent.</p>
 <h3 id="physics--a-dynamic-body-with-the-mesh-shape">A dynamic body with the mesh shape</h3>
 <p>Exact triangles cannot move freely. Use <code>&quot;hull&quot;</code> for a dynamic body with a complex shape:</p>
-<figure class="wbm-example" data-example="physics-8" data-mode="runtime-error">
+<figure class="wbm-example" data-example="physics-12" data-mode="runtime-error">
 <figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">A moving body with exact triangles</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Mistake: the shape mesh is for static and kinematic bodies</span>
 <span class="hl-kw">Dim</span> rock <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateSphere</span>()
@@ -268,7 +1144,7 @@ near -4.5:</p>
 <p class="wbm-error-note"><strong>Stops with a runtime error, on purpose.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
 </figure>
 <h3 id="physics--a-misspelt-kind">A misspelt kind</h3>
-<figure class="wbm-example" data-example="physics-9" data-mode="error">
+<figure class="wbm-example" data-example="physics-13" data-mode="error">
 <figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">A body kind that does not exist</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Mistake: the kind is spelt dynamic</span>
 <span class="hl-kw">Dim</span> ball <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateSphere</span>()
@@ -277,7 +1153,7 @@ near -4.5:</p>
 </figure>
 <h3 id="physics--reading-a-body-that-is-not-there">Reading a body that is not there</h3>
 <p><code>VelocityY</code> and the other body commands need a body:</p>
-<figure class="wbm-example" data-example="physics-10" data-mode="runtime-error">
+<figure class="wbm-example" data-example="physics-14" data-mode="runtime-error">
 <figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">A velocity without a body</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Mistake: AddBody was never called</span>
 <span class="hl-kw">Dim</span> ball <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateSphere</span>()
@@ -306,7 +1182,7 @@ x.</li>
 <h2 id="physics--solutions">Solutions</h2>
 <h3 id="physics--exercise-1">Exercise 1</h3>
 <p>The floor is handle 1, so the balls are 2 to 6:</p>
-<figure class="wbm-example" data-example="physics-11" data-mode="run">
+<figure class="wbm-example" data-example="physics-15" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 1: five bounces</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> floor <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreatePlane</span>()
 <span class="hl-fn">ScaleEntity</span> floor, <span class="hl-num">20</span>, <span class="hl-num">1</span>, <span class="hl-num">20</span>
@@ -328,7 +1204,7 @@ ball 6 bounce 1</pre>
 </figure>
 <h3 id="physics--exercise-2">Exercise 2</h3>
 <p>A kinematic body goes where its entity goes:</p>
-<figure class="wbm-example" data-example="physics-12" data-mode="run">
+<figure class="wbm-example" data-example="physics-16" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 2: a kinematic paddle</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> paddle <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCube</span>()
 <span class="hl-fn">ScaleEntity</span> paddle, <span class="hl-num">2</span>, <span class="hl-num">0.3</span>, <span class="hl-num">0.5</span>
@@ -339,7 +1215,7 @@ ball 6 bounce 1</pre>
 </figure>
 <h3 id="physics--exercise-3">Exercise 3</h3>
 <p>The contact list is empty, so index 0 is outside it, and the program stops with runtime error 9:</p>
-<figure class="wbm-example" data-example="physics-13" data-mode="runtime-error">
+<figure class="wbm-example" data-example="physics-17" data-mode="runtime-error">
 <figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Solution 3: an empty contact list</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">CollisionSpeed</span>(<span class="hl-num">0</span>)</code></pre>
 <p class="wbm-error-note"><strong>Stops with a runtime error, on purpose.</strong> <a class="wbm-xref" href="#rt-9" data-anchor="rt-9">Error 9</a>: Subscript out of range.</p>

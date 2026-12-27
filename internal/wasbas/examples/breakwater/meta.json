@@ -1,0 +1,32 @@
+{
+  "id": "breakwater",
+  "order": 68,
+  "tags": [
+    "physics",
+    "world",
+    "impulse",
+    "game"
+  ],
+  "title": {
+    "en": "Breakwater",
+    "de": "Breakwater"
+  },
+  "description": {
+    "de": "Schieße per Klick Kugeln auf die Mauer. Du kannst auch mit den Pfeiltasten zielen und mit der Leertaste feuern. R baut die Mauer wieder auf.",
+    "en": "Click to fire a ball at the sea wall or aim with the arrow keys and press Space. R rebuilds the wall.",
+    "cs": "Kliknutím vystřel kouli na zeď nebo zamiř šipkami a stiskni mezerník. R postaví zeď znovu.",
+    "da": "Klik for at skyde en kugle mod muren, eller sigt med piletasterne og tryk på mellemrum. R genopbygger muren.",
+    "el": "Κάνε κλικ για να χτυπήσεις το τείχος με μια μπάλα ή στόχευσε με τα βέλη και πάτησε διάστημα. Το R ξαναχτίζει το τείχος.",
+    "es": "Haz clic para disparar una bola al muro o apunta con las flechas y pulsa espacio. R reconstruye el muro.",
+    "fr": "Clique pour tirer une boule sur le mur ou vise avec les flèches et appuie sur Espace. R reconstruit le mur.",
+    "hi": "दीवार पर गोला दागने के लिए क्लिक करो या तीर कुंजियों से निशाना लगाकर स्पेस दबाओ। R से दीवार फिर बनाओ।",
+    "it": "Fai clic per sparare una palla contro il muro o mira con le frecce e premi Spazio. R ricostruisce il muro.",
+    "ja": "クリックで防波堤にボールを発射。矢印キーで狙ってスペースキーでも発射できる。R で壁を再建。",
+    "nl": "Klik om een bal op de muur af te vuren of richt met de pijltjestoetsen en druk op de spatiebalk. R bouwt de muur weer op.",
+    "no": "Klikk for å skyte en kule mot muren, eller sikt med piltastene og trykk på mellomrom. R bygger opp muren igjen.",
+    "pl": "Kliknij, aby wystrzelić kulę w mur, albo wyceluj strzałkami i naciśnij spację. R odbudowuje mur.",
+    "pt": "Clique para lançar uma bola contra o muro ou mire com as setas e pressione Espaço. R reconstrói o muro.",
+    "sv": "Klicka för att skjuta en kula mot muren eller sikta med piltangenterna och tryck på blanksteg. R bygger upp muren igen.",
+    "zh": "点击向海堤发射球，或用方向键瞄准后按空格键发射。按 R 重建海堤。"
+  }
+}

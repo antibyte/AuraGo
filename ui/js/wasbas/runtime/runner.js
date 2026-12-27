@@ -384,8 +384,8 @@
     // (P6 Part 0 §7.2) when the run ends and when a new run drops it. A run can have a world without a scene, and a
     // disposed world ignores a second dispose. A failure here never keeps the run from ending.
     function disposeG3d(r) {
-      const phys = r.host ? r.host.phys : null;
-      if (phys && phys.sim) {
+      for (const phys of r.host ? [r.host.phys, r.host.phys2] : []) {
+        if (!phys || !phys.sim) continue;
         try {
           phys.sim.dispose();
         } catch (err) {
@@ -653,14 +653,13 @@
       lastRunId = r.id;
       post({ type: 'wb:started', runId: r.id });
       if (!r.effectValues && env.focus) env.focus();
-      // P6 (P6 Part 0 §4.3): a module that imports wb_g3d or wb_phys first loads the runtime files and vendor bundles
-      // that R.ON_DEMAND lists for it, in state loading. Console and 2D modules need none and start as before. r.host
+      // Load on demand, including separate 2D and 3D physics engines. r.host
       // stays null until the load ends; a wb:stop or a new wb:run in between ends this run.
       // A wb_phys module whose scripts an earlier run loaded still awaits R.initVendor, so a Rapier init that failed
       // then is tried again; only a load shows the state loading.
       const modules = R.importModules(msg.wasm) || [];
       const need = R.scriptsFor(modules, true);
-      if (need.length > 0 || modules.indexOf('wb_phys') >= 0) {
+      if (need.length > 0 || modules.includes('wb_phys') || modules.includes('wb_phys2')) {
         if (need.length > 0) setState(r, 'loading');
         let failed = '';
         try {

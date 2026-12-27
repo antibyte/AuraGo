@@ -124,6 +124,12 @@ outside the executable's embed budget. See
 [`internal/newspaper/fonts/README.md`](../internal/newspaper/fonts/README.md)
 for the pinned source, hashes, fontTools 4.62.1 regeneration commands and checks.
 
+WasBas pins `@dimforge/rapier2d-compat` and `@dimforge/rapier3d-compat` 0.21.0
+(Apache-2.0) separately. Each classic bundle embeds its own WASM bytes for the
+sandbox and offline player. Rebuild and verify with `npm run build:wasbas-vendor`
+and `npm run check:wasbas-vendor`. Exercise both actual solvers with
+`node scripts/wasbas/test-physics.mjs`.
+
 AuraGolf pins `@dimforge/rapier3d-compat` 0.21.0 (Apache-2.0) alongside the
 existing Three.js 0.188.0 (MIT). Its isolated bundle includes the physics WASM;
 the Desktop CSP's existing `wasm-unsafe-eval` is sufficient. Build with

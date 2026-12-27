@@ -1,5 +1,5 @@
-// WasBas physics module wb_phys (P6 Part 0 §5.2). Classic script, loaded on demand after gfx3d.js: the 16 imports of
-// module "wb_phys" and host.phys (P6 Part B contract B.6). Every mode records the bodies; the model mode
+// WasBas physics module wb_phys (P6 Part 0 §5.2). Loaded after gfx3d.js and physics-tools.js: the original imports of
+// module "wb_phys", the 3D extensions and host.phys. Every mode records the bodies. The model mode
 // (host.g3dModel, Part 0 §6.3) stores velocities and never simulates. The real mode runs the Rapier world of Part 0
 // §8.1 (createSim, globalThis.WasBasRapier): colliders from the entity geometry, a fixed 1/60 s step, the dynamic
 // poses copied to their entities and the contact starts of the last PhysicsStep.
@@ -211,6 +211,7 @@
     }
 
     const sim = {
+      world, byCollider, engine: RAPIER,
       // add makes b's rigid body and collider from rec at its current pose. An entity without usable geometry raises
       // 5 (Part 0 §5.2 row 177, real-only).
       add: function (rec, b, stmt) {
@@ -343,6 +344,7 @@
           b.col = null;
           b.handle = null;
         }
+        p.clearTools();
         byRigid.clear();
         byCollider.clear();
         dynamic.clear();
@@ -372,6 +374,7 @@
         const b = p.bodies.get(h);
         if (!b) return;
         if (p.sim) p.sim.remove(b);
+        p.forget(h);
         p.bodies.delete(h);
       },
     };
@@ -428,6 +431,7 @@
       const b = body(h, stmt);
       const w = sim();
       if (w) w.remove(b);
+      p.forget(h);
       p.bodies.delete(h);
     });
     def('body_material', 'iddt', function (h, friction, bounce, stmt) {
@@ -489,6 +493,41 @@
     def('collision_speed', 'it', function (i, stmt) {
       return collision(i, stmt).speed;
     });
+    registerTools(host, p, body, sim);
+  }
+
+  function registerTools(host, p, body, sim) {
+    const tools = R.physicsTools(p, false, body, sim);
+    const def = R.physicsImport(host, 'wb_phys');
+    def('force', 'idddt', tools.force);
+    def('impulse_at', 'iddddddt', tools.impulse_at);
+    def('torque', 'idddt', tools.torque);
+    def('clear_forces', 'it', tools.clear_forces);
+    def('spin', 'idddt', tools.spin);
+    def('gravity_scale', 'idt', tools.gravity_scale);
+    def('ccd', 'iit', tools.ccd);
+    def('lock', 'iit', tools.lock);
+    def('wake', 'it', tools.wake);
+    def('sensor', 'iit', tools.sensor);
+    def('groups', 'iiit', tools.groups);
+    def('touching', 'iit', tools.touching);
+    def('collided', 'iit', tools.collided);
+    def('ray', 'ddddddit', tools.ray);
+    def('hit_x', 't', tools.hit_x);
+    def('hit_y', 't', tools.hit_y);
+    def('normal_x', 't', tools.normal_x);
+    def('normal_y', 't', tools.normal_y);
+    def('hit_z', 't', tools.hit_z);
+    def('normal_z', 't', tools.normal_z);
+    def('ball_joint', 'iidddt', tools.ball_joint);
+    def('hinge', 'iiddddddt', tools.hinge);
+    def('slider', 'iiddddddt', tools.slider);
+    def('weld', 'iit', tools.weld);
+    def('spring', 'iidddt', tools.spring);
+    def('rope', 'iidt', tools.rope);
+    def('motor', 'iddt', tools.motor);
+    def('limits', 'iddt', tools.limits);
+    def('free_joint', 'it', tools.free_joint);
   }
 
   R.modules.physics = installPhysics;

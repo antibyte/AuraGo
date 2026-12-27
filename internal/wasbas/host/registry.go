@@ -31,7 +31,9 @@ type Import struct {
 }
 
 // Registry is exactly the Part 0 §4.7 table, in order (index = row number - 1).
-var Registry = append(append(append(append(append(append(append(append(append([]Import{
+var Registry = append(baseRegistry, physicsImports()...)
+
+var baseRegistry = append(append(append(append(append(append(append(append(append([]Import{
 	{Module: "wb", Name: "print_str", Params: []ValType{VStr}, JSFile: "console.js", Phase: 1, Doc: "Screen `print(text)` (§6.5) and append to the stdout stream"},
 	{Module: "wb", Name: "print_zone", JSFile: "console.js", Phase: 1, Doc: "Zone advance (§6.5); its spaces or `\"\x5cn\"` also go to the stream"},
 	{Module: "wb", Name: "cls", JSFile: "console.js", Phase: 1, Doc: "Clear, cursor 1,1"},

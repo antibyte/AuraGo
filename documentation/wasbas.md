@@ -638,6 +638,8 @@ P4c adds QBasic's graphics, sound and file statements to QB files. For programme
   - 64, Ember Ward (`emberward`) is a 2D arena game. Hold the pointer to aim and shoot or use Left, Right and Z. Defend the core through three waves. Tap it or press Space to release a charged nova.
   - 65, Rift Rush (`riftrush`) is a 3D three-lane flight game. Touch a lane or use the arrow keys to collect cyan rings and dodge red cores. Press Space or touch the top bar to spend three energy cells on a shield. Survive 32 gates. In both games P pauses and Enter resumes or restarts after the result.
   - 66, Glassworks (`glassworks`) lets you drag a lens across an animated coast. Click a number or use the arrow keys to select one of 20 distortions. M toggles Solar Tide, a mix of sparkles, swirl and ripplewarp. Hold Space or the Original button to compare. R restores automatic movement.
+  - 67, Pinwheel (`pinwheel`) drops marbles past a motorised hinge and counts sensor hits. Click or press Space to drop, V to reverse the gate and R to reset.
+  - 68, Breakwater (`breakwater`) fires a sphere with continuous collision detection at a 35-block wall. Click to aim and shoot, or use Left, Right and Space. R rebuilds the pier.
 - **Known limits.**
   - **Lost changes.** Up to 500 ms of the last changes are lost when the runner page is replaced during a run: Stop of a release loop that never yields, closing the window, or a new run.
   - **Lone surrogates** become U+FFFD on the server.
@@ -663,27 +665,31 @@ P6 adds a 3D world, rigid-body physics and sounds that come from a place in that
   - indexes 93 to 175, import module `wb_g3d` (`gfx3d.js`): the world, cameras, entities, shapes, models, looks, lights, particles, picking and animation;
   - indexes 176 to 191, import module `wb_phys` (`physics.js`): bodies, the step and the contacts;
   - indexes 192 and 193, import module `wb_snd` (`audio.js`): `EmitSound` and `SoundListener`.
-  - The BASIC side has 101 builtins and the prelude classes `Entity`, `Mesh`, `Camera3D`, `Light`, `Material` and `Texture` in `internal/wasbas/prelude/g3d.bas`.
+  - The original P6 table has 101 builtins and the prelude classes `Entity`, `Mesh`, `Camera3D`, `Light`, `Material` and `Texture` in `internal/wasbas/prelude/g3d.bas`.
 - **Conventions.**
   - Angles are degrees and distances are metres. Gravity starts at (0, −9.81, 0).
   - The Euler order is YXZ: the yaw about Y, then the pitch about the turned X axis, then the roll about the turned Z axis. Every object that gets a handle is reordered to YXZ at that moment, so a loaded child keeps its pose.
   - Forward is −Z for every entity, as in three. Y is up.
   - Colours are `RGB()` integers, read as sRGB.
   - Entity and texture handles have separate counters. They start at 1, count up per run and are never reused. Handle 0 means none: the current camera, the scene as parent, or no texture.
-- **On-demand loading** (`core.js`). A console or 2D program loads nothing new.
-  - `R.importModules(bytes)` reads the import section of the wasm module. `R.ON_DEMAND` lists the vendor bundles and runtime files of the seven on-demand modules `wb_synth`, `wb_midi`, `wb_mod`, `wb_bfxr`, `wb_speech`, `wb_g3d` and `wb_phys`. `R.scriptsFor(modules, real)` returns them in load order and leaves out files that are already loaded.
+- **Physics shortcuts.** `Floor2D`, `Ball2D`, `Box2D`, `Capsule2D` and `PolygonBody2D` use centre coordinates in pixels, Y down. `PhysicsFrame2D` clears, steps, draws and presents. For a lit 3D view call `PhysicsScene3D`, create a floor and bodies with `Floor3D`, `Box3D`, `Cylinder3D` or `Ball3D`, then call `PhysicsFrame3D` per frame. Mass defaults to 1 kg, zero makes a fixed body and -1 a position-controlled one.
+  - The two worlds advance independently. Original 3D commands also accept a 3D suffix. Both support force, torque, off-centre impulses, sensors, filters, continuous collision detection, segment queries, joints and motors. The reference hosts validate and record both sets of commands. Check dynamics with the real WASM players using `node scripts/wasbas/test-physics.mjs` and `node scripts/wasbas/test-physics-browser.mjs`. See [Physics and picking](wasbas-manual/en/43-physics.md).
+- **On-demand loading** (`core.js`). Only physics imports request a solver.
+  - `R.importModules(bytes)` reads the import section of the wasm module. `R.ON_DEMAND` lists the vendor bundles and runtime files of each on-demand module. `R.scriptsFor(modules, real)` returns them in load order and leaves out files that are already loaded.
   - `wb_g3d` needs `three-core.iife.js`, `gfx3d-scene.js` and `gfx3d.js`. The real runtime adds `three-loaders.iife.js`, `gfx3d-render.js`, `gfx3d-assets.js` and `gfx3d-fx.js`.
-  - `wb_phys` needs `wb_g3d` and `physics.js`. The real runtime adds `rapier.iife.js`, and `R.initVendor()` awaits Rapier's `init()`.
+  - `wb_phys2` uses `physics-tools.js` and `physics2d.js` with the real runtime adding `rapier2d.iife.js`. It has no Three.js dependency.
+  - `wb_phys` needs `wb_g3d`, `physics-tools.js` and `physics.js`. The real runtime adds `rapier.iife.js`, and `R.initVendor()` awaits Rapier's `init()`.
   - The runner adds the files as scripts from `/js/vendor/wasbas/` and `/js/wasbas/runtime/` and shows the state `loading` while they load. Node (`scripts/wasbas/node-host.mjs`) loads them with `vm`.
-- **Vendor bundles** (`ui/js/vendor/wasbas/`). `scripts/build-wasbas-vendor.mjs` builds them with esbuild 0.28.2 from three 0.188.0 and `@dimforge/rapier3d-compat` 0.21.0. It refuses any other installed version; `npm ci` restores the pins.
+- **Vendor bundles** (`ui/js/vendor/wasbas/`). `scripts/build-wasbas-vendor.mjs` builds them with esbuild 0.28.2 from three 0.188.0, `@dimforge/rapier2d-compat` and `@dimforge/rapier3d-compat` 0.21.0. It refuses any other installed version; `npm ci` restores the pins.
   - `three-core.iife.js` (global `WasBasThree`): three plus `Sky`, `OutputShader`, `UnrealBloomPass` and `FullScreenQuad`.
   - `three-loaders.iife.js` (global `WasBasThreeLoaders`): `GLTFLoader`, `MeshoptDecoder`, `OBJLoader`, `MTLLoader` and `STLLoader`. They are built against the global three, so a page holds one copy of three. P6 reads no MTL file yet.
+  - `rapier2d.iife.js` (global `WasBasRapier2D`) embeds the 2D solver.
   - `rapier.iife.js` (global `WasBasRapier`): Rapier with its wasm embedded as base64, so it needs no fetch.
   - `openmpt.iife.js` (global `WasBasOpenMPT`): the tracker ABI of `synth-studio-tracker-abi.js` plus `ui/js/vendor/tracker/openmpt.wasm` as base64, so the sandbox fetches no Wasm binary.
   - `bfxr.iife.js` (global `WasBasBfxr`): the checked-in Bfxr 1.0.4 DSP. The build script does not rebuild it; it records its bytes and SHA-256 in `manifest.json`.
   - `manifest.json` records the pins and the bytes and SHA-256 of each file. `LICENSES.txt` supplies the Three.js and meshoptimizer MIT notices and the Rapier Apache-2.0 license to the packaged UI and 3D exports.
-  - Size caps catch an unexpected dependency: 1.25 MiB for the core, 512 KiB for the loaders and 6 MiB for Rapier.
-  - `npm run build:wasbas-vendor` writes the six files `openmpt.iife.js`, `three-core.iife.js`, `three-loaders.iife.js`, `rapier.iife.js`, `LICENSES.txt` and `manifest.json`. `npm run check:wasbas-vendor` (`--check`) rebuilds them in memory and fails if any byte differs. `npm run test:wasbas` runs the check first. The vendor files are outside the JS line budget.
+  - Size caps catch an unexpected dependency: 1.25 MiB for the core, 512 KiB for the loaders, 4 MiB for Rapier 2D and 6 MiB for Rapier 3D.
+  - `npm run build:wasbas-vendor` writes the vendor files, `LICENSES.txt` and `manifest.json`. `npm run check:wasbas-vendor` (`--check`) rebuilds them in memory and fails if any byte differs. `npm run test:wasbas` runs the check first. The vendor files are outside the JS line budget.
 - **Rendering** (`gfx3d-render.js`).
   - The WebGL2 device (P5b) gains `context()`, `beginExternal()`, `endExternal()` and `drawLayer(tex, w, h)`.
   - `RenderWorld` calls three's `renderer.resetState()` before and after each render, because the device changes GL state between three's frames. `endExternal()` then restores the device's own state.
