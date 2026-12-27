@@ -152,7 +152,7 @@ The game uses an embedded WebAssembly module for bot routes, structural connecti
 
 Wood grain follows each board and stays aligned when a blast breaks it. Oiled stocks catch a broader highlight than polished steel. Sandstone has visible layers, limestone has small pits and granite has brighter mineral flecks. Leather boots and painted helmets pick up light as you move. Gun barrels and receivers are nearly black with a soft sheen. The scout rifle has a translucent blue lens. Polished knife blades reflect a sharper strip of light and fresh blood has a wet sheen. These materials work on WebGPU and WebGL 2 at every graphics setting.
 
-Enable **Comic book style** in Settings for dark outlines, stepped lighting, diagonal hatching and printed dots. The setting is saved separately from graphics quality. Both WebGPU and WebGL 2 draw the scene and weapon in ink while keeping the interface sharp. The default look stays available by switching it off.
+Enable **Comic book style** in Settings for bold silhouettes, fine ink lines, warm highlights and blue-black shadows. Halftone dots shade the midtones and diagonal strokes cross in deep shadow. The print pattern stays fixed as you turn. Both WebGPU and WebGL 2 apply the effect to the scene and weapon while keeping the interface sharp. The setting is off by default and saved independently of graphics quality.
 
 Occasional gusts move snow, sand, dust or spray along exposed ground. Reduced motion disables these gusts. Falling masonry kicks up more dust. A loose slab must have a grounded support path to stay in place.
 
