@@ -113,8 +113,8 @@ func parseCodeStudioGitSearch(output string, limit int) ([]codeStudioSearchResul
 		if len(results) == limit {
 			return results, true
 		}
-		preview, _ := capCodeStudioExecOutput(strings.TrimSuffix(text[end+1:], "\r"), codeStudioGitSearchPreview)
-		results = append(results, codeStudioSearchResult{Path: path, Line: line, Preview: preview})
+		preview, shortened := capCodeStudioExecOutput(strings.TrimSuffix(text[end+1:], "\r"), codeStudioGitSearchPreview)
+		results = append(results, codeStudioSearchResult{Path: path, Line: line, Preview: preview, PreviewTruncated: shortened})
 	}
 	return results, false
 }

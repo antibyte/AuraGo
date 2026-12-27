@@ -126,6 +126,10 @@
 
 .cs-deck-layout-button { margin-left: 6px; }
 .cs-deck[data-level="4"] { column-gap: 8px; padding: 0 6px; }
+.cs-deck-short, .cs-deck[data-level="4"] .cs-deck-hint { display: none; }
+.cs-deck[data-level="4"] .cs-deck-short { display: block; overflow: hidden; text-overflow: ellipsis; }
+.cs-deck[data-level="4"] .cs-deck-project { max-width: 46%; }
+.cs-deck[data-level="4"] .cs-deck-palette { flex-basis: auto; }
 .cs-deck[data-level="4"] .cs-run { margin-right: 0; }
 .cs-deck[data-level="4"] .cs-run > button { padding: 0 7px; }
 .cs-deck[data-level="4"] .cs-run-entry { gap: 3px; }
@@ -142,5 +146,6 @@
 
 @media (pointer: coarse) {
     .cs-deck :is(.cs-deck-center, .cs-run) { height: 36px; }
-    .cs-deck-menu { height: 36px; }
+    .cs-deck-menu, .cs-deck-project { height: 36px; }
+    .cs-deck[data-level="4"] :is(.cs-run > button, .cs-deck-menu-button) { min-width: 36px; }
 }

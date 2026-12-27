@@ -142,6 +142,11 @@ What all of them use:
   desktop). The answer comes in lines: the first list can be searched while it grows, a later one takes its place when it is whole.
   Whoever goes through all names does it in slices (`workInPieces()`, `nameFinder()` of the tree) and once for each list, so 200,000
   names hold up no frame. A list that is cut off or has unreadable folders says so in the palette. `projectFiles()` hands it out.
+  Project symbol lookup waits for the repository list and searches in batches of eight. A finished request can still be partial.
+  Show coverage in the palette. An aborted search cannot replace a completed answer or remove a newer request.
+- At the narrowest deck level show the short search label with the full accessible name. The settings section picker replaces
+  the horizontal strip on narrow pages. Verify `TestCodeStudioSmallWindowBrowser` and `TestCodeStudioRecoverySourcesBrowser`.
+- JSON formatting changes only inter-token whitespace, also on save. Preserve duplicate keys, key order and literal spellings.
 - For a thing with a route nobody runs a shell command. `POST /exec` is left where a program of the project runs or no route exists:
   formatters (`format.js`), checks (`problems.js`), and the files that differ between two branches (`lsp-workspace.js`).
 - The command palette captures its originating window and uses `CodeStudioApp.command(name, args, windowId)`; never dispatch

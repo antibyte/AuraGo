@@ -829,13 +829,15 @@ Server-owned HTTP and cross-component integration contracts.
 - Code Studio Git runs on the request's Docker or SSH backend. Status uses
   porcelain v1 with `--branch --untracked-files=all` and NUL-delimited records.
   Keep both index/worktree columns and `original_path` for renames and copies.
-  Tracking counts are local. Only a missing repository offers initialization.
+  Tracking counts are local. When ahead, `tracking.outgoing` previews up to ten commits in the local upstream-to-tip range.
+  Only a missing repository offers initialization. Verify `TestCodeStudioGitSyncAndStashRoundTrip`.
   Preserve filename bytes through diff requests and use `--literal-pathspecs` for
   Git file operands. Missing repositories and empty logs expose no Git diagnostics
   as repository data. Verify `TestCodeStudioGitFailuresAreNotRepositoryData` and
   `TestCodeStudioGitUsesLiteralPathspecs`. Search uses
   an explicit grep pattern operand (`-e`) and option terminator (`--`).
-  It keeps the first 200 matches and sets `truncated` when more lines remain.
+  The default is 200 matching lines. Set `truncated` when more lines remain and `preview_truncated` on a shortened Git result.
+  A shortened preview cannot authorise a bulk replacement. Verify `TestCodeStudioGitSearch`.
   An invalid line before that cap still fails the search. Verify
   `TestCodeStudioGitPorcelain*`, `TestCodeStudioSearchLeadingDash*` and
   `TestCodeStudioSearchCapsResults`.
@@ -1093,6 +1095,8 @@ Server-owned HTTP and cross-component integration contracts.
   such files apart, `codehistory.Checkpoint` reports them as not restorable.
   Verify `TestCodeStudioUndoOfLookalikes`.
 - The store of the local history has its own guide: `../codehistory/AGENTS.md`.
+- `GET history?recovery=` searches metadata for file versions and Aura checkpoint files in the requested workspace.
+  Return at most 200 rows and `truncated`. Content and restore use their existing routes. Verify `TestCodeStudioHistoryRoutes`.
 - "Kept" is a promise (`code_studio_keep.go`, `secureCodeStudioFile`): the content can be
   read back for the whole time of the history, whatever is saved, deleted or cleaned up
   afterwards. Record content that is about to go with `NewVersion.Keep`, and call it kept

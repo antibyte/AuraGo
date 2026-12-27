@@ -13,12 +13,13 @@ import (
 // The panel only needs names and local tracking information. Never return
 // remote URLs, credential helper output or the raw result of a network command.
 type codeStudioGitTracking struct {
-	Branch   string   `json:"-"`
-	Remotes  []string `json:"remotes"`
-	Upstream string   `json:"upstream"`
-	Ahead    int      `json:"ahead"`
-	Behind   int      `json:"behind"`
-	Gone     bool     `json:"gone"`
+	Branch   string              `json:"-"`
+	Remotes  []string            `json:"remotes"`
+	Upstream string              `json:"upstream"`
+	Ahead    int                 `json:"ahead"`
+	Behind   int                 `json:"behind"`
+	Gone     bool                `json:"gone"`
+	Outgoing []map[string]string `json:"outgoing,omitempty"`
 }
 
 func (t *codeStudioGitTracking) parseHeader(header string) {

@@ -35,6 +35,8 @@ test('a line is cut around its first hit', () => {
 
 test('patterns become requests the server can answer', () => {
     const plan = (include, exclude, scope = '/workspace') => S.searchRequests({ scope, include, exclude });
+    assert.equal(plan('a,b,c,d,e,f,g,h').partial, false);
+    assert.equal(plan('a,b,c,d,e,f,g,h,i').partial, true);
     same(plan('', '').requests, [{ path: '/workspace', include: '', exclude: '' }]);
     same(plan('*.ts, *.tsx', 'dist/').requests, [{ path: '/workspace', include: '*.ts', exclude: 'dist' }, { path: '/workspace', include: '*.tsx', exclude: 'dist' }]);
     same(plan('web/src/*.ts', '', '/workspace/app').requests, [{ path: '/workspace/app/web/src', include: '*.ts', exclude: '' }]);

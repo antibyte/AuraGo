@@ -114,6 +114,9 @@ In an SSH folder, Git, language servers and tools come from the other computer. 
 | `#` | symbols in the whole project |
 | `:` | a line, for example `:42` |
 
+Project symbol search shows how many repositories it has searched. It checks up to eight at a time.
+Try a more specific name if results are partial.
+
 **Enter** opens the hit, **Ctrl+Enter** opens it beside the current file. **Shift+Enter** sends your input to Aura as a question. When a
 command is not possible right now, the reason stands beside it.
 
@@ -212,8 +215,15 @@ asks you as it always does.
 - Without encryption the browser keeps nothing. That is so when you open AuraGo in your network with `http://` instead of `https://`, when AuraGo has no
   vault, and while the Virtual Desktop is read-only. Your text and your open tabs then stay only until you leave the page. The settings name the
   reason, and the browser asks before you leave.
-- Files with secrets, for example `.env` or private keys, get **no** copy. Save them before you leave the page.
-- In a private window the browser keeps nothing. The settings say so.
+- Save manually when a protected name such as `.env` or a detected private key prevents a new browser copy.
+- The status bar shows whether the file is saved, waiting for a backup, backed up in the browser or excluded from recovery.
+
+Use **File → Local history → Recovery center** or click the save status to search by file or task.
+Compare drafts, local versions and Aura checkpoints. The list includes up to 200 matching server entries and this browser's drafts.
+When several drafts exist, the others stay available. **Save a copy** creates a separate file in the same folder.
+**Discard** removes only the confirmed draft.
+
+JSON formatting preserves the order of keys, duplicate keys and the exact spelling of numbers.
 
 ### Understanding Code
 
@@ -238,6 +248,7 @@ and regular expressions. Behind the three dots you limit the search to certain f
 
 **Ctrl+Shift+H** opens the field for replacing. You see beforehand what changes, and replace one hit, one file or everything. In open files Code
 Studio only changes the text in the editor. Without automatic saving you save them yourself. It leaves out files that have changed since the search, and names them.
+Indentation counts too. With partial results you can still replace individual matches. Narrow the search before replacing a whole file or all matches.
 
 ### Tasks in the Code
 
@@ -271,6 +282,8 @@ among them, and the view tells you so. You choose the tags in the settings under
   asks whether all changes belong in the commit. The button with the spark beside it lets Aura suggest the message. If you have written something
   already, the suggestion stands below it, and only **Use it** puts it in.
 - **After that** the same button offers the next step: push, pull, sync or publish the branch. Code Studio asks before the first push to a branch.
+  Check the remote, destination and outgoing commits. If the destination or local commit changes during fetch,
+  sync stops so you can review the new state before starting again.
 - **Review:** The magnifier with the spark beside **Staged** and **Changes** lets Aura read these changes. What she notices stands in the **Review** area
   and as a spark beside the line. A click on it shows the finding with **Fix**, **Ask** and **Hide**. The findings move with their line and say when you have
   changed it since then. Aura changes nothing while she reads.

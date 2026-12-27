@@ -12,6 +12,7 @@
 
     function deckMarkup() {
         const menu = tr('codeStudio.menu', 'Menu');
+        const hint = tr('codeStudio.palettePlaceholder', 'File, command, symbol or question');
         const command = (className, id, icon, size) => `<button type="button" class="${className}" data-command="${id}">${csIcon(icon, size)}</button>`;
         return `<div class="cs-deck-side" data-side="left">
                 <span class="cs-deck-logo" aria-hidden="true">${csIcon('spark', 19)}</span>
@@ -24,8 +25,8 @@
             </div>
             <div class="cs-deck-center" data-deck-center data-titlebar-nodrag>
                 ${csIcon('search', 14)}<button type="button" class="cs-deck-project" data-ws-switcher aria-haspopup="menu"><span></span></button>
-                <button type="button" class="cs-deck-palette" data-action="command-palette">
-                    <span class="cs-deck-hint">${esc(tr('codeStudio.palettePlaceholder', 'File, command, symbol or question'))}</span><kbd class="cs-kbd">${esc(shortcutText('Ctrl+P'))}</kbd>
+                <button type="button" class="cs-deck-palette" data-action="command-palette" aria-label="${esc(hint)}" title="${esc(hint)}">
+                    <span class="cs-deck-hint">${esc(hint)}</span><span class="cs-deck-short">${esc(tr('codeStudio.search', 'Search'))}</span><kbd class="cs-kbd">${esc(shortcutText('Ctrl+P'))}</kbd>
                 </button>
             </div>
             <div class="cs-deck-side" data-side="right">

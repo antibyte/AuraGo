@@ -1733,6 +1733,7 @@
         }),
         search: (options, signal) => api('/api/code-studio/search?' + new URLSearchParams(options), { signal }),
         // Local history. restoreVersion takes an entry of "kept", see undo-notice.js; the rest is for timeline-versions.js.
+        recovery: (query, signal) => api('/api/code-studio/history?recovery=' + encodeURIComponent(query), { signal }),
         fileHistory: path => api('/api/code-studio/history?path=' + encodeURIComponent(path)),
         historyVersion: (id, signal) => api('/api/code-studio/history/' + encodeURIComponent(id), { signal }),
         deleteHistory: path => api('/api/code-studio/history' + (path ? '?path=' + encodeURIComponent(path) : ''), { method: 'DELETE' }), // without a path: of all files
@@ -2233,6 +2234,7 @@
         'git-toggle-blame': ['blame', 'annotate', 'who changed this line', 'git blame', 'annotieren', 'wer hat das geändert'],
         'git-file-history': ['file history', 'git log', 'timeline', 'dateiverlauf', 'historie', 'änderungsverlauf'],
 
+        recovery: ['drafts', 'restore', 'compare versions', 'checkpoints', 'entwürfe', 'wiederherstellen', 'versionen vergleichen', 'sicherung'],
         timeline: ['timeline', 'local history', 'versions of file', 'old version', 'zeitachse', 'lokaler verlauf', 'frühere versionen', 'alte fassung'],
         'history-restore': ['restore version', 'bring back version', 'version wiederherstellen', 'alte fassung zurückholen'],
         'history-delete': ['clear file history', 'delete versions', 'verlauf der datei löschen', 'versionen löschen'],
@@ -7101,6 +7103,7 @@
         return openStudioDialog({
             role: 'alertdialog', cancelValue: false,
             markup: `<p data-dialog-text>${signHTML(message)}</p>
+                ${settings.detail ? `<pre class="cs-confirm-detail">${signHTML(settings.detail)}</pre>` : ''}
                 <div class="cs-modal-actions">
                     <button type="button" class="cs-btn" data-cancel>${esc(tr('desktop.cancel', 'Cancel'))}</button>
                     <button type="button" class="cs-btn ${danger ? 'is-danger' : 'is-primary'}" data-confirm>${csIcon(icon, 15)}<span>${signHTML(settings.confirmLabel || tr('desktop.delete', 'Delete'))}</span></button>
@@ -8887,6 +8890,7 @@
             return {
                 key: 'restored', icon: 'history', tone: 'quiet', title: tr('codeStudio.draftBack', 'Your unsaved text is back'), text: typed.trim(),
                 actions: [
+                    ...(tab.restored.alternatives ? [{ id: 'recovery', label: tr('codeStudio.recoveryCompare', 'Compare versions'), run: () => openRecovery(tab.path) }] : []),
                     ...(tab.saved === null || diskIsCompared(tab) ? [] : [{ id: 'compare', label: tr('codeStudio.compare', 'Compare'), run: () => compareWithSaved(tab) }]),
                     { id: 'discard', label: tr('codeStudio.discard', 'Discard'), run: () => discardDraft(tab) }
                 ],
@@ -9007,16 +9011,9 @@
         return [...old, ...rest.filter(draft => (sum += draft.size) > limit)].map(draft => draft.key);
     }
 
-    // Which draft is the text of which path, when nobody has them on screen any more: { chosen, older }. The one of this page
-    // comes first, because this page showed it before it was loaded again. Among the others the text typed last wins. older are
-    // those that it replaces; one that was typed after the chosen one stays for later.
-    function choose(drafts, page) {
-        const byPath = new Map();
-        for (const draft of [...drafts].sort((a, b) => (b.page === page) - (a.page === page) || b.at - a.at)) {
-            if (!byPath.has(draft.path)) byPath.set(draft.path, draft);
-        }
-        const chosen = [...byPath.values()];
-        return { chosen, older: drafts.filter(draft => draft.at < byPath.get(draft.path).at) };
+    // Prefer this page after a reload, then the newest readable copy. A different page can have independent edits.
+    function candidates(drafts, page) {
+        return [...drafts].sort((a, b) => (b.page === page) - (a.page === page) || b.at - a.at);
     }
 
     // What a page that was left has put into localStorage: [{ draft, text }]. Anything else there is ignored.
@@ -9028,7 +9025,7 @@
         return Array.isArray(items) ? items.filter(item => !!item && typeof item.text === 'string' && isDraft(item.draft)) : [];
     }
 
-    return { MAX_TOTAL, MAX_AGE_MS, REST_MS, BUSY_MS, keyOf, delay, leaving, choose, parseLeft };
+    return { MAX_TOTAL, MAX_AGE_MS, REST_MS, BUSY_MS, keyOf, delay, leaving, candidates, parseLeft };
 });
 
 ;
@@ -9115,13 +9112,21 @@
             return null;
         }
         return new Promise((resolve, reject) => {
-            const request = work(transaction.objectStore('drafts'), transaction.objectStore('texts'), transaction);
+            let request;
+            try {
+                request = work(transaction.objectStore('drafts'), transaction.objectStore('texts'), transaction);
+            } catch (err) {
+                transaction.abort();
+                reject(err);
+                return;
+            }
             transaction.oncomplete = () => resolve(request ? request.result : undefined);
             transaction.onabort = event => {
                 event.preventDefault();
                 reject(transaction.error || new Error('drafts'));
             };
-            transaction.onerror = event => event.preventDefault();
+            // Let request errors abort both writes. A successful metadata write alone is not a backup.
+            transaction.onerror = event => event.stopPropagation();
         });
     }
 
@@ -9173,8 +9178,11 @@
 
     /* ---- Writing ---- */
 
-    async function putDraft(draft, text) {
-        draftStore.unconfirmed.set(draft.key, { draft, text });
+    async function putDraft(draft, text, before) {
+        const previous = before && draftStore.unconfirmed.get(before.key);
+        const retire = previous && previous.draft.id === before.id ? [...previous.retire] : [];
+        if (before && before.key !== draft.key) retire.push(before);
+        draftStore.unconfirmed.set(draft.key, { draft, text, retire });
         keepRoomToLeave();
         if (sealing.key) await storeDraft(draftStore.unconfirmed.get(draft.key));
         else sealAsked().then(() => emitToAll('drafts', {}));
@@ -9193,7 +9201,12 @@
             if (current()) setDraftTrouble('full');
             return;
         }
-        if (current()) unconfirmed.delete(draft.key);
+        if (!current()) return;
+        unconfirmed.delete(draft.key);
+        if (item.retire.length) {
+            const shown = await shownDrafts(item.retire.map(old => old.key));
+            for (const old of item.retire) if (!shown.has(old.key)) await removeDraft(old);
+        }
         if (!unconfirmed.size) forgetLeftDrafts();
         setDraftTrouble('');
         if (before) storeWaitingDrafts();
@@ -9215,7 +9228,7 @@
 
     // The shortest texts first, so that a long one does not take the room of the others.
     function leaveDrafts() {
-        const items = Array.from(draftStore.unconfirmed.values()).sort((a, b) => a.text.length - b.text.length);
+        const items = Array.from(draftStore.unconfirmed.values(), ({ draft, text }) => ({ draft, text })).sort((a, b) => a.text.length - b.text.length);
         while (items.length) {
             const note = sealNow(['left', draftPage()], JSON.stringify(items));
             try {
@@ -9345,14 +9358,11 @@
         const { closed } = draftStore;
         const shown = await shownDrafts(all.map(draft => draft.key));
         const held = all.filter(draft => shown.has(draft.key)).reduce((sum, draft) => sum + draft.size, 0);
-        const others = closed.map((record, index) => ({ key: record.key || `left ${index}`, at: record.at, size: record.size, left: record.left }));
+        const others = closed.map((record, index) => ({ id: record.id, key: record.key || `left ${index}`, at: record.at, size: record.size, left: record.left }));
         const going = new Set(DRAFTS.leaving([...all.filter(draft => !shown.has(draft.key)), ...others], Date.now(), held));
         if (!going.size) return;
         others.filter(record => record.left && going.has(record.key)).forEach(record => forgetLeft(record.left));
-        const names = [...going, ...(sealing.key ? await Promise.all(all.filter(draft => going.has(draft.key)).map(draft => draftName(draft.key))) : [])];
-        await inDraftStore('readwrite', (drafts, texts) => {
-            names.forEach(name => { drafts.delete(name); texts.delete(name); });
-        }).catch(() => {});
+        await Promise.all([...all, ...others].filter(record => !record.left && going.has(record.key)).map(removeDraft));
     }
 
     // For the settings, also those that nobody can open. Text in open tabs stays there and gets a new copy with the next change.
@@ -9456,7 +9466,7 @@
             owners.set(key, [...(owners.get(key) || []), { instance, owner }]);
         });
         instances.forEach(instance => {
-            instance.openTabs.forEach(tab => { if (tab.modified && mayHaveDraft(tab)) add(draftKey(instance, 'file', tab.path), instance, tab); });
+            instance.openTabs.forEach(tab => { if (tab.modified && mayHaveDraft(tab)) add(draftKey(instance, 'file', tab.path, tab), instance, tab); });
             const { messageDraft } = instance.gitReview;
             if (messageDraft && hasCommitText(instance)) add(draftKey(instance, 'commit', instance.gitRepository), instance, messageDraft);
             if (hasAuraDraft(instance)) add(draftKey(instance, 'aura', String(instance.sessionPlace)), instance, instance.aura.field);
@@ -9464,7 +9474,7 @@
         return owners;
     }
 
-    function draftKey(instance, kind, path) { return DRAFTS.keyOf(kind, instance.workspaceId, draftPage(), path); }
+    function draftKey(instance, kind, path, owner) { return DRAFTS.keyOf(kind, instance.workspaceId, owner?.draftPage || draftPage(), path); }
 
     // Those of the keys whose text is on screen in this page or in another one.
     async function shownDrafts(keys) {
@@ -9532,7 +9542,8 @@
         }
         if (!draftsWanted() || !mayHaveDraft(tab) || !isLiveInstance(state)) return;
         const { draft } = tab;
-        if (draft && draft.sha === tab.sha && draft.revision === (tab.revision || 0) && draft.key === draftKey(state, 'file', tab.path)) return;
+        // Opening a copy from another page is a read. Only an edit, rename or new base needs a new record.
+        if (draft && draft.sha === tab.sha && draft.revision === (tab.revision || 0) && draft.key === DRAFTS.keyOf('file', state.workspaceId, draft.page, tab.path)) return;
         scheduleDraft(tab, () => writeTabDraft(tab));
     }
 
@@ -9554,19 +9565,29 @@
         clearTimeout(tab.draftTimer);
         tab.draftSince = 0;
         if (!tab.modified || !state.openTabs.includes(tab) || !draftsWanted() || !mayHaveDraft(tab)) return;
-        writeDraft(tab, 'file', tab.path, tab.content, { sha: tab.sha, eol: tab.eol, mixed: tab.mixed });
+        const content = tab.content;
+        tab.draftExcluded = window.CodeStudioSensitiveModel.hasPrivateKey(content);
+        if (tab.draftExcluded) {
+            emit('drafts', {});
+            return;
+        }
+        writeDraft(tab, 'file', tab.path, content, { sha: tab.sha, eol: tab.eol, mixed: tab.mixed });
     }
 
     // One copy for each text: when it gets another key, because the file was renamed or the text came from another page, the
     // old copy goes after the new one is written.
     function writeDraft(owner, kind, path, content, version) {
         const before = owner.draft;
+        // Two windows on this page can edit one file independently. Keep the second key stable across writes.
+        if (kind === 'file' && !owner.draftPage) {
+            const key = draftKey(state, kind, path);
+            if (windowsOnWorkspace(state.workspaceId).some(win => win !== state && win.openTabs.some(tab => tab.draft?.key === key))) owner.draftPage = newDraftId();
+        }
         const draft = {
-            key: draftKey(state, kind, path), kind, workspace: state.workspaceId, path, page: draftPage(), ...version, at: Date.now(), size: content.length, id: newDraftId()
+            key: draftKey(state, kind, path, owner), kind, workspace: state.workspaceId, path, page: owner.draftPage || draftPage(), ...version, at: Date.now(), size: content.length, id: newDraftId()
         };
-        owner.draft = { key: draft.key, id: draft.id, sha: draft.sha, revision: owner.revision || 0 };
-        const kept = putDraft(draft, content);
-        if (before && before.key !== draft.key) kept.then(() => removeDraft(before));
+        owner.draft = { key: draft.key, page: draft.page, id: draft.id, sha: draft.sha, revision: owner.revision || 0 };
+        putDraft(draft, content, before);
     }
 
     function dropDraft(owner) {
@@ -9574,6 +9595,7 @@
         owner.draftSince = 0;
         const { draft } = owner;
         owner.draft = owner.restored = null;
+        owner.draftExcluded = false;
         if (draft) removeDraft(draft);
     }
 
@@ -9605,13 +9627,16 @@
         const wanted = (await listDrafts()).filter(draft => draft.kind === kind && draft.workspace === workspaceId && (!paths || paths.includes(draft.path)));
         if (!wanted.length) return new Map();
         const shown = await shownDrafts(wanted.map(draft => draft.key));
-        const { chosen, older } = DRAFTS.choose(wanted.filter(draft => !shown.has(draft.key)), draftPage());
+        const candidates = DRAFTS.candidates(wanted.filter(draft => !shown.has(draft.key)), draftPage());
         const found = new Map();
-        for (const draft of chosen) {
+        for (const draft of candidates) {
+            if (found.has(draft.path)) {
+                found.get(draft.path).alternatives++;
+                continue;
+            }
             const text = await readDraftText(draft);
-            if (text !== null) found.set(draft.path, { draft, text });
+            if (text !== null) found.set(draft.path, { draft, text, alternatives: 0 });
         }
-        older.forEach(removeDraft);
         return found;
     }
 
@@ -9625,7 +9650,7 @@
     }
 
     // The tab has its unsaved text again, with everything a save needs to know about the version it comes from.
-    function takeDraft(tab, { draft, text }) {
+    function takeDraft(tab, { draft, text, alternatives }) {
         tab.problem = null;
         if (VIEWER.hasSource(tab.path)) tab.asText = true;
         tab.text = state.editorType === 'textarea' ? DOC.plainText(text).text : text;
@@ -9635,8 +9660,8 @@
         tab.mixed = !!draft.mixed;
         tab.size = text.length;
         tab.preview = false;
-        tab.restored = { at: draft.at };
-        tab.draft = { key: draft.key, id: draft.id, sha: draft.sha, revision: tab.revision || 0 };
+        tab.restored = { at: draft.at, alternatives };
+        tab.draft = { key: draft.key, page: draft.page, id: draft.id, sha: draft.sha, revision: tab.revision || 0 };
         updateTabModified(tab);
     }
 
@@ -22105,12 +22130,13 @@
                 <button type="button" class="cs-btn is-ghost" data-settings-reset>${csIcon('undo', 14)}<span>${esc(tr('codeStudio.settingsResetAll', 'Reset all'))}</span></button>
             </header>
             <div class="cs-settings-body">
+                <select class="cs-field cs-settings-picker" aria-label="${esc(tr('codeStudio.settingsSections', 'Sections'))}"></select>
                 <nav class="cs-settings-nav" aria-label="${esc(tr('codeStudio.settingsSections', 'Sections'))}"></nav>
                 <div class="cs-settings-list cs-scroll" tabindex="-1"></div>
             </div></div>
             <div class="cs-sr" role="status" data-settings-count></div>`;
         const view = {
-            page, sections, tab, frame: page.firstChild, input: page.querySelector('input'), list: page.querySelector('.cs-settings-list'), nav: page.querySelector('nav'),
+            page, sections, tab, frame: page.firstChild, input: page.querySelector('input'), list: page.querySelector('.cs-settings-list'), nav: page.querySelector('nav'), picker: page.querySelector('.cs-settings-picker'),
             remembered: tab.settingsPage || { query: '', top: 0 }
         };
         sections.forEach(section => buildSettingsSection(view, section));
@@ -22163,6 +22189,8 @@
         });
         link.innerHTML = `${csIcon(section.icon, 15)}<span class="cs-row-label">${esc(section.title)}</span>`;
         view.nav.append(link);
+        section.option = new Option(section.title, section.id);
+        view.picker.add(section.option);
     }
 
     // In a low window the head scrolls away with the list, see code-studio-settings.css.
@@ -22170,7 +22198,7 @@
 
     // Where a section begins to be read: below the strip of the sections when that stays at the top.
     function settingsTop(view, scroller) {
-        const strip = scroller === view.frame && getComputedStyle(view.nav).display === 'flex' ? view.nav.offsetHeight : 0;
+        const strip = scroller === view.frame ? view.picker.offsetHeight : 0;
         return scroller.getBoundingClientRect().top + strip;
     }
 
@@ -22263,7 +22291,7 @@
                 return hit;
             }).length + (section.content ? section.content.update(query, fits([section.title, section.words])) : 0);
             section.element.hidden = !shown;
-            section.link.hidden = !shown;
+            section.link.hidden = section.option.hidden = section.option.disabled = !shown;
             count += shown;
         });
         const empty = view.list.querySelector('.cs-settings-empty');
@@ -22294,12 +22322,8 @@
             section.link.classList.toggle('is-active', section === current);
             setAttribute(section.link, 'aria-current', section === current ? 'true' : null);
         });
-        // On a narrow page the sections are a strip that scrolls.
-        const { nav } = view;
-        if (current && nav.scrollWidth > nav.clientWidth) {
-            const [strip, link] = [nav, current.link].map(element => element.getBoundingClientRect());
-            nav.scrollLeft += link.left + link.width / 2 - strip.left - strip.width / 2;
-        }
+        view.picker.disabled = !current;
+        view.picker.value = current ? current.id : '';
         view.chosenAt = chosen ? scroller.scrollTop : null;
         keepOneTabStop(view.nav, '.cs-row', '[aria-current="true"]');
     }
@@ -22316,6 +22340,7 @@
         [list, frame].forEach(scroller => scroller.addEventListener('scroll', bind(() => {
             if (![scroller.scrollTop, Math.round(scroller.scrollTop)].includes(view.chosenAt)) markSettingsSection(view);
         }), { passive: true }));
+        view.picker.addEventListener('change', bind(() => view.sections.find(section => section.id === view.picker.value)?.link.click()));
         nav.addEventListener('keydown', bind(event => moveInToolbar(event, nav, '.cs-row')));
         page.addEventListener('keydown', bind(event => {
             if (event.key !== 'Escape' || event.defaultPrevented || !input.value) return;
@@ -22414,14 +22439,24 @@
     }
 
     function formatJsonText(text, settings) {
-        // Numbers keep their source text (JSON.rawJSON), so large integers survive the round trip.
-        const reviver = typeof JSON.rawJSON === 'function'
-            ? (key, value, context) => (typeof value === 'number' && context && typeof context.source === 'string' ? JSON.rawJSON(context.source) : value)
-            : undefined;
-        const parsed = JSON.parse(text, reviver);
+        // Validate once. Only whitespace between tokens may change, even for duplicate names and huge numbers.
+        JSON.parse(text);
         const newline = text.includes('\r\n') ? '\r\n' : '\n';
-        let output = JSON.stringify(parsed, null, settings.insertSpaces ? settings.tabSize : '\t');
-        if (newline !== '\n') output = output.split('\n').join(newline);
+        const indent = settings.insertSpaces ? ' '.repeat(settings.tabSize) : '\t';
+        let output = '';
+        let depth = 0;
+        let previous = '';
+        for (const [token] of text.matchAll(/"(?:\\.|[^"\\])*"|[{}\[\],:]|[^\s{}\[\],:"]+/g)) {
+            const closing = token === '}' || token === ']';
+            const opened = previous === '{' || previous === '[';
+            if (closing) depth--;
+            if (previous === ',' || closing !== opened) output += newline + indent.repeat(depth);
+            if (previous === ':') output += ' ';
+            output += token;
+            if (token === '{' || token === '[') depth++;
+            if (output.length > 16 * 1024 * 1024) throw new Error(tr('codeStudio.formatTruncated', 'The formatter output was too large and was not applied.'));
+            previous = token;
+        }
         return /\r?\n$/.test(text) ? output + newline : output;
     }
 
@@ -27613,12 +27648,12 @@
     const MIN_QUERY = 2; // a single letter is searched with Enter only
 
     // [start, end] of every hit in the line. regex carries the g flag, null marks nothing.
-    function hitRanges(line, regex) {
+    function hitRanges(line, regex, limit = MAX_HITS_IN_LINE) {
         const text = String(line || '');
         const ranges = [];
         if (!regex) return ranges;
         regex.lastIndex = 0;
-        for (let match = regex.exec(text); match && ranges.length < MAX_HITS_IN_LINE; match = regex.exec(text)) {
+        for (let match = regex.exec(text); match && ranges.length < limit; match = regex.exec(text)) {
             if (match[0] === '') regex.lastIndex += 1;
             else ranges.push([match.index, match.index + match[0].length]);
         }
@@ -27699,7 +27734,8 @@
     // stays, covers whether a file belongs to the searched ones at all.
     function searchRequests({ scope, include, exclude }) {
         const inFolder = folder => (folder ? scope.replace(/\/$/, '') + '/' + folder : scope);
-        const wanted = patterns(include).slice(0, MAX_INCLUDES).map(pattern => {
+        const includes = patterns(include);
+        const wanted = includes.slice(0, MAX_INCLUDES).map(pattern => {
             const slash = pattern.lastIndexOf('/');
             const folder = pattern.slice(0, Math.max(0, slash)).replace(/\/?\*+$/, '');
             const name = pattern.slice(slash + 1);
@@ -27716,7 +27752,7 @@
         };
         const covers = path => keeps(path) && requests.some(request => path.startsWith(request.path.replace(/\/$/, '') + '/')
             && (!request.include || globPattern(request.include).test(path.slice(path.lastIndexOf('/') + 1))));
-        return { requests, keeps, covers };
+        return { requests, keeps, covers, partial: includes.length > MAX_INCLUDES };
     }
 
     // Several answers as one list without doubles.
@@ -28050,9 +28086,13 @@
             state.searchError = error;
             const found = model.mergeResults(answers.map(answer => answer.results || [])).filter(result => plan.keeps(result.path));
             // Open files are listed from their buffers (replace.js), the others as the server found them.
-            const listed = overlayOpenTabResults(found, plan.covers).filter(result => !searchResultDismissed(result));
-            state.searchTruncated = answers.some(answer => answer.truncated) || listed.length > SEARCH_LIMIT;
-            state.searchResults = listed.slice(0, SEARCH_LIMIT).map(result => ({ ...result, hits: searchHits(result) }));
+            const listed = overlayOpenTabResults(found, plan.covers);
+            state.searchTruncated = !!error || plan.partial || answers.some(answer => answer.truncated) || listed.length > SEARCH_LIMIT;
+            state.searchResults = listed.filter(result => !searchResultDismissed(result)).slice(0, SEARCH_LIMIT).map(result => {
+                const hits = searchHits(result);
+                if (result.preview_truncated || hits > REPLACE_LINE_LIMIT) state.searchTruncated = true;
+                return { ...result, hits: Math.min(hits, REPLACE_LINE_LIMIT) };
+            });
             if (!same) shellPart('[data-search-results]').scrollTop = 0;
             renderSearchResults();
             refreshHeads();
@@ -28174,7 +28214,8 @@
     // How often the search was found in the line. The server also lists lines its own expressions find and those of the
     // browser do not; they count once.
     function searchHits(result) {
-        return Math.max(1, window.CodeStudioSearchModel.hitRanges(result.preview, buildReplaceRegExp(state.searchQuery, state.searchOptions || {})).length);
+        const hits = window.CodeStudioSearchModel.hitRanges(result.preview, buildReplaceRegExp(state.searchQuery, state.searchOptions || {}), REPLACE_LINE_LIMIT + 1);
+        return Math.max(1, hits.length);
     }
 
     // Everything the list shows, as flat rows with keys that survive an update. all: also what is folded.
@@ -28192,7 +28233,7 @@
                 if (!state.searchReplaceOpen) return [row];
                 if (!line.matches) return [{ ...row, kind: 'replace', nomatch: !!job }];
                 return Array.from({ length: line.matches }, (_, occurrence) => ({
-                    ...row, key: `${row.key}:${occurrence}`, kind: 'replace', occurrence, parts: replaceMatchPreview(line.segments, occurrence)
+                    ...row, key: `${row.key}:${occurrence}`, kind: 'replace', occurrence, parts: line.segments
                 }));
             })];
         });
@@ -28243,7 +28284,7 @@
         setAttribute(row, 'aria-level', item.kind === 'file' ? 1 : 2);
         const button = row.querySelector('[data-replace-file-action], [data-replace-one]');
         if (button) {
-            const reason = projectReplaceReason();
+            const reason = item.kind === 'file' && state.searchTruncated ? projectReplaceHint() : projectReplaceReason();
             button.disabled = !!reason || (item.kind === 'file' && !item.count);
             setAttribute(button, 'title', button.getAttribute('aria-label') + (reason ? '\n' + reason : ''));
         }
@@ -28282,7 +28323,7 @@
 
     function replaceRowHtml(item) {
         if (!item.parts) return markedHTML(String(item.preview || '').trim()) + (item.nomatch ? `<span class="cs-replace-nomatch">${esc(tr('codeStudio.replaceNoMatchLine', 'no match'))}</span>` : '');
-        const { before, old, next, after } = item.parts;
+        const { before, old, next, after } = replaceMatchPreview(item.parts, item.occurrence);
         const lead = window.CodeStudioSearchModel.shortLead(before, old.length + next.length, after.length, state.searchRoom);
         return `${markedHTML(lead)}<del class="cs-replace-old">${markedHTML(old)}</del><ins class="cs-replace-new">${markedHTML(next)}</ins>${markedHTML(after.slice(0, 200))}`;
     }
@@ -28405,7 +28446,7 @@
 
     function searchRowMenu(item) {
         const file = item.kind === 'file';
-        const reason = projectReplaceReason();
+        const reason = file && state.searchTruncated ? projectReplaceHint() : projectReplaceReason();
         return [
             !file && { label: tr('codeStudio.searchOpenResult', 'Open'), icon: 'file', run: () => openSearchRow(item) },
             state.searchReplaceOpen && (file || item.parts) && {
@@ -28468,7 +28509,8 @@
     // file. Open files change in their editor buffer as one undoable transaction and are not written;
     // closed files are read with GET /api/code-studio/file and written back with PUT.
 
-    // --- Project replace: pure helpers. No DOM and no studio state; scripts/test-code-studio-replace.mjs runs them in a VM. ---
+    // --- Project replace: pure helpers. No DOM and no studio state; replace.test.cjs runs them in a VM. ---
+    const REPLACE_LINE_LIMIT = 5000;
 
     // Same options as the search: literal text is escaped (escapeRegExp from find.js), whole word wraps
     // the pattern in \b and the case switch decides the i flag. Returns null for an empty query or for a
@@ -28547,10 +28589,14 @@
         let cursor = 0;
         let found = 0;
         let match;
-        while (found < 5000 && (match = pattern.exec(text)) !== null) {
+        while ((match = pattern.exec(text)) !== null) {
             if (match[0] === '') {
                 pattern.lastIndex += 1;
                 continue;
+            }
+            if (found === REPLACE_LINE_LIMIT) {
+                segments.truncated = true;
+                break;
             }
             if (match.index > cursor) segments.push({ text: text.slice(cursor, match.index) });
             segments.push({
@@ -28587,9 +28633,9 @@
         return { before: before.replace(/^\s+/, ''), old: found ? found.text : '', next: found ? found.insert : '', after };
     }
 
-    // The server sends the line as grep printed it; indentation and a trailing CR do not count.
+    // Indentation and trailing spaces can be the selected occurrence.
     function sameSearchLine(lineText, preview) {
-        return String(lineText == null ? '' : lineText).trim() === String(preview == null ? '' : preview).trim();
+        return String(lineText ?? '').replace(/\r$/, '') === String(preview ?? '').replace(/\r$/, '');
     }
 
     // Plans the replacements for one file. targets: [{ line, preview, occurrence }]; occurrence null
@@ -28612,7 +28658,9 @@
             if (end > from && text.charCodeAt(end - 1) === 13) end -= 1;
             const lineText = text.slice(from, end);
             if (!sameSearchLine(lineText, target.preview)) return stale;
-            const matches = replaceLineSegments(lineText, job).filter(segment => segment.match);
+            const segments = replaceLineSegments(lineText, job);
+            if (segments.truncated && target.occurrence == null) return stale;
+            const matches = segments.filter(segment => segment.match);
             let picked = matches;
             if (target.occurrence !== null && target.occurrence !== undefined) {
                 const chosen = matches[Number(target.occurrence)];
@@ -28690,7 +28738,7 @@
         const done = new Set();
         const listBuffer = tab => {
             done.add(tab.path);
-            out.push(...bufferSearchResults(tab.path, editorValue(tab), regex, SEARCH_LIMIT));
+            out.push(...bufferSearchResults(tab.path, editorValue(tab), regex, SEARCH_LIMIT + 1));
         };
         results.forEach(result => {
             const path = normalizeCodeStudioPath(result.path);
@@ -28790,7 +28838,7 @@
     function projectReplaceHint(job) {
         const reason = projectReplaceReason(job);
         if (reason && !state.projectReplaceBusy) return reason;
-        if (state.searchTruncated) return tr('codeStudio.replaceLimitHint', 'Too many results to replace all at once. Narrow the search, or replace file by file.');
+        if (state.searchTruncated) return tr('codeStudio.replaceLimitHint', 'Only part of the results is visible. Narrow the search or replace individual matches.');
         return job && job.regexMode ? tr('codeStudio.replaceGroupsHint', 'Use $1, $2 for capture groups.') : '';
     }
 
@@ -28837,14 +28885,14 @@
                 + ' ' + tr('codeStudio.undoPossible', 'You can undo this afterwards.'),
             { confirmLabel: tr('codeStudio.replaceAll', 'Replace All'), confirmIcon: 'replace-all' }
         );
-        if (!confirmed || !ask.here()) return;
+        if (!confirmed || !ask.here() || target.searchTruncated) return;
         await runProjectReplace(target, ask, job, groups.filter(group => group.count > 0).map(projectReplaceJobFile), groups.filter(group => !group.count), 'all');
     }
 
     async function projectReplaceFile(path) {
         const target = state;
         const job = projectReplaceReady();
-        if (!job) return;
+        if (!job || target.searchTruncated) return;
         const group = projectReplaceGroups(job).find(item => item.path === normalizeCodeStudioPath(path));
         if (!group || !group.count) return;
         await runProjectReplace(target, requestsOf(target), job, [projectReplaceJobFile(group)], [], 'file');
@@ -29295,6 +29343,11 @@
         return { ...plan, kind: 'sync', pull: plan.behind > 0, push: plan.ahead > 0 };
     }
 
+    // The tip can change in a planned merge. Every other part stays bound to the reviewed destination.
+    function syncDestination(plan) {
+        return JSON.stringify([plan.branch, plan.remote, plan.target, plan.upstream, plan.kind, !!plan.gone]);
+    }
+
     // The routes for sync answer with a code as the message and without the field "code".
     function errorCode(err) {
         const code = err && err.code ? String(err.code) : '';
@@ -29324,7 +29377,7 @@
     return {
         PATHS_PER_REQUEST, normalizeChange, changeGroups, moveChanges, isUntracked, statusCode, statusKind, conflictKind, splitPath, inChunks, unquotePath,
         patchNumbers, normalizeRepositories, repositoryOf, chooseRepository, workspacePath, commitPlan,
-        remoteOf, syncPlan, errorCode, stashName, patchFile
+        remoteOf, syncPlan, syncDestination, errorCode, stashName, patchFile
     };
 });
 
@@ -32125,7 +32178,7 @@
             : tr('codeStudio.gitSyncEven', 'Sync with {{target}}', { target });
         const reason = plan.blocked ? gitPushReason() : gitLastingReason();
         return {
-            id: 'git-sync', icon: 'sync', text: running || text, more: running ? '' : waiting.trim(), title: running || [title, reason].filter(Boolean).join('\n'),
+            id: 'git-sync', icon: 'sync', text: running || text, more: running ? '' : waiting.trim(), title: running || [title, plan.push && gitPushPreview(plan), reason].filter(Boolean).join('\n'),
             disabled: !running && !!reason, run: () => synchronizeGit()
         };
     }
@@ -32145,9 +32198,19 @@
         }];
     }
 
+    function gitPushPreview(plan) {
+        const tracking = state.gitReview.tracking || {};
+        const commits = plan.kind === 'publish' ? state.gitLog : tracking.outgoing || [];
+        const lines = [`${plan.remote} · ${plan.branch} → ${plan.target} · ${plan.head.slice(0, 8)}`];
+        if (plan.kind === 'sync') lines.push(tr('codeStudio.gitSyncTitle', 'Sync with {{target}}: {{ahead}} to push, {{behind}} to pull', plan));
+        for (const commit of commits.slice(0, 10)) lines.push(`${commit.hash.slice(0, 8)}  ${String(commit.message || '').slice(0, 120)}`);
+        if (plan.ahead > commits.length || (plan.kind === 'publish' && commits.length >= 10)) lines.push('…');
+        return lines.join('\n');
+    }
+
     function gitPushIsConfirmed(plan, now = false) {
         const confirmed = state.gitPushes = state.gitPushes || new Set();
-        const key = JSON.stringify([state.workspaceId, state.gitRepository, plan.branch, plan.target]);
+        const key = JSON.stringify([state.workspaceId, state.gitRepository, GIT_MODEL.syncDestination(plan)]);
         if (now) confirmed.add(key);
         return confirmed.has(key);
     }
@@ -32158,8 +32221,8 @@
         const target = state;
         if (plan.kind !== 'publish' && gitPushIsConfirmed(plan)) return true;
         const text = plan.kind === 'publish' ? tr('codeStudio.gitPublishAsk', 'Push the branch {{branch}} to {{target}}? It does not exist there yet.', { branch: plan.branch, target: plan.target })
-            : tr('codeStudio.gitPushAsk', 'Push {{branch}} to {{target}}? You are only asked once for this branch.', { branch: plan.branch, target: plan.target });
-        const answer = await askForGit(gitPlace(), () => confirmValue(text, { confirmLabel: plan.kind === 'publish' ? tr('codeStudio.gitPublishShort', 'Publish') : tr('codeStudio.gitPush', 'Push'), confirmIcon: 'check' }), { within, again });
+            : tr('codeStudio.gitPushAsk', 'Push {{branch}} to {{target}}? This window remembers your approval for this branch and destination.', { branch: plan.branch, target: plan.target });
+        const answer = await askForGit(gitPlace(), () => confirmValue(text, { detail: gitPushPreview(plan), confirmLabel: plan.kind === 'publish' ? tr('codeStudio.gitPublishShort', 'Publish') : tr('codeStudio.gitPush', 'Push'), confirmIcon: 'check' }), { within, again });
         if (answer) runWithInstance(target, () => gitPushIsConfirmed(plan, true));
         return answer;
     }
@@ -32182,9 +32245,22 @@
         const pushes = only !== 'fetch' && only !== 'pull';
         // Where both sides have new commits, the question about the merge names the push as well.
         const asked = pushes && start.push && !start.behind;
+        const remotes = target.gitRemoteRevision;
+        const unchanged = (plan, head) => {
+            if (remotes === target.gitRemoteRevision && !plan.blocked && !review.error && plan.head === head
+                && GIT_MODEL.syncDestination(plan) === GIT_MODEL.syncDestination(start)) return true;
+            target.gitPushes?.clear();
+            inside(() => showGitNote({
+                tone: 'warning', text: tr('codeStudio.gitSyncStopped', 'Sync has stopped'),
+                detail: tr('codeStudio.gitReviewAgain', 'The destination or commit changed. Review {{target}} before syncing again.', { target: plan.target || plan.branch || 'HEAD' }),
+                actions: [{ id: 'sync', icon: 'sync', label: tr('codeStudio.gitSync', 'Sync'), write: true, run: again }]
+            }));
+            return false;
+        };
         const again = () => synchronizeGit({ only });
         const place = gitPlace(['branch']);
         if (asked && (!await confirmGitPush(start, { again }) || !live())) return false;
+        if (asked && !unchanged(inside(gitSyncPlan), start.head)) return false;
         const before = { ahead: start.ahead, behind: 0 };
         let finished = false;
         review.aside = null;
@@ -32197,6 +32273,7 @@
         // Between two steps the terminal can check out something else. What comes next was not meant for that.
         const branchStays = () => {
             if (stillAt(target, place)) return true;
+            target.gitPushes?.clear();
             if (live()) inside(() => tellGitMoved(place, again, null, tr('codeStudio.gitSyncStopped', 'Sync has stopped')));
             return false;
         };
@@ -32207,6 +32284,7 @@
             if (only !== 'push' && !await step(tr('codeStudio.gitFetching', 'Fetching'), request('fetch', start))) return false;
             if (!branchStays()) return false;
             let plan = inside(gitSyncPlan);
+            if (only !== 'fetch' && !unchanged(plan, start.head)) return false;
             if (only === 'fetch' || plan.kind === 'fetch') {
                 inside(() => flashStatus(plan.behind ? tr('codeStudio.gitFetchedNew', 'New commits on {{target}}: {{count}}', { target: plan.target, count: plan.behind }) : tr('codeStudio.gitFetchedNothing', 'Nothing new'), 5000));
                 finished = true;
@@ -32215,13 +32293,17 @@
             if (plan.behind && only !== 'push') {
                 before.behind = plan.behind;
                 if (inside(() => gitNeedsSave(null, () => synchronizeGit({ only })))) return false;
-                const taken = plan.ahead ? await mergeGitUpstream(target, plan, step, { pushes, again }) : await pullGitCommits(target, plan, step, request('pull', plan), again);
+                const merging = !!plan.ahead;
+                const taken = merging ? await mergeGitUpstream(target, plan, step, { pushes, again }) : await pullGitCommits(target, plan, step, request('pull', plan), again);
                 if (!taken || !branchStays()) return false;
                 plan = inside(gitSyncPlan);
+                // Only the merge's returned tip is authorised. A fast-forward never authorises a subsequent push.
+                if (!unchanged(plan, merging ? taken : plan.push ? '' : plan.head)) return false;
             }
             if (pushes && plan.push) {
                 before.ahead = plan.ahead;
                 if (!asked && (!await inside(() => confirmGitPush(plan, { within: true, again })) || !live())) return false;
+                if (!unchanged(inside(gitSyncPlan), plan.head)) return false;
                 if (!await step(tr('codeStudio.gitPushing', 'Pushing'), request(plan.kind === 'publish' && !plan.gone ? 'publish' : 'push', plan), { landed: pushed }) || !live()) return false;
             } else if (pushes) before.ahead = 0;
             inside(() => flashStatus(gitSyncResult(plan, before, pushes), 5000));
@@ -32305,7 +32387,7 @@
         const agreed = await askForGit(place, () => confirmValue(pushes
             ? tr('codeStudio.gitMergePushAsk', '{{branch}} has new commits here ({{ahead}}) and on {{target}} ({{behind}}). Merge both and push the result?', values)
             : tr('codeStudio.gitMergeAsk', '{{branch}} has new commits here ({{ahead}}) and on {{target}} ({{behind}}). Merge both?', values),
-        { confirmLabel: pushes ? tr('codeStudio.gitMergePush', 'Merge and push') : tr('codeStudio.gitMerge', 'Merge'), confirmIcon: 'check' }), { within: true, again });
+        { detail: pushes ? gitPushPreview(plan) : '', confirmLabel: pushes ? tr('codeStudio.gitMergePush', 'Merge and push') : tr('codeStudio.gitMerge', 'Merge'), confirmIcon: 'check' }), { within: true, again });
         if (!agreed) return false;
         if (pushes) inside(() => gitPushIsConfirmed(plan, true));
         const course = OPERATION.newCourse({ kind: 'merge', name: plan.target, branch: plan.branch, head: plan.head });
@@ -32318,7 +32400,7 @@
             if (review.course) review.courses.unshift(review.course);
             review.course = course;
         }, { files: true, place });
-        if (!merged || !answer.operation) return merged;
+        if (!merged || !answer.operation) return merged && answer.head;
         if (gitOwnerLive(target, review)) inside(() => showGitCourseEnd(course, answer, 'start'));
         return false;
     }
@@ -34097,6 +34179,7 @@
 
     // Resolves when the dialog is closed.
     function openGitRemotes() {
+        const workspace = state.workspaceId;
         const name = tr('codeStudio.gitRemoteName', 'Name');
         const address = tr('codeStudio.gitRemoteAddress', 'Address');
         const writes = canWrite();
@@ -34119,6 +34202,11 @@
             }
         };
         const change = async (label, body) => {
+            // Invalidate even on an uncertain answer, including syncs in another window.
+            windowsOnWorkspace(workspace).forEach(instance => {
+                instance.gitPushes?.clear();
+                instance.gitRemoteRevision = (instance.gitRemoteRevision || 0) + 1;
+            });
             const answer = await view.change(label, () => apiClient.gitRemote(body));
             if (!answer || !view.box.isConnected) return false;
             view.show(gitRemoteRows(answer));
@@ -48259,7 +48347,7 @@
         if (mentions.control) mentions.control.abort();
         const control = mentions.control = new AbortController();
         refreshProjectIndex().then(draw);
-        if (query.length < 2 || knownProjectSymbols(query).complete) return;
+        if (query.length < 2 || knownProjectSymbols(query).finished) return;
         mentions.timer = setTimeout(() => {
             if (current()) runWithInstance(instance, () => lookUpProjectSymbols(query, { signal: control.signal, came: draw })).then(draw, () => {}); // Without them there are still the files.
         }, AURA_MENTION_REST_MS);
@@ -63938,6 +64026,150 @@
             if (reason) showNotice({ text: tr('codeStudio.resetNothing', 'Nothing was reset'), detail: reason });
             else resetChanges(entry, path);
         });
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/recovery.js */
+    // File drafts never leave the browser for search or comparison. The server lists metadata for its own two sources.
+    function recoveryTitle() { return commandLabel('recovery'); }
+
+    function recoveryTime(item) {
+        return gitDateFormat('recovery', { dateStyle: 'medium', timeStyle: 'medium' }).format(new Date(item.created_at));
+    }
+
+    function recoveryStatus() {
+        const tab = activeTab();
+        if (!isSourceTab(tab) || tab.problem) return null;
+        const status = (recovery, text, icon, tone) => ({
+            text, icon, tone, short: '', dataset: { recovery }, title: recoveryTitle(), run: () => openRecovery()
+        });
+        if (!tab.modified) return status('saved', tr('codeStudio.saved', 'Saved'), 'check');
+        if (!draftsWanted() || !mayHaveDraft(tab) || tab.draftExcluded || draftTrouble()) {
+            return status('off', tr('codeStudio.recoveryOff', 'No recovery copy. Save manually.'), 'warning', 'warning');
+        }
+        const { draft } = tab;
+        if (draft && !tab.draftSince && draft.revision === (tab.revision || 0) && !draftStore.unconfirmed.has(draft.key)) {
+            return status('backed', tr('codeStudio.recoveryBacked', 'Backed up in this browser'), 'history');
+        }
+        return status('pending', tr('codeStudio.unsavedChanges', 'Unsaved changes'), 'edit');
+    }
+
+    registerStatusItem({ id: 'recovery', side: 'left', order: 65, render: recoveryStatus });
+    on('drafts', () => drawEditorState());
+    on('settings', () => drawEditorState());
+
+    async function openRecovery(filter = '') {
+        const target = state;
+        const ask = requestsOf(target);
+        let timer, controller, local;
+        const readLocal = () => draftsOfWorkspace(target.workspaceId).then(async drafts => {
+            const files = drafts.filter(draft => draft.kind === 'file');
+            const shown = await shownDrafts(files.map(draft => draft.key));
+            return files.map(draft => ({
+                kind: 'draft', path: draft.path, draft, shown: shown.has(draft.key), created_at: new Date(draft.at).toISOString()
+            }));
+        });
+        const choice = await openStudioDialog({
+            className: 'cs-recovery', cancelValue: null,
+            markup: `<header><strong data-dialog-title>${esc(recoveryTitle())}</strong>
+                <button type="button" class="cs-iconbtn" data-cancel aria-label="${esc(tr('desktop.close', 'Close'))}">${csIcon('close', 16)}</button></header>
+                <input type="search" autocomplete="off" spellcheck="false" aria-label="${esc(tr('codeStudio.search', 'Search'))}" placeholder="${esc(tr('codeStudio.recoveryFind', 'Search by file or task'))}">
+                <div role="status"></div><div class="cs-recovery-list cs-scroll"></div>`,
+            wire(box, close) {
+                const input = box.querySelector('input');
+                const list = box.querySelector('.cs-recovery-list');
+                const status = box.querySelector('[role=status]');
+                const load = bind(async () => {
+                    const query = input.value.trim();
+                    const request = controller = new AbortController();
+                    const [drafts, server] = await Promise.allSettled([local ||= readLocal(), ask(() => apiClient.recovery(query, request.signal))]);
+                    if (!ask.here() || request.signal.aborted || !box.isConnected) return;
+                    runWithInstance(target, () => {
+                        const items = (drafts.value || []).filter(item => item.path.toLowerCase().includes(query.toLowerCase()));
+                        items.push(...(server.value?.items || []));
+                        items.sort((a, b) => Number(!!a.shown) - Number(!!b.shown) || Date.parse(b.created_at) - Date.parse(a.created_at));
+                        list.replaceChildren(...items.map(item => recoveryRow(item, close)));
+                        const failure = drafts.reason || server.reason;
+                        setText(status, failure ? errorText(failure) : server.value?.truncated ? tr('codeStudio.recoveryLimit', 'More versions are available. Narrow the search.')
+                            : items.length ? '' : tr('codeStudio.draftsNone', 'There are none.'));
+                    });
+                });
+                const refresh = () => {
+                    clearTimeout(timer);
+                    controller?.abort();
+                    list.replaceChildren();
+                    setText(status, tr('codeStudio.loading', 'Loading…'));
+                    timer = setTimeout(load, 150);
+                };
+                box.querySelector('[data-cancel]').addEventListener('click', () => close(null));
+                input.value = filter;
+                input.addEventListener('input', refresh);
+                refresh();
+                return input;
+            }
+        });
+        clearTimeout(timer);
+        controller?.abort();
+        if (!choice || !ask.here()) return;
+        const { action, item } = choice;
+        const { draft, path, id } = item;
+        if (item.kind === 'history') return runWithInstance(target, () => compareVersions(path, item));
+        if (item.kind === 'checkpoint') return runWithInstance(target, () => openCheckpointDiff(id, item, { after: action === 'after' }));
+        try {
+            if (action === 'discard') {
+                const agreed = await runAsyncStep(target, () => confirmValue(tr('codeStudio.draftDiscardAsk', 'Discard the unsaved text of {{name}}? This cannot be undone.', { name: path }), {
+                    detail: recoveryTime(item), confirmLabel: tr('codeStudio.discard', 'Discard')
+                }));
+                if (!agreed || (await shownDrafts([draft.key])).has(draft.key) || !ask.here()) return;
+                await removeDraft(draft);
+                if (ask.here()) runWithInstance(target, () => openRecovery(filter));
+                return;
+            }
+            const text = await readDraftText(draft);
+            if (!ask.here()) return;
+            if (text === null) return runWithInstance(target, () => flashStatus(tr('codeStudio.recoveryGone', 'This copy can no longer be read.'), 6000));
+            if (action === 'copy') {
+                if (!runWithInstance(target, mayChangeFiles)) return;
+                const folder = parentPath(path);
+                const taken = new Set((target.treeCache[folder] || []).map(entry => baseName(entry.path)));
+                for (const tab of target.openTabs) if (tab.path && parentPath(tab.path) === folder) taken.add(baseName(tab.path));
+                const copy = joinPath(folder, FILE_MOVES.copyName(baseName(path), taken, false));
+                await SURELY.write(ask, copy, text, { createOnly: true });
+                if (ask.here()) await runAsyncStep(target, () => {
+                    filesChangedOnDisk([copy]);
+                    return openFile(copy);
+                });
+                return;
+            }
+            runWithInstance(target, () => {
+                const left = { type: 'text', path, text, label: draft.id, name: recoveryTime(item) };
+                const current = openFileTab(path);
+                openDiff(left, { type: current && current.draft?.id !== draft.id ? 'file' : 'disk', path });
+            });
+        } catch (err) {
+            if (ask.here()) runWithInstance(target, () => showNotice({ text: errorText(err), tone: 'warning' }));
+        }
+    }
+
+    function recoveryRow(item, close) {
+        const row = document.createElement('div');
+        row.dataset.recoveryKind = item.kind;
+        const title = item.kind === 'draft' ? tr('codeStudio.recoveryDraft', 'Draft') : item.kind === 'history' ? tr('codeStudio.settingsHistory', 'Local history') : 'Aura';
+        const label = [title, item.shown && tr('codeStudio.fileNow', 'File now'), recoveryTime(item), item.label].filter(Boolean).join(' · ');
+        row.innerHTML = `<div><strong>${signHTML(codeStudioDesktopPath(item.path))}</strong><small>${signHTML(label)}</small></div>`;
+        const action = (id, name) => {
+            const button = studioButton('cs-btn', () => close({ action: id, item }));
+            button.dataset.recover = id;
+            button.textContent = name;
+            row.append(button);
+        };
+        action('compare', tr('codeStudio.compare', 'Compare'));
+        if (item.kind === 'checkpoint') action('after', tr('codeStudio.checkpointAfter', 'After the task'));
+        if (item.kind === 'draft') {
+            if (canWrite()) action('copy', tr('codeStudio.recoveryCopy', 'Save a copy'));
+            if (!item.shown) action('discard', tr('codeStudio.discard', 'Discard'));
+        }
+        return row;
     }
 
 ;
@@ -99768,6 +100000,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     function deckMarkup() {
         const menu = tr('codeStudio.menu', 'Menu');
+        const hint = tr('codeStudio.palettePlaceholder', 'File, command, symbol or question');
         const command = (className, id, icon, size) => `<button type="button" class="${className}" data-command="${id}">${csIcon(icon, size)}</button>`;
         return `<div class="cs-deck-side" data-side="left">
                 <span class="cs-deck-logo" aria-hidden="true">${csIcon('spark', 19)}</span>
@@ -99780,8 +100013,8 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             </div>
             <div class="cs-deck-center" data-deck-center data-titlebar-nodrag>
                 ${csIcon('search', 14)}<button type="button" class="cs-deck-project" data-ws-switcher aria-haspopup="menu"><span></span></button>
-                <button type="button" class="cs-deck-palette" data-action="command-palette">
-                    <span class="cs-deck-hint">${esc(tr('codeStudio.palettePlaceholder', 'File, command, symbol or question'))}</span><kbd class="cs-kbd">${esc(shortcutText('Ctrl+P'))}</kbd>
+                <button type="button" class="cs-deck-palette" data-action="command-palette" aria-label="${esc(hint)}" title="${esc(hint)}">
+                    <span class="cs-deck-hint">${esc(hint)}</span><span class="cs-deck-short">${esc(tr('codeStudio.search', 'Search'))}</span><kbd class="cs-kbd">${esc(shortcutText('Ctrl+P'))}</kbd>
                 </button>
             </div>
             <div class="cs-deck-side" data-side="right">
@@ -100019,6 +100252,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         ['workspace-reconnect', () => tr('codeStudio.workspaceReconnect', 'Reconnect'), { icon: 'refresh', when: () => workspaceIsRemote(), run: () => workspaceReconnect() }],
         ['workspace-disconnect', () => tr('codeStudio.workspaceDisconnect', 'Disconnect'), { icon: 'disconnect', when: () => workspaceIsRemote(), run: () => switchWorkspace(WS_MODEL.LOCAL_ID) }],
         ['save', () => tr('codeStudio.save', 'Save'), { icon: 'save', shortcut: 'Ctrl+S', run: () => saveCurrentFile() }],
+        ['recovery', () => tr('codeStudio.recovery', 'Recovery center'), { icon: 'history', run: () => openRecovery() }],
         ['save-all', () => tr('codeStudio.saveAll', 'Save All'), { icon: 'save-all', why: () => tr('codeStudio.noChanges', 'No changes'), when: () => state.openTabs.some(tab => tab.modified), run: () => saveAllFiles() }],
         ['send-email', () => tr('desktop.email_export', 'Email …'), {
             icon: 'mail', writes: true, needsFile: true, when: () => !activeTab().binary && !!state.emailExport, run: () => { state.emailExport.refresh(); state.emailExport.activate(); }
@@ -100213,7 +100447,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     const STUDIO_MENUS = [
         ['file', () => tr('desktop.menu_file', 'File'), ['new-file', 'new-folder', 'open-file-dialog', 'upload', '-', 'project-new', 'project-clone', '-', 'workspace-switch', 'workspace-connect', '?workspace-reconnect', '?workspace-disconnect', '?workspace-renew',
             '-', 'save', 'save-all', '?reload-from-disk', '?overwrite-on-disk', '?send-email', '-',
-            [() => tr('codeStudio.settingsHistory', 'Local history'), ['timeline', '?history-restore', '-', 'history-delete', 'history-delete-all']], '-', '?keep-tab', '?pin-tab', '?move-tab-left', '?move-tab-right', 'close-tab', 'close-others', 'close-saved', 'close-all', 'reopen-tab', '-', 'open-settings', 'color-theme', 'shortcuts']],
+            [() => tr('codeStudio.settingsHistory', 'Local history'), ['recovery', 'timeline', '?history-restore', '-', 'history-delete', 'history-delete-all']], '-', '?keep-tab', '?pin-tab', '?move-tab-left', '?move-tab-right', 'close-tab', 'close-others', 'close-saved', 'close-all', 'reopen-tab', '-', 'open-settings', 'color-theme', 'shortcuts']],
         ['edit', () => tr('desktop.menu_edit', 'Edit'), ['undo', 'redo', '?undo-removal', '-', 'find', '?find-next', '?find-previous', '?find-select-all', 'replace', '-', 'search', 'search-replace', '-', [() => tr('codeStudio.menuFileTree', 'In the file tree'), ['tree-cut', 'tree-copy', 'tree-paste', 'tree-duplicate', '-', 'tree-download']], '-', 'toggle-comment', 'format-document', '-', 'expand-selection', 'shrink-selection', 'select-next-occurrence', '-',
             'move-line-up', 'move-line-down', 'copy-line-up', 'copy-line-down', 'delete-line', '-', 'fold', 'unfold', '-', 'lsp-rename', 'lsp-quick-fix', '?ai-edit', 'insert-snippet', '?change-color']],
         ['view', () => tr('desktop.menu_view', 'View'), ['command-palette', 'home', '-', 'layout-code', '?layout-debug', 'layout-review', '-', 'sidebar', 'bottom-dock', 'right-dock', '-', 'outline', 'git-panel', 'tasks-panel',
@@ -101238,8 +101472,11 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
                 entry.symbols.clear();
             }
         } else Object.assign(entry, list);
-        entry.partial = trouble ? 'broken' : end.complete ? '' : end.reason;
-        entry.repositories = (end && end.repositories) || [];
+        const repositories = (end && end.repositories) || [];
+        const partial = trouble ? 'broken' : end.complete ? '' : end.reason;
+        if (partial !== entry.partial || JSON.stringify(repositories) !== JSON.stringify(entry.repositories)) entry.symbols.clear();
+        entry.partial = partial;
+        entry.repositories = repositories;
         entry.unreadable = (end && end.unreadable && end.unreadable.count && end.unreadable) || null;
         entry.took = performance.now() - started;
         if (trouble) throw trouble;
@@ -101335,10 +101572,11 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         for (let length = word.length; length > 1; length -= 1) {
             const found = symbols.get(word.slice(0, length));
             if (!found) continue;
-            const complete = length === word.length || (found.complete && PALETTE_MODEL.findSymbols(found.symbols, text, 1).total > 0);
-            return { symbols: INDEX_MODEL.mergeSymbols(openFileSymbols(), found.symbols), complete };
+            const exact = length === word.length;
+            const complete = found.complete && (exact || PALETTE_MODEL.findSymbols(found.symbols, text, 1).total > 0);
+            return { ...found, symbols: INDEX_MODEL.mergeSymbols(openFileSymbols(), found.symbols), complete, finished: complete || (exact && found.finished) };
         }
-        return { symbols: openFileSymbols(), complete: word.length < 2 };
+        return { symbols: openFileSymbols(), complete: word.length < 2, finished: word.length < 2 };
     }
 
     // The language servers that run now and know the symbols of the whole project.
@@ -101346,50 +101584,63 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         return LSP_LANGUAGES.filter(language => lspSupports(language, 'workspaceSymbolProvider'));
     }
 
-    // Looks a name up: the language servers that run know it exactly, a search for the lines that define something knows the
-    // other languages. Resolves when knownProjectSymbols() has the whole answer; came() is called for each part before, so that a
-    // slow server holds nothing up. signal takes the questions to the servers back.
+    // Search all known repositories, at most eight requests at a time. A finished search can have partial coverage.
     async function lookUpProjectSymbols(text, { signal, came = () => {} } = {}) {
         const instance = state;
-        const id = instance.workspaceId;
+        const here = sameWorkspace(instance);
         const entry = projectIndex();
         const word = symbolWord(text);
-        const servers = symbolServers();
-        // A search in a repository leaves out what Git ignores. Without one the list of files tells what belongs to the project.
-        const places = entry.repositories.length ? entry.repositories.slice(0, 8).map(repo => ({ source: 'git', repo })) : [{ exclude: 'node_modules' }];
-        let truncated = entry.repositories.length > 8;
+        if (!entry.files || entry.loading || entry.changed) await refreshProjectIndex(instance);
+        if (!here() || signal?.aborted) return;
+        const previous = entry.symbols.get(word);
+        if (previous?.complete) return;
+        const repositories = entry.repositories;
+        const places = repositories.length ? repositories.map(repo => ({ source: 'git', repo })) : [{ exclude: 'node_modules' }];
+        const found = { symbols: [], searched: 0, total: repositories.length, complete: false, finished: false };
+        if (entry.symbols.size > 40) entry.symbols.clear();
+        entry.symbols.set(word, found);
+        const current = () => !signal?.aborted && here() && entry.symbols.get(word) === found;
+        let truncated = !!(entry.partial || entry.unreadable || entry.error);
+        const parts = [];
+        const publish = () => {
+            if (!current()) return;
+            found.symbols = INDEX_MODEL.mergeSymbols(...parts.filter(Boolean));
+            came();
+        };
         const search = async loose => {
             const pattern = INDEX_MODEL.symbolPattern(word, loose);
-            if (!pattern || instance.workspaceId !== id) return [];
-            const answers = await Promise.all(places.map(place => runAsyncStep(instance, () => apiClient.search(Object.assign({ q: pattern, regex: 'true', limit: SYMBOL_HITS }, place)))));
-            if (answers.some(answer => answer && answer.truncated)) truncated = true;
-            const hits = answers.flatMap(answer => (answer && answer.results) || []);
-            return INDEX_MODEL.symbolsFromHits(hits.filter(hit => entry.repositories.length || !entry.files || entry.names.has(codeStudioDesktopPath(hit.path))), outlineRulesFor, { containerOf: SYMBOL_MODEL.receiverOf, signOf: outlineTypeSign });
+            if (!pattern) return;
+            for (let i = 0; i < places.length && current(); i += 8) {
+                const answers = await Promise.all(places.slice(i, i + 8).map(place => runAsyncStep(instance, () =>
+                    apiClient.search({ q: pattern, regex: 'true', limit: SYMBOL_HITS, ...place }, signal))));
+                if (!current()) return;
+                const hits = answers.flatMap(answer => answer?.results || []);
+                if (answers.some(answer => !answer || answer.truncated) || hits.some(hit => hit.preview_truncated)) truncated = true;
+                if (!loose) found.searched += answers.length;
+                parts.push(INDEX_MODEL.symbolsFromHits(hits.filter(hit => repositories.length || !entry.files || entry.names.has(codeStudioDesktopPath(hit.path))), outlineRulesFor, { containerOf: SYMBOL_MODEL.receiverOf, signOf: outlineTypeSign }));
+                publish();
+            }
         };
-        const asked = servers.map(language => runWithInstance(instance, () => lspRequest(language, 'workspace/symbol', { query: word }, { timeoutMs: SYMBOL_SEARCH_MS, signal }))
-            .then(list => INDEX_MODEL.symbolsFromServer(list, LSP_PROTOCOL.pathForUri, kind => SYMBOL_MODEL.signOfKind(kind, language)), () => []));
-        // The servers come first in the list, whoever answers first.
-        const parts = [];
-        const keep = complete => {
-            if (entry.symbols.size > 40) entry.symbols.clear();
-            entry.symbols.set(word, { symbols: INDEX_MODEL.mergeSymbols(...parts.filter(Boolean)), complete });
-        };
-        const questions = asked.concat(search(false)).map((question, place) => question.then(list => {
-            parts[place] = list;
-            if (!list.length || (signal && signal.aborted) || instance.workspaceId !== id) return;
-            keep(false);
-            came();
-        }));
+        const servers = runWithInstance(instance, symbolServers);
+        parts.length = servers.length;
+        const asked = servers.map((language, index) => runWithInstance(instance, () => lspRequest(language, 'workspace/symbol', { query: word }, { timeoutMs: SYMBOL_SEARCH_MS, signal }))
+            .then(list => {
+                parts[index] = INDEX_MODEL.symbolsFromServer(list, LSP_PROTOCOL.pathForUri, kind => SYMBOL_MODEL.signOfKind(kind, language));
+                publish();
+            }, () => { truncated = true; }));
         try {
-            await Promise.all(questions);
-        } catch (err) {
-            entry.symbols.delete(word);
-            throw err;
+            await Promise.all([...asked, search(false)]);
+            if (current() && found.symbols.length < 3 && word.length > 2) await search(true);
+            if (current()) {
+                found.finished = true;
+                found.complete = !truncated;
+            }
+        } finally {
+            if (!found.finished && entry.symbols.get(word) === found) {
+                if (previous?.finished) entry.symbols.set(word, previous);
+                else entry.symbols.delete(word);
+            }
         }
-        if (INDEX_MODEL.mergeSymbols(...parts).length < 3 && word.length > 2) parts.push(await search(true));
-        // What was taken back halfway is not the whole answer.
-        if (signal && signal.aborted) entry.symbols.delete(word);
-        else keep(!truncated);
     }
 
     // A server that has just started knows more than the search did.
@@ -101724,7 +101975,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         else if (mode === 'project') {
             groups = [Object.assign(symbolGroup(text, PALETTE_ROWS), {
                 pending: session.symbolsPending && tr('codeStudio.symbolsLoading', 'Searching the project…'),
-                empty: text.length > 1 ? session.symbolError || tr('codeStudio.noProjectSymbol', 'No function, class or type of the project is called that.') : tr('codeStudio.projectSymbolHint', 'Type at least two letters of a function, class or type.')
+                empty: text.length > 1 ? session.symbolError || (knownProjectSymbols(text).complete ? tr('codeStudio.noProjectSymbol', 'No function, class or type of the project is called that.') : tr('codeStudio.symbolsPartial', 'Partial results. Narrow the search.')) : tr('codeStudio.projectSymbolHint', 'Type at least two letters of a function, class or type.')
             })];
         } else groups = text ? mixedGroups(query, session) : startGroups(session);
         const late = session.symbolsPending || groups.some(group => group.pending);
@@ -101741,7 +101992,12 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     }
 
     // What the footer says when a list is not whole: { text, title }.
-    function paletteNote(mode, groups) {
+    function paletteNote(mode, groups, query) {
+        if (mode === 'project' || (mode === 'files' && groups.some(group => group.id === 'symbols'))) {
+            const { complete, finished, searched, total } = knownProjectSymbols(query);
+            if (finished && !complete) return { text: tr('codeStudio.symbolsPartial', 'Partial results. Narrow the search.') };
+            if (total > 1) return { text: tr('codeStudio.symbolsCoverage', '{{searched}} of {{total}} repositories searched', { searched, total }) };
+        }
         const long = groups.find(group => group.rows.length === PALETTE_ROWS && group.total > PALETTE_ROWS);
         if (long) return { text: tr('codeStudio.resultsLimited', 'The best {{count}} of {{total}}', { count: formatNumber(PALETTE_ROWS), total: formatNumber(long.total) }) };
         if (mode === 'project' && !symbolServers().length) {
@@ -101802,7 +102058,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         palette.element.querySelectorAll('[data-cp-mode]').forEach(chip => setAttribute(chip, 'aria-pressed', String(chip.dataset.cpMode === mode)));
         setText(palette.element.querySelector('[data-cp-enter]'), palette.pick ? palette.pick.verb : mode === 'commands' ? tr('codeStudio.paletteRun', 'run') : tr('codeStudio.paletteOpen', 'open'));
         palette.element.querySelector('.cs-palette-side').hidden = !!palette.pick || mode === 'commands' || mode === 'symbols' || mode === 'line';
-        const note = paletteNote(mode, groups);
+        const note = paletteNote(mode, groups, palette.query.text);
         const noteElement = palette.element.querySelector('[data-cp-note]');
         setText(noteElement, note.text);
         setAttribute(noteElement, 'title', note.title || note.text || null);
@@ -101943,7 +102199,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const { mode, text, line } = session.query;
         const wanted = session.pick ? false : mode === 'project' ? text.length > 1 : mode === 'files' && !line && text.length > 2 && !/[\s/]/.test(text);
         session.symbolError = '';
-        session.symbolsPending = wanted && !knownProjectSymbols(text).complete;
+        session.symbolsPending = wanted && !knownProjectSymbols(text).finished;
         clearTimeout(session.symbolTimer);
         if (session.symbolAsk) session.symbolAsk.abort();
         if (!session.symbolsPending) return;
@@ -101956,7 +102212,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
                 const came = bindInstance(session.owner, () => { if (palette === session && session.query.text === asked) updatePalette(false); });
                 const error = await runAsyncStep(session.owner, () => lookUpProjectSymbols(asked, { signal: ask.signal, came })).then(() => '', err => tr('codeStudio.symbolsFailed', 'The project could not be searched: {{reason}}', { reason: errorText(err) }));
                 if (palette !== session || !isLiveInstance(session.owner)) return;
-                if (session.query.text !== asked) continue;
+                if (session.query.text !== asked || ask.signal.aborted) continue;
                 session.symbolsPending = false;
                 session.symbolError = error;
                 runWithInstance(session.owner, () => updatePalette(false));

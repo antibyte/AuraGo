@@ -108,6 +108,7 @@
 
     // Resolves when the dialog is closed.
     function openGitRemotes() {
+        const workspace = state.workspaceId;
         const name = tr('codeStudio.gitRemoteName', 'Name');
         const address = tr('codeStudio.gitRemoteAddress', 'Address');
         const writes = canWrite();
@@ -130,6 +131,11 @@
             }
         };
         const change = async (label, body) => {
+            // Invalidate even on an uncertain answer, including syncs in another window.
+            windowsOnWorkspace(workspace).forEach(instance => {
+                instance.gitPushes?.clear();
+                instance.gitRemoteRevision = (instance.gitRemoteRevision || 0) + 1;
+            });
             const answer = await view.change(label, () => apiClient.gitRemote(body));
             if (!answer || !view.box.isConnected) return false;
             view.show(gitRemoteRows(answer));

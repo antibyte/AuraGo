@@ -58,6 +58,7 @@ func TestCodeStudioSmallWindowBrowser(t *testing.T) {
 	lab.is("the dock is still there", `csShown(ks.root(0).querySelector('.cs-view[data-view="problems"]'))`)
 	lab.do(`ks.command(0,'open-settings');await csWait(()=>ks.root(0).querySelector('.cs-settings-frame'),8000)`)
 	lab.shot("zoom-settings")
+	lab.is("the narrow section picker reaches the last section", `(()=>{const root=ks.root(0),pick=root.querySelector('.cs-settings-picker');if(!csShown(pick))return false;pick.selectedIndex=pick.options.length-1;pick.dispatchEvent(new Event('change'));return root.querySelector('.cs-settings-nav .cs-row:last-child').getAttribute('aria-current')==='true';})()`)
 	lab.is("the settings are one page", `(()=>{const frame=ks.root(0).querySelector('.cs-settings-frame'),end=[...frame.querySelectorAll('[data-setting]')].pop();const box=[...frame.querySelectorAll('*'),frame].filter(e=>e.scrollHeight>e.clientHeight+4&&/auto|scroll/.test(getComputedStyle(e).overflowY));return box.length===1&&box[0].contains(end);})()`)
 
 	// On a phone the view that was asked for is the one that is seen.
@@ -69,6 +70,7 @@ func TestCodeStudioSmallWindowBrowser(t *testing.T) {
 	lab.do(`ks.command(0,'showView','problems')`)
 	lab.until("the problems in front of it", seen+`('problems')&&!`+seen+`('preview')`)
 	lab.shot("phone")
+	lab.is("the search label fits and retains its full description", `(()=>{const hint=ks.frame(0).querySelector('.cs-deck-short');return csShown(hint)&&hint.scrollWidth<=hint.clientWidth+1&&hint.parentElement.getAttribute('aria-label').length>hint.textContent.length;})()`)
 }
 
 func TestCodeStudioForcedColorsBrowser(t *testing.T) {

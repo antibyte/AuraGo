@@ -154,6 +154,22 @@ func (h codeStudioHandlers) codeStudioHistoryEnabled(ctx context.Context) (bool,
 // handleHistory is GET /api/code-studio/history?path= (the versions of one file) and
 // DELETE (the versions of ?path=, or of the whole workspace without it).
 func (h codeStudioHandlers) handleHistory(w http.ResponseWriter, r *http.Request) {
+	if r.URL.Query().Has("recovery") {
+		if !h.permit(w, r, http.MethodGet, desktopScopeRead, desktopRead) {
+			return
+		}
+		ws, store, ok := h.openHistory(w, r)
+		if !ok {
+			return
+		}
+		items, truncated, err := store.Recovery(r.Context(), ws, strings.TrimSpace(r.URL.Query().Get("recovery")))
+		if err != nil {
+			h.writeHistoryError(w, r, err)
+			return
+		}
+		writeJSON(w, map[string]any{"status": "ok", "items": items, "truncated": truncated})
+		return
+	}
 	if r.Method == http.MethodDelete {
 		if h.permit(w, r, http.MethodDelete, desktopScopeWrite, desktopWrite) {
 			h.clearHistory(w, r)

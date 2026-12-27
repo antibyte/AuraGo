@@ -141,3 +141,11 @@ test('the list moves on before Git has answered', () => {
     assert.equal(codes(G.moveChanges(list, [{ stage: true, paths: ['a.txt'] }, { stage: false, paths: ['a.txt', 'new.go', 'old.go'] }])), ' M b.go, MM c.go,  D old.go, UU x.go, ?? a.txt, ?? new.go');
     assert.equal(G.moveChanges(list, []), list);
 });
+
+test('a sync approval names one branch, remote, destination and operation', () => {
+    const plan = G.syncPlan({ tracking: { remotes: ['origin'], upstream: 'origin/main', ahead: 1 }, branch: 'main', head: 'a' });
+    for (const change of [{ branch: 'other' }, { remote: 'team' }, { upstream: '' }, { target: 'team/main' }, { kind: 'publish' }, { gone: true }]) {
+        assert.notEqual(G.syncDestination(plan), G.syncDestination({ ...plan, ...change }));
+    }
+    assert.equal(G.syncDestination(plan), G.syncDestination({ ...plan, ahead: 2, behind: 1 }));
+});

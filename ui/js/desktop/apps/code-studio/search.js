@@ -278,9 +278,13 @@
             state.searchError = error;
             const found = model.mergeResults(answers.map(answer => answer.results || [])).filter(result => plan.keeps(result.path));
             // Open files are listed from their buffers (replace.js), the others as the server found them.
-            const listed = overlayOpenTabResults(found, plan.covers).filter(result => !searchResultDismissed(result));
-            state.searchTruncated = answers.some(answer => answer.truncated) || listed.length > SEARCH_LIMIT;
-            state.searchResults = listed.slice(0, SEARCH_LIMIT).map(result => ({ ...result, hits: searchHits(result) }));
+            const listed = overlayOpenTabResults(found, plan.covers);
+            state.searchTruncated = !!error || plan.partial || answers.some(answer => answer.truncated) || listed.length > SEARCH_LIMIT;
+            state.searchResults = listed.filter(result => !searchResultDismissed(result)).slice(0, SEARCH_LIMIT).map(result => {
+                const hits = searchHits(result);
+                if (result.preview_truncated || hits > REPLACE_LINE_LIMIT) state.searchTruncated = true;
+                return { ...result, hits: Math.min(hits, REPLACE_LINE_LIMIT) };
+            });
             if (!same) shellPart('[data-search-results]').scrollTop = 0;
             renderSearchResults();
             refreshHeads();

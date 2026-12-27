@@ -80,8 +80,11 @@
                 entry.symbols.clear();
             }
         } else Object.assign(entry, list);
-        entry.partial = trouble ? 'broken' : end.complete ? '' : end.reason;
-        entry.repositories = (end && end.repositories) || [];
+        const repositories = (end && end.repositories) || [];
+        const partial = trouble ? 'broken' : end.complete ? '' : end.reason;
+        if (partial !== entry.partial || JSON.stringify(repositories) !== JSON.stringify(entry.repositories)) entry.symbols.clear();
+        entry.partial = partial;
+        entry.repositories = repositories;
         entry.unreadable = (end && end.unreadable && end.unreadable.count && end.unreadable) || null;
         entry.took = performance.now() - started;
         if (trouble) throw trouble;
@@ -177,10 +180,11 @@
         for (let length = word.length; length > 1; length -= 1) {
             const found = symbols.get(word.slice(0, length));
             if (!found) continue;
-            const complete = length === word.length || (found.complete && PALETTE_MODEL.findSymbols(found.symbols, text, 1).total > 0);
-            return { symbols: INDEX_MODEL.mergeSymbols(openFileSymbols(), found.symbols), complete };
+            const exact = length === word.length;
+            const complete = found.complete && (exact || PALETTE_MODEL.findSymbols(found.symbols, text, 1).total > 0);
+            return { ...found, symbols: INDEX_MODEL.mergeSymbols(openFileSymbols(), found.symbols), complete, finished: complete || (exact && found.finished) };
         }
-        return { symbols: openFileSymbols(), complete: word.length < 2 };
+        return { symbols: openFileSymbols(), complete: word.length < 2, finished: word.length < 2 };
     }
 
     // The language servers that run now and know the symbols of the whole project.
@@ -188,50 +192,63 @@
         return LSP_LANGUAGES.filter(language => lspSupports(language, 'workspaceSymbolProvider'));
     }
 
-    // Looks a name up: the language servers that run know it exactly, a search for the lines that define something knows the
-    // other languages. Resolves when knownProjectSymbols() has the whole answer; came() is called for each part before, so that a
-    // slow server holds nothing up. signal takes the questions to the servers back.
+    // Search all known repositories, at most eight requests at a time. A finished search can have partial coverage.
     async function lookUpProjectSymbols(text, { signal, came = () => {} } = {}) {
         const instance = state;
-        const id = instance.workspaceId;
+        const here = sameWorkspace(instance);
         const entry = projectIndex();
         const word = symbolWord(text);
-        const servers = symbolServers();
-        // A search in a repository leaves out what Git ignores. Without one the list of files tells what belongs to the project.
-        const places = entry.repositories.length ? entry.repositories.slice(0, 8).map(repo => ({ source: 'git', repo })) : [{ exclude: 'node_modules' }];
-        let truncated = entry.repositories.length > 8;
+        if (!entry.files || entry.loading || entry.changed) await refreshProjectIndex(instance);
+        if (!here() || signal?.aborted) return;
+        const previous = entry.symbols.get(word);
+        if (previous?.complete) return;
+        const repositories = entry.repositories;
+        const places = repositories.length ? repositories.map(repo => ({ source: 'git', repo })) : [{ exclude: 'node_modules' }];
+        const found = { symbols: [], searched: 0, total: repositories.length, complete: false, finished: false };
+        if (entry.symbols.size > 40) entry.symbols.clear();
+        entry.symbols.set(word, found);
+        const current = () => !signal?.aborted && here() && entry.symbols.get(word) === found;
+        let truncated = !!(entry.partial || entry.unreadable || entry.error);
+        const parts = [];
+        const publish = () => {
+            if (!current()) return;
+            found.symbols = INDEX_MODEL.mergeSymbols(...parts.filter(Boolean));
+            came();
+        };
         const search = async loose => {
             const pattern = INDEX_MODEL.symbolPattern(word, loose);
-            if (!pattern || instance.workspaceId !== id) return [];
-            const answers = await Promise.all(places.map(place => runAsyncStep(instance, () => apiClient.search(Object.assign({ q: pattern, regex: 'true', limit: SYMBOL_HITS }, place)))));
-            if (answers.some(answer => answer && answer.truncated)) truncated = true;
-            const hits = answers.flatMap(answer => (answer && answer.results) || []);
-            return INDEX_MODEL.symbolsFromHits(hits.filter(hit => entry.repositories.length || !entry.files || entry.names.has(codeStudioDesktopPath(hit.path))), outlineRulesFor, { containerOf: SYMBOL_MODEL.receiverOf, signOf: outlineTypeSign });
+            if (!pattern) return;
+            for (let i = 0; i < places.length && current(); i += 8) {
+                const answers = await Promise.all(places.slice(i, i + 8).map(place => runAsyncStep(instance, () =>
+                    apiClient.search({ q: pattern, regex: 'true', limit: SYMBOL_HITS, ...place }, signal))));
+                if (!current()) return;
+                const hits = answers.flatMap(answer => answer?.results || []);
+                if (answers.some(answer => !answer || answer.truncated) || hits.some(hit => hit.preview_truncated)) truncated = true;
+                if (!loose) found.searched += answers.length;
+                parts.push(INDEX_MODEL.symbolsFromHits(hits.filter(hit => repositories.length || !entry.files || entry.names.has(codeStudioDesktopPath(hit.path))), outlineRulesFor, { containerOf: SYMBOL_MODEL.receiverOf, signOf: outlineTypeSign }));
+                publish();
+            }
         };
-        const asked = servers.map(language => runWithInstance(instance, () => lspRequest(language, 'workspace/symbol', { query: word }, { timeoutMs: SYMBOL_SEARCH_MS, signal }))
-            .then(list => INDEX_MODEL.symbolsFromServer(list, LSP_PROTOCOL.pathForUri, kind => SYMBOL_MODEL.signOfKind(kind, language)), () => []));
-        // The servers come first in the list, whoever answers first.
-        const parts = [];
-        const keep = complete => {
-            if (entry.symbols.size > 40) entry.symbols.clear();
-            entry.symbols.set(word, { symbols: INDEX_MODEL.mergeSymbols(...parts.filter(Boolean)), complete });
-        };
-        const questions = asked.concat(search(false)).map((question, place) => question.then(list => {
-            parts[place] = list;
-            if (!list.length || (signal && signal.aborted) || instance.workspaceId !== id) return;
-            keep(false);
-            came();
-        }));
+        const servers = runWithInstance(instance, symbolServers);
+        parts.length = servers.length;
+        const asked = servers.map((language, index) => runWithInstance(instance, () => lspRequest(language, 'workspace/symbol', { query: word }, { timeoutMs: SYMBOL_SEARCH_MS, signal }))
+            .then(list => {
+                parts[index] = INDEX_MODEL.symbolsFromServer(list, LSP_PROTOCOL.pathForUri, kind => SYMBOL_MODEL.signOfKind(kind, language));
+                publish();
+            }, () => { truncated = true; }));
         try {
-            await Promise.all(questions);
-        } catch (err) {
-            entry.symbols.delete(word);
-            throw err;
+            await Promise.all([...asked, search(false)]);
+            if (current() && found.symbols.length < 3 && word.length > 2) await search(true);
+            if (current()) {
+                found.finished = true;
+                found.complete = !truncated;
+            }
+        } finally {
+            if (!found.finished && entry.symbols.get(word) === found) {
+                if (previous?.finished) entry.symbols.set(word, previous);
+                else entry.symbols.delete(word);
+            }
         }
-        if (INDEX_MODEL.mergeSymbols(...parts).length < 3 && word.length > 2) parts.push(await search(true));
-        // What was taken back halfway is not the whole answer.
-        if (signal && signal.aborted) entry.symbols.delete(word);
-        else keep(!truncated);
     }
 
     // A server that has just started knows more than the search did.

@@ -70,9 +70,10 @@ func (options codeStudioSearchOptions) limit() int {
 }
 
 type codeStudioSearchResult struct {
-	Path    string `json:"path"`
-	Line    int    `json:"line"`
-	Preview string `json:"preview"`
+	Path             string `json:"path"`
+	Line             int    `json:"line"`
+	Preview          string `json:"preview"`
+	PreviewTruncated bool   `json:"preview_truncated,omitempty"`
 }
 
 type codeStudioHandlers struct {
@@ -541,6 +542,13 @@ func (h codeStudioHandlers) handleGitStatus(w http.ResponseWriter, r *http.Reque
 		// repository should appear as a branch, file change or commit.
 		if result, err := b.Git(r.Context(), 10*time.Second, codeStudioGitLogArgs(10)...); err == nil && result.ExitCode == 0 {
 			logEntries = parseGitLog(result.Output)
+		}
+		if tracking.Ahead > 0 && tracking.Upstream != "" && !tracking.Gone && len(logEntries) > 0 {
+			// A slice of the recent log can include commits already on the remote after a merge.
+			args := append(codeStudioGitLogArgs(10), logEntries[0]["hash"], "--not", "refs/remotes/"+tracking.Upstream, "--")
+			if result, err := b.Git(r.Context(), 10*time.Second, args...); err == nil && result.ExitCode == 0 {
+				tracking.Outgoing = parseGitLog(result.Output)
+			}
 		}
 	} else if codeStudioGitNotRepository(statusResult.Output) {
 		isRepo = false

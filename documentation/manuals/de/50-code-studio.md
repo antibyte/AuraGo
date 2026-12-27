@@ -120,6 +120,9 @@ Suche ein:
 | `#` | Symbole im ganzen Projekt |
 | `:` | eine Zeile, etwa `:42` |
 
+Bei der Symbolsuche siehst du, wie viele Repositorys schon durchsucht sind. Code Studio arbeitet jeweils bis zu acht gleichzeitig ab.
+Bei unvollständigen Ergebnissen hilft ein genauerer Name.
+
 **Enter** öffnet den Treffer, **Strg+Enter** öffnet ihn neben der jetzigen Datei. Mit **Umschalt+Enter** schickst du deine Eingabe als
 Frage an Aura. Ist ein Befehl gerade nicht möglich, steht der Grund daneben.
 
@@ -221,8 +224,15 @@ Datei inzwischen geändert, fragt dich Code Studio wie sonst auch.
 - Ohne Verschlüsselung hebt der Browser nichts auf. Das ist so, wenn du AuraGo in deinem Netzwerk über `http://` statt `https://` öffnest,
   wenn AuraGo keinen Tresor hat und solange der Virtual Desktop schreibgeschützt ist. Dein Text und deine offenen Tabs bleiben dann nur, bis
   du die Seite verlässt. Die Einstellungen nennen den Grund, und der Browser fragt vor dem Verlassen nach.
-- Dateien mit Geheimnissen, etwa `.env` oder private Schlüssel, bekommen **keine** Kopie. Speichere sie, bevor du die Seite verlässt.
-- In einem privaten Fenster hebt der Browser nichts auf. Die Einstellungen sagen es dir.
+- Bei geschützten Dateinamen wie `.env` oder erkannten privaten Schlüsseln legt der Browser keine neue Kopie an. Speichere von Hand.
+- Die Statusleiste zeigt, ob die Datei gespeichert ist, noch auf eine Sicherung wartet, im Browser gesichert ist oder keine Sicherung bekommt.
+
+**Datei → Lokaler Verlauf → Wiederherstellungscenter** oder ein Klick auf den Speicherstatus öffnet die Suche nach Datei oder Aufgabe.
+Hier vergleichst du Entwürfe, lokale Versionen und Änderungen von Aura. Die Suche zeigt bis zu 200 passende Einträge vom Server
+und die Entwürfe dieses Browsers. Bei mehreren Fassungen bleiben die anderen erhalten. **Kopie speichern** legt eine eigene Datei
+im selben Ordner an. **Verwerfen** entfernt nur den bestätigten Entwurf.
+
+Beim Formatieren von JSON bleiben die Reihenfolge der Schlüssel, doppelte Schlüssel und die genaue Schreibweise von Zahlen erhalten.
 
 ### Code verstehen
 
@@ -249,7 +259,8 @@ welche aus, etwa `*.go` oder `docs/`.
 
 **Strg+Umschalt+H** öffnet das Feld zum Ersetzen. Du siehst vorher, was sich ändert, und ersetzt einen Treffer, eine Datei oder alles.
 In geöffneten Dateien ändert Code Studio nur den Text im Editor. Ohne automatisches Speichern speicherst du sie selbst. Dateien, die sich seit der Suche geändert
-haben, lässt es aus und nennt sie.
+haben, lässt es aus und nennt sie. Auch Einrückungen zählen. Bei unvollständigen Ergebnissen kannst du einzelne Treffer ersetzen.
+Grenze die Suche ein, um eine ganze Datei oder alle Treffer zu ersetzen.
 
 ### Aufgaben im Code
 
@@ -287,7 +298,8 @@ unter **Dateien** ein.
   nichts vorgemerkt, fragt er, ob alle Änderungen in den Commit sollen. Der Knopf mit dem Funken daneben lässt Aura die Nachricht
   vorschlagen. Hast du schon etwas geschrieben, steht der Vorschlag darunter, und erst **Übernehmen** setzt ihn ein.
 - **Danach** bietet derselbe Knopf den nächsten Schritt an: pushen, pullen, synchronisieren oder den Branch veröffentlichen. Vor dem
-  ersten Push auf einen Branch fragt Code Studio nach.
+  ersten Push auf einen Branch fragt Code Studio nach. Prüfe Remote, Ziel und die Vorschau der ausgehenden Commits. Wenn sich das Ziel
+  oder der lokale Commit während des Abrufs ändert, stoppt der Abgleich. Prüfe den neuen Stand, bevor du ihn erneut startest.
 - **Prüfen lassen:** Die Lupe mit dem Funken neben **Vorgemerkt** und **Änderungen** lässt Aura diese Änderungen lesen. Was ihr auffällt,
   steht im Bereich **Prüfung** und als Funke neben der Zeile. Ein Klick darauf zeigt den Hinweis mit **Beheben**, **Fragen** und
   **Ausblenden**. Die Hinweise wandern mit ihrer Zeile und sagen, wenn du sie inzwischen geändert hast. Aura ändert dabei nichts.

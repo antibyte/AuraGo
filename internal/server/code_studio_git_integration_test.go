@@ -239,6 +239,9 @@ func TestCodeStudioGitSyncAndStashRoundTrip(t *testing.T) {
 	req.Head = git("rev-parse", "HEAD")
 	var status struct{ Tracking codeStudioGitTracking }
 	studioGitCall(t, h.handleGitStatus, "status", nil, 200, &status)
+	if commits := status.Tracking.Outgoing; len(commits) != 1 || commits[0]["hash"] != req.Head || commits[0]["message"] != "next" {
+		t.Fatalf("outgoing commits %+v", commits)
+	}
 	if status.Tracking.Ahead != 1 || status.Tracking.Upstream != req.Upstream || strings.Join(status.Tracking.Remotes, ",") != "origin" {
 		t.Fatalf("tracking %+v", status)
 	}

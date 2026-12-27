@@ -90,6 +90,7 @@ type codeStudioHistoryAnswer struct {
 	Source     string
 	Deleted    int
 	Versions   []codehistory.Version
+	Items      []codehistory.RecoveryItem
 }
 
 func (b *codeStudioHistoryBench) call(want int, ws, method, path string, body any) codeStudioHistoryAnswer {
@@ -194,6 +195,14 @@ func TestCodeStudioHistoryRoutes(t *testing.T) {
 	list := b.history(file, "save", "baseline")
 	if !list.Enabled || list.Skipped != "" || list.Versions[0].SHA != saved.Sha {
 		t.Fatalf("history = %+v", list)
+	}
+	found := b.call(http.StatusOK, b.one, http.MethodGet, "history?recovery=MAIN.GO", nil)
+	if len(found.Items) != 2 || found.Items[0].Path != file || found.Items[0].Kind != "history" {
+		t.Fatalf("recovery results %+v", found.Items)
+	}
+	if len(b.call(http.StatusOK, b.two, http.MethodGet, "history?recovery=", nil).Items) != 0 ||
+		len(b.call(http.StatusOK, b.one, http.MethodGet, "history?recovery=unrelated", nil).Items) != 0 {
+		t.Fatal("recovery ignored workspace or query")
 	}
 	baseline := list.Versions[1].ID
 	if v := b.call(http.StatusOK, b.one, http.MethodGet, "history/"+baseline, nil); v.Content != "from outside" || v.Source != "baseline" {

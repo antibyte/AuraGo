@@ -53,7 +53,9 @@ Part of `AGENTS.md` in this folder; its rules hold here too. The server's side: 
   Verify `TestCodeStudioSearchAndGitBrowser`, which limits the drawn rows.
 - Search runs while typing after a short rest. A newer search aborts the older one, and a late answer is dropped. Results belong
   to `state.searchQuery` and `state.searchOptions`, not to what the form shows. Replacing asks with the numbers of hits and files,
-  writes a closed file only while it is as it was read, and offers Undo.
+  writes a closed file only while it is as it was read, and offers Undo. Check exact line text including indentation.
+  A partial file list, shortened preview or more than 5,000 matches on a line disables both bulk actions. Keep single matches
+  available with the same stale check. Verify `replace.test.cjs` and `TestCodeStudioReplaceCoverageBrowser`.
 - Tasks in the code (`todo-store.js`) are one search over all repositories with the tags of the setting `taskTags`, 2,000 hits
   at most per place. The view and the start page read the same list; `codeTaskFilesChanged()` asks again for the saved file only.
   In a repository Git leaves out ignored folders, elsewhere the usual dependency folders are left out and the view says that
@@ -159,7 +161,9 @@ Part of `AGENTS.md` in this folder; its rules hold here too. The server's side: 
 - Amend and undo are locked with their reason as soon as a remote branch contains the commit (`gitHeadFacts`); the server checks again
   through `head`. An amend that waits in the commit box ends when the last commit is another one, and the typed text stays.
 - Only explicit actions contact a remote. Show tracking counts from local refs. Confirm branch and destination before the first
-  push to it in a window and before every publication; the request names the tip the user saw. Pull is fast-forward only; when
+  push to it in a window and before every publication. Preview the outgoing commits. The request names the reviewed tip.
+  After fetch recheck branch, remote, operation, upstream, target and tip. A merge authorises only its returned commit.
+  Editing remotes invalidates each window's approval in this workspace. Verify `git-sync.test.cjs` and `TestCodeStudioSyncDestinationBrowser`. Pull is fast-forward only; when
   both sides have commits, one question names both numbers before they are merged. Saving a stash (including new files) and
   applying one (preserving the stash) ask nothing and offer Undo. Reload only clean tabs after workspace writes. Up to 640 px, give
   the list and the comparison the full pane in turn and provide a way back from the comparison (`data-git-back`). Verify

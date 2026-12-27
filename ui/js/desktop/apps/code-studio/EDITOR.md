@@ -8,6 +8,7 @@ Part of `AGENTS.md` in this folder; its rules hold here too. The server's side: 
   `document-files.js` reads, saves and reloads with the server's `sha`, `document-notice.js` shows why a file cannot be read or
   saved. `session.js` stores what is remembered of a workspace, `session-model.js` has its rules, and `tab-restore.js` brings
   the tabs back.
+- `recovery.js` - The file recovery status and searchable comparisons of drafts, local history and Aura checkpoints.
 - `drafts.js`, `drafts-store.js`, `drafts-model.js`, `drafts-settings.js` - Copies of unsaved text in the browser, where they lie, their rules
   without DOM, and their rows in the settings. `sealing.js` and `seal-model.js` have the key and lock them, `sealed-values.js` and
   `session-names-model.js` do so with small values that name files. `closing.js` asks and waits before text goes, `tab-follow.js` moves and closes tabs when files
@@ -93,9 +94,14 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
   - It goes when the text is saved, taken back or given up, after 30 days, or as the oldest one above 50 MB. What is on
     screen is never trimmed. Files that hold secrets (`sensitive-model.js`) get none; keep the manual and the hint in the settings true.
   - Back again it is unsaved text with a quiet notice, "Discard" is one undo step. Another `sha` on disk is the usual conflict.
-  - Each page (tab of the browser) writes copies of its own. Before it takes, replaces or deletes one of another page it asks over a
+  - Each page (tab of the browser) writes copies of its own. Independent edits to one file in a second window on the same
+    page get a separate key too. Before it takes, replaces or deletes one of another page it asks over a
     `BroadcastChannel` whether the text is on screen there. Of texts nobody shows, the one of this page comes back, else the
-    last typed one.
+    newest readable one. Opening or comparing keeps the original IDs. Keep other copies for comparison.
+    Retire a previous key by ID only after both writes commit.
+  - Check sensitive paths and private key content before storing, including the last flush. A rejected edit leaves a prior safe copy alone.
+  - Recovery combines local draft metadata with `GET history?recovery=`. Read a text only on demand. Save a separate copy with
+    `createOnly`, ask before discarding an unshown draft, and recheck ownership. Verify `ui/code_studio_recovery_browser_test.go`.
   - What this key does not open is ignored, goes after its 30 days, and is counted in the settings, which have a switch and "Delete all drafts".
   - Only pages with AuraGo's origin get the key. A frame with foreign code runs without `allow-same-origin` or on another port, always.
 - A file with two looks (`viewer-source.js`, `beside.js`) keeps its text as well. `openAsPicture()` asks with `textMayGo()`, `openAsText()` reads

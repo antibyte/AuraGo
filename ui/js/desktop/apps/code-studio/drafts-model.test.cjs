@@ -48,8 +48,8 @@ test('what a page left in a hurry is taken only when it is a draft', () => {
 test('the text typed last wins, but a page that was loaded again gets its own one back', () => {
     const file = (key, path, page, at) => ({ key, path, page, at });
     const drafts = [file('mine', 'a', 'p1', 1), file('theirs', 'a', 'p2', 5), file('old', 'b', 'p2', 2), file('new', 'b', 'p3', 3)];
-    const keys = page => { const { chosen, older } = D.choose(drafts, page); return json([chosen.map(item => item.key).sort(), older.map(item => item.key).sort()]); };
-    assert.deepEqual(keys('p1'), [['mine', 'new'], ['old']]);
-    assert.deepEqual(keys('p9'), [['new', 'theirs'], ['mine', 'old']]);
-    assert.deepEqual(json(D.choose([], 'p1')), { chosen: [], older: [] });
+    const keys = page => json(D.candidates(drafts, page).map(item => item.key));
+    assert.deepEqual(keys('p1'), ['mine', 'theirs', 'new', 'old']);
+    assert.deepEqual(keys('p9'), ['theirs', 'new', 'old', 'mine']);
+    assert.deepEqual(json(D.candidates([], 'p1')), []);
 });

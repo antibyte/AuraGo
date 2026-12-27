@@ -43,7 +43,8 @@
     // How often the search was found in the line. The server also lists lines its own expressions find and those of the
     // browser do not; they count once.
     function searchHits(result) {
-        return Math.max(1, window.CodeStudioSearchModel.hitRanges(result.preview, buildReplaceRegExp(state.searchQuery, state.searchOptions || {})).length);
+        const hits = window.CodeStudioSearchModel.hitRanges(result.preview, buildReplaceRegExp(state.searchQuery, state.searchOptions || {}), REPLACE_LINE_LIMIT + 1);
+        return Math.max(1, hits.length);
     }
 
     // Everything the list shows, as flat rows with keys that survive an update. all: also what is folded.
@@ -61,7 +62,7 @@
                 if (!state.searchReplaceOpen) return [row];
                 if (!line.matches) return [{ ...row, kind: 'replace', nomatch: !!job }];
                 return Array.from({ length: line.matches }, (_, occurrence) => ({
-                    ...row, key: `${row.key}:${occurrence}`, kind: 'replace', occurrence, parts: replaceMatchPreview(line.segments, occurrence)
+                    ...row, key: `${row.key}:${occurrence}`, kind: 'replace', occurrence, parts: line.segments
                 }));
             })];
         });
@@ -112,7 +113,7 @@
         setAttribute(row, 'aria-level', item.kind === 'file' ? 1 : 2);
         const button = row.querySelector('[data-replace-file-action], [data-replace-one]');
         if (button) {
-            const reason = projectReplaceReason();
+            const reason = item.kind === 'file' && state.searchTruncated ? projectReplaceHint() : projectReplaceReason();
             button.disabled = !!reason || (item.kind === 'file' && !item.count);
             setAttribute(button, 'title', button.getAttribute('aria-label') + (reason ? '\n' + reason : ''));
         }
@@ -151,7 +152,7 @@
 
     function replaceRowHtml(item) {
         if (!item.parts) return markedHTML(String(item.preview || '').trim()) + (item.nomatch ? `<span class="cs-replace-nomatch">${esc(tr('codeStudio.replaceNoMatchLine', 'no match'))}</span>` : '');
-        const { before, old, next, after } = item.parts;
+        const { before, old, next, after } = replaceMatchPreview(item.parts, item.occurrence);
         const lead = window.CodeStudioSearchModel.shortLead(before, old.length + next.length, after.length, state.searchRoom);
         return `${markedHTML(lead)}<del class="cs-replace-old">${markedHTML(old)}</del><ins class="cs-replace-new">${markedHTML(next)}</ins>${markedHTML(after.slice(0, 200))}`;
     }
@@ -274,7 +275,7 @@
 
     function searchRowMenu(item) {
         const file = item.kind === 'file';
-        const reason = projectReplaceReason();
+        const reason = file && state.searchTruncated ? projectReplaceHint() : projectReplaceReason();
         return [
             !file && { label: tr('codeStudio.searchOpenResult', 'Open'), icon: 'file', run: () => openSearchRow(item) },
             state.searchReplaceOpen && (file || item.parts) && {

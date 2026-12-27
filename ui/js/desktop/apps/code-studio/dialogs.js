@@ -88,6 +88,7 @@
         return openStudioDialog({
             role: 'alertdialog', cancelValue: false,
             markup: `<p data-dialog-text>${signHTML(message)}</p>
+                ${settings.detail ? `<pre class="cs-confirm-detail">${signHTML(settings.detail)}</pre>` : ''}
                 <div class="cs-modal-actions">
                     <button type="button" class="cs-btn" data-cancel>${esc(tr('desktop.cancel', 'Cancel'))}</button>
                     <button type="button" class="cs-btn ${danger ? 'is-danger' : 'is-primary'}" data-confirm>${csIcon(icon, 15)}<span>${signHTML(settings.confirmLabel || tr('desktop.delete', 'Delete'))}</span></button>

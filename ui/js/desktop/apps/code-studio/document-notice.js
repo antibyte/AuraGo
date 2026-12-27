@@ -177,6 +177,7 @@
             return {
                 key: 'restored', icon: 'history', tone: 'quiet', title: tr('codeStudio.draftBack', 'Your unsaved text is back'), text: typed.trim(),
                 actions: [
+                    ...(tab.restored.alternatives ? [{ id: 'recovery', label: tr('codeStudio.recoveryCompare', 'Compare versions'), run: () => openRecovery(tab.path) }] : []),
                     ...(tab.saved === null || diskIsCompared(tab) ? [] : [{ id: 'compare', label: tr('codeStudio.compare', 'Compare'), run: () => compareWithSaved(tab) }]),
                     { id: 'discard', label: tr('codeStudio.discard', 'Discard'), run: () => discardDraft(tab) }
                 ],

@@ -73,7 +73,9 @@ test('what only a shell can do is a no that names the sign', () => {
 // The same lines in the shells that are here: the program is printf, so each argument comes back as it arrived. A line that is
 // refused is never executed.
 test('the words are those of a real /bin/sh', t => {
-    const shells = [['dash', 'bash'], ['sh']].map(some => some.filter(shell => spawnSync(shell, ['-c', 'exit 0']).status === 0)).find(some => some.length) || [];
+    // Git for Windows' dash changes Unicode arguments before the script sees them. Its sh is Bash.
+    const candidates = process.platform === 'win32' ? [['bash'], ['sh']] : [['dash', 'bash'], ['sh']];
+    const shells = candidates.map(some => some.filter(shell => spawnSync(shell, ['-c', 'exit 0']).status === 0)).find(some => some.length) || [];
     if (!shells.length) return t.skip('NOT CHECKED: there is no sh on this computer');
     for (const shell of shells) {
         // As sh does: bash reads some signs in another way when it is called by its own name.

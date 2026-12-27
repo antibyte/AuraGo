@@ -80,13 +80,21 @@
             return null;
         }
         return new Promise((resolve, reject) => {
-            const request = work(transaction.objectStore('drafts'), transaction.objectStore('texts'), transaction);
+            let request;
+            try {
+                request = work(transaction.objectStore('drafts'), transaction.objectStore('texts'), transaction);
+            } catch (err) {
+                transaction.abort();
+                reject(err);
+                return;
+            }
             transaction.oncomplete = () => resolve(request ? request.result : undefined);
             transaction.onabort = event => {
                 event.preventDefault();
                 reject(transaction.error || new Error('drafts'));
             };
-            transaction.onerror = event => event.preventDefault();
+            // Let request errors abort both writes. A successful metadata write alone is not a backup.
+            transaction.onerror = event => event.stopPropagation();
         });
     }
 
@@ -138,8 +146,11 @@
 
     /* ---- Writing ---- */
 
-    async function putDraft(draft, text) {
-        draftStore.unconfirmed.set(draft.key, { draft, text });
+    async function putDraft(draft, text, before) {
+        const previous = before && draftStore.unconfirmed.get(before.key);
+        const retire = previous && previous.draft.id === before.id ? [...previous.retire] : [];
+        if (before && before.key !== draft.key) retire.push(before);
+        draftStore.unconfirmed.set(draft.key, { draft, text, retire });
         keepRoomToLeave();
         if (sealing.key) await storeDraft(draftStore.unconfirmed.get(draft.key));
         else sealAsked().then(() => emitToAll('drafts', {}));
@@ -158,7 +169,12 @@
             if (current()) setDraftTrouble('full');
             return;
         }
-        if (current()) unconfirmed.delete(draft.key);
+        if (!current()) return;
+        unconfirmed.delete(draft.key);
+        if (item.retire.length) {
+            const shown = await shownDrafts(item.retire.map(old => old.key));
+            for (const old of item.retire) if (!shown.has(old.key)) await removeDraft(old);
+        }
         if (!unconfirmed.size) forgetLeftDrafts();
         setDraftTrouble('');
         if (before) storeWaitingDrafts();
@@ -180,7 +196,7 @@
 
     // The shortest texts first, so that a long one does not take the room of the others.
     function leaveDrafts() {
-        const items = Array.from(draftStore.unconfirmed.values()).sort((a, b) => a.text.length - b.text.length);
+        const items = Array.from(draftStore.unconfirmed.values(), ({ draft, text }) => ({ draft, text })).sort((a, b) => a.text.length - b.text.length);
         while (items.length) {
             const note = sealNow(['left', draftPage()], JSON.stringify(items));
             try {
@@ -310,14 +326,11 @@
         const { closed } = draftStore;
         const shown = await shownDrafts(all.map(draft => draft.key));
         const held = all.filter(draft => shown.has(draft.key)).reduce((sum, draft) => sum + draft.size, 0);
-        const others = closed.map((record, index) => ({ key: record.key || `left ${index}`, at: record.at, size: record.size, left: record.left }));
+        const others = closed.map((record, index) => ({ id: record.id, key: record.key || `left ${index}`, at: record.at, size: record.size, left: record.left }));
         const going = new Set(DRAFTS.leaving([...all.filter(draft => !shown.has(draft.key)), ...others], Date.now(), held));
         if (!going.size) return;
         others.filter(record => record.left && going.has(record.key)).forEach(record => forgetLeft(record.left));
-        const names = [...going, ...(sealing.key ? await Promise.all(all.filter(draft => going.has(draft.key)).map(draft => draftName(draft.key))) : [])];
-        await inDraftStore('readwrite', (drafts, texts) => {
-            names.forEach(name => { drafts.delete(name); texts.delete(name); });
-        }).catch(() => {});
+        await Promise.all([...all, ...others].filter(record => !record.left && going.has(record.key)).map(removeDraft));
     }
 
     // For the settings, also those that nobody can open. Text in open tabs stays there and gets a new copy with the next change.

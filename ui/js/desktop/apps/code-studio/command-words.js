@@ -200,6 +200,7 @@
         'git-toggle-blame': ['blame', 'annotate', 'who changed this line', 'git blame', 'annotieren', 'wer hat das geändert'],
         'git-file-history': ['file history', 'git log', 'timeline', 'dateiverlauf', 'historie', 'änderungsverlauf'],
 
+        recovery: ['drafts', 'restore', 'compare versions', 'checkpoints', 'entwürfe', 'wiederherstellen', 'versionen vergleichen', 'sicherung'],
         timeline: ['timeline', 'local history', 'versions of file', 'old version', 'zeitachse', 'lokaler verlauf', 'frühere versionen', 'alte fassung'],
         'history-restore': ['restore version', 'bring back version', 'version wiederherstellen', 'alte fassung zurückholen'],
         'history-delete': ['clear file history', 'delete versions', 'verlauf der datei löschen', 'versionen löschen'],

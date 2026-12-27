@@ -582,6 +582,7 @@ const jsBundles = [
       'ui/js/desktop/apps/code-studio/checkpoint-guard.js',
       'ui/js/desktop/apps/code-studio/checkpoint-actions.js',
       'ui/js/desktop/apps/code-studio/checkpoint-source.js',
+      'ui/js/desktop/apps/code-studio/recovery.js',
       'ui/js/desktop/apps/code-studio/change-card.js',
       'ui/js/desktop/apps/code-studio/fix-actions.js',
       'ui/js/desktop/apps/code-studio/git-ai.js',

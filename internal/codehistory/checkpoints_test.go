@@ -72,6 +72,15 @@ func TestCheckpointFirstWriteWinsAndSeal(t *testing.T) {
 	if c.State != CheckpointSealed || c.Interrupted || !c.Commands || !c.Truncated || !c.Claimed || c.SealedAt.IsZero() || c.Label != "Rename the parser" {
 		t.Fatalf("%+v", c)
 	}
+	items, more, err := s.Recovery(ctx, testWS, "A.GO")
+	if err != nil || more || len(items) != 1 || items[0].ID != id || items[0].Kind != "checkpoint" || items[0].Path != "/workspace/a.go" {
+		t.Fatalf("recovery %+v, more %v, error %v", items, more, err)
+	}
+	for _, query := range []string{".env", "same.go"} {
+		if items, _, err := s.Recovery(ctx, testWS, query); err != nil || len(items) != 0 {
+			t.Fatalf("unexpected recovery result for %q: %+v, %v", query, items, err)
+		}
+	}
 	files := map[string]CheckpointFile{}
 	for _, f := range c.Files {
 		files[f.Path] = f

@@ -68,7 +68,7 @@
         if (mentions.control) mentions.control.abort();
         const control = mentions.control = new AbortController();
         refreshProjectIndex().then(draw);
-        if (query.length < 2 || knownProjectSymbols(query).complete) return;
+        if (query.length < 2 || knownProjectSymbols(query).finished) return;
         mentions.timer = setTimeout(() => {
             if (current()) runWithInstance(instance, () => lookUpProjectSymbols(query, { signal: control.signal, came: draw })).then(draw, () => {}); // Without them there are still the files.
         }, AURA_MENTION_REST_MS);

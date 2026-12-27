@@ -105,7 +105,7 @@ func TestDesktopCodeStudioReplaceBrowser(t *testing.T) {
 		return {ok:before.modified&&before.content===want&&shown===want&&undone&&afterUndo==='// local\nkeep quokka here\n'&&tab.modified,before,shown,undone,afterUndo};
 	}`, beta)
 
-	// A truncated result list switches Replace All off with a hint; Replace in File stays usable.
+	// An incomplete result can end in the middle of a file. Only a selected occurrence is safe.
 	backend.mu.Lock()
 	backend.searchTruncated = true
 	backend.mu.Unlock()
@@ -117,7 +117,7 @@ func TestDesktopCodeStudioReplaceBrowser(t *testing.T) {
 		const all=csRoot().querySelector('[data-search-replace-all]');
 		const file=csRoot().querySelector('[data-replace-file-action][data-replace-path="/workspace/replace-alpha.txt"]');
 		const hint=csRoot().querySelector('[data-search-replace-hint]').textContent.trim();
-		return {ok:all.disabled&&!!file&&!file.disabled&&hint.length>0,allDisabled:all.disabled,fileDisabled:file&&file.disabled,hint};
+		return {ok:all.disabled&&!!file&&file.disabled&&hint.length>0&&!!csRoot().querySelector('[data-replace-one]:not(:disabled)'),allDisabled:all.disabled,fileDisabled:file&&file.disabled,hint};
 	}`)
 
 	// Read-only mode switches the replace input and every replace button off.

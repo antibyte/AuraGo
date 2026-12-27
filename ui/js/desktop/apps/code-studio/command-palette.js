@@ -41,7 +41,7 @@
         palette.element.querySelectorAll('[data-cp-mode]').forEach(chip => setAttribute(chip, 'aria-pressed', String(chip.dataset.cpMode === mode)));
         setText(palette.element.querySelector('[data-cp-enter]'), palette.pick ? palette.pick.verb : mode === 'commands' ? tr('codeStudio.paletteRun', 'run') : tr('codeStudio.paletteOpen', 'open'));
         palette.element.querySelector('.cs-palette-side').hidden = !!palette.pick || mode === 'commands' || mode === 'symbols' || mode === 'line';
-        const note = paletteNote(mode, groups);
+        const note = paletteNote(mode, groups, palette.query.text);
         const noteElement = palette.element.querySelector('[data-cp-note]');
         setText(noteElement, note.text);
         setAttribute(noteElement, 'title', note.title || note.text || null);
@@ -182,7 +182,7 @@
         const { mode, text, line } = session.query;
         const wanted = session.pick ? false : mode === 'project' ? text.length > 1 : mode === 'files' && !line && text.length > 2 && !/[\s/]/.test(text);
         session.symbolError = '';
-        session.symbolsPending = wanted && !knownProjectSymbols(text).complete;
+        session.symbolsPending = wanted && !knownProjectSymbols(text).finished;
         clearTimeout(session.symbolTimer);
         if (session.symbolAsk) session.symbolAsk.abort();
         if (!session.symbolsPending) return;
@@ -195,7 +195,7 @@
                 const came = bindInstance(session.owner, () => { if (palette === session && session.query.text === asked) updatePalette(false); });
                 const error = await runAsyncStep(session.owner, () => lookUpProjectSymbols(asked, { signal: ask.signal, came })).then(() => '', err => tr('codeStudio.symbolsFailed', 'The project could not be searched: {{reason}}', { reason: errorText(err) }));
                 if (palette !== session || !isLiveInstance(session.owner)) return;
-                if (session.query.text !== asked) continue;
+                if (session.query.text !== asked || ask.signal.aborted) continue;
                 session.symbolsPending = false;
                 session.symbolError = error;
                 runWithInstance(session.owner, () => updatePalette(false));

@@ -80,8 +80,7 @@ func TestCodeStudioDraftsOfTwoPagesBrowser(t *testing.T) {
 	lab.keys("one ")
 	lab.open(1, codeStudioReadme)
 	lab.keys("two ")
-	// Two windows of one page share the copy: what was typed last comes back after a crash.
-	lab.until("the copy of the last text", `JSON.stringify(await ks.drafts())==='[["/workspace/README.md","two # Orbit\\n"]]'`)
+	lab.until("both windows of one page have recovery copies", `(await ks.drafts()).map(row=>row[1]).sort().join(',')==='one # Orbit\n,two # Orbit\n'`)
 	lab.press(input.ControlLeft, input.KeyS)
 	lab.untilDisk("local", codeStudioReadme, "two # Orbit\n")
 	lab.until("the copy of the first window, whose text is still on screen", `ks.text(0,'/workspace/README.md')==='one # Orbit\n'&&JSON.stringify(await ks.drafts())==='[["/workspace/README.md","one # Orbit\\n"]]'`)

@@ -416,6 +416,27 @@
 .cs-modal p { margin: 0; color: var(--cs-text); overflow-wrap: anywhere; }
 .cs-modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
 
+.cs-confirm-detail {
+    max-height: 32cqh;
+    margin: 12px 0 0;
+    padding: 10px;
+    overflow: auto;
+    border-radius: var(--cs-corner);
+    background: var(--cs-isle);
+    color: var(--cs-soft);
+    font: 12px/1.6 var(--cs-mono, monospace);
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+
+@container code-studio (width < 640px) {
+    .cs-rail { gap: 1px; padding-block: 0; }
+    .cs-rail-btn { width: 40px; height: 40px; }
+    .cs-dock-head, .cs-dock[data-dock="left"] > .cs-dock-head { padding-inline: 3px; }
+    .cs-dock-head .cs-iconbtn { min-width: 32px; min-height: 32px; }
+    .cs-center .cs-crumbs { display: none; }
+}
+
 /* ---- Motion --------------------------------------------------------------------------------------------------------- */
 
 @keyframes cs-spin { to { transform: rotate(360deg); } }

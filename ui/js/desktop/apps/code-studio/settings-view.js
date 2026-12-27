@@ -158,12 +158,13 @@
                 <button type="button" class="cs-btn is-ghost" data-settings-reset>${csIcon('undo', 14)}<span>${esc(tr('codeStudio.settingsResetAll', 'Reset all'))}</span></button>
             </header>
             <div class="cs-settings-body">
+                <select class="cs-field cs-settings-picker" aria-label="${esc(tr('codeStudio.settingsSections', 'Sections'))}"></select>
                 <nav class="cs-settings-nav" aria-label="${esc(tr('codeStudio.settingsSections', 'Sections'))}"></nav>
                 <div class="cs-settings-list cs-scroll" tabindex="-1"></div>
             </div></div>
             <div class="cs-sr" role="status" data-settings-count></div>`;
         const view = {
-            page, sections, tab, frame: page.firstChild, input: page.querySelector('input'), list: page.querySelector('.cs-settings-list'), nav: page.querySelector('nav'),
+            page, sections, tab, frame: page.firstChild, input: page.querySelector('input'), list: page.querySelector('.cs-settings-list'), nav: page.querySelector('nav'), picker: page.querySelector('.cs-settings-picker'),
             remembered: tab.settingsPage || { query: '', top: 0 }
         };
         sections.forEach(section => buildSettingsSection(view, section));
@@ -216,6 +217,8 @@
         });
         link.innerHTML = `${csIcon(section.icon, 15)}<span class="cs-row-label">${esc(section.title)}</span>`;
         view.nav.append(link);
+        section.option = new Option(section.title, section.id);
+        view.picker.add(section.option);
     }
 
     // In a low window the head scrolls away with the list, see code-studio-settings.css.
@@ -223,7 +226,7 @@
 
     // Where a section begins to be read: below the strip of the sections when that stays at the top.
     function settingsTop(view, scroller) {
-        const strip = scroller === view.frame && getComputedStyle(view.nav).display === 'flex' ? view.nav.offsetHeight : 0;
+        const strip = scroller === view.frame ? view.picker.offsetHeight : 0;
         return scroller.getBoundingClientRect().top + strip;
     }
 
@@ -316,7 +319,7 @@
                 return hit;
             }).length + (section.content ? section.content.update(query, fits([section.title, section.words])) : 0);
             section.element.hidden = !shown;
-            section.link.hidden = !shown;
+            section.link.hidden = section.option.hidden = section.option.disabled = !shown;
             count += shown;
         });
         const empty = view.list.querySelector('.cs-settings-empty');
@@ -347,12 +350,8 @@
             section.link.classList.toggle('is-active', section === current);
             setAttribute(section.link, 'aria-current', section === current ? 'true' : null);
         });
-        // On a narrow page the sections are a strip that scrolls.
-        const { nav } = view;
-        if (current && nav.scrollWidth > nav.clientWidth) {
-            const [strip, link] = [nav, current.link].map(element => element.getBoundingClientRect());
-            nav.scrollLeft += link.left + link.width / 2 - strip.left - strip.width / 2;
-        }
+        view.picker.disabled = !current;
+        view.picker.value = current ? current.id : '';
         view.chosenAt = chosen ? scroller.scrollTop : null;
         keepOneTabStop(view.nav, '.cs-row', '[aria-current="true"]');
     }
@@ -369,6 +368,7 @@
         [list, frame].forEach(scroller => scroller.addEventListener('scroll', bind(() => {
             if (![scroller.scrollTop, Math.round(scroller.scrollTop)].includes(view.chosenAt)) markSettingsSection(view);
         }), { passive: true }));
+        view.picker.addEventListener('change', bind(() => view.sections.find(section => section.id === view.picker.value)?.link.click()));
         nav.addEventListener('keydown', bind(event => moveInToolbar(event, nav, '.cs-row')));
         page.addEventListener('keydown', bind(event => {
             if (event.key !== 'Escape' || event.defaultPrevented || !input.value) return;

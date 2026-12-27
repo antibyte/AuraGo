@@ -325,7 +325,7 @@
         else if (mode === 'project') {
             groups = [Object.assign(symbolGroup(text, PALETTE_ROWS), {
                 pending: session.symbolsPending && tr('codeStudio.symbolsLoading', 'Searching the project…'),
-                empty: text.length > 1 ? session.symbolError || tr('codeStudio.noProjectSymbol', 'No function, class or type of the project is called that.') : tr('codeStudio.projectSymbolHint', 'Type at least two letters of a function, class or type.')
+                empty: text.length > 1 ? session.symbolError || (knownProjectSymbols(text).complete ? tr('codeStudio.noProjectSymbol', 'No function, class or type of the project is called that.') : tr('codeStudio.symbolsPartial', 'Partial results. Narrow the search.')) : tr('codeStudio.projectSymbolHint', 'Type at least two letters of a function, class or type.')
             })];
         } else groups = text ? mixedGroups(query, session) : startGroups(session);
         const late = session.symbolsPending || groups.some(group => group.pending);
@@ -342,7 +342,12 @@
     }
 
     // What the footer says when a list is not whole: { text, title }.
-    function paletteNote(mode, groups) {
+    function paletteNote(mode, groups, query) {
+        if (mode === 'project' || (mode === 'files' && groups.some(group => group.id === 'symbols'))) {
+            const { complete, finished, searched, total } = knownProjectSymbols(query);
+            if (finished && !complete) return { text: tr('codeStudio.symbolsPartial', 'Partial results. Narrow the search.') };
+            if (total > 1) return { text: tr('codeStudio.symbolsCoverage', '{{searched}} of {{total}} repositories searched', { searched, total }) };
+        }
         const long = groups.find(group => group.rows.length === PALETTE_ROWS && group.total > PALETTE_ROWS);
         if (long) return { text: tr('codeStudio.resultsLimited', 'The best {{count}} of {{total}}', { count: formatNumber(PALETTE_ROWS), total: formatNumber(long.total) }) };
         if (mode === 'project' && !symbolServers().length) {

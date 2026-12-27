@@ -130,6 +130,9 @@ func TestCodeStudioGitSearch(t *testing.T) {
 		t.Fatalf("tasks %+v", all)
 	}
 	for _, item := range all.Results {
+		if item.PreviewTruncated != (item.Path == "/workspace/min.js") {
+			t.Fatalf("unexpected preview coverage for %s", item.Path)
+		}
 		if item.Path == "/workspace/src/a[1].go" && (item.Line != 3 || item.Preview != "// TODO: tracked: one") || len(item.Preview) > codeStudioGitSearchPreview {
 			t.Fatalf("result %+v", item)
 		}

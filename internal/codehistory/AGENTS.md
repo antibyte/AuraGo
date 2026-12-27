@@ -21,6 +21,8 @@ Other packages import only the rule about credentials.
   `Kept: false`. Verify `TestPromisedVersionsStay` and `TestReplacedVersionAgesFromItsReplacement`.
 - Write transactions go through `tx`, which lets one in at a time: SQLite serves those that wait for its write lock in no
   order, and one can fail after `busy_timeout`.
+- `Store.Recovery` searches version and sealed checkpoint metadata by workspace, path or label. Return the newest 200 matches
+  and a truncation flag. Do not load blobs or include sensitive, binary or folder checkpoint entries. Verify `TestCheckpointFirstWriteWinsAndSeal`.
 - `Version.Mode` holds the permissions of the file, 0 when nobody knows them.
 - Contents up to 256 KiB (compressed) are in `history.db`, because one sync brings many of them to the disk; larger ones are
   files, each synced before its row. Rows survive a crash at once, a power failure after a sync: `Seal` syncs a turn, `Sync` the

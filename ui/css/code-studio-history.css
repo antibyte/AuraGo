@@ -199,3 +199,21 @@
     .cs-git-graph > .is-current { fill: Canvas; }
     .cs-git-ref { border: 1px solid; }
 }
+
+/* Recovery shares the normal comparison tabs. The list alone scrolls, keeping the filter in view. */
+.cs-modal.cs-recovery { display: flex; flex-direction: column; gap: 12px; width: min(680px, calc(100cqw - 24px)); max-height: min(660px, calc(100cqh - 24px)); }
+.cs-recovery > header { display: flex; align-items: center; justify-content: space-between; font-size: 15px; }
+.cs-recovery > :not(.cs-recovery-list) { flex: none; }
+.cs-recovery [role="status"] { color: var(--cs-soft); overflow-wrap: anywhere; }
+.cs-recovery [role="status"]:empty { display: none; }
+.cs-recovery-list { min-height: 0; overflow: auto; }
+.cs-recovery-list > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 0; border-top: 1px solid var(--cs-line); }
+.cs-recovery-list > div > div { flex: 1 1 210px; min-width: 0; overflow-wrap: anywhere; }
+.cs-recovery-list small { display: block; margin-top: 4px; color: var(--cs-soft); font-size: 12px; }
+
+@container cs-modal (width < 560px) {
+    .cs-modal.cs-recovery { padding: 12px; }
+    .cs-recovery-list > div > div { flex-basis: 100%; }
+    .cs-recovery-list .cs-btn, .cs-recovery .cs-iconbtn { min-height: 38px; }
+    .cs-recovery-list .cs-btn { flex: auto; }
+}

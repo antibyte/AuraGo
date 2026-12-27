@@ -63,7 +63,7 @@
             owners.set(key, [...(owners.get(key) || []), { instance, owner }]);
         });
         instances.forEach(instance => {
-            instance.openTabs.forEach(tab => { if (tab.modified && mayHaveDraft(tab)) add(draftKey(instance, 'file', tab.path), instance, tab); });
+            instance.openTabs.forEach(tab => { if (tab.modified && mayHaveDraft(tab)) add(draftKey(instance, 'file', tab.path, tab), instance, tab); });
             const { messageDraft } = instance.gitReview;
             if (messageDraft && hasCommitText(instance)) add(draftKey(instance, 'commit', instance.gitRepository), instance, messageDraft);
             if (hasAuraDraft(instance)) add(draftKey(instance, 'aura', String(instance.sessionPlace)), instance, instance.aura.field);
@@ -71,7 +71,7 @@
         return owners;
     }
 
-    function draftKey(instance, kind, path) { return DRAFTS.keyOf(kind, instance.workspaceId, draftPage(), path); }
+    function draftKey(instance, kind, path, owner) { return DRAFTS.keyOf(kind, instance.workspaceId, owner?.draftPage || draftPage(), path); }
 
     // Those of the keys whose text is on screen in this page or in another one.
     async function shownDrafts(keys) {
@@ -139,7 +139,8 @@
         }
         if (!draftsWanted() || !mayHaveDraft(tab) || !isLiveInstance(state)) return;
         const { draft } = tab;
-        if (draft && draft.sha === tab.sha && draft.revision === (tab.revision || 0) && draft.key === draftKey(state, 'file', tab.path)) return;
+        // Opening a copy from another page is a read. Only an edit, rename or new base needs a new record.
+        if (draft && draft.sha === tab.sha && draft.revision === (tab.revision || 0) && draft.key === DRAFTS.keyOf('file', state.workspaceId, draft.page, tab.path)) return;
         scheduleDraft(tab, () => writeTabDraft(tab));
     }
 
@@ -161,19 +162,29 @@
         clearTimeout(tab.draftTimer);
         tab.draftSince = 0;
         if (!tab.modified || !state.openTabs.includes(tab) || !draftsWanted() || !mayHaveDraft(tab)) return;
-        writeDraft(tab, 'file', tab.path, tab.content, { sha: tab.sha, eol: tab.eol, mixed: tab.mixed });
+        const content = tab.content;
+        tab.draftExcluded = window.CodeStudioSensitiveModel.hasPrivateKey(content);
+        if (tab.draftExcluded) {
+            emit('drafts', {});
+            return;
+        }
+        writeDraft(tab, 'file', tab.path, content, { sha: tab.sha, eol: tab.eol, mixed: tab.mixed });
     }
 
     // One copy for each text: when it gets another key, because the file was renamed or the text came from another page, the
     // old copy goes after the new one is written.
     function writeDraft(owner, kind, path, content, version) {
         const before = owner.draft;
+        // Two windows on this page can edit one file independently. Keep the second key stable across writes.
+        if (kind === 'file' && !owner.draftPage) {
+            const key = draftKey(state, kind, path);
+            if (windowsOnWorkspace(state.workspaceId).some(win => win !== state && win.openTabs.some(tab => tab.draft?.key === key))) owner.draftPage = newDraftId();
+        }
         const draft = {
-            key: draftKey(state, kind, path), kind, workspace: state.workspaceId, path, page: draftPage(), ...version, at: Date.now(), size: content.length, id: newDraftId()
+            key: draftKey(state, kind, path, owner), kind, workspace: state.workspaceId, path, page: owner.draftPage || draftPage(), ...version, at: Date.now(), size: content.length, id: newDraftId()
         };
-        owner.draft = { key: draft.key, id: draft.id, sha: draft.sha, revision: owner.revision || 0 };
-        const kept = putDraft(draft, content);
-        if (before && before.key !== draft.key) kept.then(() => removeDraft(before));
+        owner.draft = { key: draft.key, page: draft.page, id: draft.id, sha: draft.sha, revision: owner.revision || 0 };
+        putDraft(draft, content, before);
     }
 
     function dropDraft(owner) {
@@ -181,6 +192,7 @@
         owner.draftSince = 0;
         const { draft } = owner;
         owner.draft = owner.restored = null;
+        owner.draftExcluded = false;
         if (draft) removeDraft(draft);
     }
 
@@ -212,13 +224,16 @@
         const wanted = (await listDrafts()).filter(draft => draft.kind === kind && draft.workspace === workspaceId && (!paths || paths.includes(draft.path)));
         if (!wanted.length) return new Map();
         const shown = await shownDrafts(wanted.map(draft => draft.key));
-        const { chosen, older } = DRAFTS.choose(wanted.filter(draft => !shown.has(draft.key)), draftPage());
+        const candidates = DRAFTS.candidates(wanted.filter(draft => !shown.has(draft.key)), draftPage());
         const found = new Map();
-        for (const draft of chosen) {
+        for (const draft of candidates) {
+            if (found.has(draft.path)) {
+                found.get(draft.path).alternatives++;
+                continue;
+            }
             const text = await readDraftText(draft);
-            if (text !== null) found.set(draft.path, { draft, text });
+            if (text !== null) found.set(draft.path, { draft, text, alternatives: 0 });
         }
-        older.forEach(removeDraft);
         return found;
     }
 
@@ -232,7 +247,7 @@
     }
 
     // The tab has its unsaved text again, with everything a save needs to know about the version it comes from.
-    function takeDraft(tab, { draft, text }) {
+    function takeDraft(tab, { draft, text, alternatives }) {
         tab.problem = null;
         if (VIEWER.hasSource(tab.path)) tab.asText = true;
         tab.text = state.editorType === 'textarea' ? DOC.plainText(text).text : text;
@@ -242,8 +257,8 @@
         tab.mixed = !!draft.mixed;
         tab.size = text.length;
         tab.preview = false;
-        tab.restored = { at: draft.at };
-        tab.draft = { key: draft.key, id: draft.id, sha: draft.sha, revision: tab.revision || 0 };
+        tab.restored = { at: draft.at, alternatives };
+        tab.draft = { key: draft.key, page: draft.page, id: draft.id, sha: draft.sha, revision: tab.revision || 0 };
         updateTabModified(tab);
     }
 

@@ -146,6 +146,7 @@
         }),
         search: (options, signal) => api('/api/code-studio/search?' + new URLSearchParams(options), { signal }),
         // Local history. restoreVersion takes an entry of "kept", see undo-notice.js; the rest is for timeline-versions.js.
+        recovery: (query, signal) => api('/api/code-studio/history?recovery=' + encodeURIComponent(query), { signal }),
         fileHistory: path => api('/api/code-studio/history?path=' + encodeURIComponent(path)),
         historyVersion: (id, signal) => api('/api/code-studio/history/' + encodeURIComponent(id), { signal }),
         deleteHistory: path => api('/api/code-studio/history' + (path ? '?path=' + encodeURIComponent(path) : ''), { method: 'DELETE' }), // without a path: of all files

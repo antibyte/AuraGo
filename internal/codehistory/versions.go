@@ -444,3 +444,43 @@ func scanInts(rows *sql.Rows, err error) ([]int64, error) {
 	}
 	return out, rows.Err()
 }
+
+// RecoveryItem names a comparison source. Content still goes through the individual version or checkpoint reader.
+type RecoveryItem struct {
+	Kind      string    `json:"kind"`
+	ID        string    `json:"id"`
+	Path      string    `json:"path"`
+	Label     string    `json:"label"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
+// Recovery searches workspace metadata, including versions of files no longer on disk.
+func (s *Store) Recovery(ctx context.Context, ws, query string) ([]RecoveryItem, bool, error) {
+	const limit = 200
+	rows, err := s.db.QueryContext(ctx, `SELECT kind, id, path, label, at FROM (
+		SELECT 'history' AS kind, id, path, label, created_at AS at FROM versions WHERE ws = ?
+		UNION ALL
+		SELECT 'checkpoint', c.id, f.path, c.label, c.sealed_at FROM checkpoints c JOIN checkpoint_files f ON c.id = f.checkpoint_id
+		WHERE c.ws = ? AND c.state <> ? AND f.sensitive = 0 AND f.is_binary = 0
+		AND f.type_before <> ? AND f.type_after <> ?
+	) WHERE instr(lower(path || ' ' || label), lower(?)) > 0
+	ORDER BY at DESC, id, path LIMIT ?`, ws, ws, CheckpointOpen, TypeFolder, TypeFolder, query, limit+1)
+	if err != nil {
+		return nil, false, fmt.Errorf("search recovery items: %w", err)
+	}
+	defer rows.Close()
+	items := []RecoveryItem{}
+	for rows.Next() {
+		var item RecoveryItem
+		var at int64
+		if err := rows.Scan(&item.Kind, &item.ID, &item.Path, &item.Label, &at); err != nil {
+			return nil, false, fmt.Errorf("read recovery item: %w", err)
+		}
+		if len(items) == limit {
+			return items, true, nil
+		}
+		item.CreatedAt = fromMillis(at)
+		items = append(items, item)
+	}
+	return items, false, rows.Err()
+}

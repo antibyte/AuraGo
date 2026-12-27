@@ -43,7 +43,7 @@
             : tr('codeStudio.gitSyncEven', 'Sync with {{target}}', { target });
         const reason = plan.blocked ? gitPushReason() : gitLastingReason();
         return {
-            id: 'git-sync', icon: 'sync', text: running || text, more: running ? '' : waiting.trim(), title: running || [title, reason].filter(Boolean).join('\n'),
+            id: 'git-sync', icon: 'sync', text: running || text, more: running ? '' : waiting.trim(), title: running || [title, plan.push && gitPushPreview(plan), reason].filter(Boolean).join('\n'),
             disabled: !running && !!reason, run: () => synchronizeGit()
         };
     }
@@ -63,9 +63,19 @@
         }];
     }
 
+    function gitPushPreview(plan) {
+        const tracking = state.gitReview.tracking || {};
+        const commits = plan.kind === 'publish' ? state.gitLog : tracking.outgoing || [];
+        const lines = [`${plan.remote} · ${plan.branch} → ${plan.target} · ${plan.head.slice(0, 8)}`];
+        if (plan.kind === 'sync') lines.push(tr('codeStudio.gitSyncTitle', 'Sync with {{target}}: {{ahead}} to push, {{behind}} to pull', plan));
+        for (const commit of commits.slice(0, 10)) lines.push(`${commit.hash.slice(0, 8)}  ${String(commit.message || '').slice(0, 120)}`);
+        if (plan.ahead > commits.length || (plan.kind === 'publish' && commits.length >= 10)) lines.push('…');
+        return lines.join('\n');
+    }
+
     function gitPushIsConfirmed(plan, now = false) {
         const confirmed = state.gitPushes = state.gitPushes || new Set();
-        const key = JSON.stringify([state.workspaceId, state.gitRepository, plan.branch, plan.target]);
+        const key = JSON.stringify([state.workspaceId, state.gitRepository, GIT_MODEL.syncDestination(plan)]);
         if (now) confirmed.add(key);
         return confirmed.has(key);
     }
@@ -76,8 +86,8 @@
         const target = state;
         if (plan.kind !== 'publish' && gitPushIsConfirmed(plan)) return true;
         const text = plan.kind === 'publish' ? tr('codeStudio.gitPublishAsk', 'Push the branch {{branch}} to {{target}}? It does not exist there yet.', { branch: plan.branch, target: plan.target })
-            : tr('codeStudio.gitPushAsk', 'Push {{branch}} to {{target}}? You are only asked once for this branch.', { branch: plan.branch, target: plan.target });
-        const answer = await askForGit(gitPlace(), () => confirmValue(text, { confirmLabel: plan.kind === 'publish' ? tr('codeStudio.gitPublishShort', 'Publish') : tr('codeStudio.gitPush', 'Push'), confirmIcon: 'check' }), { within, again });
+            : tr('codeStudio.gitPushAsk', 'Push {{branch}} to {{target}}? This window remembers your approval for this branch and destination.', { branch: plan.branch, target: plan.target });
+        const answer = await askForGit(gitPlace(), () => confirmValue(text, { detail: gitPushPreview(plan), confirmLabel: plan.kind === 'publish' ? tr('codeStudio.gitPublishShort', 'Publish') : tr('codeStudio.gitPush', 'Push'), confirmIcon: 'check' }), { within, again });
         if (answer) runWithInstance(target, () => gitPushIsConfirmed(plan, true));
         return answer;
     }
@@ -100,9 +110,22 @@
         const pushes = only !== 'fetch' && only !== 'pull';
         // Where both sides have new commits, the question about the merge names the push as well.
         const asked = pushes && start.push && !start.behind;
+        const remotes = target.gitRemoteRevision;
+        const unchanged = (plan, head) => {
+            if (remotes === target.gitRemoteRevision && !plan.blocked && !review.error && plan.head === head
+                && GIT_MODEL.syncDestination(plan) === GIT_MODEL.syncDestination(start)) return true;
+            target.gitPushes?.clear();
+            inside(() => showGitNote({
+                tone: 'warning', text: tr('codeStudio.gitSyncStopped', 'Sync has stopped'),
+                detail: tr('codeStudio.gitReviewAgain', 'The destination or commit changed. Review {{target}} before syncing again.', { target: plan.target || plan.branch || 'HEAD' }),
+                actions: [{ id: 'sync', icon: 'sync', label: tr('codeStudio.gitSync', 'Sync'), write: true, run: again }]
+            }));
+            return false;
+        };
         const again = () => synchronizeGit({ only });
         const place = gitPlace(['branch']);
         if (asked && (!await confirmGitPush(start, { again }) || !live())) return false;
+        if (asked && !unchanged(inside(gitSyncPlan), start.head)) return false;
         const before = { ahead: start.ahead, behind: 0 };
         let finished = false;
         review.aside = null;
@@ -115,6 +138,7 @@
         // Between two steps the terminal can check out something else. What comes next was not meant for that.
         const branchStays = () => {
             if (stillAt(target, place)) return true;
+            target.gitPushes?.clear();
             if (live()) inside(() => tellGitMoved(place, again, null, tr('codeStudio.gitSyncStopped', 'Sync has stopped')));
             return false;
         };
@@ -125,6 +149,7 @@
             if (only !== 'push' && !await step(tr('codeStudio.gitFetching', 'Fetching'), request('fetch', start))) return false;
             if (!branchStays()) return false;
             let plan = inside(gitSyncPlan);
+            if (only !== 'fetch' && !unchanged(plan, start.head)) return false;
             if (only === 'fetch' || plan.kind === 'fetch') {
                 inside(() => flashStatus(plan.behind ? tr('codeStudio.gitFetchedNew', 'New commits on {{target}}: {{count}}', { target: plan.target, count: plan.behind }) : tr('codeStudio.gitFetchedNothing', 'Nothing new'), 5000));
                 finished = true;
@@ -133,13 +158,17 @@
             if (plan.behind && only !== 'push') {
                 before.behind = plan.behind;
                 if (inside(() => gitNeedsSave(null, () => synchronizeGit({ only })))) return false;
-                const taken = plan.ahead ? await mergeGitUpstream(target, plan, step, { pushes, again }) : await pullGitCommits(target, plan, step, request('pull', plan), again);
+                const merging = !!plan.ahead;
+                const taken = merging ? await mergeGitUpstream(target, plan, step, { pushes, again }) : await pullGitCommits(target, plan, step, request('pull', plan), again);
                 if (!taken || !branchStays()) return false;
                 plan = inside(gitSyncPlan);
+                // Only the merge's returned tip is authorised. A fast-forward never authorises a subsequent push.
+                if (!unchanged(plan, merging ? taken : plan.push ? '' : plan.head)) return false;
             }
             if (pushes && plan.push) {
                 before.ahead = plan.ahead;
                 if (!asked && (!await inside(() => confirmGitPush(plan, { within: true, again })) || !live())) return false;
+                if (!unchanged(inside(gitSyncPlan), plan.head)) return false;
                 if (!await step(tr('codeStudio.gitPushing', 'Pushing'), request(plan.kind === 'publish' && !plan.gone ? 'publish' : 'push', plan), { landed: pushed }) || !live()) return false;
             } else if (pushes) before.ahead = 0;
             inside(() => flashStatus(gitSyncResult(plan, before, pushes), 5000));
@@ -223,7 +252,7 @@
         const agreed = await askForGit(place, () => confirmValue(pushes
             ? tr('codeStudio.gitMergePushAsk', '{{branch}} has new commits here ({{ahead}}) and on {{target}} ({{behind}}). Merge both and push the result?', values)
             : tr('codeStudio.gitMergeAsk', '{{branch}} has new commits here ({{ahead}}) and on {{target}} ({{behind}}). Merge both?', values),
-        { confirmLabel: pushes ? tr('codeStudio.gitMergePush', 'Merge and push') : tr('codeStudio.gitMerge', 'Merge'), confirmIcon: 'check' }), { within: true, again });
+        { detail: pushes ? gitPushPreview(plan) : '', confirmLabel: pushes ? tr('codeStudio.gitMergePush', 'Merge and push') : tr('codeStudio.gitMerge', 'Merge'), confirmIcon: 'check' }), { within: true, again });
         if (!agreed) return false;
         if (pushes) inside(() => gitPushIsConfirmed(plan, true));
         const course = OPERATION.newCourse({ kind: 'merge', name: plan.target, branch: plan.branch, head: plan.head });
@@ -236,7 +265,7 @@
             if (review.course) review.courses.unshift(review.course);
             review.course = course;
         }, { files: true, place });
-        if (!merged || !answer.operation) return merged;
+        if (!merged || !answer.operation) return merged && answer.head;
         if (gitOwnerLive(target, review)) inside(() => showGitCourseEnd(course, answer, 'start'));
         return false;
     }

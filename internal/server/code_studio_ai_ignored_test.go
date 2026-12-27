@@ -406,6 +406,7 @@ func TestCodeStudioAICompleteWithoutGit(t *testing.T) {
 	h, model, _ := studioAIHandlers(t)
 	studioAICall(t, h.handleAIComplete, studioBody{"path": "a.txt", "prefix": "a"}, 200, "")
 	h, dir, model2, git := ignoredHandlers(t)
+	t.Setenv("GIT_CEILING_DIRECTORIES", filepath.ToSlash(filepath.Dir(dir)))
 	if err := os.RemoveAll(filepath.Join(dir, ".git")); err != nil {
 		t.Fatal(err)
 	}

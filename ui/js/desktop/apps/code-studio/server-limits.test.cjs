@@ -21,8 +21,8 @@ test('the limits are those of the server', { skip: !fs.existsSync(path.join(SERV
         return Number(found[1]) << Number(found[2] || 0);
     };
     const spec = name => number('code_studio_runs_spec.go', new RegExp(name + '\\s*= (\\d+)(?: << (\\d+))?'));
-    const folder = fs.readdirSync(SERVER).find(name => /^code_studio_.*[^t]\.go$/.test(name) && /func codeStudioNewFolderPath/.test(fs.readFileSync(path.join(SERVER, name), 'utf8')));
-    const remote = fs.readdirSync(SERVER).find(name => /func checkCodeStudioGitRemoteURL/.test(fs.readFileSync(path.join(SERVER, name), 'utf8')));
+    const folder = 'code_studio_new_folder.go';
+    const remote = 'code_studio_git_remote.go';
     assert.deepEqual({ ...LIMITS }, {
         command: spec('codeStudioRunCommandLimit'), env: spec('codeStudioRunEnvLimit'), variables: spec('codeStudioRunEnvEntries'), entry: spec('codeStudioRunEntryLimit'),
         input: number('code_studio_runs_ws.go', /codeStudioRunInputLimit = (\d+) << (\d+)/), address: number(remote, /len\(raw\) > (\d+)/),

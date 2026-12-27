@@ -260,6 +260,11 @@
         return { ...plan, kind: 'sync', pull: plan.behind > 0, push: plan.ahead > 0 };
     }
 
+    // The tip can change in a planned merge. Every other part stays bound to the reviewed destination.
+    function syncDestination(plan) {
+        return JSON.stringify([plan.branch, plan.remote, plan.target, plan.upstream, plan.kind, !!plan.gone]);
+    }
+
     // The routes for sync answer with a code as the message and without the field "code".
     function errorCode(err) {
         const code = err && err.code ? String(err.code) : '';
@@ -289,6 +294,6 @@
     return {
         PATHS_PER_REQUEST, normalizeChange, changeGroups, moveChanges, isUntracked, statusCode, statusKind, conflictKind, splitPath, inChunks, unquotePath,
         patchNumbers, normalizeRepositories, repositoryOf, chooseRepository, workspacePath, commitPlan,
-        remoteOf, syncPlan, errorCode, stashName, patchFile
+        remoteOf, syncPlan, syncDestination, errorCode, stashName, patchFile
     };
 });

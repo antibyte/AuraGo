@@ -4,7 +4,8 @@
     // file. Open files change in their editor buffer as one undoable transaction and are not written;
     // closed files are read with GET /api/code-studio/file and written back with PUT.
 
-    // --- Project replace: pure helpers. No DOM and no studio state; scripts/test-code-studio-replace.mjs runs them in a VM. ---
+    // --- Project replace: pure helpers. No DOM and no studio state; replace.test.cjs runs them in a VM. ---
+    const REPLACE_LINE_LIMIT = 5000;
 
     // Same options as the search: literal text is escaped (escapeRegExp from find.js), whole word wraps
     // the pattern in \b and the case switch decides the i flag. Returns null for an empty query or for a
@@ -83,10 +84,14 @@
         let cursor = 0;
         let found = 0;
         let match;
-        while (found < 5000 && (match = pattern.exec(text)) !== null) {
+        while ((match = pattern.exec(text)) !== null) {
             if (match[0] === '') {
                 pattern.lastIndex += 1;
                 continue;
+            }
+            if (found === REPLACE_LINE_LIMIT) {
+                segments.truncated = true;
+                break;
             }
             if (match.index > cursor) segments.push({ text: text.slice(cursor, match.index) });
             segments.push({
@@ -123,9 +128,9 @@
         return { before: before.replace(/^\s+/, ''), old: found ? found.text : '', next: found ? found.insert : '', after };
     }
 
-    // The server sends the line as grep printed it; indentation and a trailing CR do not count.
+    // Indentation and trailing spaces can be the selected occurrence.
     function sameSearchLine(lineText, preview) {
-        return String(lineText == null ? '' : lineText).trim() === String(preview == null ? '' : preview).trim();
+        return String(lineText ?? '').replace(/\r$/, '') === String(preview ?? '').replace(/\r$/, '');
     }
 
     // Plans the replacements for one file. targets: [{ line, preview, occurrence }]; occurrence null
@@ -148,7 +153,9 @@
             if (end > from && text.charCodeAt(end - 1) === 13) end -= 1;
             const lineText = text.slice(from, end);
             if (!sameSearchLine(lineText, target.preview)) return stale;
-            const matches = replaceLineSegments(lineText, job).filter(segment => segment.match);
+            const segments = replaceLineSegments(lineText, job);
+            if (segments.truncated && target.occurrence == null) return stale;
+            const matches = segments.filter(segment => segment.match);
             let picked = matches;
             if (target.occurrence !== null && target.occurrence !== undefined) {
                 const chosen = matches[Number(target.occurrence)];
@@ -226,7 +233,7 @@
         const done = new Set();
         const listBuffer = tab => {
             done.add(tab.path);
-            out.push(...bufferSearchResults(tab.path, editorValue(tab), regex, SEARCH_LIMIT));
+            out.push(...bufferSearchResults(tab.path, editorValue(tab), regex, SEARCH_LIMIT + 1));
         };
         results.forEach(result => {
             const path = normalizeCodeStudioPath(result.path);
@@ -326,7 +333,7 @@
     function projectReplaceHint(job) {
         const reason = projectReplaceReason(job);
         if (reason && !state.projectReplaceBusy) return reason;
-        if (state.searchTruncated) return tr('codeStudio.replaceLimitHint', 'Too many results to replace all at once. Narrow the search, or replace file by file.');
+        if (state.searchTruncated) return tr('codeStudio.replaceLimitHint', 'Only part of the results is visible. Narrow the search or replace individual matches.');
         return job && job.regexMode ? tr('codeStudio.replaceGroupsHint', 'Use $1, $2 for capture groups.') : '';
     }
 
@@ -373,14 +380,14 @@
                 + ' ' + tr('codeStudio.undoPossible', 'You can undo this afterwards.'),
             { confirmLabel: tr('codeStudio.replaceAll', 'Replace All'), confirmIcon: 'replace-all' }
         );
-        if (!confirmed || !ask.here()) return;
+        if (!confirmed || !ask.here() || target.searchTruncated) return;
         await runProjectReplace(target, ask, job, groups.filter(group => group.count > 0).map(projectReplaceJobFile), groups.filter(group => !group.count), 'all');
     }
 
     async function projectReplaceFile(path) {
         const target = state;
         const job = projectReplaceReady();
-        if (!job) return;
+        if (!job || target.searchTruncated) return;
         const group = projectReplaceGroups(job).find(item => item.path === normalizeCodeStudioPath(path));
         if (!group || !group.count) return;
         await runProjectReplace(target, requestsOf(target), job, [projectReplaceJobFile(group)], [], 'file');

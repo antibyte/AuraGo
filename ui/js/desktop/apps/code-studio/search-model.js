@@ -15,12 +15,12 @@
     const MIN_QUERY = 2; // a single letter is searched with Enter only
 
     // [start, end] of every hit in the line. regex carries the g flag, null marks nothing.
-    function hitRanges(line, regex) {
+    function hitRanges(line, regex, limit = MAX_HITS_IN_LINE) {
         const text = String(line || '');
         const ranges = [];
         if (!regex) return ranges;
         regex.lastIndex = 0;
-        for (let match = regex.exec(text); match && ranges.length < MAX_HITS_IN_LINE; match = regex.exec(text)) {
+        for (let match = regex.exec(text); match && ranges.length < limit; match = regex.exec(text)) {
             if (match[0] === '') regex.lastIndex += 1;
             else ranges.push([match.index, match.index + match[0].length]);
         }
@@ -101,7 +101,8 @@
     // stays, covers whether a file belongs to the searched ones at all.
     function searchRequests({ scope, include, exclude }) {
         const inFolder = folder => (folder ? scope.replace(/\/$/, '') + '/' + folder : scope);
-        const wanted = patterns(include).slice(0, MAX_INCLUDES).map(pattern => {
+        const includes = patterns(include);
+        const wanted = includes.slice(0, MAX_INCLUDES).map(pattern => {
             const slash = pattern.lastIndexOf('/');
             const folder = pattern.slice(0, Math.max(0, slash)).replace(/\/?\*+$/, '');
             const name = pattern.slice(slash + 1);
@@ -118,7 +119,7 @@
         };
         const covers = path => keeps(path) && requests.some(request => path.startsWith(request.path.replace(/\/$/, '') + '/')
             && (!request.include || globPattern(request.include).test(path.slice(path.lastIndexOf('/') + 1))));
-        return { requests, keeps, covers };
+        return { requests, keeps, covers, partial: includes.length > MAX_INCLUDES };
     }
 
     // Several answers as one list without doubles.

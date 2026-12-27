@@ -57,14 +57,24 @@
     }
 
     function formatJsonText(text, settings) {
-        // Numbers keep their source text (JSON.rawJSON), so large integers survive the round trip.
-        const reviver = typeof JSON.rawJSON === 'function'
-            ? (key, value, context) => (typeof value === 'number' && context && typeof context.source === 'string' ? JSON.rawJSON(context.source) : value)
-            : undefined;
-        const parsed = JSON.parse(text, reviver);
+        // Validate once. Only whitespace between tokens may change, even for duplicate names and huge numbers.
+        JSON.parse(text);
         const newline = text.includes('\r\n') ? '\r\n' : '\n';
-        let output = JSON.stringify(parsed, null, settings.insertSpaces ? settings.tabSize : '\t');
-        if (newline !== '\n') output = output.split('\n').join(newline);
+        const indent = settings.insertSpaces ? ' '.repeat(settings.tabSize) : '\t';
+        let output = '';
+        let depth = 0;
+        let previous = '';
+        for (const [token] of text.matchAll(/"(?:\\.|[^"\\])*"|[{}\[\],:]|[^\s{}\[\],:"]+/g)) {
+            const closing = token === '}' || token === ']';
+            const opened = previous === '{' || previous === '[';
+            if (closing) depth--;
+            if (previous === ',' || closing !== opened) output += newline + indent.repeat(depth);
+            if (previous === ':') output += ' ';
+            output += token;
+            if (token === '{' || token === '[') depth++;
+            if (output.length > 16 * 1024 * 1024) throw new Error(tr('codeStudio.formatTruncated', 'The formatter output was too large and was not applied.'));
+            previous = token;
+        }
         return /\r?\n$/.test(text) ? output + newline : output;
     }
 

@@ -42,6 +42,7 @@
 .cs-settings-head > .cs-btn { margin: 0 -11px 0 auto; }
 
 .cs-settings-body { display: flex; flex: 1; min-height: 0; padding-left: max(18px, (100cqw - 1052px) / 2); }
+.cs-settings-picker { display: none; }
 .cs-settings-nav { flex: none; width: 172px; padding-top: 2px; }
 .cs-settings-nav > .cs-row { gap: 9px; height: max(30px, var(--cs-row)); margin-bottom: 1px; padding: 0 10px; }
 .cs-settings-nav > .cs-row > svg { flex: none; color: var(--cs-muted); }
@@ -192,8 +193,8 @@
     .cs-settings-head > h2 { flex: 1; width: auto; }
     .cs-settings-head > .cs-field { flex: 1 0 100%; order: 3; }
     .cs-settings-body { flex-direction: column; padding: 0; }
-    .cs-settings-nav { display: flex; flex: none; width: auto; padding: 0 26px 8px 12px; overflow-x: auto; mask-image: linear-gradient(to right, transparent, #000 12px calc(100% - 26px), transparent); scrollbar-width: none; }
-    .cs-settings-nav > .cs-row { flex: none; width: auto; margin: 0; }
+    .cs-settings-nav { display: none; }
+    select.cs-settings-picker.cs-field { display: block; flex: none; width: calc(100% - 32px); height: 38px; margin: 0 16px; }
     .cs-settings-list { padding: 8px 16px 32px; }
     .cs-settings-row { position: relative; gap: 8px 16px; }
     .cs-settings-row:has(> .cs-settings-control > :is(.cs-seg, select)) { grid-template-columns: minmax(0, 1fr); }
@@ -212,7 +213,7 @@
 }
 
 @container cs-settings (max-height: 420px) and (max-width: 640px) {
-    .cs-settings-nav { box-sizing: border-box; width: 100%; padding-top: 6px; background: var(--cs-code-bg, var(--cs-isle)); mask-image: none; }
+    .cs-settings-picker { position: sticky; z-index: 2; top: 0; background-color: var(--cs-raise); }
 }
 
 @media (pointer: coarse) {
