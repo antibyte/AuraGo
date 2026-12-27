@@ -3468,17 +3468,22 @@ func SaveStorymakerAgentModel(path, provider, model string) error {
 	})
 }
 
-// configScalar is one string field of a narrow config update.
+// EnableDiskManagement changes only the opt-in after verified host pairing.
+func EnableDiskManagement(path string) error {
+	return saveConfigScalars(path, []configScalar{{field: []string{"virtual_desktop", "disk_management_enabled"}, value: true}})
+}
+
+// configScalar is one field of a narrow config update.
 type configScalar struct {
 	field []string
-	value string
+	value any
 }
 
 func saveConfigScalar(path string, field []string, value string) error {
 	return saveConfigScalars(path, []configScalar{{field: field, value: value}})
 }
 
-// saveConfigScalars writes the given string fields into the existing YAML file and leaves every other
+// saveConfigScalars writes the given scalar fields into the existing YAML file and leaves every other
 // field as it is.
 func saveConfigScalars(path string, fields []configScalar) error {
 	configSaveMu.Lock()

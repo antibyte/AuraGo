@@ -308,6 +308,7 @@ func NetworkClientInventory() []NetworkClientUse {
 		{Path: "internal/tools/", Classification: "tool-specific-network-policy", RequiresSSRF: true, AllowsLocalNet: true, Credentialed: true},
 		{Path: "internal/truenas/", Classification: "configured-home-lab", AllowsLocalNet: true, Credentialed: true},
 		{Path: "internal/tubewatch/", Classification: "allowlisted-youtube-feed-page-oembed-and-image-hosts-strict-public-https-allowlisted-redirects", RequiresSSRF: true},
+		{Path: "internal/setup/disk.go", Classification: "pinned-disk-service-release", Credentialed: false},
 		{Path: "internal/updater/", Classification: "github-release-check", Credentialed: false},
 		{Path: "internal/virtualcomputers/", Classification: "configured-private-boringd-control-plane", AllowsLocalNet: true, Credentialed: true},
 		{Path: "internal/webhooks/", Classification: "user-configured-outgoing-webhook", RequiresSSRF: true, Credentialed: true},

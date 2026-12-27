@@ -6,13 +6,9 @@ access paths it created. On Windows, removing an AuraGo access path uses the
 volume mount manager. Use the operating system's eject function before removing
 a USB device.
 
-The app starts disabled. Install and start the optional disk service in
-[Host setup](#host-setup). In **Configuration → Virtual Desktop**, turn on
-**Disk Management** and save the configuration; the toggle writes
-`virtual_desktop.disk_management_enabled` in `config.yaml`, and the same key
-set to `true` enables the feature in headless setups. Enter the **Host service
-pairing key** and choose **Save key to Vault**. AuraGo clears the field and tests
-the connection after saving the key. Use **Check connection** to test again.
+The app starts disabled. The [native installer](#automatic-setup) can install
+and pair the optional host service for you. In **Configuration → Virtual
+Desktop**, use **Check connection** to test it again.
 The check reports whether the service is unreachable, needs a key or rejects
 the saved key. Enable Desktop administration and use an authenticated session
 for remote access.
@@ -46,7 +42,52 @@ normal access for the AuraGo OS user. Windows folder mount points need an
 NTFS directory. System, boot, recovery, swap and complex or ambiguous
 volumes are displayed with their effective availability.
 
+## Automatic setup
+
+On a native Linux server with systemd, answer **yes** to the Disk Management
+question in `install.sh`, `scripts/install_service_linux.sh` or the next
+interactive `./update.sh`. A **no** or Enter saves your choice in
+`data/disk-management-declined`. To opt in later, run
+`./update.sh --disk-management` from the installation directory. This works
+even when the version is current. The first activation restarts a running
+`aurago.service` to load its new permissions. Restart a directly launched
+AuraGo yourself. `--no-restart` defers disk setup.
+
+For the standalone native installer, run the signed AuraGo binary with
+`--setup`. On Windows use an administrator terminal under the account that
+runs AuraGo. To add the service later, run
+`./aurago_windows_amd64.exe --disk-management --config ./config.yaml`
+from the installation directory, substituting the name of your binary.
+Restart AuraGo after adding the service. Run the same command with the
+new binary to update the service on Windows. Automatic setup is unavailable
+in containers and on macOS.
+
+The installer checks the service binary against the SHA-256 digest embedded
+in AuraGo. Native releases use the adjacent matching asset or retrieve it
+from the exact release. Linux source installs build it locally. Installation
+requires administrator rights, an enabled Virtual Desktop and access to
+the existing Vault. Setup protects the installation, data and workspace
+paths and creates the mount directory described below. It creates a private
+pairing key in the Vault if one is missing. Only its digest goes into the
+host policy. An authenticated inventory check must succeed before setup
+enables `virtual_desktop.disk_management_enabled`. No drive is shared or
+made writable by setup.
+
+Unattended Linux updates (`--yes`) can maintain an existing installer-managed
+service when non-interactive administrator access is available. They never
+opt in on your behalf. Updates keep the pairing key, host policy, mount
+assignments and Desktop toggle. A failed service upgrade restores the
+previous executable. If first-time pairing fails, a newly saved key stays in
+the Vault for the next attempt. A separately installed service stays under operator
+control. If setup reports a conflict, inspect the existing files or service
+before retrying. Keep the existing Vault and policy together.
+
 ## Host setup
+
+Use the following manual procedure for a custom service. In
+**Configuration → Virtual Desktop**, turn on **Disk Management** and save.
+Enter the **Host service pairing key** and choose **Save key to Vault**.
+AuraGo clears the field and tests the connection.
 
 Download `aurago-disk-service_linux_amd64`,
 `aurago-disk-service_linux_arm64`, `aurago-disk-service_windows_amd64.exe`
@@ -149,7 +190,8 @@ server's registered service PID before sending its credential.
 
 ## Verification
 
-Run `go test ./internal/diskmanagement`, the focused Desktop disk and
+Run `go test ./internal/diskmanagement`,
+`go test ./internal/setup ./cmd/aurago-disk-service ./internal/audit -run TestDiskSetup`, the focused Desktop disk and
 storage tests in `internal/server`, and `TestDesktopDiskManagementBrowser`
 with `AURAGO_RUN_BROWSER_SMOKE=1`. The tests use fake disks or bounded file
 fixtures. Native mount acceptance uses disposable secondary media on Linux

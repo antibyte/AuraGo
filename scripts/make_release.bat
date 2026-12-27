@@ -233,6 +233,23 @@ set CGO_ENABLED=0
 
 "!RELEASE_PYTHON!" scripts\build-release-verifier.py --check || goto :build_error
 
+set "DISK_PINS=!VERSION!"
+for %%O in (linux windows) do (
+    set "GOOS=%%O"
+    set "EXT="
+    if "%%O"=="windows" set "EXT=.exe"
+    for %%A in (amd64 arm64) do (
+        set "GOARCH=%%A"
+        set "DISK_FILE=deploy\aurago-disk-service_%%O_%%A!EXT!"
+        go build -buildvcs=false -trimpath -ldflags="-s -w" -o "!DISK_FILE!" ./cmd/aurago-disk-service/ || goto :build_error
+        set "DISK_DIGEST="
+        for /f %%H in ('powershell -NoProfile -Command "(Get-FileHash -LiteralPath $env:DISK_FILE -Algorithm SHA256).Hash.ToLowerInvariant()"') do set "DISK_DIGEST=%%H"
+        if not defined DISK_DIGEST goto :build_error
+        set "DISK_PINS=!DISK_PINS!,%%O_%%A=!DISK_DIGEST!"
+    )
+)
+set "MAIN_LDFLAGS=!MAIN_LDFLAGS! -X aurago/internal/setup.diskServicePins=!DISK_PINS!"
+
 echo   Linux amd64...
 set "GOOS=linux" & set "GOARCH=amd64"
 go build -buildvcs=false -trimpath -ldflags="!MAIN_LDFLAGS! !ASSET_LDFLAGS!" -o "bin\aurago_linux"          ./cmd/aurago/        || goto :build_error
@@ -330,6 +347,7 @@ powershell -nologo -noprofile -command ^
   "$files += @(Get-ChildItem -LiteralPath deploy/gog -Filter 'gog-*.zip' | ForEach-Object { $_.FullName });" ^
   "$files += @(Get-ChildItem -LiteralPath deploy/release-verifier -Filter 'release-verifier_*' | ForEach-Object { $_.FullName });" ^
   "$files += @('deploy\\repair-update.sh');" ^
+  "$files += @('deploy\\aurago-disk-service_linux_amd64','deploy\\aurago-disk-service_linux_arm64','deploy\\aurago-disk-service_windows_amd64.exe','deploy\\aurago-disk-service_windows_arm64.exe');" ^
   "$files += @('deploy\\release-keyring.json','deploy\\release-keyring.json.sig');" ^
   "$files += @('deploy\\phonon-model.dat', 'deploy\\phonon-runtime_linux_amd64.dat', 'deploy\\phonon-runtime_linux_arm64.dat', 'deploy\\phonon-runtime_darwin_amd64.dat', 'deploy\\phonon-runtime_darwin_arm64.dat', 'deploy\\phonon-runtime_windows_amd64.dat');" ^
   "$out = foreach ($file in $files) { if (Test-Path $file) { $hash = Get-Sha256Hex $file; '{0}  {1}' -f $hash, [IO.Path]::GetFileName($file) } };" ^
@@ -440,6 +458,10 @@ for %%F in (
     "deploy\release-keyring.json"
     "deploy\release-keyring.json.sig"
     "deploy\repair-update.sh"
+    "deploy\aurago-disk-service_linux_amd64"
+    "deploy\aurago-disk-service_linux_arm64"
+    "deploy\aurago-disk-service_windows_amd64.exe"
+    "deploy\aurago-disk-service_windows_arm64.exe"
     "deploy\phonon-model.dat"
     "deploy\phonon-runtime_linux_amd64.dat"
     "deploy\phonon-runtime_linux_arm64.dat"

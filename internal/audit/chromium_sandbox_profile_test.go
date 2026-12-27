@@ -43,7 +43,7 @@ func TestChromiumSandboxProfileCallSites(t *testing.T) {
 		t.Fatalf("update.sh calls apply_chromium_sandbox_profile %d times, want 3", got)
 	}
 	// Both "already current" exits repair the host before they leave.
-	early := regexp.MustCompile(`(?m)^( +)` + regexp.QuoteMeta(call) + `\n( +)bluetooth_apply_without_update\n( +)exit 0$`)
+	early := regexp.MustCompile(`(?m)^( +)` + regexp.QuoteMeta(call) + `\n( +)bluetooth_apply_without_update\n( +)apply_disk_setup current\n( +)exit 0$`)
 	if got := len(early.FindAllString(update, -1)); got != 2 {
 		t.Fatalf("update.sh applies the profile before %d early exits, want 2", got)
 	}

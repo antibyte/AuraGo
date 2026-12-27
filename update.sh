@@ -2,7 +2,7 @@
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 #  AuraGo Update Script (Linux)
 #
-#  Usage:  ./update.sh [--yes] [--no-restart] [--force-reset] [--rebuild] [--startup-timeout=SECONDS]
+#  Usage:  ./update.sh [--yes] [--no-restart] [--force-reset] [--rebuild] [--startup-timeout=SECONDS] [--disk-management]
 #  Diverged local deployment commits are checked for conflicts before shutdown
 #  and merged automatically. --force-reset explicitly replaces them with origin/main.
 #
@@ -638,6 +638,7 @@ FORCE_RESET=false
 REBUILD=false
 STARTUP_TIMEOUT_SECONDS=180
 BT_FLAG=""
+DISK_SETUP=""
 _AU_ESCAPED=""
 for arg in "$@"; do
     case "$arg" in
@@ -653,10 +654,12 @@ for arg in "$@"; do
             ;;
         --bluetooth)    BT_FLAG=yes ;;
         --no-bluetooth) BT_FLAG=no ;;
+        --disk-management) DISK_SETUP=enable ;;
         --escaped)    _AU_ESCAPED=1 ;;   # internal: already running in an independent scope
         --help|-h)
-            echo "Usage: $0 [--yes] [--no-restart] [--force-reset] [--rebuild] [--startup-timeout=SECONDS] [--bluetooth|--no-bluetooth]"
-            echo "  --yes          Skip confirmation prompts (never answers the Bluetooth question)"
+            echo "Usage: $0 [--yes] [--no-restart] [--force-reset] [--rebuild] [--startup-timeout=SECONDS] [--bluetooth|--no-bluetooth] [--disk-management]"
+            echo "  --yes          Skip prompts without opting into Bluetooth or Disk Management"
+            echo "  --disk-management  Set up Desktop Disk Management, even at the current version"
             echo "  --no-restart   Do not restart the service after update"
             echo "  --force-reset  Replace diverged local commits with origin/main instead of preserving them"
             echo "  --rebuild      Rebuild/reinstall even when the version is unchanged"
@@ -2568,6 +2571,50 @@ _bt_may_prompt=false
 if has_interactive_tty && ! $AUTO_YES; then _bt_may_prompt=true; fi
 BT_CHOICE="$(btk_resolve_choice "$DIR" "$BT_FLAG" "$_bt_may_prompt")"
 
+wait_for_core_ready() {
+    # A running process still has to verify the entire web set and initialize
+    # its databases before it can listen. Recovery pays the same startup cost.
+    local binary="$1" startup_timeout="${STARTUP_TIMEOUT_SECONDS}s" started=$SECONDS
+    info "Waiting up to $startup_timeout for AuraGo to verify web assets and start the API..."
+    "$binary" --config "$DIR/config.yaml" --healthcheck --healthcheck-timeout "$startup_timeout" >/dev/null || return 1
+    ok "Core readiness verified after $((SECONDS - started))s."
+}
+
+apply_disk_setup() {
+    local mode="$DISK_SETUP" bin="$DIR/bin/aurago_linux"
+    local unit=/etc/systemd/system/aurago-disk-service.service installed=false
+    if $NO_RESTART; then
+        if [ -n "$mode" ]; then warn "Disk Management deferred by --no-restart. Run ./update.sh --disk-management later."; fi
+        return 0
+    fi
+    if [ -f "$unit" ]; then installed=true; fi
+    if [ -z "$mode" ]; then
+        if ! $AUTO_YES && has_interactive_tty; then
+            mode=ask
+        elif [ "$1" = updated ] && $installed; then
+            mode=maintain
+        else
+            return 0
+        fi
+    fi
+    if [ "$1" = current ] && [ "$mode" = ask ] && $installed; then return 0; fi
+    [ -x "$bin" ] || bin="$DIR/bin/aurago"
+    if ! "$bin" --config "$DIR/config.yaml" --disk-setup="$mode" 9>&-; then
+        warn "Disk Management setup failed. Retry with ./update.sh --disk-management."
+        [ "$mode" != enable ] || return 1
+        return 0
+    fi
+    if ! $installed && [ -f "$unit" ]; then
+        if systemctl is-active --quiet aurago; then
+            info "Restarting AuraGo to load the new disk configuration and service permissions..."
+            $SUDO systemctl restart aurago && wait_for_core_ready "$bin" ||
+                die "Disk Management installed, but AuraGo did not become ready. Check aurago.service."
+        else
+            info "Disk Management will take effect on the next AuraGo start."
+        fi
+    fi
+}
+
 # Select the build path before any release request or service shutdown.
 for _godir in /usr/local/go/bin "$HOME/go/bin" /usr/local/bin; do
     [ -d "$_godir" ] && [[ ":$PATH:" != *":$_godir:"* ]] && export PATH="$_godir:$PATH"
@@ -2603,6 +2650,7 @@ if $BINARY_ONLY; then
         ok "AuraGo is already at ${RELEASE_TAG}; no application rebuild or restart was needed."
         apply_chromium_sandbox_profile "$(bluetooth_service_user)" "$DIR"
         bluetooth_apply_without_update
+        apply_disk_setup current
         exit 0
     fi
     RELEASE_BASE="https://github.com/${GITHUB_REPO}/releases/download/${RELEASE_TAG}"
@@ -2636,6 +2684,7 @@ else
             ok "No rebuild requested; no application rebuild or restart was needed."
             apply_chromium_sandbox_profile "$(bluetooth_service_user)" "$DIR"
             bluetooth_apply_without_update
+            apply_disk_setup current
             exit 0
         fi
     else
@@ -2899,15 +2948,6 @@ elif [ -n "$(_find_install_pids "bin/aurago_linux" "bin/aurago" | tr -d '[:space
     PRE_START_MODE="direct"
 fi
 info "Pre-update start mode: ${PRE_START_MODE}"
-
-wait_for_core_ready() {
-    # A running process still has to verify the entire web set and initialize
-    # its databases before it can listen. Recovery pays the same startup cost.
-    local binary="$1" startup_timeout="${STARTUP_TIMEOUT_SECONDS}s" started=$SECONDS
-    info "Waiting up to $startup_timeout for AuraGo to verify web assets and start the API..."
-    "$binary" --config "$DIR/config.yaml" --healthcheck --healthcheck-timeout "$startup_timeout" >/dev/null || return 1
-    ok "Core readiness verified after $((SECONDS - started))s."
-}
 
 restart_unchanged_after_failed_stop() {
     local launch_pid=""
@@ -3761,6 +3801,11 @@ if $GO_FOUND; then
     [[ "$UPDATE_NEW_ASSET" =~ ^[a-f0-9]{64}$ ]] || abort_update "Invalid packed asset identity."
     update_manifest pending
     ASSET_LDFLAGS="$(cat "$UPDATE_WORK/packed/web-assets.ldflags")"
+    if disk_pin="$(bash scripts/build-disk-service.sh "$GOARCH")"; then
+        ASSET_LDFLAGS+=" $disk_pin"
+    else
+        warn "Optional Disk Management service could not be built."
+    fi
     if TUI_RUN_EPHEMERAL=1 tui_run "Compiling aurago_linux" env CGO_ENABLED=0 GOOS=linux GOARCH="$GOARCH" go build -trimpath -ldflags="-s -w $ASSET_LDFLAGS" -o bin/aurago_linux ./cmd/aurago; then
         ok "bin/aurago_linux built from source"
     else
@@ -4114,6 +4159,9 @@ else
     update_manifest pending
     warn "Retention is deferred until the installed version has passed readiness checks."
 fi
+
+# Host changes must never be coupled to an unconfirmed application update.
+apply_disk_setup updated
 
 # ── Summary ────────────────────────────────────────────────────────────
 if $BINARY_ONLY; then

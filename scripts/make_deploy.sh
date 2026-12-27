@@ -295,6 +295,16 @@ echo "[2/5] Compiling AuraGo binaries ..."
 for target in "${TARGETS[@]}"; do
   OS="${target%/*}"
   ARCH="${target#*/}"
+  DISK_FLAGS=""
+  if [ "$OS" = "linux" ] || [ "$OS" = "windows" ]; then
+    EXT=""
+    if [ "$OS" = "windows" ]; then EXT=".exe"; fi
+    OUT="$DEPLOY_DIR/aurago-disk-service_${OS}_${ARCH}${EXT}"
+    echo "    → $OUT"
+    CGO_ENABLED=0 GOOS="$OS" GOARCH="$ARCH" go build -buildvcs=false -trimpath -ldflags="-s -w" -o "$OUT" ./cmd/aurago-disk-service/
+    if command -v sha256sum >/dev/null 2>&1; then digest=$(sha256sum "$OUT"); else digest=$(shasum -a 256 "$OUT"); fi
+    DISK_FLAGS="-X aurago/internal/setup.diskServicePins=offline,${OS}_${ARCH}=${digest%% *}"
+  fi
   
   if [ "$OS" = "linux" ] && [ "$ARCH" = "amd64" ]; then
     # Standard Linux release: put binaries in bin/ for GitHub updates
@@ -302,7 +312,7 @@ for target in "${TARGETS[@]}"; do
     
     OUT_AURAGO="bin/aurago_linux"
     echo "    → $OUT_AURAGO"
-    CGO_ENABLED=0 GOOS="$OS" GOARCH="$ARCH" go build -buildvcs=false -trimpath -ldflags="$MAIN_LDFLAGS" -o "$OUT_AURAGO" ./cmd/aurago/
+    CGO_ENABLED=0 GOOS="$OS" GOARCH="$ARCH" go build -buildvcs=false -trimpath -ldflags="$MAIN_LDFLAGS $DISK_FLAGS" -o "$OUT_AURAGO" ./cmd/aurago/
 
     OUT_MERGER="bin/config-merger_linux"
     echo "    → $OUT_MERGER"
@@ -312,7 +322,7 @@ for target in "${TARGETS[@]}"; do
     mkdir -p bin
 
     echo "    → bin/aurago_linux_arm64"
-    CGO_ENABLED=0 GOOS="$OS" GOARCH="$ARCH" go build -buildvcs=false -trimpath -ldflags="$MAIN_LDFLAGS" -o "bin/aurago_linux_arm64" ./cmd/aurago/
+    CGO_ENABLED=0 GOOS="$OS" GOARCH="$ARCH" go build -buildvcs=false -trimpath -ldflags="$MAIN_LDFLAGS $DISK_FLAGS" -o "bin/aurago_linux_arm64" ./cmd/aurago/
 
     echo "    → bin/config-merger_linux_arm64"
     CGO_ENABLED=0 GOOS="$OS" GOARCH="$ARCH" go build -trimpath -ldflags="-s -w" -o "bin/config-merger_linux_arm64" ./cmd/config-merger/
@@ -323,14 +333,7 @@ for target in "${TARGETS[@]}"; do
     
     OUT="$DEPLOY_DIR/aurago_${OS}_${ARCH}${EXT}"
     echo "    → $OUT"
-    CGO_ENABLED=0 GOOS="$OS" GOARCH="$ARCH" go build -buildvcs=false -trimpath -ldflags="$MAIN_LDFLAGS" -o "$OUT" ./cmd/aurago/
-  fi
-  if [ "$OS" = "linux" ] || [ "$OS" = "windows" ]; then
-    EXT=""
-    if [ "$OS" = "windows" ]; then EXT=".exe"; fi
-    OUT="$DEPLOY_DIR/aurago-disk-service_${OS}_${ARCH}${EXT}"
-    echo "    → $OUT"
-    CGO_ENABLED=0 GOOS="$OS" GOARCH="$ARCH" go build -trimpath -ldflags="-s -w" -o "$OUT" ./cmd/aurago-disk-service/
+    CGO_ENABLED=0 GOOS="$OS" GOARCH="$ARCH" go build -buildvcs=false -trimpath -ldflags="$MAIN_LDFLAGS $DISK_FLAGS" -o "$OUT" ./cmd/aurago/
   fi
 done
 

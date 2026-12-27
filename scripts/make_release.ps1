@@ -320,6 +320,20 @@ foreach ($os in @('windows', 'darwin', 'linux')) {
 }
 $mainLdFlags += " -X aurago/internal/server.wasbasRuntimePins=$($wasbasPins -join ',')"
 
+# Pin the separate privileged service in the signed client before building it.
+$diskServiceAssets = @()
+$diskPins = @($Version)
+foreach ($diskTarget in @('linux/amd64', 'linux/arm64', 'windows/amd64', 'windows/arm64')) {
+    $env:GOOS, $env:GOARCH = $diskTarget.Split('/')
+    $extension = if ($env:GOOS -eq 'windows') { '.exe' } else { '' }
+    $diskAsset = "deploy\aurago-disk-service_$($env:GOOS)_$($env:GOARCH)$extension"
+    Build-Binary -Output $diskAsset -Target './cmd/aurago-disk-service/'
+    $diskServiceAssets += $diskAsset
+    $digest = (Get-FileHash -LiteralPath $diskAsset -Algorithm SHA256).Hash.ToLowerInvariant()
+    $diskPins += "$($env:GOOS)_$($env:GOARCH)=$digest"
+}
+$mainLdFlags += " -X aurago/internal/setup.diskServicePins=$($diskPins -join ',')"
+
 # ── Linux amd64 ──
 Write-Host "  Linux amd64..." -ForegroundColor Cyan
 $env:GOOS = "linux"
@@ -363,14 +377,6 @@ $env:GOARCH = "arm64"
 Build-Binary -Output "deploy\aurago_windows_arm64.exe" -Target "./cmd/aurago/"
 Build-Binary -Output "deploy\aurago-remote_windows_arm64.exe" -Target "./cmd/remote/"
 
-$diskServiceAssets = @()
-foreach ($diskTarget in @('linux/amd64', 'linux/arm64', 'windows/amd64', 'windows/arm64')) {
-    $env:GOOS, $env:GOARCH = $diskTarget.Split('/')
-    $extension = if ($env:GOOS -eq 'windows') { '.exe' } else { '' }
-    $diskAsset = "deploy\aurago-disk-service_$($env:GOOS)_$($env:GOARCH)$extension"
-    Build-Binary -Output $diskAsset -Target './cmd/aurago-disk-service/'
-    $diskServiceAssets += $diskAsset
-}
 
 node scripts/check-web-assets.mjs 'deploy/aurago_windows_amd64.exe' 'bin/aurago_linux'
 if ($LASTEXITCODE -ne 0) { throw 'Release binary/resource budget verification failed.' }

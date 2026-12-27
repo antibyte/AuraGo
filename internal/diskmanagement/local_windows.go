@@ -66,6 +66,11 @@ func validateMountRoot(path string) error {
 	if len(volume) != 2 || volume[1] != ':' {
 		return Protected
 	}
+	return CheckServiceDirectory(path)
+}
+
+// CheckServiceDirectory rejects ownership or write access outside SYSTEM and Administrators.
+func CheckServiceDirectory(path string) error {
 	admin := func(sid *windows.SID) bool {
 		return sid.IsWellKnown(windows.WinLocalSystemSid) || sid.IsWellKnown(windows.WinBuiltinAdministratorsSid)
 	}

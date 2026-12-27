@@ -218,7 +218,8 @@ exit 0`)
 
 func updaterRestartHelpers(t *testing.T, update string) string {
 	t.Helper()
-	return shellSection(t, update, "wait_for_core_ready() {", "\nabort_before_file_changes() {")
+	return shellSection(t, update, "wait_for_core_ready() {", "\napply_disk_setup() {") +
+		shellSection(t, update, "restart_unchanged_after_failed_stop() {", "\nabort_before_file_changes() {")
 }
 
 func TestUpdaterColdStartReadiness(t *testing.T) {

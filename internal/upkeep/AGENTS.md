@@ -20,6 +20,11 @@ The updater owns transaction manifests; this package verifies them before collec
   space check prevents startup/migrations. Payload directories remain excluded.
 - Checksum manifest reuse requires this process's successful verification receipt;
   inherited file paths grant no trust and are never removed by update cleanup.
+- Run optional Disk Management setup after update confirmation or from either
+  already-current path. Keep `--yes` maintenance-only without explicit opt-in
+  and defer host changes under `--no-restart`. Only a new installation needs
+  a running core service restarted with a fresh readiness budget. Verify
+  `TestDiskSetupUpdater` and `TestUpdaterColdStartReadiness`.
 
 - `internal/updater` passes Bash, script and log paths as literal POSIX shell
   arguments. Preserve detached `nohup`, `--yes`, null stdin, appended stdout/stderr

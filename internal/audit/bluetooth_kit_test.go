@@ -481,8 +481,8 @@ func TestInstallShPreparesBluetooth(t *testing.T) {
 		"# >>> AURAGO-BLUETOOTH-KIT",
 		"ensure_docker_engine\n",
 		`BT_CHOICE="$(btk_resolve_choice "$INSTALL_DIR" "" "$INTERACTIVE_TTY")"`,
-		"SERVICE_ENABLED=1\n        btk_run_choice \"$BT_CHOICE\" \"$INSTALL_DIR\" \"$SERVICE_USER\" \"$SYSTEMD_SERVICE\"\n        $SUDO systemctl start \"$SYSTEMD_SERVICE\"",
-		"if [ \"$SERVICE_INSTALLED\" != \"true\" ]; then\n    btk_run_choice \"$BT_CHOICE\" \"$INSTALL_DIR\" \"${SUDO_USER:-$(id -un)}\" \"\"\nfi",
+		"SERVICE_ENABLED=1\n        btk_run_choice \"$BT_CHOICE\" \"$INSTALL_DIR\" \"$SERVICE_USER\" \"$SYSTEMD_SERVICE\"\n        setup_disks\n        $SUDO systemctl start \"$SYSTEMD_SERVICE\"",
+		"if [ \"$SERVICE_INSTALLED\" != \"true\" ]; then\n    setup_disks\n    btk_run_choice \"$BT_CHOICE\" \"$INSTALL_DIR\" \"${SUDO_USER:-$(id -un)}\" \"\"\nfi",
 		`section "Done"`,
 	)
 }
@@ -496,8 +496,8 @@ func TestUpdateShAppliesBluetoothChoice(t *testing.T) {
 		"# >>> AURAGO-BLUETOOTH-KIT",
 		`BT_STORED="$(btk_read_state "$DIR")"`,
 		`BT_CHOICE="$(btk_resolve_choice "$DIR" "$BT_FLAG" "$_bt_may_prompt")"`,
-		"no application rebuild or restart was needed.\"\n        apply_chromium_sandbox_profile \"$(bluetooth_service_user)\" \"$DIR\"\n        bluetooth_apply_without_update\n        exit 0",
-		"no application rebuild or restart was needed.\"\n            apply_chromium_sandbox_profile \"$(bluetooth_service_user)\" \"$DIR\"\n            bluetooth_apply_without_update\n            exit 0",
+		"no application rebuild or restart was needed.\"\n        apply_chromium_sandbox_profile \"$(bluetooth_service_user)\" \"$DIR\"\n        bluetooth_apply_without_update\n        apply_disk_setup current\n        exit 0",
+		"no application rebuild or restart was needed.\"\n            apply_chromium_sandbox_profile \"$(bluetooth_service_user)\" \"$DIR\"\n            bluetooth_apply_without_update\n            apply_disk_setup current\n            exit 0",
 		"bluetooth_apply_choice\n\n# Keep systemd's stop deadline",
 		"# ── Service restart",
 	)

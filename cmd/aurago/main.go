@@ -191,6 +191,9 @@ func main() {
 	var printTsNetStateDirOnly bool
 	flag.BoolVar(&debug, "debug", false, "Enable debug mode")
 	flag.BoolVar(&runSetup, "setup", false, "Extract resources.dat, install service, and exit")
+	diskManagement := flag.Bool("disk-management", false, "Set up the native Desktop disk service and exit (also with --setup)")
+	diskSetup := flag.String("disk-setup", "", "Installer mode for Desktop disks: ask or maintain")
+	diskClient := flag.String("disk-client", "", "Internal disk pairing step under the service account")
 	flag.BoolVar(&initOnly, "init-only", false, "Apply -password/-password-file/-https flags to config/vault, then exit immediately (used by installer)")
 	flag.BoolVar(&checkConfig, "check-config", false, "Validate config file syntax and exit (used by Docker entrypoint)")
 	flag.StringVar(&configFile, "config", "config.yaml", "Path to config file (default: config.yaml)")
@@ -210,6 +213,23 @@ func main() {
 	restoreFlowsBackup := flag.String("restore-flows-purge-backup", "", "Restore flows.db from an encrypted purge backup file, then exit (AuraGo must be stopped)")
 	recoveryAddress := flag.String("recovery-address", "127.0.0.1:8088", "Listen address for a fresh binary without config or web resources")
 	flag.Parse()
+	if *diskClient != "" {
+		if err := setup.DiskClientStep(configFile, *diskClient); err != nil {
+			fmt.Fprintln(os.Stderr, "Disk pairing:", err)
+			os.Exit(1)
+		}
+		return
+	}
+	if *diskManagement {
+		*diskSetup = "enable"
+	}
+	if !runSetup && *diskSetup != "" {
+		if err := setup.SetupDisks(configFile, *diskSetup); err != nil {
+			fmt.Fprintln(os.Stderr, "Disk Management:", err)
+			os.Exit(1)
+		}
+		return
+	}
 	if *maintenance {
 		fmt.Fprintln(os.Stderr, "--update-maintenance must be the first argument; specify --root and optionally --apply")
 		os.Exit(2)
@@ -410,6 +430,15 @@ func main() {
 		if err := setup.Run(appLog); err != nil {
 			appLog.Error("Setup failed", "error", err)
 			os.Exit(1)
+		}
+		if *diskSetup == "" {
+			*diskSetup = "ask"
+		}
+		if err := setup.SetupDisks(filepath.Join(installDir, "config.yaml"), *diskSetup); err != nil {
+			appLog.Warn("Disk Management setup failed. Retry with --disk-management", "error", err)
+			if *diskSetup == "enable" {
+				os.Exit(1)
+			}
 		}
 		os.Exit(0)
 	}

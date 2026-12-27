@@ -908,6 +908,10 @@ _bt_may_prompt=false
 if [ -r /dev/tty ] && [ -w /dev/tty ] && { : </dev/tty; } 2>/dev/null; then _bt_may_prompt=true; fi
 BT_CHOICE="$(btk_resolve_choice "$INSTALL_DIR" "" "$_bt_may_prompt")"
 btk_run_choice "$BT_CHOICE" "$INSTALL_DIR" "$(id -un "${SUDO_USER:-root}")" "$SERVICE_NAME"
+disk_setup=ask
+if [[ ${1:-} == --disk-management ]]; then disk_setup=enable; fi
+"$BINARY_PATH" --config "$CONFIG_PATH" --disk-setup="$disk_setup" ||
+    warn "Disk Management was not configured. Retry with ./update.sh --disk-management."
 
 ok "AuraGo service has been installed and enabled."
 echo ""

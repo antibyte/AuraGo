@@ -35,7 +35,7 @@ This folder owns the maintained helpers and the `start.*`, `kill_all.*`, `instal
 
 - `build-llama-runtime.py` verifies the Unlimited-SVG llama.cpp source pin and builds the versioned runtime with a binary receipt. The Linux Vulkan build uses checksum-pinned Khronos headers with the Bookworm loader and glibc. Native releases package both x86-64 Vulkan ZIPs and bind their checksums into the release binary. The official x86-64 Docker image uses the same Linux build.
 
-- Native release builders include `aurago-disk-service` for Linux and Windows, built for the corresponding AuraGo architectures and covered by the signed release manifest. Host installation is optional. See `../documentation/desktop-disk-management.md`.
+- Build `aurago-disk-service` before AuraGo for Linux and Windows. Include it in the signed native manifest and link the exact tag and target SHA-256 pins into `aurago/internal/setup.diskServicePins`. Local deploy builds use adjacent offline assets. Linux source installers use `build-disk-service.sh` to retain digest-named binaries for rollback. Verify `TestDiskSetupBuildPins`. See `../documentation/desktop-disk-management.md`.
 
 - `unkernel/vendor.mjs` builds the pinned guest page and records the build input digest and output hashes. The guest and verification contract belongs to `../internal/unkernel/AGENTS.md`.
 - Resolve the repository root from the script location before using project-relative inputs or outputs; invoking an entrypoint from another working directory must not relocate state, locks or artifacts.

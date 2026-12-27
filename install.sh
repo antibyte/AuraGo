@@ -6,6 +6,7 @@
 #    Verified install (recommended):
 #      curl -fsSLO https://github.com/antibyte/AuraGo/releases/latest/download/install.sh
 #      bash install.sh  # signatures and payload checksums are checked automatically
+#      bash install.sh --disk-management  # explicitly opt in to the native disk service
 #
 #    Quick install (runs the script from the main branch):
 #      curl -fsSL https://raw.githubusercontent.com/antibyte/AuraGo/main/install.sh | bash
@@ -41,6 +42,8 @@ INSTALL_DIR="${AURAGO_DIR:-$HOME/aurago}"
 EXISTING_CONFIG=false
 [ ! -f "$INSTALL_DIR/config.yaml" ] || EXISTING_CONFIG=true
 SYSTEMD_SERVICE="aurago"
+DISK_SETUP=ask
+if [ "${1:-}" = --disk-management ]; then DISK_SETUP=enable; fi
 GO_VERSION="1.27.5"
 GO_INSTALL_DIR="/usr/local"
 
@@ -2393,6 +2396,11 @@ if $BUILD_FROM_SOURCE; then
     info "Building AuraGo from source (GOOS=linux GOARCH=$GOARCH)..."
     tui_run "Packaging web resources" go run ./cmd/assetpack -out deploy -stage assets/web || die "Failed to package web resources."
     ASSET_LDFLAGS="$(cat deploy/web-assets.ldflags)"
+    if disk_pin="$(bash scripts/build-disk-service.sh "$GOARCH")"; then
+        ASSET_LDFLAGS+=" $disk_pin"
+    else
+        warn "Optional Disk Management service could not be built."
+    fi
     tui_run "Building bin/aurago_linux" env CGO_ENABLED=0 GOOS=linux GOARCH="$GOARCH" \
         go build -trimpath -ldflags="-s -w $ASSET_LDFLAGS" -o bin/aurago_linux ./cmd/aurago
 
@@ -2685,6 +2693,10 @@ fi
 
 # ── Optional systemd service ──────────────────────────────────────────────
 section "Service"
+setup_disks() {
+    "$INSTALL_DIR/bin/aurago_linux" --config "$CONFIG_FILE" --disk-setup="$DISK_SETUP" ||
+        warn "Disk Management was not configured. Retry with ./update.sh --disk-management."
+}
 SERVICE_INSTALLED=false
 if ! command -v systemctl >/dev/null 2>&1; then
     info "systemd not available - skipping service installation."
@@ -2842,6 +2854,7 @@ EOF
         $SUDO systemctl enable "$SYSTEMD_SERVICE"
         SERVICE_ENABLED=1
         btk_run_choice "$BT_CHOICE" "$INSTALL_DIR" "$SERVICE_USER" "$SYSTEMD_SERVICE"
+        setup_disks
         $SUDO systemctl start "$SYSTEMD_SERVICE"
         SERVICE_INSTALLED=true
         ok "Systemd service installed, enabled and started."
@@ -2859,6 +2872,7 @@ apply_chromium_sandbox_profile "${SERVICE_USER:-${SUDO_USER:-$(id -un)}}" "$INST
 
 # ── Bluetooth without a service: prepare it for the installing user ──────
 if [ "$SERVICE_INSTALLED" != "true" ]; then
+    setup_disks
     btk_run_choice "$BT_CHOICE" "$INSTALL_DIR" "${SUDO_USER:-$(id -un)}" ""
 fi
 
