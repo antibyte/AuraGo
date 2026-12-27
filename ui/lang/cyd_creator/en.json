@@ -246,6 +246,8 @@
   "cyd_creator.app.title": "CYD Creator",
   "cyd_creator.app.toolchain_missing": "The build tools (about 3 GB) are not installed yet.",
   "cyd_creator.app.toolchain_pull": "Install build tools",
+  "cyd_creator.app.toolchain_simulator": "The simulator needs newer build tools (about 3 GB).",
+  "cyd_creator.app.toolchain_update": "Update build tools",
   "cyd_creator.app.toolchain_pulling": "Installing build tools … {{percent}} %",
   "cyd_creator.app.toolchain_retry": "Try installing again",
   "cyd_creator.app.unsaved_body": "Some changes could not be saved. If you leave now, they are lost.",

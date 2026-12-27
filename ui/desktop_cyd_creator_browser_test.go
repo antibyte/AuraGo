@@ -239,6 +239,33 @@ func TestDesktopCYDCreatorShellBrowser(t *testing.T) {
    };
  }`)
 	page.MustElement(`[data-cc-action="mode-simulator"]`).MustClick()
+	// A trusted pre-simulator image can still build. The next capabilities
+	// poll after the explicit pull reports the updated image for the same build.
+	page.MustEval(`() => {
+		const inst = cydFixture.inst();
+		window.__simBuild = document.querySelector('[data-cc-sim-build]').value;
+		inst.caps.toolchain.simulator_update_required = true;
+		inst.renderToolchain(inst.view.toolchainSlot);
+		inst.bus.emit('toolchain:changed', inst.caps.toolchain);
+	}`)
+	s.wait(`()=>document.querySelector('[data-cc-toolchain-state="update"]')?.textContent.includes(t('cyd_creator.app.toolchain_simulator')) &&
+		document.querySelector('[data-cc-sim="start"]').disabled && document.querySelector('[data-cc-sim="retest"]').disabled &&
+		!document.querySelector('[data-cc-action="build"]').disabled`)
+	page.MustEval(`()=>` + fmt.Sprintf(policy, true))
+	s.wait(`()=>document.querySelector('[data-cc-action="pull-toolchain"]').disabled`)
+	page.MustEval(`()=>` + fmt.Sprintf(policy, false))
+	s.noRawKeys("simulator update")
+	s.shot("simulator-update")
+	page.MustSetViewport(390, 844, 1, false)
+	s.wait(`()=>{const b=document.querySelector('[data-cc-action="pull-toolchain"]').getBoundingClientRect();return b.width>0 && b.left>=0 && b.right<=innerWidth}`)
+	s.shot("simulator-update-narrow")
+	page.MustElement(`[data-cc-action="pull-toolchain"]`).MustClick()
+	s.wait(`()=>!!document.querySelector('[data-cc-toolchain-state="pulling"]') && document.querySelector('[data-cc-action="build"]').disabled`)
+	s.wait(`()=>!document.querySelector('[data-cc-toolchain-state]') && !document.querySelector('[data-cc-action="build"]').disabled &&
+		!document.querySelector('[data-cc-sim="start"]').disabled &&
+		!document.querySelector('[data-cc-sim="retest"]').disabled && document.querySelector('[data-cc-sim-build]').value===window.__simBuild &&
+		cydFixture.state.requests.filter(r=>r==='POST /api/desktop/cyd-creator/toolchain/pull').length===1`)
+	page.MustSetViewport(1440, 900, 1, false)
 	page.MustElement(`[data-cc-sim="start"]`).MustClick()
 	s.wait(`()=>{const c=document.querySelector('[data-cc-simulator] canvas');return !c.hidden&&c.getContext('2d').getImageData(0,0,1,1).data[0]===255&&document.querySelector('.cydc-sim-log').textContent.includes('<b>UART</b>')}`)
 	page.MustElement(`[data-cc-simulator] canvas`).MustClick()

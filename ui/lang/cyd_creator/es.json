@@ -246,6 +246,8 @@
   "cyd_creator.app.title": "CYD Creator",
   "cyd_creator.app.toolchain_missing": "Las herramientas de compilación (unos 3 GB) aún no están instaladas.",
   "cyd_creator.app.toolchain_pull": "Instalar herramientas de compilación",
+  "cyd_creator.app.toolchain_simulator": "El simulador necesita herramientas de compilación más recientes (unos 3 GB).",
+  "cyd_creator.app.toolchain_update": "Actualizar herramientas de compilación",
   "cyd_creator.app.toolchain_pulling": "Instalando herramientas de compilación … {{percent}} %",
   "cyd_creator.app.toolchain_retry": "Reintentar la instalación",
   "cyd_creator.app.unsaved_body": "Algunos cambios no se pudieron guardar. Si sales ahora, se perderán.",

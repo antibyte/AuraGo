@@ -246,6 +246,8 @@
   "cyd_creator.app.title": "CYD Creator",
   "cyd_creator.app.toolchain_missing": "构建工具（约 3 GB）尚未安装。",
   "cyd_creator.app.toolchain_pull": "安装构建工具",
+  "cyd_creator.app.toolchain_simulator": "模拟器需要较新版本的构建工具（约 3 GB）。",
+  "cyd_creator.app.toolchain_update": "更新构建工具",
   "cyd_creator.app.toolchain_pulling": "正在安装构建工具 … {{percent}} %",
   "cyd_creator.app.toolchain_retry": "重新尝试安装",
   "cyd_creator.app.unsaved_body": "部分更改未能保存。现在离开，这些更改将会丢失。",

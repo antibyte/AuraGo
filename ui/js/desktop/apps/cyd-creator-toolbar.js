@@ -188,7 +188,8 @@
         const { el } = P.util;
         const t = inst.t;
         if (!container) return;
-        if (tc.docker_available && tc.present) { container.replaceChildren(); container.hidden = true; return; }
+        const update = tc.simulator_update_required && !inst.caps.simulator_disabled;
+        if (tc.docker_available && tc.present && !update && !tc.pulling) { container.replaceChildren(); container.hidden = true; return; }
         container.hidden = false;
         if (!tc.docker_available) {
             container.replaceChildren(banner('danger', 'error', { ccToolchainState: 'docker' },
@@ -205,13 +206,15 @@
             ]));
             return;
         }
+        const action = update ? 'cyd_creator.app.toolchain_update' : 'cyd_creator.app.toolchain_pull';
+        const message = update ? 'cyd_creator.app.toolchain_simulator' : 'cyd_creator.app.toolchain_missing';
         const button = P.ui.button({
-            label: t(tc.error ? 'cyd_creator.app.toolchain_retry' : 'cyd_creator.app.toolchain_pull'), icon: tc.error ? 'reset' : 'download',
+            label: t(tc.error ? 'cyd_creator.app.toolchain_retry' : action), icon: tc.error ? 'reset' : 'download',
             dataset: { ccAction: 'pull-toolchain' }, attrs: inst.readonly ? { disabled: true } : null
         });
         button.addEventListener('click', pull);
-        container.replaceChildren(banner(tc.error ? 'danger' : 'warn', tc.error ? 'error' : 'alert', { ccToolchainState: tc.error ? 'error' : 'missing' }, [
-            el('span', { class: 'cydc-banner-text', text: tc.error ? t('cyd_creator.error.CYD_IMAGE_PULL_FAILED') : t('cyd_creator.app.toolchain_missing') }),
+        container.replaceChildren(banner(tc.error ? 'danger' : 'warn', tc.error ? 'error' : 'alert', { ccToolchainState: tc.error ? 'error' : update ? 'update' : 'missing' }, [
+            el('span', { class: 'cydc-banner-text', text: t(tc.error ? 'cyd_creator.error.CYD_IMAGE_PULL_FAILED' : message) }),
             tc.error ? el('code', { class: 'cydc-banner-detail', text: String(tc.error) }) : null,
             el('div', { class: 'cydc-banner-actions' }, button)
         ]));

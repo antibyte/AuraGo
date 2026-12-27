@@ -234,7 +234,12 @@ output: fine for a single-owner install, no boundary between users.
 
 ## Test a firmware build
 
-Install or update the build tools from CYD Creator once a builder with simulation support (1.1.0) is published.
+Simulation requires builder 1.1.0 or later. An installed 1.0.x image can still compile firmware.
+With the default `:1` image, choose **Update build tools** in CYD Creator so AuraGo records the new
+image ID. A standalone Docker pull leaves that confirmation pending. For a pinned image, select a
+compatible version in the configuration and restart AuraGo. Existing builds can run immediately
+after the update. **Test again** refreshes their stored startup result.
+
 For a development checkout use the [local image instructions](#builder-image) above. The same trusted image
 provides both programs. AuraGo starts a separate disposable Docker container for each run. There is no
 additional service, exposed port, host USB connection, project mount or shared build cache in that container.

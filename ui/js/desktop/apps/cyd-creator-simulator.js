@@ -80,7 +80,9 @@
             pick.replaceChildren(...list.map(b => el('option', { value: b.id, text: b.board + ' · ' + b.id })));
             if (list.some(b => b.id === selected)) pick.value = selected;
             const build = list.find(b => b.id === pick.value);
-            start.disabled = !build || inst.readonly || inst.caps?.simulator_disabled;
+            const tc = inst.caps.toolchain;
+            const needsTools = !tc?.present || tc.pulling || tc.simulator_update_required;
+            start.disabled = !build || inst.readonly || inst.caps.simulator_disabled || needsTools;
             start.ccLabel.textContent = active ? t('cyd_creator.monitor.reset') : tr('start');
             stop.disabled = !active;
             test.disabled = start.disabled || pending(build);
@@ -89,7 +91,10 @@
             verdict.textContent = build ? label(t, build) : '';
             verdict.dataset.state = blocked(build) && !pending(build) ? 'crash' : build?.simulation?.status || '';
             notice.hidden = !activeID || activeID === newest;
-            if (!active) empty.textContent = inst.caps?.simulator_disabled ? tr('unsupported') : build ? tr('start') : tr('empty');
+            if (!active) {
+                empty.hidden = !!(build && needsTools && !inst.caps.simulator_disabled);
+                empty.textContent = inst.caps.simulator_disabled ? tr('unsupported') : build ? tr('start') : tr('empty');
+            }
         }
 
         function terminate(message) {
@@ -191,6 +196,7 @@
         bag.on(code, 'change', () => inst.setMode('simulator'));
         bag.on(network, 'change', () => { target.hidden = !network.checked; if (network.checked) target.focus(); });
         bag.add(inst.bus.on('build:status', refresh));
+        bag.add(inst.bus.on('toolchain:changed', refresh));
         bag.add(inst.bus.on('readonly:changed', on => { if (on) terminate(); refresh(); }));
         bag.add(() => { disposed = true; terminate(); });
         return { refresh, code: () => code.checked, show(on) { host.hidden = !on; if (on) refresh(); } };

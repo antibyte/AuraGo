@@ -27,6 +27,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"aurago/internal/config"
 	"aurago/internal/cydcreator"
 	"aurago/internal/dockerutil"
 	"aurago/internal/fileutil"
@@ -248,6 +249,9 @@ func engineMessage(data []byte) string {
 type cydImageInspect struct {
 	ID          string   `json:"Id"`
 	RepoDigests []string `json:"RepoDigests"`
+	Config      struct {
+		Labels map[string]string `json:"Labels"`
+	} `json:"Config"`
 }
 
 // cydImageIDPattern is a full local image ID; the container is created from it.
@@ -375,6 +379,9 @@ func (b *cydDockerBuilder) Status(ctx context.Context) cydcreator.ToolchainStatu
 			}
 		} else {
 			st.Present = true
+			// Only the rolling tag can upgrade a working 1.0 compiler to include esp32sim.
+			st.SimulatorUpdateRequired = st.Image == config.DefaultCYDCreatorBuilderImage &&
+				strings.HasPrefix(img.Config.Labels["org.opencontainers.image.version"], "1.0.")
 		}
 	}
 	return st

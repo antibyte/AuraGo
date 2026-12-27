@@ -39,6 +39,7 @@ type fakeCYDEngine struct {
 	imageStatus  int      // when set, GET /images/{name}/json answers this status
 	imageID      string   // Id of the image inspect answer
 	imageDigests []string // RepoDigests of the image inspect answer
+	imageVersion string   // OCI version label of the installed builder
 	pullBody     string
 	container    map[string]any // create spec, nil when absent
 	running      bool
@@ -116,7 +117,10 @@ func (e *fakeCYDEngine) serve(w http.ResponseWriter, r *http.Request) {
 			_, _ = io.WriteString(w, `{"message":"No such image"}`)
 			return
 		}
-		data, _ := json.Marshal(map[string]any{"Id": e.imageID, "RepoDigests": e.imageDigests})
+		data, _ := json.Marshal(map[string]any{
+			"Id": e.imageID, "RepoDigests": e.imageDigests,
+			"Config": map[string]any{"Labels": map[string]string{"org.opencontainers.image.version": e.imageVersion}},
+		})
 		_, _ = w.Write(data)
 	case r.Method == http.MethodPost && p == "/images/create":
 		e.imagePresent = true
@@ -519,6 +523,29 @@ func TestCYDBuilderIdleStop(t *testing.T) {
 		time.Sleep(20 * time.Millisecond)
 	}
 	t.Fatal("the idle container was not stopped")
+}
+
+func TestCYDBuilderSimulatorUpdate(t *testing.T) {
+	engine, cfg := newFakeCYDEngine(t)
+	b := newTestCYDBuilder(cfg, 0)
+	for _, tc := range []struct {
+		image, version string
+		update         bool
+	}{
+		{b.settings.Image, "1.0.4", true},
+		{b.settings.Image, "1.1.0", false},
+		{b.settings.Image, "", false},
+		{fakeCYDRepoDigest, "1.0.4", false},
+		{"aurago-cyd-builder:dev", "1.0.4", false},
+	} {
+		b.settings.Image = tc.image
+		engine.mu.Lock()
+		engine.imageVersion = tc.version
+		engine.mu.Unlock()
+		if st := b.Status(t.Context()); !st.Present || st.SimulatorUpdateRequired != tc.update {
+			t.Errorf("version %q: %+v", tc.version, st)
+		}
+	}
 }
 
 func TestCYDBuilderStatusPullAndMissingImage(t *testing.T) {

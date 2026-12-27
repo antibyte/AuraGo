@@ -272,6 +272,7 @@ refuses an archive when
 |---|---|
 | CYD Creator is missing from the start menu | An administrator enables CYD Creator, configures Docker (not read-only) and restarts AuraGo. |
 | "The build tools … are not installed yet." | Click **Install build tools**. |
+| The simulator needs newer build tools. | Select **Update build tools** in CYD Creator. Open **Simulator**, select your existing build and choose **Start**. **Test again** updates the saved startup result. |
 | "Installing the build tools failed." | The registry is unreachable, the disk is full or the image is not published yet; see the [operator reference](../../cyd-creator.md#builder-image). |
 | "Docker is not reachable, so nothing can be built." | An administrator checks the Docker host or the socket proxy. |
 | "The build took too long and was stopped." | Build again (the cache is warmer then) or raise the timeout or the CPU cores in the configuration. |

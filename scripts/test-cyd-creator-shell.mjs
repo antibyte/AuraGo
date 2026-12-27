@@ -43,7 +43,7 @@ const sandbox = {
 };
 sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
-for (const file of ['cyd-creator-core.js', 'cyd-creator-api.js', 'cyd-creator-events.js', 'cyd-creator-ui.js', 'cyd-creator-thumbs.js']) {
+for (const file of ['cyd-creator-core.js', 'cyd-creator-api.js', 'cyd-creator-events.js', 'cyd-creator-ui.js', 'cyd-creator-thumbs.js', 'cyd-creator-simulator.js']) {
     const full = path.join(apps, file);
     vm.runInContext(fs.readFileSync(full, 'utf8'), sandbox, { filename: full });
 }
@@ -2084,7 +2084,11 @@ for (const first of ['putLayout', 'writeFile']) {
     policyListeners.slice().forEach(fn => fn({ detail: { readonly: false } }));
     eq('lifting it enables them again', [a.inst.readonly, a.find('ccAgentAction', 'send').disabled, a.find('ccAction', 'pull-toolchain').disabled], [false, false, false]);
     a.dispose();
-    const h = await makeApp({});
+    const h = await makeApp({ toolchain: { simulator_update_required: true } });
+    check('the start screen offers a simulator update for older tools', !!h.find('ccToolchainState', 'update'));
+    h.inst.caps.simulator_disabled = true;
+    h.inst.bus.emit('toolchain:changed', h.inst.caps.toolchain);
+    check('disabling simulation hides the update prompt', !h.find('ccAction', 'pull-toolchain'));
     policyListeners.slice().forEach(fn => fn({ detail: { readonly: true } }));
     await settle();
     eq('the start screen follows read-only', [h.find('ccAction', 'new-agent').disabled, h.find('ccAction', 'new-designer').disabled], [true, true]);

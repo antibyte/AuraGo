@@ -246,6 +246,8 @@
   "cyd_creator.app.title": "CYD Creator",
   "cyd_creator.app.toolchain_missing": "बिल्ड टूल (लगभग 3 GB) अभी इंस्टॉल नहीं हैं।",
   "cyd_creator.app.toolchain_pull": "बिल्ड टूल इंस्टॉल करें",
+  "cyd_creator.app.toolchain_simulator": "सिम्युलेटर के लिए बिल्ड टूल का नया संस्करण चाहिए (लगभग 3 GB)।",
+  "cyd_creator.app.toolchain_update": "बिल्ड टूल अपडेट करें",
   "cyd_creator.app.toolchain_pulling": "बिल्ड टूल इंस्टॉल हो रहे हैं … {{percent}} %",
   "cyd_creator.app.toolchain_retry": "इंस्टॉलेशन फिर से आज़माएँ",
   "cyd_creator.app.unsaved_body": "कुछ बदलाव सहेजे नहीं जा सके। अगर आप अभी जाते हैं, तो वे खो जाएँगे।",

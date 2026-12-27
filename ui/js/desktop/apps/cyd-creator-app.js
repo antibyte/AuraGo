@@ -192,6 +192,7 @@
         if (inst.project && inst.project.publish_review) return 'cyd_creator.error.publication_review';
         if (inst.isLocked()) return 'cyd_creator.app.locked_banner';
         if (!tc.docker_available) return 'cyd_creator.error.CYD_DOCKER_UNAVAILABLE';
+        if (tc.pulling) return 'cyd_creator.app.loading';
         if (!tc.present) return 'cyd_creator.error.CYD_IMAGE_MISSING';
         return '';
     }

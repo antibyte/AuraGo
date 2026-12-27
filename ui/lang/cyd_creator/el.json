@@ -246,6 +246,8 @@
   "cyd_creator.app.title": "CYD Creator",
   "cyd_creator.app.toolchain_missing": "Τα εργαλεία build (περίπου 3 GB) δεν έχουν εγκατασταθεί ακόμα.",
   "cyd_creator.app.toolchain_pull": "Εγκατάσταση εργαλείων build",
+  "cyd_creator.app.toolchain_simulator": "Ο προσομοιωτής απαιτεί νεότερα εργαλεία build (περίπου 3 GB).",
+  "cyd_creator.app.toolchain_update": "Ενημέρωση εργαλείων build",
   "cyd_creator.app.toolchain_pulling": "Εγκατάσταση εργαλείων build … {{percent}} %",
   "cyd_creator.app.toolchain_retry": "Νέα προσπάθεια εγκατάστασης",
   "cyd_creator.app.unsaved_body": "Ορισμένες αλλαγές δεν αποθηκεύτηκαν. Αν φύγεις τώρα, θα χαθούν.",

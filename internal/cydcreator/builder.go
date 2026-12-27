@@ -28,12 +28,13 @@ type Builder interface {
 
 // ToolchainStatus is the builder state shown in Capabilities.
 type ToolchainStatus struct {
-	DockerAvailable bool    `json:"docker_available"`
-	Image           string  `json:"image"`
-	Present         bool    `json:"present"`
-	Pulling         bool    `json:"pulling"`
-	Progress        float64 `json:"progress"` // 0..1
-	Error           string  `json:"error,omitempty"`
+	DockerAvailable         bool    `json:"docker_available"`
+	Image                   string  `json:"image"`
+	Present                 bool    `json:"present"`
+	Pulling                 bool    `json:"pulling"`
+	Progress                float64 `json:"progress"` // 0..1
+	Error                   string  `json:"error,omitempty"`
+	SimulatorUpdateRequired bool    `json:"simulator_update_required,omitempty"`
 }
 
 // BuildRequest is one build for the container. Tree is the complete

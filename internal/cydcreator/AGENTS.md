@@ -580,6 +580,8 @@ OTA updates and the ZIP export and import.
   it runs is a no-op, `CYD_BUSY` during shutdown); `Toolchain`/`Capabilities` show the progress. `Capabilities`
   always says enabled and writable (the HTTP layer overlays both); `active_job` reads `cc_jobs` rows with status
   `queued|running|awaiting_confirmation` (plan 3 writes exactly these).
+- `ToolchainStatus.Present` permits builds even when `SimulatorUpdateRequired` is true. Keep simulator
+  upgrades explicit and independent of build eligibility and stored startup results.
 
 ### Agent jobs (plan 3)
 

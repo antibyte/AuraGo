@@ -246,6 +246,8 @@
   "cyd_creator.app.title": "CYD Creator",
   "cyd_creator.app.toolchain_missing": "Byggeværktøjerne (ca. 3 GB) er ikke installeret endnu.",
   "cyd_creator.app.toolchain_pull": "Installer byggeværktøjer",
+  "cyd_creator.app.toolchain_simulator": "Simulatoren kræver nyere byggeværktøjer (ca. 3 GB).",
+  "cyd_creator.app.toolchain_update": "Opdater byggeværktøjer",
   "cyd_creator.app.toolchain_pulling": "Installerer byggeværktøjer … {{percent}} %",
   "cyd_creator.app.toolchain_retry": "Prøv installationen igen",
   "cyd_creator.app.unsaved_body": "Nogle ændringer kunne ikke gemmes. Hvis du går nu, går de tabt.",

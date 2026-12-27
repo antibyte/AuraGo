@@ -246,6 +246,8 @@
   "cyd_creator.app.title": "CYD Creator",
   "cyd_creator.app.toolchain_missing": "Nástroje pro build (asi 3 GB) ještě nejsou nainstalované.",
   "cyd_creator.app.toolchain_pull": "Nainstalovat nástroje pro build",
+  "cyd_creator.app.toolchain_simulator": "Simulátor vyžaduje novější nástroje pro build (asi 3 GB).",
+  "cyd_creator.app.toolchain_update": "Aktualizovat nástroje pro build",
   "cyd_creator.app.toolchain_pulling": "Instaluji nástroje pro build … {{percent}} %",
   "cyd_creator.app.toolchain_retry": "Zkusit instalaci znovu",
   "cyd_creator.app.unsaved_body": "Některé změny se nepodařilo uložit. Pokud teď odejdeš, ztratí se.",

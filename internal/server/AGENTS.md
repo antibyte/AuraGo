@@ -2030,6 +2030,9 @@ depends on the API, SSE and error contracts below; its side is in `ui/js/desktop
   Engine calls pass the runtime Docker gates (`docker.enabled`; mutations need `docker.read_only` off). The image is
   only pulled (two-hour limit, progress from the JSON stream), never built; image trust and the pull record:
   `internal/cydcreator/AGENTS.md` (Builder image).
+- For a trusted default CYD builder, `Status` reads the existing image inspection's OCI version label.
+  Only 1.0.x on the rolling default tag sets `toolchain.simulator_update_required`. Never infer trust
+  from the label or offer a pull to change a pinned digest. Verify `TestCYDBuilderSimulatorUpdate`.
 - Container output is untrusted: arguments are checked again (board env, cache key, build id, 1–64 addresses of at
   most 8 hex digits); `extractArtifacts` accepts only the exact `out/` paths (merged.bin and firmware.bin ≤ 16 MiB,
   firmware.elf ≤ 128 MiB, result.json ≤ 1 MiB, `fonts/ui_font_*.c` and `fonts/fonts.json` at the service's font cap,

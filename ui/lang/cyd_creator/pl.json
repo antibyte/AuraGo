@@ -246,6 +246,8 @@
   "cyd_creator.app.title": "CYD Creator",
   "cyd_creator.app.toolchain_missing": "Narzędzia do budowania (ok. 3 GB) nie są jeszcze zainstalowane.",
   "cyd_creator.app.toolchain_pull": "Zainstaluj narzędzia do budowania",
+  "cyd_creator.app.toolchain_simulator": "Symulator wymaga nowszych narzędzi do budowania (ok. 3 GB).",
+  "cyd_creator.app.toolchain_update": "Zaktualizuj narzędzia do budowania",
   "cyd_creator.app.toolchain_pulling": "Instalowanie narzędzi do budowania … {{percent}} %",
   "cyd_creator.app.toolchain_retry": "Ponów instalację",
   "cyd_creator.app.unsaved_body": "Niektórych zmian nie udało się zapisać. Jeśli teraz wyjdziesz, przepadną.",

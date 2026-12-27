@@ -246,6 +246,8 @@
   "cyd_creator.app.title": "CYD Creator",
   "cyd_creator.app.toolchain_missing": "Byggeverktøyene (omtrent 3 GB) er ikke installert ennå.",
   "cyd_creator.app.toolchain_pull": "Installer byggeverktøy",
+  "cyd_creator.app.toolchain_simulator": "Simulatoren trenger nyere byggeverktøy (omtrent 3 GB).",
+  "cyd_creator.app.toolchain_update": "Oppdater byggeverktøy",
   "cyd_creator.app.toolchain_pulling": "Installerer byggeverktøy … {{percent}} %",
   "cyd_creator.app.toolchain_retry": "Prøv installasjonen igjen",
   "cyd_creator.app.unsaved_body": "Noen endringer kunne ikke lagres. Hvis du går nå, går de tapt.",

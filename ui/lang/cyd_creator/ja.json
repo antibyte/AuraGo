@@ -246,6 +246,8 @@
   "cyd_creator.app.title": "CYD Creator",
   "cyd_creator.app.toolchain_missing": "ビルドツール（約 3 GB）はまだインストールされていません。",
   "cyd_creator.app.toolchain_pull": "ビルドツールをインストール",
+  "cyd_creator.app.toolchain_simulator": "シミュレーターを使うには、ビルドツールの更新（約 3 GB）が必要です。",
+  "cyd_creator.app.toolchain_update": "ビルドツールを更新",
   "cyd_creator.app.toolchain_pulling": "ビルドツールをインストール中 … {{percent}} %",
   "cyd_creator.app.toolchain_retry": "インストールを再試行",
   "cyd_creator.app.unsaved_body": "一部の変更を保存できませんでした。今離れると失われます。",

@@ -291,6 +291,7 @@ Archiv werden ignoriert und neu erzeugt. CYD Creator lehnt ein Archiv ab, wenn
 |---|---|
 | CYD Creator fehlt im Startmenü | Ein Admin schaltet CYD Creator ein, konfiguriert Docker (nicht schreibgeschützt) und startet AuraGo neu. |
 | „Die Build-Werkzeuge … sind noch nicht installiert.“ | **Build-Werkzeuge installieren** klicken. |
+| „Für den Simulator brauchst Du neuere Build-Werkzeuge.“ | Klicke in CYD Creator auf **Build-Werkzeuge aktualisieren**. Wähle im **Simulator** Deinen vorhandenen Build und klicke auf **Starten**. Mit **Erneut testen** aktualisierst Du das gespeicherte Ergebnis des Starttests. |
 | „Die Installation der Build-Werkzeuge ist fehlgeschlagen.“ | Die Registry ist nicht erreichbar, die Platte voll oder das Image noch nicht veröffentlicht; siehe [Betriebsreferenz](../../cyd-creator.md#builder-image). |
 | „Docker ist nicht erreichbar, deshalb kann nichts gebaut werden.“ | Ein Admin prüft den Docker-Host bzw. den Socket-Proxy. |
 | „Der Build hat zu lange gedauert und wurde gestoppt.“ | Erneut bauen (der Cache ist dann wärmer) oder Zeitlimit bzw. CPU-Kerne in der Konfiguration erhöhen. |

@@ -2856,6 +2856,10 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   must not replace its identity. Revoke the grant on stop, disposal and restart. Keep startup verdicts
   distinct from build outcomes in the dock, agent, USB and device actions. Test the narrow shell and
   screen input in `TestDesktopCYDCreatorShellBrowser` with `AURAGO_RUN_BROWSER_SMOKE=1`.
+- When simulation is enabled and `toolchain.simulator_update_required` is true, the shared toolchain
+  banner offers an explicit update through the existing pull action. Preserve read-only policy and build
+  selection. Block new builds during a pull. Refresh Start and Test again on `toolchain:changed`
+  without reopening the project.
 - `cyd-creator-home.js` loads the versioned, transparent ImageGen logo from `ui/img/cyd-creator-home.webp`.
   Center it below recent projects within the scroll flow. Keep the alt text empty because the heading names the app.
   The start screen has action cards (`.cydc-action-card`, `--agent` variant; Import ZIP `data-cc-import`), a

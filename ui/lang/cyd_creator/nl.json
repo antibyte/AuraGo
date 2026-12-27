@@ -246,6 +246,8 @@
   "cyd_creator.app.title": "CYD Creator",
   "cyd_creator.app.toolchain_missing": "De buildtools (ongeveer 3 GB) zijn nog niet geïnstalleerd.",
   "cyd_creator.app.toolchain_pull": "Buildtools installeren",
+  "cyd_creator.app.toolchain_simulator": "Voor de simulator heb je nieuwere buildtools nodig (ongeveer 3 GB).",
+  "cyd_creator.app.toolchain_update": "Buildtools bijwerken",
   "cyd_creator.app.toolchain_pulling": "Buildtools worden geïnstalleerd … {{percent}} %",
   "cyd_creator.app.toolchain_retry": "Installatie opnieuw proberen",
   "cyd_creator.app.unsaved_body": "Sommige wijzigingen konden niet worden opgeslagen. Als je nu weggaat, gaan ze verloren.",
