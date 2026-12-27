@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { fixtureDamage } from './lamp-damage.js';
-import { screenGL } from './screen.js';
+import { screenEffects, screenGL } from './screen.js';
 import { breath } from './marksmanship.js';
 import { sites, random, clamp, arena } from './maps.js';
 import { makeWorld, floorAt, clear } from './world.js';
@@ -304,7 +304,8 @@ function atmosphere(w, scene, post) {
 }
 export function createView(canvas, kit, posters, native = null, newspapers = null) {
     let output = canvas, renderer, gpu, graphics, mat, rebuildView = false;
-    let post = null, history, instances, filter;
+    let post = null, history, instances;
+    const filters = screenEffects(mode => screenGL(renderer, mode));
     function webgl(error) {
         if (error) {
             console.warn('Voxel Territory switching to WebGL 2', error.message);
@@ -526,19 +527,18 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
             window.devicePixelRatio,
             menu || !!s.aerial,
             gpu?.frameMillis(),
-            !options.comic && gpu?.traceable(),
-            !options.comic && gpu?.requestRays,
+            options.raytracing && gpu?.traceable(),
         );
+        const automatic = options.quality === AUTO && !rays;
         resize(level, scale);
         const reset =
             ((history?.brokenBulbs?.size || history?.brokenRadios?.size) && (menu || s.time < history.sootTime)) ||
             (world?.cuts.length > 0 && (menu || s.cuts?.length < world.cuts.length)) ||
             (world?.broken.length > 0 && (menu || s.broken?.length < world.broken.length)) ||
             (!menu && world?.leg !== undefined && s.leg !== world.leg);
-        // Automatic can shed tracing without destroying and rebaking an
-        // entire town (and replaying every cut) mid-fight.
+        // Keep the town and its cuts across automatic quality changes.
         const rich = level === ULTRA || (!!gpu && level === 2);
-        const reuse = options.quality === AUTO && world?.index === s.index && !reset && !rebuildView && !!post;
+        const reuse = automatic && world?.index === s.index && !reset && !rebuildView && !!post;
         load(s.index, rich || reuse, reset);
         world.leg = s.leg;
         // Longer sight lines in the aerial shots. The match can reuse this scene.
@@ -775,25 +775,20 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
         planes(menu ? null : s, t, reduced);
         stage(s, t, reduced);
         weather(t, dt, camera, events, reduced, s.stage);
-        const mode = options.comic ? 'comic' : options.smoothing ? 'smoothing' : undefined;
         if (gpu) {
             try {
                 gpu.draw(scene, camera, overlay, hud, sun, lamp, mat, world, soot.texture, post?.uniforms,
-                    reduced ? 0 : t, level, scale, started, mode, options.quality === AUTO, rays, tier);
+                    reduced ? 0 : t, level, scale, started, options, automatic, rays, tier);
             } catch (error) {
                 webgl(error);
             }
             return contacts;
         }
-        if (filter?.mode !== mode) {
-            filter?.dispose();
-            filter = mode && screenGL(renderer, mode);
-        }
-        const target = filter?.begin();
+        filters.begin(options);
         instances ??= uniformInstances(unitRoot);
         try {
             instances.prepare();
-            if (post && level === ULTRA) post.draw(scene, camera, target);
+            if (post && level === ULTRA) post.draw(scene, camera);
             else {
                 renderer.clear();
                 renderer.render(scene, camera);
@@ -806,7 +801,7 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
         rim.position.subVectors(sun.position, sun.target.position).normalize()
             .applyQuaternion(inverseLook.copy(camera.quaternion).invert()).multiplyScalar(2).add(rimBase);
         renderer.render(overlay, hud);
-        filter?.finish();
+        filters.finish();
         return contacts;
     }
     function project(x, y, z) {
@@ -819,7 +814,7 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
         cast.dispose(disposeTree);
         extras.clear();
         instances?.dispose();
-        filter?.dispose();
+        filters.dispose();
         wounds.dispose();
         unitRoot.clear();
         if (scene) disposeTree(scene);
@@ -838,7 +833,6 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
             return { x, y, z, yaw: -camera.rotation.y - Math.PI / 2, pitch: camera.rotation.x };
         },
         ready: () => !gpu || gpu.ready(),
-        refresh: now => graphics.refresh(now),
         frameRate: () => graphics.frameRate(),
         suspend() { graphics.suspend(); gpu?.reset(); },
         graphics: () => ({ ...graphics.status(), ...(gpu?.status() ?? { backend: 'WebGL 2', rayAvailable: false }) }),

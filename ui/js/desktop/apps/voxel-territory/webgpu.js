@@ -7,7 +7,7 @@ import { rayQuality } from './ray-quality.js';
 import { ultraPipelines, ultraRenderer } from './gpu-ultra.js';
 import { jitterSequence } from './gpu-post.js';
 
-import { screenGPU } from './screen.js';
+import { screenEffects, screenGPU } from './screen.js';
 
 // The existing voxel baker writes these textures on both rendering paths.
 // No WebGL context, WebGL render targets or pixel transfers on this path.
@@ -181,8 +181,8 @@ export function nativeRenderer(canvas, { device, destroy, format, pipes, ray, ad
 
     // Bound the queue on high-refresh screens. Leave input, events and
     // motion sampling in the game loop until another frame can be submitted.
-    let pending = 0, millis = 0, completed = 0, stalled, filter;
-    let bounceMode = 'full', hadBlast = false;
+    let pending = 0, millis = 0, completed = 0, stalled;
+    const filters = screenEffects(mode => screenGPU(device, format, mode));
     const qualityForView = rayQuality();
     let effects;
     let budget = smokeBudget();
@@ -201,11 +201,10 @@ export function nativeRenderer(canvas, { device, destroy, format, pipes, ray, ad
         return matrix;
     }
     function draw(scene, camera, overlay, hud, sun, lamp, mat, world, soot, post, time,
-        quality, scale, started, mode, automatic, rays, tier = 4) {
+        quality, scale, started, options, automatic, rays, tier = 4) {
         if (error() || stalled) throw Error(error() || stalled);
         const w = canvas.width, h = canvas.height;
-        // The comic look flattens light into steps and keeps its own balance.
-        const rich = quality === 3 && rays && !!ray.kit && !broken && mode !== 'comic';
+        const rich = quality === 3 && rays && !!ray.kit && !broken;
         if (map !== world) {
             budget = smokeBudget();
             textures?.dispose();
@@ -301,15 +300,6 @@ export function nativeRenderer(canvas, { device, destroy, format, pipes, ray, ad
                 traceFrame(scene, camera, sun, world, time, started);
                 effects = qualityForView(tier, world, eye, frame[112], direction.y, night, started, reset, !automatic);
                 frame.set(effects.weights, frameFloats - 4);
-                // Refresh newly exposed surfaces on camera cuts, abrupt turns (>5 degrees)
-                // and the leading edge of a blast. Keep the budget during its tail.
-                const a = turn.elements, b = lastTurn.elements;
-                const sharpTurn = a[8] * b[8] + a[9] * b[9] + a[10] * b[10] < 0.9962;
-                const blast = !!items.lamps[0]?.userData.blast;
-                const fresh = effects.weights[3] & 1;
-                bounceMode = !effects.weights[0] ? 'off'
-                    : tier === 4 || fresh || sharpTurn || (blast && !hadBlast) ? 'full' : 'sparse';
-                hadBlast = blast;
             } catch (error) {
                 fail(error.message);
                 scopes();
@@ -318,23 +308,19 @@ export function nativeRenderer(canvas, { device, destroy, format, pipes, ray, ad
         }
         const shared = upload(frame, items);
         const encoder = device.createCommandEncoder();
-        if (filter?.mode !== mode) {
-            filter?.dispose();
-            filter = mode && screenGPU(device, format, mode);
-        }
         const output = context.getCurrentTexture().createView();
-        const screen = filter ? filter.begin(w, h) : output;
+        const screen = filters.begin(options, w, h) ?? output;
         if (rich) {
             try {
                 ultra.render(encoder, { shared, items, maps: textures, classic: pipes, draw: submitMeshes,
-                    side: serial & 1, screen, reset, bounce: bounceMode, weights: effects.weights,
+                    side: serial & 1, screen, reset, weights: effects.weights,
                     water: !!world.site.water, leaded: scene.userData.leaded });
             } catch (error) {
                 fail(error.message);
                 scopes();
                 return draw(...arguments);
             }
-            filter?.finish(encoder, output);
+            filters.finish(encoder, output);
             device.queue.submit([encoder.finish()]);
             scopes();
             settle(started);
@@ -396,7 +382,7 @@ export function nativeRenderer(canvas, { device, destroy, format, pipes, ray, ad
             hands.draw(4, items.overlay, 0, items.first + items.sprites);
         }
         hands.end();
-        filter?.finish(encoder, output);
+        filters.finish(encoder, output);
         device.queue.submit([encoder.finish()]);
         settle(started);
         finishFrame(false, world, eye);
@@ -463,17 +449,16 @@ export function nativeRenderer(canvas, { device, destroy, format, pipes, ray, ad
         ready: () => pending < 2 || !!error() || !!stalled,
         frameMillis: () => millis,
         traceable: () => !!ray.kit && !broken,
-        get requestRays() { return !broken && ray.idle ? ray.prepare : undefined; },
         status: () => ({ backend: 'WebGPU', adapter, rayAvailable: ray.available && !broken,
             rayReady: !!ray.kit && !broken, traced: history, rays: traced,
-            bounce: traced ? bounceMode : null, volumes: volumeCount,
+            bounce: traced ? (effects.weights[0] ? 'full' : 'off') : null, volumes: volumeCount,
             rtTier: traced ? effects.tier : 0, rayProfile: traced ? effects.profile : null,
             rayWeights: traced ? Array.from(effects.weights.subarray(0, 3)) : null,
             submissions: serial, completed, renderMs: Math.round(millis * 10) / 10 }),
         reset() { history = false; millis = 0; },
         dispose() {
             geometry.dispose();
-            filter?.dispose();
+            filters.dispose();
             ultra?.dispose();
             textures?.dispose();
             buffer?.dispose();

@@ -323,11 +323,11 @@ async function startup() {
         saved.set(name, Object.getOwnPropertyDescriptor(globalThis, name));
         Object.defineProperty(globalThis, name, { value, configurable: true });
     }
-    let request, closed = 0, badImage, ok = true, delay;
+    let request, closed = 0, badImage, ok = true, delay, record;
     const db = {
         close() { closed++; },
         transaction() { return { objectStore: () => ({ get: () => {
-            const r = {};
+            const r = { result: record };
             queueMicrotask(() => r.onsuccess());
             return r;
         } }) }; },
@@ -380,6 +380,18 @@ async function startup() {
         success.store.close();
         success.store.close();
         assert.equal(closed, 5);
+        for (const [options, expected] of [
+            [{ quality: 5 }, [3, true, false, false]],
+            [{ quality: 5, comic: true }, [3, false, true, false]],
+            [{ quality: 4, raytracing: 'yes' }, [4, false, false, false]],
+            [{ quality: 1, raytracing: true, comic: true, smoothing: true }, [1, true, true, true]],
+        ]) {
+            record = { version: 1, options };
+            const { store } = await open();
+            const p = store.data.options;
+            assert.deepEqual([p.quality, p.raytracing, p.comic, p.smoothing], expected);
+            store.close();
+        }
     } finally {
         for (const [name, descriptor] of saved) {
             if (descriptor) Object.defineProperty(globalThis, name, descriptor);

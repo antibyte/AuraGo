@@ -152,9 +152,9 @@ The game uses an embedded WebAssembly module for bot routes, structural connecti
 
 Wood grain follows each board and stays aligned when a blast breaks it. Oiled stocks catch a broader highlight than polished steel. Sandstone has visible layers, limestone has small pits and granite has brighter mineral flecks. Leather boots and painted helmets pick up light as you move. Gun barrels and receivers are nearly black with a soft sheen. The scout rifle has a translucent blue lens. Polished knife blades reflect a sharper strip of light and fresh blood has a wet sheen. These materials work on WebGPU and WebGL 2 at every graphics setting.
 
-Choose **Settings → Smooth voxel edges** to soften stair steps on silhouettes, rooflines and weapons. The filter follows nearby edges and keeps the original colours and lighting. It leaves the HUD and crosshair untouched. It works with all graphics presets, including ray tracing. The game saves the choice, which defaults to off. Enabling either smoothing or comic style switches the other off.
+Turn on **Anti-aliasing** in Settings to soften stair steps on silhouettes, rooflines and weapons. The filter follows edges and preserves the colour and lighting of the scene.
 
-Enable **Comic book style** in Settings for bold silhouettes, fine ink lines, warm highlights and blue-black shadows. Halftone dots shade the midtones and diagonal strokes cross in deep shadow. The print pattern stays fixed as you turn. Both WebGPU and WebGL 2 apply the effect to the scene and weapon while keeping the interface sharp. The setting is off by default and saved independently of graphics quality.
+**Comic book style** uses the original colours with fine ink lines, halftone dots in the midtones and hatching in the shadows. When you select both effects, the game smooths edges before adding the print pattern. Both work with WebGL 2 and WebGPU, including ray tracing. The HUD and crosshair stay sharp. The game saves each checkbox independently. Both default to off.
 
 Occasional gusts move snow, sand, dust or spray along exposed ground. Reduced motion disables these gusts. Falling masonry kicks up more dust. A loose slab must have a grounded support path to stay in place.
 
@@ -162,27 +162,15 @@ New profiles start with **Automatic · 50 FPS** and Ultra effects wherever suppo
 
 Enable **Show FPS** in Settings to see the measured frame rate below the round timer during play and spectating. It appears after the first sample on any quality setting. The counter is off by default and the game remembers your choice.
 
-Automatic measures active play in one-second windows, ignoring the longest frame in each. It starts at up to 160% of the window dimensions on high-density screens, with a ceiling of about 3.32 million internal pixels. Text stays at display resolution. Software rendering starts at half resolution. On WebGPU, open Settings during a match to see the current Ultra ray tier, render scale and latest measured frame rate. A display cap can keep the measured FPS low even when the graphics card has time to spare. The 50 FPS target depends on the display and hardware. Faster displays remain uncapped.
+Automatic measures active play in one-second windows, ignoring the longest frame in each. It starts at up to 160% of the window dimensions on high-density screens, with a ceiling of about 3.32 million internal pixels. Text stays at display resolution. Software rendering starts at half resolution. Open Settings during a match to see the current automatic quality, render scale and latest measured frame rate. A display cap can keep the measured FPS low even when the graphics card has time to spare. The 50 FPS target depends on the display and hardware. Faster displays remain uncapped.
 
-On **WebGPU**, High uses compute shaders to trace rays through the scene. The renderer combines the current view with a coarser 3D grid of the surrounding buildings. Indirect light reacts to lamps, fires and new openings. Reflections pick up moving objects, fire and smoke where they appear on screen. Water ripples distort reflections, while wet paving reflects the scene unevenly. Moving objects outside the view may be missing from reflections. Every quality level draws smoke by sampling its density between the camera and the nearest solid surface.
+On **WebGPU**, classic High and Ultra use screen-space effects and a light grid. The renderer combines the current view with a coarser 3D grid of the surrounding buildings. Indirect light reacts to lamps, fires and new openings. Reflections pick up moving objects, fire and smoke where they appear on screen. Water ripples distort reflections, while wet paving reflects the scene unevenly. Moving objects outside the view may be missing from reflections. Every quality level draws smoke by sampling its density between the camera and the nearest solid surface.
 
-Choose **Settings → Graphics → Ray tracing** on WebGPU for fixed RT4. This setting needs a fast graphics card. Sunlight and lamps cast moving shadows, light bounces off nearby surfaces and wet streets reflect the scene. You can see the bed beneath the water and light patterns along the banks. Church windows colour the incoming light. Smoke curls upward, casts soft shadows and catches light along its thinner edges. Explosions cool into drifting soot. **Ultra** keeps the classic lighting at the same detail level. Selecting Ray tracing switches off comic style. Turning comic style back on pauses ray tracing.
+Check **Ray tracing** in Settings on supported WebGPU hardware for full RT4. This setting needs a fast graphics card. Sunlight and lamps cast moving shadows, light bounces off nearby surfaces and wet streets reflect the scene. You can see the bed beneath the water and light patterns along the banks. Church windows colour the incoming light. Smoke curls upward, casts soft shadows and catches light along its thinner edges. Explosions cool into drifting soot. **Ultra** keeps the classic lighting at the same detail level.
 
-Only **Ray tracing** prepares the extra shaders before the menu opens. If you select it in Settings, the game prepares them when you leave Settings and reuses them until you close the game. Comic style skips this step. If ray tracing is unavailable, the option is disabled for this window. A saved choice falls back to Ultra or High.
+The **Ray tracing** checkbox defaults to off. While it is checked, the graphics selector shows Ultra and stays locked. RT4 keeps all effects active even at low frame rates. Clear the checkbox to restore your previous graphics setting. **Automatic** never starts ray tracing on its own.
 
-**Automatic** starts with classic lighting. If frame rates stay high in play and the graphics card has enough time to spare, the game prepares the extra shaders in the background. It checks performance again before adding shadows. If the shaders are already available, the menu flyover can estimate a starting tier for the next round.
-
-| Tier | Typical outdoor lighting |
-| --- | --- |
-| RT0 | Classic Ultra with contact shadows |
-| RT1 | Ray-traced sun and lamp shadows, including moving soldiers |
-| RT2 | RT1 plus reflections on wet streets, water, glass and polished metal |
-| RT3 | RT2 plus indirect light and colour bleeding, sampling one in four surface pixels per frame |
-| RT4 | All effects with volumetric fog and shafts, sampling one in two pixels for indirect light |
-
-Under a roof, bounced light gets priority over mirrors. Rain favours reflections and a low sun in dry weather favours shafts of light. Optional lighting fades over about half a second. Smoke, fire and the view through water remain visible at every ray tier. A quick turn or the start of an explosion briefly increases sampling when indirect light is active.
-
-During play, three steady samples below 47 FPS lower the ray tier. Below 30 FPS one slow sample suffices. Extreme slowdowns can skip straight to RT1. Eight samples above 55 FPS allow a step up, with longer waits after a failed attempt. Automatic drops to classic Ultra before lowering resolution and can retry from RT1 after recovery. Very slow adapters wait for the next menu. After three failed attempts, tracing stays off until a resize or quality change.
+The game prepares the extra shaders only when you enable ray tracing and leave Settings, or before the menu opens if you saved it enabled. The shaders can be reused until you close the game. If preparation fails or your device lacks support, the game uses your classic graphics setting and shows a notice in Settings. You can still clear a saved checkmark.
 
 In rain, paving reflects the sky and nearby lights. Earthen paths darken to damp clay with a soft sheen at low viewing angles. Roofs, awnings and upper floors shelter the ground. A hole in the roof lets rain reach the next floor. The ground floor stays dry until there is an opening through every floor above it.
 
@@ -459,7 +447,7 @@ The first argument selects the number of matches per site. The optional second a
 
 `node scripts/test-voxel-territory.mjs` also runs `scripts/test-voxel-territory-rays.mjs`, the CPU check of the ray-traced level. It compares the box grid, the far tree, the light tiles and the ray traversal with a brute-force search, before and after cuts. It needs no GPU.
 
-Use `AURAGO_VT_SMOOTHING=1` or `AURAGO_VT_COMIC=1` to run the browser test with the corresponding effect enabled.
+Set `AURAGO_VT_SMOOTHING=1`, `AURAGO_VT_COMIC=1` or both to test the selected effects and saved preferences.
 
 The default browser test exercises WebGL 2. Add `AURAGO_VT_WEBGPU=1` to require native WebGPU, check the smoke volumes and simulate losing the device during a match. The hardware test also moves the camera past overlapping panels. At 40 and 160 metres the front panel must hide the rear one. When they coincide, the panel drawn last must stay visible. A second check views overlapping translucent panes from both sides and measures which tint dominates the centre pixel. Combine it with `AURAGO_VT_PREVIEW=1` to check the offline file too.
 

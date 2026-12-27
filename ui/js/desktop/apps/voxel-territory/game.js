@@ -4,7 +4,6 @@ import { slots as itemSlots } from './loadout.js';
 import { emptyExplosive } from './devices.js';
 import { createView } from './scene.js';
 import { prepareWebGPU } from './webgpu.js';
-import { RAYTRACING } from './graphics.js';
 import { profile } from './store.js';
 import { createAudio } from './audio.js';
 import { radioPadding } from './receiver.js';
@@ -20,7 +19,7 @@ import { clearMapLayers } from './command-map.js';
 const anthemSeconds = 15;
 
 function prepareFixedRays(native, options, showLoading) {
-    if (options.quality !== RAYTRACING || options.comic || !native?.ray.available || native.ray.kit) return;
+    if (!options.raytracing || !native?.ray.available || native.ray.kit) return;
     showLoading?.();
     return native.ray.prepare();
 }
@@ -651,7 +650,6 @@ export async function mountGame(host, ctx) {
         if (!visible && active) suspend();
         if (visible && !active && (mode === 'menu' || mode === 'result' || mode === 'film')) sound.pause(false);
         active = visible;
-        if (visible) view.refresh(now);
         if (visible && reel && mode === 'film' && view.ready() && now - menuFrame >= 1000 / 24) {
             const dt = menuFrame ? (now - menuFrame) / 1000 : 0;
             menuFrame = now;

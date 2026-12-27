@@ -50,29 +50,17 @@ export const comic = `
     let glint: f32 = smoothstep(0.39, 0.69, white) * smoothstep(0.03, 0.18, white - dot(beyond, weights))
         * (1.0 - smoothstep(0.30, 0.52, edge));
     let stroke: f32 = max(0.82 * thin, contour * (0.72 + 0.28 * shade) * (1.0 - 0.96 * glint));
-    let accent: f32 = smoothstep(0.028, 0.13, dot(c - ring, weights) * gain) * smoothstep(0.05, 0.23, edge) * aligned;
 
-    // Smooth only low contrast texture before separating the six value plates.
+    // Use tonal plates only for the print pattern. Keep the resolved image as the colour layer.
     let base: vec3f = mix(c, mean, 0.88 * (1.0 - smoothstep(0.045, 0.18, length(c - mean))));
     let y: f32 = dot(base, weights);
     let v: f32 = clamp(1.10 * y + 0.023, 0.0, 1.0);
     let plate: f32 = 0.060 + 0.167 * smoothstep(0.11, 0.16, v)
         + 0.189 * smoothstep(0.269, 0.329, v) + 0.208 * smoothstep(0.473, 0.549, v)
         + 0.182 * smoothstep(0.658, 0.721, v) + 0.195 * smoothstep(0.807, 0.877, v);
-    let tone: f32 = mix(v, plate, 0.81);
-    let cool: vec3f = vec3f(-0.063, 0.014, 0.083);
-    let amber: vec3f = vec3f(0.117, 0.019, -0.067);
-    let tint: vec3f = mix(cool, amber, smoothstep(0.26, 0.75, tone));
-    let chroma: vec3f = base - vec3f(y);
-    let hue: vec3f = chroma * (1.87 - 1.32 * length(chroma));
-    let ink: vec3f = vec3f(0.022, 0.023, 0.056);
     let lamp: vec3f = max(c, max(close, ring));
     let heat: f32 = smoothstep(0.73, 1.0, lamp.r) * smoothstep(0.41, 0.72, lamp.g)
         * smoothstep(0.13, 0.48, lamp.r - lamp.b);
-    let key: vec3f = mix(ink, vec3f(0.92, 0.23, 0.037), heat);
-    let paper: vec3f = vec3f(1.0, 0.98, 0.937);
-    let colour: vec3f = clamp(vec3f(tone) + hue + tint, ink, vec3f(1.0));
-    let fill: vec3f = mix(colour, paper, 0.57 * accent);
 
     // Vary dot area and hatch width within each plate. Feather at pixel scale
     // and back off near ink, hot light and the smallest render targets.
@@ -90,7 +78,7 @@ export const comic = `
     let density: f32 = (1.0 - smoothstep(0.038, 0.23, edge)) * (1.0 - 0.9 * heat)
         * mix(0.65, 1.0, smoothstep(0.66, 1.0, scale));
     let printMix: f32 = max(0.30 * screenMix * dots, 0.63 * hatch * smoothstep(0.026, 0.12, v));
-    let grain: f32 = fract(52.982 * fract(dot(xy, vec2f(0.06711, 0.005838)))) - 0.5;
-    let printed: vec3f = mix(fill * paper, ink, printMix * density);
-    let result: vec3f = mix(printed, key, stroke) + vec3f(grain * 0.022);
+    let naturalInk: f32 = stroke * (0.73 + 0.20 * smoothstep(0.06, 0.39, dot(c, weights)))
+        * (1.0 - 0.52 * smoothstep(0.05, 0.45, delta)) * (1.0 - 0.52 * heat);
+    let result: vec3f = c * (1.0 - naturalInk) * (1.0 - 0.64 * printMix * density);
 `;

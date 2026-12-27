@@ -194,7 +194,7 @@ fn underwater(p: vec3f, n: vec3f, seed: ptr<function, u32>) -> vec3f {
     return light;
 }
 
-// Without GI, keep the view through water. No other pixel will read this target.
+// Keep refraction out of the diffuse loop. Inlining both ray paths there can stall driver compilation.
 @compute @workgroup_size(8,8) fn submerged(@builtin(global_invocation_id) id: vec3u) {
     let at=id.xy;
     if(any(at>=textureDimensions(outRay))){return;}
@@ -208,9 +208,9 @@ fn underwater(p: vec3f, n: vec3f, seed: ptr<function, u32>) -> vec3f {
     textureStore(outRay,at,vec4f(min(light,vec3f(24)),-1));
 }
 
-// One ray per two or four pixels. Offset alternate rows by half a period
+// One ray per two pixels. Offset alternate rows by half a period
 // so every waiting pixel has a sample one step away along an axis.
-override STRIDE: u32 = 2u;
+const STRIDE: u32 = 2u;
 @compute @workgroup_size(8,8) fn diffuse(@builtin(global_invocation_id) id: vec3u) {
     let size=textureDimensions(outRay);
     let turn=u32(f.ray.x);
@@ -225,20 +225,14 @@ override STRIDE: u32 = 2u;
             textureStore(outRay,at,vec4f(0));
             continue;
         }
-        let water=classOf(stored.a)==1u;
-        if(k!=0u && !water){
+        if(classOf(stored.a)==1u){continue;} // Written by submerged at full resolution.
+        if(k!=0u){
             textureStore(outRay,at,vec4f(0,0,0,-2));
             continue;
         }
         let p=positionAt(px,z);
         let n=normalize(stored.xyz*2.-1.);
         var seed=seedAt(at,2u);
-        if(water){
-            // Sharp, and without noise worth a filter: the negative distance keeps
-            // it out of the statistics of the quay next to it.
-            textureStore(outRay,at,vec4f(min(underwater(p,n,&seed),vec3f(24)),-1));
-            continue;
-        }
         let gn=faceNormal(n);
         let held=z>HELD;
         let start=lift(p,gn,held);

@@ -10,7 +10,7 @@ import { promotionNotice, scoreRank } from './promotions.js';
 import { compass } from './compass.js';
 import { observerStrip } from './observer.js';
 import { bindings } from './store.js';
-import { AUTO, ULTRA, RAYTRACING, qualityNames, TARGET_FPS } from './graphics.js';
+import { AUTO, ULTRA, qualityNames, TARGET_FPS } from './graphics.js';
 import { visible, withinReach } from './world.js';
 import { uniformSource, uniformSeconds } from './scouting.js';
 import { mapView } from './command-map.js';
@@ -176,55 +176,46 @@ export function createPanels(root, tr, actions, profile) {
         choices[AUTO] += ' · ' + TARGET_FPS + ' FPS';
         const quality = select(choices, opts.quality, (i) => {
             opts.quality = i;
-            if (i === RAYTRACING && opts.comic) {
-                opts.comic = false;
-                panel.querySelector('.vt-comic').checked = false;
-            }
             describeQuality();
         });
         quality.classList.add('vt-quality');
         quality.setAttribute('aria-label', tr('quality'));
         quality.options[ULTRA].disabled = !current.ultraAvailable;
-        quality.options[RAYTRACING].disabled = !current.rayAvailable;
         const description = el('p', 'hint');
         function describeQuality() {
             const lines = [];
-            if (opts.quality === AUTO) {
-                lines.push(tr('autoInfo'));
-                if (current.choice !== AUTO || !current.fps) lines.push(choices[current.ultraAvailable ? ULTRA : 2]);
-                else
-                    lines.push(
-                        choices[current.level] +
-                            (current.rtTier != null && current.level === ULTRA && !opts.comic ? ' · RT' + current.rtTier : '') +
-                            ' · ' +
-                            Math.round(current.scale * 100) +
-                            ' % · ' +
-                            current.fps +
-                            ' FPS',
-                    );
+            const fixed = opts.raytracing && current.rayAvailable;
+            quality.disabled = fixed;
+            quality.value = fixed ? ULTRA : opts.quality;
+            if (fixed) lines.push(tr('rayInfo'));
+            else {
+                if (!current.rayAvailable) lines.push(tr('rayUnavailable'));
+                if (opts.quality === AUTO) {
+                    lines.push(tr('autoInfo'));
+                    if (current.choice !== AUTO || !current.fps) lines.push(choices[current.ultraAvailable ? ULTRA : 2]);
+                    else lines.push(choices[current.level] + ' · ' + Math.round(current.scale * 100) + ' % · ' +
+                        current.fps + ' FPS');
+                } else if (!current.ultraAvailable && opts.quality === ULTRA) lines.push(tr('qualityFallback'));
             }
-            if (opts.quality === RAYTRACING) {
-                if (!current.rayAvailable) lines.push(tr('rayUnavailable'), choices[current.ultraAvailable ? ULTRA : 2]);
-                else lines.push(tr(opts.comic ? 'rayComic' : 'rayInfo'));
-            } else if (!current.ultraAvailable && opts.quality >= ULTRA) lines.push(tr('qualityFallback'));
-            description.textContent = [lines.join(' '), current.backend].filter(Boolean).join(' · ');
+            description.textContent = [...lines, current.backend].filter(Boolean).join(' · ');
             description.hidden = !description.textContent;
         }
         describeQuality();
         panel.append(label(tr('quality'), quality), description);
-        for (const id of ['smoothing', 'comic', 'showFps', 'reduced', 'hdFace']) {
+        for (const id of ['raytracing', 'smoothing', 'comic', 'showFps', 'reduced', 'hdFace']) {
             const row = el('label', 'row');
             const input = el('input', id);
             input.type = 'checkbox';
             input.checked = opts[id];
+            if (id === 'raytracing') {
+                // A saved preference can still be cleared on a fallback device.
+                input.disabled = !current.rayAvailable && !input.checked;
+                row.title = tr(current.rayAvailable ? 'rayInfo' : 'rayUnavailable');
+            }
             input.onchange = () => {
                 opts[id] = input.checked;
-                if (id === 'comic' || id === 'smoothing') {
-                    if (input.checked) {
-                        const other = id === 'comic' ? 'smoothing' : 'comic';
-                        opts[other] = false;
-                        panel.querySelector('.vt-' + other).checked = false;
-                    }
+                if (id === 'raytracing') {
+                    input.disabled = !current.rayAvailable;
                     describeQuality();
                 }
                 profile.save();

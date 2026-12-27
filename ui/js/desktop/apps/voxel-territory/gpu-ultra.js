@@ -104,8 +104,7 @@ function build(device, format, frame, scene) {
     }
     compute('direct', directShader, 'direct', true, undefined, 'direct', leaded);
     const diffuse = shader('diffuse', diffuseShader);
-    compute('diffuse', diffuse, 'diffuse', true, { STRIDE: 2 });
-    compute('sparseDiffuse', diffuse, 'diffuse', true, { STRIDE: 4 }, 'diffuse');
+    compute('diffuse', diffuse, 'diffuse', true);
     compute('water', diffuse, 'submerged', true, undefined, 'diffuse');
     compute('specular', specularShader, 'specular', true);
     compute('motion', motionShader, 'motion');
@@ -266,7 +265,7 @@ export function ultraRenderer(device, kit) {
 
     // Encode one frame. `draw` submits a list of meshes, `maps` holds the
     // textures of the current map, `shared` the frame bind group.
-    function render(encoder, { shared, items, maps, classic, draw, side, screen, reset, leaded, water, bounce, weights }) {
+    function render(encoder, { shared, items, maps, classic, draw, side, screen, reset, leaded, water, weights }) {
         const v = views, { w, h } = size;
         if (lastMaps !== maps) {
             lastMaps = maps;
@@ -315,13 +314,9 @@ export function ultraRenderer(device, kit) {
 
         dispatch('direct', ['direct', b.direct], w, h, true);
         const [indirect, reflections, shafts, restart] = weights;
-        if (indirect) {
-            const sparse = bounce === 'sparse';
-            dispatch('diffuse', [sparse ? 'sparseDiffuse' : 'diffuse', b.diffuse], w / (sparse ? 4 : 2), h, true);
-        } else if (water) {
-            // Refraction shares the bounce target but needs no surface rays or filtering.
-            dispatch('water', ['water', b.water], w, h, true);
-        }
+        if (indirect) dispatch('diffuse', ['diffuse', b.diffuse], w / 2, h, true);
+        // Water writes the missing pixels before denoising. Negative depth keeps them sharp.
+        if (water) dispatch('water', ['water', indirect ? b.diffuse : b.water], w, h, true);
         if (reflections) dispatch('specular', ['specular', b.specular], w, h, true);
         dispatch('denoise direct', ['temporalDirect', b.temporalDirect,
             'atrousDirect1', b.atrousDirect[0], 'atrousDirect2', b.atrousDirect[1]], w, h);

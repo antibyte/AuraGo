@@ -255,10 +255,11 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   frames and event-driven flashes in both camera views there as well. Cover
   the grouped scout rifle, pistol swaps, lens order and a missing barrel. Verify
   both renderers' light volume updates and disposal, GPU cancellation, changed index
-  uploads and display-limited quality there. Check RT0–RT4 admission, sustained
-  and severe pressure, recovery and failed probes, scene priority, effect fades,
-  history resets, on-demand shader compilation, reuse, timeouts, cancellation,
-  early deployment, classic Ultra and fixed RT4 in the presentation suite.
+  uploads, legacy preset migration and display-limited quality there. Check
+  classic quality under pressure and recovery, cold and warm Automatic with
+  rays off, fixed RT4 across preset switches, scene priorities, history resets,
+  on-demand shader compilation, reuse, timeouts and cancellation in the
+  presentation suite.
   Check depth reconstruction and
   millimetre separation under both camera projections. Check both exterior ladder orientations
   for players and bots in the specialist suite. Check both directions through

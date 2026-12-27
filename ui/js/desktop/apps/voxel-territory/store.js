@@ -1,5 +1,5 @@
 import { sites, teamSizeOf, teamSizes, respawnDelays } from './maps.js';
-import { AUTO, RAYTRACING } from './graphics.js';
+import { AUTO, RAYTRACING, ULTRA } from './graphics.js';
 
 export const bindings = {
     up: 'KeyW',
@@ -28,6 +28,7 @@ export function defaults() {
         films: 0,
         options: {
             quality: AUTO,
+            raytracing: false,
             volume: 0.7,
             fov: 78,
             sensitivity: 1,
@@ -77,7 +78,7 @@ export async function profile() {
                 ['volume', 0, 1],
                 ['sensitivity', 0.15, 3],
                 ['fov', 55, 108],
-                ['quality', 0, RAYTRACING],
+                ['quality', 0, AUTO],
                 ['difficulty', 0, 2],
             ]) {
                 const value = options[id];
@@ -89,9 +90,13 @@ export async function profile() {
                 )
                     initial.options[id] = value;
             }
-            for (const id of ['friendly', 'reduced', 'hdFace', 'showFps', 'comic', 'smoothing'])
+            for (const id of ['friendly', 'reduced', 'hdFace', 'showFps', 'comic', 'smoothing', 'raytracing'])
                 if (typeof options[id] === 'boolean') initial.options[id] = options[id];
-            if (initial.options.comic) initial.options.smoothing = false;
+            // Old profiles used preset 5 for RT4 and paused it during comic play.
+            if (options.quality === RAYTRACING) {
+                initial.options.quality = ULTRA;
+                initial.options.raytracing = !initial.options.comic;
+            }
             // Migrate old defaults without losing remapped controls or duplicating a key.
             const savedKeys = options.keys || {};
             const legacy = !savedKeys.leanLeft;
