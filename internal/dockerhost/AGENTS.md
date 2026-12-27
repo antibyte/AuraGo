@@ -21,6 +21,8 @@
 - Redaction reuses the admin inspect: `InspectContainer` goes through `tools.ProjectDockerInspect`, list labels through `tools.RedactDockerLabels`, bind sources through `tools.RedactDockerMountSource` (last path element only). Container `Cmd` short `-p` values are conservatively hidden even when a program uses them for ports; named `--port` arguments in `Cmd` and network port mappings remain visible. A credential flag in an environment value masks that whole value, including quoted/multiword credentials and adjacent options, while retaining the variable name; flag-free values keep ordinary scrubbing. `dockerhost` imports `internal/tools` for this; `internal/tools` must never import `dockerhost`.
 - `transport.TLSClientConfig`, `transport.TLSMaterial` and `transport.DialEngineOverSSH` are the former Invasion helpers. Their error texts and tunnel semantics (known_hosts through `remote.DialSSH`, bounded socket open, closing the conn closes the SSH client) are visible in API answers and pinned by the transport tests and Invasion's Docker tests.
 
+- `InspectHostAccess` is SystemGuard's read-only projection of privileged mode, direct socket access and sensitive bind mounts. Keep paths and raw inspect documents inside the Engine boundary. Verify `TestSystemGuardHostAccess`.
+
 ## Work guidance
 
 - Add Engine calls through `engineJSON` (`dockerutil.Client.DoJSON`); stream bodies are read with `Client.HTTPClient()` and bounded.

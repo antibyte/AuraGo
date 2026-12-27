@@ -134,7 +134,14 @@
                                 <button type="button" class="sg-primary" data-sg-switch disabled></button>
                             </div>
                             <p class="sg-muted">${tx('schedule')}</p>
+                            <p class="sg-muted">${tx('integrity_help')}</p>
+                            <div class="sg-row sg-radar">
+                                <button type="button" data-sg-radar aria-pressed="false" disabled>${tx('radar_use')}</button>
+                                <span data-sg-radar-status></span>
+                            </div>
+                            <p class="sg-muted">${tx('radar_help')}</p>
                             <div data-sg-times class="sg-times"></div>
+                            <div data-sg-weekly></div>
                             <div data-sg-coverage></div>
                             <p class="sg-notice" data-sg-storage hidden>${tx('storage')}</p>
                         </div>
@@ -184,6 +191,16 @@
             const times = [['guardian_health', watch?.last_health], ['listeners', watch?.last_network], ['last_scan', watch?.last_full]];
             update(find('[data-sg-times]'), enabled ? times.map(([key, time]) =>
                 `<div><span class="sg-muted">${tx(key)}</span><strong>${esc(dt(time))}</strong></div>`).join('') : '');
+            const radar = find('[data-sg-radar]');
+            const available = !!app.state?.radar_available;
+            radar.disabled = blocked || !!app.state?.active || (!available && !watch?.radar);
+            radar.setAttribute('aria-pressed', String(!!watch?.radar));
+            const radarStatus = !available ? (watch?.radar ? 'paused' : 'radar_disabled') : (watch?.radar ? 'enabled' : 'disabled');
+            update(find('[data-sg-radar-status]'), chip(radarStatus, available && watch?.radar ? 'ok' : 'unknown'));
+            const weekly = watch?.weekly;
+            update(find('[data-sg-weekly]'), weekly ? `<h3>${tx('weekly')} · ${esc(dt(weekly.at))}</h3>
+                <div class="sg-times">${['critical', 'warning', 'accepted', 'resolved'].map(key =>
+                    `<div><span class="sg-muted">${tx(key)}</span><strong>${esc(weekly[key === 'warning' ? 'warnings' : key])}</strong></div>`).join('')}</div>` : '');
             const alerts = watch?.alerts || [];
             const gaps = Object.entries(watch?.checks || {}).filter(([, value]) => value === 'partial' || value === 'unknown');
             update(find('[data-sg-coverage]'), enabled && gaps.length ? `<details class="sg-coverage">
@@ -353,7 +370,9 @@
                 </div>`);
             update(find('[data-sg-checks]'), report.checks?.length ? `
                 <h3>${tx('checks')}</h3>
-                <ul class="sg-checks">${report.checks.map(check => `<li><span>${tx(check.id)}</span>${chip(check.status)}</li>`).join('')}</ul>` : '');
+                <ul class="sg-checks">${report.checks.map(check => `<li><span>${tx(check.id)}${check.detail ? ` · ${esc(check.detail)}` : ''}</span>${chip(check.status)}</li>`).join('')}</ul>
+                ${report.checks.some(c => c.id === 'backup') ? `<p class="sg-muted">${tx('backup_help')}</p>` : ''}
+                ${report.checks.some(c => c.id === 'binary_integrity') ? `<p class="sg-muted">${tx('integrity_help')}</p>` : ''}` : '');
             update(find('[data-sg-firewall]'), report.firewall?.length ? `
                 <div class="sg-card">
                     <h3 class="sg-card-title">${tx('firewall')}</h3>
@@ -530,6 +549,7 @@
             if (tabs.includes(tab)) select(tab);
             if (button.hasAttribute('data-sg-start')) void activate();
             if (button.hasAttribute('data-sg-switch')) void activate('/monitor/' + (app.state.monitor.enabled ? 'disable' : 'enable'));
+            if (button.hasAttribute('data-sg-radar')) void activate('/monitor/' + (app.state.monitor.radar ? 'radar-off' : 'radar-on'));
             if (button.dataset.sgAction) void activate('/monitor/' + button.dataset.sgAction + '/' + encodeURIComponent(button.dataset.id));
             if (button.dataset.sgGroup) {
                 app.group = button.dataset.sgGroup;

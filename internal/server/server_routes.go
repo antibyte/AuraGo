@@ -616,11 +616,11 @@ func (s *Server) run(shutdownCh chan struct{}) error {
 	mux.HandleFunc("/api/agodesk/knowledge/upload/", handleAgodeskKnowledgeUpload(s))
 	registerDesktopStoreRoutes(mux, s)
 	registerSystemGuardRoutes(mux, s)
-	defer s.monitorSystemGuard(serverCtx)()
 	registerDesktopInfraRoutes(mux, s)
 	s.startFindIt()
 	registerFindItRoutes(mux, s)
 	s.startRadar()
+	defer s.monitorSystemGuard(serverCtx)()
 	registerRadarRoutes(mux, s)
 	// Initialize the Infra store now: its schema migration copies the shared
 	// inventory database, which must never happen inside a request.

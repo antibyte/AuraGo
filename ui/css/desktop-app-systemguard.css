@@ -359,6 +359,11 @@
 .sg-groups [aria-pressed=true] { background: var(--vd-mat-selected, var(--sg-btn-bg)); color: var(--vd-mat-selected-text, inherit); border-color: currentColor; }
 .sg-actions { border-top: 1px solid var(--sg-line); padding-top: .55rem; margin-top: .65rem; }
 .sg-actions span { margin-inline-end: auto; font-size: .88em; }
+.sg-radar, .sg-watch [data-sg-weekly] h3 { margin-top: 1rem; }
+.sg-radar button { white-space: normal; overflow-wrap: anywhere; }
+.sg-radar button[aria-pressed=true] { border-color: currentColor; }
+.sg-watch [data-sg-weekly] .sg-times { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); }
+.sg-watch [data-sg-weekly] span { overflow-wrap: anywhere; }
 .sg-evidence { font-family: monospace; overflow-wrap: anywhere; }
 .sg-coverage summary { margin: .65rem 0; cursor: pointer; color: var(--sg-warn); }
 @container (max-width: 36rem) {

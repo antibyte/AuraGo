@@ -126,6 +126,7 @@
 - The scan view groups checks, firewall, updates and findings. Findings filter by severity and sockets by text, both client-side over the already delivered report; those controls live outside the re-rendered regions so filter value and focus survive polling. Socket tables use the translated Port header, binding dots and mono/tabular figures. Styling paints from the `--vd-mat-*` materials and the `--ds-color-*-fg` status tokens (no hard-coded chip colours).
 - Render evidence as text. Use the systemguard locale in all sixteen languages and preserve the existing configuration hint text. Taskbar previews show the app icon rather than report contents. Verify `TestDesktopSystemGuardBrowser` and namespace parity.
 - The fourth tab controls opt-in server monitoring and groups open, accepted and resolved alerts. Use the stable alert ID for seven-day or indefinite acceptance and reopening. Keep changes disabled on read-only. Closing the window only stops UI requests. Verify the controls and compact layout with `TestDesktopSystemGuardBrowser`.
+- Show the dated weekly summary under Monitoring. Radar summary consent is separate from background monitoring and available for manual scans. Allow withdrawal when Radar is disabled. Preserve the limits of backup and file evidence in the report.
 
 ## Radar
 

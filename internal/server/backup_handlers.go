@@ -506,6 +506,10 @@ func handleBackupCreate(s *Server) http.HandlerFunc {
 			return
 		}
 
+		dataDir := s.Cfg.Directories.DataDir
+		exported, skipped := false, 0
+		defer func() { s.recordBackupExport(dataDir, exported, req.Password != "", skipped) }()
+
 		absConfig, _ := filepath.Abs(s.Cfg.ConfigPath)
 		configRoot := filepath.Dir(absConfig)
 
@@ -1098,10 +1102,11 @@ func handleBackupCreate(s *Server) http.HandlerFunc {
 		if len(sqliteSkipped) > 0 {
 			w.Header().Set("X-AuraGo-Backup-Skipped", fmt.Sprintf("%d", len(sqliteSkipped)))
 		}
-		if _, err := io.Copy(w, output); err != nil {
+		if n, err := io.Copy(w, output); err != nil || n != outputSize {
 			s.Logger.Warn("[Backup] Failed to write response", "error", err)
 			return
 		}
+		exported, skipped = true, len(sqliteSkipped)
 
 		s.Logger.Info("[Backup] Backup created",
 			"filename", filename,

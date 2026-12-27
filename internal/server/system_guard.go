@@ -26,16 +26,18 @@ import (
 const systemGuardAPI = "/api/desktop/systemguard"
 
 type systemGuardRuntime struct {
-	mu          sync.Mutex
-	active      *systemGuardScan
-	last        *systemGuardScan
-	outcome     *systemGuardScan
-	dropped     atomic.Uint64
-	activity    systemGuardActivity
-	wake        chan struct{}
-	path        string
-	watch       *systemguard.State
-	writeFailed bool
+	backupMu          sync.Mutex
+	backupWriteFailed bool
+	mu                sync.Mutex
+	active            *systemGuardScan
+	last              *systemGuardScan
+	outcome           *systemGuardScan
+	dropped           atomic.Uint64
+	activity          systemGuardActivity
+	wake              chan struct{}
+	path              string
+	watch             *systemguard.State
+	writeFailed       bool
 }
 
 // Scan fields are read and written under the runtime lock. A published report
@@ -142,7 +144,7 @@ func (s *Server) writeSystemGuardState(w http.ResponseWriter, cfg *config.Config
 	writeJSON(w, map[string]interface{}{
 		"scope": scope, "readonly": cfg.VirtualDesktop.ReadOnly,
 		"active": active, "last": last, "outcome": outcome,
-		"monitor": monitoring, "storage_error": writeFailed,
+		"monitor": monitoring, "storage_error": writeFailed, "radar_available": cfg.VirtualDesktop.Radar.Enabled,
 		"provider": security.Scrub(cfg.LLM.Provider), "model": security.Scrub(cfg.LLM.Model),
 		"guardian": map[string]interface{}{
 			"local": true, "llm_enabled": cfg.LLMGuardian.Enabled, "llm_ready": guard != nil,
@@ -223,7 +225,7 @@ func (s *Server) runSystemGuardScan(ctx context.Context, cfg *config.Config, cli
 		watch = nil
 	}
 	runtime.mu.Unlock()
-	report, refs := s.collectSystemGuard(ctx, cfg, scan.Kind, watch)
+	report, refs := s.collectSystemGuard(ctx, cfg, scan, watch)
 	slices.SortStableFunc(report.Findings, func(a, b systemguard.Finding) int {
 		return systemGuardSeverity(b.Severity) - systemGuardSeverity(a.Severity)
 	})
@@ -278,7 +280,8 @@ func (s *Server) runSystemGuardScan(ctx context.Context, cfg *config.Config, cli
 	s.notifySystemGuard(ctx, count, critical)
 }
 
-func (s *Server) collectSystemGuard(ctx context.Context, cfg *config.Config, kind string, watch *systemguard.State) (systemguard.Report, map[string][]systemguard.Reference) {
+func (s *Server) collectSystemGuard(ctx context.Context, cfg *config.Config, scan *systemGuardScan, watch *systemguard.State) (systemguard.Report, map[string][]systemguard.Reference) {
+	kind := scan.Kind
 	var report systemguard.Report
 	refs := map[string][]systemguard.Reference{}
 	var tls *TLSConfig
@@ -298,15 +301,23 @@ func (s *Server) collectSystemGuard(ctx context.Context, cfg *config.Config, kin
 			ExtraFiles: files, NetworkOnly: kind == "network",
 		})
 		refs["listeners"] = systemguard.SocketReferences(report.Sockets)
-		if cfg.Runtime.IsDocker {
-			rows, err := s.systemGuardDockerPorts(ctx, cfg)
-			report.AddPublished(rows, err)
+		if cfg.Runtime.IsDocker || cfg.Docker.Enabled {
+			s.checkSystemGuardDocker(ctx, cfg, &report)
 			refs["docker_ports"] = systemguard.SocketReferences(report.Published)
 		}
 	}
 	now := time.Now().UTC()
 	if tls != nil {
 		refs["certificate"] = checkSystemGuardTLS(&report, tls, now)
+	}
+	if kind == "full" {
+		s.systemGuard.checkBackup(&report, cfg.Directories.DataDir, now)
+		if !scan.Automatic || watch != nil && watch.WeeklyDue(scan.StartedAt) {
+			checkSystemGuardIntegrity(ctx, cfg, watch, &report, refs)
+		}
+	}
+	if kind != "health" && watch != nil && watch.Radar {
+		s.checkSystemGuardRadar(ctx, &report, cfg, now)
 	}
 	s.checkSystemGuardHealth(&report, cfg, now)
 	checkSystemGuardTokens(&report, s.currentTokenManager(), now)
@@ -331,7 +342,7 @@ func systemGuardSeverity(value string) int {
 	}
 }
 
-func (s *Server) systemGuardDockerPorts(ctx context.Context, cfg *config.Config) ([]systemguard.Socket, error) {
+func (s *Server) systemGuardDockerClient(ctx context.Context, cfg *config.Config) (*dockerutil.Client, error) {
 	if !cfg.Docker.Enabled || !cfg.Runtime.DockerSocketOK || s.DockerHosts == nil {
 		return nil, errors.New("local Docker metadata unavailable")
 	}
@@ -345,29 +356,5 @@ func (s *Server) systemGuardDockerPorts(ctx context.Context, cfg *config.Config)
 	if !strings.HasPrefix(host.Address, "unix://") && !strings.HasPrefix(host.Address, "npipe://") && !managedProxy {
 		return nil, errors.New("Docker endpoint is outside the local scan scope")
 	}
-	client := dockerutil.NewClient(host.Address, 5*time.Second)
-	containers, err := dockerhost.ListContainers(ctx, client)
-	if err != nil {
-		return nil, err
-	}
-	var rows []systemguard.Socket
-	for _, container := range containers {
-		if container.State != "running" && container.State != "paused" && container.State != "restarting" {
-			continue
-		}
-		name := ""
-		if len(container.Names) != 0 {
-			name = security.Scrub(container.Names[0])
-		}
-		for _, port := range container.Ports {
-			if socket, ok := systemguard.NewSocket(port.Type, port.IP, port.PublicPort, 0, name); ok {
-				socket.Target = port.PrivatePort
-				rows = append(rows, socket)
-				if len(rows) > systemguard.MaxSockets {
-					return rows, nil
-				}
-			}
-		}
-	}
-	return rows, nil
+	return dockerutil.NewClient(host.Address, 5*time.Second), nil
 }

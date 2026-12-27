@@ -2,6 +2,7 @@
 package webassets
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -163,6 +164,44 @@ func (s *Store) verify() error {
 		return fmt.Errorf("open asset set: %w", err)
 	}
 	s.root = root
+	return s.verifyFiles(context.Background())
+}
+
+// Recheck validates the live root against the binary pin without changing the serving index.
+func (s *Store) Recheck(ctx context.Context) error {
+	if !s.Ready() {
+		return ErrUnavailable
+	}
+	check := Store{Pin: s.Pin, root: s.root}
+	return check.verifyFiles(ctx)
+}
+
+var ErrIntegrity = errors.New("asset integrity check failed")
+
+type checkedReader struct {
+	ctx context.Context
+	io.Reader
+}
+
+func (r checkedReader) Read(p []byte) (int, error) {
+	if err := r.ctx.Err(); err != nil {
+		return 0, err
+	}
+	return r.Reader.Read(p)
+}
+
+func (s *Store) verifyFiles(ctx context.Context) error {
+	root := s.root
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	meta, err := root.Lstat(ManifestName)
+	if err != nil {
+		return err
+	}
+	if !meta.Mode().IsRegular() || meta.Size() > 8<<20 {
+		return ErrIntegrity
+	}
 	f, err := root.Open(ManifestName)
 	if err != nil {
 		return fmt.Errorf("open asset manifest: %w", err)
@@ -174,15 +213,21 @@ func (s *Store) verify() error {
 	}
 	m, err := ParseManifest(data, s.Pin.ID)
 	if err != nil {
-		return err
+		return fmt.Errorf("%w: %w", ErrIntegrity, err)
 	}
 	s.allowed = map[string]bool{".": true}
 	for _, e := range m.Files {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
 		// Reject links even when they happen to point inside this set.
 		for name := e.Path; name != "."; name = path.Dir(name) {
 			info, err := root.Lstat(name)
-			if err != nil || info.Mode()&os.ModeSymlink != 0 {
-				return fmt.Errorf("invalid asset path %q", name)
+			if err != nil {
+				return err
+			}
+			if info.Mode()&os.ModeSymlink != 0 || name == e.Path && !info.Mode().IsRegular() {
+				return fmt.Errorf("%w: invalid asset path %q", ErrIntegrity, name)
 			}
 			s.allowed[name] = true
 		}
@@ -192,10 +237,16 @@ func (s *Store) verify() error {
 		}
 		info, statErr := file.Stat()
 		h := sha256.New()
-		n, copyErr := io.Copy(h, io.LimitReader(file, e.Size+1))
+		n, copyErr := io.Copy(h, checkedReader{ctx, io.LimitReader(file, e.Size+1)})
 		file.Close()
-		if statErr != nil || !info.Mode().IsRegular() || copyErr != nil || n != e.Size || hex.EncodeToString(h.Sum(nil)) != e.SHA256 {
-			return fmt.Errorf("asset integrity check failed: %s", e.Path)
+		if statErr != nil {
+			return statErr
+		}
+		if copyErr != nil {
+			return copyErr
+		}
+		if !info.Mode().IsRegular() || n != e.Size || hex.EncodeToString(h.Sum(nil)) != e.SHA256 {
+			return fmt.Errorf("%w: %s", ErrIntegrity, e.Path)
 		}
 	}
 	return nil

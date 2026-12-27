@@ -72,6 +72,13 @@ accept a risk for seven days or indefinitely, or reopen it. A complete check can
 finding resolved. Stopping monitoring keeps the local reference and history in
 `systemguard.json` in the data directory. The detailed scan report remains in memory.
 
+### Extended checks
+
+- **Docker** shows short IDs for up to 64 active containers with privileged mode, direct socket access or sensitive host mounts. Inspect them in Docker Manager. Even a read-only socket mount can allow Engine requests.
+- **Backups** are checked on each full scan. The server records attempts and complete response writes in `systemguard-backup.json`. Failed, unencrypted, incomplete or week-old exports trigger warnings. Earlier and external backups remain unknown. Test restoration separately.
+- **Integrity** runs on manual scans and weekly from the first scheduled full scan. The executable pins the web manifest. Monitoring compares the executable, tools and skills against their first complete measurements. Updates may also trigger a change. Verify the cause before accepting it. The weekly summary shows open warnings, critical findings, accepted risks and recent resolutions.
+- **Include Radar results** is optional even for manual scans. Enable Radar first. SystemGuard reads only the time and warning count from the last completed scan. Review individual findings in Radar. Data becomes stale after seven days. No network scan starts.
+
 ### The status bar
 
 Below the tab list runs a slim status bar. It names the current phase and — while a scan runs —
@@ -228,7 +235,9 @@ reached**.
 | Vault file permissions | Who may access the encrypted `data/vault.bin`. |
 | System updates | What the system's local update cache holds. |
 | AuraGo configuration | The security check of the AuraGo configuration. |
-| Docker port mappings | Container operation only: which ports Docker publishes. |
+| Docker port mappings and access | Published ports, privileges and sensitive mounts from the local Docker connection. |
+| Backups and integrity | Export receipt, UI manifest and local comparison data. |
+| Radar | The last completed scan when enabled. |
 
 ### The checks
 
@@ -256,7 +265,7 @@ Every finding carries a severity, a rule code, a title and a text. For the techn
 interface supplies the title and the text from its own translation; the findings from the
 configuration check bring title and text from the server, where they are in English.
 
-The fixed rule codes of the technical checks:
+Examples of fixed technical rule codes
 
 | Code | Meaning |
 | --- | --- |
@@ -296,7 +305,7 @@ The table “Local TCP and UDP sockets” has five columns:
 | Binding | **Loopback**, **Specific interface** or **All interfaces**. |
 | Process or service | The process name and the PID, as far as they could be determined. |
 
-In container operation a second table for the Docker port mappings is added. If the scan finds
+A second table shows available Docker port mappings. If the scan finds
 no local ports, the table says “No local ports found.” If nothing matches the filter, the row
 reads “Nothing matches this filter.”
 
@@ -317,7 +326,7 @@ What the scan can prove depends on where AuraGo runs:
 | macOS | Visible local sockets, the application firewall state and POSIX file modes. |
 | Docker | Checks inside the container itself and the port mappings of the already configured local Docker connection. |
 
-In container operation only a local Docker connection counts: a Unix or named pipe socket, or the
+SystemGuard only uses a local Unix socket, a named pipe or the
 socket proxy from the compose setup. A remote Docker target lies outside the scan scope and
 yields no mappings.
 

@@ -41,9 +41,19 @@ Choose **Monitoring → Enable monitoring** to establish a local comparison poin
 | Restart | Refresh local evidence. Use the existing comparison data. |
 | Configuration publication or login alert | Recheck settings, Guardian, admin activity and token metadata. |
 | Every 5 minutes | Refresh those same local checks. |
-| Every 30 minutes | Also inspect ports, Docker mappings and firewall. |
+| Every 30 minutes | Also inspect ports, Docker access, published mappings, firewall and optional Radar results. |
+| Every 24 hours | Include the latest backup export receipt in the full scan. |
+| Every 7 days | Include integrity checks and refresh the weekly summary during the next full scan. |
 
 Short checks run locally without model calls. All runs share a single slot. Only full scans replace the full report. SystemGuard never applies changes automatically.
+
+### Docker, backups, integrity and Radar
+
+- **Docker** uses the configured local Engine on a native or container installation. It only accepts a local Unix socket, named pipe or the managed Compose socket proxy. It checks up to 64 running, paused or restarting containers for privileged mode, direct Engine socket access and sensitive host mounts. Short container IDs help locate the finding in Docker Manager. A read-only socket mount still permits Engine requests. The check distinguishes writable mounts from read-only mounts of sensitive paths such as the host root, `/etc` and `/var/lib/docker`. A refused inspection or a reached limit leaves partial coverage visible. No remote Engine is queried.
+- **Backup exports** produce a private `systemguard-backup.json` receipt in the active data directory after a validated export request. It records attempt and last successful response times, failure, encryption and skipped database count. A failed transfer preserves the last successful export. Full scans flag failures, skipped databases, plaintext and exports at least seven days old. Earlier or external backups are unknown. The receipt cannot establish client storage or successful restoration. Test recovery separately.
+- **Integrity** runs on every manual scan and the first monitored full scan, then weekly. SystemGuard verifies the active UI files against the binary's manifest pin. Monitoring also keeps the first complete local digest of the on-disk executable and each configured tools, Python skills and Agent Skills directory. The checks cover executable files, common script and library extensions and `SKILL.md`. A change can be legitimate after an upgrade. Verify it independently before accepting that exact finding. Later scans preserve the original comparison data. These local measurements cannot establish the authenticity of the initial installation. The limit is 35 seconds, 1 GiB for the binary and 10,000 entries or 512 MiB per extension directory. Links and incomplete reads leave coverage unavailable. The scan skips `.git`, `.venv` and `__pycache__`.
+- **Include Radar results** is off by default. Enable Radar in Desktop settings first, then select the option under Monitoring. This works independently of automatic monitoring. SystemGuard reads the warning count and time from the latest completed Radar summary. Inspect individual devices in Radar. After seven days the evidence is partial. No discovery, network probe or access to host details occurs.
+- **Weekly summary** is a dated snapshot of open warnings, critical findings, accepted risks and retained resolutions from the preceding seven days. It uses no additional model call.
 
 The monitor compares complete observations for each source. A new listening port or broader binding, changed Docker mapping, newly granted capability or removed protection can appear immediately in **Open**. A partial observation cannot prove a previous risk has disappeared. Process IDs can change without raising an alert. The Desktop notification center receives a count of new warnings and critical findings. Open the admin app to review evidence.
 

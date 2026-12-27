@@ -26,6 +26,7 @@ const (
 type Check struct {
 	ID     string `json:"id"`
 	Status string `json:"status"`
+	Detail string `json:"detail,omitempty"`
 }
 
 type Finding struct {

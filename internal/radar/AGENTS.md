@@ -23,6 +23,8 @@ CGO-free LAN discovery, device classification and persistent scan history for De
 - `monitor.go` arms on a successful probe, times confirmed loss from the first miss and emits one recovery per outage. Uncertain probes interrupt a pending loss. Only notification targets repeat. `monitor_probe.go` requires a live answer and matching unambiguous neighbor identity to follow a stable MAC.
 - Schema v2 keeps monitors and events independent of scan pruning. Commit state and per-target intents together in `monitor_store.go`. Claim before dispatch and preserve uncertain results after restart. Never replay a claimed mutation. The server owns scheduling and all outbound effects.
 
+- SystemGuard may opt into `LatestSecuritySummary` while Radar is enabled. Return the latest completed warning count and timestamp from stored summary data only. No live probes or device payloads. Verify server `TestSystemGuardRadarOptInAndStoredSummary`.
+
 ## Work Guidance
 
 - Regenerate `oui_data.gz` with `python scripts/build-radar-oui.py` (or `--csv <ieee-mal-oui.csv>` for the full IEEE registry).

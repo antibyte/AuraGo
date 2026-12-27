@@ -139,6 +139,13 @@ func TestSystemGuardScanWithoutModel(t *testing.T) {
 				state.Last.Review != "unavailable" && state.Last.Review != "not_needed" {
 				t.Fatalf("scan publication = %+v", state.Last)
 			}
+			checks := map[string]bool{}
+			for _, check := range report.Checks {
+				checks[check.ID] = true
+			}
+			if !checks["backup"] || !checks["binary_integrity"] || !checks["ui_integrity"] || checks["radar"] {
+				t.Fatal("manual scan missing evidence or consulted Radar without opt-in")
+			}
 			return
 		}
 	}

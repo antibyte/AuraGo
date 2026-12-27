@@ -113,6 +113,24 @@ func (s *Server) updateSystemGuard(w http.ResponseWriter, req *http.Request, pat
 			if next.Enabled == r.watch.Enabled {
 				return nil
 			}
+		case "radar-on", "radar-off":
+			if id != "" {
+				status = 400
+				return errors.New("invalid request")
+			}
+			if r.active != nil {
+				return errors.New("busy")
+			}
+			next.Radar = op == "radar-on"
+			if next.Radar && !cfg.VirtualDesktop.Radar.Enabled {
+				status = 403
+				return errors.New("radar disabled")
+			}
+			if !next.Radar {
+				next.Checks = maps.Clone(next.Checks)
+				delete(next.Checks, "radar")
+				next.Alerts = slices.DeleteFunc(slices.Clone(next.Alerts), func(a systemguard.Alert) bool { return a.Source == "radar" })
+			}
 		case "week", "accept", "reopen":
 			if !next.Enabled || r.active != nil {
 				return errors.New("busy")
@@ -265,6 +283,9 @@ func (r *systemGuardRuntime) apply(watch *systemguard.State, scan *systemGuardSc
 		next.LastFull = now
 	}
 	count, critical := next.Apply(report, refs, now)
+	if scan.Kind == "full" && watch.WeeklyDue(scan.StartedAt) {
+		next.Summarize(now)
+	}
 	if err := r.save(next); err != nil {
 		return 0, false
 	}

@@ -28,6 +28,7 @@ integration and versioned HTTP serving. See `documentation/web-assets.md`.
 - Production PDF.js resources include CMaps (`.bcmap`), Type 1 fonts (`.pfb`),
   ICC color profiles (`.icc`) and WASM decoders; keep these in the asset manifest.
 - QR caption fallbacks and their licences under `ui/fonts/qr/` belong to the verified external set. `QRRenderOptions` resolves only fixed catalog font IDs through that namespace; no CWD or network fallback and no large font embed. Read `ui/fonts/qr/AGENTS.md` before changing the font manifest.
+- SystemGuard uses cancellable `Store.Recheck` on the live root and binary pin. Never change the serving index or install resources during a check. Verify `TestAssetInstallIntegrityAndLifecycle`.
 - Keep tests runnable with `go test ./internal/webassets ./cmd/assetpack`.
   `scripts/check-web-assets.mjs` checks embedded resources separately from
   external assets. See `scripts/AGENTS.md` for the current embed and binary budgets.

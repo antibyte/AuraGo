@@ -76,6 +76,13 @@ Unter **Offen** kannst Du ein Risiko für sieben Tage oder dauerhaft akzeptieren
 behoben markieren. Beim Stoppen bleiben Vergleichsstand und Verlauf in `systemguard.json`
 im Datenverzeichnis erhalten. Der ausführliche Scanbericht bleibt im Arbeitsspeicher.
 
+### Erweiterte Prüfungen
+
+- **Docker** zeigt bei bis zu 64 aktiven Containern kurze IDs zu privilegiertem Betrieb, direktem Socket-Zugriff und sensiblen Host-Pfaden. Prüfe den Container im Docker Manager. Auch ein schreibgeschützt eingebundener Socket kann Anfragen an Docker erlauben.
+- **Backups** prüft SystemGuard bei jedem Vollscan. Der Server vermerkt in `systemguard-backup.json`, wann ein Export versucht und wann er vollständig übertragen wurde. Fehlgeschlagene, unverschlüsselte, unvollständige oder mindestens sieben Tage alte Exporte lösen Warnungen aus. Frühere und externe Backups bleiben unbekannt. Prüfe selbst, ob sich die gespeicherte Datei wiederherstellen lässt.
+- **Dateiintegrität** prüft SystemGuard bei manuellen Scans und ab dem ersten automatischen Vollscan wöchentlich. Für die Weboberfläche gilt das im Programm festgelegte Manifest. Für das Programm, Tools und Skills speichert die Überwachung die erste vollständige Messung als Vergleich. Auch ein gewünschtes Update kann eine Änderung auslösen. Prüfe den Anlass, bevor Du sie akzeptierst. Die Wochenübersicht zeigt offene Warnungen und kritische Befunde, akzeptierte Risiken und zuletzt behobene Probleme.
+- **Radar-Ergebnisse einbeziehen** kannst Du bei aktiviertem Radar separat einschalten, auch für manuelle Scans. SystemGuard liest nur Zeitpunkt und Anzahl der Warnungen aus dem letzten abgeschlossenen Scan. Details siehst Du in Radar. Ab sieben Tagen gelten die Daten als veraltet. Es startet kein Netzwerkscan.
+
 ### Die Statusleiste
 
 Unter der Reiterleiste läuft eine schmale Statuszeile. Sie nennt die aktuelle Phase und — solange
@@ -235,7 +242,9 @@ Lauf mit **Zeitlimit erreicht**.
 | Rechte der Vault-Datei | Wer auf die verschlüsselte `data/vault.bin` zugreifen darf. |
 | Systemupdates | Was im lokalen Update-Cache des Systems steht. |
 | AuraGo-Konfiguration | Die Sicherheitsprüfung der AuraGo-Konfiguration. |
-| Docker-Portfreigaben | Nur im Container-Betrieb: welche Ports Docker freigibt. |
+| Docker-Portfreigaben und Zugriffsrechte | Freigaben, Privilegien und sensible Einbindungen der lokalen Docker-Verbindung. |
+| Backups und Dateiintegrität | Exportnachweis, UI-Manifest und lokale Vergleichswerte. |
+| Radar | Auf Wunsch der letzte abgeschlossene Scan. |
 
 ### Die Prüfungen
 
@@ -265,7 +274,7 @@ technischen Fundstellen liefert die Oberfläche Titel und Text aus ihrer Überse
 Befunden aus der Konfigurationsprüfung kommen Titel und Text vom Server und stehen dort auf
 Englisch.
 
-Die festen Regelcodes der technischen Prüfungen:
+Beispiele für feste Regelcodes der technischen Prüfungen
 
 | Code | Bedeutung |
 | --- | --- |
@@ -305,7 +314,7 @@ Die Tabelle „Lokale TCP- und UDP-Ports“ führt fünf Spalten:
 | Bindung | **Loopback**, **Bestimmte Schnittstelle** oder **Alle Schnittstellen**. |
 | Prozess oder Dienst | Der Prozessname und die PID, soweit ermittelbar. |
 
-Im Container-Betrieb kommt eine zweite Tabelle für die Docker-Portfreigaben hinzu. Findet der
+Bei Docker-Freigaben kommt eine zweite Tabelle für die veröffentlichten Ports hinzu. Findet der
 Scan keine lokalen Ports, steht dort „Keine lokalen Ports gefunden.“ Passt nichts zum Filter,
 lautet die Zeile „Nichts passt zu diesem Filter.“
 
@@ -326,8 +335,8 @@ Was der Scan nachweisen kann, hängt davon ab, wo AuraGo läuft:
 | macOS | Sichtbare lokale Sockets, der Zustand der Application-Firewall und POSIX-Dateimodi. |
 | Docker | Prüfungen im Container selbst und die Portfreigaben der bereits eingerichteten lokalen Docker-Verbindung. |
 
-Im Containerbetrieb zählt nur eine lokale Docker-Verbindung: ein Unix- oder Named-Pipe-Socket
-oder der Socket-Proxy aus dem Compose-Setup. Ein entferntes Docker-Ziel liegt außerhalb des
+SystemGuard nutzt für Docker nur einen lokalen Unix- oder Named-Pipe-Socket
+oder den Socket-Proxy aus dem Compose-Setup. Ein entferntes Docker-Ziel liegt außerhalb des
 Scanbereichs und liefert keine Freigaben.
 
 ## Die Grenzen der Nachweise

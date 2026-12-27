@@ -6,6 +6,7 @@ import (
 	"compress/gzip"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"io/fs"
@@ -190,10 +191,21 @@ func TestAssetInstallIntegrityAndLifecycle(t *testing.T) {
 		})
 	}
 	wg.Wait()
-	restarted.Close()
+	if err := restarted.Recheck(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if !errors.Is(restarted.Recheck(ctx), context.Canceled) {
+		t.Fatal("cancelled recheck succeeded")
+	}
 	if err := os.WriteFile(filepath.Join(root, pin.ID, "ui/index.html"), []byte("tampered"), 0644); err != nil {
 		t.Fatal(err)
 	}
+	if !errors.Is(restarted.Recheck(t.Context()), ErrIntegrity) || !restarted.Ready() {
+		t.Fatal("missed modification or mutated live store")
+	}
+	restarted.Close()
 	bad := Open(root, pin)
 	if bad.Ready() {
 		t.Fatal("accepted tampering")

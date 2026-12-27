@@ -232,6 +232,37 @@ func (s *Store) LatestScan() (*ScanRun, error) {
 	return &run, nil
 }
 
+// LatestSecuritySummary reads only stored counts, never device payloads or active scans.
+func (s *Store) LatestSecuritySummary(ctx context.Context) (ScanSummary, time.Time, error) {
+	var out ScanSummary
+	if !s.mu.TryLock() {
+		return out, time.Time{}, fmt.Errorf("radar store busy")
+	}
+	defer s.mu.Unlock()
+	if s.db == nil {
+		return out, time.Time{}, sql.ErrConnDone
+	}
+	var finished string
+	var data []byte
+	err := s.db.QueryRowContext(ctx, `SELECT finished_at, CASE WHEN length(summary_json)<=65536 THEN summary_json END
+  FROM radar_scans WHERE status='completed' ORDER BY finished_at DESC LIMIT 1`).Scan(&finished, &data)
+	if err != nil {
+		return out, time.Time{}, err
+	}
+	at, err := time.Parse(time.RFC3339Nano, finished)
+	if err != nil {
+		return out, time.Time{}, err
+	}
+	var counts struct {
+		Warnings *int `json:"security_warnings"`
+	}
+	if json.Unmarshal(data, &counts) != nil || counts.Warnings == nil || *counts.Warnings < 0 {
+		return out, time.Time{}, fmt.Errorf("invalid radar summary")
+	}
+	out.SecurityWarnings = *counts.Warnings
+	return out, at, nil
+}
+
 // LatestScanForSubnet returns the most recent completed scan for a specific subnet.
 func (s *Store) LatestScanForSubnet(subnet string) (*ScanRun, error) {
 	if s == nil || subnet == "" {

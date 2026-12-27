@@ -27,7 +27,17 @@ type Alert struct {
 	Resolved *time.Time `json:"resolved,omitempty"`
 }
 
+type WeeklySummary struct {
+	At       time.Time `json:"at"`
+	Critical int       `json:"critical"`
+	Warnings int       `json:"warnings"`
+	Accepted int       `json:"accepted"`
+	Resolved int       `json:"resolved"`
+}
+
 type Monitor struct {
+	Radar       bool              `json:"radar"`
+	Weekly      *WeeklySummary    `json:"weekly,omitempty"`
 	Enabled     bool              `json:"enabled"`
 	LastHealth  time.Time         `json:"last_health,omitzero"`
 	LastNetwork time.Time         `json:"last_network,omitzero"`
@@ -35,6 +45,29 @@ type Monitor struct {
 	FullAttempt time.Time         `json:"full_attempt,omitzero"`
 	Checks      map[string]string `json:"checks,omitempty"`
 	Alerts      []Alert           `json:"alerts,omitempty"`
+}
+
+func (m Monitor) WeeklyDue(now time.Time) bool {
+	return m.Weekly == nil || now.Sub(m.Weekly.At) >= 7*24*time.Hour
+}
+
+func (m *Monitor) Summarize(now time.Time) {
+	w := &WeeklySummary{At: now}
+	for _, a := range m.Alerts {
+		switch {
+		case a.Resolved != nil:
+			if now.Sub(*a.Resolved) < 7*24*time.Hour {
+				w.Resolved++
+			}
+		case a.Accepted:
+			w.Accepted++
+		case a.Severity == "critical":
+			w.Critical++
+		case a.Severity == "warning":
+			w.Warnings++
+		}
+	}
+	m.Weekly = w
 }
 
 // State is private to the server. Only Monitor is included in the admin API.

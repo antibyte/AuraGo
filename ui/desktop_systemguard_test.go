@@ -27,7 +27,7 @@ func TestDesktopSystemGuardLocales(t *testing.T) {
 func TestDesktopSystemGuardBrowser(t *testing.T) {
 	var running atomic.Bool
 	var readonly atomic.Bool
-	var monitoring, accepted atomic.Bool
+	var monitoring, accepted, radar atomic.Bool
 	page := desktopAuditBrowserWithAPI(t, map[string]http.Handler{
 		"/api/desktop/systemguard/": http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Content-Type", "application/json")
@@ -39,15 +39,23 @@ func TestDesktopSystemGuardBrowser(t *testing.T) {
 				}
 				json.NewEncoder(w).Encode(map[string]interface{}{
 					"scope": "native", "model": "fixture", "active": active, "readonly": readonly.Load(),
-					"guardian": map[string]bool{"local": true},
-					"monitor": map[string]any{"enabled": monitoring.Load(), "alerts": []any{
+					"guardian":        map[string]bool{"local": true},
+					"radar_available": true,
+					"monitor": map[string]any{"enabled": monitoring.Load(), "radar": radar.Load(), "weekly": map[string]any{"at": "2026-01-03T10:00:00Z", "critical": 2, "warnings": 4, "accepted": 1, "resolved": 5}, "alerts": []any{
 						map[string]any{"id": "test-alert", "code": "new_listener", "severity": "warning", "detail": "TCP 5432 <img id=unsafe-watch>", "before": "loopback", "after": "all", "first": "2026-01-01T10:00:00Z", "accepted": accepted.Load()},
 						map[string]any{"id": "old", "code": "cert_due", "severity": "warning", "resolved": "2026-01-02T10:00:00Z"},
 					}},
 					"last": json.RawMessage(`{"phase":"completed","review":"budget","finished_at":"2026-01-01T10:00:00Z","report":{
-						"scope":"native","platform":"Linux","version":"fixture","checks":[{"id":"listeners","status":"ok"}],"findings":[],
+						"scope":"native","platform":"Linux","version":"fixture","checks":[{"id":"listeners","status":"ok"},{"id":"backup","status":"finding","detail":"2026-01-01 <img id=unsafe-backup>"},{"id":"binary_integrity","status":"partial"}],"findings":[],
 						"sockets":[{"protocol":"tcp","address":"127.0.0.1","port":8080,"binding":"loopback","service":"<img id=unsafe-systemguard>"}]}}`),
 				})
+			case "monitor/radar-on", "monitor/radar-off":
+				if r.Method != "POST" || readonly.Load() {
+					http.Error(w, "blocked", 403)
+					return
+				}
+				radar.Store(strings.HasSuffix(r.URL.Path, "-on"))
+				w.WriteHeader(http.StatusNoContent)
 			case "monitor/enable", "monitor/week/test-alert", "monitor/reopen/test-alert":
 				if r.Method != "POST" || readonly.Load() {
 					http.Error(w, "blocked", 403)
@@ -88,6 +96,10 @@ func TestDesktopSystemGuardBrowser(t *testing.T) {
 	page.MustElement("[data-sg-reset]").MustClick()
 	page.MustWait(`()=>document.querySelector('[data-sg-source]')?.value==='' && document.querySelector('.sg-event')?.textContent.includes('Telegram')`)
 	page.MustElement(`[data-sg-tab="monitor"]`).MustClick()
+	page.MustElement("[data-sg-radar]").MustClick()
+	page.MustWait(`()=>document.querySelector('[data-sg-radar]')?.getAttribute('aria-pressed')==='true'`)
+	page.MustElement("[data-sg-radar]").MustClick()
+	page.MustWait(`()=>document.querySelector('[data-sg-radar]')?.getAttribute('aria-pressed')==='false' && document.querySelector('[data-sg-weekly]').textContent.includes('5')`)
 	page.MustElement(`[data-sg-switch]`).MustClick()
 	page.MustWait(`()=>document.querySelector('[data-sg-action=week]')?.disabled===false`)
 	if page.MustEval(`()=>!!document.getElementById('unsafe-watch') || !document.querySelector('[data-sg-alerts]').textContent.includes('5432')`).Bool() {
@@ -105,7 +117,7 @@ func TestDesktopSystemGuardBrowser(t *testing.T) {
 	readonly.Store(true)
 	page.MustElement("[data-sg-start]").MustClick()
 	page.MustWait(`()=>!document.querySelector('[data-sg-view="scan"]').hidden && document.querySelector('.sg-table')?.textContent.includes('127.0.0.1') && document.querySelector('[data-sg-start]').disabled`)
-	if page.MustEval(`()=>!!document.getElementById('unsafe-systemguard')`).Bool() {
+	if page.MustEval(`()=>!!document.getElementById('unsafe-systemguard') || !!document.getElementById('unsafe-backup') || !document.querySelector('[data-sg-checks]').textContent.includes('2026-01-01')`).Bool() {
 		t.Fatal("process evidence was interpreted as markup")
 	}
 	if !page.MustEval(`()=>document.querySelector('[data-sg-tab="scan"]')?.getAttribute('aria-selected')==='true'`).Bool() {
@@ -118,7 +130,7 @@ func TestDesktopSystemGuardBrowser(t *testing.T) {
 	page.MustEval(`()=>{const el=document.querySelector('[data-sg-socket-filter]');el.value='';el.dispatchEvent(new Event('input',{bubbles:true}));}`)
 	page.MustElement(`[data-sg-tab="monitor"]`).MustClick()
 	page.MustElement(`[data-sg-group=open]`).MustClick()
-	page.MustWait(`()=>document.querySelector('[data-sg-switch]').disabled && document.querySelector('[data-sg-action=week]')?.disabled`)
+	page.MustWait(`()=>document.querySelector('[data-sg-switch]').disabled && document.querySelector('[data-sg-radar]').disabled && document.querySelector('[data-sg-action=week]')?.disabled`)
 	for _, theme := range []string{"standard", "fruity"} {
 		page.MustEval(`theme=>{auditTest.state.bootstrap.settings['appearance.theme']=theme;auditTest.applyDesktopSettings();}`, theme)
 		page.MustSetViewport(420, 740, 1, false)
