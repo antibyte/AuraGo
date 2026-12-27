@@ -181,6 +181,7 @@
   "config.precision.groups_title": "すべての領域",
   "config.precision.restart_save_first": "再起動する前に変更を保存または破棄してください。",
   "config.precision.changed_fields": "変更された項目: {count}",
+  "config.precision.changed_field": "変更された項目: 1",
   "config.precision.validation_ready": "検証できます",
   "config.precision.validation_valid": "検証に合格しました",
   "config.precision.validation_invalid": "強調表示された項目を確認してください",

@@ -312,7 +312,8 @@ function renderMeshCoreSection(section) {
             else if (action === 'refresh') await refresh();
             else if (action === 'scan') await scanDevices();
             else if (action === 'pair') {
-                const pin = root.querySelector('#meshcore-pin'); const value = pin.value; pin.value = '';
+                const pin = root.querySelector('#meshcore-pin'); const value = window.AuraConfigState.getUserEnteredSecret(pin); pin.value = '';
+                if (!value) { status.textContent = tr('failed'); return; }
                 await request('pair', { address: runtime.config.address, pin: value }); status.textContent = tr('success');
             } else if (action === 'recheck') { await request('recheck', { id: target.dataset.id }); await inbox(); }
             else if (action === 'test') {

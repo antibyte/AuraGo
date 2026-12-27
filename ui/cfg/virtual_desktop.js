@@ -144,7 +144,7 @@ async function vdCfgSaveDiskPairing() {
     const button = document.getElementById('vd-disk-pairing-save');
     if (!button || button.disabled) return;
     const input = document.getElementById('vd-disk-pairing-key');
-    const value = input.value.trim();
+    const value = window.AuraConfigState?.getUserEnteredSecret(input)?.trim() || '';
     const target = document.getElementById('vd-disk-pairing-result');
     if (!/^[0-9a-f]{64}$/i.test(value)) {
         cfgActionResult.show(target, 'error', t('config.virtual_desktop.disk_service_key_help'));

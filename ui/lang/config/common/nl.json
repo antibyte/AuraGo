@@ -181,6 +181,7 @@
   "config.precision.groups_title": "Alle onderdelen",
   "config.precision.restart_save_first": "Sla je wijzigingen op of gooi ze weg voordat je herstart.",
   "config.precision.changed_fields": "{count} gewijzigde velden",
+  "config.precision.changed_field": "1 gewijzigd veld",
   "config.precision.validation_ready": "Klaar voor controle",
   "config.precision.validation_valid": "Controle geslaagd",
   "config.precision.validation_invalid": "Controleer de gemarkeerde velden",

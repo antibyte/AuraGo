@@ -181,6 +181,7 @@
   "config.precision.groups_title": "Alle Bereiche",
   "config.precision.restart_save_first": "Speichere oder verwirf deine Änderungen vor dem Neustart.",
   "config.precision.changed_fields": "{count} geänderte Felder",
+  "config.precision.changed_field": "1 geändertes Feld",
   "config.precision.validation_ready": "Bereit zur Prüfung",
   "config.precision.validation_valid": "Prüfung erfolgreich",
   "config.precision.validation_invalid": "Prüfe die markierten Felder",

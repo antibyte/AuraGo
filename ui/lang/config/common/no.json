@@ -181,6 +181,7 @@
   "config.precision.groups_title": "Alle områder",
   "config.precision.restart_save_first": "Lagre eller forkast endringene før omstart.",
   "config.precision.changed_fields": "{count} endrede felt",
+  "config.precision.changed_field": "1 endret felt",
   "config.precision.validation_ready": "Klar for kontroll",
   "config.precision.validation_valid": "Kontrollen var vellykket",
   "config.precision.validation_invalid": "Kontroller de markerte feltene",

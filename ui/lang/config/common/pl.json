@@ -181,6 +181,7 @@
   "config.precision.groups_title": "Wszystkie obszary",
   "config.precision.restart_save_first": "Zapisz lub odrzuć zmiany przed ponownym uruchomieniem.",
   "config.precision.changed_fields": "Zmienione pola: {count}",
+  "config.precision.changed_field": "1 zmienione pole",
   "config.precision.validation_ready": "Gotowe do sprawdzenia",
   "config.precision.validation_valid": "Sprawdzanie zakończone pomyślnie",
   "config.precision.validation_invalid": "Sprawdź wyróżnione pola",

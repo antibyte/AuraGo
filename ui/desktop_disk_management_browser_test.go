@@ -9,6 +9,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/go-rod/rod/lib/input"
 )
 
 func TestDesktopDiskManagementTranslations(t *testing.T) {
@@ -86,6 +88,24 @@ func TestDesktopDiskManagementBrowser(t *testing.T) {
 		defer page.Close()
 		page.MustNavigate(server.URL + "/setup").MustWaitLoad()
 		page.MustEval(diskManagementConfigChecks)
+		page.MustElement("#vd-disk-pairing-key").MustFocus()
+		page.Keyboard.MustType(input.Space)
+		for i := 0; i < 32; i++ {
+			page.Keyboard.MustType(input.KeyA, input.KeyB)
+		}
+		page.Keyboard.MustType(input.Space)
+		page.MustEval(`async () => {
+            vaultAcknowledges = false;
+            await vdCfgSaveDiskPairing();
+            if (writes !== 1 || document.getElementById('vd-disk-pairing-key').value !== ' ' + fixtureKey + ' ' || document.getElementById('vd-disk-pairing-result').dataset.state !== 'error') throw new Error('Unconfirmed save looked successful');
+            vaultAcknowledges = true;
+            diskReason = '';
+            await vdCfgSaveDiskPairing();
+            if (writes !== 2 || sent?.key !== 'desktop_disk_service_token' || sent.value !== fixtureKey) throw new Error('Wrong Vault write');
+            if (document.getElementById('vd-disk-pairing-key').value || document.getElementById('vd-disk-pairing-result').dataset.state !== 'success') throw new Error('Stored key remained visible or save failed');
+            const result = document.getElementById('vd-disk-service-result');
+            if (result.dataset.state !== 'success' || result.textContent !== t('config.virtual_desktop.disk_service_connected')) throw new Error('Save did not verify the connection');
+        }`)
 	})
 }
 
@@ -169,14 +189,17 @@ const diskManagementBrowserChecks = `async () => {
 
 const diskManagementConfigFixture = `<!doctype html><meta charset="utf-8">
 <div id="content"></div>
+<script src="/js/config/state.js"></script>
 <script src="/js/config/feedback.js"></script>
 <script src="/cfg/virtual_desktop.js"></script>
 <script>
+window.AuraConfigState.init({});
+window.AuraConfigState.bind(document);
 let sent;
 let writes = 0;
 let diskReason = 'disk_pairing';
 let vaultAcknowledges = true;
-const fixtureKey = 'aB'.repeat(32);
+const fixtureKey = 'ab'.repeat(32);
 const network = fetch;
 window.fetch = async (url, opts = {}) => {
   if (url === '/api/vault/secrets' && opts.method === 'POST') {
@@ -212,15 +235,4 @@ const diskManagementConfigChecks = `async () => {
   field.value = 'incorrect';
   await vdCfgSaveDiskPairing();
   if (writes || save.dataset.state !== 'error') throw new Error('Invalid key reached the Vault');
-  field.value = fixtureKey;
-  vaultAcknowledges = false;
-  await vdCfgSaveDiskPairing();
-  if (writes !== 1 || field.value !== fixtureKey || save.dataset.state !== 'error') throw new Error('Unconfirmed save looked successful');
-  vaultAcknowledges = true;
-  field.value = '  ' + fixtureKey + '  ';
-  diskReason = '';
-  await vdCfgSaveDiskPairing();
-  if (writes !== 2 || sent?.key !== 'desktop_disk_service_token' || sent.value !== fixtureKey) throw new Error('Wrong Vault write');
-  if (field.value || save.dataset.state !== 'success') throw new Error('Stored key remained visible or save failed');
-  if (result.dataset.state !== 'success' || result.textContent !== label('disk_service_connected')) throw new Error('Save did not verify the connection');
 }`

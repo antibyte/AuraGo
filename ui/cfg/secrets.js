@@ -22,7 +22,54 @@
             };
         }
 
+        function secretsTogglePassword(btn) {
+            window.togglePassword(btn);
+            const visible = btn.getAttribute('data-visible') === 'true';
+            const label = t(visible ? 'config.secrets.hide_value' : 'config.secrets.show_value');
+            btn.setAttribute('aria-label', label);
+            btn.setAttribute('title', label);
+            btn.setAttribute('aria-pressed', visible ? 'true' : 'false');
+        }
+
         let secretsCache = [];
+        const secretsUserInputValues = new WeakMap();
+
+        function secretsBindExplicitInput(input) {
+            let pending = false;
+            let userGesture = false;
+            ['keydown', 'paste', 'drop', 'compositionstart'].forEach(type => input.addEventListener(type, event => {
+                if (event.isTrusted !== true) return;
+                if (type !== 'keydown' || Array.from(event.key || '').length === 1 || event.key === 'Backspace' || event.key === 'Delete') {
+                    userGesture = true;
+                }
+            }, true));
+            input.addEventListener('beforeinput', event => {
+                const intentional = userGesture || event.inputType === 'insertFromDictation' || event.inputType === 'insertCompositionText';
+                userGesture = false;
+                if (event.isTrusted !== true || !intentional || !event.inputType || event.inputType === 'insertReplacementText') return;
+                if (!secretsUserInputValues.has(input)) input.value = '';
+                pending = true;
+            }, true);
+            input.addEventListener('input', event => {
+                if (event.isTrusted === true && pending) secretsUserInputValues.set(input, input.value);
+                pending = false;
+                if (secretsUserInputValues.get(input) !== input.value) {
+                    secretsUserInputValues.delete(input);
+                    input.value = '';
+                }
+            }, true);
+            input.addEventListener('change', () => secretsUserEnteredValue(input), true);
+        }
+
+        function secretsUserEnteredValue(input) {
+            if (typeof window.AuraConfigState?.getUserEnteredSecret === 'function') {
+                return window.AuraConfigState.getUserEnteredSecret(input);
+            }
+            if (secretsUserInputValues.has(input) && secretsUserInputValues.get(input) === input.value) return input.value;
+            secretsUserInputValues.delete(input);
+            if (input.value !== '') input.value = '';
+            return '';
+        }
 
         // This module also renders on the knowledge page, which has no config helpers: load the
         // shared icon/dialog helpers on demand, and size icons explicitly (the config icon CSS is page scoped).
@@ -147,7 +194,7 @@
                     <div class="secrets-meta">
                     ${secretsCache.length} ${t('config.secrets.count')}
                     </div>
-                    <button class="btn-save secrets-btn-small" onclick="secretsShowAddModal()">
+                    <button class="btn-save secrets-btn-small" aria-label="${escapeAttr(t('config.secrets.new_secret'))}" onclick="secretsShowAddModal()">
                     ${secretsIcon('plus')} ${t('config.secrets.new_secret')}
                     </button>
                 </div>
@@ -189,16 +236,16 @@
 
             const body = `
                 <div class="field-group">
-                    <div class="field-label">${t('config.secrets.key_label')}</div>
-                    <div class="field-help">${t('config.secrets.key_help')}</div>
-                    <input class="field-input${keyEditable ? '' : ' is-readonly'}" id="secret-key" value="${escapeAttr(keyVal)}" placeholder="my_secret_key" ${keyEditable ? '' : 'disabled'}>
+                    <label class="field-label" for="secret-key">${t('config.secrets.key_label')}</label>
+                    <div class="field-help" id="secret-key-help">${t('config.secrets.key_help')}</div>
+                    <input class="field-input${keyEditable ? '' : ' is-readonly'}" id="secret-key" aria-describedby="secret-key-help" value="${escapeAttr(keyVal)}" placeholder="my_secret_key" ${keyEditable ? '' : 'disabled'}>
                 </div>
                 <div class="field-group">
-                    <div class="field-label">${t('config.secrets.value_label')}</div>
-                    <div class="field-help">${t('config.secrets.value_help')}</div>
+                    <label class="field-label" for="secret-value">${t('config.secrets.value_label')}</label>
+                    <div class="field-help" id="secret-value-help">${t('config.secrets.value_help')}</div>
                     <div class="password-wrap">
-                        <input class="field-input" id="secret-value" type="password" placeholder="${t('config.secrets.value_placeholder')}" autocomplete="off">
-                        <button type="button" class="password-toggle" data-visible="false" title="${escapeAttr(t('config.secrets.toggle_visibility'))}" aria-label="${escapeAttr(t('config.secrets.toggle_visibility'))}" onclick="togglePassword(this)">${EYE_OPEN_SVG}</button>
+                        <input class="field-input" id="secret-value" type="password" aria-describedby="secret-value-help" placeholder="${t('config.secrets.value_placeholder')}" autocomplete="off">
+                        <button type="button" class="password-toggle" data-visible="false" aria-pressed="false" aria-controls="secret-value" title="${escapeAttr(t('config.secrets.show_value'))}" aria-label="${escapeAttr(t('config.secrets.show_value'))}" onclick="secretsTogglePassword(this)">${EYE_OPEN_SVG}</button>
                     </div>
                 </div>
                 <div id="secret-dialog-error" class="secrets-error is-hidden" role="alert"></div>`;
@@ -208,6 +255,8 @@
             ];
             document.body.insertAdjacentHTML('beforeend', cfgModal({ id: SECRETS_DIALOG, title, size: 'sm', body, actions }));
             const dialog = document.getElementById(SECRETS_DIALOG);
+            const secretValueInput = document.getElementById('secret-value');
+            if (typeof window.AuraConfigState?.getUserEnteredSecret !== 'function') secretsBindExplicitInput(secretValueInput);
 
             document.getElementById('secret-save-btn').onclick = async () => {
                 const errBox = document.getElementById('secret-dialog-error');
@@ -215,7 +264,7 @@
                 const showErr = msg => { errBox.textContent = msg; errBox.classList.remove('is-hidden'); };
                 errBox.classList.add('is-hidden');
                 const key = document.getElementById('secret-key').value.trim();
-                const value = document.getElementById('secret-value').value;
+                const value = secretsUserEnteredValue(secretValueInput);
                 if (!key) { showErr(t('config.secrets.key_empty')); return; }
                 if (!value) { showErr(t('config.secrets.value_empty')); return; }
                 saveBtn.disabled = true;
