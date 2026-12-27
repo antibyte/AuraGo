@@ -6,8 +6,7 @@ import { woundFall } from './wound-fall.js';
 
 export const ACCURACY = 5,
     SENSE = 6,
-    REVIVE_TIME = 30,
-    RESPAWN_DELAY = 10;
+    REVIVE_TIME = 30;
 export const chargeTimes = [20, 45, 30, 40, 30];
 export const emptySkills = () => [0, 0, 0, 0, 0, 0, 0];
 
@@ -54,7 +53,7 @@ export function joinWave(g, a) {
     haltCrawl(a, at);
     a.down = 0;
     a.pain = null;
-    a.respawn = g.mode === 'survival' ? 0 : at + RESPAWN_DELAY;
+    a.respawn = g.mode === 'survival' ? 0 : at + g.respawnDelay;
     if (a.human && g.order?.code === 'medic') g.order = null;
 }
 

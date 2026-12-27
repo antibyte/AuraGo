@@ -1791,7 +1791,7 @@ async function actionSounds(played) {
             const event = { ...incoming, victim: target.id, id: 1 - target.id, x: -72, time: s.time + 0.3,
                 hit: true, code: 'body', ...extra };
             const clips = await hear(event, event);
-            return clips.filter(path => path.startsWith('pain/hit-'));
+            return clips.filter(path => typeof path === 'string' && path.startsWith('pain/hit-'));
         };
         let previous;
         for (const human of [true, false]) {
@@ -2333,12 +2333,25 @@ async function sound() {
         assert.ok(mounted.playbackRate.value > .95 && mounted.playbackRate.value < 1.02);
         world.site.water = 1;
         const hit = await hear([{ ...shot(1), hit: true, tx: 1, ty: 0, tz: 2 }]);
-        assert.deepEqual(hit.map(label), ['foley/shot-k43.ogg', 'foley/shot-hit.ogg'], 'no ground or water impact on a body');
-        assert.ok(hit[1].next.next.gain.value <= 0.2);
+        const click = hit.find(n => n.buffer.sampleRate === 24000);
+        assert.deepEqual(hit.filter(n => n !== click).map(label), ['foley/shot-k43.ogg', 'foley/shot-hit.ogg']);
+        assert.ok(click.at < .05 && click.next.pan.value === 0 && click.next.next.gain.value <= .4);
+        const flesh = hit.find(n => label(n) === 'foley/shot-hit.ogg');
+        assert.equal(flesh.offset, .07);
+        assert.ok(flesh.duration < .2);
         delete world.site.water;
-        const helmet = await hear([{ ...shot(1), hit: true, helmetHit: true }]);
-        assert.deepEqual(helmet.map(label), ['foley/shot-k43.ogg', 'foley/helmet.ogg']);
-        assert.ok(helmet[1].next.next.gain.value < 0.3);
+        const head = { ...shot(1), hit: true, code: 'head', helmetHit: true };
+        const helmet = await hear([head]);
+        const ping = helmet.find(n => n.buffer.sampleRate === 24000);
+        assert.notDeepEqual(ping.buffer.getChannelData(0), click.buffer.getChannelData(0));
+        assert.ok(helmet.find(n => label(n) === 'foley/helmet.ogg').next.next.gain.value < 0.3);
+        assert.ok((await hear([{ ...head, helmetHit: false }])).some(n => n.buffer === ping.buffer));
+        const team = { ...scene, actors: actors.map(a => ({ ...a, team: 0 })) };
+        const warning = await hear([{ ...head, victim: 0, helmetHit: false }], team);
+        assert.ok(warning.some(n => n.buffer.sampleRate === 24000 && n.buffer.getChannelData(0).length === 3360));
+        for (const event of [{ ...head, id: 0 }, { ...head, code: 'down' }, { ...head, hit: false }])
+            assert.equal((await hear([event])).length, 1, 'gun report only');
+        assert.equal((await hear([head], { ...scene, botsOnly: true })).length, 1);
         for (const role of [0, 1, 2]) {
             actors[0].role = role;
             const reports = await hear([3, 10, 20, 50, 70, 89, 90].map(z => ({ ...shot(0), z })));

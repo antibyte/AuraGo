@@ -380,6 +380,7 @@ export async function mountGame(host, ctx) {
                 role: m.role,
                 seed: crypto.getRandomValues(new Uint32Array(1))[0],
                 friendly: opts.friendly,
+                respawnDelay: opts.respawnDelay,
                 difficulty: opts.difficulty,
                 botsOnly: !!observer,
                 mode: m.mode,

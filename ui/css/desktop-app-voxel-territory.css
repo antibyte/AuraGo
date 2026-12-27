@@ -491,12 +491,17 @@
     margin-top: auto;
     gap: 6px;
 }
+.vt-game .vt-toggles .vt-row {
+    font-size: clamp(14px, 1.16cqw, 17px);
+    gap: 5px;
+}
+.vt-game .vt-toggles input { margin-inline: 0; }
 .vt-game .vt-lobby .vt-select {
     appearance: none;
-    padding: 6px 29px 6px 10px;
-    font-size: 15px;
-    background: linear-gradient(45deg, transparent 50%, #eadab6 51%) right 14px center / 5px 5px no-repeat,
-        linear-gradient(-45deg, transparent 50%, #eadab6 51%) right 9px center / 5px 5px no-repeat, #171a14;
+    padding: 6px 22px 6px 7px;
+    font-size: clamp(14px, 1.15cqw, 15px);
+    background: linear-gradient(45deg, transparent 50%, #eadab6 51%) right 11px center / 5px 5px no-repeat,
+        linear-gradient(-45deg, transparent 50%, #eadab6 51%) right 6px center / 5px 5px no-repeat, #171a14;
     border-color: var(--rule);
 }
 .vt-game .vt-lobby input { accent-color: var(--brass); cursor: pointer; }
@@ -1610,30 +1615,37 @@
 }
 .vt-game .vt-impact {
     --mark: #fffce9;
-    --gap: 1.85em;
+    --gap: 1.8em;
     top: calc(50% + var(--gap));
-    font-size: .83em;
+    font-size: .98em;
     color: var(--mark);
+    filter: drop-shadow(0 1px 1px #100e0b) drop-shadow(0 0 1px #100e0b);
 }
 .vt-game .vt-impact::before {
     content: "";
     position: absolute;
     left: 50%;
     top: calc(0px - var(--gap));
-    transform: translate(-50%, -50%) rotate(45deg);
-    width: 2.15em;
+    transform: translate(-50%, -50%) rotate(45deg) scale(var(--punch, 1));
+    width: 2.45em;
     aspect-ratio: 1;
     background:
         linear-gradient(var(--mark),var(--mark)) center/3px 100% no-repeat,
         linear-gradient(var(--mark),var(--mark)) center/100% 3px no-repeat;
-    mask: radial-gradient(transparent 0 31%,black 34%);
-    filter: drop-shadow(0 1px 2px #111);
+    mask: radial-gradient(transparent 0 27%, black 29%);
 }
-.vt-game .vt-critical { --mark: #ffd25e; }
+.vt-game .vt-critical { --mark: #ffda60; }
 .vt-game .vt-critical::before {
-    outline: 2px solid #ff7b32;
-    outline-offset: -.35em;
+    outline: 2px solid #ff9a37;
+    outline-offset: -.4em;
     border-radius: 50%;
+}
+.vt-game .vt-teamHit { --mark: #ff8469; }
+.vt-game .vt-teamHit::before {
+    transform: translate(-50%, -50%) scale(var(--punch, 1));
+    background: none;
+    border-inline: 4px solid;
+    height: 1.3em;
 }
 .vt-game .vt-deployCue {
     top: 28%;

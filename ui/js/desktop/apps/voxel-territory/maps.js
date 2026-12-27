@@ -441,6 +441,7 @@ export function nextMission(index) {
     return ids[ids.indexOf(index) + 1];
 }
 export const teamSizes = [8, 16];
+export const respawnDelays = [10, 3];
 export const maxActors = 2 * Math.max(...teamSizes);
 export const teamSizeOf = (size) => teamSizes.includes(size) ? size : teamSizes[0];
 export const missionMinutes = (site, size) => size === 16 ? site.time16 ?? site.time : site.time;

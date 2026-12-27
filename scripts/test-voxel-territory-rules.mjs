@@ -190,8 +190,10 @@ function casualties() {
 }
 
 function deadlines() {
-    for (const mode of ['objective', 'stopwatch', 'survival']) {
-        const { g, p, medic, enemy } = setup({ mode });
+    for (const [mode, respawnDelay] of [['objective'], ['objective', 3], ['stopwatch', 3], ['survival', 3]]) {
+        const { g, p, medic, enemy } = setup({ mode, respawnDelay });
+        const deadline = 30 + (respawnDelay ?? 10);
+        assert.equal(snapshot(g).respawnDelay, deadline - 30);
         p.hp = enemy.hp = 1;
         damage(g, p, enemy, 'body', 4);
         damage(g, enemy, p, 'body', 4);
@@ -201,11 +203,11 @@ function deadlines() {
         assert.ok(p.down && enemy.down);
         step(g);
         assert.equal(p.down, 0);
-        assert.equal(p.respawn, mode === 'survival' ? 0 : 40);
+        assert.equal(p.respawn, mode === 'survival' ? 0 : deadline);
         assert.equal(enemy.respawn, p.respawn);
         Object.assign(medic, { x: p.x, z: p.z });
         assert.ok(!revive(g, medic));
-        g.tick = 40 * 120 - 2;
+        g.tick = deadline * 120 - 2;
         step(g);
         assert.equal(p.hp, 0);
         step(g);
@@ -332,10 +334,20 @@ function formats() {
     g.tick = 5;
     step(g);
     assert.equal(g.winner, p.team);
-    const game = createMatch({ mode: 'stopwatch' });
+    const quick = setup({ respawnDelay: 3 });
+    incapacitate(quick.g, quick.p, quick.enemy, false);
+    step(quick.g, { jump: true });
+    const deadline = quick.g.time + 3;
+    step(quick.g, { jump: true });
+    assert.equal(quick.p.respawn, deadline, 'giving up starts one short countdown');
+    const rockets = setup({ mode: 'panzerfaust', respawnDelay: 3 });
+    incapacitate(rockets.g, rockets.p, rockets.enemy, false);
+    assert.equal(rockets.p.respawn, 3);
+    const game = createMatch({ mode: 'stopwatch', respawnDelay: 3 });
     game.tick = game.duration * 120 - 1;
     step(game);
     assert.equal(game.leg, 1);
+    assert.equal(game.respawnDelay, 3);
     assert.equal(game.attack, 1);
     assert.equal(game.first.won, false);
     game.tick = game.duration * 120 - 1;

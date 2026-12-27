@@ -10,7 +10,7 @@ import { bulletHit, bulletStep, bulletPass } from './bullet-response.js';
 import { fallenContact } from './fallen-contact.js';
 import { crawlTick } from './crawl.js';
 import { kernel } from './physics.js';
-import { teamSizeOf, missionMinutes, roles, STEP, rank, random, clamp, dist, wrap, spawns, arena, PANZER_SECONDS } from './maps.js';
+import { teamSizeOf, respawnDelays, missionMinutes, roles, STEP, rank, random, clamp, dist, wrap, spawns, arena, PANZER_SECONDS } from './maps.js';
 import { makeWorld, rebuild, nearest, point, floorAt, sweep, clear, trace, visible, withinReach, onStreet, flagHeight, atFlag } from './world.js';
 import { placeConvoy, separateConvoy } from './convoy.js';
 import { startLeg, escortStep, depotStep, serviceVehicle, vehicleAccess, missionRadio } from './escort.js';
@@ -52,6 +52,7 @@ export function createMatch({
     role = 0,
     difficulty = 1,
     friendly = true,
+    respawnDelay,
     seed = 713,
     botsOnly = false,
     xp = emptySkills(),
@@ -74,6 +75,7 @@ export function createMatch({
         team,
         difficulty,
         friendly,
+        respawnDelay: respawnDelays.includes(respawnDelay) ? respawnDelay : respawnDelays[0],
         attack,
         mode,
         leg: 0,
@@ -400,6 +402,7 @@ function finish(g, team) {
             role: g.role,
             mode: g.mode,
             friendly: g.friendly,
+            respawnDelay: g.respawnDelay,
             difficulty: g.difficulty,
             seed: g.seed,
             botsOnly: g.botsOnly,
@@ -1039,6 +1042,7 @@ export function snapshot(g, cutOffset = 0) {
         botsOnly: g.botsOnly,
         teamSize: g.teamSize,
         mode: g.mode,
+        respawnDelay: g.respawnDelay,
         leg: g.leg,
         first: g.first,
         cuts: g.world.cuts.slice(cutOffset),

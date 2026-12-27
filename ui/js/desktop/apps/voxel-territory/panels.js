@@ -2,14 +2,13 @@ import { captions, speechKey } from './captions.js';
 import { tankCapacity, primary, items, gear, hasFlame } from './loadout.js';
 import { progressLine, objectiveHint, chargeHint, combatCues, aidHint, repairMarkers, ammoReadout } from './signals.js';
 import { mineLimit, costFor } from './devices.js';
-import { chapterStart, missions, roles, sites, teams, teamSizes, missionMinutes, clamp, rank, wrap, dist, spawns, arena, PANZER_SECONDS } from './maps.js';
+import { chapterStart, missions, roles, sites, teams, teamSizes, respawnDelays, missionMinutes, clamp, rank, wrap, dist, spawns, arena, PANZER_SECONDS } from './maps.js';
 import { teamTags } from './team-tags.js';
 import { damageOpacity } from './hit-reaction.js';
 import { instruments } from './instruments.js';
 import { promotionNotice, scoreRank } from './promotions.js';
 import { compass } from './compass.js';
 import { observerStrip } from './observer.js';
-import { RESPAWN_DELAY } from './rules.js';
 import { bindings } from './store.js';
 import { AUTO, ULTRA, RAYTRACING, qualityNames, TARGET_FPS } from './graphics.js';
 import { visible, withinReach } from './world.js';
@@ -396,14 +395,16 @@ export function createPanels(root, tr, actions, profile) {
             profile.save();
         };
         const toggles = el('div', 'toggles');
-        toggles.append(
-            label(
-                tr('difficulty'),
-                select(['easy', 'normal', 'hard'].map(tr), opts.difficulty, (i) => (opts.difficulty = i)),
-            ),
-            label(tr('friendly'), ff),
-        );
-        toggles.querySelector('select').setAttribute('aria-label', tr('difficulty'));
+        const difficulty = select(['easy', 'normal', 'hard'].map(tr), opts.difficulty, i => opts.difficulty = i);
+        difficulty.setAttribute('aria-label', tr('difficulty'));
+        toggles.append(label(tr('difficulty'), difficulty));
+        if (m.mode !== 'survival') {
+            const delay = select(respawnDelays.map(n => n + ' s'), respawnDelays.indexOf(opts.respawnDelay),
+                i => opts.respawnDelay = respawnDelays[i]);
+            delay.setAttribute('aria-label', tr('respawn'));
+            toggles.append(label(tr('respawn'), delay));
+        }
+        toggles.append(label(tr('friendly'), ff));
         sheet.append(
             logo,
             mode,
@@ -795,7 +796,7 @@ export function createHud(root, tr, opts, portraits, kit) {
         if (self.down) {
             const down = tr('downed') + (self.headshot ? '  ·  ' + tr('headshot') : '');
             status = down + '  ·  ' + tr('reviveTime') + '  ' + left(self.down) + '\n' + hint;
-            if (!survival) status += '   /   [' + key('jump') + ']  ' + tr('giveUp') + '  ·  ' + RESPAWN_DELAY + ' s';
+            if (!survival) status += '   /   [' + key('jump') + ']  ' + tr('giveUp') + '  ·  ' + s.respawnDelay + ' s';
         } else if (watching) {
             status =
                 info +
@@ -1009,7 +1010,7 @@ export function createHud(root, tr, opts, portraits, kit) {
         }
         write('notice', self.hp ? action : '');
         if (watching) write('guide', survival || panzer ? '' : key('classes') + '  ' + tr('classes'));
-        cues.update(s, self, events);
+        cues.update(s, self, events, opts.reduced);
         if (s.time >= next) {
             next = s.time + 0.15;
             write(

@@ -183,7 +183,8 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   past ladders and free aim on the rungs. The specialist suite checks each
   map's ladder approaches and landings for position and heading jumps.
   `test-voxel-territory-feedback.mjs` checks stance changes, recoil and recovery,
-  charge use, repairs, capture rates, first aid, combat cues, soldier batching,
+  charge use, repairs, capture rates, first aid, repeated and reduced-motion hit
+  markers, friendly-fire warnings, soldier batching,
   world-space and transformed effect instances and draw-list retirement.
   `test-voxel-territory-stations.mjs` checks emplacements, heat and repair
   clocks, landing patches, localized map and campaign titles, timed film

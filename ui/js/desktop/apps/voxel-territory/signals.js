@@ -153,22 +153,31 @@ export function repairMarkers(root, el, tr) {
     };
 }
 
-// Keep the centre clear. Confirm only local impacts reported by the worker.
+// Use the shot's contact zone, not the victim's later health in the snapshot.
+export function hitCue(s, e) {
+    if (!e.hit || e.id !== s.player || s.camera || s.botsOnly || s.watching >= 0 ||
+        e.code === 'down' || s.time - e.time > 0.5) return;
+    if (e.victim != null && s.actors[e.victim]?.team === s.actors[e.id].team) return 'friendly';
+    return e.code === 'head' ? 'headshot' : 'bodyHit';
+}
+
 export function combatCues(labels, tr) {
     const { bearing, impact, deployCue } = labels;
     let hit = -2, spawn = -2;
-    function update(s, a, events) {
+    function update(s, a, events, reduced = false) {
         for (const e of events) {
             if (e.id !== a.id || s.time - e.time > 0.5) continue;
             if (e.type === 'action' && e.code === 'deploy') {
                 spawn = s.time;
                 deployCue.textContent = '◆  ' + tr('redeployed') + '  ◆';
             }
-            if ((e.type !== 'shot' && e.type !== 'swing') || !e.hit) continue;
+            if (e.type !== 'shot' && e.type !== 'swing') continue;
+            const cue = hitCue(s, e);
+            if (!cue) continue;
             hit = s.time;
-            const head = e.code === 'head';
-            impact.classList.toggle('vt-critical', head);
-            impact.textContent = tr(head ? 'headshot' : 'bodyHit');
+            impact.classList.toggle('vt-critical', cue === 'headshot');
+            impact.classList.toggle('vt-teamHit', cue === 'friendly');
+            impact.textContent = tr(cue);
         }
         const age = s.time - a.hit;
         bearing.hidden = !a.hp || !s.directional || age < 0 || age > 1.15;
@@ -176,9 +185,14 @@ export function combatCues(labels, tr) {
             bearing.style.transform = 'translate(-50%, -50%) rotate(' + wrap(s.hitYaw - a.yaw) + 'rad)';
             bearing.style.opacity = String(clamp((1.15 - age) * 2, 0, 1));
         }
-        impact.hidden = !a.hp || s.time - hit > 0.39;
+        const since = s.time - hit;
+        impact.hidden = !a.hp || since < 0 || since > 0.42;
         deployCue.hidden = !a.hp || s.time - spawn > 1.55;
-        if (!impact.hidden) impact.style.opacity = String(clamp((0.39 - s.time + hit) * 6, 0, 1));
+        if (!impact.hidden) {
+            impact.style.opacity = String(clamp((0.42 - since) * 5, 0, 1));
+            const kick = reduced ? 0 : Math.max(0, 1 - since / 0.105);
+            impact.style.setProperty('--punch', 1 + 0.34 * kick * kick);
+        }
         if (!deployCue.hidden) deployCue.style.opacity = String(clamp((1.55 - s.time + spawn) * 2, 0, 1));
     }
     function reset() {

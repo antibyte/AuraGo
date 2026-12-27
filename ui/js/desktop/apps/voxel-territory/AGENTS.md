@@ -569,6 +569,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   Mark damaged wagons, tanks and visible nearby emplacements with a wrench.
   Show repair progress at the object and remove it when service completes.
   Limit bearing, hit confirmation and the deployment cue to the local player.
+  Share the confirmed contact in `signals.js` between HUD and shooter audio.
+  Distinguish body, head and friendly fire. Ignore previously downed targets,
+  observers, misses and blocked damage. Reduced motion keeps the marker still.
   Rasterize the damage arc with its shadow at HUD construction. Only rotate
   and fade the sprite during combat.
   Keep toggle crouch (C), held crouch (Ctrl) and prone (physical Z) separately
@@ -627,7 +630,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   Reserve separate voices for nearby and distant reports. Fade remote
   shots and launches from 60 to 90 m and preserve tunnel attenuation.
   Select the brief metal cue from the pre-damage
-  helmet state. Use quieter hit feedback on a separate channel.
+  helmet state. Preload the three short, centred confirmation cues on the
+  dedicated feedback channel and keep the physical impact brief during bursts.
   Preload all four hand grenade reports. Play one immediately at normal speed
   per audible ground or air burst. Scale grenade report and pressure gain by 0.8.
   Use `audio-takes.js` for independent shuffled
@@ -858,7 +862,7 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   timeout and preserve ties. Keep objectives, class changes, XP and ammunition
   pickups out of this mode. Give every actor only slot 5 with unlimited
   ammunition on every spawn. Enforce the same cooldown in simulation and HUD.
-  Held fire repeats. Start the ten-second respawn immediately on elimination.
+  Held fire repeats. Start the selected respawn countdown immediately on elimination.
 - The adapter only imports the built runtime on open. The game loads its own module
   worker. Suspend on loss of focus. Abort, release pointer capture, terminate the worker,
   close audio and storage and release GPU resources when the window closes.
@@ -1090,7 +1094,10 @@ search, before and after cuts.
 - Follow the multiplayer handbook for team interactions. Use cumulative damage
   and first-hit helmet protection. In class modes allow 30 seconds for a revival.
   Outside single-life rounds, death or giving up with the jump key starts a personal
-  ten-second respawn timer. Cycle living teammates with left and right clicks.
+  respawn timer. Offer 10 seconds (default) or 3 seconds in the lobby and
+  remember the choice locally. Apply it to both teams, including bots and both
+  stopwatch legs. Use the match snapshot for the give-up hint and keep the
+  option hidden in single-life rounds. Cycle living teammates with left and right clicks.
   Keep the local identity, input and simulation clock independent of the camera.
   Spectate is local and read-only. Keep camera controls out of the worker and
   reject commands in bot-only matches. Never update campaign progress or player
@@ -1363,7 +1370,7 @@ search, before and after cuts.
   resumption, health pickup, deployment and both render paths in the feedback suite.
   Compare local routing with a full rebuild after overlapping blasts.
   Check opposite WebGPU views of tinted panes, including a cut in a batch.
-  The rule checks cover hit zones, shared supplies, revival and respawn deadlines,
+  The rule checks cover hit zones, shared supplies, revival and both respawn delays,
   class progression, mobility, vehicle repair, launcher-only inventory, scoring
   and format transitions. Check prop cut replay, fire, low cover, route changes,
   resting fragments and repeated ground hits in the presentation tests. Specialist tests

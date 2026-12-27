@@ -543,6 +543,19 @@ await start();window.loaded=true;
 		page.MustEval(`()=>{Object.assign(document.querySelector('.vt-canvas').style,{
             width:'50%',height:'50%',transformOrigin:'0 0',transform:'scale(2)'})}`)
 	}
+	if !page.MustEval(`()=>{const delay=()=>document.querySelectorAll('.vt-toggles select')[1];
+        if(delay()?.selectedOptions[0]?.textContent!=='10 s'||!delay().getAttribute('aria-label'))return false;
+        delay().selectedIndex=1;delay().dispatchEvent(new Event('change'));
+        click('.vt-option',3);
+        if(delay())return false;
+        click('.vt-option',4);
+        if(delay()?.selectedOptions[0]?.textContent!=='3 s')return false;
+        click('.vt-option',0);
+        if(delay()?.selectedOptions[0]?.textContent!=='3 s')return false;
+        delay().selectedIndex=0;delay().dispatchEvent(new Event('change'));
+        return true}`).Bool() {
+		t.Fatal("respawn delay must persist across round types and stay hidden in single-life games")
+	}
 	// Exercise both briefing sizes, then use an eight-player side for the
 	// checkpoint. The later spectator session saves a separate preference.
 	if !page.MustEval(`()=>{click('.vt-option',4);

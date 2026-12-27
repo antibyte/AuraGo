@@ -1,4 +1,4 @@
-import { sites, teamSizeOf, teamSizes } from './maps.js';
+import { sites, teamSizeOf, teamSizes, respawnDelays } from './maps.js';
 import { AUTO, RAYTRACING } from './graphics.js';
 
 export const bindings = {
@@ -35,6 +35,7 @@ export function defaults() {
             difficulty: 1,
             teamSize: 16,
             friendly: true,
+            respawnDelay: respawnDelays[0],
             hdFace: false,
             showFps: false,
             comic: false,
@@ -70,6 +71,7 @@ export async function profile() {
                 initial.films = saved.films;
             const options = saved.options || {};
             if (teamSizes.includes(options.teamSize)) initial.options.teamSize = options.teamSize;
+            if (respawnDelays.includes(options.respawnDelay)) initial.options.respawnDelay = options.respawnDelay;
             for (const [id, lo, hi] of [
                 ['volume', 0, 1],
                 ['sensitivity', 0.15, 3],

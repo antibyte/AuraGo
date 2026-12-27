@@ -1,5 +1,6 @@
 import { armourBuffer, mechanicalBuffer, mechanicalCues, repairTools, jetSound } from './mechanical.js';
 import { actionAudio } from './action-audio.js';
+import { hitCue } from './signals.js';
 import { postReceiver } from './post-radio.js';
 import {
     bodyHits, bulbs, collapseTakes, fourTakes, gunshots, hitVoices, contactBanks,
@@ -59,6 +60,23 @@ function blastFilter(distance, indoor, sheltered) {
     if (sheltered) return 1850;
     if (indoor) return 6100;
     return distance <= 14 ? false : Math.max(2400, 13000 / (1 + (distance - 14) * 0.07));
+}
+
+// Short, dry strikes cut through a gun report without raising the world mix.
+function confirmation(context, cue) {
+    const warning = cue === 'friendly', head = cue === 'headshot';
+    const decay = warning ? 58 : head ? 46 : 78;
+    const tone = context.createBuffer(1, warning ? 3360 : 2400, 24000);
+    const wave = tone.getChannelData(0);
+    for (let i = 0; i < wave.length; i++) {
+        const second = warning && i >= 1680;
+        const t = (second ? i - 1680 : i) / 24000;
+        const frequency = warning ? (second ? 890 : 1425) : head ? 1660 : 1140;
+        const phase = 2 * Math.PI * (frequency * t + 0.32 * (1 - Math.exp(-420 * t)));
+        const tick = 0.58 * Math.sin(phase) + 0.26 * Math.sin(phase * 1.53) + 0.14 * Math.sin(phase * 2.71);
+        wave[i] = tick * Math.min(1, t * 1600) * Math.exp(-decay * t);
+    }
+    return tone;
 }
 
 const roomFoley = new Set([
@@ -176,6 +194,8 @@ export function createAudio(asset, options) {
         if (options.volume && selected && !loop) select(selected);
     }
     function buffer(path) {
+        if (path.startsWith('confirm/') && !cache.has(path))
+            cache.set(path, Promise.resolve(confirmation(context, path.slice(8))));
         if (path === 'empty' && !cache.has(path)) {
             // Short descending blip, with both edges faded to zero.
             const tone = context.createBuffer(1, 2400, 24000);
@@ -353,6 +373,7 @@ export function createAudio(asset, options) {
         select('foley/' + outdoors[index], true);
         if (!context || !options.volume) return;
         for (const path of roomFoley) buffer(path);
+        for (const cue of ['bodyHit', 'headshot', 'friendly']) buffer('confirm/' + cue);
         for (const clip of fourTakes(grenadeReport)) buffer(clip);
         for (const id of [...mortarImpacts, ...rocketImpacts, mortarLaunch, ...reloadTakes]) buffer('foley/' + id);
         buffer('foley/grenade-impact');
@@ -602,9 +623,13 @@ export function createAudio(asset, options) {
                     own,
                     dist < 12 && !acrossFloor ? nearby : distant,
                 );
-                if (e.hit && own) play(e.helmetHit ? 'foley/helmet' : 'foley/shot-hit',
-                    e.helmetHit ? 0.28 : e.code === 'head' ? 0.26 : 0.2, 0, false, 0.025,
-                    e.code === 'head' ? 1.19 : 0.94, false, false, feedback);
+                const cue = hitCue(s, e);
+                if (cue) {
+                    play('confirm/' + cue, 0.35, 0, false, 0.032, 1, false, false, feedback);
+                    if (e.helmetHit) play('foley/helmet', 0.28, 0, false, 0.025, 1.19, false, false, feedback);
+                    else if (cue !== 'friendly') play({ path: 'foley/shot-hit', offset: 0.07, duration: 0.16, level: 1 },
+                        0.18, 0, false, 0.02, 1, false, false, feedback);
+                }
                 if (!e.hit && !e.surface && !e.metal && !e.armour && e.victim == null && e.pass == null &&
                     Math.hypot(e.tx - p.x, e.tz - p.z) < 4)
                     play('foley/crack', 0.29, -pan);

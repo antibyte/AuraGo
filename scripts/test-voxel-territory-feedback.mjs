@@ -465,21 +465,32 @@ function packsAndFeedback() {
     render(stock, 8);
     assert.equal(cross.count, 5);
 
-    const element = () => ({ style: {}, classList: { toggle() {} } });
+    const element = () => ({ style: { setProperty(k, v) { this[k] = v; } }, classList: { toggle() {} } });
     const labels = { bearing: element(), impact: element(), deployCue: element() };
     const cues = combatCues(labels, tr);
     suffer(g, p, null, 10, false, { x: p.x, z: p.z + 2 });
-    const confirm = (hit, code) => {
+    const confirm = (hit, code, victim = 8, reduced = false) => {
         const s = snapshot(g);
-        cues.update(s, s.actors[0], [{ type: 'shot', id: 0, time: g.time, hit, code }]);
+        cues.update(s, s.actors[0], [{ type: 'shot', id: 0, victim, time: g.time, hit, code }], reduced);
     };
     confirm(false);
     assert.ok(labels.impact.hidden && !labels.bearing.hidden);
     assert.ok(labels.bearing.style.transform.includes('rotate(1.570'));
     confirm(true, 'body');
     assert.equal(labels.impact.textContent, 'bodyHit');
+    assert.ok(labels.impact.style['--punch'] > 1);
+    advance(15);
+    confirm(false);
+    assert.equal(labels.impact.style['--punch'], 1);
     confirm(true, 'head');
     assert.equal(labels.impact.textContent, 'headshot');
+    assert.ok(labels.impact.style['--punch'] > 1, 'a burst retriggers the marker');
+    confirm(true, 'head', 1, true);
+    assert.equal(labels.impact.textContent, 'friendly');
+    assert.equal(labels.impact.style['--punch'], 1, 'reduced motion');
+    cues.reset();
+    confirm(true, 'down');
+    assert.ok(labels.impact.hidden, 'no fresh body hit for an already wounded victim');
     advance(180);
     confirm(false);
     assert.ok(labels.impact.hidden && labels.bearing.hidden);
