@@ -1,8 +1,8 @@
     // Quick Connect sign-in dialog and SSH failure texts, bundled inside the Desktop
     // shell IIFE (scripts/build-ui-bundles.js) after quickconnect-console.js.
     // Contract:
-    //   prompt(options) -> Promise<string[] | null>   one answer per field, null on cancel
-    //     options: { root, t, title, account, message, intro, fields, note, submitLabel, submitIcon, track }
+    //   prompt(options) -> Promise<{ answers: string[], remember: boolean } | null>
+    //     options: { root, t, title, account, message, intro, fields, rememberLabel, note, submitLabel, submitIcon, track }
     //     intro:   { label, lines } - AuraGo's lead-in and the remote server's own words
     //     fields:  [{ label, secret, server }] - server marks a label written by the remote side
     //   answerServer(msg, { root, t, deviceName, track }) -> Promise<string[] | null>
@@ -115,6 +115,15 @@
                 }
                 const fields = (options.fields || []).map((field, index) => fieldNode(field, index, id, t));
                 fields.forEach(field => body.appendChild(field.wrap));
+                let remember;
+                if (options.rememberLabel) {
+                    const label = element('label', 'vd-qc-login-remember');
+                    remember = element('input');
+                    remember.type = 'checkbox';
+                    remember.autocomplete = 'off';
+                    label.append(remember, element('span', '', options.rememberLabel));
+                    body.appendChild(label);
+                }
                 if (note) describe(element('p', 'vd-qc-login-note', note), 'note');
                 form.appendChild(body);
 
@@ -150,7 +159,7 @@
                 form.addEventListener('submit', event => {
                     event.preventDefault();
                     event.stopPropagation();
-                    finish(fields.map(field => field.input.value));
+                    finish({ answers: fields.map(field => field.input.value), remember: !!remember?.checked });
                 });
             });
         }
@@ -184,7 +193,7 @@
                 submitLabel: t('desktop.qc_login_submit'),
                 submitIcon: 'key',
                 track
-            });
+            }).then(reply => reply && reply.answers);
         }
 
         return { prompt, answerServer, errorText };

@@ -64,6 +64,24 @@
 
 .vd-quick-connect .vd-qc-login-field { margin-bottom: 12px; }
 
+.vd-quick-connect .vd-qc-login-remember {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 6px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+}
+
+.vd-quick-connect .vd-qc-login-remember input {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin: 1px 0 0;
+    accent-color: var(--qc-hud);
+}
+
 .vd-quick-connect .vd-qc-login .vd-qc-label {
     margin: 0 0 4px;
     overflow-wrap: anywhere;

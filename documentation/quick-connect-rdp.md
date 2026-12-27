@@ -44,8 +44,9 @@ sharing an existing session. When both modes are enabled, Remote Login normally
 uses port 3389 and Desktop Sharing uses 3390.
 
 If CredSSP reports `STATUS_LOGON_FAILURE` before the Ubuntu sign-in screen,
-check the Remote Login username under **Edit**. **Use another password** tries
-the Remote Login password once. **Reconnect** uses the stored credential again.
+check the Remote Login username under **Edit**. **Use a different password**
+tries the Remote Login password once by default. To keep it for **Reconnect**,
+see [Passwords](#passwords).
 If the same host, port and credentials work in another client, check the
 system service log on Ubuntu immediately after the failed attempt.
 
@@ -106,10 +107,20 @@ is not cached. Each issue is recorded in the desktop audit log as
 `desktop_rdp_ticket_issued`. At most 10 tickets per device can be issued per
 minute.
 
-Tickets are issued only for a logged-in browser session with authentication
-enabled, or for a token with the `desktop:admin` scope. In all other cases, and
-whenever no password is stored, Quick Connect asks for the password in a dialog.
-The typed password is not stored.
+The ticket carries a stored password only for a logged-in browser session with
+authentication enabled or a token with the `desktop:admin` scope. Other permitted
+connections receive a ticket without a password. If no password is available,
+Quick Connect prompts for one each time.
+
+**After a rejected login.** Choose **Use a different password**. By default,
+the password applies to this attempt only. For a saved login, select **Update
+the password in the vault after a successful sign-in** to use it next time.
+All devices sharing that login will use the new password. A cancelled or
+rejected attempt leaves the saved password unchanged.
+
+If the option is unavailable or saving fails, open **Edit Server**, enter
+the password in the server entry and choose **Save**. **Reconnect** always
+requests a fresh ticket with the current login.
 
 If a ticket expires before the connection starts, reconnect; a new ticket is
 issued.

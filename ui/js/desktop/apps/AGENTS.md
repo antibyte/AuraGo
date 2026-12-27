@@ -3757,7 +3757,14 @@ buttons and menu popovers remain excluded from those gestures.
     `withPassword` and `withServerDomain` and refuses every NLA connection without the
     callback. After changes to sign-in or IronRDP, run `TestDesktopQuickConnectRDPSignInBrowser`
     for domain and local accounts and `TestDesktopQuickConnectRDPPasswordRetryBrowser`
-    for the stored login, one-time override and reconnect through the Desktop shell.
+    for rejected attempts and reconnect through the Desktop shell.
+  - **Use a different password** defaults to a single attempt. Only offer the
+    update checkbox for a linked login whose password the ticket released.
+    After explicit opt-in, wait for IronRDP's `connected` event, recheck the device
+    and login revision and use the credential PUT through Desktop integrations.
+    The change affects every device sharing that login. A save error leaves the
+    session running. Verify `TestDesktopQuickConnectRDPPasswordUpdateBrowser`
+    and server `TestRDPTicketAfterQuickConnectPasswordUpdate`.
   - `quickconnect-terminal.js` (`QuickConnectTerminal.attach`) owns the context menu,
     the find bar, the keys, the clipboard and the text size of the SSH and serial
     terminals. Ctrl+C interrupts unless text is selected; F5 and Ctrl+N are never

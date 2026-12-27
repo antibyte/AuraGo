@@ -65,6 +65,10 @@ func TestDesktopQuickConnectRDPPasswordRetryBrowser(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	login, err = credentials.GetByID(db, login.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
 	passwords, results := make(chan string, 3), make(chan rdpSignIn, 3)
 	port := startFakeCredSSPServer(t, passwords, results)
 	device := inventory.DeviceRecord{ID: "rdp", Name: "Linux", Type: "server", Protocol: "rdp", IPAddress: "127.0.0.1", Port: port, CredentialID: login.ID, Tags: []string{}}
@@ -82,6 +86,10 @@ func TestDesktopQuickConnectRDPPasswordRetryBrowser(t *testing.T) {
 			w.Header().Set("Content-Type", "application/json")
 			_ = json.NewEncoder(w).Encode([]credentials.Record{login})
 		}),
+		"/api/desktop/integrations/credentials/": http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			t.Errorf("a rejected login must not start a password update (%s)", r.Method)
+			w.WriteHeader(http.StatusForbidden)
+		}),
 		"/api/desktop/rdp/ticket": desktop.HandleRDPTicket(db, vault, logger, store, func(*http.Request) bool { return true }, nil),
 		"/api/desktop/rdp":        desktop.HandleRDPProxy(db, logger, store),
 	}).CancelTimeout().Timeout(90 * time.Second)
@@ -91,7 +99,12 @@ func TestDesktopQuickConnectRDPPasswordRetryBrowser(t *testing.T) {
 		passwords <- want
 		page.MustElement(action).MustClick()
 		if want == typed {
-			page.MustElement(".vd-qc-login input").MustInput(typed)
+			page.MustElement(".vd-qc-login input[type=password]").MustInput(typed)
+			update := page.MustElement(".vd-qc-login input[type=checkbox]")
+			if update.MustProperty("checked").Bool() {
+				t.Fatal("updating the stored login must be opt-in")
+			}
+			update.MustClick()
 			page.MustElement(`.vd-qc-login [data-action="ok"]`).MustClick()
 		}
 		select {
@@ -110,6 +123,111 @@ func TestDesktopQuickConnectRDPPasswordRetryBrowser(t *testing.T) {
 	check(`[data-device-id="rdp"]`, stored)
 	check(`[data-action="use-other-password"]`, typed)
 	check(`.vd-qc-rdp-container [data-action="reconnect"]`, stored)
+}
+
+// Only this fixture accepts the retry. Drive the real shell with controlled
+// connection events so we can inspect writes before and after acceptance.
+func TestDesktopQuickConnectRDPPasswordUpdateBrowser(t *testing.T) {
+	page := desktopAuditBrowserWithAPI(t, nil)
+	page.MustSetViewport(390, 844, 1, true)
+	page.MustEval(qcSessionHelpers)
+	page.MustEval(`async()=>{
+		const device={id:'rdp',name:'Office',protocol:'rdp',ip_address:'office.test',port:3389,quick_connect:true,credential_id:'login'};
+		const login={id:'login',name:'Shared',type:'login',username:'LAB\\alice',host:'other.test',description:'Original',certificate_mode:'upload',has_password:true,updated_at:'v1'};
+		const original=window.fetch;
+		const test=window.rdpFixture={login,device,stored:'fixture-old',attempts:[],writes:[],fail:false};
+		window.fetch=async (url,opts={})=>{
+			if(url==='/api/desktop/integrations/devices?quick_connect=1')return Response.json([device]);
+			if(url==='/api/desktop/integrations/credentials')return Response.json([login]);
+			if(url==='/api/desktop/integrations/devices/rdp')return Response.json(device);
+			if(url==='/api/desktop/integrations/credentials/login'){
+				if(opts.method!=='PUT')return Response.json(login);
+				const body=JSON.parse(opts.body);
+				test.writes.push(body);
+				if(test.fail)return Response.json({error:'failed'},{status:500});
+				test.stored=body.password;
+				login.updated_at='v2';
+				return Response.json({status:'ok'});
+			}
+			if(url==='/api/desktop/rdp/ticket?device_id=rdp')return Response.json({ticket:'fixture',username:'alice',domain:'LAB',has_password:true,password:test.stored});
+			return original(url,opts);
+		};
+		QuickConnectRDP.preload=async()=>{};
+		QuickConnectRDP.connect=(_,opts)=>{test.attempts.push(opts);return {shutdown(){},focus(){},setVisible(){}};};
+		test.attempt=()=>test.attempts.at(-1);
+		test.reconnect=async()=>{
+			const n=test.attempts.length;
+			qc.q('[data-qc-disconnect]').click();
+			qc.q('.vd-qc-rdp-container [data-action="reconnect"]').click();
+			await qc.wait(()=>test.attempts.length>n,'reconnect');
+		};
+		test.reject=async()=>{
+			test.attempt().onError('desktop.qc_rdp_error_logon_failure');
+			qc.q('[data-action="use-other-password"]').click();
+			await qc.wait(()=>qc.q('.vd-qc-login'),'password dialog');
+		};
+		test.submit=async(value,remember)=>{
+			const n=test.attempts.length;
+			qc.q('.vd-qc-login input[type=password]').value=value;
+			if(remember)qc.q('.vd-qc-login input[type=checkbox]').click();
+			qc.q('.vd-qc-login [data-action="ok"]').click();
+			await qc.wait(()=>test.attempts.length>n,'next login');
+		};
+		auditTest.openApp('quick-connect');
+		await qc.wait(()=>qc.row('rdp'),'RDP device');
+		qc.row('rdp').click();
+		await qc.wait(()=>test.attempt(),'first login');
+		await test.reject();
+	}`)
+	qcSessionShot(t, page, "rdp-password-update")
+	result := qcEval(page, `async()=>{
+		const f=rdpFixture,out={},typed=' fixture-ä<&> ';
+		const form=qc.q('.vd-qc-login'),check=form.querySelector('input[type=checkbox]');
+		const content=form.querySelector('.vd-qc-login-body');
+		const reachable=node=>{
+			const r=node.getBoundingClientRect();
+			return r.width>0 && r.left>=0 && r.right<=innerWidth && r.top>=0 && r.bottom<=innerHeight &&
+				node.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+		};
+		out.visible=!check.checked && reachable(check) && reachable(form.querySelector('button[type=submit]')) &&
+			content.scrollWidth<=content.clientWidth && content.textContent.includes(t('desktop.qc_rdp_update_scope'));
+		await f.submit(typed,false);
+		f.attempt().onStatus('connected');
+		await qc.sleep(30);
+		out.once=f.attempt().password===typed && f.writes.length===0;
+		await f.reconnect();
+		out.original=f.attempt().password===f.stored && f.stored!==typed;
+		await f.reject();
+		await f.submit(typed,true);
+		out.waits=f.writes.length===0 && f.attempt().password===typed;
+		f.attempt().onStatus('connected');
+		await qc.wait(()=>qc.q('.vd-qc-notify')?.textContent===t('desktop.qc_password_stored'),'saved');
+		const body=f.writes[0];
+		out.saved=f.writes.length===1 && f.stored===typed && body.username===f.login.username &&
+			body.host===f.login.host && body.description===f.login.description && body.certificate_mode==='upload' &&
+			!('allow_python' in body) && !('allow_virtual_computers' in body);
+		await qc.wait(()=>qc.row('rdp'),'device reload');
+		await f.reconnect();
+		out.updated=f.attempt().password===typed && !qc.q('.vd-qc-login');
+		await f.reject();
+		await f.submit('fixture-next',true);
+		f.fail=true;
+		f.attempt().onStatus('connected');
+		await qc.wait(()=>qc.q('.vd-qc-notify')?.textContent===t('desktop.qc_rdp_update_failed'),'save failure');
+		out.failure=f.writes.length===2 && f.stored===typed && qc.q('[data-qc-statusbar]').dataset.state==='connected';
+		qc.q('.vd-qc-notify').click();
+		f.fail=false;
+		await f.reconnect();
+		await f.reject();
+		await f.submit('stale-fixture',true);
+		f.login.updated_at='edited-elsewhere';
+		f.attempt().onStatus('connected');
+		await qc.wait(()=>qc.q('.vd-qc-notify')?.textContent===t('desktop.qc_rdp_update_failed'),'stale login');
+		out.stale=f.writes.length===2 && f.stored===typed;
+		out.errors=fixtureErrors.length===0;
+		return out;
+	}`)
+	qcExpect(t, result, "visible", "once", "original", "waits", "saved", "updated", "failure", "stale", "errors")
 }
 
 // The real wasm client signs in through the real RDCleanPath gateway against a

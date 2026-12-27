@@ -457,7 +457,8 @@ func TestDesktopQuickConnectRDPContract(t *testing.T) {
 		"desktop.qc_protocol_rdp",
 		"QuickConnectRDP.addTrustAction(",
 		"QuickConnectRDP.addPasswordRetryAction(",
-		"connectRDP(deviceId, { password: typed })",
+		"connectRDP(deviceId, retry)",
+		"QuickConnectRDP.updatePassword(",
 		"onTrusted: () => connectRDP(deviceId, retryOpts)",
 		"desktop.qc_rdp_error_cert_changed",
 		"desktop.qc_rdp_error_rate_limited",
@@ -503,7 +504,11 @@ func TestDesktopQuickConnectRDPContract(t *testing.T) {
 	if !strings.Contains(string(builder), "'ui/js/desktop/apps/quickconnect-rdp.js'") {
 		t.Fatal("quickconnect-rdp.js is not registered in scripts/build-ui-bundles.js")
 	}
-	for _, key := range []string{"desktop.qc_rdp_error_cert_changed", "desktop.qc_rdp_error_remote_closed", "desktop.qc_rdp_error_rate_limited", "desktop.qc_rdp_trust_new_cert", "desktop.qc_rdp_use_other_password"} {
+	for _, key := range []string{
+		"desktop.qc_rdp_error_cert_changed", "desktop.qc_rdp_error_remote_closed", "desktop.qc_rdp_error_rate_limited",
+		"desktop.qc_rdp_trust_new_cert", "desktop.qc_rdp_use_other_password",
+		"desktop.qc_rdp_update_password", "desktop.qc_rdp_update_scope", "desktop.qc_rdp_update_failed",
+	} {
 		english := ""
 		for _, lang := range []string{"en", "cs", "da", "de", "el", "es", "fr", "hi", "it", "ja", "nl", "no", "pl", "pt", "sv", "zh"} {
 			data, err := os.ReadFile(filepath.Join("lang", "desktop", lang+".json"))

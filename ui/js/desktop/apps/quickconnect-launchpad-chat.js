@@ -1413,9 +1413,7 @@
         }
 
         // RDP: logic lives in quickconnect-rdp.js; this owns the session bar and placeholders.
-        async function connectRDP(deviceId, options) {
-            // One-shot password override: lives only in this call, never saved.
-            const overridePassword = options && typeof options.password === 'string' ? options.password : null;
+        async function connectRDP(deviceId, retryOpts) {
             const generation = await beginRemoteSession();
             if (generation === null) return;
             const isCurrent = () => !disposed && generation === connectionGeneration;
@@ -1437,7 +1435,7 @@
             const box = sessionEl.querySelector('.vd-qc-rdp-container');
             let session = null;
             let cancelled = false;
-            activeWS = { close: () => { cancelled = true; if (session) session.shutdown(); } };
+            activeWS = { close: () => { cancelled = true; retryOpts = null; if (session) session.shutdown(); } };
             QuickConnectRDP.wireToolbar(sessionEl, () => session, () => connectRDP(deviceId));
             const setStatus = state => {
                 QuickConnectRDP.setStatus(sessionEl, state, t);
@@ -1470,26 +1468,28 @@
                 if (!dead()) showEnd('error', 'desktop.qc_rdp_error_unavailable');
                 return;
             }
-            let creds, retryOpts;
+            let creds, login, alreadyStored;
             try {
                 creds = await requestTicket();
                 const issuedAt = Date.now();
                 if (dead()) return;
-                if (overridePassword !== null) {
-                    creds.password = overridePassword; retryOpts = { password: overridePassword };
+                login = QuickConnectRDP.savedLogin(device, cachedCredentials, creds);
+                if (retryOpts) {
+                    alreadyStored = login && creds.password === retryOpts.password;
+                    creds.password = retryOpts.password;
                 } else if (!creds.has_password) {
                     // The ticket lives 60 s: reuse it when the prompt is quick, else fetch a fresh one.
-                    const typed = await QuickConnectRDP.promptPassword({
+                    retryOpts = await QuickConnectRDP.promptPassword({
                         root: quickRoot, t, deviceName: device.name || '',
                         track: trackDialog
                     });
                     if (dead()) return;
-                    if (typed === null) { showEnd('disconnected', 'desktop.qc_rdp_cancelled'); return; }
+                    if (!retryOpts) { showEnd('disconnected', 'desktop.qc_rdp_cancelled'); return; }
                     if (Date.now() - issuedAt > 45000) {
                         creds = await requestTicket();
                         if (dead()) return;
                     }
-                    creds.password = typed; retryOpts = { password: typed };
+                    creds.password = retryOpts.password;
                 }
             } catch (err) {
                 if (dead()) return;
@@ -1502,12 +1502,26 @@
                 }
                 return;
             }
+            const saveAcceptedPassword = async ({ password, updateLogin }) => {
+                if (!updateLogin) return;
+                let saved = false;
+                if (password && login?.id === updateLogin.id && login.updated_at === updateLogin.updated_at) {
+                    saved = alreadyStored || await QuickConnectRDP.updatePassword({ device, login, password, api, isCurrent }).catch(() => false);
+                }
+                if (!isCurrent()) return;
+                showNotify(t(saved ? 'desktop.qc_password_stored' : 'desktop.qc_rdp_update_failed'));
+                if (saved && !alreadyStored) loadAll();
+            };
             session = QuickConnectRDP.connect(box, {
                 deviceId, host: device.ip_address || '', port: device.port || 3389,
                 ticket: creds.ticket, username: creds.username || '', domain: creds.domain || '', password: creds.password || '',
                 onStatus: state => {
                     if (dead()) return;
-                    if (state === 'connected') box.querySelector('.vd-qc-connecting')?.remove();
+                    if (state === 'connected') {
+                        box.querySelector('.vd-qc-connecting')?.remove();
+                        if (retryOpts) saveAcceptedPassword(retryOpts);
+                        retryOpts = null;
+                    }
                     if (state === 'connecting' || state === 'connected') setStatus(state);
                     // The canvas is shown after the library has handled this callback.
                     if (state === 'connected') setTimeout(() => { if (!dead()) focusSession(true); }, 0);
@@ -1521,17 +1535,16 @@
                             box, t, deviceId, confirm: showConfirmModal, notify: showNotify,
                             post: url => api(url, { method: 'POST' }), onTrusted: () => connectRDP(deviceId, retryOpts)
                         });
-                    }
+                    } else retryOpts = null;
                     if (logon) {
                         QuickConnectRDP.addPasswordRetryAction({
                             box, t,
                             onPassword: async () => {
-                                const typed = await QuickConnectRDP.promptPassword({
+                                const retry = await QuickConnectRDP.promptPassword({
                                     root: quickRoot, t, deviceName: device.name || '',
-                                    track: trackDialog
+                                    track: trackDialog, login
                                 });
-                                if (typed === null || !isCurrent()) return;
-                                connectRDP(deviceId, { password: typed });
+                                if (retry && isCurrent()) connectRDP(deviceId, retry);
                             }
                         });
                     }

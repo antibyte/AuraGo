@@ -296,22 +296,50 @@
             status.textContent = t('desktop.qc_status_' + known);
         }
 
-        // Masked password prompt for devices without a stored password. Resolves with
-        // the typed password, or null on Esc/Cancel. `track(cancel)` registers a
-        // canceller (window close, device switch) and returns an unregister function.
-        async function promptPassword({ root, t, deviceName, track }) {
-            const answers = await QuickConnectLogin.prompt({
+        // Only a retry for an existing, released login can replace its password.
+        // A ticket without a secret may indicate a restricted session.
+        function savedLogin(device, credentials, ticket) {
+            if (!ticket.has_password || !device.credential_id) return null;
+            const login = credentials?.find(item => item.id === device.credential_id);
+            const username = ticket.domain ? ticket.domain + '\\' + ticket.username : ticket.username;
+            return login?.type === 'login' && login.has_password && login.updated_at && login.username === username ? login : null;
+        }
+
+        // Recheck the device and login before using the same PUT as Edit Server.
+        // A delayed sign-in must not undo changes made while it was connecting.
+        async function updatePassword({ device, login, password, api, isCurrent }) {
+            const path = '/api/desktop/integrations/credentials/' + encodeURIComponent(login.id);
+            const [target, current] = await Promise.all([
+                api('/api/desktop/integrations/devices/' + encodeURIComponent(device.id)),
+                api(path)
+            ]);
+            if (!isCurrent() || target.protocol !== 'rdp' || target.credential_id !== login.id ||
+                target.ip_address !== device.ip_address || target.port !== device.port ||
+                current.id !== login.id || current.updated_at !== login.updated_at ||
+                current.type !== 'login' || current.username !== login.username) return false;
+            const { name, type, host, username, description, certificate_mode } = current;
+            await api(path, {
+                method: 'PUT', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name, type, host, username, description, certificate_mode, password })
+            });
+            return true;
+        }
+
+        // No write on submit. The session owner waits for IronRDP to accept the login.
+        async function promptPassword({ root, t, deviceName, track, login }) {
+            const reply = await QuickConnectLogin.prompt({
                 root,
                 t,
                 title: t('desktop.qc_rdp_password_title'),
                 account: deviceName || '',
-                fields: [{ label: t('desktop.qc_rdp_password_label'), secret: true }],
-                note: t('desktop.qc_login_not_saved'),
+                fields: [{ label: t(login ? 'desktop.qc_password' : 'desktop.qc_rdp_password_label'), secret: true }],
+                rememberLabel: login ? t('desktop.qc_rdp_update_password') : '',
+                note: t(login ? 'desktop.qc_rdp_update_scope' : 'desktop.qc_login_not_saved'),
                 submitLabel: t('desktop.qc_rdp_password_connect'),
                 submitIcon: 'monitor',
                 track
             });
-            return answers ? answers[0] : null;
+            return reply && { password: reply.answers[0], updateLogin: reply.remember ? login : null };
         }
 
         // Adds the "Trust new certificate" action to an error placeholder shown for
@@ -360,5 +388,5 @@
             actions.insertBefore(button, actions.firstChild);
         }
 
-        return { preload, connect, rdpErrorKey, toolbarMarkup, wireToolbar, setStatus, promptPassword, addTrustAction, addPasswordRetryAction };
+        return { preload, connect, rdpErrorKey, toolbarMarkup, wireToolbar, setStatus, savedLogin, updatePassword, promptPassword, addTrustAction, addPasswordRetryAction };
     })();
