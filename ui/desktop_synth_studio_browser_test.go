@@ -1122,12 +1122,13 @@ func TestDesktopSynthStudioBrowser(t *testing.T) {
 }
 
 // clickSynthClip clicks the first clip. A new window width draws the clips again, so the one just found may already be
-// gone when the click arrives.
+// gone when the click arrives. rod waits for a vanished element until the page deadline, so each try has its own limit:
+// without one, the next try never started.
 func clickSynthClip(t *testing.T, page *rod.Page) {
 	t.Helper()
 	var err error
 	for range 5 {
-		if err = rod.Try(func() { page.MustElement(".ss-clip").MustClick() }); err == nil {
+		if err = rod.Try(func() { page.MustElement(".ss-clip").Timeout(5 * time.Second).MustClick() }); err == nil {
 			return
 		}
 	}
