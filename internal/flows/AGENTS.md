@@ -1000,6 +1000,8 @@ the contracts below describe the implemented behavior of each delivered slice.
   `c16StartedServer`, and change settings with `c15PublishConfig`, which publishes a new snapshot like the product;
   never write `s.Cfg` or `s.Flows` while any of them runs. The race detector reports the same race once per process:
   repeat a race check in fresh processes, not with `-count`.
+- A run keeps the trigger data map it was started with (`StartRadar`) and reads it in the background, even after
+  its status is final: callers and tests pass a new map for every start and never change it afterwards.
 
 ## Integration (plan 1c)
 - `internal/server` implements the interfaces of this package; the wiring, the API, the bridge and the

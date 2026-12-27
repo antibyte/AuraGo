@@ -86,6 +86,8 @@ func (e RadarEntry) Matches(flow, node, kind, event, resource string) bool {
 // StartRadar starts only the validated node in the exact live revision we inspected.
 // Never fan out a monitor to general device events. Passing nil to startLive
 // preserves a manual trigger's own configured data, unlike normalizing "".
+// The run keeps data and reads it in the background: pass a new map for every
+// start and do not change it afterwards.
 func (s *Service) StartRadar(ctx context.Context, flow, node, kind string, data map[string]any, reserve func(time.Duration) bool) (StartResult, error) {
 	if err := s.automaticRunsAllowed(); err != nil {
 		return StartResult{}, err
