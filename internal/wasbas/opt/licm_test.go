@@ -9,6 +9,67 @@ import (
 	"aurago/internal/wasbas/ir"
 )
 
+func TestReleaseTrigCalls(t *testing.T) {
+	const src = `Function Wave(t As Double, n As Integer) As Double
+ Dim i As Integer, total As Double
+ For i = 1 To n
+    total += Sin(t) + Cos(t) + Sin(t) + Sin(i + t)
+    total += Rnd() + Rnd() + Timer() + Timer()
+ Next
+ Return total
+End Function
+Print Wave(0.35, 40)
+Print Wave(2.0, 0)
+`
+	for _, tc := range []struct {
+		name                string
+		release, gvn, licm  bool
+		sin, cos, invariant int
+	}{
+		{"release", true, true, true, 2, 1, 2},
+		{"without gvn", true, false, true, 3, 1, 3},
+		{"without licm", true, true, false, 2, 1, 0},
+		{"ide", false, true, true, 3, 1, 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			o := ForProfile(ir.ProfileIDERun)
+			if tc.release {
+				o = ForProfile(ir.ProfileRelease)
+			}
+			o.Inline, o.GVN, o.LICM = false, tc.gvn, tc.licm
+			m := profileModule(t, src, o)
+			f := m.FuncByName("Wave")
+			loops := analysis.Loops(f)
+			count := map[string]int{}
+			outside, rng, timer := 0, 0, 0
+			for _, b := range f.Blocks {
+				for _, v := range b.Values {
+					if loops.Innermost(b) != nil {
+						if v.Op == ir.OpCall && v.Func.Name == "$rt_rnd" {
+							rng++
+						}
+						if v.Op == ir.OpCallHost && v.Sym == "wb.timer" {
+							timer++
+						}
+					}
+					if v.Op == ir.OpCallHost {
+						count[v.Sym]++
+						if loops.Innermost(b) == nil && pureTrig(v) {
+							outside++
+						}
+					}
+				}
+			}
+			if rng != 2 || timer != 2 {
+				t.Fatalf("loop lost an effectful call: Rnd=%d Timer=%d\n%s", rng, timer, ir.PrintFunc(m, f))
+			}
+			if count["wb.math_sin"] != tc.sin || count["wb.math_cos"] != tc.cos || outside != tc.invariant {
+				t.Fatalf("calls=%v invariant=%d\n%s", count, outside, ir.PrintFunc(m, f))
+			}
+		})
+	}
+}
+
 const licmSrc = `Function Sum(n As Integer, k As Integer) As Integer
   Dim a(9) As Integer
   Dim s As Integer = 0

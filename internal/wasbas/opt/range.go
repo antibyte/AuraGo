@@ -120,6 +120,7 @@ type rangeState struct {
 	conds     []rangeCond
 	reduce    map[*ir.Value]bool
 	safe      map[safeDataKey]bool
+	exactI32  map[*ir.Value]*ir.Value
 }
 
 // rangeChecks removes checks that cannot fail and folds integer compares and branch conditions
@@ -130,12 +131,11 @@ func rangeChecks(pc *passCtx, f *ir.Func) bool {
 	return commit != nil && commit()
 }
 
-// rangeAnalyze does the work of rangeChecks that only reads pc and only changes f, so that it may
-// run for several functions at once (not with pc.exactI32 set: the walk writes that map). The
-// returned commit, nil when there is nothing to do, updates the shared state and reports
+// rangeAnalyze only reads pc and changes f, so it may run for several functions at once.
+// The returned commit, nil when there is nothing to do, updates the shared state and reports
 // whether the pass changed anything. Commits run one at a time, in m.Funcs order.
 func rangeAnalyze(pc *passCtx, f *ir.Func) func() bool {
-	if !rangeWorth(f) {
+	if !rangeWorth(f, pc.exactI32 != nil) {
 		return nil
 	}
 	fo := analysis.Loops(f)
@@ -169,19 +169,29 @@ func rangeAnalyze(pc *passCtx, f *ir.Func) func() bool {
 		}
 	}
 	s.walk()
-	safe := s.safe
+	// Publish only this function's current proofs in the ordered commit.
+	// Capture the maps rather than retaining the entire range walk.
+	safe, exact := s.safe, s.exactI32
+	commitFacts := func() bool {
+		if exact != nil {
+			pc.exactI32[f] = exact
+		} else {
+			delete(pc.exactI32, f)
+		}
+		return pc.keepSafeData(f, safe)
+	}
 	// Packing may add a data type to the module, so it waits for the commit. Without a
 	// candidate, apply changes f alone and the state of the walk is released here.
 	if pc.o.PackArrays && s.mayPack() {
 		return func() bool {
-			safeGrew := pc.keepSafeData(f, safe)
+			safeGrew := commitFacts()
 			packed := s.packPrivateArrays()
 			return s.apply() || packed || safeGrew
 		}
 	}
 	changed := s.apply()
 	return func() bool {
-		safeGrew := pc.keepSafeData(f, safe)
+		safeGrew := commitFacts()
 		return changed || safeGrew
 	}
 }
@@ -979,9 +989,10 @@ func (s *rangeState) value(v *ir.Value) {
 		// A later rewrite must still use the same integer source.
 		x, _ := s.iv(v.Args[0])
 		if x.lo >= -(1<<24) && x.hi <= 1<<24 {
-			s.pc.exactI32[v] = v.Args[0]
-		} else {
-			delete(s.pc.exactI32, v)
+			if s.exactI32 == nil {
+				s.exactI32 = make(map[*ir.Value]*ir.Value)
+			}
+			s.exactI32[v] = v.Args[0]
 		}
 	case v.Op == ir.OpDivS || v.Op == ir.OpRemS:
 		if d, ok := rangeConstOK(v.Args[1]); ok && d > 1 && d&(d-1) == 0 {
@@ -1748,11 +1759,13 @@ func (s *rangeState) cmpFloatIv(v *ir.Value) rangeIv {
 	return rangeIv{0, 1}
 }
 
-// rangeWorth reports whether f has a check or test range handles, or a compare.
-func rangeWorth(f *ir.Func) bool {
+// A caller that just masks a coordinate before passing it on may have no
+// checks or comparisons. Its i32 to Single proof still matters at the call.
+func rangeWorth(f *ir.Func, conversions bool) bool {
 	for _, b := range f.Blocks {
 		for _, v := range b.Values {
-			if rangeCheck(v.Op) || rangeCmp(v) || rangeFloatCmp(v) || v.Op == ir.OpDivS || v.Op == ir.OpRemS {
+			if rangeCheck(v.Op) || rangeCmp(v) || rangeFloatCmp(v) || v.Op == ir.OpDivS || v.Op == ir.OpRemS ||
+				conversions && v.Op == ir.OpI2F && v.Type.Kind == ir.KF32 {
 				return true
 			}
 		}

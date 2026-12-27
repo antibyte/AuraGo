@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { loadRuntime, mulberry32, runModule, RUNTIME_DIR, RUNTIME_FILES } from './node-host.mjs';
+import { checkQbScreen } from './test-qb-screen.mjs';
 
 const R = loadRuntime();
 const SCRATCH = 16;
@@ -625,28 +626,7 @@ check('imageHeaderSize reads PNG, GIF and JPEG sizes from the header and refuses
   assert.equal(R.imageHeaderSize(png.subarray(0, 20)), null);
 });
 
-check('qb_present hashes the QB frame with FNV-1a 64, hands the device RGBA and hides again (P4c Part 0 §8.3, §8.4)', () => {
-  const fnvRef = (bytes) => {
-    let h = 0xcbf29ce484222325n;
-    for (const b of bytes) h = ((h ^ BigInt(b)) * 0x100000001b3n) & 0xffffffffffffffffn;
-    return h.toString(16).padStart(16, '0');
-  };
-  assert.equal(fnvRef([97]), 'af63dc4c8601ec8c');
-  const shown = [];
-  const host = newHost({ qbDevice: { present: (w, h, rgba) => shown.push([w, h, rgba ? Array.from(rgba.subarray(0, 8)) : null]) } });
-  const pal = Array.from({ length: 768 }, (_, i) => i % 251);
-  new Uint16Array(host.memory.buffer, 16, 4).set([1, 15, 0x1ff, 4]);
-  new Uint16Array(host.memory.buffer, 64, 768).set(pal);
-  assert.equal(host.qbScreen.hash, '');
-  host.imports.wb_gfx.qb_present(16, 4, 2, 2, 64, 768);
-  assert.equal(host.qbScreen.hash, fnvRef([2, 0, 2, 0, 1, 15, 0xff, 4, ...pal]));
-  assert.deepEqual([host.qbScreen.w, host.qbScreen.h, host.qbScreen.presents], [2, 2, 1]);
-  assert.deepEqual(shown, [[2, 2, [3, 4, 5, 255, 45, 46, 47, 255]]]);
-  assert.throws(() => host.imports.wb_gfx.qb_present(16, 3, 2, 2, 64, 768), /qb_present/);
-  host.imports.wb_gfx.qb_present(16, 0, 0, 0, 64, 0);
-  assert.deepEqual([host.qbScreen.w, host.qbScreen.hash], [0, '']);
-  assert.deepEqual(shown[shown.length - 1], [0, 0, null]);
-});
+check('qb_present hashes the QB frame with FNV-1a 64, hands the device RGBA and hides again (P4c Part 0 §8.3, §8.4)', () => checkQbScreen(newHost));
 
 check('document calls and asynchronous handles isolate runs and never log data', () => {
   const sent = [];

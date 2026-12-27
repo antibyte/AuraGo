@@ -105,9 +105,9 @@ type licmState struct {
 // or are invariant, and it is (a) speculable and not a test op, (b) a GlobalGet of a global no
 // loop value writes, (c) a StructGet of a ref known non-null before the loop whose class no loop
 // value writes, (d) a DataLen of a ref known non-null before the loop (array length is
-// immutable), or (e) a DataGet whose ref is non-null, whose class no loop value writes, and
-// whose index is provably in bounds before the loop. Invariant constants move only as operands
-// of a moved value.
+// immutable), (e) a DataGet whose ref is non-null, whose class no loop value writes, and
+// whose index is provably in bounds before the loop, or (f) a pure trig import in Release.
+// Invariant constants move only as operands of a moved value.
 func (ls *licmState) collect(fo *analysis.Forest, l *analysis.Loop) []*ir.Value {
 	var eff *analysis.Effects
 	for _, b := range l.Blocks {
@@ -122,7 +122,7 @@ func (ls *licmState) collect(fo *analysis.Forest, l *analysis.Loop) []*ir.Value 
 		all := analysis.Class{Kind: analysis.ClassAny}
 		for _, b := range l.Blocks {
 			for _, v := range b.Values {
-				if eff.Writes(v, all) {
+				if eff.Writes(v, all) && !(ls.pc.o.Specialize && pureTrig(v)) {
 					writers = append(writers, v)
 				}
 			}
@@ -136,6 +136,10 @@ func (ls *licmState) collect(fo *analysis.Forest, l *analysis.Loop) []*ir.Value 
 				continue
 			}
 			switch v.Op {
+			case ir.OpCallHost:
+				if !ls.pc.o.Specialize || !pureTrig(v) {
+					continue
+				}
 			case ir.OpGlobalGet:
 				if licmWritten(eff, writers, eff.Read(v)) {
 					continue
@@ -184,6 +188,20 @@ func (ls *licmState) collect(fo *analysis.Forest, l *analysis.Loop) []*ir.Value 
 		}
 	}
 	return out
+}
+
+// These scalar imports are direct Math functions in the browser and pure
+// float operations in the interpreter. They never suspend, record a command
+// or raise a BASIC error. Leave all argument checks at their original sites.
+func pureTrig(v *ir.Value) bool {
+	if v.Op != ir.OpCallHost {
+		return false
+	}
+	switch v.Sym {
+	case "wb.math_sin", "wb.math_cos", "wb.math_tan", "wb.math_atan":
+		return true
+	}
+	return false
 }
 
 // nonNull reports that r is not null on entry to l: analysis.NonNull, a CheckNull r in a block

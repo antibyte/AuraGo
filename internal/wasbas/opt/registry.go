@@ -28,7 +28,7 @@ type Options struct {
 
 	InlineBudget int          // base callee cost in IR values, 0 means 30
 	InlineSingle int          // largest callee with exactly one call site in the module; 0 turns the rule off
-	Specialize   bool         // price constant arguments and hot functions in Release
+	Specialize   bool         // specialize direct calls and recognize pure trig imports in Release
 	Profile      *CallProfile // optional, source-matched CLI profile
 }
 

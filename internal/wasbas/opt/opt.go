@@ -25,8 +25,8 @@ type passCtx struct {
 	o            Options
 	eff          *analysis.Effects // nil until effects() is called; reset before every pass run
 	ab           *analysis.ArrayBoundsInfo
-	inlineGrowth map[*ir.Func]int        // shared by both inlining rounds of a profiled build
-	exactI32     map[*ir.Value]*ir.Value // i32 to Single conversions proven lossless by range
+	inlineGrowth map[*ir.Func]int                     // shared by both inlining rounds
+	exactI32     map[*ir.Func]map[*ir.Value]*ir.Value // lossless i32 to Single conversions by caller
 	safeData     map[*ir.Func]map[safeDataKey]bool
 
 	// Skip bookkeeping: a (pass, function) pair that reported no change is not run again until
@@ -199,8 +199,8 @@ func pipeline(ctx context.Context, m *ir.Module, o Options) (int, error) {
 	hasProfile := o.Inline && o.Specialize && o.Profile != nil && len(o.Profile.Hot) != 0 && !sbCatchable(m)
 	if o.Inline && !sbCatchable(m) && (o.InlineSingle > 0 || hasProfile) {
 		pc.inlineGrowth = make(map[*ir.Func]int)
-		if hasProfile && o.Range {
-			pc.exactI32 = make(map[*ir.Value]*ir.Value)
+		if o.Specialize && o.Range {
+			pc.exactI32 = make(map[*ir.Func]map[*ir.Value]*ir.Value)
 		}
 	}
 	early := []pass{
@@ -350,8 +350,7 @@ func runPass(pc *passCtx, p pass) (changed bool, err error) {
 	}
 	did := make([]bool, len(todo))
 	var commits []func() bool
-	// The range walk writes pc.exactI32 in a profiled build.
-	scan := p.scan != nil && pc.exactI32 == nil
+	scan := p.scan != nil
 	if scan {
 		commits = make([]func() bool, len(todo))
 	}

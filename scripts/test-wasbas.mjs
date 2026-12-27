@@ -21,6 +21,7 @@ const BUDGET_FILES = [
   path.join(ROOT, 'scripts', 'test-wasbas.mjs'),
   path.join(ROOT, 'scripts', 'wasbas', 'node-host.mjs'),
   path.join(ROOT, 'scripts', 'wasbas', 'test-runtime-unit.mjs'),
+  path.join(ROOT, 'scripts', 'wasbas', 'test-qb-screen.mjs'),
   path.join(ROOT, 'scripts', 'wasbas', 'test-media-unit.mjs'),
   path.join(ROOT, 'scripts', 'wasbas', 'test-devices-unit.mjs'),
   path.join(ROOT, 'scripts', 'wasbas', 'test-ai-unit.mjs'),

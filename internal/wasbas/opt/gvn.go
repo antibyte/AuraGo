@@ -51,6 +51,7 @@ type gvnState struct {
 	e         *analysis.Effects
 	ab        *analysis.ArrayBoundsInfo
 	catchable bool
+	trig      bool
 	f         *ir.Func
 	dom       *ir.DomTree
 	uses      *analysis.UseTable
@@ -71,7 +72,8 @@ type gvnState struct {
 //
 // Pure values merge when op, type, Heap, Global, AuxInt, AuxF bits and the numbered operands
 // match; Add, Mul, And, Or, Xor, Eq and Ne sort their operands. Constants are numbered by
-// content but never replaced. Allocations, calls, StmtMark, Raise and params never merge. A
+// content but never replaced. Release can also merge pure trig imports by import index.
+// Allocations, other calls, StmtMark, Raise and params never merge. A
 // check is dropped when a check with the same op, AuxInt and operands (the trailing stmt
 // operand aside) dominates it: that check stopped the program or passed on the same operands.
 //
@@ -89,6 +91,7 @@ func gvn(pc *passCtx, f *ir.Func) bool {
 		e:         pc.effects(),
 		ab:        pc.arrayBounds(),
 		catchable: sbCatchable(pc.m),
+		trig:      pc.o.Specialize,
 		f:         f,
 		dom:       f.Dominators(),
 		uses:      analysis.NewUseTable(f),
@@ -162,7 +165,7 @@ func (s *gvnState) value(v *ir.Value, avail map[gvnKey]gvnLoad) {
 		s.check(v)
 	case !s.catchable && gvnIsPureDimCall(v):
 		s.dimCall(v)
-	case analysis.Pure(v):
+	case analysis.Pure(v) || s.trig && pureTrig(v):
 		s.number(v)
 	default:
 		s.effect(v, avail)
@@ -494,7 +497,7 @@ func (s *gvnState) blockWriters(b *ir.Block) []*ir.Value {
 	}
 	var ws []*ir.Value
 	for _, v := range b.Values {
-		if s.e.Writes(v, analysis.Class{Kind: analysis.ClassAny}) {
+		if s.e.Writes(v, analysis.Class{Kind: analysis.ClassAny}) && !(s.trig && pureTrig(v)) {
 			ws = append(ws, v)
 		}
 	}

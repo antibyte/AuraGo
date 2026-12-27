@@ -68,7 +68,23 @@ Next
 			if f == nil || len(f.Params) != n || f.Params[0].Kind != tc.want {
 				t.Fatalf("expected %d parameters starting with %v\n%s", n, tc.want, ir.Print(m))
 			}
+			// A shared helper can shed an exact round trip without a profile.
+			// If any call prevents it, leave even the common mode intact.
+			plain := ForProfile(ir.ProfileRelease)
+			plain.InlineBudget = 1
+			plainCount := n
+			if tc.want != ir.KI32 {
+				plainCount = 2
+			}
+			shared := profileModule(t, program, plain).FuncByName("EmitValue")
+			if shared == nil || len(shared.Params) != plainCount || shared.Params[0].Kind != tc.want {
+				t.Fatalf("ordinary release: expected %d parameters starting with %v", plainCount, tc.want)
+			}
 			if tc.name == "single" {
+				plain.Range = false
+				if f := profileModule(t, program, plain).FuncByName("EmitValue"); len(f.Params) != 2 || f.Params[0].Kind != ir.KF32 {
+					t.Fatal("ordinary release specialized without range proofs")
+				}
 				o.Range = false
 				if f := profileModule(t, program, o).FuncByName("EmitValue"); f.Params[0].Kind != ir.KF32 {
 					t.Fatal("specialized Single with range disabled")
@@ -88,6 +104,40 @@ Next
 						t.Fatalf("%s changed signature", toggle)
 					}
 				}
+			}
+		})
+	}
+}
+
+func TestSharedIntegerArgumentsAcrossCallers(t *testing.T) {
+	const src = `Function Pixel(x As Single, y As Single, mode As Integer) As Integer
+ If mode = 1 Then Return CInt(x) + CInt(y)
+ Return CInt(x) - CInt(y)
+End Function
+Function Row(n As Integer) As Integer
+ Return Pixel(CSng(n And 255), CSng(n And 127), 1)
+End Function
+Dim i As Integer
+For i = 0 To 39
+ Print Row(i)
+ Print Pixel(CSng(i), CSng(i + 1), 1)
+Next
+`
+	o := ForProfile(ir.ProfileRelease)
+	o.InlineBudget, o.InlineSingle = 1, 1
+	for _, tc := range []struct {
+		name, arg string
+		want      ir.Kind
+	}{
+		{"both exact", "n And 255", ir.KI32},
+		{"unbounded caller", "n", ir.KF32},
+		{"lossy caller", "n + 16777217", ir.KF32},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			m := profileModule(t, strings.Replace(src, "n And 255", tc.arg, 1), o)
+			f := m.FuncByName("Pixel")
+			if f == nil || len(f.Params) != 2 || f.Params[0].Kind != tc.want || f.Params[1].Kind != ir.KI32 {
+				t.Fatalf("incorrect cross-caller specialization\n%s", ir.Print(m))
 			}
 		})
 	}
@@ -133,14 +183,17 @@ End Function
 Dim i As Integer
 For i = 1 To 40
  Print Observe(CSng(i))
+ Print Observe(CSng(i + 1))
 Next
 `
 	o := ForProfile(ir.ProfileRelease)
-	o.InlineBudget, o.InlineSingle = 1, 0
-	o.Profile = &CallProfile{Hot: map[string]bool{"Observe": true}}
-	f := profileModule(t, src, o).FuncByName("Observe")
-	if f == nil || len(f.Params) != 1 || f.Params[0].Kind != ir.KF32 {
-		t.Fatal("a parameter used in floating-point arithmetic must stay Single")
+	o.InlineBudget = 1
+	for _, profile := range []*CallProfile{nil, {Hot: map[string]bool{"Observe": true}}} {
+		o.Profile = profile
+		f := profileModule(t, src, o).FuncByName("Observe")
+		if f == nil || len(f.Params) != 1 || f.Params[0].Kind != ir.KF32 {
+			t.Fatal("a parameter used in floating-point arithmetic must stay Single")
+		}
 	}
 }
 

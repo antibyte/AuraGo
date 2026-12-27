@@ -60,7 +60,7 @@ func runInliner(pc *passCtx, late bool) bool {
 		in.budget = inlineDefaultBudget
 	}
 	changed := false
-	if late && in.specialize && in.profile != nil && len(in.profile.Hot) != 0 {
+	if late && in.specialize && (pc.o.Range || in.profile != nil && len(in.profile.Hot) != 0) {
 		changed = in.specializeParameters(pc)
 	}
 	for _, scc := range in.calls.SCCs {

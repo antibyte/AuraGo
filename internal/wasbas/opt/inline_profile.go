@@ -11,7 +11,9 @@ import (
 // range analysis and dead-code elimination have exposed constants and small
 // bodies. The ordinary fixpoint after the late passes simplifies the copies.
 func specializeHotCalls(pc *passCtx) bool {
-	return runInliner(pc, true)
+	changed := runInliner(pc, true)
+	pc.exactI32 = nil
+	return changed
 }
 
 // All WasBas calls are direct. Collect every site, including cold paths never
@@ -28,8 +30,15 @@ func (in *inliner) specializeParameters(pc *passCtx) bool {
 					continue
 				}
 				g := v.Func
-				if g.Kind != ir.FuncUser || !in.profile.Hot[g.Name] || in.calls.Recursive[g] ||
+				if g.Kind != ir.FuncUser || in.calls.Recursive[g] ||
 					g == in.m.Entry || g == in.m.QBFlush || g == in.m.ParRoot() || len(g.Blocks) == 0 {
+					continue
+				}
+				if in.profile != nil {
+					if !in.profile.Hot[g.Name] {
+						continue
+					}
+				} else if in.calls.Sites[g] < 2 || !slices.ContainsFunc(g.Params, ir.Type.IsFloat) {
 					continue
 				}
 				sites[g] = append(sites[g], v)
@@ -45,14 +54,35 @@ func (in *inliner) specializeParameters(pc *passCtx) bool {
 		if len(calls) == 0 {
 			continue
 		}
-		var uses *analysis.UseTable
 		b := f.Entry()
+		// In ordinary Release builds, specialize shared helpers only when
+		// this removes an exact integer round trip (e.g. pixel coordinates).
+		// A profile can also justify specializing constants on their own.
+		var uses *analysis.UseTable
+		converted := false
+		if pc.o.Range {
+			for i, p := range b.Params {
+				if !p.Type.IsFloat() || !exactIntegerSites(pc, calls, i) {
+					continue
+				}
+				if uses == nil {
+					uses = analysis.NewUseTable(f)
+				}
+				if onlyIntConversions(uses.Of(p)) {
+					specializeInteger(f, calls, i, uses.Of(p))
+					converted = true
+				}
+			}
+		}
+		if !converted && in.profile == nil {
+			continue
+		}
+		changed = changed || converted
 		// Dropping an argument leaves all earlier indices valid.
 		for i := len(b.Params) - 1; i >= 0; i-- {
 			p := b.Params[i]
 			a := calls[0].Args[i]
-			switch {
-			case isConst(a) && in.growth[f] < inlineGrowthCap && sameArgument(calls, i, a):
+			if isConst(a) && in.growth[f] < inlineGrowthCap && sameArgument(calls, i, a) {
 				c := b.InsertValue(0, a.Op, a.Type)
 				c.AuxInt, c.AuxF = a.AuxInt, a.AuxF
 				f.ReplaceUses(p, c)
@@ -63,14 +93,6 @@ func (in *inliner) specializeParameters(pc *passCtx) bool {
 				}
 				in.growth[f]++
 				changed = true
-			case a.Op == ir.OpI2F && pc.o.Range && exactIntegerSites(pc, calls, i):
-				if uses == nil {
-					uses = analysis.NewUseTable(f)
-				}
-				if onlyIntConversions(uses.Of(p)) {
-					specializeInteger(f, calls, i, uses.Of(p))
-					changed = true
-				}
 			}
 		}
 	}
@@ -92,7 +114,7 @@ func sameArgument(calls []*ir.Value, i int, first *ir.Value) bool {
 func exactIntegerSites(pc *passCtx, calls []*ir.Value, i int) bool {
 	for _, call := range calls {
 		a := call.Args[i]
-		if a.Op != ir.OpI2F || a.Args[0].Type.Kind != ir.KI32 || a.Type.Kind == ir.KF32 && pc.exactI32[a] != a.Args[0] {
+		if a.Op != ir.OpI2F || a.Args[0].Type.Kind != ir.KI32 || a.Type.Kind == ir.KF32 && pc.exactI32[a.Block.Func][a] != a.Args[0] {
 			return false
 		}
 	}
