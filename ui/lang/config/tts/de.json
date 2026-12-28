@@ -147,6 +147,6 @@
   "config.tts.supertonic_data_path_help": "Ordner für Modelle und Daten des Containers, relativ zum AuraGo-Verzeichnis (Standard data/supertonic).",
   "config.tts.supertonic_container_name_help": "Name des Docker-Containers. Ändern Sie ihn nur, wenn der Standardname bereits belegt ist.",
   "config.tts.piper_port_help": "Port, auf dem der Piper-Container intern lauscht (Standard 10200).",
-  "config.tts.piper_image_help": "Docker-Image, aus dem der Piper-Container gestartet wird. Nur ändern, wenn Sie ein eigenes Image verwenden.",
+  "config.tts.piper_image_help": "Docker-Image, aus dem der Piper-Container gestartet wird. Ändere es nur, wenn du ein eigenes Image verwendest.",
   "config.tts.piper_data_path_help": "Ordner für heruntergeladene Stimmen, relativ zum AuraGo-Verzeichnis (Standard data/piper)."
 }

@@ -40,5 +40,5 @@
   "config.mcp_server.token_error": "Token-Erzeugung fehlgeschlagen",
   "config.mcp_server.preset_applied": "Voreinstellung übernommen. Speichern, um die Tool-Auswahl zu behalten.",
   "config.mcp_server.endpoint_url_help": "Adresse, die MCP-Clients eintragen, um sich mit dem eingebauten Server von AuraGo zu verbinden.",
-  "config.mcp_server.token_help": "Bearer-Token für MCP-Clients. Ein neu erzeugter Token wird nur einmal angezeigt; kopieren Sie ihn sofort."
+  "config.mcp_server.token_help": "Bearer-Token für MCP-Clients. Ein neu erzeugter Token wird nur einmal angezeigt; kopiere ihn sofort."
 }
