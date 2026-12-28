@@ -2351,6 +2351,7 @@
     // Real input inside an app frame reaches the shell only as a report of that frame (desktop_sdk_channel.go).
     // It closes what a click on the desktop would close.
     function closeShellMenus() {
+        closeWidgetDrawer();
         setCompactTaskbarOverflowOpen(false);
         closeContextMenu();
         closeWindowMenu();
@@ -2364,8 +2365,10 @@
 
     function shellMenuOpen() {
         const start = $('vd-start-menu');
+        const drawer = document.getElementById('vd-widget-drawer');
         return !!(state.contextMenu || document.querySelector('.vd-window-menu.open:not(.closing)')
             || (start && !start.hidden && start.dataset.motionState !== 'closing')
+            || drawer?.classList.contains('open')
             || document.getElementById('vd-taskbar-overflow')?.dataset.open === 'true');
     }
 

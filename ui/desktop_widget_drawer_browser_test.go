@@ -11,6 +11,12 @@ func TestDesktopWidgetDrawerFocusBrowser(t *testing.T) {
 	page := desktopAuditBrowser(t).Timeout(time.Minute)
 	page.MustSetViewport(390, 844, 1, false)
 	page.MustEval(`() => {
+		window.widgetDrawerForeignEscapeActions = 0;
+		const countEscape = event => { if (event.key === 'Escape') window.widgetDrawerForeignEscapeActions++; };
+		window.addEventListener('keydown', countEscape, true);
+		document.addEventListener('keydown', countEscape);
+	}`)
+	page.MustEval(`() => {
 		const widgets = Array.from({length: 12}, (_, index) => ({
 			id: 'drawer-test-' + index,
 			name: 'Widget ' + (index + 1),
@@ -25,6 +31,8 @@ func TestDesktopWidgetDrawerFocusBrowser(t *testing.T) {
 	}`).Bool() {
 		t.Fatal("closed widget drawer was not initially hidden and inert")
 	}
+	page.MustElement("#vd-taskbar-more").MustClick()
+	waitForJSBool(t, page, `() => document.getElementById('vd-taskbar-overflow').dataset.open === 'true'`)
 	page.MustElement("#vd-widget-drawer-btn").MustClick()
 	waitForJSBool(t, page, `() => {
 		const drawer = document.getElementById('vd-widget-drawer');
@@ -38,11 +46,12 @@ func TestDesktopWidgetDrawerFocusBrowser(t *testing.T) {
 			&& drawer.inert && document.activeElement === document.getElementById('vd-widget-drawer-btn');
 	}`)
 	page.MustElement("#vd-widget-drawer-btn").MustClick()
-	page.Keyboard.MustType(input.Escape)
+	dispatchDesktopEscapeRepeat(t, page)
 	waitForJSBool(t, page, `() => {
 		const drawer = document.getElementById('vd-widget-drawer');
 		return !drawer.classList.contains('open') && drawer.inert
-			&& document.activeElement === document.getElementById('vd-widget-drawer-btn');
+			&& document.activeElement === document.getElementById('vd-widget-drawer-btn')
+			&& window.widgetDrawerForeignEscapeActions === 0;
 	}`)
 	page.MustElement("#vd-widget-drawer-btn").MustClick()
 	page.MustEval(`() => document.getElementById('vd-widget-drawer-backdrop').click()`)
@@ -51,6 +60,8 @@ func TestDesktopWidgetDrawerFocusBrowser(t *testing.T) {
 		return !drawer.classList.contains('open') && drawer.inert
 			&& document.activeElement === document.getElementById('vd-widget-drawer-btn');
 	}`)
+	page.MustElement("#vd-taskbar-more").MustClick()
+	waitForJSBool(t, page, `() => document.getElementById('vd-taskbar-overflow').dataset.open === 'false'`)
 	page.MustEval(`() => document.querySelector('.skip-link').focus()`)
 	page.Keyboard.MustType(input.Tab)
 	if !page.MustEval(`() => {
