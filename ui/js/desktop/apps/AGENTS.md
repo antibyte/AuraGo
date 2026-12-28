@@ -7964,6 +7964,15 @@ Verification (System World):
   Cancel/Escape use the existing administrator session stop endpoint; this cleanup
   is the exception to integration proxy routing. Failed stop/answer/clear requests
   remain visible and retryable. Verify `TestDesktopChatFailuresAndQuestionCancellationBrowser`.
+  The collapsed conversation sidebar is inert and `aria-hidden`; its toggle owns
+  `aria-controls` and `aria-expanded`. Opening focuses the search; Escape closes
+  an open narrow sidebar and restores focus to the visible toggle. Keep hidden
+  search and New Chat out of the tab order without disturbing the current chat.
+  Search reports an announced result count, explains no matches, and resets the
+  filter from the empty state while leaving the open conversation visible. Keep
+  these strings in all 16 desktop locales. Verify
+  `TestDesktopAgentChatSidebarFocusBrowser` and
+  `TestDesktopAgentChatSidebarSearchBrowser`.
   Window disposal closes pending question overlays and releases their focus/inert
   state. Terminal stream failures cancel the reader after retaining the draft.
   Verify with `node scripts/test-ui-regressions.mjs`.
@@ -8000,7 +8009,9 @@ Verification (System World):
   window uses a native mode selector with complete translated option names.
   Wider windows keep one-line mode tabs with an explicit active state. Short
   windows collapse the history and programmer readouts, while the keypad keeps
-  a scrollable area.
+  a scrollable area. Keep the history summary at its intrinsic height so flex
+  shrink is absorbed by the keypad instead of clipping the collapsed heading;
+  opening history remains bounded by its own scroll area.
   Compact and short workspace bounds include the full raised dock area so it
   cannot cover keys. Viewport clamps may temporarily reduce the registered
   calculator size, then restore it when the workspace grows; session-restored

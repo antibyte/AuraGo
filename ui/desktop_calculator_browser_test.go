@@ -61,26 +61,95 @@ func TestDesktopCalculatorLayoutBrowser(t *testing.T) {
 		}
 		click(`[data-mode="` + mode + `"]`)
 	}
+	scrollClick := func(key string) {
+		t.Helper()
+		page.MustEval(`key=>document.querySelector('[data-key="'+key+'"]').scrollIntoView({block:'nearest'})`, key)
+		click(`[data-key="` + key + `"]`)
+	}
+	scrollAndClickEquals := func(requireScroll bool) {
+		t.Helper()
+		scrollTop := page.MustEval(`()=>{
+			const keys=document.querySelector('.vd-calc-keys');
+			keys.scrollTop=0;
+			document.querySelector('[data-key="="]').scrollIntoView({block:'nearest'});
+			return keys.scrollTop;
+		}`).Num()
+		if requireScroll && scrollTop <= 0 {
+			t.Fatal("the scientific keypad must scroll to expose the equals key")
+		}
+		click(`[data-key="="]`)
+	}
+	checkHistorySummary := func(open bool) {
+		t.Helper()
+		if !page.MustEval(`expectedOpen=>{
+			const panel=document.querySelector('[data-history-panel]');
+			const summary=panel.querySelector('summary');
+			const panelRect=panel.getBoundingClientRect();
+			const summaryRect=summary.getBoundingClientRect();
+			return panel.open===expectedOpen && summaryRect.height>=20
+				&& summaryRect.top>=panelRect.top && summaryRect.bottom<=panelRect.bottom+1
+				&& panel.clientHeight+1>=summary.scrollHeight;
+		}`, open).Bool() {
+			t.Fatalf("calculator history summary is clipped (open=%v): %s", open, page.MustEval(`()=>{
+				const panel=document.querySelector('[data-history-panel]'),summary=panel.querySelector('summary');
+				return JSON.stringify({panel:panel.getBoundingClientRect().toJSON(),clientHeight:panel.clientHeight,
+					panelScrollHeight:panel.scrollHeight,summary:summary.getBoundingClientRect().toJSON(),summaryScrollHeight:summary.scrollHeight});
+			}`).Str())
+		}
+	}
 	page.MustSetViewport(390, 844, 1, false)
 	page.MustEval(`()=>{aurora.state.bootstrap.settings['desktop.mobile_experience']='disabled';aurora.applyDesktopSettings();}`)
 	page.MustEval(`async()=>{await fixtureOpen('calculator');}`)
 	settleViewport := func() {
 		page.MustEval(`()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))`)
 	}
-	naturalHeight := page.MustEval(`()=>parseFloat(document.querySelector('.vd-window[data-app-id="calculator"]').style.height)`).Num()
+	naturalSize := page.MustEval(`()=>{
+		const win=document.querySelector('.vd-window[data-app-id="calculator"]');
+		return {width:parseFloat(win.style.width),height:parseFloat(win.style.height)};
+	}`)
 	page.MustSetViewport(844, 390, 1, false)
 	settleViewport()
 	shortHeight := page.MustEval(`()=>parseFloat(document.querySelector('.vd-window[data-app-id="calculator"]').style.height)`).Num()
-	if shortHeight >= naturalHeight {
-		t.Fatalf("calculator must fit the landscape workspace, height stayed %vpx from %vpx", shortHeight, naturalHeight)
+	if shortHeight >= naturalSize.Get("height").Num() {
+		t.Fatalf("calculator must fit the landscape workspace, height stayed %vpx from %vpx", shortHeight, naturalSize.Get("height").Num())
+	}
+	selectMode("standard")
+	for _, key := range []string{"C", "7", "*", "6"} {
+		scrollClick(key)
+	}
+	scrollAndClickEquals(false)
+	if got := page.MustElement("[data-result]").MustText(); got != "42" {
+		t.Fatalf("7 × 6 must work in the 844 × 390 landscape window, got %q", got)
+	}
+	selectMode("scientific")
+	for _, key := range []string{"C", "4", "0", "+", "2"} {
+		scrollClick(key)
+	}
+	scrollAndClickEquals(true)
+	if got := page.MustElement("[data-result]").MustText(); got != "42" {
+		t.Fatalf("40 + 2 must work through the scrollable scientific keypad at 844 × 390, got %q", got)
 	}
 	page.MustSetViewport(740, 360, 1, false)
 	settleViewport()
+	checkHistorySummary(false)
+	click(".vd-calc-history-summary")
+	checkHistorySummary(true)
+	for _, key := range []string{"C", "4", "0", "+", "2"} {
+		scrollClick(key)
+	}
+	scrollAndClickEquals(true)
+	if got := page.MustElement("[data-result]").MustText(); got != "42" {
+		t.Fatalf("40 + 2 must work through the scrollable scientific keypad at 740 × 360, got %q", got)
+	}
 	page.MustSetViewport(390, 844, 1, false)
 	settleViewport()
-	returnedHeight := page.MustEval(`()=>parseFloat(document.querySelector('.vd-window[data-app-id="calculator"]').style.height)`).Num()
-	if returnedHeight != naturalHeight {
-		t.Fatalf("calculator must restore its registered height after rotation, got %vpx, want %vpx", returnedHeight, naturalHeight)
+	returnedSize := page.MustEval(`()=>{
+		const win=document.querySelector('.vd-window[data-app-id="calculator"]');
+		return {width:parseFloat(win.style.width),height:parseFloat(win.style.height)};
+	}`)
+	if returnedSize.Get("width").Num() != naturalSize.Get("width").Num() || returnedSize.Get("height").Num() != naturalSize.Get("height").Num() {
+		t.Fatalf("calculator must restore its registered 380 × 640 size after rotation, got %v × %v, want %v × %v",
+			returnedSize.Get("width").Num(), returnedSize.Get("height").Num(), naturalSize.Get("width").Num(), naturalSize.Get("height").Num())
 	}
 	page.MustEval(`()=>aurora.openApp('calculator',{sessionRestore:{key:'calculator-custom-size',width:320,height:480,left:16,top:16}})`)
 	customHeight := page.MustEval(`()=>parseFloat(document.querySelector('.vd-window[data-app-id="calculator"]').style.height)`).Num()

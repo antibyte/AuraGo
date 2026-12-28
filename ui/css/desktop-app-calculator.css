@@ -668,7 +668,7 @@
 }
 
 .vd-calc-history {
-    flex: 0 1 auto;
+    flex: 0 0 auto;
     min-width: 0;
     min-height: 0;
     max-height: min(32%, 148px);
