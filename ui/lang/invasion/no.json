@@ -1,4 +1,7 @@
 {
+  "invasion.disabled": "Invasion er slått av i innstillingene. Lister og redigering er ikke tilgjengelige.",
+  "invasion.load_failed": "Kunne ikke laste inn listene. Redigering er ikke tilgjengelig.",
+  "invasion.retry": "Last inn på nytt",
   "invasion.allow_unsandboxed": "Tillat shell uten isolasjon (krever også valg av shell)",
   "invasion.access_docker": "Docker API",
   "invasion.access_local": "Lokal",

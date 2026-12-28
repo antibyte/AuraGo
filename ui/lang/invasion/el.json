@@ -1,4 +1,7 @@
 {
+  "invasion.disabled": "Το Invasion είναι απενεργοποιημένο στις ρυθμίσεις. Οι λίστες και η επεξεργασία δεν είναι διαθέσιμες.",
+  "invasion.load_failed": "Δεν ήταν δυνατή η φόρτωση των λιστών. Η επεξεργασία δεν είναι διαθέσιμη.",
+  "invasion.retry": "Επαναφόρτωση",
   "invasion.allow_unsandboxed": "Να επιτρέπεται shell χωρίς απομόνωση (απαιτεί και επιλογή shell)",
   "invasion.access_docker": "Docker API",
   "invasion.access_local": "Τοπικό",

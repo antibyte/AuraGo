@@ -1,4 +1,7 @@
 {
+  "invasion.disabled": "Invasion is uitgeschakeld in de instellingen. Lijsten zijn niet beschikbaar en bewerken is niet mogelijk.",
+  "invasion.load_failed": "De lijsten konden niet worden geladen. Bewerken is niet mogelijk.",
+  "invasion.retry": "Opnieuw laden",
   "invasion.allow_unsandboxed": "Shell zonder isolatie toestaan (vereist ook selectie van shell)",
   "invasion.access_docker": "Docker API",
   "invasion.access_local": "Lokaal",

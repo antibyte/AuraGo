@@ -46,6 +46,9 @@ func operationalFixture(t *testing.T, browser *rod.Browser, route, template, sec
 				return
 			}
 			body := replies[r.URL.Path]
+			if body == `{"error":"Invasion Control is disabled"}` {
+				w.WriteHeader(http.StatusServiceUnavailable)
+			}
 			if r.URL.Query().Get("q") == "nomatch" {
 				body = "[]"
 			}
@@ -65,6 +68,61 @@ func operationalFixture(t *testing.T, browser *rod.Browser, route, template, sec
 	t.Cleanup(func() { _ = page.Close() })
 	page.MustSetViewport(390, 844, 1, false)
 	return page.Timeout(20 * time.Second).MustNavigate(server.URL + route).MustWaitLoad()
+}
+
+func TestOperationalContainersAndInvasionBrowser(t *testing.T) {
+	requirePrecisionBrowserSmoke(t)
+	browser := newSmokeBrowser(t)
+	t.Run("targets and lifecycle", func(t *testing.T) {
+		page := operationalFixture(t, browser, "/containers", "containers.html", "containers", map[string]string{
+			"/api/containers": `{"status":"ok","containers":[
+				{"id":"abc","names":["/first"],"state":"running","status":"Up About an hour (healthy)"},
+				{"id":"def","names":["/second"],"state":"exited","status":"Exited (137) 2 hours ago"},
+				{"id":"ghi","names":["/third"],"state":"created","status":"Created"}]}`,
+		})
+		page.MustWait(`() => document.querySelectorAll('.ct-card').length === 3`)
+		for _, width := range []int{390, 1280} {
+			page.MustSetViewport(width, 844, 1, false)
+			if !page.MustEval(`() => {
+				const cards = [...document.querySelectorAll('.ct-card')];
+				const states = cards.map(c => c.querySelector('.ct-card-state'));
+				return states[0].textContent.includes('1 Stunde') && states[0].textContent.includes('Intakt') &&
+					states[1].textContent.includes('137') && states[1].textContent.includes('vor 2 Stunden') &&
+					states[1].title === 'Exited (137) 2 hours ago' && states[2].textContent === 'Erstellt' &&
+					cards.every(c => {
+						const name = c.querySelector('.ct-card-name').textContent;
+						const buttons = [...c.querySelectorAll('.ct-card-actions button')];
+						return c.getAttribute('role') === 'group' && c.getAttribute('aria-label') === name &&
+							buttons.length >= 5 && buttons.every(b => b.getAttribute('aria-label') === b.innerText.trim() + ' · ' + name);
+					});
+			}`).Bool() {
+				t.Fatalf("container action or status at %d: %s", width, page.MustElement("#ct-grid").MustText())
+			}
+			page.MustElement("#ct-search").MustInput("first")
+			page.MustWait(`() => document.querySelectorAll('.ct-card').length === 1`)
+			page.MustEval(`() => { const el = document.getElementById('ct-search'); el.value = ''; el.dispatchEvent(new Event('input',{bubbles:true})); }`)
+			page.MustWait(`() => document.querySelectorAll('.ct-card').length === 3`)
+		}
+	})
+	t.Run("invasion disabled survives search and tab switch", func(t *testing.T) {
+		page := operationalFixture(t, browser, "/invasion", "invasion_control.html", "invasion", map[string]string{
+			"/api/invasion/nests": `{"error":"Invasion Control is disabled"}`, "/api/invasion/eggs": "[]",
+		})
+		page.MustWait(`() => document.querySelector('#invasion-unavailable').innerText.includes('ausgeschaltet')`)
+		page.MustElement("#invasion-search").MustInput("missing")
+		page.MustElement("#tab-eggs").MustClick()
+		if !page.MustEval(`() => document.querySelector('#invasion-unavailable').getBoundingClientRect().height > 0 &&
+			['btn-create','nest-save-btn','egg-save-btn'].every(id => document.getElementById(id).disabled) &&
+			['nests','eggs'].every(kind => document.getElementById(kind+'-empty').getBoundingClientRect().height === 0)`).Bool() {
+			t.Fatal("disabled state lost during navigation")
+		}
+	})
+	t.Run("empty invasion is editable", func(t *testing.T) {
+		page := operationalFixture(t, browser, "/invasion", "invasion_control.html", "invasion", nil)
+		page.MustWait(`() => !document.getElementById('btn-create').disabled`)
+		page.MustElement("#btn-create").MustClick()
+		page.MustWait(`() => document.querySelector('#nest-save-btn').getBoundingClientRect().height && !document.querySelector('#nest-save-btn').disabled`)
+	})
 }
 
 func TestOperationalMediaAndKnowledgeBrowser(t *testing.T) {

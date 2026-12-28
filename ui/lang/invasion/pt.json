@@ -1,4 +1,7 @@
 {
+  "invasion.disabled": "O Invasion está desativado nas definições. As listas e a edição estão indisponíveis.",
+  "invasion.load_failed": "Não foi possível carregar as listas. A edição está indisponível.",
+  "invasion.retry": "Recarregar",
   "invasion.allow_unsandboxed": "Permitir shell sem isolamento (também exige selecionar shell)",
   "invasion.access_docker": "Docker API",
   "invasion.access_local": "Local",

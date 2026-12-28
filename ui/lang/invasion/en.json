@@ -1,4 +1,7 @@
 {
+  "invasion.disabled": "Invasion is turned off in settings. Lists and editing are unavailable.",
+  "invasion.load_failed": "The lists could not be loaded. Editing is unavailable.",
+  "invasion.retry": "Reload",
   "invasion.allow_unsandboxed": "Allow shell without isolation (also requires a shell tool)",
   "invasion.access_docker": "Docker API",
   "invasion.access_local": "Local",

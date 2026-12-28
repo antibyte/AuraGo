@@ -1,4 +1,7 @@
 {
+  "invasion.disabled": "Funkcja Invasion jest wyłączona w ustawieniach. Listy i edycja są niedostępne.",
+  "invasion.load_failed": "Nie udało się wczytać list. Edycja jest niedostępna.",
+  "invasion.retry": "Wczytaj ponownie",
   "invasion.allow_unsandboxed": "Zezwól na shell bez izolacji (wymaga także wyboru shell)",
   "invasion.access_docker": "Docker API",
   "invasion.access_local": "Lokalny",
