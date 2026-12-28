@@ -1737,8 +1737,9 @@ New app-scoped prefixes must contain no `ad` substring; verify
   `ui/js/config/integration_actions.js`; keep their saved-state/Vault gating,
   inline status region, and all-locale translation coverage intact.
 - Manus status is unverified until a successful connection test. A probe result
-  applies only to the same section render and unchanged draft; invalidate pending
-  probes when the user edits a Manus setting or reopens the section. Verify
+  applies only to the same section render and accepted Config-state revision;
+  invalidate pending probes when the user edits a Manus setting or reopens the
+  section without retaining secret values in probe state. Verify
   `TestConfigManusUnverifiedStatusYieldsToLatestProbeBrowser` and
   `TestConfigManusStaleProbeIsDiscardedOnRerenderAndDraftChangeBrowser`.
 - Preserve lazy section loading and existing REST request shapes.
