@@ -768,6 +768,32 @@ func TestPaperlessTestConnectionCancelled(t *testing.T) {
 	}
 }
 
+func TestPaperlessTestConnectionDoesNotExposeErrorBody(t *testing.T) {
+	const upstreamHTML = "<!doctype html><title>synthetic upstream failure</title><p>private diagnostic fixture</p>"
+	srv, cfg := newTestPaperlessServer(t, func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html")
+		w.WriteHeader(http.StatusInternalServerError)
+		_, _ = io.WriteString(w, upstreamHTML)
+	})
+	defer srv.Close()
+
+	result := PaperlessTestConnection(cfg)
+	var parsed FSResult
+	if err := json.Unmarshal([]byte(result), &parsed); err != nil {
+		t.Fatalf("parse result: %v", err)
+	}
+	if parsed.Status != "error" || !strings.Contains(parsed.Message, "HTTP 500") {
+		t.Fatalf("status/message = %q/%q", parsed.Status, parsed.Message)
+	}
+	if strings.Contains(result, upstreamHTML) || strings.Contains(result, "private diagnostic fixture") {
+		t.Fatal("connection test returned the upstream error document")
+	}
+	details, ok := parsed.Data.(map[string]interface{})
+	if !ok || details["code"] != "paperless_http_error" || details["http_status"] != float64(http.StatusInternalServerError) {
+		t.Fatalf("safe diagnostic data = %#v", parsed.Data)
+	}
+}
+
 func TestPaperlessSearchUsesNameFoundBeforeForeignNext(t *testing.T) {
 	var srv *httptest.Server
 	tagPages := 0

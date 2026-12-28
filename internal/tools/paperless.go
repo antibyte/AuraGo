@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"math"
@@ -29,6 +30,20 @@ type PaperlessConfig struct {
 
 // paperlessHTTPClient is a shared HTTP client for Paperless-ngx calls.
 var paperlessHTTPClient = &http.Client{Timeout: 60 * time.Second, CheckRedirect: security.SameOriginRedirect}
+
+type paperlessHTTPStatusError struct {
+	statusCode int
+}
+
+func (e *paperlessHTTPStatusError) Error() string {
+	return fmt.Sprintf("Paperless-ngx replied with HTTP %d", e.statusCode)
+}
+
+type paperlessInvalidResponseError struct{}
+
+func (*paperlessInvalidResponseError) Error() string {
+	return "Paperless-ngx returned an invalid API response"
+}
 
 // ── Internal helpers ─────────────────────────────────────────────────
 
@@ -58,14 +73,30 @@ func paperlessRequest(cfg PaperlessConfig, method, endpoint string, body io.Read
 
 // paperlessJSON performs a GET request and decodes the JSON response body.
 func paperlessJSON(cfg PaperlessConfig, endpoint string) (map[string]interface{}, error) {
+	return paperlessJSONWithErrorBody(cfg, endpoint, true)
+}
+
+// paperlessJSONForConnectionTest omits upstream error documents from the connection-test result.
+func paperlessJSONForConnectionTest(cfg PaperlessConfig, endpoint string) (map[string]interface{}, error) {
+	return paperlessJSONWithErrorBody(cfg, endpoint, false)
+}
+
+func paperlessJSONWithErrorBody(cfg PaperlessConfig, endpoint string, includeErrorBody bool) (map[string]interface{}, error) {
 	resp, err := paperlessRequest(cfg, "GET", endpoint, nil, "")
 	if err != nil {
 		return nil, err
 	}
 	defer resp.Body.Close()
 
+	if !includeErrorBody && (resp.StatusCode < 200 || resp.StatusCode >= 300) {
+		return nil, &paperlessHTTPStatusError{statusCode: resp.StatusCode}
+	}
+
 	data, err := readHTTPResponseBody(resp.Body, maxHTTPResponseSize)
 	if err != nil {
+		if !includeErrorBody {
+			return nil, &paperlessInvalidResponseError{}
+		}
 		return nil, fmt.Errorf("failed to read paperless response body: %w", err)
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
@@ -74,6 +105,9 @@ func paperlessJSON(cfg PaperlessConfig, endpoint string) (map[string]interface{}
 
 	var result map[string]interface{}
 	if err := json.Unmarshal(data, &result); err != nil {
+		if !includeErrorBody {
+			return nil, &paperlessInvalidResponseError{}
+		}
 		return nil, fmt.Errorf("failed to parse JSON: %w", err)
 	}
 	return result, nil
@@ -518,9 +552,32 @@ func PaperlessTestConnection(cfg PaperlessConfig) string {
 		return paperlessEncode(FSResult{Status: "error", Message: "Paperless-ngx API token is not configured"})
 	}
 	// Hit a lightweight endpoint to verify URL + token
-	result, err := paperlessJSON(cfg, "tags/?page_size=1")
+	result, err := paperlessJSONForConnectionTest(cfg, "tags/?page_size=1")
 	if err != nil {
-		return paperlessEncode(FSResult{Status: "error", Message: fmt.Sprintf("Connection failed: %v", err)})
+		result := FSResult{Status: "error"}
+		details := map[string]interface{}{}
+		var statusErr *paperlessHTTPStatusError
+		var invalidErr *paperlessInvalidResponseError
+		switch {
+		case errors.As(err, &statusErr):
+			result.Message = statusErr.Error()
+			details["code"] = "paperless_http_error"
+			details["http_status"] = statusErr.statusCode
+		case errors.As(err, &invalidErr):
+			result.Message = invalidErr.Error()
+			details["code"] = "paperless_invalid_response"
+		case errors.Is(err, context.Canceled):
+			result.Message = "Paperless-ngx connection test was cancelled"
+			details["code"] = "paperless_cancelled"
+		case errors.Is(err, context.DeadlineExceeded):
+			result.Message = "Paperless-ngx request timed out"
+			details["code"] = "paperless_timeout"
+		default:
+			result.Message = "Paperless-ngx could not be reached"
+			details["code"] = "paperless_unreachable"
+		}
+		result.Data = details
+		return paperlessEncode(result)
 	}
 	count, _ := result["count"].(float64)
 	return paperlessEncode(FSResult{
