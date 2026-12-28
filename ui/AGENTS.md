@@ -1331,7 +1331,9 @@ New app-scoped prefixes must contain no `ad` substring; verify
   the app pane (`#vd-start-pane-head` + `#vd-start-apps`). "Recent" appears only
   with history, "All apps" lists sections per category, search shows a flat result
   list and dims the rail. A completed single search result is visibly current and
-  opens with Enter; category labels remain full on hover and keyboard focus.
+  opens with Enter only while its rendered query matches the current input;
+  stale results cannot launch during the debounced refresh or after clearing.
+  Category labels remain full on hover and keyboard focus.
   `START_MENU_CATEGORIES` in `core/window-shell-runtime.js`
   must mirror the Go list; labels are `desktop.category_<id>` plus
   `desktop.start_*` in all sixteen desktop locales. Hover switches after a short

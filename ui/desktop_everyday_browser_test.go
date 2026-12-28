@@ -216,6 +216,32 @@ func TestDesktopEverydayStartSpotlightSettingsFocusAndPagingBrowser(t *testing.T
 	page.MustWait(`()=>{const button=document.querySelector('#vd-start-apps [data-start-default="true"]');return button&&button.classList.contains('vd-start-item-default')&&button.getAttribute('aria-current')==='true'&&button.textContent.includes(window.t('desktop.settings_text_size'));}`)
 	page.MustEval(`()=>{
         const input=document.getElementById('vd-start-search');
+        input.value='unmatched-new-query';input.dispatchEvent(new Event('input',{bubbles:true}));
+        input.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));
+    }`)
+	if page.MustEval(`()=>!!document.querySelector('.vd-window[data-app-id="settings"]')`).Bool() {
+		t.Fatal("Enter launched the stale unique result before the changed search rendered")
+	}
+	page.MustWait(`()=>!document.querySelector('#vd-start-apps [data-start-default="true"]')`)
+	page.MustEval(`()=>{
+        const input=document.getElementById('vd-start-search');input.value=window.t('desktop.settings_text_size');input.dispatchEvent(new Event('input',{bubbles:true}));
+    }`)
+	page.MustWait(`()=>{const button=document.querySelector('#vd-start-apps [data-start-default="true"]');return button&&button.textContent.includes(window.t('desktop.settings_text_size'));}`)
+	page.MustEval(`()=>{
+        const input=document.getElementById('vd-start-search');
+        input.value='';input.dispatchEvent(new Event('input',{bubbles:true}));
+        input.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));
+    }`)
+	if page.MustEval(`()=>!!document.querySelector('.vd-window[data-app-id="settings"]')`).Bool() {
+		t.Fatal("clearing Start search left a stale Enter target active")
+	}
+	page.MustWait(`()=>!document.querySelector('#vd-start-apps [data-start-default="true"]')`)
+	page.MustEval(`()=>{
+        const input=document.getElementById('vd-start-search');input.value=window.t('desktop.settings_text_size');input.dispatchEvent(new Event('input',{bubbles:true}));
+    }`)
+	page.MustWait(`()=>{const button=document.querySelector('#vd-start-apps [data-start-default="true"]');return button&&button.getAttribute('aria-current')==='true'&&button.textContent.includes(window.t('desktop.settings_text_size'));}`)
+	page.MustEval(`()=>{
+        const input=document.getElementById('vd-start-search');
         if(document.activeElement!==input)throw new Error('Start search must retain focus for Enter');
         input.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));
     }`)
