@@ -845,7 +845,8 @@ const PROVIDER_LIMIT_REFRESH_DELAY_MS = 750;
                 </div>
                 <div id="providers-list"></div>
                 <div id="providers-filter-empty" class="prov-empty-state is-hidden">
-                    ${t('config.providers.filter_no_results')}
+                    <p id="providers-filter-empty-message" role="status"></p>
+                    <button type="button" class="btn-save prov-btn-muted prov-btn-sm" id="providers-filter-clear">${escapeHtml(t('config.providers.filter_clear'))}</button>
                 </div>
                 <div id="providers-empty" class="prov-empty-state is-hidden">
                     ${t('config.providers.empty')}
@@ -938,9 +939,14 @@ const PROVIDER_LIMIT_REFRESH_DELAY_MS = 750;
 
         function providerRoleLabel(role) {
             if (role === 'llm_router') return t('common.llm_router.title');
-            const key = 'config.providers.role_' + String(role || '').trim();
+            const normalizedRole = String(role || '').trim();
+            const sectionRole = normalizedRole === 'summary' ? 'info_tools' : normalizedRole;
+            const sectionKey = 'config.section.' + sectionRole + '.label';
+            const sectionLabel = t(sectionKey);
+            if (sectionLabel && sectionLabel !== sectionKey) return sectionLabel;
+            const key = 'config.providers.role_' + normalizedRole;
             const label = t(key);
-            return (label && label !== key) ? label : String(role || '').trim();
+            return (label && label !== key) ? label : normalizedRole;
         }
 
         function providerCardRoles(p) {
@@ -1001,8 +1007,10 @@ const PROVIDER_LIMIT_REFRESH_DELAY_MS = 750;
             const searchEl = document.getElementById('prov-list-search');
             const typeEl = document.getElementById('prov-list-type');
             const roleEl = document.getElementById('prov-list-role');
+            const query = searchEl ? String(searchEl.value || '').trim() : '';
             return {
-                q: searchEl ? String(searchEl.value || '').trim().toLowerCase() : '',
+                q: query.toLowerCase(),
+                query,
                 type: typeEl ? String(typeEl.value || '') : '',
                 role: roleEl ? String(roleEl.value || '') : ''
             };
@@ -1060,7 +1068,26 @@ const PROVIDER_LIMIT_REFRESH_DELAY_MS = 750;
             const emptyFilter = document.getElementById('providers-filter-empty');
             if (emptyFilter) {
                 setHidden(emptyFilter, visible > 0 || cards.length === 0);
+                if (visible === 0 && cards.length > 0) {
+                    const active = [];
+                    if (filter.query) active.push(t('config.providers.filter_active_search', { value: filter.query }));
+                    if (filter.type) active.push(t('config.providers.filter_active_type', { value: providerTypeLabel(filter.type) }));
+                    if (filter.role) active.push(t('config.providers.filter_active_role', { value: providerRoleLabel(filter.role) }));
+                    const message = document.getElementById('providers-filter-empty-message');
+                    if (message) message.textContent = t('config.providers.filter_no_results', { filters: active.join(' · ') });
+                }
             }
+        }
+
+        function providerClearListFilters() {
+            const searchEl = document.getElementById('prov-list-search');
+            const typeEl = document.getElementById('prov-list-type');
+            const roleEl = document.getElementById('prov-list-role');
+            if (searchEl) searchEl.value = '';
+            if (typeEl) typeEl.value = '';
+            if (roleEl) roleEl.value = '';
+            providerApplyListFilter();
+            if (searchEl) searchEl.focus();
         }
 
         function providerBindListFilters() {
@@ -1071,6 +1098,11 @@ const PROVIDER_LIMIT_REFRESH_DELAY_MS = 750;
                 el.addEventListener('input', providerApplyListFilter);
                 el.addEventListener('change', providerApplyListFilter);
             });
+            const clear = document.getElementById('providers-filter-clear');
+            if (clear && clear.dataset.bound !== '1') {
+                clear.dataset.bound = '1';
+                clear.addEventListener('click', providerClearListFilters);
+            }
         }
 
         function providerRenderCards() {
