@@ -36,11 +36,24 @@
         const pending = [...instances.values()];
         for (const instance of pending) {
             if (!isLiveInstance(instance) || isRemote(instance) || typeof instance.callbacks?.api !== 'function') continue;
+            if (!matches(instance.currentPath) && ![instance.leftPane, instance.rightPane].some(pane => pane && matches(pane.currentPath))) continue;
+            const refreshKey = directory.toLowerCase();
+            const refreshes = instance.fileMetadataRefreshes instanceof Map ? instance.fileMetadataRefreshes : new Map();
+            const refreshToken = {};
+            refreshes.set(refreshKey, refreshToken);
+            instance.fileMetadataRefreshes = refreshes;
+            let result;
+            try {
+                result = await instance.callbacks.api('/api/desktop/files?path=' + encodeURIComponent(directory));
+            } catch (error) {
+                if (instance.fileMetadataRefreshes?.get(refreshKey) === refreshToken) refreshes.delete(refreshKey);
+                throw error;
+            }
+            if (!isLiveInstance(instance) || instance.fileMetadataRefreshes?.get(refreshKey) !== refreshToken) continue;
+            refreshes.delete(refreshKey);
             const currentMatches = matches(instance.currentPath);
             const panes = [instance.leftPane, instance.rightPane].filter(pane => pane && matches(pane.currentPath));
             if (!currentMatches && !panes.length) continue;
-            const result = await instance.callbacks.api('/api/desktop/files?path=' + encodeURIComponent(directory));
-            if (!isLiveInstance(instance)) continue;
             const files = Array.isArray(result.files) ? result.files : [];
             const filteredFor = query => {
                 const normalizedQuery = String(query || '').trim().toLowerCase();

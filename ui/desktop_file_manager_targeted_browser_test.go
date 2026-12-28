@@ -180,3 +180,95 @@ moveConfirm.querySelector('[data-cancel]').click();await moving;if(fmTest.moves.
 if(__errors.length)throw Error(__errors.join('\n'));
 }`)
 }
+
+func TestFileManagerMetadataRefreshLatestWinsBrowser(t *testing.T) {
+	requirePrecisionBrowserSmoke(t)
+	parts := []string{
+		"js/desktop/file-manager/core-render.js",
+		"js/desktop/file-manager/core-render-components.js",
+		"js/desktop/file-manager/actions-input.js",
+		"js/desktop/file-manager/actions-operations.js",
+		"js/desktop/file-manager/tabs.js",
+		"js/desktop/file-manager/preview-panel.js",
+		"js/desktop/file-manager/advanced-actions.js",
+		"js/desktop/file-manager/storage.js",
+		"js/desktop/file-manager/storage-actions.js",
+		"js/desktop/file-manager/lifecycle-export.js",
+	}
+	var bundle strings.Builder
+	for _, path := range parts {
+		content, err := Content.ReadFile(path)
+		if err != nil {
+			t.Fatalf("read %s: %v", path, err)
+		}
+		bundle.Write(content)
+		bundle.WriteByte('\n')
+	}
+	css, err := Content.ReadFile("css/desktop-app-file-manager.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	mux := http.NewServeMux()
+	mux.Handle("/", http.FileServer(http.FS(Content)))
+	mux.HandleFunc("/fixture", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		_, _ = fmt.Fprintf(w, `<!doctype html><meta charset="utf-8"><style>%s
+html,body{margin:0;padding:12px;background:#1a1a1a;color:white;font:14px sans-serif}.fm-test-host{height:640px;width:900px}</style>
+<div id="host" class="fm-test-host"></div>
+<script>
+window.__errors=[];window.addEventListener('error',event=>__errors.push(event.error?.stack||event.message));
+window.fmTest={calls:[],pending:[],delayNextRead:false,modifiedAt:'2026-01-01T10:00:00Z',files(path){if(path==='Other')return [{path:'Other/other.txt',name:'other.txt',type:'file',size:6,modified:fmTest.modifiedAt}];return [{path:'Documents/alpha.txt',name:'alpha.txt',type:'file',size:12,modified:fmTest.modifiedAt},{path:'Documents/beta.xlsx',name:'beta.xlsx',type:'file',size:20,modified:fmTest.modifiedAt}];}};
+window.api=async(url)=>{const u=new URL(url,location.origin);if(u.pathname==='/api/desktop/files'){const path=u.searchParams.get('path')||'';fmTest.calls.push(path);const files=fmTest.files(path);if(fmTest.delayNextRead){fmTest.delayNextRead=false;return new Promise(resolve=>fmTest.pending.push({path,resolve:()=>resolve({files})}));}return {files};}return {};};
+window.t=(key,values)=>key+(values?' '+JSON.stringify(values):'');window.esc=(value)=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+window.iconMarkup=()=>'';window.iconForFile=()=>'';window.iconForDirectory=()=>'';window.showNotification=()=>{};window.isReadonly=()=>false;window.maxFileSize=()=>0;window.formatDate=value=>String(value||'');window.fmtBytes=value=>String(value||0)+' B';
+</script><script src="/fm.js"></script><script>
+const callbacks={directories:[],api:window.api,t:window.t,esc:window.esc,readonly:false,fmtBytes:window.fmtBytes,iconMarkup:window.iconMarkup,iconForFile:window.iconForFile,iconForDirectory:window.iconForDirectory,setWindowMenus(){},clearWindowMenus(){},showContextMenu(){},openFileDialog:async()=>({path:'Documents',canceled:true}),restoreFromTrash:async paths=>paths,moveToTrash:async paths=>paths};
+FileManager.render(document.querySelector('#host'),'fm-race','Documents',callbacks);
+</script>`, string(css))
+	})
+	mux.HandleFunc("/fm.js", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/javascript")
+		_, _ = w.Write([]byte(bundle.String()))
+	})
+	server := httptest.NewServer(mux)
+	defer server.Close()
+	page := newSmokeBrowser(t).MustPage().Timeout(30 * time.Second)
+	defer page.Close()
+	page.MustNavigate(server.URL + "/fixture").MustWaitLoad()
+	page.MustEval(`async()=>{
+const until=async predicate=>{const end=Date.now()+5000;while(Date.now()<end){if(predicate())return;await new Promise(r=>setTimeout(r,10));}throw Error('timed out waiting for File Manager state');};
+const root=()=>document.querySelector('#host .file-manager');
+const click=element=>{element.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));element.click();};
+await until(()=>root()?.querySelector('[data-path="Documents/alpha.txt"]'));
+
+fmTest.delayNextRead=true;
+const delayedMainRefresh=FileManager.refreshLocalFileMetadata('Documents/alpha.txt');
+await until(()=>fmTest.pending.length===1);
+fmTest.modifiedAt='2026-12-28T02:00:00Z';
+FileManager.navigateTo('fm-race','Other');
+await until(()=>root()?.querySelector('[data-path="Other/other.txt"]'));
+fmTest.pending[0].resolve();
+await delayedMainRefresh;
+await until(()=>root()?.querySelector('[data-path="Other/other.txt"]'));
+if(root().querySelector('[data-path="Documents/alpha.txt"]'))throw Error('late main-view metadata response replaced the folder opened while it was pending');
+if(root().querySelector('[data-path="Other/other.txt"] .fm-col-date')?.textContent!=='2026-12-28T02:00:00Z')throw Error('late main-view metadata response lost the newer folder contents');
+
+FileManager.navigateTo('fm-race','Documents');
+await until(()=>root()?.querySelector('[data-path="Documents/alpha.txt"]'));
+click(root().querySelector('[data-action="toggle-split"]'));
+await until(()=>root()?.querySelector('.fm-pane[data-pane="left"] [data-path="Documents/alpha.txt"]')&&root()?.querySelector('.fm-pane[data-pane="right"] [data-path="Documents/alpha.txt"]'));
+fmTest.modifiedAt='2026-12-28T03:00:00Z';
+fmTest.delayNextRead=true;
+const delayedSplitRefresh=FileManager.refreshLocalFileMetadata('Documents/alpha.txt');
+await until(()=>fmTest.pending.length===2);
+fmTest.modifiedAt='2026-12-28T04:00:00Z';
+await FileManager.refreshLocalFileMetadata('Documents/alpha.txt');
+fmTest.pending[1].resolve();
+await delayedSplitRefresh;
+for(const side of ['left','right']){
+  const date=root().querySelector('.fm-pane[data-pane="'+side+'"] [data-path="Documents/alpha.txt"] .fm-col-date')?.textContent;
+  if(date!=='2026-12-28T04:00:00Z')throw Error('late same-folder refresh replaced the newest '+side+' pane metadata: '+date);
+}
+if(__errors.length)throw Error(__errors.join('\n'));
+}`)
+}
