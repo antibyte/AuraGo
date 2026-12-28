@@ -369,6 +369,7 @@
   "config.section.frigate.label": "Frigate NVR",
   "config.section.frigate.desc": "कैमरे और डिटेक्शन इवेंट पढ़ने के लिए Frigate NVR जोड़ता है।",
   "config.manifest.admin_setup_required": "Manifest में पहला एडमिन बनाएँ और mnfst_ API कुंजी को Vault में सहेजें।",
+  "config.manifest.setup_required": "Manifest का सेटअप आवश्यक है।",
   "config.manifest.advanced_label": "उन्नत साइडकार सेटिंग्स",
   "config.manifest.api_key_label": "Manifest API कुंजी",
   "config.manifest.auto_start_label": "sidecars अपने आप शुरू करें",

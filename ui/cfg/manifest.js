@@ -327,8 +327,13 @@ function manifestStatusSpec(body) {
     if (!body || typeof body !== 'object') return null;
     const detail = [cfgStatusBanner.serviceLabel(body.status)].filter(Boolean);
     if (body.provider_base_url) detail.push(body.provider_base_url);
-    if (body.admin_setup_required) detail.push(manifestText('config.manifest.admin_setup_required'));
-    if (body.message) detail.push(body.message);
+    if (body.admin_setup_required) {
+        detail.push(manifestText('config.manifest.admin_setup_required'));
+    } else if (String(body.status || '').toLowerCase() === 'setup_required') {
+        detail.push(manifestText('config.manifest.setup_required'));
+    } else if (body.message) {
+        detail.push(body.message);
+    }
     const state = manifestStatusState(body);
     return {
         state: state,

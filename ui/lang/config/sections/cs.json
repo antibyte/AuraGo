@@ -369,6 +369,7 @@
   "config.section.frigate.label": "Frigate NVR",
   "config.section.frigate.desc": "Připojuje Frigate NVR pro čtení kamer a událostí detekce.",
   "config.manifest.admin_setup_required": "Vytvořte prvního administrátora v Manifest a uložte mnfst_ API klíč do trezoru.",
+  "config.manifest.setup_required": "Je vyžadováno nastavení Manifest.",
   "config.manifest.advanced_label": "Pokročilá nastavení sidecaru",
   "config.manifest.api_key_label": "Manifest API klíč",
   "config.manifest.auto_start_label": "Automaticky spouštět sidecary",

@@ -231,8 +231,11 @@ function dograhStatusState(body) {
 
 function dograhRenderStatus(body) {
     const parts = [cfgStatusBanner.serviceLabel(body && body.status)].filter(Boolean);
-    if (body && body.admin_setup_required) parts.push(dograhText('config.dograh.admin_setup_required'));
-    if (body && body.setup_required && body.message) parts.push(body.message);
+    if (body && body.admin_setup_required) {
+        parts.push(dograhText('config.dograh.admin_setup_required'));
+    } else if (body && (body.setup_required || String(body.status || '').toLowerCase() === 'setup_required')) {
+        parts.push(dograhText('config.dograh.setup_required'));
+    }
     const links = [];
     if (body && body.api_url) links.push({ href: body.api_url, label: 'API' });
     if (body && body.ui_url) links.push({ href: body.ui_url, label: 'UI' });

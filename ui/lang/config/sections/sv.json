@@ -366,6 +366,7 @@
   "config.section.frigate.label": "Frigate NVR",
   "config.section.frigate.desc": "Ansluter Frigate NVR för att läsa kameror och detekteringshändelser.",
   "config.manifest.admin_setup_required": "Skapa den första administratören i Manifest och spara mnfst_-API-nyckeln i valvet.",
+  "config.manifest.setup_required": "Manifest måste konfigureras.",
   "config.manifest.advanced_label": "Avancerade sidecar-inställningar",
   "config.manifest.api_key_label": "Manifest API-nyckel",
   "config.manifest.auto_start_label": "Starta sidecars automatiskt",

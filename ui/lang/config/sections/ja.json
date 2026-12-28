@@ -369,6 +369,7 @@
   "config.section.frigate.label": "Frigate NVR",
   "config.section.frigate.desc": "Frigate NVR に接続し、カメラと検出イベントを読み取ります。",
   "config.manifest.admin_setup_required": "Manifestで最初の管理者を作成し、mnfst_ APIキーをコンテナに保存してください。",
+  "config.manifest.setup_required": "Manifest のセットアップが必要です。",
   "config.manifest.advanced_label": "サイドカーの詳細設定",
   "config.manifest.api_key_label": "Manifest APIキー",
   "config.manifest.auto_start_label": "サイドカーを自動的に開始",

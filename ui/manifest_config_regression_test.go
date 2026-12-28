@@ -79,6 +79,43 @@ func TestManifestConfigModuleControls(t *testing.T) {
 	}
 }
 
+func TestSidecarSetupStatusSuppressesRawMessagesBrowser(t *testing.T) {
+	assertLangKeys(t, filepath.Join("lang", "config", "sections"), []string{"config.manifest.setup_required"})
+	page := feedbackPage(t, `<div id="dograh-status-box"></div><div id="manifest-status-panel"></div>`)
+	if err := page.AddScriptTag("", normalizeAssetText(mustReadUIFile(t, "cfg/dograh.js"))); err != nil {
+		t.Fatalf("load Dograh config: %v", err)
+	}
+	if err := page.AddScriptTag("", normalizeAssetText(mustReadUIFile(t, "cfg/manifest.js"))); err != nil {
+		t.Fatalf("load Manifest config: %v", err)
+	}
+	page.MustEval(`() => {
+		window.I18N['config.dograh.setup_required'] = 'Localized Dograh setup hint';
+		window.I18N['config.dograh.admin_setup_required'] = 'Localized Dograh admin hint';
+		window.I18N['config.manifest.setup_required'] = 'Localized Manifest setup hint';
+		window.I18N['config.manifest.admin_setup_required'] = 'Localized Manifest admin hint';
+	}`)
+	evalFailures(t, page, `() => {
+		const failures = [];
+		for (const [service, render, id] of [
+			['Dograh', dograhRenderStatus, 'dograh-status-box'],
+			['Manifest', manifestRenderStatus, 'manifest-status-panel']
+		]) {
+			const raw = 'synthetic ' + service + ' setup diagnostic';
+			const banner = document.getElementById(id);
+			for (const flags of [{}, { setup_required: true }, { admin_setup_required: true }]) {
+				render({ status: 'setup_required', message: raw, ...flags });
+				const expected = 'Localized ' + service + (flags.admin_setup_required ? ' admin' : ' setup') + ' hint';
+				if (banner.dataset.state !== 'degraded' || !banner.innerText.includes(expected) || banner.innerText.includes(raw)) {
+					failures.push(service + ' must show the localized setup hint without the raw diagnostic');
+				}
+			}
+		}
+		const ordinary = manifestStatusSpec({ status: 'running', message: 'ordinary status detail' });
+		if (!ordinary.detail.includes('ordinary status detail')) failures.push('ordinary status detail must remain visible');
+		return JSON.stringify(failures);
+	}`)
+}
+
 func TestManifestProbeDraftPreservesSavedTargetAndRejectsAutofillBrowser(t *testing.T) {
 	page := feedbackPage(t, `
 		<input id="manifest-url" data-path="manifest.url" value="http://manifest:2099">

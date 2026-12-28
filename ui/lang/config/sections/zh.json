@@ -366,6 +366,7 @@
   "config.section.frigate.label": "Frigate NVR",
   "config.section.frigate.desc": "连接 Frigate NVR，读取摄像头和检测事件。",
   "config.manifest.admin_setup_required": "在Manifest中创建第一个管理员，并将mnfst_ API密钥保存到保险库中。",
+  "config.manifest.setup_required": "需要配置 Manifest。",
   "config.manifest.advanced_label": "高级Sidecar设置",
   "config.manifest.api_key_label": "Manifest API密钥",
   "config.manifest.auto_start_label": "自动启动Sidecar",
