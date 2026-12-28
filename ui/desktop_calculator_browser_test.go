@@ -55,7 +55,7 @@ func TestDesktopCalculatorLayoutBrowser(t *testing.T) {
 	}
 	selectMode := func(mode string) {
 		t.Helper()
-		if page.MustElement("[data-mode-select]").MustEval(`function(){return getComputedStyle(this).display!=="none";}`).Bool() {
+		if page.MustElement("[data-mode-select]").MustEval(`function(){return getComputedStyle(this.closest('.vd-calc-mode-select-wrap')).display!=="none";}`).Bool() {
 			page.MustEval(`mode=>{const select=document.querySelector('[data-mode-select]');select.value=mode;select.dispatchEvent(new Event('change',{bubbles:true}));}`, mode)
 			return
 		}
@@ -130,6 +130,9 @@ func TestDesktopCalculatorLayoutBrowser(t *testing.T) {
 						t.Fatalf("narrow mode selector shows %q after selecting %q", got, mode)
 					}
 				}
+				if viewport[0] == 1366 && !page.MustEval(`mode=>{const tab=document.querySelector('[data-mode="'+mode+'"]'),style=tab&&getComputedStyle(tab);return tab?.getAttribute('aria-selected')==='true'&&tab.classList.contains('active')&&style.whiteSpace==='nowrap'&&style.overflowWrap==='normal'}`, mode).Bool() {
+					t.Fatalf("wide calculator must show %q as the active tab", mode)
+				}
 				if issues := page.MustEval(`()=>{
                     const root=document.querySelector('.vd-calc'),r=root.getBoundingClientRect(),issues=[];
                     if(root.scrollWidth>root.clientWidth+1 || root.scrollHeight>root.clientHeight+1)issues.push('calculator overflows '+root.clientWidth+'x'+root.clientHeight+' with '+root.scrollWidth+'x'+root.scrollHeight);
@@ -167,6 +170,22 @@ func TestDesktopCalculatorLayoutBrowser(t *testing.T) {
 			page.MustEval(`()=>[...aurora.state.windows.keys()].forEach(id=>aurora.closeWindow(id))`)
 		}
 	}
+	page.MustSetViewport(1280, 900, 1, false)
+	page.MustEval(`async()=>{
+        await fixtureOpen('calculator');
+        document.querySelector('.vd-window[data-app-id="calculator"]').style.width='320px';
+    }`)
+	page.MustWait(`()=>parseFloat(document.querySelector('.vd-window[data-app-id="calculator"]').style.width)===320`)
+	if got := page.MustEval(`()=>{const calc=document.querySelector('.vd-calc'),tabs=calc.querySelector('.vd-calc-tabs'),select=calc.querySelector('.vd-calc-mode-select'),wrap=select.closest('.vd-calc-mode-select-wrap');return JSON.stringify({width:calc.clientWidth,tabs:getComputedStyle(tabs).display,select:getComputedStyle(wrap).display,label:select.getAttribute('aria-label'),options:[...select.options].map(option=>option.textContent.trim())});}`).Str(); !strings.Contains(got, `"tabs":"none"`) || !strings.Contains(got, `"select":"block"`) || !strings.Contains(got, `Wissenschaftlich`) || !strings.Contains(got, `Programmierer`) {
+		t.Fatalf("narrow calculator window must switch to complete mode names: %s", got)
+	}
+	for _, mode := range []string{"scientific", "programmer", "standard"} {
+		selectMode(mode)
+		if got := page.MustElement("[data-mode-select]").MustEval(`function(){return this.value;}`).Str(); got != mode {
+			t.Fatalf("narrow window selector shows %q after selecting %q", got, mode)
+		}
+	}
+	page.MustEval(`()=>[...aurora.state.windows.keys()].forEach(id=>aurora.closeWindow(id))`)
 	if errors := page.MustEval(`()=>JSON.stringify(fixtureErrors)`).Str(); errors != "[]" {
 		t.Fatal(errors)
 	}
