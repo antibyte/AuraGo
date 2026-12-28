@@ -179,6 +179,14 @@
                 </div>
                 <div class="vd-settings-search">
                     <input type="search" class="vd-settings-search-input" placeholder="${esc(t('desktop.settings_search_placeholder'))}" autocomplete="off" spellcheck="false" inputmode="search" enterkeyhint="search" autocapitalize="off">
+                    <div class="vd-settings-search-meta">
+                        <div class="vd-settings-search-scope"><span>${esc(t('desktop.settings_search_scope'))}:</span> <strong data-settings-search-section>${esc(t(active.title))}</strong></div>
+                        <div class="vd-settings-search-results" data-settings-search-results role="status" aria-live="polite" hidden>
+                            <span data-settings-search-count></span>
+                            <span data-settings-search-no-results hidden>${esc(t('desktop.settings_search_no_results'))}</span>
+                            <button type="button" class="vd-button vd-settings-search-reset" data-settings-search-reset hidden>${esc(t('desktop.settings_search_reset'))}</button>
+                        </div>
+                    </div>
                 </div>
                 <nav class="vd-settings-nav-list">
                     ${sections.map(section => `<button type="button" class="vd-settings-nav ${section.id === active.id ? 'active' : ''}" data-section="${esc(section.id)}">
@@ -205,7 +213,7 @@
         if (closed) host.querySelector('details[data-gallery="' + closed + '"]')?.removeAttribute('open');
         wireNav(sections);
         wireSettings();
-        wireSearch(sections);
+        wireSearch();
         wireSidebarToggle();
         if (ctx.desktopReadonly()) {
             host.querySelectorAll('[data-setting-key], [data-settings-action]:not([data-settings-action="workspaces"]), [data-default-extension], [data-default-reset], [data-default-add], [data-default-new], [data-default-choice], [data-sound-theme], [data-desktop-theme], [data-screensaver-theme]').forEach(control => {
@@ -459,9 +467,14 @@
         if (card) card.focus({ preventScroll: true });
     }
 
-    function wireSearch(sections) {
+    function wireSearch() {
         const searchInput = host.querySelector('.vd-settings-search-input');
         if (!searchInput) return;
+        const { t } = ctx;
+        const searchResults = host.querySelector('[data-settings-search-results]');
+        const searchCount = host.querySelector('[data-settings-search-count]');
+        const noResults = host.querySelector('[data-settings-search-no-results]');
+        const resetSearch = host.querySelector('[data-settings-search-reset]');
         searchInput.addEventListener('input', () => {
             const query = searchInput.value.trim().toLowerCase();
             const allItems = host.querySelectorAll('.vd-setting-row');
@@ -481,23 +494,16 @@
                     if (gallery.contains(auditionButton) && auditionButton.closest('[hidden]')) stopAudition();
                 } else row.hidden = !matches;
             });
-            const navButtons = host.querySelectorAll('.vd-settings-nav');
-            const allSectionsHidden = {};
-            sections.forEach(section => { allSectionsHidden[section.id] = true; });
-            allItems.forEach(row => {
-                if (!row.hidden) {
-                    const activeId = host.dataset.activeSettings;
-                    allSectionsHidden[activeId] = false;
-                }
-            });
-            navButtons.forEach(btn => {
-                if (query && allSectionsHidden[btn.dataset.section]) btn.hidden = true;
-                else btn.hidden = false;
-            });
-            if (!query) {
-                allItems.forEach(row => row.hidden = false);
-                navButtons.forEach(btn => btn.hidden = false);
-            }
+            const matched = Array.from(allItems).filter(row => !row.hidden).length;
+            searchCount.textContent = matched + ' ' + t('desktop.settings_search_count');
+            noResults.hidden = !query || matched > 0;
+            resetSearch.hidden = !query;
+            searchResults.hidden = !query;
+        });
+        resetSearch.addEventListener('click', () => {
+            searchInput.value = '';
+            searchInput.dispatchEvent(new Event('input', { bubbles: true }));
+            searchInput.focus({ preventScroll: true });
         });
     }
 

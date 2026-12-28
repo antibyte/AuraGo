@@ -57,6 +57,39 @@
     border-color: var(--vd-accent);
 }
 
+.vd-settings-search-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    margin-top: 5px;
+    color: var(--vd-theme-muted);
+    font-size: 11px;
+    line-height: 1.35;
+}
+
+.vd-settings-search-scope strong {
+    color: var(--vd-text);
+    font-weight: 600;
+}
+
+.vd-settings-search-results {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+}
+
+.vd-settings-search-results[hidden] {
+    display: none;
+}
+
+.vd-settings-search-reset {
+    min-height: 28px;
+    padding: 0 8px;
+    font-size: 11px;
+}
+
 .vd-settings-nav-list {
     display: flex;
     flex-direction: column;

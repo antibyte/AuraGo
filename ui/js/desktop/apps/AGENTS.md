@@ -7968,7 +7968,7 @@ Verification (System World):
   selector, and reflect expression overflow/error state through `.has-overflow` and `.has-error`.
 - Settings icon themes include Tela, Candy, Fluent and Buuf; Tela/Fluent each persist their own folder color. The picker reads generated manifest palettes, with backend parity enforced by `TestDesktopAdditionalIconAssets`. Serialize settings saves so fast selections keep their order; failed saves restore the previous state. Theme/color/scheme changes update open decorative icons without replacing controls or focus.
 - `settings.js` implements the Settings app, a virtual desktop configuration
-  panel with sidebar navigation, global search, hamburger menu on mobile,
+  panel with sidebar navigation, search scoped to the active category, hamburger menu on mobile,
   and full desktop shell re-render on changes (icons, widgets, start menu,
   start button). A closed mobile sidebar is hidden from rendering and keyboard
   focus; translating it beyond the window is insufficient. Loaded lazily by `module-loader.js`. Exposes
@@ -7979,7 +7979,9 @@ Verification (System World):
   show unavailable stored mappings and support explicit reset. The shared
   calculator parser lives in `shared/calculator-expression.js` and is reused by
   Calculator and shell search; preserve scientific mode semantics when changing it.
-  Info and editable rows share inset spacing; bounded
+  Search shows its current category, live match count and a reset action while
+  leaving category navigation available. Keep search feedback translated in
+  all 16 locales. Info and editable rows share inset spacing; bounded
   control columns must not let long provider/model names squeeze their labels.
   Keep full workspace paths wrappable and Info values at normal text weight.
   The theme picker is a card grid (`renderDesktopThemes`, `data-desktop-theme`)
@@ -8008,6 +8010,9 @@ Verification (System World):
   retaining 44px targets. A session-only recents strip (max 12, data-URL thumbnails)
   re-opens captures. Camera network access is limited to `/api/desktop/upload`
   and `/api/desktop/chat/stream`; preview state does not persist across windows.
+  Disable capture, recording shortcuts and context-menu capture until the live
+  video track has a current frame; keep the error and retry path reachable.
+  Starting video recording always requires an explicit capture action.
   `dispose()` must stop tracks, cancel countdown/record clocks, stop the recorder
   (discarding the clip), revoke the clip object URL and detach `devicechange`.
   Exposes `window.CameraApp { render, dispose }`.
@@ -8163,9 +8168,12 @@ Verification (System World):
   load failures. Webamp starts in its built-in double-size mode when
   `webampHasRoomForDoubleSize()` finds at least 640x640 px in
   `vd-window-layer`; cramped desktops keep the classic 275 px size, and
-  Webamp's own menu can still toggle the mode. Leave the Webamp skin
-  unchanged. Verify `TestDesktopMusicPlayerUsesLocalWebamp`. No child DOX
-  file needed.
+  Webamp's own menu can still toggle the mode. The AuraGo launcher keeps
+  named, focusable play/pause, playlist, equalizer and close buttons plus a
+  keyboard-operable volume slider and localized keyboard help. Keep the
+  Webamp skin and vendored library unchanged. Verify
+  `TestDesktopMusicPlayerUsesLocalWebamp` and
+  `TestDesktopMusicPlayerAccessibleControlsBrowser`. No child DOX file needed.
 - The todo window stays readable while it refreshes: a reload restores the
   focused field, the caret inside it and the checklist item the user was
   typing in. The detail form marks itself as changed
@@ -8205,7 +8213,12 @@ Verification (System World):
   failures use `desktop.store_terminal_load_failed`. Generated-app
   host empty-state, store container-app frame errors, start toasts,
   and external-open notifications use `desktop.load_failed`. Bundled
-  in the main shell. No child DOX file needed.
+  in the main shell. Launchpad loads the full link list and applies category
+  and text filters together; distinguish a truly empty collection from no
+  matches, and let the reset control clear both filters and return focus to
+  search. Keep both states and reset text translated in all 16 locales. Verify
+  `TestDesktopLaunchpadEmptyStateBrowser` and
+  `TestDesktopLaunchpadEmptyStateLocaleCoverage`. No child DOX file needed.
   Keep Node-RED's fixed-width header reachable by scrolling its existing
   sandboxed frame in the host, with keyboard buttons below 600 px. Verify
   `TestDesktopNodeREDNarrowWindowBrowser` after rebuilding the main bundle.
