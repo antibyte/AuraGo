@@ -143,6 +143,7 @@ func handleGetConfig(s *Server) http.HandlerFunc {
 		}
 		injectDefaultToolPermissions(rawCfg, s.Cfg)
 		injectRuntimeDockerDefaults(rawCfg, s.Cfg)
+		injectRuntimeSidecarURLs(rawCfg, s.ConfigSnapshot())
 		injectDockerHostAccessDefault(rawCfg, s.Cfg)
 		injectAIGatewayDefaults(rawCfg, s.Cfg)
 		injectGo2RTCConfig(rawCfg, s.ConfigSnapshot(), s.Vault)
@@ -389,6 +390,25 @@ func setDefaultInt(section map[string]interface{}, key string, value int) {
 	if _, ok := section[key]; !ok {
 		section[key] = value
 	}
+}
+
+// Match the native sidecar URLs shown to the browser to the loaded targets.
+// Never rewrite a submitted draft or a file edited since the last reload.
+func injectRuntimeSidecarURLs(rawCfg map[string]interface{}, cfg *config.Config) {
+	if cfg == nil || cfg.Runtime.IsDocker {
+		return
+	}
+	show := func(section, field, service string, port int, target string) {
+		values, _ := rawCfg[section].(map[string]interface{})
+		raw, _ := values[field].(string)
+		if raw != "" && raw != target && config.NormalizeLegacySidecarURL(raw, false, service, port) == target {
+			values[field] = target
+		}
+	}
+	show("manifest", "url", "manifest", 2099, cfg.Manifest.URL)
+	show("omniroute", "url", "omniroute", 20128, cfg.OmniRoute.URL)
+	show("dograh", "api_url", "dograh-api", 8000, cfg.Dograh.APIURL)
+	show("dograh", "ui_url", "dograh-ui", 3010, cfg.Dograh.UIURL)
 }
 
 func injectRuntimeDockerDefaults(rawCfg map[string]interface{}, cfg *config.Config) {
