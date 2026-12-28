@@ -21612,5 +21612,10 @@
   "videoStudio.mailExport": "निर्यात ई-मेल से भेजें",
   "videoStudio.more": "और",
   "videoStudio.playbackSound": "प्लेबैक की ध्वनि",
-  "videoStudio.settingsShort": "सेटिंग्स"
+  "videoStudio.settingsShort": "सेटिंग्स",
+  "pixel.close_unsaved_title": "Pixel में बिना सहेजे बदलाव",
+  "pixel.close_unsaved_message": "विंडो बंद करने या दूसरी छवि खोलने से पहले बदलाव सहेजें?",
+  "pixel.ora_close_unsupported": "Pixel, परत समूहों या कुछ मेटाडेटा को बिना डेटा खोए OpenRaster में सहेज नहीं सकता। Pixel खुला रखें या छवि को स्पष्ट रूप से एक परत वाली फ़ाइल के रूप में निर्यात करें।",
+  "pixel.mobile_tools": "टूल",
+  "pixel.mobile_panels": "पैनल"
 }

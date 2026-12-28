@@ -21612,5 +21612,10 @@
   "videoStudio.mailExport": "Wyślij eksport e-mailem",
   "videoStudio.more": "Więcej",
   "videoStudio.playbackSound": "Dźwięk odtwarzania",
-  "videoStudio.settingsShort": "Ustawienia"
+  "videoStudio.settingsShort": "Ustawienia",
+  "pixel.close_unsaved_title": "Niezapisane zmiany w Pixelu",
+  "pixel.close_unsaved_message": "Zapisać zmiany przed zamknięciem okna lub otwarciem innego obrazu?",
+  "pixel.ora_close_unsupported": "Pixel nie może zapisać grup warstw ani niektórych metadanych w OpenRaster bez utraty danych. Pozostaw Pixel otwarty albo jawnie wyeksportuj spłaszczony obraz.",
+  "pixel.mobile_tools": "Narzędzia",
+  "pixel.mobile_panels": "Panele"
 }

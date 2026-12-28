@@ -388,8 +388,10 @@
             el.remove();
             const back = palette.previousFocus;
             palette.previousFocus = null;
-            if (back && typeof back.focus === 'function' && back.isConnected !== false) {
-                try { back.focus(); } catch (_) { /* element is gone */ }
+            const fallback = r.appEl?.querySelector('.pixel-tool-btn.active, [data-action="open"]');
+            const target = back && back.isConnected !== false && back !== document.body && back !== document.documentElement ? back : fallback;
+            if (target && typeof target.focus === 'function' && target.isConnected !== false) {
+                try { target.focus({ preventScroll: true }); } catch (_) { try { target.focus(); } catch (_) { /* element is gone */ } }
             }
         }
 
@@ -504,7 +506,9 @@
             const root = r.appEl || r.host;
             if (!root) return;
             palette.commands = paletteCommands(r);
-            palette.previousFocus = document.activeElement || null;
+            const active = document.activeElement;
+            palette.previousFocus = active && active !== document.body && active !== document.documentElement ? active :
+                (root.querySelector('.pixel-tool-btn.active, [data-action="open"]') || null);
             const el = document.createElement('div');
             el.className = 'pixel-palette-backdrop';
             el.innerHTML = `<div class="pixel-palette" role="dialog" aria-modal="true" aria-label="${r.esc(r.t('pixel.cmd_palette'))}">

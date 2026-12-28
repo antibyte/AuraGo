@@ -2019,7 +2019,12 @@ if (appId === 'pixel') {
                 clearWindowMenus,
                 wireContextMenuBoundary,
                 promptDialog,
+                modalDialog,
                 openApp,
+                registerSessionAction: registerWindowSessionAction,
+                decideSessionAction: decideDesktopSessionAction,
+                setWindowBeforeClose: (winId, handler) => { const win = state.windows.get(winId); if (win) win.beforeClose = handler; },
+                focusWindow: winId => { if (state.windows.has(winId)) focusWindow(winId); },
                 fileOps: window.AuraDesktopFileOps
             }));
         }

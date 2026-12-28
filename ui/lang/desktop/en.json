@@ -21612,5 +21612,10 @@
   "videoStudio.mailExport": "Send export by e-mail",
   "videoStudio.more": "More",
   "videoStudio.playbackSound": "Playback sound",
-  "videoStudio.settingsShort": "Settings"
+  "videoStudio.settingsShort": "Settings",
+  "pixel.close_unsaved_title": "Unsaved Pixel changes",
+  "pixel.close_unsaved_message": "Save your changes before closing this window or opening another image?",
+  "pixel.ora_close_unsupported": "Pixel cannot save layer groups or some metadata to OpenRaster without losing data. Keep Pixel open, or explicitly export the image as a flattened file.",
+  "pixel.mobile_tools": "Tools",
+  "pixel.mobile_panels": "Panels"
 }

@@ -21612,5 +21612,10 @@
   "videoStudio.mailExport": "Skicka export via e-post",
   "videoStudio.more": "Mer",
   "videoStudio.playbackSound": "Ljud vid uppspelning",
-  "videoStudio.settingsShort": "Inställningar"
+  "videoStudio.settingsShort": "Inställningar",
+  "pixel.close_unsaved_title": "Osparade ändringar i Pixel",
+  "pixel.close_unsaved_message": "Vill du spara ändringarna innan du stänger fönstret eller öppnar en annan bild?",
+  "pixel.ora_close_unsupported": "Pixel kan inte spara lagergrupper eller vissa metadata i OpenRaster utan dataförlust. Låt Pixel vara öppet eller exportera uttryckligen en sammanslagen bild.",
+  "pixel.mobile_tools": "Verktyg",
+  "pixel.mobile_panels": "Paneler"
 }

@@ -56,11 +56,24 @@
         // has to be disposed first: its document listeners, workers, history snapshots and layer canvases would otherwise
         // stay alive next to the new instance and answer shortcuts a second time.
         const previous = instances.get(windowId);
+        if (previous && previous.isDirty && previous.isDirty() && typeof previous.beforeClose === 'function') {
+            if (previous.renderPending) { previous.pendingRender = { host, context }; return; }
+            previous.renderPending = { host, context };
+            Promise.resolve(previous.beforeClose()).then(allowed => {
+                const pending = previous.renderPending;
+                previous.renderPending = null;
+                if (!allowed || !pending || instances.get(windowId) !== previous) return;
+                try { previous.dispose?.(); } catch (err) { if (window.console) console.error('pixel dispose ' + windowId, err); }
+                instances.delete(windowId);
+                render(pending.host, windowId, pending.context);
+            }).catch(() => { previous.renderPending = null; });
+            return;
+        }
         if (previous && typeof previous.dispose === 'function') {
             try { previous.dispose(); } catch (err) { if (window.console) console.error('pixel dispose ' + windowId, err); }
         }
         instances.delete(windowId);
-        const state = { disposed: false, lastActive: 0, host };
+        const state = { disposed: false, lastActive: 0, host, renderPending: null, beforeClose: null, beforeUnload: null };
         instances.set(windowId, state);
         trackPointerScope();
         const ctx = context || {};
@@ -153,6 +166,7 @@
 
 
         const runtime = {};
+        state.runtime = runtime;
         Object.defineProperties(runtime, {
             host: { get: () => host, set: value => { host = value; }, enumerable: true },
             windowId: { get: () => windowId, set: value => { windowId = value; }, enumerable: true },
@@ -295,6 +309,79 @@
                 if (window.console) console.error('pixel module ' + entry.id, err);
             }
         });
+        const documentRevision = () => history[historyIdx] ? history[historyIdx].rev : null;
+        const hasLayerStack = () => layers.length > 1 || layers.some(layer => {
+            const defaultName = t('pixel.layer_background');
+            return !!layer.maskCanvas || (layer.name && layer.name !== defaultName) || layer.visible === false ||
+                (Number.isFinite(layer.opacity) && layer.opacity !== 1) || (layer.blend && layer.blend !== 'normal') ||
+                !!layer.lockPixels || !!layer.lockAlpha || !!layer.lockPosition || !!layer.clip;
+        });
+        const hasUnsupportedProjectContent = () => state.oraHasGroups || state.oraHasUnsupportedMetadata || layers.some(layer => layer.objectKind || layer.sticker || layer.stickerImage);
+        const saveBeforeLeave = async () => {
+            if (ctx.readonly || state.saveBusy) return false;
+            if (hasUnsupportedProjectContent()) {
+                notify({ type: 'error', message: t('pixel.ora_close_unsupported', 'This image contains grouped layers or metadata that OpenRaster cannot preserve. Keep Pixel open and export or flatten it explicitly.') });
+                return false;
+            }
+            const revision = documentRevision();
+            try {
+                if (hasLayerStack() && !/\.ora$/i.test(filePath)) await runtime.saveFileAs({ projectOnly: true });
+                else await runtime.saveFile();
+            } catch (_) { return false; }
+            return !isDirty && documentRevision() === revision && (!hasLayerStack() || /\.ora$/i.test(filePath));
+        };
+        const confirmBeforeLeave = async () => {
+            if (!isDirty) return true;
+            if (state.closePrompt) return state.closePrompt;
+            if (typeof ctx.modalDialog !== 'function') return false;
+            state.closePrompt = (async () => {
+                try { ctx.focusWindow?.(windowId); } catch (_) {}
+                const choice = await ctx.modalDialog({
+                    title: t('pixel.close_unsaved_title', 'Unsaved Pixel changes'),
+                    message: t('pixel.close_unsaved_message', 'Save the changes before closing this window or opening another image?'),
+                    choices: [
+                        { value: 'save', label: t('pixel.save', 'Save') },
+                        { value: 'discard', label: t('pixel.discard', 'Discard') }
+                    ]
+                });
+                if (choice === 'discard') return true;
+                return choice === 'save' && await saveBeforeLeave();
+            })();
+            try { return await state.closePrompt; }
+            catch (_) { return false; }
+            finally { state.closePrompt = null; }
+        };
+        runtime.confirmBeforeLeave = Pixel.bindRuntime(runtime, confirmBeforeLeave);
+        runtime.createNewDocument = Pixel.bindRuntime(runtime, async function createNewDocument(width, height) {
+            if (!await confirmBeforeLeave()) return false;
+            state.imageRead?.abort();
+            filePath = '';
+            fileName = '';
+            state.fileVersion = '';
+            state.versionPath = '';
+            this.newBlankCanvas(width, height);
+            return true;
+        });
+        state.isDirty = () => isDirty;
+        state.beforeClose = confirmBeforeLeave;
+        if (typeof ctx.setWindowBeforeClose === 'function') ctx.setWindowBeforeClose(windowId, confirmBeforeLeave);
+        if (typeof ctx.registerSessionAction === 'function') ctx.registerSessionAction(windowId, {
+            inspect: () => ({ dirty: isDirty, revision: documentRevision(), label: fileName || t('pixel.title', 'Pixel') }),
+            decide: async () => {
+                if (typeof ctx.decideSessionAction === 'function') return ctx.decideSessionAction({ title: t('pixel.title', 'Pixel'), label: fileName || t('pixel.no_image', 'No image') });
+                return 'cancel';
+            },
+            save: async revision => {
+                if (documentRevision() !== revision || !await saveBeforeLeave()) return null;
+                return documentRevision() === revision ? { revision } : null;
+            }
+        });
+        state.beforeUnload = event => {
+            if (!isDirty) return;
+            event.preventDefault();
+            event.returnValue = '';
+        };
+        if (typeof window.addEventListener === 'function') window.addEventListener('beforeunload', state.beforeUnload);
         Object.assign(runtime, { gesture: null, cursorPos: null, menusDynamic: false });
         const {
             buildToolRailHTML,
@@ -325,17 +412,19 @@
         const toolbarIcon = (key, fallback) => iconMarkup(key, fallback, 'pixel-toolbar-icon', 16);
         host.innerHTML = `<div class="pixel-app">
             <div class="pixel-toolbar">
-                <button class="pixel-btn-icon" type="button" data-action="open" title="${esc(t('pixel.open'))} (Ctrl+O)">${toolbarIcon('folder-open', 'O')}</button>
-                <button class="pixel-btn-icon" type="button" data-action="save" title="${esc(t('pixel.save'))} (Ctrl+S)">${toolbarIcon('save', 'S')}</button>
-                <button class="pixel-btn-icon" type="button" data-action="export" title="${esc(t('pixel.export'))}">${toolbarIcon('download', 'E')}</button>
+                <button class="pixel-btn-icon" type="button" data-action="open" title="${esc(t('pixel.open'))} (Ctrl+O)" aria-label="${esc(t('pixel.open'))}">${toolbarIcon('folder-open', 'O')}</button>
+                <button class="pixel-btn-icon" type="button" data-action="save" title="${esc(t('pixel.save'))} (Ctrl+S)" aria-label="${esc(t('pixel.save'))}">${toolbarIcon('save', 'S')}</button>
+                <button class="pixel-btn-icon" type="button" data-action="export" title="${esc(t('pixel.export'))}" aria-label="${esc(t('pixel.export'))}">${toolbarIcon('download', 'E')}</button>
+                <button class="pixel-btn pixel-mobile-toggle" type="button" data-action="toggle-tools" aria-controls="pixel-tool-rail-${esc(windowId)}" aria-expanded="true">${esc(t('pixel.mobile_tools', 'Tools'))}</button>
+                <button class="pixel-btn pixel-mobile-toggle" type="button" data-action="toggle-panels" aria-controls="pixel-panel-${esc(windowId)}" aria-expanded="false">${esc(t('pixel.mobile_panels', 'Panels'))}</button>
                 <span class="pixel-toolbar-sep"></span>
-                <button class="pixel-btn-icon" type="button" data-action="undo" title="${esc(t('pixel.undo'))} (Ctrl+Z)">${toolbarIcon('undo', 'U')}</button>
-                <button class="pixel-btn-icon" type="button" data-action="redo" title="${esc(t('pixel.redo'))} (Ctrl+Shift+Z)">${toolbarIcon('redo', 'R')}</button>
+                <button class="pixel-btn-icon" type="button" data-action="undo" title="${esc(t('pixel.undo'))} (Ctrl+Z)" aria-label="${esc(t('pixel.undo'))}">${toolbarIcon('undo', 'U')}</button>
+                <button class="pixel-btn-icon" type="button" data-action="redo" title="${esc(t('pixel.redo'))} (Ctrl+Shift+Z)" aria-label="${esc(t('pixel.redo'))}">${toolbarIcon('redo', 'R')}</button>
                 <span class="pixel-toolbar-sep"></span>
-                <button class="pixel-btn-icon" type="button" data-action="zoom-out" title="${esc(t('pixel.zoom_out'))}">${toolbarIcon('zoom-out', '-')}</button>
+                <button class="pixel-btn-icon" type="button" data-action="zoom-out" title="${esc(t('pixel.zoom_out'))}" aria-label="${esc(t('pixel.zoom_out'))}">${toolbarIcon('zoom-out', '-')}</button>
                 <span class="pixel-zoom-label" data-zoom-label>100%</span>
-                <button class="pixel-btn-icon" type="button" data-action="zoom-in" title="${esc(t('pixel.zoom_in'))}">${toolbarIcon('zoom-in', '+')}</button>
-                <button class="pixel-btn-icon" type="button" data-action="zoom-fit" title="${esc(t('pixel.zoom_fit'))}">${toolbarIcon('maximize', 'F')}</button>
+                <button class="pixel-btn-icon" type="button" data-action="zoom-in" title="${esc(t('pixel.zoom_in'))}" aria-label="${esc(t('pixel.zoom_in'))}">${toolbarIcon('zoom-in', '+')}</button>
+                <button class="pixel-btn-icon" type="button" data-action="zoom-fit" title="${esc(t('pixel.zoom_fit'))}" aria-label="${esc(t('pixel.zoom_fit'))}">${toolbarIcon('maximize', 'F')}</button>
             </div>
             <div class="pixel-options-bar" data-options-bar hidden></div>
             <div class="pixel-workspace">
@@ -369,7 +458,7 @@
                         </div>
                     </div>
                 </div>
-                <div class="pixel-panel" data-panel-container>${buildDocksHTML()}</div>
+                <div class="pixel-panel" id="pixel-panel-${esc(windowId)}" data-panel-container>${buildDocksHTML()}</div>
             </div>
             <div class="pixel-status-bar" data-status>
                 <span data-status-text>${esc(t('pixel.status_ready'))}</span>
@@ -417,14 +506,25 @@
         wireClick('[data-action="zoom-out"]', () => zoomTo(zoom / 1.25));
         wireClick('[data-action="zoom-fit"]', zoomFit);
         wireClick('[data-action="new-image"]', showNewImageDialog);
+        wireClick('[data-action="toggle-tools"]', event => {
+            const button = event.currentTarget;
+            const collapsed = appEl.classList.toggle('pixel-mobile-tools-collapsed');
+            button.setAttribute('aria-expanded', String(!collapsed));
+        });
+        wireClick('[data-action="toggle-panels"]', event => {
+            const button = event.currentTarget;
+            const open = appEl.classList.toggle('pixel-mobile-panels-open');
+            button.setAttribute('aria-expanded', String(open));
+            zoomFit();
+        });
         runtime.mountToolRail();
         runtime.mountPanels();
         runtime.initDocks();
 
         host.querySelectorAll('[data-template]').forEach(btn => {
-            btn.addEventListener('click', () => {
+            btn.addEventListener('click', async () => {
                 const [w, h] = btn.dataset.template.split('x').map(Number);
-                newBlankCanvas(w, h);
+                await runtime.createNewDocument(w, h);
             });
         });
 
@@ -642,7 +742,15 @@
 
     function dispose(windowId) {
         const state = instances.get(windowId);
-        if (state && typeof state.dispose === 'function') state.dispose();
+        if (state) {
+            const runtime = state.runtime;
+            if (runtime) {
+                try { runtime.ctx?.setWindowBeforeClose?.(windowId, null); } catch (_) {}
+                try { runtime.ctx?.registerSessionAction?.(windowId, null); } catch (_) {}
+                if (state.beforeUnload && typeof window.removeEventListener === 'function') window.removeEventListener('beforeunload', state.beforeUnload);
+            }
+            if (typeof state.dispose === 'function') state.dispose();
+        }
         instances.delete(windowId);
     }
 

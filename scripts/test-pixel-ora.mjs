@@ -338,6 +338,14 @@ check('stack.xml parser reads foreign files: nested stacks, offsets, quotes, unk
     assert.equal(top.y, 7);
     assert.equal(top.blend, 'overlay');
     assert.equal(top.opacity, 0.25);
+    assert.equal(model.hasGroups, true, 'nested groups are tracked so a save cannot silently flatten them');
+    assert.equal(model.hasUnsupportedMetadata, true, 'unknown stack metadata and elements are tracked for a loss warning');
+});
+
+check('stack.xml parser flags metadata on the root stack that the writer cannot preserve', () => {
+    const model = Ora.parseStackXml(simpleStack('<layer name="base" src="data/base.png"/>').replace('<stack>', '<stack name="source group" vendor-option="custom">'));
+    assert.equal(model.hasGroups, false);
+    assert.equal(model.hasUnsupportedMetadata, true);
 });
 
 check('stack.xml parser rejects DOCTYPE, broken, hostile and oversized XML', () => {
@@ -387,6 +395,8 @@ check('write -> read round trip of three layers keeps names, opacity, visibility
     const project = await Ora.read(bytes, { codec });
     assert.equal(project.width, W);
     assert.equal(project.height, H);
+    assert.equal(project.hasGroups, false);
+    assert.equal(project.hasUnsupportedMetadata, false);
     assert.equal(project.layers.length, 3);
     project.layers.forEach((got, i) => {
         const want = layers[i];
