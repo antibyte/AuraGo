@@ -6,6 +6,7 @@ import (
 	"hash/fnv"
 	"log/slog"
 	"net/http"
+	"sync"
 	"time"
 )
 
@@ -17,7 +18,40 @@ const (
 	rateLimitPause = time.Hour
 	serverErrPause = 15 * time.Minute
 	errorThreshold = 3
+	// feedHost is the only host the poller requests from, and feedHostGap is the minimum distance
+	// between two of those requests: a large import is spread over time and also rate-limited, so the
+	// first minutes after it cannot overrun YouTube.
+	feedHost    = "www.youtube.com"
+	feedHostGap = 2 * time.Second
 )
+
+// hostGate keeps at least gap between two requests to the same host. A nil gate or a gap of zero
+// disables it, which is what the unit tests use.
+type hostGate struct {
+	mu   sync.Mutex
+	next map[string]time.Time
+	gap  time.Duration
+}
+
+func newHostGate(gap time.Duration) *hostGate {
+	return &hostGate{next: map[string]time.Time{}, gap: gap}
+}
+
+// reserve books the next slot for host and returns how long the caller has to wait for it.
+func (g *hostGate) reserve(host string) time.Duration {
+	if g == nil || g.gap <= 0 {
+		return 0
+	}
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	now := time.Now()
+	at := g.next[host]
+	if at.Before(now) {
+		at = now
+	}
+	g.next[host] = at.Add(g.gap)
+	return at.Sub(now)
+}
 
 type poller struct {
 	store  *Store
@@ -31,6 +65,7 @@ type poller struct {
 	log    *slog.Logger
 	wake   chan struct{}
 	gap    time.Duration
+	gate   *hostGate
 }
 
 type feedOutcome struct {
@@ -140,7 +175,14 @@ func (p *poller) pollChannel(ctx context.Context, ch Channel, st Settings, now t
 		if ch.Failures >= errorThreshold {
 			ch.Status, ch.NextPollAt = ChannelError, now.Add(backoff(interval, ch.Failures))
 		}
-		return false, p.store.SaveChannelPoll(ctx, ch)
+		applied, err := p.store.SaveChannelPoll(ctx, ch)
+		if err != nil {
+			return false, err
+		}
+		if !applied {
+			p.log.Info("[TubeWatch] Channel settings changed during the poll; the re-seed is kept", "channel", ch.ID)
+		}
+		return false, nil
 	}
 	// Seeding means "never polled successfully" (or re-seeding after include_shorts was switched on).
 	seeding := ch.LastPolledAt.IsZero() || ch.Status == ChannelPending
@@ -170,8 +212,15 @@ func (p *poller) pollChannel(ctx context.Context, ch Channel, st Settings, now t
 		p.backfillAvatar(ctx, ch.ID)
 	}
 	ch.Status, ch.Failures, ch.LastError, ch.NextPollAt, ch.LastPolledAt = ChannelOK, 0, "", nextSlot(ch.ID, now, interval), now
-	if err := p.store.SaveChannelPoll(ctx, ch); err != nil {
+	applied, err := p.store.SaveChannelPoll(ctx, ch)
+	if err != nil {
 		return false, err
+	}
+	if !applied {
+		// Include Shorts was switched on while this poll ran: the silent re-seed must survive, so the
+		// stale result is dropped and the channel stays due for its seeding poll.
+		p.log.Info("[TubeWatch] Channel settings changed during the poll; the re-seed is kept", "channel", ch.ID)
+		return false, nil
 	}
 	return false, p.prune(ctx, ch.ID, now)
 }
@@ -206,6 +255,9 @@ func (p *poller) fetchChannelFeed(ctx context.Context, ch Channel) feedOutcome {
 }
 
 func (p *poller) fetchFeed(ctx context.Context, feedURL string) feedOutcome {
+	if d := p.gate.reserve(feedHost); d > 0 && !sleepCtx(ctx, d) {
+		return feedOutcome{} // shutdown during the gate wait; pollChannel reports it as such
+	}
 	res, err := p.fetch.Get(ctx, feedURL, FeedLimit, nil, nil)
 	switch {
 	case errors.Is(err, ErrConsentRequired):
@@ -232,6 +284,9 @@ func (p *poller) backfillAvatar(ctx context.Context, id string) {
 	if p.rv == nil {
 		return
 	}
+	if d := p.gate.reserve(feedHost); d > 0 && !sleepCtx(ctx, d) {
+		return
+	}
 	r, err := p.rv.scanChannelPage(ctx, ChannelURL(id))
 	if err != nil || r.ID != id || r.AvatarURL == "" {
 		return
@@ -250,6 +305,9 @@ func (p *poller) prune(ctx context.Context, channelID string, now time.Time) err
 }
 
 // nextSlot spreads channels over the interval: each channel has a fixed phase derived from its ID.
+// The slot keeps at least half an interval of distance to the poll it follows, so a channel polled
+// just before its phase is not polled again almost immediately. Distances then run from half to one
+// and a half intervals and average one interval, which is what the documentation promises.
 func nextSlot(id string, now time.Time, interval time.Duration) time.Time {
 	sec := int64(interval / time.Second)
 	if sec <= 0 {
@@ -258,7 +316,11 @@ func nextSlot(id string, now time.Time, interval time.Duration) time.Time {
 	h := fnv.New32a()
 	_, _ = h.Write([]byte(id))
 	phase, n := int64(h.Sum32())%sec, now.Unix()
-	return time.Unix(n-((n-phase)%sec+sec)%sec+sec, 0).UTC()
+	next := time.Unix(n-((n-phase)%sec+sec)%sec+sec, 0).UTC()
+	if step := time.Duration(sec) * time.Second; next.Sub(now) < step/2 {
+		next = next.Add(step)
+	}
+	return next
 }
 
 func backoff(interval time.Duration, failures int) time.Duration {

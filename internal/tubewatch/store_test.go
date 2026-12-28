@@ -4,10 +4,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
+
+	"aurago/internal/dbutil"
 )
 
 var (
@@ -35,7 +38,7 @@ func TestStoreSchemaAndCRUD(t *testing.T) {
 		t.Fatal(err)
 	}
 	var version int
-	if err := st.db.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version != 1 {
+	if err := st.db.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version != schemaVersion {
 		t.Fatalf("user_version = %d, %v", version, err)
 	}
 	for _, table := range []string{"channels", "videos", "jobs", "settings", "meta"} {
@@ -92,7 +95,7 @@ func TestStoreSchemaAndCRUD(t *testing.T) {
 	if err := st.UpdateJob(ctx, job); err != nil {
 		t.Fatal(err)
 	}
-	if pend, _ := st.PendingDeliveries(ctx, 10); len(pend) != 1 {
+	if pend, _ := st.PendingDeliveries(ctx, now, 10); len(pend) != 1 {
 		t.Fatal("pending delivery missing")
 	}
 	if err := st.SetSummary(ctx, vid(2), Summary{TLDR: "short", Points: []SummaryPoint{{Text: "p"}}, Language: "en", Source: "captions", Model: "main", CreatedAt: now}); err != nil {
@@ -118,7 +121,7 @@ func TestStoreSchemaAndCRUD(t *testing.T) {
 	if c, _ := st.Counts(ctx); c.All != 0 {
 		t.Fatal("videos survived channel removal")
 	}
-	if pend, _ := st.PendingDeliveries(ctx, 10); len(pend) != 0 {
+	if pend, _ := st.PendingDeliveries(ctx, now, 10); len(pend) != 0 {
 		t.Fatal("jobs survived channel removal")
 	}
 	if _, err := st.db.Exec("PRAGMA user_version=99"); err != nil {
@@ -173,6 +176,149 @@ func TestStoreKnownVideoIDsNilOnError(t *testing.T) {
 	cancel()
 	if m, err := st.KnownVideoIDs(ctx, testChannel); err == nil || m != nil {
 		t.Fatalf("map = %v, err = %v", m, err)
+	}
+}
+
+// TestStoreMigratesV1Fixture opens a database that only knows schema version 1, migrates it and reads
+// the columns version 2 added. Without the migration list the first query on a new column would fail
+// while the database already claims to be current.
+func TestStoreMigratesV1Fixture(t *testing.T) {
+	ctx := context.Background()
+	dir := t.TempDir()
+	path := filepath.Join(dir, "tubewatch.db")
+	db, err := dbutil.Open(path, dbutil.WithMaxOpenConns(1))
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Date(2026, 11, 29, 12, 0, 0, 0, time.UTC)
+	unix := now.Unix()
+	if _, err := db.Exec(schemaV1); err != nil {
+		t.Fatal(err)
+	}
+	for _, stmt := range []struct {
+		query string
+		args  []any
+	}{
+		{`INSERT INTO channels(id,title,mode,status,created_at) VALUES(?,?,?,?,?)`, []any{testChannel, "Old", "summarize", "ok", unix}},
+		{`INSERT INTO videos(id,channel_id,title,published_at,detected_at) VALUES(?,?,?,?,?)`, []any{vid(1), testChannel, "Old video", unix, unix}},
+		{`INSERT INTO jobs(video_id,state,attempts,manual,delivery,created_at,updated_at) VALUES(?,?,?,?,?,?,?)`, []any{vid(1), "done", 2, 0, "pending", unix, unix}},
+		{`PRAGMA user_version=1`, nil},
+	} {
+		if _, err := db.Exec(stmt.query, stmt.args...); err != nil {
+			t.Fatalf("%s: %v", stmt.query, err)
+		}
+	}
+	if err := db.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	st, err := OpenStore(path)
+	if err != nil {
+		t.Fatalf("migrating a version 1 database: %v", err)
+	}
+	t.Cleanup(func() { _ = st.Close() })
+	var version int
+	if err := st.db.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version != schemaVersion {
+		t.Fatalf("user_version after the migration = %d, %v", version, err)
+	}
+	ch, err := st.Channel(ctx, testChannel)
+	if err != nil || ch.Title != "Old" || ch.reseedGen != 0 {
+		t.Fatalf("channel after the migration = %+v, %v", ch, err)
+	}
+	v, err := st.Video(ctx, vid(1))
+	if err != nil || v.Title != "Old video" || v.Job == nil || v.Job.Attempts != 2 || v.Job.Delivery != DeliveryPending {
+		t.Fatalf("video after the migration = %+v, %v", v, err)
+	}
+	// The columns version 2 added are usable on the migrated rows.
+	if applied, err := st.SaveChannelPoll(ctx, ch); err != nil || !applied {
+		t.Fatalf("poll write on a migrated channel: applied=%v, %v", applied, err)
+	}
+	if ok, err := st.SaveDelivery(ctx, vid(1), DeliverySent, "", time.Time{}, now); err != nil || !ok {
+		t.Fatalf("delivery write on a migrated job: ok=%v, %v", ok, err)
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	backup := false
+	for _, e := range entries {
+		if strings.Contains(e.Name(), ".pre-v2-") {
+			backup = true
+		}
+	}
+	if !backup {
+		t.Fatal("no backup was written before the migration")
+	}
+}
+
+// TestStoreCountsAttemptWithTheJob pins the atomic first attempt: counter and job row move together.
+func TestStoreCountsAttemptWithTheJob(t *testing.T) {
+	ctx := context.Background()
+	st := openTestStore(t)
+	now := time.Date(2026, 11, 29, 12, 0, 0, 0, time.UTC)
+	if err := st.InsertChannel(ctx, Channel{ID: testChannel, Title: "c", Mode: ModeSummarize, Status: ChannelOK, CreatedAt: now}, ""); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := st.InsertVideo(ctx, Video{ID: vid(1), ChannelID: testChannel, Title: "v", PublishedAt: now, DetectedAt: now}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := st.InsertJob(ctx, Job{VideoID: vid(1), State: JobQueued, NextRunAt: now}); err != nil {
+		t.Fatal(err)
+	}
+	n, err := st.CountSummaryAttempt(ctx, Job{VideoID: vid(1), State: JobSummarizing, Attempts: 1, UpdatedAt: now}, now)
+	if err != nil || n != 1 {
+		t.Fatalf("counted attempt = %d, %v", n, err)
+	}
+	stored, err := st.Job(ctx, vid(1))
+	if err != nil || stored.State != JobSummarizing || stored.Attempts != 1 {
+		t.Fatalf("job after the counted attempt = %+v, %v", stored, err)
+	}
+	if today, _ := st.SummariesToday(ctx, now); today != 1 {
+		t.Fatalf("counter = %d", today)
+	}
+	if _, err := st.CountSummaryAttempt(ctx, Job{VideoID: vid(2), State: JobSummarizing, Attempts: 1}, now); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("counting an unknown job = %v", err)
+	}
+	if today, _ := st.SummariesToday(ctx, now); today != 1 {
+		t.Fatalf("a rolled back attempt still counted: %d", today)
+	}
+}
+
+// TestStoreDeliveryRetrySurvivesRestart pins the persisted two-minute spacing of the single retry.
+func TestStoreDeliveryRetrySurvivesRestart(t *testing.T) {
+	ctx := context.Background()
+	path := filepath.Join(t.TempDir(), "tubewatch.db")
+	st, err := OpenStore(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Date(2026, 11, 29, 12, 0, 0, 0, time.UTC)
+	if err := st.InsertChannel(ctx, Channel{ID: testChannel, Title: "c", Mode: ModeSummarize, Status: ChannelOK, CreatedAt: now}, ""); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := st.InsertVideo(ctx, Video{ID: vid(1), ChannelID: testChannel, Title: "v", PublishedAt: now, DetectedAt: now}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := st.InsertJob(ctx, Job{VideoID: vid(1), State: JobDone, Delivery: DeliveryPending, CreatedAt: now, UpdatedAt: now}); err != nil {
+		t.Fatal(err)
+	}
+	if ok, err := st.SaveDelivery(ctx, vid(1), DeliveryPending, "telegram down", now.Add(workerDeliveryRetry), now); err != nil || !ok {
+		t.Fatalf("parking the retry: ok=%v, %v", ok, err)
+	}
+	if err := st.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	reopened, err := OpenStore(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = reopened.Close() })
+	if pend, _ := reopened.PendingDeliveries(ctx, now.Add(time.Minute), 10); len(pend) != 0 {
+		t.Fatalf("the retry was due before its two minutes: %+v", pend)
+	}
+	if pend, _ := reopened.PendingDeliveries(ctx, now.Add(workerDeliveryRetry), 10); len(pend) != 1 || pend[0].DeliveryError != "telegram down" {
+		t.Fatalf("the parked retry after the restart = %+v", pend)
 	}
 }
 

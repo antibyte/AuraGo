@@ -46,7 +46,7 @@ func TestServicePolicySettingsAndActions(t *testing.T) {
 	if _, err := svc.AddChannel(ctx, AddChannelRequest{Input: testChannel}); !errors.Is(err, ErrDuplicate) {
 		t.Fatalf("duplicate add: %v", err)
 	}
-	if err := svc.Store().SaveChannelPoll(ctx, Channel{ID: testChannel, Status: ChannelOK, NextPollAt: clock.now().Add(time.Hour)}); err != nil {
+	if _, err := svc.Store().SaveChannelPoll(ctx, Channel{ID: testChannel, Status: ChannelOK, NextPollAt: clock.now().Add(time.Hour)}); err != nil {
 		t.Fatal(err)
 	}
 	if up, err := svc.UpdateChannel(ctx, testChannel, ChannelPatch{IncludeShorts: ptr(true)}); err != nil || !up.IncludeShorts || up.Status != ChannelPending || up.NextPollAt.After(clock.now()) {

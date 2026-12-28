@@ -347,7 +347,7 @@ func tubeWatchSummarizeVideo(ctx context.Context, svc TubeWatchService, req tube
 	}
 	if v.Job != nil && v.Job.Source != "notify" {
 		switch v.Job.State {
-		case tubewatch.JobQueued, tubewatch.JobTranscript, tubewatch.JobSummarizing:
+		case tubewatch.JobTranscript, tubewatch.JobSummarizing:
 			return tubeWatchResult(map[string]any{"status": "success", "operation": "summarize_video", "video_id": id, "job_state": string(v.Job.State),
 				"message": "A summary is already being prepared. Call summarize_video again in a minute or two to read it."})
 		}
@@ -362,8 +362,16 @@ func tubeWatchSummarizeVideo(ctx context.Context, svc TubeWatchService, req tube
 		}
 		return tubeWatchErrorFor(tubeWatchListedErr(err))
 	}
+	message := "Summary requested. It appears in TubeWatch and is delivered only to the owner's configured TubeWatch channel; this tool sends nothing. Call summarize_video again in a minute or two to read it."
+	if v.Job != nil && v.Job.State == tubewatch.JobQueued {
+		if job.Manual && !v.Job.Manual {
+			message = "The waiting automatic summary job was pulled forward and starts now. Call summarize_video again in a minute or two to read it."
+		} else {
+			message = "A summary is already being prepared. Call summarize_video again in a minute or two to read it."
+		}
+	}
 	payload := map[string]any{"status": "success", "operation": "summarize_video", "video_id": id, "job_state": string(job.State),
-		"message": "Summary requested. It appears in TubeWatch and is delivered only to the owner's configured TubeWatch channel; this tool sends nothing. Call summarize_video again in a minute or two to read it."}
+		"next_run_at": job.NextRunAt.UTC().Format(time.RFC3339), "message": message}
 	if v.Job != nil && v.Job.Source != "notify" {
 		switch v.Job.State {
 		case tubewatch.JobNoTranscript, tubewatch.JobFailed, tubewatch.JobSkipped:

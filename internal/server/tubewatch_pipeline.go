@@ -71,12 +71,12 @@ func twSubLangs(summaryLang string) []string {
 	return append(langs, "en")
 }
 
-func twFresh(v tubewatch.Video) bool {
+func twFresh(v tubewatch.Video, now time.Time) bool {
 	ref := v.PublishedAt
 	if ref.IsZero() {
 		ref = v.DetectedAt
 	}
-	return time.Since(ref) < twFreshWindow
+	return now.Sub(ref) < twFreshWindow
 }
 
 func twLive(status string) bool {
@@ -120,11 +120,11 @@ func (c twCaptionSource) Fetch(ctx context.Context, v tubewatch.Video, set tubew
 	}
 	if len(res.VTT) > 0 {
 		if t, perr := tubewatch.ParseVTT(res.VTT); perr == nil && strings.TrimSpace(t.Text) != "" {
-			t.Language, t.Source = res.Language, "captions"
+			t.Language, t.Source, t.Duration = res.Language, "captions", res.Meta.Duration
 			return t, nil
 		}
 	}
-	if twFresh(v) {
+	if twFresh(v, c.s.tubeWatchNow()) {
 		return tubewatch.Transcript{}, tubewatch.ErrNotYetAvailable
 	}
 	return tubewatch.Transcript{}, tubewatch.ErrNoTranscript
@@ -172,7 +172,7 @@ func (y twYepSource) Fetch(ctx context.Context, v tubewatch.Video, _ tubewatch.S
 		return tubewatch.Transcript{}, err
 	}
 	t, err := twParseYepTranscript(out)
-	if errors.Is(err, tubewatch.ErrNoTranscript) && twFresh(v) {
+	if errors.Is(err, tubewatch.ErrNoTranscript) && twFresh(v, y.s.tubeWatchNow()) {
 		return tubewatch.Transcript{}, tubewatch.ErrNotYetAvailable
 	}
 	return t, err
@@ -286,9 +286,7 @@ type twSTTSource struct{ s *Server }
 func (twSTTSource) Name() string { return "stt" }
 
 func (t twSTTSource) Available(ctx context.Context) bool {
-	cfg := t.s.ConfigSnapshot()
-	return cfg != nil && cfg.Tools.VideoDownload.AllowTranscribe && !cfg.Tools.VideoDownload.ReadOnly &&
-		(config.IsNano(cfg.Whisper.Mode) && cfg.LocalASR.Enabled || !config.IsNano(cfg.Whisper.Mode) && (strings.TrimSpace(cfg.Whisper.BaseURL) != "" || strings.TrimSpace(cfg.Whisper.Provider) != "")) && tools.YtDlpAvailable(ctx, cfg)
+	return twSTTReady(ctx, t.s.ConfigSnapshot())
 }
 
 // Fetch respects Settings.STTFallback, tools.video_download.allow_transcribe and Settings.STTMaxMinutes;
@@ -315,7 +313,7 @@ func (t twSTTSource) Fetch(ctx context.Context, v tubewatch.Video, set tubewatch
 	if text = strings.TrimSpace(newspaperUnwrap(text)); text == "" {
 		return tubewatch.Transcript{}, tubewatch.ErrNoTranscript
 	}
-	return tubewatch.Transcript{Text: text, Language: meta.Language, Source: "stt"}, nil
+	return tubewatch.Transcript{Text: text, Language: meta.Language, Source: "stt", Duration: meta.Duration}, nil
 }
 
 // twSummarize wraps title, channel, description and transcript with Guardian.ProtectWeb and calls
@@ -451,9 +449,9 @@ func twChannelReady(s *Server, cfg *config.Config, channel string) bool {
 	case "whatsapp":
 		return s.whatsAppOwnerReady(cfg)
 	case "ntfy":
-		return cfg.Notifications.Ntfy.Enabled
+		return twNtfyReady(cfg)
 	case "pushover":
-		return cfg.Notifications.Pushover.Enabled
+		return twPushoverReady(cfg)
 	}
 	return false
 }

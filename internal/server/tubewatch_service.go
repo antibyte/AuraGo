@@ -3,8 +3,6 @@ package server
 import (
 	"context"
 	"log/slog"
-	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"time"
@@ -16,6 +14,22 @@ import (
 	"aurago/internal/tools"
 	"aurago/internal/tubewatch"
 )
+
+// tubeWatchService returns the running service, or nil when TubeWatch is off.
+func (s *Server) tubeWatchService() *tubewatch.Service {
+	if s == nil {
+		return nil
+	}
+	s.tubeWatchMu.RLock()
+	defer s.tubeWatchMu.RUnlock()
+	return s.TubeWatch
+}
+
+func (s *Server) setTubeWatchService(svc *tubewatch.Service) {
+	s.tubeWatchMu.Lock()
+	s.TubeWatch = svc
+	s.tubeWatchMu.Unlock()
+}
 
 // initTubeWatch opens <data_dir>/tubewatch.db and starts the poller on the server lifetime context.
 func (s *Server) initTubeWatch(ctx context.Context) {
@@ -42,7 +56,9 @@ func (s *Server) initTubeWatch(ctx context.Context) {
 		ResolveFallback: func(ctx context.Context, videoURL string) (string, error) {
 			return tools.YtDlpChannelID(ctx, s.ConfigSnapshot(), videoURL, logger)
 		},
-		Capabilities: func(context.Context) tubewatch.Capabilities { return tubeWatchCapabilities(s.ConfigSnapshot()) },
+		Capabilities: func(ctx context.Context) tubewatch.Capabilities {
+			return s.tubeWatchCapabilities(ctx, s.ConfigSnapshot())
+		},
 		DefaultLanguage: func() string {
 			if c := s.ConfigSnapshot(); c != nil {
 				return i18n.NormalizeLang(c.Server.UILanguage)
@@ -59,19 +75,44 @@ func (s *Server) initTubeWatch(ctx context.Context) {
 		return
 	}
 	service.Start(ctx)
-	s.TubeWatch = service
-	publishTubeWatchTool(s.TubeWatch)
+	s.setTubeWatchService(service)
+	publishTubeWatchTool(service)
 }
 
+// closeTubeWatch withdraws the agent tool, stops poller and worker and closes the store.
 func (s *Server) closeTubeWatch() {
-	if s == nil || s.TubeWatch == nil {
+	if svc := s.tubeWatchService(); svc != nil {
+		// Clear first so no new request or tool call reaches a closing store.
+		s.setTubeWatchService(nil)
+		withdrawTubeWatchTool(svc)
+		if err := svc.Close(); err != nil && s.Logger != nil {
+			s.Logger.Warn("[TubeWatch] Store did not close cleanly", "error", err)
+		}
+	}
+}
+
+// syncTubeWatch follows the Virtual Desktop switch at runtime: it starts the service when the desktop
+// was switched on and closes it when it was switched off, so the app does not need a restart.
+func (s *Server) syncTubeWatch(cfg *config.Config) {
+	if s == nil || cfg == nil {
 		return
 	}
-	// Withdraw first so no tool call reaches a closing store.
-	withdrawTubeWatchTool(s.TubeWatch)
-	if err := s.TubeWatch.Close(); err != nil && s.Logger != nil {
-		s.Logger.Warn("[TubeWatch] Store did not close cleanly", "error", err)
+	if !cfg.VirtualDesktop.Enabled {
+		s.closeTubeWatch()
+		return
 	}
+	if s.tubeWatchService() == nil && s.integrationCtx != nil {
+		s.initTubeWatch(s.integrationCtx)
+	}
+}
+
+// tubeWatchNow is the service clock, so the caption freshness window follows the injected clock in
+// tests instead of wall time.
+func (s *Server) tubeWatchNow() time.Time {
+	if svc := s.tubeWatchService(); svc != nil {
+		return svc.Now()
+	}
+	return time.Now()
 }
 
 func (s *Server) tubeWatchPolicy() tubewatch.Policy {
@@ -100,30 +141,29 @@ func (s *Server) notifyTubeWatch(ctx context.Context, n tubewatch.Notification) 
 	}, CreatedAt: time.Now().UTC()})
 }
 
-func tubeWatchYtDlpAvailable(cfg *config.Config) bool {
-	vd := cfg.Tools.VideoDownload
-	if !vd.Enabled {
-		return false
-	}
-	if !strings.EqualFold(strings.TrimSpace(vd.Mode), "native") {
-		return cfg.Docker.Enabled
-	}
-	if p := strings.TrimSpace(vd.YtDlpPath); p != "" {
-		_, err := os.Stat(p)
-		return err == nil
-	}
-	_, err := exec.LookPath("yt-dlp")
-	return err == nil
+// twSTTReady, twNtfyReady and twPushoverReady are the predicates the transcript chain and the senders
+// themselves use, so the settings dialog shows what will really happen instead of a looser guess.
+func twSTTReady(ctx context.Context, cfg *config.Config) bool {
+	return cfg != nil && cfg.Tools.VideoDownload.AllowTranscribe && !cfg.Tools.VideoDownload.ReadOnly &&
+		(config.IsNano(cfg.Whisper.Mode) && cfg.LocalASR.Enabled || !config.IsNano(cfg.Whisper.Mode) && (strings.TrimSpace(cfg.Whisper.BaseURL) != "" || strings.TrimSpace(cfg.Whisper.Provider) != "")) &&
+		tools.YtDlpAvailable(ctx, cfg)
 }
 
-func tubeWatchCapabilities(cfg *config.Config) tubewatch.Capabilities {
+func twNtfyReady(cfg *config.Config) bool {
+	return cfg != nil && cfg.Notifications.Ntfy.Enabled && cfg.Notifications.Ntfy.Topic != ""
+}
+
+func twPushoverReady(cfg *config.Config) bool {
+	return cfg != nil && cfg.Notifications.Pushover.Enabled && cfg.Notifications.Pushover.UserKey != "" && cfg.Notifications.Pushover.AppToken != ""
+}
+func (s *Server) tubeWatchCapabilities(ctx context.Context, cfg *config.Config) tubewatch.Capabilities {
 	caps := tubewatch.Capabilities{DeliveryChannels: []string{}, EmailAccounts: []tubewatch.EmailAccountOption{}}
 	if cfg == nil {
 		return caps
 	}
-	caps.YtDlp = tubeWatchYtDlpAvailable(cfg)
+	caps.YtDlp = tools.YtDlpAvailable(ctx, cfg)
 	caps.YepAPI = cfg.YepAPI.Enabled && cfg.YepAPI.YouTube.Enabled
-	caps.STT = cfg.Tools.VideoDownload.AllowTranscribe && (config.IsNano(cfg.Whisper.Mode) && cfg.LocalASR.Enabled || !config.IsNano(cfg.Whisper.Mode) && (strings.TrimSpace(cfg.Whisper.Provider) != ""))
+	caps.STT = twSTTReady(ctx, cfg)
 	caps.HelperLLM = llm.IsHelperLLMAvailable(cfg)
 	add := func(ok bool, name string) {
 		if ok {
@@ -132,9 +172,9 @@ func tubeWatchCapabilities(cfg *config.Config) tubewatch.Capabilities {
 	}
 	add(!cfg.Telegram.ReadOnly && cfg.Telegram.UserID != 0 && cfg.Telegram.BotToken != "", "telegram")
 	add(cfg.Discord.Enabled && !cfg.Discord.ReadOnly && cfg.Discord.DefaultChannelID != "", "discord")
-	add(cfg.WhatsApp.Enabled && !cfg.WhatsApp.ReadOnly, "whatsapp")
-	add(cfg.Notifications.Ntfy.Enabled && cfg.Notifications.Ntfy.Topic != "", "ntfy")
-	add(cfg.Notifications.Pushover.Enabled && cfg.Notifications.Pushover.UserKey != "" && cfg.Notifications.Pushover.AppToken != "", "pushover")
+	add(s.whatsAppOwnerReady(cfg), "whatsapp") // needs a linked owner, exactly like the send path
+	add(twNtfyReady(cfg), "ntfy")
+	add(twPushoverReady(cfg), "pushover")
 	for _, a := range cfg.EmailAccounts {
 		if !a.Disabled && !a.ReadOnly && a.SMTPHost != "" {
 			caps.EmailAccounts = append(caps.EmailAccounts, tubewatch.EmailAccountOption{ID: a.ID, Label: a.Name})

@@ -30379,6 +30379,9 @@ function renderNetworkCamerasWidget(container, widget) {
     }
 
     function showContextMenu(x, y, items) {
+        const focused = document.activeElement;
+        const trigger = focused && focused !== document.body && typeof focused.focus === 'function'
+            && !(state.contextMenu && state.contextMenu.contains(focused)) ? focused : null;
         closeContextMenu(true);
         items = normalizeContextMenuItems(items);
         if (!items.length) return;
@@ -30418,17 +30421,54 @@ function renderNetworkCamerasWidget(container, widget) {
         menu.style.top = Math.max(8, Math.min(y, usableBottom - rect.height)) + 'px';
         animateThen(menu, 'vd-context-menu-opening', themeMotionMs('menuOpen'));
         desktopSound('menu.open');
+        // Keyboard use: the first enabled entry takes the focus, arrows/Home/End come from closeContextMenuOnEscape,
+        // Tab cycles inside the open menu, and Escape or choosing an entry returns the focus to the opener.
+        const entries = () => [...menu.querySelectorAll('.vd-context-item:not(:disabled)')].filter(el => el.offsetParent !== null);
+        const restoreFocus = () => {
+            if (!trigger || !trigger.isConnected || typeof trigger.focus !== 'function') return;
+            const active = document.activeElement;
+            if (active === document.body || (active && menu.contains(active))) trigger.focus({ preventScroll: true });
+        };
         menu.querySelectorAll('[data-context-action]').forEach(btn => {
             btn.addEventListener('click', () => {
                 const item = actions.get(btn.dataset.contextAction);
                 closeContextMenu();
+                restoreFocus();
                 if (item && item.action) item.action();
             });
         });
+        const first = entries()[0];
+        if (first) first.focus({ preventScroll: true });
+        else { menu.tabIndex = -1; menu.focus({ preventScroll: true }); }
+        const onMenuKeydown = event => {
+            if (!state.contextMenu || state.contextMenu !== menu) return;
+            if (event.key === 'Tab') {
+                const items = entries();
+                event.preventDefault();
+                if (!items.length) { menu.focus({ preventScroll: true }); return; }
+                const current = items.indexOf(document.activeElement);
+                const step = event.shiftKey ? -1 : 1;
+                const next = current < 0 ? (event.shiftKey ? items.length - 1 : 0) : (current + step + items.length) % items.length;
+                items[next].focus({ preventScroll: true });
+                return;
+            }
+            if (event.key === 'Escape') {
+                // Consume Escape before the shell's document handler closes the menu itself, so the opener regains the focus.
+                event.preventDefault();
+                const wasOpen = !!state.contextMenu;
+                if (typeof closeContextMenuOnEscape === 'function') closeContextMenuOnEscape(event);
+                else closeContextMenu();
+                if (wasOpen && !state.contextMenu) restoreFocus();
+                return;
+            }
+            if (typeof closeContextMenuOnEscape === 'function') closeContextMenuOnEscape(event);
+        };
         state.contextMenu = menu;
         reportShellMenus();
-        state.contextMenuKeydown = closeContextMenuOnEscape;
-        document.addEventListener('keydown', closeContextMenuOnEscape);
+        // Attached to the menu element: focus lies inside it while open, the handler runs before the shell's document
+        // Escape handler, and it is dropped together with the menu.
+        state.contextMenuKeydown = null;
+        menu.addEventListener('keydown', onMenuKeydown);
     }
 
     function showDesktopContextMenu(event) {

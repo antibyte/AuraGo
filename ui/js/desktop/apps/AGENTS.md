@@ -1686,6 +1686,15 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
 - Load `desktop-app-newspaper.css` lazily, use both Desktop themes, all 16 `newspaper.*` locale entries and the Papirus/WhiteSur Newspaper icons. Verify with `TestDesktopNewspaperBrowser` and `TestNewspaperTranslations`.
 - The paper surface is print-like (masthead with ears and folio line, column rules, justified hyphenated excerpts with drop caps, Ressort flow, colophon); app controls (publish meta, PDF, revision, audio/Cast, delivery, research tools) live in desk cards outside `.np-paper`. Teasers are articles whose headline button carries `data-story` (stretched click area). Articles offer previous/next navigation (Alt+←/→). Verify with `TestDesktopNewspaperBrowser`.
 
+## TubeWatch
+
+- `tubewatch.js` reads its state through `ctx.api` with `If-None-Match`: the shell exposes the response `ETag` as `body.version` and reports `304` as an error with `status 304`, so an unchanged state costs no payload. All open TubeWatch windows share one refresh timer (`refreshSubscribers`) and one in-flight state request (`sharedState`); a mutation refreshes the peers.
+- The loaded list is capped at 200 videos (`LIST_CAP`): "Load more" is hidden at the cap, and an automatic refresh keeps the loaded rows instead of dropping them.
+- A seen mark is applied only after the request succeeded (`seenPending`, `st.mutation`); the "New" view filters on `seen`, and a refresh that raced a mutation is repeated.
+- `paint()` reuses unchanged markup for bar, banners, sidebar and list and keeps both scroll positions; a lost focus moves to the search field or the list container instead of `document.body`. Dialogs keep their key trap on the document, so Escape and Tab survive a read-only switch.
+- Read-only locks the email fields as well; channel actions show `aria-busy`, disable their menu while running and report `tubewatch.updated`. Import failure reasons map `invalid_channel_id`, `channel_limit` and `store_failed` to `tubewatch.import_error_*` with an `import_error_unknown` fallback in all 16 locales.
+- Verify `go test ./ui -run TubeWatch` with `AURAGO_RUN_BROWSER_SMOKE=1` (`TestDesktopTubeWatchContextMenuKeyboardBrowser`, `TestTubeWatchSourceRules`, `TestTubeWatchTranslations`).
+
 ## Personal Radio
 
 - `personal-radio-player.js`, `personal-radio-runtime.js`,

@@ -10,7 +10,9 @@ and that you optionally receive in one external channel.
 
 TubeWatch runs in the browser like any other desktop app, but it keeps working on the server while the
 window is closed. The app has no switch of its own: it runs as soon as the Virtual Desktop runs
-(`virtual_desktop.enabled`). Its data lives in `tubewatch.db` in the data directory of your installation,
+(`virtual_desktop.enabled`), and it follows that switch while the server is running: switching the Desktop
+on starts TubeWatch, switching it off closes it. Its data lives in `tubewatch.db` in the data directory of
+your installation,
 the thumbnail cache next to it in `tubewatch/thumbs/`.
 
 ## Contents
@@ -35,7 +37,8 @@ the thumbnail cache next to it in `tubewatch/thumbs/`.
 ## Opening it
 
 TubeWatch is a permanent part of the Virtual Desktop and has no switch of its own. It is available as soon
-as the Virtual Desktop runs (`virtual_desktop.enabled`).
+as the Virtual Desktop runs (`virtual_desktop.enabled`); switching the Desktop on or off while the server
+runs starts or closes TubeWatch with it.
 
 | Step | What you do |
 | --- | --- |
@@ -88,7 +91,8 @@ limit: **Today: x of y summaries** — or **Automatic summaries are off.** when 
 
 The video list takes the rest of the space. The interface reloads on its own: every 60 seconds and
 additionally as soon as you return to the tab. The search and filter row stays in place so that input and
-focus survive the reload.
+focus survive the reload. Several open TubeWatch windows share one timer and one state request; when the
+state is unchanged the server answers "not modified" and nothing is loaded again.
 
 ## Adding and managing channels
 
@@ -122,7 +126,10 @@ same time; a third attempt answers "Too many requests right now".
 Behind the **⋯** next to a channel are four entries: **Mode** (all three modes to choose from), **Include
 Shorts** (off by default), **Pause** or **Resume** and **Remove**. A paused channel is not polled and
 carries the **⏸** mark. Removing deletes the channel with its videos, summaries, jobs and cached images;
-the app asks first.
+the app asks first. The menu is fully usable from the keyboard: the first enabled entry takes the focus,
+arrows, Home, End and Tab move between the entries, and Escape closes the menu and returns the focus to
+the **⋯** button. While a change to a channel is running its entries are locked; once it is applied the
+app reports "Channel updated.".
 
 A **⚠** on a channel means: the feed has returned nothing usable for three checks in a row. Most often
 the channel was deleted or renamed. Remove it and add it again.
@@ -151,7 +158,8 @@ When you pick a channel in the sidebar, the line above the list names it, shows 
 number of new videos; **All channels** goes back. In the channel view the unseen videos come first, a
 **Seen before** divider separates the older entries.
 
-**Load more** fetches 50 further videos at a time; the server returns at most 200 per request.
+**Load more** fetches 50 further videos at a time; the app keeps at most 200 loaded videos and hides
+**Load more** at that limit. An automatic reload keeps the loaded rows.
 
 Every row can do more:
 
@@ -169,9 +177,11 @@ Every row can do more:
 ### Checking and spreading the load
 
 TubeWatch checks every channel once per interval and spreads the channels over that interval: each channel
-has a fixed phase derived from its channel ID, so that they are not all checked at the same moment. The
-interval is set in the settings, the default is **30 minutes**, 10 to 1440 are possible. **↻ Check now**
-makes all channels due immediately.
+has a fixed phase derived from its channel ID, so that they are not all checked at the same moment. A
+channel's next slot keeps at least half an interval of distance to the check it follows, so no channel is
+checked twice in quick succession, and requests to YouTube's feed host stay at least two seconds apart.
+The interval is set in the settings, the default is **30 minutes**, 10 to 1440 are possible. **↻ Check
+now** makes all channels due immediately.
 
 ### The silent first check
 
@@ -211,7 +221,8 @@ videos the job ends at the first attempt.
 
 Premieres and live streams are checked again every hour for up to 48 hours after the detection. If nothing
 has started by then, the job ends as `skipped` with the reason `not_published`. Videos longer than four
-hours get no summary at all (`skipped` with `too_long`).
+hours get no summary at all (`skipped` with `too_long`); the length is the duration the transcript
+source reports for the video, or the end of the transcript when no source reports one.
 
 ### Where the transcript comes from
 
@@ -240,8 +251,10 @@ The summary is written by the **main LLM** or, if one is configured, by the **he
 transcripts are summarized in parts and the partial summaries are merged at the end.
 
 Title, channel name, description, transcript and partial summaries reach the model as **untrusted data**
-inside `<external_data>` tags; AuraGo's web content guard checks them. The answer is validated before it
-is stored, and an invalid answer counts like a failed attempt. There are up to **three attempts**: after
+inside `<external_data>` tags; AuraGo's web content guard checks them. The answer is validated against
+the length you chose before it is stored: a TL;DR or a point count above the limit is cut to the limit,
+an answer with too few points is asked for once more, and a timestamp past the known video length is
+dropped while its point is kept. An invalid answer counts like a failed attempt. There are up to **three attempts**: after
 one minute and after five more minutes it is tried again. Then the job is `failed` with the reason
 `llm_failed` or `invalid_summary`, and the video offers **Summarize now** again.
 
@@ -249,7 +262,9 @@ one minute and after five more minutes it is tried again. Then the job is `faile
 
 The limit for automatic summaries is set in the settings. The default is **20** per day, 0 to 200 are
 possible, and 0 switches automatic summaries off. A job counts as soon as its first summary attempt
-begins; a failed attempt counts as well. The limit is checked **before** the transcript: a job over the
+begins; a failed attempt counts as well. The counter and the attempt are written in one transaction,
+so a crash can neither count an attempt twice nor lose it. The limit is checked **before** the transcript:
+a job over the
 limit costs neither YepAPI nor speech-to-text and ends as `skipped` with the reason `daily_limit`. The
 sidebar and the settings show the state of the day.
 
@@ -259,11 +274,15 @@ sidebar and the settings show the state of the day.
 limit for automatic summaries. It has a limit of its own:
 
 - **50 requests per local day**, shared by the app and the agent tool.
-- Only a request that really queues a job counts; a job that is already running does not.
+- Only a request that really queues a job counts; a job that is already running does not. The limit
+  check, the job and the counter are written in one transaction, so two parallel requests cannot both
+  pass at 49.
+- A waiting automatic job is pulled forward and starts now; that counts against the 50.
 - After 50 requests the app answers "Too many requests right now".
 - Once a job for that video has finished, the video is blocked for **10 minutes** — whether the summary
-  succeeded, no transcript was available, the job failed or was skipped. A video that only received a
-  notification is free again at once.
+  succeeded, no transcript was available, the job failed or was skipped. The time runs from the end of
+  the job, not from its last delivery attempt. A video that only received a notification is free again
+  at once.
 
 ### The states of a job
 
@@ -312,8 +331,11 @@ A delivery message contains the channel name, the video title, the link, the TL;
 their timestamps; the link stays near the top so that trimming does not remove it. In the mode **Notify**
 only title and link go out. Email needs exactly one plain address, anything else is a failed delivery.
 
-A failed delivery is retried once after two minutes. If that attempt fails too, the delivery counts as
-failed and the video shows **Delivery failed**. The summary itself is never deleted.
+A failed delivery is retried once after two minutes. The retry time is stored with the job, so a restart
+during the wait neither loses the retry nor sends it twice. If that attempt fails too, the delivery
+counts as failed and the video shows **Delivery failed**. The summary itself is never deleted. A
+delivery writes only its own fields and only while the job is finished with a pending delivery, so a
+summary requested in the meantime is not overwritten.
 
 Where deliveries go is decided **only by you** in the settings. No model answer, no agent and no API call
 can pick a chat, a topic or an address.
@@ -330,8 +352,8 @@ subscriptions) and choose **Import CSV** in the app with the file `subscriptions
 - The report names added channels, duplicates and failed rows and lists the reasons for the first 20
   failures.
 - A channel that is already in the list counts as a duplicate and is not an error.
-- The checks of the imported channels are scheduled three seconds apart, so that the import does not
-  overrun YouTube.
+- The checks of the imported channels are scheduled three seconds apart, and requests to YouTube's feed
+  host stay at least two seconds apart, so that the import does not overrun YouTube.
 - When the limit of 1000 channels is reached, the remaining rows are counted as failed with the reason
   "channel_limit".
 
@@ -374,7 +396,7 @@ fetches YouTube itself, it works exclusively on the list TubeWatch already keeps
 | `add_channel` | Follows a new channel. Its current videos are stored silently on the first check; only later uploads count as new. | `input` (handle, channel or video address, `UC…`), `mode` (`list`, `notify`, `summarize`), `include_shorts` (default false) |
 | `remove_channel` | Removes a channel with its videos, summaries and images. | `id` (`UC…` from `list_channels`) |
 | `set_mode` | Changes the mode of a channel. | `id`, `mode`, optionally `include_shorts` |
-| `summarize_video` | Returns the summary of a listed video or requests one. | `video` (address or 11-character video ID) |
+| `summarize_video` | Returns the summary of a listed video or requests one; the answer carries `next_run_at` and says whether a waiting job was pulled forward. | `video` (address or 11-character video ID) |
 
 Limits the agent may see:
 
@@ -382,7 +404,8 @@ Limits the agent may see:
   `set_mode`.
 - The list holds at most 1000 channels; the agent is then asked to remove one first.
 - Only **two** channel lookups run at a time; a third attempt answers `rate_limited`.
-- A job that finished less than 10 minutes ago cannot be requested again.
+- A job that finished less than 10 minutes ago cannot be requested again; the cooldown runs from the end
+  of the job, not from its last delivery attempt.
 - After 50 manual summaries in a day the tool points to the next day.
 - If a video is not listed, the tool reports `not_listed` and suggests `add_channel` with the video
   address.
@@ -404,7 +427,7 @@ and what it can do.
 
 | Switch | Effect |
 | --- | --- |
-| `virtual_desktop.enabled` | The Virtual Desktop runs — TubeWatch starts with it. |
+| `virtual_desktop.enabled` | The Virtual Desktop runs — TubeWatch starts and stops with it, without a restart. |
 | `virtual_desktop.allow_agent_control` | Without this switch the agent does not get the tool `tubewatch`. |
 | `virtual_desktop.readonly` | The desktop is read-only; TubeWatch stays readable, every change is refused. |
 | `tools.virtual_desktop.enabled` | The desktop tool is switched on. |
@@ -434,6 +457,9 @@ If a requirement is missing, the window names it: "yt-dlp is missing: caption tr
 "YepAPI is off: the paid transcript step is skipped", "Speech-to-text is unavailable: the audio step is
 skipped" or "No helper LLM is configured".
 
+These notices and the list of delivery channels use the same checks as the transcript chain and the
+senders, so the window shows what will really happen.
+
 Possible summary languages are Czech, Danish, German, Greek, English, Spanish, French, Hindi, Italian,
 Japanese, Dutch, Norwegian, Polish, Portuguese, Swedish and Chinese.
 
@@ -460,12 +486,13 @@ Japanese, Dutch, Norwegian, Polish, Portuguese, Swedish and Chinese.
 | --- | --- |
 | "No YouTube channel was found for this input." | Handle or address mistyped. Use the `UC…` ID or the address of a video from the channel. |
 | "YouTube asked for cookie consent. Try again later." | YouTube showed its consent page. Add the channel by its `UC…` ID or by a video address. |
-| "Too many requests right now." | Two channels are already being resolved, or YouTube is throttling. Wait a minute. |
+| "Too many requests right now." | Two channels are already being resolved, YouTube is throttling, the 50 manual summaries of the day are used up, or the last job for that video finished less than 10 minutes ago. Wait a minute. |
 | "This channel is already in your list." | The channel is being watched. Change the mode through the channel menu. |
 | **⚠** on a channel | The feed has returned nothing for three checks. Most often the channel was deleted or renamed: remove it and add it again. |
 | The top says "YouTube is limiting requests" | All checks pause for one hour. After that they continue on their own. |
 | The top says "YouTube reports server errors" | The checks pause for 15 minutes. |
 | **No transcript** (`no_transcript`) | There were no captions. Switch on YepAPI or the speech-to-text fallback, or use **Summarize now** later. |
+| **Skipped** (`skipped` with `disabled`) | No transcript source is available: yt-dlp is missing and neither YepAPI nor speech-to-text is switched on. Enable a source and use **Summarize now**. |
 | "daily limit reached" (`daily_limit`) | Set a higher limit in the settings or use **Summarize now** — that does not count towards the limit. |
 | **Summarize now** does nothing | The last job for this video is less than 10 minutes old. |
 | "model error" or "invalid summary" | Three attempts failed. Check the main LLM (or the helper LLM) in the config and try again by hand. |

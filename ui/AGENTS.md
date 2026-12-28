@@ -315,6 +315,7 @@ New app-scoped prefixes must contain no `ad` substring; verify
   from the page; presses always reach it. Call it wherever one of these menus opens or closes. With the keyboard in
   the shell, `closeTopShellLayer` uses the Escape press before it is relayed to the active app. Verify
   `TestDesktopSDKContextMenuDismissBrowser` and `TestDesktopShellMenuDismissBrowser`.
+- `showContextMenu` (`core/menus-and-routing.js`) is keyboard-operable: the first enabled entry takes the focus, `closeContextMenuOnEscape` supplies arrows, Home and End, Tab and Shift+Tab cycle inside the open menu, and Escape or choosing an entry returns the focus to the opener. The key handler sits on the menu element and disappears with it; leave `state.contextMenuKeydown` empty. Verify `TestDesktopTubeWatchContextMenuKeyboardBrowser`.
 - Desktop icon keys (Enter, Delete, F2) act only from the desktop: a focused
   icon, or the page body after the last pointer press landed
   on the desktop surface (`trackDesktopKeyboardScope`). Keys from windows,

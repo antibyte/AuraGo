@@ -59,13 +59,18 @@ func TestPollerSeedNewNotifyAndSummarize(t *testing.T) {
 		t.Fatal("an entry older than the retention window was stored")
 	}
 	ch, _ := st.Channel(ctx, testChannel)
-	if ch.Status != ChannelOK || !ch.NextPollAt.After(start) || ch.NextPollAt.After(start.Add(30*time.Minute)) || f.count(channelFeedURL(testChannel)) != 0 || len(notes) != 0 {
+	if ch.Status != ChannelOK || ch.NextPollAt.Before(start.Add(15*time.Minute)) || ch.NextPollAt.After(start.Add(45*time.Minute)) || f.count(channelFeedURL(testChannel)) != 0 || len(notes) != 0 {
 		t.Fatalf("after seed: %+v, notes %v", ch, notes)
 	}
 	if n, _ := p.pass(ctx); n != 0 {
 		t.Fatal("a channel was polled before it was due")
 	}
-	clock.add(31 * time.Minute)
+	// The next slot lies between half and one and a half intervals away: wait for the later of the two.
+	due := ch.NextPollAt
+	if ch2, _ := st.Channel(ctx, testChannel2); ch2.NextPollAt.After(due) {
+		due = ch2.NextPollAt
+	}
+	clock.set(due)
 	now := clock.now()
 	f.set(uploadsFeedURL(testChannel), fakePage{body: feedXML(testChannel, "Sum", testEntry{id: vid(2), title: "Fresh", published: now.Add(-time.Minute)}, old)})
 	f.set(channelFeedURL(testChannel2), fakePage{body: feedXML(testChannel2, "Note",
@@ -103,7 +108,7 @@ func TestPollerBackoffPauseAndRetention(t *testing.T) {
 		ch, _ := st.Channel(ctx, testChannel)
 		now := clock.now()
 		if ch.Failures != i || ch.LastError != "not_found" ||
-			(i < 3 && (ch.Status != ChannelOK || ch.NextPollAt.After(now.Add(30*time.Minute)))) ||
+			(i < 3 && (ch.Status != ChannelOK || ch.NextPollAt.Before(now.Add(15*time.Minute)) || ch.NextPollAt.After(now.Add(45*time.Minute)))) ||
 			(i == 3 && (ch.Status != ChannelError || !ch.NextPollAt.Equal(now.Add(time.Hour)))) ||
 			(i == 4 && !ch.NextPollAt.Equal(now.Add(2*time.Hour))) {
 			t.Fatalf("failure %d: %+v", i, ch)
@@ -172,5 +177,118 @@ func TestPollerBackoffPauseAndRetention(t *testing.T) {
 	}
 	if _, err := st.Job(ctx, vid(55)); !errors.Is(err, ErrNotFound) {
 		t.Fatal("job of a pruned video kept")
+	}
+}
+
+// gatedFetcher blocks the first request until the test releases it, so a settings change can happen
+// while the poll is running.
+type gatedFetcher struct {
+	inner   Fetcher
+	entered chan struct{}
+	release chan struct{}
+	once    sync.Once
+}
+
+func (g *gatedFetcher) Get(ctx context.Context, rawURL string, limit int64, header http.Header, stop func([]byte) bool) (*FetchResult, error) {
+	g.once.Do(func() { g.entered <- struct{}{} })
+	select {
+	case <-g.release:
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+	return g.inner.Get(ctx, rawURL, limit, header, stop)
+}
+
+// TestPollerKeepsReSeedRequestedDuringThePoll covers "Include Shorts" switched on while the poll runs:
+// the stale poll result must not overwrite the silent re-seed.
+func TestPollerKeepsReSeedRequestedDuringThePoll(t *testing.T) {
+	ctx := context.Background()
+	start := time.Date(2026, 11, 29, 12, 0, 0, 0, time.UTC)
+	clock := &testClock{t: start}
+	inner := newFakeFetcher()
+	inner.set(uploadsFeedURL(testChannel), fakePage{body: feedXML(testChannel, "c")})
+	f := &gatedFetcher{inner: inner, entered: make(chan struct{}, 1), release: make(chan struct{})}
+	p, st := newTestPoller(t, f, clock, nil)
+	if err := st.InsertChannel(ctx, Channel{ID: testChannel, Title: "c", Mode: ModeList, Status: ChannelOK,
+		LastPolledAt: start.Add(-time.Hour), NextPollAt: start, CreatedAt: start}, ""); err != nil {
+		t.Fatal(err)
+	}
+	snapshot, err := st.Channel(ctx, testChannel)
+	if err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		_, _ = p.pollChannel(ctx, snapshot, Settings{PollMinutes: 30}, clock.now())
+	}()
+	<-f.entered
+	if err := st.UpdateChannelSettings(ctx, testChannel, ChannelSettingsUpdate{IncludeShorts: ptr(true)}, clock.now()); err != nil {
+		t.Fatal(err)
+	}
+	close(f.release)
+	<-done
+	ch, err := st.Channel(ctx, testChannel)
+	if err != nil || ch.Status != ChannelPending || !ch.IncludeShorts || !ch.NextPollAt.Equal(clock.now()) || !ch.LastPolledAt.Equal(start.Add(-time.Hour)) {
+		t.Fatalf("the stale poll overwrote the re-seed: %+v, %v", ch, err)
+	}
+}
+
+// TestHostGateSpacesRequestsPerHost pins the rate limit behind the poller: one slot per host, no wait
+// for the first request and none once the gap has passed.
+func TestHostGateSpacesRequestsPerHost(t *testing.T) {
+	g := newHostGate(50 * time.Millisecond)
+	if d := g.reserve(feedHost); d != 0 {
+		t.Fatalf("the first request waits %v", d)
+	}
+	if d := g.reserve(feedHost); d <= 0 || d > 50*time.Millisecond {
+		t.Fatalf("the second request to the same host waits %v", d)
+	}
+	if d := g.reserve("i.ytimg.com"); d != 0 {
+		t.Fatalf("another host waits %v", d)
+	}
+	time.Sleep(110 * time.Millisecond) // both queued slots for feedHost have passed
+	if d := g.reserve(feedHost); d != 0 {
+		t.Fatalf("after the gap the next request waits %v", d)
+	}
+	var off *hostGate
+	if d := off.reserve(feedHost); d != 0 {
+		t.Fatalf("a nil gate waits %v", d)
+	}
+}
+
+// TestNextSlotKeepsMinimumDistance pins what the documentation promises: a channel is checked about
+// once per interval, never twice within half an interval, and the channels stay spread over the interval.
+func TestNextSlotKeepsMinimumDistance(t *testing.T) {
+	start := time.Date(2026, 11, 29, 12, 0, 0, 0, time.UTC)
+	for _, tc := range []struct {
+		name     string
+		interval time.Duration
+	}{
+		{"ten minutes", 10 * time.Minute},
+		{"thirty minutes", 30 * time.Minute},
+		{"one day", 24 * time.Hour},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			sec := int64(tc.interval / time.Second)
+			distinct := map[time.Duration]bool{}
+			var sum time.Duration
+			// Stepping through one full interval covers every phase of the fixed channel ID.
+			for i := int64(0); i < sec; i++ {
+				now := start.Add(time.Duration(i) * time.Second)
+				gap := nextSlot(testChannel, now, tc.interval).Sub(now)
+				if gap < tc.interval/2 || gap > tc.interval+tc.interval/2 {
+					t.Fatalf("second %d: distance %v outside [%v, %v]", i, gap, tc.interval/2, tc.interval+tc.interval/2)
+				}
+				distinct[gap] = true
+				sum += gap
+			}
+			if mean := sum / time.Duration(sec); mean < tc.interval-time.Second || mean > tc.interval+time.Second {
+				t.Fatalf("mean distance %v is not one interval (%v)", mean, tc.interval)
+			}
+			if int64(len(distinct)) < sec/2 {
+				t.Fatalf("only %d of %d distances: the spread over the interval is lost", len(distinct), sec)
+			}
+		})
 	}
 }

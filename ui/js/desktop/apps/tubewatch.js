@@ -20,12 +20,20 @@
     const STATUSES = ['all', 'busy', 'ready', 'open', 'failed'];
     const STATUS_KEYS = { all: 'all', busy: 'sf_busy', ready: 'sf_ready', open: 'sf_open', failed: 'st_failed' };
     const SOURCES = { captions: 'src_captions', yepapi: 'src_yepapi', stt: 'src_stt' };
+    const IMPORT_ERRORS = ['invalid_channel_id', 'channel_limit', 'store_failed'];
     const REFRESH_MS = 60000;
     const TOAST_MS = 6000;
     const CSV_MAX = 1024 * 1024;
+    const LIST_CAP = 200;
     let serial = 0;
+    let refreshTimer = 0;
+    const refreshSubscribers = new Set();
+    // Every open TubeWatch window shares one refresh timer and one conditional state request. ctx.api exposes the
+    // response ETag as body.version and reports 304 Not Modified as an error with status 304.
+    const sharedState = { etag: '', state: null, seq: 0, inflight: null };
 
     const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const clone = value => { try { return JSON.parse(JSON.stringify(value)); } catch (_) { return Object.assign({}, value); } };
     const channelURL = id => (CHANNEL_ID.test(id || '') ? 'https://www.youtube.com/channel/' + id : '');
     const videoURL = (id, seconds) => {
         if (!VIDEO_ID.test(id || '')) return '';
@@ -52,15 +60,57 @@
         return !!url;
     }
 
+    function loadSharedState(api) {
+        if (sharedState.inflight) return sharedState.inflight;
+        const options = sharedState.etag ? { headers: { 'If-None-Match': sharedState.etag } } : undefined;
+        sharedState.inflight = (async () => {
+            try {
+                const payload = await api(base + 'state', options);
+                const etag = payload && typeof payload.version === 'string' ? payload.version : '';
+                if (etag) sharedState.etag = etag;
+                if (payload && typeof payload === 'object' && 'version' in payload) delete payload.version;
+                sharedState.state = payload || {};
+                sharedState.seq++;
+                return { state: sharedState.state, seq: sharedState.seq, changed: true };
+            } catch (err) {
+                if (err && err.status === 304) return { state: sharedState.state || {}, seq: sharedState.seq, changed: false };
+                throw err;
+            } finally {
+                sharedState.inflight = null;
+            }
+        })();
+        return sharedState.inflight;
+    }
+
+    function subscribeRefresh(st) {
+        refreshSubscribers.add(st);
+        if (!refreshTimer) {
+            refreshTimer = setInterval(() => {
+                if (document.hidden) return;
+                for (const sub of [...refreshSubscribers]) if (!sub.disposed) sub.tick();
+            }, REFRESH_MS);
+        }
+    }
+
+    function unsubscribeRefresh(st) {
+        refreshSubscribers.delete(st);
+        if (!refreshSubscribers.size && refreshTimer) { clearInterval(refreshTimer); refreshTimer = 0; }
+    }
+
+    function refreshPeers(except) {
+        for (const sub of [...refreshSubscribers]) if (sub !== except && !sub.disposed) sub.tick();
+    }
+
     function render(host, windowId, context) {
         dispose(windowId);
         const ctx = context || {};
         const controller = new AbortController();
         const uid = 'tw' + (++serial);
         const st = {
-            controller, disposed: false, timer: 0, toast: 0, cleanup: [], state: null, videos: [], next: '', filter: 'new', channel: '',
+            controller, disposed: false, toast: 0, cleanup: [], state: null, videos: [], next: '', filter: 'new', channel: '',
             status: 'all', query: '', scope: '', expanded: new Set(), busy: new Set(), readonly: !!ctx.readonly, sideOpen: false,
-            dialog: null, loaded: false, error: '', refreshing: false, again: false, last: 0, gen: 0
+            dialog: null, loaded: false, error: '', refreshing: false, again: false, last: 0, gen: 0, stateSeq: 0,
+            cache: { bar: null, banners: null, side: null, items: null }, seenPending: new Set(), mutation: 0, tick: null
         };
         instances.set(windowId, st);
         const lang = document.documentElement.lang || 'en';
@@ -106,7 +156,7 @@
         host.innerHTML = '<div class="tw-app" data-side="closed"><div class="tw-bar"></div><div class="tw-banners"></div>'
             + '<p class="tw-status" role="status" aria-live="polite"></p><div class="tw-body">'
             + `<nav class="tw-side" id="${uid}-side" aria-label="${esc(tr('channels'))}"></nav>`
-            + `<section class="tw-list" aria-label="${esc(tr('videos'))}"><div class="tw-tools"></div><p class="tw-sr" role="status" aria-live="polite"></p><div class="tw-items"></div></section></div>`
+            + `<section class="tw-list" aria-label="${esc(tr('videos'))}"><div class="tw-tools"></div><p class="tw-sr" role="status" aria-live="polite"></p><div class="tw-items" tabindex="-1"></div></section></div>`
             + '<div class="tw-layer" hidden></div><input type="file" class="tw-file" accept=".csv,text/csv" hidden data-vd-picker="tubewatch" data-vd-picker-path="Documents"></div>';
         const app = host.firstElementChild;
         const pick = selector => app.querySelector(selector);
@@ -147,14 +197,23 @@
         async function refresh() {
             if (st.refreshing) { st.again = true; return; }
             st.refreshing = true;
-            const view = viewKey();
+            const view = viewKey(), mutation = st.mutation;
             try {
-                const [state, page] = await Promise.all([request('state'), request(listPath('', Math.min(200, Math.max(50, st.videos.length))))]);
+                const [stateResult, page] = await Promise.all([
+                    loadSharedState(ctx.api),
+                    request(listPath('', Math.min(LIST_CAP, Math.max(50, st.videos.length))))
+                ]);
                 if (st.disposed) return;
-                st.state = state || {};
+                // A seen mark that landed while this response was on its way wins; fetch again instead of overwriting it.
+                if (mutation !== st.mutation) { st.again = true; return; }
+                const fresh = stateResult.changed === true || st.stateSeq !== stateResult.seq;
+                if (fresh || !st.state) {
+                    st.state = clone(stateResult.state || {});
+                    st.stateSeq = stateResult.seq;
+                }
                 if (view === viewKey()) {
                     st.videos = Array.isArray(page && page.videos) ? page.videos : [];
-                    st.next = (page && page.next) || '';
+                    st.next = st.videos.length >= LIST_CAP ? '' : ((page && page.next) || '');
                     st.loaded = true;
                     st.gen++;
                 } else {
@@ -174,7 +233,7 @@
         }
 
         async function more() {
-            if (!st.next || st.busy.has('more')) return;
+            if (!st.next || st.busy.has('more') || st.videos.length >= LIST_CAP) return;
             const view = viewKey(), gen = st.gen;
             st.busy.add('more');
             paint();
@@ -182,8 +241,9 @@
                 const page = await request(listPath(st.next, 50));
                 if (!st.disposed && view === viewKey() && gen === st.gen) {
                     const known = new Set(st.videos.map(item => item.id));
-                    st.videos = st.videos.concat((Array.isArray(page && page.videos) ? page.videos : []).filter(item => item && !known.has(item.id)));
-                    st.next = (page && page.next) || '';
+                    const incoming = (Array.isArray(page && page.videos) ? page.videos : []).filter(item => item && !known.has(item.id));
+                    st.videos = st.videos.concat(incoming).slice(0, LIST_CAP);
+                    st.next = st.videos.length >= LIST_CAP ? '' : ((page && page.next) || '');
                 }
             } catch (err) {
                 if (!aborted(err)) announce(errorText(err));
@@ -194,34 +254,54 @@
         }
 
         async function mutate(key, path, options, message) {
-            if (st.busy.has(key)) return;
+            if (st.busy.has(key)) {
+                if (key.startsWith('ch:')) announce(tr('channel_busy'));
+                return;
+            }
             st.busy.add(key);
             paint();
             try {
                 const result = await request(path, options);
-                if (!st.disposed) announce(message(result || {}));
+                if (!st.disposed) {
+                    st.mutation++;
+                    announce(message(result || {}));
+                }
             } catch (err) {
                 if (!aborted(err)) announce(errorText(err));
             } finally {
                 st.busy.delete(key);
-                if (!st.disposed) refresh();
+                if (!st.disposed) { refresh(); refreshPeers(st); }
             }
         }
 
         function markSeen(id) {
             const video = st.videos.find(item => item.id === id);
-            if (!video || video.seen || ro()) return;
-            video.seen = true;
-            const counts = st.state && st.state.counts;
-            const channel = channelOf(video.channel_id);
-            if (counts) counts.new = Math.max(0, (counts.new || 0) - 1);
-            if (channel) channel.unseen = Math.max(0, (channel.unseen || 0) - 1);
-            request('videos/' + id + '/seen', { method: 'POST' }).catch(err => { if (!aborted(err)) announce(errorText(err)); });
+            if (!video || video.seen || ro() || st.seenPending.has(id)) return;
+            st.seenPending.add(id);
+            request('videos/' + id + '/seen', { method: 'POST' }).then(() => {
+                st.seenPending.delete(id);
+                if (st.disposed) return;
+                const current = st.videos.find(item => item.id === id);
+                if (!current || current.seen) return;
+                current.seen = true;
+                st.mutation++;
+                const counts = st.state && st.state.counts;
+                const channel = channelOf(current.channel_id);
+                if (counts) counts.new = Math.max(0, (counts.new || 0) - 1);
+                if (channel) channel.unseen = Math.max(0, (channel.unseen || 0) - 1);
+                paint();
+                refreshPeers(st);
+            }).catch(err => {
+                st.seenPending.delete(id);
+                if (!aborted(err)) announce(errorText(err));
+            });
         }
 
         function visibleVideos() {
             const query = fold(st.query.trim());
+            const newOnly = !st.channel && st.filter === 'new';
             return st.videos.filter(video => video && VIDEO_ID.test(video.id || '')
+                && (!newOnly || !video.seen)
                 && (!query || fold(video.title + ' ' + video.channel_title).includes(query))
                 && (st.status === 'all' || statusOf(video, jobOf(video)) === st.status));
         }
@@ -237,11 +317,13 @@
 
         function syncTools() {
             const query = fold(st.query.trim());
+            const newOnly = !st.channel && st.filter === 'new';
             const counts = { all: 0, busy: 0, ready: 0, open: 0, failed: 0 };
             let shown = 0;
             for (const video of st.videos) {
                 if (!video || !VIDEO_ID.test(video.id || '')) continue;
                 if (query && !fold(video.title + ' ' + video.channel_title).includes(query)) continue;
+                if (newOnly && video.seen) continue;
                 const status = statusOf(video, jobOf(video));
                 counts[status]++;
                 counts.all++;
@@ -263,19 +345,31 @@
             }
         }
 
+        function restoreFocus(fk, inItems) {
+            if (!fk) return;
+            const next = app.querySelector('[data-fk="' + CSS.escape(fk) + '"]');
+            if (next && usable(next)) { next.focus(); return; }
+            // The control became disabled while busy or disappeared with a removed row: use a sensible successor
+            // instead of letting the focus fall back to document.body.
+            if (!inItems && usable(search)) { search.focus(); return; }
+            items.focus({ preventScroll: true });
+        }
+
         function paintItems() {
             if (st.disposed) return;
             const active = document.activeElement;
             const keep = active && items.contains(active) ? active.closest('[data-fk]') : null;
             const fk = keep ? keep.dataset.fk : '';
-            const top = list.scrollTop;
-            items.innerHTML = itemsHTML();
-            list.scrollTop = top;
-            syncTools();
-            if (fk) {
-                const next = items.querySelector('[data-fk="' + CSS.escape(fk) + '"]');
-                if (next && !next.disabled) next.focus();
+            const html = itemsHTML();
+            const changed = html !== st.cache.items;
+            if (changed) {
+                const top = list.scrollTop;
+                st.cache.items = html;
+                items.innerHTML = html;
+                list.scrollTop = top;
             }
+            syncTools();
+            if (changed) restoreFocus(fk, true);
         }
 
         function paint() {
@@ -283,15 +377,21 @@
             const active = document.activeElement;
             const keep = active && app.contains(active) && !layer.contains(active) ? active.closest('[data-fk]') : null;
             const fk = keep ? keep.dataset.fk : '';
+            const inItems = !!(keep && items.contains(keep));
             app.dataset.side = st.sideOpen ? 'open' : 'closed';
-            bar.innerHTML = barHTML();
-            banners.innerHTML = bannersHTML();
-            side.innerHTML = sideHTML();
-            paintItems();
-            if (fk) {
-                const next = app.querySelector('[data-fk="' + CSS.escape(fk) + '"]');
-                if (next && !next.disabled) next.focus();
+            const barHtml = barHTML();
+            if (barHtml !== st.cache.bar) { st.cache.bar = barHtml; bar.innerHTML = barHtml; }
+            const bannersHtml = bannersHTML();
+            if (bannersHtml !== st.cache.banners) { st.cache.banners = bannersHtml; banners.innerHTML = bannersHtml; }
+            const sideHtml = sideHTML();
+            if (sideHtml !== st.cache.side) {
+                const sideTop = side.scrollTop;
+                st.cache.side = sideHtml;
+                side.innerHTML = sideHtml;
+                side.scrollTop = sideTop;
             }
+            paintItems();
+            restoreFocus(fk, inItems);
         }
 
         function barHTML() {
@@ -343,9 +443,10 @@
             const channels = list.map(c => {
                 const name = c.title || c.id, problem = tr('ch_error') + (codeText(c.last_error) ? ': ' + codeText(c.last_error) : '');
                 const mode = MODES.includes(c.mode) ? c.mode : 'list';
+                const busy = st.busy.has('ch:' + c.id);
                 const flags = (c.status === 'error' ? `<span class="tw-flag tw-err" role="img" aria-label="${esc(problem)}" title="${esc(problem)}">⚠</span>` : '')
                     + (c.paused ? `<span class="tw-flag" role="img" aria-label="${esc(tr('paused'))}" title="${esc(tr('paused'))}">⏸</span>` : '');
-                return `<li><button type="button" class="tw-nav-item" data-act="channel-filter" data-id="${c.id}" data-fk="c:${c.id}"${current('', c.id)}>`
+                return `<li${busy ? ' aria-busy="true"' : ''}><button type="button" class="tw-nav-item" data-act="channel-filter" data-id="${c.id}" data-fk="c:${c.id}"${current('', c.id)}>`
                     + `${avatar(c, 'tw-av-s')}<span class="tw-name">${esc(name)}</span><span class="tw-sr">${esc(tr('mode_' + mode))}</span>${flags}`
                     + `<span class="tw-mode tw-mode-${mode}" aria-hidden="true" title="${esc(tr('mode_' + mode))}">${MODE_ICONS[mode]}</span>`
                     + `<span class="tw-count">${c.unseen ? num(c.unseen) : ''}</span></button>`
@@ -432,7 +533,7 @@
         function itemsHTML() {
             if (!st.loaded) return `<p class="tw-empty">${esc(dt('desktop.loading'))}</p>`;
             const rows = visibleVideos();
-            const moreButton = st.next ? `<button type="button" class="tw-btn tw-more" data-act="more" data-fk="more"${st.busy.has('more') ? ' disabled aria-busy="true"' : ''}>${esc(tr('more'))}</button>` : '';
+            const moreButton = st.next && st.videos.length < LIST_CAP ? `<button type="button" class="tw-btn tw-more" data-act="more" data-fk="more"${st.busy.has('more') ? ' disabled aria-busy="true"' : ''}>${esc(tr('more'))}</button>` : '';
             if (!rows.length) return emptyHTML() + moreButton;
             const group = videos => `<ul class="tw-rows">${videos.map(rowHTML).join('')}</ul>`;
             // A channel shows its unseen videos first, so the list matches the count in the sidebar.
@@ -508,14 +609,14 @@
         function channelMenu(id, el) {
             const c = channelOf(id);
             if (!c || typeof ctx.showContextMenu !== 'function') return;
-            const rect = el.getBoundingClientRect(), off = ro(), key = 'ch:' + c.id;
-            const patch = body => mutate(key, 'channels/' + c.id, { method: 'PATCH', json: body }, () => '');
+            const rect = el.getBoundingClientRect(), key = 'ch:' + c.id, busy = st.busy.has(key), locked = ro() || busy;
+            const patch = body => mutate(key, 'channels/' + c.id, { method: 'PATCH', json: body }, () => tr('updated'));
             ctx.showContextMenu(rect.left, rect.bottom, [
-                { label: tr('mode'), icon: 'tools', fallback: '≡', disabled: off, items: MODES.map(mode => ({ label: tr('mode_' + mode) + (c.mode === mode ? ' ✓' : ''), icon: 'tools', fallback: c.mode === mode ? '✓' : '·', action: () => patch({ mode }) })) },
-                { label: tr('shorts') + (c.include_shorts ? ' ✓' : ''), icon: 'video', fallback: '▶', disabled: off, action: () => patch({ include_shorts: !c.include_shorts }) },
-                { label: tr(c.paused ? 'resume' : 'pause'), icon: c.paused ? 'play' : 'pause', fallback: c.paused ? '▶' : '⏸', disabled: off, action: () => patch({ paused: !c.paused }) },
+                { label: tr('mode'), icon: 'tools', fallback: '≡', disabled: locked, items: MODES.map(mode => ({ label: tr('mode_' + mode) + (c.mode === mode ? ' ✓' : ''), icon: 'tools', fallback: c.mode === mode ? '✓' : '·', action: () => patch({ mode }) })) },
+                { label: tr('shorts') + (c.include_shorts ? ' ✓' : ''), icon: 'video', fallback: '▶', disabled: locked, action: () => patch({ include_shorts: !c.include_shorts }) },
+                { label: tr(c.paused ? 'resume' : 'pause'), icon: c.paused ? 'play' : 'pause', fallback: c.paused ? '▶' : '⏸', disabled: locked, action: () => patch({ paused: !c.paused }) },
                 { separator: true },
-                { label: tr('remove'), icon: 'trash', fallback: '×', danger: true, disabled: off, action: () => removeChannel(c) }
+                { label: tr('remove'), icon: 'trash', fallback: '×', danger: true, disabled: locked, action: () => removeChannel(c) }
             ]);
         }
 
@@ -531,21 +632,28 @@
             closeDialog();
             const active = document.activeElement;
             const origin = active && app.contains(active) ? active.closest('[data-fk]') : null;
-            layer.innerHTML = `<form class="tw-dlg${wide ? ' tw-wide' : ''}" role="dialog" aria-modal="true" aria-labelledby="${uid}-dlg" novalidate>`
+            layer.innerHTML = `<form class="tw-dlg${wide ? ' tw-wide' : ''}" role="dialog" aria-modal="true" aria-labelledby="${uid}-dlg" tabindex="-1" novalidate>`
                 + `<h3 class="tw-dlg-title" id="${uid}-dlg">${esc(title)}</h3><div class="tw-dlg-body">${body}</div><div class="tw-dlg-foot">${foot}</div></form>`;
             layer.hidden = false;
             const form = layer.firstElementChild;
             st.dialog = { form, returnKey: origin ? origin.dataset.fk : '' };
             form.addEventListener('click', ev => { if (ev.target.closest('[data-dlg="close"]')) closeDialog(); });
-            form.addEventListener('keydown', ev => {
+            // The trap listens on the document so Escape and Tab stay inside the dialog even after read-only
+            // disables the field that held the focus.
+            const onKey = ev => {
+                if (!st.dialog || st.dialog.form !== form) return;
                 if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); closeDialog(); return; }
                 if (ev.key !== 'Tab') return;
                 const focusable = [...form.querySelectorAll('a[href],button,input,select')].filter(usable);
-                if (!focusable.length) return;
+                if (!focusable.length) { ev.preventDefault(); form.focus(); return; }
                 const first = focusable[0], last = focusable[focusable.length - 1];
-                if (ev.shiftKey && document.activeElement === first) { ev.preventDefault(); last.focus(); }
-                else if (!ev.shiftKey && document.activeElement === last) { ev.preventDefault(); first.focus(); }
-            });
+                const current = document.activeElement;
+                if (!form.contains(current)) { ev.preventDefault(); (ev.shiftKey ? last : first).focus(); return; }
+                if (ev.shiftKey && current === first) { ev.preventDefault(); last.focus(); }
+                else if (!ev.shiftKey && current === last) { ev.preventDefault(); first.focus(); }
+            };
+            st.dialog.onKey = onKey;
+            document.addEventListener('keydown', onKey, true);
             const start = [...form.querySelectorAll('input:not([type=checkbox]),select,button')].find(usable);
             if (start) start.focus();
             return form;
@@ -555,6 +663,7 @@
             const dialog = st.dialog;
             if (!dialog) return;
             st.dialog = null;
+            if (dialog.onKey) document.removeEventListener('keydown', dialog.onKey, true);
             layer.hidden = true;
             layer.replaceChildren();
             if (st.disposed || !dialog.returnKey) return;
@@ -625,7 +734,8 @@
         function showImport(result) {
             const r = result || {};
             const text = tr('import_done', { added: num(r.added), duplicates: num(r.duplicates), failed: num(r.failed) });
-            const errors = (Array.isArray(r.errors) ? r.errors : []).slice(0, 20).map(e => `<li>#${num(e && e.row)} ${esc(e && e.reason)}</li>`).join('');
+            const reasonText = code => tr(IMPORT_ERRORS.includes(code) ? 'import_error_' + code : 'import_error_unknown');
+            const errors = (Array.isArray(r.errors) ? r.errors : []).slice(0, 20).map(e => `<li>#${num(e && e.row)} ${esc(reasonText(e && e.reason))}</li>`).join('');
             announce(text);
             openDialog(tr('import'), `<p>${esc(text)}</p>${errors ? `<ul class="tw-report">${errors}</ul>` : ''}`,
                 `<div class="tw-dlg-actions"><button type="button" class="tw-btn tw-primary" data-dlg="close">${esc(dt('desktop.close'))}</button></div>`);
@@ -682,9 +792,10 @@
             const fields = form.elements, emailBox = form.querySelector('.tw-email'), msg = form.querySelector('.tw-dlg-msg'), save = form.querySelector('[type=submit]');
             const sync = () => {
                 const hidden = fields.delivery_channel.value !== 'email';
+                const locked = hidden || ro();
                 emailBox.hidden = hidden;
-                fields.email_account_id.disabled = hidden;
-                fields.email_to.disabled = hidden;
+                fields.email_account_id.disabled = locked;
+                fields.email_to.disabled = locked;
             };
             st.dialog.onReadonly = () => {
                 save.disabled = true;
@@ -713,6 +824,8 @@
                     if (st.state && saved) st.state.settings = saved;
                     closeDialog();
                     announce(tr('saved'));
+                    paint();
+                    refreshPeers(st);
                 } catch (err) {
                     if (!aborted(err) && st.dialog && st.dialog.form === form) { msg.textContent = errorText(err); save.disabled = ro(); }
                 }
@@ -736,7 +849,11 @@
             const detail = (ev && ev.detail) || {};
             if (!('readonly' in detail) && !('read_only' in detail)) return;
             st.readonly = !!(detail.readonly ?? detail.read_only);
-            if (ro() && st.dialog && st.dialog.onReadonly) st.dialog.onReadonly();
+            if (ro() && st.dialog && st.dialog.onReadonly) {
+                st.dialog.onReadonly();
+                const close = st.dialog.form.querySelector('[data-dlg="close"]');
+                if (close && usable(close)) close.focus();
+            }
             paint();
         };
         const onVisible = () => { if (!document.hidden && Date.now() - st.last >= REFRESH_MS) refresh(); };
@@ -748,7 +865,8 @@
             () => clearTimeout(st.toast),
             closeDialog
         );
-        st.timer = setInterval(() => { if (!document.hidden && !st.dialog) refresh(); }, REFRESH_MS);
+        st.tick = () => { if (!st.dialog) refresh(); };
+        subscribeRefresh(st);
         paint();
         refresh();
     }
@@ -757,7 +875,7 @@
         const st = instances.get(windowId);
         if (!st) return;
         st.disposed = true;
-        clearInterval(st.timer);
+        unsubscribeRefresh(st);
         clearTimeout(st.toast);
         st.controller.abort();
         st.cleanup.forEach(fn => { try { fn(); } catch (_) { /* the window is closing */ } });

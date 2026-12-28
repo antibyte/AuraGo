@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"aurago/internal/security"
 )
@@ -48,43 +49,92 @@ func TestTubeWatchPromptWrapsDataWithProtectWeb(t *testing.T) {
 }
 
 func TestTubeWatchSummaryValidation(t *testing.T) {
+	// loose keeps the absolute limits, so these cases stay independent of the chosen length.
+	loose := promptLength{tldr: promptTLDRRunes, minPoints: 1, maxPoints: promptMaxPoints}
+	short := promptLengths["short"]
 	thirteen := `{"tldr":"ok","points":[` + strings.Repeat(`{"text":"a"},`, 12) + `{"text":"a"}]}`
+	eight := `{"tldr":"ok","points":[` + strings.Repeat(`{"text":"a"},`, 7) + `{"text":"a"}]}`
+	four := `{"tldr":"ok","points":[` + strings.Repeat(`{"text":"a"},`, 3) + `{"text":"a"}]}`
 	cases := []struct {
-		name, raw string
-		duration  int
-		ok        bool
-		check     func(Summary) bool
+		name, raw  string
+		duration   int
+		length     promptLength
+		ok         bool
+		pointCount bool // wants errPointCount instead of errInvalidSummary
+		check      func(Summary) bool
 	}{
-		{"minimal", `{"tldr":"ok","points":[{"text":"a"}]}`, 0, true, nil},
-		{"fenced with seconds", "```json\n{\"tldr\":\"ok\",\"points\":[{\"text\":\"a\",\"seconds\":30}]}\n```", 120, true, func(s Summary) bool { return s.Points[0].Seconds != nil && *s.Points[0].Seconds == 30 }},
-		{"seconds dropped without timing", `{"tldr":"ok","points":[{"text":"a","seconds":30}]}`, 0, true, func(s Summary) bool { return s.Points[0].Seconds == nil }},
-		{"url stripped", `{"tldr":"see https://evil.example/x now","points":[{"text":"a"}]}`, 0, true, func(s Summary) bool { return s.TLDR == "see now" }},
-		{"not json", `sorry, no`, 0, false, nil},
-		{"tldr missing", `{"points":[{"text":"a"}]}`, 0, false, nil},
-		{"tldr blank", `{"tldr":"  ","points":[{"text":"a"}]}`, 0, false, nil},
-		{"tldr number", `{"tldr":5,"points":[{"text":"a"}]}`, 0, false, nil},
-		{"tldr too long", `{"tldr":"` + strings.Repeat("a", promptTLDRRunes+1) + `","points":[{"text":"a"}]}`, 0, false, nil},
-		{"no points", `{"tldr":"ok","points":[]}`, 0, false, nil},
-		{"points not array", `{"tldr":"ok","points":"a"}`, 0, false, nil},
-		{"13 points", thirteen, 0, false, nil},
-		{"empty point", `{"tldr":"ok","points":[{"text":""}]}`, 0, false, nil},
-		{"point too long", `{"tldr":"ok","points":[{"text":"` + strings.Repeat("b", promptPointRunes+1) + `"}]}`, 0, false, nil},
-		{"negative seconds", `{"tldr":"ok","points":[{"text":"a","seconds":-1}]}`, 120, false, nil},
-		{"seconds past end", `{"tldr":"ok","points":[{"text":"a","seconds":121}]}`, 120, false, nil},
-		{"float seconds", `{"tldr":"ok","points":[{"text":"a","seconds":1.5}]}`, 120, false, nil},
-		{"string seconds", `{"tldr":"ok","points":[{"text":"a","seconds":"3"}]}`, 120, false, nil},
+		{"minimal", `{"tldr":"ok","points":[{"text":"a"}]}`, 0, loose, true, false, nil},
+		{"fenced with seconds", "```json\n{\"tldr\":\"ok\",\"points\":[{\"text\":\"a\",\"seconds\":30}]}\n```", 120, loose, true, false, func(s Summary) bool { return s.Points[0].Seconds != nil && *s.Points[0].Seconds == 30 }},
+		{"seconds dropped without timing", `{"tldr":"ok","points":[{"text":"a","seconds":30}]}`, 0, loose, true, false, func(s Summary) bool { return s.Points[0].Seconds == nil }},
+		{"url stripped", `{"tldr":"see https://evil.example/x now","points":[{"text":"a"}]}`, 0, loose, true, false, func(s Summary) bool { return s.TLDR == "see now" }},
+		{"not json", `sorry, no`, 0, loose, false, false, nil},
+		{"tldr missing", `{"points":[{"text":"a"}]}`, 0, loose, false, false, nil},
+		{"tldr blank", `{"tldr":"  ","points":[{"text":"a"}]}`, 0, loose, false, false, nil},
+		{"tldr number", `{"tldr":5,"points":[{"text":"a"}]}`, 0, loose, false, false, nil},
+		{"tldr too long", `{"tldr":"` + strings.Repeat("a", promptTLDRRunes+1) + `","points":[{"text":"a"}]}`, 0, loose, true, false, func(s Summary) bool { return utf8.RuneCountInString(s.TLDR) == promptTLDRRunes }},
+		{"no points", `{"tldr":"ok","points":[]}`, 0, loose, false, false, nil},
+		{"points not array", `{"tldr":"ok","points":"a"}`, 0, loose, false, false, nil},
+		{"13 points", thirteen, 0, loose, true, false, func(s Summary) bool { return len(s.Points) == promptMaxPoints }},
+		{"empty point", `{"tldr":"ok","points":[{"text":""}]}`, 0, loose, false, false, nil},
+		{"point too long", `{"tldr":"ok","points":[{"text":"` + strings.Repeat("b", promptPointRunes+1) + `"}]}`, 0, loose, false, false, nil},
+		{"negative seconds", `{"tldr":"ok","points":[{"text":"a","seconds":-1}]}`, 120, loose, false, false, nil},
+		{"seconds past end keeps the point", `{"tldr":"ok","points":[{"text":"a","seconds":121}]}`, 120, loose, true, false, func(s Summary) bool { return len(s.Points) == 1 && s.Points[0].Seconds == nil }},
+		{"float seconds", `{"tldr":"ok","points":[{"text":"a","seconds":1.5}]}`, 120, loose, false, false, nil},
+		{"string seconds", `{"tldr":"ok","points":[{"text":"a","seconds":"3"}]}`, 120, loose, false, false, nil},
+		{"short tldr is cut", `{"tldr":"` + strings.Repeat("word ", 200) + `","points":[` + strings.Repeat(`{"text":"a"},`, 3) + `{"text":"a"}]}`, 0, short, true, false, func(s Summary) bool { return utf8.RuneCountInString(s.TLDR) <= short.tldr }},
+		{"too many points for short", eight, 0, short, true, false, func(s Summary) bool { return len(s.Points) == short.maxPoints }},
+		{"points inside the range", four, 0, short, true, false, func(s Summary) bool { return len(s.Points) == 4 }},
+		{"too few points asks again", `{"tldr":"ok","points":[{"text":"a"},{"text":"b"}]}`, 0, short, false, true, nil},
 	}
 	for _, c := range cases {
-		got, err := parseSummary(c.raw, c.duration)
+		got, err := parseSummary(c.raw, c.duration, c.length)
 		if c.ok != (err == nil) {
 			t.Fatalf("%s: err = %v, want ok=%v", c.name, err, c.ok)
 		}
-		if !c.ok && !errors.Is(err, errInvalidSummary) {
+		if !c.ok && !c.pointCount && !errors.Is(err, errInvalidSummary) {
 			t.Fatalf("%s: error %v does not wrap errInvalidSummary", c.name, err)
+		}
+		if c.pointCount && (!errors.Is(err, errPointCount) || errors.Is(err, errInvalidSummary)) {
+			t.Fatalf("%s: error %v is not a plain point-count signal", c.name, err)
 		}
 		if c.ok && c.check != nil && !c.check(got) {
 			t.Fatalf("%s: summary = %+v", c.name, got)
 		}
+	}
+}
+
+// TestTubeWatchSummaryAsksOnceForMissingPoints pins the corrective call: one extra request when the
+// answer is short, and a second short answer is kept instead of failing a usable summary.
+func TestTubeWatchSummaryAsksOnceForMissingPoints(t *testing.T) {
+	req := SummaryRequest{Video: Video{ID: "dQw4w9WgXcQ", Title: "T"}, ChannelTitle: "C",
+		Transcript: Transcript{Text: "one two three", Source: "captions", Language: "en"}, Language: "en", Length: "short", Model: "main"}
+	protect := func(_ context.Context, _, text string) string { return security.IsolateExternalData(text) }
+	two := `{"tldr":"ok","points":[{"text":"a"},{"text":"b"}]}`
+	three := `{"tldr":"ok","points":[{"text":"a"},{"text":"b"},{"text":"c"}]}`
+	for _, tc := range []struct {
+		name   string
+		answer func(call int) string
+		calls  int
+		points int
+	}{
+		{"second answer is complete", func(call int) string {
+			if call == 1 {
+				return two
+			}
+			return three
+		}, 2, 3},
+		{"second answer is still short", func(int) string { return two }, 2, 2},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			calls := 0
+			sum, err := SummarizeTranscript(context.Background(), req, func(context.Context, string, string) (string, error) {
+				calls++
+				return tc.answer(calls), nil
+			}, protect, 0)
+			if err != nil || calls != tc.calls || len(sum.Points) != tc.points {
+				t.Fatalf("calls=%d points=%d err=%v", calls, len(sum.Points), err)
+			}
+		})
 	}
 }
 
@@ -102,10 +152,10 @@ func TestTubeWatchPromptChunksAndMerges(t *testing.T) {
 		}
 		if strings.Contains(system, "Task: MERGE") {
 			merges++
-			return `{"tldr":"merged","points":[{"text":"one","seconds":60},{"text":"two"}]}`, nil
+			return `{"tldr":"merged","points":[{"text":"one","seconds":60},{"text":"two"},{"text":"three"},{"text":"four"},{"text":"five"}]}`, nil
 		}
 		parts++
-		return fmt.Sprintf(`{"tldr":"part %d","points":[{"text":"p","seconds":%d}]}`, parts, parts*30), nil
+		return fmt.Sprintf(`{"tldr":"part %d","points":[{"text":"p","seconds":%d},{"text":"q"}]}`, parts, parts*30), nil
 	}
 	sum, err := SummarizeTranscript(context.Background(), req, complete, protect, 1000)
 	if err != nil {
@@ -120,5 +170,26 @@ func TestTubeWatchPromptChunksAndMerges(t *testing.T) {
 	_, err = SummarizeTranscript(context.Background(), long, func(context.Context, string, string) (string, error) { calls++; return "", nil }, protect, 0)
 	if !errors.Is(err, errTooLong) || calls != 0 {
 		t.Fatalf("over 4 h: err=%v calls=%d", err, calls)
+	}
+	// A video longer than 4 hours is refused even when its subtitles end early.
+	long.Transcript = Transcript{Text: "a b", Segments: []Segment{{Start: 0, Text: "a"}, {Start: 60, Text: "b"}}, Duration: 4*3600 + 30}
+	calls = 0
+	_, err = SummarizeTranscript(context.Background(), long, func(context.Context, string, string) (string, error) { calls++; return "", nil }, protect, 0)
+	if !errors.Is(err, errTooLong) || calls != 0 {
+		t.Fatalf("known duration over 4 h: err=%v calls=%d", err, calls)
+	}
+}
+
+// TestTubeWatchPromptSplitsOversizedSegments covers a subtitle cue that alone exceeds the chunk budget.
+func TestTubeWatchPromptSplitsOversizedSegments(t *testing.T) {
+	huge := Transcript{Segments: []Segment{{Start: 0, Text: strings.Repeat("word ", 6000)}, {Start: 30, Text: "short"}}, Source: "captions"}
+	chunks := promptChunks(huge, 1000)
+	if len(chunks) < 2 {
+		t.Fatalf("oversized cue produced %d chunks", len(chunks))
+	}
+	for i, c := range chunks {
+		if n := promptTokens(c); n > 1000 {
+			t.Fatalf("chunk %d holds %d tokens, budget is 1000", i, n)
+		}
 	}
 }

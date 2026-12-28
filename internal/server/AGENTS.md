@@ -1515,6 +1515,13 @@ Server-owned HTTP and cross-component integration contracts.
 - For email confirmation, expose sanitized structured outcomes: known AgentMail rejections include the HTTP status and release only that challenge; a 403 bounce suppression has its own actionable code. Transport/server ambiguity keeps its code and cooldown. Never return provider error bodies, credentials, recipient addresses or confirmation codes.
 - Verify with `go test ./internal/server -run TestNewspaper` (the WhatsApp delivery tests are `TestNewspaperWhatsApp*`) and the Newspaper browser test. Core state contracts live in `internal/newspaper/AGENTS.md`.
 
+### TubeWatch
+
+- `tubeWatchMu` guards the `TubeWatch` field; read it through `tubeWatchService()` and write it through `setTubeWatchService`. `syncTubeWatch` runs in `replaceConfigSnapshot` after the snapshot is published and follows `virtual_desktop.enabled` at runtime: it starts the service when the desktop was switched on (needs `integrationCtx`), and `closeTubeWatch` withdraws the agent tool, clears the field and closes the store when it was switched off. Shutdown still closes it. Callers hold `CfgMu` while publishing, so keep that start/stop work short.
+- `GET state` sends an `ETag` and answers `304` with an empty body for a matching `If-None-Match`; `Cache-Control: no-store` stays. `tubeWatchDecodeBody` refuses a required body that is not a JSON object, so `null` cannot reset settings.
+- `tubeWatchCapabilities` uses the predicates of the transcript chain and the senders themselves (`tools.YtDlpAvailable`, `twSTTReady`, `twNtfyReady`, `twPushoverReady`, `whatsAppOwnerReady`), so the settings dialog shows what will really happen.
+- Verify `go test ./internal/server -run TubeWatch` (`TestTubeWatchFollowsTheDesktopSwitch`, `TestTubeWatchInitAndCapabilities`, `TestTubeWatchSettingsPutRejectsEmptyBody`). The domain package is `internal/tubewatch`; the audit and its implementation status are in `documentation/audits/2026-12-28-tubewatch-audit.md`.
+
 ### HTTPS installation and transitions
 - All three TLS modes route `net/http` diagnostics through the supplied logger.
   Only an exact TLS-handshake `EOF` is Debug; truncated handshakes, certificate

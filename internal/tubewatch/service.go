@@ -71,7 +71,7 @@ func New(opts Options) (*Service, error) {
 	thumbs := &thumbCache{dir: opts.ThumbDir, fetch: opts.Fetcher, log: opts.Logger}
 	s := &Service{opts: opts, store: store, resolver: rv, thumbs: thumbs, now: opts.Now, log: opts.Logger, workerWake: make(chan struct{}, 1), previews: map[string]preview{}, resolveSem: make(chan struct{}, maxResolveSlots)}
 	s.poller = &poller{store: store, fetch: opts.Fetcher, rv: rv, thumbs: thumbs, now: opts.Now, policy: opts.Policy, lang: opts.DefaultLanguage,
-		notify: opts.Notify, log: opts.Logger, wake: make(chan struct{}, 1), gap: time.Second}
+		notify: opts.Notify, log: opts.Logger, wake: make(chan struct{}, 1), gap: time.Second, gate: newHostGate(feedHostGap)}
 	return s, nil
 }
 
@@ -109,6 +109,10 @@ func (s *Service) Close() error {
 }
 
 func (s *Service) Store() *Store { return s.store }
+
+// Now is the service clock; the server sources use it for the caption freshness window, so tests with
+// a fake clock behave like the rest of the package.
+func (s *Service) Now() time.Time { return s.now() }
 
 func (s *Service) isClosed() bool {
 	s.mu.Lock()
@@ -300,7 +304,7 @@ func (s *Service) AddChannel(ctx context.Context, req AddChannelRequest) (Channe
 	}
 	now := s.now()
 	ch := Channel{ID: r.ID, Title: r.Title, Handle: r.Handle, Mode: mode, IncludeShorts: req.IncludeShorts, Status: ChannelPending, NextPollAt: now, CreatedAt: now}
-	if err := s.store.InsertChannel(ctx, ch, r.AvatarURL); err != nil {
+	if err := s.store.InsertChannelCapped(ctx, ch, r.AvatarURL, maxChannels); err != nil {
 		return Channel{}, err
 	}
 	s.poller.kick()
@@ -379,9 +383,20 @@ func (s *Service) MarkAllSeen(ctx context.Context, channelID string) (int, error
 // manualSummaryCooldown is how long a finished job must rest before it can be summarized again by hand.
 const manualSummaryCooldown = 10 * time.Minute
 
-// RequestSummary creates or resets a manual job (also replacing a notify delivery row); an active job
-// is returned unchanged and a job that finished less than manualSummaryCooldown ago answers ErrRateLimited.
-// At most ManualSummaryDailyLimit requests are queued per local day (ErrManualLimit afterwards).
+// jobFinishedAt is the base of the manual cooldown: the moment the job reached its terminal state.
+// Rows written before the finished_at column existed fall back to their last update.
+func jobFinishedAt(j Job) time.Time {
+	if !j.FinishedAt.IsZero() {
+		return j.FinishedAt
+	}
+	return j.UpdatedAt
+}
+
+// RequestSummary creates or resets a manual job (also replacing a notify delivery row). A job that is
+// already running is returned unchanged, a waiting automatic job is pulled forward to now, and a job
+// that finished less than manualSummaryCooldown ago answers ErrRateLimited. At most
+// ManualSummaryDailyLimit requests are queued per local day (ErrManualLimit afterwards); the check,
+// the job and the counter share one transaction.
 func (s *Service) RequestSummary(ctx context.Context, videoID string) (Job, error) {
 	if err := s.checkWrite(); err != nil {
 		return Job{}, err
@@ -394,34 +409,39 @@ func (s *Service) RequestSummary(ctx context.Context, videoID string) (Job, erro
 		return Job{}, err
 	}
 	now := s.now()
+	job := Job{VideoID: videoID, State: JobQueued, Manual: true, NextRunAt: now, CreatedAt: now, UpdatedAt: now}
+	pullForward := false
 	if v.Job != nil {
+		if !v.Job.CreatedAt.IsZero() {
+			job.CreatedAt = v.Job.CreatedAt
+		}
 		switch v.Job.State {
-		case JobQueued, JobTranscript, JobSummarizing:
+		case JobQueued:
+			if !v.Job.NextRunAt.After(now) {
+				return *v.Job, nil // already due: no reset, no extra work
+			}
+			// A waiting automatic job (SummaryDelay, a transcript retry, a premiere re-check) is pulled
+			// forward to now and keeps the progress it already made.
+			job.Attempts, job.CaptionTries = v.Job.Attempts, v.Job.CaptionTries
+			pullForward = true
+		case JobTranscript, JobSummarizing:
 			return *v.Job, nil // already in the pipeline: no reset, no extra work
 		default:
 			// notify delivery rows are no summary: they reset to a manual job right away
-			if v.Job.Source != SourceNotify && now.Sub(v.Job.UpdatedAt) < manualSummaryCooldown {
+			if v.Job.Source != SourceNotify && now.Sub(jobFinishedAt(*v.Job)) < manualSummaryCooldown {
 				return Job{}, ErrRateLimited // repeated manual runs would bypass the daily cap
 			}
 		}
 	}
-	if n, err := s.store.ManualSummariesToday(ctx, now); err != nil {
-		return Job{}, err
-	} else if n >= ManualSummaryDailyLimit {
-		return Job{}, ErrManualLimit
-	}
-	job := Job{VideoID: videoID, State: JobQueued, Manual: true, NextRunAt: now, CreatedAt: now, UpdatedAt: now}
-	if v.Job != nil && !v.Job.CreatedAt.IsZero() {
-		job.CreatedAt = v.Job.CreatedAt
-	}
-	if err := s.store.PutJob(ctx, job); err != nil {
+	stored, queued, err := s.store.QueueManualSummary(ctx, job, now, ManualSummaryDailyLimit, pullForward)
+	if err != nil {
 		return Job{}, err
 	}
-	if _, err := s.store.IncrementManualSummariesToday(ctx, now); err != nil {
-		s.log.Warn("tubewatch: manual summary counter", "error", err)
+	if !queued {
+		return stored, nil // a parallel request got there first: nothing written, nothing counted
 	}
 	s.wakeWorker()
-	return s.store.Job(ctx, videoID)
+	return stored, nil
 }
 
 func (s *Service) CheckNow(ctx context.Context) (int, error) {
