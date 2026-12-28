@@ -114,7 +114,7 @@
   "config.remote_control.enabled_help": "Schaltet die Fernsteuerung ein. Erst dann können sich gekoppelte Geräte verbinden und der Agent darauf zugreifen.",
   "config.remote_control.read_only_help": "Blockiert auf allen Geräten Schreibzugriffe auf Dateien, Löschen und Shell-Befehle. Lesen bleibt möglich.",
   "config.remote_control.audit_log_help": "Protokolliert jede Aktion auf fernen Geräten. Empfohlen, um Zugriffe später nachvollziehen zu können.",
-  "config.remote_control.ssh_insecure_host_key_help": "Warnung: Schaltet die Prüfung des SSH-Hostkeys ab und damit den Schutz vor Man-in-the-Middle-Angriffen. Aktivieren Sie das nur in einem Netz, dem Sie vollständig vertrauen.",
+  "config.remote_control.ssh_insecure_host_key_help": "Warnung: Schaltet die Prüfung des SSH-Hostkeys ab und damit den Schutz vor Man-in-the-Middle-Angriffen. Aktiviere das nur in einem Netz, dem du vollständig vertraust.",
   "config.remote_control.max_file_size_help": "Größte Datei in MB, die bei einer Übertragung erlaubt ist (1–500, Standard 50).",
   "config.remote_control.enrollment_device_name_help": "Optionaler Name für das neue Gerät. Er wird beim Erzeugen des Kopplungs-Tokens festgelegt.",
   "config.remote_control.device_name_help": "Optionaler Name für das Gerät, auf dem der Client läuft. Er wird beim Herunterladen mitgegeben."

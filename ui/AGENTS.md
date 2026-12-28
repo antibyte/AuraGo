@@ -48,6 +48,8 @@ New app-scoped prefixes must contain no `ad` substring; verify
 
 - Rule-card selection, editor data and accessible pressed state follow the latest selection request. Ignore late success and error responses after another selection, new-rule creation or deletion. Verify `TestConfigRulesLatestSelectionWinsBrowser`.
 
+- Rule metadata fields adapt to the width of their editor panel and keep the Enabled help readable without horizontal overflow. Verify `TestConfigRulesMetadataAdaptsToPanelWidthBrowser`.
+
 - Integration readiness messages identify missing required fields and link to them so keyboard and pointer users can focus the exact field. Ansible local mode does not require sidecar URL or token; sidecar mode requires both. Generic integration test success uses one localized line and does not append a server message in another language. Verify `TestConfigIntegrationRequirementsNameAndFocusFieldsBrowser` and `TestConfigIntegrationSuccessStaysLocalizedBrowser`.
 
 - Config password fields accept a replacement only after trusted text input, paste, drop, dictation, IME composition, or mobile text input. Shared draft synchronization preserves stored values otherwise and clears bounded input authorization on discard, keyup, blur, or completed input so delayed autofill cannot create a draft. Provider test/save/OAuth reads and modal snapshots use the same explicit-input rule. Knowledge and Desktop Store dialogs bind `js/shared/explicit-secret-input.js` to editable secrets outside Config and read them only through that guard. Keep actual login forms outside the Config guard. The New Secret dialog needs associated labels and translated show/hide names. Verify `TestConfigStateBrowserSmoke`, `TestConfigDeviceToLDAPLateChangesPreserveIntentionalEditsBrowser`, `TestSecretsStandaloneExplicitInputBrowser`, and `TestProviderRevisionAndSavedTestsBrowser`.
@@ -654,7 +656,10 @@ New app-scoped prefixes must contain no `ad` substring; verify
   `navigator.serial` and a Permissions-Policy that allows `serial`
   (`document.permissionsPolicy || document.featurePolicy`). Otherwise it shows
   `config.cyd.flash_unsupported`, disables flashing and creates no token or ESP
-  Web Tools installer. Verify `TestCYDFlasherDetectsPolicyBlockedWebSerialBrowser`.
+  Web Tools installer. Keep the device URL contained so it cannot push
+  neighboring actions outside a narrow view. Verify
+  `TestCYDFlasherDetectsPolicyBlockedWebSerialBrowser` and
+  `TestCYDLongDeviceURLKeepsActionsInViewportBrowser`.
 
 - `cfg/llm_router.js` uses the shared saved/draft config path. Empty provider
   clears its model override; missing saved providers remain visible. Preview
@@ -1163,6 +1168,14 @@ New app-scoped prefixes must contain no `ad` substring; verify
   owns account/network/trust/browser-media settings and only links to the
   telephone profile; it must not expose a second editable copy of `sip.voice`
   or the agent inbound route/delay.
+- Piper's voice catalog stays disabled while `tts.piper.enabled` is off. Show a
+  localized prerequisite beside the action and link it to the existing switch;
+  guard direct browse calls too. Bind catalog results and selection to the
+  enabled TTS page and latest request so delayed success or failure cannot
+  replace a newer catalog. Keep retry available for catalog request failures
+  and all sixteen TTS locales aligned. Verify
+  `TestPiperVoiceBrowseRequiresEnabledContainerBrowser` and
+  `TestPiperVoiceBrowseRejectsStaleResponsesBrowser`.
 - Speech Lab voice upload carries a single-use turn token into the next matching
   chat submit. Without AudioWorklet, use browser SpeechRecognition when
   available; never feed MediaRecorder output to the WAV-only endpoint. Map the

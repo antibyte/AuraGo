@@ -40,6 +40,7 @@
   "config.tts.piper_enabled_help": "Inicia o contêiner Piper local. Só é usado quando o Piper está escolhido como provedor acima.",
   "config.tts.piper_voice_label": "Voz",
   "config.tts.piper_voice_help": "Identificador de voz Piper (ex.: de_DE-thorsten-high).",
+  "config.tts.piper_voice_requires_enabled": "Ative o contêiner Piper para consultar as vozes disponíveis.",
   "config.tts.piper_browse_voices": "Procurar vozes",
   "config.tts.piper_speaker_label": "ID do Locutor",
   "config.tts.piper_speaker_help": "ID do locutor para modelos com várias vozes (0 = predefinição).",
