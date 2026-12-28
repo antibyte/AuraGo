@@ -68,6 +68,6 @@ export function logPieces(g, f, vacant) {
     // Transfer the crown to the cuttable scenery at this point in the log.
     // Earlier blasts must not damage foliage that wasn't on the ground yet.
     applyCut(g.world, [...bounds(g.world.walls[f.serial]), f.serial, CROWN]);
-    screenCrown(g.world, g.world.walls[f.serial]);
+    screenCrown(g.world, g.world.walls[f.serial], f.screen);
     event(g, 'settle', f, 'timber', { x: f.x + f.ux * f.extent * 0.7, z: f.z + f.uz * f.extent * 0.7 });
 }

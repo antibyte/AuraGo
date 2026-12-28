@@ -8,9 +8,9 @@ import { Batch, town } from '../ui/js/desktop/apps/voxel-territory/scenery.js';
 import { highGround } from '../ui/js/desktop/apps/voxel-territory/landview.js';
 import { sites } from '../ui/js/desktop/apps/voxel-territory/maps.js';
 import { structureTick } from '../ui/js/desktop/apps/voxel-territory/collapse.js';
-import { applyCut, bounds } from '../ui/js/desktop/apps/voxel-territory/erosion.js';
+import { applyCut, bounds, breach, RUBBLE } from '../ui/js/desktop/apps/voxel-territory/erosion.js';
 import { failedCourse, punchedFloor } from '../ui/js/desktop/apps/voxel-territory/storeys.js';
-import { cell, floorAt, makeWorld, rebuild, walkCosts, field, nearest } from '../ui/js/desktop/apps/voxel-territory/world.js';
+import { cell, floorAt, makeWorld, rebuild, walkCosts, field, nearest, trace, visible } from '../ui/js/desktop/apps/voxel-territory/world.js';
 import { detached, stability } from '../ui/js/desktop/apps/voxel-territory/stability.js';
 import { bearingPads, bearingPressure } from '../ui/js/desktop/apps/voxel-territory/bearing-load.js';
 import { kernel, routeField } from '../ui/js/desktop/apps/voxel-territory/physics.js';
@@ -44,13 +44,75 @@ function navigation() {
         }
         assert.deepEqual(before, copy);
         w.open = true;
+        rebuild(w, true);
+        const opened = w.links;
         rebuild(w);
+        assert.deepEqual(opened, w.links, 'incremental gate route mismatch on ' + w.index);
         assert.notEqual(before, field(w, target));
         assert.deepEqual(field(w, target), walkCosts(w, nearest(w, 52, 0)));
     }
     const a = worlds[0];
     assert.deepEqual(routeField(a.links, 2), walkCosts(a, 2), 'a second world reused a stale graph');
     assert.equal(routeField([Array(11).fill(0)], 0), null, 'oversize rows require fallback');
+
+    // Fresh rubble straddles a zone boundary and must retain its wall serial.
+    const ref = makeWorld(0);
+    ref.breachZones = null;
+    ref.open = true;
+    const rubble = [8.4, 0, -7.9, 9.2, 1, -7.1, -1, RUBBLE];
+    const hit = { x: 7.9, z: -8.1, y: 0.6, kind: 'launcher' };
+    for (const w of [a, ref]) {
+        applyCut(w, rubble.slice());
+        const id = w.walls.length - 1;
+        breach(w, hit);
+        assert.ok(w.cuts.some(c => c[6] === id && c[7] === 2));
+    }
+    assert.deepEqual(a.cuts, ref.cuts, 'indexed blast order');
+
+    const pass = worlds[6];
+    const shot = (tick) => trace(pass, 13, 9, 17, 0, -1, 0, 9, null, false, { tick }, pass.slopes);
+    for (let tick = 1; tick <= 8; tick++) {
+        const y = floorAt(pass, 13, 17, 5);
+        pass.serverTick = tick;
+        breach(pass, { kind: 'launcher', x: 13, y, z: 17 });
+        assert.ok(Math.abs(shot(tick - 1) - (9 - y)) < 1e-6, 'hill rewind lost its old surface');
+        assert.ok(Math.abs(shot(tick) - (9 - floorAt(pass, 13, 17, 5))) < 1e-6);
+        rebuild(pass, true);
+        const { walk, level, links } = pass;
+        rebuild(pass);
+        assert.deepEqual(walk, pass.walk);
+        assert.deepEqual(level, pass.level);
+        assert.deepEqual(links, pass.links);
+    }
+    const rows = pass.slopes.reduce((n, a) => n + (a.holes?.size || 0), 0);
+    assert.ok(pass.cuts.length > 2000 && rows < 1000, 'deep excavations should share ray index rows');
+}
+
+function repeatedSight() {
+    const obstacle = { kind: 'gate', x0: -0.5, x1: 0.5, y: 0, h: 3, z0: -1, z1: 1 };
+    const w = { bins: Array(121 * 81).fill([obstacle]), smoke: [], blasts: [] };
+    const a = { x: -3, z: 0, y: 0, height: 1.8, human: true };
+    const b = { ...a, x: 3 };
+    const hint = {};
+    function check(expected) {
+        assert.equal(visible(w, a, b, hint), expected);
+        assert.equal(visible(w, a, b), expected);
+    }
+    check(false);
+    assert.equal(hint.box, obstacle);
+    w.open = true;
+    check(true);
+    w.open = false;
+    check(false);
+    b.z = 4;
+    check(true);
+    b.z = 0;
+    check(false);
+    obstacle.gone = true;
+    w.smoke.push({ x: 0, y: 1.5, z: 0, radius: 2 });
+    check(false);
+    w.smoke.length = 0;
+    check(true);
 }
 
 function bearing() {
@@ -61,6 +123,8 @@ function bearing() {
     assert.ok(bearingPressure(load, pads, 2.4) > 1.8);
     load.x = 3;
     assert.equal(bearingPressure(load, pads, 2.4), Infinity);
+    load.x = 0;
+    assert.ok(Math.abs(bearingPressure(load, pads, 2.4) - 1) < 1e-8);
 
     // Keep exactly the same supports, redistribute the mass of the upper storey.
     const wall = x => ({ x, y: 0, z: 0, w: 0.6, h: 2, d: 2, x0: x - 0.3, x1: x + 0.3, z0: -1, z1: 1 });
@@ -385,6 +449,7 @@ function fragmentedSupport() {
 export function checkPhysics() {
     assert.ok(kernel, 'expected a working WebAssembly module under Node');
     navigation();
+    repeatedSight();
     fragmentedSupport();
     bearing();
     storeys();

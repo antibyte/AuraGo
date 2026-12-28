@@ -91,15 +91,16 @@ export function blast(g, p) {
         pressure(g, b, owner, p, range, power, d);
         if (b.hp < before) strikes.push({ x: b.x, y, z: b.z, id: b.id, fragment: b.fall?.fragment });
     }
-    const destroyed = [],
-        crates = [];
+    const destroyed = [], crates = [];
+    const reach = range * 0.65;
     for (const b of w.fragile) {
         if (b.gone || b.assembly || (p.kind === 'mine' && !b.fuel) || (p.kind === 'grenade' && b.kind === 'panel')) continue;
+        if (p.x + reach < b.x0 || p.x - reach > b.x1 || p.z + reach < b.z0 || p.z - reach > b.z1) continue;
         const x = clamp(p.x, b.x0, b.x1),
             z = clamp(p.z, b.z0, b.z1),
             y = clamp(p.y, b.y, b.y + b.h);
         const distance = Math.hypot(x - p.x, z - p.z, y - p.y);
-        if (distance > range * 0.65 || !endpoint(w, p, x, y, z)) continue;
+        if (distance > reach || !endpoint(w, p, x, y, z)) continue;
         if (b.fuel) {
             if (!b.pending) schedule(g, b, owner, 0.11 + 0.055 * distance);
         } else if (b.kind === 'crate') crates.push({ b, distance });

@@ -1,4 +1,5 @@
 import { bounds, overlaps, FALL, FRACTURE, PAVING, streetHeight } from './erosion.js';
+import { finishBuild } from './maps.js';
 import { materialGrid, solveGrid } from './lattice.js';
 
 // Active bodies use the same 1/8 m pitch as the ray cutter. Intact spans
@@ -88,6 +89,17 @@ function fragments(cells, row, layer, box, solid, a, raster) {
 }
 
 export function voxelFailure(w, a, backend) {
+    return finishBuild(solveBody(w, a, backend));
+}
+
+// Other rooms or a replay can reuse the WASM or fallback buffer between slices.
+function* pauseGrid(cells) {
+    const saved = cells.slice();
+    yield;
+    cells.set(saved);
+}
+
+function* solveBody(w, a, backend, staged = false) {
     const { box, solid } = body(w, a);
     if (!solid.length) return [];
     const size = [0, 1, 2].map(k => Math.ceil((box[k + 3] - box[k]) / pitch - 1e-7));
@@ -150,19 +162,25 @@ export function voxelFailure(w, a, backend) {
     }
     const [compression, bending] = a.assembly ? (a.assembly.wood ? timber : metal) :
         a.kind === 'spire' ? core : a.kind === 'arch' || a.kind === 'roof' ? [1580, 13000] : wood.has(a.kind) ? timber : stone;
+    const split = staged && cells.length >= 18000;
+    if (split) yield* pauseGrid(cells);
     const failed = solveGrid(cells, row, layer, compression * 16, bending * 16, backend);
     // A wide floor can shed one cell every tick for seconds. If the
     // redistributed load breaks a second bond, shear the cracked half-metre
     // panels together. Existing holes and anchored cells stay untouched.
-    if (failed && !a.assembly && (a.kind === 'loft' || a.kind === 'landing' || a.kind === 'roof') &&
-        solveGrid(cells, row, layer, compression * 16, bending * 16, backend)) {
-        const panels = Math.ceil(size[0] / 4);
-        const cracked = new Uint8Array(panels * Math.ceil(size[2] / 4));
-        const panel = i => ((i % row - 1) >> 2) + ((Math.floor(i % layer / row) - 1) >> 2) * panels;
-        for (let i = layer; i < cells.length - layer; i++) if (cells[i] === 3) cracked[panel(i)] = 1;
-        for (let i = layer; i < cells.length - layer; i++) if (cells[i] === 1 && cracked[panel(i)]) cells[i] = 3;
+    if (!failed) return [];
+    if (!a.assembly && (a.kind === 'loft' || a.kind === 'landing' || a.kind === 'roof')) {
+        if (split) yield* pauseGrid(cells);
+        if (solveGrid(cells, row, layer, compression * 16, bending * 16, backend)) {
+            if (split) yield* pauseGrid(cells);
+            const panels = Math.ceil(size[0] / 4);
+            const cracked = new Uint8Array(panels * Math.ceil(size[2] / 4));
+            const panel = i => ((i % row - 1) >> 2) + ((Math.floor(i % layer / row) - 1) >> 2) * panels;
+            for (let i = layer; i < cells.length - layer; i++) if (cells[i] === 3) cracked[panel(i)] = 1;
+            for (let i = layer; i < cells.length - layer; i++) if (cells[i] === 1 && cracked[panel(i)]) cells[i] = 3;
+        }
     }
-    return failed ? fragments(cells, row, layer, box, solid, a, raster) : [];
+    return fragments(cells, row, layer, box, solid, a, raster);
 }
 
 // A cut through a bearing also wakes every piece resting on that contact.
@@ -209,22 +227,52 @@ export function wakeVoxels(w, first) {
     }
 }
 
-export function fractureTick(g, release) {
-    const w = g.world, pending = w.voxelQueue;
-    if (!pending?.size) return false;
-    let budget = 65000, changed = false;
-    for (const a of pending) {
-        pending.delete(a);
-        const frame = w.frames[a.member];
-        if (!eligible(a) || frame?.gone || frame?.failing) continue;
-        if (w.falling.some(f => !f.released && f.serial === a.serial)) continue;
-        const loose = voxelFailure(w, a);
-        budget -= Math.max(2500, Math.ceil(a.w * 8) * Math.ceil(a.h * 8) * Math.ceil(a.d * 8));
-        if (loose.length) {
-            release(g, frame || a, loose);
-            changed = true;
+function processable(w, a) {
+    const frame = w.frames[a.member];
+    return eligible(a) && !frame?.gone && !frame?.failing &&
+        !w.falling.some(f => !f.released && f.serial === a.serial);
+}
+
+// Reserve one body per room. Only the normal damage pass can commit a break.
+export function prepareFracture(w, staged = true) {
+    const pending = w.voxelQueue;
+    if (w.fracture?.loose || (!w.fracture && !pending?.size)) return;
+    let budget = staged ? 19000 : 65000;
+    while (budget > 0) {
+        if (!w.fracture) {
+            const a = pending.values().next().value;
+            if (!a) return;
+            pending.delete(a);
+            if (!processable(w, a)) continue;
+            w.fracture = { a, solids: a.solids, steps: solveBody(w, a, undefined, staged) };
         }
-        if (budget <= 0 || changed) break;
+        const { a, steps } = w.fracture;
+        const part = steps.next();
+        if (!part.done) return;
+        if (part.value.length) {
+            w.fracture.loose = part.value;
+            return;
+        }
+        w.fracture = null;
+        budget -= Math.max(2500, Math.ceil(a.w * 8) * Math.ceil(a.h * 8) * Math.ceil(a.d * 8));
     }
-    return changed;
+}
+
+export function fractureTick(g, release) {
+    const w = g.world;
+    if (w.serverTick == null) prepareFracture(w, false);
+    const job = w.fracture;
+    if (!job) return false;
+    const a = job.a;
+    // A changed bearing also wakes its neighbours. Reject stale solutions
+    // even when the candidate's own list of solids is unchanged.
+    if (w.voxelQueue.has(a) || a.solids !== job.solids || !processable(w, a)) {
+        w.fracture = null;
+        if (processable(w, a)) w.voxelQueue.add(a);
+        return false;
+    }
+    if (!job.loose) return false;
+    w.fracture = null;
+    release(g, w.frames[a.member] || a, job.loose);
+    return true;
 }

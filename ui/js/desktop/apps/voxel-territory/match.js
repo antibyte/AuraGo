@@ -41,6 +41,7 @@ import { seconds, workView } from './fieldwork.js';
 import { climbAccess, approach } from './landscape.js';
 import { ladderLayout } from './rungs.js';
 import { loadout, hasFlame, primary, profile, slots, finishReload, reload, LAUNCH_INTERVAL } from './loadout.js';
+import { prepareDamage } from './collapse.js';
 import { activate, blast, equipmentView, equipmentTick, projectileTick, impactCover, unavailable } from './devices.js';
 import { personnel } from './personnel.js';
 
@@ -58,10 +59,10 @@ export function createMatch({
     xp = emptySkills(),
     mode = 'objective',
     attack = index % 2,
-} = {}, previousActors) {
+} = {}, previousActors, preparedWorld) {
     const teamSize = teamSizeOf(requestedSize);
     const launcherOnly = mode === 'panzerfaust';
-    const world = makeWorld(index, launcherOnly),
+    const world = preparedWorld ?? makeWorld(index, launcherOnly, arena(mode)),
         site = world.site;
     const g = {
         index,
@@ -148,8 +149,6 @@ export function createMatch({
     if (arena(mode)) {
         g.duration = launcherOnly ? PANZER_SECONDS : 180;
         if (launcherOnly) g.packs = g.packs.filter(p => p.kind === 'health');
-        world.open = true;
-        rebuild(world);
     }
     for (const a of g.actors) spawn(g, a);
     if (arena(mode)) g.objective = { x: 0, z: 0, kind: mode };
@@ -356,7 +355,7 @@ function changeStage(g, n) {
     if (g.world.pass) startLeg(g.objective, previous);
     if (n === 2) {
         g.world.open = true;
-        rebuild(g.world);
+        rebuild(g.world, true);
     }
     syncConvoy(g);
     for (const a of g.actors) {
@@ -410,7 +409,7 @@ function finish(g, team) {
             botsOnly: g.online ? true : g.botsOnly,
             attack: 1 - g.attack,
             xp: g.xp,
-        }, g.actors);
+        }, g.actors, g.online?.returnWorld);
         next.leg = 1;
         next.first = first;
         next.duration = first.time;
@@ -860,6 +859,7 @@ function objectiveTick(g, dt) {
 }
 export function step(g, local = {}) {
     if (g.winner !== -1) return;
+    if (g.world.serverTick != null) prepareDamage(g.world, g.tick);
     g.tick++;
     g.time = g.tick * STEP;
     if (g.world.pass) shutterTick(g);

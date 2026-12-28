@@ -2,9 +2,9 @@ import { treatment } from './fieldwork.js';
 import { ladderLayout, liftTag } from './rungs.js';
 import { routeField, updateRoutes } from './physics.js';
 import { frames } from './stability.js';
-import { solidEntry, streetHeight, windowRows, indexWindows, throughWindow } from './erosion.js';
+import { indexBreach, solidEntry, streetHeight, windowRows, indexWindows, throughWindow } from './erosion.js';
 import { damagedFront } from './ruins.js';
-import { sites, clamp } from './maps.js';
+import { sites, clamp, finishBuild } from './maps.js';
 
 import { traceConvoy, separateConvoy } from './convoy.js';
 import { passPlan } from './frostpass.js';
@@ -22,11 +22,18 @@ export const cell = (x, z) => (Math.round(z) + 40) * WIDTH + Math.round(x) + 60;
 const layer = WIDTH * HEIGHT;
 export const point = (i) => ({ x: (i % WIDTH) - 60, z: Math.floor((i % layer) / WIDTH) - 40 });
 const ceiling = 3.2;
-export function makeWorld(index, launcherOnly = false) {
+export function makeWorld(index, launcherOnly = false, open = false) {
+    return finishBuild(worldSteps(index, launcherOnly, open));
+}
+
+// Only the completed world may enter play. An online host can budget setup
+// across intermission ticks without exposing partially built collision bins.
+export function* worldSteps(index, launcherOnly, open) {
     const site = sites[index],
         walls = [],
         decks = [],
         ladders = [];
+    const breachZones = new Map();
     const bins = Array.from({ length: WIDTH * HEIGHT }, () => []);
     function box(x, z, w, d, h, kind, y = 0) {
         const a = {
@@ -44,6 +51,7 @@ export function makeWorld(index, launcherOnly = false) {
             z1: z + d / 2,
         };
         walls.push(a);
+        indexBreach(breachZones, a);
         for (let i = Math.max(-60, Math.floor(a.x0 - 1)); i <= Math.min(60, a.x1 + 1); i++)
             for (let j = Math.max(-40, Math.floor(a.z0 - 1)); j <= Math.min(40, a.z1 + 1); j++)
                 bins[cell(i, j)].push(a);
@@ -82,10 +90,13 @@ export function makeWorld(index, launcherOnly = false) {
         const stairs = box(start + 3, z, 6, 2.8, ceiling, 'stairs');
         decks.push({ x, z, length, start, lift, supports, stairs, rails: [] });
     }
+    yield;
     const [gx, gz] = site.gate;
     const pass = site.depot && passPlan(site, box);
     const leaf = box(gx, gz, site.depot ? 1.6 : 2, 9, site.depot ? 6.6 : 3.8, 'gate');
+    yield;
     const terrain = landscape(index, site, box);
+    yield;
     const street = streetPlan(index, box);
     // Thin or elevated parts should occlude rays without sealing an
     // adjacent route cell or changing authored landing clearances.
@@ -108,8 +119,11 @@ export function makeWorld(index, launcherOnly = false) {
                 a.rails.push(box(a.start + i, a.z + s * 1.35, 0.1, 0.12, 0.98, 'trim', 3));
         }
     }
+    yield;
     const cathedral = cathedralPlan(site, terrain, box);
-    const rooms = roomPlan(index, site, terrain.homes, box);
+    yield;
+    const rooms = yield* roomPlan(index, site, terrain.homes, box);
+    yield;
     const fragile = walls.filter((a) => ['panel', 'crate', 'prop'].includes(a.kind));
     fragile.forEach((b, id) => {
         b.id = id;
@@ -143,13 +157,14 @@ export function makeWorld(index, launcherOnly = false) {
         index,
         walls,
         gate: { leaf, raised, posts, beam },
-        bins,
+        bins, breachZones,
         decks,
         ladders,
-        open: false,
+        open,
         fields: new Map(),
         maxZ: site.water ? site.water - 0.4 : 38,
     };
+    yield;
     // Keep broad horizontal surfaces out of the street bins. They still need
     // stable solid IDs so the worker and renderer replay exactly the same cuts.
     for (const slab of world.tunnel?.slabs || []) {
@@ -169,6 +184,7 @@ export function makeWorld(index, launcherOnly = false) {
         for (const a of world.structures[n].parts)
             if (a.kind === 'lowerWall' || a.kind === 'sill') a.bearing = i;
     for (const a of cathedral?.stone || []) if (a.kind === 'wall' && !a.y) a.bearing = site.cathedral;
+    yield;
     frames(world);
     world.rungSets = world.frames.flatMap(frame => {
         for (const l of frame.access) l.tag ??= liftTag(site, frame.index);
@@ -195,7 +211,8 @@ export function makeWorld(index, launcherOnly = false) {
         world.pedestal.intact = world.pedestal.h;
         world.pedestal.gone = launcherOnly;
     }
-    rebuild(world);
+    yield;
+    yield* buildRoutes(world, false);
     return world;
 }
 export function floorAt(w, x, z, oldY = 0, groundOnly = false, radius = 0) {
@@ -222,6 +239,7 @@ export function clear(w, x, z, y = 0, r = 0.38, h = 1.77) {
         if (p ? y + 0.31 < below(p, x) : y + h > -0.8 && (!w.paving || y < -0.8)) return false;
     }
     for (const a of w.bins[cell(x, z)]) {
+        if (!(x > a.x0 - r && x < a.x1 + r && z > a.z0 - r && z < a.z1 + r)) continue;
         // Step across a 14 cm hatch or bonnet ridge just as terrace() does.
         const toe = a.kind === 'vehicle' ? 0.15 : 0.06;
         if (
@@ -236,22 +254,16 @@ export function clear(w, x, z, y = 0, r = 0.38, h = 1.77) {
         )
             continue;
         if (a.kind === 'stairs' && y + 0.37 >= ceiling * clamp((x - a.x0) / 6, 0, 1)) continue;
-        if (x > a.x0 - r && x < a.x1 + r && z > a.z0 - r && z < a.z1 + r) {
-            if (a.kind === 'wheel') {
-                const dx = Math.max(0, Math.abs(x - a.x) - r);
-                const dy = Math.max(0, a.hub - (y + h), y + 0.06 - a.hub);
-                if (dx * dx + dy * dy >= a.radius * a.radius) continue;
-            }
-            if (
-                !a.solids ||
-                a.solids.some(
-                    (b) =>
-                        x > b[0] - r && x < b[3] + r && y + h > b[1] &&
-                        y + (a.kind === 'hill' ? 0.295 : toe) < b[4] && z > b[2] - r && z < b[5] + r,
-                )
-            )
-                return false;
+        if (a.kind === 'wheel') {
+            const dx = Math.max(0, Math.abs(x - a.x) - r);
+            const dy = Math.max(0, a.hub - (y + h), y + 0.06 - a.hub);
+            if (dx * dx + dy * dy >= a.radius * a.radius) continue;
         }
+        if (!a.solids) return false;
+        const low = y + (a.kind === 'hill' ? 0.295 : toe);
+        for (const b of a.solids)
+            if (low < b[4] && y + h > b[1] && z > b[2] - r && z < b[5] + r &&
+                x > b[0] - r && x < b[3] + r) return false;
     }
     return true;
 }
@@ -307,7 +319,7 @@ export function sweep(w, p, dx, dz) {
 }
 // Ray in world units. Returns distance to masonry or cover, bounded by limit.
 export function trace(w, x, y, z, dx, dy, dz, limit, impact = null, sight = false, past = null,
-    candidates = null, obstruction = 0) {
+    candidates = null, obstruction = 0, hint = null) {
     let reach = limit;
     const open = past ? past.open : w.open;
     const ax = 1 / (dx || 1e-10),
@@ -369,8 +381,15 @@ export function trace(w, x, y, z, dx, dy, dz, limit, impact = null, sight = fals
     if (candidates) {
         for (const a of candidates) test(a, x, y, z, ax, ay, az);
     } else {
-        // Empty space is common. Test each candidate once using a per-trace stamp.
+        // A previous blocker is only a candidate. Retest this ray against its live cuts.
         const stamp = (w.stamp = (w.stamp || 0) + 1);
+        if (hint?.box) {
+            const a = hint.box;
+            a.stamp = stamp;
+            test(a, x, y, z, ax, ay, az);
+            if (reach < obstruction) return reach;
+            hint.box = null;
+        }
         let previous;
         for (let t = 0; t <= reach + 0.75; t += 0.8) {
             const bx = x + dx * t,
@@ -384,7 +403,10 @@ export function trace(w, x, y, z, dx, dy, dz, limit, impact = null, sight = fals
                     a.stamp = stamp;
                     test(a, x, y, z, ax, ay, az);
                     // A blocked sight line needs no nearest hit. Shots still test the full interval.
-                    if (reach < obstruction) return reach;
+                    if (reach < obstruction) {
+                        if (hint) hint.box = a;
+                        return reach;
+                    }
                 }
         }
     }
@@ -406,8 +428,8 @@ export function trace(w, x, y, z, dx, dy, dz, limit, impact = null, sight = fals
 export function withinReach(w, a, b) {
     return lineClear(w, a, b, false);
 }
-export function visible(w, a, b) {
-    return lineClear(w, a, b, true);
+export function visible(w, a, b, hint = null) {
+    return lineClear(w, a, b, true, hint);
 }
 
 export function focusHeight(b) {
@@ -415,7 +437,7 @@ export function focusHeight(b) {
     return b.y + h + (0.62 - h) * treatment(b);
 }
 
-function lineClear(w, a, b, sight) {
+function lineClear(w, a, b, sight, hint = null) {
     const dx = b.x - a.x,
         dz = b.z - a.z,
         dy = (b.hp && !a.human ? focusHeight(b) : b.y + b.height * 0.7) - a.y - a.height * 0.9;
@@ -438,31 +460,42 @@ function lineClear(w, a, b, sight) {
             haze += puff.density * (Math.min(chord, d * t) + Math.min(chord, d * (1 - t)));
             if (haze >= 0.85) return false;
         }
-    return trace(w, a.x, a.y + a.height * 0.9, a.z, dx / d, dy / d, dz / d, d, null, sight, null, null, d - 0.02) >= d - 0.02;
+    return trace(w, a.x, a.y + a.height * 0.9, a.z, dx / d, dy / d, dz / d, d, null, sight, null, null, d - 0.02, hint) >= d - 0.02;
 }
 // Damage replaces a solid list or retires a collider. Keep the last shape
 // for each stable wall serial. This also catches new rubble, lost parents
 // and several overlapping edits before the same routing pass.
 function changedTiles(w, local) {
     const shapes = w.routeShapes ??= [];
-    const dirty = local && w.routeOpen === w.open && (!w.tunnel || w.routePaved === !!w.paving) ? new Set() : null;
-    w.routeOpen = w.open;
+    const dirty = local && w.walk ? new Set() : null;
+    // The first crater changes clearance only on the tunnel layer.
+    if (dirty && w.tunnel && w.routePaved !== !!w.paving)
+        for (const { x, z } of w.tunnel.tiles) dirty.add(cell(x, z));
     w.routeLadders = w.ladders;
     w.routeLift = !!w.pass?.lift?.gaps;
     w.routePaved = !!w.paving;
     for (const a of w.walls) {
-        const shape = a.gone || a.parent?.gone ? null : a.solids || a;
+        const shape = a.gone || a.parent?.gone || (a.kind === 'gate' && w.open) ? null : a.solids || a;
         if (shapes[a.serial] === shape) continue;
         shapes[a.serial] = shape;
+        // A first cut makes the outer edges of a hill half-open. Check the
+        // full layer if one of those edges passes through a navigation node.
+        const box = shape && a.routeDamage && !Number.isInteger(a.x1) && !Number.isInteger(a.z1)
+            ? a.routeDamage : a;
+        if (a.routeDamage) a.routeDamage = null;
         if (!dirty) continue;
-        for (let z = Math.max(-40, Math.ceil(a.z0 - 1)); z <= Math.min(40, a.z1 + 1); z++)
-            for (let x = Math.max(-60, Math.ceil(a.x0 - 1)); x <= Math.min(60, a.x1 + 1); x++)
+        for (let z = Math.max(-40, Math.ceil(box.z0 - 1)); z <= Math.min(40, box.z1 + 1); z++)
+            for (let x = Math.max(-60, Math.ceil(box.x0 - 1)); x <= Math.min(60, box.x1 + 1); x++)
                 dirty.add(cell(x, z));
     }
     return dirty;
 }
 
 export function rebuild(w, local = false) {
+    finishBuild(buildRoutes(w, local));
+}
+
+function* buildRoutes(w, local) {
     const ladders = w.routeLadders, oldLift = w.routeLift;
     const dirty = changedTiles(w, local);
     const affected = dirty && new Set();
@@ -501,7 +534,10 @@ export function rebuild(w, local = false) {
         update(i, y, !(w.tunnel && opening(w.tunnel, x, z)) && clear(w, x, z, y, 0.45));
     }
     if (dirty) for (const i of dirty) street(i);
-    else for (let i = 0; i < layer; i++) street(i);
+    else for (let i = 0; i < layer; i++) {
+        if (i % 192 === 0) yield;
+        street(i);
+    }
     if (w.tunnel) {
         for (const { x, z } of w.tunnel.tiles) {
             if (dirty && !dirty.has(cell(x, z))) continue;
@@ -536,7 +572,10 @@ export function rebuild(w, local = false) {
                     row.push(i + a + b);
     }
     if (affected) for (const i of affected) connect(i);
-    else for (let i = 0; i < walk.length; i++) connect(i);
+    else for (let i = 0; i < walk.length; i++) {
+        if (i % 512 === 0) yield;
+        connect(i);
+    }
     function join(i, j) {
         if (!walk[i] || !walk[j]) return;
         if (!affected || affected.has(i)) links[i].push(j);

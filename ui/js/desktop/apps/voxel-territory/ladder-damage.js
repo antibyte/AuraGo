@@ -42,6 +42,9 @@ export function removeLadder(g, l) {
 export function damageLadders(g, first, panels = [], blast) {
     const w = g.world;
     const end = w.cuts.length;
+    // Ground cuts cannot break ladder brackets. Skip long runs of crater
+    // strips once, while still testing direct blasts and panel damage.
+    while (first < end && w.cuts[first][7] !== FALL && w.cuts[first][7] !== 2) first++;
     for (const l of w.rungSets) {
         if (!l.side) {
             if (l.gaps) continue;

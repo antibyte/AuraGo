@@ -7,7 +7,7 @@ import { event, suffer } from './rules.js';
 // The worker uses solid sections and the view uses their detailed surfaces.
 // Both sample the same velocity field, independent of mesh order and quality.
 export const fallRate = 5.6;
-export function fallingBlocks(world, e, pieces, limit = Infinity, structural = false) {
+export function fallingBlocks(world, e, pieces, limit = Infinity, structural = false, defer = false) {
     const blocks = [];
     // The view still draws every chip. The simulation only needs trajectories
     // of pieces heavy enough to cause damage or to become permanent cover.
@@ -55,7 +55,7 @@ export function fallingBlocks(world, e, pieces, limit = Infinity, structural = f
                         block.vx = (x - e.x) * factor;
                         block.vz = (z - e.z) * factor;
                     }
-                    block.impact = landing(world, block);
+                    block.impact = landing(world, block, null, defer);
                     if (structural && block.impact <= 0.23) continue;
                     block.floor = y - fallRate * block.impact ** 2;
                     blocks.push(block);
@@ -66,12 +66,18 @@ export function fallingBlocks(world, e, pieces, limit = Infinity, structural = f
 
 // Trace the underside along the parabola once at release. A surviving
 // storey, wall or beam stops the fragment before it can hit someone below.
-function landing(world, b) {
+function landing(world, b, past = null, estimate = false) {
     const bottom = b.y - b.h / 2;
-    let end = Math.sqrt(Math.max(0, bottom) / fallRate);
-    if (!world) return end;
-    const street = streetHeight(world, b.x + b.vx * end, b.z + b.vz * end);
-    if (street < 0) end = Math.sqrt(Math.max(0, bottom - street) / fallRate);
+    const ground = Math.sqrt(Math.max(0, bottom) / fallRate);
+    if (!world) return ground;
+    // The projected ground height is fixed at release, even over a crater.
+    let end = ground;
+    if (past) end = b.impact;
+    else if (bottom < 0 || world.paving) {
+        const street = streetHeight(world, b.x + b.vx * end, b.z + b.vz * end);
+        if (street < 0) end = Math.sqrt(Math.max(0, bottom - street) / fallRate);
+    }
+    if (estimate) return end;
     // Each bin covers an extra metre on all sides. Filter the path once
     // instead of scanning the same dense pile for every 180 ms segment.
     const spanX = b.vx * end, spanZ = b.vz * end;
@@ -90,18 +96,20 @@ function landing(world, b) {
         for (const a of bin) {
             if (a.stamp === stamp) continue;
             a.stamp = stamp;
-            if (a.gone || a.parent?.gone || a.y > bottom + 0.002 || a.x1 < x0 || a.x0 > x1 || a.z1 < z0 || a.z0 > z1) continue;
+            if (!past && (a.gone || a.parent?.gone)) continue;
+            const face = past?.door && a === world.pass.door ? past.door : a;
+            if (face.y > bottom + 0.002 || face.x1 < x0 || face.x0 > x1 || face.z1 < z0 || face.z0 > z1) continue;
             boxes.push(a);
         }
     }
-    if (!boxes.length && !world.convoy && street >= 0) return end;
+    if (!boxes.length && !(past ? past.convoy : world.convoy) && end <= ground) return end;
     const contact = {};
     for (let t = 0; t < end;) {
         const next = Math.min(end, t + 0.18);
         const dx = (next - t) * b.vx, dz = (next - t) * b.vz, dy = fallRate * (t * t - next * next);
         const length = Math.hypot(dx, dy, dz);
         const hit = trace(world, b.x + b.vx * t, bottom - fallRate * t * t + 0.002, b.z + b.vz * t,
-            dx / length, dy / length, dz / length, length, contact, false, null, boxes);
+            dx / length, dy / length, dz / length, length, contact, false, past, boxes);
         if (hit < length) {
             const a = contact.box;
             if (contact.axis === 1 && (a?.kind === 'landing' || a?.kind === 'loft' || a?.kind === 'roof'))
@@ -142,15 +150,43 @@ export function landingPatches(blocks, pitch = 2.15) {
 }
 
 export function startFall(g, f, pieces) {
-    f.blocks = fallingBlocks(g.world, f, pieces, Infinity, true);
-    f.impacts = floorImpacts(f.blocks);
+    const w = g.world;
+    const staged = w.serverTick != null && f.land - g.time >= 0.23 && (pieces.length > 32 || f.pitch || f.whole);
+    f.blocks = fallingBlocks(w, f, pieces, Infinity, true, staged);
     f.contacts = new Map();
     f.started = f.checked = g.time;
-    // The full swept footprint is fixed at release. Most players are far
-    // outside it, especially when several buildings give way together.
+    if (staged && f.blocks.length) {
+        const d = w.pass?.door;
+        f.paths = { tick: w.serverTick, open: w.open, convoy: w.convoy,
+            door: d && { x0: d.x0, x1: d.x1, z0: d.z0, z1: d.z1, y: d.y, h: d.h, kind: d.kind },
+            next: 0, batch: Math.max(32, Math.ceil(f.blocks.length / 24)) };
+        if (f.blocks.length <= f.paths.batch) resolvePaths(w, f);
+        return;
+    }
+    finishFall(f);
+}
+
+// Use the existing 230 ms contact grace period. Resolve the whole path
+// against the release tick before any piece can hit a floor or character.
+export function resolvePaths(w, f) {
+    const p = f.paths;
+    const end = Math.min(f.blocks.length, p.next + p.batch);
+    for (; p.next < end; p.next++) {
+        const b = f.blocks[p.next];
+        b.impact = landing(w, b, p);
+        b.floor = b.y - fallRate * b.impact ** 2;
+    }
+    if (end < f.blocks.length) return;
+    f.blocks = f.blocks.filter(b => b.impact > 0.23);
+    f.paths = f.warning = null;
+    finishFall(f);
+}
+
+function finishFall(f) {
+    f.impacts = floorImpacts(f.blocks);
     let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
     for (const b of f.blocks) {
-        f.land = Math.max(f.land, g.time + b.delay + b.impact);
+        f.land = Math.max(f.land, f.started + b.delay + b.impact);
         const x = b.x + b.vx * b.impact, z = b.z + b.vz * b.impact;
         x0 = Math.min(x0, Math.min(b.x, x) - b.w / 2);
         x1 = Math.max(x1, Math.max(b.x, x) + b.w / 2);

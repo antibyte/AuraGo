@@ -1,5 +1,9 @@
 import { random } from './maps.js';
 export function canopy(w, B, select, selectBlock, section) {
+    for (const _ of canopySteps(w, B, select, selectBlock, section)) { /* draw immediately */ }
+}
+
+export function* canopySteps(w, B, select, selectBlock, section) {
     const rng = random(w.index + 64021),
         dry = w.index < 3,
         winter = w.site.mood === 'snow';
@@ -31,6 +35,7 @@ export function canopy(w, B, select, selectBlock, section) {
         }
     }
     for (const [i, [x, z]] of w.site.trees.entries()) {
+        yield;
         select?.(i);
         const height = w.trees?.[i]?.h ?? 4.55 + rng() * 1.7;
         for (let k = 0; k < 14; k++) {
@@ -184,6 +189,7 @@ export function canopy(w, B, select, selectBlock, section) {
                 17,
             );
     }
+    if (selectBlock === false) return;
     for (const [i, [x, z, wid, dep, h]] of w.site.blocks.entries()) {
         selectBlock?.(i);
         for (let sign of [-1, 1]) {

@@ -35,8 +35,9 @@ export function bearingPads(pads, x0, z0, x1, z1) {
     const area = (x1 - x0) * (z1 - z0) / 4;
     if (area <= 0) return;
     const dx = (x1 - x0) / Math.sqrt(12), dz = (z1 - z0) / Math.sqrt(12);
-    for (const x of [(x0 + x1) / 2 - dx, (x0 + x1) / 2 + dx])
-        for (const z of [(z0 + z1) / 2 - dz, (z0 + z1) / 2 + dz]) pads.push({ x, z, area });
+    const x = (x0 + x1) / 2, z = (z0 + z1) / 2;
+    pads.push({ x: x - dx, z: z - dz, area, pressure: 0 }, { x: x - dx, z: z + dz, area, pressure: 0 },
+        { x: x + dx, z: z - dz, area, pressure: 0 }, { x: x + dx, z: z + dz, area, pressure: 0 });
 }
 
 // A rigid storey rests on compression-only vertical springs. Solve force
@@ -44,10 +45,11 @@ export function bearingPads(pads, x0, z0, x1, z1) {
 // transmit no tension. Remove those contacts and solve again.
 export function bearingPressure(load, pads, fullArea) {
     if (!load.mass) return 0;
-    let active = pads;
-    for (let pass = 0; pass < 24 && active.length; pass++) {
+    let n = pads.length;
+    for (let pass = 0; pass < 24 && n; pass++) {
         let area = 0, cx = 0, cz = 0;
-        for (const p of active) {
+        for (let i = 0; i < n; i++) {
+            const p = pads[i];
             area += p.area;
             cx += p.x * p.area;
             cz += p.z * p.area;
@@ -55,7 +57,8 @@ export function bearingPressure(load, pads, fullArea) {
         cx /= area;
         cz /= area;
         let xx = 0, zz = 0, xz = 0;
-        for (const p of active) {
+        for (let i = 0; i < n; i++) {
+            const p = pads[i];
             const x = p.x - cx, z = p.z - cz;
             xx += x * x * p.area;
             zz += z * z * p.area;
@@ -67,13 +70,18 @@ export function bearingPressure(load, pads, fullArea) {
         const tiltX = (dx * zz - dz * xz) / determinant;
         const tiltZ = (dz * xx - dx * xz) / determinant;
         let peak = 0, lifted = false;
-        for (const p of active) {
+        for (let i = 0; i < n; i++) {
+            const p = pads[i];
             p.pressure = 1 / area + (p.x - cx) * tiltX + (p.z - cz) * tiltZ;
             peak = Math.max(peak, p.pressure);
             if (p.pressure < -1e-9) lifted = true;
         }
         if (!lifted) return peak * fullArea * load.mass / load.original;
-        active = active.filter(p => p.pressure >= -1e-9);
+        // Callers can test another load on the same supports.
+        if (!pass) pads = pads.slice();
+        let keep = 0;
+        for (let i = 0; i < n; i++) if (pads[i].pressure >= -1e-9) pads[keep++] = pads[i];
+        n = keep;
     }
     return Infinity;
 }

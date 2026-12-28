@@ -18,6 +18,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   shared inputs, acknowledged pose deltas and ordered region delivery.
   The sibling `voxel-territory-server` repository owns admission, authoritative play,
   filtered replication, persistence and the standalone web host.
+  Use `worldSteps` for staged map creation and `makeWorld` for immediate builds.
+  Both must produce identical colliders, ladder links and routing on all seven maps.
+  Recheck cached sight blockers against current geometry for every new ray.
   Explain the selected role above its kit in one or two localised sentences.
   `game.js` owns the lifecycle from menu to results and cleanup.
   Reserve the next frame before drawing so a single failed effect cannot
@@ -125,6 +128,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   wagon escort range (4.5 m) distinct from service range (3 m). Route engineers
   to a reachable side and send escorts back to an unattended vehicle.
   `erosion.js` owns shared facade openings, per-pane damage and solid subtraction.
+  Index breakable boxes at creation, including rubble. Expand their sector bounds
+  by the largest blast radius and preserve the original wall order. Hill cuts share
+  half-metre rows along Z. Check exact bounds and opening ticks before accepting a ray.
   `physics.js` dispatches complete navigation fields, support searches and joint
   constraint passes to the embedded Rust module in `physics-data.js`. Keep a
   JavaScript equivalent for blocked WebAssembly or oversized inputs. Cache
@@ -755,6 +761,10 @@ levels and audiovisual material. Keep authored detail visible at first-person di
 - Keep rules independent of the renderer, clock and DOM. Use metres, Y up, X/Z map
   coordinates, a seeded random stream and 120 Hz steps. Support 8 or 16 per team
   in every offline format with one human, or all bots in self-play and Spectate.
+  With `world.serverTick`, prepare fracture grids and falling paths between damage
+  passes. Reject stale supports before committing a fracture. Finish trajectories
+  against release-time geometry before contact damage can start. Keep offline
+  damage independent of the server scheduler.
   Online, route controls by slot, generation and life. Only the server assigns seats,
   runs bots, resolves damage and awards XP. Never restore local progress to an online
   slot. Predict only unacknowledged movement for up to 500 ms. Reconcile visual
