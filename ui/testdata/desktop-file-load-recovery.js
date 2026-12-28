@@ -265,12 +265,24 @@ async docxBase64 => {
         },
         async pixel() {
             await load('pixel');const el = host('recovery-pixel');notices = [];chosen = 'Pictures/existing.png';
-            PixelApp.render(el, 'recovery', context({path: 'Pictures/missing.png'}));
+            let prompts = 0;
+            const before = writes.length;
+            const canvas = () => el.querySelector('[data-canvas]');
+            PixelApp.render(el, 'recovery', context({path: 'Pictures/missing.png', modalDialog: async ({choices}) => {
+                check(choices.some(c => c.value === 'discard') && choices.some(c => c.value === 'save'), 'Missing Pixel protection choices');
+                return ++prompts === 1 ? null : 'discard';
+            }}));
             await wait(() => notices.length);
             el.querySelector('[data-action="new-image"]').click();
             const form = document.querySelector('.vd-modal-backdrop form');check(form, 'Pixel New did not open');form.requestSubmit();
-            await wait(() => el.querySelector('canvas')?.width === 1024);
-            el.querySelector('[data-action="open"]').click();await wait(() => el.querySelector('canvas')?.width === 8);
+            await wait(() => canvas()?.width === 1024);
+            const open = el.querySelector('[data-action="open"]');
+            open.click();
+            await wait(() => prompts === 1);
+            check(canvas().width === 1024, 'Pixel replaced an unsaved image on cancel');
+            open.click();
+            await wait(() => canvas()?.width === 8);
+            check(prompts === 2 && writes.length === before, 'Pixel recovery must ask again and never save on discard');
             PixelApp.dispose('recovery');el.remove();
         },
         async zipper() {
