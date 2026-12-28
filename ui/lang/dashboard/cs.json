@@ -1,4 +1,6 @@
 {
+  "dashboard.knowledge_quality_page": "Stránka",
+  "dashboard.knowledge_quality_show_page": "Zobrazit",
   "dashboard.knowledge_quality_sample": "Ukázka · zobrazeno {shown} z {total}",
   "dashboard.knowledge_quality_conflicting_properties": "Vlastnosti s různými hodnotami ve skupině ({count})",
   "dashboard.knowledge_quality_merge_keep_target": "Před sloučením porovnej oba uzly. Neprázdné hodnoty cílového uzlu mají přednost.",

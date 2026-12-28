@@ -17,7 +17,7 @@
             const results = await Promise.all([
                 API.getWithStatus('/api/knowledge-graph/important?limit=30&min_score=15', opts),
                 API.getWithStatus('/api/knowledge-graph/stats', opts),
-                API.getWithStatus('/api/knowledge-graph/quality?limit=6', opts),
+                API.getWithStatus(KG_QUALITY_URL, opts),
                 API.getWithStatus('/api/knowledge-graph/health', opts),
             ]);
             const [importantR, statsR, qualityR, healthR] = results;

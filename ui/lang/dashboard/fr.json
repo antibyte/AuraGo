@@ -1,4 +1,6 @@
 {
+  "dashboard.knowledge_quality_page": "Page",
+  "dashboard.knowledge_quality_show_page": "Afficher",
   "dashboard.knowledge_quality_sample": "Échantillon · {shown} sur {total} affichés",
   "dashboard.knowledge_quality_conflicting_properties": "Propriétés ayant des valeurs différentes dans ce groupe ({count})",
   "dashboard.knowledge_quality_merge_keep_target": "Compare d’abord les deux nœuds. Les valeurs non vides du nœud cible sont conservées.",

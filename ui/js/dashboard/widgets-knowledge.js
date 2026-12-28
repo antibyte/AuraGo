@@ -182,7 +182,10 @@
             container.innerHTML = html;
         }
 
-        function renderKnowledgeGraphQuality(report) {
+        const KG_QUALITY_PAGE_SIZE = 6;
+        const KG_QUALITY_URL = '/api/knowledge-graph/quality?limit=' + KG_QUALITY_PAGE_SIZE;
+
+        function renderKnowledgeGraphQuality(initial) {
             const metrics = document.getElementById('knowledge-quality-metrics');
             const isolated = document.getElementById('knowledge-quality-isolated');
             const untyped = document.getElementById('knowledge-quality-untyped');
@@ -190,8 +193,107 @@
             const duplicates = document.getElementById('knowledge-quality-duplicates');
             const idDuplicates = document.getElementById('knowledge-quality-id-duplicates');
             if (!metrics || !isolated || !untyped || !generic || !duplicates || !idDuplicates) return;
+            const totals = { ...initial };
+            renderKnowledgeQualityTotals(metrics, totals);
 
-            // Headline KPIs (P5), and the totals behind the five lists (each list shows a sample) as summary counts.
+            function list(container, rowsKey, totalKey, renderRows) {
+                function render(data, offset) {
+                    renderRows(data);
+                    const total = Number(totals[totalKey]) || 0;
+                    const table = container.querySelector('table');
+                    const shown = table?.tBodies[0]?.rows.length;
+                    if (!shown || shown >= total) return;
+                    table.createCaption().textContent = offset
+                        ? t('dashboard.audit_page_meta', { start: offset + 1, end: offset + shown, total })
+                        : t('dashboard.knowledge_quality_sample', { shown, total });
+                    if (total <= KG_QUALITY_PAGE_SIZE) return;
+                    addKnowledgeQualityPager(container, offset, total, totalKey, rowsKey, (next, start) => {
+                        totals[totalKey] = next[totalKey];
+                        renderKnowledgeQualityTotals(metrics, totals);
+                        render(next, start);
+                    });
+                }
+                render(initial, 0);
+            }
+            list(isolated, 'isolated_sample', 'isolated_nodes', report => {
+                renderKnowledgeGraphQualityNodeList(isolated, report?.isolated_sample, 'dashboard.knowledge_quality_empty_isolated');
+            });
+            list(untyped, 'untyped_sample', 'untyped_nodes', report => {
+                renderKnowledgeGraphQualityNodeList(untyped, report?.untyped_sample, 'dashboard.knowledge_quality_empty_untyped');
+            });
+            list(generic, 'generic_sample', 'generic_nodes', report => {
+                renderKnowledgeGraphQualityNodeList(generic, report?.generic_sample, 'dashboard.knowledge_quality_empty_generic');
+            });
+            list(duplicates, 'duplicate_candidates', 'duplicate_groups', report => {
+                renderKnowledgeGraphDuplicateCandidates(duplicates, report?.duplicate_candidates, 'dashboard.knowledge_quality_empty_duplicates', false);
+            });
+            list(idDuplicates, 'id_duplicate_candidates', 'id_duplicate_groups', report => {
+                renderKnowledgeGraphDuplicateCandidates(idDuplicates, report?.id_duplicate_candidates, 'dashboard.knowledge_quality_empty_id_duplicates', true);
+            });
+        }
+
+        function addKnowledgeQualityPager(container, offset, total, totalKey, rowsKey, render) {
+            const size = KG_QUALITY_PAGE_SIZE;
+            const page = 1 + offset / size;
+            const pages = Math.ceil(total / size);
+            const pager = document.createElement('form');
+            pager.className = 'kg-quality-pager';
+            const title = container.closest('details')?.querySelector('summary [data-i18n]')?.textContent;
+            if (title) pager.setAttribute('aria-label', title);
+            pager.innerHTML = `
+                <label>${esc(t('dashboard.knowledge_quality_page'))} <input type="number" inputmode="numeric" min="1" max="${pages}" value="${page}" required> / ${pages}</label>
+                <button class="btn btn-secondary btn-sm" type="submit">${esc(t('dashboard.knowledge_quality_show_page'))}</button>
+                <button class="btn btn-secondary btn-sm" type="submit" data-page-prev formnovalidate ${page === 1 ? 'disabled' : ''}>${esc(t('dashboard.audit_prev'))}</button>
+                <button class="btn btn-secondary btn-sm" type="submit" data-page-next formnovalidate ${page === pages ? 'disabled' : ''}>${esc(t('dashboard.audit_next'))}</button>
+                <span role="alert"></span>`;
+            container.prepend(pager);
+            const field = pager.querySelector('input');
+            const error = pager.querySelector('[role=alert]');
+            const gate = createLatestRequestGate();
+            pager.addEventListener('submit', async event => {
+                event.preventDefault();
+                const prev = event.submitter?.hasAttribute('data-page-prev');
+                const next = event.submitter?.hasAttribute('data-page-next');
+                let start = prev ? offset - size : next ? offset + size : (field.valueAsNumber - 1) * size;
+                if (!Number.isSafeInteger(start) || start < 0 || start >= total) return;
+                const request = gate.begin();
+                error.textContent = '';
+                pager.setAttribute('aria-busy', 'true');
+                try {
+                    const load = async () => {
+                        const response = await fetch(KG_QUALITY_URL + '&offset=' + start, { credentials: 'same-origin', signal: request.signal });
+                        if (!response.ok) throw new Error('Quality page unavailable');
+                        return response.json();
+                    };
+                    let data = await load();
+                    if (!request.isCurrent() || !pager.isConnected) return;
+                    if (start && Number.isSafeInteger(data[totalKey]) && start >= data[totalKey]) {
+                        start = Math.max(0, Math.ceil(data[totalKey] / size) - 1) * size;
+                        data = await load();
+                    }
+                    if (!request.isCurrent() || !pager.isConnected) return;
+                    if (!Number.isSafeInteger(data[totalKey]) || data[totalKey] < 0 ||
+                        (data[totalKey] > 0 && (!Array.isArray(data[rowsKey]) || !data[rowsKey].length))) {
+                        throw new Error('Invalid quality page');
+                    }
+                    const focus = container.contains(document.activeElement);
+                    render(data, start);
+                    if (focus) {
+                        const target = container.querySelector(prev ? '[data-page-prev]:enabled' : next ? '[data-page-next]:enabled' : 'input');
+                        (target || container.querySelector('input, button[data-kg-open-node]') || container.closest('details')?.querySelector('summary'))?.focus();
+                    }
+                } catch {
+                    if (!request.isCurrent() || !pager.isConnected) return;
+                    field.value = page;
+                    error.textContent = t('dashboard.api_error');
+                } finally {
+                    if (request.isCurrent()) pager.removeAttribute('aria-busy');
+                    request.finish();
+                }
+            });
+        }
+
+        function renderKnowledgeQualityTotals(metrics, report) {
             renderDashKpiRow(document.getElementById('knowledge-quality-kpis'), [
                 { label: t('dashboard.knowledge_quality_protected'), value: Number(report?.protected_nodes || 0) },
                 { label: t('dashboard.knowledge_quality_isolated'), value: Number(report?.isolated_nodes || 0) },
@@ -225,25 +327,6 @@
                     <div class="mem-stat-lbl">${esc(stat.lbl)}</div>
                 </div>
             `).join('');
-
-            renderKnowledgeGraphQualityNodeList(isolated, report?.isolated_sample, 'dashboard.knowledge_quality_empty_isolated');
-            renderKnowledgeGraphQualityNodeList(untyped, report?.untyped_sample, 'dashboard.knowledge_quality_empty_untyped');
-            renderKnowledgeGraphQualityNodeList(generic, report?.generic_sample, 'dashboard.knowledge_quality_empty_generic');
-            renderKnowledgeGraphDuplicateCandidates(duplicates, report?.duplicate_candidates, 'dashboard.knowledge_quality_empty_duplicates', false);
-            renderKnowledgeGraphDuplicateCandidates(idDuplicates, report?.id_duplicate_candidates, 'dashboard.knowledge_quality_empty_id_duplicates', true);
-
-            const showSampleSize = (container, total) => {
-                const table = container.querySelector('table');
-                const shown = table?.tBodies[0]?.rows.length;
-                if (shown && shown < total) {
-                    table.createCaption().textContent = t('dashboard.knowledge_quality_sample', { shown, total });
-                }
-            };
-            showSampleSize(isolated, report?.isolated_nodes);
-            showSampleSize(untyped, report?.untyped_nodes);
-            showSampleSize(generic, report?.generic_nodes);
-            showSampleSize(duplicates, report?.duplicate_groups);
-            showSampleSize(idDuplicates, report?.id_duplicate_groups);
         }
 
         function renderKnowledgeGraphQualityNodeList(container, nodes, emptyKey) {
@@ -259,7 +342,7 @@
                 '</tr></thead><tbody>';
             nodes.forEach(node => {
                 html += `<tr>
-                    <td class="kg-cell-link" data-kg-open-node="${escAttr(node.id || '')}">${esc(node.label || node.id || 'Node')}</td>
+                    <td><button type="button" class="btn btn-secondary btn-sm kg-cell-link" data-kg-open-node="${escAttr(node.id || '')}">${esc(node.label || node.id || 'Node')}</button></td>
                     <td class="text-secondary">${esc(node?.properties?.type || '—')}</td>
                     <td class="text-secondary kg-cell-id">${esc(node.id || '')}</td>
                 </tr>`;

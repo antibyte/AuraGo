@@ -1,4 +1,6 @@
 {
+  "dashboard.knowledge_quality_page": "पृष्ठ",
+  "dashboard.knowledge_quality_show_page": "दिखाएँ",
   "dashboard.knowledge_quality_sample": "नमूना · {total} में से {shown} दिखाए गए",
   "dashboard.knowledge_quality_conflicting_properties": "इस समूह में अलग-अलग मान वाली विशेषताओं की संख्या {count} है।",
   "dashboard.knowledge_quality_merge_keep_target": "पहले दोनों नोड की तुलना करें। गंतव्य नोड के जो मान खाली नहीं हैं, वे बने रहेंगे।",

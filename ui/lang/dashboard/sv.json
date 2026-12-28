@@ -1,4 +1,6 @@
 {
+  "dashboard.knowledge_quality_page": "Sida",
+  "dashboard.knowledge_quality_show_page": "Visa",
   "dashboard.knowledge_quality_sample": "Urval · visar {shown} av {total}",
   "dashboard.knowledge_quality_conflicting_properties": "Antal egenskaper med olika värden i den här gruppen är {count}.",
   "dashboard.knowledge_quality_merge_keep_target": "Jämför båda noderna först. Ifyllda värden i målnoden behålls.",

@@ -1,4 +1,6 @@
 {
+  "dashboard.knowledge_quality_page": "Side",
+  "dashboard.knowledge_quality_show_page": "Vis",
   "dashboard.knowledge_quality_sample": "Stikprøve · viser {shown} af {total}",
   "dashboard.knowledge_quality_conflicting_properties": "Egenskaber med forskellige værdier i gruppen ({count})",
   "dashboard.knowledge_quality_merge_keep_target": "Sammenlign de to knudepunkter først. Udfyldte værdier i målet bevares.",

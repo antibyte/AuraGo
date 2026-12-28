@@ -3478,6 +3478,40 @@ gray = hollow circle */
     color: var(--pw-warning);
     font-size: var(--pw-font-xs);
 }
+.pw-page[data-workspace-page="dashboard"] .kg-quality-pager,
+.pw-page[data-workspace-page="dashboard"] .kg-quality-pager label {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+}
+.pw-page[data-workspace-page="dashboard"] .kg-quality-pager input {
+    width: 5.5rem;
+    padding: 0.35rem;
+    color: var(--pw-text);
+    background: var(--pw-surface);
+    border: 1px solid var(--pw-line);
+    border-radius: 0.4rem;
+}
+.pw-page[data-workspace-page="dashboard"] .kg-quality-pager[aria-busy] {
+    cursor: progress;
+    opacity: 0.75;
+}
+.pw-page[data-workspace-page="dashboard"] .kg-quality-pager [role=alert]:empty {
+    display: none;
+}
+.pw-page[data-workspace-page="dashboard"] .knowledge-list .kg-table.kg-table-compact {
+    min-width: 0;
+}
+.pw-page[data-workspace-page="dashboard"] .kg-table-compact :is(th, td, button) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.pw-page[data-workspace-page="dashboard"] .kg-table-compact button {
+    max-width: 100%;
+    min-width: 0;
+    padding: 0.25rem;
+}
 .pw-page[data-workspace-page="dashboard"] .kg-table.kg-table-compact {
     min-width: 320px;
 }

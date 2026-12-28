@@ -1,4 +1,6 @@
 {
+  "dashboard.knowledge_quality_page": "Página",
+  "dashboard.knowledge_quality_show_page": "Mostrar",
   "dashboard.knowledge_quality_sample": "Muestra · se muestran {shown} de {total}",
   "dashboard.knowledge_quality_conflicting_properties": "Propiedades con valores distintos en este grupo ({count})",
   "dashboard.knowledge_quality_merge_keep_target": "Compara primero ambos nodos. Se conservan los valores no vacíos del nodo de destino.",
