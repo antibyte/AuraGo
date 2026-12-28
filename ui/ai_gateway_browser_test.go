@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 )
 
 func TestAIGatewaySavedProviderDiagnosticsBrowser(t *testing.T) {
@@ -11,12 +12,14 @@ func TestAIGatewaySavedProviderDiagnosticsBrowser(t *testing.T) {
 	browser := newSmokeBrowser(t)
 	for _, theme := range []string{"standard", "fruity"} {
 		t.Run(theme, func(t *testing.T) {
-			page := browser.MustPage(configRefreshFixtureOrigin(t, "en", false) + "/config#overview")
-			defer page.MustClose()
+			page := browser.Timeout(15*time.Second).MustPage(configRefreshFixtureOrigin(t, "en", false) + "/config#overview")
+			page = page.Timeout(15 * time.Second)
+			defer func() { _ = page.Timeout(5 * time.Second).Close() }()
 			waitForJSBool(t, page, `()=>!!document.querySelector('.pw-overview-card')`)
 			page.MustEval(`async theme=>{
             document.documentElement.dataset.theme=theme==='fruity'?'light':'dark';
             window.gatewayCalls=[];
+            window.gatewayResponse=null;
             const previousFetch=window.fetch;
             window.fetch=async(url,options={})=>{
                 if(String(url).startsWith('/api/ai-gateway/')) {
@@ -26,6 +29,7 @@ func TestAIGatewaySavedProviderDiagnosticsBrowser(t *testing.T) {
                         window.gatewayHold=false;window.gatewaySignal=options.signal;
                         await new Promise(resolve=>window.releaseGateway=resolve);
                     }
+                    if(window.gatewayResponse) return new Response(JSON.stringify(window.gatewayResponse.body),{status:window.gatewayResponse.status});
                     return new Response(JSON.stringify({status:options.method==='POST'?'ok':'configured',route_supported:true,live_status:options.method==='POST'?'ok':undefined,code:options.method==='POST'?(body.probe_kind==='generation'?'model_test_ok':'metadata_probe_ok'):undefined}));
                 }
                 return previousFetch(url,options);
@@ -70,6 +74,78 @@ func TestAIGatewaySavedProviderDiagnosticsBrowser(t *testing.T) {
 			page.MustEval(`async()=>{window.beforeGatewayCount=gatewayCalls.length;const field=document.querySelector('[data-path="ai_gateway.account_id"]');field.value='changed';field.dispatchEvent(new Event('input',{bubbles:true}));await aiGatewayTestConnection();}`)
 			if !page.MustEval(`()=>gatewayCalls.length===beforeGatewayCount+1 && gatewayCalls.at(-1).body.draft.ai_gateway.account_id==='changed' && !document.getElementById('ai-gw-test-btn').disabled`).Bool() {
 				t.Fatal("unsaved gateway edits were not sent with the test")
+			}
+			page.MustEval(`async()=>{
+                window.gatewayResponse={status:503,body:{status:'error',live_status:'failed',code:'gateway_auth_failed',http_status:401,provider:'openai',route_supported:true}};
+                await aiGatewayTestConnection();
+            }`)
+			if !page.MustEval(`()=>{
+                const banner=document.getElementById('ai-gw-status-banner');
+                const review=document.getElementById('ai-gw-review-settings');
+                return banner.textContent.includes('route Main') && banner.textContent.includes('HTTP 401') &&
+                    banner.textContent.includes('gateway token') && !banner.textContent.includes('gateway_auth_failed') &&
+                    !review.hidden && review.textContent.includes('gateway token');
+            }`).Bool() {
+				t.Fatal("rejected gateway credentials must show a translated route-specific reason and settings action")
+			}
+			page.MustElement("#ai-gw-review-settings").MustClick()
+			if !page.MustEval(`()=>document.activeElement?.dataset.path==='ai_gateway.token'`).Bool() {
+				t.Fatal("gateway-auth guidance did not focus the token setting")
+			}
+			page.MustEval(`async()=>{
+                window.gatewayResponse={status:503,body:{status:'error',live_status:'failed',code:'gateway_route_unavailable',http_status:404,provider:'openai',route_supported:true}};
+                await aiGatewayTestConnection();
+            }`)
+			if !page.MustEval(`()=>{
+                const banner=document.getElementById('ai-gw-status-banner');
+                const review=document.getElementById('ai-gw-review-settings');
+                return banner.textContent.includes('Route Main') && banner.textContent.includes('HTTP 404') &&
+                    !banner.textContent.includes('gateway_route_unavailable') && !review.hidden &&
+                    review.textContent.includes('route settings');
+            }`).Bool() {
+				t.Fatalf("missing gateway route must be distinct from rejected credentials and name its route: banner=%q review=%q hidden=%t",
+					page.MustEval(`()=>document.getElementById('ai-gw-status-banner').textContent`).String(),
+					page.MustEval(`()=>document.getElementById('ai-gw-review-settings').textContent`).String(),
+					page.MustEval(`()=>document.getElementById('ai-gw-review-settings').hidden`).Bool())
+			}
+			page.MustElement("#ai-gw-review-settings").MustClick()
+			if !page.MustEval(`()=>document.activeElement?.dataset.path==='ai_gateway.gateway_id'`).Bool() {
+				t.Fatal("missing-route guidance did not focus the gateway ID setting")
+			}
+			page.MustEval(`async()=>{
+                window.gatewayResponse={status:503,body:{status:'error',live_status:'failed',code:'gateway_route_unavailable',http_status:502,provider:'openai',route_supported:true}};
+                await aiGatewayTestConnection();
+            }`)
+			if !page.MustEval(`()=>{
+                const banner=document.getElementById('ai-gw-status-banner');
+                const review=document.getElementById('ai-gw-review-settings');
+                return banner.textContent.includes('Route Main') && banner.textContent.includes('HTTP 502') &&
+                    !banner.textContent.includes('gateway_route_unavailable') && !review.hidden &&
+                    review.textContent.includes('route settings');
+            }`).Bool() {
+				t.Fatal("unavailable gateway routes must show their upstream status and route settings action")
+			}
+			page.MustEval(`async()=>{
+                window.gatewayResponse={status:200,body:{status:'unsupported_provider',provider:'obitmc',route_supported:false}};
+                await aiGatewayCheckStatus();
+            }`)
+			if !page.MustEval(`()=>document.getElementById('ai-gw-status-banner').textContent.includes('route Main') &&
+                document.getElementById('ai-gw-status-banner').textContent.includes('not supported') &&
+                !document.getElementById('ai-gw-status-banner').textContent.includes('unsupported_provider')`).Bool() {
+				t.Fatal("unsupported gateway routes must be explained without a raw status code")
+			}
+			page.MustElement("#ai-gw-review-settings").MustClick()
+			if page.MustEval(`()=>document.activeElement?.id`).String() != "ai-gw-provider" {
+				t.Fatal("unsupported-route guidance did not focus the provider selector")
+			}
+			page.MustEval(`async()=>{
+                window.gatewayResponse={status:200,body:{status:'configured',live_status:'skipped',code:'metadata_probe_unavailable',provider:'openai',route_supported:true}};
+                await aiGatewayTestConnection();
+            }`)
+			if !page.MustEval(`()=>document.getElementById('ai-gw-status-banner').textContent.includes('No safe metadata test') &&
+                !document.getElementById('ai-gw-status-banner').textContent.includes('metadata_probe_unavailable') &&
+                document.getElementById('ai-gw-review-settings').hidden`).Bool() {
+				t.Fatal("unsupported metadata must remain distinct from route and authentication failures")
 			}
 		})
 	}

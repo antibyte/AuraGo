@@ -4,7 +4,7 @@
     window.mountMailReceiptsCard = function (root) {
         if (!root || !root.isConnected) return;
         const lifetime = new AbortController();
-        const labels = key => t('config.mail_receipts.' + key);
+        const labels = (key, values) => t('config.mail_receipts.' + key, values);
         const element = (tag, text, className) => {
             const node = document.createElement(tag);
             if (text !== undefined) node.textContent = text;
@@ -64,8 +64,14 @@
             return Number.isNaN(date.getTime()) ? '—' : date.toLocaleString();
         };
         const resolve = async (receipt, resolution) => {
-            if (busy || receipt.status === 'active') return;
-            const confirmed = await showConfirm(labels(resolution === 'sent' ? 'confirm_sent' : 'confirm_not_sent'));
+            const allowed = receipt.status === 'unknown' || (receipt.status === 'sent' && resolution === 'not_sent');
+            if (busy || !allowed) return;
+            const target = labels('target', {
+                channel: channelNames[receipt.channel] || labels('legacy'),
+                time: timestamp(receipt.attempted_at),
+                receipt: String(receipt.id || '').slice(0, 12)
+            });
+            const confirmed = await showConfirm(target + labels(resolution === 'sent' ? 'confirm_sent' : 'confirm_not_sent'));
             if (!confirmed || !connected() || busy) return;
             lock(true);
             status.textContent = labels('loading');
@@ -91,14 +97,15 @@
             const state = element('td', labels(receipt.status === 'active' ? 'active' : receipt.status === 'sent' ? 'sent' : 'unknown'));
             if (receipt.status === 'sent' && receipt.expires_at) state.append(element('small', ' · ' + labels('expires') + ' ' + timestamp(receipt.expires_at)));
             const actions = element('td');
-            ['sent', 'not_sent'].forEach(resolution => {
-                const button = element('button', labels(resolution === 'sent' ? 'mark_sent' : 'mark_not_sent'), 'btn btn-secondary');
+            const resolutions = receipt.status === 'unknown' ? ['sent', 'not_sent'] : receipt.status === 'sent' ? ['not_sent'] : [];
+            resolutions.forEach(resolution => {
+                const label = receipt.status === 'sent' ? 'correct_not_sent' : resolution === 'sent' ? 'mark_sent' : 'mark_not_sent';
+                const button = element('button', labels(label), 'btn btn-secondary');
                 button.type = 'button';
-                button.dataset.active = String(receipt.status === 'active');
-                button.disabled = receipt.status === 'active';
                 button.addEventListener('click', () => resolve(receipt, resolution));
                 actions.append(button);
             });
+            if (!resolutions.length) actions.append(element('span', labels('actions_none')));
             tr.append(state, actions);
             return tr;
         };
