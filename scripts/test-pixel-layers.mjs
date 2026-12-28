@@ -988,6 +988,7 @@ checkAsync('AI generate replaces the document; a document swap or an edit during
     let currentApi = async () => ({});
     const win = renderWindow('ai-w1', (...args) => currentApi(...args));
     const a = win.rt;
+    a.ctx.modalDialog = async () => 'discard';
     a.newBlankCanvas(40, 30);
     a.loadImage = async () => ({ naturalWidth: 64, naturalHeight: 48 });
     win.host.querySelector('[data-ai-prompt]').value = 'a cat';
