@@ -148,6 +148,7 @@ func TestDesktopWriterAppBrowser(t *testing.T) {
     }`).JSON("", "")
 	t.Log(result)
 	verifyWriterPointerFocus(t, page, "test", "Every")
+	verifyWriterCaretVisibleAfterResize(t, page, "test")
 	// Keyboard caret reveal must still reach the end after pointer focus.
 	for _, kind := range []proto.InputDispatchKeyEventType{"keyDown", "keyUp"} {
 		if err := (proto.InputDispatchKeyEvent{Type: kind, Key: "End", Code: "End", Modifiers: 2, WindowsVirtualKeyCode: 35}).Call(page); err != nil {
@@ -511,6 +512,53 @@ func verifyWriterPointerFocus(t *testing.T, page *rod.Page, instanceID, needle s
 			t.Fatalf("Pointer focus moved text or lost the caret (near edge %v): %s", nearEdge, result.JSON("", ""))
 		}
 	}
+}
+
+func verifyWriterCaretVisibleAfterResize(t *testing.T, page *rod.Page, instanceID string) {
+	t.Helper()
+	page.MustEval(`async id=>{
+        const app=WriterApp.instances.get(id),editor=app.editor,root=document.querySelector('[data-writer="'+id+'"]'),scroll=root.querySelector('[data-scroll]');
+        const first=editor.surface.session.paragraphIds()[0],start={paragraphId:first,offset:0};
+        const selected=editor.exec({type:'setSelection',range:{anchor:start,head:start}});if(!selected.ok)throw Error(JSON.stringify(selected));
+        editor.focus();
+        window.writerCaretVisibilityProbe={id,scrollTop:scroll.scrollTop};
+    }`, instanceID)
+	for _, kind := range []proto.InputDispatchKeyEventType{"keyDown", "keyUp"} {
+		if err := (proto.InputDispatchKeyEvent{Type: kind, Key: "Home", Code: "Home", Modifiers: 2, WindowsVirtualKeyCode: 36}).Call(page); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, size := range []struct{ width, height int }{{1280, 720}, {1280, 600}, {1366, 768}} {
+		page.MustSetViewport(size.width, size.height, 1, false)
+		result := page.MustEval(`async()=>{
+            await new Promise(resolve=>setTimeout(resolve,70));
+            const probe=window.writerCaretVisibilityProbe,editor=WriterApp.instances.get(probe.id).editor,root=document.querySelector('[data-writer="'+probe.id+'"]');
+            const scroll=root.querySelector('[data-scroll]'),mount=root.querySelector('[data-editor]'),first=editor.surface.session.paragraphIds()[0],selection=editor.surface.state().selection;
+            if(selection.anchor.paragraphId!==first||selection.anchor.offset!==0||selection.head.paragraphId!==first||selection.head.offset!==0)throw Error('Ctrl+Home did not select the start of the first paragraph');
+            const point=()=>{
+                const active=window.getSelection();if(!active?.focusNode||!mount.contains(active.focusNode))throw Error('the document caret is not in the editor');
+                const node=active.focusNode.nodeType===Node.ELEMENT_NODE?active.focusNode:active.focusNode.parentElement,line=node?.closest?.('.layout-line');
+                if(!line)throw Error('the active line has no layout box');
+                const bounds=scroll.getBoundingClientRect(),lineBounds=line.getBoundingClientRect();
+                return {top:lineBounds.top,bottom:lineBounds.bottom,viewportTop:bounds.top+scroll.clientTop,viewportBottom:bounds.bottom};
+            };
+            const before=point();
+            scroll.scrollTop+=before.top-(before.viewportTop-10);
+            mount.dispatchEvent(new KeyboardEvent('keyup',{bubbles:true}));
+            await new Promise(resolve=>setTimeout(resolve,70));
+            const after=point();
+            if(after.top<after.viewportTop+2||after.bottom>after.viewportBottom-2)throw Error('the first line remains clipped after resize: '+JSON.stringify({before,after,scrollTop:scroll.scrollTop}));
+            return {height:window.innerHeight,top:after.top,viewportTop:after.viewportTop,bottom:after.bottom,viewportBottom:after.viewportBottom};
+        }`)
+		if top, viewTop := result.Get("top").Num(), result.Get("viewportTop").Num(); top < viewTop+2 {
+			t.Fatalf("Writer first line is clipped after resizing to %dx%d: %s", size.width, size.height, result.JSON("", ""))
+		}
+	}
+	page.MustSetViewport(1366, 768, 1, false)
+	page.MustEval(`async()=>{
+        const probe=window.writerCaretVisibilityProbe,editor=WriterApp.instances.get(probe.id).editor,scroll=document.querySelector('[data-writer="'+probe.id+'"] [data-scroll]');
+        scroll.scrollTop=probe.scrollTop;editor.focus();delete window.writerCaretVisibilityProbe;
+    }`)
 }
 
 func TestDesktopWriterAppBrowserFileOps(t *testing.T) {

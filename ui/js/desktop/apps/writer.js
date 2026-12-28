@@ -42,11 +42,13 @@
             '<input data-image type="file" accept="image/png,image/jpeg,image/webp" hidden data-vd-picker="writer" data-vd-picker-path="Pictures"><input data-image-replace type="file" accept="image/png,image/jpeg,image/webp" hidden data-vd-picker="writer" data-vd-picker-path="Pictures"></div>';
         const root = host.firstElementChild, find = selector => root.querySelector(selector), mount = find('[data-editor]');
         // The page box moves with the canvas and the zoom, so the ruler follows the engine's layout.
-        const rulerResize=new ResizeObserver(()=>{rulerSignature='';if(editor&&!loading)syncRuler(editor.snapshot().pageSetup);});
+        const rulerResize=new ResizeObserver(()=>{rulerSignature='';if(editor&&!loading){syncRuler(editor.snapshot().pageSetup);scheduleCaretReveal();}});
         rulerResize.observe(find('.writer-canvas'));
         rulerResize.observe(mount);
+        rulerResize.observe(find('[data-scroll]'));
         let editor, lib, queue, path = ctx.path || newPath(), etag = null, generation = 0, disposed = false, fileOperation = false, pdfBusy = false;
         let loadFailed = false, loading = true, pin = null, updateTimer, draftTimer, draftDeadline, lastDraft = null;
+        let caretRevealFrame=0;
         let statsRevision=-1, rulerSignature='', documentLanguage='', documentFonts, documentStats='', words=0, wordGoal=0;
         let leftPanel = '', rightPanel = '', author = localStorage.getItem('aurago.writer.author') || 'AuraGo';
         let noticeKind = '', retrySaveAs = null, recorded = false;
@@ -353,6 +355,27 @@
                 ruler.dataset.ticks=String(ticks);
                 ruler.innerHTML=Array.from({length:ticks},(_,i)=>'<span>'+i*2+'</span>').join('');
             }
+        }
+        function scheduleCaretReveal() {
+            if(caretRevealFrame)cancelAnimationFrame(caretRevealFrame);
+            const viewport=find('[data-scroll]'),scheduledScrollTop=viewport.scrollTop;
+            caretRevealFrame=requestAnimationFrame(()=>{
+                caretRevealFrame=0;
+                if(Math.abs(viewport.scrollTop-scheduledScrollTop)>0.5)return;
+                if(disposed||loading||!editor)return;
+                const selection=window.getSelection();
+                if(!selection?.focusNode||!mount.contains(selection.focusNode))return;
+                const bounds=viewport.getBoundingClientRect();
+                if(!viewport.clientHeight)return;
+                const caret=document.createRange();
+                caret.setStart(selection.focusNode,selection.focusOffset);caret.collapse(true);
+                const node=selection.focusNode.nodeType===Node.ELEMENT_NODE?selection.focusNode:selection.focusNode.parentElement;
+                const rect=node?.closest?.('.layout-line')?.getBoundingClientRect()||caret.getBoundingClientRect();
+                if(!rect.height)return;
+                const safeTop=bounds.top+viewport.clientTop+2,safeBottom=bounds.bottom-2;
+                const delta=rect.top<safeTop?rect.top-safeTop:rect.bottom>safeBottom?rect.bottom-safeBottom:0;
+                if(Math.abs(delta)>0.5)viewport.scrollTop+=delta;
+            });
         }
         function refresh() {
             if(!editor || disposed || loading)return;
@@ -868,6 +891,8 @@
                 ...(s?.scope?.kind==='headerFooter'?[activeAction('headerFirstPage'),activeAction('headerOddEven')]:[])]);
         }
         root.addEventListener('pointerdown',event=>{if(event.target.closest('.writer-toolbar-wrap,.writer-contextbar,.writer-right,.writer-views'))pinSelection();},{signal:lifecycle.signal});
+        root.addEventListener('keyup',scheduleCaretReveal,{signal:lifecycle.signal});
+        mount.addEventListener('input',scheduleCaretReveal,{signal:lifecycle.signal});
         root.addEventListener('click',event=>{
             const menu=find('[data-document-menu]');
             if(menu && !menu.hidden && !event.target.closest('.writer-document-menu,.writer-document-name'))closeDocumentMenu();
@@ -923,7 +948,7 @@
         window.addEventListener('beforeunload',event=>{if(queue?.dirty){event.preventDefault();event.returnValue='';}},{signal:lifecycle.signal});
         function cleanup() {
             if(disposed)return;disposed=true;generation++;
-            clearTimeout(updateTimer);clearTimeout(draftTimer);clearTimeout(draftDeadline);cancelAnimationFrame(wheelFrame);
+            clearTimeout(updateTimer);clearTimeout(draftTimer);clearTimeout(draftDeadline);cancelAnimationFrame(wheelFrame);cancelAnimationFrame(caretRevealFrame);
             lifecycle.abort();documentLife.abort();rulerResize.disconnect();toolbar.dispose();contextBar.dispose();panels.dispose();queue?.dispose();editor?.destroy();
             ctx.setWindowBeforeClose?.(windowId,null);ctx.clearWindowMenus?.(windowId);instances.delete(windowId);
         }
