@@ -327,7 +327,8 @@
         const pane = instance.splitViewEnabled ? instance[instance.activePane + 'Pane'] : null;
         return {
             pane,
-            path: normalizeFmPath(pane ? pane.currentPath : instance.currentPath).toLowerCase()
+            path: normalizeFmPath(pane ? pane.currentPath : instance.currentPath),
+            generation: pane ? pane.navigationGeneration : instance.navigationGeneration
         };
     }
 
@@ -336,16 +337,18 @@
         if (view.pane) {
             return instance.splitViewEnabled &&
                 (instance.leftPane === view.pane || instance.rightPane === view.pane) &&
-                normalizeFmPath(view.pane.currentPath).toLowerCase() === view.path;
+                normalizeFmPath(view.pane.currentPath) === view.path &&
+                view.pane.navigationGeneration === view.generation;
         }
-        return !instance.splitViewEnabled && normalizeFmPath(instance.currentPath).toLowerCase() === view.path;
+        return !instance.splitViewEnabled && normalizeFmPath(instance.currentPath) === view.path &&
+            instance.navigationGeneration === view.generation;
     }
 
     function refreshOpenPropertiesForFile(instance, directory, files) {
         const dialogs = instance && instance.propertiesDialogs;
         if (!(dialogs instanceof Set)) return;
-        const directoryKey = normalizeFmPath(directory).toLowerCase();
-        const byPath = new Map((Array.isArray(files) ? files : []).map(file => [normalizeFmPath(file.path).toLowerCase(), file]));
+        const directoryKey = normalizeFmPath(directory);
+        const byPath = new Map((Array.isArray(files) ? files : []).map(file => [normalizeFmPath(file.path), file]));
         for (const record of dialogs) {
             if (!record.dialog.isConnected) {
                 dialogs.delete(record);
@@ -366,8 +369,8 @@
         const instance = fm;
         if (!file) return;
         const view = propertiesViewSnapshot(instance);
-        const path = normalizeFmPath(file.path).toLowerCase();
-        const directory = normalizeFmPath(parentPath(file.path)).toLowerCase();
+        const path = normalizeFmPath(file.path);
+        const directory = normalizeFmPath(parentPath(file.path));
         const opener = document.activeElement;
         const isDir = file.type === 'directory';
         let itemCount = '';

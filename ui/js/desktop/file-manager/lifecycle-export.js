@@ -32,13 +32,13 @@
         const slash = target.lastIndexOf('/');
         if (!target) return;
         const directory = slash < 0 ? '' : target.slice(0, slash);
-        const matches = value => normalizeFmPath(value).toLowerCase() === directory.toLowerCase();
+        const matches = value => normalizeFmPath(value) === directory;
         const pending = [...instances.values()];
         let firstError = null;
         for (const instance of pending) {
             if (!isLiveInstance(instance) || isRemote(instance) || typeof instance.callbacks?.api !== 'function') continue;
             if (!matches(instance.currentPath) && ![instance.leftPane, instance.rightPane].some(pane => pane && matches(pane.currentPath))) continue;
-            const refreshKey = directory.toLowerCase();
+            const refreshKey = directory;
             const navigationGeneration = instance.navigationGeneration;
             const paneGenerations = new Map(
                 [instance.leftPane, instance.rightPane]

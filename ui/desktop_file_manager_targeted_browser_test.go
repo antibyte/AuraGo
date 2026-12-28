@@ -200,6 +200,109 @@ if(__errors.length)throw Error(__errors.join('\n'));
 }`)
 }
 
+func TestFileManagerPropertiesPreservePathCaseAndRejectStaleNavigationBrowser(t *testing.T) {
+	requirePrecisionBrowserSmoke(t)
+	parts := []string{
+		"js/desktop/file-manager/core-render.js",
+		"js/desktop/file-manager/core-render-components.js",
+		"js/desktop/file-manager/actions-input.js",
+		"js/desktop/file-manager/actions-operations.js",
+		"js/desktop/file-manager/tabs.js",
+		"js/desktop/file-manager/preview-panel.js",
+		"js/desktop/file-manager/advanced-actions.js",
+		"js/desktop/file-manager/storage.js",
+		"js/desktop/file-manager/storage-actions.js",
+		"js/desktop/file-manager/lifecycle-export.js",
+	}
+	var bundle strings.Builder
+	for _, path := range parts {
+		content, err := Content.ReadFile(path)
+		if err != nil {
+			t.Fatalf("read %s: %v", path, err)
+		}
+		bundle.Write(content)
+		bundle.WriteByte('\n')
+	}
+	css, err := Content.ReadFile("css/desktop-app-file-manager.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	mux := http.NewServeMux()
+	mux.Handle("/", http.FileServer(http.FS(Content)))
+	mux.HandleFunc("/fixture", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		_, _ = fmt.Fprintf(w, `<!doctype html><meta charset="utf-8"><style>%s
+html,body{margin:0;padding:12px;background:#1a1a1a;color:white;font:14px sans-serif}.fm-test-host{height:640px;width:900px}</style>
+<div id="host" class="fm-test-host"></div>
+<script>
+window.__errors=[];window.addEventListener('error',event=>__errors.push(event.error?.stack||event.message));
+window.fmTest={menus:[],calls:[],delayPath:'',pending:[],upperSize:11,lowerSize:22,lowerModified:'2026-01-03T10:00:00Z',
+files(path){if(path==='Other')return [{path:'Other/other.txt',name:'other.txt',type:'file',size:6,modified:'2026-01-08T10:00:00Z'}];
+if(path==='Documents/Reports')return [{path:'Documents/Reports/upper.txt',name:'upper.txt',type:'file',size:7,modified:'2026-01-04T10:00:00Z'}];
+if(path==='Documents/reports')return [{path:'Documents/reports/lower.txt',name:'lower.txt',type:'file',size:8,modified:'2026-01-05T10:00:00Z'}];
+return [{path:'Documents/Report.xlsx',name:'Report.xlsx',type:'file',size:fmTest.upperSize,modified:'2026-01-02T10:00:00Z'},
+{path:'Documents/report.xlsx',name:'report.xlsx',type:'file',size:fmTest.lowerSize,modified:fmTest.lowerModified},
+{path:'Documents/Reports',name:'Reports',type:'directory',size:0,modified:'2026-01-06T10:00:00Z'},
+{path:'Documents/reports',name:'reports',type:'directory',size:0,modified:'2026-01-07T10:00:00Z'}];}};
+window.api=async url=>{const u=new URL(url,location.origin);if(u.pathname==='/api/desktop/files'){const path=u.searchParams.get('path')||'';fmTest.calls.push(path);if(fmTest.delayPath===path){fmTest.delayPath='';return new Promise(resolve=>fmTest.pending.push({path,resolve:()=>resolve({files:fmTest.files(path)})}));}return {files:fmTest.files(path)};}return {};};
+window.t=(key,values)=>key+(values?' '+JSON.stringify(values):'');window.esc=(value)=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+window.iconMarkup=()=>'';window.iconForFile=()=>'';window.iconForDirectory=()=>'';window.showNotification=()=>{};window.isReadonly=()=>false;window.maxFileSize=()=>0;window.formatDate=value=>String(value||'');window.fmtBytes=value=>String(value||0)+' B';
+</script><script src="/fm.js"></script><script>
+const callbacks={directories:[],api:window.api,t:window.t,esc:window.esc,readonly:false,fmtBytes:window.fmtBytes,iconMarkup:window.iconMarkup,
+iconForFile:window.iconForFile,iconForDirectory:window.iconForDirectory,setWindowMenus(_id,menus){fmTest.menus=menus;},clearWindowMenus(){},showContextMenu(){},
+openFileDialog:async()=>({path:'Documents',canceled:true}),restoreFromTrash:async paths=>paths,moveToTrash:async paths=>paths};
+FileManager.render(document.querySelector('#host'),'fm-properties','Documents',callbacks);
+</script>`, string(css))
+	})
+	mux.HandleFunc("/fm.js", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/javascript")
+		_, _ = w.Write([]byte(bundle.String()))
+	})
+	server := httptest.NewServer(mux)
+	defer server.Close()
+	page := newSmokeBrowser(t).MustPage().Timeout(30 * time.Second)
+	defer page.Close()
+	page.MustNavigate(server.URL + "/fixture").MustWaitLoad()
+	page.MustEval(`async()=>{
+const until=async predicate=>{const end=Date.now()+8000;while(Date.now()<end){if(predicate())return;await new Promise(r=>setTimeout(r,10));}throw Error('timed out; calls='+JSON.stringify(fmTest.calls)+' pending='+fmTest.pending.length+' paths='+Array.from(document.querySelectorAll('[data-path]')).map(el=>el.dataset.path).join('|'));};
+const click=element=>{if(!element)throw Error('missing File Manager test click target');element.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));element.click();};
+const root=()=>document.querySelector('#host .file-manager');
+const findMenu=(items,id)=>{for(const item of items||[]){if(item.id===id)return item;const nested=findMenu(item.items,id);if(nested)return nested;}return null;};
+const propertiesAction=()=>findMenu(fmTest.menus,'properties')?.action;
+const openProperties=()=>{const action=propertiesAction();if(!action)throw Error('selected item has no properties action');return action();};
+await until(()=>root()?.querySelector('[data-path="Documents/Report.xlsx"]'));
+click(root().querySelector('[data-path="Documents/Report.xlsx"]'));await openProperties();await until(()=>document.querySelector('.fm-modal-overlay .fm-properties'));
+let dialog=document.querySelector('.fm-modal-overlay');const upperSize=dialog.querySelector('[data-fm-prop="size"]').textContent;const upperModified=dialog.querySelector('[data-fm-prop="modified"]').textContent;
+fmTest.lowerSize=54;fmTest.lowerModified='2026-12-28T01:15:00Z';await FileManager.refreshLocalFileMetadata('Documents/report.xlsx');
+if(dialog.querySelector('[data-fm-prop="size"]').textContent!==upperSize||dialog.querySelector('[data-fm-prop="modified"]').textContent!==upperModified)throw Error('case-colliding lowercase file overwrote uppercase properties');
+dialog.querySelector('[data-close]').click();await until(()=>!dialog.isConnected);
+click(root().querySelector('[data-path="Documents/report.xlsx"]'));await openProperties();await until(()=>document.querySelector('.fm-modal-overlay .fm-properties'));
+dialog=document.querySelector('.fm-modal-overlay');const refreshedLowerDate=root().querySelector('[data-path="Documents/report.xlsx"] .fm-col-date')?.textContent;if(dialog.querySelector('[data-fm-prop="size"]').textContent!=='54 B'||dialog.querySelector('[data-fm-prop="modified"]').textContent!==refreshedLowerDate)throw Error('lowercase file did not keep its refreshed properties: '+JSON.stringify({size:dialog.querySelector('[data-fm-prop="size"]').textContent,modified:dialog.querySelector('[data-fm-prop="modified"]').textContent,wantSize:fmTest.lowerSize,row:root().querySelector('[data-path="Documents/report.xlsx"]')?.outerHTML,calls:fmTest.calls}));
+dialog.querySelector('[data-close]').click();await until(()=>!dialog.isConnected);
+FileManager.navigateTo('fm-properties','Documents/Reports');await until(()=>root()?.querySelector('[data-path="Documents/Reports/upper.txt"]'));
+await FileManager.refreshLocalFileMetadata('Documents/reports/lower.txt');
+if(!root().querySelector('[data-path="Documents/Reports/upper.txt"]')||root().querySelector('[data-path="Documents/reports/lower.txt"]'))throw Error('case-colliding directory refresh replaced the uppercase listing');
+FileManager.navigateTo('fm-properties','Documents');await until(()=>root()?.querySelector('[data-path="Documents/Reports"]'));
+click(root().querySelector('[data-path="Documents/Reports"]'));fmTest.delayPath='Documents/Reports';const mainPending=fmTest.pending.length;const mainProperties=openProperties();await until(()=>fmTest.pending.length===mainPending+1);
+FileManager.navigateTo('fm-properties','Other');await until(()=>root()?.querySelector('[data-path="Other/other.txt"]'));
+FileManager.navigateTo('fm-properties','Documents');await until(()=>root()?.querySelector('[data-path="Documents/Report.xlsx"]'));
+fmTest.pending[mainPending].resolve();await mainProperties;
+if(document.querySelector('.fm-modal-overlay')||!root().querySelector('[data-path="Documents/Report.xlsx"]'))throw Error('late main-view properties response survived A→B→A navigation');
+
+click(root().querySelector('[data-action="toggle-split"]'));
+await until(()=>root()?.querySelector('.fm-pane[data-pane="left"] [data-path="Documents/Reports"]')&&root()?.querySelector('.fm-pane[data-pane="right"] [data-path="Documents/Reports"]'));
+const activePane=root().querySelector('.fm-pane.active')?.dataset.pane;if(!activePane)throw Error('split File Manager has no active pane');
+click(root().querySelector('.fm-pane[data-pane="'+activePane+'"] [data-path="Documents/Reports"]'));
+fmTest.delayPath='Documents/Reports';const splitPending=fmTest.pending.length;const splitProperties=openProperties();await until(()=>fmTest.pending.length===splitPending+1);
+FileManager.navigateTo('fm-properties','Other');await until(()=>root()?.querySelector('.fm-pane[data-pane="'+activePane+'"] [data-path="Other/other.txt"]'));
+FileManager.navigateTo('fm-properties','Documents');await until(()=>root()?.querySelector('.fm-pane[data-pane="'+activePane+'"] [data-path="Documents/Report.xlsx"]'));
+fmTest.pending[splitPending].resolve();await splitProperties;
+if(document.querySelector('.fm-modal-overlay')||!root().querySelector('.fm-pane[data-pane="'+activePane+'"] [data-path="Documents/Report.xlsx"]'))throw Error('late split-pane properties response survived A→B→A navigation');
+const otherPane=activePane==='left'?'right':'left';if(!root().querySelector('.fm-pane[data-pane="'+otherPane+'"] [data-path="Documents/Reports"]'))throw Error('stale properties request changed the other split pane');
+if(__errors.length)throw Error(__errors.join('\n'));
+}`)
+}
+
 func TestFileManagerMetadataRefreshLatestWinsBrowser(t *testing.T) {
 	requirePrecisionBrowserSmoke(t)
 	parts := []string{
