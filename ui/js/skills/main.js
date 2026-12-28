@@ -2014,6 +2014,7 @@ function showDisabledState() {
             descDiv.classList.remove('is-hidden');
             btn.disabled = false;
         } else {
+            descDiv.textContent = '';
             descDiv.classList.add('is-hidden');
             btn.disabled = true;
         }
@@ -2029,6 +2030,7 @@ function showDisabledState() {
         document.getElementById('template-dependencies-input').value = '';
         document.getElementById('template-documentation').value = '';
         document.getElementById('template-select').selectedIndex = 0;
+        document.getElementById('template-description').textContent = '';
         document.getElementById('template-description').classList.add('is-hidden');
         document.getElementById('template-submit-btn').disabled = true;
         const modal = document.getElementById('template-modal');

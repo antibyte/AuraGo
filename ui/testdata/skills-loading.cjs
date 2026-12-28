@@ -14,6 +14,7 @@ for (const name of fs.readdirSync(path.join(ui, 'lang/skills'))) {
     assert.ok(locale['skills.load_failed'] && locale['skills.retry'], name);
 }
 const html = read('skills.html').split('id="template-modal"')[1].split('class="modal-actions"')[0];
+assert.match(html, /role="status" aria-atomic="true">\s*<div id="template-description"/);
 const fields = [...html.matchAll(/<(?:select|input|textarea) [^>]*id="([^"]+)"/g)];
 assert.equal(fields.length, 8);
 for (const [, id] of fields) assert.ok(html.includes('for="' + id + '"'), id);
@@ -91,5 +92,8 @@ async function test() {
     el('template-select').value = 'minimal_skill';
     ctx.onTemplateSelect();
     assert.equal(el('template-description').textContent, strings['skills.template_info_minimal_skill']);
+    el('template-select').value = '';
+    ctx.onTemplateSelect();
+    assert.equal(el('template-description').textContent, '');
 }
 test().catch(err => { console.error(err); process.exitCode = 1; });

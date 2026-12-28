@@ -797,6 +797,9 @@ New app-scoped prefixes must contain no `ad` substring; verify
 - Hidden Chat menus and drawers must be inert. Route warnings through the shared
   modal, keep technical diagnostics expandable and restore focus to the opener.
   Check keyboard reachability with `TestOperationalChatKeyboardBrowser`.
+- Announce Skill template descriptions from a persistent status region.
+  Update Media pager offsets and move focus only after a successful response
+  for the active tab. Verify errors in `TestOperationalMediaAndKnowledgeBrowser`.
 
 - Tabellen uses the local Univer OSS 1.7.0 resource set under `js/vendor/sheets/`.
   Keep its own Autor-style chrome and permanently light grid. Localized input,

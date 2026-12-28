@@ -416,7 +416,9 @@
                         <option value="" data-i18n="skills.template_choose"></option>
                     </select>
                 </div>
-                <div id="template-description" class="sk-template-desc is-hidden"></div>
+                <div role="status" aria-atomic="true">
+                    <div id="template-description" class="sk-template-desc is-hidden"></div>
+                </div>
                 <div class="sk-form-group">
                     <label for="template-skill-name" data-i18n="skills.template_skill_name"></label>
                     <input type="text" id="template-skill-name" class="sk-input" placeholder="" data-i18n-placeholder="skills.template_name_hint">

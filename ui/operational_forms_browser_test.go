@@ -273,6 +273,21 @@ func TestOperationalMediaAndKnowledgeBrowser(t *testing.T) {
 			t.Fatal("knowledge editor dropped a custom device type or port zero")
 		}
 	})
+	t.Run("media keeps the current page and focus on paging failure", func(t *testing.T) {
+		page := operationalFixture(t, browser, "/media", "media.html", "media", map[string]string{
+			"/api/image-gallery":           `{"status":"ok","images":[{"id":1,"filename":"first.png"}],"total":65}`,
+			"/api/image-gallery?offset=30": `{"status":"error","message":"Offline"}`,
+			"/api/image-gallery?offset=60": `{"status":"ok","images":[{"id":61,"filename":"should-not-skip.png"}],"total":65}`,
+		})
+		page.MustWait(`() => document.querySelectorAll('.gallery-card').length === 1`)
+		for range 2 {
+			page.MustElement("#gallery-next").MustClick()
+			page.MustWait(`() => document.querySelector('#gallery-grid').innerText.includes('Offline')`)
+			if page.MustEval(`() => document.activeElement?.id`).String() != "gallery-next" {
+				t.Fatal("failed page request took focus from its retry control")
+			}
+		}
+	})
 	t.Run("media grid, paging, tabs and seek", func(t *testing.T) {
 		images := make([]map[string]any, 33)
 		for i := range images {
