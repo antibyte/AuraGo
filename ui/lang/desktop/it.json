@@ -21612,5 +21612,10 @@
   "videoStudio.mailExport": "Invia esportazione per e-mail",
   "videoStudio.more": "Altro",
   "videoStudio.playbackSound": "Audio in riproduzione",
-  "videoStudio.settingsShort": "Impostazioni"
+  "videoStudio.settingsShort": "Impostazioni",
+  "pixel.close_unsaved_title": "Modifiche Pixel non salvate",
+  "pixel.close_unsaved_message": "Vuoi salvare le modifiche prima di chiudere la finestra o aprire un’altra immagine?",
+  "pixel.ora_close_unsupported": "Pixel non può salvare gruppi di livelli o alcuni metadati in OpenRaster senza perdita di dati. Lascia Pixel aperto oppure esporta esplicitamente l’immagine unita.",
+  "pixel.mobile_tools": "Strumenti",
+  "pixel.mobile_panels": "Pannelli"
 }

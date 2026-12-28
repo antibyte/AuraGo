@@ -275,7 +275,10 @@ func newPixelSmokePage(t *testing.T) *rod.Page {
 
 	browser := newSmokeBrowser(t)
 	page := browser.MustPage(srv.URL + "/pixel-test.html")
-	t.Cleanup(func() { _ = page.Close() })
+	t.Cleanup(func() {
+		_, _ = page.Timeout(3 * time.Second).Eval(`() => window.PixelApp?.dispose('p3d')`)
+		_ = page.Timeout(3 * time.Second).Close()
+	})
 	page.MustSetViewport(1360, 860, 1, false)
 	page.Timeout(15 * time.Second).MustWait(`() => !!window.__rt && !!document.querySelector('[data-panel="filters"]')`)
 	return page
@@ -546,5 +549,63 @@ func TestDesktopPixelText3DBrowser(t *testing.T) {
 	}
 	if len(afterRes.Get("errors").Arr()) > 0 {
 		t.Fatalf("browser errors while Entf removed the 3D text preview: %s", afterRes.Get("errors").Raw())
+	}
+}
+
+func TestDesktopPixelMobileControlsBrowser(t *testing.T) {
+	page := newPixelSmokePage(t)
+	page.MustSetViewport(390, 844, 1, false)
+	result := page.Timeout(15 * time.Second).MustEval(`async () => {
+		await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+		const app = document.querySelector('.pixel-app');
+		const workspace = document.querySelector('.pixel-workspace');
+		const rail = document.querySelector('.pixel-tool-rail');
+		const canvas = document.querySelector('.pixel-canvas-area');
+		const tools = document.querySelector('[data-action="toggle-tools"]');
+		const panels = document.querySelector('[data-action="toggle-panels"]');
+		const panel = document.querySelector('.pixel-panel');
+		const fit = document.querySelector('[data-action="zoom-fit"]');
+		const unloadEvent = new Event('beforeunload', { cancelable: true });
+		const tabClosePrevented = !window.dispatchEvent(unloadEvent) && unloadEvent.defaultPrevented;
+		const initial = {
+			appWidth: app.clientWidth,
+			windowWidth: window.innerWidth,
+			tabClosePrevented,
+			toolbarToggleVisible: getComputedStyle(tools).display !== 'none' && tools.getBoundingClientRect().width > 0,
+			panelHiddenByDefault: getComputedStyle(panel).display === 'none',
+			railVisible: getComputedStyle(rail).display !== 'none',
+			toolHasLabel: !!rail.querySelector('.pixel-tool-btn')?.getAttribute('aria-label'),
+			controlsPointToElements: tools.getAttribute('aria-controls') === rail.id && panels.getAttribute('aria-controls') === panel.id
+		};
+		const zooms = [];
+		for (let i = 0; i < 4; i++) { fit.click(); zooms.push(window.__rt.zoom); }
+		panels.click();
+		const opened = {
+			visible: getComputedStyle(panel).display !== 'none',
+			expanded: panels.getAttribute('aria-expanded'),
+			insideViewport: panel.getBoundingClientRect().right <= window.innerWidth + 1
+		};
+		tools.click();
+		const toolsCollapsed = getComputedStyle(rail).display === 'none' && tools.getAttribute('aria-expanded') === 'false';
+		tools.click();
+		return {
+			initial, zooms, fitStable: zooms.every(value => Math.abs(value - zooms[0]) < 0.000001), opened, toolsCollapsed,
+			toolsReopened: getComputedStyle(rail).display !== 'none' && tools.getAttribute('aria-expanded') === 'true',
+			appOverflow: app.scrollWidth - app.clientWidth,
+			workspaceOverflow: workspace.scrollWidth - workspace.clientWidth,
+			canvasClientWidth: canvas.clientWidth
+		};
+	}`)
+	if result.Get("initial").Get("windowWidth").Int() != 390 || !result.Get("initial").Get("tabClosePrevented").Bool() || !result.Get("initial").Get("toolbarToggleVisible").Bool() || !result.Get("initial").Get("panelHiddenByDefault").Bool() || !result.Get("initial").Get("railVisible").Bool() || !result.Get("initial").Get("toolHasLabel").Bool() || !result.Get("initial").Get("controlsPointToElements").Bool() {
+		t.Fatalf("mobile controls are not initially reachable at 390px: %s", result.Raw())
+	}
+	if !result.Get("fitStable").Bool() {
+		t.Fatalf("repeated zoom-fit changes the target at 390px: %s", result.Raw())
+	}
+	if !result.Get("opened").Get("visible").Bool() || result.Get("opened").Get("expanded").String() != "true" || !result.Get("opened").Get("insideViewport").Bool() || !result.Get("toolsCollapsed").Bool() || !result.Get("toolsReopened").Bool() {
+		t.Fatalf("mobile tools or panels cannot be toggled in bounds: %s", result.Raw())
+	}
+	if result.Get("appOverflow").Int() > 2 || result.Get("workspaceOverflow").Int() > 2 || result.Get("canvasClientWidth").Int() <= 0 {
+		t.Fatalf("mobile editor overflows or has no canvas area: %s", result.Raw())
 	}
 }

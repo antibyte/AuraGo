@@ -21612,5 +21612,10 @@
   "videoStudio.mailExport": "Αποστολή εξαγωγής με e-mail",
   "videoStudio.more": "Περισσότερα",
   "videoStudio.playbackSound": "Ήχος αναπαραγωγής",
-  "videoStudio.settingsShort": "Ρυθμίσεις"
+  "videoStudio.settingsShort": "Ρυθμίσεις",
+  "pixel.close_unsaved_title": "Μη αποθηκευμένες αλλαγές στο Pixel",
+  "pixel.close_unsaved_message": "Θέλεις να αποθηκεύσεις τις αλλαγές πριν κλείσεις το παράθυρο ή ανοίξεις άλλη εικόνα;",
+  "pixel.ora_close_unsupported": "Το Pixel δεν μπορεί να αποθηκεύσει ομάδες επιπέδων ή ορισμένα μεταδεδομένα σε OpenRaster χωρίς απώλεια. Άφησε το Pixel ανοιχτό ή εξήγαγε ρητά την εικόνα ως ενιαίο επίπεδο.",
+  "pixel.mobile_tools": "Εργαλεία",
+  "pixel.mobile_panels": "Πάνελ"
 }

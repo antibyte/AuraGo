@@ -411,6 +411,10 @@
         if (!(width >= 1 && height >= 1)) throw oraError('invalid', 'stack.xml has no image size');
         if (width > LIMITS.side || height > LIMITS.side || width * height > LIMITS.pixels) throw oraError('too_large', 'image is too large');
         const found = [];
+        let hasGroups = false;
+        let hasUnsupportedMetadata = root.children.some(child => !['stack', 'metadata'].includes(localName(child.name))) ||
+            root.children.some(child => localName(child.name) === 'metadata') ||
+            Object.keys(root.attrs).some(name => !['w', 'h', 'version'].includes(name) && !/^xmlns(?::|$)/.test(name));
         const flag = value => value === 'true' || value === '1';
         const walk = (stack, inherited, depth) => {
             const here = {
@@ -422,10 +426,13 @@
             stack.children.forEach(child => {
                 const kind = localName(child.name);
                 if (kind === 'stack') {
+                    if (depth >= 0) hasGroups = true;
+                    if (Object.keys(child.attrs).some(name => !['name', 'opacity', 'visibility', 'x', 'y'].includes(name))) hasUnsupportedMetadata = true;
                     if (depth < 16) walk(child, here, depth + 1);
                 } else if (kind === 'layer') {
                     const a = child.attrs;
                     if (!a.src) return;
+                    if (Object.keys(a).some(name => !['name', 'src', 'x', 'y', 'opacity', 'visibility', 'composite-op', 'aurago:locked-pixels', 'aurago:locked-alpha', 'aurago:locked-position', 'aurago:clip', 'aurago:mask', 'aurago:mask-enabled'].includes(name))) hasUnsupportedMetadata = true;
                     const sourceOp = String(a['composite-op'] || '').trim().toLowerCase();
                     found.push({
                         name: cleanName(a.name),
@@ -443,12 +450,15 @@
                         mask: a['aurago:mask'] ? String(a['aurago:mask']).replace(/^\.\//, '') : '',
                         maskEnabled: a['aurago:mask-enabled'] !== 'false'
                     });
-                }
+                } else hasUnsupportedMetadata = true;
             });
         };
         const rootStack = root.children.find(child => localName(child.name) === 'stack');
-        if (rootStack) walk(rootStack, { visible: true, opacity: 1, x: 0, y: 0 }, 0);
-        return { width, height, layers: found.reverse() };
+        if (rootStack) {
+            if (Object.keys(rootStack.attrs).some(name => !['opacity', 'visibility', 'x', 'y'].includes(name))) hasUnsupportedMetadata = true;
+            walk(rootStack, { visible: true, opacity: 1, x: 0, y: 0 }, 0);
+        }
+        return { width, height, layers: found.reverse(), hasGroups, hasUnsupportedMetadata };
     }
 
     // --- PNG helpers ---
@@ -654,7 +664,7 @@
             if (canvas) layers.push({ name: '', canvas, maskCanvas: null, maskEnabled: true, visible: true, opacity: 1, blend: 'normal', sourceBlendOp: '', lockPixels: false, lockAlpha: false, lockPosition: false, clip: false });
         }
         if (!layers.length) throw oraError('invalid', 'the file has no readable layers');
-        return { width, height, layers };
+        return { width, height, layers, hasGroups: model.hasGroups, hasUnsupportedMetadata: model.hasUnsupportedMetadata };
     }
 
     // --- SHA-256 (file versions are the hex digest of the bytes; crypto.subtle only exists on secure origins) ---
@@ -785,6 +795,8 @@
             // Replaces the document with an already decoded project; mirrors loadImageToCanvas (pixel-canvas.js).
             applyOraProject: Pixel.bindRuntime(r, function applyOraProject(project) {
                 const w = project.width, h = project.height;
+                this.state.oraHasGroups = !!project.hasGroups;
+                this.state.oraHasUnsupportedMetadata = !!project.hasUnsupportedMetadata;
                 this.resetStickerDocument();
                 this.beginDocumentReplace();
                 this.canvas.width = w;

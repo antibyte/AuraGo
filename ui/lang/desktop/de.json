@@ -21612,5 +21612,10 @@
   "videoStudio.mailExport": "Export per E-Mail senden",
   "videoStudio.more": "Mehr",
   "videoStudio.playbackSound": "Ton bei der Wiedergabe",
-  "videoStudio.settingsShort": "Einstellungen"
+  "videoStudio.settingsShort": "Einstellungen",
+  "pixel.close_unsaved_title": "Ungespeicherte Pixel-Änderungen",
+  "pixel.close_unsaved_message": "Möchtest Du die Änderungen speichern, bevor Du das Fenster schließt oder ein anderes Bild öffnest?",
+  "pixel.ora_close_unsupported": "Pixel kann Ebenengruppen oder bestimmte Metadaten nicht verlustfrei in OpenRaster speichern. Lass Pixel geöffnet oder exportiere das Bild ausdrücklich als zusammengeführte Datei.",
+  "pixel.mobile_tools": "Werkzeuge",
+  "pixel.mobile_panels": "Bereiche"
 }

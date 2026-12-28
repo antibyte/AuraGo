@@ -21612,5 +21612,10 @@
   "videoStudio.mailExport": "通过电子邮件发送导出",
   "videoStudio.more": "更多",
   "videoStudio.playbackSound": "播放声音",
-  "videoStudio.settingsShort": "设置"
+  "videoStudio.settingsShort": "设置",
+  "pixel.close_unsaved_title": "Pixel 中有未保存的更改",
+  "pixel.close_unsaved_message": "关闭窗口或打开另一张图片前，要保存更改吗？",
+  "pixel.ora_close_unsupported": "Pixel 无法在不丢失数据的情况下将图层组或部分元数据保存为 OpenRaster。请保持 Pixel 打开，或明确导出合并后的图像。",
+  "pixel.mobile_tools": "工具",
+  "pixel.mobile_panels": "面板"
 }

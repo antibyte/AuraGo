@@ -21612,5 +21612,10 @@
   "videoStudio.mailExport": "Enviar exportación por correo",
   "videoStudio.more": "Más",
   "videoStudio.playbackSound": "Sonido al reproducir",
-  "videoStudio.settingsShort": "Ajustes"
+  "videoStudio.settingsShort": "Ajustes",
+  "pixel.close_unsaved_title": "Cambios sin guardar en Pixel",
+  "pixel.close_unsaved_message": "¿Quieres guardar los cambios antes de cerrar esta ventana o abrir otra imagen?",
+  "pixel.ora_close_unsupported": "Pixel no puede guardar grupos de capas ni ciertos metadatos en OpenRaster sin perder datos. Deja Pixel abierto o exporta expresamente la imagen aplanada.",
+  "pixel.mobile_tools": "Herramientas",
+  "pixel.mobile_panels": "Paneles"
 }

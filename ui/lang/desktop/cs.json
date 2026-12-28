@@ -21612,5 +21612,10 @@
   "videoStudio.mailExport": "Odeslat export e-mailem",
   "videoStudio.more": "Více",
   "videoStudio.playbackSound": "Zvuk při přehrávání",
-  "videoStudio.settingsShort": "Nastavení"
+  "videoStudio.settingsShort": "Nastavení",
+  "pixel.close_unsaved_title": "Neuložené změny v Pixelu",
+  "pixel.close_unsaved_message": "Chceš změny uložit před zavřením okna nebo otevřením jiného obrázku?",
+  "pixel.ora_close_unsupported": "Pixel nedokáže uložit skupiny vrstev ani některá metadata do OpenRaster bez ztráty dat. Nech Pixel otevřený, nebo obrázek výslovně exportuj jako sloučený.",
+  "pixel.mobile_tools": "Nástroje",
+  "pixel.mobile_panels": "Panely"
 }

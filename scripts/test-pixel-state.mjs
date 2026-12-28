@@ -529,10 +529,22 @@ check('the command palette and the selection dialogs build window-specific ids',
     const rows = idsOf(el.querySelector('[data-pal-list]').innerHTML);
     assert.ok(rows.length > 0, 'the palette lists commands');
     rows.forEach(id => assert.ok(id.includes('state-1'), id + ' carries the window id'));
+    const restoreTarget = root.querySelector('.pixel-tool-btn.active, [data-action="open"]');
+    let restored = 0;
+    restoreTarget.focus = () => { restored++; };
     rt.closeCommandPalette();
+    assert.equal(restored, 1, 'a palette opened while body-focused returns focus to the Pixel tool rail');
     // The small selection dialogs (grow, shrink, stroke) build their field ids inside askValues; the fake DOM cannot
     // open two of them, so this one is guarded at the source.
     assert.ok(!/'pixel-sel-field-' \+ f\.key/.test(readAppFile('pixel-selection.js')), 'the selection dialogs must not use a static field id');
+});
+
+check('export format and quality labels are associated, and PNG disables quality', () => {
+    const source = readAppFile('pixel-actions.js');
+    assert.match(source, /label class="pixel-label" for="pixel-export-format-/);
+    assert.match(source, /label class="pixel-label" for="pixel-export-quality-/);
+    assert.match(source, /qSlider\.disabled = format\.value === 'png'/);
+    assert.match(source, /aria-valuetext/);
 });
 
 chain.then(() => {

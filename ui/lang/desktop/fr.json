@@ -21612,5 +21612,10 @@
   "videoStudio.mailExport": "Envoyer l’export par e-mail",
   "videoStudio.more": "Plus",
   "videoStudio.playbackSound": "Son à la lecture",
-  "videoStudio.settingsShort": "Paramètres"
+  "videoStudio.settingsShort": "Paramètres",
+  "pixel.close_unsaved_title": "Modifications Pixel non enregistrées",
+  "pixel.close_unsaved_message": "Enregistrer les modifications avant de fermer cette fenêtre ou d’ouvrir une autre image ?",
+  "pixel.ora_close_unsupported": "Pixel ne peut pas enregistrer les groupes de calques ni certaines métadonnées en OpenRaster sans perte. Gardez Pixel ouvert ou exportez explicitement l’image aplatie.",
+  "pixel.mobile_tools": "Outils",
+  "pixel.mobile_panels": "Panneaux"
 }

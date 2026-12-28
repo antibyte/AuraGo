@@ -91,6 +91,8 @@
                                 const img = await this.loadImage(src);
                                 if (this.state.disposed || revision !== this.state.documentRevision || (current && !current())) return false;
                                 this.beginDocumentReplace();
+                                this.state.oraHasGroups = false;
+                                this.state.oraHasUnsupportedMetadata = false;
                                 this.canvas.width = img.naturalWidth;
                                 this.canvas.height = img.naturalHeight;
                                 this.overlayCanvas.width = img.naturalWidth;
@@ -119,6 +121,8 @@
             newBlankCanvas: Pixel.bindRuntime(runtime, function newBlankCanvas(w, h) {
                                 this.resetStickerDocument();
                                 this.beginDocumentReplace();
+                                this.state.oraHasGroups = false;
+                                this.state.oraHasUnsupportedMetadata = false;
                                 this.canvas.width = w;
                                 this.canvas.height = h;
                                 this.overlayCanvas.width = w;

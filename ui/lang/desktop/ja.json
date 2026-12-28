@@ -21612,5 +21612,10 @@
   "videoStudio.mailExport": "書き出しをメールで送信",
   "videoStudio.more": "その他",
   "videoStudio.playbackSound": "再生時のサウンド",
-  "videoStudio.settingsShort": "設定"
+  "videoStudio.settingsShort": "設定",
+  "pixel.close_unsaved_title": "Pixel の未保存の変更",
+  "pixel.close_unsaved_message": "ウィンドウを閉じる、または別の画像を開く前に変更を保存しますか？",
+  "pixel.ora_close_unsupported": "レイヤーグループや一部のメタデータは、データを失わずに OpenRaster へ保存できません。Pixel を開いたままにするか、画像を明示的に統合して書き出してください。",
+  "pixel.mobile_tools": "ツール",
+  "pixel.mobile_panels": "パネル"
 }

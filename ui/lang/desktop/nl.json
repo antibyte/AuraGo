@@ -21612,5 +21612,10 @@
   "videoStudio.mailExport": "Export per e-mail versturen",
   "videoStudio.more": "Meer",
   "videoStudio.playbackSound": "Geluid bij afspelen",
-  "videoStudio.settingsShort": "Instellingen"
+  "videoStudio.settingsShort": "Instellingen",
+  "pixel.close_unsaved_title": "Niet-opgeslagen wijzigingen in Pixel",
+  "pixel.close_unsaved_message": "Wil je de wijzigingen opslaan voordat je dit venster sluit of een andere afbeelding opent?",
+  "pixel.ora_close_unsupported": "Pixel kan laaggroepen of sommige metadata niet zonder gegevensverlies in OpenRaster opslaan. Laat Pixel open of exporteer de afbeelding uitdrukkelijk als samengevoegd bestand.",
+  "pixel.mobile_tools": "Hulpmiddelen",
+  "pixel.mobile_panels": "Panelen"
 }
