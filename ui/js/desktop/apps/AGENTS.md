@@ -5600,7 +5600,11 @@ buttons and menu popovers remain excluded from those gestures.
   The technical guide is `documentation/aura-drift.md`.
 - `galaxa-*.js` implements Galaxa Deluxe, a modular Canvas 2D arcade shooter
   with procedural audio, biomed progression, parry/super combat, and persistent
-  meta-progression.
+  meta-progression. The title actions and settings in
+  `galaxa-render-stage.js` expose the same choices to keyboard, pointer and
+  gamepad via `titleAction` and `GC.SETTINGS_ITEMS`. Keep native range inputs
+  and buttons in sync with stored choices and restore focus on return.
+  Verify `TestGalaxaMenuKeyboardBrowser` and `TestGalaxaArcadeInputBrowser`.
 - `log-viewer*.js` implements Log Viewer, a first-party desktop app for
   browsing and tailing AuraGo log files. Load order is
   `log-viewer-filters.js`, `log-viewer-views.js`, then `log-viewer.js`. Exposes

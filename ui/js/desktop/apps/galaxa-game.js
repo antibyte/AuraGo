@@ -11,6 +11,7 @@
             ctx.scale = ctx.displayScale * Math.min(2, window.devicePixelRatio || 1);
             const width = Math.round(ctx.W * ctx.scale), height = Math.round(ctx.H * ctx.scale);
             if (ctx.canvas.width !== width) ctx.canvas.width = width;
+            ctx.wrapEl.style?.setProperty('--gc-display-scale', ctx.displayScale);
             if (ctx.canvas.height !== height) ctx.canvas.height = height;
             ctx.canvas.style.width = (ctx.W * ctx.displayScale) + 'px'; ctx.canvas.style.height = (ctx.H * ctx.displayScale) + 'px';
             ctx.c.imageSmoothingEnabled = false;
@@ -389,7 +390,8 @@
             if (ctx.G.evoChoiceOpen) { if (ctx.updateFX) ctx.updateFX(dt); ctx.updateEvoChoice(); return; }
             if (ctx.G.st === 'TITLE') {
                 if (ctx.G.inp.l && !ctx.G.inp.lp || ctx.G.inp.r && !ctx.G.inp.rp) GC.applySettingsInput(ctx, ctx.SETTINGS_ITEMS.find(item => item.key === 'ship'), ctx.G.inp.l ? -1 : 1);
-                ctx.G.tIdle += dt * 1000;
+                if (ctx.menu?.contains(document.activeElement)) ctx.G.tIdle = 0;
+                else ctx.G.tIdle += dt * 1000;
                 if (ctx.G.tIdle > ctx.TITLE_IDLE && !ctx.G.demoMode) { ctx.startDemo(); }
                 else if (ctx.G.inp.s && !ctx.G.inp.sp) {
                     ctx.SFX.coinInsert();
@@ -575,7 +577,10 @@
         }
 
         function onKey(e) {
-            if (ctx.state.disposed || !ctx.isActive() || /INPUT|TEXTAREA|SELECT|BUTTON/.test(e.target.tagName)) return; const k = e.key;
+            if (ctx.state.disposed || !ctx.isActive() || e.defaultPrevented) return;
+            const k = e.key;
+            if (/INPUT|TEXTAREA|SELECT|BUTTON/.test(e.target.tagName) &&
+                !(ctx.G.st === 'TITLE' && ctx.menu?.contains(e.target) && ['s', 'd', 'r'].includes(k.toLowerCase()))) return;
             if (ctx.resumeAudio) ctx.resumeAudio();
             if (ctx.GalagaMusic) ctx.GalagaMusic.resumeFromGesture();
             if (ctx.G.demoMode) {
@@ -590,7 +595,7 @@
                 ctx.setPUClass(null);
                 ctx.showTitle(); ctx.MusicEngine.play('title');
             }
-            if (!e.repeat && ctx.G.st === 'TITLE' && k.toLowerCase() === 's') { ctx.G.st = 'SETTINGS'; ctx.G.settingsSel = 0; e.preventDefault(); return; }
+            if (!e.repeat && ctx.G.st === 'TITLE' && k.toLowerCase() === 's') { titleAction('settings'); e.preventDefault(); return; }
             if (!e.repeat && ctx.G.st === 'TITLE' && k.toLowerCase() === 'd') { ctx.SFX.coinInsert(); ctx.startDailyChallenge(); e.preventDefault(); return; }
             if (!e.repeat && ctx.G.st === 'TITLE' && k.toLowerCase() === 'r') { ctx.renderRelics(); e.preventDefault(); return; }
             if (k === 'ArrowLeft' || k === 'a') { ctx.G.kb.l = true; e.preventDefault(); }
@@ -686,6 +691,18 @@
             }
         }
 
+        function titleAction(action, ship) {
+            const G = ctx.G;
+            if (G.st !== 'TITLE' || !ctx.isActive() || ctx.state.disposed) return;
+            G.tIdle = 0;
+            if (action === 'ship') { ctx.settings.ship = ship; ctx.saveSettings(); }
+            else if (action === 'start') {
+                G.inp.s = true; G.inp.sp = false; ctx.update(1 / 60, G.simTime); G.inp.s = false;
+            } else if (action === 'mode') GC.applySettingsInput(ctx, ctx.SETTINGS_ITEMS.find(i => i.key === 'mode'), 1);
+            else if (action === 'settings') { G.st = 'SETTINGS'; G.settingsSel = 0; }
+            else if (action === 'daily') ctx.startDailyChallenge();
+            else if (action === 'relics') ctx.renderRelics();
+        }
         function onMenuPointer(event) {
             if (!ctx.isActive() || ctx.state.disposed) return;
             ctx.resumeAudio();
@@ -694,21 +711,10 @@
             function confirm(fn) { G.inp.f = true; G.inp.fp = false; fn(); G.inp.f = false; }
             if (G.evoChoiceOpen && y >= 239 && y < 239 + ctx.WEAPON_EVO_IDS.length * 46) { ctx.selectEvolution(Math.floor((y - 239) / 46)); return; }
             if (G.st === 'TITLE') {
-                if (y >= 180 && y < 302 && x >= 30 && x < 518) {
-                    ctx.settings.ship = Object.keys(ctx.SHIP_TYPES)[Math.min(3, Math.floor((x - 30) / 122))]; ctx.saveSettings();
-                } else if (y >= 397 && y <= 446) {
-                    G.inp.s = true; G.inp.sp = false; ctx.update(1 / 60, G.simTime); G.inp.s = false;
-                } else if (y >= 350 && y < 389) GC.applySettingsInput(ctx, ctx.SETTINGS_ITEMS.find(i => i.key === 'mode'), 1);
-                else if (y >= 633 && y < 664) {
-                    if (x < 160) { G.st = 'SETTINGS'; G.settingsSel = 0; }
-                    else if (x < 363) ctx.startDailyChallenge();
-                    else ctx.renderRelics();
-                }
-            } else if (G.st === 'SETTINGS' && y >= 83 && y < 601) {
-                G.settingsSel = Math.floor((y - 83) / 37);
-                const item = ctx.SETTINGS_ITEMS[G.settingsSel];
-                if (item.type === 'action') G.st = 'TITLE';
-                else GC.applySettingsInput(ctx, item, x < ctx.W / 2 ? -1 : 1);
+                if (y >= 180 && y < 302 && x >= 30 && x < 518) titleAction('ship', Object.keys(ctx.SHIP_TYPES)[Math.min(3, Math.floor((x - 30) / 122))]);
+                else if (y >= 397 && y <= 446) titleAction('start');
+                else if (y >= 350 && y < 389) titleAction('mode');
+                else if (y >= 633 && y < 664) titleAction(x < 160 ? 'settings' : x < 363 ? 'daily' : 'relics');
             } else if (G.st === 'SHOP' && y >= 104 && y <= 593) ctx.shopClick(Math.floor((y - 104) / 44));
             else if (G.st === 'PAUSED' && y >= 329 && y < 488) {
                 G.pauseSel = Math.floor((y - 329) / 53); confirm(ctx.updatePauseMenu);
@@ -798,6 +804,7 @@
         ctx.pollGP = pollGP;
         ctx.mergeInput = mergeInput;
         ctx.onKey = onKey;
+        ctx.titleAction = titleAction;
         ctx.onKeyUp = onKeyUp;
         ctx.savePrev = savePrev;
         ctx.loop = loop;

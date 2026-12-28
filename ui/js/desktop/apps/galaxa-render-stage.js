@@ -41,14 +41,13 @@
             }
             label(ctx.t('galaxa.ship_hint'), ctx.W / 2, 324, 11, '#809bb6');
             label(ctx.t('galaxa.mode_label') + ' · ' + ctx.getModeLabel(), ctx.W / 2, 370, 14);
-            panel(132, 397, 276, 49, true); label(ctx.t('galaxa.insert_coin'), ctx.W / 2, 428, 18, '#f2d495');
+            panel(132, 397, 276, 49, true);
             label(ctx.t('galaxa.high_score') + '  ' + String(ctx.G.hi).padStart(8, '0'), ctx.W / 2, 486, 15, '#84afc9');
             const rows = ctx.G.hiScores.slice(0, 4);
             rows.forEach((row, i) => label((i + 1) + '  ' + row.name + '  ' + row.score + '  · ' + row.stage, ctx.W / 2, 513 + i * 19, 12, '#afbdd0'));
             label(ctx.t('galaxa.weapon_fire_hint'), ctx.W / 2, 592, 10, '#afbdd0');
             label(ctx.t('galaxa.weapon_mine_hint'), ctx.W / 2, 608, 10, '#afbdd0');
             label(ctx.t('galaxa.play_hint'), ctx.W / 2, 626, 11, '#afbdd0');
-            label(ctx.t('galaxa.menu_hint'), ctx.W / 2, 649, 11, '#809bb6');
             label(ctx.t('galaxa.action_parry') + ' X  ·  ' + ctx.t('galaxa.action_super') + ' C', ctx.W / 2, 676, 11, '#e1be7d');
         }
         function renderStageIntro() {
@@ -79,17 +78,131 @@
             if (item.key === 'mode') return ctx.getModeLabel();
             return ctx.t('galaxa.' + v);
         }
-        function renderSettings() {
-            ctx.c.fillStyle = 'rgba(5,10,23,0.96)'; ctx.c.fillRect(0, 0, ctx.W, ctx.H);
-            label(ctx.t('galaxa.settings'), ctx.W / 2, 58, 26, '#e1be7d');
-            ctx.SETTINGS_ITEMS.forEach((item, i) => {
-                const y = 83 + i * 37, selected = i === ctx.G.settingsSel;
-                if (selected) panel(28, y, ctx.W - 56, 34, true);
-                label(ctx.t('galaxa.' + settingKeys[item.id]), 42, y + 22, 12, selected ? '#f1d79f' : '#a9bed1', 'left');
-                label(value(item), ctx.W - 42, y + 22, 12, '#b6d1e2', 'right');
-            });
-            label(ctx.t('galaxa.settings_hint'), ctx.W / 2, 667, 11, '#8fa5bb');
+        function titleControls(menu) {
+            // Keep the drawn title art. The native controls share its coordinates and scale.
+            function add(action, name, x, y, width, height, keys, ship) {
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.dataset.titleAction = action;
+                const label = ctx.t('galaxa.' + name);
+                if (keys) {
+                    b.setAttribute('aria-keyshortcuts', keys);
+                    b.textContent = action === 'start' ? label + ' · Enter ↵' : keys + ' · ' + label;
+                } else b.setAttribute('aria-label', label);
+                if (ship) b.dataset.ship = ship;
+                Object.assign(b.style, { left: x + 'px', top: y + 'px', width: width + 'px', height: height + 'px' });
+                b.addEventListener('click', () => { ctx.resumeAudio(); ctx.titleAction(action, ship); });
+                menu.appendChild(b);
+            }
+            add('start', 'insert_coin', 132, 397, 276, 49, 'Enter Space');
+            add('settings', 'settings', 4, 633, 156, 31, 'S');
+            add('daily', 'daily_challenge', 160, 633, 203, 31, 'D');
+            add('relics', 'relics', 363, 633, 173, 31, 'R');
+            Object.keys(ctx.SHIP_TYPES).forEach((ship, i) => add('ship', ship, 30 + 122 * i, 180, 114, 122, '', ship));
+            add('mode', 'mode_label', 30, 350, 480, 39);
         }
-        Object.assign(ctx, { renderTitle, renderStageIntro, renderPause, renderSettings });
+
+        function settingsControls(menu) {
+            const heading = document.createElement('h2'), hint = document.createElement('p');
+            heading.textContent = ctx.t('galaxa.settings');
+            hint.textContent = ctx.t('galaxa.settings_hint') + ' · Esc ' + ctx.t('galaxa.back');
+            menu.appendChild(heading);
+            const controls = ctx.SETTINGS_ITEMS.map((item, index) => {
+                const slider = item.type === 'slider';
+                const row = document.createElement(slider ? 'label' : 'button');
+                const name = ctx.t('galaxa.' + (item.action === 'quit' ? 'back' : settingKeys[item.id]));
+                const amount = document.createElement('span');
+                row.textContent = name;
+                const control = slider ? document.createElement('input') : row;
+                control.dataset.setting = item.id;
+                if (slider) {
+                    Object.assign(control, { type: 'range', min: item.min, max: item.max, step: item.step });
+                    control.setAttribute('aria-label', name);
+                    control.addEventListener('input', () => {
+                        const steps = (control.valueAsNumber - ctx.settings[item.key]) / item.step;
+                        GC.applySettingsInput(ctx, item, steps);
+                    });
+                    row.appendChild(control);
+                } else {
+                    control.type = 'button';
+                    control.addEventListener('click', () => {
+                        if (item.action === 'quit') ctx.G.st = 'TITLE';
+                        else GC.applySettingsInput(ctx, item, 1);
+                    });
+                }
+                control.addEventListener('focus', () => { ctx.G.settingsSel = index; });
+                control.addEventListener('keydown', event => {
+                    const key = event.key;
+                    if (key === 'Escape') ctx.G.st = 'TITLE';
+                    else if (key === 'ArrowUp' || key === 'ArrowDown') controls[index + (key === 'ArrowUp' ? -1 : 1)]?.focus();
+                    else if (!slider && (key === 'ArrowLeft' || key === 'ArrowRight')) GC.applySettingsInput(ctx, item, key === 'ArrowLeft' ? -1 : 1);
+                    else return;
+                    event.preventDefault();
+                    event.stopPropagation();
+                });
+                row.appendChild(amount);
+                menu.appendChild(row);
+                return control;
+            });
+            menu.appendChild(hint);
+            return controls;
+        }
+
+        let page = '', controls, lastSelection, lastShip, lastMode;
+        function syncMenu() {
+            let next = '';
+            if (ctx.G.st === 'SETTINGS') next = 'settings';
+            else if (ctx.G.st === 'TITLE' && !ctx.overlayEl.classList.contains('active')) next = 'title';
+            if (page !== next) {
+                const previous = page;
+                ctx.menu?.remove();
+                ctx.menu = null;
+                page = next;
+                controls = lastSelection = lastShip = lastMode = null;
+                if (!page) return;
+                const menu = document.createElement('div');
+                menu.className = 'galaxa-' + page + '-controls';
+                menu.setAttribute('role', 'group');
+                menu.setAttribute('aria-label', ctx.t('galaxa.' + page));
+                ctx.menu = menu;
+                if (page === 'settings') controls = settingsControls(menu);
+                else titleControls(menu);
+                ctx.wrapEl.appendChild(menu);
+                if (previous === 'settings' && page === 'title') {
+                    ctx.G.tIdle = 0;
+                    menu.querySelector('[data-title-action="settings"]').focus({ preventScroll: true });
+                }
+            }
+            if (page !== 'title') return;
+            if (lastShip !== ctx.settings.ship) {
+                lastShip = ctx.settings.ship;
+                for (const b of ctx.menu.querySelectorAll('[data-ship]')) b.setAttribute('aria-pressed', String(b.dataset.ship === lastShip));
+            }
+            if (lastMode !== ctx.settings.mode) {
+                lastMode = ctx.settings.mode;
+                ctx.menu.querySelector('[data-title-action="mode"]').setAttribute('aria-label', ctx.t('galaxa.mode_label') + ' · ' + ctx.getModeLabel());
+            }
+        }
+
+        function renderSettings() {
+            if (lastSelection !== ctx.G.settingsSel) {
+                lastSelection = ctx.G.settingsSel;
+                controls[lastSelection]?.focus();
+            }
+            ctx.SETTINGS_ITEMS.forEach((item, i) => {
+                const control = controls[i], v = ctx.settings[item.key];
+                if (control.dataset.value === String(v)) return;
+                control.dataset.value = String(v);
+                if (item.type === 'slider') {
+                    control.value = v;
+                    control.nextElementSibling.textContent = value(item);
+                    control.setAttribute('aria-valuetext', value(item));
+                } else {
+                    control.lastElementChild.textContent = value(item);
+                    if (item.type === 'toggle') control.setAttribute('aria-pressed', String(item.key === 'mute' ? !v : !!v));
+                }
+            });
+        }
+        Object.assign(ctx, { renderTitle, renderStageIntro, renderPause, renderSettings, syncMenu });
     };
 })();

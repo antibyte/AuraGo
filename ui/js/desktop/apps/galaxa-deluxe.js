@@ -73,7 +73,7 @@
             }
             case 'slider': {
                 const step = item.step || 1;
-                const next = Math.max(item.min, Math.min(item.max, s[item.key] + (dir < 0 ? -step : step)));
+                const next = Math.max(item.min, Math.min(item.max, s[item.key] + dir * step));
                 if (next !== s[item.key]) {
                     s[item.key] = next;
                     if (item.key === 'vol' && ctx.G) {
@@ -113,6 +113,8 @@
             '<div class="galaxa-overlay" data-go></div></div>';
 
         const canvas = host.querySelector('[data-gc]');
+        canvas.setAttribute('role', 'img');
+        canvas.setAttribute('aria-label', t('galaxa.title'));
         const overlayEl = host.querySelector('[data-go]');
         const wrapEl = host.querySelector('.galaxa-canvas-wrap');
         const c = canvas.getContext('2d');
@@ -273,7 +275,9 @@
             if (!isActive()) { suspendLoop(); return; }
             if (loopReady && !gameCtx.rafId) { clockT = 0; gameCtx.rafId = requestAnimationFrame(gameCtx.loop); }
         };
-        const activate = () => host.focus({ preventScroll: true });
+        const activate = event => {
+            if (!event?.target?.closest('button, input')) host.focus({ preventScroll: true });
+        };
         window.addEventListener('blur', suspendLoop);
         window.addEventListener('focus', syncLoop);
         document.addEventListener('visibilitychange', syncLoop);
