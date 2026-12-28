@@ -1,0 +1,182 @@
+package ui
+
+import (
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/go-rod/rod/lib/input"
+)
+
+func TestFileManagerSelectionPreviewTabsAndTrashBrowser(t *testing.T) {
+	requirePrecisionBrowserSmoke(t)
+	parts := []string{
+		"js/desktop/file-manager/core-render.js",
+		"js/desktop/file-manager/core-render-components.js",
+		"js/desktop/file-manager/actions-input.js",
+		"js/desktop/file-manager/actions-operations.js",
+		"js/desktop/file-manager/tabs.js",
+		"js/desktop/file-manager/preview-panel.js",
+		"js/desktop/file-manager/advanced-actions.js",
+		"js/desktop/file-manager/storage.js",
+		"js/desktop/file-manager/storage-actions.js",
+		"js/desktop/file-manager/lifecycle-export.js",
+	}
+	var bundle strings.Builder
+	for _, path := range parts {
+		content, err := Content.ReadFile(path)
+		if err != nil {
+			t.Fatalf("read %s: %v", path, err)
+		}
+		bundle.Write(content)
+		bundle.WriteByte('\n')
+	}
+	css, err := Content.ReadFile("css/desktop-app-file-manager.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	mux := http.NewServeMux()
+	mux.Handle("/", http.FileServer(http.FS(Content)))
+	mux.HandleFunc("/fixture", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		_, _ = fmt.Fprintf(w, `<!doctype html><meta charset="utf-8"><style>%s
+html,body{margin:0;padding:12px;background:#1a1a1a;color:white;font:14px sans-serif}.fm-test-host{height:640px;display:inline-block;vertical-align:top}.fm-test-host.narrow{width:390px}.fm-test-host.wide{width:900px;margin-left:12px}</style>
+<div id="narrow" class="fm-test-host narrow"></div>
+<script>
+window.__errors=[];window.addEventListener('error',event=>__errors.push(event.error?.stack||event.message));
+window.fmTest={menus:[],contextMenu:[],calls:[],deletes:[],moves:[],restores:[],pickerCalls:[],modifiedAt:'2026-01-01T10:00:00Z',rootModifiedAt:'2026-01-01T10:00:00Z',pickerChoice:{path:'Projects',canceled:false},
+files(path){if(path==='Trash')return [{path:'Trash/old.txt',name:'old.txt',type:'file',size:5,modified:'2026-01-01T10:00:00Z'},{path:'Trash/Notes/00000000-0000-4000-8000-000000000001/note.md',name:'note.md',type:'file',size:8,modified:'2026-01-01T10:00:00Z'}];
+if(path==='Other')return [{path:'Other/other.txt',name:'other.txt',type:'file',size:6,modified:fmTest.modifiedAt}];
+if(path==='')return [{path:'root.txt',name:'root.txt',type:'file',size:3,modified:fmTest.rootModifiedAt}];
+return [{path:'Documents/alpha.txt',name:'alpha.txt',type:'file',size:12,modified:fmTest.modifiedAt},{path:'Documents/beta.xlsx',name:'beta.xlsx',type:'file',size:20,modified:fmTest.modifiedAt}];}};
+window.api=async(url,options={})=>{const u=new URL(url,location.origin);if(u.pathname==='/api/desktop/files'){const path=u.searchParams.get('path')||'';fmTest.calls.push(path);return {files:fmTest.files(path)};}
+if(u.pathname==='/api/desktop/file'&&options.method==='DELETE'){fmTest.deletes.push(u.searchParams.get('path'));return {};}
+return {};};
+window.t=(key,values)=>key+(values?' '+JSON.stringify(values):'');window.esc=(value)=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+window.iconMarkup=()=>'';window.iconForFile=()=>'';window.iconForDirectory=()=>'';window.showNotification=()=>{};window.isReadonly=()=>false;window.maxFileSize=()=>0;
+window.formatDate=value=>String(value||'');window.fmtBytes=value=>String(value||0)+' B';
+</script><script src="/fm.js"></script><script>
+const callbacks={directories:[],api:window.api,t:window.t,esc:window.esc,readonly:false,fmtBytes:window.fmtBytes,iconMarkup:window.iconMarkup,
+iconForFile:window.iconForFile,iconForDirectory:window.iconForDirectory,setWindowMenus(_id,menus){fmTest.menus=menus;},clearWindowMenus(){},
+showContextMenu(_x,_y,items){fmTest.contextMenu=items;},openFileDialog:async options=>{fmTest.pickerCalls.push(options);return fmTest.pickerChoice;},
+restoreFromTrash:async(paths,destination)=>{fmTest.restores.push({paths,destination});return paths;},moveToTrash:async(paths)=>{fmTest.moves.push(...paths);}};
+FileManager.render(document.querySelector('#narrow'),'narrow','Documents',callbacks);
+</script>`, string(css))
+	})
+	mux.HandleFunc("/fm.js", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/javascript")
+		_, _ = w.Write([]byte(bundle.String()))
+	})
+	server := httptest.NewServer(mux)
+	defer server.Close()
+	page := newSmokeBrowser(t).MustPage().Timeout(30 * time.Second)
+	defer page.Close()
+	page.MustNavigate(server.URL + "/fixture").MustWaitLoad()
+	page.MustEval(`async()=>{
+let waitIndex=0;const until=async predicate=>{const wait=++waitIndex,end=Date.now()+5000;while(Date.now()<end){if(predicate())return;await new Promise(r=>setTimeout(r,10));}throw Error('timed out at wait '+wait+': '+document.body.innerText.slice(0,200)+' paths='+Array.from(document.querySelectorAll('[data-path]')).map(el=>el.dataset.path).join('|')+' checks='+!!narrow.querySelector('[data-path="Documents/alpha.txt"]')+','+!!wide.querySelector('[data-path="Documents/alpha.txt"]'));};
+const fmRoot=()=>document.querySelector('#narrow .file-manager');let narrow=fmRoot(),wide=narrow;
+const click=element=>{element.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));element.click();};
+await until(()=>narrow.querySelector('[data-path="Documents/alpha.txt"]')&&wide.querySelector('[data-path="Documents/alpha.txt"]'));
+if(!narrow.querySelector('[data-action="toggle-split"]').disabled)throw Error('split view is available below the two-pane minimum width');
+click(narrow.querySelector('[data-action="view-list"]'));narrow=fmRoot();wide=narrow;const initialAlphaDate=narrow.querySelector('[data-path="Documents/alpha.txt"] .fm-col-date').textContent;
+const narrowAlpha=narrow.querySelector('[data-path="Documents/alpha.txt"]');click(narrowAlpha);
+click(narrow.querySelector('[data-action="toggle-preview"]'));
+narrow=fmRoot();wide=narrow;await until(()=>fmRoot()?.querySelector('.fm-preview-panel'));narrow=fmRoot();wide=narrow;if(narrow.dataset.previewOpen!=='true')throw Error('narrow preview state was not exposed on the File Manager root');
+const panel=narrow.querySelector('.fm-preview-panel');if(panel.getBoundingClientRect().width<380)throw Error('narrow preview did not open as its own view');
+if(getComputedStyle(narrow.querySelector('.fm-content')).display!=='none')throw Error('file list stayed squeezed behind the preview');
+click(panel.querySelector('[data-action="toggle-preview"]'));
+await until(()=>!fmRoot()?.dataset.previewOpen&&getComputedStyle(fmRoot()?.querySelector('.fm-content')).display!=='none');narrow=fmRoot();wide=narrow;
+if(narrow.querySelector('[data-path="Documents/beta.xlsx"]').getBoundingClientRect().width<=0)throw Error('file list did not return after preview');
+
+const findMenu=(items,id)=>{for(const item of items||[]){if(item.id===id)return item;const nested=findMenu(item.items,id);if(nested)return nested;}return null;};
+const search=narrow.querySelector('[data-action="search-toggle"]');click(search);narrow=fmRoot();wide=narrow;
+let field=narrow.querySelector('.fm-search-input');field.value='no-such-file';field.dispatchEvent(new Event('input',{bubbles:true}));
+await until(()=>!narrow.querySelector('[data-path="Documents/alpha.txt"]'));
+if(narrow.querySelector('.fm-selection-toolbar').classList.contains('has-selection'))throw Error('filtered-out selection remained in the selection bar');
+if(!findMenu(fmTest.menus,'copy')?.disabled)throw Error('copy remains enabled for a filtered-out selection');
+field.value='beta.xlsx';field.dispatchEvent(new Event('input',{bubbles:true}));await until(()=>narrow.querySelectorAll('[data-path]').length===1);
+if(narrow.querySelector('.fm-selection-toolbar').classList.contains('has-selection'))throw Error('a different visible result inherited the hidden selection');
+click(narrow.querySelector('[data-path="Documents/beta.xlsx"]'));
+if(!narrow.querySelector('.fm-statusbar').textContent.includes('desktop.fm.selected_one'))throw Error('one selected item is still rendered with the plural label');
+fmTest.modifiedAt='2026-12-28T01:00:00Z';await FileManager.refreshLocalFileMetadata('Documents/alpha.txt');narrow=fmRoot();wide=narrow;
+if(narrow.querySelector('.fm-search-input')?.value!=='beta.xlsx'||!narrow.querySelector('.fm-selection-toolbar').classList.contains('has-selection'))throw Error('metadata refresh discarded the live filter or selection');
+click(narrow.querySelector('[data-action="search-clear"]'));narrow=fmRoot();wide=narrow;
+if(narrow.querySelector('[data-path="Documents/alpha.txt"] .fm-col-date')?.textContent===initialAlphaDate)throw Error('Writer metadata refresh did not update the existing file row: '+narrow.querySelector('[data-path="Documents/alpha.txt"]')?.outerHTML+' calls='+JSON.stringify(fmTest.calls));
+
+document.querySelector('#narrow').classList.replace('narrow','wide');await until(()=>wide.clientWidth>=800);
+field=wide.querySelector('.fm-search-input');click(wide.querySelector('[data-action="search-toggle"]'));wide=fmRoot();field=wide.querySelector('.fm-search-input');field.value='alpha';field.dispatchEvent(new Event('input',{bubbles:true}));
+click(wide.querySelector('[data-action="toggle-split"]'));wide=fmRoot();
+await until(()=>wide.querySelectorAll('.fm-pane[data-pane="left"] [data-path]').length===1&&wide.querySelectorAll('.fm-pane[data-pane="right"] [data-path]').length===1);
+if(wide.querySelector('.fm-search-input').value!=='alpha')throw Error('split view lost the active search query');
+click(wide.querySelector('[data-action="toggle-split"]'));wide=fmRoot();await until(()=>!wide.querySelector('.fm-pane'));
+if(wide.querySelector('.fm-search-input').value!=='alpha'||wide.querySelectorAll('.fm-main [data-path]').length!==1)throw Error('leaving split view desynchronized the filter and field');
+click(wide.querySelector('[data-action="search-clear"]'));wide=fmRoot();
+click(wide.querySelector('[data-action="toggle-split"]'));wide=fmRoot();
+await until(()=>wide.querySelector('.fm-pane[data-pane="left"] [data-path="Documents/alpha.txt"]')&&wide.querySelector('.fm-pane[data-pane="right"] [data-path="Documents/alpha.txt"]'));
+const staleInactiveDate=wide.querySelector('.fm-pane[data-pane="right"] [data-path="Documents/alpha.txt"] .fm-col-date')?.textContent;
+fmTest.modifiedAt='2026-12-28T02:00:00Z';FileManager.navigateTo('narrow','Other');
+await until(()=>document.querySelector('#narrow .fm-pane[data-pane="left"] [data-path="Other/other.txt"]'));
+await FileManager.refreshLocalFileMetadata('Documents/alpha.txt');wide=fmRoot();
+const inactiveDate=wide.querySelector('.fm-pane[data-pane="right"] [data-path="Documents/alpha.txt"] .fm-col-date')?.textContent;
+if(!inactiveDate||inactiveDate===staleInactiveDate)throw Error('metadata refresh did not redraw the matching inactive split pane: '+JSON.stringify({before:staleInactiveDate,after:inactiveDate,calls:fmTest.calls,left:wide.querySelector('.fm-pane[data-pane="left"] .fm-pane-path')?.textContent,right:wide.querySelector('.fm-pane[data-pane="right"] .fm-pane-path')?.textContent,row:wide.querySelector('.fm-pane[data-pane="right"] [data-path="Documents/alpha.txt"]')?.outerHTML}));
+click(wide.querySelector('[data-action="toggle-split"]'));wide=fmRoot();await until(()=>!wide.querySelector('.fm-pane'));
+FileManager.navigateTo('narrow','');await until(()=>document.querySelector('#narrow [data-path="root.txt"]'));wide=fmRoot();
+const staleRootDate=wide.querySelector('[data-path="root.txt"] .fm-col-date')?.textContent;
+fmTest.rootModifiedAt='2026-12-28T02:30:00Z';await FileManager.refreshLocalFileMetadata('root.txt');wide=fmRoot();
+const refreshedRootDate=wide.querySelector('[data-path="root.txt"] .fm-col-date')?.textContent;
+if(!refreshedRootDate||refreshedRootDate===staleRootDate)throw Error('metadata refresh skipped a workspace-root file');
+FileManager.navigateTo('narrow','Documents');await until(()=>document.querySelector('#narrow [data-path="Documents/alpha.txt"]'));wide=fmRoot();
+
+click(wide.querySelector('[data-action="new-tab"]'));wide=fmRoot();await until(()=>wide.querySelectorAll('.fm-tab').length===2);
+let tabs=[...wide.querySelectorAll('.fm-tab')];
+if(tabs.filter(tab=>tab.tabIndex===0).length!==1||tabs.filter(tab=>tab.tabIndex===-1).length!==1)throw Error('tabs do not expose one roving tabindex');
+if(!wide.querySelector('.fm-tab-new').getAttribute('aria-label')||![...wide.querySelectorAll('.fm-tab-close')].every(button=>button.getAttribute('aria-label')))throw Error('tab controls lack accessible names');
+click(tabs[0]);wide=fmRoot();await until(()=>wide.querySelector('.fm-tab.active')?.dataset.tabIndex==='0');
+tabs=[...wide.querySelectorAll('.fm-tab')];tabs[0].focus();tabs[0].dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true,cancelable:true}));wide=fmRoot();
+await until(()=>fmRoot()?.querySelector('.fm-tab.active')?.dataset.tabIndex==='1'&&document.activeElement?.dataset.tabIndex==='1');wide=fmRoot();
+
+const alpha=wide.querySelector('[data-path="Documents/alpha.txt"]');click(alpha);alpha.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:5,clientY:5}));
+const properties=fmTest.contextMenu.find(item=>String(item.label||'').startsWith('desktop.fm.properties'));if(!properties)throw Error('properties action missing from file context menu: '+JSON.stringify(fmTest.contextMenu.map(item=>item.label))+' errors='+JSON.stringify(__errors));await properties.action();
+const dialog=document.querySelector('dialog.fm-modal-overlay');
+if(!dialog?.open||dialog.getAttribute('aria-modal')!=='true'||!document.getElementById(dialog.getAttribute('aria-labelledby')))throw Error('properties are not presented by a named modal dialog');
+if(!dialog.contains(document.activeElement))throw Error('focus did not enter the properties dialog');
+wide.querySelector('.fm-search-input').focus();if(!dialog.contains(document.activeElement))throw Error('focus escaped behind the modal dialog');
+}`)
+	page.Keyboard.MustType(input.Escape)
+	waitForJSBool(t, page, `()=>!document.querySelector('dialog.fm-modal-overlay')?.open&&document.activeElement?.dataset?.path==='Documents/alpha.txt'`)
+	page.MustEval(`async()=>{
+const until=async predicate=>{const end=Date.now()+5000;while(Date.now()<end){if(predicate())return;await new Promise(r=>setTimeout(r,10));}throw Error('timed out');};
+FileManager.navigateTo('narrow','Trash');await until(()=>document.querySelector('#narrow [data-path="Trash/old.txt"]'));
+const old=document.querySelector('#narrow [data-path="Trash/old.txt"]');old.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));old.click();old.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:5,clientY:5}));
+const restore=fmTest.contextMenu.find(item=>String(item.label||'').startsWith('desktop.fm.restore'));if(!restore)throw Error('restore action missing for Trash selection');
+const pending=restore.action();await until(()=>document.querySelector('.fm-modal-overlay'));
+const confirm=document.querySelector('.fm-modal-overlay');if(!confirm.textContent.includes('Projects'))throw Error('destination was not named before restoring');
+confirm.querySelector('[data-confirm]').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));confirm.querySelector('[data-confirm]').click();await pending;
+if(fmTest.pickerCalls.at(-1)?.mode!=='select-folder'||fmTest.restores.at(-1)?.destination!=='Projects'||fmTest.restores.at(-1)?.paths[0]!=='Trash/old.txt')throw Error('restore did not use the explicitly chosen destination');
+
+await until(()=>document.querySelector('#narrow [data-path^="Trash/Notes/"]'));
+const note=document.querySelector('#narrow [data-path^="Trash/Notes/"]');note.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));note.click();note.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:5,clientY:5}));
+const restoreNote=fmTest.contextMenu.find(item=>String(item.label||'').startsWith('desktop.fm.restore'));const pickerCount=fmTest.pickerCalls.length;if(!restoreNote)throw Error('restore action missing for Notes Trash selection');await restoreNote.action();
+if(fmTest.pickerCalls.length!==pickerCount||fmTest.restores.at(-1)?.destination!==undefined||fmTest.restores.at(-1)?.paths[0]!==note.dataset.path)throw Error('Notes restore did not keep its recorded destination');
+
+await until(()=>document.querySelector('#narrow [data-path="Trash/old.txt"]'));
+const trashRow=document.querySelector('#narrow [data-path="Trash/old.txt"]');trashRow.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));trashRow.click();trashRow.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:5,clientY:5}));
+const remove=fmTest.contextMenu.find(item=>String(item.label||'').startsWith('desktop.fm.delete'));if(!remove)throw Error('delete action missing for Trash selection');
+const deleting=remove.action();await until(()=>document.querySelector('.fm-modal-overlay'));
+const permanent=document.querySelector('.fm-modal-overlay');
+if(!permanent.textContent.includes('delete_permanently')||!permanent.textContent.includes('old.txt'))throw Error('permanent delete confirmation does not name its target or consequence');
+if(document.activeElement!==permanent.querySelector('[data-cancel]'))throw Error('permanent deletion did not focus Cancel first');
+permanent.querySelector('[data-cancel]').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));permanent.querySelector('[data-cancel]').click();await deleting;
+if(fmTest.deletes.length)throw Error('cancelled permanent deletion changed a file');
+
+FileManager.navigateTo('narrow','Documents');await until(()=>document.querySelector('#narrow [data-path="Documents/alpha.txt"]'));
+const documentRow=document.querySelector('#narrow [data-path="Documents/alpha.txt"]');documentRow.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));documentRow.click();documentRow.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:5,clientY:5}));
+const move=fmTest.contextMenu.find(item=>String(item.label||'').startsWith('desktop.fm.delete'));const moving=move.action();await until(()=>document.querySelector('.fm-modal-overlay'));
+const moveConfirm=document.querySelector('.fm-modal-overlay');if(!moveConfirm.textContent.includes('move_to_trash')||!moveConfirm.textContent.includes('alpha.txt'))throw Error('workspace delete confirmation does not name its consequence or target');
+moveConfirm.querySelector('[data-cancel]').click();await moving;if(fmTest.moves.length)throw Error('cancelled move-to-Trash confirmation changed a file');
+if(__errors.length)throw Error(__errors.join('\n'));
+}`)
+}

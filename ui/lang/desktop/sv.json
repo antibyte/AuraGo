@@ -21620,5 +21620,19 @@
   "pixel.close_unsaved_message": "Vill du spara ändringarna innan du stänger fönstret eller öppnar en annan bild?",
   "pixel.ora_close_unsupported": "Pixel kan inte spara lagergrupper eller vissa metadata i OpenRaster utan dataförlust. Låt Pixel vara öppet eller exportera uttryckligen en sammanslagen bild.",
   "pixel.mobile_tools": "Verktyg",
-  "pixel.mobile_panels": "Paneler"
+  "pixel.mobile_panels": "Paneler",
+  "desktop.fm.selected_one": "1 objekt markerat",
+  "desktop.fm.preview_back": "Tillbaka till filer",
+  "desktop.fm.restore_destination_title": "Välj återställningsplats",
+  "desktop.fm.restore_destination_confirm": "Återställ {{count}} objekt till {{destination}}?",
+  "desktop.fm.restore_destination_unavailable": "Det går inte att välja en återställningsmapp här.",
+  "desktop.fm.restore_notes_separately": "Återställ Notes-objekt separat från andra papperskorgsobjekt.",
+  "desktop.fm.confirm_move_to_trash_single": "Flytta objekt till papperskorgen",
+  "desktop.fm.confirm_move_to_trash": "Flytta {{count}} objekt till papperskorgen?",
+  "desktop.fm.move_to_trash": "Flytta till papperskorgen",
+  "desktop.fm.move_to_trash_message": "Dessa objekt flyttas till papperskorgen: {{names}}",
+  "desktop.fm.confirm_delete_permanently_single": "Ta bort {{name}} permanent?",
+  "desktop.fm.confirm_delete_permanently": "Ta bort {{count}} objekt permanent?",
+  "desktop.fm.delete_permanently": "Ta bort permanent",
+  "desktop.fm.delete_permanently_message": "Dessa objekt tas bort permanent: {{names}}"
 }

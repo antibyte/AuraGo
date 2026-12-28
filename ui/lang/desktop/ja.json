@@ -21620,5 +21620,19 @@
   "pixel.close_unsaved_message": "ウィンドウを閉じる、または別の画像を開く前に変更を保存しますか？",
   "pixel.ora_close_unsupported": "レイヤーグループや一部のメタデータは、データを失わずに OpenRaster へ保存できません。Pixel を開いたままにするか、画像を明示的に統合して書き出してください。",
   "pixel.mobile_tools": "ツール",
-  "pixel.mobile_panels": "パネル"
+  "pixel.mobile_panels": "パネル",
+  "desktop.fm.selected_one": "1 件選択中",
+  "desktop.fm.preview_back": "ファイルに戻る",
+  "desktop.fm.restore_destination_title": "復元先を選択",
+  "desktop.fm.restore_destination_confirm": "{{count}} 件を {{destination}} に復元しますか？",
+  "desktop.fm.restore_destination_unavailable": "ここでは復元先フォルダーを選択できません。",
+  "desktop.fm.restore_notes_separately": "Notes の項目はゴミ箱の他の項目とは別に復元してください。",
+  "desktop.fm.confirm_move_to_trash_single": "項目をゴミ箱に移動",
+  "desktop.fm.confirm_move_to_trash": "{{count}} 件をゴミ箱に移動しますか？",
+  "desktop.fm.move_to_trash": "ゴミ箱に移動",
+  "desktop.fm.move_to_trash_message": "次の項目をゴミ箱に移動します: {{names}}",
+  "desktop.fm.confirm_delete_permanently_single": "{{name}} を完全に削除しますか？",
+  "desktop.fm.confirm_delete_permanently": "{{count}} 件を完全に削除しますか？",
+  "desktop.fm.delete_permanently": "完全に削除",
+  "desktop.fm.delete_permanently_message": "次の項目を完全に削除します: {{names}}"
 }

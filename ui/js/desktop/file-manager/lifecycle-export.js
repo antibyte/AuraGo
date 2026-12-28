@@ -27,6 +27,55 @@
         }
     }
 
+    async function refreshLocalFileMetadata(path) {
+        const target = normalizeFmPath(path);
+        const slash = target.lastIndexOf('/');
+        if (!target) return;
+        const directory = slash < 0 ? '' : target.slice(0, slash);
+        const matches = value => normalizeFmPath(value).toLowerCase() === directory.toLowerCase();
+        const pending = [...instances.values()];
+        for (const instance of pending) {
+            if (!isLiveInstance(instance) || isRemote(instance) || typeof instance.callbacks?.api !== 'function') continue;
+            const currentMatches = matches(instance.currentPath);
+            const panes = [instance.leftPane, instance.rightPane].filter(pane => pane && matches(pane.currentPath));
+            if (!currentMatches && !panes.length) continue;
+            const result = await instance.callbacks.api('/api/desktop/files?path=' + encodeURIComponent(directory));
+            if (!isLiveInstance(instance)) continue;
+            const files = Array.isArray(result.files) ? result.files : [];
+            const filteredFor = query => {
+                const normalizedQuery = String(query || '').trim().toLowerCase();
+                return normalizedQuery ? files.filter(file => String(file.name || '').toLowerCase().includes(normalizedQuery)) : null;
+            };
+            const keepVisibleSelection = (selected, filtered) => {
+                const visibleFiles = (filtered || files).filter(file => instance.showHidden || !String(file.name || '').startsWith('.'));
+                const visiblePaths = new Set(visibleFiles.map(file => file.path));
+                return new Set([...selected].filter(selectedPath => visiblePaths.has(selectedPath)));
+            };
+            for (const pane of panes) {
+                pane.files = files;
+                pane.filteredFiles = filteredFor(pane.searchQuery);
+                pane.selectedPaths = keepVisibleSelection(pane.selectedPaths, pane.filteredFiles);
+            }
+            if (currentMatches) {
+                instance.files = files;
+                instance.filteredFiles = filteredFor(instance.searchQuery);
+                instance.selectedPaths = keepVisibleSelection(instance.selectedPaths, instance.filteredFiles);
+            }
+            if (currentMatches || panes.length) {
+                withInstance(instance, () => {
+                    if (currentMatches) {
+                        applyFilter();
+                        if (instance.splitViewEnabled) renderAll();
+                        else renderFileContent();
+                    } else {
+                        renderAll();
+                    }
+                    updateWindowMenus();
+                });
+            }
+        }
+    }
+
     function dispose(windowId) {
         const instance = instanceForWindow(windowId);
         if (!instance) return;
@@ -71,7 +120,7 @@
     });
 
     // Expose the module
-    window.FileManager = { render, navigateTo, dropDesktopFiles, refreshLocalInstances, dispose,
+    window.FileManager = { render, navigateTo, dropDesktopFiles, refreshLocalInstances, refreshLocalFileMetadata, dispose,
         storageReady: id => isLiveInstance(instanceForWindow(id)),
         transferStorage: (id, entries, destination, mode, clipboard) => {
             const instance = instanceForWindow(id);

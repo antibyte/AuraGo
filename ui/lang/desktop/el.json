@@ -21620,5 +21620,19 @@
   "pixel.close_unsaved_message": "Θέλεις να αποθηκεύσεις τις αλλαγές πριν κλείσεις το παράθυρο ή ανοίξεις άλλη εικόνα;",
   "pixel.ora_close_unsupported": "Το Pixel δεν μπορεί να αποθηκεύσει ομάδες επιπέδων ή ορισμένα μεταδεδομένα σε OpenRaster χωρίς απώλεια. Άφησε το Pixel ανοιχτό ή εξήγαγε ρητά την εικόνα ως ενιαίο επίπεδο.",
   "pixel.mobile_tools": "Εργαλεία",
-  "pixel.mobile_panels": "Πάνελ"
+  "pixel.mobile_panels": "Πάνελ",
+  "desktop.fm.selected_one": "Επιλέχθηκε 1 στοιχείο",
+  "desktop.fm.preview_back": "Πίσω στα αρχεία",
+  "desktop.fm.restore_destination_title": "Επιλογή θέσης επαναφοράς",
+  "desktop.fm.restore_destination_confirm": "Να επαναφερθούν {{count}} στοιχεία στη θέση {{destination}};",
+  "desktop.fm.restore_destination_unavailable": "Δεν είναι δυνατή η επιλογή φακέλου επαναφοράς εδώ.",
+  "desktop.fm.restore_notes_separately": "Επαναφέρετε τα στοιχεία των Σημειώσεων ξεχωριστά από τα άλλα στοιχεία του Κάδου.",
+  "desktop.fm.confirm_move_to_trash_single": "Μετακίνηση στοιχείου στον Κάδο",
+  "desktop.fm.confirm_move_to_trash": "Να μετακινηθούν {{count}} στοιχεία στον Κάδο;",
+  "desktop.fm.move_to_trash": "Μετακίνηση στον Κάδο",
+  "desktop.fm.move_to_trash_message": "Αυτά τα στοιχεία θα μετακινηθούν στον Κάδο: {{names}}",
+  "desktop.fm.confirm_delete_permanently_single": "Να διαγραφεί οριστικά το {{name}};",
+  "desktop.fm.confirm_delete_permanently": "Να διαγραφούν οριστικά {{count}} στοιχεία;",
+  "desktop.fm.delete_permanently": "Οριστική διαγραφή",
+  "desktop.fm.delete_permanently_message": "Αυτά τα στοιχεία θα διαγραφούν οριστικά: {{names}}"
 }

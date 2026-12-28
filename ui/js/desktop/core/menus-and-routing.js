@@ -720,8 +720,8 @@
     }
 
     // submitLabel names what the button does ("Delete"); without it the button says OK.
-    async function confirmDialog(title, message, submitLabel) {
-        return modalDialog({ title, message, confirmOnly: true, submitLabel });
+    async function confirmDialog(title, message, submitLabel, dialogOptions) {
+        return modalDialog(Object.assign({}, dialogOptions || {}, { title, message, confirmOnly: true, submitLabel }));
     }
 
     function desktopFileDialogContext(appId) {
@@ -783,7 +783,9 @@
         const form = overlay.querySelector('form');
         const input = overlay.querySelector('input,select');
         const primaryBtn = overlay.querySelector('[type="submit"]') || overlay.querySelector('[data-cancel]');
-        if (input) {
+        if (options.focusCancel) {
+            overlay.querySelector('[data-cancel]')?.focus();
+        } else if (input) {
             input.focus();
             input.select?.();
         } else if (primaryBtn) {
@@ -993,15 +995,16 @@
         return workspaceJoinPath(dir, baseName + ' ' + Date.now());
     }
 
-    async function restorePathsFromTrash(paths) {
+    async function restorePathsFromTrash(paths, destination) {
         if (desktopReadonly()) return [];
         const unique = [...new Set((paths || []).map(normalizeDesktopPath).filter(isInsideTrashPath))];
         if (!unique.length) return [];
+        const resolutions = destination ? Object.fromEntries(unique.map(path => [path, { destination: String(destination) }])) : undefined;
         let moves = [];
         try {
             const result = await api('/api/desktop/trash', {
                 method: 'POST', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ paths: unique, restore: true })
+                body: JSON.stringify({ paths: unique, restore: true, ...(resolutions ? { resolutions } : {}) })
             });
             moves = result.moves || [];
         } catch (err) {
@@ -1612,7 +1615,7 @@
         if (appId === 'editor') return renderEditor(id, context.path || 'Documents/untitled.txt', context.path ? context.content : '');
         if (appId === 'writer' && window.WriterApp && typeof window.WriterApp.render === 'function') {
             // Writer lists its recent documents itself and records files it opens or saves from inside the window.
-            return window.WriterApp.render(contentEl(id), id, { ...officeAppContext(context), recentFiles: readRecentFiles, recordRecentFile, forgetRecentFile: removeRecentFilesAtPath });
+            return window.WriterApp.render(contentEl(id), id, { ...officeAppContext(context), afterFileChange: path => window.FileManager?.refreshLocalFileMetadata ? window.FileManager.refreshLocalFileMetadata(path) : refreshDesktopAfterFileChange(), recentFiles: readRecentFiles, recordRecentFile, forgetRecentFile: removeRecentFilesAtPath });
         }
         if (appId === 'layerling') {
             return window.LayerlingApp.render(contentEl(id), id, Object.assign(officeAppContext(context), {

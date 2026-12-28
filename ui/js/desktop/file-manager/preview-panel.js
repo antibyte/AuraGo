@@ -43,7 +43,7 @@
             const size = getSelectedSize();
             body = `<div class="fm-preview-multi">
                 <div class="fm-preview-icon-large">${iconMarkup('copy', '📋', '', 48)}</div>
-                <div class="fm-preview-name">${esc(t('desktop.fm.selected', { count: selected.length }))}</div>
+                <div class="fm-preview-name">${esc(selectedCountText(selected.length))}</div>
                 <div class="fm-preview-info-row">
                     <span class="fm-preview-info-label">${esc(t('desktop.fm.prop_size'))}:</span>
                     <span class="fm-preview-info-val">${esc(fmtBytes(size))}</span>
@@ -53,7 +53,7 @@
             const file = selected[0];
             header = `<div class="fm-preview-header">
                 <h3>${esc(t('desktop.fm.preview_properties'))}</h3>
-                <button type="button" class="fm-preview-close" data-action="toggle-preview" title="${esc(t('desktop.close'))}">&times;</button>
+                <button type="button" class="fm-preview-close" data-action="toggle-preview" title="${esc(t('desktop.fm.preview_back'))}" aria-label="${esc(t('desktop.fm.preview_back'))}">${esc(t('desktop.fm.preview_back'))}</button>
             </div>`;
             
             const isImg = isPreviewableImage(file);
@@ -112,7 +112,7 @@
         }
         
         const width = fm.previewWidth || 250;
-        if (!header.includes('data-action="toggle-preview"')) header = header.replace('</h3>', `</h3><button type="button" class="fm-preview-close" data-action="toggle-preview" title="${esc(t('desktop.close'))}">&times;</button>`);
+        if (!header.includes('data-action="toggle-preview"')) header = header.replace('</h3>', `</h3><button type="button" class="fm-preview-close" data-action="toggle-preview" title="${esc(t('desktop.fm.preview_back'))}" aria-label="${esc(t('desktop.fm.preview_back'))}">${esc(t('desktop.fm.preview_back'))}</button>`);
         
         return `<div class="fm-preview-panel" style="width: ${width}px" role="complementary">
             <div class="fm-preview-resize" data-resize-handle="preview"></div>

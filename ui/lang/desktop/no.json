@@ -21620,5 +21620,19 @@
   "pixel.close_unsaved_message": "Vil du lagre endringene før du lukker vinduet eller åpner et annet bilde?",
   "pixel.ora_close_unsupported": "Pixel kan ikke lagre laggrupper eller enkelte metadata i OpenRaster uten datatap. La Pixel stå åpent, eller eksporter bildet uttrykkelig som et sammenslått bilde.",
   "pixel.mobile_tools": "Verktøy",
-  "pixel.mobile_panels": "Paneler"
+  "pixel.mobile_panels": "Paneler",
+  "desktop.fm.selected_one": "1 element valgt",
+  "desktop.fm.preview_back": "Tilbake til filer",
+  "desktop.fm.restore_destination_title": "Velg gjenopprettingssted",
+  "desktop.fm.restore_destination_confirm": "Gjenopprett {{count}} elementer til {{destination}}?",
+  "desktop.fm.restore_destination_unavailable": "Kan ikke velge en gjenopprettingsmappe her.",
+  "desktop.fm.restore_notes_separately": "Gjenopprett Notes-elementer separat fra andre papirkurv-elementer.",
+  "desktop.fm.confirm_move_to_trash_single": "Flytt element til papirkurven",
+  "desktop.fm.confirm_move_to_trash": "Flytt {{count}} elementer til papirkurven?",
+  "desktop.fm.move_to_trash": "Flytt til papirkurven",
+  "desktop.fm.move_to_trash_message": "Disse elementene flyttes til papirkurven: {{names}}",
+  "desktop.fm.confirm_delete_permanently_single": "Slett {{name}} permanent?",
+  "desktop.fm.confirm_delete_permanently": "Slett {{count}} elementer permanent?",
+  "desktop.fm.delete_permanently": "Slett permanent",
+  "desktop.fm.delete_permanently_message": "Disse elementene slettes permanent: {{names}}"
 }

@@ -21620,5 +21620,19 @@
   "pixel.close_unsaved_message": "विंडो बंद करने या दूसरी छवि खोलने से पहले बदलाव सहेजें?",
   "pixel.ora_close_unsupported": "Pixel, परत समूहों या कुछ मेटाडेटा को बिना डेटा खोए OpenRaster में सहेज नहीं सकता। Pixel खुला रखें या छवि को स्पष्ट रूप से एक परत वाली फ़ाइल के रूप में निर्यात करें।",
   "pixel.mobile_tools": "टूल",
-  "pixel.mobile_panels": "पैनल"
+  "pixel.mobile_panels": "पैनल",
+  "desktop.fm.selected_one": "1 आइटम चुना गया",
+  "desktop.fm.preview_back": "फ़ाइलों पर वापस जाएँ",
+  "desktop.fm.restore_destination_title": "पुनर्स्थापना स्थान चुनें",
+  "desktop.fm.restore_destination_confirm": "{{count}} आइटम {{destination}} में पुनर्स्थापित करें?",
+  "desktop.fm.restore_destination_unavailable": "यहाँ पुनर्स्थापना फ़ोल्डर नहीं चुना जा सकता।",
+  "desktop.fm.restore_notes_separately": "Notes आइटम को Trash के अन्य आइटम से अलग पुनर्स्थापित करें।",
+  "desktop.fm.confirm_move_to_trash_single": "आइटम को Trash में ले जाएँ",
+  "desktop.fm.confirm_move_to_trash": "{{count}} आइटम Trash में ले जाएँ?",
+  "desktop.fm.move_to_trash": "Trash में ले जाएँ",
+  "desktop.fm.move_to_trash_message": "ये आइटम Trash में ले जाए जाएँगे: {{names}}",
+  "desktop.fm.confirm_delete_permanently_single": "{{name}} को हमेशा के लिए मिटाएँ?",
+  "desktop.fm.confirm_delete_permanently": "{{count}} आइटम हमेशा के लिए मिटाएँ?",
+  "desktop.fm.delete_permanently": "हमेशा के लिए मिटाएँ",
+  "desktop.fm.delete_permanently_message": "ये आइटम हमेशा के लिए मिटा दिए जाएँगे: {{names}}"
 }

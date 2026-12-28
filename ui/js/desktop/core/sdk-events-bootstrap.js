@@ -927,7 +927,12 @@
         if ((event.key === 'Enter' || event.key === 'Delete' || event.key === 'F2') && !desktopIconKeysAllowed(event)) return;
         switch (event.key) {
         case 'Enter': {
-            const icon = selectedDesktopIcon();
+            const focusedIcon = event.target instanceof Element ? event.target.closest('.vd-icon') : null;
+            const icon = focusedIcon || selectedDesktopIcon();
+            if (focusedIcon) {
+                event.preventDefault();
+                selectDesktopIcon(focusedIcon);
+            }
             if (icon) activateDesktopItem(icon);
             return;
         }

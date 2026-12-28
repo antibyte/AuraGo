@@ -21620,5 +21620,19 @@
   "pixel.close_unsaved_message": "Vuoi salvare le modifiche prima di chiudere la finestra o aprire un’altra immagine?",
   "pixel.ora_close_unsupported": "Pixel non può salvare gruppi di livelli o alcuni metadati in OpenRaster senza perdita di dati. Lascia Pixel aperto oppure esporta esplicitamente l’immagine unita.",
   "pixel.mobile_tools": "Strumenti",
-  "pixel.mobile_panels": "Pannelli"
+  "pixel.mobile_panels": "Pannelli",
+  "desktop.fm.selected_one": "1 elemento selezionato",
+  "desktop.fm.preview_back": "Torna ai file",
+  "desktop.fm.restore_destination_title": "Scegli posizione di ripristino",
+  "desktop.fm.restore_destination_confirm": "Ripristinare {{count}} elementi in {{destination}}?",
+  "desktop.fm.restore_destination_unavailable": "Qui non è possibile scegliere una cartella di ripristino.",
+  "desktop.fm.restore_notes_separately": "Ripristina gli elementi di Notes separatamente dagli altri elementi del Cestino.",
+  "desktop.fm.confirm_move_to_trash_single": "Sposta elemento nel Cestino",
+  "desktop.fm.confirm_move_to_trash": "Spostare {{count}} elementi nel Cestino?",
+  "desktop.fm.move_to_trash": "Sposta nel Cestino",
+  "desktop.fm.move_to_trash_message": "Questi elementi verranno spostati nel Cestino: {{names}}",
+  "desktop.fm.confirm_delete_permanently_single": "Eliminare definitivamente {{name}}?",
+  "desktop.fm.confirm_delete_permanently": "Eliminare definitivamente {{count}} elementi?",
+  "desktop.fm.delete_permanently": "Elimina definitivamente",
+  "desktop.fm.delete_permanently_message": "Questi elementi verranno eliminati definitivamente: {{names}}"
 }

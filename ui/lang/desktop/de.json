@@ -21620,5 +21620,19 @@
   "pixel.close_unsaved_message": "Möchtest Du die Änderungen speichern, bevor Du das Fenster schließt oder ein anderes Bild öffnest?",
   "pixel.ora_close_unsupported": "Pixel kann Ebenengruppen oder bestimmte Metadaten nicht verlustfrei in OpenRaster speichern. Lass Pixel geöffnet oder exportiere das Bild ausdrücklich als zusammengeführte Datei.",
   "pixel.mobile_tools": "Werkzeuge",
-  "pixel.mobile_panels": "Bereiche"
+  "pixel.mobile_panels": "Bereiche",
+  "desktop.fm.selected_one": "1 Element ausgewählt",
+  "desktop.fm.preview_back": "Zurück zu Dateien",
+  "desktop.fm.restore_destination_title": "Wiederherstellungsort wählen",
+  "desktop.fm.restore_destination_confirm": "{{count}} Elemente nach {{destination}} wiederherstellen?",
+  "desktop.fm.restore_destination_unavailable": "Der Zielordner kann hier nicht gewählt werden.",
+  "desktop.fm.restore_notes_separately": "Notes-Einträge bitte getrennt von anderen Papierkorbeinträgen wiederherstellen.",
+  "desktop.fm.confirm_move_to_trash_single": "Element in den Papierkorb verschieben",
+  "desktop.fm.confirm_move_to_trash": "{{count}} Elemente in den Papierkorb verschieben?",
+  "desktop.fm.move_to_trash": "In den Papierkorb",
+  "desktop.fm.move_to_trash_message": "Diese Elemente werden in den Papierkorb verschoben: {{names}}",
+  "desktop.fm.confirm_delete_permanently_single": "{{name}} endgültig löschen?",
+  "desktop.fm.confirm_delete_permanently": "{{count}} Elemente endgültig löschen?",
+  "desktop.fm.delete_permanently": "Endgültig löschen",
+  "desktop.fm.delete_permanently_message": "Diese Elemente werden endgültig gelöscht: {{names}}"
 }

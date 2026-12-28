@@ -21620,5 +21620,19 @@
   "pixel.close_unsaved_message": "Queres guardar as alterações antes de fechares esta janela ou abrires outra imagem?",
   "pixel.ora_close_unsupported": "O Pixel não consegue guardar grupos de camadas ou alguns metadados em OpenRaster sem perder dados. Mantém o Pixel aberto ou exporta explicitamente a imagem achatada.",
   "pixel.mobile_tools": "Ferramentas",
-  "pixel.mobile_panels": "Painéis"
+  "pixel.mobile_panels": "Painéis",
+  "desktop.fm.selected_one": "1 item selecionado",
+  "desktop.fm.preview_back": "Voltar aos ficheiros",
+  "desktop.fm.restore_destination_title": "Escolher local de restauro",
+  "desktop.fm.restore_destination_confirm": "Restaurar {{count}} item(ns) em {{destination}}?",
+  "desktop.fm.restore_destination_unavailable": "Não é possível escolher uma pasta de restauro aqui.",
+  "desktop.fm.restore_notes_separately": "Restaure os itens de Notes separadamente dos restantes itens do Lixo.",
+  "desktop.fm.confirm_move_to_trash_single": "Mover item para o Lixo",
+  "desktop.fm.confirm_move_to_trash": "Mover {{count}} itens para o Lixo?",
+  "desktop.fm.move_to_trash": "Mover para o Lixo",
+  "desktop.fm.move_to_trash_message": "Estes itens serão movidos para o Lixo: {{names}}",
+  "desktop.fm.confirm_delete_permanently_single": "Eliminar {{name}} permanentemente?",
+  "desktop.fm.confirm_delete_permanently": "Eliminar {{count}} itens permanentemente?",
+  "desktop.fm.delete_permanently": "Eliminar permanentemente",
+  "desktop.fm.delete_permanently_message": "Estes itens serão eliminados permanentemente: {{names}}"
 }

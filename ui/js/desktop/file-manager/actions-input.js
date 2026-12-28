@@ -39,7 +39,7 @@
         return `<div class="fm-statusbar">
             <div class="fm-status-left">
                 <span>${esc(t('desktop.fm.items', { count: totalItems }))}</span>
-                ${selectedCount > 0 ? `<span class="fm-status-sep">|</span><span>${esc(t('desktop.fm.selected', { count: selectedCount }))}${esc(selectedSize)}</span>` : ''}
+                ${selectedCount > 0 ? `<span class="fm-status-sep">|</span><span>${esc(selectedCountText(selectedCount))}${esc(selectedSize)}</span>` : ''}
                 ${clipboardIndicator}
             </div>
             <div class="fm-status-right">
@@ -77,6 +77,7 @@
 
         // Tab click and drag-drop events
         root.querySelectorAll('.fm-tab').forEach(tab => {
+            tab.addEventListener('keydown', handleTabKeyDown);
             tab.addEventListener('click', e => {
                 if (e.target.closest('[data-action="close-tab"]')) return;
                 const idx = parseInt(tab.dataset.tabIndex);
@@ -321,7 +322,7 @@
         else if (action === 'new-file') createNewFile();
         else if (action === 'new-folder') createNewFolder();
         else if (action === 'sort-menu') showSortMenu(e);
-        else if (action === 'toggle-hidden') { fm.showHidden = !fm.showHidden; renderAll(); }
+        else if (action === 'toggle-hidden') { fm.showHidden = !fm.showHidden; applyFilter(); renderAll(); }
         else if (action === 'toggle-preview') { fm.previewOpen = !fm.previewOpen; savePreferences(); renderAll(); }
         else if (action === 'toggle-split') { if (typeof toggleSplitView === 'function') toggleSplitView(); }
         else if (action === 'calc-folder-size') {
@@ -336,7 +337,8 @@
     }
 
     function isCompactViewportFM() {
-        return !!(window.matchMedia && window.matchMedia('(max-width: 820px)').matches);
+        const rootWidth = fm.host?.querySelector('.file-manager')?.clientWidth || 0;
+        return rootWidth > 0 ? rootWidth <= 820 : !!(window.matchMedia && window.matchMedia('(max-width: 820px)').matches);
     }
 
     function readonlyGuardItems(items) {
@@ -768,6 +770,7 @@
         const backBtn = fm.host.querySelector('[data-action="back"]');
         const fwdBtn = fm.host.querySelector('[data-action="forward"]');
         const sidebarBtn = fm.host.querySelector('[data-action="sidebar-toggle"]');
+        const splitBtn = fm.host.querySelector('[data-action="toggle-split"]');
         const history = sharedFileHistorySnapshot();
         const undoBtn = fm.host.querySelector('[data-action="history-undo"]');
         const redoBtn = fm.host.querySelector('[data-action="history-redo"]');
@@ -775,6 +778,7 @@
         if (fwdBtn) fwdBtn.disabled = !canGoForward();
         if (undoBtn) undoBtn.disabled = !history.canUndo;
         if (redoBtn) redoBtn.disabled = !history.canRedo;
+        if (splitBtn) splitBtn.disabled = !fm.splitViewEnabled && !canSplitView();
         if (sidebarBtn) {
             sidebarBtn.classList.toggle('active', fm.sidebarOpen);
             sidebarBtn.setAttribute('aria-expanded', fm.sidebarOpen ? 'true' : 'false');
