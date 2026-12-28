@@ -774,9 +774,16 @@
 
         const closeDrawer = () => {
             drawer.classList.remove('open');
+            drawer.setAttribute('aria-hidden', 'true');
+            drawer.setAttribute('inert', '');
             backdrop.classList.remove('active');
-            if (drawerBtn) drawerBtn.setAttribute('aria-expanded', 'false');
-            window.setTimeout(() => { if (!drawer.classList.contains('open')) backdrop.hidden = true; }, 220);
+            if (drawerBtn) {
+                drawerBtn.setAttribute('aria-expanded', 'false');
+                if (drawerBtn.getClientRects().length) drawerBtn.focus();
+            }
+            window.setTimeout(() => {
+                if (!drawer.classList.contains('open')) backdrop.hidden = true;
+            }, 220);
         };
 
         if (drawer.classList.contains('open')) {
@@ -787,6 +794,8 @@
 
         desktopSound('menu.open');
         drawer.classList.add('open');
+        drawer.setAttribute('aria-hidden', 'false');
+        drawer.removeAttribute('inert');
         backdrop.hidden = false;
         if (drawerBtn) drawerBtn.setAttribute('aria-expanded', 'true');
         window.requestAnimationFrame(() => backdrop.classList.add('active'));
@@ -797,7 +806,11 @@
             const closeBtn = document.getElementById('vd-widget-drawer-close');
             if (closeBtn) closeBtn.addEventListener('click', closeDrawer);
             document.addEventListener('keydown', (event) => {
-                if (event.key === 'Escape' && drawer.classList.contains('open')) closeDrawer();
+                if (event.key === 'Escape' && drawer.classList.contains('open')) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    closeDrawer();
+                }
             });
         }
 
