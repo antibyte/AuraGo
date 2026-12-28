@@ -748,7 +748,9 @@ async function testGameMakerSpriteBrowserOwnsSelectionAndCleanup() {
       },
       assetPackImageURL: id => '/packs/' + id, startJob() { starts++; }
     } };
-  const context = { window: {}, AbortController };
+  let pendingFilter;
+  const context = { window: {}, AbortController,
+    setTimeout(fn) { pendingFilter = fn; return 1; }, clearTimeout() { pendingFilter = null; } };
   vm.runInNewContext(read('ui/js/desktop/apps/game-maker-studio-assets.js'), context);
   const assets = context.window.GameMakerStudioAssets;
   assets.show(state, { showModal(_state, _html, mount) { mount(layer); }, modalError() { assert.fail('late request touched closed modal'); } });
@@ -756,6 +758,16 @@ async function testGameMakerSpriteBrowserOwnsSelectionAndCleanup() {
   await Promise.resolve();
   const cards = node('[data-asset-cards]');
   assert.match(cards.innerHTML, /data-pack="space-shooter"/);
+  const search = node('[data-asset-search]');
+  search.value = 'ships';
+  search.handlers.input();
+  pendingFilter();
+  search.value = 'other';
+  search.handlers.input();
+  assert.equal(typeof pendingFilter, 'function');
+  search.value = ' Ships ';
+  search.handlers.input();
+  assert.equal(pendingFilter, null, 'returning to the current query must keep the original click targets');
   assert.equal(typeof finishDetail, 'function', 'the first sprite pack must load its detail');
   cards.handlers.change({ target: { dataset: { selectPack: 'space-shooter' }, checked: true } });
   assert.equal(state.selectedAssetPackIDs.join(), 'space-shooter');

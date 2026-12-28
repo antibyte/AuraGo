@@ -310,6 +310,7 @@
             // are only needed by a selected viewer, never to paint a card.
             let index = [], results = [], windowStart = -1, windowEnd = -1;
             let searchTimer = 0, scrollFrame = 0;
+            let appliedQuery = '';
             const manifests = new Map();
             function indexCards() {
                 const sheets = packs.filter(p => p.kind === 'sprite2d' && p.manifest_schema !== 2);
@@ -377,11 +378,11 @@
             function renderCards() {
                 if (searchTimer) clearTimeout(searchTimer);
                 searchTimer = 0;
-                const query = search.value.trim().toLowerCase();
+                appliedQuery = search.value.trim().toLowerCase();
                 results = index.filter(({pack, group, text}) =>
                     (kind.value === 'all' || kind.value === pack.kind) &&
                     (!category.value || category.value === pack.id || category.value === group) &&
-                    text.includes(query));
+                    text.includes(appliedQuery));
                 cards.scrollTop = 0;
                 windowStart = -1;
                 paintWindow();
@@ -604,6 +605,7 @@
             kind.addEventListener('change', showAssetKind);
             search.addEventListener('input', () => {
                 clearTimeout(searchTimer);
+                if (search.value.trim().toLowerCase() === appliedQuery) return;
                 searchTimer = setTimeout(renderCards, 100);
             });
             category.addEventListener('change', renderCards);

@@ -119,6 +119,7 @@ window.pausesAndResumes=async(label,stop,play)=>{
 	for _, pack := range []string{"aurago-pirates-topdown", "aurago-pirates-side"} {
 		choose(`[data-asset-category]`, pack)
 		page.MustElement(`[data-asset-search]`).MustSelectAllText().MustInput("diver brass")
+		page.MustWait(`()=>!!document.querySelector('[data-asset-cards] [aria-setsize="1"]')`)
 		page.MustElement(`[data-select-entry="people-diver-brass"][data-entry-pack="` + pack + `"]`).MustClick()
 	}
 	if n := page.MustEval(`()=>state.selectedAssetSelections.length`).Int(); n != 2 {
