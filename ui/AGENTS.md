@@ -342,6 +342,7 @@ New app-scoped prefixes must contain no `ad` substring; verify
   context, window, start and navigation menu, clock, notification centre, quick settings and window layouts. Add new
   shell popups there. The same request without the marker is the app's own `contextMenu.clear()` and closes the
   context menu only.
+- `core/compact-controls-runtime.js` owns the compact taskbar, the widget drawer's open/close and Escape handling, and the Start menu swipe.
 - The compact Standard taskbar More group is a shell popup too. Include its open
   state in `shellMenuOpen`/`reportShellMenus` and close it in `closeShellMenus`,
   so real input reported from app frames dismisses it and consumes Escape there.

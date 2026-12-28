@@ -74,6 +74,7 @@ const desktopMainParts = [
   'ui/js/desktop/core/desktop-file-drops.js',
   'ui/js/desktop/core/desktop-window-file-drops.js',
   'ui/js/desktop/core/widget-drawer-runtime.js',
+  'ui/js/desktop/core/compact-controls-runtime.js',
   'ui/js/desktop/core/widget-sysmon-runtime.js',
   'ui/js/desktop/core/widget-meshcore-runtime.js',
   'ui/js/desktop/core/widget-printer-runtime.js',

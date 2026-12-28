@@ -8,6 +8,8 @@ import (
 
 func TestDesktopSDKWindowControlKeyboardBrowser(t *testing.T) {
 	page := openSDKContextMenuDesktop(t)
+	page.MustSetViewport(1280, 720, 1.5, false)
+	setSDKContextMenuTheme(page, "fruity")
 	page.MustEval(`()=>auditTest.openApp('ctxprobe')`)
 	waitSDKContextMenuFrame(page, sdkContextMenuWindowFrame)
 
@@ -21,6 +23,15 @@ func TestDesktopSDKWindowControlKeyboardBrowser(t *testing.T) {
 	maximized := func() bool {
 		return page.MustEval(`()=>!!auditTest.state.windows.get(auditTest.state.activeWindowId).maximized`).Bool()
 	}
+	bounds := func() string {
+		t.Helper()
+		page.MustWait(`()=>{const w=auditTest.state.windows.get(auditTest.state.activeWindowId);
+			return !!w && !w.element.matches('.vd-window-bounds-animated,.vd-window-opening')}`)
+		return page.MustEval(`()=>{const w=auditTest.state.windows.get(auditTest.state.activeWindowId), e=w.element;
+			return JSON.stringify([e.offsetLeft,e.offsetTop,e.offsetWidth,e.offsetHeight]);}`).Str()
+	}
+	initial := bounds()
+	initialTitle := page.MustEval(`()=>auditTest.state.windows.get(auditTest.state.activeWindowId).element.querySelector('[data-action=maximize]').title`).Str()
 	for i, key := range []input.Key{input.Enter, input.Space} {
 		before := maximized()
 		page.MustEval(`()=>auditTest.state.windows.get(auditTest.state.activeWindowId).element.querySelector('[data-action=maximize]').focus()`)
@@ -30,6 +41,14 @@ func TestDesktopSDKWindowControlKeyboardBrowser(t *testing.T) {
 		}
 		if maximized() == before {
 			t.Error("window control did not activate")
+		}
+		title := page.MustEval(`()=>{const b=auditTest.state.windows.get(auditTest.state.activeWindowId).element.querySelector('[data-action=maximize]');
+			return b.title === b.getAttribute('aria-label') ? b.title : ''}`).Str()
+		if title == "" || (title == initialTitle) != (i == 1) {
+			t.Errorf("window control still has wrong name at step %d: %q, original %q", i+1, title, initialTitle)
+		}
+		if got := bounds(); i == 1 && got != initial {
+			t.Errorf("restore bounds %s, expected %s", got, initial)
 		}
 	}
 

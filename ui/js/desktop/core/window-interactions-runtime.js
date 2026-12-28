@@ -515,10 +515,7 @@ function wireWindow(win, id) {
         if (!p) return false;
         animateWindowBounds(win, () => {
             desktopWindowRememberRestoreBounds(item, windowBounds(win));
-            if (item.maximized) {
-                item.maximized = false;
-                win.classList.remove('maximized');
-            }
+            if (item.maximized) setWindowMaximized(item, false);
             item.snapped = zone;
             win.style.left = p.left + 'px';
             win.style.top = p.top + 'px';
@@ -644,6 +641,16 @@ function wireWindow(win, id) {
         return { width, height };
     }
 
+    function setWindowMaximized(item, maximized) {
+        item.maximized = maximized;
+        item.element.classList.toggle('maximized', maximized);
+        const button = item.element.querySelector('[data-action="maximize"]');
+        if (button) {
+            button.title = t(maximized ? 'desktop.restore' : 'desktop.maximize');
+            button.setAttribute('aria-label', button.title);
+        }
+    }
+
     function toggleMaximizeWindow(id) {
         const item = state.windows.get(id);
         if (!item) return;
@@ -653,12 +660,11 @@ function wireWindow(win, id) {
         animateWindowBounds(win, () => {
             if (item.maximized) {
                 const b = item.restoreBounds || { left: 80, top: 48, width: 820, height: 560 };
-                win.classList.remove('maximized');
+                setWindowMaximized(item, false);
                 win.style.left = b.left + 'px';
                 win.style.top = b.top + 'px';
                 win.style.width = b.width + 'px';
                 win.style.height = b.height + 'px';
-                item.maximized = false;
                 item.snapped = '';
                 item.restoreBounds = null;
             } else {
@@ -666,12 +672,11 @@ function wireWindow(win, id) {
                 item.snapped = '';
                 const bounds = windowLayoutLimits(win);
                 const rect = desktopWindowLayoutRect('maximize', bounds.width, bounds.height);
-                win.classList.add('maximized');
+                setWindowMaximized(item, true);
                 win.style.left = rect.left + 'px';
                 win.style.top = rect.top + 'px';
                 win.style.width = rect.width + 'px';
                 win.style.height = rect.height + 'px';
-                item.maximized = true;
             }
         });
         emitDesktopWindowEffect(item.maximized ? 'maximize' : 'restore', id);
