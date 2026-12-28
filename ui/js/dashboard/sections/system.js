@@ -170,9 +170,14 @@
                 local_wikipedia: dashIcon('book'),
                 homepage: dashIcon('home'), virustotal: dashIcon('virus'), brave_search: dashIcon('search'),
                 firewall: dashIcon('firewall'), remote_control: dashIcon('device'), web_scraper: dashIcon('spider'),
-                skill_manager: dashIcon('puzzle')
+                skill_manager: dashIcon('puzzle'),
+                cyd: dashIcon('monitor'), grafana: dashIcon('monitor'), ollama_managed: dashIcon('device'),
+                uptime_kuma: dashIcon('monitor'), video_generation: dashIcon('video')
             };
             const names = {
+                cyd: t('dashboard.integration_cyd'), grafana: t('dashboard.integration_grafana'),
+                ollama_managed: t('dashboard.integration_ollama_managed'), uptime_kuma: t('dashboard.integration_uptime_kuma'),
+                video_generation: t('dashboard.integration_video_generation'),
                 telegram: t('dashboard.integration_telegram'), whatsapp: t('dashboard.integration_whatsapp'), discord: t('dashboard.integration_discord'),
                 email: t('dashboard.integration_email'), home_assistant: t('dashboard.integration_home_assistant'),
                 docker: t('dashboard.integration_docker'), co_agents: t('dashboard.integration_co_agents'),

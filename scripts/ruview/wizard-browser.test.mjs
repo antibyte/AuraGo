@@ -36,7 +36,7 @@ const server = createServer(async (req, res) => {
                 if (catalogFault === 'revision') catalog.revision = '0'.repeat(40);
                 return res.end(JSON.stringify(catalog));
             }
-            if (route === 'status' && statusError) {res.statusCode=statusError;return res.end(JSON.stringify({error:'fixture status unavailable'}));}
+            if (route === 'status' && statusError) {res.statusCode=statusError;return res.end(statusError===403?'Forbidden':JSON.stringify({error:'fixture status unavailable'}));}
             if (route === 'nodes' && req.method === 'POST') {
                 let body='';for await(const chunk of req)body+=chunk;
                 const payload=JSON.parse(body);
@@ -59,7 +59,7 @@ const server = createServer(async (req, res) => {
             const theme = url.searchParams.get('theme') === 'standard' ? 'standard' : 'fruity';
             const mode = url.searchParams.get('mode') === 'dark' ? 'dark' : 'light';
             res.setHeader('Content-Type','text/html; charset=utf-8');
-            return res.end(`<!doctype html><html lang="${lang}" data-theme="dark"><head><meta charset="utf-8"><link rel="stylesheet" href="/shared-variables.css"><link rel="stylesheet" href="/shared-components.css"><link rel="stylesheet" href="/css/desktop-shell.bundle.css"><link rel="stylesheet" href="/css/ruview.css"></head><body class="desktop-body" data-theme="${theme}" data-fruity-mode="${mode}"><main id="app"></main><script src="/js/shared/lazy-assets.js"></script><script src="/js/desktop/apps/ruview-model.js"></script><script src="/js/desktop/apps/ruview-store.js"></script><script src="/js/desktop/apps/ruview-views.js"></script><script src="/js/desktop/apps/ruview.js"></script><script>window.BUILD_VERSION=${JSON.stringify(buildVersion)};const dict=${JSON.stringify(dict)};RuViewApp.render(document.getElementById('app'),'fixture',{t:k=>dict[k]||k,esc:s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')});</script></body></html>`);
+            return res.end(`<!doctype html><html lang="${lang}" data-theme="dark"><head><meta charset="utf-8"><link rel="stylesheet" href="/shared-variables.css"><link rel="stylesheet" href="/shared-components.css"><link rel="stylesheet" href="/css/desktop-shell.bundle.css"><link rel="stylesheet" href="/css/ruview.css"></head><body class="desktop-body" data-theme="${theme}" data-fruity-mode="${mode}" data-scheme="${theme==='standard'?'dark':mode}"><main id="app"></main><script src="/js/shared/lazy-assets.js"></script><script src="/js/desktop/apps/ruview-model.js"></script><script src="/js/desktop/apps/ruview-store.js"></script><script src="/js/desktop/apps/ruview-views.js"></script><script src="/js/desktop/apps/ruview.js"></script><script>window.BUILD_VERSION=${JSON.stringify(buildVersion)};const dict=${JSON.stringify(dict)};RuViewApp.render(document.getElementById('app'),'fixture',{t:k=>dict[k]||k,esc:s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')});</script></body></html>`);
         }
         const relative = url.pathname.slice(1);
         if (!relative || relative.includes('..')) { res.writeHead(404).end(); return; }
@@ -81,11 +81,13 @@ try {
         Object.defineProperty(navigator, 'serial', {value:{requestPort:async () => {
             const state = window.serialFixture;
             state.requests++;
+            if(state.delayChooser)await new Promise(resolve=>state.finishChooser=resolve);
             if (state.cancel) throw new DOMException('No port selected', 'NotFoundError');
             let receiver;
             const port = {
                 getInfo:() => ({usbVendorId:0x303a,usbProductId:state.usbProductId}),
                 async open() {
+                    state.opens=(state.opens||0)+1;
                     if (state.fail) throw Error('Fixture port busy');
                     this.readable = new ReadableStream({start(controller){receiver=controller;}});
                     this.writable = new WritableStream({write(bytes){
@@ -205,7 +207,9 @@ try {
     assert.equal(await action('verify').isDisabled(),true);
     await input('ssid').fill('memory-only'); await input('password').fill('fixture-password'); await input('node').fill('7');
     await page.evaluate(() => serialFixture.cancel=true);
+    await input('erase').check();
     await action('flash').click();
+    assert.equal(await input('erase').isChecked(),false,'cancelling the chooser consumes erase consent');
     await page.waitForFunction(() => document.querySelector('dialog section [role="status"]').textContent.includes('Abgebrochen'));
     assert.equal(await input('ssid').inputValue(),'memory-only');
     assert.equal(await input('password').inputValue(),'fixture-password');
@@ -218,6 +222,8 @@ try {
         const profile=catalog.firmware.find(p=>p.id==='esp32s3-16mb-cdc');
         const images=new Map(await Promise.all(profile.parts.map(async p=>[p.offset,new Uint8Array(await (await fetch(window.AuraLazyAssets.versionedURL(`/js/vendor/ruview-firmware/${catalog.revision}/${profile.id}/${p.name}`))).arrayBuffer())])));
         serialFixture.flashWrites=0;
+        serialFixture.erases=[];
+        ESPLoader.prototype.eraseFlash=async()=>serialFixture.erases.push(serialFixture.usbProductId);
         const hold=async phase=>{if(!serialFixture.hold?.[phase])return;delete serialFixture.hold[phase];await new Promise(resolve=>serialFixture.resume=resolve);};
         ESPLoader.prototype.main=async function(){this.chip={CHIP_NAME:'ESP32-S3'};await hold('connecting');};
         ESPLoader.prototype.readFlashId=async()=>24<<16;
@@ -232,6 +238,7 @@ try {
     assert.equal(await page.evaluate(()=>serialFixture.flashWrites),0);
     assert.equal(await input('password').inputValue(),'fixture-password');
     await input('profile').selectOption('esp32s3-16mb-cdc');
+    await input('erase').check();
     await page.evaluate(()=>serialFixture.hold={connecting:true,writing:true,verifying:true,restarting:true});
     await action('flash').click();
     const flashStatus=page.locator('#ruview-flash-status'),next=page.locator('[data-flash-next]'),progress=page.locator('dialog progress');
@@ -247,7 +254,7 @@ try {
     const captureFlashState=async state=>{
         for(const theme of ['standard','fruity-light','fruity-dark'])for(const width of [1100,390]){
             await page.setViewportSize({width,height:900});
-            await page.evaluate(theme=>{document.body.dataset.theme=theme==='standard'?'standard':'fruity';document.body.dataset.fruityMode=theme.endsWith('dark')?'dark':'light';},theme);
+            await page.evaluate(theme=>{document.body.dataset.theme=theme==='standard'?'standard':'fruity';document.body.dataset.fruityMode=theme.endsWith('dark')?'dark':'light';document.body.dataset.scheme=theme==='fruity-light'?'light':'dark';},theme);
             await (state==='writing'?action('flash'):next).scrollIntoViewIfNeeded();
             assert.equal(await page.locator('dialog').evaluate(d=>d.scrollWidth>d.clientWidth+1),false,`${state}/${theme}/${width}: overflow`);
             await page.screenshot({path:`reports/ruview-wizard/${state}-${theme}-${width}.png`});
@@ -282,10 +289,12 @@ try {
     assert.equal(await input('receiver').evaluate(i=>i===document.activeElement),true,'preserved Wi-Fi skips the disabled credentials');
     await input('keep').uncheck();
     assert.equal(await input('password').inputValue(),'fixture-password','flashing must preserve WLAN drafts for step 2');
+    assert.equal(await input('erase').isChecked(),false);
     await page.evaluate(()=>serialFixture.usbProductId=0x4001);
     await action('flash').click();await ready();
     assert.equal(await page.evaluate(()=>serialFixture.flashWrites),2,'a second S3 16 MiB board using Espressif CDC 303a:4001 must flash in the same open dialog');
     assert.equal(await flashStatus.getAttribute('data-state'),'success');
+    assert.deepEqual(await page.evaluate(()=>serialFixture.erases),[0x1001],'only the explicitly confirmed board was erased');
     for (const fault of ['missing-offset','revision']) {
         catalogFault=fault;
         await action('flash').click();await ready();
@@ -385,16 +394,32 @@ try {
     assert.equal(await page.evaluate(()=>closedInputs.filter(i=>['ssid','password'].includes(i.name)).every(i=>i.value==='')),true,'revoked access clears the retained draft');
     statusError=0;
 
+    await open();await ready();
+    await input('ssid').fill('memory-only');await input('password').fill('fixture-password');
+    for(const [name,value] of [['node','23'],['receiver','10.1.0.5'],['port','5010']]){
+        await action('configure').click();await ready();
+        await action('readback').click();await ready();
+        assert.equal(await action('verify').isEnabled(),true);
+        await input(name).fill(value);
+        assert.equal(await action('readback').isDisabled(),true,name);
+        assert.equal(await action('verify').isDisabled(),true,name);
+        assert.equal(await page.locator('.ruview-steps li.complete').count(),0);
+    }
     for(const event of ['aurago:auth-ended','aurago:desktop-policy']){
         await open();await ready();
         await input('ssid').fill('memory-only');await input('password').fill('fixture-password');
         await action('configure').click();await ready();
         assert.deepEqual(await wifiDraft(),['memory-only','fixture-password']);
+        const opens=await page.evaluate(()=>{serialFixture.delayChooser=true;return serialFixture.opens;});
+        await action('configure').click();
+        await page.waitForFunction(()=>!!serialFixture.finishChooser);
         await page.evaluate(event=>{
             window.closedInputs=[...document.querySelectorAll('dialog input')];
-            window.dispatchEvent(new CustomEvent(event,{detail:{readonly:true}}));
+            document.dispatchEvent(new CustomEvent(event,{detail:{readonly:true}}));
+            serialFixture.finishChooser();
         },event);
         await page.locator('dialog').waitFor({state:'detached'});
+        assert.equal(await page.evaluate(()=>serialFixture.opens),opens,'a late chooser cannot open a port after revocation');
         assert.equal(await page.evaluate(()=>closedInputs.filter(i=>['ssid','password'].includes(i.name)).every(i=>i.value==='')),true,`${event} clears acknowledged credentials`);
     }
 

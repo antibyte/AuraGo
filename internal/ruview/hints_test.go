@@ -242,7 +242,7 @@ func TestRuViewOperationalHintsFireOncePerTransition(t *testing.T) {
 func managedBudget(t *testing.T, mode string) (*Manager, *config.Config, *hintLog) {
 	t.Helper()
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.WriteHeader(http.StatusNoContent)
+		io.WriteString(w, `{"success":true}`)
 	}))
 	t.Cleanup(upstream.Close)
 	c := &config.Config{RuView: config.DefaultRuViewConfig()}

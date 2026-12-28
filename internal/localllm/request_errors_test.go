@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"aurago/internal/config"
@@ -26,67 +27,70 @@ func TestLocalRequestErrorsNeverFailOver(t *testing.T) {
 	for name, raw := range map[string]string{"invalid": "{private-input", "null": "null", "array": "[]", "large": strings.Repeat("x", maxLocalRequestBytes+1)} {
 		for _, streaming := range []bool{false, true} {
 			t.Run(name+map[bool]string{false: "/normal", true: "/stream"}[streaming], func(t *testing.T) {
-				cfg := &config.Config{}
-				cfg.Directories.DataDir = t.TempDir()
-				cfg.LLM.Model = "local-fixture"
-				cfg.FallbackLLM.Enabled, cfg.FallbackLLM.Model = true, "fallback-fixture"
-				cfg.FallbackLLM.ErrorThreshold = 1
-				cfg.FallbackLLM.ProbeIntervalSeconds = 3600
-				logger := slog.New(slog.NewTextHandler(io.Discard, nil))
-				m := NewManager(cfg, nil, logger)
-				defer m.Close()
-				primaryCalls, fallbackCalls := 0, 0
-				var bodies []*requestTestBody
-				transport := m.RoundTripper(roundTripperFunc(func(*http.Request) (*http.Response, error) {
-					t.Fatal("invalid request reached runtime")
-					return nil, nil
-				}))
-				fm := llm.NewFailoverManager(cfg, logger, llm.WithClientFactory(func(slot *config.Config) *openai.Client {
-					cc := openai.DefaultConfig("fixture-key")
-					cc.BaseURL = "http://local.invalid/v1"
-					cc.HTTPClient = &http.Client{Transport: roundTripperFunc(func(req *http.Request) (*http.Response, error) {
-						if slot.LLM.Model == "fallback-fixture" {
-							fallbackCalls++
+				// Simulated transport deadlines must not depend on race instrumentation.
+				synctest.Test(t, func(t *testing.T) {
+					cfg := &config.Config{}
+					cfg.Directories.DataDir = t.TempDir()
+					cfg.LLM.Model = "local-fixture"
+					cfg.FallbackLLM.Enabled, cfg.FallbackLLM.Model = true, "fallback-fixture"
+					cfg.FallbackLLM.ErrorThreshold = 1
+					cfg.FallbackLLM.ProbeIntervalSeconds = 3600
+					logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+					m := NewManager(cfg, nil, logger)
+					defer m.Close()
+					primaryCalls, fallbackCalls := 0, 0
+					var bodies []*requestTestBody
+					transport := m.RoundTripper(roundTripperFunc(func(*http.Request) (*http.Response, error) {
+						t.Fatal("invalid request reached runtime")
+						return nil, nil
+					}))
+					fm := llm.NewFailoverManager(cfg, logger, llm.WithClientFactory(func(slot *config.Config) *openai.Client {
+						cc := openai.DefaultConfig("fixture-key")
+						cc.BaseURL = "http://local.invalid/v1"
+						cc.HTTPClient = &http.Client{Transport: roundTripperFunc(func(req *http.Request) (*http.Response, error) {
+							if slot.LLM.Model == "fallback-fixture" {
+								fallbackCalls++
+								_ = req.Body.Close()
+								return nil, errors.New("unexpected fallback")
+							}
+							primaryCalls++
 							_ = req.Body.Close()
-							return nil, errors.New("unexpected fallback")
+							body := &requestTestBody{Reader: strings.NewReader(raw)}
+							bodies = append(bodies, body)
+							req.Body = body
+							return transport.RoundTrip(req)
+						})}
+						return openai.NewClientWithConfig(cc)
+					}))
+					defer fm.Stop()
+					for range 3 {
+						ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+						var err error
+						if streaming {
+							_, err = fm.CreateChatCompletionStream(ctx, openai.ChatCompletionRequest{})
+						} else {
+							_, err = fm.CreateChatCompletion(ctx, openai.ChatCompletionRequest{})
 						}
-						primaryCalls++
-						_ = req.Body.Close()
-						body := &requestTestBody{Reader: strings.NewReader(raw)}
-						bodies = append(bodies, body)
-						req.Body = body
-						return transport.RoundTrip(req)
-					})}
-					return openai.NewClientWithConfig(cc)
-				}))
-				defer fm.Stop()
-				for range 3 {
-					ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
-					var err error
-					if streaming {
-						_, err = fm.CreateChatCompletionStream(ctx, openai.ChatCompletionRequest{})
-					} else {
-						_, err = fm.CreateChatCompletion(ctx, openai.ChatCompletionRequest{})
+						cancel()
+						if llm.ClassifyError(err) != llm.ErrCategoryNonRetryableConfig {
+							t.Fatalf("unexpected error: %v", err)
+						}
+						if strings.Contains(err.Error(), "private-input") {
+							t.Fatal("request contents leaked")
+						}
 					}
-					cancel()
-					if llm.ClassifyError(err) != llm.ErrCategoryNonRetryableConfig {
-						t.Fatalf("unexpected error: %v", err)
+					if primaryCalls != 3 || fallbackCalls != 0 {
+						t.Fatalf("primary=%d fallback=%d", primaryCalls, fallbackCalls)
 					}
-					if strings.Contains(err.Error(), "private-input") {
-						t.Fatal("request contents leaked")
+					if _, model := fm.ActiveProviderAndModel(); model != "local-fixture" {
+						t.Fatal("route changed")
 					}
-				}
-				if primaryCalls != 3 || fallbackCalls != 0 {
-					t.Fatalf("primary=%d fallback=%d", primaryCalls, fallbackCalls)
-				}
-				if _, model := fm.ActiveProviderAndModel(); model != "local-fixture" {
-					t.Fatal("route changed")
-				}
-				for _, body := range bodies {
-					if body.closed != 1 {
-						t.Fatalf("body closes=%d", body.closed)
+					for _, body := range bodies {
+						if body.closed != 1 {
+							t.Fatalf("body closes=%d", body.closed)
+						}
 					}
-				}
+				})
 			})
 		}
 	}

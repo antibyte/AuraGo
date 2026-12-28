@@ -1482,6 +1482,44 @@ func TestWindowsReleaseChecksumGenerationAvoidsGetFileHash(t *testing.T) {
 	}
 }
 
+func TestWindowsDiskServicePinLoop(t *testing.T) {
+	script := readRepoFile(t, "scripts/make_release.bat")
+	var loop string
+	for _, line := range strings.Split(script, "\n") {
+		if strings.Contains(line, "DISK_DIGEST=%%H") {
+			loop = strings.TrimSpace(line)
+		}
+	}
+	if !strings.Contains(script, "if not defined DISK_DIGEST goto :build_error") || !strings.HasPrefix(loop, "for /f ") || !strings.Contains(loop, "ComputeHash") || !strings.Contains(loop, "$env:DISK_FILE") {
+		t.Fatal("disk pin must hash the selected file with the portable stream API")
+	}
+	if runtime.GOOS != "windows" {
+		return
+	}
+	dir := t.TempDir()
+	path := filepath.Join(dir, "disk fixture.bin")
+	if err := os.WriteFile(path, []byte("abc"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	body := "@echo off\r\nsetlocal EnableDelayedExpansion\r\nset \"DISK_DIGEST=\"\r\n(\r\n" + loop + "\r\nif not defined DISK_DIGEST goto :build_error\r\necho !DISK_DIGEST!\r\n)\r\nexit /b 0\r\n:build_error\r\necho NO_DIGEST\r\nexit /b 1\r\n"
+	if err := os.WriteFile(filepath.Join(dir, "pin.bat"), []byte(body), 0600); err != nil {
+		t.Fatal(err)
+	}
+	run := func(file string) (string, error) {
+		cmd := exec.Command("cmd.exe", "/d", "/c", "pin.bat")
+		cmd.Dir = dir
+		cmd.Env = append(os.Environ(), "DISK_FILE="+file)
+		out, err := cmd.Output()
+		return strings.TrimSpace(string(out)), err
+	}
+	if actual, err := run(path); err != nil || actual != "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad" {
+		t.Fatalf("disk pin mismatch: %v", err)
+	}
+	if output, err := run(path + ".missing"); err == nil || output != "NO_DIGEST" {
+		t.Fatal("missing disk file produced a pin")
+	}
+}
+
 func TestReleaseBuildersRejectCorruptPortableAssets(t *testing.T) {
 	t.Parallel()
 

@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"aurago/internal/testutil"
 )
 
 func TestPriorityTable(t *testing.T) {
@@ -66,17 +68,13 @@ func TestDetectTextSignals(t *testing.T) {
 func TestDetectTextSignalsStaysLinear(t *testing.T) {
 	for _, phrase := range []string{"stop it ", "hör auf ", "lass das ", "calm down ", "beruhig dich "} {
 		message := strings.Repeat(phrase, (1<<20)/len(phrase)) + "x"
-		start := time.Now()
-		got := DetectTextSignals(message)
-		elapsed := time.Since(start)
-		t.Logf("%q x %d bytes: %v in %v", phrase, len(message), got, elapsed)
-		if elapsed > 2*time.Second {
-			t.Errorf("DetectTextSignals(%q repeated) took %v", phrase, elapsed)
-		}
-		wantStop := phrase == "beruhig dich " // a nil continuation list accepts any word
-		if hasStop := slices.Contains(got, SignalTextStop); hasStop != wantStop {
-			t.Errorf("DetectTextSignals(%q repeated) = %v, want stop=%v", phrase, got, wantStop)
-		}
+		testutil.CheckCPUBudget(t, phrase, 2*time.Second, func() {
+			got := DetectTextSignals(message)
+			wantStop := phrase == "beruhig dich " // a nil continuation list accepts any word
+			if hasStop := slices.Contains(got, SignalTextStop); hasStop != wantStop {
+				t.Errorf("DetectTextSignals(%q repeated) = %v, want stop=%v", phrase, got, wantStop)
+			}
+		})
 	}
 }
 

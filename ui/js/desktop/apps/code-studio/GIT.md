@@ -53,7 +53,8 @@ Part of `AGENTS.md` in this folder; its rules hold here too. The server's side: 
   Verify `TestCodeStudioSearchAndGitBrowser`, which limits the drawn rows.
 - Search runs while typing after a short rest. A newer search aborts the older one, and a late answer is dropped. Results belong
   to `state.searchQuery` and `state.searchOptions`, not to what the form shows. Replacing asks with the numbers of hits and files,
-  writes a closed file only while it is as it was read, and offers Undo. Check exact line text including indentation.
+  writes a closed file only while it is as it was read, and offers Undo. Search, previews and replacements share Unicode word
+  boundaries (`\p{L}`, `\p{N}` and `_`) for whole-word matches. Check exact line text including indentation.
   A partial file list, shortened preview or more than 5,000 matches on a line disables both bulk actions. Keep single matches
   available with the same stale check. Verify `replace.test.cjs` and `TestCodeStudioReplaceCoverageBrowser`.
 - Tasks in the code (`todo-store.js`) are one search over all repositories with the tags of the setting `taskTags`, 2,000 hits

@@ -27,70 +27,44 @@ func dataDirectory(c *config.Config) string {
 	return filepath.Join(c.Directories.DataDir, "ruview", "data")
 }
 
-// walkAndStore measures the managed data directory and caches the outcome for
-// Status. The walk runs without any lock; only the cache is written under mu.
-// A walk ended by its context says nothing about the storage and is not cached.
-func (m *Manager) walkAndStore(ctx context.Context, c *config.Config) (int64, error) {
+// A timestamp belongs to a completed walk. During a refresh the old sample
+// stays expired and a concurrent start must fail closed.
+func (m *Manager) sampleStorage(ctx context.Context, c *config.Config) (used int64, sampled bool, err error) {
+	dir := dataDirectory(c)
 	m.mu.Lock()
+	if m.storageBusy {
+		m.mu.Unlock()
+		return 0, false, errStorageUnreadable
+	}
+	if dir == m.storageDir && !m.storageAt.IsZero() && time.Since(m.storageAt) < m.storageEvery {
+		used, failed := m.storageUsed, m.storageErr
+		m.mu.Unlock()
+		if failed {
+			return 0, false, errStorageUnreadable
+		}
+		return used, false, nil
+	}
+	m.storageBusy = true
 	walk := m.walkStorage
 	m.mu.Unlock()
 	if walk == nil {
 		walk = directoryBytes
 	}
-	used, err := walk(ctx, dataDirectory(c))
-	if err != nil && ctx.Err() != nil {
-		return 0, ctx.Err()
-	}
+	used, err = walk(ctx, dir)
 	m.mu.Lock()
-	m.storageAt = time.Now()
-	if err != nil {
-		m.storageUsed, m.storageKnown, m.storageErr = 0, false, true
-	} else {
-		m.storageUsed, m.storageKnown, m.storageErr = used, true, false
+	defer m.mu.Unlock()
+	m.storageBusy = false
+	if ctx.Err() != nil {
+		return 0, false, ctx.Err()
 	}
-	m.mu.Unlock()
-	return used, err
-}
-
-// sampleStorage walks the managed data directory at most every m.storageEvery
-// (M28). sampled is false when the cached result is still young.
-func (m *Manager) sampleStorage(ctx context.Context, c *config.Config) (used int64, sampled bool, err error) {
-	m.mu.Lock()
-	young := !m.storageAt.IsZero() && time.Since(m.storageAt) < m.storageEvery
-	if !young {
-		// Claim the interval now so a slow walk is not started twice.
-		m.storageAt = time.Now()
-	}
-	m.mu.Unlock()
-	if young {
-		return 0, false, nil
-	}
-	used, err = m.walkAndStore(ctx, c)
+	m.storageAt, m.storageDir = time.Now(), dir
+	m.storageUsed, m.storageKnown, m.storageErr = used, err == nil, err != nil
 	return used, true, err
 }
 
-// storageCheck answers the budget question for a recording start. A sample
-// that is at most storageEvery old is used as it is (a burst of starts must
-// not walk the directory each time; the watch loop enforces the budget at the
-// same cadence); otherwise it walks and refreshes the cache. An unreadable
-// directory is an error, not "full": the caller must not guess.
 func (m *Manager) storageCheck(ctx context.Context, c *config.Config) (limited bool, err error) {
-	budget := c.RuView.StorageMB << 20
-	m.mu.Lock()
-	if !m.storageAt.IsZero() && time.Since(m.storageAt) < m.storageEvery && (m.storageKnown || m.storageErr) {
-		used, failed := m.storageUsed, m.storageErr
-		m.mu.Unlock()
-		if failed {
-			return false, errStorageUnreadable
-		}
-		return used >= budget, nil
-	}
-	m.mu.Unlock()
-	used, err := m.walkAndStore(ctx, c)
-	if err != nil {
-		return false, err
-	}
-	return used >= budget, nil
+	used, _, err := m.sampleStorage(ctx, c)
+	return err == nil && used >= c.RuView.StorageMB<<20, err
 }
 
 // directoryBytes sums the regular files below root. A missing root is empty

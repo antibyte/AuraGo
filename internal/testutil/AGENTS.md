@@ -10,6 +10,8 @@ This package owns local HTTP/TLS servers, test asset packaging and storage fixtu
 
 ## Local Contracts
 
+- Use CheckCPUBudget for serial, repeatable CPU-bound tests. Check correctness on every run. Only an over-budget sample triggers up to two more measurements. Record wall time separately and fall back to elapsed time without process accounting. Race builds run the same workload and functional assertions and report the instrumented timings separately.
+
 - HTTP fixtures bind IPv4 loopback. Unavailable local sockets may skip a fixture;
   validation runs requiring protocol coverage must check for skips.
 - Default-client TLS fixtures start with RunTLSFixtureSubprocess and return when

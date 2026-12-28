@@ -81,7 +81,7 @@
         const status = c.status || null;
         const mode = status ? status.mode : '';
         if (has(c.pending, action)) return 'working';
-        if ((WRITE_ACTIONS.includes(action) || action === 'allow-changes') && c.desktopReadonly) return 'reason_desktop_readonly';
+        if ((WRITE_ACTIONS.includes(action) || action === 'test' || action === 'allow-changes') && c.desktopReadonly) return 'reason_desktop_readonly';
         if (WRITE_ACTIONS.includes(action) && status && status.readonly) return 'reason_readonly';
         if (String(action).startsWith('runtime/') && mode === 'external') return 'external_runtime';
         if (action === 'runtime/install' && mode !== 'native') return 'install_native';
@@ -243,9 +243,9 @@
     // ---- state derivation --------------------------------------------------------------------------------------
 
     // Row 11 action by error group: the thing the user can do about it.
-    function errorAction(code, mode) {
+    function errorAction(code, mode, runtime) {
         let pick = {action: 'test', label: 'action_check_again'};
-        if (START_CODES.includes(code)) pick = {action: 'runtime/start', label: 'action_retry_start'};
+        if (START_CODES.includes(code) && runtime !== 'running') pick = {action: 'runtime/start', label: 'action_retry_start'};
         else if (code === 'process_exited') pick = {action: 'runtime/start', label: 'action_start_again'};
         else if (SETTINGS_CODES.includes(code)) pick = {action: 'open-settings', label: 'action_open_settings'};
         else if (code === 'not_installed' || code === 'download_failed') pick = {action: 'runtime/install', label: 'action_install'};
@@ -368,7 +368,7 @@
         }
         if (rt === 'stopping') return result('9', 'stopping', 'info', '◐', 'stopping', 'headline_stopping', {busy: true});
         if (blocking) {
-            const pick = errorAction(blocking, mode);
+            const pick = errorAction(blocking, mode, rt);
             return result('11', 'error', 'danger', '✕', 'problem', 'err_' + blocking, {action: pick.action, label: pick.label, secondary: lastLive()});
         }
         if (rt === 'external' && observedAt === null) {

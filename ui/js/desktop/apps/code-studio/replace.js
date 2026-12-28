@@ -7,20 +7,16 @@
     // --- Project replace: pure helpers. No DOM and no studio state; replace.test.cjs runs them in a VM. ---
     const REPLACE_LINE_LIMIT = 5000;
 
-    // Same options as the search: literal text is escaped (escapeRegExp from find.js), whole word wraps
-    // the pattern in \b and the case switch decides the i flag. Returns null for an empty query or for a
-    // pattern JavaScript cannot compile.
+    // Returns null for an empty query or an expression the shared search helper cannot compile.
     function buildReplaceRegExp(query, options) {
         const needle = String(query || '');
         if (!needle) return null;
         const settings = options || {};
-        let source = settings.regex ? needle : escapeRegExp(needle);
-        if (settings.whole) source = settings.regex ? '\\b(?:' + source + ')\\b' : '\\b' + source + '\\b';
-        try {
-            return new RegExp(source, settings.case ? 'g' : 'gi');
-        } catch (_) {
-            return null;
-        }
+        return findPattern(needle, {
+            regex: !!settings.regex,
+            wholeWord: !!settings.whole,
+            caseSensitive: !!settings.case
+        });
     }
 
     // GetSubstitution of String.prototype.replace: $$, $&, $`, $', $1 to $99 and $<name>.
@@ -86,7 +82,7 @@
         let match;
         while ((match = pattern.exec(text)) !== null) {
             if (match[0] === '') {
-                pattern.lastIndex += 1;
+                pattern.lastIndex = match.index + (pattern.unicode && text.codePointAt(match.index) > 0xffff ? 2 : 1);
                 continue;
             }
             if (found === REPLACE_LINE_LIMIT) {

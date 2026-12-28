@@ -3,6 +3,7 @@
 - Purpose: local index of browser-playable archive.org games (8 fixed sources), FTS5 search, favorites /
   plays / broken markers, embedded Hall of Fame, and a `Service` for the desktop API and the
   `retro_games` agent tool. Spec: `docs/superpowers/specs/2026-10-11-retro-games-design.md` (local).
+- Search excludes broken identifiers by resolving them to non-null game row IDs. Preserve missing-marker and IncludeBroken behavior. Verify TestSearchHidesBrokenRows and TestSearchStaysFastOnLargeIndex.
 - Network: only `HTTPFetcher` talks to `https://archive.org/services/search/v1/scrape` through
   `security.NewStrictPublicHTTPClientForURL` (no redirects, no private addresses), 30 s timeout, 32 MiB
   page cap, 1 s pause between requests, 3 attempts per page for 429/5xx/network errors.

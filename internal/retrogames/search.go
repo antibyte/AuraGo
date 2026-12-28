@@ -134,14 +134,15 @@ func (st *Store) Search(ctx context.Context, q Query) (SearchResult, error) {
 		args = append(args, q.Decade, q.Decade+9)
 	}
 	if !q.IncludeBroken {
-		// The anti-join costs a probe per row, so it is only added while at
-		// least one game is marked broken.
+		// Resolve the usually small marker set once. Integer row IDs let
+		// SQLite count from the platform index without fetching every game.
+		// The join also excludes missing markers and never yields NULL IDs.
 		var anyBroken bool
 		if err := st.db.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM broken)`).Scan(&anyBroken); err != nil {
 			return SearchResult{}, fmt.Errorf("retrogames: check broken markers: %w", err)
 		}
 		if anyBroken {
-			where = append(where, "NOT EXISTS (SELECT 1 FROM broken b WHERE b.identifier = g.identifier)")
+			where = append(where, "g.id NOT IN (SELECT marked.id FROM broken b CROSS JOIN games marked ON marked.identifier = b.identifier)")
 		}
 	}
 	whereSQL := ""

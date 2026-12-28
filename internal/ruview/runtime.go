@@ -563,6 +563,14 @@ func placement(ctx context.Context, d *dockerutil.Client, dir string) (string, m
 	return "", nil, fmt.Errorf("RuView data directory is outside AuraGo's Docker data mount")
 }
 
+// CanRetryStop permits cleanup after disabling only while the failed stop
+// still belongs to the managed runtime retained by this process.
+func (m *Manager) CanRetryStop() bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.managed && m.runningConfig != nil && m.runningConfig.RuView.Mode != "external" && m.status.ErrorCode == CodeStopFailed
+}
+
 // Stop cancels whatever is starting or running and stops the runtime.
 func (m *Manager) Stop(ctx context.Context) error {
 	return m.stopWithReason(ctx, StopUser)

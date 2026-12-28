@@ -27654,7 +27654,7 @@
         if (!regex) return ranges;
         regex.lastIndex = 0;
         for (let match = regex.exec(text); match && ranges.length < limit; match = regex.exec(text)) {
-            if (match[0] === '') regex.lastIndex += 1;
+            if (match[0] === '') regex.lastIndex = match.index + (regex.unicode && text.codePointAt(match.index) > 0xffff ? 2 : 1);
             else ranges.push([match.index, match.index + match[0].length]);
         }
         regex.lastIndex = 0;
@@ -28086,12 +28086,12 @@
             state.searchError = error;
             const found = model.mergeResults(answers.map(answer => answer.results || [])).filter(result => plan.keeps(result.path));
             // Open files are listed from their buffers (replace.js), the others as the server found them.
-            const listed = overlayOpenTabResults(found, plan.covers);
+            const listed = overlayOpenTabResults(found, plan.covers)
+                .map(result => ({ ...result, hits: searchHits(result) })).filter(result => result.hits > 0);
             state.searchTruncated = !!error || plan.partial || answers.some(answer => answer.truncated) || listed.length > SEARCH_LIMIT;
             state.searchResults = listed.filter(result => !searchResultDismissed(result)).slice(0, SEARCH_LIMIT).map(result => {
-                const hits = searchHits(result);
-                if (result.preview_truncated || hits > REPLACE_LINE_LIMIT) state.searchTruncated = true;
-                return { ...result, hits: Math.min(hits, REPLACE_LINE_LIMIT) };
+                if (result.preview_truncated || result.hits > REPLACE_LINE_LIMIT) state.searchTruncated = true;
+                return { ...result, hits: Math.min(result.hits, REPLACE_LINE_LIMIT) };
             });
             if (!same) shellPart('[data-search-results]').scrollTop = 0;
             renderSearchResults();
@@ -28211,11 +28211,15 @@
     // So many characters of the code fit into a row.
     function searchRoomFor(width) { return Math.max(12, Math.floor((width - SEARCH_ROW_SPACE) / SEARCH_CODE_CHAR)); }
 
-    // How often the search was found in the line. The server also lists lines its own expressions find and those of the
-    // browser do not; they count once.
+    // Recheck whole words on complete lines: grep's locale may split a Unicode word.
+    // Keep partial previews and server-only regular expressions visible.
     function searchHits(result) {
-        const hits = window.CodeStudioSearchModel.hitRanges(result.preview, buildReplaceRegExp(state.searchQuery, state.searchOptions || {}), REPLACE_LINE_LIMIT + 1);
-        return Math.max(1, hits.length);
+        const options = state.searchOptions || {};
+        const pattern = buildReplaceRegExp(state.searchQuery, options);
+        const hits = window.CodeStudioSearchModel.hitRanges(result.preview, pattern, REPLACE_LINE_LIMIT + 1);
+        if (hits.length || !options.whole || result.preview_truncated) return Math.max(1, hits.length);
+        if (options.regex && !buildReplaceRegExp(state.searchQuery, { ...options, whole: false })?.test(result.preview)) return 1;
+        return 0;
     }
 
     // Everything the list shows, as flat rows with keys that survive an update. all: also what is folded.
@@ -28512,20 +28516,16 @@
     // --- Project replace: pure helpers. No DOM and no studio state; replace.test.cjs runs them in a VM. ---
     const REPLACE_LINE_LIMIT = 5000;
 
-    // Same options as the search: literal text is escaped (escapeRegExp from find.js), whole word wraps
-    // the pattern in \b and the case switch decides the i flag. Returns null for an empty query or for a
-    // pattern JavaScript cannot compile.
+    // Returns null for an empty query or an expression the shared search helper cannot compile.
     function buildReplaceRegExp(query, options) {
         const needle = String(query || '');
         if (!needle) return null;
         const settings = options || {};
-        let source = settings.regex ? needle : escapeRegExp(needle);
-        if (settings.whole) source = settings.regex ? '\\b(?:' + source + ')\\b' : '\\b' + source + '\\b';
-        try {
-            return new RegExp(source, settings.case ? 'g' : 'gi');
-        } catch (_) {
-            return null;
-        }
+        return findPattern(needle, {
+            regex: !!settings.regex,
+            wholeWord: !!settings.whole,
+            caseSensitive: !!settings.case
+        });
     }
 
     // GetSubstitution of String.prototype.replace: $$, $&, $`, $', $1 to $99 and $<name>.
@@ -28591,7 +28591,7 @@
         let match;
         while ((match = pattern.exec(text)) !== null) {
             if (match[0] === '') {
-                pattern.lastIndex += 1;
+                pattern.lastIndex = match.index + (pattern.unicode && text.codePointAt(match.index) > 0xffff ? 2 : 1);
                 continue;
             }
             if (found === REPLACE_LINE_LIMIT) {

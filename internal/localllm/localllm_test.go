@@ -18,6 +18,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"aurago/internal/config"
@@ -58,6 +59,99 @@ func TestDownloadArtifactResumeAndServerIgnoringRange(t *testing.T) {
 				t.Fatalf("downloaded = %q", got)
 			}
 		})
+	}
+}
+
+func TestCopyWithProgressBoundsWritesAndStopsBeforeEOF(t *testing.T) {
+	const size = 1<<20 + 23
+	for _, offset := range []int64{0, 7} {
+		for _, extra := range []int64{0, 1000} {
+			remaining := size - offset
+			reader := strings.NewReader(strings.Repeat("x", int(remaining+extra)))
+			var writer bytes.Buffer
+			var last int64
+			written, err := copyWithProgress(context.Background(), &writer, reader, offset, size, func(done, total int64) {
+				if done > total || done <= last {
+					t.Fatalf("invalid progress %d of %d after %d", done, total, last)
+				}
+				last = done
+			})
+			if extra == 0 && err != nil || extra > 0 && !errors.Is(err, errModelSizeMismatch) {
+				t.Fatalf("offset %d extra %d: %v", offset, extra, err)
+			}
+			if writer.Len() != int(remaining) || written != remaining || last != size || reader.Len() != int(max(0, extra-1)) {
+				t.Fatalf("offset %d extra %d: wrote %d (%d), progress %d, unread %d", offset, extra, writer.Len(), written, last, reader.Len())
+			}
+		}
+	}
+}
+
+func TestDownloadArtifactStopsAndRemovesOversizedPartial(t *testing.T) {
+	for _, test := range []struct {
+		name    string
+		partial []byte
+	}{
+		{name: "fresh"},
+		{name: "resume", partial: []byte("old")},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			dir := t.TempDir()
+			destination := filepath.Join(dir, "model.gguf")
+			partPath := destination + ".part"
+			if len(test.partial) > 0 {
+				if err := os.WriteFile(partPath, test.partial, 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			const size = int64(8)
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if len(test.partial) > 0 && r.Header.Get("Range") != "bytes=3-" {
+					t.Errorf("Range=%q", r.Header.Get("Range"))
+				}
+				if len(test.partial) > 0 {
+					w.WriteHeader(http.StatusPartialContent)
+				}
+				w.(http.Flusher).Flush() // chunked, without Content-Length
+				_, _ = w.Write([]byte("too many model bytes"))
+			}))
+			defer server.Close()
+			err := downloadArtifact(context.Background(), server.Client(), server.URL, destination, Artifact{Name: "model.gguf", Size: size, SHA256: strings.Repeat("0", 64)}, nil)
+			if err == nil || err.Error() != "model_size_mismatch" {
+				t.Fatalf("downloadArtifact() error=%v", err)
+			}
+			if info, statErr := os.Stat(partPath); !os.IsNotExist(statErr) {
+				t.Fatalf("oversized partial remains: info=%v err=%v", info, statErr)
+			}
+			if _, statErr := os.Stat(destination); !os.IsNotExist(statErr) {
+				t.Fatalf("oversized model was published: %v", statErr)
+			}
+		})
+	}
+}
+
+func TestDownloadArtifactIgnoresUntrustedLengthsAndRestartsOversizedPart(t *testing.T) {
+	const payload = "verified"
+	sum := sha256.Sum256([]byte(payload))
+	a := Artifact{Name: "model.gguf", Size: int64(len(payload)), SHA256: hex.EncodeToString(sum[:])}
+	for _, body := range []string{payload, payload + "extra", payload[:4]} {
+		dst := filepath.Join(t.TempDir(), a.Name)
+		if err := os.WriteFile(dst+".part", []byte(payload+"extra"), 0600); err != nil {
+			t.Fatal(err)
+		}
+		client := &http.Client{Transport: roundTripperFunc(func(r *http.Request) (*http.Response, error) {
+			if r.Header.Get("Range") != "" {
+				t.Fatal("resumed oversized part")
+			}
+			return &http.Response{StatusCode: 200, ContentLength: 1, Body: io.NopCloser(strings.NewReader(body))}, nil
+		})}
+		err := downloadArtifact(context.Background(), client, "https://example.invalid/model", dst, a, nil)
+		if body == payload {
+			if ok, checkErr := verifyArtifact(dst, a); !ok || err != nil || checkErr != nil {
+				t.Fatalf("valid download: %v, %v", err, checkErr)
+			}
+		} else if !errors.Is(err, errModelSizeMismatch) {
+			t.Fatalf("size mismatch: %v", err)
+		}
 	}
 }
 
@@ -1699,38 +1793,28 @@ func TestShutdownWaitsForActiveResponseThenCleansEphemeralResources(t *testing.T
 }
 
 func TestShutdownRejectsNewRequestLeasesAtomically(t *testing.T) {
-	engine := &recordingDockerEngine{client: http.DefaultClient}
-	cfg := &config.Config{}
-	cfg.Directories.DataDir = t.TempDir()
-	manager := NewManager(cfg, nil, nil, withDockerEngine(engine))
-	manager.acquire()
+	synctest.Test(t, func(t *testing.T) {
+		engine := &recordingDockerEngine{client: http.DefaultClient}
+		cfg := &config.Config{}
+		cfg.Directories.DataDir = t.TempDir()
+		manager := NewManager(cfg, nil, nil, withDockerEngine(engine))
+		manager.acquire()
 
-	done := make(chan error, 1)
-	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), time.Second)
-		defer cancel()
-		done <- manager.Shutdown(ctx)
-	}()
+		done := make(chan error, 1)
+		go func() {
+			ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+			defer cancel()
+			done <- manager.Shutdown(ctx)
+		}()
 
-	deadline := time.Now().Add(time.Second)
-	for {
-		manager.mu.Lock()
-		shuttingDown := manager.shuttingDown
-		manager.mu.Unlock()
-		if shuttingDown {
-			break
+		synctest.Wait()
+		if err := manager.acquireRequest(); err == nil || !strings.Contains(err.Error(), "local_llm_shutting_down") {
+			t.Fatalf("acquireRequest() during shutdown = %v, want typed shutdown rejection", err)
 		}
-		if time.Now().After(deadline) {
-			t.Fatal("manager did not enter shutdown")
-		}
-		time.Sleep(time.Millisecond)
-	}
-	if err := manager.acquireRequest(); err == nil || !strings.Contains(err.Error(), "local_llm_shutting_down") {
-		t.Fatalf("acquireRequest() during shutdown = %v, want typed shutdown rejection", err)
-	}
 
-	manager.release()
-	if err := <-done; err != nil {
-		t.Fatalf("Shutdown() failed: %v", err)
-	}
+		manager.release()
+		if err := <-done; err != nil {
+			t.Fatalf("Shutdown() failed: %v", err)
+		}
+	})
 }

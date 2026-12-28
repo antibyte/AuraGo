@@ -243,7 +243,7 @@ for %%O in (linux windows) do (
         set "DISK_FILE=deploy\aurago-disk-service_%%O_%%A!EXT!"
         go build -buildvcs=false -trimpath -ldflags="-s -w" -o "!DISK_FILE!" ./cmd/aurago-disk-service/ || goto :build_error
         set "DISK_DIGEST="
-        for /f %%H in ('powershell -NoProfile -Command "(Get-FileHash -LiteralPath $env:DISK_FILE -Algorithm SHA256).Hash.ToLowerInvariant()"') do set "DISK_DIGEST=%%H"
+        for /f %%H in ('powershell -NoProfile -Command "$ErrorActionPreference='Stop'; $sha=[System.Security.Cryptography.SHA256]::Create(); try { $file=[IO.File]::OpenRead($env:DISK_FILE); try { [BitConverter]::ToString($sha.ComputeHash($file)).Replace([string][char]45,[string]::Empty).ToLowerInvariant() } finally { $file.Dispose() } } catch { exit 1 } finally { $sha.Dispose() }"') do set "DISK_DIGEST=%%H"
         if not defined DISK_DIGEST goto :build_error
         set "DISK_PINS=!DISK_PINS!,%%O_%%A=!DISK_DIGEST!"
     )

@@ -1625,6 +1625,10 @@ New app-scoped prefixes must contain no `ad` substring; verify
   passive fields are defined in `internal/ruview/AGENTS.md`.
   Verify `scripts/ruview/upstream.test.mjs`, `scripts/ruview/browser.test.mjs` and
   backend `TestDashboardHealthEndpointsAreReadOnly`; keep `documentation/ruview.md` aligned.
+  The shared board wizard consumes erase consent before each chooser, including
+  cancelled attempts. Node, receiver or port edits invalidate readback and CSI.
+  Document logout and policy revocation close it immediately and invalidate
+  pending port selections, serial continuations and requests.
   The shared board wizard uses host theme tokens and native checkbox semantics.
   Label firmware, WLAN/receiver setup and sensor checks as numbered steps; keep
   restart confirmation inside step 2, and show action feedback beside its button.
@@ -1896,6 +1900,10 @@ New app-scoped prefixes must contain no `ad` substring; verify
 - Open the router window with `fritz-tv.js` and `fritz-deluxe.js`. Load the decoder, media helpers, catalog and playback policy through `loadFritzTVAssets` on entering TV. Keep the independent TeeVee launch path intact.
 - Keep the `fritz-deluxe` registration, custom icon, lazy assets, shell disposal and TeeVee receiver aligned with `js/desktop/apps/AGENTS.md`. Use the Desktop language bundles. Regenerate the main bundle after changing shell modules.
 - With `AURAGO_RUN_BROWSER_SMOKE=1` run `go test ./ui -run 'Desktop(Fritz|TeeVee|SIPPhone)' -count=1`. The Fritz Deluxe fixtures require no router or public broadcast. The shell test uses the local transport stream and the real lazy loader.
+
+### Dashboard integration labels
+
+- Each Dashboard integration flag needs a label in the system section and translations for all 16 locales. Verify TestDashboardIntegrationLabels.
 
 ## Child DOX Index
 

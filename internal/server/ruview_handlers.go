@@ -155,7 +155,7 @@ func registerRuViewRoutes(mux *http.ServeMux, s *Server) {
 		}
 		cfg := s.ConfigSnapshot().RuView
 		if rel != "test" {
-			if !cfg.Enabled {
+			if !cfg.Enabled && !(rel == "runtime/stop" && cfg.Mode != "external" && s.RuView.CanRetryStop()) {
 				ruviewError(w, &ruview.Error{Code: ruview.CodeDisabled})
 				return
 			}

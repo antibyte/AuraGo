@@ -212,6 +212,7 @@ test('a missing timestamp fails closed: nothing is vouched for as fresh', () => 
 });
 
 test('every known error code has a safe next step and its own headline', () => {
+    assert.equal(derive(base({runtime: 'running', error_code: 'timeout', fresh: false, ready: false})).action, 'test');
     const groups = {
         'runtime/start': ['image_denied', 'image_pull_failed', 'docker_unavailable', 'start_failed', 'timeout', 'cancelled', 'busy', 'container_conflict', 'process_exited'],
         'open-settings': ['docker_readonly', 'invalid_config', 'artifact_missing', 'platform_unsupported', 'source_mismatch', 'unexpected_simulation', 'upstream_auth', 'disabled', 'external_runtime'],
@@ -279,7 +280,7 @@ test('blockReason applies the first matching rule', () => {
         // a read-only desktop also blocks "allow changes"
         ['runtime/start', ctx({}, {desktopReadonly: true}), 'reason_desktop_readonly'], ['flash', ctx({}, {desktopReadonly: true}), 'reason_desktop_readonly'],
         ['allow-changes', ctx({}, {desktopReadonly: true}), 'reason_desktop_readonly'], ['runtime/stop', ctx({}, {desktopReadonly: true}), ''],
-        ['test', ctx({}, {desktopReadonly: true}), ''], ['allow-changes', ctx({readonly: true}), ''],
+        ['test', ctx({}, {desktopReadonly: true}), 'reason_desktop_readonly'], ['allow-changes', ctx({readonly: true}), ''],
         // a pending action reads "working" before anything else
         ['test', ctx({}, {pending: new Set(['test'])}), 'working'], ['runtime/start', ctx({readonly: true}, {pending: new Set(['runtime/start'])}), 'working'],
         ['runtime/stop', ctx({}, {pending: new Set(['test'])}), ''],
@@ -574,4 +575,45 @@ test('every Go error code is known to the model', () => {
     const codes = [...go.matchAll(/\bCode\w+\s*=\s*"(\w+)"/g)].map(match => match[1]);
     assert.ok(codes.length >= 30, 'the Go code list was found (' + codes.length + ')');
     for (const code of codes) assert.ok(M.KNOWN_ERROR_CODES.includes(code), 'model does not know the Go code ' + code);
+});
+
+test('hidden store cancels board follow-ups and malformed successes preserve the last status', async t => {
+    const document = new EventTarget();
+    const env = {window: {RuViewModel: M}, document, console, AbortController, setTimeout, clearTimeout, performance};
+    vm.runInNewContext(readFileSync(new URL('../../ui/js/desktop/apps/ruview-store.js', import.meta.url), 'utf8'), env);
+    let resolveStatus, boards = 0, mode = 'ok';
+    const store = env.window.RuViewStore.create({fetch: async url => {
+        if (url.endsWith('nodes')) {
+            boards++;
+            return Response.json({nodes: []});
+        }
+        if (mode === 'delay') return new Promise(resolve => { resolveStatus = resolve; });
+        if (mode === 'broken') return new Response('{');
+        if (mode === 'empty') return Response.json({});
+        return Response.json(base());
+    }});
+    t.after(() => store.dispose());
+    store.attach({});
+    await new Promise(resolve => setImmediate(resolve));
+    const valid = store.state.status;
+    assert.equal(valid.enabled, true);
+    for (mode of ['broken', 'empty']) {
+        await store.refresh();
+        assert.equal(store.state.statusFailed, true);
+        assert.equal(store.state.status, valid);
+        assert.equal(await store.run('test'), false);
+        assert.equal(store.state.actionError.code, 'contract_unsupported');
+        assert.equal(store.state.lastCheckAt, 0);
+        await new Promise(resolve => setImmediate(resolve));
+    }
+    mode = 'delay';
+    store.state.nodes.loaded = false;
+    const pending = store.refresh();
+    document.hidden = true;
+    document.dispatchEvent(new Event('visibilitychange'));
+    const before = boards;
+    resolveStatus(Response.json(base()));
+    await pending;
+    assert.equal(boards, before);
+    assert.equal(store.state.status, valid);
 });

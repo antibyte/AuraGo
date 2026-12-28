@@ -102,6 +102,13 @@ func TestCodeStudioReplaceCoverageBrowser(t *testing.T) {
 	lab.is("no partial edit", "!ks.dialog() && ks.text(0,'/workspace/README.md')==='ab\\n'.repeat(2001)")
 	lab.do("csInner('applyTabText')(ks.front(0),'ab'.repeat(5001));const s=ks.windows()[0];await csInner('searchFiles')('ab',s.searchOptions,{same:false,quiet:false})")
 	lab.is("limited column count", "ks.windows()[0].searchTruncated && ks.root(0).querySelector('[data-search-replace-all]').disabled")
+	lab.do(`csInner('applyTabText')(ks.front(0),'se käse\nkäse');
+        const s=ks.windows()[0],form=csInner('searchForm')();
+        form.elements.q.value='se';form.elements.whole.checked=true;
+        await csInner('searchFiles')('se',{...s.searchOptions,whole:true},{same:false,quiet:false});`)
+	lab.is("one whole word in the Unicode preview", `csInner('projectReplaceGroups')(csInner('projectReplaceJob')()).some(g=>g.path===ks.front(0).path && g.count===1 && g.rows.length===1 && g.rows[0].matches===1)`)
+	lab.do("await csInner('projectReplaceFile')(ks.front(0).path)")
+	lab.is("whole word replacement preserves both partial words", "ks.text(0,'/workspace/README.md')==='cd käse\\nkäse'")
 }
 
 func TestCodeStudioSyncDestinationBrowser(t *testing.T) {

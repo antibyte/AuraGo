@@ -3,7 +3,8 @@ const [{ Onboarding, privateIPv4, validateConfig, revision }, { flash, serialAva
     import('./protocol.mjs' + resourceQuery), import('./flash.mjs' + resourceQuery)
 ]);
 
-export async function openWizard({base='/api/ruview/',t,receiverIP='',port,nodeID}={}){
+export async function openWizard({base='/api/ruview/',t,receiverIP='',port,nodeID,signal}={}){
+    if(signal?.aborted)return;
     const tr=key=>t('ruview.'+key),dialog=document.createElement('dialog');dialog.className='ruview-wizard';dialog.setAttribute('aria-label','RuView · ESP32');
     const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     let stopped=false,busy=false,serial=null,identity=null,expected=null,controller=new AbortController();
@@ -31,7 +32,7 @@ export async function openWizard({base='/api/ruview/',t,receiverIP='',port,nodeI
     const useReceiver=dialog.querySelector('[data-use-receiver]');
     const updateReceiverChoice=()=>{const ip=get('receiver_choice').value;useReceiver.disabled=!privateIPv4(ip);useReceiver.textContent=tr('use_receiver').replace('{ip}',ip);};
     get('receiver_choice').addEventListener('change',updateReceiverChoice);
-    useReceiver.addEventListener('click',()=>{const ip=get('receiver_choice').value;if(!privateIPv4(ip))return;get('receiver').value=ip;get('receiver').dataset.edited='true';get('receiver').focus();});
+    useReceiver.addEventListener('click',()=>{const ip=get('receiver_choice').value;if(busy||stopped||!privateIPv4(ip))return;get('receiver').value=ip;get('receiver').dispatchEvent(new Event('input'));get('receiver').focus();});
     const feedback=(key,detail='')=>{activeMessage.textContent=tr(key)+(detail?' · '+detail:'');activeMessage.dataset.state=key==='error'?'error':['flashed','reconnect','configured','received'].includes(key)?'success':'';if(activeMessage!==message)activeMessage.scrollIntoView({block:'nearest'});};
     const flashPhase=phase=>{
         if(stopped)return;
@@ -49,10 +50,34 @@ export async function openWizard({base='/api/ruview/',t,receiverIP='',port,nodeI
         return tr(error.ruviewStage||'verification_failed')+(detail?' · '+detail:'');
     };
     const completed=index=>{const step=dialog.querySelectorAll('.ruview-steps li')[index];step.classList.add('complete');step.setAttribute('aria-label',step.textContent+' ✓');};
-    const cleanup=()=>{stopped=true;controller.abort();serial?.close();get('ssid').value='';get('password').value='';identity=null;expected=null;clearInterval(policyTimer);window.removeEventListener('aurago:auth-ended',close);window.removeEventListener('aurago:desktop-policy',policy);dialog.remove();};
-    const close=()=>dialog.close();const policy=e=>{if(e.detail?.readonly||e.detail?.read_only)close();};
-    dialog.addEventListener('close',cleanup,{once:true});window.addEventListener('aurago:auth-ended',close);window.addEventListener('aurago:desktop-policy',policy);
-    async function request(route,method='GET',payload) {const response=await fetch(base+route,{method,signal:controller.signal,...(payload?{headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}:{})});const body=await response.json().catch(()=>({}));if(!response.ok){const error=Error(body.error||body.message||('HTTP '+response.status));error.fromAPI=true;error.httpStatus=response.status;throw error;}return body;}
+    const close=()=>{
+        if(stopped)return;
+        stopped=true;controller.abort();clearInterval(policyTimer);
+        void serial?.close();
+        get('ssid').value='';get('password').value='';get('erase').checked=false;
+        identity=null;expected=null;
+        buttons.forEach(button=>button.disabled=true);
+        document.removeEventListener('aurago:auth-ended',close);
+        document.removeEventListener('aurago:desktop-policy',policy);
+        signal?.removeEventListener('abort',close);
+        dialog.close();dialog.remove();
+    };
+    const policy=e=>{if(e.detail?.readonly||e.detail?.read_only||e.detail?.enabled===false)close();};
+    for(const event of ['close','cancel','submit'])dialog.addEventListener(event,close,{once:true});
+    document.addEventListener('aurago:auth-ended',close);
+    document.addEventListener('aurago:desktop-policy',policy);
+    signal?.addEventListener('abort',close,{once:true});
+    async function request(route,method='GET',payload) {
+        const response=await fetch(base+route,{method,signal:controller.signal,...(payload?{headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}:{})});
+        const body=await response.json().catch(()=>null);
+        controller.signal.throwIfAborted();
+        if(!response.ok){
+            const error=Error(body?.error||body?.message||('HTTP '+response.status));
+            error.fromAPI=true;error.httpStatus=response.status;throw error;
+        }
+        if(!body||typeof body!=='object')throw Error('invalid_reply');
+        return body;
+    }
     async function allowed(){const status=await request('status');if(typeof status.enabled!=='boolean'||typeof status.readonly!=='boolean')throw Error('invalid_reply');if(!status.enabled||status.readonly)throw Error('readonly');return status;}
     async function loadNodeID(){
         const hint=dialog.querySelector('#ruview-node-hint');
@@ -97,7 +122,7 @@ export async function openWizard({base='/api/ruview/',t,receiverIP='',port,nodeI
     let catalog;
     if(Number.isInteger(nodeID)&&nodeID>=1&&nodeID<=255){get('node').value=String(nodeID);get('node').dataset.edited='true';}
     try{await allowed();if(stopped)return close;await Promise.all([loadBoardSetup(),loadNodeID(),request('firmware').then(value=>catalog=value)]);if(stopped)return close;get('profile').innerHTML=catalog.firmware.map(p=>`<option value="${esc(p.id)}">${esc(p.id)}</option>`).join('');if(!serialAvailable())throw Error('serial_unsupported');feedback(catalog.firmware.length?'ready':'firmware_missing');}
-    catch(error){feedback('error',explain(error));buttons.forEach(b=>b.disabled=true);return close;}
+    catch(error){if(stopped)return close;feedback('error',explain(error));buttons.forEach(b=>b.disabled=true);return close;}
     const enableButtons=()=>{
         for(const button of buttons){
             const action=button.dataset.action;
@@ -107,9 +132,21 @@ export async function openWizard({base='/api/ruview/',t,receiverIP='',port,nodeI
         dialog.querySelector('#ruview-verify-reason').hidden=!!expected?.confirmed;
     };
     enableButtons();
-    get('node').addEventListener('input',()=>{if(!busy&&!stopped)enableButtons();});
+    const fields=['node','receiver','port','profile','erase'].map(get);
+    get('profile').addEventListener('change',()=>{get('erase').checked=false;});
+    for(const field of fields.slice(0,3))field.addEventListener('input',()=>{
+        if(stopped)return;
+        expected=null;identity=null;
+        for(const step of [...dialog.querySelectorAll('.ruview-steps li')].slice(1)){
+            step.classList.remove('complete');step.removeAttribute('aria-label');
+        }
+        for(const status of [...dialog.querySelectorAll('section [role="status"]')].slice(1)){
+            status.textContent='';status.removeAttribute('data-state');
+        }
+        if(!busy)enableButtons();
+    });
     dialog.addEventListener('click',async event=>{
-        const button=event.target.closest('[data-action]');if(!button||button.disabled||busy)return;
+        const button=event.target.closest('[data-action]');if(stopped||!button||button.disabled||busy)return;
         activeMessage=button.closest('section').querySelector('[role="status"]');
         const action=button.dataset.action;
         // Invalidate dependent success even when a new port selection is cancelled.
@@ -118,6 +155,9 @@ export async function openWizard({base='/api/ruview/',t,receiverIP='',port,nodeI
         const firstStep=action==='flash'?0:action==='verify'?2:1;
         dialog.querySelectorAll('.ruview-steps li').forEach((step,index)=>{if(index>=firstStep){step.classList.remove('complete');step.removeAttribute('aria-label');}});
         const selection=action==='flash'?{id:get('profile').value,erase:get('erase').checked}:null;
+        // Consume erase consent before opening the chooser, even on cancellation.
+        get('erase').checked=false;
+        fields.forEach(field=>field.disabled=true);useReceiver.disabled=true;
         if(message.textContent===tr('ready'))message.textContent='';
         busy=true;buttons.forEach(b=>b.disabled=true);next.disabled=true;button.setAttribute('aria-busy','true');feedback('working');
         if(action==='flash'){next.hidden=true;flashProgress.hidden=false;progress.removeAttribute('value');percentage.textContent='';}
@@ -125,6 +165,7 @@ export async function openWizard({base='/api/ruview/',t,receiverIP='',port,nodeI
             // requestPort remains in the trusted click stack, before network awaits.
             let selected;
             if(action==='flash'||action==='configure'||action==='readback')selected=await navigator.serial.requestPort();
+            if(stopped)return;
             await allowed();if(stopped)return;feedback('working');
             if(action==='flash'){
                 identity=null;expected=null;dialog.querySelectorAll('.ruview-steps li').forEach(step=>{step.classList.remove('complete');step.removeAttribute('aria-label');});
@@ -139,16 +180,17 @@ export async function openWizard({base='/api/ruview/',t,receiverIP='',port,nodeI
                 const settings=validateConfig({ssid:get('ssid').value,password:get('password').value,keep:get('keep').checked,node_id:Number(get('node').value),target_ip:get('receiver').value.trim(),target_port:Number(get('port').value)});
                 identity=null;expected=null;dialog.querySelectorAll('.ruview-steps li').forEach((step,index)=>{if(index>0){step.classList.remove('complete');step.removeAttribute('aria-label');}});
                 // Keep the dialog draft for explicit retries; cleanup clears it when the dialog closes.
-                serial=new Onboarding(selected);try{await serial.open();identity=await serial.configure(settings);if(stopped)return;expected={node_id:settings.node_id,target_ip:settings.target_ip,target_port:settings.target_port};feedback('reconnect');}finally{settings.ssid='';settings.password='';await serial.close();serial=null;}
+                serial=new Onboarding(selected);try{await serial.open();if(stopped)return;const board=await serial.configure(settings);if(stopped)return;identity=board;expected={node_id:settings.node_id,target_ip:settings.target_ip,target_port:settings.target_port};feedback('reconnect');}finally{settings.ssid='';settings.password='';await serial.close();serial=null;}
             }else if(action==='readback'){
-                if(!expected||!identity)throw Error('configure_first');serial=new Onboarding(selected);try{await serial.open();const h=await serial.hello();if(h.device_digest!==identity.device_digest||h.chip!==identity.chip||h.node_id!==String(expected.node_id)||h.target_ip!==expected.target_ip||h.target_port!==String(expected.target_port)||h.configured!=='1')throw Error('readback_failed');expected.confirmed=true;completed(1);}finally{await serial.close();serial=null;}
+                if(!expected||!identity)throw Error('configure_first');serial=new Onboarding(selected);try{await serial.open();if(stopped)return;const h=await serial.hello();if(stopped)return;if(h.device_digest!==identity.device_digest||h.chip!==identity.chip||h.node_id!==String(expected.node_id)||h.target_ip!==expected.target_ip||h.target_port!==String(expected.target_port)||h.configured!=='1')throw Error('readback_failed');expected.confirmed=true;completed(1);}finally{await serial.close();serial=null;}
+                if(stopped)return;
                 try{await request('nodes','POST',{node_id:expected.node_id});}catch{throw Error('device_save_failed');}
-                feedback('configured');
+                if(!stopped)feedback('configured');
             }else if(action==='verify'){
                 if(!expected?.confirmed)throw Error('configure_first');const status=await request('test','POST');const data=await request('proxy/api/v1/nodes');const nodes=Array.isArray(data)?data:(data.nodes||[]);const node=nodes.find(n=>Number(n.node_id??n.id)===expected.node_id);if(!status.fresh||status.simulated||status.signal!=='CSI'||!node||node.csi_status!=='active'||!Number.isFinite(node.csi_last_seen_ms)||node.csi_last_seen_ms>10000||node.csi_sequence==null)throw Error('no_frames');completed(2);feedback('received');
             }
         }catch(error){if(!stopped){if(action==='flash')flashProgress.hidden=true;feedback('error',explain(error));}}
-        finally{busy=false;button.setAttribute('aria-busy','false');next.disabled=false;if(!stopped)enableButtons();}
+        finally{busy=false;button.setAttribute('aria-busy','false');if(!stopped){next.disabled=false;fields.forEach(field=>field.disabled=false);updateReceiverChoice();enableButtons();}}
     });
     return close;
 }

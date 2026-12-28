@@ -65,6 +65,7 @@ type Manager struct {
 	status           Status
 	observed         time.Time
 	generation       context.Context
+	probeID          uint64
 	cancel           context.CancelFunc
 	previous         configKey
 	lifetime         context.Context
@@ -99,6 +100,8 @@ type Manager struct {
 
 	// Throttled storage and Docker sampling (storage.go, lifecycle.go).
 	storageAt    time.Time
+	storageBusy  bool
+	storageDir   string
 	dockerAt     time.Time
 	storageEvery time.Duration
 	dockerEvery  time.Duration
@@ -321,13 +324,14 @@ func applyPassiveStatus(s Status, c config.RuViewConfig, running bool, session, 
 // noteRecording remembers only a forwarded start or stop. A local reject never
 // reaches this helper. A non-2xx or a missing status leaves the last confirmed
 // session in place and marks the acknowledgement unconfirmed.
-func (m *Manager) noteRecording(p string, code int) {
+func (m *Manager) noteRecording(p string, code int, body []byte) {
 	if p != "/api/v1/recording/start" && p != "/api/v1/recording/stop" {
 		return
 	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	if code >= 200 && code < 300 {
+	var result struct{ Success bool }
+	if code >= 200 && code < 300 && json.Unmarshal(body, &result) == nil && result.Success {
 		m.recordingSession = "stopped"
 		if p == "/api/v1/recording/start" {
 			m.recordingSession = "started"
@@ -355,9 +359,14 @@ func (m *Manager) test(parent context.Context, generation context.Context) (Stat
 	defer cancel()
 	stop := context.AfterFunc(generation, cancel)
 	defer stop()
-	if generation.Err() != nil || ctx.Err() != nil {
+	m.mu.Lock()
+	if generation != m.generation || generation.Err() != nil || ctx.Err() != nil {
+		m.mu.Unlock()
 		return m.Status(), context.Canceled
 	}
+	m.probeID++
+	probeID := m.probeID
+	m.mu.Unlock()
 	data, err := m.request(ctx, c, "GET", "/api/v1/status", nil)
 	now := time.Now().UTC()
 	s := Status{ObservedAt: &now, DataState: "disconnected"}
@@ -401,9 +410,10 @@ func (m *Manager) test(parent context.Context, generation context.Context) (Stat
 		s.Error, s.ErrorCode, s.ErrorDetail = e.Error(), e.Code, e.Detail
 	}
 	var previous Status
-	var stored bool
+	// Serialize publication with its hint, never the network probes.
+	m.hintMu.Lock()
 	m.mu.Lock()
-	current := ctx.Err() == nil && generation == m.generation && generation.Err() == nil
+	current := probeID == m.probeID && ctx.Err() == nil && generation == m.generation && generation.Err() == nil
 	if current {
 		previous = m.status
 		s.StorageLimit = m.status.StorageLimit
@@ -424,12 +434,12 @@ func (m *Manager) test(parent context.Context, generation context.Context) (Stat
 		if s.Ready && m.phase == PhaseWaitingReady {
 			m.clearPhaseLocked()
 		}
-		stored = true
 	}
 	m.mu.Unlock()
-	if stored {
+	if current {
 		m.noteSensing(previous, s, c.RuView)
 	}
+	m.hintMu.Unlock()
 	if !current {
 		return m.Status(), context.Canceled
 	}
@@ -602,11 +612,19 @@ func (m *Manager) watch(ctx context.Context) context.Context {
 	}
 	m.mu.Unlock()
 	if used, sampled, err := m.sampleStorage(ctx, c); sampled { // M28: at most every storageEvery, outside opMu
+		if generation.Err() != nil || ctx.Err() != nil {
+			return nil
+		}
 		limited := err == nil && used >= c.RuView.StorageMB<<20
 		if limited {
 			bounded, cancel := context.WithTimeout(ctx, 5*time.Second)
-			_, _ = m.request(bounded, c, "POST", "/api/v1/recording/stop", nil)
+			const stopPath = "/api/v1/recording/stop"
+			data, stopErr := m.request(bounded, c, "POST", stopPath, nil)
 			cancel()
+			if stopErr != nil {
+				data = nil
+			}
+			m.noteRecording(stopPath, 200, data)
 		}
 		if ctx.Err() != nil {
 			return nil // shutting down: a cancelled walk says nothing about the storage
