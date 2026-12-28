@@ -1,4 +1,5 @@
 {
+  "desktop.chess_legal_target": "Casa di destinazione valida",
   "desktop.chess_king": "Re",
   "desktop.chess_pawn": "Pedone",
   "desktop.chess_square_empty": "Casella vuota",

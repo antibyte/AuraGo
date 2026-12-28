@@ -1,4 +1,5 @@
 {
+  "desktop.chess_legal_target": "移動できるマス",
   "desktop.chess_king": "キング",
   "desktop.chess_pawn": "ポーン",
   "desktop.chess_square_empty": "空きマス",

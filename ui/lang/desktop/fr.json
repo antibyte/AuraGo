@@ -1,4 +1,5 @@
 {
+  "desktop.chess_legal_target": "Case d’arrivée autorisée",
   "desktop.chess_king": "Roi",
   "desktop.chess_pawn": "Pion",
   "desktop.chess_square_empty": "Case vide",

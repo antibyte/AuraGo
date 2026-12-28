@@ -1,4 +1,5 @@
 {
+  "desktop.chess_legal_target": "Dozwolone pole docelowe",
   "desktop.chess_king": "Król",
   "desktop.chess_pawn": "Pion",
   "desktop.chess_square_empty": "Puste pole",

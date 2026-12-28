@@ -188,12 +188,17 @@
     function sync() {
       if (state.disposed) return;
       const canMove = actions.canMove();
+      const targets = canMove && state.selectedSquare
+        ? new Set(state.game.moves({ square: state.selectedSquare, verbose: true }).map(move => move.to)) : null;
       for (const cell of board.querySelectorAll(selector)) {
         const square = cell.dataset.square;
         const piece = state.board.getPiece(square);
         const occupant = piece ? colors[piece[0]] + ' · ' + names[piece[1]] : t('desktop.chess_square_empty');
         cell.setAttribute('role', 'button');
-        cell.setAttribute('aria-label', square + ' · ' + occupant);
+        let label = square + ' · ' + occupant;
+        if (targets?.has(square)) label += ' · ' + t('desktop.chess_legal_target');
+        if (square === state.selectedSquare && targets?.size) label += ' · ' + t('desktop.chess_moves') + ' ' + [...targets].join(', ');
+        cell.setAttribute('aria-label', label);
         cell.setAttribute('aria-pressed', String(square === state.selectedSquare));
         cell.setAttribute('aria-disabled', String(!canMove));
         cell.setAttribute('tabindex', square === cursor ? '0' : '-1');

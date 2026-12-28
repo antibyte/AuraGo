@@ -1,4 +1,5 @@
 {
+  "desktop.chess_legal_target": "可移动到此格",
   "desktop.chess_king": "王",
   "desktop.chess_pawn": "兵",
   "desktop.chess_square_empty": "空格子",

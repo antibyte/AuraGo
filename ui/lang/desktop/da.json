@@ -1,4 +1,5 @@
 {
+  "desktop.chess_legal_target": "Muligt målfelt",
   "desktop.chess_king": "Konge",
   "desktop.chess_pawn": "Bonde",
   "desktop.chess_square_empty": "Tomt felt",

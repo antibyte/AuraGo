@@ -5656,9 +5656,10 @@ buttons and menu popovers remain excluded from those gestures.
   `chess-3d-markers.js` (`window.ChessMarkers3D`: the flat marks on the
   squares), the capture duels (`chess-3d-duel*.js`, `chess-3d-grip.js`,
   `chess-3d-shatter.js`) and `chess-3d.js` (the optional 3D board).
-- The 2D board has one Tab stop. Keep the coordinate, occupant and selection
-  on the visible SVG squares when cm-chessboard replaces them. Arrows follow
-  the board orientation. Enter and Space use the normal move validation,
+- The 2D board has one Tab stop. Keep the coordinate, occupant, selection
+  and legal destinations on the visible SVG squares when cm-chessboard
+  replaces them. Arrows follow the board orientation. Enter and Space use
+  the normal move validation,
   Escape cancels the selection. Keep review and watching read-only.
   Verify with `node scripts/test-chess-browser.mjs`.
 - Chess captures in the 3D view are staged duels. `chess-3d-duel.js` conducts:

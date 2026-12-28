@@ -200,8 +200,16 @@ try {
         assert.equal(await cell('e2').getAttribute('aria-label'), 'e2 · ' + whitePawn);
         await page.keyboard.press('Enter');
         assert.equal(await cell('e2').getAttribute('aria-pressed'), 'true');
+        const destination = words['desktop.chess_legal_target'];
+        for (const square of ['e3', 'e4']) {
+            assert.ok((await cell('e2').getAttribute('aria-label')).includes(square));
+            assert.ok((await cell(square).getAttribute('aria-label')).endsWith(' · ' + destination));
+        }
+        assert.ok(!(await cell('d4').getAttribute('aria-label')).includes(destination));
         await page.keyboard.press('Escape');
         assert.equal(await cell('e2').getAttribute('aria-pressed'), 'false');
+        assert.equal(await cell('e3').getAttribute('aria-label'), 'e3 · ' + words['desktop.chess_square_empty']);
+        assert.equal(await cell('e2').getAttribute('aria-label'), 'e2 · ' + whitePawn);
         for (const key of ['Space', 'ArrowUp', 'ArrowUp', 'Enter']) await page.keyboard.press(key);
         assert.equal(await cell('e2').getAttribute('aria-label'), 'e2 · ' + words['desktop.chess_square_empty']);
         assert.equal(await cell('e4').getAttribute('aria-label'), 'e4 · ' + whitePawn);

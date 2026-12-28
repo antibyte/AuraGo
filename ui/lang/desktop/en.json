@@ -1,4 +1,5 @@
 {
+  "desktop.chess_legal_target": "Legal destination",
   "desktop.chess_king": "King",
   "desktop.chess_pawn": "Pawn",
   "desktop.chess_square_empty": "Empty square",

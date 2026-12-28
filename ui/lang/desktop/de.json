@@ -1,4 +1,5 @@
 {
+  "desktop.chess_legal_target": "Mögliches Zielfeld",
   "desktop.chess_king": "König",
   "desktop.chess_pawn": "Bauer",
   "desktop.chess_square_empty": "Leeres Feld",
