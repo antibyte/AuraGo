@@ -138,7 +138,7 @@
                 container.innerHTML = `<div class="empty-state">${t(emptyKey)}</div>`;
                 return;
             }
-            let html = '<div class="kg-table-wrap"><table class="kg-table kg-table-compact"><thead><tr>' +
+            let html = '<div class="kg-table-wrap"><table class="kg-table kg-duplicates"><thead><tr>' +
                 `<th>${t('dashboard.kg_col_label')}</th>` +
                 `<th>${t('dashboard.kg_col_count')}</th>` +
                 `<th>${t('dashboard.kg_col_id')}</th>` +
@@ -150,9 +150,13 @@
                 if (recommendedTargetID && rawIDs.includes(recommendedTargetID)) {
                     rawIDs.sort((left, right) => Number(right === recommendedTargetID) - Number(left === recommendedTargetID));
                 }
+                const conflicts = Number(candidate.conflicting_properties) || 0;
+                const warning = conflicts > 0
+                    ? `<strong class="kg-property-warning">${esc(t('dashboard.knowledge_quality_conflicting_properties', { count: conflicts }))}</strong>`
+                    : '';
                 const idLinks = rawIDs.map(id =>
-                    `<span class="kg-cell-link" data-kg-open-node="${escAttr(id)}">${esc(id)}</span>`
-                ).join(', ');
+                    `<button type="button" class="btn btn-secondary btn-sm kg-cell-link" data-kg-open-node="${escAttr(id)}">${esc(id)}</button>`
+                ).join(' ');
                 const mergeButtons = allowMerge ? rawIDs.flatMap(targetID =>
                     rawIDs.filter(sourceID => sourceID !== targetID).map(sourceID => {
                         const direction = `${sourceID} → ${targetID}`;
@@ -160,6 +164,7 @@
                             <button type="button" class="btn btn-secondary btn-sm"
                                 data-kg-merge-source="${escAttr(sourceID)}"
                                 data-kg-merge-target="${escAttr(targetID)}"
+                                data-kg-merge-conflicts="${conflicts}"
                                 data-kg-merge-label="${escAttr(candidate.label || candidate.normalized_label || 'Node')}"
                                 title="${escAttr(t('dashboard.knowledge_quality_merge_btn'))}: ${escAttr(direction)}">
                                 ${esc(direction)}
@@ -167,7 +172,7 @@
                     })
                 ).join(' ') : '';
                 html += `<tr>
-                    <td>${esc(candidate.label || candidate.normalized_label || 'Node')}</td>
+                    <td>${esc(candidate.label || candidate.normalized_label || 'Node')}${warning}</td>
                     <td class="text-secondary">${Number(candidate.count || 0)}</td>
                     <td class="text-secondary">${idLinks || '—'}</td>
                     ${allowMerge ? `<td class="kg-merge-actions">${mergeButtons || '—'}</td>` : ''}
@@ -742,15 +747,20 @@
             await loadTabKnowledge();
         }
 
-        async function mergeKnowledgeGraphNodes(targetID, sourceID, label) {
+        async function mergeKnowledgeGraphNodes(targetID, sourceID, label, conflicts = 0) {
             targetID = String(targetID || '').trim();
             sourceID = String(sourceID || '').trim();
             if (!targetID || !sourceID || targetID === sourceID) return;
 
+            const message = [t('dashboard.knowledge_quality_merge_confirm', { source: sourceID, target: targetID, label: label || sourceID })];
+            if (conflicts > 0) {
+                message.push(t('dashboard.knowledge_quality_conflicting_properties', { count: conflicts }));
+            }
+            message.push(t('dashboard.knowledge_quality_merge_keep_target'));
             const confirmed = await showConfirm(
-                    t('dashboard.knowledge_quality_merge_confirm_title'),
-                    t('dashboard.knowledge_quality_merge_confirm', { source: sourceID, target: targetID, label: label || sourceID })
-                );
+                t('dashboard.knowledge_quality_merge_confirm_title'), message.join('\n\n'),
+                { danger: true, confirmText: t('dashboard.knowledge_quality_merge_btn') }
+            );
             if (!confirmed) return;
 
             const response = await fetch('/api/knowledge-graph/merge', {

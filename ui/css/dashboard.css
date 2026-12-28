@@ -3460,6 +3460,24 @@ gray = hollow circle */
     background: color-mix(in srgb, var(--pw-accent) 5%, var(--pw-surface));
     border-color: color-mix(in srgb, var(--pw-accent) 15%, var(--pw-line));
 }
+.pw-page[data-workspace-page="dashboard"] .kg-duplicates th:nth-child(2) {
+    width: 4.75rem;
+}
+.pw-page[data-workspace-page="dashboard"] .kg-duplicates :is(th, td, button) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.pw-page[data-workspace-page="dashboard"] .kg-duplicates button {
+    max-width: 100%;
+    min-width: 0;
+    margin-block: 0.125rem;
+}
+.pw-page[data-workspace-page="dashboard"] .kg-property-warning {
+    display: block;
+    margin-top: 0.3rem;
+    color: var(--pw-warning);
+    font-size: var(--pw-font-xs);
+}
 .pw-page[data-workspace-page="dashboard"] .kg-table.kg-table-compact {
     min-width: 320px;
 }

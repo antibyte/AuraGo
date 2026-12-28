@@ -1,4 +1,6 @@
 {
+  "dashboard.knowledge_quality_conflicting_properties": "Proprietà con valori diversi nel gruppo ({count})",
+  "dashboard.knowledge_quality_merge_keep_target": "Confronta prima i due nodi. I valori non vuoti del nodo di destinazione vengono conservati.",
   "dashboard.integration_ollama_managed": "Ollama gestito",
   "dashboard.integration_video_generation": "Generazione video",
   "dashboard.integration_unchecked": "Non verificato",

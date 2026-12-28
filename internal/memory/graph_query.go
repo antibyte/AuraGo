@@ -1421,6 +1421,7 @@ func (kg *KnowledgeGraph) QualityReport(sampleLimit int) (*KnowledgeGraphQuality
 		for _, l := range labels {
 			if cand := candByLabel[l]; cand != nil && cand.Count > 0 {
 				cand.RecommendedTargetID = recommendKnowledgeGraphDuplicateTarget(targetInfoByLabel[l])
+				cand.ConflictingProperties = conflictingKnowledgeGraphProperties(targetInfoByLabel[l])
 				report.DuplicateCandidates = append(report.DuplicateCandidates, *cand)
 			}
 		}

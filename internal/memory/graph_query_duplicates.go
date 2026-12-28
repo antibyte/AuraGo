@@ -44,6 +44,26 @@ func knowledgeGraphDuplicateTargetCompleteness(node knowledgeGraphDuplicateTarge
 	return score
 }
 
+// Count each field once across the group. Empty values can be filled during a merge.
+func conflictingKnowledgeGraphProperties(nodes []knowledgeGraphDuplicateTargetInfo) int {
+	first := make(map[string]string)
+	count := 0
+	for _, node := range nodes {
+		for key, value := range node.Properties {
+			if strings.TrimSpace(value) == "" {
+				continue
+			}
+			if previous, ok := first[key]; !ok {
+				first[key] = value
+			} else if previous != "" && previous != value {
+				count++
+				first[key] = "" // Already counted.
+			}
+		}
+	}
+	return count
+}
+
 func recommendKnowledgeGraphDuplicateTarget(nodes []knowledgeGraphDuplicateTargetInfo) string {
 	if len(nodes) == 0 {
 		return ""
@@ -89,11 +109,12 @@ func duplicateCandidatesFromKGQuery(candidates []kgquery.DuplicateCandidate, tar
 			}
 		}
 		out[i] = KnowledgeGraphDuplicateCandidate{
-			Label:               candidate.Label,
-			NormalizedLabel:     candidate.NormalizedLabel,
-			Count:               candidate.Count,
-			IDs:                 candidate.IDs,
-			RecommendedTargetID: recommendKnowledgeGraphDuplicateTarget(targetOptions),
+			Label:                 candidate.Label,
+			NormalizedLabel:       candidate.NormalizedLabel,
+			Count:                 candidate.Count,
+			IDs:                   candidate.IDs,
+			RecommendedTargetID:   recommendKnowledgeGraphDuplicateTarget(targetOptions),
+			ConflictingProperties: conflictingKnowledgeGraphProperties(targetOptions),
 		}
 	}
 	return out

@@ -1,4 +1,6 @@
 {
+  "dashboard.knowledge_quality_conflicting_properties": "Abweichende Eigenschaften in dieser Gruppe ({count})",
+  "dashboard.knowledge_quality_merge_keep_target": "Vergleiche zuerst beide Knoten. Bei Unterschieden bleibt der ausgefüllte Wert des Zielknotens erhalten.",
   "dashboard.integration_ollama_managed": "Verwaltetes Ollama",
   "dashboard.integration_video_generation": "Videoerzeugung",
   "dashboard.integration_unchecked": "Nicht geprüft",

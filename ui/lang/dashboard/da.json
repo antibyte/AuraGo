@@ -1,4 +1,6 @@
 {
+  "dashboard.knowledge_quality_conflicting_properties": "Egenskaber med forskellige værdier i gruppen ({count})",
+  "dashboard.knowledge_quality_merge_keep_target": "Sammenlign de to knudepunkter først. Udfyldte værdier i målet bevares.",
   "dashboard.integration_ollama_managed": "Administreret Ollama",
   "dashboard.integration_video_generation": "Videogenerering",
   "dashboard.integration_unchecked": "Ikke kontrolleret",

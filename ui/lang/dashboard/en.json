@@ -1,4 +1,6 @@
 {
+  "dashboard.knowledge_quality_conflicting_properties": "Properties with different values in this group ({count})",
+  "dashboard.knowledge_quality_merge_keep_target": "Compare both nodes first. Where values differ, the target node keeps its nonempty value.",
   "dashboard.integration_ollama_managed": "Managed Ollama",
   "dashboard.integration_video_generation": "Video generation",
   "dashboard.integration_unchecked": "Not checked",

@@ -1010,6 +1010,32 @@ func TestKGQualityReport(t *testing.T) {
 	}
 }
 
+func TestKGQualityReportCountsOnlyConflictingPopulatedProperties(t *testing.T) {
+	kg := newTestKG(t)
+	for id, props := range map[string]string{
+		"truenas":  `{"type":"device","source":"secret-a","extra":" ","other":"same"}`,
+		"true_nas": `{"type":"device","source":"secret-b","extra":"one","other":"same"}`,
+		"true-nas": `{"type":"service","source":"secret-c","other":"same"}`,
+	} {
+		if _, err := kg.db.Exec("INSERT INTO kg_nodes (id, label, properties) VALUES (?, ?, ?)", id, "TrueNAS", props); err != nil {
+			t.Fatal(err)
+		}
+	}
+	report, err := kg.QualityReport(10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, candidates := range [][]KnowledgeGraphDuplicateCandidate{report.DuplicateCandidates, report.IDDuplicateCandidates} {
+		if len(candidates) != 1 || candidates[0].ConflictingProperties != 2 {
+			t.Fatalf("want two conflicting fields for the group: %+v", candidates)
+		}
+		data, err := json.Marshal(candidates)
+		if err != nil || !strings.Contains(string(data), `"conflicting_properties":2`) || strings.Contains(string(data), "secret-") {
+			t.Fatal("duplicate summaries must include only the conflict count")
+		}
+	}
+}
+
 func TestKGQualityReportDetectsIDDuplicateVariants(t *testing.T) {
 	kg := newTestKG(t)
 
@@ -1032,6 +1058,9 @@ func TestKGQualityReportDetectsIDDuplicateVariants(t *testing.T) {
 	}
 	if len(report.IDDuplicateCandidates) != 1 {
 		t.Fatalf("IDDuplicateCandidates len = %d, want 1", len(report.IDDuplicateCandidates))
+	}
+	if report.IDDuplicateCandidates[0].ConflictingProperties != 0 {
+		t.Fatal("a missing property is not a conflict")
 	}
 	gotIDs := strings.Join(report.IDDuplicateCandidates[0].IDs, ",")
 	if gotIDs != "truenas,true_nas" {

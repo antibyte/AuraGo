@@ -406,7 +406,7 @@
                     const targetID = mergeButton.getAttribute('data-kg-merge-target');
                     const label = mergeButton.getAttribute('data-kg-merge-label') || '';
                     if (sourceID && targetID && typeof mergeKnowledgeGraphNodes === 'function') {
-                        mergeKnowledgeGraphNodes(targetID, sourceID, label);
+                        mergeKnowledgeGraphNodes(targetID, sourceID, label, Number(mergeButton.dataset.kgMergeConflicts) || 0);
                     }
                     return;
                 }

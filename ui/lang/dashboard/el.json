@@ -1,4 +1,6 @@
 {
+  "dashboard.knowledge_quality_conflicting_properties": "Ιδιότητες με διαφορετικές τιμές στην ομάδα ({count})",
+  "dashboard.knowledge_quality_merge_keep_target": "Σύγκρινε πρώτα τους δύο κόμβους. Διατηρούνται οι μη κενές τιμές του κόμβου προορισμού.",
   "dashboard.integration_ollama_managed": "Διαχειριζόμενο Ollama",
   "dashboard.integration_video_generation": "Δημιουργία βίντεο",
   "dashboard.integration_unchecked": "Δεν ελέγχθηκε",
