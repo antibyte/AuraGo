@@ -2858,13 +2858,19 @@ function renderField(fullPath, key, value, parentPath, fieldSchema) {
     const helpOptions = help ? help.options : null;
     const isSensitive = fieldSchema?.sensitive || SENSITIVE_KEYS.includes(key);
     const fieldType = fieldSchema?.type || guessType(value);
+    const learningMode = ['agent.auto_learning.mode', 'agent.importance_scoring.mode'].includes(fullPath);
+    const learningModeValue = value === 'log_only' ? 'log_only' : 'active';
+    const learningModeLabelId = 'cfg-mode-label-' + fullPath.replace(/[^a-zA-Z0-9_-]/g, '-');
+    const learningModeDescriptionId = learningModeLabelId + '-description';
+    const learningModeHelpId = learningModeLabelId + '-default';
 
     let html = '<div class="field-group">';
     const labelFallback = fieldLabelIsFallback(fullPath);
-    html += '<div class="field-label"' + (labelFallback ? ' data-label-fallback="true"' : '') + '>' + fieldLabelText(fullPath, key);
+    html += '<div class="field-label"' + (labelFallback ? ' data-label-fallback="true"' : '')
+        + (learningMode ? ' id="' + learningModeLabelId + '"' : '') + '>' + fieldLabelText(fullPath, key);
     if (isSensitive) html += ' <span class="cfg-sensitive-icon">🔒</span>';
     html += '</div>';
-    if (helpText) html += '<div class="field-help">' + helpText + '</div>';
+    if (helpText) html += '<div class="field-help"' + (learningMode ? ' id="' + learningModeDescriptionId + '"' : '') + '>' + helpText + '</div>';
 
     if (fieldType === 'bool') {
         const isOn = value === true;
@@ -2872,6 +2878,12 @@ function renderField(fullPath, key, value, parentPath, fieldSchema) {
         html += '<div class="toggle' + (isOn ? ' on' : '') + '" data-path="' + fullPath + '" onclick="toggleBool(this)"></div>';
         html += '<span class="toggle-label">' + (isOn ? t('config.toggle.active') : t('config.toggle.inactive')) + '</span>';
         html += '</div>';
+    } else if (learningMode) {
+        html += '<select class="field-select" data-path="' + fullPath + '" aria-labelledby="' + learningModeLabelId + '" aria-describedby="' + learningModeDescriptionId + ' ' + learningModeHelpId + '">';
+        html += '<option value="active"' + (learningModeValue === 'active' ? ' selected' : '') + '>' + escapeHtml(t('config.optimizations.mode_active_label')) + '</option>';
+        html += '<option value="log_only"' + (learningModeValue === 'log_only' ? ' selected' : '') + '>' + escapeHtml(t('config.optimizations.mode_log_only_label')) + '</option>';
+        html += '</select>';
+        html += '<div class="field-help" id="' + learningModeHelpId + '">' + escapeHtml(t('config.optimizations.mode_default_active')) + '</div>';
     } else if (cfgChoiceSource(help)) {
         // Personality/provider dropdown. A saved value that is unknown or whose list
         // failed to load stays selected, so saving never clears it silently.
@@ -2957,10 +2969,12 @@ function renderField(fullPath, key, value, parentPath, fieldSchema) {
 }
 
 function fieldLabelTranslation(fullPath) {
-    const labelKey = 'config.' + fullPath + '_label';
-    const translated = t(labelKey);
-    if (typeof translated === 'string' && translated.trim() !== '' && translated !== labelKey && translated !== '-') {
-        return translated;
+    const leafKey = fullPath.split('.').pop();
+    for (const labelKey of ['config.' + fullPath + '_label', 'config.field.' + leafKey + '_label']) {
+        const translated = t(labelKey);
+        if (typeof translated === 'string' && translated.trim() !== '' && translated !== labelKey && translated !== '-') {
+            return translated;
+        }
     }
     return '';
 }

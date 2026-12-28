@@ -99,6 +99,49 @@ func TestConfigPhase1HelpMarkersPresent(t *testing.T) {
 	}
 }
 
+func TestLocalizedConfigFieldLabelsAndLearningModes(t *testing.T) {
+	t.Parallel()
+
+	configJS := normalizeAssetText(mustReadUIFile(t, "js/config/main.js"))
+	for _, marker := range []string{
+		"config.field.' + leafKey + '_label",
+		"agent.auto_learning.mode",
+		"agent.importance_scoring.mode",
+		"value === 'log_only' ? 'log_only' : 'active'",
+		"aria-labelledby=\"' + learningModeLabelId",
+		"aria-describedby=\"' + learningModeDescriptionId",
+		"config.optimizations.mode_active_label",
+		"config.optimizations.mode_log_only_label",
+		"config.optimizations.mode_default_active",
+	} {
+		if !strings.Contains(configJS, marker) {
+			t.Errorf("config main.js missing localized field or mode marker %q", marker)
+		}
+	}
+
+	locales := []string{"cs", "da", "de", "el", "en", "es", "fr", "hi", "it", "ja", "nl", "no", "pl", "pt", "sv", "zh"}
+	keys := []string{
+		"config.field.enabled_label", "config.field.readonly_label", "config.field.read_only_label",
+		"config.agent.auto_learning.enabled_label", "config.agent.auto_learning.mode_label",
+		"config.agent.importance_scoring.enabled_label", "config.agent.importance_scoring.mode_label",
+		"config.agent.optimizer_enabled_label", "config.agent.adaptive_tools.clean_transitions_after_days_label",
+		"config.optimizations.mode_active_label", "config.optimizations.mode_log_only_label", "config.optimizations.mode_default_active",
+		"config.group_title.tools.memory_maintenance", "config.group_title.tools.python_secret_injection",
+	}
+	for _, locale := range locales {
+		path := filepath.Join("lang", "config", "sections", locale+".json")
+		var messages map[string]string
+		if err := json.Unmarshal(mustReadUIFile(t, path), &messages); err != nil {
+			t.Fatalf("parse %s: %v", path, err)
+		}
+		for _, key := range keys {
+			if value := strings.TrimSpace(messages[key]); value == "" || value == key {
+				t.Errorf("%s is missing translated config text for %s", locale, key)
+			}
+		}
+	}
+}
+
 func TestConfigPhase2AuraConfigFormRollout(t *testing.T) {
 	t.Parallel()
 
