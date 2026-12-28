@@ -98,8 +98,9 @@ async docxBase64 => {
             check(el.querySelector('[data-notice] [data-action="saveAs"]').hidden, 'Writer offered saving an unloaded document');
             el.querySelector('[data-load-actions] [data-action="new"]').click();
             await wait(() => app().editor && el.querySelector('[data-loading]').hidden);
-            check(app().path !== missing && contextPath === app().path, 'Writer New retained the missing path');
-            await app().act('save');check(!files.has(missing) && files.has(app().path), 'Writer recreated the missing document');
+            const newPath = app().path;
+            check(newPath !== missing && contextPath === '' && !files.has(newPath), 'Writer New retained the missing path or wrote a blank file');
+            await app().act('save');check(!files.has(missing) && files.has(newPath) && contextPath === newPath, 'Writer Save recreated the missing document or failed to register the new file');
             WriterApp.render(el, 'recovery', ctx);await wait(() => !el.querySelector('[data-load-actions]').hidden);
             el.querySelector('[data-load-actions] [data-action="open"]').click();
             await wait(() => app().editor && el.querySelector('[data-loading]').hidden);
