@@ -56,12 +56,13 @@
 
     async function showRevisionsModal(state, helpers) {
         if (!state.project) return;
-        const projectID = state.project.id;
+        const projectID = state.project.id, view = state.viewID;
+        const current = () => !state.disposed && state.viewID === view && state.project?.id === projectID;
         const openedRevision = Number(state.project.current_revision) || 0;
         const { esc, t } = state.context;
         try {
             const body = await state.api.revisions(projectID);
-            if (state.disposed || state.project?.id !== projectID) return;
+            if (!current()) return;
             const restoreAllowed = Boolean(state.capabilities?.allow_edit);
             const readonlyNotice = t('game_maker.readonly_notice');
             helpers.showModal(state, `<section class="gm-modal gm-revisions-modal">
@@ -81,24 +82,25 @@
             </section>`, layer => {
                 layer.querySelectorAll('[data-restore]').forEach(button => button.addEventListener('click', async () => {
                     const revision = Number(button.dataset.restore);
-                    if (!state.capabilities?.allow_edit || state.project?.id !== projectID
+                    if (!state.capabilities?.allow_edit || !current()
                         || Number(state.project.current_revision) !== openedRevision || revision === openedRevision) return;
                     const confirmed = await helpers.confirmAction(state, t('game_maker.restore_title'), t('game_maker.restore_confirm'));
-                    if (!confirmed || state.project?.id !== projectID || Number(state.project.current_revision) !== openedRevision
+                    if (!confirmed || !current() || Number(state.project.current_revision) !== openedRevision
                         || !state.capabilities?.allow_edit) return;
                     if (state.preparePreviewReplacement && !await state.preparePreviewReplacement()) return;
-                    if (state.project?.id !== projectID || Number(state.project.current_revision) !== openedRevision) return;
+                    if (!current() || Number(state.project.current_revision) !== openedRevision) return;
                     let restored = false;
                     try {
                         helpers.setModalBusy(layer, true);
                         state.revisionMutationInProgress = projectID;
                         await state.api.restore(projectID, revision);
                         restored = true;
-                        if (state.disposed || state.project?.id !== projectID) return;
+                        if (!current()) return;
                         helpers.closeModal(state);
                         if (!await state.reloadProjectRecord()) return;
                         await state.refreshPreview({ skipFlush: true });
                     } catch (error) {
+                        if (!current()) return;
                         if (restored) state.fail?.(error);
                         else {
                             helpers.setModalBusy(layer, false);
@@ -110,7 +112,7 @@
                 }));
             });
         } catch (error) {
-            state.fail(error);
+            if (current()) state.fail(error);
         }
     }
 

@@ -8,6 +8,7 @@ import (
 // GuardianMetrics tracks LLM Guardian usage statistics.
 // All counters are atomic for concurrent access without locks.
 type GuardianMetrics struct {
+	LastErrorNanos atomic.Int64
 	TotalChecks    atomic.Int64
 	CachedChecks   atomic.Int64
 	Blocks         atomic.Int64
@@ -52,6 +53,7 @@ func (m *GuardianMetrics) Record(result GuardianResult) {
 // RecordError increments the error counter.
 func (m *GuardianMetrics) RecordError() {
 	m.Errors.Add(1)
+	m.LastErrorNanos.Store(time.Now().UnixNano())
 }
 
 // RecordClarification records a clarification attempt and its result.
@@ -74,6 +76,7 @@ func (m *GuardianMetrics) Reset() {
 	m.Quarantines.Store(0)
 	m.Allows.Store(0)
 	m.Errors.Store(0)
+	m.LastErrorNanos.Store(0)
 	m.Clarifications.Store(0)
 	m.ContentScans.Store(0)
 	m.TotalTokens.Store(0)

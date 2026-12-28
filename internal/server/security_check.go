@@ -7,6 +7,7 @@ import (
 	"os"
 	"runtime"
 	"slices"
+	"strconv"
 	"strings"
 
 	"aurago/internal/config"
@@ -75,13 +76,8 @@ func hasPublicInternetExposure(cfg *config.Config) bool {
 		return false
 	}
 	// Cloudflare Tunnel exposing the Web UI routes public internet traffic directly to AuraGo.
-	if cfg.CloudflareTunnel.Enabled && cfg.CloudflareTunnel.ExposeWebUI {
+	if cloudflareExposesWebUI(cfg) {
 		return true
-	}
-	for _, rule := range cfg.CloudflareTunnel.CustomIngress {
-		if strings.TrimSpace(rule.Hostname) != "" && ingressTargetsAuraGoWebUI(rule.Service, cfg) {
-			return true
-		}
 	}
 	// Tailscale Funnel is public internet exposure; normal tsnet Serve is tailnet-only.
 	if cfg.Tailscale.TsNet.Enabled && cfg.Tailscale.TsNet.Funnel {
@@ -99,26 +95,45 @@ func hasPublicInternetExposure(cfg *config.Config) bool {
 	return false
 }
 
-func ingressTargetsAuraGoWebUI(service string, cfg *config.Config) bool {
-	service = strings.ToLower(strings.TrimSpace(service))
-	if service == "" {
+func cloudflareExposesWebUI(cfg *config.Config) bool {
+	tunnel := cfg.CloudflareTunnel
+	if !tunnel.Enabled {
 		return false
 	}
-	webPorts := []string{
-		fmt.Sprintf(":%d", cfg.Server.Port),
-		fmt.Sprintf(":%d", cfg.Server.HTTPS.HTTPSPort),
-		fmt.Sprintf(":%d", cfg.CloudflareTunnel.LoopbackPort),
+	if tunnel.AuthMethod != "named" {
+		return tunnel.ExposeWebUI
 	}
-	for _, marker := range []string{"localhost", "127.0.0.1", "[::1]"} {
-		if strings.Contains(service, marker) {
-			for _, port := range webPorts {
-				if port != ":0" && strings.Contains(service, port) {
-					return true
-				}
-			}
+	for _, rule := range tunnel.CustomIngress {
+		if (rule.Hostname != "" || rule.Path != "") && ingressTargetsAuraGoWebUI(rule.Service, cfg) {
+			return true
 		}
 	}
 	return false
+}
+
+func ingressTargetsAuraGoWebUI(service string, cfg *config.Config) bool {
+	u, err := url.Parse(strings.TrimSpace(service))
+	if err != nil || u.User != nil || u.Path != "" || u.RawQuery != "" || u.Fragment != "" || (u.Scheme != "http" && u.Scheme != "https") {
+		return false
+	}
+	host := u.Hostname()
+	if !strings.EqualFold(host, "localhost") && !net.ParseIP(host).IsLoopback() {
+		return false
+	}
+	port := 80
+	if u.Scheme == "https" {
+		port = 443
+	}
+	if u.Port() != "" {
+		port, err = strconv.Atoi(u.Port())
+		if err != nil || port < 1 || port > 65535 {
+			return false
+		}
+	}
+	if u.Scheme == "https" {
+		return cfg.Server.HTTPS.Enabled && port == cfg.Server.HTTPS.HTTPSPort
+	}
+	return port == DedicatedInternalLoopbackPort(cfg) || !cfg.Server.HTTPS.Enabled && port == cfg.Server.Port
 }
 
 func hostLooksNetworkFacing(host string) bool {
@@ -191,6 +206,11 @@ func weakAuth(cfg *config.Config) bool {
 	return !cfg.Auth.Enabled || cfg.Auth.PasswordHash == ""
 }
 
+func passwordOnlyLogin(cfg *config.Config) bool {
+	return cfg.Auth.Enabled && cfg.Auth.PasswordHash != "" && !(cfg.Auth.TOTPEnabled && cfg.Auth.TOTPSecret != "") &&
+		webAuthnPasswordLoginAllowed(webAuthnAuth{Config: cfg.Auth.WebAuthn})
+}
+
 // dockerHostIsComposeSocketProxy reports the docker-compose.yml default: AuraGo
 // runs in a container and reaches the bundled socket proxy as
 // tcp://docker-proxy:2375. That proxy publishes no port; only containers on the
@@ -257,8 +277,7 @@ func CheckSecurity(cfg *config.Config) []SecurityHint {
 	}
 
 	// 3. no_https — network-facing without TLS
-	if networkFacing && !cfg.Server.HTTPS.Enabled &&
-		cfg.Server.Host != "127.0.0.1" && cfg.Server.Host != "localhost" {
+	if networkFacing && !cfg.Server.HTTPS.Enabled && hostLooksNetworkFacing(cfg.Server.Host) {
 		hints = append(hints, SecurityHint{
 			ID: "no_https", Severity: SevWarning,
 			Title: "No HTTPS configured",
@@ -269,7 +288,7 @@ func CheckSecurity(cfg *config.Config) []SecurityHint {
 	}
 
 	// 4. a2a_no_auth — A2A dedicated server port open without any auth
-	if cfg.A2A.Server.Port > 0 && !cfg.A2A.Auth.APIKeyEnabled && !cfg.A2A.Auth.BearerEnabled {
+	if cfg.A2A.Server.Enabled && cfg.A2A.Server.Port > 0 && !cfg.A2A.Auth.APIKeyEnabled && !cfg.A2A.Auth.BearerEnabled {
 		hints = append(hints, SecurityHint{
 			ID: "a2a_no_auth", Severity: SevWarning,
 			Title: "A2A server running without authentication",
@@ -392,8 +411,7 @@ func CheckSecurity(cfg *config.Config) []SecurityHint {
 	}
 
 	// 10. totp_disabled — internet-facing with password-only auth
-	if cfg.Auth.Enabled && cfg.Auth.PasswordHash != "" && !cfg.Auth.TOTPEnabled && facing &&
-		webAuthnPasswordLoginAllowed(webAuthnAuth{Config: cfg.Auth.WebAuthn}) {
+	if facing && passwordOnlyLogin(cfg) {
 		hints = append(hints, SecurityHint{
 			ID: "totp_disabled", Severity: SevInfo,
 			Title: "Two-factor authentication not enabled",
@@ -406,7 +424,7 @@ func CheckSecurity(cfg *config.Config) []SecurityHint {
 	// ── P0: Critical – Exposure without authentication ──────────────────────
 
 	// 11. cf_tunnel_expose_webui_no_auth — Cloudflare Tunnel exposes the Web UI without auth
-	if cfg.CloudflareTunnel.Enabled && cfg.CloudflareTunnel.ExposeWebUI && weakAuth(cfg) {
+	if cloudflareExposesWebUI(cfg) && weakAuth(cfg) {
 		hints = append(hints, SecurityHint{
 			ID: "cf_tunnel_expose_webui_no_auth", Severity: SevCritical,
 			Title: "Cloudflare Tunnel: Web UI exposed without authentication",

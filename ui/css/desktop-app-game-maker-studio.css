@@ -63,6 +63,13 @@
 .gm-forma-card label { padding: 0; }
 .gm-asset-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: max-content;
     gap: 8px; align-content: start; max-height: 60vh; overflow-y: auto; }
+/* The windowed list uses two 244px cards per row and an 8px gap. */
+.gm-asset-cards.is-windowed { overflow-anchor: none; }
+.gm-asset-cards.is-windowed .gm-asset-card { height: 244px; box-sizing: border-box; display: flex; flex-direction: column; }
+.gm-asset-cards.is-windowed .gm-asset-card > button { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr) auto; }
+.gm-asset-cards.is-windowed .gm-asset-card img { height: 100%; min-height: 0; }
+.gm-asset-cards.is-windowed .gm-asset-card strong { white-space: normal; overflow-wrap: anywhere; }
+.gm-asset-cards.is-windowed .gm-asset-card label { white-space: normal; overflow-wrap: anywhere; }
 .gm-asset-card { border: 1px solid var(--vd-mat-card-border, var(--gm-line));
     border-radius: var(--vd-mat-card-radius, 8px); background: var(--vd-mat-card, var(--gm-panel)); overflow: hidden;
     box-shadow: var(--vd-mat-card-shadow, none);

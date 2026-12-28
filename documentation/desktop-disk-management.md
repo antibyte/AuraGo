@@ -53,6 +53,11 @@ even when the version is current. The first activation restarts a running
 `aurago.service` to load its new permissions. Restart a directly launched
 AuraGo yourself. `--no-restart` defers disk setup.
 
+If AuraGo reports a missing disk service pin, the installed binary cannot
+verify the service. Run `./update.sh --rebuild --disk-management` during a
+maintenance window. This rebuilds or reinstalls AuraGo even when the checkout
+is current. A source build takes AuraGo offline while it compiles.
+
 For the standalone native installer, run the signed AuraGo binary with
 `--setup`. On Windows use an administrator terminal under the account that
 runs AuraGo. To add the service later, run

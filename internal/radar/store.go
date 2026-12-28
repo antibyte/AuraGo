@@ -245,7 +245,7 @@ func (s *Store) LatestSecuritySummary(ctx context.Context) (ScanSummary, time.Ti
 	var finished string
 	var data []byte
 	err := s.db.QueryRowContext(ctx, `SELECT finished_at, CASE WHEN length(summary_json)<=65536 THEN summary_json END
-  FROM radar_scans WHERE status='completed' ORDER BY finished_at DESC LIMIT 1`).Scan(&finished, &data)
+  FROM radar_scans WHERE status='completed' ORDER BY rtrim(finished_at,'Z') DESC, rowid DESC LIMIT 1`).Scan(&finished, &data)
 	if err != nil {
 		return out, time.Time{}, err
 	}
@@ -255,11 +255,13 @@ func (s *Store) LatestSecuritySummary(ctx context.Context) (ScanSummary, time.Ti
 	}
 	var counts struct {
 		Warnings *int `json:"security_warnings"`
+		Online   *int `json:"online_hosts"`
 	}
-	if json.Unmarshal(data, &counts) != nil || counts.Warnings == nil || *counts.Warnings < 0 {
+	if json.Unmarshal(data, &counts) != nil || counts.Warnings == nil || *counts.Warnings < 0 || counts.Online == nil || *counts.Online < 0 {
 		return out, time.Time{}, fmt.Errorf("invalid radar summary")
 	}
 	out.SecurityWarnings = *counts.Warnings
+	out.OnlineHosts = *counts.Online
 	return out, at, nil
 }
 

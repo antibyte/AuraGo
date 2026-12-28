@@ -27,6 +27,11 @@ func (s *Service) emit(ctx context.Context, projectID, jobID, eventType string, 
 		default:
 		}
 	}
+	if eventType == "job_status" && (payload["status"] == "ready" || payload["status"] == "failed" || payload["status"] == "cancelled") {
+		if err := s.compactProgress(ctx, projectID); err != nil && s.opts.Logger != nil {
+			s.opts.Logger.Warn("Game Maker progress compaction failed", "error", err)
+		}
+	}
 	return event, nil
 }
 
@@ -35,7 +40,7 @@ func (s *Service) EventsAfter(ctx context.Context, projectID string, afterID int
 		limit = 500
 	}
 	rows, err := s.db.QueryContext(ctx, `SELECT id,project_id,job_id,event_type,payload,created_at
-		FROM gm_events WHERE project_id=? AND id>? ORDER BY id LIMIT ?`, projectID, afterID, limit)
+		FROM gm_events WHERE project_id=? AND id>? AND event_type <> 'text_delta' ORDER BY id LIMIT ?`, projectID, afterID, limit)
 	if err != nil {
 		return nil, fmt.Errorf("list game maker events: %w", err)
 	}
@@ -63,9 +68,17 @@ func (s *Service) LastSourceWriteID(ctx context.Context, jobID string) (int64, e
 	return id, nil
 }
 
-func (s *Service) Subscribe(projectID string) (<-chan Event, func()) {
-	ch := make(chan Event, 32)
+func (s *Service) Subscribe(projectID string) (<-chan Event, func(), error) {
 	s.mu.Lock()
+	total := 0
+	for _, group := range s.subscribers {
+		total += len(group)
+	}
+	if len(s.subscribers[projectID]) >= 16 || total >= 64 {
+		s.mu.Unlock()
+		return nil, nil, ErrStreamLimit
+	}
+	ch := make(chan Event, 32)
 	if s.subscribers[projectID] == nil {
 		s.subscribers[projectID] = map[chan Event]struct{}{}
 	}
@@ -80,14 +93,14 @@ func (s *Service) Subscribe(projectID string) (<-chan Event, func()) {
 			}
 		}
 		s.mu.Unlock()
-	}
+	}, nil
 }
 
 // EmitAgentEvent records bounded agent progress without giving callers direct
 // access to the database.
 func (s *Service) EmitAgentEvent(ctx context.Context, projectID, jobID, eventType string, payload map[string]any) error {
 	switch eventType {
-	case "text_delta", "skill_activation", "file_changed", "asset_changed", "diagnostic", "phase", "token_usage", "prompt_usage", "tool_call", "tool_result", "model_progress", "visual_progress", "visual_result":
+	case "skill_activation", "file_changed", "asset_changed", "diagnostic", "phase", "token_usage", "prompt_usage", "tool_call", "tool_result", "model_progress", "visual_progress", "visual_result":
 	default:
 		return fmt.Errorf("unsupported game maker agent event %q", eventType)
 	}

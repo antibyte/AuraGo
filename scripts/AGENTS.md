@@ -10,6 +10,8 @@ This folder owns the maintained helpers and the `start.*`, `kill_all.*`, `instal
 
 ## Local Contracts
 
+- Windows batch builds hash Disk Service pins with the .NET SHA-256 stream API. Keep the loop compatible with older Windows PowerShell hosts. Verify TestWindowsDiskServicePinLoop without running a release.
+
 - `go-test-with-cache.ps1` runs from the repository root with the host's Go cache and temporary directory. Leave both environment and Go configuration in control across checkouts.
 - Use `invoke-clean-worktree.ps1` for synchronous Windows checks. It removes its own unchanged detached checkout through Git, including known disposable build outputs. Preserve unexpected edits, files, links and locked trees for inspection. Never force removal or prune other registrations.
 - `node scripts/wasbas/test-effects-browser.mjs` compiles the full 2D and 3D effect catalogues in Release. It also replays both games through pause, loss, restart and victory on the synthetic clock. Use Chrome with WebGL2. Check the 30 coloured presets and 20 colourless distortions on both 2D devices, unchanged pixels on flat input and outside the lens, layer ordering, 30 distinct world effects, a clean following frame, draw order, camera, opacity and occlusion by opaque geometry. Pass `--thumbnails` to refresh all three WebP sheets from WebGL. Use `--distortion-thumbnails` for only the 5 × 4 distortion sheet. Run `node scripts/wasbas/test-runner-unit.mjs` to compare preset order, arguments and preview messages with the BASIC catalogue.

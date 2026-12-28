@@ -40,11 +40,15 @@
     // So many characters of the code fit into a row.
     function searchRoomFor(width) { return Math.max(12, Math.floor((width - SEARCH_ROW_SPACE) / SEARCH_CODE_CHAR)); }
 
-    // How often the search was found in the line. The server also lists lines its own expressions find and those of the
-    // browser do not; they count once.
+    // Recheck whole words on complete lines: grep's locale may split a Unicode word.
+    // Keep partial previews and server-only regular expressions visible.
     function searchHits(result) {
-        const hits = window.CodeStudioSearchModel.hitRanges(result.preview, buildReplaceRegExp(state.searchQuery, state.searchOptions || {}), REPLACE_LINE_LIMIT + 1);
-        return Math.max(1, hits.length);
+        const options = state.searchOptions || {};
+        const pattern = buildReplaceRegExp(state.searchQuery, options);
+        const hits = window.CodeStudioSearchModel.hitRanges(result.preview, pattern, REPLACE_LINE_LIMIT + 1);
+        if (hits.length || !options.whole || result.preview_truncated) return Math.max(1, hits.length);
+        if (options.regex && !buildReplaceRegExp(state.searchQuery, { ...options, whole: false })?.test(result.preview)) return 1;
+        return 0;
     }
 
     // Everything the list shows, as flat rows with keys that survive an update. all: also what is folded.

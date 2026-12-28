@@ -22,6 +22,14 @@ func TestDiskSetupUpdater(t *testing.T) {
 		t.Skip("requires Bash")
 	}
 	update := readRepoFile(t, "update.sh")
+	flags := shellSection(t, update, "AUTO_YES=false", "\nconfirm() {")
+	out, err := runBashScript(t, bash, `set -eu
+die() { echo "$*"; exit 1; }
+set -- --disk-management.
+`+flags)
+	if err == nil || !strings.Contains(out, "Unknown argument") {
+		t.Fatalf("malformed opt-in must stop before re-execution: %v\n%s", err, out)
+	}
 	helpers := shellSection(t, update, "wait_for_core_ready() {", "\n# Select the build path")
 	helpers = strings.ReplaceAll(helpers, "/etc/systemd/system/aurago-disk-service.service", `"$DIR/unit"`)
 	script := `set -euo pipefail
@@ -38,7 +46,7 @@ if [[ $3 == --disk-setup=enable ]]; then touch "$DIR/unit"; fi
 END
 chmod +x "$DIR/bin/aurago_linux"
 has_interactive_tty() { return 0; }
-warn() { :; }
+warn() { echo "$*"; }
 ok() { :; }
 info() { :; }
 die() { exit 20; }
@@ -47,7 +55,6 @@ SUDO=
 DISK_SETUP=
 AUTO_YES=true
 NO_RESTART=false
-STARTUP_TIMEOUT_SECONDS=450
 ` + helpers + `
 apply_disk_setup current
 apply_disk_setup updated
@@ -55,7 +62,9 @@ apply_disk_setup updated
 AUTO_YES=false
 apply_disk_setup current
 grep -q -- '--disk-setup=ask' "$DIR/log"
-DISK_SETUP=enable
+set -- --startup-timeout=450 --rebuild --disk-management
+` + flags + `
+[[ $REBUILD == true && $DISK_SETUP == enable ]]
 NO_RESTART=true
 apply_disk_setup updated
 [[ ! -e "$DIR/unit" ]]
@@ -73,7 +82,8 @@ FAILURE=1 apply_disk_setup updated
 DISK_SETUP=enable
 if FAILURE=1 apply_disk_setup current; then exit 31; fi
 `
-	if out, err := runBashScript(t, bash, script); err != nil {
+	out, err = runBashScript(t, bash, script)
+	if err != nil || !strings.Contains(out, "./update.sh --rebuild --disk-management\n") || strings.Contains(out, "--disk-management.") {
 		t.Fatalf("disk setup selection: %v\n%s", err, out)
 	}
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -18,6 +19,8 @@ import (
 
 type downloadProgress func(downloaded, total int64)
 type downloadPublishGuard func(func() error) error
+
+var errModelSizeMismatch = errors.New("model_size_mismatch")
 
 // availableDiskBytes is swappable for tests; it measures the nearest existing parent of a path.
 var availableDiskBytes = fileutil.FreeDiskBytes
@@ -121,13 +124,18 @@ func downloadArtifactGuarded(
 	copied, copyErr := copyWithProgress(ctx, file, resp.Body, offset, artifact.Size, progress)
 	closeErr := file.Close()
 	if copyErr != nil {
+		if errors.Is(copyErr, errModelSizeMismatch) {
+			if err := os.Remove(partPath); err != nil {
+				return fmt.Errorf("%w: remove partial model: %w", copyErr, err)
+			}
+		}
 		return copyErr
 	}
 	if closeErr != nil {
 		return fmt.Errorf("close partial model: %w", closeErr)
 	}
 	if offset+copied != artifact.Size {
-		return fmt.Errorf("model_size_mismatch")
+		return errModelSizeMismatch
 	}
 	ok, verifyErr := verifyArtifact(partPath, artifact)
 	if verifyErr != nil {
@@ -194,18 +202,29 @@ func copyWithProgress(ctx context.Context, dst io.Writer, src io.Reader, offset,
 		if err := ctx.Err(); err != nil {
 			return written, err
 		}
-		n, readErr := src.Read(buf)
+		remaining := total - offset - written
+		if remaining < 0 {
+			return written, errModelSizeMismatch
+		}
+		// Read one byte past the manifest boundary at most, even on a resumed stream.
+		n, readErr := src.Read(buf[:min(int64(len(buf)-1), remaining)+1])
 		if n > 0 {
-			count, writeErr := dst.Write(buf[:n])
-			written += int64(count)
-			if progress != nil {
-				progress(offset+written, total)
+			size := min(int64(n), remaining)
+			if size > 0 {
+				count, writeErr := dst.Write(buf[:size])
+				written += int64(count)
+				if progress != nil {
+					progress(offset+written, total)
+				}
+				if writeErr != nil {
+					return written, fmt.Errorf("write partial model: %w", writeErr)
+				}
+				if int64(count) != size {
+					return written, io.ErrShortWrite
+				}
 			}
-			if writeErr != nil {
-				return written, fmt.Errorf("write partial model: %w", writeErr)
-			}
-			if count != n {
-				return written, io.ErrShortWrite
+			if int64(n) > remaining {
+				return written, errModelSizeMismatch
 			}
 		}
 		if readErr == io.EOF {

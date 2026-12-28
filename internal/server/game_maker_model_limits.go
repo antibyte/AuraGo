@@ -79,18 +79,18 @@ func handleGameMakerModelLimits(s *Server) http.HandlerFunc {
 			return
 		}
 		if r.Method != http.MethodGet {
-			jsonError(w, "Method not allowed", http.StatusMethodNotAllowed)
+			gameMakerError(w, http.StatusMethodNotAllowed, "method", "Method not allowed")
 			return
 		}
 		cfg := s.ConfigSnapshot()
 		if cfg == nil {
-			jsonError(w, "server not configured", http.StatusServiceUnavailable)
+			gameMakerError(w, http.StatusServiceUnavailable, "unavailable", "server not configured")
 			return
 		}
 		providerID := strings.TrimSpace(r.URL.Query().Get("provider_id"))
 		model := strings.TrimSpace(r.URL.Query().Get("model"))
 		if providerID == "" && model == "" {
-			jsonError(w, "provider_id or model is required", http.StatusBadRequest)
+			gameMakerError(w, http.StatusBadRequest, "invalid_request", "provider_id or model is required")
 			return
 		}
 		limits := gameMakerModelLimits(cfg, providerID, model)

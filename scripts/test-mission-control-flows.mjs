@@ -326,7 +326,9 @@ const apiCalls = (method, suffix) => calls.api.filter(c => c.method === method &
 const detailEl = root.querySelector('[data-mc-main]').children[0];
 function openMoreMenu() {
     const more = { dataset: { mcAction: 'more' }, disabled: false, getBoundingClientRect: () => ({ left: 0, bottom: 0 }) };
-    detailEl.fire('click', { target: { closest: (sel) => (sel === '[data-mc-action]' ? more : null) } });
+    let stopped = false;
+    detailEl.fire('click', { stopPropagation() { stopped = true; }, target: { closest: (sel) => (sel === '[data-mc-action]' ? more : null) } });
+    check('shell: opening the detail menu stops the click', stopped);
     return calls.context || [];
 }
 

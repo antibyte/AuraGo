@@ -364,6 +364,8 @@ func itoa64(n int64) string {
 }
 
 func TestLiveDesktopServiceNeverCreates(t *testing.T) {
+	// Detect creation in a clean working directory even when a developer already has one.
+	t.Chdir(t.TempDir())
 	env := newHomeDashTestEnv(t, nil)
 	if svc, hub := env.s.liveDesktopService(); svc != nil || hub != nil {
 		t.Fatal("liveDesktopService created or returned a service")
@@ -375,8 +377,8 @@ func TestLiveDesktopServiceNeverCreates(t *testing.T) {
 	if env.s.DesktopService != nil {
 		t.Fatal("a HomeDash save created a desktop service")
 	}
-	if _, err := os.Stat("virtual_desktop"); err == nil {
-		t.Fatal("a virtual_desktop directory appeared in the package directory")
+	if _, err := os.Lstat("virtual_desktop"); !os.IsNotExist(err) {
+		t.Fatalf("expected no virtual_desktop entry after saving HomeDash, got %v", err)
 	}
 }
 

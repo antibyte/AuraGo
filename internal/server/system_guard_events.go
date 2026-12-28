@@ -13,6 +13,11 @@ import (
 
 const systemGuardEventType = "guardian_decision"
 
+func (r *systemGuardRuntime) recordDrop() {
+	r.dropped.Add(1)
+	r.lastDropNanos.Store(time.Now().UnixNano())
+}
+
 func (s *Server) observeSystemGuard(ctx context.Context) func() {
 	if s.ShortTermMem == nil {
 		return func() {}
@@ -27,7 +32,7 @@ func (s *Server) observeSystemGuard(ctx context.Context) func() {
 		select {
 		case queue <- event:
 		default:
-			s.systemGuard.dropped.Add(1)
+			s.systemGuard.recordDrop()
 		}
 	})
 	go func() {
@@ -36,7 +41,7 @@ func (s *Server) observeSystemGuard(ctx context.Context) func() {
 			select {
 			case event := <-queue:
 				if err := recordSystemGuardEvent(s.ShortTermMem, event); err != nil {
-					s.systemGuard.dropped.Add(1)
+					s.systemGuard.recordDrop()
 				}
 			case <-ctx.Done():
 				// Drain evidence already admitted before shutdown.
@@ -44,7 +49,7 @@ func (s *Server) observeSystemGuard(ctx context.Context) func() {
 					select {
 					case event := <-queue:
 						if err := recordSystemGuardEvent(s.ShortTermMem, event); err != nil {
-							s.systemGuard.dropped.Add(1)
+							s.systemGuard.recordDrop()
 						}
 					default:
 						return

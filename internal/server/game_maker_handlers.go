@@ -33,11 +33,11 @@ func handleGameMakerCapabilities(s *Server) http.HandlerFunc {
 			return
 		}
 		if r.Method != http.MethodGet {
-			jsonError(w, "Method not allowed", http.StatusMethodNotAllowed)
+			gameMakerError(w, http.StatusMethodNotAllowed, "method", "Method not allowed")
 			return
 		}
 		if s == nil || s.Cfg == nil {
-			jsonError(w, "server not configured", http.StatusServiceUnavailable)
+			gameMakerError(w, http.StatusServiceUnavailable, "unavailable", "server not configured")
 			return
 		}
 		cfg := s.ConfigSnapshot()
@@ -91,7 +91,7 @@ func handleGameMakerCapabilities(s *Server) http.HandlerFunc {
 func handleGameMakerProjects(s *Server) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if s == nil || s.GameMaker == nil {
-			jsonError(w, "Game Maker service is unavailable", http.StatusServiceUnavailable)
+			gameMakerError(w, http.StatusServiceUnavailable, "unavailable", "Game Maker service is unavailable")
 			return
 		}
 		switch r.Method {
@@ -120,7 +120,7 @@ func handleGameMakerProjects(s *Server) http.HandlerFunc {
 			}
 			writeGameMakerJSON(w, http.StatusCreated, project)
 		default:
-			jsonError(w, "Method not allowed", http.StatusMethodNotAllowed)
+			gameMakerError(w, http.StatusMethodNotAllowed, "method", "Method not allowed")
 		}
 	}
 }
@@ -128,13 +128,13 @@ func handleGameMakerProjects(s *Server) http.HandlerFunc {
 func handleGameMakerProjectPath(s *Server) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if s == nil || s.GameMaker == nil {
-			jsonError(w, "Game Maker service is unavailable", http.StatusServiceUnavailable)
+			gameMakerError(w, http.StatusServiceUnavailable, "unavailable", "Game Maker service is unavailable")
 			return
 		}
 		relative := strings.Trim(strings.TrimPrefix(r.URL.Path, "/api/game-maker/projects/"), "/")
 		parts := strings.Split(relative, "/")
 		if len(parts) == 0 || strings.TrimSpace(parts[0]) == "" {
-			jsonError(w, "Project ID is required", http.StatusBadRequest)
+			gameMakerError(w, http.StatusBadRequest, "invalid_request", "Project ID is required")
 			return
 		}
 		projectID := parts[0]
@@ -145,6 +145,33 @@ func handleGameMakerProjectPath(s *Server) http.HandlerFunc {
 		switch parts[1] {
 		case "jobs":
 			handleGameMakerStartJob(w, r, s, projectID)
+		case "messages":
+			if len(parts) != 2 {
+				handleGameMakerError(w, gamemaker.ErrNotFound)
+				return
+			}
+			if !requireDesktopPermission(s, w, r, desktopScopeRead) {
+				return
+			}
+			if r.Method != http.MethodGet {
+				gameMakerError(w, 405, "method", "Method not allowed")
+				return
+			}
+			before, err := strconv.ParseInt(r.URL.Query().Get("before"), 10, 64)
+			if err != nil || before <= 0 {
+				handleGameMakerError(w, gamemaker.ErrInvalidRequest)
+				return
+			}
+			if _, err = s.GameMaker.GetProject(r.Context(), projectID); err != nil {
+				handleGameMakerError(w, err)
+				return
+			}
+			page, err := s.GameMaker.MessagesBefore(r.Context(), projectID, before)
+			if err != nil {
+				handleGameMakerError(w, err)
+				return
+			}
+			writeGameMakerJSON(w, 200, page)
 		case "events":
 			handleGameMakerEvents(w, r, s, projectID)
 		case "revisions":
@@ -155,13 +182,13 @@ func handleGameMakerProjectPath(s *Server) http.HandlerFunc {
 			if len(parts) == 4 && parts[3] == "restore" {
 				number, err := strconv.ParseInt(parts[2], 10, 64)
 				if err != nil {
-					jsonError(w, "Invalid revision", http.StatusBadRequest)
+					gameMakerError(w, http.StatusBadRequest, "invalid_request", "Invalid revision")
 					return
 				}
 				handleGameMakerRestore(w, r, s, projectID, number)
 				return
 			}
-			jsonError(w, "Game Maker route not found", http.StatusNotFound)
+			gameMakerError(w, http.StatusNotFound, "not_found", "Game Maker route not found")
 		case "agent-captures":
 			if len(parts) != 4 || r.Method != http.MethodGet {
 				http.NotFound(w, r)
@@ -198,12 +225,12 @@ func handleGameMakerProjectPath(s *Server) http.HandlerFunc {
 			handleGameMakerExport(w, r, s, projectID)
 		case "workspace-drift":
 			if len(parts) != 2 {
-				jsonError(w, "Game Maker route not found", http.StatusNotFound)
+				gameMakerError(w, http.StatusNotFound, "not_found", "Game Maker route not found")
 				return
 			}
 			handleGameMakerWorkspaceDrift(w, r, s, projectID)
 		default:
-			jsonError(w, "Game Maker route not found", http.StatusNotFound)
+			gameMakerError(w, http.StatusNotFound, "not_found", "Game Maker route not found")
 		}
 	}
 }
@@ -214,17 +241,22 @@ func handleGameMakerProjectRecord(w http.ResponseWriter, r *http.Request, s *Ser
 		if !requireDesktopPermission(s, w, r, desktopScopeRead) {
 			return
 		}
+		cursor, err := s.GameMaker.EventCursor(r.Context(), projectID)
+		if err != nil {
+			handleGameMakerError(w, err)
+			return
+		}
 		project, err := s.GameMaker.GetProject(r.Context(), projectID)
 		if err != nil {
 			handleGameMakerError(w, err)
 			return
 		}
-		messages, err := s.GameMaker.ListMessages(r.Context(), projectID)
+		page, err := s.GameMaker.MessagesBefore(r.Context(), projectID, 0)
 		if err != nil {
 			handleGameMakerError(w, err)
 			return
 		}
-		body := map[string]any{"project": project, "messages": messages}
+		body := map[string]any{"project": project, "messages": page.Messages, "has_older": page.HasOlder, "event_cursor": cursor}
 		if job, ok, jobErr := s.GameMaker.LatestJob(r.Context(), projectID); jobErr != nil {
 			handleGameMakerError(w, jobErr)
 			return
@@ -262,13 +294,13 @@ func handleGameMakerProjectRecord(w http.ResponseWriter, r *http.Request, s *Ser
 		}
 		w.WriteHeader(http.StatusNoContent)
 	default:
-		jsonError(w, "Method not allowed", http.StatusMethodNotAllowed)
+		gameMakerError(w, http.StatusMethodNotAllowed, "method", "Method not allowed")
 	}
 }
 
 func handleGameMakerWorkspaceDrift(w http.ResponseWriter, r *http.Request, s *Server, projectID string) {
 	if r.Method != http.MethodGet {
-		jsonError(w, "Method not allowed", http.StatusMethodNotAllowed)
+		gameMakerError(w, http.StatusMethodNotAllowed, "method", "Method not allowed")
 		return
 	}
 	if !requireDesktopPermission(s, w, r, desktopScopeRead) {
@@ -292,7 +324,7 @@ func handleGameMakerStartJob(w http.ResponseWriter, r *http.Request, s *Server, 
 		return
 	}
 	if r.Method != http.MethodPost {
-		jsonError(w, "Method not allowed", http.StatusMethodNotAllowed)
+		gameMakerError(w, http.StatusMethodNotAllowed, "method", "Method not allowed")
 		return
 	}
 	var request gamemaker.StartJobRequest
@@ -307,7 +339,7 @@ func handleGameMakerStartJob(w http.ResponseWriter, r *http.Request, s *Server, 
 	}
 	if cfg := s.ConfigSnapshot(); cfg != nil && providerID != "" {
 		if provider := cfg.FindProvider(providerID); provider != nil && !config.ProviderUsageAllowsGeneralChat(provider) {
-			jsonError(w, "selected Game Maker provider is not available for general chat", http.StatusBadRequest)
+			gameMakerError(w, http.StatusBadRequest, "invalid_request", "selected Game Maker provider is not available for general chat")
 			return
 		}
 	}
@@ -322,7 +354,7 @@ func handleGameMakerStartJob(w http.ResponseWriter, r *http.Request, s *Server, 
 func handleGameMakerJobPath(s *Server) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if s == nil || s.GameMaker == nil {
-			jsonError(w, "Game Maker service is unavailable", http.StatusServiceUnavailable)
+			gameMakerError(w, http.StatusServiceUnavailable, "unavailable", "Game Maker service is unavailable")
 			return
 		}
 		if !requireDesktopPermission(s, w, r, desktopScopeWrite) {
@@ -330,7 +362,7 @@ func handleGameMakerJobPath(s *Server) http.HandlerFunc {
 		}
 		parts := strings.Split(strings.Trim(strings.TrimPrefix(r.URL.Path, "/api/game-maker/jobs/"), "/"), "/")
 		if len(parts) != 2 || (parts[1] != "cancel" && parts[1] != "build") || r.Method != http.MethodPost {
-			jsonError(w, "Game Maker route not found", http.StatusNotFound)
+			gameMakerError(w, http.StatusNotFound, "not_found", "Game Maker route not found")
 			return
 		}
 		if parts[1] == "build" {
@@ -345,85 +377,12 @@ func handleGameMakerJobPath(s *Server) http.HandlerFunc {
 	}
 }
 
-func handleGameMakerEvents(w http.ResponseWriter, r *http.Request, s *Server, projectID string) {
-	if !requireDesktopPermission(s, w, r, desktopScopeRead) {
-		return
-	}
-	if r.Method != http.MethodGet {
-		jsonError(w, "Method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
-	flusher, ok := w.(http.Flusher)
-	if !ok {
-		jsonError(w, "streaming not supported", http.StatusInternalServerError)
-		return
-	}
-	afterID := int64(0)
-	if raw := firstNonEmptyGameMakerString(r.Header.Get("Last-Event-ID"), r.URL.Query().Get("after")); raw != "" {
-		afterID, _ = strconv.ParseInt(raw, 10, 64)
-	}
-	w.Header().Set("Content-Type", "text/event-stream; charset=utf-8")
-	w.Header().Set("Cache-Control", "no-cache, no-store")
-	w.Header().Set("Connection", "keep-alive")
-	w.Header().Set("X-Accel-Buffering", "no")
-	events, unsubscribe := s.GameMaker.Subscribe(projectID)
-	defer unsubscribe()
-	writePending := func() error {
-		for {
-			replay, err := s.GameMaker.EventsAfter(r.Context(), projectID, afterID, 500)
-			if err != nil {
-				return err
-			}
-			for _, event := range replay {
-				writeGameMakerSSE(w, event)
-				afterID = event.ID
-			}
-			if len(replay) < 500 {
-				flusher.Flush()
-				return nil
-			}
-		}
-	}
-	if err := writePending(); err != nil {
-		writeGameMakerSSEError(w, err)
-		return
-	}
-	// stream_ready is not stored and has no id, so Last-Event-ID stays on the
-	// last persisted event. The Studio treats everything before it as backlog.
-	fmt.Fprint(w, "event: stream_ready\ndata: {\"type\":\"stream_ready\"}\n\n")
-	flusher.Flush()
-	heartbeat := time.NewTicker(15 * time.Second)
-	defer heartbeat.Stop()
-	for {
-		select {
-		case <-r.Context().Done():
-			return
-		case <-events:
-			if err := writePending(); err != nil {
-				if r.Context().Err() == nil {
-					writeGameMakerSSEError(w, err)
-				}
-				return
-			}
-		case <-heartbeat.C:
-			if err := writePending(); err != nil {
-				if r.Context().Err() == nil {
-					writeGameMakerSSEError(w, err)
-				}
-				return
-			}
-			fmt.Fprint(w, ": heartbeat\n\n")
-			flusher.Flush()
-		}
-	}
-}
-
 func handleGameMakerRevisions(w http.ResponseWriter, r *http.Request, s *Server, projectID string) {
 	if !requireDesktopPermission(s, w, r, desktopScopeRead) {
 		return
 	}
 	if r.Method != http.MethodGet {
-		jsonError(w, "Method not allowed", http.StatusMethodNotAllowed)
+		gameMakerError(w, http.StatusMethodNotAllowed, "method", "Method not allowed")
 		return
 	}
 	revisions, err := s.GameMaker.ListRevisions(r.Context(), projectID)
@@ -439,7 +398,7 @@ func handleGameMakerRestore(w http.ResponseWriter, r *http.Request, s *Server, p
 		return
 	}
 	if r.Method != http.MethodPost {
-		jsonError(w, "Method not allowed", http.StatusMethodNotAllowed)
+		gameMakerError(w, http.StatusMethodNotAllowed, "method", "Method not allowed")
 		return
 	}
 	restored, err := s.GameMaker.RestoreRevision(r.Context(), projectID, revision)
@@ -455,7 +414,7 @@ func handleGameMakerPreviewToken(w http.ResponseWriter, r *http.Request, s *Serv
 		return
 	}
 	if r.Method != http.MethodPost {
-		jsonError(w, "Method not allowed", http.StatusMethodNotAllowed)
+		gameMakerError(w, http.StatusMethodNotAllowed, "method", "Method not allowed")
 		return
 	}
 	grant, err := s.GameMaker.CreatePreviewGrant(projectID)
@@ -471,7 +430,7 @@ func handleGameMakerPreviewReport(w http.ResponseWriter, r *http.Request, s *Ser
 		return
 	}
 	if r.Method != http.MethodPost {
-		jsonError(w, "Method not allowed", http.StatusMethodNotAllowed)
+		gameMakerError(w, http.StatusMethodNotAllowed, "method", "Method not allowed")
 		return
 	}
 	var report gamemaker.PreviewReport
@@ -538,14 +497,14 @@ func handleGameMakerExport(w http.ResponseWriter, r *http.Request, s *Server, pr
 		return
 	}
 	if r.Method != http.MethodGet {
-		jsonError(w, "Method not allowed", http.StatusMethodNotAllowed)
+		gameMakerError(w, http.StatusMethodNotAllowed, "method", "Method not allowed")
 		return
 	}
 	// Complete the ZIP before committing download headers. Otherwise a missing
 	// blob, cancellation or disk error turns into a successful but broken ZIP.
 	archive, err := os.CreateTemp("", "aurago-game-export-*.zip")
 	if err != nil {
-		jsonError(w, "Could not prepare game export", http.StatusInternalServerError)
+		gameMakerError(w, http.StatusInternalServerError, "internal", "Could not prepare game export")
 		return
 	}
 	defer func() {
@@ -570,49 +529,11 @@ func decodeGameMakerJSON(w http.ResponseWriter, r *http.Request, destination any
 	return decodeGameMakerJSONLimit(w, r, destination, gameMakerJSONLimit)
 }
 
-func decodeGameMakerJSONLimit(w http.ResponseWriter, r *http.Request, destination any, limit int64) error {
-	r.Body = http.MaxBytesReader(w, r.Body, limit)
-	decoder := json.NewDecoder(r.Body)
-	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(destination); err != nil {
-		jsonError(w, "Invalid JSON", http.StatusBadRequest)
-		return err
-	}
-	return nil
-}
-
 func writeGameMakerJSON(w http.ResponseWriter, status int, value any) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(value)
-}
-
-func writeGameMakerSSE(w http.ResponseWriter, event gamemaker.Event) {
-	data, _ := json.Marshal(event)
-	fmt.Fprintf(w, "id: %d\nevent: %s\ndata: %s\n\n", event.ID, event.Type, data)
-}
-
-func writeGameMakerSSEError(w http.ResponseWriter, err error) {
-	data, _ := json.Marshal(map[string]any{"message": err.Error()})
-	fmt.Fprintf(w, "event: error\ndata: %s\n\n", data)
-}
-
-func handleGameMakerError(w http.ResponseWriter, err error) {
-	switch {
-	case errors.Is(err, gamemaker.ErrNotFound):
-		jsonError(w, err.Error(), http.StatusNotFound)
-	case errors.Is(err, gamemaker.ErrDisabled), errors.Is(err, gamemaker.ErrReadOnly):
-		jsonError(w, err.Error(), http.StatusForbidden)
-	case errors.Is(err, gamemaker.ErrBusy):
-		jsonError(w, err.Error(), http.StatusConflict)
-	case errors.Is(err, gamemaker.ErrSkillsUnusable):
-		jsonError(w, err.Error(), http.StatusPreconditionFailed)
-	case errors.Is(err, gamemaker.ErrInvalidPath):
-		jsonError(w, err.Error(), http.StatusBadRequest)
-	default:
-		jsonError(w, err.Error(), http.StatusBadRequest)
-	}
 }
 
 func firstNonEmptyGameMakerString(values ...string) string {

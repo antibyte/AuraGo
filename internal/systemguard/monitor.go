@@ -13,9 +13,10 @@ import (
 
 // A reference contains comparison keys, never addresses, process names or credentials.
 type Reference struct {
-	Key     string `json:"key"`
-	Label   string `json:"label"`
-	Binding string `json:"binding,omitempty"`
+	Key      string `json:"key"`
+	Endpoint string `json:"endpoint,omitempty"`
+	Label    string `json:"label"`
+	Binding  string `json:"binding,omitempty"`
 }
 
 type Alert struct {
@@ -59,7 +60,7 @@ func (m *Monitor) Summarize(now time.Time) {
 			if now.Sub(*a.Resolved) < 7*24*time.Hour {
 				w.Resolved++
 			}
-		case a.Accepted:
+		case a.Accepted && (a.Until == nil || now.Before(*a.Until)):
 			w.Accepted++
 		case a.Severity == "critical":
 			w.Critical++
@@ -90,7 +91,12 @@ func SocketReferences(rows []Socket) []Reference {
 		if s.Target != 0 {
 			label += " → " + strconv.Itoa(s.Target)
 		}
-		refs = append(refs, Reference{Key: Key(s.Protocol, net.JoinHostPort(s.Address, port), strconv.Itoa(s.Target), s.Service), Label: label, Binding: s.Binding})
+		addr, target := net.JoinHostPort(s.Address, port), strconv.Itoa(s.Target)
+		ref := Reference{Key: Key(s.Protocol, addr, target, s.Service), Label: label, Binding: s.Binding}
+		if s.Target == 0 {
+			ref.Endpoint = Key(s.Protocol, addr, target, "")
+		}
+		refs = append(refs, ref)
 	}
 	return refs
 }
@@ -123,9 +129,17 @@ func (s State) Compare(r *Report, check, code string, current []Reference) {
 	}
 	known := make(map[string]bool, len(previous))
 	bindings := make(map[string]string)
+	owners := make(map[string]string)
 	for _, item := range previous {
 		known[item.Key] = true
-		bindings[item.Label] = item.Binding
+		if item.Endpoint != "" {
+			owners[item.Endpoint] = item.Key
+		}
+		if binding, ok := bindings[item.Label]; ok && binding != item.Binding {
+			bindings[item.Label] = ""
+		} else {
+			bindings[item.Label] = item.Binding
+		}
 	}
 	active := make(map[string]Alert)
 	for _, a := range s.Alerts {
@@ -133,13 +147,28 @@ func (s State) Compare(r *Report, check, code string, current []Reference) {
 			active[a.ID] = a
 		}
 	}
-	for _, item := range current {
+	seen := make(map[string]bool)
+	for i, item := range current {
+		// Owner lookup is best effort. Preserve a known owner across a lookup gap.
+		if owner, ok := owners[item.Key]; ok && item.Key == item.Endpoint {
+			item.Key = owner
+			current[i].Key = owner
+		}
+		if seen[item.Key] {
+			continue
+		}
+		seen[item.Key] = true
 		f := Finding{Check: check, Code: code, Severity: "warning", Detail: item.Label, Subject: item.Key, After: item.Binding}
 		if item.Binding == "loopback" || strings.HasPrefix(item.Label, "UDP ") || check == "certificate" {
 			f.Severity = "info"
 		}
-		if known[item.Key] {
+		if known[item.Key] || known[item.Endpoint] {
 			old, open := active[f.key()]
+			if !open && item.Endpoint != "" {
+				// Keep an active finding raised before the owner was known.
+				f.Subject = item.Endpoint
+				old, open = active[f.key()]
+			}
 			if !open {
 				continue
 			}

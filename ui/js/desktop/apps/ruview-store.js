@@ -62,8 +62,13 @@
                         method: o.method || 'GET', signal: controller.signal,
                         headers: o.body === undefined ? undefined : {'Content-Type': 'application/json'}, body: o.body
                     });
-                    const body = await response.json().catch(() => ({}));
+                    const body = await response.json().catch(() => null);
+                    controller.signal.throwIfAborted();
                     if (!response.ok) throw failure(response.status, body);
+                    const valid = route === 'nodes' ? Array.isArray(body) || Array.isArray(body?.nodes)
+                        : o.url === '/api/config' ? body?.status === 'saved'
+                        : typeof body?.enabled === 'boolean';
+                    if (!valid) throw failure(response.status, {error_code: 'contract_unsupported'});
                     return body;
                 } catch (error) {
                     if (error && error.ruview) throw error;
@@ -116,7 +121,7 @@
             return state.view === 'status' && s.source === 'esp32' && s.mode !== 'external';
         }
         async function fetchNodes() {
-            if (state.disposed || flights.nodes) return;
+            if (state.disposed || !state.visible || hiddenNow() || flights.nodes) return;
             try {
                 const data = await request('nodes', {timeout: TIMEOUTS.nodes, flight: 'nodes'});
                 if (state.disposed) return;
@@ -218,7 +223,7 @@
             return false;
         }
         async function run(action) {
-            if (state.disposed || state.pending.has(action)) return false;
+            if (state.disposed || state.pending.has(action) || (action === 'test' && state.desktopReadonly)) return false;
             state.pending.add(action);
             state.actionError = null;
             emit();
@@ -235,7 +240,7 @@
                 return true;
             } catch (error) {
                 const handled = fail(action, error);
-                if (!state.disposed && error.code !== 'aborted') void refresh();
+                if (state.visible && !hiddenNow() && error.code !== 'aborted') void refresh();
                 return handled;
             } finally {
                 state.pending.delete(action);
@@ -245,7 +250,7 @@
         // D4: one field through the admin config save. Nothing else is sent.
         async function allowChanges() {
             const action = 'allow-changes';
-            if (state.disposed || state.pending.has(action)) return false;
+            if (state.disposed || state.pending.has(action) || (action === 'test' && state.desktopReadonly)) return false;
             state.pending.add(action);
             state.actionError = null;
             emit();

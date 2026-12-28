@@ -24,6 +24,7 @@ import (
 	"aurago/internal/config"
 	"aurago/internal/desktop"
 	"aurago/internal/services"
+	"aurago/internal/testutil"
 	"aurago/internal/tools"
 )
 
@@ -278,15 +279,13 @@ func TestClosedFolderCheckOfLargeArguments(t *testing.T) {
 		fmt.Fprintf(&words, "word%d/of/a/list and more, ", i%500)
 	}
 	picture := strings.Repeat("iVBORw0KGgoAAAANSUhEUgAAAAUA/AAAFCAYAAACNbyblAAAAHElEQVQI12P4", 50_000)
-	started := time.Now()
-	for _, value := range []string{words.String(), picture, picture + "==", `{"data":"` + picture + `"}`} {
-		if b.refuses("docker", map[string]any{"value": value, "content": value}) {
-			t.Error("a large argument is refused")
+	testutil.CheckCPUBudget(t, "closed-folder check", 30*time.Second, func() {
+		for _, value := range []string{words.String(), picture, picture + "==", `{"data":"` + picture + `"}`} {
+			if b.refuses("docker", map[string]any{"value": value, "content": value}) {
+				t.Error("a large argument is refused")
+			}
 		}
-	}
-	if took := time.Since(started); took > 30*time.Second {
-		t.Errorf("it took %v", took)
-	}
+	})
 	if !b.refuses("docker", map[string]any{"value": strings.Repeat("a/../", 20_000) + "../virtual_desktop/project/note.txt"}) ||
 		!b.refuses("docker", map[string]any{"value": words.String() + "../virtual_desktop/project/note.txt"}) {
 		t.Error("a path in a large argument is not found")

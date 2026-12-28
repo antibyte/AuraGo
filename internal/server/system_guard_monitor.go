@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"maps"
 	"net/http"
 	"os"
@@ -21,6 +22,33 @@ import (
 
 const guardStateLimit = 4 << 20
 
+func readGuardFile(path string, limit int64) ([]byte, error) {
+	info, err := os.Lstat(path)
+	if err != nil {
+		return nil, err
+	}
+	if !info.Mode().IsRegular() || info.Size() > limit {
+		return nil, os.ErrInvalid
+	}
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	opened, err := f.Stat()
+	if err != nil || !os.SameFile(info, opened) || !opened.Mode().IsRegular() {
+		return nil, os.ErrInvalid
+	}
+	data, err := io.ReadAll(io.LimitReader(f, limit+1))
+	if err != nil {
+		return nil, err
+	}
+	if int64(len(data)) != info.Size() {
+		return nil, os.ErrInvalid
+	}
+	return data, nil
+}
+
 func (r *systemGuardRuntime) load(dir string) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -30,13 +58,9 @@ func (r *systemGuardRuntime) load(dir string) {
 	r.wake = make(chan struct{}, 1)
 	r.path = filepath.Join(dir, "systemguard.json")
 	var state systemguard.State
-	info, err := os.Lstat(r.path)
+	b, err := readGuardFile(r.path, guardStateLimit)
 	if err == nil {
-		if !info.Mode().IsRegular() || info.Size() > guardStateLimit {
-			return
-		}
-		b, err := os.ReadFile(r.path)
-		if err != nil || json.Unmarshal(b, &state) != nil || state.Version != 1 || state.Reference == nil {
+		if json.Unmarshal(b, &state) != nil || state.Version != 1 || state.Reference == nil {
 			return
 		}
 	} else if !os.IsNotExist(err) {

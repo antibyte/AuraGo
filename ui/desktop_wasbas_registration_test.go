@@ -28,7 +28,7 @@ func wasbasRegRead(t *testing.T, rel string) string {
 	if err != nil {
 		t.Fatalf("read %s: %v", rel, err)
 	}
-	return string(raw)
+	return strings.ReplaceAll(string(raw), "\r\n", "\n")
 }
 
 // wasbasRegSplitTop splits a selector list at commas outside brackets and parentheses.

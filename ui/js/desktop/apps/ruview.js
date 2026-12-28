@@ -238,8 +238,8 @@
         }
         async function openWizard(nodeID) {
             const { openWizard: open } = await import(window.AuraLazyAssets.versionedURL('/js/ruview/wizard.mjs'));
-            if (disposed) return;
-            wizardClose = await open(nodeID === undefined ? { base: BASE, t: ctx.t } : { base: BASE, t: ctx.t, nodeID });
+            if (disposed || state.desktopReadonly || model.blockReason('flash', blockContext())) return;
+            wizardClose = await open({ base: BASE, t: ctx.t, nodeID, signal: lifetime.signal });
             if (disposed) wizardClose?.();
         }
         // The desktop modal resolves the chosen value ('confirm'), and false on Cancel, Escape or a click outside: only 'confirm' is a yes.
@@ -322,6 +322,7 @@
             for (const view of Object.values(views)) view.dispose();
             wizardClose?.();
         };
+        document.addEventListener('aurago:auth-ended', closed, {signal: lifetime.signal});
         instances.set(id, closed);
     }
     window.RuViewApp = { render, dispose };

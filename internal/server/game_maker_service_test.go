@@ -199,6 +199,8 @@ func TestGameMakerSSEReplaysMoreThanOnePageWithoutGaps(t *testing.T) {
 	wantLastID := second[len(second)-1].ID
 
 	serverState := &Server{Cfg: &config.Config{}, GameMaker: service}
+	serverState.Cfg.VirtualDesktop.Enabled = true
+	serverState.Cfg.GameMaker.Enabled = true
 	httpServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		handleGameMakerEvents(w, r, serverState, project.ID)
 	}))

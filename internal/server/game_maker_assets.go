@@ -13,15 +13,26 @@ func handleGameMakerAssetPacks(s *Server) http.HandlerFunc {
 			return
 		}
 		if r.Method != http.MethodGet {
-			jsonError(w, "Method not allowed", http.StatusMethodNotAllowed)
+			gameMakerError(w, http.StatusMethodNotAllowed, "method", "Method not allowed")
 			return
 		}
 		if s == nil || s.GameMaker == nil {
-			jsonError(w, "Game Maker service is unavailable", http.StatusServiceUnavailable)
+			gameMakerError(w, http.StatusServiceUnavailable, "unavailable", "Game Maker service is unavailable")
 			return
 		}
 		rel := strings.TrimPrefix(r.URL.Path, "/api/game-maker/asset-packs")
 		if rel == "" || rel == "/" {
+			if r.URL.Query().Get("index") == "1" {
+				index, err := s.GameMaker.StudioAssetIndex()
+				if err != nil {
+					handleGameMakerError(w, err)
+					return
+				}
+				w.Header().Set("Content-Type", "application/json; charset=utf-8")
+				w.Header().Set("Cache-Control", "private, no-store")
+				_, _ = w.Write([]byte(index))
+				return
+			}
 			packs, err := s.GameMaker.ListAssetPacks()
 			if err != nil {
 				handleGameMakerError(w, err)

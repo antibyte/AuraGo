@@ -1,5 +1,5 @@
 // Unit tests for the pure project replace helpers in ui/js/desktop/apps/code-studio/replace.js.
-// The helpers run in a VM together with escapeRegExp from find-model.js, which they share in the bundle.
+// The helpers run in a VM together with findPattern from find-model.js, which they share in the bundle.
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
@@ -17,23 +17,37 @@ function sourceBetween(source, start, end, label) {
 const findSource = readFileSync(join(__dirname, 'find-model.js'), 'utf8');
 const replaceSource = readFileSync(join(__dirname, 'replace.js'), 'utf8');
 const harness = [
-    sourceBetween(findSource, '    function escapeRegExp(value) {', '    function findMatches(', 'find-model.js escapeRegExp'),
+    readFileSync(join(__dirname, 'search-model.js'), 'utf8'),
+    sourceBetween(findSource, '    const FIND_LIMIT = 100000;', '    // Index of the first match', 'find-model.js search pattern'),
     sourceBetween(replaceSource, '    // --- Project replace: pure helpers.', '    // --- End of the pure project replace helpers. ---', 'replace.js pure helpers'),
-    'window.__replace = { buildReplaceRegExp, expandReplaceTemplate, replaceLineSegments, replaceMatchPreview, sameSearchLine, planFileReplace, invertReplace, bufferSearchResults };'
+    sourceBetween(readFileSync(join(__dirname, 'search-results.js'), 'utf8'), '    function searchHits(', '    // Everything the list shows', 'search-results.js hit count'),
+    'window.__replace = { searchHits, buildReplaceRegExp, expandReplaceTemplate, replaceLineSegments, replaceMatchPreview, sameSearchLine, planFileReplace, invertReplace, bufferSearchResults };'
 ].join('\n');
-const context = { window: {} };
+const context = { window: {}, state: {} };
 vm.runInNewContext(harness, context, { filename: 'code-studio-replace-helpers.js' });
 const r = context.window.__replace;
 const plain = value => JSON.parse(JSON.stringify(value));
 const job = (query, options, replacement) => ({ regex: r.buildReplaceRegExp(query, options), replacement, regexMode: !!(options && options.regex) });
 const apply = (line, query, options, replacement) => r.planFileReplace(line, [{ line: 1, preview: line }], job(query, options, replacement)).content;
 
+test('whole words exclude partial words but keep incomplete and grep-only results visible', () => {
+    context.state.searchOptions = { whole: true };
+    context.state.searchQuery = 'se';
+    assert.equal(r.searchHits({ preview: 'se käse' }), 1);
+    assert.equal(r.searchHits({ preview: 'käse' }), 0);
+    assert.equal(r.searchHits({ preview: 'käse', preview_truncated: true }), 1);
+    context.state.searchOptions.regex = true;
+    assert.equal(r.searchHits({ preview: 'käse' }), 0);
+    context.state.searchQuery = '[[:alpha:]]+';
+    assert.equal(r.searchHits({ preview: 'abc' }), 1);
+});
+
 // Building the RegExp: empty and broken patterns give null, the case switch decides the i flag.
 assert.equal(r.buildReplaceRegExp('', {}), null);
 assert.equal(r.buildReplaceRegExp('(', { regex: true }), null);
 assert.notEqual(r.buildReplaceRegExp('(', {}), null, 'a literal ( is escaped, not compiled');
-assert.equal(r.buildReplaceRegExp('a', { case: true }).flags, 'g');
-assert.equal(r.buildReplaceRegExp('a', {}).flags, 'gi');
+assert.equal(r.buildReplaceRegExp('a', { case: true }).flags, 'gmu');
+assert.equal(r.buildReplaceRegExp('a', {}).flags, 'gimu');
 
 // Literal text: special characters are escaped; the default search ignores case.
 assert.equal(apply('a.b axb A.B', 'a.b', {}, 'X'), 'X axb X');
@@ -49,6 +63,11 @@ assert.equal(apply('Foo foo FOO', 'Foo', {}, 'Bar'), 'Bar Bar Bar');
 // Whole word uses \b, for literal text and for a regex (wrapped in a group, so alternatives stay inside).
 assert.equal(apply('cat concat cat_x cat.', 'cat', { whole: true }, 'dog'), 'dog concat cat_x dog.');
 assert.equal(apply('car cart scar cat', 'ca[rt]', { regex: true, whole: true }, 'X'), 'X cart scar X');
+assert.equal(r.bufferSearchResults('a', 'käse', r.buildReplaceRegExp('se', { whole: true })).length, 0);
+assert.equal(apply('😀 se käse', '(?=.)|$', { regex: true, whole: true }, 'X'), '😀 se käse');
+assert.equal(apply('se käse', 's[e]', { regex: true, whole: true }, 'X'), 'X käse');
+assert.equal(apply('se käse', 'se', { whole: true }, 'X'), 'X käse', 'project replacement matches only the standalone Unicode word');
+assert.equal(apply('käse se', 'se', { whole: true }, 'X'), 'käse X', 'a Unicode word before the query is not an ASCII word boundary');
 
 // Regex mode with $1-style groups.
 assert.equal(apply('me@host and you@there', '(\\w+)@(\\w+)', { regex: true }, '$2 at $1'), 'host at me and there at you');
@@ -103,17 +122,20 @@ assert.equal(swap.content, 'let b = a;\n');
 
 // Buffer results: line numbers of the buffer, CR stripped from the preview.
 assert.deepEqual(plain(r.bufferSearchResults('/workspace/a.txt', '// local\nkeep foo here\r\nno\n', r.buildReplaceRegExp('foo', {}))), [{ path: '/workspace/a.txt', line: 2, preview: 'keep foo here' }]);
+assert.deepEqual(plain(r.bufferSearchResults('/workspace/a.txt', 'se käse\n', r.buildReplaceRegExp('se', { whole: true }))), [{ path: '/workspace/a.txt', line: 1, preview: 'se käse' }]);
 
 test('project replace keeps the preview authoritative at both cutoffs', () => {
     for (const n of [1999, 2000, 2001]) {
         const rows = r.bufferSearchResults('a', 'foo\n'.repeat(n), fooJob.regex, 2001);
         assert.equal(rows.length, n);
     }
-    for (const n of [5000, 5001]) {
+    for (const n of [4999, 5000, 5001]) {
         const line = 'foo'.repeat(n);
-        const plan = r.planFileReplace(line, [{ line: 1, preview: line }], fooJob);
-        assert.equal(plan.status, n === 5000 ? 'ok' : 'stale');
-        assert.equal(plan.content, n === 5000 ? 'X'.repeat(n) : line);
+        const rows = r.bufferSearchResults('a', line, fooJob.regex);
+        const plan = r.planFileReplace(line, rows, fooJob);
+        assert.equal(r.planFileReplace(line, [{ line: 1, preview: line.slice(0, 200), preview_truncated: true }], fooJob).status, 'stale');
+        assert.equal(plan.status, n <= 5000 ? 'ok' : 'stale');
+        assert.equal(plan.content, n <= 5000 ? 'X'.repeat(n) : line);
         assert.equal(r.planFileReplace(line, [{ line: 1, preview: line, occurrence: 0 }], fooJob).count, 1);
     }
     const plan = r.planFileReplace('    note text', [{ line: 1, preview: 'note text', occurrence: 0 }], job(' ', {}, '-'));

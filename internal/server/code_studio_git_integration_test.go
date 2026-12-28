@@ -149,6 +149,19 @@ func studioGitRunCombined(ctx context.Context, cmd *exec.Cmd, env []string, inpu
 		for i, arg := range cmd.Args {
 			cmd.Args[i] = studioGitWindowsScript.Replace(arg)
 		}
+		// MSYS expands braces in unquoted Windows argv (topic^{commit} becomes
+		// topic^commit). Pass shell parameters as data, never as shell source.
+		if len(cmd.Args) > 4 && cmd.Args[1] == "-c" && strings.EqualFold(filepath.Base(cmd.Path), "sh.exe") {
+			var setup strings.Builder
+			setup.WriteString("set --")
+			for i, value := range cmd.Args[4:] {
+				name := fmt.Sprintf("STUDIO_TEST_ARG_%d", i)
+				cmd.Env = append(cmd.Env, name+"="+value)
+				fmt.Fprintf(&setup, " \"$%s\"", name)
+			}
+			cmd.Args[2] = setup.String() + "\n" + cmd.Args[2]
+			cmd.Args = cmd.Args[:4]
+		}
 	}
 	cmd.Stdin = bytes.NewReader(input)
 	cmd.WaitDelay = time.Minute

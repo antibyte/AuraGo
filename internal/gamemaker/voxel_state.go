@@ -263,7 +263,7 @@ func (s *Service) WritePlayState(ctx context.Context, projectID, token string, e
 		return PlayState{}, ErrReadOnly
 	}
 	if expected < 0 || expected >= 9007199254740991 {
-		return PlayState{}, fmt.Errorf("invalid save version")
+		return PlayState{}, fmt.Errorf("%w: invalid save version", ErrInvalidRequest)
 	}
 	p, v, err := s.playStateBinding(ctx, projectID, token)
 	if err != nil {
@@ -272,7 +272,7 @@ func (s *Service) WritePlayState(ctx context.Context, projectID, token string, e
 	var payload any
 	if !reset {
 		if err := validateVoxelState(v, data); err != nil {
-			return PlayState{}, err
+			return PlayState{}, fmt.Errorf("%w: %w", ErrInvalidRequest, err)
 		}
 		payload = data
 	}

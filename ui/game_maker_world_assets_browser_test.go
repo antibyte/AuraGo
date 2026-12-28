@@ -10,6 +10,8 @@ import (
 	"testing"
 	"time"
 
+	"aurago/internal/gamemaker"
+
 	"github.com/go-rod/rod"
 	"github.com/go-rod/rod/lib/launcher"
 )
@@ -24,15 +26,26 @@ func TestGameMakerWorldAssetBrowser(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var summaries, catalog []map[string]any
-	if err := json.Unmarshal(catalogBytes, &summaries); err != nil {
+	var catalog []gamemaker.StudioPack
+	if err := json.Unmarshal(catalogBytes, &catalog); err != nil {
 		t.Fatal(err)
 	}
-	for _, p := range summaries {
-		switch p["id"] {
-		case "aurago-pirates-3d", "aurago-pirates-topdown", "aurago-pirates-side", "aurago-isometric", "human-characters-animated", "vehicles-planes-top-down":
-			catalog = append(catalog, p)
+	for i := range catalog {
+		p := &catalog[i]
+		if p.Kind == "sprite2d" && p.ManifestSchema != 2 {
+			continue
 		}
+		raw, err := os.ReadFile(filepath.Join("../internal/gamemaker/asset_packs", p.ID, "manifest.json"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		var manifest struct {
+			Assets []gamemaker.StudioAsset `json:"assets"`
+		}
+		if err := json.Unmarshal(raw, &manifest); err != nil {
+			t.Fatal(err)
+		}
+		p.Assets = manifest.Assets
 	}
 	mux := http.NewServeMux()
 	mux.Handle("/", http.FileServer(http.Dir(".")))
@@ -48,7 +61,7 @@ func TestGameMakerWorldAssetBrowser(t *testing.T) {
 <body class="desktop-body" data-theme="standard"><div class="gm-studio" id="app"></div>
 <script src="/js/desktop/apps/game-maker-studio-models.js"></script><script src="/js/desktop/apps/game-maker-studio-assets.js"></script>
 <script>
-window.errors=[];addEventListener('error',e=>errors.push(e.message));addEventListener('unhandledrejection',e=>errors.push(String(e.reason)));
+window.details=[];window.errors=[];addEventListener('error',e=>errors.push(e.message));addEventListener('unhandledrejection',e=>errors.push(String(e.reason)));
 window.liveURLs=new Set();const create=URL.createObjectURL.bind(URL),revoke=URL.revokeObjectURL.bind(URL);URL.createObjectURL=b=>{const url=create(b);liveURLs.add(url);return url};URL.revokeObjectURL=url=>{liveURLs.delete(url);revoke(url)};
 window.livePaints=new Set();const schedule=window.requestAnimationFrame.bind(window),cancel=window.cancelAnimationFrame.bind(window);
 window.requestAnimationFrame=fn=>{const id=schedule(t=>{livePaints.delete(id);fn(t)});livePaints.add(id);return id};
@@ -63,7 +76,7 @@ window.pausesAndResumes=async(label,stop,play)=>{
     document.querySelector(play).click();
     return pose===read()&&livePaints.size===1;
 };
-(async()=>{const labels=await(await fetch('/lang/desktop/de.json')).json();window.state={container:document.getElementById('app'),selectedAssetSelections:[],selectedAssetDimensions:{},context:{esc:s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),t:k=>labels[k]||k},api:{assetPacks:o=>fetch('/catalog',o).then(r=>r.json()),assetPack:(id,o)=>fetch('/packs/'+id+'/sheet.json',o).then(r=>r.json()),assetPackImageURL:id=>'/packs/'+id+'/sheet.png',modelPack:(id,o)=>fetch('/packs/'+id+'/manifest.json',o).then(r=>r.json()),assetPackFileURL:(id,f)=>'/packs/'+id+'/'+f}};GameMakerStudioAssets.show(state,{showModal(s,html,ready){const layer=document.createElement('div');layer.className='gm-modal-layer';layer.innerHTML=html;s.container.append(layer);ready(layer)},modalError(_,message){errors.push(message)}})})();
+(async()=>{const labels=await(await fetch('/lang/desktop/de.json')).json();window.state={container:document.getElementById('app'),selectedAssetSelections:[],selectedAssetDimensions:{},context:{esc:s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),t:k=>labels[k]||k},api:{assetPacks:o=>fetch('/catalog',o).then(r=>r.json()),assetPack:(id,o)=>fetch('/packs/'+id+'/sheet.json',o).then(r=>r.json()),assetPackImageURL:id=>'/packs/'+id+'/sheet.png',modelPack:(id,o)=>{details.push(id);return fetch('/packs/'+id+'/manifest.json',o).then(r=>r.json())},assetPackFileURL:(id,f)=>'/packs/'+id+'/'+f}};GameMakerStudioAssets.show(state,{showModal(s,html,ready){const layer=document.createElement('div');layer.className='gm-modal-layer';layer.innerHTML=html;s.container.append(layer);ready(layer)},modalError(_,message){errors.push(message)}})})();
 </script>`)
 	})
 	server := httptest.NewServer(mux)
@@ -74,7 +87,14 @@ window.pausesAndResumes=async(label,stop,play)=>{
 	defer browser.Close()
 	page := browser.MustPage(server.URL + "/fixture").MustWaitLoad().Timeout(70 * time.Second)
 	page.MustSetViewport(1920, 1080, 1, false)
-	page.MustWait(`()=>document.querySelectorAll('[data-entry]').length===600`)
+	page.MustWait(`()=>document.querySelector('[aria-setsize="984"]') && document.querySelectorAll('.gm-asset-card').length<50`)
+	page.MustEval(`()=>{const grid=document.querySelector('[data-asset-cards]');grid.scrollTop=grid.scrollHeight}`)
+	page.MustWait(`()=>document.querySelector('[aria-posinset="984"]') && document.querySelectorAll('.gm-asset-card').length<50`)
+	if page.MustEval(`()=>details.length`).Int() != 0 {
+		t.Fatal("scrolling downloaded a full manifest")
+	}
+	page.MustEval(`()=>document.querySelector('[data-asset-cards]').scrollTop=0`)
+	page.MustWait(`()=>!!document.querySelector('[aria-posinset="1"]')`)
 	choose := func(selector, value string) {
 		t.Helper()
 		if err := page.MustElement(selector).Select([]string{`option[value="` + value + `"]`}, true, rod.SelectorTypeCSSSector); err != nil {
@@ -90,6 +110,7 @@ window.pausesAndResumes=async(label,stop,play)=>{
 	}
 	choose(`[data-asset-animation]`, "")
 	page.MustWait(`()=>livePaints.size===0 && document.querySelector('[data-asset-frame]').textContent.endsWith(' 6')`)
+	choose(`[data-asset-category]`, "vehicles-planes-top-down")
 	page.MustElement(`[data-pack="vehicles-planes-top-down"]`).MustClick()
 	page.MustWait(`()=>document.querySelector('[data-asset-assembly]')?.value==='tank' && hasInk(document.querySelector('[data-asset-canvas]'))`)
 	page.MustElement(`[data-asset-play]`).MustClick()
@@ -98,6 +119,7 @@ window.pausesAndResumes=async(label,stop,play)=>{
 	for _, pack := range []string{"aurago-pirates-topdown", "aurago-pirates-side"} {
 		choose(`[data-asset-category]`, pack)
 		page.MustElement(`[data-asset-search]`).MustSelectAllText().MustInput("diver brass")
+		page.MustWait(`()=>!!document.querySelector('[data-asset-cards] [aria-setsize="1"]')`)
 		page.MustElement(`[data-select-entry="people-diver-brass"][data-entry-pack="` + pack + `"]`).MustClick()
 	}
 	if n := page.MustEval(`()=>state.selectedAssetSelections.length`).Int(); n != 2 {

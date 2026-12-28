@@ -13,14 +13,19 @@ const (
 )
 
 var (
-	ErrDisabled       = errors.New("game maker is disabled")
-	ErrReadOnly       = errors.New("game maker is read-only")
-	ErrBusy           = errors.New("another game maker job is active")
-	ErrNotFound       = errors.New("game maker record not found")
-	ErrInvalidPath    = errors.New("invalid game maker path")
-	ErrInvalidToken   = errors.New("invalid or expired preview token")
-	ErrSkillsUnusable = errors.New("curated game maker skills are not verified")
-	ErrRepairLimit    = errors.New("repair_limit_reached: three repair passes have been exhausted; end this turn")
+	ErrStreamLimit       = errors.New("too many studio streams")
+	ErrInvalidRequest    = errors.New("invalid game maker request")
+	ErrProjectLimit      = errors.New("game maker project limit reached")
+	ErrNoRevision        = errors.New("project has no playable revision")
+	ErrRevisionIntegrity = errors.New("exported revision integrity check failed")
+	ErrDisabled          = errors.New("game maker is disabled")
+	ErrReadOnly          = errors.New("game maker is read-only")
+	ErrBusy              = errors.New("another game maker job is active")
+	ErrNotFound          = errors.New("game maker record not found")
+	ErrInvalidPath       = errors.New("invalid game maker path")
+	ErrInvalidToken      = errors.New("invalid or expired preview token")
+	ErrSkillsUnusable    = errors.New("curated game maker skills are not verified")
+	ErrRepairLimit       = errors.New("repair_limit_reached: three repair passes have been exhausted; end this turn")
 )
 
 // Options contains the resolved service configuration. Paths are runtime-only

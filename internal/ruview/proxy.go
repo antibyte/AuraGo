@@ -141,20 +141,19 @@ func (m *Manager) Proxy(w http.ResponseWriter, r *http.Request, p string) {
 				defer resp.Body.Close()
 				data, err := io.ReadAll(io.LimitReader(resp.Body, maxResponseBytes+1))
 				if err != nil || len(data) > maxResponseBytes || !json.Valid(data) {
-					m.noteRecording(p, 0)
 					return fmt.Errorf("invalid RuView JSON response")
 				}
+				m.noteRecording(p, resp.StatusCode, data)
 				data = []byte(security.Scrub(string(data)))
 				resp.Body = io.NopCloser(bytes.NewReader(data))
 				resp.ContentLength = int64(len(data))
 				resp.Header.Set("Content-Length", fmt.Sprint(len(data)))
 				resp.Header.Set("Content-Type", "application/json")
 			}
-			m.noteRecording(p, resp.StatusCode)
 			return nil
 		},
 		ErrorHandler: func(w http.ResponseWriter, _ *http.Request, _ error) {
-			m.noteRecording(p, 0)
+			m.noteRecording(p, 0, nil)
 			http.Error(w, "RuView upstream unavailable", http.StatusBadGateway)
 		},
 	}

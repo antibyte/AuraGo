@@ -64,6 +64,7 @@ func (m *Manager) emitHintLocked(event string, open bool) {
 	}
 }
 
+// noteSensing requires hintMu so a later probe cannot overtake the hint.
 func (m *Manager) noteSensing(previous, next Status, cfg config.RuViewConfig) {
 	if !cfg.Enabled {
 		return
@@ -73,7 +74,7 @@ func (m *Manager) noteSensing(previous, next Status, cfg config.RuViewConfig) {
 		source = cfg.Source
 	}
 	if next.Fresh && !next.Simulated && source == "esp32" {
-		m.emitHint(hintSensingStale, false)
+		m.emitHintLocked(hintSensingStale, false)
 		return
 	}
 	if next.Simulated || source != "esp32" {
@@ -82,11 +83,11 @@ func (m *Manager) noteSensing(previous, next Status, cfg config.RuViewConfig) {
 	if !probeFreshOrLive(previous) || !probeStaleOrDisconnected(next) {
 		return
 	}
-	m.emitHint(hintSensingStale, true)
+	m.emitHintLocked(hintSensingStale, true)
 }
 
 func probeFreshOrLive(s Status) bool {
-	if s.Simulated || s.Source != "esp32" {
+	if s.Simulated || s.WaitingForFrames || s.Source != "esp32" {
 		return false
 	}
 	if s.Fresh {

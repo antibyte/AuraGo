@@ -640,17 +640,6 @@ func handleUpdateConfig(s *Server) http.HandlerFunc {
 			}
 			return
 		}
-		go2RTCSourceTxn, txnErr := captureGo2RTCSourceVaultState(patch, s.Vault)
-		if txnErr != nil {
-			s.Logger.Error("[Config] Could not stage go2rtc stream sources", "error", txnErr)
-			jsonError(w, "Could not stage go2rtc stream sources", http.StatusInternalServerError)
-			return
-		}
-		defer func() {
-			if rollbackErr := go2RTCSourceTxn.Rollback(); rollbackErr != nil && s.Logger != nil {
-				s.Logger.Error("[Config] Failed to roll back rejected go2rtc stream sources", "error", rollbackErr)
-			}
-		}()
 		// Read the current config
 		data, err := os.ReadFile(configPath)
 		if err != nil {
@@ -671,7 +660,8 @@ func handleUpdateConfig(s *Server) http.HandlerFunc {
 			jsonError(w, err.Error(), http.StatusBadRequest)
 			return
 		}
-		if err := prepareTuyaConfigPatch(s, rawCfg, patch, go2RTCSourceTxn); err != nil {
+		var secretMutations configSecretMutations
+		if err := prepareTuyaConfigPatch(s, rawCfg, patch, &secretMutations); err != nil {
 			var mutation *go2RTCMutationError
 			if errors.As(err, &mutation) {
 				writeGo2RTCMutationFailure(w, err)
@@ -690,18 +680,15 @@ func handleUpdateConfig(s *Server) http.HandlerFunc {
 		// Same rule for cyd_creator (validateCYDCreatorSave).
 		previousCYDCreator := cydCreatorSectionFromRaw(rawCfg)
 
-		// Deep merge the patch into the existing config, skipping masked password values.
-		// Before merging, extract any secrets from the patch and write them to the vault
-		// so they never end up in config.yaml.
-		copyMaskedKlipperPrinterSecretsForRenamedIDs(patch, s.Cfg, s.Vault, s.Logger)
-		if vaultErr := extractSecretsToVault(patch, s.Vault, s.Logger); vaultErr != nil {
-			s.Logger.Error("[Config] Credential could not be saved to vault", "error", vaultErr)
-			w.Header().Set("Content-Type", "application/json")
-			w.WriteHeader(http.StatusInternalServerError)
-			json.NewEncoder(w).Encode(map[string]interface{}{
-				"status":  "error",
-				"message": "Credential could not be saved to vault.",
-			})
+		// Collect every credential mutation without publishing it. The entire
+		// candidate config is validated below before YAML and Vault are committed.
+		copyMaskedKlipperPrinterSecretsForRenamedIDs(patch, s.ConfigSnapshot(), &secretMutations, s.Logger)
+		if err := extractRecursive(patch, "", &secretMutations, s.Logger); err != nil {
+			jsonError(w, security.Scrub(err.Error()), http.StatusInternalServerError)
+			return
+		}
+		if len(secretMutations) > 0 && providerVaultMissing(s.Vault) {
+			jsonError(w, "Credential could not be saved to vault.", http.StatusInternalServerError)
 			return
 		}
 		deepMerge(rawCfg, patch, "")
@@ -916,7 +903,7 @@ func handleUpdateConfig(s *Server) http.HandlerFunc {
 			jsonError(w, err.Error(), http.StatusBadRequest)
 			return
 		}
-		if go2RTCErr := validateGo2RTCSettings(validateCfg.Go2RTC, runtimeSnapshot, s.Vault); go2RTCErr != nil {
+		if go2RTCErr := validateGo2RTCSettings(validateCfg.Go2RTC, runtimeSnapshot, s.Vault, secretMutations...); go2RTCErr != nil {
 			s.Logger.Error("[Config] Invalid go2rtc settings — save rejected", "error", go2RTCErr)
 			w.Header().Set("Content-Type", "application/json")
 			w.WriteHeader(http.StatusBadRequest)
@@ -1049,17 +1036,15 @@ func handleUpdateConfig(s *Server) http.HandlerFunc {
 		if meshCoreChanged {
 			s.MeshCore.Suspend()
 		}
-		writeErr := config.WriteFileAtomic(configPath, out, perm)
-		if writeErr != nil {
+		if err := secretMutations.save(configPath, out, data, perm, s.Vault); err != nil {
 			if meshCoreChanged {
 				_ = s.MeshCore.Configure(meshCorePrevious.MeshCore, meshCorePrevious.Runtime.IsDocker)
 			}
-			s.Logger.Error("Failed to write config file", "error", writeErr)
+			s.Logger.Error("Failed to persist config", "error", security.Scrub(err.Error()))
 			jsonError(w, "Failed to write config", http.StatusInternalServerError)
 			return
 		}
 		rustfsFinish(true, nil)
-		go2RTCSourceTxn.Commit()
 
 		// Snapshot old config under read lock, then do file I/O without holding any lock.
 		s.CfgMu.RLock()
@@ -2031,7 +2016,18 @@ func validateManagedDockerBackends(cfg config.Config, rt config.Runtime) error {
 	return nil
 }
 
-func validateGo2RTCSettings(cfg config.Go2RTCConfig, rt config.Runtime, vault *security.Vault) error {
+func validateGo2RTCSettings(cfg config.Go2RTCConfig, rt config.Runtime, vault *security.Vault, pending ...vaultMutation) error {
+	readSource := func(key string) (string, error) {
+		for i := len(pending) - 1; i >= 0; i-- {
+			if pending[i].key == key {
+				if pending[i].delete {
+					return "", nil
+				}
+				return pending[i].value, nil
+			}
+		}
+		return vault.ReadSecret(key)
+	}
 	if err := config.ValidateGo2RTCMedia(cfg); err != nil {
 		return err
 	}
@@ -2039,7 +2035,7 @@ func validateGo2RTCSettings(cfg config.Go2RTCConfig, rt config.Runtime, vault *s
 		for _, role := range []string{"sub", "snapshot"} {
 			value := config.Go2RTCRoleSource(stream, role)
 			if vault != nil {
-				if secret, err := vault.ReadSecret(config.Go2RTCSourceKey(stream.ID, role)); err == nil {
+				if secret, err := readSource(config.Go2RTCSourceKey(stream.ID, role)); err == nil {
 					value = secret
 				}
 			}
@@ -2095,7 +2091,7 @@ func validateGo2RTCSettings(cfg config.Go2RTCConfig, rt config.Runtime, vault *s
 		if vault == nil {
 			return fmt.Errorf("enabled go2rtc stream %q requires the secrets vault", stream.ID)
 		}
-		source, readErr := vault.ReadSecret(key)
+		source, readErr := readSource(key)
 		if readErr != nil || strings.TrimSpace(source) == "" {
 			return fmt.Errorf("enabled go2rtc stream %q requires a saved source", stream.ID)
 		}
@@ -2342,8 +2338,8 @@ func klipperPrinterPatchItems(patch map[string]interface{}) []interface{} {
 	return nil
 }
 
-func copyMaskedKlipperPrinterSecretsForRenamedIDs(patch map[string]interface{}, current *config.Config, vault *security.Vault, logger *slog.Logger) {
-	if current == nil || vault == nil {
+func copyMaskedKlipperPrinterSecretsForRenamedIDs(patch map[string]interface{}, current *config.Config, vault configSecretWriter, logger *slog.Logger) {
+	if current == nil || configSecretWriterMissing(vault) {
 		return
 	}
 	items := klipperPrinterPatchItems(patch)
@@ -2900,20 +2896,8 @@ func extractGo2RTCStreamSourcesToVault(items []interface{}, vault configSecretWr
 	if err != nil {
 		return err
 	}
-	if staged, ok := vault.(*configSecretMutations); ok && staged != nil && len(changes) > 0 {
-		// Setup stages its writes; the shared config transaction publishes them
-		// after the YAML is saved.
-		for _, change := range changes {
-			key := go2RTCChangeKey(change)
-			if key == "" {
-				return fmt.Errorf("invalid camera or account ID")
-			}
-			if !change.Delete {
-				security.RegisterSensitive(change.Value)
-			}
-			*staged = append(*staged, vaultMutation{key: key, value: change.Value, delete: change.Delete})
-		}
-		return nil
+	if staged, ok := vault.(*configSecretMutations); ok && staged != nil {
+		return staged.stageCameraChanges(changes)
 	}
 	if len(changes) == 0 {
 		return nil
@@ -2939,44 +2923,6 @@ type go2RTCSourceVaultTransaction struct {
 	vault     *security.Vault
 	previous  map[string]go2RTCSourceVaultSnapshot
 	committed bool
-}
-
-func captureGo2RTCSourceVaultState(patch map[string]interface{}, vault *security.Vault) (*go2RTCSourceVaultTransaction, error) {
-	txn := &go2RTCSourceVaultTransaction{vault: vault, previous: make(map[string]go2RTCSourceVaultSnapshot)}
-	if vault == nil {
-		return txn, nil
-	}
-	section, ok := patch["go2rtc"].(map[string]interface{})
-	if !ok {
-		return txn, nil
-	}
-	var items []interface{}
-	switch streams := section["streams"].(type) {
-	case []interface{}:
-		items = streams
-	case map[string]interface{}:
-		items, _ = numericKeyedMapToSlice(streams)
-	}
-	changes, err := go2RTCSourceChanges(items, false)
-	if err != nil {
-		return nil, err
-	}
-	for _, change := range changes {
-		key := config.Go2RTCSourceKey(change.ID, change.Role)
-		if _, captured := txn.previous[key]; captured {
-			continue
-		}
-		value, err := vault.ReadSecret(key)
-		if err == nil {
-			txn.previous[key] = go2RTCSourceVaultSnapshot{value: value, exists: true}
-		} else if strings.Contains(strings.ToLower(err.Error()), "secret not found") {
-			txn.previous[key] = go2RTCSourceVaultSnapshot{}
-		} else {
-			return nil, fmt.Errorf("read previous camera source: %w", err)
-		}
-	}
-
-	return txn, nil
 }
 
 func (t *go2RTCSourceVaultTransaction) Commit() {

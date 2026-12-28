@@ -17,6 +17,13 @@ use optional local frameworks/assets and explicitly finish.
 
 ## Local Contracts
 
+- Read the project event cursor before loading the project, latest job, plan
+  and newest 100 messages. Page older messages by exclusive ID. Keep the
+  migration backup before adding history indexes. On completion compact only
+  transient events from finished jobs outside the newest 500 project events.
+  Retain usage, plans, checkpoints, diagnostics and revision history.
+- The Studio asset index contains searchable metadata and preview paths from
+  immutable bundled resources. Recheck the live policy on every request.
 - One tool-enabled run owns a draft. Cancellation, exhausted budgets, incomplete
   responses and storage failures preserve the draft and last published revision.
   Continuation restores private conversation checkpoints and draft files.
@@ -104,6 +111,8 @@ use optional local frameworks/assets and explicitly finish.
 
 ## Verification
 
+- TestStudioHistoryMigrationAndPaging, TestStudioProgressRetention,
+  TestStudioSubscriberLimits and TestStudioAssetIndex cover Studio read limits.
 - TestFreeAgentPublishRestoreExport covers HTML and optional Phaser/Three/Voxel,
   source preservation, explicit finish, restore and immutable export.
 - TestFreeAgentDraftAndCompilerFailures covers compiler locations, drafts,

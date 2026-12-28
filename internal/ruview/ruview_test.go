@@ -399,7 +399,7 @@ func TestRecordingAcknowledgementFollowsForwardedResults(t *testing.T) {
 			return
 		}
 		w.WriteHeader(int(code.Load()))
-		io.WriteString(w, `{"ok":false}`)
+		io.WriteString(w, `{"success":true}`)
 	})
 	c.RuView.ReadOnly = true
 	w := httptest.NewRecorder()

@@ -3253,6 +3253,8 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
 
 ## RuView
 
+- Ignore aborted replies and reject malformed success bodies. Recheck visibility before board follow-ups. Desktop read-only blocks an explicit probe even when the integration permits it. A timeout on a running service offers another probe.
+
 - `ruview.js` owns one Desktop window. Overview and Devices poll status and known boards together while the window is visible, pause when it is hidden, and do not overlap requests. An idle tab waits for that snapshot before showing board ages. A tab switch during a refresh paints the last snapshot and does not start another request. The first summary value stays the service state. A failed status or node read keeps the previous board list. A successful status is still applied when the board read fails.
 - Devices name CSI and RSSI and show a relative age. An offline RSSI is labelled as the last value for the same receiver. A measurement time the reply omitted stays blank. Each board can open the wizard with that node ID. Disabled actions share one visible reason. Rendering never starts a runtime or enables UDP.
 - The upstream iframe sandbox is `allow-scripts` only. `relay.mjs` posts reviewed API calls and sensing sockets to this window and replies with target origin `*`; the frame accepts a reply only from this window and cannot open its own connections. Serial, camera, and microphone stay off the frame. Backend status and recording acknowledgement: `internal/ruview/AGENTS.md`. Verify `node scripts/ruview/browser.test.mjs`.
@@ -3283,6 +3285,10 @@ This subtree owns built-in virtual desktop app modules that are loaded lazily by
 
 - `tresor.js` owns setup, recovery confirmation, note/file workflows, encrypted note autosave/draft recovery, the five-minute idle lock and window disposal. Desktop close awaits saves and reports failures. Explicit, idle and pagehide locks immediately clear decrypted state even during failed/pending writes; only completed ciphertext drafts survive. Late operations cannot alter a newer session. Commit note selection only after loading/decryption succeeds, and keep both draft fields in state across redraws. `perform()` clears `busy` before it forgets a session and always clears it afterwards: `forget()` bumps the epoch, so a `finally` that only ran under the task guard would leave every control disabled for good. Errors are classified by the server's `code`, never by status or prose: `desktop_readonly` and `desktop_disabled` show a message and keep the vault open (unsaved drafts survive a policy change), while `admin_required` and `https_required` lock it. Drafts are pruned when their entry is deleted and on every `refresh()` for records the list no longer has; a re-import resets the file input, and a selected row carries `aria-current`. A Desktop import goes through `readBounded`: `Content-Length` is only a hint, so the body is read in pieces and dropped past the 50 MiB limit instead of being buffered whole first (the browser fixture serves it chunked). `tresor-crypto.js` derives Argon2id keys with locally copied `argon2id@1.0.1` WASM, wipes its entire workspace and encrypts metadata and bodies with Web Crypto AES-256-GCM. `parseKdf` reads the stored label (empty means the frozen `KDF_V1` values) and bounds it, because a header cannot be authenticated; new headers always carry `KDF_LABEL`. Never send passwords, recovery keys or plaintext to `/api/desktop/tresor` or persistent browser storage. Sizes are translated through `desktop.bytes`/`desktop.kib`/`desktop.mib`, never hardcoded English units. The door artwork is decorative; forms stay keyboard-accessible and reduced motion disables the opening effect. Verify `TestDesktopTresorBrowser` (including `checkTresorFailureRecovery`) and `npm run test:tresor-crypto`.
 
+- Studio Assets uses the compact pack index. Search all cards after a short
+  debounce and render a scroll window for large grids. Keep selection outside
+  the DOM. Load detailed manifests on demand and cancel pending work on close.
+  Verify full-catalog scrolling and playback with TestGameMakerWorldAssetBrowser.
 - Game Maker Studio previews fixed sheets, assemblies and pixel atlases in
   `game-maker-studio-assets.js`. Decode the selected clip and layers before
   advancing. Share one clock across parts, pause offscreen and resume at the
@@ -8464,6 +8470,11 @@ Verification (System World):
   `teevee-playback.js` and `fritz-tv.js`. Exposes `window.TeeVeeApp`. The real-shell
   `TestDesktopTeeVeeBrowser` covers video, HLS/AES, origin fallback, controls and
   lifecycle; opt in with `AURAGO_RUN_BROWSER_SMOKE=1`. No child DOX file needed.
+- Load the Game Maker Studio projects, conversation, events, viewport, dialogs
+  and jobs modules before the shell. They share `GameMakerStudioParts`. Invalidate
+  the current view on project switch or deletion. Drop stale results, including
+  errors, even after reopening the same project. Resume events from the project
+  cursor and prepend older messages without moving the reading position.
 - `game-maker-studio.js` - Game Maker Studio shell. The shell hosts
   `[data-gm-job-feed]` directly under `[data-gm-steps]`, outside both panes.
   `GameMakerStudioActivity` paints the phase, the shared elapsed time and the
@@ -8483,8 +8494,9 @@ Verification (System World):
   (`data-gm-action="fix_diagnostics"`, localized via `game_maker.fix_diagnostics`
   and `game_maker.fix_diagnostics_prompt`) only while `error`/`runtime`
   diagnostics exist; it respects edit/job locks, keeps `<details>` open on
-  click, submits the formatted errors plus `preview_diagnostics` without
-  overwriting textarea drafts, and is verified by
+  click and keeps textarea drafts. Send the fixed repair prompt and at most
+  20 distinct build/runtime messages in `preview_diagnostics` within the 256 KiB
+  encoded job limit. Localize API errors separately. Verify with
   `TestGameMakerDiagnosticsFixActionBrowser`.
   `scripts/test-ui-regressions.mjs` covers the three-image limit, build-scoped
   diagnostic reset, bounded local feedback, explicit change requests and optional

@@ -292,7 +292,7 @@
             ${selectionMarkup(state)}<footer><button type="button" data-clear-selection>${esc(t('game_maker.assets_auto_button'))}</button>
                 <button type="button" data-modal-close>${esc(t('game_maker.close'))}</button></footer></section>`, layer => {
             const abort = new AbortController();
-            let detailID = 0, packs = [], modelPacks = [], atlasPacks = [], presentationPacks = [], viewerCleanup = null, formaCleanup = null, catalogComplete = true;
+            let detailID = 0, packs = [], modelPacks = [], atlasPacks = [], presentationPacks = [], viewerCleanup = null, formaCleanup = null;
             const cleanup = () => {
                 abort.abort();
                 viewerCleanup?.(); viewerCleanup = null;
@@ -306,40 +306,97 @@
             const search = layer.querySelector('[data-asset-search]'), category = layer.querySelector('[data-asset-category]');
             const kind=layer.querySelector('[data-asset-kind]');
             const selected = () => state.selectedAssetPackIDs || [];
-            function renderCards() {
-                const query = search.value.trim().toLowerCase();
-                const visible = packs.filter(pack => pack.kind === 'sprite2d' && pack.manifest_schema !== 2 && ['all','sprite2d'].includes(kind.value) && (!category.value || category.value === pack.id) &&
-                    [packName(state, pack.id), pack.description, ...pack.tags].join(' ').toLowerCase().includes(query));
-                cards.innerHTML = visible.map(pack => `<article class="gm-asset-card" role="listitem">
+            // Search the compact catalog once per filter change. Full manifests
+            // are only needed by a selected viewer, never to paint a card.
+            let index = [], results = [], windowStart = -1, windowEnd = -1;
+            let searchTimer = 0, scrollFrame = 0;
+            let appliedQuery = '';
+            const manifests = new Map();
+            function indexCards() {
+                const sheets = packs.filter(p => p.kind === 'sprite2d' && p.manifest_schema !== 2);
+                index = sheets.map(pack => ({
+                    pack, text: [pack.id, packName(state, pack.id), pack.description, ...pack.tags].join(' ').toLowerCase()
+                }));
+                for (const pack of [...modelPacks, ...atlasPacks, ...presentationPacks]) {
+                    for (const asset of pack.assets) {
+                        const group = pack.kind === 'audio' ? 'audio:' + asset.category
+                            : pack.kind === 'model3d' ? '3d:' + asset.category : '';
+                        const label = pack.kind === 'audio' ? t('game_maker.sound_category_' + asset.category) : '';
+                        const text = [asset.id, asset.name, asset.description, label, ...(asset.tags || [])].join(' ').toLowerCase();
+                        index.push({ pack, asset, group, text });
+                    }
+                }
+            }
+
+            function cardMarkup({ pack, asset }) {
+                if (!asset) return `<article class="gm-asset-card" role="listitem">
                     <button type="button" data-pack="${esc(pack.id)}"><img src="${esc(state.api.assetPackImageURL(pack.id))}" alt="" loading="lazy">
                     <strong>${esc(packName(state, pack.id))}</strong></button><label><input type="checkbox" aria-label="${esc(packName(state, pack.id) + ': ' + t('game_maker.assets_use_next'))}" data-select-pack="${esc(pack.id)}" ${selected().includes(pack.id) ? 'checked' : ''}>
-                        ${esc(t('game_maker.assets_use_next'))}</label></article>`).join('');
-                const models = modelPacks.flatMap(pack=>pack.assets.map(asset=>({pack,asset}))).filter(({pack,asset}) => ['all','model3d'].includes(kind.value) &&
-                    (!category.value || category.value === pack.id || category.value === '3d:' + asset.category) &&
-                    [asset.name, asset.description, ...asset.tags].join(' ').toLowerCase().includes(query));
-                const sprites = atlasPacks.flatMap(pack=>pack.assets.map(asset=>({pack,asset}))).filter(({pack,asset})=>['all','sprite2d'].includes(kind.value)&&(!category.value||category.value===pack.id)&&[asset.name,asset.description,...asset.tags].join(' ').toLowerCase().includes(query));
-                cards.innerHTML += [...models,...sprites].map(({pack,asset}) => {
+                        ${esc(t('game_maker.assets_use_next'))}</label></article>`;
+                if (pack.kind === 'model3d' || pack.kind === 'sprite2d') {
                     const selected=(state.selectedAssetSelections||[]).some(a=>a.pack_id===pack.id&&a.asset_id===asset.id)||(pack.id==='aurago-low-poly'&&(state.selectedModelAssetIDs||[]).includes(asset.id));
-                    const thumb=`<img src="${esc(state.api.assetPackFileURL(pack.id,asset.preview))}" alt="" loading="lazy" ${pack.schema_version===2?'style="image-rendering:pixelated"':''}>`;
+                    const thumb=`<img src="${esc(state.api.assetPackFileURL(pack.id,asset.preview))}" alt="" loading="lazy" ${pack.manifest_schema===2?'style="image-rendering:pixelated"':''}>`;
                     return `<article class="gm-asset-card gm-model-card" role="listitem"><button type="button" data-entry="${esc(asset.id)}" data-entry-pack="${esc(pack.id)}">${thumb}<strong>${esc(asset.name)}</strong></button><label><input type="checkbox" data-select-entry="${esc(asset.id)}" data-entry-pack="${esc(pack.id)}" aria-label="${esc(asset.name+': '+t('game_maker.assets_use_next'))}" ${selected?'checked':''}>${esc(t('game_maker.assets_use_next'))}</label></article>`;
-                }).join('');
-                const presentation = presentationPacks.flatMap(pack => pack.assets.map(asset => ({pack,asset}))).filter(({pack,asset}) => {
-                    if (kind.value !== 'all' && kind.value !== pack.kind) return false;
-                    const sound = pack.kind === 'audio';
-                    if (category.value && category.value !== pack.id && !(sound && category.value === 'audio:' + asset.category)) return false;
-                    const group = sound ? t('game_maker.sound_category_' + asset.category) : '';
-                    return [asset.id, asset.name, asset.description, group, ...asset.tags].join(' ').toLowerCase().includes(query);
-                });
+                }
                 const selectedFX = state.selectedPresentation;
-                cards.innerHTML += presentation.map(({pack, asset}) => {
-                    // Visual effects and sounds can share an ID (e.g. fire or teleport).
-                    const checked = pack.kind === 'audio'
-                        ? selectedFX?.sounds?.some(binding => binding.sound === asset.id)
-                        : selectedFX?.environment === asset.id || selectedFX?.effects?.includes(asset.id);
-                    return `<article class="gm-asset-card" role="listitem"><button type="button" data-presentation="${esc(asset.id)}" data-presentation-pack="${esc(pack.id)}"><span style="font:48px system-ui;color:${pack.kind==='audio'?'#d6a7ff':'#6bddd5'};height:80px;display:grid;place-items:center" aria-hidden="true">${pack.kind==='audio'?'♪':'≋'}</span><strong>${esc(asset.name)}</strong></button><label><input type="checkbox" aria-label="${esc(asset.name + ": " + t('game_maker.assets_use_next'))}" data-select-presentation="${esc(asset.id)}" data-presentation-pack="${esc(pack.id)}" ${checked ? 'checked' : ''}>${esc(t('game_maker.assets_use_next'))}</label></article>`;
-                }).join('');
-                if (!visible.length && !models.length && !sprites.length && !presentation.length) cards.innerHTML = `<p>${esc(t('game_maker.assets_no_results'))}</p>`;
+                // Visual effects and sounds can share an ID (e.g. fire or teleport).
+                const checked = pack.kind === 'audio'
+                    ? selectedFX?.sounds?.some(binding => binding.sound === asset.id)
+                    : selectedFX?.environment === asset.id || selectedFX?.effects?.includes(asset.id);
+                return `<article class="gm-asset-card" role="listitem"><button type="button" data-presentation="${esc(asset.id)}" data-presentation-pack="${esc(pack.id)}"><span style="font:48px system-ui;color:${pack.kind==='audio'?'#d6a7ff':'#6bddd5'};height:80px;display:grid;place-items:center" aria-hidden="true">${pack.kind==='audio'?'♪':'≋'}</span><strong>${esc(asset.name)}</strong></button><label><input type="checkbox" aria-label="${esc(asset.name + ": " + t('game_maker.assets_use_next'))}" data-select-presentation="${esc(asset.id)}" data-presentation-pack="${esc(pack.id)}" ${checked ? 'checked' : ''}>${esc(t('game_maker.assets_use_next'))}</label></article>`;
             }
+
+            function paintWindow() {
+                scrollFrame = 0;
+                if (!current()) return;
+                const count = results.length;
+                // Two columns. Keep a buffer on each side so tabbing and smooth
+                // scrolling can advance before the next row is painted.
+                const virtual = count > 100;
+                const stride = 252;
+                const first = virtual ? Math.max(0, Math.floor(cards.scrollTop / stride) - 3) * 2 : 0;
+                const end = virtual ? Math.min(count, 2 * (Math.ceil((cards.scrollTop + cards.clientHeight) / stride) + 4)) : count;
+                if (first === windowStart && end === windowEnd) return;
+                windowStart = first;
+                windowEnd = end;
+                const spacer = rows => rows ? `<div aria-hidden="true" style="grid-column:1/-1;height:${rows * stride - 8}px"></div>` : '';
+                const active = typeof document === 'undefined' ? null : document.activeElement;
+                const position = active?.closest('.gm-asset-card')?.getAttribute('aria-posinset');
+                const focus = position && cards.contains(active) ? active.tagName : '';
+                const content = results.slice(first, end).map((item, i) => cardMarkup(item)
+                    .replace('role="listitem"', `role="listitem" aria-posinset="${first+i+1}" aria-setsize="${count}"`)).join('');
+                cards.classList?.toggle('is-windowed', virtual);
+                cards.innerHTML = count ? spacer(first / 2) + content + spacer(Math.ceil((count - end) / 2))
+                    : `<p>${esc(t('game_maker.assets_no_results'))}</p>`;
+                if (focus) cards.querySelector(`[aria-posinset="${position}"] ${focus}`)?.focus({ preventScroll: true });
+            }
+
+            function scheduleWindow() {
+                if (!scrollFrame) scrollFrame = requestAnimationFrame(paintWindow);
+            }
+
+            function renderCards() {
+                if (searchTimer) clearTimeout(searchTimer);
+                searchTimer = 0;
+                appliedQuery = search.value.trim().toLowerCase();
+                results = index.filter(({pack, group, text}) =>
+                    (kind.value === 'all' || kind.value === pack.kind) &&
+                    (!category.value || category.value === pack.id || category.value === group) &&
+                    text.includes(appliedQuery));
+                cards.scrollTop = 0;
+                windowStart = -1;
+                paintWindow();
+            }
+            cards.addEventListener('scroll', scheduleWindow, { passive: true, signal: abort.signal });
+            const resize = typeof ResizeObserver === 'function' ? new ResizeObserver(scheduleWindow) : null;
+            resize?.observe(cards);
+            abort.signal.addEventListener('abort', () => {
+                resize?.disconnect();
+                if (searchTimer) clearTimeout(searchTimer);
+                if (scrollFrame) cancelAnimationFrame(scrollFrame);
+                manifests.clear();
+            }, { once: true });
+
             async function showPack(id) {
                 viewerCleanup?.(); viewerCleanup = null;
                 const requestID = ++detailID;
@@ -430,15 +487,45 @@
                     } else chooseSprite();
                 } catch (error) { const message = reportedError(state, error); if (message && current() && detailID === requestID) helpers.modalError(layer, message); }
             }
-            function showEntry(packID,id) {
-                const pack=[...modelPacks,...atlasPacks].find(p=>p.id===packID), asset=pack?.assets.find(a=>a.id===id);
-                if(!asset)return;
-                ++detailID; viewerCleanup?.();
-                viewerCleanup = pack.kind==='model3d' ? window.GameMakerStudioModels.mount(state,detail,pack,asset) : mountAtlas(state,detail,pack,asset);
+            function manifest(id) {
+                if (!manifests.has(id)) {
+                    const request = state.api.modelPack(id, { signal: abort.signal }).catch(error => {
+                        manifests.delete(id);
+                        throw error;
+                    });
+                    manifests.set(id, request);
+                }
+                return manifests.get(id);
             }
+
+            async function showEntry(packID, id) {
+                const request = ++detailID;
+                viewerCleanup?.();
+                viewerCleanup = null;
+                detail.innerHTML = `<p role="status">${esc(t('game_maker.loading'))}</p>`;
+                try {
+                    const pack = await manifest(packID);
+                    if (!current() || request !== detailID) return;
+                    const asset = pack.assets.find(item => item.id === id);
+                    if (!asset) throw new Error(t('game_maker.assets_load_failed'));
+                    if (pack.kind === 'model3d') viewerCleanup = window.GameMakerStudioModels.mount(state, detail, pack, asset);
+                    else if (pack.kind === 'sprite2d') viewerCleanup = mountAtlas(state, detail, pack, asset);
+                    else {
+                        const dependencies = [pack];
+                        const sounds = presentationPacks.find(p => p.kind === 'audio');
+                        if (pack.kind === 'effect' && asset.sounds?.length && sounds) dependencies.push(await manifest(sounds.id));
+                        if (!current() || request !== detailID) return;
+                        viewerCleanup = mountPresentation(state, detail, pack, asset, dependencies);
+                    }
+                } catch (error) {
+                    const message = reportedError(state, error);
+                    if (current() && request === detailID && message) detail.textContent = message;
+                }
+            }
+
             cards.addEventListener('click', event => {
                 const effect=event.target.closest('[data-presentation]');
-                if(effect){++detailID;viewerCleanup?.();const pack=presentationPacks.find(p=>p.id===effect.dataset.presentationPack);viewerCleanup=mountPresentation(state,detail,pack,pack.assets.find(a=>a.id===effect.dataset.presentation),presentationPacks);return}
+                if (effect) return showEntry(effect.dataset.presentationPack, effect.dataset.presentation);
                 const entry = event.target.closest('[data-entry]');
                 if (entry) { showEntry(entry.dataset.entryPack,entry.dataset.entry); return; }
                 const button = event.target.closest('[data-pack]'); if (button) showPack(button.dataset.pack);
@@ -461,7 +548,10 @@
                     else {p.effects=p.effects.filter(id=>id!==asset.id);if(event.target.checked)p.effects.push(asset.id)}
                     if(p.effects.length>32){p.effects.pop();helpers.modalError(layer,t('game_maker.effect_limit'))}
                     if(!p.environment&&!p.effects.length&&!p.sounds.length)state.selectedPresentation=null;
-                    renderCards();updateSelection(state);return;
+                    windowStart = -1;
+                    paintWindow();
+                    updateSelection(state);
+                    return;
                 }
                 const assetID = event.target.dataset.selectEntry, packID=event.target.dataset.entryPack;
                 if (assetID) {
@@ -513,7 +603,12 @@
                 else renderCards();
             });
             kind.addEventListener('change', showAssetKind);
-            search.addEventListener('input', renderCards); category.addEventListener('change', renderCards);
+            search.addEventListener('input', () => {
+                clearTimeout(searchTimer);
+                if (search.value.trim().toLowerCase() === appliedQuery) return;
+                searchTimer = setTimeout(renderCards, 100);
+            });
+            category.addEventListener('change', renderCards);
             // The catalog is the whole browser: when it fails, the filters have
             // nothing to filter and the pane must say so instead of waiting.
             function showCatalogError(message) {
@@ -535,46 +630,43 @@
                 });
             }
             function loadCatalog() {
-                packs = []; modelPacks = []; atlasPacks = []; presentationPacks = []; catalogComplete = true;
+                packs = []; modelPacks = []; atlasPacks = []; presentationPacks = [];
                 category.innerHTML = `<option value="">${esc(t('game_maker.assets_all'))}</option>`;
-                return state.api.assetPacks({ signal: abort.signal }).then(async body => {
-                if (!current()) return;
-                packs = body.packs;
-                category.innerHTML += packs.filter(p => p.kind === 'sprite2d').map(p => `<option value="${esc(p.id)}">${esc(packName(state, p.id))}</option>`).join('');
-                renderCards();
-                for (const summary of packs.filter(p=>p.kind==='model3d'||p.manifest_schema===2)) {
-                    try { const pack=await state.api.modelPack(summary.id, { signal: abort.signal });if(!current())return;(pack.kind==='model3d'?modelPacks:atlasPacks).push(pack); }
-                    catch (error) { catalogComplete = false; const message = reportedError(state, error); if (message && current()) helpers.modalError(layer, message); }
+                return state.api.assetPacks({ signal: abort.signal }).then(body => {
                     if (!current()) return;
-                }
-                for(const p of packs.filter(p=>['effect','audio'].includes(p.kind))){
-                    try {const manifest=await state.api.modelPack(p.id,{signal:abort.signal});if(!current())return;presentationPacks.push(manifest);category.innerHTML+=`<option value="${esc(p.id)}">${esc(t('game_maker.asset_kind_'+p.kind))}</option>`}
-                    catch(error){catalogComplete=false;const message=reportedError(state,error);if(message&&current())helpers.modalError(layer,message)}
-                }
-                for (const pack of presentationPacks.filter(p => p.kind === 'audio')) {
-                    for (const group of new Set(pack.assets.map(asset => asset.category))) {
-                        const label = t('game_maker.asset_kind_audio') + ' · ' + t('game_maker.sound_category_' + group);
-                        category.add(new Option(label, 'audio:' + group));
+                    packs = body.packs;
+                    category.innerHTML += packs.filter(p => p.kind === 'sprite2d').map(p => `<option value="${esc(p.id)}">${esc(packName(state, p.id))}</option>`).join('');
+                    modelPacks = packs.filter(pack => pack.kind === 'model3d');
+                    atlasPacks = packs.filter(pack => pack.manifest_schema === 2);
+                    presentationPacks = packs.filter(pack => ['effect','audio'].includes(pack.kind));
+                    for (const pack of presentationPacks) {
+                        category.add(new Option(t('game_maker.asset_kind_' + pack.kind), pack.id));
                     }
-                }
-                for (const pack of modelPacks) {
-                    const title=packName(state,pack.id);
-                    category.innerHTML += `<option value="${esc(pack.id)}">${esc(title.startsWith('game_maker.')?pack.name:title)}</option>`;
-                }
-                for(const cat of new Set(modelPacks.flatMap(p=>p.assets.map(a=>a.category)))){
-                    const key='game_maker.model_category_'+({people:'humans',nature:'vegetation',harbor:'architecture',coast:'landscape',equipment:'props'}[cat]||cat),translated=t(key);
-                    category.innerHTML+=`<option value="${esc('3d:'+cat)}">${esc(t('game_maker.asset_kind_model3d'))} · ${esc(translated===key?cat:translated)}</option>`;
-                }
-                filterSoundCategories();
-                if (catalogComplete) pruneUnknownSelection(state, packs, modelPacks, atlasPacks, presentationPacks);
-                if (kind.value === 'forma') return;
-                if (state.project?.dimension === '3d' && modelPacks.length && ['all', 'model3d'].includes(kind.value)) category.value = modelPacks[0].id;
-                updateSelection(state);
-                renderCards();
-                const first=modelPacks.find(p=>p.id===category.value);
-                if(first?.assets.length)showEntry(first.id,first.assets[0].id);
-                else if (packs.some(p=>p.kind==='sprite2d'&&p.manifest_schema!==2)) showPack(packs.find(p => p.kind === 'sprite2d'&&p.manifest_schema!==2).id);
-                else if(atlasPacks[0]?.assets.length)showEntry(atlasPacks[0].id,atlasPacks[0].assets[0].id);
+                    indexCards();
+                    for (const pack of presentationPacks.filter(p => p.kind === 'audio')) {
+                        for (const group of new Set(pack.assets.map(asset => asset.category))) {
+                            const label = t('game_maker.asset_kind_audio') + ' · ' + t('game_maker.sound_category_' + group);
+                            category.add(new Option(label, 'audio:' + group));
+                        }
+                    }
+                    for (const pack of modelPacks) {
+                        const title=packName(state,pack.id);
+                        category.innerHTML += `<option value="${esc(pack.id)}">${esc(title.startsWith('game_maker.')?pack.name:title)}</option>`;
+                    }
+                    for(const cat of new Set(modelPacks.flatMap(p=>p.assets.map(a=>a.category)))){
+                        const key='game_maker.model_category_'+({people:'humans',nature:'vegetation',harbor:'architecture',coast:'landscape',equipment:'props'}[cat]||cat),translated=t(key);
+                        category.innerHTML+=`<option value="${esc('3d:'+cat)}">${esc(t('game_maker.asset_kind_model3d'))} · ${esc(translated===key?cat:translated)}</option>`;
+                    }
+                    filterSoundCategories();
+                    pruneUnknownSelection(state, packs, modelPacks, atlasPacks, presentationPacks);
+                    if (kind.value === 'forma') return;
+                    if (state.project?.dimension === '3d' && modelPacks.length && ['all', 'model3d'].includes(kind.value)) category.value = modelPacks[0].id;
+                    updateSelection(state);
+                    renderCards();
+                    const first=modelPacks.find(p=>p.id===category.value);
+                    if(first?.assets.length)showEntry(first.id,first.assets[0].id);
+                    else if (packs.some(p=>p.kind==='sprite2d'&&p.manifest_schema!==2)) showPack(packs.find(p => p.kind === 'sprite2d'&&p.manifest_schema!==2).id);
+                    else if(atlasPacks[0]?.assets.length)showEntry(atlasPacks[0].id,atlasPacks[0].assets[0].id);
                 }).catch(error => { const message = reportedError(state, error); if (message && current()) showCatalogError(message); });
             }
             loadCatalog();

@@ -25,6 +25,43 @@ func guardCodes(r systemguard.Report) map[string]string {
 	return codes
 }
 
+func TestSystemGuardActiveExposureOnly(t *testing.T) {
+	cfg := &config.Config{}
+	cfg.Server.Host = "::1"
+	cfg.Server.Port = 8080
+	cfg.A2A.Server.Port = 9000
+	cfg.CloudflareTunnel.AuthMethod = "named"
+	cfg.CloudflareTunnel.CustomIngress = []config.CloudflareIngressRule{{Hostname: "app.example", Service: "http://localhost:8080"}}
+	if isInternetFacing(cfg) {
+		t.Fatal("disabled tunnel marked public")
+	}
+	cfg.CloudflareTunnel.Enabled = true
+	for _, service := range []string{"http://localhost:80800", "http://localhost.example:8080", "http://other.example/localhost:8080", "https://localhost:8080"} {
+		cfg.CloudflareTunnel.CustomIngress[0].Service = service
+		if isInternetFacing(cfg) {
+			t.Errorf("unrelated destination marked public: %s", service)
+		}
+	}
+	cfg.CloudflareTunnel.CustomIngress[0] = config.CloudflareIngressRule{Path: "/api", Service: "http://[::1]:8080"}
+	hints := func() map[string]string {
+		var report systemguard.Report
+		(&Server{}).checkSystemGuardConfig(t.Context(), &report, cfg)
+		return guardCodes(report)
+	}
+	if codes := hints(); codes["cf_tunnel_expose_webui_no_auth"] != SevCritical || codes["a2a_no_auth"] != "" || codes["no_https"] != "" {
+		t.Fatal(codes)
+	}
+	cfg.A2A.Server.Enabled = true
+	cfg.Auth.Enabled, cfg.Auth.PasswordHash, cfg.Auth.TOTPEnabled = true, "set", true
+	if codes := hints(); codes["a2a_no_auth"] == "" || codes["totp_disabled"] == "" {
+		t.Fatal(codes)
+	}
+	cfg.Auth.TOTPSecret = "fixture"
+	if passwordOnlyLogin(cfg) || hints()["totp_disabled"] != "" {
+		t.Fatal("configured second factor ignored")
+	}
+}
+
 func TestSystemGuardEffectiveAccess(t *testing.T) {
 	cfg := &config.Config{}
 	cfg.CloudflareTunnel.Enabled = true
@@ -167,7 +204,11 @@ func TestSystemGuardLoginAndGuardianHealth(t *testing.T) {
 		s.systemGuard.activity.login(now, false, i == 2)
 	}
 	s.systemGuard.activity.login(now, true, false)
-	s.systemGuard.dropped.Add(1)
+	s.systemGuard.recordDrop()
+	now = time.Now()
+	if s.systemGuard.activity.login(now.Add(time.Minute), true, false) {
+		t.Fatal("an unrelated success extended the login alert")
+	}
 	r := systemguard.Report{}
 	s.checkSystemGuardHealth(&r, s.Cfg, now)
 	codes := guardCodes(r)
@@ -183,9 +224,30 @@ func TestSystemGuardLoginAndGuardianHealth(t *testing.T) {
 	guard.Metrics.RecordError()
 	s.replaceLLMGuardian(guard)
 	r = systemguard.Report{}
+	guard.Metrics.LastErrorNanos.Store(now.Add(time.Second).UnixNano())
 	s.checkSystemGuardHealth(&r, s.Cfg, now.Add(loginWindow))
 	if guardCodes(r)["guard_errors"] == "" || r.Status("logins") != systemguard.StatusOK || guardCodes(r)["guard_lost"] != "" {
 		t.Fatal(r)
+	}
+}
+
+func TestSystemGuardOldErrorsDoNotBecomeNewOnFirstScan(t *testing.T) {
+	s, _ := systemGuardTestServer()
+	s.Cfg.LLMGuardian.Enabled = true
+	s.Cfg.LLMGuardian.FailSafe = "allow"
+	guard := &security.LLMGuardian{Metrics: &security.GuardianMetrics{}}
+	s.replaceLLMGuardian(guard)
+	guard.Metrics.RecordError()
+	s.systemGuard.recordDrop()
+	var r systemguard.Report
+	s.checkSystemGuardHealth(&r, s.Cfg, time.Now().Add(loginWindow))
+	codes := guardCodes(r)
+	if codes["guard_errors"] != "" || codes["guard_lost"] != "" || codes["guard_allow"] != SevWarning {
+		t.Fatal(codes)
+	}
+	guard.Metrics.Reset()
+	if guard.Metrics.LastErrorNanos.Load() != 0 {
+		t.Fatal("reset retained an old error")
 	}
 }
 
@@ -252,6 +314,34 @@ func TestSystemGuardStopAndRestart(t *testing.T) {
 	}
 	if systemGuardDue(w.Monitor, w.FullAttempt.Add(23*time.Hour), true, false) != "startup" || systemGuardDue(w.Monitor, w.FullAttempt.Add(24*time.Hour), false, false) != "full" {
 		t.Fatal("restart did not respect the daily attempt")
+	}
+}
+
+func TestSystemGuardStateRejectsOversizeAndExpiredAcceptance(t *testing.T) {
+	s, mux := systemGuardTestServer()
+	dir := t.TempDir()
+	s.Cfg.Directories.DataDir = dir
+	path := filepath.Join(dir, "systemguard.json")
+	if err := os.WriteFile(path, []byte(`{"version":1,"reference":{}}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := readGuardFile(path, 8); err == nil {
+		t.Fatal("oversized state accepted")
+	}
+	r := &s.systemGuard
+	r.load(dir)
+	if r.watch == nil {
+		t.Fatal("valid state unavailable")
+	}
+	expired := time.Now().Add(-time.Minute)
+	r.watch.Alerts = []systemguard.Alert{{Accepted: true, Until: &expired}}
+	rec := systemGuardTestRequest(mux, "GET", "/state", "127.0.0.1:1234", "", nil)
+	var reply struct{ Monitor systemguard.Monitor }
+	if json.Unmarshal(rec.Body.Bytes(), &reply) != nil || len(reply.Monitor.Alerts) != 1 || reply.Monitor.Alerts[0].Accepted || reply.Monitor.Alerts[0].Until != nil {
+		t.Fatal("expired acceptance still shown as active")
+	}
+	if !r.watch.Alerts[0].Accepted || r.watch.Alerts[0].Until == nil {
+		t.Fatal("reading state consumed the next notification")
 	}
 }
 

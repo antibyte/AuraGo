@@ -281,6 +281,13 @@ func (s *Service) AssetPackFile(id, filename string) ([]byte, error) {
 	if !s.policy.Enabled {
 		return nil, ErrDisabled
 	}
+	if strings.HasPrefix(filename, "previews/") {
+		if index, err := studioIndex(); err == nil {
+			if path, ok := index.previews[[2]string{id, filename}]; ok {
+				return assetPackFS.ReadFile(path)
+			}
+		}
+	}
 	return bundledAssetPackFile(id, filename)
 }
 

@@ -21,7 +21,7 @@
         if (!regex) return ranges;
         regex.lastIndex = 0;
         for (let match = regex.exec(text); match && ranges.length < limit; match = regex.exec(text)) {
-            if (match[0] === '') regex.lastIndex += 1;
+            if (match[0] === '') regex.lastIndex = match.index + (regex.unicode && text.codePointAt(match.index) > 0xffff ? 2 : 1);
             else ranges.push([match.index, match.index + match[0].length]);
         }
         regex.lastIndex = 0;

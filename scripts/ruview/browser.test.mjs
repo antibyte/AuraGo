@@ -40,7 +40,7 @@ const server=createServer(async(req,res)=>{
   if(p.includes('/api/config'))configRequests++;
   if(p.startsWith('/api/')&&!p.includes('/ui/')){
    res.setHeader('Content-Type','application/json');if(req.method==='POST')writes++;
-   if(p==='/api/config'&&req.method==='PUT'){let body='';for await(const chunk of req)body+=chunk;configPuts.push({body,type:req.headers['content-type']});if(configPutStatus){res.statusCode=configPutStatus;return res.end(JSON.stringify({error:'admin access required'}));}readonly=false;return res.end(JSON.stringify({status:'ok'}));}
+   if(p==='/api/config'&&req.method==='PUT'){let body='';for await(const chunk of req)body+=chunk;configPuts.push({body,type:req.headers['content-type']});if(configPutStatus){res.statusCode=configPutStatus;return res.end(JSON.stringify({error:'admin access required'}));}readonly=false;return res.end(JSON.stringify({status:'saved'}));}
    if(p.endsWith('/ruview/nodes')){
     nodeFixture.reads++;nodeFixture.active++;nodeFixture.max=Math.max(nodeFixture.max,nodeFixture.active);
     try {

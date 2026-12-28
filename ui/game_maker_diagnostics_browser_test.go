@@ -74,6 +74,12 @@ window.addEventListener('message', e => {
 <script src="/js/desktop/apps/game-maker-studio-api.js"></script>
 <script src="/js/desktop/apps/game-maker-studio-activity.js"></script>
 <script src="/js/desktop/apps/game-maker-studio-preview.js"></script>
+<script src="/js/desktop/apps/game-maker-studio-projects.js"></script>
+<script src="/js/desktop/apps/game-maker-studio-conversation.js"></script>
+<script src="/js/desktop/apps/game-maker-studio-events.js"></script>
+<script src="/js/desktop/apps/game-maker-studio-viewport.js"></script>
+<script src="/js/desktop/apps/game-maker-studio-dialogs.js"></script>
+<script src="/js/desktop/apps/game-maker-studio-jobs.js"></script>
 <script src="/js/desktop/apps/game-maker-studio.js"></script>
 <script>
 window.fixtureStartCalls=[];

@@ -48,6 +48,12 @@ window.registerWindowCleanup=()=>{};
 <script src="/js/desktop/core/email-export-runtime.js"></script>
 <script src="/js/desktop/apps/game-maker-studio-modals.js"></script>
 <script src="/js/desktop/apps/game-maker-studio-api.js"></script>
+<script src="/js/desktop/apps/game-maker-studio-projects.js"></script>
+<script src="/js/desktop/apps/game-maker-studio-conversation.js"></script>
+<script src="/js/desktop/apps/game-maker-studio-events.js"></script>
+<script src="/js/desktop/apps/game-maker-studio-viewport.js"></script>
+<script src="/js/desktop/apps/game-maker-studio-dialogs.js"></script>
+<script src="/js/desktop/apps/game-maker-studio-jobs.js"></script>
 <script src="/js/desktop/apps/game-maker-studio.js"></script>
 <script>
 const project={id:'bo',name:'bo',description:'Breakout',dimension:'2d',status:'draft',current_revision:0};

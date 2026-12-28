@@ -64,6 +64,8 @@ The Desktop frame is sandboxed without the page origin. It cannot open its own n
 
 Managed HTTP binds to loopback, or the AuraGo application Docker network. The separate WebSocket port is not published; data WebSockets use the HTTP listener. Container limits are two CPUs, 2 GiB memory and 128 PIDs, a read-only root, dropped capabilities and no additional privileges. A writable Docker integration is necessary; Docker image builds are never performed by the user's AuraGo process. The standard socket proxy can retain `BUILD=0`.
 
+If stopping a managed service fails during disablement, retry Stop from the status view. This only applies while AuraGo retains ownership of that service.
+
 Stop removes the container that AuraGo created, so a stopped service leaves nothing behind. A container named `aurago-ruview` that AuraGo did not create is never stopped or removed. Stop then succeeds and logs a warning, and Start reports `container_conflict` with the fix. While a managed Docker service runs, AuraGo asks the Engine about its container every five seconds. A container that exited, was removed or was replaced is shown as exited (`process_exited`). That check has its own five-second timeout and does not hold the lifecycle lock.
 
 ESP32 reception needs explicit UDP publication: a concrete RFC1918 IPv4 LAN bind address and an allowlist of private IPv4 sources/CIDRs. The default port is 5005. The receiver address in board setup must reach the **RuView machine** from the board; it is not necessarily the AuraGo server or browser computer. Docker NAT and the host firewall must allow that path. Passive status reports this without contacting RuView: `udp_scope` is `managed`, `external` or `off`; `udp_enabled` follows the saved flag and is never set for an external service; `udp_ready` requires a running managed runtime, UDP on, a private bind and at least one allowlist entry. `receiver_configured` means the saved receiver is a private IPv4 address.
@@ -88,7 +90,7 @@ Recording creation validates any requested ID as a filename prefix and appends a
 | `stopped_at` | When `stop_reason` was recorded. |
 | `storage_used_bytes` | Size of the last successful walk of the managed data folder. `null` for an external service, before the first walk, or after a failed walk. |
 | `storage_budget_bytes` | `storage_mb` in bytes for a managed service. `null` for an external service. |
-| `recording_at` | When the last forwarded recording start or stop got a 2xx answer. |
+| `recording_at` | When a start or stop, including an automatic storage stop, last returned 2xx JSON confirming `success: true`. |
 | `hints` | Open hint names, sorted: `sensing_stale`, `storage_limit`, `stop_unconfirmed`. Always an array. |
 
 Phase order:
@@ -172,6 +174,8 @@ bytes; phases without a measured percentage show an activity indicator. The busy
 indicator ends only after verification and reset. **Step 1 complete** then shows
 **Continue to step 2**, which focuses the Wi-Fi form without opening a serial port
 or sending settings. Firmware completion does not confirm Wi-Fi or sensor reception.
+
+Erase consent applies to one selection attempt. Confirm it again for another board or after cancelling the chooser. Changing the node ID, receiver or port requires a new configuration transfer and readback.
 
 Repeating readback clears its previous confirmation and the dependent sensor success before opening a port. A cancelled attempt, failed readback or different board leaves sensor verification disabled. Repeating the sensor check clears its previous success even if the new check fails. Wi-Fi drafts and the resource-version binding are preserved.
 

@@ -92,12 +92,12 @@ func TestRuViewStatusFields(t *testing.T) {
 
 	t.Run("recording and hints", func(t *testing.T) {
 		m, _ := fixture(t, func(http.ResponseWriter, *http.Request) {})
-		m.noteRecording("/api/v1/recording/start", http.StatusOK)
+		m.noteRecording("/api/v1/recording/start", http.StatusOK, []byte(`{"success":true}`))
 		at := m.Status().RecordingAt
 		if at == nil {
 			t.Fatal("a confirmed recording start did not set recording_at")
 		}
-		m.noteRecording("/api/v1/recording/start", http.StatusBadGateway)
+		m.noteRecording("/api/v1/recording/start", http.StatusBadGateway, nil)
 		if kept := m.Status().RecordingAt; kept == nil || !kept.Equal(*at) {
 			t.Fatalf("an unconfirmed start moved recording_at: %v then %v", at, kept)
 		}
@@ -267,5 +267,81 @@ func TestRuViewStorageWalkIsBoundedAndRecordingStartUsesYoungSamples(t *testing.
 	m.storageEvery = 0
 	if start() != 507 || walks.Load() != 2 {
 		t.Fatalf("an old sample must be walked again: walks=%d", walks.Load())
+	}
+}
+
+func TestRuViewExpiredSampleCannotAuthorizeConcurrentStart(t *testing.T) {
+	m, c, _ := managedBudget(t, "native")
+	c.RuView.StorageMB = 1
+	m.storageAt = time.Now().Add(-time.Hour)
+	m.storageDir = dataDirectory(c)
+	m.storageKnown = true
+	entered, release, done := make(chan struct{}), make(chan struct{}), make(chan struct{})
+	m.walkStorage = func(context.Context, string) (int64, error) { close(entered); <-release; return 2 << 20, nil }
+	go func() { defer close(done); m.watch(context.Background()) }()
+	<-entered
+	w := httptest.NewRecorder()
+	m.Proxy(w, httptest.NewRequest(http.MethodPost, "/", strings.NewReader("{}")), "/api/v1/recording/start")
+	close(release)
+	<-done
+	if w.Code != http.StatusServiceUnavailable {
+		t.Fatalf("in-flight sample permitted start: %d", w.Code)
+	}
+	if limited, err := m.storageCheck(context.Background(), c); err != nil || !limited {
+		t.Fatal("completed sample was not applied")
+	}
+}
+
+func TestRuViewProbePublicationOrder(t *testing.T) {
+	entered, release := make(chan struct{}), make(chan struct{})
+	var calls atomic.Int32
+	m, c := fixture(t, func(w http.ResponseWriter, r *http.Request) {
+		if calls.Add(1) == 1 {
+			close(entered)
+			<-release
+			w.Write([]byte(`{"status":"ready","source":"esp32","source_state":"stale"}`))
+			return
+		}
+		w.Write([]byte(`{"status":"ready","source":"esp32","source_state":"live_unverified","last_frame_age_ms":1}`))
+	})
+	c.RuView.Source = "esp32"
+	done := make(chan error, 1)
+	go func() { _, err := m.Test(context.Background()); done <- err }()
+	<-entered
+	s, err := m.Test(context.Background())
+	close(release)
+	old := <-done
+	if err != nil || !s.Fresh || !errors.Is(old, context.Canceled) || !m.Status().Fresh || len(m.Status().Hints) != 0 {
+		t.Fatalf("out-of-order publication: fresh=%v err=%v old=%v", s.Fresh, err, old)
+	}
+	if probeFreshOrLive(Status{Ready: true, WaitingForFrames: true, Source: "esp32", DataState: "live_unverified"}) {
+		t.Fatal("waiting is not live")
+	}
+}
+
+func TestRuViewRecordingRequiresExplicitSuccess(t *testing.T) {
+	for _, body := range []string{`{"success":false}`, `{"ok":true}`, `{"success":"true"}`, `null`, `{`} {
+		m, c := fixture(t, func(w http.ResponseWriter, r *http.Request) { w.Write([]byte(body)) })
+		c.RuView.ReadOnly = false
+		m.noteRecording("/api/v1/recording/start", 200, []byte(`{"success":true}`))
+		at := m.Status().RecordingAt
+		m.Proxy(httptest.NewRecorder(), httptest.NewRequest(http.MethodPost, "/", strings.NewReader("{}")), "/api/v1/recording/stop")
+		if s := m.Status(); s.RecordingSession != "started" || s.RecordingAck != "unconfirmed" || !s.RecordingAt.Equal(*at) {
+			t.Fatal("unconfirmed stop replaced a confirmed start")
+		}
+	}
+}
+
+func TestRuViewBudgetStopAcknowledged(t *testing.T) {
+	m, c, _ := managedBudget(t, "docker")
+	// Only the loopback recording endpoint participates, never a Docker engine.
+	m.dockerAt, m.dockerEvery = time.Now(), time.Hour
+	defer func() { m.managed = false; m.runningConfig = nil }()
+	c.RuView.StorageMB = 64
+	m.walkStorage = func(context.Context, string) (int64, error) { return 65 << 20, nil }
+	m.noteRecording("/api/v1/recording/start", http.StatusOK, []byte(`{"success":true}`))
+	m.watch(context.Background())
+	if s := m.Status(); !s.StorageLimit || s.RecordingSession != "stopped" || s.RecordingAck != "" || s.RecordingAt == nil {
+		t.Fatalf("automatic stop not confirmed: limited=%v session=%q ack=%q", s.StorageLimit, s.RecordingSession, s.RecordingAck)
 	}
 }

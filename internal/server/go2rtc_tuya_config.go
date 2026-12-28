@@ -205,7 +205,7 @@ func prepareTuyaChanges(old config.Go2RTCConfig, next *config.Go2RTCConfig, vaul
 
 // prepareTuyaConfigPatch converts the generic config patch to the same typed
 // transaction as camera mutations, stripping write-only values before YAML.
-func prepareTuyaConfigPatch(s *Server, raw, patch map[string]interface{}, txn *go2RTCSourceVaultTransaction) error {
+func prepareTuyaConfigPatch(s *Server, raw, patch map[string]interface{}, staged *configSecretMutations) error {
 	section, ok := patch["go2rtc"].(map[string]interface{})
 	if !ok {
 		return nil
@@ -294,7 +294,7 @@ func prepareTuyaConfigPatch(s *Server, raw, patch map[string]interface{}, txn *g
 	if err != nil {
 		return err
 	}
-	if err := txn.apply(changes); err != nil {
+	if err := staged.stageCameraChanges(changes); err != nil {
 		return err
 	}
 	// Publish server-owned revisions and normalized bindings, preserving unrelated

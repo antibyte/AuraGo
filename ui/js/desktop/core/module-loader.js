@@ -661,6 +661,12 @@
                 '/js/desktop/apps/game-maker-studio-forma.js',
                 '/js/desktop/apps/game-maker-studio-assets.js',
                 '/js/desktop/apps/game-maker-studio-models.js',
+                '/js/desktop/apps/game-maker-studio-projects.js',
+                '/js/desktop/apps/game-maker-studio-conversation.js',
+                '/js/desktop/apps/game-maker-studio-events.js',
+                '/js/desktop/apps/game-maker-studio-viewport.js',
+                '/js/desktop/apps/game-maker-studio-dialogs.js',
+                '/js/desktop/apps/game-maker-studio-jobs.js',
                 '/js/desktop/apps/game-maker-studio.js'
             ]
         },

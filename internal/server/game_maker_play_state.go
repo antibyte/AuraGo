@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"html/template"
-	"io"
 	"net/http"
 
 	"aurago/internal/gamemaker"
@@ -16,7 +15,7 @@ func handleGameMakerPlayer(w http.ResponseWriter, r *http.Request, s *Server, pr
 		return
 	}
 	if r.Method != http.MethodGet {
-		w.WriteHeader(http.StatusMethodNotAllowed)
+		gameMakerError(w, 405, "method", "Method not allowed")
 		return
 	}
 	p, err := s.GameMaker.GetProject(r.Context(), projectID)
@@ -59,43 +58,24 @@ func handleGameMakerPlayState(w http.ResponseWriter, r *http.Request, s *Server,
 	case http.MethodGet:
 		result, err = s.GameMaker.GetPlayState(r.Context(), projectID, token)
 	case http.MethodPut, http.MethodDelete:
-		r.Body = http.MaxBytesReader(w, r.Body, gamemaker.MaxPlayStateBytes)
 		var request struct {
 			Version int64           `json:"version"`
 			State   json.RawMessage `json:"state"`
 		}
-		d := json.NewDecoder(r.Body)
-		d.DisallowUnknownFields()
-		if err = d.Decode(&request); err != nil {
-			var large *http.MaxBytesError
-			if errors.As(err, &large) {
-				jsonError(w, "Voxel save exceeds 4 MiB", http.StatusRequestEntityTooLarge)
-			} else {
-				jsonError(w, "Invalid voxel save request", http.StatusBadRequest)
-			}
-			return
-		}
-		if d.Decode(new(any)) != io.EOF {
-			jsonError(w, "Expected one voxel save request", http.StatusBadRequest)
+		if err = decodeGameMakerJSONLimit(w, r, &request, gamemaker.MaxPlayStateBytes); err != nil {
 			return
 		}
 		result, err = s.GameMaker.WritePlayState(r.Context(), projectID, token, request.Version, request.State, r.Method == http.MethodDelete)
 	default:
 		w.Header().Set("Allow", "GET, PUT, DELETE")
-		w.WriteHeader(http.StatusMethodNotAllowed)
+		gameMakerError(w, 405, "method", "Method not allowed")
 		return
 	}
 	if err != nil {
-		status := http.StatusBadRequest
-		switch {
-		case errors.Is(err, gamemaker.ErrPlayStateConflict):
-			status = http.StatusConflict
-		case errors.Is(err, gamemaker.ErrInvalidToken), errors.Is(err, gamemaker.ErrReadOnly):
-			status = http.StatusForbidden
-		case errors.Is(err, gamemaker.ErrDisabled), errors.Is(err, gamemaker.ErrNotFound):
-			status = http.StatusNotFound
+		if errors.Is(err, gamemaker.ErrDisabled) {
+			err = gamemaker.ErrNotFound
 		}
-		jsonError(w, err.Error(), status)
+		handleGameMakerError(w, err)
 		return
 	}
 	writeGameMakerJSON(w, http.StatusOK, result)

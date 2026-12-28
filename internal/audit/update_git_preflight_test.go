@@ -6,6 +6,34 @@ import (
 	"testing"
 )
 
+func TestUpdaterGitMaintenanceCannotInheritLock(t *testing.T) {
+	fetch := updateScriptSpan(t, "git_fetch_origin_main() {", "\nstat_owner() {")
+	merge := updateScriptSpan(t, "refresh_git_relationship() {", "\nprepare_untracked_merge_collisions() {")
+	out, err := runUpdateScript(t, fetch+merge+`
+DIR=fixture
+FORCE_RESET=false
+info() { :; }
+ok() { :; }
+git() {
+    case " $* " in
+        *" rev-list "*) echo "0 1" ;;
+        *" fetch "*|*" merge "*)
+            if { : >&9; } 2>/dev/null; then exit 19; fi
+            echo isolated ;;
+        *) exit 20 ;;
+    esac
+}
+exec 9>/dev/null
+git_fetch_origin_main
+integrate_origin_main origin/main
+merge_source_commits "$DIR" origin/main
+: >&9
+`)
+	if err != nil || strings.Count(out, "isolated") != 3 {
+		t.Fatalf("fetch and both merges must close fd 9 only in Git: %v\n%s", err, out)
+	}
+}
+
 func TestUpdaterGitPreflightBeforeShutdown(t *testing.T) {
 	update := readRepoFile(t, "update.sh")
 	fetch := strings.Index(update, "if ! git_fetch_origin_main; then")

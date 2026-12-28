@@ -673,9 +673,17 @@ func TestDraftProviderChangeResetsResolvedSlots(t *testing.T) {
 
 func TestRejectedPutLeavesNoSecretSideEffects(t *testing.T) {
 	s := newMQTTConfigTestServer(t)
+	for key, value := range map[string]string{
+		"mqtt_password":               "existing-mqtt-fixture",
+		"home_assistant_access_token": "existing-ha-fixture",
+	} {
+		if err := s.Vault.WriteSecret(key, value); err != nil {
+			t.Fatal(err)
+		}
+	}
 	before := s.ConfigSnapshot()
 	file, _ := os.ReadFile(s.Cfg.ConfigPath)
-	rec := putConfig(t, s, `{"mqtt":{"password":"late-rejected-fixture"},"server":{"https":{"enabled":true}},"security_proxy":{"enabled":true}}`)
+	rec := putConfig(t, s, `{"mqtt":{"password":"late-rejected-fixture"},"home_assistant":{"access_token":"late-rejected-ha-fixture"},"server":{"https":{"enabled":true}},"security_proxy":{"enabled":true}}`)
 	if rec.Code != http.StatusBadRequest {
 		t.Fatalf("PUT: %d %s", rec.Code, rec.Body.String())
 	}
@@ -684,6 +692,26 @@ func TestRejectedPutLeavesNoSecretSideEffects(t *testing.T) {
 	}
 	if after, _ := os.ReadFile(s.Cfg.ConfigPath); string(after) != string(file) {
 		t.Fatal("rejected save changed the file")
+	}
+	for key, want := range map[string]string{
+		"mqtt_password":               "existing-mqtt-fixture",
+		"home_assistant_access_token": "existing-ha-fixture",
+	} {
+		if got, err := s.Vault.ReadSecret(key); err != nil || got != want {
+			t.Fatalf("same vault %s = %q, err=%v", key, got, err)
+		}
+	}
+	reopened, err := security.NewVault(strings.Repeat("31", 32), filepath.Join(filepath.Dir(s.Cfg.ConfigPath), "vault.bin"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for key, want := range map[string]string{
+		"mqtt_password":               "existing-mqtt-fixture",
+		"home_assistant_access_token": "existing-ha-fixture",
+	} {
+		if got, err := reopened.ReadSecret(key); err != nil || got != want {
+			t.Fatalf("reopened vault %s = %q, err=%v", key, got, err)
+		}
 	}
 }
 
@@ -708,5 +736,39 @@ func TestDraftTestConfigScopesTypedSecretsToTheRequest(t *testing.T) {
 			t.Fatal("typed draft secret stayed registered after the request ended")
 		}
 		time.Sleep(5 * time.Millisecond)
+	}
+}
+
+func TestConfigCredentialPersistenceFailures(t *testing.T) {
+	s := newMQTTConfigTestServer(t)
+	path := s.Cfg.ConfigPath
+	old, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Vault.WriteSecret("mqtt_password", "before-fixture"); err != nil {
+		t.Fatal(err)
+	}
+	mutations := configSecretMutations{{key: "mqtt_password", value: "after-fixture"}}
+	if err := mutations.save(filepath.Dir(path), []byte("new"), old, 0600, s.Vault); err == nil {
+		t.Fatal("expected YAML replacement failure")
+	}
+	if value, err := s.Vault.ReadSecret("mqtt_password"); err != nil || value != "before-fixture" {
+		t.Fatal("failed YAML save changed credentials")
+	}
+	vaultPath := filepath.Join(filepath.Dir(path), "vault.bin")
+	if err := os.Rename(vaultPath, vaultPath+".saved"); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(vaultPath, 0700); err != nil {
+		t.Fatal(err)
+	}
+	before := s.ConfigSnapshot()
+	rec := putConfig(t, s, `{"mqtt":{"password":"after-fixture"},"home_assistant":{"readonly":true}}`)
+	if rec.Code != http.StatusInternalServerError || s.ConfigSnapshot() != before {
+		t.Fatalf("vault failure published a config or returned the wrong status: %d", rec.Code)
+	}
+	if after, err := os.ReadFile(path); err != nil || string(after) != string(old) {
+		t.Fatal("failed Vault save changed YAML")
 	}
 }

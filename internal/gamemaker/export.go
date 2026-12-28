@@ -19,7 +19,7 @@ func (s *Service) WriteExport(ctx context.Context, projectID string, output io.W
 		return "", err
 	}
 	if project.CurrentRevision <= 0 {
-		return "", fmt.Errorf("project has no playable revision")
+		return "", ErrNoRevision
 	}
 	// The workspace can be edited in Code Studio or replaced by publication.
 	// Export one immutable published revision, including its original runtimes.
@@ -98,7 +98,7 @@ func (s *Service) WriteExport(ctx context.Context, projectID string, output io.W
 		}
 		sum := sha256.Sum256(data)
 		if int64(len(data)) != file.Size || hex.EncodeToString(sum[:]) != file.Hash {
-			return "", fmt.Errorf("exported revision integrity check failed for %s", file.Path)
+			return "", fmt.Errorf("%w for %s", ErrRevisionIntegrity, file.Path)
 		}
 		if !included["src/main.ts"] {
 			switch strings.ToLower(filepath.Ext(file.Path)) {

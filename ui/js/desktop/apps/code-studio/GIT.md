@@ -53,7 +53,8 @@ Part of `AGENTS.md` in this folder; its rules hold here too. The server's side: 
   Verify `TestCodeStudioSearchAndGitBrowser`, which limits the drawn rows.
 - Search runs while typing after a short rest. A newer search aborts the older one, and a late answer is dropped. Results belong
   to `state.searchQuery` and `state.searchOptions`, not to what the form shows. Replacing asks with the numbers of hits and files,
-  writes a closed file only while it is as it was read, and offers Undo. Check exact line text including indentation.
+  writes a closed file only while it is as it was read, and offers Undo. Search, previews and replacements share Unicode word
+  boundaries (`\p{L}`, `\p{N}` and `_`) for whole-word matches. Check exact line text including indentation.
   A partial file list, shortened preview or more than 5,000 matches on a line disables both bulk actions. Keep single matches
   available with the same stale check. A 403 `desktop_scope_required` from search names the required `desktop:read` permission and
   directs the user to an AuraGo administrator; it does not offer a futile immediate retry. A successful empty answer remains the

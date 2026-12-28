@@ -283,20 +283,20 @@ func (s *Service) CreateProject(ctx context.Context, req CreateProjectRequest) (
 	req.Dimension = strings.ToLower(strings.TrimSpace(req.Dimension))
 	req.Variant = strings.ToLower(strings.TrimSpace(req.Variant))
 	if req.Variant != "" && (req.Variant != "voxel" || req.Dimension != "3d") {
-		return Project{}, fmt.Errorf("variant must be empty or voxel with dimension 3d")
+		return Project{}, fmt.Errorf("%w: variant must be empty or voxel with dimension 3d", ErrInvalidRequest)
 	}
 	if req.Name == "" || req.Description == "" {
-		return Project{}, fmt.Errorf("project name and description are required")
+		return Project{}, fmt.Errorf("%w: project name and description are required", ErrInvalidRequest)
 	}
 	if req.Dimension != "2d" && req.Dimension != "3d" {
-		return Project{}, fmt.Errorf("dimension must be 2d or 3d")
+		return Project{}, fmt.Errorf("%w: dimension must be 2d or 3d", ErrInvalidRequest)
 	}
 	var count int
 	if err := s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM gm_projects`).Scan(&count); err != nil {
 		return Project{}, fmt.Errorf("count game maker projects: %w", err)
 	}
 	if count >= s.opts.MaxProjects {
-		return Project{}, fmt.Errorf("game maker project limit reached")
+		return Project{}, ErrProjectLimit
 	}
 	slug, err := s.availableSlug(ctx, req.Name)
 	if err != nil {
@@ -344,7 +344,7 @@ func (s *Service) UpdateProject(ctx context.Context, id string, req UpdateProjec
 	}
 	name := strings.TrimSpace(req.Name)
 	if name == "" {
-		return Project{}, fmt.Errorf("project name is required")
+		return Project{}, fmt.Errorf("%w: project name is required", ErrInvalidRequest)
 	}
 	res, err := s.db.ExecContext(ctx, `UPDATE gm_projects SET name=?,updated_at=? WHERE id=?`, name, time.Now().UTC(), id)
 	if err != nil {
@@ -445,7 +445,7 @@ func (s *Service) StartJob(ctx context.Context, projectID string, req StartJobRe
 	}
 	assetPackIDs, err := validateAssetPackIDs(req.AssetPackIDs)
 	if err != nil {
-		return Job{}, err
+		return Job{}, fmt.Errorf("%w: %w", ErrInvalidRequest, err)
 	}
 	project, err := s.GetProject(ctx, projectID)
 	if err != nil {
@@ -453,27 +453,27 @@ func (s *Service) StartJob(ctx context.Context, projectID string, req StartJobRe
 	}
 	formaModels, err := validateFormaSelections(project.Dimension, req.FormaModels)
 	if err != nil {
-		return Job{}, err
+		return Job{}, fmt.Errorf("%w: %w", ErrInvalidRequest, err)
 	}
 	if req.AdoptWorkspace {
 		if err := rejectAdoptRequest(req, project); err != nil {
-			return Job{}, err
+			return Job{}, fmt.Errorf("%w: %w", ErrInvalidRequest, err)
 		}
 		drift, driftErr := s.WorkspaceDrift(ctx, project)
 		if driftErr != nil {
 			return Job{}, driftErr
 		}
 		if drift.Empty() {
-			return Job{}, fmt.Errorf("workspace matches the published revision")
+			return Job{}, fmt.Errorf("%w: workspace matches the published revision", ErrInvalidRequest)
 		}
 	}
 	modelAssetIDs := append([]string(nil), req.ModelAssetIDs...)
 	assetSelections, err := s.validateAssetSelections(project.Dimension, req.AssetSelections)
 	if err != nil {
-		return Job{}, err
+		return Job{}, fmt.Errorf("%w: %w", ErrInvalidRequest, err)
 	}
 	if _, _, err := resolvePresentation(req.Presentation); err != nil {
-		return Job{}, err
+		return Job{}, fmt.Errorf("%w: %w", ErrInvalidRequest, err)
 	}
 	if req.Presentation != nil {
 		selection := *req.Presentation
@@ -483,10 +483,10 @@ func (s *Service) StartJob(ctx context.Context, projectID string, req StartJobRe
 	}
 	if len(modelAssetIDs) > 0 {
 		if project.Dimension != "3d" {
-			return Job{}, fmt.Errorf("3D models require a 3D project")
+			return Job{}, fmt.Errorf("%w: 3D models require a 3D project", ErrInvalidRequest)
 		}
 		if _, _, err := validateModelSelection(modelAssetIDs); err != nil {
-			return Job{}, err
+			return Job{}, fmt.Errorf("%w: %w", ErrInvalidRequest, err)
 		}
 	}
 	imageGeneration := project.UseImageGeneration
@@ -516,7 +516,7 @@ func (s *Service) StartJob(ctx context.Context, projectID string, req StartJobRe
 		if project.CurrentRevision > 0 {
 			kind = "edit"
 			if prompt == "" {
-				return Job{}, fmt.Errorf("change request is required")
+				return Job{}, fmt.Errorf("%w: change request is required", ErrInvalidRequest)
 			}
 		} else if prompt == "" {
 			prompt = project.Description
@@ -1033,23 +1033,10 @@ func (s *Service) appendMessage(ctx context.Context, projectID, jobID, role, con
 	return Message{ID: id, ProjectID: projectID, JobID: jobID, Role: role, Content: content, CreatedAt: now}, nil
 }
 
+// ListMessages returns the most recent page. Use MessagesBefore to go further back.
 func (s *Service) ListMessages(ctx context.Context, projectID string) ([]Message, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT id,project_id,job_id,role,content,created_at
-		FROM gm_messages WHERE project_id=? ORDER BY id`, projectID)
-	if err != nil {
-		return nil, fmt.Errorf("list game maker messages: %w", err)
-	}
-	defer rows.Close()
-	var out []Message
-	for rows.Next() {
-		var message Message
-		if err := rows.Scan(&message.ID, &message.ProjectID, &message.JobID, &message.Role, &message.Content, &message.CreatedAt); err != nil {
-			return nil, err
-		}
-		message.Continuation = message.Role == "user" && message.Content == ContinuationPrompt
-		out = append(out, message)
-	}
-	return out, rows.Err()
+	page, err := s.MessagesBefore(ctx, projectID, 0)
+	return page.Messages, err
 }
 
 func (s *Service) RecordAgentMessage(ctx context.Context, projectID, jobID, content string) error {

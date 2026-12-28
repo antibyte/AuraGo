@@ -16,6 +16,7 @@ export async function flash(port,profile,{erase=false,signal,onProgress=()=>{},o
     const files=[];
     for(const part of profile.parts){const response=await fetch(`/js/vendor/ruview-firmware/${revision}/${profile.id}/${part.name}`+resourceQuery,{signal});if(!response.ok)throw Error('firmware_missing');const data=new Uint8Array(await response.arrayBuffer());if(data.length!==part.size||await sha256(data)!==part.sha256)throw Error('checksum_failed');files.push({data,address:part.offset});}
     const { ESPLoader, Transport } = await import('../vendor/ruview-esptool.js' + resourceQuery);
+    signal?.throwIfAborted();
     const transport=new Transport(port,false),loader=new ESPLoader({transport,baudrate:115200,terminal:{clean(){},writeLine(){},write(){}}});
     loader.WRITE_BLOCK_ATTEMPTS=1;
     let stage='bootloader_failed';
@@ -25,11 +26,14 @@ export async function flash(port,profile,{erase=false,signal,onProgress=()=>{},o
         await loader.main();if(signal?.aborted)throw Error('cancelled');
         stage='flash_failed';
         validateBoard(profile,loader.chip.CHIP_NAME,await loader.readFlashId());
+        signal?.throwIfAborted();
         const table=profile.parts.find(p=>p.offset===0x8000);const previous=await loader.readFlash(table.offset,table.size);
         // A brand-new chip reads as all 0xFF: writeFlash erases the sectors it writes, so no full erase is needed.
         const blank=previous.length>0&&previous.every(byte=>byte===0xff);
         if(!blank&&await sha256(previous)!==profile.partition_sha256&&!erase)throw Error('erase_required');
+        signal?.throwIfAborted();
         if(erase){onPhase('erasing');await loader.eraseFlash();}
+        signal?.throwIfAborted();
         onPhase('writing');
         const totalBytes=files.reduce((sum,file)=>sum+file.data.length,0);
         await loader.writeFlash({fileArray:files,flashSize:'keep',flashMode:'keep',flashFreq:'keep',eraseAll:false,compress:true,reportProgress:(i,n,total)=>{
@@ -40,6 +44,7 @@ export async function flash(port,profile,{erase=false,signal,onProgress=()=>{},o
         onPhase('verifying');
         for(let i=0;i<files.length;i++){if(signal?.aborted)throw Error('cancelled');if(await sha256(await loader.readFlash(files[i].address,files[i].data.length))!==profile.parts[i].sha256)throw Error('write_verify_failed');}
         onPhase('restarting');
+        signal?.throwIfAborted();
         await loader.after('hard_reset');
     }catch(error){error.ruviewStage=stage;throw error;}
     finally{signal?.removeEventListener('abort',abort);try{await transport.disconnect();}catch(_){}}

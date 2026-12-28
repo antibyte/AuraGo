@@ -113,6 +113,7 @@ func TestRuViewRouteRefusalsCarryCodes(t *testing.T) {
 	check("read-only docker", "POST", "runtime/start", "", 403, ruview.CodeReadOnly)
 
 	s.Cfg.RuView.Enabled = false
+	check("disabled stop without ownership", "POST", "runtime/stop", "", 403, ruview.CodeDisabled)
 	check("disabled start", "POST", "runtime/start", "", 403, ruview.CodeDisabled)
 	check("disabled nodes", "GET", "nodes", "", 403, ruview.CodeDisabled)
 

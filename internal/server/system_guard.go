@@ -33,6 +33,7 @@ type systemGuardRuntime struct {
 	last              *systemGuardScan
 	outcome           *systemGuardScan
 	dropped           atomic.Uint64
+	lastDropNanos     atomic.Int64
 	activity          systemGuardActivity
 	wake              chan struct{}
 	path              string
@@ -133,7 +134,16 @@ func (s *Server) writeSystemGuardState(w http.ResponseWriter, cfg *config.Config
 	last, outcome := runtime.last, runtime.outcome
 	var monitoring *systemguard.Monitor
 	if runtime.watch != nil && runtime.path == filepath.Join(cfg.Directories.DataDir, "systemguard.json") {
-		monitoring = &runtime.watch.Monitor
+		view := runtime.watch.Monitor
+		view.Alerts = slices.Clone(view.Alerts)
+		now := time.Now()
+		for i, a := range view.Alerts {
+			if a.Until != nil && !now.Before(*a.Until) {
+				view.Alerts[i].Accepted = false
+				view.Alerts[i].Until = nil
+			}
+		}
+		monitoring = &view
 	}
 	writeFailed := runtime.writeFailed
 	runtime.mu.Unlock()
@@ -225,7 +235,14 @@ func (s *Server) runSystemGuardScan(ctx context.Context, cfg *config.Config, cli
 		watch = nil
 	}
 	runtime.mu.Unlock()
-	report, refs := s.collectSystemGuard(ctx, cfg, scan, watch)
+	// Reserve time to publish partial results even when a local probe times out.
+	probeCtx := ctx
+	if deadline, ok := ctx.Deadline(); ok {
+		var cancel context.CancelFunc
+		probeCtx, cancel = context.WithDeadline(ctx, deadline.Add(-3*time.Second))
+		defer cancel()
+	}
+	report, refs := s.collectSystemGuard(probeCtx, cfg, scan, watch)
 	slices.SortStableFunc(report.Findings, func(a, b systemguard.Finding) int {
 		return systemGuardSeverity(b.Severity) - systemGuardSeverity(a.Severity)
 	})
@@ -240,13 +257,11 @@ func (s *Server) runSystemGuardScan(ctx context.Context, cfg *config.Config, cli
 			scan.Phase = "reviewing"
 		}
 		runtime.mu.Unlock()
-		reviewCtx := ctx
-		if deadline, ok := ctx.Deadline(); ok {
-			var cancel context.CancelFunc
-			reviewCtx, cancel = context.WithDeadline(ctx, deadline.Add(-time.Second))
-			defer cancel()
+		if probeCtx.Err() == nil {
+			priority, review = s.reviewSystemGuard(probeCtx, cfg, client, report.Findings)
+		} else {
+			review = "timeout"
 		}
-		priority, review = s.reviewSystemGuard(reviewCtx, cfg, client, report.Findings)
 	}
 
 	finished := time.Now().UTC()
@@ -294,9 +309,13 @@ func (s *Server) collectSystemGuard(ctx context.Context, cfg *config.Config, sca
 		bind := strings.Trim(config.EffectiveServerHost(cfg.Server.Host), "[]")
 		addr, err := netip.ParseAddr(bind)
 		loopback := strings.EqualFold(bind, "localhost") || err == nil && addr.IsLoopback()
+		ports := []int{cfg.Server.Port}
+		if cfg.Server.HTTPS.Enabled {
+			ports = append(ports, cfg.Server.HTTPS.HTTPSPort, cfg.Server.HTTPS.HTTPPort)
+		}
 		report = systemguard.Collect(ctx, systemguard.Options{
 			Container: cfg.Runtime.IsDocker, LoopbackOnly: loopback,
-			AuraGoPorts: []int{cfg.Server.Port, cfg.Server.HTTPS.HTTPSPort}, ConfigFile: cfg.ConfigPath,
+			AuraGoPorts: ports, ConfigFile: cfg.ConfigPath,
 			VaultFile:  filepath.Join(cfg.Directories.DataDir, "vault.bin"),
 			ExtraFiles: files, NetworkOnly: kind == "network",
 		})
@@ -319,6 +338,7 @@ func (s *Server) collectSystemGuard(ctx context.Context, cfg *config.Config, sca
 	if kind != "health" && watch != nil && watch.Radar {
 		s.checkSystemGuardRadar(ctx, &report, cfg, now)
 	}
+	now = time.Now().UTC()
 	s.checkSystemGuardHealth(&report, cfg, now)
 	checkSystemGuardTokens(&report, s.currentTokenManager(), now)
 	refs["aurago_config"] = s.checkSystemGuardConfig(ctx, &report, cfg)

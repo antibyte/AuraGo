@@ -5,6 +5,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"aurago/internal/testutil"
 )
 
 // ─── Compress Integration Tests ─────────────────────────────────────────────
@@ -270,33 +272,25 @@ func TestCompress_SpecialCharacters(t *testing.T) {
 }
 
 func TestCompress_Performance(t *testing.T) {
-	// Performance-Test: Kompression sollte schnell sein
-	output := strings.Repeat("line\n", 10000) // ~50KB
-	cfg := DefaultConfig()
-
-	start := time.Now()
-	_, _ = Compress("execute_shell", "echo test", output, cfg)
-	elapsed := time.Since(start)
-
-	// Kompression sollte unter 100ms bleiben
-	if elapsed > 100*time.Millisecond {
-		t.Errorf("compression too slow: %v (expected < 100ms)", elapsed)
-	}
+	checkCompressionBudget(t, 10000, 100*time.Millisecond)
 }
 
 func TestCompress_Performance_Large(t *testing.T) {
-	// Performance-Test mit größerem Output
-	output := strings.Repeat("line\n", 100000) // ~500KB
+	checkCompressionBudget(t, 100000, 500*time.Millisecond)
+}
+
+func checkCompressionBudget(t *testing.T, lines int, budget time.Duration) {
+	t.Helper()
+	output := strings.Repeat("line\n", lines)
 	cfg := DefaultConfig()
-
-	start := time.Now()
-	_, _ = Compress("execute_shell", "echo test", output, cfg)
-	elapsed := time.Since(start)
-
-	// Auch große Kompression sollte unter 500ms bleiben
-	if elapsed > 500*time.Millisecond {
-		t.Errorf("large compression too slow: %v (expected < 500ms)", elapsed)
+	check := func() {
+		result, stats := Compress("execute_shell", "echo test", output, cfg)
+		if len(result) == 0 || len(result) >= len(output) || stats.Ratio >= 1 {
+			t.Fatal("expected a non-empty compressed result")
+		}
 	}
+	check()
+	testutil.CheckCPUBudget(t, "compression", budget, check)
 }
 
 func TestCompress_EmptyString(t *testing.T) {

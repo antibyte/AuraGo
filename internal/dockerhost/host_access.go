@@ -60,8 +60,11 @@ func InspectHostAccess(ctx context.Context, c *dockerutil.Client, id string) (Ho
 			incomplete = true
 			continue
 		}
-		if !*m.RW && (src == "/etc/localtime" || src == "/etc/timezone") {
-			continue
+		if !*m.RW {
+			switch src {
+			case "/etc/localtime", "/etc/timezone", "/etc/hosts", "/etc/hostname", "/etc/resolv.conf", "/etc/ssl/certs", "/etc/ssl/certs/ca-certificates.crt":
+				continue
+			}
 		}
 		access.SensitiveBind = true
 		access.Writable = access.Writable || *m.RW
@@ -81,6 +84,10 @@ func sensitiveHostPath(src string) bool {
 		if src == root || strings.HasPrefix(src, root+"/") {
 			return true
 		}
+	}
+	if strings.HasPrefix(src, "/home/") {
+		_, sub, found := strings.Cut(strings.TrimPrefix(src, "/home/"), "/")
+		return !found || sub == ".ssh" || strings.HasPrefix(sub, ".ssh/")
 	}
 	return len(src) == 2 && src[1] == ':'
 }

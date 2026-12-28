@@ -307,3 +307,22 @@ func TestRuViewConfigureCancelsOnlyRuntimeChanges(t *testing.T) {
 		})
 	}
 }
+
+func TestRuViewStopRetryAfterDisable(t *testing.T) {
+	m, p := nativeFixture(t)
+	if m.CanRetryStop() {
+		t.Fatal("no failure to retry")
+	}
+	p.kill = func() error { return errors.New("fixture stop failed") }
+	disabled := *m.config()
+	disabled.RuView.Enabled = false
+	m.config = func() *config.Config { return &disabled }
+	m.Configure()
+	if err := m.Stop(context.Background()); err == nil || !m.CanRetryStop() {
+		t.Fatal("disabled managed runtime lost stop retry")
+	}
+	p.kill = func() error { close(p.done); return nil }
+	if err := m.Stop(context.Background()); err != nil || m.CanRetryStop() || m.Status().RevisionVerified {
+		t.Fatal("retry did not release ownership")
+	}
+}

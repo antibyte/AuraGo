@@ -410,11 +410,18 @@ go2rtc:
 	loaded.ApplyVaultSecrets(vault)
 	server := &Server{Cfg: loaded, Logger: slog.Default(), Vault: vault}
 	payload := `{"go2rtc":{"enabled":true,"url":"http://127.0.0.1:1984","api_host_port":1984,"webrtc":{"enabled":true,"bind_address":"0.0.0.0","port":8555},"streams":[{"id":"front-door","name":"Front door","enabled":true,"source":"rtsp://camera.local/rejected"},{"id":"garage","name":"Garage","enabled":true,"source":"rtsp://garage.local/rejected"}]}}`
+	before, err := os.ReadFile(filepath.Join(tmpDir, "vault.bin"))
+	if err != nil {
+		t.Fatal(err)
+	}
 	recorder := httptest.NewRecorder()
 	handleUpdateConfig(server).ServeHTTP(recorder, httptest.NewRequest(http.MethodPut, "/api/config", strings.NewReader(payload)))
 
 	if recorder.Code != http.StatusBadRequest {
 		t.Fatalf("status = %d, want 400; body=%s", recorder.Code, recorder.Body.String())
+	}
+	if after, err := os.ReadFile(filepath.Join(tmpDir, "vault.bin")); err != nil || string(after) != string(before) {
+		t.Fatal("validation rewrote the vault")
 	}
 	stored, err := vault.ReadSecret(key)
 	if err != nil || stored != original {

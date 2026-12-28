@@ -7,6 +7,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"aurago/internal/testutil"
 )
 
 func seedSearchStore(t *testing.T) *Store {
@@ -212,7 +214,7 @@ func TestSearchStaysFastOnLargeIndex(t *testing.T) {
 	}
 	seed(PlatformMSDOS, "m", 40000)
 	seed(PlatformArcade, "a", 30000)
-	for _, id := range []string{"m00001", "m00002", "a00003"} {
+	for _, id := range []string{"m00001", "m00002", "a00003", "no-longer-indexed"} {
 		if _, err := st.db.Exec(`INSERT INTO broken(identifier, marked_at, title, platform, system, year) VALUES (?, ?, 'Broken', 'msdos', 'MS-DOS', 1980)`, id, testNow.Unix()); err != nil {
 			t.Fatal(err)
 		}
@@ -226,39 +228,24 @@ func TestSearchStaysFastOnLargeIndex(t *testing.T) {
 	}{
 		{"platform by title", Query{Platform: PlatformMSDOS, Sort: SortTitle}, 40000 - 2},
 		{"popular", Query{Sort: SortPopular}, 70000 - 3},
-		{"text game 1", Query{Text: "game 1"}, -1},
+		{"text game 1", Query{Text: "game 1"}, 20000},
 		{"arcade by year offset 1000", Query{Platform: PlatformArcade, Sort: SortYear, Offset: 1000}, 30000 - 1},
 	}
 	for _, c := range cases {
-		// Time each case three times and judge the fastest run: a real
-		// regression is slow on every run, scheduler noise is not.
-		var res SearchResult
-		var err error
-		var elapsed time.Duration
-		for run := 0; run < 3; run++ {
-			start := time.Now()
-			res, err = st.Search(ctx, c.query)
-			d := time.Since(start)
-			if run == 0 || d < elapsed {
-				elapsed = d
-			}
+		// The catalog is warm. Measure SQLite work independently of scheduling
+		// delays when a compiler or other test packages share the machine.
+		testutil.CheckCPUBudget(t, c.name, budget, func() {
+			res, err := st.Search(ctx, c.query)
 			if err != nil {
-				break
+				t.Fatalf("%s: %v", c.name, err)
 			}
-		}
-		t.Logf("%s: best %v (total=%d)", c.name, elapsed, res.Total)
-		if err != nil {
-			t.Fatalf("%s: %v", c.name, err)
-		}
-		if c.total >= 0 && res.Total != c.total {
-			t.Errorf("%s: total = %d, want %d", c.name, res.Total, c.total)
-		}
-		if len(res.Games) == 0 {
-			t.Errorf("%s: no games returned", c.name)
-		}
-		if elapsed > budget {
-			t.Errorf("%s took %v, want < %v", c.name, elapsed, budget)
-		}
+			if res.Total != c.total {
+				t.Errorf("%s: total = %d, want %d", c.name, res.Total, c.total)
+			}
+			if len(res.Games) == 0 {
+				t.Errorf("%s: no games returned", c.name)
+			}
+		})
 	}
 }
 

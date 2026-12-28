@@ -203,7 +203,7 @@ Server-owned HTTP and cross-component integration contracts.
   response and 15-second fetch deadline. Server shutdown cancels refreshes;
   individual disconnected waiters do not. Verify `TestModelListCache*`.
 
-- Backup export stages an owner-restricted ZIP file; plain export/import stream through file readers. Multipart import spools above 8 MiB and removes its temporary uploads. Existing current/legacy encrypted formats use one archive-sized authentication buffer; legacy retries reload immutable ciphertext. Verify Backup/EncryptAGO/DecryptAGO tests and `TestBackupEncryptionReadersRoundTripWithoutChangingInput`.
+- Backup export stages an owner-restricted ZIP file. Resolve only configured directories, skip empty optional paths and nonregular files, and reject missing config or data roots. Plain export/import stream through file readers. Multipart import spools above 8 MiB and removes its temporary uploads. Existing current/legacy encrypted formats use one archive-sized authentication buffer; legacy retries reload immutable ciphertext. Verify Backup/EncryptAGO/DecryptAGO tests and `TestBackupEncryptionReadersRoundTripWithoutChangingInput`.
 - Encrypted EasyDrag checkpoints and private scenarios use separate Vault keys. Restore stages different keys only with the matching validated configuration and flows database; a Vault-only import skips them with a translated warning, and an unpaired database/key import fails before staging. Passwordless or keyless backups cannot recover encrypted data; missing or wrong keys fail closed. Verify `TestFlowDataKeys*` and `TestRestoreFlow*`.
 - Kaggle project write denials end the response immediately; quota errors use kaggle.PublicError. Docker Manager JSON body overflow shares decodeSized and returns 413. Verify `TestKaggleDeniedProjectWriteReturnsOneJSONResponse` and `TestDockerManagerJSONBodyLimitReturns413`.
 
@@ -1436,6 +1436,17 @@ Server-owned HTTP and cross-component integration contracts.
 - Verify `go test ./internal/server -run TestForma -count=1` and the Forma
   SQLite inventory with `TestSQLiteDatabasePathsIncludesConfiguredAndDataDirDatabases`.
 
+### Game Maker Studio API
+
+- `game_maker_errors.go` accepts one bounded JSON object and maps failures to
+  public codes and statuses. Keep storage and transport errors out of responses.
+- `game_maker_events.go` rechecks Desktop read permission and enabled state
+  during replay and on heartbeats. Limit streams to 16 per project and 64 total.
+  Prefer Last-Event-ID on reconnect. A fresh stream starts at the project
+  snapshot cursor. The messages endpoint takes an exclusive positive before ID.
+- `asset-packs?index=1` supplies compact cards. Preserve the summary route
+  and fetch full manifests separately. Verify with `TestGameMaker` tests.
+
 ### Game Maker agent run
 
 - The optional `find_assets` call uses the job model and usage observer. Only the
@@ -1667,6 +1678,7 @@ Server-owned HTTP and cross-component integration contracts.
 - ONVIF discovery is admin-only and available only with `Runtime.BroadcastOK`. Keep candidates and credentials memory-only, private-network scoped, bounded, short-lived, and single-use; never proxy go2rtc's raw `api/onvif` route.
 - Camera tiles must use the non-persistent snapshot-bytes path so `store_media` never registers periodic thumbnails. Viewer access remains `go2rtc.view`; setup and stream mutations remain administrator-only and same-origin.
 - Managed camera mutations publish a fully loaded and validated YAML/Vault desired state before runtime reconciliation. Pre-publication failures roll back Vault changes; post-publication reconciliation failures retain the desired state and return HTTP 202 for background retry. Reserve ONVIF setup tokens until publication and keep private ONVIF SOAP traffic proxy-free.
+- General config PUT stages all credentials (including camera roles and Tuya) in memory. Validate against the pending sources, save YAML, then commit one Vault batch. Restore prior YAML on Vault failure before publishing runtime changes. Verify TestRejectedPutLeavesNoSecretSideEffects and TestConfigCredentialPersistenceFailures.
 - `PUT /api/config` replaces `go2rtc.streams` wholesale. Before any Vault write it rejects, with 400, a value that is not a complete list: `null`, a non-list, a gapped numeric map, or an entry that is empty or lacks a valid, unique id. An explicit `[]` removes every stream. Verify `TestHandleUpdateConfigRejectsIncompleteGo2RTCStreamLists` and `TestHandleUpdateConfigSavesCompleteGo2RTCStreamList`.
 - `PUT /api/config` answers `needs_restart`, stable reason IDs in `restart_reasons`, and the English `restart_reason` labels and `message`. Declare each reason with `newConfigRestartReason` (`config_restart_reasons.go`) and add `config.save_bar.restart_reason.<id>` to all 16 `ui/lang/config/common/` locales; the config UI (`configSaveStatusText`) renders from the IDs and never shows the server `message`. Verify `TestConfigRestartReasonsAreStableAndTranslated` and `npm run test:ui-regressions`.
 - The same save rejects, with 400 before any Vault write, an incomplete `a2a.server.skills`, `a2a.client.remote_agents` or `three_d_printers.*.printers` list (`completeConfigListPaths`): `null`, a non-list, a gapped numeric map, or an entry that is empty or has no string `id`. Remote-agent `api_key`/`bearer_token` never reach config.yaml: masked placeholders are dropped, real values go to `a2a_remote_<id>_<field>`. A Klipper key is carried to a new id only for a real rename (the new id is unsaved and the old id left the list), never when a removal shifts printers up. Verify `TestHandleUpdateConfigRejectsIncompleteConfigLists`, `TestHandleUpdateConfigSavesCompleteA2ALists`, `TestHandleUpdateConfigKeepsKlipperKeysWhenPrinterRemoved` and `TestHandleUpdateConfigCarriesKlipperKeyToRenamedPrinter`.
@@ -1796,6 +1808,7 @@ Server-owned HTTP and cross-component integration contracts.
   background health checks collect IDs without opening the app. Keep proxy and
   agent reads live-only. Verify `TestKnownNodes*`, `TestRuViewKnownNodes*`, the
   background lifecycle tests and both RuView browser suites.
+  While disabled, only a retained managed stop failure allows a runtime stop retry. Keep external runtimes and other writes blocked.
   Passive status, UDP scope and this-process recording acknowledgement live in
   `internal/ruview/AGENTS.md`. Verify `TestStatusUDPFieldsStayPassive` and
   `TestRecordingAcknowledgementFollowsForwardedResults`.
@@ -2426,7 +2439,7 @@ depends on the API, SSE and error contracts below; its side is in `ui/js/desktop
 None.
 
 ### Tuya camera contract
-- `go2rtc.tuya_accounts` contains metadata only. The account credential JSON and generated role URLs are Vault-only. `prepareTuyaChanges` is shared by app/account mutations and generic config saves under `CfgSaveMu`; rollback includes accounts and every affected role. Full account lists replace atomically; deletion of referenced accounts is a conflict. Masked/blank fields preserve credentials; changing method requires a complete replacement.
+- `go2rtc.tuya_accounts` contains metadata only. The account credential JSON and generated role URLs are Vault-only. `prepareTuyaChanges` is shared by app/account mutations and generic config saves under `CfgSaveMu`; generic PUT stages accounts and roles until validation passes, while direct app mutations retain rollback snapshots. Full account lists replace atomically; deletion of referenced accounts is a conflict. Masked/blank fields preserve credentials; changing method requires a complete replacement.
 - Tuya management/discovery/probes require the full admin/auth/origin chain. Both `api/tuya` and `api/aurago/*` stay blocked even through the optional upstream Web UI. Discovery returns opaque identity/account/revision-bound selections, never device IDs or URLs. Reserve until publication; 202 consumes the reservation because desired state is already saved.
 - Setup tokens: 5 minutes, 32 sessions, 128 candidates. Search: 20 seconds, 32 households, 1 MiB responses. Account mutations invalidate old selections by server-owned random revisions. Deleted/recreated IDs never recover an old selection.
 - Account renaming must not alter source/revision identity. Credential changes retire only bound cameras; account metadata never joins container fingerprints. Stopped sidecars remain stopped on save.
