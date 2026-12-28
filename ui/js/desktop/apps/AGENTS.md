@@ -4141,7 +4141,7 @@ buttons and menu popovers remain excluded from those gestures.
 
 ### Video Studio contract
 
-- Generation tasks show confirmed provider failures with the numeric HTTP status when available. The uncertainty warning applies when a provider outcome is still unconfirmed.
+- Generation tasks show confirmed provider failures with the numeric HTTP status when available. A terminal generation with `external_status_unknown` is labeled as an unknown provider status in the task button and list; show when AuraGo last read the saved task and offer a GET-only refresh. Explain that this refresh does not contact the provider or start another paid request. Verify the unknown label, checked time, and no-POST refresh in `TestDesktopVideoStudioBrowser`.
 - Go-to-timecode validation keeps the modal and typed value open on invalid input, marks the field invalid, and shows its correction hint inline. A valid timecode seeks and closes the modal. Verify with `TestDesktopVideoStudioBrowser`.
 
 - Video Studio is a lazy app. Load the styles `desktop-app-video-studio.css` (roles, header, frame, dialogs), then its

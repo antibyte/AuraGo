@@ -59,6 +59,7 @@
     const renderFilters = (...args) => P.renderFilters(...args);
     const renderJobs = (...args) => P.renderJobs(...args);
     const renderJobsButton = (...args) => P.renderJobsButton(...args);
+    const refreshJobStatus = (...args) => P.refreshJobStatus(...args);
     const renderPreviewEmpty = (...args) => P.renderPreviewEmpty(...args);
     const renderProjectPopover = (...args) => P.renderProjectPopover(...args);
     const request = (...args) => P.request(...args);
@@ -740,6 +741,7 @@
         const place = event.target.closest('[data-place-asset]');
         if (place) { if (!place.disabled) addAssetToTrack(s, place.dataset.placeAsset, '', s.frame); return; }
         const cancel = event.target.closest('[data-cancel-job]'); if (cancel) { cancelJob(s, cancel.dataset.cancelJob); return; }
+        const refreshStatus = event.target.closest('[data-job-status-refresh]'); if (refreshStatus) { refreshJobStatus(s, refreshStatus.dataset.jobStatusRefresh).catch(() => showNotice(s, 'generationStatusRefreshFailed', 'Could not refresh the AuraGo task status.', true)); return; }
         const stopWatch = event.target.closest('[data-stop-watch]'); if (stopWatch) { s.jobLocalStops.add(stopWatch.dataset.stopWatch); renderJobs(s); return; }
         if (P.handleRangeClick && P.handleRangeClick(s, event)) return;
         if (P.handleScopeClick && P.handleScopeClick(s, event)) return;
