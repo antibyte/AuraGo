@@ -5809,6 +5809,10 @@ buttons and menu popovers remain excluded from those gestures.
   Verify with `AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run
   TestDesktopChessIconsStayVisible`.
 - `writer.js` owns Autor's native DOCX document, file operations and lifecycle;
+  its `translate('editor.documentContent')` callback uses
+  `desktop.writer_content` for the editable `.docx-pages` accessible name.
+  Keep that name through page redraws and resize; localize the key in all
+  sixteen desktop locales and verify it in the Writer browser and locale tests.
   `writer-commands.js` owns the command table every surface reads (menus,
   toolbar, shortcuts, tooltips), the one "blocked while suggesting" rule, the
   `can`/`run` gate and the colour conversion; `writer-toolbar.js` renders the

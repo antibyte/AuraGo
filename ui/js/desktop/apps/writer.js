@@ -232,7 +232,7 @@
                     } finally {preview.destroy();}
                 }
                 if(disposed || token!==generation)return;
-                editor=lib.createDocxEditor({container:mount,document:bytes,fonts,author,locale,modules:[lib.reviewModule],zoomMode:{type:'fit',fit:'pageWidth',minZoom:.25,maxZoom:1},mode:ctx.readonly?'view':undefined,revisionStyles:'kind',onFontError:()=>notice(tr('fonts_failed'),true)});
+                editor=lib.createDocxEditor({container:mount,document:bytes,fonts,author,locale,translate:key=>key==='editor.documentContent'?tr('content'):undefined,modules:[lib.reviewModule],zoomMode:{type:'fit',fit:'pageWidth',minZoom:.25,maxZoom:1},mode:ctx.readonly?'view':undefined,revisionStyles:'kind',onFontError:()=>notice(tr('fonts_failed'),true)});
                 const mounted=editor;
                 if(mounted.snapshot().isOpening)await mounted.save();
                 if(disposed || token!==generation || editor!==mounted)return;
