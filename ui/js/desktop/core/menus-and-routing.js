@@ -1471,7 +1471,7 @@
             id: compactMenuID,
             labelKey: 'desktop.menu_all',
             label: desktopText('desktop.menu_all', 'All menus'),
-            items: menus.map(menu => ({ id: 'group-' + menu.id, label: menu.label, labelKey: menu.labelKey, items: menu.items }))
+            items: menus.map(menu => ({ type: 'submenu', id: 'group-' + menu.id, label: menu.label, labelKey: menu.labelKey, items: menu.items }))
         }] : [];
         win.element.classList.toggle('has-window-menu-compact', compactMenus.length > 0);
         const menuHost = windowMenuHost(windowId);

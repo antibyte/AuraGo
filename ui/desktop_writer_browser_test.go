@@ -100,6 +100,14 @@ func TestDesktopWriterAppBrowser(t *testing.T) {
 	page.MustWaitLoad()
 	page.Timeout(90 * time.Second).MustWait(`()=>WriterApp.instances.get('test')?.editor && !document.querySelector('[data-loading]').offsetHeight`)
 	verifyWriterDocumentStart(t, page, "test")
+	page.MustEval(`async()=>{
+  const app=WriterApp.instances.get('test'),url='/api/desktop/office/document?representation=docx&path='+encodeURIComponent(app.path);
+  await new Promise(resolve=>setTimeout(resolve,1100));
+  if(app.session.dirty)throw Error('A new blank document became dirty during startup');
+  const before=await fetch(url);if(before.status!==404)throw Error('A blank document was written without user input: '+before.status);
+  await app.act('save');
+  const after=await fetch(url);if(!after.ok)throw Error('Explicit Save did not create the blank document: '+after.status);
+ }`)
 	verifyWriterUndoStart(t, page)
 	page.MustEval(`async()=>await WriterApp.instances.get('test').act('report')`)
 	verifyWriterDocumentStart(t, page, "test")

@@ -125,8 +125,18 @@ func verifyWriterCompactMenus(t *testing.T, page *rod.Page) {
         if(compact.querySelector(':scope > .vd-window-menu-popover').getBoundingClientRect().height<100)throw Error('Compact menu did not open');
         compactButton.focus();compactButton.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));
         if(compact.classList.contains('open'))throw Error('Escape did not close the compact menu');
+        compactButton.click();
+        const fileGroup=groups[0].closest('.vd-window-menu-submenu');groups[0].click();
+        const filePopover=fileGroup.querySelector(':scope > .vd-window-menu-popover');
+        if(!filePopover||filePopover.getBoundingClientRect().width<100)throw Error('File submenu did not open');
+        const pageSetup=[...filePopover.querySelectorAll('[data-menu-action]')].find(button=>button.dataset.menuAction.endsWith('/pageSetup'));
+        if(!pageSetup)throw Error('File submenu has no routed Page setup action');
+        pageSetup.click();
     }`
 	page.MustEval(checkCompactMenus)
+	page.Timeout(5 * time.Second).MustWait(`()=>document.querySelector('.vd-form-dialog')?.open`)
+	page.MustElement(".vd-form-dialog [data-form-cancel]").MustClick()
+	page.MustWait(`()=>!document.querySelector('.vd-form-dialog')`)
 	page.MustEval(`async()=>{
         const win=writerWindow,wasMaximized=win.element.classList.contains('maximized');
         if(wasMaximized)aurora.toggleMaximizeWindow(win.id);
@@ -216,8 +226,8 @@ func verifyWriterTableDialog(t *testing.T, page *rod.Page) {
 }
 
 // verifyWriterUndoStart checks that the document a user sees after New, after a template and
-// after an import is the start of the undo history: Undo is unavailable until the user edits,
-// and no Undo can change the paper size or remove template content.
+// after an import is the start of the undo history: blank documents stay clean until the user
+// edits, Undo is unavailable before that, and no Undo can change the paper size or template.
 func verifyWriterUndoStart(t *testing.T, page *rod.Page) {
 	t.Helper()
 	page.MustEval(`async()=>{
@@ -231,7 +241,7 @@ func verifyWriterUndoStart(t *testing.T, page *rod.Page) {
         await app.act('blank');await wait(200);
         let editor=WriterApp.instances.get('test').editor;
         check('blank',editor);
-        if(app.session.dirty!==true)throw Error('blank: a new document must stay marked unsaved');
+        if(app.session.dirty!==false)throw Error('blank: an untouched new document must stay clean');
         const undo=document.querySelector('[data-tool="undo"]');
         if(!undo || undo.disabled!==true)throw Error('blank: the undo control must be disabled: '+(undo?undo.outerHTML.slice(0,200):'missing'));
         await app.act('report');await wait(200);

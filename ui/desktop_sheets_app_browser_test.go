@@ -14,12 +14,52 @@ import (
 	"aurago/internal/office"
 	"aurago/internal/qrcode"
 	"github.com/go-rod/rod"
+	"github.com/go-rod/rod/lib/input"
 	"github.com/go-rod/rod/lib/launcher"
 	"github.com/go-rod/rod/lib/proto"
 )
 
 func TestDesktopSheetsAppBrowser(t *testing.T) {
 	testSheetsAppBrowser(t, testSheetsAppWorkflows)
+}
+
+func TestDesktopSheetsAddressNavigationBrowser(t *testing.T) {
+	testSheetsAppBrowser(t, func(t *testing.T, page *rod.Page) {
+		page.MustEval(`async()=>{
+  const app=SheetsApp.instances.get('test');
+  await app.state.load('Documents/AddressNavigation.xlsx','blank');
+  if(!app.book)throw Error(document.querySelector('[data-notice-text]').textContent);
+  const address=document.querySelector('[data-address]');address.value='B4';address.focus();
+ }`)
+		page.Keyboard.MustType(input.Enter)
+		page.MustWait(`()=>{
+  const app=SheetsApp.instances.get('test'),selection=app.state.selection(),active=document.activeElement;
+  return selection.startRow===3&&selection.startColumn===1&&active.id.startsWith('univer-sheet-main-canvas');
+ }`)
+		page.Keyboard.MustType(input.ArrowRight)
+		page.MustWait(`()=>{const range=SheetsApp.instances.get('test').state.selection();return range.startRow===3&&range.startColumn===2;}`)
+		page.Keyboard.MustType(input.ArrowDown)
+		page.MustWait(`()=>{const range=SheetsApp.instances.get('test').state.selection();return range.startRow===4&&range.startColumn===2;}`)
+	})
+}
+
+func TestDesktopSheetsBlankStartupDoesNotAutoSaveBrowser(t *testing.T) {
+	testSheetsAppBrowser(t, func(t *testing.T, page *rod.Page) {
+		page.MustWait(`()=>{
+  const app=SheetsApp.instances.get('test');
+  return !!app?.book&&document.querySelector('[data-loading]').hidden;
+ }`)
+		page.MustEval(`async()=>{
+  const app=SheetsApp.instances.get('test'),url='/api/desktop/office/workbook?path='+encodeURIComponent(app.path);
+  await new Promise(resolve=>setTimeout(resolve,1200));
+  if(app.session.dirty)throw Error('A new blank workbook became dirty during startup');
+  const before=await fetch(url);if(before.status!==404)throw Error('A blank workbook was written without user input: '+before.status);
+  await app.act('save');
+  const after=await fetch(url);if(!after.ok)throw Error('Explicit Save did not create the blank workbook: '+after.status);
+  app.book.getActiveSheet().getRange('A1').setValue('User data');await app.session.save();
+  if(app.session.dirty)throw Error('The edited workbook stayed dirty after Save');
+ }`)
+	})
 }
 
 // Preserved charts and unsupported conditional rules cannot follow structural edits. The editor
