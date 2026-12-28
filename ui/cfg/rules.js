@@ -4,6 +4,8 @@ let rulesState = {
     rules: [],
     selected: null,
     current: null,
+    loadSequence: 0,
+    selectionSequence: 0,
     candidates: {
         tools: [],
         workflows: []
@@ -119,11 +121,14 @@ async function renderRulesSection(section) {
 }
 
 async function rulesLoad(selectID) {
+    const loadSequence = ++rulesState.loadSequence;
+    rulesState.selectionSequence++;
     const body = document.getElementById('rules-body');
     try {
         const resp = await fetch('/api/config/rules', { credentials: 'same-origin' });
         if (!resp.ok) throw new Error('HTTP ' + resp.status);
         const data = await resp.json();
+        if (loadSequence !== rulesState.loadSequence || !body || !body.isConnected) return;
         rulesState.rules = data.rules || [];
         const candidates = data.candidates || {};
         rulesState.candidates = {
@@ -132,13 +137,18 @@ async function rulesLoad(selectID) {
                 ? rulesNormalizeCandidates(candidates.workflows)
                 : rulesWorkflowFallbackCandidates()
         };
-        rulesState.selected = selectID || rulesState.selected || (rulesState.rules[0] && rulesState.rules[0].id) || null;
+        const preferredID = selectID || rulesState.selected;
+        rulesState.selected = rulesState.rules.some(rule => rule.id === preferredID)
+            ? preferredID
+            : ((rulesState.rules[0] && rulesState.rules[0].id) || null);
         rulesRenderBody(data.enabled !== false);
         if (rulesState.selected) {
             await rulesSelect(rulesState.selected);
         }
     } catch (e) {
-        if (body) cfgListState(body, { state: 'error', title: rulesText('config.rules.load_failed', 'Failed to load rules'), text: e.message, retry: () => rulesLoad(selectID) });
+        if (loadSequence === rulesState.loadSequence && body && body.isConnected) {
+            cfgListState(body, { state: 'error', title: rulesText('config.rules.load_failed', 'Failed to load rules'), text: e.message, retry: () => rulesLoad(selectID) });
+        }
     }
 }
 
@@ -209,6 +219,7 @@ function rulesRenderBody(enabled) {
 }
 
 async function rulesSelect(id) {
+    const selectionSequence = ++rulesState.selectionSequence;
     rulesState.selected = id;
     rulesRefreshSelectedCard();
     const editor = document.getElementById('rules-editor');
@@ -218,6 +229,7 @@ async function rulesSelect(id) {
         const resp = await fetch('/api/config/rules/' + encodeURIComponent(id), { credentials: 'same-origin' });
         if (!resp.ok) throw new Error('HTTP ' + resp.status);
         const data = await resp.json();
+        if (selectionSequence !== rulesState.selectionSequence || rulesState.selected !== id || !rulesState.rules.some(rule => rule.id === id) || !editor.isConnected) return;
         rulesState.current = {
             rule: data.rule || {},
             design: data.design || ''
@@ -225,11 +237,15 @@ async function rulesSelect(id) {
         rulesRenderEditor(false);
         rulesRefreshSelectedCard();
     } catch (e) {
-        cfgListState(editor, { state: 'error', title: rulesText('config.rules.load_failed', 'Failed to load rules'), text: e.message, retry: () => rulesSelect(id) });
+        if (selectionSequence === rulesState.selectionSequence && rulesState.selected === id && rulesState.rules.some(rule => rule.id === id) && editor.isConnected) {
+            cfgListState(editor, { state: 'error', title: rulesText('config.rules.load_failed', 'Failed to load rules'), text: e.message, retry: () => rulesSelect(id) });
+        }
     }
 }
 
 function rulesNew() {
+    rulesState.loadSequence++;
+    rulesState.selectionSequence++;
     rulesState.selected = null;
     rulesState.current = {
         rule: {
@@ -377,6 +393,7 @@ async function rulesDelete() {
     if (!id) return { skipped: 'none' };
     const { confirmed } = await showConfirmDialog({ title: rulesText('config.rules.confirm_delete_title', 'Delete rule'), message: rulesText('config.rules.confirm_delete', 'Delete this rule override?', { id }), danger: true, confirmText: rulesText('config.rules.delete', 'Delete') });
     if (!confirmed) return { skipped: 'cancelled' };
+    rulesState.selectionSequence++;
     return cfgActionResult(document.getElementById('rules-remove-btn'), () => fetch('/api/config/rules/' + encodeURIComponent(id), {
         method: 'DELETE',
         credentials: 'same-origin'
@@ -396,6 +413,7 @@ async function rulesRestore() {
     const id = rulesState.selected;
     if (!id) return { skipped: 'none' };
     if (!(await showConfirm(rulesText('config.rules.confirm_restore_title', 'Restore rule'), rulesText('config.rules.confirm_restore', 'Restore the built-in version of this rule?', { id })))) return { skipped: 'cancelled' };
+    rulesState.selectionSequence++;
     return cfgActionResult(document.getElementById('rules-restore-btn'), () => fetch('/api/config/rules/' + encodeURIComponent(id) + '/restore', {
         method: 'POST',
         credentials: 'same-origin'

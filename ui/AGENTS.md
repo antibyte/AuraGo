@@ -43,6 +43,8 @@ New app-scoped prefixes must contain no `ad` substring; verify
 
 - Browser Automation's integration switch syncs the current form into the config draft before replacing the section. Turning the integration off and on preserves pending settings and restores focus to the switch; toggling does not save. Verify `TestBrowserAutomationTogglePreservesDraftAndFocusBrowser`.
 
+- Rule-card selection, editor data and accessible pressed state follow the latest selection request. Ignore late success and error responses after another selection, new-rule creation or deletion. Verify `TestConfigRulesLatestSelectionWinsBrowser`.
+
 - Integration readiness messages identify missing required fields and link to them so keyboard and pointer users can focus the exact field. Ansible local mode does not require sidecar URL or token; sidecar mode requires both. Generic integration test success uses one localized line and does not append a server message in another language. Verify `TestConfigIntegrationRequirementsNameAndFocusFieldsBrowser` and `TestConfigIntegrationSuccessStaysLocalizedBrowser`.
 
 - Remote-device cards group controls under their visible device name. When display names repeat, add the localized list position to each card name, manage control, action name and removal confirmation; never expose opaque device IDs for disambiguation. Keep the 16 remote-control locale files aligned. Verify `TestRemoteDeviceTranslations` and `TestRemoteDevicesBrowser`.
