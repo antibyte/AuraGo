@@ -31,14 +31,22 @@
 
     async function loadJobs(s) {
         if (!s.projectId || s.disposed) return;
-        const projectId = s.projectId, epoch = s.projectEpoch, requestSeq = s.jobsRequestSeq = (s.jobsRequestSeq || 0) + 1;
+        const projectId = s.projectId, epoch = s.projectEpoch, listGeneration = s.jobsListGeneration = (s.jobsListGeneration || 0) + 1;
+        const requestVersions = new Map(s.jobStatusRequestSeqs || []);
         const response = await request(API + '/jobs?project_id=' + encodeURIComponent(projectId), { signal: s.abort.signal });
-        if (s.disposed || epoch !== s.projectEpoch || projectId !== s.projectId || requestSeq !== s.jobsRequestSeq) return;
+        if (s.disposed || epoch !== s.projectEpoch || projectId !== s.projectId || listGeneration !== s.jobsListGeneration) return;
         const previous = new Map(s.jobs.map(job => [job.id, job.status]));
-        s.jobs = Array.isArray(response.body.jobs) ? response.body.jobs : [];
+        const existing = new Map(s.jobs.map(job => [job.id, job]));
         if (!s.jobStatusCheckedAt) s.jobStatusCheckedAt = new Map();
+        const jobs = Array.isArray(response.body.jobs) ? response.body.jobs : [];
         const checkedAt = Date.now();
-        s.jobs.forEach(job => { if (job.id) s.jobStatusCheckedAt.set(job.id, checkedAt); });
+        s.jobs = jobs.map(job => {
+            const startedAt = requestVersions.get(job.id) || 0;
+            const latest = s.jobStatusRequestSeqs?.get(job.id) || 0;
+            if (latest > startedAt && existing.has(job.id)) return existing.get(job.id);
+            if (job.id) s.jobStatusCheckedAt.set(job.id, checkedAt);
+            return job;
+        });
         s.jobs.forEach(job => {
             if (TERMINAL.includes(job.status) && !s.finishedJobs?.has(job.id)) {
                 if (!s.finishedJobs) s.finishedJobs = new Set();
@@ -68,13 +76,17 @@
         if (!s.jobStatusRefreshes) s.jobStatusRefreshes = new Set();
         if (s.jobStatusRefreshes.has(id)) return;
         s.jobStatusRefreshes.add(id);
+        if (!s.jobStatusRequestSeqs) s.jobStatusRequestSeqs = new Map();
+        const listGeneration = s.jobsListGeneration || 0;
+        const requestSeq = (s.jobStatusRequestSeqs.get(id) || 0) + 1;
+        s.jobStatusRequestSeqs.set(id, requestSeq);
         const host = s.q('[data-jobs]');
         const button = host && [...host.querySelectorAll('[data-job-status-refresh]')].find(item => item.dataset.jobStatusRefresh === id);
         if (button) { button.disabled = true; button.setAttribute('aria-busy', 'true'); }
-        const projectId = s.projectId, epoch = s.projectEpoch, requestSeq = s.jobsRequestSeq = (s.jobsRequestSeq || 0) + 1;
+        const projectId = s.projectId, epoch = s.projectEpoch;
         try {
             const response = await request(API + '/jobs/' + encodeURIComponent(id), { signal: s.abort.signal });
-            if (s.disposed || epoch !== s.projectEpoch || projectId !== s.projectId || requestSeq !== s.jobsRequestSeq) return;
+            if (s.disposed || epoch !== s.projectEpoch || projectId !== s.projectId || listGeneration !== s.jobsListGeneration || requestSeq !== s.jobStatusRequestSeqs.get(id)) return;
             const index = s.jobs.findIndex(job => job.id === id);
             const updated = response.body;
             if (index < 0 || !updated || updated.id !== id || updated.project_id !== projectId) return;

@@ -78,7 +78,7 @@ func TestDesktopVideoStudioBrowser(t *testing.T) {
 			if(path==='/api/desktop/video-studio/projects/p1/versions'&&method==='GET')return json({versions:[{id:'11111111-1111-4111-8111-111111111111',kind:'auto',label:'',created_at:'2026-10-15T10:00:00Z',size_bytes:1000,name:'Browser fixture'}]});
 			if(path==='/api/desktop/video-studio/projects/p1/versions/11111111-1111-4111-8111-111111111111/restore'&&method==='POST'){window.fixtureRestoreIfMatch=new Headers(options.headers).get('If-Match');window.fixtureRestoreSaves=window.fixtureSaves.length;return json({id:'p1',project:window.fixtureProject,desktop_path:'Documents/Video Studio/p1/project.json'},200,{ETag:'"v2"'});}
 			if(path==='/api/desktop/video-studio/projects/p1'&&method==='PUT'){window.fixtureSaves.push(JSON.parse(options.body));window.fixtureLastIfMatch=new Headers(options.headers).get('If-Match');if(window.fixtureConflict&&!window.fixtureConflictUsed){window.fixtureConflictUsed=true;return json({error:'file_conflict',code:'file_conflict' },412);}window.fixtureProject=JSON.parse(options.body);return json({project:window.fixtureProject,desktop_path:'Documents/Video Studio/p1/project.json'},200,{ETag:'"v2"'});}
-			if(path==='/api/desktop/video-studio/jobs/uncertain')return json({id:'uncertain',project_id:'p1',kind:'generate',status:'failed',error:'generation_failed',external_status_unknown:true});
+			if(path==='/api/desktop/video-studio/jobs/uncertain'||path==='/api/desktop/video-studio/jobs/uncertain-two'){const id=path.split('/').pop(),job={id,project_id:'p1',kind:'generate',status:'succeeded',progress:1};if(window.fixtureStatusGate)return new Promise(resolve=>window.fixtureStatusPending.push(()=>resolve(json(job))));return json(Object.assign(job,{status:'failed',error:'generation_failed',external_status_unknown:true}));}
 			if(path==='/api/desktop/video-studio/projects/p1/media'&&method==='POST'){const id='art-job-'+(window.fixtureArtworkRequests.length+1),assetId='art-asset-'+(window.fixtureArtworkRequests.length+1),job={id,project_id:'p1',kind:'probe',status:'queued',progress:0};window.fixtureArtworkStates[id]=job;window.fixtureArtworkRequests.push({id,assetId});return json({job,asset:{id:assetId,name:'Title.png',path:'media/'+assetId+'.png',kind:'image',duration_frames:18000,width:1280,height:720,has_audio:false}},202);}if(path.startsWith('/api/desktop/video-studio/jobs/art-job-'))return json({job:window.fixtureArtworkStates[path.split('/').pop()]});if(path==='/api/desktop/video-studio/jobs?project_id=p1')return json({jobs:window.fixtureJobs});
 			if(path==='/api/desktop/video-studio/projects/p1/jobs'&&method==='POST'&&JSON.parse(options.body||'{}').kind==='preview'){window.fixtureProxyBodies=(window.fixtureProxyBodies||[]).concat([JSON.parse(options.body)]);window.fixtureProxyJob={id:'px1',project_id:'p1',kind:'preview',status:'queued',progress:0};return json({job:window.fixtureProxyJob},202);}
 			if(path==='/api/desktop/video-studio/jobs/px1')return json({job:window.fixtureProxyJob});
@@ -665,15 +665,24 @@ func TestDesktopVideoStudioBrowser(t *testing.T) {
 		if(document.querySelector('.vs-job-running .vs-job-error'))throw new Error('running provider request was reported as uncertain');
 		window.fixtureJobs=window.fixtureJobs.filter(job=>job.id!=='running');
 		await wait(()=>document.querySelector('[data-jobs-label]')?.textContent===locale['videoStudio.generationStatusUnknownLabel']);
-		const check=document.querySelector('[data-job-status-refresh="uncertain"]'),firstCheck=document.querySelector('[data-job="uncertain"] [data-job-status-checked]'),secondCheck=document.querySelector('[data-job="uncertain-two"] [data-job-status-checked]');
+		const checkFor=id=>document.querySelector('[data-job-status-refresh="'+id+'"]'),checkedAtFor=id=>Number(document.querySelector('[data-job="'+id+'"] [data-job-status-checked]')?.dataset.checkedAt||0),firstCheck=document.querySelector('[data-job="uncertain"] [data-job-status-checked]'),secondCheck=document.querySelector('[data-job="uncertain-two"] [data-job-status-checked]');
+		const check=checkFor('uncertain');
 		if(!check||!firstCheck?.textContent.includes(locale['videoStudio.generationStatusChecked'].split('{{time}}')[0])||!secondCheck?.textContent.includes(locale['videoStudio.generationStatusChecked'].split('{{time}}')[0]))throw new Error('uncertain jobs lack their local status check times');
 		clearInterval(window.VideoStudioApp.instances.get('fixture').jobsTimer);
-		const firstBefore=Number(firstCheck.dataset.checkedAt),secondBefore=Number(secondCheck.dataset.checkedAt);
+		const firstBefore=checkedAtFor('uncertain'),secondBefore=checkedAtFor('uncertain-two');
 		const postCount=window.fixtureCalls.filter(([method])=>method==='POST').length;
-		check.click();await wait(()=>Number(firstCheck.dataset.checkedAt)>firstBefore);
+		check.click();checkFor('uncertain-two').click();await wait(()=>checkedAtFor('uncertain')>firstBefore&&checkedAtFor('uncertain-two')>secondBefore);
 		if(window.fixtureCalls.filter(([method])=>method==='POST').length!==postCount)throw new Error('status-only refresh submitted another request');
-		if(Number(secondCheck.dataset.checkedAt)!==secondBefore)throw new Error('refreshing one uncertain job changed another job’s last-check time');
-		if(!window.fixtureCalls.some(([method,path])=>method==='GET'&&path.endsWith('/jobs/uncertain')))throw new Error('status-only refresh did not use the single-job GET');
+		if(!window.fixtureCalls.some(([method,path])=>method==='GET'&&path.endsWith('/jobs/uncertain'))||!window.fixtureCalls.some(([method,path])=>method==='GET'&&path.endsWith('/jobs/uncertain-two')))throw new Error('parallel status-only refreshes did not use single-job GETs');
+		window.fixtureStatusGate=true;window.fixtureStatusPending=[];
+		checkFor('uncertain').click();checkFor('uncertain-two').click();await wait(()=>window.fixtureStatusPending.length===2);
+		await window.VideoStudioParts.loadJobs(s);
+		const fullTimes=[checkedAtFor('uncertain'),checkedAtFor('uncertain-two')];
+		for(const release of window.fixtureStatusPending.splice(0))release();
+		await wait(()=>s.jobStatusRefreshes.size===0);
+		window.fixtureStatusGate=false;
+		if(s.jobs.find(job=>job.id==='uncertain')?.status!=='failed'||s.jobs.find(job=>job.id==='uncertain-two')?.status!=='interrupted')throw new Error('late single-job responses overrode the newer full status refresh');
+		if(checkedAtFor('uncertain')!==fullTimes[0]||checkedAtFor('uncertain-two')!==fullTimes[1])throw new Error('late single-job responses changed the full-refresh timestamps');
 	}`)
 
 	page.MustEval(`async()=>{
