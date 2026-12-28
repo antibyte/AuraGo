@@ -292,11 +292,14 @@ func handleGo2RTCThumbnail(s *Server) http.HandlerFunc {
 		}
 		ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
 		defer cancel()
+		finish := manager.BeginThumbnail(streamID, r.URL.Query().Get("preview"))
 		result, data, err := manager.SnapshotBytes(ctx, streamID, tools.Go2RTCSnapshotOptions{Width: width, Height: height, CacheSeconds: cacheSeconds})
+		if r.Context().Err() != nil {
+			finish(context.Canceled)
+			return
+		}
+		finish(err)
 		if err != nil {
-			if s.Logger != nil {
-				s.Logger.Warn("[go2rtc] Thumbnail unavailable", "stream_id", streamID, "error", security.Scrub(err.Error()))
-			}
 			jsonError(w, "Camera thumbnail is unavailable", http.StatusBadGateway)
 			return
 		}

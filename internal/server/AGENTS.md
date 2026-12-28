@@ -1634,6 +1634,9 @@ Server-owned HTTP and cross-component integration contracts.
 - Camera snapshot and stream APIs must enforce `three_d_printers.enabled`. Klipper snapshots prefer Moonraker `snapshot_url`; live streams require a valid HTTP(S) `stream_url` on the configured printer host.
 
 ### go2rtc Integration Contract
+- Pair every validated thumbnail request with `BeginThumbnail` and completion.
+  The optional preview hint is for bounded activity counts only. Keep viewer
+  authorization, cache semantics and cancellation independent of this hint.
 - Talk uses `go2rtc.talk`, a per-camera enable switch and LAN WebRTC. The microphone-only lease is bound to identity and media revision, single-use for a WebSocket, exclusive per camera, with 3 s heartbeat and 60 s hard expiry. Viewer SDP never sends media. Managed WebRTC viewers retain signaling and close their peer on its loss. The sidecar must attest `aurago_webrtc_lifecycle=ws-close-v1`; standard images are built from pinned upstream bases with the reviewed socket/peer lifecycle patch. Unattested custom images cannot use WebRTC or talk. Verify `TestGo2RTCTalkPermissionsAndLifecycle`.
 - Fixed H.264/Opus or H.264/AAC templates share at most two active transcoding profiles. GPU access is explicit and limited to one render node/group or NVIDIA device; use the pinned hardware image on Linux/amd64. Successful explicit hardware verification is cached privately against the exact image, backend/device and Docker endpoint, with its timestamp. No silent CPU fallback. Verify `TestGo2RTCHardwareDevicesAndProbe`.
 - Viewer WebSockets terminate at AuraGo: allow only the pinned player's messages and receive-only SDP; microphone audio requires a separate authorized talk session. HTTP WebRTC exchange is not proxied. Viewer CSP permits the player's data media and the browser uses no public ICE servers. Verify `TestGo2RTCSignalDirections` and the full-route camera security tests.

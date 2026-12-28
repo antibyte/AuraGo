@@ -23950,7 +23950,7 @@ function updateTaskbarSystemButtonsForMobile() {
    views stay in sync. Camera names are rendered as text, never as markup.
    When the thumbnail stream breaks, an analog-TV static picture fills the
    stage at the camera image's size until a frame loads again; the frame
-   refresh keeps retrying every CAMERA_WIDGET_FRAME_MS during the outage. */
+   refresh backs off per camera until the next successful frame. */
 const CAMERA_WIDGET_ROTATE_MS = 10000;
 const CAMERA_WIDGET_FRAME_MS = 1000;
 const CAMERA_WIDGET_LIST_POLL_MS = 30000;
@@ -24013,6 +24013,8 @@ function renderNetworkCamerasWidget(container, widget) {
     let refreshTimer = 0;
     let staticTimer = 0;
     let refreshing = false;
+    const retries = new Map();
+    const previewID = window.crypto?.randomUUID?.() || Math.random().toString(36).slice(2);
 
     refs.prev.setAttribute('aria-label', t('desktop.widget_cameras_prev'));
     refs.next.setAttribute('aria-label', t('desktop.widget_cameras_next'));
@@ -24035,7 +24037,7 @@ function renderNetworkCamerasWidget(container, widget) {
         return '/api/desktop/integrations/go2rtc/thumbnail/' + encodeURIComponent(camera.id) + '.jpg' +
             '?width=' + CAMERA_WIDGET_THUMBNAIL_WIDTH +
             '&height=' + CAMERA_WIDGET_THUMBNAIL_HEIGHT +
-            '&cache=0&t=' + Date.now();
+            '&cache=0&t=' + Date.now() + '&preview=' + encodeURIComponent(previewID);
     }
 
     // Analog-TV static: a low-resolution noise canvas scaled up by CSS to
@@ -24193,6 +24195,17 @@ function renderNetworkCamerasWidget(container, widget) {
         frameTimer = 0;
         const camera = currentCamera();
         if (state.disposed || document.hidden || !camera || camera.enabled === false) return;
+        const remaining = (retries.get(camera.id)?.until || 0) - Date.now();
+        if (remaining > 0) {
+            if (frameCameraId !== camera.id) {
+                frameCameraId = camera.id;
+                refs.image.removeAttribute('src');
+            }
+            state.frameFailed = true;
+            showStatic();
+            frameTimer = setTimeout(refreshFrame, remaining);
+            return;
+        }
         frameTimer = setTimeout(refreshFrame, CAMERA_WIDGET_FRAME_MS);
         // Replacing a pending src every second can starve a slow camera.
         // Failed images are complete too, so the next tick retries them.
@@ -24268,6 +24281,9 @@ function renderNetworkCamerasWidget(container, widget) {
 
     function applyCameras(list) {
         const previous = currentCamera();
+        for (const id of retries.keys()) {
+            if (!list.some(camera => camera.id === id && camera.enabled !== false)) retries.delete(id);
+        }
         state.cameras = list;
         state.loading = false;
         if (!list.length) {
@@ -24326,6 +24342,10 @@ function renderNetworkCamerasWidget(container, widget) {
             showPlaceholder(t('desktop.widget_cameras_disabled'));
             return;
         }
+        const delay = Math.min(30000, (retries.get(camera.id)?.delay || CAMERA_WIDGET_FRAME_MS / 2) * 2);
+        retries.set(camera.id, { delay, until: Date.now() + delay });
+        clearTimeout(frameTimer);
+        frameTimer = setTimeout(refreshFrame, delay);
         state.frameFailed = true;
         showStatic();
     });
@@ -24333,6 +24353,7 @@ function renderNetworkCamerasWidget(container, widget) {
         if (state.disposed) return;
         const camera = currentCamera();
         if (!camera || camera.enabled === false) return;
+        retries.delete(camera.id);
         applyFrameAspect();
         state.frameFailed = false;
         hideStatic();

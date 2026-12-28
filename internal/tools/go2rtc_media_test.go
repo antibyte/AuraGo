@@ -2,6 +2,8 @@ package tools
 
 import (
 	"context"
+	"errors"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -41,6 +43,49 @@ func mediaTestManager(t *testing.T, profile bool) (*Go2RTCManager, *config.Confi
 		t.Fatal(err)
 	}
 	return m, cfg
+}
+
+func TestGo2RTCThumbnailAccounting(t *testing.T) {
+	m, _ := mediaTestManager(t, false)
+	var log strings.Builder
+	m.logger = slog.New(slog.NewTextHandler(&log, nil))
+	first := m.BeginThumbnail("one", "window-a")
+	repeat := m.BeginThumbnail("one", "window-a")
+	second := m.BeginThumbnail("one", "window-b")
+	status := m.ConfiguredStreamStatuses()
+	if status[0].RecentPreviews != 2 || status[0].ThumbnailInFlight != 3 || status[1].ThumbnailInFlight != 0 {
+		t.Fatal("preview hints should count recent views separately from active requests per camera")
+	}
+	outage := errors.New("private upstream error")
+	first(outage)
+	repeat(outage)
+	second(context.Canceled)
+	for range 58 {
+		m.BeginThumbnail("one", "window-a")(outage)
+	}
+	state := m.ConfiguredStreamStatuses()[0]
+	if state.ThumbnailInFlight != 0 || state.ThumbnailFailures != 60 || strings.Count(log.String(), "Thumbnail unavailable") != 1 {
+		t.Fatal("repeated failures must coalesce and cancelled clients must not count as outages")
+	}
+	m.mediaMu.Lock()
+	m.media["one"].previews["window-b"] = time.Now().Add(-time.Minute)
+	m.media["one"].lastNotice = time.Now().Add(-time.Minute)
+	m.mediaMu.Unlock()
+	m.BeginThumbnail("one", "window-a")(outage)
+	m.BeginThumbnail("one", "window-a")(nil)
+	m.BeginThumbnail("one", "window-a")(nil)
+	state = m.ConfiguredStreamStatuses()[0]
+	if state.ThumbnailFailures != 0 || state.RecentPreviews != 1 || strings.Count(log.String(), "Thumbnail recovered") != 1 ||
+		strings.Count(log.String(), "Thumbnail unavailable") != 2 || !strings.Contains(log.String(), "failures=61") ||
+		strings.Contains(log.String(), "window-") || strings.Contains(log.String(), "private upstream") {
+		t.Fatal("missing bounded summary, recovery or redaction")
+	}
+	for i := range 200 {
+		m.BeginThumbnail("one", strconv.Itoa(i))(nil)
+	}
+	if m.ConfiguredStreamStatuses()[0].RecentPreviews != 128 {
+		t.Fatal("preview accounting must stay bounded")
+	}
 }
 
 func TestGo2RTCMediaRevisionCancelsOnlyChangedCamera(t *testing.T) {

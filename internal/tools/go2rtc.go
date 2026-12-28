@@ -46,6 +46,9 @@ type Go2RTCStreamStatus struct {
 	HasSubstream      bool                `json:"has_substream"`
 	HasCameraSnapshot bool                `json:"has_camera_snapshot"`
 	LastSnapshotAt    string              `json:"last_snapshot_at,omitempty"`
+	RecentPreviews    int                 `json:"recent_previews,omitempty"`
+	ThumbnailInFlight int                 `json:"thumbnail_in_flight,omitempty"`
+	ThumbnailFailures int                 `json:"thumbnail_failures,omitempty"`
 	LastError         string              `json:"last_error,omitempty"`
 	State             string              `json:"state"`
 	VideoCodecs       []string            `json:"video_codecs"`

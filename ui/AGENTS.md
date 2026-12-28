@@ -891,8 +891,10 @@ New app-scoped prefixes must contain no `ad` substring; verify
   the camera changes. Holding a camera stops only rotation. While a stream is
   interrupted, a low-resolution analog-TV static canvas fills the stage at
   exactly the camera image's size (with the translated unavailable label over
-  it) until a frame loads again. Keep retrying once per second during the
-  outage. Disabled cameras keep the text placeholder. The static
+  it) until a frame loads again. After the first retry at one second, double
+  the delay per failed camera up to 30 seconds. A good frame resets it.
+  The ephemeral preview ID counts recent widgets without tracking accounts.
+  Disabled cameras keep the text placeholder. The static
   timer stops on recovery, hidden tabs and disposal, and reduced motion or
   disabled animations paint one still noise frame. Camera names render as
   text only. Verify `node scripts/test-widget-network-cameras.mjs`,

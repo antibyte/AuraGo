@@ -36,34 +36,6 @@
  	mqtt       *TuyaMqttClient
  	baseUrl    string
  	expireTime int64
-@@ -130,12 +134,12 @@
- 
- // GetStreamType returns the Skill StreamType for the requested resolution
- // Returns Skill values (2 or 4), not MQTT values (0 or 1)
--// - "hd" â†’ highest resolution streamType (usually 2 = mainStream)
--// - "sd" â†’ lowest resolution streamType (usually 4 = substream)
-+// - "hd" Ã¢â€ â€™ highest resolution streamType (usually 2 = mainStream)
-+// - "sd" Ã¢â€ â€™ lowest resolution streamType (usually 4 = substream)
- //
- // These values must be mapped before sending to MQTT:
--// - streamType 2 â†’ MQTT stream_type 0
--// - streamType 4 â†’ MQTT stream_type 1
-+// - streamType 2 Ã¢â€ â€™ MQTT stream_type 0
-+// - streamType 4 Ã¢â€ â€™ MQTT stream_type 1
- func (c *TuyaClient) GetStreamType(streamResolution string) int {
- 	// Default streamType if nothing is found
- 	defaultStreamType := 1
-@@ -179,8 +183,8 @@
- 
- // IsHEVC checks if the given streamType uses H265 (HEVC) codec
- // HEVC cameras use DataChannel, H264 cameras use RTP tracks
--// - codecType 4 = H265 (HEVC) â†’ DataChannel mode
--// - codecType 2 = H264 â†’ Normal RTP mode
-+// - codecType 4 = H265 (HEVC) Ã¢â€ â€™ DataChannel mode
-+// - codecType 2 = H264 Ã¢â€ â€™ Normal RTP mode
- func (c *TuyaClient) IsHEVC(streamType int) bool {
- 	for _, video := range c.skill.Videos {
- 		if video.StreamType == streamType {
 --- a/pkg/tuya/client.go
 +++ b/pkg/tuya/client.go
 @@ -2,6 +2,9 @@
@@ -264,7 +236,7 @@
  	// Calculate CRC32 of localKey as wake-up payload
  	crc := crc32.ChecksumIEEE([]byte(localKey))
  
-@@ -188,29 +189,25 @@
+@@ -188,21 +189,17 @@
  	// Publish to wake-up topic: m/w/{deviceId}
  	wakeUpTopic := fmt.Sprintf("m/w/%s", c.deviceId)
  	token := c.client.Publish(wakeUpTopic, 1, false, payload)
@@ -289,16 +261,6 @@
  	// Map Skill StreamType to MQTT stream_type values
  	// streamType comes from GetStreamType() and uses Skill StreamType values:
  	// - mainStream = 2 (HD)
- 	// - substream = 4 (SD)
- 	//
- 	// But MQTT expects mapped stream_type values:
--	// - mainStream (2) â†’ stream_type: 0
--	// - substream (4) â†’ stream_type: 1
-+	// - mainStream (2) Ã¢â€ â€™ stream_type: 0
-+	// - substream (4) Ã¢â€ â€™ stream_type: 1
- 
- 	mqttStreamType := streamType
- 	switch streamType {
 @@ -220,7 +217,7 @@
  		mqttStreamType = 1 // substream (SD)
  	}
