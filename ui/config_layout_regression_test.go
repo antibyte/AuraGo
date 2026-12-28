@@ -48,6 +48,23 @@ func TestConfigPhase1HelpMarkersPresent(t *testing.T) {
 			t.Fatalf("heartbeat.js missing help marker %q", marker)
 		}
 	}
+	for _, locale := range []struct {
+		name  string
+		label string
+	}{
+		{name: "de", label: "Beginn"},
+		{name: "nl", label: "Begin"},
+		{name: "sv", label: "Början"},
+	} {
+		var messages map[string]string
+		path := filepath.Join("lang", "config", locale.name+".json")
+		if err := json.Unmarshal(mustReadUIFile(t, path), &messages); err != nil {
+			t.Fatalf("parse %s: %v", path, err)
+		}
+		if got := messages["config.heartbeat.window_start_label"]; got != locale.label {
+			t.Errorf("%s heartbeat window start label = %q, want %q", locale.name, got, locale.label)
+		}
+	}
 
 	webhooksJS := normalizeAssetText(mustReadUIFile(t, "cfg/webhooks.js"))
 	for _, marker := range []string{
