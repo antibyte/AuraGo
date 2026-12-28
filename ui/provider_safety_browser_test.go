@@ -18,7 +18,7 @@ func TestProviderRevisionAndSavedTestsBrowser(t *testing.T) {
 	page.MustEval(`() => {
   window.providerFixture={
    revision:'"fixture-r1"', providers:[{id:'fixture-main',name:'Saved profile',type:'openai',base_url:'http://custom.local/v1',model:'fixture-model',api_key:'••••••••',auth_type:'api_key',models:[],capabilities:{auto:false,tool_calling:true}}],
-   puts:[],tests:[],confirmations:[],busy:false,conflict:false
+   puts:[],tests:[],confirmations:[],busy:false,conflict:false,blockGeneration:false
   };
   const state=window.providerFixture;
   window.showConfirm=async(title,message)=>{state.confirmations.push({title,message});return true};
@@ -38,6 +38,7 @@ func TestProviderRevisionAndSavedTestsBrowser(t *testing.T) {
    if(path==='/api/providers/status')return new Response(JSON.stringify({revision:state.revision,missing_references:[],providers:state.providers.map(p=>({provider_id:p.id,errors:[],active:true,oauth:{authorized:false},health:{},metadata_source:'model_only_fallback'}))}));
    if(path==='/api/providers/test'){
     const request=JSON.parse(options.body);state.tests.push(request);
+    if(state.blockGeneration&&request.probe_kind==='generation')return new Response(JSON.stringify({status:'untested',live_status:'skipped',code:'budget_unavailable',revision:state.revision,current:true}),{status:409});
     return new Response(JSON.stringify({status:'ok',live_status:'ok',code:request.probe_kind==='generation'?'model_test_ok':'metadata_probe_ok',revision:state.revision,current:true}));
    }
    if(path==='/api/providers/capabilities')return new Response(JSON.stringify({auto:false,tool_calling:true,source:'manual'}));
@@ -57,7 +58,7 @@ func TestProviderRevisionAndSavedTestsBrowser(t *testing.T) {
 	}
 	page.MustEval(`()=>document.getElementById('prov-test-generation').click()`)
 	waitForJSBool(t, page, `()=>window.providerFixture.tests.length===2&&document.getElementById('prov-test-generation').dataset.configActionBusy==='false'`)
-	if !page.MustEval(`()=>{const test=window.providerFixture.tests[1];return window.providerFixture.confirmations.some(entry=>entry.message.includes('charge'))&&window.providerFixture.tests.every(entry=>Object.keys(entry).sort().join(',')==='probe_kind,provider,provider_id')&&test.provider.name==='Unsaved draft'&&test.provider.base_url==='http://custom.local/v1'&&test.provider.api_key==='••••••••'&&test.provider.type==='openai'}`).Bool() {
+	if !page.MustEval(`()=>{const test=window.providerFixture.tests[1];return window.providerFixture.confirmations.some(entry=>entry.message.includes('charge')&&entry.message.includes('tracking is enabled'))&&window.providerFixture.tests.every(entry=>Object.keys(entry).sort().join(',')==='probe_kind,provider,provider_id')&&test.provider.name==='Unsaved draft'&&test.provider.base_url==='http://custom.local/v1'&&test.provider.api_key==='••••••••'&&test.provider.type==='openai'}`).Bool() {
 		t.Fatal("tests did not require explicit generation approval or did not send the typed form")
 	}
 	page.MustEval(`()=>{const name=document.getElementById('prov-name');name.value='Saved profile';name.dispatchEvent(new Event('input',{bubbles:true}));window.__confirmCountBeforeSecretClose=window.providerFixture.confirmations.length;document.getElementById('prov-key').value='simulated-password-manager-value';document.getElementById('prov-test-metadata').click();}`)
@@ -124,6 +125,14 @@ func TestProviderRevisionAndSavedTestsBrowser(t *testing.T) {
 	if page.MustEval(`()=>providersCache[0].name`).Str() != "Saved profile" {
 		t.Fatal("conflict overwrote saved settings")
 	}
+	page.MustEval(`()=>{window.providerFixture.blockGeneration=true;providerEdit(0);}`)
+	waitForJSBool(t, page, `()=>!!document.getElementById('prov-test-generation')`)
+	page.MustElement(`[data-prov-tab="diagnostics"]`).MustClick()
+	page.MustElement("#prov-test-generation").MustClick()
+	waitForJSBool(t, page, `()=>window.providerFixture.tests.length===5&&document.getElementById('prov-test-generation').dataset.configActionBusy==='false'`)
+	if !page.MustEval(`()=>{const result=document.getElementById('prov-test-result');return result.dataset.state==='warning'&&result.textContent.includes('not tested')&&result.textContent.includes('no request was sent')}`).Bool() {
+		t.Fatal("a budget-blocked generation probe must be shown as untested without sending a model request")
+	}
 }
 
 func TestProviderSafetyLocalesComplete(t *testing.T) {
@@ -135,7 +144,7 @@ func TestProviderSafetyLocalesComplete(t *testing.T) {
 	if err = json.Unmarshal(data, &baseline); err != nil {
 		t.Fatal(err)
 	}
-	keys := []string{"save_success", "revision_conflict", "reload_saved", "remove_credential", "url_invalid", "tab_diagnostics", "diagnostics_help", "saved_test_help", "metadata_test", "generation_test", "generation_confirm", "test_metadata_ok", "test_generation_ok", "test_unsupported", "test_stale", "test_failed", "status_unknown", "runtime_active", "runtime_inactive", "oauth_connected", "oauth_expired", "status_detail", "invalid_credential", "runtime_incomplete", "limit_source_model_only_fallback", "missing_references"}
+	keys := []string{"save_success", "revision_conflict", "reload_saved", "remove_credential", "url_invalid", "tab_diagnostics", "diagnostics_help", "saved_test_help", "metadata_test", "generation_test", "generation_confirm", "test_generation_not_tested", "test_metadata_ok", "test_generation_ok", "test_unsupported", "test_stale", "test_failed", "status_unknown", "runtime_active", "runtime_inactive", "oauth_connected", "oauth_expired", "status_detail", "invalid_credential", "runtime_incomplete", "limit_source_model_only_fallback", "missing_references"}
 	for _, locale := range []string{"cs", "da", "de", "el", "en", "es", "fr", "hi", "it", "ja", "nl", "no", "pl", "pt", "sv", "zh"} {
 		data, err := os.ReadFile(filepath.Join("lang", "config", "providers", locale+".json"))
 		if err != nil {
