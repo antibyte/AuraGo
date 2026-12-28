@@ -435,6 +435,7 @@ func dispatchComm(ctx context.Context, tc ToolCall, dc *DispatchContext) (string
 			if err != nil {
 				return fmt.Sprintf("Tool Output: ERROR serializing templates: %v", err)
 			}
+			setToolOutcome(ctx, ToolResultSuccess)
 			return fmt.Sprintf("Tool Output: Available Skill Templates:\n%s\n\nUse create_skill_from_template with template=<name> and name=<skill_name> to create a skill.", string(b))
 
 		case "create_skill_from_template":
@@ -574,7 +575,7 @@ func dispatchComm(ctx context.Context, tc ToolCall, dc *DispatchContext) (string
 			return fmt.Sprintf("Tool Output: Documentation for skill %q saved (%d bytes).", name, len(content))
 
 		case "list_agent_skills":
-			return dispatchListAgentSkills(tc, dc)
+			return dispatchListAgentSkills(ctx, tc, dc)
 
 		case "activate_agent_skill":
 			return dispatchActivateAgentSkill(tc, dc)
@@ -599,6 +600,7 @@ func dispatchComm(ctx context.Context, tc ToolCall, dc *DispatchContext) (string
 				availableSkills = append(availableSkills, s)
 			}
 			if len(availableSkills) == 0 {
+				setToolOutcome(ctx, ToolResultSuccess)
 				return "Tool Output: No internal skills found."
 			}
 			// Enrich each entry with has_documentation so the agent knows which
@@ -635,6 +637,7 @@ func dispatchComm(ctx context.Context, tc ToolCall, dc *DispatchContext) (string
 			if err != nil {
 				return fmt.Sprintf("Tool Output: ERROR serializing skills list: %v", err)
 			}
+			setToolOutcome(ctx, ToolResultSuccess)
 			return fmt.Sprintf("Tool Output: Internal Skills Configuration (use get_skill_documentation for skills with has_documentation=true):\n%s", string(b))
 
 		case "execute_skill":

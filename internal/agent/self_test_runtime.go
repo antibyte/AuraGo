@@ -14,6 +14,7 @@ import (
 	"aurago/internal/budget"
 	"aurago/internal/llm"
 	"aurago/internal/selftest"
+	"aurago/internal/tools"
 
 	openai "github.com/sashabaranov/go-openai"
 )
@@ -22,6 +23,21 @@ func selfTestHash(v any) string {
 	b, _ := json.Marshal(v)
 	sum := sha256.Sum256(b)
 	return hex.EncodeToString(sum[:])
+}
+
+// Public EvoMap statistics cannot establish node readiness. Never register a node here.
+func selfTestSetupIssue(dc *DispatchContext, name string) string {
+	switch name {
+	case "evomap":
+		if strings.TrimSpace(dc.Cfg.Evomap.NodeSecret) == "" {
+			return "missing_node_secret"
+		}
+	case "list_agent_skills":
+		if tools.DefaultAgentSkillManager() == nil {
+			return "agent_skill_manager_unavailable"
+		}
+	}
+	return ""
 }
 
 // SelfTestInventory uses real dispatch dependencies rather than a config-only catalog.
@@ -41,6 +57,10 @@ func SelfTestInventory(dc *DispatchContext) []selftest.Capability {
 		if toolRuntimeUnavailable(dc, entry.Name) != "" {
 			c.Callable = false
 			c.Status = "needs_setup"
+		} else if c.Callable {
+			if issue := selfTestSetupIssue(dc, entry.Name); issue != "" {
+				c.Callable, c.Status = false, issue
+			}
 		}
 		// Primary selectors are counted individually, never as a Cartesian product.
 		for _, field := range []string{"operation", "action", "mode", "metric"} {
@@ -144,8 +164,12 @@ func ExecuteSelfTestPrompt(ctx context.Context, client llm.ChatClient, model str
 	dc.Broker = NoopBroker{}
 	dc.ToolScopeRestricted = true
 	dc.AllowedTools = map[string]struct{}{test.Tool: {}, "discover_tools": {}, "invoke_tool": {}}
-	dc.SkillScopeRestricted = true
-	dc.AllowedAgentSkills = map[string]struct{}{}
+	// Inventory reads inherit the existing package filter. The tool scope still
+	// excludes activation and script execution.
+	if test.Tool != "list_agent_skills" {
+		dc.SkillScopeRestricted = true
+		dc.AllowedAgentSkills = map[string]struct{}{}
+	}
 	dc.ShortTermMem = nil
 	dc.LongTermMem = nil
 	dc.KG = nil
@@ -159,6 +183,10 @@ func ExecuteSelfTestPrompt(ctx context.Context, client llm.ChatClient, model str
 	}
 	if schema.Function == nil {
 		out.Verdict, out.Code = "BLOCKED_PERMISSION", "tool_unavailable"
+		return out
+	}
+	if issue := selfTestSetupIssue(original, test.Tool); issue != "" {
+		out.Verdict, out.Code = "BLOCKED_SETUP", issue
 		return out
 	}
 	fixture, fixtureErr := newSelfTestFixture(&dc, test)
@@ -207,12 +235,19 @@ func ExecuteSelfTestPrompt(ctx context.Context, client llm.ChatClient, model str
 	matched := false
 	denied := false
 	failed := false
+	needsSetup := false
+	var refused string
 	calls := 0
 	var callStarted time.Time
 	admitted := false
 	dc.ExecutionHooks = &ExecutionHooks{
 		BeforeTool: func(callCtx context.Context, call ToolCall) (err error) {
-			defer func() { admitted = err == nil }()
+			defer func() {
+				admitted = err == nil
+				if err != nil && callCtx.Err() == nil && call.Action == test.Tool {
+					refused = err.Error()
+				}
+			}()
 			if err := callCtx.Err(); err != nil {
 				return err
 			}
@@ -290,9 +325,11 @@ func ExecuteSelfTestPrompt(ctx context.Context, client llm.ChatClient, model str
 				observe(e)
 			}
 			if call.Action == test.Tool {
-				if result.Status == ToolResultSuccess {
+				if result.Status == ToolResultSuccess && e.Executed {
 					matched = true
-				} else if result.Status == ToolResultDenied || result.Status == ToolResultNeedsSetup {
+				} else if result.Status == ToolResultNeedsSetup {
+					needsSetup = true
+				} else if result.Status == ToolResultDenied {
 					denied = true
 				} else if result.Status == ToolResultFailed {
 					failed = true
@@ -304,6 +341,19 @@ func ExecuteSelfTestPrompt(ctx context.Context, client llm.ChatClient, model str
 	for _, s := range dispatchCatalogSchemas(original) {
 		if s.Function != nil {
 			if _, allowed := dc.AllowedTools[s.Function.Name]; allowed {
+				// Expose only the reviewed arguments for these inventory reads.
+				// Keep the runtime gate, even for models that ignore their schema.
+				switch s.Function.Name {
+				case "list_skills", "list_agent_skills", "list_skill_templates":
+					s = cloneToolSchemaForSnapshot(s)
+					s.Function.Parameters = map[string]any{"type": "object", "properties": map[string]any{}, "additionalProperties": false}
+				case "evomap":
+					s = cloneToolSchemaForSnapshot(s)
+					s.Function.Parameters = map[string]any{
+						"type": "object", "additionalProperties": false, "required": []string{"operation"},
+						"properties": map[string]any{"operation": map[string]any{"type": "string", "enum": []string{"status"}}},
+					}
+				}
 				schemas = append(schemas, s)
 			}
 		}
@@ -324,7 +374,11 @@ func ExecuteSelfTestPrompt(ctx context.Context, client llm.ChatClient, model str
 	case ctx.Err() != nil:
 		out.Verdict, out.Code = "CANCELLED", "deadline_or_stop"
 	case denied:
-		out.Verdict, out.Code = "BLOCKED_PERMISSION", "permission_or_setup"
+		out.Verdict, out.Code = "BLOCKED_PERMISSION", "permission_denied"
+	case needsSetup:
+		out.Verdict, out.Code = "BLOCKED_SETUP", "needs_setup"
+	case refused != "":
+		out.Verdict, out.Code = "BLOCKED_PERMISSION", refused
 	case failed:
 		out.Verdict, out.Code = "FAIL", "tool_execution"
 	case errors.Is(err, budget.ErrCompletionBudgetBlocked), errors.Is(err, budget.ErrCompletionBudgetUnavailable):
