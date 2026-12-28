@@ -469,15 +469,21 @@
             }
         }
 
+        function activatePauseSelection(index) {
+            const G = ctx.G;
+            if (G.st !== 'PAUSED') return false;
+            G.pauseSel = Math.max(0, Math.min(2, Number(index) || 0));
+            if (G.pauseSel === 0) { G.st = G._prevSt; }
+            else if (G.pauseSel === 1) { G.st = 'TITLE'; G.tIdle = 0; G.score = 0; G.lives = ctx.diffMod('lives'); G.stage = 1; G.p.dual = false; G.p.cap = null; G.activePU = null; G.shieldHits = 0; G.timeScale = 1; G.combo = 0; G.comboMult = 1; G.weaponLv = 1; G.killCount = 0; G.puUpgrade = null; G.displayScore = 0; G.deathParts = []; G.startShieldHits = 3; ctx.setPUClass(null); ctx.showTitle(); ctx.MusicEngine.play('title'); }
+            else { G.st = 'TITLE'; G.tIdle = 0; ctx.showTitle(); ctx.MusicEngine.play('title'); }
+            return true;
+        }
+
         function updatePauseMenu() {
             const u = ctx.G.inp.u && !ctx.G.inp.up, d = ctx.G.inp.d && !ctx.G.inp.dp, f = ctx.G.inp.f && !ctx.G.inp.fp;
             if (u) ctx.G.pauseSel = (ctx.G.pauseSel + 2) % 3;
             if (d) ctx.G.pauseSel = (ctx.G.pauseSel + 1) % 3;
-            if (f) {
-                if (ctx.G.pauseSel === 0) { ctx.G.st = ctx.G._prevSt; }
-                else if (ctx.G.pauseSel === 1) { ctx.G.st = 'TITLE'; ctx.G.tIdle = 0; ctx.G.score = 0; ctx.G.lives = ctx.diffMod('lives'); ctx.G.stage = 1; ctx.G.p.dual = false; ctx.G.p.cap = null; ctx.G.activePU = null; ctx.G.shieldHits = 0; ctx.G.timeScale = 1; ctx.G.combo = 0; ctx.G.comboMult = 1; ctx.G.weaponLv = 1; ctx.G.killCount = 0; ctx.G.puUpgrade = null; ctx.G.displayScore = 0; ctx.G.deathParts = []; ctx.G.startShieldHits = 3; ctx.setPUClass(null); ctx.showTitle(); ctx.MusicEngine.play('title'); }
-                else if (ctx.G.pauseSel === 2) { ctx.G.st = 'TITLE'; ctx.G.tIdle = 0; ctx.showTitle(); ctx.MusicEngine.play('title'); }
-            }
+            if (f) ctx.activatePauseSelection(ctx.G.pauseSel);
         }
 
         function updateSettingsMenu() {
@@ -620,6 +626,23 @@
             if (k === 'Escape') ctx.G.kb.p = false;
             if (k === 'x' || k === 'X') ctx.G.kb.parry = false;
             if (k === 'c' || k === 'C') ctx.G.kb.super = false;
+        }
+
+        function onPauseKey(e) {
+            if (ctx.state.disposed || !ctx.isActive() || e.defaultPrevented || e.key !== 'Escape') return;
+            const G = ctx.G;
+            if (G.st === 'PAUSED') {
+                if (!e.repeat) activatePauseSelection(0);
+                e.preventDefault(); e.stopPropagation();
+                return;
+            }
+            if (G.st === 'PLAYING' || G.st === 'STAGE_INTRO') {
+                if (!e.repeat) {
+                    ctx.pauseForFocus();
+                    ctx.MusicEngine.setPaused(true);
+                }
+                e.preventDefault(); e.stopPropagation();
+            }
         }
 
         function savePrev() { ctx.G.inp.fp = ctx.G.inp.f; ctx.G.inp.sp = ctx.G.inp.s; ctx.G.inp.pp = ctx.G.inp.p; ctx.G.inp.lp = ctx.G.inp.l; ctx.G.inp.rp = ctx.G.inp.r; ctx.G.inp.up = ctx.G.inp.u; ctx.G.inp.dp = ctx.G.inp.d; ctx.G.inp.parryp = ctx.G.inp.parry; ctx.G.inp.superp = ctx.G.inp.super; }
@@ -794,6 +817,7 @@
         ctx.startDailyChallenge = startDailyChallenge;
         ctx.checkDailyStreak = checkDailyStreak;
         ctx.updatePauseMenu = updatePauseMenu;
+        ctx.activatePauseSelection = activatePauseSelection;
         ctx.updateSettingsMenu = updateSettingsMenu;
         ctx.showTitle = showTitle;
         ctx.showHSOverlay = showHSOverlay;
@@ -804,6 +828,7 @@
         ctx.pollGP = pollGP;
         ctx.mergeInput = mergeInput;
         ctx.onKey = onKey;
+        ctx.onPauseKey = onPauseKey;
         ctx.titleAction = titleAction;
         ctx.onKeyUp = onKeyUp;
         ctx.savePrev = savePrev;
