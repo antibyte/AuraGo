@@ -46,6 +46,14 @@
 - `wasbas/wasbas.js` supplies the microphone button. `wasbas/wasbas-run.js` shows it only for a running build importing `wb_snd.mic_level`. Require a trusted click per run and keep the pending, active and denied states localized in `ui/lang/wasbas/`.
 - Send four quantized level readings at most every 40 ms. Keep tracks and raw samples in the desktop. Stop on toggle, hidden document, page exit, track end, run stop, replacement or disposal. Stop late grants immediately. Verify with `node scripts/wasbas/test-runner-unit.mjs` and the WasBas browser tests.
 
+## Layerling
+
+- The editor's second view is a separate named browser window. Grant popup
+  permission only to Layerling's generated iframe through its explicit
+  `allowPopups` option; generic generated apps and Store frames remain
+  popup-blocked. Keep the second-view route and visible canvas covered by
+  `TestLayerlingDesktopBrowser`.
+
 ## Forma Studio
 
 - Open the selected saved revision in a fresh writable Layerling window

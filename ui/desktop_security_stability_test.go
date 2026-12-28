@@ -7,18 +7,23 @@ import (
 	"testing"
 )
 
-func TestDesktopGeneratedAppSandboxDisallowsPopups(t *testing.T) {
+func TestDesktopGeneratedAppSandboxScopesPopupsToLayerling(t *testing.T) {
 	t.Parallel()
 
-	mainText := readDesktopAssetText(t, "js/desktop/main.js")
-	if strings.Contains(mainText, "allow-popups") {
-		t.Fatal("generated desktop iframes must not allow popups")
-	}
+	frameSource := readDesktopAssetText(t, "js/desktop/apps/quickconnect-launchpad-chat.js")
 	for _, want := range []string{
 		`const sandboxFlags = ['allow-scripts', 'allow-forms', 'allow-modals'];`,
 		`if (options && options.allowSameOrigin) sandboxFlags.push('allow-same-origin');`,
 		`if (options && options.allowDownloads) sandboxFlags.push('allow-downloads');`,
+		`if (options && options.allowPopups) sandboxFlags.push('allow-popups');`,
 		`iframe.setAttribute('sandbox', sandboxFlags.join(' '));`,
+	} {
+		if !strings.Contains(frameSource, want) {
+			t.Fatalf("sandboxed-frame source missing stability marker %q", want)
+		}
+	}
+	mainText := readDesktopAssetText(t, "js/desktop/main.js")
+	for _, want := range []string{
 		`const cleanup = state.windowCleanups.get(win.id)`,
 		`function registerWindowCleanup(windowId, cleanup)`,
 		`function renderAppError`,
@@ -27,12 +32,19 @@ func TestDesktopGeneratedAppSandboxDisallowsPopups(t *testing.T) {
 		`document.addEventListener('keydown', closeContextMenuOnEscape)`,
 	} {
 		if !strings.Contains(mainText, want) {
-			t.Fatalf("desktop main script missing stability marker %q", want)
+			t.Fatalf("desktop main bundle missing stability marker %q", want)
 		}
 	}
-	body := jsFunctionBodyInWindowMenuTest(t, mainText, "function renderGeneratedApp(id, appId)")
+	body := jsFunctionBodyInWindowMenuTest(t, frameSource, "function renderGeneratedApp(id, appId)")
 	if strings.Contains(body, "allowSameOrigin") || strings.Contains(body, "allow-same-origin") {
 		t.Fatal("generated desktop app iframes must keep an opaque sandbox origin so apps cannot fetch desktop APIs directly")
+	}
+	if strings.Contains(body, "allowPopups") || strings.Contains(body, "allow-popups") {
+		t.Fatal("generic generated desktop app frames must not allow popups")
+	}
+	layerling := readDesktopAssetText(t, "js/desktop/core/menus-and-routing.js")
+	if !strings.Contains(layerling, "'layerling', '', id, 'vd-generated-frame vd-layerling-frame', 'Layerling', { allowSameOrigin: true, allowDownloads: true, allowPopups: true }") {
+		t.Fatal("Layerling's second-view popup must be explicitly permitted on its own frame")
 	}
 
 	if strings.Contains(readDesktopAssetText(t, "desktop.html"), `id="radialMenuAnchor"`) {
