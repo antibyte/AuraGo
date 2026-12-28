@@ -1,6 +1,6 @@
 {
   "three": "0.188.0",
   "entry": "ui/js/desktop/apps/pinball/game.js",
-  "bytes": 1356718,
-  "sha256": "fe9236333a0ab46b1aef453a73cc537fcb5e4e8b15df101c621017d767727b99"
+  "bytes": 1357400,
+  "sha256": "b0a407e342a778ecdda369b6042ce6048436b5f88b6347bd877a80f5dad2a145"
 }

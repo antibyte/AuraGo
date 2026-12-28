@@ -135,6 +135,10 @@ music, and a per-window Desktop game lifecycle.
   ball. Saved `camera: 'play'` without `cameraRev` migrates to `follow` once (`config.js`).
 - Use `pb-*` classes, semantic menus, remappable controls, reduced-motion support and `FONT_STACK`
   from `config.js` for canvas text. No remote fonts, scripts or images.
+- Size the score dock against the game window. Narrow desktop windows stack the toolbar above the
+  score; the System World cabinet owns its glass layout. Keep Pause out of table selection. Modal
+  panels hide the toolbar and contain Tab. Open instructions at their heading and restore the
+  invoking menu action on return. Verify `TestDesktopPinballCompactBrowser`.
 
 ## Locale rules
 
