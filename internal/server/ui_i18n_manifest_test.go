@@ -17,7 +17,7 @@ func TestUII18NSectionsManifestCoversEveryPage(t *testing.T) {
 	t.Parallel()
 
 	want := map[string][]string{
-		"config":      {"config", "chat", "help", "security", "shared", "ruview", "personality_dynamics", "personality_legacy"},
+		"config":      {"config", "chat", "help", "security", "shared", "ruview", "personality_dynamics", "personality_legacy", "webauthn"},
 		"dashboard":   {"dashboard", "chat", "config", "knowledge", "shared", "personality_dynamics"},
 		"desktop":     {"desktop"},
 		"plans":       {"plans", "chat", "config", "shared"},
@@ -47,7 +47,7 @@ func TestUII18NSectionsManifestCoversEveryPage(t *testing.T) {
 func TestPersonalityTemplateDataIncludesTranslations(t *testing.T) {
 	i18n.Load(ui.Content, slog.Default())
 	pages := map[string][]string{
-		"config":    {"personality_dynamics.", "personality_legacy."},
+		"config":    {"personality_dynamics.", "personality_legacy.", "webauthn."},
 		"dashboard": {"personality_dynamics."},
 		"chat":      {"personality_legacy."},
 	}
