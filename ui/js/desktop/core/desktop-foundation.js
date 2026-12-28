@@ -593,6 +593,18 @@
         return translated === key ? (app.name || app.id) : translated;
     }
 
+    function desktopShortcutName(shortcut, app) {
+        const storedName = typeof shortcut?.name === 'string' ? shortcut.name : '';
+        const normalizedName = storedName.trim();
+        if (app) {
+            if (!normalizedName || normalizedName === String(app.name || '').trim()) return appName(app);
+            return storedName;
+        }
+        if (shortcut?.target_type === 'directory' && shortcut.id === 'dir-Trash' && shortcut.path === 'Trash' &&
+            (!normalizedName || normalizedName === 'Trash')) return t('desktop.notes_trash');
+        return normalizedName ? storedName : String(shortcut?.path || shortcut?.target_id || '');
+    }
+
     function allApps() {
         const boot = state.bootstrap || {};
         if (state.appsCacheBootstrap === boot) return state.appsCache;
@@ -1592,7 +1604,7 @@
                 if (!app) return null;
                 return {
                     id: shortcut.id,
-                    name: shortcut.name || appName(app),
+                    name: desktopShortcutName(shortcut, app),
                     type: 'app',
                     app,
                     path: shortcut.path || '',
@@ -1617,7 +1629,7 @@
             if (shortcut.target_type === 'directory') {
                 return {
                     id: shortcut.id,
-                    name: shortcut.name || shortcut.path,
+                    name: desktopShortcutName(shortcut),
                     type: 'directory',
                     path: shortcut.path || shortcut.target_id || '',
                     icon: shortcut.icon || '',
