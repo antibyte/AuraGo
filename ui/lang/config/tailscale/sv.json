@@ -136,6 +136,7 @@
   "config.tailscale.tsnet_status_error": "Kunde inte ladda status",
   "config.tailscale.tsnet_status_loading": "Laddar status...",
   "config.tailscale.tsnet_status_running": "Körs",
+  "config.tailscale.tsnet_link_reachability_unverified": "Tailscale-webblyssnaren är klar. Det har inte kontrollerats om den här enheten kan öppna länken eller om målservern svarar.",
   "config.tailscale.tsnet_status_stopped": "Stoppad",
   "config.tailscale.tsnet_status_title": "Nodstatus",
   "config.tailscale.tsnet_stopped_toast": "tsnet-nod stoppad",

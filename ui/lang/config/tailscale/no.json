@@ -136,6 +136,7 @@
   "config.tailscale.tsnet_status_error": "Kunne ikke laste status",
   "config.tailscale.tsnet_status_loading": "Laster status...",
   "config.tailscale.tsnet_status_running": "Kjører",
+  "config.tailscale.tsnet_link_reachability_unverified": "Tailscale-nettlytteren er klar. Det er ikke kontrollert om denne enheten kan åpne lenken, eller om målserveren svarer.",
   "config.tailscale.tsnet_status_stopped": "Stoppet",
   "config.tailscale.tsnet_status_title": "Nodestatus",
   "config.tailscale.tsnet_stopped_toast": "tsnet-node stoppet",

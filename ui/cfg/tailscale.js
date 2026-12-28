@@ -261,11 +261,13 @@ async function _tsnetFetchAndRenderStatus() {
         _tsnetRenderNodeCards(data);
 
         let info = '';
+        let statusLinkVisible = false;
         const startBtn = document.getElementById('tsnet-btn-start');
         if (data.running) {
             if (data.serving_http) {
                 info += `<span class="ts-color-success">${cfgIcon('circle-dot')} ${t('config.tailscale.tsnet_status_running')}</span>`;
                 if (data.funnel_active && data.public_url) {
+                    statusLinkVisible = true;
                     info += `<div class="ts-detail-box">${cfgIcon('globe')} <strong>${escapeHtml(t('config.tailscale.tsnet_public_url_label'))}:</strong> <a href="${escapeAttr(data.public_url)}" target="_blank" rel="noopener noreferrer" class="ts-link">${escapeHtml(data.public_url)}</a></div>`;
                 }
                 if (data.http_fallback) {
@@ -276,10 +278,12 @@ async function _tsnetFetchAndRenderStatus() {
                     const httpBase = data.dns ? data.dns.replace(/\.$/, '') : (data.ips && data.ips.length ? data.ips[0] : null);
                     if (httpBase) {
                         const httpUrl = `http://${httpBase}`;
+                        statusLinkVisible = true;
                         info += `<div class="ts-url-row">${cfgIcon('globe')} <strong>${escapeHtml(t('config.tailscale.tsnet_label_url'))}:</strong> <a href="${escapeAttr(httpUrl)}" target="_blank" rel="noopener noreferrer" class="ts-link">${escapeHtml(httpUrl)}</a></div>`;
                     }
                 } else {
                     if (data.web_ui_url) {
+                        statusLinkVisible = true;
                         info += `<div class="ts-url-row">${cfgIcon('globe')} <strong>${escapeHtml(t('config.tailscale.tsnet_label_url'))}:</strong> <a href="${escapeAttr(data.web_ui_url)}" target="_blank" rel="noopener noreferrer" class="ts-link">${escapeHtml(data.web_ui_url)}</a></div>`;
                     }
                 }
@@ -293,19 +297,25 @@ async function _tsnetFetchAndRenderStatus() {
                 info += `<div class="ts-detail-box-lg">${cfgIcon('bulb')} ${t('config.tailscale.tsnet_network_only_hint')}</div>`;
             }
             if (data.homepage_serving && data.homepage_url) {
+                statusLinkVisible = true;
                 info += `<div class="ts-url-row-lg">${cfgIcon('home')} <strong>${escapeHtml(t('config.tailscale.tsnet_homepage_url_label'))}:</strong> <a href="${escapeAttr(data.homepage_url)}" target="_blank" rel="noopener noreferrer" class="ts-link">${escapeHtml(data.homepage_url)}</a></div>`;
             } else if (data.expose_homepage) {
                 info += `<div class="ts-detail-box-lg">${cfgIcon('home')} ${t('config.tailscale.tsnet_homepage_pending_hint')}</div>`;
             }
             if (data.manifest_serving && data.manifest_url) {
+                statusLinkVisible = true;
                 info += `<div class="ts-url-row-lg">${cfgIcon('layout-grid')} <strong>${escapeHtml(t('config.tailscale.tsnet_manifest_url_label'))}:</strong> <a href="${escapeAttr(data.manifest_url)}" target="_blank" rel="noopener noreferrer" class="ts-link">${escapeHtml(data.manifest_url)}</a></div>`;
             } else if (data.expose_manifest) {
                 info += `<div class="ts-detail-box-lg">${cfgIcon('layout-grid')} ${t('config.tailscale.tsnet_manifest_pending_hint')}</div>`;
             }
             if (data.space_agent_serving && data.space_agent_url) {
+                statusLinkVisible = true;
                 info += `<div class="ts-url-row-lg">${cfgIcon('network')} <strong>${escapeHtml(t('config.tailscale.tsnet_space_agent_url_label'))}:</strong> <a href="${escapeAttr(data.space_agent_url)}" target="_blank" rel="noopener noreferrer" class="ts-link">${escapeHtml(data.space_agent_url)}</a></div>`;
             } else if (data.expose_space_agent) {
                 info += `<div class="ts-detail-box-lg">${cfgIcon('network')} ${t('config.tailscale.tsnet_space_agent_pending_hint')}</div>`;
+            }
+            if (statusLinkVisible) {
+                info += `<div id="tsnet-link-reachability-note" class="ts-detail-box-lg" role="note">${t('config.tailscale.tsnet_link_reachability_unverified')}</div>`;
             }
             if (startBtn) startBtn.classList.add('is-hidden');
         } else if (data.starting) {

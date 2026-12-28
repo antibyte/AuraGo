@@ -136,6 +136,7 @@
   "config.tailscale.tsnet_status_error": "Δεν ήταν δυνατή η φόρτωση της κατάστασης",
   "config.tailscale.tsnet_status_loading": "Φόρτωση κατάστασης...",
   "config.tailscale.tsnet_status_running": "Εκτελείται",
+  "config.tailscale.tsnet_link_reachability_unverified": "Ο ακροατής ιστού Tailscale είναι έτοιμος. Δεν ελέγχθηκε αν αυτή η συσκευή μπορεί να ανοίξει τον σύνδεσμο ή αν απαντά ο διακομιστής-στόχος.",
   "config.tailscale.tsnet_status_stopped": "Σταματημένο",
   "config.tailscale.tsnet_status_title": "Κατάσταση κόμβου",
   "config.tailscale.tsnet_stopped_toast": "Ο κόμβος tsnet σταμάτησε",

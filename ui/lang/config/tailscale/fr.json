@@ -136,6 +136,7 @@
   "config.tailscale.tsnet_status_error": "Impossible de charger l'état",
   "config.tailscale.tsnet_status_loading": "Chargement de l'état...",
   "config.tailscale.tsnet_status_running": "En cours",
+  "config.tailscale.tsnet_link_reachability_unverified": "Le point d’écoute Web Tailscale est prêt. L’accès depuis cet appareil et la réponse du serveur cible n’ont pas été vérifiés.",
   "config.tailscale.tsnet_status_stopped": "Arrêté",
   "config.tailscale.tsnet_status_title": "État du nœud",
   "config.tailscale.tsnet_stopped_toast": "Nœud tsnet arrêté",

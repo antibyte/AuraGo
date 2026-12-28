@@ -73,6 +73,7 @@ func TestTsNetHardeningTranslationsExistInEveryLanguage(t *testing.T) {
 		"config.tailscale.tsnet_error_backend_unavailable",
 		"config.tailscale.tsnet_error_node_not_configured",
 		"config.tailscale.tsnet_reconfigure",
+		"config.tailscale.tsnet_link_reachability_unverified",
 	}
 	for _, path := range files {
 		data, err := os.ReadFile(path)
