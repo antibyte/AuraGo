@@ -52,7 +52,7 @@ func handleMusicGenerationTest(s *Server) http.HandlerFunc {
 				return
 			}
 			if err := s.LocalMusic.TestConnection(ctx); err != nil {
-				jsonError(w, "acestep_not_ready", http.StatusServiceUnavailable)
+				jsonError(w, localMusicTestErrorCode(err), http.StatusServiceUnavailable)
 				return
 			}
 			_ = json.NewEncoder(w).Encode(map[string]string{"status": "ok"})
@@ -65,5 +65,17 @@ func handleMusicGenerationTest(s *Server) http.HandlerFunc {
 		} else {
 			json.NewEncoder(w).Encode(map[string]string{"status": "error", "message": msg})
 		}
+	}
+}
+
+func localMusicTestErrorCode(err error) string {
+	if err == nil {
+		return "acestep_not_ready"
+	}
+	switch err.Error() {
+	case "acestep_standby", "acestep_starting", "acestep_busy", "acestep_not_ready", "acestep_models_not_ready", "acestep_profile_changed":
+		return err.Error()
+	default:
+		return "acestep_not_ready"
 	}
 }

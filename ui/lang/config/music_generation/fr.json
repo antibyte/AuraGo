@@ -1,5 +1,5 @@
 {
-  "config.music_gen.state_standby": "Disponible à la demande",
+  "config.music_gen.state_standby": "En veille (démarre si nécessaire)",
   "config.music_gen.vulkan_help": "Vulkan utilise des modèles distincts pour prendre en charge davantage de GPU. Nécessite Docker sous Linux avec un pilote Vulkan fonctionnel.",
   "config.music_gen.action_start": "Démarrage du service…",
   "config.music_gen.action_stop": "Arrêt du service…",
@@ -93,7 +93,7 @@
   "config.music_gen.flash_gpu": "Flash requiert Vulkan sous Linux et au moins 5 Gio de mémoire GPU libre en plus de la réserve.",
   "config.music_gen.vram_busy": "Le GPU est occupé. Réessayez une fois la tâche en cours terminée.",
   "config.music_gen.local_provider": "Musique locale",
-  "config.music_gen.local_help": "Docker doit avoir accès en écriture. Le démarrage ou la première demande configure le modèle et lance un essai audio. Les fichiers sont conservés à l’arrêt.",
+  "config.music_gen.local_help": "Docker a besoin d’un accès en écriture. Le démarrage ou la première tâche musicale peut télécharger de gros fichiers du moteur et du modèle, et utiliser le GPU pour vérifier le profil avec un court échantillon audio. Tester la connexion ne réveille pas le service en veille. Les fichiers sont conservés à l’arrêt.",
   "config.music_gen.state_disabled": "Désactivé",
   "config.music_gen.state_probing": "Vérification du matériel",
   "config.music_gen.state_downloading": "Téléchargement",
@@ -109,5 +109,9 @@
   "config.music_gen.provider_help": "Choisissez un modèle local ou un fournisseur cloud.",
   "config.music_gen.device_help": "Carte graphique ou périphérique de calcul sur lequel le modèle local s'exécute. « auto » choisit tout seul.",
   "config.music_gen.reserve_help": "Mémoire graphique en Gio que le modèle local laisse libre pour d'autres programmes (0-256, 1 par défaut).",
-  "config.music_gen.timeout_help": "Après ce délai, AuraGo annule une génération locale (30-1800 secondes, 1800 par défaut)."
+  "config.music_gen.timeout_help": "Après ce délai, AuraGo annule une génération locale (30-1800 secondes, 1800 par défaut).",
+  "config.music_gen.test_standby": "Le service est en veille. Tester la connexion ne le réveille pas. Choisissez Démarrer ou lancez une tâche musicale.",
+  "config.music_gen.test_starting": "Le service démarre. Attendez la vérification de l’état, puis réessayez.",
+  "config.music_gen.test_busy": "Le service est en cours d’utilisation. Réessayez une fois la tâche terminée.",
+  "config.music_gen.test_local_unavailable": "Le service local n’est pas prêt. Vérifiez son état et ses erreurs dans Musique locale."
 }

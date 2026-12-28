@@ -1,5 +1,5 @@
 {
-  "config.music_gen.state_standby": "Klar efter behov",
+  "config.music_gen.state_standby": "Standby (starter efter behov)",
   "config.music_gen.vulkan_help": "Vulkan bruger separate modeller til bredere GPU-understøttelse. Kræver en Linux-Docker-vært med en fungerende Vulkan-driver.",
   "config.music_gen.action_start": "Starter tjenesten…",
   "config.music_gen.action_stop": "Stopper tjenesten…",
@@ -93,7 +93,7 @@
   "config.music_gen.flash_gpu": "Flash kræver Vulkan på Linux og mindst 5 GiB ledig GPU-hukommelse ud over reserven.",
   "config.music_gen.vram_busy": "GPU’en er optaget. Prøv igen, når den aktuelle opgave er færdig.",
   "config.music_gen.local_provider": "Lokal musik",
-  "config.music_gen.local_help": "Docker skal have skriveadgang. Start eller den første anmodning klargør modellen og tester den med en lydprøve. Filerne bevares ved stop.",
+  "config.music_gen.local_help": "Docker skal have skriveadgang. Start eller det første musikjob kan hente store runtime- og modelfiler og bruge GPU-ressourcer til at kontrollere profilen med en kort lydprøve. Forbindelsestest vækker ikke standby-tjenesten. Filerne bevares ved stop.",
   "config.music_gen.state_disabled": "Deaktiveret",
   "config.music_gen.state_probing": "Kontrollerer hardware",
   "config.music_gen.state_downloading": "Downloader",
@@ -109,5 +109,9 @@
   "config.music_gen.enabled_help": "Lader agenten oprette musik med den valgte udbyder. Hver generering bruger kvote, kredit eller lokal beregningskraft.",
   "config.music_gen.provider_help": "Vælg en lokal model eller en cloududbyder.",
   "config.music_gen.reserve_help": "Grafikhukommelse i GiB, som den lokale model lader stå fri til andre programmer (0-256, standard 1).",
-  "config.music_gen.timeout_help": "Efter denne tid annullerer AuraGo en lokal generering (30-1800 sekunder, standard 1800)."
+  "config.music_gen.timeout_help": "Efter denne tid annullerer AuraGo en lokal generering (30-1800 sekunder, standard 1800).",
+  "config.music_gen.test_standby": "Tjenesten er på standby. Forbindelsestest vækker den ikke. Vælg Start, eller start et musikjob.",
+  "config.music_gen.test_starting": "Tjenesten starter. Vent på statustjekket, og prøv igen.",
+  "config.music_gen.test_busy": "Tjenesten er i brug. Prøv igen, når jobbet er færdigt.",
+  "config.music_gen.test_local_unavailable": "Den lokale tjeneste er ikke klar. Tjek status og fejl under Lokal musik."
 }

@@ -383,8 +383,11 @@ New app-scoped prefixes must contain no `ad` substring; verify
   in both the selector and its missing-provider check without adding it to
   the shared provider registry. Keep model switching draft-safe and
   constrain Flash to Auto/Vulkan. Show the speed warning for low-end and
-  integrated GPUs and the model terms link only when Flash is selected. Verify
-  `TestLocalMusicConfigBrowser` and `TestLocalMusicLocaleCoverage`.
+  integrated GPUs and the model terms link only when Flash is selected.
+  Explain that Start or the first music job may download large runtime/model
+  files and use GPU resources. Connection Test must not wake standby or create
+  music; show standby, starting and failure as distinct localized outcomes.
+  Verify `TestLocalMusicConfigBrowser` and `TestLocalMusicLocaleCoverage`.
 
 - Speech to text mounts `cfg/local_asr.js` under `whisper`. Keep verified install, repair, testing, disablement and removal on the dedicated admin API. Show disk, RAM, VRAM and CPU consent before activation. Preserve unrelated drafts and guard asynchronous status by the mounted panel. Verify `TestConfigNanoBrowser`.
 - Chat resolves microphone policy before browser recognition. A Nano capture uses the server recorder and binds the upload to the chosen mode. Preserve explicit Speech Lab capture and its turn token. Regenerate the chat runtime and main bundles after changes.
