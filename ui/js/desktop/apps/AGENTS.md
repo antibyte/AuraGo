@@ -7731,6 +7731,8 @@ Verification (System World):
   The toolbar maps slots to shared icon keys and draws the few missing glyphs
   itself; the ruler follows the engine's page box, the document menu closes on
   Escape and an outside click, and the outline marks the active section.
+  `writer.js` keeps the full active `.layout-line` inside `.writer-viewport`
+  after text input, keyboard navigation and window resizing.
   Public table merge/split operations live in `scripts/writer-table-ops.js`.
   Exposes `window.WriterApp`. No child DOX file needed.
 - `pet-picker.js` - Pet catalog, scale/enabled/always-on-top settings, and
