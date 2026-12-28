@@ -51,7 +51,7 @@ func TestDesktopPetAndLeafyOcclusionTabOrderBrowser(t *testing.T) {
 		t.Fatal("the model pet must stay visible at narrow width without rewriting its saved position")
 	}
 
-	page.MustEval(`()=>{localStorage.setItem('docker-manager.ui.v1',JSON.stringify({section:'containers'}));return auditTest.openApp('docker-manager')}`)
+	page.MustEval(`()=>{localStorage.setItem('docker-manager.ui.v1',JSON.stringify({scope:'local',section:'containers',extra:{'containers.group':'0'}}));return auditTest.openApp('docker-manager')}`)
 	page.MustWait(`()=>!!document.querySelector('[data-dm-app] [data-refresh]') && document.querySelectorAll('.dm-row').length>0`)
 	page.MustElement(`.vd-window[data-app-id="docker-manager"] [data-action="maximize"]`).MustClick()
 	page.MustWait(`()=>document.querySelector('.vd-window[data-app-id="docker-manager"]')?.classList.contains('maximized') &&
@@ -69,7 +69,8 @@ func TestDesktopPetAndLeafyOcclusionTabOrderBrowser(t *testing.T) {
 	if !page.MustEval(`()=>document.querySelector('.vd-leafy-shell')?.tabIndex===0`).Bool() {
 		t.Fatal("the taskbar Leafy care launcher must stay keyboard reachable above the maximized window")
 	}
-	page.MustElement(".vd-leafy-shell").MustClick()
+	page.MustElement(".vd-leafy-shell").MustFocus()
+	page.Keyboard.MustType(input.Enter)
 	page.MustWait(`()=>!document.querySelector('.vd-leafy-panel').hidden && !!document.activeElement.closest('.vd-leafy-panel')`)
 	page.MustElement(`.vd-leafy-panel [data-action="close"]`).MustClick()
 
@@ -95,13 +96,12 @@ func TestDesktopPetAndLeafyOcclusionTabOrderBrowser(t *testing.T) {
 	page.MustWait(`()=>document.querySelector('.vd-window[data-app-id="docker-manager"]')?.classList.contains('vd-space-hidden') &&
 		document.querySelector('.vd-leafy-pot')?.tabIndex===0`)
 
+	page.MustEval(`id=>auditTest.moveWindowToSpace(id,'1')`, windowID)
 	page.MustEval(`id=>{
 		const item=auditTest.state.windows.get(id),win=item.element,pot=document.querySelector('.vd-leafy-pot');
 		const rect=pot.getBoundingClientRect();
 		item.maximized=false;
-		win.classList.remove('maximized','vd-space-hidden');
-		win.dataset.spaceId='1';
-		win.style.display='';
+		win.classList.remove('maximized');
 		win.style.left=Math.round(rect.left+rect.width*.35)+'px';
 		win.style.top=Math.round(rect.top-8)+'px';
 		win.style.width='360px';
