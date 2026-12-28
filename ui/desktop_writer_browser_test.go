@@ -524,7 +524,11 @@ func verifyWriterContentName(t *testing.T, page *rod.Page, instanceID string) {
         const root=document.querySelector('[data-writer="'+id+'"]'),mount=root?.querySelector('[data-editor]');
         const textbox=mount?.querySelector('.docx-pages[role="textbox"][contenteditable="true"]');
         const mountLabel=mount?.getAttribute('aria-label'),textboxLabel=textbox?.getAttribute('aria-label');
-        const expected=window.writerContext?.t?.('desktop.writer_content');
+        const expected=window.I18N?.['desktop.writer_content']
+            ?? window.fixtureWords?.['desktop.writer_content']
+            ?? window.i18n?.t?.('desktop.writer_content')
+            ?? window.t?.('desktop.writer_content')
+            ?? window.writerContext?.t?.('desktop.writer_content');
         if(!expected||mountLabel!==expected||textboxLabel!==expected)
             throw Error('Writer content accessible names did not match the current locale: '+JSON.stringify({mountLabel,textboxLabel,expected}));
     }`, instanceID)
