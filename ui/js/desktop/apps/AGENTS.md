@@ -7936,6 +7936,9 @@ Verification (System World):
   retaining 44px targets. A session-only recents strip (max 12, data-URL thumbnails)
   re-opens captures. Camera network access is limited to `/api/desktop/upload`
   and `/api/desktop/chat/stream`; preview state does not persist across windows.
+  Disable capture, recording shortcuts and context-menu capture until the live
+  video track has a current frame; keep the error and retry path reachable.
+  Starting video recording always requires an explicit capture action.
   `dispose()` must stop tracks, cancel countdown/record clocks, stop the recorder
   (discarding the clip), revoke the clip object URL and detach `devicechange`.
   Exposes `window.CameraApp { render, dispose }`.
