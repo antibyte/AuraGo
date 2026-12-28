@@ -3623,6 +3623,15 @@ buttons and menu popovers remain excluded from those gestures.
   banner for failed or unhealthy runs, including after reopening.
   Verify `TestVirtualComputersRunningSetupBannerBrowser` and
   `TestVirtualComputersRepairFailureStaysVisibleBrowser`.
+- Virtual Computers reports a degraded shared status on every tab when workspace
+  assignment or volume retention needs repair. Keep repair operator-initiated;
+  confirm before a repair because it stops running computers. Block agent job
+  starts while setup is running, failed, or required for workspace compatibility.
+  A volume-retention-only repair keeps unrelated agent jobs and temporary volume
+  operations available while explaining the unavailable permanent/locked options.
+  Keep the repair guidance in all sixteen Desktop locales. Verify
+  `TestVirtualComputersControlCenterTranslations` and
+  `TestVirtualComputersRepairDegradesAndBlocksAffectedJobsBrowser`.
 - Workspace refreshes retain the agent-request textarea node, focus and selection
   while rebuilding workspace choices, including an unavailable selected workspace.
 - Virtual Computers volume sizes use `desktop.bytes`, `desktop.kib`,

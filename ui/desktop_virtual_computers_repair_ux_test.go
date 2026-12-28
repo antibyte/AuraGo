@@ -68,7 +68,7 @@ func TestVirtualComputersConfigResumesRunningSetup(t *testing.T) {
 func TestVirtualComputersRepairUXStaticContract(t *testing.T) {
 	t.Parallel()
 
-	app := normalizeAssetText(mustReadUIFile(t, "js/desktop/bundles/virtual-computers.bundle.js"))
+	app := normalizeAssetText(mustReadUIFile(t, "js/desktop/apps/virtual-computers-view.js")) + normalizeAssetText(mustReadUIFile(t, "js/desktop/apps/virtual-computers-controls.js")) + normalizeAssetText(mustReadUIFile(t, "js/desktop/apps/virtual-computers-operations.js"))
 	for _, want := range []string{
 		`role="status" data-role="setup-banner"`,
 		`role="alert" data-role="repair-banner"`,
@@ -78,6 +78,10 @@ func TestVirtualComputersRepairUXStaticContract(t *testing.T) {
 		`if (state.setupPollTimer) clearTimeout(state.setupPollTimer);`,
 		`if (state.setupAcceptTimer) clearTimeout(state.setupAcceptTimer);`,
 		`data-setup-elapsed`,
+		`function volumeRetentionNeedsRepair(state)`,
+		`function agentTasksBlocked(state)`,
+		`desktop.virtual_computers_health_degraded`,
+		`notify(state, tx(state.context, 'desktop.virtual_computers_assign_blocked'), 'error')`,
 	} {
 		if !strings.Contains(app, want) {
 			t.Errorf("virtual computers app missing %q", want)
@@ -110,9 +114,47 @@ func loadRepairUXApp(t *testing.T, windowID string, status string) *rod.Page {
 	page.MustEval(virtualComputersRepairFixture)
 	page.MustEval(`s => { Object.assign(window.fixtureStatus, JSON.parse(s)); }`, status)
 	page.MustEval(`source => { (0,eval)(source); }`, string(mustReadUIFile(t, "js/desktop/apps/virtual-computers-workspaces.js")))
-	page.MustEval(`source => { (0,eval)(source); }`, string(mustReadUIFile(t, "js/desktop/bundles/virtual-computers.bundle.js")))
+	app := strings.Join([]string{
+		string(mustReadUIFile(t, "js/desktop/apps/virtual-computers-view.js")),
+		string(mustReadUIFile(t, "js/desktop/apps/virtual-computers-controls.js")),
+		string(mustReadUIFile(t, "js/desktop/apps/virtual-computers-operations.js")),
+	}, "\n")
+	page.MustEval(`source => { (0,eval)(source); }`, app)
 	page.MustEval(`id => window.VirtualComputersApp.render(document.querySelector('#app'), id, window.repairContext)`, windowID)
 	return page
+}
+
+func TestVirtualComputersRepairDegradesAndBlocksAffectedJobsBrowser(t *testing.T) {
+	requirePrecisionBrowserSmoke(t)
+	page := loadRepairUXApp(t, "repair-gates-agent-jobs", `{"repair_required":true,"setup":{"running":false}}`)
+	for index, section := range []string{"machines", "workspaces", "volumes"} {
+		if index > 0 {
+			page.MustElement(`[data-action="section"][data-section="` + section + `"]`).MustClick()
+		}
+		if got := page.MustElement(".vc-status").MustText(); !strings.Contains(got, "desktop.virtual_computers_health_degraded") {
+			t.Fatalf("%s status = %q, want degraded", section, got)
+		}
+		if !page.MustEval(`() => document.querySelector('[data-action="new-agent-job"]').disabled && document.querySelector('[data-action="new-agent-job"]').title === 'desktop.virtual_computers_assign_blocked'`).Bool() {
+			t.Fatalf("agent job action was not clearly disabled in %s", section)
+		}
+		if section == "workspaces" && !page.MustEval(`() => document.querySelector('[data-action="ask-agent"]').disabled`).Bool() {
+			t.Fatal("workspace job remained startable while workspace repair is required")
+		}
+	}
+	if !page.MustEval(`() => window.requests.every(request => !request.startsWith('POST '))`).Bool() {
+		t.Fatal("repair-required agent jobs remained startable or setup ran automatically")
+	}
+	page.MustEval(`() => window.VirtualComputersApp.dispose('repair-gates-agent-jobs')`)
+
+	page = loadRepairUXApp(t, "repair-gates-volume-only", `{"repair_required":false,"setup":{"running":false}}`)
+	if got := page.MustElement(".vc-status").MustText(); !strings.Contains(got, "desktop.virtual_computers_health_degraded") {
+		t.Fatalf("volume-only repair status = %q, want degraded", got)
+	}
+	page.MustElement(`[data-role="status-region"] .vc-volume-banner[role="status"]`)
+	if page.MustEval(`() => document.querySelector('[data-action="new-agent-job"]').disabled`).Bool() {
+		t.Fatal("volume-retention repair blocked unrelated agent jobs")
+	}
+	page.MustEval(`() => window.VirtualComputersApp.dispose('repair-gates-volume-only')`)
 }
 
 func TestVirtualComputersRunningSetupBannerBrowser(t *testing.T) {
