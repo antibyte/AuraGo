@@ -2444,16 +2444,13 @@
             res = await createNewFileWithTemplate();
         } else {
             const name = await promptDialog(t('desktop.fm.new_file_prompt'), t('desktop.new_file_default'));
-            if (!isLiveInstance(instance)) return;
             if (name) res = { name, content: '' };
         }
         if (!res || !isLiveInstance(instance)) return;
         const path = joinPath(directory, res.name);
         try {
-            await api('/api/desktop/file', {
-                method: 'PUT',
-                body: JSON.stringify({ path, content: res.content })
-            });
+            const body = JSON.stringify({ path, content: res.content });
+            await api('/api/desktop/file', { method: 'PUT', body });
             if (!isLiveInstance(instance)) return;
             withInstance(instance, () => { refresh(); showNotification({ type: 'success', message: res.name }); });
         } catch (err) {
@@ -2470,10 +2467,7 @@
         if (!name || !isLiveInstance(instance)) return;
         const path = joinPath(directory, name);
         try {
-            await api('/api/desktop/directory', {
-                method: 'POST',
-                body: JSON.stringify({ path })
-            });
+            await api('/api/desktop/directory', { method: 'POST', body: JSON.stringify({ path }) });
             if (!isLiveInstance(instance)) return;
             withInstance(instance, () => { refresh(); showNotification({ type: 'success', message: name }); });
         } catch (err) {

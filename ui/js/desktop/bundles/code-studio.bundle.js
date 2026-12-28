@@ -1649,7 +1649,9 @@
             error.retryAfter = window.CodeStudioAIModel.retryAfterSeconds(response.headers.get('Retry-After')); // in seconds, 0 when nobody said
             if (body && typeof body === 'object') {
                 error.body = body;
-                error.code = body.code || '';
+                // Desktop authentication answers use `error` for a machine code, while Code Studio routes use `code`.
+                // Keep actual sentences in `error` as messages rather than mistaking them for codes.
+                error.code = body.code || (typeof body.error === 'string' && /^[a-z][a-z0-9_]*$/.test(body.error) ? body.error : '');
                 // Some Git routes put the code where the message belongs.
                 if (path.startsWith('/api/code-studio/git/')) error.code = window.CodeStudioGitModel.errorCode(error);
             }
@@ -28364,7 +28366,9 @@
         let html = '';
         if (state.searchError) {
             const pattern = state.searchError.status === 400 && options.regex;
+            const missingReadScope = state.searchError.status === 403 && GIT_MODEL.errorCode(state.searchError) === 'desktop_scope_required';
             html = pattern ? page('regex', tr('codeStudio.searchPatternInvalid', 'This expression is not valid'), '', button('plain', tr('codeStudio.searchPlain', 'Search as plain text')))
+                : missingReadScope ? page('error', tr('codeStudio.searchPermissionRequired', 'Search needs the desktop:read permission'), tr('codeStudio.searchPermissionHelp', 'Ask an AuraGo administrator to grant desktop:read access to this session or token. Retry the search after access changes.'))
                 : page('error', tr('codeStudio.searchFailed', 'The search did not work'), errorText(state.searchError), button('retry', tr('codeStudio.previewRetry', 'Try again')));
         } else if (!state.searchPerformed) {
             html = state.searchAbort ? '' : page('search', '', tr('codeStudio.searchStart', 'Type what you are looking for'));

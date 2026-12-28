@@ -15717,10 +15717,7 @@ function wireWindow(win, id) {
         if (!p) return false;
         animateWindowBounds(win, () => {
             desktopWindowRememberRestoreBounds(item, windowBounds(win));
-            if (item.maximized) {
-                item.maximized = false;
-                win.classList.remove('maximized');
-            }
+            if (item.maximized) setWindowMaximized(item, false);
             item.snapped = zone;
             win.style.left = p.left + 'px';
             win.style.top = p.top + 'px';
@@ -15846,6 +15843,16 @@ function wireWindow(win, id) {
         return { width, height };
     }
 
+    function setWindowMaximized(item, maximized) {
+        item.maximized = maximized;
+        item.element.classList.toggle('maximized', maximized);
+        const button = item.element.querySelector('[data-action="maximize"]');
+        if (button) {
+            button.title = t(maximized ? 'desktop.restore' : 'desktop.maximize');
+            button.setAttribute('aria-label', button.title);
+        }
+    }
+
     function toggleMaximizeWindow(id) {
         const item = state.windows.get(id);
         if (!item) return;
@@ -15855,12 +15862,11 @@ function wireWindow(win, id) {
         animateWindowBounds(win, () => {
             if (item.maximized) {
                 const b = item.restoreBounds || { left: 80, top: 48, width: 820, height: 560 };
-                win.classList.remove('maximized');
+                setWindowMaximized(item, false);
                 win.style.left = b.left + 'px';
                 win.style.top = b.top + 'px';
                 win.style.width = b.width + 'px';
                 win.style.height = b.height + 'px';
-                item.maximized = false;
                 item.snapped = '';
                 item.restoreBounds = null;
             } else {
@@ -15868,12 +15874,11 @@ function wireWindow(win, id) {
                 item.snapped = '';
                 const bounds = windowLayoutLimits(win);
                 const rect = desktopWindowLayoutRect('maximize', bounds.width, bounds.height);
-                win.classList.add('maximized');
+                setWindowMaximized(item, true);
                 win.style.left = rect.left + 'px';
                 win.style.top = rect.top + 'px';
                 win.style.width = rect.width + 'px';
                 win.style.height = rect.height + 'px';
-                item.maximized = true;
             }
         });
         emitDesktopWindowEffect(item.maximized ? 'maximize' : 'restore', id);
@@ -16190,6 +16195,12 @@ function wireWindow(win, id) {
         if (state.contextMenu) {
             const menu = state.contextMenu;
             state.contextMenu = null;
+            const opener = state.contextMenuOpener;
+            if (opener) {
+                state.contextMenuOpener = null;
+                opener.setAttribute('aria-expanded', 'false');
+                if (menu.contains(document.activeElement) && opener.isConnected) opener.focus({ preventScroll: true });
+            }
             reportShellMenus();
             if (immediate || menu.classList.contains('vd-context-menu-closing')) {
                 menu.remove();
@@ -22460,6 +22471,178 @@ function updateTaskbarSystemButtonsForMobile() {
 
     if (widgetsBtn) widgetsBtn.style.display = isMobile ? 'none' : '';
 }
+
+;
+/* ui/js/desktop/core/compact-controls-runtime.js */
+    function wireCompactTaskbar() {
+        const more = document.getElementById('vd-taskbar-more');
+        const overview = document.getElementById('vd-taskbar-window-overview');
+        const panel = document.getElementById('vd-taskbar-overflow');
+        if (!more || !overview || !panel) return;
+
+        const compact = window.matchMedia('(max-width: 540px)');
+        const isCompact = () => compact.matches && document.body?.dataset.shell !== 'dock';
+        const close = (restoreFocus = false) => setCompactTaskbarOverflowOpen(false, restoreFocus);
+        const sync = () => {
+            const enabled = isCompact();
+            more.hidden = !enabled;
+            overview.hidden = !enabled;
+            if (!enabled) close(false);
+        };
+
+        more.addEventListener('click', event => {
+            if (panel.dataset.open === 'true') {
+                close(false);
+                return;
+            }
+            setCompactTaskbarOverflowOpen(true);
+            panel.querySelector('button:not([disabled]), [role="button"]')?.focus({ preventScroll: true });
+        });
+        overview.addEventListener('click', event => {
+            event.preventDefault();
+            showWindowSwitcher(overview);
+        });
+        panel.addEventListener('click', event => {
+            const target = event.target instanceof Element ? event.target : null;
+            const control = target?.closest('button, [role="button"]');
+            if (!control || control.id === 'vd-widget-drawer-btn') return;
+            queueMicrotask(() => {
+                if (panel.dataset.open !== 'true') return;
+                close(panel.contains(document.activeElement));
+            });
+        }, true);
+        document.addEventListener('click', event => {
+            if (panel.dataset.open !== 'true') return;
+            const path = event.composedPath();
+            if (path.includes(panel) || path.includes(more)
+                || path.some(node => node instanceof Element && node.matches('#vd-widget-drawer, #vd-widget-drawer-backdrop'))) return;
+            close(false);
+        });
+        compact.addEventListener?.('change', sync);
+        window.addEventListener('resize', sync, { passive: true });
+        window.addEventListener('aurago:desktop-settings', sync);
+        sync();
+    }
+
+    function setCompactTaskbarOverflowOpen(open, restoreFocus = false) {
+        const panel = document.getElementById('vd-taskbar-overflow');
+        const more = document.getElementById('vd-taskbar-more');
+        if (!panel || !more) return;
+        const wasOpen = panel.dataset.open === 'true';
+        panel.dataset.open = open ? 'true' : 'false';
+        more.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (restoreFocus && !more.hidden) more.focus();
+        if (wasOpen !== open) reportShellMenus();
+    }
+
+    function toggleWidgetDrawer() {
+        const drawer = document.getElementById('vd-widget-drawer');
+        const backdrop = document.getElementById('vd-widget-drawer-backdrop');
+        if (!drawer || !backdrop) return;
+        if (drawer.classList.contains('open')) {
+            desktopSound('menu.close');
+            closeWidgetDrawer();
+            return;
+        }
+
+        desktopSound('menu.open');
+        drawer.classList.add('open');
+        drawer.removeAttribute('inert');
+        drawer.setAttribute('aria-hidden', 'false');
+        backdrop.hidden = false;
+        const drawerBtn = document.getElementById('vd-widget-drawer-btn');
+        if (drawerBtn) drawerBtn.setAttribute('aria-expanded', 'true');
+        reportShellMenus();
+        window.requestAnimationFrame(() => backdrop.classList.add('active'));
+
+        if (!drawer.dataset.controlsWired) {
+            drawer.dataset.controlsWired = 'true';
+            backdrop.addEventListener('click', closeWidgetDrawer);
+            const closeBtn = document.getElementById('vd-widget-drawer-close');
+            if (closeBtn) closeBtn.addEventListener('click', closeWidgetDrawer);
+        }
+
+        renderWidgetDrawerContent(drawer);
+    }
+
+    function closeWidgetDrawer() {
+        const drawer = document.getElementById('vd-widget-drawer');
+        const backdrop = document.getElementById('vd-widget-drawer-backdrop');
+        if (!drawer || !backdrop || !drawer.classList.contains('open')) return false;
+        const drawerBtn = document.getElementById('vd-widget-drawer-btn');
+        drawer.classList.remove('open');
+        backdrop.classList.remove('active');
+        if (drawerBtn) {
+            drawerBtn.setAttribute('aria-expanded', 'false');
+            if (drawerBtn.getClientRects().length) drawerBtn.focus({ preventScroll: true });
+        }
+        drawer.setAttribute('inert', '');
+        drawer.setAttribute('aria-hidden', 'true');
+        window.setTimeout(() => {
+            if (!drawer.classList.contains('open')) backdrop.hidden = true;
+        }, 220);
+        reportShellMenus();
+        return true;
+    }
+
+    let shellEscapeOwner = '';
+
+    function handleWidgetDrawerEscapeKeydown(event) {
+        if (event.key !== 'Escape') return;
+        if (shellEscapeOwner) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            return;
+        }
+        const drawer = document.getElementById('vd-widget-drawer');
+        const panel = document.getElementById('vd-taskbar-overflow');
+        if (event.defaultPrevented) return;
+        if (drawer?.classList.contains('open')) shellEscapeOwner = 'widget-drawer';
+        else if (panel?.dataset.open === 'true') shellEscapeOwner = 'taskbar-overflow';
+        else return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        if (shellEscapeOwner === 'widget-drawer') toggleWidgetDrawer();
+        else setCompactTaskbarOverflowOpen(false, true);
+    }
+
+    function handleWidgetDrawerEscapeKeyup(event) {
+        if (event.key !== 'Escape' || !shellEscapeOwner) return;
+        shellEscapeOwner = '';
+        event.preventDefault();
+        event.stopImmediatePropagation();
+    }
+
+    window.addEventListener('blur', () => { shellEscapeOwner = ''; });
+
+    function wireStartMenuSwipe() {
+        const menu = $('vd-start-menu');
+        if (!menu) return;
+        let swipe = null;
+        menu.addEventListener('pointerdown', event => {
+            if (!isCompactViewport() || !isTouchLikePointer(event) || event.button !== 0) return;
+            if (event.target.closest('input, button, a')) return;
+            swipe = { pointerId: event.pointerId, y: event.clientY };
+            menu.setPointerCapture(event.pointerId);
+        });
+        menu.addEventListener('pointerup', event => {
+            if (!swipe || swipe.pointerId !== event.pointerId) return;
+            const dy = event.clientY - swipe.y;
+            if (menu.hasPointerCapture && menu.hasPointerCapture(event.pointerId)) {
+                menu.releasePointerCapture(event.pointerId);
+            }
+            swipe = null;
+            if (dy > 60) closeStartMenu();
+        });
+        menu.addEventListener('pointercancel', event => {
+            if (swipe && swipe.pointerId === event.pointerId) {
+                swipe = null;
+                if (menu.hasPointerCapture && menu.hasPointerCapture(event.pointerId)) {
+                    menu.releasePointerCapture(event.pointerId);
+                }
+            }
+        });
+    }
 
 ;
 /* ui/js/desktop/core/widget-sysmon-runtime.js */
@@ -30460,7 +30643,7 @@ function renderNetworkCamerasWidget(container, widget) {
         overlay.addEventListener('click', event => { if (event.target === overlay) close(); });
     }
 
-    function showContextMenu(x, y, items) {
+    function showContextMenu(x, y, items, opener) {
         closeContextMenu(true);
         items = normalizeContextMenuItems(items);
         if (!items.length) return;
@@ -30511,6 +30694,11 @@ function renderNetworkCamerasWidget(container, widget) {
         reportShellMenus();
         state.contextMenuKeydown = closeContextMenuOnEscape;
         document.addEventListener('keydown', closeContextMenuOnEscape);
+        if (opener) {
+            state.contextMenuOpener = opener;
+            opener.setAttribute('aria-expanded', 'true');
+            menu.querySelector('.vd-context-item:not(:disabled)')?.focus({ preventScroll: true });
+        }
     }
 
     function showDesktopContextMenu(event) {
@@ -33874,6 +34062,9 @@ if (appId === 'pixel') {
         if (current.unsubscribeClose) {
             try { current.unsubscribeClose(); } catch (_) {}
         }
+        if (current.unsubscribeControls) {
+            try { current.unsubscribeControls(); } catch (_) {}
+        }
         if (!options || !options.fromWebampClose) {
             if (current.instance && typeof current.instance.dispose === 'function') {
                 try { current.instance.dispose(); } catch (_) {}
@@ -33926,6 +34117,8 @@ if (appId === 'pixel') {
 
         const current = state.webampMusic;
         if (current && current.instance && (!ownerWindowId || current.windowId === ownerWindowId)) {
+            if (typeof hooks.onStateChange === 'function') current.onStateChange = hooks.onStateChange;
+            if (typeof hooks.onPlayerClosed === 'function') current.onPlayerClosed = hooks.onPlayerClosed;
             if (typeof current.instance.reopen === 'function') current.instance.reopen();
             if (typeof current.instance.setTracksToPlay === 'function') {
                 current.instance.setTracksToPlay(tracks);
@@ -33939,10 +34132,25 @@ if (appId === 'pixel') {
         }
 
         const webamp = new Webamp({ initialTracks: tracks, enableDoubleSizeMode: webampHasRoomForDoubleSize() });
-        state.webampMusic = { instance: webamp, windowId: ownerWindowId || '', unsubscribeClose: null };
+        state.webampMusic = {
+            instance: webamp,
+            windowId: ownerWindowId || '',
+            unsubscribeClose: null,
+            unsubscribeControls: null,
+            onStateChange: hooks.onStateChange,
+            onPlayerClosed: hooks.onPlayerClosed
+        };
+        const record = state.webampMusic;
+        if (webamp.store && typeof webamp.store.subscribe === 'function') {
+            record.unsubscribeControls = webamp.store.subscribe(() => {
+                if (state.webampMusic === record && typeof record.onStateChange === 'function') record.onStateChange();
+            });
+        }
         if (typeof webamp.onClose === 'function') {
             state.webampMusic.unsubscribeClose = webamp.onClose(() => {
+                const onPlayerClosed = record.onPlayerClosed;
                 disposeWebampMusic(ownerWindowId || '', { fromWebampClose: true });
+                if (typeof onPlayerClosed === 'function') onPlayerClosed();
                 if (ownerWindowId) closeWindow(ownerWindowId);
             });
         }
@@ -33964,7 +34172,7 @@ if (appId === 'pixel') {
         const win = state.windows.get(id);
         if (win && win.element) {
             win.element.style.minWidth = '380px';
-            win.element.style.minHeight = '220px';
+            win.element.style.minHeight = '400px';
         }
 
         let currentFolder = 'Music';
@@ -33982,14 +34190,39 @@ if (appId === 'pixel') {
                 <span data-track-count>0 ${esc(t('desktop.winamp_tracks'))}</span>
                 <span data-folder>Music</span>
             </div>
+            <div class="vd-webamp-launcher-actions" role="group" aria-label="${esc(t('desktop.menu_playback'))}" aria-describedby="vd-webamp-keyboard-help-${esc(id)}">
+                <button class="vd-button" type="button" data-webamp-action="play" disabled>${esc(t('desktop.audio_player_play'))}</button>
+                <button class="vd-button" type="button" data-webamp-action="pause" disabled>${esc(t('desktop.audio_player_pause'))}</button>
+                <button class="vd-button" type="button" data-webamp-action="playlist" disabled>${esc(t('desktop.winamp_playlist'))}</button>
+                <button class="vd-button" type="button" data-webamp-action="equalizer" disabled>${esc(t('desktop.audio_player_eq'))}</button>
+                <button class="vd-button" type="button" data-webamp-action="close" disabled>${esc(t('desktop.menu_close_window'))}</button>
+            </div>
+            <label class="vd-webamp-volume">
+                <span>${esc(t('desktop.audio_player_volume'))}</span>
+                <input type="range" data-webamp-volume min="0" max="100" step="1" value="50" disabled aria-label="${esc(t('desktop.audio_player_volume'))}">
+            </label>
+            <p class="vd-webamp-keyboard-help" id="vd-webamp-keyboard-help-${esc(id)}">${esc(t('desktop.winamp_keyboard_help'))}</p>
         </div>`;
 
         const statusEl = host.querySelector('[data-status]');
         const countEl = host.querySelector('[data-track-count]');
         const folderEl = host.querySelector('[data-folder]');
+        const volumeInput = host.querySelector('[data-webamp-volume]');
+        const controlButtons = host.querySelectorAll('[data-webamp-action]');
+
+        const updateControls = () => {
+            const current = state.webampMusic;
+            const player = current && current.windowId === id ? current.instance : null;
+            controlButtons.forEach(button => { button.disabled = !player; });
+            volumeInput.disabled = !player;
+            const playerState = player && player.store && typeof player.store.getState === 'function' ? player.store.getState() : null;
+            const volume = playerState && playerState.media ? Number(playerState.media.volume) : NaN;
+            if (Number.isFinite(volume) && document.activeElement !== volumeInput) volumeInput.value = String(volume);
+        };
 
         const setStatus = message => {
             if (statusEl) statusEl.textContent = message;
+            updateControls();
         };
 
         const renderLauncherState = () => {
@@ -34012,8 +34245,39 @@ if (appId === 'pixel') {
             setStatus(t('desktop.loading'));
             currentTracks = await scanWebampTracks(currentFolder);
             renderLauncherState();
-            await ensureWebampMusic(currentTracks, id, { setStatus, notifyEmpty: false });
+            await ensureWebampMusic(currentTracks, id, { setStatus, notifyEmpty: false, onStateChange: updateControls, onPlayerClosed: updateControls });
         };
+
+        host.addEventListener('click', event => {
+            const button = event.target.closest && event.target.closest('button[data-webamp-action]');
+            if (!button || button.disabled) return;
+            const current = state.webampMusic;
+            const player = current && current.windowId === id ? current.instance : null;
+            if (!player) return;
+            switch (button.dataset.webampAction) {
+            case 'play':
+                if (typeof player.play === 'function') player.play();
+                break;
+            case 'pause':
+                if (typeof player.pause === 'function') player.pause();
+                break;
+            case 'playlist':
+                if (player.store && typeof player.store.dispatch === 'function') player.store.dispatch({ type: 'TOGGLE_WINDOW', windowId: 'playlist' });
+                break;
+            case 'equalizer':
+                if (player.store && typeof player.store.dispatch === 'function') player.store.dispatch({ type: 'TOGGLE_WINDOW', windowId: 'equalizer' });
+                break;
+            case 'close':
+                closeWindow(id);
+                break;
+            }
+        });
+        volumeInput.addEventListener('input', () => {
+            const current = state.webampMusic;
+            const player = current && current.windowId === id ? current.instance : null;
+            if (player && typeof player.setVolume === 'function') player.setVolume(Number(volumeInput.value));
+        });
+        updateControls();
 
         // Central folder picker; the prompt stays only where the picker is missing (test fixtures).
         const chooseMusicFolder = async () => {
@@ -37149,14 +37413,17 @@ if (appId === 'pixel') {
                     <select class="vd-launchpad-category"><option value="">${esc(t('desktop.launchpad_all_categories'))}</option></select>
                 </div>
                 <div class="vd-launchpad-grid"></div>
-                <div class="vd-launchpad-empty" hidden>
+                <div class="vd-launchpad-empty" role="status" aria-live="polite" hidden>
                     <div class="vd-launchpad-empty-icon">${iconMarkup('launchpad', 'A', 'vd-launchpad-empty-papirus-icon', 42)}</div>
-                    <div>${esc(t('desktop.launchpad_empty'))}</div>
+                    <div data-launchpad-empty-copy>${esc(t('desktop.launchpad_empty'))}</div>
+                    <button class="vd-button vd-launchpad-empty-reset" type="button" data-launchpad-reset hidden>${esc(t('desktop.launchpad_reset_filters'))}</button>
                 </div>
             </div>`;
 
         const grid = host.querySelector('.vd-launchpad-grid');
         const empty = host.querySelector('.vd-launchpad-empty');
+        const emptyCopy = host.querySelector('[data-launchpad-empty-copy]');
+        const resetFilters = host.querySelector('[data-launchpad-reset]');
         const searchInput = host.querySelector('.vd-launchpad-search');
         const categorySelect = host.querySelector('.vd-launchpad-category');
         const showLaunchpadContextMenu = (event, linkId) => {
@@ -37174,8 +37441,7 @@ if (appId === 'pixel') {
 
         async function load() {
             try {
-                const url = selectedCategory ? '/api/desktop/integrations/launchpad/links?category=' + encodeURIComponent(selectedCategory) : '/api/desktop/integrations/launchpad/links';
-                links = await api(url);
+                links = await api('/api/desktop/integrations/launchpad/links');
                 categories = await api('/api/desktop/integrations/launchpad/categories');
                 updateCategorySelect();
                 render();
@@ -37183,18 +37449,28 @@ if (appId === 'pixel') {
         }
 
         function updateCategorySelect() {
-            const val = categorySelect.value;
             categorySelect.innerHTML = '<option value="">' + esc(t('desktop.launchpad_all_categories')) + '</option>';
             categories.forEach(c => { categorySelect.innerHTML += '<option value="' + esc(c) + '">' + esc(c) + '</option>'; });
-            categorySelect.value = val;
+            categorySelect.value = selectedCategory;
+            selectedCategory = categorySelect.value;
         }
 
         function render() {
             let filtered = links;
+            if (selectedCategory) filtered = filtered.filter(l => l.category === selectedCategory);
             const q = searchQuery.toLowerCase().trim();
             if (q) filtered = filtered.filter(l => (l.title || '').toLowerCase().includes(q) || (l.description || '').toLowerCase().includes(q));
-            if (filtered.length === 0) { grid.innerHTML = ''; empty.hidden = false; return; }
+            if (filtered.length === 0) {
+                grid.innerHTML = '';
+                grid.hidden = true;
+                emptyCopy.textContent = t(links.length ? 'desktop.launchpad_no_results' : 'desktop.launchpad_empty');
+                resetFilters.hidden = links.length === 0;
+                empty.hidden = false;
+                return;
+            }
             empty.hidden = true;
+            grid.hidden = false;
+            resetFilters.hidden = true;
             grid.innerHTML = filtered.map(link => {
                 const iconSrc = link.icon_path && /^https?:\/\//i.test(link.icon_path) ? link.icon_path : (link.icon_path ? '/files/' + link.icon_path : '');
                 const icon = iconSrc ? '<img class="vd-launchpad-tile-icon" src="' + esc(iconSrc) + '" alt="" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false">' : '';
@@ -37221,6 +37497,15 @@ if (appId === 'pixel') {
                 btn.addEventListener('click', (e) => { e.stopPropagation(); deleteLink(btn.closest('.vd-launchpad-tile').dataset.id); });
             });
         }
+
+        resetFilters.addEventListener('click', () => {
+            searchQuery = '';
+            searchInput.value = '';
+            selectedCategory = '';
+            categorySelect.value = '';
+            render();
+            searchInput.focus();
+        });
 
         function openTileLink(linkId) {
             const link = links.find(l => l.id === linkId);
@@ -37359,7 +37644,7 @@ if (appId === 'pixel') {
         }
 
         searchInput.addEventListener('input', (e) => { searchQuery = e.target.value; render(); });
-        categorySelect.addEventListener('change', (e) => { selectedCategory = e.target.value; load(); });
+        categorySelect.addEventListener('change', (e) => { selectedCategory = e.target.value; render(); });
 
         registerWindowCleanup(id, () => {
             document.querySelectorAll('.vd-modal-backdrop').forEach(el => el.remove());
@@ -38719,176 +39004,6 @@ if (appId === 'pixel') {
         window.addEventListener('aurago:desktop-event', event => handleDesktopEvent(event.detail));
         ensureSDKFrameLifecycleObserver();
         window.addEventListener('message', handleSDKChannelHandshake);
-    }
-
-    function wireCompactTaskbar() {
-        const more = document.getElementById('vd-taskbar-more');
-        const overview = document.getElementById('vd-taskbar-window-overview');
-        const panel = document.getElementById('vd-taskbar-overflow');
-        if (!more || !overview || !panel) return;
-
-        const compact = window.matchMedia('(max-width: 540px)');
-        const isCompact = () => compact.matches && document.body?.dataset.shell !== 'dock';
-        const close = (restoreFocus = false) => setCompactTaskbarOverflowOpen(false, restoreFocus);
-        const sync = () => {
-            const enabled = isCompact();
-            more.hidden = !enabled;
-            overview.hidden = !enabled;
-            if (!enabled) close(false);
-        };
-
-        more.addEventListener('click', event => {
-            if (panel.dataset.open === 'true') {
-                close(false);
-                return;
-            }
-            setCompactTaskbarOverflowOpen(true);
-            panel.querySelector('button:not([disabled]), [role="button"]')?.focus({ preventScroll: true });
-        });
-        overview.addEventListener('click', event => {
-            event.preventDefault();
-            showWindowSwitcher(overview);
-        });
-        panel.addEventListener('click', event => {
-            const target = event.target instanceof Element ? event.target : null;
-            const control = target?.closest('button, [role="button"]');
-            if (!control || control.id === 'vd-widget-drawer-btn') return;
-            queueMicrotask(() => {
-                if (panel.dataset.open !== 'true') return;
-                close(panel.contains(document.activeElement));
-            });
-        }, true);
-        document.addEventListener('click', event => {
-            if (panel.dataset.open !== 'true') return;
-            const path = event.composedPath();
-            if (path.includes(panel) || path.includes(more)
-                || path.some(node => node instanceof Element && node.matches('#vd-widget-drawer, #vd-widget-drawer-backdrop'))) return;
-            close(false);
-        });
-        compact.addEventListener?.('change', sync);
-        window.addEventListener('resize', sync, { passive: true });
-        window.addEventListener('aurago:desktop-settings', sync);
-        sync();
-    }
-
-    function setCompactTaskbarOverflowOpen(open, restoreFocus = false) {
-        const panel = document.getElementById('vd-taskbar-overflow');
-        const more = document.getElementById('vd-taskbar-more');
-        if (!panel || !more) return;
-        const wasOpen = panel.dataset.open === 'true';
-        panel.dataset.open = open ? 'true' : 'false';
-        more.setAttribute('aria-expanded', open ? 'true' : 'false');
-        if (restoreFocus && !more.hidden) more.focus();
-        if (wasOpen !== open) reportShellMenus();
-    }
-
-    function toggleWidgetDrawer() {
-        const drawer = document.getElementById('vd-widget-drawer');
-        const backdrop = document.getElementById('vd-widget-drawer-backdrop');
-        if (!drawer || !backdrop) return;
-        if (drawer.classList.contains('open')) {
-            desktopSound('menu.close');
-            closeWidgetDrawer();
-            return;
-        }
-
-        desktopSound('menu.open');
-        drawer.classList.add('open');
-        drawer.removeAttribute('inert');
-        drawer.setAttribute('aria-hidden', 'false');
-        backdrop.hidden = false;
-        const drawerBtn = document.getElementById('vd-widget-drawer-btn');
-        if (drawerBtn) drawerBtn.setAttribute('aria-expanded', 'true');
-        reportShellMenus();
-        window.requestAnimationFrame(() => backdrop.classList.add('active'));
-
-        if (!drawer.dataset.controlsWired) {
-            drawer.dataset.controlsWired = 'true';
-            backdrop.addEventListener('click', closeWidgetDrawer);
-            const closeBtn = document.getElementById('vd-widget-drawer-close');
-            if (closeBtn) closeBtn.addEventListener('click', closeWidgetDrawer);
-        }
-
-        renderWidgetDrawerContent(drawer);
-    }
-
-    function closeWidgetDrawer() {
-        const drawer = document.getElementById('vd-widget-drawer');
-        const backdrop = document.getElementById('vd-widget-drawer-backdrop');
-        if (!drawer || !backdrop || !drawer.classList.contains('open')) return false;
-        const drawerBtn = document.getElementById('vd-widget-drawer-btn');
-        drawer.classList.remove('open');
-        backdrop.classList.remove('active');
-        if (drawerBtn) {
-            drawerBtn.setAttribute('aria-expanded', 'false');
-            if (drawerBtn.getClientRects().length) drawerBtn.focus({ preventScroll: true });
-        }
-        drawer.setAttribute('inert', '');
-        drawer.setAttribute('aria-hidden', 'true');
-        window.setTimeout(() => {
-            if (!drawer.classList.contains('open')) backdrop.hidden = true;
-        }, 220);
-        reportShellMenus();
-        return true;
-    }
-
-    let shellEscapeOwner = '';
-
-    function handleWidgetDrawerEscapeKeydown(event) {
-        if (event.key !== 'Escape') return;
-        if (shellEscapeOwner) {
-            event.preventDefault();
-            event.stopImmediatePropagation();
-            return;
-        }
-        const drawer = document.getElementById('vd-widget-drawer');
-        const panel = document.getElementById('vd-taskbar-overflow');
-        if (event.defaultPrevented) return;
-        if (drawer?.classList.contains('open')) shellEscapeOwner = 'widget-drawer';
-        else if (panel?.dataset.open === 'true') shellEscapeOwner = 'taskbar-overflow';
-        else return;
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        if (shellEscapeOwner === 'widget-drawer') toggleWidgetDrawer();
-        else setCompactTaskbarOverflowOpen(false, true);
-    }
-
-    function handleWidgetDrawerEscapeKeyup(event) {
-        if (event.key !== 'Escape' || !shellEscapeOwner) return;
-        shellEscapeOwner = '';
-        event.preventDefault();
-        event.stopImmediatePropagation();
-    }
-
-    window.addEventListener('blur', () => { shellEscapeOwner = ''; });
-
-    function wireStartMenuSwipe() {
-        const menu = $('vd-start-menu');
-        if (!menu) return;
-        let swipe = null;
-        menu.addEventListener('pointerdown', event => {
-            if (!isCompactViewport() || !isTouchLikePointer(event) || event.button !== 0) return;
-            if (event.target.closest('input, button, a')) return;
-            swipe = { pointerId: event.pointerId, y: event.clientY };
-            menu.setPointerCapture(event.pointerId);
-        });
-        menu.addEventListener('pointerup', event => {
-            if (!swipe || swipe.pointerId !== event.pointerId) return;
-            const dy = event.clientY - swipe.y;
-            if (menu.hasPointerCapture && menu.hasPointerCapture(event.pointerId)) {
-                menu.releasePointerCapture(event.pointerId);
-            }
-            swipe = null;
-            if (dy > 60) closeStartMenu();
-        });
-        menu.addEventListener('pointercancel', event => {
-            if (swipe && swipe.pointerId === event.pointerId) {
-                swipe = null;
-                if (menu.hasPointerCapture && menu.hasPointerCapture(event.pointerId)) {
-                    menu.releasePointerCapture(event.pointerId);
-                }
-            }
-        });
     }
 
     function showWindowSwitcher(opener) {
