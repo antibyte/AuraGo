@@ -34,6 +34,7 @@
         const directory = slash < 0 ? '' : target.slice(0, slash);
         const matches = value => normalizeFmPath(value).toLowerCase() === directory.toLowerCase();
         const pending = [...instances.values()];
+        let firstError = null;
         for (const instance of pending) {
             if (!isLiveInstance(instance) || isRemote(instance) || typeof instance.callbacks?.api !== 'function') continue;
             if (!matches(instance.currentPath) && ![instance.leftPane, instance.rightPane].some(pane => pane && matches(pane.currentPath))) continue;
@@ -53,7 +54,8 @@
                 result = await instance.callbacks.api('/api/desktop/files?path=' + encodeURIComponent(directory));
             } catch (error) {
                 if (instance.fileMetadataRefreshes?.get(refreshKey) === refreshToken) refreshes.delete(refreshKey);
-                throw error;
+                firstError ||= error;
+                continue;
             }
             if (!isLiveInstance(instance) || instance.fileMetadataRefreshes?.get(refreshKey) !== refreshToken) continue;
             refreshes.delete(refreshKey);
@@ -82,6 +84,7 @@
             }
             if (currentMatches || panes.length) {
                 withInstance(instance, () => {
+                    refreshOpenPropertiesForFile(instance, directory, files);
                     if (currentMatches) {
                         applyFilter();
                         if (instance.splitViewEnabled) renderAll();
@@ -93,6 +96,7 @@
                 });
             }
         }
+        if (firstError) throw firstError;
     }
 
     function dispose(windowId) {

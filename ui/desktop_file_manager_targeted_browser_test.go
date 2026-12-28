@@ -47,11 +47,11 @@ html,body{margin:0;padding:12px;background:#1a1a1a;color:white;font:14px sans-se
 <div id="narrow" class="fm-test-host narrow"></div>
 <script>
 window.__errors=[];window.addEventListener('error',event=>__errors.push(event.error?.stack||event.message));
-window.fmTest={menus:[],contextMenu:[],calls:[],deletes:[],moves:[],restores:[],pickerCalls:[],modifiedAt:'2026-01-01T10:00:00Z',rootModifiedAt:'2026-01-01T10:00:00Z',pickerChoice:{path:'Projects',canceled:false},
+window.fmTest={menus:[],contextMenu:[],calls:[],deletes:[],moves:[],restores:[],pickerCalls:[],modifiedAt:'2026-01-01T10:00:00Z',rootModifiedAt:'2026-01-01T10:00:00Z',betaSize:20,pickerChoice:{path:'Projects',canceled:false},
 files(path){if(path==='Trash')return [{path:'Trash/old.txt',name:'old.txt',type:'file',size:5,modified:'2026-01-01T10:00:00Z'},{path:'Trash/Notes/00000000-0000-4000-8000-000000000001/note.md',name:'note.md',type:'file',size:8,modified:'2026-01-01T10:00:00Z'}];
 if(path==='Other')return [{path:'Other/other.txt',name:'other.txt',type:'file',size:6,modified:fmTest.modifiedAt}];
 if(path==='')return [{path:'root.txt',name:'root.txt',type:'file',size:3,modified:fmTest.rootModifiedAt}];
-return [{path:'Documents/alpha.txt',name:'alpha.txt',type:'file',size:12,modified:fmTest.modifiedAt},{path:'Documents/beta.xlsx',name:'beta.xlsx',type:'file',size:20,modified:fmTest.modifiedAt}];}};
+return [{path:'Documents/alpha.txt',name:'alpha.txt',type:'file',size:12,modified:fmTest.modifiedAt},{path:'Documents/beta.xlsx',name:'beta.xlsx',type:'file',size:fmTest.betaSize,modified:fmTest.modifiedAt}];}};
 window.api=async(url,options={})=>{const u=new URL(url,location.origin);if(u.pathname==='/api/desktop/files'){const path=u.searchParams.get('path')||'';fmTest.calls.push(path);return {files:fmTest.files(path)};}
 if(u.pathname==='/api/desktop/file'&&options.method==='DELETE'){fmTest.deletes.push(u.searchParams.get('path'));return {};}
 return {};};
@@ -101,6 +101,25 @@ field.value='beta.xlsx';field.dispatchEvent(new Event('input',{bubbles:true}));a
 if(narrow.querySelector('.fm-selection-toolbar').classList.contains('has-selection'))throw Error('a different visible result inherited the hidden selection');
 click(narrow.querySelector('[data-path="Documents/beta.xlsx"]'));
 if(!narrow.querySelector('.fm-statusbar').textContent.includes('desktop.fm.selected_one'))throw Error('one selected item is still rendered with the plural label');
+const propertiesAction=()=>findMenu(fmTest.menus,'properties')?.action;
+const openProperties=()=>{const action=propertiesAction();if(!action)throw Error('selected file properties action was not available');action();};
+openProperties();await until(()=>document.querySelector('.fm-modal-overlay .fm-properties'));
+let propertiesDialog=document.querySelector('.fm-modal-overlay');
+const closeProperties=propertiesDialog.querySelector('[data-close]');
+const propertyValue=(key)=>propertiesDialog.querySelector('[data-fm-prop="'+key+'"]')?.textContent;
+const oldModified=propertyValue('modified');
+if(propertyValue('size')!=='20 B'||!oldModified)throw Error('initial properties snapshot is incorrect: '+propertiesDialog.textContent);
+fmTest.betaSize=41;fmTest.modifiedAt='2026-12-28T00:45:00Z';
+await FileManager.refreshLocalFileMetadata('Documents/beta.xlsx');narrow=fmRoot();
+const newModified=narrow.querySelector('[data-path="Documents/beta.xlsx"] .fm-col-date')?.textContent;
+if(propertyValue('size')!=='41 B'||propertyValue('modified')!==newModified||newModified===oldModified)throw Error('open properties did not refresh after Writer saved: '+propertiesDialog.textContent);
+if(document.activeElement!==closeProperties)throw Error('metadata refresh moved focus out of the open properties dialog');
+if(narrow.querySelector('.fm-search-input')?.value!=='beta.xlsx'||!narrow.querySelector('.fm-selection-toolbar').classList.contains('has-selection'))throw Error('properties refresh replaced other File Manager contents');
+closeProperties.click();await until(()=>!propertiesDialog.isConnected);
+openProperties();await until(()=>document.querySelector('.fm-modal-overlay .fm-properties'));
+propertiesDialog=document.querySelector('.fm-modal-overlay');
+if(propertiesDialog.querySelector('[data-fm-prop="size"]')?.textContent!=='41 B'||propertiesDialog.querySelector('[data-fm-prop="modified"]')?.textContent!==newModified)throw Error('reopened properties did not use the refreshed file metadata: '+propertiesDialog.textContent);
+propertiesDialog.querySelector('[data-close]').click();await until(()=>!propertiesDialog.isConnected);
 fmTest.modifiedAt='2026-12-28T01:00:00Z';await FileManager.refreshLocalFileMetadata('Documents/alpha.txt');narrow=fmRoot();wide=narrow;
 if(narrow.querySelector('.fm-search-input')?.value!=='beta.xlsx'||!narrow.querySelector('.fm-selection-toolbar').classList.contains('has-selection'))throw Error('metadata refresh discarded the live filter or selection');
 click(narrow.querySelector('[data-action="search-clear"]'));narrow=fmRoot();wide=narrow;
@@ -310,6 +329,77 @@ for(const side of ['left','right']){
   const date=root().querySelector('.fm-pane[data-pane="'+side+'"] [data-path="Documents/alpha.txt"] .fm-col-date')?.textContent;
   if(date!==dateText('2026-12-28T04:00:00Z'))throw Error('late same-folder refresh replaced the newest '+side+' pane metadata: '+date);
 }
+if(__errors.length)throw Error(__errors.join('\n'));
+}`)
+}
+
+func TestFileManagerMetadataRefreshContinuesAfterWindowFailureBrowser(t *testing.T) {
+	requirePrecisionBrowserSmoke(t)
+	parts := []string{
+		"js/desktop/file-manager/core-render.js",
+		"js/desktop/file-manager/core-render-components.js",
+		"js/desktop/file-manager/actions-input.js",
+		"js/desktop/file-manager/actions-operations.js",
+		"js/desktop/file-manager/tabs.js",
+		"js/desktop/file-manager/preview-panel.js",
+		"js/desktop/file-manager/advanced-actions.js",
+		"js/desktop/file-manager/storage.js",
+		"js/desktop/file-manager/storage-actions.js",
+		"js/desktop/file-manager/lifecycle-export.js",
+	}
+	var bundle strings.Builder
+	for _, path := range parts {
+		content, err := Content.ReadFile(path)
+		if err != nil {
+			t.Fatalf("read %s: %v", path, err)
+		}
+		bundle.Write(content)
+		bundle.WriteByte('\n')
+	}
+	css, err := Content.ReadFile("css/desktop-app-file-manager.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	mux := http.NewServeMux()
+	mux.Handle("/", http.FileServer(http.FS(Content)))
+	mux.HandleFunc("/fixture", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		_, _ = fmt.Fprintf(w, `<!doctype html><meta charset="utf-8"><style>%s
+html,body{margin:0;padding:12px;background:#1a1a1a;color:white;font:14px sans-serif}.fm-test-host{height:640px;width:900px}</style>
+<div id="first" class="fm-test-host"></div><div id="after-failure" class="fm-test-host"></div>
+<script>
+window.__errors=[];window.addEventListener('error',event=>__errors.push(event.error?.stack||event.message));
+window.fmTest={failRead:false,modifiedAt:'2026-01-01T10:00:00Z',files(path){return path==='Documents'?[{path:'Documents/alpha.txt',name:'alpha.txt',type:'file',size:12,modified:fmTest.modifiedAt}]:[];}};
+window.api=async url=>{const u=new URL(url,location.origin);if(u.pathname==='/api/desktop/files')return {files:fmTest.files(u.searchParams.get('path')||'')};return {};};
+window.t=(key,values)=>key+(values?' '+JSON.stringify(values):'');window.esc=(value)=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+window.iconMarkup=()=>'';window.iconForFile=()=>'';window.iconForDirectory=()=>'';window.showNotification=()=>{};window.isReadonly=()=>false;window.maxFileSize=()=>0;window.formatDate=value=>String(value||'');window.fmtBytes=value=>String(value||0)+' B';
+</script><script src="/fm.js"></script><script>
+const callbacks={directories:[],api:window.api,t:window.t,esc:window.esc,readonly:false,fmtBytes:window.fmtBytes,iconMarkup:window.iconMarkup,iconForFile:window.iconForFile,iconForDirectory:window.iconForDirectory,setWindowMenus(){},clearWindowMenus(){},showContextMenu(){},openFileDialog:async()=>({path:'Documents',canceled:true}),restoreFromTrash:async paths=>paths,moveToTrash:async paths=>paths};
+const failCallbacks={...callbacks,api:async url=>{if(fmTest.failRead)throw new Error('forced metadata read failure');return window.api(url);}};
+FileManager.render(document.querySelector('#first'),'fm-first','Documents',failCallbacks);
+FileManager.render(document.querySelector('#after-failure'),'fm-after-failure','Documents',callbacks);
+</script>`, string(css))
+	})
+	mux.HandleFunc("/fm.js", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/javascript")
+		_, _ = w.Write([]byte(bundle.String()))
+	})
+	server := httptest.NewServer(mux)
+	defer server.Close()
+	page := newSmokeBrowser(t).MustPage().Timeout(30 * time.Second)
+	defer page.Close()
+	page.MustNavigate(server.URL + "/fixture").MustWaitLoad()
+	page.MustEval(`async()=>{
+const until=async predicate=>{const end=Date.now()+5000;while(Date.now()<end){if(predicate())return;await new Promise(r=>setTimeout(r,10));}throw Error('timed out waiting for both File Manager windows');};
+const dateText=value=>{const date=new Date(value);return date.toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'})+' '+date.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'});};
+const row=(id)=>document.querySelector('#'+id+' [data-path="Documents/alpha.txt"]');
+await until(()=>row('first')&&row('after-failure'));
+const priorDate=row('first').querySelector('.fm-col-date').textContent;
+fmTest.modifiedAt='2026-12-28T07:15:00Z';fmTest.failRead=true;
+let message='';try{await FileManager.refreshLocalFileMetadata('Documents/alpha.txt');}catch(error){message=error.message;}
+if(message!=='forced metadata read failure')throw Error('metadata refresh did not preserve the first window error: '+message);
+if(row('first').querySelector('.fm-col-date').textContent!==priorDate)throw Error('failed window unexpectedly changed its file listing');
+if(row('after-failure').querySelector('.fm-col-date').textContent!==dateText(fmTest.modifiedAt))throw Error('a failed earlier window prevented a later window from refreshing its file metadata');
 if(__errors.length)throw Error(__errors.join('\n'));
 }`)
 }
