@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/go-rod/rod"
+	"github.com/go-rod/rod/lib/input"
 	"github.com/go-rod/rod/lib/launcher"
 )
 
@@ -100,7 +101,7 @@ func TestPrintGuardSetupBrowser(t *testing.T) {
 	mux.Handle("/", http.FileServer(http.FS(Content)))
 	mux.HandleFunc("/fixture", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		fmt.Fprint(w, `<!doctype html><html><head><link rel="stylesheet" href="/shared-variables.css"><link rel="stylesheet" href="/css/desktop-shell.bundle.css"><link rel="stylesheet" href="/css/desktop-app-common.css"><link rel="stylesheet" href="/css/desktop-app-software-store.css"></head><body class="desktop-body" data-theme="standard"><div id="host"></div><script src="/js/desktop/apps/software-store.js"></script><script>
+		fmt.Fprint(w, `<!doctype html><html><head><link rel="stylesheet" href="/shared-variables.css"><link rel="stylesheet" href="/css/desktop-shell.bundle.css"><link rel="stylesheet" href="/css/desktop-app-common.css"><link rel="stylesheet" href="/css/desktop-app-software-store.css"></head><body class="desktop-body" data-theme="standard"><div id="host"></div><script src="/js/shared/explicit-secret-input.js"></script><script src="/js/desktop/apps/software-store.js"></script><script>
 window.requests=[];window.holdConfig=false;window.resolveConfig=null;window.holdTest=false;window.resolveTest=null;window.missingGateway=false;window.installFixture=false;window.missingNetwork=false;window.nativeFixture=false;
 const config=()=>({installed:!installFixture,acceleration:'intel',active_acceleration:'intel',docker_network:missingNetwork?'':'aura-net',agent_mode:'read',token_configured:true,agent_verified:true,architecture:'amd64',nvidia_available:true,containerized:!nativeFixture,networks:['aura-net','aura-other'],compute:'intel cpu',cpu_fallback:true,prerequisites:missingGateway?['printguard_gateway']:missingNetwork?['printguard_network']:[]});
 const api=(url,opts={})=>{
@@ -129,7 +130,7 @@ window.mountStore=async locale=>{const lang=await(await fetch('/lang/desktop/'+l
 		for _, width := range []int{400, 1280} {
 			page.MustSetViewport(width, 850, 1, false)
 			page.MustEval(`theme=>{document.body.dataset.theme=theme;document.body.dataset.fruityMode='light'}`, theme)
-			result := page.MustEval(`async()=>{
+			page.MustEval(`async()=>{
  const until=async f=>{for(let i=0;i<120;i++){if(f())return;await new Promise(r=>setTimeout(r,25))}throw Error('PrintGuard condition timed out')};
  await mountStore('de');await until(()=>document.querySelector('[data-action=configure-pg]'));
  document.querySelector('[data-action=configure-pg]').click();await until(()=>document.querySelector('.vd-pg-config'));
@@ -142,13 +143,18 @@ window.mountStore=async locale=>{const lang=await(await fetch('/lang/desktop/'+l
  form.querySelector('[data-action=test]').click();await until(()=>form.querySelector('[data-pg-status]').textContent===pgLocale['desktop.store.pg_test_ok']);
  if(requests.at(-1).body)throw Error('test sent a draft or mutation');
  holdTest=true;form.querySelector('[data-action=test]').click();await until(()=>resolveTest);
- token.value='synthetic-browser-token-692418';token.dispatchEvent(new Event('input',{bubbles:true}));
+ }`)
+			page.MustElement(`.vd-pg-config [name="api_token"]`).MustFocus()
+			page.Keyboard.MustType(input.KeyX, input.KeyY, input.KeyZ)
+			result := page.MustEval(`async()=>{
+ const until=async f=>{for(let i=0;i<120;i++){if(f())return;await new Promise(r=>setTimeout(r,25))}throw Error('PrintGuard condition timed out')};
+ const form=document.querySelector('.vd-pg-config'),token=form.elements.api_token;
  resolveTest({status:'ok'});holdTest=false;resolveTest=null;await new Promise(r=>setTimeout(r,20));
  if(form.querySelector('[data-pg-status]').textContent)throw Error('stale test verified an edited draft');
  if(!form.querySelector('[data-action=test]').disabled)throw Error('test accepts unsaved draft');
  form.elements.agent_mode.value='control';form.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));
  await until(()=>!document.querySelector('.vd-pg-config'));
- if(token.value||token.isConnected||requests.at(-1).api_token!=='synthetic-browser-token-692418'||requests.at(-1).agent_mode!=='control')throw Error('save/disposal failed');
+ if(token.value||token.isConnected||requests.at(-1).api_token!=='xyz'||requests.at(-1).agent_mode!=='control')throw Error('save/disposal failed');
  await until(()=>document.querySelector('[data-action=configure-pg]:not([disabled])'));
  document.querySelector('[data-action=configure-pg]').click();await until(()=>document.querySelector('.vd-pg-config'));
  const retained=document.querySelector('[name=api_token]');retained.value='synthetic-disposal-token';SoftwareStoreApp.dispose('pg');

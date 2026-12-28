@@ -32,74 +32,11 @@
         }
 
         let secretsCache = [];
-        const secretsUserInputValues = new WeakMap();
-
-        function secretsIsMobileTextInputEvent(event) {
-            return event.inputType === 'insertText' && (
-                navigator.userAgentData?.mobile === true || window.matchMedia?.('(pointer: coarse)').matches === true
-            );
-        }
-
-        function secretsBindExplicitInput(input) {
-            let pendingMarker = null;
-            let userGestureAt = 0;
-            let composing = false;
-            ['keydown', 'keyup', 'paste', 'drop', 'compositionstart', 'compositionend', 'blur'].forEach(type => input.addEventListener(type, event => {
-                if (type === 'keyup' || type === 'blur' || type === 'compositionend') userGestureAt = 0;
-                if (type === 'compositionend' || type === 'blur') composing = false;
-                if (type === 'blur') pendingMarker = null;
-                if (type === 'keyup' || type === 'blur' || type === 'compositionend') return;
-                if (event.isTrusted !== true) return;
-                if (type === 'compositionstart') {
-                    composing = true;
-                } else if (type === 'keydown') {
-                    const altGraph = event.getModifierState?.('AltGraph') === true;
-                    const commandModifier = event.metaKey || (event.ctrlKey && !altGraph) || (event.altKey && !altGraph);
-                    const deletion = (event.key === 'Backspace' || event.key === 'Delete') && !event.metaKey && (!event.altKey || altGraph);
-                    const printable = Array.from(event.key || '').length === 1 && !commandModifier && event.key !== 'Dead' && event.key !== 'Unidentified';
-                    if (deletion || printable) userGestureAt = Date.now();
-                } else {
-                    userGestureAt = Date.now();
-                }
-            }, true));
-            input.addEventListener('beforeinput', event => {
-                const userGesture = userGestureAt !== 0 && Date.now() - userGestureAt <= 1500;
-                userGestureAt = 0;
-                const intentional = userGesture || secretsIsMobileTextInputEvent(event) ||
-                    composing && event.inputType === 'insertCompositionText' ||
-                    event.inputType === 'insertFromComposition' || event.inputType === 'insertFromDictation';
-                if (event.isTrusted === true && event.inputType?.startsWith('delete') && input.value === '') {
-                    pendingMarker = null;
-                    return;
-                }
-                if (event.isTrusted !== true || !intentional || !event.inputType || event.inputType === 'insertReplacementText') return;
-                if (!secretsUserInputValues.has(input) || secretsUserInputValues.get(input) !== input.value) {
-                    secretsUserInputValues.delete(input);
-                    input.value = '';
-                }
-                const marker = {};
-                pendingMarker = marker;
-                setTimeout(() => { if (pendingMarker === marker) pendingMarker = null; }, 0);
-            }, true);
-            input.addEventListener('input', event => {
-                if (event.isTrusted === true && pendingMarker !== null) secretsUserInputValues.set(input, input.value);
-                pendingMarker = null;
-                if (secretsUserInputValues.get(input) !== input.value) {
-                    secretsUserInputValues.delete(input);
-                    input.value = '';
-                }
-            }, true);
-            input.addEventListener('change', () => secretsUserEnteredValue(input), true);
-        }
-
         function secretsUserEnteredValue(input) {
             if (typeof window.AuraConfigState?.getUserEnteredSecret === 'function') {
                 return window.AuraConfigState.getUserEnteredSecret(input);
             }
-            if (secretsUserInputValues.has(input) && secretsUserInputValues.get(input) === input.value) return input.value;
-            secretsUserInputValues.delete(input);
-            if (input.value !== '') input.value = '';
-            return '';
+            return window.AuraSecretInput.read(input);
         }
 
         // This module also renders on the knowledge page, which has no config helpers: load the
@@ -287,7 +224,7 @@
             document.body.insertAdjacentHTML('beforeend', cfgModal({ id: SECRETS_DIALOG, title, size: 'sm', body, actions }));
             const dialog = document.getElementById(SECRETS_DIALOG);
             const secretValueInput = document.getElementById('secret-value');
-            if (typeof window.AuraConfigState?.getUserEnteredSecret !== 'function') secretsBindExplicitInput(secretValueInput);
+            if (typeof window.AuraConfigState?.getUserEnteredSecret !== 'function') window.AuraSecretInput.bind(secretValueInput);
 
             document.getElementById('secret-save-btn').onclick = async () => {
                 const errBox = document.getElementById('secret-dialog-error');

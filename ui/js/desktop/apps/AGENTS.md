@@ -3385,7 +3385,9 @@ buttons and menu popovers remain excluded from those gestures.
 
 - Agent connection dialogs share the Store integration endpoints. Show masked
   credential presence, connection state, explicit per-app grants and manual-binding
-  conflicts. Tests use saved settings only; closing/disposal clears credentials and
+  conflicts. Use `AuraSecretInput` for editable Store passwords and API keys,
+  including Beszel, PrintGuard and God’s Eye. Autofill cannot replace a saved
+  value or mark the form dirty. Tests use saved settings only. Closing clears credentials and
   aborts requests. Preserve focus trapping and all sixteen `desktop.store.ig_*`
   translations. Verify the Store disposal browser test and connection tests.
 

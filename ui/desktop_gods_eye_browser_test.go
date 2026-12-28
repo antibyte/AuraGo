@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/go-rod/rod"
+	"github.com/go-rod/rod/lib/input"
 	"github.com/go-rod/rod/lib/launcher"
 )
 
@@ -27,7 +28,7 @@ func TestGodsEyeDesktopBrowser(t *testing.T) {
 	html = regexp.MustCompile(`(?s)<script\b[^>]*>.*?</script>`).ReplaceAllString(html, "")
 	html = regexp.MustCompile(`\{\{[^}]*\}\}`).ReplaceAllString(html, "")
 	html = strings.Replace(html, "</head>", `<link rel="stylesheet" href="/css/desktop-app-common.css"><link rel="stylesheet" href="/css/desktop-app-software-store.css"></head>`, 1)
-	html = strings.Replace(html, "</body>", `<script src="/gev-shell.js"></script><script src="/js/desktop/apps/software-store.js"></script><script src="/testdata/gods-eye-fixture.js"></script></body>`, 1)
+	html = strings.Replace(html, "</body>", `<script src="/gev-shell.js"></script><script src="/js/shared/explicit-secret-input.js"></script><script src="/js/desktop/apps/software-store.js"></script><script src="/testdata/gods-eye-fixture.js"></script></body>`, 1)
 	shell := readDesktopAssetText(t, "js/desktop/bundles/main.bundle.js")
 	cut := strings.LastIndex(shell, "    ensureDesktopRadialMenuAnchor();")
 	if cut < 0 {
@@ -106,13 +107,14 @@ func TestGodsEyeDesktopBrowser(t *testing.T) {
 	if page.MustElement(`.vd-gev-config input[name="OPENAI_API_KEY"]`).MustProperty("value").Str() != "" {
 		t.Fatal("configuration prefilled a stored key")
 	}
-	page.MustElement(`.vd-gev-config input[name="OPENAI_API_KEY"]`).MustInput("synthetic-browser-fixture-key")
+	page.MustElement(`.vd-gev-config input[name="OPENAI_API_KEY"]`).MustFocus()
+	page.Keyboard.MustType(input.KeyX, input.KeyY, input.KeyZ)
 	if artifacts := os.Getenv("AURAGO_BROWSER_ARTIFACT_DIR"); artifacts != "" {
 		page.MustScreenshot(filepath.Join(artifacts, "gods-eye-setup.png"))
 	}
 	page.MustElement(`.vd-gev-config button[type="submit"]`).MustScrollIntoView().MustClick()
 	waitForJSBool(t, page, `()=>!!window.configPayload && !document.querySelector('.vd-gev-config')`)
-	if !page.MustEval(`()=>configPayload.keys.OPENAI_API_KEY==='synthetic-browser-fixture-key' && configPayload.allowed_origins[0]===location.origin`).Bool() {
+	if !page.MustEval(`()=>configPayload.keys.OPENAI_API_KEY==='xyz' && configPayload.allowed_origins[0]===location.origin`).Bool() {
 		t.Fatal("configuration payload incorrect")
 	}
 	page.MustEval(`()=>gevTest.openApp('store-gods-eye-view')`)

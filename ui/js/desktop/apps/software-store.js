@@ -69,12 +69,14 @@
 
         function trackOverlay(overlay) {
             if (instance.disposed) return;
+            overlay.querySelectorAll('input[type="password"]:not([readonly])').forEach(window.AuraSecretInput.bind);
             instance.overlays.add(overlay);
             document.body.appendChild(overlay);
         }
 
         function closeOverlay(overlay) {
             overlay.querySelectorAll('input, textarea').forEach(field => {
+                if (field.type === 'password') window.AuraSecretInput.clear(field);
                 field.value = '';
                 field.defaultValue = '';
                 field.removeAttribute('value');
@@ -941,7 +943,7 @@
                 <div class="vd-modal-title">${esc(t('desktop.store.configure_agent'))}</div>
                 <div class="vd-store-modal-copy">${esc(t('desktop.store.beszel_agent_copy'))}</div>
                 <label class="vd-store-field"><span>${esc(t('desktop.store.beszel_key'))}</span><textarea name="key" required></textarea></label>
-                <label class="vd-store-field"><span>${esc(t('desktop.store.beszel_token'))}</span><input type="password" name="token" required></label>
+                <label class="vd-store-field"><span>${esc(t('desktop.store.beszel_token'))}</span><input type="password" name="token" autocomplete="new-password" required></label>
                 <div class="vd-modal-actions">
                     <button type="button" class="vd-button" data-action="cancel">${esc(t('desktop.cancel'))}</button>
                     <button type="submit" class="vd-button vd-button-primary">${esc(t('desktop.save'))}</button>
@@ -952,13 +954,15 @@
             overlay.querySelector('[data-action="cancel"]').addEventListener('click', close);
             form.addEventListener('submit', async event => {
                 event.preventDefault();
+                const token = window.AuraSecretInput.read(form.elements.token);
+                if (!token) { form.elements.token.reportValidity(); return; }
                 try {
                     await api('/api/desktop/store/apps/' + encodeURIComponent(appId) + '/companions/agent/config', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({
                             key: form.querySelector('[name="key"]').value,
-                            token: form.querySelector('[name="token"]').value
+                            token
                         })
                     });
                     if (instance.disposed) return;
@@ -1035,7 +1039,7 @@
                 const submit = async method => {
                     if (submitting || !mutationsAllowed || (method === 'POST' && dirty)) return;
                     submitting = true;
-                    const payload = {revision: saved.revision, url: form.elements.url?.value.trim() || '', credential: form.elements.credential?.value || '', clear_credential: !!form.elements.clear_credential?.checked, select_store_instance: !!form.elements.select_store_instance?.checked};
+                    const payload = {revision: saved.revision, url: form.elements.url?.value.trim() || '', credential: window.AuraSecretInput.read(form.elements.credential), clear_credential: !!form.elements.clear_credential?.checked, select_store_instance: !!form.elements.select_store_instance?.checked};
                     for (const name of grants) payload[name] = form.elements[name].checked;
                     for (const name of ['username', 'source', 'certificate_fingerprint', 'admin_port', 'dns_address', 'docker_network']) if (form.elements[name]) payload[name] = form.elements[name].value.trim();
                     if (form.elements.relay_port) payload.relay_port = Number(form.elements.relay_port.value);
@@ -1046,7 +1050,7 @@
                         const response = await api(endpoint + (method === 'POST' ? '/test' : ''), {method, body: method === 'PUT' ? JSON.stringify(payload) : undefined, signal: controller.signal});
                         if (alive()) { apply(response); renderCards(); }
                     } catch (error) { if (alive()) status.textContent = error.message; }
-                    finally { delete payload.credential; if (form.elements.credential) form.elements.credential.value = ''; submitting = false; if (alive()) { controls.forEach(control => { control.disabled = false; }); test.disabled = dirty || !saved.revision; } }
+                    finally { delete payload.credential; window.AuraSecretInput.clear(form.elements.credential); submitting = false; if (alive()) { controls.forEach(control => { control.disabled = false; }); test.disabled = dirty || !saved.revision; } }
                 };
                 form.addEventListener('submit', event => { event.preventDefault(); void submit('PUT'); });
                 test.onclick = () => void submit('POST');
@@ -1168,7 +1172,7 @@
                         acceleration: form.elements.acceleration.value,
                         docker_network: form.elements.docker_network ? form.elements.docker_network.value : '',
                         agent_mode: form.elements.agent_mode.value,
-                        api_token: form.elements.api_token.value.trim(),
+                        api_token: window.AuraSecretInput.read(form.elements.api_token).trim(),
                         clear_api_token: form.elements.clear_api_token.checked
                     };
                     form.querySelector('[type="submit"]').disabled = true;
@@ -1180,7 +1184,7 @@
                     } catch (error) { if (alive()) form.querySelector('[data-pg-status]').textContent = printGuardMessage(error); }
                     finally {
                         delete payload.api_token;
-                        if (form.elements.api_token) form.elements.api_token.value = '';
+                        window.AuraSecretInput.clear(form.elements.api_token);
                         submitting = false;
                         if (alive()) form.querySelector('[type="submit"]').disabled = installBlocked;
                     }
@@ -1225,7 +1229,6 @@
                 const form = overlay.querySelector('form');
                 let submitting = false;
                 const close = () => {
-                    form.querySelectorAll('input[type="password"]').forEach(input => { input.value = ''; });
                     closeOverlay(overlay);
                     instance.closeConfig = null;
                     if (previousFocus && previousFocus.isConnected) previousFocus.focus();
@@ -1248,7 +1251,10 @@
                     const keys = {}, clear = [];
                     fields.forEach(([key]) => {
                         if (form.querySelector(`[data-clear="${key}"]`).checked) clear.push(key);
-                        else if (form.elements[key].value.trim()) keys[key] = form.elements[key].value.trim();
+                        else {
+                            const value = window.AuraSecretInput.read(form.elements[key]).trim();
+                            if (value) keys[key] = value;
+                        }
                     });
                     const payload = { keys, clear, allowed_origins: form.elements.origins.value.split(/\r?\n/).map(value => value.trim()).filter(Boolean) };
                     const status = form.querySelector('[data-config-status]');

@@ -183,13 +183,14 @@ func TestConfigSecretDialogSubmissionsUseExplicitInput(t *testing.T) {
 		}
 	}
 	secrets := normalizeAssetText(mustReadUIFile(t, "cfg/secrets.js"))
-	for _, marker := range []string{`for="secret-key"`, `for="secret-value"`, `aria-describedby="secret-value-help"`, `aria-controls="secret-value"`, `aria-pressed="false"`, `secretsTogglePassword(this)`, `secretsBindExplicitInput(secretValueInput)`, `secretsUserEnteredValue(secretValueInput)`} {
+	for _, marker := range []string{`for="secret-key"`, `for="secret-value"`, `aria-describedby="secret-value-help"`, `aria-controls="secret-value"`, `aria-pressed="false"`, `secretsTogglePassword(this)`, `window.AuraSecretInput.bind(secretValueInput)`, `secretsUserEnteredValue(secretValueInput)`} {
 		if !strings.Contains(secrets, marker) {
 			t.Errorf("Secrets dialog missing accessible control contract %q", marker)
 		}
 	}
-	for _, marker := range []string{"secretsIsMobileTextInputEvent(event)", "insertFromComposition", "event.inputType?.startsWith('delete')"} {
-		if !strings.Contains(secrets, marker) {
+	guard := normalizeAssetText(mustReadUIFile(t, "js/shared/explicit-secret-input.js"))
+	for _, marker := range []string{"mobileInput(event)", "insertFromComposition", "event.inputType?.startsWith('delete')"} {
+		if !strings.Contains(guard, marker) {
 			t.Errorf("Standalone Secrets input guard missing %q", marker)
 		}
 	}
@@ -391,10 +392,13 @@ func TestSecretsStandaloneExplicitInputBrowser(t *testing.T) {
 	page := newSmokeBrowser(t).MustPage("about:blank")
 	defer page.MustClose()
 	page.MustSetDocumentContent(`<input id="secret" type="password" autocomplete="off">`)
+	if err := page.AddScriptTag("", normalizeAssetText(mustReadUIFile(t, "js/shared/explicit-secret-input.js"))); err != nil {
+		t.Fatalf("load explicit input guard: %v", err)
+	}
 	if err := page.AddScriptTag("", normalizeAssetText(mustReadUIFile(t, "cfg/secrets.js"))); err != nil {
 		t.Fatalf("load standalone Secrets module: %v", err)
 	}
-	page.MustEval(`() => secretsBindExplicitInput(document.getElementById('secret'))`)
+	page.MustEval(`() => window.AuraSecretInput.bind(document.getElementById('secret'))`)
 	page.MustEval(`() => { document.getElementById('secret').value = 'simulated-password-manager-value'; }`)
 	if got := page.MustEval(`() => secretsUserEnteredValue(document.getElementById('secret'))`).String(); got != "" {
 		t.Fatalf("standalone Secrets guard accepted an autofilled value (%d bytes)", len(got))
