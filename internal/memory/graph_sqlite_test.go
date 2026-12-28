@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strconv"
 	"strings"
 	"sync"
@@ -1007,6 +1008,140 @@ func TestKGQualityReport(t *testing.T) {
 	}
 	if got := report.DuplicateCandidates[0].RecommendedTargetID; got != "nas_primary" {
 		t.Fatalf("duplicate recommended target = %q, want nas_primary", got)
+	}
+}
+
+func TestKGQualityReportPageOffsetsEverySampleAndPreservesTotals(t *testing.T) {
+	kg := newTestKG(t)
+	insert := func(id, label, properties string) {
+		t.Helper()
+		if _, err := kg.db.Exec("INSERT INTO kg_nodes (id, label, properties) VALUES (?, ?, ?)", id, label, properties); err != nil {
+			t.Fatalf("insert %q: %v", id, err)
+		}
+	}
+
+	for i := 0; i < 7; i++ {
+		insert(fmt.Sprintf("generic-%02d", i), "files", `{"type":"document"}`)
+		insert(fmt.Sprintf("untyped-%02d", i), fmt.Sprintf("Untyped Node %02d", i), `{}`)
+		insert(fmt.Sprintf("label-a-%02d", i), fmt.Sprintf("Duplicate Label %02d", i), `{"type":"device"}`)
+		insert(fmt.Sprintf("label-b-%02d", i), fmt.Sprintf("Duplicate Label %02d", i), `{"type":"device"}`)
+		insert(fmt.Sprintf("iddup%02d", i), fmt.Sprintf("ID Duplicate %02d", i), `{"type":"device"}`)
+		insert(fmt.Sprintf("id_dup%02d", i), fmt.Sprintf("ID Duplicate %02d", i), `{"type":"device"}`)
+	}
+	for _, id := range []string{"twin-a", "twin_a", "twin-b", "twin_b"} {
+		insert(id, "Twin ID", `{"type":"device"}`)
+	}
+
+	full, err := kg.QualityReport(50)
+	if err != nil {
+		t.Fatalf("QualityReport: %v", err)
+	}
+	if len(full.IsolatedSample) < 10 || len(full.UntypedSample) < 7 || len(full.GenericSample) < 7 || len(full.DuplicateCandidates) < 8 || len(full.IDDuplicateCandidates) < 9 {
+		t.Fatalf("fixture does not provide enough entries for paging: isolated=%d untyped=%d generic=%d label=%d id=%d", len(full.IsolatedSample), len(full.UntypedSample), len(full.GenericSample), len(full.DuplicateCandidates), len(full.IDDuplicateCandidates))
+	}
+
+	checkPage := func(offset int) *KnowledgeGraphQualityReport {
+		t.Helper()
+		page, err := kg.QualityReportPage(2, offset)
+		if err != nil {
+			t.Fatalf("QualityReportPage(%d): %v", offset, err)
+		}
+		wantEnd := func(length int) int { return min(offset+2, length) }
+		if offset < len(full.IsolatedSample) {
+			if !reflect.DeepEqual(page.IsolatedSample, full.IsolatedSample[offset:wantEnd(len(full.IsolatedSample))]) {
+				t.Fatalf("isolated page at offset %d = %#v, want %#v", offset, page.IsolatedSample, full.IsolatedSample[offset:wantEnd(len(full.IsolatedSample))])
+			}
+		} else if len(page.IsolatedSample) != 0 {
+			t.Fatalf("isolated page at offset %d should be empty, got %#v", offset, page.IsolatedSample)
+		}
+		if offset < len(full.UntypedSample) {
+			if !reflect.DeepEqual(page.UntypedSample, full.UntypedSample[offset:wantEnd(len(full.UntypedSample))]) {
+				t.Fatalf("untyped page at offset %d = %#v, want %#v", offset, page.UntypedSample, full.UntypedSample[offset:wantEnd(len(full.UntypedSample))])
+			}
+		} else if len(page.UntypedSample) != 0 {
+			t.Fatalf("untyped page at offset %d should be empty, got %#v", offset, page.UntypedSample)
+		}
+		if offset < len(full.GenericSample) {
+			if !reflect.DeepEqual(page.GenericSample, full.GenericSample[offset:wantEnd(len(full.GenericSample))]) {
+				t.Fatalf("generic page at offset %d = %#v, want %#v", offset, page.GenericSample, full.GenericSample[offset:wantEnd(len(full.GenericSample))])
+			}
+		} else if len(page.GenericSample) != 0 {
+			t.Fatalf("generic page at offset %d should be empty, got %#v", offset, page.GenericSample)
+		}
+		if offset < len(full.DuplicateCandidates) {
+			if !reflect.DeepEqual(page.DuplicateCandidates, full.DuplicateCandidates[offset:wantEnd(len(full.DuplicateCandidates))]) {
+				t.Fatalf("duplicate-label page at offset %d = %#v, want %#v", offset, page.DuplicateCandidates, full.DuplicateCandidates[offset:wantEnd(len(full.DuplicateCandidates))])
+			}
+		} else if len(page.DuplicateCandidates) != 0 {
+			t.Fatalf("duplicate-label page at offset %d should be empty, got %#v", offset, page.DuplicateCandidates)
+		}
+		if offset < len(full.IDDuplicateCandidates) {
+			if !reflect.DeepEqual(page.IDDuplicateCandidates, full.IDDuplicateCandidates[offset:wantEnd(len(full.IDDuplicateCandidates))]) {
+				t.Fatalf("duplicate-ID page at offset %d = %#v, want %#v", offset, page.IDDuplicateCandidates, full.IDDuplicateCandidates[offset:wantEnd(len(full.IDDuplicateCandidates))])
+			}
+		} else if len(page.IDDuplicateCandidates) != 0 {
+			t.Fatalf("duplicate-ID page at offset %d should be empty, got %#v", offset, page.IDDuplicateCandidates)
+		}
+
+		wantTotals := *full
+		wantTotals.IsolatedSample = nil
+		wantTotals.UntypedSample = nil
+		wantTotals.GenericSample = nil
+		wantTotals.DuplicateCandidates = nil
+		wantTotals.IDDuplicateCandidates = nil
+		gotTotals := *page
+		gotTotals.IsolatedSample = nil
+		gotTotals.UntypedSample = nil
+		gotTotals.GenericSample = nil
+		gotTotals.DuplicateCandidates = nil
+		gotTotals.IDDuplicateCandidates = nil
+		if !reflect.DeepEqual(gotTotals, wantTotals) {
+			t.Fatalf("totals changed on page offset %d: got %+v, want %+v", offset, gotTotals, wantTotals)
+		}
+		return page
+	}
+
+	for _, offset := range []int{0, 2, 4, 6, 8, 10} {
+		checkPage(offset)
+	}
+	maxOffset := int(^uint(0) >> 1)
+	last := checkPage(maxOffset)
+	for name, list := range map[string]int{
+		"isolated": len(last.IsolatedSample), "untyped": len(last.UntypedSample), "generic": len(last.GenericSample),
+		"duplicate-label": len(last.DuplicateCandidates), "duplicate-ID": len(last.IDDuplicateCandidates),
+	} {
+		if list != 0 {
+			t.Errorf("%s list for maximum offset has %d entries", name, list)
+		}
+	}
+	if last.IsolatedSample == nil || last.UntypedSample == nil || last.GenericSample == nil || last.DuplicateCandidates == nil || last.IDDuplicateCandidates == nil {
+		t.Fatal("empty page lists must be nonnil")
+	}
+	legacy, err := kg.QualityReport(2)
+	if err != nil {
+		t.Fatalf("legacy QualityReport: %v", err)
+	}
+	first := checkPage(0)
+	if !reflect.DeepEqual(legacy, first) {
+		t.Fatal("QualityReport(limit) no longer matches the first page")
+	}
+	if _, err := kg.QualityReportPage(2, -1); err == nil {
+		t.Fatal("QualityReportPage accepted a negative offset")
+	}
+
+	firstTwin, secondTwin := -1, -1
+	for i, candidate := range full.IDDuplicateCandidates {
+		if candidate.Label == "Twin ID" {
+			if firstTwin < 0 {
+				firstTwin = i
+			} else {
+				secondTwin = i
+				break
+			}
+		}
+	}
+	if firstTwin < 0 || secondTwin < 0 || full.IDDuplicateCandidates[firstTwin].NormalizedLabel >= full.IDDuplicateCandidates[secondTwin].NormalizedLabel {
+		t.Fatalf("equal-label ID duplicate groups are not ordered by normalized identity: %#v", full.IDDuplicateCandidates)
 	}
 }
 
