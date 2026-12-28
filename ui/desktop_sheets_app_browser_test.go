@@ -34,7 +34,8 @@ func TestDesktopSheetsAddressNavigationBrowser(t *testing.T) {
 		page.Keyboard.MustType(input.Enter)
 		page.MustWait(`()=>{
   const app=SheetsApp.instances.get('test'),selection=app.state.selection(),active=document.activeElement;
-  return selection.startRow===3&&selection.startColumn===1&&active.id.startsWith('univer-sheet-main-canvas');
+  return selection.startRow===3&&selection.startColumn===1&&active.id.startsWith('univer-sheet-main-canvas')&&
+    (!active.dataset.uUnitId||active.dataset.uUnitId===app.book.getActiveSheet().getSheetId())&&document.querySelector('[data-notice]').hidden;
  }`)
 		page.Keyboard.MustType(input.ArrowRight)
 		page.MustWait(`()=>{const range=SheetsApp.instances.get('test').state.selection();return range.startRow===3&&range.startColumn===2;}`)

@@ -291,13 +291,16 @@
             pending.observer.disconnect();pending.address.removeEventListener('blur',pending.cancel);
             pending.life.signal.removeEventListener('abort',pending.cancel);
         }
-        function focusGridWhenMounted(address){
+        function focusGridWhenMounted(address,targetSheet,row,column){
             cancelGridFocus();
-            const life=documentLife,expectedBook=book;
+            const life=documentLife,expectedBook=book,sheetId=targetSheet.getSheetId();
             const focus=()=>{
-                if(disposed||life!==documentLife||life.signal.aborted||book!==expectedBook||document.activeElement!==address)return 'cancel';
-                const grid=mount.querySelector('[id^="univer-sheet-main-canvas"]');
+                if(disposed||life!==documentLife||life.signal.aborted||book!==expectedBook||sheet()!==targetSheet||document.activeElement!==address)return 'cancel';
+                const grids=[...mount.querySelectorAll('[id^="univer-sheet-main-canvas"]')];
+                const hasUnitIds=grids.some(item=>Object.hasOwn(item.dataset,'uUnitId'));
+                const grid=hasUnitIds?grids.find(item=>item.dataset.uUnitId===sheetId&&item.getClientRects().length>0):grids.find(item=>item.getClientRects().length>0);
                 if(!grid)return 'wait';
+                targetSheet.scrollToCell(row,column);
                 if(grid.tabIndex<0)grid.tabIndex=0;
                 grid.focus({preventScroll:true});
                 return document.activeElement===grid?'done':'cancel';
@@ -309,7 +312,7 @@
             pendingGridFocus=pending;
             address.addEventListener('blur',pending.cancel);
             life.signal.addEventListener('abort',pending.cancel,{once:true});
-            pending.observer.observe(mount,{childList:true,subtree:true,attributes:true,attributeFilter:['id']});
+            pending.observer.observe(mount,{childList:true,subtree:true,attributes:true,attributeFilter:['id','data-u-unit-id']});
             if(focus()!=='wait')pending.cancel();
         }
         function commitFormula(){
@@ -450,7 +453,7 @@
             ctx.showContextMenu(event.clientX,event.clientY,[item('copy','copy'),item('cut','scissors'),item('paste','clipboard'),{label:tr('paste_special'),icon:'clipboard',items:['pasteValues','pasteFormulas','pasteFormat','pasteTranspose'].map(key=>item(key,'clipboard'))},{separator:true},item('insertRow','plus'),item('insertColumn','plus'),item('deleteRow','trash'),item('deleteColumn','trash'),{separator:true},item('format','sliders'),item('data','grid'),item('chart','analytics')]);
         },{signal:lifecycle.signal});
         root.addEventListener('change',event=>{const key=event.target.dataset.format;if(key)run(()=>{const value=event.target.value,r=selected();if(key==='font')return state.format('ff',value);if(key==='size'){const size=Number(value);if(size>=1&&size<=200)return state.format('fs',size);}if(key==='number')return state.format('n',{pattern:value});});},{signal:lifecycle.signal});
-        find('[data-address]').addEventListener('keydown',event=>{if(event.key==='Enter'&&book){event.preventDefault();try{const r=sheet().getRange(event.target.value.trim().toUpperCase());pin=null;r.activate();sheet().scrollToCell(r.getRange().startRow,r.getRange().startColumn);refresh();focusGridWhenMounted(event.target);}catch(_){notice(tr('invalid_range'),true);}}},{signal:lifecycle.signal});
+        find('[data-address]').addEventListener('keydown',event=>{if(event.key==='Enter'&&book){event.preventDefault();try{const activeSheet=sheet(),r=activeSheet.getRange(event.target.value.trim().toUpperCase()),range=r.getRange();pin=null;r.activate();refresh();focusGridWhenMounted(event.target,activeSheet,range.startRow,range.startColumn);}catch(_){notice(tr('invalid_range'),true);}}},{signal:lifecycle.signal});
         find('[data-formula]').addEventListener('input',()=>{if(!book||ctx.readonly)return;if(!formulaTarget)formulaTarget={sheet:sheet().getSheetId(),range:selection()};formulaChanged=true;find('[data-formula-actions]').hidden=false;panels.formulaHints(find('[data-formula]').value);},{signal:lifecycle.signal});
         find('[data-formula]').addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();commitFormula();event.target.blur();refresh();}if(event.key==='Escape'){event.preventDefault();cancelFormula();}},{signal:lifecycle.signal});
         root.addEventListener('keydown',event=>{
