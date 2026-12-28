@@ -35,7 +35,7 @@ window.runtime=window.AuraRealtimeSpeech=Object.assign(new EventTarget(),{
     async start({profileId}){this.profile=this.config.profiles.find(p=>p.id===profileId);this.sessionId='test';this.state='listening';this.dispatchEvent(new Event('state'));},
     async stop(){this.profile=null;this.sessionId='';this.state='idle';this.dispatchEvent(new Event('state'));}
 });
-</script><script src="/js/realtime-speech/panel.js"></script><script>
+</script><script src="/js/realtime-speech/panel.js"></script><script src="/js/desktop/apps/live-speech.js"></script><script>
 window.root=document.getElementById('panel');
 window.speechLabReadiness={state:params.get('readiness')||'checking'};
 window.remount=()=>AuraRealtimeSpeechUI.mount(root,Object.assign({surface:params.get('surface')||'webchat'},params.get('surface')==='desktop'?{speechLabReadiness}:{}));
@@ -86,4 +86,28 @@ remount();
 	page.MustNavigate(srv.URL + "/fixture?blocked=1").MustWaitLoad()
 	page.MustElement("[data-realtime-profile]").MustSelect("Local")
 	page.MustEval(`()=>{remount();if(selected()!=='local')throw Error('Blocked storage broke the in-memory selection');}`)
+	page.MustEval(`async()=>{
+        // Deliver an old successful response body after a later poll, then after disposal.
+        let tick, readiness, deliver, notify;
+        window.setInterval=fn=>{tick=fn; return 0;};
+        window.AuraRealtimeSpeechUI={mount(el, options){readiness=options.speechLabReadiness; return ()=>{};},refresh(){}};
+        const host=document.createElement('div');
+        const ready={enabled:true,ready:true,asr_ok:true,tts_ok:true};
+        for(const dispose of [false,true]){
+            const reading=new Promise(resolve=>{notify=resolve;});
+            window.fetch=async()=>({ok:true,json:()=>new Promise(resolve=>{deliver=resolve;notify();})});
+            LiveSpeechApp.render('race',{__desktopRuntime:{contentEl:()=>host}});
+            await reading;
+            if(dispose)LiveSpeechApp.dispose('race');
+            else {
+                window.fetch=async()=>({ok:true,json:async()=>({enabled:true,ready:false})});
+                tick();
+                await new Promise(resolve=>setTimeout(resolve,0));
+            }
+            deliver(ready);
+            await new Promise(resolve=>setTimeout(resolve,0));
+            if(readiness.state!==(dispose?'checking':'not_ready'))throw Error('Stale Speech Lab readiness: '+readiness.state);
+            LiveSpeechApp.dispose('race');
+        }
+    }`)
 }

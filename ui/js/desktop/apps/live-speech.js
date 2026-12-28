@@ -127,6 +127,7 @@
                     throw new Error(body.message || body.error || ('HTTP ' + response.status));
                 }
                 const data = await response.json();
+                if (disposed || revision !== refreshRevision) return;
                 box.hidden = false;
                 const managed = !!(data.deployment && data.deployment.managed);
                 const deployState = String((data.deployment && data.deployment.state) || '');

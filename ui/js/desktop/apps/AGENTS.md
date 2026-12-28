@@ -6007,6 +6007,7 @@ buttons and menu popovers remain excluded from those gestures.
   Pass the ASR/TTS readiness result to the shared panel; keep a selected cold,
   starting, or unverified Speech Lab profile visible but disable session start
   until the service reports ready. Keep stop available for an active session.
+  Reject older status responses after decoding their body and on disposal.
   `live-speech-fx.js` loads before `live-speech.js` and renders the
   audio-reactive background canvas (`window.LiveSpeechFX.create`, per-window
   instance with `setEnabled`/`dispose`, FX toggle persisted under
