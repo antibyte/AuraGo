@@ -6379,7 +6379,8 @@ registration lives in `internal/desktop/types.go`.
   are not automatically icon names.
 - Writer visible UI strings use `desktop.writer_*` keys in all
   `ui/lang/desktop/*.json` files. New keys require translations across all 16
-  supported languages.
+  supported languages. Word counts and selected-word labels use localized
+  singular and plural forms.
 - Writer search uses the core's semantic matches and escaped context.
   Ctrl+F focuses Find and Ctrl+H opens Replace. Core 2.46.0 declares
   `replaceMatch` and `replaceAllMatches` but its tree editor refuses them.

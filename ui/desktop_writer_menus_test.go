@@ -73,8 +73,24 @@ func verifyWriterDialogs(t *testing.T, page *rod.Page) {
             const rows=[...dialog().querySelectorAll('.vd-form-static')];
             if(rows.length<4)throw Error('word count shows '+rows.length+' rows');
             if(rows[1].querySelector('strong').textContent!=='3')throw Error('three words expected, got '+rows[1].textContent);
+            if(rows[1].querySelector('span').textContent!=='Words')throw Error('plural count label: '+rows[1].textContent);
             if(dialog().querySelector('[data-form-cancel]'))throw Error('an information dialog has no Cancel');
+            submit();await wait(150);
+            editor.selectMatch(editor.findMatches('AuraGo')[0]);
+            void app.act('wordCount');await wait(200);
+            const selectedRows=[...dialog().querySelectorAll('.vd-form-static')];
+            if(selectedRows[5].querySelector('span').textContent!=='Selected word'||selectedRows[5].querySelector('strong').textContent!=='1')
+                throw Error('singular selected word label: '+selectedRows[5].textContent);
+            submit();await wait(150);
+            editor.exec({type:'selectAll'});editor.exec({type:'paste',text:'one'});await wait(150);
+            if(!document.querySelector('[data-count]').textContent.startsWith('1 word ·'))throw Error('status bar singular count: '+document.querySelector('[data-count]').textContent);
+            void app.act('wordCount');await wait(200);
+            const singularRows=[...dialog().querySelectorAll('.vd-form-static')];
+            if(singularRows[1].querySelector('span').textContent!=='Word'||singularRows[1].querySelector('strong').textContent!=='1')
+                throw Error('singular count dialog label: '+singularRows[1].textContent);
+            submit();await wait(150);
             let leaked=false;const spy=()=>{leaked=true;};
+            void app.act('wordCount');await wait(200);
             document.addEventListener('keydown',spy);
             dialog().querySelector('[type=submit]').dispatchEvent(new KeyboardEvent('keydown',{key:'k',ctrlKey:true,bubbles:true,cancelable:true}));
             document.removeEventListener('keydown',spy);

@@ -476,8 +476,10 @@ func verifyWriterDocumentStart(t *testing.T, page *rod.Page, instanceID string) 
         await new Promise(resolve=>setTimeout(resolve,150));
         const editor=WriterApp.instances.get(id).editor,root=document.querySelector('[data-writer="'+id+'"]'),scroll=root.querySelector('[data-scroll]');
         const selection=editor.surface.state().selection,first=editor.surface.session.paragraphIds()[0];
-        if(scroll.scrollTop>1 || selection.anchor.paragraphId!==first || selection.anchor.offset!==0 || selection.head.paragraphId!==first || selection.head.offset!==0 || !root.querySelector('[data-editor]').contains(document.activeElement))
+        const mount=root.querySelector('[data-editor]');
+        if(scroll.scrollTop>1 || selection.anchor.paragraphId!==first || selection.anchor.offset!==0 || selection.head.paragraphId!==first || selection.head.offset!==0 || !mount.contains(document.activeElement))
             throw Error('Writer did not open ready to type at the start: '+JSON.stringify({scrollTop:scroll.scrollTop,selection,first,active:document.activeElement.outerHTML.slice(0,200)}));
+        if(mount.getAttribute('aria-label')!==writerContext.t('desktop.writer_content'))throw Error('Writer content has no localized accessible name: '+mount.getAttribute('aria-label'));
     }`, instanceID)
 }
 
