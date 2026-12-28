@@ -475,7 +475,7 @@ func TestConfigFeedbackDraftPatchAndSecretsBrowser(t *testing.T) {
 func TestConfigFeedbackDraftLockRuleBrowser(t *testing.T) {
 	page := feedbackPage(t, `
 		<input id="url" data-path="demo.url" value="https://saved.example">
-		<div class="password-wrap"><input id="key" type="password" data-path="demo.api_key" value=""></div>
+		<div class="field-group"><label class="field-label" for="key">API key</label><div class="password-wrap"><input id="key" type="password" data-path="demo.api_key" value=""></div></div>
 		<button id="draft-btn" type="button" data-config-action-draft="true">Draft</button>
 		<button id="plain-btn" type="button">Plain</button>
 		<button id="runtime-btn" type="button" data-config-action-draft="false">Runtime</button>
@@ -511,11 +511,27 @@ func TestConfigFeedbackDraftLockRuleBrowser(t *testing.T) {
 		type('url', 'https://typed.example');
 		expect('field back', locked('draft-btn'), 'false');
 		S.init({ demo: { url: 'https://saved.example' } });
-		expect('no credential saved or typed', [locked('draft-btn'), reasonOf('draft-btn')], ['true', 'Enter credential']);
-		type('key', 'typed-key');
-		expect('credential typed, not yet saved', locked('draft-btn'), 'false');
-		type('key', '');
-		expect('credential removed again', locked('draft-btn'), 'true');
+		expect('no credential saved or typed', locked('draft-btn'), 'true');
+		const missingCredentialReason = document.getElementById('draft-btn-reason');
+		expect('missing credential names focusable field', [reasonOf('draft-btn').includes('API key'), missingCredentialReason.getAttribute('role'), missingCredentialReason.dataset.focusTarget], [true, 'link', 'key']);
+		missingCredentialReason.click();
+		expect('missing credential link focuses field', document.activeElement === document.getElementById('key'), true);
+
+		// A secret replacement must come from real browser text input, not a synthetic event.
+		return JSON.stringify(failures);
+	}`)
+	page.MustElement("#key").MustFocus()
+	page.Keyboard.MustType(input.KeyT, input.KeyY, input.KeyP, input.KeyE, input.KeyD, input.Minus, input.KeyK, input.KeyE, input.KeyY)
+	evalFailures(t, page, `() => {
+		const failures = [];
+		if (document.getElementById('draft-btn').dataset.configActionLocked !== 'false') failures.push('credential typed, not yet saved: button is locked');
+		return JSON.stringify(failures);
+	}`)
+	page.MustElement("#key").MustSelectAllText().MustType(input.Backspace)
+	evalFailures(t, page, `() => {
+		const failures = [];
+		const expect = (name, actual, wanted) => { if (JSON.stringify(actual) !== JSON.stringify(wanted)) failures.push(name + ': got ' + JSON.stringify(actual) + ', want ' + JSON.stringify(wanted)); };
+		if (document.getElementById('draft-btn').dataset.configActionLocked !== 'true') failures.push('credential removed again: button stayed open');
 
 		// the reason joins the existing description instead of replacing it
 		const described = document.getElementById('draft-test-btn').getAttribute('aria-describedby').split(' ');
