@@ -1,4 +1,8 @@
 {
+  "desktop.chess_king": "राजा",
+  "desktop.chess_pawn": "प्यादा",
+  "desktop.chess_square_empty": "खाली खाना",
+  "desktop.chess_square_keys": "तीर वाली कुंजियों से खानों पर जाएँ। Enter या स्पेस से पहले मोहरा और फिर उसका गंतव्य चुनें। Esc से चयन हटाएँ।",
   "desktop.pet_desc_openpets-default": "MIT लाइसेंस वाला अंतर्निहित OpenPets साथी।",
   "desktop.pet_desc_snoopy": "लाल पट्टा पहने छोटा काला-सफ़ेद बीगल, जो कोड लिखते समय चुपचाप साथ रहता है।",
   "desktop.pet_desc_clippit": "Microsoft Agent के ऐनिमेशन फ़्रेम से दोबारा बनाया गया जाना-पहचाना पेपर क्लिप सहायक।",

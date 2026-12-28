@@ -1,4 +1,8 @@
 {
+  "desktop.chess_king": "Král",
+  "desktop.chess_pawn": "Pěšec",
+  "desktop.chess_square_empty": "Prázdné pole",
+  "desktop.chess_square_keys": "Šipkami přejdi na pole. Enter nebo mezerníkem vyber figurku a poté cílové pole. Esc zruší výběr.",
   "desktop.pet_desc_openpets-default": "Vestavěný společník OpenPets s licencí MIT.",
   "desktop.pet_desc_snoopy": "Malý černobílý bígl s červeným obojkem pro klidné chvíle při programování.",
   "desktop.pet_desc_clippit": "Klasický pomocník ve tvaru kancelářské sponky vytvořený z animačních snímků Microsoft Agent.",

@@ -1,4 +1,8 @@
 {
+  "desktop.chess_king": "Kung",
+  "desktop.chess_pawn": "Bonde",
+  "desktop.chess_square_empty": "Tom ruta",
+  "desktop.chess_square_keys": "Flytta mellan rutorna med piltangenterna. Välj först pjäsen och sedan målrutan med Enter eller mellanslag. Esc avbryter valet.",
   "desktop.pet_desc_openpets-default": "Den inbyggda OpenPets-följeslagaren med MIT-licens.",
   "desktop.pet_desc_snoopy": "En liten svartvit beagle med rött halsband för lugna kodstunder.",
   "desktop.pet_desc_clippit": "Den klassiska gemassistenten, återskapad från bildrutor i Microsoft Agent.",

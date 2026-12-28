@@ -1,4 +1,8 @@
 {
+  "desktop.chess_king": "Koning",
+  "desktop.chess_pawn": "Pion",
+  "desktop.chess_square_empty": "Leeg veld",
+  "desktop.chess_square_keys": "Ga met de pijltjestoetsen naar een veld. Kies met Enter of de spatiebalk eerst het stuk en daarna het doelveld. Esc heft de selectie op.",
   "desktop.pet_desc_openpets-default": "Het ingebouwde OpenPets-maatje met MIT-licentie.",
   "desktop.pet_desc_snoopy": "Een kleine zwart-witte beagle met een rode halsband om rustig mee te programmeren.",
   "desktop.pet_desc_clippit": "De klassieke paperclipassistent, nagemaakt met animatiebeelden van Microsoft Agent.",

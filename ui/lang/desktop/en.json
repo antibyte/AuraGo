@@ -1,4 +1,8 @@
 {
+  "desktop.chess_king": "King",
+  "desktop.chess_pawn": "Pawn",
+  "desktop.chess_square_empty": "Empty square",
+  "desktop.chess_square_keys": "Use the arrow keys to move between squares. Press Enter or Space to select a piece, then its destination. Esc clears the selection.",
   "desktop.pet_desc_openpets-default": "The built-in OpenPets companion (MIT licensed).",
   "desktop.pet_desc_snoopy": "A tiny black-and-white beagle with a red collar for calm coding sessions.",
   "desktop.pet_desc_clippit": "A classic paperclip assistant rebuilt from Microsoft Agent animation frames.",

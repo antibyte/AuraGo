@@ -1,4 +1,8 @@
 {
+  "desktop.chess_king": "王",
+  "desktop.chess_pawn": "兵",
+  "desktop.chess_square_empty": "空格子",
+  "desktop.chess_square_keys": "使用方向键在棋格之间移动。按回车键或空格键先选择棋子，再选择目标棋格。按 Esc 取消选择。",
   "desktop.pet_desc_openpets-default": "采用 MIT 许可证的内置 OpenPets 伙伴。",
   "desktop.pet_desc_snoopy": "一只戴红项圈的黑白小猎兔犬，静静地陪你写代码。",
   "desktop.pet_desc_clippit": "用 Microsoft Agent 动画帧重现的经典回形针助手。",

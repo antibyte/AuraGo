@@ -1,4 +1,8 @@
 {
+  "desktop.chess_king": "キング",
+  "desktop.chess_pawn": "ポーン",
+  "desktop.chess_square_empty": "空きマス",
+  "desktop.chess_square_keys": "矢印キーでマスを移動します。Enter キーかスペースキーで駒を選び、次に移動先を選びます。Esc キーで選択を解除します。",
   "desktop.pet_desc_openpets-default": "MIT ライセンスの標準 OpenPets コンパニオン。",
   "desktop.pet_desc_snoopy": "赤い首輪をつけた白黒の小さなビーグル。静かにプログラミングに付き合ってくれます。",
   "desktop.pet_desc_clippit": "Microsoft Agent のアニメーションのコマから再現した、おなじみのクリップ型アシスタント。",

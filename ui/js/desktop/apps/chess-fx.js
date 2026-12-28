@@ -775,6 +775,7 @@
             '<span><kbd>M</kbd>' + esc(t('desktop.chess_sound')) + '</span>' +
             '<span><kbd>V</kbd>' + esc(t('desktop.chess_commentary')) + '</span>' +
             '<span><kbd>←</kbd><kbd>→</kbd>' + esc(t('desktop.chess_tab_moves')) + '</span>' +
+            '<span class="vd-chess-square-keys">' + esc(t('desktop.chess_square_keys')) + '</span>' +
             '</div>' +
             '</aside></div>';
     }

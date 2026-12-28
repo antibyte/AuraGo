@@ -1,4 +1,8 @@
 {
+  "desktop.chess_king": "Βασιλιάς",
+  "desktop.chess_pawn": "Πιόνι",
+  "desktop.chess_square_empty": "Κενό τετράγωνο",
+  "desktop.chess_square_keys": "Κινήσου με τα βέλη. Με Enter ή διάστημα επίλεξε πρώτα το κομμάτι και μετά τον προορισμό. Το Esc ακυρώνει την επιλογή.",
   "desktop.pet_desc_openpets-default": "Ο ενσωματωμένος σύντροφος του OpenPets με άδεια MIT.",
   "desktop.pet_desc_snoopy": "Ένα μικρό ασπρόμαυρο μπιγκλ με κόκκινο κολάρο για ήρεμες ώρες προγραμματισμού.",
   "desktop.pet_desc_clippit": "Ο κλασικός βοηθός σε σχήμα συνδετήρα, φτιαγμένος από καρέ του Microsoft Agent.",

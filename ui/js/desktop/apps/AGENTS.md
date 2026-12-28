@@ -5642,7 +5642,7 @@ buttons and menu popovers remain excluded from those gestures.
   (core game loop), `chess-fx.js` (template, effects, audio, chrome helpers via
   `window.ChessChrome`, skin helpers, the promotion dialog, the move list and
   the tab strip), `chess-table.js` (`window.ChessTable`: player plates, clocks,
-  capture trays and rim coordinates), `chess-commentary.js` (situation
+  capture trays, rim coordinates and the accessible 2D board), `chess-commentary.js` (situation
   classifier and TTS client), `chess-engine.js` (Stockfish worker bridge),
   `chess-agent.js` (AuraGo agent move API client), `chess-coach.js`
   (`window.ChessCoach`: computer vs computer, the cheat button and the hint,
@@ -5652,6 +5652,11 @@ buttons and menu popovers remain excluded from those gestures.
   `chess-3d-markers.js` (`window.ChessMarkers3D`: the flat marks on the
   squares), the capture duels (`chess-3d-duel*.js`, `chess-3d-grip.js`,
   `chess-3d-shatter.js`) and `chess-3d.js` (the optional 3D board).
+- The 2D board has one Tab stop. Keep the coordinate, occupant and selection
+  on the visible SVG squares when cm-chessboard replaces them. Arrows follow
+  the board orientation. Enter and Space use the normal move validation,
+  Escape cancels the selection. Keep review and watching read-only.
+  Verify with `node scripts/test-chess-browser.mjs`.
 - Chess captures in the 3D view are staged duels. `chess-3d-duel.js` conducts:
   `chess-3d-figures.js` hands it each capture as one step of the move queue,
   and it runs the duel clock, slow motion, freezes and events.

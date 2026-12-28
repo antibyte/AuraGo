@@ -1,4 +1,8 @@
 {
+  "desktop.chess_king": "Konge",
+  "desktop.chess_pawn": "Bonde",
+  "desktop.chess_square_empty": "Tomt felt",
+  "desktop.chess_square_keys": "Flytt mellom feltene med piltastene. Velg først brikken og deretter målfeltet med Enter eller mellomrom. Esc opphever valget.",
   "desktop.pet_desc_openpets-default": "Den innebygde OpenPets-følgesvennen med MIT-lisens.",
   "desktop.pet_desc_snoopy": "En liten svart og hvit beagle med rødt halsbånd for rolige kodestunder.",
   "desktop.pet_desc_clippit": "Den klassiske bindersassistenten, gjenskapt fra animasjonsbilder i Microsoft Agent.",

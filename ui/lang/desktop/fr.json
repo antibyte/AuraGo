@@ -1,4 +1,8 @@
 {
+  "desktop.chess_king": "Roi",
+  "desktop.chess_pawn": "Pion",
+  "desktop.chess_square_empty": "Case vide",
+  "desktop.chess_square_keys": "Déplace-toi avec les flèches. Avec Entrée ou Espace, choisis la pièce puis la case d’arrivée. Échap annule la sélection.",
   "desktop.pet_desc_openpets-default": "Le compagnon OpenPets intégré sous licence MIT.",
   "desktop.pet_desc_snoopy": "Un petit beagle noir et blanc au collier rouge pour coder au calme.",
   "desktop.pet_desc_clippit": "Le célèbre assistant en forme de trombone, recréé à partir des images d’animation de Microsoft Agent.",

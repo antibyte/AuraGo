@@ -1,4 +1,8 @@
 {
+  "desktop.chess_king": "Rei",
+  "desktop.chess_pawn": "Peão",
+  "desktop.chess_square_empty": "Casa vazia",
+  "desktop.chess_square_keys": "Use as setas para mudar de casa. Com Enter ou Espaço, escolha a peça e depois o destino. Esc cancela a seleção.",
   "desktop.pet_desc_openpets-default": "O companheiro integrado do OpenPets com licença MIT.",
   "desktop.pet_desc_snoopy": "Um pequeno beagle preto e branco com coleira vermelha para programar com tranquilidade.",
   "desktop.pet_desc_clippit": "O clássico assistente em forma de clipe, recriado a partir de quadros de animação do Microsoft Agent.",

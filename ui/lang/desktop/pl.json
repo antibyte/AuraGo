@@ -1,4 +1,8 @@
 {
+  "desktop.chess_king": "Król",
+  "desktop.chess_pawn": "Pion",
+  "desktop.chess_square_empty": "Puste pole",
+  "desktop.chess_square_keys": "Poruszaj się strzałkami. Klawiszem Enter lub spacją wybierz najpierw bierkę, a potem pole docelowe. Esc anuluje wybór.",
   "desktop.pet_desc_openpets-default": "Wbudowany towarzysz OpenPets na licencji MIT.",
   "desktop.pet_desc_snoopy": "Mały czarno-biały beagle w czerwonej obroży do spokojnego programowania.",
   "desktop.pet_desc_clippit": "Klasyczny asystent w kształcie spinacza, odtworzony z klatek animacji Microsoft Agent.",

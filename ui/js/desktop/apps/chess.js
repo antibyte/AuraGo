@@ -84,6 +84,7 @@
         state.audio?.dispose();
         quiet(() => state.fx?.dispose());
         quiet(() => window.ChessView3D?.dispose(state));
+        quiet(() => state.squareKeys?.dispose());
         quiet(() => state.board?.destroy());
         quiet(() => state.resizeObserver?.disconnect());
         if (state.resizeHandler) window.removeEventListener('resize', state.resizeHandler);
@@ -311,6 +312,12 @@
             extensions: [{ class: Markers, props: { autoMarkers: null, sprite: 'markers.svg' } }]
         });
         window.ChessBoardSkin?.apply(state);
+        state.squareKeys = window.ChessTable.bindSquares(state, {
+            canMove: () => !state.busy && !state.reviewActive && !isGameOver(state) && canPlayerMove(state),
+            select: square => canStartMove(state, square),
+            move: (from, to) => requestPlayerMove(state, from, to),
+            cancel: () => clearMoveMarkers(state)
+        });
     }
 
     function attachBoardResizeObserver(state) {
@@ -796,6 +803,7 @@
     }
 
     function updateSelectMarker(state) {
+        state.squareKeys?.sync();
         if (!state.board || !state.vendor?.MARKER_TYPE) return;
         const MT = state.vendor.MARKER_TYPE;
         try {
@@ -850,6 +858,7 @@
         state.refs.resign.disabled = !idle || !state.game;
         state.refs.draw.disabled = !idle || !state.game;
         window.ChessCoach?.syncControls(state);
+        state.squareKeys?.sync();
         if (!idle || !canPlayerMove(state)) { state.board.disableMoveInput(); return; }
         state.board.disableMoveInput();
         const color = playerSide(state) === 'b' ? state.vendor.COLOR.black : state.vendor.COLOR.white;

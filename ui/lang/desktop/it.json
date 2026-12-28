@@ -1,4 +1,8 @@
 {
+  "desktop.chess_king": "Re",
+  "desktop.chess_pawn": "Pedone",
+  "desktop.chess_square_empty": "Casella vuota",
+  "desktop.chess_square_keys": "Spostati con le frecce. Con Invio o Spazio scegli prima il pezzo e poi la destinazione. Esc annulla la selezione.",
   "desktop.pet_desc_openpets-default": "Il compagno OpenPets integrato con licenza MIT.",
   "desktop.pet_desc_snoopy": "Un piccolo beagle bianco e nero con il collare rosso per programmare in tranquillità.",
   "desktop.pet_desc_clippit": "Il classico assistente a forma di graffetta, ricreato dai fotogrammi di Microsoft Agent.",

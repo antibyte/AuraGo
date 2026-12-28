@@ -1,4 +1,8 @@
 {
+  "desktop.chess_king": "Rey",
+  "desktop.chess_pawn": "Peón",
+  "desktop.chess_square_empty": "Casilla vacía",
+  "desktop.chess_square_keys": "Muévete con las flechas. Pulsa Intro o Espacio para elegir primero la pieza y después el destino. Esc anula la selección.",
   "desktop.pet_desc_openpets-default": "El compañero integrado de OpenPets con licencia MIT.",
   "desktop.pet_desc_snoopy": "Un pequeño beagle blanco y negro con collar rojo para programar con calma.",
   "desktop.pet_desc_clippit": "El clásico asistente con forma de clip, recreado a partir de fotogramas de Microsoft Agent.",

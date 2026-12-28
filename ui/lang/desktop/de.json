@@ -1,4 +1,8 @@
 {
+  "desktop.chess_king": "König",
+  "desktop.chess_pawn": "Bauer",
+  "desktop.chess_square_empty": "Leeres Feld",
+  "desktop.chess_square_keys": "Mit den Pfeiltasten gehst du von Feld zu Feld. Wähle mit Eingabe oder Leertaste erst die Figur, dann das Ziel. Esc hebt die Auswahl auf.",
   "desktop.pet_desc_openpets-default": "Der integrierte OpenPets-Begleiter mit MIT-Lizenz.",
   "desktop.pet_desc_snoopy": "Ein kleiner schwarz-weißer Beagle mit rotem Halsband, der Dir beim Programmieren Gesellschaft leistet.",
   "desktop.pet_desc_clippit": "Die klassische Büroklammer als Assistent, nachgebaut aus Animationsbildern von Microsoft Agent.",
