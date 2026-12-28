@@ -654,20 +654,26 @@ func TestDesktopVideoStudioBrowser(t *testing.T) {
 			{id:'rejected',kind:'generate',status:'failed',error:'generation_provider_failed',result:{provider_http_status:400}},
 			{id:'provider-failed',kind:'generate',status:'failed',error:'generation_provider_failed'},
 			{id:'uncertain',kind:'generate',status:'failed',error:'generation_failed',external_status_unknown:true},
+			{id:'uncertain-two',kind:'generate',status:'interrupted',error:'generation_failed',external_status_unknown:true},
 			{id:'interrupted',kind:'generate',status:'interrupted',external_status_unknown:true},
 			{id:'running',kind:'generate',status:'running',external_status_unknown:true}
 		];
-		await wait(()=>document.querySelectorAll('.vs-job-error').length===7);
+		await wait(()=>document.querySelectorAll('.vs-job-error').length===8);
 		const messages=Array.from(document.querySelectorAll('.vs-job-error'),el=>el.textContent),locale=window.fixtureLocales.en;
 		for(const key of ['projectStorageFull','fileTooLarge','generatedImportFailed','generationStatusUnknown','generationProviderFailed'])if(!messages.includes(locale['videoStudio.'+key]))throw new Error('missing localized job error: '+key);
 		if(!messages.includes(locale['videoStudio.generationProviderRejected'].replace('{{status}}','400')))throw new Error('missing localized provider rejection');
 		if(document.querySelector('.vs-job-running .vs-job-error'))throw new Error('running provider request was reported as uncertain');
 		window.fixtureJobs=window.fixtureJobs.filter(job=>job.id!=='running');
 		await wait(()=>document.querySelector('[data-jobs-label]')?.textContent===locale['videoStudio.generationStatusUnknownLabel']);
-		const check=document.querySelector('[data-job-status-refresh="uncertain"]');if(!check||!document.querySelector('[data-job-status-checked]')?.textContent.includes(locale['videoStudio.generationStatusChecked'].split('{{time}}')[0]))throw new Error('uncertain job lacks its last local status check');
+		const check=document.querySelector('[data-job-status-refresh="uncertain"]'),firstCheck=document.querySelector('[data-job="uncertain"] [data-job-status-checked]'),secondCheck=document.querySelector('[data-job="uncertain-two"] [data-job-status-checked]');
+		if(!check||!firstCheck?.textContent.includes(locale['videoStudio.generationStatusChecked'].split('{{time}}')[0])||!secondCheck?.textContent.includes(locale['videoStudio.generationStatusChecked'].split('{{time}}')[0]))throw new Error('uncertain jobs lack their local status check times');
+		clearInterval(window.VideoStudioApp.instances.get('fixture').jobsTimer);
+		const firstBefore=Number(firstCheck.dataset.checkedAt),secondBefore=Number(secondCheck.dataset.checkedAt);
 		const postCount=window.fixtureCalls.filter(([method])=>method==='POST').length;
-		check.click();await wait(()=>window.fixtureCalls.some(([method,path])=>method==='GET'&&path.endsWith('/jobs/uncertain')));
+		check.click();await wait(()=>Number(firstCheck.dataset.checkedAt)>firstBefore);
 		if(window.fixtureCalls.filter(([method])=>method==='POST').length!==postCount)throw new Error('status-only refresh submitted another request');
+		if(Number(secondCheck.dataset.checkedAt)!==secondBefore)throw new Error('refreshing one uncertain job changed another job’s last-check time');
+		if(!window.fixtureCalls.some(([method,path])=>method==='GET'&&path.endsWith('/jobs/uncertain')))throw new Error('status-only refresh did not use the single-job GET');
 	}`)
 
 	page.MustEval(`async()=>{

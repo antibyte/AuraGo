@@ -31,12 +31,14 @@
 
     async function loadJobs(s) {
         if (!s.projectId || s.disposed) return;
-        const projectId = s.projectId, epoch = s.projectEpoch;
+        const projectId = s.projectId, epoch = s.projectEpoch, requestSeq = s.jobsRequestSeq = (s.jobsRequestSeq || 0) + 1;
         const response = await request(API + '/jobs?project_id=' + encodeURIComponent(projectId), { signal: s.abort.signal });
-        if (s.disposed || epoch !== s.projectEpoch || projectId !== s.projectId) return;
+        if (s.disposed || epoch !== s.projectEpoch || projectId !== s.projectId || requestSeq !== s.jobsRequestSeq) return;
         const previous = new Map(s.jobs.map(job => [job.id, job.status]));
         s.jobs = Array.isArray(response.body.jobs) ? response.body.jobs : [];
-        s.jobsLastCheckedAt = Date.now();
+        if (!s.jobStatusCheckedAt) s.jobStatusCheckedAt = new Map();
+        const checkedAt = Date.now();
+        s.jobs.forEach(job => { if (job.id) s.jobStatusCheckedAt.set(job.id, checkedAt); });
         s.jobs.forEach(job => {
             if (TERMINAL.includes(job.status) && !s.finishedJobs?.has(job.id)) {
                 if (!s.finishedJobs) s.finishedJobs = new Set();
@@ -53,9 +55,10 @@
         pumpProxies(s);
     }
     function fill(text, vars) { return Object.keys(vars || {}).reduce((out, key) => out.split('{{' + key + '}}').join(vars[key]), text); }
-    function jobStatusCheckedText(s) {
-        if (!s.jobsLastCheckedAt) return '';
-        const time = new Date(s.jobsLastCheckedAt).toLocaleTimeString(P.uiLocale(), { hour: '2-digit', minute: '2-digit' });
+    function jobStatusCheckedText(s, id) {
+        const checkedAt = s.jobStatusCheckedAt?.get(id);
+        if (!checkedAt) return '';
+        const time = new Date(checkedAt).toLocaleTimeString(P.uiLocale(), { hour: '2-digit', minute: '2-digit' });
         return fill(tr(s, 'generationStatusChecked', 'AuraGo status checked at {{time}}'), { time });
     }
     async function refreshJobStatus(s, id) {
@@ -68,15 +71,16 @@
         const host = s.q('[data-jobs]');
         const button = host && [...host.querySelectorAll('[data-job-status-refresh]')].find(item => item.dataset.jobStatusRefresh === id);
         if (button) { button.disabled = true; button.setAttribute('aria-busy', 'true'); }
-        const projectId = s.projectId, epoch = s.projectEpoch;
+        const projectId = s.projectId, epoch = s.projectEpoch, requestSeq = s.jobsRequestSeq = (s.jobsRequestSeq || 0) + 1;
         try {
             const response = await request(API + '/jobs/' + encodeURIComponent(id), { signal: s.abort.signal });
-            if (s.disposed || epoch !== s.projectEpoch || projectId !== s.projectId) return;
+            if (s.disposed || epoch !== s.projectEpoch || projectId !== s.projectId || requestSeq !== s.jobsRequestSeq) return;
             const index = s.jobs.findIndex(job => job.id === id);
             const updated = response.body;
             if (index < 0 || !updated || updated.id !== id || updated.project_id !== projectId) return;
             s.jobs[index] = updated;
-            s.jobsLastCheckedAt = Date.now();
+            if (!s.jobStatusCheckedAt) s.jobStatusCheckedAt = new Map();
+            s.jobStatusCheckedAt.set(id, Date.now());
             renderJobs(s);
         } finally {
             s.jobStatusRefreshes.delete(id);
@@ -200,7 +204,10 @@
                 item.querySelector('.vs-job-state').textContent = stateOf(job);
                 if (bar) { bar.setAttribute('aria-valuenow', String(percentOf(job))); bar.firstElementChild.style.width = percentOf(job) + '%'; }
                 const checked = item.querySelector('[data-job-status-checked]');
-                if (checked) checked.textContent = jobStatusCheckedText(s);
+                if (checked) {
+                    checked.textContent = jobStatusCheckedText(s, job.id);
+                    checked.dataset.checkedAt = String(s.jobStatusCheckedAt?.get(job.id) || '');
+                }
             });
             return;
         }
@@ -217,7 +224,8 @@
             const id = esc(s, job.id), name = esc(s, job.kind === 'render' ? dlName : tr(s, 'job_' + job.kind, job.kind)), download = esc(s, tr(s, 'download', 'Download'));
             const tools = (artifact ? `<a class="vs-icon-button is-dense is-quiet" href="${esc(s, artifact)}" download="${esc(s, dlName)}" aria-label="${download}" title="${download}">${icon('download', 16)}</a>` : '')
                 + (terminal ? tool(`data-stop-watch="${id}"`, 'close', esc(s, tr(s, 'jobRemove', 'Remove from the list'))) : job.kind === 'generate' ? tool(`data-stop-watch="${id}"`, 'close', esc(s, tr(s, 'stopTracking', 'Stop tracking'))) : tool(`data-cancel-job="${id}"`, 'close', esc(s, tr(s, 'cancelJob', 'Cancel'))));
-            const statusCheck = failure && job.external_status_unknown ? `<div class="vs-job-status-check"><small data-job-status-checked>${esc(s, jobStatusCheckedText(s))}</small><button type="button" class="vs-text-button" data-job-status-refresh="${id}">${esc(s, tr(s, 'generationStatusCheck', 'Check AuraGo status'))}</button></div>` : '';
+            const checkedAt = s.jobStatusCheckedAt?.get(job.id) || '';
+            const statusCheck = failure && job.external_status_unknown ? `<div class="vs-job-status-check"><small data-job-status-checked data-checked-at="${checkedAt}">${esc(s, jobStatusCheckedText(s, job.id))}</small><button type="button" class="vs-text-button" data-job-status-refresh="${id}">${esc(s, tr(s, 'generationStatusCheck', 'Check AuraGo status'))}</button></div>` : '';
             return `<article class="vs-job vs-job-${esc(s, job.status)}" data-job="${id}"><strong>${name}</strong><span class="vs-job-tools">${tools}</span><small class="vs-job-state">${esc(s, stateOf(job))}</small>${terminal ? '' : `<div class="vs-job-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}" aria-label="${name}"><i style="width:${percent}%"></i></div>`}${failure ? '<small class="vs-job-error">' + esc(s, fill(tr(s, failure[0], failure[1]), failure[2])) + '</small>' : ''}${statusCheck}</article>`;
         }).join('') : `<p class="vs-pop-none">${esc(s, tr(s, 'noJobs', 'No tasks right now.'))}</p>`;
         host.insertAdjacentHTML('beforeend', link);
