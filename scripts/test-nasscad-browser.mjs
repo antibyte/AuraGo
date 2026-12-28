@@ -10,9 +10,29 @@ const playwright = process.env.AURAGO_PLAYWRIGHT || (fs.existsSync('browser_auto
 const {chromium} = require(playwright);
 const root = path.resolve('internal/desktop/bundled_apps/nasscad');
 const manifest = JSON.parse(fs.readFileSync(path.join(root, 'provenance.json')));
+function htmlScriptInsertionPoint(html) {
+  const tags = /<script\b[^>]*>|<\/script\s*>|<\/body\s*>|<\/html\s*>/gi;
+  let inScript = false, bodyClose = -1, htmlClose = -1, match;
+  while ((match = tags.exec(html)) !== null) {
+    const tag = match[0].toLowerCase();
+    if (inScript) {
+      if (tag.startsWith('</script')) inScript = false;
+      continue;
+    }
+    if (tag.startsWith('<script')) inScript = true;
+    else if (tag.startsWith('</body')) bodyClose = match.index;
+    else if (tag.startsWith('</html')) htmlClose = match.index;
+  }
+  return bodyClose >= 0 ? bodyClose : htmlClose >= 0 ? htmlClose : html.length;
+}
 // Exercise the monolithic workspace entry used by the Desktop seeder.
-const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8').replace(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>\s*<\/script>/gi,
+let html = fs.readFileSync(path.join(root, 'index.html'), 'utf8').replace(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>\s*<\/script>/gi,
   (_, name) => `<script>\n${fs.readFileSync(path.join(root, name), 'utf8')}\n</script>`);
+const manifoldSource = fs.readFileSync(path.join(root, 'nasscad-manifold-wasm.js'), 'utf8');
+assert(!/<\/script/i.test(manifoldSource), 'Manifold loader must be safe to inline in the monolithic entry');
+const bodyClose = htmlScriptInsertionPoint(html);
+html = html.slice(0, bodyClose) + `<script>\n${manifoldSource}\n</script>\n` + html.slice(bodyClose);
+assert(html.includes('globalThis._NASSCAD_MANIFOLD_WASM = {'), 'monolithic fixture must include the Manifold source');
 const requests = [], denied = [], optionalMissing = [], errors = [];
 const prefix = '/desktop-ticket/nasscad-browser-fixture/files/desktop/Apps/nasscad/';
 const policy = fs.readFileSync('internal/server/server_routes_ui.go','utf8').match(/const desktopAppWorkspaceCSP = "([^"]+)"/)[1];
@@ -58,6 +78,15 @@ try {
   try { await page.waitForFunction(() => typeof addPrimitive === 'function' && typeof scene !== 'undefined'); }
   catch(error){console.log('NASSCAD app init diagnostics:', {errors,requests,denied});throw error;}
   console.log('NASSCAD browser fixture: app initialized');
+  const manifoldState = await page.evaluate(() => ({
+    has:!!globalThis._NASSCAD_MANIFOLD_WASM,
+    type:typeof globalThis._NASSCAD_MANIFOLD_WASM,
+    scriptCount:document.scripts.length,
+    lastScript:document.scripts[document.scripts.length-1]?.textContent?.slice(0,100)
+  }));
+  assert.equal(manifoldState.has, true,
+    'monolithic entry must provide the Manifold worker source before any CSG request: ' + JSON.stringify({manifoldState,errors,requests,denied}));
+  assert(!requests.includes('nasscad-manifold-wasm.js'), 'monolithic entry must not fetch the Manifold sibling script');
   await page.waitForFunction(() => document.getElementById('idb-status')?.textContent.includes('Session Undo'));
   console.log('NASSCAD browser fixture: opaque IDB fallback ready');
   const historyMode = await page.evaluate(() => ({origin:self.origin, idbReady:_idbReady, notice:document.getElementById('idb-status').title}));
@@ -150,14 +179,30 @@ try {
   await waitJournal();
   await page.evaluate(() => _wasmCsgLoadScript());
   assert.equal(await page.evaluate(() => !!globalThis._NASSCAD_MANIFOLD_WASM), true);
+  assert(!requests.includes('nasscad-manifold-wasm.js'), 'lazy Manifold load must reuse the inline source');
   await page.evaluate(() => {
     addPrimitive('sphere');
     objs[1].mesh.position.x = 10;
     objs[1].mesh.updateMatrixWorld(true);
     selObj(objs[0], true);
   });
+  const failedCSG = await page.evaluate(async () => {
+    const before = {undo:_undoKeys.length,redo:_redoKeys.length,objects:objs.length,objCnt};
+    const original = _medusaRequire;
+    _medusaRequire = async () => { throw new Error('fixture: CSG engine unavailable'); };
+    try { await doCSG('subtract'); } finally { _medusaRequire = original; }
+    await new Promise(resolve => {
+      const poll = () => !_journalBusy && !_journalQueue.length ? resolve() : setTimeout(poll, 0);
+      poll();
+    });
+    return {before,after:{undo:_undoKeys.length,redo:_redoKeys.length,objects:objs.length,objCnt}};
+  });
+  assert.deepEqual(failedCSG.after, failedCSG.before,
+    'failed subtraction must preserve both source objects and Undo/Redo history');
   await page.evaluate(() => doCSG('subtract'));
   await page.waitForFunction(() => !_csgBusy);
+  assert.equal(await page.evaluate(() => _undoKeys.length), failedCSG.after.undo + 1,
+    'successful subtraction must add exactly one undo step');
   const opaqueCsg = await page.evaluate(() => ({
     origin: self.origin,
     engine: _csgEngine,
@@ -251,7 +296,8 @@ try {
   await page.waitForFunction(() => NASSOpenSCAD._state.name === 'CSG');
   assert(requests.includes('nasscad-openscad-worker.js') && requests.includes('nasscad-openscad-examples.js'));
   assert.deepEqual(downloads,[],'preparing email must never start a browser download');
-  for (const name of ['nasscad-manifold-wasm.js','web-ifc-api-iife.js','nasscad-ifc-wasm.js']) assert(requests.includes(name), `${name} did not load`);
+  for (const name of ['web-ifc-api-iife.js','nasscad-ifc-wasm.js']) assert(requests.includes(name), `${name} did not load`);
+  assert(!requests.includes('nasscad-manifold-wasm.js'), 'Manifold loader must stay inline and avoid a sibling request');
   assert.deepEqual(denied, [], 'dynamic assets lost the workspace access token');
   assert(optionalMissing.every(name => name === 'opencascade.wasm.data.js'), 'unexpected optional asset request: ' + JSON.stringify(optionalMissing));
   assert.deepEqual(errors, [], 'NASSCAD raised browser errors');

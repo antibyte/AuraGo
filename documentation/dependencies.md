@@ -254,7 +254,7 @@ neither a Docker container nor the native MEDUSA service. See the bundled
 `THIRD-PARTY.md`, `SOURCE.md` and `openscad-wasm-build.zip` for sources and notices.
 
 New installs use `Apps/nasscad/index.html`. For a recognized, unmodified older
-entry, AuraGo installs the update in `Apps/nasscad/4.7.0-github.c1f3c69f/` and
+entry, AuraGo installs the update in `Apps/nasscad/4.7.0-github.c1f3c69f-r3/` and
 opens it from the Desktop launcher. The original stays in place. Locally edited
 entries continue to open as before.
 
