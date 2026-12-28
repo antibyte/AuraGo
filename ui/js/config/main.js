@@ -3662,7 +3662,10 @@ async function saveConfig() {
                 updateSaveDockValidation(false);
             }
             status.className = 'save-status error';
-            status.textContent = '✗ ' + (result.message || t('config.save_bar.error'));
+            const errorMessage = result.code === 'workspace_compatibility_unverified'
+                ? t('config.virtual_computers.workspace_compatibility_unverified')
+                : (result.message || t('config.save_bar.error'));
+            status.textContent = '✗ ' + errorMessage;
         }
     } catch (e) {
         status.className = 'save-status error';

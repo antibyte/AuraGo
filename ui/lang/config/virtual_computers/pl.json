@@ -43,6 +43,7 @@
   "config.virtual_computers.status_ok": "Komputery wirtualne są skonfigurowane.",
   "config.virtual_computers.status_disabled": "Komputery wirtualne są wyłączone.",
   "config.virtual_computers.status_error": "Sprawdzenie Komputerów wirtualnych nie powiodło się:",
+  "config.virtual_computers.workspace_compatibility_unverified": "Nie udało się potwierdzić zgodności obszaru roboczego. Sprawdź dostępność płaszczyzny sterowania i spróbuj ponownie. Potrzeba naprawy nie została potwierdzona.",
   "config.virtual_computers.token_empty": "Token nie może być pusty",
   "config.virtual_computers.token_save_failed": "Nie udało się zapisać tokenu",
   "help.virtual_computers.enabled": "Włącza interfejs i trasy API Komputerów wirtualnych.",

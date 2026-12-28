@@ -43,6 +43,7 @@
   "config.virtual_computers.status_ok": "Los computadores virtuales están configurados.",
   "config.virtual_computers.status_disabled": "Los computadores virtuales están desactivados.",
   "config.virtual_computers.status_error": "Falló la comprobación de los computadores virtuales:",
+  "config.virtual_computers.workspace_compatibility_unverified": "No se pudo verificar la compatibilidad del espacio de trabajo. Comprueba la disponibilidad del plano de control e inténtalo de nuevo. No se ha confirmado que haga falta reparar.",
   "config.virtual_computers.token_empty": "El token no debe estar vacío",
   "config.virtual_computers.token_save_failed": "No se pudo guardar el token",
   "help.virtual_computers.enabled": "Activa la UI y las rutas de API de Virtual Computers.",

@@ -43,6 +43,7 @@
   "config.virtual_computers.status_ok": "Virtuální počítače jsou nakonfigurovány.",
   "config.virtual_computers.status_disabled": "Virtuální počítače jsou vypnuté.",
   "config.virtual_computers.status_error": "Kontrola virtuálních počítačů selhala:",
+  "config.virtual_computers.workspace_compatibility_unverified": "Kompatibilitu pracovního prostoru se nepodařilo ověřit. Zkontroluj dostupnost řídicí služby a zkus to znovu. Potřeba opravy nebyla potvrzena.",
   "config.virtual_computers.token_empty": "Token nesmí být prázdný",
   "config.virtual_computers.token_save_failed": "Nepodařilo se uložit token",
   "help.virtual_computers.enabled": "Povoluje UI a trasy API virtuálních počítačů.",

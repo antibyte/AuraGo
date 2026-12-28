@@ -43,6 +43,7 @@
   "config.virtual_computers.status_ok": "Les ordinateurs virtuels sont configurés.",
   "config.virtual_computers.status_disabled": "Les ordinateurs virtuels sont désactivés.",
   "config.virtual_computers.status_error": "Échec de la vérification des ordinateurs virtuels :",
+  "config.virtual_computers.workspace_compatibility_unverified": "La compatibilité de l’espace de travail n’a pas pu être vérifiée. Vérifiez la disponibilité du plan de contrôle et réessayez. La nécessité d’une réparation n’est pas confirmée.",
   "config.virtual_computers.token_empty": "Le jeton ne doit pas être vide",
   "config.virtual_computers.token_save_failed": "Échec de l'enregistrement du jeton",
   "help.virtual_computers.enabled": "Active l'interface et les routes API des ordinateurs virtuels.",

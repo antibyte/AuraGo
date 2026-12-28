@@ -43,6 +43,7 @@
   "config.virtual_computers.status_ok": "Virtuele computers zijn geconfigureerd.",
   "config.virtual_computers.status_disabled": "Virtuele computers zijn uitgeschakeld.",
   "config.virtual_computers.status_error": "Controle van virtuele computers mislukt:",
+  "config.virtual_computers.workspace_compatibility_unverified": "De compatibiliteit van de werkruimte kon niet worden gecontroleerd. Controleer of het besturingsvlak beschikbaar is en probeer het opnieuw. Een reparatiebehoefte is niet bevestigd.",
   "config.virtual_computers.token_empty": "Token mag niet leeg zijn",
   "config.virtual_computers.token_save_failed": "Token opslaan mislukt",
   "help.virtual_computers.enabled": "Schakelt de Virtual Computers-UI en API-routes in.",

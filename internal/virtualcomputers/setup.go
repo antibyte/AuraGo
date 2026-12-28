@@ -186,16 +186,19 @@ func (m SetupManager) Install(ctx context.Context) (SetupStatus, error) {
 func (m SetupManager) verifyWorkspaceAgent(ctx context.Context) ComponentStatus {
 	client, err := NewClient(ClientConfig{BaseURL: m.InstallOptions.BoringdURL, Token: m.InstallOptions.Token, Timeout: 45 * time.Second})
 	if err != nil {
-		return ComponentStatus{Configured: true, Healthy: false, Message: "workspace client configuration failed"}
+		return ComponentStatus{Configured: true, Healthy: false, Message: "workspace compatibility could not be verified after Install / Repair"}
 	}
 	probeCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	status, err := client.WorkspaceCapabilities(probeCtx)
 	cancel()
 	if err != nil {
-		return ComponentStatus{Configured: true, Message: "workspace capability probe failed after Install / Repair: " + m.RedactInstallLog(err.Error())}
+		return ComponentStatus{Configured: true, Message: "workspace compatibility could not be verified after Install / Repair"}
 	}
-	if !status.Compatible() {
+	switch status.CompatibilityState() {
+	case WorkspaceCompatibilityMismatch:
 		return ComponentStatus{Configured: true, Message: "running boringd still reports an incompatible workspace protocol or asset fingerprint after Install / Repair"}
+	case WorkspaceCompatibilityUnverified:
+		return ComponentStatus{Configured: true, Message: "workspace compatibility could not be verified after Install / Repair"}
 	}
 	templates := []string{"python"}
 	if !m.InstallOptions.SkipDesktop {

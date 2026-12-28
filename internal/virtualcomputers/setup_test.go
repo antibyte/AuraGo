@@ -157,6 +157,45 @@ func TestSetupInstallRejectsIncompatibleRunningWorkspace(t *testing.T) {
 	}
 }
 
+func TestSetupVerifyWorkspaceAgentSeparatesUnverifiedFromIncompatible(t *testing.T) {
+	responseStatus := http.StatusOK
+	responseBody := "{}"
+	var calls int
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet || r.URL.Path != "/v1/workspace/capabilities" {
+			t.Errorf("unexpected verification request: %s %s", r.Method, r.URL.Path)
+			http.NotFound(w, r)
+			return
+		}
+		calls++
+		w.WriteHeader(responseStatus)
+		_, _ = w.Write([]byte(responseBody))
+	}))
+	t.Cleanup(upstream.Close)
+	manager := SetupManager{InstallOptions: SetupInstallOptions{BoringdURL: upstream.URL}}
+	for _, tc := range []struct {
+		name             string
+		status           int
+		body             string
+		wantMessage      string
+		wantNoLeakDetail string
+	}{
+		{name: "temporary probe failure", status: http.StatusBadGateway, body: `{"error":"private synthetic control-plane detail"}`, wantMessage: "workspace compatibility could not be verified", wantNoLeakDetail: "private synthetic control-plane detail"},
+		{name: "incomplete response", status: http.StatusOK, body: `{}`, wantMessage: "workspace compatibility could not be verified"},
+		{name: "confirmed protocol mismatch", status: http.StatusOK, body: `{"protocol_version":"aurago.workspace.v0","asset_fingerprint":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}`, wantMessage: "incompatible workspace protocol or asset fingerprint"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			responseStatus, responseBody = tc.status, tc.body
+			before := calls
+			status := manager.verifyWorkspaceAgent(context.Background())
+			leaked := tc.wantNoLeakDetail != "" && strings.Contains(status.Message, tc.wantNoLeakDetail)
+			if !status.Configured || status.Healthy || !strings.Contains(status.Message, tc.wantMessage) || leaked || calls != before+1 {
+				t.Fatalf("verification status=%+v calls=%d want one synthetic probe", status, calls-before)
+			}
+		})
+	}
+}
+
 func TestSetupInstallAlignsRateLimitsWithManagedCapacity(t *testing.T) {
 	manager := SetupManager{InstallOptions: SetupInstallOptions{MaxRunningMachines: 20}}
 	script := manager.installScript()

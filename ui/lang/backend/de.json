@@ -1,5 +1,5 @@
 {
-  "backend.operational_workspace_unverified": "Die Kompatibilität des virtuellen Arbeitsbereichs konnte nicht geprüft werden. Prüfe Steuerung und Gast, bevor du eine Image-Reparatur erwägst.",
+  "backend.operational_workspace_unverified": "Die Kompatibilität des virtuellen Arbeitsbereichs konnte nicht bestätigt werden. Prüfe den Zustand der Steuerung und des Gasts, bevor Du eine Reparatur des Abbilds erwägst.",
   "backend.deeptutor_requires_login": "DeepTutor und Open WebUI mit Relay benötigen den AuraGo-Login. Deinstalliere sie, bevor Du den Login abschaltest.",
   "backend.speech_lab_llm_unavailable": "Der ausgewählte Speech-Lab-LLM-Anbieter ist nicht verfügbar. Es wurde kein Ersatzanbieter verwendet.",
   "backend.operational_issue_notice_title": "Betriebsprobleme",
