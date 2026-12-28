@@ -9409,6 +9409,7 @@
   "desktop.widget_system_body": "Les fichiers, apps et widgets du bureau sont persistants.",
   "desktop.widget_unpin": "Désépingler le widget",
   "desktop.widget_update_failed": "Impossible de mettre à jour le widget.",
+  "desktop.winamp_keyboard_help": "Clavier : Tabulation donne accès aux commandes ; Entrée ou Espace active les boutons, et les flèches règlent le volume.",
   "desktop.winamp_load_folder": "Charger un dossier",
   "desktop.winamp_no_tracks": "Aucune piste chargée",
   "desktop.winamp_playlist": "Liste de lecture",

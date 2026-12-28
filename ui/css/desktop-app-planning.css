@@ -799,13 +799,38 @@
 
 .vd-webamp-launcher-actions {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
     margin-top: auto;
 }
 
-@media (max-width: 760px) {
-.vd-webamp-launcher-actions {
-        grid-template-columns: 1fr;
-    }
+.vd-webamp-launcher-actions .vd-button {
+    min-height: 44px;
+}
+
+.vd-webamp-volume {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    color: var(--vd-theme-muted);
+    font-size: 12px;
+}
+
+.vd-webamp-volume span {
+    flex: 0 0 auto;
+}
+
+.vd-webamp-volume input {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 44px;
+    margin: 0;
+}
+
+.vd-webamp-keyboard-help {
+    margin: 0;
+    color: var(--vd-theme-muted);
+    font-size: 12px;
+    line-height: 1.4;
 }

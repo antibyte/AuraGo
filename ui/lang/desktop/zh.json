@@ -9409,6 +9409,7 @@
   "desktop.widget_system_body": "桌面文件、应用和小组件会持久保存。",
   "desktop.widget_unpin": "取消固定小组件",
   "desktop.widget_update_failed": "无法更新小组件。",
+  "desktop.winamp_keyboard_help": "键盘：按 Tab 移至控件；按 Enter 或空格键启动按钮，使用方向键调节音量。",
   "desktop.winamp_load_folder": "加载文件夹",
   "desktop.winamp_no_tracks": "未加载曲目",
   "desktop.winamp_playlist": "播放列表",

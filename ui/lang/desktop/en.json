@@ -9410,6 +9410,7 @@
   "desktop.widget_system_body": "Desktop files, apps, and widgets are persistent.",
   "desktop.widget_unpin": "Unpin widget",
   "desktop.widget_update_failed": "Could not update the widget.",
+  "desktop.winamp_keyboard_help": "Keyboard: Tab to the controls; Enter or Space activates buttons, and arrow keys adjust volume.",
   "desktop.winamp_load_folder": "Load folder",
   "desktop.winamp_no_tracks": "No tracks loaded",
   "desktop.winamp_playlist": "Playlist",

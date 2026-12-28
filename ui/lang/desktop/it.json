@@ -9409,6 +9409,7 @@
   "desktop.widget_system_body": "File, app e widget del desktop restano persistenti.",
   "desktop.widget_unpin": "Sblocca widget",
   "desktop.widget_update_failed": "Impossibile aggiornare il widget.",
+  "desktop.winamp_keyboard_help": "Tastiera: premi Tab per raggiungere i controlli; Invio o Spazio attiva i pulsanti, le frecce regolano il volume.",
   "desktop.winamp_load_folder": "Carica cartella",
   "desktop.winamp_no_tracks": "Nessuna traccia caricata",
   "desktop.winamp_playlist": "Playlist",

@@ -9409,6 +9409,7 @@
   "desktop.widget_system_body": "Los archivos, apps y widgets del escritorio son persistentes.",
   "desktop.widget_unpin": "Desfijar widget",
   "desktop.widget_update_failed": "No se pudo actualizar el widget.",
+  "desktop.winamp_keyboard_help": "Teclado: usa Tab para recorrer los controles; Enter o Espacio activa los botones y las flechas ajustan el volumen.",
   "desktop.winamp_load_folder": "Cargar carpeta",
   "desktop.winamp_no_tracks": "No hay pistas cargadas",
   "desktop.winamp_playlist": "Lista de reproducción",

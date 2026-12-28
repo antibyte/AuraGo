@@ -9409,6 +9409,7 @@
   "desktop.widget_system_body": "デスクトップのファイル、アプリ、ウィジェットは永続化されます。",
   "desktop.widget_unpin": "ウィジェットをピン留め解除",
   "desktop.widget_update_failed": "ウィジェットを更新できませんでした。",
+  "desktop.winamp_keyboard_help": "キーボード: Tabで各操作に移動し、EnterまたはSpaceでボタンを実行します。音量は矢印キーで調整します。",
   "desktop.winamp_load_folder": "フォルダーを読み込む",
   "desktop.winamp_no_tracks": "トラックがありません",
   "desktop.winamp_playlist": "プレイリスト",

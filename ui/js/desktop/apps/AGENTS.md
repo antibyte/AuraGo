@@ -8087,9 +8087,12 @@ Verification (System World):
   load failures. Webamp starts in its built-in double-size mode when
   `webampHasRoomForDoubleSize()` finds at least 640x640 px in
   `vd-window-layer`; cramped desktops keep the classic 275 px size, and
-  Webamp's own menu can still toggle the mode. Leave the Webamp skin
-  unchanged. Verify `TestDesktopMusicPlayerUsesLocalWebamp`. No child DOX
-  file needed.
+  Webamp's own menu can still toggle the mode. The AuraGo launcher keeps
+  named, focusable play/pause, playlist, equalizer and close buttons plus a
+  keyboard-operable volume slider and localized keyboard help. Keep the
+  Webamp skin and vendored library unchanged. Verify
+  `TestDesktopMusicPlayerUsesLocalWebamp` and
+  `TestDesktopMusicPlayerAccessibleControlsBrowser`. No child DOX file needed.
 - The todo window stays readable while it refreshes: a reload restores the
   focused field, the caret inside it and the checklist item the user was
   typing in. The detail form marks itself as changed
