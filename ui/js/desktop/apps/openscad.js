@@ -268,6 +268,7 @@ model();`;
             definesMode: 'sliders',
             activeTab: 'source',
             result: null,
+            selectedPreviewURL: '',
             sourceDirty: false,
             lightPreview: false,
             showAxes: true,
@@ -380,7 +381,7 @@ model();`;
                                 <button type="button" class="oscad-icon-btn" data-oscad-zoom-in title="${esc(t(ctx, 'desktop.openscad.viewport_zoom_in', 'Zoom in'))}" aria-label="${esc(t(ctx, 'desktop.openscad.viewport_zoom_in', 'Zoom in'))}">${icon(ctx, 'zoom-in', '+', 'oscad-btn-icon', 15)}</button>
                                 <span class="oscad-toolbar-sep" aria-hidden="true"></span>
                                 <button type="button" class="oscad-icon-btn" data-oscad-projection title="${esc(t(ctx, 'desktop.openscad.viewport_ortho', 'Toggle perspective / orthographic'))}" aria-label="${esc(t(ctx, 'desktop.openscad.viewport_ortho', 'Toggle perspective / orthographic'))}">${icon(ctx, 'cube', 'O', 'oscad-btn-icon', 15)}</button>
-                                <button type="button" class="oscad-icon-btn" data-oscad-shading title="${esc(t(ctx, 'desktop.openscad.viewport_wireframe', 'Wireframe'))}" aria-label="${esc(t(ctx, 'desktop.openscad.viewport_shaded', 'Shaded surface'))}">${icon(ctx, 'mesh', 'W', 'oscad-btn-icon', 15)}</button>
+                                <button type="button" class="oscad-icon-btn" data-oscad-shading title="${esc(t(ctx, 'desktop.openscad.viewport_wireframe', 'Wireframe'))}" aria-pressed="false" aria-label="${esc(t(ctx, 'desktop.openscad.viewport_wireframe', 'Wireframe'))}">${icon(ctx, 'mesh', 'W', 'oscad-btn-icon', 15)}</button>
                                 <button type="button" class="oscad-icon-btn" data-oscad-autorotate title="${esc(t(ctx, 'desktop.openscad.viewport_auto_rotate', 'Toggle auto-rotate'))}" aria-label="${esc(t(ctx, 'desktop.openscad.viewport_auto_rotate', 'Toggle auto-rotate'))}">${icon(ctx, 'redo', 'R', 'oscad-btn-icon', 15)}</button>
                                 <button type="button" class="oscad-icon-btn" data-oscad-background title="${esc(t(ctx, 'desktop.openscad.viewport_background', 'Toggle background'))}" aria-label="${esc(t(ctx, 'desktop.openscad.viewport_background', 'Toggle background'))}">${icon(ctx, 'contrast', 'B', 'oscad-btn-icon', 15)}</button>
                                 <button type="button" class="oscad-icon-btn" data-oscad-axes title="${esc(t(ctx, 'desktop.openscad.viewport_axes', 'Toggle grid and axes'))}" aria-label="${esc(t(ctx, 'desktop.openscad.viewport_axes', 'Toggle grid and axes'))}">${icon(ctx, 'grid', 'G', 'oscad-btn-icon', 15)}</button>
@@ -499,8 +500,13 @@ model();`;
         });
         const exportCount = host.querySelector('[data-oscad-export-count]');
         if (exportCount) exportCount.textContent = String(state.exports.size);
+        const file = primaryFile(state);
         const label = host.querySelector('[data-oscad-primary-label]');
-        if (label) label.textContent = primaryFileLabel(state);
+        if (label) label.textContent = file ? file.name + ' · ' + String(file.format || '').toUpperCase() : '';
+        host.querySelector('.oscad-viewport-toolbar').classList.toggle('has-model', file?.format === 'stl' && !!previewURL(file));
+        const download = host.querySelector('[data-oscad-download]');
+        download.title = t(ctx, 'desktop.openscad.primary_download', 'Download primary') + (file ? ' · ' + file.name : '');
+        download.setAttribute('aria-label', download.title);
         const bgBtn = host.querySelector('[data-oscad-background]');
         if (bgBtn) bgBtn.classList.toggle('active', !!state.lightPreview);
         const axesBtn = host.querySelector('[data-oscad-axes]');
@@ -513,6 +519,7 @@ model();`;
         const shadeBtn = host.querySelector('[data-oscad-shading]');
         if (shadeBtn) {
             shadeBtn.classList.toggle('active', state.viewportShading === 'wireframe');
+            shadeBtn.setAttribute('aria-pressed', String(state.viewportShading === 'wireframe'));
             shadeBtn.title = state.viewportShading === 'wireframe'
                 ? t(ctx, 'desktop.openscad.viewport_shaded', 'Shaded surface')
                 : t(ctx, 'desktop.openscad.viewport_wireframe', 'Wireframe');
@@ -653,9 +660,8 @@ model();`;
         return `<span>${esc(t(ctx, 'desktop.openscad.job', 'Job'))}: ${esc(state.result.job_id)}</span><span>${esc(t(ctx, 'desktop.openscad.duration', 'Duration'))}: ${esc(durationText)}</span>`;
     }
 
-    function primaryFileLabel(state) {
-        const file = primaryFile(state);
-        return file ? `${file.name} · ${String(file.format || '').toUpperCase()}` : '';
+    function isPreviewable(file) {
+        return ['png', 'stl', 'svg', 'pdf'].includes(file?.format) && !!previewURL(file);
     }
 
     function wire(state) {
@@ -794,6 +800,7 @@ model();`;
         if (targetWindowId && targetWindowId !== String(state.windowId || '')) return;
         if (!targetWindowId && stateByWindow.size > 1) return;
         state.result = payload;
+        state.selectedPreviewURL = '';
         if (!isOpenSCADReadOnly(state.ctx) && payload && typeof payload.source_scad === 'string' && payload.source_scad.length) {
             if (payload.source_scad === state.source) {
                 state.pendingAgentSource = null;
@@ -852,6 +859,7 @@ model();`;
         try {
             const body = await renderOpenSCADRequest(state, previewExports, controller.signal);
             state.result = body && body.result ? body.result : null;
+            state.selectedPreviewURL = '';
             logOpenSCAD(state, 'preview render completed', { exports: previewExports, elapsed_ms: Math.round(openSCADNowMS() - startedAt), status: body && body.status, result: openSCADResultSummary(state.result) });
             if (body && body.status === 'error') {
                 const hasFiles = hasOpenSCADResultFiles(state.result);
@@ -878,6 +886,7 @@ model();`;
             const partial = err && err.body && err.body.result ? err.body.result : null;
             if (partial && !state.cancelRequested && renderSerial === state.renderSerial) {
                 state.result = partial;
+                state.selectedPreviewURL = '';
                 applyOpenSCADDiagnostics(state, partial);
                 state.activeTab = 'log';
                 draw(state);
@@ -1213,10 +1222,17 @@ model();`;
         if (state.activeTab === 'files') {
             const files = resultFiles(state);
             view.innerHTML = files.length ? `<div class="oscad-file-list">${files.map(file => fileRowHTML(state, file)).join('')}</div>` : emptyPanel(state, 'desktop.openscad.no_files', 'No files yet');
-            view.querySelectorAll('[data-oscad-file-download]').forEach(btn => btn.addEventListener('click', () => {
-                const file = resultFiles(state).find(item => item.name === btn.dataset.oscadFileDownload);
-                if (file) downloadFile(file);
-            }));
+            view.querySelectorAll('.oscad-file').forEach((row, i) => {
+                const file = files[i];
+                row.querySelector('[data-oscad-file-download]').addEventListener('click', () => downloadFile(file));
+                const preview = row.querySelector('[data-oscad-file-preview]');
+                preview?.addEventListener('click', () => {
+                    state.selectedPreviewURL = previewURL(file);
+                    view.querySelectorAll('[data-oscad-file-preview]').forEach(btn => btn.setAttribute('aria-pressed', String(btn === preview)));
+                    syncShellControls(state);
+                    renderViewport(state);
+                });
+            });
             view.querySelectorAll('[data-oscad-open-saved]').forEach(btn => btn.addEventListener('click', () => openSavedPath(state, btn.dataset.oscadOpenSaved)));
             return;
         }
@@ -1316,14 +1332,18 @@ model();`;
     function fileRowHTML(state, file) {
         const ctx = state.ctx;
         const savedPath = file.saved_path || file.SavedPath || '';
+        const previewLabel = t(ctx, 'desktop.openscad.tab_preview', 'Preview') + ' · ' + file.name;
+        const downloadLabel = t(ctx, 'desktop.openscad.file_download', 'Download file') + ' · ' + file.name;
         return `<article class="oscad-file">
             <div class="oscad-file-main">
-                <span title="${esc(file.name)}">${esc(file.name)}</span>
+                ${isPreviewable(file)
+                    ? `<button type="button" class="oscad-file-preview" data-oscad-file-preview aria-pressed="${primaryFile(state) === file}" aria-label="${esc(previewLabel)}" title="${esc(previewLabel)}">${esc(file.name)}</button>`
+                    : `<span title="${esc(file.name)}">${esc(file.name)}</span>`}
                 <small>${esc(String(file.format || '').toUpperCase())} · ${esc(formatSize(file.size))}</small>
                 ${savedPath ? `<em title="${esc(savedPath)}">${esc(t(ctx, 'desktop.openscad.saved_path', 'Saved'))}: ${esc(savedPath)}</em>` : ''}
             </div>
             <div class="oscad-file-actions">
-                <button type="button" class="oscad-icon-btn" data-oscad-file-download="${esc(file.name)}" title="${esc(t(ctx, 'desktop.openscad.file_download', 'Download file'))}">${icon(ctx, 'download', 'D', 'oscad-btn-icon', 16)}</button>
+                <button type="button" class="oscad-icon-btn" data-oscad-file-download="${esc(file.name)}" title="${esc(downloadLabel)}" aria-label="${esc(downloadLabel)}"${openSCADTrustedPreviewURL(file.download_url) ? '' : ' disabled'}>${icon(ctx, 'download', 'D', 'oscad-btn-icon', 16)}</button>
                 ${savedPath ? `<button type="button" class="oscad-icon-btn" data-oscad-open-saved="${esc(savedPath)}" title="${esc(t(ctx, 'desktop.openscad.open_saved', 'Open saved file'))}">${icon(ctx, 'folder-open', 'O', 'oscad-btn-icon', 16)}</button>` : ''}
             </div>
         </article>`;
@@ -1424,7 +1444,7 @@ model();`;
             btn.disabled = ro || state.busy;
         });
         state.host.querySelectorAll('[data-oscad-refresh], [data-oscad-download]').forEach(btn => {
-            btn.disabled = state.busy || (btn.hasAttribute('data-oscad-download') && !state.result);
+            btn.disabled = state.busy || (btn.hasAttribute('data-oscad-download') && !openSCADTrustedPreviewURL(primaryFile(state)?.download_url));
         });
         const cancel = state.host.querySelector('[data-oscad-cancel]');
         if (cancel) cancel.hidden = !state.busy;
@@ -1597,7 +1617,7 @@ model();`;
     }
 
     function downloadFile(file) {
-        if (!file || !file.download_url) return;
+        if (!openSCADTrustedPreviewURL(file?.download_url)) return;
         window.open(file.download_url, '_blank', 'noopener');
     }
 
@@ -1611,6 +1631,8 @@ model();`;
     function setWindowMenus(state) {
         if (!state.ctx || typeof state.ctx.setWindowMenus !== 'function') return;
         const ro = isOpenSCADReadOnly(state.ctx);
+        const file = primaryFile(state);
+        const model = file?.format === 'stl' && !!previewURL(file);
         state.ctx.setWindowMenus(state.windowId, [
             {
                 id: 'model',
@@ -1619,7 +1641,7 @@ model();`;
                     { id: 'render', labelKey: 'desktop.openscad.render', icon: 'run', disabled: ro || state.busy, action: () => renderSource(state) },
                     { id: 'cancel', labelKey: 'desktop.openscad.cancel', icon: 'x', disabled: !state.busy, action: () => cancelCurrentOpenSCADWork(state) },
                     { type: 'separator' },
-                    { id: 'download', labelKey: 'desktop.openscad.primary_download', icon: 'download', disabled: !state.result || state.busy, action: () => downloadPrimary(state) },
+                    { id: 'download', labelKey: 'desktop.openscad.primary_download', icon: 'download', disabled: !openSCADTrustedPreviewURL(file?.download_url) || state.busy, action: () => downloadPrimary(state) },
                     { id: 'save', labelKey: 'desktop.openscad.save_all_desktop', icon: 'save', disabled: ro || !state.result || state.busy, action: () => saveJob(state) }
                 ]
             },
@@ -1627,13 +1649,13 @@ model();`;
                 id: 'view',
                 labelKey: 'desktop.menu_view',
                 items: [
-                    { id: 'fit', labelKey: 'desktop.openscad.viewport_fit', icon: 'zoom-fit', action: () => resetPreviewView(state) },
+                    { id: 'fit', disabled: !model, labelKey: 'desktop.openscad.viewport_fit', icon: 'zoom-fit', action: () => resetPreviewView(state) },
                     { id: 'background', labelKey: 'desktop.openscad.viewport_background', icon: 'contrast', checked: state.lightPreview, action: () => togglePreviewBackground(state) },
-                    { id: 'axes', labelKey: 'desktop.openscad.viewport_axes', icon: 'grid', checked: state.showAxes, action: () => togglePreviewAxes(state) },
+                    { id: 'axes', disabled: !model, labelKey: 'desktop.openscad.viewport_axes', icon: 'grid', checked: state.showAxes, action: () => togglePreviewAxes(state) },
                     { type: 'separator' },
-                    { id: 'projection', labelKey: 'desktop.openscad.viewport_ortho', icon: 'cube', checked: state.viewportProjection === 'orthographic', action: () => togglePreviewProjection(state) },
-                    { id: 'shading', labelKey: 'desktop.openscad.viewport_wireframe', icon: 'grid', checked: state.viewportShading === 'wireframe', action: () => togglePreviewShading(state) },
-                    { id: 'autorotate', labelKey: 'desktop.openscad.viewport_auto_rotate', icon: 'rotate', checked: !!state.viewportAutoRotate, action: () => togglePreviewAutoRotate(state) },
+                    { id: 'projection', disabled: !model, labelKey: 'desktop.openscad.viewport_ortho', icon: 'cube', checked: state.viewportProjection === 'orthographic', action: () => togglePreviewProjection(state) },
+                    { id: 'shading', disabled: !model, labelKey: 'desktop.openscad.viewport_wireframe', icon: 'grid', checked: state.viewportShading === 'wireframe', action: () => togglePreviewShading(state) },
+                    { id: 'autorotate', disabled: !model, labelKey: 'desktop.openscad.viewport_auto_rotate', icon: 'rotate', checked: !!state.viewportAutoRotate, action: () => togglePreviewAutoRotate(state) },
                     { type: 'separator' },
                     { id: 'fullscreen', labelKey: 'desktop.openscad.fullscreen', icon: 'fullscreen', action: () => fullscreenPreview(state) }
                 ]
@@ -1673,13 +1695,10 @@ model();`;
     function primaryFile(state) {
         const files = resultFiles(state);
         if (!files.length) return null;
-        const png = files.find(f => f.format === 'png');
-        if (png) return png;
-        const stl = files.find(f => f.format === 'stl');
-        if (stl) return stl;
-        const svg = files.find(f => f.format === 'svg');
-        if (svg) return svg;
-        return files[0];
+        const previews = files.filter(isPreviewable);
+        const selected = state.selectedPreviewURL && previews.find(file => previewURL(file) === state.selectedPreviewURL);
+        return selected || previews.find(file => file.format === 'png') || previews.find(file => file.format === 'stl')
+            || previews.find(file => file.format === 'svg') || previews[0] || files[0];
     }
 
     function formatSize(bytes) {

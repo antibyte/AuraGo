@@ -7229,6 +7229,12 @@ Verification (System World):
 - OpenSCAD keeps its vertical, scrolling panel layout below 860px rather than
   using a forced-wide mobile window. Phone header actions wrap with their
   icons and labels intact and keep 44px touch targets.
+- The OpenSCAD file list selects trusted PNG, STL, SVG and PDF outputs by
+  job URL. Keep the PNG-first default for new renders and an explicit choice
+  through save and export merges. The primary download follows that choice.
+  Only an STL shows model controls. Wireframe uses a stable name and pressed
+  state. Check narrow widths and duplicate names with
+  `TestDesktopOpenSCADOutputSelectionBrowser`.
 - OpenSCAD viewport controls include zoom in/out, perspective/orthographic
   projection, shaded/wireframe shading, auto-rotate (disabled under
   `prefers-reduced-motion`), dark/light background, grid/axes, fit view,
