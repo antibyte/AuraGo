@@ -60,6 +60,8 @@ func TestTsNetHardeningTranslationsExistInEveryLanguage(t *testing.T) {
 		"config.tailscale.tsnet_node_main",
 		"config.tailscale.tsnet_node_manifest",
 		"config.tailscale.tsnet_node_space_agent",
+		"config.tailscale.tsnet_auth_key_label",
+		"config.tailscale.tsnet_shared_key_label",
 		"config.tailscale.tsnet_toggle_node_key_visibility",
 		"config.tailscale.tsnet_key_source_node_vault",
 		"config.tailscale.tsnet_key_source_shared_vault",

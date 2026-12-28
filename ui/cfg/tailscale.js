@@ -506,7 +506,7 @@ function _tsnetRenderNodeCards(data) {
                 <span id="tsnet-node-health-${escapeAttr(node)}" class="${healthClass}">${cfgIcon('circle-dot')} ${escapeHtml(_tsnetHealthLabel(health))}</span>
             </div>
             <div class="ts-node-details">${details.join('')}</div>
-            <label class="field-label" id="tsnet-node-key-label-${escapeAttr(node)}" for="tsnet-node-key-${escapeAttr(node)}">${escapeHtml(t('config.tailscale.tsnet_shared_key_label'))}</label>
+            <label class="field-label" id="tsnet-node-key-label-${escapeAttr(node)}" for="tsnet-node-key-${escapeAttr(node)}">${escapeHtml(t('config.tailscale.tsnet_auth_key_label'))}</label>
             <div class="cfg-secret-row ts-node-key-row">
                 <div class="password-wrap cfg-password-input">
                     <input class="field-input cfg-secret-input" type="password" id="tsnet-node-key-${escapeAttr(node)}" aria-labelledby="tsnet-node-title-${escapeAttr(node)} tsnet-node-key-label-${escapeAttr(node)}" aria-describedby="tsnet-node-health-${escapeAttr(node)} tsnet-node-result-${escapeAttr(node)}" placeholder="tskey-auth-••••••••" autocomplete="off" ${disabled ? 'disabled' : ''}>

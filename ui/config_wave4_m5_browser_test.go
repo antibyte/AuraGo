@@ -124,6 +124,8 @@ func TestConfigWave4M5DialogsBrowser(t *testing.T) {
 				: (String(url).startsWith('/api/tailscale/status') ? new Response('{"status":"disabled"}', {status: 200}) : original(url));
 			await selectSection('tailscale', {scrollBehavior:'auto'});
 			await new Promise(r => setTimeout(r, 400));
+			const shared = document.getElementById('ts-auth-key-input')?.closest('.field-group')?.querySelector('.field-label');
+			if (shared?.textContent.trim() !== t('config.tailscale.tsnet_shared_key_label')) return 'shared key is not identified as the fallback';
 			const nodes = ['main', 'manifest', 'space_agent'];
 			for (const node of nodes) {
 				const card = document.querySelector('[data-tsnet-node="' + node + '"]');
@@ -134,7 +136,9 @@ func TestConfigWave4M5DialogsBrowser(t *testing.T) {
 				if (!card || card.getAttribute('role') !== 'group' || !title) return node + ': card is not named';
 				if (!input || !input.getAttribute('aria-labelledby').split(' ').includes(title.id)) return node + ': key field misses node name';
 				if (!health || !result || !input.getAttribute('aria-describedby').split(' ').includes(health.id) || !input.getAttribute('aria-describedby').split(' ').includes(result.id)) return node + ': key field misses status description';
-				if (!document.getElementById(input.getAttribute('aria-labelledby').split(' ')[1])) return node + ': key field label is missing';
+				const label = document.getElementById('tsnet-node-key-label-' + node);
+				if (!label || label.control !== input || !input.getAttribute('aria-labelledby').split(' ').includes(label.id)) return node + ': key field label is missing';
+				if (label.textContent.trim() !== t('config.tailscale.tsnet_auth_key_label') || label.textContent.trim() === shared.textContent.trim()) return node + ': node credential confused with shared fallback';
 				for (const action of ['save', 'reauth', 'delete', ...(node === 'main' ? ['recover'] : [])]) {
 					const button = document.getElementById('tsnet-node-' + action + '-' + node);
 					if (!button || !button.getAttribute('aria-label')?.includes(title.textContent.trim())) return node + ': ' + action + ' action does not name its target';
