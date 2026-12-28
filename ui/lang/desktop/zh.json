@@ -9740,6 +9740,7 @@
   "desktop.writer_row_below": "在下方插入行",
   "desktop.writer_row_delete": "−行",
   "desktop.writer_save": "保存",
+  "desktop.editor_save_as": "另存为",
   "desktop.writer_save_as": "另存为",
   "desktop.writer_save_failed": "保存失败",
   "desktop.writer_save_template": "另存为模板…",

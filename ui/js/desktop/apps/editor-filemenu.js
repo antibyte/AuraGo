@@ -448,24 +448,27 @@
             <div class="vd-toolbar">
                 <span class="vd-path">${esc(path)}</span>
                 <span class="vd-chat-meta" data-status role="status" aria-live="polite"></span>
+                <button class="vd-tool-button" type="button" data-editor-new ${desktopReadonly() ? 'disabled' : ''}>${esc(t('desktop.new_file'))}</button>
+                <button class="vd-tool-button" type="button" data-editor-save-as disabled>${esc(t('desktop.editor_save_as'))}</button>
             </div>
             <div data-load-actions hidden><div class="vd-toolbar">
                 <button class="vd-tool-button" type="button" data-retry>${esc(t('desktop.retry'))}</button>
                 <button class="vd-tool-button" type="button" data-new ${desktopReadonly() ? 'disabled' : ''}>${esc(t('desktop.new_file'))}</button>
                 <button class="vd-tool-button" type="button" data-open>${esc(t('desktop.file_dialog_open'))}</button>
             </div></div>
-            <textarea spellcheck="false"></textarea>
+            <textarea spellcheck="false" aria-label="${esc(t('desktop.app_editor'))}: ${esc(path)}"></textarea>
         </div>`;
         const textarea = host.querySelector('textarea');
         const status = host.querySelector('[data-status]');
         let version = '';
         let saving = false;
+        let editorPickerOpen = false;
         let loadFailed = false;
         let editRevision = 0;
         let savedRevision = 0;
         const title = state.windows.get(id)?.title || t('desktop.app_editor');
         const participant = {
-            inspect: () => ({ dirty: editRevision !== savedRevision, revision: editRevision, label: pathBaseName(path) }),
+            inspect: () => ({ dirty: editRevision !== savedRevision, revision: editRevision, label: pathBaseName(path), saving, pickerOpen: editorPickerOpen }),
             decide: snapshot => decideDesktopSessionAction({ title: snapshot.title || title, label: snapshot.label, dirty: snapshot.dirty }),
             save: async expected => {
                 if (!current() || loadFailed || desktopReadonly() || saving || editRevision !== expected) return false;
@@ -479,13 +482,15 @@
         if (win) win.beforeClose = () => approveEditorReplacement(id, participant);
         textarea.addEventListener('input', () => { editRevision++; });
         const current = () => host.contains(textarea);
+        const startNewDocument = () => {
+            if (!desktopReadonly() && !saving && !editorPickerOpen) renderEditor(id, 'Documents/untitled-' + crypto.randomUUID() + '.txt', '');
+        };
         textarea.readOnly = true;
         textarea.value = initialContent || '';
         if (initialContent) editRevision++;
         host.querySelector('[data-retry]').addEventListener('click', () => renderEditor(id, path, initialContent));
-        host.querySelector('[data-new]').addEventListener('click', () => {
-            if (!desktopReadonly()) renderEditor(id, 'Documents/untitled-' + crypto.randomUUID() + '.txt', '');
-        });
+        host.querySelector('[data-editor-new]').addEventListener('click', startNewDocument);
+        host.querySelector('[data-new]').addEventListener('click', startNewDocument);
         host.querySelector('[data-open]').addEventListener('click', async () => {
             const choice = await openDesktopFileDialog({ initialPath: 'Documents' });
             if (current() && choice?.path && !choice.canceled) renderEditor(id, choice.path);
@@ -511,22 +516,24 @@
         textarea.readOnly = desktopReadonly() || loadFailed;
         textarea.hidden = loadFailed;
         if (!loadFailed) updateWindowContext(id, { path });
-        const saveEditor = async () => {
-            if (!current() || loadFailed || saving || desktopReadonly()) return false;
+        const writeEditor = async (targetPath, targetVersion) => {
+            if (!current() || textarea.readOnly || loadFailed || saving || desktopReadonly()) return false;
             saving = true;
+            syncEditorActions();
             const revision = editRevision;
             const content = textarea.value;
             status.textContent = t('desktop.saving');
             try {
                 const saved = await api('/api/desktop/file', {
                     method: 'PUT',
-                    headers: Object.assign({ 'Content-Type': 'application/json' }, version ? { 'If-Match': version } : { 'If-None-Match': '*' }),
-                    body: JSON.stringify({ path, content })
+                    headers: Object.assign({ 'Content-Type': 'application/json' }, targetVersion ? { 'If-Match': targetVersion } : { 'If-None-Match': '*' }),
+                    body: JSON.stringify({ path: targetPath, content })
                 });
                 if (!current()) return;
-                path = saved.path || path;
+                path = saved.path || targetPath;
                 version = saved.version || '';
                 host.querySelector('.vd-path').textContent = path;
+                textarea.setAttribute('aria-label', `${t('desktop.app_editor')}: ${path}`);
                 const win = state.windows.get(id);
                 if (win) win.path = path;
                 updateWindowContext(id, { path });
@@ -537,9 +544,51 @@
             } catch (err) {
                 if (current()) status.textContent = err.name === 'AbortError' ? '' : t('desktop.request_failed');
                 return false;
-            } finally { saving = false; }
+            } finally { saving = false; syncEditorActions(); }
         };
-        setEditorMenus(id, path, textarea, status, saveEditor);
+        const saveEditor = () => editorPickerOpen ? false : writeEditor(path, version);
+        const saveEditorAs = async () => {
+            if (!current() || textarea.readOnly || loadFailed || desktopReadonly() || saving || editorPickerOpen || typeof saveDesktopFileDialog !== 'function') return false;
+            editorPickerOpen = true;
+            syncEditorActions();
+            try {
+                const choice = await saveDesktopFileDialog({ app: 'editor', path, defaultName: pathBaseName(path) });
+                if (!current() || !choice || choice.canceled || !choice.path) return false;
+                const targetPath = String(choice.path);
+                if (targetPath === path) return writeEditor(path, version);
+                let targetVersion = '';
+                if (choice.overwrite) {
+                    try {
+                        const target = await api('/api/desktop/file?path=' + encodeURIComponent(targetPath));
+                        if (!current()) return false;
+                        targetVersion = target.version || '';
+                        if (!targetVersion) {
+                            status.textContent = t('desktop.request_failed');
+                            return false;
+                        }
+                    } catch (err) {
+                        if (err.status !== 404) {
+                            if (current()) status.textContent = t('desktop.request_failed');
+                            return false;
+                        }
+                    }
+                }
+                return await writeEditor(targetPath, targetVersion);
+            } finally {
+                editorPickerOpen = false;
+                syncEditorActions();
+            }
+        };
+        const syncEditorActions = () => {
+            const busy = saving || editorPickerOpen;
+            const newButton = host.querySelector('[data-editor-new]');
+            const saveAsButton = host.querySelector('[data-editor-save-as]');
+            if (newButton) newButton.disabled = desktopReadonly() || busy;
+            if (saveAsButton) saveAsButton.disabled = desktopReadonly() || textarea.readOnly || loadFailed || busy;
+            setEditorMenus(id, path, textarea, status, saveEditor, saveEditorAs, startNewDocument, busy);
+        };
+        host.querySelector('[data-editor-save-as]').addEventListener('click', saveEditorAs);
+        syncEditorActions();
         attachEmailExport(id, '.vd-toolbar', () => ({
             key: textarea, disabled: !current() || loadFailed || saving,
             subject: pathBaseName(path), formats: [{id:'source',label:pathBaseName(path)}],
@@ -551,7 +600,7 @@
         let snapshot;
         try { snapshot = await participant.inspect(); }
         catch (_) { return false; }
-        if (!snapshot || typeof snapshot.dirty !== 'boolean') return false;
+        if (!snapshot || typeof snapshot.dirty !== 'boolean' || snapshot.saving || snapshot.pickerOpen) return false;
         if (!snapshot.dirty) return true;
         const win = state.windows.get(id);
         let choice;
@@ -561,7 +610,7 @@
         let latest;
         try { latest = await participant.inspect(); }
         catch (_) { return false; }
-        if (!latest || latest.revision !== snapshot.revision || (!snapshot.dirty && latest.dirty)) return false;
+        if (!latest || latest.revision !== snapshot.revision || latest.saving || latest.pickerOpen || (!snapshot.dirty && latest.dirty)) return false;
         // A normal autosave may have completed while the decision dialog was open.
         if (!latest.dirty) return true;
         if (choice === 'keep') return true;
@@ -572,14 +621,16 @@
         } catch (_) { return false; }
     }
 
-    function setEditorMenus(id, path, textarea, status, saveEditor) {
-        const readonly = desktopReadonly() || textarea.readOnly;
+    function setEditorMenus(id, path, textarea, status, saveEditor, saveEditorAs, startNewDocument, busy = false) {
+        const readonly = desktopReadonly() || textarea.readOnly || busy;
         setWindowMenus(id, [
             {
                 id: 'file',
                 labelKey: 'desktop.menu_file',
                 items: [
-                    { id: 'save', labelKey: 'desktop.save', icon: 'save', shortcut: 'Ctrl+S', disabled: readonly, action: saveEditor }
+                    { id: 'new-file', labelKey: 'desktop.new_file', icon: 'file-plus', shortcut: 'Ctrl+N', disabled: desktopReadonly() || busy, action: startNewDocument },
+                    { id: 'save', labelKey: 'desktop.save', icon: 'save', shortcut: 'Ctrl+S', disabled: readonly, action: saveEditor },
+                    { id: 'save-as', labelKey: 'desktop.editor_save_as', icon: 'save', disabled: readonly, action: saveEditorAs }
                 ]
             },
             {

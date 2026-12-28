@@ -9740,6 +9740,7 @@
   "desktop.writer_row_below": "Insérer une ligne en dessous",
   "desktop.writer_row_delete": "− Ligne",
   "desktop.writer_save": "Enregistrer",
+  "desktop.editor_save_as": "Enregistrer sous",
   "desktop.writer_save_as": "Enregistrer sous",
   "desktop.writer_save_failed": "Échec de l’enregistrement",
   "desktop.writer_save_template": "Enregistrer comme modèle…",
