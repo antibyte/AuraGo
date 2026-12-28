@@ -1450,7 +1450,7 @@
         const win = state.windows.get(windowId);
         state.windowMenus.delete(windowId);
         if (!win || !win.element) return;
-        win.element.classList.remove('has-window-menu');
+        win.element.classList.remove('has-window-menu', 'has-window-menu-compact');
         const bar = windowMenuBar(windowId);
         if (bar) bar.remove();
         if (state.openWindowMenu && state.openWindowMenu.windowId === windowId) state.openWindowMenu = null;
@@ -1466,6 +1466,14 @@
         record.renderedMenus = menus;
         record.actions = actions;
         win.element.classList.toggle('has-window-menu', menus.length > 0);
+        const compactMenuID = '__vd_compact_menus';
+        const compactMenus = menus.length > 5 ? [{
+            id: compactMenuID,
+            labelKey: 'desktop.menu_all',
+            label: desktopText('desktop.menu_all', 'All menus'),
+            items: menus.map(menu => ({ id: 'group-' + menu.id, label: menu.label, labelKey: menu.labelKey, items: menu.items }))
+        }] : [];
+        win.element.classList.toggle('has-window-menu-compact', compactMenus.length > 0);
         const menuHost = windowMenuHost(windowId);
         if (!menuHost) return;
         let bar = windowMenuBar(windowId);
@@ -1479,7 +1487,7 @@
             bar = menuHost.querySelector('.vd-window-menubar');
             bar.dataset.ownerWindow = windowId;
         }
-        bar.innerHTML = menus.map(menu => `<div class="vd-window-menu" data-menu-id="${esc(menu.id)}">
+        bar.innerHTML = menus.concat(compactMenus).map(menu => `<div class="vd-window-menu${menu.id === compactMenuID ? ' vd-window-menu-compact' : ''}" data-menu-id="${esc(menu.id)}">
             <button type="button" class="vd-window-menu-button" role="menuitem" data-window-menu="${esc(menu.id)}">${esc(menuLabel(menu))}</button>
             <div class="vd-window-menu-popover" role="menu">${renderWindowMenuItems(menu.items)}</div>
         </div>`).join('');

@@ -6092,6 +6092,7 @@ registration lives in `internal/desktop/types.go`.
   and persisted chat history. Runtime routing is owned by `internal/agent`.
 
 - Built-in app load order is defined in `ui/js/desktop/core/module-loader.js`.
+- `ctx.setWindowMenus` owns the native per-window menus. When a narrow titlebar has more than five menus, show the translated `desktop.menu_all` entry with every full menu name in its nested list; keep the original action routing and shortcut registration. Verify the 390 px windowed and maximized Writer path in `TestDesktopAuroraBrowser`.
 - `calendar-views.js`, `calendar-editor.js` and `calendar.js` are the Calendar
   source of truth. `desktopMainParts` in `scripts/build-ui-bundles.js` must
   keep exactly that order, after `core/media-keys-runtime.js` and before

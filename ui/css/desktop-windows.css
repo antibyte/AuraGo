@@ -482,6 +482,10 @@
     display: inline-flex;
 }
 
+.vd-window-menu-compact {
+    display: none;
+}
+
 .vd-window-menu-button {
     height: 24px;
     padding: 0 10px;
@@ -507,16 +511,16 @@
     outline: none;
 }
 
-/* A narrow window must not push its menu strip past its own frame. The titlebar is a size container; below about 440px the menu buttons
-   tighten (smaller padding and type, so all names stay whole), and as the last resort every button gives up width itself (its text is
-   cut inside the button, never an ellipsis) so the strip ends at the frame. The dropdown lives in the wrapper, not in the button, so it
-   is not clipped and the strip itself is not an overflow container. */
+/* A narrow window keeps a single entry point for long app menus. Its popover lists the original full menu names, so users can still
+   identify every section without clipped labels or shrinking the titlebar controls. */
 .vd-window.has-window-menu > .vd-window-titlebar { container: vd-window-titlebar / inline-size; }
 
 @container vd-window-titlebar (max-width: 440px) {
     .vd-window-menubar { gap: 0; padding: 0 2px; }
-    .vd-window-menubar > .vd-window-menu { flex: 0 1 auto; min-width: 0; }
+    .vd-window.has-window-menu-compact .vd-window-menubar > .vd-window-menu:not(.vd-window-menu-compact) { display: none; }
+    .vd-window.has-window-menu-compact .vd-window-menubar > .vd-window-menu-compact { display: inline-flex; flex: 0 0 auto; }
     .desktop-body .vd-window .vd-window-menubar .vd-window-menu-button { min-width: 0; padding: 0 6px; flex-shrink: 1; overflow: hidden; text-overflow: clip; }
+    .desktop-body .vd-window.has-window-menu-compact .vd-window-menubar > .vd-window-menu-compact > .vd-window-menu-button { padding: 0 8px; flex-shrink: 0; overflow: visible; }
     :where(.vd-window) .vd-window-menubar .vd-window-menu-button { font-size: 12.5px; } /* low specificity: a skin with its own menu type size keeps it */
 }
 

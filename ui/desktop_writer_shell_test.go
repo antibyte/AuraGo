@@ -52,6 +52,9 @@ func verifyWriterShell(t *testing.T, page *rod.Page, dir string) {
 				page.MustScreenshot(filepath.Join(dir, name+".png"))
 			}
 		}
+		if size[0] == 390 {
+			verifyWriterCompactMenus(t, page)
+		}
 	}
 	page.MustSetViewport(1366, 768, 1, false)
 	if err := (proto.EmulationSetTouchEmulationEnabled{Enabled: false}).Call(page); err != nil {
@@ -102,6 +105,36 @@ func verifyWriterShell(t *testing.T, page *rod.Page, dir string) {
 	if failures := page.MustEval(`()=>JSON.stringify(fixtureErrors)`).Str(); failures != "[]" {
 		t.Fatal(failures)
 	}
+}
+
+func verifyWriterCompactMenus(t *testing.T, page *rod.Page) {
+	t.Helper()
+	page.MustSetViewport(390, 844, 1, true)
+	checkCompactMenus := `()=>{
+        const bar=writerWindow.element.querySelector('.vd-window-menubar'),compact=bar?.querySelector(':scope > .vd-window-menu-compact');
+        if(!compact||getComputedStyle(compact).display==='none')throw Error('All menus entry is missing at 390px');
+        const original=[...bar.children].filter(menu=>!menu.classList.contains('vd-window-menu-compact'));
+        if(original.length!==9||original.some(menu=>getComputedStyle(menu).display!=='none'))throw Error('The narrow titlebar should replace nine clipped labels with one menu entry: '+original.length);
+        const compactButton=compact.querySelector('.vd-window-menu-button');
+        if(compactButton.scrollWidth>compactButton.clientWidth+1)throw Error('All menus label is clipped');
+        compactButton.click();
+        const groups=[...compact.querySelectorAll(':scope > .vd-window-menu-popover > .vd-window-menu-submenu > .vd-window-menu-item')];
+        const labels=groups.map(button=>button.querySelector(':scope > span:nth-child(2)')?.textContent.trim());
+        const originals=original.map(menu=>menu.querySelector('.vd-window-menu-button').textContent.trim());
+        if(groups.length!==9||JSON.stringify(labels)!==JSON.stringify(originals))throw Error('Compact menu lost full labels: '+JSON.stringify({labels,originals}));
+        if(compact.querySelector(':scope > .vd-window-menu-popover').getBoundingClientRect().height<100)throw Error('Compact menu did not open');
+        compactButton.focus();compactButton.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));
+        if(compact.classList.contains('open'))throw Error('Escape did not close the compact menu');
+    }`
+	page.MustEval(checkCompactMenus)
+	page.MustEval(`async()=>{
+        const win=writerWindow,wasMaximized=win.element.classList.contains('maximized');
+        if(wasMaximized)aurora.toggleMaximizeWindow(win.id);
+        Object.assign(win.element.style,{left:'10px',top:'20px',width:'360px',height:'600px'});
+        await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    }`)
+	page.MustEval(checkCompactMenus)
+	page.MustEval(`()=>{if(!writerWindow.element.classList.contains('maximized'))aurora.toggleMaximizeWindow(writerWindow.id);}`)
 }
 
 // verifyWriterToolbarOverflow narrows the standalone Writer fixture and checks that
