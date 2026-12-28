@@ -1888,6 +1888,8 @@ const PROVIDER_LIMIT_REFRESH_DELAY_MS = 750;
             let modalSaving = false;
             let apiKeyCleared = false;
             let oauthSecretCleared = false;
+            let budgetStateChangeHandler = null;
+            let providerDraftVersion = 0;
             const modalRevision = providersRevision;
             const requests = new AbortController();
             let initialModalSnapshot = '';
@@ -1921,6 +1923,10 @@ const PROVIDER_LIMIT_REFRESH_DELAY_MS = 750;
             // Everything the dialog owns is released once the shared modal controller has closed it.
             function releaseProviderModal() {
                 requests.abort();
+                if (budgetStateChangeHandler) {
+                    document.removeEventListener('cfg:statechange', budgetStateChangeHandler);
+                    budgetStateChangeHandler = null;
+                }
                 const picker = document.getElementById('pricing-picker-overlay');
                 if (picker && picker._providerOwner === overlay) { closeModal('pricing-picker-overlay'); picker.remove(); }
                 if (copilotPollInterval) {
@@ -2305,7 +2311,9 @@ const PROVIDER_LIMIT_REFRESH_DELAY_MS = 750;
                         <button type="button" class="btn-save prov-btn-muted" id="prov-test-metadata" data-config-action-draft="true">${escapeHtml(t('config.providers.metadata_test'))}</button>
                         <button type="button" class="btn-save prov-btn-muted" id="prov-test-generation" data-config-action-draft="true">${escapeHtml(t('config.providers.generation_test'))}</button>
                     </div>
+                    <p id="prov-generation-budget-hint" class="prov-field-hint is-hidden" role="status" aria-live="polite">${escapeHtml(t('config.providers.test_generation_budget_disabled'))} <a id="prov-generation-budget-link" href="${escapeAttr(location.pathname + '#budget')}" target="_blank" rel="noopener noreferrer">${escapeHtml(t('config.providers.budget_settings'))}</a></p>
                     ${cfgActionResult.html('prov-test-result')}
+                    <button type="button" class="btn-save prov-btn-muted prov-btn-xs is-hidden" id="prov-diagnostics-help"></button>
                 </section>`;
             const dialogActions = [
                 `<button type="button" id="provider-dialog-cancel-btn" class="btn-save prov-btn-muted prov-btn-md">${t('config.providers.cancel')}</button>`,
@@ -2342,6 +2350,19 @@ const PROVIDER_LIMIT_REFRESH_DELAY_MS = 750;
                 return !providersConflict && !providersSaving && modalRevision === providersRevision
                     && !apiKeyCleared && !oauthSecretCleared && !document.getElementById('prov-copy-key-from')?.value;
             }
+            function budgetTrackingEnabled() {
+                const state = window.AuraConfigState;
+                return state && typeof state.get === 'function'
+                    ? state.get('budget.enabled') === true
+                    : configData?.budget?.enabled === true;
+            }
+            function providerTestFailureText(outcome, profileName) {
+                const provider = profileName || t('config.providers.unnamed_profile');
+                const code = outcome?.body?.code;
+                if (code === 'gateway_auth_failed') return t('config.providers.test_gateway_auth_failed', { provider });
+                if (code === 'gateway_route_unavailable') return t('config.providers.test_gateway_route_unavailable', { provider });
+                return t('config.providers.test_failed', { provider });
+            }
             function providerTestDraft() {
                 const usageDecisions = document.getElementById('prov-usage').value === 'decisions';
                 const type = document.getElementById('prov-type').value;
@@ -2370,17 +2391,41 @@ const PROVIDER_LIMIT_REFRESH_DELAY_MS = 750;
             function updateTestControls() {
                 ['prov-test-metadata', 'prov-test-generation'].forEach(id => {
                     const button = document.getElementById(id);
-                    if (button && button.dataset.configActionBusy !== 'true') button.disabled = !testsUseDraft();
+                    if (button && button.dataset.configActionBusy !== 'true') {
+                        button.disabled = !testsUseDraft() || (id === 'prov-test-generation' && !budgetTrackingEnabled());
+                    }
                 });
+                const budgetHint = document.getElementById('prov-generation-budget-hint');
+                if (budgetHint) setHidden(budgetHint, budgetTrackingEnabled());
             }
-            overlay.addEventListener('input', updateTestControls);
-            overlay.addEventListener('change', updateTestControls);
+            function handleProviderDraftChange() {
+                providerDraftVersion++;
+                const help = document.getElementById('prov-diagnostics-help');
+                if (help) setHidden(help, true);
+                cfgActionResult.show('prov-test-result', '', '');
+                updateTestControls();
+            }
+            overlay.addEventListener('input', handleProviderDraftChange);
+            overlay.addEventListener('change', handleProviderDraftChange);
+            budgetStateChangeHandler = () => { if (overlay.isConnected) updateTestControls(); };
+            document.addEventListener('cfg:statechange', budgetStateChangeHandler);
             async function runDraftTest(kind) {
                 if (!testsUseDraft()) return;
+                if (kind === 'generation' && !budgetTrackingEnabled()) {
+                    cfgActionResult.show('prov-test-result', 'warning', t('config.providers.test_generation_budget_disabled'));
+                    return;
+                }
                 if (kind === 'generation' && !(await showConfirm(t('config.providers.generation_test'), t('config.providers.generation_confirm')))) return;
                 if (!overlay.isConnected || !testsUseDraft()) return;
+                if (kind === 'generation' && !budgetTrackingEnabled()) {
+                    cfgActionResult.show('prov-test-result', 'warning', t('config.providers.test_generation_budget_disabled'));
+                    return;
+                }
                 const other = document.getElementById(kind === 'generation' ? 'prov-test-metadata' : 'prov-test-generation');
-                await cfgActionResult(document.getElementById('prov-test-' + kind), async () => {
+                const profileName = providerTestDraft().name || t('config.providers.unnamed_profile');
+                const testedType = document.getElementById('prov-type')?.value || '';
+                const testedDraftVersion = providerDraftVersion;
+                const outcome = await cfgActionResult(document.getElementById('prov-test-' + kind), async () => {
                     try {
                         return await fetch('/api/providers/test', {
                             method: 'POST', signal: requests.signal,
@@ -2396,17 +2441,52 @@ const PROVIDER_LIMIT_REFRESH_DELAY_MS = 750;
                     lock: other,
                     pending: t('config.providers.loading'),
                     success: t('config.providers.test_' + kind + '_ok'),
-                    failure: outcome => t('config.providers.test_failed', { code: (outcome.body && outcome.body.code) || outcome.httpStatus }),
+                    failure: result => providerTestFailureText(result, profileName),
                     // The probe answers with its own codes; the text above already names the reason.
                     interpret: outcome => {
                         const result = outcome.body || {};
+                        if (providerDraftVersion !== testedDraftVersion) return { state: 'warning', reason: t('config.providers.test_stale') };
                         if (result.current === false || (result.revision !== undefined && result.revision !== modalRevision)) return { state: 'warning', reason: t('config.providers.test_stale') };
                         if (result.code === 'metadata_probe_unavailable') return { state: 'warning', reason: t('config.providers.test_unsupported') };
                         if (kind === 'generation' && (result.code === 'budget_unavailable' || result.code === 'budget_blocked')) return { state: 'warning', reason: t('config.providers.test_generation_not_tested') };
                         return { state: outcome.httpStatus < 400 && result.live_status === 'ok' ? 'success' : 'error', reason: '' };
                     }
                 });
-                if (overlay.isConnected) updateTestControls();
+                if (overlay.isConnected && overlay === document.getElementById('provider-dialog')) {
+                    const help = document.getElementById('prov-diagnostics-help');
+                    const code = outcome?.body?.code;
+                    const sameRevision = outcome?.body?.revision === undefined || outcome.body.revision === modalRevision;
+                    const isCurrent = outcome?.body?.current !== false && sameRevision && providerDraftVersion === testedDraftVersion;
+                    let helpTarget = null;
+                    if (outcome?.state === 'error' && isCurrent && code === 'gateway_auth_failed') {
+                        helpTarget = { label: 'config.providers.test_help_auth', field: document.getElementById(document.getElementById('prov-auth-type')?.value === 'oauth2' ? 'prov-oauth-client-secret' : 'prov-key') };
+                    } else if (outcome?.state === 'error' && isCurrent && code === 'gateway_route_unavailable') {
+                        helpTarget = testedType === 'manifest'
+                            ? { label: 'config.providers.test_help_manifest', section: 'manifest' }
+                            : { label: 'config.providers.test_help_route', field: document.getElementById('prov-url') };
+                    }
+                    if (help && helpTarget) {
+                        help.textContent = t(helpTarget.label);
+                        setHidden(help, false);
+                        help.onclick = () => {
+                            if (!overlay.isConnected || overlay !== document.getElementById('provider-dialog')) return;
+                            if (helpTarget.section) {
+                                window.open(new URL('/config#' + helpTarget.section, location.origin).href, '_blank', 'noopener');
+                                return;
+                            }
+                            const field = helpTarget.field;
+                            const panel = field?.closest('[data-prov-panel]');
+                            if (panel) overlay.querySelector('[data-prov-tab="' + panel.dataset.provPanel + '"]')?.click();
+                            if (field) requestAnimationFrame(() => {
+                                if (overlay.isConnected && overlay === document.getElementById('provider-dialog') && !field.disabled) field.focus();
+                            });
+                        };
+                    } else if (help) {
+                        setHidden(help, true);
+                        help.onclick = null;
+                    }
+                    updateTestControls();
+                }
             }
             document.getElementById('prov-test-metadata').onclick = () => runDraftTest('metadata');
             document.getElementById('prov-test-generation').onclick = () => runDraftTest('generation');
