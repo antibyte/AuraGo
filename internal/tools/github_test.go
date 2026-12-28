@@ -173,6 +173,28 @@ func TestGitHubFullNameAllowedRepoIsOwnerSafe(t *testing.T) {
 	}
 }
 
+func TestGitHubListReposReportsAccessFailuresWithoutResponseBody(t *testing.T) {
+	for _, status := range []int{http.StatusUnauthorized, http.StatusForbidden, http.StatusTooManyRequests} {
+		t.Run(http.StatusText(status), func(t *testing.T) {
+			server := testutil.NewHTTPServer(t, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				http.Error(w, "untrusted upstream diagnostic", status)
+			}))
+			defer server.Close()
+			old := githubHTTPClient
+			githubHTTPClient = server.Client()
+			defer func() { githubHTTPClient = old }()
+			raw := GitHubListRepos(context.Background(), GitHubConfig{BaseURL: server.URL, Token: "token"}, "", 0)
+			var result struct {
+				Status string `json:"status"`
+				HTTP   int    `json:"github_status"`
+			}
+			if err := json.Unmarshal([]byte(raw), &result); err != nil || result.Status != "error" || result.HTTP != status || strings.Contains(raw, "upstream diagnostic") {
+				t.Fatalf("unsafe or imprecise GitHub error for HTTP %d", status)
+			}
+		})
+	}
+}
+
 func TestGitHubListReposFiltersAllowedAndTrustedRepos(t *testing.T) {
 	server := testutil.NewHTTPServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/user/repos" {

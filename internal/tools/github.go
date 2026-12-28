@@ -275,6 +275,13 @@ func GitHubListRepos(ctx context.Context, cfg GitHubConfig, owner string, limit 
 	var repos []map[string]interface{}
 	for page := 0; page < githubMaxListPages; page++ {
 		data, header, status, err := githubRequest(ctx, cfg, "GET", endpoint, nil)
+		if status == http.StatusUnauthorized || status == http.StatusForbidden || status == http.StatusTooManyRequests {
+			b, _ := json.Marshal(map[string]any{
+				"status": "error", "github_status": status,
+				"message": fmt.Sprintf("GitHub repository access rejected (HTTP %d)", status),
+			})
+			return string(b)
+		}
 		if err != nil {
 			return errJSON("Failed to list repos: %v", err)
 		}

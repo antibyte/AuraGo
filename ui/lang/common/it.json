@@ -1,4 +1,7 @@
 {
+  "common.github_token_missing": "Nel caveau manca il token GitHub. Salvalo nelle impostazioni di GitHub.",
+  "common.github_unauthorized": "GitHub ha rifiutato l’accesso (401). Verifica il token salvato.",
+  "common.github_restricted": "GitHub limita l’accesso. Controlla le autorizzazioni e il limite delle richieste.",
   "common.clear_filters": "Azzera filtri",
   "common.no_results_for": "Nessun risultato per «{{query}}».",
   "common.llm_router.tool_calling_unavailable": "Questo modello non supporta chiamate native agli strumenti",

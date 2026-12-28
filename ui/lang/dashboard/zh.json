@@ -1,4 +1,12 @@
 {
+  "dashboard.integration_ollama_managed": "托管的 Ollama",
+  "dashboard.integration_video_generation": "视频生成",
+  "dashboard.integration_unchecked": "未检查",
+  "dashboard.integration_setup_required": "请检查设置",
+  "dashboard.integration_reachable": "可访问",
+  "dashboard.integration_unavailable": "未连接",
+  "dashboard.integration_rejected": "登录被拒绝",
+  "dashboard.integration_check_failed": "检查失败",
   "dashboard.selftest_history": "已保存的测试",
   "dashboard.selftest_progress": "已评估",
   "dashboard.selftest_tokens": "令牌",

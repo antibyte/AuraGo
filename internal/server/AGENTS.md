@@ -1644,6 +1644,7 @@ Server-owned HTTP and cross-component integration contracts.
 - The viewer page starts muted: `/api/go2rtc/viewer/{stream_id}` mounts the player with `muted:true` unless `?muted=0` asks for sound. A running preview is switched through the same-origin `aurago:camera-muted` message only. Verify `TestGo2RTCViewerSoundBrowser` and `TestDesktopNetworkCamerasSoundPreferenceBrowser`.
 - Snapshot resizing and rotation are performed on bounded JPEGs in AuraGo, regardless of the camera's source codec. No requested transform keeps original bytes; transformed images fit the requested bounds without enlargement.
 - A go2rtc status probe publishes and returns its current failure state; never reuse an earlier successful API status after a failed probe.
+- Dashboard overview keeps configured flags separate from setup blockers and observed state. Report the snapshot time, and use only the last go2rtc API check. A dashboard refresh must not launch additional service probes.
 - AuraGo manages only its own pinned go2rtc Docker sidecar. API/UI port 1984 is loopback-only for native AuraGo and Docker-internal for containerized AuraGo; RTSP port 8554 is never host-published.
 - Stream source URLs and the internal API password are Vault-only. Generated go2rtc configuration must contain neither sources nor plaintext credentials; inject enabled sources through the authenticated runtime stream API after startup.
 - Keep upstream go2rtc logging disabled because producer warnings can contain runtime source URLs. Bound snapshot memory and stored-media retention so viewer access cannot exhaust AuraGo memory or disk.
@@ -1709,7 +1710,7 @@ Server-owned HTTP and cross-component integration contracts.
 - `github.allow_delete` defaults off and is required in addition to repository access and disabled read-only mode. Revoke the protected grant before deletion. Preserve the last valid ledger with a synced atomic replacement and private backup; do not automatically import legacy markers.
 - Manual `track_project` entries are local inventory only and must never grant remote repository access.
 - Config allowlist edits merge the visible page into entries that were not listed. Matching is case-insensitive. A bare name selects only the configured owner's repository.
-- Dashboard and `/api/github/repos` list through the paged `GitHubListRepos` helper with no slice limit.
+- Dashboard and `/api/github/repos` list through the paged `GitHubListRepos` helper with no slice limit. Keep `token_missing` distinct from upstream `github_status` and from a successful empty inventory.
 
 ### Homepage Managed Website Ledger
 - `GET/POST /api/homepage/studio-page` and the Desktop integration alias are

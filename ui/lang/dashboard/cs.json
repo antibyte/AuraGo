@@ -1,4 +1,12 @@
 {
+  "dashboard.integration_ollama_managed": "Spravovaná instance Ollama",
+  "dashboard.integration_video_generation": "Generování videa",
+  "dashboard.integration_unchecked": "Neověřeno",
+  "dashboard.integration_setup_required": "Zkontroluj nastavení",
+  "dashboard.integration_reachable": "Dostupné",
+  "dashboard.integration_unavailable": "Bez připojení",
+  "dashboard.integration_rejected": "Přihlášení odmítnuto",
+  "dashboard.integration_check_failed": "Kontrola se nezdařila",
   "dashboard.selftest_history": "Uložené testy",
   "dashboard.selftest_progress": "Vyhodnoceno",
   "dashboard.selftest_tokens": "Tokeny",

@@ -1,4 +1,7 @@
 {
+  "common.github_token_missing": "保管庫に GitHub トークンがありません。GitHub 設定で保存してください。",
+  "common.github_unauthorized": "GitHub が認証を拒否しました（401）。保存したトークンを確認してください。",
+  "common.github_restricted": "GitHub がアクセスを制限しました。権限とリクエスト上限を確認してください。",
   "common.clear_filters": "フィルターを解除",
   "common.no_results_for": "「{{query}}」に一致する結果はありません。",
   "common.llm_router.tool_calling_unavailable": "このモデルはネイティブのツール呼び出しに対応していません",

@@ -1,4 +1,7 @@
 {
+  "common.github_token_missing": "GitHub-token saknas i valvet. Spara den i GitHub-inställningarna.",
+  "common.github_unauthorized": "GitHub nekade inloggningen (401). Kontrollera din sparade token.",
+  "common.github_restricted": "GitHub begränsar åtkomsten. Kontrollera behörigheterna och gränsen för förfrågningar.",
   "common.clear_filters": "Rensa filter",
   "common.no_results_for": "Inga träffar för ”{{query}}”.",
   "common.llm_router.tool_calling_unavailable": "Den här modellen stöder inte inbyggda verktygsanrop",

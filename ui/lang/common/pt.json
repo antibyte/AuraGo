@@ -1,4 +1,7 @@
 {
+  "common.github_token_missing": "O cofre não contém um token do GitHub. Salve-o nas configurações do GitHub.",
+  "common.github_unauthorized": "O GitHub recusou a autenticação (401). Verifique o token salvo.",
+  "common.github_restricted": "O GitHub restringiu o acesso. Verifique as permissões e o limite de solicitações.",
   "common.clear_filters": "Limpar filtros",
   "common.no_results_for": "Nenhum resultado para “{{query}}”.",
   "common.llm_router.tool_calling_unavailable": "Este modelo não suporta chamadas nativas a ferramentas",

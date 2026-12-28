@@ -1,4 +1,7 @@
 {
+  "common.github_token_missing": "V trezoru chybí token pro GitHub. Ulož ho v nastavení GitHubu.",
+  "common.github_unauthorized": "GitHub odmítl přihlášení (401). Ověř uložený token.",
+  "common.github_restricted": "GitHub omezuje přístup. Zkontroluj oprávnění a limit požadavků.",
   "common.clear_filters": "Zrušit filtry",
   "common.no_results_for": "Pro výraz „{{query}}“ nebyly nalezeny žádné výsledky.",
   "common.llm_router.tool_calling_unavailable": "Tento model nepodporuje nativní volání nástrojů",

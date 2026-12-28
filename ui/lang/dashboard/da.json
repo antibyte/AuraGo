@@ -1,4 +1,12 @@
 {
+  "dashboard.integration_ollama_managed": "Administreret Ollama",
+  "dashboard.integration_video_generation": "Videogenerering",
+  "dashboard.integration_unchecked": "Ikke kontrolleret",
+  "dashboard.integration_setup_required": "Kontrollér opsætningen",
+  "dashboard.integration_reachable": "Kan nås",
+  "dashboard.integration_unavailable": "Ingen forbindelse",
+  "dashboard.integration_rejected": "Login afvist",
+  "dashboard.integration_check_failed": "Kontrol mislykkedes",
   "dashboard.selftest_history": "Gemte testkørsler",
   "dashboard.selftest_progress": "Vurderet",
   "dashboard.selftest_tokens": "Tokens",

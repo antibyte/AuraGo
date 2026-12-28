@@ -37,9 +37,10 @@
             }
             if (overview) {
                 renderOperations(overview);
-                renderIntegrations(overview);
+                renderIntegrations(overview, githubRepos);
             }
-            if (githubRepos) renderGitHubRepos(githubRepos);
+            renderGitHubRepos(githubRepos || (overview?.integrations?.github
+                ? { enabled: true, error: t('dashboard.integration_check_failed') } : null));
             await cards;
         }
 
@@ -65,7 +66,10 @@
             dashSetHidden(card, false);
 
             if (data.error) {
-                container.innerHTML = `<div class="empty-state">${pwIcon('warning')} ${esc(data.error)}</div>`;
+                const reason = data.token_missing ? t('common.github_token_missing')
+                    : data.github_status === 401 ? t('common.github_unauthorized')
+                    : [403, 429].includes(data.github_status) ? t('common.github_restricted') : t('dashboard.integration_check_failed');
+                container.innerHTML = `<div class="empty-state">${pwIcon('warning')} ${esc(reason)}</div>`;
                 return;
             }
 
@@ -148,7 +152,7 @@
             return `<span class="pw-badge ops-state" data-status="${ok ? 'ok' : 'error'}">${esc(label)}</span>`;
         }
 
-        function renderIntegrations(overview) {
+        function renderIntegrations(overview, github) {
             if (!overview || !overview.integrations) return;
             const grid = document.getElementById('integration-grid');
             const icons = {
@@ -173,6 +177,8 @@
                 skill_manager: dashIcon('puzzle')
             };
             const names = {
+                ollama_managed: t('dashboard.integration_ollama_managed'), cyd: 'Cheap Yellow Display',
+                uptime_kuma: 'Uptime Kuma', grafana: 'Grafana', video_generation: t('dashboard.integration_video_generation'),
                 telegram: t('dashboard.integration_telegram'), whatsapp: t('dashboard.integration_whatsapp'), discord: t('dashboard.integration_discord'),
                 email: t('dashboard.integration_email'), home_assistant: t('dashboard.integration_home_assistant'),
                 docker: t('dashboard.integration_docker'), co_agents: t('dashboard.integration_co_agents'),
@@ -216,33 +222,58 @@
                 .filter(([key]) => !HIDDEN_INTEGRATIONS.has(key))
                 .sort((a, b) => (b[1] ? 1 : 0) - (a[1] ? 1 : 0));
             grid.innerHTML = sorted.map(([key, active]) => {
-                let cls = active ? 'active' : 'inactive';
-                // MQTT: distinguish "enabled but disconnected" from "enabled and connected"
-                if (key === 'mqtt' && active && overview.mqtt && overview.mqtt.connected === false) cls = 'active-warning';
-                const content = `${icons[key] || '•'} ${esc(names[key] || key)}`;
-                if (key === 'rustfs') {
+                const configured = t(active ? 'dashboard.cronjobs_status_enabled' : 'dashboard.operations_disabled');
+                const name = names[key] || key.replace(/_/g, ' ');
+                let cls = active ? 'configured' : 'inactive';
+                let detail = active ? t('dashboard.integration_unchecked') : '';
+                let checkedAt;
+                const update = active && key === 'local_wikipedia' && overview.local_wikipedia?.update_available;
+                if (active && overview.needs_setup?.[key]) {
+                    cls = 'active-warning';
+                    detail = t('dashboard.integration_setup_required');
+                    checkedAt = overview.observed_at;
+                } else if (active && key === 'rustfs') {
                     const runtime = overview.rustfs;
-                    const ready = runtime?.ready === true && runtime?.running === true;
-                    if (active && !ready) cls = 'active-warning';
-                    const configured = t(active ? 'dashboard.cronjobs_status_enabled' : 'dashboard.operations_disabled');
-                    const observed = !runtime ? t('dashboard.overview.pill_unavailable')
+                    const ready = runtime?.ready === true && runtime.running === true;
+                    cls = ready ? 'active' : 'active-warning';
+                    detail = !runtime ? t('dashboard.overview.pill_unavailable')
                         : ready ? t('dashboard.agent_banner_status_ready')
                         : runtime.running === true ? t('dashboard.rustfs_running_unready')
                         : runtime.running === false ? t('dashboard.daemons_stopped') : t('dashboard.overview.pill_unavailable');
-                    return `<a class="int-badge ${cls}" href="/config#s3">${content} · ${esc(configured)} · ${esc(observed)}</a>`;
-                }
-                if (key === 'ruview') return `<a class="int-badge ${cls}" href="/desktop?app=ruview">${content}</a>`;
-                if (key === 'go2rtc') return `<a class="int-badge ${cls}" href="/desktop?app=network-cameras">${content}</a>`;
-                if (key === 'local_wikipedia') {
-                    const update = active && overview.local_wikipedia && overview.local_wikipedia.update_available;
-                    if (update) {
-                        const hint = t('dashboard.local_wikipedia_update_hint', { date: update.date });
-                        const title = t('dashboard.local_wikipedia_update_title', { date: update.date });
-                        return `<a class="int-badge active-warning" href="/config#local_wikipedia" title="${escAttr(title)}">${content} · ${esc(hint)}</a>`;
+                    if (runtime) checkedAt = runtime.updated || overview.observed_at;
+                } else if (active && key === 'github' && github?.enabled) {
+                    const accepted = !github.error && Array.isArray(github.repos);
+                    cls = accepted ? 'active' : 'active-warning';
+                    detail = t(accepted ? 'dashboard.integration_reachable' : github.github_status === 401
+                        ? 'dashboard.integration_rejected' : github.token_missing
+                            ? 'dashboard.integration_setup_required' : 'dashboard.integration_check_failed');
+                    checkedAt = github.observed_at;
+                } else if (update) {
+                    cls = 'active-warning';
+                    detail = t('dashboard.local_wikipedia_update_hint', { date: update.date });
+                } else if (active) {
+                    const available = { mqtt: overview.mqtt?.connected, go2rtc: overview.camera_api?.usable,
+                        cloudflare_tunnel: overview.tunnel?.running }[key];
+                    if (typeof available === 'boolean') {
+                        cls = available ? 'active' : 'active-warning';
+                        detail = t(available ? 'dashboard.integration_reachable' : 'dashboard.integration_unavailable');
+                        checkedAt = key === 'go2rtc' ? overview.camera_api.checked_at : overview.observed_at;
                     }
-                    return `<a class="int-badge ${cls}" href="/config#local_wikipedia">${content}</a>`;
                 }
-                return `<span class="int-badge ${cls}">${content}</span>`;
+                const when = checkedAt && new Date(checkedAt);
+                const stamp = when && Number.isFinite(when.getTime()) ? when.toLocaleString(document.documentElement?.lang || undefined) : '';
+                const state = [configured, detail].filter(Boolean).join(' · ');
+                const label = [name, state, stamp].filter(Boolean).join(' · ');
+                const content = `<span class="int-name">${icons[key] || ''} ${esc(name)}</span><span class="int-state">${esc(state)}</span>` +
+                    (stamp ? `<time datetime="${escAttr(when.toISOString())}">${esc(stamp)}</time>` : '');
+                if (key === 'local_wikipedia') {
+                    const title = update ? t('dashboard.local_wikipedia_update_title', { date: update.date }) : label;
+                    return `<a class="int-badge ${cls}" href="/config#local_wikipedia" title="${escAttr(title)}" aria-label="${escAttr(label)}">${content}</a>`;
+                }
+                const href = { rustfs: '/config#s3', github: '/config#github', evomap: '/config#evomap', network_shares: '/config#network_shares',
+                    ruview: '/desktop?app=ruview', go2rtc: '/desktop?app=network-cameras' }[key];
+                if (href) return `<a class="int-badge ${cls}" href="${href}" aria-label="${escAttr(label)}">${content}</a>`;
+                return `<span class="int-badge ${cls}" role="group" aria-label="${escAttr(label)}">${content}</span>`;
             }).join('');
             loadKaggleIntegrationStatus(grid);
         }
@@ -252,11 +283,12 @@
             badge.className = 'int-badge inactive'; badge.href = '/config#kaggle'; badge.textContent = 'Kaggle'; grid.append(badge);
             const response = await API.getWithStatus('/api/kaggle/status');
             if (!badge.isConnected) return;
-            if (!response.ok) { badge.title = t('dashboard.overview.pill_unavailable'); return; }
+            if (!response.ok) { badge.textContent = 'Kaggle · ' + t('dashboard.overview.pill_unavailable'); return; }
             const status = response.data;
-            badge.className = 'int-badge ' + (!status.enabled ? 'inactive' : status.configured ? 'active' : 'active-warning');
+            badge.className = 'int-badge ' + (!status.enabled ? 'inactive' : status.configured ? 'configured' : 'active-warning');
             const state = t(status.enabled ? 'dashboard.cronjobs_status_enabled' : 'dashboard.operations_disabled');
-            badge.textContent = 'Kaggle · ' + state + ' · ' + formatBytes(status.storage_bytes || 0);
+            const detail = status.enabled ? t(status.configured ? 'dashboard.integration_unchecked' : 'dashboard.integration_setup_required') : '';
+            badge.textContent = ['Kaggle', state, detail, formatBytes(status.storage_bytes || 0)].filter(Boolean).join(' · ');
             badge.title = state + ' · ' + formatBytes(status.storage_bytes || 0) + ' / ' + formatBytes(status.max_storage_bytes || 0);
         }
 

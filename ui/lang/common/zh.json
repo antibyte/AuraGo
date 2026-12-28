@@ -1,4 +1,7 @@
 {
+  "common.github_token_missing": "保管库中没有 GitHub 令牌。请在 GitHub 设置中保存令牌。",
+  "common.github_unauthorized": "GitHub 拒绝了身份验证（401）。请检查已保存的令牌。",
+  "common.github_restricted": "GitHub 限制了访问。请检查权限和请求速率限制。",
   "common.clear_filters": "清除筛选条件",
   "common.no_results_for": "没有找到与“{{query}}”匹配的结果。",
   "common.llm_router.tool_calling_unavailable": "此模型不支持原生工具调用",

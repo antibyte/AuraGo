@@ -1,4 +1,12 @@
 {
+  "dashboard.integration_ollama_managed": "Zarządzana instancja Ollama",
+  "dashboard.integration_video_generation": "Generowanie wideo",
+  "dashboard.integration_unchecked": "Nie sprawdzono",
+  "dashboard.integration_setup_required": "Sprawdź konfigurację",
+  "dashboard.integration_reachable": "Dostępne",
+  "dashboard.integration_unavailable": "Brak połączenia",
+  "dashboard.integration_rejected": "Logowanie odrzucone",
+  "dashboard.integration_check_failed": "Sprawdzanie nie powiodło się",
   "dashboard.selftest_history": "Zapisane przebiegi testów",
   "dashboard.selftest_progress": "Ocenione",
   "dashboard.selftest_tokens": "Tokeny",

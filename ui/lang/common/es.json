@@ -1,4 +1,7 @@
 {
+  "common.github_token_missing": "Falta el token de GitHub en la bóveda. Guárdalo en los ajustes de GitHub.",
+  "common.github_unauthorized": "GitHub rechazó el acceso (401). Comprueba el token guardado.",
+  "common.github_restricted": "GitHub limita el acceso. Revisa los permisos y el límite de solicitudes.",
   "common.clear_filters": "Borrar filtros",
   "common.no_results_for": "Sin resultados para «{{query}}».",
   "common.llm_router.tool_calling_unavailable": "Este modelo no admite llamadas nativas a herramientas",

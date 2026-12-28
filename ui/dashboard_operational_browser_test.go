@@ -36,6 +36,10 @@ func TestDashboardAuditFiltersAndControlsBrowser(t *testing.T) {
 				return
 			}
 			io.WriteString(w, `{"entries":[{"id":"sample","source":"agent","status":"success","summary":"fixture row"}],"total":1}`)
+		case "/api/dashboard/overview":
+			io.WriteString(w, `{"integrations":{"mqtt":true,"network_shares":true,"github":true,"paperless_ngx":true,"ollama_managed":false,"go2rtc":true,"evomap":true,"<probe>":false},"mqtt":{"connected":true},"camera_api":{"usable":false,"checked_at":"2026-10-01T10:03:00Z"},"needs_setup":{"network_shares":true,"evomap":true},"observed_at":"2026-10-01T10:04:00Z"}`)
+		case "/api/dashboard/github-repos":
+			io.WriteString(w, `{"enabled":true,"github_status":401,"error":"upstream diagnostic","repos":[],"observed_at":"2026-10-01T10:05:00Z"}`)
 		case "/api/dashboard/logs":
 			io.WriteString(w, `{"lines":["level=INFO item active","level=WARN item failed"],"count":2}`)
 		default:
@@ -91,5 +95,26 @@ func TestDashboardAuditFiltersAndControlsBrowser(t *testing.T) {
 		return ['1 request','1 LLM call','2 Requests','2 LLM calls'].every(s => text.includes(s)) && !/1 (requests|LLM calls)/i.test(text) && !text.includes('(s)');
 	}`).Bool() {
 		t.Fatal("helper LLM usage lost literal singular or plural labels")
+	}
+	page.MustSetViewport(390, 844, 1, false)
+	page.MustEval(`() => DashRouter.show('system')`)
+	waitForJSBool(t, page, `() => document.querySelectorAll('#integration-grid .int-badge').length >= 7`)
+	if !page.MustEval(`() => {
+		const badges = [...document.querySelectorAll('#integration-grid .int-badge')];
+		const named = key => badges.find(node => node.querySelector('.int-name')?.textContent.trim() === t('dashboard.integration_' + key));
+		const matches = (key, state, time) => {
+			const badge = named(key);
+			return badge && badge.getAttribute('aria-label')?.includes(t('dashboard.' + state)) &&
+				(time ? badge.querySelector('time')?.dateTime.includes(time) : !badge.querySelector('time'));
+		};
+		const error = document.querySelector('#github-content').textContent;
+		return matches('github', 'integration_rejected', '10:05:00') && matches('mqtt', 'integration_reachable', '10:04:00') &&
+			matches('network_shares', 'integration_setup_required', '10:04:00') && matches('go2rtc', 'integration_unavailable', '10:03:00') &&
+			matches('paperless_ngx', 'integration_unchecked') && matches('ollama_managed', 'operations_disabled') &&
+			error.includes('401') && !error.includes('upstream') &&
+			!document.querySelector('#integration-grid probe') && badges.some(b => b.textContent.includes('<probe>')) &&
+			badges.every(b => !b.textContent.includes('dashboard.') && b.scrollWidth <= b.clientWidth + 1);
+	}`).Bool() {
+		t.Fatal(page.MustEval(`() => JSON.stringify([document.querySelector('#github-content').textContent, ...[...document.querySelectorAll('#integration-grid .int-badge')].map(b => [b.getAttribute('aria-label'), b.scrollWidth, b.clientWidth])])`).String())
 	}
 }

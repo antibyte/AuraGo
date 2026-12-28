@@ -1,4 +1,7 @@
 {
+  "common.github_token_missing": "Le jeton GitHub est absent du coffre. Ajoute-le dans les paramètres GitHub.",
+  "common.github_unauthorized": "GitHub a refusé la connexion (401). Vérifie le jeton enregistré.",
+  "common.github_restricted": "GitHub limite l’accès. Vérifie les autorisations et le quota de requêtes.",
   "common.clear_filters": "Effacer les filtres",
   "common.no_results_for": "Aucun résultat pour « {{query}} ».",
   "common.llm_router.tool_calling_unavailable": "Ce modèle ne prend pas en charge les appels natifs aux outils",

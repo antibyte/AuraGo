@@ -1,4 +1,12 @@
 {
+  "dashboard.integration_ollama_managed": "Hanterad Ollama",
+  "dashboard.integration_video_generation": "Videogenerering",
+  "dashboard.integration_unchecked": "Inte kontrollerad",
+  "dashboard.integration_setup_required": "Kontrollera inställningarna",
+  "dashboard.integration_reachable": "Nåbar",
+  "dashboard.integration_unavailable": "Ingen anslutning",
+  "dashboard.integration_rejected": "Inloggning nekad",
+  "dashboard.integration_check_failed": "Kontrollen misslyckades",
   "dashboard.selftest_history": "Sparade testkörningar",
   "dashboard.selftest_progress": "Bedömda",
   "dashboard.selftest_tokens": "Token",

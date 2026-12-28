@@ -127,7 +127,7 @@ Agent filesystem, external service and Docker tool safety boundaries.
 - `GitHubSearchRepos` keeps public hits and drops private hits unless `GitHubRepoAllowed`.
 - `GitHubCreateRepo` looks up `/user` and posts to `/orgs/{owner}/repos` when the configured owner is a different account. A failed lookup does not create a repository.
 - `GitHubGetFileContent` decodes base64 text up to 256 KiB and lists directory arrays. `GitHubCreateOrUpdateFile` base64-encodes plain text and preserves round-trip base64.
-- `GitHubListRepos` follows same-origin `Link: rel="next"` for at most 10 pages. A positive limit slices after filtering.
+- `GitHubListRepos` follows same-origin `Link: rel="next"` for at most 10 pages. A positive limit slices after filtering. For 401, 403 and 429, return the numeric `github_status` with a safe message and omit the upstream body.
 - `GitHubDeleteRepo` revokes an existing grant before `DELETE`. A non-204 response restores that grant. A transport error leaves it revoked and reports `trust_revoked`.
 - GitHub HTTP uses `NewSSRFProtectedHTTPClientSameOrigin` and the caller context.
 - Outgoing `call_webhook` uses `NewSSRFProtectedHTTPClientSameOrigin`. A cross-origin redirect is refused before the next host is contacted. Verify `TestExecuteOutgoingWebhookDoesNotFollowCrossOriginRedirect`.
@@ -464,6 +464,8 @@ Agent filesystem, external service and Docker tool safety boundaries.
 - `bundled_agent_skills/AGENTS.md` — reviewed offline skill packages, provenance, compressed embedding and deterministic maintenance.
 
 ### Managed go2rtc media
+
+- `LastAPICheck` reports the latest API result and time without I/O. Clear its timestamp when changing the target or disabling the service.
 - On a camera revision, count pending thumbnails, consecutive failures and up
   to 128 distinct preview IDs seen in 45 seconds. Never log the preview ID.
   Ignore cancelled clients, summarize outages once per minute and log recovery.

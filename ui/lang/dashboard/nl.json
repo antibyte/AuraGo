@@ -1,4 +1,12 @@
 {
+  "dashboard.integration_ollama_managed": "Beheerde Ollama",
+  "dashboard.integration_video_generation": "Video genereren",
+  "dashboard.integration_unchecked": "Niet gecontroleerd",
+  "dashboard.integration_setup_required": "Controleer de instellingen",
+  "dashboard.integration_reachable": "Bereikbaar",
+  "dashboard.integration_unavailable": "Geen verbinding",
+  "dashboard.integration_rejected": "Aanmelding geweigerd",
+  "dashboard.integration_check_failed": "Controle mislukt",
   "dashboard.selftest_history": "Opgeslagen testruns",
   "dashboard.selftest_progress": "Beoordeeld",
   "dashboard.selftest_tokens": "Tokens",

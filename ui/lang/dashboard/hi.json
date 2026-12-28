@@ -1,4 +1,12 @@
 {
+  "dashboard.integration_ollama_managed": "प्रबंधित Ollama",
+  "dashboard.integration_video_generation": "वीडियो निर्माण",
+  "dashboard.integration_unchecked": "जाँच नहीं हुई",
+  "dashboard.integration_setup_required": "सेटअप जाँचें",
+  "dashboard.integration_reachable": "उपलब्ध है",
+  "dashboard.integration_unavailable": "कनेक्शन नहीं है",
+  "dashboard.integration_rejected": "लॉगिन अस्वीकृत",
+  "dashboard.integration_check_failed": "जाँच विफल",
   "dashboard.selftest_history": "सहेजे गए परीक्षण",
   "dashboard.selftest_progress": "मूल्यांकित",
   "dashboard.selftest_tokens": "टोकन",

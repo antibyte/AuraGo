@@ -1,4 +1,7 @@
 {
+  "common.github_token_missing": "वॉल्ट में GitHub टोकन नहीं है। इसे GitHub की सेटिंग में सहेजें।",
+  "common.github_unauthorized": "GitHub ने लॉगिन अस्वीकार किया (401)। सहेजा गया टोकन जाँचें।",
+  "common.github_restricted": "GitHub ने पहुँच सीमित की है। अनुमतियाँ और अनुरोधों की सीमा जाँचें।",
   "common.clear_filters": "फ़िल्टर हटाएँ",
   "common.no_results_for": "“{{query}}” का कोई नतीजा नहीं मिला।",
   "common.llm_router.tool_calling_unavailable": "यह मॉडल मूल उपकरण कॉल का समर्थन नहीं करता",

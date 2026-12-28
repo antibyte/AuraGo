@@ -1,4 +1,7 @@
 {
+  "common.github_token_missing": "Der mangler et GitHub-token i boksen. Gem det i GitHub-indstillingerne.",
+  "common.github_unauthorized": "GitHub afviste login (401). Kontrollér det gemte token.",
+  "common.github_restricted": "GitHub begrænser adgangen. Kontrollér tilladelserne og grænsen for forespørgsler.",
   "common.clear_filters": "Ryd filtre",
   "common.no_results_for": "Ingen resultater for »{{query}}«.",
   "common.llm_router.tool_calling_unavailable": "Denne model understøtter ikke indbyggede værktøjskald",

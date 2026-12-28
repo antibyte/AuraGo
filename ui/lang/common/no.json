@@ -1,4 +1,7 @@
 {
+  "common.github_token_missing": "GitHub-tokenet mangler i hvelvet. Lagre det i GitHub-innstillingene.",
+  "common.github_unauthorized": "GitHub avviste innloggingen (401). Kontroller det lagrede tokenet.",
+  "common.github_restricted": "GitHub begrenser tilgangen. Kontroller tillatelsene og grensen for forespørsler.",
   "common.clear_filters": "Fjern filtre",
   "common.no_results_for": "Ingen treff på «{{query}}».",
   "common.llm_router.tool_calling_unavailable": "Denne modellen støtter ikke innebygde verktøykall",

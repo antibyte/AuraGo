@@ -248,6 +248,7 @@ func (m *Go2RTCManager) configureLocked(cfg *config.Config) {
 	if !goCfg.Enabled || Go2RTCImageFor(m.cfg) != Go2RTCImageFor(goCfg) || m.cfg.URL != goCfg.URL || m.docker.Host != cfg.Docker.Host {
 		m.status.WebRTCSessionBound = false
 		m.status.APIUsable = false
+		m.status.LastChecked = ""
 	}
 	m.cfg = goCfg
 	m.docker = DockerConfig{Host: cfg.Docker.Host}
@@ -505,6 +506,12 @@ func (m *Go2RTCManager) Test(ctx context.Context) (Go2RTCStatus, error) {
 	m.mu.Unlock()
 	m.setAPIStatus(true, version, "")
 	return m.currentStatus(), nil
+}
+
+// LastAPICheck reads the last completed probe without contacting Docker or the camera.
+func (m *Go2RTCManager) LastAPICheck() (usable bool, checkedAt string) {
+	s := m.currentStatus()
+	return s.APIUsable, s.LastChecked
 }
 
 func (m *Go2RTCManager) currentStatus() Go2RTCStatus {

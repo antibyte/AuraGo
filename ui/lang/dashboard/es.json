@@ -1,4 +1,12 @@
 {
+  "dashboard.integration_ollama_managed": "Ollama administrado",
+  "dashboard.integration_video_generation": "Generación de vídeo",
+  "dashboard.integration_unchecked": "Sin comprobar",
+  "dashboard.integration_setup_required": "Revisa la configuración",
+  "dashboard.integration_reachable": "Accesible",
+  "dashboard.integration_unavailable": "Sin conexión",
+  "dashboard.integration_rejected": "Acceso rechazado",
+  "dashboard.integration_check_failed": "Error de comprobación",
   "dashboard.selftest_history": "Pruebas guardadas",
   "dashboard.selftest_progress": "Evaluadas",
   "dashboard.selftest_tokens": "Tokens",

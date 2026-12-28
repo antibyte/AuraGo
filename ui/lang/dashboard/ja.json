@@ -1,4 +1,12 @@
 {
+  "dashboard.integration_ollama_managed": "管理対象の Ollama",
+  "dashboard.integration_video_generation": "動画生成",
+  "dashboard.integration_unchecked": "未確認",
+  "dashboard.integration_setup_required": "設定を確認",
+  "dashboard.integration_reachable": "接続可能",
+  "dashboard.integration_unavailable": "接続なし",
+  "dashboard.integration_rejected": "認証が拒否されました",
+  "dashboard.integration_check_failed": "確認に失敗",
   "dashboard.selftest_history": "保存済みのテスト",
   "dashboard.selftest_progress": "判定済み",
   "dashboard.selftest_tokens": "トークン",

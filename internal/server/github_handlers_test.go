@@ -65,6 +65,29 @@ func fakeGitHubReposJSON() string {
 	]}`
 }
 
+func TestGitHubRepoAccessFailureIsNotAnEmptyInventory(t *testing.T) {
+	s, _ := newGitHubHandlerTestServer(t)
+	old := githubListReposForServer
+	defer func() { githubListReposForServer = old }()
+	githubListReposForServer = func(context.Context, tools.GitHubConfig, string) string {
+		return `{"status":"error","github_status":401,"message":"GitHub repository access rejected (HTTP 401)"}`
+	}
+	for route, handle := range map[string]http.HandlerFunc{
+		"/api/dashboard/github-repos": handleDashboardGitHubRepos(s),
+		"/api/github/repos":           handleGitHubReposForUI(s),
+	} {
+		rec := httptest.NewRecorder()
+		handle.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, route, nil))
+		var result map[string]any
+		if err := json.Unmarshal(rec.Body.Bytes(), &result); err != nil || result["github_status"] != float64(401) {
+			t.Fatalf("%s lost the upstream status", route)
+		}
+		if result["status"] != "error" && (result["error"] == nil || result["observed_at"] == nil) {
+			t.Fatalf("%s presented rejected access as an empty list", route)
+		}
+	}
+}
+
 func TestHandleDashboardGitHubReposFiltersAllowedAndTrustedOnly(t *testing.T) {
 	s, workspaceDir := newGitHubHandlerTestServer(t)
 	writeGitHubHandlerTrackedProjects(t, workspaceDir)

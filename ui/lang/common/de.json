@@ -1,4 +1,7 @@
 {
+  "common.github_token_missing": "Im Tresor fehlt das GitHub-Token. Hinterlege es in den GitHub-Einstellungen.",
+  "common.github_unauthorized": "GitHub hat die Anmeldung abgelehnt (401). Prüfe Dein gespeichertes Token.",
+  "common.github_restricted": "GitHub schränkt den Zugriff ein. Prüfe die Berechtigungen und das Anfragelimit.",
   "common.clear_filters": "Filter zurücksetzen",
   "common.no_results_for": "Keine Treffer für „{{query}}“.",
   "common.llm_router.tool_calling_unavailable": "Dieses Modell unterstützt keine nativen Werkzeugaufrufe",

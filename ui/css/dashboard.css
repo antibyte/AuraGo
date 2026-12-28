@@ -2060,28 +2060,43 @@ gray = hollow circle */
 /* ── Integration Badge Grid ──────────────────────────── */
 
 .pw-page[data-workspace-page="dashboard"] .integration-grid {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
     gap: 0.35rem;
     margin-top: 0.75rem;
     padding-top: 0.75rem;
     border-top: 1px solid var(--pw-line);
 }
 .pw-page[data-workspace-page="dashboard"] .int-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.3rem;
-    padding: 0.22rem 0.55rem;
-    border-radius: 999px;
-    font-size: var(--pw-font-2xs);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.18rem;
+    padding: 0.5rem 0.65rem;
+    border-radius: 0.6rem;
+    font-size: var(--pw-font-xs);
     font-weight: 600;
     border: 1px solid var(--pw-line);
-    white-space: nowrap;
-    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    min-width: 0;
+    overflow-wrap: anywhere;
+    white-space: normal;
 }
-.pw-page[data-workspace-page="dashboard"] .int-badge:hover {
+.pw-page[data-workspace-page="dashboard"] .int-name {
+    display: inline-flex;
+    gap: 0.4rem;
+    align-items: center;
+}
+.pw-page[data-workspace-page="dashboard"] .int-state,
+.pw-page[data-workspace-page="dashboard"] .int-badge time {
+    font-size: var(--pw-font-2xs);
+    font-weight: 500;
+}
+.pw-page[data-workspace-page="dashboard"] .int-badge.configured {
+    color: var(--pw-text);
+}
+.pw-page[data-workspace-page="dashboard"] a.int-badge:hover,
+.pw-page[data-workspace-page="dashboard"] a.int-badge:focus-visible {
     border-color: var(--pw-accent);
-    transform: scale(1.05);
 }
 .pw-page[data-workspace-page="dashboard"] .int-badge.active {
     background: color-mix(in srgb, var(--pw-success) 12%, transparent);
@@ -2091,7 +2106,6 @@ gray = hollow circle */
 .pw-page[data-workspace-page="dashboard"] .int-badge.inactive {
     background: color-mix(in srgb, var(--pw-muted) 7%, transparent);
     color: var(--pw-muted);
-    opacity: 0.6;
 }
 .pw-page[data-workspace-page="dashboard"] .int-badge.active-warning {
     background: color-mix(in srgb, var(--pw-warning) 12%, transparent);

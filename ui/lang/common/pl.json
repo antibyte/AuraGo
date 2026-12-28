@@ -1,4 +1,7 @@
 {
+  "common.github_token_missing": "Brak tokenu GitHub w sejfie. Zapisz go w ustawieniach GitHub.",
+  "common.github_unauthorized": "GitHub odrzucił logowanie (401). Sprawdź zapisany token.",
+  "common.github_restricted": "GitHub ogranicza dostęp. Sprawdź uprawnienia i limit żądań.",
   "common.clear_filters": "Wyczyść filtry",
   "common.no_results_for": "Brak wyników dla „{{query}}”.",
   "common.llm_router.tool_calling_unavailable": "Ten model nie obsługuje natywnych wywołań narzędzi",

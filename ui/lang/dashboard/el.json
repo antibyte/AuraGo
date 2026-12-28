@@ -1,4 +1,12 @@
 {
+  "dashboard.integration_ollama_managed": "Διαχειριζόμενο Ollama",
+  "dashboard.integration_video_generation": "Δημιουργία βίντεο",
+  "dashboard.integration_unchecked": "Δεν ελέγχθηκε",
+  "dashboard.integration_setup_required": "Έλεγξε τη ρύθμιση",
+  "dashboard.integration_reachable": "Προσβάσιμο",
+  "dashboard.integration_unavailable": "Χωρίς σύνδεση",
+  "dashboard.integration_rejected": "Η σύνδεση απορρίφθηκε",
+  "dashboard.integration_check_failed": "Ο έλεγχος απέτυχε",
   "dashboard.selftest_history": "Αποθηκευμένες δοκιμές",
   "dashboard.selftest_progress": "Αξιολογήθηκαν",
   "dashboard.selftest_tokens": "Διακριτικά",

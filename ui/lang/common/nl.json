@@ -1,4 +1,7 @@
 {
+  "common.github_token_missing": "Er staat geen GitHub-token in de kluis. Sla het op in de GitHub-instellingen.",
+  "common.github_unauthorized": "GitHub heeft de aanmelding geweigerd (401). Controleer je opgeslagen token.",
+  "common.github_restricted": "GitHub beperkt de toegang. Controleer de machtigingen en de aanvraaglimiet.",
   "common.clear_filters": "Filters wissen",
   "common.no_results_for": "Geen resultaten voor ‘{{query}}’.",
   "common.llm_router.tool_calling_unavailable": "Dit model ondersteunt geen ingebouwde hulpmiddelaanroepen",

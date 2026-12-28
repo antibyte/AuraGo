@@ -1,4 +1,12 @@
 {
+  "dashboard.integration_ollama_managed": "Ollama gestito",
+  "dashboard.integration_video_generation": "Generazione video",
+  "dashboard.integration_unchecked": "Non verificato",
+  "dashboard.integration_setup_required": "Controlla la configurazione",
+  "dashboard.integration_reachable": "Raggiungibile",
+  "dashboard.integration_unavailable": "Nessuna connessione",
+  "dashboard.integration_rejected": "Accesso rifiutato",
+  "dashboard.integration_check_failed": "Verifica non riuscita",
   "dashboard.selftest_history": "Test salvati",
   "dashboard.selftest_progress": "Valutati",
   "dashboard.selftest_tokens": "Token",
