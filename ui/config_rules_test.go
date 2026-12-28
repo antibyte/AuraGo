@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestConfigRulesSectionContract(t *testing.T) {
@@ -71,7 +72,7 @@ func TestConfigRulesSectionContract(t *testing.T) {
 
 func TestConfigRulesLatestSelectionWinsBrowser(t *testing.T) {
 	requirePrecisionBrowserSmoke(t)
-	page := newSmokeBrowser(t).MustPage(configRefreshFixtureOriginWith(t, "en", true, nil) + "/config#overview")
+	page := newSmokeBrowser(t).MustPage(configRefreshFixtureOriginWith(t, "en", true, nil) + "/config#overview").Timeout(60 * time.Second)
 	defer page.MustClose()
 	waitForJSBool(t, page, `()=>!!document.querySelector('.pw-overview-card')`)
 	got := page.MustEval(`async()=>{
@@ -142,10 +143,10 @@ func TestConfigRulesLatestSelectionWinsBrowser(t *testing.T) {
   await rulesSelect('a');
   window.showConfirmDialog=async()=>({confirmed:true});
   await rulesDelete();
-  finish(window.__rulesPending[0],rule('b','Beta before deletion'));
-  await lateDelete;
-  if(rulesState.selected!=='b'||rulesState.rules.length!==1||rulesState.rules[0].id!=='b'||document.querySelector('.rules-editor-title')?.textContent.trim()!=='Beta current')return 'late response restored deleted or stale rule data';
-  return 'ok';
+  if(window.__rulesPending.length!==1)return 'deleted-rule race request was not queued';
+  window.__lateDeleteResolve=window.__rulesPending[0].resolve;
+  window.__lateDeletePromise=lateDelete;
+  return 'delete-pending';
  }finally{
   window.fetch=originalFetch;
   window.showConfirmDialog=originalConfirm;
@@ -154,8 +155,21 @@ func TestConfigRulesLatestSelectionWinsBrowser(t *testing.T) {
   delete window.__rulesPending;
  }
 }`).String()
-	if got != "ok" {
+	if got != "delete-pending" {
 		t.Fatalf("rules selection race: %s", got)
+	}
+	waitForJSBool(t, page, `()=>rulesState.selected==='b'&&rulesState.rules.length===1&&rulesState.rules[0].id==='b'&&document.querySelector('.rules-editor-title')?.textContent.trim()==='Beta current'`)
+	late := page.MustEval(`async()=>{
+ const response=new Response(JSON.stringify({rule:{id:'b',title:'Beta before deletion',enabled:true,priority:10,body:'synthetic stale'},design:''}),{status:200,headers:{'Content-Type':'application/json'}});
+ window.__lateDeleteResolve(response);
+ await window.__lateDeletePromise;
+ const unchanged=rulesState.selected==='b'&&rulesState.rules.length===1&&rulesState.rules[0].id==='b'&&document.querySelector('.rules-editor-title')?.textContent.trim()==='Beta current';
+ delete window.__lateDeleteResolve;
+ delete window.__lateDeletePromise;
+ return unchanged;
+}`).Bool()
+	if !late {
+		t.Fatal("late response restored deleted or stale rule data")
 	}
 }
 
