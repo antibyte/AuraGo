@@ -386,6 +386,59 @@ func TestConfigStateBrowserSmoke(t *testing.T) {
 	}
 }
 
+func TestConfigUnknownLearningModeRoundTripsBrowser(t *testing.T) {
+	requirePrecisionBrowserSmoke(t)
+	unknownMode := `legacy" data-mode-probe="injected <legacy>`
+	unknownImportanceMode := "legacy_importance_mode"
+	origin := configRefreshFixtureOriginWith(t, "en", false, func(configuration map[string]any) {
+		agent := configuration["agent"].(map[string]any)
+		agent["auto_learning"] = map[string]any{"enabled": true, "mode": unknownMode}
+		agent["importance_scoring"] = map[string]any{"enabled": true, "mode": unknownImportanceMode}
+	})
+	page := newSmokeBrowser(t).MustPage(origin + "/config#agent")
+	page = page.Timeout(30 * time.Second)
+	defer page.MustClose()
+	waitForJSBool(t, page, `() => !!document.querySelector('[data-path="agent.auto_learning.mode"]')`)
+
+	if got := page.MustEval(`unknown => {
+		const select = document.querySelector('[data-path="agent.auto_learning.mode"]');
+		const option = [...select.options].find(item => item.value === unknown);
+		return {value: select.value, text: option?.textContent || '', hasInjectedNode: !!document.querySelector('[data-mode-probe="injected"]')};
+	}`, unknownMode).Map(); got["value"].Str() != unknownMode || got["text"].Str() != unknownMode || got["hasInjectedNode"].Bool() {
+		t.Fatalf("unknown learning mode was not safely preserved in the select: valueBytes=%d textBytes=%d injectedNode=%v", len(got["value"].Str()), len(got["text"].Str()), got["hasInjectedNode"].Bool())
+	}
+
+	page.MustEval(`() => {
+		window.configPatches = [];
+		const originalFetch = window.fetch.bind(window);
+		window.fetch = (url, options = {}) => {
+			if (String(url) === '/api/config' && options.method === 'PUT') window.configPatches.push(JSON.parse(options.body));
+			return originalFetch(url, options);
+		};
+	}`)
+	page.MustElement(`[data-path="agent.debug_mode"]`).MustClick()
+	if !page.MustEval(`() => AuraConfigState.dirtyPaths().includes('agent.debug_mode')`).Bool() {
+		t.Fatal("unrelated agent setting did not enter the config draft")
+	}
+	if !page.MustEval(`async () => await saveConfig()`).Bool() {
+		t.Fatal("unrelated config save failed")
+	}
+	if !page.MustEval(`expected => configPatches.length === 1 && !Object.prototype.hasOwnProperty.call(configPatches[0].agent || {}, 'auto_learning') && !Object.prototype.hasOwnProperty.call(configPatches[0].agent || {}, 'importance_scoring') && configData.agent.auto_learning.mode === expected.auto && configData.agent.importance_scoring.mode === expected.importance && document.querySelector('[data-path="agent.auto_learning.mode"]').value === expected.auto && document.querySelector('[data-path="agent.importance_scoring.mode"]').value === expected.importance`, map[string]string{"auto": unknownMode, "importance": unknownImportanceMode}).Bool() {
+		t.Fatal("unrelated save sent an implicit learning-mode replacement")
+	}
+
+	page.MustElement(`[data-path="agent.auto_learning.mode"]`).MustSelect("log_only")
+	if !page.MustEval(`() => AuraConfigState.dirtyPaths().includes('agent.auto_learning.mode')`).Bool() {
+		t.Fatal("deliberate supported mode selection did not enter the config draft")
+	}
+	if !page.MustEval(`async () => await saveConfig()`).Bool() {
+		t.Fatal("explicit learning-mode save failed")
+	}
+	if !page.MustEval(`expected => configPatches.length === 2 && configPatches[1].agent?.auto_learning?.mode === 'log_only' && !Object.prototype.hasOwnProperty.call(configPatches[1].agent || {}, 'importance_scoring') && configData.agent.auto_learning.mode === 'log_only' && configData.agent.importance_scoring.mode === expected && document.querySelector('[data-path="agent.auto_learning.mode"]').value === 'log_only'`, unknownImportanceMode).Bool() {
+		t.Fatal("deliberate supported mode selection was not sent in the config patch")
+	}
+}
+
 func TestSecretsStandaloneExplicitInputBrowser(t *testing.T) {
 	requirePrecisionBrowserSmoke(t)
 	page := newSmokeBrowser(t).MustPage("about:blank")
