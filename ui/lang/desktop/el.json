@@ -1,4 +1,10 @@
 {
+  "desktop.pet_desc_openpets-default": "Ο ενσωματωμένος σύντροφος του OpenPets με άδεια MIT.",
+  "desktop.pet_desc_snoopy": "Ένα μικρό ασπρόμαυρο μπιγκλ με κόκκινο κολάρο για ήρεμες ώρες προγραμματισμού.",
+  "desktop.pet_desc_clippit": "Ο κλασικός βοηθός σε σχήμα συνδετήρα, φτιαγμένος από καρέ του Microsoft Agent.",
+  "desktop.pet_desc_tux": "Μια μικρή μασκότ του Linux σε στυλ pixel για ήρεμες ώρες προγραμματισμού.",
+  "desktop.pet_desc_wall-e": "Ένα μικρό φθαρμένο ρομπότ συμπίεσης σκουπιδιών με μάτια σαν κιάλια και ερπύστριες.",
+  "desktop.pet_desc_dobby": "Ένα μικρό ξωτικό του σπιτιού που θέλει ειλικρινά να σε βοηθά.",
   "desktop.retro_games_results_count_one": "{count} παιχνίδι",
   "desktop.retro_games_index_status_one": "{count} παιχνίδι · στις {date}",
   "desktop.node_red_scroll_left": "Κύλιση του Node-RED προς τα αριστερά",

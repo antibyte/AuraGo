@@ -137,6 +137,34 @@ func TestInstallBundledDefaultPets(t *testing.T) {
 	}
 }
 
+func TestPetDefaultDescriptions(t *testing.T) {
+	root := t.TempDir()
+	if err := InstallBundledDefaultPets(root); err != nil {
+		t.Fatal(err)
+	}
+	for _, entry := range bundledDefaultPets() {
+		id := entry.Manifest.ID
+		got, err := getPetInDir(root, id)
+		if err != nil || got.DefaultDescription != (entry.Manifest.Description != "") {
+			t.Fatalf("default description for %s = %v, err %v", id, got.DefaultDescription, err)
+		}
+	}
+	path := filepath.Join(root, petsDirName, "clippit", "pet.json")
+	for _, description := range []string{"My custom description", bundledPetDescriptions["dobby"], ""} {
+		data, err := json.Marshal(map[string]any{"description": description, "default_description": true})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, data, 0600); err != nil {
+			t.Fatal(err)
+		}
+		got, err := getPetInDir(root, "clippit")
+		if err != nil || got.DefaultDescription || got.Description != description {
+			t.Fatalf("edited description = %q, default %v, err %v", got.Description, got.DefaultDescription, err)
+		}
+	}
+}
+
 func TestServiceRepairsBrokenDefaultPetSeed(t *testing.T) {
 	root := filepath.Join(t.TempDir(), "workspace")
 	dbPath := filepath.Join(t.TempDir(), "desktop.db")

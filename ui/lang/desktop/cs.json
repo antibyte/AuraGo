@@ -1,4 +1,10 @@
 {
+  "desktop.pet_desc_openpets-default": "Vestavěný společník OpenPets s licencí MIT.",
+  "desktop.pet_desc_snoopy": "Malý černobílý bígl s červeným obojkem pro klidné chvíle při programování.",
+  "desktop.pet_desc_clippit": "Klasický pomocník ve tvaru kancelářské sponky vytvořený z animačních snímků Microsoft Agent.",
+  "desktop.pet_desc_tux": "Malý maskot Linuxu v pixelovém stylu pro klidné programování.",
+  "desktop.pet_desc_wall-e": "Malý opotřebovaný robot na pásech, který lisuje odpad a má oči jako dalekohled.",
+  "desktop.pet_desc_dobby": "Drobný domácí skřítek, který ti vždy upřímně rád pomůže.",
   "desktop.retro_games_results_count_one": "{count} hra",
   "desktop.retro_games_index_status_one": "{count} hra · stav k {date}",
   "desktop.node_red_scroll_left": "Posunout Node-RED doleva",

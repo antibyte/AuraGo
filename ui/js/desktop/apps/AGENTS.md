@@ -7808,6 +7808,10 @@ Verification (System World):
   pre-rendered `preview.webp` once visible (never a live model or the fallback
   sprite), 2D cards play idle and waving rows. One `IntersectionObserver` per
   grid pauses off-screen cards; disconnect it on re-render and cleanup.
+  Pet selection buttons expose the name, variant and pressed state. Distinguish
+  duplicate labels with their position. Translate only `default_description`
+  from the server with `desktop.pet_desc_<id>`. Escape names and custom text.
+  Verify `TestDesktopPetPickerAccessibleChoicesBrowser` and `TestDesktopPetChromeI18n`.
   Scale text uses `desktop.pet_scale_value`. Load,
   activate, settings, and import notifies use
   `desktop.request_failed`. Invalid ZIP names stay on

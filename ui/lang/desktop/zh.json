@@ -1,4 +1,10 @@
 {
+  "desktop.pet_desc_openpets-default": "采用 MIT 许可证的内置 OpenPets 伙伴。",
+  "desktop.pet_desc_snoopy": "一只戴红项圈的黑白小猎兔犬，静静地陪你写代码。",
+  "desktop.pet_desc_clippit": "用 Microsoft Agent 动画帧重现的经典回形针助手。",
+  "desktop.pet_desc_tux": "像素风格的迷你 Linux 吉祥物，静静地陪你写代码。",
+  "desktop.pet_desc_wall-e": "一台略显斑驳的迷你垃圾压缩机器人，有双筒望远镜般的眼睛和履带。",
+  "desktop.pet_desc_dobby": "一个真心乐意帮忙的小家养精灵。",
   "desktop.retro_games_results_count_one": "{count} 款游戏",
   "desktop.retro_games_index_status_one": "{count} 款游戏 · 截至 {date}",
   "desktop.node_red_scroll_left": "向左滚动 Node-RED",

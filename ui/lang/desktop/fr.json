@@ -1,4 +1,10 @@
 {
+  "desktop.pet_desc_openpets-default": "Le compagnon OpenPets intégré sous licence MIT.",
+  "desktop.pet_desc_snoopy": "Un petit beagle noir et blanc au collier rouge pour coder au calme.",
+  "desktop.pet_desc_clippit": "Le célèbre assistant en forme de trombone, recréé à partir des images d’animation de Microsoft Agent.",
+  "desktop.pet_desc_tux": "Une petite mascotte Linux en pixel art pour coder au calme.",
+  "desktop.pet_desc_wall-e": "Un petit robot compacteur de déchets un peu usé, avec des yeux en forme de jumelles et des chenilles.",
+  "desktop.pet_desc_dobby": "Un petit elfe de maison qui tient sincèrement à t’aider.",
   "desktop.retro_games_results_count_one": "{count} jeu",
   "desktop.retro_games_index_status_one": "{count} jeu · état au {date}",
   "desktop.node_red_scroll_left": "Faire défiler Node-RED vers la gauche",

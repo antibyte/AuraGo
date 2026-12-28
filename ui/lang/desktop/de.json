@@ -1,4 +1,10 @@
 {
+  "desktop.pet_desc_openpets-default": "Der integrierte OpenPets-Begleiter mit MIT-Lizenz.",
+  "desktop.pet_desc_snoopy": "Ein kleiner schwarz-weißer Beagle mit rotem Halsband, der Dir beim Programmieren Gesellschaft leistet.",
+  "desktop.pet_desc_clippit": "Die klassische Büroklammer als Assistent, nachgebaut aus Animationsbildern von Microsoft Agent.",
+  "desktop.pet_desc_tux": "Ein kleines Linux-Maskottchen im Pixelstil für entspannte Stunden beim Programmieren.",
+  "desktop.pet_desc_wall-e": "Ein kleiner, etwas abgenutzter Müllpressenroboter mit Fernglasaugen und Kettenantrieb.",
+  "desktop.pet_desc_dobby": "Ein kleiner Hauself, der Dir von Herzen gern hilft.",
   "desktop.retro_games_results_count_one": "{count} Spiel",
   "desktop.retro_games_index_status_one": "{count} Spiel · Stand {date}",
   "desktop.node_red_scroll_left": "Node-RED nach links scrollen",

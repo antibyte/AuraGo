@@ -90,13 +90,14 @@ type ProviderOption struct {
 
 // PetManifest describes one desktop pet available in the workspace.
 type PetManifest struct {
-	ID          string `json:"id"`
-	DisplayName string `json:"display_name"`
-	Description string `json:"description,omitempty"`
-	Category    string `json:"category,omitempty"`
-	Subcategory string `json:"subcategory,omitempty"`
-	Spritesheet string `json:"spritesheet,omitempty"`
-	Builtin     bool   `json:"builtin"`
+	ID                 string `json:"id"`
+	DisplayName        string `json:"display_name"`
+	Description        string `json:"description,omitempty"`
+	Category           string `json:"category,omitempty"`
+	Subcategory        string `json:"subcategory,omitempty"`
+	Spritesheet        string `json:"spritesheet,omitempty"`
+	Builtin            bool   `json:"builtin"`
+	DefaultDescription bool   `json:"default_description,omitempty"`
 }
 
 // BootstrapPayload is the initial state used by the virtual desktop UI.

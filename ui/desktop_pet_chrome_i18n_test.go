@@ -50,6 +50,11 @@ func TestDesktopPetChromeI18n(t *testing.T) {
 		if strings.TrimSpace(values["desktop.pet_aria_label"]) == "" {
 			t.Fatalf("%s missing non-empty desktop.pet_aria_label", path)
 		}
+		for _, id := range []string{"openpets-default", "snoopy", "clippit", "tux", "wall-e", "dobby"} {
+			if strings.TrimSpace(values["desktop.pet_desc_"+id]) == "" {
+				t.Errorf("%s missing bundled description for %s", path, id)
+			}
+		}
 		got := values["desktop.pet_scale_value"]
 		if strings.TrimSpace(got) == "" {
 			t.Fatalf("%s missing non-empty desktop.pet_scale_value", path)

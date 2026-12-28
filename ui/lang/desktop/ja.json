@@ -1,4 +1,10 @@
 {
+  "desktop.pet_desc_openpets-default": "MIT ライセンスの標準 OpenPets コンパニオン。",
+  "desktop.pet_desc_snoopy": "赤い首輪をつけた白黒の小さなビーグル。静かにプログラミングに付き合ってくれます。",
+  "desktop.pet_desc_clippit": "Microsoft Agent のアニメーションのコマから再現した、おなじみのクリップ型アシスタント。",
+  "desktop.pet_desc_tux": "静かなプログラミングのお供にぴったりな、ドット絵風の小さな Linux マスコット。",
+  "desktop.pet_desc_wall-e": "双眼鏡のような目と無限軌道を備えた、年季の入った小さなごみ圧縮ロボット。",
+  "desktop.pet_desc_dobby": "心から手助けしたいと思っている小さな屋敷しもべ妖精。",
   "desktop.retro_games_results_count_one": "{count} 件のゲーム",
   "desktop.retro_games_index_status_one": "{count} 件のゲーム · {date} 時点",
   "desktop.node_red_scroll_left": "Node-REDを左にスクロール",

@@ -377,12 +377,13 @@ func getPetInDir(workspaceDir, id string) (PetManifest, error) {
 		displayName = id
 	}
 	return PetManifest{
-		ID:          id,
-		DisplayName: displayName,
-		Description: strings.TrimSpace(pet.Description),
-		Category:    strings.TrimSpace(pet.Category),
-		Subcategory: strings.TrimSpace(pet.Subcategory),
-		Spritesheet: spritesheet,
+		ID:                 id,
+		DisplayName:        displayName,
+		Description:        strings.TrimSpace(pet.Description),
+		DefaultDescription: pet.Description != "" && pet.Description == bundledPetDescriptions[id],
+		Category:           strings.TrimSpace(pet.Category),
+		Subcategory:        strings.TrimSpace(pet.Subcategory),
+		Spritesheet:        spritesheet,
 	}, nil
 }
 
@@ -460,6 +461,16 @@ func PetScaleString(scale float64) string {
 	}
 	return strconv.FormatFloat(scale, 'f', 2, 64)
 }
+
+var bundledPetDescriptions = func() map[string]string {
+	descriptions := make(map[string]string)
+	for _, pet := range bundledDefaultPets() {
+		if pet.Manifest.Description != "" {
+			descriptions[pet.Manifest.ID] = pet.Manifest.Description
+		}
+	}
+	return descriptions
+}()
 
 func bundledDefaultPets() []bundledPet {
 	return []bundledPet{

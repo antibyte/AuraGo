@@ -1,4 +1,10 @@
 {
+  "desktop.pet_desc_openpets-default": "Wbudowany towarzysz OpenPets na licencji MIT.",
+  "desktop.pet_desc_snoopy": "Mały czarno-biały beagle w czerwonej obroży do spokojnego programowania.",
+  "desktop.pet_desc_clippit": "Klasyczny asystent w kształcie spinacza, odtworzony z klatek animacji Microsoft Agent.",
+  "desktop.pet_desc_tux": "Mała maskotka Linuksa w stylu pikselowym do spokojnego programowania.",
+  "desktop.pet_desc_wall-e": "Mały, wysłużony robot do zgniatania śmieci z oczami jak lornetka i napędem gąsienicowym.",
+  "desktop.pet_desc_dobby": "Mały skrzat domowy, który z całego serca chce Ci pomagać.",
   "desktop.retro_games_results_count_one": "{count} gra",
   "desktop.retro_games_index_status_one": "{count} gra · stan na {date}",
   "desktop.node_red_scroll_left": "Przewiń Node-RED w lewo",

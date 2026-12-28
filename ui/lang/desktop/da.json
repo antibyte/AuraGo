@@ -1,4 +1,10 @@
 {
+  "desktop.pet_desc_openpets-default": "Den indbyggede OpenPets-ledsager med MIT-licens.",
+  "desktop.pet_desc_snoopy": "En lille sort-hvid beagle med rødt halsbånd til rolige stunder med kode.",
+  "desktop.pet_desc_clippit": "Den klassiske papirclipsassistent genskabt fra animationsbilleder i Microsoft Agent.",
+  "desktop.pet_desc_tux": "En lille Linux-maskot i pixelstil til rolige stunder med kode.",
+  "desktop.pet_desc_wall-e": "En lille slidt affaldspresserrobot med kikkertøjne og larvefødder.",
+  "desktop.pet_desc_dobby": "En lille husalf, der oprigtigt gerne vil hjælpe dig.",
   "desktop.retro_games_results_count_one": "{count} spil",
   "desktop.retro_games_index_status_one": "{count} spil · pr. {date}",
   "desktop.node_red_scroll_left": "Rul Node-RED til venstre",

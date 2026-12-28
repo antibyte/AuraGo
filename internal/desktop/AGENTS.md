@@ -150,6 +150,9 @@ The Service owns authorization, read-only state, mutation locks and cache invali
   entries (white and black) have no sprite counterpart: they are model-only and
   fall back to their own model-rendered sheets. Each white/black pair is one picker
   card with a Weiß/Schwarz toggle backed by `PetRuntime.modelVariant`.
+  `PetManifest.default_description` is set only when the non-empty text exactly
+  matches the bundled description for that ID. Do not persist the flag or overwrite
+  imported descriptions. Verify `TestPetDefaultDescriptions`.
   The browser maps only the reviewed id/subcategory pairs
   to fixed version-bound 3D assets; this adds no manifest-supplied model URL or
   server-side execution. Preserve the sprite pets and the current active pet.

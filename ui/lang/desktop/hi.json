@@ -1,4 +1,10 @@
 {
+  "desktop.pet_desc_openpets-default": "MIT लाइसेंस वाला अंतर्निहित OpenPets साथी।",
+  "desktop.pet_desc_snoopy": "लाल पट्टा पहने छोटा काला-सफ़ेद बीगल, जो कोड लिखते समय चुपचाप साथ रहता है।",
+  "desktop.pet_desc_clippit": "Microsoft Agent के ऐनिमेशन फ़्रेम से दोबारा बनाया गया जाना-पहचाना पेपर क्लिप सहायक।",
+  "desktop.pet_desc_tux": "शांति से कोड लिखने के लिए पिक्सेल शैली का छोटा Linux शुभंकर।",
+  "desktop.pet_desc_wall-e": "कचरा दबाने वाला छोटा पुराना रोबोट, जिसकी आँखें दूरबीन जैसी हैं और जो पहियों की जगह पटरियों पर चलता है।",
+  "desktop.pet_desc_dobby": "एक नन्हा घरेलू एल्फ़, जो दिल से तुम्हारी मदद करना चाहता है।",
   "desktop.retro_games_results_count_one": "{count} गेम",
   "desktop.retro_games_index_status_one": "{count} गेम · {date} तक",
   "desktop.node_red_scroll_left": "Node-RED को बाईं ओर स्क्रॉल करें",

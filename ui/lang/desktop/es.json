@@ -1,4 +1,10 @@
 {
+  "desktop.pet_desc_openpets-default": "El compañero integrado de OpenPets con licencia MIT.",
+  "desktop.pet_desc_snoopy": "Un pequeño beagle blanco y negro con collar rojo para programar con calma.",
+  "desktop.pet_desc_clippit": "El clásico asistente con forma de clip, recreado a partir de fotogramas de Microsoft Agent.",
+  "desktop.pet_desc_tux": "Una pequeña mascota de Linux de estilo pixelado para programar con calma.",
+  "desktop.pet_desc_wall-e": "Un pequeño robot compactador de basura algo desgastado, con ojos de prismáticos y orugas.",
+  "desktop.pet_desc_dobby": "Un pequeño elfo doméstico con auténticas ganas de ayudarte.",
   "desktop.retro_games_results_count_one": "{count} juego",
   "desktop.retro_games_index_status_one": "{count} juego · actualizado el {date}",
   "desktop.node_red_scroll_left": "Desplazar Node-RED a la izquierda",

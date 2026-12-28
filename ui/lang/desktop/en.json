@@ -1,4 +1,10 @@
 {
+  "desktop.pet_desc_openpets-default": "The built-in OpenPets companion (MIT licensed).",
+  "desktop.pet_desc_snoopy": "A tiny black-and-white beagle with a red collar for calm coding sessions.",
+  "desktop.pet_desc_clippit": "A classic paperclip assistant rebuilt from Microsoft Agent animation frames.",
+  "desktop.pet_desc_tux": "A tiny pixel-adjacent Linux mascot for calm coding sessions.",
+  "desktop.pet_desc_wall-e": "A tiny weathered trash-compactor robot companion with binocular eyes and treads.",
+  "desktop.pet_desc_dobby": "An earnest, genuinely helpful tiny house-elf companion.",
   "desktop.retro_games_results_count_one": "{count} game",
   "desktop.retro_games_index_status_one": "{count} game · as of {date}",
   "desktop.node_red_scroll_left": "Scroll Node-RED left",
