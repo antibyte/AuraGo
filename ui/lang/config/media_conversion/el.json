@@ -1,4 +1,9 @@
 {
+  "config.media_conversion.output_formats": "Μορφές εξόδου",
+  "config.media_conversion.unknown_formats": "Αδύνατη η ανάκτηση μορφών",
+  "config.media_conversion.no_formats": "Καμία υποστηριζόμενη μορφή εξόδου",
+  "config.media_conversion.missing_av": "μη διαθέσιμο. Δεν είναι δυνατή η μετατροπή ήχου και βίντεο.",
+  "config.media_conversion.missing_image": "μη διαθέσιμο. Δεν είναι δυνατή η μετατροπή εικόνων.",
   "config.media_conversion.note": "Το FFmpeg χειρίζεται μετατροπές ήχου και βίντεο. Το ImageMagick μετατρέπει μορφές εικόνας.",
   "config.media_conversion.enabled_label": "Ενεργοποιημένο",
   "config.media_conversion.disabled_notice": "Η μετατροπή πολυμέσων είναι απενεργοποιημένη",

@@ -1,4 +1,9 @@
 {
+  "config.media_conversion.output_formats": "Utdataformater",
+  "config.media_conversion.unknown_formats": "Kunne ikke fastslå formatene",
+  "config.media_conversion.no_formats": "Ingen støttede utdataformater",
+  "config.media_conversion.missing_av": "er ikke tilgjengelig. Lyd og video kan ikke konverteres.",
+  "config.media_conversion.missing_image": "er ikke tilgjengelig. Bilder kan ikke konverteres.",
   "config.media_conversion.note": "FFmpeg håndterer lyd- og videokonvertering. ImageMagick konverterer bildeformater.",
   "config.media_conversion.enabled_label": "Aktivert",
   "config.media_conversion.disabled_notice": "Mediakonvertering er deaktivert",

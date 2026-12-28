@@ -51,9 +51,15 @@ function mcUpdateEnabled(on) {
 
 // Checks the tool paths typed in (unsaved included); the server accepts this body shape.
 async function mcTestTools() {
-    const toolLine = (label, info) => ' ' + label + ': ' + (info && info.available
-        ? (info.version || info.path || t('config.media_conversion.available'))
-        : ((info && info.message) || t('config.media_conversion.missing')));
+    const key = name => t('config.media_conversion.' + name);
+    const toolLine = (label, info, missing) => {
+        if (!info.available) return label + ' ' + key(missing);
+        const version = (info.version || '').match(/\b\d+(?:\.\d+)+(?:-\d+)?\b/)?.[0];
+        const formats = info.output_formats;
+        const detail = !Array.isArray(formats) ? key('unknown_formats')
+            : formats.length ? key('output_formats') + ' ' + formats.join(', ') : key('no_formats');
+        return [label, version, '·', detail].filter(Boolean).join(' ');
+    };
     return cfgActionResult(document.getElementById('mc-test-btn'), () => {
         const patch = buildConfigPatchFromForm();
         const mediaConversion = patch.tools?.media_conversion || {};
@@ -66,13 +72,15 @@ async function mcTestTools() {
         target: 'mc-test-result',
         pending: t('config.media_conversion.loading'),
         success: outcome => outcome.reason,
-        // Message plus the FFmpeg / ImageMagick lines, also on failure.
         interpret: outcome => {
-            const body = outcome.body || {};
-            const message = body.message || (outcome.state === 'error' ? 'HTTP ' + outcome.httpStatus : '');
-            const detail = (message + toolLine('FFmpeg', body.ffmpeg) + toolLine('ImageMagick', body.imagemagick)).trim();
-            if (!outcome.body) return null;
-            return { reason: detail };
+            const { ffmpeg, imagemagick } = outcome.body || {};
+            if (!ffmpeg || !imagemagick) return null;
+            const incomplete = !ffmpeg.output_formats?.length || !imagemagick.output_formats?.length;
+            return {
+                state: incomplete && outcome.state === 'success' ? 'warning' : outcome.state,
+                reason: toolLine('FFmpeg', ffmpeg, 'missing_av') + ' — ' +
+                    toolLine('ImageMagick', imagemagick, 'missing_image')
+            };
         }
     });
 }

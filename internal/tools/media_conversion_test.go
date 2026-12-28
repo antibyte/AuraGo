@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 
@@ -695,6 +696,47 @@ func TestExecuteMediaConversionRejectsOversizedFile(t *testing.T) {
 	}
 	if err := checkMediaFileSize(nil, imagePath); err != nil {
 		t.Fatalf("67 byte PNG should pass nil config: %v", err)
+	}
+}
+
+func TestMediaConversionHealthOutputFormats(t *testing.T) {
+	oldLookPath, oldRun := mediaConversionLookPath, mediaConversionRunCommand
+	t.Cleanup(func() { mediaConversionLookPath, mediaConversionRunCommand = oldLookPath, oldRun })
+	mediaConversionLookPath = func(file string) (string, error) { return file, nil }
+	mediaConversionRunCommand = func(_ context.Context, file string, args []string) ([]byte, error) {
+		switch file + " " + strings.Join(args, " ") {
+		case "ffmpeg -version", "magick -version":
+			return []byte(file + " 1.0"), nil
+		case "ffmpeg -hide_banner -muxers":
+			return []byte(" E = Muxing\n E mp3\n D wav\n E adts\n E ipod\n E matroska,webm\n E mpegts\n E null\n"), nil
+		case "magick -list format":
+			return []byte(" PNG* PNG rw- image\n JPEG* JPEG rw- image\n JPG* JPEG r-- image\n WEBP WEBP r-+ image\n TIFF* TIFF rw+ image\n PDF PDF rw+ doc\n"), nil
+		}
+		t.Fatalf("unexpected probe %q %v", file, args)
+		return nil, os.ErrInvalid
+	}
+	health := MediaConversionHealth(context.Background(), mediaConversionTestConfig(true))
+	for name, want := range map[string][]any{
+		"ffmpeg":      {"mp3", "aac", "m4a", "webm", "mkv", "ts"},
+		"imagemagick": {"png", "jpeg", "tiff", "tif"},
+	} {
+		got := health[name].(map[string]any)["output_formats"].([]any)
+		if !slices.Equal(got, want) {
+			t.Fatalf("%s output formats = %v, want %v", name, got, want)
+		}
+	}
+	mediaConversionRunCommand = func(_ context.Context, _ string, _ []string) ([]byte, error) {
+		return []byte(" E null"), nil
+	}
+	binary := mediaConversionHealthBinary{Available: true, Path: "ffmpeg"}
+	if got := mediaOutputFormats(context.Background(), binary, false); got == nil || len(got) != 0 {
+		t.Fatalf("expected a recognized list without allowed matches, got %#v", got)
+	}
+	mediaConversionRunCommand = func(_ context.Context, _ string, _ []string) ([]byte, error) {
+		return []byte(" E mp3"), context.DeadlineExceeded
+	}
+	if mediaOutputFormats(context.Background(), binary, false) != nil {
+		t.Fatal("incomplete listing must not report formats")
 	}
 }
 

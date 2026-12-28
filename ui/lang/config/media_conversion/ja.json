@@ -1,4 +1,9 @@
 {
+  "config.media_conversion.output_formats": "出力形式",
+  "config.media_conversion.unknown_formats": "形式を確認できません",
+  "config.media_conversion.no_formats": "対応する出力形式がありません",
+  "config.media_conversion.missing_av": "は利用できません。音声と動画を変換できません。",
+  "config.media_conversion.missing_image": "は利用できません。画像を変換できません。",
   "config.media_conversion.note": "FFmpeg は音声と動画の変換を担当します。ImageMagick は画像形式を変換します。",
   "config.media_conversion.enabled_label": "有効",
   "config.media_conversion.disabled_notice": "メディア変換は無効です",

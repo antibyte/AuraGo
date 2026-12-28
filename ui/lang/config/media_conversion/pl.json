@@ -1,4 +1,9 @@
 {
+  "config.media_conversion.output_formats": "Formaty wyjściowe",
+  "config.media_conversion.unknown_formats": "Nie udało się określić formatów",
+  "config.media_conversion.no_formats": "Brak obsługiwanych formatów wyjściowych",
+  "config.media_conversion.missing_av": "jest niedostępny. Nie można konwertować dźwięku ani wideo.",
+  "config.media_conversion.missing_image": "jest niedostępny. Nie można konwertować obrazów.",
   "config.media_conversion.note": "FFmpeg obsługuje konwersję audio i wideo. ImageMagick konwertuje formaty obrazów.",
   "config.media_conversion.enabled_label": "Włączone",
   "config.media_conversion.disabled_notice": "Konwersja multimediów jest wyłączona",

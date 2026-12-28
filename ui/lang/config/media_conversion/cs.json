@@ -1,4 +1,9 @@
 {
+  "config.media_conversion.output_formats": "Výstupní formáty",
+  "config.media_conversion.unknown_formats": "Formáty nelze zjistit",
+  "config.media_conversion.no_formats": "Žádný podporovaný výstupní formát",
+  "config.media_conversion.missing_av": "není dostupný. Zvuk ani video nelze převádět.",
+  "config.media_conversion.missing_image": "není dostupný. Obrázky nelze převádět.",
   "config.media_conversion.note": "FFmpeg zajišťuje převod zvuku a videa. ImageMagick převádí obrazové formáty.",
   "config.media_conversion.enabled_label": "Povoleno",
   "config.media_conversion.disabled_notice": "Konverze médií je vypnutá",

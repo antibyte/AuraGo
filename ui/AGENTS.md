@@ -31,6 +31,7 @@ New app-scoped prefixes must contain no `ad` substring; verify
 ## Ownership
 
 - Config device editing (`cfg/devices.js`) keeps stored device types and protocols visible when an older value is absent from the current options, including a stored blank protocol. A blank port retains its stored value including zero. RDP is a selectable protocol; leaving RDP explains and confirms the effect on saved file-access rules. At narrow container widths, render each device with its original column labels and both visible action targets. Port zero remains visible. Keep these messages in all sixteen `lang/config/devices/` locales and verify `TestConfigDevicesTranslationsCoverAllLocales` and `TestConfigDevicesProtectStoredChoicesBrowser`.
+- Media conversion uses the admin probe's `output_formats` for each installed converter. Keep an unavailable converter, an unknown list and no matching formats distinct in all locales. Verify `TestConfigMediaConversionFormatLabels` and `TestConfigMediaConversionFormatsBrowser`.
 
 - Forma Studio Config (`cfg/forma.js`) uses the shared provider selector and
   persists activation, read-only, main-agent grants and separate Game Maker and Storymaker

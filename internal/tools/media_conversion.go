@@ -121,10 +121,11 @@ type mediaConversionResult struct {
 }
 
 type mediaConversionHealthBinary struct {
-	Available bool   `json:"available"`
-	Path      string `json:"path,omitempty"`
-	Version   string `json:"version,omitempty"`
-	Message   string `json:"message,omitempty"`
+	Available     bool     `json:"available"`
+	Path          string   `json:"path,omitempty"`
+	Version       string   `json:"version,omitempty"`
+	Message       string   `json:"message,omitempty"`
+	OutputFormats []string `json:"output_formats"`
 }
 
 type mediaConversionHealthResult struct {
@@ -429,6 +430,57 @@ func copyMediaFile(source, destination string) error {
 	return os.Rename(tmp.Name(), destination)
 }
 
+// The health check reports registered output containers, not codec support.
+// A failed or unrecognized listing is unknown (null), distinct from no matches.
+func mediaOutputFormats(ctx context.Context, binary mediaConversionHealthBinary, images bool) []string {
+	if !binary.Available {
+		return nil
+	}
+	args := []string{"-hide_banner", "-muxers"}
+	kinds := []string{"audio", "video"}
+	if images {
+		args = []string{"-list", "format"}
+		kinds = []string{"image"}
+	}
+	out, err := mediaConversionRunCommand(ctx, binary.Path, args)
+	if err != nil {
+		return nil
+	}
+	formats := make(map[string]bool)
+	for line := range strings.SplitSeq(string(out), "\n") {
+		fields := strings.Fields(line)
+		if images {
+			if len(fields) >= 3 && len(fields[2]) == 3 &&
+				(fields[2][0] == 'r' || fields[2][0] == '-') &&
+				(fields[2][1] == 'w' || fields[2][1] == '-') &&
+				(fields[2][2] == '+' || fields[2][2] == '-') {
+				formats[strings.ToLower(strings.TrimSuffix(fields[0], "*"))] = fields[2][1] == 'w'
+			}
+		} else if len(fields) >= 2 && fields[0] == "E" && fields[1] != "=" {
+			for name := range strings.SplitSeq(fields[1], ",") {
+				formats[name] = true
+			}
+		}
+	}
+	if len(formats) == 0 {
+		return nil
+	}
+	aliases := map[string]string{
+		"aac": "adts", "m4a": "ipod", "wma": "asf", "mkv": "matroska", "ts": "mpegts",
+		"tif": "tiff", "jpg": "jpeg",
+	}
+	supported := []string{}
+	for _, kind := range kinds {
+		for _, ext := range conversionFormatAllowlist[kind] {
+			ok, listed := formats[ext]
+			if ok || (!listed && formats[aliases[ext]]) {
+				supported = append(supported, ext)
+			}
+		}
+	}
+	return supported
+}
+
 func MediaConversionHealth(ctx context.Context, cfg *config.MediaConversionConfig) map[string]interface{} {
 	if cfg == nil {
 		return map[string]interface{}{"status": "error", "message": "media conversion config is not available"}
@@ -436,6 +488,8 @@ func MediaConversionHealth(ctx context.Context, cfg *config.MediaConversionConfi
 
 	ffmpeg := inspectMediaBinary(ctx, cfg.FFmpegPath, []string{"ffmpeg"}, []string{"-version"})
 	imageMagick := inspectImageMagickBinary(ctx, cfg.ImageMagickPath)
+	ffmpeg.OutputFormats = mediaOutputFormats(ctx, ffmpeg, false)
+	imageMagick.OutputFormats = mediaOutputFormats(ctx, imageMagick, true)
 
 	status := "success"
 	message := "FFmpeg and ImageMagick are available"
