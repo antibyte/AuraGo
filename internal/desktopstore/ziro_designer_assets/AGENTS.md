@@ -57,10 +57,15 @@ The parent Store owns lifecycle/publication. Desktop `ziro-files.js` and
 Keep the adapter small and inspectable. The upstream UI remains English.
 Project folders and file deletions belong to the File Manager; Shared Save is
 explicit. Do not activate an external service to fill missing offline libraries.
+Adapted regulator inputs retain accessible names from the visible field,
+min/typ/max role and unit. Read-only result inputs stay exposed as read-only.
+Keep the pinned regulator source test in the image build.
 
 ## Verification
 
 - `node scripts/test-ziro.mjs` and `node scripts/test-ziro-bridge.mjs` at repo root.
+- The Ziro image build runs `calculator-accessibility.test.mjs` against its exact
+  pinned regulator panel before applying `adapt.mjs`.
 - Build the Docker image, verify UID 1000 and `/health`, then run the real-browser
   acceptance documented in `documentation/ziro-designer.md`.
 - Typecheck and production build run inside Docker. Verify both architectures
