@@ -254,9 +254,9 @@ neither a Docker container nor the native MEDUSA service. See the bundled
 `THIRD-PARTY.md`, `SOURCE.md` and `openscad-wasm-build.zip` for sources and notices.
 
 New installs use `Apps/nasscad/index.html`. For a recognized, unmodified older
-entry, AuraGo installs the update in `Apps/nasscad/4.7.0-github.c1f3c69f/` and
+entry, AuraGo installs the update in `Apps/nasscad/4.7.0-github.c1f3c69f-r2/` and
 opens it from the Desktop launcher. The original stays in place. Locally edited
-entries continue to open as before.
+entries, including an edited first 4.7.0 upgrade, continue to open as before.
 
 Layerling 1.214.0
 (commit `5a57d95586713fd0e17c9b8b2cc8525453d95a8d`, tag `v1.214.0`) has its own

@@ -185,8 +185,9 @@ The Service owns authorization, read-only state, mutation locks and cache invali
   checks an offline overlapping-solid subtraction in the opaque-origin workspace.
 - Install the monolithic entry last. Create workspace files exclusively. Only
   an exact size and SHA-256 match for a known earlier `Apps/nasscad/index.html`
-  selects a side-by-side upgrade under `Apps/nasscad/<version>/`. Keep edited
-  entries active. Record the reserved upgrade directory in `desktop_meta` before
+  selects a side-by-side upgrade under `Apps/nasscad/<version>/`. If a previous
+  upgrade is registered, check its entry as well and keep edited copies active.
+  Record the reserved upgrade directory in `desktop_meta` before
   writing companions and never claim a pre-existing directory. Bootstrap supplies `workspace_entry`
   for the selected installation. Verify `TestSeedNasscad*` and `TestNasscad*`.
 - The reproducible NASSCAD email adaptation is shared by `scripts/nasscad-email-adapter.mjs` and `ui/js/desktop/apps/nasscad-email-frame.js`; the provenance input hash includes both. The Desktop wrapper loads that version-bound frame adapter for existing workspace copies as well. Preserve their files and the exclusive-create seeder. Email capture restores native download/picker behavior after its task; cancelled exports must never fall through to a browser download.

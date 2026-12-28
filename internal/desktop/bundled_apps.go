@@ -16,15 +16,22 @@ import (
 
 var bundledAppAssets = webassets.Namespace("desktop")
 
-const nasscadBundledVersion = "4.7.0-github.c1f3c69f"
+const nasscadUpstream = "4.7.0-github.c1f3c69f"
+const nasscadBundledVersion = nasscadUpstream + "-r2"
 const nasscadDefaultDir = "Apps/nasscad"
+const nasscadPreviousDir = nasscadDefaultDir + "/" + nasscadUpstream
 const nasscadUpgradeDir = nasscadDefaultDir + "/" + nasscadBundledVersion
+const nasscadUpgradeKey = "desktop_bundled_app_nasscad_upgrade_dir"
 
 // Only fingerprints of exact, previously seeded entries qualify for an
 // automatic side-by-side upgrade. Never infer ownership from a version string.
-func previousNasscadEntry(root string, info os.FileInfo) bool {
+func previousNasscadEntry(root, appDir string, info os.FileInfo) bool {
 	var want string
 	switch info.Size() {
+	case 7754487: // 83adc998
+		want = "7e7247353ef97e526ea21cd19a23b0309b8697e1b5634a80ab3f9ae3cf3effb5"
+	case 5881825: // 6825e845
+		want = "4fe1d08665409f3a49092a726c79311ed6da723e1caa49f7b7f42efa2838a23c"
 	case 6807784: // ba7cc403
 		want = "dbbde614e54acf02065d187e2839ccb14574bec46412af6ed4492914d5b4d691"
 	case 6796343: // 75ff3e10
@@ -42,7 +49,7 @@ func previousNasscadEntry(root string, info os.FileInfo) bool {
 		return false
 	}
 	defer dir.Close()
-	file, err := dir.Open(nasscadDefaultDir + "/index.html")
+	file, err := dir.Open(appDir + "/index.html")
 	if err != nil {
 		return false
 	}
@@ -63,14 +70,38 @@ func (s *Service) seedNasscadAppLocked(ctx context.Context) error {
 	dir := nasscadDefaultDir
 	index := filepath.Join(s.cfg.WorkspaceDir, dir, "index.html")
 	if info, err := os.Lstat(index); err == nil {
-		if validateNoSymlinkComponents(s.cfg.WorkspaceDir, index, false) != nil || !previousNasscadEntry(s.cfg.WorkspaceDir, info) {
+		if validateNoSymlinkComponents(s.cfg.WorkspaceDir, index, false) != nil || !previousNasscadEntry(s.cfg.WorkspaceDir, dir, info) {
 			return nil
 		}
-		dir = nasscadUpgradeDir
+		return s.seedNasscadUpgradeLocked(ctx)
 	} else if !errors.Is(err, os.ErrNotExist) {
 		return fmt.Errorf("inspect NASSCAD entry: %w", err)
 	}
 	return s.seedNasscadDirLocked(ctx, dir)
+}
+
+func (s *Service) seedNasscadUpgradeLocked(ctx context.Context) error {
+	// If this Desktop already upgraded once, its selected copy can have local edits too.
+	var managed bool
+	if err := s.db.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM desktop_meta WHERE key = ? AND value = ?)`, nasscadUpgradeKey, nasscadPreviousDir).Scan(&managed); err != nil {
+		return fmt.Errorf("check previous NASSCAD installation: %w", err)
+	}
+	if managed {
+		previous := nasscadPreviousDir + "/index.html"
+		index := filepath.Join(s.cfg.WorkspaceDir, previous)
+		if info, err := os.Lstat(index); err == nil {
+			if !info.Mode().IsRegular() || validateNoSymlinkComponents(s.cfg.WorkspaceDir, index, false) != nil {
+				return nil
+			}
+			s.nasscadEntry = previous
+			if !previousNasscadEntry(s.cfg.WorkspaceDir, nasscadPreviousDir, info) {
+				return nil
+			}
+		} else if !errors.Is(err, os.ErrNotExist) {
+			return fmt.Errorf("inspect previous NASSCAD entry: %w", err)
+		}
+	}
+	return s.seedNasscadDirLocked(ctx, nasscadUpgradeDir)
 }
 
 func (s *Service) seedNasscadDirLocked(ctx context.Context, dir string) error {
@@ -78,7 +109,6 @@ func (s *Service) seedNasscadDirLocked(ctx context.Context, dir string) error {
 	full := filepath.Join(s.cfg.WorkspaceDir, filepath.FromSlash(entry))
 	// A user may already have a project under the versioned directory.
 	// Only resume or launch a directory that this Desktop created.
-	const upgradeKey = "desktop_bundled_app_nasscad_upgrade_dir"
 	reserveUpgrade := false
 	if dir == nasscadUpgradeDir {
 		parent := filepath.Dir(full)
@@ -87,7 +117,7 @@ func (s *Service) seedNasscadDirLocked(ctx context.Context, dir string) error {
 		}
 		if info, err := os.Lstat(parent); err == nil {
 			var owned bool
-			if err := s.db.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM desktop_meta WHERE key = ? AND value = ?)`, upgradeKey, dir).Scan(&owned); err != nil {
+			if err := s.db.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM desktop_meta WHERE key = ? AND value = ?)`, nasscadUpgradeKey, dir).Scan(&owned); err != nil {
 				return fmt.Errorf("check NASSCAD installation: %w", err)
 			}
 			if !info.IsDir() || !owned {
@@ -140,7 +170,7 @@ func (s *Service) seedNasscadDirLocked(ctx context.Context, dir string) error {
 			return fmt.Errorf("create NASSCAD directory: %w", err)
 		}
 		if _, err := s.db.ExecContext(ctx, `INSERT INTO desktop_meta(key, value) VALUES(?, ?)
-			ON CONFLICT(key) DO UPDATE SET value = excluded.value`, upgradeKey, dir); err != nil {
+			ON CONFLICT(key) DO UPDATE SET value = excluded.value`, nasscadUpgradeKey, dir); err != nil {
 			return fmt.Errorf("record NASSCAD directory: %w", err)
 		}
 	}

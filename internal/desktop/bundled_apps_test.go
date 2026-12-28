@@ -124,6 +124,41 @@ func TestNasscadSideBySidePreservesWorkspace(t *testing.T) {
 	}
 }
 
+func TestNasscadUpgradePreservesEditedManagedEntry(t *testing.T) {
+	dir := t.TempDir()
+	root := filepath.Join(dir, "desktop")
+	previous := nasscadPreviousDir + "/index.html"
+	index := filepath.Join(root, previous)
+	if err := os.MkdirAll(filepath.Dir(index), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	// The size matches the first 4.7.0 release but the content was edited.
+	original := bytes.Repeat([]byte("x"), 7754487)
+	if err := os.WriteFile(index, original, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, nasscadDefaultDir, "index.html"), []byte("first entry"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	svc := testServiceWithConfig(t, Config{Enabled: true, WorkspaceDir: root, DBPath: filepath.Join(dir, "desktop.db")})
+	ctx := context.Background()
+	if _, err := svc.db.ExecContext(ctx, `INSERT INTO desktop_meta(key, value) VALUES(?, ?)`, nasscadUpgradeKey, nasscadPreviousDir); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.seedNasscadUpgradeLocked(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if svc.nasscadEntry != previous {
+		t.Fatalf("edited entry no longer selected: %q", svc.nasscadEntry)
+	}
+	if _, err := os.Lstat(filepath.Join(root, nasscadUpgradeDir)); !os.IsNotExist(err) {
+		t.Fatalf("unexpected upgrade directory: %v", err)
+	}
+	if data, err := os.ReadFile(index); err != nil || !bytes.Equal(data, original) {
+		t.Fatal("edited managed entry changed", err)
+	}
+}
+
 func TestNasscadUpgradeAvoidsExistingProject(t *testing.T) {
 	dir := t.TempDir()
 	root := filepath.Join(dir, "desktop")
