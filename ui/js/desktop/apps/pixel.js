@@ -57,7 +57,7 @@
         // stay alive next to the new instance and answer shortcuts a second time.
         const previous = instances.get(windowId);
         if (previous && previous.isDirty && previous.isDirty() && typeof previous.beforeClose === 'function') {
-            if (previous.renderPending) { previous.pendingRender = { host, context }; return; }
+            if (previous.renderPending) { previous.renderPending = { host, context }; return; }
             previous.renderPending = { host, context };
             Promise.resolve(previous.beforeClose()).then(allowed => {
                 const pending = previous.renderPending;
@@ -317,6 +317,8 @@
                 !!layer.lockPixels || !!layer.lockAlpha || !!layer.lockPosition || !!layer.clip;
         });
         const hasUnsupportedProjectContent = () => state.oraHasGroups || state.oraHasUnsupportedMetadata || layers.some(layer => layer.objectKind || layer.sticker || layer.stickerImage);
+        runtime.hasLayerStack = hasLayerStack;
+        runtime.hasUnsupportedProjectContent = hasUnsupportedProjectContent;
         const saveBeforeLeave = async () => {
             if (ctx.readonly || state.saveBusy) return false;
             if (hasUnsupportedProjectContent()) {

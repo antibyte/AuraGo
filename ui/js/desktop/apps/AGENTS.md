@@ -523,8 +523,10 @@ after the built-in installers and before the markup exists. DOM work belongs in 
 - **Unsaved documents.** Pixel registers a window `beforeClose` guard and a desktop-session participant. Close prompts,
   document replacement, new images and templates keep the document when Save is cancelled, fails or would discard
   unsupported ORA groups or metadata. Layer stacks, masks and edited single-layer metadata save through ORA; flattened
-  export stays an explicit choice. OpenRaster imports flag nested groups and unknown metadata that this writer cannot
-  round-trip. Browser teardown retains the native `beforeunload` prompt.
+  export stays an explicit choice. Ctrl+S must route supported layers to an ORA-only Save As and block overwriting an ORA
+  project with metadata the writer cannot preserve. OpenRaster imports flag nested groups and unknown metadata that this
+  writer cannot round-trip. Repeated renders during one close prompt keep the latest requested target. Browser teardown
+  retains the native `beforeunload` prompt.
 - **Mobile workspace.** At 560 px and below, the tool rail remains reachable and the inspector panel opens through its
   labelled toolbar toggle. The canvas area has a zero flex minimum so repeated Fit does not shrink the available size.
   Pixel windows have a 360 × 420 px minimum; desktop defaults stay unchanged. Export format and quality labels use
@@ -561,8 +563,8 @@ after the built-in installers and before the markup exists. DOM work belongs in 
   catches module install errors. Run a single area with `node scripts/test-pixel-<area>.mjs` (areas: `core`, `lib`,
   `tools`, `layers`, `selection`, `fx`, `gen`, `cutout`, `inpaint`, `ora`, `text3d`). Syntax-check edited files with `node --check`.
 - Unsaved-document regressions: `node scripts/test-pixel-unsaved-guard.mjs` and `node scripts/test-pixel-ora.mjs` cover
-  close, replacement, save failure/cancel, session guard and ORA group/metadata reporting. Run `npm run test:pixel` for
-  the complete suite after shared Pixel shell changes.
+  close, replacement, Ctrl+S, save failure/cancel, session guard, latest-target render races and ORA group/metadata
+  reporting. Run `npm run test:pixel` for the complete suite after shared Pixel shell changes.
 - `go test ./ui -run '(TestPixel|TestDesktopPixel)' -count=1` runs the Go source-contract tests in `ui/desktop_pixel_*_test.go`
   (wiring, loader order, registrations, strings, CSS rules) and, with `AURAGO_RUN_BROWSER_SMOKE=1`, browser tests including `TestDesktopPixelText3DBrowser`. Both name prefixes are used.
 - `go test ./internal/server -run TestPixel -count=1` and `go test ./internal/pixelmatte -count=1` cover the server.
