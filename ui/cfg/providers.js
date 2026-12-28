@@ -2370,6 +2370,7 @@ const PROVIDER_LIMIT_REFRESH_DELAY_MS = 750;
                         const result = outcome.body || {};
                         if (result.current === false || (result.revision !== undefined && result.revision !== modalRevision)) return { state: 'warning', reason: t('config.providers.test_stale') };
                         if (result.code === 'metadata_probe_unavailable') return { state: 'warning', reason: t('config.providers.test_unsupported') };
+                        if (kind === 'generation' && (result.code === 'budget_unavailable' || result.code === 'budget_blocked')) return { state: 'warning', reason: t('config.providers.test_generation_not_tested') };
                         return { state: outcome.httpStatus < 400 && result.live_status === 'ok' ? 'success' : 'error', reason: '' };
                     }
                 });

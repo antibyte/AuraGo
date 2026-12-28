@@ -185,7 +185,9 @@ func executeProviderProbeNetwork(w http.ResponseWriter, s *Server, parent contex
 			if errors.As(err, &apiError) {
 				upstreamStatus = apiError.HTTPStatusCode
 			}
-			if errors.Is(err, budget.ErrCompletionBudgetBlocked) {
+			if errors.Is(err, budget.ErrCompletionBudgetUnavailable) {
+				code = "budget_unavailable"
+			} else if errors.Is(err, budget.ErrCompletionBudgetBlocked) {
 				code = "budget_blocked"
 			} else if ctx.Err() != nil {
 				code = "probe_cancelled"

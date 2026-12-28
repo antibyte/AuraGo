@@ -195,6 +195,10 @@ func writeProviderProbe(w http.ResponseWriter, s *Server, parent context.Context
 		writeAIGatewayError(w, nil, "probe_failed", 500, 0)
 		return
 	}
+	if kind == "generation" && (body["code"] == "budget_unavailable" || body["code"] == "budget_blocked") {
+		body["status"] = "untested"
+		body["live_status"] = "skipped"
+	}
 	s.CfgMu.RLock()
 	current := revision == s.providerETag()
 	s.CfgMu.RUnlock()
