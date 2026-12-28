@@ -5916,6 +5916,10 @@ buttons and menu popovers remain excluded from those gestures.
   Univer OSS 1.7.0 instance. `sheets-data.js` owns localized inputs, CSV and
   templates; `sheets-panels.js` owns formatting, data, search, AI and print;
   `sheets-charts.js` renders five editable Chart.js chart types on the sheet.
+  Committing an address-box jump keeps keyboard focus on the Univer grid so
+  arrow keys continue moving the active cell. Verify with
+  `AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run
+  TestDesktopSheetsAddressNavigationBrowser -count=1`.
 - `code-studio/*.js` implements Code Studio, the IDE. Its parts and contracts are in `code-studio/AGENTS.md`.
 - `openApp(appId, { reload: true })` draws the open window of an installed app anew, for the program that has just published it;
   without the option, and for built-in apps, the window only comes to the front. `sdk-events-bootstrap.js` passes the desktop event

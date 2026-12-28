@@ -14,12 +14,33 @@ import (
 	"aurago/internal/office"
 	"aurago/internal/qrcode"
 	"github.com/go-rod/rod"
+	"github.com/go-rod/rod/lib/input"
 	"github.com/go-rod/rod/lib/launcher"
 	"github.com/go-rod/rod/lib/proto"
 )
 
 func TestDesktopSheetsAppBrowser(t *testing.T) {
 	testSheetsAppBrowser(t, testSheetsAppWorkflows)
+}
+
+func TestDesktopSheetsAddressNavigationBrowser(t *testing.T) {
+	testSheetsAppBrowser(t, func(t *testing.T, page *rod.Page) {
+		page.MustEval(`async()=>{
+  const app=SheetsApp.instances.get('test');
+  await app.state.load('Documents/AddressNavigation.xlsx','blank');
+  if(!app.book)throw Error(document.querySelector('[data-notice-text]').textContent);
+  const address=document.querySelector('[data-address]');address.value='B4';address.focus();
+ }`)
+		page.Keyboard.MustType(input.Enter)
+		page.MustWait(`()=>{
+  const app=SheetsApp.instances.get('test'),selection=app.state.selection(),active=document.activeElement;
+  return selection.startRow===3&&selection.startColumn===1&&active.id.startsWith('univer-sheet-main-canvas');
+ }`)
+		page.Keyboard.MustType(input.ArrowRight)
+		page.MustWait(`()=>{const range=SheetsApp.instances.get('test').state.selection();return range.startRow===3&&range.startColumn===2;}`)
+		page.Keyboard.MustType(input.ArrowDown)
+		page.MustWait(`()=>{const range=SheetsApp.instances.get('test').state.selection();return range.startRow===4&&range.startColumn===2;}`)
+	})
 }
 
 // Preserved charts and unsupported conditional rules cannot follow structural edits. The editor
