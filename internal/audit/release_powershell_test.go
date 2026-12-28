@@ -10,6 +10,32 @@ import (
 	"testing"
 )
 
+func TestWindowsCleanWorktreeOutputs(t *testing.T) {
+	ps, err := exec.LookPath("pwsh")
+	if err != nil {
+		ps, err = exec.LookPath("powershell")
+		if err != nil {
+			t.Skip("PowerShell is unavailable")
+		}
+	}
+	source := readRepoFile(t, "scripts/invoke-clean-worktree.ps1")
+	_, tail, found := strings.Cut(source, "$generated = ")
+	body, end, ok := strings.Cut(tail, "if ($LASTEXITCODE")
+	if !found || !ok || !strings.Contains(end, "$_ -cnotmatch $generated") {
+		t.Fatal("missing worktree output check")
+	}
+	check := "$generated = " + body + `
+foreach ($line in '!! "node_modules/phaser/docs/Phaser 4 Cone Lights/Guide.md"', '!! internal/tools/__pycache__/sandbox_mcp_launch.cpython-314.pyc') {
+    if ($line -cnotmatch $generated) { throw "rejected $line" }
+}
+foreach ($line in '?? "node_modules/edited file"', ' M node_modules/file', '!! "reports/my data"', '!! "node_modules-backup/file"', '!! internal/tools/__pycache__/other.cpython-314.pyc') {
+    if ($line -cmatch $generated) { throw "accepted $line" }
+}`
+	if out, err := exec.Command(ps, "-NoProfile", "-NonInteractive", "-Command", check).CombinedOutput(); err != nil {
+		t.Fatalf("worktree output policy: %v %s", err, out)
+	}
+}
+
 func TestReleasePowerShellPassesPinnedNativeBuildArguments(t *testing.T) {
 	ps, err := exec.LookPath("pwsh")
 	if err != nil {
