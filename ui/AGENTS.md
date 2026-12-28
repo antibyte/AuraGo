@@ -317,6 +317,8 @@ New app-scoped prefixes must contain no `ad` substring; verify
   from the page; presses always reach it. Call it wherever one of these menus opens or closes. With the keyboard in
   the shell, `closeTopShellLayer` uses the Escape press before it is relayed to the active app. Verify
   `TestDesktopSDKContextMenuDismissBrowser` and `TestDesktopShellMenuDismissBrowser`.
+- Escape in the Start menu returns focus to a visible launcher. The dock hides the classic start button,
+  so use the menu bar or dock launcher there. A hidden search field must never receive the next key.
 - Shell menus opened by `showContextMenu` (`core/menus-and-routing.js`) give focus to the first enabled entry by default.
   `closeContextMenuOnEscape` supplies arrows, Home and End, Tab and Shift+Tab cycle inside the focused menu,
   and Escape or choosing an entry returns focus to the opener. The key handler sits on the menu element and
