@@ -2310,6 +2310,12 @@ depends on the API, SSE and error contracts below; its side is in `ui/js/desktop
 
 ## Verification
 
+- `TestLLMRouterIngressPrivacy` isolates the process-wide quota in a child
+  with a filtered environment. Only this child runs without the Game Maker
+  asset fixture. Keep both channel assertions and the 30-second deadline.
+- Generic camera saves reload the manager asynchronously. Wait for the new
+  stream in `Go2RTC.Config()` before checking its sources or releasing the
+  temporary Vault (`TestGo2RTCTuyaCameraCreationAndAccountSwitch`).
 - `preview_gateway.go` dispatches configured guest hosts outside the main-site
   auth/CSP router, after trusted-proxy normalization. One-use launch grants and
   host-only partitioned cookies retain resource and parent-session ownership;
