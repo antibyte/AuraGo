@@ -384,7 +384,7 @@
         overlay.addEventListener('click', event => { if (event.target === overlay) close(); });
     }
 
-    function showContextMenu(x, y, items) {
+    function showContextMenu(x, y, items, options) {
         const focused = document.activeElement;
         const trigger = focused && focused !== document.body && typeof focused.focus === 'function'
             && !(state.contextMenu && state.contextMenu.contains(focused)) ? focused : null;
@@ -443,9 +443,11 @@
                 if (item && item.action) item.action();
             });
         });
-        const first = entries()[0];
-        if (first) first.focus({ preventScroll: true });
-        else { menu.tabIndex = -1; menu.focus({ preventScroll: true }); }
+        if (options?.focusMenu !== false) {
+            const first = entries()[0];
+            if (first) first.focus({ preventScroll: true });
+            else { menu.tabIndex = -1; menu.focus({ preventScroll: true }); }
+        }
         const onMenuKeydown = event => {
             if (!state.contextMenu || state.contextMenu !== menu) return;
             if (event.key === 'Tab') {
@@ -471,8 +473,7 @@
         };
         state.contextMenu = menu;
         reportShellMenus();
-        // Attached to the menu element: focus lies inside it while open, the handler runs before the shell's document
-        // Escape handler, and it is dropped together with the menu.
+        // When focus is in the menu, handle Escape before the shell's document listener.
         state.contextMenuKeydown = null;
         menu.addEventListener('keydown', onMenuKeydown);
     }

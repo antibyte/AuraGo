@@ -302,7 +302,9 @@ New app-scoped prefixes must contain no `ad` substring; verify
   `TestDesktopSDKKeyboardBridgeUsesLivePortForSDKAndLegacyApps`.
 - SDK context menus take frame-local points (`clientX`/`clientY`). The shell converts them
   (`sdkContextMenuPoint`: frame border, padding and on-screen scale), clamps them to that frame and
-  shows nothing for a frame without a box. Verify `TestDesktopSDKContextMenuPositionBrowser`.
+  shows nothing for a frame without a box. SDK requests pass `{ focusMenu: false }` to keep keyboard focus
+  inside the app or widget even if the shell dismisses its menu. Verify `TestDesktopSDKContextMenuPositionBrowser`
+  and `TestDesktopSDKContextMenuDismissBrowser`.
 - The shell never sees input inside an app or widget frame. The channel script that the server injects into every
   such page (`desktopSDKChannelBootstrapScript` in `internal/server/desktop_sdk_channel.go`) reports each real press
   and Escape as `desktop:context-menu:clear` with `{input:true}`, so pages without the SDK, widgets that belong to
@@ -315,7 +317,10 @@ New app-scoped prefixes must contain no `ad` substring; verify
   from the page; presses always reach it. Call it wherever one of these menus opens or closes. With the keyboard in
   the shell, `closeTopShellLayer` uses the Escape press before it is relayed to the active app. Verify
   `TestDesktopSDKContextMenuDismissBrowser` and `TestDesktopShellMenuDismissBrowser`.
-- `showContextMenu` (`core/menus-and-routing.js`) is keyboard-operable: the first enabled entry takes the focus, `closeContextMenuOnEscape` supplies arrows, Home and End, Tab and Shift+Tab cycle inside the open menu, and Escape or choosing an entry returns the focus to the opener. The key handler sits on the menu element and disappears with it; leave `state.contextMenuKeydown` empty. Verify `TestDesktopTubeWatchContextMenuKeyboardBrowser`.
+- Shell menus opened by `showContextMenu` (`core/menus-and-routing.js`) give focus to the first enabled entry by default.
+  `closeContextMenuOnEscape` supplies arrows, Home and End, Tab and Shift+Tab cycle inside the focused menu,
+  and Escape or choosing an entry returns focus to the opener. The key handler sits on the menu element and
+  disappears with it. Leave `state.contextMenuKeydown` empty. Verify `TestDesktopTubeWatchContextMenuKeyboardBrowser`.
 - Desktop icon keys (Enter, Delete, F2) act only from the desktop: a focused
   icon, or the page body after the last pointer press landed
   on the desktop surface (`trackDesktopKeyboardScope`). Keys from windows,
