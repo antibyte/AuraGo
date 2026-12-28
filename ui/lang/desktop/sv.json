@@ -1,4 +1,6 @@
 {
+  "desktop.node_red_scroll_left": "Rulla Node-RED åt vänster",
+  "desktop.node_red_scroll_right": "Rulla Node-RED åt höger",
   "desktop.store.reload_catalog": "Läs in applistan igen",
   "desktop.store.update_package": "Uppdatera paketet {{app}}",
   "desktop.store.agent_status": "Agent · {{status}}",

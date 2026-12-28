@@ -1,4 +1,6 @@
 {
+  "desktop.node_red_scroll_left": "Scorri Node-RED a sinistra",
+  "desktop.node_red_scroll_right": "Scorri Node-RED a destra",
   "desktop.store.reload_catalog": "Ricarica l’elenco delle app",
   "desktop.store.update_package": "Aggiorna il pacchetto {{app}}",
   "desktop.store.agent_status": "Agente · {{status}}",

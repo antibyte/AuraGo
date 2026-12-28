@@ -670,6 +670,55 @@
     background: #fff;
 }
 
+.vd-node-red {
+    container: node-red / inline-size;
+    display: grid;
+    grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+    min-width: 0;
+    min-height: 0;
+}
+
+.vd-node-red-viewport {
+    overflow: auto;
+}
+
+.vd-node-red-viewport > iframe {
+    display: block;
+    min-width: 600px;
+}
+
+.vd-node-red-pan {
+    display: none;
+}
+
+@container node-red (width < 600px) {
+    .vd-node-red-pan {
+        display: flex;
+        justify-content: space-between;
+        border-top: 1px solid var(--vd-border);
+    }
+
+    .vd-node-red-pan button {
+        min-width: 44px;
+        min-height: 44px;
+        flex: 1;
+        font-size: 20px;
+        color: inherit;
+        background: transparent;
+        border: 0;
+        cursor: pointer;
+    }
+
+    .vd-node-red-pan button:hover {
+        background: var(--vd-border);
+    }
+
+    .vd-node-red-pan button:focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: -3px;
+    }
+}
+
 .vd-store-terminal-shell {
     container: store-terminal / inline-size;
     display: flex;

@@ -1,4 +1,6 @@
 {
+  "desktop.node_red_scroll_left": "Node-RED को बाईं ओर स्क्रॉल करें",
+  "desktop.node_red_scroll_right": "Node-RED को दाईं ओर स्क्रॉल करें",
   "desktop.store.reload_catalog": "ऐप सूची फिर से लोड करें",
   "desktop.store.update_package": "{{app}} पैकेज अपडेट करें",
   "desktop.store.agent_status": "एजेंट · {{status}}",

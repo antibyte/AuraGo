@@ -1,4 +1,6 @@
 {
+  "desktop.node_red_scroll_left": "Posunout Node-RED doleva",
+  "desktop.node_red_scroll_right": "Posunout Node-RED doprava",
   "desktop.store.reload_catalog": "Znovu načíst seznam aplikací",
   "desktop.store.update_package": "Aktualizovat balíček {{app}}",
   "desktop.store.agent_status": "Agent · {{status}}",

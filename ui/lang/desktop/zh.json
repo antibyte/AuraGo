@@ -1,4 +1,6 @@
 {
+  "desktop.node_red_scroll_left": "向左滚动 Node-RED",
+  "desktop.node_red_scroll_right": "向右滚动 Node-RED",
   "desktop.store.reload_catalog": "重新加载应用列表",
   "desktop.store.update_package": "更新 {{app}} 软件包",
   "desktop.store.agent_status": "智能体 · {{status}}",

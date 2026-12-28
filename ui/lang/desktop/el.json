@@ -1,4 +1,6 @@
 {
+  "desktop.node_red_scroll_left": "Κύλιση του Node-RED προς τα αριστερά",
+  "desktop.node_red_scroll_right": "Κύλιση του Node-RED προς τα δεξιά",
   "desktop.store.reload_catalog": "Επαναφόρτωση της λίστας εφαρμογών",
   "desktop.store.update_package": "Ενημέρωση πακέτου {{app}}",
   "desktop.store.agent_status": "Βοηθός · {{status}}",

@@ -1,4 +1,6 @@
 {
+  "desktop.node_red_scroll_left": "Node-RED nach links scrollen",
+  "desktop.node_red_scroll_right": "Node-RED nach rechts scrollen",
   "desktop.store.reload_catalog": "App-Liste neu laden",
   "desktop.store.update_package": "Paket {{app}} aktualisieren",
   "desktop.store.agent_status": "Agent · {{status}}",

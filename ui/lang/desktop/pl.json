@@ -1,4 +1,6 @@
 {
+  "desktop.node_red_scroll_left": "Przewiń Node-RED w lewo",
+  "desktop.node_red_scroll_right": "Przewiń Node-RED w prawo",
   "desktop.store.reload_catalog": "Wczytaj ponownie listę aplikacji",
   "desktop.store.update_package": "Zaktualizuj pakiet {{app}}",
   "desktop.store.agent_status": "Agent · {{status}}",

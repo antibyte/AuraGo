@@ -1,4 +1,6 @@
 {
+  "desktop.node_red_scroll_left": "Node-REDを左にスクロール",
+  "desktop.node_red_scroll_right": "Node-REDを右にスクロール",
   "desktop.store.reload_catalog": "アプリ一覧を再読み込み",
   "desktop.store.update_package": "{{app}} のパッケージを更新",
   "desktop.store.agent_status": "エージェント · {{status}}",

@@ -1,4 +1,6 @@
 {
+  "desktop.node_red_scroll_left": "Rull Node-RED til venstre",
+  "desktop.node_red_scroll_right": "Rull Node-RED til høyre",
   "desktop.store.reload_catalog": "Last inn applisten på nytt",
   "desktop.store.update_package": "Oppdater pakken {{app}}",
   "desktop.store.agent_status": "Agent · {{status}}",

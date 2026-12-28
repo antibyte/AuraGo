@@ -8176,6 +8176,9 @@ Verification (System World):
   host empty-state, store container-app frame errors, start toasts,
   and external-open notifications use `desktop.load_failed`. Bundled
   in the main shell. No child DOX file needed.
+  Keep Node-RED's fixed-width header reachable by scrolling its existing
+  sandboxed frame in the host, with keyboard buttons below 600 px. Verify
+  `TestDesktopNodeREDNarrowWindowBrowser` after rebuilding the main bundle.
 - `store-terminal-preview.js` - CommandCode console-plus-preview
   host. CommandCode stays visible above an initially hidden shell drawer.
   Terminal toggles reuse its live sessions; Plus adds a shell in the same

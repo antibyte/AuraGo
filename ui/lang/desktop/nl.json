@@ -1,4 +1,6 @@
 {
+  "desktop.node_red_scroll_left": "Node-RED naar links schuiven",
+  "desktop.node_red_scroll_right": "Node-RED naar rechts schuiven",
   "desktop.store.reload_catalog": "Applijst opnieuw laden",
   "desktop.store.update_package": "Pakket van {{app}} bijwerken",
   "desktop.store.agent_status": "Agent · {{status}}",

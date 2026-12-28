@@ -1,4 +1,6 @@
 {
+  "desktop.node_red_scroll_left": "Scroll Node-RED left",
+  "desktop.node_red_scroll_right": "Scroll Node-RED right",
   "desktop.store.reload_catalog": "Reload app list",
   "desktop.store.update_package": "Update {{app}} package",
   "desktop.store.agent_status": "Agent · {{status}}",

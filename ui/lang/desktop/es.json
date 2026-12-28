@@ -1,4 +1,6 @@
 {
+  "desktop.node_red_scroll_left": "Desplazar Node-RED a la izquierda",
+  "desktop.node_red_scroll_right": "Desplazar Node-RED a la derecha",
   "desktop.store.reload_catalog": "Volver a cargar la lista de aplicaciones",
   "desktop.store.update_package": "Actualizar el paquete de {{app}}",
   "desktop.store.agent_status": "Agente · {{status}}",

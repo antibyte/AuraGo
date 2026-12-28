@@ -37396,6 +37396,22 @@ if (appId === 'pixel') {
             if (storeAppId === 'gods-eye-view') {
                 frame.setAttribute('allow', frame.getAttribute('allow') + '; microphone');
             }
+            if (storeAppId === 'node-red') {
+                // Node-RED clips its fixed-width header inside the frame.
+                host.innerHTML = `<div class="vd-node-red">
+                    <div class="vd-node-red-viewport" tabindex="0" role="region" aria-label="${esc(appName(app))}"></div>
+                    <div class="vd-node-red-pan">
+                        <button type="button" aria-label="${esc(t('desktop.node_red_scroll_left'))}">←</button>
+                        <button type="button" aria-label="${esc(t('desktop.node_red_scroll_right'))}">→</button>
+                    </div>
+                </div>`;
+                const viewport = host.querySelector('.vd-node-red-viewport');
+                const [left, right] = host.querySelectorAll('.vd-node-red-pan button');
+                left.onclick = () => { viewport.scrollLeft = 0; };
+                right.onclick = () => { viewport.scrollLeft = viewport.scrollWidth; };
+                viewport.append(frame);
+                return;
+            }
             host.replaceChildren(frame);
         } catch (err) {
             closeExternalStoreWindow(pendingExternalWindow);
