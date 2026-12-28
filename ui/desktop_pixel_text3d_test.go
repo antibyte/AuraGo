@@ -553,6 +553,39 @@ func TestDesktopPixelText3DBrowser(t *testing.T) {
 	}
 }
 
+func TestDesktopPixelResizeSettlesBrowser(t *testing.T) {
+	page := newPixelSmokePage(t).Timeout(20 * time.Second)
+	result := page.MustEval(`async () => {
+		const r = window.__rt, host = document.getElementById('host');
+		const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
+		await document.fonts.ready;
+		r.zoomFit();
+		const resizeThen = (width, action) => new Promise(resolve => {
+			const seen = new ResizeObserver(() => { seen.disconnect(); action(); resolve(); });
+			seen.observe(r.canvasArea);
+			host.style.width = width + 'px';
+		});
+		await resizeThen(640, () => r.zoomTo(0.625));
+		await frame(); await frame();
+		if (r.zoom !== 0.625) return 'manual zoom was overridden';
+		r.zoomFit();
+		host.style.width = '780px';
+		const sizes = [];
+		for (let i = 0; i < 10; i++) {
+			await frame();
+			sizes.push([r.canvasArea.clientWidth, r.canvasArea.clientHeight, r.zoom].join('/'));
+		}
+		if (new Set(sizes.slice(-5)).size !== 1) return 'resize did not settle: ' + sizes;
+		await resizeThen(540, () => PixelApp.dispose('p3d'));
+		await frame(); await frame();
+		if (!r.state.disposed) return 'instance not disposed';
+		return window.__errors.join(' / ');
+	}`).Str()
+	if result != "" {
+		t.Fatalf("Pixel resize: %s", result)
+	}
+}
+
 func TestDesktopPixelMobileControlsBrowser(t *testing.T) {
 	page := newPixelSmokePage(t)
 	page.MustSetViewport(390, 844, 1, false)

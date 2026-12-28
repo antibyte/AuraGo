@@ -477,9 +477,15 @@
         olCtx = overlayCanvas.getContext('2d');
         canvasWrap = host.querySelector('[data-canvas-wrap]');
         const canvasArea = host.querySelector('[data-canvas-area]');
+        let fitResizeFrame = null;
         if (typeof ResizeObserver === 'function') {
             state.fitResizeObserver = new ResizeObserver(() => {
-                if (!state.disposed && state.fitZoomOnResize && imgWidth && imgHeight) zoomFit();
+                if (fitResizeFrame !== null || state.disposed || !state.fitZoomOnResize) return;
+                // Zoom writes canvas sizes and can change the observed area's scrollbars.
+                fitResizeFrame = requestAnimationFrame(() => {
+                    fitResizeFrame = null;
+                    if (!state.disposed && state.fitZoomOnResize && imgWidth && imgHeight) zoomFit();
+                });
             });
             state.fitResizeObserver.observe(canvasArea);
         }
@@ -712,6 +718,7 @@
             if (state.disposed) return;
             state.disposed = true;
             try { state.fitResizeObserver?.disconnect(); } catch (_) { /* observer may be unavailable in the test DOM */ }
+            if (fitResizeFrame !== null) cancelAnimationFrame(fitResizeFrame);
             try { runtime.disposeStickers(); } catch (err) { if (window.console) console.error('pixel disposeStickers', err); }
             try { runtime.disposeCore(); } catch (err) { if (window.console) console.error('pixel disposeCore', err); }
             try { runtime.closeAllDialogs(); } catch (err) { if (window.console) console.error('pixel closeAllDialogs', err); }
