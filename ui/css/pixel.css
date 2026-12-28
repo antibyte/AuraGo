@@ -1,4 +1,5 @@
 .pixel-app {
+    container: pixel / inline-size;
     --pixel-line: var(--vd-theme-border);
     --pixel-surface: var(--vd-theme-control-bg);
     /* hover is a colour only (background contexts): the theme material wash, not a full material */
@@ -1374,10 +1375,10 @@
     box-shadow: var(--vd-mat-selected-edge, none);
 }
 
-@media (max-width: 800px) {
+@container pixel (max-width: 800px) {
     .pixel-panel {
-        flex: 0 0 min(320px, 44vw);
-        width: min(320px, 44vw);
+        flex: 0 0 min(320px, 44%);
+        width: min(320px, 44%);
     }
     .pixel-filter-grid {
         grid-template-columns: 1fr;
@@ -1400,7 +1401,7 @@
     display: none;
 }
 
-@media (max-width: 560px) {
+@container pixel (max-width: 560px) {
     .pixel-mobile-toggle {
         display: inline-flex;
     }
@@ -1418,8 +1419,6 @@
         display: none;
     }
     .pixel-workspace .pixel-tool-rail {
-        flex-basis: 40px;
-        width: 40px;
         background: var(--vd-mat-side, var(--vd-theme-chrome-bg));
     }
     .pixel-mobile-tools-collapsed .pixel-tool-rail {

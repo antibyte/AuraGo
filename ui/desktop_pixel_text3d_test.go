@@ -679,6 +679,9 @@ func TestDesktopPixelMobileControlsBrowser(t *testing.T) {
 	if !page.MustEval(`()=>document.activeElement?.classList.contains('pixel-palette-btn')`).Bool() {
 		t.Fatal("Escape from the command palette did not restore focus to its toolbar trigger")
 	}
+	// A touch-only viewport forces every window to fill the desktop. Exercise
+	// the restored window dimensions on a desktop that permits free placement.
+	page.MustSetViewport(1280, 900, 1, false)
 	page.MustEval(`()=>{window.__pixelShell.style.left='16px';window.__pixelShell.style.top='26px';window.__pixelShell.style.width='360px';window.__pixelShell.style.height='750px'}`)
 	page.Timeout(5 * time.Second).MustEval(`async ()=>{await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))); return true}`)
 	fitRestore := page.MustEval(`()=>{
@@ -690,7 +693,7 @@ func TestDesktopPixelMobileControlsBrowser(t *testing.T) {
 		return {zoom:rt.zoom,expected,appWidth:document.querySelector('.pixel-app').clientWidth,contentWidth:content.clientWidth,appHeight:document.querySelector('.pixel-app').clientHeight,contentHeight:content.clientHeight,windowWidth:innerWidth,shellLeft:shellBounds.left,shellTop:shellBounds.top,shellWidth:shellBounds.width,shellHeight:shellBounds.height,titlebarTop:titlebar.top,titlebarBottom:titlebar.bottom,actionsVisible:actions.every(Boolean),contentScrollTop:content.scrollTop};
 	}`)
 	if fitRestore.Get("appWidth").Int() > fitRestore.Get("contentWidth").Int()+1 || fitRestore.Get("appHeight").Int() > fitRestore.Get("contentHeight").Int()+1 || fitRestore.Get("zoom").Num()-fitRestore.Get("expected").Num() > 0.001 || fitRestore.Get("expected").Num()-fitRestore.Get("zoom").Num() > 0.001 || fitRestore.Get("shellLeft").Int() != 16 || fitRestore.Get("shellTop").Int() != 26 || fitRestore.Get("shellWidth").Int() != 360 || fitRestore.Get("shellHeight").Int() != 750 || fitRestore.Get("titlebarTop").Int() < 0 || fitRestore.Get("titlebarBottom").Int() > 844 || !fitRestore.Get("actionsVisible").Bool() || fitRestore.Get("contentScrollTop").Int() != 0 {
-		t.Fatalf("fit zoom was not recomputed after restoring the 360×750 mobile window: %s", fitRestore.Raw())
+		t.Fatalf("fit zoom was not recomputed after restoring the 360×750 mobile window: %s", fitRestore.JSON("", ""))
 	}
 	page.MustEval(`()=>window.__rt.zoomTo(.5)`)
 	page.MustEval(`()=>{window.__pixelShell.style.left='0px';window.__pixelShell.style.top='0px';window.__pixelShell.style.width='390px';window.__pixelShell.style.height='844px'}`)
@@ -700,5 +703,76 @@ func TestDesktopPixelMobileControlsBrowser(t *testing.T) {
 	}
 	if result.Get("appOverflow").Int() > 2 || result.Get("workspaceOverflow").Int() > 2 || result.Get("canvasOverflow").Int() > 2 || result.Get("canvasClientWidth").Int() <= 0 {
 		t.Fatalf("mobile editor overflows or has no canvas area: %s", result.Raw())
+	}
+}
+
+func TestDesktopPixelRealWindowMobileBrowser(t *testing.T) {
+	page := desktopAuditBrowser(t)
+	page.MustSetViewport(390, 844, 1, true)
+	page.MustElement("#vd-start-button").MustClick()
+	page.MustWait(`() => !document.querySelector('#vd-start-menu').hidden`)
+	page.MustWait(`() => !!document.querySelector('.vd-start-item[data-app-id="pixel"]')`)
+	page.MustElement(`.vd-start-item[data-app-id="pixel"]`).MustClick()
+	page.MustWait(`() => !!document.querySelector('.vd-window[data-app-id="pixel"] .pixel-app')`)
+	if page.MustEval(`() => document.querySelector('.vd-window[data-app-id="pixel"]')?.classList.contains('maximized')`).Bool() {
+		page.MustElement(`.vd-window[data-app-id="pixel"] [data-action="maximize"]`).MustClick()
+		page.MustWait(`() => !document.querySelector('.vd-window[data-app-id="pixel"]')?.classList.contains('maximized')`)
+	}
+	page.MustElement(`.vd-window[data-app-id="pixel"] [data-action="maximize"]`).MustClick()
+	page.MustWait(`() => document.querySelector('.vd-window[data-app-id="pixel"]')?.classList.contains('maximized')`)
+	page.MustWait(`() => !!document.querySelector('.vd-window[data-app-id="pixel"] [data-template="1024x1024"]')`)
+	page.MustElement(`.vd-window[data-app-id="pixel"] [data-template="1024x1024"]`).MustClick()
+	page.MustWait(`() => !!document.querySelector('.vd-window[data-app-id="pixel"] .pixel-canvas-wrap:not([hidden])')`)
+	measure := `() => {
+		const win = document.querySelector('.vd-window[data-app-id="pixel"]');
+		const workspace = document.querySelector('#vd-workspace');
+		const rail = win.querySelector('.pixel-tool-rail');
+		const railBox = rail.getBoundingClientRect();
+		const tools = [...rail.querySelectorAll('.pixel-tool-btn')];
+		const clippedTools = tools.filter(button => {
+			const box = button.getBoundingClientRect();
+			return box.left < railBox.left + rail.clientLeft - 1 || box.right > railBox.left + rail.clientLeft + rail.clientWidth + 1 || box.width <= 0 || box.height <= 0;
+		}).map(button => button.getAttribute('aria-label'));
+		const titlebar = win.querySelector('.vd-window-titlebar').getBoundingClientRect();
+		const titleActions = [...win.querySelectorAll('.vd-window-actions .vd-window-button')].map(button => {
+			const box = button.getBoundingClientRect();
+			return box.width > 0 && box.height > 0 && box.top >= titlebar.top && box.bottom <= titlebar.bottom && box.left >= 0 && box.right <= innerWidth;
+		});
+		const canvas = win.querySelector('[data-canvas]');
+		const canvasArea = win.querySelector('[data-canvas-area]');
+		return {
+			width: innerWidth, height: innerHeight, shellTop: win.getBoundingClientRect().top,
+			shellHeight: win.getBoundingClientRect().height, workspaceScrollTop: workspace.scrollTop,
+			workspaceScrollHeight: workspace.scrollHeight, workspaceClientHeight: workspace.clientHeight,
+			railWidth: railBox.width, railClientWidth: rail.clientWidth,
+			groupWidth: rail.querySelector('.pixel-rail-group').getBoundingClientRect().width,
+			toolCount: tools.length, clippedTools: clippedTools.length,
+			titleActionsVisible: titleActions.every(Boolean), activeElement: document.activeElement?.outerHTML?.slice(0, 160),
+			containerType: getComputedStyle(win.querySelector('.pixel-app')).containerType,
+			zoom: win.querySelector('[data-zoom-label]').textContent,
+			canvasWidth: canvas.getBoundingClientRect().width, canvasHeight: canvas.getBoundingClientRect().height,
+			canvasAreaWidth: canvasArea.clientWidth, canvasAreaHeight: canvasArea.clientHeight
+		};
+	}`
+	templateState := page.Timeout(15 * time.Second).MustEval(measure)
+	if templateState.Get("workspaceScrollTop").Int() != 0 || templateState.Get("shellTop").Num() < 0 || !templateState.Get("titleActionsVisible").Bool() {
+		t.Fatalf("real Pixel shell scrolls its window out of reach after template creation: %s", templateState.Raw())
+	}
+	tool := page.MustElement(`.vd-window[data-app-id="pixel"] .pixel-tool-btn`)
+	tool.MustClick()
+	if pressed := tool.MustAttribute("aria-pressed"); pressed == nil || *pressed != "true" {
+		t.Fatalf("the first Pixel tool could not be activated at the real mobile rail edge: %s", templateState.Raw())
+	}
+	for i := 0; i < 3; i++ {
+		page.MustElement(`.vd-window[data-app-id="pixel"] [data-action="zoom-fit"]`).MustClick()
+	}
+	fitState := page.Timeout(15 * time.Second).MustEval(measure)
+	if fitState.Get("toolCount").Int() != 38 || fitState.Get("clippedTools").Int() != 0 ||
+		fitState.Get("railClientWidth").Num() < fitState.Get("groupWidth").Num() || fitState.Get("groupWidth").Int() < 68 ||
+		!fitState.Get("titleActionsVisible").Bool() || fitState.Get("workspaceScrollTop").Int() != 0 || fitState.Get("shellTop").Num() < 0 {
+		t.Fatalf("real Pixel shell clips tools or title actions after repeated fit: template=%s fit=%s", templateState.JSON("", ""), fitState.JSON("", ""))
+	}
+	if fitState.Get("canvasWidth").Num() > fitState.Get("canvasAreaWidth").Num()+1 || fitState.Get("canvasHeight").Num() > fitState.Get("canvasAreaHeight").Num()+1 {
+		t.Fatalf("fit does not keep the full 1024px canvas inside the real mobile window: %s", fitState.Raw())
 	}
 }
