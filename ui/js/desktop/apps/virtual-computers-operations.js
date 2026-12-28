@@ -255,6 +255,10 @@
     async function assignMachine(state) {
         const modal = state.modal;
         if (!modal || modal.type !== 'assign-agent') return;
+        if (agentTasksBlocked(state)) {
+            setModalError(state, tx(state.context, K + 'assign_blocked'));
+            return;
+        }
         const text = (modalField(state, 'assign-text')?.value || '').trim();
         if (!text) {
             setModalError(state, tx(state.context, K + 'assign_task_required'));

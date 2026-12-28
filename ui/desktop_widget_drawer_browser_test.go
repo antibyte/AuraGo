@@ -27,7 +27,8 @@ func TestDesktopWidgetDrawerFocusBrowser(t *testing.T) {
 	}`)
 	if !page.MustEval(`() => {
 		const drawer = document.getElementById('vd-widget-drawer');
-		return drawer.getAttribute('aria-hidden') === 'true' && drawer.inert && !drawer.classList.contains('open');
+		return drawer.getAttribute('aria-hidden') === 'true' && drawer.getAttribute('aria-modal') === 'false'
+			&& drawer.inert && !drawer.classList.contains('open') && !document.getElementById('main-content').inert;
 	}`).Bool() {
 		t.Fatal("closed widget drawer was not initially hidden and inert")
 	}
@@ -37,19 +38,41 @@ func TestDesktopWidgetDrawerFocusBrowser(t *testing.T) {
 	waitForJSBool(t, page, `() => {
 		const drawer = document.getElementById('vd-widget-drawer');
 		return drawer.classList.contains('open') && drawer.getAttribute('aria-hidden') === 'false'
-			&& !drawer.inert && drawer.querySelectorAll('.vd-widget-drawer-card-btn').length === 12;
+			&& drawer.getAttribute('aria-modal') === 'true' && !drawer.inert
+			&& document.getElementById('main-content').inert
+			&& document.activeElement === document.getElementById('vd-widget-drawer-close')
+			&& drawer.querySelectorAll('.vd-widget-drawer-card-btn').length === 12;
 	}`)
+	page.Keyboard.MustType(input.Tab).MustType(input.Tab)
+	if !page.MustEval(`() => {
+		const drawer = document.getElementById('vd-widget-drawer');
+		const active = document.activeElement;
+		return drawer.contains(active) && active.id !== 'vd-widget-drawer-close'
+			&& active.getClientRects().length > 0 && !document.getElementById('main-content').contains(active);
+	}`).Bool() {
+		t.Fatal("Tab from the opener must move focus into the visible widget drawer")
+	}
 	page.MustElement("#vd-widget-drawer-close").MustClick()
 	waitForJSBool(t, page, `() => {
 		const drawer = document.getElementById('vd-widget-drawer');
 		return !drawer.classList.contains('open') && drawer.getAttribute('aria-hidden') === 'true'
-			&& drawer.inert && document.activeElement === document.getElementById('vd-widget-drawer-btn');
+			&& drawer.getAttribute('aria-modal') === 'false' && drawer.inert
+			&& !document.getElementById('main-content').inert
+			&& document.activeElement === document.getElementById('vd-widget-drawer-btn');
 	}`)
 	page.MustElement("#vd-widget-drawer-btn").MustClick()
+	page.MustEval(`() => {
+		const actions = [...document.querySelectorAll('#vd-widget-drawer button')];
+		actions.at(-1).focus();
+	}`)
+	page.Keyboard.MustType(input.Tab)
+	waitForJSBool(t, page, `() => document.activeElement === document.getElementById('vd-widget-drawer-close')`)
 	dispatchDesktopEscapeRepeat(t, page)
 	waitForJSBool(t, page, `() => {
 		const drawer = document.getElementById('vd-widget-drawer');
 		return !drawer.classList.contains('open') && drawer.inert
+			&& drawer.getAttribute('aria-modal') === 'false'
+			&& !document.getElementById('main-content').inert
 			&& document.activeElement === document.getElementById('vd-widget-drawer-btn')
 			&& window.widgetDrawerForeignEscapeActions === 0;
 	}`)
@@ -58,6 +81,7 @@ func TestDesktopWidgetDrawerFocusBrowser(t *testing.T) {
 	waitForJSBool(t, page, `() => {
 		const drawer = document.getElementById('vd-widget-drawer');
 		return !drawer.classList.contains('open') && drawer.inert
+			&& !document.getElementById('main-content').inert
 			&& document.activeElement === document.getElementById('vd-widget-drawer-btn');
 	}`)
 	page.MustElement("#vd-taskbar-more").MustClick()

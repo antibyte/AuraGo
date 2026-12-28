@@ -71,8 +71,6 @@
 
         desktopSound('menu.open');
         drawer.classList.add('open');
-        drawer.removeAttribute('inert');
-        drawer.setAttribute('aria-hidden', 'false');
         backdrop.hidden = false;
         const drawerBtn = document.getElementById('vd-widget-drawer-btn');
         if (drawerBtn) drawerBtn.setAttribute('aria-expanded', 'true');
@@ -87,6 +85,7 @@
         }
 
         renderWidgetDrawerContent(drawer);
+        openWidgetDrawerAccessibility(drawer);
     }
 
     function closeWidgetDrawer() {
@@ -98,10 +97,8 @@
         backdrop.classList.remove('active');
         if (drawerBtn) {
             drawerBtn.setAttribute('aria-expanded', 'false');
-            if (drawerBtn.getClientRects().length) drawerBtn.focus({ preventScroll: true });
         }
-        drawer.setAttribute('inert', '');
-        drawer.setAttribute('aria-hidden', 'true');
+        closeWidgetDrawerAccessibility(drawer, drawerBtn);
         window.setTimeout(() => {
             if (!drawer.classList.contains('open')) backdrop.hidden = true;
         }, 220);

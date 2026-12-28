@@ -850,7 +850,7 @@
 
     function workspacePane(state) {
         if (!window.VirtualComputersWorkspaces) return '';
-        return window.VirtualComputersWorkspaces.renderPane(state, { esc, tx, txv, icon, skeletonRows, resourceErrorPane, formatExpiryCountdown, formatDate });
+        return window.VirtualComputersWorkspaces.renderPane(state, { esc, tx, txv, icon, skeletonRows, resourceErrorPane, formatExpiryCountdown, formatDate, agentTasksBlocked });
     }
 
     function launchTTLChoices(state) {
