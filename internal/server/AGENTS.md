@@ -120,6 +120,7 @@ Server-owned HTTP and cross-component integration contracts.
 
 ## Local Contracts
 
+- `GET /api/knowledge-graph/quality` keeps its existing `limit` behavior and accepts one optional nonnegative decimal `offset`, defaulting to zero. A valid offset pages all five quality sample lists together; report totals remain complete. Reject malformed, repeated, signed, negative or overflowing offsets with 400. Verify `TestHandleKnowledgeGraphQualityOffset` and `TestKGQualityReportPageOffsetsEverySampleAndPreservesTotals`.
 - `POST /api/wasbas/build` accepts optional boolean `simd`. Only a Release request with that capability may use SIMD. Keep older requests scalar and preserve the build response and validation gates. Verify `TestWasBasBuildSIMDNegotiation`. The compiler contract lives in `../wasbas/AGENTS.md`.
 - `wasbas_build_cache.go` shares identical validated client builds only after authorization and project checks. Partition by authenticated session or bearer, or by random IDE window ID when login is disabled. Bypass reuse without a partition. Match every file, entry, profile and effective SIMD. Cancel work when the last waiter leaves. Retain only successful JSON responses in memory for up to two minutes, 32 entries and 16 MiB total. Preserve HTTP `no-store`. Verify `TestWasBasBuildCache` and `BenchmarkWasBasBuildHTTP`.
 - `TestWasBasGfxDevicesBrowser` runs compiled sprites in both forced WebGL2 and Canvas2D runners. Check the actual device, live mask, frame selection and mirrored, warped output alongside the original asset sprite.

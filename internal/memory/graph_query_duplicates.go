@@ -204,7 +204,7 @@ func knowledgeGraphLoadNodesForIDDuplicateCheck(querier interface {
 	return nodes, nil
 }
 
-func knowledgeGraphIDDuplicateSummary(logger *slog.Logger, tx *sql.Tx, sampleLimit int) (groups int, nodes int, candidates []KnowledgeGraphDuplicateCandidate, err error) {
+func knowledgeGraphIDDuplicateSummary(logger *slog.Logger, tx *sql.Tx, sampleLimit, sampleOffset int) (groups int, nodes int, candidates []KnowledgeGraphDuplicateCandidate, err error) {
 	nodesLoaded, err := knowledgeGraphLoadNodesForIDDuplicateCheck(tx, logger)
 	if err != nil {
 		return 0, 0, nil, err
@@ -216,8 +216,19 @@ func knowledgeGraphIDDuplicateSummary(logger *slog.Logger, tx *sql.Tx, sampleLim
 		nodes += candidate.Count
 	}
 	groups = len(allCandidates)
-	if sampleLimit > 0 && len(allCandidates) > sampleLimit {
-		allCandidates = allCandidates[:sampleLimit]
+	sort.Slice(allCandidates, func(i, j int) bool {
+		if allCandidates[i].Count != allCandidates[j].Count {
+			return allCandidates[i].Count > allCandidates[j].Count
+		}
+		if allCandidates[i].Label != allCandidates[j].Label {
+			return allCandidates[i].Label < allCandidates[j].Label
+		}
+		return allCandidates[i].NormalizedLabel < allCandidates[j].NormalizedLabel
+	})
+	start := min(sampleOffset, len(allCandidates))
+	end := len(allCandidates)
+	if sampleLimit < end-start {
+		end = start + sampleLimit
 	}
-	return groups, nodes, allCandidates, nil
+	return groups, nodes, allCandidates[start:end], nil
 }

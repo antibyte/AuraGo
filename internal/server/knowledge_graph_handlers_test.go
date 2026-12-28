@@ -314,6 +314,75 @@ func TestHandleKnowledgeGraphQuality(t *testing.T) {
 	}
 }
 
+func TestHandleKnowledgeGraphQualityOffset(t *testing.T) {
+	s := newTestKnowledgeGraphServer(t)
+	for _, id := range []string{"page-a", "page-b", "page-c"} {
+		if err := s.KG.AddNode(id, id, map[string]string{"type": "device"}); err != nil {
+			t.Fatalf("AddNode %s: %v", id, err)
+		}
+	}
+
+	req := httptest.NewRequest(http.MethodGet, "/api/knowledge-graph/quality?limit=1&offset=1", nil)
+	rec := httptest.NewRecorder()
+	handleKnowledgeGraphQuality(s).ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected 200 OK, got %d, body=%s", rec.Code, rec.Body.String())
+	}
+	var payload memory.KnowledgeGraphQualityReport
+	if err := json.Unmarshal(rec.Body.Bytes(), &payload); err != nil {
+		t.Fatalf("decode payload: %v", err)
+	}
+	if payload.IsolatedNodes != 3 || len(payload.IsolatedSample) != 1 || payload.IsolatedSample[0].ID != "page-b" {
+		t.Fatalf("offset page has wrong sample or total: %+v", payload)
+	}
+
+	for _, target := range []string{
+		"/api/knowledge-graph/quality?offset=",
+		"/api/knowledge-graph/quality?offset=-1",
+		"/api/knowledge-graph/quality?offset=%2B1",
+		"/api/knowledge-graph/quality?offset=one",
+		"/api/knowledge-graph/quality?offset=1&offset=2",
+		"/api/knowledge-graph/quality?offset=9223372036854775808",
+	} {
+		req := httptest.NewRequest(http.MethodGet, target, nil)
+		rec := httptest.NewRecorder()
+		handleKnowledgeGraphQuality(s).ServeHTTP(rec, req)
+		if rec.Code != http.StatusBadRequest {
+			t.Errorf("GET %s status = %d, want 400; body=%s", target, rec.Code, rec.Body.String())
+		}
+	}
+	malformed := httptest.NewRequest(http.MethodGet, "/api/knowledge-graph/quality", nil)
+	malformed.URL.RawQuery = "offset=%zz"
+	malformedRec := httptest.NewRecorder()
+	handleKnowledgeGraphQuality(s).ServeHTTP(malformedRec, malformed)
+	if malformedRec.Code != http.StatusBadRequest {
+		t.Errorf("malformed offset status = %d, want 400; body=%s", malformedRec.Code, malformedRec.Body.String())
+	}
+
+	for _, target := range []string{
+		"/api/knowledge-graph/quality",
+		"/api/knowledge-graph/quality?offset=0",
+		"/api/knowledge-graph/quality?offset=0001",
+		"/api/knowledge-graph/quality?offset=" + strconv.FormatInt(int64(^uint(0)>>1), 10),
+	} {
+		req := httptest.NewRequest(http.MethodGet, target, nil)
+		rec := httptest.NewRecorder()
+		handleKnowledgeGraphQuality(&Server{}).ServeHTTP(rec, req)
+		if rec.Code != http.StatusOK {
+			t.Errorf("GET %s status = %d, want 200; body=%s", target, rec.Code, rec.Body.String())
+			continue
+		}
+		var empty memory.KnowledgeGraphQualityReport
+		if err := json.Unmarshal(rec.Body.Bytes(), &empty); err != nil {
+			t.Errorf("decode empty response for %s: %v", target, err)
+			continue
+		}
+		if empty.IsolatedSample == nil || empty.UntypedSample == nil || empty.GenericSample == nil || empty.DuplicateCandidates == nil || empty.IDDuplicateCandidates == nil {
+			t.Errorf("empty response for %s contains nil sample lists: %+v", target, empty)
+		}
+	}
+}
+
 func TestHandleKnowledgeGraphNodeUpdate(t *testing.T) {
 	s := newTestKnowledgeGraphServer(t)
 	if err := s.KG.AddNode("backup_server", "Backup Server", map[string]string{"type": "device"}); err != nil {

@@ -1234,6 +1234,13 @@ func (kg *KnowledgeGraph) GetSubgraph(centerNodeID string, maxDepth int) ([]Node
 }
 
 func (kg *KnowledgeGraph) QualityReport(sampleLimit int) (*KnowledgeGraphQualityReport, error) {
+	return kg.QualityReportPage(sampleLimit, 0)
+}
+
+func (kg *KnowledgeGraph) QualityReportPage(sampleLimit, sampleOffset int) (*KnowledgeGraphQualityReport, error) {
+	if sampleOffset < 0 {
+		return nil, fmt.Errorf("invalid quality report offset: %d", sampleOffset)
+	}
 	if sampleLimit <= 0 {
 		sampleLimit = 5
 	}
@@ -1242,10 +1249,12 @@ func (kg *KnowledgeGraph) QualityReport(sampleLimit int) (*KnowledgeGraphQuality
 	}
 
 	report := &KnowledgeGraphQualityReport{
-		EdgeBySource:   make(map[string]int),
-		IsolatedSample: make([]Node, 0, sampleLimit),
-		UntypedSample:  make([]Node, 0, sampleLimit),
-		GenericSample:  make([]Node, 0, sampleLimit),
+		EdgeBySource:          make(map[string]int),
+		IsolatedSample:        make([]Node, 0, sampleLimit),
+		UntypedSample:         make([]Node, 0, sampleLimit),
+		GenericSample:         make([]Node, 0, sampleLimit),
+		DuplicateCandidates:   make([]KnowledgeGraphDuplicateCandidate, 0, sampleLimit),
+		IDDuplicateCandidates: make([]KnowledgeGraphDuplicateCandidate, 0, sampleLimit),
 	}
 
 	tx, err := kg.db.BeginTx(context.Background(), &sql.TxOptions{ReadOnly: true})
@@ -1273,7 +1282,7 @@ func (kg *KnowledgeGraph) QualityReport(sampleLimit int) (*KnowledgeGraphQuality
 	if err := tx.QueryRow("SELECT COUNT(*) FROM kg_nodes WHERE protected != 0").Scan(&report.ProtectedNodes); err != nil {
 		return nil, fmt.Errorf("count protected knowledge graph nodes: %w", err)
 	}
-	genericNodes, genericSample, err := kg.genericNodeSummary(tx, sampleLimit)
+	genericNodes, genericSample, err := kg.genericNodeSummary(tx, sampleLimit, sampleOffset)
 	if err != nil {
 		return nil, err
 	}
@@ -1287,7 +1296,8 @@ func (kg *KnowledgeGraph) QualityReport(sampleLimit int) (*KnowledgeGraphQuality
 	isolatedRows, err := tx.Query(`
 		SELECT id, label, properties, protected FROM kg_nodes n 
 		WHERE NOT EXISTS (SELECT 1 FROM kg_edges e WHERE `+activeKGEdgePredicate("e")+` AND (e.source = n.id OR e.target = n.id))
-		LIMIT ?`, sampleLimit)
+		ORDER BY n.id
+		LIMIT ? OFFSET ?`, sampleLimit, sampleOffset)
 	if err != nil {
 		return nil, fmt.Errorf("query isolated knowledge graph sample: %w", err)
 	}
@@ -1317,7 +1327,8 @@ func (kg *KnowledgeGraph) QualityReport(sampleLimit int) (*KnowledgeGraphQuality
 	untypedRows, err := tx.Query(`
 		SELECT id, label, properties, protected FROM kg_nodes n 
 		WHERE json_extract(properties, '$.type') IS NULL OR json_extract(properties, '$.type') = ''
-		LIMIT ?`, sampleLimit)
+		ORDER BY n.id
+		LIMIT ? OFFSET ?`, sampleLimit, sampleOffset)
 	if err != nil {
 		return nil, fmt.Errorf("query untyped knowledge graph sample: %w", err)
 	}
@@ -1343,6 +1354,7 @@ func (kg *KnowledgeGraph) QualityReport(sampleLimit int) (*KnowledgeGraphQuality
 		WHERE label != ''
 		GROUP BY LOWER(TRIM(label)) 
 		HAVING COUNT(*) > 1
+		ORDER BY LOWER(TRIM(label))
 	`)
 	if err != nil {
 		return nil, fmt.Errorf("query duplicate knowledge graph groups: %w", err)
@@ -1357,7 +1369,7 @@ func (kg *KnowledgeGraph) QualityReport(sampleLimit int) (*KnowledgeGraphQuality
 		}
 		report.DuplicateGroups++
 		report.DuplicateNodes += count
-		if len(labels) < sampleLimit {
+		if report.DuplicateGroups > sampleOffset && len(labels) < sampleLimit {
 			labels = append(labels, label)
 		}
 	}
@@ -1427,7 +1439,7 @@ func (kg *KnowledgeGraph) QualityReport(sampleLimit int) (*KnowledgeGraphQuality
 		}
 	}
 
-	idDuplicateGroups, idDuplicateNodes, idDuplicateCandidates, err := knowledgeGraphIDDuplicateSummary(kg.logger, tx, sampleLimit)
+	idDuplicateGroups, idDuplicateNodes, idDuplicateCandidates, err := knowledgeGraphIDDuplicateSummary(kg.logger, tx, sampleLimit, sampleOffset)
 	if err != nil {
 		return nil, err
 	}
@@ -1600,7 +1612,7 @@ func (kg *KnowledgeGraph) edgeQualityCounts(tx *sql.Tx) (knowledgeGraphEdgeQuali
 	return counts, nil
 }
 
-func (kg *KnowledgeGraph) genericNodeSummary(tx *sql.Tx, sampleLimit int) (int, []Node, error) {
+func (kg *KnowledgeGraph) genericNodeSummary(tx *sql.Tx, sampleLimit, sampleOffset int) (int, []Node, error) {
 	sample := make([]Node, 0, max(sampleLimit, 0))
 	rows, err := tx.Query(`
 		SELECT id, label, properties, protected FROM kg_nodes
@@ -1623,7 +1635,7 @@ func (kg *KnowledgeGraph) genericNodeSummary(tx *sql.Tx, sampleLimit int) (int, 
 			continue
 		}
 		count++
-		if sampleLimit > 0 && len(sample) < sampleLimit {
+		if count > sampleOffset && len(sample) < sampleLimit {
 			n.Properties = decodeKnowledgeGraphNodeProperties(kg.logger, "GenericNodeSummary", n.ID, propsJSON, protected)
 			n.Protected = protected != 0
 			sample = append(sample, n)
@@ -1908,7 +1920,7 @@ func (kg *KnowledgeGraph) GetStats() (*KnowledgeGraphStats, error) {
 	stats.LowConfidenceEdges = edgeCounts.lowConfidence
 	stats.PendingCoMentionEdges = edgeCounts.pendingCoMention
 	stats.EdgeBySource = edgeCounts.bySource
-	genericNodes, _, err := kg.genericNodeSummary(tx, 0)
+	genericNodes, _, err := kg.genericNodeSummary(tx, 0, 0)
 	if err != nil {
 		return nil, err
 	}
