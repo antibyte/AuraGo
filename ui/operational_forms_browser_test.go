@@ -327,6 +327,34 @@ func TestOperationalMediaAndKnowledgeBrowser(t *testing.T) {
 			!document.querySelector('.media-skeleton-grid')`).Bool() {
 			t.Fatal("audio seek did not expose the new position or a media placeholder remained")
 		}
+		if !page.MustEval(`async () => {
+			switchTab('images');
+			const pending = galleryFirst();
+			switchTab('audio');
+			toggleMediaItemSelection('audio', '1', {id: 1}, true);
+			return await pending && isMediaItemSelected('audio', '1') && selectedMediaCount() === 1;
+		}`).Bool() {
+			t.Fatal("late image page change cleared the new audio selection")
+		}
+		if !page.MustEval(`async () => {
+			const originalConfirm = window.showConfirm, originalFetch = window.fetch;
+			let release;
+			try {
+				window.showConfirm = async () => true;
+				window.fetch = (url, opts) => url === '/api/media/bulk-delete'
+					? new Promise(resolve => { release = () => resolve(new Response('{"status":"ok","deleted":1}')); })
+					: originalFetch(url, opts);
+				const pending = deleteSelectedMediaItems();
+				await Promise.resolve();
+				switchTab('images');
+				toggleMediaItemSelection('images', ':1', {id: 1}, true);
+				release();
+				await pending;
+				return isMediaItemSelected('images', ':1') && selectedMediaCount() === 1;
+			} finally { window.fetch = originalFetch; window.showConfirm = originalConfirm; }
+		}`).Bool() {
+			t.Fatal("late audio deletion cleared the new image selection")
+		}
 	})
 }
 

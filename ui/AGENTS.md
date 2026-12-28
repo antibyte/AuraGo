@@ -802,6 +802,8 @@ New app-scoped prefixes must contain no `ad` substring; verify
 - Announce Skill template descriptions from a persistent status region.
   Update Media pager offsets and move focus only after a successful response
   for the active tab. Verify errors in `TestOperationalMediaAndKnowledgeBrowser`.
+  Scope delayed page changes and deletion responses to their original tab.
+  Preserve selections made after the request started.
 
 - Tabellen uses the local Univer OSS 1.7.0 resource set under `js/vendor/sheets/`.
   Keep its own Autor-style chrome and permanently light grid. Localized input,

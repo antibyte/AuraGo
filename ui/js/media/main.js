@@ -398,7 +398,7 @@ async function loadAudio(offset = audioOffset) {
             return;
         }
 
-        if (offset !== audioOffset) clearCurrentMediaSelection(false);
+        if (offset !== audioOffset) clearCurrentMediaSelection(false, 'audio');
         audioOffset = offset;
         audioItems = data.items || [];
         audioTotal = data.total || 0;
@@ -726,8 +726,9 @@ function toggleMediaSelectionMode() {
     rerenderCurrentMediaTab();
 }
 
-function clearCurrentMediaSelection(rerender = true) {
-    currentMediaSelection().clear();
+function clearCurrentMediaSelection(rerender = true, tab = currentTab) {
+    mediaSelections[tab]?.clear();
+    if (tab !== currentTab) return;
     updateMediaBulkToolbar();
     if (rerender) rerenderCurrentMediaTab();
 }
@@ -777,26 +778,26 @@ function selectVisibleMediaItems() {
     rerenderCurrentMediaTab();
 }
 
-async function reloadCurrentMediaTabAfterDelete() {
-    if (currentTab === 'images') {
+async function reloadCurrentMediaTabAfterDelete(tab = currentTab) {
+    if (tab === 'images') {
         await loadGallery();
         if ((galleryImages || []).length === 0 && galleryOffset > 0) {
             galleryOffset = Math.max(0, galleryOffset - GALLERY_LIMIT);
             await loadGallery();
         }
-    } else if (currentTab === 'audio') {
+    } else if (tab === 'audio') {
         await loadAudio();
         if ((audioItems || []).length === 0 && audioOffset > 0) {
             audioOffset = Math.max(0, audioOffset - MEDIA_LIMIT);
             await loadAudio();
         }
-    } else if (currentTab === 'videos') {
+    } else if (tab === 'videos') {
         await loadVideos();
         if ((videoItems || []).length === 0 && videoOffset > 0) {
             videoOffset = Math.max(0, videoOffset - MEDIA_LIMIT);
             await loadVideos();
         }
-    } else if (currentTab === 'documents') {
+    } else if (tab === 'documents') {
         await loadDocuments();
         if ((docItems || []).length === 0 && docOffset > 0) {
             docOffset = Math.max(0, docOffset - MEDIA_LIMIT);
@@ -806,16 +807,18 @@ async function reloadCurrentMediaTabAfterDelete() {
 }
 
 async function deleteSelectedMediaItems() {
-    const selection = Array.from(currentMediaSelection().values());
+    const tab = currentTab;
+    const entries = new Map(currentMediaSelection());
+    const selection = Array.from(entries.values());
     const count = selection.length;
     if (count === 0) return;
 
     const confirmed = await showConfirm(t('common.confirm_title'), mediaTranslateCount('media.bulk_confirm_delete', count));
-    if (!confirmed) return;
+    if (!confirmed || currentTab !== tab) return;
 
     try {
         let resp;
-        if (currentTab === 'images') {
+        if (tab === 'images') {
             resp = await fetch('/api/image-gallery/bulk-delete', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -836,13 +839,16 @@ async function deleteSelectedMediaItems() {
 
         const deleted = Number(data.deleted || 0);
         const failed = Array.isArray(data.failed) ? data.failed.length : 0;
-        clearCurrentMediaSelection(false);
+        const selected = mediaSelections[tab];
+        for (const [key, value] of entries) {
+            if (selected.get(key) === value) selected.delete(key);
+        }
         if (data.status === 'partial') {
             showToast(mediaTranslateCount('media.bulk_partial_deleted', deleted).replace('{failed}', String(failed)), 'warning');
         } else {
             showToast(mediaTranslateCount('media.bulk_deleted', deleted), 'success');
         }
-        await reloadCurrentMediaTabAfterDelete();
+        await reloadCurrentMediaTabAfterDelete(tab);
         updateMediaBulkToolbar();
     } catch (e) {
         await showAlert(t('common.error'), e.message || t('common.error'));
@@ -923,7 +929,7 @@ async function loadVideos(offset = videoOffset) {
             return;
         }
 
-        if (offset !== videoOffset) clearCurrentMediaSelection(false);
+        if (offset !== videoOffset) clearCurrentMediaSelection(false, 'videos');
         videoOffset = offset;
         videoItems = data.items || [];
         videoTotal = data.total || 0;
@@ -1186,7 +1192,7 @@ async function loadDocuments(offset = docOffset) {
             return;
         }
 
-        if (offset !== docOffset) clearCurrentMediaSelection(false);
+        if (offset !== docOffset) clearCurrentMediaSelection(false, 'documents');
         docOffset = offset;
         docItems = data.items || [];
         docTotal = data.total || 0;

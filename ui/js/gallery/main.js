@@ -98,7 +98,7 @@ async function loadGallery(offset = galleryOffset) {
             return;
         }
 
-        if (offset !== galleryOffset && typeof clearCurrentMediaSelection === 'function') clearCurrentMediaSelection(false);
+        if (offset !== galleryOffset && typeof clearCurrentMediaSelection === 'function') clearCurrentMediaSelection(false, 'images');
         galleryOffset = offset;
         galleryImages = data.images || [];
         galleryTotal = data.total || 0;
