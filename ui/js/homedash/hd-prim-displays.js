@@ -16,7 +16,7 @@
         setAttr(node, 'data-hd-status', status); setAttr(node, 'data-hd-pending', !!s.pending); setAttr(node, 'data-hd-stale', !!s.stale);
         setAttr(node, 'data-hd-readonly', !!s.readonly); setAttr(node, 'data-hd-disabled', !!s.disabled); setAttr(node, 'data-hd-tone', ['ok', 'warn', 'crit'].includes(s.tone) ? s.tone : null);
         if (!o.interactive) return;
-        const off = !!s.disabled || status === 'unavailable';
+        const off = !!s.disabled || status === 'unavailable' || status === 'unknown';
         for (const t of o.targets || [node]) { if (o.readonlyAria === false) setAttr(t, 'aria-disabled', off || !!s.readonly); else { setAttr(t, 'aria-disabled', off); setAttr(t, 'aria-readonly', !!s.readonly); } }
     }
     function writeValue(node, state, opts, aria) {

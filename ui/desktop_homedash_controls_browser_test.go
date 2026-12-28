@@ -518,6 +518,14 @@ func TestDesktopHomeDashControlsBrowser(t *testing.T) {
 	shot("readonly-glass-standard-dark")
 	policy(false)
 	until(5*time.Second, "w2 to leave read-only", `()=>{const e=document.querySelector('[data-hd-wid="w2"]');return !!e&&!e.hasAttribute('data-hd-readonly')&&e.dataset.hdStatus!=='error';}`)
+	fixture.removeHAEntity("ha:switch.coffee")
+	until(5*time.Second, "w2 to identify the removed entity", `(want)=>{const e=document.querySelector('[data-hd-wid="w2"]'),c=e&&e.querySelector('[role=switch]');return !!e&&e.dataset.hdStatus==='unknown'&&c.getAttribute('aria-disabled')==='true'&&e.querySelector('.hd-state-text').textContent===want;}`, word("homedash.state.unknown"))
+	base = cmdCount()
+	page.MustElement(w("w2") + ` [role=switch]`).MustClick()
+	noNewCommands(base, "a removed entity was activated")
+	until(5*time.Second, "the removed entity's blocked reason", `(want)=>document.querySelector('.hdx-view .hd-live')?.textContent===want`, word("homedash.state.unknown"))
+	fixture.restoreHAEntity("ha:switch.coffee")
+	until(5*time.Second, "w2 to recover after the entity returns", `(want)=>{const e=document.querySelector('[data-hd-wid="w2"]'),c=e&&e.querySelector('[role=switch]');return !!e&&e.dataset.hdStatus==='ok'&&c.getAttribute('aria-disabled')!=='true'&&e.querySelector('.hd-state-text').textContent===want;}`, word("homedash.state.on"))
 	fixture.answerNext(403, map[string]any{"status": "error", "code": "read_only", "message": "commands are switched off", "blocked_by": "home_assistant.allowed_services"}, 1, "ha:switch.coffee")
 	page.MustElement(w("w2") + ` [role=switch]`).MustClick()
 	waitCmds(base, "ha:switch.coffee", "turn_off", 1, 5*time.Second)
@@ -534,6 +542,8 @@ func TestDesktopHomeDashControlsBrowser(t *testing.T) {
 	step("11 unavailable")
 	fixture.pushHAState("ha:switch.coffee", map[string]any{"value": nil, "available": false, "text": "unavailable"})
 	until(5*time.Second, "w2 to be unavailable", `(want)=>{const e=document.querySelector('[data-hd-wid="w2"]');return !!e&&e.querySelector('[role=switch]').getAttribute('aria-disabled')==='true'&&e.querySelector('.hd-state-text').textContent===want;}`, word("homedash.state.unavailable"))
+	fixture.pushHAState("ha:switch.coffee", map[string]any{"value": true, "available": true, "text": "on"})
+	until(5*time.Second, "w2 to restore its switch after availability returns under the retained read-only lock", `(want)=>{const e=document.querySelector('[data-hd-wid="w2"]'),c=e&&e.querySelector('[role=switch]');return !!e&&e.dataset.hdStatus==='ok'&&c.getAttribute('aria-disabled')!=='true'&&c.getAttribute('aria-checked')==='true'&&e.querySelector('.hd-state-text').textContent.includes(want);}`, word("homedash.reason.allowed_services"))
 
 	// 12. Light sheet and late adoption. -----------------------------------------------------------------------------------------------------
 	step("12 light sheet")

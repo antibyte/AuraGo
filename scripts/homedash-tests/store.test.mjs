@@ -59,7 +59,7 @@ export const tests = [
     bus.emit('snapshot', { entities: [CPU], sources: [] }); assert.equal(store.view('system:cpu').stale, false); assert.equal(store.view('system:uptime').stale, true);
     bus.emit('source', { source: 'system', state: 'degraded', reason: 'stale_metrics', at: 'x' }); assert.equal(store.view('system:cpu').stale, false); assert.equal(store.view('system:cpu').available, true); eq(store.sources().map(s => s.state), ['degraded']);
     bus.emit('source', { source: 'system', state: 'unavailable', reason: 'no_metrics', at: 'x' });
-    const off = store.view('system:cpu'); assert.equal(off.available, false); assert.equal(off.status, 'unavailable'); assert.equal(off.stale, false); assert.equal(store.view('system:uptime').available, false);
+    const off = store.view('system:cpu'); assert.equal(off.available, false); assert.equal(off.status, 'unavailable'); assert.equal(off.value, 12.3); assert.equal(off.stale, false); assert.equal(store.view('system:uptime').available, false);
     bus.emit('source', { source: 'system', state: 'polling', at: 'x' });
     const back = store.view('system:cpu'); assert.equal(back.available, true); assert.equal(back.status, 'ok'); assert.equal(back.value, 12.3);
     bus.emit('source', { source: 'system', state: 'unavailable', reason: 'no_metrics', at: 'x' }); bus.emit('source', { source: 'system', state: 'live', at: 'x' });
