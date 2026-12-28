@@ -3,7 +3,7 @@
   "revision": "c1f3c69f14c17269d3dc387400f13dd57a84fc13",
   "source": "https://github.com/Nx-Nass/NASSCAD/tree/c1f3c69f14c17269d3dc387400f13dd57a84fc13",
   "release": "v4.7.0-agpl",
-  "adapter_sha256": "7b0c722904d561690f94f227d95e8d0552ed1ef28a3e6f280ca4309b3fbe13b7",
+  "adapter_sha256": "a62080613334127bdae712acb94a2bde71c6f41dc62e7da3e38b588c95070bd0",
   "upstream": {
     "NASSCAD_V4_7_0.htm": "1dcb54ea3552215578745b68465f5fd8cba99d1f6148b5b08fe2fbea7a5c1043",
     "LICENSE": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0",
@@ -46,7 +46,7 @@
     "nasscad-openscad.js": "9b86f808783127640acf8d3a2a32ddc51fa272697b8556633c3a6252d4eac615"
   },
   "files": {
-    "index.html": "6b81f30b68c443ea05b75d2acb6ab89e055b1cedfffbd74a70c3dda4309437c2",
+    "index.html": "15c680f2fd1481ccb91c2e14529935189ed5a25070a4b953fc66d10a072b5536",
     "LICENSE": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0",
     "THIRD-PARTY.md": "77f872ef224833d28ea38b5af4c8cf7405a8cfa083ed40cfa2fabb52e3337555",
     "web-ifc-LICENSE.md": "1f256ecad192880510e84ad60474eab7589218784b9a50bc7ceee34c2b91f1d5",

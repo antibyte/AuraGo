@@ -48,6 +48,9 @@ func TestBuildMonolithicNasscadHTMLInlinesBundledRuntime(t *testing.T) {
 	if nasscadExternalScriptPattern.Match(monolithic) {
 		t.Fatal("monolithic nasscad html still contains external script tags")
 	}
+	if !bytes.Contains(monolithic, []byte("idbInit().catch(e=>{_sessionUndoNotice();_initWorker();nasLog('ERROR','IDB init: '+e.message);});")) {
+		t.Fatal("opaque-origin startup must still initialize the native-engine status probe when IndexedDB is unavailable")
+	}
 	if len(monolithic) < len(indexHTML)+4*1024*1024 {
 		t.Fatalf("monolithic nasscad html looks too small: %d bytes", len(monolithic))
 	}
