@@ -87,6 +87,7 @@
   "config.tailscale.tsnet_recovery_started": "已开始经确认的状态恢复",
   "config.tailscale.tsnet_save_config_first": "执行 tsnet 操作前请先保存配置。",
   "config.tailscale.tsnet_save_node_key": "保存密钥",
+  "config.tailscale.tsnet_toggle_node_key_visibility": "显示或隐藏节点密钥",
   "config.tailscale.tsnet_shared_key_hint": "供没有专用 Vault 密钥的节点使用的旧版共享后备密钥。建议使用独立密钥。",
   "config.tailscale.tsnet_shared_key_label": "共享 tsnet 认证密钥（旧版后备）",
   "config.tailscale.tsnet_shared_key_warning": "多个节点正在使用共享后备密钥。一次性密钥只能注册一次；请使用独立密钥。",

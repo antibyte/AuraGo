@@ -87,6 +87,7 @@
   "config.tailscale.tsnet_recovery_started": "Bestätigte Zustandswiederherstellung gestartet",
   "config.tailscale.tsnet_save_config_first": "Speichere die Konfiguration vor tsnet-Aktionen.",
   "config.tailscale.tsnet_save_node_key": "Schlüssel speichern",
+  "config.tailscale.tsnet_toggle_node_key_visibility": "Knotenschlüssel ein- oder ausblenden",
   "config.tailscale.tsnet_shared_key_hint": "Veralteter gemeinsamer Fallback für Knoten ohne eigenen Vault-Schlüssel. Getrennte wiederverwendbare oder einmalige Schlüssel werden empfohlen.",
   "config.tailscale.tsnet_shared_key_label": "Gemeinsamer tsnet-Auth-Key (Legacy-Fallback)",
   "config.tailscale.tsnet_shared_key_warning": "Mehrere Knoten verwenden den gemeinsamen Fallback. Ein einmaliger Schlüssel registriert nur einmal; nutze getrennte Knotenschlüssel.",

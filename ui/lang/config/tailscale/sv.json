@@ -87,6 +87,7 @@
   "config.tailscale.tsnet_recovery_started": "Bekräftad tillståndsåterställning har startat",
   "config.tailscale.tsnet_save_config_first": "Spara konfigurationen före tsnet-åtgärder.",
   "config.tailscale.tsnet_save_node_key": "Spara nyckel",
+  "config.tailscale.tsnet_toggle_node_key_visibility": "Visa eller dölj nodnyckeln",
   "config.tailscale.tsnet_shared_key_hint": "Äldre delad reserv för noder utan egen Vault-nyckel. Separata nycklar rekommenderas.",
   "config.tailscale.tsnet_shared_key_label": "Delad tsnet-autentiseringsnyckel (äldre reserv)",
   "config.tailscale.tsnet_shared_key_warning": "Flera noder använder den delade reserven. En engångsnyckel registrerar bara en gång; använd separata nycklar.",

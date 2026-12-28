@@ -87,6 +87,7 @@
   "config.tailscale.tsnet_recovery_started": "Restauration d'état confirmée lancée",
   "config.tailscale.tsnet_save_config_first": "Enregistrez la configuration avant les actions tsnet.",
   "config.tailscale.tsnet_save_node_key": "Enregistrer la clé",
+  "config.tailscale.tsnet_toggle_node_key_visibility": "Afficher ou masquer la clé du nœud",
   "config.tailscale.tsnet_shared_key_hint": "Ancienne clé partagée de secours pour les nœuds sans clé Vault dédiée. Des clés séparées sont recommandées.",
   "config.tailscale.tsnet_shared_key_label": "Clé d'authentification tsnet partagée (secours hérité)",
   "config.tailscale.tsnet_shared_key_warning": "Plusieurs nœuds utilisent la clé partagée. Une clé à usage unique ne peut inscrire qu'une fois ; utilisez des clés séparées.",

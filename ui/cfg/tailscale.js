@@ -417,6 +417,15 @@ function _tsnetNodeName(node) {
     return t(key || 'config.tailscale.tsnet_node_main');
 }
 
+function _tsnetNodeActionName(node, actionKey) {
+    return _tsnetNodeName(node) + ': ' + t(actionKey);
+}
+
+function _tsnetToggleNodeKeyVisibility(button) {
+    togglePassword(button);
+    button.setAttribute('aria-pressed', button.dataset.visible === 'true' ? 'true' : 'false');
+}
+
 function _tsnetHealthLabel(health) {
     const normalized = String(health || 'stopped').replace(/[^a-z_]/g, '');
     return t(`config.tailscale.tsnet_health_${normalized}`);
@@ -481,24 +490,25 @@ function _tsnetRenderNodeCards(data) {
         if (state.error_code) details.push(`<div class="ts-color-error"><strong>${escapeHtml(state.error_code)}</strong> ${escapeHtml(_tsnetErrorLabel(state.error_code))}</div>`);
         if (state.credential_changed) details.push(`<div class="ts-color-warning">${escapeHtml(t('config.tailscale.tsnet_credential_saved_pending'))}</div>`);
         if (state.login_url) details.push(`<div><a href="${escapeAttr(state.login_url)}" target="_blank" rel="noopener noreferrer" class="ts-link">${escapeHtml(t('shared.tsnet.login_banner_link'))}</a></div>`);
-        return `<article class="ts-node-card" data-tsnet-node="${escapeAttr(node)}">
+        return `<article class="ts-node-card" data-tsnet-node="${escapeAttr(node)}" role="group" aria-labelledby="tsnet-node-title-${escapeAttr(node)}">
             <div class="ts-node-card-head">
-                <strong>${escapeHtml(_tsnetNodeName(node))}</strong>
-                <span class="${healthClass}">${cfgIcon('circle-dot')} ${escapeHtml(_tsnetHealthLabel(health))}</span>
+                <strong id="tsnet-node-title-${escapeAttr(node)}">${escapeHtml(_tsnetNodeName(node))}</strong>
+                <span id="tsnet-node-health-${escapeAttr(node)}" class="${healthClass}">${cfgIcon('circle-dot')} ${escapeHtml(_tsnetHealthLabel(health))}</span>
             </div>
             <div class="ts-node-details">${details.join('')}</div>
+            <label class="field-label" id="tsnet-node-key-label-${escapeAttr(node)}" for="tsnet-node-key-${escapeAttr(node)}">${escapeHtml(t('config.tailscale.tsnet_shared_key_label'))}</label>
             <div class="cfg-secret-row ts-node-key-row">
                 <div class="password-wrap cfg-password-input">
-                    <input class="field-input cfg-secret-input" type="password" id="tsnet-node-key-${escapeAttr(node)}" placeholder="tskey-auth-••••••••" autocomplete="off" ${disabled ? 'disabled' : ''}>
-                    <button type="button" class="password-toggle" data-visible="false" onclick="togglePassword(this)" ${disabled ? 'disabled' : ''}>${EYE_OPEN_SVG}</button>
+                    <input class="field-input cfg-secret-input" type="password" id="tsnet-node-key-${escapeAttr(node)}" aria-labelledby="tsnet-node-title-${escapeAttr(node)} tsnet-node-key-label-${escapeAttr(node)}" aria-describedby="tsnet-node-health-${escapeAttr(node)} tsnet-node-result-${escapeAttr(node)}" placeholder="tskey-auth-••••••••" autocomplete="off" ${disabled ? 'disabled' : ''}>
+                    <button type="button" class="password-toggle" data-visible="false" aria-pressed="false" aria-controls="tsnet-node-key-${escapeAttr(node)}" aria-label="${escapeAttr(_tsnetNodeActionName(node, 'config.tailscale.tsnet_toggle_node_key_visibility'))}" onclick="_tsnetToggleNodeKeyVisibility(this)" ${disabled ? 'disabled' : ''}>${EYE_OPEN_SVG}</button>
                 </div>
-                <button id="tsnet-node-save-${escapeAttr(node)}" class="btn btn-sm btn-secondary" onclick="_tsnetSaveNodeKey(${cfgJsArg(node)})" ${disabled ? 'disabled' : ''}>${cfgIcon('save')} ${escapeHtml(t('config.tailscale.tsnet_save_node_key'))}</button>
+                <button id="tsnet-node-save-${escapeAttr(node)}" class="btn btn-sm btn-secondary" aria-label="${escapeAttr(_tsnetNodeActionName(node, 'config.tailscale.tsnet_save_node_key'))}" onclick="_tsnetSaveNodeKey(${cfgJsArg(node)})" ${disabled ? 'disabled' : ''}>${cfgIcon('save')} ${escapeHtml(t('config.tailscale.tsnet_save_node_key'))}</button>
             </div>
             ${cfgActionResult.html('tsnet-node-result-' + node)}
             <div class="ts-btn-row">
-                <button id="tsnet-node-reauth-${escapeAttr(node)}" class="btn btn-sm btn-success" onclick="_tsnetReauth(${cfgJsArg(node)},'normal')" ${lifecycleDisabled ? 'disabled' : ''}>${cfgIcon('lock')} ${escapeHtml(t('config.tailscale.tsnet_reauth'))}</button>
-                ${cfgDeleteButton({ label: t('config.tailscale.tsnet_delete_node_key'), cls: 'btn-sm', attrs: { id: 'tsnet-node-delete-' + node, onclick: "_tsnetDeleteNodeKey(" + JSON.stringify(String(node)) + ")", disabled: disabled } })}
-                ${recoveryAllowed ? `<button id="tsnet-node-recover-${escapeAttr(node)}" class="btn btn-sm btn-danger" onclick="_tsnetReauth(${cfgJsArg(node)},'recover_state')" ${lifecycleDisabled ? 'disabled' : ''}>${cfgIcon('alert')} ${escapeHtml(t('config.tailscale.tsnet_recover_state'))}</button>` : ''}
+                <button id="tsnet-node-reauth-${escapeAttr(node)}" class="btn btn-sm btn-success" aria-label="${escapeAttr(_tsnetNodeActionName(node, 'config.tailscale.tsnet_reauth'))}" onclick="_tsnetReauth(${cfgJsArg(node)},'normal')" ${lifecycleDisabled ? 'disabled' : ''}>${cfgIcon('lock')} ${escapeHtml(t('config.tailscale.tsnet_reauth'))}</button>
+                ${cfgDeleteButton({ label: t('config.tailscale.tsnet_delete_node_key'), cls: 'btn-sm', attrs: { id: 'tsnet-node-delete-' + node, 'aria-label': _tsnetNodeActionName(node, 'config.tailscale.tsnet_delete_node_key'), onclick: "_tsnetDeleteNodeKey(" + JSON.stringify(String(node)) + ")", disabled: disabled } })}
+                ${recoveryAllowed ? `<button id="tsnet-node-recover-${escapeAttr(node)}" class="btn btn-sm btn-danger" aria-label="${escapeAttr(_tsnetNodeActionName(node, 'config.tailscale.tsnet_recover_state'))}" onclick="_tsnetReauth(${cfgJsArg(node)},'recover_state')" ${lifecycleDisabled ? 'disabled' : ''}>${cfgIcon('alert')} ${escapeHtml(t('config.tailscale.tsnet_recover_state'))}</button>` : ''}
             </div>
         </article>`;
     }).join('');

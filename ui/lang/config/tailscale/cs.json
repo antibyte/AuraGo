@@ -87,6 +87,7 @@
   "config.tailscale.tsnet_recovery_started": "Potvrzená obnova stavu byla spuštěna",
   "config.tailscale.tsnet_save_config_first": "Před akcemi tsnet uložte konfiguraci.",
   "config.tailscale.tsnet_save_node_key": "Uložit klíč",
+  "config.tailscale.tsnet_toggle_node_key_visibility": "Zobrazit nebo skrýt klíč uzlu",
   "config.tailscale.tsnet_shared_key_hint": "Starší sdílená záloha pro uzly bez vlastního klíče ve Vaultu. Doporučují se oddělené klíče.",
   "config.tailscale.tsnet_shared_key_label": "Sdílený ověřovací klíč tsnet (starší záloha)",
   "config.tailscale.tsnet_shared_key_warning": "Více uzlů používá sdílenou zálohu. Jednorázový klíč lze použít jen jednou; použijte samostatné klíče.",

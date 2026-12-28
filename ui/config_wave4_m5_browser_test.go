@@ -114,16 +114,45 @@ func TestConfigWave4M5DialogsBrowser(t *testing.T) {
 	run("tailscale delete button and icons", `async () => {
 		configData.tailscale = {enabled: true, tsnet: {enabled: true}};
 		const original = window.fetch;
-		window.fetch = async url => String(url).startsWith('/api/tsnet/status')
-			? new Response(JSON.stringify({running: true, serving_http: true, nodes: {main: {configured: true, health: 'ready'}}}), {status: 200})
-			: (String(url).startsWith('/api/tailscale/status') ? new Response('{"status":"disabled"}', {status: 200}) : original(url));
-		await selectSection('tailscale', {scrollBehavior:'auto'});
-		await new Promise(r => setTimeout(r, 400));
-		const del = document.getElementById('tsnet-node-delete-main');
-		if (!del || !del.classList.contains('btn-danger')) return 'node key delete is not a danger button';
-		if (/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(document.getElementById('content').textContent)) return 'emoji in section text';
-		window.fetch = original;
-		return 'ok';
+		try {
+			window.fetch = async url => String(url).startsWith('/api/tsnet/status')
+				? new Response(JSON.stringify({running: true, serving_http: true, nodes: {
+					main: {configured: true, health: 'degraded', error_code: 'TSNET_STATE_CORRUPT'},
+					manifest: {configured: true, health: 'ready'},
+					space_agent: {configured: true, health: 'ready'}
+				}}), {status: 200})
+				: (String(url).startsWith('/api/tailscale/status') ? new Response('{"status":"disabled"}', {status: 200}) : original(url));
+			await selectSection('tailscale', {scrollBehavior:'auto'});
+			await new Promise(r => setTimeout(r, 400));
+			const nodes = ['main', 'manifest', 'space_agent'];
+			for (const node of nodes) {
+				const card = document.querySelector('[data-tsnet-node="' + node + '"]');
+				const title = document.getElementById('tsnet-node-title-' + node);
+				const input = document.getElementById('tsnet-node-key-' + node);
+				const health = document.getElementById('tsnet-node-health-' + node);
+				const result = document.getElementById('tsnet-node-result-' + node);
+				if (!card || card.getAttribute('role') !== 'group' || !title) return node + ': card is not named';
+				if (!input || !input.getAttribute('aria-labelledby').split(' ').includes(title.id)) return node + ': key field misses node name';
+				if (!health || !result || !input.getAttribute('aria-describedby').split(' ').includes(health.id) || !input.getAttribute('aria-describedby').split(' ').includes(result.id)) return node + ': key field misses status description';
+				if (!document.getElementById(input.getAttribute('aria-labelledby').split(' ')[1])) return node + ': key field label is missing';
+				for (const action of ['save', 'reauth', 'delete', ...(node === 'main' ? ['recover'] : [])]) {
+					const button = document.getElementById('tsnet-node-' + action + '-' + node);
+					if (!button || !button.getAttribute('aria-label')?.includes(title.textContent.trim())) return node + ': ' + action + ' action does not name its target';
+				}
+				const visibility = card.querySelector('.password-toggle');
+				if (!visibility || !visibility.getAttribute('aria-label')?.includes(title.textContent.trim()) || visibility.getAttribute('aria-controls') !== input.id) return node + ': key visibility action does not name its target';
+				visibility.click();
+				if (input.type !== 'text' || visibility.getAttribute('aria-pressed') !== 'true') return node + ': key visibility state is not announced';
+				visibility.click();
+				if (input.type !== 'password' || visibility.getAttribute('aria-pressed') !== 'false') return node + ': key visibility state did not reset';
+			}
+			const del = document.getElementById('tsnet-node-delete-main');
+			if (!del || !del.classList.contains('btn-danger')) return 'node key delete is not a danger button';
+			if (/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(document.getElementById('content').textContent)) return 'emoji in section text';
+			return 'ok';
+		} finally {
+			window.fetch = original;
+		}
 	}`)
 	run("go2rtc remove stream", `async () => {
 		configData.go2rtc = {enabled: true, streams: [{id: 'cam', name: 'Cam', source: 'rtsp://x', source_configured: true}]};
