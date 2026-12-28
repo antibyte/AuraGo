@@ -29,6 +29,10 @@ func TestConfigRulesMetadataAdaptsToPanelWidthBrowser(t *testing.T) {
 		var metrics struct {
 			ViewportWidth int     `json:"viewportWidth"`
 			PageWidth     int     `json:"pageWidth"`
+			MetaWidth     float64 `json:"metaWidth"`
+			MetaScroll    float64 `json:"metaScroll"`
+			MetaMinTrack  float64 `json:"metaMinTrack"`
+			MetaTracks    int     `json:"metaTracks"`
 			FieldWidth    float64 `json:"fieldWidth"`
 			HelpWidth     float64 `json:"helpWidth"`
 			HelpHeight    float64 `json:"helpHeight"`
@@ -38,16 +42,18 @@ func TestConfigRulesMetadataAdaptsToPanelWidthBrowser(t *testing.T) {
 			ToggleBottom  float64 `json:"toggleBottom"`
 		}
 		if err := json.Unmarshal([]byte(page.MustEval(`()=>{
+            const meta=document.querySelector('.rules-grid-meta');
             const field=document.querySelector('.rules-toggle-field');
             const help=field?.querySelector('.field-help');
             const label=field?.querySelector('.field-label');
             const toggle=field?.querySelector('.toggle-wrap');
             const rect=element=>element?.getBoundingClientRect();
-            return JSON.stringify({viewportWidth:innerWidth,pageWidth:document.documentElement.scrollWidth,fieldWidth:rect(field)?.width||0,helpWidth:rect(help)?.width||0,helpHeight:rect(help)?.height||0,labelWidth:rect(label)?.width||0,labelScroll:label?.scrollWidth||0,helpTop:rect(help)?.top||0,toggleBottom:rect(toggle)?.bottom||0});
+            const tracks=getComputedStyle(meta).gridTemplateColumns.split(' ').filter(Boolean).map(value=>parseFloat(value));
+            return JSON.stringify({viewportWidth:innerWidth,pageWidth:document.documentElement.scrollWidth,metaWidth:meta?.clientWidth||0,metaScroll:meta?.scrollWidth||0,metaMinTrack:tracks.length?Math.min(...tracks):0,metaTracks:tracks.length,fieldWidth:rect(field)?.width||0,helpWidth:rect(help)?.width||0,helpHeight:rect(help)?.height||0,labelWidth:rect(label)?.width||0,labelScroll:label?.scrollWidth||0,helpTop:rect(help)?.top||0,toggleBottom:rect(toggle)?.bottom||0});
         }`).String()), &metrics); err != nil {
 			t.Fatalf("read rules layout at %dpx: %v", width, err)
 		}
-		if metrics.PageWidth > width+1 || metrics.FieldWidth < 120 || metrics.HelpWidth < 160 || metrics.HelpWidth < metrics.FieldWidth-2 || metrics.HelpHeight > 180 || metrics.LabelWidth < 60 || metrics.LabelScroll > metrics.LabelWidth+1 || metrics.HelpTop < metrics.ToggleBottom-1 {
+		if metrics.PageWidth > width+1 || metrics.MetaWidth < 160 || metrics.MetaScroll > metrics.MetaWidth+1 || metrics.MetaTracks < 1 || metrics.MetaTracks > 4 || metrics.MetaMinTrack < 160 || metrics.FieldWidth < 120 || metrics.HelpWidth < 160 || metrics.HelpWidth < metrics.FieldWidth-2 || metrics.HelpHeight > 180 || metrics.LabelWidth < 60 || metrics.LabelScroll > metrics.LabelWidth+1 || metrics.HelpTop < metrics.ToggleBottom-1 {
 			t.Fatalf("rules toggle/help layout at %dpx is cramped or clipped: %+v", width, metrics)
 		}
 		if metrics.ViewportWidth != width {
