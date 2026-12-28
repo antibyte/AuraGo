@@ -562,7 +562,7 @@
             return `<div class="vc-banner ${setupFailed ? 'is-error' : 'is-warning'}" role="alert" data-role="repair-banner"><span>${esc(label)}${detail ? ` ${esc(detail)}` : ''}</span><span class="vc-banner-actions">${runButton}<button type="button" class="vc-text-button" data-action="config">${esc(tx(c, 'desktop.virtual_computers_open_config'))}</button></span></div>`;
         }
         const workspaceWarning = workspaceCheckFailed(state)
-            ? `<div class="vc-banner is-warning" role="alert" data-role="workspace-check-banner"><span>${esc(tx(c, K + 'err_workspace_agent_upgrade_required'))}</span><button type="button" class="vc-text-button" data-action="config">${esc(tx(c, 'desktop.virtual_computers_open_config'))}</button></div>`
+            ? `<div class="vc-banner is-warning" role="alert" data-role="workspace-check-banner"><span>${esc(tx(c, K + (state.status.workspace_agent_upgrade_required === true ? 'err_workspace_agent_upgrade_required' : 'err_workspace_compatibility_unverified')))}</span><button type="button" class="vc-text-button" data-action="config">${esc(tx(c, 'desktop.virtual_computers_open_config'))}</button></div>`
             : '';
         const volumeWarning = volumeRetentionNeedsRepair(state) && state.activeSection !== 'volumes'
             ? `<div class="vc-banner is-warning vc-volume-banner" role="status"><span>${esc(tx(c, 'desktop.virtual_computers_volume_banner_repair'))}</span><button type="button" class="vc-text-button" data-action="config">${esc(tx(c, 'desktop.virtual_computers_open_config'))}</button></div>`
