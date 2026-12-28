@@ -16719,7 +16719,10 @@ function wireWindow(win, id) {
         const accept = fileDialogAcceptFromFilters(filters, options.accept);
         const ac = new AbortController();
         const opener = document.activeElement;
-        let activeFilterIndex = filters.length && !isSave && !isFolder ? '0' : '';
+        const requestedDefaultFilterIndex = Number.isInteger(options.defaultFilterIndex) &&
+            options.defaultFilterIndex >= 0 && options.defaultFilterIndex < filters.length
+            ? String(options.defaultFilterIndex) : '';
+        let activeFilterIndex = requestedDefaultFilterIndex || (filters.length && !isSave && !isFolder ? '0' : '');
         const confirmKey = isSave ? 'desktop.file_dialog_save' : (isFolder ? 'desktop.file_dialog_select_folder' : 'desktop.file_dialog_open');
         const confirmFallback = isSave ? 'Save' : (isFolder ? 'Select folder' : 'Open');
         const title = options.title || fileDialogText(confirmKey, confirmFallback);
@@ -24268,7 +24271,7 @@ function renderNetworkCamerasWidget(container, widget) {
         active.forEach(stream => {
             const id = String(stream && stream.id || '');
             if (!id) return;
-            list.push({ id: id, name: String(stream.name || id), enabled: true });
+            list.push({ id: id, name: String(stream.name || id), enabled: true, revision: stream.revision });
         });
         const disabled = Array.isArray(data && data.disabled_streams) ? data.disabled_streams : [];
         disabled.forEach(stream => {
@@ -24281,9 +24284,10 @@ function renderNetworkCamerasWidget(container, widget) {
 
     function applyCameras(list) {
         const previous = currentCamera();
-        for (const id of retries.keys()) {
-            if (!list.some(camera => camera.id === id && camera.enabled !== false)) retries.delete(id);
+        for (const [id, retry] of retries) {
+            if (!list.some(camera => camera.id === id && camera.enabled && camera.revision === retry.revision)) retries.delete(id);
         }
+        if (previous && list.some(camera => camera.id === previous.id && camera.revision !== previous.revision)) frameCameraId = '';
         state.cameras = list;
         state.loading = false;
         if (!list.length) {
@@ -24343,7 +24347,7 @@ function renderNetworkCamerasWidget(container, widget) {
             return;
         }
         const delay = Math.min(30000, (retries.get(camera.id)?.delay || CAMERA_WIDGET_FRAME_MS / 2) * 2);
-        retries.set(camera.id, { delay, until: Date.now() + delay });
+        retries.set(camera.id, { revision: camera.revision, delay, until: Date.now() + delay });
         clearTimeout(frameTimer);
         frameTimer = setTimeout(refreshFrame, delay);
         state.frameFailed = true;
@@ -30735,8 +30739,8 @@ function renderNetworkCamerasWidget(container, widget) {
     }
 
     // submitLabel names what the button does ("Delete"); without it the button says OK.
-    async function confirmDialog(title, message, submitLabel) {
-        return modalDialog({ title, message, confirmOnly: true, submitLabel });
+    async function confirmDialog(title, message, submitLabel, dialogOptions) {
+        return modalDialog(Object.assign({}, dialogOptions || {}, { title, message, confirmOnly: true, submitLabel }));
     }
 
     function desktopFileDialogContext(appId) {
@@ -30798,7 +30802,9 @@ function renderNetworkCamerasWidget(container, widget) {
         const form = overlay.querySelector('form');
         const input = overlay.querySelector('input,select');
         const primaryBtn = overlay.querySelector('[type="submit"]') || overlay.querySelector('[data-cancel]');
-        if (input) {
+        if (options.focusCancel) {
+            overlay.querySelector('[data-cancel]')?.focus();
+        } else if (input) {
             input.focus();
             input.select?.();
         } else if (primaryBtn) {
@@ -31008,15 +31014,16 @@ function renderNetworkCamerasWidget(container, widget) {
         return workspaceJoinPath(dir, baseName + ' ' + Date.now());
     }
 
-    async function restorePathsFromTrash(paths) {
+    async function restorePathsFromTrash(paths, destination) {
         if (desktopReadonly()) return [];
         const unique = [...new Set((paths || []).map(normalizeDesktopPath).filter(isInsideTrashPath))];
         if (!unique.length) return [];
+        const resolutions = destination ? Object.fromEntries(unique.map(path => [path, { destination: String(destination) }])) : undefined;
         let moves = [];
         try {
             const result = await api('/api/desktop/trash', {
                 method: 'POST', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ paths: unique, restore: true })
+                body: JSON.stringify({ paths: unique, restore: true, ...(resolutions ? { resolutions } : {}) })
             });
             moves = result.moves || [];
         } catch (err) {
@@ -31627,7 +31634,7 @@ function renderNetworkCamerasWidget(container, widget) {
         if (appId === 'editor') return renderEditor(id, context.path || 'Documents/untitled.txt', context.path ? context.content : '');
         if (appId === 'writer' && window.WriterApp && typeof window.WriterApp.render === 'function') {
             // Writer lists its recent documents itself and records files it opens or saves from inside the window.
-            return window.WriterApp.render(contentEl(id), id, { ...officeAppContext(context), recentFiles: readRecentFiles, recordRecentFile, forgetRecentFile: removeRecentFilesAtPath });
+            return window.WriterApp.render(contentEl(id), id, { ...officeAppContext(context), afterFileChange: path => window.FileManager?.refreshLocalFileMetadata ? window.FileManager.refreshLocalFileMetadata(path) : refreshDesktopAfterFileChange(), recentFiles: readRecentFiles, recordRecentFile, forgetRecentFile: removeRecentFilesAtPath });
         }
         if (appId === 'layerling') {
             return window.LayerlingApp.render(contentEl(id), id, Object.assign(officeAppContext(context), {
@@ -38742,7 +38749,12 @@ if (appId === 'pixel') {
         if ((event.key === 'Enter' || event.key === 'Delete' || event.key === 'F2') && !desktopIconKeysAllowed(event)) return;
         switch (event.key) {
         case 'Enter': {
-            const icon = selectedDesktopIcon();
+            const focusedIcon = event.target instanceof Element ? event.target.closest('.vd-icon') : null;
+            const icon = focusedIcon || selectedDesktopIcon();
+            if (focusedIcon) {
+                event.preventDefault();
+                selectDesktopIcon(focusedIcon);
+            }
             if (icon) activateDesktopItem(icon);
             return;
         }

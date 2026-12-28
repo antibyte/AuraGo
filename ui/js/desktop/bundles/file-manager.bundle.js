@@ -215,6 +215,10 @@
         return list.filter(f => fm.selectedPaths.has(f.path));
     }
 
+    function selectedCountText(count) {
+        return t(count === 1 ? 'desktop.fm.selected_one' : 'desktop.fm.selected', { count });
+    }
+
     function getSelectedSize() {
         return getSelectedFiles().reduce((sum, f) => sum + (f.size || 0), 0);
     }
@@ -307,10 +311,14 @@
     function applyFilter() {
         if (!fm.searchQuery.trim()) {
             fm.filteredFiles = null;
-            return;
+        } else {
+            const q = fm.searchQuery.toLowerCase();
+            fm.filteredFiles = fm.files.filter(f => String(f.name || '').toLowerCase().includes(q));
         }
-        const q = fm.searchQuery.toLowerCase();
-        fm.filteredFiles = fm.files.filter(f => String(f.name || '').toLowerCase().includes(q));
+        const visiblePaths = new Set(getDisplayFiles().map(file => file.path));
+        for (const path of fm.selectedPaths) {
+            if (!visiblePaths.has(path)) fm.selectedPaths.delete(path);
+        }
     }
 
     function refresh() {
@@ -442,7 +450,7 @@
                     { id: 'view-grid', labelKey: 'desktop.fm.view_grid', icon: 'grid', checked: fm.viewMode === 'grid', action: () => { fm.viewMode = 'grid'; savePreferences(); renderAll(); } },
                     { id: 'view-list', labelKey: 'desktop.fm.view_list', icon: 'list', checked: fm.viewMode === 'list', action: () => { fm.viewMode = 'list'; savePreferences(); renderAll(); } },
                     { type: 'separator' },
-                    { id: 'toggle-split', labelKey: 'desktop.fm.toggle_split', icon: 'columns', checked: fm.splitViewEnabled, action: () => toggleSplitView() },
+                    { id: 'toggle-split', labelKey: 'desktop.fm.toggle_split', icon: 'columns', checked: fm.splitViewEnabled, disabled: !fm.splitViewEnabled && !canSplitView(), action: () => toggleSplitView() },
                     { type: 'separator' },
                     {
                         id: 'sort',
@@ -490,7 +498,7 @@
         attachFileItemEvents(root);
         attachMainAreaEvents(root, false);
         scheduleIncrementalFileRender(root);
-        updateToolbarState();
+        updateSelectionDOM();
     }
 
     function updateSelectionDOM() {
@@ -510,7 +518,7 @@
             selToolbar.classList.toggle('active', !!(fm.selectionMode && hasSelection));
             selToolbar.classList.toggle('has-selection', hasSelection);
             const labelEl = selToolbar.querySelector('.fm-selection-label');
-            if (labelEl) labelEl.textContent = t('desktop.fm.selected', { count: fm.selectedPaths.size });
+            if (labelEl) labelEl.textContent = selectedCountText(fm.selectedPaths.size);
             const downloadBtn = selToolbar.querySelector('[data-action="selection-download"]');
             if (downloadBtn) {
                 const selected = typeof getSelectedFiles === 'function' ? getSelectedFiles() : [];
@@ -538,7 +546,7 @@
                 <button type="button" class="fm-selection-close" data-action="selection-close" title="${esc(t('desktop.close'))}" aria-label="${esc(t('desktop.close'))}">
                     ${iconMarkup('x', '\u00D7', 'fm-btn-icon', 16)}
                 </button>
-                <span class="fm-selection-label">${esc(t('desktop.fm.selected', { count: fm.selectedPaths.size }))}</span>
+                <span class="fm-selection-label">${esc(selectedCountText(fm.selectedPaths.size))}</span>
             </div>
             <div class="fm-selection-toolbar-actions">
                 <button type="button" class="fm-selection-btn" data-action="selection-open" title="${esc(t('desktop.context_open'))}" aria-label="${esc(t('desktop.context_open'))}">
@@ -616,7 +624,7 @@
             `;
         }
 
-        return `<div class="file-manager" data-fm-window="${esc(fm.windowId)}" ${fm.sidebarOpen ? 'data-sidebar-open="true"' : ''} ${isReadonly() ? 'data-readonly="true"' : ''} tabindex="-1">
+        return `<div class="file-manager" data-fm-window="${esc(fm.windowId)}" ${fm.sidebarOpen ? 'data-sidebar-open="true"' : ''} ${fm.previewOpen ? 'data-preview-open="true"' : ''} ${isReadonly() ? 'data-readonly="true"' : ''} tabindex="-1">
             <div class="fm-sidebar-backdrop" ${fm.sidebarOpen && isCompactViewportFM() ? '' : 'hidden'} data-action="sidebar-backdrop-close"></div>
             ${tabHtml}
             ${renderToolbarHtml()}
@@ -663,18 +671,21 @@
 
     function toggleSplitView() {
         if (!fm.splitViewEnabled) {
+            if (!canSplitView()) return;
             fm.splitViewEnabled = true;
             fm.activePane = 'left';
 
             fm.leftPane = createPaneState(fm.currentPath, [...fm.history], fm.historyIndex);
             fm.leftPane.files = [...fm.files];
             fm.leftPane.filteredFiles = fm.filteredFiles ? [...fm.filteredFiles] : null;
+            fm.leftPane.searchQuery = fm.searchQuery;
             fm.leftPane.selectedPaths = new Set(fm.selectedPaths);
             fm.leftPane.lastClickedPath = fm.lastClickedPath;
 
             fm.rightPane = createPaneState(fm.currentPath, [...fm.history], fm.historyIndex);
             fm.rightPane.files = [...fm.files];
             fm.rightPane.filteredFiles = fm.filteredFiles ? [...fm.filteredFiles] : null;
+            fm.rightPane.searchQuery = fm.searchQuery;
 
             loadPaneState(fm.leftPane);
         } else {
@@ -697,6 +708,15 @@
             fm.rightPane = null;
         }
         renderAll();
+    }
+
+    function canSplitView() {
+        const root = fm.host && fm.host.querySelector('.file-manager');
+        if (!root) return false;
+        const compact = typeof isCompactViewportFM === 'function' && isCompactViewportFM();
+        const sidebarWidth = compact ? 0 : (root.querySelector('.fm-sidebar')?.getBoundingClientRect().width || 0);
+        const previewWidth = fm.previewOpen ? (fm.previewWidth || 250) : 0;
+        return root.clientWidth - sidebarWidth - previewWidth >= 520;
     }
 
     function saveActivePaneState() {
@@ -885,7 +905,7 @@
                 <button type="button" class="fm-toolbtn${fm.previewOpen ? ' active' : ''}" data-action="toggle-preview" title="${esc(t('desktop.fm.toggle_preview'))}" aria-label="${esc(t('desktop.fm.toggle_preview'))}" aria-pressed="${fm.previewOpen ? 'true' : 'false'}">
                     ${iconMarkup('layout', '\u25EB', 'fm-btn-icon', 16)}
                 </button>
-                <button type="button" class="fm-toolbtn${fm.splitViewEnabled ? ' active' : ''}" data-action="toggle-split" title="${esc(t('desktop.fm.toggle_split'))}" aria-label="${esc(t('desktop.fm.toggle_split'))}" aria-pressed="${fm.splitViewEnabled ? 'true' : 'false'}">
+                <button type="button" class="fm-toolbtn${fm.splitViewEnabled ? ' active' : ''}" data-action="toggle-split" title="${esc(t('desktop.fm.toggle_split'))}" aria-label="${esc(t('desktop.fm.toggle_split'))}" aria-pressed="${fm.splitViewEnabled ? 'true' : 'false'}"${!fm.splitViewEnabled && !canSplitView() ? ' disabled' : ''}>
                     ${iconMarkup('columns', '\u25EB', 'fm-btn-icon', 16)}
                 </button>
                 <button type="button" class="fm-toolbtn${fm.showHidden ? ' active' : ''}" data-action="toggle-hidden" title="${esc(t('desktop.fm.toggle_hidden'))}" aria-label="${esc(t('desktop.fm.toggle_hidden'))}" aria-pressed="${fm.showHidden ? 'true' : 'false'}">
@@ -1424,9 +1444,9 @@
         });
     }
 
-    function confirmDialog(title, message) {
+    function confirmDialog(title, message, submitLabel, dialogOptions) {
         if (fm.callbacks && typeof fm.callbacks.confirmDialog === 'function') {
-            return fm.callbacks.confirmDialog(title, message);
+            return fm.callbacks.confirmDialog(title, message, submitLabel, dialogOptions);
         }
         return new Promise(resolve => {
             const overlay = document.createElement('div');
@@ -1436,7 +1456,7 @@
                 <p class="fm-modal-message">${esc(message)}</p>
                 <div class="fm-modal-actions">
                     <button type="button" class="fm-btn" data-cancel>${esc(t('desktop.cancel'))}</button>
-                    <button type="button" class="fm-btn danger" data-confirm>${esc(t('desktop.delete'))}</button>
+                    <button type="button" class="fm-btn danger" data-confirm>${esc(submitLabel || t('desktop.delete'))}</button>
                 </div>
             </div>`;
             document.body.appendChild(overlay);
@@ -1444,7 +1464,7 @@
             overlay.querySelector('[data-confirm]').addEventListener('click', () => cleanup(true));
             overlay.querySelector('[data-cancel]').addEventListener('click', () => cleanup(false));
             overlay.addEventListener('click', e => { if (e.target === overlay) cleanup(false); });
-            overlay.querySelector('[data-confirm]').focus();
+            (dialogOptions?.focusCancel ? overlay.querySelector('[data-cancel]') : overlay.querySelector('[data-confirm]')).focus();
         });
     }
 
@@ -1519,7 +1539,7 @@
         return `<div class="fm-statusbar">
             <div class="fm-status-left">
                 <span>${esc(t('desktop.fm.items', { count: totalItems }))}</span>
-                ${selectedCount > 0 ? `<span class="fm-status-sep">|</span><span>${esc(t('desktop.fm.selected', { count: selectedCount }))}${esc(selectedSize)}</span>` : ''}
+                ${selectedCount > 0 ? `<span class="fm-status-sep">|</span><span>${esc(selectedCountText(selectedCount))}${esc(selectedSize)}</span>` : ''}
                 ${clipboardIndicator}
             </div>
             <div class="fm-status-right">
@@ -1557,6 +1577,7 @@
 
         // Tab click and drag-drop events
         root.querySelectorAll('.fm-tab').forEach(tab => {
+            tab.addEventListener('keydown', handleTabKeyDown);
             tab.addEventListener('click', e => {
                 if (e.target.closest('[data-action="close-tab"]')) return;
                 const idx = parseInt(tab.dataset.tabIndex);
@@ -1801,7 +1822,7 @@
         else if (action === 'new-file') createNewFile();
         else if (action === 'new-folder') createNewFolder();
         else if (action === 'sort-menu') showSortMenu(e);
-        else if (action === 'toggle-hidden') { fm.showHidden = !fm.showHidden; renderAll(); }
+        else if (action === 'toggle-hidden') { fm.showHidden = !fm.showHidden; applyFilter(); renderAll(); }
         else if (action === 'toggle-preview') { fm.previewOpen = !fm.previewOpen; savePreferences(); renderAll(); }
         else if (action === 'toggle-split') { if (typeof toggleSplitView === 'function') toggleSplitView(); }
         else if (action === 'calc-folder-size') {
@@ -1816,7 +1837,8 @@
     }
 
     function isCompactViewportFM() {
-        return !!(window.matchMedia && window.matchMedia('(max-width: 820px)').matches);
+        const rootWidth = fm.host?.querySelector('.file-manager')?.clientWidth || 0;
+        return rootWidth > 0 ? rootWidth <= 820 : !!(window.matchMedia && window.matchMedia('(max-width: 820px)').matches);
     }
 
     function readonlyGuardItems(items) {
@@ -2248,6 +2270,7 @@
         const backBtn = fm.host.querySelector('[data-action="back"]');
         const fwdBtn = fm.host.querySelector('[data-action="forward"]');
         const sidebarBtn = fm.host.querySelector('[data-action="sidebar-toggle"]');
+        const splitBtn = fm.host.querySelector('[data-action="toggle-split"]');
         const history = sharedFileHistorySnapshot();
         const undoBtn = fm.host.querySelector('[data-action="history-undo"]');
         const redoBtn = fm.host.querySelector('[data-action="history-redo"]');
@@ -2255,6 +2278,7 @@
         if (fwdBtn) fwdBtn.disabled = !canGoForward();
         if (undoBtn) undoBtn.disabled = !history.canUndo;
         if (redoBtn) redoBtn.disabled = !history.canRedo;
+        if (splitBtn) splitBtn.disabled = !fm.splitViewEnabled && !canSplitView();
         if (sidebarBtn) {
             sidebarBtn.classList.toggle('active', fm.sidebarOpen);
             sidebarBtn.setAttribute('aria-expanded', fm.sidebarOpen ? 'true' : 'false');
@@ -2527,7 +2551,39 @@
         if (!selected.length) return;
         const restoreFromTrash = instance.callbacks && instance.callbacks.restoreFromTrash;
         if (typeof restoreFromTrash === 'function') {
-            await restoreFromTrash(selected.map(file => file.path));
+            const noteItems = selected.filter(file => normalizeFmPath(file.path).toLowerCase().startsWith('trash/notes/'));
+            const ordinaryItems = selected.filter(file => !noteItems.includes(file));
+            if (noteItems.length && ordinaryItems.length) {
+                showNotification({ type: 'error', message: t('desktop.fm.restore_notes_separately') });
+                return;
+            }
+            if (noteItems.length) {
+                const restored = await restoreFromTrash(noteItems.map(file => file.path));
+                if (Array.isArray(restored) && !restored.length) return;
+                if (isLiveInstance(instance)) withInstance(instance, () => { clearSelection(); refresh(); });
+                return;
+            }
+            const picker = instance.callbacks.openFileDialog;
+            if (typeof picker !== 'function') {
+                showNotification({ type: 'error', message: t('desktop.fm.restore_destination_unavailable') });
+                return;
+            }
+            let choice;
+            try {
+                choice = await picker({ mode: 'select-folder', title: t('desktop.fm.restore_destination_title'), initialPath: 'Documents' });
+            } catch (err) {
+                showNotification({ type: 'error', message: err.message || String(err) });
+                return;
+            }
+            if (!choice || choice.canceled || !choice.path) return;
+            const destination = String(choice.path);
+            const confirmed = await confirmDialog(
+                t('desktop.fm.restore_destination_title'),
+                t('desktop.fm.restore_destination_confirm', { count: selected.length, destination })
+            );
+            if (!confirmed || !isLiveInstance(instance)) return;
+            const restored = await restoreFromTrash(selected.map(file => file.path), destination);
+            if (Array.isArray(restored) && !restored.length) return;
             if (isLiveInstance(instance)) withInstance(instance, () => { clearSelection(); refresh(); });
         }
     }
@@ -2538,16 +2594,22 @@
         if (isReadonly()) return;
         const selected = getSelectedFiles();
         if (!selected.length) return;
-        let confirmed;
-        if (selected.length === 1) {
-            confirmed = await confirmDialog(t('desktop.fm.confirm_delete_single', { name: selected[0].name }), '');
-        } else {
-            confirmed = await confirmDialog(t('desktop.fm.confirm_delete', { count: selected.length }), '');
-        }
-        if (!confirmed || !isLiveInstance(instance)) return;
-
         const trashItems = withInstance(instance, () => selected.filter(file => isTrashItemPath(file.path)));
         const workspaceItems = selected.filter(file => !trashItems.includes(file));
+        if (workspaceItems.length) {
+            const names = workspaceItems.map(file => file.name).join(', ');
+            const title = workspaceItems.length === 1
+                ? t('desktop.fm.confirm_move_to_trash_single', { name: workspaceItems[0].name })
+                : t('desktop.fm.confirm_move_to_trash', { count: workspaceItems.length });
+            if (!await confirmDialog(title, t('desktop.fm.move_to_trash_message', { names }), t('desktop.fm.move_to_trash')) || !isLiveInstance(instance)) return;
+        }
+        if (trashItems.length) {
+            const names = trashItems.map(file => file.name).join(', ');
+            const title = trashItems.length === 1
+                ? t('desktop.fm.confirm_delete_permanently_single', { name: trashItems[0].name })
+                : t('desktop.fm.confirm_delete_permanently', { count: trashItems.length });
+            if (!await confirmDialog(title, t('desktop.fm.delete_permanently_message', { names }), t('desktop.fm.delete_permanently'), { focusCancel: true }) || !isLiveInstance(instance)) return;
+        }
         if (workspaceItems.length) {
             const moveToTrash = instance.callbacks && instance.callbacks.moveToTrash;
             if (typeof moveToTrash !== 'function') {
@@ -2706,6 +2768,7 @@
     async function showProperties(file) {
         const instance = fm;
         if (!file) return;
+        const opener = document.activeElement;
         const isDir = file.type === 'directory';
         let itemCount = '';
         if (isDir) {
@@ -2720,11 +2783,14 @@
         const modeRow = file.mode ? `<div class="fm-prop-row"><span class="fm-prop-label">${esc(t('desktop.fm.prop_permissions'))}</span><span class="fm-prop-value">${esc(file.mode)}</span></div>` : '';
         const createdRow = file.created ? `<div class="fm-prop-row"><span class="fm-prop-label">${esc(t('desktop.fm.prop_created'))}</span><span class="fm-prop-value">${esc(formatDate(file.created))}</span></div>` : '';
 
-        const overlay = document.createElement('div');
+        const overlay = document.createElement('dialog');
         overlay.className = 'fm-modal-overlay';
+        overlay.setAttribute('aria-modal', 'true');
         const typeLabel = isDir ? t('desktop.fm.prop_folder') : t('desktop.fm.prop_file');
+        const titleId = 'fm-properties-title-' + Math.random().toString(36).slice(2);
+        overlay.setAttribute('aria-labelledby', titleId);
         overlay.innerHTML = `<div class="fm-modal fm-properties">
-            <div class="fm-modal-title">${esc(t('desktop.fm.properties_title'))}</div>
+            <div class="fm-modal-title" id="${titleId}">${esc(t('desktop.fm.properties_title'))}</div>
             <div class="fm-prop-body">
                 <div class="fm-prop-row"><span class="fm-prop-label">${esc(t('desktop.fm.prop_name'))}</span><span class="fm-prop-value">${esc(file.name)}</span></div>
                 <div class="fm-prop-row"><span class="fm-prop-label">${esc(t('desktop.fm.prop_type'))}</span><span class="fm-prop-value">${esc(typeLabel)}</span></div>
@@ -2741,8 +2807,15 @@
             </div>
         </div>`;
         document.body.appendChild(overlay);
-        overlay.querySelector('[data-close]').addEventListener('click', () => overlay.remove());
-        overlay.addEventListener('click', e => { if (e.target === overlay) overlay.remove(); });
+        overlay.addEventListener('close', () => {
+            overlay.remove();
+            if (opener && opener.isConnected && typeof opener.focus === 'function') opener.focus({ preventScroll: true });
+            else focusFileItem(file.path);
+        }, { once: true });
+        overlay.querySelector('[data-close]').addEventListener('click', () => overlay.close());
+        overlay.addEventListener('click', e => { if (e.target === overlay) overlay.close(); });
+        overlay.showModal();
+        overlay.querySelector('[data-close]').focus();
     }
 
     // Drag and drop
@@ -3333,12 +3406,14 @@
             return;
         }
         if (e.key === 'Enter' && !isInput) {
+            if (activeElement.matches('button, a[href], select, [role="button"]')) return;
+            const focusedPath = activeElement.dataset && activeElement.dataset.path;
+            if (!focusedPath) return;
+            const focusedFile = getDisplayFiles().find(file => file.path === focusedPath);
+            if (!focusedFile) return;
             e.preventDefault();
-            const selected = getSelectedFiles();
-            if (selected.length === 1) {
-                if (selected[0].type === 'directory') navigate(selected[0].path);
-                else openFileEntry(selected[0]);
-            }
+            if (focusedFile.type === 'directory') navigate(focusedFile.path);
+            else openFileEntry(focusedFile);
             return;
         }
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a' && !isInput) {
@@ -3488,16 +3563,18 @@
             const active = idx === fm.activeTabIndex ? ' active' : '';
             const sourceName = storageName({ ...fm, storage: tab.storage });
             const title = tab.path ? (tab.storage?.provider !== 'local' ? sourceName + ' · ' : '') + (tab.storage?.name || tab.path.split('/').pop()) : sourceName;
-            return `<div class="fm-tab${active}" data-tab-index="${idx}" draggable="true" role="tab" aria-selected="${idx === fm.activeTabIndex ? 'true' : 'false'}">
-                <span class="fm-tab-icon">${iconMarkup('folder', 'F', 'fm-tab-folder-icon', 12, 'folder')}</span>
-                <span class="fm-tab-title" title="${esc(tab.path || '/')}">${esc(title)}</span>
-                ${fm.tabs.length > 1 ? `<button type="button" class="fm-tab-close" data-action="close-tab" data-tab-index="${idx}" title="${esc(t('desktop.close'))}">&times;</button>` : ''}
+            return `<div class="fm-tab-wrap">
+                <div class="fm-tab${active}" data-tab-index="${idx}" draggable="true" role="tab" aria-label="${esc(title)}" aria-selected="${idx === fm.activeTabIndex ? 'true' : 'false'}" tabindex="${idx === fm.activeTabIndex ? '0' : '-1'}">
+                    <span class="fm-tab-icon">${iconMarkup('folder', 'F', 'fm-tab-folder-icon', 12, 'folder')}</span>
+                    <span class="fm-tab-title" title="${esc(tab.path || '/')}">${esc(title)}</span>
+                </div>
+                ${fm.tabs.length > 1 ? `<button type="button" class="fm-tab-close" data-action="close-tab" data-tab-index="${idx}" title="${esc(t('desktop.close'))}: ${esc(title)}" aria-label="${esc(t('desktop.close'))}: ${esc(title)}">&times;</button>` : ''}
             </div>`;
         }).join('');
 
         return `<div class="fm-tab-bar" role="tablist">
             <div class="fm-tabs-container">${tabItems}</div>
-            <button type="button" class="fm-tab-new" data-action="new-tab" title="${esc(t('desktop.fm.new_tab'))}">+</button>
+            <button type="button" class="fm-tab-new" data-action="new-tab" title="${esc(t('desktop.fm.new_tab'))}" aria-label="${esc(t('desktop.fm.new_tab'))}">+</button>
         </div>`;
     }
 
@@ -3567,6 +3644,7 @@
             withInstance(instance, renderFileContent);
             const main = instance.host.querySelector('[data-fm-main]');
             if (main) main.scrollTop = targetTab.scrollPosition || 0;
+            instance.host.querySelector(`.fm-tab[data-tab-index="${index}"]`)?.focus({ preventScroll: true });
         });
     }
 
@@ -3577,6 +3655,20 @@
         dragTabSourceIndex = index;
         e.dataTransfer.effectAllowed = 'move';
         e.stopPropagation();
+    }
+
+    function handleTabKeyDown(event) {
+        const index = Number(event.currentTarget.dataset.tabIndex);
+        let next = index;
+        if (event.key === 'ArrowLeft') next = (index - 1 + fm.tabs.length) % fm.tabs.length;
+        else if (event.key === 'ArrowRight') next = (index + 1) % fm.tabs.length;
+        else if (event.key === 'Home') next = 0;
+        else if (event.key === 'End') next = fm.tabs.length - 1;
+        else if (event.key === 'Enter' || event.key === ' ') next = index;
+        else return;
+        event.preventDefault();
+        event.stopPropagation();
+        switchTab(next);
     }
 
     function handleTabDragOver(e) {
@@ -3666,7 +3758,7 @@
             const size = getSelectedSize();
             body = `<div class="fm-preview-multi">
                 <div class="fm-preview-icon-large">${iconMarkup('copy', '📋', '', 48)}</div>
-                <div class="fm-preview-name">${esc(t('desktop.fm.selected', { count: selected.length }))}</div>
+                <div class="fm-preview-name">${esc(selectedCountText(selected.length))}</div>
                 <div class="fm-preview-info-row">
                     <span class="fm-preview-info-label">${esc(t('desktop.fm.prop_size'))}:</span>
                     <span class="fm-preview-info-val">${esc(fmtBytes(size))}</span>
@@ -3676,7 +3768,7 @@
             const file = selected[0];
             header = `<div class="fm-preview-header">
                 <h3>${esc(t('desktop.fm.preview_properties'))}</h3>
-                <button type="button" class="fm-preview-close" data-action="toggle-preview" title="${esc(t('desktop.close'))}">&times;</button>
+                <button type="button" class="fm-preview-close" data-action="toggle-preview" title="${esc(t('desktop.fm.preview_back'))}" aria-label="${esc(t('desktop.fm.preview_back'))}">${esc(t('desktop.fm.preview_back'))}</button>
             </div>`;
 
             const isImg = isPreviewableImage(file);
@@ -3735,7 +3827,7 @@
         }
 
         const width = fm.previewWidth || 250;
-        if (!header.includes('data-action="toggle-preview"')) header = header.replace('</h3>', `</h3><button type="button" class="fm-preview-close" data-action="toggle-preview" title="${esc(t('desktop.close'))}">&times;</button>`);
+        if (!header.includes('data-action="toggle-preview"')) header = header.replace('</h3>', `</h3><button type="button" class="fm-preview-close" data-action="toggle-preview" title="${esc(t('desktop.fm.preview_back'))}" aria-label="${esc(t('desktop.fm.preview_back'))}">${esc(t('desktop.fm.preview_back'))}</button>`);
 
         return `<div class="fm-preview-panel" style="width: ${width}px" role="complementary">
             <div class="fm-preview-resize" data-resize-handle="preview"></div>
@@ -4678,6 +4770,55 @@
         }
     }
 
+    async function refreshLocalFileMetadata(path) {
+        const target = normalizeFmPath(path);
+        const slash = target.lastIndexOf('/');
+        if (!target) return;
+        const directory = slash < 0 ? '' : target.slice(0, slash);
+        const matches = value => normalizeFmPath(value).toLowerCase() === directory.toLowerCase();
+        const pending = [...instances.values()];
+        for (const instance of pending) {
+            if (!isLiveInstance(instance) || isRemote(instance) || typeof instance.callbacks?.api !== 'function') continue;
+            const currentMatches = matches(instance.currentPath);
+            const panes = [instance.leftPane, instance.rightPane].filter(pane => pane && matches(pane.currentPath));
+            if (!currentMatches && !panes.length) continue;
+            const result = await instance.callbacks.api('/api/desktop/files?path=' + encodeURIComponent(directory));
+            if (!isLiveInstance(instance)) continue;
+            const files = Array.isArray(result.files) ? result.files : [];
+            const filteredFor = query => {
+                const normalizedQuery = String(query || '').trim().toLowerCase();
+                return normalizedQuery ? files.filter(file => String(file.name || '').toLowerCase().includes(normalizedQuery)) : null;
+            };
+            const keepVisibleSelection = (selected, filtered) => {
+                const visibleFiles = (filtered || files).filter(file => instance.showHidden || !String(file.name || '').startsWith('.'));
+                const visiblePaths = new Set(visibleFiles.map(file => file.path));
+                return new Set([...selected].filter(selectedPath => visiblePaths.has(selectedPath)));
+            };
+            for (const pane of panes) {
+                pane.files = files;
+                pane.filteredFiles = filteredFor(pane.searchQuery);
+                pane.selectedPaths = keepVisibleSelection(pane.selectedPaths, pane.filteredFiles);
+            }
+            if (currentMatches) {
+                instance.files = files;
+                instance.filteredFiles = filteredFor(instance.searchQuery);
+                instance.selectedPaths = keepVisibleSelection(instance.selectedPaths, instance.filteredFiles);
+            }
+            if (currentMatches || panes.length) {
+                withInstance(instance, () => {
+                    if (currentMatches) {
+                        applyFilter();
+                        if (instance.splitViewEnabled) renderAll();
+                        else renderFileContent();
+                    } else {
+                        renderAll();
+                    }
+                    updateWindowMenus();
+                });
+            }
+        }
+    }
+
     function dispose(windowId) {
         const instance = instanceForWindow(windowId);
         if (!instance) return;
@@ -4722,7 +4863,7 @@
     });
 
     // Expose the module
-    window.FileManager = { render, navigateTo, dropDesktopFiles, refreshLocalInstances, dispose,
+    window.FileManager = { render, navigateTo, dropDesktopFiles, refreshLocalInstances, refreshLocalFileMetadata, dispose,
         storageReady: id => isLiveInstance(instanceForWindow(id)),
         transferStorage: (id, entries, destination, mode, clipboard) => {
             const instance = instanceForWindow(id);
