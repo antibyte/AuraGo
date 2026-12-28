@@ -375,6 +375,9 @@ func TestDesktopECalcBrowser(t *testing.T) {
 	wait(`()=>document.querySelector('.ec-field[data-var="r1"]').dataset.state==='error' && document.querySelector('.ec-field[data-var="r1"] .ec-field-msg').textContent.length>0`)
 	page.MustElement(field("vin") + " .ec-input").MustClick()
 	wait(`()=>document.querySelector('.ec-field[data-var="r1"]').dataset.state==='input' && document.querySelector('.ec-field[data-var="r1"] .ec-input').value==='5 kΩ'`)
+	if !page.MustEval(`()=>{const p=document.querySelector('.ec-page');return p.dataset.resultsStale==='false'&&p.querySelector('[data-result-stale]').hidden&&!p.querySelector('[data-action="copy"]').disabled}`).Bool() {
+		t.Fatal("leaving an invalid resistance must restore the last valid result as well as the field")
+	}
 
 	// ---- lock: a locked input never yields -----------------------------------------------------------------------
 	page.MustElement(field("vin") + " .ec-lock").MustClick()
@@ -636,6 +639,14 @@ func TestDesktopECalcBrowser(t *testing.T) {
 	wait(`()=>document.querySelector('.ec-field[data-var="n"]').dataset.state==='error' && document.querySelector('.ec-field[data-var="n"] .ec-input').value==='9007199254740992' && document.querySelector('.ec-field[data-var="n"] .ec-field-msg').textContent.includes('9007199254740991')`)
 	typeInto("n", "42")
 	wait(`()=>document.querySelector('.ec-page').dataset.resultsStale==='false' && document.querySelector('.ec-field[data-var="m"] .ec-input').value==='42' && document.querySelector('.ec-field[data-var="m"]').dataset.state==='computed'`)
+	// Restoring the committed value also clears the stale result and unlocks Copy.
+	typeInto("n", "9007199254740992")
+	wait(`()=>document.querySelector('.ec-page').dataset.resultsStale==='true'`)
+	typeInto("n", "42")
+	wait(`()=>document.querySelector('.ec-field[data-var="n"]').dataset.state==='input'`)
+	if !page.MustEval(`()=>{const p=document.querySelector('.ec-page');return p.dataset.resultsStale==='false'&&p.querySelector('[data-result-stale]').hidden&&!p.querySelector('[data-action="copy"]').disabled}`).Bool() || state("m") != "computed" || value("m") != "42" {
+		t.Fatal("restoring the committed input must make the last result current and copyable again")
+	}
 
 	// ---- the new symbols: pins, both symbol standards, and a drawing for the eye ---------------------------------------------------------
 	wantSymbols := `[{"a":[0,0],"b":[3,0]},{"a":[0,0],"b":[4,0],"w":[2,-2]},[4,3],[1,4],true,true,true,true]`

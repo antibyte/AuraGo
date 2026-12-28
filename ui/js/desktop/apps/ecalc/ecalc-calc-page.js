@@ -494,10 +494,10 @@
                 return;
             }
             delete typing[v.id];
-            if (has(state.inputs, v.id) && state.inputs[v.id] === text) { paintField(refs, true); return; }
+            if (has(state.inputs, v.id) && state.inputs[v.id] === text) { paint(v.id); return; }
             const next = S.applyEdit(calc, state, v.id, text, units, unitOf, result.values);
             // A locked field stays an input: when it would have to give way the edit is refused and says so.
-            if (next === state) { typing[v.id] = 'locked'; paintField(refs, true); return; }
+            if (next === state) { typing[v.id] = 'locked'; paint(v.id); return; }
             state = next;
             persist();
             paint(v.id);
@@ -519,8 +519,13 @@
             if (!event.target.classList.contains('ec-input')) return;
             const refs = fields.get(event.target.closest('.ec-field').dataset.var);
             if (timers.has(refs.v.id)) commitText(refs);
-            if (typing[refs.v.id] !== 'parse' && typing[refs.v.id] !== 'radix-range') delete typing[refs.v.id];
-            paintField(refs, false);
+            const issue = typing[refs.v.id];
+            if (issue && (!isRadix(refs.v) || issue === 'locked')) {
+                delete typing[refs.v.id];
+                paint();
+            } else {
+                paintField(refs, false);
+            }
         });
         el.addEventListener('keydown', event => {
             if (event.key === 'Enter' && event.target.classList.contains('ec-input')) event.target.blur();
