@@ -159,6 +159,14 @@ New app-scoped prefixes must contain no `ad` substring; verify
   `node scripts/test-desktop-pet-motion.mjs` and the native
   Rexi/Punk checks.
 
+- Model-pet and Leafy controls stay in the tab order only while a meaningful
+  part is exposed above desktop windows. Fully covered controls leave the tab
+  order and accessibility tree, then regain their original attributes when
+  exposed; keep the Leafy care launcher available. Recheck after window and
+  workspace changes without sampling every animation frame. At widths up to
+  540px, render pets fully inside the viewport when they fit, without changing
+  their saved coordinates.
+
 - Synth Studio's optional Strudel workbench uses a locally bundled runtime and
   downloadable source archive under `js/vendor/strudel/`. Its evaluator runs in
   the server-owned sandbox document, with no external assets or API bridge.

@@ -11,6 +11,8 @@
         document.getElementById('vd-workspace').appendChild(root);
         let canvas=root.querySelector('canvas');
         const pot=root.querySelector('.vd-leafy-pot'),move=root.querySelector('.vd-leafy-move');
+        const potOverlayFocusHandle=window.AuraDesktopOverlayFocus?.watch(pot,{visibilityRoot:root});
+        const moveOverlayFocusHandle=window.AuraDesktopOverlayFocus?.watch(move,{visibilityRoot:root});
         const cursor=document.createElement('div');cursor.className='vd-leafy-scissors-cursor';cursor.hidden=true;cursor.setAttribute('aria-hidden','true');
         cursor.innerHTML='<svg viewBox="0 0 64 64" fill="none"><g stroke="#172a25" stroke-width="2.5" stroke-linejoin="round"><path d="M30 35 8 5c-2 13 4 24 18 34l12 14 6-7Z" fill="#e4eef0"/><path d="M26 35 49 5c2 13-4 24-18 34L19 53l-6-7Z" fill="#fff"/><ellipse cx="15" cy="51" rx="9" ry="10" fill="#76b677"/><ellipse cx="41" cy="51" rx="9" ry="10" fill="#76b677"/><circle cx="28" cy="32" r="4" fill="#e9bc69"/></g><g stroke="#244a36" stroke-width="2"><ellipse cx="15" cy="51" rx="4" ry="5"/><ellipse cx="41" cy="51" rx="4" ry="5"/></g></svg>';
         root.appendChild(cursor);
@@ -328,6 +330,7 @@
             const tapped=completed.element===pot&&!completed.moved&&event?.type==='pointerup'&&event.pointerType==='touch';
             suppressPotClick=completed.element===pot&&(completed.moved||tapped);
             root.classList.remove('vd-leafy-dragging');canvas.style.transform='';pests.move('');draw();
+            potOverlayFocusHandle?.refresh();moveOverlayFocusHandle?.refresh();
             if(completed.moved)try{localStorage.setItem('aurago.leafy.anchor.v1',JSON.stringify(anchor));}catch(_){}
             // Touch capture may suppress the compatibility click. Activate
             // taps here and ignore that click if the browser also emits it.
@@ -374,6 +377,7 @@
         current={
             dispose(){
                 if(dead)return;dead=true;endDrag();lifecycle.abort();observer.disconnect();stopMotion();clearFall();
+                potOverlayFocusHandle?.dispose();moveOverlayFocusHandle?.dispose();
                 clearTimeout(poll);clearTimeout(resize);clearTimeout(undoTimer);renderer?.dispose();renderer=null;
                 pests.dispose();root.remove();panel.remove();shell.remove();if(current===this)current=null;
             },

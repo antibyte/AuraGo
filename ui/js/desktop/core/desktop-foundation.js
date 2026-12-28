@@ -38,6 +38,10 @@
     };
     let bootstrapReloadPromise = null;
 
+    function notifyDesktopWindowOcclusionChange() {
+        window.dispatchEvent(new Event('aurago:desktop-window-occlusion-change'));
+    }
+
     const SDK_REQUEST_TYPE = 'aurago.desktop.request';
     const SDK_RESPONSE_TYPE = 'aurago.desktop.response';
     const SDK_RUNTIME = 'aura-desktop-sdk@1';
