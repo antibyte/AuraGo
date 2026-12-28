@@ -276,9 +276,9 @@ function renderVirtualComputersSection(section) {
 
     html += '<div class="field-group">';
     html += '<div class="field-group-title">' + t('config.virtual_computers.agent_provider_title') + '</div>';
-    html += '<div class="field-label">' + t('config.virtual_computers.agent_provider_label') + '</div>';
-    html += '<div class="field-help">' + t('help.virtual_computers.agent_provider') + '</div>';
-    html += '<select class="field-select" data-path="virtual_computers.agent_provider"' + (data.allow_agent_tasks === true ? '' : ' disabled') + '>';
+    html += '<label class="field-label" for="vc-agent-provider-select">' + t('config.virtual_computers.agent_provider_label') + '</label>';
+    html += '<div class="field-help" id="vc-agent-provider-help">' + t('help.virtual_computers.agent_provider') + '</div>';
+    html += '<select class="field-select" id="vc-agent-provider-select" aria-describedby="vc-agent-provider-help" data-path="virtual_computers.agent_provider"' + (data.allow_agent_tasks === true ? '' : ' disabled') + '>';
     html += vcCfgAgentProviderOptions(String(data.agent_provider || '').trim());
     html += '</select>';
     html += '</div>';
@@ -385,17 +385,21 @@ function vcCfgStatusSummary(body) {
     const readiness = value => t(value === true ? 'config.virtual_computers.status_ready' : 'config.virtual_computers.status_not_ready');
     const lines = [t('config.virtual_computers.status_checked_at') + ': ' + new Date().toISOString()];
     lines.push(t('config.virtual_computers.enabled_label') + ': ' + readiness(body.enabled === true));
+    lines.push(t('config.virtual_computers.status_configured') + ': ' + readiness(body.configured === true));
     lines.push(t('config.virtual_computers.control_plane_title') + ': ' + readiness(body.control_plane_status && body.control_plane_status.healthy));
     if (body.capabilities && body.capabilities.agent_control) {
-        lines.push(t('config.virtual_computers.agent_control_title') + ': ' + readiness(body.workspace_ready));
+        // This verifies the control-plane protocol and installed assets, not a live guest session.
+        lines.push(t('config.virtual_computers.status_workspace_compatibility') + ': ' + readiness(body.workspace_ready));
+        lines.push(t('config.virtual_computers.status_guest_probe_unavailable'));
     } else {
-        lines.push(t('config.virtual_computers.agent_control_title') + ': ' + t('config.virtual_computers.status_disabled'));
+        lines.push(t('config.virtual_computers.status_workspace_compatibility') + ': ' + t('config.virtual_computers.status_disabled'));
     }
     const setup = body.setup || {};
     if (setup.finished_at) {
-        const state = setup.status === 'failed' ? t('config.virtual_computers.setup_finished_failed') :
-            setup.status === 'unhealthy' ? t('config.virtual_computers.setup_finished_unhealthy') :
-                t('config.virtual_computers.setup_finished_installed');
+        const state = setup.last_state === 'failed' ? t('config.virtual_computers.setup_finished_failed') :
+            setup.last_state === 'unhealthy' ? t('config.virtual_computers.setup_finished_unhealthy') :
+                setup.last_state === 'installed' ? t('config.virtual_computers.setup_finished_installed') :
+                    t('config.virtual_computers.status_not_ready');
         lines.push(t('config.virtual_computers.status_last_setup') + ': ' + state + ' ' + setup.finished_at);
     }
     return lines.join(' · ');
@@ -552,12 +556,14 @@ async function vcCfgFetchSetupStatus() {
 }
 
 function vcCfgShowSetupFinished(setup) {
-    const message = String(setup.last_message || '').trim();
+    let message = String(setup.last_message || '').trim();
     const state = String(setup.last_state || '');
-    let kind = 'success';
-    let label = t('config.virtual_computers.setup_finished_installed');
-    if (state === 'failed') { kind = 'error'; label = t('config.virtual_computers.setup_finished_failed'); }
-    else if (state === 'unhealthy') { kind = 'warning'; label = t('config.virtual_computers.setup_finished_unhealthy'); }
+    let kind = 'warning';
+    let label = t('config.virtual_computers.status_not_ready');
+    if (state === 'installed') { kind = 'success'; label = t('config.virtual_computers.setup_finished_installed'); }
+    else if (state === 'failed') { kind = 'error'; label = t('config.virtual_computers.setup_finished_failed'); }
+    else if (state === 'unhealthy') { label = t('config.virtual_computers.setup_finished_unhealthy'); }
+    else message = '';
     cfgActionResult.show('vc-cfg-result', kind, message ? label + ' ' + message : label);
 }
 

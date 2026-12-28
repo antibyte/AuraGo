@@ -177,5 +177,8 @@
   "config.virtual_computers.preflight_kvm": "KVM",
   "config.virtual_computers.preflight_container": "コンテナ実行環境",
   "config.virtual_computers.preflight_systemd": "systemd",
-  "config.virtual_computers.preflight_privilege": "Root または sudo"
+  "config.virtual_computers.preflight_privilege": "Root または sudo",
+  "config.virtual_computers.status_configured": "設定済み",
+  "config.virtual_computers.status_workspace_compatibility": "ワークスペース互換性",
+  "config.virtual_computers.status_guest_probe_unavailable": "ゲストエージェントの稼働状態はここでは確認しません"
 }

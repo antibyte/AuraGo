@@ -177,5 +177,8 @@
   "config.virtual_computers.preflight_kvm": "KVM",
   "config.virtual_computers.preflight_container": "Εκτέλεση σε κοντέινερ",
   "config.virtual_computers.preflight_systemd": "systemd",
-  "config.virtual_computers.preflight_privilege": "Root ή sudo"
+  "config.virtual_computers.preflight_privilege": "Root ή sudo",
+  "config.virtual_computers.status_configured": "Διαμορφωμένο",
+  "config.virtual_computers.status_workspace_compatibility": "Συμβατότητα χώρου εργασίας",
+  "config.virtual_computers.status_guest_probe_unavailable": "Η ζωντανή κατάσταση του guest agent δεν ελέγχεται εδώ"
 }

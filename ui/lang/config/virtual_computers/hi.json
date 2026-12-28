@@ -177,5 +177,8 @@
   "config.virtual_computers.preflight_kvm": "KVM",
   "config.virtual_computers.preflight_container": "कंटेनर रनटाइम",
   "config.virtual_computers.preflight_systemd": "systemd",
-  "config.virtual_computers.preflight_privilege": "Root या sudo"
+  "config.virtual_computers.preflight_privilege": "Root या sudo",
+  "config.virtual_computers.status_configured": "कॉन्फ़िगर किया गया",
+  "config.virtual_computers.status_workspace_compatibility": "वर्कस्पेस संगतता",
+  "config.virtual_computers.status_guest_probe_unavailable": "यहाँ लाइव गेस्ट एजेंट स्थिति की जाँच नहीं होती"
 }

@@ -177,5 +177,8 @@
   "config.virtual_computers.preflight_kvm": "KVM",
   "config.virtual_computers.preflight_container": "容器运行环境",
   "config.virtual_computers.preflight_systemd": "systemd",
-  "config.virtual_computers.preflight_privilege": "Root 或 sudo"
+  "config.virtual_computers.preflight_privilege": "Root 或 sudo",
+  "config.virtual_computers.status_configured": "已配置",
+  "config.virtual_computers.status_workspace_compatibility": "工作区兼容性",
+  "config.virtual_computers.status_guest_probe_unavailable": "此处不会检查来宾代理的实时状态"
 }

@@ -177,5 +177,8 @@
   "config.virtual_computers.preflight_kvm": "KVM",
   "config.virtual_computers.preflight_container": "Containeromgeving",
   "config.virtual_computers.preflight_systemd": "systemd",
-  "config.virtual_computers.preflight_privilege": "Root of sudo"
+  "config.virtual_computers.preflight_privilege": "Root of sudo",
+  "config.virtual_computers.status_configured": "Geconfigureerd",
+  "config.virtual_computers.status_workspace_compatibility": "Compatibiliteit van de werkruimte",
+  "config.virtual_computers.status_guest_probe_unavailable": "Live status van de guest agent wordt hier niet gecontroleerd"
 }

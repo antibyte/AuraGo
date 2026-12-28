@@ -176,6 +176,9 @@ func TestVirtualComputersSudoPasswordTranslationsExist(t *testing.T) {
 		"config.virtual_computers.preflight_container",
 		"config.virtual_computers.preflight_systemd",
 		"config.virtual_computers.preflight_privilege",
+		"config.virtual_computers.status_configured",
+		"config.virtual_computers.status_workspace_compatibility",
+		"config.virtual_computers.status_guest_probe_unavailable",
 	}
 	for _, language := range languages {
 		language := language
@@ -209,6 +212,8 @@ func TestVirtualComputersStatusSeparatesGuestReadinessAndHistoricalSetup(t *test
 		"setup.finished_at",
 		"config.virtual_computers.status_checked_at",
 		"config.virtual_computers.status_last_setup",
+		"body.configured === true",
+		"setup.last_state === 'installed'",
 		"['HAS_KVM', 'preflight_kvm', false]",
 		"['HAS_SYSTEMD', 'preflight_systemd', false]",
 		"['HAS_SUDO_OR_ROOT', 'preflight_privilege', false]",
@@ -264,6 +269,8 @@ func TestVirtualComputersAgentProviderUsesConfiguredProviderReference(t *testing
 	vcJS := normalizeAssetText(mustReadUIFile(t, "cfg/virtual_computers.js"))
 	for _, want := range []string{
 		`data-path="virtual_computers.agent_provider"`,
+		`<label class="field-label" for="vc-agent-provider-select">`,
+		`id="vc-agent-provider-select" aria-describedby="vc-agent-provider-help"`,
 		`provider.type || '').trim().toLowerCase() === 'anthropic'`,
 		`provider.api_key`,
 		`'toggle-agent-tasks'`,

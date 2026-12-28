@@ -177,5 +177,8 @@
   "config.virtual_computers.preflight_kvm": "KVM",
   "config.virtual_computers.preflight_container": "Exécution en conteneur",
   "config.virtual_computers.preflight_systemd": "systemd",
-  "config.virtual_computers.preflight_privilege": "Root ou sudo"
+  "config.virtual_computers.preflight_privilege": "Root ou sudo",
+  "config.virtual_computers.status_configured": "Configuré",
+  "config.virtual_computers.status_workspace_compatibility": "Compatibilité du workspace",
+  "config.virtual_computers.status_guest_probe_unavailable": "Agent invité : état en direct non vérifié ici"
 }
