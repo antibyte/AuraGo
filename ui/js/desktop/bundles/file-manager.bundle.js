@@ -2761,17 +2761,61 @@
         if (isLiveInstance(instance)) withInstance(instance, () => refresh());
     }
 
+    function propertiesViewSnapshot(instance) {
+        const pane = instance.splitViewEnabled ? instance[instance.activePane + 'Pane'] : null;
+        return {
+            pane,
+            path: normalizeFmPath(pane ? pane.currentPath : instance.currentPath),
+            generation: pane ? pane.navigationGeneration : instance.navigationGeneration
+        };
+    }
+
+    function propertiesViewStillMatches(instance, view) {
+        if (!view) return false;
+        if (view.pane) {
+            return instance.splitViewEnabled &&
+                (instance.leftPane === view.pane || instance.rightPane === view.pane) &&
+                normalizeFmPath(view.pane.currentPath) === view.path &&
+                view.pane.navigationGeneration === view.generation;
+        }
+        return !instance.splitViewEnabled && normalizeFmPath(instance.currentPath) === view.path &&
+            instance.navigationGeneration === view.generation;
+    }
+
+    function refreshOpenPropertiesForFile(instance, directory, files) {
+        const dialogs = instance && instance.propertiesDialogs;
+        if (!(dialogs instanceof Set)) return;
+        const directoryKey = normalizeFmPath(directory);
+        const byPath = new Map((Array.isArray(files) ? files : []).map(file => [normalizeFmPath(file.path), file]));
+        for (const record of dialogs) {
+            if (!record.dialog.isConnected) {
+                dialogs.delete(record);
+                continue;
+            }
+            if (record.directory !== directoryKey || !propertiesViewStillMatches(instance, record.view)) continue;
+            const file = byPath.get(record.path);
+            if (!file) continue;
+            const size = record.dialog.querySelector('[data-fm-prop="size"]');
+            const modified = record.dialog.querySelector('[data-fm-prop="modified"]');
+            if (size && file.type !== 'directory') size.textContent = fmtBytes(file.size);
+            if (modified) modified.textContent = formatDate(file.modified);
+        }
+    }
+
     // Properties dialog
     async function showProperties(file) {
         const instance = fm;
         if (!file) return;
+        const view = propertiesViewSnapshot(instance);
+        const path = normalizeFmPath(file.path);
+        const directory = normalizeFmPath(parentPath(file.path));
         const opener = document.activeElement;
         const isDir = file.type === 'directory';
         let itemCount = '';
         if (isDir) {
             try {
                 const result = isRemote(instance) ? await storageJSON(storageURL('files', storageLocation(file.path, instance))) : await api('/api/desktop/files?path=' + encodeURIComponent(file.path));
-                if (!isLiveInstance(instance)) return;
+                if (!isLiveInstance(instance) || !propertiesViewStillMatches(instance, view)) return;
                 const count = Array.isArray(result.files) ? result.files.length : 0;
                 itemCount = `<div class="fm-prop-row"><span class="fm-prop-label">${esc(t('desktop.fm.prop_items'))}</span><span class="fm-prop-value">${esc(count)}</span></div>`;
             } catch (_) {}
@@ -2791,11 +2835,11 @@
             <div class="fm-prop-body">
                 <div class="fm-prop-row"><span class="fm-prop-label">${esc(t('desktop.fm.prop_name'))}</span><span class="fm-prop-value">${esc(file.name)}</span></div>
                 <div class="fm-prop-row"><span class="fm-prop-label">${esc(t('desktop.fm.prop_type'))}</span><span class="fm-prop-value">${esc(typeLabel)}</span></div>
-                <div class="fm-prop-row"><span class="fm-prop-label">${esc(t('desktop.fm.prop_size'))}</span><span class="fm-prop-value">${esc(isDir ? '\u2014' : fmtBytes(file.size))}</span></div>
+                <div class="fm-prop-row"><span class="fm-prop-label">${esc(t('desktop.fm.prop_size'))}</span><span class="fm-prop-value" data-fm-prop="size">${esc(isDir ? '\u2014' : fmtBytes(file.size))}</span></div>
                 <div class="fm-prop-row"><span class="fm-prop-label">${esc(t('desktop.fm.prop_location'))}</span><span class="fm-prop-value">${esc(parentPath(file.path) || '/')}</span></div>
                 ${mimeRow}
                 ${modeRow}
-                <div class="fm-prop-row"><span class="fm-prop-label">${esc(t('desktop.fm.prop_modified'))}</span><span class="fm-prop-value">${esc(formatDate(file.modified))}</span></div>
+                <div class="fm-prop-row"><span class="fm-prop-label">${esc(t('desktop.fm.prop_modified'))}</span><span class="fm-prop-value" data-fm-prop="modified">${esc(formatDate(file.modified))}</span></div>
                 ${createdRow}
                 ${itemCount}
             </div>
@@ -2804,8 +2848,12 @@
             </div>
         </div>`;
         document.body.appendChild(overlay);
+        const record = { dialog: overlay, path, directory, view };
+        (instance.propertiesDialogs ||= new Set()).add(record);
         overlay.addEventListener('close', () => {
+            instance.propertiesDialogs?.delete(record);
             overlay.remove();
+            if (!isLiveInstance(instance)) return;
             if (opener && opener.isConnected && typeof opener.focus === 'function') opener.focus({ preventScroll: true });
             else focusFileItem(file.path);
         }, { once: true });
@@ -4772,12 +4820,13 @@
         const slash = target.lastIndexOf('/');
         if (!target) return;
         const directory = slash < 0 ? '' : target.slice(0, slash);
-        const matches = value => normalizeFmPath(value).toLowerCase() === directory.toLowerCase();
+        const matches = value => normalizeFmPath(value) === directory;
         const pending = [...instances.values()];
+        let firstError = null;
         for (const instance of pending) {
             if (!isLiveInstance(instance) || isRemote(instance) || typeof instance.callbacks?.api !== 'function') continue;
             if (!matches(instance.currentPath) && ![instance.leftPane, instance.rightPane].some(pane => pane && matches(pane.currentPath))) continue;
-            const refreshKey = directory.toLowerCase();
+            const refreshKey = directory;
             const navigationGeneration = instance.navigationGeneration;
             const paneGenerations = new Map(
                 [instance.leftPane, instance.rightPane]
@@ -4793,7 +4842,8 @@
                 result = await instance.callbacks.api('/api/desktop/files?path=' + encodeURIComponent(directory));
             } catch (error) {
                 if (instance.fileMetadataRefreshes?.get(refreshKey) === refreshToken) refreshes.delete(refreshKey);
-                throw error;
+                firstError ||= error;
+                continue;
             }
             if (!isLiveInstance(instance) || instance.fileMetadataRefreshes?.get(refreshKey) !== refreshToken) continue;
             refreshes.delete(refreshKey);
@@ -4822,6 +4872,7 @@
             }
             if (currentMatches || panes.length) {
                 withInstance(instance, () => {
+                    refreshOpenPropertiesForFile(instance, directory, files);
                     if (currentMatches) {
                         applyFilter();
                         if (instance.splitViewEnabled) renderAll();
@@ -4833,6 +4884,7 @@
                 });
             }
         }
+        if (firstError) throw firstError;
     }
 
     function dispose(windowId) {
