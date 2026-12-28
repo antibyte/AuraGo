@@ -125,7 +125,8 @@ function loadWidget({ streams, disabledStreams = [], reducedMotion = false } = {
 {
   mock.timers.enable({ apis: ['Date', 'setTimeout', 'setInterval'] });
   try {
-    const { els, cleanups, document } = loadWidget({ streams: [{ id: 'one' }, { id: 'two' }], reducedMotion: true });
+    const streams = [{ id: 'one', revision: 1 }, { id: 'two' }];
+    const { els, cleanups, document } = loadWidget({ streams, reducedMotion: true });
     await new Promise(resolve => setImmediate(resolve));
     const first = els.image.src;
     els.image.complete = true;
@@ -153,6 +154,18 @@ function loadWidget({ streams, disabledStreams = [], reducedMotion = false } = {
     assert.equal(els.image.src, firstRetry, 'a repeated outage backs off');
     mock.timers.tick(1);
     assert.notEqual(els.image.src, firstRetry, 'second failure retries after two seconds');
+    const unchanged = els.image.src;
+    els.image.fire('error');
+    mock.timers.tick(100);
+    document.fire('visibilitychange');
+    mock.timers.tick(1);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(els.image.src, unchanged, 'unchanged metadata preserves retry delay');
+    streams[0].revision++;
+    document.fire('visibilitychange');
+    mock.timers.tick(1);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.notEqual(els.image.src, unchanged, 'a replacement source retries immediately');
     assert.equal(els.image.src.split('&preview=')[1], firstRetry.split('&preview=')[1]);
     els.image.fire('load');
     els.image.fire('error');

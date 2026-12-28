@@ -324,7 +324,7 @@ function renderNetworkCamerasWidget(container, widget) {
         active.forEach(stream => {
             const id = String(stream && stream.id || '');
             if (!id) return;
-            list.push({ id: id, name: String(stream.name || id), enabled: true });
+            list.push({ id: id, name: String(stream.name || id), enabled: true, revision: stream.revision });
         });
         const disabled = Array.isArray(data && data.disabled_streams) ? data.disabled_streams : [];
         disabled.forEach(stream => {
@@ -337,9 +337,10 @@ function renderNetworkCamerasWidget(container, widget) {
 
     function applyCameras(list) {
         const previous = currentCamera();
-        for (const id of retries.keys()) {
-            if (!list.some(camera => camera.id === id && camera.enabled !== false)) retries.delete(id);
+        for (const [id, retry] of retries) {
+            if (!list.some(camera => camera.id === id && camera.enabled && camera.revision === retry.revision)) retries.delete(id);
         }
+        if (previous && list.some(camera => camera.id === previous.id && camera.revision !== previous.revision)) frameCameraId = '';
         state.cameras = list;
         state.loading = false;
         if (!list.length) {
@@ -399,7 +400,7 @@ function renderNetworkCamerasWidget(container, widget) {
             return;
         }
         const delay = Math.min(30000, (retries.get(camera.id)?.delay || CAMERA_WIDGET_FRAME_MS / 2) * 2);
-        retries.set(camera.id, { delay, until: Date.now() + delay });
+        retries.set(camera.id, { revision: camera.revision, delay, until: Date.now() + delay });
         clearTimeout(frameTimer);
         frameTimer = setTimeout(refreshFrame, delay);
         state.frameFailed = true;

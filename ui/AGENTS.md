@@ -906,7 +906,8 @@ New app-scoped prefixes must contain no `ad` substring; verify
   interrupted, a low-resolution analog-TV static canvas fills the stage at
   exactly the camera image's size (with the translated unavailable label over
   it) until a frame loads again. After the first retry at one second, double
-  the delay per failed camera up to 30 seconds. A good frame resets it.
+  the delay per failed camera up to 30 seconds. A good frame or changed
+  media revision resets it, even when the camera ID stays the same.
   The ephemeral preview ID counts recent widgets without tracking accounts.
   Disabled cameras keep the text placeholder. The static
   timer stops on recovery, hidden tabs and disposal, and reduced motion or
