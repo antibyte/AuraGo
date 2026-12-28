@@ -17,21 +17,43 @@ const listeners = new Map();
 const timers = new Map(); let timerID = 0;
 let posts = 0; let calls = 0; let finishStart; let failDetails = false;
 const id = 'a'.repeat(32);
-const run = { id, status: 'running', summary: { enabled_tools: 3, executed_tools: 1, verdicts: { FAIL: 1 } }, cases: [{ template_id: 'ONE', tool: '<img src=x onerror=alert(1)>', verdict: 'FAIL', code: '<script>bad</script>' }] };
-const previous = { id: 'b'.repeat(32), started: '2026-01-01T10:00:00Z', status:'complete', request: { targets:['sample'] },
-    cases: [{tool:'hidden',verdict:'NOT_COVERED'}, ...Array.from({ length: 350 }, () => ({ tool:'other', verdict:'SKIPPED_PROFILE' })),
-        { tool:'sample', template_id:'OP-04', verdict:'NOT_COVERED' }, {tool:'sample', template_id:'OP-01', verdict:'PASS'}] };
+const previousID = 'b'.repeat(32);
+const run = { id, status: 'running', summary: { enabled_tools: 3, executed_tools: 1, verdicts: { FAIL: 1 } }, cases: [
+    { template_id: 'PASS', tool: 'filesystem', verdict: 'PASS' },
+    { template_id: 'FAIL', tool: 'filesystem', verdict: 'FAIL' },
+    { template_id: 'BLOCKED', tool: 'filesystem', verdict: 'BLOCKED_PERMISSION' },
+    { template_id: 'UNCOVERED', tool: 'filesystem', verdict: 'NOT_COVERED' },
+    { template_id: 'SKIPPED', tool: 'filesystem', verdict: 'SKIPPED_PROFILE' },
+    { template_id: 'UNKNOWN', tool: '<img src=x onerror=alert(1)>', verdict: 'UNKNOWN', code: '<script>bad</script>' },
+    { template_id: 'RUNNING', tool: 'filesystem', verdict: 'RUNNING' },
+    { template_id: 'PENDING', tool: 'filesystem', verdict: 'PENDING' }
+] };
+const previous = { id: previousID, started: '2026-01-01T10:00:00Z', status:'complete', request: { targets:['integration:ansible'] },
+    cases: [
+        { tool:'other', template_id:'OP-00', verdict:'FAIL' },
+        { tool:'integration:ansible', template_id:'ANS-01', verdict:'PASS' },
+        { tool:'integration:ansible', template_id:'ANS-02', verdict:'BLOCKED_ACCESS' },
+        { tool:'integration:ansible', template_id:'ANS-03', verdict:'NOT_COVERED' },
+        { tool:'integration:ansible', template_id:'ANS-04', verdict:'SKIPPED_PROFILE' },
+        { tool:'integration:ansible', template_id:'ANS-05', verdict:'UNKNOWN' },
+        { tool:'other', template_id:'OP-01', verdict:'NOT_COVERED' },
+        ...Array.from({ length: 346 }, () => ({ tool:'other', verdict:'SKIPPED_PROFILE' }))
+    ] };
 const response = data => Promise.resolve({ ok: true, json: async () => data });
 const document = { hidden: false, getElementById: id => elements.get(id), createElement: () => new Element(), addEventListener: (name, fn) => listeners.set(name, fn) };
-const ctx = { document, console, AbortController, Option: class { constructor(text, value) { this.text = text; this.value = value; } }, t: key => key,
+const ctx = { document, console, AbortController, Option: class { constructor(text, value) { this.text = text; this.value = value; } }, t: key => key === 'config.section.ansible.label' ? 'Ansible' : key,
     setTimeout: fn => { timers.set(++timerID, fn); return timerID; }, clearTimeout: id => timers.delete(id), addEventListener: () => {},
     fetch: (url, options = {}) => { calls++;
         if (options.method === 'POST' && url === '/api/self-tests') { posts++; return new Promise(resolve => { finishStart = data => resolve({ ok: true, json: async () => data }); }); }
         if (url.endsWith('/cancel')) { run.status = 'cancelled'; return response({ cancelled: true }); }
-        if (url.endsWith('/catalog')) return response({ inventory: [{ name: 'filesystem', enabled: true }] });
+        if (url.endsWith('/catalog')) return response({ inventory: [
+            { name: 'filesystem', enabled: true },
+            { name: 'integration:ansible', enabled: true },
+            { name: 'integration:custom', enabled: true }
+        ] });
         if (url === '/api/self-tests') return response({ runs: posts ? [run, previous] : [] });
         if (failDetails) return Promise.resolve({ok: false, status: 503});
-        if (url.endsWith(previous.id)) return response(previous);
+        if (url.endsWith(previousID)) return response(previous);
         return response(run);
     }
 };
@@ -42,11 +64,24 @@ const click = action => listeners.get('click')({ target: { closest: () => ({ dat
 (async () => {
     await ctx.AuraSelfTests.load();
     assert.match(elements.get('selftest-status').textContent, /empty/);
+    const targetOptions = elements.get('selftest-target').options;
+    assert.equal(targetOptions.find(option => option.value === 'integration:ansible').text, 'Ansible', 'known integration uses the existing localized config-section label');
+    assert.equal(targetOptions.find(option => option.value === 'integration:ansible').value, 'integration:ansible', 'target value remains the technical ID');
+    assert.equal(targetOptions.find(option => option.value === 'integration:custom').text, 'integration:custom', 'unknown integration ID stays verbatim');
+    for (const locale of ['cs', 'da', 'de', 'el', 'en', 'es', 'fr', 'hi', 'it', 'ja', 'nl', 'no', 'pl', 'pt', 'sv', 'zh']) {
+        const sections = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'lang', 'config', 'sections', locale + '.json'), 'utf8'));
+        assert.ok(sections['config.section.ansible.label'], `missing existing Ansible integration label in ${locale}`);
+    }
     click('start'); click('start'); await flush();
     assert.equal(posts, 1, 'duplicate start'); assert.equal(elements.get('selftest-start').disabled, true);
     finishStart(run); await flush(); await flush();
     assert.equal(elements.get('selftest-stop').disabled, false);
-    assert.equal(elements.get('selftest-rows').children[0].children[1].textContent, run.cases[0].tool);
+    assert.equal(elements.get('selftest-progress').max, 8);
+    assert.equal(elements.get('selftest-progress').value, 6, 'PENDING and RUNNING are not counted as complete');
+    assert.match(elements.get('selftest-counts').textContent, /selftest_passed 1.*selftest_errors 1.*selftest_blocked 1.*selftest_skipped 1.*selftest_uncovered 1.*selftest_unconfirmed 1.*selftest_open 2/);
+    const unsafeToolRow = elements.get('selftest-rows').children.find(row => row.children[0].textContent === 'UNKNOWN');
+    assert.equal(unsafeToolRow.children[1].textContent, run.cases[5].tool, 'unknown tool data is rendered literally');
+    assert.equal(unsafeToolRow.children[3].textContent, run.cases[5].code, 'diagnostic text is rendered literally');
     assert.equal(elements.get('selftest-report').href, '/api/self-tests/' + id + '/report.md');
     elements.get('sec-tools').hidden = true;
     const count = calls; for (const fn of [...timers.values()]) await fn();
@@ -58,16 +93,25 @@ const click = action => listeners.get('click')({ target: { closest: () => ({ dat
     assert.match(elements.get('selftest-status').textContent, /cancelled/);
     await ctx.AuraSelfTests.load();
     assert.equal(elements.get('selftest-reports').hidden, false);
-    listeners.get('change')({ target: {id:'selftest-history', value:previous.id} });
+    listeners.get('change')({ target: {id:'selftest-history', value:previousID} });
     await flush(); await flush();
     assert.equal(posts, 1, 'reading a report launched a run');
-    assert.equal(elements.get('selftest-rows').children[0].children[0].textContent, 'OP-01');
     assert.equal(elements.get('selftest-rows').children.length, 353);
     assert.equal(elements.get('selftest-progress').max, 353);
     assert.equal(elements.get('selftest-progress').value, 353);
-    assert.match(elements.get('selftest-counts').textContent, /passed 1.*skipped 350.*uncovered 2/);
-    assert.equal(elements.get('selftest-report').href, '/api/self-tests/' + previous.id + '/report.md');
-    assert.equal(previous.cases[0].tool,'hidden', 'display order changed stored evidence');
+    assert.equal(elements.get('selftest-rows').children[0].children[0].textContent, 'ANS-01', 'selected Ansible target is shown first');
+    assert.equal(elements.get('selftest-rows').children[0].children[1].textContent, 'Ansible', 'table shows the localized label');
+    assert.equal(elements.get('selftest-counts').textContent, 'dashboard.selftest_passed 1 · dashboard.selftest_errors 1 · dashboard.selftest_blocked 1 · dashboard.selftest_skipped 347 · dashboard.selftest_uncovered 2 · dashboard.selftest_unconfirmed 1 · dashboard.selftest_open 0');
+    assert.match(elements.get('selftest-summary').textContent, /Ansible/);
+    assert.doesNotMatch(elements.get('selftest-summary').textContent, /integration:ansible/);
+    const selectedHistoryOption = elements.get('selftest-history').options.find(option => option.value === previousID);
+    assert.match(selectedHistoryOption.text, /Ansible/);
+    assert.doesNotMatch(selectedHistoryOption.text, /integration:ansible/);
+    assert.equal(elements.get('selftest-history').value, previousID, 'history value remains the saved run ID');
+    assert.equal(elements.get('selftest-report').href, '/api/self-tests/' + previousID + '/report.md');
+    assert.equal(previous.request.targets[0], 'integration:ansible', 'saved target remains the technical ID');
+    assert.equal(previous.cases[0].tool, 'other', 'display order changed stored evidence');
+    assert.equal(previous.cases[1].tool, 'integration:ansible', 'display label changed saved case data');
     failDetails = true;
     elements.get('selftest-history').value = id;
     const pending = ctx.AuraSelfTests.load(id);
@@ -76,8 +120,8 @@ const click = action => listeners.get('click')({ target: { closest: () => ({ dat
     await pending;
     assert.equal(posts, 1, 'launch while a report was still loading');
     assert.match(elements.get('selftest-status').textContent, /failed/);
-    assert.equal(elements.get('selftest-history').value, previous.id);
-    assert.equal(elements.get('selftest-report').href, '/api/self-tests/' + previous.id + '/report.md');
+    assert.equal(elements.get('selftest-history').value, previousID);
+    assert.equal(elements.get('selftest-report').href, '/api/self-tests/' + previousID + '/report.md');
     assert.equal(elements.get('selftest-start').disabled, false);
-    console.log('Self-test dashboard: duplicate prevention, safe rendering, polling, stop and downloads passed.');
+    console.log('Self-test dashboard: saved-run labels, verdict counts/progress, duplicate prevention, safe rendering, polling, stop and downloads passed.');
 })().catch(error => { console.error(error); process.exitCode = 1; });
