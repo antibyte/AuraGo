@@ -9,6 +9,11 @@ function replacePinned(source, before, after, expected = 1) {
 export function adaptRegulatorA11y(source) {
     source = replacePinned(
         source,
+        '<input type="radio" name="reg-solve" checked={solve === id} onChange={() => setSolve(id)} />',
+        '<input type="radio" name="reg-solve" aria-label={`Solve for ${label.replace(/:$/, \'\')}`} checked={solve === id} onChange={() => setSolve(id)} />',
+    );
+    source = replacePinned(
+        source,
         '<TextCtrl value={min} readOnly className="calc-input ro light" />',
         '<TextCtrl value={min} readOnly ariaLabel={`${label.replace(/:$/, \'\')} minimum (${unit})`} className="calc-input ro light" />',
     );
@@ -56,6 +61,16 @@ export function adaptRegulatorA11y(source) {
         source,
         'className="calc-input ro light"\n              style={{ width: 200, textAlign: \'center\' }}',
         'className="calc-input ro light"\n              aria-label="Power comment"\n              style={{ width: 200, textAlign: \'center\' }}',
+    );
+    source = replacePinned(
+        source,
+        '<input\n                className="calc-input"\n                style={{ flex: 1 }}\n                readOnly\n                value={dataFileName}\n                placeholder=""\n              />',
+        '<input\n                aria-label="Regulators data file"\n                className="calc-input"\n                style={{ flex: 1 }}\n                readOnly\n                value={dataFileName}\n                placeholder=""\n              />',
+    );
+    source = replacePinned(
+        source,
+        '<button type="button" className="calc-btn" onClick={() => fileRef.current?.click()}>',
+        '<button type="button" className="calc-btn" aria-label="Browse regulators data file" onClick={() => fileRef.current?.click()}>',
     );
     return source;
 }

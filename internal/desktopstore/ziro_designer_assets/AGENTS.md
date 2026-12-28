@@ -58,8 +58,9 @@ Keep the adapter small and inspectable. The upstream UI remains English.
 Project folders and file deletions belong to the File Manager; Shared Save is
 explicit. Do not activate an external service to fill missing offline libraries.
 Adapted regulator inputs retain accessible names from the visible field,
-min/typ/max role and unit. Read-only result inputs stay exposed as read-only.
-Keep the pinned regulator source test in the image build.
+min/typ/max role and unit. The solve-for radios and regulator data-file field
+and chooser have explicit accessible names. Read-only result inputs stay
+exposed as read-only. Keep the pinned regulator source test in the image build.
 
 ## Verification
 

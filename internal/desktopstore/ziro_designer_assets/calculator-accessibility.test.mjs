@@ -30,6 +30,8 @@ for (const name of [
     'Overall tolerance maximum (%)',
     'Resistor tolerance (%)',
     'Power comment',
+    'Regulators data file',
+    'Browse regulators data file',
     'aria-label="Name"',
 ]) {
     assert.ok(adapted.includes(name), `missing accessible field label: ${name}`);
@@ -43,9 +45,13 @@ for (const solve of ['R1', 'R2', 'VOUT']) {
 assert.equal((adapted.match(/ariaLabel="Vref /g) || []).length, 3);
 assert.equal((adapted.match(/ariaLabel="Iadj /g) || []).length, 2);
 assert.equal((adapted.match(/ariaLabel="Overall tolerance /g) || []).length, 2);
+assert.equal((adapted.match(/aria-label="Regulators data file"/g) || []).length, 1);
+assert.equal((adapted.match(/aria-label="Browse regulators data file"/g) || []).length, 1);
+assert.ok(adapted.includes("aria-label={`Solve for ${label.replace(/:$/, '')}`}"), 'missing accessible solve-for radio name');
+assert.equal((adapted.match(/type="radio" name="reg-solve" aria-label=/g) || []).length, 1);
 assert.match(adapted, /value=\{min\} readOnly ariaLabel=/);
 assert.match(adapted, /value=\{max\} readOnly ariaLabel=/);
 assert.match(adapted, /value=\{tolMin\} readOnly ariaLabel="Overall tolerance minimum \(%\)"/);
 assert.match(adapted, /value=\{tolMax\} readOnly ariaLabel="Overall tolerance maximum \(%\)"/);
 assert.throws(() => adaptRegulatorA11y(source.replace('value={vrefMin}', 'value={missing}')), /Pinned upstream changed/);
-console.log('Ziro regulator source adapter: min/typ/max, units, read-only outputs and strict pin seam passed.');
+console.log('Ziro regulator source adapter: field roles, units, radios, file chooser, read-only outputs and strict pin seams passed.');
