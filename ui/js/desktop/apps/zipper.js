@@ -15,7 +15,7 @@
 
     function render(host, windowId, context) {
         if (!host) return;
-        const state = { container: host };
+        const state = { container: host, disposed: false, loadRevision: 0, loadedRevision: 0, loadPromise: Promise.resolve(false) };
         instances.set(windowId, state);
         const ctx = context || {};
         const esc = ctx.esc || (value => String(value == null ? '' : value));
@@ -323,7 +323,12 @@
         function renderTable() {
             if (!tbody) return;
             if (filteredEntries.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="5" class="zipper-empty">${esc(t('zipper.empty_archive'))}</td></tr>`;
+                const emptyMessage = zipPath
+                    ? esc(t('zipper.empty_archive'))
+                    : `${esc(t('zipper.no_archive'))} <button class="vd-tool-button zipper-empty-open" type="button" data-action="open-empty">${esc(t('zipper.open'))}</button>`;
+                tbody.innerHTML = `<tr><td colspan="5" class="zipper-empty">${emptyMessage}</td></tr>`;
+                const openEmptyButton = tbody.querySelector('[data-action="open-empty"]');
+                if (openEmptyButton) openEmptyButton.addEventListener('click', () => openFile());
                 return;
             }
             tbody.innerHTML = filteredEntries.map((e, i) => {
@@ -390,27 +395,50 @@
         }
 
         async function openFile() {
-            if (!openFileDialog) return;
-            const result = await openFileDialog({ filters: [{ label: t('desktop.file_dialog_zip'), extensions: archiveOpenExtensions }] });
-            if (result && !result.canceled && result.path) {
-                openZipPath(result.path);
+            if (!openFileDialog) {
+                if (!zipPath) setStatus(t('zipper.no_archive'));
+                return '';
             }
+            try {
+                const result = await openFileDialog({ filters: [{ label: t('desktop.file_dialog_zip'), extensions: archiveOpenExtensions }] });
+                if (result && !result.canceled && result.path) {
+                    return await openZipPath(result.path) ? result.path : '';
+                }
+            } catch (err) {
+                if (!zipPath) setStatus(t('zipper.no_archive'));
+                notify({ type: 'error', message: err.message || String(err) });
+            }
+            return '';
         }
 
-        function openZipPath(newPath) {
+        async function openZipPath(newPath) {
+            if (state.disposed || !newPath) return false;
             zipPath = newPath;
             currentDir = '';
             selected.clear();
+            entries = [];
+            filteredEntries = [];
+            archiveFormat = '';
+            skippedLinks = 0;
+            renderTable();
             const pathSpan = host.querySelector('.zipper-path');
             if (pathSpan) pathSpan.textContent = zipPath;
-            load();
+            state.loadPromise = load();
+            return await state.loadPromise;
         }
 
         async function load() {
-            if (!zipPath) { setStatus(t('zipper.no_archive')); return; }
+            if (!zipPath) {
+                setStatus(t('zipper.no_archive'));
+                renderTable();
+                return;
+            }
+            const path = zipPath;
+            const revision = ++state.loadRevision;
             setStatus(t('zipper.extracting'));
             try {
-                const body = await api('/api/desktop/archive/list?path=' + encodeURIComponent(zipPath));
+                const body = await api('/api/desktop/archive/list?path=' + encodeURIComponent(path));
+                if (state.disposed || revision !== state.loadRevision || path !== zipPath) return false;
                 entries = (body.entries || []).map(e => ({
                     name: e.name,
                     size: e.size || 0,
@@ -439,9 +467,13 @@
                 currentDir = '';
                 selected.clear();
                 applyFilter();
+                state.loadedRevision = revision;
+                return true;
             } catch (err) {
+                if (state.disposed || revision !== state.loadRevision || path !== zipPath) return false;
                 setStatus(t('zipper.error_list'));
                 notify({ type: 'error', message: err.message || String(err) });
+                return false;
             }
         }
 
@@ -522,8 +554,7 @@
             const cleanPaths = [...new Set((paths || []).map(normalizePath).filter(Boolean))];
             if (!cleanPaths.length) return false;
             if (cleanPaths.length === 1 && isOpenableArchive(cleanPaths[0])) {
-                openZipPath(cleanPaths[0]);
-                return true;
+                return await openZipPath(cleanPaths[0]);
             }
             return packPaths(cleanPaths);
         }
@@ -544,7 +575,7 @@
                 setStatus(t('zipper.created'));
                 notify({ type: 'success', message: t('zipper.created') });
                 if (typeof ctx.loadBootstrap === 'function') await ctx.loadBootstrap();
-                openZipPath(dest);
+                await openZipPath(dest);
                 return true;
             } catch (err) {
                 setStatus(t('zipper.error_create'));
@@ -554,24 +585,38 @@
         }
 
         async function extractHere() {
-            if (!zipPath) return;
-            const dest = zipPath.split('/').slice(0, -1).join('/') || '.';
-            await extractTo(dest);
+            const path = zipPath || await openFile();
+            if (!path || state.disposed || zipPath !== path) return;
+            const revision = state.loadRevision;
+            const dest = path.split('/').slice(0, -1).join('/') || '.';
+            await extractTo(dest, { archivePath: path, revision: revision });
         }
 
-        async function extractTo(dest) {
-            if (!zipPath) return;
+        async function extractTo(dest, expected) {
+            let path = expected && expected.archivePath ? expected.archivePath : zipPath;
+            let revision = expected && Number.isInteger(expected.revision) ? expected.revision : state.loadRevision;
+            if (!path) {
+                path = await openFile();
+                if (!path) return;
+                revision = state.loadRevision;
+            }
+            if (state.disposed || zipPath !== path || revision !== state.loadRevision) return;
+            if (state.loadedRevision !== revision) {
+                const loaded = await state.loadPromise;
+                if (!loaded || state.disposed || zipPath !== path || revision !== state.loadRevision || state.loadedRevision !== revision) return;
+            }
             if (!dest) {
-                dest = await chooseExtractFolder(zipPath.split('/').slice(0, -1).join('/') || 'Documents');
-                if (!dest) return;
+                dest = await chooseExtractFolder(path.split('/').slice(0, -1).join('/') || 'Documents');
+                if (!dest || state.disposed || zipPath !== path || revision !== state.loadRevision) return;
             }
             setStatus(t('zipper.extracting'));
             try {
                 await api('/api/desktop/extract', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ path: zipPath, dest: dest })
+                    body: JSON.stringify({ path: path, dest: dest })
                 });
+                if (state.disposed || zipPath !== path || revision !== state.loadRevision) return;
                 setStatus(t('zipper.extracted'));
                 notify({ type: 'success', message: t('zipper.extracted') });
                 if (typeof ctx.loadBootstrap === 'function') await ctx.loadBootstrap();
@@ -579,6 +624,7 @@
                     openApp('files', { path: dest });
                 }
             } catch (err) {
+                if (state.disposed || zipPath !== path || revision !== state.loadRevision) return;
                 setStatus(t('zipper.error_extract'));
                 notify({ type: 'error', message: err.message || String(err) });
             }
@@ -647,7 +693,7 @@
 
         state.dropDesktopFiles = createArchiveFromPaths;
         state.dropHostFiles = createArchiveFromHostFiles;
-        load();
+        state.loadPromise = load();
 
         const appEl = host.querySelector('.zipper-app');
         if (appEl) {
@@ -710,7 +756,12 @@
     }
 
     function dispose(windowId) {
-        instances.delete(windowId);
+        const state = instances.get(windowId);
+        if (state) {
+            state.disposed = true;
+            state.loadRevision++;
+            instances.delete(windowId);
+        }
     }
 
     async function dropDesktopFiles(windowId, paths) {

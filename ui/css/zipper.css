@@ -205,6 +205,10 @@
     color: var(--zipper-muted);
 }
 
+.zipper-empty-open {
+    margin-inline-start: 8px;
+}
+
 .zipper-status {
     flex: 0 0 auto;
     padding: 6px 12px;
