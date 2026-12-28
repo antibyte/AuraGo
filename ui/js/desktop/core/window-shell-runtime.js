@@ -940,7 +940,7 @@
             if (index === firstCategory) html += '<span class="vd-start-rail-separator" aria-hidden="true"></span>';
             const label = startCategoryLabel(entry.id);
             const selected = entry.id === active;
-            html += `<button class="vd-start-category" type="button" role="tab" data-category="${esc(entry.id)}" aria-selected="${selected ? 'true' : 'false'}" tabindex="${selected ? '0' : '-1'}" style="--start-index:${index}">
+            html += `<button class="vd-start-category" type="button" role="tab" data-category="${esc(entry.id)}" aria-label="${esc(label)}" title="${esc(label)}" aria-selected="${selected ? 'true' : 'false'}" tabindex="${selected ? '0' : '-1'}" style="--start-index:${index}">
                 ${iconMarkup(startCategoryIcon(entry.id), label.slice(0, 1), 'vd-start-category-icon', 20)}
                 <span class="vd-start-category-label">${esc(label)}</span>
                 ${entry.count ? `<span class="vd-start-category-count">${entry.count}</span>` : ''}

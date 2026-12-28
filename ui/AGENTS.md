@@ -1377,14 +1377,17 @@ New app-scoped prefixes must contain no `ad` substring; verify
   category, e.g. agent-generated ones, fall into `installed`) drives a rail (`#vd-start-rail`, tablist) beside
   the app pane (`#vd-start-pane-head` + `#vd-start-apps`). "Recent" appears only
   with history, "All apps" lists sections per category, search shows a flat result
-  list and dims the rail. `START_MENU_CATEGORIES` in `core/window-shell-runtime.js`
+  list and dims the rail. A completed single search result is visibly current and
+  opens with Enter; category labels remain full on hover and keyboard focus.
+  `START_MENU_CATEGORIES` in `core/window-shell-runtime.js`
   must mirror the Go list; labels are `desktop.category_<id>` plus
   `desktop.start_*` in all sixteen desktop locales. Hover switches after a short
   intent delay (mouse only), arrows move within the rail and hand focus to the
   pane and back; the active pill slides via `--vd-rail-y`, pane switches reuse the
   open cascades, everything gated by `data-animations`/reduced motion. The
   selection persists in `aurago.desktop.startCategory.v1`. Verify
-  `TestDesktopStartMenuCategoriesStayInSync` and
+  `TestDesktopStartMenuCategoriesStayInSync`,
+  `TestDesktopEverydayStartSpotlightSettingsFocusAndPagingBrowser` and
   `TestBuiltinAppsCarryStartMenuCategories`.
 - Spotlight responses belong to a search generation and open instance. Quick
   Chat owns its AbortController/reader through widget cleanup. Shell popups
