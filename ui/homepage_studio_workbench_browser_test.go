@@ -1036,7 +1036,7 @@ func TestHomepageStudioWorkbenchBrowser(t *testing.T) {
 				result.Get("head.bottom").Num() > result.Get("panel.top").Num()+1 {
 				t.Fatalf("%d px: preview controls must remain inside the zone and above the page: %s", windowWidth, result.JSON("", ""))
 			}
-			for _, reachable := range result.Get("reachable").Array() {
+			for _, reachable := range result.Get("reachable").Arr() {
 				if !reachable.Bool() {
 					t.Fatalf("%d px: a viewport control is clipped or covered: %s", windowWidth, result.JSON("", ""))
 				}
