@@ -71,7 +71,7 @@ async function renderOllamaSection(section) {
             result: {
                 target: 'ollama-test-result',
                 pending: t('config.ollama.managed_checking'),
-                success: outcome => t('config.ollama.connection_ok', { version: outcome.body.version, count: outcome.body.count })
+                success: ollamaConnectionResult
             }
         });
         AuraConfigActions.register('ollama-recreate', {
@@ -107,6 +107,17 @@ function ollamaSetManagedBanner(banner, state, message) {
 
 function ollamaEffectiveURL(mi) {
     return isDockerRuntime() ? 'http://aurago_ollama_managed:11434' : 'http://127.0.0.1:' + (mi.container_port || 11434);
+}
+
+function ollamaConnectionResult(outcome) {
+    const body = outcome && outcome.body || {};
+    const count = Number(body.count);
+    const locale = String(window.SYSTEM_LANG || document.documentElement.lang || 'en').toLowerCase().split(/[-_]/)[0];
+    let category = 'other';
+    try { category = new Intl.PluralRules(locale).select(Number.isFinite(count) ? count : 0); } catch (_) { /* use the default form */ }
+    const key = 'config.ollama.connection_ok_' + category;
+    const message = t(key, { version: body.version, count: body.count });
+    return message && message !== key ? message : t('config.ollama.connection_ok', { version: body.version, count: body.count });
 }
 
 function ollamaOperationText(op) {

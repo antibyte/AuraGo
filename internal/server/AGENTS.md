@@ -6,6 +6,13 @@ Server-owned HTTP and cross-component integration contracts.
 
 ## Ownership
 
+- Local `/api/music-generation/test` checks ACE-Step readiness without waking
+  a standby worker or generating audio. Preserve stable standby, starting and
+  busy error codes so Config can explain the state; map unknown runtime errors
+  to the generic not-ready code rather than returning host or runtime details.
+  Verify `TestLocalMusicTestErrorCodeKeepsOnlyKnownStates` and
+  `TestLocalMusicConfigBrowser`.
+
 - RTL-SDR configuration uses admin-only `PUT /api/desktop/rtl-sdr/config`.
   Reuse `RTLSDRConfig.Validate` for quota bounds including zero (10 GB default).
   Check enumerated devices and receiver activity before publishing the atomic

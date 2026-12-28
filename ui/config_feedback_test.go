@@ -86,10 +86,13 @@ func TestConfigFeedbackScriptContract(t *testing.T) {
 	}
 
 	integration := normalizeAssetText(mustReadUIFile(t, "js/config/integration_actions.js"))
-	for _, marker := range []string{"cfgActionResult.html", `data-config-action-draft="true"`, "draftPatch", "JSON.stringify({ draft:", "successDetail: true"} {
+	for _, marker := range []string{"cfgActionResult.html", `data-config-action-draft="true"`, "draftPatch", "JSON.stringify({ draft:", "config.integration_test.success"} {
 		if !strings.Contains(integration, marker) {
 			t.Errorf("integration_actions.js missing %q", marker)
 		}
+	}
+	if strings.Contains(integration, "successDetail: true") {
+		t.Error("generic integration successes must not append an unlocalized server message")
 	}
 
 	catalog := normalizeAssetText(mustReadUIFile(t, "js/config/catalog.js"))
@@ -613,6 +616,46 @@ func TestConfigIntegrationRequirementsNameAndFocusFieldsBrowser(t *testing.T) {
 		expect('token link focuses its field', document.activeElement.id, 'ansible-token');
 		state.set('ansible.token', 'synthetic-token');
 		expect('sidecar test becomes available', button.dataset.configActionLocked, 'false');
+		return JSON.stringify(failures);
+	}`)
+}
+
+func TestConfigIntegrationSuccessStaysLocalizedBrowser(t *testing.T) {
+	page := feedbackPage(t, `
+		<div class="field-group"><div class="field-label">Bot token</div><input data-path="telegram.bot_token"></div>
+		<button id="integration-telegram-test-btn" type="button" data-config-action-draft="true">Test Telegram</button><div id="integration-telegram-test-btn-result"></div>
+		<div class="field-group"><div class="field-label">Bot token</div><input data-path="discord.bot_token"></div>
+		<button id="integration-discord-test-btn" type="button" data-config-action-draft="true">Test Discord</button><div id="integration-discord-test-btn-result"></div>
+		<div class="field-group"><div class="field-label">Home Assistant URL</div><input data-path="home_assistant.url"></div>
+		<div class="field-group"><div class="field-label">Access token</div><input data-path="home_assistant.access_token"></div>
+		<button id="integration-home-assistant-test-btn" type="button" data-config-action-draft="true">Test Home Assistant</button><div id="integration-home-assistant-test-btn-result"></div>
+		<div class="field-group"><div class="field-label">Proxmox URL</div><input data-path="proxmox.url"></div>
+		<div class="field-group"><div class="field-label">Token ID</div><input data-path="proxmox.token_id"></div>
+		<div class="field-group"><div class="field-label">Token secret</div><input data-path="proxmox.secret"></div>
+		<button id="integration-proxmox-test-btn" type="button" data-config-action-draft="true">Test Proxmox</button><div id="integration-proxmox-test-btn-result"></div>`)
+	if err := page.AddScriptTag("", normalizeAssetText(mustReadUIFile(t, "js/config/integration_actions.js"))); err != nil {
+		t.Fatalf("load integration actions: %v", err)
+	}
+	evalFailures(t, page, `async () => {
+		const failures = [];
+		const ids = ['telegram', 'discord', 'home_assistant', 'proxmox'];
+		const fields = {
+			telegram: { bot_token: 'synthetic-telegram-token' },
+			discord: { bot_token: 'synthetic-discord-token' },
+			home_assistant: { url: 'http://ha.invalid', access_token: 'synthetic-ha-token' },
+			proxmox: { url: 'https://pve.invalid', token_id: 'synthetic@pve!test', secret: 'synthetic-pve-secret' }
+		};
+		window.I18N['config.integration_test.success'] = 'Verbindung erfolgreich.';
+		window.AuraConfigState.init(fields);
+		window.AuraConfigState.bind(document);
+		window.fetch = async () => new Response(JSON.stringify({ status: 'ok', message: 'English connection successful detail' }), { status: 200 });
+		for (const id of ids) {
+			const button = 'integration-' + id.replace('_', '-') + '-test-btn';
+			window.AuraConfigIntegrationActions.bind(id);
+			await window.AuraConfigActions.run(button);
+			const result = document.getElementById(button + '-result');
+			if (result.textContent !== 'Verbindung erfolgreich.') failures.push(id + ' produced duplicate or untranslated success: ' + result.textContent);
+		}
 		return JSON.stringify(failures);
 	}`)
 }

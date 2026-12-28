@@ -76,3 +76,30 @@ func TestConfigGenericIntegrationTestTranslationsCoverAllLocales(t *testing.T) {
 		}
 	}
 }
+
+func TestOllamaConnectionPluralTranslationsCoverAllLocales(t *testing.T) {
+	t.Parallel()
+
+	required := map[string][]string{
+		"cs": {"one", "few", "many"}, "da": {"one"}, "de": {"one"}, "el": {"one"},
+		"en": {"one"}, "es": {"one"}, "fr": {"one"}, "hi": {"one"}, "it": {"one"},
+		"nl": {"one"}, "no": {"one"}, "pl": {"one", "few", "many"}, "pt": {"one"}, "sv": {"one"},
+	}
+	for _, locale := range []string{"cs", "da", "de", "el", "en", "es", "fr", "hi", "it", "ja", "nl", "no", "pl", "pt", "sv", "zh"} {
+		var values map[string]string
+		if err := json.Unmarshal(mustReadUIFile(t, "lang/config/sections/"+locale+".json"), &values); err != nil {
+			t.Fatalf("parse %s translations: %v", locale, err)
+		}
+		base := "config.ollama.connection_ok"
+		if strings.TrimSpace(values[base]) == "" {
+			t.Errorf("%s is missing translation %q", locale, base)
+		}
+		for _, category := range required[locale] {
+			key := base + "_" + category
+			value := strings.TrimSpace(values[key])
+			if value == "" || !strings.Contains(value, "{version}") || !strings.Contains(value, "{count}") {
+				t.Errorf("%s is missing a complete translation for %q", locale, key)
+			}
+		}
+	}
+}

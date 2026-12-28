@@ -138,8 +138,7 @@
                 target: result,
                 pending: () => text('config.integration_test.testing', 'Testing connection...'),
                 success: () => text('config.integration_test.success', 'Connection successful.'),
-                failure: () => text('config.integration_test.failure', 'Connection test failed.'),
-                successDetail: true
+                failure: () => text('config.integration_test.failure', 'Connection test failed.')
             }
         });
     }

@@ -223,6 +223,31 @@ func TestTaskRouterDecisionsCacheAndGeneration(t *testing.T) {
 	}
 }
 
+func TestTaskRouterPreviewReportsDecisionsTimeout(t *testing.T) {
+	resetTaskRouterTestState(t)
+	cfg, run, request := taskRouterFixture()
+	cfg.Decisions.Enabled = true
+	cfg.LLMRouter.DecisionsFallback = true
+	cfg.LLMRouter.HelperFallback = true
+	cfg.LLMRouter.HelperTimeoutMS = 40
+	run.UserIntent = "Bitte mach daraus etwas Passendes"
+	request.Messages[0].Content = run.UserIntent
+	fake := &fakeTaskDecisions{available: true, evaluate: func(ctx context.Context, _ decisions.Request) (decisions.Response, error) {
+		<-ctx.Done()
+		return decisions.Response{}, ctx.Err()
+	}}
+	run.RoutingDecisions = fake
+	run.TaskRoutingPreview = true
+	run.TaskRoutingClassifier = "decisions"
+	if err := PrepareTaskRouting(context.Background(), &request, &run); err != nil {
+		t.Fatalf("preview: %v", err)
+	}
+	checks := run.TaskRouting.PreviewChecks
+	if checks == nil || checks.LocalRules != "checked" || checks.Decisions != "timeout" || checks.Helper != "skipped" {
+		t.Fatalf("preview classifier checks = %#v", checks)
+	}
+}
+
 func TestTaskRouterDecisionsImmutableBoundedInputAndChannels(t *testing.T) {
 	const secret = "router-sensitive-test-value"
 	release := security.RegisterScopedSensitiveExact(secret)

@@ -42,7 +42,7 @@ New app-scoped prefixes must contain no `ad` substring; verify
 
 - Homelab security settings keep explicit grants and read-only priority visible in all sixteen locales. Composio's toolkit dialog saves an explicit active-account binding; empty means a single unambiguous active account. Manifest/OmniRoute help must explain interface plus browser URL for remote access. Home Assistant exposes its existing `readonly: false` default without changing stored grants. Paperless deletion uses the shared delete confirmation; connection-test failures show localized service/status feedback and never echo upstream response documents. Verify new grant defaults and save/reload with `TestHomelabSecurityConfigBrowser`, plus Paperless errors with `TestPaperlessConnectionErrorFeedbackBrowser` and `TestPaperlessErrorLocaleKeys`.
 
-- Integration readiness messages identify missing required fields and link to them so keyboard and pointer users can focus the exact field. Ansible local mode does not require sidecar URL or token; sidecar mode requires both. Verify `TestConfigIntegrationRequirementsNameAndFocusFieldsBrowser`.
+- Integration readiness messages identify missing required fields and link to them so keyboard and pointer users can focus the exact field. Ansible local mode does not require sidecar URL or token; sidecar mode requires both. Generic integration test success uses one localized line and does not append a server message in another language. Verify `TestConfigIntegrationRequirementsNameAndFocusFieldsBrowser` and `TestConfigIntegrationSuccessStaysLocalizedBrowser`.
 
 - Config password fields accept a replacement only after trusted text input, paste, drop, dictation, IME composition, or mobile text input. Shared draft synchronization preserves stored values otherwise and clears bounded input authorization on discard, keyup, blur, or completed input so delayed autofill cannot create a draft. Provider test/save/OAuth reads and modal snapshots use the same explicit-input rule. Knowledge and Desktop Store dialogs bind `js/shared/explicit-secret-input.js` to editable secrets outside Config and read them only through that guard. Keep actual login forms outside the Config guard. The New Secret dialog needs associated labels and translated show/hide names. Verify `TestConfigStateBrowserSmoke`, `TestConfigDeviceToLDAPLateChangesPreserveIntentionalEditsBrowser`, `TestSecretsStandaloneExplicitInputBrowser`, and `TestProviderRevisionAndSavedTestsBrowser`.
 
@@ -246,7 +246,7 @@ New app-scoped prefixes must contain no `ad` substring; verify
 - Translate Obsidian and printer probe codes in their section modules. Map failed status reads through `reasonText` as well as action results. Do not claim that public status verifies the Obsidian key. Verify `TestConfigLocalProbeFeedbackBrowser`.
 - Explicit credential removal survives a change of authentication type in the same modal. Verify `TestProviderClearKeySurvivesAuthTypeChangeBrowser` in addition to same-authentication removal.
 
-- Ollama config displays a derived read-only URL in managed mode. Connection tests and Recreate require saved settings; Recreate confirms interruption and polls its receipt through slow image/model downloads. Docker read-only disables lifecycle mutations, not observation. Polls end on terminal state/navigation and ignore detached or stale responses. Embeddings show managed Ollama model state. All operation labels and help remain translated in all 16 locales. Verify `TestOllamaManagedLifecycleBrowser` and `TestOllamaOperationLocalesAreComplete`.
+- Ollama config displays a derived read-only URL in managed mode. Connection tests and Recreate require saved settings; Recreate confirms interruption and polls its receipt through slow image/model downloads. Docker read-only disables lifecycle mutations, not observation. Polls end on terminal state/navigation and ignore detached or stale responses. Embeddings show managed Ollama model state. Connection model counts use the active locale's plural category. All operation labels and help remain translated in all 16 locales. Verify `TestOllamaManagedLifecycleBrowser`, `TestOllamaOperationLocalesAreComplete` and `TestOllamaConnectionPluralTranslationsCoverAllLocales`.
 
 - EasyDrag's optional resumable processing uses the existing Config flows group and native
   Boolean save path. `flows.durable_enabled` is false unless explicitly set; enabling requires
@@ -412,8 +412,11 @@ New app-scoped prefixes must contain no `ad` substring; verify
   in both the selector and its missing-provider check without adding it to
   the shared provider registry. Keep model switching draft-safe and
   constrain Flash to Auto/Vulkan. Show the speed warning for low-end and
-  integrated GPUs and the model terms link only when Flash is selected. Verify
-  `TestLocalMusicConfigBrowser` and `TestLocalMusicLocaleCoverage`.
+  integrated GPUs and the model terms link only when Flash is selected.
+  Explain that Start or the first music job may download large runtime/model
+  files and use GPU resources. Connection Test must not wake standby or create
+  music; show standby, starting and failure as distinct localized outcomes.
+  Verify `TestLocalMusicConfigBrowser` and `TestLocalMusicLocaleCoverage`.
 
 - Speech to text mounts `cfg/local_asr.js` under `whisper`. Keep verified install, repair, testing, disablement and removal on the dedicated admin API. Show disk, RAM, VRAM and CPU consent before activation. Preserve unrelated drafts and guard asynchronous status by the mounted panel. Verify `TestConfigNanoBrowser`.
 - Chat resolves microphone policy before browser recognition. A Nano capture uses the server recorder and binds the upload to the chosen mode. Preserve explicit Speech Lab capture and its turn token. Regenerate the chat runtime and main bundles after changes.
@@ -638,14 +641,17 @@ New app-scoped prefixes must contain no `ad` substring; verify
 
 - `cfg/llm_router.js` uses the shared saved/draft config path. Empty provider
   clears its model override; missing saved providers remain visible. Preview
-  requires a clean draft and uses saved settings, with a separate explicit
-  helper action and cancellation on disposal. `common.llm_router.*` covers all
+  requires a clean draft and uses saved settings; it simulates route selection
+  without running the selected target model or task. Its local-rules, Helper and
+  Decisions rows distinguish not-run, skipped, checking, checked, timeout and
+  failure; input edits clear stale statuses. Explicit Helper/Decisions checks
+  can contact their configured classifier and may incur charges. `common.llm_router.*` covers all
   sixteen locales. Chat/Desktop `llm_route` badges use text-only, turn-scoped
   metadata. Their `AuraLLMRouteLabel`/`AuraLLMRouteBadge` helpers live in the
   production `js/shared/shared-core.js`; browser tests must use the page's
   loaded helpers without injecting them from legacy `shared.js`.
   Dashboard counters never imply unreported usage is free. Verify
-  `TestLLMRouterConfigBrowser`, `TestTaskRouter*` and canonical UI bundles.
+  `TestLLMRouterConfigBrowser`, `TestTaskRouter*`, `TestLLMRouter*` and canonical UI bundles.
   Offer Agnes chat providers and their configured models, including models newer
   than the catalog; exclude Agnes image/video generation choices.
 - Config personality/provider dropdowns (`personalities_ref`, `provider_ref`) never drop a saved value: an

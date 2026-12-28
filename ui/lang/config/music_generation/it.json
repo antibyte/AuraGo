@@ -1,5 +1,5 @@
 {
-  "config.music_gen.state_standby": "Disponibile su richiesta",
+  "config.music_gen.state_standby": "In attesa (si avvia quando serve)",
   "config.music_gen.vulkan_help": "Vulkan usa modelli separati per supportare più GPU. Richiede Docker su Linux con un driver Vulkan funzionante.",
   "config.music_gen.action_start": "Avvio del servizio…",
   "config.music_gen.action_stop": "Arresto del servizio…",
@@ -93,7 +93,7 @@
   "config.music_gen.flash_gpu": "Flash richiede Vulkan su Linux e almeno 5 GiB di memoria GPU libera oltre alla riserva.",
   "config.music_gen.vram_busy": "La GPU è occupata. Riprova al termine dell’attività in corso.",
   "config.music_gen.local_provider": "Musica locale",
-  "config.music_gen.local_help": "Docker richiede accesso in scrittura. L’avvio o la prima richiesta prepara il modello e lo verifica con un campione audio. I file restano disponibili dopo l’arresto.",
+  "config.music_gen.local_help": "Docker richiede l’accesso in scrittura. L’avvio o il primo lavoro musicale può scaricare file voluminosi del runtime e del modello e usare risorse GPU per verificare il profilo con un breve campione audio. Testa connessione non riattiva il servizio in attesa. I file restano disponibili dopo l’arresto.",
   "config.music_gen.state_disabled": "Disattivato",
   "config.music_gen.state_probing": "Verifica hardware",
   "config.music_gen.state_downloading": "Download",
@@ -109,5 +109,9 @@
   "config.music_gen.provider_help": "Scegli un modello locale o un fornitore cloud.",
   "config.music_gen.device_help": "Scheda grafica o dispositivo di calcolo su cui gira il modello locale. \"auto\" sceglie da solo.",
   "config.music_gen.reserve_help": "Memoria grafica in GiB che il modello locale lascia libera per altri programmi (0-256, predefinito 1).",
-  "config.music_gen.timeout_help": "Dopo questo tempo AuraGo annulla una generazione locale (30-1800 secondi, predefinito 1800)."
+  "config.music_gen.timeout_help": "Dopo questo tempo AuraGo annulla una generazione locale (30-1800 secondi, predefinito 1800).",
+  "config.music_gen.test_standby": "Il servizio è in attesa. Testa connessione non lo riattiva. Scegli Avvia o avvia un lavoro musicale.",
+  "config.music_gen.test_starting": "Il servizio si sta avviando. Attendi il controllo dello stato e riprova.",
+  "config.music_gen.test_busy": "Il servizio è in uso. Riprova al termine del lavoro.",
+  "config.music_gen.test_local_unavailable": "Il servizio locale non è pronto. Controlla stato ed errori nella sezione Musica locale."
 }

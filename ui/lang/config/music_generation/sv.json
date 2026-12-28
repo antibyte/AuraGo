@@ -1,5 +1,5 @@
 {
-  "config.music_gen.state_standby": "Klar vid behov",
+  "config.music_gen.state_standby": "Viloläge (startar vid behov)",
   "config.music_gen.vulkan_help": "Vulkan använder separata modeller för bredare GPU-stöd. Kräver en Linux-Docker-värd med en fungerande Vulkan-drivrutin.",
   "config.music_gen.action_start": "Startar tjänsten…",
   "config.music_gen.action_stop": "Stoppar tjänsten…",
@@ -93,7 +93,7 @@
   "config.music_gen.flash_gpu": "Flash kräver Vulkan på Linux och minst 5 GiB ledigt GPU-minne utöver reserven.",
   "config.music_gen.vram_busy": "GPU:n är upptagen. Försök igen när den pågående uppgiften är klar.",
   "config.music_gen.local_provider": "Lokal musik",
-  "config.music_gen.local_help": "Docker behöver skrivbehörighet. Start eller den första förfrågan förbereder modellen och testar den med ett ljudprov. Filerna sparas när du stoppar tjänsten.",
+  "config.music_gen.local_help": "Docker behöver skrivbehörighet. Start eller det första musikjobbet kan hämta stora runtime- och modelfiler och använda GPU-resurser för att kontrollera profilen med ett kort ljudprov. Anslutningstest väcker inte tjänsten från viloläge. Filerna behålls när tjänsten stoppas.",
   "config.music_gen.state_disabled": "Inaktiverad",
   "config.music_gen.state_probing": "Kontrollerar hårdvara",
   "config.music_gen.state_downloading": "Laddar ned",
@@ -109,5 +109,9 @@
   "config.music_gen.provider_help": "Välj en lokal modell eller en molnleverantör.",
   "config.music_gen.device_help": "Grafikkort eller beräkningsenhet som den lokala modellen körs på. \"auto\" väljer själv.",
   "config.music_gen.reserve_help": "Grafikminne i GiB som den lokala modellen lämnar ledigt för andra program (0-256, standard 1).",
-  "config.music_gen.timeout_help": "Efter den här tiden avbryter AuraGo en lokal generering (30-1800 sekunder, standard 1800)."
+  "config.music_gen.timeout_help": "Efter den här tiden avbryter AuraGo en lokal generering (30-1800 sekunder, standard 1800).",
+  "config.music_gen.test_standby": "Tjänsten är i viloläge. Anslutningstest väcker den inte. Välj Starta eller starta ett musikjobb.",
+  "config.music_gen.test_starting": "Tjänsten startar. Vänta på statuskontrollen och försök sedan igen.",
+  "config.music_gen.test_busy": "Tjänsten används. Försök igen när jobbet är klart.",
+  "config.music_gen.test_local_unavailable": "Den lokala tjänsten är inte redo. Kontrollera status och fel under Lokal musik."
 }

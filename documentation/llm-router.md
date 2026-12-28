@@ -115,6 +115,9 @@ metadata probe or task execution. **Ask helper once** becomes available for an
 uncertain result when a configured helper could change the outcome. This explicit
 action may incur provider cost and consumes the same quota as ordinary routing.
 Preview never inserts a chat message or changes a session's previous decision.
+Each preview reports local rules, Helper and Decisions separately as not run,
+skipped, checking, checked, timed out or failed. The preview simulates route
+selection only: it never runs the selected target model or the example task.
 
 **Ask Decisions once** explicitly tests an unclear example using the configured
 service and shared quota. Preview bypasses and never populates production caches.

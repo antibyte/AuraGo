@@ -575,6 +575,7 @@
   "config.ollama.endpoint_help": "Hanterat läge ställer in URL automatiskt. Spara ändringarna före test eller återskapande.",
   "config.ollama.test_connection": "Testa anslutning",
   "config.ollama.connection_ok": "Ollama {version} · {count} modeller",
+  "config.ollama.connection_ok_one": "Ollama {version} · {count} modell",
   "config.ollama.recreate_confirm": "Återskapa den sparade containern? Inferens avbryts; modellvolymer behålls.",
   "config.ollama.docker_readonly": "Docker är skrivskyddat. Tillåt skrivning för att hantera Ollama.",
   "config.ollama.container_unverified": "Containern körs; testa API-anslutningen.",

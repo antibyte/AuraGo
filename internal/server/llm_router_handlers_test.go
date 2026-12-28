@@ -84,6 +84,19 @@ func TestLLMRouterPreviewAndAdminContract(t *testing.T) {
 		if rec.Code != tc.status {
 			t.Fatalf("%s %s status=%d want %d: %s", tc.method, tc.path, rec.Code, tc.status, rec.Body.String())
 		}
+		if tc.method == "POST" && tc.path == "preview" && rec.Code == http.StatusOK {
+			var body struct {
+				Decision struct {
+					Checks map[string]string `json:"preview_checks"`
+				} `json:"decision"`
+			}
+			if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+				t.Fatalf("parse preview: %v", err)
+			}
+			if body.Decision.Checks["local_rules"] != "checked" || body.Decision.Checks["helper"] != "skipped" || body.Decision.Checks["decisions"] != "skipped" {
+				t.Fatalf("preview checks = %#v", body.Decision.Checks)
+			}
+		}
 		if strings.Contains(rec.Body.String(), "router-test-fixture") || strings.Contains(rec.Body.String(), "Implement a Go function") {
 			t.Fatal("preview exposed credentials or prompt")
 		}

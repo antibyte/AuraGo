@@ -1,5 +1,5 @@
 {
-  "config.music_gen.state_standby": "Available on demand",
+  "config.music_gen.state_standby": "Standby (starts when needed)",
   "config.music_gen.vulkan_help": "Vulkan uses separate models for broader GPU support. Requires a Linux Docker host with a working Vulkan driver.",
   "config.music_gen.action_start": "Starting service…",
   "config.music_gen.action_stop": "Stopping service…",
@@ -93,7 +93,7 @@
   "config.music_gen.flash_gpu": "Flash needs Vulkan on Linux and at least 5 GiB of free GPU memory beyond the reserve.",
   "config.music_gen.vram_busy": "The GPU is busy. Try again when the current job finishes.",
   "config.music_gen.local_provider": "Local music",
-  "config.music_gen.local_help": "Docker needs write access. Start or the first request sets up the model and tests it with an audio sample. Stopping keeps the files.",
+  "config.music_gen.local_help": "Docker needs write access. Start or the first music job may download large runtime and model files and use GPU resources to verify the profile with a short audio sample. Test Connection does not wake the standby service. Stopping keeps the files.",
   "config.music_gen.state_disabled": "Disabled",
   "config.music_gen.state_probing": "Checking hardware",
   "config.music_gen.state_downloading": "Downloading",
@@ -109,5 +109,9 @@
   "config.music_gen.provider_help": "Choose a local model or a cloud provider.",
   "config.music_gen.device_help": "Graphics card or compute device the local model runs on. \"auto\" chooses on its own.",
   "config.music_gen.reserve_help": "Graphics memory in GiB that the local model leaves free for other programs (0-256, default 1).",
-  "config.music_gen.timeout_help": "After this time AuraGo cancels a local generation (30-1800 seconds, default 1800)."
+  "config.music_gen.timeout_help": "After this time AuraGo cancels a local generation (30-1800 seconds, default 1800).",
+  "config.music_gen.test_standby": "The service is in standby. Test Connection does not wake it. Choose Start or start a music job.",
+  "config.music_gen.test_starting": "The service is starting. Wait for the status check, then try again.",
+  "config.music_gen.test_busy": "The service is in use. Try again after the current job finishes.",
+  "config.music_gen.test_local_unavailable": "The local service is not ready. Check its status and errors under Local music."
 }

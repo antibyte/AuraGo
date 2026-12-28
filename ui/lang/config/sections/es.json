@@ -575,6 +575,7 @@
   "config.ollama.endpoint_help": "El modo administrado establece la URL automáticamente. Guarda los cambios antes de probar o recrear.",
   "config.ollama.test_connection": "Probar conexión",
   "config.ollama.connection_ok": "Ollama {version} · {count} modelos",
+  "config.ollama.connection_ok_one": "Ollama {version} · {count} modelo",
   "config.ollama.recreate_confirm": "¿Recrear el contenedor guardado? Se interrumpe la inferencia; se conservan los volúmenes de modelos.",
   "config.ollama.docker_readonly": "Docker es de solo lectura. Permite la escritura para administrar Ollama.",
   "config.ollama.container_unverified": "El contenedor está activo; prueba la conexión API.",

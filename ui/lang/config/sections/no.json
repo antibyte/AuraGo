@@ -575,6 +575,7 @@
   "config.ollama.endpoint_help": "Administrert modus angir URL automatisk. Lagre endringer før testing eller gjenoppretting.",
   "config.ollama.test_connection": "Test tilkobling",
   "config.ollama.connection_ok": "Ollama {version} · {count} modeller",
+  "config.ollama.connection_ok_one": "Ollama {version} · {count} modell",
   "config.ollama.recreate_confirm": "Opprette den lagrede containeren på nytt? Inferens avbrytes; modellvolumer beholdes.",
   "config.ollama.docker_readonly": "Docker er skrivebeskyttet. Tillat skriving for å administrere Ollama.",
   "config.ollama.container_unverified": "Containeren kjører; test API-tilkoblingen.",

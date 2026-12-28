@@ -1,5 +1,5 @@
 {
-  "config.music_gen.state_standby": "Disponible bajo demanda",
+  "config.music_gen.state_standby": "En espera (se inicia cuando hace falta)",
   "config.music_gen.vulkan_help": "Vulkan utiliza modelos separados para admitir más GPU. Requiere Docker en Linux con un controlador Vulkan funcional.",
   "config.music_gen.action_start": "Iniciando el servicio…",
   "config.music_gen.action_stop": "Deteniendo el servicio…",
@@ -93,7 +93,7 @@
   "config.music_gen.flash_gpu": "Flash requiere Vulkan en Linux y al menos 5 GiB de memoria libre en la GPU además de la reserva.",
   "config.music_gen.vram_busy": "La GPU está ocupada. Vuelve a intentarlo cuando termine la tarea actual.",
   "config.music_gen.local_provider": "Música local",
-  "config.music_gen.local_help": "Docker necesita acceso de escritura. Al pulsar Iniciar o hacer la primera solicitud se configura el modelo y se prueba con una muestra de audio. Los archivos se conservan al detenerlo.",
+  "config.music_gen.local_help": "Docker necesita permisos de escritura. Al iniciar o ejecutar la primera tarea musical se pueden descargar archivos grandes del entorno y del modelo y usar recursos de GPU para verificar el perfil con una breve muestra de audio. Probar conexión no activa el servicio en espera. Al detenerlo se conservan los archivos.",
   "config.music_gen.state_disabled": "Desactivado",
   "config.music_gen.state_probing": "Verificando hardware",
   "config.music_gen.state_downloading": "Descargando",
@@ -109,5 +109,9 @@
   "config.music_gen.enabled_help": "Permite que el agente cree música con el proveedor seleccionado. Cada generación consume cuota, crédito o cómputo local.",
   "config.music_gen.provider_help": "Elige un modelo local o un proveedor en la nube.",
   "config.music_gen.reserve_help": "Memoria gráfica en GiB que el modelo local deja libre para otros programas (0-256, por defecto 1).",
-  "config.music_gen.timeout_help": "Pasado este tiempo AuraGo cancela una generación local (30-1800 segundos, por defecto 1800)."
+  "config.music_gen.timeout_help": "Pasado este tiempo AuraGo cancela una generación local (30-1800 segundos, por defecto 1800).",
+  "config.music_gen.test_standby": "El servicio está en espera. Probar conexión no lo activa. Elige Iniciar o inicia una tarea musical.",
+  "config.music_gen.test_starting": "El servicio está iniciándose. Espera la comprobación de estado y vuelve a intentarlo.",
+  "config.music_gen.test_busy": "El servicio está en uso. Vuelve a intentarlo cuando termine la tarea.",
+  "config.music_gen.test_local_unavailable": "El servicio local no está listo. Comprueba su estado y los errores en Música local."
 }

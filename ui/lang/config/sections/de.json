@@ -575,6 +575,7 @@
   "config.ollama.endpoint_help": "Im verwalteten Modus wird die URL automatisch gesetzt. Speichere Änderungen vor dem Test oder Neuerstellen.",
   "config.ollama.test_connection": "Verbindung testen",
   "config.ollama.connection_ok": "Ollama {version} · {count} Modelle",
+  "config.ollama.connection_ok_one": "Ollama {version} · {count} Modell",
   "config.ollama.recreate_confirm": "Gespeicherten Container neu erstellen? Die Inferenz wird unterbrochen; Modell-Volumes bleiben erhalten.",
   "config.ollama.docker_readonly": "Docker ist schreibgeschützt. Aktiviere Schreibzugriff, um Ollama zu verwalten.",
   "config.ollama.container_unverified": "Container läuft; teste die API-Verbindung.",

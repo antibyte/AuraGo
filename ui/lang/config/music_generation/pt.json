@@ -1,5 +1,5 @@
 {
-  "config.music_gen.state_standby": "Disponível a pedido",
+  "config.music_gen.state_standby": "Em espera (inicia quando necessário)",
   "config.music_gen.vulkan_help": "O Vulkan usa modelos separados para suportar mais GPUs. Requer Docker em Linux com um controlador Vulkan funcional.",
   "config.music_gen.action_start": "A iniciar o serviço…",
   "config.music_gen.action_stop": "A parar o serviço…",
@@ -93,7 +93,7 @@
   "config.music_gen.flash_gpu": "O Flash exige Vulkan no Linux e pelo menos 5 GiB de memória livre na GPU além da reserva.",
   "config.music_gen.vram_busy": "A GPU está ocupada. Tente novamente quando a tarefa atual terminar.",
   "config.music_gen.local_provider": "Música local",
-  "config.music_gen.local_help": "O Docker precisa de acesso de escrita. Ao iniciar ou receber a primeira solicitação, o modelo é configurado e testado com uma amostra de áudio. Os arquivos são mantidos após a parada.",
+  "config.music_gen.local_help": "O Docker precisa de permissão de gravação. Iniciar ou executar a primeira tarefa musical pode baixar arquivos grandes do ambiente de execução e do modelo e usar recursos da GPU para verificar o perfil com uma amostra de áudio curta. Testar conexão não desperta o serviço em espera. Os arquivos são mantidos ao parar.",
   "config.music_gen.state_disabled": "Desativado",
   "config.music_gen.state_probing": "Verificando hardware",
   "config.music_gen.state_downloading": "Baixando",
@@ -109,5 +109,9 @@
   "config.music_gen.provider_help": "Escolha um modelo local ou um provedor de nuvem.",
   "config.music_gen.device_help": "Placa de vídeo ou dispositivo de computação em que o modelo local roda. \"auto\" escolhe sozinho.",
   "config.music_gen.reserve_help": "Memória gráfica em GiB que o modelo local deixa livre para outros programas (0-256, padrão 1).",
-  "config.music_gen.timeout_help": "Após este tempo, o AuraGo cancela uma geração local (30-1800 segundos, padrão 1800)."
+  "config.music_gen.timeout_help": "Após este tempo, o AuraGo cancela uma geração local (30-1800 segundos, padrão 1800).",
+  "config.music_gen.test_standby": "O serviço está em espera. Testar conexão não o desperta. Escolha Iniciar ou comece uma tarefa musical.",
+  "config.music_gen.test_starting": "O serviço está iniciando. Aguarde a verificação de status e tente novamente.",
+  "config.music_gen.test_busy": "O serviço está a ser utilizado. Tente novamente quando a tarefa terminar.",
+  "config.music_gen.test_local_unavailable": "O serviço local não está pronto. Verifique o estado e os erros em Música local."
 }

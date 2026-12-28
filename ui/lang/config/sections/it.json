@@ -575,6 +575,7 @@
   "config.ollama.endpoint_help": "La modalità gestita imposta automaticamente l’URL. Salva le modifiche prima di un test o della ricreazione.",
   "config.ollama.test_connection": "Verifica connessione",
   "config.ollama.connection_ok": "Ollama {version} · {count} modelli",
+  "config.ollama.connection_ok_one": "Ollama {version} · {count} modello",
   "config.ollama.recreate_confirm": "Ricreare il contenitore salvato? L’inferenza viene interrotta; i volumi dei modelli vengono conservati.",
   "config.ollama.docker_readonly": "Docker è in sola lettura. Abilita la scrittura per gestire Ollama.",
   "config.ollama.container_unverified": "Il contenitore è attivo; verifica la connessione API.",
