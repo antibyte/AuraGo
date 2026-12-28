@@ -1,4 +1,10 @@
 {
+  "chat.integrations_no_url": "Δεν υπάρχει διαθέσιμη διεύθυνση ιστού. Έλεγξε την υπηρεσία στις ρυθμίσεις.",
+  "chat.warning_details": "Τεχνικές λεπτομέρειες",
+  "chat.warning_agentmail_title": "Το AgentMail δεν προωθεί μηνύματα",
+  "chat.warning_agentmail_help": "Χωρίς εγκεκριμένους αποστολείς λαμβάνεις μόνο ειδοποιήσεις καραντίνας. Επίτρεψε αξιόπιστες διευθύνσεις ή τομείς στο AgentMail.",
+  "chat.warning_fritzbox_title": "Μη κρυπτογραφημένος έλεγχος του FRITZ!Box",
+  "chat.warning_fritzbox_help": "Τα δεδομένα συνεδρίας μεταδίδονται χωρίς κρυπτογράφηση. Ενεργοποίησε το HTTPS και έλεγξε το πιστοποιητικό του FRITZ!Box.",
   "chat.audio_seek": "Θέση αναπαραγωγής",
   "chat.audio_position": "{{current}} από {{total}}",
   "chat.sse_tool_failed": "Αποτυχία εργαλείου: ",

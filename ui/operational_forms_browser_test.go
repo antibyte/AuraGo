@@ -70,6 +70,70 @@ func operationalFixture(t *testing.T, browser *rod.Browser, route, template, sec
 	return page.Timeout(20 * time.Second).MustNavigate(server.URL + route).MustWaitLoad()
 }
 
+func TestOperationalChatKeyboardBrowser(t *testing.T) {
+	requirePrecisionBrowserSmoke(t)
+	browser := newSmokeBrowser(t)
+	page := operationalFixture(t, browser, "/", "index.html", "chat", map[string]string{
+		"/api/auth/status":           `{"enabled":true,"authenticated":true}`,
+		"/api/warnings":              `{"warnings":[{"id":"sec_agentmail_relay_no_senders","category":"security","severity":"warning","title":"AgentMail: relay has no allowed senders","description":"No senders."},{"id":"sec_fritzbox_plaintext_sessions","category":"security","severity":"warning","title":"Fritz!Box control over plain HTTP","description":"Plain HTTP."}]}`,
+		"/api/integrations/webhosts": `{"webhosts":[{"id":"exam","name":"Server A","url":"https://example.invalid/","status":"running"},{"id":"manifest","name":"Manifest"}]}`,
+	})
+	page.MustWait(`()=>document.querySelector('#radialLogout:not(.is-hidden)') && document.querySelector('#warnings-badge').textContent==='2'`)
+	for _, width := range []int{360, 375, 390, 412, 768, 820, 1024, 1440} {
+		page.MustSetViewport(width, 900, 1, false)
+		if blocked := page.MustEval(`() => [...document.querySelectorAll('#logout-btn,#warnings-btn,#radialTrigger,#personality-mobile-btn')].filter(el=>{
+			const r = el.getBoundingClientRect();
+			if (!r.width || !r.height) return false;
+			const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+			return !el.contains(hit);
+		}).map(el=>el.id).join(',')`).Str(); blocked != "" {
+			t.Errorf("controls blocked at %d: %s", width, blocked)
+		}
+	}
+	focused := func(id string) {
+		t.Helper()
+		if got := page.MustEval(`()=>document.activeElement?.id || document.activeElement?.tagName`).Str(); got != id {
+			t.Fatalf("focused %q, want %q", got, id)
+		}
+	}
+	page.MustElement("#radialTrigger").MustClick()
+	page.Keyboard.MustType(input.Tab)
+	if !page.MustEval(`()=>!!document.activeElement.closest('.radial-items')`).Bool() {
+		t.Fatal("menu not reachable")
+	}
+	page.Keyboard.MustType(input.Escape)
+	focused("radialTrigger")
+	page.Keyboard.MustType(input.Tab)
+	focused("session-toggle-btn")
+	for _, id := range []string{"session", "integrations"} {
+		page.MustElement("#" + id + "-toggle-btn").MustClick()
+		focused(id + "-drawer-close")
+		if id == "integrations" {
+			page.MustWait(`()=>document.querySelector('.integration-open')?.getAttribute('aria-label')?.includes('Server A') && document.querySelector('#integrations-list').innerText.includes('Keine Webadresse')`)
+		}
+		page.Keyboard.MustType(input.Tab, input.Escape)
+		focused(id + "-toggle-btn")
+		if !page.MustEval(`id=>document.getElementById(id+'-drawer').inert`, id).Bool() {
+			t.Fatal("closed drawer operable")
+		}
+	}
+	for i := 0; i < 2; i++ {
+		page.MustElement("#warnings-btn").MustClick()
+		page.MustWait(`()=>document.activeElement.id==='warnings-close' && !!document.querySelector('#warnings-overlay[role=dialog][aria-modal=true]')`)
+		page.Keyboard.MustType(input.Tab)
+		if !page.MustEval(`()=> {
+			const root=document.getElementById('warnings-overlay');
+			const text=root.innerText;
+			return root.contains(document.activeElement)&&text.includes('Quarantäne')&&text.includes('HTTPS')&&
+				!text.includes('Plain HTTP.')&&root.querySelectorAll('details:not([open])').length===2;
+		}`).Bool() {
+			t.Fatal("warning focus, copy or details")
+		}
+		page.Keyboard.MustType(input.Escape)
+		focused("warnings-btn")
+	}
+}
+
 func TestOperationalContainersAndInvasionBrowser(t *testing.T) {
 	requirePrecisionBrowserSmoke(t)
 	browser := newSmokeBrowser(t)

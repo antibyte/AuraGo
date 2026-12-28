@@ -1,4 +1,10 @@
 {
+  "chat.integrations_no_url": "Nenhum endereço web disponível. Verifica o serviço nas definições.",
+  "chat.warning_details": "Detalhes técnicos",
+  "chat.warning_agentmail_title": "O AgentMail não reencaminha mensagens",
+  "chat.warning_agentmail_help": "Sem remetentes autorizados, recebes apenas avisos de quarentena. Autoriza endereços ou domínios de confiança no AgentMail.",
+  "chat.warning_fritzbox_title": "Controlo do FRITZ!Box sem encriptação",
+  "chat.warning_fritzbox_help": "Os dados da sessão circulam na rede sem encriptação. Ativa o HTTPS e verifica o certificado do router.",
   "chat.audio_seek": "Posição de reprodução",
   "chat.audio_position": "{{current}} de {{total}}",
   "chat.sse_tool_failed": "Ferramenta falhou: ",

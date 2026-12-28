@@ -4189,6 +4189,10 @@ if (typeof module !== 'undefined' && module.exports) {
 
     // ── Render ────────────────────────────────────────────────
     function renderWarnings() {
+        const focus = document.activeElement;
+        const focusedId = listEl.contains(focus) && focus.closest('.warnings-item')?.dataset.id;
+        const expanded = new Set([...listEl.querySelectorAll('details[open]')].map(el => el.closest('.warnings-item').dataset.id));
+        if (focusedId) closeBtn.focus({ preventScroll: true });
         listEl.innerHTML = '';
         if (warningsData.length === 0) {
             const empty = document.createElement('div');
@@ -4220,7 +4224,10 @@ if (typeof module !== 'undefined' && module.exports) {
             header.className = 'warnings-item-header';
 
             const left = document.createElement('span');
-            left.innerHTML = severityIcon(w.severity) + ' <strong>' + escapeHtml(w.title) + '</strong>';
+            const copy = w.id === 'sec_agentmail_relay_no_senders' ? 'chat.warning_agentmail'
+                : w.id === 'sec_fritzbox_plaintext_sessions' ? 'chat.warning_fritzbox' : '';
+            const title = copy ? t(copy + '_title') : w.title;
+            left.innerHTML = severityIcon(w.severity) + ' <strong>' + escapeHtml(title) + '</strong>';
 
             const right = document.createElement('span');
             right.className = 'warnings-item-meta';
@@ -4236,13 +4243,25 @@ if (typeof module !== 'undefined' && module.exports) {
 
             const desc = document.createElement('div');
             desc.className = 'warnings-item-desc';
-            desc.textContent = w.description;
+            desc.textContent = copy ? t(copy + '_help') : w.description;
             item.appendChild(desc);
+            if (copy) {
+                const details = document.createElement('details');
+                const summary = document.createElement('summary');
+                summary.textContent = t('chat.warning_details');
+                const code = document.createElement('code');
+                code.textContent = w.id;
+                details.open = expanded.has(w.id);
+                details.className = 'warnings-item-desc';
+                details.append(summary, code, document.createElement('br'), w.description);
+                item.appendChild(details);
+            }
 
             if (!isLocallyAcked) {
                 const ackBtn = document.createElement('button');
                 ackBtn.className = 'btn-small warnings-ack-btn';
                 ackBtn.textContent = typeof t === 'function' ? t('chat.warnings_acknowledge') : 'Acknowledge';
+                ackBtn.setAttribute('aria-label', ackBtn.textContent + ' · ' + title);
                 ackBtn.addEventListener('click', function () {
                     acknowledgeWarning(w.id);
                 });
@@ -4250,6 +4269,7 @@ if (typeof module !== 'undefined' && module.exports) {
             }
 
             listEl.appendChild(item);
+            if (w.id === focusedId) item.querySelector(focus.matches('summary') ? 'summary' : 'button')?.focus({ preventScroll: true });
         });
     }
 
@@ -4310,11 +4330,11 @@ if (typeof module !== 'undefined' && module.exports) {
     // ── Modal toggle ──────────────────────────────────────────
     function openWarnings() {
         renderWarnings();
-        overlay.classList.add('active');
+        openModal(overlay.id, { initialFocus: closeBtn });
     }
 
     function closeWarnings() {
-        overlay.classList.remove('active');
+        closeModal(overlay.id);
     }
 
     btn.addEventListener('click', function () {
@@ -4328,10 +4348,6 @@ if (typeof module !== 'undefined' && module.exports) {
 
     closeBtn.addEventListener('click', closeWarnings);
     ackAllBtn.addEventListener('click', acknowledgeAll);
-
-    overlay.addEventListener('click', function (e) {
-        if (e.target === overlay) closeWarnings();
-    });
 
     // ── SSE listener ──────────────────────────────────────────
     if (typeof AuraSSE !== 'undefined') {
@@ -4597,7 +4613,9 @@ window.SessionDrawer = (function () {
     function open() {
         if (!drawer) return;
         isOpen = true;
+        drawer.inert = false;
         drawer.classList.add('open');
+        closeBtn?.focus({ preventScroll: true });
         backdrop.classList.add('active');
         if (toggleBtn) toggleBtn.setAttribute('aria-expanded', 'true');
         fetchSessions().then(renderList);
@@ -4605,7 +4623,9 @@ window.SessionDrawer = (function () {
 
     function close() {
         if (!drawer) return;
+        if (isOpen) toggleBtn?.focus({ preventScroll: true });
         isOpen = false;
+        drawer.inert = true;
         drawer.classList.remove('open');
         backdrop.classList.remove('active');
         if (toggleBtn) toggleBtn.setAttribute('aria-expanded', 'false');
@@ -4640,6 +4660,9 @@ window.SessionDrawer = (function () {
 
     // ── Init ──
     function init() {
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape' && isOpen && !window.AuraModalController?.top()) close();
+        }, true);
         if (toggleBtn) {
             toggleBtn.addEventListener('click', toggle);
         }
@@ -4781,10 +4804,12 @@ window.IntegrationsDrawer = (function () {
             const requestedURL = item.url || (item.id === 'speech_lab' ? speechLabBrowserURL() : '');
             const url = isSpeechLab ? (requestedURL === '/speech-lab/' ? requestedURL : '') : requestedURL;
             const needsSettings = isSpeechLab && (status !== 'running' || !url || !!item.message_key);
-            const meta = item.message_key ? t(item.message_key) : (needsSettings ? t('chat.speech_lab_not_ready_settings') : (url || item.description || ''));
+            const hint = item.message_key && t(item.message_key);
+            const meta = hint && hint !== item.message_key ? hint :
+                (needsSettings ? t('chat.speech_lab_not_ready_settings') : (url || t('chat.integrations_no_url')));
             let action = '';
             if (url) {
-                action = `<a class="integration-open" href="${escapeAttr(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(t('chat.integrations_open'))}</a>`;
+                action = `<a class="integration-open" href="${escapeAttr(url)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeAttr(t('chat.integrations_open') + ' · ' + (item.name || item.id))}">${escapeHtml(t('chat.integrations_open'))}</a>`;
             }
             if (needsSettings) {
                 const settingsLabel = escapeAttr(t('chat.speech_lab_settings'));
@@ -4809,7 +4834,9 @@ window.IntegrationsDrawer = (function () {
     function open() {
         if (!drawer) return;
         isOpen = true;
+        drawer.inert = false;
         drawer.classList.add('open');
+        closeBtn?.focus({ preventScroll: true });
         if (backdrop) backdrop.classList.add('active');
         if (toggleBtn) toggleBtn.setAttribute('aria-expanded', 'true');
         if (hasFreshWebhosts()) {
@@ -4823,7 +4850,9 @@ window.IntegrationsDrawer = (function () {
 
     function close() {
         if (!drawer) return;
+        if (isOpen) toggleBtn?.focus({ preventScroll: true });
         isOpen = false;
+        drawer.inert = true;
         drawer.classList.remove('open');
         if (backdrop) backdrop.classList.remove('active');
         if (toggleBtn) toggleBtn.setAttribute('aria-expanded', 'false');
@@ -4838,8 +4867,8 @@ window.IntegrationsDrawer = (function () {
     if (closeBtn) closeBtn.addEventListener('click', close);
     if (backdrop) backdrop.addEventListener('click', close);
     document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && isOpen) close();
-    });
+        if (e.key === 'Escape' && isOpen && !window.AuraModalController?.top()) close();
+    }, true);
 
     function prefetchWebhosts() {
         fetchWebhosts({ showLoading: false });

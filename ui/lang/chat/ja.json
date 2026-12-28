@@ -1,4 +1,10 @@
 {
+  "chat.integrations_no_url": "ウェブアドレスがありません。設定でサービスを確認してください。",
+  "chat.warning_details": "技術情報",
+  "chat.warning_agentmail_title": "AgentMail がメッセージを転送しません",
+  "chat.warning_agentmail_help": "送信者が許可されていないため、隔離通知のみ届きます。AgentMail で信頼できるアドレスまたはドメインを許可してください。",
+  "chat.warning_fritzbox_title": "FRITZ!Box の制御が暗号化されていません",
+  "chat.warning_fritzbox_help": "セッション情報が暗号化されずに送信されます。HTTPS を有効にしてルーターの証明書を確認してください。",
   "chat.audio_seek": "再生位置",
   "chat.audio_position": "全体 {{total}}、現在 {{current}}",
   "chat.sse_tool_failed": "ツール失敗: ",

@@ -1,4 +1,10 @@
 {
+  "chat.integrations_no_url": "वेब पता उपलब्ध नहीं है। सेटिंग में सेवा की जाँच करें।",
+  "chat.warning_details": "तकनीकी विवरण",
+  "chat.warning_agentmail_title": "AgentMail संदेश आगे नहीं भेज रहा है",
+  "chat.warning_agentmail_help": "अनुमत प्रेषकों के बिना केवल क्वारंटीन की सूचनाएँ मिलती हैं। AgentMail में भरोसेमंद पतों या डोमेन को अनुमति दें।",
+  "chat.warning_fritzbox_title": "FRITZ!Box का नियंत्रण एन्क्रिप्ट नहीं है",
+  "chat.warning_fritzbox_help": "सत्र का डेटा नेटवर्क पर बिना एन्क्रिप्शन भेजा जाता है। HTTPS चालू करें और राउटर का प्रमाणपत्र जाँचें।",
   "chat.audio_seek": "प्लेबैक की स्थिति",
   "chat.audio_position": "कुल {{total}} में से {{current}}",
   "chat.sse_tool_failed": "उपकरण विफल: ",

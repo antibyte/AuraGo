@@ -1,4 +1,10 @@
 {
+  "chat.integrations_no_url": "Ingen webadresse tilgængelig. Kontrollér tjenesten i indstillingerne.",
+  "chat.warning_details": "Tekniske detaljer",
+  "chat.warning_agentmail_title": "AgentMail videresender ingen beskeder",
+  "chat.warning_agentmail_help": "Uden godkendte afsendere får du kun besked om karantæne. Tillad betroede adresser eller domæner i AgentMail.",
+  "chat.warning_fritzbox_title": "Ukrypteret styring af FRITZ!Box",
+  "chat.warning_fritzbox_help": "Sessionsdata sendes ukrypteret over netværket. Aktivér HTTPS, og kontrollér routerens certifikat.",
   "chat.audio_seek": "Afspilningsposition",
   "chat.audio_position": "{{current}} af {{total}}",
   "chat.sse_tool_failed": "Værktøj mislykkedes: ",

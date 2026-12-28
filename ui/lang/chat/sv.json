@@ -1,4 +1,10 @@
 {
+  "chat.integrations_no_url": "Ingen webbadress tillgänglig. Kontrollera tjänsten i inställningarna.",
+  "chat.warning_details": "Tekniska detaljer",
+  "chat.warning_agentmail_title": "AgentMail vidarebefordrar inga meddelanden",
+  "chat.warning_agentmail_help": "Utan godkända avsändare får du bara karantänaviseringar. Tillåt betrodda adresser eller domäner i AgentMail.",
+  "chat.warning_fritzbox_title": "Okrypterad styrning av FRITZ!Box",
+  "chat.warning_fritzbox_help": "Sessionsdata skickas okrypterade över nätverket. Aktivera HTTPS och kontrollera routerns certifikat.",
   "chat.audio_seek": "Uppspelningsposition",
   "chat.audio_position": "{{current}} av {{total}}",
   "chat.sse_tool_failed": "Verktyget misslyckades: ",

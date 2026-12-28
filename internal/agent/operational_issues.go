@@ -275,9 +275,13 @@ func formatOperationalIssueNotice(lang string, issues []planner.OperationalIssue
 	}
 	var sections []string
 	if len(supervisor) > 0 || len(advisory) == 0 {
+		summary := translatedOperationalIssueText(lang, "backend.operational_issue_notice_summary", "AuraGo detected {0} issues during background work.", len(supervisor))
+		if len(supervisor) == 1 {
+			summary = translatedOperationalIssueText(lang, "backend.operational_issue_notice_one", "AuraGo detected one issue during background work.")
+		}
 		sections = append(sections, formatOperationalIssueSection(lang, supervisor,
 			translatedOperationalIssueText(lang, "backend.operational_issue_notice_title", "Operational issues"),
-			translatedOperationalIssueText(lang, "backend.operational_issue_notice_summary", "AuraGo detected {0} issue(s) during background work.", len(supervisor))))
+			summary))
 	}
 	if len(advisory) > 0 {
 		sections = append(sections, formatOperationalIssueSection(lang, advisory,
@@ -295,8 +299,18 @@ func formatOperationalIssueSection(lang string, issues []planner.OperationalIssu
 	b.WriteString(summary)
 	for _, issue := range issues {
 		b.WriteString("\n\n- ")
-		b.WriteString(strings.TrimSpace(issue.Title))
-		if detail := strings.TrimSpace(issue.Detail); detail != "" {
+		label, detail := strings.TrimSpace(issue.Title), strings.TrimSpace(issue.Detail)
+		// Keep the full diagnostics in the issue ledger. Never turn model prose into a supervisor notice.
+		switch {
+		case !issue.Advisory && label == "Virtual workspace guest protocol" && strings.HasPrefix(detail, "workspace_agent_upgrade_required"):
+			label = translatedOperationalIssueText(lang, "backend.operational_workspace_upgrade", "The virtual workspace is unavailable. Update the guest service, base image and workspace assets together.")
+			detail = ""
+		case !issue.Advisory && label == "Maintenance phase did not complete" && strings.HasSuffix(detail, "error_codes=deferred_work"):
+			label = translatedOperationalIssueText(lang, "backend.operational_maintenance_deferred", "Maintenance postponed some tasks. Check the next run in the dashboard.")
+			detail = ""
+		}
+		b.WriteString(label)
+		if detail != "" {
 			b.WriteString(": ")
 			b.WriteString(detail)
 		}
@@ -316,7 +330,7 @@ func formatOperationalIssueSection(lang string, issues []planner.OperationalIssu
 		}
 		if len(metadata) > 0 {
 			b.WriteString(" (")
-			b.WriteString(strings.Join(metadata, "; "))
+			b.WriteString(strings.Join(metadata, " · "))
 			b.WriteString(")")
 		}
 	}

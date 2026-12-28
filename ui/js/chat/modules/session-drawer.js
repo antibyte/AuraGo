@@ -248,7 +248,9 @@ window.SessionDrawer = (function () {
     function open() {
         if (!drawer) return;
         isOpen = true;
+        drawer.inert = false;
         drawer.classList.add('open');
+        closeBtn?.focus({ preventScroll: true });
         backdrop.classList.add('active');
         if (toggleBtn) toggleBtn.setAttribute('aria-expanded', 'true');
         fetchSessions().then(renderList);
@@ -256,7 +258,9 @@ window.SessionDrawer = (function () {
 
     function close() {
         if (!drawer) return;
+        if (isOpen) toggleBtn?.focus({ preventScroll: true });
         isOpen = false;
+        drawer.inert = true;
         drawer.classList.remove('open');
         backdrop.classList.remove('active');
         if (toggleBtn) toggleBtn.setAttribute('aria-expanded', 'false');
@@ -291,6 +295,9 @@ window.SessionDrawer = (function () {
 
     // ── Init ──
     function init() {
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape' && isOpen && !window.AuraModalController?.top()) close();
+        }, true);
         if (toggleBtn) {
             toggleBtn.addEventListener('click', toggle);
         }

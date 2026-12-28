@@ -1,4 +1,10 @@
 {
+  "chat.integrations_no_url": "Indirizzo web non disponibile. Controlla il servizio nelle impostazioni.",
+  "chat.warning_details": "Dettagli tecnici",
+  "chat.warning_agentmail_title": "AgentMail non inoltra i messaggi",
+  "chat.warning_agentmail_help": "Senza mittenti autorizzati ricevi solo avvisi di quarantena. Autorizza indirizzi o domini attendibili in AgentMail.",
+  "chat.warning_fritzbox_title": "Controllo del FRITZ!Box non cifrato",
+  "chat.warning_fritzbox_help": "I dati della sessione viaggiano in chiaro sulla rete. Attiva HTTPS e verifica il certificato del router.",
   "chat.audio_seek": "Posizione di riproduzione",
   "chat.audio_position": "{{current}} di {{total}}",
   "chat.sse_tool_failed": "Strumento non riuscito: ",

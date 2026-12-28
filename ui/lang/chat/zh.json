@@ -1,4 +1,10 @@
 {
+  "chat.integrations_no_url": "没有可用的网址。请在设置中检查此服务。",
+  "chat.warning_details": "技术详情",
+  "chat.warning_agentmail_title": "AgentMail 没有转发邮件",
+  "chat.warning_agentmail_help": "没有获准的发件人，因此你只能收到隔离通知。请在 AgentMail 中允许可信的地址或域名。",
+  "chat.warning_fritzbox_title": "FRITZ!Box 控制连接未加密",
+  "chat.warning_fritzbox_help": "会话数据在网络上以明文传输。请启用 HTTPS 并检查路由器证书。",
   "chat.audio_seek": "播放位置",
   "chat.audio_position": "当前 {{current}}，共 {{total}}",
   "chat.sse_tool_failed": "工具失败：",

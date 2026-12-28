@@ -1,4 +1,10 @@
 {
+  "chat.integrations_no_url": "Geen webadres beschikbaar. Controleer de dienst in de instellingen.",
+  "chat.warning_details": "Technische details",
+  "chat.warning_agentmail_title": "AgentMail stuurt geen berichten door",
+  "chat.warning_agentmail_help": "Zonder toegestane afzenders ontvang je alleen quarantainemeldingen. Sta vertrouwde adressen of domeinen toe in AgentMail.",
+  "chat.warning_fritzbox_title": "Onversleutelde bediening van de FRITZ!Box",
+  "chat.warning_fritzbox_help": "Sessiegegevens gaan onversleuteld over het netwerk. Schakel HTTPS in en controleer het certificaat van de router.",
   "chat.audio_seek": "Afspeelpositie",
   "chat.audio_position": "{{current}} van {{total}}",
   "chat.sse_tool_failed": "Hulpmiddel mislukt: ",

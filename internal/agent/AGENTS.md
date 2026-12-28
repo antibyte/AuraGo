@@ -92,6 +92,7 @@ Runtime prompt, tool-discovery, dispatch, and context rules.
   Background and Code Studio runs leave incidents pending. See `../planner/AGENTS.md`;
   verify `TestPromptSecurityIncidentNotifiesAtNextContactAfterDailySlot` and the existing
   operational-notice delivery/day tests.
+- Operational notices localize known guest-version and deferred-work findings at display time. Keep diagnostics in the issue ledger, preserve unrelated details and do not reinterpret advisory text. Verify `TestOperationalIssueNoticeLocalizesKnownFindings`.
 
 - Dispatch passes its selected Guardian (including `fallbackToolOutputGuardian`) to
   handlers through the local `DispatchContext` copy, never by changing the caller.

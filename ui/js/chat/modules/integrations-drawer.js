@@ -105,10 +105,12 @@ window.IntegrationsDrawer = (function () {
             const requestedURL = item.url || (item.id === 'speech_lab' ? speechLabBrowserURL() : '');
             const url = isSpeechLab ? (requestedURL === '/speech-lab/' ? requestedURL : '') : requestedURL;
             const needsSettings = isSpeechLab && (status !== 'running' || !url || !!item.message_key);
-            const meta = item.message_key ? t(item.message_key) : (needsSettings ? t('chat.speech_lab_not_ready_settings') : (url || item.description || ''));
+            const hint = item.message_key && t(item.message_key);
+            const meta = hint && hint !== item.message_key ? hint :
+                (needsSettings ? t('chat.speech_lab_not_ready_settings') : (url || t('chat.integrations_no_url')));
             let action = '';
             if (url) {
-                action = `<a class="integration-open" href="${escapeAttr(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(t('chat.integrations_open'))}</a>`;
+                action = `<a class="integration-open" href="${escapeAttr(url)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeAttr(t('chat.integrations_open') + ' · ' + (item.name || item.id))}">${escapeHtml(t('chat.integrations_open'))}</a>`;
             }
             if (needsSettings) {
                 const settingsLabel = escapeAttr(t('chat.speech_lab_settings'));
@@ -133,7 +135,9 @@ window.IntegrationsDrawer = (function () {
     function open() {
         if (!drawer) return;
         isOpen = true;
+        drawer.inert = false;
         drawer.classList.add('open');
+        closeBtn?.focus({ preventScroll: true });
         if (backdrop) backdrop.classList.add('active');
         if (toggleBtn) toggleBtn.setAttribute('aria-expanded', 'true');
         if (hasFreshWebhosts()) {
@@ -147,7 +151,9 @@ window.IntegrationsDrawer = (function () {
 
     function close() {
         if (!drawer) return;
+        if (isOpen) toggleBtn?.focus({ preventScroll: true });
         isOpen = false;
+        drawer.inert = true;
         drawer.classList.remove('open');
         if (backdrop) backdrop.classList.remove('active');
         if (toggleBtn) toggleBtn.setAttribute('aria-expanded', 'false');
@@ -162,8 +168,8 @@ window.IntegrationsDrawer = (function () {
     if (closeBtn) closeBtn.addEventListener('click', close);
     if (backdrop) backdrop.addEventListener('click', close);
     document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && isOpen) close();
-    });
+        if (e.key === 'Escape' && isOpen && !window.AuraModalController?.top()) close();
+    }, true);
 
     function prefetchWebhosts() {
         fetchWebhosts({ showLoading: false });

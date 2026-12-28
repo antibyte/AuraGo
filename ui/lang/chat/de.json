@@ -1,4 +1,10 @@
 {
+  "chat.integrations_no_url": "Keine Webadresse verfügbar. Prüfe den Dienst in der Konfiguration.",
+  "chat.warning_details": "Technische Details",
+  "chat.warning_agentmail_title": "AgentMail leitet keine Nachrichten weiter",
+  "chat.warning_agentmail_help": "Ohne freigegebene Absender erhältst du nur Quarantänehinweise. Gib in AgentMail die gewünschten Adressen oder Domains frei.",
+  "chat.warning_fritzbox_title": "FRITZ!Box wird unverschlüsselt gesteuert",
+  "chat.warning_fritzbox_help": "Sitzungsdaten werden im Netzwerk unverschlüsselt übertragen. Aktiviere HTTPS und prüfe das Zertifikat der FRITZ!Box.",
   "chat.audio_seek": "Wiedergabeposition",
   "chat.audio_position": "{{current}} von {{total}}",
   "chat.sse_tool_failed": "Werkzeug fehlgeschlagen: ",

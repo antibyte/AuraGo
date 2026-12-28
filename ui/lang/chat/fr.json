@@ -1,4 +1,10 @@
 {
+  "chat.integrations_no_url": "Aucune adresse web disponible. Vérifie le service dans les paramètres.",
+  "chat.warning_details": "Détails techniques",
+  "chat.warning_agentmail_title": "AgentMail ne transfère aucun message",
+  "chat.warning_agentmail_help": "Sans expéditeurs autorisés, tu reçois seulement des avis de mise en quarantaine. Autorise des adresses ou domaines de confiance dans AgentMail.",
+  "chat.warning_fritzbox_title": "Commande de la FRITZ!Box non chiffrée",
+  "chat.warning_fritzbox_help": "Les données de session circulent en clair sur le réseau. Active HTTPS et vérifie le certificat de la FRITZ!Box.",
   "chat.audio_seek": "Position de lecture",
   "chat.audio_position": "{{current}} sur {{total}}",
   "chat.sse_tool_failed": "Échec de l’outil : ",

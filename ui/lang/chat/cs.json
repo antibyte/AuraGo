@@ -1,4 +1,10 @@
 {
+  "chat.integrations_no_url": "Webová adresa není k dispozici. Zkontroluj službu v nastavení.",
+  "chat.warning_details": "Technické údaje",
+  "chat.warning_agentmail_title": "AgentMail nepředává zprávy",
+  "chat.warning_agentmail_help": "Bez povolených odesílatelů dostáváš pouze hlášení z karantény. V nastavení AgentMail povol důvěryhodné adresy nebo domény.",
+  "chat.warning_fritzbox_title": "Nešifrované ovládání zařízení FRITZ!Box",
+  "chat.warning_fritzbox_help": "Síť přenáší údaje relace nešifrovaně. Zapni HTTPS a ověř certifikát zařízení.",
   "chat.audio_seek": "Pozice přehrávání",
   "chat.audio_position": "{{current}} z {{total}}",
   "chat.sse_tool_failed": "Nástroj selhal: ",

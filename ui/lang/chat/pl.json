@@ -1,4 +1,10 @@
 {
+  "chat.integrations_no_url": "Brak adresu internetowego. Sprawdź usługę w ustawieniach.",
+  "chat.warning_details": "Szczegóły techniczne",
+  "chat.warning_agentmail_title": "AgentMail nie przekazuje wiadomości",
+  "chat.warning_agentmail_help": "Bez zatwierdzonych nadawców otrzymujesz tylko powiadomienia o kwarantannie. Zezwól na zaufane adresy lub domeny w AgentMail.",
+  "chat.warning_fritzbox_title": "Nieszyfrowane sterowanie routerem FRITZ!Box",
+  "chat.warning_fritzbox_help": "Dane sesji są przesyłane bez szyfrowania. Włącz HTTPS i sprawdź certyfikat routera.",
   "chat.audio_seek": "Pozycja odtwarzania",
   "chat.audio_position": "{{current}} z {{total}}",
   "chat.sse_tool_failed": "Narzędzie nie powiodło się: ",

@@ -1,4 +1,10 @@
 {
+  "chat.integrations_no_url": "No web address is available. Check the service in settings.",
+  "chat.warning_details": "Technical details",
+  "chat.warning_agentmail_title": "AgentMail is not forwarding messages",
+  "chat.warning_agentmail_help": "Without approved senders you only receive quarantine notices. Allow trusted addresses or domains in AgentMail.",
+  "chat.warning_fritzbox_title": "FRITZ!Box control is unencrypted",
+  "chat.warning_fritzbox_help": "Session data travels over the network without encryption. Enable HTTPS and check the router certificate.",
   "chat.audio_seek": "Playback position",
   "chat.audio_position": "{{current}} of {{total}}",
   "chat.sse_tool_failed": "Tool failed: ",

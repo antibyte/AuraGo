@@ -6,8 +6,10 @@ import (
 	"testing"
 	"time"
 
+	"aurago/internal/i18n"
 	"aurago/internal/planner"
 	"aurago/internal/prompts"
+	"aurago/ui"
 )
 
 const reflectionAdvisoryTitle = "Model-generated reflection (advisory, not from the supervisor)"
@@ -107,6 +109,27 @@ func TestOperationalIssueNoticeKeepsSupervisorFindingsApartFromReflection(t *tes
 	pending, err := planner.ListPendingOperationalIssueNotices(db, time.Now(), 2)
 	if err != nil || len(pending) != 1 || !pending[0].Advisory {
 		t.Fatalf("pending = %#v, err %v, want the reflection item kept for a later notice", pending, err)
+	}
+}
+
+func TestOperationalIssueNoticeLocalizesKnownFindings(t *testing.T) {
+	i18n.Load(ui.Content, slog.Default())
+	issues := []planner.OperationalIssueNotice{
+		{Title: "Virtual workspace guest protocol", Detail: "workspace_agent_upgrade_required: old runtime", Severity: "error", Occurrences: 3},
+		{Title: "Maintenance phase did not complete", Detail: "status=partial deferred=1 error_codes=deferred_work", Severity: "warning"},
+	}
+	one := formatOperationalIssueNotice("de", issues[:1])
+	two := formatOperationalIssueNotice("de", issues)
+	if !strings.Contains(one, "ein Problem") || !strings.Contains(two, "2 Probleme") ||
+		!strings.Contains(two, "Basisabbild") || !strings.Contains(two, "Wartung") ||
+		!strings.Contains(two, "3-mal") || strings.Contains(two, "deferred_work") || strings.Contains(two, "upgrade_required") {
+		t.Fatalf("unexpected notices %q / %q", one, two)
+	}
+	issues[0].Advisory = true
+	issues[1].Detail = "other diagnosis"
+	mixed := formatOperationalIssueNotice("de", issues)
+	if !strings.Contains(mixed, "workspace_agent_upgrade_required") || !strings.Contains(mixed, "other diagnosis") {
+		t.Fatal("changed advisory or unrelated diagnostics")
 	}
 }
 

@@ -791,6 +791,9 @@ New app-scoped prefixes must contain no `ad` substring; verify
 
 - The Chat integrations drawer omits `boring_computers` from its webhost list.
   The shared webhosts API remains available to other consumers.
+- Hidden Chat menus and drawers must be inert. Route warnings through the shared
+  modal, keep technical diagnostics expandable and restore focus to the opener.
+  Check keyboard reachability with `TestOperationalChatKeyboardBrowser`.
 
 - Tabellen uses the local Univer OSS 1.7.0 resource set under `js/vendor/sheets/`.
   Keep its own Autor-style chrome and permanently light grid. Localized input,
