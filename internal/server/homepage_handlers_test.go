@@ -40,7 +40,7 @@ func TestHomepageBrowserURLDoesNotInventTailscalePort(t *testing.T) {
 	}
 }
 
-func TestHomepageStatusBrowserURLUsesTailscaleHomepageExposure(t *testing.T) {
+func TestHomepageStatusBrowserURLRequiresReadyTailscaleExposure(t *testing.T) {
 	t.Parallel()
 
 	cfg := &config.Config{}
@@ -54,8 +54,13 @@ func TestHomepageStatusBrowserURLUsesTailscaleHomepageExposure(t *testing.T) {
 	req.Host = "aurago.taild1480.ts.net"
 
 	got := homepageStatusBrowserURL(s, cfg, req)
-	if got != "https://aurago.taild1480.ts.net:8443" {
-		t.Fatalf("homepageStatusBrowserURL() = %q, want Tailscale Homepage URL", got)
+	if got != "" {
+		t.Fatalf("homepageStatusBrowserURL() = %q, want no URL before the Tailscale listener is ready", got)
+	}
+
+	s.TsNetManager = nil
+	if got := homepageStatusBrowserURL(s, cfg, req); got != "" {
+		t.Fatalf("homepageStatusBrowserURL() without a manager = %q, want no inferred URL", got)
 	}
 }
 
