@@ -227,7 +227,10 @@
         const accept = fileDialogAcceptFromFilters(filters, options.accept);
         const ac = new AbortController();
         const opener = document.activeElement;
-        let activeFilterIndex = filters.length && !isSave && !isFolder ? '0' : '';
+        const requestedDefaultFilterIndex = Number.isInteger(options.defaultFilterIndex) &&
+            options.defaultFilterIndex >= 0 && options.defaultFilterIndex < filters.length
+            ? String(options.defaultFilterIndex) : '';
+        let activeFilterIndex = requestedDefaultFilterIndex || (filters.length && !isSave && !isFolder ? '0' : '');
         const confirmKey = isSave ? 'desktop.file_dialog_save' : (isFolder ? 'desktop.file_dialog_select_folder' : 'desktop.file_dialog_open');
         const confirmFallback = isSave ? 'Save' : (isFolder ? 'Select folder' : 'Open');
         const title = options.title || fileDialogText(confirmKey, confirmFallback);
