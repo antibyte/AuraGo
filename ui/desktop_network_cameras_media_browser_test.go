@@ -129,11 +129,18 @@ func TestDesktopNetworkCamerasMediaBrowser(t *testing.T) {
 			mediaReady = false
 			mu.Unlock()
 			page.MustWait(`()=>keptCameraFrame.src==='about:blank'&&cameraFixture.tracks.every(t=>t.stopped)`)
+			page.MustEval(`() => {
+				const now = Date.now;
+				Date.now = () => now() + 16000;
+			}`)
+			waitForJSBool(t, page, `() => document.querySelector('[data-role="media-error"]').textContent.includes('5')
+				&& !document.querySelector('[data-stream-card="one"] .nc-card-state').classList.contains('is-online')
+				&& keptCameraFrame.src === 'about:blank'`)
 			mu.Lock()
 			mediaReady = true
 			mu.Unlock()
 			page.MustWait(`()=>keptCameraFrame.src.includes('role=sub')`)
-			if !page.MustEval(`()=>keptCameraFrame===document.querySelector('.nc-detail-video iframe')&&cameraFixture.microphoneRequests===5`).Bool() {
+			if !page.MustEval(`()=>keptCameraFrame===document.querySelector('.nc-detail-video iframe')&&cameraFixture.microphoneRequests===5&&!document.querySelector('[data-role="media-error"]').textContent`).Bool() {
 				t.Fatal("readiness change rebuilt the viewer or restarted capture")
 			}
 			capture("desktop")

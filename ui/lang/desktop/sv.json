@@ -1,4 +1,6 @@
 {
+  "desktop.network_cameras.service_retry": "Kameratjänsten svarar inte. Ny kontroll om {{seconds}} s.",
+  "desktop.network_cameras.stream_retry": "Ingen videosignal. Kontrollera källan. Ny statuskontroll om {{seconds}} s.",
   "voxel_territory.filmLine9_0": "Fem man. Ett uppdrag.",
   "voxel_territory.filmLine9_1": "Soldat! Ge understöd med kulsprutan. Spara raketgeväret till stridsvagnen.",
   "voxel_territory.filmLine9_2": "Sjukvårdare! Ta skydd och få kamraten på fötter med sprutan.",

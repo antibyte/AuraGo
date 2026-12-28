@@ -1,4 +1,6 @@
 {
+  "desktop.network_cameras.service_retry": "Η υπηρεσία καμερών δεν αποκρίνεται. Νέος έλεγχος σε {{seconds}} δευτ.",
+  "desktop.network_cameras.stream_retry": "Δεν υπάρχει σήμα βίντεο. Έλεγξε την πηγή. Νέος έλεγχος κατάστασης σε {{seconds}} δευτ.",
   "voxel_territory.filmLine9_0": "Πέντε άνδρες. Μία αποστολή.",
   "voxel_territory.filmLine9_1": "Στρατιώτη! Κάλυψε την ομάδα με το πολυβόλο. Κράτα τον εκτοξευτή για το άρμα.",
   "voxel_territory.filmLine9_2": "Γιατρέ! Καλύψου και σήκωσε τον σύντροφό σου με τη σύριγγα.",

@@ -78,7 +78,7 @@
         const visible = !!(data.discoverable && data.discoverable.active);
         const details = [adapter.path ? adapter.path.split('/').pop() : '', adapter.address || '', t(powered ? 'bluetooth.adapter_on' : 'bluetooth.adapter_off')].filter(Boolean).join(' · ');
         const menu = options.visibleMenu
-            ? `<div class="bt-menu" role="menu">${options.minutes.map(m => `<button type="button" role="menuitem" data-action="visible" data-minutes="${m}">${esc(t('bluetooth.visible_minutes', { minutes: m }))}</button>`).join('')}</div>`
+            ? `<div class="bt-menu" role="menu">${options.minutes.map(m => `<button type="button" role="menuitem" tabindex="-1" data-action="visible" data-minutes="${m}">${esc(t('bluetooth.visible_minutes', { minutes: m }))}</button>`).join('')}</div>`
             : '';
         const visibility = visible
             ? `<span class="bt-badge" data-bt="visible-badge">${esc(t('bluetooth.visible_for', { time: clock(remaining(data.discoverable, options.elapsed)) }))}</span><button type="button" data-action="hide-visible">${esc(t('bluetooth.stop_visible'))}</button>`
@@ -111,8 +111,8 @@
         }
         const tone = !busy && device.connected && device.audio && options.audioUsable
             ? `<button type="button" data-action="test-tone" data-address="${address}">${esc(t('bluetooth.test_tone'))}</button>` : '';
-        const menuItems = `<button type="button" role="menuitem" data-action="device" data-op="${device.trusted ? 'untrust' : 'trust'}" data-address="${address}">${esc(t(device.trusted ? 'bluetooth.untrust' : 'bluetooth.trust'))}</button>`
-            + `<button type="button" role="menuitem" class="bt-danger" data-action="device" data-op="remove" data-address="${address}">${esc(t('bluetooth.remove'))}</button>`;
+        const menuItems = `<button type="button" role="menuitem" tabindex="-1" data-action="device" data-op="${device.trusted ? 'untrust' : 'trust'}" data-address="${address}">${esc(t(device.trusted ? 'bluetooth.untrust' : 'bluetooth.trust'))}</button>`
+            + `<button type="button" role="menuitem" tabindex="-1" class="bt-danger" data-action="device" data-op="remove" data-address="${address}">${esc(t('bluetooth.remove'))}</button>`;
         const menu = device.paired && !busy
             ? `<span class="bt-menu-anchor"><button type="button" class="bt-more" data-action="menu" data-address="${address}" aria-haspopup="menu" aria-expanded="${options.menuOpen}" aria-label="${esc(t('bluetooth.more'))}">⋯</button>${options.menuOpen ? `<div class="bt-menu" role="menu">${menuItems}</div>` : ''}</span>` : '';
         const signal = !device.paired && typeof device.rssi === 'number'

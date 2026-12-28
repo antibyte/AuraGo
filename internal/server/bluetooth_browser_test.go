@@ -12,6 +12,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/go-rod/rod/lib/input"
 )
 
 const bluetoothFixture = `window.btErrors=[];window.addEventListener('error',e=>btErrors.push(e.message));window.addEventListener('unhandledrejection',e=>btErrors.push(String(e.reason)));
@@ -26,9 +28,9 @@ window.btInteraction={id:'0123456789abcdef0123456789abcdef',kind:'confirm_passke
 const btJSON=body=>Promise.resolve(new Response(JSON.stringify(body),{headers:{'Content-Type':'application/json'}}));
 const btFetch=fetch.bind(window);
 window.fetch=(url,options)=>{const u=String(url);
-if(u.startsWith('/api/bluetooth/status'))return btJSON(btSnapshot);
-if(u.startsWith('/api/bluetooth/interactions/')){if(options&&options.method==='POST'){btPosts.push({url:u,body:JSON.parse(options.body)});return btJSON({status:'ok'})}return btJSON({status:'ok',interaction:btInteraction})}
-if(u.startsWith('/api/bluetooth/')){btPosts.push({url:u,body:options&&options.body?JSON.parse(options.body):null});return btJSON({status:'accepted'})}
+if(u.startsWith('/api/desktop/integrations/bluetooth/status'))return btJSON(btSnapshot);
+if(u.startsWith('/api/desktop/integrations/bluetooth/interactions/')){if(options&&options.method==='POST'){btPosts.push({url:u,body:JSON.parse(options.body)});return btJSON({status:'ok'})}return btJSON({status:'ok',interaction:btInteraction})}
+if(u.startsWith('/api/desktop/integrations/bluetooth/')){btPosts.push({url:u,body:options&&options.body?JSON.parse(options.body):null});return btJSON({status:'accepted'})}
 if(u.startsWith('/api/')&&!u.startsWith('/api/i18n?'))return btJSON({});
 return btFetch(url,options)};
 window.fixtureReady=(async()=>{btTest.state.bootstrap={enabled:true,builtin_apps:[{id:'bluetooth',name:'Bluetooth',icon:'bluetooth'}],apps:[],widgets:[],shortcuts:[],desktop_files:[],settings:{'appearance.theme':'standard','windows.restore_session':false}};document.body.dataset.theme='standard';document.body.dataset.animations='false';document.getElementById('vd-disabled').hidden=true;await btTest.loadIconManifest();btTest.openApp('bluetooth');})();`
@@ -97,8 +99,31 @@ func TestDesktopBluetoothBrowser(t *testing.T) {
 	if !page.MustEval(`()=>!!document.querySelector('[data-action="toggle-unnamed"]')&&!document.querySelector('.bt-app').textContent.includes('AA-BB-CC-DD-EE-04')`).Bool() {
 		t.Fatal("unnamed devices are not collapsed")
 	}
+	for _, trigger := range []string{`.bt-more[data-address="AA:BB:CC:DD:EE:02"]`, `[data-action="visible-menu"]`} {
+		page.MustElement(trigger).MustClick()
+		if !page.MustEval(`()=>document.activeElement?.matches('.bt-menu [role="menuitem"]:first-child')`).Bool() {
+			t.Fatalf("opening %s did not focus the first command", trigger)
+		}
+		page.Keyboard.MustType(input.ArrowUp)
+		wait(`()=>document.activeElement?.matches('.bt-menu [role="menuitem"]:last-child')`)
+		page.MustEval(`()=>{window.previousBTItem=document.activeElement;document.dispatchEvent(new CustomEvent('aurago:bluetooth-change'))}`)
+		wait(`()=>!previousBTItem.isConnected && document.activeElement?.matches('.bt-menu [role="menuitem"]:last-child')`)
+		page.Keyboard.MustType(input.Escape)
+		if !page.MustEval(`sel=>document.activeElement===document.querySelector(sel)&&document.activeElement.getAttribute('aria-expanded')==='false'&&!document.querySelector('.bt-menu')`, trigger).Bool() {
+			t.Fatalf("Escape lost focus when closing %s", trigger)
+		}
+		page.Keyboard.MustType(input.Enter)
+		wait(`()=>!!document.querySelector('.bt-menu')`)
+		page.MustEval(`sel=>document.querySelector(sel).focus()`, trigger)
+		page.Keyboard.MustType(input.Escape)
+		wait(`()=>!document.querySelector('.bt-menu')&&btPosts.length===0`)
+		page.Keyboard.MustType(input.Enter)
+		wait(`()=>!!document.querySelector('.bt-menu')`)
+		page.Keyboard.MustType(input.Tab)
+		wait(`()=>!document.querySelector('.bt-menu')&&btPosts.length===0`)
+	}
 	page.MustEval(`()=>document.querySelector('[data-op="connect"][data-address="AA:BB:CC:DD:EE:02"]').click()`)
-	wait(`()=>btPosts.some(p=>p.url==='/api/bluetooth/devices/action'&&p.body.operation==='connect'&&p.body.wait===false)`)
+	wait(`()=>btPosts.some(p=>p.url==='/api/desktop/integrations/bluetooth/devices/action'&&p.body.operation==='connect'&&p.body.wait===false)`)
 
 	page.MustEval(`async()=>{btSnapshot=Object.assign({},btSnapshot,{revision:2,interaction_id:btInteraction.id});await btTest.handleDesktopEvent({type:'bluetooth_changed',payload:{revision:2}})}`)
 	wait(`()=>document.querySelector('.bt-passkey')?.textContent==='482 913'`)

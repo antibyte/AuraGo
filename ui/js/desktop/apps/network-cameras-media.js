@@ -59,7 +59,8 @@
     }
     function sourceRole(state, stream) { return state.sourceRoles && state.sourceRoles[stream.id] === 'sub' && stream.has_substream ? 'sub' : 'main'; }
     function soundEnabled(state) { return state.sound === true; }
-    function viewerURL(state, stream, role) { return stream.media_ready === false ? 'about:blank' : '/api/desktop/integrations/go2rtc/viewer/' + encodeURIComponent(stream.id) + '?role=' + encodeURIComponent(role || sourceRole(state, stream)) + '&muted=' + (soundEnabled(state) ? '0' : '1'); }
+    function apiOffline(state) { return state.data?.integration?.api_usable === false; }
+    function viewerURL(state, stream, role) { return apiOffline(state) || stream.media_ready === false ? 'about:blank' : '/api/desktop/integrations/go2rtc/viewer/' + encodeURIComponent(stream.id) + '?role=' + encodeURIComponent(role || sourceRole(state, stream)) + '&muted=' + (soundEnabled(state) ? '0' : '1'); }
     // The viewer page keeps the stream itself muted until this message says otherwise.
     function postSound(frame, muted) {
         if (!frame || !frame.contentWindow) return;
@@ -75,7 +76,7 @@
         if (stream.has_substream) html += '<label class="nc-source-choice"><span>' + esc(text(state, 'media_source')) + '</span><select data-role="media-source"><option value="main" ' + (sourceRole(state, stream) === 'main' ? 'selected' : '') + '>' + esc(text(state, 'main_stream')) + '</option><option value="sub" ' + (sourceRole(state, stream) === 'sub' ? 'selected' : '') + '>' + esc(text(state, 'sub_stream')) + '</option></select></label>';
         if (state.data.can_manage) html += '<button type="button" data-media-action="diagnose">' + esc(text(state, 'diagnose')) + '</button>';
         if (stream.media && stream.media.talk_enabled) {
-            const reason = !state.data.can_talk ? 'talk_permission' : stream.source_type === 'tuya' && !stream.talk_supported ? 'talk_unavailable' : (stream.talk_busy && (!state.mediaTalk || state.mediaTalk.camera !== stream.id)) ? 'talk_busy' : !state.data.webrtc_enabled ? 'talk_requires_webrtc' : stream.media_ready === false ? 'connecting' : (!window.isSecureContext || !navigator.mediaDevices ? 'talk_https' : '');
+            const reason = apiOffline(state) ? 'offline' : !state.data.can_talk ? 'talk_permission' : stream.source_type === 'tuya' && !stream.talk_supported ? 'talk_unavailable' : (stream.talk_busy && (!state.mediaTalk || state.mediaTalk.camera !== stream.id)) ? 'talk_busy' : !state.data.webrtc_enabled ? 'talk_requires_webrtc' : stream.media_ready === false ? 'connecting' : (!window.isSecureContext || !navigator.mediaDevices ? 'talk_https' : '');
             html += '<button class="nc-talk" type="button" data-role="talk" aria-pressed="false" title="' + esc(text(state, reason || 'talk_hold')) + '" ' + (reason ? 'disabled' : '') + '>' + esc(text(state, reason === 'talk_busy' ? 'talk_busy' : 'talk_hold')) + '</button>';
         }
         return html;
@@ -84,13 +85,22 @@
         const streams = (state.data && state.data.streams) || [];
         const runtime = state.host.querySelector('.nc-runtime');
         if (runtime) { const online = !!(state.data.integration && state.data.integration.api_usable); runtime.classList.toggle('is-offline', !online); badge(runtime, online, text(state, online ? 'online' : 'offline')); }
+        const offline = apiOffline(state);
+        const now = Date.now();
+        let selectedIssue = '';
         if (!state.mediaRevisions) state.mediaRevisions = new Map();
         for (const stream of streams) {
-            if (stream.media_ready === false && state.mediaTalk && state.mediaTalk.camera === stream.id) stop(state);
+            if ((offline || stream.media_ready === false) && state.mediaTalk && state.mediaTalk.camera === stream.id) stop(state);
             const revision = String(stream.revision || 0);
             const previous = state.mediaRevisions.get(stream.id);
-            state.mediaRevisions.set(stream.id, revision);
-            if (previous !== undefined && previous !== revision) {
+            const pending = !offline && (stream.media_ready === false || stream.state === 'connecting');
+            const started = pending ? (previous?.revision === revision && previous.started) || now : 0;
+            state.mediaRevisions.set(stream.id, { revision, started });
+            const stalled = pending && now - started >= 15000;
+            const issue = offline || stalled
+                ? text(state, offline ? 'service_retry' : 'stream_retry', { seconds: state.refreshSeconds }) : '';
+            if (state.selected === stream.id) selectedIssue = issue;
+            if (offline || (previous && previous.revision !== revision)) {
                 if (state.selected === stream.id) stop(state);
                 const oldURL = state.objectURLs.get(stream.id);
                 if (oldURL) { URL.revokeObjectURL(oldURL); state.objectURLs.delete(stream.id); }
@@ -99,15 +109,19 @@
             const card = Array.from(state.host.querySelectorAll('[data-stream-card]')).find(el => el.dataset.streamCard === stream.id);
             if (card) {
                 const status = card.querySelector('.nc-card-state');
-                const code = stream.state || (stream.reachable ? 'online' : 'idle');
+                const code = issue ? 'offline' : pending ? 'connecting' : stream.state || (stream.reachable ? 'online' : 'idle');
                 badge(status, code === 'online', text(state, ['online', 'connecting', 'idle'].includes(code) ? code : 'offline'));
                 const viewers = card.querySelector('.nc-card-meta > span');
                 setText(viewers, text(state, 'viewers', { count: Number(stream.consumers || 0) }));
-                setText(card.querySelector('.nc-card-copy small'), (stream.codecs || []).join(' · ') || text(state, 'waiting_codec'));
+                const live = code === 'online' && card.querySelector('iframe[data-camera]');
+                setText(card.querySelector('.nc-live-badge'), live ? text(state, 'live') : '');
+                setText(card.querySelector('.nc-offline-hint'), issue);
+                const codecs = (stream.codecs || []).join(' · ');
+                setText(card.querySelector('[data-role="codecs"]'), issue ? '' : codecs || text(state, code === 'connecting' ? 'waiting_codec' : 'idle'));
             }
             for (const frame of state.host.querySelectorAll('iframe[data-camera]')) {
                 if (frame.dataset.camera !== stream.id) continue;
-                if (stream.media_ready === false) {
+                if (offline || stream.media_ready === false) {
                     if (frame.getAttribute('src') !== 'about:blank') frame.src = 'about:blank';
                     frame.dataset.pending = 'true';
                     continue;
@@ -122,7 +136,7 @@
         const stream = streams.find(item => item.id === state.selected);
         if (!stream) return;
         const target = state.host.querySelector('[data-role="media-toolbar"]');
-        const signature = JSON.stringify([stream.has_substream, stream.media_ready !== false, stream.source_type, !!stream.talk_supported, !!state.data.can_talk, !!state.data.can_manage, !!state.data.webrtc_enabled, stream.media && stream.media.talk_enabled, !!stream.talk_busy && (!state.mediaTalk || state.mediaTalk.camera !== stream.id)]);
+        const signature = JSON.stringify([offline, stream.has_substream, stream.media_ready !== false, stream.source_type, !!stream.talk_supported, !!state.data.can_talk, !!state.data.can_manage, !!state.data.webrtc_enabled, stream.media && stream.media.talk_enabled, !!stream.talk_busy && (!state.mediaTalk || state.mediaTalk.camera !== stream.id)]);
         if (target && target.dataset.signature !== signature) { stop(state); target.innerHTML = toolbar(state, stream); target.dataset.signature = signature; bind(state); }
         const stats = state.host.querySelector('[data-role="media-stats"]');
         if (!state.mediaCounters) state.mediaCounters = new Map();
@@ -135,7 +149,7 @@
         };
         setText(stats, text(state, 'last_image', { time: stream.last_snapshot_at ? new Date(stream.last_snapshot_at).toLocaleString() : '—' }) + ' · V ' + (stream.video_codecs || []).join(', ') + ' ' + traffic('video') + ' · A ' + (stream.audio_codecs || []).join(', ') + ' ' + traffic('audio'));
         state.mediaCounters.set(stream.id, counters);
-        setText(state.host.querySelector('[data-role="media-error"]'), stream.last_error ? text(state, stream.last_error === 'camera_snapshot_fallback' ? 'snapshot_fallback' : 'camera_error') : '');
+        setText(state.host.querySelector('[data-role="media-error"]'), selectedIssue || (stream.last_error ? text(state, stream.last_error === 'camera_snapshot_fallback' ? 'snapshot_fallback' : 'camera_error') : ''));
     }
     async function diagnose(state) {
         const id = state.selected;
@@ -170,7 +184,7 @@
         if (dispose && state.mediaBlur) { window.removeEventListener('blur', state.mediaBlur); state.mediaBlur = null; }
     }
     async function beginTalk(state) {
-        if (state.mediaTalk || state.disposed || !state.visible) return;
+        if (state.mediaTalk || state.disposed || !state.visible || apiOffline(state)) return;
         const stream = state.data.streams.find(item => item.id === state.selected);
         if (!stream) return;
         const activity = { held: true, camera: stream.id, revision: stream.revision, stream: null, socket: null, peer: null, session: '', heartbeat: null };

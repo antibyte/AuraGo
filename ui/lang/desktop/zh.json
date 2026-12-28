@@ -1,4 +1,6 @@
 {
+  "desktop.network_cameras.service_retry": "无法连接相机服务。将在 {{seconds}} 秒后重新检查。",
+  "desktop.network_cameras.stream_retry": "无视频信号。请检查视频源。将在 {{seconds}} 秒后重新检查状态。",
   "voxel_territory.filmLine9_0": "五名士兵，一个任务。",
   "voxel_territory.filmLine9_1": "士兵！用机枪掩护小队，把火箭筒留给坦克。",
   "voxel_territory.filmLine9_2": "医疗兵！先找掩体，再用注射器救起战友。",

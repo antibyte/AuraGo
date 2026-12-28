@@ -1,4 +1,6 @@
 {
+  "desktop.network_cameras.service_retry": "Servizio telecamere non raggiungibile. Prossimo controllo tra {{seconds}} s.",
+  "desktop.network_cameras.stream_retry": "Nessun segnale video. Verifica la sorgente. Nuovo controllo dello stato tra {{seconds}} s.",
   "voxel_territory.filmLine9_0": "Cinque uomini. Una missione.",
   "voxel_territory.filmLine9_1": "Soldato! Copri la squadra con la mitragliatrice. Usa il lanciarazzi contro il carro.",
   "voxel_territory.filmLine9_2": "Medico! Al riparo! Rimetti in piedi il compagno con la siringa.",

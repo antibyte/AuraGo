@@ -1,4 +1,6 @@
 {
+  "desktop.network_cameras.service_retry": "Kameradienst nicht erreichbar. Nächste Prüfung in {{seconds}} s.",
+  "desktop.network_cameras.stream_retry": "Kein Videosignal. Prüfe die Quelle. Nächste Statusprüfung in {{seconds}} s.",
   "voxel_territory.filmLine9_0": "Fünf Mann. Ein Auftrag.",
   "voxel_territory.filmLine9_1": "Soldat! Gib mit dem Maschinengewehr Feuerschutz. Für den Panzer nimm die Panzerfaust.",
   "voxel_territory.filmLine9_2": "Sanitäter! Erst in Deckung. Dann hol den Kameraden mit der Spritze zurück.",

@@ -1,4 +1,6 @@
 {
+  "desktop.network_cameras.service_retry": "カメラサービスに接続できません。{{seconds}} 秒後に再確認します。",
+  "desktop.network_cameras.stream_retry": "映像信号がありません。入力元を確認してください。{{seconds}} 秒後に状態を再確認します。",
   "voxel_territory.filmLine9_0": "五人の兵士。一つの任務。",
   "voxel_territory.filmLine9_1": "兵士！ 機関銃で仲間を援護しろ。ロケットランチャーは戦車用に取っておけ。",
   "voxel_territory.filmLine9_2": "衛生兵！ まず身を隠せ。注射器で仲間を復帰させろ。",

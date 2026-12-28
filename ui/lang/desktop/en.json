@@ -1,4 +1,6 @@
 {
+  "desktop.network_cameras.service_retry": "Camera service unavailable. Next check in {{seconds}} s.",
+  "desktop.network_cameras.stream_retry": "No video signal. Check the source. Next status check in {{seconds}} s.",
   "voxel_territory.filmLine9_0": "Five men. One mission.",
   "voxel_territory.filmLine9_1": "Soldier! Cover the squad with your machine gun. Save the rocket launcher for the tank.",
   "voxel_territory.filmLine9_2": "Medic! Get behind cover. Then use your syringe to get your man back on his feet.",

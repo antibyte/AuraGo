@@ -1808,6 +1808,9 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   different revision re-fetches `GET /api/bluetooth/status`. Fetches never
   overlap. Server-owned state (scan, visibility, running operations) survives
   closing the window.
+- Device and visibility menus focus their first command, preserve the current
+  item across status refreshes and support arrows, Home, End and Escape.
+  Escape returns to the matching trigger without posting a device action.
 - Device actions post `wait: false`; progress and errors come back as
   `operation`/`error` codes on the device and are shown from
   `bluetooth.error_<CODE>` keys, never from English server text.
@@ -7959,7 +7962,11 @@ Verification (System World):
   owns shared media settings, role switching, diagnostics, incremental telemetry
   and deliberate push-to-talk. Load it before the app. Visible windows poll state
   every 5 seconds with at most one request; unchanged structures retain iframes,
-  inputs and modal state. Revisions reload only that camera. Hold/release,
+  inputs and modal state. An unavailable API suppresses thumbnails, live frames
+  and talk while preserving management and detection history. After 15 seconds
+  of pending media, show the next status check and mark the stream offline.
+  Resume ready frames in place without restarting capture. Revisions reload
+  only that camera. Hold/release,
   pointer cancellation, blur, hiding and disposal stop microphone tracks, peer,
   heartbeat and the identity-bound server lease. Never start the microphone on a
   status update. Verify `TestDesktopNetworkCamerasMediaBrowser` in Standard/Fruity. An empty visible-ID

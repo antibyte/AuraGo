@@ -1,4 +1,6 @@
 {
+  "desktop.network_cameras.service_retry": "कैमरा सेवा उपलब्ध नहीं है। अगली जाँच {{seconds}} सेकंड में होगी।",
+  "desktop.network_cameras.stream_retry": "वीडियो सिग्नल नहीं है। स्रोत जाँचें। स्थिति की अगली जाँच {{seconds}} सेकंड में होगी।",
   "voxel_territory.filmLine9_0": "पाँच जवान। एक मिशन।",
   "voxel_territory.filmLine9_1": "सिपाही! मशीनगन से दस्ते को कवर दो। रॉकेट लॉन्चर टैंक के लिए बचाओ।",
   "voxel_territory.filmLine9_2": "चिकित्सक! पहले आड़ लो। फिर सिरिंज से अपने साथी को उठाओ।",

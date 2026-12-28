@@ -1,4 +1,6 @@
 {
+  "desktop.network_cameras.service_retry": "Serviço de câmaras indisponível. Nova verificação em {{seconds}} s.",
+  "desktop.network_cameras.stream_retry": "Sem sinal de vídeo. Verifica a fonte. Nova verificação do estado em {{seconds}} s.",
   "voxel_territory.filmLine9_0": "Cinco homens. Uma missão.",
   "voxel_territory.filmLine9_1": "Soldado! Dê cobertura com a metralhadora. Guarde o lança-foguetes para o tanque.",
   "voxel_territory.filmLine9_2": "Médico! Procure abrigo e reanime seu companheiro com a seringa.",

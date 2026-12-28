@@ -1,4 +1,6 @@
 {
+  "desktop.network_cameras.service_retry": "Usługa kamer jest niedostępna. Kolejna próba za {{seconds}} s.",
+  "desktop.network_cameras.stream_retry": "Brak sygnału wideo. Sprawdź źródło. Ponowna kontrola stanu za {{seconds}} s.",
   "voxel_territory.filmLine9_0": "Pięciu ludzi. Jedna misja.",
   "voxel_territory.filmLine9_1": "Żołnierzu! Osłaniaj drużynę ogniem karabinu maszynowego. Wyrzutnię zostaw na czołg.",
   "voxel_territory.filmLine9_2": "Medyku! Kryj się i postaw kolegę na nogi za pomocą strzykawki.",

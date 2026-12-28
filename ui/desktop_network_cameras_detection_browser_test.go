@@ -583,6 +583,20 @@ func TestDesktopNetworkCamerasDetectionActivateBrowser(t *testing.T) {
 	// The grid keeps cameras manageable during an outage and shows the runtime badge.
 	page.MustEval(`()=>document.querySelector('.nc-segmented [data-mode="snapshots"]').click()`)
 	page.MustWait(`()=>!!document.querySelector('.nc-runtime.is-offline')&&!!document.querySelector('.nc-layout')&&!document.querySelector('.ncd-root')`)
+	if !page.MustEval(`() => {
+		const status = document.querySelector('.nc-runtime').textContent.trim();
+		const offline = () => [...document.querySelectorAll('.nc-card-state')].every(e => e.textContent.trim() === status)
+			&& [...document.querySelectorAll('.nc-live-badge')].every(e => !e.textContent)
+			&& [...document.querySelectorAll('iframe[data-camera]')].every(e => e.src === 'about:blank')
+			&& [...document.querySelectorAll('.nc-offline-hint')].every(e => e.textContent.includes('5'));
+		if (!offline() || !document.querySelector('[data-edit]') || !document.querySelector('[data-role="media-error"]').textContent.includes('5')) return false;
+		document.querySelector('[data-action="reconnect"]').click();
+		if (!offline()) return false;
+		document.querySelector('.nc-segmented [data-mode="live"]').click();
+		return offline() && !!document.querySelector('.nc-card-media .nc-offline-hint') && !!document.querySelector('iframe[data-camera][data-source-role="preview"]');
+	}`).Bool() {
+		t.Fatal("offline cameras showed a live preview, lost management controls or lacked a retry time")
+	}
 	if errs := page.MustEval(`()=>fixtureErrors.join('\n')`).Str(); errs != "" {
 		t.Fatalf("page errors: %s", errs)
 	}

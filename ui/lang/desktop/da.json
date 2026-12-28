@@ -1,4 +1,6 @@
 {
+  "desktop.network_cameras.service_retry": "Kameratjenesten svarer ikke. Næste kontrol om {{seconds}} sek.",
+  "desktop.network_cameras.stream_retry": "Intet videosignal. Tjek kilden. Ny status om {{seconds}} sek.",
   "voxel_territory.filmLine9_0": "Fem mand. Én mission.",
   "voxel_territory.filmLine9_1": "Soldat! Giv dækningsild med maskingeværet. Gem raketkasteren til kampvognen.",
   "voxel_territory.filmLine9_2": "Sanitetssoldat! Søg dækning og få din kammerat på benene med sprøjten.",
