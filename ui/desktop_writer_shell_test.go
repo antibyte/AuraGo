@@ -110,7 +110,7 @@ func verifyWriterShell(t *testing.T, page *rod.Page, dir string) {
 func verifyWriterCompactMenus(t *testing.T, page *rod.Page) {
 	t.Helper()
 	page.MustSetViewport(390, 844, 1, true)
-	checkCompactMenus := `()=>{
+	checkCompactMenus := `async()=>{
         const bar=writerWindow.element.querySelector('.vd-window-menubar'),compact=bar?.querySelector(':scope > .vd-window-menu-compact');
         if(!compact||getComputedStyle(compact).display==='none')throw Error('All menus entry is missing at 390px');
         const original=[...bar.children].filter(menu=>!menu.classList.contains('vd-window-menu-compact'));
@@ -126,9 +126,10 @@ func verifyWriterCompactMenus(t *testing.T, page *rod.Page) {
         compactButton.focus();compactButton.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));
         if(compact.classList.contains('open'))throw Error('Escape did not close the compact menu');
         compactButton.click();
-        const fileGroup=groups[0].closest('.vd-window-menu-submenu');groups[0].click();
+        const fileGroup=groups[0].closest('.vd-window-menu-submenu');groups[0].focus();groups[0].click();
+        await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
         const filePopover=fileGroup.querySelector(':scope > .vd-window-menu-popover');
-        if(!filePopover||filePopover.getBoundingClientRect().width<100)throw Error('File submenu did not open');
+        if(!filePopover||getComputedStyle(filePopover).pointerEvents!=='auto'||filePopover.getBoundingClientRect().width<100)throw Error('File submenu did not open');
         const pageSetup=[...filePopover.querySelectorAll('[data-menu-action]')].find(button=>button.dataset.menuAction.endsWith('/pageSetup'));
         if(!pageSetup)throw Error('File submenu has no routed Page setup action');
         pageSetup.click();

@@ -7854,7 +7854,8 @@ Verification (System World):
   after text input, keyboard navigation and window resizing.
   Blank starter page setup must not mark the document dirty or autosave it;
   explicit Save creates the file, and imports still autosave their content.
-  Verify startup and explicit Save with `TestDesktopWriterAppBrowser`.
+  Verify startup, explicit Save, and the first edit/save/reopen of a saved blank
+  DOCX with `TestDesktopWriterAppBrowser`.
   Public table merge/split operations live in `scripts/writer-table-ops.js`.
   Exposes `window.WriterApp`. No child DOX file needed.
 - `pet-picker.js` - Pet catalog, scale/enabled/always-on-top settings, and
