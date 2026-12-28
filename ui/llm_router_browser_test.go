@@ -223,6 +223,17 @@ func TestLLMRouterConfigBrowser(t *testing.T) {
 				}`).Bool() {
 					t.Fatal("router preview field or actions are misaligned")
 				}
+				if width == 390 && !page.MustEval(`()=>{
+					const row=document.querySelector('[data-router-settings] .router-preview-actions');
+					const buttons=[...row.querySelectorAll('button')];
+					const bounds=row.getBoundingClientRect();
+					return buttons.length===3 && buttons.every(button=>{
+						const rect=button.getBoundingClientRect();
+						return rect.left>=bounds.left-1 && rect.right<=bounds.right+1 && button.scrollWidth<=button.clientWidth+1;
+					});
+				}`).Bool() {
+					t.Fatal("router preview buttons are clipped at a narrow viewport")
+				}
 				if dir := os.Getenv("AURAGO_ROUTER_SCREENSHOTS"); dir != "" {
 					page.MustEval(`()=>document.querySelector('[data-router-settings] textarea').scrollIntoView({block:'center'})`)
 					page.MustScreenshot(filepath.Join(dir, fmt.Sprintf("router-%d-%s.png", width, theme)))

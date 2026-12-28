@@ -98,7 +98,7 @@ function renderLLMRouterSection(section) {
     const input = node('textarea', 'field-input', '', label);
     input.maxLength = 8000;
     input.rows = 3;
-    const actions = node('div', 'cfg-actions cfg-actions-row');
+    const actions = node('div', 'cfg-actions cfg-actions-row router-preview-actions');
     const localButton = node('button', 'btn-save', tr('preview_local'), actions);
     const helperButton = node('button', 'btn-save btn-secondary', tr('preview_helper'), actions);
     const decisionButton = node('button', 'btn-save btn-secondary', tr('preview_decisions'), actions);

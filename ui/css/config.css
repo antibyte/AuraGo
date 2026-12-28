@@ -9,6 +9,27 @@
 .pw-page[data-workspace-page="config"] .field-grid.two-cols { grid-template-columns:repeat(2, minmax(0, 1fr)); }
 .pw-page[data-workspace-page="config"] .field-grid.two-cols > .cfg-toggle-row-compact { min-width:0; }
 .pw-page[data-workspace-page="config"] .cfg-actions-row { display:flex; flex-wrap:wrap; gap:var(--space-3); align-items:center; }
+.pw-page[data-workspace-page="config"] .cfg-actions-row.router-preview-actions,
+.pw-page[data-workspace-page="config"] .cfg-actions-row:has(> #dograh-test-btn) { min-width:0; }
+@media (max-width: 520px) {
+    .pw-page[data-workspace-page="config"] .cfg-actions-row.router-preview-actions,
+    .pw-page[data-workspace-page="config"] .cfg-actions-row:has(> #dograh-test-btn) {
+        display:grid;
+        grid-template-columns:minmax(0, 1fr);
+        align-items:stretch;
+    }
+    .pw-page[data-workspace-page="config"] .cfg-actions-row.router-preview-actions > button,
+    .pw-page[data-workspace-page="config"] .cfg-actions-row:has(> #dograh-test-btn) > button {
+        box-sizing:border-box;
+        width:100%;
+        min-width:0;
+        max-width:100%;
+        flex:none;
+        white-space:normal;
+        overflow-wrap:anywhere;
+        text-align:center;
+    }
+}
 /* Rows that hold more than one button: every button keeps its own width. The
    narrow-viewport .btn-save rule (flex: 1) would otherwise stretch a primary
    button across the whole row. */
