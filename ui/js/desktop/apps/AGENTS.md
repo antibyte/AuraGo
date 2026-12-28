@@ -969,7 +969,9 @@ after the built-in installers and before the markup exists. DOM work belongs in 
   Manager `stop` request, and the fresh list then reports that container exited with a nonzero code within 30 seconds. This is a
   transient in-memory association, not a cause diagnosis: keep the exit code and bad problem tone, including 137, and never infer
   OOM or success from the code. Failed requests, another host, an already-stopped or stale target, and exits outside the short window
-  remain unattributed; older causes without retained evidence stay unknown.
+  remain unattributed; older causes without retained evidence stay unknown. A changed host connection identity (kind, address,
+  effective port or SSH user) clears pending attribution before refreshed containers render; network addresses compare without
+  case, local socket paths remain case-sensitive, and non-connection edits do not.
 - Host colours are the eight `data-host-color` values mapped to theme tokens in the stylesheet; no literal colours, no
   uppercase labels, motion only inside `prefers-reduced-motion: no-preference` on `body:not([data-animations="false"])` (the
   Node test guards this like the Infra test). A modal `<dialog>` sits in the top layer, so toasts raised while it is open are

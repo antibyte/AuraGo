@@ -113,6 +113,55 @@
         return current;
     }
 
+    function carryRequestedStops(previous, current, now) {
+        const at = Number.isFinite(now) ? now : Date.now(), byID = new Map();
+        for (const container of array(previous)) {
+            const id = containerId(container);
+            if (id && Number(container && container.manager_stop_requested_until) > at && !byID.has(id)) byID.set(id, container);
+        }
+        return array(current).map(container => requestedStop(byID.get(containerId(container)), container, at, false));
+    }
+
+    function clearRequestedStopMarkers(containers) {
+        let changed = false;
+        const next = array(containers).map(container => {
+            if (!container || !Object.prototype.hasOwnProperty.call(container, 'manager_stop_requested_until')) return container;
+            changed = true;
+            const copy = Object.assign({}, container);
+            delete copy.manager_stop_requested_until;
+            return copy;
+        });
+        return changed ? next : containers;
+    }
+
+    function hostConnectionChanged(previous, next) {
+        const key = host => {
+            const h = host || {}, kind = lower(text(h.kind).trim());
+            const rawAddress = text(h.address).trim();
+            const address = kind === 'local' ? rawAddress : lower(rawAddress).replace(/^\[(.*)\]$/, '$1');
+            const port = Number(h.port) || DEFAULT_PORTS[kind] || 0;
+            const user = kind === 'ssh' ? text(h.ssh_user).trim() : '';
+            return JSON.stringify([kind, address, port, user]);
+        };
+        return key(previous) !== key(next);
+    }
+
+    function reconcileHostConnections(previousHosts, nextHosts, byHost) {
+        const previous = new Map(array(previousHosts).filter(host => host && host.id).map(host => [host.id, host]));
+        let nextByHost = byHost, changed = false;
+        for (const host of array(nextHosts)) {
+            if (!host || !host.id || !previous.has(host.id) || !hostConnectionChanged(previous.get(host.id), host)) continue;
+            const entry = nextByHost && nextByHost[host.id];
+            if (!entry) continue;
+            const containers = clearRequestedStopMarkers(entry.containers);
+            if (containers === entry.containers) continue;
+            if (!changed) nextByHost = Object.assign({}, byHost);
+            nextByHost[host.id] = Object.assign({}, entry, { containers });
+            changed = true;
+        }
+        return [array(nextHosts), changed ? nextByHost : byHost];
+    }
+
     function stateGroup(container) {
         const state = lower(container && container.state);
         if (state === 'running') return 'running';
@@ -528,7 +577,8 @@
     window.DockerManagerModel = {
         SORT_KEYS, SORT_FIRST_DIR, nextSort, statusRank, sortRows, arrangeRows, rangeKeys, bulkPlan,
         HOST_COLORS, HOST_KINDS, DEFAULT_PORTS, STATE_FILTERS, ACTIONS, REASONS, NEST_METHODS, DEFAULT_STACKS_DIR, DEFAULT_SOCKET, TONE_RANK,
-        colorOf, compareText, memo, exitCode, containerId, containerName, protectedReason, isProtected, needsProtectedConfirm, problemOf, statusOf, requestedStop, stateGroup,
+        colorOf, compareText, memo, exitCode, containerId, containerName, protectedReason, isProtected, needsProtectedConfirm, problemOf, statusOf,
+        requestedStop, carryRequestedStops, clearRequestedStopMarkers, hostConnectionChanged, reconcileHostConnections, stateGroup,
         matchesFilter, actionsFor, terminalState, portItems, shortImage, formatCreated, mountLabel, buildRows, matchesQuery, filterRows, counts, groupRows,
         showGroupHeaders, navItems, reasonCode, normalizeStatus, hostHealth, hostAddress, hostCounts, totalCounts, defaultPort, nextColor, emptyHostForm,
         hostToForm, storedSecretUsable, sshSecretNeedsReentry, validateHostForm, hostPayload, normalizeError

@@ -159,7 +159,7 @@
                 try {
                     const body = await request('/hosts', {}, 'hosts');
                     if (state.disposed) return false;
-                    state.hosts = Array.isArray(body.hosts) ? body.hosts : [];
+                    [state.hosts, state.byHost] = model.reconcileHostConnections(state.hosts, body.hosts, state.byHost);
                     state.hostsLoaded = true;
                     state.hostsFailed = null;
                     state.disabled = false;
@@ -192,7 +192,7 @@
                     const body = await request('/hosts/' + enc(hostId) + '/containers', {}, 'c:' + hostId);
                     if (state.disposed || sequence.get(hostId) !== seq) return false;
                     const previous = state.byHost[hostId]?.containers || [];
-                    const containers = (Array.isArray(body.containers) ? body.containers : []).map(container => model.requestedStop(previous.find(item => model.containerId(item) === model.containerId(container)), container, clock(), false));
+                    const containers = model.carryRequestedStops(previous, body.containers, clock());
                     state.byHost[hostId] = { containers, loaded: true, error: null, at: Date.now() };
                     return true;
                 } catch (error) {

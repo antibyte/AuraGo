@@ -419,6 +419,59 @@ const B = '/api/docker-manager';
 }
 
 {
+    // A changed Docker connection clears transient attribution, while labels and effective-port spelling do not change identity.
+    let hosts = [hostA, { ...hostB, port: 0, ssh_user: 'operator' }], now = Date.now();
+    const stopped = { ...container('same-engine-id'), state: 'exited', status: 'Exited (143) 1 second ago', manager_stop_requested_until: now + 30000 };
+    const store = Store.create({ api: fakeApi({ ['GET ' + B + '/hosts']: () => ({ hosts }) }), now: () => now });
+    await store.loadHosts();
+    store.state.byHost.h_nas = { containers: [stopped], loaded: true, error: null, at: now };
+    hosts = [hostA, { ...hosts[1], name: 'Renamed NAS', color: 'pink', port: 22 }];
+    await store.loadHosts();
+    assert.equal(store.state.byHost.h_nas.containers[0].manager_stop_requested_until, stopped.manager_stop_requested_until, 'non-connection edits and an equivalent default port preserve the marker');
+    hosts = [hostA, { ...hosts[1], address: '192.0.2.21' }];
+    await store.loadHosts();
+    const changed = store.state.byHost.h_nas.containers[0];
+    assert.equal(changed.manager_stop_requested_until, undefined, 'a new endpoint under the same host ID invalidates the marker');
+    eq([model.statusOf(changed, now).tone, model.statusOf(changed, now).code, model.statusOf(changed, now).requestedStop], ['bad', 143, undefined], 'endpoint changes keep the exit warning and remove only its attribution');
+    assert.equal(model.hostConnectionChanged({ kind: 'ssh', address: '[2001:DB8::1]', port: 0, ssh_user: 'operator' }, { kind: 'ssh', address: '2001:db8::1', port: 22, ssh_user: 'operator' }), false, 'equivalent SSH endpoint spellings share a connection identity');
+    assert.equal(model.hostConnectionChanged(hostB, { ...hostB, ssh_user: 'another-user' }), true, 'SSH user is part of connection identity');
+    assert.equal(model.hostConnectionChanged({ ...hostB, port: 22 }, { ...hostB, port: 2222 }), true, 'the effective port is part of connection identity');
+    assert.equal(model.hostConnectionChanged({ ...hostB, kind: 'tcp' }, { ...hostB, kind: 'tls' }), true, 'the Docker transport is part of connection identity');
+    assert.equal(model.hostConnectionChanged({ kind: 'local', address: 'unix:///run/Docker.sock' }, { kind: 'local', address: 'unix:///run/docker.sock' }), true, 'local socket paths remain case-sensitive');
+    store.dispose();
+}
+
+{
+    // A 3,306-container refresh indexes only active full-ID markers and samples one clock value per list.
+    let now = Date.now(), clockReads = 0;
+    const previous = Array.from({ length: 3306 }, (_, index) => ({
+        ...container(`shared-${String(index).padStart(4, '0')}`, { names: ['same label'], state: 'exited', status: 'Exited (143) 1 second ago' }),
+        manager_stop_requested_until: index % 2 === 0 ? now + 5000 : now - 1
+    }));
+    const current = previous.slice().reverse().map(({ manager_stop_requested_until, ...item }) => item);
+    const store = Store.create({
+        api: fakeApi({ ['GET ' + B + '/hosts']: { hosts: [hostA] }, ['GET ' + B + '/hosts/local/containers']: { containers: current } }),
+        now: () => { clockReads += 1; return now; }
+    });
+    await store.loadHosts();
+    store.state.byHost.local = { containers: previous, loaded: true, error: null, at: now };
+    clockReads = 0;
+    await store.loadContainers('local');
+    assert.equal(clockReads, 1, 'a refresh uses one timestamp for the full listing');
+    const loaded = store.state.byHost.local.containers;
+    assert.equal(loaded.length, 3306);
+    assert.equal(loaded.filter(item => Number(item.manager_stop_requested_until) > now).length, 1653, 'only unexpired markers carry across reordered rows with duplicate labels');
+    assert.ok(loaded.find(item => model.containerId(item) === model.containerId(previous[0])).manager_stop_requested_until > now, 'the full ID finds its active marker');
+    assert.equal(loaded.find(item => model.containerId(item) === model.containerId(previous[1])).manager_stop_requested_until, undefined, 'expired attribution is dropped');
+    now += 5001;
+    clockReads = 0;
+    await store.loadContainers('local');
+    assert.equal(clockReads, 1, 'expiry checks also use one timestamp');
+    assert.equal(store.state.byHost.local.containers.some(item => item.manager_stop_requested_until), false, 'markers expire on the next large-list refresh');
+    store.dispose();
+}
+
+{
     // the 403 path still works, and the next list may clear it again
     let readonly = false, listed = 0;
     const api = fakeApi({
