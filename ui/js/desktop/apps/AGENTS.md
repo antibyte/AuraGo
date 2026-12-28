@@ -8063,6 +8063,11 @@ Verification (System World):
   restored/opened files keep load intent through both shell entry points.
   Clear their persisted path only on confirmed 404s, retaining temporary failures
   for Retry. Verify `TestDesktopFileLoadRecoveryBrowser`.
+  The native text editor keeps its active path visible and uses the translated
+  app name plus path as the textarea's accessible name. New and Save As stay
+  available in the file menu and toolbar; Save As honors the picker overwrite
+  decision and writes with the target file's version or create-only precondition.
+  Verify the same browser test for source preservation and the new document path.
 - `planning-gallery-music.js` - Planner/todo, gallery and Webamp music.
   Bundled in the main shell. The date field shows the civil day and omits
   an unchanged `due_date`. Loads keep a generation and refresh every 60

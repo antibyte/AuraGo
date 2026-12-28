@@ -9715,6 +9715,7 @@
   "desktop.writer_row_below": "下に行を挿入",
   "desktop.writer_row_delete": "−行",
   "desktop.writer_save": "保存",
+  "desktop.editor_save_as": "名前を付けて保存",
   "desktop.writer_save_as": "名前を付けて保存",
   "desktop.writer_save_failed": "保存に失敗",
   "desktop.writer_save_template": "テンプレートとして保存…",
