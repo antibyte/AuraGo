@@ -26,6 +26,8 @@
     width: 100%;
     height: 100%;
     min-height: 0;
+    container-name: hp-studio;
+    container-type: inline-size;
     color: var(--hp-text);
     /* App materials: the root is the theme's work canvas; the old flat colour stays as fallback. */
     background: var(--vd-mat-canvas, var(--hp-bg));
@@ -720,6 +722,8 @@
 
 .vd-hp-preview-zone {
     position: relative;
+    container-name: hp-preview;
+    container-type: inline-size;
     display: flex;
     flex-direction: column;
     gap: 8px;
@@ -1726,7 +1730,7 @@
 
 /* ---------- Responsive ---------- */
 
-@media (max-width: 1120px) {
+@container hp-studio (max-width: 1120px) {
     .vd-hp-main {
         grid-template-columns: clamp(240px, var(--hp-chat-w, 320px), 460px) 5px minmax(0, 1fr) 5px clamp(228px, var(--hp-inspector-w, 280px), 400px);
     }
@@ -1745,7 +1749,7 @@
     }
 }
 
-@media (max-width: 860px) {
+@container hp-studio (max-width: 860px) {
     .vd-hp-main {
         display: flex;
         flex-direction: column;
@@ -1791,17 +1795,9 @@
     }
 }
 
-@media (max-width: 560px) {
+@container hp-studio (max-width: 560px) {
     .vd-hp-preview-zone {
         padding: 8px;
-    }
-
-    .vd-hp-viewport-title > span {
-        display: none;
-    }
-
-.vd-hp-device-seg button {
-        padding: 0 7px;
     }
 
     .vd-hp-header-actions .vd-hp-btn span {
@@ -1811,6 +1807,53 @@
     .vd-hp-header-actions .vd-hp-btn {
         min-width: 34px;
         padding: 7px;
+    }
+}
+
+@container hp-preview (max-width: 560px) {
+    .vd-hp-viewport-head {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 6px;
+    }
+
+    .vd-hp-viewport-title {
+        min-width: 0;
+        max-width: none;
+        box-sizing: border-box;
+    }
+
+    .vd-hp-viewport-toolbar {
+        align-self: stretch;
+        width: 100%;
+        max-width: 100%;
+        box-sizing: border-box;
+        flex-wrap: wrap;
+        justify-content: space-between;
+    }
+
+    .vd-hp-device-seg {
+        flex: 1 0 100%;
+        justify-content: center;
+        box-sizing: border-box;
+    }
+
+    .vd-hp-toolbar-sep {
+        display: none;
+    }
+
+    .vd-hp-viewport-toolbar .vd-hp-icon-btn {
+        width: 36px;
+        height: 36px;
+    }
+
+    .vd-hp-viewport-title > span {
+        display: none;
+    }
+
+    .vd-hp-device-seg button {
+        min-height: 36px;
+        padding: 0 7px;
     }
 }
 

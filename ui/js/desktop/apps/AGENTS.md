@@ -7491,6 +7491,12 @@ Verification (System World):
   preview iframe always carries a `title`; the panel splitters expose
   `aria-valuenow`/`aria-valuemin`/`aria-valuemax`; the device switcher is a
   `role="radiogroup"`.
+- Homepage Studio uses container queries for its resizable app window. At
+  workbench widths up to 860 px, panels stack and scroll; at preview-zone
+  widths up to 560 px, the preview URL and controls stack and wrap within the
+  zone. Keep device, refresh, external and fullscreen actions reachable. Verify
+  bounds and keyboard focus at 390 px and 430 px in
+  `TestHomepageStudioWorkbenchBrowser`.
 - The shared translator `t(key, params)` treats its **second argument as a
   placeholder map**, so a string fallback never applies. Homepage Studio uses
   the local helper `tr(key, fallback)` (defined in `homepage-studio.js`, handed
