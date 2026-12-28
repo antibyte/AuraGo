@@ -5,6 +5,7 @@
     let timer = null;
     let active = null;
     let posting = false;
+    let loading = false;
     const el = id => document.getElementById('selftest-' + id);
     const text = (id, value) => { const node = el(id); if (node) node.textContent = value; };
     const tr = key => t('dashboard.selftest_' + key);
@@ -15,19 +16,58 @@
         return response.json();
     }
     function controls() {
-        if (el('start')) el('start').disabled = posting || !!(active && active.status === 'running');
+        if (el('start')) el('start').disabled = loading || posting || !!(active && active.status === 'running');
         if (el('stop')) el('stop').disabled = !(active && active.status === 'running');
+        el('history').disabled = loading || posting || active?.status === 'running';
+    }
+    function historyOption(run) {
+        const name = run.request?.targets?.join(', ') || tr('all');
+        return new Option(new Date(run.started).toLocaleString(document.documentElement?.lang || undefined) + ' · ' + name, run.id);
+    }
+    function caseGroup(verdict) {
+        if (verdict === 'PENDING' || verdict === 'RUNNING') return 'open';
+        if (verdict === 'PASS') return 'passed';
+        if (verdict === 'FAIL') return 'errors';
+        if (verdict === 'NOT_COVERED') return 'uncovered';
+        if (verdict?.startsWith('BLOCKED_')) return 'blocked';
+        if (verdict?.startsWith('SKIPPED_')) return 'skipped';
+        return 'unconfirmed';
     }
     function show(run) {
         active = run;
         const summary = run.summary || {};
-        const verdicts = summary.verdicts || {};
+        const cases = run.cases || [];
+        const targets = run.request?.targets || [];
+        const counts = { passed: 0, errors: 0, blocked: 0, skipped: 0, uncovered: 0, unconfirmed: 0, open: 0 };
+        for (const item of cases) counts[caseGroup(item.verdict)]++;
+        const history = el('history');
+        if (![...history.options].some(o => o.value === run.id)) history.add(historyOption(run));
+        history.value = run.id;
+        el('reports').hidden = history.options.length < 2;
+        const progress = el('progress');
+        progress.hidden = !cases.length;
+        progress.max = cases.length || 1;
+        progress.value = cases.length - counts.open;
         text('status', tr('status_' + (run.status === 'storage_error' ? 'error' : run.status)));
-        text('summary', `${tr('tool')}: ${summary.executed_tools || 0} / ${summary.enabled_tools || 0} · ${tr('connections')}: ${summary.executed_integrations || 0} / ${summary.enabled_integrations || 0} · PASS ${verdicts.PASS || 0} · FAIL ${verdicts.FAIL || 0} · ${summary.tokens || 0}`);
+        text('summary', [
+            targets.join(', ') || tr('all'),
+            tr('progress') + ' ' + progress.value + ' / ' + cases.length,
+            tr('tool') + ' ' + (summary.executed_tools || 0) + ' / ' + (summary.enabled_tools || 0),
+            tr('connections') + ' ' + (summary.executed_integrations || 0) + ' / ' + (summary.enabled_integrations || 0),
+            tr('tokens') + ' ' + (summary.tokens || 0)
+        ].join(' · '));
+        text('counts', Object.entries(counts).map(([key, count]) => tr(key) + ' ' + count).join(' · '));
         const table = el('rows');
         if (table) {
             table.replaceChildren();
-            for (const item of run.cases || []) {
+            const rank = item => {
+                const other = targets.length && !targets.includes(item.tool);
+                if (other) return 4;
+                if (item.verdict === 'RUNNING') return 0;
+                if (item.verdict === 'FAIL') return 1;
+                return ['skipped', 'uncovered', 'open'].includes(caseGroup(item.verdict)) ? 3 : 2;
+            };
+            for (const item of [...cases].sort((a, b) => rank(a) - rank(b))) {
                 const row = document.createElement('tr');
                 for (const value of [item.template_id, item.tool, item.verdict, item.code || item.cleanup]) {
                     const cell = document.createElement('td'); cell.textContent = value || ''; row.appendChild(cell);
@@ -55,11 +95,13 @@
             } catch (error) { if (epoch === generation && error.name !== 'AbortError') text('status', tr('failed')); }
         }, 2000);
     }
-    async function load() {
+    async function load(selectedID) {
+        if (posting) return;
         if (!el('status')) return;
         const epoch = ++generation;
         if (controller) controller.abort();
         controller = new AbortController(); stopPolling();
+        loading = true; controls();
         text('status', tr('loading'));
         try {
             const [catalog, history] = await Promise.all([request('/catalog'), request('')]);
@@ -69,13 +111,29 @@
             select.replaceChildren(new Option(tr('all'), ''));
             for (const name of [...new Set((catalog.inventory || []).filter(item => item.enabled).map(item => item.name))].sort()) select.add(new Option(name, name));
             if ([...select.options].some(option => option.value === previous)) select.value = previous;
-            const run = (history.runs || []).find(item => item.status === 'running') || (history.runs || [])[0];
-            if (run) { const full = await request('/' + run.id); if (epoch !== generation) return; show(full); poll(epoch); }
-            else { active = null; text('status', tr('empty')); controls(); }
-        } catch (error) { if (epoch === generation && error.name !== 'AbortError') text('status', tr('failed')); }
+            const runs = history.runs || [];
+            const run = runs.find(item => item.status === 'running') || runs.find(item => item.id === selectedID) || runs[0];
+            const full = run && await request('/' + run.id);
+            if (epoch !== generation) return;
+            el('history').replaceChildren(...runs.map(historyOption));
+            if (full) { show(full); poll(epoch); }
+            else {
+                active = null;
+                text('status', tr('empty'));
+                for (const key of ['summary', 'counts']) text(key, '');
+                for (const key of ['reports', 'progress', 'report', 'results']) el(key).hidden = true;
+                el('rows').replaceChildren();
+            }
+        } catch (error) {
+            if (epoch !== generation || error.name === 'AbortError') return;
+            el('history').value = active?.id || '';
+            text('status', tr('failed'));
+        } finally {
+            if (epoch === generation) { loading = false; controls(); }
+        }
     }
     async function start() {
-        if (posting) return;
+        if (loading || posting || active?.status === 'running') return;
         posting = true; controls(); stopPolling();
         const epoch = generation;
         const target = el('target').value;
@@ -98,8 +156,11 @@
         const button = event.target && event.target.closest && event.target.closest('[data-selftest-action]'); if (!button) return;
         const actions = { start, stop: cancel, refresh: load }; const action = actions[button.dataset.selftestAction]; if (action) void action();
     });
-    document.addEventListener('change', event => { if (event.target.id === 'selftest-profile') el('bindings-panel').hidden = event.target.value !== 'targeted'; });
+    document.addEventListener('change', event => {
+        if (event.target.id === 'selftest-profile') el('bindings-panel').hidden = event.target.value !== 'targeted';
+        if (event.target.id === 'selftest-history') void load(event.target.value);
+    });
     document.addEventListener('visibilitychange', () => { if (document.hidden) stopPolling(); else poll(generation); });
-    window.addEventListener('pagehide', () => { ++generation; stopPolling(); if (controller) controller.abort(); });
+    window.addEventListener('pagehide', () => { ++generation; loading = false; controls(); stopPolling(); if (controller) controller.abort(); });
     window.AuraSelfTests = Object.freeze({ load });
 })();

@@ -14,7 +14,7 @@
     <div class="dash-card span-12" id="card-cronjobs">
       <div class="dash-card-header">
         <svg class="dash-ic card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        <h3 class="dash-card-title" data-i18n="dashboard.cronjobs_title"></h3>
+        <h3 id="cronjobs-filter-title" class="dash-card-title" data-i18n="dashboard.cronjobs_title"></h3>
         <button type="button" class="collapse-toggle" data-card="card-cronjobs" data-i18n-title="dashboard.activity_collapse" title="" aria-expanded="true">▼</button>
       </div>
       <div class="dash-card-body">
@@ -26,14 +26,14 @@
         </div>
         <div class="cronjobs-controls">
           <input type="search" id="cronjobs-search" class="profile-search pw-search" data-i18n-placeholder="dashboard.cronjobs_search_placeholder" placeholder="">
-          <select id="cronjobs-source-filter" class="cronjobs-select">
+          <select id="cronjobs-source-filter" class="cronjobs-select" aria-labelledby="cronjobs-filter-title cronjobs-source-filter-label">
             <option value="" data-i18n="dashboard.cronjobs_filter_all_sources"></option>
             <option value="agent" data-i18n="dashboard.cronjobs_source_agent"></option>
             <option value="mission" data-i18n="dashboard.cronjobs_source_mission"></option>
             <option value="system" data-i18n="dashboard.cronjobs_source_system"></option>
             <option value="flow" data-i18n="dashboard.cronjobs_source_flow"></option>
           </select>
-          <select id="cronjobs-status-filter" class="cronjobs-select">
+          <select id="cronjobs-status-filter" class="cronjobs-select" aria-labelledby="cronjobs-filter-title cronjobs-status-filter-label">
             <option value="" data-i18n="dashboard.cronjobs_filter_all_statuses"></option>
             <option value="enabled" data-i18n="dashboard.cronjobs_status_enabled"></option>
             <option value="disabled" data-i18n="dashboard.cronjobs_status_disabled"></option>
@@ -46,10 +46,10 @@
             <thead>
               <tr>
                 <th data-i18n="dashboard.cronjobs_col_id"></th>
-                <th data-i18n="dashboard.cronjobs_col_source"></th>
+                <th id="cronjobs-source-filter-label" data-i18n="dashboard.cronjobs_col_source"></th>
                 <th data-i18n="dashboard.cronjobs_col_schedule"></th>
                 <th data-i18n="dashboard.cronjobs_col_next_run"></th>
-                <th data-i18n="dashboard.cronjobs_col_status"></th>
+                <th id="cronjobs-status-filter-label" data-i18n="dashboard.cronjobs_col_status"></th>
                 <th data-i18n="dashboard.cronjobs_col_prompt"></th>
                 <th data-i18n="dashboard.cronjobs_col_actions"></th>
               </tr>

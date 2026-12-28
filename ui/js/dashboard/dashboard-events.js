@@ -372,26 +372,28 @@
             document.querySelectorAll('.collapse-toggle').forEach(toggle => {
                 const cardId = toggle.dataset.card;
                 if (!cardId) return;
-                // Restore state from localStorage
-                const stored = localStorage.getItem('dash-collapse-' + cardId);
-                const collapsed = stored === 'true';
-                if (collapsed) {
-                    toggle.classList.add('collapsed');
-                    const body = toggle.closest('.dash-card')?.querySelector('.dash-card-body');
-                    if (body) body.classList.add('collapsed');
+                const card = toggle.closest('.dash-card');
+                const body = card?.querySelector('.dash-card-body');
+                const heading = card?.querySelector('.dash-card-title')?.textContent.trim();
+                if (body) {
+                    if (!body.id) body.id = cardId + '-body';
+                    toggle.setAttribute('aria-controls', body.id);
                 }
-                toggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
-                if (!toggle.getAttribute('type') && toggle.tagName === 'BUTTON') {
-                    toggle.setAttribute('type', 'button');
+                toggle.removeAttribute('data-i18n-title');
+                function setCollapsed(collapsed) {
+                    toggle.classList.toggle('collapsed', collapsed);
+                    body?.classList.toggle('collapsed', collapsed);
+                    toggle.setAttribute('aria-expanded', String(!collapsed));
+                    const action = t(collapsed ? 'dashboard.activity_expand' : 'dashboard.activity_collapse');
+                    toggle.title = heading ? action + ' · ' + heading : action;
+                    toggle.setAttribute('aria-label', toggle.title);
                 }
+                setCollapsed(localStorage.getItem('dash-collapse-' + cardId) === 'true');
                 toggle.addEventListener('click', (e) => {
                     e.stopPropagation();
-                    toggle.classList.toggle('collapsed');
-                    const isCollapsed = toggle.classList.contains('collapsed');
-                    const body = toggle.closest('.dash-card')?.querySelector('.dash-card-body');
-                    if (body) body.classList.toggle('collapsed', isCollapsed);
-                    toggle.setAttribute('aria-expanded', isCollapsed ? 'false' : 'true');
-                    localStorage.setItem('dash-collapse-' + cardId, String(isCollapsed));
+                    const collapsed = !toggle.classList.contains('collapsed');
+                    setCollapsed(collapsed);
+                    localStorage.setItem('dash-collapse-' + cardId, String(collapsed));
                 });
             });
         })();

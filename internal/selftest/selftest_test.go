@@ -119,6 +119,19 @@ func TestSelfTestCancelBusyAndRecovery(t *testing.T) {
 	}
 }
 
+func TestSelfTestReportPresentsSelectionFirst(t *testing.T) {
+	run := Run{Request: Request{Targets: []string{"chosen"}}, Cases: []Case{
+		{ID: "other", Tool: "other", Verdict: "SKIPPED_PROFILE"},
+		{ID: "coverage", Tool: "chosen", Verdict: "NOT_COVERED"},
+		{ID: "probe", Tool: "chosen", Verdict: "PASS"},
+	}}
+	report := Markdown(run)
+	if first := strings.Index(report, "| probe |"); first < 0 || first >= strings.Index(report, "| coverage |") ||
+		first >= strings.Index(report, "| other |") || run.Cases[0].ID != "other" {
+		t.Fatalf("selected case not first or stored order modified: %s", report)
+	}
+}
+
 func TestSelfTestReportEscapingAndNoHiddenSuccess(t *testing.T) {
 	run := Run{ID: strings.Repeat("a", 32), Status: "complete", Cases: []Case{{ID: "SYS-01", Tool: "<script>|[bad]", Instance: "default", Verdict: "BLOCKED_FIXTURE", Cleanup: "failed", Code: "missing"}}}
 	text := Markdown(run)

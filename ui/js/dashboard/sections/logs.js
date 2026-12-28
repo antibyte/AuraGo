@@ -30,10 +30,26 @@
 
         function applyLogFilter() {
             const viewer = document.getElementById('log-viewer');
-            const filterStr = (document.getElementById('log-filter')?.value || '').trim();
+            const filter = document.getElementById('log-filter');
+            const feedback = document.getElementById('log-filter-error');
+            const filterStr = (filter?.value || '').trim();
             let regex = null;
+            let error = '';
             if (filterStr) {
-                try { regex = new RegExp(filterStr, 'i'); } catch (e) { /* ignore invalid regex */ }
+                try { regex = new RegExp(filterStr, 'i'); }
+                catch { error = t('dashboard.logs_invalid_pattern'); }
+            }
+            if (filter) {
+                filter.setCustomValidity(error);
+                filter.setAttribute('aria-invalid', String(!!error));
+            }
+            if (feedback) {
+                feedback.hidden = !error;
+                if (feedback.textContent !== error) feedback.textContent = error;
+            }
+            if (error) {
+                viewer.replaceChildren();
+                return;
             }
 
             const lines = regex ? logData.filter(l => regex.test(l)) : logData;

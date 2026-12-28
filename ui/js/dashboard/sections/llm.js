@@ -224,20 +224,24 @@
                 return;
             }
 
+            function operationCount(key, value) {
+                const count = Number(value || 0);
+                return count + ' ' + escapeHtml(t('dashboard.helper_llm_' + key + (count === 1 ? '_one' : '')));
+            }
             operationsEl.innerHTML = `
                 <div class="helper-llm-operation-list">
                     ${renderCollapsibleList(operations, ([name, stats]) => `
                         <div class="helper-llm-operation-item">
                             <div class="helper-llm-operation-head">
                                 <span class="helper-llm-operation-name">${escapeHtml(helperLLMOperationLabel(name))}</span>
-                                <span class="helper-llm-operation-pill">${Number(stats.requests || 0)} ${t('dashboard.helper_llm_requests')}</span>
+                                <span class="helper-llm-operation-pill">${operationCount('requests', stats.requests)}</span>
                             </div>
                             <div class="helper-llm-operation-meta">
-                                <span class="tooling-telemetry-scope-pill">${Number(stats.cache_hits || 0)} ${t('dashboard.helper_llm_cache_hits')}</span>
-                                <span class="tooling-telemetry-scope-pill">${Number(stats.llm_calls || 0)} ${t('dashboard.helper_llm_llm_calls')}</span>
-                                <span class="tooling-telemetry-scope-pill">${Number(stats.fallbacks || 0)} ${t('dashboard.helper_llm_fallbacks')}</span>
-                                <span class="tooling-telemetry-scope-pill">${Number(stats.saved_calls || 0)} ${t('dashboard.helper_llm_saved_calls')}</span>
-                                <span class="tooling-telemetry-scope-pill">${Number(stats.batched_items || 0)} ${t('dashboard.helper_llm_batched_items')}</span>
+                                <span class="tooling-telemetry-scope-pill">${operationCount('cache_hits', stats.cache_hits)}</span>
+                                <span class="tooling-telemetry-scope-pill">${operationCount('llm_calls', stats.llm_calls)}</span>
+                                <span class="tooling-telemetry-scope-pill">${operationCount('fallbacks', stats.fallbacks)}</span>
+                                <span class="tooling-telemetry-scope-pill">${operationCount('saved_calls', stats.saved_calls)}</span>
+                                <span class="tooling-telemetry-scope-pill">${operationCount('batched_items', stats.batched_items)}</span>
                             </div>
                             ${helperLLMOperationDescription(name) ? `<div class="helper-llm-operation-detail">${escapeHtml(helperLLMOperationDescription(name))}</div>` : ''}
                             ${stats.last_detail ? `<div class="helper-llm-operation-detail">${t('dashboard.helper_llm_operation_last')}: ${escapeHtml(stats.last_detail)}</div>` : ''}

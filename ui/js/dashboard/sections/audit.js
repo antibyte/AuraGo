@@ -15,6 +15,19 @@
         let auditRefreshTimer = null;
 
         const auditRequests = createLatestRequestGate();
+        let auditLoadedQuery = null;
+
+        function updateAuditActions() {
+            const query = auditQueryParams().toString();
+            const clear = document.getElementById('audit-clear-filtered');
+            const reset = document.getElementById('audit-reset-filters');
+            if (reset) reset.hidden = !query;
+            if (clear) {
+                clear.disabled = auditLoadedQuery !== query || auditTotal <= 0;
+                clear.dataset.i18n = query ? 'dashboard.audit_clear_filtered' : 'dashboard.audit_clear_all';
+                clear.textContent = t(clear.dataset.i18n);
+            }
+        }
 
         async function loadTabAudit() {
             await loadAuditPage(0);
@@ -36,13 +49,17 @@
             const request = auditRequests.begin();
             CardState.setLoading('card-audit-log');
             const params = auditQueryParams();
+            const query = params.toString();
+            auditLoadedQuery = null;
+            updateAuditActions();
             params.set('limit', String(AUDIT_PAGE_SIZE));
             params.set('offset', String(requestedOffset));
             try {
                 const resp = await fetch('/api/dashboard/audit?' + params.toString(), { credentials: 'same-origin', signal: request.signal });
                 if (!resp.ok) throw new Error('Audit load failed');
                 const page = await resp.json();
-                if (!request.isCurrent()) return;
+                if (!request.isCurrent() || query !== auditQueryParams().toString()) return;
+                auditLoadedQuery = query;
                 // Commit the offset only with the page it belongs to (renderAuditEvents reads it).
                 auditOffset = requestedOffset;
                 renderAuditEvents(page);
@@ -64,8 +81,23 @@
             const prev = document.getElementById('audit-prev');
             const next = document.getElementById('audit-next');
             const filterIDs = ['audit-source-filter', 'audit-status-filter', 'audit-type-filter', 'audit-from-filter', 'audit-to-filter'];
+            const reset = document.getElementById('audit-reset-filters');
+            reset?.addEventListener('click', () => {
+                clearTimeout(auditSearchTimer);
+                for (const id of filterIDs) {
+                    const field = document.getElementById(id);
+                    if (field) field.value = '';
+                }
+                if (search) {
+                    search.value = '';
+                    search.focus();
+                }
+                loadTabAudit();
+            });
             if (search) {
                 search.addEventListener('input', () => {
+                    auditLoadedQuery = null;
+                    updateAuditActions();
                     clearTimeout(auditSearchTimer);
                     auditSearchTimer = setTimeout(() => loadTabAudit(), 250);
                 });
@@ -134,10 +166,11 @@
             const entries = Array.isArray(page?.entries) ? page.entries : [];
             auditTotal = Number(page?.total || 0);
             tbody.innerHTML = '';
-            if (entries.length === 0) {
-                if (emptyEl) emptyEl.style.display = '';
-            } else {
-                if (emptyEl) emptyEl.style.display = 'none';
+            updateAuditActions();
+            if (emptyEl) {
+                emptyEl.style.display = entries.length ? 'none' : '';
+                emptyEl.dataset.i18n = auditLoadedQuery ? 'dashboard.audit_no_matches' : 'dashboard.audit_empty';
+                emptyEl.textContent = t(emptyEl.dataset.i18n);
             }
             entries.forEach(event => {
                 const tr = document.createElement('tr');
@@ -213,12 +246,14 @@
 
         async function clearFilteredAuditEvents() {
             const params = auditQueryParams();
-            const hasFilter = Array.from(params.keys()).some(k => !['limit', 'offset'].includes(k));
+            const query = params.toString();
+            if (auditLoadedQuery !== query || auditTotal <= 0) return;
+            const hasFilter = !!query;
             const confirmed = await showConfirm(
                 t('dashboard.audit_confirm_clear_title'),
                 hasFilter ? t('dashboard.audit_confirm_clear_filtered') : t('dashboard.audit_confirm_clear_all')
             );
-            if (!confirmed) return;
+            if (!confirmed || auditLoadedQuery !== query || auditQueryParams().toString() !== query || auditTotal <= 0) return;
             const body = Object.fromEntries(params.entries());
             body.confirm = 'DELETE_AUDIT_EVENTS';
             try {

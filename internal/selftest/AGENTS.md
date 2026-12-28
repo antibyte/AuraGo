@@ -17,6 +17,7 @@ Versioned prompt catalog parsing, bounded run coordination, private evidence and
 - PASS requires actual execution evidence and explicit assertions. Connection probes and typed tool success prove only their stated checks. Count primary schema selector values, not a Cartesian product or untested sub-operations.
 - A managed S3 probe without a read grant reports `BLOCKED_ACCESS` / `read_verification_unavailable`; it never borrows administrative data access to manufacture a passing probe.
 - Keep blocked, disabled, unknown and unreviewed units visible. Read profiles never automatically execute unknown custom/MCP operations. Targeted bindings still obey normal capabilities, read-only settings, action policy and live revocation.
+- Keep stored case order intact. Markdown and Dashboard present selected results before unrelated or uncovered rows. Summary groups partition every case, independently of counts of tools with execution evidence. Verify `TestSelfTestReportPresentsSelectionFirst` and `node ui/testdata/selftests.cjs`.
 - Retain unresolved effects/cleanup receipts. Bound history to 14 days/100 resolved runs and 100 MiB; stop admitting runs when preserved records exhaust the storage budget.
 
 ## Work Guidance
