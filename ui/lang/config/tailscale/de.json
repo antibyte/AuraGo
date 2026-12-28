@@ -136,6 +136,7 @@
   "config.tailscale.tsnet_status_error": "Status konnte nicht geladen werden",
   "config.tailscale.tsnet_status_loading": "Status wird geladen...",
   "config.tailscale.tsnet_status_running": "Läuft",
+  "config.tailscale.tsnet_link_reachability_unverified": "Der Tailscale-Weblistener ist bereit. Ob dieses Gerät den Link erreicht und der Zielserver antwortet, wurde nicht geprüft.",
   "config.tailscale.tsnet_status_stopped": "Gestoppt",
   "config.tailscale.tsnet_status_title": "Knoten-Status",
   "config.tailscale.tsnet_stopped_toast": "tsnet-Knoten gestoppt",

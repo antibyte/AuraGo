@@ -136,6 +136,7 @@
   "config.tailscale.tsnet_status_error": "Impossibile caricare lo stato",
   "config.tailscale.tsnet_status_loading": "Caricamento stato...",
   "config.tailscale.tsnet_status_running": "In esecuzione",
+  "config.tailscale.tsnet_link_reachability_unverified": "Il listener web di Tailscale è pronto. Non è stato verificato se questo dispositivo può aprire il link né se il server di destinazione risponde.",
   "config.tailscale.tsnet_status_stopped": "Fermato",
   "config.tailscale.tsnet_status_title": "Stato del nodo",
   "config.tailscale.tsnet_stopped_toast": "Nodo tsnet fermato",

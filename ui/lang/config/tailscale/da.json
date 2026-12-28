@@ -136,6 +136,7 @@
   "config.tailscale.tsnet_status_error": "Kunne ikke indlæse status",
   "config.tailscale.tsnet_status_loading": "Indlæser status...",
   "config.tailscale.tsnet_status_running": "Kører",
+  "config.tailscale.tsnet_link_reachability_unverified": "Tailscale-weblytteren er klar. Det er ikke kontrolleret, om denne enhed kan åbne linket, eller om målserveren svarer.",
   "config.tailscale.tsnet_status_stopped": "Stoppet",
   "config.tailscale.tsnet_status_title": "Node-status",
   "config.tailscale.tsnet_stopped_toast": "tsnet-node stoppet",

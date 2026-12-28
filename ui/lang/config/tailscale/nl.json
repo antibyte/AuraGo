@@ -136,6 +136,7 @@
   "config.tailscale.tsnet_status_error": "Kon status niet laden",
   "config.tailscale.tsnet_status_loading": "Status laden...",
   "config.tailscale.tsnet_status_running": "Actief",
+  "config.tailscale.tsnet_link_reachability_unverified": "De Tailscale-weblistener is klaar. Er is niet gecontroleerd of dit apparaat de link kan openen of de doelserver reageert.",
   "config.tailscale.tsnet_status_stopped": "Gestopt",
   "config.tailscale.tsnet_status_title": "Node-status",
   "config.tailscale.tsnet_stopped_toast": "tsnet-node gestopt",

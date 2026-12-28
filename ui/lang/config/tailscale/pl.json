@@ -136,6 +136,7 @@
   "config.tailscale.tsnet_status_error": "Nie udało się załadować statusu",
   "config.tailscale.tsnet_status_loading": "Ładowanie statusu...",
   "config.tailscale.tsnet_status_running": "Działa",
+  "config.tailscale.tsnet_link_reachability_unverified": "Listener sieciowy Tailscale jest gotowy. Nie sprawdzono, czy to urządzenie może otworzyć link ani czy serwer docelowy odpowiada.",
   "config.tailscale.tsnet_status_stopped": "Zatrzymany",
   "config.tailscale.tsnet_status_title": "Status węzła",
   "config.tailscale.tsnet_stopped_toast": "Węzeł tsnet zatrzymany",

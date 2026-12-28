@@ -136,6 +136,7 @@
   "config.tailscale.tsnet_status_error": "स्थिति लोड नहीं हो सकी",
   "config.tailscale.tsnet_status_loading": "स्थिति लोड हो रही है...",
   "config.tailscale.tsnet_status_running": "चालू",
+  "config.tailscale.tsnet_link_reachability_unverified": "Tailscale वेब लिसनर तैयार है। इस डिवाइस से लिंक तक पहुँच और लक्ष्य सर्वर की प्रतिक्रिया की जाँच नहीं की गई है।",
   "config.tailscale.tsnet_status_stopped": "रुका हुआ",
   "config.tailscale.tsnet_status_title": "नोड स्थिति",
   "config.tailscale.tsnet_stopped_toast": "tsnet नोड रोक दिया गया",
