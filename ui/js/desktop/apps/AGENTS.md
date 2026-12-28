@@ -8065,9 +8065,12 @@ Verification (System World):
   for Retry. Verify `TestDesktopFileLoadRecoveryBrowser`.
   The native text editor keeps its active path visible and uses the translated
   app name plus path as the textarea's accessible name. New and Save As stay
-  available in the file menu and toolbar; Save As honors the picker overwrite
-  decision and writes with the target file's version or create-only precondition.
-  Verify the same browser test for source preservation and the new document path.
+  available in the file menu and toolbar after loading; Save As honors the picker
+  overwrite decision and writes with the target file's version or create-only
+  precondition. New, Open and close must preserve the dirty guard and refuse a
+  replacement while a save or Save As picker is in flight. Verify the same browser
+  test for source preservation, conflict rejection, cancel/save choices and late
+  save completion.
 - `planning-gallery-music.js` - Planner/todo, gallery and Webamp music.
   Bundled in the main shell. The date field shows the civil day and omits
   an unchanged `due_date`. Loads keep a generation and refresh every 60
