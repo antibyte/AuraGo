@@ -40,7 +40,7 @@
   "config.manus.status_error": "Manus-status är inte tillgänglig",
   "config.manus.status_loading": "Läser in Manus-status...",
   "config.manus.status_missing_key": "Manus API-nyckel saknas",
-  "config.manus.status_ready": "Manus är klart",
+  "config.manus.status_ready": "Nyckeln är sparad; anslutningen är inte verifierad",
   "config.manus.test_connection": "Testa anslutningen",
   "config.manus.test_failed": "Anslutningstestet för Manus misslyckades",
   "config.manus.test_ok": "Manus API kan nås",

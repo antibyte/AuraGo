@@ -40,7 +40,7 @@
   "config.manus.status_error": "État de Manus indisponible",
   "config.manus.status_loading": "Chargement de l’état Manus...",
   "config.manus.status_missing_key": "La clé API Manus manque",
-  "config.manus.status_ready": "Manus est prêt",
+  "config.manus.status_ready": "Clé enregistrée ; connexion non vérifiée",
   "config.manus.test_connection": "Tester la connexion",
   "config.manus.test_failed": "Échec du test de connexion Manus",
   "config.manus.test_ok": "API Manus accessible",

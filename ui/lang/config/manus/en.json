@@ -40,7 +40,7 @@
   "config.manus.status_error": "Manus status unavailable",
   "config.manus.status_loading": "Loading Manus status...",
   "config.manus.status_missing_key": "Manus API key is missing",
-  "config.manus.status_ready": "Manus is ready",
+  "config.manus.status_ready": "API key stored; connection not verified",
   "config.manus.test_connection": "Test connection",
   "config.manus.test_failed": "Manus connection test failed",
   "config.manus.test_ok": "Manus API reachable",
