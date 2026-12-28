@@ -771,3 +771,113 @@ func TestDesktopPixelRealWindowMobileBrowser(t *testing.T) {
 		t.Fatalf("fit does not keep the full 1024px canvas inside the real mobile window: %s", fitState.Raw())
 	}
 }
+
+func TestDesktopPixelClosedMenusDoNotScrollMaximizedBrowser(t *testing.T) {
+	page := desktopAuditBrowser(t)
+	page.MustSetViewport(390, 844, 1, true)
+	page.MustElement("#vd-start-button").MustClick()
+	page.MustWait(`() => !document.querySelector('#vd-start-menu').hidden`)
+	page.MustWait(`() => !!document.querySelector('.vd-start-item[data-app-id="pixel"]')`)
+	page.MustElement(`.vd-start-item[data-app-id="pixel"]`).MustClick()
+	page.MustWait(`() => !!document.querySelector('.vd-window[data-app-id="pixel"] .pixel-app')`)
+	page.MustElement(`.vd-window[data-app-id="pixel"] [data-action="maximize"]`).MustClick()
+	page.MustWait(`() => document.querySelector('.vd-window[data-app-id="pixel"]')?.classList.contains('maximized')`)
+	page.MustWait(`() => !!document.querySelector('.vd-window[data-app-id="pixel"] [data-template="1024x1024"]')`)
+
+	closedMenus := page.MustEval(`() => {
+		const win = document.querySelector('.vd-window[data-app-id="pixel"]');
+		const groups = [...win.querySelectorAll('.vd-window-menu-compact .vd-window-menu-submenu')];
+		const closed = groups.filter(group => group.querySelector(':scope > .vd-window-menu-item')?.getAttribute('aria-expanded') !== 'true');
+		const panels = closed.map(group => group.querySelector(':scope > .vd-window-menu-popover')).filter(Boolean);
+		return {
+			groupCount: groups.length,
+			closedPanelCount: panels.length,
+			closedCommandCount: panels.reduce((count, panel) => count + panel.querySelectorAll('[data-menu-action]').length, 0),
+		};
+	}`)
+	if closedMenus.Get("groupCount").Int() < 8 || closedMenus.Get("closedPanelCount").Int() < 8 || closedMenus.Get("closedCommandCount").Int() < 21 {
+		t.Fatalf("the real Pixel window did not expose the expected closed menu groups and commands: %s", closedMenus.Raw())
+	}
+
+	page.MustEval(`() => document.querySelector('.vd-window[data-app-id="pixel"] [data-template="1024x1024"]').scrollIntoView({block:'center',inline:'center'})`)
+	page.MustElement(`.vd-window[data-app-id="pixel"] [data-template="1024x1024"]`).MustClick()
+	page.MustWait(`() => !!document.querySelector('.vd-window[data-app-id="pixel"] .pixel-canvas-wrap:not([hidden])')`)
+
+	state := page.MustEval(`() => {
+		const win = document.querySelector('.vd-window[data-app-id="pixel"]');
+		const workspace = document.getElementById('vd-workspace');
+		const closedPanels = [...win.querySelectorAll('.vd-window-menu-compact .vd-window-menu-submenu')]
+			.filter(group => group.querySelector(':scope > .vd-window-menu-item')?.getAttribute('aria-expanded') !== 'true')
+			.map(group => group.querySelector(':scope > .vd-window-menu-popover')).filter(Boolean);
+		const titlebar = win.querySelector('.vd-window-titlebar').getBoundingClientRect();
+		const buttons = [...win.querySelectorAll('.vd-window-actions .vd-window-button')];
+		const visible = buttons.map(button => {
+			const box = button.getBoundingClientRect();
+			const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+			return box.width > 0 && box.height > 0 && box.top >= titlebar.top && box.bottom <= titlebar.bottom
+				&& box.top >= 0 && box.bottom <= innerHeight && box.left >= 0 && box.right <= innerWidth
+				&& button.contains(hit);
+		});
+		return {
+			workspaceScrollTop: workspace.scrollTop,
+			workspaceScrollHeight: workspace.scrollHeight,
+			workspaceClientHeight: workspace.clientHeight,
+			windowTop: win.getBoundingClientRect().top,
+			laidOutClosedPanels: closedPanels.filter(panel => getComputedStyle(panel).display !== 'none' && panel.getClientRects().length > 0).length,
+			buttonCount: buttons.length,
+			buttonsVisible: visible.length >= 3 && visible.every(Boolean)
+		};
+	}`)
+	if state.Get("laidOutClosedPanels").Int() != 0 || state.Get("workspaceScrollTop").Num() > 1 || state.Get("workspaceScrollHeight").Num() > state.Get("workspaceClientHeight").Num()+1 || state.Get("windowTop").Num() < 0 || !state.Get("buttonsVisible").Bool() {
+		t.Fatalf("template activation scrolled the real Pixel window or hid its titlebar controls: menus=%s state=%s", closedMenus.Raw(), state.Raw())
+	}
+
+	page.MustElement(`.vd-window[data-app-id="pixel"] .vd-window-menu-compact > .vd-window-menu-button`).MustClick()
+	group := page.MustElement(`.vd-window[data-app-id="pixel"] .vd-window-menu-compact > .vd-window-menu-popover > .vd-window-menu-submenu > .vd-window-menu-item`)
+	group.MustClick()
+	if expanded := group.MustAttribute("aria-expanded"); expanded == nil || *expanded != "true" {
+		t.Fatal("the first Pixel menu group did not open")
+	}
+	group.MustClick()
+	if expanded := group.MustAttribute("aria-expanded"); expanded == nil || *expanded != "false" {
+		t.Fatal("the first Pixel menu group did not close")
+	}
+	page.Keyboard.MustType(input.Escape)
+	page.MustWait(`() => !document.querySelector('.vd-window[data-app-id="pixel"] .vd-window-menu-compact')?.classList.contains('open')`)
+	if !page.MustEval(`() => document.activeElement?.matches('.vd-window[data-app-id="pixel"] .vd-window-menu-compact > .vd-window-menu-button')`).Bool() {
+		t.Fatal("closing a Pixel menu did not return focus to its titlebar trigger")
+	}
+	closedAfterUse := page.MustEval(`() => {
+		const win = document.querySelector('.vd-window[data-app-id="pixel"]');
+		const workspace = document.getElementById('vd-workspace');
+		const panels = [...win.querySelectorAll('.vd-window-menu-compact .vd-window-menu-submenu > .vd-window-menu-popover')];
+		return {
+			laidOutClosedPanels: panels.filter(panel => getComputedStyle(panel).display !== 'none' && panel.getClientRects().length > 0).length,
+			workspaceScrollTop: workspace.scrollTop,
+			workspaceScrollHeight: workspace.scrollHeight,
+			workspaceClientHeight: workspace.clientHeight
+		};
+	}`)
+	if closedAfterUse.Get("laidOutClosedPanels").Int() != 0 || closedAfterUse.Get("workspaceScrollTop").Num() > 1 || closedAfterUse.Get("workspaceScrollHeight").Num() > closedAfterUse.Get("workspaceClientHeight").Num()+1 {
+		t.Fatalf("closed Pixel menus still occupy workspace layout after use: %s", closedAfterUse.Raw())
+	}
+
+	minimize := page.MustElement(`.vd-window[data-app-id="pixel"] .vd-window-actions [data-action="minimize"]`)
+	minimize.MustFocus()
+	page.Keyboard.MustType(input.Tab)
+	focus := page.MustEval(`() => {
+		const win = document.querySelector('.vd-window[data-app-id="pixel"]');
+		const workspace = document.getElementById('vd-workspace');
+		const active = document.activeElement;
+		const box = active?.getBoundingClientRect();
+		return {
+			inTitleActions: !!active && win.querySelector('.vd-window-actions').contains(active),
+			activeVisible: !!box && box.width > 0 && box.height > 0 && box.top >= 0 && box.bottom <= innerHeight,
+			workspaceScrollTop: workspace.scrollTop,
+			windowTop: win.getBoundingClientRect().top
+		};
+	}`)
+	if !focus.Get("inTitleActions").Bool() || !focus.Get("activeVisible").Bool() || focus.Get("workspaceScrollTop").Num() > 1 || focus.Get("windowTop").Num() < 0 {
+		t.Fatalf("Tab from a real Pixel title control lost visible focus or scrolled the shell: %s", focus.Raw())
+	}
+}
