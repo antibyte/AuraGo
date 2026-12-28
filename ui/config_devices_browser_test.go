@@ -15,7 +15,7 @@ func TestConfigDevicesTranslationsCoverAllLocales(t *testing.T) {
 		if err := json.Unmarshal(mustReadUIFile(t, path), &values); err != nil {
 			t.Fatalf("parse %s: %v", path, err)
 		}
-		for _, key := range []string{"config.devices.protocol_rdp", "config.devices.protocol_change_confirm"} {
+		for _, key := range []string{"config.devices.protocol_rdp", "config.devices.protocol_change_confirm", "config.devices.protocol_saved_empty"} {
 			if strings.TrimSpace(values[key]) == "" {
 				t.Errorf("%s is missing %q", path, key)
 			}
@@ -32,8 +32,9 @@ func TestConfigDevicesProtectStoredChoicesBrowser(t *testing.T) {
 	waitForJSBool(t, page, `() => !!document.querySelector('.pw-overview-card')`)
 	page.MustEval(`() => {
 		const nativeFetch = window.fetch.bind(window);
-		const row = {id:'rdp-fixture', name:'Fixture host', type:'hypervisor-lab', protocol:'rdp', ip_address:'192.0.2.10', port:0, username:'', description:'', mac_address:'', tags:[], credential_id:'', vault_secret_id:''};
-		window.__deviceRows = [row];
+		const row = {id:'rdp-fixture', name:'Fixture host', type:'hypervisor-lab', protocol:'rdp', ip_address:'192.0.2.10', port:0, username:'legacy-user', description:'old description', mac_address:'02:00:00:00:00:10', tags:['keep-tag'], credential_id:'', vault_secret_id:'vault-id-fixture'};
+		const blankProtocol = {id:'legacy-fixture', name:'Legacy host', type:'old-device', protocol:'', ip_address:'192.0.2.11', port:0, username:'legacy-user-2', description:'legacy description', mac_address:'02:00:00:00:00:11', tags:['legacy-tag'], credential_id:'', vault_secret_id:'legacy-vault-id'};
+		window.__deviceRows = [row, blankProtocol];
 		window.__deviceWrites = [];
 		window.fetch = async (input, init = {}) => {
 			const url = new URL(String((input && input.url) || input), location.href);
@@ -41,7 +42,7 @@ func TestConfigDevicesProtectStoredChoicesBrowser(t *testing.T) {
 			const json = body => new Response(JSON.stringify(body), {status:200, headers:{'Content-Type':'application/json'}});
 			if (url.pathname === '/api/devices' && method === 'GET') return json(window.__deviceRows);
 			if (url.pathname === '/api/credentials' && method === 'GET') return json([]);
-			if (url.pathname === '/api/devices/rdp-fixture' && method === 'PUT') {
+			if (url.pathname.startsWith('/api/devices/') && method === 'PUT') {
 				window.__deviceWrites.push(JSON.parse(init.body || '{}'));
 				return json({status:'ok'});
 			}
@@ -62,8 +63,13 @@ func TestConfigDevicesProtectStoredChoicesBrowser(t *testing.T) {
 	page.MustEval(`() => { document.getElementById('device-field-port').value = ''; }`)
 	page.MustEval(`async () => { document.getElementById('device-field-desc').value='checked'; await devicesSave(); }`)
 	waitForJSBool(t, page, `() => window.__deviceWrites.length === 1`)
-	if !page.MustEval(`() => window.__deviceWrites[0].type === 'hypervisor-lab' && window.__deviceWrites[0].protocol === 'rdp' && window.__deviceWrites[0].ip_address === '192.0.2.10' && window.__deviceWrites[0].port === 0 && window.__deviceWrites[0].description === 'checked'`).Bool() {
-		t.Fatal("editing another field did not submit the stored type, RDP protocol, address, and zero port")
+	if !page.MustEval(`() => {
+		const payload = window.__deviceWrites[0];
+		return payload.type === 'hypervisor-lab' && payload.protocol === 'rdp' && payload.ip_address === '192.0.2.10' && payload.port === 0 &&
+			payload.username === 'legacy-user' && payload.mac_address === '02:00:00:00:00:10' && payload.tags[0] === 'keep-tag' &&
+			payload.vault_secret_id === 'vault-id-fixture' && payload.description === 'checked' && !Object.hasOwn(payload, 'file_access');
+	}`).Bool() {
+		t.Fatal("editing another field did not preserve the unrelated device fields and zero port")
 	}
 
 	page.MustEval(`async () => {
@@ -83,5 +89,20 @@ func TestConfigDevicesProtectStoredChoicesBrowser(t *testing.T) {
 	waitForJSBool(t, page, `() => window.__deviceWrites.length === 2`)
 	if !page.MustEval(`() => window.__deviceWrites[1].protocol === 'ssh' && window.__deviceWrites[1].type === 'hypervisor-lab'`).Bool() {
 		t.Fatal("confirmed protocol switch did not preserve the saved device type")
+	}
+	page.MustEval(`async () => {
+		await devicesShowModal('legacy-fixture');
+		if (document.getElementById('device-field-protocol').value !== '') throw new Error('blank protocol was not selected');
+		document.getElementById('device-field-desc').value='legacy updated';
+		await devicesSave();
+	}`)
+	waitForJSBool(t, page, `() => window.__deviceWrites.length === 3`)
+	if !page.MustEval(`() => {
+		const payload = window.__deviceWrites[2];
+		return payload.type === 'old-device' && payload.protocol === '' && payload.ip_address === '192.0.2.11' && payload.port === 0 &&
+			payload.username === 'legacy-user-2' && payload.mac_address === '02:00:00:00:00:11' && payload.tags[0] === 'legacy-tag' &&
+			payload.vault_secret_id === 'legacy-vault-id' && payload.description === 'legacy updated';
+	}`).Bool() {
+		t.Fatal("editing a legacy device did not preserve its blank protocol and unrelated fields")
 	}
 }

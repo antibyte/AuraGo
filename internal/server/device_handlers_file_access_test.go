@@ -165,6 +165,23 @@ func TestUpdateDeviceRejectsFileAccessForNonRDP(t *testing.T) {
 	if all, _ := inventory.ListDeviceFileAccess(s.InventoryDB); len(all) != 0 {
 		t.Fatalf("SSH device acquired file access: %v", all)
 	}
+
+	rdpID := createdID(t, postDevice(t, s, map[string]any{
+		"name": "rdp host", "protocol": "rdp", "file_access": map[string]any{"mode": "auto"},
+	}))
+	rec = putDevice(t, s, rdpID, map[string]any{
+		"name": "rdp host changed", "protocol": "ssh",
+		"file_access": map[string]any{"mode": "sftp", "sftp_port": 2222},
+	})
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("file access supplied while switching away from RDP: %d %s", rec.Code, rec.Body.String())
+	}
+	if got, err := inventory.GetDeviceByID(s.InventoryDB, rdpID); err != nil || got.Name != "rdp host" || got.Protocol != inventory.ProtocolRDP {
+		t.Fatalf("rejected file access update modified the RDP device: %+v, %v", got, err)
+	}
+	if fa, err := inventory.GetDeviceFileAccess(s.InventoryDB, rdpID); err != nil || fa.Mode != "auto" {
+		t.Fatalf("rejected file access update changed the stored rule: %+v, %v", fa, err)
+	}
 }
 
 func TestUpdateDeviceProtocolSwitchDeleteFailureRollsBack(t *testing.T) {

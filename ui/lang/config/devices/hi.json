@@ -62,6 +62,7 @@
   "config.devices.delete_confirm_title": "डिवाइस हटाएँ?",
   "config.devices.protocol_label": "प्रोटोकॉल",
   "config.devices.protocol_none": "कोई रिमोट एक्सेस नहीं",
+  "config.devices.protocol_saved_empty": "प्रोटोकॉल के बिना सहेजा गया",
   "config.devices.protocol_ssh": "SSH",
   "config.devices.protocol_vnc": "VNC",
   "config.devices.protocol_rdp": "RDP",

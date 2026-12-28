@@ -334,7 +334,7 @@ Server-owned HTTP and cross-component integration contracts.
 
 ### Device registry updates
 
-- `PUT /api/devices/{id}` keeps the stored type and protocol when either field is omitted or blank. A stored protocol outside the current allowlist may be retained unchanged; an explicit unsupported change remains invalid. File-access settings can be written only for RDP. Ordinary edits keep existing settings; an explicit switch away from RDP atomically removes them after the client explains and confirms that consequence. Verify `TestUpdateDeviceFileAccessLifecycle`, `TestUpdateDeviceRetainsStoredProtocolAndRejectsUnsupportedChange`, `TestUpdateDeviceRejectsFileAccessForNonRDP`, `TestUpdateDeviceProtocolSwitchDeleteFailureRollsBack` and `TestConfigDevicesProtectStoredChoicesBrowser`.
+- `PUT /api/devices/{id}` keeps the stored type and protocol when either field is omitted or blank. A stored protocol outside the current allowlist may be retained unchanged; an explicit unsupported change remains invalid. File-access settings can be written only for RDP, and requests that supply them with a non-RDP protocol are rejected. Ordinary edits keep existing settings; an explicit switch away from RDP atomically removes them after the client explains and confirms that consequence. Verify `TestUpdateDeviceFileAccessLifecycle`, `TestUpdateDeviceRetainsStoredProtocolAndRejectsUnsupportedChange`, `TestUpdateDeviceRejectsFileAccessForNonRDP`, `TestUpdateDeviceProtocolSwitchDeleteFailureRollsBack` and `TestConfigDevicesProtectStoredChoicesBrowser`.
 
 ### Quick Connect device eligibility
 

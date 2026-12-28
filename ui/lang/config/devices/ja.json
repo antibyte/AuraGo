@@ -62,6 +62,7 @@
   "config.devices.delete_confirm_title": "デバイスを削除しますか？",
   "config.devices.protocol_label": "プロトコル",
   "config.devices.protocol_none": "リモートアクセスなし",
+  "config.devices.protocol_saved_empty": "プロトコルなしで保存",
   "config.devices.protocol_ssh": "SSH",
   "config.devices.protocol_vnc": "VNC",
   "config.devices.protocol_rdp": "RDP",
