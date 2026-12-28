@@ -705,7 +705,9 @@ func (m *Go2RTCManager) fetchSnapshotBytes(ctx context.Context, streamID string,
 		}
 	}
 	if err != nil {
-		m.recordCameraSnapshot(streamID, lease.Revision, false, false)
+		if lease.Context.Err() != context.Canceled {
+			m.recordCameraSnapshot(streamID, lease.Revision, false, false)
+		}
 		return stream, nil, false, err
 	}
 	if lease.Context.Err() != nil || !m.MediaRevisionCurrent(streamID, lease.Revision) {

@@ -293,7 +293,7 @@ func handleGo2RTCThumbnail(s *Server) http.HandlerFunc {
 		ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
 		defer cancel()
 		finish := manager.BeginThumbnail(streamID, r.URL.Query().Get("preview"))
-		result, data, err := manager.SnapshotBytes(ctx, streamID, tools.Go2RTCSnapshotOptions{Width: width, Height: height, CacheSeconds: cacheSeconds})
+		result, data, err := manager.ThumbnailBytes(ctx, streamID, tools.Go2RTCSnapshotOptions{Width: width, Height: height, CacheSeconds: cacheSeconds})
 		if r.Context().Err() != nil {
 			finish(context.Canceled)
 			return

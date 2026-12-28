@@ -76,7 +76,7 @@ func TestGo2RTCThumbnailAccounting(t *testing.T) {
 	m.BeginThumbnail("one", "window-a")(nil)
 	state = m.ConfiguredStreamStatuses()[0]
 	if state.ThumbnailFailures != 0 || state.RecentPreviews != 1 || strings.Count(log.String(), "Thumbnail recovered") != 1 ||
-		strings.Count(log.String(), "Thumbnail unavailable") != 2 || !strings.Contains(log.String(), "failures=61") ||
+		strings.Count(log.String(), "Thumbnail unavailable") != 2 || !strings.Contains(log.String(), "failed_requests=61") ||
 		strings.Contains(log.String(), "window-") || strings.Contains(log.String(), "private upstream") {
 		t.Fatal("missing bounded summary, recovery or redaction")
 	}
