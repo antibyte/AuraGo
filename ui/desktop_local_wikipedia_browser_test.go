@@ -46,9 +46,12 @@ var localWikipediaFixturePages = map[string]string{
 		`<div class="equation-box" style="background-color:#ECFCF4"><img class="mwe-math-fallback-image-inline mw-invert" alt="x=1" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12'%3E%3C/svg%3E"></div>` +
 		`<map name="m"><area id="area-content" shape="rect" coords="0,0,5,5" href="Bern" ping="/ping-sink" alt="Bern"><area id="area-outside" shape="rect" coords="5,5,9,9" href="{{EXTERNAL}}/external-sink" attributionsrc="/attr-sink" alt="Extern"></map>` +
 		`<script>window.parent.injected=true</script></body></html>`,
-	"User:The_other_Kiwix_guy/Landing": `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>User:The other Kiwix guy/Landing</title></head><body><h1>User:The other Kiwix guy/Landing</h1></body></html>`,
-	"Berlin":                           `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Berlin</title></head><body><h1>Berlin</h1><p>Berlin ist die Hauptstadt Deutschlands. <a id="to-bern" href="Bern">Bern</a></p></body></html>`,
-	"Bern":                             `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Bern</title></head><body><h1>Bern</h1><p>Bern ist die Bundesstadt der Schweiz.</p></body></html>`,
+	"User:The_other_Kiwix_guy/Landing": `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>User:The other Kiwix guy/Landing</title></head><body>` +
+		`<header><h1 id="firstHeading"><span>User:<span>The other Kiwix guy/Landing</span></span></h1></header>` +
+		`<div id="bodyContent" aria-labelledby="firstHeading"><div id="contentSub"><div class="subpages">&lt; <bdi>User:The other Kiwix guy</bdi></div>` +
+		`<div class="subpages"><a id="related" href="Berlin">Related pages</a></div></div><h2>Welcome to Wikipedia</h2></div></body></html>`,
+	"Berlin": `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Berlin</title></head><body><h1>Berlin</h1><p>Berlin ist die Hauptstadt Deutschlands. <a id="to-bern" href="Bern">Bern</a></p></body></html>`,
+	"Bern":   `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Bern</title></head><body><h1>Bern</h1><p>Bern ist die Bundesstadt der Schweiz.</p></body></html>`,
 }
 
 // localWikipediaFixture is the fake Desktop API. Its status JSON has the shape
@@ -709,8 +712,19 @@ pings:d.querySelectorAll('[ping]').length,attributions:d.querySelectorAll('[attr
 		if got := page.MustEval(`()=>document.querySelector('.lw-frame').title`).Str(); got != wantFrame {
 			t.Fatalf("landing frame title = %q, want %q", got, wantFrame)
 		}
+		if !page.MustEval(`title=>{
+			const doc=document.querySelector('.lw-frame').contentDocument;
+			return doc.title===title&&doc.getElementById('firstHeading').textContent===title&&
+				!doc.body.innerText.includes('The other Kiwix guy')&&doc.querySelector('#related[href]')?.innerText==='Related pages'&&
+				doc.querySelector('h2')?.innerText==='Welcome to Wikipedia';
+		}`, label("desktop.local_wikipedia_home_title")).Bool() {
+			t.Fatal("Kiwix implementation details remain in the document or unrelated landing content changed")
+		}
 		page.MustEval(`()=>{const frame=document.querySelector('.lw-frame');frame.contentWindow.location.replace(window.LocalWikipediaViews.contentURL('Berlin'));}`)
 		waitTitle(t, "Berlin")
+		if !page.MustEval(`()=>{const doc=document.querySelector('.lw-frame').contentDocument;return doc.title==='Berlin'&&doc.querySelector('h1')?.innerText==='Berlin'}`).Bool() {
+			t.Fatal("ordinary article title changed")
+		}
 	})
 
 	step("suggestions are debounced and keyboard selectable", func(t *testing.T) {

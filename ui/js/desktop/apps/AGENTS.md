@@ -1996,7 +1996,9 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   rel="noopener noreferrer"`, `mailto:` stays, other schemes and same-origin
   links outside the content route lose their `href`), and applies the active
   theme. The known Kiwix internal landing title is replaced by the localized
-  Wikipedia home title; ordinary article titles remain the document title.
+  Wikipedia home title in the reader, iframe title, document title and matching heading.
+  Hide only the non-interactive Kiwix parent label. Preserve article headings, links
+  and the source archive. Ordinary articles retain their original title.
   The Desktop theme color scheme is applied via `<style id="aurago-lw-theme">`,
   `data-lw-scheme`, and `skin-theme-clientpref-day`/`night` (`resolveArticleTheme`
   and `ensureContrast` enforce >= 4.5:1 contrast for text, headings, and links;
