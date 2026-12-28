@@ -310,18 +310,18 @@ async function mcpLoadVSCodeBridgeInfo() {
             ${tokenHint}
             <div class="mcp-srv-tools-desc">${t('config.mcp_server.vscode_bridge_tools')}</div>
             <div class="mcp-srv-action-row pw-u-wrap pw-u-mb-075">${toolBadges}</div>
-            <div class="mcp-srv-tools-desc pw-u-mb-050">${t('config.mcp_server.client_selector')}</div>
-            <div class="mcp-srv-action-row pw-u-mb-075 pw-u-wrap">
-                ${clientOptions.map(client => `<button class="btn mcp-client-btn" data-client="${client.key}" onclick="mcpSelectClientConfig('${client.key}', this)">${esc(client.label)}</button>`).join('')}
+            <div class="mcp-srv-tools-desc pw-u-mb-050" id="mcp-client-selector-label">${t('config.mcp_server.client_selector')}</div>
+            <div class="mcp-srv-action-row pw-u-mb-075 pw-u-wrap" role="group" aria-labelledby="mcp-client-selector-label">
+                ${clientOptions.map(client => `<button type="button" class="btn mcp-client-btn" data-client="${client.key}" aria-label="${escapeAttr(client.label)}" aria-pressed="${client.key === 'vscode' ? 'true' : 'false'}" onclick="mcpSelectClientConfig('${client.key}')">${esc(client.label)}</button>`).join('')}
             </div>
+            <label class="mcp-srv-tools-desc pw-u-mb-050" for="mcp-vscode-config">${t('config.mcp_server.vscode_config')}</label>
             <textarea class="field-input mcp-srv-endpoint-input pw-u-code-textarea" id="mcp-vscode-config" readonly></textarea>
             <div class="mcp-srv-action-row pw-u-mt-075">
                 <button class="btn" onclick="mcpCopyVSCodeConfig(this)">${t('config.mcp_server.copy_vscode_config')}</button>
                 <button class="btn pw-u-hidden" id="mcp-client-link-btn" onclick="mcpOpenClientInstallLink()">${t('config.mcp_server.open_client_link')}</button>
             </div>`;
         window.__auragoMcpClientConfigs = clients;
-        const firstBtn = container.querySelector('.mcp-client-btn');
-        mcpSelectClientConfig('vscode', firstBtn);
+        mcpSelectClientConfig('vscode');
     } catch (e) {
         container.innerHTML = `<span class="mcp-srv-error">${esc(e.message || t('config.mcp_server.error_loading_vscode_bridge'))}</span>`;
     }
@@ -337,14 +337,18 @@ function mcpCopyVSCodeConfig(btn) {
     });
 }
 
-function mcpSelectClientConfig(clientKey, btn) {
+function mcpSelectClientConfig(clientKey) {
     const clients = window.__auragoMcpClientConfigs || {};
     const client = clients[clientKey] || {};
     const input = document.getElementById('mcp-vscode-config');
     if (input) {
         input.value = client.config || '';
     }
-    document.querySelectorAll('.mcp-client-btn').forEach(el => el.classList.toggle('primary', el === btn || el.dataset.client === clientKey));
+    document.querySelectorAll('.mcp-client-btn').forEach(el => {
+        const selected = el.dataset.client === clientKey;
+        el.classList.toggle('primary', selected);
+        el.setAttribute('aria-pressed', selected ? 'true' : 'false');
+    });
     const linkBtn = document.getElementById('mcp-client-link-btn');
     if (linkBtn) {
         const hasLink = !!client.install_link;

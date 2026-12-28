@@ -56,10 +56,10 @@ async function renderBrowserAutomationSection(section) {
     // ── Integration enabled toggle ──
     const helpEnabled = t('help.browser_automation.enabled');
     html += '<div class="field-group">';
-    html += '<div class="field-label">' + t('config.browser_automation.integration_enabled') + '</div>';
+    html += '<div class="field-label" id="ba-integration-enabled-label">' + t('config.browser_automation.integration_enabled') + '</div>';
     if (helpEnabled) html += '<div class="field-help">' + helpEnabled + '</div>';
     html += '<div class="toggle-wrap">';
-    html += '<div class="toggle ' + (integrationEnabled ? 'on' : '') + '" onclick="baToggleIntegration(this.classList.contains(\'on\'))"></div>';
+    html += '<div class="toggle ' + (integrationEnabled ? 'on' : '') + '" role="switch" aria-checked="' + integrationEnabled + '" aria-labelledby="ba-integration-enabled-label" onclick="baToggleIntegration(this.classList.contains(\'on\'))"></div>';
     html += '<span class="toggle-label">' + t(integrationEnabled ? 'config.toggle.active' : 'config.toggle.inactive') + '</span></div>';
     html += '</div>';
     html += baHiddenToggle('browser_automation.enabled', integrationEnabled);
