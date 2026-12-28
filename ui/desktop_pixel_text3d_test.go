@@ -2,6 +2,7 @@ package ui
 
 import (
 	"encoding/json"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -556,8 +557,24 @@ func TestDesktopPixelMobileControlsBrowser(t *testing.T) {
 	page := newPixelSmokePage(t)
 	page.MustSetViewport(390, 844, 1, false)
 	result := page.Timeout(15 * time.Second).MustEval(`async () => {
-		await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+		const host = document.getElementById('host');
 		const app = document.querySelector('.pixel-app');
+		const shell = document.createElement('section');
+		shell.className = 'vd-window';
+		shell.dataset.appId = 'pixel';
+		shell.style.cssText = 'left:0;top:0;width:390px;height:844px;min-width:0;min-height:0;grid-template-rows:42px minmax(0,1fr);';
+		const titlebar = document.createElement('header');
+		titlebar.className = 'vd-window-titlebar';
+		titlebar.innerHTML = '<div class="vd-window-title-group"><span class="vd-window-title">Pixel</span></div><div class="vd-window-actions"><button class="vd-window-button" aria-label="Minimize"></button><button class="vd-window-button" aria-label="Maximize"></button><button class="vd-window-button" aria-label="Close"></button></div>';
+		const content = document.createElement('div');
+		content.className = 'vd-window-content';
+		content.appendChild(app);
+		shell.append(titlebar, content);
+		host.appendChild(shell);
+		window.__pixelShell = shell;
+		window.__pixelWindowContent = content;
+		window.__rt.newBlankCanvas(1024, 1024);
+		await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 		const workspace = document.querySelector('.pixel-workspace');
 		const rail = document.querySelector('.pixel-tool-rail');
 		const canvas = document.querySelector('.pixel-canvas-area');
@@ -569,6 +586,8 @@ func TestDesktopPixelMobileControlsBrowser(t *testing.T) {
 		const tabClosePrevented = !window.dispatchEvent(unloadEvent) && unloadEvent.defaultPrevented;
 		const initial = {
 			appWidth: app.clientWidth,
+			documentWidth: window.__rt.canvas.width,
+			documentHeight: window.__rt.canvas.height,
 			windowWidth: window.innerWidth,
 			tabClosePrevented,
 			toolbarToggleVisible: getComputedStyle(tools).display !== 'none' && tools.getBoundingClientRect().width > 0,
@@ -578,7 +597,15 @@ func TestDesktopPixelMobileControlsBrowser(t *testing.T) {
 			controlsPointToElements: tools.getAttribute('aria-controls') === rail.id && panels.getAttribute('aria-controls') === panel.id
 		};
 		const zooms = [];
-		for (let i = 0; i < 4; i++) { fit.click(); zooms.push(window.__rt.zoom); }
+		for (let i = 0; i < 3; i++) { fit.click(); zooms.push(window.__rt.zoom); }
+		const fitState = {
+			zoom: window.__rt.zoom,
+			expected: Math.max(.05, Math.min((window.__rt.canvasArea.clientWidth - 20) / window.__rt.imgWidth, (window.__rt.canvasArea.clientHeight - 20) / window.__rt.imgHeight, 1)),
+			contentWidth: content.clientWidth,
+			appWidth: app.clientWidth,
+			toolbarWidth: app.querySelector('.pixel-toolbar').clientWidth,
+			toolbarScrollWidth: app.querySelector('.pixel-toolbar').scrollWidth
+		};
 		panels.click();
 		const opened = {
 			visible: getComputedStyle(panel).display !== 'none',
@@ -589,11 +616,12 @@ func TestDesktopPixelMobileControlsBrowser(t *testing.T) {
 		const toolsCollapsed = getComputedStyle(rail).display === 'none' && tools.getAttribute('aria-expanded') === 'false';
 		tools.click();
 		return {
-			initial, zooms, fitStable: zooms.every(value => Math.abs(value - zooms[0]) < 0.000001), opened, toolsCollapsed,
+			initial, zooms, fitState, fitStable: zooms.every(value => Math.abs(value - zooms[0]) < 0.000001), opened, toolsCollapsed,
 			toolsReopened: getComputedStyle(rail).display !== 'none' && tools.getAttribute('aria-expanded') === 'true',
 			appOverflow: app.scrollWidth - app.clientWidth,
 			workspaceOverflow: workspace.scrollWidth - workspace.clientWidth,
-			canvasClientWidth: canvas.clientWidth
+			canvasClientWidth: canvas.clientWidth,
+			canvasOverflow: canvas.scrollWidth - canvas.clientWidth
 		};
 	}`)
 	if result.Get("initial").Get("windowWidth").Int() != 390 || !result.Get("initial").Get("tabClosePrevented").Bool() || !result.Get("initial").Get("toolbarToggleVisible").Bool() || !result.Get("initial").Get("panelHiddenByDefault").Bool() || !result.Get("initial").Get("railVisible").Bool() || !result.Get("initial").Get("toolHasLabel").Bool() || !result.Get("initial").Get("controlsPointToElements").Bool() {
@@ -602,10 +630,42 @@ func TestDesktopPixelMobileControlsBrowser(t *testing.T) {
 	if !result.Get("fitStable").Bool() {
 		t.Fatalf("repeated zoom-fit changes the target at 390px: %s", result.Raw())
 	}
+	if result.Get("initial").Get("appWidth").Int() > result.Get("fitState").Get("contentWidth").Int()+1 || result.Get("initial").Get("documentWidth").Int() != 1024 || result.Get("initial").Get("documentHeight").Int() != 1024 {
+		t.Fatalf("a large Pixel document widened the mobile app: %s", result.Raw())
+	}
+	if math.Abs(result.Get("fitState").Get("zoom").Num()-result.Get("fitState").Get("expected").Num()) > 0.001 || result.Get("fitState").Get("toolbarScrollWidth").Int() > result.Get("fitState").Get("toolbarWidth").Int()+2 {
+		t.Fatalf("the real desktop window content or toolbar overflowed at 390×844: %s", result.Raw())
+	}
 	if !result.Get("opened").Get("visible").Bool() || result.Get("opened").Get("expanded").String() != "true" || !result.Get("opened").Get("insideViewport").Bool() || !result.Get("toolsCollapsed").Bool() || !result.Get("toolsReopened").Bool() {
 		t.Fatalf("mobile tools or panels cannot be toggled in bounds: %s", result.Raw())
 	}
-	if result.Get("appOverflow").Int() > 2 || result.Get("workspaceOverflow").Int() > 2 || result.Get("canvasClientWidth").Int() <= 0 {
+	page.MustElement(".pixel-palette-btn").MustClick()
+	page.MustWait(`()=>!!document.querySelector('.pixel-palette-input')`)
+	page.MustEval(`()=>document.querySelector('.pixel-palette-input').dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))`)
+	page.MustWait(`()=>!document.querySelector('.pixel-palette')`)
+	if !page.MustEval(`()=>document.activeElement?.classList.contains('pixel-palette-btn')`).Bool() {
+		t.Fatal("Escape from the command palette did not restore focus to its toolbar trigger")
+	}
+	page.MustEval(`()=>{window.__pixelShell.style.left='16px';window.__pixelShell.style.top='26px';window.__pixelShell.style.width='360px';window.__pixelShell.style.height='750px'}`)
+	page.Timeout(5 * time.Second).MustEval(`async ()=>{await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))); return true}`)
+	fitRestore := page.MustEval(`()=>{
+		const rt=window.__rt, area=rt.canvasArea, shell=window.__pixelShell, content=window.__pixelWindowContent;
+		const expected=Math.max(.05,Math.min((area.clientWidth-20)/rt.imgWidth,(area.clientHeight-20)/rt.imgHeight,1));
+		const titlebar=shell.querySelector('.vd-window-titlebar').getBoundingClientRect();
+		const actions=[...shell.querySelectorAll('.vd-window-actions .vd-window-button')].map(button=>{const box=button.getBoundingClientRect();return box.width>0&&box.height>0&&box.top>=titlebar.top&&box.bottom<=titlebar.bottom&&box.left>=16&&box.right<=shell.getBoundingClientRect().right});
+		const shellBounds=shell.getBoundingClientRect();
+		return {zoom:rt.zoom,expected,appWidth:document.querySelector('.pixel-app').clientWidth,contentWidth:content.clientWidth,appHeight:document.querySelector('.pixel-app').clientHeight,contentHeight:content.clientHeight,windowWidth:innerWidth,shellLeft:shellBounds.left,shellTop:shellBounds.top,shellWidth:shellBounds.width,shellHeight:shellBounds.height,titlebarTop:titlebar.top,titlebarBottom:titlebar.bottom,actionsVisible:actions.every(Boolean),contentScrollTop:content.scrollTop};
+	}`)
+	if fitRestore.Get("appWidth").Int() > fitRestore.Get("contentWidth").Int()+1 || fitRestore.Get("appHeight").Int() > fitRestore.Get("contentHeight").Int()+1 || fitRestore.Get("zoom").Num()-fitRestore.Get("expected").Num() > 0.001 || fitRestore.Get("expected").Num()-fitRestore.Get("zoom").Num() > 0.001 || fitRestore.Get("shellLeft").Int() != 16 || fitRestore.Get("shellTop").Int() != 26 || fitRestore.Get("shellWidth").Int() != 360 || fitRestore.Get("shellHeight").Int() != 750 || fitRestore.Get("titlebarTop").Int() < 0 || fitRestore.Get("titlebarBottom").Int() > 844 || !fitRestore.Get("actionsVisible").Bool() || fitRestore.Get("contentScrollTop").Int() != 0 {
+		t.Fatalf("fit zoom was not recomputed after restoring the 360×750 mobile window: %s", fitRestore.Raw())
+	}
+	page.MustEval(`()=>window.__rt.zoomTo(.5)`)
+	page.MustEval(`()=>{window.__pixelShell.style.left='0px';window.__pixelShell.style.top='0px';window.__pixelShell.style.width='390px';window.__pixelShell.style.height='844px'}`)
+	page.Timeout(5 * time.Second).MustEval(`async ()=>{await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))); return true}`)
+	if got := page.MustEval(`()=>window.__rt.zoom`).Num(); got != .5 {
+		t.Fatalf("a user-selected zoom should persist through resize, got %.4f", got)
+	}
+	if result.Get("appOverflow").Int() > 2 || result.Get("workspaceOverflow").Int() > 2 || result.Get("canvasOverflow").Int() > 2 || result.Get("canvasClientWidth").Int() <= 0 {
 		t.Fatalf("mobile editor overflows or has no canvas area: %s", result.Raw())
 	}
 }

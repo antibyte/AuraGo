@@ -501,14 +501,15 @@
             });
         }
 
-        function openPalette() {
+        function openPalette(opener) {
             if (palette.el) { closePalette(); return; }
             const root = r.appEl || r.host;
             if (!root) return;
             palette.commands = paletteCommands(r);
             const active = document.activeElement;
-            palette.previousFocus = active && active !== document.body && active !== document.documentElement ? active :
-                (root.querySelector('.pixel-tool-btn.active, [data-action="open"]') || null);
+            const trigger = opener && opener.isConnected !== false && opener !== document.body && opener !== document.documentElement ? opener : null;
+            palette.previousFocus = trigger || (active && active !== document.body && active !== document.documentElement ? active :
+                (root.querySelector('.pixel-tool-btn.active, [data-action="open"]') || null));
             const el = document.createElement('div');
             el.className = 'pixel-palette-backdrop';
             el.innerHTML = `<div class="pixel-palette" role="dialog" aria-modal="true" aria-label="${r.esc(r.t('pixel.cmd_palette'))}">
@@ -553,9 +554,9 @@
         }
 
         Object.assign(r, {
-            openCommandPalette: Pixel.bindRuntime(r, function openCommandPalette() { if (!palette.el) openPalette(); }),
+            openCommandPalette: Pixel.bindRuntime(r, function openCommandPalette(opener) { if (!palette.el) openPalette(opener); }),
             closeCommandPalette: Pixel.bindRuntime(r, function closeCommandPalette() { closePalette(); }),
-            toggleCommandPalette: Pixel.bindRuntime(r, function toggleCommandPalette() { openPalette(); }),
+            toggleCommandPalette: Pixel.bindRuntime(r, function toggleCommandPalette(opener) { openPalette(opener); }),
             isCommandPaletteOpen: Pixel.bindRuntime(r, function isCommandPaletteOpen() { return !!palette.el; })
         });
 
@@ -571,7 +572,7 @@
             button.title = r.t('pixel.cmd_palette_title');
             button.setAttribute('aria-label', r.t('pixel.cmd_palette'));
             button.innerHTML = SEARCH_ICON;
-            button.addEventListener('click', () => r.toggleCommandPalette());
+            button.addEventListener('click', event => r.toggleCommandPalette(event.currentTarget));
             bar.appendChild(spacer);
             bar.appendChild(button);
         });

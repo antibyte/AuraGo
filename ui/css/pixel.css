@@ -7,8 +7,12 @@
     --pixel-accent: var(--vd-accent, #59d4c8);
     display: flex;
     flex-direction: column;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
     height: 100%;
-    min-height: 100%;
+    min-height: 0;
     color: var(--vd-text, #eff7ff);
     background: var(--vd-mat-canvas, var(--vd-theme-app-bg));
     font-size: 13px;

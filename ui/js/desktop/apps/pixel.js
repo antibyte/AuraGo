@@ -477,6 +477,12 @@
         olCtx = overlayCanvas.getContext('2d');
         canvasWrap = host.querySelector('[data-canvas-wrap]');
         const canvasArea = host.querySelector('[data-canvas-area]');
+        if (typeof ResizeObserver === 'function') {
+            state.fitResizeObserver = new ResizeObserver(() => {
+                if (!state.disposed && state.fitZoomOnResize && imgWidth && imgHeight) zoomFit();
+            });
+            state.fitResizeObserver.observe(canvasArea);
+        }
         const emptyState = host.querySelector('[data-empty]');
         const statusText = host.querySelector('[data-status-text]');
         const statusCursor = host.querySelector('[data-status-cursor]');
@@ -705,6 +711,7 @@
             // not leave the window with live listeners, a live history and a still registered instance.
             if (state.disposed) return;
             state.disposed = true;
+            try { state.fitResizeObserver?.disconnect(); } catch (_) { /* observer may be unavailable in the test DOM */ }
             try { runtime.disposeStickers(); } catch (err) { if (window.console) console.error('pixel disposeStickers', err); }
             try { runtime.disposeCore(); } catch (err) { if (window.console) console.error('pixel disposeCore', err); }
             try { runtime.closeAllDialogs(); } catch (err) { if (window.console) console.error('pixel closeAllDialogs', err); }
