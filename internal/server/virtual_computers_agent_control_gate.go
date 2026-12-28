@@ -30,7 +30,10 @@ func virtualComputersEnforceAgentControlGate(s *Server, oldCfg, newCfg config.Co
 		return fmt.Errorf("tools.virtual_computers must be enabled before agent control")
 	}
 	if !virtualComputersWorkspaceSetupVerified() {
-		return fmt.Errorf("workspace agent setup has not been verified for the current asset fingerprint; run Virtual Computers install/repair first")
+		return virtualcomputers.WorkspaceRPCError{
+			Code:    "control_plane_repair_required",
+			Message: "Workspace agent setup has not been verified for the current asset fingerprint. Run Install / Repair before enabling agent control.",
+		}
 	}
 	cfg := virtualcomputers.FromAuraConfig(&newCfg)
 	if strings.TrimSpace(cfg.BoringdURL) == "" {
@@ -74,20 +77,25 @@ func workspaceCompatibilityUnverifiedError() error {
 }
 
 func writeVirtualComputersAgentControlGateError(w http.ResponseWriter, err error) {
-	status := http.StatusConflict
-	code := "workspace_agent_upgrade_required"
-	message := err.Error()
 	var rpcErr virtualcomputers.WorkspaceRPCError
-	if errors.As(err, &rpcErr) {
-		if strings.TrimSpace(rpcErr.Code) != "" {
-			code = rpcErr.Code
-		}
-		if strings.TrimSpace(rpcErr.Message) != "" {
-			message = rpcErr.Message
-		}
-		if code == "workspace_compatibility_unverified" {
-			status = http.StatusServiceUnavailable
-		}
+	if !errors.As(err, &rpcErr) {
+		jsonError(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	status := http.StatusConflict
+	code := strings.TrimSpace(rpcErr.Code)
+	message := strings.TrimSpace(rpcErr.Message)
+	if message == "" {
+		message = err.Error()
+	}
+	switch code {
+	case "workspace_agent_upgrade_required":
+		// Only a concrete protocol or asset mismatch may use this code.
+	case "workspace_compatibility_unverified", "control_plane_repair_required":
+		status = http.StatusServiceUnavailable
+	default:
+		jsonError(w, message, http.StatusBadRequest)
+		return
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
