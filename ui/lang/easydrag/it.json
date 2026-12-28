@@ -1740,5 +1740,8 @@
   "easydrag.option.op_render": "Esporta",
   "easydrag.node.trigger_app_event.summary": "{event}",
   "easydrag.template.stock_alert.text_1": "Scorte sotto il minimo",
-  "easydrag.template.infra_alert.text_1": "Dispositivo offline"
+  "easydrag.template.infra_alert.text_1": "Dispositivo offline",
+  "easydrag.search_alias.virtual_computers": "Computer virtuali|Desktop virtuale",
+  "easydrag.search_alias.package_manager": "Gestore pacchetti|Gestione pacchetti",
+  "easydrag.search_alias.three_d_printer": "Stampante 3D|Stampanti"
 }

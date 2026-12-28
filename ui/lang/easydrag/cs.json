@@ -1758,5 +1758,8 @@
   "easydrag.option.op_render": "Exportovat",
   "easydrag.node.trigger_app_event.summary": "{event}",
   "easydrag.template.stock_alert.text_1": "Zásoby pod minimem",
-  "easydrag.template.infra_alert.text_1": "Zařízení offline"
+  "easydrag.template.infra_alert.text_1": "Zařízení offline",
+  "easydrag.search_alias.virtual_computers": "Virtuální počítače|Virtuální desktop",
+  "easydrag.search_alias.package_manager": "Správce balíčků|Správa balíčků",
+  "easydrag.search_alias.three_d_printer": "3D tiskárna|Tiskárny"
 }

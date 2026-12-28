@@ -16,6 +16,7 @@ import (
 
 	"aurago/internal/detective"
 	"github.com/go-rod/rod"
+	"github.com/go-rod/rod/lib/input"
 	"github.com/go-rod/rod/lib/launcher"
 )
 
@@ -269,6 +270,20 @@ func TestDesktopDetectiveBrowser(t *testing.T) {
 	mu.Lock()
 	c.AutoUpdate.Outcome = "scheduled"
 	mu.Unlock()
+	page.MustEval(`()=>document.querySelector('[data-tab=report]').focus()`)
+	page.Keyboard.MustType(input.ArrowRight, input.Enter)
+	if !page.MustEval(`()=>{const tab=document.querySelector('[data-tab=sources]');return tab?.getAttribute('aria-selected')==='true'&&tab.tabIndex===0&&document.activeElement===tab&&document.querySelectorAll('[role=tab][tabindex="0"]').length===1}`).Bool() {
+		t.Fatal("keyboard tab activation did not keep focus on the active tab")
+	}
+	page.Keyboard.MustType(input.End)
+	if !page.MustEval(`()=>document.querySelector('[data-tab=history]')?.getAttribute('aria-selected')==='true'&&document.activeElement===document.querySelector('[data-tab=history]')`).Bool() {
+		t.Fatal("End did not activate and focus the last tab")
+	}
+	page.Keyboard.MustType(input.Home)
+	page.Keyboard.MustType(input.ArrowLeft)
+	if !page.MustEval(`()=>document.querySelector('[data-tab=history]')?.getAttribute('aria-selected')==='true'&&document.activeElement===document.querySelector('[data-tab=history]')`).Bool() {
+		t.Fatal("Home or wrapped ArrowLeft did not move focus with the selected tab")
+	}
 	page.MustElement(`[data-tab=sources]`).MustClick()
 	page.MustElement(`.dt-source summary`).MustClick()
 	if !page.MustEval(`()=>document.querySelector('.dt-source').open`).Bool() {
@@ -441,7 +456,7 @@ func TestDesktopDetectiveBrowser(t *testing.T) {
 	newer.Blocks = []detective.Block{{Type: "paragraph", Text: "Nur die neuere Fassung enthält diesen Satz."}}
 	c.Reports = []detective.Report{older, newer}
 	mu.Unlock()
-	time.Sleep(4 * time.Second)
+	page.MustWait(`()=>document.querySelectorAll('.dt-revision option').length===2`)
 	reportText := page.MustElement(`.dt-report`).MustText()
 	if !strings.Contains(reportText, "Speicher") || strings.Contains(reportText, "Neuere Fassung") {
 		t.Fatal("selected revision report was replaced", reportText)
@@ -701,10 +716,14 @@ func TestDesktopDetectiveAccessibilityMarkers(t *testing.T) {
 		"<section class=\"dt-status\">",
 		"role=\"tab\"",
 		"aria-selected=\"${state.tab === tab}\"",
+		"tabindex=\"${state.tab === tab ? '0' : '-1'}\"",
 		"aria-controls=\"dt-panel-${state.id}\"",
 		"id=\"dt-tab-${state.id}-${tab}\"",
 		"role=\"tablist\"",
 		"role=\"tabpanel\" id=\"dt-panel-${state.id}\"",
+		"ev.key === 'ArrowRight'",
+		"ev.key === 'ArrowLeft'",
+		"activateTab(tabs[next].dataset.tab)",
 		"aria-labelledby=\"dt-tab-${state.id}-${state.tab}\"",
 		"if (typeof ctx.confirmDialog !== 'function') { error(new Error(tr('unavailable'))); return; }",
 	} {

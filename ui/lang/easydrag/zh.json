@@ -1740,5 +1740,8 @@
   "easydrag.option.op_render": "导出",
   "easydrag.node.trigger_app_event.summary": "{event}",
   "easydrag.template.stock_alert.text_1": "库存低于下限",
-  "easydrag.template.infra_alert.text_1": "设备离线"
+  "easydrag.template.infra_alert.text_1": "设备离线",
+  "easydrag.search_alias.virtual_computers": "虚拟计算机|虚拟桌面",
+  "easydrag.search_alias.package_manager": "软件包管理器|软件包管理",
+  "easydrag.search_alias.three_d_printer": "3D打印机|打印机"
 }

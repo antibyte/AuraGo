@@ -1740,5 +1740,8 @@
   "easydrag.option.op_render": "Exportar",
   "easydrag.node.trigger_app_event.summary": "{event}",
   "easydrag.template.stock_alert.text_1": "Existencias bajo el mínimo",
-  "easydrag.template.infra_alert.text_1": "Dispositivo sin conexión"
+  "easydrag.template.infra_alert.text_1": "Dispositivo sin conexión",
+  "easydrag.search_alias.virtual_computers": "Computadoras virtuales|Escritorio virtual",
+  "easydrag.search_alias.package_manager": "Gestor de paquetes|Administración de paquetes",
+  "easydrag.search_alias.three_d_printer": "Impresora 3D|Impresoras"
 }

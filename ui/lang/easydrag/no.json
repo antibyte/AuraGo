@@ -1740,5 +1740,8 @@
   "easydrag.option.op_render": "Eksporter",
   "easydrag.node.trigger_app_event.summary": "{event}",
   "easydrag.template.stock_alert.text_1": "Lager under minimum",
-  "easydrag.template.infra_alert.text_1": "Enhet frakoblet"
+  "easydrag.template.infra_alert.text_1": "Enhet frakoblet",
+  "easydrag.search_alias.virtual_computers": "Virtuelle datamaskiner|Virtuelt skrivebord",
+  "easydrag.search_alias.package_manager": "Pakkebehandler|Pakkehåndtering",
+  "easydrag.search_alias.three_d_printer": "3D-printer|Skrivere"
 }
