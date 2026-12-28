@@ -49,6 +49,7 @@
   "config.ai_gateway.test_auth_rejected": "Brama lub dostawca odrzucił dane logowania dla trasy {route} (HTTP {status}). Sprawdź token bramy i klucz dostawcy.",
   "config.ai_gateway.test_route_missing": "Trasa {route} zwróciła HTTP 404. Sprawdź identyfikator konta, bramy i wybranego dostawcę.",
   "config.ai_gateway.test_route_unavailable": "Trasa {route} zwróciła HTTP {status}. Sprawdź bramę i punkt końcowy dostawcy.",
+  "config.ai_gateway.test_rate_limited": "Dostawca tymczasowo ograniczył ten test. Przed ponowną próbą odczekaj chwilę lub sprawdź limit dostawcy.",
   "config.ai_gateway.review_gateway_route": "Sprawdź ustawienia trasy",
   "config.ai_gateway.review_gateway_token": "Sprawdź token bramy",
   "config.ai_gateway.route_skipped": "Ten dostawca nie korzysta z trasy bramy.",

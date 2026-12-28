@@ -319,6 +319,7 @@
   "config.providers.test_failed": "Test dostawcy {provider} nie powiódł się.",
   "config.providers.test_gateway_auth_failed": "{provider}: dostawca odrzucił uwierzytelnianie. Sprawdź dane logowania.",
   "config.providers.test_gateway_route_unavailable": "{provider}: adres dostawcy jest niedostępny. Sprawdź adres i stan usługi.",
+  "config.providers.test_gateway_rate_limited": "{provider}: dostawca tymczasowo ograniczył ten test. Przed ponowną próbą odczekaj chwilę lub sprawdź limit dostawcy.",
   "config.providers.test_help_auth": "Sprawdź dane logowania",
   "config.providers.test_help_route": "Sprawdź adres dostawcy",
   "config.providers.test_help_manifest": "Otwórz ustawienia Manifest",

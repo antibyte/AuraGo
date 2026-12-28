@@ -319,6 +319,7 @@
   "config.providers.test_failed": "De test voor provider {provider} is mislukt.",
   "config.providers.test_gateway_auth_failed": "{provider}: de provider heeft de verificatie geweigerd. Controleer de inloggegevens.",
   "config.providers.test_gateway_route_unavailable": "{provider}: het adres van de provider is niet beschikbaar. Controleer het adres en de servicestatus.",
+  "config.providers.test_gateway_rate_limited": "{provider}: de provider heeft deze test tijdelijk beperkt. Wacht even voordat je opnieuw probeert of controleer de limiet van de provider.",
   "config.providers.test_help_auth": "Inloggegevens controleren",
   "config.providers.test_help_route": "Provideradres controleren",
   "config.providers.test_help_manifest": "Manifest-instellingen openen",

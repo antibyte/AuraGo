@@ -2361,6 +2361,7 @@ const PROVIDER_LIMIT_REFRESH_DELAY_MS = 750;
                 const code = outcome?.body?.code;
                 if (code === 'gateway_auth_failed') return t('config.providers.test_gateway_auth_failed', { provider });
                 if (code === 'gateway_route_unavailable') return t('config.providers.test_gateway_route_unavailable', { provider });
+                if (code === 'gateway_rate_limited') return t('config.providers.test_gateway_rate_limited', { provider });
                 return t('config.providers.test_failed', { provider });
             }
             function providerTestDraft() {
@@ -2425,6 +2426,11 @@ const PROVIDER_LIMIT_REFRESH_DELAY_MS = 750;
                 const profileName = providerTestDraft().name || t('config.providers.unnamed_profile');
                 const testedType = document.getElementById('prov-type')?.value || '';
                 const testedDraftVersion = providerDraftVersion;
+                const help = document.getElementById('prov-diagnostics-help');
+                if (help) {
+                    setHidden(help, true);
+                    help.onclick = null;
+                }
                 const outcome = await cfgActionResult(document.getElementById('prov-test-' + kind), async () => {
                     try {
                         return await fetch('/api/providers/test', {

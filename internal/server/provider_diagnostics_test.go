@@ -113,6 +113,54 @@ func TestProviderGenerationProbeBooksExactlyOnePhysicalCall(t *testing.T) {
 	}
 }
 
+func TestProviderProbeClassifiesOnlyTypedUpstreamStatuses(t *testing.T) {
+	for _, kind := range []string{"metadata", "generation"} {
+		for _, tc := range []struct {
+			status int
+			want   string
+		}{
+			{status: http.StatusUnauthorized, want: "gateway_auth_failed"},
+			{status: http.StatusForbidden, want: "gateway_auth_failed"},
+			{status: http.StatusTooManyRequests, want: "gateway_rate_limited"},
+			{status: http.StatusBadGateway, want: "gateway_route_unavailable"},
+		} {
+			t.Run(fmt.Sprintf("%s/%d", kind, tc.status), func(t *testing.T) {
+				var calls atomic.Int32
+				fixture := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+					calls.Add(1)
+					w.WriteHeader(tc.status)
+					_, _ = w.Write([]byte("private-upstream-fixture-message"))
+				}))
+				defer fixture.Close()
+				s, vault := newProviderTestServer(t, fmt.Sprintf("providers:\n  - id: main\n    type: openai\n    base_url: %s/v1\n    model: fixture-model\nllm:\n  provider: main\nbudget:\n  enabled: true\n  daily_limit_usd: 5\n", fixture.URL))
+				if err := vault.WriteSecret("provider_main_api_key", "synthetic-provider-test-key"); err != nil {
+					t.Fatal(err)
+				}
+				s.Cfg.ApplyVaultSecrets(vault)
+				s.Cfg.ResolveProviders()
+				if kind == "generation" {
+					s.BudgetTracker = budget.NewTracker(s.Cfg, s.Logger, t.TempDir())
+					defer s.BudgetTracker.Flush()
+				}
+				body := fmt.Sprintf(`{"provider_id":"main","probe_kind":%q}`, kind)
+				rec := httptest.NewRecorder()
+				handleProviderTest(s).ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/providers/test", strings.NewReader(body)))
+				var result map[string]any
+				if err := json.Unmarshal(rec.Body.Bytes(), &result); err != nil {
+					t.Fatal(err)
+				}
+				want := tc.want
+				if kind == "generation" && tc.status == http.StatusBadGateway {
+					want = "model_test_failed"
+				}
+				if rec.Code != http.StatusServiceUnavailable || result["code"] != want || result["http_status"] != float64(tc.status) || calls.Load() != 1 || strings.Contains(rec.Body.String(), "private-upstream-fixture-message") {
+					t.Fatalf("unsafe or misleading upstream classification: calls=%d status=%d body=%s", calls.Load(), rec.Code, rec.Body.String())
+				}
+			})
+		}
+	}
+}
+
 func TestProviderGenerationBudgetAdmissionIsUntestedWithoutProviderCall(t *testing.T) {
 	for _, tc := range []struct {
 		name    string

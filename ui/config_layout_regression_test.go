@@ -766,6 +766,7 @@ func TestConfigAIGatewayI18NComplete(t *testing.T) {
 		"config.ai_gateway.test_auth_rejected",
 		"config.ai_gateway.test_route_missing",
 		"config.ai_gateway.test_route_unavailable",
+		"config.ai_gateway.test_rate_limited",
 		"config.ai_gateway.review_gateway_route",
 		"config.ai_gateway.review_gateway_token",
 		"config.ai_gateway.route_skipped",

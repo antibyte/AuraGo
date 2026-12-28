@@ -49,6 +49,7 @@
   "config.ai_gateway.test_auth_rejected": "La passerelle ou le fournisseur a refusé les identifiants de la route {route} (HTTP {status}). Vérifiez le jeton de la passerelle et la clé du fournisseur.",
   "config.ai_gateway.test_route_missing": "La route {route} a renvoyé HTTP 404. Vérifiez l’identifiant du compte, celui de la passerelle et le fournisseur sélectionné.",
   "config.ai_gateway.test_route_unavailable": "La route {route} a renvoyé HTTP {status}. Vérifiez la passerelle et le point de terminaison du fournisseur.",
+  "config.ai_gateway.test_rate_limited": "Le fournisseur a temporairement limité ce test. Attendez avant de réessayer ou vérifiez la limite du fournisseur.",
   "config.ai_gateway.review_gateway_route": "Vérifier les paramètres de la route",
   "config.ai_gateway.review_gateway_token": "Vérifier le jeton de la passerelle",
   "config.ai_gateway.route_skipped": "Ce fournisseur ne passe pas par une route de passerelle.",

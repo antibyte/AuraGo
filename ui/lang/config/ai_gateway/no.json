@@ -49,6 +49,7 @@
   "config.ai_gateway.test_auth_rejected": "Gatewayen eller leverandøren avviste legitimasjonen for ruten {route} (HTTP {status}). Kontroller gateway-tokenet og leverandørnøkkelen.",
   "config.ai_gateway.test_route_missing": "Ruten {route} svarte med HTTP 404. Kontroller konto-ID, gateway-ID og valgt leverandør.",
   "config.ai_gateway.test_route_unavailable": "Ruten {route} svarte med HTTP {status}. Kontroller gatewayen og leverandørens endepunkt.",
+  "config.ai_gateway.test_rate_limited": "Leverandøren har midlertidig begrenset denne testen. Vent litt før du prøver igjen, eller kontroller leverandørens grense.",
   "config.ai_gateway.review_gateway_route": "Kontroller ruteinnstillinger",
   "config.ai_gateway.review_gateway_token": "Kontroller gateway-token",
   "config.ai_gateway.route_skipped": "Denne leverandøren bruker ingen gatewayrute.",

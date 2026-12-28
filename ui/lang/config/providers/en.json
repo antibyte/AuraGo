@@ -319,6 +319,7 @@
   "config.providers.test_failed": "The test for provider {provider} failed.",
   "config.providers.test_gateway_auth_failed": "{provider}: The provider rejected authentication. Check its credentials.",
   "config.providers.test_gateway_route_unavailable": "{provider}: The provider address is unavailable. Check the address and service status.",
+  "config.providers.test_gateway_rate_limited": "{provider}: The provider temporarily rate limited this test. Wait before trying again or check the provider's limit.",
   "config.providers.test_help_auth": "Check credentials",
   "config.providers.test_help_route": "Check provider address",
   "config.providers.test_help_manifest": "Open Manifest settings",

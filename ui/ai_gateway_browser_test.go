@@ -12,7 +12,7 @@ func TestAIGatewaySavedProviderDiagnosticsBrowser(t *testing.T) {
 	browser := newSmokeBrowser(t)
 	for _, theme := range []string{"standard", "fruity"} {
 		t.Run(theme, func(t *testing.T) {
-			page := browser.Timeout(15*time.Second).MustPage(configRefreshFixtureOrigin(t, "en", false) + "/config#overview")
+			page := browser.Timeout(15 * time.Second).MustPage(configRefreshFixtureOrigin(t, "en", false) + "/config#overview")
 			page = page.Timeout(15 * time.Second)
 			defer func() { _ = page.Timeout(5 * time.Second).Close() }()
 			waitForJSBool(t, page, `()=>!!document.querySelector('.pw-overview-card')`)
@@ -124,6 +124,27 @@ func TestAIGatewaySavedProviderDiagnosticsBrowser(t *testing.T) {
                     review.textContent.includes('route settings');
             }`).Bool() {
 				t.Fatal("unavailable gateway routes must show their upstream status and route settings action")
+			}
+			page.MustEval(`async()=>{
+                window.gatewayResponse={status:503,body:{status:'error',live_status:'failed',code:'gateway_rate_limited',http_status:429,provider:'openai',route_supported:true}};
+                await aiGatewayTestConnection('generation');
+            }`)
+			if !page.MustEval(`()=>{
+                const banner=document.getElementById('ai-gw-status-banner');
+                const review=document.getElementById('ai-gw-review-settings');
+                return banner.textContent.toLowerCase().includes('rate limit') && !banner.textContent.includes('gateway_rate_limited') && review.hidden;
+            }`).Bool() {
+				t.Fatal("rate-limited gateway tests must show localized guidance without a retry action")
+			}
+			page.MustEval(`async()=>{
+                window.gatewayResponse={status:503,body:{status:'error',live_status:'failed',code:'model_test_failed',http_status:502,provider:'openai',route_supported:true,message:'private-upstream-fixture-message'}};
+                await aiGatewayTestConnection('generation');
+            }`)
+			if !page.MustEval(`()=>{
+                const banner=document.getElementById('ai-gw-status-banner');
+                return banner.textContent.includes('failed') && !banner.textContent.includes('model_test_failed') && !banner.textContent.includes('private-upstream-fixture-message') && document.getElementById('ai-gw-review-settings').hidden;
+            }`).Bool() {
+				t.Fatal("unknown generation errors must keep generic feedback without exposing upstream details")
 			}
 			page.MustEval(`async()=>{
                 window.gatewayResponse={status:200,body:{status:'unsupported_provider',provider:'obitmc',route_supported:false}};

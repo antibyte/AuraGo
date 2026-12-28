@@ -49,6 +49,7 @@
   "config.ai_gateway.test_auth_rejected": "O gateway ou o fornecedor rejeitou as credenciais da rota {route} (HTTP {status}). Verifica o token do gateway e a chave do fornecedor.",
   "config.ai_gateway.test_route_missing": "A rota {route} devolveu HTTP 404. Verifica o ID da conta, o ID do gateway e o fornecedor selecionado.",
   "config.ai_gateway.test_route_unavailable": "A rota {route} devolveu HTTP {status}. Verifica o gateway e o ponto de acesso do fornecedor.",
+  "config.ai_gateway.test_rate_limited": "O fornecedor limitou temporariamente este teste. Aguarda antes de tentar novamente ou verifica o limite do fornecedor.",
   "config.ai_gateway.review_gateway_route": "Verificar as definições da rota",
   "config.ai_gateway.review_gateway_token": "Verificar o token do gateway",
   "config.ai_gateway.route_skipped": "Este fornecedor não utiliza uma rota de gateway.",

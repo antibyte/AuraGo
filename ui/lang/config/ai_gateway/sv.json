@@ -49,6 +49,7 @@
   "config.ai_gateway.test_auth_rejected": "Gatewayen eller leverantören avvisade uppgifterna för rutten {route} (HTTP {status}). Kontrollera gateway-tokenen och leverantörsnyckeln.",
   "config.ai_gateway.test_route_missing": "Rutten {route} svarade med HTTP 404. Kontrollera konto-ID, gateway-ID och vald leverantör.",
   "config.ai_gateway.test_route_unavailable": "Rutten {route} svarade med HTTP {status}. Kontrollera gatewayen och leverantörens slutpunkt.",
+  "config.ai_gateway.test_rate_limited": "Leverantören har tillfälligt begränsat det här testet. Vänta innan du försöker igen eller kontrollera leverantörens gräns.",
   "config.ai_gateway.review_gateway_route": "Granska ruttinställningarna",
   "config.ai_gateway.review_gateway_token": "Granska gateway-tokenen",
   "config.ai_gateway.route_skipped": "Den här leverantören använder ingen gatewayrutt.",

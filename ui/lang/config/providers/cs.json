@@ -319,6 +319,7 @@
   "config.providers.test_failed": "Test poskytovatele {provider} se nezdařil.",
   "config.providers.test_gateway_auth_failed": "{provider}: poskytovatel odmítl ověření. Zkontrolujte přihlašovací údaje.",
   "config.providers.test_gateway_route_unavailable": "{provider}: adresa poskytovatele není dostupná. Zkontrolujte adresu a dostupnost služby.",
+  "config.providers.test_gateway_rate_limited": "{provider}: poskytovatel dočasně omezil tento test. Před dalším pokusem chvíli počkej nebo zkontroluj limit poskytovatele.",
   "config.providers.test_help_auth": "Zkontrolovat přihlašovací údaje",
   "config.providers.test_help_route": "Zkontrolovat adresu poskytovatele",
   "config.providers.test_help_manifest": "Otevřít nastavení Manifest",

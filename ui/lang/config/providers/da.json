@@ -319,6 +319,7 @@
   "config.providers.test_failed": "Test af udbyderen {provider} mislykkedes.",
   "config.providers.test_gateway_auth_failed": "{provider}: Udbyderen afviste godkendelsen. Kontrollér legitimationsoplysningerne.",
   "config.providers.test_gateway_route_unavailable": "{provider}: Udbyderens adresse er ikke tilgængelig. Kontrollér adressen og tjenestens tilgængelighed.",
+  "config.providers.test_gateway_rate_limited": "{provider}: Udbyderen begrænsede midlertidigt denne test. Vent lidt før et nyt forsøg, eller kontrollér udbyderens grænse.",
   "config.providers.test_help_auth": "Kontrollér legitimationsoplysninger",
   "config.providers.test_help_route": "Kontrollér udbyderadresse",
   "config.providers.test_help_manifest": "Åbn Manifest-indstillinger",

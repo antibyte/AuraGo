@@ -213,10 +213,25 @@ func TestProviderDiagnosticsNamedFailuresAndBudgetAdmissionBrowser(t *testing.T)
 	}
 	page.MustEval(`()=>window.AuraConfigState.markSaved('budget.enabled',true)`)
 	waitForJSBool(t, page, `()=>!document.getElementById('prov-test-generation').disabled&&document.getElementById('prov-generation-budget-hint').classList.contains('is-hidden')`)
+	page.MustEval(`()=>{window.providerFixture.nextCode='gateway_auth_failed';document.getElementById('prov-test-generation').click();}`)
+	waitForJSBool(t, page, `()=>window.providerFixture.tests.length===4&&document.getElementById('prov-test-generation').dataset.configActionBusy==='false'&&document.getElementById('prov-diagnostics-help')&&!document.getElementById('prov-diagnostics-help').classList.contains('is-hidden')`)
+	if !page.MustEval(`()=>{const result=document.getElementById('prov-test-result');return result.dataset.state==='error'&&result.textContent.toLowerCase().includes('credentials')&&!result.textContent.includes('gateway_auth_failed')&&!result.textContent.includes('private-upstream-fixture-message')&&window.providerFixture.tests[3].probe_kind==='generation'}`).Bool() {
+		t.Fatalf("confirmed generation authentication failure did not show safe, localized guidance: %s", page.MustEval(`()=>JSON.stringify({result:document.getElementById('prov-test-result')?.textContent,state:document.getElementById('prov-test-result')?.dataset.state,code:window.providerFixture.nextCode,probe:window.providerFixture.tests[3]?.probe_kind,help:document.getElementById('prov-diagnostics-help')?.textContent})`).Str())
+	}
+	page.MustEval(`()=>{window.providerFixture.nextCode='gateway_rate_limited';document.getElementById('prov-test-generation').click();}`)
+	waitForJSBool(t, page, `()=>window.providerFixture.tests.length===5&&document.getElementById('prov-test-generation').dataset.configActionBusy==='false'`)
+	if !page.MustEval(`()=>{const result=document.getElementById('prov-test-result');return result.dataset.state==='error'&&result.textContent.toLowerCase().includes('rate limit')&&!result.textContent.includes('gateway_rate_limited')&&!result.textContent.includes('private-upstream-fixture-message')&&document.getElementById('prov-diagnostics-help').classList.contains('is-hidden')}`).Bool() {
+		t.Fatal("rate-limited generation probe did not show safe guidance without a retry action")
+	}
+	page.MustEval(`()=>{window.providerFixture.nextCode='opaque_upstream_failure';document.getElementById('prov-test-generation').click();}`)
+	waitForJSBool(t, page, `()=>window.providerFixture.tests.length===6&&document.getElementById('prov-test-generation').dataset.configActionBusy==='false'`)
+	if !page.MustEval(`()=>{const result=document.getElementById('prov-test-result');return result.dataset.state==='error'&&result.textContent.includes('test for provider')&&!result.textContent.includes('opaque_upstream_failure')&&!result.textContent.includes('private-upstream-fixture-message')&&document.getElementById('prov-diagnostics-help').classList.contains('is-hidden')}`).Bool() {
+		t.Fatal("unknown generation failure did not retain generic, non-leaking feedback")
+	}
 	page.MustEval(`()=>window.AuraConfigState.markSaved('budget.enabled',false)`)
 	waitForJSBool(t, page, `()=>document.getElementById('prov-test-generation').disabled&&!document.getElementById('prov-test-metadata').disabled&&!document.getElementById('prov-generation-budget-hint').classList.contains('is-hidden')`)
 	page.MustEval(`()=>document.getElementById('prov-test-generation').click()`)
-	if page.MustEval(`()=>window.providerFixture.tests.length`).Int() != 3 {
+	if page.MustEval(`()=>window.providerFixture.tests.length`).Int() != 6 {
 		t.Fatal("model test ignored the disabled-budget UI guard")
 	}
 }
@@ -230,7 +245,7 @@ func TestProviderSafetyLocalesComplete(t *testing.T) {
 	if err = json.Unmarshal(data, &baseline); err != nil {
 		t.Fatal(err)
 	}
-	keys := []string{"save_success", "revision_conflict", "reload_saved", "remove_credential", "url_invalid", "tab_diagnostics", "diagnostics_help", "saved_test_help", "metadata_test", "generation_test", "generation_confirm", "test_generation_not_tested", "test_generation_budget_disabled", "budget_settings", "test_metadata_ok", "test_generation_ok", "test_unsupported", "test_stale", "test_failed", "test_gateway_auth_failed", "test_gateway_route_unavailable", "test_help_auth", "test_help_route", "test_help_manifest", "unnamed_profile", "status_unknown", "runtime_active", "runtime_inactive", "oauth_connected", "oauth_expired", "status_detail", "invalid_credential", "runtime_incomplete", "limit_source_model_only_fallback", "missing_references"}
+	keys := []string{"save_success", "revision_conflict", "reload_saved", "remove_credential", "url_invalid", "tab_diagnostics", "diagnostics_help", "saved_test_help", "metadata_test", "generation_test", "generation_confirm", "test_generation_not_tested", "test_generation_budget_disabled", "budget_settings", "test_metadata_ok", "test_generation_ok", "test_unsupported", "test_stale", "test_failed", "test_gateway_auth_failed", "test_gateway_route_unavailable", "test_gateway_rate_limited", "test_help_auth", "test_help_route", "test_help_manifest", "unnamed_profile", "status_unknown", "runtime_active", "runtime_inactive", "oauth_connected", "oauth_expired", "status_detail", "invalid_credential", "runtime_incomplete", "limit_source_model_only_fallback", "missing_references"}
 	for _, locale := range []string{"cs", "da", "de", "el", "en", "es", "fr", "hi", "it", "ja", "nl", "no", "pl", "pt", "sv", "zh"} {
 		data, err := os.ReadFile(filepath.Join("lang", "config", "providers", locale+".json"))
 		if err != nil {

@@ -107,7 +107,7 @@ func TestAIGatewayExplicitModelTestIsBoundedAndBooksIncompleteResponses(t *testi
 		if w.Code != want {
 			t.Fatalf("status=%d want %d: %s", w.Code, want, w.Body.String())
 		}
-		if index == 2 && (!strings.Contains(w.Body.String(), `"http_status":429`) || strings.Contains(w.Body.String(), "private-upstream-detail")) {
+		if index == 2 && (!strings.Contains(w.Body.String(), `"http_status":429`) || !strings.Contains(w.Body.String(), `"code":"gateway_rate_limited"`) || strings.Contains(w.Body.String(), "private-upstream-detail")) {
 			t.Fatal("generation error leaked details or lost upstream status", w.Body.String())
 		}
 	}

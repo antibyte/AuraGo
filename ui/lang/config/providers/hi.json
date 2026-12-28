@@ -319,6 +319,7 @@
   "config.providers.test_failed": "प्रदाता {provider} की जाँच विफल हुई।",
   "config.providers.test_gateway_auth_failed": "{provider}: प्रदाता ने प्रमाणीकरण अस्वीकार किया। क्रेडेंशियल जाँचें।",
   "config.providers.test_gateway_route_unavailable": "{provider}: प्रदाता का पता उपलब्ध नहीं है। पता और सेवा की स्थिति जाँचें।",
+  "config.providers.test_gateway_rate_limited": "{provider}: प्रदाता ने इस परीक्षण पर अस्थायी दर-सीमा लगाई है। फिर प्रयास करने से पहले प्रतीक्षा करें या प्रदाता की सीमा जाँचें।",
   "config.providers.test_help_auth": "क्रेडेंशियल जाँचें",
   "config.providers.test_help_route": "प्रदाता का पता जाँचें",
   "config.providers.test_help_manifest": "Manifest सेटिंग खोलें",
