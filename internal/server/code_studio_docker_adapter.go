@@ -100,6 +100,7 @@ func (a codeStudioDockerAdapter) InspectContainer(ctx context.Context, container
 			Destination string `json:"destination"`
 		} `json:"mounts"`
 		Config struct {
+			Cmd []string `json:"cmd"`
 			Env []string `json:"env"`
 		} `json:"config"`
 	}
@@ -124,6 +125,7 @@ func (a codeStudioDockerAdapter) InspectContainer(ctx context.Context, container
 		State:          resp.State,
 		Mounts:         mounts,
 		Env:            resp.Config.Env,
+		Cmd:            resp.Config.Cmd,
 		ReadonlyRootfs: resp.ReadonlyRootfs,
 		Tmpfs:          resp.Tmpfs,
 		NetworkMode:    resp.NetworkMode,

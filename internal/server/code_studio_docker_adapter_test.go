@@ -51,7 +51,7 @@ func TestCodeStudioDockerAdapterInspectKeepsBindSource(t *testing.T) {
 		}
 		io.WriteString(w, `{"Id":"abc","Name":"/code-studio","State":{"Running":true,"Status":"running"},`+
 			`"HostConfig":{"NetworkMode":"none","ReadonlyRootfs":true,"Tmpfs":{"/tmp":"rw,nosuid,size=256m"}},`+
-			`"Config":{"Env":["HOME=/tmp","PATH=/usr/bin"]},`+
+			`"Config":{"Cmd":["sleep","infinity"],"Env":["HOME=/tmp","PATH=/usr/bin"]},`+
 			`"Mounts":[{"Type":"bind","Source":"/home/aurago/workspace/code","Destination":"/workspace","RW":true},`+
 			`{"Type":"tmpfs","Source":"","Destination":"/tmp"}]}`)
 	}))
@@ -70,6 +70,9 @@ func TestCodeStudioDockerAdapterInspectKeepsBindSource(t *testing.T) {
 	}
 	if !inspect.ReadonlyRootfs || inspect.Tmpfs["/tmp"] != "rw,nosuid,size=256m" || !strings.Contains(strings.Join(inspect.Env, "\n"), "HOME=/tmp") {
 		t.Fatalf("hardening = readonly %v tmpfs %#v env %#v", inspect.ReadonlyRootfs, inspect.Tmpfs, inspect.Env)
+	}
+	if len(inspect.Cmd) != 2 || inspect.Cmd[0] != "sleep" || inspect.Cmd[1] != "infinity" {
+		t.Fatalf("probe command = %q", inspect.Cmd)
 	}
 	if !inspect.State.Running {
 		t.Fatalf("state = %+v, want running", inspect.State)

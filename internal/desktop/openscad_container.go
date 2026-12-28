@@ -15,6 +15,7 @@ import (
 	"path"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -253,12 +254,13 @@ func (s *OpenSCADContainerService) ensureStarted(ctx context.Context, keepRunnin
 }
 
 func (s *OpenSCADContainerService) createOpenSCADContainerLocked(ctx context.Context, image string) (string, error) {
+	// A plain sleep as PID 1 ignores SIGTERM until Docker kills it.
 	createdID, err := s.docker.CreateContainer(ctx, CodeDockerCreateRequest{
 		Name:           openSCADContainerName,
 		Image:          image,
 		Env:            []string{"HOME=/tmp"},
 		Ports:          map[string]string{},
-		Cmd:            []string{"sleep", "infinity"},
+		Cmd:            []string{"sh", "-c", `trap "exit 0" TERM INT; sleep infinity & wait`},
 		Restart:        "no",
 		NetworkMode:    "none",
 		SecurityOpt:    []string{"no-new-privileges:true"},
@@ -282,10 +284,8 @@ func (s *OpenSCADContainerService) createOpenSCADContainerLocked(ctx context.Con
 	return createdID, nil
 }
 
-// openSCADProbeNeedsReplace reports whether an existing aurago-openscad
-// container still has a job bind or is missing the hardened rootfs. A matching
-// probe stays in place. Docker also lists the /tmp tmpfs inside Mounts; that
-// entry is the hardening itself and does not force a replacement.
+// Replace unsafe probes and upgrade the old idle command only after it stops.
+// Docker may list the hardened /tmp tmpfs inside Mounts.
 func openSCADProbeNeedsReplace(inspect CodeDockerInspect) bool {
 	if openSCADProbeHasDisallowedMount(inspect.Mounts) {
 		return true
@@ -298,7 +298,9 @@ func openSCADProbeNeedsReplace(inspect CodeDockerInspect) bool {
 	}
 	for _, item := range inspect.Env {
 		if item == "HOME=/tmp" {
-			return false
+			return !inspect.State.Running && inspect.NetworkMode == "none" &&
+				strings.TrimPrefix(inspect.Name, "/") == openSCADContainerName &&
+				slices.Equal(inspect.Cmd, []string{"sleep", "infinity"})
 		}
 	}
 	return true
