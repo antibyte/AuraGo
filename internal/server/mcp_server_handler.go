@@ -377,13 +377,18 @@ func mcpCallTool(ctx context.Context, s *Server, params json.RawMessage) (mcpCal
 	if mcpServerEnabled(cfg) {
 		cfg = mcpScopedConfig(s, cfg)
 	}
+	// Legacy file_search can also consume this index. Keep it out of narrower grants.
+	search := s.WorkspaceSearch
+	if _, ok := allowedSet["workspace_search"]; !ok {
+		search = nil
+	}
 	manifest := tools.NewManifest(cfg.Directories.ToolsDir)
 	dispatchResult := agent.DispatchToolCallResult(
 		toolCtx, &tc, &agent.DispatchContext{
 			Cfg: cfg, Logger: s.Logger, LLMClient: s.LLMClient, Vault: s.Vault,
 			Registry: s.Registry, Manifest: manifest, CronManager: s.CronManager,
 			MissionManagerV2: s.MissionManagerV2, WebhookManager: s.WebhookManager, LongTermMem: s.currentLongTermMem(),
-			ShortTermMem: s.ShortTermMem, KG: s.KG,
+			ShortTermMem: s.ShortTermMem, KG: s.KG, WorkspaceSearch: search,
 			InventoryDB: s.InventoryDB, InvasionDB: s.InvasionDB,
 			CheatsheetDB: s.CheatsheetDB, ImageGalleryDB: s.ImageGalleryDB,
 			MediaRegistryDB: s.MediaRegistryDB, HomepageRegistryDB: s.HomepageRegistryDB,

@@ -273,7 +273,7 @@ func dispatchFilesystem(ctx context.Context, tc ToolCall, dc *DispatchContext) s
 		op := strings.TrimSpace(strings.ToLower(req.Operation))
 		logger.Info("LLM requested workspace_search", "op", op, "query", req.Query, "pattern", req.Pattern)
 		if dc.WorkspaceSearch == nil {
-			return `{"status":"error","message":"workspace_search service is not available"}`
+			return `{"status":"error","message":"workspace_search service is not available. Check workspace_search.enabled and the index service startup logs."}`
 		}
 		return dc.WorkspaceSearch.ExecuteTool(ctx, req.toServiceRequest())
 
