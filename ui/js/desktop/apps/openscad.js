@@ -312,11 +312,16 @@ model();`;
         applyOpenSCADDraftToState(state, draft, { skipSource: explicitSource });
         stateByWindow.set(windowId, state);
         window.AuraDesktopEmail?.attach(windowId, '.oscad-header-actions', () => {
-            const files=(state.result?.files||[]).filter(file=>file.download_url);
-            return {key:state.result?.job_id,disabled:state.disposed,
-                formats:[{id:'source',label:'SCAD'},...files.map(file=>({id:file.name,label:file.name}))],
-                createFiles:async(name,signal)=>name==='source'?[new File([state.editor?.getValue?.()??state.source??''],'model.scad',{type:'text/plain;charset=utf-8'})]
-                    :window.AuraDesktopEmail.files(files.filter(file=>file.name===name).map(file=>({url:file.download_url,name:file.name})),signal)};
+            const files = resultFiles(state).filter(file => openSCADTrustedPreviewURL(file.download_url));
+            return {
+                key: state.result?.job_id, disabled: state.disposed,
+                formats: [{ id: 'source', label: 'SCAD' }, ...files.map((file, i) => ({ id: String(i), label: outputLabel(state, file) }))],
+                createFiles: async (id, signal) => {
+                    if (id === 'source') return [new File([state.editor?.getValue?.() ?? state.source ?? ''], 'model.scad', { type: 'text/plain;charset=utf-8' })];
+                    const file = files.find((_, i) => String(i) === id);
+                    return window.AuraDesktopEmail.files(file ? [{ url: file.download_url, name: file.name }] : [], signal);
+                }
+            };
         });
         draw(state);
         updateWindowContext(state);
@@ -502,10 +507,10 @@ model();`;
         if (exportCount) exportCount.textContent = String(state.exports.size);
         const file = primaryFile(state);
         const label = host.querySelector('[data-oscad-primary-label]');
-        if (label) label.textContent = file ? file.name + ' · ' + String(file.format || '').toUpperCase() : '';
+        if (label) label.textContent = file ? outputLabel(state, file) + ' · ' + String(file.format || '').toUpperCase() : '';
         host.querySelector('.oscad-viewport-toolbar').classList.toggle('has-model', file?.format === 'stl' && !!previewURL(file));
         const download = host.querySelector('[data-oscad-download]');
-        download.title = t(ctx, 'desktop.openscad.primary_download', 'Download primary') + (file ? ' · ' + file.name : '');
+        download.title = t(ctx, 'desktop.openscad.primary_download', 'Download primary') + (file ? ' · ' + outputLabel(state, file) : '');
         download.setAttribute('aria-label', download.title);
         const bgBtn = host.querySelector('[data-oscad-background]');
         if (bgBtn) bgBtn.classList.toggle('active', !!state.lightPreview);
@@ -1284,6 +1289,11 @@ model();`;
 
     function resultFiles(state) { return state.result && Array.isArray(state.result.files) ? state.result.files : []; }
 
+    function outputLabel(state, file) {
+        const same = resultFiles(state).filter(other => other.name === file.name);
+        return same.length > 1 ? file.name + ' · ' + (same.indexOf(file) + 1) + '/' + same.length : file.name;
+    }
+
     function hasOpenSCADResultFiles(result) { return !!(result && Array.isArray(result.files) && result.files.length); }
 
     function mergeOpenSCADResults(current, next) {
@@ -1332,19 +1342,20 @@ model();`;
     function fileRowHTML(state, file) {
         const ctx = state.ctx;
         const savedPath = file.saved_path || file.SavedPath || '';
-        const previewLabel = t(ctx, 'desktop.openscad.tab_preview', 'Preview') + ' · ' + file.name;
-        const downloadLabel = t(ctx, 'desktop.openscad.file_download', 'Download file') + ' · ' + file.name;
+        const name = outputLabel(state, file);
+        const previewLabel = t(ctx, 'desktop.openscad.tab_preview', 'Preview') + ' · ' + name;
+        const downloadLabel = t(ctx, 'desktop.openscad.file_download', 'Download file') + ' · ' + name;
         return `<article class="oscad-file">
             <div class="oscad-file-main">
                 ${isPreviewable(file)
-                    ? `<button type="button" class="oscad-file-preview" data-oscad-file-preview aria-pressed="${primaryFile(state) === file}" aria-label="${esc(previewLabel)}" title="${esc(previewLabel)}">${esc(file.name)}</button>`
-                    : `<span title="${esc(file.name)}">${esc(file.name)}</span>`}
+                    ? `<button type="button" class="oscad-file-preview" data-oscad-file-preview aria-pressed="${primaryFile(state) === file}" aria-label="${esc(previewLabel)}" title="${esc(previewLabel)}">${esc(name)}</button>`
+                    : `<span title="${esc(name)}">${esc(name)}</span>`}
                 <small>${esc(String(file.format || '').toUpperCase())} · ${esc(formatSize(file.size))}</small>
                 ${savedPath ? `<em title="${esc(savedPath)}">${esc(t(ctx, 'desktop.openscad.saved_path', 'Saved'))}: ${esc(savedPath)}</em>` : ''}
             </div>
             <div class="oscad-file-actions">
                 <button type="button" class="oscad-icon-btn" data-oscad-file-download="${esc(file.name)}" title="${esc(downloadLabel)}" aria-label="${esc(downloadLabel)}"${openSCADTrustedPreviewURL(file.download_url) ? '' : ' disabled'}>${icon(ctx, 'download', 'D', 'oscad-btn-icon', 16)}</button>
-                ${savedPath ? `<button type="button" class="oscad-icon-btn" data-oscad-open-saved="${esc(savedPath)}" title="${esc(t(ctx, 'desktop.openscad.open_saved', 'Open saved file'))}">${icon(ctx, 'folder-open', 'O', 'oscad-btn-icon', 16)}</button>` : ''}
+                ${savedPath ? `<button type="button" class="oscad-icon-btn" data-oscad-open-saved="${esc(savedPath)}" title="${esc(t(ctx, 'desktop.openscad.open_saved', 'Open saved file') + ' · ' + name)}">${icon(ctx, 'folder-open', 'O', 'oscad-btn-icon', 16)}</button>` : ''}
             </div>
         </article>`;
     }

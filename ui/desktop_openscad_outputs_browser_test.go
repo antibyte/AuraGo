@@ -27,6 +27,12 @@ func TestDesktopOpenSCADOutputSelectionBrowser(t *testing.T) {
 		window.eventsForOpenSCAD = new Map();
 		window.AuraSSE = {on: (name, f) => eventsForOpenSCAD.set(name, f), off: name => eventsForOpenSCAD.delete(name)};
 		window.open = url => { window.lastDownload = url; };
+		const attach = AuraDesktopEmail.attach;
+		AuraDesktopEmail.attach = (id, selector, options) => {
+			window.outputMail = options;
+			return attach(id, selector, options);
+		};
+		AuraDesktopEmail.files = files => files;
 		auditTest.openApp('openscad');
 	}`)
 	page.MustWait(`() => eventsForOpenSCAD.has('openscad_result')`)
@@ -63,9 +69,22 @@ func TestDesktopOpenSCADOutputSelectionBrowser(t *testing.T) {
 		const download = rows.map(r => r.querySelector('[data-oscad-file-download]'));
 		return selectable[0]?.getAttribute('aria-pressed') === 'true' && selectable[1] && selectable[2] && !selectable[3]
 			&& !document.querySelector('[data-oscad-shading]').offsetWidth && download[3].disabled
+			&& ['1/2', '2/2'].every((mark, i) => selectable[i+1].textContent.includes(mark)
+				&& selectable[i+1].getAttribute('aria-label').includes(mark)
+				&& download[i+1].getAttribute('aria-label').includes(mark))
 			&& download.every((b, i) => b.getAttribute('aria-label')?.includes(testOutputs[i].name));
 	}`).Bool() {
 		t.Fatal("expected PNG first, file-specific downloads and trusted preview controls")
+	}
+	if !page.MustEval(`async () => {
+		const options = outputMail();
+		const stl = options.formats.filter(f => f.label.includes('model.stl'));
+		if (options.formats.length !== 4 || stl.length !== 2 || stl[0].id === stl[1].id
+			|| !stl[0].label.includes('1/2') || !stl[1].label.includes('2/2')) return false;
+		const chosen = await options.createFiles(stl[1].id);
+		return chosen.length === 1 && chosen[0].name === 'model.stl' && chosen[0].url === testOutputs[2].download_url;
+	}`).Bool() {
+		t.Fatal("email selection must offer safe outputs and attach only the selected namesake")
 	}
 	page.MustSetViewport(390, 844, 1, false)
 	page.MustEval(`() => {
@@ -81,7 +100,7 @@ func TestDesktopOpenSCADOutputSelectionBrowser(t *testing.T) {
 		const primary = document.querySelector('[data-oscad-download]');
 		if (window.lastDownload !== testOutputs[2].download_url || document.activeElement.getAttribute('aria-pressed') !== 'true'
 			|| shade.getAttribute('aria-pressed') !== 'false' || label !== window.fixtureWords['desktop.openscad.viewport_wireframe']
-			|| !primary.getAttribute('aria-label')?.includes('model.stl')) return false;
+			|| !primary.getAttribute('aria-label')?.includes('model.stl · 2/2')) return false;
 		primary.click();
 		shade.click();
 		return shade.getAttribute('aria-label') === label && shade.getAttribute('aria-pressed') === 'true'

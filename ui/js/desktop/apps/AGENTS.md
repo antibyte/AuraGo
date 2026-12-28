@@ -7235,6 +7235,8 @@ Verification (System World):
 - The OpenSCAD file list selects trusted PNG, STL, SVG and PDF outputs by
   job URL. Keep the PNG-first default for new renders and an explicit choice
   through save and export merges. The primary download follows that choice.
+  Disambiguate duplicate names by ordinal in previews and the attachment picker.
+  A picker choice attaches only that trusted job file under its original name.
   Only an STL shows model controls. Wireframe uses a stable name and pressed
   state. Check narrow widths and duplicate names with
   `TestDesktopOpenSCADOutputSelectionBrowser`.
