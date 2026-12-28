@@ -3,6 +3,8 @@ package ui
 import (
 	"testing"
 	"time"
+
+	"github.com/go-rod/rod/lib/input"
 )
 
 func TestPiperVoiceBrowseRejectsStaleResponsesBrowser(t *testing.T) {
@@ -87,5 +89,38 @@ func TestPiperVoiceBrowseRejectsStaleResponsesBrowser(t *testing.T) {
     }`).String()
 	if result != "ok" {
 		t.Fatalf("Piper voice request lifecycle: %s", result)
+	}
+}
+
+func TestPiperVoiceBrowseKeyboardSelectionBrowser(t *testing.T) {
+	requirePrecisionBrowserSmoke(t)
+	page := newSmokeBrowser(t).MustPage(configRefreshFixtureOrigin(t, "en", false) + "/config#overview").Timeout(60 * time.Second)
+	defer func() {
+		page.MustEval(`()=>window.removeEventListener('beforeunload',handleConfigBeforeUnload)`)
+		page.MustClose()
+	}()
+	waitForJSBool(t, page, `()=>!!document.querySelector('.pw-overview-card')`)
+	page.MustEval(`()=>{
+        const original=window.fetch;
+        window.fetch=(url,options={})=>{
+            const path=String(url);
+            if(path==='/api/piper/status')return Promise.resolve(new Response(JSON.stringify({status:'disabled'}),{headers:{'Content-Type':'application/json'}}));
+            if(path==='/api/piper/voices')return Promise.resolve(new Response(JSON.stringify({voices:[{name:'keyboard-synthetic-voice',languages:['en']}]}),{headers:{'Content-Type':'application/json'}}));
+            return original(url,options);
+        };
+    }`)
+	page.MustEval(`async()=>{
+        await selectSection('tts',{scrollBehavior:'auto'});
+        const toggle=document.querySelector('[data-path="tts.piper.enabled"]');
+        if(toggle&&!toggle.classList.contains('on'))toggle.click();
+        document.getElementById('piper-browse-voices-btn')?.click();
+    }`)
+	waitForJSBool(t, page, `()=>document.querySelector('#piper-voice-list .tts-voice-item')?.tagName==='BUTTON'`)
+	page.MustElement("#piper-voice-list .tts-voice-item").MustFocus().MustType(input.Enter)
+	if got := page.MustEval(`()=>document.getElementById('piper-voice-input')?.value`).String(); got != "keyboard-synthetic-voice" {
+		t.Fatalf("Enter did not choose the focused Piper voice: %q", got)
+	}
+	if page.MustEval(`()=>document.getElementById('tts-voice-dialog')?.classList.contains('active')`).Bool() {
+		t.Fatal("keyboard voice selection did not close the dialog")
 	}
 }

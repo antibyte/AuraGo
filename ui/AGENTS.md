@@ -1110,10 +1110,12 @@ New app-scoped prefixes must contain no `ad` substring; verify
   localized prerequisite beside the action and link it to the existing switch;
   guard direct browse calls too. Bind catalog results and selection to the
   enabled TTS page and latest request so delayed success or failure cannot
-  replace a newer catalog. Keep retry available for catalog request failures
+  replace a newer catalog. Render Piper and Supertonic choices as native
+  keyboard-operable buttons. Keep retry available for catalog request failures
   and all sixteen TTS locales aligned. Verify
   `TestPiperVoiceBrowseRequiresEnabledContainerBrowser` and
-  `TestPiperVoiceBrowseRejectsStaleResponsesBrowser`.
+  `TestPiperVoiceBrowseRejectsStaleResponsesBrowser` and
+  `TestPiperVoiceBrowseKeyboardSelectionBrowser`.
 - Speech Lab voice upload carries a single-use turn token into the next matching
   chat submit. Without AudioWorklet, use browser SpeechRecognition when
   available; never feed MediaRecorder output to the WAV-only endpoint. Map the

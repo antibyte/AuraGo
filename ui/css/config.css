@@ -3650,12 +3650,21 @@ transform:none; filter:none;
 .pw-page[data-workspace-page="config"] .tts-voice-row .field-input { flex: 1; }
 .pw-page[data-workspace-page="config"] .tts-voice-list { padding: 0.5rem; }
 .pw-page[data-workspace-page="config"] .tts-voice-item {
+    display: block;
+    width: 100%;
     padding: 0.6rem 0.8rem;
+    border: 0;
     border-bottom: 1px solid var(--border-subtle);
-    cursor: pointer;
     border-radius: 6px;
+    appearance: none;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
 }
 .pw-page[data-workspace-page="config"] .tts-voice-item:hover { background: var(--pw-mat-hover); }
+.pw-page[data-workspace-page="config"] .tts-voice-item:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; background: var(--pw-mat-hover); }
 .pw-page[data-workspace-page="config"] .tts-voice-item-name { font-weight: 600; font-size: 0.9rem; }
 .pw-page[data-workspace-page="config"] .tts-voice-item-desc { font-size: 0.8rem; color: var(--text-secondary); }
 .pw-page[data-workspace-page="config"] .tts-voice-item-lang { font-size: 0.78rem; color: var(--text-tertiary); }
