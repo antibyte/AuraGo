@@ -49,6 +49,7 @@
   "config.ai_gateway.test_auth_rejected": "La puerta de enlace o el proveedor rechazó las credenciales de la ruta {route} (HTTP {status}). Revisa el token de la puerta de enlace y la clave del proveedor.",
   "config.ai_gateway.test_route_missing": "La ruta {route} respondió con HTTP 404. Revisa el ID de cuenta, el ID de puerta de enlace y el proveedor seleccionado.",
   "config.ai_gateway.test_route_unavailable": "La ruta {route} respondió con HTTP {status}. Revisa la puerta de enlace y el punto de acceso del proveedor.",
+  "config.ai_gateway.test_rate_limited": "El proveedor ha limitado temporalmente esta prueba. Espera antes de volver a intentarlo o revisa el límite del proveedor.",
   "config.ai_gateway.review_gateway_route": "Revisar la configuración de la ruta",
   "config.ai_gateway.review_gateway_token": "Revisar el token de la puerta de enlace",
   "config.ai_gateway.route_skipped": "Este proveedor no utiliza una ruta de puerta de enlace.",

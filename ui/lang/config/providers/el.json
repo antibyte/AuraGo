@@ -319,6 +319,7 @@
   "config.providers.test_failed": "Ο έλεγχος του παρόχου {provider} απέτυχε.",
   "config.providers.test_gateway_auth_failed": "{provider}: Ο πάροχος απέρριψε τον έλεγχο ταυτότητας. Ελέγξτε τα στοιχεία σύνδεσης.",
   "config.providers.test_gateway_route_unavailable": "{provider}: Η διεύθυνση του παρόχου δεν είναι διαθέσιμη. Ελέγξτε τη διεύθυνση και τη διαθεσιμότητα της υπηρεσίας.",
+  "config.providers.test_gateway_rate_limited": "{provider}: Ο πάροχος περιόρισε προσωρινά αυτόν τον έλεγχο. Περιμένετε λίγο πριν από νέα προσπάθεια ή ελέγξτε το όριο του παρόχου.",
   "config.providers.test_help_auth": "Έλεγχος στοιχείων σύνδεσης",
   "config.providers.test_help_route": "Έλεγχος διεύθυνσης παρόχου",
   "config.providers.test_help_manifest": "Άνοιγμα ρυθμίσεων Manifest",

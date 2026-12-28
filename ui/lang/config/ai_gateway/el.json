@@ -49,6 +49,7 @@
   "config.ai_gateway.test_auth_rejected": "Η πύλη ή ο πάροχος απέρριψε τα διαπιστευτήρια της διαδρομής {route} (HTTP {status}). Ελέγξτε το διακριτικό πύλης και το κλειδί παρόχου.",
   "config.ai_gateway.test_route_missing": "Η διαδρομή {route} επέστρεψε HTTP 404. Ελέγξτε το αναγνωριστικό λογαριασμού, το αναγνωριστικό πύλης και τον επιλεγμένο πάροχο.",
   "config.ai_gateway.test_route_unavailable": "Η διαδρομή {route} επέστρεψε HTTP {status}. Ελέγξτε την πύλη και το τελικό σημείο του παρόχου.",
+  "config.ai_gateway.test_rate_limited": "Ο πάροχος περιόρισε προσωρινά αυτόν τον έλεγχο. Περιμένετε λίγο πριν από νέα προσπάθεια ή ελέγξτε το όριο του παρόχου.",
   "config.ai_gateway.review_gateway_route": "Έλεγχος ρυθμίσεων διαδρομής",
   "config.ai_gateway.review_gateway_token": "Έλεγχος διακριτικού πύλης",
   "config.ai_gateway.route_skipped": "Αυτός ο πάροχος δεν χρησιμοποιεί διαδρομή πύλης.",

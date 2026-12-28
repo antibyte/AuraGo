@@ -319,6 +319,7 @@
   "config.providers.test_failed": "Il test del provider {provider} non è riuscito.",
   "config.providers.test_gateway_auth_failed": "{provider}: il provider ha rifiutato l’autenticazione. Controlla le credenziali.",
   "config.providers.test_gateway_route_unavailable": "{provider}: l’indirizzo del provider non è disponibile. Controlla l’indirizzo e lo stato del servizio.",
+  "config.providers.test_gateway_rate_limited": "{provider}: il provider ha limitato temporaneamente questo test. Attendi prima di riprovare o controlla il limite del provider.",
   "config.providers.test_help_auth": "Controlla le credenziali",
   "config.providers.test_help_route": "Controlla l’indirizzo del provider",
   "config.providers.test_help_manifest": "Apri le impostazioni Manifest",

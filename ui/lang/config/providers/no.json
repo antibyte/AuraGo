@@ -319,6 +319,7 @@
   "config.providers.test_failed": "Testen av leverandøren {provider} mislyktes.",
   "config.providers.test_gateway_auth_failed": "{provider}: Leverandøren avviste autentiseringen. Kontroller påloggingsopplysningene.",
   "config.providers.test_gateway_route_unavailable": "{provider}: Leverandøradressen er utilgjengelig. Kontroller adressen og tjenestestatusen.",
+  "config.providers.test_gateway_rate_limited": "{provider}: Leverandøren har midlertidig begrenset denne testen. Vent litt før du prøver igjen, eller kontroller leverandørens grense.",
   "config.providers.test_help_auth": "Kontroller påloggingsopplysninger",
   "config.providers.test_help_route": "Kontroller leverandøradresse",
   "config.providers.test_help_manifest": "Åpne Manifest-innstillinger",

@@ -319,6 +319,7 @@
   "config.providers.test_failed": "Testet för leverantören {provider} misslyckades.",
   "config.providers.test_gateway_auth_failed": "{provider}: Leverantören avvisade autentiseringen. Kontrollera inloggningsuppgifterna.",
   "config.providers.test_gateway_route_unavailable": "{provider}: Leverantörens adress är inte tillgänglig. Kontrollera adressen och tjänstens status.",
+  "config.providers.test_gateway_rate_limited": "{provider}: Leverantören har tillfälligt begränsat det här testet. Vänta innan du försöker igen eller kontrollera leverantörens gräns.",
   "config.providers.test_help_auth": "Kontrollera inloggningsuppgifter",
   "config.providers.test_help_route": "Kontrollera leverantörens adress",
   "config.providers.test_help_manifest": "Öppna Manifest-inställningar",

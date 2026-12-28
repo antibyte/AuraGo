@@ -179,6 +179,8 @@ function aiGatewayView(response, res, kind, routeLabel = '') {
     } else if (res.code === 'gateway_route_unavailable') {
         key = status === 404 ? 'config.ai_gateway.test_route_missing' : 'config.ai_gateway.test_route_unavailable'; state = 'error';
         actionKey = 'config.ai_gateway.review_gateway_route'; focusTarget = 'ai_gateway.gateway_id';
+    } else if (res.code === 'gateway_rate_limited') {
+        key = 'config.ai_gateway.test_rate_limited'; state = 'error';
     } else if (res.code === 'metadata_probe_unavailable') key = 'config.ai_gateway.skipped';
     else if (res.status === 'configured') key = res.live_status === 'skipped' ? 'config.ai_gateway.skipped' : 'config.ai_gateway.untested';
     else if (res.status === 'disabled') { key = 'config.ai_gateway.status_disabled'; state = 'off'; }

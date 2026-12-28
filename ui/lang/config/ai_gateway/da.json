@@ -49,6 +49,7 @@
   "config.ai_gateway.test_auth_rejected": "Gatewayen eller udbyderen afviste legitimationsoplysningerne for ruten {route} (HTTP {status}). Tjek Gateway-tokenet og udbyderens nøgle.",
   "config.ai_gateway.test_route_missing": "Ruten {route} returnerede HTTP 404. Tjek konto-id, Gateway-id og den valgte udbyder.",
   "config.ai_gateway.test_route_unavailable": "Ruten {route} returnerede HTTP {status}. Tjek Gateway og udbyderens slutpunkt.",
+  "config.ai_gateway.test_rate_limited": "Udbyderen begrænsede midlertidigt denne test. Vent lidt før et nyt forsøg, eller kontrollér udbyderens grænse.",
   "config.ai_gateway.review_gateway_route": "Gennemse ruteindstillinger",
   "config.ai_gateway.review_gateway_token": "Gennemse Gateway-token",
   "config.ai_gateway.route_skipped": "Denne udbyder bruger ikke en gatewayrute.",

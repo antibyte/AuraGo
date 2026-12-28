@@ -319,6 +319,7 @@
   "config.providers.test_failed": "プロバイダー {provider} のテストに失敗しました。",
   "config.providers.test_gateway_auth_failed": "{provider}: プロバイダーが認証を拒否しました。認証情報を確認してください。",
   "config.providers.test_gateway_route_unavailable": "{provider}: プロバイダーの接続先を利用できません。アドレスとサービス状態を確認してください。",
+  "config.providers.test_gateway_rate_limited": "{provider}: このテストは一時的にレート制限されています。再試行する前に待つか、プロバイダーの制限を確認してください。",
   "config.providers.test_help_auth": "認証情報を確認",
   "config.providers.test_help_route": "プロバイダーのアドレスを確認",
   "config.providers.test_help_manifest": "Manifest 設定を開く",

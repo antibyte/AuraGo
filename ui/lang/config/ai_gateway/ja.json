@@ -49,6 +49,7 @@
   "config.ai_gateway.test_auth_rejected": "経路 {route} の認証情報がゲートウェイまたはプロバイダーに拒否されました（HTTP {status}）。ゲートウェイトークンとプロバイダーキーを確認してください。",
   "config.ai_gateway.test_route_missing": "経路 {route} は HTTP 404 を返しました。アカウント ID、ゲートウェイ ID、選択したプロバイダーを確認してください。",
   "config.ai_gateway.test_route_unavailable": "経路 {route} は HTTP {status} を返しました。ゲートウェイとプロバイダーのエンドポイントを確認してください。",
+  "config.ai_gateway.test_rate_limited": "このテストは一時的にレート制限されています。再試行する前に待つか、プロバイダーの制限を確認してください。",
   "config.ai_gateway.review_gateway_route": "経路の設定を確認",
   "config.ai_gateway.review_gateway_token": "ゲートウェイトークンを確認",
   "config.ai_gateway.route_skipped": "このプロバイダーはゲートウェイ経路を使用しません。",

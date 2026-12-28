@@ -319,6 +319,7 @@
   "config.providers.test_failed": "O teste do fornecedor {provider} falhou.",
   "config.providers.test_gateway_auth_failed": "{provider}: o fornecedor rejeitou a autenticação. Verifica as credenciais.",
   "config.providers.test_gateway_route_unavailable": "{provider}: o endereço do fornecedor está indisponível. Verifica o endereço e o estado do serviço.",
+  "config.providers.test_gateway_rate_limited": "{provider}: o fornecedor limitou temporariamente este teste. Aguarda antes de tentar novamente ou verifica o limite do fornecedor.",
   "config.providers.test_help_auth": "Verificar credenciais",
   "config.providers.test_help_route": "Verificar endereço do fornecedor",
   "config.providers.test_help_manifest": "Abrir definições do Manifest",

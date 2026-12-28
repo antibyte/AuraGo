@@ -49,6 +49,7 @@
   "config.ai_gateway.test_auth_rejected": "The gateway or provider rejected the credentials for route {route} (HTTP {status}). Check the gateway token and provider key.",
   "config.ai_gateway.test_route_missing": "Route {route} returned HTTP 404. Check the account ID, gateway ID, and selected provider.",
   "config.ai_gateway.test_route_unavailable": "Route {route} returned HTTP {status}. Check the gateway and provider endpoint.",
+  "config.ai_gateway.test_rate_limited": "The provider temporarily rate limited this test. Wait before trying again or check the provider's limit.",
   "config.ai_gateway.review_gateway_route": "Review route settings",
   "config.ai_gateway.review_gateway_token": "Review gateway token",
   "config.ai_gateway.route_skipped": "This provider does not use a gateway route.",

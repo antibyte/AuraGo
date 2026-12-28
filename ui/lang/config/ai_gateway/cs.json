@@ -49,6 +49,7 @@
   "config.ai_gateway.test_auth_rejected": "Gateway nebo poskytovatel odmítl přihlašovací údaje pro trasu {route} (HTTP {status}). Zkontrolujte token Gateway a klíč poskytovatele.",
   "config.ai_gateway.test_route_missing": "Trasa {route} vrátila HTTP 404. Zkontrolujte ID účtu, ID Gateway a vybraného poskytovatele.",
   "config.ai_gateway.test_route_unavailable": "Trasa {route} vrátila HTTP {status}. Zkontrolujte Gateway a koncový bod poskytovatele.",
+  "config.ai_gateway.test_rate_limited": "Poskytovatel dočasně omezil tento test. Před dalším pokusem chvíli počkejte nebo zkontrolujte jeho limit.",
   "config.ai_gateway.review_gateway_route": "Zkontrolovat nastavení trasy",
   "config.ai_gateway.review_gateway_token": "Zkontrolovat token Gateway",
   "config.ai_gateway.route_skipped": "Tento poskytovatel nepoužívá trasu přes bránu.",

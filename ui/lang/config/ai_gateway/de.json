@@ -49,6 +49,7 @@
   "config.ai_gateway.test_auth_rejected": "Gateway oder Provider hat die Zugangsdaten für Route {route} abgelehnt (HTTP {status}). Prüfe das Gateway-Token und den Provider-Schlüssel.",
   "config.ai_gateway.test_route_missing": "Route {route} antwortet mit HTTP 404. Prüfe Account-ID, Gateway-ID und den ausgewählten Provider.",
   "config.ai_gateway.test_route_unavailable": "Route {route} antwortet mit HTTP {status}. Prüfe Gateway und Provider-Endpunkt.",
+  "config.ai_gateway.test_rate_limited": "Der Provider hat diesen Test wegen eines Ratenlimits vorübergehend abgelehnt. Warte vor einem erneuten Versuch kurz oder prüfe das Provider-Limit.",
   "config.ai_gateway.review_gateway_route": "Routeneinstellungen prüfen",
   "config.ai_gateway.review_gateway_token": "Gateway-Token prüfen",
   "config.ai_gateway.route_skipped": "Dieser Anbieter verwendet keine Gateway-Route.",

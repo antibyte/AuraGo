@@ -319,6 +319,7 @@
   "config.providers.test_failed": "提供商 {provider} 的测试失败。",
   "config.providers.test_gateway_auth_failed": "{provider}：提供商拒绝了身份验证。请检查凭据。",
   "config.providers.test_gateway_route_unavailable": "{provider}：提供商地址不可用。请检查地址和服务状态。",
+  "config.providers.test_gateway_rate_limited": "{provider}：提供商暂时限制了此测试。请稍后再试，或检查提供商的请求限制。",
   "config.providers.test_help_auth": "检查凭据",
   "config.providers.test_help_route": "检查提供商地址",
   "config.providers.test_help_manifest": "打开 Manifest 设置",

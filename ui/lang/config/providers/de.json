@@ -319,6 +319,7 @@
   "config.providers.test_failed": "Der Test für Provider {provider} ist fehlgeschlagen.",
   "config.providers.test_gateway_auth_failed": "{provider}: Der Provider hat die Anmeldung abgelehnt. Prüfe die Zugangsdaten.",
   "config.providers.test_gateway_route_unavailable": "{provider}: Die Provider-Adresse ist nicht erreichbar. Prüfe Adresse und Dienststatus.",
+  "config.providers.test_gateway_rate_limited": "{provider}: Der Provider hat diesen Test wegen eines Ratenlimits vorübergehend abgelehnt. Warte vor einem erneuten Versuch kurz oder prüfe das Provider-Limit.",
   "config.providers.test_help_auth": "Zugangsdaten prüfen",
   "config.providers.test_help_route": "Provider-Adresse prüfen",
   "config.providers.test_help_manifest": "Manifest-Einstellungen öffnen",
