@@ -708,7 +708,7 @@ func TestMediaConversionHealthOutputFormats(t *testing.T) {
 		case "ffmpeg -version", "magick -version":
 			return []byte(file + " 1.0"), nil
 		case "ffmpeg -hide_banner -muxers":
-			return []byte(" E = Muxing\n E mp3\n D wav\n E adts\n E ipod\n E matroska,webm\n E mpegts\n E null\n"), nil
+			return []byte(" E = Muxing\n DE mp3\n D wav\n E adts\n E ipod\n E matroska,webm\n E mpegts\n E null\n"), nil
 		case "magick -list format":
 			return []byte(" PNG* PNG rw- image\n JPEG* JPEG rw- image\n JPG* JPEG r-- image\n WEBP WEBP r-+ image\n TIFF* TIFF rw+ image\n PDF PDF rw+ doc\n"), nil
 		}

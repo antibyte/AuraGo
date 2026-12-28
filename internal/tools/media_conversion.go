@@ -456,7 +456,7 @@ func mediaOutputFormats(ctx context.Context, binary mediaConversionHealthBinary,
 				(fields[2][2] == '+' || fields[2][2] == '-') {
 				formats[strings.ToLower(strings.TrimSuffix(fields[0], "*"))] = fields[2][1] == 'w'
 			}
-		} else if len(fields) >= 2 && fields[0] == "E" && fields[1] != "=" {
+		} else if len(fields) >= 2 && (fields[0] == "E" || fields[0] == "DE") && fields[1] != "=" {
 			for name := range strings.SplitSeq(fields[1], ",") {
 				formats[name] = true
 			}
