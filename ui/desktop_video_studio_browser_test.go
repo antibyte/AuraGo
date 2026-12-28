@@ -78,6 +78,7 @@ func TestDesktopVideoStudioBrowser(t *testing.T) {
 			if(path==='/api/desktop/video-studio/projects/p1/versions'&&method==='GET')return json({versions:[{id:'11111111-1111-4111-8111-111111111111',kind:'auto',label:'',created_at:'2026-10-15T10:00:00Z',size_bytes:1000,name:'Browser fixture'}]});
 			if(path==='/api/desktop/video-studio/projects/p1/versions/11111111-1111-4111-8111-111111111111/restore'&&method==='POST'){window.fixtureRestoreIfMatch=new Headers(options.headers).get('If-Match');window.fixtureRestoreSaves=window.fixtureSaves.length;return json({id:'p1',project:window.fixtureProject,desktop_path:'Documents/Video Studio/p1/project.json'},200,{ETag:'"v2"'});}
 			if(path==='/api/desktop/video-studio/projects/p1'&&method==='PUT'){window.fixtureSaves.push(JSON.parse(options.body));window.fixtureLastIfMatch=new Headers(options.headers).get('If-Match');if(window.fixtureConflict&&!window.fixtureConflictUsed){window.fixtureConflictUsed=true;return json({error:'file_conflict',code:'file_conflict' },412);}window.fixtureProject=JSON.parse(options.body);return json({project:window.fixtureProject,desktop_path:'Documents/Video Studio/p1/project.json'},200,{ETag:'"v2"'});}
+			if(path==='/api/desktop/video-studio/jobs/uncertain')return json({id:'uncertain',project_id:'p1',kind:'generate',status:'failed',error:'generation_failed',external_status_unknown:true});
 			if(path==='/api/desktop/video-studio/projects/p1/media'&&method==='POST'){const id='art-job-'+(window.fixtureArtworkRequests.length+1),assetId='art-asset-'+(window.fixtureArtworkRequests.length+1),job={id,project_id:'p1',kind:'probe',status:'queued',progress:0};window.fixtureArtworkStates[id]=job;window.fixtureArtworkRequests.push({id,assetId});return json({job,asset:{id:assetId,name:'Title.png',path:'media/'+assetId+'.png',kind:'image',duration_frames:18000,width:1280,height:720,has_audio:false}},202);}if(path.startsWith('/api/desktop/video-studio/jobs/art-job-'))return json({job:window.fixtureArtworkStates[path.split('/').pop()]});if(path==='/api/desktop/video-studio/jobs?project_id=p1')return json({jobs:window.fixtureJobs});
 			if(path==='/api/desktop/video-studio/projects/p1/jobs'&&method==='POST'&&JSON.parse(options.body||'{}').kind==='preview'){window.fixtureProxyBodies=(window.fixtureProxyBodies||[]).concat([JSON.parse(options.body)]);window.fixtureProxyJob={id:'px1',project_id:'p1',kind:'preview',status:'queued',progress:0};return json({job:window.fixtureProxyJob},202);}
 			if(path==='/api/desktop/video-studio/jobs/px1')return json({job:window.fixtureProxyJob});
@@ -661,6 +662,12 @@ func TestDesktopVideoStudioBrowser(t *testing.T) {
 		for(const key of ['projectStorageFull','fileTooLarge','generatedImportFailed','generationStatusUnknown','generationProviderFailed'])if(!messages.includes(locale['videoStudio.'+key]))throw new Error('missing localized job error: '+key);
 		if(!messages.includes(locale['videoStudio.generationProviderRejected'].replace('{{status}}','400')))throw new Error('missing localized provider rejection');
 		if(document.querySelector('.vs-job-running .vs-job-error'))throw new Error('running provider request was reported as uncertain');
+		window.fixtureJobs=window.fixtureJobs.filter(job=>job.id!=='running');
+		await wait(()=>document.querySelector('[data-jobs-label]')?.textContent===locale['videoStudio.generationStatusUnknownLabel']);
+		const check=document.querySelector('[data-job-status-refresh="uncertain"]');if(!check||!document.querySelector('[data-job-status-checked]')?.textContent.includes(locale['videoStudio.generationStatusChecked'].split('{{time}}')[0]))throw new Error('uncertain job lacks its last local status check');
+		const postCount=window.fixtureCalls.filter(([method])=>method==='POST').length;
+		check.click();await wait(()=>window.fixtureCalls.some(([method,path])=>method==='GET'&&path.endsWith('/jobs/uncertain')));
+		if(window.fixtureCalls.filter(([method])=>method==='POST').length!==postCount)throw new Error('status-only refresh submitted another request');
 	}`)
 
 	page.MustEval(`async()=>{

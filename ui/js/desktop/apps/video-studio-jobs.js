@@ -36,6 +36,7 @@
         if (s.disposed || epoch !== s.projectEpoch || projectId !== s.projectId) return;
         const previous = new Map(s.jobs.map(job => [job.id, job.status]));
         s.jobs = Array.isArray(response.body.jobs) ? response.body.jobs : [];
+        s.jobsLastCheckedAt = Date.now();
         s.jobs.forEach(job => {
             if (TERMINAL.includes(job.status) && !s.finishedJobs?.has(job.id)) {
                 if (!s.finishedJobs) s.finishedJobs = new Set();
@@ -52,9 +53,39 @@
         pumpProxies(s);
     }
     function fill(text, vars) { return Object.keys(vars || {}).reduce((out, key) => out.split('{{' + key + '}}').join(vars[key]), text); }
+    function jobStatusCheckedText(s) {
+        if (!s.jobsLastCheckedAt) return '';
+        const time = new Date(s.jobsLastCheckedAt).toLocaleTimeString(P.uiLocale(), { hour: '2-digit', minute: '2-digit' });
+        return fill(tr(s, 'generationStatusChecked', 'AuraGo status checked at {{time}}'), { time });
+    }
+    async function refreshJobStatus(s, id) {
+        if (!id || !s.projectId || s.disposed) return;
+        const current = s.jobs.find(job => job.id === id && job.external_status_unknown);
+        if (!current) return;
+        if (!s.jobStatusRefreshes) s.jobStatusRefreshes = new Set();
+        if (s.jobStatusRefreshes.has(id)) return;
+        s.jobStatusRefreshes.add(id);
+        const host = s.q('[data-jobs]');
+        const button = host && [...host.querySelectorAll('[data-job-status-refresh]')].find(item => item.dataset.jobStatusRefresh === id);
+        if (button) { button.disabled = true; button.setAttribute('aria-busy', 'true'); }
+        const projectId = s.projectId, epoch = s.projectEpoch;
+        try {
+            const response = await request(API + '/jobs/' + encodeURIComponent(id), { signal: s.abort.signal });
+            if (s.disposed || epoch !== s.projectEpoch || projectId !== s.projectId) return;
+            const index = s.jobs.findIndex(job => job.id === id);
+            const updated = response.body;
+            if (index < 0 || !updated || updated.id !== id || updated.project_id !== projectId) return;
+            s.jobs[index] = updated;
+            s.jobsLastCheckedAt = Date.now();
+            renderJobs(s);
+        } finally {
+            s.jobStatusRefreshes.delete(id);
+            if (button && button.isConnected) { button.disabled = false; button.removeAttribute('aria-busy'); }
+        }
+    }
     const clockSeconds = value => window.VideoStudioTime.clockSeconds(value);
     function jobFailure(job) {
-        if (job.external_status_unknown && ['failed', 'cancelled', 'interrupted'].includes(job.status)) return ['generationStatusUnknown', 'The provider status is unclear; it may still be processing. Check its status before making another paid request.'];
+        if (job.external_status_unknown && ['failed', 'cancelled', 'interrupted'].includes(job.status)) return ['generationStatusUnknown', 'The provider may still be processing. Checking AuraGo status only reloads the saved task; it does not contact the provider or start another paid request. Confirm the provider status before trying again.'];
         if (job.error === 'generation_provider_failed') {
             const status = Number(job.result?.provider_http_status);
             if (Number.isInteger(status) && status >= 400 && status < 500) return ['generationProviderRejected', 'The provider rejected the request (HTTP {{status}}).', { status }];
@@ -133,6 +164,7 @@
         const jobs = visibleJobs(s);
         const active = jobs.filter(job => !TERMINAL.includes(job.status));
         const failed = jobs.filter(job => job.status === 'failed');
+        const uncertain = jobs.some(job => job.external_status_unknown && ['failed', 'cancelled', 'interrupted'].includes(job.status));
         button.hidden = !jobs.length && s.q('[data-jobs-popover]').hidden;
         button.classList.toggle('is-busy', !!active.length);
         button.classList.toggle('has-failure', !active.length && !!failed.length);
@@ -141,7 +173,7 @@
         const share = active.length ? active.reduce((sum, job) => sum + clamp(Number(job.progress || 0), 0, 1), 0) / active.length : 1, length = 2 * Math.PI * 10;
         s.q('[data-jobs-icon]').innerHTML = `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10" class="vs-ring-track"/>${share > 0 ? `<circle cx="12" cy="12" r="10" class="vs-ring-value" stroke-linecap="round" stroke-dasharray="${(length * share).toFixed(2)} ${length.toFixed(2)}" transform="rotate(-90 12 12)"/>` : ''}</svg><b aria-hidden="true">${active.length || jobs.length}</b>`;
         const label = s.q('[data-jobs-label]');
-        label.textContent = render ? tr(s, 'exportingPercent', 'Exporting {{percent}} %').replace('{{percent}}', String(Math.round(clamp(Number(render.progress || 0), 0, 1) * 100))) : active.length ? trCount(s, 'jobsRunning', active.length, '1 running', '{{count}} running') : failed.length ? tr(s, 'job_failed', 'Failed') : tr(s, 'job_succeeded', 'Completed');
+        label.textContent = render ? tr(s, 'exportingPercent', 'Exporting {{percent}} %').replace('{{percent}}', String(Math.round(clamp(Number(render.progress || 0), 0, 1) * 100))) : active.length ? trCount(s, 'jobsRunning', active.length, '1 running', '{{count}} running') : uncertain ? tr(s, 'generationStatusUnknownLabel', 'Provider status unknown') : failed.length ? tr(s, 'job_failed', 'Failed') : tr(s, 'job_succeeded', 'Completed');
         button.title = tr(s, 'backgroundJobs', 'Background jobs') + ': ' + label.textContent;
         button.setAttribute('aria-label', button.title);
     }
@@ -156,17 +188,19 @@
     }
     function drawJobs(s, host) {
         const visible = visibleJobs(s), percentOf = job => Math.round(clamp(Number(job.progress || 0), 0, 1) * 100);
-        const stateOf = job => tr(s, 'job_' + job.status, job.status) + (TERMINAL.includes(job.status) ? '' : ', ' + percentOf(job) + ' %');
+        const statusUnknown = job => job.external_status_unknown && ['failed', 'cancelled', 'interrupted'].includes(job.status);
+        const stateOf = job => (statusUnknown(job) ? tr(s, 'generationStatusUnknownLabel', 'Provider status unknown') : tr(s, 'job_' + job.status, job.status)) + (TERMINAL.includes(job.status) ? '' : ', ' + percentOf(job) + ' %');
         // The poll changes only the progress most of the time: then the buttons stay the same elements (focus, tooltip).
-        const key = JSON.stringify(visible.map(job => [job.id, job.kind, job.status, job.error, job.artifact && job.artifact.download_url]));
+        const key = JSON.stringify(visible.map(job => [job.id, job.kind, job.status, job.error, job.external_status_unknown, job.artifact && job.artifact.download_url]));
         if (host._vsJobs === key && host.childElementCount) {
             syncQueueLink(s);
             visible.forEach(job => {
                 const item = host.querySelector(`[data-job="${window.CSS && CSS.escape ? CSS.escape(job.id) : job.id}"]`), bar = item && item.querySelector('.vs-job-bar');
-                if (!bar) return;
+                if (!item) return;
                 item.querySelector('.vs-job-state').textContent = stateOf(job);
-                bar.setAttribute('aria-valuenow', String(percentOf(job)));
-                bar.firstElementChild.style.width = percentOf(job) + '%';
+                if (bar) { bar.setAttribute('aria-valuenow', String(percentOf(job))); bar.firstElementChild.style.width = percentOf(job) + '%'; }
+                const checked = item.querySelector('[data-job-status-checked]');
+                if (checked) checked.textContent = jobStatusCheckedText(s);
             });
             return;
         }
@@ -183,7 +217,8 @@
             const id = esc(s, job.id), name = esc(s, job.kind === 'render' ? dlName : tr(s, 'job_' + job.kind, job.kind)), download = esc(s, tr(s, 'download', 'Download'));
             const tools = (artifact ? `<a class="vs-icon-button is-dense is-quiet" href="${esc(s, artifact)}" download="${esc(s, dlName)}" aria-label="${download}" title="${download}">${icon('download', 16)}</a>` : '')
                 + (terminal ? tool(`data-stop-watch="${id}"`, 'close', esc(s, tr(s, 'jobRemove', 'Remove from the list'))) : job.kind === 'generate' ? tool(`data-stop-watch="${id}"`, 'close', esc(s, tr(s, 'stopTracking', 'Stop tracking'))) : tool(`data-cancel-job="${id}"`, 'close', esc(s, tr(s, 'cancelJob', 'Cancel'))));
-            return `<article class="vs-job vs-job-${esc(s, job.status)}" data-job="${id}"><strong>${name}</strong><span class="vs-job-tools">${tools}</span><small class="vs-job-state">${esc(s, stateOf(job))}</small>${terminal ? '' : `<div class="vs-job-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}" aria-label="${name}"><i style="width:${percent}%"></i></div>`}${failure ? '<small class="vs-job-error">' + esc(s, fill(tr(s, failure[0], failure[1]), failure[2])) + '</small>' : ''}</article>`;
+            const statusCheck = failure && job.external_status_unknown ? `<div class="vs-job-status-check"><small data-job-status-checked>${esc(s, jobStatusCheckedText(s))}</small><button type="button" class="vs-text-button" data-job-status-refresh="${id}">${esc(s, tr(s, 'generationStatusCheck', 'Check AuraGo status'))}</button></div>` : '';
+            return `<article class="vs-job vs-job-${esc(s, job.status)}" data-job="${id}"><strong>${name}</strong><span class="vs-job-tools">${tools}</span><small class="vs-job-state">${esc(s, stateOf(job))}</small>${terminal ? '' : `<div class="vs-job-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}" aria-label="${name}"><i style="width:${percent}%"></i></div>`}${failure ? '<small class="vs-job-error">' + esc(s, fill(tr(s, failure[0], failure[1]), failure[2])) + '</small>' : ''}${statusCheck}</article>`;
         }).join('') : `<p class="vs-pop-none">${esc(s, tr(s, 'noJobs', 'No tasks right now.'))}</p>`;
         host.insertAdjacentHTML('beforeend', link);
         syncQueueLink(s);
@@ -243,7 +278,8 @@
         } else {
             const failure = job.status === 'failed' ? jobFailure(job) : null, info = exportInfo(s, job.id);
             if (facts.size) lines.push(`<small>${list(facts.size, facts.quality)}</small>`);
-            lines.push(failure ? `<small class="vs-queue-reason">${esc(s, fill(tr(s, failure[0], failure[1]), failure[2]))}</small>` : `<small>${esc(s, tr(s, 'job_' + job.status, job.status))}</small>`);
+            if (job.external_status_unknown) lines.push(`<small>${esc(s, tr(s, 'generationStatusUnknownLabel', 'Provider status unknown'))}</small>`);
+            lines.push(failure ? `<small class="vs-queue-reason">${esc(s, fill(tr(s, failure[0], failure[1]), failure[2]))}</small>` : job.external_status_unknown ? '' : `<small>${esc(s, tr(s, 'job_' + job.status, job.status))}</small>`);
             if (info && info.options) tools.push(tool(`data-queue-again="${id}"`, 'reset', 18, tr(s, 'exportAgain', 'Start again')));
             tools.push(tool(`data-stop-watch="${id}"`, 'close', 16, tr(s, 'jobRemove', 'Remove from the list')));
         }
@@ -775,5 +811,5 @@
     // A paused stage repaints so it picks up the proxy (or the original again); a playing one picks it up on its next frame.
     function repaintPaused(s) { if (s.preview && s.project && !s.preview.isPlaying()) s.preview.seek(s.frame); }
 
-    Object.assign(P, { installEmailExports, loadJobs, fill, jobFailure, exportName, exportInfo, keepExport, announceJob, visibleJobs, renderJobsButton, renderJobs, safeSameOrigin, createJob, pollJob, cancelJob, refreshProject, openModal, enabledEnd, openAI, loadVoices, openVoiceover, queueProxy, pumpProxies, proxyState, previewMediaURL, noteFinishedJob });
+    Object.assign(P, { installEmailExports, loadJobs, fill, jobFailure, exportName, exportInfo, keepExport, announceJob, visibleJobs, renderJobsButton, renderJobs, safeSameOrigin, createJob, pollJob, cancelJob, refreshJobStatus, refreshProject, openModal, enabledEnd, openAI, loadVoices, openVoiceover, queueProxy, pumpProxies, proxyState, previewMediaURL, noteFinishedJob });
 })();

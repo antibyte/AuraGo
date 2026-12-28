@@ -362,6 +362,8 @@
 .vs-job-succeeded .vs-job-state { color: var(--vs-ok); }
 .vs-job-failed .vs-job-state { color: color-mix(in srgb, var(--vs-danger) 62%, var(--vs-text)); }
 .vs-app .vs-job .vs-job-error { grid-column: 1 / 3; margin-top: 4px; color: color-mix(in srgb, var(--vs-danger) 62%, var(--vs-text)); }
+.vs-job-status-check { grid-column: 1 / 3; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-width: 0; }
+.vs-job-status-check .vs-text-button { max-width: 100%; min-height: 32px; text-align: left; }
 .vs-job-bar { grid-column: 1 / 3; height: 3px; margin-top: 8px; border-radius: 1.5px; background: var(--vs-track); overflow: hidden; }
 .vs-job-bar i { display: block; height: 100%; background: var(--vs-accent); transition: width .2s linear; }
 
