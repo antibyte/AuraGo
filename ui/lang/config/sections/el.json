@@ -574,6 +574,7 @@
   "config.ollama.endpoint_help": "Η διαχειριζόμενη λειτουργία ορίζει αυτόματα το URL. Αποθήκευσε τις αλλαγές πριν από δοκιμή ή αναδημιουργία.",
   "config.ollama.test_connection": "Δοκιμή σύνδεσης",
   "config.ollama.connection_ok": "Ollama {version} · {count} μοντέλα",
+  "config.ollama.connection_ok_one": "Ollama {version} · {count} μοντέλο",
   "config.ollama.recreate_confirm": "Να αναδημιουργηθεί το αποθηκευμένο κοντέινερ; Η εξαγωγή συμπερασμάτων διακόπτεται· οι τόμοι μοντέλων διατηρούνται.",
   "config.ollama.docker_readonly": "Το Docker είναι μόνο για ανάγνωση. Ενεργοποίησε εγγραφή για διαχείριση του Ollama.",
   "config.ollama.container_unverified": "Το κοντέινερ εκτελείται· δοκίμασε τη σύνδεση API.",

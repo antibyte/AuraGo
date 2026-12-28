@@ -574,6 +574,7 @@
   "config.ollama.endpoint_help": "O modo gerido define o URL automaticamente. Guarda as alterações antes de testar ou recriar.",
   "config.ollama.test_connection": "Testar ligação",
   "config.ollama.connection_ok": "Ollama {version} · {count} modelos",
+  "config.ollama.connection_ok_one": "Ollama {version} · {count} modelo",
   "config.ollama.recreate_confirm": "Recriar o contentor guardado? A inferência é interrompida; os volumes dos modelos são mantidos.",
   "config.ollama.docker_readonly": "O Docker está apenas em leitura. Permite a escrita para gerir o Ollama.",
   "config.ollama.container_unverified": "O contentor está ativo; testa a ligação à API.",

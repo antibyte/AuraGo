@@ -574,6 +574,7 @@
   "config.ollama.endpoint_help": "Administreret tilstand indstiller URL automatisk. Gem ændringer før test eller genoprettelse.",
   "config.ollama.test_connection": "Test forbindelse",
   "config.ollama.connection_ok": "Ollama {version} · {count} modeller",
+  "config.ollama.connection_ok_one": "Ollama {version} · {count} model",
   "config.ollama.recreate_confirm": "Genopret den gemte container? Inferens afbrydes; modeldiskenheder bevares.",
   "config.ollama.docker_readonly": "Docker er skrivebeskyttet. Tillad skrivning for at administrere Ollama.",
   "config.ollama.container_unverified": "Containeren kører; test API-forbindelsen.",

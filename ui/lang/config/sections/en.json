@@ -574,6 +574,7 @@
   "config.ollama.endpoint_help": "Managed mode sets the URL automatically. Save changes before testing or recreating.",
   "config.ollama.test_connection": "Test connection",
   "config.ollama.connection_ok": "Ollama {version} · {count} models",
+  "config.ollama.connection_ok_one": "Ollama {version} · {count} model",
   "config.ollama.recreate_confirm": "Recreate the saved container? Inference is interrupted; model volumes are retained.",
   "config.ollama.docker_readonly": "Docker is read-only. Enable Docker writes to manage Ollama.",
   "config.ollama.container_unverified": "Container running; test the API connection.",

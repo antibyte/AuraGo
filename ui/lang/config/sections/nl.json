@@ -574,6 +574,7 @@
   "config.ollama.endpoint_help": "De beheerde modus stelt de URL automatisch in. Sla wijzigingen op voordat je test of opnieuw aanmaakt.",
   "config.ollama.test_connection": "Verbinding testen",
   "config.ollama.connection_ok": "Ollama {version} · {count} modellen",
+  "config.ollama.connection_ok_one": "Ollama {version} · {count} model",
   "config.ollama.recreate_confirm": "De opgeslagen container opnieuw aanmaken? Inferentie wordt onderbroken; modelvolumes blijven behouden.",
   "config.ollama.docker_readonly": "Docker is alleen-lezen. Sta schrijven toe om Ollama te beheren.",
   "config.ollama.container_unverified": "De container draait; test de API-verbinding.",
