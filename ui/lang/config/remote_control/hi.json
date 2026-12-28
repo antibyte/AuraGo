@@ -100,6 +100,8 @@
   "config.remote_control.write_enabled": "लिखने की अनुमति",
   "config.remote_control.capabilities": "क्षमताएँ",
   "config.remote_control.manage": "डिवाइस प्रबंधित करें",
+  "config.remote_control.device_name_position": "{{name}} (डिवाइस {{position}})",
+  "config.remote_control.device_position": "डिवाइस {{position}}",
   "config.remote_control.save_device": "डिवाइस सहेजें",
   "config.remote_control.saved": "सहेजा गया",
   "config.remote_control.revoke": "अधिकार रद्द करें",

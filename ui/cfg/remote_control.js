@@ -283,11 +283,19 @@ function rcDeviceToggle(el) {
 function rcText(key) { return t('config.remote_control.' + key); }
 
 function rcDeviceName(device) {
-    return String(device && (device.name || device.hostname || device.id) || rcText('unknown'));
+    return String(device && (device.name || device.hostname) || rcText('unknown'));
 }
 
-function rcDeviceActionLabel(action, device) {
-    return rcText(action) + ': ' + rcDeviceName(device);
+function rcDeviceNameAtPosition(name, position, duplicate) {
+    return duplicate ? t('config.remote_control.device_name_position', { name, position }) : name;
+}
+
+function rcDevicePosition(position) {
+    return t('config.remote_control.device_position', { position });
+}
+
+function rcDeviceActionLabel(action, deviceName) {
+    return rcText(action) + ': ' + deviceName;
 }
 
 async function loadRemoteDevices() {
@@ -313,8 +321,15 @@ async function loadRemoteDevices() {
         for (const card of container.querySelectorAll('[data-device-id]')) {
             if (!ids.has(card.dataset.deviceId)) card.remove();
         }
+        const nameCounts = new Map();
         for (const d of devices) {
-            const deviceName = rcDeviceName(d);
+            const name = rcDeviceName(d).trim().toLocaleLowerCase();
+            nameCounts.set(name, (nameCounts.get(name) || 0) + 1);
+        }
+        for (const [index, d] of devices.entries()) {
+            const baseName = rcDeviceName(d);
+            const position = index + 1;
+            const deviceName = rcDeviceNameAtPosition(baseName, position, nameCounts.get(baseName.trim().toLocaleLowerCase()) > 1);
             const deviceNameID = 'rc-device-name-' + encodeURIComponent(String(d.id || ''));
             let card = [...container.children].find(el => el.dataset.deviceId === d.id);
             if (!card) {
@@ -336,30 +351,36 @@ async function loadRemoteDevices() {
                 <div class="field-help rc-wrap">${rcText('allowed_paths_label')}: ${escapeAttr((d.effective_allowed_paths || []).join(', ') || '—')}</div>
                 <div class="field-help rc-wrap">${rcText('capabilities')}: ${escapeAttr((d.capabilities || []).join(', ') || rcText('unknown'))}</div>`;
             const editor = card.querySelector('.rc-device-editor');
+            editor.dataset.deviceLabel = deviceName;
             const manageSummary = editor.querySelector('summary');
-            if (manageSummary) manageSummary.setAttribute('aria-label', rcDeviceActionLabel('manage', d));
+            if (manageSummary) {
+                manageSummary.setAttribute('aria-label', rcDeviceActionLabel('manage', deviceName));
+                manageSummary.textContent = nameCounts.get(baseName.trim().toLocaleLowerCase()) > 1
+                    ? rcText('manage') + ' · ' + rcDevicePosition(position)
+                    : rcText('manage');
+            }
             const actionKeys = { save: 'save_device', approve: 'pairing_token_generate', revoke: 'revoke', delete: 'delete' };
             editor.querySelectorAll('[data-rc-action]').forEach(button => {
                 const actionKey = actionKeys[button.dataset.rcAction];
-                if (actionKey) button.setAttribute('aria-label', rcDeviceActionLabel(actionKey, d));
+                if (actionKey) button.setAttribute('aria-label', rcDeviceActionLabel(actionKey, deviceName));
             });
             if (editor.querySelector('details[open]') || editor.contains(document.activeElement) || editor.dataset.busy === 'true') continue;
             const agodesk = (d.tags || []).includes('agodesk');
-            editor.innerHTML = `<details><summary aria-label="${escapeAttr(rcDeviceActionLabel('manage', d))}">${rcText('manage')}</summary>
+            editor.innerHTML = `<details><summary aria-label="${escapeAttr(rcDeviceActionLabel('manage', deviceName))}">${nameCounts.get(baseName.trim().toLocaleLowerCase()) > 1 ? rcText('manage') + ' · ' + rcDevicePosition(position) : rcText('manage')}</summary>
                 <div class="field-group cfg-toggle-row rc-device-option">
                     <span class="cfg-toggle-label" id="rc-readonly-${escapeAttr(d.id)}-label">${rcText('device_read_only')}</span>
                     <div class="toggle${d.read_only ? ' on' : ''}" data-rc-readonly role="switch" tabindex="0" aria-checked="${d.read_only ? 'true' : 'false'}" aria-labelledby="rc-readonly-${escapeAttr(d.id)}-label" onclick="rcDeviceToggle(this)"></div>
                 </div>
                 ${agodesk ? `<p class="field-help">${rcText('server_enforced')}</p>` : `<label class="field-label">${rcText('allowed_paths_label')}<textarea class="field-input rc-paths-textarea" data-rc-paths rows="3">${escapeAttr((d.allowed_paths || []).join('\n'))}</textarea></label><p class="field-help">${rcText('paths_inherit')}</p>`}
                 <div class="cfg-actions-row rc-device-actions">
-                    <button type="button" class="btn-save" data-rc-action="save" aria-label="${escapeAttr(rcDeviceActionLabel('save_device', d))}">${rcText('save_device')}</button>
-                    ${d.status === 'pending' ? `<button type="button" class="btn-secondary" data-approve-device data-rc-action="approve" aria-label="${escapeAttr(rcDeviceActionLabel('pairing_token_generate', d))}">${rcText('pairing_token_generate')}</button>` : ''}
-                    ${d.status !== 'revoked' ? `<button type="button" class="btn-secondary" data-rc-action="revoke" aria-label="${escapeAttr(rcDeviceActionLabel('revoke', d))}">${rcText('revoke')}</button>` : ''}
-                    ${cfgDeleteButton({ label: rcText('delete'), attrs: { 'data-rc-action': 'delete', 'aria-label': rcDeviceActionLabel('delete', d) } })}
+                    <button type="button" class="btn-save" data-rc-action="save" aria-label="${escapeAttr(rcDeviceActionLabel('save_device', deviceName))}">${rcText('save_device')}</button>
+                    ${d.status === 'pending' ? `<button type="button" class="btn-secondary" data-approve-device data-rc-action="approve" aria-label="${escapeAttr(rcDeviceActionLabel('pairing_token_generate', deviceName))}">${rcText('pairing_token_generate')}</button>` : ''}
+                    ${d.status !== 'revoked' ? `<button type="button" class="btn-secondary" data-rc-action="revoke" aria-label="${escapeAttr(rcDeviceActionLabel('revoke', deviceName))}">${rcText('revoke')}</button>` : ''}
+                    ${cfgDeleteButton({ label: rcText('delete'), attrs: { 'data-rc-action': 'delete', 'aria-label': rcDeviceActionLabel('delete', deviceName) } })}
                 </div><div class="field-help" data-rc-feedback role="status"></div>
             </details>`;
             if (typeof enhanceConfigControls === 'function') enhanceConfigControls(editor);
-            editor.querySelectorAll('[data-rc-action]').forEach(button => button.addEventListener('click', () => rcDeviceAction(card, d, button.dataset.rcAction)));
+            editor.querySelectorAll('[data-rc-action]').forEach(button => button.addEventListener('click', () => rcDeviceAction(card, d, button.dataset.rcAction, editor.dataset.deviceLabel || deviceName)));
         }
     } catch (error) {
         if (container.isConnected && container === _rcDevicesOwner) {
@@ -381,16 +402,16 @@ function rcScheduleRefresh(container) {
     }, 10000);
 }
 
-async function rcDeviceAction(card, device, action) {
+async function rcDeviceAction(card, device, action, deviceName) {
     const editor = card.querySelector('.rc-device-editor');
     if (editor.dataset.busy === 'true') return;
     if (action === 'approve') { await rcCreateEnrollmentToken(device.id); return; }
     if (action !== 'save') {
         const answer = await showConfirmDialog({
-            title: rcDeviceActionLabel(action, device),
-            message: rcText('confirm_removal') + '\n' + rcDeviceName(device),
+            title: rcDeviceActionLabel(action, deviceName),
+            message: rcText('confirm_removal') + '\n' + deviceName,
             danger: true,
-            confirmText: rcDeviceActionLabel(action, device)
+            confirmText: rcDeviceActionLabel(action, deviceName)
         });
         if (!answer.confirmed) return;
     }

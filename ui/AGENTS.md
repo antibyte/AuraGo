@@ -1754,9 +1754,10 @@ New app-scoped prefixes must contain no `ad` substring; verify
   rejections from the upstream status or code, never the request ID. Verify
   `TestConfigManusUnverifiedStatusYieldsToLatestProbeBrowser` and
   `TestConfigManusStaleProbeIsDiscardedOnRerenderAndDraftChangeBrowser`.
-- Remote-device cards are named groups; management summaries and every action
-  include the target device name, including destructive confirmation. Preserve
-  polling and focused edits. Verify `TestRemoteDevicesBrowser`.
+- Name remote-device groups and actions, including removal confirmations, after
+  the visible device name. Disambiguate duplicates with their localized list
+  position. Keep opaque IDs private and preserve polling and focused edits.
+  Verify `TestRemoteDeviceTranslations` and `TestRemoteDevicesBrowser`.
 - Preserve lazy section loading and existing REST request shapes.
 - Prefer semantic controls, visible focus, inline validation, and live status
   regions. Do not use native `alert()`, `confirm()`, or `prompt()`.

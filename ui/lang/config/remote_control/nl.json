@@ -100,6 +100,8 @@
   "config.remote_control.write_enabled": "Schrijven toegestaan",
   "config.remote_control.capabilities": "Mogelijkheden",
   "config.remote_control.manage": "Apparaat beheren",
+  "config.remote_control.device_name_position": "{{name}} (apparaat {{position}})",
+  "config.remote_control.device_position": "apparaat {{position}}",
   "config.remote_control.save_device": "Apparaat opslaan",
   "config.remote_control.saved": "Opgeslagen",
   "config.remote_control.revoke": "Intrekken",

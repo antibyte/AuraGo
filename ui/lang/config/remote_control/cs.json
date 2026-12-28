@@ -100,6 +100,8 @@
   "config.remote_control.write_enabled": "Zápis povolen",
   "config.remote_control.capabilities": "Schopnosti",
   "config.remote_control.manage": "Spravovat zařízení",
+  "config.remote_control.device_name_position": "{{name}} (zařízení {{position}})",
+  "config.remote_control.device_position": "zařízení {{position}}",
   "config.remote_control.save_device": "Uložit zařízení",
   "config.remote_control.saved": "Uloženo",
   "config.remote_control.revoke": "Odvolat přístup",

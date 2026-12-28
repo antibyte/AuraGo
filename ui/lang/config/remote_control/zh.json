@@ -100,6 +100,8 @@
   "config.remote_control.write_enabled": "允许写入",
   "config.remote_control.capabilities": "支持的功能",
   "config.remote_control.manage": "管理设备",
+  "config.remote_control.device_name_position": "{{name}}（设备 {{position}}）",
+  "config.remote_control.device_position": "设备 {{position}}",
   "config.remote_control.save_device": "保存设备",
   "config.remote_control.saved": "已保存",
   "config.remote_control.revoke": "撤销授权",

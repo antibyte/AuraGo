@@ -100,6 +100,8 @@
   "config.remote_control.write_enabled": "Skriving tillatt",
   "config.remote_control.capabilities": "Funksjoner",
   "config.remote_control.manage": "Administrer enhet",
+  "config.remote_control.device_name_position": "{{name}} (enhet {{position}})",
+  "config.remote_control.device_position": "enhet {{position}}",
   "config.remote_control.save_device": "Lagre enhet",
   "config.remote_control.saved": "Lagret",
   "config.remote_control.revoke": "Tilbakekall",
