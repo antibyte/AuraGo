@@ -79,17 +79,18 @@ const until = async check => {
   const deadline = Date.now() + 15000;
   while (!check()) { if (Date.now() > deadline) throw new Error('Ziro save did not publish the expected bytes'); await new Promise(resolve => setTimeout(resolve, 25)); }
 };
-await context.route('**/*', route => {
+const localOnly = route => {
   const url = new URL(route.request().url());
   if (url.protocol === 'http:' && [new URL(origin).host, new URL(appURL).host].includes(url.host)) return route.continue();
   external.push(url.href); return route.abort();
-});
+};
+await context.route('**/*', localOnly);
 const page = await context.newPage();
 page.on('pageerror', error => errors.push(error.message));
 try {
-  const calculator = await context.newPage();
+  const calculator = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, serviceWorkers: 'block' });
+  await calculator.route('**/*', localOnly);
   calculator.on('pageerror', error => errors.push(error.message));
-  await calculator.setViewportSize({ width: 390, height: 844 });
   await calculator.goto(origin + '/fixture?window=calculator');
   const panel = calculator.frameLocator('iframe');
   await panel.getByText('PCB Calculator', { exact: true }).click();
@@ -101,20 +102,42 @@ try {
   for (const target of ['R1', 'R2', 'Vout']) assert.equal(await panel.getByRole('radio', { name: 'Solve for ' + target, exact: true }).count(), 1);
   assert.equal(await panel.getByRole('button', { name: 'Browse regulators data file' }).count(), 1);
   const editable = panel.getByRole('textbox').and(panel.locator('input:not([readonly])'));
-  for (const width of [390, 430, 768, 1280]) {
+  for (const width of [390, 430, 360, 320, 768, 1280]) {
     await calculator.setViewportSize({ width, height: width === 1280 ? 720 : 844 });
     await editable.first().waitFor();
     assert.equal(await editable.count(), 9);
-    for (const field of await editable.all()) {
-      await field.click();
-      assert.ok(await field.evaluate(node => document.activeElement === node), 'calculator must accept focus at ' + width);
+    const reached = new Set();
+    await editable.first().tap();
+    for (let step = 0; step < 32; step++) {
+      const current = editable.and(panel.locator(':focus'));
+      if (await current.count()) {
+        const name = await current.evaluate(field => {
+          const grid = field.closest('.reg-grid');
+          const cells = grid ? [...grid.children] : [...field.parentElement.children];
+          const row = grid ? Math.floor(cells.indexOf(field) / 6) * 6 : 0;
+          const label = grid ? cells[row + 1] : cells[0];
+          const unit = grid ? cells[row + 5] : cells.at(-1);
+          const visible = node => {
+            const rect = node.getBoundingClientRect();
+            return rect.width > 0 && rect.left >= 0 && rect.right <= innerWidth && rect.top >= 0 && rect.bottom <= innerHeight;
+          };
+          const rect = field.getBoundingClientRect();
+          if (![label, field, unit].every(visible) || document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2) !== field) return null;
+          return field.getAttribute('aria-label');
+        });
+        assert.ok(name, 'focused calculator row must be visible at ' + width);
+        reached.add(name);
+        if (reached.size === 9) break;
+      }
+      await calculator.keyboard.press('Tab');
     }
+    assert.equal(reached.size, 9, 'Tab must reach every editable value at ' + width);
   }
   await calculator.setViewportSize({ width: 390, height: 844 });
   await calculator.goto(appURL);
   await calculator.getByRole('heading', { name: 'ZiroEDA needs a bigger screen' }).waitFor();
   await calculator.close();
-  console.log('Ziro calculator: 19 names, solve choices, nine inputs at four sizes and standalone size notice passed.');
+  console.log('Ziro calculator: 19 names, solve choices, nine inputs with labels and units at six sizes and standalone size notice passed.');
   await page.goto(origin + '/fixture');
   await page.locator('[data-ziro="new"]').waitFor();
   await page.waitForFunction(() => !document.querySelector('[data-ziro="new"]').disabled, { timeout: 60000 });

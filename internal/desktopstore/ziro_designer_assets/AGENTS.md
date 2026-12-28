@@ -20,7 +20,9 @@ The parent Store owns lifecycle/publication. Desktop `ziro-files.js` and
   newly generated files. Open-file state alone can be stale.
 - Keep the responsive editor mounted in an embedded Desktop window when the
   screen size or pointer changes. Standalone Ziro retains its small-screen
-  notice. Verify the calculator in both contexts with `test-ziro-browser.mjs`.
+  notice. In a narrow PCB calculator the navigation sits above the worksheet.
+  Keep each value, label and unit visible together. Verify touch and Tab in
+  the embedded calculator and the standalone notice with `test-ziro-browser.mjs`.
 - The image serves static assets as `node`, port 8080, without writable project
   mounts, secrets or Docker access. Cloud, AI, telemetry and external library
   fallbacks stay disabled; enforce self-only runtime connections through CSP.

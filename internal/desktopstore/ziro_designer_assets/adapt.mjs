@@ -79,6 +79,30 @@ await change('designer/src/editors/footprint/footprint_edit_frame_app.tsx', [
 ]);
 const regulatorPath = path.join(source, 'designer/src/editors/calculator/panels/panel_regulator.tsx');
 await writeFile(regulatorPath, adaptRegulatorA11y(await readFile(regulatorPath, 'utf8')));
+const regLabel = '.reg-label {\n  text-align: left;\n  white-space: nowrap;\n}';
+await change('designer/src/editors/calculator/calculator.css', [
+    [regLabel, `${regLabel}
+
+@media (max-width: 767px) {
+  .calc-body { flex-direction: column; }
+  .calc-tree {
+    width: auto;
+    max-height: min(20vh, 132px);
+    border-right: 0;
+    border-bottom: 1px solid var(--ctl-border);
+  }
+  .calc-panel { min-height: 0; }
+  /* The pinned regulator panel sets pixel widths on both columns inline. */
+  .calc-row:has(.reg-grid) > .calc-col { min-width: 0 !important; max-width: 100%; }
+  .calc-col:has(> .reg-grid) .calc-field { flex-wrap: wrap; }
+  .reg-grid {
+    grid-template-columns: 20px 48px repeat(3, minmax(0, 1fr)) 26px;
+    column-gap: 4px;
+  }
+  .reg-grid .reg-label { white-space: normal; overflow-wrap: anywhere; }
+  .reg-grid .calc-unit { min-width: 0; }
+}`],
+]);
 await change('external/wx/filefn.ts', [
     ['export function wxFileExists(aPath: string): boolean {', `export function wxFileExists(aPath: string): boolean {
   const reader = Reflect.get(globalThis, '__auragoZiroProjectRead');
