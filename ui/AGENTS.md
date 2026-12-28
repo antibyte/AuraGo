@@ -777,6 +777,8 @@ New app-scoped prefixes must contain no `ad` substring; verify
   Verify `TestConfigSpeechLabVoiceContractBrowser` and
   `TestSpeechLabDrawerRespectsAvailabilityBrowser` alongside the feedback fixture.
 
+- Homepage and Space Agent cards use the server-reported status before browser checks. Their bounded `no-cors` probe never labels an opaque response as confirmed ready: it says the server answered but the HTTP status is unknown and keeps the valid link with its settings path. Visible authentication responses keep the link and explain that access needs attention. A browser-blocked HTTPS probe keeps a valid HTTPS link marked unverified; an explicit HTTP failure offers settings without an Open action. Keep the 16 `lang/chat` translations aligned and verify `TestIntegrationsDrawerHandlesHomepageAndSpaceAgentProbeStatesBrowser`.
+
 - Fresh setup displays HTTPS enabled/mode/port and uses `window.isSecureContext`
   for browser capability guidance; support and device permission remain separate.
   HTTPS changes belong to installer/Config. Config confirms HTTPS opt-out through
