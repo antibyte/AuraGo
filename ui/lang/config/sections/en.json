@@ -1,4 +1,5 @@
 {
+  "config.s3.state_runtime_spec_changed": "Not ready. The container differs from the required configuration. Verify your backup before updating.",
   "config.github.allow_delete_label": "Allow repository deletion",
   "config.github.allow_delete_hint": "Off by default. Deletion also requires repository access and read-only mode to be disabled.",
   "config.github.trust_migration_hint": "Legacy trust entry: explicitly select this repository and save the configuration to approve access.",

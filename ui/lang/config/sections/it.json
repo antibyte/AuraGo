@@ -1,4 +1,5 @@
 {
+  "config.s3.state_runtime_spec_changed": "Servizio non pronto. Il contenitore non corrisponde alla configurazione richiesta. Verifica il backup prima di aggiornare.",
   "config.github.allow_delete_label": "Consenti l’eliminazione dei repository",
   "config.github.allow_delete_hint": "Disattivato per impostazione predefinita. L’eliminazione richiede anche l’accesso al repository e la disattivazione della modalità di sola lettura.",
   "config.github.trust_migration_hint": "Autorizzazione precedente: seleziona esplicitamente questo repository e salva la configurazione per approvare l’accesso.",

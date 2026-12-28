@@ -267,6 +267,9 @@ func (m *Manager) Preflight(ctx context.Context) (Preflight, error) {
 			m.status.State = p.Reason
 			m.status.Reason = p.Reason
 			m.status.Ready = false
+			if m.status.AccessState == "ready" {
+				m.status.AccessState = "pending"
+			}
 		}
 		m.mu.Unlock()
 		return p, err
@@ -336,7 +339,6 @@ func (m *Manager) Preflight(ctx context.Context) (Preflight, error) {
 	}
 	m.status.Installed = found
 	m.status.Running = found && info.State.Running
-	m.status.Provisioned = s.Provisioned
 	m.status.ContainerID = info.ID
 	m.status.Endpoint = s.Endpoint
 	m.status.Ready = ready && s.Provisioned

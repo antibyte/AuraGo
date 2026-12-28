@@ -1,4 +1,5 @@
 {
+  "config.s3.state_runtime_spec_changed": "尚未就绪。容器与所需配置不符。请在更新前验证备份。",
   "config.github.allow_delete_label": "允许删除仓库",
   "config.github.allow_delete_hint": "默认关闭。删除还需要仓库访问权限，并关闭只读模式。",
   "config.github.trust_migration_hint": "旧版信任记录：请明确选中此仓库并保存配置，以批准访问。",

@@ -22,6 +22,7 @@ func TestRustFSS3SettingsBrowser(t *testing.T) {
             const path=String(url);const reply=(body,status=200)=>({ok:status<400,status,json:async()=>structuredClone(body)});
             if(path==='/api/rustfs/status'){window.__s3Reads++;return reply(window.__s3Status)}
             if(path.startsWith('/api/rustfs/operations/'))return window.__s3Operation?reply(window.__s3Operation):reply({code:'operation_not_found'},404);
+            if(path==='/api/rustfs/preflight' && window.__s3Status.reason==='runtime_spec_changed')return reply({code:'runtime_spec_changed'},409);
             if(path==='/api/rustfs/preflight')return reply({supported:true,mutation_allowed:true,data_retained:false,placement:'container'});
             if(path==='/api/s3/test'){window.__s3Tests++;return reply({status:'ok'})}
             if(path.startsWith('/api/rustfs/')){
@@ -86,6 +87,20 @@ func TestRustFSS3SettingsBrowser(t *testing.T) {
 	page.MustEval(`async()=>{configData.docker.readonly=false;AuraConfigState.init(configData);window.__s3Status.reason='docker_unavailable';window.__s3Status.ready=false;await s3RefreshStatus(s3ConfigView)}`)
 	if !page.MustEval(`()=>document.querySelector('#s3-rustfs-recreate').disabled&&document.querySelector('#s3-rustfs-status').textContent.includes('Docker nicht verfügbar')&&!document.querySelector('#s3-rustfs-preflight').disabled`).Bool() {
 		t.Fatal("observed Docker failure left lifecycle enabled or displayed stale readiness")
+	}
+	page.MustEval(`async()=>{window.__s3Status.reason='runtime_spec_changed';await s3RefreshStatus(s3ConfigView)}`)
+	if !page.MustEval(`()=>document.querySelector('#s3-rustfs-install').disabled &&
+		!document.querySelector('#s3-rustfs-recreate').disabled &&
+		!document.querySelector('#s3-provider-reason').textContent &&
+		document.querySelector('#s3-rustfs-status').textContent.includes('Läuft') &&
+		document.querySelector('#s3-rustfs-status').textContent.includes('nicht bereit')`).Bool() {
+		t.Fatal("changed image was presented as a fresh installation or healthy runtime")
+	}
+	page.MustElement("#s3-rustfs-preflight").MustClick()
+	waitForJSBool(t, page, `()=>document.querySelector('#s3-rustfs-operation').textContent.includes('Sicherung') &&
+		document.querySelector('#s3-rustfs-details').value==='runtime_spec_changed'`)
+	if page.MustEval(`()=>window.__s3Mutations.length`).Int() != 1 {
+		t.Fatal("runtime mismatch triggered a mutation")
 	}
 	page.MustEval(`async()=>{delete window.__s3Status.reason;window.__s3Status.ready=true;configData.docker.readonly=true;AuraConfigState.init(configData);await s3RefreshStatus(s3ConfigView)}`)
 	if !page.MustEval(`()=>['s3-provider','s3-rustfs-bucket','s3-rustfs-endpoint'].every(id=>document.getElementById(id).getAttribute('aria-label'))&&document.querySelector('[data-path="rustfs.agent_access"]').getAttribute('role')==='switch'&&!!document.querySelector('[data-path="rustfs.agent_access"]').getAttribute('aria-label')`).Bool() {

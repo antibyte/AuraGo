@@ -1,4 +1,5 @@
 {
+  "config.s3.state_runtime_spec_changed": "Inte redo. Behållaren avviker från kraven. Kontrollera säkerhetskopian före uppdateringen.",
   "config.github.allow_delete_label": "Tillåt radering av arkiv",
   "config.github.allow_delete_hint": "Avstängt som standard. Radering kräver också åtkomst till arkivet och att skrivskyddet är avstängt.",
   "config.github.trust_migration_hint": "Äldre behörighet: välj uttryckligen detta arkiv och spara konfigurationen för att godkänna åtkomst.",

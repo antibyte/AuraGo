@@ -93,6 +93,30 @@ func newReconfigureFixture(t *testing.T) *reconfigureFixture {
 	return f
 }
 
+func TestPreviousRuntimeImageKeepsProvisioningWithoutReadiness(t *testing.T) {
+	f := newReconfigureFixture(t)
+	engine := &fixtureEngine{request: func(ctx context.Context, method, path string, body, result any) (int, error) {
+		code, err := f.engineRequest(ctx, method, path, body, result)
+		if info, ok := result.(*containerInfo); ok {
+			info.Config.Image = "rustfs/rustfs:previous-qualified-pin"
+		}
+		return code, err
+	}}
+	m := newManager(context.Background(), f.config, f.vault, quietLogger(), engine, f.server.Client(), f.names)
+	defer closeManager(t, m)
+	m.mu.Lock()
+	m.status.Ready = true
+	m.status.AccessState = "ready"
+	m.mu.Unlock()
+	if _, err := m.Preflight(context.Background()); ErrorCode(err) != "runtime_spec_changed" {
+		t.Fatalf("preflight = %v", err)
+	}
+	status := m.Status()
+	if !status.Installed || !status.Provisioned || !status.Running || status.Ready || status.AccessState == "ready" || status.Reason != "runtime_spec_changed" {
+		t.Fatalf("old image: installed=%t provisioned=%t running=%t ready=%t access=%q reason=%q", status.Installed, status.Provisioned, status.Running, status.Ready, status.AccessState, status.Reason)
+	}
+}
+
 func (f *reconfigureFixture) engineRequest(_ context.Context, method, path string, _ any, result any) (int, error) {
 	f.mu.Lock()
 	s := f.state

@@ -1,4 +1,5 @@
 {
+  "config.s3.state_runtime_spec_changed": "Le service n’est pas prêt. Le conteneur diffère de la configuration requise. Vérifie ta sauvegarde avant la mise à jour.",
   "config.github.allow_delete_label": "Autoriser la suppression de dépôts",
   "config.github.allow_delete_hint": "Désactivé par défaut. La suppression nécessite aussi l’accès au dépôt et la désactivation du mode lecture seule.",
   "config.github.trust_migration_hint": "Ancienne autorisation : sélectionne explicitement ce dépôt et enregistre la configuration pour approuver l’accès.",

@@ -1,4 +1,5 @@
 {
+  "config.s3.state_runtime_spec_changed": "Ikke klar. Containeren afviger fra kravene. Kontrollér din sikkerhedskopi før opdateringen.",
   "config.github.allow_delete_label": "Tillad sletning af repositories",
   "config.github.allow_delete_hint": "Slået fra som standard. Sletning kræver også adgang til repositoriet og deaktiveret skrivebeskyttelse.",
   "config.github.trust_migration_hint": "Ældre tilladelse: vælg dette repository udtrykkeligt, og gem konfigurationen for at godkende adgang.",

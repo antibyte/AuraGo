@@ -1,4 +1,5 @@
 {
+  "config.s3.state_runtime_spec_changed": "Nog niet gereed. De container wijkt af van de vereiste configuratie. Controleer je back-up voordat je bijwerkt.",
   "config.github.allow_delete_label": "Verwijderen van repositories toestaan",
   "config.github.allow_delete_hint": "Standaard uit. Verwijderen vereist ook toegang tot de repository en een uitgeschakelde alleen-lezenmodus.",
   "config.github.trust_migration_hint": "Oude vertrouwensvermelding: selecteer deze repository expliciet en sla de configuratie op om toegang goed te keuren.",

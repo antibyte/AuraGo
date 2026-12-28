@@ -1,4 +1,5 @@
 {
+  "config.s3.state_runtime_spec_changed": "Usługa nie jest gotowa. Kontener różni się od wymaganej konfiguracji. Przed aktualizacją sprawdź kopię zapasową.",
   "config.github.allow_delete_label": "Zezwalaj na usuwanie repozytoriów",
   "config.github.allow_delete_hint": "Domyślnie wyłączone. Usuwanie wymaga też dostępu do repozytorium i wyłączenia trybu tylko do odczytu.",
   "config.github.trust_migration_hint": "Stary wpis zaufania: jawnie wybierz to repozytorium i zapisz konfigurację, aby zatwierdzić dostęp.",

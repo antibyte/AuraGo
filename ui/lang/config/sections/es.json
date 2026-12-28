@@ -1,4 +1,5 @@
 {
+  "config.s3.state_runtime_spec_changed": "Aún no está listo. El contenedor no cumple los requisitos. Verifica tu copia de seguridad antes de actualizar.",
   "config.github.allow_delete_label": "Permitir eliminar repositorios",
   "config.github.allow_delete_hint": "Desactivado por defecto. La eliminación también requiere acceso al repositorio y desactivar el modo de solo lectura.",
   "config.github.trust_migration_hint": "Permiso heredado: selecciona expresamente este repositorio y guarda la configuración para autorizar el acceso.",

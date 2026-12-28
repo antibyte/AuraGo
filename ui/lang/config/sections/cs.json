@@ -1,4 +1,5 @@
 {
+  "config.s3.state_runtime_spec_changed": "Služba není připravena. Nastavení kontejneru se liší od požadavků. Před aktualizací ověř zálohu.",
   "config.github.allow_delete_label": "Povolit mazání repozitářů",
   "config.github.allow_delete_hint": "Ve výchozím stavu vypnuto. Mazání vyžaduje také přístup k repozitáři a vypnutý režim pouze pro čtení.",
   "config.github.trust_migration_hint": "Starý záznam důvěry: pro schválení přístupu výslovně vyber tento repozitář a ulož konfiguraci.",

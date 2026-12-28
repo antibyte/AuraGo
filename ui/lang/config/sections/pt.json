@@ -1,4 +1,5 @@
 {
+  "config.s3.state_runtime_spec_changed": "Ainda não está pronto. O contêiner difere da configuração necessária. Verifique a cópia de segurança antes de atualizar.",
   "config.github.allow_delete_label": "Permitir a eliminação de repositórios",
   "config.github.allow_delete_hint": "Desativado por predefinição. A eliminação também exige acesso ao repositório e a desativação do modo só de leitura.",
   "config.github.trust_migration_hint": "Permissão antiga: seleciona explicitamente este repositório e guarda a configuração para aprovar o acesso.",

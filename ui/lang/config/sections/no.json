@@ -1,4 +1,5 @@
 {
+  "config.s3.state_runtime_spec_changed": "Ikke klar. Beholderen avviker fra kravene. Kontroller sikkerhetskopien før oppdateringen.",
   "config.github.allow_delete_label": "Tillat sletting av repositorier",
   "config.github.allow_delete_hint": "Av som standard. Sletting krever også tilgang til repositoriet og at skrivebeskyttelse er slått av.",
   "config.github.trust_migration_hint": "Eldre tillatelse: velg dette repositoriet uttrykkelig og lagre konfigurasjonen for å godkjenne tilgang.",

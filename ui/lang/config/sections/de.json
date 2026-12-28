@@ -1,4 +1,5 @@
 {
+  "config.s3.state_runtime_spec_changed": "Noch nicht bereit. Der Container weicht von den Vorgaben ab. Prüfe vor dem Update Deine Sicherung.",
   "config.github.allow_delete_label": "Repositories löschen erlauben",
   "config.github.allow_delete_hint": "Standardmäßig aus. Löschen benötigt zusätzlich eine Repository-Freigabe und deaktivierten Nur-Lesen-Modus.",
   "config.github.trust_migration_hint": "Alter Vertrauenseintrag: Wähle dieses Repository ausdrücklich aus und speichere die Konfiguration, um es freizugeben.",

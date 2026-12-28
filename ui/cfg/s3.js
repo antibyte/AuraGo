@@ -199,7 +199,7 @@ function s3UpdateActions() {
 }
 function s3StateText(state) {
     state = ({ pending: 'permission_pending', denied: 'permission_denied', outcome_unknown: 'unknown', rustfs_disabled: 'disabled' })[state] || state;
-    const known = ['disabled', 'not_installed', 'installing', 'ready', 'stopped', 'starting', 'stopping', 'permission_pending', 'permission_denied', 'docker_unavailable', 'unsupported_placement', 'foreign_resource', 'recovery_required', 'stop_unconfirmed', 'accepted', 'running', 'succeeded', 'failed', 'cancelled', 'unknown'];
+    const known = ['disabled', 'not_installed', 'installing', 'ready', 'stopped', 'starting', 'stopping', 'permission_pending', 'permission_denied', 'docker_unavailable', 'unsupported_placement', 'runtime_spec_changed', 'foreign_resource', 'recovery_required', 'stop_unconfirmed', 'accepted', 'running', 'succeeded', 'failed', 'cancelled', 'unknown'];
     return known.includes(state) ? s3Text('state_' + state) : s3Text('unavailable');
 }
 function s3OperationText(operation) {
@@ -215,7 +215,10 @@ async function s3Request(view, path, options = {}) {
 function s3ShowStatus(view) {
     if (!s3ViewCurrent(view)) return;
     const status = view.status;
-    view.root.querySelector('#s3-rustfs-status').textContent = s3StateText(status.reason || status.state) + ' · ' + s3Text('data_access') + ': ' + s3StateText(status.access_state);
+    const state = status.reason || status.state;
+    const runtime = state === 'runtime_spec_changed' && status.installed
+        ? s3StateText(status.running ? 'running' : 'stopped') + ' · ' : '';
+    view.root.querySelector('#s3-rustfs-status').textContent = runtime + s3StateText(state) + ' · ' + s3Text('data_access') + ': ' + s3StateText(status.access_state);
     view.root.querySelector('#s3-rustfs-endpoint').value = status.endpoint || '';
     view.root.querySelector('#s3-rustfs-bucket').readOnly = status.provisioned === true;
     view.root.querySelector('#s3-rustfs-details').value = JSON.stringify(status, null, 2);
@@ -283,7 +286,8 @@ async function s3RustFSAction(action) {
         }
     } catch (error) {
         if (s3ViewCurrent(view) && !view.controller.signal.aborted) {
-            view.root.querySelector('#s3-rustfs-operation').textContent = s3Text('request_failed');
+            view.root.querySelector('#s3-rustfs-operation').textContent = error.message === 'runtime_spec_changed'
+                ? s3StateText(error.message) : s3Text('request_failed');
             view.root.querySelector('#s3-rustfs-details').value = error.message;
         }
     } finally {
