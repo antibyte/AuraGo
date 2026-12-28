@@ -7886,7 +7886,9 @@ Verification (System World):
   window uses a native mode selector with complete translated option names.
   Wider windows keep one-line mode tabs with an explicit active state. Short
   windows collapse the history and programmer readouts, while the keypad keeps
-  a scrollable area.
+  a scrollable area. Keep the history summary at its intrinsic height so flex
+  shrink is absorbed by the keypad instead of clipping the collapsed heading;
+  opening history remains bounded by its own scroll area.
   Compact and short workspace bounds include the full raised dock area so it
   cannot cover keys. Viewport clamps may temporarily reduce the registered
   calculator size, then restore it when the workspace grows; session-restored
