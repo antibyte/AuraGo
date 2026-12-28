@@ -87,6 +87,34 @@ await context.route('**/*', route => {
 const page = await context.newPage();
 page.on('pageerror', error => errors.push(error.message));
 try {
+  const calculator = await context.newPage();
+  calculator.on('pageerror', error => errors.push(error.message));
+  await calculator.setViewportSize({ width: 390, height: 844 });
+  await calculator.goto(origin + '/fixture?window=calculator');
+  const panel = calculator.frameLocator('iframe');
+  await panel.getByText('PCB Calculator', { exact: true }).click();
+  await panel.getByRole('textbox', { name: 'R1 typical (kΩ)' }).waitFor();
+  const names = await panel.getByRole('textbox').evaluateAll(fields => fields.map(field => field.getAttribute('aria-label')));
+  assert.equal(names.length, 19);
+  assert.equal(new Set(names.filter(Boolean)).size, 19);
+  for (const name of names) assert.equal(await panel.getByRole('textbox', { name, exact: true }).count(), 1);
+  for (const target of ['R1', 'R2', 'Vout']) assert.equal(await panel.getByRole('radio', { name: 'Solve for ' + target, exact: true }).count(), 1);
+  assert.equal(await panel.getByRole('button', { name: 'Browse regulators data file' }).count(), 1);
+  const editable = panel.getByRole('textbox').and(panel.locator('input:not([readonly])'));
+  for (const width of [390, 430, 768, 1280]) {
+    await calculator.setViewportSize({ width, height: width === 1280 ? 720 : 844 });
+    await editable.first().waitFor();
+    assert.equal(await editable.count(), 9);
+    for (const field of await editable.all()) {
+      await field.click();
+      assert.ok(await field.evaluate(node => document.activeElement === node), 'calculator must accept focus at ' + width);
+    }
+  }
+  await calculator.setViewportSize({ width: 390, height: 844 });
+  await calculator.goto(appURL);
+  await calculator.getByRole('heading', { name: 'ZiroEDA needs a bigger screen' }).waitFor();
+  await calculator.close();
+  console.log('Ziro calculator: 19 names, solve choices, nine inputs at four sizes and standalone size notice passed.');
   await page.goto(origin + '/fixture');
   await page.locator('[data-ziro="new"]').waitFor();
   await page.waitForFunction(() => !document.querySelector('[data-ziro="new"]').disabled, { timeout: 60000 });

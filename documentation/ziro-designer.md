@@ -58,7 +58,9 @@ bound to that origin, the specific iframe document and a random one-use challeng
 using MessageChannel. Navigation and disposal revoke access and pending work.
 The upstream manager is replaced by editor launch buttons in embedded mode;
 the parent toolbar owns project opening, creation and Shared save decisions.
-Narrow windows scroll the editor at its usable minimum size.
+In a narrow Desktop window, scroll inside the editor to reach the remaining
+controls. Resizing keeps the project open. The standalone Ziro page retains
+its small-screen notice.
 
 Build locally:
 

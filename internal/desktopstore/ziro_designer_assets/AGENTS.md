@@ -18,6 +18,9 @@ The parent Store owns lifecycle/publication. Desktop `ziro-files.js` and
   inspecting the new upstream. Preserve all editor flush callbacks; explicit
   Shared snapshots must propagate serialization failures and include binary and
   newly generated files. Open-file state alone can be stale.
+- Keep the responsive editor mounted in an embedded Desktop window when the
+  screen size or pointer changes. Standalone Ziro retains its small-screen
+  notice. Verify the calculator in both contexts with `test-ziro-browser.mjs`.
 - The image serves static assets as `node`, port 8080, without writable project
   mounts, secrets or Docker access. Cloud, AI, telemetry and external library
   fallbacks stay disabled; enforce self-only runtime connections through CSP.

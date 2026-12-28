@@ -14,6 +14,10 @@ async function change(file, replacements) {
     await writeFile(path.join(source, file), text);
 }
 await copyFile(path.join(adapter, 'aurago_bridge.ts'), path.join(source, 'designer/src/aurago_bridge.ts'));
+await change('designer/src/mobile/DesktopGate.tsx', [
+    ["import { useDesktopGate }", "import { auraGoEmbedded } from '../aurago_bridge.js';\nimport { useDesktopGate }"],
+    ['if (gated) return <GateCard />;', 'if (gated && !auraGoEmbedded) return <GateCard />;'],
+]);
 await change('designer/src/App.tsx', [
     ["import { OUTPUT_DOWNLOADER }", "import { flushSync } from 'react-dom';\nimport { installAuraGoBridge, auraGoProjectId, auraGoChanged, auraGoSave, auraGoEmbedded } from './aurago_bridge.js';\nimport { OUTPUT_DOWNLOADER }"],
     [': { name: f.name, text: dec.decode(f.bytes) };', ': { name: f.name, text: dec.decode(f.bytes), bytes: f.bytes };'],
