@@ -1,4 +1,12 @@
 {
+  "desktop.store.reload_catalog": "Recharger la liste des applications",
+  "desktop.store.update_package": "Mettre à jour le paquet {{app}}",
+  "desktop.store.agent_status": "Agent · {{status}}",
+  "desktop.store.ig_separate": "Configuration distincte",
+  "desktop.store.ig_unknown": "État indisponible",
+  "desktop.store.ig_help_uptime-kuma": "La connexion web et l’accès de l’agent sont distincts. Le test dans les paramètres vérifie l’instance qui y est sélectionnée. Pour lire les mesures de cette installation, l’agent a besoin de sa clé API.",
+  "desktop.store.first_n8n": "À la première ouverture, le propriétaire crée son compte dans n8n.",
+  "desktop.store.first_bytestash": "Le propriétaire doit créer le premier compte ByteStash. Avant de confirmer, vérifie à qui seront attribués les extraits de code existants.",
   "docker_manager.sort_order": "Tri",
   "docker_manager.sort_ascending": "Croissant",
   "docker_manager.sort_descending": "Décroissant",

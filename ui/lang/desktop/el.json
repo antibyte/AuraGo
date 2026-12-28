@@ -1,4 +1,12 @@
 {
+  "desktop.store.reload_catalog": "Επαναφόρτωση της λίστας εφαρμογών",
+  "desktop.store.update_package": "Ενημέρωση πακέτου {{app}}",
+  "desktop.store.agent_status": "Βοηθός · {{status}}",
+  "desktop.store.ig_separate": "Ξεχωριστή ρύθμιση",
+  "desktop.store.ig_unknown": "Μη διαθέσιμη κατάσταση",
+  "desktop.store.ig_help_uptime-kuma": "Η σύνδεση στον ιστό και η πρόσβαση του βοηθού είναι ανεξάρτητες. Η δοκιμή στις ρυθμίσεις αφορά την επιλεγμένη εγκατάσταση. Για τις μετρήσεις ο βοηθός χρειάζεται το κλειδί API αυτής της εγκατάστασης.",
+  "desktop.store.first_n8n": "Στο πρώτο άνοιγμα ο κάτοχος δημιουργεί λογαριασμό στο n8n.",
+  "desktop.store.first_bytestash": "Ο κάτοχος πρέπει να δημιουργήσει τον πρώτο λογαριασμό ByteStash. Έλεγξε σε ποιον θα ανατεθούν τα υπάρχοντα αποσπάσματα πριν επιβεβαιώσεις.",
   "docker_manager.sort_order": "Ταξινόμηση",
   "docker_manager.sort_ascending": "Αύξουσα",
   "docker_manager.sort_descending": "Φθίνουσα",

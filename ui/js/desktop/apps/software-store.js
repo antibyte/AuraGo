@@ -122,7 +122,7 @@
                             <button type="button" class="vd-store-search-clear" data-store-search-clear aria-label="${esc(t('desktop.store.search_clear'))}" title="${esc(t('desktop.store.search_clear'))}" hidden>${iconMarkup('x', 'x', 'vd-store-btn-icon', 14)}</button>
                         </label>
                         <div class="vd-store-count" aria-live="polite"></div>
-                        <button type="button" class="vd-store-btn vd-store-icon-btn" data-action="refresh" aria-label="${esc(t('desktop.context_refresh'))}" title="${esc(t('desktop.context_refresh'))}">${iconMarkup('refresh', 'R', 'vd-store-btn-icon', 16)}</button>
+                        <button type="button" class="vd-store-btn vd-store-icon-btn" data-action="refresh" aria-label="${esc(t('desktop.store.reload_catalog'))}" title="${esc(t('desktop.store.reload_catalog'))}">${iconMarkup('refresh', 'R', 'vd-store-btn-icon', 16)}</button>
                     </div>
                     <div class="vd-store-warning" hidden>${iconMarkup('info', '!', 'vd-store-warning-icon', 16)}<span class="vd-store-warning-text"></span></div>
                     <div class="vd-store-grid"></div>
@@ -316,6 +316,7 @@
                 if ((token !== loadToken && !allowSupersededInitialRender) || !storeGridReady()) return;
                 catalog = activeStoreCatalogEntries(body.catalog || []);
                 installed = activeInstalledStoreApps(body.installed || []);
+                integrationStates.clear();
                 dockerAvailable = body.docker_available !== false;
                 mutationsAllowed = body.mutations_allowed !== false && dockerAvailable;
                 mutationDisabledReason = body.mutation_disabled_reason || '';
@@ -327,10 +328,17 @@
                 resumeActiveOperationPolling();
                 initialCatalogLoaded = true;
                 await Promise.all(installed.filter(app => integrationApps.has(app.app_id)).map(async app => {
+                    let state;
                     try {
                         const connection = await api('/api/desktop/store/apps/' + app.app_id + '/integration');
-                        if (token === loadToken && storeGridReady()) integrationStates.set(app.app_id, connection.state);
-                    } catch (_) { if (token === loadToken) integrationStates.set(app.app_id, 'error'); }
+                        state = integrationState(connection);
+                    } catch (_) {
+                        state = 'unknown';
+                    }
+                    // A dialog can return a newer status while this catalog read is in flight.
+                    if (token === loadToken && storeGridReady() && !integrationStates.has(app.app_id)) {
+                        integrationStates.set(app.app_id, state);
+                    }
                 }));
                 if (token === loadToken && storeGridReady()) renderCards();
             } catch (err) {
@@ -592,6 +600,17 @@
             return `<div class="vd-store-logo-wrap">${logo}${fallback}</div>`;
         }
 
+        function integrationState(connection) {
+            if (connection?.conflict && connection.state === 'error' && !connection.message) return 'separate';
+            return connection?.state || 'unknown';
+        }
+
+        function firstAccountHint(id) {
+            if (id === 'n8n') return t('desktop.store.first_n8n');
+            if (id === 'bytestash') return t('desktop.store.first_bytestash');
+            return '';
+        }
+
         function cardMarkup(entry) {
             const app = installedFor(entry.id);
             const operation = busy.get(entry.id) || activeOperationForApp(app);
@@ -611,11 +630,14 @@
             const imageText = String(entry.image || '');
             const subText = [categoryText, imageText].filter(Boolean).join(' · ');
             const iconButton = (action, iconKey, glyph, label, guarded, extraClass) => `<button type="button" class="vd-store-btn vd-store-icon-btn${extraClass ? ' ' + extraClass : ''}" data-action="${action}" aria-label="${esc(label)}" ${guarded && disabledAttrs ? disabledAttrs : `title="${esc(label)}"`}>${iconMarkup(iconKey, glyph, 'vd-store-btn-icon', 16)}</button>`;
-            const igState = integrationStates.get(entry.id) || 'setup_required';
-            const igLabel = t('desktop.store.ig_' + igState);
+            const igState = integrationStates.get(entry.id);
+            const igStatus = igState ? t('desktop.store.ig_' + igState) : t('desktop.loading');
+            const igLabel = integrationApps.has(entry.id) ? t('desktop.store.agent_status', { status: igStatus }) : '';
+            const accountHint = app && igState !== 'connected' ? firstAccountHint(entry.id) : '';
+            const updateLabel = t('desktop.store.update_package', { app: entry.name || entry.id });
             const igTone = igState === 'connected' ? 'is-connected' : igState === 'error' ? 'is-error' : 'is-setup';
             const needsUpdate = !!app && app.update_required === true;
-            const updateButton = needsUpdate ? '' : iconButton('update', 'download', 'U', t('desktop.store.update'), true);
+            const updateButton = needsUpdate ? '' : iconButton('update', 'download', 'U', updateLabel, true);
             const showStatus = !!(app || operation);
             return `<article class="vd-store-card ${installedCard ? 'is-installed' : 'is-available'} status-${esc(status)}" data-app-id="${esc(entry.id)}" tabindex="-1" aria-current="${entry.id === targetAppID ? 'true' : 'false'}">
                 <div class="vd-store-card-head">
@@ -628,12 +650,13 @@
                 </div>
                 <div class="vd-store-card-desc${expandedDescriptions.has(entry.id) ? ' is-expanded' : ''}">${esc(entryDescription(entry))}</div>
                 ${warningText ? `<div class="vd-store-card-warning">${esc(warningText)}</div>` : ''}
-                ${needsUpdate ? `<div class="vd-store-card-warning vd-store-update-warning" role="status"><span>${esc(t('desktop.store.update_required'))}</span><button type="button" class="vd-store-btn vd-store-update" data-action="update" ${disabledAttrs}>${iconMarkup('download', 'U', 'vd-store-btn-icon', 15)}<span>${esc(t('desktop.store.update'))}</span></button></div>` : ''}
+                ${accountHint ? `<p class="vd-store-account-hint">${esc(accountHint)}</p>` : ''}
+                ${needsUpdate ? `<div class="vd-store-card-warning vd-store-update-warning" role="status"><span>${esc(t('desktop.store.update_required'))}</span><button type="button" class="vd-store-btn vd-store-update" data-action="update" aria-label="${esc(updateLabel)}" ${disabledAttrs}>${iconMarkup('download', 'U', 'vd-store-btn-icon', 15)}<span>${esc(updateLabel)}</span></button></div>` : ''}
                 ${operationError ? `<div class="vd-store-card-warning" role="alert">${esc(operationError)}</div>` : ''}
                 ${operation ? `<div class="vd-store-progress"><div class="vd-store-progress-bar" role="progressbar" aria-label="${esc(statusLabel(status, operation))}"></div><span>${esc(statusLabel(operation.status, operation))}</span></div>` : ''}
                 ${app ? `<div class="vd-store-meta">
                     <span class="vd-store-chip">${esc(access)}</span>
-                    ${integrationApps.has(entry.id) ? `<button type="button" class="vd-store-chip vd-store-chip-btn ${igTone}" data-action="integration" title="${esc(t('desktop.store.ig_connect'))} · ${esc(igLabel)}" aria-label="${esc(t('desktop.store.ig_connect'))} · ${esc(igLabel)}">${iconMarkup('link', 'L', 'vd-store-btn-icon', 13)}<span>${esc(igLabel)}</span></button>` : ''}
+                    ${integrationApps.has(entry.id) ? `<button type="button" class="vd-store-chip vd-store-chip-btn ${igTone}" data-action="integration" title="${esc(entry.name || entry.id)} · ${esc(t('desktop.store.ig_connect'))} · ${esc(igLabel)}" aria-label="${esc(entry.name || entry.id)} · ${esc(t('desktop.store.ig_connect'))} · ${esc(igLabel)}">${iconMarkup('link', 'L', 'vd-store-btn-icon', 13)}<span>${esc(igLabel)}</span></button>` : ''}
                 </div>` : ''}
                 <div class="vd-store-actions">
                     ${app ? `<button type="button" class="vd-store-btn vd-store-primary" data-action="open">${iconMarkup('browser', 'O', 'vd-store-btn-icon', 15)}<span>${esc(storeOpenLabel(entry))}</span></button>` : ''}
@@ -995,7 +1018,7 @@
                 overlay.innerHTML = `<form class="vd-modal vd-store-modal" role="dialog" aria-modal="true" aria-label="${label('connect')}">
                     <div class="vd-modal-title">${esc(catalog.find(item => item.id === appId)?.name || appId)} · ${label('connect')}</div>
                     <p class="vd-store-modal-copy">${label('intro')}</p>
-                    ${['n8n', 'node-red', 'olivetin', 'bytestash', 'beszel', 'filebrowser-quantum', 'stirling-pdf', 'ziro-designer', 'velxio'].includes(appId) ? `<p class="vd-store-modal-copy">${label('help_' + appId)}</p>` : ''}
+                    ${['uptime-kuma', 'n8n', 'node-red', 'olivetin', 'bytestash', 'beszel', 'filebrowser-quantum', 'stirling-pdf', 'ziro-designer', 'velxio'].includes(appId) ? `<p class="vd-store-modal-copy">${label('help_' + appId)}</p>` : ''}
                     <button type="button" class="vd-button" data-ig-open>${esc(t('desktop.store.open'))}</button>
                     ${saved.containerized && appId !== 'ziro-designer' ? `<label class="vd-store-field"><span>${esc(t('desktop.store.pg_network'))}</span><select name="docker_network"><option value="">—</option>${(saved.networks || []).map(name => `<option value="${esc(name)}">${esc(name)}</option>`).join('')}</select></label>` : ''}
                     ${['ziro-designer', 'velxio'].includes(appId) ? '' : field('url')}${['adguard-home', 'beszel', 'filebrowser-quantum'].includes(appId) ? field('username') : ''}
@@ -1025,8 +1048,9 @@
                     for (const name of grants) form.elements[name].checked = !!connection[name];
                     if (form.elements.allowed_ids) form.elements.allowed_ids.value = (connection.allowed_ids || []).join(', ');
                     form.querySelector('[data-ig-stored]').textContent = connection.credential_stored ? t('desktop.store.ig_stored') : '';
-                    status.textContent = connection.message || t('desktop.store.ig_' + connection.state);
-                    integrationStates.set(appId, connection.state);
+                    const state = integrationState(connection);
+                    status.textContent = connection.message || t('desktop.store.ig_' + state);
+                    integrationStates.set(appId, state);
                     dirty = false;
                     test.disabled = !mutationsAllowed || !connection.revision;
                 };

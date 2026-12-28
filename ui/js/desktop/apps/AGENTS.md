@@ -3389,7 +3389,12 @@ buttons and menu popovers remain excluded from those gestures.
   including Beszel, PrintGuard and God’s Eye. Autofill cannot replace a saved
   value or mark the form dirty. Tests use saved settings only. Closing clears credentials and
   aborts requests. Preserve focus trapping and all sixteen `desktop.store.ig_*`
-  translations. Verify the Store disposal browser test and connection tests.
+  translations. Distinguish an independently configured target from an explicit
+  probe failure or unreadable status. Keep catalog reload distinct from package
+  updates and include the app name in each update action. Explain the first
+  owner's role for n8n and ByteStash without creating or claiming accounts.
+  Verify `TestDesktopStoreConnectionStatesBrowser`, the Store disposal browser
+  test and connection tests.
 
 - Store Open WebUI connection settings expose the internal relay port and a
   write-only administrator token. Saving adds its provider; testing is read-only.

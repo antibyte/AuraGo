@@ -1,4 +1,12 @@
 {
+  "desktop.store.reload_catalog": "ऐप सूची फिर से लोड करें",
+  "desktop.store.update_package": "{{app}} पैकेज अपडेट करें",
+  "desktop.store.agent_status": "एजेंट · {{status}}",
+  "desktop.store.ig_separate": "अलग से कॉन्फ़िगर किया गया",
+  "desktop.store.ig_unknown": "स्थिति उपलब्ध नहीं है",
+  "desktop.store.ig_help_uptime-kuma": "वेब साइन-इन और एजेंट की पहुँच अलग हैं। सेटिंग में जाँच उसी इंस्टेंस की होती है जिसे वहाँ चुना गया है। इस इंस्टॉलेशन के आँकड़े पढ़ने के लिए एजेंट को इसकी API कुंजी चाहिए।",
+  "desktop.store.first_n8n": "पहली बार n8n खोलने पर मालिक वहीं अपना खाता बनाए।",
+  "desktop.store.first_bytestash": "पहला ByteStash खाता मालिक को बनाना चाहिए। पुष्टि से पहले देखें कि मौजूदा कोड स्निपेट किसके खाते में जाएँगे।",
   "docker_manager.sort_order": "क्रम",
   "docker_manager.sort_ascending": "आरोही",
   "docker_manager.sort_descending": "अवरोही",

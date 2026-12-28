@@ -1,4 +1,12 @@
 {
+  "desktop.store.reload_catalog": "Applijst opnieuw laden",
+  "desktop.store.update_package": "Pakket van {{app}} bijwerken",
+  "desktop.store.agent_status": "Agent · {{status}}",
+  "desktop.store.ig_separate": "Apart ingesteld",
+  "desktop.store.ig_unknown": "Status niet beschikbaar",
+  "desktop.store.ig_help_uptime-kuma": "Aanmelden via het web staat los van toegang voor de agent. De test in de instellingen controleert de daar gekozen instantie. Voor de meetwaarden van deze installatie heeft de agent de bijbehorende API-sleutel nodig.",
+  "desktop.store.first_n8n": "Bij de eerste start maakt de eigenaar een account aan in n8n.",
+  "desktop.store.first_bytestash": "Laat de eigenaar het eerste ByteStash-account aanmaken. Controleer aan wie bestaande codefragmenten worden toegewezen voordat je bevestigt.",
   "docker_manager.sort_order": "Sortering",
   "docker_manager.sort_ascending": "Oplopend",
   "docker_manager.sort_descending": "Aflopend",
