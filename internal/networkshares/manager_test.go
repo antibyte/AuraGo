@@ -217,26 +217,33 @@ func TestManagerListsExternalSharesReadOnlyAndHidesOutsideRoots(t *testing.T) {
 	if err := os.Mkdir(inside, 0o750); err != nil {
 		t.Fatal(err)
 	}
-	adapter := &fakeAdapter{
-		status: Status{
-			Supported: true, Usable: true,
-			SMB: ProtocolStatus{Readable: true, Writable: true},
-		},
-		shares: []observedShare{
-			{ShareSpec: ShareSpec{Protocol: ProtocolSMB, Name: "external", Path: inside}, Active: true},
-			{ShareSpec: ShareSpec{Protocol: ProtocolSMB, Name: "hidden", Path: outside}, Active: true},
-		},
-	}
-	manager := testManager(t, root, adapter)
-	shares, err := manager.List(context.Background())
-	if err != nil {
-		t.Fatalf("List: %v", err)
-	}
-	if len(shares) != 1 || shares[0].Managed || shares[0].Mutable || shares[0].Name != "external" {
-		t.Fatalf("scoped external shares = %+v", shares)
-	}
-	if err := manager.Delete(context.Background(), shares[0].ID); ErrorCode(err) != ErrorNotManaged {
-		t.Fatalf("external Delete error = %v, code=%q", err, ErrorCode(err))
+	for _, protocol := range []string{ProtocolSMB, ProtocolNFS} {
+		t.Run(protocol, func(t *testing.T) {
+			adapter := &fakeAdapter{
+				status: Status{
+					Supported: true, Usable: true,
+					SMB: ProtocolStatus{Readable: true, Writable: true},
+					NFS: ProtocolStatus{Readable: true, Writable: true},
+				},
+				shares: []observedShare{
+					{ShareSpec: ShareSpec{Protocol: protocol, Name: "external", Path: inside}, Active: true},
+					{ShareSpec: ShareSpec{Protocol: protocol, Name: "hidden", Path: outside}, Active: true},
+				},
+			}
+			manager := testManager(t, root, adapter)
+			manager.options.ReadOnly = true
+			shares, err := manager.List(t.Context())
+			if err != nil {
+				t.Fatalf("List: %v", err)
+			}
+			if len(shares) != 1 || shares[0].Managed || shares[0].Mutable || shares[0].Name != "external" || shares[0].Protocol != protocol {
+				t.Fatalf("scoped external shares = %+v", shares)
+			}
+			manager.options.ReadOnly = false
+			if err := manager.Delete(context.Background(), shares[0].ID); ErrorCode(err) != ErrorNotManaged {
+				t.Fatalf("external Delete error = %v, code=%q", err, ErrorCode(err))
+			}
+		})
 	}
 }
 
