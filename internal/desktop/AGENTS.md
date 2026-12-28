@@ -181,8 +181,13 @@ The Service owns authorization, read-only state, mutation locks and cache invali
   scripts, manuals, license files and OpenSCAD build archive in `assets/web-assets.json`.
   CSG probes MEDUSA before changing the scene and uses the bundled Manifold WASM
   worker when the native service is unavailable. If both engines are unavailable,
-  report the reason and preserve the source objects. The NASSCAD browser fixture
-  checks an offline overlapping-solid subtraction in the opaque-origin workspace.
+  report the reason and preserve the source objects. Undo/Redo remains available
+  when IndexedDB is blocked in the opaque workspace: keep its journal bounded in
+  session memory, show that it clears when the window closes, and never persist it
+  through another storage API or relax the sandbox. At narrow window widths, keep
+  the menubar horizontally navigable and anchor the Objects panel within the app.
+  The NASSCAD browser fixture checks opaque-origin CSG, session Undo/Redo and the
+  menu and Objects panel at 1280×720 and 359×640.
 - Install the monolithic entry last. Create workspace files exclusively. Only
   an exact size and SHA-256 match for a known earlier `Apps/nasscad/index.html`
   selects a side-by-side upgrade under `Apps/nasscad/<version>/`. If a previous

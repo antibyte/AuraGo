@@ -372,6 +372,12 @@ html[data-theme="dark"] #help-overlay a,html[data-theme="dark"] #help-overlay a:
 #ppn .vb-btn{min-height:26px;padding:3px 8px;font-size:12px;}
 #opn{top:34px;right:420px;width:220px;max-height:calc(100vh - 74px);}
 
+/* NASSCAD narrow workspace: keep all panels inside the app window. */
+@media(max-width:900px){
+  #opn{left:auto!important;right:6px!important;width:min(220px,calc(100vw - 12px));}
+  #ppn{left:auto!important;right:6px!important;width:min(410px,calc(100vw - 12px));}
+  #tbx{width:min(275px,calc(100vw - 12px));}
+}
 /* ── Menubar ────────────────────────────────────────────── */
 #mbar{
   position:absolute;top:0;left:0;right:0;height:30px;
@@ -379,7 +385,16 @@ html[data-theme="dark"] #help-overlay a,html[data-theme="dark"] #help-overlay a:
   border-bottom:1px solid var(--lo);
   box-shadow:0 2px 6px var(--shadow);
   display:flex;align-items:center;padding:0 4px;z-index:200;font-size:13px;
+  min-width:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;scroll-behavior:smooth;
 }
+#mbar>.mi,#mbar>.msep,#mbar>#app-logo{flex-shrink:0;}
+#mbar::-webkit-scrollbar{height:6px;}
+#mbar::-webkit-scrollbar-thumb{background:var(--lo);border-radius:3px;}
+#mbar-prev,#mbar-more{position:sticky;z-index:220;align-self:stretch;flex:0 0 auto;border-left:1px solid var(--lo);border-radius:0;background:var(--panel);color:var(--accent);font-weight:700;}
+#mbar-prev{right:64px;}
+#mbar-more{right:0;margin-left:auto;}
+#mbar-prev[hidden],#mbar-more[hidden]{display:none!important;}
+#mbar-prev:focus-visible,#mbar-more:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;}
 .mi{
   padding:2px 6px;cursor:pointer;user-select:none;font-size:12px;font-weight:500;
   border-radius:var(--radius-sm);transition:background 0.1s,color 0.1s;
@@ -1188,7 +1203,7 @@ html[data-theme="dark"] #nass-welcome{background:rgba(35,37,56,.55);border-color
 </div>
 
 <!-- MENUBAR -->
-<div id="mbar">
+<div id="mbar" tabindex="0" aria-label="NASSCAD menu commands; use the scroll controls to reach the full menu">
   <span id="app-logo" style="padding:2px 10px;font-weight:900;font-size:14px;letter-spacing:1px;color:var(--title-fg);background:var(--title-bg);border-right:2px solid var(--dklo);margin-right:3px;display:flex;align-items:center;height:100%;user-select:none;">⬡ NASSCAD <span style="font-size:9px;font-weight:400;opacity:0.8;margin-left:4px">V4.7.0</span></span>
   <div class="msep"></div>
   <span class="mi" onclick="newProject()">📄 New</span>
@@ -1218,7 +1233,8 @@ html[data-theme="dark"] #nass-welcome{background:rgba(35,37,56,.55);border-color
   <div class="msep"></div>
   <span class="mi" id="oscad-mi" onclick="NASSOpenSCAD.open()" title="OpenSCAD — the official OpenSCAD engine (F5 preview, F6 render, Customizer)">⬡ OpenSCAD</span>
   <div class="msep"></div>
-  <span style="flex:1"></span>
+<button type="button" class="mi" id="mbar-prev" hidden aria-label="Scroll to earlier menu commands" title="Scroll to earlier menu commands">‹ Prev</button>
+  <button type="button" class="mi" id="mbar-more" hidden aria-label="Scroll to more menu commands" title="Scroll to more menu commands">More ›</button>
 </div>
 
 <div id="help-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:500;align-items:center;justify-content:center;">
@@ -5599,7 +5615,7 @@ function init(){
   // _initWorker() appelé APRÈS idbLoadSettings() → workerCap IDB garanti correct
 
   // ── IDB init async ──
-  idbInit().catch(e=>nasLog('ERROR','IDB init: '+e.message));
+  idbInit().catch(e=>{_sessionUndoNotice();nasLog('ERROR','IDB init: '+e.message);});
 
   // ── GeometryPool init ──
   // Called from idbLoadSettings() after reading poolSize from IDB.
@@ -12536,22 +12552,86 @@ function _journalData(){
 }
 
 // ── IDB helpers — structured clone natif (pas de JSON.stringify) ─────
-function _idbJournalPut(label, data){
-  return new Promise((resolve,reject)=>{
-    if(!_idbReady){ reject(new Error('IDB not ready')); return; }
-    // IDB structured clone : TypedArrays copiés en C++, zéro overhead JS
-    const req = idbTx('nasscad_undo_journal','readwrite')
-                  .add({label, ts:Date.now(), snap:data});
-    req.onsuccess = ()=> resolve(req.result);
-    req.onerror   = ()=> reject(req.error);
-  });
+const UNDO_SESSION_BYTES_MAX = 64 * 1024 * 1024;
+const _sessionUndoJournal = new Map();
+let _sessionUndoSeq = 0;
+let _sessionUndoBytes = 0;
+let _sessionUndoNoticeShown = false;
+function _sessionUndoNotice(){
+  if(_sessionUndoNoticeShown) return;
+  _sessionUndoNoticeShown = true;
+  const message = 'Undo and Redo history stays in this open NASSCAD window and clears when it closes.';
+  const el = document.getElementById('idb-status');
+  if(el){ el.title = message; el.setAttribute('aria-label', message); }
+  idbSetStatus('⚠ Session Undo', 'var(--warn)');
 }
-function _idbJournalGet(key){
+function _sessionJournalSize(value, seen=new WeakSet()){
+  if(value == null) return 4;
+  if(typeof value === 'string') return value.length * 2 + 16;
+  if(typeof value === 'number' || typeof value === 'boolean') return 8;
+  if(typeof value !== 'object') return 0;
+  if(seen.has(value)) return 0;
+  seen.add(value);
+  if(ArrayBuffer.isView(value)) return value.byteLength + 32;
+  if(value instanceof ArrayBuffer) return value.byteLength + 24;
+  let bytes = Array.isArray(value) ? 24 : 48;
+  for(const key of Object.keys(value)) bytes += key.length * 2 + 8 + _sessionJournalSize(value[key], seen);
+  return bytes;
+}
+function _sessionJournalTrim(protectedKey){
+  let removed = 0;
+  while(_sessionUndoBytes > UNDO_SESSION_BYTES_MAX){
+    let victim = null;
+    for(const key of _sessionUndoJournal.keys()){
+      if(key === protectedKey || _undoKeys[_undoKeys.length-1] === key || _redoKeys[_redoKeys.length-1] === key) continue;
+      victim = key;
+      break;
+    }
+    if(victim === null) break;
+    const row = _sessionUndoJournal.get(victim);
+    _sessionUndoJournal.delete(victim);
+    _sessionUndoBytes = Math.max(0, _sessionUndoBytes - row.bytes);
+    _undoKeys = _undoKeys.filter(key => key !== victim);
+    _redoKeys = _redoKeys.filter(key => key !== victim);
+    delete _undoLabels[victim];
+    removed++;
+  }
+  if(removed) nasLog('WARN', 'Temporary Undo history trimmed to stay under 64 MiB.');
+  if(_sessionUndoBytes > UNDO_SESSION_BYTES_MAX && _sessionUndoJournal.size <= 2) nasLog('WARN', 'Keeping the latest large Undo checkpoints; temporary history is above its 64 MiB target.');
+}
+function _sessionJournalPut(label, data){
+  _sessionUndoNotice();
+  const snapshot = structuredClone(data);
+  const bytes = _sessionJournalSize(snapshot);
+  const key = 'session:' + (++_sessionUndoSeq);
+  _sessionUndoJournal.set(key, {label, snapshot, bytes});
+  _sessionUndoBytes += bytes;
+  _sessionJournalTrim(key);
+  return key;
+}
+async function _idbJournalPut(label, data){
+  if(!_idbReady) return _sessionJournalPut(label, data);
+  try{
+    return await new Promise((resolve,reject)=>{
+      const req = idbTx('nasscad_undo_journal','readwrite').add({label, ts:Date.now(), snap:data});
+      req.onsuccess = ()=> resolve(req.result);
+      req.onerror = ()=> reject(req.error);
+    });
+  }catch(e){
+    nasLog('WARN', 'IDB journal write failed; using temporary Undo: ' + e.message);
+    return _sessionJournalPut(label, data);
+  }
+}
+async function _idbJournalGet(key){
+  if(typeof key === 'string' && key.startsWith('session:')){
+    const row = _sessionUndoJournal.get(key);
+    return row ? structuredClone(row.snapshot) : null;
+  }
+  if(!_idbReady) throw new Error('IDB not ready for persistent journal key');
   return new Promise((resolve,reject)=>{
-    if(!_idbReady){ reject(new Error('IDB not ready')); return; }
     const req = idbTx('nasscad_undo_journal','readonly').get(key);
     req.onsuccess = ()=> resolve(req.result ? req.result.snap : null);
-    req.onerror   = ()=> reject(req.error);
+    req.onerror = ()=> reject(req.error);
   });
 }
 function _idbJournalDelete(key){
@@ -12604,7 +12684,6 @@ let _journalQueue = [];
 // _commitJournal() avec le snap déjà gelé au moment de la mise en file.
 async function undoPush(label='action'){
   const snap = _journalData();                // capture SYNCHRONE — AVANT tout busy-check/await
-  if(!_idbReady){ nasLog('WARN','undoPush: IDB not ready — skipped'); return; }
   if(_journalBusy){
     return new Promise(resolve => { _journalQueue.push({label, snap, resolve}); });
   }
@@ -12662,7 +12741,7 @@ function _undoDrop(key){
 
 // ── undoAction ───────────────────────────────────────────────────────
 async function undoAction(){
-  if(!_undoKeys.length || !_idbReady || _journalBusy || _csgBusy) return;
+  if(!_undoKeys.length || _journalBusy || _csgBusy) return;
   _journalBusy = true;
   _updUndoBtns();
   try{
@@ -12694,7 +12773,7 @@ async function undoAction(){
 
 // ── redoAction ───────────────────────────────────────────────────────
 async function redoAction(){
-  if(!_redoKeys.length || !_idbReady || _journalBusy || _csgBusy) return;
+  if(!_redoKeys.length || _journalBusy || _csgBusy) return;
   _journalBusy = true;
   _updUndoBtns();
   try{
@@ -12728,7 +12807,7 @@ function _updUndoBtns(){
   const bu = document.getElementById('btn-undo');
   const br = document.getElementById('btn-redo');
   const uN = _undoKeys.length, rN = _redoKeys.length;
-  const busy = !_idbReady || _journalBusy || _csgBusy;
+  const busy = _journalBusy || _csgBusy;
   if(bu){
     bu.disabled = !uN || busy;
     bu.style.opacity = uN ? '1' : '0.35';
@@ -20553,7 +20632,7 @@ async function idbInit(){
     };
     req.onerror = ev => {
       nasLog('ERROR', 'IDB open failed: '+ev.target.error);
-      idbSetStatus('✗ IDB error','var(--danger)');
+      _sessionUndoNotice();
       // Fallback: IDB unavailable → init pool with default
       if(!GeometryPool.initialized){ GeometryPool.init(); updPoolStats(); }
       reject(ev.target.error);
@@ -22641,6 +22720,35 @@ var _tkRotOn = true;
         }
     };
     window.AuraNasscadEmail = api;
+})();
+</script>
+<script>
+(function(){
+  const bar = document.getElementById('mbar');
+  const prev = document.getElementById('mbar-prev');
+  const more = document.getElementById('mbar-more');
+  if(!bar || !prev || !more) return;
+  function sync(){
+    const max = Math.max(0, bar.scrollWidth - bar.clientWidth);
+    const overflow = max > 2;
+    more.hidden = !overflow;
+    prev.hidden = !overflow;
+    if(!overflow){ bar.scrollLeft = 0; return; }
+    prev.disabled = bar.scrollLeft <= 2;
+    more.disabled = bar.scrollLeft >= max - 2;
+  }
+  prev.addEventListener('click', function(){bar.scrollBy({left:-Math.max(120,bar.clientWidth*.75),behavior:'smooth'});});
+  more.addEventListener('click', function(){
+    bar.scrollBy({left:Math.max(120,bar.clientWidth*.75),behavior:'smooth'});
+  });
+  bar.addEventListener('keydown', function(e){
+    if(e.target!==bar || (e.key!=='ArrowLeft' && e.key!=='ArrowRight')) return;
+    e.preventDefault();
+    bar.scrollBy({left:(e.key==='ArrowRight'?1:-1)*Math.max(120,bar.clientWidth*.75),behavior:'smooth'});
+  });
+  bar.addEventListener('scroll', sync, {passive:true});
+  window.addEventListener('resize', function(){requestAnimationFrame(sync);}, {passive:true});
+  requestAnimationFrame(sync);
 })();
 </script>
 </body>

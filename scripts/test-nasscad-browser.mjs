@@ -38,7 +38,9 @@ const server = http.createServer((req,res) => {
   res.end(name === 'index.html' ? html : fs.readFileSync(path.join(root, name)));
 });
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-const browser = await chromium.launch({channel:'chrome',headless:true});
+console.log('NASSCAD browser fixture: launching Chrome');
+const browser = await chromium.launch({channel:'chrome',headless:true,timeout:30000});
+console.log('NASSCAD browser fixture: Chrome launched');
 try {
   const routeFixture = route => {
     const url = new URL(route.request().url());
@@ -48,11 +50,104 @@ try {
     return route.abort();
   };
   const page = await browser.newPage({viewport:{width:1365,height:900}});
-  page.on('pageerror', error => errors.push(error.message));
+  page.setDefaultTimeout(15000);
+  page.on('pageerror', error => {errors.push(error.message);console.log('NASSCAD pageerror:', error.message);});
+  page.on('console', message => {if(message.type()==='error')console.log('NASSCAD console error:', message.text());});
   await page.route('**/*', routeFixture);
   await page.goto(`http://127.0.0.1:${server.address().port}${prefix}index.html`);
-  await page.waitForFunction(() => typeof addPrimitive === 'function' && typeof scene !== 'undefined');
+  try { await page.waitForFunction(() => typeof addPrimitive === 'function' && typeof scene !== 'undefined'); }
+  catch(error){console.log('NASSCAD app init diagnostics:', {errors,requests,denied});throw error;}
+  console.log('NASSCAD browser fixture: app initialized');
+  await page.waitForFunction(() => document.getElementById('idb-status')?.textContent.includes('Session Undo'));
+  console.log('NASSCAD browser fixture: opaque IDB fallback ready');
+  const historyMode = await page.evaluate(() => ({origin:self.origin, idbReady:_idbReady, notice:document.getElementById('idb-status').title}));
+  assert.equal(historyMode.origin, 'null', 'Undo fallback must be checked in the production-like opaque origin');
+  assert.equal(historyMode.idbReady, false, 'fixture must exercise the no-IndexedDB path');
+  assert.match(historyMode.notice, /clears when it closes/, 'temporary history must be explained');
+  const describeScene = () => page.evaluate(() => objs.map(o => ({
+    id:o.id, type:o.type, name:o.name,
+    position:[o.mesh.position.x,o.mesh.position.y,o.mesh.position.z],
+    rotation:[o.mesh.rotation.x,o.mesh.rotation.y,o.mesh.rotation.z],
+    scale:[o.mesh.scale.x,o.mesh.scale.y,o.mesh.scale.z],
+    size:new THREE.Box3().setFromObject(o.mesh).getSize(new THREE.Vector3()).toArray(),
+    sphereRes:o.sphereRes, primRes:o.primRes, genType:o.genType, genParams:o.genParams
+  })));
+  const waitJournal = () => page.waitForFunction(() => !_journalBusy && !_journalQueue.length);
   assert.equal(await page.evaluate(() => {addPrimitive('cube'); return objs.length;}), 1);
+  await waitJournal();
+  const cubeState = await describeScene();
+  assert.equal(cubeState[0].type, 'cube');
+  assert(cubeState[0].size.every(size => Math.abs(size - 20) < 0.01), 'Undo fixture cube must be 20mm');
+  assert.equal(await page.evaluate(() => {addPrimitive('sphere'); return objs.length;}), 2);
+  await waitJournal();
+  const twoBodies = await describeScene();
+  assert.equal(twoBodies[1].type, 'sphere');
+  assert(twoBodies[1].size.every(size => Math.abs(size - 20) < 0.01), 'Undo fixture sphere must be 20mm');
+  assert.equal(await page.locator('#btn-undo').isDisabled(), false, 'Undo must enable without IndexedDB');
+  await page.locator('#btn-undo').click();
+  await page.waitForFunction(() => objs.length === 1 && _redoKeys.length === 1 && !_journalBusy);
+  console.log('NASSCAD browser fixture: Undo one passed');
+  assert.deepEqual(await describeScene(), cubeState, 'first Undo must restore the 20mm cube');
+  await page.locator('#btn-undo').click();
+  await page.waitForFunction(() => objs.length === 0 && _redoKeys.length === 2 && !_journalBusy);
+  console.log('NASSCAD browser fixture: Undo two passed');
+  await page.locator('#btn-redo').click();
+  await page.waitForFunction(() => objs.length === 1 && _undoKeys.length === 1 && !_journalBusy);
+  console.log('NASSCAD browser fixture: Redo one passed');
+  assert.deepEqual(await describeScene(), cubeState, 'first Redo must restore the same cube parameters');
+  await page.locator('#btn-redo').click();
+  await page.waitForFunction(() => objs.length === 2 && _undoKeys.length === 2 && !_journalBusy);
+  console.log('NASSCAD browser fixture: Redo two passed');
+  assert.deepEqual(await describeScene(), twoBodies, 'second Redo must restore the same sphere and cube parameters');
+  await page.evaluate(async () => {
+    objs.forEach(o => {scene.remove(o.mesh);o.mesh.geometry.dispose();_matAll(o.mesh.material).forEach(m=>m.dispose());});
+    objs=[];selObjs=[];objCnt=0;_csgTree.clear();
+    if(typeof _msrDimsLoad === 'function') _msrDimsLoad(null);
+    await idbJournalPurge();
+    updProps();updOList();updStats();
+  });
+  await page.waitForFunction(() => objs.length === 0 && !_undoKeys.length && !_redoKeys.length);
+
+  for (const viewport of [{width:1280,height:720},{width:359,height:640}]) {
+    await page.setViewportSize(viewport);
+    await page.waitForFunction(() => !document.getElementById('mbar-more')?.hidden);
+    await page.evaluate(() => {document.getElementById('mbar').scrollLeft = 0;});
+    const menuTargets = [
+      '.mi[onclick="toggleLogWin()"]',
+      '.mi[onclick="showScriptEditor()"]',
+      '.mi[onclick="showHelp()"]',
+      '#thm-btn'
+    ];
+    for (const selector of menuTargets) {
+      const target = page.locator(selector);
+      let rect = null;
+      for (let attempt=0;attempt<10;attempt++) {
+        rect = await target.boundingBox();
+        if (rect && rect.x >= 0 && rect.x + rect.width <= viewport.width) break;
+        const nav = page.locator(rect && rect.x < 0 ? '#mbar-prev' : '#mbar-more');
+        assert.equal(await nav.isDisabled(), false, `${selector} is outside the scrollable menu at ${viewport.width}px`);
+        await nav.click();
+        await page.waitForTimeout(300);
+      }
+      rect = await target.boundingBox();
+      assert(rect && rect.x >= 0 && rect.x + rect.width <= viewport.width,
+        `${selector} must be reachable at ${viewport.width}px`);
+    }
+    await page.locator('.mi[onclick="showHelp()"]') .click();
+    assert.equal(await page.locator('#help-overlay').evaluate(el => getComputedStyle(el).display), 'flex');
+    await page.evaluate(() => hideHelp());
+    const objectPanel = await page.locator('#opn').boundingBox();
+    assert(objectPanel && objectPanel.x >= 0 && objectPanel.x + objectPanel.width <= viewport.width,
+      `Objects panel must stay inside the app at ${viewport.width}px`);
+    console.log(`NASSCAD browser fixture: menu and Objects panel passed at ${viewport.width}px`);
+  }
+  await page.setViewportSize({width:1365,height:900});
+  await page.waitForFunction(() => document.getElementById('mbar').clientWidth > 1000);
+  if (process.env.AURAGO_NASSCAD_FOCUS === '1') {
+    console.log('NASSCAD focused browser passed opaque-origin session Undo/Redo and 1280px/359px menu and object-panel reachability');
+  } else {
+  assert.equal(await page.evaluate(() => {addPrimitive('cube'); return objs.length;}), 1);
+  await waitJournal();
   await page.evaluate(() => _wasmCsgLoadScript());
   assert.equal(await page.evaluate(() => !!globalThis._NASSCAD_MANIFOLD_WASM), true);
   await page.evaluate(() => {
@@ -161,6 +256,7 @@ try {
   assert(optionalMissing.every(name => name === 'opencascade.wasm.data.js'), 'unexpected optional asset request: ' + JSON.stringify(optionalMissing));
   assert.deepEqual(errors, [], 'NASSCAD raised browser errors');
   console.log('NASSCAD browser passed opaque-origin MEDUSA/WASM subtraction, startup, 12 attachment formats, cancellation, OpenSCAD preview, render, BOSL2, fonts, examples and ticketed assets');
+  }
 } finally {
   await browser.close();
   await new Promise(resolve => server.close(resolve));
