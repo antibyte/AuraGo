@@ -114,7 +114,15 @@ func SetDeviceFileAccess(db *sql.DB, deviceID string, fa FileAccess) error {
 	if err := EnsureDeviceFileAccessTable(db); err != nil {
 		return err
 	}
-	_, err = db.Exec(`INSERT INTO device_file_access (device_id, mode, sftp_port, smb_share, credential_id, updated_at)
+	return setDeviceFileAccess(db, deviceID, fa)
+}
+
+func setDeviceFileAccess(exec deviceRecordExecutor, deviceID string, fa FileAccess) error {
+	deviceID = strings.TrimSpace(deviceID)
+	if deviceID == "" {
+		return errors.New("device id is required")
+	}
+	_, err := exec.Exec(`INSERT INTO device_file_access (device_id, mode, sftp_port, smb_share, credential_id, updated_at)
 		VALUES (?, ?, ?, ?, ?, ?)
 		ON CONFLICT(device_id) DO UPDATE SET mode=excluded.mode, sftp_port=excluded.sftp_port,
 			smb_share=excluded.smb_share, credential_id=excluded.credential_id, updated_at=excluded.updated_at`,
