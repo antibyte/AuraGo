@@ -19775,6 +19775,7 @@
   "desktop.workspaces_limit": "已达到工作区数量上限。",
   "desktop.workspaces_saved": "工作区更改已保存。",
   "desktop.workspaces_delete_select_target": "选择这些窗口的目标工作区。",
+  "desktop.taskbar_more": "更多任务栏操作",
   "desktop.window_overview_title": "窗口概览",
   "desktop.window_group_count": "{{name}} · 窗口数：{{count}}",
   "desktop.window_app_list": "此应用的窗口",

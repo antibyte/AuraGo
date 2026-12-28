@@ -726,6 +726,7 @@
                 closeStartMenu();
             }
         });
+        wireCompactTaskbar();
         const taskbarEl = document.querySelector('.vd-taskbar');
         if (taskbarEl) {
             taskbarEl.addEventListener('contextmenu', (event) => {
@@ -764,6 +765,71 @@
         window.addEventListener('aurago:desktop-event', event => handleDesktopEvent(event.detail));
         ensureSDKFrameLifecycleObserver();
         window.addEventListener('message', handleSDKChannelHandshake);
+    }
+
+    function wireCompactTaskbar() {
+        const more = document.getElementById('vd-taskbar-more');
+        const overview = document.getElementById('vd-taskbar-window-overview');
+        const panel = document.getElementById('vd-taskbar-overflow');
+        if (!more || !overview || !panel) return;
+
+        const compact = window.matchMedia('(max-width: 430px)');
+        const isCompact = () => compact.matches && document.body?.dataset.shell !== 'dock';
+        const close = (restoreFocus = false) => setCompactTaskbarOverflowOpen(false, restoreFocus);
+        const sync = () => {
+            const enabled = isCompact();
+            more.hidden = !enabled;
+            overview.hidden = !enabled;
+            if (!enabled) close(false);
+        };
+
+        more.addEventListener('click', event => {
+            if (panel.dataset.open === 'true') {
+                close(false);
+                return;
+            }
+            setCompactTaskbarOverflowOpen(true);
+            panel.querySelector('button:not([disabled]), [role="button"]')?.focus({ preventScroll: true });
+        });
+        overview.addEventListener('click', event => {
+            event.preventDefault();
+            showWindowSwitcher(overview);
+        });
+        panel.addEventListener('keydown', event => {
+            if (event.key !== 'Escape' || panel.dataset.open !== 'true') return;
+            event.preventDefault();
+            event.stopPropagation();
+            close(true);
+        }, true);
+        panel.addEventListener('click', event => {
+            const target = event.target instanceof Element ? event.target : null;
+            if (!target?.closest('button, [role="button"]')) return;
+            queueMicrotask(() => {
+                if (panel.dataset.open !== 'true') return;
+                close(panel.contains(document.activeElement));
+            });
+        }, true);
+        document.addEventListener('click', event => {
+            if (panel.dataset.open !== 'true') return;
+            const path = event.composedPath();
+            if (path.includes(panel) || path.includes(more)) return;
+            close(false);
+        });
+        compact.addEventListener?.('change', sync);
+        window.addEventListener('resize', sync, { passive: true });
+        window.addEventListener('aurago:desktop-settings', sync);
+        sync();
+    }
+
+    function setCompactTaskbarOverflowOpen(open, restoreFocus = false) {
+        const panel = document.getElementById('vd-taskbar-overflow');
+        const more = document.getElementById('vd-taskbar-more');
+        if (!panel || !more) return;
+        const wasOpen = panel.dataset.open === 'true';
+        panel.dataset.open = open ? 'true' : 'false';
+        more.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (restoreFocus && !more.hidden) more.focus();
+        if (wasOpen !== open) reportShellMenus();
     }
 
     function toggleWidgetDrawer() {

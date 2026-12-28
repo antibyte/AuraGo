@@ -338,6 +338,9 @@ New app-scoped prefixes must contain no `ad` substring; verify
   context, window, start and navigation menu, clock, notification centre, quick settings and window layouts. Add new
   shell popups there. The same request without the marker is the app's own `contextMenu.clear()` and closes the
   context menu only.
+- The compact Standard taskbar More group is a shell popup too. Include its open
+  state in `shellMenuOpen`/`reportShellMenus` and close it in `closeShellMenus`,
+  so real input reported from app frames dismisses it and consumes Escape there.
 - While a context, window or start menu is open, `reportShellMenus` tells every connected frame
   (`aurago.desktop.context-menu-state`), and the Escape press that closes the menu (keydown, repeats, keyup) is kept
   from the page; presses always reach it. Call it wherever one of these menus opens or closes. With the keyboard in

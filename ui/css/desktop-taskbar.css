@@ -731,3 +731,106 @@
             0 8px 32px rgba(0, 0, 0, 0.38);
     }
 }
+
+/* The narrow taskbar keeps running windows and a window overview in reach. Pinned
+   launchers remain available in Start, while tray controls move into one popover. */
+.vd-taskbar-window-overview,
+.vd-taskbar-more {
+    display: none;
+    flex: 0 0 40px;
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    padding: 0;
+    border: 1px solid var(--vd-border);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--vd-text);
+    cursor: pointer;
+    place-items: center;
+}
+
+.vd-taskbar-window-overview:hover,
+.vd-taskbar-more:hover {
+    background: rgba(255, 255, 255, 0.12);
+}
+
+.vd-taskbar-window-overview:focus-visible,
+.vd-taskbar-more:focus-visible {
+    outline: var(--ds-focus-ring-width) solid var(--ds-color-border-focus);
+    outline-offset: 1px;
+}
+
+.vd-taskbar-overflow-panel {
+    display: contents;
+}
+
+@media (max-width: 430px) {
+    .desktop-body:not([data-shell="dock"]) .vd-taskbar {
+        overflow: visible;
+    }
+
+    .desktop-body:not([data-shell="dock"]) .vd-taskbar-window-overview,
+    .desktop-body:not([data-shell="dock"]) .vd-taskbar-more {
+        display: inline-grid;
+    }
+
+    .desktop-body:not([data-shell="dock"]) .vd-taskbar-apps {
+        flex: 1 1 0;
+        min-width: 42px;
+    }
+
+    .desktop-body:not([data-shell="dock"]) #vd-taskbar-apps .vd-task-button.pinned:not(.running) {
+        display: none;
+    }
+
+    .desktop-body:not([data-shell="dock"]) .vd-taskbar-system {
+        position: relative;
+        flex: 0 0 auto;
+        max-width: none;
+        overflow: visible;
+    }
+
+    .desktop-body:not([data-shell="dock"]) .vd-taskbar-overflow-panel {
+        position: absolute;
+        right: 0;
+        bottom: calc(100% + 10px);
+        z-index: 120;
+        display: none;
+        grid-template-columns: repeat(4, minmax(40px, 1fr));
+        align-items: center;
+        gap: 8px;
+        width: min(248px, calc(100vw - 24px));
+        max-height: min(60vh, 360px);
+        overflow: auto;
+        padding: 10px;
+        border: 1px solid var(--vd-shell-taskbar-border);
+        border-radius: 14px;
+        background: var(--vd-shell-taskbar);
+        box-shadow: var(--ds-elevation-3), 0 8px 32px rgba(0, 0, 0, 0.38);
+    }
+
+    .desktop-body:not([data-shell="dock"]) .vd-taskbar-overflow-panel[data-open="true"] {
+        display: grid;
+    }
+
+    .desktop-body:not([data-shell="dock"]) .vd-taskbar-overflow-panel > :is(button, [role="button"]) {
+        display: inline-grid;
+        place-items: center;
+        width: 100%;
+        min-width: 40px;
+        min-height: 40px;
+        margin: 0;
+    }
+
+    .desktop-body:not([data-shell="dock"]) .vd-taskbar-overflow-panel #vd-widget-drawer-btn {
+        display: inline-grid !important;
+    }
+
+    .desktop-body:not([data-shell="dock"]) .vd-taskbar-overflow-panel #vd-clock {
+        grid-column: span 2;
+        justify-content: center;
+        min-width: 80px;
+        padding: 0 6px;
+    }
+}

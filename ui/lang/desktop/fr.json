@@ -19775,6 +19775,7 @@
   "desktop.workspaces_limit": "La limite des espaces est atteinte.",
   "desktop.workspaces_saved": "Modifications des espaces enregistrées.",
   "desktop.workspaces_delete_select_target": "Choisis l’espace de destination de ses fenêtres.",
+  "desktop.taskbar_more": "Autres actions de la barre des tâches",
   "desktop.window_overview_title": "Vue des fenêtres",
   "desktop.window_group_count": "{{name}} · Fenêtres : {{count}}",
   "desktop.window_app_list": "Fenêtres de cette application",

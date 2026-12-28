@@ -19775,6 +19775,7 @@
   "desktop.workspaces_limit": "È stato raggiunto il limite delle aree.",
   "desktop.workspaces_saved": "Modifiche alle aree salvate.",
   "desktop.workspaces_delete_select_target": "Scegli l’area di destinazione delle finestre.",
+  "desktop.taskbar_more": "Altre azioni della barra delle applicazioni",
   "desktop.window_overview_title": "Panoramica delle finestre",
   "desktop.window_group_count": "{{name}} · Finestre: {{count}}",
   "desktop.window_app_list": "Finestre di questa app",
