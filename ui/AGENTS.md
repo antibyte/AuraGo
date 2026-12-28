@@ -320,8 +320,11 @@ New app-scoped prefixes must contain no `ad` substring; verify
   observed versions, create-only requests for new files, and explicit Replace /
   Keep copy / Cancel after a server conflict. Each editor/SDK client owns the
   version it read; a global path cache must not grant another window an overwrite.
-  Adopt the server's returned path after a copy decision. Rebuild Desktop bundles
-  and verify `TestDesktopFileConflictBrowser` for changes to this flow.
+  Trash restore conflict retries preserve the selected destination while
+  replacing the prior copy/version choice with the current one. Adopt the
+  server's returned path after a copy decision. Rebuild Desktop bundles and
+  verify `TestDesktopFileConflictBrowser` and
+  `node scripts/test-desktop-file-producers.mjs` for changes to this flow.
   Autor keeps its own DOCX conflict actions, documented in `documentation/autor.md`:
   Save As and reopen, with create-only rename.
 

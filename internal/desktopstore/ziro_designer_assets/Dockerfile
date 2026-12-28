@@ -4,7 +4,8 @@ ADD https://codeload.github.com/ZiroEDA/ziro-designer/tar.gz/${ZIRO_REVISION} /t
 WORKDIR /source
 RUN tar -xzf /tmp/source.tar.gz --strip-components=1 && rm /tmp/source.tar.gz
 COPY . /adapter/
-RUN node /adapter/adapt.mjs /source && cp -r /adapter aurago-adapter \
+RUN node /adapter/calculator-accessibility.test.mjs /source/designer/src/editors/calculator/panels/panel_regulator.tsx /source/external/wx/controls.tsx \
+    && node /adapter/adapt.mjs /source && cp -r /adapter aurago-adapter \
     && tar -czf /tmp/ziro-source.tar.gz . \
     && corepack enable && pnpm install --frozen-lockfile \
     && pnpm -C designer build \

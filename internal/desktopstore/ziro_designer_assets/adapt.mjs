@@ -2,6 +2,7 @@
 import { readFile, writeFile, copyFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { adaptRegulatorA11y } from './adapt-regulator-a11y.mjs';
 const source = path.resolve(process.argv[2] || '.');
 const adapter = path.dirname(fileURLToPath(import.meta.url));
 async function change(file, replacements) {
@@ -72,6 +73,8 @@ await change('designer/src/App.tsx', [
 await change('designer/src/editors/footprint/footprint_edit_frame_app.tsx', [
     ['export function FootprintEditor(props: {', 'export function FootprintEditor(props: {\n  registerAutosaveFlush?: ((fn: (() => void) | null) => void) | undefined;'],
 ]);
+const regulatorPath = path.join(source, 'designer/src/editors/calculator/panels/panel_regulator.tsx');
+await writeFile(regulatorPath, adaptRegulatorA11y(await readFile(regulatorPath, 'utf8')));
 await change('external/wx/filefn.ts', [
     ['export function wxFileExists(aPath: string): boolean {', `export function wxFileExists(aPath: string): boolean {
   const reader = Reflect.get(globalThis, '__auragoZiroProjectRead');
