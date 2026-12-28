@@ -61,6 +61,7 @@
                                 if (this.refreshStickerControls) this.refreshStickerControls();
             }),
             zoomTo: Pixel.bindRuntime(runtime, function zoomTo(z) {
+                                this.state.fitZoomOnResize = false;
                                 this.zoom = Math.max(0.05, Math.min(20, z));
                                 this.applyZoom();
             }),
@@ -71,6 +72,7 @@
                                 // A hidden or not yet laid out window reports 0: without this guard the zoom would go
                                 // negative and applyZoom would size the canvas with a negative CSS width.
                                 if (areaW <= 0 || areaH <= 0) return;
+                                this.state.fitZoomOnResize = true;
                                 this.zoom = Math.max(0.05, Math.min(areaW / this.imgWidth, areaH / this.imgHeight, 1));
                                 this.applyZoom();
             }),

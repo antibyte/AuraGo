@@ -530,8 +530,9 @@ after the built-in installers and before the markup exists. DOM work belongs in 
   writer cannot round-trip. Repeated renders during one close prompt keep the latest requested target. Browser teardown
   retains the native `beforeunload` prompt.
 - **Mobile workspace.** At 560 px and below, the tool rail remains reachable and the inspector panel opens through its
-  labelled toolbar toggle. The canvas area has a zero flex minimum so repeated Fit does not shrink the available size.
-  Pixel windows have a 360 × 420 px minimum; desktop defaults stay unchanged. Export format and quality labels use
+  labelled toolbar toggle. The app and canvas area must shrink within the shell when a large document is open. Fit mode
+  recalculates after the workspace resizes; choosing a manual zoom leaves that zoom unchanged on later resizes. Pixel
+  windows have a 360 × 420 px minimum; desktop defaults stay unchanged. Export format and quality labels use
   explicit control ids, and PNG disables its unused quality control.
 
 ### Server and AI models

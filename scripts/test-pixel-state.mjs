@@ -534,6 +534,13 @@ check('the command palette and the selection dialogs build window-specific ids',
     restoreTarget.focus = () => { restored++; };
     rt.closeCommandPalette();
     assert.equal(restored, 1, 'a palette opened while body-focused returns focus to the Pixel tool rail');
+    const toolbarOpener = root.querySelector('.pixel-palette-btn');
+    let toolbarRestored = 0;
+    toolbarOpener.focus = () => { toolbarRestored++; };
+    document.activeElement = document.body;
+    rt.toggleCommandPalette(toolbarOpener);
+    rt.closeCommandPalette();
+    assert.equal(toolbarRestored, 1, 'pointer opening returns to the command-palette toolbar button');
     // The small selection dialogs (grow, shrink, stroke) build their field ids inside askValues; the fake DOM cannot
     // open two of them, so this one is guarded at the source.
     assert.ok(!/'pixel-sel-field-' \+ f\.key/.test(readAppFile('pixel-selection.js')), 'the selection dialogs must not use a static field id');
