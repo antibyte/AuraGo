@@ -1900,8 +1900,8 @@
         const isResizable = appId !== 'calculator';
         const viewportRestoreSize = !isResizable && (!sessionRestore || (!sessionRestore.maximized && !sessionRestore.snapped))
             ? {
-                width: Number(sessionRestore && sessionRestore.width) || requestedSize.width,
-                height: Number(sessionRestore && sessionRestore.height) || requestedSize.height
+                width: sessionRestore?.viewportRestoreSize?.width || requestedSize.width,
+                height: sessionRestore?.viewportRestoreSize?.height || requestedSize.height
             }
             : null;
 
