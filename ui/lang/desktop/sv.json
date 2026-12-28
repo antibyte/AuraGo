@@ -6311,6 +6311,8 @@
   "desktop.launchpad_edit": "Redigera",
   "desktop.launchpad_edit_title": "Redigera länk",
   "desktop.launchpad_empty": "Inga länkar ännu. Lägg till din första länk!",
+  "desktop.launchpad_no_results": "Inga länkar matchar de här filtren.",
+  "desktop.launchpad_reset_filters": "Återställ filter",
   "desktop.launchpad_icon_no_results": "Inga ikoner hittades",
   "desktop.launchpad_icon_search_error": "Ikon-sökning misslyckades",
   "desktop.launchpad_icon_search_placeholder": "Sök ikoner, t.ex. plex eller nginx",

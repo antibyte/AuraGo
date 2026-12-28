@@ -6311,6 +6311,8 @@
   "desktop.launchpad_edit": "编辑",
   "desktop.launchpad_edit_title": "编辑链接",
   "desktop.launchpad_empty": "暂无链接。添加您的第一个链接！",
+  "desktop.launchpad_no_results": "没有链接符合这些筛选条件。",
+  "desktop.launchpad_reset_filters": "清除筛选条件",
   "desktop.launchpad_icon_no_results": "未找到图标",
   "desktop.launchpad_icon_search_error": "图标搜索失败",
   "desktop.launchpad_icon_search_placeholder": "搜索图标，如 plex 或 nginx",

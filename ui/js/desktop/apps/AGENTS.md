@@ -8131,7 +8131,12 @@ Verification (System World):
   failures use `desktop.store_terminal_load_failed`. Generated-app
   host empty-state, store container-app frame errors, start toasts,
   and external-open notifications use `desktop.load_failed`. Bundled
-  in the main shell. No child DOX file needed.
+  in the main shell. Launchpad loads the full link list and applies category
+  and text filters together; distinguish a truly empty collection from no
+  matches, and let the reset control clear both filters and return focus to
+  search. Keep both states and reset text translated in all 16 locales. Verify
+  `TestDesktopLaunchpadEmptyStateBrowser` and
+  `TestDesktopLaunchpadEmptyStateLocaleCoverage`. No child DOX file needed.
 - `store-terminal-preview.js` - CommandCode console-plus-preview
   host. CommandCode stays visible above an initially hidden shell drawer.
   Terminal toggles reuse its live sessions; Plus adds a shell in the same

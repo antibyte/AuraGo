@@ -6311,6 +6311,8 @@
   "desktop.launchpad_edit": "Rediger",
   "desktop.launchpad_edit_title": "Rediger lenke",
   "desktop.launchpad_empty": "Ingen lenker ennå. Legg til din første lenke!",
+  "desktop.launchpad_no_results": "Ingen lenker samsvarer med disse filtrene.",
+  "desktop.launchpad_reset_filters": "Tilbakestill filtre",
   "desktop.launchpad_icon_no_results": "Ingen ikoner funnet",
   "desktop.launchpad_icon_search_error": "Ikon-søk feilet",
   "desktop.launchpad_icon_search_placeholder": "Søk etter ikoner, f.eks. plex eller nginx",

@@ -6311,6 +6311,8 @@
   "desktop.launchpad_edit": "Modifica",
   "desktop.launchpad_edit_title": "Modifica link",
   "desktop.launchpad_empty": "Nessun link ancora. Aggiungi il tuo primo link!",
+  "desktop.launchpad_no_results": "Nessun link corrisponde a questi filtri.",
+  "desktop.launchpad_reset_filters": "Reimposta i filtri",
   "desktop.launchpad_icon_no_results": "Nessuna icona trovata",
   "desktop.launchpad_icon_search_error": "Ricerca icone fallita",
   "desktop.launchpad_icon_search_placeholder": "Cerca icone, es. plex o nginx",

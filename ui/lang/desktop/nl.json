@@ -6311,6 +6311,8 @@
   "desktop.launchpad_edit": "Bewerken",
   "desktop.launchpad_edit_title": "Link bewerken",
   "desktop.launchpad_empty": "Nog geen links. Voeg je eerste link toe!",
+  "desktop.launchpad_no_results": "Geen links komen overeen met deze filters.",
+  "desktop.launchpad_reset_filters": "Filters wissen",
   "desktop.launchpad_icon_no_results": "Geen pictogrammen gevonden",
   "desktop.launchpad_icon_search_error": "Pictogrammen zoeken mislukt",
   "desktop.launchpad_icon_search_placeholder": "Zoek pictogrammen, bijv. plex of nginx",

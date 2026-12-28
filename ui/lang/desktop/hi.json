@@ -6311,6 +6311,8 @@
   "desktop.launchpad_edit": "संपादित करें",
   "desktop.launchpad_edit_title": "लिंक संपादित करें",
   "desktop.launchpad_empty": "अभी तक कोई लिंक नहीं। अपना पहला लिंक जोड़ें!",
+  "desktop.launchpad_no_results": "इन फ़िल्टर से कोई लिंक मेल नहीं खाता।",
+  "desktop.launchpad_reset_filters": "फ़िल्टर रीसेट करें",
   "desktop.launchpad_icon_no_results": "कोई आइकन नहीं मिला",
   "desktop.launchpad_icon_search_error": "आइकन खोज विफल",
   "desktop.launchpad_icon_search_placeholder": "आइकन खोजें, जैसे plex या nginx",

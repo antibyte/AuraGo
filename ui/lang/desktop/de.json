@@ -6311,6 +6311,8 @@
   "desktop.launchpad_edit": "Bearbeiten",
   "desktop.launchpad_edit_title": "Link bearbeiten",
   "desktop.launchpad_empty": "Noch keine Links. Füge deinen ersten Link hinzu!",
+  "desktop.launchpad_no_results": "Keine Links passen zu diesen Filtern.",
+  "desktop.launchpad_reset_filters": "Filter zurücksetzen",
   "desktop.launchpad_icon_no_results": "Keine Symbole gefunden",
   "desktop.launchpad_icon_search_error": "Symbolsuche fehlgeschlagen",
   "desktop.launchpad_icon_search_placeholder": "Icons suchen, z. B. plex oder nginx",

@@ -6311,6 +6311,8 @@
   "desktop.launchpad_edit": "Rediger",
   "desktop.launchpad_edit_title": "Rediger link",
   "desktop.launchpad_empty": "Ingen links endnu. Tilføj dit første link!",
+  "desktop.launchpad_no_results": "Ingen links matcher disse filtre.",
+  "desktop.launchpad_reset_filters": "Nulstil filtre",
   "desktop.launchpad_icon_no_results": "Ingen ikoner fundet",
   "desktop.launchpad_icon_search_error": "Ikon-søgning fejlede",
   "desktop.launchpad_icon_search_placeholder": "Søg efter ikoner, fx plex eller nginx",

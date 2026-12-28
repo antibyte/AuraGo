@@ -6311,6 +6311,8 @@
   "desktop.launchpad_edit": "Upravit",
   "desktop.launchpad_edit_title": "Upravit odkaz",
   "desktop.launchpad_empty": "Zatím žádné odkazy. Přidejte svůj první odkaz!",
+  "desktop.launchpad_no_results": "Žádný odkaz neodpovídá těmto filtrům.",
+  "desktop.launchpad_reset_filters": "Zrušit filtry",
   "desktop.launchpad_icon_no_results": "Nebyla nalezena žádná ikona",
   "desktop.launchpad_icon_search_error": "Vyhledávání ikon selhalo",
   "desktop.launchpad_icon_search_placeholder": "Hledat ikony, např. plex nebo nginx",

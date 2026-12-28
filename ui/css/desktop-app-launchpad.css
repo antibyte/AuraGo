@@ -106,6 +106,7 @@
 }
 
 .vd-launchpad-empty[hidden],
+.vd-launchpad-grid[hidden],
 .vd-launchpad-tile-icon[hidden],
 .vd-launchpad-tile-fallback[hidden],
 .lp-icon-selected-preview[hidden] {

@@ -6311,6 +6311,8 @@
   "desktop.launchpad_edit": "Επεξεργασία",
   "desktop.launchpad_edit_title": "Επεξεργασία συνδέσμου",
   "desktop.launchpad_empty": "Κανένας σύνδεσμος ακόμα. Προσθέστε τον πρώτο σας σύνδεσμο!",
+  "desktop.launchpad_no_results": "Κανένας σύνδεσμος δεν ταιριάζει με αυτά τα φίλτρα.",
+  "desktop.launchpad_reset_filters": "Επαναφορά φίλτρων",
   "desktop.launchpad_icon_no_results": "Δεν βρέθηκαν εικονίδια",
   "desktop.launchpad_icon_search_error": "Η αναζήτηση εικονιδίων απέτυχε",
   "desktop.launchpad_icon_search_placeholder": "Αναζήτηση εικονιδίων, π.χ. plex ή nginx",
