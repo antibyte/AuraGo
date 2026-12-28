@@ -51,7 +51,7 @@ func TestDesktopZiroNarrowFrameScrollBrowser(t *testing.T) {
 	})
 	server := httptest.NewServer(parent)
 	defer server.Close()
-	page := newSmokeBrowser(t).MustPage(server.URL + "/fixture").Timeout(8 * time.Minute)
+	page := newSmokeBrowser(t).MustPage(server.URL + "/fixture").Timeout(60 * time.Second)
 	t.Cleanup(func() { _ = page.Close() })
 	page.MustSetViewport(1280, 720, 1, false).MustWaitLoad()
 	ready := page.MustEval(`async()=>{
