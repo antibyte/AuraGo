@@ -206,6 +206,10 @@
         const status = document.createElement('span');
         status.className = 'svg-magic-status-title';
         status.setAttribute('role', 'status');
+        const conversionNote = document.createElement('p');
+        conversionNote.className = 'svg-magic-conversion-note';
+        conversionNote.setAttribute('role', 'note');
+        conversionNote.textContent = t('conversion_notice');
         const diagnostics = document.createElement('p');
         diagnostics.className = 'svg-magic-diagnostics';
         diagnostics.hidden = true;
@@ -214,7 +218,7 @@
         progress.hidden = true;
         const progressBar = document.createElement('span');
         progress.append(progressBar);
-        statusBody.append(status, diagnostics, progress);
+        statusBody.append(status, conversionNote, diagnostics, progress);
         const statusActions = document.createElement('div');
         statusActions.className = 'svg-magic-status-actions';
         const config = document.createElement('a');

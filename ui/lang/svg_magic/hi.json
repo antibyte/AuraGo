@@ -12,6 +12,7 @@
   "svg_magic.background_checker": "पारदर्शिता ग्रिड",
   "svg_magic.background_light": "हल्का",
   "svg_magic.background_dark": "गहरा",
+  "svg_magic.conversion_notice": "मॉडल छवि को फिर से बनाता है, इसलिए आकृतियाँ, अनुपात, विवरण और रंग बदल सकते हैं। पारदर्शी पिक्सेल सफ़ेद पृष्ठभूमि पर मिला दिए जाते हैं; पृष्ठभूमि विकल्प केवल पूर्वावलोकन बदलता है।",
   "svg_magic.tools": "परिणाम उपकरण",
   "svg_magic.compare": "तुलना करें",
   "svg_magic.compare_position": "तुलना की स्थिति",

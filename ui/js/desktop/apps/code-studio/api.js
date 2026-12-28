@@ -62,7 +62,9 @@
             error.retryAfter = window.CodeStudioAIModel.retryAfterSeconds(response.headers.get('Retry-After')); // in seconds, 0 when nobody said
             if (body && typeof body === 'object') {
                 error.body = body;
-                error.code = body.code || '';
+                // Desktop authentication answers use `error` for a machine code, while Code Studio routes use `code`.
+                // Keep actual sentences in `error` as messages rather than mistaking them for codes.
+                error.code = body.code || (typeof body.error === 'string' && /^[a-z][a-z0-9_]*$/.test(body.error) ? body.error : '');
                 // Some Git routes put the code where the message belongs.
                 if (path.startsWith('/api/code-studio/git/')) error.code = window.CodeStudioGitModel.errorCode(error);
             }

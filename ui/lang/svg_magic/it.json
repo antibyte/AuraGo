@@ -12,6 +12,7 @@
   "svg_magic.background_checker": "Griglia di trasparenza",
   "svg_magic.background_light": "Chiaro",
   "svg_magic.background_dark": "Scuro",
+  "svg_magic.conversion_notice": "Il modello ridisegna l’immagine e può cambiare forme, proporzioni, dettagli e colori. I pixel trasparenti vengono sovrapposti al bianco; i controlli dello sfondo modificano solo l’anteprima.",
   "svg_magic.tools": "Strumenti del risultato",
   "svg_magic.compare": "Confronta",
   "svg_magic.compare_position": "Posizione del confronto",

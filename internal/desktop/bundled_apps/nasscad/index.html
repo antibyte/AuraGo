@@ -5615,7 +5615,7 @@ function init(){
   // _initWorker() appelé APRÈS idbLoadSettings() → workerCap IDB garanti correct
 
   // ── IDB init async ──
-  idbInit().catch(e=>{_sessionUndoNotice();nasLog('ERROR','IDB init: '+e.message);});
+  idbInit().catch(e=>{_sessionUndoNotice();_initWorker();nasLog('ERROR','IDB init: '+e.message);});
 
   // ── GeometryPool init ──
   // Called from idbLoadSettings() after reading poolSize from IDB.

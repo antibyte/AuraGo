@@ -4358,6 +4358,8 @@
   "codeStudio.searchExclude": "Niet in, bijvoorbeeld vendor/",
   "codeStudio.searchExpandAll": "Resultaten van alle bestanden tonen",
   "codeStudio.searchFailed": "Het zoeken is niet gelukt",
+  "codeStudio.searchPermissionRequired": "Voor zoeken is de machtiging desktop:read nodig",
+  "codeStudio.searchPermissionHelp": "Vraag een AuraGo-beheerder om deze sessie of dit token toegang met desktop:read te geven. Probeer opnieuw te zoeken nadat de toegang is aangepast.",
   "codeStudio.searchFileNames": "‘{{text}}’ zoeken in bestanden en symbolen",
   "codeStudio.searchFilter": "Beperken tot bestanden",
   "codeStudio.searchInFolder": "Zoeken in deze map",

@@ -4358,6 +4358,8 @@
   "codeStudio.searchExclude": "除外（例: vendor/）",
   "codeStudio.searchExpandAll": "すべてのファイルの結果を表示",
   "codeStudio.searchFailed": "検索できませんでした",
+  "codeStudio.searchPermissionRequired": "検索には desktop:read 権限が必要です",
+  "codeStudio.searchPermissionHelp": "AuraGo 管理者に、このセッションまたはトークンへの desktop:read アクセスを依頼してください。アクセス権の変更後に検索を再実行してください。",
   "codeStudio.searchFileNames": "ファイルとシンボルから「{{text}}」を検索",
   "codeStudio.searchFilter": "ファイルを限定",
   "codeStudio.searchInFolder": "このフォルダー内を検索",

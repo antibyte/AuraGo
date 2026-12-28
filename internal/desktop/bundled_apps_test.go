@@ -3,16 +3,19 @@ package desktop
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"os"
 	"path/filepath"
 	"testing"
 )
 
-func TestPreviousNasscadFingerprintRecognizesR2AndRetainsOlderEntries(t *testing.T) {
+func TestPreviousNasscadFingerprintRecognizesR3AndRetainsOlderEntries(t *testing.T) {
 	cases := []struct {
 		size int64
 		hash string
 	}{
+		{8614083, "73b9cb8d74fb44e3a86043c506b6edec674f542e47af27446037191551acb9ef"},
 		{7759708, "bbe2dc53f31647202bd07b5a3a5bcdf10b86a28e354c652d1c1720b2df6bed6a"},
 		{7754487, "7e7247353ef97e526ea21cd19a23b0309b8697e1b5634a80ab3f9ae3cf3effb5"},
 		{5881825, "4fe1d08665409f3a49092a726c79311ed6da723e1caa49f7b7f42efa2838a23c"},
@@ -34,6 +37,7 @@ func TestPreviousNasscadFingerprintRecognizesR2AndRetainsOlderEntries(t *testing
 	for _, dir := range []string{
 		nasscadDefaultDir + "/" + nasscadBundledBaseVersion,
 		nasscadDefaultDir + "/" + nasscadBundledBaseVersion + "-r2",
+		nasscadDefaultDir + "/" + nasscadBundledBaseVersion + "-r3",
 		nasscadUpgradeDir,
 	} {
 		if !isNasscadUpgradeDir(dir) {
@@ -234,45 +238,117 @@ func TestNasscadUpgradeAvoidsExistingProject(t *testing.T) {
 	}
 }
 
-func TestSeedNasscadKeepsSelectedEditedR2Entry(t *testing.T) {
+func TestSeedNasscadKeepsSelectedEditedPriorEntry(t *testing.T) {
+	for _, revision := range []string{"r2", "r3"} {
+		t.Run(revision, func(t *testing.T) {
+			dir := t.TempDir()
+			root := filepath.Join(dir, "desktop")
+			selectedDir := nasscadDefaultDir + "/" + nasscadBundledBaseVersion + "-" + revision
+			defaultIndex := filepath.Join(root, nasscadDefaultDir, "index.html")
+			selectedIndex := filepath.Join(root, selectedDir, "index.html")
+			if err := os.MkdirAll(filepath.Dir(defaultIndex), 0o700); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.MkdirAll(filepath.Dir(selectedIndex), 0o700); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(defaultIndex, []byte("edited default entry"), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			selectedBody := "edited " + revision + " entry"
+			if err := os.WriteFile(selectedIndex, []byte(selectedBody), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			svc := testServiceWithConfig(t, Config{Enabled: true, WorkspaceDir: root, DBPath: filepath.Join(dir, "desktop.db"), MaxFileSizeMB: 20})
+			const upgradeKey = "desktop_bundled_app_nasscad_upgrade_dir"
+			if _, err := svc.db.ExecContext(context.Background(), `INSERT INTO desktop_meta(key, value) VALUES(?, ?)
+				ON CONFLICT(key) DO UPDATE SET value = excluded.value`, upgradeKey, selectedDir); err != nil {
+				t.Fatal(err)
+			}
+			svc.nasscadEntry = ""
+			if err := svc.seedNasscadAppLocked(context.Background()); err != nil {
+				t.Fatalf("seedNasscadAppLocked: %v", err)
+			}
+			want := selectedDir + "/index.html"
+			if svc.nasscadEntry != want {
+				t.Fatalf("selected NASSCAD entry %q, want edited %s entry %q", svc.nasscadEntry, revision, want)
+			}
+			if _, err := os.Stat(filepath.Join(root, nasscadUpgradeDir, "index.html")); !os.IsNotExist(err) {
+				t.Fatalf("edited selected %s entry unexpectedly created %s: %v", revision, nasscadBundledVersion, err)
+			}
+			if data, err := os.ReadFile(selectedIndex); err != nil || string(data) != selectedBody {
+				t.Fatalf("edited selected %s entry changed: %q, %v", revision, data, err)
+			}
+			if data, err := os.ReadFile(defaultIndex); err != nil || string(data) != "edited default entry" {
+				t.Fatalf("default entry changed: %q, %v", data, err)
+			}
+		})
+	}
+}
+
+func TestSeedNasscadUpgradesExactR3EntrySideBySide(t *testing.T) {
+	useFullAssets(t)
+	indexHTML, err := bundledAppAssets.ReadFile("bundled_apps/nasscad/index.html")
+	if err != nil {
+		t.Fatalf("ReadFile NASSCAD index: %v", err)
+	}
+	current, err := buildMonolithicNasscadHTML(indexHTML, bundledAppAssets, "bundled_apps/nasscad")
+	if err != nil {
+		t.Fatalf("buildMonolithicNasscadHTML: %v", err)
+	}
+	newCatch := []byte("idbInit().catch(e=>{_sessionUndoNotice();_initWorker();nasLog('ERROR','IDB init: '+e.message);});")
+	oldCatch := []byte("idbInit().catch(e=>{_sessionUndoNotice();nasLog('ERROR','IDB init: '+e.message);});")
+	if bytes.Count(current, newCatch) != 1 {
+		t.Fatal("expected exactly one NASSCAD IDB-failure worker initialization adapter")
+	}
+	r3Entry := bytes.Replace(current, newCatch, oldCatch, 1)
+	r3Hash := sha256.Sum256(r3Entry)
+	if !matchesPreviousNasscadFingerprint(int64(len(r3Entry)), hex.EncodeToString(r3Hash[:])) {
+		t.Fatalf("reconstructed r3 entry is not recognized as the exact previous seed: size=%d", len(r3Entry))
+	}
+
 	dir := t.TempDir()
 	root := filepath.Join(dir, "desktop")
-	r2Dir := nasscadDefaultDir + "/" + nasscadBundledBaseVersion + "-r2"
+	r3Dir := nasscadDefaultDir + "/" + nasscadBundledBaseVersion + "-r3"
 	defaultIndex := filepath.Join(root, nasscadDefaultDir, "index.html")
-	r2Index := filepath.Join(root, r2Dir, "index.html")
+	r3Index := filepath.Join(root, r3Dir, "index.html")
 	if err := os.MkdirAll(filepath.Dir(defaultIndex), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.MkdirAll(filepath.Dir(r2Index), 0o700); err != nil {
+	if err := os.MkdirAll(filepath.Dir(r3Index), 0o700); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(defaultIndex, []byte("edited default entry"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(r2Index, []byte("edited r2 entry"), 0o600); err != nil {
+	if err := os.WriteFile(r3Index, r3Entry, 0o600); err != nil {
 		t.Fatal(err)
 	}
 	svc := testServiceWithConfig(t, Config{Enabled: true, WorkspaceDir: root, DBPath: filepath.Join(dir, "desktop.db"), MaxFileSizeMB: 20})
 	const upgradeKey = "desktop_bundled_app_nasscad_upgrade_dir"
 	if _, err := svc.db.ExecContext(context.Background(), `INSERT INTO desktop_meta(key, value) VALUES(?, ?)
-		ON CONFLICT(key) DO UPDATE SET value = excluded.value`, upgradeKey, r2Dir); err != nil {
+		ON CONFLICT(key) DO UPDATE SET value = excluded.value`, upgradeKey, r3Dir); err != nil {
 		t.Fatal(err)
 	}
 	svc.nasscadEntry = ""
 	if err := svc.seedNasscadAppLocked(context.Background()); err != nil {
 		t.Fatalf("seedNasscadAppLocked: %v", err)
 	}
-	want := r2Dir + "/index.html"
+	want := nasscadUpgradeDir + "/index.html"
 	if svc.nasscadEntry != want {
-		t.Fatalf("selected NASSCAD entry %q, want edited r2 entry %q", svc.nasscadEntry, want)
+		t.Fatalf("selected NASSCAD entry %q, want side-by-side r4 %q", svc.nasscadEntry, want)
 	}
-	if _, err := os.Stat(filepath.Join(root, nasscadUpgradeDir, "index.html")); !os.IsNotExist(err) {
-		t.Fatalf("edited selected r2 entry unexpectedly created r3: %v", err)
+	if data, err := os.ReadFile(r3Index); err != nil || !bytes.Equal(data, r3Entry) {
+		t.Fatalf("previous r3 entry changed: same=%t, err=%v", bytes.Equal(data, r3Entry), err)
 	}
-	if data, err := os.ReadFile(r2Index); err != nil || string(data) != "edited r2 entry" {
-		t.Fatalf("edited r2 entry changed: %q, %v", data, err)
+	if _, err := os.Stat(filepath.Join(root, want)); err != nil {
+		t.Fatalf("side-by-side r4 entry was not seeded: %v", err)
 	}
-	if data, err := os.ReadFile(defaultIndex); err != nil || string(data) != "edited default entry" {
-		t.Fatalf("default entry changed: %q, %v", data, err)
+	var selected string
+	if err := svc.db.QueryRowContext(context.Background(), `SELECT value FROM desktop_meta WHERE key = ?`, upgradeKey).Scan(&selected); err != nil {
+		t.Fatalf("read selected NASSCAD directory: %v", err)
+	}
+	if selected != nasscadUpgradeDir {
+		t.Fatalf("selected NASSCAD directory %q, want %q", selected, nasscadUpgradeDir)
 	}
 }

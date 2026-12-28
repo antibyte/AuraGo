@@ -69,6 +69,10 @@ What all of them use:
 
 ## Local Contracts
 
+- Code Studio API failures retain their HTTP status and parsed body. Use `body.code` when present; shared desktop authorization
+  responses may put a machine code in `body.error`. Treat it as a code only when it is a lowercase underscore token, so ordinary
+  error sentences remain messages. Verify the denied-search case in `TestCodeStudioSearchAndGitBrowser`.
+
 ### What a next maker breaks first
 
 - One function scope: a second function of the same name replaces the first without a message, in every part.

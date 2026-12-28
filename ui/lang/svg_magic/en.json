@@ -12,6 +12,7 @@
   "svg_magic.background_checker": "Transparency grid",
   "svg_magic.background_light": "Light",
   "svg_magic.background_dark": "Dark",
+  "svg_magic.conversion_notice": "The model redraws the image and may change shapes, proportions, details, and colors. Transparent pixels are composited onto white; the background controls change only the preview.",
   "svg_magic.tools": "Result tools",
   "svg_magic.compare": "Compare",
   "svg_magic.compare_position": "Comparison position",

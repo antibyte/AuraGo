@@ -4358,6 +4358,8 @@
   "codeStudio.searchExclude": "不包含，例如 vendor/",
   "codeStudio.searchExpandAll": "显示所有文件的结果",
   "codeStudio.searchFailed": "搜索失败",
+  "codeStudio.searchPermissionRequired": "搜索需要 desktop:read 权限",
+  "codeStudio.searchPermissionHelp": "请让 AuraGo 管理员为此会话或令牌授予 desktop:read 访问权限。权限变更后再重新搜索。",
   "codeStudio.searchFileNames": "在文件和符号中搜索“{{text}}”",
   "codeStudio.searchFilter": "限定文件范围",
   "codeStudio.searchInFolder": "在此文件夹中搜索",

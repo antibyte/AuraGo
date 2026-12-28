@@ -18,7 +18,7 @@ import (
 var bundledAppAssets = webassets.Namespace("desktop")
 
 const nasscadBundledBaseVersion = "4.7.0-github.c1f3c69f"
-const nasscadBundledVersion = nasscadBundledBaseVersion + "-r3"
+const nasscadBundledVersion = nasscadBundledBaseVersion + "-r4"
 const nasscadDefaultDir = "Apps/nasscad"
 const nasscadPreviousDir = nasscadDefaultDir + "/" + nasscadBundledBaseVersion
 const nasscadUpgradeDir = nasscadDefaultDir + "/" + nasscadBundledVersion
@@ -30,6 +30,8 @@ func isNasscadUpgradeDir(dir string) bool {
 
 func previousNasscadFingerprint(size int64) (string, bool) {
 	switch size {
+	case 8614083: // 4.7.0-github.c1f3c69f-r3
+		return "73b9cb8d74fb44e3a86043c506b6edec674f542e47af27446037191551acb9ef", true
 	case 7759708: // 4.7.0-github.c1f3c69f-r2
 		return "bbe2dc53f31647202bd07b5a3a5bcdf10b86a28e354c652d1c1720b2df6bed6a", true
 	case 7754487: // 83adc998

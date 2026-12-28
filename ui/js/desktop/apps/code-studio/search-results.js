@@ -193,7 +193,9 @@
         let html = '';
         if (state.searchError) {
             const pattern = state.searchError.status === 400 && options.regex;
+            const missingReadScope = state.searchError.status === 403 && GIT_MODEL.errorCode(state.searchError) === 'desktop_scope_required';
             html = pattern ? page('regex', tr('codeStudio.searchPatternInvalid', 'This expression is not valid'), '', button('plain', tr('codeStudio.searchPlain', 'Search as plain text')))
+                : missingReadScope ? page('error', tr('codeStudio.searchPermissionRequired', 'Search needs the desktop:read permission'), tr('codeStudio.searchPermissionHelp', 'Ask an AuraGo administrator to grant desktop:read access to this session or token. Retry the search after access changes.'))
                 : page('error', tr('codeStudio.searchFailed', 'The search did not work'), errorText(state.searchError), button('retry', tr('codeStudio.previewRetry', 'Try again')));
         } else if (!state.searchPerformed) {
             html = state.searchAbort ? '' : page('search', '', tr('codeStudio.searchStart', 'Type what you are looking for'));

@@ -4358,6 +4358,8 @@
   "codeStudio.searchExclude": "इनमें नहीं, जैसे vendor/",
   "codeStudio.searchExpandAll": "सभी फ़ाइलों के परिणाम दिखाएँ",
   "codeStudio.searchFailed": "खोज नहीं हो सकी",
+  "codeStudio.searchPermissionRequired": "खोज के लिए desktop:read अनुमति ज़रूरी है",
+  "codeStudio.searchPermissionHelp": "AuraGo व्यवस्थापक से इस सत्र या टोकन को desktop:read पहुँच देने के लिए कहें। पहुँच बदलने के बाद खोज फिर चलाएँ।",
   "codeStudio.searchFileNames": "फ़ाइलों और सिंबल में “{{text}}” खोजें",
   "codeStudio.searchFilter": "कुछ फ़ाइलों तक सीमित करें",
   "codeStudio.searchInFolder": "इस फ़ोल्डर में खोजें",

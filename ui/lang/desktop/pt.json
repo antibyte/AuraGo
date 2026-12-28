@@ -4358,6 +4358,8 @@
   "codeStudio.searchExclude": "Não em, por exemplo vendor/",
   "codeStudio.searchExpandAll": "Mostrar os resultados de todos os arquivos",
   "codeStudio.searchFailed": "A pesquisa não funcionou",
+  "codeStudio.searchPermissionRequired": "A pesquisa requer a permissão desktop:read",
+  "codeStudio.searchPermissionHelp": "Peça a um administrador do AuraGo que conceda acesso desktop:read a esta sessão ou token. Tente pesquisar novamente depois de alterar o acesso.",
   "codeStudio.searchFileNames": "Pesquisar “{{text}}” em arquivos e símbolos",
   "codeStudio.searchFilter": "Limitar a arquivos",
   "codeStudio.searchInFolder": "Pesquisar nesta pasta",

@@ -227,6 +227,9 @@ function _sessionJournalPut(label, data){
     "idbInit().catch(e=>nasLog('ERROR','IDB init: '+e.message));",
     "idbInit().catch(e=>{_sessionUndoNotice();nasLog('ERROR','IDB init: '+e.message);});");
   text = patchOnce(text,
+    "idbInit().catch(e=>{_sessionUndoNotice();nasLog('ERROR','IDB init: '+e.message);});",
+    "idbInit().catch(e=>{_sessionUndoNotice();_initWorker();nasLog('ERROR','IDB init: '+e.message);});");
+  text = patchOnce(text,
     "  undoPush('CSG');\n\n  // [AUTO-EXPLODE PRÉ-UNION — Nass 24/07/2026]",
     "  const _csgUndoSnapshot = _journalData();\n\n  // [AUTO-EXPLODE PRÉ-UNION — Nass 24/07/2026]");
   text = patchOnce(text,

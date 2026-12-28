@@ -12,6 +12,7 @@
   "svg_magic.background_checker": "Grille de transparence",
   "svg_magic.background_light": "Clair",
   "svg_magic.background_dark": "Sombre",
+  "svg_magic.conversion_notice": "Le modèle redessine l’image et peut modifier les formes, les proportions, les détails et les couleurs. Les pixels transparents sont fusionnés sur du blanc ; le réglage de fond ne modifie que l’aperçu.",
   "svg_magic.tools": "Outils du résultat",
   "svg_magic.compare": "Comparer",
   "svg_magic.compare_position": "Position de comparaison",

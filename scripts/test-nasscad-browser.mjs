@@ -89,6 +89,9 @@ try {
   assert(!requests.includes('nasscad-manifold-wasm.js'), 'monolithic entry must not fetch the Manifold sibling script');
   await page.waitForFunction(() => document.getElementById('idb-status')?.textContent.includes('Session Undo'));
   console.log('NASSCAD browser fixture: opaque IDB fallback ready');
+  await page.waitForFunction(() => document.getElementById('csg-engine-tag')?.textContent === 'Manifold WASM', null, {timeout:5000});
+  assert.equal(await page.evaluate(() => _wasmCsg), null,
+    'the engine badge should settle before the lazy Manifold worker starts');
   const historyMode = await page.evaluate(() => ({origin:self.origin, idbReady:_idbReady, notice:document.getElementById('idb-status').title}));
   assert.equal(historyMode.origin, 'null', 'Undo fallback must be checked in the production-like opaque origin');
   assert.equal(historyMode.idbReady, false, 'fixture must exercise the no-IndexedDB path');

@@ -191,13 +191,16 @@ The Service owns authorization, read-only state, mutation locks and cache invali
   source objects. Undo/Redo remains available when IndexedDB is blocked in the
   opaque workspace: keep its journal bounded in session memory, show that it
   clears when the window closes, and never persist it through another storage
-  API or relax the sandbox. At narrow window widths, keep the menubar horizontally
+  API or relax the sandbox. Even without IndexedDB, start the non-blocking MEDUSA
+  status probe and settle the engine badge before any CSG operation; keep the
+  Manifold WASM worker lazy. At narrow window widths, keep the menubar horizontally
   navigable and anchor the Objects panel within the app.
   The NASSCAD browser fixture checks opaque-origin CSG, session Undo/Redo and the
   menu and Objects panel at 1280×720 and 359×640.
 - Install the monolithic entry last. Create workspace files exclusively. An
   exact size and SHA-256 match for a known earlier default or recorded managed
   versioned entry selects a side-by-side upgrade under `Apps/nasscad/<version>/`.
+  Preserve edited r2 and r3 entries when advancing the bundled installation to r4.
   Keep edited entries active, including an edited selected r2 directory. Record
   the reserved upgrade directory in `desktop_meta` before writing companions and
   never claim a pre-existing directory. Bootstrap supplies `workspace_entry` for

@@ -12,6 +12,7 @@
   "svg_magic.background_checker": "Πλέγμα διαφάνειας",
   "svg_magic.background_light": "Φωτεινό",
   "svg_magic.background_dark": "Σκοτεινό",
+  "svg_magic.conversion_notice": "Το μοντέλο ξανασχεδιάζει την εικόνα και μπορεί να αλλάξει σχήματα, αναλογίες, λεπτομέρειες και χρώματα. Τα διαφανή εικονοστοιχεία συντίθενται σε λευκό φόντο· η επιλογή φόντου αλλάζει μόνο την προεπισκόπηση.",
   "svg_magic.tools": "Εργαλεία αποτελέσματος",
   "svg_magic.compare": "Σύγκριση",
   "svg_magic.compare_position": "Θέση σύγκρισης",
