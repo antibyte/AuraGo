@@ -442,6 +442,36 @@ const B = '/api/docker-manager';
 }
 
 {
+    // A successful stop on the old endpoint cannot explain the same container ID from a replacement host connection.
+    let hosts = [hostA], now = Date.now(), current = container('stop-endpoint-race'), releaseStop, stopStarted = false;
+    const stopGate = new Promise(resolve => { releaseStop = resolve; });
+    const id = model.containerId(current), exited = { ...current, state: 'exited', status: 'Exited (143) 1 second ago' };
+    const api = fakeApi({
+        ['GET ' + B + '/hosts']: () => ({ hosts }),
+        ['GET ' + B + '/hosts/local/containers']: () => ({ containers: [current] }),
+        ['POST ' + B + '/hosts/local/containers/' + encodeURIComponent(id) + '/stop']: async () => {
+            stopStarted = true;
+            await stopGate;
+            current = exited;
+            return {};
+        }
+    });
+    const store = Store.create({ api, now: () => now, section: 'containers' });
+    await store.loadHosts();
+    await store.loadContainers('local');
+    const action = store.act('local', id, 'stop');
+    await tick();
+    assert.equal(stopStarted, true, 'the stop request is held before changing the endpoint');
+    hosts = [{ ...hostA, address: 'unix:///var/run/replacement-docker.sock' }];
+    await store.loadHosts();
+    releaseStop();
+    assert.equal((await action).ok, true, 'the stop request and fresh list complete');
+    const fresh = store.state.byHost.local.containers[0];
+    eq([fresh.state, model.exitCode(fresh), fresh.manager_stop_requested_until, model.statusOf(fresh, now).tone, model.statusOf(fresh, now).requestedStop], ['exited', 143, undefined, 'bad', undefined], 'a fresh list from a new endpoint keeps the warning and receives no stop attribution');
+    store.dispose();
+}
+
+{
     // A 3,306-container refresh indexes only active full-ID markers and samples one clock value per list.
     let now = Date.now(), clockReads = 0;
     const previous = Array.from({ length: 3306 }, (_, index) => ({

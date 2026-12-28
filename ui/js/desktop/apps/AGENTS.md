@@ -976,7 +976,8 @@ after the built-in installers and before the markup exists. DOM work belongs in 
   OOM or success from the code. Failed requests, another host, an already-stopped or stale target, and exits outside the short window
   remain unattributed; older causes without retained evidence stay unknown. A changed host connection identity (kind, address,
   effective port or SSH user) clears pending attribution before refreshed containers render; network addresses compare without
-  case, local socket paths remain case-sensitive, and non-connection edits do not.
+  case, local socket paths remain case-sensitive, and non-connection edits do not. A stop action also compares the connection
+  before POST with the one after its fresh list; a replacement endpoint cannot inherit the old endpoint's stop attribution.
 - Host colours are the eight `data-host-color` values mapped to theme tokens in the stylesheet; no literal colours, no
   uppercase labels, motion only inside `prefers-reduced-motion: no-preference` on `body:not([data-animations="false"])` (the
   Node test guards this like the Infra test). A modal `<dialog>` sits in the top layer, so toasts raised while it is open are

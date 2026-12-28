@@ -370,10 +370,10 @@
         }
         // action: start | stop | restart | pause | unpause | kill. The server never asks to confirm these.
         function act(hostId, containerId, action) {
-            const previous = state.byHost[hostId]?.containers || [], before = action === 'stop' ? previous.find(container => model.containerId(container) === containerId) : null;
+            const previous = state.byHost[hostId]?.containers || [], before = action === 'stop' ? previous.find(container => model.containerId(container) === containerId) : null, hostBefore = action === 'stop' ? state.hosts.find(item => item.id === hostId) : null;
             return mutateContainer(hostId, containerId, () => request('/hosts/' + enc(hostId) + '/containers/' + enc(containerId) + '/' + enc(action), { method: 'POST' })).then(outcome => {
                 const entry = state.byHost[hostId], list = entry && entry.containers, index = list ? list.findIndex(container => model.containerId(container) === containerId) : -1;
-                if (outcome.ok && before && String(before.state || '').toLowerCase() === 'running' && list !== previous && index >= 0) {
+                if (outcome.ok && before && hostBefore && state.hosts.some(host => host.id === hostId && !model.hostConnectionChanged(hostBefore, host)) && String(before.state || '').toLowerCase() === 'running' && list !== previous && index >= 0) {
                     const marked = model.requestedStop(before, list[index], clock(), true);
                     if (marked !== list[index]) { const containers = list.slice(); containers[index] = marked; state.byHost[hostId] = Object.assign({}, entry, { containers }); emit(); }
                 }
