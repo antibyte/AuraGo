@@ -633,6 +633,7 @@ async function openKnowledgePicker() {
             ...currentAttachments.map(a => a.filename),
             ...pendingAttachments.map(a => a.filename)
         ]);
+        const alreadyAttached = textFiles.filter(f => attachedNames.has(f.name));
         const available = textFiles.filter(f => !attachedNames.has(f.name));
 
         if (available.length === 0) {
@@ -641,13 +642,23 @@ async function openKnowledgePicker() {
             return;
         }
 
-        list.innerHTML = available.map(f => `
+        list.innerHTML = [
+            ...alreadyAttached.map(f => `
+            <label class="knowledge-picker-item" aria-disabled="true">
+                <input type="checkbox" value="${esc(f.name)}" disabled>
+                <span class="knowledge-picker-name">${esc(f.name)}</span>
+                <span class="knowledge-picker-attached">${esc(t('cheatsheets.file_already_attached'))}</span>
+                <span class="knowledge-picker-size">${formatFileSize(f.size)}</span>
+            </label>
+        `),
+            ...available.map(f => `
             <label class="knowledge-picker-item">
                 <input type="checkbox" value="${esc(f.name)}" onchange="toggleKnowledgePick(this)">
                 <span class="knowledge-picker-name">${esc(f.name)}</span>
                 <span class="knowledge-picker-size">${formatFileSize(f.size)}</span>
             </label>
-        `).join('');
+        `)
+        ].join('');
     } catch (e) {
         list.innerHTML = `<div class="knowledge-picker-empty">${esc((t('cheatsheets.error')) + ': ' + e.message)}</div>`;
     }

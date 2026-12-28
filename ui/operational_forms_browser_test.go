@@ -462,8 +462,9 @@ func TestOperationalFormsBrowser(t *testing.T) {
 	t.Run("filtered sheets and final attachment focus", func(t *testing.T) {
 		page := operationalFixture(t, browser, "/cheatsheets", "cheatsheets.html", "cheatsheets", map[string]string{
 			"/api/cheatsheets":          `[{"id":"1","name":"Example","content":"Text","created_by":"user"}]`,
-			"/api/knowledge":            `[{"name":"sample.txt","extension":"txt","size":4}]`,
+			"/api/knowledge":            `[{"name":"sample.txt","extension":"txt","size":4},{"name":"notes.md","extension":"md","size":8}]`,
 			"/api/knowledge/sample.txt": "Test",
+			"/api/knowledge/notes.md":   "More notes",
 		})
 		page.MustWait(`() => document.querySelector('#sheets-count-user').textContent === '1'`)
 		page.MustElement("#cheatsheets-search").MustInput("missing")
@@ -475,8 +476,21 @@ func TestOperationalFormsBrowser(t *testing.T) {
 		page.MustElement("#btn-knowledge-confirm").MustClick()
 		page.MustElement(".attachment-remove")
 		page.MustElement("#attachment-knowledge").MustClick()
+		page.MustWait(`() => {
+			const rows = [...document.querySelectorAll('.knowledge-picker-item')];
+			const sample = rows.find(row => row.querySelector('.knowledge-picker-name')?.textContent === 'sample.txt');
+			const notes = rows.find(row => row.querySelector('.knowledge-picker-name')?.textContent === 'notes.md');
+			return rows.length === 2 && sample?.getAttribute('aria-disabled') === 'true' &&
+				sample.querySelector('input').disabled && sample.textContent.toLowerCase().includes('bereits') &&
+				notes && !notes.querySelector('input').disabled;
+		}`)
+		page.MustElement(".knowledge-picker-item input[value=\"notes.md\"]").MustClick()
+		page.MustElement("#btn-knowledge-confirm").MustClick()
+		page.MustElement("#attachment-knowledge").MustClick()
 		page.MustWait(`() => document.querySelector('.knowledge-picker-empty')?.textContent.includes('bereits')`)
 		page.Keyboard.MustType(input.Escape)
+		page.MustElement(".attachment-remove").MustClick()
+		page.MustWait(`() => document.activeElement?.classList.contains('attachment-remove') && !document.querySelector('#attachment-char-counter').textContent.startsWith('0 ')`)
 		page.MustElement(".attachment-remove").MustClick()
 		page.MustWait(`() => document.activeElement.id === 'attachment-knowledge' && document.querySelector('#attachment-char-counter').textContent.startsWith('0 ')`)
 	})
