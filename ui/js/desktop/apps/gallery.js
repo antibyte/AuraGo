@@ -30,7 +30,7 @@
         const V = window.GalleryView;
         const M = window.GalleryMenus;
         if (!V || !M) throw new Error('Gallery view modules are not loaded');
-        const { TILE_SIZES, TABS, SORTS, TAB_KIND, itemTime, itemKind, formatDuration, formatDateTime, dirOf, totalSize } = L;
+        const { TILE_SIZES, TABS, SORTS, itemTime, itemKind, formatDuration, dirOf, totalSize } = L;
 
         const ctx = context || {};
         const t = ctx.t || (key => key);
@@ -100,22 +100,10 @@
             L.savePrefs({ tab: g.tab, sort: g.sort, group: g.group, tileIndex: g.tileIndex, infoOpen: g.infoOpen });
         }
 
-        function kindLabel(kind) {
-            if (kind === 'video') return t('desktop.gallery_kind_video');
-            if (kind === 'audio') return t('desktop.gallery_kind_audio');
-            return t('desktop.gallery_kind_image');
-        }
-
         // ── Library loading ─────────────────────────────────────────────
 
         function listURL(offset, limit) {
             return `/api/desktop/files?path=${encodeURIComponent(g.tab)}&recursive=true&limit=${limit}&offset=${offset}`;
-        }
-
-        function acceptEntry(entry) {
-            if (!entry || entry.type === 'directory') return false;
-            const kind = String(entry.media_kind || '').toLowerCase();
-            return kind ? kind === TAB_KIND[g.tab] : true;
         }
 
         async function loadLibrary(options) {
@@ -145,7 +133,7 @@
                     const data = await api(listURL(offset, limit), controller ? { signal: controller.signal } : undefined);
                     if (g.disposed || generation !== g.generation) return;
                     const files = Array.isArray(data && data.files) ? data.files : [];
-                    for (const entry of files) if (acceptEntry(entry)) collected.push(metadata.enrich(entry));
+                    for (const entry of files) if (L.acceptEntry(entry, g.tab)) collected.push(metadata.enrich(entry));
                     offset += files.length;
                     if (!silent) {
                         g.items = collected.slice();
@@ -837,17 +825,7 @@
                 el.info.innerHTML = V.infoEmptyHTML(view);
                 return;
             }
-            const kind = itemKind(item, g.tab);
-            const rows = [];
-            rows.push([t('desktop.gallery_field_type'), kindLabel(kind)]);
-            rows.push([t('desktop.gallery_field_size'), fmtBytes(Number(item.size) || 0)]);
-            if (item._width && item._height) rows.push([t('desktop.gallery_field_dimensions'), `${item._width} × ${item._height}`]);
-            if (kind === 'video' && item._duration) rows.push([t('desktop.gallery_field_duration'), formatDuration(item._duration)]);
-            const modified = formatDateTime(item.mod_time || item.modified);
-            if (modified) rows.push([t('desktop.gallery_field_modified'), modified]);
-            const created = formatDateTime(item.created);
-            if (created && created !== modified) rows.push([t('desktop.gallery_field_created'), created]);
-            rows.push([t('desktop.gallery_field_path'), dirOf(item.path) || g.tab]);
+            const { kind, rows } = L.itemDetails(item, g.tab, t, fmtBytes);
             el.info.innerHTML = V.infoItemHTML(view, item, kind, rows, previewURL(item));
             metadata.sync();
 

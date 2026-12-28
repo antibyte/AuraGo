@@ -4058,7 +4058,7 @@ buttons and menu popovers remain excluded from those gestures.
   and selection together without scrolling the desktop.
 - The Gallery is a lazy app. `module-loader.js` `DESKTOP_APP_ASSETS.gallery`
   loads `/css/desktop-app-gallery.css` and, in this order,
-  `gallery-library.js` (`window.GalleryLibrary`: item model, prefs
+  `gallery-library.js` (`window.GalleryLibrary`: item model, tab filtering, detail rows, prefs
   `aurago.desktop.gallery.v1`, `TILE_SIZES`, `countLabel`), `gallery-view.js`
   (`window.GalleryView`: shell/card/section/info HTML), `gallery-wallpaper.js`
   (`window.GalleryWallpaper`: "set as desktop background" menu item and
