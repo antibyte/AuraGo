@@ -43,7 +43,7 @@ New app-scoped prefixes must contain no `ad` substring; verify
 
 - Browser Automation's integration switch syncs the current form into the config draft before replacing the section. Turning the integration off and on preserves pending settings and restores focus to the switch; toggling does not save. Verify `TestBrowserAutomationTogglePreservesDraftAndFocusBrowser`.
 
-- Rule-card selection, editor data and accessible pressed state follow the latest selection request. Ignore late success and error responses after another selection, new-rule creation or deletion. Verify `TestConfigRulesLatestSelectionWinsBrowser`.
+- Rule-card selection, editor data and accessible pressed state follow the latest selection request. Save, restore and delete reloads honor their initiating selection generation; a late list response preserves the current editor node and does not replace a newer rule. Ignore late success and error responses after another selection, new-rule creation or deletion. Verify `TestConfigRulesLatestSelectionWinsBrowser`, `TestConfigRulesReloadPreservesCurrentSelectionAndDraftBrowser` and `TestConfigRulesActionReloadPreservesSelectionAndEditorFocusBrowser`.
 
 - Rule metadata fields adapt to the width of their editor panel and keep the Enabled help readable without horizontal overflow. Verify `TestConfigRulesMetadataAdaptsToPanelWidthBrowser`.
 
