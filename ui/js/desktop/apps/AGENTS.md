@@ -2024,7 +2024,8 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   Coarse pointers see the play affordance without hover.
 - Hall DOM (`shell(t)`): `.rg-app[data-view]` carries the view colour and the root
   states `is-loading` and `is-disabled`. `header.rg-sign` holds `.rg-logo`, and
-  `.rg-sign-board` holds `.rg-led.rg-readout` (`hidden` while the index size is 0)
+  `.rg-sign-board` holds `.rg-led.rg-readout` (`hidden` while the index size is 0,
+  single-game labels use the unpadded total for the sign, results and dated index)
   and `button.rg-sfx`. `aside.rg-side` holds `nav.rg-nav` (`.rg-nav-item[data-view]`,
   `aria-current="page"` on the active one), `.rg-chips.rg-platforms` and
   `.rg-chips.rg-systems` (`.rg-chip` with `data-platform` or `data-system`,
@@ -5187,8 +5188,12 @@ buttons and menu popovers remain excluded from those gestures.
   running ghost when one is on track, otherwise the player's fastest completed lap of the race.
   Both traces are lap-relative, sampled once per HUD render and never written back, so the
   delta is presentation only. Each side is measured from its own line crossing (`traceTimeAt`
-  at position 0), which cancels the standing start of lap one; `car.progress` counts whole
-  laps only, so lap one needs the `car.started` offset (`s - L` on the grid, `s` afterwards).
+  at position 0), which cancels the standing start of lap one. The signed distance
+  `car.progress` starts at `s - L` on the grid and counts `car.lap * L + s` after
+  the first crossing. Use it for standings and elimination, never wrap a lead at
+  half a lap. The HUD leaves time gaps open until both cars cross the line and
+  the trailing car moves. Verify `scripts/test-aura-drift-hud.mjs` and
+  `scripts/test-aura-drift-modes.mjs`.
   A lap becomes the reference only when it has samples and beats the stored time, so a starved
   frame cannot replace a good reference. `tally.topSpeed` (m/s, the deterministic maximum of
   `v.vx` in `stepActor`) feeds the `aura_drift.result.top_speed` results row, and the empty

@@ -37,7 +37,7 @@
             isPlayer: isPlayer, index: index,
             input: AD.createInput(),
             driver: driver, livery: livery,
-            lap: 0, gate: 0, started: false, lastS: g.s, progress: g.s,
+            lap: 0, gate: 0, started: false, lastS: g.s, progress: g.s - track.length,
             lapStart: 0, bestLap: Infinity, lastLap: 0, lapWallStart: 0,
             sector: 0, sectorStart: 0, bestSectors: [Infinity, Infinity, Infinity],
             finished: false, finishTime: 0, eliminatedAt: null,
@@ -247,7 +247,8 @@
             }
         }
         car.lastS = s;
-        car.progress = car.lap * length + s;
+        // Grid positions lie just before zero, not at the end of the first lap.
+        car.progress = (car.started ? car.lap : -1) * length + s;
     }
 
     /* One fixed step of one actor (a car or the ghost stub). */

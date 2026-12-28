@@ -1,4 +1,6 @@
 {
+  "desktop.retro_games_results_count_one": "{count} 件のゲーム",
+  "desktop.retro_games_index_status_one": "{count} 件のゲーム · {date} 時点",
   "desktop.node_red_scroll_left": "Node-REDを左にスクロール",
   "desktop.node_red_scroll_right": "Node-REDを右にスクロール",
   "desktop.store.reload_catalog": "アプリ一覧を再読み込み",

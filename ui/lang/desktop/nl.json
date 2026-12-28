@@ -1,4 +1,6 @@
 {
+  "desktop.retro_games_results_count_one": "{count} spel",
+  "desktop.retro_games_index_status_one": "{count} spel · stand van {date}",
   "desktop.node_red_scroll_left": "Node-RED naar links schuiven",
   "desktop.node_red_scroll_right": "Node-RED naar rechts schuiven",
   "desktop.store.reload_catalog": "Applijst opnieuw laden",

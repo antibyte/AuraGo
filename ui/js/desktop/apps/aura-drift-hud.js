@@ -120,10 +120,8 @@
         function updateDelta(race, car) {
             const d = delta;
             if (race.mode !== 'time_trial' || race.state !== 'running') { d.value = NaN; return; }
-            const L = race.track.length, s = car.lastS;
-            /* car.progress counts whole laps only, so the first lap needs its own offset:
-               the grid sits behind the line and the lap itself starts at the crossing. */
-            const lapPos = car.lap === 0 ? (car.started ? s : s - L) : car.progress - car.lap * L;
+            const L = race.track.length;
+            const lapPos = car.progress - car.lap * L;
             const lapTime = race.time - car.lapStart;
             if (car.lap !== d.lap) {
                 /* A completed lap becomes the reference as soon as it is the fastest one so far.
@@ -242,17 +240,20 @@
         /* Standings rows: positions, names, gaps in seconds; rebuilt a few times a second. */
         function buildRows(race, car) {
             const order = race.standings && race.standings.length ? race.standings : race.cars;
-            const L = race.track.length, mySpeed = Math.max(12, Math.abs(car.v.vx));
             rows.length = 0;
             for (let i = 0; i < order.length; i++) {
                 const e = order[i], me = e === car, out = e.v.out;
                 let gap = '', gapColour = ICE;
                 if (!me && !out && !e.finished && race.mode !== 'elimination' && race.mode !== 'hot_potato') {
-                    /* The grid sits across the line: wrap the gap into half a lap either way. */
-                    const raw = e.progress - car.progress, diff = ((raw + L / 2) % L + L) % L - L / 2;
-                    const sec = Math.abs(diff) / (diff > 0 ? mySpeed : Math.max(12, Math.abs(e.v.vx)));
-                    gap = (diff > 0 ? '▲ ' : '▼ ') + (sec >= 99.5 ? '99+' : sec.toFixed(1)) + ' s';
-                    gapColour = diff > 0 ? '#ffb1a8' : '#a9dcff';
+                    const diff = e.progress - car.progress;
+                    const speed = diff > 0 ? car.v.vx : e.v.vx;
+                    if (!car.started || !e.started || speed < 1) {
+                        gap = '—';
+                    } else {
+                        const sec = Math.abs(diff) / speed;
+                        gap = (diff > 0 ? '▲ ' : '▼ ') + (sec >= 99.5 ? '99+' : sec.toFixed(1)) + ' s';
+                        gapColour = diff > 0 ? '#ffb1a8' : '#a9dcff';
+                    }
                 }
                 rows.push({
                     car: e, driverId: me || !e.driver ? null : e.driver.id, pos: i + 1, name: car.driver || e.driver || !me ? nameOf(race, e.index) : nameOf(race, 0), gap: gap, gapColour: gapColour, colour: e.v.car.colour,

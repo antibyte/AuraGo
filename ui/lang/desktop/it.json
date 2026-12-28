@@ -1,4 +1,6 @@
 {
+  "desktop.retro_games_results_count_one": "{count} gioco",
+  "desktop.retro_games_index_status_one": "{count} gioco · aggiornato al {date}",
   "desktop.node_red_scroll_left": "Scorri Node-RED a sinistra",
   "desktop.node_red_scroll_right": "Scorri Node-RED a destra",
   "desktop.store.reload_catalog": "Ricarica l’elenco delle app",

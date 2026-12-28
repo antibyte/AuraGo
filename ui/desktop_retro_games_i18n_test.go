@@ -27,10 +27,9 @@ func TestDesktopRetroGamesTranslations(t *testing.T) {
 			keys = append(keys, key)
 		}
 	}
-	// 82 since the hint that names how to get the mouse back (pointer_hint),
-	// 89 since the arcade hall (attract monitor, hall sounds, cabinet key captions).
-	if len(keys) != 89 {
-		t.Fatalf("desktop.retro_games_* keys = %d, want 89", len(keys))
+	// The arcade hall includes separate single-game labels for the results and dated index.
+	if len(keys) != 91 {
+		t.Fatalf("desktop.retro_games_* keys = %d, want 91", len(keys))
 	}
 	// The own player page: the failure hint, the sound toggle and the page's
 	// "click for sound" pill (its label travels in the player URL).
@@ -46,10 +45,12 @@ func TestDesktopRetroGamesTranslations(t *testing.T) {
 	}
 	german := readMergedLangMap(t, "de")
 	for key, text := range map[string]string{
-		"desktop.retro_games_player_failed":   "Das Spiel konnte nicht gestartet werden.",
-		"desktop.retro_games_sound_off":       "Ton aus",
-		"desktop.retro_games_sound_on":        "Ton an",
-		"desktop.retro_games_click_for_sound": "Klick für Ton",
+		"desktop.retro_games_player_failed":     "Das Spiel konnte nicht gestartet werden.",
+		"desktop.retro_games_results_count_one": "{count} Spiel",
+		"desktop.retro_games_index_status_one":  "{count} Spiel · Stand {date}",
+		"desktop.retro_games_sound_off":         "Ton aus",
+		"desktop.retro_games_sound_on":          "Ton an",
+		"desktop.retro_games_click_for_sound":   "Klick für Ton",
 	} {
 		if german[key] != text {
 			t.Errorf("de: %s = %q, want %q", key, german[key], text)

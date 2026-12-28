@@ -1,4 +1,6 @@
 {
+  "desktop.retro_games_results_count_one": "{count} παιχνίδι",
+  "desktop.retro_games_index_status_one": "{count} παιχνίδι · στις {date}",
   "desktop.node_red_scroll_left": "Κύλιση του Node-RED προς τα αριστερά",
   "desktop.node_red_scroll_right": "Κύλιση του Node-RED προς τα δεξιά",
   "desktop.store.reload_catalog": "Επαναφόρτωση της λίστας εφαρμογών",

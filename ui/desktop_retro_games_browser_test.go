@@ -435,6 +435,9 @@ func TestDesktopRetroGamesBrowser(t *testing.T) {
 	page.MustWait(`()=>document.querySelectorAll('.rg-card').length===2`)
 	german := readMergedLangMap(t, "de")
 
+	if got := page.MustElement(".rg-count").MustText(); got != "2 Spiele" {
+		t.Errorf("hall count = %q, want 2 Spiele", got)
+	}
 	// The hall opens on the Hall of Fame with the attract monitor above the grid.
 	if view := page.MustEval(`()=>document.querySelector('.rg-app').dataset.view`).Str(); view != "hall" {
 		t.Fatalf("start view = %q, want hall", view)
@@ -482,6 +485,9 @@ func TestDesktopRetroGamesBrowser(t *testing.T) {
 	// Searching switches to "Alle Spiele".
 	page.MustEval(`()=>{const input=document.querySelector('.rg-search');input.value='prince';input.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}))}`)
 	page.MustWait(`()=>document.querySelector('.rg-nav-item[data-view="all"]').getAttribute('aria-current')==='page'&&document.querySelectorAll('.rg-card').length===1`)
+	if got := page.MustElement(".rg-count").MustText(); got != "1 Spiel" {
+		t.Errorf("search count = %q, want 1 Spiel", got)
+	}
 	if view := page.MustEval(`()=>document.querySelector('.rg-app').dataset.view`).Str(); view != "all" {
 		t.Fatalf("view after searching = %q, want all", view)
 	}

@@ -1,4 +1,6 @@
 {
+  "desktop.retro_games_results_count_one": "{count} 款游戏",
+  "desktop.retro_games_index_status_one": "{count} 款游戏 · 截至 {date}",
   "desktop.node_red_scroll_left": "向左滚动 Node-RED",
   "desktop.node_red_scroll_right": "向右滚动 Node-RED",
   "desktop.store.reload_catalog": "重新加载应用列表",

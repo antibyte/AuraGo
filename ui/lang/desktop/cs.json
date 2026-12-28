@@ -1,4 +1,6 @@
 {
+  "desktop.retro_games_results_count_one": "{count} hra",
+  "desktop.retro_games_index_status_one": "{count} hra · stav k {date}",
   "desktop.node_red_scroll_left": "Posunout Node-RED doleva",
   "desktop.node_red_scroll_right": "Posunout Node-RED doprava",
   "desktop.store.reload_catalog": "Znovu načíst seznam aplikací",

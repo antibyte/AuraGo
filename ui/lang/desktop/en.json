@@ -1,4 +1,6 @@
 {
+  "desktop.retro_games_results_count_one": "{count} game",
+  "desktop.retro_games_index_status_one": "{count} game · as of {date}",
   "desktop.node_red_scroll_left": "Scroll Node-RED left",
   "desktop.node_red_scroll_right": "Scroll Node-RED right",
   "desktop.store.reload_catalog": "Reload app list",

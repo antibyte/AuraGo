@@ -1,4 +1,6 @@
 {
+  "desktop.retro_games_results_count_one": "{count} गेम",
+  "desktop.retro_games_index_status_one": "{count} गेम · {date} तक",
   "desktop.node_red_scroll_left": "Node-RED को बाईं ओर स्क्रॉल करें",
   "desktop.node_red_scroll_right": "Node-RED को दाईं ओर स्क्रॉल करें",
   "desktop.store.reload_catalog": "ऐप सूची फिर से लोड करें",

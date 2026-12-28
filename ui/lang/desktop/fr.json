@@ -1,4 +1,6 @@
 {
+  "desktop.retro_games_results_count_one": "{count} jeu",
+  "desktop.retro_games_index_status_one": "{count} jeu · état au {date}",
   "desktop.node_red_scroll_left": "Faire défiler Node-RED vers la gauche",
   "desktop.node_red_scroll_right": "Faire défiler Node-RED vers la droite",
   "desktop.store.reload_catalog": "Recharger la liste des applications",

@@ -1,4 +1,6 @@
 {
+  "desktop.retro_games_results_count_one": "{count} gra",
+  "desktop.retro_games_index_status_one": "{count} gra · stan na {date}",
   "desktop.node_red_scroll_left": "Przewiń Node-RED w lewo",
   "desktop.node_red_scroll_right": "Przewiń Node-RED w prawo",
   "desktop.store.reload_catalog": "Wczytaj ponownie listę aplikacji",

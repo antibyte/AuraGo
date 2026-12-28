@@ -1,4 +1,6 @@
 {
+  "desktop.retro_games_results_count_one": "{count} spill",
+  "desktop.retro_games_index_status_one": "{count} spill · per {date}",
   "desktop.node_red_scroll_left": "Rull Node-RED til venstre",
   "desktop.node_red_scroll_right": "Rull Node-RED til høyre",
   "desktop.store.reload_catalog": "Last inn applisten på nytt",

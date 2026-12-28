@@ -1,4 +1,6 @@
 {
+  "desktop.retro_games_results_count_one": "{count} spel",
+  "desktop.retro_games_index_status_one": "{count} spel · per {date}",
   "desktop.node_red_scroll_left": "Rulla Node-RED åt vänster",
   "desktop.node_red_scroll_right": "Rulla Node-RED åt höger",
   "desktop.store.reload_catalog": "Läs in applistan igen",
