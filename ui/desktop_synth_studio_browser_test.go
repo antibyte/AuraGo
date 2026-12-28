@@ -137,7 +137,7 @@ func TestDesktopSynthStudioBrowser(t *testing.T) {
 	}{{390, "phone"}, {768, "mid"}, {1280, "wide"}} {
 		windowWidth := sizeCase.width
 		page.MustEval(`width=>{const w=document.querySelector('[data-app-id="synth-studio"]');w.classList.remove('maximized');w.style.width=width+'px';w.style.height='800px';w.style.left='8px';w.style.top='8px';synthInstance().editor.setZoom(16);synthInstance().editor.scrollToTick(0);}`, windowWidth)
-		waitForJSBool(t, page, fmt.Sprintf(`()=>{const app=document.querySelector('.ss-app'),view=document.querySelector('.ss-ruler-view');return app?.dataset.size===%q&&view&&view.clientWidth>0&&document.querySelector('.ss-loop-handle.is-end')}`, sizeCase.size))
+		waitForJSBool(t, page, fmt.Sprintf(`()=>{const app=document.querySelector('.ss-app'),view=document.querySelector('.ss-ruler-view');return app?.dataset.size===%q&&view&&view.clientWidth>0&&!!document.querySelector('.ss-loop-handle.is-end')}`, sizeCase.size))
 		if windowWidth == 390 && !page.MustEval(`()=>parseFloat(document.querySelector('.ss-loop-handle.is-end').style.left)>document.querySelector('.ss-ruler-view').clientWidth`).Bool() {
 			t.Fatal("the 390 px setup must place the loop end outside the visible ruler before focus")
 		}
