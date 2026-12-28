@@ -53,7 +53,7 @@ func TestDashboardAuditFiltersAndControlsBrowser(t *testing.T) {
 			case "older":
 				title = "Earlier occurrence"
 			}
-			io.WriteString(w, `{"items":[{"title":"`+title+`","status":"open","id":"fixture"}],"total":1,"status_counts":{"active":12,"recent":3,"archived":19}}`)
+			io.WriteString(w, `{"items":[{"title":"`+title+`","status":"open","id":"fixture"}],"total":80,"status_counts":{"active":12,"recent":3,"archived":19}}`)
 		case "/api/dashboard/logs":
 			io.WriteString(w, `{"lines":["level=INFO item active","level=WARN item failed"],"count":2}`)
 		default:
@@ -128,6 +128,8 @@ func TestDashboardAuditFiltersAndControlsBrowser(t *testing.T) {
 	}`).Bool() {
 		t.Fatal("issue age summary is missing or clipped")
 	}
+	page.MustEval(`() => document.getElementById('operational-issues-next').click()`)
+	waitForJSBool(t, page, `() => !document.getElementById('operational-issues-prev').disabled`)
 	if !page.MustEval(`async () => {
 		const original = window.fetch;
 		const select = document.getElementById('operational-issues-status');
@@ -139,6 +141,11 @@ func TestDashboardAuditFiltersAndControlsBrowser(t *testing.T) {
 		try {
 			select.value = 'recent';
 			const first = loadOperationalIssues(true);
+			const prev = document.getElementById('operational-issues-prev');
+			const next = document.getElementById('operational-issues-next');
+			if (!prev.disabled || !next.disabled) return false;
+			next.click();
+			if (pending.length !== 1) return false;
 			select.value = 'older';
 			const second = loadOperationalIssues(true);
 			pending[1]('current selection');

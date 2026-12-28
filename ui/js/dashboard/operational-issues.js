@@ -38,9 +38,14 @@
         return '/api/operational-issues?' + params.toString();
     }
 
-    async function loadOperationalIssues(resetOffset, requestedOffset = state.offset) {
+    async function loadOperationalIssues(resetOffset, requestedOffset) {
         const request = issueRequests.begin();
-        const offset = resetOffset === true ? 0 : requestedOffset;
+        if (resetOffset === true) state.offset = 0;
+        const offset = requestedOffset ?? state.offset;
+        for (const id of ['operational-issues-prev', 'operational-issues-next']) {
+            const button = element(id);
+            if (button) button.disabled = true;
+        }
         CardState.setLoading('card-operational-issues');
         try {
             const response = await fetch(queryURL(offset), { credentials: 'same-origin', cache: 'no-store', signal: request.signal });
