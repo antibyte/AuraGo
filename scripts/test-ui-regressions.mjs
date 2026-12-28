@@ -244,6 +244,23 @@ function testAuraSSEResumesWhenVisibleAfterFrozenConnection() {
   assert.match(sources[1].url, /session_id=s1/);
 }
 
+// Evaluate the actual lazy modules and override only services outside each test.
+function loadGameMakerModules(context) {
+  context.window ||= {};
+  context.window.GameMakerStudioModals = context;
+  Object.assign(context, { TextEncoder, AbortController, setInterval: () => 1, clearInterval() {} });
+  vm.createContext(context);
+  for (const suffix of ['-projects', '-conversation', '-events', '-viewport', '-dialogs', '-jobs', '']) {
+    vm.runInContext(read('ui/js/desktop/apps/game-maker-studio' + suffix + '.js'), context);
+  }
+  const parts = context.window.GameMakerStudioParts;
+  context.realParts = { ...parts };
+  for (const key of Object.keys(parts)) {
+    if (key in context) parts[key] = context[key];
+    else context[key] = parts[key];
+  }
+}
+
 function gameMakerOutcomeCard(context, state) {
   let card;
   const conversation = { querySelector: () => null, appendChild(value) { card = value; } };
@@ -254,23 +271,125 @@ function gameMakerOutcomeCard(context, state) {
   return card;
 }
 
+async function testGameMakerAsyncIsolation() {
+  const notices = [], listeners = new Map();
+  const context = {
+    EventSource: class { addEventListener(type, cb) { listeners.set(type, cb); } close() {} },
+    autoGrow() {}, renderConversation() {}, syncJobControls() {}, scrollConversation() {},
+    syncDiagnosticsControls() {}, stopElapsed() {}, renderPlanCard() {}, clearDiagnostics() {}
+  };
+  loadGameMakerModules(context);
+  const input = {}, button = {};
+  const form = { querySelector: key => key === 'textarea' ? input : button };
+  const state = {
+    context: { t: String, esc: String, notify: notice => notices.push(notice) },
+    capabilities: { allow_edit: true }, api: {}, messages: [], project: { id: 'a' },
+    container: { querySelector: key => key === '[data-gm-change-form]' ? form : null }
+  };
+  for (const resume of [false, true]) {
+    for (const reject of [false, true]) {
+      const job = Promise.withResolvers();
+      state.api.startJob = () => job.promise;
+      input.disabled = false;
+      input.value = 'first';
+      const pending = context.submitChange(state, resume, '', { model: 'old', provider_id: 'p' });
+      assert.ok(state.pendingStart);
+      context.releaseView(state);
+      state.project = { id: 'b' };
+      if (reject) {
+        context.releaseView(state);
+        state.project = { id: 'a' };
+      }
+      state.messages = [{ content: 'current' }];
+      input.value = 'current';
+      if (reject) job.reject(new Error('old'));
+      else job.resolve({ id: 'late', status: 'queued', prompt: 'old' });
+      assert.equal(await pending, false);
+      assert.equal(state.job, null);
+      assert.equal(state.project.model, undefined);
+      assert.equal(input.value, 'current');
+      assert.deepEqual(state.messages, [{ content: 'current' }]);
+    }
+  }
+  for (const reject of [false, true]) {
+    state.project = { id: 'a' };
+    const grant = Promise.withResolvers();
+    state.api.previewGrant = () => grant.promise;
+    const pending = context.refreshPreview(state, { skipFlush: true });
+    const signal = state.previewAbort.signal;
+    context.releaseView(state);
+    state.project = null;
+    assert.equal(signal.aborted, true);
+    if (reject) grant.reject(new Error('deleted'));
+    else grant.resolve({ url: 'old' });
+    await pending;
+    assert.equal(state.frame, null);
+    assert.equal(state.previewGrant, null);
+  }
+  assert.equal(notices.length, 0);
+  state.project = { id: 'a' };
+  state.lastEventID = 33;
+  state.api.eventURL = (id, after) => { assert.equal(after, 33); return '/events'; };
+  context.connectEvents(state);
+  listeners.get('build_started')({ data: JSON.stringify({ id: 34, payload: { build_id: 'fresh' } }) });
+  assert.equal(state.buildID, 'fresh', 'new events between snapshot and stream_ready must be applied');
+  assert.equal(state.lastEventID, 34);
+}
+
+async function testGameMakerDiagnosticBudgetAndHistory() {
+  const context = {}, notices = [];
+  loadGameMakerModules(context);
+  vm.runInContext(read('ui/js/desktop/apps/game-maker-studio-api.js'), context);
+  const state = { project: { id: 'p' }, previewProjectID: 'p',
+    context: { t: String, esc: String, notify: notice => notices.push(notice) },
+    diagnostics: Array.from({ length: 110 }, (_, n) => ({ level: 'runtime', message: n + '\u0001'.repeat(2000) })),
+    previewDiagnostics: [{ level: 'runtime', message: 'same' }] };
+  state.diagnostics.push({ level: 'error', message: 'same', file: 'main.js' });
+  const api = context.window.GameMakerStudioAPI.create(async () => {
+    throw Object.assign(new Error('/private/data'), { status: 409, body: { code: 'busy' } });
+  }, String);
+  await api.startJob('p', {}).catch(error => context.fail(state, error));
+  assert.equal(notices[0].message, 'game_maker.error_busy');
+  for (const n of [10, 80000]) {
+    const body = { prompt: '界'.repeat(n) };
+    const items = body.preview_diagnostics = context.currentPreviewDiagnostics(state, body);
+    assert.equal(items[0].file, 'main.js');
+    assert.equal(items.filter(item => item.message === 'same').length, 1);
+    assert.equal(items.some(item => item.message === notices[0].message), false);
+    assert.ok(items.every(item => item.message.length <= 1000));
+    if (n === 10) assert.equal(items.length, 20);
+    assert.ok(Buffer.byteLength(JSON.stringify(body)) <= 256 * 1024);
+  }
+  const button = { insertAdjacentHTML(where, html) {
+    assert.equal(where, 'afterend'); assert.ok(html.includes('old')); log.scrollHeight += 90;
+  }, remove() { this.removed = true; } };
+  const log = { scrollHeight: 200, scrollTop: 7, querySelector: () => button };
+  state.container = { querySelector: () => log };
+  state.messages = [{ id: 5 }];
+  state.hasOlder = true;
+  let calls = 0;
+  state.api = { async olderMessages(id, before) {
+    calls++; assert.equal(id, 'p'); assert.equal(before, 5);
+    return { messages: [{ id: 2, content: 'old' }, { id: 5 }], has_older: false };
+  }};
+  await Promise.all([context.loadOlderMessages(state), context.loadOlderMessages(state)]);
+  assert.equal(calls, 1);
+  assert.deepEqual(state.messages.map(item => item.id), [2, 5]);
+  assert.equal(log.scrollTop, 97);
+  assert.ok(button.removed);
+}
+
 async function testGameMakerEventConnectionLifecycle() {
-  const app = read('ui/js/desktop/apps/game-maker-studio.js');
   const sources = [], statuses = [], phases = {};
   const context = {
     EventSource: class { constructor() { sources.push(this); } addEventListener() {} close() { this.closed = true; } },
     document: { createElement: () => ({ setAttribute() {} }) },
     eventTypes: ['job_status'], terminalStatuses: new Set(['ready', 'failed', 'cancelled']),
-    updateStatus(_state, status) { statuses.push(status); }, syncJobControls() {}, finalizeStreaming() {}, stopElapsed() {},
-    phaseMarkup(_state, status) { return status; }, renderProjects() {},
+    updateStatus(_state, status) { statuses.push(status); }, syncJobControls() {}, stopElapsed() {},
+    renderProjects() {},
     async reloadProjectRecord() {}, refreshWorkspaceDrift() {}, window: {}
   };
-  vm.createContext(context);
-  vm.runInContext(sourceBetween(app, 'function jobStartMillis(', 'function formatElapsed('), context);
-  vm.runInContext(sourceBetween(app, 'const outcomeFields =', 'function stepBarShown('), context);
-  for (const [start, end] of [['function connectEvents(', 'function parseEvent('], ['function closeEvents(', 'function dispose('], ['function handleJobStatus(', 'function finalizeStreaming(']]) {
-    vm.runInContext(sourceBetween(app, start, end), context);
-  }
+  loadGameMakerModules(context);
   const state = { project: { id: 'bo', status: 'draft' }, job: { id: 'job', status: 'building', started_at: '2026-01-02T00:00:00Z' },
     api: { eventURL: () => '/events' }, container: { querySelector: selector => selector === '[data-gm-phases]' ? phases : null }, context: { t: key => key, esc: String } };
   context.connectEvents(state);
@@ -283,7 +402,7 @@ async function testGameMakerEventConnectionLifecycle() {
   context.handleJobStatus(state, { status: 'cancelled', error: 'Game creation exceeded its time limit.' });
   await Promise.resolve();
   assert.equal(state.jobStartedAt, Date.parse(state.job.started_at), 'reload retains the server start time');
-  assert.equal(phases.innerHTML, 'cancelled', 'terminal jobs leave the active building phase');
+  assert.ok(phases.innerHTML.includes('data-phase="building"') && !phases.innerHTML.includes('is-current'), 'terminal jobs leave the active building phase');
   assert.equal(state.latestJob.status, 'cancelled');
   assert.equal(state.latestJob.error, 'Game creation exceeded its time limit.');
   const card = gameMakerOutcomeCard(context, state);
@@ -291,7 +410,10 @@ async function testGameMakerEventConnectionLifecycle() {
   assert.ok(card.innerHTML.includes(state.latestJob.error), 'the result card retains the cancellation reason');
   assert.ok(card.innerHTML.includes('<details class="gm-result-details">'), 'the raw reason sits behind a details control');
   // Old jobs carry code "internal" with the raw message: the message decides the hint.
-  const code = (error, error_code, kind = 'error') => context.failureCode(kind, { error, error_code });
+  const code = (error, error_code, kind = 'error') => gameMakerOutcomeCard(context, {
+    ...state, context: { ...state.context, t: key => key.replace('game_maker.failure_hint_', '') },
+    latestJob: { status: kind === 'error' ? 'failed' : 'cancelled', error, error_code }
+  }).innerHTML.match(/class="gm-result-hint">([^<]+)/)[1];
   assert.equal(code('Game Maker agent loop: model response incomplete (length); output was not applied', 'internal'), 'model');
   assert.equal(code('Game Maker agent loop: tool_limit_final_response_invalid', 'internal'), 'tool_limit');
   assert.equal(code('agent stopped without finish; draft retained', 'internal'), 'unfinished');
@@ -317,16 +439,15 @@ async function testGameMakerEventConnectionLifecycle() {
   assert.equal(statuses.length, count, 'disposed windows ignore late callbacks');
 
   // A project refresh must retain the terminal job badge and ignore old responses.
-  context.setButton = () => {};
+  context.window.GameMakerStudioParts.setButton = () => {};
   state.disposed = false; state.capabilities = {}; state.job.status = 'cancelled';
   const meta = new Map([['[data-gm-title]', {}], ['[data-gm-engine]', {}]]);
   state.container.querySelector = selector => meta.get(selector) || null;
-  vm.runInContext(sourceBetween(app, 'function renderProjectMeta(', 'function renderConversation('), context);
   context.renderProjectMeta(state);
   assert.equal(statuses.at(-1), 'cancelled', 'draft project metadata must not overwrite cancelled job');
   let resolve;
   state.api.getProject = () => new Promise(done => { resolve = done; });
-  vm.runInContext(sourceBetween(app, 'async function reloadProjectRecord(', 'function appendAgentDelta('), context);
+  context.reloadProjectRecord = context.realParts.reloadProjectRecord;
   const pending = context.reloadProjectRecord(state);
   state.project = { id: 'new-project' };
   resolve({ project: { id: 'bo' } });
@@ -335,7 +456,6 @@ async function testGameMakerEventConnectionLifecycle() {
 }
 
 async function testGameMakerJobEventOwnership() {
-  const app = read('ui/js/desktop/apps/game-maker-studio.js');
   const listeners = new Map(), phases = {};
   const context = {
     EventSource: class { addEventListener(type, fn) { listeners.set(type, fn); } },
@@ -343,16 +463,13 @@ async function testGameMakerJobEventOwnership() {
     eventTypes: ['job_status', 'phase', 'preview_reload', 'validation_reset', 'stream_ready'],
     terminalStatuses: new Set(['ready', 'failed', 'cancelled']),
     updateStatus(state, status) { state.displayStatus = status; },
-    finalizeStreaming() {}, stopElapsed() {}, phaseMarkup: (_state, phase) => phase,
+    stopElapsed() {}, phaseMarkup: (_state, phase) => phase,
     renderProjects() {}, async reloadProjectRecord() {},
     refreshWorkspaceDrift() {},
     refreshPreview(state) { state.reloads = (state.reloads || 0) + 1; }, window: {}
   };
   context.syncJobControls = state => { state.jobActive = !context.terminalStatuses.has(state.job.status); };
-  vm.createContext(context);
-  vm.runInContext(sourceBetween(app, 'function jobStartMillis(', 'function formatElapsed('), context);
-  vm.runInContext(sourceBetween(app, 'const outcomeFields =', 'function stepBarShown('), context);
-  vm.runInContext(sourceBetween(app, 'function connectEvents(', 'function finalizeStreaming('), context);
+  loadGameMakerModules(context);
   const job = { id: 'new', status: 'building', created_at: '2026-01-02T00:00:00Z' };
   const state = { project: { id: 'project' }, job: { ...job }, activeJob: { job_id: 'new' }, jobActive: true,
     api: { eventURL: () => '/events' }, container: { querySelector: selector => selector === '[data-gm-phases]' ? phases : null }, context: { t: String, esc: String } };
@@ -474,7 +591,6 @@ function testVoxelInputOwnership() {
 }
 
 async function testGameMakerPreviewDiagnosticsReachNextRequest() {
-  const app = read('ui/js/desktop/apps/game-maker-studio.js');
   const sent = [];
   const shown = [];
   let submitted, loadingCleared = 0;
@@ -492,16 +608,12 @@ async function testGameMakerPreviewDiagnosticsReachNextRequest() {
   const context = {
     window: {}, addDiagnostic(_state, diagnostic) { shown.push(diagnostic); },
     setTimeout() { return 1; }, clearTimeout() {},
-    autoGrow() {}, finalizeStreaming() {}, renderConversation() {}, scrollConversation() {}, syncJobControls() {},
+    autoGrow() {}, renderConversation() {}, scrollConversation() {}, syncJobControls() {},
     fail(_state, error) { throw error; }
   };
-  vm.runInNewContext(sourceBetween(app, 'function jobStartMillis(', 'function formatElapsed('), context);
-  vm.runInNewContext(sourceBetween(app, 'function applyStartedJob(', 'async function startResumedJob('), context);
-  vm.runInNewContext(sourceBetween(app, 'function handlePreviewMessage(', 'function addDiagnostic('), context);
+  loadGameMakerModules(context);
   vm.runInNewContext(read('ui/js/desktop/apps/game-maker-studio-preview.js'), context);
   state.addDiagnostic = diagnostic => context.addDiagnostic(state, diagnostic);
-  vm.runInNewContext(sourceBetween(app, 'async function submitChange(', 'async function stopJob('), context);
-  vm.runInNewContext(sourceBetween(app, 'function postedSelection(', 'function showCreateModal('), context);
   const data = { source: 'aurago-game', channel: 'channel', type: 'runtime_error',
     message: 'Uncaught TypeError: this.scale.setSize is not a function' };
   const event = { source: state.frame.contentWindow, data };
@@ -539,7 +651,6 @@ async function testGameMakerPreviewDiagnosticsReachNextRequest() {
 }
 
 async function testGameMakerAssetSelectionReachesCreateAndEdit() {
-  const app = read('ui/js/desktop/apps/game-maker-studio.js');
   for (const { dimension, packs, models } of [
     { dimension: '2d', packs: [], models: [] },
     { dimension: '2d', packs: ['space-shooter', 'platformer'], models: [] },
@@ -582,14 +693,10 @@ async function testGameMakerAssetSelectionReachesCreateAndEdit() {
       showModal(_state, _html, mount) { mount(layer); }, closeModal() {}, setModalBusy() {},
       modalError(_layer, message) { assert.fail(message); }, fail(_state, error) { throw error; },
       async openProject(current) { current.project = project; },
-      syncJobControls() {}, autoGrow() {}, finalizeStreaming() {}, renderConversation() {}, scrollConversation() {}
+      syncJobControls() {}, autoGrow() {}, renderConversation() {}, scrollConversation() {}
     };
-    vm.createContext(context);
-    vm.runInContext(sourceBetween(app, 'function jobStartMillis(', 'function formatElapsed('), context);
-    vm.runInContext(sourceBetween(app, 'function modelLimitText(', 'function applyStartedJob('), context);
-    vm.runInContext(sourceBetween(app, 'function applyStartedJob(', 'async function startResumedJob('), context);
+    loadGameMakerModules(context);
     vm.runInContext(read('ui/js/desktop/apps/game-maker-studio-assets.js'), context);
-    vm.runInContext(sourceBetween(app, 'function postedSelection(', 'async function stopJob('), context);
     context.showCreateModal(state);
     await create({ preventDefault() {} });
     assert.equal(submitted.length, 1, 'create starts exactly one job');
@@ -618,7 +725,7 @@ async function testGameMakerAssetSelectionReachesCreateAndEdit() {
 async function testGameMakerSpriteBrowserOwnsSelectionAndCleanup() {
   const mobile = {};
   const mobileContext = {};
-  vm.runInNewContext(sourceBetween(read('ui/js/desktop/apps/game-maker-studio.js'), 'function renderMobileSelect(', 'function relativeTime('), mobileContext);
+  loadGameMakerModules(mobileContext);
   mobileContext.renderMobileSelect({ context: { esc: value => String(value).replaceAll('<', '&lt;') }, projects: [{id:'one',name:'<Ranger>'}], project:{id:'one'},container:{querySelector:()=>mobile} });
   assert.ok(mobile.innerHTML.includes('&lt;Ranger>'));
   const nodes = new Map();
@@ -673,7 +780,6 @@ async function testGameMakerSpriteBrowserOwnsSelectionAndCleanup() {
 }
 
 async function testGameMakerDiagnosticsFollowBuildLifetime() {
-  const app = read('ui/js/desktop/apps/game-maker-studio.js');
   const nodes = new Map();
   const panel = { open: false, classList: {
     toggle(_name, value) { panel.hasErrors = value; },
@@ -693,18 +799,17 @@ async function testGameMakerDiagnosticsFollowBuildLifetime() {
   };
   let nextChannel = 0;
   const context = {
+    failures: [], fail(_state, error) { context.failures.push(error.message); },
     window: {}, crypto: { getRandomValues: () => [++nextChannel] },
     setTimeout() { return 1; }, clearTimeout() {},
     document: { createElement: () => ({ contentWindow: { postMessage() {} }, setAttribute() {}, addEventListener() {} }) },
     IntersectionObserver: class { observe() {} disconnect() {} }
   };
-  vm.runInNewContext(sourceBetween(app, 'async function preparePreviewReplacement(', 'function showCreateModal('), context);
+  loadGameMakerModules(context);
   vm.runInNewContext(read('ui/js/desktop/apps/game-maker-studio-preview.js'), context);
   // Loading overlays have their own DOM/lifecycle test below.
   context.window.GameMakerStudioPreview.showLoading = () => {};
   state.addDiagnostic = diagnostic => context.addDiagnostic(state, diagnostic);
-  vm.runInNewContext(sourceBetween(app, 'function eventMatchesJob(', 'function noteGameplay('), context);
-  vm.runInNewContext(sourceBetween(app, 'function handleEvent(', 'function handleJobStatus('), context);
   context.clearDiagnostics(state);
   await context.refreshPreview(state);
   assert.equal(state.diagnostics.length, 0, 'preview setup must succeed before testing late reports');
@@ -755,10 +860,10 @@ async function testGameMakerDiagnosticsFollowBuildLifetime() {
   context.addDiagnostic(state, { level: 'runtime', message: 'Current error' });
   state.api.previewGrant = async () => { throw new Error('Current grant failure'); };
   await context.refreshPreview(state);
-  assert.equal(state.diagnostics.length, 2, 'failed reload keeps existing diagnostics and reports its failure');
+  assert.equal(state.diagnostics.length, 1, 'transport failures never enter game diagnostics');
+  assert.equal(context.failures.at(-1), 'Current grant failure');
   context.clearDiagnostics(state);
   assert.equal(nodes.get('[data-gm-diagnostic-count]').textContent, '0');
-  assert.match(sourceBetween(app, 'async function openProject(', 'function renderProject('), /clearDiagnostics\(state\)/);
 }
 
 function testGameMakerPreviewDiagnosticsStayLocalAndBounded() {
@@ -5783,7 +5888,6 @@ function testDetectiveTokenCounts() {
 }
 
 function testGameMakerWaitingPreviewKeepsJobAliveAndCatchesUpReload() {
-  const app = read('ui/js/desktop/apps/game-maker-studio.js');
   const listeners = new Map(), input = {}, button = {}, stop = {}, phaseLabel = {}, status = {};
   const nodes = new Map([
     ['[data-gm-change-form]', { querySelector: selector => selector === 'textarea' ? input : button }],
@@ -5796,14 +5900,7 @@ function testGameMakerWaitingPreviewKeepsJobAliveAndCatchesUpReload() {
     renderPlanCard() {}, rememberJobOutcome() {}, otherProjectBusy: () => false,
     renderProjectContext() {}, renderDrift() {}, syncBusyPoll() {}, startElapsed() {}, stopElapsed() {}
   };
-  vm.createContext(context);
-  for (const [start, end] of [
-    ['const eventTypes =', 'function sessionRevision('],
-    ['function phaseMarkup(', 'function handleJobStatus('],
-    ['function syncJobControls(', 'function startElapsed('],
-    ['function jobStartMillis(', 'function formatElapsed('],
-    ['function updateStatus(', 'function setButton(']
-  ]) vm.runInContext(sourceBetween(app, start, end), context);
+  loadGameMakerModules(context);
   const state = { project: { id: 'p' }, job: { id: 'j', status: 'building' }, capabilities: { allow_edit: true },
     api: { eventURL: () => '/events' }, context: { t: String, esc: String },
     container: { querySelector: selector => nodes.get(selector), querySelectorAll: () => [stop] } };
@@ -5870,6 +5967,8 @@ const tests = [
   ['Setup subsystem defaults, skip rule and test-result keys', testSetupSubsystemDefaultsSkipRuleAndTestKeys],
   ['Setup first-impression flows, defaults and keys', testSetupFirstImpressionPackage],
   ['Desktop Chat separates streamed tool rounds and final text', testDesktopChatSeparatesStreamedToolRounds],
+  ['Game Maker drops stale job, preview and project responses', testGameMakerAsyncIsolation],
+  ['Game Maker bounds diagnostic JSON and preserves history scroll', testGameMakerDiagnosticBudgetAndHistory],
   ['Game Maker reconnect and terminal job state remain consistent', testGameMakerEventConnectionLifecycle],
   ['Game Maker isolates old job events during replay and live updates', testGameMakerJobEventOwnership],
   ['Game Maker agent captures preserve the interactive preview', testGameMakerAgentCapturesPreserveInteractivePreview],

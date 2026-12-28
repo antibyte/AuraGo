@@ -58,6 +58,12 @@ func TestDesktopFormaGameMakerPickerBrowser(t *testing.T) {
 <script src="/js/desktop/apps/game-maker-studio-modals.js"></script>
 <script src="/js/desktop/apps/game-maker-studio-forma.js"></script>
 <script src="/js/desktop/apps/game-maker-studio-assets.js"></script>
+<script src="/js/desktop/apps/game-maker-studio-projects.js"></script>
+<script src="/js/desktop/apps/game-maker-studio-conversation.js"></script>
+<script src="/js/desktop/apps/game-maker-studio-events.js"></script>
+<script src="/js/desktop/apps/game-maker-studio-viewport.js"></script>
+<script src="/js/desktop/apps/game-maker-studio-dialogs.js"></script>
+<script src="/js/desktop/apps/game-maker-studio-jobs.js"></script>
 <script src="/js/desktop/apps/game-maker-studio.js"></script>
 <script>
 window.jobs = [];
@@ -72,7 +78,7 @@ GameMakerStudioApp.render(document.querySelector('#app'),'picker',{
            enabled:true,allow_create:true,allow_edit:true,skills_ready:true,forma_models:true,
            providers:[{id:'local',model:'fixture'}],default_provider_id:'local',default_model:'fixture'
         };
-        if(path==='/api/game-maker/asset-packs')return {packs:[]};
+        if(path==='/api/game-maker/asset-packs?index=1')return {packs:[]};
         if(path==='/api/game-maker/projects')return options.method==='POST'?spatial:{projects:[flat]};
         if(path==='/api/game-maker/projects/flat')return {project:flat, messages:[]};
         if(path==='/api/game-maker/projects/spatial')return {project:spatial, messages:[]};

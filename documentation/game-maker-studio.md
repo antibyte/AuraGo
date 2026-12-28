@@ -23,7 +23,18 @@ calls. Provider context and output limits and the global cost budget still apply
 Old planning-temperature, small-model and repair-budget fields are compatibility
 data; new jobs do not use them to select a workflow.
 
+## Project history
+
+Studio opens the latest 100 messages. Use **Load older messages** at the top
+of the conversation to read earlier entries without losing your place.
+Switching projects leaves a running job on its original project.
+Studio reconnects to its event stream from the last received event.
+
 ## Finding library assets
+
+The Assets browser searches the whole local catalog. Scrolling loads only
+the visible rows and a small buffer. Select an entry to load its detailed
+preview. Your selections survive filtering and scrolling.
 
 Describe the perspective, style and objects or sounds you want. The coding
 agent can call `find_assets` to ask a separate agent for a ranked shortlist
@@ -87,7 +98,9 @@ Chrome or Chromium on the backend host; no additional browser service is needed.
 open/reload build and load files; logs returns exceptions, rejected promises,
 console errors and failed resources with the build identity and source positions
 when source maps exist. Browser failure is a tool error that can be retried.
-The Studio repair button sends a fixed request with error details attached as diagnostics.
+The Studio repair button keeps your unsent draft and sends a short request
+with up to 20 distinct build and runtime errors. Service and connection errors
+appear separately and stay out of repair requests.
 
 Screenshots show the rendered viewport, including HTML controls. They neither
 reload nor reset the game. The agent can request as many as useful within the job's

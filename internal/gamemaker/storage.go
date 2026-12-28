@@ -5,10 +5,10 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	_ "modernc.org/sqlite"
 	"os"
 	"path/filepath"
 	"time"
-	_ "modernc.org/sqlite"
 
 	"aurago/internal/dbutil"
 )
@@ -26,6 +26,9 @@ func openDatabase(path string) (*sql.DB, error) {
 }
 
 func migrate(db *sql.DB) error {
+	if err := backupBeforeHistoryIndexes(db); err != nil {
+		return fmt.Errorf("prepare game maker history indexes: %w", err)
+	}
 	if err := migrateVoxelVariant(db); err != nil {
 		return err
 	}
@@ -44,6 +47,7 @@ CREATE TABLE IF NOT EXISTS gm_messages (
  role TEXT NOT NULL, content TEXT NOT NULL, created_at DATETIME NOT NULL,
  FOREIGN KEY(project_id) REFERENCES gm_projects(id) ON DELETE CASCADE
 );
+CREATE INDEX IF NOT EXISTS gm_messages_project_idx ON gm_messages(project_id, id);
 CREATE TABLE IF NOT EXISTS gm_jobs (
  id TEXT PRIMARY KEY, project_id TEXT NOT NULL, kind TEXT NOT NULL, prompt TEXT NOT NULL,
  status TEXT NOT NULL, phase TEXT NOT NULL, provider_id TEXT NOT NULL DEFAULT '',
@@ -70,6 +74,8 @@ CREATE TABLE IF NOT EXISTS gm_events (
  FOREIGN KEY(project_id) REFERENCES gm_projects(id) ON DELETE CASCADE
 );
 CREATE INDEX IF NOT EXISTS gm_events_project_idx ON gm_events(project_id, id);
+CREATE INDEX IF NOT EXISTS gm_events_job_type_idx ON gm_events(job_id, event_type, id);
+CREATE INDEX IF NOT EXISTS gm_events_project_type_idx ON gm_events(project_id, event_type, id);
 CREATE TABLE IF NOT EXISTS gm_assets (
  id INTEGER PRIMARY KEY AUTOINCREMENT, project_id TEXT NOT NULL, job_id TEXT NOT NULL DEFAULT '',
  path TEXT NOT NULL, kind TEXT NOT NULL, generator TEXT NOT NULL, provenance TEXT NOT NULL,

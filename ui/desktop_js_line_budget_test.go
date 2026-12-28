@@ -13,7 +13,6 @@ func TestVirtualDesktopFirstPartyJSFilesStayBelowLineBudget(t *testing.T) {
 	knownOversizedContinuations := map[string]bool{
 		filepath.ToSlash(filepath.Join("js", "desktop", "apps", "bookshelf.js")):                   true,
 		filepath.ToSlash(filepath.Join("js", "desktop", "apps", "galaxa-deluxe.js")):               true,
-		filepath.ToSlash(filepath.Join("js", "desktop", "apps", "game-maker-studio.js")):           true,
 		filepath.ToSlash(filepath.Join("js", "desktop", "core", "desktop-foundation.js")):          true,
 		filepath.ToSlash(filepath.Join("js", "desktop", "core", "menus-and-routing.js")):           true,
 		filepath.ToSlash(filepath.Join("js", "desktop", "core", "window-shell-runtime.js")):        true,

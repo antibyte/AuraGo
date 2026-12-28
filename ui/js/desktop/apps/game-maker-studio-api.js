@@ -3,18 +3,38 @@
 
     const base = '/api/game-maker';
 
-    function create(api) {
+    function create(api, translate) {
+        const labels = {
+            invalid_json: 'error_invalid', invalid_request: 'error_invalid', invalid_path: 'error_invalid',
+            disabled: 'disabled_notice', readonly: 'error_forbidden', not_found: 'error_missing',
+            skills: 'skills_blocked_notice', busy: 'error_busy', no_revision: 'no_revision_yet',
+            invalid_token: 'error_expired', conflict: 'error_conflict', too_large: 'error_size',
+            project_limit: 'error_limit', stream_limit: 'error_busy', timeout: 'error_timeout',
+            integrity: 'error_integrity'
+        };
         async function request(path, options) {
             const opts = Object.assign({}, options || {});
             if (opts.body && typeof opts.body !== 'string') {
                 opts.headers = Object.assign({ 'Content-Type': 'application/json' }, opts.headers || {});
                 opts.body = JSON.stringify(opts.body);
             }
-            return api(base + path, opts);
+            try {
+                return await api(base + path, opts);
+            } catch (error) {
+                if (error?.name === 'AbortError' || !translate) throw error;
+                const code = error?.body?.code || error?.code;
+                const label = Object.hasOwn(labels, code) ? labels[code]
+                    : error?.status === 401 ? 'error_expired' : error?.status === 403 ? 'error_forbidden'
+                    : error?.status === 429 ? 'error_busy' : 'error_internal';
+                const localized = new Error(translate('game_maker.' + label));
+                localized.code = code;
+                localized.status = error?.status;
+                throw localized;
+            }
         }
 
         return {
-            assetPacks: options => request('/asset-packs', options),
+            assetPacks: options => request('/asset-packs?index=1', options),
             assetPack: (id, options) => request('/asset-packs/' + encodeURIComponent(id) + '/sheet.json', options),
             assetPackImageURL: id => base + '/asset-packs/' + encodeURIComponent(id) + '/sheet.png',
             modelPack: (id, options) => request('/asset-packs/' + encodeURIComponent(id) + '/manifest.json', options),
@@ -27,6 +47,8 @@
             listProjects: () => request('/projects'),
             createProject: body => request('/projects', { method: 'POST', body }),
             getProject: id => request('/projects/' + encodeURIComponent(id)),
+            olderMessages: (id, before) => request('/projects/' + encodeURIComponent(id) +
+                '/messages?before=' + encodeURIComponent(before)),
             workspaceDrift: id => request('/projects/' + encodeURIComponent(id) + '/workspace-drift'),
             renameProject: (id, name) => request('/projects/' + encodeURIComponent(id), {
                 method: 'PATCH',
@@ -42,8 +64,8 @@
             revisions: id => request('/projects/' + encodeURIComponent(id) + '/revisions'),
             restore: (id, revision) => request('/projects/' + encodeURIComponent(id) + '/revisions/' +
                 encodeURIComponent(revision) + '/restore', { method: 'POST' }),
-            previewGrant: id => request('/projects/' + encodeURIComponent(id) + '/preview-token', {
-                method: 'POST'
+            previewGrant: (id, signal) => request('/projects/' + encodeURIComponent(id) + '/preview-token', {
+                method: 'POST', signal
             }),
             async playState(id, token, operation, version, state) {
                 const response = await fetch(base + '/projects/' + encodeURIComponent(id) + '/play-state', {

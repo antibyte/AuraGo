@@ -86,7 +86,7 @@ func (s *Service) ReportPreview(projectID string, report PreviewReport) error {
 	switch report.Type {
 	case "ready", "runtime_error", "resource_error", "diagnostic", "gameplay", "capture":
 	default:
-		return fmt.Errorf("unsupported preview report type")
+		return fmt.Errorf("%w: unsupported preview report type", ErrInvalidRequest)
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()

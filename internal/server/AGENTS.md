@@ -1422,6 +1422,17 @@ Server-owned HTTP and cross-component integration contracts.
 - Verify `go test ./internal/server -run TestForma -count=1` and the Forma
   SQLite inventory with `TestSQLiteDatabasePathsIncludesConfiguredAndDataDirDatabases`.
 
+### Game Maker Studio API
+
+- `game_maker_errors.go` accepts one bounded JSON object and maps failures to
+  public codes and statuses. Keep storage and transport errors out of responses.
+- `game_maker_events.go` rechecks Desktop read permission and enabled state
+  during replay and on heartbeats. Limit streams to 16 per project and 64 total.
+  Prefer Last-Event-ID on reconnect. A fresh stream starts at the project
+  snapshot cursor. The messages endpoint takes an exclusive positive before ID.
+- `asset-packs?index=1` supplies compact cards. Preserve the summary route
+  and fetch full manifests separately. Verify with `TestGameMaker` tests.
+
 ### Game Maker agent run
 
 - The optional `find_assets` call uses the job model and usage observer. Only the

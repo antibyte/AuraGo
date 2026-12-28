@@ -14,6 +14,15 @@ import (
 
 // Render the real asset browser and desktop materials; only its HTTP/context host is a fixture.
 func presentationStudioRoute(w http.ResponseWriter, r *http.Request) bool {
+	if r.URL.Path == "/catalog" {
+		index, err := studioIndex()
+		if err != nil {
+			http.Error(w, err.Error(), 500)
+			return true
+		}
+		fmt.Fprint(w, index.body)
+		return true
+	}
 	if r.URL.Path == "/studio" {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		fmt.Fprint(w, presentationStudioFixture)
@@ -50,7 +59,7 @@ func checkPresentationStudio(t *testing.T, browser *rod.Browser, url, report str
 	defer page.Close()
 	page.MustSetViewport(1366, 768, 1, false)
 	page.MustWaitLoad()
-	page.MustWait(`n=>document.querySelectorAll('[data-presentation]').length===n`, effects+sounds)
+	page.MustWait(`n=>Number(document.querySelector('[aria-setsize]')?.getAttribute('aria-setsize'))===n`, effects+sounds)
 	page.MustElement(`[data-asset-kind]`).MustSelect("Effects")
 	page.MustElement(`[data-presentation="forest-rain"]`).MustClick()
 	page.MustWait(`()=>document.querySelector('[data-fx-stage] canvas')&&document.querySelector('[data-fx-status]').textContent!=='Loading…'`)
@@ -95,6 +104,7 @@ func checkPresentationStudio(t *testing.T, browser *rod.Browser, url, report str
 	}
 	page.MustElement(`[data-select-presentation="respawn"]`).MustClick()
 	page.MustElement(`[data-presentation="respawn"]`).MustClick()
+	page.MustWait(`()=>document.querySelector('[data-fx-parameters] select')?.value==='respawn'`)
 	if !page.MustEval(`()=>window.state.selectedPresentation.sounds.some(s=>s.sound==='respawn'&&s.event==='respawn')&&document.querySelector('[data-fx-parameters] select').value==='respawn'`).Bool() {
 		t.Fatal("respawn sound should default to the respawn event")
 	}
@@ -153,6 +163,6 @@ func checkPresentationStudio(t *testing.T, browser *rod.Browser, url, report str
 const presentationStudioFixture = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/shell.css"><link rel="stylesheet" href="/studio.css"><style>html,body{margin:0;width:100%;height:100%;overflow:hidden}#host{position:absolute;inset:0}</style></head><body class="desktop-body" data-theme="standard"><div id="host" class="gm-studio"></div><script>window.errors=[];addEventListener('error',e=>window.errors.push(e.message));addEventListener('unhandledrejection',e=>window.errors.push(String(e.reason)))</script><script src="/studio.js"></script><script type="module">
 const dict=await(await fetch('/en.json')).json(),host=document.getElementById('host');
 const t=key=>dict[key]||key,esc=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-window.state={container:host,context:{t,esc},api:{assetPacks:async()=>({packs:[{id:'aurago-effects',kind:'effect',tags:[]},{id:'aurago-sounds',kind:'audio',tags:[]}]}),modelPack:async id=>(await fetch('/packs/'+id+'/manifest.json')).json(),assetPackFileURL:(id,file)=>id==='runtime'?'/runtime/'+file:'/packs/'+id+'/'+file}};
+window.state={container:host,context:{t,esc},api:{assetPacks:async()=>({packs:(await(await fetch('/catalog')).json()).packs.filter(p=>['effect','audio'].includes(p.kind))}),modelPack:async id=>(await fetch('/packs/'+id+'/manifest.json')).json(),assetPackFileURL:(id,file)=>id==='runtime'?'/runtime/'+file:'/packs/'+id+'/'+file}};
 GameMakerStudioAssets.show(window.state,{showModal(state,html,setup){host.innerHTML='<div class="gm-modal-layer">'+html+'</div>';setup(host.firstChild)},modalError(layer,message){window.errors.push(message)}});
 </script></body></html>`

@@ -21,7 +21,7 @@ func (s *Service) CreatePreviewGrant(projectID string) (PreviewGrant, error) {
 	previewJobID := s.previewJobs[projectID]
 	s.mu.RUnlock()
 	if project.CurrentRevision <= 0 && previewJobID == "" {
-		return PreviewGrant{}, fmt.Errorf("project has no playable revision")
+		return PreviewGrant{}, ErrNoRevision
 	}
 	var raw [32]byte
 	if _, err := rand.Read(raw[:]); err != nil {

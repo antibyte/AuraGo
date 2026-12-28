@@ -369,7 +369,10 @@ func TestFreeAgentFailuresPreserveRevisionAndDraft(t *testing.T) {
 func TestStreamIdleTimeoutJobEvents(t *testing.T) {
 	s := newTestService(t)
 	project := createTestProject(t, s, "3d")
-	events, unsubscribe := s.Subscribe(project.ID)
+	events, unsubscribe, subErr := s.Subscribe(project.ID)
+	if subErr != nil {
+		t.Fatal(subErr)
+	}
 	defer unsubscribe()
 	s.SetRunner(freeAgentRunner(func(ctx context.Context, run JobRun) error {
 		if err := s.EmitAgentEvent(ctx, project.ID, run.Job.ID, "diagnostic", map[string]any{"level": "error", "message": "syntax error"}); err != nil {

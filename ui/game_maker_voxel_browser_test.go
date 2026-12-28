@@ -74,7 +74,13 @@ func TestGameMakerVoxelCreateBrowser(t *testing.T) {
 	mux.Handle("/", http.FileServer(http.Dir(".")))
 	mux.HandleFunc("/fixture", func(w http.ResponseWriter, r *http.Request) {
 		fmt.Fprint(w, `<!doctype html><link rel="stylesheet" href="/css/desktop-app-game-maker-studio.css"><div id="app"></div>
-<script src="/js/desktop/apps/game-maker-studio-modals.js"></script><script src="/js/desktop/apps/game-maker-studio-api.js"></script><script src="/js/desktop/apps/game-maker-studio-preview.js"></script><script src="/js/desktop/apps/game-maker-studio.js"></script><script>
+<script src="/js/desktop/apps/game-maker-studio-modals.js"></script><script src="/js/desktop/apps/game-maker-studio-api.js"></script><script src="/js/desktop/apps/game-maker-studio-preview.js"></script><script src="/js/desktop/apps/game-maker-studio-projects.js"></script>
+<script src="/js/desktop/apps/game-maker-studio-conversation.js"></script>
+<script src="/js/desktop/apps/game-maker-studio-events.js"></script>
+<script src="/js/desktop/apps/game-maker-studio-viewport.js"></script>
+<script src="/js/desktop/apps/game-maker-studio-dialogs.js"></script>
+<script src="/js/desktop/apps/game-maker-studio-jobs.js"></script>
+<script src="/js/desktop/apps/game-maker-studio.js"></script><script>
 window.errors=[];window.creates=[];window.confirmations=[];addEventListener('error',e=>errors.push(e.message));
 GameMakerStudioApp.render(document.getElementById('app'),'voxel',{esc:v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),t:k=>k,setWindowBeforeClose:(id,f)=>window.closeGuard=f,confirmDialog:async(...args)=>{confirmations.push(args);return true},api:async(path,opts)=>{
 if(path.endsWith('/capabilities'))return {enabled:true,allow_create:true,allow_edit:true,skills_ready:true,three_version:'0.188.0',voxel_version:1,providers:[{id:'local',model:'test'}],default_provider_id:'local',default_model:'test'};
@@ -283,7 +289,13 @@ parent.postMessage({source:'aurago-voxel',type:'play_state',channel,request:'loa
 		fmt.Fprint(w, `<!doctype html><div id="app"></div><script>
 window.fixtureErrors=[];addEventListener('error',e=>fixtureErrors.push(e.message||String(e.error||'error')));addEventListener('unhandledrejection',e=>fixtureErrors.push(String(e.reason||'rejection')));
 </script>
-<script src="/js/desktop/apps/game-maker-studio-modals.js"></script><script src="/js/desktop/apps/game-maker-studio-api.js"></script><script src="/js/desktop/apps/game-maker-studio-preview.js"></script><script src="/js/desktop/apps/game-maker-studio.js"></script><script>
+<script src="/js/desktop/apps/game-maker-studio-modals.js"></script><script src="/js/desktop/apps/game-maker-studio-api.js"></script><script src="/js/desktop/apps/game-maker-studio-preview.js"></script><script src="/js/desktop/apps/game-maker-studio-projects.js"></script>
+<script src="/js/desktop/apps/game-maker-studio-conversation.js"></script>
+<script src="/js/desktop/apps/game-maker-studio-events.js"></script>
+<script src="/js/desktop/apps/game-maker-studio-viewport.js"></script>
+<script src="/js/desktop/apps/game-maker-studio-dialogs.js"></script>
+<script src="/js/desktop/apps/game-maker-studio-jobs.js"></script>
+<script src="/js/desktop/apps/game-maker-studio.js"></script><script>
 window.project={id:'p',name:'Voxel',description:'Voxel world',variant:'voxel',dimension:'3d',status:'ready',current_revision:1};window.revision=1;window.confirmations=[];window.trace=[];
 const originalFlush=GameMakerStudioPreview.flush;GameMakerStudioPreview.flush=async state=>{trace.push('flush');return originalFlush(state)};
 GameMakerStudioApp.render(document.getElementById('app'),'fixture',{esc:v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),t:k=>k,
