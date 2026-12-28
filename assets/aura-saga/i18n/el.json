@@ -1,4 +1,8 @@
 {
+  "saga.ui.set.decrease": "Μείωση",
+  "saga.ui.set.increase": "Αύξηση",
+  "saga.ui.set.previous": "Προηγούμενη τιμή",
+  "saga.ui.set.next": "Επόμενη τιμή",
   "saga.ui.app.name": "AuraSaga",
   "saga.ui.app.loading": "Το ράφι ανοίγει…",
   "saga.ui.app.failed": "Το ράφι δεν μπόρεσε να ανοίξει.",

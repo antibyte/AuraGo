@@ -176,8 +176,8 @@
                 const c = covers[at];
                 if (c) c.primary.click();
             },
-            focus: function () {
-                if (covers[at]) covers[at].node.focus();
+            focus: function (target) {
+                if (target !== 'settings' && covers[at]) covers[at].node.focus();
                 else settingsBtn.focus();
             },
             dispose: function () {

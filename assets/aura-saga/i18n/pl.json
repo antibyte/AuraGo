@@ -1,4 +1,8 @@
 {
+  "saga.ui.set.decrease": "Zmniejsz",
+  "saga.ui.set.increase": "Zwiększ",
+  "saga.ui.set.previous": "Poprzednia wartość",
+  "saga.ui.set.next": "Następna wartość",
   "saga.ui.app.name": "AuraSaga",
   "saga.ui.app.loading": "Otwieranie półki…",
   "saga.ui.app.failed": "Nie udało się otworzyć półki.",

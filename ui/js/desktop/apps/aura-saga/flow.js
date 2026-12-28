@@ -347,13 +347,14 @@
             if (!closeMenuNow()) return;
             if (session.audio) session.audio.sfx('menu_close');
             if (screen === 'play' && play) play.resume();
-            else if (shelf) shelf.focus();
+            else if (shelf) shelf.focus('settings');
         }
 
         // ---- keys -------------------------------------------------------------------------------
 
         function menuKey(ev) {
             const k = ev.key;
+            if (k === 'Tab' && !ev.altKey && !ev.ctrlKey && !ev.metaKey) return menu.tab(ev.target, ev.shiftKey);
             if (k === 'Escape') menu.back();
             else if (k === 'Enter') menu.activate();
             else if (k === 'ArrowUp' || k === 'ArrowDown') menu.move(k === 'ArrowUp' ? -1 : 1);

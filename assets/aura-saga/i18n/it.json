@@ -1,4 +1,8 @@
 {
+  "saga.ui.set.decrease": "Riduci",
+  "saga.ui.set.increase": "Aumenta",
+  "saga.ui.set.previous": "Valore precedente",
+  "saga.ui.set.next": "Valore successivo",
   "saga.ui.app.name": "AuraSaga",
   "saga.ui.app.loading": "Apertura dello scaffale…",
   "saga.ui.app.failed": "Non è stato possibile aprire lo scaffale.",

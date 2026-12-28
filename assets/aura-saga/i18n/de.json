@@ -1,4 +1,8 @@
 {
+  "saga.ui.set.decrease": "Verringern",
+  "saga.ui.set.increase": "Erhöhen",
+  "saga.ui.set.previous": "Vorheriger Wert",
+  "saga.ui.set.next": "Nächster Wert",
   "saga.ui.app.name": "AuraSaga",
   "saga.ui.app.loading": "Das Regal wird geöffnet…",
   "saga.ui.app.failed": "Das Regal ließ sich nicht öffnen.",

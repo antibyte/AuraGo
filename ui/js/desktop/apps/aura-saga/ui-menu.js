@@ -27,6 +27,9 @@
         const T = session.T;
         const cb = handlers || {};
         const el = kit.el('div', 'sg-menu');
+        kit.attr(el, 'role', 'dialog');
+        kit.attr(el, 'aria-modal', 'true');
+        let covered = [];
         const card = kit.el('div', 'sg-menu-card');
         el.appendChild(card);
 
@@ -180,6 +183,9 @@
             row.appendChild(kit.el('span', 'sg-set-value', valueText));
             if (!o.enter) {
                 inc = kit.el('button', 'sg-set-inc', '+');
+                const volume = VOLUMES.includes(key);
+                kit.attr(dec, 'aria-label', label + ' · ' + dec.textContent + ' ' + T.t(volume ? 'set.decrease' : 'set.previous') + ' · ' + valueText);
+                kit.attr(inc, 'aria-label', label + ' · ' + inc.textContent + ' ' + T.t(volume ? 'set.increase' : 'set.next') + ' · ' + valueText);
                 row.appendChild(inc);
             }
             const line = off ? o.why : (typeof o.note === 'string' ? o.note : '');
@@ -392,7 +398,9 @@
             items = [];
             focused = null;
             current = page;
-            card.appendChild(kit.el('h2', 'sg-menu-title', T.t(TITLES[page])));
+            const title = T.t(TITLES[page]);
+            kit.attr(el, 'aria-label', title);
+            card.appendChild(kit.el('h2', 'sg-menu-title', title));
             msgEl = kit.el('p', 'sg-menu-msg');
             kit.attr(msgEl, 'role', 'status');
             card.appendChild(msgEl);
@@ -414,11 +422,11 @@
             }
         }, session.signal);
 
-        function focusItem() {
+        function focusItem(increase) {
             at = Math.max(0, Math.min(items.length - 1, at));
             if (items[at]) {
                 const target = items[at].node;
-                const inner = items[at].adjust && target.querySelector ? target.querySelector('button') : null;
+                const inner = items[at].adjust && target.querySelector ? target.querySelector(increase ? '.sg-set-inc' : '.sg-set-dec') : null;
                 (inner || target).focus();
             }
         }
@@ -429,19 +437,32 @@
                 const p = TITLES[page] ? page : 'main';
                 const d = data || {};
                 if (!opened) {
+                    covered = Array.from(parent.children).filter(function (node) { return !node.inert; });
+                    covered.forEach(function (node) { node.inert = true; });
                     parent.appendChild(el);
                     opened = true;
                 }
                 if (typeof d.from === 'string') origin = d.from;
                 at = typeof d.at === 'number' ? d.at : 0;
+                const increase = p === 'settings' && current === p && focused && focused.classList.contains('sg-set-inc');
                 build(p, d);
-                focusItem();
+                focusItem(increase);
             },
             close: function () {
                 if (!opened) return;
                 opened = false;
                 disarm();
                 if (el.parentNode) el.parentNode.removeChild(el);
+                covered.forEach(function (node) { node.inert = false; });
+                covered = [];
+            },
+            tab: function (target, reverse) {
+                const controls = Array.from(card.querySelectorAll('button, [tabindex]')).filter(function (node) {
+                    return node.tabIndex >= 0 && !node.disabled && !node.hidden;
+                });
+                if (!controls.length || target !== controls[reverse ? 0 : controls.length - 1]) return false;
+                controls[reverse ? controls.length - 1 : 0].focus();
+                return true;
             },
             isOpen: function () { return opened; },
             page: function () { return opened ? current : null; },

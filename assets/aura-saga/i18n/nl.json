@@ -1,4 +1,8 @@
 {
+  "saga.ui.set.decrease": "Verlagen",
+  "saga.ui.set.increase": "Verhogen",
+  "saga.ui.set.previous": "Vorige waarde",
+  "saga.ui.set.next": "Volgende waarde",
   "saga.ui.app.name": "AuraSaga",
   "saga.ui.app.loading": "De plank wordt geopend…",
   "saga.ui.app.failed": "De plank kon niet worden geopend.",

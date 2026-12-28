@@ -1,4 +1,8 @@
 {
+  "saga.ui.set.decrease": "Decrease",
+  "saga.ui.set.increase": "Increase",
+  "saga.ui.set.previous": "Previous value",
+  "saga.ui.set.next": "Next value",
   "saga.ui.app.name": "AuraSaga",
   "saga.ui.app.loading": "Opening the shelf…",
   "saga.ui.app.failed": "The shelf could not be opened.",

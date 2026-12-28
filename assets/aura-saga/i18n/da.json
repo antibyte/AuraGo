@@ -1,4 +1,8 @@
 {
+  "saga.ui.set.decrease": "Sænk",
+  "saga.ui.set.increase": "Hæv",
+  "saga.ui.set.previous": "Forrige værdi",
+  "saga.ui.set.next": "Næste værdi",
   "saga.ui.app.name": "AuraSaga",
   "saga.ui.app.loading": "Åbner hylden…",
   "saga.ui.app.failed": "Hylden kunne ikke åbnes.",

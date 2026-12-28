@@ -1,4 +1,8 @@
 {
+  "saga.ui.set.decrease": "Senk",
+  "saga.ui.set.increase": "Øk",
+  "saga.ui.set.previous": "Forrige verdi",
+  "saga.ui.set.next": "Neste verdi",
   "saga.ui.app.name": "AuraSaga",
   "saga.ui.app.loading": "Hyllen åpnes…",
   "saga.ui.app.failed": "Hyllen lot seg ikke åpne.",

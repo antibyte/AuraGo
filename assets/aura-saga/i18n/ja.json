@@ -1,4 +1,8 @@
 {
+  "saga.ui.set.decrease": "下げる",
+  "saga.ui.set.increase": "上げる",
+  "saga.ui.set.previous": "前の値",
+  "saga.ui.set.next": "次の値",
   "saga.ui.app.name": "AuraSaga",
   "saga.ui.app.loading": "本棚を開いています…",
   "saga.ui.app.failed": "本棚を開けませんでした。",

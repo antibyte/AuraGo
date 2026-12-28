@@ -1,4 +1,8 @@
 {
+  "saga.ui.set.decrease": "Minska",
+  "saga.ui.set.increase": "Öka",
+  "saga.ui.set.previous": "Föregående värde",
+  "saga.ui.set.next": "Nästa värde",
   "saga.ui.app.name": "AuraSaga",
   "saga.ui.app.loading": "Hyllan öppnas…",
   "saga.ui.app.failed": "Hyllan gick inte att öppna.",
