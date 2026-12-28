@@ -11,7 +11,15 @@
             const enabled = isCompact();
             more.hidden = !enabled;
             overview.hidden = !enabled;
-            if (!enabled) close(false);
+            if (!enabled) {
+                const pinId = panel.contains(document.activeElement) && document.activeElement.dataset.pinAppId;
+                close(false);
+                if (pinId) {
+                    const pin = document.querySelector(`#vd-taskbar-apps [data-pin-app-id="${cssSel(pinId)}"]`);
+                    if (pin?.getClientRects().length) pin.focus();
+                    else document.getElementById('vd-start-button')?.focus();
+                }
+            }
         };
 
         more.addEventListener('click', event => {
@@ -59,7 +67,7 @@
                 const button = document.createElement('button');
                 button.type = 'button';
                 updateTaskbarButton(button, group, 0);
-                button.addEventListener('click', () => activateTaskbarApp(group.appId, button));
+                bindTaskbarButton(button);
                 panel.appendChild(button);
             }
             panel.scrollTop = 0;
