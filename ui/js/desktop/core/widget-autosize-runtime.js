@@ -48,6 +48,29 @@
         schedule();
     }
 
+    function syncWidgetGrid() {
+        const host = $('vd-widgets');
+        const width = $('vd-workspace')?.clientWidth;
+        if (!width || !host?.getClientRects().length) return;
+        const cards = [...host.querySelectorAll(':scope > .vd-widget:not([data-leafy-owner])')];
+        const left = card => Number(card._widgetData?.x || card._widgetData?.X || parseInt(card.style.left, 10) || 0);
+        const reflow = cards.some(card => left(card) + WIDGET_WIDTH + 8 > width);
+        const wasGrid = host.hasAttribute('data-widget-grid');
+        if (reflow) {
+            let inset = 0;
+            for (const icon of document.querySelectorAll('#vd-icons > .vd-icon')) {
+                inset = Math.max(inset, icon.offsetLeft + icon.offsetWidth);
+            }
+            host.style.setProperty('--vd-widget-grid-left', Math.min(inset, Math.max(0, width - WIDGET_WIDTH - 32)) + 'px');
+            host.setAttribute('data-widget-grid', '');
+        } else if (wasGrid) {
+            host.removeAttribute('data-widget-grid');
+            host.style.removeProperty('--vd-widget-grid-left');
+            // A narrow initial render may already have clamped the inline position.
+            for (const card of cards) card.style.left = snapWidgetPosition(left(card), 8, WIDGET_WIDTH, 0).x + 'px';
+        }
+    }
+
     function alignDefaultBuiltinWidgetStack() {
         const weather = document.querySelector('.vd-widget[data-widget-id="builtin-weather"]');
         const sysmon = document.querySelector('.vd-widget[data-widget-id="builtin-sysmon"]');
@@ -146,7 +169,7 @@
     function widgetAvailableHeight(card) {
         const workspace = $('vd-workspace');
         const workspaceHeight = (workspace && workspace.clientHeight) || window.innerHeight || 600;
-        const top = parseInt(card.style.top, 10) || card.offsetTop || 0;
+        const top = card.parentElement?.hasAttribute('data-widget-grid') ? 8 : parseInt(card.style.top, 10) || card.offsetTop || 0;
         return Math.max(WIDGET_MIN_HEIGHT, workspaceHeight - top - WIDGET_MAX_BOTTOM_GAP);
     }
 

@@ -860,6 +860,7 @@
     function bindViewportMetrics() {
         updateViewportMetrics();
         window.addEventListener('resize', updateViewportMetrics);
+        window.addEventListener('resize', syncWidgetGrid, { passive: true });
         // Orientation change can fire before visualViewport updates on some devices (esp. older iOS/Android)
         window.addEventListener('orientationchange', () => {
             // Small delay ensures visualViewport has settled after rotation
@@ -1294,7 +1295,7 @@
     function widgetElementBottom(card, element) { if (!card || !element) return 0; const cardRect = typeof card.getBoundingClientRect === 'function' ? card.getBoundingClientRect() : null; const elementRect = typeof element.getBoundingClientRect === 'function' ? element.getBoundingClientRect() : null; const cardStyle = window.getComputedStyle ? window.getComputedStyle(card) : null; const paddingBottom = parseFloat(cardStyle && cardStyle.paddingBottom) || 0; const rectBottom = cardRect && elementRect ? elementRect.bottom - cardRect.top + paddingBottom : 0; const layoutBottom = (element.offsetTop || 0) + Math.max(element.scrollHeight || 0, element.offsetHeight || 0); return Math.ceil(Math.max(rectBottom, layoutBottom)); }
     function clampWidgetFrameHeight(card, height) { const available = Math.max(WIDGET_MIN_FRAME_HEIGHT, widgetAvailableHeight(card) - 32); return Math.max(WIDGET_MIN_FRAME_HEIGHT, Math.min(Math.ceil(height), available)); }
     function clampWidgetHeight(card, height, minimum) { return Math.max(minimum, Math.min(Math.ceil(height), widgetAvailableHeight(card))); }
-    function widgetAvailableHeight(card) { const workspace = $('vd-workspace'); const workspaceHeight = (workspace && workspace.clientHeight) || window.innerHeight || 600; const top = parseInt(card.style.top, 10) || card.offsetTop || 0; return Math.max(WIDGET_MIN_HEIGHT, workspaceHeight - top - WIDGET_MAX_BOTTOM_GAP); }
+    function widgetAvailableHeight(card) { const workspace = $('vd-workspace'); const workspaceHeight = (workspace && workspace.clientHeight) || window.innerHeight || 600; const top = card.parentElement?.hasAttribute('data-widget-grid') ? 8 : parseInt(card.style.top, 10) || card.offsetTop || 0; return Math.max(WIDGET_MIN_HEIGHT, workspaceHeight - top - WIDGET_MAX_BOTTOM_GAP); }
     function setWidgetPixelVar(element, name, value) { if (!element) return; const next = Math.ceil(value) + 'px'; if (element.style.getPropertyValue(name) !== next) element.style.setProperty(name, next); }
 
     function renderAppError(id, appId, err) {
@@ -1877,6 +1878,7 @@
                 card.remove();
             }
         });
+        syncWidgetGrid();
     }
 
     function activateDesktopItem(btn) {

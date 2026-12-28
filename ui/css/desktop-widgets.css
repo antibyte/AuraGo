@@ -206,12 +206,12 @@
 
 
 
-/* A saved desktop layout can overlap when the workspace gets narrower. Reflow
-   widgets temporarily so their controls remain available; stored coordinates
-   stay untouched and resume when the full desktop width returns. */
-@media (min-width: 821px) and (max-width: 1280px) {
-    .vd-widgets {
+/* Only reflow saved positions that no longer fit. Leave room for icons and
+   the scrollbar without moving any of the user's stored shortcuts. */
+@media (min-width: 821px) {
+    .vd-widgets[data-widget-grid] {
         display: grid;
+        left: var(--vd-widget-grid-left, 0px);
         grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
         align-content: start;
         gap: 8px;
@@ -219,13 +219,23 @@
         overflow-x: hidden;
         overflow-y: auto;
         overscroll-behavior: contain;
+        pointer-events: auto;
     }
 
-    .vd-widget {
+    .vd-widgets[data-widget-grid] > .vd-widget:not([data-leafy-owner]) {
         position: relative;
+        min-width: 0;
         left: auto !important;
         top: auto !important;
         width: auto !important;
+    }
+
+    .vd-widgets[data-widget-grid] > .vd-widget-auto {
+        min-height: max-content;
+    }
+
+    .vd-widgets[data-widget-grid] > .vd-sticky-note {
+        transform: none;
     }
 }
 
