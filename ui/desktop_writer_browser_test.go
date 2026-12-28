@@ -107,6 +107,17 @@ func TestDesktopWriterAppBrowser(t *testing.T) {
   const before=await fetch(url);if(before.status!==404)throw Error('A blank document was written without user input: '+before.status);
   await app.act('save');
   const after=await fetch(url);if(!after.ok)throw Error('Explicit Save did not create the blank document: '+after.status);
+  const blankPath=app.path,blankEditor=app.editor;
+  await app.act('open');
+  if(app.path!==blankPath||app.editor===blankEditor||app.session.dirty||app.editor.surface.session.bodyText().trim())throw Error('A saved blank document did not reopen cleanly');
+  const firstEdit=app.editor.exec({type:'paste',text:'First edit in a loaded blank document'});
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  if(!firstEdit.ok||!app.session.dirty)throw Error('The first edit in a loaded blank document was not marked dirty');
+  await app.act('save');
+  if(app.session.dirty)throw Error('Saving the first edit did not clear the dirty state');
+  const editedEditor=app.editor;
+  await app.act('open');
+  if(app.editor===editedEditor||app.session.dirty||!app.editor.surface.session.bodyText().includes('First edit in a loaded blank document'))throw Error('Saving the first edit did not persist it through reopen');
  }`)
 	verifyWriterUndoStart(t, page)
 	page.MustEval(`async()=>await WriterApp.instances.get('test').act('report')`)
