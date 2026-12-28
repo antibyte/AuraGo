@@ -338,6 +338,7 @@ func TestVirtualComputersNewTranslationsExist(t *testing.T) {
 	configKeys := []string{
 		"config.virtual_computers.storage_title", "config.virtual_computers.storage_mode_label",
 		"config.virtual_computers.storage_mode_managed", "config.virtual_computers.storage_mode_external",
+		"config.virtual_computers.workspace_compatibility_unverified",
 		"config.virtual_computers.storage_managed_note", "config.virtual_computers.storage_managed_creds_note",
 		"config.virtual_computers.storage_test_dirty_lock",
 		"config.virtual_computers.storage_endpoint_label",
@@ -371,6 +372,18 @@ func TestVirtualComputersNewTranslationsExist(t *testing.T) {
 					t.Errorf("%s is missing translation %s", item.path, key)
 				}
 			}
+		}
+	}
+}
+
+func TestVirtualComputersConfigSaveLocalizesUnverifiedCompatibility(t *testing.T) {
+	source := normalizeAssetText(mustReadUIFile(t, "js/config/main.js"))
+	for _, marker := range []string{
+		"result.code === 'workspace_compatibility_unverified'",
+		"config.virtual_computers.workspace_compatibility_unverified",
+	} {
+		if !strings.Contains(source, marker) {
+			t.Errorf("config save feedback is missing %q", marker)
 		}
 	}
 }

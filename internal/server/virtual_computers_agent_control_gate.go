@@ -2,7 +2,10 @@ package server
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
 	"fmt"
+	"net/http"
 	"strings"
 	"time"
 
@@ -34,7 +37,7 @@ func virtualComputersEnforceAgentControlGate(s *Server, oldCfg, newCfg config.Co
 		return fmt.Errorf("boringd URL is not configured")
 	}
 	if err := virtualComputersEnsureControlPlaneAccess(s, cfg); err != nil {
-		return err
+		return workspaceCompatibilityUnverifiedError()
 	}
 	client, err := virtualcomputers.NewClient(virtualcomputers.ClientConfig{
 		BaseURL: cfg.BoringdURL,
@@ -42,16 +45,51 @@ func virtualComputersEnforceAgentControlGate(s *Server, oldCfg, newCfg config.Co
 		Timeout: 5 * time.Second,
 	})
 	if err != nil {
-		return err
+		return workspaceCompatibilityUnverifiedError()
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	status, err := client.WorkspaceCapabilities(ctx)
 	if err != nil {
-		return fmt.Errorf("workspace capability probe failed: %w", err)
+		return workspaceCompatibilityUnverifiedError()
 	}
-	if !status.Compatible() {
-		return fmt.Errorf("workspace protocol or asset fingerprint does not match this AuraGo build")
+	switch status.CompatibilityState() {
+	case virtualcomputers.WorkspaceCompatibilityCurrent:
+		return nil
+	case virtualcomputers.WorkspaceCompatibilityMismatch:
+		return virtualcomputers.WorkspaceRPCError{
+			Code:    "workspace_agent_upgrade_required",
+			Message: "The control plane reports an incompatible workspace protocol or asset fingerprint. Run Install / Repair before enabling agent control.",
+		}
+	default:
+		return workspaceCompatibilityUnverifiedError()
 	}
-	return nil
+}
+
+func workspaceCompatibilityUnverifiedError() error {
+	return virtualcomputers.WorkspaceRPCError{
+		Code:    "workspace_compatibility_unverified",
+		Message: "Workspace compatibility could not be verified. Check control-plane availability and try again. A repair need is not confirmed.",
+	}
+}
+
+func writeVirtualComputersAgentControlGateError(w http.ResponseWriter, err error) {
+	status := http.StatusConflict
+	code := "workspace_agent_upgrade_required"
+	message := err.Error()
+	var rpcErr virtualcomputers.WorkspaceRPCError
+	if errors.As(err, &rpcErr) {
+		if strings.TrimSpace(rpcErr.Code) != "" {
+			code = rpcErr.Code
+		}
+		if strings.TrimSpace(rpcErr.Message) != "" {
+			message = rpcErr.Message
+		}
+		if code == "workspace_compatibility_unverified" {
+			status = http.StatusServiceUnavailable
+		}
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(map[string]string{"status": "error", "code": code, "message": message})
 }

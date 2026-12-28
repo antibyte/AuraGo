@@ -12,6 +12,7 @@ import (
 
 var virtualComputersRepairConfigKeys = []string{
 	"setup_running", "setup_running_hint", "setup_finished_installed", "setup_finished_failed", "setup_finished_unhealthy",
+	"workspace_compatibility_unverified",
 }
 
 func TestVirtualComputersRepairConfigTranslations(t *testing.T) {

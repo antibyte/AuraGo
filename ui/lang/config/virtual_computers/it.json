@@ -43,6 +43,7 @@
   "config.virtual_computers.status_ok": "I computer virtuali sono configurati.",
   "config.virtual_computers.status_disabled": "I computer virtuali sono disabilitati.",
   "config.virtual_computers.status_error": "Verifica dei computer virtuali non riuscita:",
+  "config.virtual_computers.workspace_compatibility_unverified": "Non è stato possibile verificare la compatibilità dell'area di lavoro. Controlla la disponibilità del piano di controllo e riprova. La necessità di una riparazione non è confermata.",
   "config.virtual_computers.token_empty": "Il token non deve essere vuoto",
   "config.virtual_computers.token_save_failed": "Impossibile salvare il token",
   "help.virtual_computers.enabled": "Abilita l'interfaccia Virtual Computers e le route API.",

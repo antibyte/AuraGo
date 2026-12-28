@@ -43,6 +43,7 @@
   "config.virtual_computers.status_ok": "仮想コンピューターは構成済みです。",
   "config.virtual_computers.status_disabled": "仮想コンピューターは無効です。",
   "config.virtual_computers.status_error": "仮想コンピューターの確認に失敗しました:",
+  "config.virtual_computers.workspace_compatibility_unverified": "ワークスペースの互換性を確認できませんでした。制御プレーンの状態を確認して、もう一度お試しください。修復が必要とは確認されていません。",
   "config.virtual_computers.token_empty": "トークンは空にできません",
   "config.virtual_computers.token_save_failed": "トークンの保存に失敗しました",
   "help.virtual_computers.enabled": "Virtual Computers の UI と API ルートを有効にします。",

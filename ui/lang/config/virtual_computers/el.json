@@ -43,6 +43,7 @@
   "config.virtual_computers.status_ok": "Οι εικονικοί υπολογιστές είναι ρυθμισμένοι.",
   "config.virtual_computers.status_disabled": "Οι εικονικοί υπολογιστές είναι απενεργοποιημένοι.",
   "config.virtual_computers.status_error": "Ο έλεγχος των εικονικών υπολογιστών απέτυχε:",
+  "config.virtual_computers.workspace_compatibility_unverified": "Δεν ήταν δυνατή η επαλήθευση της συμβατότητας του χώρου εργασίας. Έλεγξε τη διαθεσιμότητα του επιπέδου ελέγχου και δοκίμασε ξανά. Δεν έχει επιβεβαιωθεί ανάγκη επιδιόρθωσης.",
   "config.virtual_computers.token_empty": "Το διακριτικό δεν πρέπει να είναι κενό",
   "config.virtual_computers.token_save_failed": "Αποτυχία αποθήκευσης διακριτικού",
   "help.virtual_computers.enabled": "Ενεργοποιεί το UI και τις διαδρομές API των Εικονικών υπολογιστών.",

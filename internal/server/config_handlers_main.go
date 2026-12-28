@@ -946,13 +946,7 @@ func handleUpdateConfig(s *Server) http.HandlerFunc {
 		}
 		if gateErr := virtualComputersEnforceAgentControlGate(s, oldCfgForVC, validateCfg); gateErr != nil {
 			s.Logger.Warn("[Config] Virtual Computers agent control blocked", "error", gateErr)
-			w.Header().Set("Content-Type", "application/json")
-			w.WriteHeader(http.StatusConflict)
-			_ = json.NewEncoder(w).Encode(map[string]interface{}{
-				"status":  "error",
-				"code":    "workspace_agent_upgrade_required",
-				"message": gateErr.Error(),
-			})
+			writeVirtualComputersAgentControlGateError(w, gateErr)
 			return
 		}
 

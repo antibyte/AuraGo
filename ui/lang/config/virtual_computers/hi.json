@@ -43,6 +43,7 @@
   "config.virtual_computers.status_ok": "वर्चुअल कंप्यूटर कॉन्फ़िगर किए गए हैं।",
   "config.virtual_computers.status_disabled": "वर्चुअल कंप्यूटर बंद हैं।",
   "config.virtual_computers.status_error": "वर्चुअल कंप्यूटर की जाँच विफल:",
+  "config.virtual_computers.workspace_compatibility_unverified": "कार्यस्थान की संगतता की पुष्टि नहीं हो सकी। नियंत्रण सेवा की उपलब्धता जाँचें और फिर कोशिश करें। मरम्मत की आवश्यकता की पुष्टि नहीं हुई है।",
   "config.virtual_computers.token_empty": "टोकन खाली नहीं होना चाहिए",
   "config.virtual_computers.token_save_failed": "टोकन सहेजना विफल रहा",
   "help.virtual_computers.enabled": "Virtual Computers यूआई और API रूट को सक्षम करता है।",
