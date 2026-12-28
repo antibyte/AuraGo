@@ -196,24 +196,19 @@
         function isClipPreview() {
             return !!state.videoURL;
         }
-
         function isPreview() {
             return !!state.capturedDataURL || !!state.videoURL;
         }
-
         function hasUsableFrame() {
             return !!state.stream && !!state.videoTrack && state.videoTrack.readyState !== 'ended'
                 && video.readyState >= 2 && video.videoWidth > 0 && video.videoHeight > 0;
         }
-
         function onVideoStateChange() {
             updateUI();
         }
-
         function onVideoTrackEnded() {
             updateUI();
         }
-
         function showError(msg) {
             state.error = msg;
             errorText.textContent = msg;
@@ -646,7 +641,6 @@
             var seconds = total % 60;
             return String(minutes).padStart(2, '0') + ':' + String(seconds).padStart(2, '0');
         }
-
         function retake() {
             if (state.saving || state.handoffBusy || state.finalizing || state.sending || state.copying) return;
             forgetCaptureStore();
@@ -654,7 +648,6 @@
             clearClip();
             startCamera();
         }
-
         function forgetCaptureStore() {
             state.mediaToken += 1;
             state.storedPath = '';
@@ -675,14 +668,12 @@
             if (!name || name.indexOf('/') !== -1) return '';
             return path;
         }
-
         function videoFileType(mime) {
             var base = String(mime || '').split(';')[0].trim().toLowerCase();
             if (base === 'video/mp4') return { type: 'video/mp4', ext: '.mp4' };
             if (base === 'video/quicktime') return { type: 'video/quicktime', ext: '.mov' };
             return { type: 'video/webm', ext: '.webm' };
         }
-
         function timestampName(prefix, ext) {
             var ts = new Date();
             return prefix + '_' + ts.getFullYear() +
@@ -692,7 +683,6 @@
                 String(ts.getMinutes()).padStart(2, '0') +
                 String(ts.getSeconds()).padStart(2, '0') + ext;
         }
-
         function uploadBlob(blob, filename, folder) {
             var token = state.mediaToken;
             return new Promise(function (resolve, reject) {
@@ -926,23 +916,19 @@
             cancelCountdown();
             updateUI();
         }
-
         function cycleTimer() {
             var index = TIMER_OPTIONS.indexOf(state.timerSeconds);
             state.timerSeconds = TIMER_OPTIONS[(index + 1) % TIMER_OPTIONS.length];
             updateUI();
         }
-
         function toggleMirror() {
             state.mirror = !state.mirror;
             updateUI();
         }
-
         function toggleGrid() {
             state.grid = !state.grid;
             updateUI();
         }
-
         function dataURLtoBlob(dataURL) {
             var parts = dataURL.split(',');
             var mime = parts[0].match(/:(.*?);/)[1];

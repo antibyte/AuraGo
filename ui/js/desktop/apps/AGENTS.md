@@ -6001,8 +6001,12 @@ buttons and menu popovers remain excluded from those gestures.
   from the avatar and never control its mouth from microphone levels.
   OpenAI, xAI, and Gemini stay on their existing streaming adapters. Speech
   Lab is a keyless `local_s2s` profile that transcribes and speaks through
-  the managed or external s2s container. The app shows `/api/speech-lab/status`
-  and may start a managed container through `/api/speech-lab/deployment/start`.
+  the managed or external s2s container. The app shows
+  `/api/desktop/integrations/speech-lab/status` and may start a managed
+  container through `/api/desktop/integrations/speech-lab/deployment/start`.
+  Pass the ASR/TTS readiness result to the shared panel; keep a selected cold,
+  starting, or unverified Speech Lab profile visible but disable session start
+  until the service reports ready. Keep stop available for an active session.
   `live-speech-fx.js` loads before `live-speech.js` and renders the
   audio-reactive background canvas (`window.LiveSpeechFX.create`, per-window
   instance with `setEnabled`/`dispose`, FX toggle persisted under

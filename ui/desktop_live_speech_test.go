@@ -39,6 +39,8 @@ func TestDesktopLiveSpeechLoadsSpeechLabProvider(t *testing.T) {
 		"data-live-speech-fx-toggle",
 		"is-fx-on",
 		"compact: true",
+		"speechLabReadiness",
+		"setReadiness(configurationUnavailable ? 'unavailable' : 'ready')",
 	} {
 		if !strings.Contains(app, marker) {
 			t.Fatalf("live-speech app missing marker %q", marker)
@@ -97,6 +99,12 @@ func TestDesktopLiveSpeechLoadsSpeechLabProvider(t *testing.T) {
 	if !strings.Contains(core, `profile.provider === 'speech_lab'`) {
 		t.Fatal("realtime core must treat Speech Lab as a keyless profile")
 	}
+	panel := readDesktopAssetText(t, "js/realtime-speech/panel.js")
+	for _, marker := range []string{"speechLabReadiness(profile, options)", "readiness && !readiness.ready"} {
+		if !strings.Contains(panel, marker) {
+			t.Fatalf("realtime panel missing Speech Lab readiness guard %q", marker)
+		}
+	}
 	for _, marker := range []string{
 		"getInputSpectrum(target)",
 		"getInputWaveform(target)",
@@ -116,6 +124,9 @@ func TestDesktopLiveSpeechLabTranslationsExist(t *testing.T) {
 		"desktop.live_speech_lab_not_ready",
 		"desktop.live_speech_lab_open_config",
 		"desktop.live_speech_lab_ready",
+		"desktop.live_speech_profile_checking",
+		"desktop.live_speech_profile_ready",
+		"desktop.live_speech_profile_status_unavailable",
 		"desktop.live_speech_lab_start",
 		"desktop.live_speech_lab_starting",
 		"desktop.live_speech_fx_toggle",

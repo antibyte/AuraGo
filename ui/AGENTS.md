@@ -1158,8 +1158,12 @@ New app-scoped prefixes must contain no `ad` substring; verify
   uses local VAD, `/api/realtime-speech/transcribe`, `aurago_execute`, and
   `/api/realtime-speech/synthesize` against the managed or external s2s
   container. It must not send `llm_id` or replace the OpenAI, xAI, or Gemini
-  streaming adapters. The app may poll `/api/speech-lab/status` and start a
-  managed container via `/api/speech-lab/deployment/start`.
+  streaming adapters. The app polls `/api/desktop/integrations/speech-lab/status`
+  and can start a managed container via
+  `/api/desktop/integrations/speech-lab/deployment/start`. The Desktop panel
+  shows checking, starting, unavailable, and ready status for the selected
+  Speech Lab profile, and enables session start only after ASR and TTS report
+  ready. Keep stop available for an active session if readiness later changes.
 - Realtime Speech consumes the answer from `final_response`; `done` is a
   contentless terminator. While `aurago_execute` runs, display backend `progress`
   events as captions and play their server-synthesized audio through the active

@@ -77,6 +77,21 @@
         });
     }
 
+    function speechLabReadiness(profile, options) {
+        if (!profile || profile.provider !== 'speech_lab' || !options.speechLabReadiness) return null;
+        const state = String(options.speechLabReadiness.state || 'checking');
+        const labels = {
+            checking: ['desktop.live_speech_profile_checking', 'Checking Speech Lab profile…'],
+            starting: ['desktop.live_speech_lab_starting', 'Starting the Speech Lab container…'],
+            not_ready: ['desktop.live_speech_lab_not_ready', 'Speech Lab is not ready. Start the container or check Speech & telephony → Speech Lab.'],
+            disabled: ['desktop.live_speech_lab_disabled', 'Speech Lab is disabled. Enable it under Speech & telephony → Speech Lab.'],
+            unavailable: ['desktop.live_speech_profile_status_unavailable', 'Speech Lab readiness could not be checked. Try again.'],
+            ready: ['desktop.live_speech_profile_ready', 'Speech Lab profile is ready.']
+        };
+        const entry = labels[state] || labels.not_ready;
+        return { ready: state === 'ready', label: text(entry[0], entry[1]), state };
+    }
+
     function updatePanel(root, options) {
         const currentState = runtime.state || 'idle';
         const active = !!runtime.sessionId;
@@ -84,12 +99,15 @@
         const selected = [runtime.profile && runtime.profile.id, preferredProfile,
             runtime.config && runtime.config.default_profile].find(id => profiles.some(profile => profile.id === id)) ||
             (profiles[0] && profiles[0].id) || '';
+        const selectedProfile = profiles.find(item => item.id === selected) || null;
+        const readiness = speechLabReadiness(selectedProfile, options);
+        const profileBlocked = !!(readiness && !readiness.ready && !active);
         const errorMessage = currentState === 'error' ? String(runtime.lastErrorMessage || '') : '';
         const panel = root.querySelector('[data-realtime-panel]');
         if (!panel) return;
 
         panel.classList.toggle('compact', !!options.compact);
-        panel.dataset.state = currentState;
+        panel.dataset.state = profileBlocked ? (readiness.state === 'unavailable' ? 'error' : 'connecting') : currentState;
         const privacy = root.querySelector('[data-realtime-privacy]');
         if (privacy) {
             privacy.textContent = active
@@ -97,7 +115,7 @@
                 : text('chat.realtime_privacy_idle', 'Audio stays local until a live session is started.');
         }
         const state = root.querySelector('[data-realtime-state]');
-        if (state) state.textContent = stateText(currentState);
+        if (state) state.textContent = readiness && !active ? readiness.label : stateText(currentState);
 
         const profile = root.querySelector('[data-realtime-profile]');
         if (profile) {
@@ -148,7 +166,7 @@
 
         const start = root.querySelector('[data-realtime-start]');
         if (start) {
-            start.disabled = profiles.length === 0;
+            start.disabled = profiles.length === 0 || (!active && !!(readiness && !readiness.ready));
             const icon = start.querySelector('[data-realtime-start-icon]');
             const label = start.querySelector('[data-realtime-start-label]');
             if (icon) icon.textContent = active ? '■' : '●';
@@ -274,6 +292,9 @@
             try {
                 if (runtime.sessionId) await runtime.stop();
                 else {
+                    const selectedProfile = enabledProfiles().find(item => item.id === profile.value);
+                    const readiness = speechLabReadiness(selectedProfile, options);
+                    if (readiness && !readiness.ready) return;
                     rememberProfile(profile.value);
                     await runtime.start({
                         profileId: profile.value,
