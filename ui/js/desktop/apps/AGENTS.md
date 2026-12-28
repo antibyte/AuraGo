@@ -3635,7 +3635,8 @@ buttons and menu popovers remain excluded from those gestures.
   jobs. Older status responses without those fields keep their prior behavior.
   Keep repair operator-initiated; confirm before a repair because it stops
   running computers. Block agent job starts while setup is running, failed, or
-  required for workspace compatibility.
+  required for workspace compatibility. The main toolbar, Workspace request
+  picker and assignment/send execution paths use the shared job guard.
   A volume-retention-only repair keeps unrelated agent jobs and temporary volume
   operations available while explaining the unavailable permanent/locked options.
   Keep the repair guidance in all sixteen Desktop locales. Verify

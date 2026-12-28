@@ -82,14 +82,18 @@ func TestVirtualComputersRepairUXStaticContract(t *testing.T) {
 		`function workspaceCheckFailed(state)`,
 		`function agentTasksBlocked(state)`,
 		`desktop.virtual_computers_health_degraded`,
-		`desktop.virtual_computers_err_workspace_agent_upgrade_required`,
+		`K + 'err_workspace_agent_upgrade_required'`,
 		`notify(state, tx(state.context, 'desktop.virtual_computers_assign_blocked'), 'error')`,
+		`setModalError(state, tx(state.context, K + 'assign_blocked'))`,
 	} {
 		if !strings.Contains(app, want) {
 			t.Errorf("virtual computers app missing %q", want)
 		}
 	}
 	workspaces := normalizeAssetText(mustReadUIFile(t, "js/desktop/apps/virtual-computers-workspaces.js"))
+	if !strings.Contains(workspaces, `const blocked = ui.agentTasksBlocked(state);`) {
+		t.Error("the Workspace request picker must use the shared agent-job guard")
+	}
 	if !strings.Contains(workspaces, `${blocked ? ' disabled' : ''}>${machineOptions}</optgroup>`) {
 		t.Error("the picker's running computers group must be disabled while Install / Repair runs or is pending")
 	}
@@ -114,7 +118,11 @@ func loadRepairUXApp(t *testing.T, windowID string, status string) *rod.Page {
 	page.MustWaitLoad()
 	page.MustEval(virtualComputersOverhaulFixture)
 	page.MustEval(virtualComputersRepairFixture)
-	page.MustEval(`s => { Object.assign(window.fixtureStatus, JSON.parse(s)); }`, status)
+	page.MustEval(`s => {
+ const next = JSON.parse(s);
+ const capabilities = Object.assign({}, window.fixtureStatus.capabilities, next.capabilities || {});
+ Object.assign(window.fixtureStatus, next, {capabilities});
+}`, status)
 	page.MustEval(`source => { (0,eval)(source); }`, string(mustReadUIFile(t, "js/desktop/apps/virtual-computers-workspaces.js")))
 	app := strings.Join([]string{
 		string(mustReadUIFile(t, "js/desktop/apps/virtual-computers-view.js")),
@@ -133,15 +141,23 @@ func TestVirtualComputersRepairDegradesAndBlocksAffectedJobsBrowser(t *testing.T
 		if index > 0 {
 			page.MustElement(`[data-action="section"][data-section="` + section + `"]`).MustClick()
 		}
+		if section == "workspaces" {
+			page.MustWait(`() => !!document.querySelector('[data-action="ask-agent"]')`)
+		}
 		if got := page.MustElement(".vc-status").MustText(); !strings.Contains(got, "desktop.virtual_computers_health_degraded") {
 			t.Fatalf("%s status = %q, want degraded", section, got)
 		}
 		if !page.MustEval(`() => document.querySelector('[data-action="new-agent-job"]').disabled && document.querySelector('[data-action="new-agent-job"]').title === 'desktop.virtual_computers_assign_blocked'`).Bool() {
 			t.Fatalf("agent job action was not clearly disabled in %s", section)
 		}
-		if section == "workspaces" && !page.MustEval(`() => document.querySelector('[data-action="ask-agent"]').disabled`).Bool() {
-			t.Fatal("workspace job remained startable while workspace repair is required")
+		if section == "workspaces" {
+			if !page.MustEval(`() => document.querySelector('[data-action="ask-agent"]').disabled`).Bool() {
+				t.Fatal("workspace job remained startable while workspace repair is required")
+			}
+			page.MustEval(`() => document.querySelector('[data-action="ask-agent"]').dispatchEvent(new MouseEvent('click', {bubbles:true,cancelable:true}))`)
 		}
+		page.MustEval(`() => document.querySelector('[data-action="new-agent-job"]').dispatchEvent(new MouseEvent('click', {bubbles:true,cancelable:true}))`)
+		page.MustEval(`() => document.querySelector('[data-action="assign-agent"]')?.dispatchEvent(new MouseEvent('click', {bubbles:true,cancelable:true}))`)
 	}
 	if !page.MustEval(`() => window.requests.every(request => !request.startsWith('POST '))`).Bool() {
 		t.Fatal("repair-required agent jobs remained startable or setup ran automatically")
@@ -160,6 +176,9 @@ func TestVirtualComputersRepairDegradesAndBlocksAffectedJobsBrowser(t *testing.T
 			if index > 0 {
 				page.MustElement(`[data-action="section"][data-section="` + section + `"]`).MustClick()
 			}
+			if section == "workspaces" {
+				page.MustWait(`() => !!document.querySelector('[data-action="ask-agent"]')`)
+			}
 			if got := page.MustElement(".vc-status").MustText(); !strings.Contains(got, "desktop.virtual_computers_health_degraded") {
 				t.Fatalf("%s status = %q, want degraded", section, got)
 			}
@@ -169,6 +188,11 @@ func TestVirtualComputersRepairDegradesAndBlocksAffectedJobsBrowser(t *testing.T
 			if section == "workspaces" && !page.MustEval(`() => document.querySelector('[data-action="ask-agent"]').disabled`).Bool() {
 				t.Fatal("workspace job remained startable after the workspace check failed")
 			}
+			if section == "workspaces" {
+				page.MustEval(`() => document.querySelector('[data-action="ask-agent"]').dispatchEvent(new MouseEvent('click', {bubbles:true,cancelable:true}))`)
+			}
+			page.MustEval(`() => document.querySelector('[data-action="new-agent-job"]').dispatchEvent(new MouseEvent('click', {bubbles:true,cancelable:true}))`)
+			page.MustEval(`() => document.querySelector('[data-action="assign-agent"]')?.dispatchEvent(new MouseEvent('click', {bubbles:true,cancelable:true}))`)
 		}
 		if !page.MustEval(`() => window.requests.every(request => !request.startsWith('POST '))`).Bool() {
 			t.Fatal("workspace readiness failure triggered an automatic mutation")

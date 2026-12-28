@@ -53,21 +53,13 @@
         return machine ? machineName(machine) : shortId(workspace.machine_id || workspace.id);
     }
 
-    // Handing a computer to the agent is refused while Install / Repair runs or is still pending.
-    function assignBlocked(state) {
-        const setup = state.status && state.status.setup;
-        return !!(setup && setup.running === true)
-            || !!(state.status && state.status.repair_required === true)
-            || !!(setup && (setup.last_state === 'failed' || setup.last_state === 'unhealthy'));
-    }
-
     function agentRequest(state, ui) {
         const c = state.context;
         const esc = ui.esc;
         const selected = state.agentWorkspaceId || '';
         const available = readyWorkspaces(state);
         const running = state.machines.filter(machine => machine && machine.id && !machine.workspace_id && String(machine.status || '').toLowerCase() === 'running');
-        const blocked = assignBlocked(state);
+        const blocked = ui.agentTasksBlocked(state);
         const workspaceOptions = available.map(w => `<option value="${esc(w.id)}" ${w.id === selected ? 'selected' : ''}>${esc(workspaceName(state, w))} · ${esc(valueLabel(c, 'template', w.template, ui))}</option>`).join('');
         const machineOptions = running.map(machine => `<option value="machine:${esc(machine.id)}" ${'machine:' + machine.id === selected ? 'selected' : ''}>${esc(machineName(machine))} · ${esc(valueLabel(c, 'template', machine.template, ui))}</option>`).join('');
         const missing = selected && !available.some(w => w.id === selected) && !running.some(machine => 'machine:' + machine.id === selected);
