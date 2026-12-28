@@ -162,6 +162,7 @@ export async function mountGame(host, ctx) {
             const failed = (error) => {
                 if (request !== attempt || !pointerWanted || mode !== 'play') return;
                 if (raw && (error?.name === 'NotSupportedError' || error instanceof TypeError)) lock(false);
+                else if (observer) releasePointer();
                 else show('pause');
             };
             try {
@@ -470,7 +471,10 @@ export async function mountGame(host, ctx) {
     on(document, 'pointerlockerror', () => {
         // A raw-input rejection also fires this event. The promise handles
         // that failure and can retry the ordinary lock without opening a menu.
-        if (!promiseLock && mode === 'play' && pointerWanted) show('pause');
+        if (!promiseLock && mode === 'play' && pointerWanted) {
+            if (observer) releasePointer();
+            else show('pause');
+        }
     });
     function keyboard(e, down) {
         if (!focus() || dead || ended) return;
@@ -609,7 +613,9 @@ export async function mountGame(host, ctx) {
         if (mode === 'play' && e.pointerType === 'mouse') pointer = e;
     });
     on(document, 'mousemove', (e) => {
-        if (mode !== 'play' || (document.pointerLockElement !== canvas && !ctx.testing)) return;
+        if (mode !== 'play') return;
+        if (document.pointerLockElement !== canvas && !ctx.testing &&
+            !(observer && !pointerWanted && !document.pointerLockElement && e.target === canvas && focus() && !document.hidden)) return;
         const samples = pointer?.timeStamp === e.timeStamp ? pointer.getCoalescedEvents?.() : null;
         pointer = null;
         const p = state?.actors[state.player];

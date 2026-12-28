@@ -304,6 +304,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   Keep the film skippable on audio failure and return to the menu on worker
   startup failure. Release map caches on close and destroy each GPU device once.
   `game.js` requests unadjusted pointer lock with an ordinary lock fallback.
+  If both are unavailable, keep a local spectator running and accept mouse
+  motion only over the visible active canvas. Players still pause on failure.
   `player-input.js` filters isolated mouse jumps before combining device
   samples. Count each movement once. Timestamp look, key, trigger and slot
   changes on the shared window/worker timeline and consume them at their
@@ -1437,7 +1439,7 @@ search, before and after cuts.
   Verify bot crossings in both underground districts during self-play.
   Inspect the 30 Hz reversal count and longest climb alongside the win rates.
 - Run `go test ./internal/desktop -run TestBuiltinVoxelTerritoryApp` and
-  `AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run TestDesktopVoxelTerritoryBrowser -count=1`.
+  `AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run '^TestDesktopVoxelTerritory(Browser|ObserverWithoutPointerLockBrowser)$' -count=1`.
   The software browser smoke checks full-size quality selection before running
   interactions at 820×570 on Low. Halve the WebGL canvas dimensions and scale
   it back to the full viewport, leaving the HUD at native size. Start a fresh

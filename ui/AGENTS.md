@@ -84,7 +84,8 @@ New app-scoped prefixes must contain no `ad` substring; verify
 
 - Voxel Territory (`voxel-territory`, Games) loads its own WebGPU scene with WebGL 2
   fallback, module worker, audio and `voxel_territory.*` strings when opened. Keep shell boot free of these
-  resources. Verify `TestDesktopVoxelTerritoryBrowser`.
+  resources. Verify `TestDesktopVoxelTerritoryBrowser` and
+  `TestDesktopVoxelTerritoryObserverWithoutPointerLockBrowser`.
 
 <!-- pinball:start -->
 - AuraPinball (`pinball`, Games) lazily loads its isolated pinned Three.js runtime (the

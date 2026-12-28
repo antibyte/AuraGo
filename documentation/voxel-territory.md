@@ -1,6 +1,6 @@
 # Voxel Territory
 
-Voxel Territory is an offline, first-person game for teams of 8 or 16 in AuraGo Desktop. Open **Games → Voxel Territory**. The first run requires the matching AuraGo web resource set, WebGPU or WebGL 2, module workers, a keyboard and a mouse. Use localhost or an HTTPS origin with pointer lock enabled. No account, external server or AI provider is used by the game.
+Voxel Territory is an offline, first-person game for teams of 8 or 16 in AuraGo Desktop. Open **Games → Voxel Territory**. The first run requires the matching AuraGo web resource set, WebGPU or WebGL 2, module workers, a keyboard and a mouse. Use localhost or an HTTPS origin. Enable pointer lock to play as a participant. No account, external server or AI provider is used by the game.
 
 For a local preview after building the game, run `node scripts/preview-voxel-territory.mjs`
 and open `ui/reports/voxel-territory/Voxel-Territory.html` in a current desktop browser.
@@ -73,6 +73,8 @@ At the end of the round the camera rises above the last objective or the scene o
 ## Watch a match
 
 Choose a site and select **Spectate** beside the deployment button. Bots occupy all 16 or 32 positions. The selected mission uses its current rules and difficulty. In **Campaign**, you follow the bots from that site through the last mission. Watching leaves your checkpoint and personal statistics intact.
+
+If the browser refuses to capture your mouse, the match keeps running. Move the pointer over the game to look around. Press **Esc** to pause and **Enter** to continue.
 
 Press **G** to see groups on the observer map. Hover over a name to highlight that group, then click the name to follow the bot. Lines connect the group members. A ring and a small arrow mark whose turn it is to move. The first name in the strip is the bot you are watching. A handoff changes the leader without switching your camera.
 
