@@ -2,6 +2,7 @@ package ui
 
 import (
 	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -51,6 +52,28 @@ func TestConfigDevicesProtectStoredChoicesBrowser(t *testing.T) {
 	}`)
 	page.MustEval(`async () => { await selectSection('devices', {scrollBehavior:'auto'}); resetDirtySnapshot(); }`)
 	waitForJSBool(t, page, `() => !!document.querySelector('[data-device-edit="rdp-fixture"]')`)
+	for _, width := range []int{390, 768, 1440} {
+		page.MustSetViewport(width, 844, 1, width == 390)
+		waitForJSBool(t, page, `() => window.innerWidth === `+fmt.Sprint(width))
+		if !page.MustEval(`() => {
+			const table = document.querySelector('.devices-table');
+			const row = table.tBodies[0].rows[0];
+			row.scrollIntoView({block:'center', behavior:'instant'});
+			const mobile = innerWidth <= 768;
+			const buttons = Array.from(row.querySelectorAll('button'));
+			return row.cells[3].textContent === '0' && table.parentNode.scrollWidth <= table.parentNode.clientWidth + 1 &&
+				(!mobile || (getComputedStyle(row).display === 'grid' && row.cells[2].clientWidth >= 100 &&
+					row.cells[2].dataset.label === table.tHead.rows[0].cells[2].textContent)) &&
+				Array.from(row.cells).every(cell => cell.scrollWidth <= cell.clientWidth + 1) &&
+				buttons.length === 2 && buttons.every(button => {
+					const r = button.getBoundingClientRect();
+					return (!mobile || (r.width >= 44 && r.height >= 44)) &&
+						button.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+				});
+		}`).Bool() {
+			t.Fatalf("device values or actions unavailable at %d pixels", width)
+		}
+	}
 	page.MustEval(`async () => { await devicesShowModal('rdp-fixture'); }`)
 	if !page.MustEval(`() => {
 		const type = document.getElementById('device-field-type');

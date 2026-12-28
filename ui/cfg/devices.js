@@ -29,14 +29,14 @@ function renderDevicesSection(section) {
         <table class="devices-table">
             <thead>
                 <tr class="devices-table-head-row">
-                    <th class="devices-cell">${t('config.devices.col_name')}</th>
-                    <th class="devices-cell">${t('config.devices.col_type')}</th>
-                    <th class="devices-cell">${t('config.devices.col_ip')}</th>
-                    <th class="devices-cell">${t('config.devices.col_port')}</th>
-                    <th class="devices-cell">${t('config.devices.col_user')}</th>
-                    <th class="devices-cell">${t('config.devices.col_mac')}</th>
-                    <th class="devices-cell">${t('config.devices.col_tags')}</th>
-                    <th class="devices-cell devices-cell-actions">${t('config.devices.col_actions')}</th>
+                    <th scope="col" class="devices-cell">${t('config.devices.col_name')}</th>
+                    <th scope="col" class="devices-cell">${t('config.devices.col_type')}</th>
+                    <th scope="col" class="devices-cell">${t('config.devices.col_ip')}</th>
+                    <th scope="col" class="devices-cell">${t('config.devices.col_port')}</th>
+                    <th scope="col" class="devices-cell">${t('config.devices.col_user')}</th>
+                    <th scope="col" class="devices-cell">${t('config.devices.col_mac')}</th>
+                    <th scope="col" class="devices-cell">${t('config.devices.col_tags')}</th>
+                    <th scope="col" class="devices-cell devices-cell-actions">${t('config.devices.col_actions')}</th>
                 </tr>
             </thead>
             <tbody id="devices-tbody"></tbody>
@@ -151,6 +151,7 @@ async function devicesLoad() {
 
 function devicesRenderRows(devices) {
     const tbody = document.getElementById('devices-tbody');
+    const headings = tbody.closest('table').tHead.rows[0].cells;
     tbody.innerHTML = '';
     devices.forEach(d => {
         const tags = (d.tags || []).map(tag => `<span class="devices-tag">${escapeHtml(tag)}</span>`).join('');
@@ -161,7 +162,7 @@ function devicesRenderRows(devices) {
             <td class="devices-cell devices-cell-name">${escapeHtml(d.name)}</td>
             <td class="devices-cell">${cfgBadge('idle', d.type)}</td>
             <td class="devices-cell devices-cell-mono devices-cell-ip">${escapeHtml(d.ip_address || '—')}</td>
-            <td class="devices-cell">${d.port || '—'}</td>
+            <td class="devices-cell">${d.port ?? '—'}</td>
             <td class="devices-cell">${escapeHtml(d.username || '—')}</td>
             <td class="devices-cell devices-cell-mono devices-cell-mac">${escapeHtml(d.mac_address || '—')}</td>
             <td class="devices-cell">${tags || '—'}</td>
@@ -169,6 +170,7 @@ function devicesRenderRows(devices) {
                 <button type="button" data-device-edit="${escapeAttr(d.id)}" class="btn-secondary" aria-label="${escapeAttr(t('config.devices.edit_tooltip'))}" title="${escapeAttr(t('config.devices.edit_tooltip'))}">${cfgIcon('edit')}</button>
                 ${cfgDeleteButton({ iconOnly: true, label: t('config.common.delete_item', { name: d.name }), attrs: { 'data-device-delete': d.id } })}
             </td>`;
+        Array.from(tr.cells).forEach((cell, index) => { cell.dataset.label = headings[index].textContent; });
         tr.querySelector('[data-device-edit]').addEventListener('click', () => devicesShowModal(d.id));
         tr.querySelector('[data-device-delete]').addEventListener('click', () => devicesDelete(d.id, d.name));
         tbody.appendChild(tr);
