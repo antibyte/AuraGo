@@ -486,6 +486,142 @@ func TestConfigAutofillLateChangeDoesNotDirtyLDAPBrowser(t *testing.T) {
 	}
 }
 
+func TestConfigDeviceToLDAPLateChangesPreserveIntentionalEditsBrowser(t *testing.T) {
+	requirePrecisionBrowserSmoke(t)
+	fixture := configRefreshFixtureOriginWith(t, "de", false, func(configuration map[string]any) {
+		ldap := configuration["ldap"].(map[string]any)
+		ldap["bind_dn"] = "uid=fixture-admin,ou=system,dc=fixture"
+		ldap["user_search_base"] = "ou=users,dc=fixture"
+	})
+	page := newSmokeBrowser(t).MustPage(fixture + "/config#overview")
+	page = page.Timeout(30 * time.Second)
+	defer page.MustClose()
+	waitForJSBool(t, page, `() => !!document.querySelector('.pw-overview-card')`)
+	page.MustEval(`() => {
+		const realFetch = window.fetch.bind(window);
+		window.fetch = (input, options) => String(input).split('?')[0] === '/api/devices'
+			? Promise.resolve(new Response('[]', {status:200, headers:{'Content-Type':'application/json'}}))
+			: realFetch(input, options);
+		window.__configRenderedSection = '';
+		document.addEventListener('cfg:section-rendered', event => { window.__configRenderedSection = event.detail.key; });
+	}`)
+
+	for _, layout := range []struct {
+		name   string
+		width  int
+		mobile bool
+	}{
+		{name: "desktop", width: 1280},
+		{name: "mobile", width: 390, mobile: true},
+	} {
+		page.MustSetViewport(layout.width, 844, 1, layout.mobile)
+		if got := page.MustEval(`() => ({width:window.innerWidth, drawer:window.matchMedia('(max-width: 899px)').matches})`).Map(); got["width"].Int() != layout.width || got["drawer"].Bool() != layout.mobile {
+			t.Fatalf("%s viewport did not use the requested layout: %v", layout.name, got)
+		}
+		openSection := func(testT *testing.T, section string) {
+			testT.Helper()
+			if layout.mobile {
+				page.MustElement("#cfg-hamburger").MustClick()
+				waitForJSBool(testT, page, `() => document.getElementById('cfg-hamburger').getAttribute('aria-expanded') === 'true'`)
+			}
+			page.MustEval(`key => {
+				const item = document.querySelector('#sidebar .sidebar-item[data-section="' + key + '"]');
+				if (!item) throw new Error('section navigation item is missing');
+				const group = item.closest('.sidebar-group');
+				if (group?.classList.contains('collapsed')) group.querySelector('.sidebar-group-header')?.click();
+				window.__configRenderedSection = '';
+				item.click();
+			}`, section)
+			deadline := time.Now().Add(5 * time.Second)
+			var active, debugState string
+			for time.Now().Before(deadline) {
+				debugState = page.MustEval(`() => JSON.stringify({
+					active: document.querySelector('#sidebar .sidebar-item.active')?.dataset.section || '',
+					rendered: window.__configRenderedSection || '',
+					dirty: AuraConfigState.isDirty(),
+					dialog: !!document.querySelector('.pw-unsaved-overlay'),
+					hash: location.hash,
+				})`).Str()
+				active = page.MustEval(`() => document.querySelector('#sidebar .sidebar-item.active')?.dataset.section || ''`).Str()
+				rendered := page.MustEval(`() => window.__configRenderedSection || ''`).Str()
+				if active == section && rendered == section {
+					return
+				}
+				time.Sleep(25 * time.Millisecond)
+			}
+			testT.Fatalf("%s navigation stalled for %q: active=%q state=%s", layout.name, section, active, debugState)
+		}
+
+		t.Run(layout.name, func(t *testing.T) {
+			openSection(t, "devices")
+			waitForJSBool(t, page, `() => !!document.querySelector('.devices-list-card')`)
+			openSection(t, "ldap")
+			waitForJSBool(t, page, `() => !!document.getElementById('ldap-password') && !!document.querySelector('[data-path="ldap.bind_dn"]')`)
+			page.MustEval(`() => { AuraConfigState.discard(); resetDirtySnapshot(); }`)
+
+			// Simulate a password manager changing the newly displayed field well after render.
+			page.MustEval(`async () => {
+				const field = document.getElementById('ldap-password');
+				field.focus();
+				await new Promise(resolve => setTimeout(resolve, 1750));
+				field.value = 'synthetic-late-autofill';
+				field.dispatchEvent(new Event('change', {bubbles:true}));
+			}`)
+			if !page.MustEval(`() => {
+				const field = document.getElementById('ldap-password');
+				const patch = cfgDraftPatch(['ldap']).ldap || {};
+				return field.value === '' && !AuraConfigState.isDirty() && AuraConfigState.dirtyPaths().length === 0 &&
+					!Object.prototype.hasOwnProperty.call(patch, 'bind_password') && document.getElementById('btnSave').disabled;
+			}`).Bool() {
+				t.Fatalf("%s delayed password autofill must not create a draft", layout.name)
+			}
+
+			bindDN := page.MustElement(`[data-path="ldap.bind_dn"]`)
+			bindDN.MustFocus()
+			if err := page.Keyboard.Press(input.ControlLeft); err != nil {
+				t.Fatal(err)
+			}
+			page.Keyboard.MustType(input.KeyA)
+			if err := page.Keyboard.Release(input.ControlLeft); err != nil {
+				t.Fatal(err)
+			}
+			page.MustInsertText("uid=synthetic-late-user,ou=people,dc=fixture")
+			if !page.MustEval(`() => {
+				const patch = cfgDraftPatch(['ldap']).ldap || {};
+				return AuraConfigState.isDirty() && JSON.stringify(AuraConfigState.dirtyPaths()) === '["ldap.bind_dn"]' &&
+					patch.bind_dn === 'uid=synthetic-late-user,ou=people,dc=fixture' && !Object.prototype.hasOwnProperty.call(patch, 'bind_password');
+			}`).Bool() {
+				t.Fatalf("%s late intentional Bind-DN entry should be the only LDAP draft", layout.name)
+			}
+
+			if err := page.Keyboard.Press(input.ControlLeft); err != nil {
+				t.Fatal(err)
+			}
+			page.Keyboard.MustType(input.KeyA)
+			if err := page.Keyboard.Release(input.ControlLeft); err != nil {
+				t.Fatal(err)
+			}
+			page.Keyboard.MustType(input.Backspace)
+			if !page.MustEval(`() => {
+				const field = document.querySelector('[data-path="ldap.bind_dn"]');
+				const patch = cfgDraftPatch(['ldap']).ldap || {};
+				return field.value === '' && AuraConfigState.isDirty() && JSON.stringify(AuraConfigState.dirtyPaths()) === '["ldap.bind_dn"]' &&
+					Object.prototype.hasOwnProperty.call(patch, 'bind_dn') && patch.bind_dn === '' && !Object.prototype.hasOwnProperty.call(patch, 'bind_password');
+			}`).Bool() {
+				t.Fatalf("%s clearing Bind-DN must persist the intentional empty value", layout.name)
+			}
+			page.MustEval(`() => AuraConfigState.discard()`)
+			if !page.MustEval(`() => {
+				return !AuraConfigState.isDirty() && document.getElementById('btnSave').disabled &&
+					document.querySelector('[data-path="ldap.bind_dn"]').value === 'uid=fixture-admin,ou=system,dc=fixture' &&
+					document.getElementById('ldap-password').value === '';
+			}`).Bool() {
+				t.Fatalf("%s discarding the synthetic LDAP draft should restore the saved fixture cleanly", layout.name)
+			}
+		})
+	}
+}
+
 func TestConfigPrecisionWorkspaceBrowserMatrix(t *testing.T) {
 	if os.Getenv("AURAGO_RUN_BROWSER_SMOKE") != "1" {
 		t.Skip("set AURAGO_RUN_BROWSER_SMOKE=1 to run the headless browser smoke test")
