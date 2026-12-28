@@ -30,8 +30,11 @@ func TestDashboardKnowledgeGraphMergeBrowser(t *testing.T) {
 		case "/api/knowledge-graph/quality":
 			const group = `{"label":"Storage","ids":["storage_node","storagenode"],"count":2,"recommended_target_id":"storagenode","conflicting_properties":3}`
 			switch r.URL.Query().Get("offset") {
+			case "0":
+				io.WriteString(w, `{"id_duplicate_groups":1,"id_duplicate_candidates":[`+group+`]}`)
+				return
 			case "6":
-				io.WriteString(w, `{"id_duplicate_groups":7,"id_duplicate_candidates":[{"label":"Drive","ids":["disk_2","disk2"],"count":2,"conflicting_properties":2}],"isolated_nodes":7,"isolated_sample":[{"id":"seventh","label":"A rather long label that should wrap on a phone"}]}`)
+				io.WriteString(w, `{"untyped_nodes":7,"untyped_sample":[{"id":"untyped-seven"}],"generic_nodes":7,"generic_sample":[{"id":"generic-seven"}],"duplicate_groups":7,"duplicate_candidates":[{"label":"Drive","ids":["duplicates-seven","other"],"count":2}],"id_duplicate_groups":7,"id_duplicate_candidates":[{"label":"Drive","ids":["disk_2","disk2"],"count":2,"conflicting_properties":2}],"isolated_nodes":7,"isolated_sample":[{"id":"seventh","label":"A rather long label that should wrap on a phone"}]}`)
 				return
 			case "12":
 				w.WriteHeader(http.StatusBadGateway)
@@ -40,7 +43,7 @@ func TestDashboardKnowledgeGraphMergeBrowser(t *testing.T) {
 				io.WriteString(w, `{"isolated_nodes":7,"isolated_sample":[]}`)
 				return
 			}
-			io.WriteString(w, `{"duplicate_groups":1,"id_duplicate_groups":9,"isolated_nodes":123,"isolated_sample":[{"id":"sample"}],"duplicate_candidates":[`+group+`],"id_duplicate_candidates":[`+group+`]}`)
+			io.WriteString(w, `{"untyped_nodes":7,"untyped_sample":[{"id":"untyped-one"}],"generic_nodes":7,"generic_sample":[{"id":"generic-one"}],"duplicate_groups":7,"id_duplicate_groups":9,"isolated_nodes":123,"isolated_sample":[{"id":"sample"}],"duplicate_candidates":[`+group+`],"id_duplicate_candidates":[`+group+`]}`)
 		case "/api/knowledge-graph/node":
 			io.WriteString(w, `{"node":{"id":"storagenode","label":"Storage","properties":{"source":"example source"}}}`)
 		case "/api/knowledge-graph/merge":
@@ -56,7 +59,7 @@ func TestDashboardKnowledgeGraphMergeBrowser(t *testing.T) {
 	page.MustWaitLoad()
 	waitForJSBool(t, page, `() => !!document.querySelector('[data-kg-merge-source]')`)
 	page.MustEval(`() => {
-		for (const el of document.querySelectorAll('#knowledge-quality-duplicates,#knowledge-quality-id-duplicates')) {
+		for (const el of document.querySelectorAll('#knowledge-quality-duplicates,#knowledge-quality-id-duplicates,#knowledge-quality-untyped,#knowledge-quality-generic')) {
 			el.closest('details').open = true;
 		}
 	}`)
@@ -67,7 +70,7 @@ func TestDashboardKnowledgeGraphMergeBrowser(t *testing.T) {
 			const ids = root.querySelector('caption')?.textContent || '';
 			const isolated = document.querySelector('#knowledge-quality-isolated caption')?.textContent || '';
 			if (!ids.includes('1') || !ids.includes('9') || !isolated.includes('123')
-				|| document.querySelector('#knowledge-quality-duplicates caption')) return 'incorrect sample size';
+				|| !document.querySelector('#knowledge-quality-duplicates caption')?.textContent.includes('7')) return 'incorrect sample size';
 			const actions = [...root.querySelectorAll('button[data-kg-merge-source]')];
 			if (actions.length !== 2 || actions[0].dataset.kgMergeTarget !== 'storagenode') return 'missing merge direction';
 			for (const button of actions) {
@@ -174,6 +177,20 @@ func TestDashboardKnowledgeGraphMergeBrowser(t *testing.T) {
 	waitForJSBool(t, page, `() => document.querySelector('#kgDetailBody').textContent.includes('example source')`)
 	page.Keyboard.MustType(input.Escape)
 	waitForJSBool(t, page, `() => document.activeElement.matches('button[data-kg-open-node="seventh"]')`)
+	if page.MustEval(`() => !!document.querySelector('#knowledge-quality-id-duplicates caption')`).Bool() {
+		t.Fatal("a complete group list must not be captioned as a sample")
+	}
+	for _, name := range []string{"untyped", "generic", "duplicates"} {
+		page.MustElement("#knowledge-quality-" + name + " [data-page-next]").MustClick()
+		page.MustElement("#knowledge-quality-" + name + " [data-kg-open-node=\"" + name + "-seven\"]").MustWaitVisible()
+	}
+	if !page.MustEval(`() => ['untyped', 'generic', 'duplicates', 'isolated'].every(name => {
+		const root = document.getElementById('knowledge-quality-' + name);
+		return root.querySelector('input').value === '2' && !root.querySelector('[data-kg-merge-source]') &&
+			!!root.querySelector('[data-kg-open-node="' + (name === 'isolated' ? 'seventh' : name + '-seven') + '"]');
+	}) && !!document.querySelector('#knowledge-quality-id-duplicates [data-kg-open-node="storagenode"]')`).Bool() {
+		t.Fatal("changing one quality list affected another or enabled a label merge")
+	}
 }
 
 func TestDashboardKnowledgeGraphMergeContract(t *testing.T) {
