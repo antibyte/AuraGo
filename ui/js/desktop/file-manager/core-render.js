@@ -260,6 +260,8 @@
         instance.storageNavigation?.abort();
         instance.storageNavigation = new AbortController();
         const generation = ++instance.navigationGeneration;
+        const activePane = instance.splitViewEnabled ? instance[instance.activePane + 'Pane'] : null;
+        if (activePane) activePane.navigationGeneration = generation;
         fm.loading = true;
         fm.currentPath = path;
         fm.files = [];
@@ -649,6 +651,7 @@
         return {
             storage: { ...fm.storage },
             currentPath: path || '',
+            navigationGeneration: fm.navigationGeneration,
             loading: fm.loading,
             files: [],
             filteredFiles: null,
