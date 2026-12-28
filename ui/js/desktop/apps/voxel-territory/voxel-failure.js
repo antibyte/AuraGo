@@ -154,7 +154,7 @@ export function voxelFailure(w, a, backend) {
     // A wide floor can shed one cell every tick for seconds. If the
     // redistributed load breaks a second bond, shear the cracked half-metre
     // panels together. Existing holes and anchored cells stay untouched.
-    if (failed && !a.assembly && (a.kind === 'loft' || a.kind === 'roof') &&
+    if (failed && !a.assembly && (a.kind === 'loft' || a.kind === 'landing' || a.kind === 'roof') &&
         solveGrid(cells, row, layer, compression * 16, bending * 16, backend)) {
         const panels = Math.ceil(size[0] / 4);
         const cracked = new Uint8Array(panels * Math.ceil(size[2] / 4));
@@ -169,6 +169,9 @@ export function voxelFailure(w, a, backend) {
 // Set insertion order is deterministic across worker, replay and fallback.
 export function wakeVoxels(w, first) {
     const pending = w.voxelQueue ??= new Set();
+    // A single collapse can contain thousands of cuts on the same frame.
+    // Test only neighbours still asleep, in their original insertion order.
+    const sleeping = new Map();
     for (let i = first; i < w.cuts.length; i++) {
         const c = w.cuts[i], kind = c[7], a = w.walls[c[6]];
         if (kind === PAVING) {
@@ -188,7 +191,21 @@ export function wakeVoxels(w, first) {
         if (!a || a.member === undefined) continue;
         const frame = w.frames[a.member];
         if (frame.gone || frame.failing) continue;
-        for (const p of frame.parts) if (eligible(p) && contact(bounds(p), c)) pending.add(p);
+        let parts = sleeping.get(frame);
+        if (!parts) {
+            parts = [];
+            for (const p of frame.parts) if (eligible(p) && !pending.has(p)) parts.push({ p, box: bounds(p) });
+            sleeping.set(frame, parts);
+        }
+        let write = 0;
+        for (const part of parts) {
+            if (part.p === a && !a.assembly) continue;
+            const b = part.box;
+            if (b[0] - c[3] <= .021 && c[0] - b[3] <= .021 &&
+                b[2] - c[5] <= .021 && c[2] - b[5] <= .021 && contact(b, c)) pending.add(part.p);
+            else parts[write++] = part;
+        }
+        parts.length = write;
     }
 }
 

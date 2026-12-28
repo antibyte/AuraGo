@@ -80,18 +80,18 @@ export function flightTick(g, blast) {
             b.z += dz * part;
             if (hit >= length && t < 1) continue;
             b.spent = true;
-            blast(g, { kind: 'support', owner: f.owner, team: f.team, x: b.x, y: b.y + 0.09, z: b.z });
+            blast(g, { kind: 'support', owner: f.owner, formerOwner: f.formerOwner, team: f.team, x: b.x, y: b.y + 0.09, z: b.z });
         }
         if (g.time - f.arrival > 7) g.flights.splice(i, 1);
     }
 }
 
-export function flightView(g, a) {
+export function flightView(g, a, shared) {
     const optic = !g.botsOnly && a.hp && a.role === 3 && a.slot === 7;
     return {
         remainingCalls: airLimit - g.strikesUsed,
         airMark: optic && g.strikesUsed < airLimit && airTarget(g.world, a) || null,
-        flights: g.flights.map(f => ({
+        flights: shared?.flights ?? g.flights.map(f => ({
             ...f, warningRadius: payloadPending(f) ? warningRange : 0,
             bombs: f.bombs.filter(b => !b.spent && g.time >= b.drop).map(b => ({ ...b })),
         })),

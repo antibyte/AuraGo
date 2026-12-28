@@ -178,7 +178,9 @@ export function observerStrip(root, el, tr) {
                     key('sprint') +
                     ' ×2',
             );
-        write(controls, hints.join('   ·   '));
+        write(controls, s.online === 'team'
+            ? tr('waiting') + ' ' + s.pos + '   ·   ' + tr('watchSwitch')
+            : hints.join('   ·   '));
         if (alive) for (const [i, name] of teams.entries()) write(teamsAlive[i], tr(name) + '  ' + alive(i) + '/' + s.teamSize);
     };
 }

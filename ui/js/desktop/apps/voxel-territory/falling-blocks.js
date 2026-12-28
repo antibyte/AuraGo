@@ -1,7 +1,7 @@
 import { clamp } from './maps.js';
 import { streetHeight } from './erosion.js';
 import { floorImpacts } from './storeys.js';
-import { trace } from './world.js';
+import { cell, trace } from './world.js';
 import { event, suffer } from './rules.js';
 
 // The worker uses solid sections and the view uses their detailed surfaces.
@@ -72,13 +72,36 @@ function landing(world, b) {
     if (!world) return end;
     const street = streetHeight(world, b.x + b.vx * end, b.z + b.vz * end);
     if (street < 0) end = Math.sqrt(Math.max(0, bottom - street) / fallRate);
+    // Each bin covers an extra metre on all sides. Filter the path once
+    // instead of scanning the same dense pile for every 180 ms segment.
+    const spanX = b.vx * end, spanZ = b.vz * end;
+    const steps = Math.max(1, Math.ceil(Math.max(Math.abs(spanX), Math.abs(spanZ)) / 0.9));
+    const x0 = b.x + Math.min(spanX, 0), x1 = b.x + Math.max(spanX, 0);
+    const z0 = b.z + Math.min(spanZ, 0), z1 = b.z + Math.max(spanZ, 0);
+    const boxes = [];
+    const stamp = (world.stamp = (world.stamp || 0) + 1);
+    let last;
+    for (let i = 0; i <= steps; i++) {
+        const x = b.x + spanX * i / steps, z = b.z + spanZ * i / steps;
+        if (Math.abs(x) > 60 || Math.abs(z) > 40) continue;
+        const bin = world.bins[cell(x, z)];
+        if (!bin || last === bin) continue;
+        last = bin;
+        for (const a of bin) {
+            if (a.stamp === stamp) continue;
+            a.stamp = stamp;
+            if (a.gone || a.parent?.gone || a.y > bottom + 0.002 || a.x1 < x0 || a.x0 > x1 || a.z1 < z0 || a.z0 > z1) continue;
+            boxes.push(a);
+        }
+    }
+    if (!boxes.length && !world.convoy && street >= 0) return end;
     const contact = {};
     for (let t = 0; t < end;) {
         const next = Math.min(end, t + 0.18);
         const dx = (next - t) * b.vx, dz = (next - t) * b.vz, dy = fallRate * (t * t - next * next);
         const length = Math.hypot(dx, dy, dz);
         const hit = trace(world, b.x + b.vx * t, bottom - fallRate * t * t + 0.002, b.z + b.vz * t,
-            dx / length, dy / length, dz / length, length, contact);
+            dx / length, dy / length, dz / length, length, contact, false, null, boxes);
         if (hit < length) {
             const a = contact.box;
             if (contact.axis === 1 && (a?.kind === 'landing' || a?.kind === 'loft' || a?.kind === 'roof'))
@@ -123,15 +146,29 @@ export function startFall(g, f, pieces) {
     f.impacts = floorImpacts(f.blocks);
     f.contacts = new Map();
     f.started = f.checked = g.time;
-    for (const b of f.blocks) f.land = Math.max(f.land, g.time + b.delay + b.impact);
+    // The full swept footprint is fixed at release. Most players are far
+    // outside it, especially when several buildings give way together.
+    let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+    for (const b of f.blocks) {
+        f.land = Math.max(f.land, g.time + b.delay + b.impact);
+        const x = b.x + b.vx * b.impact, z = b.z + b.vz * b.impact;
+        x0 = Math.min(x0, Math.min(b.x, x) - b.w / 2);
+        x1 = Math.max(x1, Math.max(b.x, x) + b.w / 2);
+        z0 = Math.min(z0, Math.min(b.z, z) - b.d / 2);
+        z1 = Math.max(z1, Math.max(b.z, z) + b.d / 2);
+    }
+    if (f.blocks.length) f.sweep = { x0: x0 - 0.34, x1: x1 + 0.34, z0: z0 - 0.34, z1: z1 + 0.34 };
 }
 
 export function fallingContacts(g, f) {
     if (g.time <= f.checked) return;
     const from = f.checked - f.started, to = g.time - f.started;
     f.checked = g.time;
+    if (to <= 0.23) return;
+    const area = f.sweep;
     for (const a of g.actors) {
         if (!a.hp || a.shield > g.time) continue;
+        if (area && (a.x < area.x0 || a.x > area.x1 || a.z < area.z0 || a.z > area.z1)) continue;
         let hit = f.contacts.get(a.id);
         if (hit && hit.life !== a.life) hit = null;
         if (hit?.paid === 180) continue;

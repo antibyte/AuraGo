@@ -2,12 +2,22 @@
 
 ## Purpose
 
-Own the local desktop team FPS. Preserve a period atmosphere with original characters,
+Own the desktop team FPS, its shared simulation and the standalone multiplayer client. Preserve a period atmosphere with original characters,
 levels and audiovisual material. Keep authored detail visible at first-person distance.
 
 ## Ownership
 
 - The sibling window adapter owns asynchronous loading, retry and cancellation per window.
+  The local menu opens the pinned multiplayer site only on request. Only the standalone
+  host supplies `ctx.multiplayerServer`. Keep AuraGo sessions out of game requests.
+  `online-menu.js` owns registration, recovery and team chat. `online-profile.js` holds
+  the signing key in IndexedDB. Never log keys, tickets, recovery codes or messages.
+  `online-connect.js` handles WebTransport and WebSocket fallback. `online-play.js` runs in
+  the worker and owns reconnect, timing, input replay and seat changes. `online-state.js`
+  rebuilds collision data and predicts local movement. `online-wire.js` specifies the
+  shared inputs, acknowledged pose deltas and ordered region delivery.
+  The sibling `voxel-territory-server` repository owns admission, authoritative play,
+  filtered replication, persistence and the standalone web host.
   Explain the selected role above its kit in one or two localised sentences.
   `game.js` owns the lifecycle from menu to results and cleanup.
   Reserve the next frame before drawing so a single failed effect cannot
@@ -70,6 +80,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `street.js` places parked vehicles and props with their collision boxes. `streetview.js`
   tags the meshes with their assembly owner. `object-damage.js` resolves exposed
   parts, cumulative damage and material strength for parked vehicles and wood props.
+  Use surviving vehicle and street-cover boxes for both side collision and landings in
+  `terrace`. Match the 0.34 m boot radius in movement and online prediction.
   `landview.js` draws structures, reversible break states and team flags.
   `verges.js` defines worn ground along travelled paths. Its shared grid supplies
   paving colour, vegetation, the map layer and soft-ground checks in the simulation.
@@ -742,7 +754,14 @@ levels and audiovisual material. Keep authored detail visible at first-person di
 
 - Keep rules independent of the renderer, clock and DOM. Use metres, Y up, X/Z map
   coordinates, a seeded random stream and 120 Hz steps. Support 8 or 16 per team
-  in every format with one human, or all bots in self-play and Spectate. Keep
+  in every offline format with one human, or all bots in self-play and Spectate.
+  Online, route controls by slot, generation and life. Only the server assigns seats,
+  runs bots, resolves damage and awards XP. Never restore local progress to an online
+  slot. Predict only unacknowledged movement for up to 500 ms. Reconcile visual
+  motion without delaying aim, moving through cover or masking a life change.
+  Only pure spectators are exempt from the server's sustained latency limits.
+  Never auto-reconnect after a deliberate high-ping disconnect.
+  Spectator controls must respect the server's view and round restrictions. Keep
   contiguous team slots and the 5 Hz decision cycle for every bot. Remember
   team size separately in options and checkpoints. New games default to 16 per
   team unless a valid preference exists. Checkpoints missing a team size retain
@@ -1315,7 +1334,7 @@ search, before and after cuts.
   complete radio result first, including its carrier tail. Use the player's
   own side, the followed bot's side or the winning side in free flight.
   Invalidate queued decodes on scene changes.
-- After changing `scripts/voxel-territory-physics.rs`, regenerate the embedded
+- After changing `scripts/voxel-territory-physics.rs` or `scripts/voxel-territory-motion.rs`, regenerate the embedded
   module with `node scripts/build-voxel-territory-physics.mjs --compile-physics`.
   Normal builds check the source and module hashes without invoking Rust.
 - Use `npm run build:voxel-territory` after source edits. Rebuild the desktop main
@@ -1331,6 +1350,9 @@ search, before and after cuts.
 
 ## Verification
 
+- For shared rule or multiplayer changes, rebuild both packages with identical sources.
+  Run the server repository tests for native parity, two browser sessions, movement,
+  reconnect, chat isolation, historical cover and terrain reconstruction.
 - Run `npm run test:voxel-territory` and `node scripts/test-voxel-territory.mjs 100`.
   Check the Frostpass contact strips, single casualty event, preserved deadlines,
   audio priority and movement at a window and a tower, including support loss
@@ -1338,6 +1360,7 @@ search, before and after cuts.
   signed flexion, twist, ankle and neck limits, rest and revival on level ground and across shallow, deep and
   tunnel-capped craters. Compare 30, 60 and 144 Hz with late observation.
   The contact suite samples both track belts, detours around angled vehicles,
+  falls onto parked vehicles, exits and loss of roof support on every map,
   converging actors, mill clearance before and after collapse, and actual
   glove positions on ascent, descent and dismount.
   The crawl suite checks route clearance, interruptions, revival, glove and

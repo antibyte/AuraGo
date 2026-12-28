@@ -37,7 +37,7 @@ const effects = {
 };
 const costs = { mine: 0.5, bomb: 1, satchel: 0.75, launcher: 1, mortar: 0.6, grenade: 0, smoke: 0.5, support: 1 };
 export const costFor = (item, level) => costs[item] * (level >= 3 ? 0.75 : 1);
-const pocket = (g, a, kind) => g.devices.find((m) => m.owner === a.id && m.kind === kind);
+const pocket = (g, a, kind) => g.devices.find((m) => m.owner === a.id && !m.formerOwner && m.kind === kind);
 // The detonator belongs to a charge already on the ground. It remains
 // selectable while the next charge is replenishing.
 export function emptyExplosive(a, slot, xp, remote) {
@@ -55,7 +55,7 @@ export function unavailable(g, a, slot) {
 // world revision, even when a single effect removes several voxel sections.
 export function blast(g, p) {
     const w = g.world,
-        owner = g.actors[p.owner];
+        owner = p.formerOwner ?? g.actors[p.owner];
     const [range, power] = effects[p.kind];
     if (w.pass) objectiveImpact(g, p, owner);
     gunBlast(g, p, range);
@@ -158,7 +158,7 @@ function schedule(g, b, owner, delay) {
 }
 function detonate(g, b, owner) {
     breakCover(g, [b]);
-    blast(g, { kind: 'fuel', owner: owner.id, team: owner.team, x: b.x, y: b.y + 0.51, z: b.z });
+    blast(g, { kind: 'fuel', owner: owner.id, formerOwner: owner, team: owner.team, x: b.x, y: b.y + 0.51, z: b.z });
 }
 
 const wearSteps = [18, 68, 132, 215];
@@ -432,7 +432,7 @@ export function previewLanding(g, a, kind, pitch) {
 }
 function land(g, p) {
     if (p.kind === 'smoke') {
-        event(g, 'action', g.actors[p.owner], 'vent', { x: p.x, y: p.y, z: p.z, groundImpact: p.groundImpact });
+        event(g, 'action', p.formerOwner ?? g.actors[p.owner], 'vent', { x: p.x, y: p.y, z: p.z, groundImpact: p.groundImpact });
         g.world.smoke.push({ x: p.x, y: p.y + 1.2, z: p.z, born: g.time, until: g.time + 10, radius: 0.4 });
     } else blast(g, p);
 }
@@ -447,7 +447,7 @@ function advance(g, p, dt, preview = false) {
     let d = trace(g.world, p.x, p.y, p.z, dx, dy, dz, v * dt, contact);
     if (p.kind === 'launcher') {
         for (const b of g.actors) {
-            if (!b.hp || b.id === p.owner) continue;
+            if (!b.hp || (b.id === p.owner && !p.formerOwner)) continue;
             const x = b.x - p.x,
                 z = b.z - p.z,
                 y = b.y + b.height * 0.5 - p.y;
@@ -541,7 +541,7 @@ export function projectileTick(g, dt = 0) {
         const p = g.shells[i];
         if (p.igniteAt != null) {
             if (g.time < p.igniteAt) continue;
-            const a = g.actors[p.owner];
+            const a = p.formerOwner ?? g.actors[p.owner];
             if (a?.hp && a.life === p.life) {
                 a.loft = g.time;
                 event(g, 'launch', a, 'mortar');
@@ -555,7 +555,7 @@ export function projectileTick(g, dt = 0) {
         if (g.time + 1e-8 < p.nextStep && g.time + 1e-8 < p.until) continue;
         const contact = bounce(g.world, p);
         p.nextStep += interval;
-        if (contact) event(g, 'action', g.actors[p.owner], 'grenade-land', contact);
+        if (contact) event(g, 'action', p.formerOwner ?? g.actors[p.owner], 'grenade-land', contact);
         if (p.landed) grenadeAlert(g, p, contact);
         if (Math.abs(p.x) > 60 || Math.abs(p.z) > 40) g.shells.splice(i, 1);
         else if (g.time + 1e-8 >= p.until) {
@@ -629,7 +629,7 @@ export function equipmentTick(g, dt) {
         blast(g, m);
     }
 }
-export function equipmentView(g, a) {
+export function equipmentView(g, a, shared) {
     const devices = [];
     const count = mineCount(g, a.team);
     const charge = a.hp && a.slot === 6 && (a.role === 2 || a.role === 4) && !g.botsOnly;
@@ -658,15 +658,15 @@ export function equipmentView(g, a) {
     }
     return {
         devices,
-        ...flightView(g, a),
+        ...flightView(g, a, shared),
         arc: a.hp && a.role === 0 && a.slot === 6 && !g.botsOnly ? arcPreview(g.world, a) : null,
         mineCount: count,
         placement: placement ?? (remote ? null : site),
         spotted: !g.botsOnly && a.spottedUntil > g.time,
-        broken: g.world.broken.slice(),
-        shells: g.shells.filter(p => p.igniteAt == null).map(({ x, y, z, kind, owner, born, vx, vy, vz }) =>
+        broken: shared?.broken ?? g.world.broken.slice(),
+        shells: shared?.shells ?? g.shells.filter(p => p.igniteAt == null).map(({ x, y, z, kind, owner, born, vx, vy, vz }) =>
             ({ x, y, z, kind, owner, born, vx, vy, vz })),
-        smoke: g.world.smoke.map((m) => ({ ...m })),
+        smoke: shared?.smoke ?? g.world.smoke.map((m) => ({ ...m })),
         chargeSite: site, remote,
     };
 }

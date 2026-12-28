@@ -8,7 +8,9 @@ import { armory } from '../ui/js/desktop/apps/voxel-territory/units.js';
 import { machinery } from '../ui/js/desktop/apps/voxel-territory/scenery.js';
 import { placeConvoy, insideConvoy, separateConvoy } from '../ui/js/desktop/apps/voxel-territory/convoy.js';
 import { retireFrame } from '../ui/js/desktop/apps/voxel-territory/stability.js';
-import { cell, clear, sweep, trace } from '../ui/js/desktop/apps/voxel-territory/world.js';
+import { predict } from '../ui/js/desktop/apps/voxel-territory/online-state.js';
+import { sample } from '../ui/js/desktop/apps/voxel-territory/online-wire.js';
+import { cell, clear, floorAt, sweep, trace, visible, withinReach } from '../ui/js/desktop/apps/voxel-territory/world.js';
 import { steer } from '../ui/js/desktop/apps/voxel-territory/squad.js';
 import { bed } from '../ui/js/desktop/apps/voxel-territory/passages.js';
 
@@ -79,6 +81,21 @@ function walkAround() {
     }
 }
 
+function sightAndHitOrder() {
+    const near = { x0: 0.6, x1: 0.8, z0: -1, z1: 1, y: 0, h: 2 };
+    const far = { ...near, x0: 1.99, x1: 2.2 };
+    const bins = [], walls = [far];
+    for (let x = 0; x <= 3; x++) bins[cell(x, 0)] = walls;
+    const w = { bins, smoke: [], blasts: [] };
+    const a = { x: 0, z: 0, y: 1, height: 0 }, b = { ...a, x: 2 };
+    assert.ok(visible(w, a, b), 'retain two centimetres of endpoint tolerance');
+    walls.push(near);
+    assert.ok(!visible(w, a, b) && !withinReach(w, a, b));
+    const hit = {};
+    assert.equal(trace(w, 0, 1, 0, 1, 0, 0, 2, hit), near.x0);
+    assert.equal(hit.box, near);
+}
+
 function millContact() {
     for (const index of [3, 6]) {
         const g = createMatch({ index, botsOnly: true }), w = g.world;
@@ -135,6 +152,42 @@ function crowdContact() {
             }
             if (tick >= 29) for (const a of group) for (const b of group)
                 if (b.id > a.id) assert.ok(Math.hypot(a.x - b.x, a.z - b.z) > 0.67, 'stacked actors');
+        }
+    }
+}
+
+function parkedLandings() {
+    for (const index of sites.keys()) {
+        const g = createMatch({ index, team: 0, seed: 713 }), w = g.world;
+        const p = g.actors[g.player];
+        for (const a of g.actors) if (a !== p) a.hp = a.down = 0;
+        for (const t of w.street.filter(t => ['car', 'lorry', 'tank'].includes(t.model))) {
+            const parts = t.sections.map(i => w.walls[i]);
+            const roof = parts[1].y + parts[1].h;
+            const key = index + ' / ' + t.model + ' / ' + t.x;
+            Object.assign(p, { x: t.x, z: t.z, y: 4, apex: 4, vy: 0, height: 1.75, hp: 100, pace: 0 });
+            const landing = predict(w, p, Array.from({ length: 60 }, (_, i) => sample(i + 1, {})));
+            for (let i = 0; i < 120; i++) move(g, p, 0, 0, 1 / 120);
+            assert.equal(p.y, roof, key);
+            assert.equal(landing.y, p.y, key);
+            assert.ok(clear(w, p.x, p.z, p.y, 0.34, p.height));
+            assert.equal(floorAt(w, t.x, t.z, 4, true), 0);
+            for (const [dx, dz] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
+                Object.assign(p, { x: t.x, z: t.z, y: roof, vy: 0, apex: roof, hp: 100 });
+                for (let i = 0; i < 180; i++) move(g, p, dx * 3, dz * 3, 1 / 120);
+                assert.ok(clear(w, p.x, p.z, p.y, 0.34, p.height), key);
+                // The Frostpass depot wall blocks one bonnet exit. Step off sideways there.
+                if (index === 6 && t.x === 39 && dx === -1) {
+                    assert.ok(p.x < t.x - 1.7);
+                    for (let i = 0; i < 180; i++) move(g, p, 0, -3, 1 / 120);
+                }
+                assert.ok(!parts.some(b => p.x > b.x0 - 0.34 && p.x < b.x1 + 0.34 &&
+                    p.z > b.z0 - 0.34 && p.z < b.z1 + 0.34), key);
+            }
+            parts[1].solids = [];
+            assert.equal(floorAt(w, t.x, t.z, 4, false, 0.34), parts[0].h);
+            for (const b of parts) b.gone = true;
+            assert.equal(floorAt(w, t.x, t.z, 4, false, 0.34), 0);
         }
     }
 }
@@ -330,11 +383,13 @@ function stairEdges() {
 
 export function checkContact() {
     stairEdges();
+    sightAndHitOrder();
     millContact();
     crowdContact();
     trackTravel();
     walkAround();
     stationaryContact();
+    parkedLandings();
     cuffSeams();
     climbingContact();
     console.log('Track direction, vehicle and mill detours, shared goals and rendered climbing contacts passed');

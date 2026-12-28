@@ -90,7 +90,7 @@ function indexHole(a, c) {
 }
 
 // Walk across adjacent missing cells until the ray re-enters solid matter.
-export function solidEntry(a, lo, hi, x, y, z, dx, dy, dz, impact) {
+export function solidEntry(a, lo, hi, x, y, z, dx, dy, dz, impact, at = Infinity) {
     while (lo <= hi) {
         const t = lo + 1e-6,
             px = x + t * dx,
@@ -101,6 +101,7 @@ export function solidEntry(a, lo, hi, x, y, z, dx, dy, dz, impact) {
         let far = lo,
             axis = 0;
         for (const c of holes) {
+            if (c.openedAt > at) continue;
             if (px < c[0] || px >= c[3] || py < c[1] || py >= c[4] || pz < c[2] || pz >= c[5]) continue;
             const tx = dx ? (c[dx > 0 ? 3 : 0] - x) / dx : Infinity;
             const ty = dy ? (c[dy > 0 ? 4 : 1] - y) / dy : Infinity;
@@ -195,6 +196,8 @@ function blockParts(w, block) {
 // The compact edit log belongs to this match and leg. The worker transfers
 // only its new tail. A rebuilt view can replay the full sequence locally.
 export function applyCut(w, c, released, candidates) {
+    // Extra array properties never enter the compact cut protocol.
+    if (w.serverTick != null) c.openedAt = w.serverTick;
     if (c[7] === TREE) {
         const a = w.walls[c[6]];
         a.fall = c[8];
@@ -208,6 +211,7 @@ export function applyCut(w, c, released, candidates) {
         // just the top course. Remove the hidden column with a lost tread
         // so the lower, independently destructible steps become exposed.
         const hole = c.slice(0, 6);
+        if (w.serverTick != null) hole.openedAt = w.serverTick;
         if (hole[1] <= a.h - (a.course ?? 0.235)) hole[1] = 0;
         indexHole(a, hole);
         a.solids = subtract(a.solids || [bounds(a)], hole);
@@ -249,6 +253,7 @@ export function applyCut(w, c, released, candidates) {
         const px = (x + right) / 2, pz = (z + far) / 2;
         const seat = rubbleSeat(w, px, pz, (right - x) / 2, (far - z) / 2);
         const b = w.box(px, pz, right - x, far - z, top - y, 'rubble', y + seat);
+        if (w.serverTick != null) b.bornAt = w.serverTick;
         if (c[8]) b.timber = c[8];
         w.rubble.push(b);
     } else if (c[7] === FALL) {

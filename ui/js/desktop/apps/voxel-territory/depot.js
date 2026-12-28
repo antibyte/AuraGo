@@ -51,9 +51,9 @@ export function shutterTick(g) {
 }
 
 export function yieldGun(g, a) {
-    const player = g.actors[g.player], m = g.gun;
-    return player.human && player.team === a.team && player.hp && Math.abs(player.y - m.y) < 0.5 &&
-        Math.hypot(player.x - m.x, player.z - m.z) < 1.8;
+    const m = g.gun;
+    return g.actors.some(player => player.human && player.team === a.team && player.hp &&
+        Math.abs(player.y - m.y) < 0.5 && Math.hypot(player.x - m.x, player.z - m.z) < 1.8);
 }
 
 // One soldier covers the approach. A second fireteam can replace a casualty.

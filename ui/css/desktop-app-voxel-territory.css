@@ -259,6 +259,14 @@
     border-color: #efc579bb;
     background: #211d12e8;
 }
+.vt-game .vt-menuBar .vt-online {
+    min-height: 2.75rem;
+    color: #fee7ad;
+    background: #562f1be8;
+    border-color: #e9b867;
+}
+.vt-game .vt-menuBar .vt-online:hover { background: #93451e; }
+.vt-game .vt-menuBar .vt-online svg { color: #ffcd72; fill: currentColor; }
 .vt-game .vt-training::before {
     content: '▶';
     display: grid;
@@ -750,6 +758,110 @@
     background: #b89a56;
     color: #202720;
 }
+.vt-game .vt-dossier {
+    width: min(100%, 465px);
+    padding: clamp(16px, 3cqw, 30px);
+    border-top: 4px solid #d5ab60;
+    background: repeating-linear-gradient(45deg, #0001 0 1px, transparent 1px 3px), #1b2b26fa;
+    box-shadow: inset 0 0 45px #0005, 0 18px 56px #000a;
+}
+.vt-game .vt-dossier .vt-heading {
+    text-align: center;
+    font-size: clamp(26px, 4.5cqw, 38px);
+    letter-spacing: .07em;
+    overflow-wrap: anywhere;
+}
+.vt-game .vt-dossier .vt-heading svg {
+    display: block;
+    fill: #f0c470;
+    width: 76px;
+    height: 18px;
+    margin: 0 auto 6px;
+}
+.vt-game .vt-netBody, .vt-game .vt-netLabel {
+    display: grid;
+    gap: 12px;
+    min-width: 0;
+}
+.vt-game .vt-netBody:empty, .vt-game .vt-rankReset:empty { display: none; }
+.vt-game .vt-netStatus {
+    color: #f2cc89;
+    text-align: center;
+    padding: 10px 0;
+    margin: 0 0 4px;
+    border-block: 1px solid #ceb47350;
+    font: 18px/1.2 VTHead, sans-serif;
+}
+.vt-game .vt-netInput {
+    display: block;
+    min-width: 0;
+    width: 100%;
+    padding: .8em;
+    background: #f2e7ca;
+    color: #1a251e;
+    user-select: text;
+    font: 17px/1.25 monospace;
+    border: 1px solid #8e825a;
+    border-radius: 0;
+}
+.vt-game .vt-netInput:read-only { font-size: clamp(11px, 2.1cqw, 17px); }
+.vt-game .vt-netHint {
+    display: block;
+    margin: 0;
+    color: #e6debf;
+    line-height: 1.33;
+    font-size: 16px;
+}
+.vt-game .vt-recover { color: #f9d690; text-decoration: underline; text-underline-offset: .3em; }
+.vt-game .vt-callsign { font: 22px/1.25 VTType, monospace; overflow-wrap: anywhere; }
+.vt-game .vt-netPair {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(150px,100%), 1fr));
+    gap: 10px;
+}
+.vt-game .vt-netPair > * { min-width: 0; overflow-wrap: anywhere; }
+.vt-game .vt-netPair .vt-launch { padding-inline: 8px; }
+.vt-game .vt-teamFeed, .vt-game .vt-netSaving, .vt-game .vt-netLatency {
+    position: absolute;
+    z-index: 1;
+    left: 2.2%;
+    bottom: 32%;
+    width: min(46%, 520px);
+    overflow-wrap: anywhere;
+    pointer-events: none;
+    text-shadow: 1px 1px 3px #000;
+    font-size: clamp(15px, 1.3cqw, 21px);
+}
+.vt-game .vt-teamFeed > div { background: #0c1516c9; margin-block: 2px; padding: 3px 7px; }
+.vt-game .vt-teamFeed strong { color: #9ee5c9; }
+.vt-game .vt-netSaving { left: auto; right: 2%; width: auto; bottom: 23%; color: #ffcc78; }
+.vt-game .vt-netLatency {
+    left: 50%;
+    transform: translateX(-50%);
+    top: 16%;
+    bottom: auto;
+    margin: 0;
+    width: max-content;
+    max-width: 62%;
+    background: #21180de6;
+    color: #ffcf79;
+    text-align: center;
+    border-inline-start: 3px solid currentColor;
+    padding: .2em .65em;
+}
+.vt-game .vt-netLatency:empty { display: none; }
+.vt-game .vt-chat { display: flex; align-items: flex-end; justify-content: center; padding: 16px 3% 12cqh; }
+.vt-game .vt-teamCompose {
+    display: flex;
+    gap: 6px;
+    width: min(100%, 620px);
+    padding: 8px;
+    color: var(--cream);
+    border-left: 4px solid var(--gold);
+    background: #14201df5;
+}
+.vt-game .vt-teamCompose button { min-width: 48px; background: #384741; font-size: 21px; }
+.vt-game .vt-teamCompose .vt-launch { background: #a94425; }
 .vt-game .vt-liveRadio {
     background: transparent;
     backdrop-filter: none;

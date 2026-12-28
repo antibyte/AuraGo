@@ -1,4 +1,5 @@
 import './build-voxel-territory-physics.mjs';
+import { multiplayerVersion } from './voxel-territory-version.mjs';
 import {
     bodyHits, bulbs, collapseTakes, fourTakes, gunshots, hitVoices, contactBanks,
     mortarImpacts, mortarLaunch, reloadTakes, rocketImpacts,
@@ -165,6 +166,7 @@ for (const [area, names] of Object.entries(tracks)) {
         manifest.audio[path] = { bytes: bytes.length, sha256 };
     }
 }
+const ruleVersion = multiplayerVersion();
 for (const [entry, name] of [
     ['game.js', 'game.esm.js'],
     ['worker.js', 'simulation.js'],
@@ -177,7 +179,7 @@ for (const [entry, name] of [
         legalComments: 'eof',
         bundle: true,
         write: false,
-        define: { VT_RADIO_SECONDS: JSON.stringify(durations), VT_SPEECH_SECONDS: JSON.stringify(speech) },
+        define: { VT_RULE_VERSION: JSON.stringify(ruleVersion), VT_RADIO_SECONDS: JSON.stringify(durations), VT_SPEECH_SECONDS: JSON.stringify(speech) },
     });
     const bytes = result.outputFiles[0].contents;
     await emit(out + name, bytes);

@@ -532,6 +532,7 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
         const automatic = options.quality === AUTO && !rays;
         resize(level, scale);
         const reset =
+            (world?.session !== s.session && (world?.session != null || s.session != null)) ||
             ((history?.brokenBulbs?.size || history?.brokenRadios?.size) && (menu || s.time < history.sootTime)) ||
             (world?.cuts.length > 0 && (menu || s.cuts?.length < world.cuts.length)) ||
             (world?.broken.length > 0 && (menu || s.broken?.length < world.broken.length)) ||
@@ -541,6 +542,7 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
         const reuse = automatic && world?.index === s.index && !reset && !rebuildView && !!post;
         load(s.index, rich || reuse, reset);
         world.leg = s.leg;
+        world.session = s.session;
         // Longer sight lines in the aerial shots. The match can reuse this scene.
         scene.fog.density = scene.userData.density * (menu ? 0.78 : 1);
         const edited = !menu && s.cuts?.length > world.cuts.length;
@@ -699,6 +701,11 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
             retired.update(world);
             // Pose casualties first so the medic can follow the chest in this frame.
             for (const actor of bodies.order(s.actors)) {
+                if (actor.hidden) {
+                    const old = units[actor.id];
+                    if (old) old.root.visible = old.corpse = false;
+                    continue;
+                }
                 const a = flashes.present(actor);
                 retired.release(units, a, world);
                 if (a.id === s.player && a.hp && !a.fall?.launch) {

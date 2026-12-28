@@ -1,3 +1,4 @@
+import { bodyEntry } from './physics.js';
 import { treatment } from './fieldwork.js';
 import { rank, clamp, arena } from './maps.js';
 import { profile } from './loadout.js';
@@ -23,13 +24,14 @@ export function points(g, a, amount, skill = a.role) {
     const before = a.xp[skill];
     a.points += amount;
     a.xp[skill] = Math.max(0, before + amount);
+    if (a.account && a.xp[skill] !== before) g.online?.credit(a, skill, a.xp[skill] - before);
     if (a.human && rank(a.xp[skill]) > rank(before)) {
         event(g, 'promotion', a, skill, { stars: rank(a.xp[skill]), grade: serviceGrade(a.xp) });
     }
 }
 
 export function health(g, a) {
-    const medics = g.actors.filter((b) => b.team === a.team && b.role === 1).length;
+    const medics = g.actors.filter((b) => !b.vacant && b.team === a.team && b.role === 1).length;
     a.base = Math.min(125, 100 + 10 * medics) + (rank(a.xp[SENSE]) >= 3 ? 15 : 0);
     a.max = a.role === 1 ? Math.floor(a.base * 1.12) : a.base;
     if (a.hp > a.max) a.hp = a.max;
@@ -212,25 +214,11 @@ export function contactZone(a, b, dx, dy, dz, range, trace) {
     const top = flat ? 0.26 - eye : rz;
     const u = flat ? dx * sin - dz * cos : dx,
         v = flat ? dy : dz;
-    const length = u * u + v * v;
-    const dot = side * u + top * v;
-    const radius = flat ? 0.255 : 0.345;
-    const d = dot * dot - length * (side * side + top * top - radius * radius);
-    if (d >= 0) {
-        const root = Math.sqrt(d);
-        let lo = length ? (dot - root) / length : -Infinity;
-        let hi = length ? (dot + root) / length : Infinity;
-        const height = flat ? 1.38 : h - 0.15;
-        if (Math.abs(forward) > 1e-8) {
-            const start = origin / forward,
-                end = (origin + height) / forward;
-            lo = Math.max(lo, Math.min(start, end));
-            hi = Math.min(hi, Math.max(start, end));
-        } else if (-origin < 0 || -origin > height) hi = -1;
-        if (hi > 0 && lo <= hi && lo < range) {
-            range = Math.max(0, lo);
-            zone = forward * range - origin < height * 0.46 ? 'legs' : 'body';
-        }
+    const height = flat ? 1.38 : h - 0.15;
+    const entry = bodyEntry(forward, origin, side, top, u, v, flat ? 0.255 : 0.345, height);
+    if (entry < range) {
+        range = entry;
+        zone = forward * range - origin < height * 0.46 ? 'legs' : 'body';
     }
     return zone ? { zone, range } : null;
 }

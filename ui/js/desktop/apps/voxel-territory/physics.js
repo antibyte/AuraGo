@@ -12,7 +12,7 @@ function instantiate() {
         return {
             cells: view(Uint8Array, 7, 327680),
             api, graph: view(Uint16Array, 0, 19602 * 11), costs: view(Uint16Array, 1, 19602),
-            boxes: view(Float64Array, 2, 2048 * 7), held: view(Uint8Array, 3, 2048),
+            boxes: view(Float64Array, 2, 16384 * 7), held: view(Uint8Array, 3, 16384),
             points: view(Float64Array, 4, 32 * 10), links: view(Float64Array, 5, 128 * 5),
             hinges: view(Float64Array, 6, 16 * 6),
         };
@@ -23,6 +23,25 @@ function instantiate() {
     }
 }
 export const kernel = instantiate();
+
+// Only the server pack defines this binding. Browsers use the same Rust via WASM.
+const motion = typeof VT_NATIVE !== 'undefined' ? VT_NATIVE : kernel?.api;
+export const stride = motion?.stride ?? ((height, prone, sprint, diagonal) =>
+    (prone ? 1.85 : height < 1.5 ? 3 : sprint ? 8.6 : 5.8) / (diagonal ? Math.SQRT2 : 1));
+export const bodyEntry = motion?.body_entry ?? ((forward, origin, side, top, u, v, radius, height) => {
+    const length = u * u + v * v, dot = side * u + top * v;
+    const d = dot * dot - length * (side * side + top * top - radius * radius);
+    if (d < 0) return Infinity;
+    const root = Math.sqrt(d);
+    let lo = length ? (dot - root) / length : -Infinity;
+    let hi = length ? (dot + root) / length : Infinity;
+    if (Math.abs(forward) > 1e-8) {
+        const start = origin / forward, end = (origin + height) / forward;
+        lo = Math.max(lo, Math.min(start, end));
+        hi = Math.min(hi, Math.max(start, end));
+    } else if (-origin < 0 || -origin > height) return Infinity;
+    return hi > 0 && lo <= hi ? Math.max(0, lo) : Infinity;
+});
 
 function uploadRow(k, links, i) {
     const row = links[i], base = i * 11;

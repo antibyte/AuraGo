@@ -119,6 +119,17 @@ function impacts() {
     const visible = fallingBlocks(g.world, opts, pieces);
     startFall(g, opts, pieces);
     assert.deepEqual(opts.blocks, visible.filter(b => b.impact > 0.23 && b.w * b.h * b.d >= 0.004));
+    // A slim beam in the next bin must catch even the leading edge of a
+    // long trajectory. Removing its support must reopen exactly that path.
+    const falling = [[-53, 8, -9, -52.8, 8.2, -8.8]];
+    const burst = { ...opts, x: -55, z: -8.9, blastOrigin: true };
+    const [free] = fallingBlocks(g.world, burst, falling);
+    const beam = g.world.box(-51.5, -8.9, 0.25, 0.3, 0.6, 'loft', 3.4);
+    const [held] = fallingBlocks(g.world, burst, falling);
+    assert.equal(held.deck, beam);
+    assert.ok(held.impact < free.impact);
+    beam.gone = true;
+    assert.deepEqual(fallingBlocks(g.world, burst, falling), [free]);
 }
 
 function posts() {

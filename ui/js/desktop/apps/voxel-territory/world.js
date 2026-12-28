@@ -222,6 +222,8 @@ export function clear(w, x, z, y = 0, r = 0.38, h = 1.77) {
         if (p ? y + 0.31 < below(p, x) : y + h > -0.8 && (!w.paving || y < -0.8)) return false;
     }
     for (const a of w.bins[cell(x, z)]) {
+        // Step across a 14 cm hatch or bonnet ridge just as terrace() does.
+        const toe = a.kind === 'vehicle' ? 0.15 : 0.06;
         if (
             a.gone ||
             a.parent?.gone ||
@@ -230,7 +232,7 @@ export function clear(w, x, z, y = 0, r = 0.38, h = 1.77) {
             ((a.kind === 'hill' || a.tread) && y + 0.295 >= a.h) ||
             (a.kind === 'gate' && w.open) ||
             a.y >= y + h ||
-            a.y + a.h <= y + 0.06
+            a.y + a.h <= y + toe
         )
             continue;
         if (a.kind === 'stairs' && y + 0.37 >= ceiling * clamp((x - a.x0) / 6, 0, 1)) continue;
@@ -245,7 +247,7 @@ export function clear(w, x, z, y = 0, r = 0.38, h = 1.77) {
                 a.solids.some(
                     (b) =>
                         x > b[0] - r && x < b[3] + r && y + h > b[1] &&
-                        y + (a.kind === 'hill' ? 0.295 : 0.06) < b[4] && z > b[2] - r && z < b[5] + r,
+                        y + (a.kind === 'hill' ? 0.295 : toe) < b[4] && z > b[2] - r && z < b[5] + r,
                 )
             )
                 return false;
@@ -304,14 +306,21 @@ export function sweep(w, p, dx, dz) {
     }
 }
 // Ray in world units. Returns distance to masonry or cover, bounded by limit.
-export function trace(w, x, y, z, dx, dy, dz, limit, impact = null, sight = false) {
+export function trace(w, x, y, z, dx, dy, dz, limit, impact = null, sight = false, past = null,
+    candidates = null, obstruction = 0) {
     let reach = limit;
+    const open = past ? past.open : w.open;
     const ax = 1 / (dx || 1e-10),
         az = 1 / (dz || 1e-10),
         ay = 1 / (dy || 1e-10);
     if (sight && w.crowns && foliageBlocks(w, x, y, z, ax, ay, az, limit)) return 0;
     const test = (a, x, y, z, ax, ay, az) => {
-        if (a.gone || a.parent?.gone || (a.kind === 'gate' && w.open) || (a.kind === 'raisedGate' && !w.open)) return;
+        if ((a.kind === 'gate' && open) || (a.kind === 'raisedGate' && !open)) return;
+        if (past) {
+            if (a.bornAt > past.tick || (a.gone && !(a.goneAt > past.tick)) ||
+                (a.parent?.gone && !(a.parent.goneAt > past.tick))) return;
+            if (w.pass && a === w.pass.door) a = past.door;
+        } else if (a.gone || a.parent?.gone) return;
         const l = (a.x0 - x) * ax,
             r = (a.x1 - x) * ax,
             b = (a.z0 - z) * az,
@@ -338,7 +347,7 @@ export function trace(w, x, y, z, dx, dy, dz, limit, impact = null, sight = fals
         if (sight && lo <= hi && a.windows && throughWindow(a, lo, hi, x, y, z, dx, dy, dz)) return;
         if (lo <= hi && a.holes) {
             if (impact) impact.innerAxis = undefined;
-            lo = solidEntry(a, lo, hi, x, y, z, dx, dy, dz, impact);
+            lo = solidEntry(a, lo, hi, x, y, z, dx, dy, dz, impact, past?.tick);
         }
         if (lo <= hi) {
             reach = lo;
@@ -357,20 +366,30 @@ export function trace(w, x, y, z, dx, dy, dz, limit, impact = null, sight = fals
             }
         }
     };
-    // Empty space is common. Test each candidate once using a per-trace stamp.
-    const stamp = (w.stamp = (w.stamp || 0) + 1);
-    for (let t = 0; t <= reach + 0.75; t += 0.8) {
-        const bx = x + dx * t,
-            bz = z + dz * t;
-        if (Math.abs(bx) > 60 || Math.abs(bz) > 40) break;
-        const group = w.bins[cell(bx, bz)];
-        for (const a of group)
-            if (a.stamp !== stamp) {
-                a.stamp = stamp;
-                test(a, x, y, z, ax, ay, az);
-            }
+    if (candidates) {
+        for (const a of candidates) test(a, x, y, z, ax, ay, az);
+    } else {
+        // Empty space is common. Test each candidate once using a per-trace stamp.
+        const stamp = (w.stamp = (w.stamp || 0) + 1);
+        let previous;
+        for (let t = 0; t <= reach + 0.75; t += 0.8) {
+            const bx = x + dx * t,
+                bz = z + dz * t;
+            if (Math.abs(bx) > 60 || Math.abs(bz) > 40) break;
+            const group = w.bins[cell(bx, bz)];
+            if (group === previous) continue;
+            previous = group;
+            for (const a of group)
+                if (a.stamp !== stamp) {
+                    a.stamp = stamp;
+                    test(a, x, y, z, ax, ay, az);
+                    // A blocked sight line needs no nearest hit. Shots still test the full interval.
+                    if (reach < obstruction) return reach;
+                }
+        }
     }
-    if (w.convoy) traceConvoy(w.convoy, x, y, z, dx, dy, dz, reach, test);
+    const body = past ? past.convoy : w.convoy;
+    if (body) traceConvoy(body, x, y, z, dx, dy, dz, reach, test);
     if (w.tunnel && (y < 0 || y + dy * reach < 0)) {
         for (const slab of w.tunnel.slabs) test(slab, x, y, z, ax, ay, az);
     } else if (w.paving && (y < 0 || y + dy * reach < 0)) {
@@ -378,7 +397,7 @@ export function trace(w, x, y, z, dx, dy, dz, limit, impact = null, sight = fals
         // hits inside a depression and further impacts on its lower floor.
         const enter = y < 0 ? 0 : -y / dy;
         const exit = dy > 0 ? Math.min(reach, -y / dy) : reach;
-        reach = Math.min(reach, solidEntry(w.paving, enter, exit, x, y, z, dx, dy, dz));
+        reach = Math.min(reach, solidEntry(w.paving, enter, exit, x, y, z, dx, dy, dz, null, past?.tick));
     } else if (dy < 0) reach = Math.min(reach, -y / dy);
     return reach;
 }
@@ -419,19 +438,17 @@ function lineClear(w, a, b, sight) {
             haze += puff.density * (Math.min(chord, d * t) + Math.min(chord, d * (1 - t)));
             if (haze >= 0.85) return false;
         }
-    return trace(w, a.x, a.y + a.height * 0.9, a.z, dx / d, dy / d, dz / d, d, null, sight) >= d - 0.02;
+    return trace(w, a.x, a.y + a.height * 0.9, a.z, dx / d, dy / d, dz / d, d, null, sight, null, null, d - 0.02) >= d - 0.02;
 }
 // Damage replaces a solid list or retires a collider. Keep the last shape
 // for each stable wall serial. This also catches new rubble, lost parents
 // and several overlapping edits before the same routing pass.
 function changedTiles(w, local) {
     const shapes = w.routeShapes ??= [];
-    const dirty = local && w.routeOpen === w.open && w.routeLadders === w.ladders &&
-        w.routeAccess === w.access &&
-        w.routePaved === !!w.paving ? new Set() : null;
+    const dirty = local && w.routeOpen === w.open && (!w.tunnel || w.routePaved === !!w.paving) ? new Set() : null;
     w.routeOpen = w.open;
     w.routeLadders = w.ladders;
-    w.routeAccess = w.access;
+    w.routeLift = !!w.pass?.lift?.gaps;
     w.routePaved = !!w.paving;
     for (const a of w.walls) {
         const shape = a.gone || a.parent?.gone ? null : a.solids || a;
@@ -446,11 +463,25 @@ function changedTiles(w, local) {
 }
 
 export function rebuild(w, local = false) {
+    const ladders = w.routeLadders, oldLift = w.routeLift;
     const dirty = changedTiles(w, local);
-    if (dirty && !dirty.size) return;
+    const affected = dirty && new Set();
+    // Removing a ladder changes the links between its endpoints even if
+    // both surfaces are intact. Reconnect those rows with the damaged tiles.
+    if (dirty && ladders !== w.ladders) {
+        for (const l of ladders.concat(w.ladders)) {
+            const i = cell(l.x, l.z);
+            for (let a = i - 1; a <= i + 2; a++) affected.add(a);
+        }
+    }
+    if (dirty && oldLift !== w.routeLift && w.pass?.lift) {
+        const l = w.pass.lift;
+        affected.add(cell(l.x, l.z));
+        affected.add(cell(l.wall, l.z));
+    }
+    if (dirty && !dirty.size && !affected.size) return;
     const walk = dirty ? w.walk.slice() : new Uint8Array(w.tunnel ? 2 * layer : layer);
     const level = dirty ? w.level.slice() : new Float32Array(walk.length);
-    const affected = dirty && new Set();
     function update(i, y, open) {
         if (dirty && walk[i] === +open && level[i] === Math.fround(y)) return;
         walk[i] = +open;

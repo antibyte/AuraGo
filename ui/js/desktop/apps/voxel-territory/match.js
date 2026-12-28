@@ -9,7 +9,7 @@ import { shove } from './shove.js';
 import { bulletHit, bulletStep, bulletPass } from './bullet-response.js';
 import { fallenContact } from './fallen-contact.js';
 import { crawlTick } from './crawl.js';
-import { kernel } from './physics.js';
+import { kernel, stride } from './physics.js';
 import { teamSizeOf, respawnDelays, missionMinutes, roles, STEP, rank, random, clamp, dist, wrap, spawns, arena, PANZER_SECONDS } from './maps.js';
 import { makeWorld, rebuild, nearest, point, floorAt, sweep, clear, trace, visible, withinReach, onStreet, flagHeight, atFlag } from './world.js';
 import { placeConvoy, separateConvoy } from './convoy.js';
@@ -195,12 +195,12 @@ export function resetRanks(g) {
     if (!slots(a.role, a.xp).includes(a.slot)) a.slot = 3;
     g.events = g.events.filter(e => e.type !== 'promotion');
 }
-function spawn(g, a) {
+export function spawn(g, a) {
     const forward = a.team === g.attack,
         sign = forward ? 1 : -1;
     const locations = spawns(g, a.team);
     const inside = g.world.pass && !forward && (a.id % 8 === 5 || a.id % 8 === 2);
-    const { x, z } = (a.human ? g.baseSpawn : inside) ? locations[0] : locations.at(-1);
+    const { x, z } = (a.human ? a.baseSpawn ?? g.baseSpawn : inside) ? locations[0] : locations.at(-1);
     const pos = deploymentCell(g, a, x, z, sign);
     health(g, a);
     const limit = a.role === 1 ? (rank(a.xp[1]) >= 2 ? 12 : 10) : 0;
@@ -365,9 +365,9 @@ function changeStage(g, n) {
     }
     g.order = null;
 }
-export function giveOrder(g, code, x, z) {
+export function giveOrder(g, code, x, z, sender = g.player) {
     if (g.botsOnly || (g.mode === 'panzerfaust' && (code === 'medic' || code === 'supply'))) return;
-    const p = g.actors[g.player];
+    const p = g.actors[sender];
     if (!p.hp && (!p.down || code !== 'medic')) return;
     if (g.winner !== -1 || !['medic', 'supply', 'here', 'help'].includes(code)) return;
     const target =
@@ -388,9 +388,11 @@ export function giveOrder(g, code, x, z) {
     const ids = choices.slice(0, code === 'help' || code === 'here' ? 2 : 1).map((a) => a.id);
     g.commands++;
     event(g, 'radio', p, code);
-    g.order = ids.length ? { code, x: target.x, z: target.z, until: g.time + 22, ids } : null;
-    const responder = choices[0] || g.actors.find((a) => !a.human && a.team === p.team);
-    event(g, 'radio', responder, ids.length ? 'yes' : 'no', { delay: 0.95 });
+    const order = ids.length ? { code, x: target.x, z: target.z, until: g.time + 22, ids, sender } : null;
+    if (g.online) g.online.orders[p.team] = order;
+    else g.order = order;
+    const responder = choices[0] || g.actors.find((a) => !a.human && !a.vacant && a.team === p.team);
+    if (responder) event(g, 'radio', responder, ids.length ? 'yes' : 'no', { delay: 0.95 });
 }
 function finish(g, team) {
     if (g.mode === 'stopwatch' && !g.leg) {
@@ -405,7 +407,7 @@ function finish(g, team) {
             respawnDelay: g.respawnDelay,
             difficulty: g.difficulty,
             seed: g.seed,
-            botsOnly: g.botsOnly,
+            botsOnly: g.online ? true : g.botsOnly,
             attack: 1 - g.attack,
             xp: g.xp,
         }, g.actors);
@@ -484,14 +486,29 @@ export function fire(g, a, spread = 0, intended, zoom = false) {
         dz = Math.sin(yaw) * Math.cos(pitch),
         dy = Math.sin(pitch),
         ey = a.y + a.height * 0.9;
-    const listener = g.actors[g.player];
+    const ears = g.online ? [] : null;
     const impact = {};
     let range = trace(g.world, a.x, ey, a.z, dx, dy, dz, 85, impact),
         victim,
         zone;
+    // Trace historical cover read-only. Current cover can also stop a shot.
+    const past = a.human && g.online?.history?.at(g, a);
+    const barrier = past && trace(g.world, a.x, ey, a.z, dx, dy, dz, 85, null, false, past);
+    if (past && barrier < range) {
+        range = barrier;
+        impact.historical = true;
+    }
     for (const b of g.actors) {
         if (b === a || (!b.hp && b.down <= g.time) || b.shield > g.time) continue;
-        const contact = b.hp ? contactZone(a, b, dx, dy, dz, range, b === listener && b.human ? impact : null)
+        const old = past && past.actors[b.id];
+        if (old && (old.life !== b.life || old.generation !== b.generation || !!old.hp !== !!b.hp ||
+            old.shield > past.tick / 120)) continue;
+        let near = null;
+        if (b.hp && b.human) {
+            near = ears ? {} : impact;
+            if (ears) ears[b.id] = near;
+        }
+        const contact = b.hp ? contactZone(a, old || b, dx, dy, dz, range, near)
             : fallenContact(g, a, b, dx, dy, dz, range);
         if (!contact) continue;
         range = contact.range;
@@ -510,19 +527,22 @@ export function fire(g, a, spread = 0, intended, zoom = false) {
     a.shield = 0;
     a.disguise = 0;
     const contact = { tx: a.x + range * dx, ty: ey + range * dy, tz: a.z + range * dz };
-    if (!victim && range < 85) {
+    if (!victim && !impact.historical && range < 85) {
         impact.range = range;
         impactCover(g, impact, contact, dx, dy, dz, gun.power, a);
     }
     const canHit = victim && (g.friendly || victim.team !== a.team);
-    if (listener?.human && listener.hp && listener !== a && listener !== victim) {
-        if (impact.headRange < range) {
-            contact.headPass = true;
-            contact.pass = impact.headPan;
-        } else {
-            const pan = bulletPass(listener, a.x, ey, a.z, dx, dy, dz, range);
-            if (pan != null) contact.pass = pan;
-        }
+    // Only the final shortened segment can make a sound at a listener's ear.
+    for (const b of g.online ? g.actors : [g.actors[g.player]]) {
+        if (!b?.human || !b.hp || b === a || b === victim) continue;
+        const near = ears ? ears[b.id] : impact;
+        const head = near?.headRange < range;
+        const pan = head ? near.headPan : bulletPass(b, a.x, ey, a.z, dx, dy, dz, range);
+        if (pan == null) continue;
+        const cue = ears ? {} : contact;
+        if (ears) (contact.passes ??= [])[b.id] = cue;
+        cue.pass = pan;
+        if (head) cue.headPass = true;
     }
     event(g, 'shot', a, zone, { ...contact, ey, slot: a.slot, mounted: !!a.mounted, hit: !!canHit,
         helmetHit: !!(canHit && zone === 'head' && victim.helmet), victim: canHit ? victim.id : undefined });
@@ -647,7 +667,7 @@ function control(g, p, c) {
     }
     c.prone = c.toggleDuck = false;
     const height = p.prone ? 0.68 : p.crouched || c.duck ? 1.18 : 1.75;
-    if (height < p.height || clear(g.world, p.x, p.z, p.y, 0.34, height)) p.height = height;
+    if (height <= p.height || clear(g.world, p.x, p.z, p.y, 0.34, height)) p.height = height;
     const detach = p.climbing && (c.jump || c.left || c.right);
     if ((!c.up && !c.down) || (!p.vy && !p.climbing && !c.left && !c.right)) p.detached = false;
     if (detach) {
@@ -671,7 +691,7 @@ function control(g, p, c) {
     const sprint = c.sprint && p.energy > 0.03 && p.height > 1.5 && forward > 0;
     const rest = rank(p.xp[SENSE]) >= 2 ? 0.184 : 0.115;
     p.energy = p.role === 1 && p.braced > g.time ? 1 : clamp(p.energy + STEP * (sprint ? -0.19 : rest), 0, 1);
-    const speed = (p.prone ? 1.85 : p.height < 1.5 ? 3 : sprint ? 8.6 : 5.8) / (Math.hypot(forward, side) || 1);
+    const speed = stride(p.height, p.prone, sprint, !!(forward && side));
     const sin = Math.sin(p.yaw),
         cos = Math.cos(p.yaw);
     move(
@@ -699,7 +719,7 @@ function control(g, p, c) {
     }
     const axis = p.prone ? 0 : +!!c.leanRight - !!c.leanLeft;
     const lean = p.lean + clamp(axis * 0.39 - p.lean, -3 * STEP, 3 * STEP);
-    p.lean = clear(g.world, p.x - sin * lean, p.z + cos * lean, p.y + p.height * 0.75, 0.18, p.height * 0.25)
+    p.lean = lean && clear(g.world, p.x - sin * lean, p.z + cos * lean, p.y + p.height * 0.75, 0.18, p.height * 0.25)
         ? lean
         : 0;
     if (p.prone && (forward || side)) {
@@ -838,7 +858,7 @@ function objectiveTick(g, dt) {
         changeStage(g, g.stage + 1);
     }
 }
-export function step(g, c = {}) {
+export function step(g, local = {}) {
     if (g.winner !== -1) return;
     g.tick++;
     g.time = g.tick * STEP;
@@ -861,11 +881,18 @@ export function step(g, c = {}) {
         else finish(g, 1 - g.attack);
         return;
     }
-    if (g.order && g.order.until < g.time) {
+    if (g.online) {
+        for (const [team, order] of g.online.orders.entries()) {
+            if (order && order.until < g.time) g.online.orders[team] = null;
+        }
+    } else if (g.order && g.order.until < g.time) {
         event(g, 'radio', g.actors[g.order.ids[0]], 'no');
         g.order = null;
     }
     for (const a of g.actors) {
+        if (a.vacant) continue;
+        const c = g.online && a.human ? g.online.inputs[a.id] : local;
+        if (g.online) g.order = g.online.orders[a.team];
         if (!a.hp && a.down && a.crawlAt && g.time >= a.crawlAt) crawlTick(g, a);
         // Even a small impulse displaces the actor without taking over
         // control. Resolve it here, before the next stride is measured.
@@ -886,8 +913,10 @@ export function step(g, c = {}) {
             if (a.down && g.time + 1e-8 >= a.down) joinWave(g, a);
             else if (a.down) painTick(g, a);
             if (a.respawn && g.time + 1e-8 >= a.respawn) {
-                if (a.human && !a.launcherOnly && a.role !== g.role) {
-                    a.role = g.role;
+                if (g.online && !a.human && g.online.handoff(a)) continue;
+                const role = a.nextRole ?? g.role;
+                if (a.human && !a.launcherOnly && a.role !== role) {
+                    a.role = role;
                     for (const b of g.actors) if (b.team === a.team) health(g, b);
                 }
                 spawn(g, a);
@@ -913,7 +942,9 @@ export function step(g, c = {}) {
             steer(g, a, dt);
         }
         if (a.role === 4) changeUniform(g, a, dt, a.using && (a.human ? c.use && !c.shoot : a.job === 'uniform'));
+        if (g.online) g.online.orders[a.team] = g.order;
     }
+    if (g.online) g.order = null;
     if (g.tick % 4 === 0) equipmentTick(g, 4 * STEP);
     else if (g.shells.length) projectileTick(g);
     if (g.tick % 10 === 0) heatTick(g);
@@ -942,9 +973,8 @@ function observerGroups(g) {
     }
     return groups;
 }
-export function snapshot(g, cutOffset = 0) {
-    const player = g.actors[g.player];
-    const actors = g.actors.map((a) => ({
+export function actorViews(g) {
+    return g.actors.map((a) => ({
         id: a.id,
         name: a.name,
         appearance: a.appearance,
@@ -976,7 +1006,7 @@ export function snapshot(g, cutOffset = 0) {
         swing: a.swing,
         shovedAt: a.shovedAt,
         loft: a.loft,
-        scan: a.id === g.player ? a.scan : 0,
+        scan: g.online || a.id === g.player ? a.scan : 0,
         climbing: a.climbing,
         // A shove or blast transfers the descent to pressureStep. Include
         // moving casualties, but never a dead body or a frozen hit velocity.
@@ -1001,6 +1031,7 @@ export function snapshot(g, cutOffset = 0) {
         uniformTaken: a.uniformTaken,
         capacity: a.capacity,
         height: a.height,
+        crouched: a.human && g.online ? a.crouched : undefined,
         ammo: a.ammo,
         reserve: a.reserve,
         charge: a.launcherOnly ? clamp(1 - (a.next - g.time) / LAUNCH_INTERVAL, 0, 1) : a.charge,
@@ -1033,12 +1064,15 @@ export function snapshot(g, cutOffset = 0) {
         work: workView(g, a),
         life: a.life,
     }));
-    return {
+}
+export function snapshot(g, cutOffset = 0, actors = actorViews(g), shared) {
+    const player = g.actors[g.player];
+    const kit = equipmentView(g, player, shared);
+    return Object.assign({
         tick: g.tick,
         gun: gunView(g, player),
-        ...equipmentView(g, player),
         wasm: !!kernel,
-        debris: g.world.debris.map((f) => ({ ...f })),
+        debris: shared?.debris ?? g.world.debris.map((f) => ({ ...f })),
         botsOnly: g.botsOnly,
         teamSize: g.teamSize,
         mode: g.mode,
@@ -1046,13 +1080,13 @@ export function snapshot(g, cutOffset = 0) {
         leg: g.leg,
         first: g.first,
         cuts: g.world.cuts.slice(cutOffset),
-        lostFrames: g.world.frames.filter(f => f.gone).map(f => f.index),
+        lostFrames: shared?.lostFrames ?? g.world.frames.filter(f => f.gone).map(f => f.index),
         gateGone: g.world.gate.frame.gone === true,
         shutter: g.world.pass?.door.y,
-        lostLadders: g.world.rungSets.filter(l => l.gaps).map(l => l.tag),
+        lostLadders: shared?.lostLadders ?? g.world.rungSets.filter(l => l.gaps).map(l => l.tag),
         baseSpawn: g.baseSpawn,
         post: { ...g.post },
-        packs: g.packs.map((p) => ({ ...p })),
+        packs: shared?.packs ?? g.packs.map((p) => ({ ...p })),
         time: g.time,
         remaining: g.duration - g.time,
         index: g.index,
@@ -1073,13 +1107,13 @@ export function snapshot(g, cutOffset = 0) {
             ? g.lastLoss?.filter(Boolean).sort((a, b) => b.at - a.at)[0]
             : g.lastLoss?.[1 - g.winner],
         order: g.order,
-        score: g.score.slice(),
+        score: shared?.score ?? g.score.slice(),
         xp: g.xp.slice(),
         role: g.role,
         flag: g.flag,
-        flagY: flagHeight(g.world),
+        flagY: shared?.flagY ?? flagHeight(g.world),
         hitYaw: player.hitYaw,
         directional: player.directional,
         flagTime: g.flagTime, flagForce: g.flagForce,
-    };
+    }, kit);
 }
