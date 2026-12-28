@@ -2016,6 +2016,8 @@ New app-scoped prefixes must contain no `ad` substring; verify
   Without enabled login protection and an authenticated owner, show the translated
   prerequisite instead of requesting protected credential metadata. Watch the stable
   `#content` ancestor so removing a nested section aborts requests and prompts.
+  Use `config.auth.current_*_placeholder` for the step-up labels and verify both
+  fields with the Config page translations, including the optional TOTP field.
 - Full login and embedded recovery share `internal/server/auth_webauthn_client.js`.
   Require secure context/API capability while preserving external security-key
   support. In second-factor mode without TOTP, unsupported clients must never
