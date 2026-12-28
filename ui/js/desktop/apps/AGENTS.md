@@ -7296,6 +7296,8 @@ Verification (System World):
 - Homepage Studio chrome uses the shared `--vd-theme-*` materials and Desktop
   accent in `css/desktop-app-homepage-studio.css`. Keep panels, empty/loading
   previews, controls and history badges legible in Standard and Fruity light/dark;
+  keep the loading label hidden from layout and accessibility until an iframe
+  navigation actually starts, then hide it again on load or preview removal;
   avoid a separate gradient palette. The website iframe retains its own colors.
 - Homepage Studio exposes `window.HomepageStudioApp = { render, dispose }`;
   every window instance owns its AbortControllers, busy/persist timers,

@@ -64,19 +64,32 @@ func TestHomepageStudioFailedLocalPreviewBrowser(t *testing.T) {
   hit: hit ? hit.outerHTML.slice(0, 300) : '',
   frameDisplay: getComputedStyle(document.querySelector('.vd-hp-preview-frame')).display,
   status: document.querySelector('.vd-hp-status-pill').textContent,
-  externalDisabled: document.querySelector('[id^="hp-external-"]').disabled };
+  externalDisabled: document.querySelector('[id^="hp-external-"]').disabled,
+  loadingHidden: document.querySelector('.vd-hp-preview-loading').hidden,
+  loadingAriaHidden: document.querySelector('.vd-hp-preview-loading').getAttribute('aria-hidden'),
+  loadingDisplay: getComputedStyle(document.querySelector('.vd-hp-preview-loading')).display,
+  loadingActive: document.querySelector('.vd-hp-preview-loading').classList.contains('active') };
 }`)
-		if result.Get("frames").Int() != 0 || !result.Get("visible").Bool() || !result.Get("externalDisabled").Bool() || !strings.Contains(result.Get("status").Str(), "404") {
+		if result.Get("frames").Int() != 0 || !result.Get("visible").Bool() || !result.Get("externalDisabled").Bool() || !strings.Contains(result.Get("status").Str(), "404") || !result.Get("loadingHidden").Bool() || result.Get("loadingAriaHidden").Str() != "true" || result.Get("loadingDisplay").Str() != "none" || result.Get("loadingActive").Bool() {
 			t.Fatalf("failed publication must show a visible explanation: %s", result.JSON("", ""))
 		}
 	}
 	assertUnavailable()
+	for _, device := range []string{"mobile", "tablet", "desktop"} {
+		page.MustEval(`device => document.querySelector('[data-hp-device="' + device + '"]').click()`, device)
+		page.MustWait(`device => document.querySelector('[data-hp-stage]').dataset.device === device`, device)
+		assertUnavailable()
+	}
 	page.MustEval(`() => { window.__hpLocalAvailable = true; document.querySelector('[id^="hp-refresh-"]').click(); }`)
 	page.MustWait(`() => document.querySelector('.vd-hp-preview-iframe') !== null && document.querySelector('.vd-hp-status-dot.online') !== null`)
 	frame := page.MustElement(".vd-hp-preview-iframe").MustFrame()
 	if text := frame.MustElement("h1").MustText(); text != "Published website" {
 		t.Fatalf("recovered preview rendered %q", text)
 	}
+	page.MustWait(`() => {
+ const loading = document.querySelector('.vd-hp-preview-loading');
+ return loading.hidden && loading.getAttribute('aria-hidden') === 'true';
+}`)
 	page.MustEval(`() => { window.__hpLocalAvailable = false; document.querySelector('[id^="hp-refresh-"]').click(); }`)
 	assertUnavailable()
 	page.MustEval(`() => {

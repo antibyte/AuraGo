@@ -145,7 +145,7 @@
                                     <h3 class="vd-hp-preview-placeholder-title">${esc(t('homepage_studio.preview_empty_title'))}</h3>
                                     <p class="vd-hp-preview-placeholder-text">${esc(t('homepage_studio.preview_unavailable'))}</p>
                                 </div>
-                                <div class="vd-hp-preview-loading" id="hp-loading-${windowId}" aria-hidden="true">
+                                <div class="vd-hp-preview-loading" id="hp-loading-${windowId}" aria-hidden="true" hidden>
                                     <span class="vd-hp-preview-loading-label">${esc(t('homepage_studio.preview_loading'))}</span>
                                     <div class="vd-hp-preview-skeleton" aria-hidden="true">
                                         <div class="vd-hp-skel-bar"></div>
@@ -732,6 +732,12 @@
                 hidePreview();
             }
         }
+        function setPreviewLoading(active) {
+            if (!previewLoading) return;
+            previewLoading.hidden = !active;
+            previewLoading.classList.toggle('active', !!active);
+            previewLoading.setAttribute('aria-hidden', active ? 'false' : 'true');
+        }
         function showPreview(url) {
             const safeURL = safeExternalURL(url);
             if (!safeURL) {
@@ -750,12 +756,10 @@
                 else previewPanel.insertBefore(iframe, previewLoading);
             }
             if (iframe.src !== safeURL) {
-                previewLoading.classList.add('active');
-                previewLoading.setAttribute('aria-hidden', 'false');
+                setPreviewLoading(true);
                 iframe.onload = () => {
                     if (state.disposed || !iframe.isConnected) return;
-                    previewLoading.classList.remove('active');
-                    previewLoading.setAttribute('aria-hidden', 'true');
+                    setPreviewLoading(false);
                 };
                 iframe.onerror = () => {
                     if (state.disposed || !iframe.isConnected) return;
@@ -769,8 +773,7 @@
         function hidePreview() {
             const iframe = previewFrame ? previewFrame.querySelector('.vd-hp-preview-iframe') : null;
             if (iframe) iframe.remove();
-            previewLoading.classList.remove('active');
-            previewLoading.setAttribute('aria-hidden', 'true');
+            setPreviewLoading(false);
             previewPlaceholder.style.display = '';
         }
 
@@ -781,20 +784,17 @@
             if (state.disposed || !await loadStatus()) return;
             const safeURL = safeExternalURL(state.previewUrl);
             if (!safeURL) {
-                previewLoading.classList.remove('active');
-                previewLoading.setAttribute('aria-hidden', 'true');
+                setPreviewLoading(false);
                 hidePreview();
                 return;
             }
-            previewLoading.classList.add('active');
-            previewLoading.setAttribute('aria-hidden', 'false');
+            setPreviewLoading(true);
             const iframe = previewFrame ? previewFrame.querySelector('.vd-hp-preview-iframe') : null;
             if (iframe) {
                 iframe.title = previewFrameTitle();
                 iframe.onload = () => {
                     if (state.disposed || !iframe.isConnected) return;
-                    previewLoading.classList.remove('active');
-                    previewLoading.setAttribute('aria-hidden', 'true');
+                    setPreviewLoading(false);
                 };
                 iframe.src = safeURL;
             } else {
