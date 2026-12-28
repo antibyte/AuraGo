@@ -328,7 +328,9 @@ New app-scoped prefixes must contain no `ad` substring; verify
   `TestDesktopFileManagerReceiptHistoryBrowser`.
 - Generated-app keyboard relays use the existing document-bound SDK MessagePort.
   The injected receiver supports SDK-less apps and preserves normal keyboard
-  events; navigation or frame disposal revokes forwarding. Verify
+  events. A native Enter or Space activation on a focused title bar control
+  also owns repeats and release after a button disappears. Navigation or frame
+  disposal revokes forwarding. Verify `TestDesktopSDKWindowControlKeyboardBrowser` and
   `TestDesktopSDKKeyboardBridgeUsesLivePortForSDKAndLegacyApps`.
 - SDK context menus take frame-local points (`clientX`/`clientY`). The shell converts them
   (`sdkContextMenuPoint`: frame border, padding and on-screen scale), clamps them to that frame and

@@ -970,8 +970,17 @@
 
     // An Escape press that the shell used belongs to it as a whole: repeats and keyup do not go to the active app either.
     let escapeUsedByShell = false;
+    const shellActivationKeys = new Set();
 
     function handleDesktopKeydown(event) {
+        if (event.key === 'Enter' || event.key === ' ') {
+            if (!event.repeat) shellActivationKeys.delete(event.key);
+            if (isTitlebarControl(event.target)) {
+                shellActivationKeys.add(event.key);
+            }
+            // A native click can remove its button before repeats and keyup.
+            if (shellActivationKeys.has(event.key) && !event.ctrlKey && !event.altKey && !event.metaKey) return;
+        }
         if (event.key === 'Escape') {
             if (event.repeat && escapeUsedByShell) return;
             escapeUsedByShell = true;
@@ -1063,6 +1072,7 @@
 
     function handleDesktopKeyup(event) {
         if (handleWindowSwitcherKeyup(event)) return;
+        if (shellActivationKeys.delete(event.key)) return;
         if (event.key === 'Escape' && escapeUsedByShell) { escapeUsedByShell = false; return; }
         relayGeneratedFrameKeyboardEvent(event);
     }
