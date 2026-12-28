@@ -1489,7 +1489,7 @@
             bar.dataset.ownerWindow = windowId;
         }
         bar.innerHTML = menus.concat(compactMenus).map(menu => `<div class="vd-window-menu${menu.id === compactMenuID ? ' vd-window-menu-compact' : ''}" data-menu-id="${esc(menu.id)}">
-            <button type="button" class="vd-window-menu-button" role="menuitem" data-window-menu="${esc(menu.id)}">${esc(menuLabel(menu))}</button>
+            <button type="button" class="vd-window-menu-button" role="menuitem" aria-haspopup="menu" aria-expanded="false" data-window-menu="${esc(menu.id)}">${esc(menuLabel(menu))}</button>
             <div class="vd-window-menu-popover" role="menu">${renderWindowMenuItems(menu.items)}</div>
         </div>`).join('');
         positionDesktopSubmenus(bar);
@@ -1497,7 +1497,7 @@
             const open = event => toggleWindowMenu(event, windowId, button.dataset.windowMenu);
             button.addEventListener('click', open);
             button.addEventListener('mouseenter', event => {
-                if (state.openWindowMenu && state.openWindowMenu.windowId === windowId) open(event);
+                if (state.openWindowMenu && state.openWindowMenu.windowId === windowId && state.openWindowMenu.menuId !== button.dataset.windowMenu) open(event);
             });
         });
         bar.querySelectorAll('[data-menu-action]').forEach(button => {
@@ -1522,6 +1522,7 @@
         closeWindowMenu();
         if (isOpen) return;
         menu.classList.add('open');
+        menu.querySelector(':scope > .vd-window-menu-button').setAttribute('aria-expanded', 'true');
         fitWindowMenu(menu);
         state.openWindowMenu = { windowId, menuId };
         reportShellMenus();

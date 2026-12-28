@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/go-rod/rod"
+	"github.com/go-rod/rod/lib/input"
 	"github.com/go-rod/rod/lib/proto"
 )
 
@@ -110,6 +111,42 @@ func verifyWriterShell(t *testing.T, page *rod.Page, dir string) {
 func verifyWriterCompactMenus(t *testing.T, page *rod.Page) {
 	t.Helper()
 	page.MustSetViewport(390, 844, 1, true)
+	checkPointer := func() {
+		t.Helper()
+		const menu = ".vd-window[data-app-id=writer] .vd-window-menu-compact"
+		page.Timeout(5 * time.Second).MustElement(menu + " > .vd-window-menu-button").MustClick()
+		group := page.Timeout(5 * time.Second).MustElement(menu + " > .vd-window-menu-popover > .vd-window-menu-submenu:last-child > .vd-window-menu-item")
+		group.MustHover()
+		if !group.MustEval(`async function() {
+			await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+			const b=this.getBoundingClientRect();
+			return this.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2)) &&
+				getComputedStyle(this.nextElementSibling).pointerEvents==='none';
+		}`).Bool() {
+			t.Fatal("Hovering Window exposed commands over the group button")
+		}
+		group.MustClick()
+		page.Keyboard.MustType(input.Tab)
+		if !group.MustEval(`function() {
+			const command=this.nextElementSibling.querySelector('[data-menu-action]:enabled');
+			const b=command.getBoundingClientRect();
+			return this.getAttribute('aria-expanded')==='true' && document.activeElement===command &&
+				command.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2));
+		}`).Bool() {
+			t.Fatal("First Window command is not reachable after explicit expansion")
+		}
+		page.Keyboard.MustType(input.Escape)
+		page.Timeout(3 * time.Second).MustWait(`()=>document.activeElement.matches('.vd-window-menu-compact:not(.open) > [aria-expanded=false]')`)
+		if group.MustEval(`function(){return getComputedStyle(this).visibility==='visible'}`).Bool() {
+			t.Fatal("Closed menu still exposes its commands")
+		}
+		page.Keyboard.MustType(input.Enter, input.Tab, input.Enter, input.Tab)
+		if !page.MustEval(`()=>document.activeElement.matches('.vd-window-menu-compact .vd-window-menu-submenu:first-child [data-menu-action]')`).Bool() {
+			t.Fatal("Keyboard activation did not reach a File command")
+		}
+		page.Keyboard.MustType(input.Escape)
+		page.Timeout(3 * time.Second).MustWait(`()=>document.activeElement.matches('.vd-window-menu-compact:not(.open) > [aria-expanded=false]')`)
+	}
 	checkCompactMenus := `async()=>{
         const bar=writerWindow.element.querySelector('.vd-window-menubar'),compact=bar?.querySelector(':scope > .vd-window-menu-compact');
         if(!compact||getComputedStyle(compact).display==='none')throw Error('All menus entry is missing at 390px');
@@ -134,6 +171,7 @@ func verifyWriterCompactMenus(t *testing.T, page *rod.Page) {
         if(!pageSetup)throw Error('File submenu has no routed Page setup action');
         pageSetup.click();
     }`
+	checkPointer()
 	page.MustEval(checkCompactMenus)
 	page.Timeout(5 * time.Second).MustWait(`()=>document.querySelector('.vd-form-dialog')?.open`)
 	page.MustElement(".vd-form-dialog [data-form-cancel]").MustClick()
@@ -144,6 +182,7 @@ func verifyWriterCompactMenus(t *testing.T, page *rod.Page) {
         Object.assign(win.element.style,{left:'10px',top:'20px',width:'360px',height:'600px'});
         await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
     }`)
+	checkPointer()
 	page.MustEval(checkCompactMenus)
 	page.MustEval(`()=>{if(!writerWindow.element.classList.contains('maximized'))aurora.toggleMaximizeWindow(writerWindow.id);}`)
 }
