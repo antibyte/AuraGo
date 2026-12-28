@@ -247,7 +247,8 @@ func AddDevice(db *sql.DB, d DeviceRecord) error {
 	return nil
 }
 
-// UpdateDevice updates an existing device record in the database.
+// UpdateDevice updates an existing device record. An empty protocol preserves
+// the stored value; use ProtocolNone for an explicit no-remote-access update.
 func UpdateDevice(db *sql.DB, d DeviceRecord) error {
 	return updateDeviceRecord(db, d)
 }
@@ -262,13 +263,8 @@ func updateDeviceRecord(exec deviceRecordExecutor, d DeviceRecord) error {
 		return fmt.Errorf("failed to marshal tags: %w", err)
 	}
 
-	protocol := d.Protocol
-	if protocol == "" {
-		protocol = ProtocolSSH
-	}
-
-	query := `UPDATE devices SET name=?, type=?, protocol=?, ip_address=?, port=?, username=?, vault_secret_id=?, credential_id=?, description=?, tags=?, mac_address=? WHERE id=?`
-	res, err := exec.Exec(query, d.Name, d.Type, protocol, d.IPAddress, d.Port, d.Username, d.VaultSecretID, d.CredentialID, d.Description, string(tagsJSON), d.MACAddress, d.ID)
+	query := `UPDATE devices SET name=?, type=CASE WHEN ?='' THEN type ELSE ? END, protocol=CASE WHEN ?='' THEN protocol ELSE ? END, ip_address=?, port=?, username=?, vault_secret_id=?, credential_id=?, description=?, tags=?, mac_address=? WHERE id=?`
+	res, err := exec.Exec(query, d.Name, d.Type, d.Type, d.Protocol, d.Protocol, d.IPAddress, d.Port, d.Username, d.VaultSecretID, d.CredentialID, d.Description, string(tagsJSON), d.MACAddress, d.ID)
 	if err != nil {
 		return fmt.Errorf("failed to update device: %w", err)
 	}
@@ -293,6 +289,36 @@ func UpdateDeviceAndDeleteFileAccess(db *sql.DB, d DeviceRecord) error {
 		return err
 	}
 	if err := deleteDeviceFileAccess(tx, d.ID); err != nil {
+		return err
+	}
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("commit device update: %w", err)
+	}
+	return nil
+}
+
+// UpdateDeviceAndSetFileAccess applies an RDP device update and its file-access
+// settings atomically so a failed side-table write cannot leave a partial edit.
+func UpdateDeviceAndSetFileAccess(db *sql.DB, d DeviceRecord, fa FileAccess) error {
+	if d.Protocol != ProtocolRDP {
+		return fmt.Errorf("file access settings require rdp protocol")
+	}
+	if err := EnsureDeviceFileAccessTable(db); err != nil {
+		return err
+	}
+	fa, err := NormalizeFileAccess(fa)
+	if err != nil {
+		return err
+	}
+	tx, err := db.Begin()
+	if err != nil {
+		return fmt.Errorf("begin device update: %w", err)
+	}
+	defer tx.Rollback()
+	if err := updateDeviceRecord(tx, d); err != nil {
+		return err
+	}
+	if err := setDeviceFileAccess(tx, d.ID, fa); err != nil {
 		return err
 	}
 	if err := tx.Commit(); err != nil {
