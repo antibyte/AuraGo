@@ -12,6 +12,7 @@
   "svg_magic.background_checker": "透明グリッド",
   "svg_magic.background_light": "ライト",
   "svg_magic.background_dark": "ダーク",
+  "svg_magic.conversion_notice": "モデルが画像を描き直すため、形、比率、細部、色が変わる場合があります。透明ピクセルは白に合成され、背景の設定はプレビューだけに反映されます。",
   "svg_magic.tools": "結果ツール",
   "svg_magic.compare": "比較",
   "svg_magic.compare_position": "比較位置",

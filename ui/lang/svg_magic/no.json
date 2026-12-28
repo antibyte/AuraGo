@@ -12,6 +12,7 @@
   "svg_magic.background_checker": "Transparensrutenett",
   "svg_magic.background_light": "Lys",
   "svg_magic.background_dark": "Mørk",
+  "svg_magic.conversion_notice": "Modellen tegner bildet på nytt og kan endre former, proporsjoner, detaljer og farger. Gjennomsiktige piksler legges på hvitt; bakgrunnsvalgene endrer bare forhåndsvisningen.",
   "svg_magic.tools": "Resultatverktøy",
   "svg_magic.compare": "Sammenlign",
   "svg_magic.compare_position": "Sammenligningsposisjon",

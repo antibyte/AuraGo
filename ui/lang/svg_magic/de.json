@@ -12,6 +12,7 @@
   "svg_magic.background_checker": "Transparenzraster",
   "svg_magic.background_light": "Hell",
   "svg_magic.background_dark": "Dunkel",
+  "svg_magic.conversion_notice": "Das Modell zeichnet das Bild neu und kann Formen, Proportionen, Details und Farben verändern. Transparente Pixel werden auf Weiß gelegt; die Hintergrundauswahl ändert nur die Vorschau.",
   "svg_magic.tools": "Ergebnis-Werkzeuge",
   "svg_magic.compare": "Vergleichen",
   "svg_magic.compare_position": "Vergleichsposition",

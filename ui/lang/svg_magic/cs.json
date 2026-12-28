@@ -12,6 +12,7 @@
   "svg_magic.background_checker": "Mřížka průhlednosti",
   "svg_magic.background_light": "Světlé",
   "svg_magic.background_dark": "Tmavé",
+  "svg_magic.conversion_notice": "Model obrázek znovu vykreslí a může změnit tvary, proporce, detaily i barvy. Průhledné pixely sloučí na bílém pozadí; volba pozadí mění jen náhled.",
   "svg_magic.tools": "Nástroje výsledku",
   "svg_magic.compare": "Porovnat",
   "svg_magic.compare_position": "Pozice porovnání",

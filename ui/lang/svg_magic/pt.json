@@ -12,6 +12,7 @@
   "svg_magic.background_checker": "Grelha de transparência",
   "svg_magic.background_light": "Claro",
   "svg_magic.background_dark": "Escuro",
+  "svg_magic.conversion_notice": "O modelo redesenha a imagem e pode alterar formas, proporções, detalhes e cores. Os píxeis transparentes são compostos sobre branco; os controlos de fundo alteram apenas a pré-visualização.",
   "svg_magic.tools": "Ferramentas do resultado",
   "svg_magic.compare": "Comparar",
   "svg_magic.compare_position": "Posição da comparação",

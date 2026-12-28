@@ -12,6 +12,7 @@
   "svg_magic.background_checker": "Transparantieraster",
   "svg_magic.background_light": "Licht",
   "svg_magic.background_dark": "Donker",
+  "svg_magic.conversion_notice": "Het model tekent de afbeelding opnieuw en kan vormen, verhoudingen, details en kleuren veranderen. Transparante pixels worden op wit gezet; de achtergrondknoppen wijzigen alleen de voorvertoning.",
   "svg_magic.tools": "Resultaatgereedschap",
   "svg_magic.compare": "Vergelijken",
   "svg_magic.compare_position": "Vergelijkingspositie",

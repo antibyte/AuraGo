@@ -147,6 +147,10 @@ const svgMagicBrowserChecks = `async () => {
     const diagnostics = root.querySelector('.svg-magic-diagnostics');
     const refresh = root.querySelector('button[aria-label="' + label('refresh') + '"]');
     const convert = find('Convert to SVG');
+    const conversionNote = root.querySelector('.svg-magic-conversion-note');
+    if (!conversionNote || conversionNote.hidden || conversionNote.textContent !== label('conversion_notice')) {
+        throw new Error('conversion limitations were not visible before starting');
+    }
     if (!convert.disabled) throw new Error('Conversion enabled without a raster image');
     if (root.dataset.state !== 'busy' || statusTitle.textContent !== label('state.waiting_for_vram') ||
         !diagnostics.textContent.includes('AMD Radeon Graphics') || diagnostics.textContent.includes(label('state.vram_busy'))) {
