@@ -56,6 +56,14 @@ func TestDesktopCalculatorUXBrowser(t *testing.T) {
 		}
 		page.Mouse.MustMoveTo(point[0].Num(), point[1].Num()).MustClick(proto.InputMouseButtonLeft)
 	}
+	selectMode := func(mode string) {
+		t.Helper()
+		if page.MustElement("[data-mode-select]").MustEval(`function(){return getComputedStyle(this.closest('.vd-calc-mode-select-wrap')).display!=="none";}`).Bool() {
+			page.MustEval(`mode=>{const select=document.querySelector('[data-mode-select]');select.value=mode;select.dispatchEvent(new Event('change',{bubbles:true}));}`, mode)
+			return
+		}
+		click(`[data-mode="` + mode + `"]`)
+	}
 	pressKey := func(key string) { click(fmt.Sprintf(`[data-key="%s"]`, key)) }
 	text := func(selector string) string { return page.MustElement(selector).MustText() }
 
@@ -126,7 +134,7 @@ func TestDesktopCalculatorUXBrowser(t *testing.T) {
 	}
 
 	// Switching the mode keeps the value instead of dropping it.
-	click(`[data-mode="scientific"]`)
+	selectMode("scientific")
 	if got := text("[data-expression]"); got != "42" {
 		t.Fatalf("switching the mode must keep the value, got %q", got)
 	}
@@ -149,7 +157,7 @@ func TestDesktopCalculatorUXBrowser(t *testing.T) {
 	}
 
 	// The programmer mode disables the digits that the current base cannot hold.
-	click(`[data-mode="programmer"]`)
+	selectMode("programmer")
 	if !page.MustEval(`()=>document.querySelector('[data-key="HEX_C"]').disabled`).Bool() {
 		t.Fatal("hex digits must be disabled in decimal mode")
 	}
@@ -207,7 +215,7 @@ func TestDesktopCalculatorUXBrowser(t *testing.T) {
 	}
 
 	// An invalid expression reports the translated error and keeps the expression.
-	click(`[data-mode="standard"]`)
+	selectMode("standard")
 	pressKey("C")
 	pressKey("*")
 	pressKey("=")
@@ -283,7 +291,7 @@ func TestDesktopCalculatorUXBrowser(t *testing.T) {
 	}
 
 	page.MustSetViewport(1366, 900, 1, false)
-	click(`[data-mode="standard"]`)
+	selectMode("standard")
 	pressKey("C")
 	standardBaseline := measureGeometry()
 	pressSequence("12345678901234567890+9876")
@@ -300,7 +308,7 @@ func TestDesktopCalculatorUXBrowser(t *testing.T) {
 	}
 	assertGeometryMatches("desktop standard error state", standardBaseline, measureGeometry())
 
-	click(`[data-mode="programmer"]`)
+	selectMode("programmer")
 	click(`[data-base="16"]`)
 	pressKey("C")
 	programmerBaseline := measureGeometry()
@@ -308,7 +316,7 @@ func TestDesktopCalculatorUXBrowser(t *testing.T) {
 	assertGeometryMatches("desktop programmer 32-bit hex input", programmerBaseline, measureGeometry())
 
 	page.MustSetViewport(390, 667, 1, false)
-	click(`[data-mode="standard"]`)
+	selectMode("standard")
 	pressKey("C")
 	narrowBaseline := measureGeometry()
 	pressSequence("1234567890123456789012")

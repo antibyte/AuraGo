@@ -629,17 +629,17 @@ function wireWindow(win, id) {
 
     function workspaceBoundsForWindow() {
         const layer = $('vd-window-layer');
-        const taskbar = document.querySelector('.vd-taskbar');
         const width = (layer && layer.clientWidth) || window.innerWidth;
         const layerTop = layer ? layer.getBoundingClientRect().top : 0;
         let height = Math.min(
             (layer && layer.clientHeight) || window.innerHeight,
             Math.max(1, window.innerHeight - layerTop)
         );
-        if (shellLayout() === 'taskbar' && taskbar) {
-            height = Math.max(1, height - taskbar.offsetHeight);
-        } else if (isCompactViewport() && window.visualViewport) {
-            height = Math.min(height, Math.max(1, window.visualViewport.height - ((taskbar && taskbar.offsetHeight) || 0)));
+        const taskbarReserve = windowTaskbarReserve({ height: window.innerHeight, bottom: window.innerHeight });
+        if (shellLayout() === 'taskbar' && taskbarReserve) {
+            height = Math.max(1, height - taskbarReserve);
+        } else if ((isCompactViewport() || window.innerHeight <= 500) && window.visualViewport) {
+            height = Math.min(height, Math.max(1, window.visualViewport.height - taskbarReserve));
         }
         return { width, height };
     }
@@ -845,6 +845,22 @@ function wireWindow(win, id) {
                 return;
             }
             if (mobile) return;
+            if (item.viewportRestoreSize) {
+                const limits = windowLayoutLimits(win);
+                const bounds = windowBounds(win);
+                const width = Math.min(item.viewportRestoreSize.width, limits.width);
+                const height = Math.min(item.viewportRestoreSize.height, limits.height);
+                const start = {
+                    left: Math.max(0, Math.min(bounds.left, limits.width - width)),
+                    top: Math.max(0, Math.min(bounds.top, limits.height - height)),
+                    width,
+                    height
+                };
+                const before = `${win.style.left}|${win.style.top}|${win.style.width}|${win.style.height}`;
+                applyResize(win, 'se', start, 0, 0);
+                changed ||= before !== `${win.style.left}|${win.style.top}|${win.style.width}|${win.style.height}`;
+                return;
+            }
             const bounds = windowBounds(win);
             if (!bounds.width) bounds.width = parseFloat(win.style.width) || WINDOW_MIN_W;
             if (!bounds.height) bounds.height = parseFloat(win.style.height) || WINDOW_MIN_H;

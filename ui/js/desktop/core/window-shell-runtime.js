@@ -1508,13 +1508,27 @@
         return { width: steps * aspect.width, height: steps * aspect.height };
     }
 
-    // The room a window may use: the workspace without its margin and the taskbar.
+    function windowTaskbarReserve(workspaceRect) {
+        const taskbar = document.querySelector('.vd-taskbar');
+        if (!taskbar) return 0;
+        if (shellLayout() === 'taskbar') return taskbar.offsetHeight;
+        if (!isCompactViewport() && !(workspaceRect && workspaceRect.height <= 500)) return 0;
+        const taskbarRect = taskbar.getBoundingClientRect();
+        const dock = taskbar.querySelector('.vd-taskbar-apps');
+        const dockRect = dock && dock.getBoundingClientRect();
+        const bottom = Number.isFinite(workspaceRect && workspaceRect.bottom)
+            ? workspaceRect.bottom
+            : window.innerHeight;
+        const occlusionTop = dockRect && dockRect.height > 0 ? Math.min(taskbarRect.top, dockRect.top) : taskbarRect.top;
+        return Math.max(taskbar.offsetHeight, Math.ceil(bottom - occlusionTop));
+    }
+
+    // The room a window may use: the workspace without its margin and the taskbar/dock.
     function windowWorkspaceSize() {
         const workspace = $('vd-workspace') || document.body;
         const workspaceRect = workspace.getBoundingClientRect();
         const margin = 16;
-        const taskbar = document.querySelector('.vd-taskbar');
-        const taskbarReserve = (shellLayout() === 'taskbar' && taskbar) ? taskbar.offsetHeight : 0;
+        const taskbarReserve = windowTaskbarReserve(workspaceRect);
         return {
             width: Math.max(1, workspaceRect.width - margin * 2),
             height: Math.max(1, workspaceRect.height - taskbarReserve - margin * 2)
@@ -1536,8 +1550,7 @@
         const topStart = 72;
         const stepX = 28;
         const stepY = 24;
-        const taskbar = document.querySelector('.vd-taskbar');
-        const taskbarReserve = (shellLayout() === 'taskbar' && taskbar) ? taskbar.offsetHeight : 0;
+        const taskbarReserve = windowTaskbarReserve(workspaceRect);
         const maxLeft = Math.max(margin, workspaceRect.width - size.width - margin);
         const maxTop = Math.max(margin, workspaceRect.height - taskbarReserve - size.height - margin);
         const slotsX = Math.max(1, Math.floor((maxLeft - margin) / stepX) + 1);
@@ -1885,6 +1898,12 @@
             });
         }
         const isResizable = appId !== 'calculator';
+        const viewportRestoreSize = !isResizable && (!sessionRestore || (!sessionRestore.maximized && !sessionRestore.snapped))
+            ? {
+                width: Number(sessionRestore && sessionRestore.width) || requestedSize.width,
+                height: Number(sessionRestore && sessionRestore.height) || requestedSize.height
+            }
+            : null;
 
         win.style.minWidth = Math.min(WINDOW_MIN_W, size.width) + 'px';
         win.style.minHeight = Math.min(WINDOW_MIN_H, size.height) + 'px';
@@ -1892,8 +1911,9 @@
         win.style.minHeight = Math.min(minSize.height, size.height) + 'px';
 
         if (!isResizable) {
-            win.style.maxWidth = size.width + 'px';
-            win.style.maxHeight = size.height + 'px';
+            const maxSize = viewportRestoreSize || size;
+            win.style.maxWidth = maxSize.width + 'px';
+            win.style.maxHeight = maxSize.height + 'px';
         }
         if (!isResizable || (isMobileMode && forceMaximized)) {
             win.style.resize = 'none';
@@ -1922,7 +1942,7 @@
         delete windowContext.importToken;
         if (windowContext.sessionRestore) delete windowContext.sessionRestore;
         if (windowContext.path != null) windowContext.path = normalizeDesktopPath(windowContext.path);
-        state.windows.set(id, { id, sessionKey: sessionRestore?.key || id, appId, title, element: win, maximized: false, restoreBounds: null, context: windowContext, spaceId: win.dataset.spaceId, alwaysOnTop: !!(sessionRestore && sessionRestore.alwaysOnTop) });
+        state.windows.set(id, { id, sessionKey: sessionRestore?.key || id, appId, title, element: win, maximized: false, restoreBounds: null, viewportRestoreSize, context: windowContext, spaceId: win.dataset.spaceId, alwaysOnTop: !!(sessionRestore && sessionRestore.alwaysOnTop) });
         wireWindow(win, id);
         emitDesktopWindowEffect('open', id, { silent: !!sessionRestore });
         animateThen(win, 'vd-window-opening', themeMotionMs('open'));

@@ -53,26 +53,101 @@ func TestDesktopCalculatorLayoutBrowser(t *testing.T) {
 		}
 		page.Mouse.MustMoveTo(point[0].Num(), point[1].Num()).MustClick(proto.InputMouseButtonLeft)
 	}
+	selectMode := func(mode string) {
+		t.Helper()
+		if page.MustElement("[data-mode-select]").MustEval(`function(){return getComputedStyle(this).display!=="none";}`).Bool() {
+			page.MustEval(`mode=>{const select=document.querySelector('[data-mode-select]');select.value=mode;select.dispatchEvent(new Event('change',{bubbles:true}));}`, mode)
+			return
+		}
+		click(`[data-mode="` + mode + `"]`)
+	}
+	page.MustSetViewport(390, 844, 1, false)
+	page.MustEval(`()=>{aurora.state.bootstrap.settings['desktop.mobile_experience']='disabled';aurora.applyDesktopSettings();}`)
+	page.MustEval(`async()=>{await fixtureOpen('calculator');}`)
+	settleViewport := func() {
+		page.MustEval(`()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))`)
+	}
+	naturalHeight := page.MustEval(`()=>parseFloat(document.querySelector('.vd-window[data-app-id="calculator"]').style.height)`).Num()
+	page.MustSetViewport(844, 390, 1, false)
+	settleViewport()
+	shortHeight := page.MustEval(`()=>parseFloat(document.querySelector('.vd-window[data-app-id="calculator"]').style.height)`).Num()
+	if shortHeight >= naturalHeight {
+		t.Fatalf("calculator must fit the landscape workspace, height stayed %vpx from %vpx", shortHeight, naturalHeight)
+	}
+	page.MustSetViewport(740, 360, 1, false)
+	settleViewport()
+	page.MustSetViewport(390, 844, 1, false)
+	settleViewport()
+	returnedHeight := page.MustEval(`()=>parseFloat(document.querySelector('.vd-window[data-app-id="calculator"]').style.height)`).Num()
+	if returnedHeight != naturalHeight {
+		t.Fatalf("calculator must restore its registered height after rotation, got %vpx, want %vpx", returnedHeight, naturalHeight)
+	}
+	page.MustEval(`()=>aurora.openApp('calculator',{sessionRestore:{key:'calculator-custom-size',width:320,height:480,left:16,top:16}})`)
+	customHeight := page.MustEval(`()=>parseFloat(document.querySelector('.vd-window[data-app-id="calculator"]').style.height)`).Num()
+	page.MustSetViewport(844, 390, 1, false)
+	settleViewport()
+	page.MustSetViewport(390, 844, 1, false)
+	settleViewport()
+	if got := page.MustEval(`()=>parseFloat(document.querySelector('.vd-window[data-app-id="calculator"]').style.height)`).Num(); got != customHeight {
+		t.Fatalf("calculator must restore its saved custom height after rotation, got %vpx, want %vpx", got, customHeight)
+	}
+	page.MustSetViewport(740, 360, 1, false)
+	settleViewport()
+	selectMode("scientific")
+	selectMode("programmer")
+	if page.MustEval(`()=>document.querySelector('[data-prog-section]').open`).Bool() {
+		t.Fatal("short calculator must collapse the programmer base and readouts")
+	}
+	selectMode("standard")
+	if page.MustEval(`()=>document.querySelector('[data-history-panel]').open`).Bool() {
+		t.Fatal("short calculator must collapse history to keep keypad space")
+	}
+	for _, key := range []string{"C", "4", "0", "+", "2", "="} {
+		page.MustEval(`key=>{const button=document.querySelector('[data-key="'+key+'"]');button.scrollIntoView({block:'nearest'});}`, key)
+		click(`[data-key="` + key + `"]`)
+	}
+	if got := page.MustElement("[data-result]").MustText(); got != "42" {
+		t.Fatalf("calculator keys must remain usable in landscape, got %q", got)
+	}
+	page.MustEval(`()=>[...aurora.state.windows.keys()].forEach(id=>aurora.closeWindow(id))`)
 	for _, viewport := range [][2]int{{1366, 900}, {390, 667}} {
 		page.MustSetViewport(viewport[0], viewport[1], 1, false)
 		for _, theme := range []string{"fruity-dark", "fruity-light", "standard"} {
 			page.MustEval(`async theme=>{fixtureTheme(theme);await fixtureOpen('calculator');}`, theme)
+			if viewport[0] == 390 {
+				selection := page.MustEval(`()=>{const select=document.querySelector('[data-mode-select]'),wrapper=select.closest('.vd-calc-mode-select-wrap');return JSON.stringify({visible:getComputedStyle(wrapper).display!=='none',label:select.getAttribute('aria-label'),options:[...select.options].map(option=>option.textContent.trim())});}`).Str()
+				if !strings.Contains(selection, `"visible":true`) || !strings.Contains(selection, `"label":"`) || !strings.Contains(selection, `Wissenschaftlich`) || !strings.Contains(selection, `Programmierer`) {
+					t.Fatalf("narrow calculator must expose complete translated mode names with an accessible label: %s", selection)
+				}
+			}
 			if !page.MustEval(`()=>document.querySelector('[data-prog-section]').hidden`).Bool() {
 				t.Fatal("programmer controls must be hidden when opening in standard mode")
 			}
 			for _, mode := range []string{"standard", "scientific", "programmer", "standard"} {
-				click(`[data-mode="` + mode + `"]`)
+				selectMode(mode)
+				if viewport[0] == 390 {
+					if got := page.MustElement("[data-mode-select]").MustEval(`function(){return this.value;}`).Str(); got != mode {
+						t.Fatalf("narrow mode selector shows %q after selecting %q", got, mode)
+					}
+				}
 				if issues := page.MustEval(`()=>{
                     const root=document.querySelector('.vd-calc'),r=root.getBoundingClientRect(),issues=[];
                     if(root.scrollWidth>root.clientWidth+1 || root.scrollHeight>root.clientHeight+1)issues.push('calculator overflows '+root.clientWidth+'x'+root.clientHeight+' with '+root.scrollWidth+'x'+root.scrollHeight);
                     for(const b of root.querySelectorAll('button')){
+                        const scrollport=b.closest('.vd-calc-keys');
+                        if(!scrollport)continue;
                         if(!b.getClientRects().length)continue;
+                        b.scrollIntoView({block:'nearest'});
                         const k=b.getBoundingClientRect();
-                        if(k.left<r.left || k.right>r.right || k.top<r.top || k.bottom>r.bottom || k.height<24 || b.scrollWidth>b.clientWidth+1)issues.push('clipped key: '+b.textContent);
+                        const bounds=scrollport.getBoundingClientRect();
+                        if(k.left<bounds.left || k.right>bounds.right || k.top<bounds.top || k.bottom>bounds.bottom || k.height<24 || b.scrollWidth>b.clientWidth+1)issues.push('clipped key: '+b.textContent);
+                        const hit=document.elementFromPoint(k.x+k.width/2,k.y+k.height/2);
+                        if(!b.contains(hit))issues.push('covered key: '+b.textContent+' '+hit?.tagName+'.'+String(hit?.className||'')+' keyY='+Math.round(k.y)+' scroll='+scrollport.scrollTop+'/'+scrollport.scrollHeight+'/'+scrollport.clientHeight);
                     }
                     return issues.join('\n');
                 }`).Str(); issues != "" {
-					t.Fatalf("%s %s at %dx%d: %s", theme, mode, viewport[0], viewport[1], issues)
+					metrics := page.MustEval(`()=>{const r=s=>{const e=document.querySelector(s),b=e?.getBoundingClientRect();return b&&{x:b.x,y:b.y,width:b.width,height:b.height,bottom:b.bottom}};return JSON.stringify({window:r('.vd-window[data-app-id="calculator"]'),root:r('.vd-calc'),keys:r('.vd-calc-keys'),taskbar:r('.vd-taskbar')})}`).Str()
+					t.Fatalf("%s %s at %dx%d: %s; %s", theme, mode, viewport[0], viewport[1], issues, metrics)
 				}
 				// Switching the mode keeps the current value, so the run starts from a clean slate.
 				click(`[data-key="C"]`)
