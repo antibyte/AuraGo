@@ -23,6 +23,7 @@
             item.element.style.display = 'none';
             refreshDesktopWindowEffects();
             item.minimizing = false;
+            notifyDesktopWindowOcclusionChange();
             scheduleFruityDockOcclusionCheck();
         });
     }
@@ -53,7 +54,11 @@
        transition. Never used during pointer drag/resize. */
     function animateWindowBounds(win, apply) {
         const reduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        if (reduced || (document.body && document.body.dataset.animations === 'false')) { apply(); return; }
+        if (reduced || (document.body && document.body.dataset.animations === 'false')) {
+            apply();
+            notifyDesktopWindowOcclusionChange();
+            return;
+        }
         win.classList.add('vd-window-bounds-animated');
         apply();
         window.setTimeout(() => win.classList.remove('vd-window-bounds-animated'), 240);
@@ -936,6 +941,7 @@ function wireWindow(win, id) {
         assignWindowZ(win);
         state.activeWindowId = id;
         state.windows.forEach(item => item.element.classList.toggle('active', item.id === id));
+        notifyDesktopWindowOcclusionChange();
         emitDesktopWindowEffect(wasHidden ? 'restore' : 'focus', id);
         if (wasHidden) {
             animateThen(win.element, 'vd-window-restoring', themeMotionMs('restore'));
@@ -974,6 +980,7 @@ function wireWindow(win, id) {
             disposeAppWindow(win);
             win.element.remove();
             state.windows.delete(id);
+            notifyDesktopWindowOcclusionChange();
             refreshDesktopWindowEffects();
             renderTaskbar();
             scheduleFruityDockOcclusionCheck();

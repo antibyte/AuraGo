@@ -90,6 +90,7 @@
     let modelAbort = null;
     let modelEpoch = 0;
     let modelState = 'idle';
+    let petOverlayFocusHandle = null;
     const modelAmbientStates = ['waving', 'dancing', 'playing', 'celebrating', 'jumping', 'clapping', 'sitting', 'stretching', 'thinking', 'working', 'editing', 'nodding', 'sleeping', 'bowing', 'spinning'];
 
     function isModelPet(pet) {
@@ -232,6 +233,15 @@
         const vw = window.innerWidth;
         const vh = window.innerHeight;
         const minVisible = 48;
+        if (vw <= 540) {
+            const x = rect.w <= vw
+                ? Math.max(0, Math.min(rect.x, vw - rect.w))
+                : Math.max(minVisible - rect.w, Math.min(rect.x, vw - minVisible));
+            const y = rect.h <= vh
+                ? Math.max(0, Math.min(rect.y, vh - rect.h))
+                : Math.max(0, Math.min(rect.y, vh - minVisible));
+            return { x, y };
+        }
         return {
             x: Math.max(minVisible - rect.w, Math.min(rect.x, vw - minVisible)),
             y: Math.max(0, Math.min(rect.y, vh - minVisible))
@@ -256,6 +266,8 @@
     function removeLayer() {
         if (!layer) return;
         releaseModelPet();
+        petOverlayFocusHandle?.dispose();
+        petOverlayFocusHandle = null;
         cancelDragSettle();
         stopDragMotionLoop();
         drag = null;
@@ -275,6 +287,7 @@
     function updateLayerZIndex() {
         if (!layer) return;
         layer.dataset.alwaysOnTop = petAlwaysOnTop() ? 'true' : 'false';
+        petOverlayFocusHandle?.refresh();
     }
 
     // The dock bar (dock shell) or the taskbar strip (taskbar shell) is the floor the pet stands on.
@@ -382,10 +395,12 @@
         if (petGravity()) {
             // Gravity owns the vertical axis: drop onto the dock bar instead of pinning a spot.
             startGravityFall();
+            petOverlayFocusHandle?.refresh();
             return;
         }
         layer.style.top = clamped.y + 'px';
         positionBubbleInViewport();
+        petOverlayFocusHandle?.refresh();
     }
 
     function setSpriteState(stateId, motion = stateId) {
@@ -570,8 +585,12 @@
         if (isModelPet(pet)) {
             spriteEl.setAttribute('role', 'button');
             spriteEl.tabIndex = 0;
+            if (!petOverlayFocusHandle) petOverlayFocusHandle = window.AuraDesktopOverlayFocus?.watch(spriteEl) || null;
+            else petOverlayFocusHandle.refresh();
             loadModelPet();
         } else {
+            petOverlayFocusHandle?.dispose();
+            petOverlayFocusHandle = null;
             releaseModelPet();
             spriteEl.setAttribute('role', 'img');
             spriteEl.removeAttribute('tabindex');
@@ -848,14 +867,25 @@
             drag = null;
             setSpriteState('idle');
             scheduleAmbientAnimation();
+            const bounded = clampToViewport({
+                x: layer.offsetLeft,
+                y: layer.offsetTop,
+                w: layer.offsetWidth,
+                h: layer.offsetHeight
+            });
+            layer.style.left = bounded.x + 'px';
+            if (!petGravity()) layer.style.top = bounded.y + 'px';
             saveSetting('pet.position_x', String(x));
             if (petGravity()) {
                 // Gravity pulls the dropped pet back down onto the dock bar.
                 gravityVelocity = 0;
                 startGravityFall();
+                petOverlayFocusHandle?.refresh();
                 return;
             }
             saveSetting('pet.position_y', String(y));
+            positionBubbleInViewport();
+            petOverlayFocusHandle?.refresh();
         });
     }
 

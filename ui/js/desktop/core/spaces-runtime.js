@@ -160,6 +160,7 @@
         hideTaskbarThumbnail();
         applyActiveSpaceWallpaper();
         applySpaceVisibility();
+        notifyDesktopWindowOcclusionChange();
         renderSpacePager();
         renderTaskbar();
         const visible = taskbarWindows().filter(win => win.element && win.element.style.display !== 'none');
@@ -194,6 +195,7 @@
         if (!win || win.isGadget) return;
         assignWindowSpace(win, spaceId);
         applySpaceVisibility();
+        notifyDesktopWindowOcclusionChange();
         renderTaskbar();
         scheduleSessionPersist();
         if (normalizeSpaceId(spaceId) === normalizeSpaceId(state.activeSpaceId)) focusWindow(windowId);
