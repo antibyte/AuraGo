@@ -112,6 +112,26 @@ func TestDesktopFilePickerBrowser(t *testing.T) {
 		}
 	})
 
+	t.Run("project save selects ORA and enforces its extension", func(t *testing.T) {
+		page.MustEval(`()=>{window.saved=null;window.AuraDesktopFileDialogs.save({
+			initialPath:'Documents',defaultName:'New image.ora',defaultExtension:'ora',defaultFilterIndex:0,forceExtension:true,
+			filters:[{label:'OpenRaster project (.ora)',extensions:['ora']}]
+		}).then(r=>window.saved=r)}`)
+		page.MustWait(`()=>document.querySelector('[data-file-dialog-filter]')?.value==='0'`)
+		if got := page.MustEval(`()=>document.querySelector('[data-file-dialog-filter]').value`).Str(); got != "0" {
+			t.Fatalf("the requested OpenRaster filter was not selected by default: %q", got)
+		}
+		if got := page.MustEval(`()=>document.querySelector('[data-file-dialog-filename]').value`).Str(); got != "New image.ora" {
+			t.Fatalf("the project filename should include .ora by default: %q", got)
+		}
+		page.MustElement(`[data-file-dialog-filename]`).MustInput("Pixel draft")
+		page.MustElement(`[data-file-dialog-confirm]`).MustClick()
+		page.MustWait(`()=>window.saved!==null`)
+		if got := page.MustEval(`()=>window.saved.path`).Str(); got != "Documents/Pixel draft.ora" {
+			t.Fatalf("forced project extension produced %q", got)
+		}
+	})
+
 	t.Run("save next to a subfolder search hit", func(t *testing.T) {
 		page.MustEval(`()=>{window.saved=null;window.AuraDesktopFileDialogs.save({initialPath:'Documents',filename:'x.txt'}).then(r=>window.saved=r)}`)
 		rowsReady()

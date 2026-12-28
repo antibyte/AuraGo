@@ -9,6 +9,7 @@ let saveResult = { canceled: true };
 let saveFailure = false;
 let fetchCalls = 0;
 let saveCalls = 0;
+let lastSaveBody = null;
 let closeHandler = null;
 let sessionAction = null;
 let saveDialogOptions = null;
@@ -24,6 +25,7 @@ window.PixelApp.render(host, 'guard-w1', {
         assert.equal(url, '/api/pixel/save');
         if (saveFailure) throw new Error('mock save failure');
         const body = JSON.parse(options.body);
+        lastSaveBody = body;
         return { path: body.path, version: 'mock-version' };
     },
     iconMarkup: () => '',
@@ -49,6 +51,7 @@ window.PixelApp.render(host, 'guard-w1', {
         assert.equal(url, '/api/pixel/save');
         if (saveFailure) throw new Error('mock save failure');
         const body = JSON.parse(options.body);
+        lastSaveBody = body;
         return { path: body.path, version: 'mock-version' };
     },
     iconMarkup: () => '', notify: notice => notices.push(notice), readonly: false,
@@ -109,6 +112,10 @@ await check('Save As cancellation keeps layered work open and offers only ORA', 
     saveResult = { canceled: true };
     assert.equal(await closeHandler(), false);
     assert.deepEqual(saveDialogOptions.filters.map(filter => filter.extensions), [['ora']]);
+    assert.equal(saveDialogOptions.defaultFilterIndex, 0, 'OpenRaster is the selected output filter');
+    assert.equal(saveDialogOptions.defaultName, 'New image.ora', 'the project name includes its extension');
+    assert.equal(saveDialogOptions.defaultExtension, 'ora');
+    assert.equal(saveDialogOptions.forceExtension, true, 'the project-only save cannot choose a raster extension');
     assert.equal(runtime.isDirty, true);
 });
 
@@ -129,6 +136,7 @@ await check('successful ORA write clears the dirty draft before close', async ()
     assert.equal(await closeHandler(), true);
     assert.equal(runtime.isDirty, false);
     assert.match(runtime.filePath, /\.ora$/i);
+    assert.equal(lastSaveBody.format, 'ora', 'the selected extension uses the OpenRaster serializer');
 });
 
 await check('unsupported groups block Save while keeping explicit discard available', async () => {

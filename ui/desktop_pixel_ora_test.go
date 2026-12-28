@@ -67,7 +67,9 @@ func TestPixelSaveDispatchesOraProjectsAndFlattensOtherFormats(t *testing.T) {
 		"const projectOnly = !!(options && options.projectOnly)",
 		"filters = projectOnly ? [project]",
 		"initialPath: 'Pictures'", "desktop.file_dialog_png", "desktop.file_dialog_jpeg", "desktop.file_dialog_ora",
-		"extensions: ['ora']", "defaultExtension: filters[0].extensions[0]",
+		"extensions: ['ora']", "const defaultExtension = filters[0].extensions[0]",
+		"defaultName: projectOnly ? projectName + '.ora' : undefined",
+		"defaultFilterIndex: projectOnly ? 0 : undefined", "forceExtension: projectOnly",
 		"if (projectOnly && !/\\.ora$/i.test(result.path))",
 	} {
 		if !strings.Contains(saveAs, want) {

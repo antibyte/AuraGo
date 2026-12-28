@@ -525,7 +525,8 @@ after the built-in installers and before the markup exists. DOM work belongs in 
   their document/history fence after the asynchronous prompt. Keep the document when Save is cancelled, fails or would discard
   unsupported ORA groups or metadata. Layer stacks, masks and edited single-layer metadata save through ORA; flattened
   export stays an explicit choice. Ctrl+S must route supported layers to an ORA-only Save As and block overwriting an ORA
-  project with metadata the writer cannot preserve. OpenRaster imports flag nested groups and unknown metadata that this
+  project with metadata the writer cannot preserve. The ORA-only picker starts with an `.ora` name and format filter and
+  forces the extension; verify the saved request uses the ORA serializer. OpenRaster imports flag nested groups and unknown metadata that this
   writer cannot round-trip. Repeated renders during one close prompt keep the latest requested target. Browser teardown
   retains the native `beforeunload` prompt.
 - **Mobile workspace.** At 560 px and below, the tool rail remains reachable and the inspector panel opens through its
