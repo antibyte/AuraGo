@@ -368,6 +368,7 @@
   "config.section.frigate.label": "Frigate NVR",
   "config.section.frigate.desc": "Collega Frigate NVR per leggere le telecamere e gli eventi di rilevamento.",
   "config.manifest.admin_setup_required": "Crea il primo amministratore in Manifest e salva la chiave API mnfst_ nel vault.",
+  "config.manifest.setup_required": "È necessaria la configurazione di Manifest.",
   "config.manifest.advanced_label": "Impostazioni avanzate sidecar",
   "config.manifest.api_key_label": "Chiave API Manifest",
   "config.manifest.auto_start_label": "Avvia sidecar automaticamente",

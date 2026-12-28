@@ -231,8 +231,13 @@ function dograhStatusState(body) {
 
 function dograhRenderStatus(body) {
     const parts = [dograhText('config.dograh.status_prefix') + ' ' + ((body && body.status) || 'unknown')];
-    if (body && body.admin_setup_required) parts.push(dograhText('config.dograh.admin_setup_required'));
-    if (body && body.setup_required && body.message) parts.push(body.message);
+    if (body && body.admin_setup_required) {
+        parts.push(dograhText('config.dograh.admin_setup_required'));
+    } else if (body && body.setup_required) {
+        parts.push(dograhText('config.dograh.setup_required'));
+    } else if (body && body.message) {
+        parts.push(body.message);
+    }
     const links = [];
     if (body && body.api_url) links.push({ href: body.api_url, label: 'API' });
     if (body && body.ui_url) links.push({ href: body.ui_url, label: 'UI' });

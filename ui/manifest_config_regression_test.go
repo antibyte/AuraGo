@@ -79,6 +79,42 @@ func TestManifestConfigModuleControls(t *testing.T) {
 	}
 }
 
+func TestSidecarSetupStatusSuppressesRawMessagesBrowser(t *testing.T) {
+	assertLangKeys(t, filepath.Join("lang", "config", "sections"), []string{"config.manifest.setup_required"})
+	page := feedbackPage(t, `<div id="dograh-status-box"></div><div id="manifest-status-panel"></div>`)
+	if err := page.AddScriptTag("", normalizeAssetText(mustReadUIFile(t, "cfg/dograh.js"))); err != nil {
+		t.Fatalf("load Dograh config: %v", err)
+	}
+	if err := page.AddScriptTag("", normalizeAssetText(mustReadUIFile(t, "cfg/manifest.js"))); err != nil {
+		t.Fatalf("load Manifest config: %v", err)
+	}
+	page.MustEval(`() => {
+		window.I18N['config.dograh.setup_required'] = 'Localized Dograh setup hint';
+		window.I18N['config.dograh.admin_setup_required'] = 'Localized Dograh admin hint';
+		window.I18N['config.manifest.setup_required'] = 'Localized Manifest setup hint';
+		window.I18N['config.manifest.admin_setup_required'] = 'Localized Manifest admin hint';
+		window.__statusBanners = {};
+		window.cfgStatusBanner = (id, state, spec) => { window.__statusBanners[id] = { state, detail: spec.detail }; };
+	}`)
+	evalFailures(t, page, `() => {
+		const failures = [];
+		const rawDograh = 'synthetic Dograh setup diagnostic';
+		const rawManifest = 'synthetic Manifest setup diagnostic';
+		dograhRenderStatus({ status: 'setup_required', setup_required: true, message: rawDograh });
+		const dograh = window.__statusBanners['dograh-status-box'];
+		if (dograh.state !== 'degraded' || !dograh.detail.includes('Localized Dograh setup hint') || dograh.detail.includes(rawDograh)) failures.push('Dograh setup status must keep its localized hint and suppress raw message');
+		dograhRenderStatus({ status: 'setup_required', setup_required: true, admin_setup_required: true, message: rawDograh });
+		if (!window.__statusBanners['dograh-status-box'].detail.includes('Localized Dograh admin hint') || window.__statusBanners['dograh-status-box'].detail.includes(rawDograh)) failures.push('Dograh admin setup status must keep its specific localized hint');
+		const manifest = manifestStatusSpec({ status: 'setup_required', message: rawManifest });
+		if (manifest.state !== 'degraded' || !manifest.detail.includes('Localized Manifest setup hint') || manifest.detail.includes(rawManifest)) failures.push('Manifest setup status must keep its localized hint and suppress raw message');
+		const manifestAdmin = manifestStatusSpec({ status: 'setup_required', admin_setup_required: true, message: rawManifest });
+		if (!manifestAdmin.detail.includes('Localized Manifest admin hint') || manifestAdmin.detail.includes(rawManifest)) failures.push('Manifest admin setup status must keep its specific localized hint');
+		const ordinary = manifestStatusSpec({ status: 'running', message: 'ordinary status detail' });
+		if (!ordinary.detail.includes('ordinary status detail')) failures.push('ordinary status detail must remain visible');
+		return JSON.stringify(failures);
+	}`)
+}
+
 func TestManifestProbeDraftPreservesSavedTargetAndRejectsAutofillBrowser(t *testing.T) {
 	page := feedbackPage(t, `
 		<input id="manifest-url" data-path="manifest.url" value="http://manifest:2099">
