@@ -72,7 +72,7 @@ func TestConfigWave0ToastAndAnsibleAction(t *testing.T) {
 		t.Fatal("showToast must normalise warn and keep error toasts longer")
 	}
 	actions := wave0Read(t, "js/config/integration_actions.js")
-	if !strings.Contains(actions, "ansible.mode") || !strings.Contains(actions, "credentialReady") {
+	if !strings.Contains(actions, "ansible.mode") || !strings.Contains(actions, "requiredPathsFor") || !strings.Contains(actions, "credentialPathsFor") {
 		t.Fatal("the Ansible test must only require url/token outside local mode")
 	}
 }

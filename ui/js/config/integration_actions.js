@@ -69,15 +69,9 @@
         return fallback;
     }
 
-    function ansibleSidecarReady() {
+    function ansibleUsesLocalMode() {
         const state = window.AuraConfigState;
-        if (!state) return true;
-        // The button sends the draft, so the draft decides (a stored secret reads as the mask).
-        if (state.get('ansible.mode') === 'local') return true;
-        return ['ansible.url', 'ansible.token'].every(path => {
-            const value = state.get(path);
-            return value != null && String(value).trim() !== '';
-        });
+        return !!state && state.get('ansible.mode') === 'local';
     }
 
     function entryFor(section) {
@@ -88,7 +82,12 @@
         // URL and token only matter for the sidecar mode; the local mode calls the ansible CLI directly.
         // The check is a function so a saved mode change applies without re-rendering the section.
         if (section === 'ansible') {
-            return Object.assign({}, entry, { requiredPaths: [], credentialPaths: [], credentialReady: ansibleSidecarReady });
+            return Object.assign({}, entry, {
+                requiredPaths: [],
+                credentialPaths: [],
+                requiredPathsFor: () => ansibleUsesLocalMode() ? [] : ['ansible.url'],
+                credentialPathsFor: () => ansibleUsesLocalMode() ? [] : ['ansible.token']
+            });
         }
         return entry;
     }
