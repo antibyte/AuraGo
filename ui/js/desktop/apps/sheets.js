@@ -37,6 +37,7 @@
         const root=host.firstElementChild,find=selector=>root.querySelector(selector),mount=find('[data-engine]');
         const lifecycle=new AbortController();
         let documentLife=new AbortController(),engine,api,book,lib,queue,bridge,panels,chartView,imageView;
+        let pendingGridFocus=null;
         let path=ctx.path||newPath(),etag=null,loading=true,disposed=false,generation=0,leftPanel='',rightPanel='',refreshTimer;
         let aux={charts:[],images:[],print:{}},operations=[],loadingFailed=false,structuralLocked=false,conditionsLocked=false,formulaTarget=null,formulaChanged=false,pin=null,lastDraft=null,recoveredKey=null,recoveredId=null,backupTimer,backupDeadline,sourceData=null,recoveryConflict=false,nativeEdit=null,sessionEditRevision=0,dataRevision=0,sessionSaving=false,sessionCommitDepth=0,nativeEditCommitPending=false,formulaCommitPending=false;
         const disposables=[],locale=document.documentElement.lang||'en';
@@ -284,6 +285,33 @@
             if(find('[data-tabs]').dataset.signature!==signature){find('[data-tabs]').dataset.signature=signature;find('[data-tabs]').innerHTML=tabs.map(s=>'<button type="button" role="tab" data-sheet="'+esc(s.id)+'" aria-selected="'+(s.id===active.getSheetId())+'">'+esc(s.name)+'</button>').join('');}
             panels?.refresh();chartView?.refresh();imageView?.refresh();
         }
+        function cancelGridFocus(expected){
+            if(!pendingGridFocus||(expected&&pendingGridFocus!==expected))return;
+            const pending=pendingGridFocus;pendingGridFocus=null;
+            pending.observer.disconnect();pending.address.removeEventListener('blur',pending.cancel);
+            pending.life.signal.removeEventListener('abort',pending.cancel);
+        }
+        function focusGridWhenMounted(address){
+            cancelGridFocus();
+            const life=documentLife,expectedBook=book;
+            const focus=()=>{
+                if(disposed||life!==documentLife||life.signal.aborted||book!==expectedBook||document.activeElement!==address)return 'cancel';
+                const grid=mount.querySelector('[id^="univer-sheet-main-canvas"]');
+                if(!grid)return 'wait';
+                if(grid.tabIndex<0)grid.tabIndex=0;
+                grid.focus({preventScroll:true});
+                return document.activeElement===grid?'done':'cancel';
+            };
+            if(focus()!=='wait')return;
+            const pending={address,life,observer:null,cancel:null};
+            pending.cancel=()=>cancelGridFocus(pending);
+            pending.observer=new MutationObserver(()=>{if(focus()!=='wait')pending.cancel();});
+            pendingGridFocus=pending;
+            address.addEventListener('blur',pending.cancel);
+            life.signal.addEventListener('abort',pending.cancel,{once:true});
+            pending.observer.observe(mount,{childList:true,subtree:true,attributes:true,attributeFilter:['id']});
+            if(focus()!=='wait')pending.cancel();
+        }
         function commitFormula(){
             if(!formulaChanged||!book||ctx.readonly)return;
             const target=formulaTarget||{sheet:sheet().getSheetId(),range:selection()},active=book.getSheetBySheetId(target.sheet);
@@ -422,7 +450,7 @@
             ctx.showContextMenu(event.clientX,event.clientY,[item('copy','copy'),item('cut','scissors'),item('paste','clipboard'),{label:tr('paste_special'),icon:'clipboard',items:['pasteValues','pasteFormulas','pasteFormat','pasteTranspose'].map(key=>item(key,'clipboard'))},{separator:true},item('insertRow','plus'),item('insertColumn','plus'),item('deleteRow','trash'),item('deleteColumn','trash'),{separator:true},item('format','sliders'),item('data','grid'),item('chart','analytics')]);
         },{signal:lifecycle.signal});
         root.addEventListener('change',event=>{const key=event.target.dataset.format;if(key)run(()=>{const value=event.target.value,r=selected();if(key==='font')return state.format('ff',value);if(key==='size'){const size=Number(value);if(size>=1&&size<=200)return state.format('fs',size);}if(key==='number')return state.format('n',{pattern:value});});},{signal:lifecycle.signal});
-        find('[data-address]').addEventListener('keydown',event=>{if(event.key==='Enter'&&book){event.preventDefault();try{const r=sheet().getRange(event.target.value.trim().toUpperCase());pin=null;r.activate();sheet().scrollToCell(r.getRange().startRow,r.getRange().startColumn);const grid=find('[data-engine] [id^="univer-sheet-main-canvas"]')||find('[data-engine]');if(grid){if(grid.tabIndex<0)grid.tabIndex=0;grid.focus({preventScroll:true});}refresh();}catch(_){notice(tr('invalid_range'),true);}}},{signal:lifecycle.signal});
+        find('[data-address]').addEventListener('keydown',event=>{if(event.key==='Enter'&&book){event.preventDefault();try{const r=sheet().getRange(event.target.value.trim().toUpperCase());pin=null;r.activate();sheet().scrollToCell(r.getRange().startRow,r.getRange().startColumn);refresh();focusGridWhenMounted(event.target);}catch(_){notice(tr('invalid_range'),true);}}},{signal:lifecycle.signal});
         find('[data-formula]').addEventListener('input',()=>{if(!book||ctx.readonly)return;if(!formulaTarget)formulaTarget={sheet:sheet().getSheetId(),range:selection()};formulaChanged=true;find('[data-formula-actions]').hidden=false;panels.formulaHints(find('[data-formula]').value);},{signal:lifecycle.signal});
         find('[data-formula]').addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();commitFormula();event.target.blur();refresh();}if(event.key==='Escape'){event.preventDefault();cancelFormula();}},{signal:lifecycle.signal});
         root.addEventListener('keydown',event=>{
@@ -447,7 +475,7 @@
         const resize=new ResizeObserver(()=>{root.dataset.narrow=String(root.clientWidth<900);chartView?.position();imageView?.position();positionMoreMenu();});resize.observe(root);
         window.addEventListener('beforeunload',event=>{if(queue?.dirty){event.preventDefault();event.returnValue='';}},{signal:lifecycle.signal});
         function releaseDocument(){
-            documentLife.abort();queue?.dispose();queue=null;panels?.dispose();chartView?.dispose();imageView?.dispose();panels=chartView=imageView=null;
+            cancelGridFocus();documentLife.abort();queue?.dispose();queue=null;panels?.dispose();chartView?.dispose();imageView?.dispose();panels=chartView=imageView=null;
             for(const item of disposables.splice(0))item?.dispose();engine?.dispose();engine=api=book=null;
             clearTimeout(refreshTimer);clearTimeout(backupTimer);clearTimeout(backupDeadline);backupTimer=backupDeadline=null;
         }

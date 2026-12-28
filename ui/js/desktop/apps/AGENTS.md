@@ -1281,6 +1281,10 @@ after the built-in installers and before the markup exists. DOM work belongs in 
 - Hidden native range inputs stay anchored to their labels in
   `css/desktop-app-synth-studio-modern.css`. Keyboard focus must scroll the
   owning workbench, never the outer workspace or its clipping ancestors.
+- The empty Arrange view reserves horizontal content through the loop end plus
+  one bar, even without tracks. Tabbing to either loop handle scrolls its marker
+  into the visible ruler. Keep the end-handle focus test in
+  `TestDesktopSynthStudioBrowser` at 390, 768 and 1280 px.
 - Verify the model/storage checks, `TestDesktopSynthStudioBrowser`,
   `TestDesktopSynthStudioAudioBrowser` and
   `TestSynthStudioMIDIPolicyOnlyAllowsDesktop`. The audio browser test measures
@@ -6371,6 +6375,11 @@ registration lives in `internal/desktop/types.go`.
 - Current engine selection takes priority over a pinned toolbar fallback.
   Await clipboard commands; format disjoint selections as one native command.
   Formula recalculation events must not dirty the workbook.
+- Enter in the address field applies the requested range immediately and focuses
+  only the mounted Univer sheet canvas. If it has not mounted yet, defer focus
+  until the canvas appears and cancel that transfer if the user moves focus or
+  the document changes. Verify `TestDesktopSheetsAddressNavigationBrowser` and
+  `TestDesktopSheetsAddressNavigationDoesNotStealFocusBrowser`.
 - PATCH editor-v2 uses ETag preconditions and an original XLSX source. Keep the
   structure journal until its own save succeeds; stale responses cannot clear
   newer edits. Save As and recovery copies preserve the original source bytes.
@@ -7568,6 +7577,12 @@ Verification (System World):
   preview iframe always carries a `title`; the panel splitters expose
   `aria-valuenow`/`aria-valuemin`/`aria-valuemax`; the device switcher is a
   `role="radiogroup"`.
+- Homepage Studio uses container queries for its resizable app window. At
+  workbench widths up to 860 px, panels stack and scroll; at preview-zone
+  widths up to 560 px, the preview URL and controls stack and wrap within the
+  zone. Keep device, refresh, external and fullscreen actions reachable. Verify
+  bounds and keyboard focus at 390 px and 430 px in
+  `TestHomepageStudioWorkbenchBrowser`.
 - The shared translator `t(key, params)` treats its **second argument as a
   placeholder map**, so a string fallback never applies. Homepage Studio uses
   the local helper `tr(key, fallback)` (defined in `homepage-studio.js`, handed

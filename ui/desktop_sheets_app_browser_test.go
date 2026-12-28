@@ -43,6 +43,23 @@ func TestDesktopSheetsAddressNavigationBrowser(t *testing.T) {
 	})
 }
 
+func TestDesktopSheetsAddressNavigationDoesNotStealFocusBrowser(t *testing.T) {
+	testSheetsAppBrowser(t, func(t *testing.T, page *rod.Page) {
+		page.MustEval(`async()=>{
+  const app=SheetsApp.instances.get('test');
+  await app.state.load('Documents/AddressNavigation.xlsx','blank');
+  if(!app.book)throw Error(document.querySelector('[data-notice-text]').textContent);
+  const address=document.querySelector('[data-address]');address.value='B4';address.focus();
+ }`)
+		page.Keyboard.MustType(input.Enter)
+		page.MustEval(`()=>document.querySelector('[data-formula]').focus()`)
+		page.MustWait(`()=>!!document.querySelector('[data-engine] [id^="univer-sheet-main-canvas"]')`)
+		if got := page.MustEval(`()=>document.activeElement===document.querySelector('[data-formula]')`).Bool(); !got {
+			t.Fatal("address navigation stole focus after the user moved to the formula field")
+		}
+	})
+}
+
 func TestDesktopSheetsBlankStartupDoesNotAutoSaveBrowser(t *testing.T) {
 	testSheetsAppBrowser(t, func(t *testing.T, page *rod.Page) {
 		page.MustWait(`()=>{
