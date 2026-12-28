@@ -173,7 +173,7 @@
 
     function isHealthy(state) {
         if (!state.status || state.status.enabled !== true) return false;
-        if (setupRunning(state) || hasSetupFailure(state) || repairRequired(state) || volumeRetentionNeedsRepair(state)) return false;
+        if (setupRunning(state) || hasSetupFailure(state) || repairRequired(state) || workspaceCheckFailed(state) || volumeRetentionNeedsRepair(state)) return false;
         const components = [state.status.control_plane_status, state.status.management].filter(Boolean);
         return components.length === 0 || components.every(component => component.healthy === true);
     }
@@ -506,6 +506,12 @@
         return !!(state.status && state.status.repair_required === true && !setupRunning(state));
     }
 
+    function workspaceCheckFailed(state) {
+        const status = state.status;
+        return !!(capabilities(state).agent_control === true && status &&
+            (status.workspace_ready === false || status.workspace_agent_upgrade_required === true));
+    }
+
     function hasSetupFailure(state) {
         const lastState = state.status && state.status.setup && state.status.setup.last_state;
         return lastState === 'failed' || lastState === 'unhealthy';
@@ -517,7 +523,7 @@
     }
 
     function agentTasksBlocked(state) {
-        return setupRunning(state) || hasSetupFailure(state) || repairRequired(state);
+        return setupRunning(state) || hasSetupFailure(state) || repairRequired(state) || workspaceCheckFailed(state);
     }
 
     function setupStartedMs(state) {
@@ -550,8 +556,14 @@
             const detail = setupFailed ? String(setup.last_message || '').trim().split(/\r?\n/).slice(-3).join(' ').slice(-480) : '';
             return `<div class="vc-banner ${setupFailed ? 'is-error' : 'is-warning'}" role="alert" data-role="repair-banner"><span>${esc(label)}${detail ? ` ${esc(detail)}` : ''}</span><span class="vc-banner-actions">${runButton}<button type="button" class="vc-text-button" data-action="config">${esc(tx(c, 'desktop.virtual_computers_open_config'))}</button></span></div>`;
         }
-        if (volumeRetentionNeedsRepair(state) && state.activeSection !== 'volumes') {
-            return `<div class="vc-banner is-warning vc-volume-banner" role="status"><span>${esc(tx(c, 'desktop.virtual_computers_volume_banner_repair'))}</span><button type="button" class="vc-text-button" data-action="config">${esc(tx(c, 'desktop.virtual_computers_open_config'))}</button></div>`;
+        const workspaceWarning = workspaceCheckFailed(state)
+            ? `<div class="vc-banner is-warning" role="alert" data-role="workspace-check-banner"><span>${esc(tx(c, K + 'err_workspace_agent_upgrade_required'))}</span><button type="button" class="vc-text-button" data-action="config">${esc(tx(c, 'desktop.virtual_computers_open_config'))}</button></div>`
+            : '';
+        const volumeWarning = volumeRetentionNeedsRepair(state) && state.activeSection !== 'volumes'
+            ? `<div class="vc-banner is-warning vc-volume-banner" role="status"><span>${esc(tx(c, 'desktop.virtual_computers_volume_banner_repair'))}</span><button type="button" class="vc-text-button" data-action="config">${esc(tx(c, 'desktop.virtual_computers_open_config'))}</button></div>`
+            : '';
+        if (workspaceWarning || volumeWarning) {
+            return workspaceWarning + volumeWarning;
         }
         if (!isHealthy(state)) {
             return `<div class="vc-banner is-warning" role="status"><span>${esc(tx(c, 'desktop.virtual_computers_health_degraded'))}</span><button type="button" class="vc-text-button" data-action="config">${esc(tx(c, 'desktop.virtual_computers_open_config'))}</button></div>`;
