@@ -18,6 +18,8 @@ func operationalFixture(t *testing.T, browser *rod.Browser, route, template, sec
 	locales := []string{"common", section}
 	if section == "media" {
 		locales = append(locales, "gallery", "chat")
+	} else if section == "knowledge" {
+		locales = append(locales, "config")
 	}
 	for _, locale := range locales {
 		if err := json.Unmarshal(mustReadUIFile(t, "lang/"+locale+"/de.json"), &words); err != nil {
@@ -46,6 +48,15 @@ func operationalFixture(t *testing.T, browser *rod.Browser, route, template, sec
 				return
 			}
 			body := replies[r.URL.Path]
+			if mediaType := r.URL.Query().Get("type"); mediaType != "" {
+				key := r.URL.Path + "?type=" + mediaType
+				if offset := r.URL.Query().Get("offset"); offset != "" && offset != "0" {
+					key += "&offset=" + offset
+				}
+				if typed := replies[key]; typed != "" {
+					body = typed
+				}
+			}
 			if body == `{"error":"Invasion Control is disabled"}` {
 				w.WriteHeader(http.StatusServiceUnavailable)
 			}

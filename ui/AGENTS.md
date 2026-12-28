@@ -92,6 +92,10 @@ New app-scoped prefixes must contain no `ad` substring; verify
 - In Missions, distinguish disabled or unavailable Invasion from an empty list.
   Keep local independent runs available. Never widen a saved Egg or Nest filter
   when its options arrive asynchronously or can no longer be loaded.
+- At 390 px, keep mission runner choices and the remote target reachable through
+  arrow, Tab and reverse-Tab navigation. Mission switches retain visible focus
+  and names; each trigger exposes its matching active form; filtered empty states
+  offer one distinct hint and a reset. Verify `TestOperationalMissionKeyboardAndEmptyStatesBrowser`.
 
 - Voxel Territory (`voxel-territory`, Games) loads its own WebGPU scene with WebGL 2
   fallback, module worker, audio and `voxel_territory.*` strings when opened. Keep shell boot free of these
@@ -997,8 +1001,9 @@ New app-scoped prefixes must contain no `ad` substring; verify
   `app-header-lead`, `app-header-status`, `app-header-actions` (define them in the page
   template). Entry pages use `{{template "brand-lockup" .}}`. The header carries the
   logo, subtitle, density toggle, language slot and theme toggle.
-- Skills shows counts and empty states only after a successful list response for that tab. Keep credential names optional, reject superseded results and offer retry on errors or long waits. Template IDs are stable API inputs. Translate their descriptions in all Skills locales and open a fresh template at its selector.
-- Media and Knowledge use one keyboard handler per tablist. Remove loading cards when results arrive, bring the new gallery page into view and expose audio seeking as a labelled keyboard slider. Keep the unfiltered count on empty searches, name file actions per row and preserve custom device types and zero ports through edits. Verify with the operational forms browser tests.
+- Skills shows counts and empty states only after a successful list response for that tab. Keep credential names optional, reject superseded results and offer retry on errors or long waits. Template IDs are stable API inputs. Translate their descriptions in all Skills locales; opening a new template resets values and scroll and focuses its selector. Verify `TestSkillListLoadingAndTemplates` and `TestAgentSkillTemplateDialogBrowser`.
+- Media and Knowledge use one keyboard handler per tablist. Remove loading cards when results arrive, bring first/last/previous/next gallery pages into view and expose audio seeking as a labelled keyboard slider. Keep the unfiltered count on empty searches, name file actions per row and preserve custom device types and zero ports through edits. Verify `TestOperationalMediaLoadingPagingAndKeyboardBrowser`, `TestOperationalMediaAndKnowledgeBrowser`, and `TestOperationalFormsBrowser`.
+- Knowledge create dialogs give Contact, Device, SSH credential, Secret, Appointment and Task fields distinct accessible names and keyboard order. The browser check uses empty synthetic records, traverses each field and exits without saving. Verify `TestKnowledgeModalInputNamesBrowser`.
 - Container cards name each action with its target, localize Docker states and elapsed times, and preserve the original status in the tooltip. Keep Invasion unavailable after a disabled or failed list request, including during search and tab changes. Enable editing only after both lists load. Verify with `TestOperationalContainersAndInvasionBrowser`.
 - Search fields on operational pages use `pw-search` (often dual-classed with
   legacy ids such as `ct-search`, `sk-search`, `kc-search`, or
