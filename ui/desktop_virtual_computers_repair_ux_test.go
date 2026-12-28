@@ -165,11 +165,13 @@ func TestVirtualComputersRepairDegradesAndBlocksAffectedJobsBrowser(t *testing.T
 	page.MustEval(`() => window.VirtualComputersApp.dispose('repair-gates-agent-jobs')`)
 
 	for _, check := range []struct {
-		name   string
-		status string
+		name       string
+		status     string
+		messageKey string
+		repair     bool
 	}{
-		{name: "workspace-not-ready", status: `{"repair_required":false,"workspace_ready":false,"workspace_agent_upgrade_required":false,"capabilities":{"volume_retention":true}}`},
-		{name: "workspace-upgrade-required", status: `{"repair_required":false,"workspace_ready":true,"workspace_agent_upgrade_required":true,"capabilities":{"volume_retention":true}}`},
+		{name: "workspace-not-ready", status: `{"repair_required":false,"workspace_ready":false,"workspace_agent_upgrade_required":false,"capabilities":{"volume_retention":true}}`, messageKey: "desktop.virtual_computers_err_workspace_compatibility_unverified"},
+		{name: "workspace-upgrade-required", status: `{"repair_required":true,"workspace_ready":false,"workspace_agent_upgrade_required":true,"capabilities":{"volume_retention":true}}`, messageKey: "desktop.virtual_computers_repair_required", repair: true},
 	} {
 		page = loadRepairUXApp(t, check.name, check.status)
 		for index, section := range []string{"machines", "workspaces", "volumes"} {
@@ -182,8 +184,12 @@ func TestVirtualComputersRepairDegradesAndBlocksAffectedJobsBrowser(t *testing.T
 			if got := page.MustElement(".vc-status").MustText(); !strings.Contains(got, "desktop.virtual_computers_health_degraded") {
 				t.Fatalf("%s status = %q, want degraded", section, got)
 			}
-			if !page.MustEval(`() => document.querySelector('[data-role="workspace-check-banner"]')?.textContent.includes('desktop.virtual_computers_err_workspace_agent_upgrade_required') && document.querySelector('[data-action="new-agent-job"]').disabled && document.querySelector('[data-action="new-agent-job"]').title === 'desktop.virtual_computers_assign_blocked'`).Bool() {
-				t.Fatalf("workspace readiness warning or job guard missing in %s", section)
+			if !check.repair {
+				if !page.MustEval(`key => document.querySelector('[data-role="workspace-check-banner"]')?.textContent.includes(key) && document.querySelector('[data-role="repair-banner"]') === null && document.querySelector('[data-action="run-setup"]') === null && document.querySelector('[data-action="new-agent-job"]').disabled && document.querySelector('[data-action="new-agent-job"]').title === 'desktop.virtual_computers_assign_blocked'`, check.messageKey).Bool() {
+					t.Fatalf("unverified workspace warning or job guard missing in %s", section)
+				}
+			} else if !page.MustEval(`key => document.querySelector('[data-role="repair-banner"]')?.textContent.includes(key) && document.querySelector('[data-action="run-setup"]') !== null && document.querySelector('[data-action="new-agent-job"]').disabled`, check.messageKey).Bool() {
+				t.Fatalf("confirmed mismatch repair action or job guard missing in %s", section)
 			}
 			if section == "workspaces" && !page.MustEval(`() => document.querySelector('[data-action="ask-agent"]').disabled`).Bool() {
 				t.Fatal("workspace job remained startable after the workspace check failed")

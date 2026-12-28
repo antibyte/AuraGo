@@ -1,4 +1,6 @@
 {
+  "desktop.virtual_computers_err_workspace_guest_unverified": "Gjestet fullførte ikke en bekreftet arbeidsområdehåndtrykk. Kontroller datamaskinens status og prøv igjen; reparasjon av avbildningen er ikke bekreftet.",
+  "desktop.virtual_computers_err_workspace_compatibility_unverified": "Kompatibiliteten til arbeidsområdet kunne ikke bekreftes. Kontroller om kontrollplanet er tilgjengelig, og prøv igjen. Behov for reparasjon er ikke bekreftet.",
   "voxel_territory.multiplayer": "Flerspiller",
   "voxel_territory.callsign": "Spillernavn",
   "voxel_territory.preferredSide": "Foretrukket lag",

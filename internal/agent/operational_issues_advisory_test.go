@@ -115,7 +115,7 @@ func TestOperationalIssueNoticeKeepsSupervisorFindingsApartFromReflection(t *tes
 func TestOperationalIssueNoticeLocalizesKnownFindings(t *testing.T) {
 	i18n.Load(ui.Content, slog.Default())
 	issues := []planner.OperationalIssueNotice{
-		{Title: "Virtual workspace guest protocol", Detail: "workspace_agent_upgrade_required: old runtime", Severity: "error", Occurrences: 3},
+		{Title: "Virtual workspace guest protocol", Detail: "workspace_protocol_incompatible: old runtime", Severity: "error", Occurrences: 3},
 		{Title: "Maintenance phase did not complete", Detail: "status=partial deferred=1 error_codes=deferred_work", Severity: "warning"},
 	}
 	one := formatOperationalIssueNotice("de", issues[:1])
@@ -128,8 +128,12 @@ func TestOperationalIssueNoticeLocalizesKnownFindings(t *testing.T) {
 	issues[0].Advisory = true
 	issues[1].Detail = "other diagnosis"
 	mixed := formatOperationalIssueNotice("de", issues)
-	if !strings.Contains(mixed, "workspace_agent_upgrade_required") || !strings.Contains(mixed, "other diagnosis") {
+	if !strings.Contains(mixed, "workspace_protocol_incompatible") || !strings.Contains(mixed, "other diagnosis") {
 		t.Fatal("changed advisory or unrelated diagnostics")
+	}
+	legacy := formatOperationalIssueNotice("de", []planner.OperationalIssueNotice{{Title: "Virtual workspace guest protocol", Detail: "workspace_agent_upgrade_required: historical ambiguous status", Severity: "warning"}})
+	if !strings.Contains(legacy, "Kompatibilität") || strings.Contains(legacy, "Basisabbild") || strings.Contains(legacy, "workspace_agent_upgrade_required") {
+		t.Fatalf("legacy ambiguous notice still recommends repair: %q", legacy)
 	}
 }
 

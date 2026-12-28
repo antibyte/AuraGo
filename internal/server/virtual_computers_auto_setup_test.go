@@ -22,10 +22,14 @@ func TestStartupAutoSetupChecksHealthyBoringdWorkspaceAssets(t *testing.T) {
 	for _, tc := range []struct {
 		name        string
 		fingerprint string
-		wantRepair  bool
+		statusCode  int
+		body        string
+		wantSetup   bool
 	}{
 		{name: "current", fingerprint: virtualcomputers.WorkspaceAssetFingerprint()},
-		{name: "stale", fingerprint: "outdated-workspace-assets", wantRepair: true},
+		{name: "confirmed mismatch", fingerprint: strings.Repeat("a", 64), wantSetup: true},
+		{name: "probe unavailable", statusCode: http.StatusBadGateway, body: `{"error":"opaque synthetic probe failure"}`},
+		{name: "incomplete response", body: `{}`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			restore := setVirtualComputersAutoSetupTestHooks(t)
@@ -42,6 +46,12 @@ func TestStartupAutoSetupChecksHealthyBoringdWorkspaceAssets(t *testing.T) {
 				case "/healthz":
 					w.WriteHeader(http.StatusOK)
 				case "/v1/workspace/capabilities":
+					if tc.statusCode != 0 {
+						w.WriteHeader(tc.statusCode)
+						_, _ = w.Write([]byte(tc.body))
+						probed <- struct{}{}
+						return
+					}
 					_ = json.NewEncoder(w).Encode(virtualcomputers.WorkspaceControlPlaneStatus{
 						ProtocolVersion:  virtualcomputers.WorkspaceProtocolVersion,
 						AssetFingerprint: tc.fingerprint,
@@ -70,11 +80,11 @@ func TestStartupAutoSetupChecksHealthyBoringdWorkspaceAssets(t *testing.T) {
 			case <-time.After(time.Second):
 				t.Fatal("healthy boringd workspace was not checked")
 			}
-			if tc.wantRepair {
+			if tc.wantSetup {
 				select {
 				case <-started:
 				case <-time.After(time.Second):
-					t.Fatal("stale workspace did not schedule repair")
+					t.Fatal("confirmed workspace incompatibility did not schedule setup")
 				}
 			} else {
 				select {
@@ -107,7 +117,7 @@ func TestStartupAutoSetupIgnoresSupersededWorkspaceProbe(t *testing.T) {
 			<-release
 			_ = json.NewEncoder(w).Encode(virtualcomputers.WorkspaceControlPlaneStatus{
 				ProtocolVersion:  virtualcomputers.WorkspaceProtocolVersion,
-				AssetFingerprint: "outdated-workspace-assets",
+				AssetFingerprint: strings.Repeat("a", 64),
 			})
 		default:
 			http.NotFound(w, r)

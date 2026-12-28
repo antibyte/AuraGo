@@ -64,13 +64,20 @@ func (m *WorkspaceManager) AdoptMachine(ctx context.Context, cfg ToolConfig, ide
 	if err := requireWorkspaceControlPlane(ctx, client); err != nil {
 		var rpcErr WorkspaceRPCError
 		if errors.As(err, &rpcErr) && rpcErr.Code == "workspace_agent_upgrade_required" {
+			m.reportIssue(WorkspaceOperationalIssue{Kind: "control_plane_probe_unverified", Resolved: true, Detail: "The control-plane compatibility response was received."})
+			m.reportIssue(WorkspaceOperationalIssue{Kind: "guest_protocol", Detail: "workspace_protocol_incompatible: the control plane reports an incompatible workspace protocol or asset fingerprint", Severity: "error"})
 			return Workspace{}, false, WorkspaceRPCError{
 				Code:    "control_plane_repair_required",
 				Message: "AuraGo was updated, but Install / Repair has not finished on the virtual computer host yet. Run Install / Repair, then start a new computer.",
 			}
 		}
+		if errors.As(err, &rpcErr) && rpcErr.Code == "workspace_compatibility_unverified" {
+			m.reportIssue(WorkspaceOperationalIssue{Kind: "control_plane_probe_unverified", Detail: "workspace_compatibility_unverified: the control-plane compatibility check did not complete", Severity: "warning"})
+		}
 		return Workspace{}, false, err
 	}
+	m.reportIssue(WorkspaceOperationalIssue{Kind: "control_plane_probe_unverified", Resolved: true, Detail: "Workspace compatibility was verified."})
+	m.reportIssue(WorkspaceOperationalIssue{Kind: "guest_protocol", Resolved: true, Detail: "Workspace control-plane protocol and runtime assets are compatible."})
 	machine, err := client.GetMachine(ctx, machineID)
 	if err != nil {
 		var restErr RESTError
@@ -86,11 +93,9 @@ func (m *WorkspaceManager) AdoptMachine(ctx context.Context, cfg ToolConfig, ide
 	capabilities, handshakeErr := WorkspaceHandshake(handshakeCtx, m.transportFactory(client), machineID, "")
 	cancel()
 	if handshakeErr != nil {
-		m.reportIssue(WorkspaceOperationalIssue{Kind: "guest_protocol", Detail: security.Scrub(handshakeErr.Error()), Severity: "warning"})
-		return Workspace{}, false, WorkspaceRPCError{
-			Code:    "workspace_agent_upgrade_required",
-			Message: "This computer was started from an image without the current AuraGo workspace agent. Run Install / Repair, then start a new computer.",
-		}
+		issueKind, issueDetail, failure := workspaceGuestHandshakeFailure(handshakeErr)
+		m.reportIssue(WorkspaceOperationalIssue{Kind: issueKind, WorkspaceID: reopenID, MachineID: machineID, Detail: issueDetail, Severity: "warning"})
+		return Workspace{}, false, failure
 	}
 
 	now := m.now()
@@ -133,7 +138,11 @@ func (m *WorkspaceManager) AdoptMachine(ctx context.Context, cfg ToolConfig, ide
 	}
 	if reopenID != "" {
 		m.forgetGUI(reopenID)
+		m.reportIssue(WorkspaceOperationalIssue{Kind: "guest_protocol", WorkspaceID: reopenID, Resolved: true, Detail: "The guest workspace protocol was verified."})
+		m.reportIssue(WorkspaceOperationalIssue{Kind: "guest_handshake_unverified", WorkspaceID: reopenID, Resolved: true, Detail: "The guest workspace handshake was verified."})
 	}
+	m.reportIssue(WorkspaceOperationalIssue{Kind: "guest_protocol", MachineID: machineID, Resolved: true, Detail: "The guest workspace protocol was verified."})
+	m.reportIssue(WorkspaceOperationalIssue{Kind: "guest_handshake_unverified", MachineID: machineID, Resolved: true, Detail: "The guest workspace handshake was verified."})
 	_ = m.recordEvent(ctx, workspace.ID, "workspace_adopted", "Computer assigned to the agent", map[string]interface{}{
 		"machine_id": machineID, "template": template, "reopened": reopenID != "",
 	})

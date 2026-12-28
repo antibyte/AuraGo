@@ -1,4 +1,6 @@
 {
+  "desktop.virtual_computers_err_workspace_guest_unverified": "客户机未能完成经过验证的工作区握手。请检查电脑状态并重试；尚未确认需要修复镜像。",
+  "desktop.virtual_computers_err_workspace_compatibility_unverified": "无法验证工作区兼容性。请检查控制平面是否可用，然后重试。尚未确认需要修复。",
   "voxel_territory.multiplayer": "多人游戏",
   "voxel_territory.callsign": "玩家名称",
   "voxel_territory.preferredSide": "首选阵营",

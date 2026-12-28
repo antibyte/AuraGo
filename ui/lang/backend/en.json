@@ -1,4 +1,5 @@
 {
+  "backend.operational_workspace_unverified": "Virtual workspace compatibility could not be verified. Check control-plane and guest status before considering an image repair.",
   "backend.deeptutor_requires_login": "DeepTutor and Open WebUI with a relay require AuraGo login. Uninstall them before disabling login.",
   "backend.speech_lab_llm_unavailable": "The selected Speech Lab LLM provider is unavailable. No fallback provider was used.",
   "backend.operational_issue_notice_title": "Operational issues",

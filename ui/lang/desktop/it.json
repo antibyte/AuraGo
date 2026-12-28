@@ -1,4 +1,6 @@
 {
+  "desktop.virtual_computers_err_workspace_guest_unverified": "Il guest non ha completato un handshake verificato dell'area di lavoro. Controlla lo stato del computer e riprova; la riparazione dell'immagine non è confermata.",
+  "desktop.virtual_computers_err_workspace_compatibility_unverified": "Non è stato possibile verificare la compatibilità dell'area di lavoro. Controlla la disponibilità del piano di controllo e riprova. La necessità di una riparazione non è confermata.",
   "voxel_territory.multiplayer": "Multigiocatore",
   "voxel_territory.callsign": "Nome giocatore",
   "voxel_territory.preferredSide": "Squadra preferita",

@@ -1,4 +1,6 @@
 {
+  "desktop.virtual_computers_err_workspace_guest_unverified": "El sistema invitado no completó una negociación verificada del espacio de trabajo. Comprueba el estado del ordenador e inténtalo de nuevo; no se ha confirmado que haya que reparar la imagen.",
+  "desktop.virtual_computers_err_workspace_compatibility_unverified": "No se pudo verificar la compatibilidad del espacio de trabajo. Comprueba la disponibilidad del plano de control e inténtalo de nuevo. No se ha confirmado que haga falta reparar.",
   "voxel_territory.multiplayer": "Multijugador",
   "voxel_territory.callsign": "Nombre de jugador",
   "voxel_territory.preferredSide": "Equipo preferido",

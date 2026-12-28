@@ -1,4 +1,6 @@
 {
+  "desktop.virtual_computers_err_workspace_guest_unverified": "ゲストとのワークスペース認証を確認できませんでした。コンピューターの状態を確認して、もう一度お試しください。イメージの修復が必要とは確認されていません。",
+  "desktop.virtual_computers_err_workspace_compatibility_unverified": "ワークスペースの互換性を確認できませんでした。制御プレーンの状態を確認して、もう一度お試しください。修復が必要とは確認されていません。",
   "voxel_territory.multiplayer": "マルチプレイ",
   "voxel_territory.callsign": "プレイヤー名",
   "voxel_territory.preferredSide": "希望チーム",

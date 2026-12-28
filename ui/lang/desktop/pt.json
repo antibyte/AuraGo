@@ -1,4 +1,6 @@
 {
+  "desktop.virtual_computers_err_workspace_guest_unverified": "O convidado não concluiu uma ligação verificada à área de trabalho. Verifica o estado do computador e tenta novamente; não foi confirmada a necessidade de reparar a imagem.",
+  "desktop.virtual_computers_err_workspace_compatibility_unverified": "Não foi possível verificar a compatibilidade da área de trabalho. Verifica a disponibilidade do plano de controlo e tenta novamente. Não foi confirmada a necessidade de reparação.",
   "voxel_territory.multiplayer": "Multijogador",
   "voxel_territory.callsign": "Nome de jogador",
   "voxel_territory.preferredSide": "Equipa preferida",

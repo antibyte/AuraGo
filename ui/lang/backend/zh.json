@@ -1,4 +1,5 @@
 {
+  "backend.operational_workspace_unverified": "无法验证虚拟工作区兼容性。考虑修复镜像前，请检查控制平面和客户机的状态。",
   "backend.deeptutor_requires_login": "DeepTutor 和使用中继的 Open WebUI 需要启用 AuraGo 登录。请先卸载它们，再关闭登录。",
   "backend.speech_lab_llm_unavailable": "所选 Speech Lab LLM 提供商不可用，未使用任何备用提供商。",
   "backend.operational_issue_notice_title": "运行问题",

@@ -1,4 +1,5 @@
 {
+  "backend.operational_workspace_unverified": "Kompatibiliteten til det virtuelle arbeidsområdet kunne ikke bekreftes. Kontroller kontrollplanet og gjestens status før du vurderer å reparere avbildningen.",
   "backend.deeptutor_requires_login": "DeepTutor og Open WebUI med relé krever innlogging i AuraGo. Avinstaller dem før du slår av innlogging.",
   "backend.speech_lab_llm_unavailable": "Den valgte Speech Lab-LLM-leverandøren er ikke tilgjengelig. Ingen reserveleverandør ble brukt.",
   "backend.operational_issue_notice_title": "Driftsproblemer",
