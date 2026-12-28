@@ -200,8 +200,9 @@ The Service owns authorization, read-only state, mutation locks and cache invali
 - Install the monolithic entry last. Create workspace files exclusively. An
   exact size and SHA-256 match for a known earlier default or recorded managed
   versioned entry selects a side-by-side upgrade under `Apps/nasscad/<version>/`.
-  Preserve edited r2 and r3 entries when advancing the bundled installation to r4.
-  Keep edited entries active, including an edited selected r2 directory. Record
+  Keep edited entries active. The server and Desktop launcher must recognize
+  the same managed paths (base, r2, r3 and r4) and reject unknown revisions.
+  Record
   the reserved upgrade directory in `desktop_meta` before writing companions and
   never claim a pre-existing directory. Bootstrap supplies `workspace_entry` for
   the selected installation. Verify `TestSeedNasscad*` and `TestNasscad*`.

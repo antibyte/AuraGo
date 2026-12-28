@@ -25,7 +25,8 @@ const nasscadUpgradeDir = nasscadDefaultDir + "/" + nasscadBundledVersion
 const nasscadUpgradeKey = "desktop_bundled_app_nasscad_upgrade_dir"
 
 func isNasscadUpgradeDir(dir string) bool {
-	return dir == nasscadPreviousDir || dir == nasscadPreviousDir+"-r2" || dir == nasscadUpgradeDir
+	return dir == nasscadPreviousDir || dir == nasscadPreviousDir+"-r2" ||
+		dir == nasscadPreviousDir+"-r3" || dir == nasscadUpgradeDir
 }
 
 func previousNasscadFingerprint(size int64) (string, bool) {

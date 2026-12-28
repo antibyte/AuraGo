@@ -27,18 +27,15 @@ func TestPreviousNasscadFingerprintRecognizesR3AndRetainsOlderEntries(t *testing
 		if !matchesPreviousNasscadFingerprint(tc.size, tc.hash) {
 			t.Errorf("known NASSCAD entry size %d was not recognized", tc.size)
 		}
-	}
-	if matchesPreviousNasscadFingerprint(7759708, "wrong") {
-		t.Fatal("an r2-sized edited entry must not qualify for an automatic upgrade")
-	}
-	if matchesPreviousNasscadFingerprint(7759709, cases[0].hash) {
-		t.Fatal("a changed r2 size must not qualify for an automatic upgrade")
+		if matchesPreviousNasscadFingerprint(tc.size, "wrong") || matchesPreviousNasscadFingerprint(tc.size+1, tc.hash) {
+			t.Errorf("modified NASSCAD entry with original size %d qualified for upgrade", tc.size)
+		}
 	}
 	for _, dir := range []string{
 		nasscadDefaultDir + "/" + nasscadBundledBaseVersion,
 		nasscadDefaultDir + "/" + nasscadBundledBaseVersion + "-r2",
 		nasscadDefaultDir + "/" + nasscadBundledBaseVersion + "-r3",
-		nasscadUpgradeDir,
+		nasscadPreviousDir + "-r4",
 	} {
 		if !isNasscadUpgradeDir(dir) {
 			t.Errorf("versioned NASSCAD directory %q was not recognized", dir)
@@ -46,7 +43,9 @@ func TestPreviousNasscadFingerprintRecognizesR3AndRetainsOlderEntries(t *testing
 	}
 	for _, dir := range []string{
 		nasscadDefaultDir + "/" + nasscadBundledBaseVersion + "-r0",
-		nasscadPreviousDir + "-r4",
+		nasscadPreviousDir + "-r5",
+		nasscadPreviousDir + "-r03",
+		nasscadPreviousDir + "-r3/..",
 		nasscadDefaultDir + "/" + nasscadBundledBaseVersion + "-r2-copy",
 		nasscadDefaultDir + "/../other",
 	} {
