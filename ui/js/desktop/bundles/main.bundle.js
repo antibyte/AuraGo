@@ -20341,16 +20341,20 @@ function wireWindow(win, id) {
     function renderSpacePager() {
         let pager = document.getElementById('vd-space-pager');
         const system = document.querySelector('.vd-taskbar-system');
-        if (!pager && system) {
+        const overflow = document.getElementById('vd-taskbar-overflow');
+        const host = overflow && overflow.parentElement === system ? overflow : system;
+        if (!host) return;
+        if (!pager) {
             pager = document.createElement('div');
             pager.id = 'vd-space-pager';
             pager.className = 'vd-space-pager';
             pager.setAttribute('role', 'group');
-            const notifyBtn = document.getElementById('vd-notification-button');
-            if (notifyBtn) system.insertBefore(pager, notifyBtn);
-            else system.prepend(pager);
+            host.appendChild(pager);
         }
         if (!pager) return;
+        if (pager.parentElement !== host) host.appendChild(pager);
+        const notifyBtn = document.getElementById('vd-notification-button');
+        if (notifyBtn && notifyBtn.parentElement === host && pager.nextSibling !== notifyBtn) host.insertBefore(pager, notifyBtn);
         pager.hidden = !spacesEnabled();
         pager.setAttribute('aria-label', t('desktop.space'));
         pager.innerHTML = workspaceRecords().map(workspace => {
@@ -37824,6 +37828,8 @@ if (appId === 'pixel') {
     // Real input inside an app frame reaches the shell only as a report of that frame (desktop_sdk_channel.go).
     // It closes what a click on the desktop would close.
     function closeShellMenus() {
+        closeWidgetDrawer();
+        setCompactTaskbarOverflowOpen(false);
         closeContextMenu();
         closeWindowMenu();
         closeStartMenu();
@@ -37836,8 +37842,11 @@ if (appId === 'pixel') {
 
     function shellMenuOpen() {
         const start = $('vd-start-menu');
+        const drawer = document.getElementById('vd-widget-drawer');
         return !!(state.contextMenu || document.querySelector('.vd-window-menu.open:not(.closing)')
-            || (start && !start.hidden && start.dataset.motionState !== 'closing'));
+            || (start && !start.hidden && start.dataset.motionState !== 'closing')
+            || drawer?.classList.contains('open')
+            || document.getElementById('vd-taskbar-overflow')?.dataset.open === 'true');
     }
 
     let shellMenusReported = false;
@@ -38511,6 +38520,8 @@ if (appId === 'pixel') {
     }
 
     function wireChrome() {
+        window.addEventListener('keydown', handleWidgetDrawerEscapeKeydown, true);
+        window.addEventListener('keyup', handleWidgetDrawerEscapeKeyup, true);
         $('vd-start-button').addEventListener('click', toggleStartMenu);
         $('vd-agent-button').addEventListener('click', () => openApp('agent-chat'));
         const liveSpeechButton = $('vd-live-speech-button');
@@ -38584,6 +38595,7 @@ if (appId === 'pixel') {
                 closeStartMenu();
             }
         });
+        wireCompactTaskbar();
         const taskbarEl = document.querySelector('.vd-taskbar');
         if (taskbarEl) {
             taskbarEl.addEventListener('contextmenu', (event) => {
@@ -38624,56 +38636,146 @@ if (appId === 'pixel') {
         window.addEventListener('message', handleSDKChannelHandshake);
     }
 
+    function wireCompactTaskbar() {
+        const more = document.getElementById('vd-taskbar-more');
+        const overview = document.getElementById('vd-taskbar-window-overview');
+        const panel = document.getElementById('vd-taskbar-overflow');
+        if (!more || !overview || !panel) return;
+
+        const compact = window.matchMedia('(max-width: 540px)');
+        const isCompact = () => compact.matches && document.body?.dataset.shell !== 'dock';
+        const close = (restoreFocus = false) => setCompactTaskbarOverflowOpen(false, restoreFocus);
+        const sync = () => {
+            const enabled = isCompact();
+            more.hidden = !enabled;
+            overview.hidden = !enabled;
+            if (!enabled) close(false);
+        };
+
+        more.addEventListener('click', event => {
+            if (panel.dataset.open === 'true') {
+                close(false);
+                return;
+            }
+            setCompactTaskbarOverflowOpen(true);
+            panel.querySelector('button:not([disabled]), [role="button"]')?.focus({ preventScroll: true });
+        });
+        overview.addEventListener('click', event => {
+            event.preventDefault();
+            showWindowSwitcher(overview);
+        });
+        panel.addEventListener('click', event => {
+            const target = event.target instanceof Element ? event.target : null;
+            const control = target?.closest('button, [role="button"]');
+            if (!control || control.id === 'vd-widget-drawer-btn') return;
+            queueMicrotask(() => {
+                if (panel.dataset.open !== 'true') return;
+                close(panel.contains(document.activeElement));
+            });
+        }, true);
+        document.addEventListener('click', event => {
+            if (panel.dataset.open !== 'true') return;
+            const path = event.composedPath();
+            if (path.includes(panel) || path.includes(more)
+                || path.some(node => node instanceof Element && node.matches('#vd-widget-drawer, #vd-widget-drawer-backdrop'))) return;
+            close(false);
+        });
+        compact.addEventListener?.('change', sync);
+        window.addEventListener('resize', sync, { passive: true });
+        window.addEventListener('aurago:desktop-settings', sync);
+        sync();
+    }
+
+    function setCompactTaskbarOverflowOpen(open, restoreFocus = false) {
+        const panel = document.getElementById('vd-taskbar-overflow');
+        const more = document.getElementById('vd-taskbar-more');
+        if (!panel || !more) return;
+        const wasOpen = panel.dataset.open === 'true';
+        panel.dataset.open = open ? 'true' : 'false';
+        more.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (restoreFocus && !more.hidden) more.focus();
+        if (wasOpen !== open) reportShellMenus();
+    }
+
     function toggleWidgetDrawer() {
         const drawer = document.getElementById('vd-widget-drawer');
         const backdrop = document.getElementById('vd-widget-drawer-backdrop');
         if (!drawer || !backdrop) return;
-        const drawerBtn = document.getElementById('vd-widget-drawer-btn');
-
-        const closeDrawer = () => {
-            drawer.classList.remove('open');
-            drawer.setAttribute('aria-hidden', 'true');
-            drawer.setAttribute('inert', '');
-            backdrop.classList.remove('active');
-            if (drawerBtn) {
-                drawerBtn.setAttribute('aria-expanded', 'false');
-                if (drawerBtn.getClientRects().length) drawerBtn.focus();
-            }
-            window.setTimeout(() => {
-                if (!drawer.classList.contains('open')) backdrop.hidden = true;
-            }, 220);
-        };
-
         if (drawer.classList.contains('open')) {
             desktopSound('menu.close');
-            closeDrawer();
+            closeWidgetDrawer();
             return;
         }
 
         desktopSound('menu.open');
         drawer.classList.add('open');
-        drawer.setAttribute('aria-hidden', 'false');
         drawer.removeAttribute('inert');
+        drawer.setAttribute('aria-hidden', 'false');
         backdrop.hidden = false;
+        const drawerBtn = document.getElementById('vd-widget-drawer-btn');
         if (drawerBtn) drawerBtn.setAttribute('aria-expanded', 'true');
+        reportShellMenus();
         window.requestAnimationFrame(() => backdrop.classList.add('active'));
 
         if (!drawer.dataset.controlsWired) {
             drawer.dataset.controlsWired = 'true';
-            backdrop.addEventListener('click', closeDrawer);
+            backdrop.addEventListener('click', closeWidgetDrawer);
             const closeBtn = document.getElementById('vd-widget-drawer-close');
-            if (closeBtn) closeBtn.addEventListener('click', closeDrawer);
-            document.addEventListener('keydown', (event) => {
-                if (event.key === 'Escape' && drawer.classList.contains('open')) {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    closeDrawer();
-                }
-            });
+            if (closeBtn) closeBtn.addEventListener('click', closeWidgetDrawer);
         }
 
         renderWidgetDrawerContent(drawer);
     }
+
+    function closeWidgetDrawer() {
+        const drawer = document.getElementById('vd-widget-drawer');
+        const backdrop = document.getElementById('vd-widget-drawer-backdrop');
+        if (!drawer || !backdrop || !drawer.classList.contains('open')) return false;
+        const drawerBtn = document.getElementById('vd-widget-drawer-btn');
+        drawer.classList.remove('open');
+        backdrop.classList.remove('active');
+        if (drawerBtn) {
+            drawerBtn.setAttribute('aria-expanded', 'false');
+            if (drawerBtn.getClientRects().length) drawerBtn.focus({ preventScroll: true });
+        }
+        drawer.setAttribute('inert', '');
+        drawer.setAttribute('aria-hidden', 'true');
+        window.setTimeout(() => {
+            if (!drawer.classList.contains('open')) backdrop.hidden = true;
+        }, 220);
+        reportShellMenus();
+        return true;
+    }
+
+    let shellEscapeOwner = '';
+
+    function handleWidgetDrawerEscapeKeydown(event) {
+        if (event.key !== 'Escape') return;
+        if (shellEscapeOwner) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            return;
+        }
+        const drawer = document.getElementById('vd-widget-drawer');
+        const panel = document.getElementById('vd-taskbar-overflow');
+        if (event.defaultPrevented) return;
+        if (drawer?.classList.contains('open')) shellEscapeOwner = 'widget-drawer';
+        else if (panel?.dataset.open === 'true') shellEscapeOwner = 'taskbar-overflow';
+        else return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        if (shellEscapeOwner === 'widget-drawer') toggleWidgetDrawer();
+        else setCompactTaskbarOverflowOpen(false, true);
+    }
+
+    function handleWidgetDrawerEscapeKeyup(event) {
+        if (event.key !== 'Escape' || !shellEscapeOwner) return;
+        shellEscapeOwner = '';
+        event.preventDefault();
+        event.stopImmediatePropagation();
+    }
+
+    window.addEventListener('blur', () => { shellEscapeOwner = ''; });
 
     function wireStartMenuSwipe() {
         const menu = $('vd-start-menu');
