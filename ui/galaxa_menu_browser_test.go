@@ -108,6 +108,16 @@ func TestGalaxaPauseControlsBrowser(t *testing.T) {
 	}`).Bool() {
 		t.Fatal("pause actions are not visible native controls with accessible names")
 	}
+	if !page.MustEval(`()=>{
+		const names=['resume','restart','quit'].map(name=>game.t('galaxa.'+name)),drawn=[];
+		const draw=game.c.fillText;
+		game.c.fillText=function(text,...args){if(names.includes(String(text)))drawn.push(String(text));return draw.apply(this,[text,...args])};
+		try{game.renderFrame()}finally{game.c.fillText=draw}
+		const buttons=[...document.querySelectorAll('[data-pause-action]')];
+		return drawn.length===0&&buttons.every((button,index)=>button.textContent===names[index]);
+	}`).Bool() {
+		t.Fatal("pause action names were duplicated in canvas text or missing from native controls")
+	}
 	if err := page.Keyboard.Press(input.ArrowDown); err != nil {
 		t.Fatal(err)
 	}
@@ -191,12 +201,38 @@ func TestGalaxaPauseControlsBrowser(t *testing.T) {
 	}
 	page.MustWait(`()=>game.G.st==='PAUSED'&&!!document.querySelector('[data-pause-action="quit"]')`)
 	page.MustEval(`()=>{window.quitClickCount=0;document.querySelector('[data-pause-action="quit"]').addEventListener('click',()=>window.quitClickCount++)}`)
+	page.MustEval(`()=>{window.pauseCanvasPointerUps=0;document.querySelector('.galaxa-canvas').addEventListener('pointerup',()=>window.pauseCanvasPointerUps++)}`)
+	point := page.MustEval(`()=>{const r=document.querySelector('[data-pause-action="quit"]').getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}}`)
+	if err := page.Mouse.MoveTo(proto.Point{X: point.Get("x").Num(), Y: point.Get("y").Num()}); err != nil {
+		t.Fatal(err)
+	}
+	if !page.MustEval(`()=>document.querySelector('[data-pause-action="quit"]:hover')!==null`).Bool() {
+		t.Fatal("pause action did not receive pointer hover")
+	}
+	if err := page.Mouse.Click(proto.InputMouseButtonLeft, 1); err != nil {
+		t.Fatal(err)
+	}
+	page.MustWait(`()=>game.G.st==='TITLE'&&document.activeElement?.dataset.titleAction==='start'&&window.quitClickCount===1`)
+	if !page.MustEval(`()=>window.pauseCanvasPointerUps===0&&window.pauseActionCount===2`).Bool() {
+		t.Fatal("pointer action reached the canvas or activated more than once")
+	}
+	page.MustElement(`[data-title-action="start"]`).MustClick()
+	page.MustWait(`()=>['STAGE_INTRO','PLAYING'].includes(game.G.st)`)
+	page.MustEval(`()=>{game.G.st='PLAYING';game.G.p.inv=1e8;game.renderFrame()}`)
+	if err := page.Keyboard.Press(input.Escape); err != nil {
+		t.Fatal(err)
+	}
+	if err := page.Keyboard.Release(input.Escape); err != nil {
+		t.Fatal(err)
+	}
+	page.MustWait(`()=>game.G.st==='PAUSED'&&!!document.querySelector('[data-pause-action="quit"]')`)
+	page.MustEval(`()=>document.querySelector('[data-pause-action="quit"]').addEventListener('click',()=>window.quitClickCount++)`)
 	points := 1
 	if err := (proto.EmulationSetTouchEmulationEnabled{Enabled: true, MaxTouchPoints: &points}).Call(page); err != nil {
 		t.Fatal(err)
 	}
 	defer func() { _ = (proto.EmulationSetTouchEmulationEnabled{Enabled: false}).Call(page) }()
-	point := page.MustEval(`()=>{const r=document.querySelector('[data-pause-action="quit"]').getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}}`)
+	point = page.MustEval(`()=>{const r=document.querySelector('[data-pause-action="quit"]').getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}}`)
 	if err := (proto.InputDispatchTouchEvent{Type: proto.InputDispatchTouchEventTypeTouchStart, TouchPoints: []*proto.InputTouchPoint{{X: point.Get("x").Num(), Y: point.Get("y").Num()}}}).Call(page); err != nil {
 		t.Fatal(err)
 	}
@@ -204,7 +240,10 @@ func TestGalaxaPauseControlsBrowser(t *testing.T) {
 	if err := (proto.InputDispatchTouchEvent{Type: proto.InputDispatchTouchEventTypeTouchEnd, TouchPoints: []*proto.InputTouchPoint{}}).Call(page); err != nil {
 		t.Fatal(err)
 	}
-	page.MustWait(`()=>game.G.st==='TITLE'&&document.activeElement?.dataset.titleAction==='start'&&window.quitClickCount===1`)
+	page.MustWait(`()=>game.G.st==='TITLE'&&document.activeElement?.dataset.titleAction==='start'&&window.quitClickCount===2`)
+	if !page.MustEval(`()=>window.pauseCanvasPointerUps===0&&window.pauseActionCount===3`).Bool() {
+		t.Fatal("touch action reached the canvas or activated more than once")
+	}
 	if !page.MustEval(`()=>errors.length===0`).Bool() {
 		t.Fatal("pause controls raised a browser error")
 	}

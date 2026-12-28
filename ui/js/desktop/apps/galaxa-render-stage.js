@@ -61,10 +61,9 @@
             ctx.c.fillStyle = 'rgba(5,10,23,0.85)'; ctx.c.fillRect(0, 0, ctx.W, ctx.H);
             label(ctx.t('galaxa.paused'), ctx.W / 2, 265, 28, '#e1be7d');
             label(ctx.t('galaxa.score') + ' ' + ctx.G.score, ctx.W / 2, 299, 16);
-            ['resume', 'restart', 'quit'].forEach((item, i) => {
+            for (let i = 0; i < 3; i++) {
                 panel(125, 329 + i * 53, 290, 42, i === ctx.G.pauseSel);
-                label(ctx.t('galaxa.' + item), ctx.W / 2, 357 + i * 53, 16, i === ctx.G.pauseSel ? '#e1be7d' : '#a1b7cb');
-            });
+            }
         }
         const settingKeys = { sound: 'sound', difficulty: 'difficulty', volume: 'volume', musicVolume: 'music_volume', sfxVolume: 'sfx_volume',
             reducedMotion: 'reduced_motion', ship: 'ship_select', mode: 'mode_label', crt: 'crt_effect', particles: 'particle_density',

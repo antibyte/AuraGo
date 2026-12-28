@@ -5627,12 +5627,12 @@ buttons and menu popovers remain excluded from those gestures.
 - `galaxa-*.js` implements Galaxa Deluxe, a modular Canvas 2D arcade shooter
   with procedural audio, biomed progression, parry/super combat, and persistent
   meta-progression. The title, settings and pause controls in
-  `galaxa-render-stage.js` retain their canvas art and expose translated native
-  controls. Keep keyboard focus, pointer/touch clicks and gamepad selection
-  aligned with the same game actions; a short Escape must pause or resume without
-  waiting for a simulation frame, and native pause actions must not also enter
-  the game input path. Restore focus to the game or title action after leaving
-  pause. Verify `TestGalaxaMenuKeyboardBrowser`,
+  `galaxa-render-stage.js` retain their canvas panels and expose translated
+  native controls for visible action names. Keep keyboard focus, pointer/touch
+  clicks and gamepad selection aligned with the same game actions; a short
+  Escape must pause or resume without waiting for a simulation frame, and native
+  pause actions must not also enter the game input path. Restore focus to the
+  game or title action after leaving pause. Verify `TestGalaxaMenuKeyboardBrowser`,
   `TestGalaxaPauseControlsBrowser` and `TestGalaxaArcadeInputBrowser`.
 - `log-viewer*.js` implements Log Viewer, a first-party desktop app for
   browsing and tailing AuraGo log files. Load order is
