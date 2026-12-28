@@ -6306,6 +6306,11 @@ registration lives in `internal/desktop/types.go`.
 - Current engine selection takes priority over a pinned toolbar fallback.
   Await clipboard commands; format disjoint selections as one native command.
   Formula recalculation events must not dirty the workbook.
+- Enter in the address field applies the requested range immediately and focuses
+  only the mounted Univer sheet canvas. If it has not mounted yet, defer focus
+  until the canvas appears and cancel that transfer if the user moves focus or
+  the document changes. Verify `TestDesktopSheetsAddressNavigationBrowser` and
+  `TestDesktopSheetsAddressNavigationDoesNotStealFocusBrowser`.
 - PATCH editor-v2 uses ETag preconditions and an original XLSX source. Keep the
   structure journal until its own save succeeds; stale responses cannot clear
   newer edits. Save As and recovery copies preserve the original source bytes.
