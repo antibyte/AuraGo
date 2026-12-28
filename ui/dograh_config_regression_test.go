@@ -139,7 +139,7 @@ func TestDograhProbeSendsOnlyIntentionalDraftBrowser(t *testing.T) {
 	page.MustEval(`()=>{
 		const root=document.getElementById('content');root.className='pw-page';root.dataset.workspacePage='config';
 		root.insertAdjacentHTML('beforeend','<div class="cfg-actions-row"><button id="dograh-test-btn" class="btn-save">🔌 Verbindung testen</button><button id="dograh-start-btn" class="btn-save btn-secondary">▶ Starten</button><button id="dograh-stop-btn" class="btn-save btn-secondary">■ Stoppen</button><button id="dograh-recreate-btn" class="btn-save btn-secondary">↻ Neu erstellen</button></div>');
-	});`)
+	}`)
 	if !page.MustEval(`()=>{
 		const row=document.querySelector('.cfg-actions-row:has(> #dograh-test-btn)');
 		const buttons=[...row.querySelectorAll('button')];const bounds=row.getBoundingClientRect();

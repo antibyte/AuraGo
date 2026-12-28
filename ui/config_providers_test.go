@@ -412,24 +412,20 @@ func TestConfigProvidersListUsesRolesCompactLimitsAndEditorTabs(t *testing.T) {
 
 func TestConfigProviderRoleLabelsAndFilterResetBrowser(t *testing.T) {
 	requirePrecisionBrowserSmoke(t)
-	page := newSmokeBrowser(t).MustPage(configRefreshFixtureOrigin(t, "en", false) + "/config#overview").Timeout(60 * time.Second)
+	page := newSmokeBrowser(t).MustPage(configRefreshFixtureOrigin(t, "en", false) + "/config#providers").Timeout(60 * time.Second)
 	defer page.MustClose()
-	waitForJSBool(t, page, `() => !!document.querySelector('.pw-overview-card')`)
-	got := page.MustEval(`async() => {
- const roles = ['primary_llm','helper_llm','vision','speech_to_text','llm_guardian','image_generation','video_generation','llm_router','co_agents','fallback_llm','forma','memory_analysis','personality','specialist','summary','embeddings'];
- const types = ['agnes','custom','groq','manifest','minimax','mistral','openai','openrouter','yepapi'];
- const originalCatalog = providerLoadCatalog;
- const fixture = roles.map((role, index) => ({
-  id:'fixture-provider-'+index, name:'Fixture provider '+index, model:'fixture-model-'+index,
-  type:types[index % types.length], api_key:'', references:[{role:role,path:'fixture.'+role}]
- }));
- try {
-  providerLoadCatalog = async () => ({ });
+	waitForJSBool(t, page, `() => !!document.querySelector('#prov-list-role')`)
+	got := page.MustEval(`() => {
+  const roles = ['primary_llm','helper_llm','vision','speech_to_text','llm_guardian','image_generation','video_generation','llm_router','co_agents','fallback_llm','forma','memory_analysis','personality','specialist','summary','embeddings'];
+  const types = ['agnes','custom','groq','manifest','minimax','mistral','openai','openrouter','yepapi'];
+  const fixture = roles.map((role, index) => ({
+   id:'fixture-provider-'+index, name:'Fixture provider '+index, model:'fixture-model-'+index,
+   type:types[index % types.length], api_key:'', references:[{role:role,path:'fixture.'+role}]
+  }));
   providersCache = fixture;
   providersLoaded = true;
   providersLoadError = '';
   providersDiagnostics = {missing_references:[]};
-  await selectSection('providers', {scrollBehavior:'auto'});
   providerRenderCards();
 
   const roleSelect = document.getElementById('prov-list-role');
@@ -479,10 +475,7 @@ func TestConfigProviderRoleLabelsAndFilterResetBrowser(t *testing.T) {
   const visible = [...document.querySelectorAll('#providers-list .prov-provider-card')].filter(card => !card.classList.contains('is-hidden')).length;
   if (search.value || typeSelect.value || roleSelect.value || visible !== roles.length || document.activeElement !== search) return 'clear-filter action did not reset or restore focus';
   return 'ok';
- } finally {
-  providerLoadCatalog = originalCatalog;
- }
-}`).String()
+}`).Str()
 	if got != "ok" {
 		t.Fatalf("provider role/filter regression: %s", got)
 	}
