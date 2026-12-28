@@ -1,4 +1,6 @@
 {
+  "desktop.unkernel_scroll_left": "Linux डेस्कटॉप को बाईं ओर स्क्रॉल करें",
+  "desktop.unkernel_scroll_right": "Linux डेस्कटॉप को दाईं ओर स्क्रॉल करें",
   "desktop.network_cameras.service_retry": "कैमरा सेवा उपलब्ध नहीं है। अगली जाँच {{seconds}} सेकंड में होगी।",
   "desktop.network_cameras.stream_retry": "वीडियो सिग्नल नहीं है। स्रोत जाँचें। स्थिति की अगली जाँच {{seconds}} सेकंड में होगी।",
   "voxel_territory.filmLine9_0": "पाँच जवान। एक मिशन।",

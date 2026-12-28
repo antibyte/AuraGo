@@ -1,4 +1,6 @@
 {
+  "desktop.unkernel_scroll_left": "Posunout plochu Linuxu doleva",
+  "desktop.unkernel_scroll_right": "Posunout plochu Linuxu doprava",
   "desktop.network_cameras.service_retry": "Služba kamer není dostupná. Další kontrola za {{seconds}} s.",
   "desktop.network_cameras.stream_retry": "Chybí obraz. Zkontroluj zdroj. Další kontrola stavu za {{seconds}} s.",
   "voxel_territory.filmLine9_0": "Pět mužů. Jeden úkol.",

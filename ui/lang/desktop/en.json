@@ -1,4 +1,6 @@
 {
+  "desktop.unkernel_scroll_left": "Scroll the Linux desktop left",
+  "desktop.unkernel_scroll_right": "Scroll the Linux desktop right",
   "desktop.network_cameras.service_retry": "Camera service unavailable. Next check in {{seconds}} s.",
   "desktop.network_cameras.stream_retry": "No video signal. Check the source. Next status check in {{seconds}} s.",
   "voxel_territory.filmLine9_0": "Five men. One mission.",

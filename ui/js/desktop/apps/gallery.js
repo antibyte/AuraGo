@@ -769,6 +769,7 @@
                 const active = button.dataset.galleryTab === tab;
                 button.classList.toggle('is-active', active);
                 button.setAttribute('aria-selected', String(active));
+                button.tabIndex = active ? 0 : -1;
             });
             persist();
             syncSelectionUI();
@@ -1019,6 +1020,24 @@
         });
 
         root.addEventListener('contextmenu', showGalleryContextMenu);
+        root.querySelector('.vd-gallery-tabs').addEventListener('keydown', event => {
+            if (event.altKey || event.ctrlKey || event.metaKey) return;
+            const tabs = Array.from(event.currentTarget.querySelectorAll('[data-gallery-tab]'));
+            const index = tabs.indexOf(event.target);
+            if (index < 0) return;
+            let next;
+            switch (event.key) {
+            case 'ArrowLeft': next = (index + tabs.length - 1) % tabs.length; break;
+            case 'ArrowRight': next = (index + 1) % tabs.length; break;
+            case 'Home': next = 0; break;
+            case 'End': next = tabs.length - 1; break;
+            default: return;
+            }
+            event.preventDefault();
+            event.stopPropagation();
+            setTab(tabs[next].dataset.galleryTab);
+            tabs[next].focus();
+        });
         el.scroll.addEventListener('keydown', onKeydown);
         el.scroll.addEventListener('focusin', event => {
             const card = event.target.closest('[data-gallery-item]');

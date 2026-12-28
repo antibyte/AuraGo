@@ -1,4 +1,6 @@
 {
+  "desktop.unkernel_scroll_left": "向左滚动 Linux 桌面",
+  "desktop.unkernel_scroll_right": "向右滚动 Linux 桌面",
   "desktop.network_cameras.service_retry": "无法连接相机服务。将在 {{seconds}} 秒后重新检查。",
   "desktop.network_cameras.stream_retry": "无视频信号。请检查视频源。将在 {{seconds}} 秒后重新检查状态。",
   "voxel_territory.filmLine9_0": "五名士兵，一个任务。",

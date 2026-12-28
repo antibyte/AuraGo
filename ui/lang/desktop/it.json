@@ -1,4 +1,6 @@
 {
+  "desktop.unkernel_scroll_left": "Scorri il desktop Linux a sinistra",
+  "desktop.unkernel_scroll_right": "Scorri il desktop Linux a destra",
   "desktop.network_cameras.service_retry": "Servizio telecamere non raggiungibile. Prossimo controllo tra {{seconds}} s.",
   "desktop.network_cameras.stream_retry": "Nessun segnale video. Verifica la sorgente. Nuovo controllo dello stato tra {{seconds}} s.",
   "voxel_territory.filmLine9_0": "Cinque uomini. Una missione.",

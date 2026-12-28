@@ -1,4 +1,6 @@
 {
+  "desktop.unkernel_scroll_left": "Rulla Linux-skrivbordet åt vänster",
+  "desktop.unkernel_scroll_right": "Rulla Linux-skrivbordet åt höger",
   "desktop.network_cameras.service_retry": "Kameratjänsten svarar inte. Ny kontroll om {{seconds}} s.",
   "desktop.network_cameras.stream_retry": "Ingen videosignal. Kontrollera källan. Ny statuskontroll om {{seconds}} s.",
   "voxel_territory.filmLine9_0": "Fem man. Ett uppdrag.",

@@ -79,6 +79,8 @@
         host.innerHTML = `<div class="uk-app">
             <div class="uk-bar">
                 <span class="uk-note">${esc(t('desktop.unkernel_window_note'))}</span>
+                <button type="button" class="uk-btn uk-pan" data-action="left" aria-label="${esc(t('desktop.unkernel_scroll_left'))}">←</button>
+                <button type="button" class="uk-btn uk-pan" data-action="right" aria-label="${esc(t('desktop.unkernel_scroll_right'))}">→</button>
                 <button type="button" class="uk-btn" data-action="tab" title="${esc(t('desktop.unkernel_open_tab_title'))}">${esc(t('desktop.unkernel_open_tab'))}</button>
             </div>
             <p class="uk-hint" role="status" hidden></p>
@@ -192,6 +194,11 @@
         root.addEventListener('click', async event => {
             const button = event.target.closest('button[data-action]');
             if (!button || !root.contains(button)) return;
+            if (button.classList.contains('uk-pan')) {
+                const direction = button.dataset.action === 'left' ? -1 : 1;
+                stage.scrollLeft += direction * Math.max(1, stage.clientWidth - 40);
+                return;
+            }
             if (button.dataset.action === 'tab') {
                 await openTab();
             } else if (button.dataset.action === 'here') {

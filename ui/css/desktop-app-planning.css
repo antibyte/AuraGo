@@ -148,6 +148,16 @@
     margin-bottom: 12px;
 }
 
+@container todo (max-width: 460px) {
+    .vd-todo-add {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .vd-todo-add > input {
+        grid-column: 1 / -1;
+    }
+}
+
 .vd-todo input:not([type="checkbox"]),
 .vd-todo textarea,
 .vd-todo select {

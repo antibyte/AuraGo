@@ -1,4 +1,6 @@
 {
+  "desktop.unkernel_scroll_left": "Przewiń pulpit Linuksa w lewo",
+  "desktop.unkernel_scroll_right": "Przewiń pulpit Linuksa w prawo",
   "desktop.network_cameras.service_retry": "Usługa kamer jest niedostępna. Kolejna próba za {{seconds}} s.",
   "desktop.network_cameras.stream_retry": "Brak sygnału wideo. Sprawdź źródło. Ponowna kontrola stanu za {{seconds}} s.",
   "voxel_territory.filmLine9_0": "Pięciu ludzi. Jedna misja.",

@@ -1,4 +1,6 @@
 {
+  "desktop.unkernel_scroll_left": "Rul Linux-skrivebordet til venstre",
+  "desktop.unkernel_scroll_right": "Rul Linux-skrivebordet til højre",
   "desktop.network_cameras.service_retry": "Kameratjenesten svarer ikke. Næste kontrol om {{seconds}} sek.",
   "desktop.network_cameras.stream_retry": "Intet videosignal. Tjek kilden. Ny status om {{seconds}} sek.",
   "voxel_territory.filmLine9_0": "Fem mand. Én mission.",

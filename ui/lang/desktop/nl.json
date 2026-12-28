@@ -1,4 +1,6 @@
 {
+  "desktop.unkernel_scroll_left": "Linux-bureaublad naar links schuiven",
+  "desktop.unkernel_scroll_right": "Linux-bureaublad naar rechts schuiven",
   "desktop.network_cameras.service_retry": "Cameradienst niet bereikbaar. Volgende controle over {{seconds}} s.",
   "desktop.network_cameras.stream_retry": "Geen videosignaal. Controleer de bron. Volgende statuscontrole over {{seconds}} s.",
   "voxel_territory.filmLine9_0": "Vijf man. Eén missie.",

@@ -1,4 +1,6 @@
 {
+  "desktop.unkernel_scroll_left": "Linux デスクトップを左にスクロール",
+  "desktop.unkernel_scroll_right": "Linux デスクトップを右にスクロール",
   "desktop.network_cameras.service_retry": "カメラサービスに接続できません。{{seconds}} 秒後に再確認します。",
   "desktop.network_cameras.stream_retry": "映像信号がありません。入力元を確認してください。{{seconds}} 秒後に状態を再確認します。",
   "voxel_territory.filmLine9_0": "五人の兵士。一つの任務。",

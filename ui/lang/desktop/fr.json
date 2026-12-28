@@ -1,4 +1,6 @@
 {
+  "desktop.unkernel_scroll_left": "Faire défiler le bureau Linux vers la gauche",
+  "desktop.unkernel_scroll_right": "Faire défiler le bureau Linux vers la droite",
   "desktop.network_cameras.service_retry": "Service de caméras inaccessible. Prochaine vérification dans {{seconds}} s.",
   "desktop.network_cameras.stream_retry": "Aucun signal vidéo. Vérifie la source. Prochain contrôle de l’état dans {{seconds}} s.",
   "voxel_territory.filmLine9_0": "Cinq hommes. Une mission.",

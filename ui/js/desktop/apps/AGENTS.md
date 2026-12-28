@@ -4028,6 +4028,9 @@ buttons and menu popovers remain excluded from those gestures.
 
 ### Gallery contract
 
+- Keep both Gallery tab names visible in tiny windows, including with empty counts.
+  The selected tab is the single Tab stop. Left, Right, Home and End move focus
+  and selection together without scrolling the desktop.
 - The Gallery is a lazy app. `module-loader.js` `DESKTOP_APP_ASSETS.gallery`
   loads `/css/desktop-app-gallery.css` and, in this order,
   `gallery-library.js` (`window.GalleryLibrary`: item model, prefs
@@ -5874,6 +5877,9 @@ buttons and menu popovers remain excluded from those gestures.
   `ui/css/desktop-app-calendar.css`, registered for `calendar` in
   `module-loader.js`; `desktop-app-planning.css` owns only Todo and the music
   player and must not regain `.vd-calendar-*` rules.
+- The calendar grid must fit the actual window width including its command bar,
+  all seven weekday columns and the hour gutter. Keep date jump and creation
+  reachable in the normal and maximized mobile window.
 - Calendar contracts: views are `day`, `week`, `month`, `agenda`; view,
   sidebar and completed/cancelled filters persist in localStorage
   `aurago.desktop.calendar.prefs`. Rendering is incremental per session (no
@@ -6227,6 +6233,8 @@ registration lives in `internal/desktop/types.go`.
   moves must call `/api/desktop/chess/agent-move`.
 - Chess visible UI strings use `desktop.*` keys in all
   `ui/lang/desktop/*.json` files.
+- Wrap the library header and its actions independently so opening the command
+  palette and creating a sheet remain reachable on narrow windows.
 - Cheater exposes `window.CheaterApp = { render, dispose, openSheet,
   openCreateModal, formatRelativeShort }`; every desktop window instance owns
   its own save debounce timer, preview debounce timer, polling timer, and
@@ -8014,6 +8022,9 @@ Verification (System World):
   the shell's `toast()` helper, which builds the `{ title, message, type,
   appId }` payload `showDesktopNotification` expects. Compact windows (`is-compact`, < 860 px) apply the same narrow
   player, list-row and Now-Playing rules as the 720 px viewport fallback.
+  In grid view keep all available card actions visible and inside each card.
+  Wrap the instrumental tag independently. Verify the card and list layouts
+  with `TestDesktopNoisemakerAuditBrowser`.
   Volume `change` events still save prefs; the menubar rebuilds only when
   shuffle, repeat, visualizer or muted change. Visible UI strings use
   `desktop.noisemaker_*` keys plus `desktop.app_noisemaker` in all
@@ -8105,6 +8116,7 @@ Verification (System World):
   stay readable on the light and on the dark surface of every theme. Keep all
   `desktop.todo_*` keys in every `ui/lang/desktop/*.json`. Verify
   `go test ./ui -run TestDesktopTodo -count=1`.
+- Give the quick-add title its own row at Todo pane widths up to 460 px.
 - The todo window reads calm: every filter carries a glyph, every chip and the
   priority carry a dot, the priority sits with the other facts of the task
   instead of in the corner, the progress is a thin measure beside its number
@@ -8828,6 +8840,10 @@ Verification (System World):
 - Before the iframe the window checks JSPI (`WebAssembly.Suspending`, `WebAssembly.promising`) and shows a hint instead; a held disk lock (`navigator.locks.query()`) adds a hint above the frame.
 - The URLs are now `/unkernel/?worker=1` (window) and `/unkernel/` (tab). `pageUrl` adds `net=0` when `/api/unkernel/status` answers no network.
 - The note shows `desktop.unkernel_window_note`, `desktop.unkernel_network_off` or `desktop.unkernel_network_login`.
+- Keep the tab action outside the guest scroll area. Below the 716 px guest
+  minimum, the two scroll buttons move just that area without replacing the
+  iframe. Verify mobile layout and the compact app controls above with
+  `TestDesktopCompactControlsBrowser`.
 - A Reboot inside a page started with `net=0` saves `wisp=0` in `kw.settings` (the page reloads its bare URL). A start without the network sets `aurago.unkernel.net_off_v1`; the next start with the network runs `dropSavedNoNetwork`, which removes a saved `wisp=0` and that marker. It also runs once for Stage 1 leftovers (marker `aurago.unkernel.wisp_reset_v1`).
 - The tab button waits for the initial network check and stays disabled during a handoff. Verify both gate transitions, blocked popups and the shared data disk with `TestDesktopUnkernelTabHandoffBrowser`.
 - Gated by the desktop capability `unkernel`, skipped by session restore (`SESSION_SKIP_APP_IDS`), singleton window. Closing the window stops the Linux at once; users run `sync` first (`documentation/unkernel.md`).

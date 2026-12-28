@@ -78,6 +78,7 @@
     flex: 1;
     flex-direction: column;
     height: 100%;
+    min-width: 0;
     min-height: 0;
     background: var(--vd-mat-canvas, var(--vd-theme-app-bg));
     color: var(--vd-text);
@@ -1152,12 +1153,14 @@
     max-width: none;
 }
 
-.vd-gallery.is-tiny .vd-gallery-tab span:not(.vd-gallery-tab-count) {
-    display: none;
+.vd-gallery.is-tiny .vd-gallery-tabs {
+    max-width: 100%;
+    flex-wrap: wrap;
 }
 
 .vd-gallery.is-tiny .vd-gallery-tab {
-    padding: 0 10px;
+    padding: 0 7px;
+    gap: 4px;
 }
 
 .vd-gallery.is-tiny .vd-gallery-zoom-range {

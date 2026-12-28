@@ -1,4 +1,6 @@
 {
+  "desktop.unkernel_scroll_left": "Desplazar el escritorio de Linux a la izquierda",
+  "desktop.unkernel_scroll_right": "Desplazar el escritorio de Linux a la derecha",
   "desktop.network_cameras.service_retry": "Servicio de cámaras no disponible. Nueva comprobación en {{seconds}} s.",
   "desktop.network_cameras.stream_retry": "Sin señal de vídeo. Revisa la fuente. Se volverá a consultar el estado en {{seconds}} s.",
   "voxel_territory.filmLine9_0": "Cinco hombres. Una misión.",

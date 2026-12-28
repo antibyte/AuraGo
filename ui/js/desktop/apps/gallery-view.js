@@ -13,7 +13,7 @@
         return `<div class="vd-gallery" data-gallery-root data-tab="${esc(state.tab)}" data-tile-index="${state.tileIndex}" style="--vd-gallery-tile:${tileSizes[state.tileIndex]}px">
             <div class="vd-toolbar vd-gallery-toolbar">
                 <div class="vd-gallery-tabs" role="tablist" aria-label="${esc(t('desktop.gallery_library'))}">
-                    ${tabs.map(tab => `<button type="button" class="vd-gallery-tab${tab === state.tab ? ' is-active' : ''}" role="tab" aria-selected="${tab === state.tab}" data-gallery-tab="${tab}">
+                    ${tabs.map(tab => `<button type="button" class="vd-gallery-tab${tab === state.tab ? ' is-active' : ''}" role="tab" tabindex="${tab === state.tab ? 0 : -1}" aria-selected="${tab === state.tab}" data-gallery-tab="${tab}">
                         ${iconMarkup(tab === 'Photos' ? 'image' : 'video', tab === 'Photos' ? 'P' : 'V', ICON, 15)}
                         <span>${esc(t(tab === 'Photos' ? 'desktop.gallery_photos' : 'desktop.gallery_videos'))}</span>
                         <span class="vd-gallery-tab-count" data-gallery-tab-count="${tab}"></span>
