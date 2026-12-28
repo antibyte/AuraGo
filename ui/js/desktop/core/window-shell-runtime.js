@@ -649,6 +649,7 @@
         }
         handle.addEventListener('pointerdown', event => {
             if (desktopReadonly()) return;
+            if (window.getComputedStyle(card).position !== 'absolute') return;
             if (widgetIsPinned(card._widgetData || widget)) return;
             if (event.button !== 0 || isWidgetInteractiveTarget(event.target)) return;
             const touchDrag = isTouchLikePointer(event);

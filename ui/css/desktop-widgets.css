@@ -206,6 +206,29 @@
 
 
 
+/* A saved desktop layout can overlap when the workspace gets narrower. Reflow
+   widgets temporarily so their controls remain available; stored coordinates
+   stay untouched and resume when the full desktop width returns. */
+@media (min-width: 821px) and (max-width: 1280px) {
+    .vd-widgets {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+        align-content: start;
+        gap: 8px;
+        padding: 8px;
+        overflow-x: hidden;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+
+    .vd-widget {
+        position: relative;
+        left: auto !important;
+        top: auto !important;
+        width: auto !important;
+    }
+}
+
 .vd-widget[data-widget-auto-size="true"] {
     height: var(--vd-widget-auto-height, auto) !important;
     transition: none;

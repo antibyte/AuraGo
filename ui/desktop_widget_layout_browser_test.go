@@ -57,7 +57,7 @@ for (const [i, widget] of state.bootstrap.widgets.entries()) {
 	defer server.Close()
 	page := newSmokeBrowser(t).MustPage(server.URL + "/fixture").Timeout(30 * time.Second)
 	defer page.Close()
-	page.MustSetViewport(1200, 950, 1, false)
+	page.MustSetViewport(1440, 950, 1, false)
 	page.MustWaitLoad()
 	if !page.MustEval(`()=>document.querySelectorAll('.vd-widget').length===5 && [...document.querySelectorAll('.vd-widget')].every(c=>c.offsetWidth===320 && c.offsetLeft%8===0 && c.offsetTop%8===0)`).Bool() {
 		t.Fatalf("all widget types must restore at weather width on the shared grid: %s", page.MustEval(`()=>JSON.stringify({errors,cards:[...document.querySelectorAll('.vd-widget')].map(c=>({id:c.dataset.widgetId,w:c.offsetWidth,x:c.offsetLeft,y:c.offsetTop}))})`).Str())
@@ -100,5 +100,40 @@ for (const [i, widget] of state.bootstrap.widgets.entries()) {
 	}
 	if !page.MustEval(`()=>{document.querySelector('#vd-workspace').style.width='300px';layout.state.bootstrap.widgets.forEach((w,i)=>layout.updateWidgetCard(document.querySelector('[data-widget-id="'+w.id+'"]'),w,i));return [...document.querySelectorAll('.vd-widget')].every(c=>c.offsetWidth===284 && c.offsetLeft===8 && c.offsetLeft+c.offsetWidth<=300)}`).Bool() {
 		t.Fatal("all widgets must fit a narrow workspace with the same width")
+	}
+	page.MustEval(`()=>{
+	 const host=document.querySelector('#vd-widgets'), workspace=document.querySelector('#vd-workspace');
+	 workspace.style.width=innerWidth+'px'; workspace.style.height=innerHeight+'px';
+	 for (const id of ['builtin-weather','builtin-sysmon']) {
+	  const widget=layout.state.bootstrap.widgets.find(item=>item.id===id);
+	  widget.x=696; widget.y=8;
+	  layout.updateWidgetCard(host.querySelector('[data-widget-id="'+id+'"]'),widget,0);
+	 }
+	 const mesh={id:'builtin-meshcore',type:'builtin',w:320,x:696,y:8};
+	 layout.state.bootstrap.widgets.push(mesh);
+	 const card=document.createElement('article'); card.className='vd-widget'; host.appendChild(card);
+	 layout.updateWidgetCard(card,mesh,layout.state.bootstrap.widgets.length-1);
+	 card.innerHTML='<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">'+Array.from({length:6},(_,i)=>'<button type="button" data-mesh-action="'+i+'">Action '+(i+1)+'</button>').join('')+'</div>';
+	 wireDraggableWidget(card,mesh);
+	}`)
+	for _, width := range []int{1280, 1024} {
+		page.MustSetViewport(width, 768, 1, false)
+		page.MustEval(`()=>{const workspace=document.querySelector('#vd-workspace');workspace.style.width=innerWidth+'px';workspace.style.height=innerHeight+'px';}`)
+		if !page.MustEval(`()=>{
+		 const host=document.querySelector('#vd-widgets'), cards=[...host.querySelectorAll(':scope > .vd-widget')];
+		 const mesh=host.querySelector('[data-widget-id="builtin-meshcore"]');
+		 const buttons=[...mesh.querySelectorAll('[data-mesh-action]')];
+		 const overlaps=(a,b)=>{const x=a.getBoundingClientRect(),y=b.getBoundingClientRect();return x.left<y.right&&x.right>y.left&&x.top<y.bottom&&x.bottom>y.top};
+		 const laidOut=cards.every((card,i)=>cards.slice(i+1).every(other=>!overlaps(card,other)));
+		 const reachable=buttons.length===6&&buttons.every(button=>{const r=button.getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return r.width>0&&r.height>0&&r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight&&hit&&(hit===button||button.contains(hit));});
+		 return getComputedStyle(host).display==='grid'&&getComputedStyle(mesh).position==='relative'&&laidOut&&reachable&&mesh.style.left==='696px'&&mesh.style.top==='8px';
+		}`).Bool() {
+			t.Fatalf("%d px temporary widget grid must separate saved collisions and keep every MeshCore action reachable", width)
+		}
+	}
+	page.MustSetViewport(1920, 1080, 1, false)
+	page.MustEval(`()=>{const workspace=document.querySelector('#vd-workspace');workspace.style.width=innerWidth+'px';workspace.style.height=innerHeight+'px';}`)
+	if !page.MustEval(`()=>{const mesh=document.querySelector('[data-widget-id="builtin-meshcore"]');return getComputedStyle(document.querySelector('#vd-widgets')).display!=='grid'&&getComputedStyle(mesh).position==='absolute'&&mesh.offsetLeft===696&&mesh.offsetTop===8&&mesh.style.left==='696px'&&mesh.style.top==='8px'}`).Bool() {
+		t.Fatal("returning to a wide desktop must restore saved widget positions unchanged")
 	}
 }
