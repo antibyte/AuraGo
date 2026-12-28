@@ -60,9 +60,11 @@
         if (!decision) throw new DOMException('Cancelled', 'AbortError');
         if (mutation.trash) {
             mutation.body.resolutions ||= {};
+            const previous = mutation.body.resolutions[conflict.source] || {};
+            const destination = Object.hasOwn(previous, 'destination') ? { destination: previous.destination } : {};
             mutation.body.resolutions[conflict.source] = decision === 'replace'
-                ? { version: String(conflict.version) }
-                : { copy: true };
+                ? { ...destination, version: String(conflict.version) }
+                : { ...destination, copy: true };
             options.body = JSON.stringify(mutation.body);
             return true;
         }
