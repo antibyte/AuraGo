@@ -20,6 +20,7 @@
     min-width: 0;
     min-height: 0;
     box-sizing: border-box;
+    container-type: inline-size;
     background: var(--vd-mat-canvas, var(--vd-theme-app-bg));
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
@@ -108,8 +109,8 @@
     font-weight: 600;
     line-height: 1.15;
     letter-spacing: 0.01em;
-    white-space: normal;
-    overflow-wrap: anywhere;
+    white-space: nowrap;
+    overflow-wrap: normal;
     cursor: pointer;
     transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
 }
@@ -920,6 +921,16 @@
 }
 
 @media (max-width: 430px) {
+    .vd-calc-tabs {
+        display: none;
+    }
+
+    .vd-calc-mode-select-wrap {
+        display: block;
+    }
+}
+
+@container (max-width: 350px) {
     .vd-calc-tabs {
         display: none;
     }

@@ -7862,9 +7862,11 @@ Verification (System World):
   (standard, scientific, programmer) with expression tokenizer/parser, context
   menu for clipboard operations, and window cleanup. Loaded lazily by
   `module-loader.js` as a standalone app. Exposes `window.CalculatorApp`.
-  The programmer section starts hidden; a compact width uses a native mode
-  selector with complete translated option names. Short windows collapse the
-  history and programmer readouts, while the keypad keeps a scrollable area.
+  The programmer section starts hidden; a compact viewport or narrow calculator
+  window uses a native mode selector with complete translated option names.
+  Wider windows keep one-line mode tabs with an explicit active state. Short
+  windows collapse the history and programmer readouts, while the keypad keeps
+  a scrollable area.
   Compact and short workspace bounds include the full raised dock area so it
   cannot cover keys. Viewport clamps may temporarily reduce the registered
   calculator size, then restore it when the workspace grows; session-restored
