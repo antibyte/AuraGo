@@ -348,7 +348,7 @@ Store app configuration, runtime, assets, and publication.
   and Tailscale access keep the existing Store paths; LAN access is optional
   and grants access to configured provider quotas. Google/Cesium keys remain
   browser-visible by upstream design; other keys stay server-side.
-- The pinned `style.css` adapter raises secondary/dim label contrast for bright
+- The pinned `style.css` adapter raises contrast for labels and command dock icons on bright
   globe imagery and removes inactive traffic/CCTV loading chips from the
   accessibility tree while retaining their visible live status. Its strict
   source test runs before image packaging; do not loosen these exact upstream

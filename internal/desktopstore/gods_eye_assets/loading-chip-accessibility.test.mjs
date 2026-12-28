@@ -15,6 +15,8 @@ const source = sourcePath === '-'
 
 const adapted = adaptLoadingChipCss(source);
 assert.match(adapted, /--text-secondary: rgba\(232, 234, 237, 0\.86\);/);
+assert.match(adapted, /#command-dock \.location-toolbar-label \{[^}]*color: rgba\(206, 232, 239, 0\.86\);/);
+assert.match(adapted, /#command-dock \.dock-label-icon \{[^}]*background: var\(--text-dim\);/);
 assert.match(adapted, /--text-dim: rgba\(232, 234, 237, 0\.78\);/);
 assert.match(adapted, /opacity: 0;\n  visibility: hidden;\n  pointer-events: none;/);
 assert.match(adapted, /#traffic-sync-chip\.visible,[\s\S]*?opacity: 1;\n  visibility: visible;/);
