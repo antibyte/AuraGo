@@ -19757,6 +19757,7 @@
   "desktop.workspaces_limit": "Byl dosažen limit ploch.",
   "desktop.workspaces_saved": "Změny ploch byly uloženy.",
   "desktop.workspaces_delete_select_target": "Vyber cílovou plochu pro její okna.",
+  "desktop.taskbar_more": "Další akce hlavního panelu",
   "desktop.window_overview_title": "Přehled oken",
   "desktop.window_group_count": "{{name}} · Okna: {{count}}",
   "desktop.window_app_list": "Okna této aplikace",

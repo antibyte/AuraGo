@@ -19757,6 +19757,7 @@
   "desktop.workspaces_limit": "कार्यस्थानों की सीमा पूरी हो गई है।",
   "desktop.workspaces_saved": "कार्यस्थानों के बदलाव सहेज दिए गए।",
   "desktop.workspaces_delete_select_target": "इसकी विंडो के लिए लक्ष्य कार्यस्थान चुनें।",
+  "desktop.taskbar_more": "टास्कबार की और कार्रवाइयाँ",
   "desktop.window_overview_title": "विंडो का अवलोकन",
   "desktop.window_group_count": "{{name}} · विंडो: {{count}}",
   "desktop.window_app_list": "इस ऐप की विंडो",

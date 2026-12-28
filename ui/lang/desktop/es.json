@@ -19757,6 +19757,7 @@
   "desktop.workspaces_limit": "Se ha alcanzado el límite de espacios.",
   "desktop.workspaces_saved": "Cambios de los espacios guardados.",
   "desktop.workspaces_delete_select_target": "Elige el espacio de destino para sus ventanas.",
+  "desktop.taskbar_more": "Más acciones de la barra de tareas",
   "desktop.window_overview_title": "Vista de ventanas",
   "desktop.window_group_count": "{{name}} · Ventanas: {{count}}",
   "desktop.window_app_list": "Ventanas de esta aplicación",
