@@ -4,11 +4,11 @@
   "files": {
     "game.esm.js": {
       "bytes": 1475261,
-      "sha256": "0fb159988c437d4e4b59f961c499d63c4d8b4f10067ffa9ae3c61563dd9590fe"
+      "sha256": "2aba016f93824b81a5fdaa596eb7757d34ad97afda31e62cbefc56ac36749695"
     },
     "simulation.js": {
       "bytes": 309816,
-      "sha256": "c501b3cb39b0b1a928ffd589db415f1d7391602c5b8920f2c52d0dbf5e17d136"
+      "sha256": "c97ed91dda00f3f2b4a8a0c32b7b3ee88b7d13a20182d15084cc8e89037d27d3"
     }
   },
   "audio": {
