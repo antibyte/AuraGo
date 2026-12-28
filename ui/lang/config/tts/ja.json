@@ -40,6 +40,7 @@
   "config.tts.piper_enabled_help": "ローカルの Piper コンテナを起動します。上でプロバイダーに Piper を選んだ場合にのみ使われます。",
   "config.tts.piper_voice_label": "音声",
   "config.tts.piper_voice_help": "Piper ボイス識別子 (例: de_DE-thorsten-high)。",
+  "config.tts.piper_voice_requires_enabled": "利用可能な音声を参照するには、Piperコンテナを有効にしてください。",
   "config.tts.piper_browse_voices": "音声を参照",
   "config.tts.piper_speaker_label": "スピーカーID",
   "config.tts.piper_speaker_help": "複数音声モデルの話者ID（0 = 既定）。",

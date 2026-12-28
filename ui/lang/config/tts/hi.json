@@ -40,6 +40,7 @@
   "config.tts.piper_enabled_help": "स्थानीय Piper कंटेनर शुरू करता है। इसका उपयोग तभी होता है जब ऊपर प्रदाता के रूप में Piper चुना गया हो।",
   "config.tts.piper_voice_label": "आवाज़",
   "config.tts.piper_voice_help": "Piper वॉइस पहचानकर्ता (जैसे de_DE-thorsten-high).",
+  "config.tts.piper_voice_requires_enabled": "उपलब्ध आवाज़ें देखने के लिए Piper कंटेनर चालू करें।",
   "config.tts.piper_browse_voices": "आवाज़ें ब्राउज़ करें",
   "config.tts.piper_speaker_label": "स्पीकर ID",
   "config.tts.piper_speaker_help": "मल्टी-वॉइस मॉडल के लिए स्पीकर ID (0 = डिफ़ॉल्ट)।",

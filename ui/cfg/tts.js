@@ -279,9 +279,11 @@ function renderTTSSection(section) {
     html += '<div class="field-group">';
     html += '<div class="field-label">' + t('config.tts.piper_voice_label') + '</div>';
     html += '<div class="field-help">' + t('config.tts.piper_voice_help') + '</div>';
+    html += '<div id="piper-voice-disabled-note" class="field-help" role="note"' + (piperEnabled ? ' hidden' : '') + '>';
+    html += escapeHtml(t('config.tts.piper_voice_requires_enabled')) + ' <a href="#tts-piper-enabled-toggle" onclick="document.getElementById(\'tts-piper-enabled-toggle\')?.focus()">' + escapeHtml(t('config.tts.piper_enabled_label')) + '</a></div>';
     html += '<div class="tts-voice-row">';
     html += '<input class="field-input" type="text" id="piper-voice-input" data-path="tts.piper.voice" value="' + escapeAttr(piperData.voice || 'de_DE-thorsten-high') + '">';
-    html += '<button class="btn-save cfg-save-btn" onclick="piperBrowseVoices()">' + cfgIcon('search') + '<span>' + t('config.tts.piper_browse_voices') + '</span></button>';
+    html += '<button type="button" class="btn-save cfg-save-btn" id="piper-browse-voices-btn"' + (piperEnabled ? '' : ' disabled aria-describedby="piper-voice-disabled-note"') + ' onclick="piperBrowseVoices()">' + cfgIcon('search') + '<span>' + t('config.tts.piper_browse_voices') + '</span></button>';
     html += '</div></div>';
 
     html += '<div class="field-group">';
@@ -311,6 +313,13 @@ function renderTTSSection(section) {
     html += '</div>';
 
     document.getElementById('content').innerHTML = html;
+
+    const piperToggle = document.querySelector('[data-path="tts.piper.enabled"]');
+    if (piperToggle) {
+        piperToggle.id = 'tts-piper-enabled-toggle';
+        piperToggle.addEventListener('click', () => Promise.resolve().then(piperSyncVoiceBrowserAvailability));
+    }
+    piperSyncVoiceBrowserAvailability();
 
     if (currentProvider === 'phonon') ttsPhononLoadVoices();
     ttsLoadRoutes();
@@ -494,6 +503,18 @@ function piperCheckStatus() {
     }, { checkingDetail: t('config.tts.piper_checking') });
 }
 
+function piperSyncVoiceBrowserAvailability() {
+    const enabled = document.querySelector('[data-path="tts.piper.enabled"]')?.classList.contains('on') === true;
+    const button = document.getElementById('piper-browse-voices-btn');
+    const note = document.getElementById('piper-voice-disabled-note');
+    if (button) {
+        button.disabled = !enabled;
+        if (enabled) button.removeAttribute('aria-describedby');
+        else button.setAttribute('aria-describedby', 'piper-voice-disabled-note');
+    }
+    if (note) note.hidden = enabled;
+}
+
 function supertonicCheckStatus() {
     return cfgStatusBanner.check('supertonic-status-banner', () => fetch('/api/supertonic/status'), body => {
         if (body.status === 'disabled') return { state: 'off', detail: t('config.tts.supertonic_status_disabled') };
@@ -572,6 +593,10 @@ function supertonicCloseStyleModal() {
 }
 
 function piperBrowseVoices() {
+    if (document.querySelector('[data-path="tts.piper.enabled"]')?.classList.contains('on') !== true) {
+        piperSyncVoiceBrowserAvailability();
+        return;
+    }
     if (!ttsVoiceDialog('tts-voice-dialog', t('config.tts.piper_voice_browser_title'), 'piper-voice-list')) return;
     openModal('tts-voice-dialog');
     const list = document.getElementById('piper-voice-list');

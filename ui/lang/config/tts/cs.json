@@ -40,6 +40,7 @@
   "config.tts.piper_enabled_help": "Spustí místní kontejner Piper. Používá se, jen když je výše jako poskytovatel zvolen Piper.",
   "config.tts.piper_voice_label": "Hlas",
   "config.tts.piper_voice_help": "Hlasový identifikátor Piper (např. de_DE-thorsten-high).",
+  "config.tts.piper_voice_requires_enabled": "Pro procházení hlasů musí být kontejner Piper zapnutý.",
   "config.tts.piper_browse_voices": "Procházet hlasy",
   "config.tts.piper_speaker_label": "ID mluvčího",
   "config.tts.piper_speaker_help": "ID mluvčího pro modely s více hlasy (0 = výchozí).",

@@ -40,6 +40,7 @@
   "config.tts.piper_enabled_help": "Starts the local Piper container. It is only used for speech when Piper is selected as provider above.",
   "config.tts.piper_voice_label": "Voice",
   "config.tts.piper_voice_help": "Piper voice identifier (e.g. de_DE-thorsten-high).",
+  "config.tts.piper_voice_requires_enabled": "Enable the Piper container to browse available voices.",
   "config.tts.piper_browse_voices": "Browse Voices",
   "config.tts.piper_speaker_label": "Speaker ID",
   "config.tts.piper_speaker_help": "Speaker ID for multi-voice models (0 = default).",

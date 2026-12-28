@@ -40,6 +40,7 @@
   "config.tts.piper_enabled_help": "启动本地 Piper 容器。仅当上方选择 Piper 作为提供商时才会用于语音输出。",
   "config.tts.piper_voice_label": "语音",
   "config.tts.piper_voice_help": "Piper 语音标识符（例如 de_DE-thorsten-high）。",
+  "config.tts.piper_voice_requires_enabled": "启用 Piper 容器以浏览可用语音。",
   "config.tts.piper_browse_voices": "浏览语音",
   "config.tts.piper_speaker_label": "说话人 ID",
   "config.tts.piper_speaker_help": "多语音模型的说话人 ID（0 = 默认）。",

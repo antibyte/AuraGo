@@ -1101,6 +1101,11 @@ New app-scoped prefixes must contain no `ad` substring; verify
   owns account/network/trust/browser-media settings and only links to the
   telephone profile; it must not expose a second editable copy of `sip.voice`
   or the agent inbound route/delay.
+- Piper's voice catalog stays disabled while `tts.piper.enabled` is off. Show a
+  localized prerequisite beside the action and link it to the existing switch;
+  guard direct browse calls too. Keep retry available for catalog request
+  failures and all sixteen TTS locales aligned. Verify
+  `TestPiperVoiceBrowseRequiresEnabledContainerBrowser`.
 - Speech Lab voice upload carries a single-use turn token into the next matching
   chat submit. Without AudioWorklet, use browser SpeechRecognition when
   available; never feed MediaRecorder output to the WAV-only endpoint. Map the
