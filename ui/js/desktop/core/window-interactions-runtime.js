@@ -993,6 +993,12 @@ function wireWindow(win, id) {
         if (state.contextMenu) {
             const menu = state.contextMenu;
             state.contextMenu = null;
+            const opener = state.contextMenuOpener;
+            if (opener) {
+                state.contextMenuOpener = null;
+                opener.setAttribute('aria-expanded', 'false');
+                if (menu.contains(document.activeElement) && opener.isConnected) opener.focus({ preventScroll: true });
+            }
             reportShellMenus();
             if (immediate || menu.classList.contains('vd-context-menu-closing')) {
                 menu.remove();

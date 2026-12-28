@@ -118,9 +118,11 @@ export const tests = [
     ed({ mode: 'design', phase: 'retrying' }); assert.equal(h.root.getAttribute('data-hdx-edit'), 'design'); assert.equal(hidden('.hdx-save'), true); assert.equal(hidden('.hdx-edit'), true);
     ed({ mode: 'view', phase: 'saved', canEdit: false }); assert.equal(hidden('.hdx-edit'), true); assert.equal(hidden('.hdx-save'), true); }],
   ['host: the title switches between the dashboards and Look opens without the edit mode; both follow the state', async () => {
-    const h = setup({ edit: { mode: 'view', canEdit: true, editElsewhere: false, phase: 'saved', actions: Object.assign({}, ACTIONS, { look: { available: true, enabled: true } }) } }), q = s => h.root.querySelector(s), hidden = s => q(s).hasAttribute('hidden'), click = s => h.root.dispatchEvent({ type: 'click', target: q(s) });
+    let stopped = 0;
+    const h = setup({ edit: { mode: 'view', canEdit: true, editElsewhere: false, phase: 'saved', actions: Object.assign({}, ACTIONS, { look: { available: true, enabled: true } }) } }), q = s => h.root.querySelector(s), hidden = s => q(s).hasAttribute('hidden'), click = s => h.root.dispatchEvent({ type: 'click', target: q(s), stopPropagation() { stopped++; } });
     assert.equal(q('.hdx-heading').textContent, 'Home', 'the switcher adds no text to the name'); assert.equal(hidden('.hdx-look'), false); click('.hdx-look'); eq(h.calls, ['run:look']);
     for (const s of ['.hdx-switch', '.hdx-title']) if (q(s)) q(s).getBoundingClientRect = () => ({ left: 10, top: 0, bottom: 30, width: 20, height: 30 }); click('.hdx-switch'); for (let i = 0; i < 6; i++) await Promise.resolve();
+    assert.equal(stopped, 1, 'only the switcher stops the click that opens its menu');
     const items = h.shown.at(-1)[2]; eq(items.filter(i => !i.separator).map(i => i.label), ['Home', 'Two', 'homedash.menu.all']); assert.equal(items[0].icon, 'check-square'); items[0].action(); eq(h.opened, []); items[1].action(); eq(h.opened, ['d_bbbbbbbbbbbb']);
     h.push(Object.assign({}, h.state(), { edit: Object.assign({}, h.state().edit, { editElsewhere: true }) })); assert.equal(hidden('.hdx-look'), true); h.push(Object.assign({}, h.state(), { mode: 'home', dashboard: null })); assert.equal(hidden('.hdx-switch'), true); }],
   ['host: window menu New > Empty dashboard behaves like the home card: create, open and enter the designer (only when editing is possible)', async () => {

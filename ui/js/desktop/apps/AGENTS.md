@@ -289,6 +289,10 @@
 - Banners: the host draws `E.view.banners` in its own chrome (`.hdx-banners`). The retry action is `data-action="reconnect"`; the click handler ignores clicks inside the home view and the sheet layer.
 - Delete: the confirmation is an `E.sheet` confirm with tone `danger`, mounted inside `.hdx-app` (the engine's sheet layer), starting on Cancel.
 - Focus: `.hdx-app` sets `--accent` and `--accent-dim` to transparent, so the page-wide focus halo is gone and the theme focus outline (`--ds-focus-ring-width`, `--ds-color-border-focus`) is the only ring on the bar, banners, home and state buttons.
+- The dashboard switcher owns its opening click. A cached list can resolve
+  before the event reaches the document. Pass the switch button as the
+  context-menu opener. Verify real mouse, Escape, Enter and arrow selection
+  with `TestDesktopHomeDashSwitcherBrowser` and `npm run test:homedash`.
 - Theme and scheme: the scheme comes from `document.body.dataset.scheme`. A MutationObserver on the body (`data-theme`, `data-scheme`, `data-fruity-mode`, `data-accent`, `data-animations`, `style`, `class`) calls `refreshLook` once per animation frame.
 - Materials: chrome paints from `--vd-mat-*` tokens (buttons, bar, cards, canvas, headings) with `--vd-theme-*` and `--ds-*` fallbacks. `TestDesktopAppMaterialsAdoptedByApps` checks the adoption.
 - HomeDash M3 host: the visibility signal treats an IntersectionObserver that has not reported yet as visible (`inView = null`); Home offers a third choice `create-ha` and a header button only when `state.templates` includes `home_assistant` and the desktop is not read-only (`onHa` -> `createHomeAssistant`); notices `template_empty` and `source_unavailable` (source named through the host's `sourceName`); banners `source_catalog_failed` and `template_omitted`; the window menu gains `homedash.menu.new_ha` under the same condition.

@@ -384,7 +384,7 @@
         overlay.addEventListener('click', event => { if (event.target === overlay) close(); });
     }
 
-    function showContextMenu(x, y, items) {
+    function showContextMenu(x, y, items, opener) {
         closeContextMenu(true);
         items = normalizeContextMenuItems(items);
         if (!items.length) return;
@@ -435,6 +435,11 @@
         reportShellMenus();
         state.contextMenuKeydown = closeContextMenuOnEscape;
         document.addEventListener('keydown', closeContextMenuOnEscape);
+        if (opener) {
+            state.contextMenuOpener = opener;
+            opener.setAttribute('aria-expanded', 'true');
+            menu.querySelector('.vd-context-item:not(:disabled)')?.focus({ preventScroll: true });
+        }
     }
 
     function showDesktopContextMenu(event) {

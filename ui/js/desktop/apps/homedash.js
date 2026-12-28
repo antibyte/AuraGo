@@ -57,7 +57,7 @@
         const title = el('h1', { class: 'hdx-title', text: t('desktop.app_homedash') });
         const back = el('button', { type: 'button', class: 'hdx-back', 'data-action': 'home', hidden: 'true' }, [icon('arrow-left'), el('span', { text: t('homedash.view.back') })]);
         // The title is the switcher of the open dashboard: the button covers the heading and opens the list as a desktop menu.
-        const switchBtn = el('button', { type: 'button', class: 'hdx-switch', 'data-action': 'switch', 'aria-haspopup': 'menu', 'aria-label': t('homedash.view.switch'), title: t('homedash.view.switch'), hidden: 'true' }, icon('chevron-down'));
+        const switchBtn = el('button', { type: 'button', class: 'hdx-switch', 'data-action': 'switch', 'aria-haspopup': 'menu', 'aria-expanded': 'false', 'aria-label': t('homedash.view.switch'), title: t('homedash.view.switch'), hidden: 'true' }, icon('chevron-down'));
         const lookBtn = el('button', { type: 'button', class: 'hdx-btn hdx-look', 'data-action': 'look', title: t('homedash.view.look_hint'), hidden: 'true' }, [icon('look'), el('span', { text: t('homedash.look.title') })]);
         const connText = el('span', { class: 'hdx-conn-text' });
         const conn = el('span', { class: 'hdx-conn', 'data-conn': 'connecting', hidden: 'true' }, [el('span', { class: 'hdx-conn-dot', 'aria-hidden': 'true' }), connText]);
@@ -215,7 +215,7 @@
             Promise.resolve(inst.dashboards()).then(all => {
                 const s = inst.state(); if (signal.aborted || s.mode !== 'dashboard' || !s.dashboard) return;
                 const items = (all || []).map(d => ({ id: 'dashboard-' + d.id, label: home.targetName(d, all), icon: d.id === s.dashboard.id ? 'check' : 'gauge', run: () => { if (d.id !== inst.state().dashboard?.id) inst.open(d.id); } }));
-                ctx.showContextMenu(box.left, at.bottom + 6, toDesktopItems(items.concat([{ separator: true }, { id: 'all', label: t('homedash.menu.all'), icon: 'left', run: () => inst.home() }])));
+                ctx.showContextMenu(box.left, at.bottom + 6, toDesktopItems(items.concat([{ separator: true }, { id: 'all', label: t('homedash.menu.all'), icon: 'left', run: () => inst.home() }])), switchBtn);
             }, () => {});
         }
         function askDelete(summary) {
@@ -238,7 +238,11 @@
             if (!b || b.closest('.hdx-home') || b.closest('.hd-sheet-layer')) return;
             const action = b.getAttribute('data-action');
             if (action === 'home') inst.home(); else if (action === 'reconnect') inst.reconnect(); else if (action === 'retry') inst.retry();
-            else if (action === 'switch') openSwitcher(); else if (action === 'look') inst.run?.('look');
+            else if (action === 'switch') {
+                // A cached list can open the menu before this click reaches the document's outside-click handler.
+                event.stopPropagation();
+                openSwitcher();
+            } else if (action === 'look') inst.run?.('look');
             else if (action === 'edit') inst.run?.('edit'); else if (action === 'show-editor') inst.run?.('show_editor'); else if (action === 'retry-save') inst.run?.('retry_save');
         }, { signal });
         root.addEventListener('pointerdown', event => { if (event.button === 0) pressedAt = Date.now(); }, { capture: true, signal });

@@ -332,6 +332,10 @@ New app-scoped prefixes must contain no `ad` substring; verify
   also owns repeats and release after a button disappears. Navigation or frame
   disposal revokes forwarding. Verify `TestDesktopSDKWindowControlKeyboardBrowser` and
   `TestDesktopSDKKeyboardBridgeUsesLivePortForSDKAndLegacyApps`.
+- For a button opening a desktop context menu, pass the opener to
+  `showContextMenu(x, y, items, opener)`. The shell moves focus to the first
+  enabled item, updates `aria-expanded` and returns focus on dismissal if it
+  was still inside the menu. Leave pointer and SDK menus without an opener.
 - SDK context menus take frame-local points (`clientX`/`clientY`). The shell converts them
   (`sdkContextMenuPoint`: frame border, padding and on-screen scale), clamps them to that frame and
   shows nothing for a frame without a box. Verify `TestDesktopSDKContextMenuPositionBrowser`.
