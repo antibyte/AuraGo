@@ -5688,7 +5688,8 @@ buttons and menu popovers remain excluded from those gestures.
   `chess-3d-markers.js` (`window.ChessMarkers3D`: the flat marks on the
   squares), the capture duels (`chess-3d-duel*.js`, `chess-3d-grip.js`,
   `chess-3d-shatter.js`) and `chess-3d.js` (the optional 3D board).
-- The 2D board has one Tab stop. Keep the coordinate, occupant, selection
+- Tab from the commentary control enters the current 2D square directly.
+  Skip the SVG group in both directions. Keep the coordinate, occupant, selection
   and legal destinations on the visible SVG squares when cm-chessboard
   replaces them. Arrows follow the board orientation. Enter and Space use
   the normal move validation,

@@ -181,6 +181,8 @@
     const colors = { w: t('desktop.chess_color_white'), b: t('desktop.chess_color_black') };
     const selector = 'rect.square[data-square]';
     svg.setAttribute('role', 'group');
+    // Chromium can put an SVG group with focus listeners in the tab order.
+    board.setAttribute('tabindex', '-1');
     svg.setAttribute('aria-label', t('desktop.chess_title') + ' · ' + t('desktop.chess_square_keys'));
     let cursor = isBlackAtBottom(state) ? 'e7' : 'e2';
     let focused = null;

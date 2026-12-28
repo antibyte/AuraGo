@@ -148,6 +148,13 @@ try {
         const cell = square => squares.and(page.locator('[data-square="' + square + '"]'));
         assert.equal(await squares.count(), 64, 'every board square is accessible');
         assert.equal(await squares.and(page.locator('[tabindex="0"]')).count(), 1, 'one tab stop for the board');
+        const commentary = page.locator('[data-commentary-toggle]');
+        await commentary.focus();
+        await page.keyboard.press('Tab');
+        assert.equal(await squares.evaluateAll(cells => cells.includes(document.activeElement)), true, 'Tab enters a square directly');
+        await page.keyboard.press('Shift+Tab');
+        assert.equal(await commentary.evaluate(node => node === document.activeElement), true, 'no extra stop on the SVG group');
+
         await cell('e7').focus();
         await page.keyboard.press('ArrowUp');
         assert.equal(await page.evaluate(() => document.activeElement.dataset.square), 'e6', 'arrows follow the flipped board');
