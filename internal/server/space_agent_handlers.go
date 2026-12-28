@@ -570,16 +570,14 @@ func integrationWebhostsForRequest(s *Server, r *http.Request) []webhostIntegrat
 
 	if cfg.Homepage.Enabled {
 		homepageURL := homepageBrowserURL(s, &cfg, r)
-		if homepageURL != "" {
-			webhosts = append(webhosts, webhostIntegration{
-				ID:          "homepage",
-				Name:        "Homepage",
-				Description: "Homepage web preview",
-				Status:      "running",
-				URL:         homepageURL,
-				Icon:        "web",
-			})
-		}
+		webhosts = append(webhosts, webhostIntegration{
+			ID:          "homepage",
+			Name:        "Homepage",
+			Description: "Homepage web preview",
+			Status:      "running",
+			URL:         homepageURL,
+			Icon:        "web",
+		})
 	}
 
 	wg.Wait()
@@ -792,15 +790,16 @@ func spaceAgentPublicURL(cfg *config.Config, r *http.Request) string {
 }
 
 func spaceAgentBrowserURL(s *Server, cfg *config.Config, r *http.Request) string {
-	if s != nil && cfg != nil && cfg.Tailscale.TsNet.Enabled && cfg.Tailscale.TsNet.ExposeSpaceAgent && requestLooksTailscale(r) && s.TsNetManager != nil {
+	if cfg != nil && cfg.Tailscale.TsNet.Enabled && cfg.Tailscale.TsNet.ExposeSpaceAgent && requestLooksTailscale(r) {
+		if s == nil || s.TsNetManager == nil {
+			return ""
+		}
 		status := s.TsNetManager.GetStatus()
 		host := strings.TrimSuffix(strings.TrimSpace(status.SpaceAgentDNS), ".")
 		if status.SpaceAgentServing && host != "" {
 			return "https://" + host
 		}
-		if derived := deriveSpaceAgentTailscaleURL(cfg, r); derived != "" {
-			return derived
-		}
+		return ""
 	}
 	return spaceAgentPublicURL(cfg, r)
 }
@@ -809,21 +808,21 @@ func homepageBrowserURL(s *Server, cfg *config.Config, r *http.Request) string {
 	if cfg == nil {
 		return ""
 	}
-	if s != nil && s.TsNetManager != nil && cfg.Tailscale.TsNet.Enabled && cfg.Tailscale.TsNet.ExposeHomepage {
-		status := s.TsNetManager.GetStatus()
-		if status.HomepageServing {
-			if host := tsnetStatusHost(status.DNS, status.CertDNS); host != "" {
-				return fmt.Sprintf("https://%s:8443", host)
-			}
-		}
-		if requestLooksTailscale(r) {
-			if host := requestForwardedHost(r); host != "" {
-				return fmt.Sprintf("https://%s:8443", host)
+	if cfg.Tailscale.TsNet.Enabled && cfg.Tailscale.TsNet.ExposeHomepage && requestLooksTailscale(r) {
+		if s != nil && s.TsNetManager != nil {
+			status := s.TsNetManager.GetStatus()
+			if status.HomepageServing {
+				if host := tsnetStatusHost(status.DNS, status.CertDNS); host != "" {
+					return fmt.Sprintf("https://%s:8443", host)
+				}
 			}
 		}
 	}
 	if tunnelURL := tools.GetTunnelURL(); tunnelURL != "" {
 		return tunnelURL
+	}
+	if cfg.Tailscale.TsNet.Enabled && cfg.Tailscale.TsNet.ExposeHomepage && requestLooksTailscale(r) {
+		return ""
 	}
 	if cfg.Homepage.WebServerPort > 0 {
 		host := homepageRequestHost(r)
