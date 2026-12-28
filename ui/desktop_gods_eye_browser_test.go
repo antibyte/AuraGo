@@ -16,6 +16,7 @@ import (
 	"github.com/go-rod/rod"
 	"github.com/go-rod/rod/lib/input"
 	"github.com/go-rod/rod/lib/launcher"
+	"github.com/go-rod/rod/lib/proto"
 )
 
 // Opt-in with the reviewed image on port 14173 and frame origin port 18099.
@@ -76,7 +77,12 @@ func TestGodsEyeDesktopBrowser(t *testing.T) {
 	frame.MustElement(`[data-first-run-choice="explore"]`).MustClick()
 	waitForJSBool(t, frame, `()=>!!window.__godsEyeView && document.getElementById('loading-screen').classList.contains('hidden')`)
 	frame.MustElement("#reset-globe-view").MustClick()
-	waitForJSBool(t, frame, `()=>__godsEyeView.viewer.camera.positionCartographic.height > 10000000 && !__godsEyeView.viewer.camera._currentFlight && __godsEyeView.viewer.scene.globe.tilesLoaded`)
+	// The first uncached map can take longer than the ordinary five-second UI check.
+	frame.Timeout(90 * time.Second).MustWait(`()=>__godsEyeView.viewer.camera.positionCartographic.height > 10000000 && !__godsEyeView.viewer.camera._currentFlight && __godsEyeView.viewer.scene.globe.tilesLoaded`)
+	waitForJSBool(t, frame, `()=>['traffic-sync-chip','cctv-sync-chip'].every(id=>{
+		const chip = document.getElementById(id);
+		return chip && getComputedStyle(chip).visibility === 'hidden';
+	})`)
 	// Exercise the real canvas controls, and a free live feed through the app.
 	height := frame.MustEval(`()=>__godsEyeView.viewer.camera.positionCartographic.height`).Num()
 	if artifacts := os.Getenv("AURAGO_BROWSER_ARTIFACT_DIR"); artifacts != "" {
@@ -85,7 +91,7 @@ func TestGodsEyeDesktopBrowser(t *testing.T) {
 	page.Mouse.MustMoveTo(720, 460).MustScroll(0, -400)
 	waitForJSBool(t, frame, fmt.Sprintf(`()=>Math.abs(__godsEyeView.viewer.camera.positionCartographic.height - %f) > 10000`, height))
 	frame.MustEval(`()=>__godsEyeView.dataManager.setEnabled('earthquakes',true,{origin:'user'})`)
-	waitForJSBool(t, frame, `()=>__godsEyeView.dataManager.layers.get('earthquakes')?.module.getStats().count > 0`)
+	frame.Timeout(30 * time.Second).MustWait(`()=>__godsEyeView.dataManager.layers.get('earthquakes')?.module.getStats().count > 0`)
 	if !page.MustEval(`()=>document.querySelector('.vd-store-app-frame').allow.includes('microphone')`).Bool() {
 		t.Fatal("microphone permission missing")
 	}
@@ -126,9 +132,18 @@ func TestGodsEyeDesktopBrowser(t *testing.T) {
 		fmt.Fprint(w, `<iframe src="http://127.0.0.1:14173/"></iframe>`)
 	}))
 	defer foreign.Close()
-	foreignPage := browser.MustPage(foreign.URL).MustWaitLoad()
+	foreignPage := browser.MustPage("about:blank")
 	defer foreignPage.Close()
-	if location := foreignPage.MustElement("iframe").MustFrame().MustEval(`()=>location.href`).Str(); location != "chrome-error://chromewebdata/" {
-		t.Fatalf("foreign origin was not blocked: %s", location)
+	// A refused frame has no script context. Check the enforced frame-ancestors violation.
+	blocked := false
+	waitBlocked := foreignPage.Timeout(15 * time.Second).EachEvent(func(e *proto.AuditsIssueAdded) bool {
+		detail := e.Issue.Details.ContentSecurityPolicyIssueDetails
+		blocked = detail != nil && !detail.IsReportOnly && detail.ViolatedDirective == "frame-ancestors" && detail.BlockedURL == "http://127.0.0.1:14173/"
+		return blocked
+	})
+	foreignPage.MustNavigate(foreign.URL).MustWaitLoad()
+	waitBlocked()
+	if !blocked {
+		t.Fatal("foreign origin was not blocked from loading the globe")
 	}
 }

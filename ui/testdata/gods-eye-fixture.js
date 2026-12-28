@@ -8,7 +8,7 @@ window.configPayload = null;
 window.fetch = async (url, options = {}) => {
     const path = String(url);
     if (path === '/api/desktop/bootstrap') return jsonReply(JSON.stringify(gevTest.state.bootstrap));
-    if (path.endsWith('/open-url')) return jsonReply(JSON.stringify({ url: 'http://127.0.0.1:14173/' }));
+    if (path === '/api/desktop/store/apps/gods-eye-view/open-url?lang=de') return jsonReply(JSON.stringify({ url: 'http://127.0.0.1:14173/' }));
     if (path === '/api/desktop/store/catalog') return jsonReply(JSON.stringify({ catalog: [{ id: 'gods-eye-view', name: "God's Eye View", image: 'fixture', description: 'fixture', logo_url: '/img/desktop/store/gods-eye-view.svg', metadata: { description_key: 'desktop.store.gev_description' } }], installed: [{ app_id: 'gods-eye-view', status: 'running' }], docker_available: true, mutations_allowed: true }));
     if (path === '/api/desktop/store/apps') return jsonReply(JSON.stringify({ apps: [{ app_id: 'gods-eye-view', status: 'running' }] }));
     if (path.endsWith('/config')) {
