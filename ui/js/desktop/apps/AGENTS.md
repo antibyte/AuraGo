@@ -7845,7 +7845,11 @@ Verification (System World):
   `aria-controls` and `aria-expanded`. Opening focuses the search; Escape closes
   an open narrow sidebar and restores focus to the visible toggle. Keep hidden
   search and New Chat out of the tab order without disturbing the current chat.
-  Verify `TestDesktopAgentChatSidebarFocusBrowser`.
+  Search reports an announced result count, explains no matches, and resets the
+  filter from the empty state while leaving the open conversation visible. Keep
+  these strings in all 16 desktop locales. Verify
+  `TestDesktopAgentChatSidebarFocusBrowser` and
+  `TestDesktopAgentChatSidebarSearchBrowser`.
   Window disposal closes pending question overlays and releases their focus/inert
   state. Terminal stream failures cancel the reader after retaining the draft.
   Verify with `node scripts/test-ui-regressions.mjs`.

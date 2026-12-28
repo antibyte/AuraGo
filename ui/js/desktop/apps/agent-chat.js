@@ -201,6 +201,11 @@
                 <div class="vd-chat-sidebar-search">
                     <input type="text" placeholder="${esc(desktopText('desktop.chat_search'))}" aria-label="${esc(desktopText('desktop.chat_search'))}" data-chat-sidebar-search autocomplete="off" inputmode="search" enterkeyhint="search" autocapitalize="off">
                 </div>
+                <div class="vd-chat-sidebar-search-status" data-chat-sidebar-search-status role="status" aria-live="polite" aria-atomic="true"></div>
+                <div class="vd-chat-sidebar-search-empty" data-chat-sidebar-search-empty hidden>
+                    <span>${esc(desktopText('desktop.chat_sidebar_no_results'))}</span>
+                    <button class="vd-chat-search-reset" type="button" data-chat-sidebar-search-reset aria-label="${esc(desktopText('desktop.chat_sidebar_search_reset'))}">${esc(desktopText('desktop.chat_sidebar_search_reset'))}</button>
+                </div>
                 <div class="vd-chat-sidebar-list" data-chat-sidebar-list></div>
             </div>
             <div class="vd-chat-sidebar-backdrop" data-chat-sidebar-backdrop></div>
@@ -376,8 +381,15 @@
         if (searchInput) searchInput.addEventListener('input', () => {
             filterSidebarItems(host, searchInput.value.trim().toLowerCase());
         });
+        const searchReset = host.querySelector('[data-chat-sidebar-search-reset]');
+        if (searchReset && searchInput) searchReset.addEventListener('click', () => {
+            searchInput.value = '';
+            filterSidebarItems(host, '');
+            searchInput.focus({ preventScroll: true });
+        });
 
         renderSidebarList(host);
+        filterSidebarItems(host, searchInput ? searchInput.value.trim().toLowerCase() : '');
         updateSidebarState();
 
         const ro = new ResizeObserver(() => updateSidebarState());
@@ -401,11 +413,21 @@
 
     function filterSidebarItems(host, query) {
         const items = host.querySelectorAll('.vd-chat-sidebar-item');
+        let visibleCount = 0;
         items.forEach(item => {
             const title = item.querySelector('.vd-chat-sidebar-item-title');
             const text = title ? title.textContent.toLowerCase() : '';
-            item.style.display = (!query || text.includes(query)) ? '' : 'none';
+            const matches = !query || text.includes(query);
+            item.style.display = matches ? '' : 'none';
+            if (matches) visibleCount++;
         });
+        const status = host.querySelector('[data-chat-sidebar-search-status]');
+        const empty = host.querySelector('[data-chat-sidebar-search-empty]');
+        if (status) {
+            const count = desktopText('desktop.chat_sidebar_search_count').replace('{{count}}', String(visibleCount));
+            status.textContent = query ? count + ': ' + query : count;
+        }
+        if (empty) empty.hidden = !query || visibleCount > 0;
     }
 
     function initDragAndDrop(host) {
