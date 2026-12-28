@@ -521,7 +521,8 @@ after the built-in installers and before the markup exists. DOM work belongs in 
   (`internal/server/pixel_ora.go`) validates every archive again. Keep its limits and the client's in step: 32 MiB per file,
   128 entries, 512 MiB uncompressed, and 64 layers when opening.
 - **Unsaved documents.** Pixel registers a window `beforeClose` guard and a desktop-session participant. Close prompts,
-  document replacement, new images and templates keep the document when Save is cancelled, fails or would discard
+  document replacement, new images, templates and AI results that replace the canvas use the same guard; AI jobs recheck
+  their document/history fence after the asynchronous prompt. Keep the document when Save is cancelled, fails or would discard
   unsupported ORA groups or metadata. Layer stacks, masks and edited single-layer metadata save through ORA; flattened
   export stays an explicit choice. Ctrl+S must route supported layers to an ORA-only Save As and block overwriting an ORA
   project with metadata the writer cannot preserve. OpenRaster imports flag nested groups and unknown metadata that this
@@ -6379,7 +6380,8 @@ registration lives in `internal/desktop/types.go`.
   are not automatically icon names.
 - Writer visible UI strings use `desktop.writer_*` keys in all
   `ui/lang/desktop/*.json` files. New keys require translations across all 16
-  supported languages.
+  supported languages. Word counts and selected-word labels use localized
+  singular and plural forms.
 - Writer search uses the core's semantic matches and escaped context.
   Ctrl+F focuses Find and Ctrl+H opens Replace. Core 2.46.0 declares
   `replaceMatch` and `replaceAllMatches` but its tree editor refuses them.

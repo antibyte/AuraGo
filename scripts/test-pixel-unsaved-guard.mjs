@@ -174,6 +174,62 @@ await check('Ctrl+S protects layered and unsupported ORA documents', async () =>
     runtime.state.oraHasUnsupportedMetadata = false;
 });
 
+await check('AI replace asks before discarding a dirty document', async () => {
+    runtime.host.querySelector = () => ({ value: 'replace' });
+    let replaced = 0;
+    const originalLoad = runtime.loadImageToCanvas;
+    runtime.loadImageToCanvas = async () => { replaced++; return true; };
+    runtime.isDirty = true;
+    runtime.filePath = 'Documents/current.ora';
+
+    choice = false;
+    const cancelledJob = runtime.beginAIJob();
+    assert.equal(await runtime.applyAIResult({ url: 'result://image' }, cancelledJob), false);
+    runtime.endAIJob(cancelledJob);
+    assert.equal(replaced, 0, 'cancel leaves the current document in place');
+    assert.equal(runtime.isDirty, true, 'cancel retains unsaved edits');
+
+    choice = 'discard';
+    const discardJob = runtime.beginAIJob();
+    assert.equal(await runtime.applyAIResult({ url: 'result://image' }, discardJob), true);
+    runtime.endAIJob(discardJob);
+    assert.equal(replaced, 1, 'replace proceeds only after explicit discard');
+    runtime.loadImageToCanvas = originalLoad;
+});
+
+await check('AI replace rechecks the document after its discard question', async () => {
+    runtime.host.querySelector = () => ({ value: 'replace' });
+    runtime.isDirty = true;
+    let replaced = 0;
+    const originalLoad = runtime.loadImageToCanvas;
+    const originalModal = runtime.ctx.modalDialog;
+    const originalRevision = runtime.state.documentRevision;
+    const originalHistory = runtime.history;
+    const originalHistoryIdx = runtime.historyIdx;
+    runtime.loadImageToCanvas = async () => { replaced++; return true; };
+    let resolvePrompt;
+    runtime.ctx.modalDialog = () => new Promise(resolve => { resolvePrompt = resolve; });
+
+    const job = runtime.beginAIJob();
+    const pending = runtime.applyAIResult({ url: 'result://image' }, job);
+    await new Promise(resolve => setTimeout(resolve, 0));
+    assert.equal(typeof resolvePrompt, 'function', 'the replacement prompt opened');
+    assert.strictEqual(runtime.history, originalHistory, 'the current history remains intact during the prompt');
+    assert.equal(runtime.historyIdx, originalHistoryIdx, 'the edit does not need to move the history cursor');
+    runtime.state.documentRevision++;
+    runtime.isDirty = true;
+    resolvePrompt('discard');
+    assert.equal(await pending, false, 'a changed document invalidates the old AI result');
+    runtime.endAIJob(job);
+    assert.equal(replaced, 0, 'stale AI results never replace the newer document');
+
+    runtime.ctx.modalDialog = originalModal;
+    runtime.loadImageToCanvas = originalLoad;
+    runtime.state.documentRevision = originalRevision;
+    runtime.history = originalHistory;
+    runtime.historyIdx = originalHistoryIdx;
+});
+
 await check('repeated window renders share one prompt and use the latest requested target', async () => {
     let resolvePrompt;
     let promptCount = 0;

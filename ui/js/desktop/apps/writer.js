@@ -228,6 +228,7 @@
                 if(mounted.snapshot().isOpening)await mounted.save();
                 if(disposed || token!==generation || editor!==mounted)return;
                 if(editor.snapshot().parseError)throw new Error(String(editor.snapshot().parseError));
+                mount.setAttribute('aria-label',tr('content'));
                 loading=false;makeQueue();
                 editor.on('change',()=>{if(!loading){queue.changed();scheduleDraft();refreshSoon();}});
                 editor.on('selectionChange',refreshSoon);editor.on('error',fail);
@@ -358,7 +359,7 @@
                 statsRevision=queue.revision;
                 const text=editor.surface.session.bodyText();
                 words=countWords(text);
-                documentStats=tr('word_count',{count:commands.format(words)})+' · '+tr('char_count',{count:commands.format([...text].length)});
+                documentStats=tr(words===1?'word_count_one':'word_count',{count:commands.format(words)})+' · '+tr('char_count',{count:commands.format([...text].length)});
                 updateGoal();
             }
             let stats=documentStats;

@@ -363,12 +363,30 @@
                                 return () => {
                                     const full = first;
                                     first = false;
-                                    return !this.state.disposed && (!full || job.rev === this.state.documentRevision) &&
+                                    return !this.state.disposed && (!job.controller || !job.controller.signal.aborted) &&
+                                        (!full || job.rev === this.state.documentRevision) &&
                                         job.histIdx === this.historyIdx && this.history[this.historyIdx] === job.histEntry;
                                 };
             }),
             aiResultDiscarded: Pixel.bindRuntime(runtime, function aiResultDiscarded() {
                                 if (!this.state.disposed) this.notify({ type: 'info', message: this.t('pixel.ai_result_discarded') });
+            }),
+            replaceAIResult: Pixel.bindRuntime(runtime, async function replaceAIResult(resp, job) {
+                                if (!resp || !resp.url) return undefined;
+                                if (!job) job = { rev: this.state.documentRevision, histIdx: this.historyIdx, histEntry: this.history[this.historyIdx] };
+                                const documentIsCurrent = () => !this.state.disposed &&
+                                    (!job.controller || !job.controller.signal.aborted) &&
+                                    job.rev === this.state.documentRevision &&
+                                    job.histIdx === this.historyIdx && this.history[this.historyIdx] === job.histEntry;
+                                // The document may have become dirty while the request was running. Ask only
+                                // after the job fence passes, then check the full revision again after the prompt.
+                                if (!documentIsCurrent() || !await this.confirmBeforeLeave() || !documentIsCurrent()) return false;
+                                // loadImageToCanvas needs its own one-shot fence because it changes the document revision.
+                                const current = this.aiJobGuard(job);
+                                if (!await this.loadImageToCanvas(resp.url, current)) return false;
+                                this.filePath = resp.path || '';
+                                this.fileName = this.filePath ? this.filePath.split('/').pop() : '';
+                                return true;
             }),
             endAIJob: Pixel.bindRuntime(runtime, function endAIJob(job) {
                                 if (this.abortCtrl === job.controller) this.abortCtrl = null;
@@ -377,7 +395,6 @@
             applyAIResult: Pixel.bindRuntime(runtime, async function applyAIResult(resp, job) {
                                 if (!resp || !resp.url) return undefined;
                                 if (!job) job = { rev: this.state.documentRevision, histIdx: this.historyIdx, histEntry: this.history[this.historyIdx] };
-                                const current = this.aiJobGuard(job);
                                 const mode = (this.host.querySelector('[data-ai-result-mode]') || {}).value || 'layer';
                                 if (mode === 'layer') {
                                     // "In new layer" never replaces the document. With a full layer stack the result is
@@ -410,10 +427,7 @@
                                     return true;
                                 }
                                 // "Replace canvas": the result becomes the whole document, on purpose.
-                                if (!await this.loadImageToCanvas(resp.url, current)) return false;
-                                this.filePath = resp.path || '';
-                                this.fileName = this.filePath ? this.filePath.split('/').pop() : '';
-                                return true;
+                                return this.replaceAIResult(resp, job);
             }),
             aiGenerate: Pixel.bindRuntime(runtime, async function aiGenerate() {
                                 const prompt = (this.host.querySelector('[data-ai-prompt]') || {}).value || '';
@@ -434,13 +448,8 @@
                                     });
                                     let applied = true;
                                     if (resp && resp.url) {
-                                        const current = this.aiJobGuard(job);
-                                        applied = await this.loadImageToCanvas(resp.url, current);
+                                        applied = await this.replaceAIResult(resp, job);
                                         if (!applied) this.aiResultDiscarded();
-                                        if (applied) {
-                                            this.filePath = resp.path || '';
-                                            this.fileName = this.filePath ? this.filePath.split('/').pop() : '';
-                                        }
                                     }
                                     if (statusEl) statusEl.textContent = '';
                                     if (applied) this.notify({ type: 'success', message: this.t('pixel.generated') });
@@ -466,13 +475,8 @@
                                     });
                                     let applied = true;
                                     if (resp && resp.url) {
-                                        const current = this.aiJobGuard(job);
-                                        applied = await this.loadImageToCanvas(resp.url, current);
+                                        applied = await this.replaceAIResult(resp, job);
                                         if (!applied) this.aiResultDiscarded();
-                                        if (applied) {
-                                            this.filePath = resp.path || '';
-                                            this.fileName = this.filePath ? this.filePath.split('/').pop() : '';
-                                        }
                                     }
                                     if (statusEl) statusEl.textContent = '';
                                     if (applied) this.notify({ type: 'success', message: this.t('pixel.enhanced') });
