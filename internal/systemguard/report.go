@@ -115,7 +115,7 @@ func Collect(ctx context.Context, opts Options) Report {
 			status = StatusPartial
 		}
 		for _, socket := range report.Sockets {
-			if opts.LoopbackOnly && socket.PID == os.Getpid() && socket.Binding != "loopback" && slices.Contains(opts.AuraGoPorts, socket.Port) {
+			if opts.LoopbackOnly && socket.Protocol == "tcp" && socket.PID == os.Getpid() && socket.Binding != "loopback" && slices.Contains(opts.AuraGoPorts, socket.Port) {
 				report.AddFinding("listeners", "listener_scope_drift", "warning")
 				if !partial {
 					status = StatusFinding
@@ -190,15 +190,11 @@ func Collect(ctx context.Context, opts Options) Report {
 	return report
 }
 
-func (r *Report) AddPublished(rows []Socket, err error) {
-	if err != nil {
-		r.AddCheck("docker_ports", StatusUnknown)
-		return
-	}
+func (r *Report) AddPublished(rows []Socket, partial bool) {
 	r.Published = orderedSockets(rows)
 	status := StatusOK
-	if len(r.Published) > MaxSockets {
-		r.Published = r.Published[:MaxSockets]
+	if partial || len(r.Published) > MaxSockets {
+		r.Published = r.Published[:min(len(r.Published), MaxSockets)]
 		status = StatusPartial
 	}
 	for _, socket := range r.Published {

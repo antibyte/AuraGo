@@ -61,7 +61,7 @@ func TestSystemGuardBindingEvidence(t *testing.T) {
 	}
 	var report Report
 	socket, _ := NewSocket("tcp", "::", 8080, 0, "fixture")
-	report.AddPublished([]Socket{socket, socket}, nil)
+	report.AddPublished([]Socket{socket, socket}, false)
 	if len(report.Published) != 1 || len(report.Findings) != 1 || report.Findings[0].Severity != "info" {
 		t.Fatalf("published binding evidence = %+v", report)
 	}

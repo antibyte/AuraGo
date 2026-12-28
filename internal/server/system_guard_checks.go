@@ -164,7 +164,7 @@ func (s *Server) checkSystemGuardConfig(ctx context.Context, r *systemguard.Repo
 	names := dangerZoneCapabilities(cfg)
 	for name, weak := range map[string]bool{
 		"auth.enabled":                     !cfg.Auth.Enabled,
-		"auth.second_factor":               !cfg.Auth.TOTPEnabled && webAuthnPasswordLoginAllowed(webAuthnAuth{Config: cfg.Auth.WebAuthn}),
+		"auth.second_factor":               passwordOnlyLogin(cfg),
 		"server.https.enabled":             !cfg.Server.HTTPS.Enabled,
 		"llm_guardian.enabled":             !cfg.LLMGuardian.Enabled,
 		"guardian.injection_guard.enabled": !cfg.Guardian.InjectionGuard.Enabled,

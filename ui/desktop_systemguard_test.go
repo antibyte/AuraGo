@@ -41,8 +41,8 @@ func TestDesktopSystemGuardBrowser(t *testing.T) {
 					"scope": "native", "model": "fixture", "active": active, "readonly": readonly.Load(),
 					"guardian":        map[string]bool{"local": true},
 					"radar_available": true,
-					"monitor": map[string]any{"enabled": monitoring.Load(), "radar": radar.Load(), "weekly": map[string]any{"at": "2026-01-03T10:00:00Z", "critical": 2, "warnings": 4, "accepted": 1, "resolved": 5}, "alerts": []any{
-						map[string]any{"id": "test-alert", "code": "new_listener", "severity": "warning", "detail": "TCP 5432 <img id=unsafe-watch>", "before": "loopback", "after": "all", "first": "2026-01-01T10:00:00Z", "accepted": accepted.Load()},
+					"monitor": map[string]any{"checks": map[string]string{"listeners": "partial"}, "enabled": monitoring.Load(), "radar": radar.Load(), "weekly": map[string]any{"at": "2026-01-03T10:00:00Z", "critical": 2, "warnings": 4, "accepted": 1, "resolved": 5}, "alerts": []any{
+						map[string]any{"id": "test-alert", "source": "listeners", "code": "new_listener", "severity": "warning", "detail": "TCP 5432 <img id=unsafe-watch>", "before": "loopback", "after": "all", "first": "2026-01-01T10:00:00Z", "accepted": accepted.Load()},
 						map[string]any{"id": "old", "code": "cert_due", "severity": "warning", "resolved": "2026-01-02T10:00:00Z"},
 					}},
 					"last": json.RawMessage(`{"phase":"completed","review":"budget","finished_at":"2026-01-01T10:00:00Z","report":{
@@ -102,7 +102,7 @@ func TestDesktopSystemGuardBrowser(t *testing.T) {
 	page.MustWait(`()=>document.querySelector('[data-sg-radar]')?.getAttribute('aria-pressed')==='false' && document.querySelector('[data-sg-weekly]').textContent.includes('5')`)
 	page.MustElement(`[data-sg-switch]`).MustClick()
 	page.MustWait(`()=>document.querySelector('[data-sg-action=week]')?.disabled===false`)
-	if page.MustEval(`()=>!!document.getElementById('unsafe-watch') || !document.querySelector('[data-sg-alerts]').textContent.includes('5432')`).Bool() {
+	if page.MustEval(`()=>!document.querySelector('[data-sg-alerts] .sg-partial') || !!document.getElementById('unsafe-watch') || !document.querySelector('[data-sg-alerts]').textContent.includes('5432')`).Bool() {
 		t.Fatal("unsafe or missing port evidence")
 	}
 	page.MustElement(`[data-sg-action=week]`).MustClick()

@@ -29,6 +29,8 @@ func (s *Server) checkSystemGuardRadar(ctx context.Context, r *systemguard.Repor
 	if now.Sub(at) >= 7*24*time.Hour {
 		r.AddFinding(source, "radar_old", SevInfo)
 		r.AddCheck(source, systemguard.StatusPartial)
+	} else if summary.OnlineHosts == 0 && summary.SecurityWarnings == 0 {
+		r.AddCheck(source, systemguard.StatusPartial)
 	} else {
 		if summary.SecurityWarnings > 0 {
 			count := fmt.Sprint(summary.SecurityWarnings)

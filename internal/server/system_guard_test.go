@@ -81,6 +81,32 @@ func TestSystemGuardRoutes(t *testing.T) {
 	}
 }
 
+func TestSystemGuardRequiresBothAdminScopes(t *testing.T) {
+	s, mux := systemGuardTestServer()
+	auth, _, _ := testDesktopPermissionServer(t)
+	s.replaceTokenManager(auth.currentTokenManager())
+	for _, tc := range []struct {
+		scopes []string
+		want   int
+	}{
+		{[]string{"admin"}, http.StatusForbidden},
+		{[]string{desktopScopeAdmin}, http.StatusForbidden},
+		{[]string{"admin", desktopScopeAdmin}, http.StatusOK},
+	} {
+		token, _, err := s.currentTokenManager().Create("fixture", tc.scopes, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		req := httptest.NewRequest(http.MethodGet, systemGuardAPI+"/state", nil)
+		req.Header.Set("Authorization", "Bearer "+token)
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, req)
+		if rec.Code != tc.want {
+			t.Errorf("scopes %v: got %d want %d", tc.scopes, rec.Code, tc.want)
+		}
+	}
+}
+
 func TestSystemGuardGuardianAudit(t *testing.T) {
 	s, mux := systemGuardTestServer()
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
@@ -127,11 +153,15 @@ func TestSystemGuardScanWithoutModel(t *testing.T) {
 	if rec.Code != http.StatusAccepted {
 		t.Fatalf("scan start = %d %s", rec.Code, rec.Body.String())
 	}
-	for deadline := time.Now().Add(60 * time.Second); time.Now().Before(deadline); time.Sleep(100 * time.Millisecond) {
+	// Allow the full 100-second operation budget, including slow OS probes.
+	for deadline := time.Now().Add(105 * time.Second); time.Now().Before(deadline); time.Sleep(100 * time.Millisecond) {
 		rec = systemGuardTestRequest(mux, "GET", "/state", local, "", nil)
-		var state struct{ Last *systemGuardScan }
+		var state struct{ Last, Outcome *systemGuardScan }
 		if err := json.Unmarshal(rec.Body.Bytes(), &state); err != nil {
 			t.Fatal(err)
+		}
+		if state.Outcome != nil && state.Outcome.Phase != "completed" {
+			t.Fatalf("scan terminated without a report: %s", state.Outcome.Phase)
 		}
 		if state.Last != nil {
 			report := state.Last.Report

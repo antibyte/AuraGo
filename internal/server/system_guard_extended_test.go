@@ -1,6 +1,8 @@
 package server
 
 import (
+	"archive/zip"
+	"bytes"
 	"context"
 	"encoding/json"
 	"io"
@@ -21,6 +23,10 @@ type interruptedExport struct{ *httptest.ResponseRecorder }
 func (interruptedExport) Write([]byte) (int, error) { return 0, io.ErrClosedPipe }
 
 func TestSystemGuardExportEvidence(t *testing.T) {
+	t.Chdir(t.TempDir())
+	if err := os.WriteFile("unrelated.txt", []byte("out of scope"), 0600); err != nil {
+		t.Fatal(err)
+	}
 	s := newBackupCreateTestServer(t)
 	dir := s.Cfg.Directories.DataDir
 	report := func(now time.Time) systemguard.Report {
@@ -32,7 +38,17 @@ func TestSystemGuardExportEvidence(t *testing.T) {
 		t.Fatal("claimed a backup before first export")
 	}
 	export := handleBackupCreate(s)
-	export(httptest.NewRecorder(), httptest.NewRequest("POST", "/api/backup/create", nil))
+	rec := httptest.NewRecorder()
+	export(rec, httptest.NewRequest("POST", "/api/backup/create", strings.NewReader(`{"include_workdir":true,"include_vectordb":true}`)))
+	z, err := zip.NewReader(bytes.NewReader(rec.Body.Bytes()), int64(rec.Body.Len()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, entry := range z.File {
+		if filepath.Base(entry.Name) == "unrelated.txt" {
+			t.Fatal("empty directory setting included the process working directory")
+		}
+	}
 	b, err := readBackupReceipt(dir)
 	if err != nil || b.LastSuccess.IsZero() || b.Failed || b.Encrypted {
 		t.Fatal(b, err)
@@ -91,6 +107,26 @@ func TestSystemGuardDockerAccessCoverage(t *testing.T) {
 	}
 }
 
+func TestSystemGuardIncompleteMappingsCannotClearAlerts(t *testing.T) {
+	var r systemguard.Report
+	containers := []dockerhost.ContainerSummary{{State: "running", Ports: []dockerhost.Port{
+		{PrivatePort: 80, Type: "tcp"},
+		{PublicPort: 443, PrivatePort: 80, Type: "tcp"},
+		{PublicPort: 8443, PrivatePort: 80, IP: "127.0.0.1", Type: "tcp"},
+	}}}
+	inspect := func(context.Context, string) (dockerhost.HostAccess, error) { return dockerhost.HostAccess{}, nil }
+	checkContainerAccess(t.Context(), &r, containers, inspect)
+	if r.Status("docker_ports") != systemguard.StatusPartial || len(r.Published) != 1 || r.Status("docker_access") != systemguard.StatusOK {
+		t.Fatal(r)
+	}
+	containers[0].Ports = containers[0].Ports[:1]
+	r = systemguard.Report{}
+	checkContainerAccess(t.Context(), &r, containers, inspect)
+	if r.Status("docker_ports") != systemguard.StatusOK || len(r.Published) != 0 {
+		t.Fatal("unpublished port counted as a missing mapping")
+	}
+}
+
 func TestSystemGuardRadarOptInAndStoredSummary(t *testing.T) {
 	s, mux := systemGuardTestServer()
 	dir := t.TempDir()
@@ -120,7 +156,7 @@ func TestSystemGuardRadarOptInAndStoredSummary(t *testing.T) {
 	}
 	defer db.Close()
 	s.radar = &radarRuntime{store: db}
-	now := time.Now().UTC()
+	now := time.Now().UTC().Truncate(time.Second)
 	check := func(at time.Time) systemguard.Report {
 		var r systemguard.Report
 		s.checkSystemGuardRadar(t.Context(), &r, s.Cfg, at)
@@ -147,6 +183,21 @@ func TestSystemGuardRadarOptInAndStoredSummary(t *testing.T) {
 	}
 	if got := check(now.Add(8 * 24 * time.Hour)); got.Status("radar") != systemguard.StatusPartial {
 		t.Fatal("stale scan passed")
+	}
+	later := now.Add(500 * time.Millisecond)
+	run.ID, run.Status, run.FinishedAt = "empty", "completed", &later
+	if err := db.SaveScan(run); err != nil {
+		t.Fatal(err)
+	}
+	if got := check(later); got.Status("radar") != systemguard.StatusPartial || len(got.Findings) != 0 {
+		t.Fatal("empty or outdated Radar scan reported as conclusive", got)
+	}
+	run.Summary.OnlineHosts = 1
+	if err := db.SaveScan(run); err != nil {
+		t.Fatal(err)
+	}
+	if got := check(later); got.Status("radar") != systemguard.StatusOK {
+		t.Fatal(got)
 	}
 	s.Cfg.VirtualDesktop.Radar.Enabled = false
 	if got := check(now); got.Status("radar") != systemguard.StatusUnknown {

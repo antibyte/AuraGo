@@ -13,14 +13,11 @@ import (
 
 // Keep only recent event times. An IP and account failure represent one attempt.
 type systemGuardActivity struct {
-	mu                  sync.Mutex
-	failures            [32]time.Time
-	cursor              int
-	lock, recovery      time.Time
-	metrics             *security.GuardianMetrics
-	errors              int64
-	dropped             uint64
-	lastError, lastDrop time.Time
+	mu             sync.Mutex
+	failures       [32]time.Time
+	cursor         int
+	lock, recovery time.Time
+	consecutive    int
 }
 
 const loginWindow = 10 * time.Minute
@@ -28,7 +25,7 @@ const loginWindow = 10 * time.Minute
 func (a *systemGuardActivity) recent(now time.Time) int {
 	n := 0
 	for _, at := range a.failures {
-		if !at.IsZero() && now.Sub(at) < loginWindow {
+		if !at.IsZero() && !at.After(now) && now.Sub(at) < loginWindow {
 			n++
 		}
 	}
@@ -39,12 +36,15 @@ func (a *systemGuardActivity) login(now time.Time, success, locked bool) bool {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	if success {
-		if a.recent(now) < 3 {
+		attempts := a.consecutive
+		a.consecutive = 0
+		if attempts < 3 || a.recent(now) < 3 {
 			return false
 		}
 		a.recovery = now
 		return true
 	}
+	a.consecutive++
 	a.failures[a.cursor] = now
 	a.cursor = (a.cursor + 1) % len(a.failures)
 	if locked {
@@ -86,23 +86,11 @@ func (s *Server) checkSystemGuardHealth(r *systemguard.Report, cfg *config.Confi
 	}
 	r.Result("logins", start)
 	start = len(r.Findings)
-	if a.metrics != metrics {
-		a.metrics = metrics
-		a.errors = 0
-		a.lastError = time.Time{}
-	}
 	if cfg.LLMGuardian.Enabled {
 		if metrics == nil {
 			r.AddFinding("guardian_health", "guard_unready", SevWarning)
-		} else {
-			errors := metrics.Errors.Load()
-			if errors > a.errors {
-				a.lastError = now
-			}
-			a.errors = errors
-			if now.Sub(a.lastError) < loginWindow {
-				r.AddFinding("guardian_health", "guard_errors", SevWarning)
-			}
+		} else if recentGuardianEvent(metrics.LastErrorNanos.Load(), now) {
+			r.AddFinding("guardian_health", "guard_errors", SevWarning)
 		}
 		if strings.EqualFold(strings.TrimSpace(cfg.LLMGuardian.FailSafe), "allow") {
 			severity := SevWarning
@@ -122,12 +110,13 @@ func (s *Server) checkSystemGuardHealth(r *systemguard.Report, cfg *config.Confi
 			r.AddFinding("guardian_health", "injection_unready", SevWarning)
 		}
 	}
-	if n := s.systemGuard.dropped.Load(); n > a.dropped {
-		a.dropped = n
-		a.lastDrop = now
-	}
-	if now.Sub(a.lastDrop) < loginWindow {
+	if recentGuardianEvent(s.systemGuard.lastDropNanos.Load(), now) {
 		r.AddFinding("guardian_health", "guard_lost", SevWarning)
 	}
 	r.Result("guardian_health", start)
+}
+
+func recentGuardianEvent(nanos int64, now time.Time) bool {
+	age := now.Sub(time.Unix(0, nanos))
+	return nanos != 0 && age >= 0 && age < loginWindow
 }

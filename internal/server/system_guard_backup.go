@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"os"
 	"path/filepath"
 	"time"
@@ -29,24 +28,11 @@ func readBackupReceipt(dir string) (backupReceipt, error) {
 	if dir == "" {
 		return b, os.ErrInvalid
 	}
-	filename := filepath.Join(dir, guardBackupName)
-	info, err := os.Lstat(filename)
+	data, err := readGuardFile(filepath.Join(dir, guardBackupName), 4096)
 	if err != nil {
 		return b, err
 	}
-	if !info.Mode().IsRegular() || info.Size() > 4096 {
-		return b, os.ErrInvalid
-	}
-	f, err := os.Open(filename)
-	if err != nil {
-		return b, err
-	}
-	defer f.Close()
-	data, err := io.ReadAll(io.LimitReader(f, 4097))
-	if err != nil {
-		return b, err
-	}
-	if len(data) > 4096 || json.Unmarshal(data, &b) != nil || b.LastAttempt.IsZero() || b.LastSuccess.After(b.LastAttempt) || (!b.Failed && !b.LastSuccess.Equal(b.LastAttempt)) || b.Skipped < 0 {
+	if json.Unmarshal(data, &b) != nil || b.LastAttempt.IsZero() || b.LastSuccess.After(b.LastAttempt) || (!b.Failed && !b.LastSuccess.Equal(b.LastAttempt)) || b.Skipped < 0 {
 		return backupReceipt{}, os.ErrInvalid
 	}
 	return b, nil

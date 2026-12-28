@@ -2,6 +2,7 @@ package systemguard
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
@@ -10,6 +11,9 @@ import (
 
 func TestSystemGuardExtensionIntegrity(t *testing.T) {
 	dir := t.TempDir()
+	if _, err := ExtensionDigest(t.Context(), filepath.Join(dir, "absent")); !errors.Is(err, os.ErrNotExist) {
+		t.Fatal("missing root not distinguished from incomplete reads", err)
+	}
 	write := func(name, content string) {
 		t.Helper()
 		if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0600); err != nil {
@@ -57,7 +61,7 @@ func TestSystemGuardExtensionIntegrity(t *testing.T) {
 		t.Fatal("cancelled executable read succeeded")
 	}
 	if err := os.Symlink(filepath.Join(dir, "helper.py"), filepath.Join(dir, "link.py")); err == nil {
-		if _, err := ExtensionDigest(t.Context(), dir); err == nil {
+		if _, err := ExtensionDigest(t.Context(), dir); !errors.Is(err, errIncomplete) {
 			t.Fatal("link included")
 		}
 	}
@@ -72,8 +76,9 @@ func TestSystemGuardWeeklyOverview(t *testing.T) {
 	if !m.WeeklyDue(now) {
 		t.Fatal("no initial check")
 	}
+	m.Alerts = append(m.Alerts, Alert{Finding: Finding{Severity: "warning"}, Accepted: true, Until: &now})
 	m.Summarize(now)
-	if m.Weekly.Critical != 1 || m.Weekly.Warnings != 1 || m.Weekly.Accepted != 1 || m.Weekly.Resolved != 1 || m.WeeklyDue(now.Add(6*24*time.Hour)) || !m.WeeklyDue(now.Add(7*24*time.Hour)) {
+	if m.Weekly.Critical != 1 || m.Weekly.Warnings != 2 || m.Weekly.Accepted != 1 || m.Weekly.Resolved != 1 || m.WeeklyDue(now.Add(6*24*time.Hour)) || !m.WeeklyDue(now.Add(7*24*time.Hour)) {
 		t.Fatal(m.Weekly)
 	}
 }

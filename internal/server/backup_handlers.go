@@ -506,11 +506,31 @@ func handleBackupCreate(s *Server) http.HandlerFunc {
 			return
 		}
 
-		dataDir := s.Cfg.Directories.DataDir
+		backupDirs := s.restoreDirs()
+		dataDir := backupDirs.DataDir
+		if dataDir == "" || s.Cfg.ConfigPath == "" {
+			jsonError(w, "Missing backup configuration or data directory", http.StatusInternalServerError)
+			return
+		}
 		exported, skipped := false, 0
 		defer func() { s.recordBackupExport(dataDir, exported, req.Password != "", skipped) }()
 
-		absConfig, _ := filepath.Abs(s.Cfg.ConfigPath)
+		absConfig, err := filepath.Abs(s.Cfg.ConfigPath)
+		if err != nil {
+			jsonError(w, "Cannot resolve backup configuration", http.StatusInternalServerError)
+			return
+		}
+		// filepath.Abs("") would silently include the process working directory.
+		for _, dir := range []*string{&backupDirs.DataDir, &backupDirs.Prompts, &backupDirs.Skills, &backupDirs.AgentSkills, &backupDirs.Tools, &backupDirs.VectorDB, &backupDirs.Workspace} {
+			if *dir == "" {
+				continue
+			}
+			*dir, err = filepath.Abs(*dir)
+			if err != nil {
+				jsonError(w, "Cannot resolve backup directory", http.StatusInternalServerError)
+				return
+			}
+		}
 		configRoot := filepath.Dir(absConfig)
 
 		zipFile, err := os.CreateTemp("", "aurago-backup-*.ago")
@@ -527,7 +547,6 @@ func handleBackupCreate(s *Server) http.HandlerFunc {
 		contents := []string{}
 		seenZipPaths := map[string]struct{}{}
 		totalSelectedBytes := int64(0)
-		backupDirs := s.restoreDirs()
 		sqlitePaths := backupDirs.SQLite
 		rawSQLiteFiles := make(map[string]bool)
 		for _, database := range sqlitePaths {
@@ -556,7 +575,7 @@ func handleBackupCreate(s *Server) http.HandlerFunc {
 				}
 				return false, fmt.Errorf("stat %s: %w", filePath, err)
 			}
-			if info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
+			if !info.Mode().IsRegular() {
 				return false, nil
 			}
 			zipPath = filepath.ToSlash(filepath.Clean(zipPath))
@@ -609,6 +628,9 @@ func handleBackupCreate(s *Server) http.HandlerFunc {
 		// paths (relative to dirPath, with a leading slash) that contain one of the
 		// excludes substrings.
 		addDir := func(zipPrefix, dirPath string, excludes ...string) (int, error) {
+			if dirPath == "" {
+				return 0, nil
+			}
 			rootInfo, err := os.Lstat(dirPath)
 			if err != nil {
 				if os.IsNotExist(err) {
@@ -620,8 +642,8 @@ func handleBackupCreate(s *Server) http.HandlerFunc {
 				return 0, fmt.Errorf("backup directory is not a regular directory: %s", dirPath)
 			}
 			added := 0
-			skipWhatsAppStore := whatsAppStoreSkipper(s.Cfg.Directories.DataDir)
-			skipCodeStudioHistory := backupDirSkipper(codeStudioHistoryDir(s.Cfg.Directories.DataDir))
+			skipWhatsAppStore := whatsAppStoreSkipper(backupDirs.DataDir)
+			skipCodeStudioHistory := backupDirSkipper(codeStudioHistoryDir(backupDirs.DataDir))
 			err = filepath.Walk(dirPath, func(path string, info os.FileInfo, err error) error {
 				if err != nil {
 					return fmt.Errorf("walk %s: %w", path, err)
@@ -683,7 +705,7 @@ func handleBackupCreate(s *Server) http.HandlerFunc {
 		// Files that exist in the embedded defaults and are byte-identical are
 		// skipped; they come bundled with the binary so there is no need to back
 		// them up.  Only new personalities or edited prompt files are included.
-		absPrompts, _ := filepath.Abs(s.Cfg.Directories.PromptsDir)
+		absPrompts := backupDirs.Prompts
 		customPromptCount := 0
 		if promptInfo, err := os.Lstat(absPrompts); err == nil {
 			if !promptInfo.IsDir() || promptInfo.Mode()&os.ModeSymlink != 0 {
@@ -695,23 +717,20 @@ func handleBackupCreate(s *Server) http.HandlerFunc {
 				if err != nil {
 					return fmt.Errorf("walk prompts %s: %w", path, err)
 				}
-				if info.IsDir() {
+				if !info.Mode().IsRegular() {
 					return nil
 				}
 				rel, _ := filepath.Rel(absPrompts, path)
 				embedPath := filepath.ToSlash(rel)
 
-				// Read the on-disk file
-				diskBytes, err := os.ReadFile(path)
-				if err != nil {
-					return fmt.Errorf("read prompt %s: %w", path, err)
-				}
-
-				// Check if this path exists in the embedded FS
-				embedBytes, embedErr := fs.ReadFile(promptsembed.FS, embedPath)
-				if embedErr == nil && bytes.Equal(diskBytes, embedBytes) {
-					// Identical to the embedded default — skip
-					return nil
+				if embedBytes, err := fs.ReadFile(promptsembed.FS, embedPath); err == nil && info.Size() == int64(len(embedBytes)) {
+					diskBytes, err := os.ReadFile(path)
+					if err != nil {
+						return fmt.Errorf("read prompt %s: %w", path, err)
+					}
+					if bytes.Equal(diskBytes, embedBytes) {
+						return nil
+					}
 				}
 
 				// Include: either not in embed (user-created) or content differs (user-modified)
@@ -750,7 +769,7 @@ func handleBackupCreate(s *Server) http.HandlerFunc {
 		//     recovered separately from encrypted purge/pre-restore backups.
 		// SQLite stores are listed in config.SQLiteDatabasePaths (exclusions are
 		// documented and guarded by internal/audit TestSQLiteOpensAreBackedUpOrExcluded).
-		absData, _ := filepath.Abs(s.Cfg.Directories.DataDir)
+		absData := backupDirs.DataDir
 		dataFiles := []string{
 			"chat_history.json", "state.json", "graph.json",
 			"crontab.json", "current_plan.md", "character_journal.md",
@@ -937,7 +956,7 @@ func handleBackupCreate(s *Server) http.HandlerFunc {
 
 		// 5. VectorDB (optional — can be large)
 		if req.IncludeVectorDB {
-			absVDB, _ := filepath.Abs(s.Cfg.Directories.VectorDBDir)
+			absVDB := backupDirs.VectorDB
 			added, err := addDir("data/vectordb/", absVDB, "documents.sqlite")
 			if err != nil {
 				s.Logger.Warn("[Backup] Failed to add VectorDB", "path", absVDB, "error", err)
@@ -950,7 +969,7 @@ func handleBackupCreate(s *Server) http.HandlerFunc {
 		}
 
 		// 6. Skills (exclude OAuth credentials)
-		absSkills, _ := filepath.Abs(s.Cfg.Directories.SkillsDir)
+		absSkills := backupDirs.Skills
 		if added, err := addDir("agent_workspace/skills/", absSkills,
 			"client_secret.json", "client_secrets.json", "token.json"); err != nil {
 			s.Logger.Warn("[Backup] Failed to add skills", "path", absSkills, "error", err)
@@ -961,8 +980,8 @@ func handleBackupCreate(s *Server) http.HandlerFunc {
 		}
 
 		// 6b. Agent skills (installed/generated Agent Skills; exclude OAuth credentials)
-		absAgentSkills, _ := filepath.Abs(s.Cfg.Directories.AgentSkillsDir)
-		if s.Cfg.Directories.AgentSkillsDir != "" {
+		absAgentSkills := backupDirs.AgentSkills
+		if absAgentSkills != "" {
 			if added, err := addDir("agent_workspace/agent_skills/", absAgentSkills,
 				"client_secret.json", "client_secrets.json", "token.json"); err != nil {
 				s.Logger.Warn("[Backup] Failed to add agent skills", "path", absAgentSkills, "error", err)
@@ -974,7 +993,7 @@ func handleBackupCreate(s *Server) http.HandlerFunc {
 		}
 
 		// 7. Tools
-		absTools, _ := filepath.Abs(s.Cfg.Directories.ToolsDir)
+		absTools := backupDirs.Tools
 		if added, err := addDir("agent_workspace/tools/", absTools); err != nil {
 			s.Logger.Warn("[Backup] Failed to add tools", "path", absTools, "error", err)
 			jsonError(w, agoBackupFailMsg("Failed to add tools to backup", err), http.StatusInternalServerError)
@@ -985,7 +1004,7 @@ func handleBackupCreate(s *Server) http.HandlerFunc {
 
 		// 8. Workdir (optional — excludes images sub-dir to keep size manageable)
 		if req.IncludeWorkdir {
-			absWorkdir, _ := filepath.Abs(s.Cfg.Directories.WorkspaceDir)
+			absWorkdir := backupDirs.Workspace
 			added, err := addDir("agent_workspace/workdir/", absWorkdir, "/images/", "/attachments/")
 			if err != nil {
 				s.Logger.Warn("[Backup] Failed to add workdir", "path", absWorkdir, "error", err)

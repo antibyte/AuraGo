@@ -22,9 +22,8 @@ func localSockets(ctx context.Context) ([]Socket, bool, error) {
 		return nil, false, errUnavailable
 	}
 	var rows []Socket
-	names := make(map[int32]string)
 	for _, connection := range connections {
-		if ctx.Err() != nil || len(rows) > MaxSockets {
+		if len(rows) > MaxSockets {
 			return rows, true, nil
 		}
 		var protocol string
@@ -43,19 +42,25 @@ func localSockets(ctx context.Context) ([]Socket, bool, error) {
 				address = "::"
 			}
 		}
-		pid := connection.Pid
+		if socket, ok := NewSocket(protocol, address, int(connection.Laddr.Port), int(connection.Pid), ""); ok {
+			rows = append(rows, socket)
+		}
+	}
+	// A slow process lookup must not discard ports already returned by the OS.
+	names := map[int32]string{int32(os.Getpid()): "AuraGo"}
+	for i := range rows {
+		if ctx.Err() != nil {
+			return rows, true, nil
+		}
+		pid := int32(rows[i].PID)
 		name, found := names[pid]
 		if !found && pid > 0 && len(names) < 128 {
-			if pid == int32(os.Getpid()) {
-				name = "AuraGo"
-			} else if proc, err := process.NewProcessWithContext(ctx, pid); err == nil {
+			if proc, err := process.NewProcessWithContext(ctx, pid); err == nil {
 				name, _ = proc.NameWithContext(ctx)
 			}
 			names[pid] = name
 		}
-		if socket, ok := NewSocket(protocol, address, int(connection.Laddr.Port), int(pid), name); ok {
-			rows = append(rows, socket)
-		}
+		rows[i].Service = name
 	}
 	return rows, socketCoveragePartial(), nil
 }

@@ -17,10 +17,11 @@ func (s *Server) checkSystemGuardDocker(ctx context.Context, cfg *config.Config,
 	client, err := s.systemGuardDockerClient(ctx, cfg)
 	var containers []dockerhost.ContainerSummary
 	if err == nil {
+		defer client.CloseIdleConnections()
 		containers, err = dockerhost.ListContainers(ctx, client)
 	}
 	if err != nil {
-		report.AddPublished(nil, err)
+		report.AddCheck("docker_ports", systemguard.StatusUnknown)
 		report.AddCheck("docker_access", systemguard.StatusUnknown)
 		return
 	}
@@ -33,10 +34,15 @@ func checkContainerAccess(ctx context.Context, report *systemguard.Report, conta
 	const source = "docker_access"
 	var rows []systemguard.Socket
 	start := len(report.Findings)
-	partial := false
+	partial, portsPartial := false, false
 	inspected := 0
 	for _, c := range containers {
-		if c.State != "running" && c.State != "paused" && c.State != "restarting" {
+		switch c.State {
+		case "exited", "created", "dead", "removing":
+			continue
+		case "running", "paused", "restarting":
+		default:
+			partial, portsPartial = true, true
 			continue
 		}
 		name := ""
@@ -45,12 +51,19 @@ func checkContainerAccess(ctx context.Context, report *systemguard.Report, conta
 		}
 		for _, p := range c.Ports {
 			if len(rows) > systemguard.MaxSockets {
+				portsPartial = true
 				break
 			}
-			if socket, ok := systemguard.NewSocket(p.Type, p.IP, p.PublicPort, 0, name); ok {
-				socket.Target = p.PrivatePort
-				rows = append(rows, socket)
+			if p.PublicPort == 0 && p.IP == "" {
+				continue // Exposed only inside Docker.
 			}
+			socket, ok := systemguard.NewSocket(p.Type, p.IP, p.PublicPort, 0, name)
+			if !ok || p.PrivatePort <= 0 || p.PrivatePort > 65535 {
+				portsPartial = true
+				continue
+			}
+			socket.Target = p.PrivatePort
+			rows = append(rows, socket)
 		}
 		if inspected >= 64 || ctx.Err() != nil {
 			partial = true
@@ -88,5 +101,5 @@ func checkContainerAccess(ctx context.Context, report *systemguard.Report, conta
 	} else {
 		report.Result(source, start)
 	}
-	report.AddPublished(rows, nil)
+	report.AddPublished(rows, portsPartial)
 }

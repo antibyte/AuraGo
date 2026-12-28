@@ -216,7 +216,9 @@
                 const buttons = a.accepted ? ['reopen'] : ['week', 'accept'];
                 const actions = a.resolved || !enabled ? '' : buttons.map(op =>
                     `<button type="button" data-sg-action="${op}" data-id="${esc(a.id)}">${tx(op)}</button>`).join('');
-                return finding(a, [], `<div class="sg-row sg-actions"><span class="sg-muted">${esc(dt(a.first))}
+                const status = watch.checks?.[a.source];
+                const coverage = !a.resolved && ['partial', 'unknown'].includes(status) ? chip(status) : '';
+                return finding(a, [], `<div class="sg-row sg-actions">${coverage}<span class="sg-muted">${esc(dt(a.first))}
                     ${a.until || a.resolved ? ' → ' + esc(dt(a.until || a.resolved)) : ''}</span>${actions}</div>`);
             });
             update(find('[data-sg-alerts]'), cards.join('') || `<div class="sg-empty sg-empty-card">${tx('empty_watch')}</div>`);

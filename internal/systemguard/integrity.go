@@ -46,7 +46,9 @@ func digestFile(ctx context.Context, root *os.Root, name string, remaining *int6
 		return "", err
 	}
 	after, err := f.Stat()
-	if err != nil || n != info.Size() || !os.SameFile(info, after) || info.ModTime() != after.ModTime() || info.Size() != after.Size() {
+	current, statErr := root.Lstat(name)
+	if err != nil || statErr != nil || n != info.Size() || !os.SameFile(info, after) || !os.SameFile(after, current) ||
+		!info.ModTime().Equal(current.ModTime()) || info.Size() != current.Size() || info.Mode() != current.Mode() {
 		return "", errIncomplete
 	}
 	*remaining -= n
@@ -76,7 +78,7 @@ func executable(name string, mode os.FileMode) bool {
 }
 
 // ExtensionDigest includes relative names and executable modes, but returns only a group digest.
-func ExtensionDigest(ctx context.Context, dir string) (string, error) {
+func ExtensionDigest(ctx context.Context, dir string) (digest string, err error) {
 	meta, err := os.Lstat(dir)
 	if err != nil {
 		return "", err
@@ -84,6 +86,12 @@ func ExtensionDigest(ctx context.Context, dir string) (string, error) {
 	if !meta.IsDir() {
 		return "", errIncomplete
 	}
+	// Only a missing group root confirms removal. A disappearing child is a partial read.
+	defer func() {
+		if errors.Is(err, os.ErrNotExist) {
+			err = errIncomplete
+		}
+	}()
 	root, err := os.OpenRoot(dir)
 	if err != nil {
 		return "", err
