@@ -1418,8 +1418,8 @@
         display: none;
     }
     .pixel-workspace .pixel-tool-rail {
-        flex-basis: 40px;
-        width: 40px;
+        flex-basis: 72px;
+        width: 72px;
         background: var(--vd-mat-side, var(--vd-theme-chrome-bg));
     }
     .pixel-mobile-tools-collapsed .pixel-tool-rail {

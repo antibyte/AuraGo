@@ -544,11 +544,11 @@ after the built-in installers and before the markup exists. DOM work belongs in 
   forces the extension; verify the saved request uses the ORA serializer. OpenRaster imports flag nested groups and unknown metadata that this
   writer cannot round-trip. Repeated renders during one close prompt keep the latest requested target. Browser teardown
   retains the native `beforeunload` prompt.
-- **Mobile workspace.** At 560 px and below, the tool rail remains reachable and the inspector panel opens through its
-  labelled toolbar toggle. The app and canvas area must shrink within the shell when a large document is open. Fit mode
-  recalculates in a single animation frame after resize delivery. Cancel that frame on disposal and recheck fit mode
-  before writing so manual zoom takes priority. Verify `TestDesktopPixelFilterStackBrowser` and
-  `TestDesktopPixelMobileControlsBrowser`. Pixel
+- **Mobile workspace.** At 560 px and below, the 72 px tool rail keeps both columns of 32 px tools reachable. The
+  inspector panel opens through its labelled toolbar toggle. The app and canvas area must shrink within the shell when a
+  large document is open. Fit mode recalculates in a single animation frame after resize delivery. Cancel that frame on
+  disposal and recheck fit mode before writing so manual zoom takes priority. Verify `TestDesktopPixelFilterStackBrowser`,
+  `TestDesktopPixelMobileControlsBrowser` and `TestDesktopPixelRealWindowMobileBrowser`. Pixel
   windows have a 360 × 420 px minimum; desktop defaults stay unchanged. Export format and quality labels use
   explicit control ids, and PNG disables its unused quality control.
 
