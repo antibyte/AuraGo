@@ -107,21 +107,27 @@ func TestCodeStudioSettingsDuringContainerJobs(t *testing.T) {
 					// Neither the setting nor anybody in the desktop waits for Docker.
 					quick := func(what string, limit time.Duration, ask func()) {
 						t.Helper()
-						answered, began := make(chan struct{}), time.Now()
-						go func() { defer close(answered); ask() }()
-						select {
-						case <-answered:
-						case <-time.After(5 * time.Second):
-							t.Errorf("%s waits for Docker", what)
-							goOn()
-							<-answered
-						}
+						// Time the call itself and keep Fatalf on the test goroutine.
+						watchdog := time.AfterFunc(5*time.Second, goOn)
+						defer func() {
+							if !watchdog.Stop() {
+								t.Errorf("%s waits for Docker", what)
+							}
+						}()
+						began := time.Now()
+						ask()
 						if took := time.Since(began); took > limit {
 							t.Errorf("%s took %v", what, took)
 						}
 					}
 					quick("saving", time.Second, func() { configureServer(u.s, setting.change) })
-					request := func() { _, _, _ = u.s.getDesktopService(t.Context()) }
+					enabled := u.s.ConfigSnapshot().VirtualDesktop.Enabled
+					request := func() {
+						svc, _, err := u.s.getDesktopService(t.Context())
+						if (err == nil) != enabled || (svc != nil) != enabled {
+							t.Fatalf("desktop enabled=%t, service present=%t, error=%v", enabled, svc != nil, err)
+						}
+					}
 					quick("the first request with the new service", 2*time.Second, request)
 					quick("an ordinary request", 100*time.Millisecond, request)
 					var status map[string]any
