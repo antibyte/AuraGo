@@ -36,6 +36,13 @@ func TestDesktopOpenSCADOutputSelectionBrowser(t *testing.T) {
 		auditTest.openApp('openscad');
 	}`)
 	page.MustWait(`() => eventsForOpenSCAD.has('openscad_result')`)
+	if !page.MustEval(`() => {
+		const b = document.querySelector('[data-oscad-render]');
+		return b.getAttribute('aria-label') === b.title && b.title.includes('Ctrl+Enter') &&
+			b.getAttribute('aria-keyshortcuts') === 'Control+Enter Meta+Enter';
+	}`).Bool() {
+		t.Error("toolbar render action must be distinguishable from the render mode")
+	}
 	page.MustEval(`() => {
 		const output = (id, format) => {
 			const name = 'model.' + format, url = '/api/openscad/jobs/oscad-' + id + '/files/' + name;

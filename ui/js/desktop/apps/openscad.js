@@ -345,7 +345,7 @@ model();`;
                     </div>
                     <div class="oscad-run-meta" data-oscad-run-meta></div>
                     <div class="oscad-header-actions">
-                        <button type="button" class="oscad-btn oscad-primary" data-oscad-render title="${esc(t(ctx, 'desktop.openscad.render', 'Render'))} (Ctrl+Enter)">${icon(ctx, 'run', 'R', 'oscad-btn-icon', 15)}<span>${esc(t(ctx, 'desktop.openscad.render', 'Render'))}</span></button>
+                        <button type="button" class="oscad-btn oscad-primary" data-oscad-render aria-keyshortcuts="Control+Enter Meta+Enter" aria-label="${esc(t(ctx, 'desktop.openscad.render', 'Render'))} (Ctrl+Enter)" title="${esc(t(ctx, 'desktop.openscad.render', 'Render'))} (Ctrl+Enter)">${icon(ctx, 'run', 'R', 'oscad-btn-icon', 15)}<span>${esc(t(ctx, 'desktop.openscad.render', 'Render'))}</span></button>
                         <button type="button" class="oscad-btn oscad-agent-btn" data-oscad-agent>${icon(ctx, 'agent-chat', 'A', 'oscad-btn-icon', 15)}<span>${esc(t(ctx, 'desktop.openscad.generate_render', 'Generate & render'))}</span></button>
                         <button type="button" class="oscad-btn oscad-cancel" data-oscad-cancel hidden>${icon(ctx, 'stop', 'X', 'oscad-btn-icon', 15)}<span>${esc(t(ctx, 'desktop.openscad.cancel', 'Cancel'))}</span></button>
                         <span class="oscad-header-sep" aria-hidden="true"></span>
