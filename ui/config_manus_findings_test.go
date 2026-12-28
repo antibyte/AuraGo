@@ -182,6 +182,7 @@ func TestConfigManusStaleProbeIsDiscardedOnRerenderAndDraftChangeBrowser(t *test
 		window.configData = { manus: { enabled: true, configured: true, api_key: '••••••••', allowed_project_ids: [], allowed_connector_ids: [], allowed_skill_ids: [] } };
 		AuraConfigState.init(configData);
 		AuraConfigState.bind(document);
+		AuraConfigState.beginSection('manus');
 		window.__pendingManusTests = [];
 		window.fetch = async (url, options = {}) => {
 			if (url === '/api/manus/status') return new Response(JSON.stringify({ status: 'ready', configured: true }), { status: 200 });
@@ -217,6 +218,9 @@ func TestConfigManusStaleProbeIsDiscardedOnRerenderAndDraftChangeBrowser(t *test
 	page.MustElement(`[data-path="manus.api_key"]`).MustClick()
 	page.Keyboard.MustType(input.KeyS, input.KeyY, input.KeyN, input.KeyT, input.KeyH, input.KeyE, input.KeyT, input.KeyI, input.KeyC)
 	waitForJSBool(t, page, `() => document.getElementById('manus-status-banner').dataset.state === 'unknown'`)
+	if page.MustEval(`() => JSON.stringify(manusCatalogState).includes('synthetic')`).Bool() {
+		t.Fatal("the Manus probe guard must keep only draft revisions, not copied key values")
+	}
 	page.MustEval(`async () => { await window.__secondManusProbe; }`)
 	if !page.MustEval(`() => document.getElementById('manus-status-banner').dataset.state === 'unknown' && document.getElementById('manus-status-banner').textContent.includes('Unsaved changes; connection not verified') && !document.getElementById('manus-test-result').textContent.trim()`).Bool() {
 		t.Fatal("a test for an older Manus draft must not report success after the key changes")
