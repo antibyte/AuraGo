@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -521,38 +522,87 @@ func verifyWriterCaretVisibleAfterResize(t *testing.T, page *rod.Page, instanceI
         const first=editor.surface.session.paragraphIds()[0],start={paragraphId:first,offset:0};
         const selected=editor.exec({type:'setSelection',range:{anchor:start,head:start}});if(!selected.ok)throw Error(JSON.stringify(selected));
         editor.focus();
-        window.writerCaretVisibilityProbe={id,scrollTop:scroll.scrollTop};
+        window.writerCaretVisibilityProbe={id,scrollTop:scroll.scrollTop,root,scroll,editor};
     }`, instanceID)
-	for _, kind := range []proto.InputDispatchKeyEventType{"keyDown", "keyUp"} {
-		if err := (proto.InputDispatchKeyEvent{Type: kind, Key: "Home", Code: "Home", Modifiers: 2, WindowsVirtualKeyCode: 36}).Call(page); err != nil {
-			t.Fatal(err)
+	pressKey := func(key, code string, virtualKey, modifiers int) {
+		t.Helper()
+		for _, kind := range []proto.InputDispatchKeyEventType{"keyDown", "keyUp"} {
+			if err := (proto.InputDispatchKeyEvent{Type: kind, Key: key, Code: code, Modifiers: modifiers, WindowsVirtualKeyCode: virtualKey}).Call(page); err != nil {
+				t.Fatal(err)
+			}
 		}
 	}
+	pressKey("Home", "Home", 36, 2)
+	settleWriterCaret := `async trigger=>{
+        const nextFrame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+        const probe=window.writerCaretVisibilityProbe,editor=WriterApp.instances.get(probe.id).editor,root=document.querySelector('[data-writer="'+probe.id+'"]'),scroll=root.querySelector('[data-scroll]'),mount=root.querySelector('[data-editor]'),first=editor.surface.session.paragraphIds()[0];
+        const point=()=>{
+            const active=window.getSelection();if(!active?.focusNode||!mount.contains(active.focusNode))throw Error('the document caret is not in the editor');
+            const node=active.focusNode.nodeType===Node.ELEMENT_NODE?active.focusNode:active.focusNode.parentElement,line=node?.closest?.('.layout-line');
+            if(!line)throw Error('the active line has no layout box');
+            const bounds=scroll.getBoundingClientRect(),lineBounds=line.getBoundingClientRect();
+            return {top:lineBounds.top,bottom:lineBounds.bottom,viewportTop:bounds.top+scroll.clientTop,viewportBottom:bounds.bottom,scrollTop:scroll.scrollTop,zoom:editor.getZoom(),devicePixelRatio};
+        };
+        await nextFrame();await nextFrame();
+        const trace=[];let previous=null,stable=0,after=null;
+        for(let frame=0;frame<120;frame++){
+            after=point();trace.push(after);
+            const same=previous&&['top','bottom','viewportTop','viewportBottom','scrollTop','zoom','devicePixelRatio'].every(key=>Math.abs(after[key]-previous[key])<=0.25);
+            stable=same?stable+1:0;
+            if(stable>=2)break;
+            previous=after;await nextFrame();
+        }
+        const selection=editor.surface.state().selection;
+        const result={after,trace:trace.slice(-8),frames:trace.length,stable:stable>=2,atDocumentStart:selection.anchor.paragraphId===first&&selection.anchor.offset===0&&selection.head.paragraphId===first&&selection.head.offset===0,width:innerWidth,height:innerHeight};
+        if(!result.stable||!result.atDocumentStart||after.top<after.viewportTop+2||after.bottom>after.viewportBottom-2)throw Error('caret visibility failed after '+trigger+': '+JSON.stringify(result));
+        return result;
+    }`
 	for _, size := range []struct{ width, height int }{{1280, 720}, {1280, 600}, {1366, 768}} {
-		page.MustSetViewport(size.width, size.height, 1, false)
-		result := page.MustEval(`async()=>{
-            await new Promise(resolve=>setTimeout(resolve,70));
+		clipped := page.MustEval(`async()=>{
             const probe=window.writerCaretVisibilityProbe,editor=WriterApp.instances.get(probe.id).editor,root=document.querySelector('[data-writer="'+probe.id+'"]');
             const scroll=root.querySelector('[data-scroll]'),mount=root.querySelector('[data-editor]'),first=editor.surface.session.paragraphIds()[0],selection=editor.surface.state().selection;
             if(selection.anchor.paragraphId!==first||selection.anchor.offset!==0||selection.head.paragraphId!==first||selection.head.offset!==0)throw Error('Ctrl+Home did not select the start of the first paragraph');
+            editor.focus();
             const point=()=>{
                 const active=window.getSelection();if(!active?.focusNode||!mount.contains(active.focusNode))throw Error('the document caret is not in the editor');
                 const node=active.focusNode.nodeType===Node.ELEMENT_NODE?active.focusNode:active.focusNode.parentElement,line=node?.closest?.('.layout-line');
                 if(!line)throw Error('the active line has no layout box');
                 const bounds=scroll.getBoundingClientRect(),lineBounds=line.getBoundingClientRect();
-                return {top:lineBounds.top,bottom:lineBounds.bottom,viewportTop:bounds.top+scroll.clientTop,viewportBottom:bounds.bottom};
+                return {top:lineBounds.top,bottom:lineBounds.bottom,viewportTop:bounds.top+scroll.clientTop,viewportBottom:bounds.bottom,scrollTop:scroll.scrollTop,zoom:editor.getZoom(),devicePixelRatio};
             };
             const before=point();
             scroll.scrollTop+=before.top-(before.viewportTop-10);
-            mount.dispatchEvent(new KeyboardEvent('keyup',{bubbles:true}));
-            await new Promise(resolve=>setTimeout(resolve,70));
-            const after=point();
-            if(after.top<after.viewportTop+2||after.bottom>after.viewportBottom-2)throw Error('the first line remains clipped after resize: '+JSON.stringify({before,after,scrollTop:scroll.scrollTop}));
-            return {height:window.innerHeight,top:after.top,viewportTop:after.viewportTop,bottom:after.bottom,viewportBottom:after.viewportBottom};
-        }`)
-		if top, viewTop := result.Get("top").Num(), result.Get("viewportTop").Num(); top < viewTop+2 {
-			t.Fatalf("Writer first line is clipped after resizing to %dx%d: %s", size.width, size.height, result.JSON("", ""))
+			return {before,clipped:point(),height:innerHeight,width:innerWidth};
+		}`)
+		if clipped.Get("clipped").Get("top").Num() >= clipped.Get("clipped").Get("viewportTop").Num() {
+			t.Fatalf("Writer fixture did not put the first line above its viewport before resize to %dx%d: %s", size.width, size.height, clipped.JSON("", ""))
 		}
+		page.MustSetViewport(size.width, size.height, 1, false)
+		resize := page.MustEval(settleWriterCaret, "real viewport resize")
+		if resize.Get("width").Int() != size.width || resize.Get("height").Int() != size.height {
+			t.Fatalf("Writer viewport did not reach %dx%d: %s", size.width, size.height, resize.JSON("", ""))
+		}
+		keyboardClip := page.MustEval(`()=>{
+            const probe=window.writerCaretVisibilityProbe,editor=probe.editor,scroll=probe.root.querySelector('[data-scroll]'),mount=probe.root.querySelector('[data-editor]'),active=window.getSelection();
+            const node=active.focusNode.nodeType===Node.ELEMENT_NODE?active.focusNode:active.focusNode.parentElement,line=node.closest('.layout-line'),bounds=scroll.getBoundingClientRect(),rect=line.getBoundingClientRect();
+            const before={top:rect.top,viewportTop:bounds.top+scroll.clientTop};scroll.scrollTop+=before.top-(before.viewportTop-10);
+            return {before,clippedTop:line.getBoundingClientRect().top,viewportTop:bounds.top+scroll.clientTop};
+        }`)
+		if keyboardClip.Get("clippedTop").Num() >= keyboardClip.Get("viewportTop").Num() {
+			t.Fatalf("Writer fixture did not clip the caret before the real key probe at %dx%d: %s", size.width, size.height, keyboardClip.JSON("", ""))
+		}
+		pressKey("Home", "Home", 36, 0)
+		_ = page.MustEval(settleWriterCaret, "real Home key")
+	}
+	guard := page.MustEval(`async()=>{
+        const nextFrame=()=>new Promise(resolve=>requestAnimationFrame(resolve)),probe=window.writerCaretVisibilityProbe,root=document.querySelector('[data-writer="'+probe.id+'"]'),scroll=root.querySelector('[data-scroll]');
+        const active=window.getSelection(),node=active.focusNode.nodeType===Node.ELEMENT_NODE?active.focusNode:active.focusNode.parentElement,line=node.closest('.layout-line'),bounds=scroll.getBoundingClientRect();
+        const before=scroll.scrollTop,delta=Math.max(8,line.getBoundingClientRect().top-(bounds.top+scroll.clientTop)+12);root.dispatchEvent(new KeyboardEvent('keyup',{bubbles:true}));scroll.scrollTop=before+delta;const expected=scroll.scrollTop;
+        await nextFrame();await nextFrame();await nextFrame();
+        return {before,delta,expected,actual:scroll.scrollTop,lineTop:line.getBoundingClientRect().top,viewportTop:bounds.top+scroll.clientTop};
+    }`)
+	if math.Abs(guard.Get("expected").Num()-guard.Get("actual").Num()) > 0.75 {
+		t.Fatalf("Writer caret reveal overrode a newer manual scroll: %s", guard.JSON("", ""))
 	}
 	page.MustSetViewport(1366, 768, 1, false)
 	page.MustEval(`async()=>{
