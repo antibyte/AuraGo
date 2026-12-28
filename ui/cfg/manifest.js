@@ -265,14 +265,6 @@ function manifestToggleEnabled(el) {
 function manifestPayload() {
     manifestEnsureData();
     manifestRoutingCollectHeaders(false);
-    if (typeof buildConfigPatchFromForm === 'function') {
-        const patch = buildConfigPatchFromForm();
-        const merged = Object.assign({}, cfgDraftPatch(['manifest']).manifest, patch.manifest || {});
-        if (patch.manifest && patch.manifest.routing) {
-            merged.routing = Object.assign({}, configData.manifest.routing || {}, patch.manifest.routing);
-        }
-        return { draft: { manifest: merged } };
-    }
     return { draft: cfgDraftPatch(['manifest']) };
 }
 

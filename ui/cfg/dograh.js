@@ -242,6 +242,14 @@ function dograhRenderStatus(body) {
 const dograhActionButtons = { registerMCP: 'dograh-mcp-btn', provisionWebhook: 'dograh-webhook-btn' };
 const dograhActionResults = { registerMCP: 'dograh-mcp-result', provisionWebhook: 'dograh-webhook-result' };
 
+function dograhActionPayload(action) {
+    if (action === 'test') {
+        const draft = cfgDraftPatch(['dograh']);
+        return { dograh: draft.dograh || {} };
+    }
+    return { dograh: configData.dograh || {} };
+}
+
 async function dograhAction(action) {
     if (action === 'recreate' && !(await showConfirm(t('config.dograh.confirm_recreate_title'), t('config.dograh.confirm_recreate_message')))) return;
     const btn = document.getElementById(dograhActionButtons[action] || 'dograh-' + action + '-btn');
@@ -254,7 +262,7 @@ async function dograhAction(action) {
             method: 'POST',
             credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ dograh: configData.dograh || {} })
+            body: JSON.stringify(dograhActionPayload(action))
         });
     }, {
         target: dograhActionResults[action] || 'dograh-test-result',

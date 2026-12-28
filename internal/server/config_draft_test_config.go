@@ -226,10 +226,11 @@ func (s *Server) draftTestConfig(r *http.Request) (*config.Config, error) {
 	cfg.ApplyOAuthTokens(reader)
 	for _, section := range changed {
 		if missing := missingDraftSectionSecret(saved, cfg, section); missing != "" {
+			fields := strings.Join(draftChangedTargetFields(saved, cfg, section), ", ")
 			if draftSecretSaveFirst(section, missing) {
-				return nil, newDraftConfigError("The target of %q changed: save it first, its generated credentials cannot be entered here (Ziel geändert – bitte zuerst speichern)", section)
+				return nil, newDraftConfigError("Target fields %s changed: save it first, its generated credentials cannot be entered here (Ziel-Felder %s geändert – bitte zuerst speichern)", fields, fields)
 			}
-			return nil, newDraftConfigError("The target of %q changed: enter the credentials again to test it (Ziel geändert – bitte Zugangsdaten erneut eingeben)", section)
+			return nil, newDraftConfigError("Target fields %s changed: enter the credentials again to test it (Ziel-Felder %s geändert – bitte Zugangsdaten erneut eingeben)", fields, fields)
 		}
 	}
 	cfg.Runtime = saved.Runtime
@@ -550,38 +551,56 @@ func draftSectionValue(cfg *config.Config, section string) (reflect.Value, bool)
 	return reflect.Value{}, false
 }
 
-// draftTargetChanged reports whether a target leaf differs between two values
-// of the same struct type.
-func draftTargetChanged(saved, drafted reflect.Value) bool {
+// draftTargetFieldsChanged collects only known target fields whose values
+// differ. It returns field paths, never field values, so callers can explain a
+// target mismatch without disclosing secrets or unrelated configuration.
+func draftTargetFieldsChanged(saved, drafted reflect.Value, path string, changed *[]string) {
 	typ := saved.Type()
 	for i := 0; i < typ.NumField(); i++ {
 		field := typ.Field(i)
 		if !field.IsExported() || field.Type.Kind() == reflect.Func {
 			continue
 		}
+		name := strings.Split(field.Tag.Get("yaml"), ",")[0]
+		if name == "" || name == "-" {
+			name = field.Name
+		}
+		fieldPath := path + "." + name
 		if isDraftTargetFieldName(draftFieldName(field)) {
 			if !reflect.DeepEqual(saved.Field(i).Interface(), drafted.Field(i).Interface()) {
-				return true
+				*changed = append(*changed, fieldPath)
 			}
 			continue
 		}
-		if field.Type.Kind() == reflect.Struct && draftTargetChanged(saved.Field(i), drafted.Field(i)) {
-			return true
+		if field.Type.Kind() == reflect.Struct {
+			draftTargetFieldsChanged(saved.Field(i), drafted.Field(i), fieldPath, changed)
 		}
 	}
-	return false
+}
+
+func draftChangedTargetFields(saved, drafted *config.Config, section string) []string {
+	savedValue, ok := draftSectionValue(saved, section)
+	if !ok {
+		return nil
+	}
+	draftedValue, ok := draftSectionValue(drafted, section)
+	if !ok {
+		return nil
+	}
+	var changed []string
+	draftTargetFieldsChanged(savedValue, draftedValue, section, &changed)
+	sort.Strings(changed)
+	return changed
 }
 
 // draftChangedTargetSections returns the draft sections whose target changed.
 func draftChangedTargetSections(saved, drafted *config.Config, sections []string) []string {
 	var changed []string
 	for _, section := range sections {
-		savedValue, ok := draftSectionValue(saved, section)
-		if !ok {
+		if _, ok := draftSectionValue(saved, section); !ok {
 			continue
 		}
-		draftedValue, _ := draftSectionValue(drafted, section)
-		if draftTargetChanged(savedValue, draftedValue) {
+		if len(draftChangedTargetFields(saved, drafted, section)) > 0 {
 			changed = append(changed, section)
 		}
 	}

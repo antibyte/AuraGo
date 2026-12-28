@@ -48,6 +48,8 @@ func TestConfigFrontendDograhSectionAndI18nExist(t *testing.T) {
 		"class=\"field-group\"",
 		"dograh-test-result",
 		"dograhSetBanner",
+		"dograhActionPayload",
+		"cfgDraftPatch(['dograh'])",
 	} {
 		if !strings.Contains(moduleJS, marker) {
 			t.Fatalf("%s missing Dograh module marker %q", modulePath, marker)
@@ -99,6 +101,37 @@ func TestConfigFrontendDograhSectionAndI18nExist(t *testing.T) {
 	assertLangKeys(t, filepath.Join("lang", "config"), configKeys)
 	assertDograhHelpDescriptions(t, filepath.Join("lang", "config"))
 	assertLangKeys(t, filepath.Join("lang", "dashboard"), []string{"dashboard.integration_dograh"})
+}
+
+func TestDograhProbeSendsOnlyIntentionalDraftBrowser(t *testing.T) {
+	page := feedbackPage(t, `
+		<input id="dograh-url" data-path="dograh.api_url" value="http://dograh-api:8000">
+		<input id="dograh-key" type="password" data-path="dograh.api_key" value="">`)
+	if err := page.AddScriptTag("", normalizeAssetText(mustReadUIFile(t, "cfg/dograh.js"))); err != nil {
+		t.Fatalf("load Dograh config: %v", err)
+	}
+	page.MustEval(`() => {
+		window.configData = { dograh: {
+			enabled: true, mode: 'managed', api_url: 'http://dograh-api:8000', ui_url: 'http://dograh-ui:3010',
+			api_key: '••••••••', host: '127.0.0.1', api_host_port: 8000, ui_host_port: 3010
+		} };
+		AuraConfigState.init(configData);
+		AuraConfigState.bind(document);
+	}`)
+	evalFailures(t, page, `() => {
+		const failures = [];
+		const payload = dograhActionPayload('test');
+		if (payload.dograh.api_url !== 'http://dograh-api:8000' || Object.keys(payload.dograh).length !== 1) failures.push('clean probe sent unexpected fields: ' + JSON.stringify(payload));
+		document.getElementById('dograh-key').value = 'synthetic-autofill-value';
+		const autofillPayload = dograhActionPayload('test');
+		if (autofillPayload.dograh.api_url !== 'http://dograh-api:8000' || 'api_key' in autofillPayload.dograh) failures.push('autofill entered the probe payload');
+		if (dograhActionPayload('start').dograh.api_key !== '••••••••') failures.push('runtime action payload changed');
+		return JSON.stringify(failures);
+	}`)
+	page.MustElement("#dograh-url").MustSelectAllText().MustInput("http://changed.example:8000")
+	if got := page.MustEval(`() => JSON.stringify(dograhActionPayload('test'))`).String(); got != `{"dograh":{"api_url":"http://changed.example:8000"}}` {
+		t.Fatalf("intentional target draft = %s", got)
+	}
 }
 
 func assertLangKeys(t *testing.T, dir string, keys []string) {

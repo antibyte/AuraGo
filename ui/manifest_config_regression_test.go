@@ -56,7 +56,7 @@ func TestManifestConfigModuleControls(t *testing.T) {
 		"manifestRoutingAddHeader",
 		"manifestRoutingRemoveHeader",
 		"manifestPayload",
-		"buildConfigPatchFromForm",
+		"return { draft: cfgDraftPatch(['manifest']) }",
 		"/api/manifest/test",
 		"/api/manifest/start",
 		"/api/manifest/stop",
@@ -76,5 +76,37 @@ func TestManifestConfigModuleControls(t *testing.T) {
 		if strings.Contains(text, forbidden) {
 			t.Fatalf("cfg/manifest.js still renders constrained Manifest field as text input: %q", forbidden)
 		}
+	}
+}
+
+func TestManifestProbeDraftPreservesSavedTargetAndRejectsAutofillBrowser(t *testing.T) {
+	page := feedbackPage(t, `
+		<input id="manifest-url" data-path="manifest.url" value="http://manifest:2099">
+		<input id="manifest-key" type="password" data-path="manifest.api_key" value="">
+		<input type="hidden" data-path="manifest.routing.headers" data-type="json" data-manifest-routing-headers-store value="{}">`)
+	if err := page.AddScriptTag("", normalizeAssetText(mustReadUIFile(t, "cfg/manifest.js"))); err != nil {
+		t.Fatalf("load manifest config: %v", err)
+	}
+	page.MustEval(`() => {
+		window.configData = { manifest: {
+			enabled: true, mode: 'managed', url: 'http://manifest:2099', external_base_url: 'https://app.manifest.build/v1',
+			api_key: '••••••••', routing: { enabled: false, specificity_mode: 'off', specificity: '', headers: {} }
+		} };
+		AuraConfigState.init(configData);
+		AuraConfigState.bind(document);
+	}`)
+	evalFailures(t, page, `() => {
+		const payload = manifestPayload();
+		const failures = [];
+		const expected = { draft: { manifest: { url: 'http://manifest:2099', routing: { headers: {} } } } };
+		if (JSON.stringify(payload) !== JSON.stringify(expected)) failures.push('clean probe changed the saved target or sent extra fields: ' + JSON.stringify(payload));
+		document.getElementById('manifest-key').value = 'synthetic-autofill-value';
+		const autofillPayload = manifestPayload();
+		if (JSON.stringify(autofillPayload) !== JSON.stringify(expected)) failures.push('autofill entered the probe payload or changed the target');
+		return JSON.stringify(failures);
+	}`)
+	page.MustElement("#manifest-url").MustSelectAllText().MustInput("http://changed.example:2099")
+	if got := page.MustEval(`() => JSON.stringify(manifestPayload())`).String(); got != `{"draft":{"manifest":{"url":"http://changed.example:2099","routing":{"headers":{}}}}}` {
+		t.Fatalf("intentional target draft = %s", got)
 	}
 }
