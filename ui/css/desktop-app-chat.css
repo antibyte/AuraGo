@@ -38,6 +38,7 @@
 .vd-chat[data-sidebar-collapsed="true"] .vd-chat-sidebar {
     width: 0;
     opacity: 0;
+    visibility: hidden;
     pointer-events: none;
     border-right: none;
 }

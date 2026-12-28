@@ -7841,6 +7841,11 @@ Verification (System World):
   Cancel/Escape use the existing administrator session stop endpoint; this cleanup
   is the exception to integration proxy routing. Failed stop/answer/clear requests
   remain visible and retryable. Verify `TestDesktopChatFailuresAndQuestionCancellationBrowser`.
+  The collapsed conversation sidebar is inert and `aria-hidden`; its toggle owns
+  `aria-controls` and `aria-expanded`. Opening focuses the search; Escape closes
+  an open narrow sidebar and restores focus to the visible toggle. Keep hidden
+  search and New Chat out of the tab order without disturbing the current chat.
+  Verify `TestDesktopAgentChatSidebarFocusBrowser`.
   Window disposal closes pending question overlays and releases their focus/inert
   state. Terminal stream failures cancel the reader after retaining the draft.
   Verify with `node scripts/test-ui-regressions.mjs`.

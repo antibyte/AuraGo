@@ -189,8 +189,9 @@
         if (!host) throw new Error(desktopText('desktop.load_failed'));
 
         const sidebarCollapsed = !sidebarOpen;
+        const sidebarId = 'vd-chat-sidebar-' + String(id || 'chat').replace(/[^a-zA-Z0-9_-]/g, '-');
         host.innerHTML = `<div class="vd-chat" data-sidebar-collapsed="${sidebarCollapsed}" ${sidebarOpen ? 'data-sidebar-open="true"' : ''}>
-            <div class="vd-chat-sidebar">
+            <div class="vd-chat-sidebar" id="${esc(sidebarId)}" aria-hidden="${sidebarCollapsed}" ${sidebarCollapsed ? 'inert' : ''}>
                 <div class="vd-chat-sidebar-header">
                     <span class="vd-chat-sidebar-title">${esc(desktopText('desktop.chat_sessions'))}</span>
                     <button class="vd-chat-new-chat-btn" type="button" data-chat-new title="${esc(desktopText('desktop.chat_new'))}" aria-label="${esc(desktopText('desktop.chat_new'))}">
@@ -198,14 +199,14 @@
                     </button>
                 </div>
                 <div class="vd-chat-sidebar-search">
-                    <input type="text" placeholder="${esc(desktopText('desktop.chat_search'))}" data-chat-sidebar-search autocomplete="off" inputmode="search" enterkeyhint="search" autocapitalize="off">
+                    <input type="text" placeholder="${esc(desktopText('desktop.chat_search'))}" aria-label="${esc(desktopText('desktop.chat_search'))}" data-chat-sidebar-search autocomplete="off" inputmode="search" enterkeyhint="search" autocapitalize="off">
                 </div>
                 <div class="vd-chat-sidebar-list" data-chat-sidebar-list></div>
             </div>
             <div class="vd-chat-sidebar-backdrop" data-chat-sidebar-backdrop></div>
             <div class="vd-chat-toolbar">
                 <div class="vd-chat-toolbar-left">
-                    <button class="vd-chat-sidebar-toggle" type="button" data-chat-sidebar-toggle title="${esc(desktopText('desktop.chat_toggle_sidebar'))}" aria-label="${esc(desktopText('desktop.chat_toggle_sidebar'))}">
+                    <button class="vd-chat-sidebar-toggle" type="button" data-chat-sidebar-toggle title="${esc(desktopText('desktop.chat_toggle_sidebar'))}" aria-label="${esc(desktopText('desktop.chat_toggle_sidebar'))}" aria-controls="${esc(sidebarId)}" aria-expanded="${sidebarOpen}">
                         ${iconMarkup('menu', '☰', 'vd-chat-toolbar-icon', 16)}
                     </button>
                 </div>
@@ -325,6 +326,7 @@
 
     function initSidebar(host) {
         const chat = host.querySelector('.vd-chat');
+        const sidebar = host.querySelector('.vd-chat-sidebar');
         const toggleBtn = host.querySelector('[data-chat-sidebar-toggle]');
         const backdrop = host.querySelector('[data-chat-sidebar-backdrop]');
         const newChatBtn = host.querySelector('[data-chat-new]');
@@ -339,16 +341,32 @@
             chat.dataset.sidebarCollapsed = sidebarCollapsed ? 'true' : 'false';
             if (!isWide && sidebarOpen) chat.dataset.sidebarOpen = 'true';
             else chat.removeAttribute('data-sidebar-open');
+            if (sidebar) {
+                sidebar.setAttribute('aria-hidden', String(sidebarCollapsed));
+                sidebar.inert = sidebarCollapsed;
+            }
+            if (toggleBtn) toggleBtn.setAttribute('aria-expanded', String(!sidebarCollapsed));
         }
 
         if (toggleBtn) toggleBtn.addEventListener('click', () => {
             sidebarOpen = !sidebarOpen;
             updateSidebarState();
+            if (sidebarOpen) searchInput?.focus({ preventScroll: true });
         });
 
         if (backdrop) backdrop.addEventListener('click', () => {
             sidebarOpen = false;
             updateSidebarState();
+            toggleBtn?.focus({ preventScroll: true });
+        });
+
+        host.addEventListener('keydown', event => {
+            if (event.key !== 'Escape' || !sidebarOpen || host.offsetWidth > 900) return;
+            event.preventDefault();
+            event.stopPropagation();
+            sidebarOpen = false;
+            updateSidebarState();
+            toggleBtn?.focus({ preventScroll: true });
         });
 
         if (newChatBtn) newChatBtn.addEventListener('click', () => {
