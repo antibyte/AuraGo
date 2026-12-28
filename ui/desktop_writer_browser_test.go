@@ -86,7 +86,7 @@ func TestDesktopWriterAppBrowser(t *testing.T) {
 <style>html,body{margin:0;height:100%;font-family:system-ui}body{--vd-text:#e4e8f0;--vd-theme-app-bg:#141922;--vd-theme-panel-bg:#1b202a;--vd-theme-chrome-bg:#1d2430;--vd-theme-control-bg:#252d3a;--vd-theme-border:#ffffff1a;--vd-theme-muted:#a7b1c3;--vd-accent:#9abfff}body[data-fruity-mode=light]{--vd-text:#212b3c;--vd-theme-app-bg:#e2e7ee;--vd-theme-panel-bg:#e5e9ef;--vd-theme-chrome-bg:#d7dfe9;--vd-theme-control-bg:#f8fafc;--vd-theme-border:#65748c40;--vd-theme-muted:#536279;--vd-accent:#2169bd}#host{height:100%}</style></head><body class="desktop-body" data-theme="default"><div id="host"></div>
 <script src="/js/vendor/purify.min.js"></script><script src="/js/vendor/marked.min.js"></script><script src="/js/desktop/apps/writer-session.js"></script><script src="/js/desktop/apps/writer-layout.js"></script><script src="/js/desktop/apps/writer-templates.js"></script><script src="/js/desktop/apps/writer-pdf.js"></script><script src="/js/desktop/apps/writer-objects.js"></script><script src="/js/desktop/apps/writer-commands.js"></script><script src="/js/desktop/shared/form-dialog.js"></script><script src="/js/desktop/apps/writer-toolbar.js"></script><script src="/js/desktop/apps/writer-dialogs.js"></script><script src="/js/desktop/apps/writer-menus.js"></script><script src="/js/desktop/apps/writer-context.js"></script><script src="/js/desktop/apps/writer-panels.js"></script><script src="/js/desktop/apps/writer.js"></script>
 <script src="/js/desktop/core/print-runtime.js"></script>
-<script>window.ready=(async()=>{const labels=await(await fetch('/lang/desktop/en.json')).json();window.writerContext={t:(key,params)=>String(labels[key]||key).replace(/\{\{(\w+)\}\}/g,(_,x)=>params?.[x]??''),promptDialog:async(title,value)=>window.promptAnswer??value,confirmDialog:async()=>true,setWindowBeforeClose:(id,fn)=>window.closeGuard=fn,setWindowMenus:(id,menus)=>window.menus=menus,showContextMenu:(x,y,items)=>{window.contextMenu={x,y,items};},saveFileDialog:async()=>({path:'Documents/copy.docx'}),openFileDialog:async()=>({path:WriterApp.instances.get('test').path})};WriterApp.render(document.getElementById('host'),'test',writerContext);})();</script></body></html>`)
+<script>window.ready=(async()=>{const language=new URL(location.href).searchParams.get('lang')||'en';document.documentElement.lang=language;const labels=await(await fetch('/lang/desktop/'+language+'.json')).json();window.writerContext={t:(key,params)=>String(labels[key]||key).replace(/\{\{(\w+)\}\}/g,(_,x)=>params?.[x]??''),promptDialog:async(title,value)=>window.promptAnswer??value,confirmDialog:async()=>true,setWindowBeforeClose:(id,fn)=>window.closeGuard=fn,setWindowMenus:(id,menus)=>window.menus=menus,showContextMenu:(x,y,items)=>{window.contextMenu={x,y,items};},saveFileDialog:async()=>({path:'Documents/copy.docx'}),openFileDialog:async()=>({path:WriterApp.instances.get('test').path})};WriterApp.render(document.getElementById('host'),'test',writerContext);})();</script></body></html>`)
 	})
 	srv := httptest.NewServer(mux)
 	defer srv.Close()
@@ -335,6 +335,20 @@ func TestDesktopWriterAppBrowser(t *testing.T) {
 	if portrait != 2 || landscape != 1 {
 		t.Fatalf("Printed PDF has %d portrait and %d landscape pages instead of 2 and 1", portrait, landscape)
 	}
+	// After the full English workflow, reload the same fixture in German and verify the live accessible name.
+	page.MustNavigate(srv.URL + "/writer-app-fixture?lang=de")
+	page.MustWaitLoad()
+	page.Timeout(90 * time.Second).MustWait(`()=>WriterApp.instances.get('test')?.editor && !document.querySelector('[data-loading]').offsetHeight`)
+	verifyWriterDocumentStart(t, page, "test")
+	page.MustEval(`async()=>{
+        const app=WriterApp.instances.get('test'),result=app.editor.exec({type:'paste',text:'Text for the accessible label regression'});
+        if(!result.ok)throw Error('Could not edit the German Writer document');
+        await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    }`)
+	verifyWriterContentName(t, page, "test")
+	page.MustSetViewport(820, 620, 1, false)
+	page.MustEval(`async()=>await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))`)
+	verifyWriterContentName(t, page, "test")
 }
 
 func writerLongDocument(t *testing.T) []byte {
@@ -500,8 +514,23 @@ func verifyWriterDocumentStart(t *testing.T, page *rod.Page, instanceID string) 
         const mount=root.querySelector('[data-editor]');
         if(scroll.scrollTop>1 || selection.anchor.paragraphId!==first || selection.anchor.offset!==0 || selection.head.paragraphId!==first || selection.head.offset!==0 || !mount.contains(document.activeElement))
             throw Error('Writer did not open ready to type at the start: '+JSON.stringify({scrollTop:scroll.scrollTop,selection,first,active:document.activeElement.outerHTML.slice(0,200)}));
-        const label=mount.getAttribute('aria-label'),expected=window.writerContext?.t?.('desktop.writer_content');
-        if(!label||label==='writer_content'||label==='desktop.writer_content'||(expected&&label!==expected))throw Error('Writer content has no localized accessible name: '+label);
+    }`, instanceID)
+	verifyWriterContentName(t, page, instanceID)
+}
+
+func verifyWriterContentName(t *testing.T, page *rod.Page, instanceID string) {
+	t.Helper()
+	page.MustEval(`id=>{
+        const root=document.querySelector('[data-writer="'+id+'"]'),mount=root?.querySelector('[data-editor]');
+        const textbox=mount?.querySelector('.docx-pages[role="textbox"][contenteditable="true"]');
+        const mountLabel=mount?.getAttribute('aria-label'),textboxLabel=textbox?.getAttribute('aria-label');
+        const expected=window.I18N?.['desktop.writer_content']
+            ?? window.fixtureWords?.['desktop.writer_content']
+            ?? window.i18n?.t?.('desktop.writer_content')
+            ?? window.t?.('desktop.writer_content')
+            ?? window.writerContext?.t?.('desktop.writer_content');
+        if(!expected||mountLabel!==expected||textboxLabel!==expected)
+            throw Error('Writer content accessible names did not match the current locale: '+JSON.stringify({mountLabel,textboxLabel,expected}));
     }`, instanceID)
 }
 

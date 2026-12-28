@@ -59,6 +59,7 @@ func TestDesktopWriterSingularWordCounts(t *testing.T) {
 	dialogs := readDesktopAssetText(t, "js/desktop/apps/writer-dialogs.js")
 	for _, want := range []string{
 		"mount.setAttribute('aria-label',tr('content'))",
+		"translate:key=>key==='editor.documentContent'?tr('content'):undefined",
 		"words===1?'word_count_one':'word_count'",
 	} {
 		if !strings.Contains(writer, want) {
