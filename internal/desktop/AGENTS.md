@@ -179,6 +179,10 @@ The Service owns authorization, read-only state, mutation locks and cache invali
   after tag `v4.7.0-agpl`. See `scripts/AGENTS.md` for regeneration. Keep the
   signed relative URLs for OpenSCAD, Manifold, IFC and OCCT. Package the lazy
   scripts, manuals, license files and OpenSCAD build archive in `assets/web-assets.json`.
+  CSG probes MEDUSA before changing the scene and uses the bundled Manifold WASM
+  worker when the native service is unavailable. If both engines are unavailable,
+  report the reason and preserve the source objects. The NASSCAD browser fixture
+  checks an offline overlapping-solid subtraction in the opaque-origin workspace.
 - Install the monolithic entry last. Create workspace files exclusively. Only
   an exact size and SHA-256 match for a known earlier `Apps/nasscad/index.html`
   selects a side-by-side upgrade under `Apps/nasscad/<version>/`. Keep edited
