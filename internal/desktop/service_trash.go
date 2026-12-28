@@ -14,8 +14,9 @@ import (
 )
 
 type TrashResolution struct {
-	Copy    bool   `json:"copy"`
-	Version string `json:"version"`
+	Copy        bool   `json:"copy"`
+	Version     string `json:"version"`
+	Destination string `json:"destination,omitempty"`
 }
 
 type TrashMove struct {
@@ -105,6 +106,9 @@ func (s *Service) trashPaths(ctx context.Context, paths []string, restore bool, 
 			}
 			dest = "Desktop/" + path.Base(rel)
 			if strings.HasPrefix(lower, "trash/notes/") {
+				if strings.TrimSpace(resolutions[raw].Destination) != "" {
+					return nil, fmt.Errorf("notes trash entries must restore to their recorded location")
+				}
 				parts := strings.SplitN(rel, "/", 4)
 				if len(parts) != 4 {
 					return nil, fmt.Errorf("select a note or folder within its trash entry")
@@ -113,6 +117,27 @@ func (s *Service) trashPaths(ctx context.Context, paths []string, restore bool, 
 					return nil, fmt.Errorf("invalid notes trash entry")
 				}
 				dest = NotesDirectory + "/" + parts[3]
+			} else if destination := strings.TrimSpace(resolutions[raw].Destination); destination != "" {
+				cleanDestination := cleanDesktopPathSlash(destination)
+				localDestination := filepath.FromSlash(cleanDestination)
+				if cleanDestination == "." || filepath.IsAbs(localDestination) || filepath.VolumeName(localDestination) != "" || strings.Contains(cleanDestination, ":") || desktopPathHasParentSegment(destination) {
+					return nil, fmt.Errorf("invalid restore destination")
+				}
+				if isDesktopTrashPath(cleanDestination) || NotesPath(cleanDestination, false) {
+					return nil, fmt.Errorf("restore destination is protected")
+				}
+				destinationPath, err := s.resolveWorkspacePathNoSymlinks(cleanDestination, false)
+				if err != nil {
+					return nil, err
+				}
+				destinationInfo, err := os.Lstat(destinationPath)
+				if err != nil {
+					return nil, err
+				}
+				if !destinationInfo.IsDir() || destinationInfo.Mode()&os.ModeSymlink != 0 {
+					return nil, fmt.Errorf("restore destination must be an existing directory")
+				}
+				dest = path.Join(cleanDestination, path.Base(rel))
 			}
 		} else {
 			if strings.HasPrefix(lower, "trash/") {

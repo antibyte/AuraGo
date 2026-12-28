@@ -21612,5 +21612,19 @@
   "videoStudio.mailExport": "Skicka export via e-post",
   "videoStudio.more": "Mer",
   "videoStudio.playbackSound": "Ljud vid uppspelning",
-  "videoStudio.settingsShort": "Inställningar"
+  "videoStudio.settingsShort": "Inställningar",
+  "desktop.fm.selected_one": "1 objekt markerat",
+  "desktop.fm.preview_back": "Tillbaka till filer",
+  "desktop.fm.restore_destination_title": "Välj återställningsplats",
+  "desktop.fm.restore_destination_confirm": "Återställ {{count}} objekt till {{destination}}?",
+  "desktop.fm.restore_destination_unavailable": "Det går inte att välja en återställningsmapp här.",
+  "desktop.fm.restore_notes_separately": "Återställ Notes-objekt separat från andra papperskorgsobjekt.",
+  "desktop.fm.confirm_move_to_trash_single": "Flytta objekt till papperskorgen",
+  "desktop.fm.confirm_move_to_trash": "Flytta {{count}} objekt till papperskorgen?",
+  "desktop.fm.move_to_trash": "Flytta till papperskorgen",
+  "desktop.fm.move_to_trash_message": "Dessa objekt flyttas till papperskorgen: {{names}}",
+  "desktop.fm.confirm_delete_permanently_single": "Ta bort {{name}} permanent?",
+  "desktop.fm.confirm_delete_permanently": "Ta bort {{count}} objekt permanent?",
+  "desktop.fm.delete_permanently": "Ta bort permanent",
+  "desktop.fm.delete_permanently_message": "Dessa objekt tas bort permanent: {{names}}"
 }

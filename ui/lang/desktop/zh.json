@@ -21612,5 +21612,19 @@
   "videoStudio.mailExport": "通过电子邮件发送导出",
   "videoStudio.more": "更多",
   "videoStudio.playbackSound": "播放声音",
-  "videoStudio.settingsShort": "设置"
+  "videoStudio.settingsShort": "设置",
+  "desktop.fm.selected_one": "已选择 1 个项目",
+  "desktop.fm.preview_back": "返回文件",
+  "desktop.fm.restore_destination_title": "选择还原位置",
+  "desktop.fm.restore_destination_confirm": "将 {{count}} 个项目还原到 {{destination}}？",
+  "desktop.fm.restore_destination_unavailable": "此处无法选择还原文件夹。",
+  "desktop.fm.restore_notes_separately": "请将 Notes 项目与其他回收站项目分开还原。",
+  "desktop.fm.confirm_move_to_trash_single": "将项目移至回收站",
+  "desktop.fm.confirm_move_to_trash": "将 {{count}} 个项目移至回收站？",
+  "desktop.fm.move_to_trash": "移至回收站",
+  "desktop.fm.move_to_trash_message": "这些项目将移至回收站：{{names}}",
+  "desktop.fm.confirm_delete_permanently_single": "永久删除 {{name}}？",
+  "desktop.fm.confirm_delete_permanently": "永久删除 {{count}} 个项目？",
+  "desktop.fm.delete_permanently": "永久删除",
+  "desktop.fm.delete_permanently_message": "这些项目将被永久删除：{{names}}"
 }

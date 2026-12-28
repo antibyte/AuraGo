@@ -21612,5 +21612,19 @@
   "videoStudio.mailExport": "Wyślij eksport e-mailem",
   "videoStudio.more": "Więcej",
   "videoStudio.playbackSound": "Dźwięk odtwarzania",
-  "videoStudio.settingsShort": "Ustawienia"
+  "videoStudio.settingsShort": "Ustawienia",
+  "desktop.fm.selected_one": "Wybrano 1 element",
+  "desktop.fm.preview_back": "Wróć do plików",
+  "desktop.fm.restore_destination_title": "Wybierz miejsce przywrócenia",
+  "desktop.fm.restore_destination_confirm": "Przywrócić {{count}} elementów do {{destination}}?",
+  "desktop.fm.restore_destination_unavailable": "Nie można tu wybrać folderu przywracania.",
+  "desktop.fm.restore_notes_separately": "Przywracaj elementy Notes osobno od pozostałych elementów Kosza.",
+  "desktop.fm.confirm_move_to_trash_single": "Przenieś element do Kosza",
+  "desktop.fm.confirm_move_to_trash": "Przenieść {{count}} elementów do Kosza?",
+  "desktop.fm.move_to_trash": "Przenieś do Kosza",
+  "desktop.fm.move_to_trash_message": "Te elementy zostaną przeniesione do Kosza: {{names}}",
+  "desktop.fm.confirm_delete_permanently_single": "Usunąć {{name}} na stałe?",
+  "desktop.fm.confirm_delete_permanently": "Usunąć {{count}} elementów na stałe?",
+  "desktop.fm.delete_permanently": "Usuń na stałe",
+  "desktop.fm.delete_permanently_message": "Te elementy zostaną usunięte na stałe: {{names}}"
 }

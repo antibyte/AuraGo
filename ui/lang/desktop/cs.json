@@ -21612,5 +21612,19 @@
   "videoStudio.mailExport": "Odeslat export e-mailem",
   "videoStudio.more": "Více",
   "videoStudio.playbackSound": "Zvuk při přehrávání",
-  "videoStudio.settingsShort": "Nastavení"
+  "videoStudio.settingsShort": "Nastavení",
+  "desktop.fm.selected_one": "1 položka vybrána",
+  "desktop.fm.preview_back": "Zpět k souborům",
+  "desktop.fm.restore_destination_title": "Vybrat umístění obnovení",
+  "desktop.fm.restore_destination_confirm": "Obnovit {{count}} položek do {{destination}}?",
+  "desktop.fm.restore_destination_unavailable": "Složku pro obnovení zde nelze vybrat.",
+  "desktop.fm.restore_notes_separately": "Položky Poznámek obnovuj odděleně od ostatních položek Koše.",
+  "desktop.fm.confirm_move_to_trash_single": "Přesunout položku do Koše",
+  "desktop.fm.confirm_move_to_trash": "Přesunout {{count}} položek do Koše?",
+  "desktop.fm.move_to_trash": "Přesunout do Koše",
+  "desktop.fm.move_to_trash_message": "Tyto položky se přesunou do Koše: {{names}}",
+  "desktop.fm.confirm_delete_permanently_single": "Trvale smazat položku {{name}}?",
+  "desktop.fm.confirm_delete_permanently": "Trvale smazat {{count}} položek?",
+  "desktop.fm.delete_permanently": "Smazat trvale",
+  "desktop.fm.delete_permanently_message": "Tyto položky budou trvale smazány: {{names}}"
 }

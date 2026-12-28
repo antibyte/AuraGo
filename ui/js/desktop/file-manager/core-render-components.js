@@ -375,9 +375,9 @@
         });
     }
 
-    function confirmDialog(title, message) {
+    function confirmDialog(title, message, submitLabel, dialogOptions) {
         if (fm.callbacks && typeof fm.callbacks.confirmDialog === 'function') {
-            return fm.callbacks.confirmDialog(title, message);
+            return fm.callbacks.confirmDialog(title, message, submitLabel, dialogOptions);
         }
         return new Promise(resolve => {
             const overlay = document.createElement('div');
@@ -387,7 +387,7 @@
                 <p class="fm-modal-message">${esc(message)}</p>
                 <div class="fm-modal-actions">
                     <button type="button" class="fm-btn" data-cancel>${esc(t('desktop.cancel'))}</button>
-                    <button type="button" class="fm-btn danger" data-confirm>${esc(t('desktop.delete'))}</button>
+                    <button type="button" class="fm-btn danger" data-confirm>${esc(submitLabel || t('desktop.delete'))}</button>
                 </div>
             </div>`;
             document.body.appendChild(overlay);
@@ -395,7 +395,7 @@
             overlay.querySelector('[data-confirm]').addEventListener('click', () => cleanup(true));
             overlay.querySelector('[data-cancel]').addEventListener('click', () => cleanup(false));
             overlay.addEventListener('click', e => { if (e.target === overlay) cleanup(false); });
-            overlay.querySelector('[data-confirm]').focus();
+            (dialogOptions?.focusCancel ? overlay.querySelector('[data-cancel]') : overlay.querySelector('[data-confirm]')).focus();
         });
     }
 

@@ -145,6 +145,10 @@
         async function write(bytes,target=path,expected=etag) {
             const response=await responseOK(await fetch(nativeURL(target),{method:'PUT',credentials:'same-origin',signal:documentLife.signal,
                 headers:{'Content-Type':MIME,...(expected?{'If-Match':expected}:{'If-None-Match':'*'})},body:bytes}));
+            if(typeof ctx.afterFileChange==='function') {
+                try { await ctx.afterFileChange(target); }
+                catch(error) { ctx.notify?.({title:tr('saved'),message:error?.message || String(error)}); }
+            }
             if(target===path) {
                 etag=response.headers.get('ETag');
                 if(!recorded && editor?.surface.session.bodyText().trim())remember();

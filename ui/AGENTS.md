@@ -279,6 +279,21 @@ New app-scoped prefixes must contain no `ad` substring; verify
   cancel transfers. Drops use the destination pane's identity and permissions.
   Verify `TestDesktopCloudStorageBrowser`, `TestDesktopCloudStorageReviewBrowser` and existing File Manager
   instance/clipboard suites; see `documentation/desktop-cloud-storage.md`.
+- File Manager selection follows the visible results: hidden rows are removed
+  from the count, toolbar and menu actions. Split panes keep their
+  search text and result set together. Narrow windows collapse the navigation
+  rail, open previews as a full-width returnable view and disable split view
+  below the two-pane minimum. File tabs use one roving tab stop with arrow-key
+  navigation and named close/new controls. Properties use a native modal dialog
+  that contains focus and returns it to its opener. Verify these paths with
+  `TestFileManagerSelectionPreviewTabsAndTrashBrowser`.
+- Trash restore lets the operator choose an existing workspace folder and names
+  that destination before moving the selected entries. The API validates the
+  folder and rejects Trash, Notes, traversal and symlink destinations; Notes
+  Trash still restores only to its recorded Notes path. Deleting items from
+  workspace and Trash uses distinct confirmations, and permanent deletion starts
+  with Cancel focused. Verify destination handling in `internal/desktop` tests
+  and the File Manager browser fixture.
 
 - Desktop file mutations use the shared conflict runtime: strong ETags for
   observed versions, create-only requests for new files, and explicit Replace /
@@ -426,7 +441,12 @@ New app-scoped prefixes must contain no `ad` substring; verify
 - Quick Settings and the clock calendar use each theme's existing button, title and selection materials. Keep calendar dates on one baseline when event marks appear and preserve native checkboxes in forced colors. The workspace marker, launcher sliders, switches and Start search rule follow the existing interaction states. Their CSS transitions use `--vd-shell-feedback-ease` and require both enabled window animations and OS motion permission. Verify `TestDesktopThemeTrayFeedbackBrowser` and `TestDesktopEverydayMonthCalendarBrowser`.
 - Tray popover geometry changes without CSS transitions, including reduced-motion overrides. Browser tests that require a running animation explicitly emulate `prefers-reduced-motion: no-preference`; cancellation assertions run in the same browser turn as their trigger.
 - `media-session-runtime.js` exposes cloned `snapshot`, immediate `subscribe`/unsubscribe and asynchronous `dispatch` for the selected owner, even without native MediaSession support. Preserve owner priority/activation; native callbacks absorb handler rejections while shell consumers receive them. Playback status is idle/paused/playing/buffering/ended/error, with unavailable only when no owner exists. The quick panel never creates a player.
-- `file-history-runtime.js` shares at most 20 volatile action groups between Desktop and File Manager, with opaque server receipts only. Confirmed batch members survive partial failure; ambiguous outcomes are never replayed. Clear invalidates in-flight runs and queued records; auth-end also rejects late producer records for the rest of that page's lifetime. Root shell producers record actual destination paths and refresh all live local File Manager views. Transient Undo toasts capture the action ID; callbacks never enter notification history. Editor and iframe text shortcuts retain their own scope.
+- `file-history-runtime.js` shares at most 20 volatile action groups between Desktop and File Manager, with opaque server receipts only. Confirmed batch members survive partial failure; ambiguous outcomes are never replayed. Clear invalidates in-flight runs and queued records; auth-end also rejects late producer records for the rest of that page's lifetime. Root shell producers record actual destination paths and refresh all live local File Manager views. Writer refreshes only matching local folder listings after a successful document write, preserving active filters and selections. Transient Undo toasts capture the action ID; callbacks never enter notification history. Editor and iframe text shortcuts retain their own scope.
+- Desktop icon Enter activation follows a focused icon when one has focus and
+  updates the current selection before opening it; body-level activation keeps
+  the last desktop selection. Verify the source path in
+  `TestDesktopIconEnterUsesFocusedIcon` and browser acceptance after bundle
+  integration.
 - `workspace-manager-runtime.js` owns the revisioned 1–8 workspace list and accessible manager. Stable IDs, user names, order and cumulative deleted-ID destinations come from the server. `settings-runtime.js` reconciles existing live windows in place; never restore/rebuild them on a conflict. Session saves capture live state when their write queue drains. Other queued protected writes may use a newer revision only while their original layout and overwritten values still match. Never replay an uncertain or conflicted mutation.
 - Custom backgrounds store `file:<workspace-relative path>`, with global `appearance.wallpaper_fit=cover|contain`. The image endpoint revalidates content on every load; `custom-wallpaper-runtime.js` owns abort/generation checks and object-URL release. Space changes apply/release images; missing files retain their setting and show a visible fallback. Normal file previews retain their existing contract.
 - `session-actions-runtime.js` coordinates all logout entry points. Snapshot all windows and pure app inspections, gather every decision first, then save sequentially with revision/dirty checks and revalidate before logout. Never invoke `beforeClose` as preflight, discard drafts, stop players or dispose windows during preparation. Changes, cancellation and save failure leave windows open. Unknown close guards block logout until the user resolves the window. Auth expiry bypasses dialogs; without authentication the Start logout control stays hidden. Root window disposal unregisters participants.

@@ -116,7 +116,39 @@
         if (!selected.length) return;
         const restoreFromTrash = instance.callbacks && instance.callbacks.restoreFromTrash;
         if (typeof restoreFromTrash === 'function') {
-            await restoreFromTrash(selected.map(file => file.path));
+            const noteItems = selected.filter(file => normalizeFmPath(file.path).toLowerCase().startsWith('trash/notes/'));
+            const ordinaryItems = selected.filter(file => !noteItems.includes(file));
+            if (noteItems.length && ordinaryItems.length) {
+                showNotification({ type: 'error', message: t('desktop.fm.restore_notes_separately') });
+                return;
+            }
+            if (noteItems.length) {
+                const restored = await restoreFromTrash(noteItems.map(file => file.path));
+                if (Array.isArray(restored) && !restored.length) return;
+                if (isLiveInstance(instance)) withInstance(instance, () => { clearSelection(); refresh(); });
+                return;
+            }
+            const picker = instance.callbacks.openFileDialog;
+            if (typeof picker !== 'function') {
+                showNotification({ type: 'error', message: t('desktop.fm.restore_destination_unavailable') });
+                return;
+            }
+            let choice;
+            try {
+                choice = await picker({ mode: 'select-folder', title: t('desktop.fm.restore_destination_title'), initialPath: 'Documents' });
+            } catch (err) {
+                showNotification({ type: 'error', message: err.message || String(err) });
+                return;
+            }
+            if (!choice || choice.canceled || !choice.path) return;
+            const destination = String(choice.path);
+            const confirmed = await confirmDialog(
+                t('desktop.fm.restore_destination_title'),
+                t('desktop.fm.restore_destination_confirm', { count: selected.length, destination })
+            );
+            if (!confirmed || !isLiveInstance(instance)) return;
+            const restored = await restoreFromTrash(selected.map(file => file.path), destination);
+            if (Array.isArray(restored) && !restored.length) return;
             if (isLiveInstance(instance)) withInstance(instance, () => { clearSelection(); refresh(); });
         }
     }
@@ -127,16 +159,22 @@
         if (isReadonly()) return;
         const selected = getSelectedFiles();
         if (!selected.length) return;
-        let confirmed;
-        if (selected.length === 1) {
-            confirmed = await confirmDialog(t('desktop.fm.confirm_delete_single', { name: selected[0].name }), '');
-        } else {
-            confirmed = await confirmDialog(t('desktop.fm.confirm_delete', { count: selected.length }), '');
-        }
-        if (!confirmed || !isLiveInstance(instance)) return;
-
         const trashItems = withInstance(instance, () => selected.filter(file => isTrashItemPath(file.path)));
         const workspaceItems = selected.filter(file => !trashItems.includes(file));
+        if (workspaceItems.length) {
+            const names = workspaceItems.map(file => file.name).join(', ');
+            const title = workspaceItems.length === 1
+                ? t('desktop.fm.confirm_move_to_trash_single', { name: workspaceItems[0].name })
+                : t('desktop.fm.confirm_move_to_trash', { count: workspaceItems.length });
+            if (!await confirmDialog(title, t('desktop.fm.move_to_trash_message', { names }), t('desktop.fm.move_to_trash')) || !isLiveInstance(instance)) return;
+        }
+        if (trashItems.length) {
+            const names = trashItems.map(file => file.name).join(', ');
+            const title = trashItems.length === 1
+                ? t('desktop.fm.confirm_delete_permanently_single', { name: trashItems[0].name })
+                : t('desktop.fm.confirm_delete_permanently', { count: trashItems.length });
+            if (!await confirmDialog(title, t('desktop.fm.delete_permanently_message', { names }), t('desktop.fm.delete_permanently'), { focusCancel: true }) || !isLiveInstance(instance)) return;
+        }
         if (workspaceItems.length) {
             const moveToTrash = instance.callbacks && instance.callbacks.moveToTrash;
             if (typeof moveToTrash !== 'function') {
@@ -295,6 +333,7 @@
     async function showProperties(file) {
         const instance = fm;
         if (!file) return;
+        const opener = document.activeElement;
         const isDir = file.type === 'directory';
         let itemCount = '';
         if (isDir) {
@@ -309,11 +348,14 @@
         const modeRow = file.mode ? `<div class="fm-prop-row"><span class="fm-prop-label">${esc(t('desktop.fm.prop_permissions'))}</span><span class="fm-prop-value">${esc(file.mode)}</span></div>` : '';
         const createdRow = file.created ? `<div class="fm-prop-row"><span class="fm-prop-label">${esc(t('desktop.fm.prop_created'))}</span><span class="fm-prop-value">${esc(formatDate(file.created))}</span></div>` : '';
 
-        const overlay = document.createElement('div');
+        const overlay = document.createElement('dialog');
         overlay.className = 'fm-modal-overlay';
+        overlay.setAttribute('aria-modal', 'true');
         const typeLabel = isDir ? t('desktop.fm.prop_folder') : t('desktop.fm.prop_file');
+        const titleId = 'fm-properties-title-' + Math.random().toString(36).slice(2);
+        overlay.setAttribute('aria-labelledby', titleId);
         overlay.innerHTML = `<div class="fm-modal fm-properties">
-            <div class="fm-modal-title">${esc(t('desktop.fm.properties_title'))}</div>
+            <div class="fm-modal-title" id="${titleId}">${esc(t('desktop.fm.properties_title'))}</div>
             <div class="fm-prop-body">
                 <div class="fm-prop-row"><span class="fm-prop-label">${esc(t('desktop.fm.prop_name'))}</span><span class="fm-prop-value">${esc(file.name)}</span></div>
                 <div class="fm-prop-row"><span class="fm-prop-label">${esc(t('desktop.fm.prop_type'))}</span><span class="fm-prop-value">${esc(typeLabel)}</span></div>
@@ -330,8 +372,15 @@
             </div>
         </div>`;
         document.body.appendChild(overlay);
-        overlay.querySelector('[data-close]').addEventListener('click', () => overlay.remove());
-        overlay.addEventListener('click', e => { if (e.target === overlay) overlay.remove(); });
+        overlay.addEventListener('close', () => {
+            overlay.remove();
+            if (opener && opener.isConnected && typeof opener.focus === 'function') opener.focus({ preventScroll: true });
+            else focusFileItem(file.path);
+        }, { once: true });
+        overlay.querySelector('[data-close]').addEventListener('click', () => overlay.close());
+        overlay.addEventListener('click', e => { if (e.target === overlay) overlay.close(); });
+        overlay.showModal();
+        overlay.querySelector('[data-close]').focus();
     }
 
     // Drag and drop
@@ -922,12 +971,14 @@
             return;
         }
         if (e.key === 'Enter' && !isInput) {
+            if (activeElement.matches('button, a[href], select, [role="button"]')) return;
+            const focusedPath = activeElement.dataset && activeElement.dataset.path;
+            if (!focusedPath) return;
+            const focusedFile = getDisplayFiles().find(file => file.path === focusedPath);
+            if (!focusedFile) return;
             e.preventDefault();
-            const selected = getSelectedFiles();
-            if (selected.length === 1) {
-                if (selected[0].type === 'directory') navigate(selected[0].path);
-                else openFileEntry(selected[0]);
-            }
+            if (focusedFile.type === 'directory') navigate(focusedFile.path);
+            else openFileEntry(focusedFile);
             return;
         }
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a' && !isInput) {

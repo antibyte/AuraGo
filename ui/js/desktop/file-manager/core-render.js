@@ -210,6 +210,10 @@
         return list.filter(f => fm.selectedPaths.has(f.path));
     }
 
+    function selectedCountText(count) {
+        return t(count === 1 ? 'desktop.fm.selected_one' : 'desktop.fm.selected', { count });
+    }
+
     function getSelectedSize() {
         return getSelectedFiles().reduce((sum, f) => sum + (f.size || 0), 0);
     }
@@ -302,10 +306,14 @@
     function applyFilter() {
         if (!fm.searchQuery.trim()) {
             fm.filteredFiles = null;
-            return;
+        } else {
+            const q = fm.searchQuery.toLowerCase();
+            fm.filteredFiles = fm.files.filter(f => String(f.name || '').toLowerCase().includes(q));
         }
-        const q = fm.searchQuery.toLowerCase();
-        fm.filteredFiles = fm.files.filter(f => String(f.name || '').toLowerCase().includes(q));
+        const visiblePaths = new Set(getDisplayFiles().map(file => file.path));
+        for (const path of fm.selectedPaths) {
+            if (!visiblePaths.has(path)) fm.selectedPaths.delete(path);
+        }
     }
 
     function refresh() {
@@ -437,7 +445,7 @@
                     { id: 'view-grid', labelKey: 'desktop.fm.view_grid', icon: 'grid', checked: fm.viewMode === 'grid', action: () => { fm.viewMode = 'grid'; savePreferences(); renderAll(); } },
                     { id: 'view-list', labelKey: 'desktop.fm.view_list', icon: 'list', checked: fm.viewMode === 'list', action: () => { fm.viewMode = 'list'; savePreferences(); renderAll(); } },
                     { type: 'separator' },
-                    { id: 'toggle-split', labelKey: 'desktop.fm.toggle_split', icon: 'columns', checked: fm.splitViewEnabled, action: () => toggleSplitView() },
+                    { id: 'toggle-split', labelKey: 'desktop.fm.toggle_split', icon: 'columns', checked: fm.splitViewEnabled, disabled: !fm.splitViewEnabled && !canSplitView(), action: () => toggleSplitView() },
                     { type: 'separator' },
                     {
                         id: 'sort',
@@ -485,7 +493,7 @@
         attachFileItemEvents(root);
         attachMainAreaEvents(root, false);
         scheduleIncrementalFileRender(root);
-        updateToolbarState();
+        updateSelectionDOM();
     }
 
     function updateSelectionDOM() {
@@ -505,7 +513,7 @@
             selToolbar.classList.toggle('active', !!(fm.selectionMode && hasSelection));
             selToolbar.classList.toggle('has-selection', hasSelection);
             const labelEl = selToolbar.querySelector('.fm-selection-label');
-            if (labelEl) labelEl.textContent = t('desktop.fm.selected', { count: fm.selectedPaths.size });
+            if (labelEl) labelEl.textContent = selectedCountText(fm.selectedPaths.size);
             const downloadBtn = selToolbar.querySelector('[data-action="selection-download"]');
             if (downloadBtn) {
                 const selected = typeof getSelectedFiles === 'function' ? getSelectedFiles() : [];
@@ -533,7 +541,7 @@
                 <button type="button" class="fm-selection-close" data-action="selection-close" title="${esc(t('desktop.close'))}" aria-label="${esc(t('desktop.close'))}">
                     ${iconMarkup('x', '\u00D7', 'fm-btn-icon', 16)}
                 </button>
-                <span class="fm-selection-label">${esc(t('desktop.fm.selected', { count: fm.selectedPaths.size }))}</span>
+                <span class="fm-selection-label">${esc(selectedCountText(fm.selectedPaths.size))}</span>
             </div>
             <div class="fm-selection-toolbar-actions">
                 <button type="button" class="fm-selection-btn" data-action="selection-open" title="${esc(t('desktop.context_open'))}" aria-label="${esc(t('desktop.context_open'))}">
@@ -611,7 +619,7 @@
             `;
         }
 
-        return `<div class="file-manager" data-fm-window="${esc(fm.windowId)}" ${fm.sidebarOpen ? 'data-sidebar-open="true"' : ''} ${isReadonly() ? 'data-readonly="true"' : ''} tabindex="-1">
+        return `<div class="file-manager" data-fm-window="${esc(fm.windowId)}" ${fm.sidebarOpen ? 'data-sidebar-open="true"' : ''} ${fm.previewOpen ? 'data-preview-open="true"' : ''} ${isReadonly() ? 'data-readonly="true"' : ''} tabindex="-1">
             <div class="fm-sidebar-backdrop" ${fm.sidebarOpen && isCompactViewportFM() ? '' : 'hidden'} data-action="sidebar-backdrop-close"></div>
             ${tabHtml}
             ${renderToolbarHtml()}
@@ -658,18 +666,21 @@
 
     function toggleSplitView() {
         if (!fm.splitViewEnabled) {
+            if (!canSplitView()) return;
             fm.splitViewEnabled = true;
             fm.activePane = 'left';
             
             fm.leftPane = createPaneState(fm.currentPath, [...fm.history], fm.historyIndex);
             fm.leftPane.files = [...fm.files];
             fm.leftPane.filteredFiles = fm.filteredFiles ? [...fm.filteredFiles] : null;
+            fm.leftPane.searchQuery = fm.searchQuery;
             fm.leftPane.selectedPaths = new Set(fm.selectedPaths);
             fm.leftPane.lastClickedPath = fm.lastClickedPath;
             
             fm.rightPane = createPaneState(fm.currentPath, [...fm.history], fm.historyIndex);
             fm.rightPane.files = [...fm.files];
             fm.rightPane.filteredFiles = fm.filteredFiles ? [...fm.filteredFiles] : null;
+            fm.rightPane.searchQuery = fm.searchQuery;
             
             loadPaneState(fm.leftPane);
         } else {
@@ -692,6 +703,15 @@
             fm.rightPane = null;
         }
         renderAll();
+    }
+
+    function canSplitView() {
+        const root = fm.host && fm.host.querySelector('.file-manager');
+        if (!root) return false;
+        const compact = typeof isCompactViewportFM === 'function' && isCompactViewportFM();
+        const sidebarWidth = compact ? 0 : (root.querySelector('.fm-sidebar')?.getBoundingClientRect().width || 0);
+        const previewWidth = fm.previewOpen ? (fm.previewWidth || 250) : 0;
+        return root.clientWidth - sidebarWidth - previewWidth >= 520;
     }
 
     function saveActivePaneState() {
@@ -880,7 +900,7 @@
                 <button type="button" class="fm-toolbtn${fm.previewOpen ? ' active' : ''}" data-action="toggle-preview" title="${esc(t('desktop.fm.toggle_preview'))}" aria-label="${esc(t('desktop.fm.toggle_preview'))}" aria-pressed="${fm.previewOpen ? 'true' : 'false'}">
                     ${iconMarkup('layout', '\u25EB', 'fm-btn-icon', 16)}
                 </button>
-                <button type="button" class="fm-toolbtn${fm.splitViewEnabled ? ' active' : ''}" data-action="toggle-split" title="${esc(t('desktop.fm.toggle_split'))}" aria-label="${esc(t('desktop.fm.toggle_split'))}" aria-pressed="${fm.splitViewEnabled ? 'true' : 'false'}">
+                <button type="button" class="fm-toolbtn${fm.splitViewEnabled ? ' active' : ''}" data-action="toggle-split" title="${esc(t('desktop.fm.toggle_split'))}" aria-label="${esc(t('desktop.fm.toggle_split'))}" aria-pressed="${fm.splitViewEnabled ? 'true' : 'false'}"${!fm.splitViewEnabled && !canSplitView() ? ' disabled' : ''}>
                     ${iconMarkup('columns', '\u25EB', 'fm-btn-icon', 16)}
                 </button>
                 <button type="button" class="fm-toolbtn${fm.showHidden ? ' active' : ''}" data-action="toggle-hidden" title="${esc(t('desktop.fm.toggle_hidden'))}" aria-label="${esc(t('desktop.fm.toggle_hidden'))}" aria-pressed="${fm.showHidden ? 'true' : 'false'}">

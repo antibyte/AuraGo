@@ -21612,5 +21612,19 @@
   "videoStudio.mailExport": "Export per e-mail versturen",
   "videoStudio.more": "Meer",
   "videoStudio.playbackSound": "Geluid bij afspelen",
-  "videoStudio.settingsShort": "Instellingen"
+  "videoStudio.settingsShort": "Instellingen",
+  "desktop.fm.selected_one": "1 item geselecteerd",
+  "desktop.fm.preview_back": "Terug naar bestanden",
+  "desktop.fm.restore_destination_title": "Herstellocatie kiezen",
+  "desktop.fm.restore_destination_confirm": "{{count}} items herstellen naar {{destination}}?",
+  "desktop.fm.restore_destination_unavailable": "Hier kan geen herstelmap worden gekozen.",
+  "desktop.fm.restore_notes_separately": "Herstel Notes-items apart van andere prullenbakitems.",
+  "desktop.fm.confirm_move_to_trash_single": "Item naar prullenbak verplaatsen",
+  "desktop.fm.confirm_move_to_trash": "{{count}} items naar de prullenbak verplaatsen?",
+  "desktop.fm.move_to_trash": "Naar prullenbak verplaatsen",
+  "desktop.fm.move_to_trash_message": "Deze items worden naar de prullenbak verplaatst: {{names}}",
+  "desktop.fm.confirm_delete_permanently_single": "{{name}} definitief verwijderen?",
+  "desktop.fm.confirm_delete_permanently": "{{count}} items definitief verwijderen?",
+  "desktop.fm.delete_permanently": "Definitief verwijderen",
+  "desktop.fm.delete_permanently_message": "Deze items worden definitief verwijderd: {{names}}"
 }

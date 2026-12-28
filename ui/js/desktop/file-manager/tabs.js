@@ -23,16 +23,18 @@
             const active = idx === fm.activeTabIndex ? ' active' : '';
             const sourceName = storageName({ ...fm, storage: tab.storage });
             const title = tab.path ? (tab.storage?.provider !== 'local' ? sourceName + ' · ' : '') + (tab.storage?.name || tab.path.split('/').pop()) : sourceName;
-            return `<div class="fm-tab${active}" data-tab-index="${idx}" draggable="true" role="tab" aria-selected="${idx === fm.activeTabIndex ? 'true' : 'false'}">
-                <span class="fm-tab-icon">${iconMarkup('folder', 'F', 'fm-tab-folder-icon', 12, 'folder')}</span>
-                <span class="fm-tab-title" title="${esc(tab.path || '/')}">${esc(title)}</span>
-                ${fm.tabs.length > 1 ? `<button type="button" class="fm-tab-close" data-action="close-tab" data-tab-index="${idx}" title="${esc(t('desktop.close'))}">&times;</button>` : ''}
+            return `<div class="fm-tab-wrap">
+                <div class="fm-tab${active}" data-tab-index="${idx}" draggable="true" role="tab" aria-label="${esc(title)}" aria-selected="${idx === fm.activeTabIndex ? 'true' : 'false'}" tabindex="${idx === fm.activeTabIndex ? '0' : '-1'}">
+                    <span class="fm-tab-icon">${iconMarkup('folder', 'F', 'fm-tab-folder-icon', 12, 'folder')}</span>
+                    <span class="fm-tab-title" title="${esc(tab.path || '/')}">${esc(title)}</span>
+                </div>
+                ${fm.tabs.length > 1 ? `<button type="button" class="fm-tab-close" data-action="close-tab" data-tab-index="${idx}" title="${esc(t('desktop.close'))}: ${esc(title)}" aria-label="${esc(t('desktop.close'))}: ${esc(title)}">&times;</button>` : ''}
             </div>`;
         }).join('');
         
         return `<div class="fm-tab-bar" role="tablist">
             <div class="fm-tabs-container">${tabItems}</div>
-            <button type="button" class="fm-tab-new" data-action="new-tab" title="${esc(t('desktop.fm.new_tab'))}">+</button>
+            <button type="button" class="fm-tab-new" data-action="new-tab" title="${esc(t('desktop.fm.new_tab'))}" aria-label="${esc(t('desktop.fm.new_tab'))}">+</button>
         </div>`;
     }
 
@@ -102,6 +104,7 @@
             withInstance(instance, renderFileContent);
             const main = instance.host.querySelector('[data-fm-main]');
             if (main) main.scrollTop = targetTab.scrollPosition || 0;
+            instance.host.querySelector(`.fm-tab[data-tab-index="${index}"]`)?.focus({ preventScroll: true });
         });
     }
 
@@ -112,6 +115,20 @@
         dragTabSourceIndex = index;
         e.dataTransfer.effectAllowed = 'move';
         e.stopPropagation();
+    }
+
+    function handleTabKeyDown(event) {
+        const index = Number(event.currentTarget.dataset.tabIndex);
+        let next = index;
+        if (event.key === 'ArrowLeft') next = (index - 1 + fm.tabs.length) % fm.tabs.length;
+        else if (event.key === 'ArrowRight') next = (index + 1) % fm.tabs.length;
+        else if (event.key === 'Home') next = 0;
+        else if (event.key === 'End') next = fm.tabs.length - 1;
+        else if (event.key === 'Enter' || event.key === ' ') next = index;
+        else return;
+        event.preventDefault();
+        event.stopPropagation();
+        switchTab(next);
     }
     
     function handleTabDragOver(e) {

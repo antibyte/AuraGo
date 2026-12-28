@@ -21612,5 +21612,19 @@
   "videoStudio.mailExport": "Enviar exportação por e-mail",
   "videoStudio.more": "Mais",
   "videoStudio.playbackSound": "Som na reprodução",
-  "videoStudio.settingsShort": "Configurações"
+  "videoStudio.settingsShort": "Configurações",
+  "desktop.fm.selected_one": "1 item selecionado",
+  "desktop.fm.preview_back": "Voltar aos ficheiros",
+  "desktop.fm.restore_destination_title": "Escolher local de restauro",
+  "desktop.fm.restore_destination_confirm": "Restaurar {{count}} item(ns) em {{destination}}?",
+  "desktop.fm.restore_destination_unavailable": "Não é possível escolher uma pasta de restauro aqui.",
+  "desktop.fm.restore_notes_separately": "Restaure os itens de Notes separadamente dos restantes itens do Lixo.",
+  "desktop.fm.confirm_move_to_trash_single": "Mover item para o Lixo",
+  "desktop.fm.confirm_move_to_trash": "Mover {{count}} itens para o Lixo?",
+  "desktop.fm.move_to_trash": "Mover para o Lixo",
+  "desktop.fm.move_to_trash_message": "Estes itens serão movidos para o Lixo: {{names}}",
+  "desktop.fm.confirm_delete_permanently_single": "Eliminar {{name}} permanentemente?",
+  "desktop.fm.confirm_delete_permanently": "Eliminar {{count}} itens permanentemente?",
+  "desktop.fm.delete_permanently": "Eliminar permanentemente",
+  "desktop.fm.delete_permanently_message": "Estes itens serão eliminados permanentemente: {{names}}"
 }
