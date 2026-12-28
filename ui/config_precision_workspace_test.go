@@ -188,9 +188,20 @@ func TestConfigSecretDialogSubmissionsUseExplicitInput(t *testing.T) {
 			t.Errorf("Secrets dialog missing accessible control contract %q", marker)
 		}
 	}
+	for _, marker := range []string{"secretsIsMobileTextInputEvent(event)", "insertFromComposition", "event.inputType?.startsWith('delete')"} {
+		if !strings.Contains(secrets, marker) {
+			t.Errorf("Standalone Secrets input guard missing %q", marker)
+		}
+	}
+	providers := normalizeAssetText(mustReadUIFile(t, "cfg/providers.js"))
+	for _, marker := range []string{"providerModalSnapshot", "providerOAuthConfigFromInputs", "getUserEnteredSecret(el)", "getUserEnteredSecret(document.getElementById('prov-key'))", "getUserEnteredSecret(document.getElementById('prov-oauth-client-secret'))"} {
+		if !strings.Contains(providers, marker) {
+			t.Errorf("Provider secret flow missing explicit-input contract %q", marker)
+		}
+	}
 
 	state := normalizeAssetText(mustReadUIFile(t, "js/config/state.js"))
-	for _, marker := range []string{"insertReplacementText", "resetSecretInputState()", "getUserEnteredSecret: userEnteredSecretValue"} {
+	for _, marker := range []string{"insertReplacementText", "insertFromComposition", "isMobileTextInputEvent(event)", "navigator.userAgentData?.mobile === true", "event.inputType?.startsWith('delete')", "resetSecretInputState()", "getUserEnteredSecret: userEnteredSecretValue", "keyup", "Date.now() - gestureAt <= 1500", "pendingSecretInputEdits.set(element, pendingMarker)", "pendingSecretInputEdits.get(element) === pendingMarker", "if (!hasUserEnteredSecretValue(element))"} {
 		if !strings.Contains(state, marker) {
 			t.Errorf("Config secret input guard missing %q", marker)
 		}
@@ -311,6 +322,12 @@ func TestConfigStateBrowserSmoke(t *testing.T) {
 	if got := page.MustEval(`() => window.AuraConfigState.getUserEnteredSecret(document.getElementById('secret-dialog'))`).String(); got != "intentional-dialog-value" {
 		t.Fatalf("intentional dialog value = %q, want typed test value", got)
 	}
+	page.MustEval(`() => { document.getElementById('api-key').value = 'simulated-autofill-after-typing'; }`)
+	page.MustElement("#api-key").MustFocus()
+	page.Keyboard.MustType(input.KeyX)
+	if got := page.MustEval(`() => window.AuraConfigState.buildPatch().provider.api_key`).String(); got != "x" {
+		t.Fatalf("typing after an eventless autofill must discard its stale prefix, got a %d-byte value", len(got))
+	}
 	page.MustEval(`() => window.AuraConfigState.discard()`)
 	page.MustEval(`() => {
 		const input = document.getElementById('api-key');
@@ -323,6 +340,35 @@ func TestConfigStateBrowserSmoke(t *testing.T) {
 	}
 	if got := page.MustEval(`() => window.AuraConfigState.get('provider.api_key')`).String(); got != "••••••••" {
 		t.Fatal("discard must restore the saved provider key")
+	}
+	page.MustEval(`() => { document.getElementById('api-key').value = ''; }`)
+	page.MustElement("#api-key").MustFocus()
+	page.Keyboard.MustType(input.Backspace)
+	if err := page.Keyboard.Press(input.ControlLeft); err != nil {
+		t.Fatal(err)
+	}
+	page.Keyboard.MustType(input.KeyA, input.KeyC)
+	if err := page.Keyboard.Release(input.ControlLeft); err != nil {
+		t.Fatal(err)
+	}
+	page.MustEval(`() => document.getElementById('api-key').addEventListener('beforeinput', event => { if (event.data === 'z') event.preventDefault(); }, {once:true})`)
+	page.Keyboard.MustType(input.KeyZ)
+	page.MustEval(`async () => {
+		await new Promise(resolve => setTimeout(resolve, 10));
+		const input = document.getElementById('api-key');
+		input.value = 'simulated-autofill-after-cancelled-beforeinput';
+		input.dispatchEvent(new Event('change', {bubbles:true}));
+	}`)
+	if got := page.MustEval(`() => ({dirty: window.AuraConfigState.isDirty(), value: document.getElementById('api-key').value, secret: window.AuraConfigState.getUserEnteredSecret(document.getElementById('api-key'))})`).Map(); got["dirty"].Bool() || got["value"].Str() != "" || got["secret"].Str() != "" {
+		t.Fatalf("cancelled beforeinput or command keys authorized a later autofill: dirty=%v valueBytes=%d secretBytes=%d", got["dirty"].Bool(), len(got["value"].Str()), len(got["secret"].Str()))
+	}
+	page.MustEval(`() => {
+		Object.defineProperty(navigator, 'userAgentData', {configurable:true, value:{mobile:true}});
+		document.getElementById('api-key').value = 'mobile-autofill-prefix';
+	}`)
+	page.MustInsertText("q")
+	if got := page.MustEval(`() => ({value: document.getElementById('api-key').value, secret: window.AuraConfigState.getUserEnteredSecret(document.getElementById('api-key'))})`).Map(); got["value"].Str() != "q" || got["secret"].Str() != "q" {
+		t.Fatalf("mobile text input retained an autofilled prefix: valueBytes=%d secretBytes=%d", len(got["value"].Str()), len(got["secret"].Str()))
 	}
 
 	page.MustEval(`() => {
@@ -337,6 +383,39 @@ func TestConfigStateBrowserSmoke(t *testing.T) {
 	page.MustEval(`() => window.AuraConfigState.discard()`)
 	if got := page.MustElement("#port").MustProperty("value").String(); got != "8080" {
 		t.Fatalf("discarded DOM value = %q, want 8080", got)
+	}
+}
+
+func TestSecretsStandaloneExplicitInputBrowser(t *testing.T) {
+	requirePrecisionBrowserSmoke(t)
+	page := newSmokeBrowser(t).MustPage("about:blank")
+	defer page.MustClose()
+	page.MustSetDocumentContent(`<input id="secret" type="password" autocomplete="off">`)
+	if err := page.AddScriptTag("", normalizeAssetText(mustReadUIFile(t, "cfg/secrets.js"))); err != nil {
+		t.Fatalf("load standalone Secrets module: %v", err)
+	}
+	page.MustEval(`() => secretsBindExplicitInput(document.getElementById('secret'))`)
+	page.MustEval(`() => { document.getElementById('secret').value = 'simulated-password-manager-value'; }`)
+	if got := page.MustEval(`() => secretsUserEnteredValue(document.getElementById('secret'))`).String(); got != "" {
+		t.Fatalf("standalone Secrets guard accepted an autofilled value (%d bytes)", len(got))
+	}
+	page.MustElement("#secret").MustFocus()
+	page.Keyboard.MustType(input.KeyT, input.KeyY, input.KeyP, input.KeyE, input.KeyD)
+	if got := page.MustEval(`() => secretsUserEnteredValue(document.getElementById('secret'))`).String(); got != "typed" {
+		t.Fatalf("standalone Secrets guard rejected intentional entry (%d bytes)", len(got))
+	}
+	page.MustEval(`() => { document.getElementById('secret').value = 'changed-without-an-input-event'; }`)
+	page.Keyboard.MustType(input.KeyX)
+	if got := page.MustEval(`() => secretsUserEnteredValue(document.getElementById('secret'))`).String(); got != "x" {
+		t.Fatalf("standalone Secrets guard retained an eventless autofill prefix (%d bytes)", len(got))
+	}
+	page.MustEval(`() => {
+		Object.defineProperty(navigator, 'userAgentData', {configurable:true, value:{mobile:true}});
+		document.getElementById('secret').value = 'mobile-autofill-prefix';
+	}`)
+	page.MustInsertText("m")
+	if got := page.MustEval(`() => secretsUserEnteredValue(document.getElementById('secret'))`).String(); got != "m" {
+		t.Fatalf("standalone Secrets guard rejected mobile text entry or retained its autofill prefix (%d bytes)", len(got))
 	}
 }
 

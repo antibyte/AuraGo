@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"testing"
 	"time"
+
+	"github.com/go-rod/rod/lib/input"
 )
 
 func TestProviderRevisionAndSavedTestsBrowser(t *testing.T) {
@@ -58,9 +60,22 @@ func TestProviderRevisionAndSavedTestsBrowser(t *testing.T) {
 	if !page.MustEval(`()=>{const test=window.providerFixture.tests[1];return window.providerFixture.confirmations.some(entry=>entry.message.includes('charge'))&&window.providerFixture.tests.every(entry=>Object.keys(entry).sort().join(',')==='probe_kind,provider,provider_id')&&test.provider.name==='Unsaved draft'&&test.provider.base_url==='http://custom.local/v1'&&test.provider.api_key==='••••••••'&&test.provider.type==='openai'}`).Bool() {
 		t.Fatal("tests did not require explicit generation approval or did not send the typed form")
 	}
+	page.MustEval(`()=>{const name=document.getElementById('prov-name');name.value='Saved profile';name.dispatchEvent(new Event('input',{bubbles:true}));window.__confirmCountBeforeSecretClose=window.providerFixture.confirmations.length;document.getElementById('prov-key').value='simulated-password-manager-value';document.getElementById('prov-test-metadata').click();}`)
+	waitForJSBool(t, page, `()=>window.providerFixture.tests.length===3&&window.providerFixture.tests[2].provider.api_key==='••••••••'`)
+	page.MustElement("#provider-dialog-cancel-btn").MustClick()
+	waitForJSBool(t, page, `()=>!document.getElementById('provider-dialog')`)
+	if !page.MustEval(`()=>window.providerFixture.confirmations.length===window.__confirmCountBeforeSecretClose`).Bool() {
+		t.Fatal("an autofilled provider key made the modal dirty and prompted on close")
+	}
+	page.MustEval(`()=>providerEdit(0)`)
+	waitForJSBool(t, page, `()=>!!document.getElementById('prov-key')`)
+	page.MustElement(`[data-prov-tab="auth"]`).MustClick()
 	// A typed key is sent as is; clearing the stored key cannot be tested before saving.
-	page.MustEval(`()=>{const key=document.getElementById('prov-key');key.value='typed-key';key.dispatchEvent(new Event('input',{bubbles:true}));document.getElementById('prov-test-metadata').click();}`)
-	waitForJSBool(t, page, `()=>window.providerFixture.tests.length===3&&window.providerFixture.tests[2].provider.api_key==='typed-key'`)
+	page.MustElement("#prov-key").MustFocus()
+	page.Keyboard.MustType(input.KeyT, input.KeyY, input.KeyP, input.KeyE, input.KeyD, input.Minus, input.KeyK, input.KeyE, input.KeyY)
+	page.MustElement(`[data-prov-tab="diagnostics"]`).MustClick()
+	page.MustElement("#prov-test-metadata").MustClick()
+	waitForJSBool(t, page, `()=>window.providerFixture.tests.length===4&&window.providerFixture.tests[3].provider.api_key==='typed-key'`)
 	page.MustEval(`()=>{const key=document.getElementById('prov-key');key.value='';key.dispatchEvent(new Event('input',{bubbles:true}));const input=document.getElementById('prov-name');input.value='Saved profile';input.dispatchEvent(new Event('input',{bubbles:true}));}`)
 	if dir := os.Getenv("AURAGO_BROWSER_ARTIFACT_DIR"); dir != "" {
 		_ = os.MkdirAll(dir, 0o755)

@@ -1342,7 +1342,7 @@ const PROVIDER_LIMIT_REFRESH_DELAY_MS = 750;
                 auth_url: providerOAuthPresetFieldValue(type, 'auth_url', document.getElementById('prov-oauth-auth-url')?.value || ''),
                 token_url: providerOAuthPresetFieldValue(type, 'token_url', document.getElementById('prov-oauth-token-url')?.value || ''),
                 client_id: providerOAuthPresetFieldValue(type, 'client_id', document.getElementById('prov-oauth-client-id')?.value || ''),
-                client_secret: (document.getElementById('prov-oauth-client-secret')?.value || '').trim(),
+                client_secret: (window.AuraConfigState?.getUserEnteredSecret(document.getElementById('prov-oauth-client-secret')) || '').trim(),
                 scopes: providerOAuthPresetFieldValue(type, 'scopes', document.getElementById('prov-oauth-scopes')?.value || '')
             };
         }
@@ -1870,7 +1870,12 @@ const PROVIDER_LIMIT_REFRESH_DELAY_MS = 750;
                 const fields = {};
                 ids.forEach(id => {
                     const el = document.getElementById(id);
-                    if (el) fields[id] = el.value || '';
+                    if (!el) return;
+                    if (id === 'prov-key' || id === 'prov-oauth-client-secret') {
+                        fields[id] = window.AuraConfigState?.getUserEnteredSecret(el) || '';
+                    } else {
+                        fields[id] = el.value || '';
+                    }
                 });
                 return JSON.stringify({
                     fields, apiKeyCleared, oauthSecretCleared,
@@ -2326,7 +2331,7 @@ const PROVIDER_LIMIT_REFRESH_DELAY_MS = 750;
                         oauth_client_secret: oauth.client_secret || (data.oauth_client_secret === mask ? mask : ''), oauth_scopes: oauth.scopes
                     });
                 } else {
-                    draft.api_key = document.getElementById('prov-key').value.trim() || (data.api_key === mask ? mask : '');
+                    draft.api_key = (window.AuraConfigState?.getUserEnteredSecret(document.getElementById('prov-key')) || '').trim() || (data.api_key === mask ? mask : '');
                 }
                 return draft;
             }
@@ -2847,7 +2852,7 @@ const PROVIDER_LIMIT_REFRESH_DELAY_MS = 750;
                     if (copyFromId) {
                         api_key = '__copy_from__' + copyFromId;
                     } else {
-                        api_key = document.getElementById('prov-key').value.trim();
+                        api_key = (window.AuraConfigState?.getUserEnteredSecret(document.getElementById('prov-key')) || '').trim();
                         if (!api_key && data.api_key === '••••••••' && !apiKeyCleared) api_key = '••••••••';
                     }
 
