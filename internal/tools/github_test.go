@@ -174,7 +174,7 @@ func TestGitHubFullNameAllowedRepoIsOwnerSafe(t *testing.T) {
 }
 
 func TestGitHubListReposReportsAccessFailuresWithoutResponseBody(t *testing.T) {
-	for _, status := range []int{http.StatusUnauthorized, http.StatusForbidden, http.StatusTooManyRequests} {
+	for _, status := range []int{http.StatusUnauthorized, http.StatusForbidden, http.StatusTooManyRequests, http.StatusInternalServerError, http.StatusBadGateway} {
 		t.Run(http.StatusText(status), func(t *testing.T) {
 			server := testutil.NewHTTPServer(t, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 				http.Error(w, "untrusted upstream diagnostic", status)

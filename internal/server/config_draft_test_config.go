@@ -183,6 +183,12 @@ func (s *Server) draftTestConfig(r *http.Request) (*config.Config, error) {
 		return nil, newDraftConfigError("Invalid draft: values do not match the configuration schema")
 	}
 
+	// An empty public GitHub field is the same target as its loaded default.
+	// Clearing an Enterprise URL still changes the target and blocks vault reuse.
+	if cfg.GitHub.BaseURL == "" && saved.GitHub.BaseURL == config.DefaultGitHubBaseURL {
+		cfg.GitHub.BaseURL = saved.GitHub.BaseURL
+	}
+
 	// Target rule: when the draft points a section at another target, none of
 	// that section's saved secrets may follow. Clear them (struct fields and
 	// vault keys); only secrets typed in the draft remain.

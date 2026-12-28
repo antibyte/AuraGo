@@ -22,6 +22,9 @@ import (
 
 const DefaultVirtualComputersBoringdURL = "http://127.0.0.1:18082"
 
+// DefaultGitHubBaseURL is the public API endpoint used for an empty github.base_url.
+const DefaultGitHubBaseURL = "https://api.github.com"
+
 var directMLMigrationWarning sync.Once
 
 func normalizeVirtualComputersBoringdURL(rawURL string) string {
@@ -2778,7 +2781,7 @@ func load(path string, diagnosticBackup bool) (*Config, error) {
 	}
 
 	if cfg.GitHub.BaseURL == "" {
-		cfg.GitHub.BaseURL = "https://api.github.com"
+		cfg.GitHub.BaseURL = DefaultGitHubBaseURL
 	}
 
 	// Firewall defaults

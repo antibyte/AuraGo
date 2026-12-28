@@ -1711,6 +1711,7 @@ Server-owned HTTP and cross-component integration contracts.
 - Manual `track_project` entries are local inventory only and must never grant remote repository access.
 - Config allowlist edits merge the visible page into entries that were not listed. Matching is case-insensitive. A bare name selects only the configured owner's repository.
 - Dashboard and `/api/github/repos` list through the paged `GitHubListRepos` helper with no slice limit. Keep `token_missing` distinct from upstream `github_status` and from a successful empty inventory.
+- GitHub probes treat an empty `github.base_url` as the public API default only when that is already the saved endpoint. Clearing or changing a custom endpoint must not forward a stored token. Verify `TestGitHubDraftUsesEffectiveBaseURL`.
 
 ### Homepage Managed Website Ledger
 - `GET/POST /api/homepage/studio-page` and the Desktop integration alias are

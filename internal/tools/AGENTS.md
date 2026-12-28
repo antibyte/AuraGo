@@ -127,7 +127,7 @@ Agent filesystem, external service and Docker tool safety boundaries.
 - `GitHubSearchRepos` keeps public hits and drops private hits unless `GitHubRepoAllowed`.
 - `GitHubCreateRepo` looks up `/user` and posts to `/orgs/{owner}/repos` when the configured owner is a different account. A failed lookup does not create a repository.
 - `GitHubGetFileContent` decodes base64 text up to 256 KiB and lists directory arrays. `GitHubCreateOrUpdateFile` base64-encodes plain text and preserves round-trip base64.
-- `GitHubListRepos` follows same-origin `Link: rel="next"` for at most 10 pages. A positive limit slices after filtering. For 401, 403 and 429, return the numeric `github_status` with a safe message and omit the upstream body.
+- `GitHubListRepos` follows same-origin `Link: rel="next"` for at most 10 pages. A positive limit slices after filtering. For all non-200 responses, return the numeric `github_status` with a safe message and omit the upstream body.
 - `GitHubDeleteRepo` revokes an existing grant before `DELETE`. A non-204 response restores that grant. A transport error leaves it revoked and reports `trust_revoked`.
 - GitHub HTTP uses `NewSSRFProtectedHTTPClientSameOrigin` and the caller context.
 - Outgoing `call_webhook` uses `NewSSRFProtectedHTTPClientSameOrigin`. A cross-origin redirect is refused before the next host is contacted. Verify `TestExecuteOutgoingWebhookDoesNotFollowCrossOriginRedirect`.
