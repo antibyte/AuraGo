@@ -455,6 +455,37 @@ func TestConfigAutofillAndLateEventsDoNotDirtyTailscaleBrowser(t *testing.T) {
 	}
 }
 
+func TestConfigAutofillLateChangeDoesNotDirtyLDAPBrowser(t *testing.T) {
+	requirePrecisionBrowserSmoke(t)
+	page := newSmokeBrowser(t).MustPage(configRefreshFixtureOrigin(t, "de", false) + "/config#overview")
+	page = page.Timeout(30 * time.Second)
+	defer page.MustClose()
+	waitForJSBool(t, page, `() => !!document.querySelector('.pw-overview-card')`)
+	page.MustEval(`async () => { await selectSection('ldap', {scrollBehavior:'auto'}); resetDirtySnapshot(); }`)
+	if !page.MustEval(`() => {
+		const field = document.getElementById('ldap-password');
+		return !!field && field.type === 'password' && !AuraConfigState.isDirty() && document.getElementById('btnSave').disabled;
+	}`).Bool() {
+		t.Fatal("LDAP password fixture should be clean before the delayed autofill")
+	}
+	page.MustEval(`async () => {
+		const field = document.getElementById('ldap-password');
+		field.focus();
+		await new Promise(resolve => setTimeout(resolve, 25));
+		field.value = 'synthetic-late-autofill';
+		await new Promise(resolve => setTimeout(resolve, 25));
+		field.dispatchEvent(new Event('change', {bubbles:true}));
+	}`)
+	if !page.MustEval(`() => {
+		const field = document.getElementById('ldap-password');
+		return !AuraConfigState.isDirty() && !AuraConfigState.dirtyPaths().some(path => path === 'ldap.bind_password') &&
+			field.value === '' && document.getElementById('saveChangeCount').classList.contains('visible') === false &&
+			document.getElementById('btnSave').disabled;
+	}`).Bool() {
+		t.Fatal("a delayed password-field change must be discarded without exposing or saving its value")
+	}
+}
+
 func TestConfigPrecisionWorkspaceBrowserMatrix(t *testing.T) {
 	if os.Getenv("AURAGO_RUN_BROWSER_SMOKE") != "1" {
 		t.Skip("set AURAGO_RUN_BROWSER_SMOKE=1 to run the headless browser smoke test")
