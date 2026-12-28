@@ -46,8 +46,9 @@ var localWikipediaFixturePages = map[string]string{
 		`<div class="equation-box" style="background-color:#ECFCF4"><img class="mwe-math-fallback-image-inline mw-invert" alt="x=1" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12'%3E%3C/svg%3E"></div>` +
 		`<map name="m"><area id="area-content" shape="rect" coords="0,0,5,5" href="Bern" ping="/ping-sink" alt="Bern"><area id="area-outside" shape="rect" coords="5,5,9,9" href="{{EXTERNAL}}/external-sink" attributionsrc="/attr-sink" alt="Extern"></map>` +
 		`<script>window.parent.injected=true</script></body></html>`,
-	"Berlin": `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Berlin</title></head><body><h1>Berlin</h1><p>Berlin ist die Hauptstadt Deutschlands. <a id="to-bern" href="Bern">Bern</a></p></body></html>`,
-	"Bern":   `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Bern</title></head><body><h1>Bern</h1><p>Bern ist die Bundesstadt der Schweiz.</p></body></html>`,
+	"User:The_other_Kiwix_guy/Landing": `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>User:The other Kiwix guy/Landing</title></head><body><h1>User:The other Kiwix guy/Landing</h1></body></html>`,
+	"Berlin":                           `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Berlin</title></head><body><h1>Berlin</h1><p>Berlin ist die Hauptstadt Deutschlands. <a id="to-bern" href="Bern">Bern</a></p></body></html>`,
+	"Bern":                             `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Bern</title></head><body><h1>Bern</h1><p>Bern ist die Bundesstadt der Schweiz.</p></body></html>`,
 }
 
 // localWikipediaFixture is the fake Desktop API. Its status JSON has the shape
@@ -698,6 +699,18 @@ pings:d.querySelectorAll('[ping]').length,attributions:d.querySelectorAll('[attr
 		waitTitle(t, "Hauptseite")
 		click(`.lw-tool[data-action="random"]`)
 		waitTitle(t, "Bern")
+	})
+
+	step("Kiwix internal landing page uses a readable title and article titles stay intact", func(t *testing.T) {
+		mountArticle(t, ready)
+		page.MustEval(`(path)=>{const frame=document.querySelector('.lw-frame');frame.contentWindow.location.replace(window.LocalWikipediaViews.contentURL(path));}`, "User:The_other_Kiwix_guy/Landing")
+		waitTitle(t, label("desktop.local_wikipedia_home_title"))
+		wantFrame := label("desktop.local_wikipedia_article_frame", "title", label("desktop.local_wikipedia_home_title"))
+		if got := page.MustEval(`()=>document.querySelector('.lw-frame').title`).Str(); got != wantFrame {
+			t.Fatalf("landing frame title = %q, want %q", got, wantFrame)
+		}
+		page.MustEval(`()=>{const frame=document.querySelector('.lw-frame');frame.contentWindow.location.replace(window.LocalWikipediaViews.contentURL('Berlin'));}`)
+		waitTitle(t, "Berlin")
 	})
 
 	step("suggestions are debounced and keyboard selectable", func(t *testing.T) {
