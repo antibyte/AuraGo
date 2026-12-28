@@ -152,6 +152,10 @@
         if (settingsListener) window.removeEventListener('aurago:desktop-settings', settingsListener);
         settingsListener = null;
         sidebarReturnFocus = null;
+        if (typeof host?._settingsSidebarMediaCleanup === 'function') {
+            host._settingsSidebarMediaCleanup();
+            host._settingsSidebarMediaCleanup = null;
+        }
         if (host) host.innerHTML = '';
         host = null;
         ctx = null;
@@ -165,6 +169,10 @@
         const paneScroll = pane ? pane.scrollTop : 0;
         const sidebarEl = host.querySelector('.vd-settings-sidebar');
         const sidebarScroll = sidebarEl ? sidebarEl.scrollTop : 0;
+        if (typeof host._settingsSidebarMediaCleanup === 'function') {
+            host._settingsSidebarMediaCleanup();
+            host._settingsSidebarMediaCleanup = null;
+        }
         const searchEl = host.querySelector('.vd-settings-search-input');
         const searchValue = searchEl ? searchEl.value : '';
         const sidebarWasOpen = sidebarEl && sidebarEl.classList.contains('open');
@@ -530,6 +538,7 @@
                 sidebar.classList.add('open');
                 if (backdrop) backdrop.classList.add('visible');
                 toggle.setAttribute('aria-expanded', 'true');
+                sidebar.querySelector('[data-section]')?.focus({ preventScroll: true });
             });
         }
         if (backdrop) {
@@ -543,6 +552,20 @@
             event.stopPropagation();
             closeSidebar();
         });
+        const mobileSidebar = window.matchMedia('(max-width: 767px)');
+        const syncSidebarViewport = () => {
+            if (mobileSidebar.matches) {
+                if (!sidebar.classList.contains('open') && sidebar.contains(document.activeElement)) toggle?.focus({ preventScroll: true });
+                return;
+            }
+            if (sidebar.classList.contains('open')) {
+                sidebar.classList.remove('open');
+                backdrop?.classList.remove('visible');
+                toggle?.setAttribute('aria-expanded', 'false');
+            }
+        };
+        mobileSidebar.addEventListener('change', syncSidebarViewport);
+        host._settingsSidebarMediaCleanup = () => mobileSidebar.removeEventListener('change', syncSidebarViewport);
     }
 
     function closeSidebar(restoreFocus = true) {
