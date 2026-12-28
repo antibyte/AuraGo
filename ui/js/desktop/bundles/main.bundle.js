@@ -4226,7 +4226,24 @@
 
     function animationsEnabled() { return !(document.body && document.body.dataset.animations === 'false') && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
     function animateThen(element, className, fallbackMs, done) { if (!element || !className || !animationsEnabled()) { if (typeof done === 'function') done(); return; } let finished = false, timer = 0; const finish = () => { if (finished) return; finished = true; element.removeEventListener('animationend', onEnd); element.removeEventListener('transitionend', onEnd); element.classList.remove(className); if (timer) window.clearTimeout(timer); if (typeof done === 'function') done(); }; const onEnd = event => { if (event.target === element) finish(); }; element.classList.remove(className); void element.offsetWidth; element.classList.add(className); element.addEventListener('animationend', onEnd); element.addEventListener('transitionend', onEnd); timer = window.setTimeout(finish, Math.max(20, Number(fallbackMs) || 160)); }
-    function closeWindowMenu() { document.querySelectorAll('.vd-window-menu.open').forEach(menu => { const popover = menu.querySelector(':scope > .vd-window-menu-popover'); if (!animationsEnabled() || !popover) { menu.classList.remove('open', 'closing'); return; } menu.classList.add('closing'); animateThen(popover, 'vd-window-menu-popover-closing', themeMotionMs('menuClose'), () => { menu.classList.remove('open', 'closing'); }); }); state.openWindowMenu = null; reportShellMenus(); }
+    function closeWindowMenu() {
+        document.querySelectorAll('.vd-window-menu.open').forEach(menu => {
+            const popover = menu.querySelector(':scope > .vd-window-menu-popover');
+            const button = menu.querySelector(':scope > .vd-window-menu-button');
+            if (popover?.contains(document.activeElement)) button.focus({ preventScroll: true });
+            menu.querySelectorAll('[aria-expanded="true"]').forEach(item => item.setAttribute('aria-expanded', 'false'));
+            if (!animationsEnabled() || !popover) {
+                menu.classList.remove('open', 'closing');
+                return;
+            }
+            menu.classList.add('closing');
+            animateThen(popover, 'vd-window-menu-popover-closing', themeMotionMs('menuClose'), () => {
+                menu.classList.remove('open', 'closing');
+            });
+        });
+        state.openWindowMenu = null;
+        reportShellMenus();
+    }
 
     function applyDesktopSettings() {
         const body = document.body;
@@ -7889,6 +7906,22 @@
 
     function positionDesktopSubmenus(menu) {
         menu.querySelectorAll('.vd-context-submenu, .vd-window-menu-submenu').forEach(item => {
+            const compact = item.closest('.vd-window-menu-compact');
+            if (compact) {
+                // A flyout on a narrow screen can cover the button before the click lands.
+                const button = item.querySelector(':scope > .vd-window-menu-item');
+                button.setAttribute('aria-haspopup', 'menu');
+                button.setAttribute('aria-expanded', 'false');
+                button.addEventListener('click', () => {
+                    const opening = button.getAttribute('aria-expanded') !== 'true';
+                    button.setAttribute('aria-expanded', String(opening));
+                    if (!opening) return;
+                    const first = button.nextElementSibling.querySelector('.vd-window-menu-item');
+                    const panel = compact.querySelector(':scope > .vd-window-menu-popover');
+                    if (first) panel.scrollTop += Math.max(0, first.getBoundingClientRect().bottom - panel.getBoundingClientRect().bottom);
+                });
+                return;
+            }
             const fit = () => {
                 const pop = item.querySelector(':scope > .vd-context-submenu-popover, :scope > .vd-window-menu-popover');
                 if (!pop) return;
@@ -7911,13 +7944,19 @@
         if (!pop) return;
         // Fixed positioning escapes the compact menubar's horizontal scroll clip.
         pop.style.position = isCompactViewport() ? 'fixed' : '';
+        pop.style.maxHeight = '';
         pop.style.left = '0px'; pop.style.top = '0px';
         const bounds = menu.getBoundingClientRect(), origin = pop.getBoundingClientRect();
         // Menus inside a title bar slot sit in the middle of a taller bar; their popover still opens below that bar.
         const slot = menu.closest('.vd-window-titlebar-slot');
         const below = slot ? slot.parentElement.getBoundingClientRect().bottom : bounds.bottom;
         pop.style.left = (Math.max(8, Math.min(bounds.left, innerWidth - origin.width - 8)) - origin.left) + 'px';
-        pop.style.top = (Math.max(8, Math.min(below + 4, innerHeight - origin.height - 8)) - origin.top) + 'px';
+        const top = Math.max(8, Math.min(below + 4, innerHeight - origin.height - 8));
+        pop.style.top = (top - origin.top) + 'px';
+        if (menu.classList.contains('vd-window-menu-compact')) {
+            pop.style.maxHeight = (innerHeight - top - 8) + 'px';
+            pop.scrollTop = 0;
+        }
     }
 
 ;
@@ -32072,7 +32111,7 @@ function renderNetworkCamerasWidget(container, widget) {
             bar.dataset.ownerWindow = windowId;
         }
         bar.innerHTML = menus.concat(compactMenus).map(menu => `<div class="vd-window-menu${menu.id === compactMenuID ? ' vd-window-menu-compact' : ''}" data-menu-id="${esc(menu.id)}">
-            <button type="button" class="vd-window-menu-button" role="menuitem" data-window-menu="${esc(menu.id)}">${esc(menuLabel(menu))}</button>
+            <button type="button" class="vd-window-menu-button" role="menuitem" aria-haspopup="menu" aria-expanded="false" data-window-menu="${esc(menu.id)}">${esc(menuLabel(menu))}</button>
             <div class="vd-window-menu-popover" role="menu">${renderWindowMenuItems(menu.items)}</div>
         </div>`).join('');
         positionDesktopSubmenus(bar);
@@ -32080,7 +32119,7 @@ function renderNetworkCamerasWidget(container, widget) {
             const open = event => toggleWindowMenu(event, windowId, button.dataset.windowMenu);
             button.addEventListener('click', open);
             button.addEventListener('mouseenter', event => {
-                if (state.openWindowMenu && state.openWindowMenu.windowId === windowId) open(event);
+                if (state.openWindowMenu && state.openWindowMenu.windowId === windowId && state.openWindowMenu.menuId !== button.dataset.windowMenu) open(event);
             });
         });
         bar.querySelectorAll('[data-menu-action]').forEach(button => {
@@ -32105,6 +32144,7 @@ function renderNetworkCamerasWidget(container, widget) {
         closeWindowMenu();
         if (isOpen) return;
         menu.classList.add('open');
+        menu.querySelector(':scope > .vd-window-menu-button').setAttribute('aria-expanded', 'true');
         fitWindowMenu(menu);
         state.openWindowMenu = { windowId, menuId };
         reportShellMenus();

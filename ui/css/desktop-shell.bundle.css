@@ -4663,6 +4663,7 @@
 
 .vd-window-menu-popover {
     position: absolute;
+    visibility: hidden;
     top: calc(100% + 4px);
     left: 0;
     z-index: calc(var(--vd-z-menu) + 1);
@@ -4692,8 +4693,9 @@
 
 
 .vd-window-menu.open > .vd-window-menu-popover,
-.vd-window-menu-submenu:hover > .vd-window-menu-popover,
-.vd-window-menu-submenu:focus-within > .vd-window-menu-popover {
+.vd-window-menu.open:not(.vd-window-menu-compact) .vd-window-menu-submenu:is(:hover, :focus-within) > .vd-window-menu-popover,
+.vd-window-menu-compact.open .vd-window-menu-item[aria-expanded="true"] + .vd-window-menu-popover {
+    visibility: visible;
     opacity: 1;
     pointer-events: auto;
     transform: translateY(0);
@@ -4706,6 +4708,29 @@
 .vd-window-menu-submenu > .vd-window-menu-popover {
     top: -7px;
     left: calc(100% + 6px);
+}
+
+.vd-window-menu-compact > .vd-window-menu-popover {
+    width: min(360px, calc(100vw - 16px));
+    max-height: calc(100dvh - 16px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.vd-window-menu-compact .vd-window-menu-submenu > .vd-window-menu-popover {
+    position: static;
+    width: 100%;
+    min-width: 0;
+    padding: 2px 0 2px 8px;
+    box-shadow: none;
+}
+
+.vd-window-menu-compact .vd-window-menu-item[aria-expanded="false"] + .vd-window-menu-popover {
+    display: none;
+}
+
+.vd-window-menu-compact [aria-expanded="true"] > .vd-window-menu-arrow {
+    transform: rotate(90deg);
 }
 
 .vd-window-menu-item {
