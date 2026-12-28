@@ -2,9 +2,11 @@
 // query per call. No imports, allocator, threads or pointers from the host.
 use std::ptr::addr_of_mut;
 
+include!("voxel-territory-motion.rs");
+
 const NODES: usize = 2 * 121 * 81;
 const STRIDE: usize = 11;
-const CELLS: usize = 2048;
+const CELLS: usize = 16384;
 const POINTS: usize = 32;
 const LINKS: usize = 128;
 const HINGES: usize = 16;
@@ -199,13 +201,88 @@ fn supports(a: &[f64; 7], b: &[f64; 7], reverse: bool) -> bool {
     x >= -0.001 && z >= -0.001 && (x > 0.008) as u8 + (y > 0.008) as u8 + (z > 0.008) as u8 >= 2
 }
 
+// A damaged facade can fragment into thousands of boxes. Keep only the
+// ungrounded pieces in a balanced spatial tree. A successful visit removes
+// a piece from all subsequent searches without storing the contact graph.
+const LEAF: usize = 8;
+static mut PENDING: [u16; CELLS] = [0; CELLS];
+static mut REGION: [[f64; 6]; 2 * CELLS / LEAF] = [[0.; 6]; 2 * CELLS / LEAF];
+static mut LEFT: [u16; 2 * CELLS / LEAF] = [0; 2 * CELLS / LEAF];
+
+unsafe fn partition(slot: usize, ids: &mut [u16]) {
+    let mut bounds = [f64::INFINITY; 6];
+    bounds[3..].fill(f64::NEG_INFINITY);
+    for &id in ids.iter() {
+        let b = &BOXES[id as usize];
+        for i in 0..3 {
+            bounds[i] = bounds[i].min(b[i]);
+            bounds[i + 3] = bounds[i + 3].max(b[i + 3]);
+        }
+    }
+    REGION[slot] = bounds;
+    LEFT[slot] = ids.len() as u16;
+    if ids.len() <= LEAF {
+        return;
+    }
+    let mut axis = 0;
+    for i in 1..3 {
+        if bounds[i + 3] - bounds[i] > bounds[axis + 3] - bounds[axis] {
+            axis = i;
+        }
+    }
+    let mid = ids.len() / 2;
+    let centre = |id: &u16| BOXES[*id as usize][axis] + BOXES[*id as usize][axis + 3];
+    ids.select_nth_unstable_by(mid, |a, b| centre(a).total_cmp(&centre(b)));
+    partition(2 * slot, &mut ids[..mid]);
+    partition(2 * slot + 1, &mut ids[mid..]);
+}
+
+unsafe fn reach(i: usize, slot: usize, ids: &mut [u16], queue: &mut [u16], write: &mut usize) {
+    if LEFT[slot] == 0 {
+        return;
+    }
+    let a = &BOXES[i];
+    let b = &REGION[slot];
+    if a[4] + 0.02 < b[1]
+        || b[4] + 0.02 < a[1]
+        || a[3] + 0.002 < b[0]
+        || b[3] + 0.002 < a[0]
+        || a[5] + 0.002 < b[2]
+        || b[5] + 0.002 < a[2]
+    {
+        return;
+    }
+    let before = *write;
+    if ids.len() > LEAF {
+        let mid = ids.len() / 2;
+        reach(i, slot * 2, &mut ids[..mid], queue, write);
+        reach(i, slot * 2 + 1, &mut ids[mid..], queue, write);
+    } else {
+        let mut j = 0;
+        let mut left = LEFT[slot] as usize;
+        while j < left {
+            let k = ids[j] as usize;
+            if supports(a, &BOXES[k], i > k) {
+                HELD[k] = 1;
+                queue[*write] = k as u16;
+                *write += 1;
+                left -= 1;
+                ids[j] = ids[left];
+            } else {
+                j += 1;
+            }
+        }
+    }
+    LEFT[slot] -= (*write - before) as u16;
+}
+
 #[no_mangle]
 pub unsafe extern "C" fn attached(n: usize) {
     if n > CELLS {
         return;
     }
     let queue = &mut *addr_of_mut!(QUEUE);
-    let mut pending = [0u16; CELLS];
+    let pending = &mut *addr_of_mut!(PENDING);
     let (mut read, mut write, mut left) = (0, 0, 0);
     for i in 0..n {
         HELD[i] = (BOXES[i][1] < 0.001) as u8;
@@ -216,6 +293,16 @@ pub unsafe extern "C" fn attached(n: usize) {
             pending[left] = i as u16;
             left += 1;
         }
+    }
+    if left > 192 {
+        let ids = &mut pending[..left];
+        partition(1, ids);
+        while read < write && LEFT[1] > 0 {
+            let i = queue[read] as usize;
+            read += 1;
+            reach(i, 1, ids, queue, &mut write);
+        }
+        return;
     }
     while read < write && left > 0 {
         let i = queue[read] as usize;

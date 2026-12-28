@@ -1,6 +1,6 @@
 # Voxel Territory
 
-Voxel Territory is an offline, first-person game for teams of 8 or 16 in AuraGo Desktop. Open **Games → Voxel Territory**. The first run requires the matching AuraGo web resource set, WebGPU or WebGL 2, module workers, a keyboard and a mouse. Use localhost or an HTTPS origin. Enable pointer lock to play as a participant. No account, external server or AI provider is used by the game.
+Voxel Territory is a first-person game for teams of 8 or 16 in AuraGo Desktop. Open **Games → Voxel Territory**. The first run requires the matching AuraGo web resource set, WebGPU or WebGL 2, module workers, a keyboard and a mouse. Use localhost or an HTTPS origin. Enable pointer lock to play as a participant. Local play needs no account, game server or AI provider.
 
 For a local preview after building the game, run `node scripts/preview-voxel-territory.mjs`
 and open `ui/reports/voxel-territory/Voxel-Territory.html` in a current desktop browser.
@@ -8,6 +8,18 @@ It defaults to German. Pass a desktop locale such as `en` to the script to chang
 The file includes the same game and worker, its own copy of the media and a credits
 dialog. File storage is separate from the AuraGo origin. To test the generated file,
 add `AURAGO_VT_PREVIEW=1` to the browser test environment.
+
+## Join a multiplayer game
+
+Select **Multiplayer** to open the [dedicated game site](https://auragobot.de/play/#multiplayer) in a separate tab. Your AuraGo login, local campaigns and local ranks stay on this device. The multiplayer site uses its own profile. Enable site storage and use the same browser profile to return automatically.
+
+Choose a unique name of 2–20 characters. Save the recovery code privately when it appears. To move to another browser or replace a lost browser key, select **Recover profile**, enter your name and code and save the new code. Recovery replaces the previous key and code. Only one connection can control a profile at a time. The server keeps multiplayer XP and ranks.
+
+Choose a preferred team and class, then select **Deploy**. When play is full, you can follow your assigned team if a spectator seat is available. If those seats are taken too, your place in the queue is shown in the menu. A bot gives up its slot only when due to respawn. A medic can still revive it before then. If you choose **Spectate** to watch freely, use **Play next round** to request a place when the next round starts.
+
+Press **Enter** to write to active teammates, **Enter** again to send, or **Esc** to cancel. The match continues in menus. After a short interruption the game tries to reconnect automatically. Your character remains vulnerable while disconnected. Reload the page if a server update has changed the game version.
+
+The server measures round-trip delay every two seconds. Three readings in a row over 100 ms show a warning. Two readings at or below 100 ms clear it. Ten readings in a row over 150 ms end the connection and return you to the multiplayer menu. Choose **Deploy** again when the connection improves. Only **Spectate** without a request to play is exempt. The limits apply while queuing for a slot, waiting for a respawn or requesting the next round.
 
 ## Choose a mission
 
@@ -356,7 +368,7 @@ In class-based modes, bots switch between the knife, primary and sidearm, reload
 
 ### Gameplay references
 
-The [original multiplayer manual](https://etmanual.wolffiles.eu/en/Manual/html/manual.html) describes team roles, pickup eligibility, reinforcement choices and the main formats. The published game sources clarify [helmet protection](https://github.com/id-Software/Enemy-Territory/blob/master/src/game/g_combat.c#L1352-L1408), [team health](https://github.com/id-Software/Enemy-Territory/blob/master/src/game/g_client.c#L1111-L1127), [revival](https://github.com/id-Software/Enemy-Territory/blob/master/src/game/g_weapon.c#L416-L463) and [skill thresholds](https://github.com/id-Software/Enemy-Territory/blob/master/src/game/bg_misc.c#L87-L94). Voxel Territory uses its own implementation, loadouts, objective timings, bot decisions and map layouts. The desktop game is offline. It has no network server, voting system or external game data dependency.
+The [original multiplayer manual](https://etmanual.wolffiles.eu/en/Manual/html/manual.html) describes team roles, pickup eligibility, reinforcement choices and the main formats. The published game sources clarify [helmet protection](https://github.com/id-Software/Enemy-Territory/blob/master/src/game/g_combat.c#L1352-L1408), [team health](https://github.com/id-Software/Enemy-Territory/blob/master/src/game/g_client.c#L1111-L1127), [revival](https://github.com/id-Software/Enemy-Territory/blob/master/src/game/g_weapon.c#L416-L463) and [skill thresholds](https://github.com/id-Software/Enemy-Territory/blob/master/src/game/bg_misc.c#L87-L94). Voxel Territory uses its own implementation, loadouts, objective timings, bot decisions and map layouts. The desktop app runs its local matches independently. The [dedicated server](https://github.com/antibyte/voxel-territory-server) runs the shared rules for online matches.
 
 ## Local data and sound
 

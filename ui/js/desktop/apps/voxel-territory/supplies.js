@@ -334,7 +334,7 @@ export function collect(g) {
         }
         if (!found) continue;
         const a = found,
-            owner = g.actors[p.owner];
+            owner = p.formerOwner ?? g.actors[p.owner];
         const before = a.hp,
             stock = a.reserve,
             spare = a.spare,

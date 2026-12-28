@@ -1,8 +1,9 @@
 import { createMatch, step, snapshot, giveOrder, resetRanks } from './match.js';
+import { onlineMatch } from './online-play.js';
 import { simulationClock } from './simulation-clock.js';
 import { controlQueue } from './player-input.js';
 const clock = simulationClock();
-let game,
+let game, remote,
     paused = true,
     keys = {},
     tap = false,
@@ -19,6 +20,20 @@ function releaseInput() {
     lastForward = -1;
 }
 self.onmessage = ({ data }) => {
+    if (remote) return remote(data);
+    if (data.kind === 'online' && !game) {
+        remote = onlineMatch(data.options, (m) => postMessage(m), {
+            apply: applyInput, release: releaseInput,
+            sample() {
+                const state = { ...keys, shoot: tap || keys.shoot };
+                tap = false;
+                for (const k of ['jump', 'prone', 'toggleDuck', 'skill', 'shove', 'reload', 'usePressed']) keys[k] = false;
+                keys.slot = keys.lookX = keys.lookY = 0;
+                return state;
+            },
+        });
+        return;
+    }
     if (data.kind === 'start') {
         game = createMatch(data.options);
         paused = true;
@@ -61,8 +76,9 @@ function applyInput(data) {
         if (data.action === 'use' && data.down && !keys.use) keys.usePressed = true;
         if (data.action === 'shoot' && data.down) tap = true;
         if (data.action === 'up' && data.down) {
-            if (keys.duck && game.time - lastForward < 0.28) keys.prone = true;
-            lastForward = game.time;
+            const time = game?.time ?? performance.now() / 1000;
+            if (keys.duck && time - lastForward < 0.28) keys.prone = true;
+            lastForward = time;
         }
         if (data.down || !['jump', 'prone', 'toggleDuck', 'skill', 'reload', 'shove'].includes(data.action)) keys[data.action] = data.down;
     } else if (data.kind === 'look') {

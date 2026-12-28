@@ -471,6 +471,12 @@ export function createAudio(asset, options) {
             const pan = (dz * Math.cos(p.yaw) - dx * Math.sin(p.yaw)) / (dist + 0.5);
             const acrossFloor = world.tunnel && e.y < -1 !== inside;
             const gain = (acrossFloor ? 0.16 : 1) / (1 + dist * 0.17);
+            if (e.type === 'distant' && e.code === 'shot') {
+                const gun = reportFor(e, e);
+                play('foley/' + gun.name, reportGain(dist, acrossFloor, gun.gain * 0.44, 10),
+                    pan, false, 0, 1, indoor, false, distant);
+                continue;
+            }
             if (e.type === 'burn') {
                 if (dist < 24) play('pain/' + e.code, gain * 1.15, pan, false, 0, 1, indoor, false, grunts);
                 continue;

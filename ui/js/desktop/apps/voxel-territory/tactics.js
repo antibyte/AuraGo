@@ -292,7 +292,7 @@ export function useEquipment(g, a) {
         return false;
     const target = a.target;
     if (a.role === 4) {
-        const remote = g.devices.find((m) => m.kind === 'satchel' && m.owner === a.id);
+        const remote = g.devices.find((m) => m.kind === 'satchel' && !m.formerOwner && m.owner === a.id);
         if (remote && remote.live <= g.time && dist(a, remote) > 6 && !friendNear(g, a, remote, 6)) {
             if (attempt(g, a, 'satchel', 6, 9)) {
                 a.retreat = null;
@@ -325,7 +325,7 @@ export function useEquipment(g, a) {
         (a.role === 2 || a.role === 4) &&
         !a.perch &&
         !['order', 'repair', 'assist', 'post'].includes(a.job) &&
-        (a.role !== 4 || !g.devices.some((m) => m.kind === 'satchel' && m.owner === a.id)) &&
+        (a.role !== 4 || !g.devices.some((m) => m.kind === 'satchel' && !m.formerOwner && m.owner === a.id)) &&
         opening(g, a)
     )
         return true;

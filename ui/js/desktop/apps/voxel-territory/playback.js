@@ -37,11 +37,48 @@ function tween(track, j, t, key) {
 // snapshots. The local view and all life transitions remain immediate.
 export function playback() {
     const tracks = [];
-    let renderTick, previousFrame, received, latest;
+    let renderTick, previousFrame, received, latest, targetPose, camera;
+    function prediction(position, now) {
+        targetPose = { ...position, at: now };
+    }
+    // A server snapshot acknowledges only part of the locally sampled input.
+    // Keep that anchor out of the camera. Integrate the last collision-tested
+    // stride every display frame, easing only the residual position error.
+    function localPose(a, now) {
+        const p = targetPose;
+        if (!p || now - p.at > 110 || !a.hp || a.fall || a.mounted || a.climbing) {
+            camera = targetPose = undefined;
+            return a;
+        }
+        const dt = camera ? Math.max(0, now - camera.at) : 0;
+        if (!camera || dt > 100 || Math.hypot(p.x - camera.x, p.y - camera.y, p.z - camera.z) > 1.15) {
+            camera = { x: p.x, y: p.y, z: p.z, pace: p.pace, height: p.height, at: now };
+        } else {
+            const steps = dt * .06;
+            const blend = -Math.expm1(-dt / 65);
+            // Do not turn jitter in the acknowledged step into a reversal.
+            // Stopping, impacts and vertical contacts still settle promptly.
+            const limit = p.travel > 0 ? p.travel * steps * .12 : Infinity;
+            const phase = clamp((now - p.at) * .06, 0, 1);
+            const advance = (value, end, stride, max = limit) => {
+                const next = value + stride * steps;
+                const error = end + stride * phase - next;
+                return next + (Math.abs(error) > .65 ? error * blend : clamp(error * blend, -max, max));
+            };
+            camera.x = advance(camera.x, p.x, p.dx);
+            camera.y = advance(camera.y, p.y, p.dy, Infinity);
+            camera.z = advance(camera.z, p.z, p.dz);
+            camera.pace = advance(camera.pace, p.pace, p.travel);
+            camera.height += (p.height - camera.height) * -Math.expm1(-dt / 45);
+            camera.at = now;
+        }
+        return { ...a, x: camera.x, y: camera.y, z: camera.z, height: camera.height, pace: camera.pace,
+            yaw: p.yaw, pitch: p.pitch };
+    }
     function push(s, now) {
-        if (!latest || s.leg !== latest.leg || s.tick < latest.tick) {
+        if (!latest || s.leg !== latest.leg || s.serial !== latest.serial || s.tick < latest.tick) {
             tracks.length = 0;
-            renderTick = previousFrame = undefined;
+            renderTick = previousFrame = camera = targetPose = undefined;
         }
         latest = s;
         received = now;
@@ -49,11 +86,11 @@ export function playback() {
             if (!s.botsOnly && a.id === s.player) continue;
             const track = (tracks[a.id] ??= []);
             const last = track.at(-1);
-            const tick = Math.max(0, s.tick - ((s.tick - (a.id % 4) + 4) % 4));
+            const tick = a.human ? s.tick : Math.max(0, s.tick - ((s.tick - (a.id % 4) + 4) % 4));
             if (
                 !a.hp ||
                 (last &&
-                    (last.pose.life !== a.life ||
+                    (last.pose.life !== a.life || last.pose.generation !== a.generation ||
                         tick - last.tick > 16 ||
                         Math.hypot(a.x - last.pose.x, a.z - last.pose.z) > 2.6))
             ) {
@@ -76,13 +113,14 @@ export function playback() {
         }
     }
     function sample(now) {
-        const target = latest.tick + clamp((now - received) * 0.12, 0, 3) - 6;
+        const target = latest.tick + clamp((now - received) * 0.12, 0, 3) - (latest.delay ?? 6);
         const delta = previousFrame === undefined ? 0 : Math.max(0, (now - previousFrame) * 0.12);
         previousFrame = now;
         if (renderTick === undefined || delta > 14 || Math.abs(target - renderTick) > 14) renderTick = target;
         else renderTick += clamp(target - renderTick, delta * 0.75, delta * 1.25);
         renderTick = Math.min(latest.tick, renderTick);
         const actors = latest.actors.map((a) => {
+            if (latest.online === 'play' && a.id === latest.player) return localPose(a, now);
             const track = tracks[a.id];
             if ((!latest.botsOnly && a.id === latest.player) || !a.hp || !track?.length) return a;
             let j = 0;
@@ -114,7 +152,7 @@ export function playback() {
                 lean: blend('lean'),
             };
         });
-        return { ...latest, actors };
+        return { ...latest, actors, presented: Math.max(0, Math.round(renderTick)) };
     }
-    return { push, sample };
+    return { push, sample, prediction };
 }

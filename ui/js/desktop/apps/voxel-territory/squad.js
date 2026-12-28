@@ -208,7 +208,7 @@ export function think(g, a) {
     const slot = a.id % g.teamSize;
     const order = g.order;
     if (order?.ids.includes(a.id)) {
-        const position = ['medic', 'supply'].includes(order.code) ? g.actors[g.player] : order;
+        const position = ['medic', 'supply'].includes(order.code) ? g.actors[order.sender ?? g.player] : order;
         propose(125, 'order', position);
         if (dist(a, position) < 2.5 && order.code === 'here') {
             order.ids = order.ids.filter((id) => id !== a.id);

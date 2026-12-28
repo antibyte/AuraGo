@@ -2908,6 +2908,34 @@ function cameras() {
     m.push(snapshot(g), 350);
     assert.equal(m.sample(350).actors[1].x, 37, 'blended past revive');
 
+    // Server ACKs over a fluctuating 300 ms link arrive in bursts. A
+    // continuous forward command must never alternate between stop and sprint.
+    const local = playback();
+    const update = { ...snapshot(g), serial: 4, online: 'play' };
+    const me = update.actors[update.player];
+    const walking = { ...me, dx: .1, dy: 0, dz: 0, travel: .1, x: 0, pace: 0 };
+    local.push(update, 0);
+    local.prediction(walking, 0);
+    let at = local.sample(0).actors[update.player].x;
+    for (let i = 1; i < 80; i++) {
+        const now = i * 1000 / 60;
+        const x = .1 * i + (i % 12 < 6 ? -.36 : .36);
+        if (i % 4 === 0) local.push({ ...update, tick: update.tick + i * 2 }, now);
+        local.prediction({ ...walking, x, pace: x }, now);
+        const point = local.sample(now).actors[update.player].x;
+        assert.ok(point - at > .085 && point - at < .115, 'server correction broke the stride');
+        at = point;
+    }
+    const stop = at - .23;
+    for (let i = 80; i < 110; i++) {
+        const now = i * 1000 / 60;
+        local.prediction({ ...walking, x: stop, dx: 0, travel: 0 }, now);
+        at = local.sample(now).actors[update.player].x;
+    }
+    assert.ok(Math.abs(at - stop) < .001, 'standing camera did not reconcile');
+    local.push({ ...update, serial: 5, tick: update.tick + 222 }, 1850);
+    assert.equal(local.sample(1850).actors[update.player].x, me.x, 'previous life leaked across spawn');
+
     // Ease into a reversal without crossing the edge. Height changes should
     // span several worker samples and stop when the pose clock is held.
     const smooth = playback();

@@ -1,3 +1,4 @@
+import { notice, roster, teamFeed } from './online-menu.js';
 import { kernel } from './physics.js';
 import { chapterStart, nextMission } from './maps.js';
 import { slots as itemSlots } from './loadout.js';
@@ -123,7 +124,11 @@ export async function mountGame(host, ctx) {
     };
     const on = (target, type, fn, options = {}) => target.addEventListener(type, fn, { ...options, signal });
     const focus = () => !ctx.isActive || ctx.isActive();
-    const live = () => mode === 'play' || mode === 'radio';
+    const live = () => mode === 'play' || mode === 'radio' || mode === 'chat';
+    // Opt in per browser window for side-by-side multiplayer tests.
+    const multiView = ctx.multiplayerServer && new URLSearchParams(location.search).get('observe') === '1';
+    const observing = () => multiView && network && live();
+    const localObserver = () => !network && observer;
     function releasePointer() {
         pointer = null;
         zoom = false;
@@ -149,6 +154,7 @@ export async function mountGame(host, ctx) {
         panels.clear();
         mode = 'play';
         hudRoot.hidden = false;
+        if (observing() && (!document.hasFocus() || document.hidden)) return loseFocus();
         canvas.focus({ preventScroll: true });
         // A fast V + digit can beat the asynchronous pointer release event.
         if (!pointerWanted && (pointerBound || document.pointerLockElement === canvas)) relockAfterExit = true;
@@ -162,7 +168,7 @@ export async function mountGame(host, ctx) {
             const failed = (error) => {
                 if (request !== attempt || !pointerWanted || mode !== 'play') return;
                 if (raw && (error?.name === 'NotSupportedError' || error instanceof TypeError)) lock(false);
-                else if (observer) releasePointer();
+                else if (observing() || localObserver()) releasePointer();
                 else show('pause');
             };
             try {
@@ -229,15 +235,100 @@ export async function mountGame(host, ctx) {
         mode = which;
         panels.modal(which, observer ? (state ? observer.view(state) : { botsOnly: true }) : state);
     }
+    const chat = teamFeed(game, tr);
+    let network = null;
+    function multiplayer(error) {
+        const server = ctx.multiplayerServer;
+        if (!server) {
+            // Keep the key and recovery on the official game origin across
+            // the desktop and demo. Local games never contact the server.
+            const url = new URL('https://auragobot.de/play/');
+            url.searchParams.set('lang', document.documentElement.lang || 'de');
+            url.hash = 'multiplayer';
+            window.open(url.href, '_blank', 'noopener,noreferrer');
+            return;
+        }
+        mode = 'roster';
+        roster(layer, tr, server, m, options => launch(null, false, options), menu, error);
+    }
+    function exitNetwork() {
+        menu();
+        sound.pause(false);
+        menuMusic();
+    }
+    function updateNetwork(msg) {
+        if (msg.k === 'error') {
+            exitNetwork();
+            multiplayer(msg.code);
+        } else if (msg.k === 'saved' || msg.k === 'saving' || msg.k === 'chat' || msg.k === 'latency') chat.receive(msg);
+        else if (msg.k === 'next') network.next = msg.play;
+        else if (msg.k === 'retry') {
+            stopInput();
+            mode = 'connecting';
+            hudRoot.hidden = true;
+            notice(layer, tr, tr('reconnecting') + '  (' + msg.attempt + ')', exitNetwork);
+        } else if (msg.k === 'welcome') {
+            network.transport = msg.transport;
+            network.view = null;
+            state = null;
+            observer = null;
+            motion = playback();
+            hud.reset();
+            pending = [];
+            watching = drawnTick = lastSubject = -1;
+            outro = intermission = null;
+            zoom = ended = false;
+            chat.clear();
+            mode = 'connecting';
+            hudRoot.hidden = true;
+            notice(layer, tr, tr('loading'), exitNetwork);
+        } else if (msg.k === 'seat') {
+            network.next = msg.next;
+            network.pos = msg.pos;
+            if (state) state.pos = msg.pos;
+            const canSee = msg.mode === 'play' || msg.mode === 'free' || msg.mode === 'team' && msg.look >= 0;
+            if (!canSee) {
+                if (mode !== 'connecting') stopInput();
+                mode = 'connecting';
+                hudRoot.hidden = true;
+                notice(layer, tr, tr('waiting') + (msg.pos ? '  ' + msg.pos : '…'), exitNetwork);
+            }
+            if (network.view !== msg.mode) {
+                network.view = msg.mode;
+                watching = drawnTick = lastSubject = -1;
+                zoom = false;
+                pending = [];
+                hud.reset();
+                observer?.stop();
+                observer = msg.mode === 'free' ? observerControls(view.eye, view.world) :
+                    msg.mode === 'team' ? {
+                        stop() {}, look() {}, key() {}, watch: () => false, following: () => true,
+                        cycle: (_, dir) => send('watch', { dir }),
+                        view: s => ({ ...s, watching: s.player }),
+                    } : null;
+                if (mode !== 'connecting' && mode !== 'result' && !live() && state) show('pause');
+            }
+        }
+    }
+    function closeWorker() {
+        if (!worker) return;
+        if (network) {
+            const previous = worker;
+            send('leave');
+            setTimeout(() => previous.terminate(), 450);
+        } else worker.terminate();
+        worker = null;
+    }
     function menu() {
         stopInput();
         if (reel) {
             reel = null;
             sound.menu(m.music ?? true, false);
         }
-        worker?.terminate();
-        worker = null;
-        if (mode === 'result' && m.campaign && !intermission) m.index = chapterStart(m.index);
+        closeWorker();
+        chat.clear();
+        if (!network && mode === 'result' && m.campaign && !intermission) m.index = chapterStart(m.index);
+        network = null;
         mode = 'menu';
         outro = null;
         intermission = null;
@@ -274,8 +365,7 @@ export async function mountGame(host, ctx) {
         stopInput();
         ended = true;
         mode = 'result';
-        worker?.terminate();
-        worker = null;
+        if (!network) closeWorker();
         outro = aftermathFlight(state);
         menuFrame = 0;
         hudRoot.hidden = true;
@@ -284,8 +374,8 @@ export async function mountGame(host, ctx) {
         const report = sound.end(state.winner, side);
         const intermissionSeconds = anthemSeconds +
             (report && opts.volume ? Math.ceil(VT_RADIO_SECONDS[report] + radioPadding + 0.08) : 0);
-        const next = m.campaign ? nextMission(state.index) : undefined;
-        if (!observer) {
+        const next = !network && m.campaign ? nextMission(state.index) : undefined;
+        if (!observer && !network) {
             const p = state.actors[state.player];
             const stats = store.data.stats;
             stats.rounds++;
@@ -308,7 +398,7 @@ export async function mountGame(host, ctx) {
             launch(null, true);
         } else launch(store.data.campaign);
     }
-    function launch(saved, spectate = false) {
+    function launch(saved, spectate = false, remote = null) {
         observer = spectate ? observerControls(view.eye, view.world) : null;
         lastSubject = -1;
         const valid = saved?.xp ? saved : null;
@@ -331,8 +421,8 @@ export async function mountGame(host, ctx) {
         ended = false;
         pending = [];
         hud.reset();
-        worker?.terminate();
-        worker = null;
+        closeWorker();
+        network = remote;
         function failed() {
             worker?.terminate();
             worker = null;
@@ -348,8 +438,20 @@ export async function mountGame(host, ctx) {
         }
         worker = match;
         match.onmessage = (e) => {
-            if (dead || worker !== match || ended) return;
-            if (state && state.leg !== e.data.leg) {
+            if (dead || worker !== match) return;
+            const data = e.data;
+            if (data.kind === 'network') {
+                if (data.k === 'welcome') cuts = [];
+                updateNetwork(data);
+                return;
+            }
+            if (data.kind === 'prediction') {
+                if (mode === 'play' && data.serial === state?.serial && state?.tick === data.tick)
+                    motion.prediction(data.position, performance.now());
+                return;
+            }
+            if (ended) { send('received'); return; }
+            if (state && state.leg !== data.leg) {
                 hud.reset();
                 pending = [];
                 cuts = [];
@@ -366,12 +468,24 @@ export async function mountGame(host, ctx) {
                 if (!state.actors[state.player].hp) zoom = false;
             }
             motion.push(state, performance.now());
-            pending.push(...state.events);
+            if (!network || live() || state.winner !== -1) pending.push(...state.events);
+            if (network && mode === 'connecting') {
+                sound.start(state.index);
+                if (multiView || (focus() && !document.hidden)) play();
+                else show('pause');
+            }
             if (state.winner !== -1) end();
         };
         match.onerror = () => {
             if (worker === match) failed();
         };
+        if (network) {
+            mode = 'connecting';
+            notice(layer, tr, tr('loading'), exitNetwork);
+            send('online', { options: remote });
+            capture();
+            return;
+        }
         send('start', {
             options: {
                 index: m.index,
@@ -404,6 +518,13 @@ export async function mountGame(host, ctx) {
         tr,
         {
             launch: () => launch(),
+            multiplayer: () => multiplayer(),
+            online: () => !!network,
+            queued: () => network?.next,
+            queue() {
+                send('next', { play: !network.next });
+                play();
+            },
             film: () => screening(true),
             training: use => screening(true, use),
             observe: () => launch(null, true),
@@ -412,11 +533,7 @@ export async function mountGame(host, ctx) {
             },
             resume: () => launch(store.data.campaign),
             advanceCampaign,
-            leave() {
-                menu();
-                sound.pause(false);
-                menuMusic();
-            },
+            leave: exitNetwork,
             music: () => menuMusic(!m.music, false),
             change(diff) {
                 Object.assign(m, diff);
@@ -465,14 +582,18 @@ export async function mountGame(host, ctx) {
             capture();
         } else if (pointerBound) {
             pointerBound = false;
-            if (mode === 'play' && pointerWanted) show('pause');
+            if (observing()) {
+                releasePointer();
+                send('pause', { paused: true });
+                if (document.hasFocus() && mode === 'play') send('pause', { paused: false });
+            } else if (mode === 'play' && pointerWanted) show('pause');
         }
     });
     on(document, 'pointerlockerror', () => {
         // A raw-input rejection also fires this event. The promise handles
         // that failure and can retry the ordinary lock without opening a menu.
         if (!promiseLock && mode === 'play' && pointerWanted) {
-            if (observer) releasePointer();
+            if (observing() || localObserver()) releasePointer();
             else show('pause');
         }
     });
@@ -492,10 +613,41 @@ export async function mountGame(host, ctx) {
             layer.querySelector('.vt-launch')?.click();
             return;
         }
+        if (mode === 'roster' || mode === 'connecting') {
+            if (e.code === 'Escape' && down) {
+                e.stopPropagation();
+                e.preventDefault();
+                const back = layer.querySelector('.vt-dossier > .vt-option');
+                if (back && !back.hidden) back.click();
+            }
+            return;
+        }
         if (!worker) return;
+        if (mode === 'chat') {
+            if (e.code === 'Escape' && down) {
+                e.preventDefault();
+                play();
+            }
+            e.stopPropagation();
+            return;
+        }
+        if (network && !observer && mode === 'play' && e.code === 'Enter' && !e.isComposing) {
+            e.preventDefault();
+            e.stopPropagation();
+            if (down && !e.repeat) {
+                mode = 'chat';
+                stopInput();
+                chat.open(layer, send, play);
+            }
+            return;
+        }
         if (e.code === 'Escape' && down && mode !== 'settings') {
             e.stopPropagation();
             e.preventDefault();
+            if (observing() && document.pointerLockElement === canvas) {
+                releasePointer();
+                return;
+            }
             if (mode === 'play') show('pause');
             else if (mode !== 'pause') show('pause');
             return;
@@ -585,6 +737,10 @@ export async function mountGame(host, ctx) {
         }
         if (mode !== 'play') return;
         if (!state) return;
+        if (observing() && document.pointerLockElement !== canvas && !ctx.testing) {
+            capture();
+            return;
+        }
         if (observer) {
             if (e.button === 0 || e.button === 2) observer.cycle(state, e.button === 0 ? 1 : -1);
             return;
@@ -615,7 +771,7 @@ export async function mountGame(host, ctx) {
     on(document, 'mousemove', (e) => {
         if (mode !== 'play') return;
         if (document.pointerLockElement !== canvas && !ctx.testing &&
-            !(observer && !pointerWanted && !document.pointerLockElement && e.target === canvas && focus() && !document.hidden)) return;
+            !(localObserver() && !pointerWanted && !document.pointerLockElement && e.target === canvas && focus() && !document.hidden)) return;
         const samples = pointer?.timeStamp === e.timeStamp ? pointer.getCoalescedEvents?.() : null;
         pointer = null;
         const p = state?.actors[state.player];
@@ -636,9 +792,23 @@ export async function mountGame(host, ctx) {
         if (mode === 'result') menuFrame = 0;
         sound.pause(true);
     }
-    on(window, 'blur', suspend);
+    function loseFocus() {
+        if (!observing()) return suspend();
+        observer?.stop();
+        releasePointer();
+        send('pause', { paused: true });
+        sound.pause(true);
+    }
+    function regainFocus() {
+        if (!observing() || document.hidden || !document.hasFocus()) return;
+        if (mode !== 'chat') send('pause', { paused: false });
+        sound.pause(false);
+    }
+    on(window, 'blur', loseFocus);
+    on(window, 'focus', regainFocus);
     on(document, 'visibilitychange', () => {
-        if (document.hidden) suspend();
+        if (document.hidden) loseFocus();
+        else regainFocus();
     });
     on(canvas, 'webglcontextlost', (event) => {
         if (dead) return;
@@ -653,7 +823,7 @@ export async function mountGame(host, ctx) {
         // dispose() can cancel this reservation, even during the current draw.
         frame = requestAnimationFrame(update);
         const visible = !document.hidden && focus() && (mode !== 'film' || document.hasFocus());
-        if (!visible && active) suspend();
+        if (!visible && active) loseFocus();
         if (visible && !active && (mode === 'menu' || mode === 'result' || mode === 'film')) sound.pause(false);
         active = visible;
         if (visible && reel && mode === 'film' && view.ready() && now - menuFrame >= 1000 / 24) {
@@ -676,7 +846,7 @@ export async function mountGame(host, ctx) {
                 reel.ready = true;
             }
         }
-        if (visible && mode === 'menu' && view.ready() && now - menuFrame > 1000 / (opts.reduced ? 3 : 25)) {
+        if (visible && (mode === 'menu' || mode === 'roster') && view.ready() && now - menuFrame > 1000 / (opts.reduced ? 3 : 25)) {
             menuFrame = now;
             view.draw(m, opts, now / 1000, [], true);
         }
@@ -717,7 +887,7 @@ export async function mountGame(host, ctx) {
             events.push(...contacts);
             if (!observer && drawnTick !== s.tick) {
                 drawnTick = s.tick;
-                send('presented', { tick: s.tick, leg: s.leg });
+                send('presented', { tick: network ? s.presented : s.tick, leg: s.leg });
             }
             frames++;
             sound.consume(events, pov, view.world(), hud.caption);
@@ -729,8 +899,7 @@ export async function mountGame(host, ctx) {
         dead = true;
         stopInput();
         cancelAnimationFrame(frame);
-        worker?.terminate();
-        worker = null;
+        closeWorker();
         sound.dispose();
         store.close();
         view.dispose();
@@ -738,6 +907,7 @@ export async function mountGame(host, ctx) {
         game.remove();
     }
     menu();
+    if (ctx.multiplayerServer && location.hash === '#multiplayer') multiplayer();
     if (navigator.userActivation?.hasBeenActive && focus() && !document.hidden) menuMusic(true, false);
     frame = requestAnimationFrame(update);
     return {
@@ -747,10 +917,11 @@ export async function mountGame(host, ctx) {
             return {
                 graphics: view.graphics(),
                 mode,
-                index: m.index,
-                team: m.team,
-                teamSize: m.teamSize,
-                role: m.role,
+                index: state?.index ?? m.index,
+                team: state?.team ?? m.team,
+                teamSize: state?.teamSize ?? m.teamSize,
+                role: state?.role ?? m.role,
+                network: network && { transport: network.transport, mode: network.view, position: network.pos },
                 worker: !!worker,
                 film: reel && { time: reel.time, voice: reel.voice, replay: reel.replay },
                 outro: outro?.inspect(),

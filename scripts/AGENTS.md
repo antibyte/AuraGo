@@ -92,9 +92,11 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
 
 - Voxel Territory uses `build-voxel-territory.mjs` to bundle the game and worker
   with esbuild and verify checked-in outputs with `--check`.
+  `voxel-territory-version.mjs` derives the shared rules version from the bundled
+  match and wire schema. Repack `../voxel-territory-server` before online tests.
   `build-voxel-territory-physics.mjs` verifies the embedded WebAssembly module,
   exports, empty import list and source digest on both paths. After editing
-  `voxel-territory-physics.rs`, run
+  `voxel-territory-physics.rs` or the shared `voxel-territory-motion.rs`, run
   `node scripts/build-voxel-territory-physics.mjs --compile-physics` from the root
   with Rust 1.96.0 and the `wasm32-unknown-unknown` target, then re-bundle.
   The normal build needs no Rust installation. Hash the portrait and two print atlases

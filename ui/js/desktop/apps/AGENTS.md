@@ -1293,7 +1293,8 @@ after the built-in installers and before the markup exists. DOM work belongs in 
 
 Voxel Territory is the `voxel-territory` Games app. The sibling `voxel-territory.js`
 owns the lazy `window.VoxelTerritoryApp` window adapter. Its child owns simulation,
-rendering, controls, sound, persistence and play tests. Keep all resources local.
+rendering, controls, sound, persistence and play tests. Keep the desktop runtime and
+resources local. Only an explicit Multiplayer action opens the standalone game.
 
 <!-- pinball:start -->
 AuraPinball is the separate `pinball` Games app. Its thin sibling `pinball.js` exposes

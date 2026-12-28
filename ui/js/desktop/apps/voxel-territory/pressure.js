@@ -27,7 +27,7 @@ const fatalGrenade = (p, d) => p.kind === 'grenade' && d < 1;
 // A point-blank grenade can end a revive window. Never award a second
 // kill, reset a respawn clock or restart the death animation.
 export function slideBody(g, a, p, d) {
-    if (a.down && fatalGrenade(p, d) && (g.friendly || p.owner === a.id || p.team !== a.team)) joinWave(g, a);
+    if (a.down && fatalGrenade(p, d) && (g.friendly || (p.owner === a.id && !p.formerOwner) || p.team !== a.team)) joinWave(g, a);
     if (p.kind === 'support' && a.shock?.topple && !a.shock.slide && !a.shock.landed) return;
     const exposure = intensity(p, d);
     const reach = 0.32 * travel[p.kind] * exposure ** 2;
@@ -64,6 +64,7 @@ export function pressure(g, a, owner, p, range, power, d) {
     if (!topple && a.climbing) return;
     const vy = topple ? gravity * airtime / 2 + Math.min(0, a.vy * 0.35) : 0;
     a.shock = { vx, vz, until: g.time + airtime, topple, owner: owner.id };
+    if (g.online && g.actors[owner.id] !== owner) a.shock.formerOwner = owner;
     if (p.kind === 'support') a.shock.remaining = dist;
     if (!topple) return;
     startTumble(g, a, vy, a.hitYaw);
@@ -160,7 +161,7 @@ export function pressureStep(g, a) {
         s.landed = true;
         if (a.hp && drop > 1.65) {
             const loss = drop >= 7.6 ? a.hp : Math.round((drop - 1.65) * (8 + drop * 1.52));
-            suffer(g, a, g.actors[s.owner], loss, false, a);
+            suffer(g, a, s.formerOwner ?? g.actors[s.owner], loss, false, a);
             event(g, 'land', a, 'fall', { loss });
         }
         if (a.hp) {

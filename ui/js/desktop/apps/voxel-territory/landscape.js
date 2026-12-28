@@ -246,8 +246,12 @@ export function terrace(w, x, z, y, groundOnly = false, radius = 0) {
             if (x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1) best = Math.max(best, b.h);
             continue;
         }
+        // A drop onto street cover must land on the same surviving boxes
+        // that block horizontal movement, including each vehicle section.
         if (b.kind !== 'hill' && (groundOnly || (b.kind !== 'landing' && b.kind !== 'loft' && b.kind !== 'roof' && b.kind !== 'rubble' &&
-            b.kind !== 'sill' && b.kind !== 'rail' && b.kind !== 'upperWall'))) continue;
+            b.kind !== 'sill' && b.kind !== 'rail' && b.kind !== 'upperWall' && b.kind !== 'vehicle' &&
+            b.kind !== 'crate' && b.kind !== 'prop' && b.kind !== 'awning'))) continue;
+        if (b.gone || b.parent?.gone) continue;
         // A boot can still overlap a narrow parapet after the body centre
         // has passed its edge. Match the horizontal collider, also after cuts.
         const r = b.kind === 'hill' ? 0 : radius;

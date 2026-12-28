@@ -106,7 +106,7 @@ export function actionAudio() {
                 at(e.plaster, 'plaster', 0.39, 9, 0.93, Math.sqrt(e.plaster.drop / 4.905), 0.55);
             } else if (e.type === 'launch' && e.code !== 'mortar') {
                 at(e, 'draw', 0.34, 11, 0.69, 0.08);
-            } else if (e.type === 'shot') {
+            } else if (e.type === 'shot' || (e.type === 'distant' && e.code === 'shot')) {
                 const end = { x: e.tx, y: e.ty, z: e.tz };
                 if (e.slot && e.ty != null) at(e, 'brass', own ? 0.13 : 0.09, 6, 1.28, 0.22, 0.18);
                 if (e.victim != null) {

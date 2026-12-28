@@ -238,7 +238,7 @@ export function createPanels(root, tr, actions, profile) {
             reset.replaceChildren(el('p', 'hint', tr('resetRanksPrompt')), cancel, confirm);
             cancel.focus();
         }, 'option');
-        reset.append(clear);
+        if (!actions.online?.()) reset.append(clear);
         panel.append(reset, el('h3', 'sub', tr('controls')));
         const keys = el('div', 'keys');
         for (const name of Object.keys(bindings)) {
@@ -288,7 +288,9 @@ export function createPanels(root, tr, actions, profile) {
         settingsButton.prepend(insignia('gear'));
         const training = button(tr('trainingFilm'), () => actions.training(keyName(opts.keys.use, tr)), 'training');
         training.title = roles.map(k => tr(k)).join(' · ');
-        head.append(training, music, settingsButton);
+        const online = button(tr('multiplayer'), actions.multiplayer, 'online');
+        online.prepend(insignia('star'));
+        head.append(training, online, music, settingsButton);
         const panzer = m.mode === 'panzerfaust';
         const versus = size => size + ' × ' + size;
         const size = el('div', 'sizes');
@@ -459,6 +461,8 @@ export function createPanels(root, tr, actions, profile) {
         const add = (name, fn) => panel.append(button(tr(name), fn, 'option'));
         if (which === 'pause') {
             add('resume', actions.play);
+            if (s?.online === 'free') add(actions.queued() ? 'stayViewer' : 'nextRound', actions.queue);
+            if (s?.online === 'play') panel.append(el('small', 'netHint', 'Enter  /  ' + tr('teamChat')));
             if (!s?.botsOnly && !panzer) add('classes', actions.classes);
             add('settings', actions.settings);
             add('fullscreen', actions.fullscreen);
@@ -548,7 +552,7 @@ export function createPanels(root, tr, actions, profile) {
                 const team = el('section', 'teamScore');
                 board.append(team);
                 team.append(el('h3', 'sub', tr(name) + '    /    ' + s.score[t]));
-                for (const a of s.actors.filter((a) => a.team === t).sort((a, b) => b.points - a.points)) {
+                for (const a of s.actors.filter((a) => a.team === t && !a.hidden).sort((a, b) => b.points - a.points)) {
                     const row = el('div', 'score');
                     row.append(
                         el('span', '', !s.botsOnly && a.id === s.player ? tr('you') : a.name),
@@ -611,6 +615,7 @@ export function createPanels(root, tr, actions, profile) {
             advance.append(el('br'), mapTitle(next, tr) + ' · ', timer);
             actionsRow.append(advance);
         }
+        if (s.online) actionsRow.append(el('span', 'countdown', tr('next') + ' …'));
         actionsRow.append(button(tr('leave'), actions.leave, 'option'));
         panel.append(actionsRow);
         panel.dataset.side = String(s.winner);

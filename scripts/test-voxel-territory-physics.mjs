@@ -366,9 +366,26 @@ function overTheEdge() {
     kit.dispose();
 }
 
+function fragmentedSupport() {
+    // A dense wall exceeding the former 2048-piece limit, a broken column
+    // and a row of unsupported furniture exercise both directed contacts.
+    const cells = Array.from({ length: 2400 }, (_, i) => {
+        const x = (i % 80) * 0.26, y = Math.floor(i / 80) * 0.25;
+        return [x, y, 0, x + .24, y + .25, .25];
+    });
+    cells.splice(808, 1);
+    const frame = { parts: [{ kind: 'wall', solids: cells },
+        { kind: 'furniture', solids: [[0, 7.518, 0, .24, 8, .25], [0, 8.04, 0, .24, 9, .25]] }] };
+    assert.ok(kernel.held.length >= cells.length + 2);
+    const loose = detached(frame);
+    assert.equal(loose.length, 20);
+    assert.deepEqual(loose, detached(frame, null));
+}
+
 export function checkPhysics() {
     assert.ok(kernel, 'expected a working WebAssembly module under Node');
     navigation();
+    fragmentedSupport();
     bearing();
     storeys();
     contacts();
