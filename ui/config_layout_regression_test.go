@@ -35,6 +35,14 @@ func TestConfigPhase1HelpMarkersPresent(t *testing.T) {
 		"t('help.heartbeat.check_tasks')",
 		"t('help.heartbeat.day_time_window')",
 		"t('help.heartbeat.night_time_window')",
+		`id="hb-day-window-title"`,
+		`id="hb-night-window-title"`,
+		`aria-labelledby="hb-day-window-title hb-day-start-label"`,
+		`aria-labelledby="hb-day-window-title hb-day-end-label"`,
+		`aria-labelledby="hb-day-window-title hb-day-interval-label"`,
+		`aria-labelledby="hb-night-window-title hb-night-start-label"`,
+		`aria-labelledby="hb-night-window-title hb-night-end-label"`,
+		`aria-labelledby="hb-night-window-title hb-night-interval-label"`,
 	} {
 		if !hasModuleMarker(heartbeatJS, marker) {
 			t.Fatalf("heartbeat.js missing help marker %q", marker)
