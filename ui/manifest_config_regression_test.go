@@ -110,3 +110,46 @@ func TestManifestProbeDraftPreservesSavedTargetAndRejectsAutofillBrowser(t *test
 		t.Fatalf("intentional target draft = %s", got)
 	}
 }
+
+func TestSidecarProbeSetupFeedbackBrowser(t *testing.T) {
+	page := feedbackPage(t, `
+        <select data-path="manifest.mode"><option value="managed" selected>Managed</option></select>
+        <select data-path="dograh.mode"><option value="managed" selected>Managed</option></select>
+        <button id="manifest-test-btn">Check</button><div id="manifest-result"></div><div id="manifest-status-panel"></div>
+        <button id="dograh-test-btn">Check</button><div id="dograh-test-result"></div><div id="dograh-status-box"></div>`)
+	for _, path := range []string{"cfg/manifest.js", "cfg/dograh.js"} {
+		if err := page.AddScriptTag("", normalizeAssetText(mustReadUIFile(t, path))); err != nil {
+			t.Fatal(err)
+		}
+	}
+	page.MustEval(`async () => {
+        Object.assign(window.I18N, {
+            'config.manifest.admin_setup_required': 'Create a Manifest admin',
+            'config.dograh.admin_setup_required': 'Save a Dograh key',
+            'config.status.service_running': 'Service is running',
+            'config.status.service_stopped': 'Service has stopped'
+        });
+        window.configData = { manifest: {enabled:true,mode:'managed'}, dograh: {enabled:true,mode:'managed'} };
+        AuraConfigState.init(configData);
+        window.fetch = async url => new Response(JSON.stringify(url === '/api/dograh/test'
+            ? { status: 'setup_required', message: 'raw key diagnostic' }
+            : { status: 'running', admin_setup_required: true }), {status:200});
+        await manifestTestConnection();
+        await dograhAction('test');
+    }`)
+	for _, tc := range []struct{ banner, result, want string }{
+		{"manifest-status-panel", "manifest-result", "Create a Manifest admin"},
+		{"dograh-status-box", "dograh-test-result", "Save a Dograh key"},
+	} {
+		if !page.MustEval(`(banner,result,want)=>{
+            const b=document.getElementById(banner), r=document.getElementById(result);
+            return b.dataset.state==='degraded' && r.dataset.state==='warning' &&
+                [b,r].every(e=>e.textContent.includes(want)&&!/raw key diagnostic|setup_required|^running$/.test(e.textContent.trim()));
+        }`, tc.banner, tc.result, tc.want).Bool() {
+			t.Errorf("%s must show the localized setup step next to the button and in the banner: %s", tc.banner, page.MustEval(`ids=>JSON.stringify(ids.map(id=>{const e=document.getElementById(id);return [e.dataset.state, e.textContent]}))`, []string{tc.banner, tc.result}).String())
+		}
+	}
+	if !page.MustEval(`()=>manifestStatusSpec({status:'stopped'}).detail.includes('Service has stopped')`).Bool() {
+		t.Error("stopped services need a translated status")
+	}
+}

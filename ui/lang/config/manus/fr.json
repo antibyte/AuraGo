@@ -1,4 +1,5 @@
 {
+  "config.manus.test_rejected": "Manus a refusé l’accès. Vérifiez la clé API et ses autorisations.",
   "config.manus.allow_create_tasks": "Autoriser la création de tâches",
   "config.manus.allow_file_downloads": "Autoriser le téléchargement des pièces jointes",
   "config.manus.allow_file_uploads": "Autoriser l’envoi de fichiers",

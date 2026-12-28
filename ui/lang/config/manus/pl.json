@@ -1,4 +1,5 @@
 {
+  "config.manus.test_rejected": "Manus odmówił dostępu. Sprawdź klucz API i jego uprawnienia.",
   "config.manus.allow_create_tasks": "Zezwól na tworzenie zadań",
   "config.manus.allow_file_downloads": "Zezwól na pobieranie załączników",
   "config.manus.allow_file_uploads": "Zezwól na wysyłanie plików",

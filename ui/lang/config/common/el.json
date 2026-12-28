@@ -1,4 +1,8 @@
 {
+  "config.status.service_running": "Η υπηρεσία εκτελείται",
+  "config.status.service_stopped": "Η υπηρεσία έχει σταματήσει",
+  "config.status.service_starting": "Η υπηρεσία ξεκινά",
+  "config.status.service_stopping": "Η υπηρεσία σταματά",
   "config.video_studio.title": "Video Studio",
   "config.video_studio.plan_title": "Λειτουργία σχεδίου",
   "config.video_studio.plan_help": "Ο πράκτορας μετατρέπει μια ιδέα σε storyboard με σκηνές, το οποίο ελέγχετε και επεξεργάζεστε στο Video Studio. Ο σχεδιασμός χρησιμοποιεί μόνο το LLM και δεν δημιουργεί εικόνες, φωνές ή βίντεο. Απαιτεί δημιουργία βίντεο με MiniMax ή Google Veo.",

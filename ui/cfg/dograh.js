@@ -221,7 +221,7 @@ async function dograhRefreshStatus() {
 function dograhStatusState(body) {
     const status = String(body && body.status ? body.status : '').toLowerCase();
     if (body && body.admin_setup_required) return 'degraded';
-    if (body && body.setup_required) return 'degraded';
+    if ((body && body.setup_required) || status === 'setup_required') return 'degraded';
     if (status === 'running' || status === 'ok' || status === 'connected') return 'connected';
     if (status === 'error' || status === 'failed') return 'error';
     if (status === 'disabled') return 'off';
@@ -230,7 +230,7 @@ function dograhStatusState(body) {
 }
 
 function dograhRenderStatus(body) {
-    const parts = [dograhText('config.dograh.status_prefix') + ' ' + ((body && body.status) || 'unknown')];
+    const parts = [cfgStatusBanner.serviceLabel(body && body.status)].filter(Boolean);
     if (body && body.admin_setup_required) parts.push(dograhText('config.dograh.admin_setup_required'));
     if (body && body.setup_required && body.message) parts.push(body.message);
     const links = [];
@@ -267,6 +267,8 @@ async function dograhAction(action) {
     }, {
         target: dograhActionResults[action] || 'dograh-test-result',
         pending: loadingText,
+        reasonText: body => action === 'test' && body && body.status === 'setup_required'
+            ? dograhText('config.dograh.admin_setup_required') : '',
         success: o => o.reason || t('config.feedback.done'),
         failure: dograhText('config.dograh.status_error'),
         lock: '.cfg-actions-row button'
@@ -280,6 +282,10 @@ async function dograhAction(action) {
     if (body.token) {
         dograhShowWebhookToken(body.token);
         dograhRefreshStatus();
+        return;
+    }
+    if (action === 'test' && body.status === 'setup_required') {
+        dograhSetBanner('degraded', outcome.reason);
         return;
     }
     dograhRenderStatus(body);

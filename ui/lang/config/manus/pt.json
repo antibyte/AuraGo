@@ -1,4 +1,5 @@
 {
+  "config.manus.test_rejected": "O Manus negou o acesso. Verifica a chave de API e as respetivas permissões.",
   "config.manus.allow_create_tasks": "Permitir criação de tarefas",
   "config.manus.allow_file_downloads": "Permitir download de anexos",
   "config.manus.allow_file_uploads": "Permitir envio de arquivos",

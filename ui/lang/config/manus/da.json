@@ -1,4 +1,5 @@
 {
+  "config.manus.test_rejected": "Manus afviste adgangen. Tjek API-nøglen og dens tilladelser.",
   "config.manus.allow_create_tasks": "Tillad oprettelse af opgaver",
   "config.manus.allow_file_downloads": "Tillad download af vedhæftninger",
   "config.manus.allow_file_uploads": "Tillad filupload",

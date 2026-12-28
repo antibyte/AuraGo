@@ -1,4 +1,5 @@
 {
+  "config.manus.test_rejected": "Manus odmítl přístup. Zkontroluj klíč API a jeho oprávnění.",
   "config.manus.allow_create_tasks": "Povolit vytváření úloh",
   "config.manus.allow_file_downloads": "Povolit stahování příloh",
   "config.manus.allow_file_uploads": "Povolit nahrávání souborů",

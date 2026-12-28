@@ -223,6 +223,8 @@ async function manusTestConnection() {
             const credits = o.body && o.body.credits && (o.body.credits.total_credits ?? o.body.credits.available_credits ?? o.body.credits.credits);
             return t('config.manus.test_ok') + (credits === undefined ? '' : ' · ' + t('config.manus.credits', { count: credits }));
         },
+        reasonText: body => body && (body.code === 'unauthenticated' || [401, 403].includes(body.upstream_status))
+            ? t('config.manus.test_rejected') : '',
         failure: t('config.manus.test_failed') + ':'
     });
     if (!probeSequence || outcome.skipped || probeSequence !== manusCatalogState.probeSequence) return outcome;

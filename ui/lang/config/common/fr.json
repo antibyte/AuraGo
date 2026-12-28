@@ -1,4 +1,8 @@
 {
+  "config.status.service_running": "Le service fonctionne",
+  "config.status.service_stopped": "Le service est arrêté",
+  "config.status.service_starting": "Le service démarre",
+  "config.status.service_stopping": "Le service s’arrête",
   "config.video_studio.title": "Video Studio",
   "config.video_studio.plan_title": "Mode plan",
   "config.video_studio.plan_help": "L'agent transforme une idée en storyboard de scènes que vous vérifiez et modifiez dans Video Studio. La planification utilise seulement le LLM et ne génère ni images, ni voix, ni vidéos. Nécessite la génération vidéo avec MiniMax ou Google Veo.",

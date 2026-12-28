@@ -1,4 +1,5 @@
 {
+  "config.manus.test_rejected": "Manus nekade åtkomst. Kontrollera API-nyckeln och dess behörigheter.",
   "config.manus.allow_create_tasks": "Tillåt att uppgifter skapas",
   "config.manus.allow_file_downloads": "Tillåt hämtning av bilagor",
   "config.manus.allow_file_uploads": "Tillåt filuppladdning",

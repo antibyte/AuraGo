@@ -1,4 +1,5 @@
 {
+  "config.manus.test_rejected": "Manus がアクセスを拒否しました。API キーとその権限を確認してください。",
   "config.manus.allow_create_tasks": "タスク作成を許可",
   "config.manus.allow_file_downloads": "添付ファイルのダウンロードを許可",
   "config.manus.allow_file_uploads": "ファイルのアップロードを許可",

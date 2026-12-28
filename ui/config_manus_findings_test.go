@@ -133,6 +133,7 @@ func TestConfigManusUnverifiedStatusYieldsToLatestProbeBrowser(t *testing.T) {
 		window.configData = { manus: { enabled: true, configured: true, api_key: '••••••••' } };
 		AuraConfigState.init(configData);
 		AuraConfigState.bind(document);
+		window.I18N['config.manus.test_rejected'] = 'Check the saved Manus key';
 		window.__delayManusStatus = false;
 		window.__releaseManusStatus = null;
 		window.fetch = async (url) => {
@@ -141,7 +142,7 @@ func TestConfigManusUnverifiedStatusYieldsToLatestProbeBrowser(t *testing.T) {
 				if (window.__delayManusStatus) return new Promise(resolve => { window.__releaseManusStatus = () => resolve(answer()); });
 				return answer();
 			}
-			if (url === '/api/manus/test') return new Response(JSON.stringify({ status: 'error', message: 'Invalid API key' }), { status: 401 });
+			if (url === '/api/manus/test') return new Response(JSON.stringify({ status: 'error', message: 'raw upstream message', code: 'unauthenticated', upstream_status: 401 }), { status: 502 });
 			return new Response('{}', { status: 404 });
 		};
 	}`)
@@ -152,12 +153,12 @@ func TestConfigManusUnverifiedStatusYieldsToLatestProbeBrowser(t *testing.T) {
 	page.MustEval(`()=>{window.__delayManusStatus=true;window.__pendingManusStatus=manusRefreshStatus()}`)
 	waitForJSBool(t, page, `()=>typeof window.__releaseManusStatus==='function'`)
 	page.MustEval(`async()=>{await manusTestConnection()}`)
-	if !page.MustEval(`()=>document.getElementById('manus-status-banner').dataset.state==='error'&&document.getElementById('manus-status-banner').textContent.includes('Invalid API key')&&document.getElementById('manus-test-result').dataset.state==='error'`).Bool() {
+	if !page.MustEval(`()=>document.getElementById('manus-status-banner').dataset.state==='error'&&['manus-status-banner','manus-test-result'].every(id=>{const s=document.getElementById(id).textContent;return s.includes('Check the saved Manus key')&&!s.includes('raw upstream message')})&&document.getElementById('manus-test-result').dataset.state==='error'`).Bool() {
 		t.Fatal("a rejected Manus probe must replace the configured status with its current failure")
 	}
 	page.MustEval(`()=>window.__releaseManusStatus()`)
 	page.MustEval(`async()=>{await window.__pendingManusStatus}`)
-	if !page.MustEval(`()=>document.getElementById('manus-status-banner').dataset.state==='error'&&document.getElementById('manus-status-banner').textContent.includes('Invalid API key')`).Bool() {
+	if !page.MustEval(`()=>document.getElementById('manus-status-banner').dataset.state==='error'&&document.getElementById('manus-status-banner').textContent.includes('Check the saved Manus key')`).Bool() {
 		t.Fatal("a late configured response must not overwrite the latest rejected Manus probe")
 	}
 }

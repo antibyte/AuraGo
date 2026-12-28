@@ -560,6 +560,8 @@
     const cfgStatusBanner = statusBanner.bind(null);
     cfgStatusBanner.html = bannerHTML;
     cfgStatusBanner.check = checkBanner;
+    cfgStatusBanner.serviceLabel = status => ['running', 'stopped', 'starting', 'stopping'].includes(status)
+        ? text('config.status.service_' + status, '') : '';
     window.cfgActionResult = cfgActionResult;
     window.cfgStatusBanner = cfgStatusBanner;
     window.cfgResponseReason = reason;

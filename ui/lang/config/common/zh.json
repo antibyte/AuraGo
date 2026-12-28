@@ -1,4 +1,8 @@
 {
+  "config.status.service_running": "服务正在运行",
+  "config.status.service_stopped": "服务已停止",
+  "config.status.service_starting": "服务正在启动",
+  "config.status.service_stopping": "服务正在停止",
   "config.video_studio.title": "Video Studio",
   "config.video_studio.plan_title": "规划模式",
   "config.video_studio.plan_help": "智能体把一个想法变成由场景组成的故事板，你可以在 Video Studio 中检查和编辑。规划只使用 LLM，不会生成图片、语音或视频。需要使用 MiniMax 或 Google Veo 的视频生成。",

@@ -1744,10 +1744,14 @@ New app-scoped prefixes must contain no `ad` substring; verify
 - Schema-rendered integration connection tests use the shared registry in
   `ui/js/config/integration_actions.js`; keep their saved-state/Vault gating,
   inline status region, and all-locale translation coverage intact.
+- Use the translated service state for Manifest and Dograh. Keep account setup
+  instructions next to the test and in the banner even when the process runs.
+  Verify `TestSidecarProbeSetupFeedbackBrowser`.
 - Manus status is unverified until a successful connection test. A probe result
   applies only to the same section render and accepted Config-state revision;
   invalidate pending probes when the user edits a Manus setting or reopens the
-  section without retaining secret values in probe state. Verify
+  section without retaining secret values in probe state. Translate access
+  rejections from the upstream status or code, never the request ID. Verify
   `TestConfigManusUnverifiedStatusYieldsToLatestProbeBrowser` and
   `TestConfigManusStaleProbeIsDiscardedOnRerenderAndDraftChangeBrowser`.
 - Remote-device cards are named groups; management summaries and every action

@@ -1,4 +1,8 @@
 {
+  "config.status.service_running": "Služba běží",
+  "config.status.service_stopped": "Služba je zastavena",
+  "config.status.service_starting": "Služba se spouští",
+  "config.status.service_stopping": "Služba se zastavuje",
   "config.video_studio.title": "Video Studio",
   "config.video_studio.plan_title": "Režim plánu",
   "config.video_studio.plan_help": "Agent z nápadu vytvoří storyboard ze scén, který ve Video Studiu zkontrolujete a upravíte. Plánování používá jen LLM a negeneruje žádné obrázky, hlasy ani videa. Vyžaduje generování videa s MiniMax nebo Google Veo.",

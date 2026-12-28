@@ -1,4 +1,5 @@
 {
+  "config.manus.test_rejected": "Manus 拒绝访问。请检查 API 密钥及其权限。",
   "config.manus.allow_create_tasks": "允许创建任务",
   "config.manus.allow_file_downloads": "允许下载附件",
   "config.manus.allow_file_uploads": "允许上传文件",

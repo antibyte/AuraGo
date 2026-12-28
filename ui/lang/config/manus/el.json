@@ -1,4 +1,5 @@
 {
+  "config.manus.test_rejected": "Το Manus απέρριψε την πρόσβαση. Έλεγξε το κλειδί API και τα δικαιώματά του.",
   "config.manus.allow_create_tasks": "Να επιτρέπεται η δημιουργία εργασιών",
   "config.manus.allow_file_downloads": "Να επιτρέπεται η λήψη συνημμένων",
   "config.manus.allow_file_uploads": "Να επιτρέπεται η μεταφόρτωση αρχείων",

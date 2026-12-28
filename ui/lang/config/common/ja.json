@@ -1,4 +1,8 @@
 {
+  "config.status.service_running": "サービスは稼働中です",
+  "config.status.service_stopped": "サービスは停止しています",
+  "config.status.service_starting": "サービスを起動しています",
+  "config.status.service_stopping": "サービスを停止しています",
   "config.video_studio.title": "Video Studio",
   "config.video_studio.plan_title": "プランモード",
   "config.video_studio.plan_help": "エージェントがアイデアをシーンのストーリーボードにまとめ、Video Studio で確認・編集できます。プランニングは LLM だけを使い、画像・音声・動画は生成しません。MiniMax または Google Veo の動画生成が必要です。",

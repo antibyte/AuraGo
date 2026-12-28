@@ -1,4 +1,5 @@
 {
+  "config.manus.test_rejected": "Manus ने पहुँच अस्वीकार कर दी। API कुंजी और उसकी अनुमतियाँ जाँचें।",
   "config.manus.allow_create_tasks": "कार्य बनाना अनुमत करें",
   "config.manus.allow_file_downloads": "अटैचमेंट डाउनलोड अनुमत करें",
   "config.manus.allow_file_uploads": "फ़ाइल अपलोड अनुमत करें",

@@ -1,4 +1,8 @@
 {
+  "config.status.service_running": "सेवा चल रही है",
+  "config.status.service_stopped": "सेवा बंद है",
+  "config.status.service_starting": "सेवा शुरू हो रही है",
+  "config.status.service_stopping": "सेवा बंद हो रही है",
   "config.video_studio.title": "Video Studio",
   "config.video_studio.plan_title": "प्लान मोड",
   "config.video_studio.plan_help": "एजेंट किसी विचार को दृश्यों वाले स्टोरीबोर्ड में बदलता है, जिसे आप Video Studio में जाँचते और संपादित करते हैं। योजना केवल LLM का उपयोग करती है और कोई चित्र, आवाज़ या वीडियो नहीं बनाती। इसके लिए MiniMax या Google Veo के साथ वीडियो निर्माण चाहिए।",

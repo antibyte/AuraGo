@@ -325,7 +325,7 @@ function manifestStatusState(body) {
 // Draws the status answer into the banner; the sidecar URL is a link, the provider URL and notes the detail.
 function manifestStatusSpec(body) {
     if (!body || typeof body !== 'object') return null;
-    const detail = [manifestText('config.manifest.status_prefix') + ' ' + (body.status || 'unknown')];
+    const detail = [cfgStatusBanner.serviceLabel(body.status)].filter(Boolean);
     if (body.provider_base_url) detail.push(body.provider_base_url);
     if (body.admin_setup_required) detail.push(manifestText('config.manifest.admin_setup_required'));
     if (body.message) detail.push(body.message);
@@ -373,8 +373,10 @@ async function manifestAction(url, buttonId, loadingText) {
         target: 'manifest-result',
         pending: loadingText,
         lock: '.cfg-actions-row button',
-        success: o => (o.body && (o.body.message || o.body.status)) || t('config.feedback.done'),
-        warning: o => (o.body && o.body.status) || '',
+        reasonText: body => body && body.admin_setup_required
+            ? manifestText('config.manifest.admin_setup_required') : '',
+        success: o => o.reason || cfgStatusBanner.serviceLabel(o.body && o.body.status) || t('config.feedback.done'),
+        warning: o => o.reason ? '' : cfgStatusBanner.serviceLabel(o.body && o.body.status),
         failure: manifestText('config.manifest.status_error'),
         // Sidecar answers that need attention are warnings, not failures.
         interpret: o => o.body && (o.body.admin_setup_required || o.body.status === 'setup_required' || o.body.status === 'stopped') && o.state === 'success'

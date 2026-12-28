@@ -1,4 +1,8 @@
 {
+  "config.status.service_running": "Tjänsten körs",
+  "config.status.service_stopped": "Tjänsten har stoppats",
+  "config.status.service_starting": "Tjänsten startar",
+  "config.status.service_stopping": "Tjänsten stoppas",
   "config.video_studio.title": "Video Studio",
   "config.video_studio.plan_title": "Planeringsläge",
   "config.video_studio.plan_help": "Agenten gör en idé till ett storyboard med scener som du granskar och redigerar i Video Studio. Planeringen använder bara LLM:en och skapar inga bilder, röster eller videor. Kräver videogenerering med MiniMax eller Google Veo.",
