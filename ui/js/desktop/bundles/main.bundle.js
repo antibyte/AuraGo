@@ -4058,6 +4058,18 @@
         return translated === key ? (app.name || app.id) : translated;
     }
 
+    function desktopShortcutName(shortcut, app) {
+        const storedName = typeof shortcut?.name === 'string' ? shortcut.name : '';
+        const normalizedName = storedName.trim();
+        if (app) {
+            if (!normalizedName || normalizedName === String(app.name || '').trim()) return appName(app);
+            return storedName;
+        }
+        if (shortcut?.target_type === 'directory' && shortcut.id === 'dir-Trash' && shortcut.path === 'Trash' &&
+            (!normalizedName || normalizedName === 'Trash')) return t('desktop.notes_trash');
+        return normalizedName ? storedName : String(shortcut?.path || shortcut?.target_id || '');
+    }
+
     function allApps() {
         const boot = state.bootstrap || {};
         if (state.appsCacheBootstrap === boot) return state.appsCache;
@@ -5057,7 +5069,7 @@
                 if (!app) return null;
                 return {
                     id: shortcut.id,
-                    name: shortcut.name || appName(app),
+                    name: desktopShortcutName(shortcut, app),
                     type: 'app',
                     app,
                     path: shortcut.path || '',
@@ -5082,7 +5094,7 @@
             if (shortcut.target_type === 'directory') {
                 return {
                     id: shortcut.id,
-                    name: shortcut.name || shortcut.path,
+                    name: desktopShortcutName(shortcut),
                     type: 'directory',
                     path: shortcut.path || shortcut.target_id || '',
                     icon: shortcut.icon || '',
@@ -13480,7 +13492,7 @@ void main(){
             if (index === firstCategory) html += '<span class="vd-start-rail-separator" aria-hidden="true"></span>';
             const label = startCategoryLabel(entry.id);
             const selected = entry.id === active;
-            html += `<button class="vd-start-category" type="button" role="tab" data-category="${esc(entry.id)}" aria-selected="${selected ? 'true' : 'false'}" tabindex="${selected ? '0' : '-1'}" style="--start-index:${index}">
+            html += `<button class="vd-start-category" type="button" role="tab" data-category="${esc(entry.id)}" aria-label="${esc(label)}" title="${esc(label)}" aria-selected="${selected ? 'true' : 'false'}" tabindex="${selected ? '0' : '-1'}" style="--start-index:${index}">
                 ${iconMarkup(startCategoryIcon(entry.id), label.slice(0, 1), 'vd-start-category-icon', 20)}
                 <span class="vd-start-category-label">${esc(label)}</span>
                 ${entry.count ? `<span class="vd-start-category-count">${entry.count}</span>` : ''}
@@ -21673,6 +21685,14 @@ function wireWindow(win, id) {
         ...(!desktopReadonly() ? [{ id: 'action-empty-trash', type: 'action', title: t('desktop.context_empty_trash'), open: () => emptyTrash() }] : [])
     ];
 
+    $('vd-start-search')?.addEventListener('keydown', event => {
+        if (event.key !== 'Enter' || event.repeat || event.isComposing || event.defaultPrevented) return;
+        const result = $('vd-start-apps')?.querySelector('[data-start-default="true"]');
+        if (!result) return;
+        event.preventDefault();
+        result.click();
+    });
+
     function cancelStartSearch() {
         if (!startSearchRequest) return;
         clearTimeout(startSearchRequest.timer);
@@ -21724,10 +21744,11 @@ function wireWindow(win, id) {
             seen.add(key);
             return true;
         });
+        const unambiguous = entries.length === 1 && !request.loading && !request.error && !request.more && !request.truncated && !request.tooLong;
         const head = $('vd-start-pane-head');
         if (head) head.innerHTML = `<span class="vd-start-pane-title">${esc(t('desktop.start_results'))}</span><span class="vd-start-pane-count">${entries.length}</span>`;
         const scroll = host.scrollTop;
-        host.innerHTML = entries.map(entry => `<button type="button" class="vd-start-item" data-start-result="${esc(entry.id)}"><span class="vd-start-item-text"><span class="vd-start-item-title">${esc(entry.title)}</span><small>${esc(entry.subtitle || '')}</small></span></button>`).join('') +
+        host.innerHTML = entries.map(entry => `<button type="button" class="vd-start-item${unambiguous ? ' vd-start-item-default' : ''}" data-start-result="${esc(entry.id)}"${unambiguous ? ' data-start-default="true" aria-current="true"' : ''}><span class="vd-start-item-text"><span class="vd-start-item-title">${esc(entry.title)}</span><small>${esc(entry.subtitle || '')}</small></span></button>`).join('') +
             (!entries.length && !request.loading ? startEmptyMarkup(t('desktop.start_no_results')) : '') +
             (request.loading ? `<p role="status">${esc(t('desktop.spotlight_searching'))}</p>` : '') +
             (request.error ? `<p role="status">${esc(t('desktop.start_search_failed'))}</p>` : '') +
@@ -31709,7 +31730,7 @@ function renderNetworkCamerasWidget(container, widget) {
         const win = state.windows.get(windowId);
         state.windowMenus.delete(windowId);
         if (!win || !win.element) return;
-        win.element.classList.remove('has-window-menu');
+        win.element.classList.remove('has-window-menu', 'has-window-menu-compact');
         const bar = windowMenuBar(windowId);
         if (bar) bar.remove();
         if (state.openWindowMenu && state.openWindowMenu.windowId === windowId) state.openWindowMenu = null;
@@ -31725,6 +31746,14 @@ function renderNetworkCamerasWidget(container, widget) {
         record.renderedMenus = menus;
         record.actions = actions;
         win.element.classList.toggle('has-window-menu', menus.length > 0);
+        const compactMenuID = '__vd_compact_menus';
+        const compactMenus = menus.length > 5 ? [{
+            id: compactMenuID,
+            labelKey: 'desktop.menu_all',
+            label: desktopText('desktop.menu_all', 'All menus'),
+            items: menus.map(menu => ({ type: 'submenu', id: 'group-' + menu.id, label: menu.label, labelKey: menu.labelKey, items: menu.items }))
+        }] : [];
+        win.element.classList.toggle('has-window-menu-compact', compactMenus.length > 0);
         const menuHost = windowMenuHost(windowId);
         if (!menuHost) return;
         let bar = windowMenuBar(windowId);
@@ -31738,7 +31767,7 @@ function renderNetworkCamerasWidget(container, widget) {
             bar = menuHost.querySelector('.vd-window-menubar');
             bar.dataset.ownerWindow = windowId;
         }
-        bar.innerHTML = menus.map(menu => `<div class="vd-window-menu" data-menu-id="${esc(menu.id)}">
+        bar.innerHTML = menus.concat(compactMenus).map(menu => `<div class="vd-window-menu${menu.id === compactMenuID ? ' vd-window-menu-compact' : ''}" data-menu-id="${esc(menu.id)}">
             <button type="button" class="vd-window-menu-button" role="menuitem" data-window-menu="${esc(menu.id)}">${esc(menuLabel(menu))}</button>
             <div class="vd-window-menu-popover" role="menu">${renderWindowMenuItems(menu.items)}</div>
         </div>`).join('');
