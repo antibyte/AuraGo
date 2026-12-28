@@ -8,6 +8,9 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/go-rod/rod/lib/input"
+	"github.com/go-rod/rod/lib/proto"
 )
 
 func TestDesktopAgentChatSidebarFocusBrowser(t *testing.T) {
@@ -27,25 +30,48 @@ window.AgentChatApp.render('desktop-chat',{__desktopRuntime:runtime});
 	defer page.Close()
 	page.MustSetViewport(390, 844, 1, false)
 	page.MustWaitLoad()
-	page.Timeout(10 * time.Second).MustWait(`()=>document.querySelector('[data-chat-sidebar-toggle]')`)
-	page.MustEval(`()=>{
-    const sidebar=document.querySelector('.vd-chat-sidebar'),toggle=document.querySelector('[data-chat-sidebar-toggle]'),search=document.querySelector('[data-chat-sidebar-search]'),newChat=document.querySelector('[data-chat-new]'),backdrop=document.querySelector('[data-chat-sidebar-backdrop]'),chatMain=document.querySelector('.vd-chat-main');
-    if(!sidebar.inert||sidebar.getAttribute('aria-hidden')!=='true'||toggle.getAttribute('aria-expanded')!=='false'||toggle.getAttribute('aria-controls')!==sidebar.id)throw Error('Closed chat sidebar must be inert and represented by its toggle');
-    search.focus();if(document.activeElement===search)throw Error('Collapsed chat search remained in the focus order');
-    newChat.focus();if(document.activeElement===newChat)throw Error('Collapsed New Chat remained in the focus order');
-    toggle.focus();toggle.click();
-    if(sidebar.inert||sidebar.getAttribute('aria-hidden')!=='false'||toggle.getAttribute('aria-expanded')!=='true'||document.activeElement!==search)throw Error('Opening the chat sidebar did not expose its state, controls and search focus');
-    const activeConversation=sidebar.querySelector('.vd-chat-sidebar-item.active');
-    if(activeConversation?.dataset.sessionId!=='virtual-desktop'||!chatMain.isConnected)throw Error('Opening the sidebar lost the current conversation');
-    newChat.focus();if(document.activeElement!==newChat)throw Error('Open New Chat did not become reachable');
-    search.focus();
-    const escape=new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true});search.dispatchEvent(escape);
-    if(!escape.defaultPrevented||window.shellSawEscape||!sidebar.inert||sidebar.getAttribute('aria-hidden')!=='true'||toggle.getAttribute('aria-expanded')!=='false'||document.activeElement!==toggle)throw Error('Escape did not close the chat sidebar and restore focus locally');
-    toggle.click();
-    if(document.activeElement!==search||sidebar.querySelector('.vd-chat-sidebar-item.active')?.dataset.sessionId!=='virtual-desktop'||!chatMain.isConnected)throw Error('Returning from the sidebar did not restore search access and the current conversation');
-    toggle.click();backdrop.click();
-    if(!sidebar.inert||document.activeElement!==toggle)throw Error('Backdrop close did not restore focus to the sidebar toggle');
-}`)
+	page.MustWait(`() => !!document.querySelector('.vd-chat-sidebar-item.active')`)
+	checkClosed := func() {
+		t.Helper()
+		if !page.MustEval(`() => {
+			const sidebar = document.querySelector('.vd-chat-sidebar');
+			const toggle = document.querySelector('[data-chat-sidebar-toggle]');
+			return sidebar.inert && sidebar.getAttribute('aria-hidden') === 'true'
+				&& toggle.getAttribute('aria-expanded') === 'false' && toggle.getAttribute('aria-controls') === sidebar.id
+				&& document.activeElement === toggle && !window.shellSawEscape;
+		}`).Bool() {
+			t.Fatal("collapsed sidebar must be inert, with focus and Escape kept at the toggle")
+		}
+	}
+	page.Keyboard.MustType(input.Tab)
+	checkClosed()
+	for _, key := range []input.Key{input.Enter, input.Space} {
+		page.Keyboard.MustType(key)
+		if !page.MustEval(`() => {
+			const sidebar = document.querySelector('.vd-chat-sidebar');
+			return !sidebar.inert && sidebar.getAttribute('aria-hidden') === 'false'
+				&& document.querySelector('[data-chat-sidebar-toggle]').getAttribute('aria-expanded') === 'true'
+				&& document.activeElement.matches('[data-chat-sidebar-search]')
+				&& sidebar.querySelector('.vd-chat-sidebar-item.active')?.dataset.sessionId === 'virtual-desktop'
+				&& !!document.querySelector('.vd-chat-main');
+		}`).Bool() {
+			t.Fatal("opening the conversation list must focus search and retain the current conversation")
+		}
+		page.KeyActions().Press(input.ShiftLeft).Type(input.Tab).MustDo()
+		if !page.MustEval(`() => document.activeElement.matches('[data-chat-new]')`).Bool() {
+			t.Fatal("reverse Tab did not reach New Chat")
+		}
+		page.Keyboard.MustType(input.Tab)
+		if !page.MustEval(`() => document.activeElement.matches('[data-chat-sidebar-search]')`).Bool() {
+			t.Fatal("Tab did not return to conversation search")
+		}
+		if key == input.Enter {
+			page.Keyboard.MustType(input.Escape)
+		} else {
+			page.Mouse.MustMoveTo(350, 300).MustClick(proto.InputMouseButtonLeft)
+		}
+		checkClosed()
+	}
 	page.MustEval(`()=>window.AgentChatApp.dispose('desktop-chat')`)
 }
 
@@ -67,7 +93,7 @@ window.AgentChatApp.render('desktop-chat',{__desktopRuntime:runtime});
 	defer page.Close()
 	page.MustSetViewport(390, 844, 1, false)
 	page.MustWaitLoad()
-	page.Timeout(10 * time.Second).MustWait(`()=>document.querySelector('[data-chat-sidebar-toggle]')`)
+	page.Timeout(10 * time.Second).MustWait(`()=>!!document.querySelector('[data-chat-sidebar-toggle]')`)
 	page.MustEval(`()=>{
     const sidebar=document.querySelector('.vd-chat-sidebar'),toggle=document.querySelector('[data-chat-sidebar-toggle]'),search=document.querySelector('[data-chat-sidebar-search]');
     const empty=document.querySelector('[data-chat-sidebar-search-empty]'),reset=document.querySelector('[data-chat-sidebar-search-reset]'),status=document.querySelector('[data-chat-sidebar-search-status]');

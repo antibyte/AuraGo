@@ -53,6 +53,19 @@
         const more = document.getElementById('vd-taskbar-more');
         if (!panel || !more) return;
         const wasOpen = panel.dataset.open === 'true';
+        if (open && !wasOpen) {
+            for (const group of taskbarAppGroups()) {
+                if (!group.pinned || group.windows.length) continue;
+                const button = document.createElement('button');
+                button.type = 'button';
+                updateTaskbarButton(button, group, 0);
+                button.addEventListener('click', () => activateTaskbarApp(group.appId, button));
+                panel.appendChild(button);
+            }
+            panel.scrollTop = 0;
+        } else if (wasOpen && !open) {
+            panel.querySelectorAll('.vd-task-button.pinned').forEach(button => button.remove());
+        }
         panel.dataset.open = open ? 'true' : 'false';
         more.setAttribute('aria-expanded', open ? 'true' : 'false');
         if (restoreFocus && !more.hidden) more.focus();

@@ -48,6 +48,50 @@ func TestDesktopCompactTaskbarEscapeOwnsSDKPressBrowser(t *testing.T) {
 	}
 }
 
+func TestDesktopCompactTaskbarHiddenPinBrowser(t *testing.T) {
+	page := desktopAuditBrowser(t)
+	page.MustSetViewport(320, 720, 1, false)
+	page.MustEval(`() => {
+		const a = auditTest;
+		const boot = a.state.bootstrap;
+		boot.settings['windows.animations'] = 'false';
+		boot.settings['appearance.theme'] = 'standard';
+		boot.settings['appearance.dock_pins'] = JSON.stringify(['calculator', 'files']);
+		[...boot.builtin_apps, ...(boot.installed_apps || [])].find(app => app.id === 'files').start_visible = false;
+		a.applyDesktopSettings();
+		a.openApp('calculator');
+	}`)
+	const pin = "#vd-taskbar-overflow [data-pin-app-id='files']"
+	page.MustWait(`() => !!document.querySelector('#vd-taskbar-apps [data-app-id="calculator"].running')`)
+	for _, width := range []int{320, 390, 430, 540} {
+		page.MustSetViewport(width, 720, 1, false)
+		page.MustElement("#vd-taskbar-more").MustClick()
+		if !page.MustEval(`sel => {
+			const button = document.querySelector(sel);
+			if (!button || !button.innerText.trim() || button.offsetHeight < 40) return false;
+			const panel = document.getElementById('vd-taskbar-overflow');
+			return panel.querySelectorAll('[data-pin-app-id]').length === 1
+				&& panel.scrollWidth <= panel.clientWidth + 1
+				&& !document.querySelector('#vd-start-menu button[data-app-id="files"]');
+		}`, pin).Bool() {
+			t.Fatalf("idle pin was hidden, duplicated or added to Start at %d px", width)
+		}
+		page.Keyboard.MustType(input.Escape)
+		page.MustWait(`sel => !document.querySelector(sel) && document.activeElement?.id === 'vd-taskbar-more'`, pin)
+	}
+	page.MustSetViewport(390, 844, 1, false)
+	page.MustElement("#vd-taskbar-more").MustClick()
+	page.MustElement(pin).MustFocus()
+	page.Keyboard.MustType(input.Enter)
+	page.MustWait(`() => [...auditTest.state.windows.values()].some(win => win.appId === 'files') && document.getElementById('vd-taskbar-overflow').dataset.open === 'false'`)
+	page.MustElement("#vd-taskbar-more").MustClick()
+	if page.MustHas(pin) {
+		t.Fatal("running Files was duplicated among idle pins")
+	}
+	page.MustSetViewport(768, 720, 1, false)
+	page.MustWait(`() => document.getElementById('vd-taskbar-more').hidden && !document.querySelector('#vd-taskbar-overflow [data-pin-app-id]')`)
+}
+
 func TestDesktopCompactTaskbarBrowser(t *testing.T) {
 	page := desktopAuditBrowser(t)
 	page.MustEval(`async()=>{

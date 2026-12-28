@@ -370,6 +370,9 @@ New app-scoped prefixes must contain no `ad` substring; verify
 - The compact Standard taskbar More group is a shell popup too. Include its open
   state in `shellMenuOpen`/`reportShellMenus` and close it in `closeShellMenus`,
   so real input reported from app frames dismisses it and consumes Escape there.
+- The compact Standard taskbar keeps idle pins available in More, including
+  apps hidden from Start. Remove the extra buttons when the group closes.
+  Verify `TestDesktopCompactTaskbarHiddenPinBrowser`.
 - While a context, window or start menu is open, `reportShellMenus` tells every connected frame
   (`aurago.desktop.context-menu-state`), and the Escape press that closes the menu (keydown, repeats, keyup) is kept
   from the page; presses always reach it. Call it wherever one of these menus opens or closes. With the keyboard in
