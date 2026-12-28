@@ -814,7 +814,7 @@
     }
 
     .vd-settings-sidebar {
-        position: fixed;
+        position: absolute;
         top: 0;
         left: 0;
         bottom: 0;
@@ -828,6 +828,10 @@
         visibility: hidden;
         transition: transform 0.25s ease;
         padding-top: 10px;
+    }
+
+    .vd-settings-backdrop {
+        position: absolute;
     }
 
     .vd-settings-sidebar.open {
