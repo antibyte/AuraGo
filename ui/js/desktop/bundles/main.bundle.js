@@ -4325,6 +4325,7 @@
     function bindViewportMetrics() {
         updateViewportMetrics();
         window.addEventListener('resize', updateViewportMetrics);
+        window.addEventListener('resize', syncWidgetGrid, { passive: true });
         // Orientation change can fire before visualViewport updates on some devices (esp. older iOS/Android)
         window.addEventListener('orientationchange', () => {
             // Small delay ensures visualViewport has settled after rotation
@@ -4759,7 +4760,7 @@
     function widgetElementBottom(card, element) { if (!card || !element) return 0; const cardRect = typeof card.getBoundingClientRect === 'function' ? card.getBoundingClientRect() : null; const elementRect = typeof element.getBoundingClientRect === 'function' ? element.getBoundingClientRect() : null; const cardStyle = window.getComputedStyle ? window.getComputedStyle(card) : null; const paddingBottom = parseFloat(cardStyle && cardStyle.paddingBottom) || 0; const rectBottom = cardRect && elementRect ? elementRect.bottom - cardRect.top + paddingBottom : 0; const layoutBottom = (element.offsetTop || 0) + Math.max(element.scrollHeight || 0, element.offsetHeight || 0); return Math.ceil(Math.max(rectBottom, layoutBottom)); }
     function clampWidgetFrameHeight(card, height) { const available = Math.max(WIDGET_MIN_FRAME_HEIGHT, widgetAvailableHeight(card) - 32); return Math.max(WIDGET_MIN_FRAME_HEIGHT, Math.min(Math.ceil(height), available)); }
     function clampWidgetHeight(card, height, minimum) { return Math.max(minimum, Math.min(Math.ceil(height), widgetAvailableHeight(card))); }
-    function widgetAvailableHeight(card) { const workspace = $('vd-workspace'); const workspaceHeight = (workspace && workspace.clientHeight) || window.innerHeight || 600; const top = parseInt(card.style.top, 10) || card.offsetTop || 0; return Math.max(WIDGET_MIN_HEIGHT, workspaceHeight - top - WIDGET_MAX_BOTTOM_GAP); }
+    function widgetAvailableHeight(card) { const workspace = $('vd-workspace'); const workspaceHeight = (workspace && workspace.clientHeight) || window.innerHeight || 600; const top = card.parentElement?.hasAttribute('data-widget-grid') ? 8 : parseInt(card.style.top, 10) || card.offsetTop || 0; return Math.max(WIDGET_MIN_HEIGHT, workspaceHeight - top - WIDGET_MAX_BOTTOM_GAP); }
     function setWidgetPixelVar(element, name, value) { if (!element) return; const next = Math.ceil(value) + 'px'; if (element.style.getPropertyValue(name) !== next) element.style.setProperty(name, next); }
 
     function renderAppError(id, appId, err) {
@@ -5342,6 +5343,7 @@
                 card.remove();
             }
         });
+        syncWidgetGrid();
     }
 
     function activateDesktopItem(btn) {
@@ -13201,6 +13203,7 @@ void main(){
         }
         handle.addEventListener('pointerdown', event => {
             if (desktopReadonly()) return;
+            if (window.getComputedStyle(card).position !== 'absolute') return;
             if (widgetIsPinned(card._widgetData || widget)) return;
             if (event.button !== 0 || isWidgetInteractiveTarget(event.target)) return;
             const touchDrag = isTouchLikePointer(event);
@@ -16421,6 +16424,29 @@ function wireWindow(win, id) {
         schedule();
     }
 
+    function syncWidgetGrid() {
+        const host = $('vd-widgets');
+        const width = $('vd-workspace')?.clientWidth;
+        if (!width || !host?.getClientRects().length) return;
+        const cards = [...host.querySelectorAll(':scope > .vd-widget:not([data-leafy-owner])')];
+        const left = card => Number(card._widgetData?.x || card._widgetData?.X || parseInt(card.style.left, 10) || 0);
+        const reflow = cards.some(card => left(card) + WIDGET_WIDTH + 8 > width);
+        const wasGrid = host.hasAttribute('data-widget-grid');
+        if (reflow) {
+            let inset = 0;
+            for (const icon of document.querySelectorAll('#vd-icons > .vd-icon')) {
+                inset = Math.max(inset, icon.offsetLeft + icon.offsetWidth);
+            }
+            host.style.setProperty('--vd-widget-grid-left', Math.min(inset, Math.max(0, width - WIDGET_WIDTH - 32)) + 'px');
+            host.setAttribute('data-widget-grid', '');
+        } else if (wasGrid) {
+            host.removeAttribute('data-widget-grid');
+            host.style.removeProperty('--vd-widget-grid-left');
+            // A narrow initial render may already have clamped the inline position.
+            for (const card of cards) card.style.left = snapWidgetPosition(left(card), 8, WIDGET_WIDTH, 0).x + 'px';
+        }
+    }
+
     function alignDefaultBuiltinWidgetStack() {
         const weather = document.querySelector('.vd-widget[data-widget-id="builtin-weather"]');
         const sysmon = document.querySelector('.vd-widget[data-widget-id="builtin-sysmon"]');
@@ -16519,7 +16545,7 @@ function wireWindow(win, id) {
     function widgetAvailableHeight(card) {
         const workspace = $('vd-workspace');
         const workspaceHeight = (workspace && workspace.clientHeight) || window.innerHeight || 600;
-        const top = parseInt(card.style.top, 10) || card.offsetTop || 0;
+        const top = card.parentElement?.hasAttribute('data-widget-grid') ? 8 : parseInt(card.style.top, 10) || card.offsetTop || 0;
         return Math.max(WIDGET_MIN_HEIGHT, workspaceHeight - top - WIDGET_MAX_BOTTOM_GAP);
     }
 
@@ -22406,6 +22432,58 @@ function wireWindow(win, id) {
 
 ;
 /* ui/js/desktop/core/widget-drawer-runtime.js */
+function openWidgetDrawerAccessibility(drawer) {
+    drawer.removeAttribute('inert');
+    drawer.setAttribute('aria-modal', 'true');
+    drawer.setAttribute('aria-hidden', 'false');
+    const mainContent = document.getElementById('main-content');
+    if (mainContent) {
+        if (drawer.dataset.mainContentWasInert === undefined) {
+            drawer.dataset.mainContentWasInert = String(mainContent.inert);
+        }
+        mainContent.inert = true;
+    }
+    if (!drawer.dataset.keyboardWired) {
+        drawer.dataset.keyboardWired = 'true';
+        drawer.addEventListener('keydown', handleWidgetDrawerTab);
+    }
+    drawer.querySelector('#vd-widget-drawer-close')?.focus({ preventScroll: true });
+}
+
+function closeWidgetDrawerAccessibility(drawer, opener) {
+    const mainContent = document.getElementById('main-content');
+    if (mainContent && drawer.dataset.mainContentWasInert !== undefined) {
+        mainContent.inert = drawer.dataset.mainContentWasInert === 'true';
+        delete drawer.dataset.mainContentWasInert;
+    }
+    if (opener?.getClientRects().length) opener.focus({ preventScroll: true });
+    drawer.setAttribute('inert', '');
+    drawer.setAttribute('aria-modal', 'false');
+    drawer.setAttribute('aria-hidden', 'true');
+}
+
+function handleWidgetDrawerTab(event) {
+    if (event.key !== 'Tab' || event.defaultPrevented) return;
+    const drawer = event.currentTarget;
+    if (!drawer.classList.contains('open')) return;
+    const focusable = [...drawer.querySelectorAll('a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])')]
+        .filter(element => element.getClientRects().length && !element.closest('[inert]'));
+    if (!focusable.length) {
+        event.preventDefault();
+        return;
+    }
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    const active = document.activeElement;
+    if (event.shiftKey && (active === first || !drawer.contains(active))) {
+        event.preventDefault();
+        last.focus({ preventScroll: true });
+    } else if (!event.shiftKey && (active === last || !drawer.contains(active))) {
+        event.preventDefault();
+        first.focus({ preventScroll: true });
+    }
+}
+
 async function renderWidgetDrawerContent(drawer) {
     drawer.querySelectorAll('.vd-widget-drawer-content').forEach(el => el.remove());
 
@@ -22571,8 +22649,6 @@ function updateTaskbarSystemButtonsForMobile() {
 
         desktopSound('menu.open');
         drawer.classList.add('open');
-        drawer.removeAttribute('inert');
-        drawer.setAttribute('aria-hidden', 'false');
         backdrop.hidden = false;
         const drawerBtn = document.getElementById('vd-widget-drawer-btn');
         if (drawerBtn) drawerBtn.setAttribute('aria-expanded', 'true');
@@ -22587,6 +22663,7 @@ function updateTaskbarSystemButtonsForMobile() {
         }
 
         renderWidgetDrawerContent(drawer);
+        openWidgetDrawerAccessibility(drawer);
     }
 
     function closeWidgetDrawer() {
@@ -22598,10 +22675,8 @@ function updateTaskbarSystemButtonsForMobile() {
         backdrop.classList.remove('active');
         if (drawerBtn) {
             drawerBtn.setAttribute('aria-expanded', 'false');
-            if (drawerBtn.getClientRects().length) drawerBtn.focus({ preventScroll: true });
         }
-        drawer.setAttribute('inert', '');
-        drawer.setAttribute('aria-hidden', 'true');
+        closeWidgetDrawerAccessibility(drawer, drawerBtn);
         window.setTimeout(() => {
             if (!drawer.classList.contains('open')) backdrop.hidden = true;
         }, 220);
