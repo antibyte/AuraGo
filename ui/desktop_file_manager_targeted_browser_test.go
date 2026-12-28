@@ -239,6 +239,7 @@ FileManager.render(document.querySelector('#host'),'fm-race','Documents',callbac
 const until=async predicate=>{const end=Date.now()+5000;while(Date.now()<end){if(predicate())return;await new Promise(r=>setTimeout(r,10));}throw Error('timed out waiting for File Manager state');};
 const root=()=>document.querySelector('#host .file-manager');
 const click=element=>{element.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));element.click();};
+const dateText=value=>{const date=new Date(value);return date.toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'})+' '+date.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'});};
 await until(()=>root()?.querySelector('[data-path="Documents/alpha.txt"]'));
 
 fmTest.delayNextRead=true;
@@ -251,23 +252,63 @@ fmTest.pending[0].resolve();
 await delayedMainRefresh;
 await until(()=>root()?.querySelector('[data-path="Other/other.txt"]'));
 if(root().querySelector('[data-path="Documents/alpha.txt"]'))throw Error('late main-view metadata response replaced the folder opened while it was pending');
-if(root().querySelector('[data-path="Other/other.txt"] .fm-col-date')?.textContent!=='2026-12-28T02:00:00Z')throw Error('late main-view metadata response lost the newer folder contents');
+const otherDate=root().querySelector('[data-path="Other/other.txt"] .fm-col-date')?.textContent;
+if(otherDate!==dateText('2026-12-28T02:00:00Z'))throw Error('late main-view metadata response lost the newer folder contents: '+otherDate);
 
 FileManager.navigateTo('fm-race','Documents');
 await until(()=>root()?.querySelector('[data-path="Documents/alpha.txt"]'));
+
+const delayedRoundTripIndex=fmTest.pending.length;
+fmTest.modifiedAt='2026-12-28T02:30:00Z';
+fmTest.delayNextRead=true;
+const delayedRoundTripRefresh=FileManager.refreshLocalFileMetadata('Documents/alpha.txt');
+await until(()=>fmTest.pending.length===delayedRoundTripIndex+1);
+fmTest.modifiedAt='2026-12-28T03:00:00Z';
+FileManager.navigateTo('fm-race','Other');
+await until(()=>root()?.querySelector('[data-path="Other/other.txt"]'));
+fmTest.modifiedAt='2026-12-28T04:00:00Z';
+FileManager.navigateTo('fm-race','Documents');
+await until(()=>root()?.querySelector('[data-path="Documents/alpha.txt"] .fm-col-date')?.textContent===dateText('2026-12-28T04:00:00Z'));
+fmTest.pending[delayedRoundTripIndex].resolve();
+await delayedRoundTripRefresh;
+if(root().querySelector('[data-path="Documents/alpha.txt"] .fm-col-date')?.textContent!==dateText('2026-12-28T04:00:00Z'))throw Error('late metadata response from before an A→B→A navigation replaced the newly loaded A listing');
+
 click(root().querySelector('[data-action="toggle-split"]'));
 await until(()=>root()?.querySelector('.fm-pane[data-pane="left"] [data-path="Documents/alpha.txt"]')&&root()?.querySelector('.fm-pane[data-pane="right"] [data-path="Documents/alpha.txt"]'));
+
+const delayedSplitRoundTripIndex=fmTest.pending.length;
+fmTest.modifiedAt='2026-12-28T04:30:00Z';
+fmTest.delayNextRead=true;
+const delayedSplitRoundTripRefresh=FileManager.refreshLocalFileMetadata('Documents/alpha.txt');
+await until(()=>fmTest.pending.length===delayedSplitRoundTripIndex+1);
+fmTest.modifiedAt='2026-12-28T05:00:00Z';
+FileManager.navigateTo('fm-race','Other');
+await until(()=>root()?.querySelector('.fm-pane[data-pane="left"] [data-path="Other/other.txt"]'));
+fmTest.modifiedAt='2026-12-28T06:00:00Z';
+FileManager.navigateTo('fm-race','Documents');
+await until(()=>root()?.querySelector('.fm-pane[data-pane="left"] [data-path="Documents/alpha.txt"] .fm-col-date')?.textContent===dateText('2026-12-28T06:00:00Z'));
+click(root().querySelector('.fm-pane[data-pane="right"]'));
+FileManager.navigateTo('fm-race','Documents');
+await until(()=>root()?.querySelector('.fm-pane[data-pane="right"] [data-path="Documents/alpha.txt"] .fm-col-date')?.textContent===dateText('2026-12-28T06:00:00Z'));
+fmTest.pending[delayedSplitRoundTripIndex].resolve();
+await delayedSplitRoundTripRefresh;
+for(const side of ['left','right']){
+  const date=root().querySelector('.fm-pane[data-pane="'+side+'"] [data-path="Documents/alpha.txt"] .fm-col-date')?.textContent;
+  if(date!==dateText('2026-12-28T06:00:00Z'))throw Error('late metadata response from before a split-pane A→B→A navigation replaced the newly loaded '+side+' pane listing: '+date);
+}
+
 fmTest.modifiedAt='2026-12-28T03:00:00Z';
 fmTest.delayNextRead=true;
+const delayedSplitIndex=fmTest.pending.length;
 const delayedSplitRefresh=FileManager.refreshLocalFileMetadata('Documents/alpha.txt');
-await until(()=>fmTest.pending.length===2);
+await until(()=>fmTest.pending.length===delayedSplitIndex+1);
 fmTest.modifiedAt='2026-12-28T04:00:00Z';
 await FileManager.refreshLocalFileMetadata('Documents/alpha.txt');
-fmTest.pending[1].resolve();
+fmTest.pending[delayedSplitIndex].resolve();
 await delayedSplitRefresh;
 for(const side of ['left','right']){
   const date=root().querySelector('.fm-pane[data-pane="'+side+'"] [data-path="Documents/alpha.txt"] .fm-col-date')?.textContent;
-  if(date!=='2026-12-28T04:00:00Z')throw Error('late same-folder refresh replaced the newest '+side+' pane metadata: '+date);
+  if(date!==dateText('2026-12-28T04:00:00Z'))throw Error('late same-folder refresh replaced the newest '+side+' pane metadata: '+date);
 }
 if(__errors.length)throw Error(__errors.join('\n'));
 }`)

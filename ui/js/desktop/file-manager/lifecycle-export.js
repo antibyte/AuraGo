@@ -38,6 +38,12 @@
             if (!isLiveInstance(instance) || isRemote(instance) || typeof instance.callbacks?.api !== 'function') continue;
             if (!matches(instance.currentPath) && ![instance.leftPane, instance.rightPane].some(pane => pane && matches(pane.currentPath))) continue;
             const refreshKey = directory.toLowerCase();
+            const navigationGeneration = instance.navigationGeneration;
+            const paneGenerations = new Map(
+                [instance.leftPane, instance.rightPane]
+                    .filter(pane => pane && matches(pane.currentPath))
+                    .map(pane => [pane, pane.navigationGeneration])
+            );
             const refreshes = instance.fileMetadataRefreshes instanceof Map ? instance.fileMetadataRefreshes : new Map();
             const refreshToken = {};
             refreshes.set(refreshKey, refreshToken);
@@ -51,8 +57,8 @@
             }
             if (!isLiveInstance(instance) || instance.fileMetadataRefreshes?.get(refreshKey) !== refreshToken) continue;
             refreshes.delete(refreshKey);
-            const currentMatches = matches(instance.currentPath);
-            const panes = [instance.leftPane, instance.rightPane].filter(pane => pane && matches(pane.currentPath));
+            const currentMatches = matches(instance.currentPath) && instance.navigationGeneration === navigationGeneration;
+            const panes = [instance.leftPane, instance.rightPane].filter(pane => pane && matches(pane.currentPath) && pane.navigationGeneration === paneGenerations.get(pane));
             if (!currentMatches && !panes.length) continue;
             const files = Array.isArray(result.files) ? result.files : [];
             const filteredFor = query => {
