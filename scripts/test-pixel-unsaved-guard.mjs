@@ -154,6 +154,49 @@ await check('single-layer names route Save through ORA', async () => {
     assert.deepEqual(saveDialogOptions.filters.map(filter => filter.extensions), [['ora']]);
 });
 
+await check('Ctrl+S protects layered and unsupported ORA documents', async () => {
+    runtime.filePath = 'Pictures/layered.png';
+    runtime.layers = [runtime.createLayer({ name: 'Background' }), runtime.createLayer({ name: 'Upper' })];
+    runtime.oraDataURL = async () => 'data:application/openraster;base64,AA==';
+    saveResult = { canceled: true };
+    const before = saveCalls;
+    await runtime.saveFile();
+    assert.deepEqual(saveDialogOptions.filters.map(filter => filter.extensions), [['ora']]);
+    assert.equal(saveCalls, before, 'Save As cancel must not write a flattened PNG');
+
+    runtime.filePath = 'Documents/unsupported.ora';
+    runtime.state.oraHasUnsupportedMetadata = true;
+    await runtime.saveFile();
+    assert.equal(saveCalls, before, 'unsupported metadata must block even an ORA overwrite');
+    assert.ok(notices.some(notice => /cannot save|OpenRaster|metadata/i.test(String(notice.message || ''))));
+    await runtime.saveFile('Pictures/flattened.png');
+    assert.equal(saveCalls, before + 1, 'an explicit raster destination may flatten the project');
+    runtime.state.oraHasUnsupportedMetadata = false;
+});
+
+await check('repeated window renders share one prompt and use the latest requested target', async () => {
+    let resolvePrompt;
+    let promptCount = 0;
+    const raceHost = makeEl('div');
+    const raceContext = marker => ({
+        esc: value => String(value == null ? '' : value),
+        t: key => marker + ':' + key,
+        api: async () => ({}), iconMarkup: () => '', notify: () => {}, readonly: false,
+        modalDialog: () => { promptCount++; return new Promise(resolve => { resolvePrompt = resolve; }); },
+        setWindowBeforeClose: () => {}, registerSessionAction: () => {}, decideSessionAction: async () => 'keep'
+    });
+    window.PixelApp.render(raceHost, 'render-race', raceContext('initial'));
+    runtime.isDirty = true;
+    window.PixelApp.render(raceHost, 'render-race', raceContext('first'));
+    window.PixelApp.render(raceHost, 'render-race', raceContext('latest'));
+    assert.equal(promptCount, 1, 'overlapping render requests share the active close question');
+    assert.equal(typeof resolvePrompt, 'function');
+    resolvePrompt('discard');
+    await new Promise(resolve => setTimeout(resolve, 0));
+    assert.ok(raceHost.innerHTML.includes('latest:pixel.open'), 'the most recent pending render is applied');
+    window.PixelApp.dispose('render-race');
+});
+
 const failures = checks.filter(line => line.startsWith('FAIL'));
 console.log(checks.join('\n'));
 if (failures.length) process.exit(1);

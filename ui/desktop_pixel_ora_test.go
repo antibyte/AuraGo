@@ -62,8 +62,14 @@ func TestPixelSaveDispatchesOraProjectsAndFlattensOtherFormats(t *testing.T) {
 		t.Fatal("saveFile must keep sending media-root paths to Save As")
 	}
 
-	saveAs := jsFunctionBodyInWindowMenuTest(t, actions, "saveFileAs: Pixel.bindRuntime(runtime, async function saveFileAs()")
-	for _, want := range []string{"initialPath: 'Pictures'", "desktop.file_dialog_png", "desktop.file_dialog_jpeg", "desktop.file_dialog_ora", "extensions: ['ora']", "defaultExtension: filters[0].extensions[0]"} {
+	saveAs := jsFunctionBodyInWindowMenuTest(t, actions, "saveFileAs: Pixel.bindRuntime(runtime, async function saveFileAs(options)")
+	for _, want := range []string{
+		"const projectOnly = !!(options && options.projectOnly)",
+		"filters = projectOnly ? [project]",
+		"initialPath: 'Pictures'", "desktop.file_dialog_png", "desktop.file_dialog_jpeg", "desktop.file_dialog_ora",
+		"extensions: ['ora']", "defaultExtension: filters[0].extensions[0]",
+		"if (projectOnly && !/\\.ora$/i.test(result.path))",
+	} {
 		if !strings.Contains(saveAs, want) {
 			t.Fatalf("saveFileAs is missing %q", want)
 		}

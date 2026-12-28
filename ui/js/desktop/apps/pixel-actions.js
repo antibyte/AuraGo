@@ -210,7 +210,16 @@
             }),
             saveFile: Pixel.bindRuntime(runtime, async function saveFile(destination) {
                                 if (!this.canvas.width || this.ctx.readonly || this.state.saveBusy) return;
-                                const path = typeof destination === 'string' ? destination : this.filePath;
+                                const explicitDestination = typeof destination === 'string';
+                                const path = explicitDestination ? destination : this.filePath;
+                                if (this.hasUnsupportedProjectContent?.() && (!explicitDestination || /\.ora$/i.test(path))) {
+                                    this.notify({ type: 'error', message: this.t('pixel.ora_close_unsupported', 'This image contains grouped layers or metadata that OpenRaster cannot preserve. Keep Pixel open and export or flatten it explicitly.') });
+                                    return;
+                                }
+                                if (!explicitDestination && path && this.hasLayerStack?.() && !/\.ora$/i.test(path)) {
+                                    await this.saveFileAs({ projectOnly: true });
+                                    return;
+                                }
                                 if (!path || /^(Photos|Music|Videos|AuraGo Documents)\//i.test(path)) { await this.saveFileAs(); return; }
                                 const previousPath = this.filePath;
                                 const historyEntry = this.history[this.historyIdx];
