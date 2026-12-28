@@ -128,6 +128,7 @@ func TestBrowserAutomationTogglePreservesDraftAndFocusBrowser(t *testing.T) {
 		t.Fatal("turning Browser Automation off lost the switch or left its settings visible")
 	}
 	waitForJSBool(t, page, `()=>document.getElementById('ba-integration-enabled-toggle')?.tabIndex===0&&document.getElementById('ba-integration-enabled-toggle')?.getAttribute('aria-checked')==='true'&&document.activeElement?.id==='ba-integration-enabled-toggle'&&document.querySelector('[data-path="browser_automation.viewport.width"]')?.value==='1513'`)
+	page.MustEval(`()=>new Promise(resolve=>requestAnimationFrame(()=>resolve(true)))`)
 	if !page.MustEval(`()=>String(AuraConfigState.get('browser_automation.viewport.width'))==='1513'&&document.activeElement?.id==='ba-integration-enabled-toggle'`).Bool() {
 		t.Fatal("Browser Automation toggle lost the edited viewport draft or focus")
 	}

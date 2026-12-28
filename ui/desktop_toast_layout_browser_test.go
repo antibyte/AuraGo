@@ -19,8 +19,8 @@ func TestDesktopToastAvoidsMaximizedWindowTitlebarBrowser(t *testing.T) {
 		nil,
 		func(*http.Request) string { return html })
 	page.MustEval(`()=>auditTest.openApp('toastprobe')`)
-	page.MustWait(`()=>!!document.querySelector('.vd-generated-frame[data-app-id="toastprobe"]')?.contentWindow.AuraDesktop?.notifications`)
-	frame := `.vd-generated-frame[data-app-id="toastprobe"]`
+	frame := page.MustElement(`.vd-generated-frame[data-app-id="toastprobe"]`).MustFrame()
+	frame.MustWait(`()=>!!window.AuraDesktop?.notifications`)
 
 	for _, configuration := range []struct {
 		theme       string
@@ -43,10 +43,7 @@ func TestDesktopToastAvoidsMaximizedWindowTitlebarBrowser(t *testing.T) {
 			win.classList.toggle('has-global-menu',globalMenus);
 			win.classList.toggle('has-window-menu',!globalMenus&&document.body.dataset.theme==='fruity');
 		}`, configuration.globalMenus)
-		page.MustEval(`async selector=>{
-			const frame=document.querySelector(selector);
-			await frame.contentWindow.AuraDesktop.notifications.show({title:'Hinweis',message:'Der pausierte Hinweis bleibt schließbar.',duration:20000});
-		}`, frame)
+		frame.MustEval(`()=>AuraDesktop.notifications.show({title:'Hinweis',message:'Der pausierte Hinweis bleibt schließbar.',duration:20000})`)
 		page.MustWait(`()=>!!document.querySelector('.vd-toast')`)
 		if !page.MustEval(`()=>{
 			const win=auditTest.state.windows.get(auditTest.state.activeWindowId).element;

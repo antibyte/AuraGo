@@ -205,7 +205,13 @@ async function baToggleIntegration(isOn, sourceToggle) {
     await renderBrowserAutomationSection(null);
     // Sync after rendering so the hidden enabled fields reflect the new state.
     setDirty(true);
-    if (restoreFocus) document.getElementById('ba-integration-enabled-toggle')?.focus();
+    if (restoreFocus) {
+        const toggle = document.getElementById('ba-integration-enabled-toggle');
+        // The layout pass moves the new switch into its group and can clear focus.
+        requestAnimationFrame(() => {
+            if (toggle?.isConnected && document.activeElement === document.body) toggle.focus();
+        });
+    }
 }
 
 // Tests the sidecar settings typed in (unsaved included); the server accepts this body shape.

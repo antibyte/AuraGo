@@ -77,7 +77,7 @@ func TestConfigRulesLatestSelectionWinsBrowser(t *testing.T) {
 	waitForJSBool(t, page, `()=>!!document.querySelector('.pw-overview-card')`)
 	got := page.MustEval(`async()=>{
  const originalFetch=window.fetch;
- const originalConfirm=window.showConfirmDialog;
+ // This page owns the fetch mock through both checks. Delete starts a separate detail reload.
  const response=(body,status=200)=>new Response(JSON.stringify(body),{status:status,headers:{'Content-Type':'application/json'}});
  const rule=(id,title)=>({rule:{id:id,title:title,enabled:true,priority:10,body:'synthetic '+title},design:''});
  window.__rulesFixtureRows=[{id:'a',title:'Alpha',enabled:true},{id:'b',title:'Beta',enabled:true}];
@@ -98,62 +98,54 @@ func TestConfigRulesLatestSelectionWinsBrowser(t *testing.T) {
   }
   return originalFetch(url,options);
  };
- try{
-  await selectSection('rules',{scrollBehavior:'auto'});
-  if(document.querySelector('.rules-editor-title')?.textContent.trim()!=='Alpha current')return 'initial rule did not load';
-  const finish=(item,body,status=200)=>item.resolve(response(body,status));
+ await selectSection('rules',{scrollBehavior:'auto'});
+ if(document.querySelector('.rules-editor-title')?.textContent.trim()!=='Alpha current')return 'initial rule did not load';
+ const finish=(item,body,status=200)=>item.resolve(response(body,status));
 
-  window.__rulesDeferred=true;
-  window.__rulesPending=[];
-  const firstA=rulesSelect('a');
-  const middleB=rulesSelect('b');
-  const lastA=rulesSelect('a');
-  if(window.__rulesPending.length!==3)return 'A-B-A requests were not queued';
-  finish(window.__rulesPending[2],rule('a','Alpha latest'));
-  await lastA;
-  finish(window.__rulesPending[1],rule('b','Beta stale'));
-  await middleB;
-  finish(window.__rulesPending[0],rule('a','Alpha stale'));
-  await firstA;
-  if(rulesState.selected!=='a'||document.querySelector('.rules-editor-title')?.textContent.trim()!=='Alpha latest'||document.getElementById('rules-id-input')?.value!=='a')return 'A-B-A stale response replaced the selected rule';
-  if(document.querySelector('.rules-card[data-rule-id="a"]')?.getAttribute('aria-pressed')!=='true'||document.querySelector('.rules-card[data-rule-id="b"]')?.getAttribute('aria-pressed')!=='false')return 'A-B-A pressed state disagrees with the editor';
+ window.__rulesDeferred=true;
+ window.__rulesPending=[];
+ const firstA=rulesSelect('a');
+ const middleB=rulesSelect('b');
+ const lastA=rulesSelect('a');
+ if(window.__rulesPending.length!==3)return 'A-B-A requests were not queued';
+ finish(window.__rulesPending[2],rule('a','Alpha latest'));
+ await lastA;
+ finish(window.__rulesPending[1],rule('b','Beta stale'));
+ await middleB;
+ finish(window.__rulesPending[0],rule('a','Alpha stale'));
+ await firstA;
+ if(rulesState.selected!=='a'||document.querySelector('.rules-editor-title')?.textContent.trim()!=='Alpha latest'||document.getElementById('rules-id-input')?.value!=='a')return 'A-B-A stale response replaced the selected rule';
+ if(document.querySelector('.rules-card[data-rule-id="a"]')?.getAttribute('aria-pressed')!=='true'||document.querySelector('.rules-card[data-rule-id="b"]')?.getAttribute('aria-pressed')!=='false')return 'A-B-A pressed state disagrees with the editor';
 
-  window.__rulesPending=[];
-  const lateError=rulesSelect('b');
-  window.__rulesDeferred=false;
-  await rulesSelect('a');
-  finish(window.__rulesPending[0],{error:'synthetic late error'},500);
-  await lateError;
-  if(rulesState.selected!=='a'||document.querySelector('.rules-editor-title')?.textContent.trim()!=='Alpha current')return 'late error replaced the current editor';
+ window.__rulesPending=[];
+ const lateError=rulesSelect('b');
+ window.__rulesDeferred=false;
+ await rulesSelect('a');
+ finish(window.__rulesPending[0],{error:'synthetic late error'},500);
+ await lateError;
+ if(rulesState.selected!=='a'||document.querySelector('.rules-editor-title')?.textContent.trim()!=='Alpha current')return 'late error replaced the current editor';
 
-  window.__rulesDeferred=true;
-  window.__rulesPending=[];
-  const lateNew=rulesSelect('a');
-  rulesNew();
-  finish(window.__rulesPending[0],rule('a','Alpha after new'));
-  await lateNew;
-  if(rulesState.selected!==null||rulesState.current?.rule?.id!==''||document.querySelector('.rules-card[aria-pressed="true"]'))return 'late response replaced the new-rule editor';
+ window.__rulesDeferred=true;
+ window.__rulesPending=[];
+ const lateNew=rulesSelect('a');
+ rulesNew();
+ finish(window.__rulesPending[0],rule('a','Alpha after new'));
+ await lateNew;
+ if(rulesState.selected!==null||rulesState.current?.rule?.id!==''||document.querySelector('.rules-card[aria-pressed="true"]'))return 'late response replaced the new-rule editor';
 
-  window.__rulesDeferred=false;
-  await rulesSelect('a');
-  window.__rulesDeferred=true;
-  window.__rulesPending=[];
-  const lateDelete=rulesSelect('b');
-  window.__rulesDeferred=false;
-  await rulesSelect('a');
-  window.showConfirmDialog=async()=>({confirmed:true});
-  await rulesDelete();
-  if(window.__rulesPending.length!==1)return 'deleted-rule race request was not queued';
-  window.__lateDeleteResolve=window.__rulesPending[0].resolve;
-  window.__lateDeletePromise=lateDelete;
-  return 'delete-pending';
- }finally{
-  window.fetch=originalFetch;
-  window.showConfirmDialog=originalConfirm;
-  delete window.__rulesFixtureRows;
-  delete window.__rulesDeferred;
-  delete window.__rulesPending;
- }
+ window.__rulesDeferred=false;
+ await rulesSelect('a');
+ window.__rulesDeferred=true;
+ window.__rulesPending=[];
+ const lateDelete=rulesSelect('b');
+ window.__rulesDeferred=false;
+ await rulesSelect('a');
+ window.showConfirmDialog=async()=>({confirmed:true});
+ await rulesDelete();
+ if(window.__rulesPending.length!==1)return 'deleted-rule race request was not queued';
+ window.__lateDeleteResolve=window.__rulesPending[0].resolve;
+ window.__lateDeletePromise=lateDelete;
+ return 'delete-pending';
 }`).String()
 	if got != "delete-pending" {
 		t.Fatalf("rules selection race: %s", got)
