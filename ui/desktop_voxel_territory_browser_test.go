@@ -199,9 +199,13 @@ func TestDesktopVoxelTerritoryObserverWithoutPointerLockBrowser(t *testing.T) {
 	page.MustNavigate(server.URL + "/fixture?native")
 	page.MustWait(`()=>window.loaded && !!document.querySelector('.vt-observe')`)
 	page.MustEval(`() => {
-		window.lockAttempts=0;
-		HTMLCanvasElement.prototype.requestPointerLock=function(){
+		window.lockAttempts=0;window.rawAttempts=0;
+		HTMLCanvasElement.prototype.requestPointerLock=function(options){
 			lockAttempts++;
+			if(options?.unadjustedMovement){
+				rawAttempts++;
+				return Promise.reject(new DOMException('Raw input unavailable','NotSupportedError'));
+			}
 			if (window.legacyLock) {
 				setTimeout(()=>document.dispatchEvent(new Event('pointerlockerror')),0);
 				return;
@@ -241,6 +245,9 @@ func TestDesktopVoxelTerritoryObserverWithoutPointerLockBrowser(t *testing.T) {
 	page.MustWait(`()=>lockAttempts>attemptsBefore && vt().mode==='play' && vt().tick>lastTick+8`)
 	page.MustEval(`()=>{key('Escape');click('.vt-modal button',3);window.attemptsBefore=lockAttempts;click('.vt-launch')}`)
 	page.MustWait(`()=>lockAttempts>attemptsBefore && !vt().observing && vt().mode==='pause'`)
+	if !page.MustEval(`()=>rawAttempts===1&&lockAttempts>rawAttempts`).Bool() {
+		t.Fatal("unsupported raw mouse input must be tried only once per game instance")
+	}
 	page.MustEval(`()=>VoxelTerritoryApp.dispose('test')`)
 }
 

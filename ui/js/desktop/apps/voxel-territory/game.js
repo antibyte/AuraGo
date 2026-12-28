@@ -115,7 +115,7 @@ export async function mountGame(host, ctx) {
         relockAfterExit = false,
         attempt = 0;
     const aim = mouseAim();
-    let pointer = null, promiseLock = false;
+    let pointer = null, promiseLock = false, rawInput = true;
     const send = (kind, data = {}) => worker?.postMessage({ kind, ...data });
     const input = (e, action, down) => send('input', { action, down, at: performance.timeOrigin + e.timeStamp });
     const turn = (dx, dy, at) => {
@@ -166,9 +166,15 @@ export async function mountGame(host, ctx) {
         if (ctx.testing) return;
         function lock(raw) {
             const failed = (error) => {
-                if (request !== attempt || !pointerWanted || mode !== 'play') return;
-                if (raw && (error?.name === 'NotSupportedError' || error instanceof TypeError)) lock(false);
-                else if (observing() || localObserver()) releasePointer();
+                if (request !== attempt || !pointerWanted) return;
+                if (raw && (error?.name === 'NotSupportedError' || error instanceof TypeError)) {
+                    // The next film may start without a fresh gesture for a second request.
+                    rawInput = false;
+                    lock(false);
+                    return;
+                }
+                if (mode !== 'play') return;
+                if (observing() || localObserver()) releasePointer();
                 else show('pause');
             };
             try {
@@ -179,7 +185,7 @@ export async function mountGame(host, ctx) {
                 failed(error);
             }
         }
-        lock(true);
+        lock(rawInput);
     }
     function screening(replay = false, trainingKey) {
         const info = programme(m.index, trainingKey ? 'training' : m.mode, document.documentElement.lang);

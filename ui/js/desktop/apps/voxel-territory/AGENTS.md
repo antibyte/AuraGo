@@ -316,6 +316,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   Keep the film skippable on audio failure and return to the menu on worker
   startup failure. Release map caches on close and destroy each GPU device once.
   `game.js` requests unadjusted pointer lock with an ordinary lock fallback.
+  Remember unsupported raw input for this game instance, including refusals
+  during the intro. A hands-free map change needs the ordinary lock directly.
   If both are unavailable, keep a local spectator running and accept mouse
   motion only over the visible active canvas. Players still pause on failure.
   `player-input.js` filters isolated mouse jumps before combining device
