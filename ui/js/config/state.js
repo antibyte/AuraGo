@@ -10,8 +10,9 @@
     const changed = new Set();
     const listeners = new Set();
     let userSecretInputValues = new WeakMap();
-    let pendingSecretInputEdits = new WeakSet();
-    let userSecretEditGestures = new WeakSet();
+    let pendingSecretInputEdits = new WeakMap();
+    let userSecretEditGestures = new WeakMap();
+    let composingSecretInputs = new WeakSet();
     // Values the server replaces wholesale, such as lists (go2rtc.streams). An
     // edit inside one marks the whole value, so the patch never carries a
     // sparse or partial copy that would replace the saved one.
@@ -66,10 +67,17 @@
         return !!element && userSecretInputValues.has(element) && userSecretInputValues.get(element) === element.value;
     }
 
+    function isMobileTextInputEvent(event) {
+        return event.inputType === 'insertText' && (
+            navigator.userAgentData?.mobile === true || window.matchMedia?.('(pointer: coarse)').matches === true
+        );
+    }
+
     function resetSecretInputState() {
         userSecretInputValues = new WeakMap();
-        pendingSecretInputEdits = new WeakSet();
-        userSecretEditGestures = new WeakSet();
+        pendingSecretInputEdits = new WeakMap();
+        userSecretEditGestures = new WeakMap();
+        composingSecretInputs = new WeakSet();
     }
 
     function clearCleanSecretInputState() {
@@ -318,22 +326,57 @@
         boundRoot = root || document;
         if (boundRoot.__auraConfigStateBound === true) return;
         boundRoot.__auraConfigStateBound = true;
-        ['keydown', 'paste', 'drop', 'compositionstart'].forEach(type => boundRoot.addEventListener(type, event => {
+        ['keydown', 'keyup', 'paste', 'drop', 'compositionstart', 'compositionend'].forEach(type => boundRoot.addEventListener(type, event => {
             const element = event.target;
-            if (event.isTrusted !== true || !isSecretInput(element)) return;
-            if (type !== 'keydown' || Array.from(event.key || '').length === 1 || event.key === 'Backspace' || event.key === 'Delete') {
-                userSecretEditGestures.add(element);
+            if (!isSecretInput(element)) return;
+            if (type === 'keyup' || type === 'compositionend') {
+                userSecretEditGestures.delete(element);
+                if (type === 'compositionend') composingSecretInputs.delete(element);
+                return;
+            }
+            if (event.isTrusted !== true) return;
+            if (type === 'compositionstart') {
+                composingSecretInputs.add(element);
+            } else if (type === 'keydown') {
+                const altGraph = event.getModifierState?.('AltGraph') === true;
+                const commandModifier = event.metaKey || (event.ctrlKey && !altGraph) || (event.altKey && !altGraph);
+                const deletion = (event.key === 'Backspace' || event.key === 'Delete') && !event.metaKey && (!event.altKey || altGraph);
+                const printable = Array.from(event.key || '').length === 1 && !commandModifier && event.key !== 'Dead' && event.key !== 'Unidentified';
+                if (deletion || printable) userSecretEditGestures.set(element, Date.now());
+            } else {
+                userSecretEditGestures.set(element, Date.now());
             }
         }, true));
+        boundRoot.addEventListener('blur', event => {
+            const element = event.target;
+            if (!isSecretInput(element)) return;
+            userSecretEditGestures.delete(element);
+            pendingSecretInputEdits.delete(element);
+            composingSecretInputs.delete(element);
+        }, true);
         boundRoot.addEventListener('beforeinput', event => {
             const element = event.target;
-            const userGesture = (element && userSecretEditGestures.has(element)) ||
-                event.inputType === 'insertFromDictation' || event.inputType === 'insertCompositionText';
+            const gestureAt = element ? userSecretEditGestures.get(element) : undefined;
+            const userGesture = gestureAt != null && Date.now() - gestureAt <= 1500;
             if (element) userSecretEditGestures.delete(element);
-            if (event.isTrusted === true && isSecretInput(element) && userGesture &&
+            const intentional = userGesture || isMobileTextInputEvent(event) ||
+                composingSecretInputs.has(element) && event.inputType === 'insertCompositionText' ||
+                event.inputType === 'insertFromComposition' || event.inputType === 'insertFromDictation';
+            if (event.isTrusted === true && isSecretInput(element) && event.inputType?.startsWith('delete') && element.value === '') {
+                pendingSecretInputEdits.delete(element);
+                return;
+            }
+            if (event.isTrusted === true && isSecretInput(element) && intentional &&
                 event.inputType && event.inputType !== 'insertReplacementText') {
-                if (!userSecretInputValues.has(element)) element.value = '';
-                pendingSecretInputEdits.add(element);
+                if (!hasUserEnteredSecretValue(element)) {
+                    userSecretInputValues.delete(element);
+                    element.value = '';
+                }
+                const pendingMarker = {};
+                pendingSecretInputEdits.set(element, pendingMarker);
+                setTimeout(() => {
+                    if (pendingSecretInputEdits.get(element) === pendingMarker) pendingSecretInputEdits.delete(element);
+                }, 0);
             }
         }, true);
         const syncEvent = event => {

@@ -4,6 +4,8 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+
+	"github.com/go-rod/rod/lib/input"
 )
 
 // Config UX wave 1, batch 4: a2a, github, here_now, homepage, netlify, remote_control,
@@ -216,15 +218,13 @@ func TestConfigWave1Batch4RuntimeAndListSecretsBrowser(t *testing.T) {
 	page.MustSetViewport(1440, 900, 1, false)
 
 	// a2a: remote agent credentials are bound to their list index; runtime tests lock while unsaved.
-	page.MustEval(`async () => { await selectSection('a2a', {scrollBehavior:'auto'}); resetDirtySnapshot(); }`)
+	page.MustEval(`async () => { await selectSection('a2a', {scrollBehavior:'auto'}); resetDirtySnapshot(); a2aAddRemoteAgent(); }`)
+	page.MustElement("#a2a-ra-apikey-0").MustFocus()
+	page.Keyboard.MustType(input.KeyT, input.KeyY, input.KeyP, input.KeyE, input.KeyD, input.Minus, input.KeyA, input.KeyG, input.KeyE, input.KeyN, input.KeyT, input.Minus, input.KeyK, input.KeyE, input.KeyY)
 	a2a := page.MustEval(`async () => {
 		const banner = document.getElementById('a2a-status-banner');
-		a2aAddRemoteAgent();
 		const key = document.getElementById('a2a-ra-apikey-0');
 		const bearer = document.getElementById('a2a-ra-bearer-0');
-		key.value = 'typed-agent-key';
-		key.dispatchEvent(new Event('input', {bubbles: true}));
-		key.dispatchEvent(new Event('change', {bubbles: true}));
 		await new Promise(resolve => setTimeout(resolve, 50));
 		const button = document.getElementById('a2a-ra-test-0');
 		window.AuraConfigActions.refresh();

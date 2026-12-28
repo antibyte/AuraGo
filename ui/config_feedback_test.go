@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/go-rod/rod"
+	"github.com/go-rod/rod/lib/input"
 )
 
 // Shared feedback building blocks of the config page (js/config/feedback.js).
@@ -434,22 +435,33 @@ func TestConfigFeedbackDraftPatchAndSecretsBrowser(t *testing.T) {
 		// A stored secret reads as an empty field: not dirty, no '' in the patch.
 		type('key', '');
 		expect('empty field keeps the mask', [S.isDirty(), S.get('demo.api_key'), 'demo' in S.buildPatch()], [false, mask, false]);
-		type('key', 'abc');
+		return JSON.stringify(failures);
+	}`)
+	page.MustElement("#key").MustFocus()
+	page.Keyboard.MustType(input.KeyA, input.KeyB, input.KeyC)
+	evalFailures(t, page, `() => {
+		const failures = [];
+		const expect = (name, actual, wanted) => { if (JSON.stringify(actual) !== JSON.stringify(wanted)) failures.push(name + ': got ' + JSON.stringify(actual) + ', want ' + JSON.stringify(wanted)); };
+		const mask = String.fromCharCode(8226).repeat(8);
+		const S = window.AuraConfigState;
 		expect('typed secret is a change', [S.isDirty(), S.buildPatch()], [true, { demo: { api_key: 'abc' } }]);
-		type('key', '');
+		const key = document.getElementById('key'); key.value = ''; S.syncFromDOM();
 		expect('clearing the field reverts to the mask', [S.isDirty(), S.get('demo.api_key')], [false, mask]);
-		// restoring the DOM never writes the mask into the field
 		S.discard();
-		expect('mask never shown', document.getElementById('key').value, '');
-		// an unset secret that stays empty is not a change either
+		expect('mask never shown', key.value, '');
+		const type = (id, value) => { const control = document.getElementById(id); control.value = value; control.dispatchEvent(new Event('input', { bubbles: true })); };
 		type('fresh', '');
 		expect('empty unset secret', S.isDirty(), false);
-
-		// draftPatch: all data-path fields under the prefixes, same nested shape as the PUT patch.
 		type('url', 'https://typed.example');
 		type('num', '587');
 		expect('patch', window.cfgDraftPatch(['demo']), { demo: { url: 'https://typed.example', port: 587, enabled: false } });
-		type('fresh', 'new-secret');
+		return JSON.stringify(failures);
+	}`)
+	page.MustElement("#fresh").MustFocus()
+	page.Keyboard.MustType(input.KeyN, input.KeyE, input.KeyW, input.Minus, input.KeyS, input.KeyE, input.KeyC, input.KeyR, input.KeyE, input.KeyT)
+	evalFailures(t, page, `() => {
+		const failures = [];
+		const expect = (name, actual, wanted) => { if (JSON.stringify(actual) !== JSON.stringify(wanted)) failures.push(name + ': got ' + JSON.stringify(actual) + ', want ' + JSON.stringify(wanted)); };
 		expect('typed secret in patch', window.cfgDraftPatch(['demo']).demo.token, 'new-secret');
 		expect('stored secret left out', 'api_key' in window.cfgDraftPatch(['demo']).demo, false);
 		expect('prefix only', Object.keys(window.cfgDraftPatch(['other'])), ['other']);

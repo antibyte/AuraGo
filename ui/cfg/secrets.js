@@ -34,25 +34,56 @@
         let secretsCache = [];
         const secretsUserInputValues = new WeakMap();
 
+        function secretsIsMobileTextInputEvent(event) {
+            return event.inputType === 'insertText' && (
+                navigator.userAgentData?.mobile === true || window.matchMedia?.('(pointer: coarse)').matches === true
+            );
+        }
+
         function secretsBindExplicitInput(input) {
-            let pending = false;
-            let userGesture = false;
-            ['keydown', 'paste', 'drop', 'compositionstart'].forEach(type => input.addEventListener(type, event => {
+            let pendingMarker = null;
+            let userGestureAt = 0;
+            let composing = false;
+            ['keydown', 'keyup', 'paste', 'drop', 'compositionstart', 'compositionend', 'blur'].forEach(type => input.addEventListener(type, event => {
+                if (type === 'keyup' || type === 'blur' || type === 'compositionend') userGestureAt = 0;
+                if (type === 'compositionend' || type === 'blur') composing = false;
+                if (type === 'blur') pendingMarker = null;
+                if (type === 'keyup' || type === 'blur' || type === 'compositionend') return;
                 if (event.isTrusted !== true) return;
-                if (type !== 'keydown' || Array.from(event.key || '').length === 1 || event.key === 'Backspace' || event.key === 'Delete') {
-                    userGesture = true;
+                if (type === 'compositionstart') {
+                    composing = true;
+                } else if (type === 'keydown') {
+                    const altGraph = event.getModifierState?.('AltGraph') === true;
+                    const commandModifier = event.metaKey || (event.ctrlKey && !altGraph) || (event.altKey && !altGraph);
+                    const deletion = (event.key === 'Backspace' || event.key === 'Delete') && !event.metaKey && (!event.altKey || altGraph);
+                    const printable = Array.from(event.key || '').length === 1 && !commandModifier && event.key !== 'Dead' && event.key !== 'Unidentified';
+                    if (deletion || printable) userGestureAt = Date.now();
+                } else {
+                    userGestureAt = Date.now();
                 }
             }, true));
             input.addEventListener('beforeinput', event => {
-                const intentional = userGesture || event.inputType === 'insertFromDictation' || event.inputType === 'insertCompositionText';
-                userGesture = false;
+                const userGesture = userGestureAt !== 0 && Date.now() - userGestureAt <= 1500;
+                userGestureAt = 0;
+                const intentional = userGesture || secretsIsMobileTextInputEvent(event) ||
+                    composing && event.inputType === 'insertCompositionText' ||
+                    event.inputType === 'insertFromComposition' || event.inputType === 'insertFromDictation';
+                if (event.isTrusted === true && event.inputType?.startsWith('delete') && input.value === '') {
+                    pendingMarker = null;
+                    return;
+                }
                 if (event.isTrusted !== true || !intentional || !event.inputType || event.inputType === 'insertReplacementText') return;
-                if (!secretsUserInputValues.has(input)) input.value = '';
-                pending = true;
+                if (!secretsUserInputValues.has(input) || secretsUserInputValues.get(input) !== input.value) {
+                    secretsUserInputValues.delete(input);
+                    input.value = '';
+                }
+                const marker = {};
+                pendingMarker = marker;
+                setTimeout(() => { if (pendingMarker === marker) pendingMarker = null; }, 0);
             }, true);
             input.addEventListener('input', event => {
-                if (event.isTrusted === true && pending) secretsUserInputValues.set(input, input.value);
-                pending = false;
+                if (event.isTrusted === true && pendingMarker !== null) secretsUserInputValues.set(input, input.value);
+                pendingMarker = null;
                 if (secretsUserInputValues.get(input) !== input.value) {
                     secretsUserInputValues.delete(input);
                     input.value = '';

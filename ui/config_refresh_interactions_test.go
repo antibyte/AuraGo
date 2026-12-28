@@ -294,8 +294,11 @@ func TestConfigRefreshInteractionsBrowser(t *testing.T) {
 	 window.__writes=[];
 	 window.fetch=(url,opts)=>{if(opts?.method==='PUT') window.__writes.push(String(url)); return String(url)==='/api/providers' && opts?.method==='PUT' ? Promise.resolve(new Response('{"status":"ok"}',{headers:{'Content-Type':'application/json'}})) : window.__originalFetch(url,opts);};
 	 document.getElementById('prov-id').value='fixture-second'; document.getElementById('prov-name').value='Local preview';
-	 document.getElementById('prov-url').value='https://provider.fixture.invalid/v1'; document.getElementById('prov-key').value='local-fixture-only';
+	 document.getElementById('prov-url').value='https://provider.fixture.invalid/v1';
 	}`)
+	page.MustElement(`[data-prov-tab="auth"]`).MustClick()
+	page.MustElement("#prov-key").MustFocus()
+	page.Keyboard.MustType(input.KeyL, input.KeyO, input.KeyC, input.KeyA, input.KeyL, input.Minus, input.KeyF, input.KeyI, input.KeyX, input.KeyT, input.KeyU, input.KeyR, input.KeyE, input.Minus, input.KeyO, input.KeyN, input.KeyL, input.KeyY)
 	page.MustElement("#prov-save-btn").MustClick()
 	waitForJSBool(t, page, `() => !document.getElementById('provider-dialog')`)
 	if !page.MustEval(`() => JSON.stringify(window.__writes)==='["/api/providers"]'`).Bool() {
