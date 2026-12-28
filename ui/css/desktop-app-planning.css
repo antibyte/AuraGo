@@ -744,6 +744,27 @@
     }
 }
 
+/* Webamp paints its own skin. Only keyboard focus adds a ring. */
+.desktop-body #webamp #main-window :is([role="button"], #volume input):focus-visible {
+    outline: 2px solid white;
+    outline-offset: -2px;
+    box-shadow: inset 0 0 0 3px black;
+}
+
+#webamp-context-menu .context-menu li:focus-visible,
+#webamp-context-menu .context-menu li a:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -2px;
+}
+
+#webamp-context-menu .context-menu li.parent[aria-expanded="false"] > ul {
+    display: none;
+}
+
+#webamp-context-menu .context-menu li.parent[aria-expanded="true"] > ul {
+    display: block;
+}
+
 .vd-webamp-launcher {
     display: flex;
     flex-direction: column;

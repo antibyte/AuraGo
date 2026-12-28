@@ -284,8 +284,8 @@ func TestDesktopWindowMenuSelectiveMigration(t *testing.T) {
 		{
 			name:     "music player",
 			body:     jsFunctionBodyInWindowMenuTest(t, mainText, "async function renderMusicPlayer(id)"),
-			removed:  []string{`vd-webamp-launcher-actions`, `data-action="refresh-music"`, `data-action="load-folder"`, `data-action="reopen-webamp"`},
-			retained: []string{`data-track-count`, `data-folder`},
+			removed:  []string{`data-action="refresh-music"`, `data-action="load-folder"`, `data-action="reopen-webamp"`},
+			retained: []string{`data-track-count`, `data-folder`, `data-webamp-action="play"`, `data-webamp-action="pause"`, `data-webamp-volume`},
 		},
 		{
 			name:     "launchpad",

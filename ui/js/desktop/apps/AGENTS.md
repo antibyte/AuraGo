@@ -8246,10 +8246,14 @@ Verification (System World):
   load failures. Webamp starts in its built-in double-size mode when
   `webampHasRoomForDoubleSize()` finds at least 640x640 px in
   `vd-window-layer`; cramped desktops keep the classic 275 px size, and
-  Webamp's own menu can still toggle the mode. The AuraGo launcher keeps
-  named, focusable play/pause, playlist, equalizer and close buttons plus a
-  keyboard-operable volume slider and localized keyboard help. Keep the
-  Webamp skin and vendored library unchanged. Verify
+  Webamp's own menu can still toggle the mode. `openApp('music-player')`
+  starts the standalone player. Bind names, focus and keyboard actions to
+  the portal's controls after rendering and release bindings on disposal.
+  Mirror expansion of its separate menu portal for clicks and keyboard
+  navigation. Escape must return focus to the menu button.
+  Keep the Webamp skin and vendored library unchanged. The separate
+  launcher retains direct playback controls and help, with folder actions
+  in the window menu. Verify `TestDesktopAuroraBrowser`,
   `TestDesktopMusicPlayerUsesLocalWebamp` and
   `TestDesktopMusicPlayerAccessibleControlsBrowser`. No child DOX file needed.
 - The todo window stays readable while it refreshes: a reload restores the

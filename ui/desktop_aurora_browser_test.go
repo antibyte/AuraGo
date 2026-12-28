@@ -116,6 +116,7 @@ func TestDesktopAuroraBrowser(t *testing.T) {
 		verifyWriterShell(t, page, dir)
 		return
 	}
+	verifyStandaloneWebampKeyboard(t, page)
 	for _, theme := range []string{"standard", "fruity-light", "fruity-dark"} {
 		page.MustEval(`theme=>fixtureTheme(theme)`, theme)
 		page.MustEval(`async()=>{await fixtureOpen('files');await fixtureOpen('settings');await fixtureOpen('agent-chat');fixtureArrange()}`)
