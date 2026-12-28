@@ -62,6 +62,7 @@
   "config.devices.delete_confirm_title": "要删除设备吗？",
   "config.devices.protocol_label": "协议",
   "config.devices.protocol_none": "无远程访问",
+  "config.devices.protocol_saved_empty": "保存时未设置协议",
   "config.devices.protocol_ssh": "SSH",
   "config.devices.protocol_vnc": "VNC",
   "config.devices.protocol_rdp": "RDP",

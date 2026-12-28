@@ -62,6 +62,7 @@
   "config.devices.delete_confirm_title": "Eliminare il dispositivo?",
   "config.devices.protocol_label": "Protocollo",
   "config.devices.protocol_none": "Nessun accesso remoto",
+  "config.devices.protocol_saved_empty": "Salvato senza protocollo",
   "config.devices.protocol_ssh": "SSH",
   "config.devices.protocol_vnc": "VNC",
   "config.devices.protocol_rdp": "RDP",

@@ -62,6 +62,7 @@
   "config.devices.delete_confirm_title": "Usunąć urządzenie?",
   "config.devices.protocol_label": "Protokół",
   "config.devices.protocol_none": "Brak dostępu zdalnego",
+  "config.devices.protocol_saved_empty": "Zapisano bez protokołu",
   "config.devices.protocol_ssh": "SSH",
   "config.devices.protocol_vnc": "VNC",
   "config.devices.protocol_rdp": "RDP",

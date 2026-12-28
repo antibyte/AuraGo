@@ -223,7 +223,7 @@ func handleUpdateDevice(s *Server) http.HandlerFunc {
 		if !ok {
 			return
 		}
-		if req.Protocol != inventory.ProtocolRDP && existingProtocol != inventory.ProtocolRDP && fileAccess != nil {
+		if req.Protocol != inventory.ProtocolRDP && fileAccess != nil {
 			jsonCodedError(w, "file_access_invalid", "file access settings require rdp protocol", http.StatusBadRequest)
 			return
 		}

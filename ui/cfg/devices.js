@@ -211,7 +211,7 @@ async function devicesShowModal(id) {
         document.getElementById('device-edit-id').value = d.id;
         document.getElementById('device-field-name').value = d.name || '';
         devicesSetSelectValue(document.getElementById('device-field-type'), d.type || 'generic');
-        devicesSetSelectValue(document.getElementById('device-field-protocol'), d.protocol || 'ssh');
+        devicesSetSelectValue(document.getElementById('device-field-protocol'), d.protocol ?? '', t('config.devices.protocol_saved_empty'));
         document.getElementById('device-field-ip').value = d.ip_address || '';
         document.getElementById('device-field-port').value = d.port ?? 22;
         document.getElementById('device-field-username').value = d.username || '';
@@ -234,7 +234,13 @@ function devicesCloseModal() {
     closeModal(DEVICE_DIALOG);
 }
 
-function devicesSetSelectValue(select, value) {
+function devicesSetSelectValue(select, value, emptyLabel) {
+    if (value === '' && emptyLabel && !Array.from(select.options).some(option => option.value === '')) {
+        const option = document.createElement('option');
+        option.value = '';
+        option.textContent = emptyLabel;
+        select.appendChild(option);
+    }
     if (value && !Array.from(select.options).some(option => option.value === value)) {
         const option = document.createElement('option');
         option.value = value;
@@ -287,7 +293,7 @@ async function devicesSave() {
     const credentialId = (document.getElementById('device-field-credential').value || '').trim();
     const editId = document.getElementById('device-edit-id').value;
     const isEdit = !!editId;
-    const protocol = document.getElementById('device-field-protocol').value || 'ssh';
+    const protocol = document.getElementById('device-field-protocol').value;
     const existing = isEdit ? devicesCache.find(device => device.id === editId) : null;
     const portValue = Number.parseInt(document.getElementById('device-field-port').value, 10);
     if (existing && String(existing.protocol || '').trim().toLowerCase() === 'rdp' && protocol !== 'rdp') {

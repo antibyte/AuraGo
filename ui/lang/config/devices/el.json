@@ -62,6 +62,7 @@
   "config.devices.delete_confirm_title": "Διαγραφή συσκευής;",
   "config.devices.protocol_label": "Πρωτόκολλο",
   "config.devices.protocol_none": "Χωρίς απομακρυσμένη πρόσβαση",
+  "config.devices.protocol_saved_empty": "Αποθηκεύτηκε χωρίς πρωτόκολλο",
   "config.devices.protocol_ssh": "SSH",
   "config.devices.protocol_vnc": "VNC",
   "config.devices.protocol_rdp": "RDP",

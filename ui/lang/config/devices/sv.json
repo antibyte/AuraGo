@@ -62,6 +62,7 @@
   "config.devices.delete_confirm_title": "Ta bort enhet?",
   "config.devices.protocol_label": "Protokoll",
   "config.devices.protocol_none": "Ingen fjärråtkomst",
+  "config.devices.protocol_saved_empty": "Sparad utan protokoll",
   "config.devices.protocol_ssh": "SSH",
   "config.devices.protocol_vnc": "VNC",
   "config.devices.protocol_rdp": "RDP",
