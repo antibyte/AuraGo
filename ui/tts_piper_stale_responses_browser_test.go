@@ -21,7 +21,7 @@ func TestPiperVoiceBrowseRejectsStaleResponsesBrowser(t *testing.T) {
         window.fetch=(url,options={})=>{
             const path=String(url);
             if(path==='/api/piper/status')return Promise.resolve(new Response(JSON.stringify({status:'disabled'}),{headers:{'Content-Type':'application/json'}}));
-            if(path==='/api/piper/voices')return new Promise(resolve=>window.piperVoicePending.push((status,body)=>resolve(new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json'}}))));
+            if(path==='/api/piper/voices')return new Promise(resolve=>window.piperVoicePending.push((status,body)=>resolve({status,ok:status>=200&&status<300,json:async()=>body})));
             return original(url,options);
         };
     }`)

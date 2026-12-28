@@ -81,6 +81,8 @@ func TestConfigRulesActionReloadPreservesSelectionAndEditorFocusBrowser(t *testi
   designInput.focus();
   designInput.value='Typed synthetic caret draft\n'+designInput.value;
   designInput.setSelectionRange(5,5);
+  // Let Chromium finish scrolling the caret into view before the user scrolls.
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
   designInput.scrollTop=96;
   designInput.dispatchEvent(new Event('input',{bubbles:true}));
   finishList();

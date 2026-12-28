@@ -112,9 +112,9 @@ const virtualComputersRepairFixture = `() => {
  };
 }`
 
-func loadRepairUXApp(t *testing.T, windowID string, status string) *rod.Page {
+func loadRepairUXApp(t *testing.T, browser *rod.Browser, windowID string, status string) *rod.Page {
 	t.Helper()
-	page := newSmokeBrowser(t).MustPage("about:blank").Timeout(60 * time.Second)
+	page := browser.MustPage("about:blank").Timeout(60 * time.Second)
 	page.MustWaitLoad()
 	page.MustEval(virtualComputersOverhaulFixture)
 	page.MustEval(virtualComputersRepairFixture)
@@ -136,7 +136,8 @@ func loadRepairUXApp(t *testing.T, windowID string, status string) *rod.Page {
 
 func TestVirtualComputersRepairDegradesAndBlocksAffectedJobsBrowser(t *testing.T) {
 	requirePrecisionBrowserSmoke(t)
-	page := loadRepairUXApp(t, "repair-gates-agent-jobs", `{"repair_required":true,"setup":{"running":false}}`)
+	browser := newSmokeBrowser(t)
+	page := loadRepairUXApp(t, browser, "repair-gates-agent-jobs", `{"repair_required":true,"setup":{"running":false}}`)
 	for index, section := range []string{"machines", "workspaces", "volumes"} {
 		if index > 0 {
 			page.MustElement(`[data-action="section"][data-section="` + section + `"]`).MustClick()
@@ -163,6 +164,7 @@ func TestVirtualComputersRepairDegradesAndBlocksAffectedJobsBrowser(t *testing.T
 		t.Fatal("repair-required agent jobs remained startable or setup ran automatically")
 	}
 	page.MustEval(`() => window.VirtualComputersApp.dispose('repair-gates-agent-jobs')`)
+	page.MustClose()
 
 	for _, check := range []struct {
 		name   string
@@ -171,7 +173,7 @@ func TestVirtualComputersRepairDegradesAndBlocksAffectedJobsBrowser(t *testing.T
 		{name: "workspace-not-ready", status: `{"repair_required":false,"workspace_ready":false,"workspace_agent_upgrade_required":false,"capabilities":{"volume_retention":true}}`},
 		{name: "workspace-upgrade-required", status: `{"repair_required":false,"workspace_ready":true,"workspace_agent_upgrade_required":true,"capabilities":{"volume_retention":true}}`},
 	} {
-		page = loadRepairUXApp(t, check.name, check.status)
+		page = loadRepairUXApp(t, browser, check.name, check.status)
 		for index, section := range []string{"machines", "workspaces", "volumes"} {
 			if index > 0 {
 				page.MustElement(`[data-action="section"][data-section="` + section + `"]`).MustClick()
@@ -198,9 +200,10 @@ func TestVirtualComputersRepairDegradesAndBlocksAffectedJobsBrowser(t *testing.T
 			t.Fatal("workspace readiness failure triggered an automatic mutation")
 		}
 		page.MustEval(`id => window.VirtualComputersApp.dispose(id)`, check.name)
+		page.MustClose()
 	}
 
-	page = loadRepairUXApp(t, "legacy-status", `{"repair_required":false,"capabilities":{"volume_retention":true}}`)
+	page = loadRepairUXApp(t, browser, "legacy-status", `{"repair_required":false,"capabilities":{"volume_retention":true}}`)
 	if got := page.MustElement(".vc-status").MustText(); !strings.Contains(got, "desktop.virtual_computers_health_operational") {
 		t.Fatalf("legacy status without workspace fields = %q, want existing behavior", got)
 	}
@@ -208,8 +211,9 @@ func TestVirtualComputersRepairDegradesAndBlocksAffectedJobsBrowser(t *testing.T
 		t.Fatal("legacy status without workspace fields was treated as a failed check")
 	}
 	page.MustEval(`() => window.VirtualComputersApp.dispose('legacy-status')`)
+	page.MustClose()
 
-	page = loadRepairUXApp(t, "repair-gates-volume-only", `{"repair_required":false,"setup":{"running":false}}`)
+	page = loadRepairUXApp(t, browser, "repair-gates-volume-only", `{"repair_required":false,"setup":{"running":false}}`)
 	if got := page.MustElement(".vc-status").MustText(); !strings.Contains(got, "desktop.virtual_computers_health_degraded") {
 		t.Fatalf("volume-only repair status = %q, want degraded", got)
 	}
@@ -218,12 +222,13 @@ func TestVirtualComputersRepairDegradesAndBlocksAffectedJobsBrowser(t *testing.T
 		t.Fatal("volume-retention repair blocked unrelated agent jobs")
 	}
 	page.MustEval(`() => window.VirtualComputersApp.dispose('repair-gates-volume-only')`)
+	page.MustClose()
 }
 
 func TestVirtualComputersRunningSetupBannerBrowser(t *testing.T) {
 	requirePrecisionBrowserSmoke(t)
 	started := time.Now().Add(-125 * time.Second).UTC().Format(time.RFC3339)
-	page := loadRepairUXApp(t, "setup-running", `{"setup":{"running":true,"action":"install","started_at":"`+started+`","finished_at":"","last_state":"","last_message":""}}`)
+	page := loadRepairUXApp(t, newSmokeBrowser(t), "setup-running", `{"setup":{"running":true,"action":"install","started_at":"`+started+`","finished_at":"","last_state":"","last_message":""}}`)
 	banner := page.MustElement(`[data-role="setup-banner"][role="status"]`)
 	if text := banner.MustText(); !strings.Contains(text, "RUNNING 2 min") {
 		t.Fatalf("running banner does not show the elapsed time: %q", text)
@@ -253,7 +258,7 @@ func TestVirtualComputersRunningSetupBannerBrowser(t *testing.T) {
 
 func TestVirtualComputersRepairRequiredBannerStartsSetupBrowser(t *testing.T) {
 	requirePrecisionBrowserSmoke(t)
-	page := loadRepairUXApp(t, "repair-required", `{"repair_required":true,"setup":{"running":false}}`)
+	page := loadRepairUXApp(t, newSmokeBrowser(t), "repair-required", `{"repair_required":true,"setup":{"running":false}}`)
 	page.MustElement(`[data-role="repair-banner"][role="alert"]`)
 	page.MustElement(`[data-action="select-machine"][data-id="vm-1"]`)
 	page.MustElement(`[data-action="assign-agent"][disabled]`)
@@ -296,7 +301,7 @@ func TestVirtualComputersRepairRequiredBannerStartsSetupBrowser(t *testing.T) {
 
 func TestVirtualComputersRepairFailureStaysVisibleBrowser(t *testing.T) {
 	requirePrecisionBrowserSmoke(t)
-	page := loadRepairUXApp(t, "repair-failed", `{"repair_required":true,"setup":{"running":false}}`)
+	page := loadRepairUXApp(t, newSmokeBrowser(t), "repair-failed", `{"repair_required":true,"setup":{"running":false}}`)
 	const detail = `Incompatible workspace assets <img id="unexpected">`
 	page.MustEval(`detail => {
  const inner = window.fetch;
@@ -334,7 +339,7 @@ func TestVirtualComputersRepairFailureStaysVisibleBrowser(t *testing.T) {
 
 func TestVirtualComputersOlderBackendShowsNoBannerBrowser(t *testing.T) {
 	requirePrecisionBrowserSmoke(t)
-	page := loadRepairUXApp(t, "old-backend", `{}`)
+	page := loadRepairUXApp(t, newSmokeBrowser(t), "old-backend", `{}`)
 	page.MustElement(`[data-action="select-machine"][data-id="vm-1"]`)
 	page.MustElement(`[data-action="assign-agent"]:not([disabled])`)
 	if page.MustEval(`() => !!document.querySelector('[data-role="setup-banner"], [data-role="repair-banner"]')`).Bool() {

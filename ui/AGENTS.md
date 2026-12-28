@@ -48,7 +48,8 @@ New app-scoped prefixes must contain no `ad` substring; verify
 
 - Rule-card selection, editor data and accessible pressed state follow the latest selection request. Save, restore and delete reloads honor their initiating selection generation; a late list response preserves the current editor node and does not replace a newer rule. Ignore late success and error responses after another selection, new-rule creation or deletion. Verify `TestConfigRulesLatestSelectionWinsBrowser`, `TestConfigRulesReloadPreservesCurrentSelectionAndDraftBrowser` and `TestConfigRulesActionReloadPreservesSelectionAndEditorFocusBrowser`.
 
-- Rule metadata fields adapt to the width of their editor panel and keep the Enabled help readable without horizontal overflow. Verify `TestConfigRulesMetadataAdaptsToPanelWidthBrowser`.
+- Rule metadata fields adapt to the width of their editor panel and keep the Enabled help below the switch at full field width, including after shared switch styling. Verify `TestConfigRulesMetadataAdaptsToPanelWidthBrowser`.
+- Heartbeat window controls combine the day/night heading and field label, with the matching help text. Check the browser accessibility tree with `TestConfigHeartbeatTimeWindowsBrowser`.
 
 - Integration readiness messages identify missing required fields and link to them so keyboard and pointer users can focus the exact field. Ansible local mode does not require sidecar URL or token; sidecar mode requires both. Generic integration test success uses one localized line and does not append a server message in another language. Verify `TestConfigIntegrationRequirementsNameAndFocusFieldsBrowser` and `TestConfigIntegrationSuccessStaysLocalizedBrowser`.
 
@@ -1173,8 +1174,9 @@ New app-scoped prefixes must contain no `ad` substring; verify
   telephone profile; it must not expose a second editable copy of `sip.voice`
   or the agent inbound route/delay.
 - Piper's voice catalog stays disabled while `tts.piper.enabled` is off. Show a
-  localized prerequisite beside the action and link it to the existing switch;
-  guard direct browse calls too. Bind catalog results and selection to the
+  localized prerequisite beside the action. Its link focuses the existing
+  switch without changing the route or dismissing a new dialog. Also
+  guard direct browse calls. Bind catalog results and selection to the
   enabled TTS page and latest request so delayed success or failure cannot
   replace a newer catalog. Render Piper and Supertonic choices as native
   keyboard-operable buttons. Keep retry available for catalog request failures

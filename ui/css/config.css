@@ -6363,10 +6363,11 @@ transform:none; filter:none;
     font-weight: 820;
 }
 
-.pw-page[data-workspace-page="config"] .rules-toggle-field {
+.pw-page[data-workspace-page="config"] .rules-grid-meta .field-group.rules-toggle-field {
     display: flex;
     flex-direction: column;
     justify-content: center;
+    align-items: stretch;
 }
 
 .pw-page[data-workspace-page="config"] .rules-textarea {

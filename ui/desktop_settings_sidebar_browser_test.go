@@ -13,7 +13,7 @@ import (
 func TestDesktopSettingsMobileSidebarBrowser(t *testing.T) {
 	requirePrecisionBrowserSmoke(t)
 	words := readDesktopAssetText(t, "lang/desktop/de.json")
-	wordsJSON, err := json.Marshal(words)
+	wordsJSON, err := json.Marshal(json.RawMessage(words))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -34,14 +34,15 @@ SettingsApp.render(document.querySelector('#settings'),{...ctx,category:'system'
 	defer page.Close()
 	page.MustSetViewport(390, 844, 1, false)
 	page.MustWaitLoad()
-	page.Timeout(10 * time.Second).MustWait(`()=>document.querySelector('.vd-settings-nav')`)
-	page.MustEval(`()=>{
+	page.Timeout(10 * time.Second).MustWait(`()=>!!document.querySelector('.vd-settings-nav')`)
+	page.MustEval(`async()=>{
     const windowEl=document.querySelector('#settings-window'),titlebar=windowEl.querySelector('.vd-window-titlebar');
     let toggle=document.querySelector('.vd-settings-hamburger');
-    const openAndCheck=()=>{
+    const openAndCheck=async()=>{
         toggle=document.querySelector('.vd-settings-hamburger');
         toggle.click();
         const sidebar=document.querySelector('.vd-settings-sidebar'),nav=sidebar.querySelector('[data-section]'),label=nav.querySelector('.vd-settings-nav-title');
+        await Promise.all(sidebar.getAnimations().map(animation=>animation.finished));
         const titleRect=titlebar.getBoundingClientRect(),labelRect=label.getBoundingClientRect();
         if(!sidebar.classList.contains('open')||toggle.getAttribute('aria-expanded')!=='true')throw Error('Mobile settings menu did not expose its expanded state');
         if(document.activeElement!==nav)throw Error('Opening the mobile settings menu must put focus on its first visible category');
@@ -51,12 +52,12 @@ SettingsApp.render(document.querySelector('#settings'),{...ctx,category:'system'
         return nav;
     };
     toggle.focus();
-    let nav=openAndCheck();
+    let nav=await openAndCheck();
     nav.click();
     toggle=document.querySelector('.vd-settings-hamburger');
     if(document.querySelector('.vd-settings-sidebar').classList.contains('open')||toggle.getAttribute('aria-expanded')!=='false'||document.activeElement!==toggle)throw Error('Category selection did not close the menu and restore its toggle focus');
     windowEl.classList.add('maximized');
-    nav=openAndCheck();
+    nav=await openAndCheck();
 }`)
 	page.MustSetViewport(1280, 844, 1, false)
 	page.Timeout(5 * time.Second).MustWait(`()=>{

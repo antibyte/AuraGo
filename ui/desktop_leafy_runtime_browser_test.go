@@ -261,6 +261,10 @@ func TestDesktopLeafyRuntimeBrowser(t *testing.T) {
             throw Error('Loupe kept pointer capture');
         document.querySelector('.vd-leafy-panel [data-action="close"]').click();
     }`, loupePoint.Get("x").Num(), loupePoint.Get("y").Num())
+	page.MustEval(`() => {
+        aurora.state.bootstrap.shortcuts = [{id:'app-files', target_type:'app', target_id:'files', name:'Files'}];
+        aurora.renderIcons();
+    }`)
 	for _, theme := range []string{"standard", "fruity-dark", "fruity-light"} {
 		for _, size := range [][2]int{{1920, 1080}, {1366, 768}, {390, 844}} {
 			page.MustSetViewport(size[0], size[1], 1, size[0] < 821)
@@ -284,7 +288,7 @@ func TestDesktopLeafyRuntimeBrowser(t *testing.T) {
                         const stack=document.elementsFromPoint(x,y),foliage=stack.indexOf(canvas);
                         if(foliage<0||stack.indexOf(win)<0||stack.indexOf(win)>foliage)throw Error('Leafy covers an open window');
                         if(innerWidth>820&&[icons,widgets].some(el=>getComputedStyle(el).display!=='none'&&stack.indexOf(el)<=foliage))throw Error('Leafy must grow above desktop icons and widgets');
-                        if(innerWidth<=820){const icon=document.querySelector('.vd-icon');if(icon){const ir=icon.getBoundingClientRect(),iconStack=document.elementsFromPoint(ir.left+ir.width/2,ir.top+ir.height/2),iconAt=iconStack.indexOf(icon),canvasAt=iconStack.indexOf(canvas);if(iconAt<0||canvasAt<0||iconAt>=canvasAt)throw Error('Narrow desktop icons must remain above Leafy');}}
+                        if(innerWidth<=820){const icon=document.querySelector('.vd-icon');if(!icon)throw Error('Leafy icon fixture missing');const ir=icon.getBoundingClientRect(),iconStack=document.elementsFromPoint(ir.left+ir.width/2,ir.top+ir.height/2),iconAt=iconStack.indexOf(icon),canvasAt=iconStack.indexOf(canvas);if(iconAt<0||canvasAt<0||iconAt>=canvasAt)throw Error('Narrow desktop icons must remain above Leafy');}
                     } finally {layers.forEach((el,i)=>el.style.pointerEvents=saved[i]);}
                 }`)
 				suffix := ""

@@ -290,7 +290,7 @@ function renderTTSSection(section) {
     html += '<div class="field-label">' + t('config.tts.piper_voice_label') + '</div>';
     html += '<div class="field-help">' + t('config.tts.piper_voice_help') + '</div>';
     html += '<div id="piper-voice-disabled-note" class="field-help" role="note"' + (piperEnabled ? ' hidden' : '') + '>';
-    html += escapeHtml(t('config.tts.piper_voice_requires_enabled')) + ' <a href="#tts-piper-enabled-toggle" onclick="document.getElementById(\'tts-piper-enabled-toggle\')?.focus()">' + escapeHtml(t('config.tts.piper_enabled_label')) + '</a></div>';
+    html += escapeHtml(t('config.tts.piper_voice_requires_enabled')) + ' <a href="#tts-piper-enabled-toggle" onclick="event.preventDefault();document.getElementById(\'tts-piper-enabled-toggle\')?.focus()">' + escapeHtml(t('config.tts.piper_enabled_label')) + '</a></div>';
     html += '<div class="tts-voice-row">';
     html += '<input class="field-input" type="text" id="piper-voice-input" data-path="tts.piper.voice" value="' + escapeAttr(piperData.voice || 'de_DE-thorsten-high') + '">';
     html += '<button type="button" class="btn-save cfg-save-btn" id="piper-browse-voices-btn"' + (piperEnabled ? '' : ' disabled aria-describedby="piper-voice-disabled-note"') + ' onclick="piperBrowseVoices()">' + cfgIcon('search') + '<span>' + t('config.tts.piper_browse_voices') + '</span></button>';

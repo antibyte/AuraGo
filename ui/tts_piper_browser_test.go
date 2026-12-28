@@ -32,19 +32,21 @@ func TestPiperVoiceBrowseRequiresEnabledContainerBrowser(t *testing.T) {
   button.click();
   piperBrowseVoices();
   if(voiceRequests!==0||document.getElementById('tts-voice-dialog')?.classList.contains('active'))return 'disabled browser action reached the voice request';
+  const beforeLink=location.hash;
   note.querySelector('a')?.click();
+  if(location.hash!==beforeLink)return 'prerequisite link navigated away from TTS';
   if(document.activeElement!==toggle)return 'prerequisite link did not focus the Piper switch';
   toggle.click();
   await Promise.resolve();
   if(button.disabled||!note.hidden||button.hasAttribute('aria-describedby'))return 'enabled Piper did not unlock the voice browser';
   button.click();
   if(voiceRequests!==1)return 'enabled voice browser did not use the mocked catalog';
-  await new Promise(resolve=>requestAnimationFrame(resolve));
+  for(let i=0;i<100&&!document.querySelector('#piper-voice-list [data-cfg-retry]');i++)await new Promise(resolve=>requestAnimationFrame(resolve));
   const retry=document.querySelector('#piper-voice-list [data-cfg-retry]');
   if(!retry)return 'transient catalog error did not offer retry';
   retry.click();
   if(voiceRequests!==2)return 'catalog retry did not issue the second mocked request';
-  await new Promise(resolve=>requestAnimationFrame(resolve));
+  for(let i=0;i<100&&!document.querySelector('#piper-voice-list .pw-empty-state');i++)await new Promise(resolve=>requestAnimationFrame(resolve));
   if(!document.querySelector('#piper-voice-list .pw-empty-state'))return 'successful empty catalog did not replace transient error';
   return 'ok';
  }finally{

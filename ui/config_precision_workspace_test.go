@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/go-rod/rod/lib/input"
+	"github.com/go-rod/rod/lib/proto"
 )
 
 func TestConfigPrecisionWorkspaceIsOptIn(t *testing.T) {
@@ -387,6 +388,46 @@ func TestConfigStateBrowserSmoke(t *testing.T) {
 	}
 }
 
+func TestConfigHeartbeatTimeWindowsBrowser(t *testing.T) {
+	requirePrecisionBrowserSmoke(t)
+	page := newSmokeBrowser(t).MustPage(configRefreshFixtureOrigin(t, "de", true) + "/config#heartbeat").Timeout(45 * time.Second)
+	defer page.MustClose()
+	waitForJSBool(t, page, `() => !!document.querySelector('.hb-night-card select')`)
+	if err := (proto.AccessibilityEnable{}).Call(page); err != nil {
+		t.Fatal(err)
+	}
+	for _, window := range []struct{ key, name, help string }{
+		{"day", "Tag-Zeitfenster", "Tageszeitfenster"},
+		{"night", "Nacht-Zeitfenster", "Nachtzeitfenster"},
+	} {
+		for _, field := range []struct{ key, name string }{{"start", "Beginn"}, {"end", "Ende"}, {"interval", "Intervall"}} {
+			path := "heartbeat." + window.key + "_time_window." + field.key
+			control := page.MustElement(`[data-path="` + path + `"]`)
+			control.MustFocus()
+			if !control.MustEval(`function(){ return this === document.activeElement && !this.disabled && this.getClientRects().length > 0 }`).Bool() {
+				t.Fatalf("%s cannot receive focus", path)
+			}
+			desc, err := control.Describe(0, false)
+			if err != nil {
+				t.Fatal(err)
+			}
+			tree, err := proto.AccessibilityGetPartialAXTree{BackendNodeID: desc.BackendNodeID}.Call(page)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var name, help string
+			for _, node := range tree.Nodes {
+				if node.BackendDOMNodeID == desc.BackendNodeID && !node.Ignored && node.Name != nil && node.Description != nil {
+					name, help = node.Name.Value.Str(), node.Description.Value.Str()
+				}
+			}
+			if strings.Join(strings.Fields(name), " ") != window.name+" "+field.name || !strings.Contains(help, window.help) {
+				t.Errorf("%s accessibility name %q, help %q", path, name, help)
+			}
+		}
+	}
+}
+
 func TestConfigUnknownLearningModeRoundTripsBrowser(t *testing.T) {
 	requirePrecisionBrowserSmoke(t)
 	unknownMode := `legacy" data-mode-probe="injected <legacy>`
@@ -417,7 +458,7 @@ func TestConfigUnknownLearningModeRoundTripsBrowser(t *testing.T) {
 			return originalFetch(url, options);
 		};
 	}`)
-	page.MustElement(`[data-path="agent.debug_mode"]`).MustClick()
+	page.MustEval(`() => document.querySelector('[data-path="agent.debug_mode"]').click()`)
 	if !page.MustEval(`() => AuraConfigState.dirtyPaths().includes('agent.debug_mode')`).Bool() {
 		t.Fatal("unrelated agent setting did not enter the config draft")
 	}
@@ -428,7 +469,8 @@ func TestConfigUnknownLearningModeRoundTripsBrowser(t *testing.T) {
 		t.Fatal("unrelated save sent an implicit learning-mode replacement")
 	}
 
-	page.MustElement(`[data-path="agent.auto_learning.mode"]`).MustSelect("log_only")
+	mode := page.MustElement(`[data-path="agent.auto_learning.mode"]`)
+	mode.MustSelect(mode.MustElement(`option[value="log_only"]`).MustText())
 	if !page.MustEval(`() => AuraConfigState.dirtyPaths().includes('agent.auto_learning.mode')`).Bool() {
 		t.Fatal("deliberate supported mode selection did not enter the config draft")
 	}
