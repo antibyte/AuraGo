@@ -17568,6 +17568,7 @@
   "docker_manager.status_paused": "Pausad",
   "docker_manager.status_restarting": "Startar om",
   "docker_manager.status_exited_code": "Avslutad ({{code}})",
+  "docker_manager.status_requested_stop_code": "Stopp begärt · avslutningskod {{code}}",
   "docker_manager.status_created": "Skapad",
   "docker_manager.status_dead": "Död",
   "docker_manager.status_removing": "Tas bort",

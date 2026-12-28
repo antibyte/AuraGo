@@ -17568,6 +17568,7 @@
   "docker_manager.status_paused": "Sat på pause",
   "docker_manager.status_restarting": "Genstarter",
   "docker_manager.status_exited_code": "Afsluttet ({{code}})",
+  "docker_manager.status_requested_stop_code": "Stop anmodet · afslutningskode {{code}}",
   "docker_manager.status_created": "Oprettet",
   "docker_manager.status_dead": "Død",
   "docker_manager.status_removing": "Fjernes",

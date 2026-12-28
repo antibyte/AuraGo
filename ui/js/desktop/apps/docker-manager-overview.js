@@ -177,7 +177,8 @@
             else name = '<span class="dm-ov-aname is-plain">' + esc(item.name) + '</span>';
             const chip = snap.multi && item.key ? views.chip(item.hostName, item.hostColor) : '';
             const code = item.code === null || item.code === undefined ? 0 : item.code;
-            const reason = REASON_KEY[item.kind] ? t(REASON_KEY[item.kind], { code }) : item.kind === 'host_unreachable' ? views.reasonText(item.reason)
+            const reasonKey = item.requestedStop ? 'status_requested_stop_code' : REASON_KEY[item.kind];
+            const reason = reasonKey ? t(reasonKey, { code }) : item.kind === 'host_unreachable' ? views.reasonText(item.reason)
                 : item.kind === 'host_not_prepared' ? t('error_host_not_prepared') : t('ovw_why_op', { op: t('op_kind_' + item.reason) });
             const acts = [];
             for (const action of item.actions) {

@@ -17568,6 +17568,7 @@
   "docker_manager.status_paused": "Σε παύση",
   "docker_manager.status_restarting": "Επανεκκίνηση",
   "docker_manager.status_exited_code": "Τερματίστηκε ({{code}})",
+  "docker_manager.status_requested_stop_code": "Ζητήθηκε διακοπή · κωδικός εξόδου {{code}}",
   "docker_manager.status_created": "Δημιουργήθηκε",
   "docker_manager.status_dead": "Νεκρό",
   "docker_manager.status_removing": "Αφαίρεση",

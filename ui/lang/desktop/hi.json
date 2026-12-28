@@ -17568,6 +17568,7 @@
   "docker_manager.status_paused": "रुका हुआ",
   "docker_manager.status_restarting": "पुनः आरंभ हो रहा है",
   "docker_manager.status_exited_code": "समाप्त ({{code}})",
+  "docker_manager.status_requested_stop_code": "रोकने का अनुरोध · एग्ज़िट कोड {{code}}",
   "docker_manager.status_created": "बनाया गया",
   "docker_manager.status_dead": "मृत",
   "docker_manager.status_removing": "हटाया जा रहा है",

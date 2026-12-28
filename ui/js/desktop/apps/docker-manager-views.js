@@ -115,7 +115,8 @@
         }
 
         function statusLabel(status) {
-            return status.id === 'exited' ? t('status_exited_code', { code: status.code }) : t('status_' + status.id);
+            if (status.id !== 'exited') return t('status_' + status.id);
+            return t(status.requestedStop ? 'status_requested_stop_code' : 'status_exited_code', { code: status.code });
         }
         function actionLabel(action) { return action === 'remove' ? t('action_remove') : t('action_' + action); }
         function reasonText(reason) { return t('reason_' + model.reasonCode(reason)); }

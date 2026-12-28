@@ -17568,6 +17568,7 @@
   "docker_manager.status_paused": "一時停止中",
   "docker_manager.status_restarting": "再起動中",
   "docker_manager.status_exited_code": "終了 ({{code}})",
+  "docker_manager.status_requested_stop_code": "停止を要求 · 終了コード {{code}}",
   "docker_manager.status_created": "作成済み",
   "docker_manager.status_dead": "異常終了",
   "docker_manager.status_removing": "削除中",

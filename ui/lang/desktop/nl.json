@@ -17568,6 +17568,7 @@
   "docker_manager.status_paused": "Gepauzeerd",
   "docker_manager.status_restarting": "Herstart",
   "docker_manager.status_exited_code": "Beëindigd ({{code}})",
+  "docker_manager.status_requested_stop_code": "Stop aangevraagd · exitcode {{code}}",
   "docker_manager.status_created": "Aangemaakt",
   "docker_manager.status_dead": "Dood",
   "docker_manager.status_removing": "Wordt verwijderd",
