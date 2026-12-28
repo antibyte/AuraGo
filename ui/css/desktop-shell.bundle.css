@@ -3191,6 +3191,17 @@
         display: inline-grid !important;
     }
 
+    .desktop-body:not([data-shell="dock"]) .vd-taskbar-overflow-panel > button.vd-task-button {
+        grid-column: 1 / -1;
+        display: flex;
+        justify-content: flex-start;
+        max-width: none;
+    }
+
+    .vd-taskbar-overflow-panel .vd-task-button .vd-task-label {
+        display: block;
+    }
+
     .desktop-body:not([data-shell="dock"]) .vd-taskbar-overflow-panel #vd-clock {
         grid-column: span 2;
         justify-content: center;

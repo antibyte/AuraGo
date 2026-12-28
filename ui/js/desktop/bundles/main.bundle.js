@@ -22456,7 +22456,9 @@ function closeWidgetDrawerAccessibility(drawer, opener) {
         mainContent.inert = drawer.dataset.mainContentWasInert === 'true';
         delete drawer.dataset.mainContentWasInert;
     }
-    if (opener?.getClientRects().length) opener.focus({ preventScroll: true });
+    const focusTarget = [opener, document.getElementById('vd-start-button')]
+        .find(element => element?.isConnected && !element.disabled && element.getClientRects().length && !element.closest('[inert]'));
+    focusTarget?.focus({ preventScroll: true });
     drawer.setAttribute('inert', '');
     drawer.setAttribute('aria-modal', 'false');
     drawer.setAttribute('aria-hidden', 'true');
@@ -22547,7 +22549,10 @@ async function renderWidgetDrawerContent(drawer) {
                     body: JSON.stringify({ visible: action === 'show' })
                 });
                 await loadBootstrap();
-                renderWidgetDrawerContent(drawer);
+                await renderWidgetDrawerContent(drawer);
+                const replacement = [...drawer.querySelectorAll('.vd-widget-drawer-card-btn')]
+                    .find(button => button.dataset.widgetId === id);
+                replacement?.focus({ preventScroll: true });
             } catch (err) {
                 showDesktopNotification({
                     title: t('desktop.notification'),
@@ -22589,7 +22594,15 @@ function updateTaskbarSystemButtonsForMobile() {
             const enabled = isCompact();
             more.hidden = !enabled;
             overview.hidden = !enabled;
-            if (!enabled) close(false);
+            if (!enabled) {
+                const pinId = panel.contains(document.activeElement) && document.activeElement.dataset.pinAppId;
+                close(false);
+                if (pinId) {
+                    const pin = document.querySelector(`#vd-taskbar-apps [data-pin-app-id="${cssSel(pinId)}"]`);
+                    if (pin?.getClientRects().length) pin.focus();
+                    else document.getElementById('vd-start-button')?.focus();
+                }
+            }
         };
 
         more.addEventListener('click', event => {
@@ -22631,6 +22644,19 @@ function updateTaskbarSystemButtonsForMobile() {
         const more = document.getElementById('vd-taskbar-more');
         if (!panel || !more) return;
         const wasOpen = panel.dataset.open === 'true';
+        if (open && !wasOpen) {
+            for (const group of taskbarAppGroups()) {
+                if (!group.pinned || group.windows.length) continue;
+                const button = document.createElement('button');
+                button.type = 'button';
+                updateTaskbarButton(button, group, 0);
+                bindTaskbarButton(button);
+                panel.appendChild(button);
+            }
+            panel.scrollTop = 0;
+        } else if (wasOpen && !open) {
+            panel.querySelectorAll('.vd-task-button.pinned').forEach(button => button.remove());
+        }
         panel.dataset.open = open ? 'true' : 'false';
         more.setAttribute('aria-expanded', open ? 'true' : 'false');
         if (restoreFocus && !more.hidden) more.focus();
