@@ -323,7 +323,12 @@
         function renderTable() {
             if (!tbody) return;
             if (filteredEntries.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="5" class="zipper-empty">${esc(t('zipper.empty_archive'))}</td></tr>`;
+                const emptyMessage = zipPath
+                    ? esc(t('zipper.empty_archive'))
+                    : `${esc(t('zipper.no_archive'))} <button class="vd-tool-button zipper-empty-open" type="button" data-action="open-empty">${esc(t('zipper.open'))}</button>`;
+                tbody.innerHTML = `<tr><td colspan="5" class="zipper-empty">${emptyMessage}</td></tr>`;
+                const openEmptyButton = tbody.querySelector('[data-action="open-empty"]');
+                if (openEmptyButton) openEmptyButton.addEventListener('click', () => openFile());
                 return;
             }
             tbody.innerHTML = filteredEntries.map((e, i) => {
@@ -390,11 +395,21 @@
         }
 
         async function openFile() {
-            if (!openFileDialog) return;
-            const result = await openFileDialog({ filters: [{ label: t('desktop.file_dialog_zip'), extensions: archiveOpenExtensions }] });
-            if (result && !result.canceled && result.path) {
-                openZipPath(result.path);
+            if (!openFileDialog) {
+                if (!zipPath) setStatus(t('zipper.no_archive'));
+                return false;
             }
+            try {
+                const result = await openFileDialog({ filters: [{ label: t('desktop.file_dialog_zip'), extensions: archiveOpenExtensions }] });
+                if (result && !result.canceled && result.path) {
+                    openZipPath(result.path);
+                    return true;
+                }
+            } catch (err) {
+                if (!zipPath) setStatus(t('zipper.no_archive'));
+                notify({ type: 'error', message: err.message || String(err) });
+            }
+            return false;
         }
 
         function openZipPath(newPath) {
@@ -407,7 +422,11 @@
         }
 
         async function load() {
-            if (!zipPath) { setStatus(t('zipper.no_archive')); return; }
+            if (!zipPath) {
+                setStatus(t('zipper.no_archive'));
+                renderTable();
+                return;
+            }
             setStatus(t('zipper.extracting'));
             try {
                 const body = await api('/api/desktop/archive/list?path=' + encodeURIComponent(zipPath));
@@ -554,12 +573,14 @@
         }
 
         async function extractHere() {
+            if (!zipPath && !(await openFile())) return;
             if (!zipPath) return;
             const dest = zipPath.split('/').slice(0, -1).join('/') || '.';
             await extractTo(dest);
         }
 
         async function extractTo(dest) {
+            if (!zipPath && !(await openFile())) return;
             if (!zipPath) return;
             if (!dest) {
                 dest = await chooseExtractFolder(zipPath.split('/').slice(0, -1).join('/') || 'Documents');

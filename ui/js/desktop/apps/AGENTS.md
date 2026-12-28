@@ -8258,7 +8258,10 @@ Verification (System World):
   closed. Symlinks in filesystem images stay in the list
   (`zipper.skipped_links`) and are not extracted. Visible strings use
   `zipper.*` in all 16 `ui/lang/desktop/*.json` files. The open-dialog filter
-  uses `desktop.file_dialog_zip`. `desktopIsArchiveFile`,
+  uses `desktop.file_dialog_zip`. With no archive open, the empty area offers
+  an archive-open action; both extraction commands open the archive picker and
+  continue the requested extraction after a selection. Cancelling leaves the
+  workspace unchanged. `desktopIsArchiveFile`,
   `fileManagerIsArchive` and `isOpenableArchive` share one extension pattern;
   bookshelf formats still win. `ui/img/zipper-logo.webp` is a transparent
   ImageGen logo loaded through the versioned asset helper. `ui/css/zipper.css`
