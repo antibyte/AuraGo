@@ -22,7 +22,9 @@ function closeWidgetDrawerAccessibility(drawer, opener) {
         mainContent.inert = drawer.dataset.mainContentWasInert === 'true';
         delete drawer.dataset.mainContentWasInert;
     }
-    if (opener?.getClientRects().length) opener.focus({ preventScroll: true });
+    const focusTarget = [opener, document.getElementById('vd-start-button')]
+        .find(element => element?.isConnected && !element.disabled && element.getClientRects().length && !element.closest('[inert]'));
+    focusTarget?.focus({ preventScroll: true });
     drawer.setAttribute('inert', '');
     drawer.setAttribute('aria-modal', 'false');
     drawer.setAttribute('aria-hidden', 'true');
@@ -113,7 +115,10 @@ async function renderWidgetDrawerContent(drawer) {
                     body: JSON.stringify({ visible: action === 'show' })
                 });
                 await loadBootstrap();
-                renderWidgetDrawerContent(drawer);
+                await renderWidgetDrawerContent(drawer);
+                const replacement = [...drawer.querySelectorAll('.vd-widget-drawer-card-btn')]
+                    .find(button => button.dataset.widgetId === id);
+                replacement?.focus({ preventScroll: true });
             } catch (err) {
                 showDesktopNotification({
                     title: t('desktop.notification'),
