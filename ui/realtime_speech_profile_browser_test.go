@@ -37,7 +37,8 @@ window.runtime=window.AuraRealtimeSpeech=Object.assign(new EventTarget(),{
 });
 </script><script src="/js/realtime-speech/panel.js"></script><script>
 window.root=document.getElementById('panel');
-window.remount=()=>AuraRealtimeSpeechUI.mount(root,{surface:params.get('surface')||'webchat'});
+window.speechLabReadiness={state:params.get('readiness')||'checking'};
+window.remount=()=>AuraRealtimeSpeechUI.mount(root,Object.assign({surface:params.get('surface')||'webchat'},params.get('surface')==='desktop'?{speechLabReadiness}:{}));
 window.selected=()=>root.querySelector('[data-realtime-profile]').value;
 remount();
 </script></body></html>`)
@@ -60,6 +61,21 @@ remount();
 	page.MustNavigate(srv.URL + "/fixture?surface=desktop").MustWaitLoad()
 	page.MustEval(`()=>{
         if(selected()!=='local')throw Error('Desktop did not reuse the last profile');
+        const start=root.querySelector('[data-realtime-start]');
+        const state=root.querySelector('[data-realtime-state]');
+        if(!start.disabled||state.textContent!=='Checking Speech Lab profile…')throw Error('Desktop readiness mismatch: disabled='+start.disabled+', state='+state.textContent+', selected='+selected()+', readiness='+speechLabReadiness.state);
+        speechLabReadiness.state='not_ready';AuraRealtimeSpeechUI.refresh();
+        if(!start.disabled||!state.textContent.includes('Speech Lab is not ready'))throw Error('Unavailable Speech Lab profile looks ready or can start');
+        start.dispatchEvent(new MouseEvent('click',{bubbles:true}));
+        if(runtime.sessionId)throw Error('Programmatic click started an unavailable Speech Lab profile');
+        speechLabReadiness.state='ready';AuraRealtimeSpeechUI.refresh();
+        if(start.disabled||!state.textContent.includes('Speech Lab profile is ready'))throw Error('Ready Speech Lab profile remained blocked or unclear');
+        start.click();
+        if(!runtime.sessionId)throw Error('Ready Speech Lab profile did not start');
+        speechLabReadiness.state='not_ready';AuraRealtimeSpeechUI.refresh();
+        if(start.disabled)throw Error('Speech Lab readiness loss hid the active session stop control');
+        start.click();
+        if(runtime.sessionId)throw Error('Stop control failed after Speech Lab readiness changed');
         runtime.config.profiles.find(p=>p.id==='local').enabled=false;AuraRealtimeSpeechUI.refresh();
         if(selected()!=='primary')throw Error('Disabled profile remained selected');
         runtime.config.default_profile='deleted';runtime.config.profiles=runtime.config.profiles.filter(p=>p.id!=='local');AuraRealtimeSpeechUI.refresh();
