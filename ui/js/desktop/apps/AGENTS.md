@@ -7896,7 +7896,7 @@ Verification (System World):
   selector, and reflect expression overflow/error state through `.has-overflow` and `.has-error`.
 - Settings icon themes include Tela, Candy, Fluent and Buuf; Tela/Fluent each persist their own folder color. The picker reads generated manifest palettes, with backend parity enforced by `TestDesktopAdditionalIconAssets`. Serialize settings saves so fast selections keep their order; failed saves restore the previous state. Theme/color/scheme changes update open decorative icons without replacing controls or focus.
 - `settings.js` implements the Settings app, a virtual desktop configuration
-  panel with sidebar navigation, global search, hamburger menu on mobile,
+  panel with sidebar navigation, search scoped to the active category, hamburger menu on mobile,
   and full desktop shell re-render on changes (icons, widgets, start menu,
   start button). A closed mobile sidebar is hidden from rendering and keyboard
   focus; translating it beyond the window is insufficient. Loaded lazily by `module-loader.js`. Exposes
@@ -7907,7 +7907,9 @@ Verification (System World):
   show unavailable stored mappings and support explicit reset. The shared
   calculator parser lives in `shared/calculator-expression.js` and is reused by
   Calculator and shell search; preserve scientific mode semantics when changing it.
-  Info and editable rows share inset spacing; bounded
+  Search shows its current category, live match count and a reset action while
+  leaving category navigation available. Keep search feedback translated in
+  all 16 locales. Info and editable rows share inset spacing; bounded
   control columns must not let long provider/model names squeeze their labels.
   Keep full workspace paths wrappable and Info values at normal text weight.
   The theme picker is a card grid (`renderDesktopThemes`, `data-desktop-theme`)
