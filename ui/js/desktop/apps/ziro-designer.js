@@ -234,7 +234,7 @@
             handshake = Array.from(crypto.getRandomValues(new Uint8Array(24)), b => b.toString(16).padStart(2, '0')).join('');
             url.hash = new URLSearchParams({ aurago_ziro: handshake, parent_origin: location.origin }).toString();
             frame = makeSandboxedFrame(url.href, app.id, '', windowId, 'vd-generated-frame vd-store-app-frame', 'Ziro Designer', { allowSameOrigin: true, allowDownloads: true, allowPointerLock: true, allowFullscreen: true });
-            frame.style.cssText = 'width:100%;height:100%;min-width:1100px;min-height:600px;flex-shrink:0;border:0';
+            frame.style.cssText = 'width:100%;height:100%;min-width:0;min-height:600px;flex-shrink:0;border:0';
             frame.addEventListener('load', () => { if (connected) { revoke(); display('disconnected'); } });
             surface.replaceChildren(frame);
         } catch (error) { if (alive()) status.textContent = errorText(error); }
