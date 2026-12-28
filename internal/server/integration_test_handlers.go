@@ -24,6 +24,19 @@ type integrationTestSpec struct {
 	check    func(context.Context, *config.Config) error
 }
 
+// integrationCheckFailure exposes only a stable code and a safe fallback message.
+type integrationCheckFailure struct {
+	code, message string
+}
+
+func (f *integrationCheckFailure) Error() string { return f.message }
+
+func (f *integrationCheckFailure) writeTest(w http.ResponseWriter, status int) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(map[string]string{"status": "error", "code": f.code, "message": f.message})
+}
+
 func writeIntegrationTestResult(w http.ResponseWriter, status int, state, message string) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
@@ -60,6 +73,11 @@ func handleConfiguredIntegrationTest(s *Server, spec integrationTestSpec) http.H
 		ctx, cancel := context.WithTimeout(r.Context(), 15*time.Second)
 		defer cancel()
 		if err := spec.check(ctx, cfg); err != nil {
+			var failure *integrationCheckFailure
+			if errors.As(err, &failure) {
+				failure.writeTest(w, http.StatusBadGateway)
+				return
+			}
 			if errors.Is(err, tools.ErrS3ReadVerificationUnavailable) {
 				w.Header().Set("Content-Type", "application/json")
 				w.WriteHeader(http.StatusConflict)

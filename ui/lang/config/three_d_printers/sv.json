@@ -1,4 +1,7 @@
 {
+  "config.three_d_printers.probe_unreachable": "Det går inte att nå skrivaren. Kontrollera ström, nätverk och skrivaradress.",
+  "config.three_d_printers.probe_access": "Moonraker nekade åtkomst. Kontrollera API-nyckeln och behörigheterna.",
+  "config.three_d_printers.probe_response": "Kontrollera protokoll, adress och port för att hämta skrivarstatus.",
   "config.three_d_printers.add_button": "Lägg till skrivare",
   "config.three_d_printers.default_printer_label": "Standardskrivare",
   "config.three_d_printers.elegoo_enabled_label": "Aktivera Elegoo Centauri Carbon",

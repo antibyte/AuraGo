@@ -1,4 +1,7 @@
 {
+  "config.three_d_printers.probe_unreachable": "Ο εκτυπωτής δεν είναι προσβάσιμος. Έλεγξε την τροφοδοσία, το δίκτυο και τη διεύθυνσή του.",
+  "config.three_d_printers.probe_access": "Το Moonraker αρνήθηκε την πρόσβαση. Έλεγξε το κλειδί API και τα δικαιώματα.",
+  "config.three_d_printers.probe_response": "Έλεγξε το πρωτόκολλο, τη διεύθυνση και τη θύρα για την κατάσταση του εκτυπωτή.",
   "config.three_d_printers.add_button": "Προσθήκη εκτυπωτή",
   "config.three_d_printers.default_printer_label": "Προεπιλεγμένος εκτυπωτής",
   "config.three_d_printers.elegoo_enabled_label": "Ενεργοποίηση Elegoo Centauri Carbon",

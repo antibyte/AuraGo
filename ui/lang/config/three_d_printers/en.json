@@ -1,4 +1,7 @@
 {
+  "config.three_d_printers.probe_unreachable": "Printer unreachable. Check power, network and printer address.",
+  "config.three_d_printers.probe_access": "Moonraker denied access. Check the API key and permissions.",
+  "config.three_d_printers.probe_response": "Check the printer protocol, address and port for status requests.",
   "config.three_d_printers.add_button": "Add printer",
   "config.three_d_printers.default_printer_label": "Default printer",
   "config.three_d_printers.elegoo_enabled_label": "Enable Elegoo Centauri Carbon",

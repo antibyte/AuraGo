@@ -7,7 +7,7 @@ Interact with an Obsidian vault using the Local REST API plugin.
 ## Operations
 
 ### Reading
-- `health` — Check API connectivity and version
+- `health` — Check the public Local REST API status and version. A successful response proves reachability only. It does not validate the API key or grant access to notes.
 - `list_files` — List files/folders (optional: `directory`)
 - `read_note` — Read a note (required: `path`; optional: `target_type`, `target` for sub-document)
 - `document_map` — Get heading/block structure of a note (required: `path`)

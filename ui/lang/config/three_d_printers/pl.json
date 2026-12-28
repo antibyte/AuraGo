@@ -1,4 +1,7 @@
 {
+  "config.three_d_printers.probe_unreachable": "Brak połączenia z drukarką. Sprawdź zasilanie, sieć i adres drukarki.",
+  "config.three_d_printers.probe_access": "Moonraker odmówił dostępu. Sprawdź klucz API i uprawnienia.",
+  "config.three_d_printers.probe_response": "Sprawdź protokół, adres i port do odczytu stanu drukarki.",
   "config.three_d_printers.add_button": "Dodaj drukarkę",
   "config.three_d_printers.default_printer_label": "Domyślna drukarka",
   "config.three_d_printers.elegoo_enabled_label": "Włącz Elegoo Centauri Carbon",

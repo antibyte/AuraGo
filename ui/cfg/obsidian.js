@@ -46,17 +46,27 @@ function renderObsidianSection(section) {
     if (enabledOn) obsidianCheckStatus();
 }
 
+function obsidianProbeReason(body) {
+    switch (body?.code) {
+        case 'obsidian_settings': return t('config.obsidian.probe_settings');
+        case 'obsidian_tls': return t('config.obsidian.probe_tls');
+        case 'obsidian_response': return t('config.obsidian.probe_response');
+        case 'obsidian_offline': return t('config.obsidian.probe_offline');
+        default: return '';
+    }
+}
+
 function obsidianCheckStatus() {
     const banner = document.getElementById('obsidian-status-banner');
     if (!banner) return;
     return cfgStatusBanner.check(banner, () => fetch('/api/obsidian/status'), res => {
         if (!res) return null;
         if (res.status === 'disabled') return { state: 'off' };
-        if (res.status === 'error' || res.status === 'offline') return { state: 'error', detail: res.error || t('config.obsidian.connection_failed') };
+        if (res.status === 'error' || res.status === 'offline') return { state: 'error', detail: obsidianProbeReason(res) || res.error || t('config.obsidian.connection_failed') };
         if (res.status === 'online') return { state: 'connected', detail: t('config.obsidian.status_online').replace('{api}', res.api_version || '').replace('{obsidian}', res.obsidian_version || '') };
         if (res.status === 'no_url' || res.status === 'no_host') return { state: 'unconfigured', detail: t('config.obsidian.status_no_url') };
         return null;
-    });
+    }, { reasonText: obsidianProbeReason });
 }
 
 // Tests the values typed in (not yet saved); the server does not persist them.
@@ -69,6 +79,7 @@ function obsidianTestConnection() {
     }), {
         target: 'obsidian-test-result',
         success: t('config.obsidian.test_ok'),
+        reasonText: obsidianProbeReason,
         failure: t('config.obsidian.test_fail'),
         onSuccess: () => obsidianCheckStatus()
     });

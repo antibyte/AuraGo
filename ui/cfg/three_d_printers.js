@@ -189,7 +189,7 @@ async function threeDPrinterTest(protocol, index) {
     const btn = document.getElementById('three-d-printer-test-' + protocol + '-' + index);
     if (!btn) return;
     if (!threeDPrinterURLLooksValid(protocol, printer.url || '')) {
-        cfgActionResult.show(resultId, 'error', t('config.three_d_printers.test_failed'));
+        cfgActionResult.show(resultId, 'error', t('config.three_d_printers.probe_response'));
         return { skipped: 'invalid' };
     }
     return cfgActionResult(btn, () => fetch('/api/3d-printers/test', {
@@ -209,8 +209,15 @@ async function threeDPrinterTest(protocol, index) {
         target: resultId,
         pending: t('config.three_d_printers.testing'),
         success: t('config.three_d_printers.test_ok'),
-        // The server reason (message) is appended to the failure text.
-        failure: t('config.three_d_printers.test_failed') + ':'
+        reasonText: body => {
+            switch (body?.code) {
+                case 'printer_unreachable': return t('config.three_d_printers.probe_unreachable');
+                case 'printer_access': return t('config.three_d_printers.probe_access');
+                case 'printer_response': return t('config.three_d_printers.probe_response');
+                default: return '';
+            }
+        },
+        failure: t('config.three_d_printers.test_failed')
     });
 }
 
