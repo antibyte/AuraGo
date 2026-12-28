@@ -5630,8 +5630,9 @@ transform:none; filter:none;
 .pw-page[data-workspace-page="config"] .ca-cheatsheet-name { font-size: 0.83rem; color: var(--text-primary); font-weight: 500; flex: 1; }
 .pw-page[data-workspace-page="config"] .ca-cheatsheet-none { font-size: 0.78rem; color: var(--text-tertiary); flex: 1; }
 .pw-page[data-workspace-page="config"] .ca-cs-list { max-height: 350px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
-.pw-page[data-workspace-page="config"] .ca-cs-item { padding: 8px 12px; border-radius: 8px; cursor: pointer; transition: background 0.15s; display: flex; flex-direction: column; gap: 2px; }
-.pw-page[data-workspace-page="config"] .ca-cs-item:hover { background: var(--bg-glass); }
+.pw-page[data-workspace-page="config"] .ca-cs-item { width: 100%; padding: 8px 12px; border: 0; border-radius: 8px; background: transparent; color: var(--text-primary); font: inherit; text-align: left; cursor: pointer; transition: background 0.15s; display: flex; flex-direction: column; gap: 2px; }
+.pw-page[data-workspace-page="config"] .ca-cs-item:hover, .pw-page[data-workspace-page="config"] .ca-cs-item:focus-visible { background: var(--bg-glass); }
+.pw-page[data-workspace-page="config"] .ca-cs-item:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .pw-page[data-workspace-page="config"] .ca-cs-item-name { font-size: 0.88rem; font-weight: 500; }
 .pw-page[data-workspace-page="config"] .ca-cs-item-preview { font-size: 0.75rem; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 

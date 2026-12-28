@@ -150,10 +150,12 @@ function _renderSpecialistCard(role, spec) {
     html += '<div class="ca-cheatsheet-row">';
     if (spec.cheatsheet_id) {
         html += '<span class="ca-cheatsheet-name" id="ca-cs-name-' + role.key + '">' + escapeHtml(spec._cheatsheet_name || spec.cheatsheet_id) + '</span>';
-        html += '<button class="btn btn-sm btn-secondary" onclick="_coAgentRemoveCheatsheet(\'' + role.key + '\')">' + t('config.co_agents.spec_cheatsheet_remove') + '</button>';
+        var removeLabel = _coAgentCheatsheetActionLabel('remove', role.key);
+        html += '<button type="button" class="btn btn-sm btn-secondary" data-ca-cheatsheet-action="remove" aria-label="' + escapeAttr(removeLabel) + '" title="' + escapeAttr(removeLabel) + '" onclick="_coAgentRemoveCheatsheet(\'' + role.key + '\')">' + t('config.co_agents.spec_cheatsheet_remove') + '</button>';
     } else {
         html += '<span class="ca-cheatsheet-none" id="ca-cs-name-' + role.key + '">' + t('config.co_agents.spec_cheatsheet_none') + '</span>';
-        html += '<button class="btn btn-sm btn-secondary" onclick="_coAgentPickCheatsheet(\'' + role.key + '\')">' + t('config.co_agents.spec_cheatsheet_pick') + '</button>';
+        var pickLabel = _coAgentCheatsheetActionLabel('pick', role.key);
+        html += '<button type="button" class="btn btn-sm btn-secondary" data-ca-cheatsheet-action="pick" aria-label="' + escapeAttr(pickLabel) + '" title="' + escapeAttr(pickLabel) + '" onclick="_coAgentPickCheatsheet(\'' + role.key + '\')">' + t('config.co_agents.spec_cheatsheet_pick') + '</button>';
     }
     html += '</div></div>';
 
@@ -187,6 +189,13 @@ function _coAgentSmallNumber(path, label, value, describedBy) {
 
 var _coAgentCheatsheetCache = null;
 
+function _coAgentCheatsheetActionLabel(action, roleKey) {
+    var key = action === 'pick' ? 'modal_title' : action + '_for';
+    return t('config.co_agents.spec_cheatsheet_' + key, {
+        role: t('config.co_agents.spec_' + roleKey + '_name')
+    });
+}
+
 function _coAgentPickCheatsheet(roleKey) {
     var modalId = 'ca-cs-picker';
     var existingModal = document.getElementById(modalId);
@@ -194,7 +203,7 @@ function _coAgentPickCheatsheet(roleKey) {
 
     document.body.insertAdjacentHTML('beforeend', cfgModal({
         id: modalId,
-        title: t('config.co_agents.spec_cheatsheet_modal_title'),
+        title: _coAgentCheatsheetActionLabel('pick', roleKey),
         size: 'sm',
         body: '<div class="ca-cs-list" id="ca-cs-list"></div>'
     }));
@@ -210,9 +219,9 @@ function _coAgentPickCheatsheet(roleKey) {
             return;
         }
         listEl.innerHTML = _coAgentCheatsheetCache.map(function(s) {
-            return '<div class="ca-cs-item" onclick="_coAgentSelectCheatsheet(' + cfgJsArg(roleKey) + ',' + cfgJsArg(s.id) + ',' + cfgJsArg(s.name || '') + ')">' +
+            return '<button type="button" class="ca-cs-item" onclick="_coAgentSelectCheatsheet(' + cfgJsArg(roleKey) + ',' + cfgJsArg(s.id) + ',' + cfgJsArg(s.name || '') + ')">' +
                 '<span class="ca-cs-item-name">' + escapeHtml(s.name) + '</span>' +
-                '<span class="ca-cs-item-preview">' + escapeHtml((s.content || '').substring(0, 80)) + '</span></div>';
+                '<span class="ca-cs-item-preview">' + escapeHtml((s.content || '').substring(0, 80)) + '</span></button>';
         }).join('');
     }).catch(function() {
         var listEl = document.getElementById('ca-cs-list');
@@ -227,6 +236,7 @@ function _coAgentSelectCheatsheet(roleKey, id, name) {
     setDirty(true);
     closeModal('ca-cs-picker');
     renderCoAgentsSection(null);
+    document.querySelector('#ca-cs-' + roleKey + ' [data-ca-cheatsheet-action]')?.focus();
 }
 
 function _coAgentRemoveCheatsheet(roleKey) {
@@ -235,4 +245,5 @@ function _coAgentRemoveCheatsheet(roleKey) {
     setNestedValue(configData, basePath + '._cheatsheet_name', '');
     setDirty(true);
     renderCoAgentsSection(null);
+    document.querySelector('#ca-cs-' + roleKey + ' [data-ca-cheatsheet-action]')?.focus();
 }
