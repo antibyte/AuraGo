@@ -5005,10 +5005,13 @@ buttons and menu popovers remain excluded from those gestures.
 
 ### Desktop Phase 3 contract
 
-- At 430 px and below, the Standard taskbar keeps the window overview and running
+- At 540 px and below, the Standard taskbar keeps the window overview and running
   app buttons reachable, moves tray controls into its More group, and leaves
   pinned-only launchers in Start. Its open state participates in frame-reported
-  shell-menu dismissal. Verify both themes at 320, 390 and 430 px with
+  shell-menu dismissal. Escape closes More, restores focus to its trigger, and
+  consumes the full key sequence through keyup so an active SDK frame receives
+  no unmatched Escape. Verify both themes at 320, 390 and 430 px, then measure
+  the Standard taskbar at 431, 460, 480, 540 and 640 px with
   `TestDesktopCompactTaskbarBrowser`.
 - Standard-theme taskbar window buttons and Fruity dock app buttons show a
   hover/focus thumbnail preview (`.vd-taskbar-thumbnail`) for windows on the

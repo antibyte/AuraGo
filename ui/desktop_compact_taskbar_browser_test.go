@@ -2,9 +2,51 @@ package ui
 
 import (
 	"testing"
+	"time"
 
+	"github.com/go-rod/rod"
 	"github.com/go-rod/rod/lib/input"
+	"github.com/go-rod/rod/lib/proto"
 )
+
+func dispatchDesktopEscapeRepeat(t *testing.T, page *rod.Page) {
+	t.Helper()
+	for _, event := range []proto.InputDispatchKeyEvent{
+		{Type: proto.InputDispatchKeyEventTypeKeyDown, Key: "Escape", Code: "Escape", WindowsVirtualKeyCode: 27},
+		{Type: proto.InputDispatchKeyEventTypeKeyDown, Key: "Escape", Code: "Escape", WindowsVirtualKeyCode: 27, AutoRepeat: true},
+		{Type: proto.InputDispatchKeyEventTypeKeyDown, Key: "Escape", Code: "Escape", WindowsVirtualKeyCode: 27, AutoRepeat: true},
+		{Type: proto.InputDispatchKeyEventTypeKeyUp, Key: "Escape", Code: "Escape", WindowsVirtualKeyCode: 27},
+	} {
+		if err := event.Call(page); err != nil {
+			t.Fatalf("dispatch Escape sequence: %v", err)
+		}
+	}
+}
+
+func TestDesktopCompactTaskbarEscapeOwnsSDKPressBrowser(t *testing.T) {
+	page := openSDKContextMenuDesktop(t).Timeout(90 * time.Second)
+	setSDKContextMenuTheme(page, "standard")
+	page.MustEval(`()=>auditTest.openApp('ctxprobe')`)
+	waitSDKContextMenuFrame(page, sdkContextMenuWindowFrame)
+	page.MustSetViewport(390, 844, 1, false)
+	page.MustEval(`()=>{
+		const frame=document.querySelector('.vd-generated-frame[data-app-id="ctxprobe"]');
+		auditTest.focusWindow(frame.dataset.windowId);
+		frame.focus();
+		probe.keys=[];probe.sync=0;
+	}`)
+	page.MustElement("#vd-taskbar-more").MustClick()
+	page.MustWait(`()=>document.getElementById('vd-taskbar-overflow').dataset.open==='true'`)
+	page.MustEval(`()=>document.getElementById('vd-widget-drawer-btn').focus()`)
+	page.MustWait(`()=>document.activeElement===document.getElementById('vd-widget-drawer-btn')`)
+	dispatchDesktopEscapeRepeat(t, page)
+	page.MustWait(`()=>document.getElementById('vd-taskbar-overflow').dataset.open==='false'`)
+	page.MustEval(`()=>document.querySelector('.vd-generated-frame[data-app-id="ctxprobe"]').contentWindow.postMessage({sync:1},'*')`)
+	page.MustWait(`()=>probe.sync===1`)
+	if got := page.MustEval(`()=>probe.keys.filter(event=>event.key==='Escape').length`).Num(); got != 0 {
+		t.Fatalf("active SDK app received %v compact-taskbar Escape events", got)
+	}
+}
 
 func TestDesktopCompactTaskbarBrowser(t *testing.T) {
 	page := desktopAuditBrowser(t)
@@ -60,9 +102,7 @@ func TestDesktopCompactTaskbarBrowser(t *testing.T) {
 		}`).Bool() {
 			t.Fatalf("taskbar overflow actions are hidden or clipped at %d px", width)
 		}
-		if err := page.Keyboard.Press(input.Escape); err != nil {
-			t.Fatal(err)
-		}
+		page.Keyboard.MustType(input.Escape)
 		page.MustWait(`()=>document.getElementById('vd-taskbar-more').getAttribute('aria-expanded')==='false'`)
 		if !page.MustEval(`()=>document.activeElement===document.getElementById('vd-taskbar-more')`).Bool() {
 			t.Fatalf("Escape did not return focus to More at %d px", width)
@@ -81,6 +121,63 @@ func TestDesktopCompactTaskbarBrowser(t *testing.T) {
 		page.MustWait(`()=>!AuraDesktopWindowOverview.isOpen()`)
 	}
 
+	for _, width := range []int{431, 460, 480, 540, 640} {
+		page.MustSetViewport(width, 720, 1, false)
+		page.MustEval(`async()=>{
+			await new Promise(resolve=>requestAnimationFrame(resolve));
+			await new Promise(resolve=>requestAnimationFrame(resolve));
+			const more=document.getElementById('vd-taskbar-more');
+			const panel=document.getElementById('vd-taskbar-overflow');
+			if(!more.hidden&&panel.dataset.open!=='true')more.click();
+			await new Promise(resolve=>requestAnimationFrame(resolve));
+			document.getElementById('vd-agent-button')?.focus({preventScroll:false});
+		}`)
+		geometry := page.MustEval(`()=>{
+			const bar=document.querySelector('.vd-taskbar').getBoundingClientRect();
+			const apps=document.getElementById('vd-taskbar-apps').getBoundingClientRect();
+			const system=document.querySelector('.vd-taskbar-system').getBoundingClientRect();
+			const systemNode=document.querySelector('.vd-taskbar-system');
+			const agent=document.getElementById('vd-agent-button').getBoundingClientRect();
+			const panel=document.getElementById('vd-taskbar-overflow').getBoundingClientRect();
+			const panelNode=document.getElementById('vd-taskbar-overflow');
+			const running=[...document.querySelectorAll('#vd-taskbar-apps .vd-task-button.running')].map(node=>{
+				const rect=node.getBoundingClientRect(); return [node.dataset.appId,Math.round(rect.left),Math.round(rect.right),Math.round(rect.width),getComputedStyle(node).display];
+			});
+			return JSON.stringify({viewport:innerWidth,bar:[Math.round(bar.left),Math.round(bar.right)],appsWidth:Math.round(apps.width),
+				system:[Math.round(system.left),Math.round(system.right)],agent:[Math.round(agent.left),Math.round(agent.right)],
+				overflowOpen:document.getElementById('vd-taskbar-overflow').dataset.open==='true',panel:[Math.round(panel.left),Math.round(panel.right)],
+				moreHidden:document.getElementById('vd-taskbar-more').hidden,compactMatch:matchMedia('(max-width: 540px)').matches,shell:document.body.dataset.shell,
+				active:document.activeElement?.id,agentHosted:innerWidth<=540?panelNode.dataset.open==='true'&&panelNode.contains(document.getElementById('vd-agent-button')):panelNode.dataset.open==='false'&&systemNode.contains(document.getElementById('vd-agent-button')),running,
+				documentWidth:document.documentElement.scrollWidth});
+		}`).Str()
+		t.Logf("taskbar geometry at %d px: %s", width, geometry)
+		if !page.MustEval(`()=>{
+			const bar=document.querySelector('.vd-taskbar');
+			const apps=document.getElementById('vd-taskbar-apps');
+			const system=document.querySelector('.vd-taskbar-system');
+			const agent=document.getElementById('vd-agent-button');
+			const more=document.getElementById('vd-taskbar-more');
+			const panel=document.getElementById('vd-taskbar-overflow');
+			const running=[...apps.querySelectorAll('.vd-task-button.running')].filter(node=>getComputedStyle(node).display!=='none');
+			const appRect=apps.getBoundingClientRect();
+			const visibleRunning=running.some(node=>{
+				const rect=node.getBoundingClientRect();
+				return rect.width>=40&&rect.left>=appRect.left-1&&rect.right<=appRect.right+1;
+			});
+			const rect=agent.getBoundingClientRect(),systemRect=system.getBoundingClientRect(),panelRect=panel.getBoundingClientRect();
+			const compact=innerWidth<=540;
+			const agentHosted=compact?panel.dataset.open==='true'&&panel.contains(agent):panel.dataset.open==='false'&&system.contains(agent);
+			return document.body.dataset.theme==='standard'&&more.hidden===!compact&&agentHosted
+				&& visibleRunning&&document.activeElement===agent&&rect.width>=38&&rect.left>=0&&rect.right<=innerWidth
+				&&rect.top>=0&&rect.bottom<=innerHeight
+				&&(!compact||(panelRect.left>=0&&panelRect.right<=innerWidth&&panelRect.top>=0&&panelRect.bottom<=innerHeight))
+				&&bar.getBoundingClientRect().left>=0&&bar.getBoundingClientRect().right<=innerWidth
+				&&document.documentElement.scrollWidth<=innerWidth+1;
+		}`).Bool() {
+			t.Fatalf("Standard taskbar clips a running app or focused Agent at %d px", width)
+		}
+	}
+
 	for _, width := range []int{320, 390, 430} {
 		page.MustEval(`()=>{
 			const a=auditTest;
@@ -90,12 +187,41 @@ func TestDesktopCompactTaskbarBrowser(t *testing.T) {
 		page.MustWait(`()=>document.body.dataset.theme==='fruity'`)
 		page.MustSetViewport(width, 720, 1, false)
 		page.MustWait(`()=>!!document.querySelector('.vd-dock-button[data-app-id="calculator"]')`)
+		t.Logf("fruity geometry at %d px: %s", width, page.MustEval(`()=>{
+			const dock=document.querySelector('.vd-dock')?.getBoundingClientRect();
+			const dockNode=document.querySelector('.vd-dock');
+			const scroll=dockNode?.querySelector('.vd-dock-scroll');
+			const track=dockNode?.querySelector('.vd-dock-track');
+			const launcherNode=dockNode?.querySelector('.vd-dock-button');
+			const launcher=launcherNode?.getBoundingClientRect();
+			const scrollRect=scroll?.getBoundingClientRect();
+			const arrows=[...dockNode?.querySelectorAll('.vd-dock-scroll-button')||[]].map(node=>{
+				const rect=node.getBoundingClientRect(); return [Math.round(rect.left),Math.round(rect.right),getComputedStyle(node).display];
+			});
+			return JSON.stringify({viewport:innerWidth,theme:document.body.dataset.theme,shell:document.body.dataset.shell,
+				dock:dock&&[Math.round(dock.left),Math.round(dock.right),Math.round(dock.width)],
+				launcher:launcher&&[Math.round(launcher.left),Math.round(launcher.right),Math.round(launcher.width)],
+				scroll:scroll&&[Math.round(scroll.getBoundingClientRect().left),Math.round(scroll.getBoundingClientRect().right),scroll.scrollLeft,scroll.scrollWidth],
+				track:track&&[Math.round(track.getBoundingClientRect().left),Math.round(track.getBoundingClientRect().right),track.scrollWidth],
+				transform:launcherNode&&getComputedStyle(launcherNode).transform,animation:launcherNode&&getComputedStyle(launcherNode).animationName,
+				arrows,
+				moreHidden:document.getElementById('vd-taskbar-more').hidden,overviewHidden:document.getElementById('vd-taskbar-window-overview').hidden,
+				documentWidth:document.documentElement.scrollWidth});
+		}`).Str())
 		if !page.MustEval(`()=>{
 			const dock=document.querySelector('.vd-dock');
-			const launcher=dock?.querySelector('.vd-dock-button[data-app-id="calculator"]');
+			const launcher=dock?.querySelector('.vd-dock-button');
 			const rect=launcher?.getBoundingClientRect();
+			const scroll=dock?.querySelector('.vd-dock-scroll')?.getBoundingClientRect();
+			const arrows=[...dock?.querySelectorAll('.vd-dock-scroll-button')||[]];
+			const reachable=!!rect&&!!scroll&&rect.width>=40&&rect.left>=scroll.left-1&&rect.right<=scroll.right+1;
+			const arrowsReachable=arrows.length===2&&arrows.every(button=>{
+				const arrow=button.getBoundingClientRect();
+				return getComputedStyle(button).display!=='none'&&arrow.width>=30&&arrow.left>=0&&arrow.right<=innerWidth;
+			});
 			return !!dock&&!!rect&&rect.width>=30&&rect.left>=0&&rect.right<=innerWidth
 				&&document.documentElement.scrollWidth<=innerWidth+1
+				&&reachable&&(!dock.classList.contains('vd-dock-overflowing')||arrowsReachable)
 				&&document.getElementById('vd-taskbar-more').hidden
 				&&document.getElementById('vd-taskbar-window-overview').hidden;
 		}`).Bool() {

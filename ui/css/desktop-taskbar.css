@@ -765,7 +765,7 @@
     display: contents;
 }
 
-@media (max-width: 430px) {
+@media (max-width: 540px) {
     .desktop-body:not([data-shell="dock"]) .vd-taskbar {
         overflow: visible;
     }
