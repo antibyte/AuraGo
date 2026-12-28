@@ -533,6 +533,42 @@ func TestConfigFeedbackDraftLockRuleBrowser(t *testing.T) {
 	}`)
 }
 
+func TestConfigIntegrationRequirementsNameAndFocusFieldsBrowser(t *testing.T) {
+	page := feedbackPage(t, `
+		<div class="field-group"><div class="field-label">Server address</div><input id="ansible-url" data-path="ansible.url" value=""></div>
+		<div class="field-group"><div class="field-label">Access token</div><div class="password-wrap"><input id="ansible-token" type="password" data-path="ansible.token" value=""></div></div>
+		<button id="integration-ansible-test-btn" type="button" data-config-action-draft="true">Test</button>
+		<div id="integration-ansible-test-btn-result"></div>`)
+	if err := page.AddScriptTag("", normalizeAssetText(mustReadUIFile(t, "js/config/integration_actions.js"))); err != nil {
+		t.Fatalf("load integration actions: %v", err)
+	}
+	evalFailures(t, page, `() => {
+		const failures = [];
+		const expect = (name, actual, wanted) => { if (JSON.stringify(actual) !== JSON.stringify(wanted)) failures.push(name + ': got ' + JSON.stringify(actual) + ', want ' + JSON.stringify(wanted)); };
+		const state = window.AuraConfigState;
+		state.init({ ansible: { mode: 'local', url: '', token: '' } });
+		state.bind(document);
+		window.AuraConfigIntegrationActions.bind('ansible');
+		const button = document.getElementById('integration-ansible-test-btn');
+		const reason = document.getElementById(button.id + '-reason');
+		expect('local mode has no sidecar requirements', [button.dataset.configActionLocked, reason.hidden], ['false', true]);
+
+		state.set('ansible.mode', 'sidecar');
+		expect('missing server URL is named', [button.dataset.configActionLocked, reason.textContent], ['true', 'Fill in fields: Server address']);
+		reason.focus();
+		reason.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+		expect('keyboard URL link focuses its field', document.activeElement.id, 'ansible-url');
+
+		state.set('ansible.url', 'http://127.0.0.1:8080');
+		expect('missing token is named', [button.dataset.configActionLocked, reason.textContent], ['true', 'Fill in fields: Access token']);
+		reason.click();
+		expect('token link focuses its field', document.activeElement.id, 'ansible-token');
+		state.set('ansible.token', 'synthetic-token');
+		expect('sidecar test becomes available', button.dataset.configActionLocked, 'false');
+		return JSON.stringify(failures);
+	}`)
+}
+
 func TestConfigFeedbackConfirmOnEnableBrowser(t *testing.T) {
 	page := feedbackPage(t, `
 		<div class="cfg-toggle-row"><span class="cfg-toggle-label" id="shell-label">Shell access</span>
