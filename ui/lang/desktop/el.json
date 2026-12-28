@@ -1,4 +1,7 @@
 {
+  "docker_manager.sort_order": "Ταξινόμηση",
+  "docker_manager.sort_ascending": "Αύξουσα",
+  "docker_manager.sort_descending": "Φθίνουσα",
   "desktop.unkernel_scroll_left": "Κύλιση της επιφάνειας εργασίας Linux προς τα αριστερά",
   "desktop.unkernel_scroll_right": "Κύλιση της επιφάνειας εργασίας Linux προς τα δεξιά",
   "desktop.network_cameras.service_retry": "Η υπηρεσία καμερών δεν αποκρίνεται. Νέος έλεγχος σε {{seconds}} δευτ.",

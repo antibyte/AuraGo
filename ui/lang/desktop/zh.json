@@ -1,4 +1,7 @@
 {
+  "docker_manager.sort_order": "排序",
+  "docker_manager.sort_ascending": "升序",
+  "docker_manager.sort_descending": "降序",
   "desktop.unkernel_scroll_left": "向左滚动 Linux 桌面",
   "desktop.unkernel_scroll_right": "向右滚动 Linux 桌面",
   "desktop.network_cameras.service_retry": "无法连接相机服务。将在 {{seconds}} 秒后重新检查。",

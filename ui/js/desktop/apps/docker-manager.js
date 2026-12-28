@@ -213,6 +213,8 @@
             for (const button of root.querySelectorAll('[data-filter]')) button.setAttribute('aria-pressed', String(button.dataset.filter === ui.filter));
             for (const el of root.querySelectorAll('[data-count]')) el.textContent = String(snap.counts[el.dataset.count]);
             filtersEl.hidden = !containersView || !!(containers && containers.hasSelection() && snap.canMutate);
+            const order = filtersEl.querySelector('[data-sort-order]');
+            order.value = snap.sort ? snap.sort.key + ':' + snap.sort.dir : '';
             const extraHtml = containers ? containers.toolbar(snap) : '';
             if (extraHtml !== ui.tbx) { ui.tbx = extraHtml; keepFocus(toolbarExtraEl, () => { toolbarExtraEl.innerHTML = extraHtml; }); }
             // The overview offers New stack too (it opens the Stacks section); the cleanup button is hidden there by the overview stylesheet.
@@ -234,7 +236,7 @@
             mainEl.setAttribute('aria-label', t('nav_' + view));
             searchEl.placeholder = stacksView ? t('search_placeholder_stacks') : containersView ? t('search_placeholder') : t('search_placeholder_section');
             searchEl.setAttribute('aria-label', stacksView ? t('search_label_stacks') : containersView ? t('search_label') : t('search_label_section'));
-            if (text && text !== lastCount && (ui.query || (containersView && ui.filter !== 'all'))) announce(text);
+            if (text !== lastCount) announce(text);
             lastCount = text;
         }
 

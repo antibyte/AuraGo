@@ -442,6 +442,63 @@ func dockerManagerPress(page *rod.Page, key input.Key) {
 	page.KeyActions().Press(input.ControlLeft).Type(key).MustDo()
 }
 
+func TestDesktopDockerManagerResponsiveControlsBrowser(t *testing.T) {
+	fixture := newDockerManagerFixture()
+	page := desktopAuditBrowserWithAPI(t, map[string]http.Handler{"/api/docker-manager/": fixture}).CancelTimeout().Timeout(2 * time.Minute)
+	page.MustSetViewport(390, 844, 1, false)
+	page.MustEval(`()=>{localStorage.setItem('docker-manager.ui.v1',JSON.stringify({section:'containers'}));return auditTest.openApp('docker-manager')}`)
+	page.MustWait(`()=>document.querySelectorAll('.dm-row').length===5`)
+	search := page.MustElement("[data-dm-app] [data-search]")
+	search.MustInput("no-match-qa")
+	page.MustWait(`()=>!!document.querySelector('[data-action="clear-filters"]') &&
+		document.querySelector('[data-live]').textContent===document.querySelector('[data-result-count]').textContent`)
+	page.MustElement(`[data-action="clear-filters"]`).MustClick()
+	page.MustWait(`()=>document.querySelectorAll('.dm-row').length===5`)
+	// The polite announcement is debounced for 150 ms.
+	time.Sleep(350 * time.Millisecond)
+	if !page.MustEval(`()=>document.querySelector('[data-live]').textContent===document.querySelector('[data-result-count]').textContent`).Bool() {
+		t.Error("clearing the no-match search left a stale result announcement")
+	}
+	for _, width := range []int{390, 768, 320, 430, 390} {
+		page.MustSetViewport(width, 844, 1, false)
+		page.MustEval(`async ()=>{await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))}`)
+		if err := page.MustEval(`() => {
+			const root=document.querySelector('[data-dm-app]'), table=root.querySelector('.dm-table-scroll');
+			const visible=el=>el && el.offsetWidth>=14 && getComputedStyle(el).visibility==='visible' && el.closest('td,th').offsetWidth>=el.offsetWidth;
+			const missing=[...table.querySelectorAll('.dm-check-box')].filter(el=>!visible(el));
+			const clipped=[...table.querySelectorAll('[data-sort]')].filter(el=>el.getClientRects().length && !visible(el));
+			if (missing.length || clipped.length) return JSON.stringify([table.clientWidth,missing.length,clipped.map(el=>el.dataset.sort)]);
+			if (root.scrollWidth>root.clientWidth+1 || table.scrollWidth>table.clientWidth+1) return 'overflow '+table.scrollWidth+'/'+table.clientWidth;
+			return '';
+		}`).Str(); err != "" {
+			t.Errorf("width %d [table width, unavailable checkboxes, clipped sort buttons]: %s", width, err)
+		}
+	}
+	order := page.MustElement("[data-sort-order]").MustWaitVisible()
+	order.MustFocus()
+	page.Keyboard.MustType(input.End)
+	page.MustWait(`()=>!!document.querySelector('.dm-col-mem[aria-sort="descending"]')`)
+	page.Keyboard.MustType(input.Home)
+	page.MustWait(`()=>!document.querySelector('th[aria-sort]:not([aria-sort="none"])')`)
+	page.MustElement(`.dm-row input[data-action="select-row"]`).MustClick()
+	page.MustElement(`[data-action="bulk-clear"]`).MustClick()
+	page.MustWait(`()=>!document.querySelector('[data-filters]').hidden`)
+	page.MustElement("[data-dm-app] [data-refresh]").MustFocus()
+	for range 8 {
+		page.Keyboard.MustType(input.Tab)
+		if page.MustEval(`()=>{const el=document.activeElement,cell=el.closest('.dm-table :is(td,th)');return !!cell && (!cell.offsetWidth || !el.offsetWidth)}`).Bool() {
+			t.Error("tab reached a collapsed table cell")
+			break
+		}
+	}
+	page.MustEval(`()=>document.querySelector('[data-action="pick-section"][data-section="images"]').click()`)
+	page.MustWait(`()=>document.querySelector('[data-dm-app]').dataset.section==='images'`)
+	time.Sleep(350 * time.Millisecond)
+	if page.MustEval(`()=>document.querySelector('[data-live]').textContent`).Str() != "" {
+		t.Error("container status leaked into the Images section")
+	}
+}
+
 func TestDesktopDockerManagerBrowser(t *testing.T) {
 	fixture := newDockerManagerFixture()
 	page := desktopAuditBrowserWithAPI(t, map[string]http.Handler{"/api/docker-manager/": fixture}).CancelTimeout().Timeout(3 * time.Minute)

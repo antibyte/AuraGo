@@ -1,4 +1,7 @@
 {
+  "docker_manager.sort_order": "Sortering",
+  "docker_manager.sort_ascending": "Oplopend",
+  "docker_manager.sort_descending": "Aflopend",
   "desktop.unkernel_scroll_left": "Linux-bureaublad naar links schuiven",
   "desktop.unkernel_scroll_right": "Linux-bureaublad naar rechts schuiven",
   "desktop.network_cameras.service_retry": "Cameradienst niet bereikbaar. Volgende controle over {{seconds}} s.",

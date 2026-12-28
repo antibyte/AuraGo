@@ -1,4 +1,7 @@
 {
+  "docker_manager.sort_order": "並べ替え",
+  "docker_manager.sort_ascending": "昇順",
+  "docker_manager.sort_descending": "降順",
   "desktop.unkernel_scroll_left": "Linux デスクトップを左にスクロール",
   "desktop.unkernel_scroll_right": "Linux デスクトップを右にスクロール",
   "desktop.network_cameras.service_retry": "カメラサービスに接続できません。{{seconds}} 秒後に再確認します。",

@@ -1,4 +1,7 @@
 {
+  "docker_manager.sort_order": "Sortowanie",
+  "docker_manager.sort_ascending": "Rosnąco",
+  "docker_manager.sort_descending": "Malejąco",
   "desktop.unkernel_scroll_left": "Przewiń pulpit Linuksa w lewo",
   "desktop.unkernel_scroll_right": "Przewiń pulpit Linuksa w prawo",
   "desktop.network_cameras.service_retry": "Usługa kamer jest niedostępna. Kolejna próba za {{seconds}} s.",

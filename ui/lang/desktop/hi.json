@@ -1,4 +1,7 @@
 {
+  "docker_manager.sort_order": "क्रम",
+  "docker_manager.sort_ascending": "आरोही",
+  "docker_manager.sort_descending": "अवरोही",
   "desktop.unkernel_scroll_left": "Linux डेस्कटॉप को बाईं ओर स्क्रॉल करें",
   "desktop.unkernel_scroll_right": "Linux डेस्कटॉप को दाईं ओर स्क्रॉल करें",
   "desktop.network_cameras.service_retry": "कैमरा सेवा उपलब्ध नहीं है। अगली जाँच {{seconds}} सेकंड में होगी।",

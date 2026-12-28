@@ -43,6 +43,13 @@
 
         function skeleton(section) {
             const filterButtons = model.STATE_FILTERS.map(name => '<button type="button" class="dm-filter" data-filter="' + name + '" aria-pressed="false"><span>' + esc(t('filter_' + name)) + '</span><span class="dm-filter-count" data-count="' + name + '">0</span></button>').join('');
+            const sortLabels = { status: t('col_status'), name: t('col_name'), image: t('col_image'), cpu: t('col_cpu'), mem: t('col_ram') };
+            const sortOrder = '<select class="dm-select dm-sort-order" data-sort-order aria-label="' + esc(t('sort_order')) + '">'
+                + '<option value="">' + esc(t('sort_order')) + '</option>'
+                + model.SORT_KEYS.map(key => ['asc', 'desc'].map(dir => {
+                    const label = sortLabels[key], direction = dir === 'asc' ? t('sort_ascending') : t('sort_descending');
+                    return '<option value="' + key + ':' + dir + '" aria-label="' + esc(label + ' · ' + direction) + '">' + (dir === 'asc' ? '↑ ' : '↓ ') + esc(label) + '</option>';
+                }).join('')).join('') + '</select>';
             const columns = views.headRow({ canSelect: false, sort: null });
             // One <col> per column: the narrow table collapses whole columns through these (visibility: collapse), not through rules on every cell.
             const colgroup = '<colgroup>' + ['select', 'status', 'name', 'image', 'ports', 'cpu', 'mem', 'actions'].map(name => '<col class="dm-col-' + name + '">').join('') + '</colgroup>';
@@ -54,7 +61,7 @@
                 + '<div class="dm-toolbar"><div class="dm-search">' + views.glyph('search') + '<input type="search" class="dm-search-input" data-search autocomplete="off" spellcheck="false" placeholder="' + esc(t('search_placeholder')) + '" aria-label="' + esc(t('search_label')) + '"></div>'
                 + '<button type="button" class="dm-btn is-primary" data-action="new-stack" data-new-stack data-focus-id="new-stack" aria-label="' + esc(t('new_stack')) + '" title="' + esc(t('new_stack')) + '">' + views.glyph('plus') + '<span>' + esc(t('new_stack')) + '</span></button>'
                 + '<button type="button" class="dm-btn" data-action="cleanup" data-focus-id="cleanup" aria-label="' + esc(t('cleanup_title')) + '" title="' + esc(t('cleanup_title')) + '">' + views.glyph('trash') + '<span>' + esc(t('cleanup_title')) + '</span></button>'
-                + '<div class="dm-filters" role="group" aria-label="' + esc(t('filter_group')) + '" data-filters>' + filterButtons + '</div><div class="dm-toolbar-extra" data-toolbar-extra></div>'
+                + '<div class="dm-filters" role="group" aria-label="' + esc(t('filter_group')) + '" data-filters>' + sortOrder + filterButtons + '</div><div class="dm-toolbar-extra" data-toolbar-extra></div>'
                 + '<span class="dm-result-count" data-result-count></span><span class="dm-readonly-chip" data-readonly-chip hidden>' + esc(t('readonly_chip')) + '</span>'
                 + '<button type="button" class="dm-icon-btn" data-action="palette" data-focus-id="palette" aria-label="' + esc(t('palette_button')) + '" title="' + esc(t('palette_button')) + ' (Ctrl+K)">' + views.glyph('command') + '</button>'
                 + '<button type="button" class="dm-icon-btn" data-action="refresh" data-refresh aria-label="' + esc(t('refresh')) + '" title="' + esc(t('refresh')) + '">' + views.glyph('refresh') + '</button></div>'
@@ -162,8 +169,9 @@
                 timers.set(el, setTimeout(() => remove(el), tone === 'error' ? 8000 : 4000));
             }
             function announce(text) {
-                if (disposed || !text) return;
+                if (disposed) return;
                 clearTimeout(announceTimer);
+                if (!text) { o.liveEl.textContent = ''; return; }
                 announceTimer = setTimeout(() => { if (!disposed) o.liveEl.textContent = text; }, 150);
             }
             // The toasts go back into the app when the dialog closes, so the ones raised meanwhile do not stay in a closed dialog.

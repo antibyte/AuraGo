@@ -1,4 +1,7 @@
 {
+  "docker_manager.sort_order": "Sortering",
+  "docker_manager.sort_ascending": "Stigande",
+  "docker_manager.sort_descending": "Fallande",
   "desktop.unkernel_scroll_left": "Rulla Linux-skrivbordet åt vänster",
   "desktop.unkernel_scroll_right": "Rulla Linux-skrivbordet åt höger",
   "desktop.network_cameras.service_retry": "Kameratjänsten svarar inte. Ny kontroll om {{seconds}} s.",

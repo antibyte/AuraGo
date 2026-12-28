@@ -1,4 +1,7 @@
 {
+  "docker_manager.sort_order": "Ordine",
+  "docker_manager.sort_ascending": "Crescente",
+  "docker_manager.sort_descending": "Decrescente",
   "desktop.unkernel_scroll_left": "Scorri il desktop Linux a sinistra",
   "desktop.unkernel_scroll_right": "Scorri il desktop Linux a destra",
   "desktop.network_cameras.service_retry": "Servizio telecamere non raggiungibile. Prossimo controllo tra {{seconds}} s.",

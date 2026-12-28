@@ -1030,6 +1030,7 @@ after the built-in installers and before the markup exists. DOM work belongs in 
   `--dm-term-*` properties of the stylesheet. Every keydown in the terminal stays inside it (Escape and Ctrl+K reach the shell);
   Ctrl+] or the Leave terminal button moves the focus to the toolbar. The old one-shot logs view (`loadLogs`) is gone; the route
   `GET .../logs` without `follow` stays on the server.
+- Docker Manager clears the debounced result announcement when leaving the list and announces the restored total after filters reset. Keep selection boxes visible on narrow writable tables, remove collapsed sort buttons from the tab order and use the same sort state for the compact picker. Verify `TestDesktopDockerManagerResponsiveControlsBrowser`.
 - Keyboard: Ctrl/Cmd+K opens the palette from inside the app and stops the event so Spotlight (a document keydown handler)
   does not open; the palette is a combobox with a listbox and refuses to open over a dialog. Escape closes the innermost of: the
   palette, a dialog, the operations drawer, the new-stack view, the container drawer, the stack pane (never from inside an

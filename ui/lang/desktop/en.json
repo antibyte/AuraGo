@@ -1,4 +1,7 @@
 {
+  "docker_manager.sort_order": "Sort order",
+  "docker_manager.sort_ascending": "Ascending",
+  "docker_manager.sort_descending": "Descending",
   "desktop.unkernel_scroll_left": "Scroll the Linux desktop left",
   "desktop.unkernel_scroll_right": "Scroll the Linux desktop right",
   "desktop.network_cameras.service_retry": "Camera service unavailable. Next check in {{seconds}} s.",

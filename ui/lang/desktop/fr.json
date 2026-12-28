@@ -1,4 +1,7 @@
 {
+  "docker_manager.sort_order": "Tri",
+  "docker_manager.sort_ascending": "Croissant",
+  "docker_manager.sort_descending": "Décroissant",
   "desktop.unkernel_scroll_left": "Faire défiler le bureau Linux vers la gauche",
   "desktop.unkernel_scroll_right": "Faire défiler le bureau Linux vers la droite",
   "desktop.network_cameras.service_retry": "Service de caméras inaccessible. Prochaine vérification dans {{seconds}} s.",

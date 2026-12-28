@@ -180,11 +180,11 @@
 .dm-group-row { cursor: pointer; }
 .dm-group-row > td { padding: 8px var(--ds-space-3); border-bottom: 1px solid var(--dm-line); background: var(--vd-mat-bar-color, color-mix(in srgb, var(--vd-theme-control-bg) 70%, var(--dm-card))); }
 .dm-group-row:hover > td { background: var(--vd-mat-hover, var(--vd-theme-control-hover)); }
-.dm-group-main { display: inline-flex; align-items: center; gap: var(--ds-space-2); max-width: 100%; }
+.dm-group-main { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--ds-space-2); max-width: 100%; }
 .dm-chevron { color: var(--vd-theme-muted); }
 .dm-group-row[aria-expanded="true"] .dm-chevron { transform: rotate(90deg); }
 .dm-group-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dm-group-count { color: var(--vd-theme-muted); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dm-group-count { color: var(--vd-theme-muted); font-size: 13px; font-variant-numeric: tabular-nums; white-space: normal; overflow-wrap: anywhere; }
 /* Long lists: "Show 200 more" ends a section and an opened image group (table and stack list). */
 .dm-more-row > td { padding: 6px var(--ds-space-3); border-bottom: 1px solid color-mix(in srgb, var(--dm-line) 70%, transparent); text-align: center; }
 .dm-more-row .dm-btn { min-height: 30px; }
@@ -353,30 +353,39 @@
 .dm-toast[data-tone="success"] { border-left-color: var(--dm-ok); }
 .dm-toast[data-tone="error"] { border-left-color: var(--dm-bad); }
 
-/* The table adapts to its own width (the drawer takes part of it): Image goes first, then Ports, then Memory and the select column, then the status
-   sub-line, the CPU curve and all but the "more" button. A column is collapsed through its <col> (visibility: collapse; width 0 so that a percentage
+/* The table adapts to its own width (the drawer takes part of it): Image goes first, then Ports, then Memory, then the status
+   sub-line, the CPU curve and all but the "more" button. CPU collapses last. A column is collapsed through its <col> (visibility: collapse; width 0 so that a percentage
    width does not keep the room), which keeps the group rows that span all columns working. No container rule matches an element of a row on
    purpose: that makes the browser restyle every row on each layout of the table (about 1 s at 650 rows). Where a row element has to change at the
    narrowest width, the table sets a custom property there and the row element reads it. */
 .dm-table-scroll { container: dmt / inline-size; }
 @container dmt (max-width: 1180px) {
     .dm-table col.dm-col-image { width: 0; visibility: collapse; }
+    .dm-table thead .dm-col-image .dm-sortbtn { display: none; }
 }
 @container dmt (max-width: 940px) {
     .dm-table col.dm-col-ports { width: 0; visibility: collapse; }
+    .dm-table { --dm-ports-display: none; }
 }
 @container dmt (max-width: 720px) {
     .dm-table col.dm-col-mem { width: 0; visibility: collapse; }
+    .dm-table { --dm-mem-display: none; }
+    .dm-table thead .dm-col-mem .dm-sortbtn { display: none; }
 }
 @container dmt (max-width: 560px) {
     .dm-table { --dm-sub-display: none; --dm-spark-display: none; --dm-act-display: none; --dm-act-pad: 0px; }
-    .dm-table col.dm-col-select { width: 0; visibility: collapse; }
+    .dm-table col.dm-col-select { width: 44px; }
     .dm-table col.dm-col-status { width: 96px; }
     .dm-table col.dm-col-cpu { width: 84px; }
     .dm-table col.dm-col-actions { width: 48px; }
     .dm-table thead th.dm-col-status { width: 96px; }
     .dm-table thead th.dm-col-cpu { width: 84px; }
     .dm-table thead th.dm-col-actions { width: 48px; }
+}
+@container dmt (max-width: 430px) {
+    .dm-table col.dm-col-cpu { width: 0; visibility: collapse; }
+    .dm-table { --dm-cpu-display: none; }
+    .dm-table thead .dm-col-cpu .dm-sortbtn { display: none; }
 }
 
 /* Narrow windows (<= 820 px): the rail is replaced by one row (host select, Manage hosts) and a scrollable section bar; the drawer and the stack pane
