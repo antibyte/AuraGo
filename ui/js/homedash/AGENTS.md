@@ -81,9 +81,9 @@ review process are in `documentation/homedash-visual-system.md`. Desktop chrome 
 - Common state written by `set()`: `data-hd-status` (`ok`, `unavailable`, `unknown`, `error`), `data-hd-pending`, `data-hd-stale`,
   `data-hd-readonly`, `data-hd-disabled` (as `"true"` or absent), `data-hd-tone` (`ok`, `warn`, `crit`), `data-hd-on`.
 - Primitives write `data-hd-on="true"` or omit the attribute.
-- Interactive builders: disabled or unavailable sets `aria-disabled="true"`; read-only sets `aria-readonly="true"`.
+- Interactive builders: disabled, unavailable or unknown sets `aria-disabled="true"`; read-only sets `aria-readonly="true"`.
   M3 amendment A1 (lead, 2026-11-25, after the Batch C review): read-only never sets `aria-disabled`, on buttons too. Plain buttons
-  keep their enabled state and announce the long read-only reason when activated (rule 9). `aria-disabled` is for an unavailable
+  keep their enabled state and announce the long read-only reason when activated (rule 9). `aria-disabled` is for an unavailable or unknown
   entity, a missing capability, or a stepper button at its limit.
 - **Input contract (M3, SCR-M3-4).** The control builders take an optional `input` object: `toggle`, `rocker`, `pushButton`
   (and `pushButton({toggle})`, which gives `role=switch`), `slider`, `knob`, `stepper`, `segmented`, `ctStrip`, `colourWheel`, and
@@ -310,7 +310,7 @@ decisions and apply on top of them.
 6. **Continuous** (`brightness`, `color_temp`, `color`, `set_value`): the overlay follows every input frame; intermediate sends at most every 1250 ms (leading edge included); commit (release) always sends the latest value; a 429 on an intermediate is dropped; a 429 on the final is retried once after `retry_after_ms` (default 1000 ms) if it is still the latest value. Pointercancel after a drag started commits.
 7. **Keyboard** changes (any command) move the overlay at once and send one trailing command 400 ms after the last key.
 8. **Confirm-required** (capability `sensitive`, or widget `confirm:true` on discrete commands): the first activation arms the widget for 4 s (countdown bar + state line "Tap again to confirm · N s", announced); the second activation within 4 s sends `confirmed:true`; a `409` arms. Continuous controls ignore widget `confirm` (Q6).
-9. **Read-only** (L2 stays): controls of read-only entities keep full strength with the lock badge; activation does nothing and announces the long reason; the state line reads `word · short reason`. Unavailable entities: `aria-disabled`, word "Unavailable", no affordance.
+9. **Read-only** (L2 stays): controls of read-only entities keep full strength with the lock badge; activation does nothing and announces the long reason; the state line reads `word · short reason`. Unavailable entities are `aria-disabled`, read "Unavailable" and have no affordance. Unknown or removed entity references are `aria-disabled` and read "Unknown entity". A widget with no primary binding keeps an empty state line and uses its no-data presentation.
 10. **Pointer/touch:** pointer events only; primary pointer only; pointer capture (try/catch, window listeners as fallback); 4 px separates tap from drag and cancels hold; hold = 500 ms; `touch-action`: horizontal sliders and the light tile `pan-y`, vertical faders `pan-x`, dials and the colour wheel `none`; no hover-only affordance.
 11. **More-info** for light entities only: hold, the visible `.hd-more` button (≥ 2×1), Shift+Enter or the ContextMenu key, or tap when `actions.tap.do = more_info`. Hold on other entities does nothing. Right-click is not an affordance in M3 (Q9).
 12. **Switch commands:** one activation sends `turn_on`/`turn_off` from the shown state when allowed, `toggle` only as fallback (Q5).

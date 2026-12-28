@@ -576,6 +576,29 @@ func (f *homeDashFixture) pushHAState(id string, st map[string]any) {
 	f.sendToSubscribersLocked(id, homeDashFrame("state", map[string]any{"changes": map[string]any{id: st}}))
 }
 
+// removeHAEntity sends a removed frame while retaining the fixture definition so a later entity frame can model recovery.
+func (f *homeDashFixture) removeHAEntity(id string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.m3.ha[id] == nil {
+		f.t.Errorf("removeHAEntity: unknown entity %s", id)
+		return
+	}
+	f.sendToSubscribersLocked(id, homeDashFrame("removed", map[string]any{"ids": []string{id}}))
+}
+
+// restoreHAEntity sends a fresh entity frame to subscribers after a removed frame.
+func (f *homeDashFixture) restoreHAEntity(id string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	e := f.m3.ha[id]
+	if e == nil {
+		f.t.Errorf("restoreHAEntity: unknown entity %s", id)
+		return
+	}
+	f.sendToSubscribersLocked(id, homeDashFrame("entity", map[string]any{"entities": []map[string]any{homeDashClone(e)}}))
+}
+
 // setSource sets a source's status (bootstrap, snapshots) and sends a source frame to the streams that hold ids of src.
 func (f *homeDashFixture) setSource(src, state, reason string) {
 	f.mu.Lock()

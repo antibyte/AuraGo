@@ -18,10 +18,10 @@
     const finite = v => typeof v === 'number' && Number.isFinite(v);
     const sized = o => ({ size: o && o.size });
     const withVariant = (o, allowed, fallback) => Object.assign(sized(o), { variant: allowed.includes(o && o.variant) ? o.variant : fallback });
-    // Buttons and the combo trigger take no aria-readonly and, by the read-only rule, no aria-disabled: only unavailable or a missing capability disable them.
+    // Buttons and the combo trigger take no aria-readonly and, by the read-only rule, no aria-disabled: only unavailable, unknown or a missing capability disable them.
     const buttonState = (node, s, targets) => {
         applyState(node, s, { interactive: true, targets, readonlyAria: false });
-        const off = !!s.disabled || s.status === 'unavailable';
+        const off = !!s.disabled || s.status === 'unavailable' || s.status === 'unknown';
         for (const t of targets || [node]) setAttr(t, 'aria-disabled', off);
     };
     const iconNode = name => (name ? E.icons.icon(name) : null);
