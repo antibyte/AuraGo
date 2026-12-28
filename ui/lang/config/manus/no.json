@@ -41,6 +41,7 @@
   "config.manus.status_loading": "Laster Manus-status...",
   "config.manus.status_missing_key": "Manus API-nøkkel mangler",
   "config.manus.status_ready": "Nøkkelen er lagret; tilkoblingen er ikke verifisert",
+  "config.manus.status_draft_changed": "Ulagrede endringer; tilkoblingen er ikke verifisert",
   "config.manus.test_connection": "Test tilkobling",
   "config.manus.test_failed": "Manus-tilkoblingstest mislyktes",
   "config.manus.test_ok": "Manus API kan nås",

@@ -41,6 +41,7 @@
   "config.manus.status_loading": "Manus-Status wird geladen...",
   "config.manus.status_missing_key": "Manus-API-Schlüssel fehlt",
   "config.manus.status_ready": "Schlüssel hinterlegt; Verbindung nicht geprüft",
+  "config.manus.status_draft_changed": "Ungespeicherte Änderungen; Verbindung nicht geprüft",
   "config.manus.test_connection": "Verbindung testen",
   "config.manus.test_failed": "Manus-Verbindungstest fehlgeschlagen",
   "config.manus.test_ok": "Manus-API erreichbar",

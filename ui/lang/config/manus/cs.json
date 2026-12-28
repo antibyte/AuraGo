@@ -41,6 +41,7 @@
   "config.manus.status_loading": "Načítání stavu Manus...",
   "config.manus.status_missing_key": "Chybí klíč API Manus",
   "config.manus.status_ready": "Klíč je uložený; připojení nebylo ověřeno",
+  "config.manus.status_draft_changed": "Neuložené změny; připojení není ověřeno",
   "config.manus.test_connection": "Otestovat připojení",
   "config.manus.test_failed": "Test připojení Manus selhal",
   "config.manus.test_ok": "API Manus je dostupné",

@@ -41,6 +41,7 @@
   "config.manus.status_loading": "Manus स्थिति लोड हो रही है...",
   "config.manus.status_missing_key": "Manus API कुंजी गायब है",
   "config.manus.status_ready": "API कुंजी सहेजी गई है; कनेक्शन सत्यापित नहीं है",
+  "config.manus.status_draft_changed": "बिना सहेजे बदलाव; कनेक्शन सत्यापित नहीं है",
   "config.manus.test_connection": "कनेक्शन जाँचें",
   "config.manus.test_failed": "Manus कनेक्शन जाँच विफल हुई",
   "config.manus.test_ok": "Manus API उपलब्ध है",
