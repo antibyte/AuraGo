@@ -152,6 +152,7 @@ function rulesRenderBody(enabled) {
     const systemStateStatus = enabled ? 'ok' : 'warn';
     const ruleCards = rulesState.rules.map(rule => {
         const selected = rule.id === rulesState.selected ? ' rules-card-selected' : '';
+        const selectedState = rule.id === rulesState.selected ? 'true' : 'false';
         const disabled = rule.enabled !== false ? '' : ' rules-card-disabled';
         const origin = rule.built_in ? rulesText('config.rules.built_in', 'Built-in') : rulesText('config.rules.custom', 'Custom');
         const enabledLabel = rule.enabled !== false ? rulesText('config.rules.active', 'Active') : rulesText('config.rules.inactive', 'Inactive');
@@ -161,7 +162,7 @@ function rulesRenderBody(enabled) {
             .concat((rule.workflows || []).map(v => `flow:${v}`))
             .concat((rule.keywords || []).slice(0, 4).map(v => `key:${v}`));
         return `
-            <button type="button" class="rules-card${selected}${disabled}" data-rule-id="${rulesEscape(rule.id)}" onclick="rulesSelect(${cfgJsArg(rule.id)})">
+            <button type="button" class="rules-card${selected}${disabled}" data-rule-id="${rulesEscape(rule.id)}" aria-pressed="${selectedState}" aria-controls="rules-editor" onclick="rulesSelect(${cfgJsArg(rule.id)})">
                 ${cfgBadge(enabledStatus, enabledLabel)}
                 <span class="rules-card-main">
                     <span class="rules-card-title">${rulesEscape(rule.title || rule.id)}</span>
@@ -209,7 +210,7 @@ function rulesRenderBody(enabled) {
 
 async function rulesSelect(id) {
     rulesState.selected = id;
-    document.querySelectorAll('.rules-card').forEach(card => card.classList.remove('rules-card-selected'));
+    rulesRefreshSelectedCard();
     const editor = document.getElementById('rules-editor');
     if (!editor) return;
     cfgListState(editor, { state: 'loading', title: rulesText('config.rules.loading', 'Loading rules...') });
@@ -411,6 +412,8 @@ async function rulesRestore() {
 
 function rulesRefreshSelectedCard() {
     document.querySelectorAll('.rules-card').forEach(card => {
-        card.classList.toggle('rules-card-selected', card.dataset.ruleId === rulesState.selected);
+        const selected = card.dataset.ruleId === rulesState.selected;
+        card.classList.toggle('rules-card-selected', selected);
+        card.setAttribute('aria-pressed', selected ? 'true' : 'false');
     });
 }
