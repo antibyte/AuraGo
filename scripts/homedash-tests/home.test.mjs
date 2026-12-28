@@ -32,6 +32,27 @@ export const tests = [
     click(item.querySelector('[data-action="open"]')); click(item.querySelector('[data-action="delete"]')); assert.deepEqual(calls, ['open:' + D.id, 'delete:' + D.id]);
     home.render({ dashboards: [D], desktopReadonly: false }); assert.equal(home.el.querySelector('.hdx-item'), item);
     home.render({ dashboards: [D], desktopReadonly: true }); assert.equal(home.el.querySelector('.hdx-card-delete'), null); }],
+  ['home: cards with the same name identify their theme, time and target, even on a tie', () => {
+    const { home, calls, click } = setup({ pinState: () => 'off' });
+    const first = { ...D, name: 'Home', look: { family: 'glass' } }, second = { ...first, id: 'd_bbbbbbbbbbbb', look: { family: 'instrument' } };
+    home.render({ dashboards: [first, second], desktopReadonly: false });
+    for (const action of ['open', 'pin', 'delete']) {
+      const buttons = Array.from(home.el.querySelectorAll('[data-action="' + action + '"]'));
+      assert.equal(buttons.length, 2);
+      const labels = buttons.map(b => b.getAttribute('aria-label'));
+      assert.notEqual(labels[0], labels[1]);
+      assert.match(labels[0], /Home.*homedash.family.glass.*homedash.home.updated/);
+      assert.match(labels[1], /Home.*homedash.family.instrument.*homedash.home.updated/);
+      click(buttons[1]);
+    }
+    assert.deepEqual(calls, ['open:' + second.id, 'pin:' + second.id, 'delete:' + second.id]);
+    home.render({ dashboards: [first, { ...second, look: first.look }], desktopReadonly: true });
+    const names = Array.from(home.el.querySelectorAll('.hdx-card-open')).map(b => b.getAttribute('aria-label'));
+    assert.equal(new Set(names).size, 2);
+    assert.ok(names.every(l => l.includes('homedash.family.glass')));
+    home.render({ dashboards: [first], desktopReadonly: false });
+    assert.equal(home.el.querySelector('.hdx-card-open').getAttribute('aria-label'), 'homedash.home.open:Home');
+  }],
   ['home: notices are translated status lines', () => {
     const { home } = setup(); home.render({ dashboards: [], notice: 'limit' }); const n = home.el.querySelector('.hdx-notice');
     assert.equal(n.textContent, 'homedash.home.notice_limit'); assert.equal(n.getAttribute('role'), 'status'); assert.equal(n.getAttribute('data-tone'), 'warn');
