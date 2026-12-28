@@ -167,5 +167,15 @@
   "config.virtual_computers.setup_running_hint": "La ejecución continúa en segundo plano. Los equipos virtuales en ejecución se detienen cuando boringd se reinicia al final.",
   "config.virtual_computers.setup_finished_installed": "Instalar / Reparar ha terminado.",
   "config.virtual_computers.setup_finished_failed": "Instalar / Reparar ha fallado:",
-  "config.virtual_computers.setup_finished_unhealthy": "Instalar / Reparar ha terminado, pero la configuración no está en buen estado:"
+  "config.virtual_computers.setup_finished_unhealthy": "Instalar / Reparar ha terminado, pero la configuración no está en buen estado:",
+  "config.virtual_computers.status_checked_at": "Comprobado a las",
+  "config.virtual_computers.status_ready": "Listo",
+  "config.virtual_computers.status_not_ready": "No listo",
+  "config.virtual_computers.status_last_setup": "Última configuración (histórica)",
+  "config.virtual_computers.preflight_host_os": "SO del host",
+  "config.virtual_computers.preflight_architecture": "Arquitectura",
+  "config.virtual_computers.preflight_kvm": "KVM",
+  "config.virtual_computers.preflight_container": "Ejecución en contenedor",
+  "config.virtual_computers.preflight_systemd": "systemd",
+  "config.virtual_computers.preflight_privilege": "Root o sudo"
 }

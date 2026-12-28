@@ -167,5 +167,15 @@
   "config.virtual_computers.setup_running_hint": "De run gaat op de achtergrond door. Actieve virtuele computers worden gestopt wanneer boringd aan het einde herstart.",
   "config.virtual_computers.setup_finished_installed": "Installeren / repareren is voltooid.",
   "config.virtual_computers.setup_finished_failed": "Installeren / repareren is mislukt:",
-  "config.virtual_computers.setup_finished_unhealthy": "Installeren / repareren is voltooid, maar de setup is niet gezond:"
+  "config.virtual_computers.setup_finished_unhealthy": "Installeren / repareren is voltooid, maar de setup is niet gezond:",
+  "config.virtual_computers.status_checked_at": "Gecontroleerd om",
+  "config.virtual_computers.status_ready": "Gereed",
+  "config.virtual_computers.status_not_ready": "Niet gereed",
+  "config.virtual_computers.status_last_setup": "Laatste installatie (historisch)",
+  "config.virtual_computers.preflight_host_os": "Hostbesturingssysteem",
+  "config.virtual_computers.preflight_architecture": "Architectuur",
+  "config.virtual_computers.preflight_kvm": "KVM",
+  "config.virtual_computers.preflight_container": "Containeromgeving",
+  "config.virtual_computers.preflight_systemd": "systemd",
+  "config.virtual_computers.preflight_privilege": "Root of sudo"
 }

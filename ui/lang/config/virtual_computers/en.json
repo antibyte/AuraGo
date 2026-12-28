@@ -167,5 +167,15 @@
   "config.virtual_computers.setup_running_hint": "The run continues in the background. Running virtual computers are stopped when boringd restarts at the end.",
   "config.virtual_computers.setup_finished_installed": "Install / Repair finished.",
   "config.virtual_computers.setup_finished_failed": "Install / Repair failed:",
-  "config.virtual_computers.setup_finished_unhealthy": "Install / Repair finished, but the setup is not healthy:"
+  "config.virtual_computers.setup_finished_unhealthy": "Install / Repair finished, but the setup is not healthy:",
+  "config.virtual_computers.status_checked_at": "Checked at",
+  "config.virtual_computers.status_ready": "Ready",
+  "config.virtual_computers.status_not_ready": "Not ready",
+  "config.virtual_computers.status_last_setup": "Last setup (historical)",
+  "config.virtual_computers.preflight_host_os": "Host OS",
+  "config.virtual_computers.preflight_architecture": "Architecture",
+  "config.virtual_computers.preflight_kvm": "KVM",
+  "config.virtual_computers.preflight_container": "Container runtime",
+  "config.virtual_computers.preflight_systemd": "systemd",
+  "config.virtual_computers.preflight_privilege": "Root or sudo"
 }

@@ -167,5 +167,15 @@
   "config.virtual_computers.setup_running_hint": "Η εκτέλεση συνεχίζεται στο παρασκήνιο. Οι εικονικοί υπολογιστές που εκτελούνται σταματούν όταν το boringd επανεκκινηθεί στο τέλος.",
   "config.virtual_computers.setup_finished_installed": "Η Εγκατάσταση / Επιδιόρθωση ολοκληρώθηκε.",
   "config.virtual_computers.setup_finished_failed": "Η Εγκατάσταση / Επιδιόρθωση απέτυχε:",
-  "config.virtual_computers.setup_finished_unhealthy": "Η Εγκατάσταση / Επιδιόρθωση ολοκληρώθηκε, αλλά η ρύθμιση δεν είναι υγιής:"
+  "config.virtual_computers.setup_finished_unhealthy": "Η Εγκατάσταση / Επιδιόρθωση ολοκληρώθηκε, αλλά η ρύθμιση δεν είναι υγιής:",
+  "config.virtual_computers.status_checked_at": "Ελέγχθηκε στις",
+  "config.virtual_computers.status_ready": "Έτοιμο",
+  "config.virtual_computers.status_not_ready": "Μη έτοιμο",
+  "config.virtual_computers.status_last_setup": "Τελευταία ρύθμιση (ιστορικό)",
+  "config.virtual_computers.preflight_host_os": "Λειτουργικό συστήματος κεντρικού υπολογιστή",
+  "config.virtual_computers.preflight_architecture": "Αρχιτεκτονική",
+  "config.virtual_computers.preflight_kvm": "KVM",
+  "config.virtual_computers.preflight_container": "Εκτέλεση σε κοντέινερ",
+  "config.virtual_computers.preflight_systemd": "systemd",
+  "config.virtual_computers.preflight_privilege": "Root ή sudo"
 }

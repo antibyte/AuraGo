@@ -167,5 +167,15 @@
   "config.virtual_computers.setup_running_hint": "Przebieg trwa dalej w tle. Uruchomione komputery wirtualne zostaną zatrzymane, gdy na końcu boringd uruchomi się ponownie.",
   "config.virtual_computers.setup_finished_installed": "Zakończono Zainstaluj / Napraw.",
   "config.virtual_computers.setup_finished_failed": "Zainstaluj / Napraw nie powiodło się:",
-  "config.virtual_computers.setup_finished_unhealthy": "Zakończono Zainstaluj / Napraw, ale konfiguracja nie jest zdrowa:"
+  "config.virtual_computers.setup_finished_unhealthy": "Zakończono Zainstaluj / Napraw, ale konfiguracja nie jest zdrowa:",
+  "config.virtual_computers.status_checked_at": "Sprawdzono o",
+  "config.virtual_computers.status_ready": "Gotowe",
+  "config.virtual_computers.status_not_ready": "Niegotowe",
+  "config.virtual_computers.status_last_setup": "Ostatnia konfiguracja (historyczna)",
+  "config.virtual_computers.preflight_host_os": "System operacyjny hosta",
+  "config.virtual_computers.preflight_architecture": "Architektura",
+  "config.virtual_computers.preflight_kvm": "KVM",
+  "config.virtual_computers.preflight_container": "Środowisko kontenerowe",
+  "config.virtual_computers.preflight_systemd": "systemd",
+  "config.virtual_computers.preflight_privilege": "Root lub sudo"
 }

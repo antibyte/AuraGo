@@ -167,5 +167,15 @@
   "config.virtual_computers.setup_running_hint": "Körningen fortsätter i bakgrunden. Körande virtuella datorer stoppas när boringd startar om i slutet.",
   "config.virtual_computers.setup_finished_installed": "Installera / reparera är klart.",
   "config.virtual_computers.setup_finished_failed": "Installera / reparera misslyckades:",
-  "config.virtual_computers.setup_finished_unhealthy": "Installera / reparera är klart, men installationen är inte frisk:"
+  "config.virtual_computers.setup_finished_unhealthy": "Installera / reparera är klart, men installationen är inte frisk:",
+  "config.virtual_computers.status_checked_at": "Kontrollerad kl.",
+  "config.virtual_computers.status_ready": "Klar",
+  "config.virtual_computers.status_not_ready": "Inte klar",
+  "config.virtual_computers.status_last_setup": "Senaste installationen (historisk)",
+  "config.virtual_computers.preflight_host_os": "Värd-OS",
+  "config.virtual_computers.preflight_architecture": "Arkitektur",
+  "config.virtual_computers.preflight_kvm": "KVM",
+  "config.virtual_computers.preflight_container": "Containerkörning",
+  "config.virtual_computers.preflight_systemd": "systemd",
+  "config.virtual_computers.preflight_privilege": "Root eller sudo"
 }

@@ -166,6 +166,16 @@ func TestVirtualComputersSudoPasswordTranslationsExist(t *testing.T) {
 		"config.virtual_computers.sudo_password_clear_confirm",
 		"config.virtual_computers.sudo_password_save_failed",
 		"help.virtual_computers.sudo_password",
+		"config.virtual_computers.status_checked_at",
+		"config.virtual_computers.status_ready",
+		"config.virtual_computers.status_not_ready",
+		"config.virtual_computers.status_last_setup",
+		"config.virtual_computers.preflight_host_os",
+		"config.virtual_computers.preflight_architecture",
+		"config.virtual_computers.preflight_kvm",
+		"config.virtual_computers.preflight_container",
+		"config.virtual_computers.preflight_systemd",
+		"config.virtual_computers.preflight_privilege",
 	}
 	for _, language := range languages {
 		language := language
@@ -184,6 +194,31 @@ func TestVirtualComputersSudoPasswordTranslationsExist(t *testing.T) {
 				t.Errorf("%s must explain that sudo_password is shared with execute_sudo", path)
 			}
 		})
+	}
+}
+
+func TestVirtualComputersStatusSeparatesGuestReadinessAndHistoricalSetup(t *testing.T) {
+	t.Parallel()
+
+	vcJS := normalizeAssetText(mustReadUIFile(t, "cfg/virtual_computers.js"))
+	for _, want := range []string{
+		"function vcCfgStatusSummary(body)",
+		"function vcCfgPreflightSummary(body)",
+		"body.control_plane_status && body.control_plane_status.healthy",
+		"body.workspace_ready",
+		"setup.finished_at",
+		"config.virtual_computers.status_checked_at",
+		"config.virtual_computers.status_last_setup",
+		"['HAS_KVM', 'preflight_kvm', false]",
+		"['HAS_SYSTEMD', 'preflight_systemd', false]",
+		"['HAS_SUDO_OR_ROOT', 'preflight_privilege', false]",
+	} {
+		if !strings.Contains(vcJS, want) {
+			t.Errorf("virtual computer status summary missing %q", want)
+		}
+	}
+	if strings.Contains(vcJS, "body.workspace_message") {
+		t.Fatal("status summary must not display the server's English workspace diagnostic as current localized readiness")
 	}
 }
 

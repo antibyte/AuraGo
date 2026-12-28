@@ -365,12 +365,66 @@ function vcCfgCheckStatus() {
     return cfgActionResult(document.getElementById('vc-status-btn'), () => fetch('/api/virtual-computers/setup/status'), {
         target: 'vc-cfg-result',
         pending: t('config.virtual_computers.status_loading'),
-        success: t('config.virtual_computers.status_ok'),
-        warning: t('config.virtual_computers.status_disabled'),
+        success: outcome => vcCfgStatusSummary(outcome.body),
+        warning: outcome => vcCfgStatusSummary(outcome.body),
         failure: t('config.virtual_computers.status_error'),
-        interpret: outcome => outcome.state === 'success' && !(outcome.body && outcome.body.enabled) ? { state: 'warning', reason: '' } : {},
+        interpret: outcome => {
+            if (outcome.state !== 'success') return {};
+            const body = outcome.body || {};
+            const hasWarning = body.enabled !== true || body.configured !== true ||
+                !(body.control_plane_status && body.control_plane_status.healthy) ||
+                (body.capabilities && body.capabilities.agent_control && body.workspace_ready !== true);
+            return hasWarning ? { state: 'warning' } : {};
+        },
         onSuccess: outcome => vcCfgSetSudoPasswordStatus(outcome.body && outcome.body.sudo_password_stored === true)
     });
+}
+
+function vcCfgStatusSummary(body) {
+    body = body || {};
+    const readiness = value => t(value === true ? 'config.virtual_computers.status_ready' : 'config.virtual_computers.status_not_ready');
+    const lines = [t('config.virtual_computers.status_checked_at') + ': ' + new Date().toISOString()];
+    lines.push(t('config.virtual_computers.enabled_label') + ': ' + readiness(body.enabled === true));
+    lines.push(t('config.virtual_computers.control_plane_title') + ': ' + readiness(body.control_plane_status && body.control_plane_status.healthy));
+    if (body.capabilities && body.capabilities.agent_control) {
+        lines.push(t('config.virtual_computers.agent_control_title') + ': ' + readiness(body.workspace_ready));
+    } else {
+        lines.push(t('config.virtual_computers.agent_control_title') + ': ' + t('config.virtual_computers.status_disabled'));
+    }
+    const setup = body.setup || {};
+    if (setup.finished_at) {
+        const state = setup.status === 'failed' ? t('config.virtual_computers.setup_finished_failed') :
+            setup.status === 'unhealthy' ? t('config.virtual_computers.setup_finished_unhealthy') :
+                t('config.virtual_computers.setup_finished_installed');
+        lines.push(t('config.virtual_computers.status_last_setup') + ': ' + state + ' ' + setup.finished_at);
+    }
+    return lines.join(' · ');
+}
+
+function vcCfgPreflightSummary(body) {
+    body = body || {};
+    const result = body.result || {};
+    const checks = result.checks || {};
+    const lines = [t('config.virtual_computers.preflight_button') + ': ' + t(result.supported ? 'config.virtual_computers.status_ready' : 'config.virtual_computers.status_not_ready'),
+        t('config.virtual_computers.status_checked_at') + ': ' + new Date().toISOString()];
+    const hostOS = body.host_os || checks.HOST_OS;
+    const arch = body.arch || checks.ARCH;
+    if (hostOS) lines.push(t('config.virtual_computers.preflight_host_os') + ': ' + String(hostOS));
+    if (arch) lines.push(t('config.virtual_computers.preflight_architecture') + ': ' + String(arch));
+    const readiness = (value, inverted) => {
+        if (value !== '0' && value !== '1') return '';
+        return t((value === '1') !== inverted ? 'config.virtual_computers.status_ready' : 'config.virtual_computers.status_not_ready');
+    };
+    for (const [key, label, inverted] of [
+        ['HAS_KVM', 'preflight_kvm', false],
+        ['RUNNING_IN_DOCKER', 'preflight_container', true],
+        ['HAS_SYSTEMD', 'preflight_systemd', false],
+        ['HAS_SUDO_OR_ROOT', 'preflight_privilege', false]
+    ]) {
+        const value = readiness(checks[key], inverted);
+        if (value) lines.push(t('config.virtual_computers.' + label) + ': ' + value);
+    }
+    return lines.join(' · ');
 }
 
 function vcCfgSetSudoPasswordStatus(stored, messageKey, state) {
@@ -628,6 +682,7 @@ function vcCfgPostSetup(url, buttonID, showElapsed) {
     }, {
         target: 'vc-cfg-result',
         pending: t('config.virtual_computers.status_loading'),
+        warning: outcome => buttonID === 'vc-preflight-btn' ? vcCfgPreflightSummary(outcome.body) : '',
         failure: t('config.virtual_computers.status_error'),
         reasonText: body => body && (body.error || (body.setup && body.setup.message) || body.message) || '',
         interpret: outcome => {
@@ -636,14 +691,15 @@ function vcCfgPostSetup(url, buttonID, showElapsed) {
             if (outcome.httpStatus >= 400) return {};
             if (body.status === 'unhealthy') return { state: 'error' };
             const warnings = body.warnings || (body.result && body.result.warnings) || (body.setup && body.setup.preflight && body.setup.preflight.warnings) || [];
+            const message = buttonID === 'vc-preflight-btn' ? vcCfgPreflightSummary(body) : (body.message || t('config.virtual_computers.status_ok'));
             // unsupported: the check itself ran, the host just cannot run it -> warning (not a failed request) with the reason.
-            if (body.status === 'unsupported') return { state: 'warning', reason: [body.message].concat(warnings).filter(Boolean).join(' ') };
+            if (body.status === 'unsupported') return { state: 'warning', reason: warnings.join('; ') };
             if (body.status === 'supported' || body.status === 'installed') {
                 if (!warnings.length) return { state: 'success', reason: '' };
-                return { state: 'warning', reason: (body.message || t('config.virtual_computers.status_ok')) + ' ' + warnings.join('; ') };
+                return { state: 'warning', reason: warnings.join('; ') };
             }
             return {};
         },
-        success: outcome => (outcome.body && outcome.body.message) || t('config.virtual_computers.status_ok')
+        success: outcome => buttonID === 'vc-preflight-btn' ? vcCfgPreflightSummary(outcome.body) : ((outcome.body && outcome.body.message) || t('config.virtual_computers.status_ok'))
     });
 }
