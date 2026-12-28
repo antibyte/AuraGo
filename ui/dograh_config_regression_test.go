@@ -110,6 +110,9 @@ func TestDograhProbeSendsOnlyIntentionalDraftBrowser(t *testing.T) {
 	if err := page.AddScriptTag("", normalizeAssetText(mustReadUIFile(t, "cfg/dograh.js"))); err != nil {
 		t.Fatalf("load Dograh config: %v", err)
 	}
+	if err := page.AddStyleTag("", normalizeAssetText(mustReadUIFile(t, "css/config.css"))); err != nil {
+		t.Fatalf("load config styles: %v", err)
+	}
 	page.MustEval(`() => {
 		window.configData = { dograh: {
 			enabled: true, mode: 'managed', api_url: 'http://dograh-api:8000', ui_url: 'http://dograh-ui:3010',
@@ -131,6 +134,18 @@ func TestDograhProbeSendsOnlyIntentionalDraftBrowser(t *testing.T) {
 	page.MustElement("#dograh-url").MustSelectAllText().MustInput("http://changed.example:8000")
 	if got := page.MustEval(`() => JSON.stringify(dograhActionPayload('test'))`).String(); got != `{"dograh":{"api_url":"http://changed.example:8000"}}` {
 		t.Fatalf("intentional target draft = %s", got)
+	}
+	page.MustSetViewport(390, 844, 1, true)
+	page.MustEval(`()=>{
+		const root=document.getElementById('content');root.className='pw-page';root.dataset.workspacePage='config';
+		root.insertAdjacentHTML('beforeend','<div class="cfg-actions-row"><button id="dograh-test-btn" class="btn-save">🔌 Verbindung testen</button><button id="dograh-start-btn" class="btn-save btn-secondary">▶ Starten</button><button id="dograh-stop-btn" class="btn-save btn-secondary">■ Stoppen</button><button id="dograh-recreate-btn" class="btn-save btn-secondary">↻ Neu erstellen</button></div>');
+	});`)
+	if !page.MustEval(`()=>{
+		const row=document.querySelector('.cfg-actions-row:has(> #dograh-test-btn)');
+		const buttons=[...row.querySelectorAll('button')];const bounds=row.getBoundingClientRect();
+		return buttons.length===4 && document.documentElement.scrollWidth<=innerWidth+1 && buttons.every(button=>{const r=button.getBoundingClientRect();return r.left>=bounds.left-1&&r.right<=bounds.right+1&&button.scrollWidth<=button.clientWidth+1;});
+	}`).Bool() {
+		t.Fatal("Dograh action labels or icons are clipped at a narrow viewport")
 	}
 }
 
