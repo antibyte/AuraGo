@@ -608,10 +608,34 @@ func TestDesktopECalcBrowser(t *testing.T) {
 	// Switching the unit of an input rewrites its text, so the new unit reads it the same way.
 	setUnit("n", "dec")
 	wait(`()=>document.querySelector('.ec-field[data-var="n"] .ec-input').value==='3735928559'`)
-	typeInto("n", "0xZZ")
-	wait(`()=>document.querySelector('.ec-field[data-var="n"]').dataset.state==='error'`)
+	typeInto("n", "9007199254740991")
+	wait(`()=>document.querySelector('.ec-field[data-var="m"] .ec-input').value==='9007199254740991'`)
+	setUnit("n", "bin")
+	wait(`()=>document.querySelector('.ec-field[data-var="n"] .ec-input').value==='0b11111_11111111_11111111_11111111_11111111_11111111_11111111'`)
+	typeInto("n", "0b102")
+	wait(`()=>document.querySelector('.ec-field[data-var="n"]').dataset.state==='error' && document.querySelector('.ec-page').dataset.resultsStale==='true'`)
+	wantRadixError := strings.ReplaceAll(germanWords["desktop.ecalc_error_radix"], "{examples}", "0b1010, 1010")
+	if got := page.MustEval(`()=>document.querySelector('.ec-field[data-var="n"] .ec-field-msg').textContent`).Str(); got != wantRadixError {
+		t.Fatalf("invalid binary digits show %q, want the binary-only hint %q", got, wantRadixError)
+	}
+	if got := page.MustEval(`()=>{const p=document.querySelector('.ec-page'),m=document.querySelector('.ec-field[data-var="m"]'),notice=p.querySelector('[data-result-stale]'),live=p.querySelector('.ec-live'),copy=p.querySelector('[data-action="copy"]');return p.dataset.resultsStale==='true'&&m.dataset.state==='stale'&&!notice.hidden&&getComputedStyle(live).opacity==='0.55'&&copy.disabled}`).Bool(); !got {
+		t.Fatal("an invalid radix draft must visibly mark prior results stale and disable copying them")
+	}
+	maxRadixValue := strings.ReplaceAll(germanWords["desktop.ecalc_error_radix_range"], "{max}", "9007199254740991")
+	typeInto("n", "0b1"+strings.Repeat("0", 53))
+	wait(`()=>document.querySelector('.ec-field[data-var="n"]').dataset.state==='error' && document.querySelector('.ec-field[data-var="n"] .ec-field-msg').textContent.includes('9007199254740991')`)
+	if got := page.MustEval(`()=>document.querySelector('.ec-field[data-var="n"] .ec-field-msg').textContent`).Str(); got != maxRadixValue {
+		t.Fatalf("binary overflow shows %q, want the exact-range hint %q", got, maxRadixValue)
+	}
 	page.MustElement(field("m") + " .ec-input").MustClick()
-	wait(`()=>document.querySelector('.ec-field[data-var="n"]').dataset.state!=='error'`)
+	if got := []string{state("n"), value("n")}; got[0] != "error" || got[1] != "0b1"+strings.Repeat("0", 53) {
+		t.Fatalf("blur must retain invalid text and its error, got %q", got)
+	}
+	setUnit("n", "dec")
+	typeInto("n", "9007199254740992")
+	wait(`()=>document.querySelector('.ec-field[data-var="n"]').dataset.state==='error' && document.querySelector('.ec-field[data-var="n"] .ec-input').value==='9007199254740992' && document.querySelector('.ec-field[data-var="n"] .ec-field-msg').textContent.includes('9007199254740991')`)
+	typeInto("n", "42")
+	wait(`()=>document.querySelector('.ec-page').dataset.resultsStale==='false' && document.querySelector('.ec-field[data-var="m"] .ec-input').value==='42' && document.querySelector('.ec-field[data-var="m"]').dataset.state==='computed'`)
 
 	// ---- the new symbols: pins, both symbol standards, and a drawing for the eye ---------------------------------------------------------
 	wantSymbols := `[{"a":[0,0],"b":[3,0]},{"a":[0,0],"b":[4,0],"w":[2,-2]},[4,3],[1,4],true,true,true,true]`
