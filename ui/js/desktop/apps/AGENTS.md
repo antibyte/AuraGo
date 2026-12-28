@@ -1273,6 +1273,10 @@ after the built-in installers and before the markup exists. DOM work belongs in 
 - Hidden native range inputs stay anchored to their labels in
   `css/desktop-app-synth-studio-modern.css`. Keyboard focus must scroll the
   owning workbench, never the outer workspace or its clipping ancestors.
+- The empty Arrange view reserves horizontal content through the loop end plus
+  one bar, even without tracks. Tabbing to either loop handle scrolls its marker
+  into the visible ruler. Keep the end-handle focus test in
+  `TestDesktopSynthStudioBrowser` at 390, 768 and 1280 px.
 - Verify the model/storage checks, `TestDesktopSynthStudioBrowser`,
   `TestDesktopSynthStudioAudioBrowser` and
   `TestSynthStudioMIDIPolicyOnlyAllowsDesktop`. The audio browser test measures
