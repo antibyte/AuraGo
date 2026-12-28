@@ -3629,9 +3629,13 @@ buttons and menu popovers remain excluded from those gestures.
   Verify `TestVirtualComputersRunningSetupBannerBrowser` and
   `TestVirtualComputersRepairFailureStaysVisibleBrowser`.
 - Virtual Computers reports a degraded shared status on every tab when workspace
-  assignment or volume retention needs repair. Keep repair operator-initiated;
-  confirm before a repair because it stops running computers. Block agent job
-  starts while setup is running, failed, or required for workspace compatibility.
+  assignment or volume retention needs repair. With agent control enabled,
+  explicit `workspace_ready=false` or
+  `workspace_agent_upgrade_required=true` also degrades status and blocks agent
+  jobs. Older status responses without those fields keep their prior behavior.
+  Keep repair operator-initiated; confirm before a repair because it stops
+  running computers. Block agent job starts while setup is running, failed, or
+  required for workspace compatibility.
   A volume-retention-only repair keeps unrelated agent jobs and temporary volume
   operations available while explaining the unavailable permanent/locked options.
   Keep the repair guidance in all sixteen Desktop locales. Verify
