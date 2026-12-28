@@ -1,4 +1,5 @@
 {
+  "backend.operational_workspace_unverified": "Det gick inte att verifiera den virtuella arbetsytans kompatibilitet. Kontrollera kontrollplanet och gästens status innan du överväger att reparera avbildningen.",
   "backend.deeptutor_requires_login": "DeepTutor och Open WebUI med relä kräver inloggning i AuraGo. Avinstallera dem innan du stänger av inloggning.",
   "backend.speech_lab_llm_unavailable": "Den valda Speech Lab-LLM-leverantören är inte tillgänglig. Ingen reservleverantör användes.",
   "backend.operational_issue_notice_title": "Driftproblem",

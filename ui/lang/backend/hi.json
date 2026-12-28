@@ -1,4 +1,5 @@
 {
+  "backend.operational_workspace_unverified": "वर्चुअल कार्यस्थान की संगतता की पुष्टि नहीं हो सकी। इमेज की मरम्मत पर विचार करने से पहले नियंत्रण सेवा और गेस्ट की स्थिति जाँचें।",
   "backend.deeptutor_requires_login": "रिले वाले DeepTutor और Open WebUI के लिए AuraGo में लॉगिन ज़रूरी है। लॉगिन बंद करने से पहले इन्हें अनइंस्टॉल करो।",
   "backend.speech_lab_llm_unavailable": "चुना गया Speech Lab LLM प्रदाता उपलब्ध नहीं है। किसी फ़ॉलबैक प्रदाता का उपयोग नहीं किया गया।",
   "backend.operational_issue_notice_title": "परिचालन समस्याएँ",

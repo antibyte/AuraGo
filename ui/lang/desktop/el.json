@@ -1,6 +1,8 @@
 {
   "desktop.winamp_menu": "Μενού Winamp",
   "desktop.winamp_equalizer": "Γραφικός ισοσταθμιστής",
+  "desktop.virtual_computers_err_workspace_guest_unverified": "Ο επισκέπτης δεν ολοκλήρωσε επαληθευμένη σύνδεση χώρου εργασίας. Έλεγξε την κατάσταση του υπολογιστή και δοκίμασε ξανά· δεν έχει επιβεβαιωθεί ανάγκη επιδιόρθωσης της εικόνας.",
+  "desktop.virtual_computers_err_workspace_compatibility_unverified": "Δεν ήταν δυνατή η επαλήθευση της συμβατότητας του χώρου εργασίας. Έλεγξε τη διαθεσιμότητα του επιπέδου ελέγχου και δοκίμασε ξανά. Δεν έχει επιβεβαιωθεί ανάγκη επιδιόρθωσης.",
   "voxel_territory.multiplayer": "Πολλοί παίκτες",
   "voxel_territory.callsign": "Όνομα παίκτη",
   "voxel_territory.preferredSide": "Προτιμώμενη ομάδα",

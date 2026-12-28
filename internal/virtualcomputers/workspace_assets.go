@@ -38,9 +38,59 @@ func WorkspaceAssetFingerprint() string {
 	return workspaceRuntimeAssetFingerprint(workspaceAssets)
 }
 
+type WorkspaceCompatibilityState uint8
+
+const (
+	WorkspaceCompatibilityUnverified WorkspaceCompatibilityState = iota
+	WorkspaceCompatibilityCurrent
+	WorkspaceCompatibilityMismatch
+)
+
+// CompatibilityState only calls a response incompatible when it contains a
+// concrete protocol or asset identity. An empty or malformed response is not
+// evidence that an install or image needs repair.
+func (status WorkspaceControlPlaneStatus) CompatibilityState() WorkspaceCompatibilityState {
+	protocol := strings.TrimSpace(status.ProtocolVersion)
+	if protocol == "" || protocol != status.ProtocolVersion || !validWorkspaceProtocolVersion(protocol) {
+		return WorkspaceCompatibilityUnverified
+	}
+	if protocol != WorkspaceProtocolVersion {
+		return WorkspaceCompatibilityMismatch
+	}
+	fingerprint := strings.TrimSpace(status.AssetFingerprint)
+	if fingerprint == "" || fingerprint != status.AssetFingerprint || len(fingerprint) != sha256.Size*2 {
+		return WorkspaceCompatibilityUnverified
+	}
+	if _, err := hex.DecodeString(fingerprint); err != nil {
+		return WorkspaceCompatibilityUnverified
+	}
+	fingerprint = strings.ToLower(fingerprint)
+	if compatibleWorkspaceAssetFingerprint(WorkspaceAssetFingerprint(), fingerprint) {
+		return WorkspaceCompatibilityCurrent
+	}
+	return WorkspaceCompatibilityMismatch
+}
+
+func validWorkspaceProtocolVersion(protocol string) bool {
+	const prefix = "aurago.workspace.v"
+	if !strings.HasPrefix(protocol, prefix) {
+		return false
+	}
+	version := strings.TrimPrefix(protocol, prefix)
+	if version == "" {
+		return false
+	}
+	for _, char := range version {
+		if char < '0' || char > '9' {
+			return false
+		}
+	}
+	return true
+}
+
 // Compatible reports whether boringd serves the workspace runtime supported by this AuraGo build.
 func (status WorkspaceControlPlaneStatus) Compatible() bool {
-	return status.ProtocolVersion == WorkspaceProtocolVersion && compatibleWorkspaceAssetFingerprint(WorkspaceAssetFingerprint(), status.AssetFingerprint)
+	return status.CompatibilityState() == WorkspaceCompatibilityCurrent
 }
 
 func workspaceRuntimeAssetFingerprint(assets fs.FS) string {

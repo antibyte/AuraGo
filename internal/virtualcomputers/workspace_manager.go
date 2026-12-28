@@ -166,6 +166,7 @@ type WorkspaceManagerOptions struct {
 type WorkspaceOperationalIssue struct {
 	Kind        string
 	WorkspaceID string
+	MachineID   string
 	Detail      string
 	Severity    string
 	Resolved    bool
@@ -380,13 +381,14 @@ func (m *WorkspaceManager) Open(ctx context.Context, cfg ToolConfig, identity Wo
 	cancel()
 	if handshakeErr != nil {
 		workspace.State = WorkspaceStateFailed
-		workspace.LastError = security.Scrub(handshakeErr.Error())
+		issueKind, issueDetail, failure := workspaceGuestHandshakeFailure(handshakeErr)
+		workspace.LastError = failure.Message
 		workspace.UpdatedAt = m.now()
 		_ = m.ledger.UpsertWorkspace(context.Background(), workspace)
 		_ = client.DestroyMachine(context.Background(), machine.ID)
 		_ = m.recordEvent(context.Background(), workspace.ID, "workspace_open_failed", workspace.LastError, nil)
-		m.reportIssue(WorkspaceOperationalIssue{Kind: "guest_protocol", WorkspaceID: workspace.ID, Detail: workspace.LastError, Severity: "error"})
-		return Workspace{}, WorkspaceRPCError{Code: "workspace_agent_upgrade_required", Message: "the selected rootfs did not provide the required workspace guest protocol"}
+		m.reportIssue(WorkspaceOperationalIssue{Kind: issueKind, WorkspaceID: workspace.ID, Detail: issueDetail, Severity: "error"})
+		return Workspace{}, failure
 	}
 	workspace.State = WorkspaceStateReady
 	workspace.InstanceNonce = capabilities.InstanceNonce
@@ -1227,10 +1229,17 @@ func (m *WorkspaceManager) Reconcile(ctx context.Context, cfg ToolConfig) error 
 		return err
 	}
 	if err := requireWorkspaceControlPlane(ctx, client); err != nil {
-		m.reportIssue(WorkspaceOperationalIssue{Kind: "guest_protocol", Detail: err.Error(), Severity: "error"})
+		var rpcErr WorkspaceRPCError
+		if errors.As(err, &rpcErr) && rpcErr.Code == "workspace_agent_upgrade_required" {
+			m.reportIssue(WorkspaceOperationalIssue{Kind: "control_plane_probe_unverified", Resolved: true, Detail: "The control-plane compatibility response was received."})
+			m.reportIssue(WorkspaceOperationalIssue{Kind: "guest_protocol", Detail: "workspace_protocol_incompatible: the control plane reports an incompatible workspace protocol or asset fingerprint", Severity: "error"})
+		} else {
+			m.reportIssue(WorkspaceOperationalIssue{Kind: "control_plane_probe_unverified", Detail: "workspace_compatibility_unverified: the control-plane compatibility check did not complete", Severity: "warning"})
+		}
 		return err
 	}
 	m.reportIssue(WorkspaceOperationalIssue{Kind: "guest_protocol", Resolved: true, Detail: "Workspace control-plane protocol and runtime assets are compatible."})
+	m.reportIssue(WorkspaceOperationalIssue{Kind: "control_plane_probe_unverified", Resolved: true, Detail: "Workspace compatibility was verified."})
 	transport := m.transportFactory(client)
 	for _, workspace := range workspaces {
 		if workspace.State != WorkspaceStateOpening && workspace.State != WorkspaceStateReady && workspace.State != WorkspaceStateClosing {
@@ -1249,13 +1258,14 @@ func (m *WorkspaceManager) Reconcile(ctx context.Context, cfg ToolConfig) error 
 		capabilities, err := WorkspaceHandshake(ctx, transport, workspace.MachineID, workspace.InstanceNonce)
 		if err != nil {
 			workspace.State = WorkspaceStateLost
-			workspace.LastError = security.Scrub(err.Error())
+			issueKind, issueDetail, failure := workspaceGuestHandshakeFailure(err)
+			workspace.LastError = failure.Message
 			workspace.UpdatedAt = m.now()
 			_ = m.ledger.UpsertWorkspace(ctx, workspace)
 			_ = m.ledger.InterruptActiveWorkspaceJobs(ctx, workspace.ID, "guest workspace agent did not confirm running jobs")
 			m.closeBrowserSessions(ctx, workspace.ID)
 			m.revokeWorkspaceGrants(ctx, workspace.ID, m.now())
-			m.reportIssue(WorkspaceOperationalIssue{Kind: "guest_protocol", WorkspaceID: workspace.ID, Detail: workspace.LastError, Severity: "error"})
+			m.reportIssue(WorkspaceOperationalIssue{Kind: issueKind, WorkspaceID: workspace.ID, Detail: issueDetail, Severity: "error"})
 			continue
 		}
 		if workspace.InstanceNonce != "" && workspace.InstanceNonce != capabilities.InstanceNonce {
@@ -1269,6 +1279,8 @@ func (m *WorkspaceManager) Reconcile(ctx context.Context, cfg ToolConfig) error 
 		workspace.State = WorkspaceStateReady
 		workspace.UpdatedAt = m.now()
 		_ = m.ledger.UpsertWorkspace(ctx, workspace)
+		m.reportIssue(WorkspaceOperationalIssue{Kind: "guest_protocol", WorkspaceID: workspace.ID, Resolved: true, Detail: "The guest workspace protocol was verified."})
+		m.reportIssue(WorkspaceOperationalIssue{Kind: "guest_handshake_unverified", WorkspaceID: workspace.ID, Resolved: true, Detail: "The guest workspace handshake was verified."})
 		jobs, _ := m.ledger.ListWorkspaceJobs(ctx, workspace.ID, 500)
 		for _, storedJob := range jobs {
 			if storedJob.State != JobStateRunning && storedJob.State != JobStateQueued {
@@ -1493,13 +1505,36 @@ func (m *WorkspaceManager) readyWorkspace(ctx context.Context, cfg ToolConfig, i
 
 func requireWorkspaceControlPlane(ctx context.Context, client *Client) error {
 	if client == nil {
-		return WorkspaceRPCError{Code: "workspace_agent_upgrade_required", Message: "workspace control plane is unavailable"}
+		return workspaceCompatibilityUnverifiedError()
 	}
 	status, err := client.WorkspaceCapabilities(ctx)
-	if err != nil || !status.Compatible() {
-		return WorkspaceRPCError{Code: "workspace_agent_upgrade_required", Message: "boringd, rootfs, and guest workspace assets must be upgraded together"}
+	if err != nil {
+		return workspaceCompatibilityUnverifiedError()
 	}
-	return nil
+	switch status.CompatibilityState() {
+	case WorkspaceCompatibilityCurrent:
+		return nil
+	case WorkspaceCompatibilityMismatch:
+		return WorkspaceRPCError{Code: "workspace_agent_upgrade_required", Message: "The control plane reports an incompatible workspace protocol or asset fingerprint. Run Install / Repair before starting agent workspaces."}
+	default:
+		return workspaceCompatibilityUnverifiedError()
+	}
+}
+
+func workspaceCompatibilityUnverifiedError() WorkspaceRPCError {
+	return WorkspaceRPCError{Code: "workspace_compatibility_unverified", Message: "Workspace compatibility could not be verified. Check control-plane availability and retry; repair is not confirmed."}
+}
+
+func workspaceGuestHandshakeFailure(err error) (issueKind, issueDetail string, failure WorkspaceRPCError) {
+	var rpcErr WorkspaceRPCError
+	if errors.As(err, &rpcErr) && rpcErr.Code == "workspace_protocol_mismatch" {
+		return "guest_protocol", "workspace_protocol_incompatible: the guest reports an incompatible workspace protocol", WorkspaceRPCError{
+			Code: "workspace_agent_upgrade_required", Message: "The guest reports an incompatible workspace protocol. Run Install / Repair, then start a new computer.",
+		}
+	}
+	return "guest_handshake_unverified", "workspace_guest_handshake_unverified: the guest workspace handshake did not complete", WorkspaceRPCError{
+		Code: "workspace_guest_unverified", Message: "The guest did not complete a verified workspace handshake. Check computer status and retry; image repair is not confirmed.",
+	}
 }
 
 func (m *WorkspaceManager) ownedWorkspace(ctx context.Context, identity WorkspaceIdentity, workspaceID string) (Workspace, error) {

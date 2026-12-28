@@ -302,8 +302,14 @@ func formatOperationalIssueSection(lang string, issues []planner.OperationalIssu
 		label, detail := strings.TrimSpace(issue.Title), strings.TrimSpace(issue.Detail)
 		// Keep the full diagnostics in the issue ledger. Never turn model prose into a supervisor notice.
 		switch {
-		case !issue.Advisory && label == "Virtual workspace guest protocol" && strings.HasPrefix(detail, "workspace_agent_upgrade_required"):
+		case !issue.Advisory && label == "Virtual workspace guest protocol" && strings.HasPrefix(detail, "workspace_protocol_incompatible"):
 			label = translatedOperationalIssueText(lang, "backend.operational_workspace_upgrade", "The virtual workspace is unavailable. Update the guest service, base image and workspace assets together.")
+			detail = ""
+		case !issue.Advisory && (label == "Virtual workspace guest protocol" || label == "Virtual workspace guest handshake" || label == "Virtual workspace control plane status"):
+			// Historical guest_protocol records used one title for probe failures
+			// and confirmed mismatches. Keep history but infer repair only from the
+			// explicit incompatibility prefix handled above.
+			label = translatedOperationalIssueText(lang, "backend.operational_workspace_unverified", "Workspace compatibility could not be verified. Check control-plane and guest status before considering an image repair.")
 			detail = ""
 		case !issue.Advisory && label == "Maintenance phase did not complete" && strings.HasSuffix(detail, "error_codes=deferred_work"):
 			label = translatedOperationalIssueText(lang, "backend.operational_maintenance_deferred", "Maintenance postponed some tasks. Check the next run in the dashboard.")

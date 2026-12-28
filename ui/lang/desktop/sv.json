@@ -1,6 +1,8 @@
 {
   "desktop.winamp_menu": "Winamp-meny",
   "desktop.winamp_equalizer": "Grafisk equalizer",
+  "desktop.virtual_computers_err_workspace_guest_unverified": "Gästen slutförde inte en verifierad arbetsytehandskakning. Kontrollera datorns status och försök igen; reparation av avbildningen är inte bekräftad.",
+  "desktop.virtual_computers_err_workspace_compatibility_unverified": "Arbetsytans kompatibilitet kunde inte verifieras. Kontrollera att kontrollplanet är tillgängligt och försök igen. Ett reparationsbehov är inte bekräftat.",
   "voxel_territory.multiplayer": "Flerspelarläge",
   "voxel_territory.callsign": "Spelarnamn",
   "voxel_territory.preferredSide": "Önskat lag",

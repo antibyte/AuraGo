@@ -1,6 +1,8 @@
 {
   "desktop.winamp_menu": "Winamp-menu",
   "desktop.winamp_equalizer": "Grafisk equalizer",
+  "desktop.virtual_computers_err_workspace_guest_unverified": "Gæsten gennemførte ikke et verificeret arbejdsområdehåndtryk. Kontrollér computerens status, og prøv igen; reparation af aftrykket er ikke bekræftet.",
+  "desktop.virtual_computers_err_workspace_compatibility_unverified": "Arbejdsområdets kompatibilitet kunne ikke bekræftes. Kontrollér, om kontrolplanet er tilgængeligt, og prøv igen. Behov for reparation er ikke bekræftet.",
   "voxel_territory.multiplayer": "Flerspiller",
   "voxel_territory.callsign": "Spillernavn",
   "voxel_territory.preferredSide": "Foretrukket hold",

@@ -1,6 +1,8 @@
 {
   "desktop.winamp_menu": "Menu programu Winamp",
   "desktop.winamp_equalizer": "Korektor graficzny",
+  "desktop.virtual_computers_err_workspace_guest_unverified": "Gość nie ukończył potwierdzonego uzgadniania obszaru roboczego. Sprawdź stan komputera i spróbuj ponownie; naprawa obrazu nie została potwierdzona.",
+  "desktop.virtual_computers_err_workspace_compatibility_unverified": "Nie udało się potwierdzić zgodności obszaru roboczego. Sprawdź dostępność płaszczyzny sterowania i spróbuj ponownie. Potrzeba naprawy nie została potwierdzona.",
   "voxel_territory.multiplayer": "Gra wieloosobowa",
   "voxel_territory.callsign": "Nazwa gracza",
   "voxel_territory.preferredSide": "Preferowana drużyna",

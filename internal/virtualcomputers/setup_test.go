@@ -144,7 +144,7 @@ func TestSetupInstallRejectsIncompatibleRunningWorkspace(t *testing.T) {
 			http.NotFound(w, r)
 			return
 		}
-		_ = json.NewEncoder(w).Encode(WorkspaceControlPlaneStatus{ProtocolVersion: WorkspaceProtocolVersion, AssetFingerprint: "previous-build"})
+		_ = json.NewEncoder(w).Encode(WorkspaceControlPlaneStatus{ProtocolVersion: WorkspaceProtocolVersion, AssetFingerprint: strings.Repeat("a", 64)})
 	}))
 	t.Cleanup(upstream.Close)
 	manager := SetupManager{

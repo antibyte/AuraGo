@@ -1,4 +1,5 @@
 {
+  "backend.operational_workspace_unverified": "De compatibiliteit van de virtuele werkruimte kon niet worden gecontroleerd. Controleer de status van het besturingsvlak en de gast voordat je een image-reparatie overweegt.",
   "backend.deeptutor_requires_login": "DeepTutor en Open WebUI met relay vereisen aanmelden bij AuraGo. Verwijder ze voordat je aanmelden uitschakelt.",
   "backend.speech_lab_llm_unavailable": "De geselecteerde Speech Lab-LLM-provider is niet beschikbaar. Er is geen fallbackprovider gebruikt.",
   "backend.operational_issue_notice_title": "Operationele problemen",

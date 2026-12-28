@@ -26,6 +26,15 @@ var (
 	virtualComputersAutoSetupRunner = runVirtualComputersAutoSetup
 )
 
+type workspaceAssetsProbeState uint8
+
+const (
+	workspaceAssetsProbeUnknown workspaceAssetsProbeState = iota
+	workspaceAssetsProbeUnverified
+	workspaceAssetsProbeCurrent
+	workspaceAssetsProbeIncompatible
+)
+
 var virtualComputersAutoSetupState = struct {
 	sync.Mutex
 	running             bool
@@ -216,8 +225,11 @@ func reconcileVirtualComputersAutoSetup() {
 }
 
 func defaultVirtualComputersAutoSetupNeeded(s *Server, cfg virtualcomputers.ToolConfig) bool {
-	if cfg.AgentControl.Enabled && !virtualComputersWorkspaceAssetsCurrent(cfg) {
-		return true
+	if cfg.AgentControl.Enabled {
+		switch virtualComputersWorkspaceAssetsProbe(cfg) {
+		case workspaceAssetsProbeUnverified, workspaceAssetsProbeIncompatible:
+			return true
+		}
 	}
 	if virtualComputersEnsureControlPlaneAccess(s, cfg) != nil {
 		return true
@@ -228,9 +240,9 @@ func defaultVirtualComputersAutoSetupNeeded(s *Server, cfg virtualcomputers.Tool
 	return !virtualComputersManagementRevisionMatches(virtualComputersManagementURL)
 }
 
-func virtualComputersWorkspaceAssetsCurrent(cfg virtualcomputers.ToolConfig) bool {
+func virtualComputersWorkspaceAssetsProbe(cfg virtualcomputers.ToolConfig) workspaceAssetsProbeState {
 	if !virtualComputersWorkspaceSetupVerified() {
-		return false
+		return workspaceAssetsProbeUnverified
 	}
 	client, err := virtualcomputers.NewClient(virtualcomputers.ClientConfig{
 		BaseURL: cfg.BoringdURL,
@@ -238,12 +250,22 @@ func virtualComputersWorkspaceAssetsCurrent(cfg virtualcomputers.ToolConfig) boo
 		Timeout: 5 * time.Second,
 	})
 	if err != nil {
-		return false
+		return workspaceAssetsProbeUnknown
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	status, err := client.WorkspaceCapabilities(ctx)
-	return err == nil && status.Compatible()
+	if err != nil {
+		return workspaceAssetsProbeUnknown
+	}
+	switch status.CompatibilityState() {
+	case virtualcomputers.WorkspaceCompatibilityCurrent:
+		return workspaceAssetsProbeCurrent
+	case virtualcomputers.WorkspaceCompatibilityMismatch:
+		return workspaceAssetsProbeIncompatible
+	default:
+		return workspaceAssetsProbeUnknown
+	}
 }
 
 func virtualComputersManagementRevisionMatches(baseURL string) bool {

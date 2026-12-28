@@ -77,7 +77,8 @@ func registerVirtualComputersRoutes(mux *http.ServeMux, s *Server) {
 	mux.HandleFunc("/api/virtual-computers/machines/", handleVirtualComputersMachine(s))
 	registerVirtualWorkspaceRoutes(mux, s)
 	// A healthy boringd can still have stale workspace assets. The startup probe
-	// below schedules repair only when the installed workspace is incompatible.
+	// schedules repair only when local setup is unverified or a complete response
+	// confirms an incompatibility; an unavailable probe never authorizes repair.
 	triggerStartupAutoSetupIfNeeded(s)
 }
 
@@ -96,22 +97,27 @@ func triggerStartupAutoSetupIfNeeded(s *Server) {
 	if virtualComputersHealthOK(cfg.BoringdURL) {
 		if cfg.AgentControl.Enabled {
 			go func() {
-				current := virtualComputersWorkspaceAssetsCurrent(cfg)
+				probeState := virtualComputersWorkspaceAssetsProbe(cfg)
 				if !reflect.DeepEqual(virtualComputersConfigSnapshot(s), cfg) {
 					return
 				}
-				if !current {
+				switch probeState {
+				case workspaceAssetsProbeUnverified, workspaceAssetsProbeIncompatible:
 					if s.Logger != nil {
-						s.Logger.Warn("[VirtualComputers] Workspace assets are stale; scheduling install/repair")
+						s.Logger.Warn("[VirtualComputers] Workspace setup needs verification; scheduling install/repair")
 					}
 					virtualComputersTriggerAutoSetup(s, cfg)
-					return
-				}
-				if s.Logger != nil {
-					s.Logger.Info("[VirtualComputers] boringd and workspace assets are current; skipping startup auto-setup")
-				}
-				if cfg.AllowVolumes && cfg.Storage.Mode == virtualcomputers.StorageModeManagedGarage {
-					virtualComputersReconcileManagedGarage(s, cfg)
+				case workspaceAssetsProbeUnknown:
+					if s.Logger != nil {
+						s.Logger.Warn("[VirtualComputers] Workspace compatibility could not be verified; skipping automatic install/repair")
+					}
+				case workspaceAssetsProbeCurrent:
+					if s.Logger != nil {
+						s.Logger.Info("[VirtualComputers] boringd and workspace assets are current; skipping startup auto-setup")
+					}
+					if cfg.AllowVolumes && cfg.Storage.Mode == virtualcomputers.StorageModeManagedGarage {
+						virtualComputersReconcileManagedGarage(s, cfg)
+					}
 				}
 			}()
 			return
@@ -219,29 +225,36 @@ func handleVirtualComputersSetupStatus(s *Server) http.HandlerFunc {
 		legacyAgentTasksReady := cfg.AllowAgentTasks && strings.TrimSpace(cfg.BoringAnthropicKey) != ""
 		workspaceReady := false
 		workspaceInstallVerified := virtualComputersWorkspaceSetupVerified()
-		workspaceUpgradeRequired := cfg.AgentControl.Enabled
+		workspaceUpgradeRequired := false
 		workspaceMessage := "agent control is disabled"
 		workspaceIncompatible := false
 		setupAtProbe := virtualComputersSetupRunSnapshot()
 		if setupAtProbe.Running {
 			workspaceMessage = "workspace verification waits for Install / Repair to finish"
 		} else if cfg.AgentControl.Enabled {
-			workspaceMessage = "workspace agent upgrade or repair required"
+			workspaceMessage = "workspace compatibility could not be verified"
 		}
 		if controlPlaneHealthy && !setupAtProbe.Running {
 			if client, clientErr := virtualComputersClient(s); clientErr == nil {
 				probeCtx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
 				workspaceStatus, probeErr := client.WorkspaceCapabilities(probeCtx)
 				cancel()
-				compatible := probeErr == nil && workspaceStatus.Compatible()
-				workspaceIncompatible = probeErr == nil && !compatible
-				if compatible && workspaceInstallVerified {
-					workspaceReady = true
-					workspaceUpgradeRequired = false
-					workspaceMessage = "workspace control plane, rootfs templates, guest agent, and asset fingerprint verified"
-				} else {
-					workspaceUpgradeRequired = true
-					workspaceMessage = "workspace agent upgrade or repair required"
+				if probeErr == nil {
+					switch workspaceStatus.CompatibilityState() {
+					case virtualcomputers.WorkspaceCompatibilityCurrent:
+						if workspaceInstallVerified {
+							workspaceReady = true
+							workspaceMessage = "workspace control plane and installed assets are compatible; live guest status is not checked"
+						} else {
+							workspaceMessage = "workspace installation for the current assets has not been verified"
+						}
+					case virtualcomputers.WorkspaceCompatibilityMismatch:
+						workspaceIncompatible = true
+						workspaceUpgradeRequired = true
+						workspaceMessage = "workspace protocol or asset fingerprint is incompatible"
+					default:
+						workspaceMessage = "workspace compatibility could not be verified"
+					}
 				}
 			}
 		}

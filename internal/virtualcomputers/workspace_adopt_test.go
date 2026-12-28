@@ -17,16 +17,18 @@ import (
 )
 
 type adoptRecordingTransport struct {
-	mu          sync.Mutex
-	methods     []string
-	handshakeOK bool
-	failMethod  string
+	mu           sync.Mutex
+	methods      []string
+	handshakeOK  bool
+	handshakeErr error
+	failMethod   string
 }
 
 func (t *adoptRecordingTransport) Call(_ context.Context, machineID, method string, _ interface{}, result interface{}) error {
 	t.mu.Lock()
 	t.methods = append(t.methods, method)
 	ok := t.handshakeOK
+	handshakeErr := t.handshakeErr
 	fail := t.failMethod != "" && t.failMethod == method
 	t.mu.Unlock()
 	if fail {
@@ -35,6 +37,9 @@ func (t *adoptRecordingTransport) Call(_ context.Context, machineID, method stri
 	if method == "system.capabilities" {
 		if !ok {
 			return errors.New("guest agent missing")
+		}
+		if handshakeErr != nil {
+			return handshakeErr
 		}
 		*(result.(*WorkspaceCapabilities)) = WorkspaceCapabilities{
 			ProtocolVersion: WorkspaceProtocolVersion, MachineID: machineID, InstanceNonce: "nonce-adopt",
@@ -69,6 +74,7 @@ type adoptFixture struct {
 	machineMux      int
 	machineErr      bool // GET /v1/machines/vm-9 answers 500 instead of the machine
 	oldControlPlane bool // GET /v1/workspace/capabilities reports a mismatching fingerprint
+	capabilityError bool // GET /v1/workspace/capabilities cannot be verified
 }
 
 func (f *adoptFixture) seen(prefix string) int {
@@ -97,14 +103,20 @@ func newAdoptFixture(t *testing.T, machineJSON string) *adoptFixture {
 		f.requests = append(f.requests, r.Method+" "+r.URL.Path)
 		machine := f.machine
 		machineErr := f.machineErr
+		capabilityError := f.capabilityError
 		fingerprint := WorkspaceAssetFingerprint()
 		if f.oldControlPlane {
-			fingerprint = "stale-fingerprint"
+			fingerprint = strings.Repeat("a", 64)
 		}
 		f.mu.Unlock()
 		w.Header().Set("Content-Type", "application/json")
 		switch {
 		case r.Method == http.MethodGet && r.URL.Path == "/v1/workspace/capabilities":
+			if capabilityError {
+				w.WriteHeader(http.StatusBadGateway)
+				_, _ = io.WriteString(w, `{"error":"opaque synthetic upstream detail"}`)
+				return
+			}
 			_ = json.NewEncoder(w).Encode(WorkspaceControlPlaneStatus{
 				ProtocolVersion: WorkspaceProtocolVersion, AssetFingerprint: fingerprint,
 			})
@@ -257,13 +269,13 @@ func TestAdoptMachineReusesActiveAndReopensClosedRow(t *testing.T) {
 	}
 }
 
-func TestAdoptMachineHandshakeFailureMapsToUpgradeRequired(t *testing.T) {
+func TestAdoptMachineHandshakeFailureDoesNotClaimImageMismatch(t *testing.T) {
 	t.Parallel()
 	f := newAdoptFixture(t, adoptMachineJSON(true, time.Time{}))
 	f.transport.handshakeOK = false
 	_, _, err := f.manager.AdoptMachine(context.Background(), f.cfg, f.admin, "vm-9")
 	var rpc WorkspaceRPCError
-	if !errors.As(err, &rpc) || rpc.Code != "workspace_agent_upgrade_required" {
+	if !errors.As(err, &rpc) || rpc.Code != "workspace_guest_unverified" || !strings.Contains(rpc.Message, "repair is not confirmed") {
 		t.Fatalf("error = %v", err)
 	}
 	if _, ok, _ := f.ledger.WorkspaceByMachine(context.Background(), "vm-9"); ok {
@@ -276,6 +288,34 @@ func TestAdoptMachineHandshakeFailureMapsToUpgradeRequired(t *testing.T) {
 	f.transport.handshakeOK = true
 	if _, _, err := f.manager.AdoptMachine(context.Background(), f.cfg, f.admin, "vm-9"); err == nil || !strings.Contains(err.Error(), "machine_not_running") {
 		t.Fatalf("stopped machine error = %v", err)
+	}
+}
+
+func TestAdoptMachineExplicitProtocolMismatchRequiresRepair(t *testing.T) {
+	t.Parallel()
+	f := newAdoptFixture(t, adoptMachineJSON(true, time.Time{}))
+	f.transport.handshakeErr = WorkspaceRPCError{Code: "workspace_protocol_mismatch", Message: "synthetic guest version"}
+	_, _, err := f.manager.AdoptMachine(context.Background(), f.cfg, f.admin, "vm-9")
+	var rpc WorkspaceRPCError
+	if !errors.As(err, &rpc) || rpc.Code != "workspace_agent_upgrade_required" || !strings.Contains(rpc.Message, "Install / Repair") {
+		t.Fatalf("error = %v, want repair guidance after explicit protocol mismatch", err)
+	}
+	if f.seen("DELETE") != 0 {
+		t.Fatal("an adopted machine was destroyed after protocol mismatch")
+	}
+}
+
+func TestAdoptMachineCapabilityProbeFailureDoesNotClaimRepair(t *testing.T) {
+	t.Parallel()
+	f := newAdoptFixture(t, adoptMachineJSON(true, time.Time{}))
+	f.capabilityError = true
+	_, _, err := f.manager.AdoptMachine(context.Background(), f.cfg, f.admin, "vm-9")
+	var rpc WorkspaceRPCError
+	if !errors.As(err, &rpc) || rpc.Code != "workspace_compatibility_unverified" || strings.Contains(rpc.Message, "Install / Repair") {
+		t.Fatalf("error = %v, want neutral compatibility-probe failure", err)
+	}
+	if strings.Contains(err.Error(), "opaque synthetic upstream detail") || f.seen("GET /v1/machines/vm-9") != 0 {
+		t.Fatalf("probe failure exposed an upstream body or read the machine: requests=%v error=%v", f.requests, err)
 	}
 }
 

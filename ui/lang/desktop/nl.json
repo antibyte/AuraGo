@@ -1,6 +1,8 @@
 {
   "desktop.winamp_menu": "Winamp-menu",
   "desktop.winamp_equalizer": "Grafische equalizer",
+  "desktop.virtual_computers_err_workspace_guest_unverified": "De gast heeft de werkruimtehandshake niet bevestigd. Controleer de computerstatus en probeer het opnieuw; een image-reparatie is niet bevestigd.",
+  "desktop.virtual_computers_err_workspace_compatibility_unverified": "De compatibiliteit van de werkruimte kon niet worden gecontroleerd. Controleer of het besturingsvlak bereikbaar is en probeer het opnieuw. Een reparatiebehoefte is niet bevestigd.",
   "voxel_territory.multiplayer": "Multiplayer",
   "voxel_territory.callsign": "Spelersnaam",
   "voxel_territory.preferredSide": "Voorkeursteam",

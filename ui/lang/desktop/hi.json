@@ -1,6 +1,8 @@
 {
   "desktop.winamp_menu": "Winamp मेन्यू",
   "desktop.winamp_equalizer": "ग्राफ़िक इक्वलाइज़र",
+  "desktop.virtual_computers_err_workspace_guest_unverified": "गेस्ट ने सत्यापित कार्यस्थान हैंडशेक पूरा नहीं किया। कंप्यूटर की स्थिति जाँचें और फिर कोशिश करें; इमेज की मरम्मत की पुष्टि नहीं हुई है।",
+  "desktop.virtual_computers_err_workspace_compatibility_unverified": "कार्यस्थान की संगतता की पुष्टि नहीं हो सकी। नियंत्रण सेवा की उपलब्धता जाँचें और फिर कोशिश करें। मरम्मत की आवश्यकता की पुष्टि नहीं हुई है।",
   "voxel_territory.multiplayer": "मल्टीप्लेयर",
   "voxel_territory.callsign": "खिलाड़ी का नाम",
   "voxel_territory.preferredSide": "पसंदीदा टीम",

@@ -1,6 +1,8 @@
 {
   "desktop.winamp_menu": "Nabídka Winampu",
   "desktop.winamp_equalizer": "Grafický ekvalizér",
+  "desktop.virtual_computers_err_workspace_guest_unverified": "Host nedokončil ověřené navázání spojení s pracovním prostorem. Zkontroluj stav počítače a zkus to znovu; oprava obrazu nebyla potvrzena.",
+  "desktop.virtual_computers_err_workspace_compatibility_unverified": "Stav kompatibility pracovního prostoru se nepodařilo ověřit. Zkontroluj dostupnost řídicí služby a zkus to znovu. Potřeba opravy nebyla potvrzena.",
   "voxel_territory.multiplayer": "Hra více hráčů",
   "voxel_territory.callsign": "Jméno hráče",
   "voxel_territory.preferredSide": "Preferovaný tým",

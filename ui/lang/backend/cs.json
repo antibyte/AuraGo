@@ -1,4 +1,5 @@
 {
+  "backend.operational_workspace_unverified": "Kompatibilitu virtuálního pracovního prostoru se nepodařilo ověřit. Před úvahou o opravě obrazu zkontroluj stav řídicí služby a hosta.",
   "backend.deeptutor_requires_login": "DeepTutor a Open WebUI s relé vyžadují přihlášení k AuraGo. Před vypnutím přihlášení je odinstaluj.",
   "backend.speech_lab_llm_unavailable": "Vybraný poskytovatel LLM pro Speech Lab není dostupný. Nebyl použit žádný náhradní poskytovatel.",
   "backend.operational_issue_notice_title": "Provozní problémy",

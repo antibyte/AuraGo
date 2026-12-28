@@ -1,6 +1,8 @@
 {
   "desktop.winamp_menu": "Winamp-Menü",
   "desktop.winamp_equalizer": "Grafischer Equalizer",
+  "desktop.virtual_computers_err_workspace_guest_unverified": "Der Gast hat den Workspace-Handshake nicht bestätigt. Prüfe den Computerstatus und versuche es erneut; eine Image-Reparatur ist nicht bestätigt.",
+  "desktop.virtual_computers_err_workspace_compatibility_unverified": "Die Kompatibilität des Arbeitsbereichs konnte nicht geprüft werden. Prüfe die Erreichbarkeit der Steuerung und versuche es erneut. Ein Reparaturbedarf ist nicht bestätigt.",
   "voxel_territory.multiplayer": "Mehrspieler",
   "voxel_territory.callsign": "Spielername",
   "voxel_territory.preferredSide": "Wunschseite",
