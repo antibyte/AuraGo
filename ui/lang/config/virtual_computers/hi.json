@@ -167,5 +167,18 @@
   "config.virtual_computers.setup_running_hint": "यह रन पृष्ठभूमि में जारी रहता है। अंत में boringd के पुनः आरंभ होने पर चल रहे वर्चुअल कंप्यूटर बंद हो जाते हैं।",
   "config.virtual_computers.setup_finished_installed": "स्थापित करें / मरम्मत करें पूरा हो गया।",
   "config.virtual_computers.setup_finished_failed": "स्थापित करें / मरम्मत करें विफल रहा:",
-  "config.virtual_computers.setup_finished_unhealthy": "स्थापित करें / मरम्मत करें पूरा हुआ, लेकिन सेटअप स्वस्थ नहीं है:"
+  "config.virtual_computers.setup_finished_unhealthy": "स्थापित करें / मरम्मत करें पूरा हुआ, लेकिन सेटअप स्वस्थ नहीं है:",
+  "config.virtual_computers.status_checked_at": "जांच का समय",
+  "config.virtual_computers.status_ready": "तैयार",
+  "config.virtual_computers.status_not_ready": "तैयार नहीं",
+  "config.virtual_computers.status_last_setup": "पिछला सेटअप (ऐतिहासिक)",
+  "config.virtual_computers.preflight_host_os": "होस्ट OS",
+  "config.virtual_computers.preflight_architecture": "आर्किटेक्चर",
+  "config.virtual_computers.preflight_kvm": "KVM",
+  "config.virtual_computers.preflight_container": "कंटेनर रनटाइम",
+  "config.virtual_computers.preflight_systemd": "systemd",
+  "config.virtual_computers.preflight_privilege": "Root या sudo",
+  "config.virtual_computers.status_configured": "कॉन्फ़िगर किया गया",
+  "config.virtual_computers.status_workspace_compatibility": "वर्कस्पेस संगतता",
+  "config.virtual_computers.status_guest_probe_unavailable": "यहाँ लाइव गेस्ट एजेंट स्थिति की जाँच नहीं होती"
 }

@@ -3,6 +3,8 @@ package ui
 import (
 	"testing"
 	"time"
+
+	"github.com/go-rod/rod/lib/input"
 )
 
 func TestMailReceiptsConfigBrowser(t *testing.T) {
@@ -14,7 +16,7 @@ func TestMailReceiptsConfigBrowser(t *testing.T) {
 	page.MustEval(`() => {
  const original = window.fetch.bind(window);
  const id = 'a'.repeat(64), rev = 'b'.repeat(64);
- window.receiptFixture = {reads:0,writes:[],confirmations:[],state:'unknown',revision:rev};
+ window.receiptFixture = {reads:0,writes:[],confirmations:[],channels:[],state:'unknown',revision:rev};
  window.showConfirm = async text => {receiptFixture.confirmations.push(text);return true;};
  window.fetch = async (input, options={}) => {
   const url = new URL(String(input), location.origin), f=receiptFixture;
@@ -26,8 +28,13 @@ func TestMailReceiptsConfigBrowser(t *testing.T) {
    throw new Error('synthetic lost acknowledgement');
   }
   f.reads++;
+  const selectedChannel=url.searchParams.get('channel') || '';
+  f.channels.push(selectedChannel);
+  if (selectedChannel) await new Promise(resolve => setTimeout(resolve, 30));
   const more=url.searchParams.has('cursor');
-  const rows=more ? [{id:'d'.repeat(64),revision:rev,channel:'ntfy',status:'unknown',attempted_at:'2026-11-13T12:00:00Z'}] : [
+  const rows=more ? [{id:'d'.repeat(64),revision:rev,channel:'ntfy',status:'unknown',attempted_at:'2026-11-13T12:00:00Z'}] : selectedChannel ? [
+   {id,revision:f.revision,channel:selectedChannel,status:f.state,attempted_at:'2026-11-13T12:00:00Z'}
+  ] : [
    {id,revision:f.revision,channel:'telegram',status:f.state,attempted_at:'2026-11-13T12:00:00Z',expires_at:f.state==='sent'?'2026-12-13T12:00:00Z':undefined,subject:'MUST_NOT_RENDER',recipient:'MUST_NOT_RENDER'},
    {id:'e'.repeat(64),revision:rev,channel:'discord',status:'active',attempted_at:'2026-11-13T12:00:00Z'}];
   return new Response(JSON.stringify({receipts:rows,channels:[{channel:'telegram',count:2,limit:2000}],next_cursor:more?'':'fixture-cursor'}),{headers:{'Content-Type':'application/json'}});
@@ -47,6 +54,25 @@ func TestMailReceiptsConfigBrowser(t *testing.T) {
 }`).Bool() {
 		t.Fatal("receipt metadata, active guards or privacy boundary failed")
 	}
+	page.MustEval(`() => {
+ const filter=document.querySelector('#config-mail-receipts select');
+	 filter.focus();
+}`)
+	page.Keyboard.MustType(input.ArrowDown)
+	waitForJSBool(t, page, `() => {
+ const root=document.getElementById('config-mail-receipts'), filter=root.querySelector('select');
+ return !root.matches('[aria-busy="true"]') && document.activeElement===filter && receiptFixture.channels.at(-1)==='ntfy' && root.querySelector('tbody tr:first-child td').textContent==='ntfy';
+}`)
+	page.MustEval(`() => {
+	 document.querySelector('#config-mail-receipts select').focus();
+	}`)
+	page.Keyboard.MustType(input.ArrowDown)
+	waitForJSBool(t, page, `() => {
+ const root=document.getElementById('config-mail-receipts'), filter=root.querySelector('select');
+ return !root.matches('[aria-busy="true"]') && document.activeElement===filter && receiptFixture.channels.at(-1)==='pushover' && root.querySelector('tbody tr:first-child td').textContent==='Pushover';
+}`)
+	page.Keyboard.MustType(input.Home)
+	waitForJSBool(t, page, `() => !document.getElementById('config-mail-receipts').matches('[aria-busy="true"]') && document.querySelector('#config-mail-receipts tbody tr').innerText.includes('Zustellung unklar')`)
 	page.MustElement("#config-mail-receipts tbody tr:first-child button:first-child").Timeout(5 * time.Second).MustClick()
 	waitForJSBool(t, page, `() => receiptFixture.reads>=2 && document.querySelector('#config-mail-receipts tbody tr').innerText.includes('Zugestellt')`)
 	if !page.MustEval(`() => receiptFixture.writes.length===1 && receiptFixture.confirmations.length===1 &&

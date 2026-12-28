@@ -167,5 +167,18 @@
   "config.virtual_computers.setup_running_hint": "L’exécution continue en arrière-plan. Les ordinateurs virtuels en cours d’exécution sont arrêtés quand boringd redémarre à la fin.",
   "config.virtual_computers.setup_finished_installed": "Installer / Réparer est terminé.",
   "config.virtual_computers.setup_finished_failed": "Installer / Réparer a échoué :",
-  "config.virtual_computers.setup_finished_unhealthy": "Installer / Réparer est terminé, mais la configuration n’est pas saine :"
+  "config.virtual_computers.setup_finished_unhealthy": "Installer / Réparer est terminé, mais la configuration n’est pas saine :",
+  "config.virtual_computers.status_checked_at": "Vérifié à",
+  "config.virtual_computers.status_ready": "Prêt",
+  "config.virtual_computers.status_not_ready": "Pas prêt",
+  "config.virtual_computers.status_last_setup": "Dernière configuration (historique)",
+  "config.virtual_computers.preflight_host_os": "OS hôte",
+  "config.virtual_computers.preflight_architecture": "Architecture",
+  "config.virtual_computers.preflight_kvm": "KVM",
+  "config.virtual_computers.preflight_container": "Exécution en conteneur",
+  "config.virtual_computers.preflight_systemd": "systemd",
+  "config.virtual_computers.preflight_privilege": "Root ou sudo",
+  "config.virtual_computers.status_configured": "Configuré",
+  "config.virtual_computers.status_workspace_compatibility": "Compatibilité du workspace",
+  "config.virtual_computers.status_guest_probe_unavailable": "Agent invité : état en direct non vérifié ici"
 }

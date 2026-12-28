@@ -167,5 +167,18 @@
   "config.virtual_computers.setup_running_hint": "実行はバックグラウンドで続行されます。最後に boringd が再起動されると、実行中の仮想コンピューターは停止されます。",
   "config.virtual_computers.setup_finished_installed": "インストール / 修復が完了しました。",
   "config.virtual_computers.setup_finished_failed": "インストール / 修復に失敗しました:",
-  "config.virtual_computers.setup_finished_unhealthy": "インストール / 修復は完了しましたが、セットアップが正常ではありません:"
+  "config.virtual_computers.setup_finished_unhealthy": "インストール / 修復は完了しましたが、セットアップが正常ではありません:",
+  "config.virtual_computers.status_checked_at": "確認時刻",
+  "config.virtual_computers.status_ready": "準備完了",
+  "config.virtual_computers.status_not_ready": "未準備",
+  "config.virtual_computers.status_last_setup": "前回のセットアップ（履歴）",
+  "config.virtual_computers.preflight_host_os": "ホストOS",
+  "config.virtual_computers.preflight_architecture": "アーキテクチャ",
+  "config.virtual_computers.preflight_kvm": "KVM",
+  "config.virtual_computers.preflight_container": "コンテナ実行環境",
+  "config.virtual_computers.preflight_systemd": "systemd",
+  "config.virtual_computers.preflight_privilege": "Root または sudo",
+  "config.virtual_computers.status_configured": "設定済み",
+  "config.virtual_computers.status_workspace_compatibility": "ワークスペース互換性",
+  "config.virtual_computers.status_guest_probe_unavailable": "ゲストエージェントの稼働状態はここでは確認しません"
 }

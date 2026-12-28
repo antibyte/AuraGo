@@ -167,5 +167,18 @@
   "config.virtual_computers.setup_running_hint": "运行会在后台继续。结束时 boringd 重启，运行中的虚拟计算机将被停止。",
   "config.virtual_computers.setup_finished_installed": "安装 / 修复已完成。",
   "config.virtual_computers.setup_finished_failed": "安装 / 修复失败：",
-  "config.virtual_computers.setup_finished_unhealthy": "安装 / 修复已完成，但设置状态不健康："
+  "config.virtual_computers.setup_finished_unhealthy": "安装 / 修复已完成，但设置状态不健康：",
+  "config.virtual_computers.status_checked_at": "检查时间",
+  "config.virtual_computers.status_ready": "已就绪",
+  "config.virtual_computers.status_not_ready": "未就绪",
+  "config.virtual_computers.status_last_setup": "上次设置（历史）",
+  "config.virtual_computers.preflight_host_os": "主机操作系统",
+  "config.virtual_computers.preflight_architecture": "架构",
+  "config.virtual_computers.preflight_kvm": "KVM",
+  "config.virtual_computers.preflight_container": "容器运行环境",
+  "config.virtual_computers.preflight_systemd": "systemd",
+  "config.virtual_computers.preflight_privilege": "Root 或 sudo",
+  "config.virtual_computers.status_configured": "已配置",
+  "config.virtual_computers.status_workspace_compatibility": "工作区兼容性",
+  "config.virtual_computers.status_guest_probe_unavailable": "此处不会检查来宾代理的实时状态"
 }

@@ -111,6 +111,7 @@
         };
         async function load(append, notice) {
             if (busy || !connected()) return;
+            const restoreFilterFocus = document.activeElement === filter;
             lock(true);
             status.textContent = labels('loading');
             try {
@@ -130,7 +131,14 @@
             } catch (error) {
                 if (connected()) status.textContent = labels('error');
             } finally {
-                if (connected()) lock(false);
+                if (connected()) {
+                    lock(false);
+                    // Disabling the focused select moves focus to the document body in Chrome.
+                    // Restore only when focus stayed there; a deliberate Tab during the read wins.
+                    if (restoreFilterFocus && document.activeElement === document.body && !filter.disabled) {
+                        filter.focus({ preventScroll: true });
+                    }
+                }
             }
         }
         refresh.addEventListener('click', () => load(false));
