@@ -1,4 +1,6 @@
 {
+  "missions.invasion_disabled": "Invasion is off. Enable it in settings or choose another way to run this mission.",
+  "missions.invasion_unavailable": "Invasion targets could not be loaded. Check the connection and selection before saving.",
   "missions.card_blocked": "Blocked",
   "missions.action_rule_required": "A matching action rule is missing. Add a rule in Configuration → Danger Zone, then start again manually. No automatic retry.",
   "missions.action_rules": "Review action rules",

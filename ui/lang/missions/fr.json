@@ -1,4 +1,6 @@
 {
+  "missions.invasion_disabled": "Invasion est désactivé. Active-le dans les paramètres ou choisis un autre mode d’exécution.",
+  "missions.invasion_unavailable": "Impossible de charger les cibles Invasion. Vérifie la connexion et la sélection avant d’enregistrer.",
   "missions.card_blocked": "Bloqué",
   "missions.action_rule_required": "Une règle d’action correspondante manque. Ajoute une règle dans Configuration → Zone dangereuse, puis relance manuellement. Aucune nouvelle tentative automatique.",
   "missions.action_rules": "Vérifier les règles d’action",

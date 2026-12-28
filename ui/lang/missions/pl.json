@@ -1,4 +1,6 @@
 {
+  "missions.invasion_disabled": "Funkcja Invasion jest wyłączona. Włącz ją w ustawieniach lub wybierz inny sposób uruchomienia misji.",
+  "missions.invasion_unavailable": "Nie udało się wczytać celów Invasion. Przed zapisaniem sprawdź połączenie i wybór.",
   "missions.card_blocked": "Zablokowano",
   "missions.action_rule_required": "Brakuje pasującej reguły działania. Dodaj regułę w Konfiguracja → Strefa zagrożenia, a następnie uruchom ponownie ręcznie. Nie będzie automatycznej ponownej próby.",
   "missions.action_rules": "Sprawdź reguły działań",

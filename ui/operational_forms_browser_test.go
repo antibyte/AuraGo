@@ -355,6 +355,56 @@ func TestOperationalFormsBrowser(t *testing.T) {
 			t.Fatal("mission trigger selection mismatch")
 		}
 	})
+	t.Run("Invasion dependency only blocks affected missions", func(t *testing.T) {
+		page := operationalFixture(t, browser, "/missions/v2", "missions_v2.html", "missions", map[string]string{
+			"/api/missions/v2":                `{"missions":[]}`,
+			"/api/missions/v2/remote-targets": `{"targets":[]}`,
+			"/api/invasion/nests":             `{"error":"Invasion Control is disabled"}`,
+			"/api/invasion/eggs":              "[]",
+		})
+		page.MustElement("#open-mission-modal-btn").MustClick()
+		page.MustWait(`() => document.querySelector('[data-invasion-hint=remote]').textContent.includes('Invasion ist deaktiviert')`)
+		if !page.MustEval(`() => {
+			const save = document.querySelector('#mission-save-btn');
+			if (save.disabled) return false;
+			document.querySelector('[data-runner-type=remote]').click();
+			if (!save.disabled || !document.querySelector('#remote-target-select').disabled ||
+				!document.querySelector('[data-invasion-hint=remote]').offsetHeight) return false;
+			document.querySelector('[data-runner-type=local]').click();
+			if (save.disabled) return false;
+			document.querySelector('[data-exec-type=triggered]').click();
+			for (const type of ['egg_hatched','nest_cleared']) {
+				document.querySelector('[data-trigger=' + type + ']').click();
+				const box = document.querySelector('#trigger-' + type);
+				if (!save.disabled || !box.querySelector('select').disabled ||
+					!box.querySelector('[data-invasion-hint]').offsetHeight) return false;
+			}
+			document.querySelector('[data-exec-type=manual]').click();
+			return !save.disabled;
+		}`).Bool() {
+			t.Fatal("Invasion blocked unrelated runs or left an affected run enabled")
+		}
+	})
+	t.Run("saved Invasion filters survive option loading", func(t *testing.T) {
+		page := operationalFixture(t, browser, "/missions/v2", "missions_v2.html", "missions", map[string]string{
+			"/api/missions/v2": `{"missions":[
+				{"id":"known","name":"Known","priority":"normal","enabled":true,"execution_type":"triggered","trigger_type":"egg_hatched","trigger_config":{"egg_id":"e1","nest_id":"n1"}},
+				{"id":"missing","name":"Missing","priority":"normal","enabled":true,"execution_type":"triggered","trigger_type":"nest_cleared","trigger_config":{"nest_id":"gone"}}]}`,
+			"/api/invasion/nests": `[{"id":"n1","name":"Nest"}]`,
+			"/api/invasion/eggs":  `[{"id":"e1","name":"Egg"}]`,
+		})
+		page.MustElement("button[data-mission-id=known][data-mission-action=toggle-expand]").MustClick()
+		page.MustElement("button[data-mission-id=known][data-mission-action=open-edit]").MustClick()
+		page.MustWait(`() => !document.querySelector('#egg-hatched-egg-select').disabled &&
+			document.querySelector('#egg-hatched-egg-select').value === 'e1' &&
+			document.querySelector('#egg-hatched-nest-select').value === 'n1' &&
+			!document.querySelector('#mission-save-btn').disabled`)
+		page.MustElement("#mission-modal-cancel-btn").MustClick()
+		page.MustElement("button[data-mission-id=missing][data-mission-action=toggle-expand]").MustClick()
+		page.MustElement("button[data-mission-id=missing][data-mission-action=open-edit]").MustClick()
+		page.MustWait(`() => document.querySelector('#trigger-nest_cleared [data-invasion-hint]').textContent.includes('nicht geladen') &&
+			document.querySelector('#mission-save-btn').disabled && document.querySelector('#nest-cleared-nest-select').disabled`)
+	})
 	t.Run("filtered sheets and final attachment focus", func(t *testing.T) {
 		page := operationalFixture(t, browser, "/cheatsheets", "cheatsheets.html", "cheatsheets", map[string]string{
 			"/api/cheatsheets":          `[{"id":"1","name":"Example","content":"Text","created_by":"user"}]`,

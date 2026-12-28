@@ -75,6 +75,9 @@ New app-scoped prefixes must contain no `ad` substring; verify
   `TestInvasionPermissionRevocationBrowser` and the Invasion locale tests.
   Load an applied permission snapshot only when both nest and Egg IDs match;
   reassignment starts with unchecked grants for explicit review.
+- In Missions, distinguish disabled or unavailable Invasion from an empty list.
+  Keep local independent runs available. Never widen a saved Egg or Nest filter
+  when its options arrive asynchronously or can no longer be loaded.
 
 - Voxel Territory (`voxel-territory`, Games) loads its own WebGPU scene with WebGL 2
   fallback, module worker, audio and `voxel_territory.*` strings when opened. Keep shell boot free of these

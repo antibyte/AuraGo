@@ -15,7 +15,9 @@ let viewMode = localStorage.getItem('missions-view-mode') || 'auto'; // 'grid' |
 let expandedCards = new Set(); // Track expanded card IDs in grid view
 let lastRenderedDataHash = ''; // Used to skip re-renders when nothing changed
 let missionSearchQuery = '';
-let remoteTargets = [];
+let invasionRevision = 0;
+let invasionIssue = '';
+let missionSaving = false;
 
 const remoteAllowedTriggers = new Set(['system_startup', 'mqtt_message', 'home_assistant_state']);
 
@@ -159,6 +161,7 @@ function bindMissionUI() {
     document.getElementById('cron-preset')?.addEventListener('change', (event) => applyCronPreset(event.target.value));
     document.getElementById('mission-modal-cancel-btn')?.addEventListener('click', () => closeModal('modal'));
     document.getElementById('mission-save-btn')?.addEventListener('click', saveMission);
+    document.getElementById('remote-target-select')?.addEventListener('change', updateMissionAvailability);
     document.getElementById('prep-modal-cancel-btn')?.addEventListener('click', () => closeModal('prep-modal'));
 
     document.addEventListener('click', (event) => {
@@ -816,7 +819,7 @@ function filterMissions(type) {
 }
 
 // Modal
-function openMissionModal(missionId = null) {
+function openMissionModal(missionId = null, copySource = null) {
     editingId = missionId;
     selectTriggerType('');
     document.getElementById('modal-title').textContent = missionId ? t('missions.modal_title_edit') : t('missions.modal_title_new');
@@ -854,10 +857,7 @@ function openMissionModal(missionId = null) {
     loadMissionSelector();
     // Load webhooks
     loadWebhooks();
-    // Load invasion eggs/nests for triggers
-    loadInvasionData();
-    // Load connected eggs for remote mission targets
-    loadRemoteTargets(missionId ? missions.find(m => m.id === missionId) : null);
+    loadInvasionData(missionId ? missions.find(m => m.id === missionId) : copySource);
     // Load cheatsheet picker
     loadCheatsheetPicker(missionId ? (missions.find(m => m.id === missionId)?.cheatsheet_ids || []) : []);
 
@@ -902,6 +902,7 @@ function updateRemoteTriggerAvailability() {
     });
 
     if (document.querySelector('.trigger-type-btn.active:disabled')) selectTriggerType('');
+    updateMissionAvailability();
 }
 
 // Cron Preset Selection
@@ -931,6 +932,7 @@ function selectTriggerType(type) {
     document.querySelectorAll('.trigger-fields').forEach(field => {
         field.classList.toggle('active', !!selected && field.id === 'trigger-' + selected);
     });
+    updateMissionAvailability();
 }
 
 // Load mission selector
@@ -970,17 +972,41 @@ async function loadWebhooks() {
     }
 }
 
-// Load invasion eggs and nests for trigger selectors
-async function loadInvasionData() {
-    try {
-        const [eggsResp, nestsResp] = await Promise.all([
-            fetch('/api/invasion/eggs'),
-            fetch('/api/invasion/nests')
-        ]);
-        if (!eggsResp.ok || !nestsResp.ok) return;
-        const eggs = await eggsResp.json();
-        const nests = await nestsResp.json();
+function updateMissionAvailability() {
+    const remote = currentRunnerType() === 'remote';
+    const trigger = document.querySelector('input[name="exec-type"]:checked')?.value === 'triggered'
+        ? document.querySelector('.trigger-type-btn.active')?.dataset.trigger : '';
+    const needsInvasion = trigger === 'egg_hatched' || trigger === 'nest_cleared';
+    const target = document.getElementById('remote-target-select');
+    const remoteIssue = ['invasion_disabled', 'form_remote_target_loading'].includes(invasionIssue) ? invasionIssue : target.dataset.issue;
+    target.disabled = !!remoteIssue;
+    for (const hint of document.querySelectorAll('[data-invasion-hint]')) {
+        const issue = hint.dataset.invasionHint === 'remote' ? remoteIssue : invasionIssue;
+        hint.textContent = issue ? t('missions.' + issue) : '';
+        hint.hidden = !issue;
+    }
+    document.querySelector('#remote-target-group [data-i18n="missions.form_remote_target_hint"]').hidden = !!remoteIssue;
+    document.getElementById('mission-save-btn').disabled = missionSaving ||
+        (remote && (!!remoteIssue || !target.value)) || (needsInvasion && !!invasionIssue);
+}
 
+// A missing saved trigger filter must never silently become “any”.
+async function loadInvasionData(mission) {
+    const revision = ++invasionRevision;
+    const selectors = Array.from(document.querySelectorAll('#trigger-egg_hatched select, #trigger-nest_cleared select'));
+    selectors.forEach(select => { select.disabled = true; select.replaceChildren(); });
+    invasionIssue = 'form_remote_target_loading';
+    loadRemoteTargets(mission, revision);
+    updateMissionAvailability();
+    try {
+        const responses = await Promise.all([fetch('/api/invasion/eggs'), fetch('/api/invasion/nests')]);
+        const [eggs, nests] = await Promise.all(responses.map(resp => resp.json()));
+        if (revision !== invasionRevision) return;
+        if (!responses.every(resp => resp.ok)) {
+            invasionIssue = [eggs, nests].some(body => /^Invasion Control is (?:disabled|not enabled)$/.test(body?.error))
+                ? 'invasion_disabled' : 'invasion_unavailable';
+            return;
+        }
         const eggOptions = '<option value="">' + t('missions.trigger_egg_any') + '</option>' +
             (eggs.eggs || eggs || []).map(e => `<option value="${escapeAttr(e.id)}" data-name="${escapeAttr(e.name)}">${escapeHtml(e.name)}</option>`).join('');
         const nestOptions = '<option value="">' + t('missions.trigger_nest_any') + '</option>' +
@@ -989,35 +1015,52 @@ async function loadInvasionData() {
         document.getElementById('egg-hatched-egg-select').innerHTML = eggOptions;
         document.getElementById('egg-hatched-nest-select').innerHTML = nestOptions;
         document.getElementById('nest-cleared-nest-select').innerHTML = nestOptions;
-    } catch (err) {
-        // Invasion not enabled — selectors stay with default "Beliebiges" option
+        const cfg = mission?.trigger_config;
+        for (const select of selectors) {
+            if (select.closest('.trigger-fields').id !== 'trigger-' + mission?.trigger_type) continue;
+            const id = select.id === 'egg-hatched-egg-select' ? cfg?.egg_id : cfg?.nest_id;
+            if (id) {
+                select.value = id;
+                if (!select.value) throw new Error('Missing Invasion filter');
+            }
+        }
+        invasionIssue = '';
+        selectors.forEach(select => { select.disabled = false; });
+    } catch {
+        if (revision === invasionRevision) invasionIssue = 'invasion_unavailable';
+    } finally {
+        if (revision === invasionRevision) updateMissionAvailability();
     }
 }
 
-async function loadRemoteTargets(selectedMission = null) {
+async function loadRemoteTargets(selectedMission, revision) {
     const select = document.getElementById('remote-target-select');
-    if (!select) return;
-    select.innerHTML = `<option value="">${t('missions.form_remote_target_loading')}</option>`;
+    select.dataset.issue = 'form_remote_target_loading';
+    select.replaceChildren(new Option(t('missions.form_remote_target_loading'), ''));
     try {
         const resp = await fetch('/api/missions/v2/remote-targets');
         if (!resp.ok) throw new Error();
         const data = await resp.json();
-        remoteTargets = data.targets || [];
-        if (remoteTargets.length === 0) {
-            select.innerHTML = `<option value="">${t('missions.form_remote_target_none')}</option>`;
-            return;
-        }
+        if (revision !== invasionRevision) return;
+        const remoteTargets = data.targets || [];
+        select.dataset.issue = remoteTargets.length ? '' : 'form_remote_target_none';
         select.innerHTML = `<option value="">${t('missions.form_remote_target_placeholder')}</option>` +
             remoteTargets.map(target => {
                 const label = `${target.nest_name || target.nest_id} · ${target.egg_name || target.egg_id}`;
                 return `<option value="${escapeAttr(target.nest_id)}" data-egg-id="${escapeAttr(target.egg_id)}" data-nest-name="${escapeAttr(target.nest_name || '')}" data-egg-name="${escapeAttr(target.egg_name || '')}">${escapeHtml(label)}</option>`;
             }).join('');
         if (selectedMission?.remote_nest_id) {
-            select.value = selectedMission.remote_nest_id;
+            const index = Array.from(select.options).findIndex(opt => opt.value === selectedMission.remote_nest_id &&
+                (!selectedMission.remote_egg_id || opt.dataset.eggId === selectedMission.remote_egg_id));
+            select.selectedIndex = Math.max(0, index);
         }
-    } catch (err) {
-        remoteTargets = [];
-        select.innerHTML = `<option value="">${t('missions.form_remote_target_unavailable')}</option>`;
+    } catch {
+        if (revision === invasionRevision) select.dataset.issue = 'form_remote_target_unavailable';
+    } finally {
+        if (revision === invasionRevision) {
+            if (select.dataset.issue) select.replaceChildren(new Option(t('missions.' + select.dataset.issue), ''));
+            updateMissionAvailability();
+        }
     }
 }
 
@@ -1186,7 +1229,8 @@ async function saveMission() {
 
     const saveButton = document.getElementById('mission-save-btn');
     if (saveButton?.disabled) return;
-    if (saveButton) saveButton.disabled = true;
+    missionSaving = true;
+    updateMissionAvailability();
     try {
         const url = editingId ? `/api/missions/v2/${editingId}` : '/api/missions/v2';
         const method = editingId ? 'PUT' : 'POST';
@@ -1214,7 +1258,8 @@ async function saveMission() {
     } catch (err) {
         showToast(t('missions.toast_error_prefix') + err.message, 'error');
     } finally {
-        if (saveButton) saveButton.disabled = false;
+        missionSaving = false;
+        updateMissionAvailability();
     }
 }
 
@@ -1355,14 +1400,13 @@ function duplicateMission(id) {
     if (isFlowMission(id)) return;
     const m = missions.find(x => x.id === id);
     if (!m) return;
-    openMissionModal(); // Opens in 'new' mode
+    openMissionModal(null, m);
     document.getElementById('mission-name').value = m.name + ' (Copy)';
     document.getElementById('mission-prompt').value = m.prompt;
     document.getElementById('mission-priority').value = m.priority;
     document.getElementById('mission-locked').checked = false;
     document.getElementById('mission-auto-prepare').checked = m.auto_prepare || false;
     selectRunnerType(m.runner_type || 'local');
-    loadRemoteTargets(m);
     selectExecType(m.execution_type);
     if (m.execution_type === 'scheduled') {
         document.getElementById('cron-schedule').value = m.schedule || '';

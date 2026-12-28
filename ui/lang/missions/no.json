@@ -1,4 +1,6 @@
 {
+  "missions.invasion_disabled": "Invasion er slått av. Slå det på i innstillingene eller velg en annen måte å kjøre oppdraget på.",
+  "missions.invasion_unavailable": "Kunne ikke laste inn målene for Invasion. Sjekk tilkoblingen og valget før du lagrer.",
   "missions.card_blocked": "Blokkert",
   "missions.action_rule_required": "En passende handlingsregel mangler. Legg til en regel under Konfigurasjon → Faresone, og start deretter på nytt manuelt. Ingen automatiske nye forsøk.",
   "missions.action_rules": "Se gjennom handlingsregler",
