@@ -1084,6 +1084,10 @@
     transition: opacity 0.22s ease;
 }
 
+.vd-hp-preview-loading[hidden] {
+    display: none;
+}
+
 .vd-hp-preview-loading.active {
     opacity: 1;
     pointer-events: auto;
