@@ -2859,7 +2859,7 @@ function renderField(fullPath, key, value, parentPath, fieldSchema) {
     const isSensitive = fieldSchema?.sensitive || SENSITIVE_KEYS.includes(key);
     const fieldType = fieldSchema?.type || guessType(value);
     const learningMode = ['agent.auto_learning.mode', 'agent.importance_scoring.mode'].includes(fullPath);
-    const learningModeValue = value === 'log_only' ? 'log_only' : 'active';
+    const learningModeValue = value == null || value === '' ? 'active' : String(value);
     const learningModeLabelId = 'cfg-mode-label-' + fullPath.replace(/[^a-zA-Z0-9_-]/g, '-');
     const learningModeDescriptionId = learningModeLabelId + '-description';
     const learningModeHelpId = learningModeLabelId + '-default';
@@ -2880,6 +2880,9 @@ function renderField(fullPath, key, value, parentPath, fieldSchema) {
         html += '</div>';
     } else if (learningMode) {
         html += '<select class="field-select" data-path="' + fullPath + '" aria-labelledby="' + learningModeLabelId + '" aria-describedby="' + learningModeDescriptionId + ' ' + learningModeHelpId + '">';
+        if (learningModeValue !== 'active' && learningModeValue !== 'log_only') {
+            html += '<option value="' + escapeAttr(learningModeValue) + '" selected>' + escapeHtml(learningModeValue) + '</option>';
+        }
         html += '<option value="active"' + (learningModeValue === 'active' ? ' selected' : '') + '>' + escapeHtml(t('config.optimizations.mode_active_label')) + '</option>';
         html += '<option value="log_only"' + (learningModeValue === 'log_only' ? ' selected' : '') + '>' + escapeHtml(t('config.optimizations.mode_log_only_label')) + '</option>';
         html += '</select>';
