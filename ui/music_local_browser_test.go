@@ -32,7 +32,7 @@ func TestLocalMusicConfigBrowser(t *testing.T) {
    if(!String(url).startsWith('/api/music-generation/'))return original(url,options);
    musicActions.push({url,method:options.method||'GET',body:options.body});
    const response=(value,status=200)=>new Response(JSON.stringify(value),{status,headers:{'Content-Type':'application/json'}});
-   if(String(url)==='/api/music-generation/test'&&window.musicTestError)return response({error:musicTestError},503);
+   if(String(url)==='/api/music-generation/test'&&window.musicTestError)return response({error:musicTestError},window.musicTestStatus||503);
    if(options.method==='POST'&&window.musicActionError)return response({message:musicActionError},403);
    if(options.method==='POST'&&window.holdMusicAction)return new Promise(resolve=>window.finishMusicAction=value=>{window.musicRuntime=value;resolve(response(value,202));});
    if(options.method!=='POST'&&window.failMusicStatus)throw new Error('offline');
@@ -72,18 +72,39 @@ func TestLocalMusicConfigBrowser(t *testing.T) {
 	}
 	page.MustEval(`() => {window.musicActionsBeforeStandby=musicActions.filter(a=>a.url==='/api/music-generation/local/action').length;}`)
 	page.MustEval(`async () => {window.musicRuntime={state:'standby',ready:false,release_ready:true,devices:[]};window.musicTestError='acestep_standby';await musicLocalRefresh();await musicTestConnection();}`)
-	if !page.MustEval(`() => {const status=document.querySelector('#music-local-status').textContent;const result=document.querySelector('#music-test-result');return status.includes('Standby')&&status.includes('Bedarf')&&result.dataset.state==='error'&&result.textContent.includes('Verbindungstest weckt ihn nicht')&&!result.textContent.includes('acestep_')&&musicActions.filter(a=>a.url==='/api/music-generation/local/action').length===musicActionsBeforeStandby&&!musicActions.some(a=>a.url.endsWith('/generate'));}`).Bool() {
+	if !page.MustEval(`() => {const status=document.querySelector('#music-local-status').textContent;const result=document.querySelector('#music-test-result');return status.includes('Standby')&&status.includes('Bedarf')&&result.dataset.state==='warning'&&result.classList.contains('is-warning')&&!result.classList.contains('is-danger')&&!result.textContent.includes('Fehlgeschlagen')&&result.textContent.includes('Verbindungstest weckt ihn nicht')&&!result.textContent.includes('acestep_')&&musicActions.filter(a=>a.url==='/api/music-generation/local/action').length===musicActionsBeforeStandby&&!musicActions.some(a=>a.url.endsWith('/generate'));}`).Bool() {
 		t.Fatal("standby status and connection-test result are unclear, or the test started generation")
 	}
 	page.MustEval(`async () => {window.musicTestError='acestep_starting';window.musicRuntime={state:'starting',ready:false,release_ready:true,devices:[]};await musicLocalRefresh();await musicTestConnection();}`)
-	if !page.MustEval(`() => document.querySelector('#music-local-status').textContent.includes('Dienst startet')&&document.querySelector('#music-test-result').textContent.includes('Dienst startet gerade')&&!document.querySelector('#music-test-result').textContent.includes('acestep_')`).Bool() {
+	if !page.MustEval(`() => document.querySelector('#music-test-result').dataset.state==='warning'&&document.querySelector('#music-local-status').textContent.includes('Dienst startet')&&document.querySelector('#music-test-result').textContent.includes('Dienst startet gerade')&&!document.querySelector('#music-test-result').textContent.includes('acestep_')`).Bool() {
 		t.Fatal("starting worker is not distinguished from standby or failure")
 	}
 	page.MustEval(`async () => {window.musicTestError='acestep_busy';window.musicRuntime={state:'busy',ready:false,release_ready:true,devices:[]};await musicLocalRefresh();await musicTestConnection();}`)
-	if !page.MustEval(`() => document.querySelector('#music-test-result').textContent.includes('Dienst wird gerade verwendet')&&!document.querySelector('#music-test-result').textContent.includes('acestep_')`).Bool() {
+	if !page.MustEval(`() => document.querySelector('#music-test-result').dataset.state==='warning'&&document.querySelector('#music-test-result').textContent.includes('Dienst wird gerade verwendet')&&!document.querySelector('#music-test-result').textContent.includes('acestep_')`).Bool() {
 		t.Fatal("busy worker is not distinguished from standby or failure")
 	}
-	page.MustEval(`() => {window.musicTestError='';window.musicRuntime={state:'ready',ready:true,release_ready:true,devices:[]};}`)
+	for _, tc := range []struct {
+		code   string
+		status int
+	}{
+		{"acestep_not_ready", 503},
+		{"acestep_models_not_ready", 503},
+		{"acestep_profile_changed", 503},
+		{"acestep_unknown", 503},
+		{"acestep_standby", 403},
+	} {
+		if !page.MustEval(`async (code, status) => {
+			window.musicTestError = code;
+			window.musicTestStatus = status;
+			await musicTestConnection();
+			const line = document.querySelector('#music-test-result');
+			return line.dataset.state === 'error' && line.classList.contains('is-danger') &&
+				line.textContent.includes('Fehlgeschlagen') && !line.textContent.includes('acestep_');
+		}`, tc.code, tc.status).Bool() {
+			t.Fatalf("music readiness error %q (%d) lost its failure state", tc.code, tc.status)
+		}
+	}
+	page.MustEval(`() => {window.musicTestError='';delete window.musicTestStatus;window.musicRuntime={state:'ready',ready:true,release_ready:true,devices:[]};}`)
 	page.MustEval(`async () => {await musicLocalRefresh();}`)
 	if page.MustEval(`() => document.querySelector('[data-path="music_generation.local.vram_reserve_gb"]').value!=='0'`).Bool() {
 		t.Fatal("poll overwrote settings")

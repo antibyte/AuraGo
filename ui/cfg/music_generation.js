@@ -132,13 +132,15 @@ function musicLocalError(code) {
     return code || t('config.music_gen.test_failed');
 }
 
-function musicLocalTestReason(body) {
-    const code = body?.error;
-    if (typeof code !== 'string' || !code.startsWith('acestep_')) return '';
-    if (code === 'acestep_standby') return t('config.music_gen.test_standby');
-    if (code === 'acestep_starting') return t('config.music_gen.test_starting');
-    if (code === 'acestep_busy') return t('config.music_gen.test_busy');
-    return t('config.music_gen.test_local_unavailable');
+function musicLocalTestOutcome(outcome) {
+    const code = outcome.body?.error;
+    if (typeof code !== 'string' || !code.startsWith('acestep_')) return;
+    if (outcome.httpStatus === 503) {
+        if (code === 'acestep_standby') return { state: 'warning', reason: t('config.music_gen.test_standby') };
+        if (code === 'acestep_starting') return { state: 'warning', reason: t('config.music_gen.test_starting') };
+        if (code === 'acestep_busy') return { state: 'warning', reason: t('config.music_gen.test_busy') };
+    }
+    return { reason: t('config.music_gen.test_local_unavailable') };
 }
 
 function musicLocalRenderStatus(status) {
@@ -231,6 +233,6 @@ function musicTestConnection() {
         pending: t('config.music_gen.testing'),
         success: outcome => outcome.reason || t('config.music_gen.test_success'),
         failure: t('config.music_gen.test_failed'),
-        reasonText: body => musicLocalTestReason(body)
+        interpret: musicLocalTestOutcome
     });
 }

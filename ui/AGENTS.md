@@ -442,7 +442,8 @@ New app-scoped prefixes must contain no `ad` substring; verify
   integrated GPUs and the model terms link only when Flash is selected.
   Explain that Start or the first music job may download large runtime/model
   files and use GPU resources. Connection Test must not wake standby or create
-  music; show standby, starting and failure as distinct localized outcomes.
+  music. Show a localized warning for a standby, starting or busy worker on
+  HTTP 503. Other codes and authorization failures remain errors.
   Verify `TestLocalMusicConfigBrowser` and `TestLocalMusicLocaleCoverage`.
 
 - Speech to text mounts `cfg/local_asr.js` under `whisper`. Keep verified install, repair, testing, disablement and removal on the dedicated admin API. Show disk, RAM, VRAM and CPU consent before activation. Preserve unrelated drafts and guard asynchronous status by the mounted panel. Verify `TestConfigNanoBrowser`.
