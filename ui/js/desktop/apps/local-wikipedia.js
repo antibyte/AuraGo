@@ -350,6 +350,10 @@
         function readTitle(doc, path) {
             const heading = doc.querySelector('h1');
             const text = String(doc.title || '').trim() || String((heading && heading.textContent) || '').trim();
+            const normalize = value => String(value || '').trim().replace(/_/g, ' ').replace(/\s+/g, ' ').toLowerCase();
+            if (normalize(text) === 'user:the other kiwix guy/landing' || normalize(path) === 'user:the other kiwix guy/landing') {
+                return t('desktop.local_wikipedia_home_title');
+            }
             return text || path.replace(/_/g, ' ');
         }
 

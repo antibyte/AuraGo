@@ -1978,7 +1978,9 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   and `attributionsrc` go, external `http(s)` links get `target="_blank"
   rel="noopener noreferrer"`, `mailto:` stays, other schemes and same-origin
   links outside the content route lose their `href`), and applies the active
-  Desktop theme color scheme via `<style id="aurago-lw-theme">`,
+  theme. The known Kiwix internal landing title is replaced by the localized
+  Wikipedia home title; ordinary article titles remain the document title.
+  The Desktop theme color scheme is applied via `<style id="aurago-lw-theme">`,
   `data-lw-scheme`, and `skin-theme-clientpref-day`/`night` (`resolveArticleTheme`
   and `ensureContrast` enforce >= 4.5:1 contrast for text, headings, and links;
   dark mode neutralizes inline light surfaces and inverts math/`.mw-invert`
