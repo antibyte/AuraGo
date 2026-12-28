@@ -44,6 +44,7 @@ SettingsApp.render(document.querySelector('#settings'),{...ctx,category:'system'
         const sidebar=document.querySelector('.vd-settings-sidebar'),nav=sidebar.querySelector('[data-section]'),label=nav.querySelector('.vd-settings-nav-title');
         const titleRect=titlebar.getBoundingClientRect(),labelRect=label.getBoundingClientRect();
         if(!sidebar.classList.contains('open')||toggle.getAttribute('aria-expanded')!=='true')throw Error('Mobile settings menu did not expose its expanded state');
+        if(document.activeElement!==nav)throw Error('Opening the mobile settings menu must put focus on its first visible category');
         if(getComputedStyle(sidebar).position!=='absolute'||labelRect.top<titleRect.bottom||labelRect.bottom>windowEl.getBoundingClientRect().bottom)throw Error('The first settings category is clipped by the titlebar or window');
         const hit=document.elementFromPoint(labelRect.left+labelRect.width/2,labelRect.top+labelRect.height/2);
         if(!nav.contains(hit))throw Error('The first settings category is not directly hit-testable');
@@ -56,11 +57,27 @@ SettingsApp.render(document.querySelector('#settings'),{...ctx,category:'system'
     if(document.querySelector('.vd-settings-sidebar').classList.contains('open')||toggle.getAttribute('aria-expanded')!=='false'||document.activeElement!==toggle)throw Error('Category selection did not close the menu and restore its toggle focus');
     windowEl.classList.add('maximized');
     nav=openAndCheck();
+}`)
+	page.MustSetViewport(1280, 844, 1, false)
+	page.Timeout(5 * time.Second).MustWait(`()=>{
+    const sidebar=document.querySelector('.vd-settings-sidebar'),toggle=document.querySelector('.vd-settings-hamburger');
+    return !sidebar.classList.contains('open')&&getComputedStyle(sidebar).visibility==='visible'&&toggle.getAttribute('aria-expanded')==='false'&&document.activeElement?.matches('.vd-settings-nav[data-section]');
+}`)
+	page.MustSetViewport(390, 844, 1, false)
+	page.Timeout(5 * time.Second).MustWait(`()=>{
+    const sidebar=document.querySelector('.vd-settings-sidebar'),toggle=document.querySelector('.vd-settings-hamburger');
+    return !sidebar.classList.contains('open')&&getComputedStyle(sidebar).visibility==='hidden'&&document.activeElement===toggle;
+}`)
+	page.MustEval(`()=>{
+    const sidebar=document.querySelector('.vd-settings-sidebar'),toggle=document.querySelector('.vd-settings-hamburger'),search=document.querySelector('.vd-settings-search-input');
+    toggle.click();
+    const nav=sidebar.querySelector('[data-section]');
+    if(document.activeElement!==nav||toggle.getAttribute('aria-expanded')!=='true')throw Error('The mobile menu did not enter at its visible first category');
     nav.focus();
     let escapedAtWindow=false;
     window.addEventListener('keydown',event=>{if(event.key==='Escape')escapedAtWindow=true;},{once:true});
     const escape=new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true});
-    nav.dispatchEvent(escape);
-    if(!escape.defaultPrevented||escapedAtWindow||document.querySelector('.vd-settings-sidebar').classList.contains('open')||toggle.getAttribute('aria-expanded')!=='false'||document.activeElement!==toggle)throw Error('Escape did not close the menu and restore focus without reaching the shell');
+    search.focus();search.dispatchEvent(escape);
+    if(!escape.defaultPrevented||escapedAtWindow||sidebar.classList.contains('open')||toggle.getAttribute('aria-expanded')!=='false'||document.activeElement!==toggle)throw Error('Escape did not close the menu and restore focus without reaching the shell');
 }`)
 }
