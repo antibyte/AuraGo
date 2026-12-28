@@ -46,7 +46,7 @@ New app-scoped prefixes must contain no `ad` substring; verify
 
 - Browser Automation's integration switch syncs the current form into the config draft before replacing the section. Turning the integration off and on preserves pending settings and restores focus after layout unless the user has focused another control. Toggling does not save. Verify `TestBrowserAutomationTogglePreservesDraftAndFocusBrowser`.
 
-- Rule-card selection, editor data and accessible pressed state follow the latest selection request. Ignore late success and error responses after another selection, new-rule creation or deletion. Verify `TestConfigRulesLatestSelectionWinsBrowser`.
+- Rule-card selection, editor data and accessible pressed state follow the latest selection request. Save, restore and delete reloads honor their initiating selection generation; a late list response preserves the current editor node and does not replace a newer rule. Ignore late success and error responses after another selection, new-rule creation or deletion. Verify `TestConfigRulesLatestSelectionWinsBrowser`, `TestConfigRulesReloadPreservesCurrentSelectionAndDraftBrowser` and `TestConfigRulesActionReloadPreservesSelectionAndEditorFocusBrowser`.
 
 - Rule metadata fields adapt to the width of their editor panel and keep the Enabled help readable without horizontal overflow. Verify `TestConfigRulesMetadataAdaptsToPanelWidthBrowser`.
 
@@ -1172,10 +1172,12 @@ New app-scoped prefixes must contain no `ad` substring; verify
   localized prerequisite beside the action and link it to the existing switch;
   guard direct browse calls too. Bind catalog results and selection to the
   enabled TTS page and latest request so delayed success or failure cannot
-  replace a newer catalog. Keep retry available for catalog request failures
+  replace a newer catalog. Render Piper and Supertonic choices as native
+  keyboard-operable buttons. Keep retry available for catalog request failures
   and all sixteen TTS locales aligned. Verify
   `TestPiperVoiceBrowseRequiresEnabledContainerBrowser` and
-  `TestPiperVoiceBrowseRejectsStaleResponsesBrowser`.
+  `TestPiperVoiceBrowseRejectsStaleResponsesBrowser` and
+  `TestPiperVoiceBrowseKeyboardSelectionBrowser`.
 - Speech Lab voice upload carries a single-use turn token into the next matching
   chat submit. Without AudioWorklet, use browser SpeechRecognition when
   available; never feed MediaRecorder output to the WAV-only endpoint. Map the

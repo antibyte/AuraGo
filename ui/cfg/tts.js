@@ -575,10 +575,10 @@ async function supertonicLoadStyles(list, attempt = 0) {
         let html = '';
         for (const style of styles) {
             const kind = style.kind || '';
-            html += '<div class="tts-voice-item" data-style-name="' + escapeAttr(style.name || '') + '" onclick="supertonicSelectStyle(this.dataset.styleName)">';
+            html += '<button type="button" class="tts-voice-item" data-style-name="' + escapeAttr(style.name || '') + '" onclick="supertonicSelectStyle(this.dataset.styleName)">';
             html += '<div class="tts-voice-item-name">' + escapeHtml(style.name || '') + '</div>';
             if (kind) html += '<div class="tts-voice-item-desc">' + escapeHtml(kind) + '</div>';
-            html += '</div>';
+            html += '</button>';
         }
         if (list) list.innerHTML = html;
     } catch (_) {
@@ -651,11 +651,11 @@ function piperBrowseVoices() {
             for (const v of voices) {
                 const langs = (v.languages || []).join(', ');
                 const installed = v.installed ? cfgIcon('check', { label: t('config.tts.phonon_installed') }) + ' ' : '';
-                html += '<div class="tts-voice-item" data-piper-request-id="' + requestId + '" onclick="piperSelectVoice(' + cfgJsArg(v.name) + ',' + requestId + ')">';
+                html += '<button type="button" class="tts-voice-item" data-piper-request-id="' + requestId + '" onclick="piperSelectVoice(' + cfgJsArg(v.name) + ',' + requestId + ')">';
                 html += '<div class="tts-voice-item-name">' + installed + escapeHtml(v.name) + '</div>';
                 if (v.description) html += '<div class="tts-voice-item-desc">' + escapeHtml(v.description) + '</div>';
                 if (langs) html += '<div class="tts-voice-item-lang">' + cfgIcon('globe') + ' ' + escapeHtml(langs) + '</div>';
-                html += '</div>';
+                html += '</button>';
             }
             list.innerHTML = html;
         })

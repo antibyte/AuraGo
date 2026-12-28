@@ -120,7 +120,9 @@ async function renderRulesSection(section) {
     await rulesLoad();
 }
 
-async function rulesLoad(selectID) {
+async function rulesLoad(selectID, expectedSelectionSequence = rulesState.selectionSequence) {
+    const selectionAtLoad = rulesState.selectionSequence;
+    const requestedSelectionStillCurrent = expectedSelectionSequence === selectionAtLoad;
     const loadSequence = ++rulesState.loadSequence;
     const loadSelectionSequence = ++rulesState.selectionSequence;
     const body = document.getElementById('rules-body');
@@ -131,8 +133,9 @@ async function rulesLoad(selectID) {
         if (loadSequence !== rulesState.loadSequence || !body || !body.isConnected) return;
         // A post-save/restore reload must not revive its requested ID after a newer selection or edit.
         const selectionChanged = loadSelectionSequence !== rulesState.selectionSequence;
+        const preserveCurrentSelection = !requestedSelectionStillCurrent || selectionChanged;
         const currentEditor = document.getElementById('rules-editor');
-        const preserveDraft = selectionChanged && currentEditor && rulesState.current?.rule?.id === rulesState.selected
+        const preserveDraft = preserveCurrentSelection && currentEditor && rulesState.current?.rule?.id === rulesState.selected
             ? rulesCollectPayload()
             : null;
         rulesState.rules = data.rules || [];
@@ -143,19 +146,19 @@ async function rulesLoad(selectID) {
                 ? rulesNormalizeCandidates(candidates.workflows)
                 : rulesWorkflowFallbackCandidates()
         };
-        const preferredID = selectionChanged ? rulesState.selected : (selectID || rulesState.selected);
+        const preferredID = preserveCurrentSelection ? rulesState.selected : (selectID || rulesState.selected);
         rulesState.selected = rulesState.rules.some(rule => rule.id === preferredID)
             ? preferredID
             : ((rulesState.rules[0] && rulesState.rules[0].id) || null);
-        rulesRenderBody(data.enabled !== false);
-        if (preserveDraft && preserveDraft.id === rulesState.selected) {
+        const keepCurrentEditor = preserveDraft && preserveDraft.id === rulesState.selected;
+        rulesRenderBody(data.enabled !== false, !!keepCurrentEditor);
+        if (keepCurrentEditor) {
             const { design, ...ruleDraft } = preserveDraft;
             rulesState.current = {
                 ...rulesState.current,
                 rule: { ...rulesState.current.rule, ...ruleDraft },
                 design
             };
-            rulesRenderEditor(false);
             rulesRefreshSelectedCard();
             return;
         }
@@ -164,20 +167,14 @@ async function rulesLoad(selectID) {
         }
     } catch (e) {
         if (loadSequence === rulesState.loadSequence && loadSelectionSequence === rulesState.selectionSequence && body && body.isConnected) {
-            cfgListState(body, { state: 'error', title: rulesText('config.rules.load_failed', 'Failed to load rules'), text: e.message, retry: () => rulesLoad(selectID) });
+            const target = requestedSelectionStillCurrent ? body : (document.getElementById('rules-list') || body);
+            cfgListState(target, { state: 'error', title: rulesText('config.rules.load_failed', 'Failed to load rules'), text: e.message, retry: () => rulesLoad(selectID, loadSelectionSequence) });
         }
     }
 }
 
-function rulesRenderBody(enabled) {
-    const body = document.getElementById('rules-body');
-    if (!body) return;
-    const totalRules = rulesState.rules.length;
-    const activeRules = rulesState.rules.filter(rule => rule.enabled !== false).length;
-    const customRules = rulesState.rules.filter(rule => !rule.built_in).length;
-    const systemStateLabel = enabled ? rulesText('config.rules.enabled', 'Enabled') : rulesText('config.rules.disabled', 'Disabled');
-    const systemStateStatus = enabled ? 'ok' : 'warn';
-    const ruleCards = rulesState.rules.map(rule => {
+function rulesRenderCards() {
+    return rulesState.rules.map(rule => {
         const selected = rule.id === rulesState.selected ? ' rules-card-selected' : '';
         const selectedState = rule.id === rulesState.selected ? 'true' : 'false';
         const disabled = rule.enabled !== false ? '' : ' rules-card-disabled';
@@ -198,6 +195,38 @@ function rulesRenderBody(enabled) {
                 <span class="rules-card-tags">${tags.map(v => `<span>${rulesEscape(v)}</span>`).join('')}</span>
             </button>`;
     }).join('');
+}
+
+function rulesRenderBody(enabled, preserveEditor = false) {
+    const body = document.getElementById('rules-body');
+    if (!body) return;
+    const totalRules = rulesState.rules.length;
+    const activeRules = rulesState.rules.filter(rule => rule.enabled !== false).length;
+    const customRules = rulesState.rules.filter(rule => !rule.built_in).length;
+    const systemStateLabel = enabled ? rulesText('config.rules.enabled', 'Enabled') : rulesText('config.rules.disabled', 'Disabled');
+    const systemStateStatus = enabled ? 'ok' : 'warn';
+    const ruleCards = rulesRenderCards();
+
+    if (preserveEditor && document.getElementById('rules-editor')) {
+        const focusedCardID = document.activeElement?.closest('#rules-list .rules-card')?.dataset.ruleId || '';
+        const list = document.getElementById('rules-list');
+        const listScrollTop = list?.scrollTop || 0;
+        const summaryTitle = body.querySelector('.rules-summary-title');
+        if (summaryTitle) summaryTitle.innerHTML = `<span class="rules-status-dot ${enabled ? 'rules-status-dot-on' : 'rules-status-dot-off'}"></span>${rulesText('config.rules.system_status', 'Rules system')}${cfgBadge(systemStateStatus, systemStateLabel)}`;
+        const summaryDesc = body.querySelector('.rules-summary-desc');
+        if (summaryDesc) summaryDesc.textContent = enabled ? rulesText('config.rules.enabled_hint', 'Automatic task-rule injection is enabled.') : rulesText('config.rules.disabled_hint', 'Automatic task-rule injection is disabled in config.yaml.');
+        const metrics = body.querySelector('.rules-summary-metrics');
+        if (metrics) metrics.innerHTML = `${cfgBadge('idle', rulesText('config.rules.total', 'Total') + ': ' + totalRules)}${cfgBadge('idle', rulesText('config.rules.active', 'Active') + ': ' + activeRules)}${cfgBadge('idle', rulesText('config.rules.custom', 'Custom') + ': ' + customRules)}`;
+        const listHeader = body.querySelector('.rules-list-header');
+        if (listHeader) listHeader.innerHTML = `<span>${rulesText('config.rules.rule_list', 'Rule library')}</span>${cfgBadge('idle', String(totalRules))}`;
+        if (list) {
+            list.innerHTML = ruleCards;
+            list.scrollTop = listScrollTop;
+            if (focusedCardID) Array.from(list.querySelectorAll('.rules-card')).find(card => card.dataset.ruleId === focusedCardID)?.focus({ preventScroll: true });
+            if (!ruleCards) cfgListState(list, { state: 'empty', title: rulesText('config.rules.empty', 'No rules yet.') });
+        }
+        return;
+    }
 
     body.innerHTML = `
     <div class="rules-shell">
@@ -388,8 +417,8 @@ function rulesToggleEnabled(el) {
     if (typeof syncToggleA11y === 'function') syncToggleA11y(el);
 }
 
-// The editor is rebuilt after every change, so the outcome is written into the new status line
-// (or shown as a toast when the editor is gone, e.g. after the last rule was deleted).
+// Actions may retain the editor or select another rule; write feedback to the current status line
+// and fall back to a toast when no editor is present (e.g. after deleting the last rule).
 function rulesShowDone(message) {
     if (!cfgActionResult.show('rules-status', 'success', message) && typeof showToast === 'function') showToast(message, 'success');
 }
@@ -397,6 +426,7 @@ function rulesShowDone(message) {
 function rulesSave() {
     const status = document.getElementById('rules-status');
     const payload = rulesCollectPayload();
+    const actionSelectionSequence = rulesState.selectionSequence;
     const isNew = !rulesState.selected;
     if (!payload.id) {
         cfgActionResult.show(status, 'error', rulesText('config.rules.id_required', 'Rule ID is required.'));
@@ -413,8 +443,8 @@ function rulesSave() {
         success: rulesText('config.rules.saved', 'Rule saved'),
         failure: rulesText('config.rules.save_failed', 'Failed to save rule'),
         onSuccess: async () => {
-            rulesState.selected = payload.id;
-            await rulesLoad(payload.id);
+            if (rulesState.selectionSequence === actionSelectionSequence) rulesState.selected = payload.id;
+            await rulesLoad(payload.id, actionSelectionSequence);
             rulesShowDone(rulesText('config.rules.saved', 'Rule saved'));
         }
     });
@@ -426,6 +456,7 @@ async function rulesDelete() {
     const { confirmed } = await showConfirmDialog({ title: rulesText('config.rules.confirm_delete_title', 'Delete rule'), message: rulesText('config.rules.confirm_delete', 'Delete this rule override?', { id }), danger: true, confirmText: rulesText('config.rules.delete', 'Delete') });
     if (!confirmed) return { skipped: 'cancelled' };
     rulesState.selectionSequence++;
+    const actionSelectionSequence = rulesState.selectionSequence;
     return cfgActionResult(document.getElementById('rules-remove-btn'), () => fetch('/api/config/rules/' + encodeURIComponent(id), {
         method: 'DELETE',
         credentials: 'same-origin'
@@ -434,8 +465,8 @@ async function rulesDelete() {
         success: rulesText('config.rules.deleted', 'Rule deleted'),
         failure: rulesText('config.rules.delete_failed', 'Failed to delete rule'),
         onSuccess: async () => {
-            rulesState.selected = null;
-            await rulesLoad();
+            if (rulesState.selectionSequence === actionSelectionSequence) rulesState.selected = null;
+            await rulesLoad(undefined, actionSelectionSequence);
             rulesShowDone(rulesText('config.rules.deleted', 'Rule deleted'));
         }
     });
@@ -446,6 +477,7 @@ async function rulesRestore() {
     if (!id) return { skipped: 'none' };
     if (!(await showConfirm(rulesText('config.rules.confirm_restore_title', 'Restore rule'), rulesText('config.rules.confirm_restore', 'Restore the built-in version of this rule?', { id })))) return { skipped: 'cancelled' };
     rulesState.selectionSequence++;
+    const actionSelectionSequence = rulesState.selectionSequence;
     return cfgActionResult(document.getElementById('rules-restore-btn'), () => fetch('/api/config/rules/' + encodeURIComponent(id) + '/restore', {
         method: 'POST',
         credentials: 'same-origin'
@@ -454,7 +486,7 @@ async function rulesRestore() {
         success: rulesText('config.rules.restored', 'Rule restored'),
         failure: rulesText('config.rules.restore_failed', 'Failed to restore rule'),
         onSuccess: async () => {
-            await rulesLoad(id);
+            await rulesLoad(id, actionSelectionSequence);
             rulesShowDone(rulesText('config.rules.restored', 'Rule restored'));
         }
     });
