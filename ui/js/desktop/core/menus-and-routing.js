@@ -572,7 +572,8 @@
         if (!isBuiltinApp(appId)) {
             items.push({ separator: true }, { label: t('desktop.context_delete_app'), icon: 'trash', fallback: 'X', danger: true, action: () => deleteDesktopApp(appId) });
         }
-        showContextMenu(event.clientX, event.clientY, items);
+        const pin = overviewOpener?.closest('#vd-taskbar-overflow [data-pin-app-id]');
+        showContextMenu(event.clientX, event.clientY, items, pin);
     }
 
     function showWidgetContextMenu(event, widget) {

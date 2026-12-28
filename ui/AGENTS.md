@@ -372,6 +372,8 @@ New app-scoped prefixes must contain no `ad` substring; verify
   so real input reported from app frames dismisses it and consumes Escape there.
 - The compact Standard taskbar keeps idle pins available in More, including
   apps hidden from Start. Remove the extra buttons when the group closes.
+  Escape in a pin's context menu closes only that menu and returns focus to
+  the pin. A separate press closes More. Repeats and keyup stay in the shell.
   Verify `TestDesktopCompactTaskbarHiddenPinBrowser`.
 - While a context, window or start menu is open, `reportShellMenus` tells every connected frame
   (`aurago.desktop.context-menu-state`), and the Escape press that closes the menu (keydown, repeats, keyup) is kept

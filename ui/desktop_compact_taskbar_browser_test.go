@@ -1,9 +1,12 @@
 package ui
 
 import (
+	"encoding/json"
+	"net/http"
 	"testing"
 	"time"
 
+	"aurago/internal/desktop"
 	"github.com/go-rod/rod"
 	"github.com/go-rod/rod/lib/input"
 	"github.com/go-rod/rod/lib/proto"
@@ -49,18 +52,27 @@ func TestDesktopCompactTaskbarEscapeOwnsSDKPressBrowser(t *testing.T) {
 }
 
 func TestDesktopCompactTaskbarHiddenPinBrowser(t *testing.T) {
-	page := desktopAuditBrowser(t)
+	page := desktopAuditBrowserWithAPI(t, map[string]http.Handler{
+		"/api/desktop/bootstrap": http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			apps := desktop.BuiltinApps()
+			for i := range apps {
+				if apps[i].ID == "files" {
+					apps[i].StartVisible = false
+				}
+			}
+			settings := desktop.DesktopSettingDefaults()
+			settings["windows.animations"] = "false"
+			settings["appearance.theme"] = "standard"
+			settings["appearance.dock_pins"] = `["calculator","files"]`
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(map[string]any{
+				"enabled": true, "builtin_apps": apps, "settings": settings,
+				"workspace": map[string]bool{"readonly": false},
+			})
+		}),
+	})
 	page.MustSetViewport(320, 720, 1, false)
-	page.MustEval(`() => {
-		const a = auditTest;
-		const boot = a.state.bootstrap;
-		boot.settings['windows.animations'] = 'false';
-		boot.settings['appearance.theme'] = 'standard';
-		boot.settings['appearance.dock_pins'] = JSON.stringify(['calculator', 'files']);
-		[...boot.builtin_apps, ...(boot.installed_apps || [])].find(app => app.id === 'files').start_visible = false;
-		a.applyDesktopSettings();
-		a.openApp('calculator');
-	}`)
+	page.MustEval(`() => auditTest.openApp('calculator')`)
 	const pin = "#vd-taskbar-overflow [data-pin-app-id='files']"
 	page.MustWait(`() => !!document.querySelector('#vd-taskbar-apps [data-app-id="calculator"].running')`)
 	for _, width := range []int{320, 390, 430, 540} {
@@ -88,12 +100,17 @@ func TestDesktopCompactTaskbarHiddenPinBrowser(t *testing.T) {
 	page.MustElement("#vd-taskbar-more").MustClick()
 	page.MustElement(pin).MustHover()
 	page.Mouse.MustClick(proto.InputMouseButtonRight)
-	page.MustWait(`() => !!document.querySelector('.vd-context-menu [data-context-action="app-windows"]')`)
-	page.Keyboard.MustType(input.Escape)
+	page.MustWait(`() => !!document.querySelector('.vd-context-menu [data-context-action="app-windows"]')
+		&& document.activeElement?.matches('.vd-context-menu .vd-context-item') === true`)
+	dispatchDesktopEscapeRepeat(t, page)
 	page.MustWait(`() => !document.querySelector('.vd-context-menu')`)
-	if !page.MustHas(pin) {
-		page.MustElement("#vd-taskbar-more").MustClick()
+	if !page.MustEval(`sel => document.getElementById('vd-taskbar-overflow').dataset.open === 'true'
+		&& document.activeElement === document.querySelector(sel)`, pin).Bool() {
+		t.Fatal("Escape must return to the idle pin without closing More")
 	}
+	page.Keyboard.MustType(input.Escape)
+	page.MustWait(`sel => !document.querySelector(sel) && document.activeElement?.id === 'vd-taskbar-more'`, pin)
+	page.MustElement("#vd-taskbar-more").MustClick()
 	page.MustElement(pin).MustFocus()
 	page.Keyboard.MustType(input.Enter)
 	page.MustWait(`() => [...auditTest.state.windows.values()].some(win => win.appId === 'files') && document.getElementById('vd-taskbar-overflow').dataset.open === 'false'`)

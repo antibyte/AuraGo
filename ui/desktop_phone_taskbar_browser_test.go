@@ -18,7 +18,8 @@ func TestDesktopPhoneTaskbarTwelveHourClockBrowser(t *testing.T) {
 	s.waitFor(t, "12-hour clock with AM or PM", 25*time.Second, `()=>/^\d\d:\d\d\s[AP]M$/.test(document.getElementById('vd-clock').textContent) && [...document.querySelectorAll('.vd-clock-period')].some(e=>e.offsetWidth>0)`)
 	wide := s.eval(t, `()=>document.querySelector('#vd-clock > span').offsetWidth`).Value.Int()
 	s.page.MustSetViewport(390, 844, 1, true)
-	s.waitFor(t, "phone clock without AM or PM", 8*time.Second, `()=>innerWidth===390 && [...document.querySelectorAll('.vd-clock-period')].every(e=>!e.offsetWidth)`)
+	s.page.MustElement("#vd-taskbar-more").MustClick()
+	s.waitFor(t, "phone clock without AM or PM", 8*time.Second, `()=>innerWidth===390 && document.getElementById('vd-clock').offsetWidth>0 && [...document.querySelectorAll('.vd-clock-period')].every(e=>!e.offsetWidth)`)
 	if phone := s.eval(t, `()=>document.querySelector('#vd-clock > span').offsetWidth`).Value.Int(); phone < 20 || phone > wide-15 {
 		t.Fatalf("the phone clock is %d px wide, with AM or PM it is %d px", phone, wide)
 	}

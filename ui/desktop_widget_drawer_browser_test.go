@@ -140,20 +140,18 @@ func TestDesktopWidgetDrawerFocusBrowser(t *testing.T) {
 	}`)
 	page.MustElement("#vd-widget-drawer-btn").MustClick()
 	waitForJSBool(t, page, `() => document.getElementById('vd-widget-drawer').classList.contains('open')`)
-	page.MustEval(`() => {
-		window.useMobileDesktopMode = () => true;
-		window.dispatchEvent(new Event('resize'));
-	}`)
-	if !page.MustEval(`() => document.getElementById('vd-widget-drawer-btn').getClientRects().length === 0
-		&& document.getElementById('vd-start-button').getClientRects().length > 0`).Bool() {
-		t.Fatal("resize did not hide the drawer opener while keeping Start visible")
-	}
+	page.MustEval(`() => { auditTest.state.bootstrap.settings['desktop.mobile_experience'] = 'enabled'; }`)
+	page.MustSetViewport(768, 1024, 1, false)
+	waitForJSBool(t, page, `() => document.getElementById('vd-widget-drawer-btn').getClientRects().length === 0
+		&& document.getElementById('vd-start-button').getClientRects().length > 0`)
 	page.MustElement("#vd-widget-drawer-close").MustClick()
 	waitForJSBool(t, page, `() => !document.getElementById('vd-widget-drawer').classList.contains('open')
 		&& document.getElementById('vd-widget-drawer').inert
 		&& document.activeElement === document.getElementById('vd-start-button')`)
-	page.MustElement("#vd-taskbar-more").MustClick()
-	waitForJSBool(t, page, `() => document.getElementById('vd-taskbar-overflow').dataset.open === 'false'`)
+	page.MustEval(`() => { auditTest.state.bootstrap.settings['desktop.mobile_experience'] = 'disabled'; }`)
+	page.MustSetViewport(390, 844, 1, false)
+	waitForJSBool(t, page, `() => document.getElementById('vd-taskbar-more').getClientRects().length > 0
+		&& document.getElementById('vd-taskbar-overflow').dataset.open === 'false'`)
 	page.MustEval(`() => document.querySelector('.skip-link').focus()`)
 	page.Keyboard.MustType(input.Tab)
 	if !page.MustEval(`() => {

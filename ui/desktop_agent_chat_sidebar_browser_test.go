@@ -43,7 +43,14 @@ window.AgentChatApp.render('desktop-chat',{__desktopRuntime:runtime});
 			t.Fatal("collapsed sidebar must be inert, with focus and Escape kept at the toggle")
 		}
 	}
-	page.Keyboard.MustType(input.Tab)
+	page.MustElement("[data-chat-sidebar-toggle]").MustFocus()
+	for range 2 {
+		page.KeyActions().Press(input.ShiftLeft).Type(input.Tab).MustDo()
+		if page.MustEval(`() => !!document.activeElement?.closest('.vd-chat-sidebar')`).Bool() {
+			t.Fatal("reverse Tab entered the hidden conversation list")
+		}
+	}
+	page.MustElement("[data-chat-sidebar-toggle]").MustFocus()
 	checkClosed()
 	for _, key := range []input.Key{input.Enter, input.Space} {
 		page.Keyboard.MustType(key)

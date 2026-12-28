@@ -145,6 +145,7 @@
         event.preventDefault();
         event.stopImmediatePropagation();
         if (shellEscapeOwner === 'widget-drawer') toggleWidgetDrawer();
+        else if (state.contextMenu && panel.contains(state.contextMenuOpener)) closeContextMenu();
         else setCompactTaskbarOverflowOpen(false, true);
     }
 

@@ -147,12 +147,18 @@ func TestDesktopCalculatorLayoutBrowser(t *testing.T) {
 		const win=document.querySelector('.vd-window[data-app-id="calculator"]');
 		return {width:parseFloat(win.style.width),height:parseFloat(win.style.height)};
 	}`)
-	if returnedSize.Get("width").Num() != naturalSize.Get("width").Num() || returnedSize.Get("height").Num() != naturalSize.Get("height").Num() {
-		t.Fatalf("calculator must restore its registered 380 × 640 size after rotation, got %v × %v, want %v × %v",
-			returnedSize.Get("width").Num(), returnedSize.Get("height").Num(), naturalSize.Get("width").Num(), naturalSize.Get("height").Num())
+	if returnedSize.Get("width").Num() != 380 || returnedSize.Get("height").Num() != 640 {
+		t.Fatalf("calculator must restore its registered 380 × 640 size after rotation, got %v × %v",
+			returnedSize.Get("width").Num(), returnedSize.Get("height").Num())
 	}
-	page.MustEval(`()=>aurora.openApp('calculator',{sessionRestore:{key:'calculator-custom-size',width:320,height:480,left:16,top:16}})`)
+	page.MustEval(`async () => {
+		for (const id of aurora.state.windows.keys()) await aurora.closeWindow(id);
+		await aurora.openApp('calculator',{sessionRestore:{key:'calculator-custom-size',width:320,height:480,left:16,top:16,viewportRestoreSize:{width:320,height:480}}});
+	}`)
 	customHeight := page.MustEval(`()=>parseFloat(document.querySelector('.vd-window[data-app-id="calculator"]').style.height)`).Num()
+	if customHeight != 480 {
+		t.Fatalf("calculator did not open with its saved height, got %vpx", customHeight)
+	}
 	page.MustSetViewport(844, 390, 1, false)
 	settleViewport()
 	page.MustSetViewport(390, 844, 1, false)

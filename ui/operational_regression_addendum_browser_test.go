@@ -188,7 +188,7 @@ func TestOperationalMissionKeyboardAndEmptyStatesBrowser(t *testing.T) {
 	page.MustElement("#missions-clear-filter").MustClick()
 	page.MustWait(`() => document.querySelector('#missions-search').value === '' &&
 		document.querySelector('#filter-all').getAttribute('aria-pressed') === 'true' &&
-		document.querySelector('#missions-empty-create-btn')`)
+		!!document.querySelector('#missions-empty-create-btn')`)
 }
 
 func TestOperationalMediaLoadingPagingAndKeyboardBrowser(t *testing.T) {
@@ -419,6 +419,10 @@ func TestKnowledgeModalInputNamesBrowser(t *testing.T) {
 				if activeID != fieldID {
 					continue
 				}
+				// Chromium tabs through the date and time segments of one native input.
+				if i == len(visited)-1 && page.MustEval(`() => document.activeElement.matches('input[type=date],input[type=datetime-local]')`).Bool() {
+					break
+				}
 				if i != len(visited) {
 					t.Fatalf("%s Tab order reached %q at position %d, want %q", modalID, activeID, len(visited), expected[len(visited)])
 				}
@@ -442,6 +446,7 @@ func TestKnowledgeModalInputNamesBrowser(t *testing.T) {
 		}
 	}
 
+	page.MustElement(`[data-kc-action="open-contact"]`).MustClick()
 	checkDialog("contact-modal", `[data-kc-action="open-contact"]`, []string{
 		"contact-name", "contact-email", "contact-relationship", "contact-phone", "contact-mobile", "contact-address", "contact-notes",
 	})
@@ -467,7 +472,7 @@ func TestKnowledgeModalInputNamesBrowser(t *testing.T) {
 		"todo-title", "todo-description", "todo-priority", "todo-due-date", "todo-remind-daily",
 	})
 	page.MustElement("#tab-secrets").MustClick()
-	page.MustWait(`() => document.querySelector('#secrets-main .secrets-btn-small')`)
+	page.MustWait(`() => !!document.querySelector('#secrets-main .secrets-btn-small')`)
 	page.MustElement("#secrets-main .secrets-btn-small").MustClick()
 	checkDialog("secrets-dialog", "#secrets-main .secrets-btn-small", []string{"secret-key", "secret-value"})
 }
