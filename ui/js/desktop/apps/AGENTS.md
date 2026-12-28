@@ -7851,8 +7851,14 @@ Verification (System World):
   (standard, scientific, programmer) with expression tokenizer/parser, context
   menu for clipboard operations, and window cleanup. Loaded lazily by
   `module-loader.js` as a standalone app. Exposes `window.CalculatorApp`.
-  The programmer section starts hidden; mode tabs must fit the content width.
-  Verify all three modes in the default and narrow windows with
+  The programmer section starts hidden; a compact width uses a native mode
+  selector with complete translated option names. Short windows collapse the
+  history and programmer readouts, while the keypad keeps a scrollable area.
+  Compact and short workspace bounds include the full raised dock area so it
+  cannot cover keys. Viewport clamps may temporarily reduce the registered
+  calculator size, then restore it when the workspace grows; session-restored
+  custom sizes are kept.
+  Verify all three modes and portrait/landscape return in
   `TestDesktopCalculatorLayoutBrowser`.
 - The calculator display is live: the result previews the expression while it is
   typed, an unfinished expression keeps the last result dimmed instead of showing
@@ -8786,6 +8792,11 @@ Verification (System World):
 
 ## Native workspace controls
 
+- Shared window placement and resize reserve the taskbar or the dock's raised
+  footprint in compact/short workspaces. A non-resizable window returns to its
+  registered or saved size when space returns; saved custom dimensions stay
+  authoritative. `TestDesktopCalculatorLayoutBrowser` covers rotation and dock
+  clearance.
 - Virtual Computers adds native application control only to desktop Agent Workspaces. Reuse Observe, Take control and activity UI; the check button reads the authenticated desktop status endpoint without launching apps. Keep per-workspace asynchronous diagnostics isolated and discard results after disposal. All labels/help use the 16 desktop/config locales. Domain ownership: `internal/virtualcomputers/AGENTS.md`.
 
 ## Store connections
