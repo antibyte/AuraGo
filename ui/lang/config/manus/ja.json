@@ -40,7 +40,7 @@
   "config.manus.status_error": "Manus の状態を取得できません",
   "config.manus.status_loading": "Manus の状態を読み込み中...",
   "config.manus.status_missing_key": "Manus API キーがありません",
-  "config.manus.status_ready": "Manus は準備完了です",
+  "config.manus.status_ready": "APIキーは保存済みです。接続は未確認です",
   "config.manus.test_connection": "接続をテスト",
   "config.manus.test_failed": "Manus 接続テストに失敗しました",
   "config.manus.test_ok": "Manus API に接続できます",

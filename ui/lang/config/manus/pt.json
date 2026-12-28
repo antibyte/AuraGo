@@ -40,7 +40,7 @@
   "config.manus.status_error": "Status do Manus indisponível",
   "config.manus.status_loading": "Carregando status do Manus...",
   "config.manus.status_missing_key": "Falta a chave da API Manus",
-  "config.manus.status_ready": "Manus está pronto",
+  "config.manus.status_ready": "Chave guardada; ligação não verificada",
   "config.manus.test_connection": "Testar conexão",
   "config.manus.test_failed": "Falha no teste de conexão do Manus",
   "config.manus.test_ok": "API Manus acessível",
