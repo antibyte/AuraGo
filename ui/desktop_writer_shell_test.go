@@ -125,8 +125,18 @@ func verifyWriterCompactMenus(t *testing.T, page *rod.Page) {
         if(compact.querySelector(':scope > .vd-window-menu-popover').getBoundingClientRect().height<100)throw Error('Compact menu did not open');
         compactButton.focus();compactButton.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));
         if(compact.classList.contains('open'))throw Error('Escape did not close the compact menu');
+        compactButton.click();
+        const fileGroup=groups[0].closest('.vd-window-menu-submenu');groups[0].click();
+        const filePopover=fileGroup.querySelector(':scope > .vd-window-menu-popover');
+        if(!filePopover||filePopover.getBoundingClientRect().width<100)throw Error('File submenu did not open');
+        const pageSetup=[...filePopover.querySelectorAll('[data-menu-action]')].find(button=>button.dataset.menuAction.endsWith('/pageSetup'));
+        if(!pageSetup)throw Error('File submenu has no routed Page setup action');
+        pageSetup.click();
     }`
 	page.MustEval(checkCompactMenus)
+	page.Timeout(5 * time.Second).MustWait(`()=>document.querySelector('.vd-form-dialog')?.open`)
+	page.MustElement(".vd-form-dialog [data-form-cancel]").MustClick()
+	page.MustWait(`()=>!document.querySelector('.vd-form-dialog')`)
 	page.MustEval(`async()=>{
         const win=writerWindow,wasMaximized=win.element.classList.contains('maximized');
         if(wasMaximized)aurora.toggleMaximizeWindow(win.id);
