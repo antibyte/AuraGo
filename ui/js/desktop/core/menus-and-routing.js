@@ -1620,7 +1620,7 @@
         if (appId === 'layerling') {
             return window.LayerlingApp.render(contentEl(id), id, Object.assign(officeAppContext(context), {
                 windowId: id, sessionKey: state.windows.get(id)?.sessionKey || id, modalDialog,
-                makeFrame: () => makeSandboxedFrame(addDesktopSDKChannelFragment('/api/desktop/layerling/ui/'), 'layerling', '', id, 'vd-generated-frame vd-layerling-frame', 'Layerling', { allowSameOrigin: true, allowDownloads: true }),
+                makeFrame: () => makeSandboxedFrame(addDesktopSDKChannelFragment('/api/desktop/layerling/ui/'), 'layerling', '', id, 'vd-generated-frame vd-layerling-frame', 'Layerling', { allowSameOrigin: true, allowDownloads: true, allowPopups: true }),
             }));
         }
         if (appId === 'synth-studio') {

@@ -72,6 +72,9 @@ func TestLayerlingDesktopBrowser(t *testing.T) {
 	scripts := `<script type="application/json" id="aurago-template-data">__DATA__</script><script src="/js/shared/template-data.js"></script><script>window._auragoSharedInitialized=true;</script><script src="/js/shared/shared-core.js"></script><script src="/js/shared/lazy-assets.js"></script><script src="/js/desktop/core/module-loader.js"></script><script src="/layerling-shell.js"></script><script src="/layerling-fixture.js"></script>`
 	html = strings.Replace(html, "</body>", scripts+"</body>", 1)
 	shell := read("js/desktop/bundles/main.bundle.js")
+	if !strings.Contains(shell, "if (options && options.allowPopups) sandboxFlags.push('allow-popups');") || !strings.Contains(shell, "allowSameOrigin: true, allowDownloads: true, allowPopups: true") {
+		t.Fatal("generated Desktop bundle does not include Layerling's scoped second-view popup permission")
+	}
 	cut := strings.LastIndex(shell, "    ensureDesktopRadialMenuAnchor();")
 	if cut < 0 {
 		t.Fatal("shell seam missing")
@@ -182,6 +185,58 @@ roof = box(1.2, 0.8, 0.45) | move(0.4, 0, 0.725) | color(1, 0, 0)`
 	firstID, firstWindow := id, editors[0].WindowID
 	if !page.MustEval(`id=>cadTest.state.windows.get(id).maximized`, firstWindow).Bool() {
 		t.Fatal("first start not maximized")
+	}
+	frame := page.MustElement(".vd-layerling-frame").MustFrame()
+	frame.MustWait(`()=>[...document.querySelectorAll('button')].some(button=>/second view|zweite ansicht|zweites fenster/i.test([button.getAttribute('aria-label'),button.title,button.innerText].join(' ')))`)
+	var secondViewButton *rod.Element
+	for _, button := range frame.MustElements("button") {
+		label, title := button.MustAttribute("aria-label"), button.MustAttribute("title")
+		searchText := button.MustText()
+		if label != nil {
+			searchText += " " + *label
+		}
+		if title != nil {
+			searchText += " " + *title
+		}
+		if strings.Contains(strings.ToLower(searchText), "second view") || strings.Contains(strings.ToLower(searchText), "zweite ansicht") || strings.Contains(strings.ToLower(searchText), "zweites fenster") {
+			secondViewButton = button
+			break
+		}
+	}
+	if secondViewButton == nil {
+		t.Fatalf("Layerling second-view control was not found; buttons: %s", frame.MustEval(`()=>JSON.stringify([...document.querySelectorAll('button')].map(button=>[button.getAttribute('aria-label'),button.title,button.innerText]))`).Str())
+	}
+	secondViewButton.MustClick()
+	var secondView *rod.Page
+	var observedPages []string
+	popupDeadline := time.Now().Add(15 * time.Second)
+	for secondView == nil && time.Now().Before(popupDeadline) {
+		pages, err := browser.Pages()
+		if err != nil {
+			t.Fatal(err)
+		}
+		observedPages = observedPages[:0]
+		for _, candidate := range pages {
+			if info, err := candidate.Info(); err == nil {
+				observedPages = append(observedPages, info.URL)
+				if strings.HasSuffix(info.URL, "/api/desktop/layerling/ui/view.html") {
+					secondView = candidate
+					break
+				}
+			}
+		}
+		if secondView == nil {
+			time.Sleep(100 * time.Millisecond)
+		}
+	}
+	if secondView == nil {
+		t.Fatalf("Layerling's second-view button did not open its separate view page; pages=%q", observedPages)
+	}
+	defer secondView.Close()
+	secondView.Timeout(20 * time.Second).MustWait(`()=>document.readyState==='complete'`)
+	secondView.MustWait(`()=>[...document.querySelectorAll('canvas')].some(canvas=>canvas.isConnected&&canvas.getBoundingClientRect().width>0&&canvas.getBoundingClientRect().height>0)`)
+	if !page.MustEval(`id=>!!LayerlingApp.editorId(id)&&document.querySelector('.vd-layerling-frame')?.offsetWidth>0`, firstWindow).Bool() {
+		t.Fatal("opening the second view replaced or hid the original Layerling editor")
 	}
 	command := func(op string, args interface{}) map[string]interface{} {
 		t.Helper()

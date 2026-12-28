@@ -2127,6 +2127,7 @@
         const sandboxFlags = ['allow-scripts', 'allow-forms', 'allow-modals'];
         if (options && options.allowSameOrigin) sandboxFlags.push('allow-same-origin');
         if (options && options.allowDownloads) sandboxFlags.push('allow-downloads');
+        if (options && options.allowPopups) sandboxFlags.push('allow-popups');
         if (options && options.allowStorageAccess) sandboxFlags.push('allow-storage-access-by-user-activation');
         if (options && options.allowTopNavigationByUserActivation) sandboxFlags.push('allow-top-navigation-by-user-activation');
         if (options && options.allowPointerLock) sandboxFlags.push('allow-pointer-lock');
