@@ -70,7 +70,7 @@ async function renderBrowserAutomationSection(section) {
     html += '<div class="field-label" id="ba-integration-enabled-label">' + t('config.browser_automation.integration_enabled') + '</div>';
     if (helpEnabled) html += '<div class="field-help">' + helpEnabled + '</div>';
     html += '<div class="toggle-wrap">';
-    html += '<div class="toggle ' + (integrationEnabled ? 'on' : '') + '" id="ba-integration-enabled-toggle" role="switch" aria-checked="' + integrationEnabled + '" aria-labelledby="ba-integration-enabled-label" onclick="baToggleIntegration(this.classList.contains(\'on\'))"></div>';
+    html += '<div class="toggle ' + (integrationEnabled ? 'on' : '') + '" id="ba-integration-enabled-toggle" role="switch" tabindex="0" aria-checked="' + integrationEnabled + '" aria-labelledby="ba-integration-enabled-label" onclick="baToggleIntegration(this.classList.contains(\'on\'), this)"></div>';
     html += '<span class="toggle-label">' + t(integrationEnabled ? 'config.toggle.active' : 'config.toggle.inactive') + '</span></div>';
     html += '</div>';
     html += baHiddenToggle('browser_automation.enabled', integrationEnabled);
@@ -198,8 +198,8 @@ function baFieldWithHelp(labelKey, helpKey, inputHtml) {
     return html;
 }
 
-async function baToggleIntegration(isOn) {
-    const restoreFocus = document.activeElement?.id === 'ba-integration-enabled-toggle';
+async function baToggleIntegration(isOn, sourceToggle) {
+    const restoreFocus = sourceToggle?.id === 'ba-integration-enabled-toggle' || document.activeElement?.id === 'ba-integration-enabled-toggle';
     baCaptureDraftForRender();
     baSyncIntegrationState(!isOn);
     await renderBrowserAutomationSection(null);

@@ -93,7 +93,7 @@ func TestBrowserAutomationTogglePreservesDraftAndFocusBrowser(t *testing.T) {
  resetDirtySnapshot();
  await selectSection('browser_automation',{scrollBehavior:'auto'});
 }`)
-	waitForJSBool(t, page, `()=>!!document.getElementById('ba-integration-enabled-toggle')&&!!document.querySelector('[data-path="browser_automation.viewport.width"]')`)
+	waitForJSBool(t, page, `()=>document.getElementById('ba-integration-enabled-toggle')?.tabIndex===0&&document.getElementById('ba-integration-enabled-toggle')?.getAttribute('aria-checked')==='true'&&!!document.querySelector('[data-path="browser_automation.viewport.width"]')`)
 	page.MustEval(`()=>{
  window.__baOriginalFetch=window.fetch;
  window.__baWrites=[];
@@ -109,13 +109,15 @@ func TestBrowserAutomationTogglePreservesDraftAndFocusBrowser(t *testing.T) {
  field.value='1513';
  setDirty(true);
  const toggle=document.getElementById('ba-integration-enabled-toggle');
+ if(!toggle||toggle.tabIndex!==0)return 'switch did not receive hydrated keyboard focusability';
  toggle.focus();
- toggle.click();
+ if(document.activeElement!==toggle)return 'switch could not receive focus';
+ toggle.dispatchEvent(new KeyboardEvent('keydown',{key:' ',bubbles:true,cancelable:true}));
  return 'ok';
 }`).String(); got != "ok" {
 		t.Fatalf("prepare Browser Automation draft: %s", got)
 	}
-	waitForJSBool(t, page, `()=>document.getElementById('ba-integration-enabled-toggle')?.getAttribute('aria-checked')==='false'&&document.activeElement?.id==='ba-integration-enabled-toggle'&&String(AuraConfigState.get('browser_automation.viewport.width'))==='1513'`)
+	waitForJSBool(t, page, `()=>document.getElementById('ba-integration-enabled-toggle')?.tabIndex===0&&document.getElementById('ba-integration-enabled-toggle')?.getAttribute('aria-checked')==='false'&&document.activeElement?.id==='ba-integration-enabled-toggle'&&String(AuraConfigState.get('browser_automation.viewport.width'))==='1513'`)
 	if !page.MustEval(`()=>{
  const toggle=document.getElementById('ba-integration-enabled-toggle');
  if(!toggle||document.querySelector('[data-path="browser_automation.viewport.width"]'))return false;
@@ -125,7 +127,7 @@ func TestBrowserAutomationTogglePreservesDraftAndFocusBrowser(t *testing.T) {
 }`).Bool() {
 		t.Fatal("turning Browser Automation off lost the switch or left its settings visible")
 	}
-	waitForJSBool(t, page, `()=>document.getElementById('ba-integration-enabled-toggle')?.getAttribute('aria-checked')==='true'&&document.activeElement?.id==='ba-integration-enabled-toggle'&&document.querySelector('[data-path="browser_automation.viewport.width"]')?.value==='1513'`)
+	waitForJSBool(t, page, `()=>document.getElementById('ba-integration-enabled-toggle')?.tabIndex===0&&document.getElementById('ba-integration-enabled-toggle')?.getAttribute('aria-checked')==='true'&&document.activeElement?.id==='ba-integration-enabled-toggle'&&document.querySelector('[data-path="browser_automation.viewport.width"]')?.value==='1513'`)
 	if !page.MustEval(`()=>String(AuraConfigState.get('browser_automation.viewport.width'))==='1513'&&document.activeElement?.id==='ba-integration-enabled-toggle'`).Bool() {
 		t.Fatal("Browser Automation toggle lost the edited viewport draft or focus")
 	}
