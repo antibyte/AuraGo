@@ -15,14 +15,16 @@
       <div class="dash-card-header">
         <svg class="dash-ic card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 21h20L12 3z"/><path d="M12 9v5M12 18h.01"/></svg>
         <h3 id="operational-issues-filter-title" class="dash-card-title" data-i18n="dashboard.operational_issues_title"></h3>
-        <span class="status-badge" id="operational-issues-counts"></span>
         <button type="button" class="collapse-toggle" data-card="card-operational-issues" data-i18n-title="dashboard.activity_collapse" title="" aria-expanded="true">▼</button>
       </div>
       <div class="dash-card-body">
         <p class="dash-card-desc" data-i18n="dashboard.operational_issues_desc"></p>
+        <p id="operational-issues-counts" class="dash-card-desc" role="status"></p>
         <div class="operational-issues-controls">
           <select id="operational-issues-status" class="audit-select" aria-labelledby="operational-issues-filter-title operational-issues-status-label">
             <option value="active" data-i18n="dashboard.operational_issues_filter_active"></option>
+            <option value="recent" data-i18n="dashboard.operational_issues_filter_recent"></option>
+            <option value="older" data-i18n="dashboard.operational_issues_filter_older"></option>
             <option value="archived" data-i18n="dashboard.operational_issues_filter_archived"></option>
             <option value="done" data-i18n="dashboard.operational_issues_filter_done"></option>
             <option value="all" data-i18n="dashboard.operational_issues_filter_all"></option>

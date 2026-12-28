@@ -187,6 +187,41 @@ func TestOperationalIssueToolFailureNeedsSecondOccurrenceForNotice(t *testing.T)
 	}
 }
 
+func TestListOperationalIssuesLastOccurrence(t *testing.T) {
+	db := testDB(t)
+	defer db.Close()
+	now := time.Now().UTC().Truncate(time.Second)
+	for _, item := range []struct {
+		key, status string
+		age         time.Duration
+	}{
+		{"new", "open", 2 * time.Minute}, {"again", "in_progress", time.Hour},
+		{"old", "open", 25 * time.Hour}, {"resolved", "done", time.Hour},
+		{"saved", "archived", 25 * time.Hour}, {"future", "open", -time.Hour}, {"bad", "open", 0},
+	} {
+		issue := OperationalIssue{Fingerprint: item.key, Source: "health", Title: item.key, Severity: "warning", OccurredAt: now.Add(-item.age)}
+		if _, err := RecordOperationalIssue(db, issue); err != nil {
+			t.Fatal(err)
+		}
+		last := issue.OccurredAt.Format(time.RFC3339)
+		if item.key == "bad" {
+			last = "not-a-date"
+		}
+		if _, err := db.Exec("UPDATE operational_issues SET status=?, last_seen=? WHERE fingerprint=?", item.status, last, item.key); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for status, want := range map[string]int{"active": 5, "recent": 2, "older": 1, "all": 7} {
+		page, err := ListOperationalIssues(db, OperationalIssueListFilter{Status: status, Limit: 1})
+		if err != nil || page.Total != want || len(page.Items) != 1 || page.StatusCounts["recent"] != 2 || page.StatusCounts["active"] != 5 || page.StatusCounts["archived"] != 1 {
+			t.Fatalf("status %s: %#v, %v", status, page, err)
+		}
+		if status == "older" && page.Items[0].Title != "old" {
+			t.Fatalf("wrong historical row %q", page.Items[0].Title)
+		}
+	}
+}
+
 func TestListOperationalIssuesFiltersAndPaginates(t *testing.T) {
 	db := testDB(t)
 	defer db.Close()

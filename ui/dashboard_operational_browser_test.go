@@ -40,6 +40,20 @@ func TestDashboardAuditFiltersAndControlsBrowser(t *testing.T) {
 			io.WriteString(w, `{"integrations":{"mqtt":true,"network_shares":true,"github":true,"paperless_ngx":true,"ollama_managed":false,"go2rtc":true,"evomap":true,"<probe>":false},"mqtt":{"connected":true},"camera_api":{"usable":false,"checked_at":"2026-10-01T10:03:00Z"},"needs_setup":{"network_shares":true,"evomap":true},"observed_at":"2026-10-01T10:04:00Z"}`)
 		case "/api/dashboard/github-repos":
 			io.WriteString(w, `{"enabled":true,"github_status":401,"error":"upstream diagnostic","repos":[],"observed_at":"2026-10-01T10:05:00Z"}`)
+		case "/api/operational-issues":
+			if r.Method != http.MethodGet {
+				t.Errorf("unexpected issue mutation %s", r.Method)
+				w.WriteHeader(http.StatusMethodNotAllowed)
+				return
+			}
+			title := "All open"
+			switch r.URL.Query().Get("status") {
+			case "recent":
+				title = "Recent occurrence"
+			case "older":
+				title = "Earlier occurrence"
+			}
+			io.WriteString(w, `{"items":[{"title":"`+title+`","status":"open","id":"fixture"}],"total":1,"status_counts":{"active":12,"recent":3,"archived":19}}`)
 		case "/api/dashboard/logs":
 			io.WriteString(w, `{"lines":["level=INFO item active","level=WARN item failed"],"count":2}`)
 		default:
@@ -97,6 +111,48 @@ func TestDashboardAuditFiltersAndControlsBrowser(t *testing.T) {
 		t.Fatal("helper LLM usage lost literal singular or plural labels")
 	}
 	page.MustSetViewport(390, 844, 1, false)
+	page.MustEval(`() => DashRouter.show('problems')`)
+	waitForJSBool(t, page, `() => document.querySelector('#operational-issues-tbody').textContent.includes('All open')`)
+	for _, sample := range []struct{ status, title string }{{"recent", "Recent occurrence"}, {"older", "Earlier occurrence"}} {
+		page.MustEval(`status => {
+			const select = document.querySelector('#operational-issues-status');
+			select.value = status;
+			select.dispatchEvent(new Event('change'));
+		}`, sample.status)
+		waitForJSBool(t, page, `() => document.querySelector('#operational-issues-tbody').textContent.includes('`+sample.title+`')`)
+	}
+	if !page.MustEval(`() => {
+		const counts = document.getElementById('operational-issues-counts');
+		return counts.textContent === '12 open · 3 in the last 24h · 19 archived' &&
+			counts.clientWidth > 0 && counts.scrollWidth <= counts.clientWidth + 1;
+	}`).Bool() {
+		t.Fatal("issue age summary is missing or clipped")
+	}
+	if !page.MustEval(`async () => {
+		const original = window.fetch;
+		const select = document.getElementById('operational-issues-status');
+		const pending = [];
+		window.fetch = (url, options) => {
+			if (!String(url).startsWith('/api/operational-issues?')) return original(url, options);
+			return new Promise(resolve => pending.push(title => resolve(new Response(JSON.stringify({items:[{title}],total:1})))));
+		};
+		try {
+			select.value = 'recent';
+			const first = loadOperationalIssues(true);
+			select.value = 'older';
+			const second = loadOperationalIssues(true);
+			pending[1]('current selection');
+			await second;
+			pending[0]('stale selection');
+			await first;
+			const rows = document.getElementById('operational-issues-tbody').textContent;
+			return rows.includes('current selection') && !rows.includes('stale selection');
+		} finally {
+			window.fetch = original;
+		}
+	}`).Bool() {
+		t.Fatal("late issue response replaced the current filter")
+	}
 	page.MustEval(`() => DashRouter.show('system')`)
 	waitForJSBool(t, page, `() => document.querySelectorAll('#integration-grid .int-badge').length >= 7`)
 	if !page.MustEval(`() => {

@@ -10,6 +10,7 @@
         initialized: false,
     };
 
+    const issueRequests = createLatestRequestGate();
     const element = id => document.getElementById(id);
 
     function localized(key, fallback, values) {
@@ -30,26 +31,32 @@
         };
     }
 
-    function queryURL() {
+    function queryURL(offset) {
         const params = new URLSearchParams(filters());
         params.set('limit', String(state.limit));
-        params.set('offset', String(state.offset));
+        params.set('offset', String(offset));
         return '/api/operational-issues?' + params.toString();
     }
 
-    async function loadOperationalIssues(resetOffset) {
-        if (resetOffset === true) state.offset = 0;
+    async function loadOperationalIssues(resetOffset, requestedOffset = state.offset) {
+        const request = issueRequests.begin();
+        const offset = resetOffset === true ? 0 : requestedOffset;
         CardState.setLoading('card-operational-issues');
         try {
-            const response = await fetch(queryURL(), { credentials: 'same-origin', cache: 'no-store' });
+            const response = await fetch(queryURL(offset), { credentials: 'same-origin', cache: 'no-store', signal: request.signal });
             if (!response.ok) throw new Error(String(response.status));
             const payload = await response.json();
+            if (!request.isCurrent()) return;
+            state.offset = offset;
             renderOperationalIssues(payload);
             CardState.setLoaded('card-operational-issues');
-        } catch (_) {
+        } catch (error) {
+            if (!request.isCurrent() || error?.name === 'AbortError') return;
             const card = element('card-operational-issues');
             if (card) card.setAttribute('data-state', 'error');
             notify('dashboard.operational_issues_load_failed', 'Operational issues could not be loaded.', 'error');
+        } finally {
+            request.finish();
         }
     }
 
@@ -68,8 +75,8 @@
         if (countNode) {
             countNode.textContent = localized(
                 'dashboard.operational_issues_counts',
-                '{{active}} active · {{archived}} archived',
-                { active: Number(counts.active || 0), archived: Number(counts.archived || 0) },
+                '{{active}} open · {{recent}} in the last 24h · {{archived}} archived',
+                { active: Number(counts.active || 0), recent: Number(counts.recent || 0), archived: Number(counts.archived || 0) },
             );
         }
         const meta = element('operational-issues-page-meta');
@@ -203,8 +210,7 @@
             'success',
             { count: Number(payload?.archived || 0) },
         );
-        state.offset = 0;
-        await loadOperationalIssues(false);
+        await loadOperationalIssues(true);
     }
 
     function showConfirmation(message, action) {
@@ -274,13 +280,11 @@
         element('operational-issues-confirm-cancel')?.addEventListener('click', hideConfirmation);
         element('operational-issues-confirm-apply')?.addEventListener('click', applyConfirmation);
         element('operational-issues-prev')?.addEventListener('click', () => {
-            state.offset = Math.max(0, state.offset - state.limit);
-            loadOperationalIssues(false);
+            loadOperationalIssues(false, Math.max(0, state.offset - state.limit));
         });
         element('operational-issues-next')?.addEventListener('click', () => {
             if (state.offset + state.limit < state.total) {
-                state.offset += state.limit;
-                loadOperationalIssues(false);
+                loadOperationalIssues(false, state.offset + state.limit);
             }
         });
     }
