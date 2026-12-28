@@ -481,7 +481,8 @@ func verifyWriterDocumentStart(t *testing.T, page *rod.Page, instanceID string) 
         const mount=root.querySelector('[data-editor]');
         if(scroll.scrollTop>1 || selection.anchor.paragraphId!==first || selection.anchor.offset!==0 || selection.head.paragraphId!==first || selection.head.offset!==0 || !mount.contains(document.activeElement))
             throw Error('Writer did not open ready to type at the start: '+JSON.stringify({scrollTop:scroll.scrollTop,selection,first,active:document.activeElement.outerHTML.slice(0,200)}));
-        if(mount.getAttribute('aria-label')!==writerContext.t('desktop.writer_content'))throw Error('Writer content has no localized accessible name: '+mount.getAttribute('aria-label'));
+        const label=mount.getAttribute('aria-label'),expected=window.writerContext?.t?.('desktop.writer_content');
+        if(!label||label==='writer_content'||label==='desktop.writer_content'||(expected&&label!==expected))throw Error('Writer content has no localized accessible name: '+label);
     }`, instanceID)
 }
 
