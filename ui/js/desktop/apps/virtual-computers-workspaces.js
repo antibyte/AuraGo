@@ -55,7 +55,10 @@
 
     // Handing a computer to the agent is refused while Install / Repair runs or is still pending.
     function assignBlocked(state) {
-        return !!(state.status && ((state.status.setup && state.status.setup.running === true) || state.status.repair_required === true));
+        const setup = state.status && state.status.setup;
+        return !!(setup && setup.running === true)
+            || !!(state.status && state.status.repair_required === true)
+            || !!(setup && (setup.last_state === 'failed' || setup.last_state === 'unhealthy'));
     }
 
     function agentRequest(state, ui) {
@@ -72,7 +75,7 @@
         const groups = `${workspaceOptions ? `<optgroup label="${esc(ui.tx(c, K + 'agent_workspaces'))}">${workspaceOptions}</optgroup>` : ''}${machineOptions ? `<optgroup label="${esc(ui.tx(c, K + 'picker_running_computers') + (blocked ? ' (' + ui.tx(c, K + 'assign_blocked') + ')' : ''))}"${blocked ? ' disabled' : ''}>${machineOptions}</optgroup>` : ''}`;
         const selector = `<label class="vc-agent-workspace"><span>${esc(ui.tx(c, K + 'agent_workspaces'))}</span><select data-role="agent-workspace"><option value="">${esc(ui.tx(c, K + 'workspace_auto'))}</option>${groups}${missing ? `<option value="${esc(selected)}" selected disabled>${esc(missingLabel)} · ${esc(ui.tx(c, K + 'workspace_unavailable'))}</option>` : ''}</select></label>`;
         const draft = state.agentRequestDraft || '';
-        return `<div class="vc-agent-request">${selector}<div class="vc-agent-field"><label><span>${esc(ui.tx(c, 'desktop.agent_task_for_agent'))}</span><textarea data-role="agent-request" rows="3" maxlength="${maxRequestLength}" placeholder="${esc(ui.tx(c, K + 'request_placeholder'))}">${esc(draft)}</textarea></label><small class="vc-agent-count" data-role="agent-request-count">${esc(requestCountText(c, draft.length))}</small></div><div class="vc-agent-actions">${window.AuraDictation ? window.AuraDictation.buttonMarkup({ target: '[data-role="agent-request"]', scope: '.vc-agent-request' }) : ''}<button type="button" class="vc-btn vc-primary" data-action="ask-agent">${ui.icon(state, 'agent', 'A')}${esc(ui.tx(c, K + 'task_start'))}</button></div></div>`;
+        return `<div class="vc-agent-request">${selector}<div class="vc-agent-field"><label><span>${esc(ui.tx(c, 'desktop.agent_task_for_agent'))}</span><textarea data-role="agent-request" rows="3" maxlength="${maxRequestLength}" placeholder="${esc(ui.tx(c, K + 'request_placeholder'))}">${esc(draft)}</textarea></label><small class="vc-agent-count" data-role="agent-request-count">${esc(requestCountText(c, draft.length))}</small></div><div class="vc-agent-actions">${window.AuraDictation ? window.AuraDictation.buttonMarkup({ target: '[data-role="agent-request"]', scope: '.vc-agent-request' }) : ''}<button type="button" class="vc-btn vc-primary" data-action="ask-agent" ${blocked ? `disabled title="${esc(ui.tx(c, K + 'assign_blocked'))}"` : ''}>${ui.icon(state, 'agent', 'A')}${esc(ui.tx(c, K + 'task_start'))}</button></div></div>`;
     }
 
     function renderPane(state, ui) {

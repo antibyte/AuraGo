@@ -62,6 +62,10 @@
             else if (action === 'run-setup') confirmRunSetup(state, target);
             else if (action === 'section') switchSection(state, target.dataset.section || 'machines');
             else if (action === 'new-agent-job') {
+                if (agentTasksBlocked(state)) {
+                    notify(state, tx(state.context, 'desktop.virtual_computers_assign_blocked'), 'error');
+                    return;
+                }
                 switchSection(state, 'workspaces');
                 state.host.querySelector('[data-role="agent-request"]')?.focus();
             }
@@ -220,6 +224,10 @@
     }
 
     function openAgentRequest(state) {
+        if (agentTasksBlocked(state)) {
+            notify(state, tx(state.context, 'desktop.virtual_computers_assign_blocked'), 'error');
+            return;
+        }
         const input = state.host.querySelector('[data-role="agent-request"]');
         const choice = state.host.querySelector('[data-role="agent-workspace"]')?.value || '';
         const machineId = choice.startsWith('machine:') ? choice.slice('machine:'.length) : '';
@@ -254,7 +262,7 @@
     async function assignAndSend(state, machineId, requestText) {
         const key = 'assign-' + machineId;
         if (isPending(state, key)) return;
-        if (setupRunning(state) || repairRequired(state)) {
+        if (agentTasksBlocked(state)) {
             notify(state, tx(state.context, K + 'assign_blocked'), 'error');
             return;
         }
