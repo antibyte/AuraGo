@@ -34,6 +34,21 @@ function renderPaperlessSection(section) {
     document.getElementById('content').innerHTML = html;
 }
 
+function paperlessTestFailureReason(body) {
+    const data = body && typeof body === 'object' && body.data && typeof body.data === 'object' ? body.data : {};
+    switch (data.code) {
+        case 'paperless_http_error': {
+            const status = Number(data.http_status);
+            return t('config.paperless.test_error_http', { status: Number.isInteger(status) && status >= 100 && status <= 599 ? status : '?' });
+        }
+        case 'paperless_invalid_response': return t('config.paperless.test_error_invalid');
+        case 'paperless_timeout': return t('config.paperless.test_error_timeout');
+        case 'paperless_cancelled': return t('config.paperless.test_error_cancelled');
+        case 'paperless_unreachable': return t('config.paperless.test_error_unreachable');
+        default: return '';
+    }
+}
+
 // Tests the values typed in (unsaved included); nothing is saved by the test.
 function paperlessTestConnection() {
     return cfgActionResult(document.getElementById('paperless-test-btn'), () => fetch('/api/paperless/test', {
@@ -44,6 +59,7 @@ function paperlessTestConnection() {
         target: 'paperless-test-status',
         pending: t('config.paperless.testing'),
         success: outcome => outcome.reason || t('config.paperless.test_success'),
-        failure: t('config.paperless.test_failed')
+        failure: t('config.paperless.test_failed'),
+        reasonText: paperlessTestFailureReason
     });
 }
