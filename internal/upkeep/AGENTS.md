@@ -23,7 +23,8 @@ The updater owns transaction manifests; this package verifies them before collec
 - Run optional Disk Management setup after update confirmation or from either
   already-current path. Keep `--yes` maintenance-only without explicit opt-in
   and defer host changes under `--no-restart`. Only a new installation needs
-  a running core service restarted with a fresh readiness budget. Verify
+  a running core service restarted with a fresh readiness budget. For a missing
+  service pin, recommend `./update.sh --rebuild --disk-management`. Verify
   `TestDiskSetupUpdater` and `TestUpdaterColdStartReadiness`.
 
 - `internal/updater` passes Bash, script and log paths as literal POSIX shell
@@ -83,6 +84,9 @@ The updater owns transaction manifests; this package verifies them before collec
   Builders still sign and verify the finished manifest before publication;
   `AURAGO_ALLOW_UNSIGNED_RELEASES=1` only controls explicit legacy publication.
   See `internal/releaseverify/AGENTS.md` and `documentation/release-signatures.md`.
+- Reject unknown options before re-execution. Close lock descriptor 9 for Git
+  fetch and merge so detached Git maintenance cannot retain the updater lock.
+  Keep the lock in the parent and the designated retention worker.
 - A local `.git` directory or worktree file selects source mode. Any staged or
   unstaged tracked change blocks a source update before shutdown. Preview a
   diverged merge between the fetched and local commits before stopping AuraGo.

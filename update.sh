@@ -667,7 +667,7 @@ for arg in "$@"; do
             echo "  --bluetooth    Use Bluetooth in AuraGo and prepare this server for it"
             echo "  --no-bluetooth Turn Bluetooth off in AuraGo"
             exit 0 ;;
-        *) warn "Unknown argument: $arg" ;;
+        *) die "Unknown argument '$arg'. Run ./update.sh --help" ;;
     esac
 done
 
@@ -1250,12 +1250,13 @@ btk_run_choice() {
 # Fetches must never stop an unattended updater to ask for Git credentials.
 # Cached non-interactive credentials remain usable for private forks, while
 # terminal and Git Credential Manager prompts are disabled explicitly.
+# Fetch and merge can spawn detached maintenance. Only the updater keeps fd 9.
 git_fetch_origin_main() {
     local attempt
     local retry_delay
     for attempt in 1 2 3; do
         if GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never \
-            git -c credential.interactive=never -c http.version=HTTP/1.1 -C "$DIR" fetch origin main --quiet; then
+            git -c credential.interactive=never -c http.version=HTTP/1.1 -C "$DIR" fetch origin main --quiet 9>&-; then
             return 0
         fi
         if [ "$attempt" -lt 3 ]; then
@@ -2194,7 +2195,7 @@ merge_source_commits() {
         -c commit.gpgSign=false \
         -c merge.gpgSign=false \
         -c core.hooksPath=/dev/null \
-        merge --no-ff --no-edit --no-verify "$@"
+        merge --no-ff --no-edit --no-verify "$@" 9>&-
 }
 
 # Copy only module metadata. Never check out a candidate over the running service
@@ -2289,7 +2290,7 @@ integrate_origin_main() {
 
     # Normal installations still use a strict fast-forward whenever possible.
     if [ "$GIT_LOCAL_AHEAD" -eq 0 ]; then
-        if git -C "$DIR" merge --ff-only "$upstream"; then
+        if git -C "$DIR" merge --ff-only "$upstream" 9>&-; then
             return 0
         fi
         GIT_INTEGRATION_ERROR="fast_forward_failed"
@@ -2584,7 +2585,7 @@ apply_disk_setup() {
     local mode="$DISK_SETUP" bin="$DIR/bin/aurago_linux"
     local unit=/etc/systemd/system/aurago-disk-service.service installed=false
     if $NO_RESTART; then
-        if [ -n "$mode" ]; then warn "Disk Management deferred by --no-restart. Run ./update.sh --disk-management later."; fi
+        if [ -n "$mode" ]; then warn "Disk Management deferred by --no-restart. To set it up later, run ./update.sh --disk-management"; fi
         return 0
     fi
     if [ -f "$unit" ]; then installed=true; fi
@@ -2600,7 +2601,8 @@ apply_disk_setup() {
     if [ "$1" = current ] && [ "$mode" = ask ] && $installed; then return 0; fi
     [ -x "$bin" ] || bin="$DIR/bin/aurago"
     if ! "$bin" --config "$DIR/config.yaml" --disk-setup="$mode" 9>&-; then
-        warn "Disk Management setup failed. Retry with ./update.sh --disk-management."
+        warn "Disk Management setup failed. For a missing service pin, run ./update.sh --rebuild --disk-management"
+        warn "For other errors, fix the cause and retry with ./update.sh --disk-management"
         [ "$mode" != enable ] || return 1
         return 0
     fi
