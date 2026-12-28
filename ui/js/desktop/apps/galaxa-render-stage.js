@@ -102,6 +102,37 @@
             add('mode', 'mode_label', 30, 350, 480, 39);
         }
 
+        function pauseControls(menu) {
+            const actions = ['resume', 'restart', 'quit'];
+            const controls = actions.map((action, index) => {
+                const button = document.createElement('button');
+                const name = ctx.t('galaxa.' + action);
+                button.type = 'button';
+                button.dataset.pauseAction = action;
+                button.setAttribute('aria-label', name);
+                button.textContent = name;
+                Object.assign(button.style, { left: '125px', top: (329 + index * 53) + 'px', width: '290px', height: '42px' });
+                button.addEventListener('focus', () => { ctx.G.pauseSel = index; });
+                button.addEventListener('click', () => { ctx.resumeAudio(); ctx.activatePauseSelection(index); });
+                button.addEventListener('keydown', event => {
+                    let next = -1;
+                    if (event.key === 'ArrowDown' || event.key === 'ArrowRight') next = (index + 1) % controls.length;
+                    else if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') next = (index + controls.length - 1) % controls.length;
+                    else if (event.key === 'Home') next = 0;
+                    else if (event.key === 'End') next = controls.length - 1;
+                    if (next >= 0) {
+                        event.preventDefault(); event.stopPropagation(); controls[next].focus({ preventScroll: true });
+                    } else if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault(); event.stopPropagation();
+                        if (!event.repeat) button.click();
+                    }
+                });
+                menu.appendChild(button);
+                return button;
+            });
+            return controls;
+        }
+
         function settingsControls(menu) {
             const heading = document.createElement('h2'), hint = document.createElement('p');
             heading.textContent = ctx.t('galaxa.settings');
@@ -151,7 +182,8 @@
         let page = '', controls, lastSelection, lastShip, lastMode;
         function syncMenu() {
             let next = '';
-            if (ctx.G.st === 'SETTINGS') next = 'settings';
+            if (ctx.G.st === 'PAUSED') next = 'pause';
+            else if (ctx.G.st === 'SETTINGS') next = 'settings';
             else if (ctx.G.st === 'TITLE' && !ctx.overlayEl.classList.contains('active')) next = 'title';
             if (page !== next) {
                 const previous = page;
@@ -159,19 +191,35 @@
                 ctx.menu = null;
                 page = next;
                 controls = lastSelection = lastShip = lastMode = null;
-                if (!page) return;
+                if (!page) {
+                    if (previous === 'pause' || previous === 'title') ctx.hostEl?.focus({ preventScroll: true });
+                    return;
+                }
                 const menu = document.createElement('div');
                 menu.className = 'galaxa-' + page + '-controls';
                 menu.setAttribute('role', 'group');
-                menu.setAttribute('aria-label', ctx.t('galaxa.' + page));
+                menu.setAttribute('aria-label', ctx.t(page === 'pause' ? 'galaxa.paused' : 'galaxa.' + page));
                 ctx.menu = menu;
                 if (page === 'settings') controls = settingsControls(menu);
+                else if (page === 'pause') controls = pauseControls(menu);
                 else titleControls(menu);
                 ctx.wrapEl.appendChild(menu);
+                if (page === 'pause') controls[Math.max(0, Math.min(2, ctx.G.pauseSel))]?.focus({ preventScroll: true });
                 if (previous === 'settings' && page === 'title') {
                     ctx.G.tIdle = 0;
                     menu.querySelector('[data-title-action="settings"]').focus({ preventScroll: true });
+                } else if (previous === 'pause' && page === 'title') {
+                    menu.querySelector('[data-title-action="start"]').focus({ preventScroll: true });
                 }
+            }
+            if (page === 'pause') {
+                const selected = Math.max(0, Math.min(2, ctx.G.pauseSel));
+                if (lastSelection !== selected) {
+                    lastSelection = selected;
+                    controls.forEach((button, index) => button.dataset.selected = String(index === selected));
+                    if (document.activeElement === ctx.hostEl || ctx.menu.contains(document.activeElement)) controls[selected]?.focus({ preventScroll: true });
+                }
+                return;
             }
             if (page !== 'title') return;
             if (lastShip !== ctx.settings.ship) {

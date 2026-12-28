@@ -60,6 +60,31 @@
 .galaxa-title-controls button[data-title-action="start"] { color: #f2d495; font-size: 17px; }
 .galaxa-title-controls button:hover { background: #e1be7d18; }
 .galaxa-title-controls button:focus-visible { outline: 3px solid #ffdb96; outline-offset: -2px; }
+.galaxa-pause-controls {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 540px;
+    height: 720px;
+    transform: translate(-50%, -50%) scale(var(--gc-display-scale, 1));
+    pointer-events: none;
+    z-index: 4;
+}
+.galaxa-pause-controls button {
+    position: absolute;
+    pointer-events: auto;
+    box-sizing: border-box;
+    min-height: 44px;
+    padding: 0 8px;
+    color: #a1b7cb;
+    font: bold 16px "Share Tech Mono", monospace;
+    background: transparent;
+    border: 0;
+    border-radius: 6px;
+    touch-action: manipulation;
+}
+.galaxa-pause-controls button[data-selected="true"], .galaxa-pause-controls button:hover { color: #e1be7d; background: #e1be7d18; }
+.galaxa-pause-controls button:focus-visible { outline: 3px solid #ffdb96; outline-offset: -2px; }
 .galaxa-settings-controls {
     position: absolute;
     inset: 0;

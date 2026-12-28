@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/go-rod/rod/lib/input"
+	"github.com/go-rod/rod/lib/proto"
 )
 
 func TestGalaxaMenuKeyboardBrowser(t *testing.T) {
@@ -73,5 +74,138 @@ func TestGalaxaMenuKeyboardBrowser(t *testing.T) {
 	}
 	if !pressed || page.MustEval(`()=>game.G.kb.l`).Bool() {
 		t.Fatal("the native start action did not return movement keys to the game")
+	}
+}
+
+func TestGalaxaPauseControlsBrowser(t *testing.T) {
+	if os.Getenv("AURAGO_RUN_BROWSER_SMOKE") != "1" {
+		t.Skip("set AURAGO_RUN_BROWSER_SMOKE=1")
+	}
+	server := galaxaArcadeServer(t)
+	page := newGalaxaSmokeBrowser(t).NoDefaultDevice().MustPage().Timeout(30 * time.Second)
+	defer page.Close()
+	page.MustSetViewport(390, 844, 1, false)
+	page.MustNavigate(server.URL + "/fixture").MustWaitLoad()
+	page.MustWait(`()=>!!document.querySelector('[data-title-action="start"]')`)
+	page.MustEval(`()=>{
+		const host=document.getElementById('host');host.style.width='390px';host.style.height='844px';
+		cancelAnimationFrame(game.rafId);game.rafId=0;game.GalagaMusic.stop();game.resetRun(19);game.startStage();
+		game.G.st='PLAYING';game.G.p.inv=1e8;game.renderFrame();game.rafId=requestAnimationFrame(game.loop);
+	}`)
+
+	if err := page.Keyboard.Press(input.Escape); err != nil {
+		t.Fatal(err)
+	}
+	if err := page.Keyboard.Release(input.Escape); err != nil {
+		t.Fatal(err)
+	}
+	page.MustWait(`()=>game.G.st==='PAUSED'&&document.activeElement?.dataset.pauseAction==='resume'`)
+	if !page.MustEval(`()=>{
+		const menu=document.querySelector('.galaxa-pause-controls'),buttons=[...document.querySelectorAll('[data-pause-action]')];
+		return menu?.getAttribute('role')==='group'&&menu.getAttribute('aria-label')===game.t('galaxa.paused')&&
+			buttons.length===3&&['resume','restart','quit'].every((name,i)=>buttons[i].getAttribute('aria-label')===game.t('galaxa.'+name))&&
+			buttons.every(button=>button.getBoundingClientRect().width>0&&button.getBoundingClientRect().height>0);
+	}`).Bool() {
+		t.Fatal("pause actions are not visible native controls with accessible names")
+	}
+	if err := page.Keyboard.Press(input.ArrowDown); err != nil {
+		t.Fatal(err)
+	}
+	if err := page.Keyboard.Release(input.ArrowDown); err != nil {
+		t.Fatal(err)
+	}
+	page.MustWait(`()=>game.G.pauseSel===1&&document.activeElement?.dataset.pauseAction==='restart'`)
+	if err := page.Keyboard.Press(input.ArrowUp); err != nil {
+		t.Fatal(err)
+	}
+	if err := page.Keyboard.Release(input.ArrowUp); err != nil {
+		t.Fatal(err)
+	}
+	page.MustWait(`()=>game.G.pauseSel===0&&document.activeElement?.dataset.pauseAction==='resume'`)
+	page.MustEval(`()=>{window.resumeClickCount=0;document.querySelector('[data-pause-action="resume"]').addEventListener('click',()=>window.resumeClickCount++)}`)
+	if err := page.Keyboard.Press(input.Enter); err != nil {
+		t.Fatal(err)
+	}
+	if err := page.Keyboard.Release(input.Enter); err != nil {
+		t.Fatal(err)
+	}
+	time.Sleep(100 * time.Millisecond)
+	resumeResult := page.MustEval(`()=>JSON.stringify({state:game.G.st,previous:game.G._prevSt,active:document.activeElement?.id,action:document.activeElement?.dataset.pauseAction,clicks:window.resumeClickCount,menu:!!document.querySelector('.galaxa-pause-controls')})`).Str()
+	if !page.MustEval(`()=>game.G.st==='PLAYING'&&!document.querySelector('.galaxa-pause-controls')&&document.activeElement.id==='host'&&window.resumeClickCount===1`).Bool() {
+		t.Fatalf("keyboard Resume did not activate exactly once and return focus: %s", resumeResult)
+	}
+
+	if err := (proto.InputDispatchKeyEvent{Type: proto.InputDispatchKeyEventTypeKeyDown, Key: "Escape", Code: "Escape", WindowsVirtualKeyCode: 27}).Call(page); err != nil {
+		t.Fatal(err)
+	}
+	time.Sleep(350 * time.Millisecond)
+	if err := (proto.InputDispatchKeyEvent{Type: proto.InputDispatchKeyEventTypeKeyDown, Key: "Escape", Code: "Escape", WindowsVirtualKeyCode: 27, AutoRepeat: true}).Call(page); err != nil {
+		t.Fatal(err)
+	}
+	if err := (proto.InputDispatchKeyEvent{Type: proto.InputDispatchKeyEventTypeKeyUp, Key: "Escape", Code: "Escape", WindowsVirtualKeyCode: 27}).Call(page); err != nil {
+		t.Fatal(err)
+	}
+	page.MustWait(`()=>game.G.st==='PAUSED'&&document.activeElement?.dataset.pauseAction==='resume'`)
+	if err := page.Keyboard.Press(input.Escape); err != nil {
+		t.Fatal(err)
+	}
+	if err := page.Keyboard.Release(input.Escape); err != nil {
+		t.Fatal(err)
+	}
+	page.MustWait(`()=>game.G.st==='PLAYING'`)
+
+	page.MustEval(`()=>{
+		const buttons=Array.from({length:16},()=>({pressed:false}));
+		window.pausePad={axes:[0,0],buttons};
+		Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[window.pausePad]});
+	}`)
+	if err := page.Keyboard.Press(input.Escape); err != nil {
+		t.Fatal(err)
+	}
+	if err := page.Keyboard.Release(input.Escape); err != nil {
+		t.Fatal(err)
+	}
+	page.MustWait(`()=>game.G.st==='PAUSED'`)
+	page.MustEval(`()=>{
+		window.pauseActionCount=0;const action=game.activatePauseSelection;
+		game.activatePauseSelection=index=>{window.pauseActionCount++;return action(index)};
+		window.pausePad.buttons[13].pressed=true;
+	}`)
+	page.MustWait(`()=>game.G.pauseSel===1&&document.activeElement?.dataset.pauseAction==='restart'`)
+	page.MustEval(`()=>{window.pausePad.buttons[13].pressed=false;window.pausePad.buttons[0].pressed=true}`)
+	page.MustWait(`()=>game.G.st==='TITLE'&&!!document.querySelector('[data-title-action="start"]')&&window.pauseActionCount===1`)
+	time.Sleep(150 * time.Millisecond)
+	if !page.MustEval(`()=>game.G.st==='TITLE'&&!!document.querySelector('[data-title-action="start"]')&&window.pauseActionCount===1`).Bool() {
+		t.Fatal("a held gamepad confirm activated the title action a second time")
+	}
+	page.MustEval(`()=>{window.pausePad.buttons[0].pressed=false}`)
+
+	page.MustElement(`[data-title-action="start"]`).MustClick()
+	page.MustWait(`()=>['STAGE_INTRO','PLAYING'].includes(game.G.st)`)
+	page.MustEval(`()=>{game.G.st='PLAYING';game.G.p.inv=1e8;game.G.kb.p=false;game.renderFrame()}`)
+	if err := page.Keyboard.Press(input.Escape); err != nil {
+		t.Fatal(err)
+	}
+	if err := page.Keyboard.Release(input.Escape); err != nil {
+		t.Fatal(err)
+	}
+	page.MustWait(`()=>game.G.st==='PAUSED'&&!!document.querySelector('[data-pause-action="quit"]')`)
+	page.MustEval(`()=>{window.quitClickCount=0;document.querySelector('[data-pause-action="quit"]').addEventListener('click',()=>window.quitClickCount++)}`)
+	points := 1
+	if err := (proto.EmulationSetTouchEmulationEnabled{Enabled: true, MaxTouchPoints: &points}).Call(page); err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = (proto.EmulationSetTouchEmulationEnabled{Enabled: false}).Call(page) }()
+	point := page.MustEval(`()=>{const r=document.querySelector('[data-pause-action="quit"]').getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}}`)
+	if err := (proto.InputDispatchTouchEvent{Type: proto.InputDispatchTouchEventTypeTouchStart, TouchPoints: []*proto.InputTouchPoint{{X: point.Get("x").Num(), Y: point.Get("y").Num()}}}).Call(page); err != nil {
+		t.Fatal(err)
+	}
+	time.Sleep(50 * time.Millisecond)
+	if err := (proto.InputDispatchTouchEvent{Type: proto.InputDispatchTouchEventTypeTouchEnd, TouchPoints: []*proto.InputTouchPoint{}}).Call(page); err != nil {
+		t.Fatal(err)
+	}
+	page.MustWait(`()=>game.G.st==='TITLE'&&document.activeElement?.dataset.titleAction==='start'&&window.quitClickCount===1`)
+	if !page.MustEval(`()=>errors.length===0`).Bool() {
+		t.Fatal("pause controls raised a browser error")
 	}
 }
