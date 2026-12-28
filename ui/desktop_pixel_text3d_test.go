@@ -795,13 +795,14 @@ func TestDesktopPixelClosedMenusDoNotScrollMaximizedBrowser(t *testing.T) {
 		const closed = groups.filter(group => group.querySelector(':scope > .vd-window-menu-item')?.getAttribute('aria-expanded') !== 'true');
 		const panels = closed.map(group => group.querySelector(':scope > .vd-window-menu-popover')).filter(Boolean);
 		return {
+			canTransform: win.querySelector('.vd-window-menu-compact [data-menu-action$="/edit/free-transform"]')?.disabled === false,
 			groupCount: groups.length,
 			closedPanelCount: panels.length,
 			closedCommandCount: panels.reduce((count, panel) => count + panel.querySelectorAll('[data-menu-action]').length, 0),
 		};
 	}`)
 	if closedMenus.Get("groupCount").Int() < 8 || closedMenus.Get("closedPanelCount").Int() < 8 || closedMenus.Get("closedCommandCount").Int() < 21 {
-		t.Fatalf("the real Pixel window did not expose the expected closed menu groups and commands: %s", closedMenus.Raw())
+		t.Fatalf("the real Pixel window did not expose the expected closed menu groups and commands: %s", closedMenus.JSON("", ""))
 	}
 
 	page.MustEval(`() => document.querySelector('.vd-window[data-app-id="pixel"] [data-template="1024x1024"]').scrollIntoView({block:'center',inline:'center'})`)
@@ -830,11 +831,15 @@ func TestDesktopPixelClosedMenusDoNotScrollMaximizedBrowser(t *testing.T) {
 			windowTop: win.getBoundingClientRect().top,
 			laidOutClosedPanels: closedPanels.filter(panel => getComputedStyle(panel).display !== 'none' && panel.getClientRects().length > 0).length,
 			buttonCount: buttons.length,
+			canTransform: win.querySelector('.vd-window-menu-compact [data-menu-action$="/edit/free-transform"]')?.disabled === false,
 			buttonsVisible: visible.length >= 3 && visible.every(Boolean)
 		};
 	}`)
+	if closedMenus.Get("canTransform").Bool() || !state.Get("canTransform").Bool() {
+		t.Fatal("Pixel must enable transform when the template opens, before the next menu interaction")
+	}
 	if state.Get("laidOutClosedPanels").Int() != 0 || state.Get("workspaceScrollTop").Num() > 1 || state.Get("workspaceScrollHeight").Num() > state.Get("workspaceClientHeight").Num()+1 || state.Get("windowTop").Num() < 0 || !state.Get("buttonsVisible").Bool() {
-		t.Fatalf("template activation scrolled the real Pixel window or hid its titlebar controls: menus=%s state=%s", closedMenus.Raw(), state.Raw())
+		t.Fatalf("template activation scrolled the real Pixel window or hid its titlebar controls: menus=%s state=%s", closedMenus.JSON("", ""), state.JSON("", ""))
 	}
 
 	page.MustElement(`.vd-window[data-app-id="pixel"] .vd-window-menu-compact > .vd-window-menu-button`).MustClick()
@@ -864,7 +869,7 @@ func TestDesktopPixelClosedMenusDoNotScrollMaximizedBrowser(t *testing.T) {
 		};
 	}`)
 	if closedAfterUse.Get("laidOutClosedPanels").Int() != 0 || closedAfterUse.Get("workspaceScrollTop").Num() > 1 || closedAfterUse.Get("workspaceScrollHeight").Num() > closedAfterUse.Get("workspaceClientHeight").Num()+1 {
-		t.Fatalf("closed Pixel menus still occupy workspace layout after use: %s", closedAfterUse.Raw())
+		t.Fatalf("closed Pixel menus still occupy workspace layout after use: %s", closedAfterUse.JSON("", ""))
 	}
 
 	minimize := page.MustElement(`.vd-window[data-app-id="pixel"] .vd-window-actions [data-action="minimize"]`)
@@ -883,6 +888,6 @@ func TestDesktopPixelClosedMenusDoNotScrollMaximizedBrowser(t *testing.T) {
 		};
 	}`)
 	if !focus.Get("inTitleActions").Bool() || !focus.Get("activeVisible").Bool() || focus.Get("workspaceScrollTop").Num() > 1 || focus.Get("windowTop").Num() < 0 {
-		t.Fatalf("Tab from a real Pixel title control lost visible focus or scrolled the shell: %s", focus.Raw())
+		t.Fatalf("Tab from a real Pixel title control lost visible focus or scrolled the shell: %s", focus.JSON("", ""))
 	}
 }

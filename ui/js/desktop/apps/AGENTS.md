@@ -524,6 +524,10 @@ after the built-in installers and before the markup exists. DOM work belongs in 
   onHover, onKey, onActivate, onDeactivate, overlay })`, `Pixel.registerMenuItems(menuId, items, { order })` for the menus
   `file`, `edit`, `image`, `layer`, `select`, `filter`, `generate`, `view` and `ai`, and `Pixel.registerCommand({ id,
   labelKey, fallback, keywords, group, shortcut, run, enabled })`. Re-registering an id replaces the definition.
+  Publish enabled and checked menu states immediately on a new or newly opened document.
+  Cancel queued refreshes at that boundary so the next click keeps its menu and focus.
+  Coalesce ordinary layer, history and selection changes. Verify
+  `TestDesktopPixelClosedMenusDoNotScrollMaximizedBrowser` with the real shell.
 - **Shortcuts.** A shortcut is a property of a menu item (`shortcut` or `shortcuts`), a tool (`shortcut`) or a command.
   Ctrl and Meta are the same modifier, letters are case-folded, and the newest enabled command wins. Shortcuts are ignored
   inside inputs, after `defaultPrevented`, and in windows that are not the active Pixel window.
