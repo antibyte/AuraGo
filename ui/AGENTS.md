@@ -1742,6 +1742,9 @@ New app-scoped prefixes must contain no `ad` substring; verify
   section without retaining secret values in probe state. Verify
   `TestConfigManusUnverifiedStatusYieldsToLatestProbeBrowser` and
   `TestConfigManusStaleProbeIsDiscardedOnRerenderAndDraftChangeBrowser`.
+- Remote-device cards are named groups; management summaries and every action
+  include the target device name, including destructive confirmation. Preserve
+  polling and focused edits. Verify `TestRemoteDevicesBrowser`.
 - Preserve lazy section loading and existing REST request shapes.
 - Prefer semantic controls, visible focus, inline validation, and live status
   regions. Do not use native `alert()`, `confirm()`, or `prompt()`.

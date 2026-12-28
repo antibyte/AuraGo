@@ -49,6 +49,17 @@ func TestRemoteDevicesBrowser(t *testing.T) {
  configData.remote_control={enabled:true,allowed_paths:[]};await selectSection('remote_control',{scrollBehavior:'auto'});
  }`)
 	waitForJSBool(t, page, `()=>!!document.querySelector('[data-device-id] summary')`)
+	page.MustEval(`async()=>{window.remoteRows.push({id:'fixture-device-pending',name:'Build node',os:'linux',arch:'amd64',version:'security-test',status:'pending',is_connected:false,read_only:true,allowed_paths:[],effective_read_only:true,effective_allowed_paths:[],capabilities:[],config_state:'pending'});await loadRemoteDevices()}`)
+	if !page.MustEval(`()=>{
+ const cards=[...document.querySelectorAll('[data-device-id]')];
+ return cards.length===2&&cards.every(card=>card.getAttribute('role')==='group'&&card.getAttribute('aria-labelledby')===card.querySelector('.rc-device-name').id)&&
+  cards.every(card=>card.querySelector('summary').getAttribute('aria-label').includes(card.querySelector('.rc-device-name').textContent))&&
+  cards.every(card=>[...card.querySelectorAll('button[data-rc-action]')].every(button=>button.getAttribute('aria-label').includes(card.querySelector('.rc-device-name').textContent)))&&
+  cards[1].querySelector('[data-rc-action="approve"]').getAttribute('aria-label').includes('Build node');
+ }`).Bool() {
+		t.Fatal("each remote-device group and action must name its own target")
+	}
+	page.MustEval(`async()=>{window.remoteRows=window.remoteRows.slice(0,1);await loadRemoteDevices()}`)
 	page.MustElement("[data-device-id] summary").MustFocus()
 	page.Keyboard.MustType(input.Enter)
 	waitForJSBool(t, page, `()=>!!document.querySelector('[data-device-id] details[open]')`)
@@ -90,6 +101,9 @@ func TestRemoteDevicesBrowser(t *testing.T) {
 	}
 	page.MustElement("[data-rc-action=revoke]").MustClick()
 	waitForJSBool(t, page, `()=>!!document.querySelector('.modal-overlay.active')`)
+	if !page.MustEval(`()=>document.getElementById('shared-modal-title').textContent.includes('Arbeitsrechner')&&document.getElementById('shared-modal-message').textContent.includes('Arbeitsrechner')&&document.getElementById('shared-modal-confirm').textContent.includes('Arbeitsrechner')`).Bool() {
+		t.Fatal("remote-device confirmation must repeat the target name")
+	}
 	page.Keyboard.MustType(input.Escape)
 	waitForJSBool(t, page, `()=>!document.querySelector('.modal-overlay.active')`)
 	if page.MustEval(`()=>remoteWrites.length`).Int() != 1 {
