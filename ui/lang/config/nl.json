@@ -285,7 +285,7 @@
   "config.heartbeat.additional_prompt_placeholder": "bijv. Controleer ook systeemlogs op kritieke fouten...",
   "config.heartbeat.day_window_title": "Dagvenster",
   "config.heartbeat.night_window_title": "Nachtvenster",
-  "config.heartbeat.window_start_label": "Starten",
+  "config.heartbeat.window_start_label": "Begin",
   "config.heartbeat.window_end_label": "Einde",
   "config.heartbeat.window_interval_label": "Interval",
   "config.heartbeat.interval_15m": "15 minuten",
