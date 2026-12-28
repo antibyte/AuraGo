@@ -76,6 +76,7 @@ func TestConfigManusTranslationsAreComplete(t *testing.T) {
 		"config.manus.allowed_projects",
 		"config.manus.allowed_connectors",
 		"config.manus.allowed_skills",
+		"config.manus.status_draft_changed",
 		"config.manus.danger_confirm_title",
 		"help.manus.read_only",
 		"help.manus.allowed_skills",

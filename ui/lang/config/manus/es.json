@@ -41,6 +41,7 @@
   "config.manus.status_loading": "Cargando el estado de Manus...",
   "config.manus.status_missing_key": "Falta la clave API de Manus",
   "config.manus.status_ready": "Clave guardada; conexión sin verificar",
+  "config.manus.status_draft_changed": "Cambios sin guardar; conexión sin verificar",
   "config.manus.test_connection": "Probar conexión",
   "config.manus.test_failed": "Falló la prueba de conexión con Manus",
   "config.manus.test_ok": "La API de Manus está disponible",

@@ -41,6 +41,7 @@
   "config.manus.status_loading": "Indlæser Manus-status...",
   "config.manus.status_missing_key": "Manus API-nøgle mangler",
   "config.manus.status_ready": "Nøglen er gemt; forbindelsen er ikke testet",
+  "config.manus.status_draft_changed": "Ugemte ændringer; forbindelsen er ikke testet",
   "config.manus.test_connection": "Test forbindelse",
   "config.manus.test_failed": "Manus-forbindelsestest mislykkedes",
   "config.manus.test_ok": "Manus API kan nås",

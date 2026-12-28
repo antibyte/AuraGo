@@ -41,6 +41,7 @@
   "config.manus.status_loading": "Wczytywanie stanu Manus...",
   "config.manus.status_missing_key": "Brakuje klucza API Manus",
   "config.manus.status_ready": "Klucz zapisany; połączenie niezweryfikowane",
+  "config.manus.status_draft_changed": "Niezapisane zmiany; połączenie niezweryfikowane",
   "config.manus.test_connection": "Sprawdź połączenie",
   "config.manus.test_failed": "Test połączenia Manus nie powiódł się",
   "config.manus.test_ok": "API Manus jest dostępne",

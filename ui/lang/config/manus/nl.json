@@ -41,6 +41,7 @@
   "config.manus.status_loading": "Manus-status laden...",
   "config.manus.status_missing_key": "Manus API-sleutel ontbreekt",
   "config.manus.status_ready": "Sleutel opgeslagen; verbinding niet geverifieerd",
+  "config.manus.status_draft_changed": "Niet-opgeslagen wijzigingen; verbinding niet geverifieerd",
   "config.manus.test_connection": "Verbinding testen",
   "config.manus.test_failed": "Manus-verbindingstest mislukt",
   "config.manus.test_ok": "Manus API bereikbaar",

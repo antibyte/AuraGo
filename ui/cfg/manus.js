@@ -11,7 +11,9 @@ const manusCatalogState = {
     loading: false,
     actionsEnabled: false,
     lastProbeStatus: null,
-    probeSequence: 0
+    probeSequence: 0,
+    probeController: null,
+    observedDraftFingerprint: ''
 };
 
 function manusConfig() {
@@ -36,9 +38,9 @@ function manusConfig() {
 }
 
 async function renderManusSection(section) {
+    manusInvalidateProbe(false);
     const cfg = manusConfig();
     manusCatalogState.actionsEnabled = false;
-    manusCatalogState.lastProbeStatus = null;
     const actionsDisabled = ' disabled';
     let html = '<div class="cfg-section active">';
     html += '<div class="section-header">' + section.label + '</div>';
@@ -83,8 +85,50 @@ async function renderManusSection(section) {
     html += '<div class="cfg-note-banner cfg-note-banner-warning manus-default-skills-note">' + t('config.manus.default_skills_note') + '</div></div>';
 
     document.getElementById('content').innerHTML = html;
+    manusWatchDraftChanges();
     attachChangeListeners();
+    manusCatalogState.observedDraftFingerprint = JSON.stringify(cfgDraftPatch(['manus']));
     await manusRefreshStatus();
+}
+
+function manusInvalidateProbe(draftChanged) {
+    manusCatalogState.probeSequence += 1;
+    if (manusCatalogState.probeController) {
+        manusCatalogState.probeController.abort();
+        manusCatalogState.probeController = null;
+    }
+    manusCatalogState.lastProbeStatus = null;
+    if (!draftChanged) return;
+    const status = { state: 'unknown', detail: t('config.manus.status_draft_changed') };
+    manusCatalogState.lastProbeStatus = status;
+    const banner = document.getElementById('manus-status-banner');
+    if (banner) cfgStatusBanner(banner, status.state, { detail: status.detail });
+    const result = document.getElementById('manus-test-result');
+    if (result) {
+        const freshResult = result.cloneNode(false);
+        freshResult.textContent = '';
+        delete freshResult.dataset.state;
+        freshResult.classList.remove('is-success', 'is-warning', 'is-danger');
+        result.replaceWith(freshResult);
+    }
+}
+
+function manusWatchDraftChanges() {
+    const content = document.getElementById('content');
+    if (!content || content.dataset.manusProbeWatch === 'true') return;
+    content.dataset.manusProbeWatch = 'true';
+    const invalidate = event => {
+        const target = event.target;
+        if (!target || typeof target.matches !== 'function' || !target.matches('[data-path^="manus."]')) return;
+        queueMicrotask(() => {
+            const fingerprint = JSON.stringify(cfgDraftPatch(['manus']));
+            if (fingerprint === manusCatalogState.observedDraftFingerprint) return;
+            manusCatalogState.observedDraftFingerprint = fingerprint;
+            manusInvalidateProbe(true);
+        });
+    };
+    content.addEventListener('input', invalidate, true);
+    content.addEventListener('change', invalidate, true);
 }
 
 function manusSetActionAvailability(enabled) {
@@ -158,19 +202,30 @@ async function manusRefreshStatus() {
 async function manusTestConnection() {
     const btn = document.getElementById('manus-test-btn');
     let probeSequence = 0;
+    let submittedDraftFingerprint = '';
     const outcome = await cfgActionResult(btn, async () => {
         probeSequence = ++manusCatalogState.probeSequence;
+        const submittedDraft = cfgDraftPatch(['manus']);
+        submittedDraftFingerprint = JSON.stringify(submittedDraft);
+        manusCatalogState.observedDraftFingerprint = submittedDraftFingerprint;
+        const controller = typeof AbortController === 'function' ? new AbortController() : null;
+        manusCatalogState.probeController = controller;
         const banner = document.getElementById('manus-status-banner');
         const pending = { state: 'checking', detail: t('config.manus.testing') };
         manusCatalogState.lastProbeStatus = pending;
         if (banner) cfgStatusBanner(banner, pending.state, { detail: pending.detail });
-        const resp = await fetch('/api/manus/test', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ draft: cfgDraftPatch(['manus']) })
-        });
-        if (resp.ok && manusCatalogState.actionsEnabled) await manusLoadCatalogs(false);
-        return resp;
+        try {
+            const resp = await fetch('/api/manus/test', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ draft: submittedDraft }),
+                ...(controller ? { signal: controller.signal } : {})
+            });
+            if (resp.ok && manusCatalogState.actionsEnabled) await manusLoadCatalogs(false);
+            return resp;
+        } finally {
+            if (manusCatalogState.probeController === controller) manusCatalogState.probeController = null;
+        }
     }, {
         target: 'manus-test-result',
         pending: t('config.manus.testing'),
@@ -181,6 +236,11 @@ async function manusTestConnection() {
         failure: t('config.manus.test_failed') + ':'
     });
     if (!probeSequence || outcome.skipped || probeSequence !== manusCatalogState.probeSequence) return outcome;
+    if (JSON.stringify(cfgDraftPatch(['manus'])) !== submittedDraftFingerprint) {
+        manusCatalogState.observedDraftFingerprint = JSON.stringify(cfgDraftPatch(['manus']));
+        manusInvalidateProbe(true);
+        return outcome;
+    }
 
     const state = outcome.state === 'success' ? 'connected' : (outcome.state === 'warning' ? 'degraded' : 'error');
     const detail = outcome.state === 'success'
