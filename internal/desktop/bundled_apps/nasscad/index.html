@@ -12682,8 +12682,8 @@ let _journalQueue = [];
 // pour que le drain de _journalQueue en fin de fonction ne rappelle jamais
 // undoPush() (qui recapturerait un snapshot périmé) — il rejoue directement
 // _commitJournal() avec le snap déjà gelé au moment de la mise en file.
-async function undoPush(label='action'){
-  const snap = _journalData();                // capture SYNCHRONE — AVANT tout busy-check/await
+async function undoPush(label='action', capturedSnapshot){
+  const snap = capturedSnapshot || _journalData();                // capture SYNCHRONE — AVANT tout busy-check/await
   if(_journalBusy){
     return new Promise(resolve => { _journalQueue.push({label, snap, resolve}); });
   }
@@ -16133,7 +16133,7 @@ async function doCSG(op, holeCutter) {
   const _nm = selObjs.find(o=>o.isManifold===false);
   if (_nm) nasLog('WARN', `CSG on non-manifold object ("${_nm.name}") — attempted anyway, result not guaranteed`);
 
-  undoPush('CSG');
+  const _csgUndoSnapshot = _journalData();
 
   // [AUTO-EXPLODE PRÉ-UNION — Nass 24/07/2026] Systématique, peu importe les
   // conditions : tout compound présent dans la sélection est explosé jusqu'aux
@@ -16620,6 +16620,7 @@ async function doCSG(op, holeCutter) {
           // sur les triangulations irrégulières Manifold.
           resultGeo = await _rawToGeo({ verts: _positions, idx: _indices, nrm: _r.nrm, topo: _r.topo, triKeys: _r.triKeys, meta: _meta }, document.getElementById('csg-spinner-sub'));
 
+          await undoPush('CSG', _csgUndoSnapshot);
           objCnt++;
           const mesh = _buildResultMesh(resultGeo, _nativeFrame);
           scene.add(mesh);
@@ -16700,6 +16701,8 @@ async function doCSG(op, holeCutter) {
           if(!resultGeo || resultGeo.attributes.position.count === 0)
             throw new Error('Empty boolean result — no output solid was produced');
 
+          // Commit history only after the preview has valid geometry.
+          await undoPush('CSG', _csgUndoSnapshot);
           // Créer le mesh preview + l'ajouter à la scène immédiatement
           objCnt++;
           const _meshP = _buildResultMesh(resultGeo);
@@ -16833,6 +16836,7 @@ async function doCSG(op, holeCutter) {
           if(!resultGeo || resultGeo.attributes.position.count === 0)
             throw new Error('Empty boolean result — no output solid was produced');
 
+          await undoPush('CSG', _csgUndoSnapshot);
           // Créer le mesh résultat
           objCnt++;
           const _tq0 = performance.now();

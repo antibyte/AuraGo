@@ -213,6 +213,9 @@ function _sessionJournalPut(label, data){
     }catch(e){ resolve(); }
   });
 }`);
+  text = patchOnce(text,
+    "async function undoPush(label='action'){\n  const snap = _journalData();",
+    "async function undoPush(label='action', capturedSnapshot){\n  const snap = capturedSnapshot || _journalData();");
   text = removeOnce(text, "  if(!_idbReady){ nasLog('WARN','undoPush: IDB not ready — skipped'); return; }\n");
   text = patchOnce(text, 'if(!_undoKeys.length || !_idbReady || _journalBusy || _csgBusy) return;', 'if(!_undoKeys.length || _journalBusy || _csgBusy) return;');
   text = patchOnce(text, 'if(!_redoKeys.length || !_idbReady || _journalBusy || _csgBusy) return;', 'if(!_redoKeys.length || _journalBusy || _csgBusy) return;');
@@ -223,6 +226,18 @@ function _sessionJournalPut(label, data){
   text = patchOnce(text,
     "idbInit().catch(e=>nasLog('ERROR','IDB init: '+e.message));",
     "idbInit().catch(e=>{_sessionUndoNotice();nasLog('ERROR','IDB init: '+e.message);});");
+  text = patchOnce(text,
+    "  undoPush('CSG');\n\n  // [AUTO-EXPLODE PRÉ-UNION — Nass 24/07/2026]",
+    "  const _csgUndoSnapshot = _journalData();\n\n  // [AUTO-EXPLODE PRÉ-UNION — Nass 24/07/2026]");
+  text = patchOnce(text,
+    "resultGeo = await _rawToGeo({ verts: _positions, idx: _indices, nrm: _r.nrm, topo: _r.topo, triKeys: _r.triKeys, meta: _meta }, document.getElementById('csg-spinner-sub'));\n\n          objCnt++;",
+    "resultGeo = await _rawToGeo({ verts: _positions, idx: _indices, nrm: _r.nrm, topo: _r.topo, triKeys: _r.triKeys, meta: _meta }, document.getElementById('csg-spinner-sub'));\n\n          await undoPush('CSG', _csgUndoSnapshot);\n          objCnt++;");
+  text = patchOnce(text,
+    "if(!resultGeo || resultGeo.attributes.position.count === 0)\n            throw new Error('Empty boolean result — no output solid was produced');\n\n          // Créer le mesh preview + l'ajouter à la scène immédiatement\n          objCnt++;",
+    "if(!resultGeo || resultGeo.attributes.position.count === 0)\n            throw new Error('Empty boolean result — no output solid was produced');\n\n          // Commit history only after the preview has valid geometry.\n          await undoPush('CSG', _csgUndoSnapshot);\n          // Créer le mesh preview + l'ajouter à la scène immédiatement\n          objCnt++;");
+  text = patchOnce(text,
+    "if(!resultGeo || resultGeo.attributes.position.count === 0)\n            throw new Error('Empty boolean result — no output solid was produced');\n\n          // Créer le mesh résultat\n          objCnt++;",
+    "if(!resultGeo || resultGeo.attributes.position.count === 0)\n            throw new Error('Empty boolean result — no output solid was produced');\n\n          await undoPush('CSG', _csgUndoSnapshot);\n          // Créer le mesh résultat\n          objCnt++;");
   const menuScript = String.raw`<script>
 (function(){
   const bar = document.getElementById('mbar');

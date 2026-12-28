@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
+	"database/sql"
 	"errors"
 	"fmt"
 	"io"
@@ -16,29 +17,45 @@ import (
 
 var bundledAppAssets = webassets.Namespace("desktop")
 
-const nasscadUpstream = "4.7.0-github.c1f3c69f"
-const nasscadBundledVersion = nasscadUpstream + "-r2"
+const nasscadBundledBaseVersion = "4.7.0-github.c1f3c69f"
+const nasscadBundledVersion = nasscadBundledBaseVersion + "-r3"
 const nasscadDefaultDir = "Apps/nasscad"
-const nasscadPreviousDir = nasscadDefaultDir + "/" + nasscadUpstream
+const nasscadPreviousDir = nasscadDefaultDir + "/" + nasscadBundledBaseVersion
 const nasscadUpgradeDir = nasscadDefaultDir + "/" + nasscadBundledVersion
 const nasscadUpgradeKey = "desktop_bundled_app_nasscad_upgrade_dir"
 
+func isNasscadUpgradeDir(dir string) bool {
+	return dir == nasscadPreviousDir || dir == nasscadPreviousDir+"-r2" || dir == nasscadUpgradeDir
+}
+
+func previousNasscadFingerprint(size int64) (string, bool) {
+	switch size {
+	case 7759708: // 4.7.0-github.c1f3c69f-r2
+		return "bbe2dc53f31647202bd07b5a3a5bcdf10b86a28e354c652d1c1720b2df6bed6a", true
+	case 7754487: // 83adc998
+		return "7e7247353ef97e526ea21cd19a23b0309b8697e1b5634a80ab3f9ae3cf3effb5", true
+	case 5881825: // 6825e845
+		return "4fe1d08665409f3a49092a726c79311ed6da723e1caa49f7b7f42efa2838a23c", true
+	case 6807784: // ba7cc403
+		return "dbbde614e54acf02065d187e2839ccb14574bec46412af6ed4492914d5b4d691", true
+	case 6796343: // 75ff3e10
+		return "1e7d6f063aa0e4b2298dfcfe6adc8d1426c449ea2bae3ecf16f4b73214cadf7b", true
+	case 6790452: // 3dae050a
+		return "c6fc94fb0ef2708fa2ce810e6103591ff31edd03a6fc4adc010aa20e85279090", true
+	default:
+		return "", false
+	}
+}
+
+func matchesPreviousNasscadFingerprint(size int64, hash string) bool {
+	want, ok := previousNasscadFingerprint(size)
+	return ok && hash == want
+}
+
 // Only fingerprints of exact, previously seeded entries qualify for an
 // automatic side-by-side upgrade. Never infer ownership from a version string.
-func previousNasscadEntry(root, appDir string, info os.FileInfo) bool {
-	var want string
-	switch info.Size() {
-	case 7754487: // 83adc998
-		want = "7e7247353ef97e526ea21cd19a23b0309b8697e1b5634a80ab3f9ae3cf3effb5"
-	case 5881825: // 6825e845
-		want = "4fe1d08665409f3a49092a726c79311ed6da723e1caa49f7b7f42efa2838a23c"
-	case 6807784: // ba7cc403
-		want = "dbbde614e54acf02065d187e2839ccb14574bec46412af6ed4492914d5b4d691"
-	case 6796343: // 75ff3e10
-		want = "1e7d6f063aa0e4b2298dfcfe6adc8d1426c449ea2bae3ecf16f4b73214cadf7b"
-	case 6790452: // 3dae050a
-		want = "c6fc94fb0ef2708fa2ce810e6103591ff31edd03a6fc4adc010aa20e85279090"
-	default:
+func previousNasscadEntry(root, entry string, info os.FileInfo) bool {
+	if _, ok := previousNasscadFingerprint(info.Size()); !ok {
 		return false
 	}
 	if !info.Mode().IsRegular() {
@@ -49,14 +66,14 @@ func previousNasscadEntry(root, appDir string, info os.FileInfo) bool {
 		return false
 	}
 	defer dir.Close()
-	file, err := dir.Open(appDir + "/index.html")
+	file, err := dir.Open(entry)
 	if err != nil {
 		return false
 	}
 	defer file.Close()
 	hash := sha256.New()
 	n, err := io.Copy(hash, io.LimitReader(file, info.Size()+1))
-	return err == nil && n == info.Size() && fmt.Sprintf("%x", hash.Sum(nil)) == want
+	return err == nil && n == info.Size() && matchesPreviousNasscadFingerprint(n, fmt.Sprintf("%x", hash.Sum(nil)))
 }
 
 func (s *Service) seedBundledBuiltinAppsLocked(ctx context.Context) error {
@@ -67,41 +84,62 @@ func (s *Service) seedBundledBuiltinAppsLocked(ctx context.Context) error {
 }
 
 func (s *Service) seedNasscadAppLocked(ctx context.Context) error {
+	if selected, info, ok, err := s.selectedNasscadUpgradeEntryLocked(ctx); err != nil {
+		return err
+	} else if ok {
+		if previousNasscadEntry(s.cfg.WorkspaceDir, selected, info) {
+			if err := s.seedNasscadDirLocked(ctx, nasscadUpgradeDir); err != nil {
+				return err
+			}
+			if s.nasscadEntry == "" {
+				s.nasscadEntry = selected
+			}
+			return nil
+		}
+		s.nasscadEntry = selected
+		return nil
+	}
 	dir := nasscadDefaultDir
 	index := filepath.Join(s.cfg.WorkspaceDir, dir, "index.html")
 	if info, err := os.Lstat(index); err == nil {
-		if validateNoSymlinkComponents(s.cfg.WorkspaceDir, index, false) != nil || !previousNasscadEntry(s.cfg.WorkspaceDir, dir, info) {
+		if validateNoSymlinkComponents(s.cfg.WorkspaceDir, index, false) != nil || !previousNasscadEntry(s.cfg.WorkspaceDir, dir+"/index.html", info) {
 			return nil
 		}
-		return s.seedNasscadUpgradeLocked(ctx)
+		return s.seedNasscadDirLocked(ctx, nasscadUpgradeDir)
 	} else if !errors.Is(err, os.ErrNotExist) {
 		return fmt.Errorf("inspect NASSCAD entry: %w", err)
 	}
 	return s.seedNasscadDirLocked(ctx, dir)
 }
 
-func (s *Service) seedNasscadUpgradeLocked(ctx context.Context) error {
-	// If this Desktop already upgraded once, its selected copy can have local edits too.
-	var managed bool
-	if err := s.db.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM desktop_meta WHERE key = ? AND value = ?)`, nasscadUpgradeKey, nasscadPreviousDir).Scan(&managed); err != nil {
-		return fmt.Errorf("check previous NASSCAD installation: %w", err)
-	}
-	if managed {
-		previous := nasscadPreviousDir + "/index.html"
-		index := filepath.Join(s.cfg.WorkspaceDir, previous)
-		if info, err := os.Lstat(index); err == nil {
-			if !info.Mode().IsRegular() || validateNoSymlinkComponents(s.cfg.WorkspaceDir, index, false) != nil {
-				return nil
-			}
-			s.nasscadEntry = previous
-			if !previousNasscadEntry(s.cfg.WorkspaceDir, nasscadPreviousDir, info) {
-				return nil
-			}
-		} else if !errors.Is(err, os.ErrNotExist) {
-			return fmt.Errorf("inspect previous NASSCAD entry: %w", err)
+func (s *Service) selectedNasscadUpgradeEntryLocked(ctx context.Context) (string, os.FileInfo, bool, error) {
+	var dir string
+	if err := s.db.QueryRowContext(ctx, `SELECT value FROM desktop_meta WHERE key = ?`, nasscadUpgradeKey).Scan(&dir); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return "", nil, false, nil
 		}
+		return "", nil, false, fmt.Errorf("read selected NASSCAD directory: %w", err)
 	}
-	return s.seedNasscadDirLocked(ctx, nasscadUpgradeDir)
+	if !isNasscadUpgradeDir(dir) {
+		return "", nil, false, nil
+	}
+	parent := filepath.Join(s.cfg.WorkspaceDir, filepath.FromSlash(dir))
+	if validateNoSymlinkComponents(s.cfg.WorkspaceDir, parent, true) != nil {
+		return "", nil, false, nil
+	}
+	entry := dir + "/index.html"
+	index := filepath.Join(s.cfg.WorkspaceDir, filepath.FromSlash(entry))
+	info, err := os.Lstat(index)
+	if errors.Is(err, os.ErrNotExist) {
+		return "", nil, false, nil
+	}
+	if err != nil {
+		return "", nil, false, fmt.Errorf("inspect selected NASSCAD entry: %w", err)
+	}
+	if !info.Mode().IsRegular() || validateNoSymlinkComponents(s.cfg.WorkspaceDir, index, false) != nil {
+		return "", nil, false, nil
+	}
+	return entry, info, true, nil
 }
 
 func (s *Service) seedNasscadDirLocked(ctx context.Context, dir string) error {

@@ -24,7 +24,7 @@ func TestNasscadDesktopAppAssets(t *testing.T) {
 
 	source := readDesktopAssetText(t, "js/desktop/apps/nasscad.js")
 	for _, want := range []string{
-		"Apps/nasscad/index.html", "ctx.workspaceEntry",
+		"Apps/nasscad/index.html", "ctx.workspaceEntry", `(?:-r[23])?`,
 		"window.NasscadApp = { render, dispose }",
 		"vd-nasscad-frame vd-generated-frame",
 		"desktopEmbedURL",
