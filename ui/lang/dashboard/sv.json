@@ -1,4 +1,5 @@
 {
+  "dashboard.knowledge_quality_sample": "Urval · visar {shown} av {total}",
   "dashboard.knowledge_quality_conflicting_properties": "Antal egenskaper med olika värden i den här gruppen är {count}.",
   "dashboard.knowledge_quality_merge_keep_target": "Jämför båda noderna först. Ifyllda värden i målnoden behålls.",
   "dashboard.integration_ollama_managed": "Hanterad Ollama",

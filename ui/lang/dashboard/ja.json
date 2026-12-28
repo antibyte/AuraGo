@@ -1,4 +1,5 @@
 {
+  "dashboard.knowledge_quality_sample": "サンプル · 全{total}件中{shown}件を表示",
   "dashboard.knowledge_quality_conflicting_properties": "このグループ内で値が異なるプロパティは {count} 件です。",
   "dashboard.knowledge_quality_merge_keep_target": "先に両方のノードを比較してください。統合先ノードの空でない値が保持されます。",
   "dashboard.integration_ollama_managed": "管理対象の Ollama",

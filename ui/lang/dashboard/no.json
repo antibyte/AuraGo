@@ -1,4 +1,5 @@
 {
+  "dashboard.knowledge_quality_sample": "Utvalg · viser {shown} av {total}",
   "dashboard.knowledge_quality_conflicting_properties": "Antall egenskaper med ulike verdier i denne gruppen er {count}.",
   "dashboard.knowledge_quality_merge_keep_target": "Sammenlign begge nodene først. Utfylte verdier i målnoden beholdes.",
   "dashboard.integration_ollama_managed": "Administrert Ollama",

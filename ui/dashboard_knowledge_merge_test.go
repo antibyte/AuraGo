@@ -29,7 +29,7 @@ func TestDashboardKnowledgeGraphMergeBrowser(t *testing.T) {
 		switch r.URL.Path {
 		case "/api/knowledge-graph/quality":
 			const group = `{"label":"Storage","ids":["storage_node","storagenode"],"count":2,"recommended_target_id":"storagenode","conflicting_properties":3}`
-			io.WriteString(w, `{"duplicate_candidates":[`+group+`],"id_duplicate_candidates":[`+group+`]}`)
+			io.WriteString(w, `{"duplicate_groups":1,"id_duplicate_groups":9,"isolated_nodes":123,"isolated_sample":[{"id":"sample"}],"duplicate_candidates":[`+group+`],"id_duplicate_candidates":[`+group+`]}`)
 		case "/api/knowledge-graph/node":
 			io.WriteString(w, `{"node":{"id":"storagenode","label":"Storage","properties":{"source":"example source"}}}`)
 		case "/api/knowledge-graph/merge":
@@ -53,6 +53,10 @@ func TestDashboardKnowledgeGraphMergeBrowser(t *testing.T) {
 		page.MustSetViewport(width, 844, 1, false)
 		err := page.MustEval(`() => {
 			const root = document.querySelector('#knowledge-quality-id-duplicates');
+			const ids = root.querySelector('caption')?.textContent || '';
+			const isolated = document.querySelector('#knowledge-quality-isolated caption')?.textContent || '';
+			if (!ids.includes('1') || !ids.includes('9') || !isolated.includes('123')
+				|| document.querySelector('#knowledge-quality-duplicates caption')) return 'incorrect sample size';
 			const actions = [...root.querySelectorAll('button[data-kg-merge-source]')];
 			if (actions.length !== 2 || actions[0].dataset.kgMergeTarget !== 'storagenode') return 'missing merge direction';
 			for (const button of actions) {

@@ -231,6 +231,19 @@
             renderKnowledgeGraphQualityNodeList(generic, report?.generic_sample, 'dashboard.knowledge_quality_empty_generic');
             renderKnowledgeGraphDuplicateCandidates(duplicates, report?.duplicate_candidates, 'dashboard.knowledge_quality_empty_duplicates', false);
             renderKnowledgeGraphDuplicateCandidates(idDuplicates, report?.id_duplicate_candidates, 'dashboard.knowledge_quality_empty_id_duplicates', true);
+
+            const showSampleSize = (container, total) => {
+                const table = container.querySelector('table');
+                const shown = table?.tBodies[0]?.rows.length;
+                if (shown && shown < total) {
+                    table.createCaption().textContent = t('dashboard.knowledge_quality_sample', { shown, total });
+                }
+            };
+            showSampleSize(isolated, report?.isolated_nodes);
+            showSampleSize(untyped, report?.untyped_nodes);
+            showSampleSize(generic, report?.generic_nodes);
+            showSampleSize(duplicates, report?.duplicate_groups);
+            showSampleSize(idDuplicates, report?.id_duplicate_groups);
         }
 
         function renderKnowledgeGraphQualityNodeList(container, nodes, emptyKey) {

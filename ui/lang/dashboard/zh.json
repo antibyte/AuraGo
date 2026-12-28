@@ -1,4 +1,5 @@
 {
+  "dashboard.knowledge_quality_sample": "抽样 · 共 {total} 条，显示 {shown} 条",
   "dashboard.knowledge_quality_conflicting_properties": "此组中有 {count} 个属性的值不同。",
   "dashboard.knowledge_quality_merge_keep_target": "请先比较两个节点。合并时会保留目标节点的非空值。",
   "dashboard.integration_ollama_managed": "托管的 Ollama",

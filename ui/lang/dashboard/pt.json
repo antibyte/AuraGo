@@ -1,4 +1,5 @@
 {
+  "dashboard.knowledge_quality_sample": "Amostra · {shown} de {total} em exibição",
   "dashboard.knowledge_quality_conflicting_properties": "Propriedades com valores diferentes neste grupo ({count})",
   "dashboard.knowledge_quality_merge_keep_target": "Compara primeiro os dois nós. Os valores não vazios do nó de destino são mantidos.",
   "dashboard.integration_ollama_managed": "Ollama gerenciado",

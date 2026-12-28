@@ -1,4 +1,5 @@
 {
+  "dashboard.knowledge_quality_sample": "Steekproef · {shown} van {total} weergegeven",
   "dashboard.knowledge_quality_conflicting_properties": "Eigenschappen met verschillende waarden in deze groep ({count})",
   "dashboard.knowledge_quality_merge_keep_target": "Vergelijk eerst beide knooppunten. Ingevulde waarden van het doelknooppunt blijven behouden.",
   "dashboard.integration_ollama_managed": "Beheerde Ollama",

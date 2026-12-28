@@ -1,4 +1,5 @@
 {
+  "dashboard.knowledge_quality_sample": "Próbka · wyświetlono {shown} z {total}",
   "dashboard.knowledge_quality_conflicting_properties": "Liczba właściwości o różnych wartościach w tej grupie wynosi {count}.",
   "dashboard.knowledge_quality_merge_keep_target": "Najpierw porównaj oba węzły. Wartości węzła docelowego zostaną zachowane, jeśli nie są puste.",
   "dashboard.integration_ollama_managed": "Zarządzana instancja Ollama",
