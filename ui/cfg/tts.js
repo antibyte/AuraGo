@@ -1,5 +1,14 @@
 // cfg/tts.js — TTS config section with Piper voice browser
 
+let piperVoiceRequestSequence = 0;
+let piperVoiceRequestController = null;
+
+function piperInvalidateVoiceRequest() {
+    piperVoiceRequestSequence++;
+    piperVoiceRequestController?.abort();
+    piperVoiceRequestController = null;
+}
+
 const ttsCloudProviders = {
     xai: { name: 'xAI', voice: 'eve', voices: ['eve', 'ara', 'leo', 'rex', 'sal', 'carina', 'zagan', 'helix', 'orion', 'luna', 'iris', 'altair', 'zenith', 'perseus', 'helios', 'lux', 'kepler', 'rigel', 'cosmo', 'celeste', 'ursa', 'sirius', 'lumen', 'castor', 'naksh', 'atlas', 'aurora', 'liora'] },
     openai: { name: 'OpenAI', voice: 'coral', voices: ['alloy', 'ash', 'ballad', 'coral', 'echo', 'fable', 'nova', 'onyx', 'sage', 'shimmer', 'verse', 'marin', 'cedar'], model: 'gpt-4o-mini-tts', models: ['gpt-4o-mini-tts', 'tts-1', 'tts-1-hd'], notice: 'openai_retirement_help' },
@@ -8,6 +17,7 @@ const ttsCloudProviders = {
 };
 
 function renderTTSSection(section) {
+    piperInvalidateVoiceRequest();
     const data = window.AuraConfigState?.get('tts') || configData['tts'] || {};
     const piperData = data.piper || {};
     const piperEnabled = piperData.enabled === true;
@@ -317,7 +327,7 @@ function renderTTSSection(section) {
     const piperToggle = document.querySelector('[data-path="tts.piper.enabled"]');
     if (piperToggle) {
         piperToggle.id = 'tts-piper-enabled-toggle';
-        piperToggle.addEventListener('click', () => Promise.resolve().then(piperSyncVoiceBrowserAvailability));
+        piperToggle.addEventListener('click', () => piperSyncVoiceBrowserAvailability(piperToggle.classList.contains('on')));
     }
     piperSyncVoiceBrowserAvailability();
 
@@ -503,8 +513,7 @@ function piperCheckStatus() {
     }, { checkingDetail: t('config.tts.piper_checking') });
 }
 
-function piperSyncVoiceBrowserAvailability() {
-    const enabled = document.querySelector('[data-path="tts.piper.enabled"]')?.classList.contains('on') === true;
+function piperSyncVoiceBrowserAvailability(enabled = document.querySelector('[data-path="tts.piper.enabled"]')?.classList.contains('on') === true) {
     const button = document.getElementById('piper-browse-voices-btn');
     const note = document.getElementById('piper-voice-disabled-note');
     if (button) {
@@ -513,6 +522,13 @@ function piperSyncVoiceBrowserAvailability() {
         else button.setAttribute('aria-describedby', 'piper-voice-disabled-note');
     }
     if (note) note.hidden = enabled;
+    if (!enabled) {
+        piperInvalidateVoiceRequest();
+        if (document.getElementById('tts-voice-dialog')?.classList.contains('active')) {
+            piperCloseVoiceModal();
+            document.getElementById('tts-piper-enabled-toggle')?.focus();
+        }
+    }
 }
 
 function supertonicCheckStatus() {
@@ -600,16 +616,33 @@ function piperBrowseVoices() {
     if (!ttsVoiceDialog('tts-voice-dialog', t('config.tts.piper_voice_browser_title'), 'piper-voice-list')) return;
     openModal('tts-voice-dialog');
     const list = document.getElementById('piper-voice-list');
-    if (list) cfgListState(list, { state: 'loading', title: t('config.tts.piper_loading_voices') });
+    const input = document.getElementById('piper-voice-input');
+    if (!list || !input) return;
+    piperVoiceRequestController?.abort();
+    const requestId = ++piperVoiceRequestSequence;
+    const controller = new AbortController();
+    piperVoiceRequestController = controller;
+    const isCurrent = () => requestId === piperVoiceRequestSequence
+        && piperVoiceRequestController === controller
+        && activeSection === 'tts'
+        && document.getElementById('piper-voice-list') === list
+        && document.getElementById('piper-voice-input') === input
+        && document.getElementById('tts-voice-dialog')?.classList.contains('active') === true
+        && document.querySelector('[data-path="tts.piper.enabled"]')?.classList.contains('on') === true;
+    cfgListState(list, { state: 'loading', title: t('config.tts.piper_loading_voices') });
 
-    fetch('/api/piper/voices')
-        .then(r => r.json())
+    fetch('/api/piper/voices', { signal: controller.signal })
+        .then(async response => ({ response, body: await response.json() }))
         .then(res => {
-            if (res.error) {
-                cfgListState(list, { state: 'error', title: t('config.tts.piper_voice_error'), text: res.error, retry: piperBrowseVoices });
+            if (!isCurrent()) return;
+            if (!res.response.ok || res.body.error) {
+                const detail = typeof res.body.error === 'string' && res.body.error.trim()
+                    ? res.body.error.trim()
+                    : t('config.tts.piper_voice_error');
+                cfgListState(list, { state: 'error', title: t('config.tts.piper_voice_error'), text: detail, retry: piperBrowseVoices });
                 return;
             }
-            const voices = res.voices || [];
+            const voices = Array.isArray(res.body.voices) ? res.body.voices : [];
             if (voices.length === 0) {
                 cfgListState(list, { state: 'empty', title: t('config.tts.piper_no_voices') });
                 return;
@@ -618,7 +651,7 @@ function piperBrowseVoices() {
             for (const v of voices) {
                 const langs = (v.languages || []).join(', ');
                 const installed = v.installed ? cfgIcon('check', { label: t('config.tts.phonon_installed') }) + ' ' : '';
-                html += '<div class="tts-voice-item" onclick="piperSelectVoice(' + cfgJsArg(v.name) + ')">';
+                html += '<div class="tts-voice-item" data-piper-request-id="' + requestId + '" onclick="piperSelectVoice(' + cfgJsArg(v.name) + ',' + requestId + ')">';
                 html += '<div class="tts-voice-item-name">' + installed + escapeHtml(v.name) + '</div>';
                 if (v.description) html += '<div class="tts-voice-item-desc">' + escapeHtml(v.description) + '</div>';
                 if (langs) html += '<div class="tts-voice-item-lang">' + cfgIcon('globe') + ' ' + escapeHtml(langs) + '</div>';
@@ -627,17 +660,22 @@ function piperBrowseVoices() {
             list.innerHTML = html;
         })
         .catch(() => {
-            cfgListState(list, { state: 'error', title: t('config.tts.piper_voice_error'), retry: piperBrowseVoices });
+            if (isCurrent()) cfgListState(list, { state: 'error', title: t('config.tts.piper_voice_error'), text: t('config.tts.piper_voice_error'), retry: piperBrowseVoices });
         });
 }
 
-function piperSelectVoice(name) {
+function piperSelectVoice(name, requestId) {
+    if (requestId !== piperVoiceRequestSequence
+        || activeSection !== 'tts'
+        || document.getElementById('tts-voice-dialog')?.classList.contains('active') !== true
+        || document.querySelector('[data-path="tts.piper.enabled"]')?.classList.contains('on') !== true) return;
     const input = document.getElementById('piper-voice-input');
-    if (input) {
+    if (input && input.isConnected) {
+        piperInvalidateVoiceRequest();
         input.value = name;
         input.dispatchEvent(new Event('input', { bubbles: true }));
+        piperCloseVoiceModal();
     }
-    piperCloseVoiceModal();
 }
 
 function piperCloseVoiceModal() {
