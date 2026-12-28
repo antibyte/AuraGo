@@ -14048,13 +14048,27 @@ void main(){
         return { width: steps * aspect.width, height: steps * aspect.height };
     }
 
-    // The room a window may use: the workspace without its margin and the taskbar.
+    function windowTaskbarReserve(workspaceRect) {
+        const taskbar = document.querySelector('.vd-taskbar');
+        if (!taskbar) return 0;
+        if (shellLayout() === 'taskbar') return taskbar.offsetHeight;
+        if (!isCompactViewport() && !(workspaceRect && workspaceRect.height <= 500)) return 0;
+        const taskbarRect = taskbar.getBoundingClientRect();
+        const dock = taskbar.querySelector('.vd-taskbar-apps');
+        const dockRect = dock && dock.getBoundingClientRect();
+        const bottom = Number.isFinite(workspaceRect && workspaceRect.bottom)
+            ? workspaceRect.bottom
+            : window.innerHeight;
+        const occlusionTop = dockRect && dockRect.height > 0 ? Math.min(taskbarRect.top, dockRect.top) : taskbarRect.top;
+        return Math.max(taskbar.offsetHeight, Math.ceil(bottom - occlusionTop));
+    }
+
+    // The room a window may use: the workspace without its margin and the taskbar/dock.
     function windowWorkspaceSize() {
         const workspace = $('vd-workspace') || document.body;
         const workspaceRect = workspace.getBoundingClientRect();
         const margin = 16;
-        const taskbar = document.querySelector('.vd-taskbar');
-        const taskbarReserve = (shellLayout() === 'taskbar' && taskbar) ? taskbar.offsetHeight : 0;
+        const taskbarReserve = windowTaskbarReserve(workspaceRect);
         return {
             width: Math.max(1, workspaceRect.width - margin * 2),
             height: Math.max(1, workspaceRect.height - taskbarReserve - margin * 2)
@@ -14076,8 +14090,7 @@ void main(){
         const topStart = 72;
         const stepX = 28;
         const stepY = 24;
-        const taskbar = document.querySelector('.vd-taskbar');
-        const taskbarReserve = (shellLayout() === 'taskbar' && taskbar) ? taskbar.offsetHeight : 0;
+        const taskbarReserve = windowTaskbarReserve(workspaceRect);
         const maxLeft = Math.max(margin, workspaceRect.width - size.width - margin);
         const maxTop = Math.max(margin, workspaceRect.height - taskbarReserve - size.height - margin);
         const slotsX = Math.max(1, Math.floor((maxLeft - margin) / stepX) + 1);
@@ -14425,6 +14438,12 @@ void main(){
             });
         }
         const isResizable = appId !== 'calculator';
+        const viewportRestoreSize = !isResizable && (!sessionRestore || (!sessionRestore.maximized && !sessionRestore.snapped))
+            ? {
+                width: Number(sessionRestore && sessionRestore.width) || requestedSize.width,
+                height: Number(sessionRestore && sessionRestore.height) || requestedSize.height
+            }
+            : null;
 
         win.style.minWidth = Math.min(WINDOW_MIN_W, size.width) + 'px';
         win.style.minHeight = Math.min(WINDOW_MIN_H, size.height) + 'px';
@@ -14432,8 +14451,9 @@ void main(){
         win.style.minHeight = Math.min(minSize.height, size.height) + 'px';
 
         if (!isResizable) {
-            win.style.maxWidth = size.width + 'px';
-            win.style.maxHeight = size.height + 'px';
+            const maxSize = viewportRestoreSize || size;
+            win.style.maxWidth = maxSize.width + 'px';
+            win.style.maxHeight = maxSize.height + 'px';
         }
         if (!isResizable || (isMobileMode && forceMaximized)) {
             win.style.resize = 'none';
@@ -14462,7 +14482,7 @@ void main(){
         delete windowContext.importToken;
         if (windowContext.sessionRestore) delete windowContext.sessionRestore;
         if (windowContext.path != null) windowContext.path = normalizeDesktopPath(windowContext.path);
-        state.windows.set(id, { id, sessionKey: sessionRestore?.key || id, appId, title, element: win, maximized: false, restoreBounds: null, context: windowContext, spaceId: win.dataset.spaceId, alwaysOnTop: !!(sessionRestore && sessionRestore.alwaysOnTop) });
+        state.windows.set(id, { id, sessionKey: sessionRestore?.key || id, appId, title, element: win, maximized: false, restoreBounds: null, viewportRestoreSize, context: windowContext, spaceId: win.dataset.spaceId, alwaysOnTop: !!(sessionRestore && sessionRestore.alwaysOnTop) });
         wireWindow(win, id);
         emitDesktopWindowEffect('open', id, { silent: !!sessionRestore });
         animateThen(win, 'vd-window-opening', themeMotionMs('open'));
@@ -15811,17 +15831,17 @@ function wireWindow(win, id) {
 
     function workspaceBoundsForWindow() {
         const layer = $('vd-window-layer');
-        const taskbar = document.querySelector('.vd-taskbar');
         const width = (layer && layer.clientWidth) || window.innerWidth;
         const layerTop = layer ? layer.getBoundingClientRect().top : 0;
         let height = Math.min(
             (layer && layer.clientHeight) || window.innerHeight,
             Math.max(1, window.innerHeight - layerTop)
         );
-        if (shellLayout() === 'taskbar' && taskbar) {
-            height = Math.max(1, height - taskbar.offsetHeight);
-        } else if (isCompactViewport() && window.visualViewport) {
-            height = Math.min(height, Math.max(1, window.visualViewport.height - ((taskbar && taskbar.offsetHeight) || 0)));
+        const taskbarReserve = windowTaskbarReserve({ height: window.innerHeight, bottom: window.innerHeight });
+        if (shellLayout() === 'taskbar' && taskbarReserve) {
+            height = Math.max(1, height - taskbarReserve);
+        } else if ((isCompactViewport() || window.innerHeight <= 500) && window.visualViewport) {
+            height = Math.min(height, Math.max(1, window.visualViewport.height - taskbarReserve));
         }
         return { width, height };
     }
@@ -16027,6 +16047,22 @@ function wireWindow(win, id) {
                 return;
             }
             if (mobile) return;
+            if (item.viewportRestoreSize) {
+                const limits = windowLayoutLimits(win);
+                const bounds = windowBounds(win);
+                const width = Math.min(item.viewportRestoreSize.width, limits.width);
+                const height = Math.min(item.viewportRestoreSize.height, limits.height);
+                const start = {
+                    left: Math.max(0, Math.min(bounds.left, limits.width - width)),
+                    top: Math.max(0, Math.min(bounds.top, limits.height - height)),
+                    width,
+                    height
+                };
+                const before = `${win.style.left}|${win.style.top}|${win.style.width}|${win.style.height}`;
+                applyResize(win, 'se', start, 0, 0);
+                changed ||= before !== `${win.style.left}|${win.style.top}|${win.style.width}|${win.style.height}`;
+                return;
+            }
             const bounds = windowBounds(win);
             if (!bounds.width) bounds.width = parseFloat(win.style.width) || WINDOW_MIN_W;
             if (!bounds.height) bounds.height = parseFloat(win.style.height) || WINDOW_MIN_H;
@@ -38596,9 +38632,16 @@ if (appId === 'pixel') {
 
         const closeDrawer = () => {
             drawer.classList.remove('open');
+            drawer.setAttribute('aria-hidden', 'true');
+            drawer.setAttribute('inert', '');
             backdrop.classList.remove('active');
-            if (drawerBtn) drawerBtn.setAttribute('aria-expanded', 'false');
-            window.setTimeout(() => { if (!drawer.classList.contains('open')) backdrop.hidden = true; }, 220);
+            if (drawerBtn) {
+                drawerBtn.setAttribute('aria-expanded', 'false');
+                if (drawerBtn.getClientRects().length) drawerBtn.focus();
+            }
+            window.setTimeout(() => {
+                if (!drawer.classList.contains('open')) backdrop.hidden = true;
+            }, 220);
         };
 
         if (drawer.classList.contains('open')) {
@@ -38609,6 +38652,8 @@ if (appId === 'pixel') {
 
         desktopSound('menu.open');
         drawer.classList.add('open');
+        drawer.setAttribute('aria-hidden', 'false');
+        drawer.removeAttribute('inert');
         backdrop.hidden = false;
         if (drawerBtn) drawerBtn.setAttribute('aria-expanded', 'true');
         window.requestAnimationFrame(() => backdrop.classList.add('active'));
@@ -38619,7 +38664,11 @@ if (appId === 'pixel') {
             const closeBtn = document.getElementById('vd-widget-drawer-close');
             if (closeBtn) closeBtn.addEventListener('click', closeDrawer);
             document.addEventListener('keydown', (event) => {
-                if (event.key === 'Escape' && drawer.classList.contains('open')) closeDrawer();
+                if (event.key === 'Escape' && drawer.classList.contains('open')) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    closeDrawer();
+                }
             });
         }
 
