@@ -22,7 +22,7 @@ func TestDesktopPetAndLeafyOcclusionTabOrderBrowser(t *testing.T) {
 		}),
 	}).CancelTimeout().Timeout(2 * time.Minute)
 	page.MustSetViewport(390, 844, 1, false)
-	page.MustWait(`()=>document.querySelector('.vd-pet-sprite[role="button"]')`)
+	page.MustWait(`()=>!!document.querySelector('.vd-pet-sprite[role="button"]')`)
 	page.MustEval(`async()=>{
 		const sprite=document.querySelector('.vd-pet-sprite');
 		// The browser case concerns the real keyboard-operable model-pet shell, not its WebGL draw.
@@ -41,7 +41,8 @@ func TestDesktopPetAndLeafyOcclusionTabOrderBrowser(t *testing.T) {
 			readonly:()=>false
 		});
 	}`)
-	page.MustWait(`()=>!!window.AuraLeafy?.active?.layout && document.querySelector('.vd-leafy-pot')?.tabIndex===0`)
+	page.MustWait(`()=>document.querySelectorAll('.vd-pet-sprite,.vd-leafy-pot,.vd-leafy-move').length===3 &&
+		!!window.AuraLeafy?.active?.layout && document.querySelector('.vd-leafy-pot')?.tabIndex===0`)
 	if !page.MustEval(`()=>{
 		const sprite=document.querySelector('.vd-pet-sprite'),rect=sprite.getBoundingClientRect();
 		return sprite.tabIndex===0 && rect.left>=0 && rect.right<=innerWidth+0.5 &&
@@ -50,7 +51,7 @@ func TestDesktopPetAndLeafyOcclusionTabOrderBrowser(t *testing.T) {
 		t.Fatal("the model pet must stay visible at narrow width without rewriting its saved position")
 	}
 
-	page.MustEval(`()=>{localStorage.removeItem('docker-manager.ui.v1');auditTest.openApp('docker-manager')}`)
+	page.MustEval(`()=>{localStorage.setItem('docker-manager.ui.v1',JSON.stringify({section:'containers'}));return auditTest.openApp('docker-manager')}`)
 	page.MustWait(`()=>!!document.querySelector('[data-dm-app] [data-refresh]') && document.querySelectorAll('.dm-row').length>0`)
 	page.MustElement(`.vd-window[data-app-id="docker-manager"] [data-action="maximize"]`).MustClick()
 	page.MustWait(`()=>document.querySelector('.vd-window[data-app-id="docker-manager"]')?.classList.contains('maximized') &&
@@ -69,7 +70,7 @@ func TestDesktopPetAndLeafyOcclusionTabOrderBrowser(t *testing.T) {
 		t.Fatal("the taskbar Leafy care launcher must stay keyboard reachable above the maximized window")
 	}
 	page.MustElement(".vd-leafy-shell").MustClick()
-	page.MustWait(`()=>!document.querySelector('.vd-leafy-panel').hidden && document.activeElement.closest('.vd-leafy-panel')`)
+	page.MustWait(`()=>!document.querySelector('.vd-leafy-panel').hidden && !!document.activeElement.closest('.vd-leafy-panel')`)
 	page.MustElement(`.vd-leafy-panel [data-action="close"]`).MustClick()
 
 	page.MustElement(`.vd-window[data-app-id="docker-manager"] [data-action="minimize"]`).MustClick()
