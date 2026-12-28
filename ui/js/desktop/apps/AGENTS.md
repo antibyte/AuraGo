@@ -173,7 +173,7 @@
 
 ## Disk Management
 
-- `disk-management.js` renders host disk inventory, assignments and File Manager launches. Show setup reasons below the toolbar and link to Virtual Desktop Config for actionable states. Use server-issued volume and assignment IDs, scope pending fetches to the window and signal changes through `aurago:disk-mounts`. Verify `TestDesktopDiskManagementBrowser` in Standard and Fruity.
+- `disk-management.js` renders host disk inventory, assignments and File Manager launches. Show setup reasons below the toolbar and link actionable states directly to their config target: `disk_disabled` focuses the enable toggle; unavailable or pairing states focus a labeled setup region. Keep both targets visibly highlighted and keyboard reachable. Use server-issued volume and assignment IDs, scope pending fetches to the window and signal changes through `aurago:disk-mounts`. Verify `TestDesktopDiskManagementBrowser` in Standard and Fruity plus `TestDesktopDiskManagementSetupNavigationBrowser` at desktop and mobile widths, including keyboard activation and navigation without config writes.
 
 ## Beyond
 
