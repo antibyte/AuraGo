@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 	"sync"
@@ -16,20 +17,27 @@ import (
 )
 
 type TaskRoutingDecision struct {
-	TurnID                 string `json:"turn_id"`
-	Area                   string `json:"area"`
-	Source                 string `json:"source"`
-	Reason                 string `json:"reason"`
-	Provider               string `json:"provider"`
-	Model                  string `json:"model"`
-	ActualProvider         string `json:"actual_provider"`
-	ActualModel            string `json:"actual_model"`
-	ElapsedMS              int64  `json:"elapsed_ms"`
-	HelperUseful           bool   `json:"helper_useful"`
-	DecisionsUseful        bool   `json:"decisions_useful"`
-	SessionID              string `json:"session_id,omitempty"`
-	RetryAfterSeconds      int    `json:"retry_after_seconds,omitempty"`
-	ToolCallingUnavailable bool   `json:"tool_calling_unavailable,omitempty"`
+	TurnID                 string                    `json:"turn_id"`
+	Area                   string                    `json:"area"`
+	Source                 string                    `json:"source"`
+	Reason                 string                    `json:"reason"`
+	Provider               string                    `json:"provider"`
+	Model                  string                    `json:"model"`
+	ActualProvider         string                    `json:"actual_provider"`
+	ActualModel            string                    `json:"actual_model"`
+	ElapsedMS              int64                     `json:"elapsed_ms"`
+	HelperUseful           bool                      `json:"helper_useful"`
+	DecisionsUseful        bool                      `json:"decisions_useful"`
+	SessionID              string                    `json:"session_id,omitempty"`
+	RetryAfterSeconds      int                       `json:"retry_after_seconds,omitempty"`
+	ToolCallingUnavailable bool                      `json:"tool_calling_unavailable,omitempty"`
+	PreviewChecks          *TaskRoutingPreviewChecks `json:"preview_checks,omitempty"`
+}
+
+type TaskRoutingPreviewChecks struct {
+	LocalRules string `json:"local_rules"`
+	Helper     string `json:"helper"`
+	Decisions  string `json:"decisions"`
 }
 
 var taskRoutingSequence atomic.Uint64
@@ -265,6 +273,9 @@ func PrepareTaskRouting(ctx context.Context, req *openai.ChatCompletionRequest, 
 	start := time.Now()
 	cfg := run.Config
 	d := &TaskRoutingDecision{TurnID: fmt.Sprintf("%d-%d", start.UnixMilli(), taskRoutingSequence.Add(1)), Source: "default", Reason: "unassigned", Provider: cfg.LLM.Provider, Model: cfg.LLM.Model, SessionID: run.SessionID}
+	if run.TaskRoutingPreview {
+		d.PreviewChecks = &TaskRoutingPreviewChecks{LocalRules: "skipped", Helper: "skipped", Decisions: "skipped"}
+	}
 	run.TaskRouting = d
 	defer func() {
 		d.ElapsedMS = time.Since(start).Milliseconds()
@@ -306,6 +317,9 @@ func PrepareTaskRouting(ctx context.Context, req *openai.ChatCompletionRequest, 
 		c = llm.ClassifyTask(intent)
 		d.Source = "rules"
 		fromDecisions = false
+		if d.PreviewChecks != nil {
+			d.PreviewChecks.LocalRules = "checked"
+		}
 	}
 	if c.Uncertain {
 		d.Source, d.Reason = "default", "uncertain"
@@ -319,17 +333,41 @@ func PrepareTaskRouting(ctx context.Context, req *openai.ChatCompletionRequest, 
 				if useDecisions {
 					var reason string
 					c, reason = classifyTaskWithDecisions(ctx, *run, decisionService, intent)
+					if d.PreviewChecks != nil {
+						d.PreviewChecks.Decisions = "checked"
+						switch reason {
+						case "decisions_timeout":
+							d.PreviewChecks.Decisions = "timeout"
+						case "decisions_changed":
+							d.PreviewChecks.Decisions = "skipped"
+						case "", "decisions_uncertain":
+						default:
+							d.PreviewChecks.Decisions = "failed"
+						}
+					}
 					if reason == "" {
 						d.Source = "decisions"
 						fromDecisions = true
 					} else {
 						d.Reason = reason
 					}
-				} else if result, err := classifyTaskWithHelper(ctx, *run, intent); err == nil {
-					c = result
-					d.Source = "helper"
 				} else {
-					d.Reason = "helper_unavailable"
+					result, err := classifyTaskWithHelper(ctx, *run, intent)
+					if err == nil {
+						c = result
+						d.Source = "helper"
+						if d.PreviewChecks != nil {
+							d.PreviewChecks.Helper = "checked"
+						}
+					} else {
+						d.Reason = "helper_unavailable"
+						if d.PreviewChecks != nil {
+							d.PreviewChecks.Helper = "failed"
+							if errors.Is(err, context.DeadlineExceeded) {
+								d.PreviewChecks.Helper = "timeout"
+							}
+						}
+					}
 				}
 			} else {
 				d.Reason, d.RetryAfterSeconds = "helper_"+limit, wait

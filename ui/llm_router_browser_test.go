@@ -55,8 +55,12 @@ func TestLLMRouterConfigBrowser(t *testing.T) {
                     await new Promise(resolve=>window.routerReleasePreview=resolve);
                 }
                 if(window.routerFailNextPreview) {window.routerFailNextPreview=false;return new Response('',{status:503});}
-                const source=body.classifier==='decisions'?'decisions':body.helper?'helper':'default';
-                return new Response(JSON.stringify({enabled:true,decision:{turn_id:'preview',area:source==='default'?'':'coding',source,reason:window.routerReason||'selected',retry_after_seconds:window.routerRetryAfter||0,helper_useful:source==='default',decisions_useful:source==='default',provider:'main',model:'gpt-4o'}}));
+                const reason=window.routerReason||'selected';
+                const source=['helper_timeout','decisions_timeout'].includes(reason)?'default':body.classifier==='decisions'?'decisions':body.helper?'helper':'default';
+                const preview_checks={local_rules:'checked',helper:'skipped',decisions:'skipped'};
+                if(body.classifier==='helper') preview_checks.helper=reason==='helper_timeout'?'timeout':source==='helper'?'checked':'skipped';
+                if(body.classifier==='decisions') preview_checks.decisions=reason==='decisions_timeout'?'timeout':source==='decisions'||reason.startsWith('decisions_')?'checked':'skipped';
+                return new Response(JSON.stringify({enabled:true,decision:{turn_id:'preview',area:source==='default'?'':'coding',source,reason,retry_after_seconds:window.routerRetryAfter||0,helper_useful:source==='default',decisions_useful:source==='default',provider:'main',model:'gpt-4o',preview_checks}}));
             }
             return previousFetch(url,opts);
         };
@@ -73,6 +77,9 @@ func TestLLMRouterConfigBrowser(t *testing.T) {
         await selectSection('llm_router',{scrollBehavior:'auto'});
     }`)
 	waitForJSBool(t, page, `()=>document.querySelectorAll('[data-router-settings] fieldset').length===9`)
+	if !page.MustEval(`()=>document.querySelector('[data-router-preview-hint]').textContent===t('common.llm_router.preview_hint')`).Bool() {
+		t.Fatal("preview-only versus execution guidance is not visible")
+	}
 	if page.MustEval(`()=>AuraConfigState.isDirty()`).Bool() {
 		t.Fatal("opening router changed the draft")
 	}
@@ -120,6 +127,9 @@ func TestLLMRouterConfigBrowser(t *testing.T) {
 	if !page.MustEval(`()=>document.querySelector('[data-router-settings] [role="status"]').textContent.includes(t('common.llm_router.default'))`).Bool() {
 		t.Fatal("local preview did not render the routing result")
 	}
+	if !page.MustEval(`()=>document.querySelector('[data-router-check="local"]').dataset.state==='checked' && document.querySelector('[data-router-check="helper"]').dataset.state==='skipped' && document.querySelector('[data-router-check="decisions"]').dataset.state==='skipped'`).Bool() {
+		t.Fatal("local preview did not report checked and skipped classifier paths")
+	}
 	if page.MustEval(`()=>routerCalls[0].helper`).Bool() {
 		t.Fatal("local preview called helper")
 	}
@@ -128,6 +138,9 @@ func TestLLMRouterConfigBrowser(t *testing.T) {
 	waitForJSBool(t, page, `()=>document.querySelector('[data-router-settings] [role="status"]').textContent.includes('Programmierung')`)
 	if !page.MustEval(`()=>routerCalls[1].helper`).Bool() {
 		t.Fatal("explicit helper preview missing")
+	}
+	if !page.MustEval(`()=>document.querySelector('[data-router-check="helper"]').dataset.state==='checked' && document.querySelector('[data-router-check="decisions"]').dataset.state==='skipped'`).Bool() {
+		t.Fatal("helper preview did not report its checked path")
 	}
 	page.MustEval(`()=>document.querySelector('[data-classifier="local"]').click()`)
 	waitForJSBool(t, page, `()=>routerCalls.length===3 && !document.querySelector('[data-classifier="decisions"]').disabled`)
@@ -139,6 +152,16 @@ func TestLLMRouterConfigBrowser(t *testing.T) {
 	if !page.MustEval(`()=>routerCalls[3].classifier==='decisions' && routerCalls[3].helper===false`).Bool() {
 		t.Fatal("Decisions preview selected another classifier")
 	}
+	if !page.MustEval(`()=>document.querySelector('[data-router-check="decisions"]').dataset.state==='checked'`).Bool() {
+		t.Fatal("Decisions preview did not report its checked path")
+	}
+	page.MustEval(`()=>document.querySelector('[data-classifier="local"]').click()`)
+	waitForJSBool(t, page, `()=>routerCalls.length===5 && !document.querySelector('[data-classifier="helper"]').disabled`)
+	page.MustEval(`()=>{routerReason='helper_timeout';document.querySelector('[data-classifier="helper"]').click();}`)
+	waitForJSBool(t, page, `()=>document.querySelector('[data-router-check="helper"]').dataset.state==='timeout'`)
+	page.MustEval(`()=>{routerReason='decisions_timeout';document.querySelector('[data-classifier="decisions"]').click();}`)
+	waitForJSBool(t, page, `()=>document.querySelector('[data-router-check="decisions"]').dataset.state==='timeout'`)
+	page.MustEval(`()=>{routerReason=null;}`)
 	page.MustEval(`()=>{routerDecisionStatus={available:false,code:'router_disabled'};document.querySelector('[data-path="llm_router.decisions_fallback"]').click();}`)
 	if !page.MustEval(`async()=>{await saveConfig();const saved=await(await fetch('/api/config')).json();return saved.llm_router.decisions_fallback===false;}`).Bool() {
 		t.Fatal("explicit Decisions opt-out was lost")
@@ -163,12 +186,18 @@ func TestLLMRouterConfigBrowser(t *testing.T) {
 	// A late result must not classify a newly edited example or enable paid tests.
 	page.MustEval(`()=>{routerHoldNextPreview=true;const input=document.querySelector('[data-router-settings] textarea');input.value='Alter Auftrag';input.dispatchEvent(new Event('input',{bubbles:true}));document.querySelector('[data-classifier="local"]').click();}`)
 	waitForJSBool(t, page, `()=>typeof routerReleasePreview==='function'`)
+	if !page.MustEval(`()=>document.querySelector('[data-router-check="local"]').dataset.state==='checking' && document.querySelector('[data-router-check="helper"]').dataset.state==='skipped' && document.querySelector('[data-router-check="decisions"]').dataset.state==='skipped'`).Bool() {
+		t.Fatal("pending preview did not report checking and skipped paths")
+	}
 	page.MustEval(`async()=>{const input=document.querySelector('[data-router-settings] textarea');input.value='Neuer Auftrag';input.dispatchEvent(new Event('input',{bubbles:true}));routerReleasePreview();await new Promise(r=>setTimeout(r,20));}`)
-	if !page.MustEval(`()=>routerLastPreviewSignal.aborted && document.querySelector('[data-router-settings] [role="status"]').textContent==='' && document.querySelector('[data-classifier="helper"]').disabled`).Bool() {
+	if !page.MustEval(`()=>routerLastPreviewSignal.aborted && document.querySelector('[data-router-settings] [role="status"]').textContent==='' && document.querySelector('[data-classifier="helper"]').disabled && document.querySelector('[data-router-check="local"]').dataset.state==='not_run'`).Bool() {
 		t.Fatal("stale preview overwrote edited input")
 	}
 	page.MustEval(`()=>{routerFailNextPreview=true;document.querySelector('[data-classifier="local"]').click();}`)
 	waitForJSBool(t, page, `()=>document.querySelector('[data-router-settings] [role="status"]').textContent===t('common.error')`)
+	if !page.MustEval(`()=>document.querySelector('[data-router-check="local"]').dataset.state==='failed'`).Bool() {
+		t.Fatal("failed preview did not report the local path failure")
+	}
 	page.MustEval(`()=>{routerRetryAfter=60;document.querySelector('[data-classifier="local"]').click();}`)
 	waitForJSBool(t, page, `()=>!document.querySelector('[data-router-cooldown]').hidden`)
 	for _, width := range []int{390, 768, 1440} {
