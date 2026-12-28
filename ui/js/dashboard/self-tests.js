@@ -20,8 +20,14 @@
         if (el('stop')) el('stop').disabled = !(active && active.status === 'running');
         el('history').disabled = loading || posting || active?.status === 'running';
     }
+    function targetLabel(name) {
+        if (typeof name !== 'string' || !name.startsWith('integration:')) return name;
+        const key = 'config.section.' + name.slice('integration:'.length).replace(/-/g, '_') + '.label';
+        const label = typeof window.t === 'function' ? window.t(key) : key;
+        return typeof label === 'string' && label && label !== key ? label : name;
+    }
     function historyOption(run) {
-        const name = run.request?.targets?.join(', ') || tr('all');
+        const name = run.request?.targets?.map(targetLabel).join(', ') || tr('all');
         return new Option(new Date(run.started).toLocaleString(document.documentElement?.lang || undefined) + ' · ' + name, run.id);
     }
     function caseGroup(verdict) {
@@ -50,7 +56,7 @@
         progress.value = cases.length - counts.open;
         text('status', tr('status_' + (run.status === 'storage_error' ? 'error' : run.status)));
         text('summary', [
-            targets.join(', ') || tr('all'),
+            targets.map(targetLabel).join(', ') || tr('all'),
             tr('progress') + ' ' + progress.value + ' / ' + cases.length,
             tr('tool') + ' ' + (summary.executed_tools || 0) + ' / ' + (summary.enabled_tools || 0),
             tr('connections') + ' ' + (summary.executed_integrations || 0) + ' / ' + (summary.enabled_integrations || 0),
@@ -69,7 +75,7 @@
             };
             for (const item of [...cases].sort((a, b) => rank(a) - rank(b))) {
                 const row = document.createElement('tr');
-                for (const value of [item.template_id, item.tool, item.verdict, item.code || item.cleanup]) {
+                for (const value of [item.template_id, targetLabel(item.tool), item.verdict, item.code || item.cleanup]) {
                     const cell = document.createElement('td'); cell.textContent = value || ''; row.appendChild(cell);
                 }
                 table.appendChild(row);
@@ -109,7 +115,7 @@
             const select = el('target');
             const previous = select.value;
             select.replaceChildren(new Option(tr('all'), ''));
-            for (const name of [...new Set((catalog.inventory || []).filter(item => item.enabled).map(item => item.name))].sort()) select.add(new Option(name, name));
+            for (const name of [...new Set((catalog.inventory || []).filter(item => item.enabled).map(item => item.name))].sort()) select.add(new Option(targetLabel(name), name));
             if ([...select.options].some(option => option.value === previous)) select.value = previous;
             const runs = history.runs || [];
             const run = runs.find(item => item.status === 'running') || runs.find(item => item.id === selectedID) || runs[0];
