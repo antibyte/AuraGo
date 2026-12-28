@@ -100,6 +100,8 @@
   "config.remote_control.write_enabled": "Zapis dozwolony",
   "config.remote_control.capabilities": "Możliwości",
   "config.remote_control.manage": "Zarządzaj urządzeniem",
+  "config.remote_control.device_name_position": "{{name}} (urządzenie {{position}})",
+  "config.remote_control.device_position": "urządzenie {{position}}",
   "config.remote_control.save_device": "Zapisz urządzenie",
   "config.remote_control.saved": "Zapisano",
   "config.remote_control.revoke": "Cofnij dostęp",

@@ -100,6 +100,8 @@
   "config.remote_control.write_enabled": "Skrivning tillåten",
   "config.remote_control.capabilities": "Funktioner",
   "config.remote_control.manage": "Hantera enhet",
+  "config.remote_control.device_name_position": "{{name}} (enhet {{position}})",
+  "config.remote_control.device_position": "enhet {{position}}",
   "config.remote_control.save_device": "Spara enhet",
   "config.remote_control.saved": "Sparat",
   "config.remote_control.revoke": "Återkalla",

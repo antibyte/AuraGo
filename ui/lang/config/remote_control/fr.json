@@ -100,6 +100,8 @@
   "config.remote_control.write_enabled": "Écriture autorisée",
   "config.remote_control.capabilities": "Fonctionnalités",
   "config.remote_control.manage": "Gérer l’appareil",
+  "config.remote_control.device_name_position": "{{name}} (appareil {{position}})",
+  "config.remote_control.device_position": "appareil {{position}}",
   "config.remote_control.save_device": "Enregistrer l’appareil",
   "config.remote_control.saved": "Enregistré",
   "config.remote_control.revoke": "Révoquer",

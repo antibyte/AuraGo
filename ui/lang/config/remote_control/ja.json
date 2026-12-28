@@ -100,6 +100,8 @@
   "config.remote_control.write_enabled": "書き込み許可",
   "config.remote_control.capabilities": "対応機能",
   "config.remote_control.manage": "デバイスを管理",
+  "config.remote_control.device_name_position": "{{name}}（デバイス {{position}}）",
+  "config.remote_control.device_position": "デバイス {{position}}",
   "config.remote_control.save_device": "デバイスを保存",
   "config.remote_control.saved": "保存済み",
   "config.remote_control.revoke": "権限を取り消す",
