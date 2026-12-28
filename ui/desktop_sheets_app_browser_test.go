@@ -43,6 +43,25 @@ func TestDesktopSheetsAddressNavigationBrowser(t *testing.T) {
 	})
 }
 
+func TestDesktopSheetsBlankStartupDoesNotAutoSaveBrowser(t *testing.T) {
+	testSheetsAppBrowser(t, func(t *testing.T, page *rod.Page) {
+		page.MustWait(`()=>{
+  const app=SheetsApp.instances.get('test');
+  return !!app?.book&&document.querySelector('[data-loading]').hidden;
+ }`)
+		page.MustEval(`async()=>{
+  const app=SheetsApp.instances.get('test'),url='/api/desktop/office/workbook?path='+encodeURIComponent(app.path);
+  await new Promise(resolve=>setTimeout(resolve,1200));
+  if(app.session.dirty)throw Error('A new blank workbook became dirty during startup');
+  const before=await fetch(url);if(before.status!==404)throw Error('A blank workbook was written without user input: '+before.status);
+  await app.act('save');
+  const after=await fetch(url);if(!after.ok)throw Error('Explicit Save did not create the blank workbook: '+after.status);
+  app.book.getActiveSheet().getRange('A1').setValue('User data');await app.session.save();
+  if(app.session.dirty)throw Error('The edited workbook stayed dirty after Save');
+ }`)
+	})
+}
+
 // Preserved charts and unsupported conditional rules cannot follow structural edits. The editor
 // locks structure and the conditional-formatting controls instead of failing the next save.
 func TestDesktopSheetsLockedWorkbookBrowser(t *testing.T) {

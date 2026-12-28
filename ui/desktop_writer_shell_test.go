@@ -226,8 +226,8 @@ func verifyWriterTableDialog(t *testing.T, page *rod.Page) {
 }
 
 // verifyWriterUndoStart checks that the document a user sees after New, after a template and
-// after an import is the start of the undo history: Undo is unavailable until the user edits,
-// and no Undo can change the paper size or remove template content.
+// after an import is the start of the undo history: blank documents stay clean until the user
+// edits, Undo is unavailable before that, and no Undo can change the paper size or template.
 func verifyWriterUndoStart(t *testing.T, page *rod.Page) {
 	t.Helper()
 	page.MustEval(`async()=>{
@@ -241,7 +241,7 @@ func verifyWriterUndoStart(t *testing.T, page *rod.Page) {
         await app.act('blank');await wait(200);
         let editor=WriterApp.instances.get('test').editor;
         check('blank',editor);
-        if(app.session.dirty!==true)throw Error('blank: a new document must stay marked unsaved');
+        if(app.session.dirty!==false)throw Error('blank: an untouched new document must stay clean');
         const undo=document.querySelector('[data-tool="undo"]');
         if(!undo || undo.disabled!==true)throw Error('blank: the undo control must be disabled: '+(undo?undo.outerHTML.slice(0,200):'missing'));
         await app.act('report');await wait(200);

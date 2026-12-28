@@ -124,7 +124,7 @@
             const response=await responseOK(await fetch(endpoint(target),{method:'PATCH',credentials:'same-origin',signal:documentLife.signal,
                 headers:{'Content-Type':'application/json',...(expected?{'If-Match':expected}:{'If-None-Match':'*'})},body:JSON.stringify({...value,...source})}));
             const result=await response.json(),version=response.headers.get('ETag');
-            if(target===path){etag=version;sourceData=result.source_data||sourceData;operations.splice(0,value.operations.length);}
+            if(target===path){etag=version;sourceData=result.source_data||sourceData;operations.splice(0,value.operations.length);ctx.updateWindowContext?.(windowId,{path});}
             return {etag:version,sourceData:result.source_data};
         }
         function makeQueue(){
@@ -139,6 +139,7 @@
         }
         async function load(target,template){
             const token=++generation;
+            const newDocument=!!template;
             // Import a CSV before releasing the open document: cancelling the dialog must leave
             // the current workbook untouched instead of showing a load failure. A failed previous
             // load leaves its controller aborted; the dialog needs a live signal for its fetch.
@@ -153,7 +154,7 @@
             aux={charts:[],images:[],print:{}};mount.replaceChildren();find('[data-charts]').replaceChildren();
             find('[data-name]').textContent=basename(path);find('[data-location]').textContent=path;find('[data-loading]').hidden=false;find('[data-loading]').dataset.state='loading';find('[data-load-status]').textContent=tr('loading');find('[data-load-actions]').hidden=true;notice('');
             find('[data-save-state]').textContent=tr('loading');find('[data-save-state]').dataset.state='loading';find('[data-notice] [data-action="saveAs"]').hidden=true;
-            ctx.updateWindowContext?.(windowId,{path});
+            if(!newDocument)ctx.updateWindowContext?.(windowId,{path});
             try{
                 enginePromise ||= import(window.AuraLazyAssets.versionedURL('/js/vendor/sheets/engine.js')).catch(error=>{enginePromise=null;throw error;});lib=await enginePromise;
                 let doc;
@@ -205,7 +206,7 @@
                 // would stay visible but inert and invert the view toggles.
                 leftPanel='';rightPanel='';panels.showLeft('');panels.showRight('');syncViewState();
                 loading=false;makeQueue();
-                if(!template&&!restored&&!/\.csv$/i.test(target)){find('[data-save-state]').textContent=tr('saved');find('[data-save-state]').dataset.state='saved';}
+                if((!template||template==='blank')&&!restored&&!/\.csv$/i.test(target)){find('[data-save-state]').textContent=tr('saved');find('[data-save-state]').dataset.state='saved';}
                 disposables.push(api.addEvent(api.Event.BeforeSheetEditEnd,event=>{nativeEditCommitPending=!!event.isConfirm;nativeEdit=event.isConfirm?{row:event.row,column:event.column,text:event.value.toPlainText().replace(/\r?\n$/,'')}:null;}));
                 const structureTypes={'sheet.mutation.insert-row':'insertRows','sheet.mutation.remove-rows':'deleteRows','sheet.mutation.insert-col':'insertColumns','sheet.mutation.remove-col':'deleteColumns'};
                 disposables.push(api.addEvent(api.Event.BeforeCommandExecute,event=>{
@@ -231,10 +232,10 @@
                 disposables.push(api.addEvent(api.Event.Scroll,()=>{chartView?.position();imageView?.position();}));
                 disposables.push(api.addEvent(api.Event.LifeCycleChanged,()=>refreshSoon()));
                 disposables.push(api.getFormula().calculationEnd(()=>{refreshSoon();chartView.refresh();}));
-                if(template||restored||/\.csv$/i.test(target)){queue.changed();scheduleBackup();}
+                if((template&&template!=='blank')||restored||/\.csv$/i.test(target)){queue.changed();scheduleBackup();}
                 find('[data-name]').textContent=basename(path);find('[data-location]').textContent=path;find('[data-loading]').hidden=true;
                 find('[data-notice] [data-action="saveAs"]').hidden=false;
-                ctx.updateWindowContext?.(windowId,{path});refresh();renderMenus();
+                if(!newDocument)ctx.updateWindowContext?.(windowId,{path});refresh();renderMenus();
                 if(limitations.length&&(find('[data-notice]').hidden||find('[data-notice]').dataset.error!=='true'))notice(limitations.map(key=>tr(key)).join(' · '),false,false);
             }catch(error){
                 if(token!==generation||disposed)return;
@@ -347,7 +348,7 @@
                 if(action==='document'){find('[data-document-menu]').hidden=!find('[data-document-menu]').hidden;return;}
                 if(action==='more'){const menu=find('[data-more-menu]');menu.hidden=!menu.hidden;positionMoreMenu();return;}
                 if(action==='retry'){if(loadingFailed)await load(path);else await save();return;}
-                if(action==='save'){await save();return;}if(action==='saveAs'){await saveAs();return;}
+                if(action==='save'){if(queue&&!etag&&!queue.dirty)queue.changed();await save();return;}if(action==='saveAs'){await saveAs();return;}
                 if(action==='new'){if(await guard())await load(newPath(),'blank');return;}
                 if(action==='open'){if(!await guard())return;const result=await ctx.openFileDialog({title:tr('open'),filters:[{label:'Excel / CSV',extensions:['.xlsx','.xlsm','.csv']}]});if(result&&!result.canceled)await load(typeof result==='string'?result:result.path);return;}
                 if(!book||loading)return;
