@@ -754,6 +754,39 @@ func TestConfigAIGatewayI18NComplete(t *testing.T) {
 	}
 }
 
+func TestConfigMailReceiptsI18NComplete(t *testing.T) {
+	t.Parallel()
+
+	keys := []string{
+		"config.mail_receipts.title",
+		"config.mail_receipts.help",
+		"config.mail_receipts.actions_none",
+		"config.mail_receipts.correct_not_sent",
+		"config.mail_receipts.target",
+		"config.mail_receipts.confirm_not_sent",
+	}
+	for _, lang := range []string{"cs", "da", "de", "el", "en", "es", "fr", "hi", "it", "ja", "nl", "no", "pl", "pt", "sv", "zh"} {
+		data, err := os.ReadFile("lang/config/generic/" + lang + ".json")
+		if err != nil {
+			t.Fatalf("read generic config %s: %v", lang, err)
+		}
+		var values map[string]string
+		if err := json.Unmarshal(data, &values); err != nil {
+			t.Fatalf("parse generic config %s: %v", lang, err)
+		}
+		for _, key := range keys {
+			if strings.TrimSpace(values[key]) == "" || values[key] == key {
+				t.Errorf("lang/config/generic/%s.json missing %q", lang, key)
+			}
+		}
+		for _, placeholder := range []string{"{receipt}", "{channel}", "{time}"} {
+			if !strings.Contains(values["config.mail_receipts.target"], placeholder) {
+				t.Errorf("lang/config/generic/%s.json target is missing %q", lang, placeholder)
+			}
+		}
+	}
+}
+
 func TestConfigFieldDescriptionsAndDropdownUXCoverage(t *testing.T) {
 	t.Parallel()
 
