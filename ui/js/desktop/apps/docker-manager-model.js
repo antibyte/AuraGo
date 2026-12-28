@@ -83,7 +83,7 @@
     }
 
     // tone: ok (green), warn (amber), bad (red), idle (grey). A tone is always shown together with the id as text.
-    function statusOf(container) {
+    function statusOf(container, now) {
         const c = container || {};
         const state = lower(c.state), health = lower(c.health), problem = problemOf(c);
         if (state === 'running') {
@@ -95,12 +95,22 @@
         if (state === 'restarting') return { id: 'restarting', tone: 'warn', problem };
         if (state === 'exited') {
             const code = exitCode(c);
-            return { id: 'exited', tone: problem ? 'bad' : 'idle', code: code === null ? 0 : code, problem };
+            const status = { id: 'exited', tone: problem ? 'bad' : 'idle', code: code === null ? 0 : code, problem };
+            if (problem && Number(c.manager_stop_requested_until) > (Number.isFinite(now) ? now : Date.now())) status.requestedStop = true;
+            return status;
         }
         if (state === 'dead') return { id: 'dead', tone: 'bad', problem };
         if (state === 'created') return { id: 'created', tone: 'idle', problem };
         if (state === 'removing') return { id: 'removing', tone: 'idle', problem };
         return { id: 'unknown', tone: 'idle', problem };
+    }
+
+    function requestedStop(previous, current, now, confirmed) {
+        const code = exitCode(current), state = lower(current && current.state), previousState = lower(previous && previous.state), until = Number(previous && previous.manager_stop_requested_until);
+        if (state !== 'exited' || code === null || code === 0) return current;
+        if (confirmed && previousState === 'running') return Object.assign({}, current, { manager_stop_requested_until: now + 30000 });
+        if (!confirmed && previousState === 'exited' && code === exitCode(previous) && until > now) return Object.assign({}, current, { manager_stop_requested_until: until });
+        return current;
     }
 
     function stateGroup(container) {
@@ -518,7 +528,7 @@
     window.DockerManagerModel = {
         SORT_KEYS, SORT_FIRST_DIR, nextSort, statusRank, sortRows, arrangeRows, rangeKeys, bulkPlan,
         HOST_COLORS, HOST_KINDS, DEFAULT_PORTS, STATE_FILTERS, ACTIONS, REASONS, NEST_METHODS, DEFAULT_STACKS_DIR, DEFAULT_SOCKET, TONE_RANK,
-        colorOf, compareText, memo, exitCode, containerId, containerName, protectedReason, isProtected, needsProtectedConfirm, problemOf, statusOf, stateGroup,
+        colorOf, compareText, memo, exitCode, containerId, containerName, protectedReason, isProtected, needsProtectedConfirm, problemOf, statusOf, requestedStop, stateGroup,
         matchesFilter, actionsFor, terminalState, portItems, shortImage, formatCreated, mountLabel, buildRows, matchesQuery, filterRows, counts, groupRows,
         showGroupHeaders, navItems, reasonCode, normalizeStatus, hostHealth, hostAddress, hostCounts, totalCounts, defaultPort, nextColor, emptyHostForm,
         hostToForm, storedSecretUsable, sshSecretNeedsReentry, validateHostForm, hostPayload, normalizeError

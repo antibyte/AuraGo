@@ -17563,6 +17563,7 @@
   "docker_manager.status_paused": "Pozastaven",
   "docker_manager.status_restarting": "Restartuje se",
   "docker_manager.status_exited_code": "Ukončen ({{code}})",
+  "docker_manager.status_requested_stop_code": "Zastavení požadováno · kód ukončení {{code}}",
   "docker_manager.status_created": "Vytvořen",
   "docker_manager.status_dead": "Mrtvý",
   "docker_manager.status_removing": "Odstraňuje se",

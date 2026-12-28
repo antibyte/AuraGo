@@ -17563,6 +17563,7 @@
   "docker_manager.status_paused": "已暂停",
   "docker_manager.status_restarting": "正在重启",
   "docker_manager.status_exited_code": "已退出（{{code}}）",
+  "docker_manager.status_requested_stop_code": "已请求停止 · 退出代码 {{code}}",
   "docker_manager.status_created": "已创建",
   "docker_manager.status_dead": "已失效",
   "docker_manager.status_removing": "正在移除",

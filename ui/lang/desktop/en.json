@@ -17565,6 +17565,7 @@
   "docker_manager.status_paused": "Paused",
   "docker_manager.status_restarting": "Restarting",
   "docker_manager.status_exited_code": "Exited ({{code}})",
+  "docker_manager.status_requested_stop_code": "Stop requested · exit code {{code}}",
   "docker_manager.status_created": "Created",
   "docker_manager.status_dead": "Dead",
   "docker_manager.status_removing": "Removing",

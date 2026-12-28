@@ -965,6 +965,11 @@ after the built-in installers and before the markup exists. DOM work belongs in 
   `owner` (`self`, `docker-endpoint`, `shared-network`, `unverified`, or an AuraGo owner name) to the same translated
   `protected_*` sentence a lock the client already knew about gets (`views.protectedLabelText`), and the request is repeated with
   `?confirm=protected` (plus `&force=1` when forcing).
+- A container exit is labeled as requested only when the exact host and full container ID were listed as running before a successful
+  Manager `stop` request, and the fresh list then reports that container exited with a nonzero code within 30 seconds. This is a
+  transient in-memory association, not a cause diagnosis: keep the exit code and bad problem tone, including 137, and never infer
+  OOM or success from the code. Failed requests, another host, an already-stopped or stale target, and exits outside the short window
+  remain unattributed; older causes without retained evidence stay unknown.
 - Host colours are the eight `data-host-color` values mapped to theme tokens in the stylesheet; no literal colours, no
   uppercase labels, motion only inside `prefers-reduced-motion: no-preference` on `body:not([data-animations="false"])` (the
   Node test guards this like the Infra test). A modal `<dialog>` sits in the top layer, so toasts raised while it is open are

@@ -17563,6 +17563,7 @@
   "docker_manager.status_paused": "Satt på pause",
   "docker_manager.status_restarting": "Starter på nytt",
   "docker_manager.status_exited_code": "Avsluttet ({{code}})",
+  "docker_manager.status_requested_stop_code": "Stopp forespurt · avslutningskode {{code}}",
   "docker_manager.status_created": "Opprettet",
   "docker_manager.status_dead": "Død",
   "docker_manager.status_removing": "Fjernes",

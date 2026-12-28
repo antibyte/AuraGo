@@ -17563,6 +17563,7 @@
   "docker_manager.status_paused": "Wstrzymany",
   "docker_manager.status_restarting": "Restartuje",
   "docker_manager.status_exited_code": "Zakończony ({{code}})",
+  "docker_manager.status_requested_stop_code": "Zażądano zatrzymania · kod wyjścia {{code}}",
   "docker_manager.status_created": "Utworzony",
   "docker_manager.status_dead": "Martwy",
   "docker_manager.status_removing": "Usuwanie",
