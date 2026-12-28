@@ -8033,7 +8033,11 @@ Verification (System World):
   panel with sidebar navigation, search scoped to the active category, hamburger menu on mobile,
   and full desktop shell re-render on changes (icons, widgets, start menu,
   start button). A closed mobile sidebar is hidden from rendering and keyboard
-  focus; translating it beyond the window is insufficient. Loaded lazily by `module-loader.js`. Exposes
+  focus; translating it beyond the window is insufficient. Its open state is
+  announced by the hamburger, and Escape closes the mobile sidebar and restores
+  focus to its toggle. Position the mobile sidebar and backdrop within the app
+  content so the window titlebar cannot cover the first category. Loaded lazily
+  by `module-loader.js`. Exposes
   `window.SettingsApp`. Descriptors come from `core/settings-catalog-runtime.js`, also used by shell
   search. A `{category, settingKey}` launch focuses the exact setting row.
   Writes use the shell's serialized `saveDesktopPreference`; read-only controls

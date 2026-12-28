@@ -272,15 +272,19 @@ func TestDesktopLeafyRuntimeBrowser(t *testing.T) {
 				page.MustEval(`()=>{
                     const canvas=document.querySelector('.vd-leafy-canvas');
                     const icons=document.getElementById('vd-icons'),widgets=document.getElementById('vd-widgets');
+                    const leafy=document.querySelector('.vd-leafy');
                     const win=document.querySelector('.vd-window.active'),r=win.getBoundingClientRect();
                     const x=Math.min(innerWidth-10,r.x+r.width/2),y=Math.min(innerHeight-100,r.y+r.height/2);
                     if(getComputedStyle(canvas).pointerEvents!=='none')throw Error('Foliage must remain click-through');
+                    const leafyZ=Number.parseInt(getComputedStyle(leafy).zIndex,10),iconZ=Number.parseInt(getComputedStyle(icons).zIndex,10);
+                    if(innerWidth<=820 ? iconZ<=leafyZ : iconZ>=leafyZ)throw Error('Desktop icons and foliage have the wrong responsive layer order');
                     const layers=[canvas,icons,widgets],saved=layers.map(el=>el.style.pointerEvents);
                     try {
                         layers.forEach(el=>el.style.pointerEvents='auto');
                         const stack=document.elementsFromPoint(x,y),foliage=stack.indexOf(canvas);
                         if(foliage<0||stack.indexOf(win)<0||stack.indexOf(win)>foliage)throw Error('Leafy covers an open window');
-                        if([icons,widgets].some(el=>getComputedStyle(el).display!=='none'&&stack.indexOf(el)<=foliage))throw Error('Leafy must grow above desktop icons and widgets');
+                        if(innerWidth>820&&[icons,widgets].some(el=>getComputedStyle(el).display!=='none'&&stack.indexOf(el)<=foliage))throw Error('Leafy must grow above desktop icons and widgets');
+                        if(innerWidth<=820){const icon=document.querySelector('.vd-icon');if(icon){const ir=icon.getBoundingClientRect(),iconStack=document.elementsFromPoint(ir.left+ir.width/2,ir.top+ir.height/2),iconAt=iconStack.indexOf(icon),canvasAt=iconStack.indexOf(canvas);if(iconAt<0||canvasAt<0||iconAt>=canvasAt)throw Error('Narrow desktop icons must remain above Leafy');}}
                     } finally {layers.forEach((el,i)=>el.style.pointerEvents=saved[i]);}
                 }`)
 				suffix := ""
@@ -291,6 +295,20 @@ func TestDesktopLeafyRuntimeBrowser(t *testing.T) {
 				page.MustEval(`()=>fixtureCloseAll()`)
 			}
 		}
+	}
+	// Desktop shortcuts remain hit-testable above foliage across the narrow breakpoints.
+	for _, width := range []int{320, 390, 768} {
+		page.MustSetViewport(width, 844, 1, true)
+		page.MustEval(`()=>{
+            const icon=document.querySelector('.vd-icon'),canvas=document.querySelector('.vd-leafy-canvas'),icons=document.getElementById('vd-icons');
+            if(!icon)throw Error('Narrow desktop icon fixture missing');
+            const saved=[icons.style.pointerEvents,canvas.style.pointerEvents];
+            try {
+                icons.style.pointerEvents='auto';canvas.style.pointerEvents='auto';
+                const r=icon.getBoundingClientRect(),stack=document.elementsFromPoint(r.left+r.width/2,r.top+r.height/2);
+                if(stack.indexOf(icon)<0||stack.indexOf(canvas)<0||stack.indexOf(icon)>=stack.indexOf(canvas))throw Error('Narrow desktop icon must remain hit-testable above Leafy');
+            } finally {icons.style.pointerEvents=saved[0];canvas.style.pointerEvents=saved[1];}
+        }`)
 	}
 	// Exercise native touch input in the narrow viewport, including cancellation.
 	page.MustEval(`()=>{window.leafyTouchEvents=[];for(const type of ['pointerdown','pointerup','pointercancel','click'])document.addEventListener(type,e=>leafyTouchEvents.push({type,target:e.target.className,detail:e.detail,pointer:e.pointerType}),{capture:true})}`)
