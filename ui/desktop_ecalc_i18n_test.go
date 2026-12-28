@@ -18,7 +18,8 @@ var ecalcLocaleKeys = []string{
 	"desktop.ecalc_derived", "desktop.ecalc_eseries_nearest", "desktop.ecalc_eseries_series",
 	"desktop.ecalc_lock", "desktop.ecalc_unlock", "desktop.ecalc_unit_auto",
 	"desktop.ecalc_error_undetermined", "desktop.ecalc_error_nonfinite", "desktop.ecalc_error_range",
-	"desktop.ecalc_error_parse", "desktop.ecalc_error_locked", "desktop.ecalc_settings", "desktop.ecalc_settings_digits",
+	"desktop.ecalc_error_parse", "desktop.ecalc_error_radix", "desktop.ecalc_error_radix_range", "desktop.ecalc_result_stale",
+	"desktop.ecalc_error_locked", "desktop.ecalc_settings", "desktop.ecalc_settings_digits",
 	"desktop.ecalc_settings_symbols", "desktop.ecalc_symbols_iec", "desktop.ecalc_symbols_ansi",
 	"desktop.ecalc_back", "desktop.ecalc_load_failed", "desktop.ecalc_retry", "desktop.ecalc_warnings",
 	"desktop.ecalc_inputs", "desktop.ecalc_computed",
@@ -47,6 +48,8 @@ var ecalcLocaleKeys = []string{
 // ecalcPlaceholders names the placeholders the page fills in; every language keeps all of them.
 var ecalcPlaceholders = map[string][]string{
 	"desktop.ecalc_eseries_nearest":      {"{series}"},
+	"desktop.ecalc_error_radix":          {"{examples}"},
+	"desktop.ecalc_error_radix_range":    {"{max}"},
 	"desktop.ecalc_combos":               {"{series}"},
 	"desktop.ecalc_table_columns_hidden": {"{count}"},
 	"desktop.ecalc_table_rows":           {"{total}"},
