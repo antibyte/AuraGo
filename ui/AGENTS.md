@@ -45,6 +45,8 @@ New app-scoped prefixes must contain no `ad` substring; verify
 
 - Rule-card selection, editor data and accessible pressed state follow the latest selection request. Ignore late success and error responses after another selection, new-rule creation or deletion. Verify `TestConfigRulesLatestSelectionWinsBrowser`.
 
+- Rule metadata fields adapt to the width of their editor panel and keep the Enabled help readable without horizontal overflow. Verify `TestConfigRulesMetadataAdaptsToPanelWidthBrowser`.
+
 - Integration readiness messages identify missing required fields and link to them so keyboard and pointer users can focus the exact field. Ansible local mode does not require sidecar URL or token; sidecar mode requires both. Generic integration test success uses one localized line and does not append a server message in another language. Verify `TestConfigIntegrationRequirementsNameAndFocusFieldsBrowser` and `TestConfigIntegrationSuccessStaysLocalizedBrowser`.
 
 - Remote-device cards group controls under their visible device name. When display names repeat, add the localized list position to each card name, manage control, action name and removal confirmation; never expose opaque device IDs for disambiguation. Keep the 16 remote-control locale files aligned. Verify `TestRemoteDeviceTranslations` and `TestRemoteDevicesBrowser`.
@@ -607,7 +609,10 @@ New app-scoped prefixes must contain no `ad` substring; verify
   `navigator.serial` and a Permissions-Policy that allows `serial`
   (`document.permissionsPolicy || document.featurePolicy`). Otherwise it shows
   `config.cyd.flash_unsupported`, disables flashing and creates no token or ESP
-  Web Tools installer. Verify `TestCYDFlasherDetectsPolicyBlockedWebSerialBrowser`.
+  Web Tools installer. Keep the device URL contained so it cannot push
+  neighboring actions outside a narrow view. Verify
+  `TestCYDFlasherDetectsPolicyBlockedWebSerialBrowser` and
+  `TestCYDLongDeviceURLKeepsActionsInViewportBrowser`.
 
 - `cfg/llm_router.js` uses the shared saved/draft config path. Empty provider
   clears its model override; missing saved providers remain visible. Preview

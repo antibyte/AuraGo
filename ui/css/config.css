@@ -6233,7 +6233,7 @@ transform:none; filter:none;
 }
 
 .pw-page[data-workspace-page="config"] .rules-grid-meta {
-    grid-template-columns: minmax(150px, 0.8fr) minmax(220px, 1.4fr) minmax(110px, 0.5fr) minmax(140px, 0.55fr);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
 }
 
 .pw-page[data-workspace-page="config"] .rules-grid-targeting {
