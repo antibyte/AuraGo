@@ -4333,6 +4333,8 @@
   "codeStudio.searchExclude": "Inte i, till exempel vendor/",
   "codeStudio.searchExpandAll": "Visa träffarna i alla filer",
   "codeStudio.searchFailed": "Sökningen fungerade inte",
+  "codeStudio.searchPermissionRequired": "Sökning kräver behörigheten desktop:read",
+  "codeStudio.searchPermissionHelp": "Be en AuraGo-administratör ge den här sessionen eller tokenen åtkomst med desktop:read. Försök igen när åtkomsten har ändrats.",
   "codeStudio.searchFileNames": "Sök efter ”{{text}}” i filer och symboler",
   "codeStudio.searchFilter": "Begränsa till filer",
   "codeStudio.searchInFolder": "Sök i den här mappen",

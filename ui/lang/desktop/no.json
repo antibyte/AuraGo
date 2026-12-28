@@ -4333,6 +4333,8 @@
   "codeStudio.searchExclude": "Ikke i, for eksempel vendor/",
   "codeStudio.searchExpandAll": "Vis treffene i alle filer",
   "codeStudio.searchFailed": "Søket fungerte ikke",
+  "codeStudio.searchPermissionRequired": "Søk krever tillatelsen desktop:read",
+  "codeStudio.searchPermissionHelp": "Be en AuraGo-administrator om å gi denne økten eller dette tokenet tilgang med desktop:read. Prøv søket på nytt etter at tilgangen er endret.",
   "codeStudio.searchFileNames": "Søk etter «{{text}}» i filer og symboler",
   "codeStudio.searchFilter": "Begrens til filer",
   "codeStudio.searchInFolder": "Søk i denne mappen",

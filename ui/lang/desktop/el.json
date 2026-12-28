@@ -4333,6 +4333,8 @@
   "codeStudio.searchExclude": "Όχι σε, για παράδειγμα vendor/",
   "codeStudio.searchExpandAll": "Εμφάνιση των αποτελεσμάτων όλων των αρχείων",
   "codeStudio.searchFailed": "Η αναζήτηση απέτυχε",
+  "codeStudio.searchPermissionRequired": "Η αναζήτηση απαιτεί την άδεια desktop:read",
+  "codeStudio.searchPermissionHelp": "Ζήτησε από έναν διαχειριστή του AuraGo να δώσει σε αυτήν τη συνεδρία ή το διακριτικό πρόσβαση desktop:read. Δοκίμασε ξανά μετά την αλλαγή της πρόσβασης.",
   "codeStudio.searchFileNames": "Αναζήτηση του «{{text}}» σε αρχεία και σύμβολα",
   "codeStudio.searchFilter": "Περιορισμός σε αρχεία",
   "codeStudio.searchInFolder": "Αναζήτηση σε αυτόν τον φάκελο",

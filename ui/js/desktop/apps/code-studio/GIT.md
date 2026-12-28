@@ -55,7 +55,9 @@ Part of `AGENTS.md` in this folder; its rules hold here too. The server's side: 
   to `state.searchQuery` and `state.searchOptions`, not to what the form shows. Replacing asks with the numbers of hits and files,
   writes a closed file only while it is as it was read, and offers Undo. Check exact line text including indentation.
   A partial file list, shortened preview or more than 5,000 matches on a line disables both bulk actions. Keep single matches
-  available with the same stale check. Verify `replace.test.cjs` and `TestCodeStudioReplaceCoverageBrowser`.
+  available with the same stale check. A 403 `desktop_scope_required` from search names the required `desktop:read` permission and
+  directs the user to an AuraGo administrator; it does not offer a futile immediate retry. A successful empty answer remains the
+  separate no-results state. Verify `replace.test.cjs`, `TestCodeStudioSearchAndGitBrowser` and `TestCodeStudioReplaceCoverageBrowser`.
 - Tasks in the code (`todo-store.js`) are one search over all repositories with the tags of the setting `taskTags`, 2,000 hits
   at most per place. The view and the start page read the same list; `codeTaskFilesChanged()` asks again for the saved file only.
   In a repository Git leaves out ignored folders, elsewhere the usual dependency folders are left out and the view says that

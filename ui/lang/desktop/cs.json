@@ -4333,6 +4333,8 @@
   "codeStudio.searchExclude": "Vynechat, například vendor/",
   "codeStudio.searchExpandAll": "Zobrazit výsledky všech souborů",
   "codeStudio.searchFailed": "Hledání se nezdařilo",
+  "codeStudio.searchPermissionRequired": "Hledání vyžaduje oprávnění desktop:read",
+  "codeStudio.searchPermissionHelp": "Požádej správce AuraGo, aby této relaci nebo tokenu udělil oprávnění desktop:read. Zkus hledání znovu po změně přístupu.",
   "codeStudio.searchFileNames": "Hledat „{{text}}“ v souborech a symbolech",
   "codeStudio.searchFilter": "Omezit na soubory",
   "codeStudio.searchInFolder": "Hledat v této složce",

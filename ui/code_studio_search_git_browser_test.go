@@ -38,7 +38,8 @@ func TestCodeStudioSearchAndGitBrowser(t *testing.T) {
                 const q=query.get('q'), request={q,signal:options&&options.signal};
                 lab.searches.push(request);
                 if(lab.hold&&q===lab.hold.q)await lab.hold.gate;
-                const count=q==='many'?1800:3;
+                if(q==='blocked')return json({error:'desktop_scope_required',message:'Desktop API scope is required for this endpoint.'},403);
+                const count=q==='many'?1800:q==='empty'?0:3;
                 return json({status:'ok',results:Array.from({length:count},(_,i)=>({path:'/workspace/part-'+String(Math.floor(i/3)).padStart(4,'0')+'.txt',line:i+1,preview:'line '+i+' has '+q+' in it'}))});
             }
             if(path==='/api/code-studio/history')return json({status:'ok',enabled:true,versions:[]});
@@ -86,6 +87,19 @@ func TestCodeStudioSearchAndGitBrowser(t *testing.T) {
         const marks=lab.all('.cs-search-result mark').map(item=>item.textContent);
         return {ok:aborted&&csState().searchQuery==='second'&&marks.length===3&&marks.every(text=>text==='second')&&lab.all('.cs-search-file').length===1&&document.activeElement===field,
             aborted,query:csState().searchQuery,marks};
+    }`)
+
+	step("search permission errors name the prerequisite, and empty results stay distinct", `async()=>{
+        const field=lab.get('[data-search-form]').elements.q;
+        lab.type(field,'blocked');
+        await lab.wait('search permission refusal',()=>csState().searchQuery==='blocked'&&csState().searchError);
+        const denied=lab.get('[data-search-note]').textContent;
+        const noBlindRetry=!lab.get('[data-search-note]').querySelector('[data-search-step="retry"]');
+        const normalizedCode=csState().searchError.code==='desktop_scope_required';
+        lab.type(field,'empty');
+        await lab.wait('successful empty search',()=>csState().searchQuery==='empty'&&!csState().searchError&&csState().searchPerformed);
+        const empty=lab.get('[data-search-note]').textContent;
+        return {ok:/desktop:read/.test(denied)&&/AuraGo/i.test(denied)&&denied.length>80&&noBlindRetry&&normalizedCode&&empty.length>0&&csState().searchResults.length===0&&!csState().searchError&&!/desktop:read/.test(empty),denied,empty,noBlindRetry,normalizedCode};
     }`)
 
 	// 1800 hits in 600 files are 2400 rows.
