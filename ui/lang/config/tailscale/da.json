@@ -87,6 +87,7 @@
   "config.tailscale.tsnet_recovery_started": "Bekræftet gendannelse er startet",
   "config.tailscale.tsnet_save_config_first": "Gem konfigurationen før tsnet-handlinger.",
   "config.tailscale.tsnet_save_node_key": "Gem nøgle",
+  "config.tailscale.tsnet_toggle_node_key_visibility": "Vis eller skjul nodenøglen",
   "config.tailscale.tsnet_shared_key_hint": "Ældre delt reserve for noder uden egen Vault-nøgle. Separate nøgler anbefales.",
   "config.tailscale.tsnet_shared_key_label": "Delt tsnet-godkendelsesnøgle (ældre reserve)",
   "config.tailscale.tsnet_shared_key_warning": "Flere noder bruger den delte reserve. En engangsnøgle kan kun registrere én gang; brug separate nøgler.",

@@ -87,6 +87,7 @@
   "config.tailscale.tsnet_recovery_started": "Rozpoczęto potwierdzone odzyskiwanie stanu",
   "config.tailscale.tsnet_save_config_first": "Zapisz konfigurację przed działaniami tsnet.",
   "config.tailscale.tsnet_save_node_key": "Zapisz klucz",
+  "config.tailscale.tsnet_toggle_node_key_visibility": "Pokaż lub ukryj klucz węzła",
   "config.tailscale.tsnet_shared_key_hint": "Starszy wspólny klucz zapasowy dla węzłów bez własnego klucza Vault. Zalecane są osobne klucze.",
   "config.tailscale.tsnet_shared_key_label": "Wspólny klucz uwierzytelniania tsnet (starszy zapasowy)",
   "config.tailscale.tsnet_shared_key_warning": "Kilka węzłów używa wspólnego klucza. Klucz jednorazowy rejestruje tylko raz; użyj osobnych kluczy.",

@@ -87,6 +87,7 @@
   "config.tailscale.tsnet_recovery_started": "Confirmed state recovery started",
   "config.tailscale.tsnet_save_config_first": "Save the configuration before running tsnet actions.",
   "config.tailscale.tsnet_save_node_key": "Save key",
+  "config.tailscale.tsnet_toggle_node_key_visibility": "Show or hide node key",
   "config.tailscale.tsnet_shared_key_hint": "Legacy shared fallback for nodes without a dedicated Vault key. Separate reusable or one-off keys are recommended.",
   "config.tailscale.tsnet_shared_key_label": "Shared tsnet Auth Key (legacy fallback)",
   "config.tailscale.tsnet_shared_key_warning": "Several nodes use the shared fallback. A one-off key can register only once; use separate node keys.",

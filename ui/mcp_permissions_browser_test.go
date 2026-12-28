@@ -79,3 +79,58 @@ func TestMCPPermissionsBrowser(t *testing.T) {
 	page.MustEval(`()=>{const toggle=document.querySelector('.toggle[role="switch"][aria-labelledby="ba-integration-enabled-label"]');toggle.focus();toggle.dispatchEvent(new KeyboardEvent('keydown',{key:' ',bubbles:true}));}`)
 	waitForJSBool(t, page, `()=>document.querySelector('.toggle[role="switch"][aria-labelledby="ba-integration-enabled-label"]')?.getAttribute('aria-checked')==='false'`)
 }
+
+func TestBrowserAutomationTogglePreservesDraftAndFocusBrowser(t *testing.T) {
+	requirePrecisionBrowserSmoke(t)
+	page := newSmokeBrowser(t).MustPage(configRefreshFixtureOriginWith(t, "en", true, nil) + "/config#overview")
+	defer page.MustClose()
+	waitForJSBool(t, page, `()=>!!document.querySelector('.pw-overview-card')`)
+	page.MustEval(`async()=>{
+ configData.browser_automation={enabled:true,url:'http://127.0.0.1:7331',viewport:{width:1280,height:720}};
+ configData.tools=configData.tools||{};
+ configData.tools.browser_automation={enabled:true};
+ AuraConfigState.init(configData);
+ resetDirtySnapshot();
+ await selectSection('browser_automation',{scrollBehavior:'auto'});
+}`)
+	waitForJSBool(t, page, `()=>!!document.getElementById('ba-integration-enabled-toggle')&&!!document.querySelector('[data-path="browser_automation.viewport.width"]')`)
+	page.MustEval(`()=>{
+ window.__baOriginalFetch=window.fetch;
+ window.__baWrites=[];
+ window.fetch=(url,options={})=>{
+  if(String(options.method||'GET').toUpperCase()!=='GET')window.__baWrites.push(String(url));
+  return window.__baOriginalFetch(url,options);
+ };
+}`)
+	if got := page.MustEval(`()=>{
+ const field=document.querySelector('[data-path="browser_automation.viewport.width"]');
+ const details=document.querySelector('.ba-advanced-panel');
+ if(details) details.open=true;
+ field.value='1513';
+ setDirty(true);
+ const toggle=document.getElementById('ba-integration-enabled-toggle');
+ toggle.focus();
+ toggle.click();
+ return 'ok';
+}`).String(); got != "ok" {
+		t.Fatalf("prepare Browser Automation draft: %s", got)
+	}
+	waitForJSBool(t, page, `()=>document.getElementById('ba-integration-enabled-toggle')?.getAttribute('aria-checked')==='false'&&document.activeElement?.id==='ba-integration-enabled-toggle'&&String(AuraConfigState.get('browser_automation.viewport.width'))==='1513'`)
+	if !page.MustEval(`()=>{
+ const toggle=document.getElementById('ba-integration-enabled-toggle');
+ if(!toggle||document.querySelector('[data-path="browser_automation.viewport.width"]'))return false;
+ toggle.focus();
+ toggle.click();
+ return true;
+}`).Bool() {
+		t.Fatal("turning Browser Automation off lost the switch or left its settings visible")
+	}
+	waitForJSBool(t, page, `()=>document.getElementById('ba-integration-enabled-toggle')?.getAttribute('aria-checked')==='true'&&document.activeElement?.id==='ba-integration-enabled-toggle'&&document.querySelector('[data-path="browser_automation.viewport.width"]')?.value==='1513'`)
+	if !page.MustEval(`()=>String(AuraConfigState.get('browser_automation.viewport.width'))==='1513'&&document.activeElement?.id==='ba-integration-enabled-toggle'`).Bool() {
+		t.Fatal("Browser Automation toggle lost the edited viewport draft or focus")
+	}
+	if !page.MustEval(`()=>window.__baWrites.length===0`).Bool() {
+		t.Fatal("Browser Automation toggle unexpectedly sent a write request")
+	}
+	page.MustEval(`()=>{window.fetch=window.__baOriginalFetch;delete window.__baOriginalFetch;delete window.__baWrites;}`)
+}

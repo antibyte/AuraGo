@@ -87,6 +87,7 @@
   "config.tailscale.tsnet_recovery_started": "पुष्टि की गई स्थिति पुनर्प्राप्ति शुरू हुई",
   "config.tailscale.tsnet_save_config_first": "tsnet कार्रवाई से पहले कॉन्फ़िगरेशन सहेजें।",
   "config.tailscale.tsnet_save_node_key": "कुंजी सहेजें",
+  "config.tailscale.tsnet_toggle_node_key_visibility": "नोड कुंजी दिखाएँ या छिपाएँ",
   "config.tailscale.tsnet_shared_key_hint": "अपनी Vault कुंजी के बिना नोड के लिए पुराना साझा बैकअप। अलग कुंजियों की सलाह दी जाती है।",
   "config.tailscale.tsnet_shared_key_label": "साझा tsnet प्रमाणीकरण कुंजी (पुराना बैकअप)",
   "config.tailscale.tsnet_shared_key_warning": "कई नोड साझा बैकअप का उपयोग करते हैं। एक-बार की कुंजी केवल एक बार पंजीकरण करती है; अलग कुंजियाँ उपयोग करें।",

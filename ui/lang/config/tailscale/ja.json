@@ -87,6 +87,7 @@
   "config.tailscale.tsnet_recovery_started": "確認済みの状態復旧を開始しました",
   "config.tailscale.tsnet_save_config_first": "tsnet 操作の前に設定を保存してください。",
   "config.tailscale.tsnet_save_node_key": "キーを保存",
+  "config.tailscale.tsnet_toggle_node_key_visibility": "ノードキーを表示または非表示",
   "config.tailscale.tsnet_shared_key_hint": "専用 Vault キーがないノード向けの従来の共有フォールバックです。ノードごとのキーを推奨します。",
   "config.tailscale.tsnet_shared_key_label": "共有 tsnet 認証キー（従来のフォールバック）",
   "config.tailscale.tsnet_shared_key_warning": "複数ノードが共有キーを使用しています。ワンタイムキーは一度しか登録できないため、別々のキーを使用してください。",
