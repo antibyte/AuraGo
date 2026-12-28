@@ -486,8 +486,8 @@ New app-scoped prefixes must contain no `ad` substring; verify
 - Desktop icon Enter activation follows a focused icon when one has focus and
   updates the current selection before opening it; body-level activation keeps
   the last desktop selection. Verify the source path in
-  `TestDesktopIconEnterUsesFocusedIcon` and browser acceptance after bundle
-  integration.
+  `TestDesktopIconEnterUsesFocusedIcon` and both Tab directions between Files and
+  Trash with `TestDesktopIconShortcutsStayOnDesktopBrowser` on the built bundle.
 - `workspace-manager-runtime.js` owns the revisioned 1–8 workspace list and accessible manager. Stable IDs, user names, order and cumulative deleted-ID destinations come from the server. `settings-runtime.js` reconciles existing live windows in place; never restore/rebuild them on a conflict. Session saves capture live state when their write queue drains. Other queued protected writes may use a newer revision only while their original layout and overwritten values still match. Never replay an uncertain or conflicted mutation.
 - Custom backgrounds store `file:<workspace-relative path>`, with global `appearance.wallpaper_fit=cover|contain`. The image endpoint revalidates content on every load; `custom-wallpaper-runtime.js` owns abort/generation checks and object-URL release. Space changes apply/release images; missing files retain their setting and show a visible fallback. Normal file previews retain their existing contract.
 - `session-actions-runtime.js` coordinates all logout entry points. Snapshot all windows and pure app inspections, gather every decision first, then save sequentially with revision/dirty checks and revalidate before logout. Never invoke `beforeClose` as preflight, discard drafts, stop players or dispose windows during preparation. Changes, cancellation and save failure leave windows open. Unknown close guards block logout until the user resolves the window. Auth expiry bypasses dialogs; without authentication the Start logout control stays hidden. Root window disposal unregisters participants.

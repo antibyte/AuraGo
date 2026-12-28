@@ -29,7 +29,13 @@ func TestDesktopIconShortcutsStayOnDesktopBrowser(t *testing.T) {
 	if cut < 0 {
 		t.Fatal("desktop startup seam missing")
 	}
-	shell = shell[:cut] + `window.aurora={state,loadIconManifest,applyDesktopSettings,renderIcons,renderStartApps,renderStartButtonIcon,wireShellChromeControls,bindViewportMetrics,handleDesktopKeydown,selectAllDesktopIcons,closeContextMenu,openApp,closeWindow};})();`
+	shell = shell[:cut] + `window.fixtureOpens = [];
+const openTarget = openApp;
+openApp = (app, context) => {
+    if (app === 'files') fixtureOpens.push({path:context?.path, selected:document.querySelector('.vd-icon.selected')?.dataset.id});
+    return openTarget(app, context);
+};
+window.aurora={state,loadIconManifest,applyDesktopSettings,renderIcons,renderStartApps,renderStartButtonIcon,wireShellChromeControls,bindViewportMetrics,handleDesktopKeydown,selectAllDesktopIcons,closeContextMenu,openApp,closeWindow};})();`
 	mux := http.NewServeMux()
 	mux.Handle("/", http.FileServer(http.FS(Content)))
 	mux.HandleFunc("/fixture", func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, html) })
@@ -220,6 +226,40 @@ func TestDesktopIconShortcutsStayOnDesktopBrowser(t *testing.T) {
             if(JSON.stringify([...fixtureMutations].sort())!==JSON.stringify(expected))throw Error('Delete did not use the complete selection: '+JSON.stringify(fixtureMutations));
             if(document.querySelector('.vd-modal-backdrop'))throw Error('Batch deletion opened another confirmation');
         }`)
+	}
+
+	// Enter must open the focused destination exactly once in both directions.
+	page.MustEval(`() => {
+        for (const id of [...aurora.state.windows.keys()]) aurora.closeWindow(id);
+        aurora.state.bootstrap.shortcuts = [
+            {id:'app-files', target_type:'app', target_id:'files', name:'Files'},
+            {id:'dir-Trash', target_type:'directory', path:'Trash', name:'Trash', icon:'trash'}
+        ];
+        aurora.renderIcons();
+    }`)
+	for _, tc := range []struct {
+		from, to, path string
+		backward       bool
+	}{
+		{"app-files", "dir-Trash", "Trash", false},
+		{"dir-Trash", "app-files", "", true},
+	} {
+		page.MustEval(`() => { fixtureOpens.length = 0; }`)
+		click(`.vd-icon[data-id="` + tc.from + `"]`)
+		if tc.backward {
+			page.KeyActions().Press(input.ShiftLeft).Type(input.Tab).MustDo()
+		} else {
+			page.Keyboard.MustType(input.Tab)
+		}
+		if !page.MustEval(`id => document.activeElement?.dataset.id === id`, tc.to).Bool() {
+			t.Fatalf("expected keyboard focus on %s after selecting %s", tc.to, tc.from)
+		}
+		page.Keyboard.MustType(input.Enter)
+		waitForJSBool(t, page, `() => document.querySelectorAll('.vd-window[data-app-id="files"]').length === 1`)
+		if !page.MustEval(`(id, path) => fixtureOpens.length === 1 && fixtureOpens[0].path === path && fixtureOpens[0].selected === id`, tc.to, tc.path).Bool() {
+			t.Fatalf("Enter on %s dispatched %s", tc.to, page.MustEval(`() => JSON.stringify(fixtureOpens)`).Str())
+		}
+		page.MustEval(`() => { for (const id of [...aurora.state.windows.keys()]) aurora.closeWindow(id); }`)
 	}
 
 	if errors := page.MustEval(`()=>JSON.stringify(fixtureErrors)`).Str(); errors != "[]" {
