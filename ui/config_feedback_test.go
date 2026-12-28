@@ -549,6 +549,38 @@ func TestConfigFeedbackDraftLockRuleBrowser(t *testing.T) {
 	}`)
 }
 
+func TestConfigActionCredentialAlternativesNameAndFocusBrowser(t *testing.T) {
+	page := feedbackPage(t, `
+		<div class="field-group"><label class="field-label" for="hp-password">Deploy password</label><input id="hp-password" data-path="homepage.deploy_password"></div>
+		<div class="field-group"><label class="field-label" for="hp-key">Deploy key</label><input id="hp-key" data-path="homepage.deploy_key"></div>
+		<button id="hp-test-btn" type="button" data-config-action-draft="true">Test Homepage</button>
+		<div class="field-group"><label class="field-label" for="webdav-password">WebDAV password</label><input id="webdav-password" data-path="webdav.password"></div>
+		<div class="field-group"><label class="field-label" for="webdav-token">WebDAV token</label><input id="webdav-token" data-path="webdav.token"></div>
+		<button id="webdav-test-btn" type="button" data-config-action-draft="true">Test WebDAV</button>`)
+	evalFailures(t, page, `() => {
+		const failures = [];
+		const expect = (name, actual, wanted) => { if (JSON.stringify(actual) !== JSON.stringify(wanted)) failures.push(name + ': got ' + JSON.stringify(actual) + ', want ' + JSON.stringify(wanted)); };
+		const state = window.AuraConfigState;
+		state.init({
+			homepage: { deploy_host: '127.0.0.1', deploy_user: 'operator', deploy_password: '', deploy_key: '' },
+			webdav: { url: 'https://files.example', username: 'operator', password: '', token: '' }
+		});
+		const hpReason = document.getElementById('hp-test-btn-reason');
+		const webdavReason = document.getElementById('webdav-test-btn-reason');
+		expect('Homepage alternatives are named and focusable', [hpReason.textContent.includes('Deploy password'), hpReason.textContent.includes('Deploy key'), hpReason.getAttribute('role'), hpReason.dataset.focusTarget], [true, true, 'link', 'hp-password']);
+		expect('WebDAV alternatives are named and focusable', [webdavReason.textContent.includes('WebDAV password'), webdavReason.textContent.includes('WebDAV token'), webdavReason.getAttribute('role'), webdavReason.dataset.focusTarget], [true, true, 'link', 'webdav-password']);
+		hpReason.click();
+		expect('Homepage reason focuses first visible option', document.activeElement.id, 'hp-password');
+		webdavReason.click();
+		expect('WebDAV reason focuses first visible option', document.activeElement.id, 'webdav-password');
+		state.set('homepage.deploy_key', 'synthetic-homepage-key');
+		state.set('webdav.token', 'synthetic-webdav-token');
+		expect('one Homepage alternative unlocks probe', document.getElementById('hp-test-btn').dataset.configActionLocked, 'false');
+		expect('one WebDAV alternative unlocks probe', document.getElementById('webdav-test-btn').dataset.configActionLocked, 'false');
+		return JSON.stringify(failures);
+	}`)
+}
+
 func TestConfigIntegrationRequirementsNameAndFocusFieldsBrowser(t *testing.T) {
 	page := feedbackPage(t, `
 		<div class="field-group"><div class="field-label">Server address</div><input id="ansible-url" data-path="ansible.url" value=""></div>

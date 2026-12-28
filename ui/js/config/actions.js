@@ -53,20 +53,44 @@
     }
 
     function controlForPath(path) {
-        return [...document.querySelectorAll('[data-path]')].find(control => control.dataset.path === path && !control.hidden) || null;
+        return [...document.querySelectorAll('[data-path]')].find(control => control.dataset.path === path &&
+            !control.hidden && !control.disabled && !control.closest('details:not([open])') && control.getClientRects().length > 0) || null;
     }
 
     function fieldLabel(path) {
-        const control = controlForPath(path);
+        const control = [...document.querySelectorAll('[data-path]')].find(item => item.dataset.path === path && !item.hidden) || null;
         const label = control && control.closest('.field-group')?.querySelector('.field-label');
         return label ? label.textContent.trim() : '';
     }
 
     function missingFieldsText(paths, useDraft) {
         const base = text(useDraft ? 'config.feedback.missing_fields' : 'config.precision.action_missing_fields', useDraft ? 'Fill in the required fields first.' : 'Complete and save the required fields first.');
-        const labels = paths.map(fieldLabel).filter(Boolean);
+        const labels = flattenPaths(paths).map(fieldLabel).filter(Boolean);
         if (!labels.length) return base;
         return base.replace(/[.!?。！？]+$/u, '') + ': ' + labels.join(', ');
+    }
+
+    function flattenPaths(paths) {
+        const result = [];
+        const visit = value => {
+            if (Array.isArray(value)) {
+                value.forEach(visit);
+            } else if (typeof value === 'string' && value.trim() !== '') {
+                result.push(value);
+            }
+        };
+        visit(paths);
+        return result;
+    }
+
+    function missingPaths(paths, state, source) {
+        const missing = [];
+        (paths || []).forEach(path => {
+            const alternatives = flattenPaths(path);
+            if (state && alternatives.some(candidate => hasValue(state.get(candidate, source)))) return;
+            missing.push(...alternatives);
+        });
+        return missing;
     }
 
     // data-config-action-draft="true": the action sends the draft, so unsaved changes
@@ -88,12 +112,10 @@
         if (spec.requiresSaved && !useDraft && spec.container && controlSnapshot(spec.container) !== spec.containerSnapshot) {
             return text('config.precision.action_save_first', 'Save your changes before testing.');
         }
-        // A nested array lists alternatives: any one of them is enough.
-        const present = path => Array.isArray(path) ? path.some(present) : hasValue(state.get(path, source));
         const requiredPaths = pathsFor(spec, 'requiredPaths', 'requiredPathsFor');
-        const missingPaths = requiredPaths.filter(path => !present(path));
-        if (missingPaths.length) {
-            return missingFieldsText(missingPaths, useDraft);
+        const missingRequired = missingPaths(requiredPaths, state, source);
+        if (missingRequired.length) {
+            return missingFieldsText(missingRequired, useDraft);
         }
         const missingSelector = (spec.requiredSelectors || []).find(selector => !selectorHasValue(selector));
         const missingSelectorGroup = (spec.requiredAnySelectors || []).find(group => !group.some(selectorHasValue));
@@ -103,9 +125,8 @@
                 : text('config.precision.action_missing_fields', 'Complete and save the required fields first.');
         }
         const credentialPaths = pathsFor(spec, 'credentialPaths', 'credentialPathsFor');
-        const missingCredentials = credentialPaths.filter(path => !present(path));
-        const missingCredential = missingCredentials[0];
-        if (missingCredential || (typeof spec.credentialReady === 'function' && !spec.credentialReady())) {
+        const missingCredentials = missingPaths(credentialPaths, state, source);
+        if (missingCredentials.length || (typeof spec.credentialReady === 'function' && !spec.credentialReady())) {
             if (missingCredentials.length) return missingFieldsText(missingCredentials, useDraft);
             return useDraft
                 ? text('config.feedback.missing_credential', 'Enter the required credential first.')
@@ -153,11 +174,14 @@
         }
         reason.textContent = message;
         reason.hidden = !message;
-        const focusPath = [...pathsFor(spec, 'requiredPaths', 'requiredPathsFor'), ...pathsFor(spec, 'credentialPaths', 'credentialPathsFor')]
-            .find(path => !hasValue(window.AuraConfigState?.get(path, { saved: element.dataset.configActionDraft !== 'true' })));
-        const focusControl = focusPath && controlForPath(focusPath);
+        const source = { saved: element.dataset.configActionDraft !== 'true' };
+        const focusControl = [
+            ...missingPaths(pathsFor(spec, 'requiredPaths', 'requiredPathsFor'), window.AuraConfigState, source),
+            ...missingPaths(pathsFor(spec, 'credentialPaths', 'credentialPathsFor'), window.AuraConfigState, source)
+        ]
+            .map(controlForPath).find(Boolean) || null;
         if (focusControl) {
-            if (!focusControl.id) focusControl.id = 'cfg-required-' + focusPath.replace(/[^a-z0-9_-]+/gi, '-');
+            if (!focusControl.id) focusControl.id = 'cfg-required-' + focusControl.dataset.path.replace(/[^a-z0-9_-]+/gi, '-');
             reason.dataset.focusTarget = focusControl.id;
             reason.setAttribute('role', 'link');
             reason.setAttribute('aria-label', message);
