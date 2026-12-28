@@ -553,6 +553,14 @@ func PaperlessTestConnection(cfg PaperlessConfig) string {
 	}
 	// Hit a lightweight endpoint to verify URL + token
 	result, err := paperlessJSONForConnectionTest(cfg, "tags/?page_size=1")
+	count := float64(0)
+	if err == nil {
+		var ok bool
+		count, ok = result["count"].(float64)
+		if !ok || math.IsNaN(count) || math.IsInf(count, 0) || count < 0 || math.Trunc(count) != count {
+			err = &paperlessInvalidResponseError{}
+		}
+	}
 	if err != nil {
 		result := FSResult{Status: "error"}
 		details := map[string]interface{}{}
@@ -579,10 +587,9 @@ func PaperlessTestConnection(cfg PaperlessConfig) string {
 		result.Data = details
 		return paperlessEncode(result)
 	}
-	count, _ := result["count"].(float64)
 	return paperlessEncode(FSResult{
 		Status:  "success",
-		Message: fmt.Sprintf("Connection successful (%d tags found)", int(count)),
+		Message: fmt.Sprintf("Connection successful (%.0f tags found)", count),
 	})
 }
 
