@@ -1740,5 +1740,8 @@
   "easydrag.option.op_render": "Exporteren",
   "easydrag.node.trigger_app_event.summary": "{event}",
   "easydrag.template.stock_alert.text_1": "Voorraad onder minimum",
-  "easydrag.template.infra_alert.text_1": "Apparaat offline"
+  "easydrag.template.infra_alert.text_1": "Apparaat offline",
+  "easydrag.search_alias.virtual_computers": "Virtuele computers|Virtuele desktop",
+  "easydrag.search_alias.package_manager": "Pakketbeheer|Pakketmanager",
+  "easydrag.search_alias.three_d_printer": "3D-printer|Printers"
 }

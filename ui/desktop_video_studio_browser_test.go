@@ -806,7 +806,12 @@ func TestDesktopVideoStudioBrowser(t *testing.T) {
 		if(s.frame<before)throw new Error('the down arrow moved the playhead backwards');
 		key('g',{ctrlKey:true});
 		if(!document.querySelector('[data-goto-input]'))throw new Error('Ctrl+G did not open go to timecode');
-		key('Escape',{},document.activeElement);
+		const gotoForm=document.querySelector('[data-goto-form]'),gotoInput=document.querySelector('[data-goto-input]'),originalFrame=s.frame;
+		gotoInput.value='ZZ';gotoForm.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));
+		if(!document.querySelector('[data-goto-input]')||gotoInput.value!=='ZZ'||gotoInput.getAttribute('aria-invalid')!=='true'||document.querySelector('[data-goto-error]')?.hidden)throw new Error('invalid timecode did not remain open and explain the correction');
+		gotoInput.value='4,5';gotoInput.dispatchEvent(new Event('input',{bubbles:true}));gotoForm.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));
+		if(document.querySelector('[data-goto-input]')||s.frame!==135)throw new Error('valid timecode did not close the dialog and seek');
+		s.preview.seek(originalFrame);
 		const named=document.querySelector('[data-track-name]');
 		if(!named)throw new Error('no track name to rename');
 		const trackId=named.dataset.trackName,originalName=s.project.tracks.find(t=>t.id===trackId).name;

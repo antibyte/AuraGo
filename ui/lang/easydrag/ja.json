@@ -1740,5 +1740,8 @@
   "easydrag.option.op_render": "書き出す",
   "easydrag.node.trigger_app_event.summary": "{event}",
   "easydrag.template.stock_alert.text_1": "最低在庫を下回った",
-  "easydrag.template.infra_alert.text_1": "デバイスがオフライン"
+  "easydrag.template.infra_alert.text_1": "デバイスがオフライン",
+  "easydrag.search_alias.virtual_computers": "仮想コンピューター|仮想デスクトップ",
+  "easydrag.search_alias.package_manager": "パッケージマネージャー|パッケージ管理",
+  "easydrag.search_alias.three_d_printer": "3Dプリンター|プリンター"
 }

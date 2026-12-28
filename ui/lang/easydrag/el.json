@@ -1740,5 +1740,8 @@
   "easydrag.option.op_render": "Εξαγωγή",
   "easydrag.node.trigger_app_event.summary": "{event}",
   "easydrag.template.stock_alert.text_1": "Απόθεμα κάτω από το όριο",
-  "easydrag.template.infra_alert.text_1": "Συσκευή εκτός σύνδεσης"
+  "easydrag.template.infra_alert.text_1": "Συσκευή εκτός σύνδεσης",
+  "easydrag.search_alias.virtual_computers": "Εικονικοί υπολογιστές|Εικονική επιφάνεια εργασίας",
+  "easydrag.search_alias.package_manager": "Διαχειριστής πακέτων|Διαχείριση πακέτων",
+  "easydrag.search_alias.three_d_printer": "3D εκτυπωτής|Εκτυπωτές"
 }

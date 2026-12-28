@@ -1740,5 +1740,8 @@
   "easydrag.option.op_render": "Export",
   "easydrag.node.trigger_app_event.summary": "{event}",
   "easydrag.template.stock_alert.text_1": "Stock below minimum",
-  "easydrag.template.infra_alert.text_1": "Device offline"
+  "easydrag.template.infra_alert.text_1": "Device offline",
+  "easydrag.search_alias.virtual_computers": "Virtual computers|Virtual desktop",
+  "easydrag.search_alias.package_manager": "Package manager|Package management",
+  "easydrag.search_alias.three_d_printer": "3D printer|Printers"
 }

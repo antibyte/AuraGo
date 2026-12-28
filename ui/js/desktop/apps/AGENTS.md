@@ -226,8 +226,10 @@
 
 ## EasyDrag editor and run stream
 
-- Palette and quick-add search match literal operation IDs and translated choices. Preserve the selected
-  operation in a single undoable insertion by click, keyboard, drag and wire split. Use conditional
+- Palette and quick-add search normalize internal step/operation IDs and match translated choices,
+  visible node names and localized tool aliases from all sixteen EasyDrag locales. Exact names rank
+  ahead of description matches. Preserve the selected operation in a single undoable insertion by
+  click, keyboard, drag and wire split. Use conditional
   inputs from the catalog. Generic tools are fixture-only in simulation.
 - Run results offer explicit app navigation for live app events. Only pass known identifiers to fixed
   local apps, never an event URL. Check `node scripts/test-easydrag.mjs` and the quick-add smoke test.
@@ -4140,6 +4142,7 @@ buttons and menu popovers remain excluded from those gestures.
 ### Video Studio contract
 
 - Generation tasks show confirmed provider failures with the numeric HTTP status when available. The uncertainty warning applies when a provider outcome is still unconfirmed.
+- Go-to-timecode validation keeps the modal and typed value open on invalid input, marks the field invalid, and shows its correction hint inline. A valid timecode seeks and closes the modal. Verify with `TestDesktopVideoStudioBrowser`.
 
 - Video Studio is a lazy app. Load the styles `desktop-app-video-studio.css` (roles, header, frame, dialogs), then its
   `-controls`, `-library`, `-stage`, `-inspector`, `-timeline`, `-colour`, `-export`, `-plan`, `-start` and `-phone`
@@ -8878,9 +8881,12 @@ Verification (System World):
   `openApp` calls `window.DetectiveApp.open(existing.id, context)` (window-shell-runtime.js,
   main bundle) and `selectCase` loads that case, resets the archive and opens the report
   tab; a fresh window takes `ctx.context.case_id`/`ctx.launch.case_id`. Test:
-  `TestDesktopDetectiveOpensTheNotifiedCase`.- Accessibility: the case title is the view's `h1`, the report title `h2` and report
+  `TestDesktopDetectiveOpensTheNotifiedCase`.
+- Accessibility: the case title is the view's `h1`, the report title `h2` and report
   blocks `h3`. Tabs are a real `role="tablist"` with `role="tab"`, `aria-selected` and
-  `aria-controls="dt-panel"`; the content area is the single `role="tabpanel"`. Only the
+  `aria-controls="dt-panel"`; only the selected tab has `tabindex="0"`. Arrow keys, Home
+  and End move/activate tabs and restore focus after the view redraw; Enter and Space use
+  native button activation. The content area is the single `role="tabpanel"`. Only the
   status/phase line (`<div aria-live="polite">`) is a live region, not the whole status
   section. Deletion requires `ctx.confirmDialog`; there is no `window.confirm` fallback.
   The built-in icon stays `search`: it already denotes research, and a distinct glyph
