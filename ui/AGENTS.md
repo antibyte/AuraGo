@@ -1819,6 +1819,11 @@ New app-scoped prefixes must contain no `ad` substring; verify
 
 - Keep the generic Config UI state/action contracts in `ui/js/config/` and
   integration-specific behavior in `ui/cfg/`.
+- Network Shares keeps backend read availability separate from mutation readiness.
+  When status reports `no_available_root`, show the existing root warning while
+  retaining readable share inventory; disable create, edit and remove actions
+  until an allowed root is available. Verify
+  `TestConfigNetworkSharesMissingRootIsReadOnlyBrowser`.
 - `/config#<section>?<data-path>` opens a section at one of its settings (`readConfigHash()` in `js/config/main.js`). A link that
   sends somebody there for one switch names it. Verify `TestConfigAddressOpensASettingBrowser`.
 - Backup restore translates the flow-key pairing refusal and skipped-key warning from stable codes. Passwordless backups do not carry the Vault keys needed to recover encrypted EasyDrag test data or checkpoints. Verify `TestBackupRestoreStaged*` and `node --check ui/cfg/backup.js`.

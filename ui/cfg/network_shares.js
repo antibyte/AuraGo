@@ -252,10 +252,11 @@ async function nsLoadStatus() {
 function nsRenderRuntime() {
     if (document.getElementById('ns-runtime-banner')) {
         const reasonCode = String((nsRuntime || {}).reason_code || '');
-        const state = nsRuntime && nsRuntime.usable ? 'connected'
+        const ready = nsRuntime && nsRuntime.usable && reasonCode !== 'no_available_root';
+        const state = ready ? 'connected'
             : (['disabled', 'protocol_disabled'].includes(reasonCode) ? 'off' : (['not_configured', 'registry_shares_disabled'].includes(reasonCode) ? 'unconfigured' : 'degraded'));
         cfgStatusBanner('ns-runtime-banner', state, {
-            detail: nsRuntime && nsRuntime.usable ? t('config.network_shares.status_ready') : nsLocalizedReason(reasonCode),
+            detail: ready ? t('config.network_shares.status_ready') : nsLocalizedReason(reasonCode),
             retry: state === 'degraded' ? nsLoadStatus : null
         });
     }
@@ -288,9 +289,20 @@ function nsRenderRuntime() {
     </table></div>`;
     const createButton = document.getElementById('ns-create-btn');
     if (createButton) {
-        createButton.disabled = !(nsPermissions && !nsPermissions.readonly && nsPermissions.allow_create &&
-            ((nsRuntime.smb || {}).writable || (nsRuntime.nfs || {}).writable));
+        createButton.disabled = !nsCanCreateShare();
     }
+}
+
+function nsNoAvailableRoot() {
+    return String((nsRuntime || {}).reason_code || '') === 'no_available_root';
+}
+
+function nsCanCreateShare() {
+    const permissions = nsPermissions || {};
+    const runtime = nsRuntime || {};
+    return !!runtime.usable && !nsNoAvailableRoot() && !permissions.readonly && permissions.allow_create &&
+        ((permissions.smb_enabled && (runtime.smb || {}).writable) ||
+            (permissions.nfs_enabled && (runtime.nfs || {}).writable));
 }
 
 function nsYesNo(value) {
@@ -318,8 +330,8 @@ function nsRenderShares() {
             const driftDetail = share.drift
                 ? `<div class="field-help">${escapeHtml(nsLocalizedDrift(share.drift))}</div>`
                 : '';
-            const canUpdate = share.mutable && nsPermissions && nsPermissions.allow_update;
-            const canDelete = share.mutable && nsPermissions && nsPermissions.allow_delete;
+            const canUpdate = !nsNoAvailableRoot() && share.mutable && nsPermissions && nsPermissions.allow_update;
+            const canDelete = !nsNoAvailableRoot() && share.mutable && nsPermissions && nsPermissions.allow_delete;
             return `<tr class="cfgdev-device-row">
                 <td class="cfgdev-cell cfgdev-cell-name">${escapeHtml(share.name || '')}</td>
                 <td class="cfgdev-cell">${escapeHtml(String(share.protocol || '').toUpperCase())}</td>
@@ -348,6 +360,10 @@ const NS_SHARE_DIALOG = 'ns-share-dialog';
 // The share dialog is built fresh on every open and removed again on close.
 function nsOpenShareModal(id) {
     if (!nsSavedConfigRequired()) return;
+    if (nsNoAvailableRoot()) {
+        cfgActionResult.show('ns-action-result', 'warning', nsLocalizedReason('no_available_root'));
+        return;
+    }
     const share = id ? nsShares.find(item => item.id === id) : null;
     if (id && !share) return;
     const protocols = share ? [share.protocol] : nsWritableProtocols();
@@ -403,6 +419,7 @@ function nsDialogToggleFlip(el) {
 function nsWritableProtocols() {
     const permissions = nsPermissions || {};
     const runtime = nsRuntime || {};
+    if (nsNoAvailableRoot()) return [];
     const protocols = [];
     if (permissions.smb_enabled && (runtime.smb || {}).writable) protocols.push('smb');
     if (permissions.nfs_enabled && (runtime.nfs || {}).writable) protocols.push('nfs');
