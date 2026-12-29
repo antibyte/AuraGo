@@ -6201,6 +6201,7 @@
   "desktop.fm.remove_favorite": "पसंदीदा से हटाएँ",
   "desktop.fm.rename": "नाम बदलें",
   "desktop.fm.rename_prompt": "नाम बदलें",
+  "desktop.fm.rename_refresh_failed": "नाम बदल गया है, लेकिन फ़ाइलों की सूची लोड नहीं हो सकी। दृश्य रीफ़्रेश करो।",
   "desktop.fm.restore": "पुनर्स्थापित करें",
   "desktop.fm.search_placeholder": "फ़ाइलें खोजें...",
   "desktop.fm.search_recursive": "उपफ़ोल्डर खोजें",

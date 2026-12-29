@@ -254,17 +254,17 @@ html,body{margin:0;padding:12px;background:#1a1a1a;color:white;font:14px sans-se
 <div id="one" class="fm-test-host"></div><div id="two" class="fm-test-host"></div>
 <script>
 window.__errors=[];window.addEventListener('error',event=>__errors.push(event.error?.stack||event.message));
-window.fmTest={menus:{},delayPath:'',pending:[],files(path){if(path==='Other')return [{path:'Other/other.txt',name:'other.txt',type:'file',size:6}];if(path==='Documents/Loading')return [{path:'Documents/Loading/late-left.txt',name:'late-left.txt',type:'file',size:1}];return [
+window.fmTest={menus:{},delayPath:'',pending:[],calls:[],moves:[],renamePatch:false,patchFailure:false,holdPatch:false,pendingPatches:[],failNextReadPath:'',rename:null,notifications:[],files(path){if(path==='Other')return [{path:'Other/other.txt',name:'other.txt',type:'file',size:6}];if(path==='Documents/Loading')return [{path:'Documents/Loading/late-left.txt',name:'late-left.txt',type:'file',size:1}];const files=[
 {path:'Documents/alpha.txt',name:'alpha.txt',type:'file',size:12},
 {path:'Documents/beta.xlsx',name:'beta.xlsx',type:'file',size:20},
 {path:'Documents/gamma.md',name:'gamma.md',type:'file',size:8},
-...Array.from({length:60},(_,index)=>{const name='zitem-'+String(index).padStart(2,'0')+'.txt';return {path:'Documents/'+name,name,type:'file',size:index+1};})];}};
-fmTest.moves=[];window.api=async (url,options={})=>{if(options.method==='PATCH'){fmTest.moves.push(JSON.parse(options.body));return {};}const u=new URL(url,location.origin);if(u.pathname==='/api/desktop/files'){const path=u.searchParams.get('path')||'';if(path===fmTest.delayPath){fmTest.delayPath='';return new Promise(resolve=>fmTest.pending.push({resolve:()=>resolve({files:fmTest.files(path)})}));}return {files:fmTest.files(path)};}return {};};
+...Array.from({length:60},(_,index)=>{const name='zitem-'+String(index).padStart(2,'0')+'.txt';return {path:'Documents/'+name,name,type:'file',size:index+1};})];return fmTest.rename?files.map(file=>file.path===fmTest.rename.old_path?{...file,path:fmTest.rename.new_path,name:fmTest.rename.new_path.split('/').pop()}:file):files;}};
+window.api=async (url,options={})=>{if(options.method==='PATCH'){const body=JSON.parse(options.body);fmTest.moves.push(body);if(fmTest.patchFailure){fmTest.patchFailure=false;fmTest.renamePatch=false;throw new Error('forced rename PATCH failure');}const finish=()=>{if(fmTest.renamePatch){fmTest.rename=body;fmTest.renamePatch=false;}return {path:body.new_path};};if(fmTest.holdPatch&&fmTest.renamePatch)return new Promise(resolve=>fmTest.pendingPatches.push(()=>resolve(finish())));return finish();}const u=new URL(url,location.origin);if(u.pathname==='/api/desktop/files'){const path=u.searchParams.get('path')||'';if(path===fmTest.delayPath){fmTest.delayPath='';return new Promise(resolve=>fmTest.pending.push({resolve:()=>resolve({files:fmTest.files(path)})}));}fmTest.calls.push(path);if(fmTest.failNextReadPath&&path===fmTest.failNextReadPath){fmTest.failNextReadPath='';throw new Error('forced metadata read failure');}return {files:fmTest.files(path)};}return {};};
 window.t=(key,values)=>key+(values?' '+JSON.stringify(values):'');window.esc=(value)=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 window.iconMarkup=()=>'';window.iconForFile=()=>'';window.iconForDirectory=()=>'';window.showNotification=()=>{};window.isReadonly=()=>false;window.maxFileSize=()=>0;window.formatDate=value=>String(value||'');window.fmtBytes=value=>String(value||0)+' B';
 </script><script src="/fm.js"></script><script>
 const callbacks=id=>({directories:[],api:window.api,t:window.t,esc:window.esc,readonly:false,fmtBytes:window.fmtBytes,iconMarkup:window.iconMarkup,
-iconForFile:window.iconForFile,iconForDirectory:window.iconForDirectory,setWindowMenus(windowId,menus){fmTest.menus[windowId]=menus;},clearWindowMenus(){},showContextMenu(){},openFileDialog:async()=>({canceled:true}),restoreFromTrash:async paths=>paths,moveToTrash:async paths=>paths});
+iconForFile:window.iconForFile,iconForDirectory:window.iconForDirectory,setWindowMenus(windowId,menus){fmTest.menus[windowId]=menus;},clearWindowMenus(){},showNotification:notice=>fmTest.notifications.push(notice),showContextMenu(){},openFileDialog:async()=>({canceled:true}),restoreFromTrash:async paths=>paths,moveToTrash:async paths=>paths});
 FileManager.render(document.querySelector('#one'),'fm-one','Documents',callbacks('fm-one'));
 FileManager.render(document.querySelector('#two'),'fm-two','Documents',callbacks('fm-two'));
 </script>`, string(css))
@@ -809,6 +809,59 @@ let message='';try{await FileManager.refreshLocalFileMetadata('Documents/alpha.t
 if(message!=='forced metadata read failure')throw Error('metadata refresh did not preserve the first window error: '+message);
 if(row('first').querySelector('.fm-col-date').textContent!==priorDate)throw Error('failed window unexpectedly changed its file listing');
 if(row('after-failure').querySelector('.fm-col-date').textContent!==dateText(fmTest.modifiedAt))throw Error('a failed earlier window prevented a later window from refreshing its file metadata');
+if(__errors.length)throw Error(__errors.join('\n'));
+}`)
+}
+
+func TestFileManagerRenameReportsMetadataRefreshFailureBrowser(t *testing.T) {
+	page := fileManagerSplitPage(t)
+	page.MustEval(`async()=>{
+const root=id=>document.querySelector('#'+id+' .file-manager');
+const until=async predicate=>{const end=Date.now()+5000;while(Date.now()<end){if(predicate())return;await new Promise(r=>setTimeout(r,10));}throw Error('timed out waiting for rename state: '+JSON.stringify({moves:fmTest.moves.length,notifications:fmTest.notifications.map(item=>item.message),calls:fmTest.calls,failNextReadPath:fmTest.failNextReadPath,rename:fmTest.rename,activePath:document.activeElement?.dataset?.path,activeTag:document.activeElement?.tagName,errors:__errors}));};
+const key=(target,value)=>target.dispatchEvent(new KeyboardEvent('keydown',{key:value,bubbles:true,cancelable:true}));
+await until(()=>root('one')?.querySelector('[data-path="Documents/alpha.txt"]')&&root('two')?.querySelector('[data-path="Documents/beta.xlsx"]'));
+const beforeReads=fmTest.calls.length;
+fmTest.renamePatch=true;fmTest.holdPatch=true;fmTest.failNextReadPath='Documents';
+const source=root('one').querySelector('[data-path="Documents/alpha.txt"]');source.focus();key(source,'F2');
+const input=root('one').querySelector('[data-rename-input]');if(!input)throw Error('inline rename did not open');
+input.value='renamed-alpha.txt';key(input,'Enter');
+await until(()=>fmTest.pendingPatches.length===1);
+if(fmTest.moves.length!==1||fmTest.moves[0].old_path!=='Documents/alpha.txt'||fmTest.moves[0].new_path!=='Documents/renamed-alpha.txt')throw Error('rename PATCH was not submitted exactly once for the expected path');
+const focusTarget=root('two').querySelector('[data-action="search-toggle"]');
+focusTarget.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));focusTarget.focus();
+if(document.activeElement!==focusTarget)throw Error('focus did not move to the other window before PATCH completion');
+fmTest.pendingPatches.shift()();
+await until(()=>fmTest.notifications.length===1&&root('two')?.querySelector('[data-path="Documents/renamed-alpha.txt"]'));
+if(fmTest.moves.length!==1)throw Error('metadata GET failure retried the successful rename PATCH');
+if(fmTest.calls.length!==beforeReads+2)throw Error('successful PATCH did not perform one metadata read per matching window');
+if(fmTest.notifications[0]?.message!==window.t('desktop.fm.rename_refresh_failed',{}))throw Error('a failed directory refresh must confirm the successful rename without exposing a raw server error');
+if(document.activeElement!==focusTarget)throw Error('metadata refresh or its error handling took focus from the other window');
+if(root('one').querySelector('[data-path="Documents/renamed-alpha.txt"]'))throw Error('failed metadata GET unexpectedly changed its window listing');
+if(root('one').querySelector('[data-rename-input]'))throw Error('failed metadata GET left an unusable editor in the background');
+if(!root('two').querySelector('[data-path="Documents/renamed-alpha.txt"]'))throw Error('one failed metadata GET prevented the other matching window from refreshing');
+
+const readsBeforePatchFailure=fmTest.calls.length,patchesBeforeFailure=fmTest.moves.length;
+fmTest.renamePatch=true;fmTest.patchFailure=true;
+const renamed=root('two').querySelector('[data-path="Documents/renamed-alpha.txt"]');renamed.focus();key(renamed,'F2');
+const failedInput=root('two').querySelector('[data-rename-input]');if(!failedInput)throw Error('rename input did not reopen for PATCH failure case');
+failedInput.value='must-not-be-saved.txt';key(failedInput,'Enter');
+await until(()=>fmTest.notifications.length===2);
+if(fmTest.notifications[1]?.message!=='forced rename PATCH failure')throw Error('a real PATCH failure lost its existing error feedback');
+if(fmTest.moves.length!==patchesBeforeFailure+1)throw Error('failed PATCH was retried');
+if(fmTest.calls.length!==readsBeforePatchFailure)throw Error('failed PATCH triggered a metadata GET');
+if(root('two').querySelector('[data-path="Documents/must-not-be-saved.txt"]')||!root('two').querySelector('[data-path="Documents/renamed-alpha.txt"]'))throw Error('failed PATCH changed the displayed file path');
+
+fmTest.renamePatch=true;fmTest.holdPatch=false;fmTest.failNextReadPath='Documents';
+const first=root('one').querySelector('[data-path="Documents/beta.xlsx"]');
+first.focus();key(first,'F2');
+const active=root('one').querySelector('[data-rename-input]');
+if(!active||document.activeElement!==active)throw Error('focused inline rename did not open');
+active.value='second.xlsx';key(active,'Enter');
+await until(()=>fmTest.notifications.length===3);
+if(fmTest.notifications[2]?.message!==window.t('desktop.fm.rename_refresh_failed',{}))throw Error('focused rename did not distinguish committed PATCH from directory read failure');
+if(fmTest.moves.length!==patchesBeforeFailure+2||fmTest.calls.length!==readsBeforePatchFailure+2)throw Error('focused rename must write once and update both open windows');
+if(!root('two').querySelector('[data-path="Documents/second.xlsx"]'))throw Error('focused rename left the other window stale');
+if(root('one').querySelector('[data-rename-input]')||!root('one').contains(document.activeElement))throw Error('failed directory refresh left a stale editor or lost keyboard focus');
 if(__errors.length)throw Error(__errors.join('\n'));
 }`)
 }

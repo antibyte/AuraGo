@@ -6202,6 +6202,7 @@
   "desktop.fm.remove_favorite": "Remove from Favorites",
   "desktop.fm.rename": "Rename",
   "desktop.fm.rename_prompt": "Rename",
+  "desktop.fm.rename_refresh_failed": "Renamed successfully, but the file list could not be loaded. Refresh the view.",
   "desktop.fm.restore": "Restore",
   "desktop.fm.search_placeholder": "Search files...",
   "desktop.fm.search_recursive": "Search subfolders",

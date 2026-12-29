@@ -6201,6 +6201,7 @@
   "desktop.fm.remove_favorite": "お気に入りから削除",
   "desktop.fm.rename": "名前の変更",
   "desktop.fm.rename_prompt": "名前の変更",
+  "desktop.fm.rename_refresh_failed": "名前を変更しましたが、ファイル一覧を読み込めませんでした。表示を更新してください。",
   "desktop.fm.restore": "復元",
   "desktop.fm.search_placeholder": "ファイルを検索...",
   "desktop.fm.search_recursive": "サブフォルダーを検索",

@@ -6201,6 +6201,7 @@
   "desktop.fm.remove_favorite": "Fjern fra favoritter",
   "desktop.fm.rename": "Omdøb",
   "desktop.fm.rename_prompt": "Omdøb",
+  "desktop.fm.rename_refresh_failed": "Navnet er ændret, men fillisten kunne ikke indlæses. Opdater visningen.",
   "desktop.fm.restore": "Gendan",
   "desktop.fm.search_placeholder": "Søg filer...",
   "desktop.fm.search_recursive": "Søg i undermapper",

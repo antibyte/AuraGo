@@ -6201,6 +6201,7 @@
   "desktop.fm.remove_favorite": "Αφαίρεση από τα Αγαπημένα",
   "desktop.fm.rename": "Μετονομασία",
   "desktop.fm.rename_prompt": "Μετονομασία",
+  "desktop.fm.rename_refresh_failed": "Η μετονομασία ολοκληρώθηκε, αλλά η λίστα αρχείων δεν φορτώθηκε. Ανανέωσε την προβολή.",
   "desktop.fm.restore": "Επαναφορά",
   "desktop.fm.search_placeholder": "Αναζήτηση αρχείων...",
   "desktop.fm.search_recursive": "Αναζήτηση σε υποφακέλους",

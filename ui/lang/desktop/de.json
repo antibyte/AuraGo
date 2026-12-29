@@ -6201,6 +6201,7 @@
   "desktop.fm.remove_favorite": "Aus Favoriten entfernen",
   "desktop.fm.rename": "Umbenennen",
   "desktop.fm.rename_prompt": "Umbenennen",
+  "desktop.fm.rename_refresh_failed": "Umbenannt. Die Dateiliste konnte nicht geladen werden. Aktualisiere die Ansicht.",
   "desktop.fm.restore": "Wiederherstellen",
   "desktop.fm.search_placeholder": "Dateien suchen...",
   "desktop.fm.search_recursive": "Unterordner durchsuchen",

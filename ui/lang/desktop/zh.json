@@ -6201,6 +6201,7 @@
   "desktop.fm.remove_favorite": "从收藏夹移除",
   "desktop.fm.rename": "重命名",
   "desktop.fm.rename_prompt": "重命名",
+  "desktop.fm.rename_refresh_failed": "已重命名，但无法加载文件列表。请刷新视图。",
   "desktop.fm.restore": "还原",
   "desktop.fm.search_placeholder": "搜索文件...",
   "desktop.fm.search_recursive": "搜索子文件夹",

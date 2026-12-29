@@ -6201,6 +6201,7 @@
   "desktop.fm.remove_favorite": "Odebrat z oblíbených",
   "desktop.fm.rename": "Přejmenovat",
   "desktop.fm.rename_prompt": "Přejmenovat",
+  "desktop.fm.rename_refresh_failed": "Přejmenování proběhlo úspěšně, ale seznam souborů se nepodařilo načíst. Obnov zobrazení.",
   "desktop.fm.restore": "Obnovit",
   "desktop.fm.search_placeholder": "Hledat soubory...",
   "desktop.fm.search_recursive": "Hledat v podsložkách",

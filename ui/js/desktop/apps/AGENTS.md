@@ -7885,9 +7885,15 @@ Verification (System World):
   Restore the list offset after the last batch only when the user has not
   scrolled again. Resolve keyboard rename focus from the executed transfer,
   since conflict handling may have changed the destination. After a delayed
-  rename, update the affected directory without resetting another pane or
-  replacing the search field in use.
+  local rename, refresh that directory in every matching view without resetting
+  another pane or replacing the search field in use. Only return focus to the
+  renamed row if its editor still owns keyboard focus when the listing arrives.
+  Keep a post-PATCH metadata read failure
+  separate from a failed rename PATCH. Confirm the rename, suggest reloading
+  the directory and keep raw response text out of the notice. Do not retry
+  the rename or take focus from another window.
   Verify `TestFileManagerWindowAsyncAndRenameBrowser`,
+  `TestFileManagerRenameReportsMetadataRefreshFailureBrowser`,
   `TestDesktopCloudStorageReviewBrowser`, `TestFileManagerSplitIncrementalRenderingBrowser`,
   `TestFileManagerResponsiveSplitAndPreviewFocusBrowser`
   and `TestFileManagerSelectionPreviewTabsAndTrashBrowser`. No child DOX file needed.

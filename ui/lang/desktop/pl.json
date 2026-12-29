@@ -6201,6 +6201,7 @@
   "desktop.fm.remove_favorite": "Usuń z ulubionych",
   "desktop.fm.rename": "Zmień nazwę",
   "desktop.fm.rename_prompt": "Zmień nazwę",
+  "desktop.fm.rename_refresh_failed": "Nazwa została zmieniona, ale nie udało się wczytać listy plików. Odśwież widok.",
   "desktop.fm.restore": "Przywróć",
   "desktop.fm.search_placeholder": "Szukaj plików...",
   "desktop.fm.search_recursive": "Szukaj w podfolderach",

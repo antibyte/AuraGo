@@ -335,8 +335,8 @@
         return visiblePaths;
     }
 
-    function refresh(focusPath = '') {
-        navigate(fm.currentPath, false, focusPath);
+    function refresh() {
+        navigate(fm.currentPath, false);
         if (fm.callbacks && typeof fm.callbacks.refreshDesktop === 'function') {
             fm.callbacks.refreshDesktop();
         }

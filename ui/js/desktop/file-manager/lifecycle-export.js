@@ -27,7 +27,7 @@
         }
     }
 
-    async function refreshLocalFileMetadata(path) {
+    async function refreshLocalFileMetadata(path, renameInput = null) {
         const target = normalizeFmPath(path);
         const slash = target.lastIndexOf('/');
         if (!target) return;
@@ -85,8 +85,14 @@
             withInstance(instance, () => {
                 refreshOpenPropertiesForFile(instance, directory, files);
                 if (currentMatches) {
-                    applyFilter();
+                    const visiblePaths = applyFilter();
+                    const restore = renameInput && document.activeElement === renameInput && activeFileArea()?.contains(renameInput);
+                    if (restore && visiblePaths.has(target)) {
+                        instance.selectedPaths = new Set([target]);
+                        instance.lastClickedPath = target;
+                    }
                     renderFileContent(instance.activePane, true);
+                    if (restore) focusFileItem(target);
                 }
                 for (const pane of panes) {
                     const side = pane === instance.leftPane ? 'left' : 'right';

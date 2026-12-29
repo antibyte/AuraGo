@@ -6201,6 +6201,7 @@
   "desktop.fm.remove_favorite": "Fjern fra favoritter",
   "desktop.fm.rename": "Gi nytt navn",
   "desktop.fm.rename_prompt": "Gi nytt navn",
+  "desktop.fm.rename_refresh_failed": "Navnet er endret, men fillisten kunne ikke lastes inn. Oppdater visningen.",
   "desktop.fm.restore": "Gjenopprett",
   "desktop.fm.search_placeholder": "Søk i filer...",
   "desktop.fm.search_recursive": "Søk i undermapper",

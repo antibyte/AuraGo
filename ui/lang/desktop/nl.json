@@ -6201,6 +6201,7 @@
   "desktop.fm.remove_favorite": "Verwijderen uit favorieten",
   "desktop.fm.rename": "Hernoemen",
   "desktop.fm.rename_prompt": "Hernoemen",
+  "desktop.fm.rename_refresh_failed": "De naam is gewijzigd, maar de bestandenlijst kon niet worden geladen. Vernieuw de weergave.",
   "desktop.fm.restore": "Terugzetten",
   "desktop.fm.search_placeholder": "Bestanden zoeken...",
   "desktop.fm.search_recursive": "Zoeken in submappen",

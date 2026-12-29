@@ -340,8 +340,8 @@
         return visiblePaths;
     }
 
-    function refresh(focusPath = '') {
-        navigate(fm.currentPath, false, focusPath);
+    function refresh() {
+        navigate(fm.currentPath, false);
         if (fm.callbacks && typeof fm.callbacks.refreshDesktop === 'function') {
             fm.callbacks.refreshDesktop();
         }
@@ -2596,7 +2596,7 @@
         if (!nextName || nextName === fm.files.find(file => file.path === path)?.name) return cancelRename(byKey);
         fm.renamePath = '';
         fm.renameDraft = null;
-        renamePath(path, nextName, byKey ? input : null);
+        renamePath(path, nextName, input, byKey);
     }
 
     function cancelRename(restoreFocus = true) {
@@ -2607,8 +2607,8 @@
         if (restoreFocus) focusFileItem(path);
     }
 
-    async function renamePath(path, newName, input) {
-        if (isRemote()) return storageRename(path, newName, !!input);
+    async function renamePath(path, newName, input, byKey) {
+        if (isRemote()) return storageRename(path, newName, byKey);
         const instance = fm;
         if (isReadonly()) return;
         const file = instance.files.find(f => f.path === path);
@@ -2618,24 +2618,34 @@
         }
         const parent = parentPath(path);
         const nextPath = joinPath(parent, newName.trim());
+        let renamed;
         try {
-            const renamed = await api('/api/desktop/file', {
+            renamed = await api('/api/desktop/file', {
                 method: 'PATCH',
                 body: JSON.stringify({ old_path: path, new_path: nextPath })
             });
-            window.AuraDesktopFileHistory?.record(renamed, t('desktop.file_history_move'));
-            if (!isLiveInstance(instance)) return;
-            if (input && document.activeElement === input) {
-                withInstance(instance, () => refresh(nextPath));
-            } else {
-                instance.callbacks.refreshDesktop?.();
-                await refreshLocalFileMetadata(nextPath);
-            }
         } catch (err) {
             if (!isLiveInstance(instance)) return;
             withInstance(instance, () => {
                 showNotification({ type: 'error', message: (err.message || String(err)) });
                 renderAll();
+            });
+            return;
+        }
+        window.AuraDesktopFileHistory?.record(renamed, t('desktop.file_history_move'));
+        if (!isLiveInstance(instance)) return;
+        try {
+            instance.callbacks.refreshDesktop?.();
+            await refreshLocalFileMetadata(nextPath, byKey ? input : null);
+        } catch {
+            if (!isLiveInstance(instance)) return;
+            withInstance(instance, () => {
+                if (activeFileArea()?.contains(input)) {
+                    const focused = document.activeElement === input;
+                    renderFileContent(instance.activePane, true);
+                    if (focused) instance.host.querySelector('.file-manager')?.focus({ preventScroll: true });
+                }
+                showNotification({ type: 'error', message: t('desktop.fm.rename_refresh_failed') });
             });
         }
     }
@@ -4949,7 +4959,7 @@
         }
     }
 
-    async function refreshLocalFileMetadata(path) {
+    async function refreshLocalFileMetadata(path, renameInput = null) {
         const target = normalizeFmPath(path);
         const slash = target.lastIndexOf('/');
         if (!target) return;
@@ -5007,8 +5017,14 @@
             withInstance(instance, () => {
                 refreshOpenPropertiesForFile(instance, directory, files);
                 if (currentMatches) {
-                    applyFilter();
+                    const visiblePaths = applyFilter();
+                    const restore = renameInput && document.activeElement === renameInput && activeFileArea()?.contains(renameInput);
+                    if (restore && visiblePaths.has(target)) {
+                        instance.selectedPaths = new Set([target]);
+                        instance.lastClickedPath = target;
+                    }
                     renderFileContent(instance.activePane, true);
+                    if (restore) focusFileItem(target);
                 }
                 for (const pane of panes) {
                     const side = pane === instance.leftPane ? 'left' : 'right';

@@ -6201,6 +6201,7 @@
   "desktop.fm.remove_favorite": "Ta bort från favoriter",
   "desktop.fm.rename": "Byt namn",
   "desktop.fm.rename_prompt": "Byt namn",
+  "desktop.fm.rename_refresh_failed": "Namnet har ändrats, men fillistan kunde inte läsas in. Uppdatera vyn.",
   "desktop.fm.restore": "Återställ",
   "desktop.fm.search_placeholder": "Sök filer...",
   "desktop.fm.search_recursive": "Sök i undermappar",
