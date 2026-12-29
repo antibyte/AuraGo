@@ -7868,7 +7868,11 @@ Verification (System World):
   and ends on disposal. Keep keyboard focus on a visible control or row when the
   pane layout changes, preserve each pane's scroll position, and keep the same
   tab focused. Preview entry focuses its back control, and returning to files
-  focuses the toolbar toggle. Verify `TestFileManagerResponsiveSplitAndPreviewFocusBrowser`
+  focuses the toolbar toggle. Render each list or grid batch with its pane's
+  files, selection and provider, even when both panes show the same path.
+  Bind persistent controls once and refresh only replaced navigation controls.
+  Verify `TestFileManagerSplitIncrementalRenderingBrowser`,
+  `TestFileManagerResponsiveSplitAndPreviewFocusBrowser`
   and `TestFileManagerSelectionPreviewTabsAndTrashBrowser`. No child DOX file needed.
 - `galaxa-modes.js` - Game mode contracts (`gauntlet`, `hyperdrive`, `mirror`)
   and hooks (`modesOnRunStart`, `modesOnStageStart`, `modesShouldOpenShop`,

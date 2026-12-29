@@ -115,16 +115,8 @@
         return `<div class="fm-sidebar-section">${button('local', '', t('desktop.fm.workspace_root'), false, '')}${(policy.gog_accounts || []).map(a => button('gog', a.id, 'Google Drive · ' + a.name, false, a.write ? '' : t('desktop.fm.storage_readonly'))).join('')}${policy.webdav ? button('webdav', '', 'WebDAV', false, policy.webdav_readonly ? t('desktop.fm.storage_readonly') : '') : ''}${policy.koofr ? `<button type="button" class="fm-sidebar-item" data-storage-group aria-expanded="${!!fm.storageMountsOpen}">${iconMarkup('cloud', '☁', 'fm-sidebar-icon', 18)}<span class="fm-sidebar-label">Koofr</span><span>${fm.storageMountsOpen ? '−' : '+'}</span></button>${fm.storageMountsOpen ? mounts || `<div class="fm-sidebar-empty">${esc(t('desktop.fm.empty_folder'))}</div>` : ''}` : ''}</div>${host ? `<div class="fm-sidebar-section" role="group" aria-label="${esc(t('disk_management.drives'))}">${host}</div>` : ''}`;
     }
 
-    function attachStorageEvents(root) {
+    function attachStorageSidebarEvents(root) {
         const instance = fm;
-        const dropLocation = target => {
-            const paneName = target.closest('.fm-pane')?.dataset.pane;
-            const pane = (paneName === 'right' ? instance.rightPane : paneName === 'left' ? instance.leftPane : null) || instance;
-            const button = target.closest('[data-storage-provider]');
-            if (button) return { provider: button.dataset.storageProvider, mount_id: button.dataset.storageProvider === 'gog' ? '' : button.dataset.storageMount, account_id: button.dataset.storageProvider === 'gog' ? button.dataset.storageMount : '', item_id: button.dataset.storageProvider === 'gog' ? 'root' : '', path: '' };
-            const directory = target.closest('[data-type="directory"], [data-breadcrumb-path]');
-            return storageLocation(directory?.dataset.breadcrumbPath ?? directory?.dataset.path ?? pane.currentPath, pane);
-        };
         root.querySelectorAll('[data-remove-storage-favorite]').forEach(button => button.addEventListener('click', event => {
             event.stopPropagation();
             instance.favorites.splice(Number(button.dataset.removeStorageFavorite), 1);
@@ -136,6 +128,18 @@
             instance.sidebarOpen = false;
             navigate({ provider: button.dataset.storageProvider, mount_id: button.dataset.storageProvider === 'gog' ? '' : button.dataset.storageMount, account_id: button.dataset.storageProvider === 'gog' ? button.dataset.storageMount : '', item_id: button.dataset.storageProvider === 'gog' ? 'root' : '', path: '' });
         })));
+    }
+
+    function attachStorageEvents(root) {
+        const instance = fm;
+        const dropLocation = target => {
+            const paneName = target.closest('.fm-pane')?.dataset.pane;
+            const pane = (paneName === 'right' ? instance.rightPane : paneName === 'left' ? instance.leftPane : null) || instance;
+            const button = target.closest('[data-storage-provider]');
+            if (button) return { provider: button.dataset.storageProvider, mount_id: button.dataset.storageProvider === 'gog' ? '' : button.dataset.storageMount, account_id: button.dataset.storageProvider === 'gog' ? button.dataset.storageMount : '', item_id: button.dataset.storageProvider === 'gog' ? 'root' : '', path: '' };
+            const directory = target.closest('[data-type="directory"], [data-breadcrumb-path]');
+            return storageLocation(directory?.dataset.breadcrumbPath ?? directory?.dataset.path ?? pane.currentPath, pane);
+        };
         // Capture remote payloads before legacy local-only file and window drop handlers.
         root.addEventListener('dragover', event => {
             const destination = dropLocation(event.target);

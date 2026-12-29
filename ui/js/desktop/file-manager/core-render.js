@@ -46,7 +46,6 @@
             fileHistoryUnsubscribe: null,
             renameDraft: null,
             sidebarOpen: false,
-            incrementalRenderToken: 0,
             tabs: null,
             activeTabIndex: 0,
             showHidden: false,
@@ -276,7 +275,7 @@
         fm.renameDraft = null;
         fm.searchQuery = '';
         if (activePane) {
-            const main = fm.host?.querySelector(`.fm-pane[data-pane="${fm.activePane}"] [data-fm-main]`);
+            const main = activeFileArea();
             if (main) main.scrollTop = 0;
             activePane.scrollPosition = 0;
         }
@@ -394,11 +393,10 @@
 
     function renderAll() {
         if (!fm.host) return;
-        const renameInput = fm.renamePath && fm.host.querySelector('[data-rename-input]');
+        const renameInput = fm.renamePath && activeFileArea()?.querySelector('[data-rename-input]');
         if (renameInput && renameInput.isConnected) fm.renameDraft = renameInput.value;
         saveActivePaneState();
         if (typeof syncActiveTab === 'function') syncActiveTab();
-        fm.incrementalRenderToken++;
         updateWindowMenus();
         fm.host.innerHTML = buildMarkup();
         attachEvents();
@@ -490,24 +488,30 @@
         ].map(bindMenu));
     }
 
-    function focusFileItem(path) {
-        if (!fm.host || !path) return;
-        const root = fm.host.querySelector('.file-manager');
-        if (!root) return;
-        const item = Array.from(root.querySelectorAll('[data-path]')).find(node => node.dataset.path === path);
-        if (item && typeof item.focus === 'function') {
-            item.focus({ preventScroll: true });
-        } else if (typeof root.focus === 'function') {
-            root.focus({ preventScroll: true });
+    function focusFileItem(path, rename = false) {
+        const instance = fm;
+        const main = activeFileArea();
+        const root = main?.closest('.file-manager');
+        if (!root || !path) return;
+        function focus(scroll) {
+            const item = Array.from(main.querySelectorAll('[data-path]')).find(node => node.dataset.path === path);
+            const target = rename ? item?.querySelector('[data-rename-input]') : item;
+            if (!target) return false;
+            target.focus({ preventScroll: !scroll && !rename });
+            if (rename) target.select();
+            return true;
         }
+        if (focus(false)) return;
+        root.focus({ preventScroll: true });
+        main.querySelector('[data-fm-incremental]')?.addEventListener('fm:rendered', () => {
+            if (document.activeElement === root && activeFileArea(instance) === main) focus(true);
+        }, { once: true });
     }
 
     function renderFileContent() {
         if (!fm.host) return;
         const root = fm.host.querySelector('.file-manager');
-        const main = root && (fm.splitViewEnabled
-            ? root.querySelector(`.fm-pane[data-pane="${fm.activePane}"] [data-fm-main]`)
-            : root.querySelector('[data-fm-main]'));
+        const main = activeFileArea();
         if (!root || !main) {
             return;
         }
@@ -516,9 +520,9 @@
         main.replaceWith(nextMain);
         const status = root.querySelector('.fm-statusbar');
         if (status) status.outerHTML = renderStatusBarHtml();
-        attachFileItemEvents(root);
-        attachMainAreaEvents(root, false);
-        scheduleIncrementalFileRender(root);
+        attachFileItemEvents(nextMain);
+        attachMainAreaEvents(nextMain, false);
+        scheduleIncrementalFileRender(nextMain);
         updateSelectionDOM();
     }
 
@@ -526,9 +530,7 @@
         if (!fm.host) return;
         const root = fm.host.querySelector('.file-manager');
         if (!root) return;
-        const content = fm.splitViewEnabled
-            ? root.querySelector(`.fm-pane[data-pane="${fm.activePane}"]`)
-            : root;
+        const content = activeFileArea();
         content?.querySelectorAll('.fm-grid-item[data-path], .fm-list-row[data-path]').forEach(item => {
             const selected = fm.selectedPaths.has(item.dataset.path);
             item.classList.toggle('selected', selected);
@@ -605,35 +607,12 @@
         
         let bodyHtml = '';
         if (fm.splitViewEnabled && !fm.splitViewSuspended) {
-            let leftContentHtml = '';
-            let rightContentHtml = '';
-            
-            const originalActivePane = fm.activePane;
-            if (originalActivePane === 'right') {
-                fm.activePane = 'left';
-                loadPaneState(fm.leftPane);
-                leftContentHtml = renderPaneHtml('left');
-                
-                fm.activePane = 'right';
-                loadPaneState(fm.rightPane);
-                rightContentHtml = renderPaneHtml('right');
-            } else {
-                leftContentHtml = renderPaneHtml('left');
-                
-                fm.activePane = 'right';
-                loadPaneState(fm.rightPane);
-                rightContentHtml = renderPaneHtml('right');
-                
-                fm.activePane = 'left';
-                loadPaneState(fm.leftPane);
-            }
-            
             bodyHtml = `
                 ${renderSidebarHtml()}
                 <div class="fm-split-body" style="display: flex; flex: 1; min-height: 0; position: relative;">
-                    ${leftContentHtml}
+                    ${renderPaneHtml('left')}
                     <div class="fm-split-resizer" style="width: 4px; background: var(--vd-border, #333); cursor: col-resize; z-index: 10;"></div>
-                    ${rightContentHtml}
+                    ${renderPaneHtml('right')}
                 </div>
                 ${previewHtml}
             `;
@@ -669,14 +648,20 @@
         </div>`;
     }
 
+    // Render a background pane without changing the live selection or navigation state.
+    function paneRenderState(instance, side) {
+        return !side || side === instance.activePane ? instance : { ...instance, ...instance[side + 'Pane'] };
+    }
+
     function renderPaneHtml(paneName) {
+        const state = paneRenderState(fm, paneName);
         const isActive = fm.activePane === paneName ? ' active' : '';
         return `<div class="fm-pane fm-content${isActive}" data-pane="${paneName}" style="display: flex; flex: 1; flex-direction: column; min-width: 0; position: relative;">
             <div class="fm-pane-header" style="padding: 4px 8px; font-size: 0.75rem; background: rgba(0,0,0,0.2); border-bottom: 1px solid var(--vd-border, #333); display: flex; align-items: center; justify-content: space-between;">
-                <span class="fm-pane-path" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: bold; color: ${fm.activePane === paneName ? 'var(--vd-accent, #27c7a6)' : 'var(--vd-muted, #888)'};">${esc(fm.currentPath || '/')}</span>
+                <span class="fm-pane-path" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: bold; color: ${fm.activePane === paneName ? 'var(--vd-accent, #27c7a6)' : 'var(--vd-muted, #888)'};">${esc(state.currentPath || '/')}</span>
             </div>
             <div class="fm-main" data-fm-main style="flex: 1; overflow-y: auto;">
-                ${renderContentHtml()}
+                ${withInstance(state, renderContentHtml)}
             </div>
         </div>`;
     }
@@ -721,21 +706,8 @@
             
             loadPaneState(fm.leftPane);
         } else {
-            const activeState = fm.activePane === 'right' ? fm.rightPane : fm.leftPane;
+            // The live pane may have newer selection or filter changes than its last snapshot.
             fm.splitViewEnabled = false;
-            if (activeState) {
-                fm.storage = { ...activeState.storage };
-                fm.currentPath = activeState.currentPath;
-                fm.files = [...activeState.files];
-                fm.filteredFiles = activeState.filteredFiles ? [...activeState.filteredFiles] : null;
-                fm.selectedPaths = new Set(activeState.selectedPaths);
-                fm.history = [...activeState.history];
-                fm.historyIndex = activeState.historyIndex;
-                fm.searchQuery = activeState.searchQuery;
-                fm.lastClickedPath = activeState.lastClickedPath;
-                fm.renamePath = activeState.renamePath;
-                fm.renameDraft = activeState.renameDraft;
-            }
             fm.leftPane = null;
             fm.rightPane = null;
         }
@@ -761,7 +733,7 @@
         pane.renamePath = fm.renamePath;
         pane.renameDraft = fm.renameDraft;
         
-        const main = fm.host ? fm.host.querySelector(`.fm-pane[data-pane="${fm.activePane}"] [data-fm-main]`) : null;
+        const main = activeFileArea();
         pane.scrollPosition = main ? main.scrollTop : 0;
     }
 
@@ -839,8 +811,8 @@
                 searchInput.value = fm.searchQuery || '';
             }
             
-            attachEvents();
             const root = fm.host.querySelector('.file-manager');
+            if (root) attachNavigationEvents(root);
             if (isReadonly()) root?.setAttribute('data-readonly', 'true');
             else root?.removeAttribute('data-readonly');
             updateSelectionDOM();
@@ -1049,28 +1021,27 @@
     function scheduleIncrementalFileRender(root) {
         if (!root) return;
         const instance = fm;
-        const files = getDisplayFiles();
-        if (files.length <= FILE_INCREMENTAL_THRESHOLD) return;
-        const target = root.querySelector('[data-fm-incremental]');
-        if (!target) return;
-        const token = ++instance.incrementalRenderToken;
-        let index = FILE_RENDER_BATCH_SIZE;
         const schedule = window.requestAnimationFrame || ((callback) => window.setTimeout(callback, 16));
-        function pump() {
-            if (!isLiveInstance(instance) || token !== instance.incrementalRenderToken || instance.host !== root.parentElement || !target.isConnected) return;
-            const chunk = files.slice(index, index + FILE_RENDER_BATCH_SIZE);
-            if (chunk.length) {
-                withInstance(instance, () => {
-                    const html = chunk.map(file => fm.viewMode === 'grid' ? renderGridItem(file) : renderListRow(file)).join('');
-                    target.insertAdjacentHTML('beforeend', html);
-                    attachFileItemEvents(root);
-                });
+        for (const target of root.querySelectorAll('[data-fm-incremental]')) {
+            const side = target.closest('.fm-pane')?.dataset.pane;
+            const files = withInstance(paneRenderState(instance, side), getDisplayFiles);
+            let index = target.childElementCount;
+            function pump() {
+                if (!isLiveInstance(instance) || !target.isConnected || !instance.host.contains(target)) return;
+                const chunk = files.slice(index, index + FILE_RENDER_BATCH_SIZE);
+                const html = withInstance(paneRenderState(instance, side), () =>
+                    chunk.map(fm.viewMode === 'grid' ? renderGridItem : renderListRow).join(''));
+                target.insertAdjacentHTML('beforeend', html);
+                withInstance(instance, () => attachFileItemEvents(target));
+                index += chunk.length;
+                if (index < files.length) schedule(pump);
+                else {
+                    delete target.dataset.fmIncremental;
+                    target.dispatchEvent(new Event('fm:rendered'));
+                }
             }
-            index += chunk.length;
-            if (index < files.length) schedule(pump);
-            else delete target.dataset.fmIncremental;
+            schedule(pump);
         }
-        schedule(pump);
     }
 
     function renderGridItem(file) {

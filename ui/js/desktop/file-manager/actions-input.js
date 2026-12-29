@@ -60,52 +60,8 @@
         </div>`;
     }
 
-    function attachEvents() {
-        if (!fm.host) return;
-        const instance = fm;
-        const root = fm.host.querySelector('.file-manager');
-        if (!root) return;
-        attachStorageEvents(root);
-
-        root.addEventListener('focusin', activateKeyboardWindow);
-        root.addEventListener('pointerdown', activateKeyboardWindow);
-
-        // Toolbar buttons
-        root.querySelectorAll('[data-action]').forEach(btn => {
-            btn.addEventListener('click', handleActionClick);
-        });
-
-        // Tab click and drag-drop events
-        root.querySelectorAll('.fm-tab').forEach(tab => {
-            tab.addEventListener('keydown', handleTabKeyDown);
-            tab.addEventListener('click', e => {
-                if (e.target.closest('[data-action="close-tab"]')) return;
-                const idx = parseInt(tab.dataset.tabIndex);
-                if (typeof switchTab === 'function') switchTab(idx);
-            });
-            tab.addEventListener('dragstart', e => {
-                if (typeof handleTabDragStart === 'function') handleTabDragStart(e);
-            });
-            tab.addEventListener('dragover', e => {
-                if (typeof handleTabDragOver === 'function') handleTabDragOver(e);
-            });
-            tab.addEventListener('drop', e => {
-                if (typeof handleTabDrop === 'function') handleTabDrop(e);
-            });
-        });
-        const tabNewBtn = root.querySelector('.fm-tab-new');
-        if (tabNewBtn) {
-            tabNewBtn.addEventListener('click', () => {
-                if (typeof createNewTab === 'function') createNewTab();
-            });
-        }
-        root.querySelectorAll('[data-action="close-tab"]').forEach(btn => {
-            btn.addEventListener('click', e => {
-                e.stopPropagation();
-                if (typeof closeTab === 'function') closeTab(parseInt(btn.dataset.tabIndex));
-            });
-        });
-
+    function attachNavigationEvents(root) {
+        attachStorageSidebarEvents(root);
         // Breadcrumb segments
         root.querySelectorAll('[data-breadcrumb-path]').forEach(seg => {
             seg.addEventListener('click', () => navigate(seg.dataset.breadcrumbPath));
@@ -160,6 +116,54 @@
                 if (typeof toggleFavorite === 'function') toggleFavorite(btn.dataset.path);
             });
         });
+    }
+
+    function attachEvents() {
+        if (!fm.host) return;
+        const root = fm.host.querySelector('.file-manager');
+        if (!root) return;
+        attachNavigationEvents(root);
+        attachStorageEvents(root);
+
+        root.addEventListener('focusin', activateKeyboardWindow, true);
+        root.addEventListener('pointerdown', activateKeyboardWindow, true);
+        root.addEventListener('drop', activateKeyboardWindow, true);
+
+        // Toolbar buttons
+        root.querySelectorAll('[data-action]').forEach(btn => {
+            btn.addEventListener('click', handleActionClick);
+        });
+
+        // Tab click and drag-drop events
+        root.querySelectorAll('.fm-tab').forEach(tab => {
+            tab.addEventListener('keydown', handleTabKeyDown);
+            tab.addEventListener('click', e => {
+                if (e.target.closest('[data-action="close-tab"]')) return;
+                const idx = parseInt(tab.dataset.tabIndex);
+                if (typeof switchTab === 'function') switchTab(idx);
+            });
+            tab.addEventListener('dragstart', e => {
+                if (typeof handleTabDragStart === 'function') handleTabDragStart(e);
+            });
+            tab.addEventListener('dragover', e => {
+                if (typeof handleTabDragOver === 'function') handleTabDragOver(e);
+            });
+            tab.addEventListener('drop', e => {
+                if (typeof handleTabDrop === 'function') handleTabDrop(e);
+            });
+        });
+        const tabNewBtn = root.querySelector('.fm-tab-new');
+        if (tabNewBtn) {
+            tabNewBtn.addEventListener('click', () => {
+                if (typeof createNewTab === 'function') createNewTab();
+            });
+        }
+        root.querySelectorAll('[data-action="close-tab"]').forEach(btn => {
+            btn.addEventListener('click', e => {
+                e.stopPropagation();
+                if (typeof closeTab === 'function') closeTab(parseInt(btn.dataset.tabIndex));
+            });
+        });
 
         // Search input
         const searchInput = root.querySelector('.fm-search-input');
@@ -174,9 +178,16 @@
             });
         }
 
+        attachMainAreaEvents(root, true);
+        attachThumbnailEvents(root);
         attachFileItemEvents(root);
-        const renameInput = instance.host.querySelector('[data-rename-input]');
-        if (renameInput) {
+    }
+
+    function attachRenameEvents(root) {
+        const instance = fm;
+        root.querySelectorAll('[data-rename-input]').forEach(renameInput => {
+            if (renameInput.dataset.fmBound) return;
+            renameInput.dataset.fmBound = 'true';
             renameInput.addEventListener('click', event => event.stopPropagation());
             renameInput.addEventListener('input', () => withInstance(instance, () => { instance.renameDraft = renameInput.value; }));
             renameInput.addEventListener('keydown', event => {
@@ -193,22 +204,9 @@
                 });
             });
             renameInput.addEventListener('blur', () => {
-                if (renameInput.isConnected) withInstance(instance, () => finishRename(renameInput));
-            });
-        }
-        attachMainAreaEvents(root, true);
-        
-        // Split pane pointerdown activation
-        root.querySelectorAll('.fm-pane').forEach(pane => {
-            pane.addEventListener('pointerdown', e => {
-                const paneName = pane.dataset.pane;
-                if (paneName && typeof switchActivePane === 'function') {
-                    switchActivePane(paneName);
-                }
+                if (renameInput.isConnected && activeFileArea(instance)?.contains(renameInput)) withInstance(instance, () => finishRename(renameInput));
             });
         });
-
-        attachThumbnailEvents(root);
     }
 
     function attachThumbnailEvents(root) {
@@ -221,6 +219,7 @@
     }
 
     function attachFileItemEvents(root) {
+        attachRenameEvents(root);
         root.querySelectorAll('[data-path]').forEach(item => {
             if (item.dataset.fmBound === 'true') return;
             item.dataset.fmBound = 'true';
@@ -275,9 +274,7 @@
             });
         });
 
-        // Click empty space to deselect
-        const main = root.querySelector('[data-fm-main]');
-        if (main) {
+        for (const main of root.matches('[data-fm-main]') ? [root] : root.querySelectorAll('[data-fm-main]')) {
             main.addEventListener('click', e => {
                 if (e.target === main || e.target.classList.contains('fm-empty') || e.target.classList.contains('fm-grid') || e.target.classList.contains('fm-list-body')) {
                     exitSelectionMode();
@@ -285,10 +282,6 @@
                 }
             });
             main.addEventListener('contextmenu', handleEmptyContextMenu);
-        }
-
-        // Drag and drop on content area
-        if (main) {
             main.addEventListener('dragover', handleDragOver);
             main.addEventListener('dragleave', handleDragLeave);
             main.addEventListener('drop', handleDrop);
@@ -635,7 +628,7 @@
 
     function getGridColsCount() {
         if (!fm.host) return 1;
-        const container = fm.host.querySelector('.fm-main');
+        const container = activeFileArea();
         if (!container) return 1;
         const items = container.querySelectorAll('.fm-grid-item');
         if (items.length <= 1) return 1;
@@ -809,7 +802,6 @@
         const keepFocus = !!layoutFocus && fm.host.contains(layoutFocus);
         const focusTarget = keepFocus ? {
             path: layoutFocus.closest('[data-path]')?.dataset.path || '',
-            pane: layoutFocus.closest('.fm-pane[data-pane]')?.dataset.pane || '',
             action: layoutFocus.dataset.action || '',
             previewClose: layoutFocus.classList?.contains('fm-preview-close') === true,
             search: layoutFocus.classList?.contains('fm-search-input') === true,
@@ -832,10 +824,8 @@
         const root = fm.host.querySelector('.file-manager');
         let target = null;
         if (focusTarget.path) {
-            target = [...root.querySelectorAll('[data-path]')].find(element =>
-                element.dataset.path === focusTarget.path && (!focusTarget.pane || element.closest('.fm-pane')?.dataset.pane === focusTarget.pane)
-            ) || null;
-            if (target && focusTarget.rename) target = target.querySelector('[data-rename-input]') || target;
+            focusFileItem(focusTarget.path, focusTarget.rename);
+            return;
         } else if (focusTarget.previewClose) {
             target = root.querySelector('.fm-preview-close');
         } else if (focusTarget.search) {

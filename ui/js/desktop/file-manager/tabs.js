@@ -77,7 +77,7 @@
             currentTab.history = [...fm.history];
             currentTab.historyIndex = fm.historyIndex;
             currentTab.selectedPaths = new Set(fm.selectedPaths);
-            const main = fm.host ? fm.host.querySelector('[data-fm-main]') : null;
+            const main = activeFileArea();
             currentTab.scrollPosition = main ? main.scrollTop : 0;
         }
         
@@ -102,7 +102,7 @@
             if (!isLiveInstance(instance) || instance.tabs[instance.activeTabIndex]?.id !== targetTab.id || locationKey(storageLocation(instance.currentPath, instance)) !== locationKey(location)) return;
             instance.selectedPaths = selection;
             withInstance(instance, renderFileContent);
-            const main = instance.host.querySelector('[data-fm-main]');
+            const main = activeFileArea(instance);
             if (main) main.scrollTop = targetTab.scrollPosition || 0;
             instance.host.querySelector(`.fm-tab[data-tab-index="${index}"]`)?.focus({ preventScroll: true });
         });

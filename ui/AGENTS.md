@@ -319,8 +319,9 @@ New app-scoped prefixes must contain no `ad` substring; verify
   Verify `TestDesktopCloudStorageBrowser`, `TestDesktopCloudStorageReviewBrowser` and existing File Manager
   instance/clipboard suites; see `documentation/desktop-cloud-storage.md`.
 - File Manager selection follows the visible results: hidden rows are removed
-  from the count, toolbar and menu actions. Split panes keep their
-  search text and result set together. Narrow windows collapse the navigation
+  from the count, toolbar and menu actions. Split panes keep search, results
+  and selection together, including after closing split view. A single tab
+  action must run once after any number of pane changes. Narrow windows collapse the navigation
   rail, open previews as a full-width returnable view and disable split view
   below the two-pane minimum. File tabs use one roving tab stop with arrow-key
   navigation and named close/new controls. Properties use a native modal dialog

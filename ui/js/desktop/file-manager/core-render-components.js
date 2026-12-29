@@ -69,6 +69,12 @@
         return isTrashFolderPath(clean) || isTrashItemPath(clean);
     }
 
+    function activeFileArea(instance = fm) {
+        return instance.host?.querySelector(instance.splitViewEnabled
+            ? `.fm-pane[data-pane="${instance.activePane}"] [data-fm-main]`
+            : '[data-fm-main]');
+    }
+
     function deleteActionKey() {
         if (isRemote()) return 'desktop.fm.delete';
         return isTrashLocation() ? 'desktop.fm.delete_permanently' : 'desktop.fm.move_to_trash';

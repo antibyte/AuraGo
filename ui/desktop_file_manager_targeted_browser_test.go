@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/go-rod/rod"
 	"github.com/go-rod/rod/lib/input"
 )
 
@@ -216,7 +217,8 @@ if(__errors.length)throw Error(__errors.join('\n'));
 }`)
 }
 
-func TestFileManagerResponsiveSplitAndPreviewFocusBrowser(t *testing.T) {
+func fileManagerSplitPage(t *testing.T) *rod.Page {
+	t.Helper()
 	requirePrecisionBrowserSmoke(t)
 	parts := []string{
 		"js/desktop/file-manager/core-render.js",
@@ -257,7 +259,7 @@ window.fmTest={menus:{},delayPath:'',pending:[],files(path){if(path==='Other')re
 {path:'Documents/beta.xlsx',name:'beta.xlsx',type:'file',size:20},
 {path:'Documents/gamma.md',name:'gamma.md',type:'file',size:8},
 ...Array.from({length:60},(_,index)=>{const name='zitem-'+String(index).padStart(2,'0')+'.txt';return {path:'Documents/'+name,name,type:'file',size:index+1};})];}};
-window.api=async url=>{const u=new URL(url,location.origin);if(u.pathname==='/api/desktop/files'){const path=u.searchParams.get('path')||'';if(path===fmTest.delayPath){fmTest.delayPath='';return new Promise(resolve=>fmTest.pending.push({resolve:()=>resolve({files:fmTest.files(path)})}));}return {files:fmTest.files(path)};}return {};};
+fmTest.moves=[];window.api=async (url,options={})=>{if(options.method==='PATCH'){fmTest.moves.push(JSON.parse(options.body));return {};}const u=new URL(url,location.origin);if(u.pathname==='/api/desktop/files'){const path=u.searchParams.get('path')||'';if(path===fmTest.delayPath){fmTest.delayPath='';return new Promise(resolve=>fmTest.pending.push({resolve:()=>resolve({files:fmTest.files(path)})}));}return {files:fmTest.files(path)};}return {};};
 window.t=(key,values)=>key+(values?' '+JSON.stringify(values):'');window.esc=(value)=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 window.iconMarkup=()=>'';window.iconForFile=()=>'';window.iconForDirectory=()=>'';window.showNotification=()=>{};window.isReadonly=()=>false;window.maxFileSize=()=>0;window.formatDate=value=>String(value||'');window.fmtBytes=value=>String(value||0)+' B';
 </script><script src="/fm.js"></script><script>
@@ -272,10 +274,15 @@ FileManager.render(document.querySelector('#two'),'fm-two','Documents',callbacks
 		_, _ = w.Write([]byte(bundle.String()))
 	})
 	server := httptest.NewServer(mux)
-	defer server.Close()
+	t.Cleanup(server.Close)
 	page := newSmokeBrowser(t).MustPage().Timeout(30 * time.Second)
-	defer page.Close()
+	t.Cleanup(func() { page.Close() })
 	page.MustNavigate(server.URL + "/fixture").MustWaitLoad()
+	return page
+}
+
+func TestFileManagerResponsiveSplitAndPreviewFocusBrowser(t *testing.T) {
+	page := fileManagerSplitPage(t)
 	page.MustEval(`async()=>{
 const until=async predicate=>{const end=Date.now()+5000;while(Date.now()<end){if(predicate())return;await new Promise(r=>setTimeout(r,10));}throw Error('timed out waiting for File Manager layout: '+JSON.stringify({one:root('one')?.innerText,two:root('two')?.innerText,paths:[...document.querySelectorAll('.file-manager [data-path]')].map(node=>node.dataset.path),errors:__errors,menus:Object.keys(fmTest.menus)}));};
 const root=id=>document.querySelector('#'+id+' .file-manager');
@@ -348,8 +355,26 @@ for(const width of [390,768]){
  if(document.activeElement!==secondClose())throw Error('resize lost the second tab close button');
  if(root('two').querySelectorAll('.fm-pane').length!==2)throw Error('other split changed on resize');
 }
+const otherRight=()=>root('two').querySelector('.fm-pane[data-pane="right"]');
+const betaRight=()=>otherRight().querySelector('[data-path="Documents/beta.xlsx"]');
+click(betaRight());
+if(!otherRight().classList.contains('active')||document.activeElement!==betaRight())throw Error('same path in two panes sent focus or selection to the wrong pane');
+click(root('two').querySelector('[data-action="search-toggle"]'));
+const otherSearch=root('two').querySelector('.fm-search-input');
+otherSearch.value='beta';otherSearch.dispatchEvent(new Event('input',{bubbles:true}));
+if(!betaRight().classList.contains('selected')||otherRight().querySelectorAll('[data-path]').length!==1)throw Error('right pane lost its filtered selection');
 click(root('two').querySelector('[data-action="toggle-split"]'));
+if(root('two').querySelector('.fm-search-input').value!=='beta'||root('two').querySelectorAll('[data-path]').length!==1||!root('two').querySelector('[data-path="Documents/beta.xlsx"].selected'))throw Error('closing split restored a stale query or selection');
+click(root('two').querySelector('[data-action="search-clear"]'));
 
+click(root('two').querySelector('[data-action="toggle-split"]'));
+for(const side of ['right','left','right'])click(root('two').querySelector('.fm-pane[data-pane="'+side+'"]'));
+click(root('two').querySelector('.fm-tab-new'));
+await until(()=>root('two')?.querySelector('.fm-tab[data-tab-index="1"]'));
+if(root('two').querySelectorAll('.fm-tab').length!==2)throw Error('one new-tab click after switching panes created multiple tabs');
+click(root('two').querySelector('.fm-tab-close[data-tab-index="1"]'));
+await until(()=>root('two')?.querySelectorAll('.fm-tab').length===1&&root('two')?.querySelector('[data-path="Documents/alpha.txt"]'));
+click(root('two').querySelector('[data-action="toggle-split"]'));
 document.querySelector('#one').style.width='390px';await until(()=>root('one')?.querySelectorAll('.fm-pane').length===1);
 let current=root('one');const previewToggle=current.querySelector('[data-action="toggle-preview"]');
 if(!previewToggle)throw Error('preview toggle missing');previewToggle.focus();
@@ -388,6 +413,97 @@ FileManager.dispose('fm-two');document.querySelector('#two').style.width='390px'
 if(root('two')||__errors.length)throw Error('disposed preview resize observer remained active: '+__errors.join('\n'));
 }`)
 	page.MustEval(`()=>{if(__errors.length)throw Error(__errors.join('\n'));}`)
+}
+
+func TestFileManagerSplitIncrementalRenderingBrowser(t *testing.T) {
+	page := fileManagerSplitPage(t)
+	page.MustEval(`async()=>{
+const host=document.querySelector('#one'),root=()=>host.querySelector('.file-manager');
+const pane=side=>root().querySelector('.fm-pane[data-pane="'+side+'"]');
+const click=el=>{el.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));el.click();};
+const action=name=>click(root().querySelector('[data-action="'+name+'"]'));
+const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+const until=async (check,message)=>{const end=Date.now()+5000;while(!check()){if(Date.now()>end)throw Error(message);await frame();}};
+const rows=(dir,count)=>Array.from({length:count},(_,i)=>{
+ const name=i===count-1?'zz-shared.txt':dir+'-'+String(i).padStart(3,'0')+'.txt';
+ return {name,path:i===count-1?name:dir+'/'+name,type:'file',size:i+1};
+});
+const folders={Left:rows('Left',655),Right:rows('Right',741),Documents:fmTest.files('Documents')};
+fmTest.files=path=>folders[path]||folders.Documents;
+const check=async (side,dir,selected=false)=>{
+ const expected=folders[dir];
+ await until(()=>pane(side)?.querySelectorAll('[data-path]').length===expected.length,side+' incomplete for '+dir);
+ const nodes=[...pane(side).querySelectorAll('[data-path]')];
+ if(nodes.some((row,i)=>row.dataset.path!==expected[i].path||row.dataset.fmBound!=='true'))throw Error('wrong rows or handlers in '+side);
+ if(nodes.some(row=>row.classList.contains('selected')!==(selected&&row.dataset.path==='zz-shared.txt')))throw Error('selection crossed into '+side);
+};
+await until(()=>root()?.querySelector('[data-path="Documents/alpha.txt"]'),'initial listing');
+action('toggle-split');
+FileManager.navigateTo('fm-one','Left');
+await check('left','Left');
+click(pane('left').querySelector('[data-path="zz-shared.txt"]'));
+click(pane('right'));
+FileManager.navigateTo('fm-one','Right');
+await until(()=>pane('right')?.querySelector('[data-path="Right/Right-000.txt"]'),'right initial batch');
+await frame();await frame();await frame();
+if(pane('left').querySelector('[data-path^="Right/"]'))throw Error('right-side batch appended to the left pane');
+await check('left','Left',true);await check('right','Right');
+for(const [side,mode] of [['left','grid'],['right','list']]){
+ click(pane(side));action('view-'+mode);
+ if(root().querySelectorAll('.fm-pane.active').length!==1||!pane(side).classList.contains('active'))throw Error('incorrect active pane');
+ await check('left','Left',true);await check('right','Right');
+}
+action('search-toggle');
+const search=root().querySelector('.fm-search-input');
+search.value='Right-000';search.dispatchEvent(new Event('input',{bubbles:true}));
+if(pane('right').querySelectorAll('[data-path]').length!==1)throw Error('filter missed active pane');
+host.style.width='390px';await until(()=>!pane('left'),'suspend left pane');
+host.style.width='900px';await until(()=>pane('left'),'restore left pane');
+await check('left','Left',true);
+if(pane('right').querySelectorAll('[data-path]').length!==1)throw Error('resize lost right filter');
+action('search-clear');click(pane('left'));FileManager.navigateTo('fm-one','Documents');
+await check('left','Documents');await check('right','Right');
+const failures=[];
+const shared=()=>pane('right').querySelector('[data-path="zz-shared.txt"]');
+click(shared());click(pane('right').querySelector('.fm-list-body'));
+if(pane('right').querySelector('.selected'))failures.push('empty-space click did not clear right selection');
+await until(()=>shared(),'right list was not refilled');
+click(shared());shared().scrollIntoView({block:'end'});
+host.style.width='390px';await until(()=>!pane('left')&&shared(),'suspend while focused near the end');
+if(document.activeElement!==shared())failures.push('late-row focus lost after resizing');
+host.style.width='900px';await until(()=>pane('left')&&shared(),'restore late row');
+click(shared());
+const key=(target,key)=>target.dispatchEvent(new KeyboardEvent('keydown',{key,bubbles:true,cancelable:true}));
+key(shared(),'F2');await until(()=>shared(),'large folder rename input');
+const input=shared().querySelector('[data-rename-input]');
+if(!input||document.activeElement!==input)failures.push('late rename did not receive focus');
+if(input)key(input,'Escape');
+await until(()=>shared(),'large folder after renaming');
+if(shared().querySelector('[data-rename-input]'))failures.push('cancel did not leave rename mode');
+if(document.activeElement!==shared())failures.push('cancel lost the original late row');
+click(shared());key(shared(),'F2');
+const other=document.querySelector('#two [data-path="Documents/alpha.txt"]');click(other);
+await until(()=>shared()?.querySelector('[data-rename-input]'),'late rename after changing windows');
+if(document.activeElement!==other)failures.push('late rename stole focus from another window');
+const lateInput=shared().querySelector('[data-rename-input]');lateInput.focus();key(lateInput,'Escape');
+await until(()=>shared(),'large folder after late cancellation');
+if(shared().querySelector('[data-rename-input]')||!other.isConnected)failures.push('late rename bound to another window');
+if(document.activeElement!==shared())failures.push('late cancellation lost the active window');
+for(const [target,key] of [['.fm-list-body','alpha'],['[data-path="Right/Right-000.txt"]','gamma']]){
+ const src=pane('left').querySelector('[data-path^="Documents/'+key+'."]');
+ click(src);
+ const dataTransfer=new DataTransfer();
+ const drag=(node,type)=>node.dispatchEvent(new DragEvent(type,{dataTransfer,bubbles:true,cancelable:true}));
+ const name=src.dataset.path.split('/').pop();
+ drag(src,'dragstart');drag(pane('right').querySelector(target),'drop');
+ await frame();
+ if(fmTest.moves.length!==1||fmTest.moves[0].old_path!==src.dataset.path||fmTest.moves[0].new_path!=='Right/'+name)failures.push('wrong local drop source or destination for '+target);
+ fmTest.moves.length=0;
+ await until(()=>shared(),'large folder after drop');
+}
+if(failures.length)throw Error(failures.join(', '));
+if(__errors.length)throw Error(__errors.join('\n'));
+}`)
 }
 
 func TestFileManagerPropertiesPreservePathCaseAndRejectStaleNavigationBrowser(t *testing.T) {

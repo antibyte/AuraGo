@@ -47,11 +47,7 @@
         fm.renamePath = path;
         fm.renameDraft = file.name;
         renderAll();
-        const input = fm.host.querySelector('[data-rename-input]');
-        if (input) {
-            input.focus();
-            input.select();
-        }
+        focusFileItem(path, true);
     }
 
     function finishRename(input) {
@@ -68,9 +64,11 @@
     }
 
     function cancelRename() {
+        const path = fm.renamePath;
         fm.renamePath = '';
         fm.renameDraft = null;
         renderAll();
+        focusFileItem(path);
     }
 
     async function renamePath(path, newName) {
@@ -777,12 +775,19 @@
             if (instance.host && instance.host.contains(root) && !instance.disposed) {
                 setActiveInstance(instance);
                 instance.activeKeyboardWindow = instance.windowId;
+                const pane = event.target?.closest('.fm-pane[data-pane]');
+                if (pane && instance.splitViewEnabled) switchActivePane(pane.dataset.pane);
+                if (event.type === 'drop' && (!instance.host.contains(root) || instance.loading)) {
+                    event.preventDefault();
+                    event.stopImmediatePropagation();
+                }
                 return;
             }
         }
     }
 
     function handleGlobalKeyDown(e) {
+        if (e.defaultPrevented) return;
         if (!fm.host) return;
         const root = fm.host.querySelector('.file-manager');
         if (!root) return;
@@ -849,7 +854,7 @@
                     }
                     return;
                 } else {
-                    const fmMain = root.querySelector('[data-fm-main]');
+                    const fmMain = activeFileArea();
                     if (document.activeElement === fmMain || root.contains(document.activeElement)) {
                         e.preventDefault();
                         const rect = (fmMain || root).getBoundingClientRect();
@@ -895,8 +900,7 @@
         }
         if (e.key === 'Escape') {
             if (fm.renamePath) {
-                fm.renamePath = null;
-                renderAll();
+                cancelRename();
                 return;
             }
             if (fm.searchQuery) {
