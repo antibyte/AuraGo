@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/go-rod/rod"
+	"github.com/go-rod/rod/lib/input"
 	"github.com/go-rod/rod/lib/launcher"
 	"github.com/go-rod/rod/lib/proto"
 	"io/fs"
@@ -91,6 +92,10 @@ func TestDesktopAuroraBrowser(t *testing.T) {
 		t.Fatal(errors)
 	}
 	page.Timeout(30 * time.Second).MustEval(`async()=>{await fixtureReady;await document.fonts.ready}`)
+	if os.Getenv("AURAGO_SETTINGS_SIDEBAR_FOCUS") == "1" {
+		verifyDesktopSettingsSidebarFocus(t, page)
+		return
+	}
 	dir := os.Getenv("AURAGO_BROWSER_ARTIFACT_DIR")
 	if dir == "" {
 		dir = filepath.Join("..", "reports", "aurora")
@@ -243,4 +248,97 @@ func TestDesktopAuroraBrowser(t *testing.T) {
 	if errors := page.MustEval(`()=>JSON.stringify(fixtureErrors)`).Str(); errors != "[]" {
 		t.Fatal(errors)
 	}
+}
+
+func verifyDesktopSettingsSidebarFocus(t *testing.T, page *rod.Page) {
+	t.Helper()
+	page.MustEval(`async()=>{fixtureTheme('standard');await fixtureOpen('settings')}`)
+	page.MustWait(`()=>[...aurora.state.windows.values()].some(win=>win.appId==='settings')`)
+	maximize := page.MustElement(`.vd-window[data-app-id="settings"] [data-action="maximize"]`)
+	maximize.MustClick()
+	page.MustWait(`()=>[...aurora.state.windows.values()].some(win=>win.appId==='settings'&&win.maximized)`)
+	maximize = page.MustElement(`.vd-window[data-app-id="settings"] [data-action="maximize"]`)
+	maximizePoint := maximize.MustEval(`()=>{const r=this.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}}`)
+	page.Mouse.MustMoveTo(maximizePoint.Get("x").Num(), maximizePoint.Get("y").Num()).MustClick(proto.InputMouseButtonRight)
+	page.MustWait(`()=>document.querySelector('#vd-window-layout-menu button:not(:disabled)')!==null`)
+	page.MustEval(`()=>{
+		const opener=document.querySelector('.vd-window[data-app-id="settings"] [data-action="maximize"]');
+		if(opener?.getAttribute('aria-expanded')!=='true')throw Error('Real context click did not announce the layout menu');
+		if(!document.querySelector('#vd-window-layout-menu button:not(:disabled)'))throw Error('Real context click opened an empty layout menu');
+	}`)
+	page.Keyboard.MustType(input.Escape)
+	page.MustWait(`()=>!document.querySelector('#vd-window-layout-menu')`)
+	page.MustSetViewport(390, 844, 1, false)
+	page.MustWait(`()=>document.querySelector('.vd-window[data-app-id="settings"] .vd-settings-hamburger')?.getClientRects().length===1`)
+
+	openWithMouse := func() {
+		page.MustElement(`.vd-window[data-app-id="settings"] .vd-settings-hamburger`).MustClick()
+		page.MustEval(`async()=>{
+			const sidebar=document.querySelector('.vd-window[data-app-id="settings"] .vd-settings-sidebar');
+			if(!sidebar?.classList.contains('open'))throw Error('Settings sidebar did not open');
+			await Promise.all(sidebar.getAnimations().map(animation=>animation.finished.catch(()=>{})));
+			await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+			const titlebar=sidebar.closest('.vd-window')?.querySelector('.vd-window-titlebar');
+			if(titlebar&&sidebar.getBoundingClientRect().top<titlebar.getBoundingClientRect().bottom-1)throw Error('Settings sidebar overlaps the window titlebar');
+			if(document.querySelector('#vd-start-menu')&&!document.querySelector('#vd-start-menu').hidden)throw Error('Opening Settings sidebar collided with the desktop start menu');
+		}`)
+	}
+	assertFirstVisibleNavFocused := func(action string) {
+		result := page.MustEval(`action=>{
+			const app=document.querySelector('.vd-window[data-app-id="settings"]');
+			const sidebar=app?.querySelector('.vd-settings-sidebar');
+			const first=[...(sidebar?.querySelectorAll('[data-section]')||[])].find(item=>{
+				const style=getComputedStyle(item),rect=item.getBoundingClientRect();
+				return !item.disabled&&!item.closest('[hidden],[inert]')&&style.display!=='none'&&style.visibility!=='hidden'&&rect.width>0&&rect.height>0;
+			});
+			const active=document.activeElement;
+			if(!sidebar?.classList.contains('open')||app.querySelector('.vd-settings-hamburger')?.getAttribute('aria-expanded')!=='true')throw Error(action+': sidebar state was not announced');
+			if(!first)throw Error(action+': no visible Settings category exists');
+			if(active!==first)throw Error(action+': expected first visible category '+first.dataset.section+' to hold focus; active='+(active?.outerHTML||String(active))+' first='+first.outerHTML);
+			return first.dataset.section;
+		}`, action).Str()
+		if result == "" {
+			t.Fatalf("%s: first visible Settings category did not receive focus", action)
+		}
+	}
+
+	openWithMouse()
+	assertFirstVisibleNavFocused("real mouse click")
+	page.Keyboard.MustType(input.Escape)
+	page.MustEval(`()=>{
+		const app=document.querySelector('.vd-window[data-app-id="settings"]');
+		if(app.querySelector('.vd-settings-sidebar').classList.contains('open'))throw Error('Escape did not close sidebar');
+		if(document.activeElement!==app.querySelector('.vd-settings-hamburger'))throw Error('Escape did not restore hamburger focus');
+	}`)
+	page.Keyboard.MustType(input.Enter)
+	page.MustEval(`async()=>{
+		const sidebar=document.querySelector('.vd-window[data-app-id="settings"] .vd-settings-sidebar');
+		if(!sidebar?.classList.contains('open'))throw Error('Enter did not open sidebar');
+		await Promise.all(sidebar.getAnimations().map(animation=>animation.finished.catch(()=>{})));
+		await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+	}`)
+	assertFirstVisibleNavFocused("Enter key")
+
+	page.MustElement(`.vd-window[data-app-id="settings"] .vd-settings-nav[data-section="windows"]`).MustClick()
+	page.MustWait(`()=>{
+		const win=document.querySelector('.vd-window[data-app-id="settings"]');
+		return win?.querySelector('[data-window-content]')?.dataset.activeSettings==='windows'&&!win.querySelector('.vd-settings-sidebar')?.classList.contains('open');
+	}`)
+	page.MustEval(`()=>{
+		const app=document.querySelector('.vd-window[data-app-id="settings"]');
+		if(app.querySelector('.vd-settings-hamburger')?.getAttribute('aria-expanded')!=='false')throw Error('Choosing Windows did not close mobile navigation');
+	}`)
+
+	page.MustEval(`()=>{
+		const app=document.querySelector('.vd-window[data-app-id="settings"]');
+		const search=app.querySelector('.vd-settings-search-input');
+		search.value='Fenster';search.dispatchEvent(new Event('input',{bubbles:true}));
+		const first=app.querySelector('.vd-settings-nav[data-section]');
+		if(!first)throw Error('Settings categories missing');
+		first.hidden=true;
+		fixtureTheme('fruity-light');
+	}`)
+	openWithMouse()
+	assertFirstVisibleNavFocused("search with first category hidden")
+	page.Keyboard.MustType(input.Escape)
 }
