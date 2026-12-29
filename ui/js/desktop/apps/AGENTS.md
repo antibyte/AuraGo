@@ -227,10 +227,14 @@
 ## EasyDrag editor and run stream
 
 - Palette and quick-add search normalize internal step/operation IDs and match translated choices,
-  visible node names and localized tool aliases from all sixteen EasyDrag locales. Exact names rank
-  ahead of description matches. Preserve the selected operation in a single undoable insertion by
-  click, keyboard, drag and wire split. Use conditional
-  inputs from the catalog. Generic tools are fixture-only in simulation.
+  visible node names, localized tool aliases, virtual-desktop tool-family aliases and operation-level
+  aliases from all sixteen EasyDrag locales. Keep virtual-computer aliases separate from desktop
+  aliases. An operation search result retains its exact selector name and value through click,
+  keyboard, drag and wire split. Exact names rank ahead of description matches. Use conditional
+  inputs from the catalog. Generic tools are fixture-only in simulation. Verify the real-schema
+  German palette journey with `TestDesktopEasyDragLocalizedDynamicSearchBrowser` and the dynamic
+  operation inventory with `node scripts/test-easydrag-coverage.mjs`; keep alias keys translated in
+  every locale with `TestEasyDragSearchAliasesAreTranslatedInAllLocales`.
 - Run results offer explicit app navigation for live app events. Only pass known identifiers to fixed
   local apps, never an event URL. Check `node scripts/test-easydrag.mjs` and the quick-add smoke test.
 

@@ -1741,7 +1741,13 @@
   "easydrag.node.trigger_app_event.summary": "{event}",
   "easydrag.template.stock_alert.text_1": "Stock sous le minimum",
   "easydrag.template.infra_alert.text_1": "Appareil hors ligne",
-  "easydrag.search_alias.virtual_computers": "Ordinateurs virtuels|Bureau virtuel",
+  "easydrag.search_alias.virtual_computers": "Ordinateurs virtuels|Machines virtuelles",
   "easydrag.search_alias.package_manager": "Gestionnaire de paquets|Gestion des paquets",
-  "easydrag.search_alias.three_d_printer": "Imprimante 3D|Imprimantes"
+  "easydrag.search_alias.three_d_printer": "Imprimante 3D|Imprimantes",
+  "easydrag.search_alias.virtual_desktop": "Bureau virtuel|Espace de travail virtuel",
+  "easydrag.search_alias.virtual_desktop_app_install": "Installer des applications sur le bureau virtuel|Installation d’application sur le bureau virtuel",
+  "easydrag.search_alias.virtual_desktop_apps": "Applications du bureau virtuel|Applications du bureau",
+  "easydrag.search_alias.virtual_desktop_files": "Fichiers du bureau virtuel|Fichiers du bureau",
+  "easydrag.search_alias.virtual_desktop_widgets": "Widgets du bureau virtuel|Widgets du bureau",
+  "easydrag.search_alias.three_d_printer.list_printers": "Lister les imprimantes|Lister les imprimantes 3D"
 }
