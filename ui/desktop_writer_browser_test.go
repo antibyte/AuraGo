@@ -100,6 +100,7 @@ func TestDesktopWriterAppBrowser(t *testing.T) {
 	page.MustWaitLoad()
 	page.Timeout(90 * time.Second).MustWait(`()=>WriterApp.instances.get('test')?.editor && !document.querySelector('[data-loading]').offsetHeight`)
 	verifyWriterDocumentStart(t, page, "test")
+	verifyWriterClickRevealsClippedCaret(t, page, "test")
 	page.MustEval(`async()=>{
   const app=WriterApp.instances.get('test'),url='/api/desktop/office/document?representation=docx&path='+encodeURIComponent(app.path);
   await new Promise(resolve=>setTimeout(resolve,1100));
@@ -516,6 +517,44 @@ func verifyWriterDocumentStart(t *testing.T, page *rod.Page, instanceID string) 
             throw Error('Writer did not open ready to type at the start: '+JSON.stringify({scrollTop:scroll.scrollTop,selection,first,active:document.activeElement.outerHTML.slice(0,200)}));
     }`, instanceID)
 	verifyWriterContentName(t, page, instanceID)
+}
+
+func verifyWriterClickRevealsClippedCaret(t *testing.T, page *rod.Page, instanceID string) {
+	t.Helper()
+	page.MustSetViewport(1280, 720, 1, false)
+	setup := page.MustEval(`async id=>{
+        const editor=WriterApp.instances.get(id).editor,root=document.querySelector('[data-writer="'+id+'"]'),scroll=root.querySelector('[data-scroll]'),mount=root.querySelector('[data-editor]');
+        const first=editor.surface.session.paragraphIds()[0],start={paragraphId:first,offset:0},selected=editor.exec({type:'setSelection',range:{anchor:start,head:start}});
+        if(!selected.ok)throw Error(JSON.stringify(selected));editor.focus();
+        const nextFrame=()=>new Promise(resolve=>requestAnimationFrame(resolve));await nextFrame();await nextFrame();
+        const line=mount.querySelector('.layout-line'),page=root.querySelector('.docx-page');
+        if(!line||!page)throw Error('the blank DOCX has no layout line or page');
+        const viewport=scroll.getBoundingClientRect(),initial=line.getBoundingClientRect();
+        scroll.scrollTop+=initial.top-(viewport.top+scroll.clientTop-32);
+        await nextFrame();await nextFrame();
+        const clipped=line.getBoundingClientRect(),bounds=scroll.getBoundingClientRect();
+        if(clipped.bottom>=bounds.top+scroll.clientTop)throw Error('the first line did not scroll above the viewport: '+JSON.stringify({clippedTop:clipped.top,clippedBottom:clipped.bottom,viewportTop:bounds.top+scroll.clientTop,scrollTop:scroll.scrollTop}));
+        const x=635,y=413,hit=document.elementFromPoint(x,y);
+        if(!hit||!mount.contains(hit))throw Error('the native pointer target is outside the visible document page: '+JSON.stringify({x,y,hit:hit?.outerHTML?.slice(0,120),scroll:scroll.getBoundingClientRect().toJSON()}));
+        return {x,y,scrollTop:scroll.scrollTop,lineTop:clipped.top,lineBottom:clipped.bottom,viewportTop:bounds.top+scroll.clientTop,viewportBottom:bounds.bottom};
+    }`, instanceID)
+	if setup.Get("scrollTop").Num() <= 0 {
+		t.Fatalf("Writer fixture did not scroll the first line above its viewport: %s", setup.JSON("", ""))
+	}
+	page.Mouse.MustMoveTo(setup.Get("x").Num(), setup.Get("y").Num()).MustClick(proto.InputMouseButtonLeft)
+	result := page.Timeout(5*time.Second).MustEval(`async id=>{
+        const nextFrame=()=>new Promise(resolve=>requestAnimationFrame(resolve)),root=document.querySelector('[data-writer="'+id+'"]'),editor=WriterApp.instances.get(id).editor,scroll=root.querySelector('[data-scroll]'),mount=root.querySelector('[data-editor]');
+        const point=()=>{const active=window.getSelection(),node=active?.focusNode?.nodeType===Node.ELEMENT_NODE?active.focusNode:active?.focusNode?.parentElement,line=node?.closest?.('.layout-line'),bounds=scroll.getBoundingClientRect(),rect=line?.getBoundingClientRect();return {caret:!!active?.focusNode&&mount.contains(active.focusNode),collapsed:!!active?.isCollapsed,top:rect?.top??null,bottom:rect?.bottom??null,viewportTop:bounds.top+scroll.clientTop,viewportBottom:bounds.bottom,scrollTop:scroll.scrollTop,first:editor.surface.session.paragraphIds()[0],selection:editor.surface.state().selection};};
+        let previous=null,stable=0,after=null;
+        for(let frame=0;frame<120;frame++){await nextFrame();after=point();if(previous&&['top','bottom','viewportTop','viewportBottom','scrollTop'].every(key=>Math.abs(after[key]-previous[key])<=0.25))stable++;else stable=0;if(stable>=2)break;previous=after;}
+        const selection=after.selection,atStart=selection.anchor.paragraphId===after.first&&selection.anchor.offset===0&&selection.head.paragraphId===after.first&&selection.head.offset===0;
+        return {...after,stable:stable>=2,atStart};
+    }`, instanceID)
+	if !result.Get("caret").Bool() || !result.Get("collapsed").Bool() || !result.Get("atStart").Bool() || !result.Get("stable").Bool() || result.Get("top").Num() < result.Get("viewportTop").Num()+2 || result.Get("bottom").Num() > result.Get("viewportBottom").Num()-2 {
+		t.Fatalf("Writer caret remained clipped after a native pointer click: before=%s after=%s", setup.JSON("", ""), result.JSON("", ""))
+	}
+	page.MustSetViewport(1366, 768, 1, false)
+	page.MustEval(`id=>{const root=document.querySelector('[data-writer="'+id+'"]'),editor=WriterApp.instances.get(id).editor;root.querySelector('[data-scroll]').scrollTop=0;editor.focus();}`, instanceID)
 }
 
 func verifyWriterContentName(t *testing.T, page *rod.Page, instanceID string) {

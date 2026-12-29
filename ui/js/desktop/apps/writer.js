@@ -901,6 +901,7 @@
         root.addEventListener('pointerdown',event=>{if(event.target.closest('.writer-toolbar-wrap,.writer-contextbar,.writer-right,.writer-views'))pinSelection();},{signal:lifecycle.signal});
         root.addEventListener('keyup',scheduleCaretReveal,{signal:lifecycle.signal});
         mount.addEventListener('input',scheduleCaretReveal,{signal:lifecycle.signal});
+        mount.addEventListener('click',event=>{if(event.detail>0 && window.getSelection()?.isCollapsed)scheduleCaretReveal();},{signal:lifecycle.signal});
         root.addEventListener('click',event=>{
             const menu=find('[data-document-menu]');
             if(menu && !menu.hidden && !event.target.closest('.writer-document-menu,.writer-document-name'))closeDocumentMenu();
