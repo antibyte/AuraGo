@@ -251,8 +251,8 @@ What all of them use:
 - Every way to the settings of AuraGo goes through `openConfigPage(section, field)` and uses one tab: each page of AuraGo keeps an
   event stream open, and over http a browser allows six connections to one server. A further tab makes all requests wait.
   It gives no fixed container sleep time because a terminal or language server can keep it awake.
-  Keep hit counts in the search view. Mark unreadable files explicitly. Use `codeStudio.searchLimit` for incomplete
-  results without assuming whether a limit or a remote error stopped the search. See `GIT.md` for bulk-action guards.
+- Preserve hit counts in incomplete searches. Distinguish access and size limits only when the server flags them.
+  Keep unspecified limits and remote interruptions generic. See `GIT.md` for bulk-action guards.
 - Initial and reused launches use `openPath`, resolving directories before reading files. `openFile` remains the file-specific
   API. Launch errors use the existing status and error surface.
 - The SSH folder dialog hosts `embed()` in `[data-wsd-embed]` (`workspace-connect-folders.js`).

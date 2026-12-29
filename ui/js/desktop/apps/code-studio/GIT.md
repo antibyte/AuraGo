@@ -59,6 +59,7 @@ Part of `AGENTS.md` in this folder; its rules hold here too. The server's side: 
   available with the same stale check. A 403 `desktop_scope_required` from search names the required `desktop:read` permission and
   directs the user to an AuraGo administrator. The interactive file search asks for `allow_partial=true`.
   On `unreadable: true`, keep readable hits, label the limited scope even with no matches and block both bulk actions.
+  For `oversized: true`, also show the size limit in the summary or empty state. A new search or workspace clears both reasons.
   Combine independent limits. Hidden matches can be restored and never count as a confirmed empty search.
   Explain workspace file rights for `permission_denied`, including in regex mode. Keep fully successful empty searches distinct.
   Verify `replace.test.cjs`, `TestCodeStudioSearchAndGitBrowser` and `TestCodeStudioReplaceCoverageBrowser`.

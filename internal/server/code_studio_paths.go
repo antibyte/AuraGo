@@ -203,13 +203,23 @@ def search_file(fd, path, options, remaining):
                 line = process.stdout.readline(1024 * 1024 + 1)
                 if not line:
                     break
-                if len(line) > 1024 * 1024:
-                    raise ValueError('search result line exceeds 1 MiB')
-                remaining[1] -= len(line) + len(os.fsencode(path)) + 1
-                if remaining[1] < 0:
-                    raise ValueError('search output exceeds 16 MiB')
-                options['records'].extend(os.fsencode(path) + b'\0' + line.rstrip(b'\n') + b'\n')
                 remaining[0] -= 1
+                if len(line) > 1024 * 1024:
+                    if not options.get('allowPartial'):
+                        raise ValueError('search result line exceeds 1 MiB')
+                    # Discard the whole match, including any suffix resembling a new grep record.
+                    options['oversized'] = True
+                    while line and not line.endswith(b'\n'):
+                        line = process.stdout.readline(65536)
+                    continue
+                record = os.fsencode(path) + b'\0' + line.rstrip(b'\n') + b'\n'
+                if len(record) > remaining[1]:
+                    if not options.get('allowPartial'):
+                        raise ValueError('search output exceeds 16 MiB')
+                    options['oversized'] = True
+                    continue
+                remaining[1] -= len(record)
+                options['records'].extend(record)
             error = process.stderr.read(65536)
             if process.wait() not in (0, 1):
                 raise ValueError(error.decode('utf-8', 'replace'))
@@ -299,6 +309,8 @@ try:
                 else:
                     raise ValueError('not a regular file or directory')
                 sys.stdout.buffer.write(options['records'])
+                if options.get('oversized'):
+                    sys.exit(5 if options.get('skippedUnreadable') else 4)
                 if options.get('skippedUnreadable'):
                     sys.exit(3)
             finally:

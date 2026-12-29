@@ -561,6 +561,7 @@
         instance.searchResults = [];
         instance.searchPerformed = false;
         instance.searchLimited = false;
+        instance.searchOversized = false;
         instance.searchUnreadable = false;
         instance.searchDismissed = null;
         instance.gitReview = newGitReview();

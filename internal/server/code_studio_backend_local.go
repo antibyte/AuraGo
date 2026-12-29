@@ -124,15 +124,20 @@ func (b *codeStudioLocalBackend) Search(ctx context.Context, opts codeStudioSear
 	if err != nil {
 		return nil, false, err
 	}
-	if result.ExitCode == 3 {
-		if opts.reportUnreadable == nil {
+	// The path helper uses 3 for denied children, 4 for oversized matches and 5 for both.
+	switch result.ExitCode {
+	case 0, 1:
+	case 3, 4, 5:
+		if opts.partial == nil {
 			return nil, false, codeStudioBadRequest("incomplete workspace search")
 		}
-		*opts.reportUnreadable = true
-	} else if result.ExitCode > 1 {
+		opts.partial.unreadable = result.ExitCode != 4
+		opts.partial.oversized = result.ExitCode != 3
+	default:
 		return nil, false, codeStudioSearchError(result.Output)
 	}
-	return parseCodeStudioGrepRecords(result.Output, opts.limit())
+	hits, truncated, err := parseCodeStudioGrepRecords(result.Output, opts.limit())
+	return hits, truncated || result.ExitCode == 4 || result.ExitCode == 5, err
 }
 
 // codeStudioLocalExecCommand rebuilds the legacy vector: sh -c "cd <cwd> && <command>".

@@ -1,4 +1,5 @@
 {
+  "codeStudio.searchSizeLimit": "Some results were skipped due to the size limit",
   "desktop.fm.restore_destination_confirm_single": "Restore “{{name}}” to “{{destination}}”?",
   "desktop.fm.move_to_trash_message_single": "You can restore “{{name}}” from the Trash.",
   "desktop.fm.delete_permanently_message_single": "You cannot undo this action.",

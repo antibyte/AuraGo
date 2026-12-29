@@ -89,6 +89,7 @@
             searchResults: [],
             searchPerformed: false,
             searchLimited: false,
+            searchOversized: false,
             searchUnreadable: false,
             get searchTruncated() { return this.searchLimited || this.searchUnreadable; },
             searchQuery: '',

@@ -777,9 +777,10 @@ Server-owned HTTP and cross-component integration contracts.
   Preserve colons, newlines and edge spaces in names. Search caps individual
   output lines at 1 MiB and total output at 16 MiB. Keep bounded matches out
   of failure diagnostics. Interactive local searches with `allow_partial=true`
-  may skip children denied at open time and report `unreadable: true` (script
-  exit 3). Missing access to the requested root, other errors and ordinary
-  local callers still fail. SSH grep errors after matches must return `truncated`
+  may omit children denied at open time (`unreadable`, script exit 3) and whole
+  matches beyond the line or total limit (`oversized` and `truncated`, exit 4).
+  Exit 5 reports both. Denied roots, real execution errors and incomplete
+  searches without opt-in still fail. SSH grep errors after matches must return `truncated`
   without guessing their cause. Git search is separate. Verify
   `TestCodeStudioSSHBackendExecGitSearch`,
   `TestCodeStudioSearchUnreadableChildren`, `TestCodeStudioRootedPaths`,

@@ -807,6 +807,7 @@
             searchResults: [],
             searchPerformed: false,
             searchLimited: false,
+            searchOversized: false,
             searchUnreadable: false,
             get searchTruncated() { return this.searchLimited || this.searchUnreadable; },
             searchQuery: '',
@@ -28092,8 +28093,9 @@
             // Open files are listed from their buffers (replace.js), the others as the server found them.
             const listed = overlayOpenTabResults(found, plan.covers)
                 .map(result => ({ ...result, hits: searchHits(result) })).filter(result => result.hits > 0);
+            state.searchOversized = answers.some(answer => answer.oversized);
             state.searchUnreadable = !error && answers.some(answer => answer.unreadable);
-            state.searchLimited = !!error || plan.partial || answers.some(answer => answer.truncated) || listed.length > SEARCH_LIMIT;
+            state.searchLimited = !!error || state.searchOversized || plan.partial || answers.some(answer => answer.truncated) || listed.length > SEARCH_LIMIT;
             state.searchResults = listed.filter(result => !searchResultDismissed(result)).slice(0, SEARCH_LIMIT).map(result => {
                 if (result.preview_truncated || result.hits > REPLACE_LINE_LIMIT) state.searchLimited = true;
                 return { ...result, hits: Math.min(result.hits, REPLACE_LINE_LIMIT) };
@@ -28109,7 +28111,7 @@
         clearTimeout(state.searchTimer);
         state.searchRequest = state.searchAbort = state.searchError = null;
         state.searchResults = [];
-        state.searchPerformed = state.searchLimited = state.searchUnreadable = false;
+        state.searchPerformed = state.searchLimited = state.searchOversized = state.searchUnreadable = false;
         state.searchDismissed = null;
         state.searchQuery = '';
         renderSearchResults();
@@ -28360,6 +28362,7 @@
             text = count === 1 ? tr('codeStudio.searchCountOne', '1 result') : files === 1 ? tr('codeStudio.searchCountFile', '{{count}} results in 1 file', { count: formatNumber(count) })
                 : tr('codeStudio.searchCount', '{{count}} results in {{files}} files', { count: formatNumber(count), files: formatNumber(files) });
             if (state.searchLimited) text = tr('codeStudio.searchLimit', 'Incomplete search · Results shown: {{count}}', { count: formatNumber(count) });
+            if (state.searchOversized) text += ' · ' + tr('codeStudio.searchSizeLimit', 'Some results were skipped due to the size limit');
             if (state.searchUnreadable) text += ' · ' + tr('codeStudio.searchReadableOnly', 'Only readable files were searched');
         }
         setText(element, text);
@@ -28389,7 +28392,7 @@
             const limited = state.searchLimited && tr('codeStudio.symbolsPartial', 'Partial results. Narrow the search.');
             const title = hidden ? tr('codeStudio.searchHidden', 'Matches have been hidden')
                 : limited || tr('codeStudio.searchNoReadableHit', 'No matches in readable files');
-            const help = [hidden && limited, state.searchUnreadable && readHelp()].filter(Boolean).join(' ');
+            const help = [hidden && limited, state.searchOversized && tr('codeStudio.searchSizeLimit', 'Some results were skipped due to the size limit'), state.searchUnreadable && readHelp()].filter(Boolean).join(' ');
             html = page('search', title, help, hidden ? button('restore', tr('codeStudio.refresh', 'Refresh')) : '');
         } else if (!state.searchResults.length) {
             const limited = options.include || options.exclude || options.case || options.whole || (options.scope && options.scope !== WORKSPACE_ROOT);
@@ -53303,6 +53306,7 @@
         instance.searchResults = [];
         instance.searchPerformed = false;
         instance.searchLimited = false;
+        instance.searchOversized = false;
         instance.searchUnreadable = false;
         instance.searchDismissed = null;
         instance.gitReview = newGitReview();

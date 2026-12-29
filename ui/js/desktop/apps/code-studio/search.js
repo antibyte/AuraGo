@@ -280,8 +280,9 @@
             // Open files are listed from their buffers (replace.js), the others as the server found them.
             const listed = overlayOpenTabResults(found, plan.covers)
                 .map(result => ({ ...result, hits: searchHits(result) })).filter(result => result.hits > 0);
+            state.searchOversized = answers.some(answer => answer.oversized);
             state.searchUnreadable = !error && answers.some(answer => answer.unreadable);
-            state.searchLimited = !!error || plan.partial || answers.some(answer => answer.truncated) || listed.length > SEARCH_LIMIT;
+            state.searchLimited = !!error || state.searchOversized || plan.partial || answers.some(answer => answer.truncated) || listed.length > SEARCH_LIMIT;
             state.searchResults = listed.filter(result => !searchResultDismissed(result)).slice(0, SEARCH_LIMIT).map(result => {
                 if (result.preview_truncated || result.hits > REPLACE_LINE_LIMIT) state.searchLimited = true;
                 return { ...result, hits: Math.min(result.hits, REPLACE_LINE_LIMIT) };
@@ -297,7 +298,7 @@
         clearTimeout(state.searchTimer);
         state.searchRequest = state.searchAbort = state.searchError = null;
         state.searchResults = [];
-        state.searchPerformed = state.searchLimited = state.searchUnreadable = false;
+        state.searchPerformed = state.searchLimited = state.searchOversized = state.searchUnreadable = false;
         state.searchDismissed = null;
         state.searchQuery = '';
         renderSearchResults();

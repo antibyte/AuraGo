@@ -203,6 +203,10 @@ func TestCodeStudioSearchUnreadableChildren(t *testing.T) {
 	}{
 		{"readable matches", "&allow_partial=true", "/workspace/main.go\x001:hit\n", 3, true},
 		{"no readable match", "&allow_partial=true", "", 3, true},
+		{"oversized and readable matches", "&allow_partial=true", "/workspace/main.go\x001:hit\n", 4, true},
+		{"oversized only", "&allow_partial=true", "", 4, true},
+		{"oversized and unreadable", "&allow_partial=true", "/workspace/main.go\x001:hit\n", 5, true},
+		{"strict caller rejects oversized results", "", "/workspace/main.go\x001:hit\n", 4, false},
 		{"caller expects complete results", "", "/workspace/main.go\x001:hit\n", 3, false},
 		{"requested path denied", "&allow_partial=true", "Permission denied", 2, false},
 		{"bad output", "&allow_partial=true", "not a record", 3, false},
@@ -221,8 +225,10 @@ func TestCodeStudioSearchUnreadableChildren(t *testing.T) {
 			var body struct {
 				Results    []codeStudioSearchResult
 				Unreadable bool
+				Truncated  bool
+				Oversized  bool
 			}
-			if rec.Code != http.StatusOK || json.Unmarshal(rec.Body.Bytes(), &body) != nil || !body.Unreadable || (len(body.Results) == 1) != (tc.output != "") {
+			if rec.Code != http.StatusOK || json.Unmarshal(rec.Body.Bytes(), &body) != nil || body.Unreadable != (tc.exit == 3 || tc.exit == 5) || body.Oversized != (tc.exit == 4 || tc.exit == 5) || body.Truncated != body.Oversized || (len(body.Results) == 1) != (tc.output != "") {
 				t.Fatalf("partial search: %d %s", rec.Code, rec.Body.String())
 			}
 		})

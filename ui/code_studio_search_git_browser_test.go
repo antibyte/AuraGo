@@ -41,8 +41,9 @@ func TestCodeStudioSearchAndGitBrowser(t *testing.T) {
                 if(q==='blocked')return json({error:'desktop_scope_required',message:'Desktop API scope is required for this endpoint.'},403);
                 if(q==='denied')return json({code:'permission_denied',error:'Permission denied: private folder.'},400);
                 const unreadable=q.startsWith('partial')&&query.get('allow_partial')==='true';
-                const count=q==='many'?1800:q==='empty'||q==='partial-none'||q==='partial-filtered'?0:3;
-                return json({status:'ok',unreadable,truncated:q==='partial-cut'||q==='cut',results:Array.from({length:count},(_,i)=>({path:'/workspace/part-'+String(Math.floor(i/3)).padStart(4,'0')+'.txt',line:i+1,preview:'line '+i+' has '+q+' in it'}))});
+                const oversized=q.endsWith('-wide')&&query.get('allow_partial')==='true';
+                const count=q==='many'?1800:q==='empty'||q==='empty-wide'||q==='partial-none'||q==='partial-filtered'?0:3;
+                return json({status:'ok',unreadable,oversized,truncated:oversized||q==='partial-cut'||q==='cut',results:Array.from({length:count},(_,i)=>({path:'/workspace/part-'+String(Math.floor(i/3)).padStart(4,'0')+'.txt',line:i+1,preview:'line '+i+' has '+q+' in it'}))});
             }
             if(path==='/api/code-studio/history')return json({status:'ok',enabled:true,versions:[]});
             if(path==='/api/code-studio/history/restore'){lab.restored.push(JSON.parse(options.body));return json({status:'ok'});}
@@ -141,6 +142,26 @@ func TestCodeStudioSearchAndGitBrowser(t *testing.T) {
                 &&distinct&&/readable files|lesbaren Dateien/i.test(noHits)&&/readable files|lesbare Dateien/i.test(partial)&&visible&&blocked&&clear
                 &&incomplete&&combined&&mixed!==partial&&/readable files|lesbare Dateien/i.test(mixed)&&removed,
             denied,noHits,partial,visible,blocked,clear,limited,mixed,cut,hidden,removed};
+    }`)
+	step("oversized hits stay separate from unreadable paths and complete matches", `async()=>{
+        const field=lab.get('[data-search-form]').elements.q;
+        const show=async q=>{lab.type(field,q);await lab.wait(q,()=>csState().searchQuery===q&&csState().searchPerformed);};
+        const size=text=>/size limit|Größenlimit/i.test(text);
+        const summary=()=>lab.get('[data-search-summary]').textContent;
+        await show('empty-wide');
+        const empty=lab.get('[data-search-note]').textContent;
+        if(!size(empty)||!csState().searchTruncated||csState().searchUnreadable)return {ok:false,empty};
+        await show('partial-wide');
+        await lab.wait('remaining complete rows',()=>lab.all('.cs-search-result mark').length===3);
+        const mixed=summary();
+        lab.get('[data-search-replace-toggle]').click();
+        const blocked=lab.get('[data-search-replace-all]').disabled&&lab.get('[data-replace-file-action]').disabled;
+        lab.get('[data-search-replace-toggle]').click();
+        await show('cut');
+        const cut=summary();
+        await show('empty');
+        return {ok:size(mixed)&&/readable files|lesbare Dateien/i.test(mixed)&&mixed.includes('3')&&blocked
+            &&!size(cut)&&!size(lab.get('[data-search-note]').textContent)&&!csState().searchTruncated,empty,mixed,blocked,cut};
     }`)
 
 	// 1800 hits in 600 files are 2400 rows.

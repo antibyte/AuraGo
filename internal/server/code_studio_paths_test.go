@@ -137,6 +137,28 @@ os.open = denied_open
     found = run(root, 'search', root, partial, script=denied)
     assert found.returncode == 3 and not found.stderr, (found.returncode,found.stderr)
     assert found.stdout == os.fsencode(root/'local.txt') + b'\0' + b'1:inside needle\n', found.stdout
+    # A huge match must not turn its tail into a record or hide later complete lines.
+    wide = root/'wide.txt'
+    wide.write_bytes(b'needle first\nneedle ' + b'x'*(2*1024*1024) + b'9:fake needle\nneedle last\n')
+    strict = run(root, 'search', wide, OPTIONS)
+    assert strict.returncode == 2 and not strict.stdout and b'1 MiB' in strict.stderr
+    found = run(root, 'search', wide, partial)
+    prefix = os.fsencode(wide)+b'\0'
+    assert found.returncode == 4 and not found.stderr, (found.returncode,found.stderr)
+    assert found.stdout == prefix+b'1:needle first\n'+prefix+b'3:needle last\n', len(found.stdout)
+    found = run(root, 'search', root, partial, script=denied)
+    assert found.returncode == 5 and not found.stderr and b'inside needle' in found.stdout and b'fake' not in found.stdout
+    wide.write_bytes(b'needle ' + b'x'*(1024*1024))
+    found = run(root, 'search', wide, partial)
+    assert found.returncode == 4 and not found.stdout and not found.stderr
+    # Lower the byte budget to check record boundaries without materializing 16 MiB here.
+    narrow = SCRIPT.replace("16 * 1024 * 1024]", "len(os.fsencode(target)) + 11]", 1)
+    wide.write_bytes(b'needle\nneedle again\n')
+    strict = run(root, 'search', wide, OPTIONS, script=narrow)
+    assert strict.returncode == 2 and not strict.stdout and b'16 MiB' in strict.stderr
+    found = run(root, 'search', wide, partial, script=narrow)
+    assert found.returncode == 4 and found.stdout == prefix+b'1:needle\n' and not found.stderr
+    wide.unlink()
     blocked.unlink()
     assert run(root, 'search', root, partial, script=denied).returncode == 0
     (root/'local-link').symlink_to('local.txt')
