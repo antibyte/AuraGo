@@ -324,10 +324,14 @@ function vcCfgOnModeChange(el) {
 
 function vcCfgToggleRow(labelKey, helpKey, enabled, path, action) {
     const helpText = t(helpKey);
+    const labelID = 'vc-toggle-label-' + String(path).replace(/[^a-zA-Z0-9_-]/g, '-');
     let html = '<div class="field-group">';
-    html += '<div class="field-label">' + t(labelKey) + '</div>';
+    html += '<div class="field-label" id="' + labelID + '">' + t(labelKey) + '</div>';
     if (helpText) html += '<div class="field-help">' + helpText + '</div>';
-    html += '<div class="toggle ' + (enabled ? 'on' : '') + '" data-path="' + path + '" data-vc-action="' + escapeAttr(action || 'toggle') + '"></div>';
+    html += '<div class="toggle-wrap">';
+    html += '<div class="toggle ' + (enabled ? 'on' : '') + '" role="switch" tabindex="0" aria-checked="' + (enabled ? 'true' : 'false') + '" aria-labelledby="' + labelID + '" data-path="' + escapeAttr(path) + '" data-vc-action="' + escapeAttr(action || 'toggle') + '"></div>';
+    html += '<span class="toggle-label">' + t(enabled ? 'config.toggle.active' : 'config.toggle.inactive') + '</span>';
+    html += '</div>';
     html += '</div>';
     return html;
 }

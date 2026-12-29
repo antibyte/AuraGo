@@ -1586,7 +1586,16 @@ function enhanceConfigControls(root = document) {
             if (event.key !== ' ' && event.key !== 'Enter') return;
             event.preventDefault();
             if (toggle.disabled === true || toggle.classList.contains('cfg-toggle-disabled') || toggle.getAttribute('aria-disabled') === 'true') return;
+            const wasFocused = document.activeElement === toggle;
+            const path = toggle.dataset.path || '';
             toggle.click();
+            if (!wasFocused || toggle.isConnected || !path) return;
+            const active = document.activeElement;
+            if (active && active !== document.body && active !== document.documentElement) return;
+            const replacement = [...document.querySelectorAll('.toggle[data-path]')].find(candidate =>
+                candidate.dataset.path === path && candidate.tabIndex >= 0 && candidate.getClientRects().length > 0 &&
+                !candidate.closest('[hidden], [aria-hidden="true"]'));
+            if (replacement) replacement.focus({ preventScroll: true });
         });
     });
 }
