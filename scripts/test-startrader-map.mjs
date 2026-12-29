@@ -1115,6 +1115,19 @@ function recorder() {
     });
 }
 
+await check('map-remote-gate-outlying-belt', () => {
+    const w = ST.world.create({ seed: SEED, scenario: 'trader', name: 'Tester' });
+    const g = 3, s = 26;
+    const data = ST.mapViewModes.system.data(w, { g, s }, null);
+    const outer = Math.max(...data.system.bodies.map((b) => b.orbit));
+    assert.ok(data.system.belt.r1 > outer && data.bounds.x1 > data.system.belt.r1);
+    w.loc = { g, s, dock: null, pos: null };
+    const sim = ST.sim.create(w, { from: 'jump', fromS: 0 });
+    const gate = sim.bodies.find((b) => b.kind === 'gate');
+    assert.ok(Math.abs(Math.hypot(data.gate.x, data.gate.y) - (outer + 2000)) < 1e-6);
+    eq([data.gate.x, data.gate.y], [gate.x, gate.y]);
+});
+
 await check('map-system-layout', () => {
     const g = ST.galaxy.START_G;
     const galaxy = ST.galaxy.galaxy(SEED, g);

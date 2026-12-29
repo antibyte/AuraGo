@@ -53,6 +53,7 @@
         if (nav.kind === 'jump') {
             out = { x: nav.x, y: nav.y, heading: Math.atan2(nav.y - p.y, nav.x - p.x), kind: 'jump' };
         } else if (nav.kind === 'ship' || nav.kind === 'field') {
+            if (nav.kind === 'ship' && !H().trackShip(sim)) return null;
             // drops out short of the stricken ship, the mining field or the lair; the last stretch is flown
             const at = nav.kind === 'field' ? fieldPoint(sim) : null;
             if (nav.kind === 'field' && !at) return null;
@@ -217,7 +218,7 @@
         const res = roll(sim, world, trip, Math.hypot(a.x - p.x, a.y - p.y));
         const total = T.SPOOL + T.TRAVEL + T.DROP;
         sim.travel = {
-            phase: 'spool', to: sim.nav.id, t: 0, total: total, from: { x: p.x, y: p.y }, at: { x: a.x, y: a.y },
+            phase: 'spool', to: sim.nav.id, ship: sim.nav.kind === 'ship', t: 0, total: total, from: { x: p.x, y: p.y }, at: { x: a.x, y: a.y },
             heading: a.heading, trip: trip, enc: res.enc ? res.kind : null, raid: res.raid === true, f: res.f, dock: !!o.dock, arrive: { x: a.x, y: a.y }
         };
         ST.simFlight.dropCruise(sim, 'auto');
@@ -288,6 +289,7 @@
             if (tv.landed) ST.signals.afterTravel(sim, world, tv);
             else ST.signals.encounter(world);
         }
+        if (tv.landed && tv.ship && sim.nav.kind === 'ship' && sim.nav.id === tv.to) ST.sim.setAutopilot(sim, true);
         if (tv.landed && tv.dock) {
             const b = sim.nav.kind === 'body' ? H().body(sim, sim.nav.id) : null;
             if (b && b.dock) {
@@ -319,6 +321,7 @@
             sim.travel = null;
             return;
         }
+        if (tv.ship && tv.phase !== 'drop' && (sim.nav.kind !== 'ship' || sim.nav.id !== tv.to)) return cancel(sim, false);
         const K0 = T.SPOOL;
         const K1 = T.SPOOL + T.TRAVEL;
         const prev = tv.t;
@@ -341,6 +344,17 @@
             return;
         }
         if (tv.phase !== 'drop') {
+            if (tv.ship) {
+                const at = arrival(sim, tv.from);
+                if (!at) return cancel(sim, false);
+                if (at.close) {
+                    cancel(sim, true);
+                    ST.sim.setAutopilot(sim, true);
+                    return;
+                }
+                tv.arrive = { x: at.x, y: at.y };
+                tv.heading = at.heading;
+            }
             tv.phase = 'drop';
             dropOut(sim, world, tv, p);
         }

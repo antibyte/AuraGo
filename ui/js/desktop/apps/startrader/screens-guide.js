@@ -510,8 +510,8 @@
         function tabChanged(id, prev) {
             const w = world();
             if (!w || !ST.guide) return;
-            if (tipTab && tipTab === prev) ST.guide.markTab(w, prev);
-            if (w.flags && w.flags.guide === ST.guide.STAGE.WELCOME) ST.guide.dismissWelcome(w, true);
+            const seen = tipTab && tipTab === prev && ST.guide.markTab(w, prev);
+            if (ST.guide.dismissWelcome(w, true) || seen) commit();
             curSig = '';
             update();
         }

@@ -135,6 +135,7 @@
     function lair(sim, world, legend) {
         const sg = sim.signal;
         if (sg && (sg.id === 'lair' || sg.state === 'open' || sg.state === 'result')) return false;
+        drop(sim, world);
         sim.signal = { id: 'lair', state: 'pending', at: sim.t, readyAt: 0, from: 'lair', legend: legend === undefined ? null : legend };
         return true;
     }
@@ -148,6 +149,7 @@
     // The signal is gone. One the captain was never called for does not count: the next trip brings another one.
     function drop(sim, world) {
         const sg = sim.signal;
+        if (!sg) return;
         const f = flagsOf(world);
         sim.signal = null;
         if (sg.told || sg.from === 'lair') return;
@@ -630,6 +632,7 @@
         afterTravel: afterTravel,
         encounter: encounter,
         lair: lair,
+        drop: drop,
         tick: tick,
         open: open,
         view: view,

@@ -373,7 +373,8 @@
     function tipSig(world, g, evs, flagKeys) {
         const st = ST.economy.diploOf(world, g);
         const wars = g === world.loc.g ? st.wars.map(function (w) { return w.a + '-' + w.b; }).join(',') : '';
-        return [world.seed, g, world.loc.s, newsRange(world), Math.floor(world.day), evs.map(function (e) { return e.id; }).join(','), wars,
+        const permits = ST.law && ST.law.permitted ? Object.keys(world.player && world.player.rep || {}).filter(function (key) { return ST.law.permitted(world, key); }) : [];
+        return [world.seed, g, world.loc.s, newsRange(world), Math.floor(world.day), evs.map(function (e) { return e.id; }).join(','), wars, permits.join(','),
             flagKeys.map(function (k) { return k + '=' + world.flags[k]; }).join(',')].join('|');
     }
 

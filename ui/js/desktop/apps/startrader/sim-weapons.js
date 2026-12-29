@@ -428,14 +428,15 @@
     }
 
     // true when a held trigger has at least one mount able to shoot this tick (an empty or cooling weapon keeps the cloak)
-    function triggerReady(e) {
+    function triggerReady(sim, e) {
         for (let mi = 0; mi < e.mounts.length; mi++) {
             const m = e.mounts[mi];
             if (m.slot === 'turret') continue;
             const w = wOf(m.item);
             if (!w) continue;
             if (m.slot === 'secondary') {
-                if (e.ctl.fire2 && m.ammo > 0 && m.cool <= 0 && !(e.flags.secKind && w.kind !== e.flags.secKind)) return true;
+                if (!e.ctl.fire2 || !(m.ammo > 0 && m.cool <= 0) || (e.flags.secKind && w.kind !== e.flags.secKind)) continue;
+                if (w.kind !== 'mine' || ownMines(sim, e.id) < mineCap(w)) return true;
             } else if (e.ctl.fire && (w.kind === 'beam' ? e.energy >= w.energy * DT : m.cool <= 0 && e.energy >= w.energy)) {
                 return true;
             }
@@ -447,7 +448,7 @@
         for (let n = 0; n < sim.ents.length; n++) {
             const e = sim.ents[n];
             // E2: pulling the trigger breaks the player's cloak at once and the shot goes out; turrets hold while it stays on
-            if (e.id === 1 && e.cloaked && e.hp > 0 && e.disabled <= 0 && triggerReady(e)) {
+            if (e.id === 1 && e.cloaked && e.hp > 0 && e.disabled <= 0 && triggerReady(sim, e)) {
                 e.cloaked = false;
                 H().msg(sim, 'startrader.sim.cloak.fired');
             }
@@ -494,16 +495,16 @@
         return px * px + py * py <= rad * rad ? t : -1;
     }
 
-    // Ships without a faction are friends to a mine without one. A legend and her gang carry none either, but the player's mines mean them.
-    function gangOf(sim, s, o) {
-        return s.owner === 1 && (!!o.flags.legend || (!!sim.lair && o.stance === 'hostile'));
+    // Unaffiliated bystanders are protected, but a hostile hunter is not the player's ally.
+    function mineIgnores(s, o) {
+        return o.id !== 1 && o.faction === s.faction && !(s.owner === 1 && (o.flags.legend || o.stance === 'hostile'));
     }
 
     function areaDamage(sim, world, s, x, y, blast) {
         for (let i = 0; i < sim.ents.length; i++) {
             const o = sim.ents[i];
             if (o.hp <= 0 || o.id === s.owner) continue;
-            if (s.kind === 'mine' && o.id !== 1 && o.faction === s.faction && !gangOf(sim, s, o)) continue;
+            if (s.kind === 'mine' && mineIgnores(s, o)) continue;
             const d = Math.hypot(o.x - x, o.y - y);
             if (d >= blast) continue;
             const f = 1 - d / blast;
@@ -568,7 +569,7 @@
     function mineTrigger(sim, world, s, w) {
         for (let i = 0; i < sim.ents.length; i++) {
             const o = sim.ents[i];
-            if (o.hp <= 0 || o.id === s.owner || (o.faction === s.faction && !(s.owner !== 1 && o.id === 1) && !gangOf(sim, s, o))) continue;
+            if (o.hp <= 0 || o.id === s.owner || mineIgnores(s, o)) continue;
             if (Math.hypot(o.x - s.x, o.y - s.y) - o.stats.radius <= ST.equipment.RULES.mineTrigger) {
                 areaDamage(sim, world, s, s.x, s.y, w.blast || 120);
                 return true;

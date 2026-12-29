@@ -115,21 +115,19 @@
 
     function buildBodies(sim, system, gate) {
         const list = [{ id: system.id + '-star', kind: 'star', x: 0, y: 0, r: system.star.radius, land: 0, dock: false }];
-        let maxOrbit = 0;
         let reach = 0;
         for (let i = 0; i < system.bodies.length; i++) {
             const b = system.bodies[i];
             const x = b.orbit * Math.cos(b.angle);
             const y = b.orbit * Math.sin(b.angle);
             const mag = Math.hypot(x, y);
-            maxOrbit = Math.max(maxOrbit, mag);
             reach = Math.max(reach, mag + b.radius);
             list.push({ id: b.id, kind: b.kind, x: x, y: y, r: b.radius, land: b.radius + C.LAND_PAD, dock: b.dock !== null && b.dock !== undefined });
         }
         sim.info.ring = ST.util.clamp(reach + 2600, 4000, 19800);
         if (system.gate) {
             const angle = gate && typeof gate.angle === 'number' ? gate.angle : (ST.rng.hash32(system.id + ':gate') / 4294967296) * TWO_PI;
-            const rad = Math.min(19800, maxOrbit + 2000);
+            const rad = ST.routes.gateRadius(system);
             list.push({ id: system.id + '-gate', kind: 'gate', x: Math.cos(angle) * rad, y: Math.sin(angle) * rad, r: 120, land: 600, dock: false });
         }
         sim.bodies = list;
@@ -619,6 +617,12 @@
         return contacts(sim).filter(function (c) { return c.kind === 'ship' && (!hostileOnly || c.hostile); });
     }
 
+    function liveShip(sim, id) {
+        const e = entOf(sim, id);
+        if (!e || e.id === 1 || e.hp <= 0 || e.flags.remove || (e.cloaked && dist(e, sim.ents[0]) > C.CLOAK_REVEAL)) return null;
+        return e;
+    }
+
     // A string id is a rock of the mining field. A lock on a ship and a lock on a rock exclude each other.
     function setTarget(sim, id) {
         if (typeof id === 'string') return ST.simMining ? ST.simMining.target(sim, id) : false;
@@ -627,9 +631,7 @@
             sim.target = 0;
             return true;
         }
-        const e = entOf(sim, id);
-        const p = sim.ents[0];
-        if (!e || e.id === 1 || e.hp <= 0 || (e.cloaked && Math.hypot(e.x - p.x, e.y - p.y) > C.CLOAK_REVEAL)) return false;
+        if (!liveShip(sim, id)) return false;
         sim.target = id;
         sim.flags.targetOut = 0;
         return true;
@@ -666,6 +668,19 @@
         return sim.target;
     }
 
+    function trackShip(sim) {
+        const e = liveShip(sim, sim.nav.id);
+        if (!e) {
+            if (sim.autopilot) ST.simFlight.dropCruise(sim, 'auto');
+            setNav(sim, null);
+            msg(sim, 'startrader.sim.reason.no_target', {}, 'warn');
+            return null;
+        }
+        sim.nav.x = e.x;
+        sim.nav.y = e.y;
+        return e;
+    }
+
     function setNav(sim, nav) {
         if (!nav || !nav.kind) {
             sim.nav = { kind: null, id: null, x: 0, y: 0 };
@@ -681,7 +696,7 @@
             if (!gate) return null;
             sim.nav = { kind: 'gate', id: gate.id, x: gate.x, y: gate.y };
         } else if (nav.kind === 'ship') {
-            const e = sim.ents.find(function (x) { return x.id === nav.id && x.hp > 0; });
+            const e = liveShip(sim, nav.id);
             if (!e) return null;
             sim.nav = { kind: 'ship', id: e.id, x: e.x, y: e.y };
         } else if (nav.kind === 'jump') {
@@ -814,6 +829,7 @@
 
     function bookkeeping(sim, world) {
         const p = sim.ents[0];
+        if (sim.nav.kind === 'ship') trackShip(sim);
         ST.simHit.flushPending(sim, world);
         if (sim.tick % 60 === 0) recompute(sim, world, null);
         const target = alertTarget(sim, world);
@@ -829,8 +845,8 @@
             msg(sim, 'startrader.sim.hull_critical', {}, 'alert');
         }
         if (sim.target) {
-            const t = entOf(sim, sim.target);
-            if (!t || t.hp <= 0 || (t.cloaked && dist(t, p) > C.CLOAK_REVEAL)) {
+            const t = liveShip(sim, sim.target);
+            if (!t) {
                 sim.target = 0;
             } else if (dist(t, p) > scanRange(p)) {
                 sim.flags.targetOut += C.DT;
@@ -930,7 +946,7 @@
         H: {
             emit: emit, msg: msg, msgEvery: msgEvery, flagsOf: flagsOf, ent: entOf, body: bodyOf, withRng: withRng,
             lawState: lawState, repOf: repOf, isClan: isClan, ringPoint: ringPoint, nearestDock: nearestDock,
-            gateBody: gateBody, recompute: recompute, stanceOf: stanceOf, dist: dist, scanRange: scanRange,
+            gateBody: gateBody, trackShip: trackShip, recompute: recompute, stanceOf: stanceOf, dist: dist, scanRange: scanRange,
             starterProtected: starterProtected, atWar: atWar, shipContacts: shipContacts
         }
     };

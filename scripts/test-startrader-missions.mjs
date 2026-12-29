@@ -768,6 +768,22 @@ function strongChainWorld() {
     return worldWith('marauder', (x) => { x.player.credits = 1e6; });
 }
 
+await check('missions-chain-cached-boards', () => {
+    const w = worldWith();
+    const [a, b] = ['g27-s27-b6', 'g27-s27-b7'].map(dockById);
+    const [first, second] = [a, b].map((dock) => {
+        place(w, dock);
+        return ST.missions.board(w, dock).find((m) => m.data.chain && !ST.missions.describe(w, m).lock);
+    });
+    const active = accepted(w, b, second);
+    place(w, a);
+    assert.equal(key(ST.missions.describe(w, first).lock), 'startrader.mission.lock.chain');
+    assert.equal(key(ST.missions.accept(w, a, first.id).reason), 'startrader.mission.lock.chain');
+    deq(w.missions.active.map((m) => m.id), [active.id]);
+    ST.missions.abandon(w, active.id);
+    accepted(w, a, first);
+});
+
 await check('missions-chain', () => {
     const found = {};
     const w0 = strongChainWorld();
@@ -952,6 +968,64 @@ await check('missions-spawnfor-specs', () => {
     const far = { g: G, s: GAL.systems.length - 1, tick: 0, playerId: 1, bodies: [], ents: [] };
     ST.missions.spawnFor(w, far).forEach((s) => assert.ok(accepts.some((m) => m.id === s.flags.mission)));
     deq(jsonClone(ST.missions.spawnFor(worldWith('sparrow'), far)), []);
+});
+
+await check('missions-chain-full-hold-reload-and-launch', () => {
+    const w = worldWith(), d = dockById('g27-s4-b6');
+    place(w, d);
+    const job = accepted(w, d, ST.missions.board(w, d).find((m) => m.data.chain?.id === 'defector'));
+    const cash = w.player.credits;
+    ST.player.addCargo(w, 'water', ST.ships.cargoFree(w.player, w), 0, 0);
+    place(w, dockById(job.to));
+    assert.ok(docked(w, job.to).msgs.some((msg) => key(msg) === 'startrader.mission.msg.chain_space'));
+    assert.equal(w.player.credits, cash);
+    assert.equal(ST.ships.cargoFree(w.player, w), 0);
+    const restored = ST.save.import(ST.save.export(w)).world;
+    assert.equal(restored.missions.active[0].id, job.id);
+    ST.player.removeCargo(restored, 'water', 2);
+    assert.ok(ST.world.launch(restored).ok);
+    deq(restored.missions.active.map((m) => m.type), ['passenger']);
+    assert.equal(ST.ships.cargoFree(restored.player, restored), 0);
+    assert.equal(restored.player.credits, cash + job.reward);
+});
+
+await check('missions-chain-rescue-full-hold', () => {
+    const w = strongChainWorld(), d = dockById('g27-s35-b0');
+    place(w, d);
+    const first = accepted(w, d, ST.missions.board(w, d).find((m) => m.data.chain?.id === 'missing_freighter'));
+    finish(w, first);
+    const hunt = w.missions.active[0];
+    ST.player.addCargo(w, 'water', ST.ships.cargoFree(w.player, w) - 1, 0, 0);
+    finish(w, hunt);
+    assert.equal(hunt.state, 'ready', 'the completed hunt waits for space for the next job');
+    assert.equal(w.missions.done, 1);
+    ST.player.removeCargo(w, 'water', 1);
+    docked(w, hunt.to);
+    assert.equal(w.missions.done, 2);
+    assert.equal(w.missions.active[0].type, 'rescue');
+    assert.equal(ST.ships.cargoFree(w.player, w), 2, 'the space is only occupied when boarding');
+});
+
+await check('missions-rescue-full-hold-retry', () => {
+    const w = worldWith(), d = dockById('g27-s0-b6');
+    place(w, d);
+    const job = accepted(w, d, ST.missions.board(w, d).find((m) => m.type === 'rescue'));
+    ST.player.addCargo(w, 'water', ST.ships.cargoFree(w.player, w), 0, 0);
+    ST.world.launch(w);
+    const sim = ST.sim.create(w, { from: 'dock', dockId: d.id }), p = sim.ents[0];
+    const flags = { mrole: 'survivor', mission: job.id };
+    const e = ST.sim.spawn(sim, w, { role: 'trader', hull: 'mule', flags, minDist: 0, at: { kind: 'point', x: p.x + 50, y: p.y } });
+    Object.assign(e, { x: p.x + p.stats.radius + e.stats.radius + 1, y: p.y, vx: p.vx, vy: p.vy, disabled: 60 });
+    sim.target = e.id;
+    assert.equal(ST.sim.board(sim, w).reason, 'no_space');
+    assert.ok(!sim.hail && !ST.sim.drain(sim).some((msg) => msg.type === 'board'));
+    ev(w, { type: 'board', id: 1, target: e.id, flags, ok: true });
+    assert.equal(job.state, 'active');
+    ST.player.removeCargo(w, 'water', 2);
+    assert.ok(ST.sim.board(sim, w).ok);
+    for (const msg of ST.sim.drain(sim)) if (msg.type === 'board') ev(w, msg);
+    assert.equal(job.state, 'ready');
+    assert.equal(ST.ships.cargoFree(w.player, w), 0);
 });
 
 await check('missions-reserved', () => {

@@ -1677,6 +1677,36 @@ await check('trade-journal-helpers', () => {
 
 // ---- round 3A: market information (tips, rumour weights, local freight) ------------------------------
 
+await check('quote-tax-at-price-floor', () => {
+    for (const [id, cid, rep, total, tax] of [['g27-s0-b2', 'consumer_goods', 0, 541, 7], ['g27-s3-b0', 'machinery', 85, 567, 0]]) {
+        const w = fresh(), d = dockAt(w, ST.galaxy.dock(SEED, id));
+        if (rep) for (const f of ST.galaxy.galaxy(SEED, 27).factions) w.player.rep[f.key] = rep;
+        const cash = w.player.credits;
+        const q = ST.economy.quote(w, d, cid, 2, 'buy');
+        assert.ok(q.ok);
+        assert.equal(q.tax, tax, 'only the difference to the floor-protected tax-free price counts');
+        assert.equal(q.total, total);
+        assert.ok(ST.economy.trade(w, d, cid, 2, 'buy').ok);
+        assert.equal(cash - w.player.credits, total);
+    }
+});
+
+await check('events-tips-permit-cache', () => {
+    const w = fresh(), d = dockAt(w, ST.galaxy.dock(SEED, 'g27-s0-b2'));
+    const owner = ST.law.jurisdiction(w, d.systemId).factionKey;
+    w.events = [{ id: 'war', kind: 'war_demand', source: 'sample', g: 27, s: 0, start: w.day, end: w.day + 5, dock: d.id }];
+    const listed = () => ST.events.tips(w, 27).some((t) => t.dockId === d.id && t.source === 'event' && t.cid === 'munitions');
+    w.player.rep[owner] = 39;
+    assert.ok(!listed());
+    ST.player.addRep(w, owner, 1);
+    assert.ok(listed(), 'the permit opens the market the same day');
+    const cached = ST.events.tips(w, 27);
+    ST.player.addRep(w, owner, 1);
+    assert.equal(ST.events.tips(w, 27), cached, 'same permit, same list');
+    ST.player.addRep(w, owner, -2);
+    assert.ok(!listed(), 'losing the permit hides the tip again');
+});
+
 await check('events-tips', () => {
     const w = fresh();
     const dock = DOCKS[5];

@@ -83,13 +83,23 @@
         return n;
     }
 
+    function spaceNeeded(m) {
+        return (m.data.reserve || 0) + (GIVEN_TYPES.indexOf(m.type) >= 0 ? m.qty : 0);
+    }
+
+    function rescueFits(world, flags) {
+        if (!flags || flags.mrole !== 'survivor') return true;
+        const m = ensure(world).active.find(function (job) { return job.id === flags.mission && job.type === 'rescue' && job.state === 'active'; });
+        return !m || ST.ships.cargoFree(world.player, world) >= spaceNeeded(m);
+    }
+
     function lockKey(world, m, exempt) {
         const missions = ensure(world);
         if (!exempt && missions.active.length >= MAX_ACTIVE) return 'cap';
+        if (m.data.chain && missions.active.some(function (job) { return job.data && job.data.chain; })) return 'chain';
         if (allowOf(m).indexOf(ST.law.status(world, m.faction).state) < 0) return 'status';
         if (ST.player.rep(world, m.faction) < templateOf(m).minRep) return 'rep';
-        const need = (m.data.reserve || 0) + (GIVEN_TYPES.indexOf(m.type) >= 0 ? m.qty : 0);
-        if (ST.ships.cargoFree(world.player, world) < need) return 'space';
+        if (ST.ships.cargoFree(world.player, world) < spaceNeeded(m)) return 'space';
         // a job whose collateral the captain could not cover (credits plus loan headroom) stays locked
         const coll = (m.data && m.data.collateral) || 0;
         if (coll > 0 && coll > Math.max(0, world.player.credits) + Math.max(0, ST.player.loanLimit(world))) return 'collateral';
@@ -298,7 +308,7 @@
 
     function pushNext(world, m, msgs) {
         const next = ST.missionsGen.nextStep(world, m);
-        if (!next || ST.ships.cargoFree(world.player, world) < (GIVEN_TYPES.indexOf(next.type) >= 0 ? next.qty : 0)) {
+        if (!next || ST.ships.cargoFree(world.player, world) < spaceNeeded(next)) {
             ST.player.log(world, text('startrader.mission.log.chain_lost', { title: describeTitle(world, m) }));
             return;
         }
@@ -372,6 +382,11 @@
 
     function onDocked(world, ev, res) {
         ensure(world).active.slice().forEach(function (m) {
+            const chain = m.data.chain;
+            const step = chain && D().CHAINS[chain.id].steps[chain.step];
+            const reserve = step && D().TEMPLATES[step.type].reserve;
+            // Retry a deferred handoff after the captain has had a chance to unload in port.
+            if (ev.type === 'launched' && !reserve) return;
             if (lostCargo(world, m)) { fail(world, m, false); res.changed.push(m); return; }
             const atTo = m.to === ev.dockId;
             let done = false;
@@ -382,7 +397,13 @@
             } else if (m.state === 'ready') {
                 done = atTo || (ADMIN_TURNIN.indexOf(m.type) >= 0 && ownsAdmin(world, ev.dockId, m.faction));
             }
-            if (done) { complete(world, m, res.msgs); res.changed.push(m); }
+            if (!done) return;
+            if (reserve && ST.ships.cargoFree(world.player, world) < reserve) {
+                res.msgs.unshift(text('startrader.mission.msg.chain_space', { n: reserve }));
+                return;
+            }
+            complete(world, m, res.msgs);
+            res.changed.push(m);
         });
     }
 
@@ -457,6 +478,7 @@
             if (ev.type === 'explode') {
                 if ((m.type === 'escort' && role === 'escortee') || (m.type === 'rescue' && role === 'survivor')) { fail(world, m, false); res.changed.push(m); }
             } else if (ev.type === 'board') {
+                if (ev.ok === false || !rescueFits(world, ev.flags)) return;
                 const wreck = m.type === 'recon' && role === 'wreck';
                 if ((m.type === 'rescue' && role === 'survivor') || wreck) { if (markReady(world, m, res.msgs)) res.changed.push(m); }
             } else if (ev.type === 'dock' || ev.type === 'jumpout') {
@@ -470,7 +492,7 @@
     function onEvent(world, ev) {
         const res = { changed: [], msgs: [] };
         if (!ev || typeof ev !== 'object' || !world) return res;
-        if (ev.type === 'docked') onDocked(world, ev, res);
+        if (ev.type === 'docked' || ev.type === 'launched') onDocked(world, ev, res);
         else if (ev.type === 'arrived') onArrived(world, res);
         else if (ev.type === 'death') onDeath(world, res, ev);
         else if (SIM_TYPES.indexOf(ev.type) >= 0) onSim(world, ev, res);
@@ -583,6 +605,7 @@
         describe: describe,
         spawnFor: function (world, sim) { return ST.missionsSpawn.spawnFor(world, sim); },
         reserved: reserved,
+        rescueFits: rescueFits,
         grant: grant,
         sanitize: sanitize,
         markReady: function (world, m) { const msgs = []; markReady(world, m, msgs); return msgs; },

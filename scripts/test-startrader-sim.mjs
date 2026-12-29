@@ -1648,6 +1648,40 @@ await check('sim-cloak-breaks-lock', () => {
     assert.ok(gaveUp && f.sim.t >= t0 + 3, 'the pirate gave up on the cloaked player after the lock time: ' + pirate.ai.state);
 });
 
+await check('sim-cloak-full-mine-field', () => {
+    const { sim, p, world } = shooter({ hull: 'marauder', fit: { secondary: ['mine', 'mine'], utility: ['cloak'] } });
+    const rng = ST.rng.fromState(sim.rng);
+    for (let i = 0; i < 8; i++) ST.simWeapons.dropMine(sim, p);
+    assert.equal(ST.sim.toggleCloak(sim).on, true);
+    p.ctl.fire2 = true;
+    ST.simWeapons.fire(sim, world, rng);
+    assert.equal(sim.shots.length, 8);
+    assert.equal(p.cloaked, true, 'blocked shot preserves the cloak');
+    sim.shots.pop();
+    ST.simWeapons.fire(sim, world, rng);
+    assert.equal(sim.shots.length, 8);
+    assert.equal(p.cloaked, false, 'a successful launch breaks it');
+});
+
+await check('sim-mine-hostile-hunter-and-bystander', () => {
+    const { sim, p, world } = shooter();
+    const spawn = (role) => addEnt(sim, world, { role, faction: null, stance: role === 'trader' ? 'neutral' : undefined,
+        hull: 'mule', at: atPoint(p.x + 300, p.y), fit: UNARMED });
+    const trader = spawn('trader'), before = trader.hp + trader.shield;
+    const rng = ST.rng.fromState(sim.rng);
+    const mine = ST.simWeapons.dropMine(sim, p);
+    Object.assign(mine, { x: trader.x, y: trader.y, age: 5, armed: true });
+    ST.simWeapons.shots(sim, world, rng);
+    assert.equal(sim.shots.length, 1, 'a neutral trader cannot trip the mine');
+    const hunter = spawn('hunter'), hp = hunter.hp + hunter.shield;
+    assert.equal(hunter.faction, mine.faction);
+    assert.equal(hunter.stance, 'hostile');
+    ST.simWeapons.shots(sim, world, rng);
+    assert.equal(sim.shots.length, 0);
+    assert.ok(hunter.hp + hunter.shield < hp);
+    assert.equal(trader.hp + trader.shield, before, 'a neutral trader in the blast is protected');
+});
+
 await check('sim-cloak-fire-drops', () => {
     const f = shooter({ setup: (w) => { ST.ships.fit(w.player.ship, 'utility', 0, 'cloak'); } });
     assert.equal(ST.sim.toggleCloak(f.sim).on, true);
@@ -2133,6 +2167,59 @@ await check('sim.dock.no_port', () => {
     assert.deepEqual([info.kind, info.bodyId], ['noport', bare.id]);
     park(f.sim, bare.x + bare.land + 5000, bare.y, Math.PI, 0, 0);
     assert.equal(ST.sim.requestDock(f.sim, f.world).reason, 'no_port', 'out of range as well: no port, not too far');
+});
+
+await check('sim.autopilot.live-ship', () => {
+    const { sim, world, p } = shooter();
+    const e = addEnt(sim, world, { role: 'trader', hull: 'mule', stance: 'neutral', at: atPoint(p.x + 180, p.y), ai: { state: 'idle' } });
+    ST.sim.setNav(sim, { kind: 'ship', id: e.id });
+    ST.sim.setAutopilot(sim, true);
+    e.y += 1800;
+    run(sim, world, 1);
+    assert.equal(sim.autopilot, true, 'no arrival at the old coordinates');
+    assert.deepEqual([sim.nav.x, sim.nav.y], [e.x, e.y]);
+    e.flags.remove = true;
+    run(sim, world, 1);
+    assert.equal(sim.nav.kind, null);
+    assert.equal(sim.autopilot, false);
+});
+
+await check('sim.autopilot.match-ship-speed', () => {
+    const { sim, world, p } = shooter();
+    const start = p.x + 950;
+    const e = addEnt(sim, world, { role: 'trader', hull: 'mule', stance: 'neutral', at: atPoint(start, p.y), ai: { state: 'idle' } });
+    e.flags.hailed.trader = true; // Leave the flight running through the approach.
+    ST.sim.setNav(sim, { kind: 'ship', id: e.id });
+    ST.sim.setAutopilot(sim, true);
+    // Keep the trader on a steady course faster than the stopping speed for a stationary destination.
+    const events = run(sim, world, 60 * 25, (i) => {
+        Object.assign(e, { x: start + 120 * C.DT * i, vx: 120, vy: 0, heading: 0 });
+        return IDLE;
+    }, () => !sim.autopilot);
+    assert.ok(events.some((msg) => msg.text?.key === 'startrader.sim.ap.arrived'));
+    assert.ok(Math.hypot(p.x - e.x, p.y - e.y) <= 201 && Math.abs(p.vx - e.vx) <= 42);
+});
+
+await check('sim.travel.live-ship', () => {
+    for (const lost of [false, true]) {
+        const { sim, world, p } = shooter();
+        const e = addEnt(sim, world, { role: 'trader', hull: 'mule', stance: 'neutral', at: atPoint(p.x + 5000, p.y), ai: { state: 'idle' } });
+        ST.sim.setNav(sim, { kind: 'ship', id: e.id });
+        assert.ok(ST.sim.quickTravel(sim, world).ok);
+        sim.travel.enc = null;
+        run(sim, world, 60);
+        e.y += 1200;
+        if (lost) e.flags.remove = true;
+        const events = run(sim, world, 120, IDLE, () => !sim.travel);
+        assert.equal(sim.travel, null);
+        assert.equal(sim.autopilot, !lost);
+        if (lost) {
+            assert.equal(sim.nav.kind, null);
+            assert.ok(!ofType(events, 'travel').some((msg) => msg.state === 'drop'));
+        } else {
+            assert.ok(Math.hypot(p.x - e.x, p.y - e.y) <= ST.simTravel.T.SHIP_STAND + 1);
+        }
+    }
 });
 
 await check('sim.travel.arrive', () => {

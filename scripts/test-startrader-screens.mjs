@@ -2177,7 +2177,11 @@ await gate('admin-tiers-arrears-insolvency', CORE.concat(['screens-admin']), asy
     const world = newWorld(ST);
     const dock = dockWhere(ST, world, (d) => d.services.admin) || ST.world.dock(world);
     world.loc.dock = dock.id;
-    const major = ST.factions.list(world.seed, world.loc.g).find((f) => f.kind === 'major');
+    const owner = ST.law.jurisdiction(world, dock.systemId).factionKey;
+    const major = ST.factions.list(world.seed, world.loc.g).find((f) => f.key === owner);
+    world.player.rep[major.key] = 59;
+    const regular = ST.screens.admin.model(world, dock).gate;
+    assert.equal(regular.price, regular.base);
     world.player.rep[major.key] = 60;
     let m = ST.screens.admin.model(world, dock);
     const row = m.rep.find((r) => r.faction.key === major.key);
@@ -2185,6 +2189,7 @@ await gate('admin-tiers-arrears-insolvency', CORE.concat(['screens-admin']), asy
     assert.ok(m.rep.filter((r) => r.faction.kind !== 'major').every((r) => r.tier === -1), 'clans carry none');
     assert.equal(m.gate.price, ST.player.gatePassPrice(world, dock));
     assert.equal(m.gate.base, ST.player.K.GATE_PASS);
+    assert.equal(m.gate.price, 0.6 * m.gate.base, 'show the discount at the issuing office');
     assert.equal(m.bank.arrears, false);
     assert.equal(m.bank.insolvency, null, 'no debt, no insolvency row');
     world.player.debt = ST.player.debtCeiling(world) + 1000;

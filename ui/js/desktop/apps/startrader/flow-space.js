@@ -118,6 +118,7 @@
                 guard(() => { if (S.ctx.sfx) S.ctx.sfx.suspend(); }, 'sfx');
                 guard(() => { if (S.ctx.music) S.ctx.music.suspend(); }, 'music');
                 if (S.state === 'space' && S.overlays.length === 0) S.openOverlay('pause');
+                if (S.state === 'hyper' && hyperState) hyperState.pause = true;
             } else {
                 guard(() => { if (S.ctx.sfx) S.ctx.sfx.resume(); }, 'sfx');
                 guard(() => { if (S.ctx.music && !S.ctx.settings.muted) S.ctx.music.resume(); }, 'music');
@@ -488,7 +489,7 @@
             let midRan = false;
             let done = false;
             let timer = 0;
-            hyperState = { next: next };
+            hyperState = { pause: !wasActive };
             const finish = async () => {
                 if (done || token !== hyperToken) return;
                 done = true;
@@ -502,9 +503,11 @@
                     resetSimState();
                     await setSystemOrFallback();
                 }
+                const pause = hyperState && hyperState.pause;
                 hyperState = null;
                 if (S.disposed || S.state !== 'hyper') return;
                 S.transition('space');
+                if (pause) S.openOverlay('pause');
                 syncInput(true);
                 camera('jumpin');
                 S.musicCheck(true);
@@ -662,7 +665,8 @@
             if (hard) world.flags.inFlight = true;
             S.autosave('launch');
             const dockId = world.loc.dock;
-            const r = guard(() => ST.world.launch(world), 'launch');
+            const launched = ac.withMissionNews(() => guard(() => ST.world.launch(world), 'launch'));
+            const r = launched.value;
             if (!r || r.ok === false) {
                 delete world.flags.inFlight;
                 if (hard) S.autosave('launch');
@@ -682,6 +686,7 @@
             S.gateOk = null;
             S.transition('space');
             const entered = enterSpace('launch');
+            ac.showNews(launched.news);
             S.track(entered);
             // launchHint: how to plan a course when there is none, else the keys of a short trip for the first flights
             S.track(entered.then(() => {

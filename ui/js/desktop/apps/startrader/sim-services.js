@@ -67,6 +67,9 @@
         if (t.disabled <= 0) return { ok: false, reason: 'not_disabled' };
         if (H().dist(t, p) > t.stats.radius + p.stats.radius + C().BOARD_GAP) return { ok: false, reason: 'too_far' };
         if (Math.hypot(t.vx - p.vx, t.vy - p.vy) > C().BOARD_SPEED) return { ok: false, reason: 'too_fast' };
+        if (ST.missions && !ST.missions.rescueFits(world, t.flags)) {
+            return { ok: false, reason: 'no_space', deny: ST.util.text('startrader.mission.lock.space', {}) };
+        }
         if (!ST.simHails.open(sim, world, t, 'player', { reason: 'board', role: t.role })) return { ok: false, reason: 'busy' };
         H().emit(sim, { type: 'board', id: 1, target: t.id, ok: true, flags: H().flagsOf(t) });
         return { ok: true, reason: null };

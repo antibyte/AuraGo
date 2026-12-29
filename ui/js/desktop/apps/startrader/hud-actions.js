@@ -306,7 +306,8 @@
             const full = !(sim.hail || world.player.ship.fuel < ((sim.ents[0].stats && sim.ents[0].stats.fuel) || 0) * 0.5);
             let changed = dress(small.map, 'map', false);
             changed = dress(small.target, 'target', false) || changed;
-            changed = dress(small.hail, 'hail', !sim.target && !(sim.signal && sim.signal.state === 'ready')) || changed;
+            const incoming = (sim.hail && sim.hail.state === 'incoming') || (sim.signal && sim.signal.state === 'ready');
+            changed = dress(small.hail, 'hail', !sim.target && !incoming) || changed;
             changed = dress(small.sos, 'sos', full) || changed;
             // in a fight nobody changes the view: its place belongs to the aim assist, so the bar keeps its width
             changed = (step.id === 'fight' ? dress(small.view, 'assist', false, o.assist()) : dress(small.view, 'view', false)) || changed;

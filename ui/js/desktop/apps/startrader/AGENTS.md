@@ -150,6 +150,12 @@ The modules whose `kind` is `core` in `modules.json` run in Node. The Go guard r
 - **Nothing new may move an old draw.** Signals, fields, lairs, candidates and dice use their own `ST.rng.stream` labels. The universe,
   the prices and the job boards of a seed stay as they were.
 - **The screens show the rule, not a copy.** Odds, wages, deals and strength come from the core module that applies them.
+- **Job handoffs.** Recheck chain exclusivity on acceptance, including cached boards. A full hold defers a passenger or
+  rescue handoff until launch or another landing at the delivery port. Check space again before boarding survivors.
+- **Navigation.** Ship courses follow the live entity through quick travel and approach. Losing the ship clears the course.
+  Use `ST.routes.gateRadius` for the sim and both map projections. The belt affects the map bounds only.
+- **Window activity.** Advance dialogue through the screen's `frame(dt)`. A jump hidden at any point returns to paused flight.
+  Commit guide changes on tab switches so quitting from port saves them.
 - **One name for one thing.** The setting and the button of the aim assist have the same text in every language, and a new key binding needs a
   help label and a row in the key table (`help-texts` in `test-startrader-ui.mjs`).
 - **The assist never decides about the law.** It fires only at fair game (`fairGame` in `sim-assist.js`). The big button follows the same

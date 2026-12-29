@@ -861,9 +861,16 @@ await run('flow-hyper-mid', ['flow-logic', 'flow', 'flow-space-loading', 'flow-s
         h.env.frames(2);
         await settleN();
         assert.equal(h.flow.state().state, 'hyper');
+        if (callMid) {
+            h.setActive(false);
+            h.env.frames(2);
+        }
         h.env.advance(3000 + 2000 + 100);
         await settleN();
+        h.setActive(true);
+        h.env.frames(2);
         assert.equal(h.flow.state().state, 'space', 'timeout returns to space');
+        assert.equal(h.flow.state().overlay === 'pause', callMid, 'only a hidden jump resumes paused');
         assert.equal(h.log.setSystem - before, 1, 'setSystem runs exactly once (mid called: ' + callMid + ')');
         assert.equal(h.flow.debug.world().loc.s, 3);
     }
@@ -1632,6 +1639,12 @@ await run('flow-mission-news', ['flow-logic', 'flow', 'flow-space-loading', 'flo
     assert.equal(h.log.toasts.some((t) => t[0] === 'startrader.mission.msg.done' && t[1] === 'good'), true, 'the player reads the result');
     assert.equal(h.log.plays.indexOf('mission_complete') >= 0, true);
     assert.equal(h.ST.missions.onEvent, before, 'the wrapper is removed again');
+    const launch = h.ST.world.launch;
+    h.ST.missions.onEvent = () => ({ changed: [done], msgs: [{ key: 'startrader.mission.msg.chain_next', params: {} }] });
+    h.ST.world.launch = (w) => { h.ST.missions.onEvent(w, { type: 'launched', dockId: w.loc.dock }); return launch(w); };
+    assert.ok(h.flow.debug.launch());
+    await settleN();
+    assert.equal(h.log.toasts.filter(([key]) => key === 'startrader.mission.msg.chain_next').length, 1, 'launch shows the deferred step once');
 });
 
 await run('newgame-dice-validate', ['screens-title'], () => {

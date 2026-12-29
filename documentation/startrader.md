@@ -230,7 +230,8 @@ All numbers below are constants in the named module; the screens and the manual 
   signal has none, and after two trips without one the next trip has one for sure. The first signal needs a landing at another port
   and is a friendly one. A signal does not repeat within the last ten unless nothing else fits. Rewards are multiples of
   `unit(world)`, which grows with the square root of the captain's worth. An unanswered signal ends after 30 seconds. The hull never falls
-  below 5 % by a signal.
+  below 5 % by a signal. If a lair interrupts a signal before its announcement, the signal does not count towards
+  the recent history or cooldown. This applies both to the lair card and to an immediate fight.
 - **Mining** (`sim-mining.js`). A system with a belt has one field of 8 to 14 rocks per five-day window. What was mined is stored as bits, so a
   field cannot be farmed twice. The vein, the volatile rocks and the blast are in the constants `M`.
 - **Crew** (`crew.js`). Berths equal the size class of the hull. Wages scale with the level, the role and the hull. `ST.crew.modsOf` is
@@ -274,10 +275,18 @@ unladen fraction of total mass, with a lower limit of 0.68. Turn rate uses the s
 fraction. Top speed stays the same. In the tactical view the gold arrow shows the velocity vector.
 
 The market depth chart samples unit prices across the hold, using the same buy and sell curves as a trade.
-It compares the selected lot with public bids in the current system and shows the best gross margin
-before travel. Independent carriers rank profitable routes by margin relative to the base price. Their
+It compares the selected lot with public bids in the current system and shows the best gross margin before travel.
+Purchase quotes report the difference from the tax-free price with the same minimum price applied to both.
+Trade tips refresh as soon as the captain gains or loses a permit, even between two visits on the same day.
+
+Independent carriers rank profitable routes by margin relative to the base price. Their
 costs include spread, purchase tax, handling, distance and risk at both endpoints. A binary search
 caps each transfer at the last profitable unit. The stock moved out equals the quantity delivered.
+
+When a captain takes a chain job, offers for other chains on previously visited boards become unavailable.
+If the next step requires room for passengers or survivors, delivery waits until enough cargo space is free.
+Unload at the delivery port and launch to continue. The game checks again when boarding survivors, so a captain
+can make room and retry without losing the crew.
 
 ## Formulas
 
@@ -342,8 +351,8 @@ The rules as the code computes them. Each entry names its function; the constant
 - **Strong-ship threat floor** (`missions-gen.js`, `threatFor`, `group`): `best` is the strongest `npcStrength` in the pool, and `strong` is `pool.length > 0 && best > 0 && P x 0.5 > th.max x best` (a pool with no strength never makes a ship strong). When strong, `maxN = min(4, max(min, th.max) + 1)` and `floor = min(0.3, 0.95 x maxN x best / P)`; otherwise `maxN = max(min, th.max)` and `group` uses its default floor of 0.5. A group is accepted when `floor <= total / P <= maxRatio`. The floor is 0.3 unless a full group of `maxN` best hulls cannot reach 0.3 of `P`; then it is just under what the group can reach, so very strong ships still get bounty hunts. No extra random draw is made.
 - **Haggle odds** (`economy-trade.js`, `oddsOf`, `haggleOdds`): `better0 = clamp(haggleWin + 0.15 x mood + 0.05 if repOwner >= 50, 0, 1)` and `insult0 = clamp(haggleInsult - 0.10 x mood, 0, 1)`; when their sum exceeds 1 both are divided by it, and `same = max(0, 1 - better - insult)`. The word is `risky` when `insult >= 0.35`, `good` when `better >= 0.55`, `fair` when `better >= 0.35`, and `poor` otherwise. `haggle` rolls `u` from `rng.stream(seed, 'haggle', dock, day, cid)`: a better price when `u < better`, an insult when `u < better + insult`. `haggleOdds(world, dock, cid)` returns `null` for an unknown dock or good.
 - **Cloak drain** (`data-equipment.js`, `RULES.cloakDrain` = 21 energy per second, was 30; `ships.js`, `computeStats`: `cloakEnergy` is this value when the hull has a cloak): the cloak costs 21 energy a second while it is on. With regeneration at 0.14 x capacity a second, a Wasp holds the cloak for about 100 s, and a Corsair or Stiletto indefinitely while idle (figures from the round 4 review; not re-derived here).
-- **Cloak drain and trigger** (`sim-weapons.js`, `triggerReady(e)`): true when a held trigger has a mount that can shoot this tick. A held secondary trigger (`ctl.fire2`) needs a mount with `ammo > 0`, `cool <= 0`, and a kind that matches `flags.secKind` when set. A held primary trigger (`ctl.fire`) needs a beam with `energy >= w.energy x DT`, or a bolt with `cool <= 0` and `energy >= w.energy`. Turrets are left out. Only then does the cloak break; an empty launcher or a cooling primary keeps the cloak.
-- **Blast faction rule** (`sim-weapons.js`, `areaDamage(sim, world, s, x, y, blast)`): a mine skips any ship of the same faction as the mine's `faction` unless the ship is the player (`o.id === 1`), so the player is always hit. Every other blast, and every other owner, is unchanged: the owner is skipped and the damage falls off linearly with distance (`1 - d / blast`).
+- **Cloak and weapons.** In `sim-weapons.js`, `triggerReady(sim, e)` breaks the cloak only when a held trigger can fire. A secondary weapon needs ammunition, a ready mount and a match for `flags.secKind` when set. A mine launcher also needs room under the active mine limit. A beam needs `energy >= w.energy x DT`, a bolt needs a ready mount and `energy >= w.energy`. Turrets stay silent under cloak.
+- **Mine targeting.** In `sim-weapons.js`, `mineIgnores` applies to both the trigger and the blast. Mines spare their owner and ships of the same faction. NPC mines can hit the player. Player mines can hit hostile ships and legends even when both sides have no faction. Unaffiliated bystanders remain protected. Blast damage falls off linearly with distance (`1 - d / blast`).
 - **Collateral multiplier** (`missions-gen.js`, `collateralMul(type)`; exported as `ST.missionsGen.collateralMul`): 0.5 for `freight`, 1.5 otherwise. Used by `assemble` (offered jobs) and by `missions.js`, `activate`, which prices a granted job without collateral with the same multiplier.
 
 ### Progress and careers: state and exports
@@ -503,8 +512,8 @@ English values no longer say "mission"; the key names still do (`startrader.miss
 | job | Auftrag | A contract taken from the Job board. The code keys still say "mission" (`startrader.mission.*`) |
 | Job board | Auftragstafel | The board in the cantina where jobs are offered (`startrader.cantina.board_title`); the word "Board" alone is reserved for boarding ships |
 | Board (ship) | Entern | Boarding a disabled ship with B (the key `startrader.input.board`); not the job board |
-| Quick travel | Schnellreise | P: a fast flight to the selected body, gate or jump point, with encounters on the way |
-| Autopilot | Autopilot | In-system flight to the navigation target, steering round planets and stations; P switches it on when quick travel is unsafe |
+| Quick travel | Schnellreise | P starts a fast flight to the selected body, gate, jump point, field or ship. A clear trip to a ship ends with an automatic approach to its current position. |
+| Autopilot | Autopilot | Steers around planets and stations, follows a moving ship and disengages when that ship is lost. P switches it on when quick travel is unsafe. |
 | standing | Ruf | Your reputation with a faction or clan, from -100 to 100 (not "Ansehen") |
 | Easy | Leicht | The easiest difficulty (not "Einfach") |
 | charter | Charta | The Trade Dynasty charter (German: Handelsdynastie-Charta), the long goal |

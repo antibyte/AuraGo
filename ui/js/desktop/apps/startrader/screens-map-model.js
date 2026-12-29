@@ -134,18 +134,16 @@
         const galaxy = system ? ST.galaxy.galaxy(world.seed, g) : null;
         if (!galaxy) return null;
         const bodies = [{ id: system.id + '-star', kind: 'star', x: 0, y: 0, r: system.star.radius, land: 0, dock: false }];
-        let far = 0;
         let reach = 0;
         system.bodies.forEach(function (b) {
             const x = b.orbit * Math.cos(b.angle);
             const y = b.orbit * Math.sin(b.angle);
-            far = Math.max(far, Math.hypot(x, y));
             reach = Math.max(reach, Math.hypot(x, y) + b.radius);
             bodies.push({ id: b.id, kind: b.kind, x: x, y: y, r: b.radius, land: b.radius + ST.sim.C.LAND_PAD, dock: !!b.dock });
         });
         const gate = system.gate ? ST.routes.gateOf(galaxy, s) : null;
         if (gate) {
-            const rad = Math.min(19800, far + 2000);
+            const rad = ST.routes.gateRadius(system);
             bodies.push({ id: system.id + '-gate', kind: 'gate', x: Math.cos(gate.angle) * rad, y: Math.sin(gate.angle) * rad, r: 120, land: 600, dock: false });
         }
         const sim = {

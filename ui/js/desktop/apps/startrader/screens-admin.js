@@ -163,8 +163,8 @@
             marque: marqueRows(world, dock, owner),
             gate: {
                 owned: !!(player.passes && player.passes.gate),
-                price: dock && typeof ST.player.gatePassPrice === 'function' ? ST.player.gatePassPrice(world, dock) : prices.gatePass,
-                base: prices.gatePass
+                price: prices.gatePass,
+                base: ST.player.K.GATE_PASS
             },
             charter: { price: prices.charter, affordable: !!priced && (player.credits | 0) >= prices.charter, checks: dock ? ST.player.charterChecks(world, ST.player.charterDock(world) || dock) : [] },
             prices: prices,

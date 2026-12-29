@@ -581,7 +581,7 @@
 
         function showNews(news) {
             if (!news) return;
-            news.msgs.slice(0, 3).forEach((m) => S.toast(m, news.failed > 0 && news.done === 0 ? 'warn' : 'good'));
+            news.msgs.slice(0, 3).forEach((m) => S.toast(m, m.key === 'startrader.mission.msg.chain_space' || (news.failed > 0 && news.done === 0) ? 'warn' : 'good'));
             const name = news.done > 0 ? 'mission_complete' : (news.failed > 0 ? 'mission_fail' : null);
             if (name && S.ctx.sfx) guard(() => S.ctx.sfx.play(name), 'sfx');
         }
