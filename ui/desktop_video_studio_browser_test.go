@@ -674,9 +674,14 @@ func TestDesktopVideoStudioBrowser(t *testing.T) {
 		check.click();checkFor('uncertain-two').click();await wait(()=>checkedAtFor('uncertain')>firstBefore&&checkedAtFor('uncertain-two')>secondBefore);
 		if(window.fixtureCalls.filter(([method])=>method==='POST').length!==postCount)throw new Error('status-only refresh submitted another request');
 		if(!window.fixtureCalls.some(([method,path])=>method==='GET'&&path.endsWith('/jobs/uncertain'))||!window.fixtureCalls.some(([method,path])=>method==='GET'&&path.endsWith('/jobs/uncertain-two')))throw new Error('parallel status-only refreshes did not use single-job GETs');
+		const stoppedRow=document.querySelector('[data-jobs] [data-job="interrupted"]'),stopTracking=stoppedRow?.querySelector('[data-stop-watch]');
+		if(!stopTracking)throw new Error('uncertain generation did not offer local stop tracking');
+		stopTracking.click();
+		if(!s.jobLocalStops.has('interrupted')||document.querySelector('[data-jobs] [data-job="interrupted"]'))throw new Error('local stop tracking did not hide only the task-list row');
 		document.querySelector('[data-action="open-ai"]').click();
 		const warning=document.querySelector('[data-ai-status-warning]'),prompt=document.querySelector('[data-ai-prompt]'),warningJobs=()=>Array.from(warning.querySelectorAll('[data-ai-status-job]')),warningButton=id=>warning.querySelector('[data-job-status-refresh="'+id+'"]');
 		if(!warning||warning.hidden||!warning.textContent.includes(locale['videoStudio.generationUnknownCostWarning'])||(warning.compareDocumentPosition(prompt)&Node.DOCUMENT_POSITION_FOLLOWING)===0)throw new Error('AI dialog did not show the cost warning before its prompt');
+		if(!warningButton('interrupted'))throw new Error('local stop tracking hid an unresolved generation from the AI cost warning');
 		if(warningJobs().length!==3||warningJobs().some(row=>!row.querySelector('[data-job-status-checked]')?.dataset.checkedAt||!row.querySelector('[data-job-status-refresh]'))||!warningButton('uncertain')||!warningButton('uncertain-two')||!warningButton('interrupted')||document.querySelector('[data-ai-form] [type="submit"]').disabled)throw new Error('AI dialog warning omitted an affected job, last status time, or reachable refresh');
 		window.fixtureStatusGate=true;window.fixtureStatusPending=[];
 		const dialogCheckAt=Number(warningButton('uncertain').closest('[data-ai-status-job]').querySelector('[data-job-status-checked]').dataset.checkedAt),dialogPosts=window.fixtureCalls.filter(([method])=>method==='POST').length;
