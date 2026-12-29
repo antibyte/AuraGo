@@ -655,15 +655,21 @@ func TestDesktopVideoStudioBrowser(t *testing.T) {
 			{id:'provider-failed',kind:'generate',status:'failed',error:'generation_provider_failed'},
 			{id:'uncertain',kind:'generate',status:'failed',error:'generation_failed',external_status_unknown:true},
 			{id:'uncertain-two',kind:'generate',status:'interrupted',error:'generation_failed',external_status_unknown:true},
-			{id:'interrupted',kind:'generate',status:'interrupted',external_status_unknown:true},
+			{id:'interrupted',kind:'generate',status:'running',external_status_unknown:true},
 			{id:'running',kind:'generate',status:'running',external_status_unknown:true}
 		];
-		await wait(()=>document.querySelectorAll('.vs-job-error, .vs-job-uncertain-note').length===8);
+		await wait(()=>document.querySelectorAll('.vs-job-error, .vs-job-uncertain-note').length===7);
 		const messages=Array.from(document.querySelectorAll('.vs-job-error, .vs-job-uncertain-note'),el=>el.textContent),locale=window.fixtureLocales.en;
 		for(const key of ['projectStorageFull','fileTooLarge','generatedImportFailed','generationStatusUnknown','generationProviderFailed'])if(!messages.includes(locale['videoStudio.'+key]))throw new Error('missing localized job error: '+key);
 		if(!messages.includes(locale['videoStudio.generationProviderRejected'].replace('{{status}}','400')))throw new Error('missing localized provider rejection');
-		if(document.querySelector('.vs-job-running .vs-job-error')||document.querySelectorAll('.vs-job-uncertain').length!==3||document.querySelector('.vs-job-uncertain .vs-job-error'))throw new Error('uncertain provider status was rendered as a definitive failure');
-		window.fixtureJobs=window.fixtureJobs.filter(job=>job.id!=='running');
+		if(document.querySelector('.vs-job-running .vs-job-error')||document.querySelectorAll('.vs-job-uncertain').length!==2||document.querySelector('.vs-job-uncertain .vs-job-error'))throw new Error('uncertain provider status was rendered as a definitive failure');
+		const stoppedRow=document.querySelector('[data-jobs] [data-job="interrupted"]'),stopTracking=stoppedRow?.querySelector('[data-stop-watch]');
+		if(!stopTracking||stopTracking.getAttribute('aria-label')!==locale['videoStudio.stopTracking'])throw new Error('a running generation did not offer the localized Stop tracking action');
+		stopTracking.click();
+		if(!s.jobLocalStops.has('interrupted')||document.querySelector('[data-jobs] [data-job="interrupted"]'))throw new Error('local stop tracking did not hide only the task-list row');
+		window.fixtureJobs=window.fixtureJobs.map(job=>job.id==='interrupted'?Object.assign({},job,{status:'interrupted'}):job).filter(job=>job.id!=='running');
+		await window.VideoStudioParts.loadJobs(s);
+		if(s.jobs.find(job=>job.id==='interrupted')?.status!=='interrupted'||document.querySelector('[data-jobs] [data-job="interrupted"]'))throw new Error('a locally stopped running generation did not remain hidden after its unknown result arrived');
 		await wait(()=>document.querySelector('[data-jobs-label]')?.textContent===locale['videoStudio.generationStatusUnknownLabel']);
 		const checkFor=id=>document.querySelector('[data-job-status-refresh="'+id+'"]'),checkedAtFor=id=>Number(document.querySelector('[data-job="'+id+'"] [data-job-status-checked]')?.dataset.checkedAt||0),firstCheck=document.querySelector('[data-job="uncertain"] [data-job-status-checked]'),secondCheck=document.querySelector('[data-job="uncertain-two"] [data-job-status-checked]');
 		const check=checkFor('uncertain');
@@ -674,10 +680,6 @@ func TestDesktopVideoStudioBrowser(t *testing.T) {
 		check.click();checkFor('uncertain-two').click();await wait(()=>checkedAtFor('uncertain')>firstBefore&&checkedAtFor('uncertain-two')>secondBefore);
 		if(window.fixtureCalls.filter(([method])=>method==='POST').length!==postCount)throw new Error('status-only refresh submitted another request');
 		if(!window.fixtureCalls.some(([method,path])=>method==='GET'&&path.endsWith('/jobs/uncertain'))||!window.fixtureCalls.some(([method,path])=>method==='GET'&&path.endsWith('/jobs/uncertain-two')))throw new Error('parallel status-only refreshes did not use single-job GETs');
-		const stoppedRow=document.querySelector('[data-jobs] [data-job="interrupted"]'),stopTracking=stoppedRow?.querySelector('[data-stop-watch]');
-		if(!stopTracking)throw new Error('uncertain generation did not offer local stop tracking');
-		stopTracking.click();
-		if(!s.jobLocalStops.has('interrupted')||document.querySelector('[data-jobs] [data-job="interrupted"]'))throw new Error('local stop tracking did not hide only the task-list row');
 		document.querySelector('[data-action="open-ai"]').click();
 		const warning=document.querySelector('[data-ai-status-warning]'),prompt=document.querySelector('[data-ai-prompt]'),warningJobs=()=>Array.from(warning.querySelectorAll('[data-ai-status-job]')),warningButton=id=>warning.querySelector('[data-job-status-refresh="'+id+'"]');
 		if(!warning||warning.hidden||!warning.textContent.includes(locale['videoStudio.generationUnknownCostWarning'])||(warning.compareDocumentPosition(prompt)&Node.DOCUMENT_POSITION_FOLLOWING)===0)throw new Error('AI dialog did not show the cost warning before its prompt');
