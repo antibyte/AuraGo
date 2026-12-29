@@ -7871,6 +7871,8 @@ Verification (System World):
   focuses the toolbar toggle. Render each list or grid batch with its pane's
   files, selection and provider, even when both panes show the same path.
   Bind persistent controls once and refresh only replaced navigation controls.
+  Match metadata refreshes by local provider, path and navigation generation
+  for each pane independently, including an inactive local pane beside WebDAV.
   Verify `TestFileManagerSplitIncrementalRenderingBrowser`,
   `TestFileManagerResponsiveSplitAndPreviewFocusBrowser`
   and `TestFileManagerSelectionPreviewTabsAndTrashBrowser`. No child DOX file needed.

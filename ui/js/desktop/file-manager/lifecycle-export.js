@@ -32,17 +32,17 @@
         const slash = target.lastIndexOf('/');
         if (!target) return;
         const directory = slash < 0 ? '' : target.slice(0, slash);
-        const matches = value => normalizeFmPath(value) === directory;
+        const matches = view => view && !isRemote(view) && normalizeFmPath(view.currentPath) === directory;
         const pending = [...instances.values()];
         let firstError = null;
         for (const instance of pending) {
-            if (!isLiveInstance(instance) || isRemote(instance) || typeof instance.callbacks?.api !== 'function') continue;
-            if (!matches(instance.currentPath) && ![instance.leftPane, instance.rightPane].some(pane => pane && matches(pane.currentPath))) continue;
+            if (!isLiveInstance(instance) || typeof instance.callbacks?.api !== 'function') continue;
+            if (!matches(instance) && ![instance.leftPane, instance.rightPane].some(matches)) continue;
             const refreshKey = directory;
             const navigationGeneration = instance.navigationGeneration;
             const paneGenerations = new Map(
                 [instance.leftPane, instance.rightPane]
-                    .filter(pane => pane && matches(pane.currentPath))
+                    .filter(matches)
                     .map(pane => [pane, pane.navigationGeneration])
             );
             const refreshes = instance.fileMetadataRefreshes instanceof Map ? instance.fileMetadataRefreshes : new Map();
@@ -59,8 +59,8 @@
             }
             if (!isLiveInstance(instance) || instance.fileMetadataRefreshes?.get(refreshKey) !== refreshToken) continue;
             refreshes.delete(refreshKey);
-            const currentMatches = matches(instance.currentPath) && instance.navigationGeneration === navigationGeneration;
-            const panes = [instance.leftPane, instance.rightPane].filter(pane => pane && matches(pane.currentPath) && pane.navigationGeneration === paneGenerations.get(pane));
+            const currentMatches = matches(instance) && instance.navigationGeneration === navigationGeneration;
+            const panes = [instance.leftPane, instance.rightPane].filter(pane => matches(pane) && pane.navigationGeneration === paneGenerations.get(pane));
             if (!currentMatches && !panes.length) continue;
             const files = Array.isArray(result.files) ? result.files : [];
             const filteredFor = query => {
@@ -82,19 +82,17 @@
                 instance.filteredFiles = filteredFor(instance.searchQuery);
                 instance.selectedPaths = keepVisibleSelection(instance.selectedPaths, instance.filteredFiles);
             }
-            if (currentMatches || panes.length) {
-                withInstance(instance, () => {
-                    refreshOpenPropertiesForFile(instance, directory, files);
-                    if (currentMatches) {
-                        applyFilter();
-                        if (instance.splitViewEnabled) renderAll();
-                        else renderFileContent();
-                    } else {
-                        renderAll();
-                    }
-                    updateWindowMenus();
-                });
-            }
+            withInstance(instance, () => {
+                refreshOpenPropertiesForFile(instance, directory, files);
+                if (currentMatches) {
+                    applyFilter();
+                    renderFileContent();
+                }
+                for (const pane of panes) {
+                    const side = pane === instance.leftPane ? 'left' : 'right';
+                    if (side !== instance.activePane) renderFileContent(side);
+                }
+            });
         }
         if (firstError) throw firstError;
     }

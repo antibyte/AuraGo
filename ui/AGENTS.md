@@ -316,6 +316,8 @@ New app-scoped prefixes must contain no `ad` substring; verify
   Replace / Keep copy / Cancel dialog. Config visibility defaults off in all
   locales. Policy updates preserve allowed listings; only changed storage grants
   cancel transfers. Drops use the destination pane's identity and permissions.
+  Local save notifications update only local listings and properties. A cloud
+  pane showing the same relative path keeps its own data and focus.
   Verify `TestDesktopCloudStorageBrowser`, `TestDesktopCloudStorageReviewBrowser` and existing File Manager
   instance/clipboard suites; see `documentation/desktop-cloud-storage.md`.
 - File Manager selection follows the visible results: hidden rows are removed

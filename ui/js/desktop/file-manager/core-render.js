@@ -508,22 +508,18 @@
         }, { once: true });
     }
 
-    function renderFileContent() {
-        if (!fm.host) return;
-        const root = fm.host.querySelector('.file-manager');
-        const main = activeFileArea();
-        if (!root || !main) {
-            return;
-        }
+    function renderFileContent(side = fm.activePane) {
+        const state = paneRenderState(fm, side);
+        const main = activeFileArea(state);
+        if (!main) return;
         const nextMain = main.cloneNode(false);
-        nextMain.innerHTML = renderContentHtml();
+        nextMain.innerHTML = withInstance(state, renderContentHtml);
         main.replaceWith(nextMain);
-        const status = root.querySelector('.fm-statusbar');
-        if (status) status.outerHTML = renderStatusBarHtml();
         attachFileItemEvents(nextMain);
         attachMainAreaEvents(nextMain, false);
+        attachThumbnailEvents(nextMain);
         scheduleIncrementalFileRender(nextMain);
-        updateSelectionDOM();
+        if (state === fm) updateSelectionDOM();
     }
 
     function updateSelectionDOM() {
@@ -650,7 +646,7 @@
 
     // Render a background pane without changing the live selection or navigation state.
     function paneRenderState(instance, side) {
-        return !side || side === instance.activePane ? instance : { ...instance, ...instance[side + 'Pane'] };
+        return !side || side === instance.activePane ? instance : { ...instance, ...instance[side + 'Pane'], activePane: side };
     }
 
     function renderPaneHtml(paneName) {

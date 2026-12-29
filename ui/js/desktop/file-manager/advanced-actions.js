@@ -31,7 +31,7 @@
                 dialogs.delete(record);
                 continue;
             }
-            if (record.directory !== directoryKey || !propertiesViewStillMatches(instance, record.view)) continue;
+            if (isRemote(record.view.pane || instance) || record.directory !== directoryKey || !propertiesViewStillMatches(instance, record.view)) continue;
             const file = byPath.get(record.path);
             if (!file) continue;
             const size = record.dialog.querySelector('[data-fm-prop="size"]');

@@ -513,22 +513,18 @@
         }, { once: true });
     }
 
-    function renderFileContent() {
-        if (!fm.host) return;
-        const root = fm.host.querySelector('.file-manager');
-        const main = activeFileArea();
-        if (!root || !main) {
-            return;
-        }
+    function renderFileContent(side = fm.activePane) {
+        const state = paneRenderState(fm, side);
+        const main = activeFileArea(state);
+        if (!main) return;
         const nextMain = main.cloneNode(false);
-        nextMain.innerHTML = renderContentHtml();
+        nextMain.innerHTML = withInstance(state, renderContentHtml);
         main.replaceWith(nextMain);
-        const status = root.querySelector('.fm-statusbar');
-        if (status) status.outerHTML = renderStatusBarHtml();
         attachFileItemEvents(nextMain);
         attachMainAreaEvents(nextMain, false);
+        attachThumbnailEvents(nextMain);
         scheduleIncrementalFileRender(nextMain);
-        updateSelectionDOM();
+        if (state === fm) updateSelectionDOM();
     }
 
     function updateSelectionDOM() {
@@ -655,7 +651,7 @@
 
     // Render a background pane without changing the live selection or navigation state.
     function paneRenderState(instance, side) {
-        return !side || side === instance.activePane ? instance : { ...instance, ...instance[side + 'Pane'] };
+        return !side || side === instance.activePane ? instance : { ...instance, ...instance[side + 'Pane'], activePane: side };
     }
 
     function renderPaneHtml(paneName) {
@@ -3997,7 +3993,7 @@
                 dialogs.delete(record);
                 continue;
             }
-            if (record.directory !== directoryKey || !propertiesViewStillMatches(instance, record.view)) continue;
+            if (isRemote(record.view.pane || instance) || record.directory !== directoryKey || !propertiesViewStillMatches(instance, record.view)) continue;
             const file = byPath.get(record.path);
             if (!file) continue;
             const size = record.dialog.querySelector('[data-fm-prop="size"]');
@@ -4932,17 +4928,17 @@
         const slash = target.lastIndexOf('/');
         if (!target) return;
         const directory = slash < 0 ? '' : target.slice(0, slash);
-        const matches = value => normalizeFmPath(value) === directory;
+        const matches = view => view && !isRemote(view) && normalizeFmPath(view.currentPath) === directory;
         const pending = [...instances.values()];
         let firstError = null;
         for (const instance of pending) {
-            if (!isLiveInstance(instance) || isRemote(instance) || typeof instance.callbacks?.api !== 'function') continue;
-            if (!matches(instance.currentPath) && ![instance.leftPane, instance.rightPane].some(pane => pane && matches(pane.currentPath))) continue;
+            if (!isLiveInstance(instance) || typeof instance.callbacks?.api !== 'function') continue;
+            if (!matches(instance) && ![instance.leftPane, instance.rightPane].some(matches)) continue;
             const refreshKey = directory;
             const navigationGeneration = instance.navigationGeneration;
             const paneGenerations = new Map(
                 [instance.leftPane, instance.rightPane]
-                    .filter(pane => pane && matches(pane.currentPath))
+                    .filter(matches)
                     .map(pane => [pane, pane.navigationGeneration])
             );
             const refreshes = instance.fileMetadataRefreshes instanceof Map ? instance.fileMetadataRefreshes : new Map();
@@ -4959,8 +4955,8 @@
             }
             if (!isLiveInstance(instance) || instance.fileMetadataRefreshes?.get(refreshKey) !== refreshToken) continue;
             refreshes.delete(refreshKey);
-            const currentMatches = matches(instance.currentPath) && instance.navigationGeneration === navigationGeneration;
-            const panes = [instance.leftPane, instance.rightPane].filter(pane => pane && matches(pane.currentPath) && pane.navigationGeneration === paneGenerations.get(pane));
+            const currentMatches = matches(instance) && instance.navigationGeneration === navigationGeneration;
+            const panes = [instance.leftPane, instance.rightPane].filter(pane => matches(pane) && pane.navigationGeneration === paneGenerations.get(pane));
             if (!currentMatches && !panes.length) continue;
             const files = Array.isArray(result.files) ? result.files : [];
             const filteredFor = query => {
@@ -4982,19 +4978,17 @@
                 instance.filteredFiles = filteredFor(instance.searchQuery);
                 instance.selectedPaths = keepVisibleSelection(instance.selectedPaths, instance.filteredFiles);
             }
-            if (currentMatches || panes.length) {
-                withInstance(instance, () => {
-                    refreshOpenPropertiesForFile(instance, directory, files);
-                    if (currentMatches) {
-                        applyFilter();
-                        if (instance.splitViewEnabled) renderAll();
-                        else renderFileContent();
-                    } else {
-                        renderAll();
-                    }
-                    updateWindowMenus();
-                });
-            }
+            withInstance(instance, () => {
+                refreshOpenPropertiesForFile(instance, directory, files);
+                if (currentMatches) {
+                    applyFilter();
+                    renderFileContent();
+                }
+                for (const pane of panes) {
+                    const side = pane === instance.leftPane ? 'left' : 'right';
+                    if (side !== instance.activePane) renderFileContent(side);
+                }
+            });
         }
         if (firstError) throw firstError;
     }

@@ -62,6 +62,38 @@ const narrow=innerWidth===430;
 if(toggle.disabled!==narrow||item.disabled!==narrow)throw Error('wrong WebDAV split controls');
 toggle.click();
 if(root().querySelectorAll('.fm-pane').length!==(narrow?0:2))throw Error('wrong WebDAV pane count');`,
+		"split_local_metadata_preserves_cloud": `
+const beforeFetch=fetch,failures=[];
+let rev=1;
+window.fetch=(url,options)=>{
+ const u=new URL(url,location.origin);
+ if(u.pathname!=='/api/desktop/storage/files'&&u.pathname!=='/api/desktop/files')return beforeFetch(url,options);
+ const remote=u.pathname.includes('/storage/'),name=remote?'cloud.txt':'local-'+rev+'.txt';
+ const files=makeFiles('Documents');files[0].size=remote?3:900+rev;
+ files.push({name,path:'Documents/'+name,type:'file',size:1});
+ return Promise.resolve(new Response(JSON.stringify({files}),{headers:{'Content-Type':'application/json'}}));
+};
+click('[data-action="toggle-split"]');
+FileManager.navigateTo('one',{provider:'webdav',path:'Documents'});
+const row=(side,name)=>root().querySelector('.fm-pane[data-pane="'+side+'"] [data-path="Documents/'+name+'"]');
+await wait(()=>row('left','cloud.txt'),'WebDAV list');
+const original=row('left','same.txt');original.focus();
+original.dispatchEvent(new KeyboardEvent('keydown',{key:'End',bubbles:true,cancelable:true}));
+if(!original.classList.contains('selected'))throw Error('WebDAV file was not selected');
+click('[data-action="selection-properties"]');
+const size=()=>document.querySelector('dialog[open] [data-fm-prop="size"]')?.textContent;
+await wait(()=>size(),'WebDAV properties');
+const cloudSize=size();
+await FileManager.refreshLocalFileMetadata('Documents/same.txt');
+if(!row('right','local-1.txt'))failures.push('inactive local listing missed refresh');
+if(size()!==cloudSize)failures.push('local metadata replaced WebDAV properties');
+document.querySelector('dialog[open] [data-close]').click();
+await wait(()=>!size(),'properties closed');
+const local=row('right','same.txt');local.focus();rev++;
+await FileManager.refreshLocalFileMetadata('Documents/same.txt');
+if(!row('right','local-2.txt'))failures.push('active local listing missed refresh');
+if(!row('left','cloud.txt')||row('left','local-2.txt')||!original.isConnected)failures.push('local listing replaced WebDAV contents');
+if(failures.length)throw Error(failures.join(', '));`,
 		"split_navigation_retains_provider": `
 click('[data-action="toggle-split"]');const start=test.calls.length;click('[data-storage-provider="webdav"]');
 await wait(()=>test.pathChanges.one?.provider==='webdav','navigation callback');
