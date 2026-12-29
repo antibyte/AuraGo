@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 )
@@ -53,6 +54,14 @@ click('[data-storage-group]');await wait(()=>document.querySelector('#one [data-
 await wait(()=>root().dataset.readonly==='true','read-only mount');const reads=test.mountCalls;
 test.policy.koofr_readonly=false;document.dispatchEvent(new CustomEvent('aurago:desktop-policy',{detail:{koofr_readonly:false}}));
 await wait(()=>test.mountCalls>reads&&root().dataset.readonly!=='true','mount permissions remained stale');`,
+		"cloud_split_availability": `
+click('[data-storage-provider="webdav"]');await wait(()=>document.querySelector('#one [data-path="same.txt"]'),'WebDAV files');
+const toggle=root().querySelector('[data-action="toggle-split"]');
+const item=test.menus.one.find(menu=>menu.id==='view').items.find(entry=>entry.id==='toggle-split');
+const narrow=innerWidth===430;
+if(toggle.disabled!==narrow||item.disabled!==narrow)throw Error('wrong WebDAV split controls');
+toggle.click();
+if(root().querySelectorAll('.fm-pane').length!==(narrow?0:2))throw Error('wrong WebDAV pane count');`,
 		"split_navigation_retains_provider": `
 click('[data-action="toggle-split"]');const start=test.calls.length;click('[data-storage-provider="webdav"]');
 await wait(()=>test.pathChanges.one?.provider==='webdav','navigation callback');
@@ -91,8 +100,12 @@ document.querySelector('#one .fm-pane[data-pane="left"] [data-fm-main]').dispatc
 await new Promise(resolve=>setTimeout(resolve,50));if(test.transfers.length!==1)throw Error('drop to read-only pane started a transfer');`,
 	}
 	for _, theme := range []string{"standard", "fruity"} {
-		for _, width := range []int{1280, 430} {
-			for name, check := range checks {
+		for name, check := range checks {
+			compact := 430
+			if strings.HasPrefix(name, "split_") {
+				compact = 768 // A split needs at least 520 px beside the navigation rail.
+			}
+			for _, width := range []int{1280, compact} {
 				t.Run(fmt.Sprintf("%s_%d_%s", theme, width, name), func(t *testing.T) {
 					page := browser.MustPage().Timeout(20 * time.Second)
 					defer page.Close()
