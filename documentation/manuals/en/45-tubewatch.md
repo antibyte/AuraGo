@@ -230,7 +230,8 @@ The sources are asked in this order until one answers:
 
 1. **Captions** through yt-dlp. The track of the original language is preferred, then the chosen language,
    then English.
-2. **YepAPI**, a paid service. Only when `yepapi.enabled` and `yepapi.youtube.enabled` are switched on.
+2. **YepAPI**, a paid service. Only when `yepapi.enabled` and `yepapi.youtube.enabled` are switched on, a
+   YepAPI key is stored in the Vault and the YepAPI budget is not exhausted.
 3. **Audio with speech-to-text.** This step only runs when all four conditions are met: the fallback is
    switched on in the TubeWatch settings, `tools.video_download.allow_transcribe` permits downloads for
    transcription, a speech-to-text provider is configured, and the video is no longer than the maximum
@@ -396,7 +397,7 @@ fetches YouTube itself, it works exclusively on the list TubeWatch already keeps
 | `add_channel` | Follows a new channel. Its current videos are stored silently on the first check; only later uploads count as new. | `input` (handle, channel or video address, `UC…`), `mode` (`list`, `notify`, `summarize`), `include_shorts` (default false) |
 | `remove_channel` | Removes a channel with its videos, summaries and images. | `id` (`UC…` from `list_channels`) |
 | `set_mode` | Changes the mode of a channel. | `id`, `mode`, optionally `include_shorts` |
-| `summarize_video` | Returns the summary of a listed video or requests one; the answer carries `next_run_at` and says whether a waiting job was pulled forward. | `video` (address or 11-character video ID) |
+| `summarize_video` | Returns the summary of a listed video or requests one; the answer carries the job state, `next_run_at` (when the job has one) and says whether a waiting job was pulled forward. | `video` (address or 11-character video ID) |
 
 Limits the agent may see:
 
@@ -454,11 +455,12 @@ In the settings dialog of the app the fields are sorted into four groups:
 | Speech-to-text | Speech-to-text max. video length (minutes), 5 to 240 | 60 |
 
 If a requirement is missing, the window names it: "yt-dlp is missing: caption transcripts are skipped",
-"YepAPI is off: the paid transcript step is skipped", "Speech-to-text is unavailable: the audio step is
-skipped" or "No helper LLM is configured".
+"YepAPI is unavailable: the paid transcript step is skipped", "Speech-to-text is unavailable: the audio
+step is skipped" or "No helper LLM is configured".
 
 These notices and the list of delivery channels use the same checks as the transcript chain and the
-senders, so the window shows what will really happen.
+senders — with YepAPI that means both switches, a key and a budget that is not exhausted — so the window
+shows what will really happen.
 
 Possible summary languages are Czech, Danish, German, Greek, English, Spanish, French, Hindi, Italian,
 Japanese, Dutch, Norwegian, Polish, Portuguese, Swedish and Chinese.
@@ -486,7 +488,7 @@ Japanese, Dutch, Norwegian, Polish, Portuguese, Swedish and Chinese.
 | --- | --- |
 | "No YouTube channel was found for this input." | Handle or address mistyped. Use the `UC…` ID or the address of a video from the channel. |
 | "YouTube asked for cookie consent. Try again later." | YouTube showed its consent page. Add the channel by its `UC…` ID or by a video address. |
-| "Too many requests right now." | Two channels are already being resolved, YouTube is throttling, the 50 manual summaries of the day are used up, or the last job for that video finished less than 10 minutes ago. Wait a minute. |
+| "Too many requests right now." | Two channels are already being resolved or YouTube is throttling: wait a few minutes. The 50 manual summaries of the day are used up: they are free again on the next local day. Or the last job for that video finished less than 10 minutes ago: wait out the cooldown. |
 | "This channel is already in your list." | The channel is being watched. Change the mode through the channel menu. |
 | **⚠** on a channel | The feed has returned nothing for three checks. Most often the channel was deleted or renamed: remove it and add it again. |
 | The top says "YouTube is limiting requests" | All checks pause for one hour. After that they continue on their own. |

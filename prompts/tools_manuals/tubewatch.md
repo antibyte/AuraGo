@@ -9,7 +9,7 @@ Use `tubewatch` to work with the owner's TubeWatch desktop app: the YouTube chan
 - `add_channel` with `input` (an @handle, a youtube.com channel or video address, or a `UC...` ID), optional `mode` (`list` default, `notify`, `summarize`) and `include_shorts` (default false). The first check stores the channel's current videos silently; only later uploads count as new.
 - `remove_channel` with `id` deletes the channel with its videos, summaries and cached thumbnails. Confirm with the user first.
 - `set_mode` with `id` and `mode`, optionally `include_shorts`. `summarize` summarizes new uploads automatically within the owner's daily limit; `notify` only announces them.
-- `summarize_video` with `video` (a YouTube video address or an 11-character video ID) returns the stored summary when it exists. Otherwise it requests one (this ignores the daily limit) and returns `job_state` and `next_run_at`; a waiting automatic job is pulled forward. Call it again after a minute or two to read the result.
+- `summarize_video` with `video` (a YouTube video address or an 11-character video ID) returns the stored summary when it exists. Otherwise it requests one (this ignores the daily limit) and returns `job_state`, with `next_run_at` when the job has one; a waiting automatic job is pulled forward. Call it again after a minute or two to read the result.
 
 ## Delivery and safety
 
@@ -23,7 +23,7 @@ Use `tubewatch` to work with the owner's TubeWatch desktop app: the YouTube chan
 - `disabled` (policy_denied): the virtual desktop is off.
 - `duplicate`: the channel is already followed; use `set_mode`.
 - `resolve_failed` or `consent_required`: the channel could not be resolved; ask for the `UC...` ID or a video address.
-- `rate_limited`: either YouTube is throttling and TubeWatch pauses polling on its own, both channel lookups are busy, the 50 manual summaries of the day are used up, or the last summary run for that video finished less than 10 minutes ago. Try later.
+- `rate_limited`: YouTube is throttling and TubeWatch pauses polling on its own, or both channel lookups are busy — try again in a few minutes. The 50 manual summaries of the day are used up — they are free again on the next local day. Or the last summary run for that video finished less than 10 minutes ago — try again after the cooldown.
 - `not_found`: unknown channel `id`; call `list_channels` first.
 - `invalid_input`: fix the named argument and retry.
 - `unavailable` or `internal`: retry once shortly, then tell the user.

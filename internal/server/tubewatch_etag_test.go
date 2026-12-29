@@ -45,6 +45,24 @@ func TestTubeWatchStateETagAndNotModified(t *testing.T) {
 			t.Fatalf("If-None-Match %q -> %d with %d bytes, cache %q; want 304 without a body", header, w.Code, w.Body.Len(), w.Header().Get("Cache-Control"))
 		}
 	}
+	// A client may send several If-None-Match header lines; every one of them counts.
+	getAll := func(values ...string) *httptest.ResponseRecorder {
+		t.Helper()
+		r := httptest.NewRequest(http.MethodGet, "/api/desktop/tubewatch/state", nil)
+		r.Header.Set("Authorization", "Bearer "+readToken)
+		for _, v := range values {
+			r.Header.Add("If-None-Match", v)
+		}
+		w := httptest.NewRecorder()
+		s.handleTubeWatch(w, r)
+		return w
+	}
+	if w := getAll(`"stale"`, etag); w.Code != http.StatusNotModified || w.Body.Len() != 0 {
+		t.Fatalf("a matching If-None-Match in a later header line -> %d with %d bytes; want 304 without a body", w.Code, w.Body.Len())
+	}
+	if w := getAll(`"stale"`, `"other"`); w.Code != http.StatusOK || w.Body.Len() == 0 {
+		t.Fatalf("unrelated If-None-Match header lines -> %d with %d bytes; want 200 with a body", w.Code, w.Body.Len())
+	}
 	if w := get(`"stale"`); w.Code != http.StatusOK || w.Header().Get("ETag") != etag || w.Body.Len() == 0 {
 		t.Fatalf("stale If-None-Match -> %d, etag %q, %d bytes; want 200 with the current ETag", w.Code, w.Header().Get("ETag"), w.Body.Len())
 	}

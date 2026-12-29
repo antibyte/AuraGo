@@ -18,16 +18,17 @@ var (
 )
 
 type fakeTubeWatch struct {
-	state     tubewatch.State
-	videos    map[string]tubewatch.Video
-	order     []string
-	err       error // returned by the mutating methods when set
-	query     tubewatch.VideoQuery
-	added     []tubewatch.AddChannelRequest
-	patched   map[string]tubewatch.ChannelPatch
-	removed   []string
-	requested []string
-	videoErr  error // returned by Video when set
+	state        tubewatch.State
+	videos       map[string]tubewatch.Video
+	order        []string
+	err          error // returned by the mutating methods when set
+	query        tubewatch.VideoQuery
+	added        []tubewatch.AddChannelRequest
+	patched      map[string]tubewatch.ChannelPatch
+	removed      []string
+	requested    []string
+	requestedJob *tubewatch.Job // returned by RequestSummary when set
+	videoErr     error          // returned by Video when set
 }
 
 func newFakeTubeWatch() *fakeTubeWatch {
@@ -108,6 +109,9 @@ func (f *fakeTubeWatch) RequestSummary(_ context.Context, id string) (tubewatch.
 		return tubewatch.Job{}, tubewatch.ErrNotListed
 	}
 	f.requested = append(f.requested, id)
+	if f.requestedJob != nil {
+		return *f.requestedJob, nil
+	}
 	return tubewatch.Job{VideoID: id, State: tubewatch.JobQueued, Manual: true}, nil
 }
 

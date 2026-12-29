@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 
 	"aurago/internal/config"
@@ -31,7 +32,8 @@ func (s *Server) setTubeWatchService(svc *tubewatch.Service) {
 	s.tubeWatchMu.Unlock()
 }
 
-// initTubeWatch opens <data_dir>/tubewatch.db and starts the poller on the server lifetime context.
+// initTubeWatch opens <data_dir>/tubewatch.db and starts the poller on the server lifetime context. Callers
+// hold the lifecycle lock (startTubeWatch, applyTubeWatchState).
 func (s *Server) initTubeWatch(ctx context.Context) {
 	if s == nil || ctx.Err() != nil {
 		return
@@ -79,8 +81,59 @@ func (s *Server) initTubeWatch(ctx context.Context) {
 	publishTubeWatchTool(service)
 }
 
-// closeTubeWatch withdraws the agent tool, stops poller and worker and closes the store.
+// tubeWatchLifecycle serialises the start and stop work of the TubeWatch service. That work must never run
+// under CfgMu: opening the store (migration backup) and Close() waiting for poller and worker can take
+// minutes, and every config reader would wait with it.
+type tubeWatchLifecycle struct {
+	mu      sync.Mutex      // guards want, gen, applied, closed and ctx
+	want    bool            // the newest requested state: Virtual Desktop on or off
+	gen     uint64          // counts the requests; the newest one wins
+	applied uint64          // the request the last start or stop answered
+	closed  bool            // the server is shutting down
+	ctx     context.Context // the server lifetime, registered once by startTubeWatch
+	apply   sync.Mutex      // one start or stop at a time
+}
+
+// startTubeWatch registers the server lifetime and starts the service once under the lifecycle lock, so a
+// config publication that arrives while the server is still coming up cannot start a second service.
+func (s *Server) startTubeWatch(ctx context.Context) {
+	if s == nil || ctx == nil || ctx.Err() != nil {
+		return
+	}
+	s.tubeWatchLife.mu.Lock()
+	closed := s.tubeWatchLife.closed
+	if !closed {
+		s.tubeWatchLife.ctx = ctx
+	}
+	s.tubeWatchLife.mu.Unlock()
+	if closed {
+		return
+	}
+	s.tubeWatchLife.apply.Lock()
+	defer s.tubeWatchLife.apply.Unlock()
+	if s.tubeWatchService() != nil {
+		return
+	}
+	s.initTubeWatch(ctx)
+}
+
+// closeTubeWatch withdraws the agent tool, stops poller and worker and closes the store. It ends the
+// lifecycle: no later config publication starts the service again, and a start or stop that is still
+// running finishes first.
 func (s *Server) closeTubeWatch() {
+	if s == nil {
+		return
+	}
+	s.tubeWatchLife.mu.Lock()
+	s.tubeWatchLife.closed = true
+	s.tubeWatchLife.mu.Unlock()
+	s.tubeWatchLife.apply.Lock()
+	defer s.tubeWatchLife.apply.Unlock()
+	s.closeTubeWatchLocked()
+}
+
+// closeTubeWatchLocked closes the published service; callers hold tubeWatchLife.apply.
+func (s *Server) closeTubeWatchLocked() {
 	if svc := s.tubeWatchService(); svc != nil {
 		// Clear first so no new request or tool call reaches a closing store.
 		s.setTubeWatchService(nil)
@@ -91,19 +144,46 @@ func (s *Server) closeTubeWatch() {
 	}
 }
 
-// syncTubeWatch follows the Virtual Desktop switch at runtime: it starts the service when the desktop
-// was switched on and closes it when it was switched off, so the app does not need a restart.
+// syncTubeWatch follows the Virtual Desktop switch at runtime: it starts the service when the desktop was
+// switched on and closes it when it was switched off, so the app does not need a restart. Callers hold
+// CfgMu, so only the request is recorded here; applyTubeWatchState does the start and stop work outside
+// that lock, and the newest request wins.
 func (s *Server) syncTubeWatch(cfg *config.Config) {
 	if s == nil || cfg == nil {
 		return
 	}
-	if !cfg.VirtualDesktop.Enabled {
-		s.closeTubeWatch()
+	s.tubeWatchLife.mu.Lock()
+	if s.tubeWatchLife.closed {
+		s.tubeWatchLife.mu.Unlock()
 		return
 	}
-	if s.tubeWatchService() == nil && s.integrationCtx != nil {
-		s.initTubeWatch(s.integrationCtx)
+	s.tubeWatchLife.want = cfg.VirtualDesktop.Enabled
+	s.tubeWatchLife.gen++
+	s.tubeWatchLife.mu.Unlock()
+	go s.applyTubeWatchState()
+}
+
+// applyTubeWatchState applies the newest requested state, one start or stop at a time. It reads the request
+// again under the apply lock, so a burst of config publications ends in the state the last one asked for.
+// The lifetime comes from startTubeWatch, so no request reads integrationCtx while the server sets it.
+func (s *Server) applyTubeWatchState() {
+	s.tubeWatchLife.apply.Lock()
+	defer s.tubeWatchLife.apply.Unlock()
+	s.tubeWatchLife.mu.Lock()
+	gen, want, closed, ctx := s.tubeWatchLife.gen, s.tubeWatchLife.want, s.tubeWatchLife.closed, s.tubeWatchLife.ctx
+	s.tubeWatchLife.mu.Unlock()
+	if !closed {
+		if want {
+			if ctx != nil && ctx.Err() == nil && s.tubeWatchService() == nil {
+				s.initTubeWatch(ctx)
+			}
+		} else {
+			s.closeTubeWatchLocked()
+		}
 	}
+	s.tubeWatchLife.mu.Lock()
+	s.tubeWatchLife.applied = gen
+	s.tubeWatchLife.mu.Unlock()
 }
 
 // tubeWatchNow is the service clock, so the caption freshness window follows the injected clock in
@@ -142,11 +222,12 @@ func (s *Server) notifyTubeWatch(ctx context.Context, n tubewatch.Notification) 
 }
 
 // twSTTReady, twNtfyReady and twPushoverReady are the predicates the transcript chain and the senders
-// themselves use, so the settings dialog shows what will really happen instead of a looser guess.
-func twSTTReady(ctx context.Context, cfg *config.Config) bool {
+// themselves use, so the settings dialog shows what will really happen instead of a looser guess. The yt-dlp
+// probe is passed in: the caller asks for it once, not once per predicate.
+func twSTTReady(cfg *config.Config, ytDlp bool) bool {
 	return cfg != nil && cfg.Tools.VideoDownload.AllowTranscribe && !cfg.Tools.VideoDownload.ReadOnly &&
 		(config.IsNano(cfg.Whisper.Mode) && cfg.LocalASR.Enabled || !config.IsNano(cfg.Whisper.Mode) && (strings.TrimSpace(cfg.Whisper.BaseURL) != "" || strings.TrimSpace(cfg.Whisper.Provider) != "")) &&
-		tools.YtDlpAvailable(ctx, cfg)
+		ytDlp
 }
 
 func twNtfyReady(cfg *config.Config) bool {
@@ -161,24 +242,28 @@ func (s *Server) tubeWatchCapabilities(ctx context.Context, cfg *config.Config) 
 	if cfg == nil {
 		return caps
 	}
-	caps.YtDlp = tools.YtDlpAvailable(ctx, cfg)
-	caps.YepAPI = cfg.YepAPI.Enabled && cfg.YepAPI.YouTube.Enabled
-	caps.STT = twSTTReady(ctx, cfg)
+	// One yt-dlp/Docker probe answers both capabilities; the chain probes again when it really fetches.
+	ytDlp := tools.YtDlpAvailable(ctx, cfg)
+	caps.YtDlp = ytDlp
+	caps.YepAPI = s.twYepReady(cfg)
+	caps.STT = twSTTReady(cfg, ytDlp)
 	caps.HelperLLM = llm.IsHelperLLMAvailable(cfg)
 	add := func(ok bool, name string) {
 		if ok {
 			caps.DeliveryChannels = append(caps.DeliveryChannels, name)
 		}
 	}
-	add(!cfg.Telegram.ReadOnly && cfg.Telegram.UserID != 0 && cfg.Telegram.BotToken != "", "telegram")
-	add(cfg.Discord.Enabled && !cfg.Discord.ReadOnly && cfg.Discord.DefaultChannelID != "", "discord")
+	add(!cfg.Telegram.ReadOnly && personAlertTelegramReady(cfg), "telegram") // exactly like the send path
+	add(personAlertDiscordReady(cfg), "discord")
 	add(s.whatsAppOwnerReady(cfg), "whatsapp") // needs a linked owner, exactly like the send path
 	add(twNtfyReady(cfg), "ntfy")
 	add(twPushoverReady(cfg), "pushover")
 	for _, a := range cfg.EmailAccounts {
-		if !a.Disabled && !a.ReadOnly && a.SMTPHost != "" {
-			caps.EmailAccounts = append(caps.EmailAccounts, tubewatch.EmailAccountOption{ID: a.ID, Label: a.Name})
+		// The send path refuses an account without a port or without credentials, so the list must not offer it.
+		if _, err := s.newspaperEmailAccountIn(cfg, a.ID); err != nil {
+			continue
 		}
+		caps.EmailAccounts = append(caps.EmailAccounts, tubewatch.EmailAccountOption{ID: a.ID, Label: a.Name})
 	}
 	if cfg.AgentMail.Enabled && !cfg.AgentMail.ReadOnly && cfg.AgentMail.APIKey != "" && cfg.AgentMail.InboxID != "" {
 		caps.EmailAccounts = append(caps.EmailAccounts, tubewatch.EmailAccountOption{ID: "agentmail", Label: "AgentMail"})

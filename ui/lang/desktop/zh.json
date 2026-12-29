@@ -20133,7 +20133,7 @@
   "tubewatch.cap": "每日自动摘要数（0 = 不生成）",
   "tubewatch.saved": "设置已保存。",
   "tubewatch.no_ytdlp": "缺少 yt-dlp：将跳过字幕转录。",
-  "tubewatch.no_yepapi": "YepAPI 已关闭：将跳过付费转录步骤。",
+  "tubewatch.no_yepapi": "YepAPI 不可用：将跳过付费转录步骤。",
   "tubewatch.no_stt": "语音转文字不可用：将跳过音频步骤。",
   "tubewatch.no_helper": "未配置辅助 LLM。",
   "tubewatch.paused_rate": "YouTube 正在限制请求。将于 {{time}} 恢复检查。",

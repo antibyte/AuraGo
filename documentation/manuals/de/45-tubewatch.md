@@ -237,7 +237,7 @@ Die Quellen werden in dieser Reihenfolge befragt, bis eine antwortet:
 1. **Untertitel** über yt-dlp. Bevorzugt wird die Tonspur der Originalsprache, dann die eingestellte
    Sprache, dann Englisch.
 2. **YepAPI**, ein kostenpflichtiger Dienst. Nur wenn `yepapi.enabled` und `yepapi.youtube.enabled`
-   eingeschaltet sind.
+   eingeschaltet sind, ein YepAPI-Schlüssel im Vault liegt und das YepAPI-Budget nicht verbraucht ist.
 3. **Audio mit Sprache-zu-Text.** Dieser Schritt greift nur, wenn alle vier Bedingungen erfüllt sind:
    die Rückfalloption ist in den TubeWatch-Einstellungen eingeschaltet, `tools.video_download.allow_transcribe`
    erlaubt Downloads zum Transkribieren, ein Sprache-zu-Text-Anbieter ist eingerichtet, und das Video ist
@@ -411,7 +411,7 @@ selbst ab, es arbeitet ausschließlich auf der Liste, die TubeWatch schon führt
 | `add_channel` | Beobachtet einen neuen Kanal. Die vorhandenen Videos werden bei der ersten Prüfung still gespeichert; neu ist erst, was später hochgeladen wird. | `input` (Handle, Kanal- oder Videoadresse, `UC…`), `mode` (`list`, `notify`, `summarize`), `include_shorts` (Standard false) |
 | `remove_channel` | Entfernt einen Kanal mit seinen Videos, Zusammenfassungen und Bildern. | `id` (`UC…` aus `list_channels`) |
 | `set_mode` | Wechselt den Modus eines Kanals. | `id`, `mode`, optional `include_shorts` |
-| `summarize_video` | Liefert die Zusammenfassung eines gelisteten Videos oder fordert sie an; die Antwort nennt `next_run_at` und ob ein wartender Auftrag vorgezogen wurde. | `video` (Adresse oder 11-stellige Video-ID) |
+| `summarize_video` | Liefert die Zusammenfassung eines gelisteten Videos oder fordert sie an; die Antwort nennt den Auftragszustand, `next_run_at` (sofern der Auftrag einen hat) und ob ein wartender Auftrag vorgezogen wurde. | `video` (Adresse oder 11-stellige Video-ID) |
 
 Grenzen, die der Agent zu sehen bekommt:
 
@@ -472,11 +472,12 @@ Im Einstellungsdialog der App sind die Felder in vier Gruppen sortiert:
 | Sprache-zu-Text | Maximale Videolänge für Sprache-zu-Text (Minuten), 5 bis 240 | 60 |
 
 Fehlt eine Voraussetzung, nennt das Fenster sie: „yt-dlp fehlt: Untertitel-Transkripte werden
-übersprungen“, „YepAPI ist aus: Der kostenpflichtige Transkriptschritt wird übersprungen“, „Sprache-zu-Text
-ist nicht verfügbar: Der Audioschritt wird übersprungen“ oder „Es ist kein Helfer-LLM eingerichtet“.
+übersprungen“, „YepAPI ist nicht verfügbar: Der kostenpflichtige Transkriptschritt wird übersprungen“,
+„Sprache-zu-Text ist nicht verfügbar: Der Audioschritt wird übersprungen“ oder „Es ist kein Helfer-LLM
+eingerichtet“.
 
 Diese Hinweise und die Liste der Zustellkanäle benutzen dieselben Prüfungen wie die Transkriptkette
-und die Sender.
+und die Sender — bei YepAPI also beide Schalter, einen Schlüssel und ein Budget, das nicht verbraucht ist.
 
 Mögliche Zusammenfassungssprachen sind Tschechisch, Dänisch, Deutsch, Griechisch, Englisch, Spanisch,
 Französisch, Hindi, Italienisch, Japanisch, Niederländisch, Norwegisch, Polnisch, Portugiesisch,
@@ -505,7 +506,7 @@ Schwedisch und Chinesisch.
 | --- | --- |
 | „Für diese Eingabe wurde kein YouTube-Kanal gefunden.“ | Handle oder Adresse falsch geschrieben. Nutze die `UC…`-ID oder die Adresse eines Videos aus dem Kanal. |
 | „YouTube verlangt eine Cookie-Zustimmung.“ | YouTube hat seine Consent-Seite gezeigt. Nimm den Kanal über seine `UC…`-ID oder eine Videoadresse auf. |
-| „Gerade zu viele Anfragen.“ | Zwei Kanäle werden bereits aufgelöst, YouTube drosselt, die 50 manuellen Zusammenfassungen des Tages sind verbraucht, oder der letzte Auftrag für das Video endete vor weniger als 10 Minuten. Warte eine Minute. |
+| „Gerade zu viele Anfragen.“ | Zwei Kanäle werden bereits aufgelöst oder YouTube drosselt: Warte ein paar Minuten. Die 50 manuellen Zusammenfassungen des Tages sind verbraucht: Sie werden am nächsten lokalen Tag wieder frei. Oder der letzte Auftrag für das Video endete vor weniger als 10 Minuten: Warte die Sperre ab. |
 | „Dieser Kanal ist bereits in deiner Liste.“ | Der Kanal wird beobachtet. Ändere den Modus über das Kanalmenü. |
 | **⚠** an einem Kanal | Der Feed liefert seit drei Prüfungen nichts. Meist ist der Kanal gelöscht oder umbenannt: entfernen und neu anlegen. |
 | Oben steht „YouTube begrenzt Anfragen“ | Alle Prüfungen pausieren für eine Stunde. Danach laufen sie von selbst weiter. |

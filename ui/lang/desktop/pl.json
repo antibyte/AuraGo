@@ -20133,7 +20133,7 @@
   "tubewatch.cap": "Automatyczne streszczenia dziennie (0 = brak)",
   "tubewatch.saved": "Ustawienia zapisane.",
   "tubewatch.no_ytdlp": "Brak yt-dlp: transkrypcje z napisów są pomijane.",
-  "tubewatch.no_yepapi": "YepAPI jest wyłączone: płatny krok transkrypcji jest pomijany.",
+  "tubewatch.no_yepapi": "YepAPI jest niedostępne: płatny krok transkrypcji jest pomijany.",
   "tubewatch.no_stt": "Zamiana mowy na tekst jest niedostępna: krok audio jest pomijany.",
   "tubewatch.no_helper": "Nie skonfigurowano pomocniczego LLM.",
   "tubewatch.paused_rate": "YouTube ogranicza żądania. Sprawdzanie zostanie wznowione o {{time}}.",

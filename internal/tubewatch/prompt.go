@@ -293,15 +293,17 @@ func promptClock(sec int) string {
 	return fmt.Sprintf("%d:%02d", sec/60, sec%60)
 }
 
-// transcriptDuration is the known length in seconds: the reported video duration when a source
-// supplied one, otherwise the last segment plus its span and a buffer for what the subtitles miss.
-// It is 0 without both.
+// transcriptDuration is the known length in seconds: the reported video duration when a source supplied one,
+// otherwise the last segment plus its span and a buffer for what the subtitles miss. A reported duration wins
+// over the estimate, which is only a guess from the last subtitle and can exceed the real video.
 func transcriptDuration(t Transcript) int {
-	est := 0
-	if n := len(t.Segments); n > 0 {
-		est = t.Segments[n-1].Start + vttSegmentSeconds + promptDurationBuffer
+	if t.Duration > 0 {
+		return t.Duration
 	}
-	return max(est, t.Duration)
+	if n := len(t.Segments); n > 0 {
+		return t.Segments[n-1].Start + vttSegmentSeconds + promptDurationBuffer
+	}
+	return 0
 }
 
 func transcriptTooLong(t Transcript) bool {
@@ -469,15 +471,19 @@ func promptClip(s string, n int) string {
 }
 
 // promptClipWords cuts s to at most n runes and prefers a word boundary in the last fifth, so an
-// enforced tldr limit does not end mid-word.
+// enforced tldr limit does not end mid-word. The boundary is searched in runes: the byte index of a
+// multi-byte text would compare against the rune limit and cut far too early.
 func promptClipWords(s string, n int) string {
 	r := []rune(s)
 	if len(r) <= n {
 		return s
 	}
-	head := string(r[:n])
-	if i := strings.LastIndex(head, " "); i >= n*4/5 {
-		head = head[:i]
+	head := r[:n]
+	for i := len(head) - 1; i >= n*4/5; i-- {
+		if head[i] == ' ' {
+			head = head[:i]
+			break
+		}
 	}
-	return strings.TrimRight(head, " ")
+	return strings.TrimRight(string(head), " ")
 }

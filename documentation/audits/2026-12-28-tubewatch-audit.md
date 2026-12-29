@@ -727,3 +727,55 @@ Nicht geprüft: die 16 Locale-Dateien nur stichprobenartig (TubeWatch-Schlüssel
 - Agent-Rollenpfad mit widersprüchlichen Operationsangaben weiterhin ohne Test.
 
 Geschlossen sind die Lücken zu `nextSlot` (D-01), zur Migration über v1 hinaus (D-02), zur Längen-Durchsetzung (D-04), zu Zeitstempeln knapp außerhalb der Dauer (D-05), zur Import-Drosselung (D-09), zur doppelten Zählung (D-07), zum Live-Toggle des Virtuellen Desktops (B-01), zu `PUT settings` mit `null` (B-04), zur Konsistenz zwischen Fähigkeitsanzeige und Kette (B-02, B-03), zur Zustell-Wiederholung über einen Neustart (A-06) und zum Tastaturpfad des Kanalmenüs (C-01).
+
+---
+
+## 9. Nachprüfung und zweite Umsetzungsrunde (28./29. Dezember 2026)
+
+**Auftrag:** „prüfe deine änderungen auf fehler und nebenwirkungen" — Prüfung des Commits `37bbc65eb` (die 22 Positionen aus Abschnitt 8) auf Fehler und Nebenwirkungen; danach „Alles beheben".
+
+**Ergebnis der Prüfung:** 1 Blocker, 3 Majors, 10 Minors. Die Prüfung war lesend. Sie hat unter anderem gezeigt, dass die erste Runde einen bestehenden Browser-Test (`TestDesktopSDKContextMenuDismissBrowser`) nie ausgeführt hatte, den ihre Änderung am geteilten `showContextMenu` brach.
+
+**Ergebnis der Umsetzung:** alle 14 Befunde sind behoben. B-1 war bereits durch den fremden Commit `1ae263be4` behoben; die 13 übrigen sind in dieser Runde umgesetzt.
+
+**Grenzen dieser Runde:** kein Race-Detector (`-race requires cgo` auf diesem Host), kein Betrieb gegen echtes YouTube, keine Last- und Parallelitätstests. M-1 und m-1 waren in der Prüfung nur aus dem Quelltext abgeleitet; beide haben jetzt einen Test, der ohne die Korrektur fehlschlägt.
+
+| Befund | Ort | Umsetzung | Nachweis |
+| --- | --- | --- | --- |
+| B-1 | `ui/js/desktop/core/menus-and-routing.js:387-477` | Der Fokusklau im geteilten `showContextMenu` brach SDK-Apps. Behoben durch den fremden Commit `1ae263be4` (SDK-Pfad `focusMenu: false`); in dieser Runde nicht geändert | `TestDesktopSDKContextMenuDismissBrowser`, `TestDesktopSDKContextMenuPositionBrowser` |
+| M-1 | `internal/tubewatch/worker.go:227-242`, `transcript.go:41-54, 78-97` | Läuft eine Runde der Transkriptkette in die 15-Minuten-Frist, gilt das als vorübergehender Fehler: der Auftrag wird mit `chainMinRetryGap` erneut eingeplant, gezählt über `CaptionTries`, und endet erst ab `workerTranscriptTries = 3` als `failed`/`transcript_failed`. Ein Urteil, das die Kette selbst erreicht hat (Transkript, eigener Wiederholungszeitpunkt), bleibt unberührt | `TestTubeWatchWorkerTranscriptTimeoutRetries` |
+| M-2 | `internal/tubewatch/store.go:117-129` | `applyMigration` führt alle Anweisungen einer Migration und `PRAGMA user_version` in einer Transaktion aus; ein Fehler rollt zurück, die Datenbank bleibt auf der alten Version und der nächste Start gelingt | `TestStoreMigrationIsAtomic` |
+| M-3 | `internal/server/server.go:793`, `tubewatch_service.go:83-106`, `internal/tubewatch/service.go:95-108` | Start und Stopp laufen nie unter `CfgMu`: `syncTubeWatch` merkt nur den Wunsch (`tubeWatchLife.want`, `gen++`) und stößt `go applyTubeWatchState()` an; die Arbeit läuft unter `tubeWatchLife.apply`, die neueste Anfrage gewinnt. `startTubeWatch(ctx)` registriert die Server-Lifetime einmal, `closeTubeWatch` beendet den Lebenszyklus. Der Telegram-Versand wartet per `select` auf den Kontext | `TestTubeWatchFollowsTheDesktopSwitch`, `TestTubeWatchNewestRequestWinsWithoutBlockingTheCaller` |
+| m-1 | `internal/tubewatch/store.go:704-709`, `service.go:418-426` | `QueueManualSummary` zieht einen wartenden Auftrag nur noch vor, wenn die Zeile keine manuelle Anfrage und noch nicht fällig ist; ein zweiter Aufruf zählt nicht erneut | `TestStoreManualSummaryCountsOnce` |
+| m-2 | `internal/tubewatch/prompt.go:296-305` | `transcriptDuration` bevorzugt die vom Transkript gemeldete Dauer vor der Schätzung | `TestTubeWatchPromptDurationPrefersReported` |
+| m-3 | `internal/tubewatch/prompt.go:478-481` | `promptClipWords` sucht die Wortgrenze in Runes statt in Bytes | `TestTubeWatchPromptClipWordsCountsRunes` |
+| m-4 | `internal/server/tubewatch_service.go:159-166`, `tubewatch_handlers.go:218-233` | Eine yt-dlp/Docker-Probe pro Fähigkeitsberechnung, an `twSTTReady` weitergereicht, kein TTL-Cache. Der Kommentar im State-Handler sagt jetzt, dass ein `304` den Body spart, nicht die Arbeit | `TestTubeWatchInitAndCapabilities` |
+| m-5 | `internal/server/tubewatch_service.go:164-185`, `tubewatch_pipeline.go:137-160` | Die YepAPI-Fähigkeit benutzt das Prädikat der Kette selbst (`twYepReady`: beide Schalter, Budget, Schlüssel). Telegram und Discord benutzen die Prädikate des Sendepfads, die E-Mail-Konten werden über `newspaperEmailAccountIn` geprüft (Port, Benutzername, Passwort aus Config oder Vault). Der Hinweistext `tubewatch.no_yepapi` sagt in allen 16 Locales, dass YepAPI nicht verfügbar ist, statt „aus"/„off" | `TestTubeWatchInitAndCapabilities`, `TestTubeWatchTranslations` |
+| m-6 | `internal/agent/tubewatch_tool.go:348-353` | `tubeWatchNextRunAt` verwirft die Nullzeit und `Unix() <= 0`; beide Zweige melden `next_run_at` nur, wenn der Auftrag eines hat | `TestTubeWatchSummarizeVideoReportsNextRunAtOnlyWhenSet` |
+| m-7 | `internal/server/tubewatch_handlers.go:233` | `If-None-Match` wird über alle Header-Zeilen geprüft (`strings.Join(r.Header.Values(...), ",")`) | `TestTubeWatchStateETagAndNotModified` (Fall mit mehreren Header-Zeilen) |
+| m-8 | `documentation/tubewatch.md:138` | Die `rate_limited`-Zeile trennt die Fälle: Kanalauflösungen und YouTube-Drosselung → ein paar Minuten; 50 Tages-Zusammenfassungen → nächster lokaler Tag; 10-Minuten-Sperre → abwarten. Ebenso im Agentenhandbuch und in beiden Handbüchern | Doku-Abgleich |
+| m-9 | `ui/js/desktop/apps/tubewatch.js:63-83, 200-213, 256-275` | `invalidateSharedState()` (Generationszähler, `etag = ''`, laufende Anfrage verworfen) nach jeder erfolgreichen Mutation; `loadSharedState` meldet veraltete Antworten als `stale`, `refresh()` lädt erneut | `TestTubeWatchSourceRules`, Bundle `--check` |
+| m-10 | `ui/js/desktop/core/menus-and-routing.js:449-477`, `window-interactions-runtime.js:971-986` | Fokussierende Menüs registrieren Keydown und Pointerdown am `document` (Capture, Guard `state.contextMenu === menu`); `closeContextMenu()` entfernt beide mit demselben Capture-Flag und gibt den Fokus über `restoreContextMenuFocus` an den Auslöser zurück — außer ein Pointer-Druck außerhalb des Menüs hat es geschlossen, dann gehört der Fokus dem Zeiger | `TestDesktopTubeWatchContextMenuKeyboardBrowser`, `TestDesktopSDKContextMenuDismissBrowser`, `TestDesktopShellMenuDismissBrowser` |
+
+### 9.1 Angeglichene Dokumentation und DOX
+
+- `documentation/tubewatch.md`: YepAPI-Hinweis und -Voraussetzungen (beide Schalter, Schlüssel im Vault, Budget), `next_run_at` „when the job has one", `rate_limited` nach Ursache getrennt.
+- `documentation/manuals/de/45-tubewatch.md` und `documentation/manuals/en/45-tubewatch.md`: dieselben Punkte, dazu der wörtliche Hinweistext des Fensters („YepAPI ist nicht verfügbar …").
+- `prompts/tools_manuals/tubewatch.md`: `next_run_at` und `rate_limited`.
+- DOX-Pass: `internal/server/AGENTS.md` (Lebenszyklus außerhalb von `CfgMu`, `If-None-Match` über alle Zeilen, Fähigkeitsprädikate mit `twYepReady` und `newspaperEmailAccountIn`), `ui/AGENTS.md` (Tastatur- und Fokusvertrag des Kontextmenüs), `ui/js/desktop/apps/AGENTS.md` (`invalidateSharedState()`).
+- `internal/agent/AGENTS.md` bleibt unverändert: die Datei führt TubeWatch nicht; der Vertrag des Werkzeugs steht im Agentenhandbuch und in diesem Audit.
+
+### 9.2 Verifikation dieser Runde
+
+- `gofmt -l` ohne Ausgabe für alle geänderten Go-Dateien; `go vet ./internal/tubewatch ./internal/server ./internal/agent` sauber.
+- `go test ./internal/tubewatch`, `go test ./internal/server -run TubeWatch`, `go test ./internal/server -run Newspaper`, `go test ./internal/agent -run TubeWatch`: grün.
+- Browser-Tests mit `AURAGO_RUN_BROWSER_SMOKE=1`: `TestDesktopTubeWatchContextMenuKeyboardBrowser`, `TestDesktopSDKContextMenuDismissBrowser`, `TestDesktopSDKContextMenuPositionBrowser`, `TestDesktopShellMenuDismissBrowser`, `TestDesktopIconShortcutsStayOnDesktopBrowser`, `TestDesktopTubeWatchBrowser`: grün.
+- `node --check ui/js/desktop/apps/tubewatch.js` ohne Fehler; Bundle neu gebaut, `node scripts/build-ui-bundles.js --check` ohne Abweichung.
+- Alle 16 Locale-Dateien parsen; `TestTubeWatchSourceRules`, `TestTubeWatchTranslations` und `TestTubeWatchWiring` grün.
+
+### 9.3 Offen
+
+- Kein Race-Detector (`-race requires cgo`).
+- Kein Betrieb gegen echtes YouTube; die 429- und Drosselungsannahmen bleiben ungetestet.
+- Keine Last- oder Parallelitätstests; die neue Lebenszyklus-Sperre ist über Reihenfolge und Ergebnis belegt, nicht unter Last.
+- Der E-Mail-Abgleich aus m-5 betrifft die Kontoauswahl im Einstellungsdialog; der Versandweg selbst ist unverändert.

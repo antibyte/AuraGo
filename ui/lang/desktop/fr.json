@@ -20133,7 +20133,7 @@
   "tubewatch.cap": "Résumés automatiques par jour (0 = aucun)",
   "tubewatch.saved": "Paramètres enregistrés.",
   "tubewatch.no_ytdlp": "yt-dlp est absent : les transcriptions par sous-titres sont ignorées.",
-  "tubewatch.no_yepapi": "YepAPI est désactivé : l'étape de transcription payante est ignorée.",
+  "tubewatch.no_yepapi": "YepAPI n'est pas disponible : l'étape de transcription payante est ignorée.",
   "tubewatch.no_stt": "La reconnaissance vocale est indisponible : l'étape audio est ignorée.",
   "tubewatch.no_helper": "Aucun LLM auxiliaire n'est configuré.",
   "tubewatch.paused_rate": "YouTube limite les requêtes. Reprise des vérifications à {{time}}.",

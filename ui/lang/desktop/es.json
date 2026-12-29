@@ -20133,7 +20133,7 @@
   "tubewatch.cap": "Resúmenes automáticos al día (0 = ninguno)",
   "tubewatch.saved": "Ajustes guardados.",
   "tubewatch.no_ytdlp": "Falta yt-dlp: se omiten las transcripciones de subtítulos.",
-  "tubewatch.no_yepapi": "YepAPI está desactivado: se omite el paso de transcripción de pago.",
+  "tubewatch.no_yepapi": "YepAPI no está disponible: se omite el paso de transcripción de pago.",
   "tubewatch.no_stt": "Voz a texto no está disponible: se omite el paso de audio.",
   "tubewatch.no_helper": "No hay ningún LLM auxiliar configurado.",
   "tubewatch.paused_rate": "YouTube está limitando las solicitudes. Las comprobaciones se reanudan a las {{time}}.",

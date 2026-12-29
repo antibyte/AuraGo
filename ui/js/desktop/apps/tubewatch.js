@@ -30,7 +30,7 @@
     const refreshSubscribers = new Set();
     // Every open TubeWatch window shares one refresh timer and one conditional state request. ctx.api exposes the
     // response ETag as body.version and reports 304 Not Modified as an error with status 304.
-    const sharedState = { etag: '', state: null, seq: 0, inflight: null };
+    const sharedState = { etag: '', state: null, seq: 0, inflight: null, gen: 0 };
 
     const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const clone = value => { try { return JSON.parse(JSON.stringify(value)); } catch (_) { return Object.assign({}, value); } };
@@ -60,26 +60,40 @@
         return !!url;
     }
 
+    // A mutation must not be answered by a state request that started before it: such an answer can be a 304 and
+    // would leave the sidebar stale until the next timer tick. Every successful mutation drops the shared ETag and
+    // the in-flight request and counts a generation; an answer of an older generation is discarded and refetched.
+    function invalidateSharedState() {
+        sharedState.gen++;
+        sharedState.etag = '';
+        sharedState.inflight = null;
+    }
+
     function loadSharedState(api) {
         if (sharedState.inflight) return sharedState.inflight;
         const options = sharedState.etag ? { headers: { 'If-None-Match': sharedState.etag } } : undefined;
-        sharedState.inflight = (async () => {
+        const gen = sharedState.gen;
+        const own = { promise: null };
+        own.promise = (async () => {
             try {
-                const payload = await api(base + 'state', options);
+                // Deferred so that the request reference exists before the finally block can run.
+                const payload = await Promise.resolve().then(() => api(base + 'state', options));
+                if (gen !== sharedState.gen) return { state: sharedState.state || {}, seq: sharedState.seq, changed: false, stale: true };
                 const etag = payload && typeof payload.version === 'string' ? payload.version : '';
                 if (etag) sharedState.etag = etag;
                 if (payload && typeof payload === 'object' && 'version' in payload) delete payload.version;
                 sharedState.state = payload || {};
                 sharedState.seq++;
-                return { state: sharedState.state, seq: sharedState.seq, changed: true };
+                return { state: sharedState.state, seq: sharedState.seq, changed: true, stale: false };
             } catch (err) {
-                if (err && err.status === 304) return { state: sharedState.state || {}, seq: sharedState.seq, changed: false };
+                if (err && err.status === 304) return { state: sharedState.state || {}, seq: sharedState.seq, changed: false, stale: gen !== sharedState.gen };
                 throw err;
             } finally {
-                sharedState.inflight = null;
+                if (sharedState.inflight === own.promise) sharedState.inflight = null;
             }
         })();
-        return sharedState.inflight;
+        sharedState.inflight = own.promise;
+        return own.promise;
     }
 
     function subscribeRefresh(st) {
@@ -204,8 +218,9 @@
                     request(listPath('', Math.min(LIST_CAP, Math.max(50, st.videos.length))))
                 ]);
                 if (st.disposed) return;
-                // A seen mark that landed while this response was on its way wins; fetch again instead of overwriting it.
-                if (mutation !== st.mutation) { st.again = true; return; }
+                // A seen mark or another mutation that landed while this response was on its way wins; fetch again
+                // instead of overwriting it. The same holds for a state answer of an invalidated generation.
+                if (mutation !== st.mutation || stateResult.stale === true) { st.again = true; return; }
                 const fresh = stateResult.changed === true || st.stateSeq !== stateResult.seq;
                 if (fresh || !st.state) {
                     st.state = clone(stateResult.state || {});
@@ -262,6 +277,7 @@
             paint();
             try {
                 const result = await request(path, options);
+                invalidateSharedState();
                 if (!st.disposed) {
                     st.mutation++;
                     announce(message(result || {}));
@@ -280,6 +296,7 @@
             st.seenPending.add(id);
             request('videos/' + id + '/seen', { method: 'POST' }).then(() => {
                 st.seenPending.delete(id);
+                invalidateSharedState();
                 if (st.disposed) return;
                 const current = st.videos.find(item => item.id === id);
                 if (!current || current.seen) return;
@@ -719,6 +736,7 @@
                     }
                     const body = { input: preview.id, mode: form.elements.mode.value, include_shorts: form.elements.shorts.checked };
                     const added = await request('channels', { method: 'POST', json: body });
+                    invalidateSharedState();
                     if (st.disposed) return;
                     closeDialog();
                     announce(tr('added', { name: (added && added.title) || preview.title || preview.id }));
@@ -751,6 +769,7 @@
             try {
                 const text = await picked.text();
                 const result = await request('channels/import', { method: 'POST', headers: { 'Content-Type': 'text/csv' }, body: text });
+                invalidateSharedState();
                 if (!st.disposed) showImport(result);
             } catch (err) {
                 if (!aborted(err)) announce(errorText(err));
@@ -820,6 +839,7 @@
                 msg.textContent = dt('desktop.loading');
                 try {
                     const saved = await request('settings', { method: 'PUT', json: body });
+                    invalidateSharedState();
                     if (st.disposed) return;
                     if (st.state && saved) st.state.settings = saved;
                     closeDialog();

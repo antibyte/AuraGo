@@ -1688,7 +1688,7 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
 
 ## TubeWatch
 
-- `tubewatch.js` reads its state through `ctx.api` with `If-None-Match`: the shell exposes the response `ETag` as `body.version` and reports `304` as an error with `status 304`, so an unchanged state costs no payload. All open TubeWatch windows share one refresh timer (`refreshSubscribers`) and one in-flight state request (`sharedState`); a mutation refreshes the peers.
+- `tubewatch.js` reads its state through `ctx.api` with `If-None-Match`: the shell exposes the response `ETag` as `body.version` and reports `304` as an error with `status 304`, so an unchanged state costs no payload. All open TubeWatch windows share one refresh timer (`refreshSubscribers`) and one in-flight state request (`sharedState`); a mutation refreshes the peers. Every successful mutation calls `invalidateSharedState()` first (new generation, cleared `etag`, dropped in-flight request), so a state request that started before the mutation cannot answer the sidebar with a stale `304`: `loadSharedState` reports `stale` for such an answer and `refresh()` repeats it.
 - The loaded list is capped at 200 videos (`LIST_CAP`): "Load more" is hidden at the cap, and an automatic refresh keeps the loaded rows instead of dropping them.
 - A seen mark is applied only after the request succeeded (`seenPending`, `st.mutation`); the "New" view filters on `seen`, and a refresh that raced a mutation is repeated.
 - `paint()` reuses unchanged markup for bar, banners, sidebar and list and keeps both scroll positions; a lost focus moves to the search field or the list container instead of `document.body`. Dialogs keep their key trap on the document, so Escape and Tab survive a read-only switch.

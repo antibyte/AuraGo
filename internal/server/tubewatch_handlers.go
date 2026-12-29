@@ -225,12 +225,13 @@ func (s *Server) handleTubeWatch(w http.ResponseWriter, r *http.Request) {
 			s.tubeWatchError(w, err)
 			return
 		}
-		// The state is polled every minute per window: an unchanged answer costs one hash and no body.
+		// The state is polled every minute per window. An unchanged answer saves the body, not the work:
+		// the state and its capability probes are computed before the hash can be compared.
 		sum := sha256.Sum256(body.Bytes())
 		etag := `"` + hex.EncodeToString(sum[:16]) + `"`
 		w.Header().Set("ETag", etag)
 		w.Header().Set("Cache-Control", "no-store")
-		if tubeWatchETagMatch(r.Header.Get("If-None-Match"), etag) {
+		if tubeWatchETagMatch(strings.Join(r.Header.Values("If-None-Match"), ","), etag) {
 			w.WriteHeader(http.StatusNotModified)
 			return
 		}

@@ -3490,6 +3490,9 @@
         selectedIconIds: new Set(),
         contextMenu: null,
         contextMenuKeydown: null,
+        contextMenuPointerDown: null,
+        contextMenuTrigger: null,
+        contextMenuPointerOutside: false,
         windowMenus: new Map(),
         windowCleanups: new Map(),
         widgetCleanups: [],
@@ -16150,11 +16153,25 @@ function wireWindow(win, id) {
         }, closeWindow);
     }
 
+    // A menu that took the focus gives it back when it closes, unless a press outside the menu dismissed it: then
+    // the focus belongs to the pointer, so the desktop surface keeps its icon keys. Menus that never took the focus
+    // (SDK frames) have no trigger and leave the keyboard in the app.
+    function restoreContextMenuFocus(menu) {
+        const trigger = state.contextMenuTrigger;
+        const pointerOutside = state.contextMenuPointerOutside;
+        state.contextMenuTrigger = null;
+        state.contextMenuPointerOutside = false;
+        if (!trigger || pointerOutside || !trigger.isConnected || typeof trigger.focus !== 'function') return;
+        const active = document.activeElement;
+        if (active === document.body || (active && menu.contains(active))) trigger.focus({ preventScroll: true });
+    }
+
     function closeContextMenu(immediate) {
         if (state.contextMenu) {
             const menu = state.contextMenu;
             state.contextMenu = null;
             reportShellMenus();
+            restoreContextMenuFocus(menu);
             if (immediate || menu.classList.contains('vd-context-menu-closing')) {
                 menu.remove();
             } else {
@@ -16162,8 +16179,12 @@ function wireWindow(win, id) {
             }
         }
         if (state.contextMenuKeydown) {
-            document.removeEventListener('keydown', state.contextMenuKeydown);
+            document.removeEventListener('keydown', state.contextMenuKeydown, true);
             state.contextMenuKeydown = null;
+        }
+        if (state.contextMenuPointerDown) {
+            document.removeEventListener('pointerdown', state.contextMenuPointerDown, true);
+            state.contextMenuPointerDown = null;
         }
     }
     function closeContextMenuOnEscape(event) {
@@ -30379,6 +30400,7 @@ function renderNetworkCamerasWidget(container, widget) {
     }
 
     function showContextMenu(x, y, items, options) {
+        const focusing = options?.focusMenu !== false;
         const focused = document.activeElement;
         const trigger = focused && focused !== document.body && typeof focused.focus === 'function'
             && !(state.contextMenu && state.contextMenu.contains(focused)) ? focused : null;
@@ -30424,26 +30446,21 @@ function renderNetworkCamerasWidget(container, widget) {
         // Keyboard use: the first enabled entry takes the focus, arrows/Home/End come from closeContextMenuOnEscape,
         // Tab cycles inside the open menu, and Escape or choosing an entry returns the focus to the opener.
         const entries = () => [...menu.querySelectorAll('.vd-context-item:not(:disabled)')].filter(el => el.offsetParent !== null);
-        const restoreFocus = () => {
-            if (!trigger || !trigger.isConnected || typeof trigger.focus !== 'function') return;
-            const active = document.activeElement;
-            if (active === document.body || (active && menu.contains(active))) trigger.focus({ preventScroll: true });
-        };
         menu.querySelectorAll('[data-context-action]').forEach(btn => {
             btn.addEventListener('click', () => {
                 const item = actions.get(btn.dataset.contextAction);
-                closeContextMenu();
-                restoreFocus();
+                closeContextMenu(); // returns the focus to the opener
                 if (item && item.action) item.action();
             });
         });
-        if (options?.focusMenu !== false) {
+        if (focusing) {
             const first = entries()[0];
             if (first) first.focus({ preventScroll: true });
             else { menu.tabIndex = -1; menu.focus({ preventScroll: true }); }
         }
         const onMenuKeydown = event => {
             if (!state.contextMenu || state.contextMenu !== menu) return;
+            state.contextMenuPointerOutside = false; // a key press is not a pointer dismissal
             if (event.key === 'Tab') {
                 const items = entries();
                 event.preventDefault();
@@ -30455,21 +30472,37 @@ function renderNetworkCamerasWidget(container, widget) {
                 return;
             }
             if (event.key === 'Escape') {
-                // Consume Escape before the shell's document handler closes the menu itself, so the opener regains the focus.
+                // Consume Escape before the shell's document handler closes the menu itself; closeContextMenu
+                // returns the focus to the opener.
                 event.preventDefault();
-                const wasOpen = !!state.contextMenu;
                 if (typeof closeContextMenuOnEscape === 'function') closeContextMenuOnEscape(event);
                 else closeContextMenu();
-                if (wasOpen && !state.contextMenu) restoreFocus();
                 return;
             }
             if (typeof closeContextMenuOnEscape === 'function') closeContextMenuOnEscape(event);
         };
+        const onMenuPointerDown = event => {
+            if (!state.contextMenu || state.contextMenu !== menu) return;
+            state.contextMenuPointerOutside = !menu.contains(event.target);
+        };
         state.contextMenu = menu;
         reportShellMenus();
-        // When focus is in the menu, handle Escape before the shell's document listener.
-        state.contextMenuKeydown = null;
-        menu.addEventListener('keydown', onMenuKeydown);
+        state.contextMenuTrigger = focusing ? trigger : null;
+        state.contextMenuPointerOutside = false;
+        if (focusing) {
+            // The keyboard must keep working when the focus leaves the menu (a click on a separator or a disabled
+            // entry moves it to the body), so the handler listens on the document in the capture phase, before the
+            // shell's own document handler. The guard keeps it to this menu; closeContextMenu removes both listeners.
+            state.contextMenuKeydown = onMenuKeydown;
+            state.contextMenuPointerDown = onMenuPointerDown;
+            document.addEventListener('keydown', onMenuKeydown, true);
+            document.addEventListener('pointerdown', onMenuPointerDown, true);
+        } else {
+            // SDK menus keep the keyboard in the frame: no document listener, no focus trigger, no focus return.
+            state.contextMenuKeydown = null;
+            state.contextMenuPointerDown = null;
+            menu.addEventListener('keydown', onMenuKeydown);
+        }
     }
 
     function showDesktopContextMenu(event) {

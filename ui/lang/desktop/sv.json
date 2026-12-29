@@ -20133,7 +20133,7 @@
   "tubewatch.cap": "Automatiska sammanfattningar per dag (0 = inga)",
   "tubewatch.saved": "Inställningarna sparades.",
   "tubewatch.no_ytdlp": "yt-dlp saknas: transkriptioner från undertexter hoppas över.",
-  "tubewatch.no_yepapi": "YepAPI är av: det betalda transkriptionssteget hoppas över.",
+  "tubewatch.no_yepapi": "YepAPI är inte tillgängligt: det betalda transkriptionssteget hoppas över.",
   "tubewatch.no_stt": "Tal-till-text är inte tillgängligt: ljudsteget hoppas över.",
   "tubewatch.no_helper": "Ingen hjälp-LLM är konfigurerad.",
   "tubewatch.paused_rate": "YouTube begränsar förfrågningar. Kontrollerna fortsätter kl. {{time}}.",

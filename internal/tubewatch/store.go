@@ -118,19 +118,34 @@ func OpenStore(path string) (*Store, error) {
 		if m.version <= version {
 			continue
 		}
-		for _, stmt := range m.stmts {
-			if _, err := db.Exec(stmt); err != nil {
-				return fail("migrate tubewatch database to version %d: %w", m.version, err)
-			}
-		}
-		if _, err := db.Exec(fmt.Sprintf("PRAGMA user_version=%d", m.version)); err != nil {
-			return fail("set tubewatch database version %d: %w", m.version, err)
+		if err := applyMigration(db, m); err != nil {
+			return fail("migrate tubewatch database to version %d: %w", m.version, err)
 		}
 	}
 	if _, err := db.Exec(`UPDATE jobs SET state='queued' WHERE state IN ('transcript','summarizing')`); err != nil {
 		return fail("requeue interrupted tubewatch jobs: %w", err)
 	}
 	return &Store{db: db, now: time.Now}, nil
+}
+
+// applyMigration runs one schema step and its user_version in a single transaction. user_version is the only
+// record of which steps a database already has, so a step that fails half way would make every later start
+// fail on "duplicate column name"; with the transaction the database stays exactly as it was.
+func applyMigration(db *sql.DB, m migration) error {
+	tx, err := db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	for _, stmt := range m.stmts {
+		if _, err := tx.Exec(stmt); err != nil {
+			return err
+		}
+	}
+	if _, err := tx.Exec(fmt.Sprintf("PRAGMA user_version=%d", m.version)); err != nil {
+		return err
+	}
+	return tx.Commit()
 }
 
 func (s *Store) Close() error { return s.db.Close() }
@@ -682,9 +697,10 @@ func (s *Store) CountSummaryAttempt(ctx context.Context, j Job, now time.Time) (
 }
 
 // QueueManualSummary writes a manual summary job and counts it against the daily manual limit in one
-// transaction. A row that is already running (transcript or summarizing) is never overwritten and a
-// waiting queued row only with pullForward: both come back with queued=false, nothing is written and
-// nothing is counted, so a parallel request for the same video cannot spend the counter twice.
+// transaction. A row that is already running (transcript or summarizing) is never overwritten, and a queued
+// row only when pullForward is set and it still is a waiting automatic job: a row that already is a manual
+// request, or one that is due anyway, comes back with queued=false, nothing is written and nothing is
+// counted, so a parallel request for the same video cannot spend the counter twice.
 func (s *Store) QueueManualSummary(ctx context.Context, j Job, now time.Time, limit int, pullForward bool) (Job, bool, error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -692,7 +708,9 @@ func (s *Store) QueueManualSummary(ctx context.Context, j Job, now time.Time, li
 	}
 	defer tx.Rollback()
 	var state string
-	switch err := tx.QueryRowContext(ctx, "SELECT state FROM jobs WHERE video_id = ?", j.VideoID).Scan(&state); {
+	var manual int
+	var nextRun int64
+	switch err := tx.QueryRowContext(ctx, "SELECT state, manual, next_run_at FROM jobs WHERE video_id = ?", j.VideoID).Scan(&state, &manual, &nextRun); {
 	case errors.Is(err, sql.ErrNoRows): // no row yet: this request queues it
 	case err != nil:
 		return Job{}, false, err
@@ -702,7 +720,7 @@ func (s *Store) QueueManualSummary(ctx context.Context, j Job, now time.Time, li
 			existing, err := scanJob(tx.QueryRowContext(ctx, "SELECT "+jobCols+" FROM jobs WHERE video_id = ?", j.VideoID))
 			return existing, false, err
 		case JobQueued:
-			if !pullForward {
+			if !pullForward || manual != 0 || nextRun <= now.Unix() {
 				existing, err := scanJob(tx.QueryRowContext(ctx, "SELECT "+jobCols+" FROM jobs WHERE video_id = ?", j.VideoID))
 				return existing, false, err
 			}

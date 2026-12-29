@@ -11,16 +11,20 @@ import (
 )
 
 const (
-	workerTick              = 5 * time.Second // manual "Summarize now" jobs start within one tick
-	workerBatch             = 10
-	workerMaxAttempts       = 3
-	workerSummaryTimeout    = 45 * time.Minute // backstop over all LLM calls; each call has its own timeout
-	workerTranscriptTimeout = 15 * time.Minute // one chain round: probe, captions, YepAPI and speech-to-text together
-	workerStaleMargin       = 5 * time.Minute
-	workerDeliverTimeout    = 2 * time.Minute
-	workerDeliveryRetry     = 2 * time.Minute
-	workerCacheSize         = 8
+	workerTick            = 5 * time.Second // manual "Summarize now" jobs start within one tick
+	workerBatch           = 10
+	workerMaxAttempts     = 3
+	workerSummaryTimeout  = 45 * time.Minute // backstop over all LLM calls; each call has its own timeout
+	workerStaleMargin     = 5 * time.Minute
+	workerDeliverTimeout  = 2 * time.Minute
+	workerDeliveryRetry   = 2 * time.Minute
+	workerCacheSize       = 8
+	workerTranscriptTries = 3 // chain rounds that may run out of time before the job ends
 )
+
+// workerTranscriptTimeout bounds one chain round: probe, captions, YepAPI and speech-to-text together. It is
+// a variable so tests can shorten it.
+var workerTranscriptTimeout = 15 * time.Minute
 
 // workerBackoff is the wait after the first and the second failed LLM attempt.
 var workerBackoff = [workerMaxAttempts - 1]time.Duration{time.Minute, 5 * time.Minute}
@@ -226,8 +230,25 @@ func (w *worker) process(ctx context.Context, j Job) {
 		}
 		tctx, cancel := context.WithTimeout(ctx, workerTranscriptTimeout)
 		res := runTranscriptChain(tctx, w.sources, v, set, j.CaptionTries, now)
+		// Read the deadline before cancel(): afterwards the context reports Canceled instead.
+		timedOut := errors.Is(tctx.Err(), context.DeadlineExceeded)
 		cancel()
 		if ctx.Err() != nil {
+			return
+		}
+		// A round that ran out of time says nothing about the transcript: the sources only did not answer in
+		// time. Such a job comes back after the minimum gap, and the round counts as used so the chain moves on
+		// to all sources. A verdict the chain reached itself (a transcript, a re-queue time) stays untouched.
+		if timedOut && !res.Found && res.RetryAt.IsZero() {
+			j.CaptionTries = max(res.Tries, j.CaptionTries+1)
+			if j.CaptionTries >= workerTranscriptTries {
+				w.logger.Warn("TubeWatch transcript round timed out; the job ends", "video", j.VideoID, "rounds", j.CaptionTries)
+				finish(JobFailed, "transcript_failed")
+				return
+			}
+			w.logger.Warn("TubeWatch transcript round timed out; the job retries", "video", j.VideoID, "rounds", j.CaptionTries)
+			j.State, j.Reason, j.NextRunAt, j.UpdatedAt = JobQueued, "", w.now().Add(chainMinRetryGap), w.now()
+			w.save(ctx, j)
 			return
 		}
 		j.CaptionTries = res.Tries

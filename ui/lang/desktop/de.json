@@ -20135,7 +20135,7 @@
   "tubewatch.cap": "Automatische Zusammenfassungen pro Tag (0 = keine)",
   "tubewatch.saved": "Einstellungen gespeichert.",
   "tubewatch.no_ytdlp": "yt-dlp fehlt: Untertitel-Transkripte werden übersprungen.",
-  "tubewatch.no_yepapi": "YepAPI ist aus: Der kostenpflichtige Transkriptschritt wird übersprungen.",
+  "tubewatch.no_yepapi": "YepAPI ist nicht verfügbar: Der kostenpflichtige Transkriptschritt wird übersprungen.",
   "tubewatch.no_stt": "Sprache-zu-Text ist nicht verfügbar: Der Audioschritt wird übersprungen.",
   "tubewatch.no_helper": "Es ist kein Helfer-LLM eingerichtet.",
   "tubewatch.paused_rate": "YouTube begrenzt Anfragen. Die Prüfungen laufen ab {{time}} weiter.",

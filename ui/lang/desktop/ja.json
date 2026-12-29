@@ -20133,7 +20133,7 @@
   "tubewatch.cap": "1日あたりの自動要約数（0 = なし）",
   "tubewatch.saved": "設定を保存しました。",
   "tubewatch.no_ytdlp": "yt-dlp がありません: 字幕からの文字起こしはスキップされます。",
-  "tubewatch.no_yepapi": "YepAPI はオフです: 有料の文字起こし手順はスキップされます。",
+  "tubewatch.no_yepapi": "YepAPI は利用できません: 有料の文字起こし手順はスキップされます。",
   "tubewatch.no_stt": "音声認識を利用できません: 音声の手順はスキップされます。",
   "tubewatch.no_helper": "ヘルパー LLM が設定されていません。",
   "tubewatch.paused_rate": "YouTube がリクエストを制限しています。{{time}} に確認を再開します。",

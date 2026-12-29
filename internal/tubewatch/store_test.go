@@ -359,3 +359,84 @@ func TestStorePruneKeepsLiveWork(t *testing.T) {
 		}
 	}
 }
+
+// TestStoreMigrationIsAtomic pins one schema step and its user_version in a single transaction: a step that
+// fails half way leaves the database exactly as it was, so the next start can still migrate it.
+func TestStoreMigrationIsAtomic(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "tubewatch.db")
+	db, err := dbutil.Open(path, dbutil.WithMaxOpenConns(1))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := applyMigration(db, migrations[0]); err != nil {
+		t.Fatalf("version 1: %v", err)
+	}
+	broken := migration{version: 2, stmts: []string{
+		`ALTER TABLE jobs ADD COLUMN delivery_next_at INTEGER NOT NULL DEFAULT 0`,
+		`ALTER TABLE jobs ADD COLUMN delivery_next_at INTEGER NOT NULL DEFAULT 0`, // the second one fails
+	}}
+	if err := applyMigration(db, broken); err == nil {
+		t.Fatal("the duplicate column must fail")
+	}
+	var version, columns int
+	if err := db.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version != 1 {
+		t.Fatalf("user_version after the failed step = %d, %v", version, err)
+	}
+	if err := db.QueryRow("SELECT COUNT(*) FROM pragma_table_info('jobs') WHERE name = 'delivery_next_at'").Scan(&columns); err != nil || columns != 0 {
+		t.Fatalf("the first statement of the failed step survived: %d columns, %v", columns, err)
+	}
+	if err := db.Close(); err != nil {
+		t.Fatal(err)
+	}
+	st, err := OpenStore(path)
+	if err != nil {
+		t.Fatalf("a later start must migrate the untouched database: %v", err)
+	}
+	t.Cleanup(func() { _ = st.Close() })
+	if err := st.db.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version != schemaVersion {
+		t.Fatalf("user_version after the later start = %d, %v", version, err)
+	}
+}
+
+// TestStoreManualSummaryCountsOnce pins the daily counter against a parallel request: only a waiting
+// automatic job is pulled forward, a row that already is a manual request or one that is due anyway is left
+// alone and costs nothing.
+func TestStoreManualSummaryCountsOnce(t *testing.T) {
+	ctx := context.Background()
+	st := openTestStore(t)
+	now := time.Date(2026, 11, 29, 12, 0, 0, 0, time.UTC)
+	if err := st.InsertChannel(ctx, Channel{ID: testChannel, Title: "c", Mode: ModeSummarize, Status: ChannelOK, CreatedAt: now}, ""); err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []string{vid(1), vid(2)} {
+		if _, err := st.InsertVideo(ctx, Video{ID: id, ChannelID: testChannel, Title: "v", PublishedAt: now, DetectedAt: now}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := st.InsertJob(ctx, Job{VideoID: vid(1), State: JobQueued, NextRunAt: now.Add(time.Hour), CreatedAt: now, UpdatedAt: now}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := st.InsertJob(ctx, Job{VideoID: vid(2), State: JobQueued, NextRunAt: now, CreatedAt: now, UpdatedAt: now}); err != nil {
+		t.Fatal(err)
+	}
+	manual := Job{State: JobQueued, Manual: true, NextRunAt: now, CreatedAt: now, UpdatedAt: now}
+	first := manual
+	first.VideoID = vid(1)
+	stored, queued, err := st.QueueManualSummary(ctx, first, now, ManualSummaryDailyLimit, true)
+	if err != nil || !queued || !stored.Manual {
+		t.Fatalf("first request: queued=%v stored=%+v err=%v", queued, stored, err)
+	}
+	again, queued, err := st.QueueManualSummary(ctx, first, now, ManualSummaryDailyLimit, true)
+	if err != nil || queued || !again.Manual || again.NextRunAt.Unix() != now.Unix() {
+		t.Fatalf("second request on the same video: queued=%v stored=%+v err=%v", queued, again, err)
+	}
+	due := manual
+	due.VideoID = vid(2)
+	stored, queued, err = st.QueueManualSummary(ctx, due, now, ManualSummaryDailyLimit, true)
+	if err != nil || queued || stored.Manual {
+		t.Fatalf("a due automatic row was overwritten: queued=%v stored=%+v err=%v", queued, stored, err)
+	}
+	if n, _ := st.ManualSummariesToday(ctx, now); n != 1 {
+		t.Fatalf("manual counter = %d, want 1", n)
+	}
+}

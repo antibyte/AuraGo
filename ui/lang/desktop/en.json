@@ -20135,7 +20135,7 @@
   "tubewatch.cap": "Automatic summaries per day (0 = none)",
   "tubewatch.saved": "Settings saved.",
   "tubewatch.no_ytdlp": "yt-dlp is missing: caption transcripts are skipped.",
-  "tubewatch.no_yepapi": "YepAPI is off: the paid transcript step is skipped.",
+  "tubewatch.no_yepapi": "YepAPI is unavailable: the paid transcript step is skipped.",
   "tubewatch.no_stt": "Speech-to-text is unavailable: the audio step is skipped.",
   "tubewatch.no_helper": "No helper LLM is configured.",
   "tubewatch.paused_rate": "YouTube is limiting requests. Checks resume at {{time}}.",

@@ -20133,7 +20133,7 @@
   "tubewatch.cap": "Automatische samenvattingen per dag (0 = geen)",
   "tubewatch.saved": "Instellingen opgeslagen.",
   "tubewatch.no_ytdlp": "yt-dlp ontbreekt: transcripts uit ondertitels worden overgeslagen.",
-  "tubewatch.no_yepapi": "YepAPI staat uit: de betaalde transcriptstap wordt overgeslagen.",
+  "tubewatch.no_yepapi": "YepAPI is niet beschikbaar: de betaalde transcriptstap wordt overgeslagen.",
   "tubewatch.no_stt": "Spraak-naar-tekst is niet beschikbaar: de audiostap wordt overgeslagen.",
   "tubewatch.no_helper": "Er is geen hulp-LLM ingesteld.",
   "tubewatch.paused_rate": "YouTube beperkt verzoeken. Controles gaan verder om {{time}}.",

@@ -968,11 +968,25 @@ function wireWindow(win, id) {
         }, closeWindow);
     }
 
+    // A menu that took the focus gives it back when it closes, unless a press outside the menu dismissed it: then
+    // the focus belongs to the pointer, so the desktop surface keeps its icon keys. Menus that never took the focus
+    // (SDK frames) have no trigger and leave the keyboard in the app.
+    function restoreContextMenuFocus(menu) {
+        const trigger = state.contextMenuTrigger;
+        const pointerOutside = state.contextMenuPointerOutside;
+        state.contextMenuTrigger = null;
+        state.contextMenuPointerOutside = false;
+        if (!trigger || pointerOutside || !trigger.isConnected || typeof trigger.focus !== 'function') return;
+        const active = document.activeElement;
+        if (active === document.body || (active && menu.contains(active))) trigger.focus({ preventScroll: true });
+    }
+
     function closeContextMenu(immediate) {
         if (state.contextMenu) {
             const menu = state.contextMenu;
             state.contextMenu = null;
             reportShellMenus();
+            restoreContextMenuFocus(menu);
             if (immediate || menu.classList.contains('vd-context-menu-closing')) {
                 menu.remove();
             } else {
@@ -980,8 +994,12 @@ function wireWindow(win, id) {
             }
         }
         if (state.contextMenuKeydown) {
-            document.removeEventListener('keydown', state.contextMenuKeydown);
+            document.removeEventListener('keydown', state.contextMenuKeydown, true);
             state.contextMenuKeydown = null;
+        }
+        if (state.contextMenuPointerDown) {
+            document.removeEventListener('pointerdown', state.contextMenuPointerDown, true);
+            state.contextMenuPointerDown = null;
         }
     }
     function closeContextMenuOnEscape(event) {

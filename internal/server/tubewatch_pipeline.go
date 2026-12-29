@@ -134,29 +134,36 @@ type twYepSource struct{ s *Server }
 
 func (twYepSource) Name() string { return "yepapi" }
 
-func (y twYepSource) Available(context.Context) bool {
-	_, err := y.client()
-	return err == nil
-}
+func (y twYepSource) Available(context.Context) bool { return y.s.twYepReady(y.s.ConfigSnapshot()) }
 
 // client applies the same gates as the agent's YepAPI dispatch: enable switches, budget, key.
 func (y twYepSource) client() (*tools.YepAPIClient, error) {
-	cfg := y.s.ConfigSnapshot()
+	return y.s.twYepClient(y.s.ConfigSnapshot())
+}
+
+func (s *Server) twYepClient(cfg *config.Config) (*tools.YepAPIClient, error) {
 	if cfg == nil || !cfg.YepAPI.Enabled || !cfg.YepAPI.YouTube.Enabled {
 		return nil, tubewatch.ErrDisabled
 	}
-	if bt := y.s.BudgetTracker; bt != nil && (bt.IsBlocked("yepapi") || bt.IsCategoryQuotaBlocked("yepapi", cfg.YepAPI.BudgetQuotaPercent)) {
+	if bt := s.BudgetTracker; bt != nil && (bt.IsBlocked("yepapi") || bt.IsCategoryQuotaBlocked("yepapi", cfg.YepAPI.BudgetQuotaPercent)) {
 		return nil, errors.New("YepAPI budget exhausted")
 	}
 	var secrets config.SecretReader
-	if y.s.Vault != nil {
-		secrets = y.s.Vault
+	if s.Vault != nil {
+		secrets = s.Vault
 	}
 	key, err := tools.ResolveYepAPIKey(cfg, secrets)
 	if err != nil {
 		return nil, err
 	}
 	return tools.GetYepAPIClient(key, cfg.YepAPI.BaseURL), nil
+}
+
+// twYepReady is the predicate of the transcript chain itself; the capability list uses it as well, so the
+// settings dialog shows what the chain will really do instead of only the two enable switches.
+func (s *Server) twYepReady(cfg *config.Config) bool {
+	_, err := s.twYepClient(cfg)
+	return err == nil
 }
 
 func (y twYepSource) Fetch(ctx context.Context, v tubewatch.Video, _ tubewatch.Settings) (tubewatch.Transcript, error) {
@@ -286,7 +293,8 @@ type twSTTSource struct{ s *Server }
 func (twSTTSource) Name() string { return "stt" }
 
 func (t twSTTSource) Available(ctx context.Context) bool {
-	return twSTTReady(ctx, t.s.ConfigSnapshot())
+	cfg := t.s.ConfigSnapshot()
+	return twSTTReady(cfg, tools.YtDlpAvailable(ctx, cfg))
 }
 
 // Fetch respects Settings.STTFallback, tools.video_download.allow_transcribe and Settings.STTMaxMinutes;
@@ -427,15 +435,30 @@ func (s *Server) twSenders() twSenders {
 			if err != nil {
 				return fmt.Errorf("Telegram client failed: %s", security.Scrub(err.Error()))
 			}
-			if _, err := bot.Send(newspaperTelegramText(cfg.Telegram.UserID, text)); err != nil {
-				return fmt.Errorf("Telegram send failed: %s", security.Scrub(err.Error()))
+			// The Telegram client takes no context: a hung request would hold the worker's delivery slot, and with
+			// it Service.Close, for the client's whole timeout. The answer is awaited only while the caller's
+			// context lives; the send itself may still finish in the background.
+			sent := make(chan error, 1)
+			go func() {
+				_, err := bot.Send(newspaperTelegramText(cfg.Telegram.UserID, text))
+				sent <- err
+			}()
+			select {
+			case err := <-sent:
+				if err != nil {
+					return fmt.Errorf("Telegram send failed: %s", security.Scrub(err.Error()))
+				}
+				return nil
+			case <-ctx.Done():
+				return fmt.Errorf("Telegram send cancelled: %w", ctx.Err())
 			}
-			return nil
 		},
 		email: func(ctx context.Context, accountID, to, subject, plain, rich string) error {
 			if strings.TrimSpace(accountID) == "" || strings.TrimSpace(to) == "" {
 				return errors.New("email delivery needs an account and a recipient in the TubeWatch settings")
 			}
+			// newspaperSendEmail works with its own two-minute deadline, so a closing service can wait that long
+			// for a delivery that is in flight.
 			_, err := s.newspaperSendEmail(ctx, accountID, to, subject, plain, rich)
 			return err
 		},

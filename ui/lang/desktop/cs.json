@@ -20133,7 +20133,7 @@
   "tubewatch.cap": "Automatická shrnutí za den (0 = žádná)",
   "tubewatch.saved": "Nastavení uloženo.",
   "tubewatch.no_ytdlp": "Chybí yt-dlp: přepisy z titulků se přeskočí.",
-  "tubewatch.no_yepapi": "YepAPI je vypnuté: placený krok přepisu se přeskočí.",
+  "tubewatch.no_yepapi": "YepAPI není k dispozici: placený krok přepisu se přeskočí.",
   "tubewatch.no_stt": "Převod řeči na text není k dispozici: zvukový krok se přeskočí.",
   "tubewatch.no_helper": "Není nastaven žádný pomocný LLM.",
   "tubewatch.paused_rate": "YouTube omezuje požadavky. Kontroly pokračují v {{time}}.",

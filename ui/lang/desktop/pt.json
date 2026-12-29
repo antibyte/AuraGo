@@ -20133,7 +20133,7 @@
   "tubewatch.cap": "Resumos automáticos por dia (0 = nenhum)",
   "tubewatch.saved": "Definições guardadas.",
   "tubewatch.no_ytdlp": "O yt-dlp não está disponível: as transcrições por legendas são ignoradas.",
-  "tubewatch.no_yepapi": "O YepAPI está desligado: o passo de transcrição pago é ignorado.",
+  "tubewatch.no_yepapi": "O YepAPI não está disponível: o passo de transcrição pago é ignorado.",
   "tubewatch.no_stt": "Voz para texto indisponível: o passo de áudio é ignorado.",
   "tubewatch.no_helper": "Nenhum LLM auxiliar configurado.",
   "tubewatch.paused_rate": "O YouTube está a limitar pedidos. As verificações retomam às {{time}}.",

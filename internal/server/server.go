@@ -355,6 +355,7 @@ type Server struct {
 	Newspaper                 *newspaper.Service
 	TubeWatch                 *tubewatch.Service
 	tubeWatchMu               sync.RWMutex // guards TubeWatch: a config reload starts and stops the service at runtime
+	tubeWatchLife             tubeWatchLifecycle
 	Mailer                    *mailer.Service
 	Flows                     *flows.Service
 	flowsCatalog              *flowCatalogEnv
@@ -1282,7 +1283,7 @@ func Start(opts StartOptions) error {
 	s.initCYDCreator()
 	s.initDetective()
 	s.initNewspaper()
-	s.initTubeWatch(serverCtx)
+	s.startTubeWatch(serverCtx)
 	defer s.closeTubeWatch()
 	s.initDockerHosts()
 	s.initMailer(serverCtx)

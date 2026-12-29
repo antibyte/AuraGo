@@ -320,9 +320,15 @@ New app-scoped prefixes must contain no `ad` substring; verify
 - Escape in the Start menu returns focus to a visible launcher. The dock hides the classic start button,
   so use the menu bar or dock launcher there. A hidden search field must never receive the next key.
 - Shell menus opened by `showContextMenu` (`core/menus-and-routing.js`) give focus to the first enabled entry by default.
-  `closeContextMenuOnEscape` supplies arrows, Home and End, Tab and Shift+Tab cycle inside the focused menu,
-  and Escape or choosing an entry returns focus to the opener. The key handler sits on the menu element and
-  disappears with it. Leave `state.contextMenuKeydown` empty. Verify `TestDesktopTubeWatchContextMenuKeyboardBrowser`.
+  `closeContextMenuOnEscape` supplies arrows, Home and End, Tab and Shift+Tab cycle inside the focused menu.
+  A focusing menu registers its keydown and pointerdown handlers on the `document` in the capture phase, guarded by
+  `state.contextMenu === menu`, so the keys keep working when the focus leaves the open menu; `closeContextMenu()`
+  removes both with the same capture flag and returns the focus to `state.contextMenuTrigger` on every closing path,
+  except when a pointer press outside the menu closed it (`state.contextMenuPointerOutside`), because then the focus
+  belongs to the pointer and the desktop keeps its icon keys. `state.contextMenuKeydown` and
+  `state.contextMenuPointerDown` hold those handlers. SDK menus (`focusMenu: false`) keep the element handler, no
+  trigger and no focus return. Verify `TestDesktopTubeWatchContextMenuKeyboardBrowser` and
+  `TestDesktopSDKContextMenuDismissBrowser`.
 - Desktop icon keys (Enter, Delete, F2) act only from the desktop: a focused
   icon, or the page body after the last pointer press landed
   on the desktop surface (`trackDesktopKeyboardScope`). Keys from windows,

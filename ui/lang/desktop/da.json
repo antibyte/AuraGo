@@ -20133,7 +20133,7 @@
   "tubewatch.cap": "Automatiske opsummeringer pr. dag (0 = ingen)",
   "tubewatch.saved": "Indstillinger gemt.",
   "tubewatch.no_ytdlp": "yt-dlp mangler: transskriptioner fra undertekster springes over.",
-  "tubewatch.no_yepapi": "YepAPI er slået fra: det betalte transskriptionstrin springes over.",
+  "tubewatch.no_yepapi": "YepAPI er ikke tilgængelig: det betalte transskriptionstrin springes over.",
   "tubewatch.no_stt": "Tale-til-tekst er ikke tilgængelig: lydtrinnet springes over.",
   "tubewatch.no_helper": "Der er ingen hjælpe-LLM konfigureret.",
   "tubewatch.paused_rate": "YouTube begrænser forespørgsler. Tjek genoptages kl. {{time}}.",
