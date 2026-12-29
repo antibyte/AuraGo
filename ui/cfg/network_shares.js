@@ -2,6 +2,7 @@
 let nsShares = [];
 let nsRuntime = null;
 let nsPermissions = null;
+let nsProbePending = false;
 let nsEditingID = '';
 
 const nsReasonTranslationKeys = {
@@ -201,6 +202,7 @@ function nsAddListValue(button) {
 }
 
 function nsSavedConfigRequired() {
+    if (nsProbePending) return false;
     if (typeof hasUnsavedConfigChanges === 'function' && hasUnsavedConfigChanges()) {
         cfgActionResult.show('ns-action-result', 'warning', t('config.network_shares.save_first'));
         return false;
@@ -311,6 +313,7 @@ function nsNoAvailableRoot() {
 }
 
 function nsCanCreateShare() {
+    if (nsProbePending) return false;
     const permissions = nsPermissions || {};
     const runtime = nsRuntime || {};
     return !!runtime.usable && !nsNoAvailableRoot() && !permissions.readonly && permissions.allow_create &&
@@ -347,8 +350,9 @@ function nsRenderShares() {
             const driftDetail = share.drift
                 ? `<div class="field-help">${escapeHtml(nsLocalizedDrift(share.drift))}</div>`
                 : '';
-            const canUpdate = !nsNoAvailableRoot() && share.mutable && nsPermissions && nsPermissions.allow_update;
-            const canDelete = !nsNoAvailableRoot() && share.mutable && nsPermissions && nsPermissions.allow_delete;
+            const editable = !nsProbePending && !nsNoAvailableRoot() && share.mutable && nsPermissions;
+            const canUpdate = editable && nsPermissions.allow_update;
+            const canDelete = editable && nsPermissions.allow_delete;
             return `<tr class="cfgdev-device-row">
                 <td class="cfgdev-cell cfgdev-cell-name">${escapeHtml(share.name || '')}</td>
                 <td class="cfgdev-cell">${escapeHtml(String(share.protocol || '').toUpperCase())}</td>
@@ -365,13 +369,25 @@ function nsRenderShares() {
 
 async function nsReprobe() {
     if (!nsSavedConfigRequired()) return;
-    await nsRunAction('ns-reprobe-btn', async () => {
-        await nsRequest('/api/network-shares/reprobe', { method: 'POST' });
-        if (await nsLoadStatus() === false) throw new Error(t('config.network_shares.status_failed'));
-        return { status: 'ok', message: t('config.network_shares.reprobe_ok') };
-    });
-    // The toolbar unlock restores the old disabled flag even when the probe changed permissions.
-    nsRefreshCreateButton();
+    nsProbePending = true;
+    try {
+        nsRefreshCreateButton();
+        nsRenderShares();
+        await cfgActionResult(document.getElementById('ns-reprobe-btn'), async () => {
+            await nsRequest('/api/network-shares/reprobe', { method: 'POST' });
+            if (await nsLoadStatus() === false) throw new Error(t('config.network_shares.status_failed'));
+            return { status: 'ok' };
+        }, {
+            target: 'ns-action-result',
+            pending: t('config.network_shares.working'),
+            success: t('config.network_shares.reprobe_ok'),
+            reasonText: nsReasonText
+        });
+    } finally {
+        nsProbePending = false;
+        nsRefreshCreateButton();
+        nsRenderShares();
+    }
 }
 
 const NS_SHARE_DIALOG = 'ns-share-dialog';
@@ -578,15 +594,4 @@ async function nsDeleteShare(button) {
 function nsReasonText(body, ctx) {
     if (body && typeof body === 'object' && body.code) return nsLocalizedError(body.code);
     return '';
-}
-
-// Runs a toolbar action behind its busy button; the reason (a localized error from nsRequest) stays next to it.
-async function nsRunAction(buttonID, action) {
-    return cfgActionResult(document.getElementById(buttonID), action, {
-        target: 'ns-action-result',
-        pending: t('config.network_shares.working'),
-        success: o => (o.body && o.body.message) || t('config.network_shares.action_ok'),
-        reasonText: nsReasonText,
-        lock: '.cfgdev-actions-row button'
-    });
 }

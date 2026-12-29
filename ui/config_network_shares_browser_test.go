@@ -96,6 +96,24 @@ func TestConfigNetworkSharesMissingRootIsReadOnlyBrowser(t *testing.T) {
 		closeModal('ns-share-dialog');
 		const original = window.fetch;
 		let release;
+		window.fetch = (input, options) => String(input) === '/api/network-shares/reprobe'
+			? new Promise(resolve => { release = () => resolve(Response.json({status: 'ok'})); }) : original(input, options);
+		const create = document.getElementById('ns-create-btn');
+		const actions = () => document.querySelectorAll('#ns-share-table button:not(:disabled)').length;
+		const pending = nsReprobe();
+		const locked = create.disabled && !actions();
+		await nsLoadStatus();
+		const stillLocked = create.disabled && !actions();
+		release();
+		await pending;
+		window.fetch = original;
+		return locked && stillLocked && !create.disabled && actions() === 2;
+	}`).Bool() {
+		t.Fatal("a simultaneous status refresh must not release share actions before the active probe finishes")
+	}
+	if !page.MustEval(`async () => {
+		const original = window.fetch;
+		let release;
 		window.fetch = async (input, options) => {
 			if (String(input) !== '/api/network-shares/status') return original(input, options);
 			window.fetch = original;

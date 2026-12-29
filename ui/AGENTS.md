@@ -733,7 +733,8 @@ New app-scoped prefixes must contain no `ad` substring; verify
   before notifying draft listeners. Replace rows only in the changed list
   on Add/Remove and retain the focused field during typing. After Save,
   refresh the visible section from the latest runtime probe. Keep share
-  actions unavailable during refresh. Run the full `TestConfigNetworkShares`
+  actions unavailable throughout a host probe, even if a concurrent
+  status response rebuilds the table. Run the full `TestConfigNetworkShares`
   group with browser tests enabled.
 
 - go2rtc Config treats both absent media enums and legacy empty strings as their
