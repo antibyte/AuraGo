@@ -279,9 +279,14 @@
         }).join('') : `<p class="vs-pop-none">${esc(s, tr(s, 'noJobs', 'No tasks right now.'))}</p>`;
         host.insertAdjacentHTML('beforeend', link);
         syncQueueLink(s);
-        if (focused) {
-            const item = Array.from(host.querySelectorAll('[data-job]')).find(node => node.dataset.job === focused), next = (item || host).querySelector('a,button');
-            if (next) next.focus({ preventScroll: true }); else if (!s.q('[data-jobs-popover]').hidden) s.app.focus({ preventScroll: true });
+        if (focused && !active.isConnected && (document.activeElement === document.body || document.activeElement === document.documentElement)) {
+            const item = Array.from(host.querySelectorAll('[data-job]')).find(node => node.dataset.job === focused);
+            const usable = element => element && !element.disabled && !element.hidden && element.getClientRects().length;
+            const next = Array.from((item || host).querySelectorAll('a,button')).find(usable);
+            const popover = s.q('[data-jobs-popover]'), opener = s.q('[data-action="jobs"]');
+            if (next) next.focus({ preventScroll: true });
+            else if (!popover.hidden && usable(opener)) opener.focus({ preventScroll: true });
+            else s.app.focus({ preventScroll: true });
         }
     }
     // The way from the tasks to the exports: hidden where it leads nowhere.
