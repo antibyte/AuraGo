@@ -10,7 +10,7 @@ class Element {
     set innerHTML(_) { throw new Error('unsafe HTML rendering'); }
 }
 const elements = new Map();
-for (const id of ['status', 'summary', 'history', 'reports', 'progress', 'counts', 'rows', 'start', 'stop', 'target', 'profile', 'report', 'results', 'bindings-panel', 'bindings']) elements.set('selftest-' + id, new Element());
+for (const id of ['status', 'summary', 'history', 'reports', 'progress', 'counts', 'rows', 'start', 'stop', 'target', 'profile', 'report', 'results', 'bindings-panel', 'bindings', 'prerequisites', 'prerequisite-list']) elements.set('selftest-' + id, new Element());
 elements.set('sec-tools', new Element());
 elements.get('selftest-profile').value = 'read';
 const listeners = new Map();
@@ -41,12 +41,20 @@ const previous = { id: previousID, started: '2026-01-01T10:00:00Z', status:'comp
     ] };
 const response = data => Promise.resolve({ ok: true, json: async () => data });
 const document = { hidden: false, getElementById: id => elements.get(id), createElement: () => new Element(), addEventListener: (name, fn) => listeners.set(name, fn) };
-const ctx = { document, console, AbortController, Option: class { constructor(text, value) { this.text = text; this.value = value; } }, t: key => key === 'config.section.ansible.label' ? 'Ansible' : key,
+const ctx = { document, console, AbortController, Option: class { constructor(text, value) { this.text = text; this.value = value; this.disabled = false; } }, t: key => key === 'config.section.ansible.label' ? 'Ansible' : key === 'config.section.evomap.label' ? 'EvoMap' : key,
     setTimeout: fn => { timers.set(++timerID, fn); return timerID; }, clearTimeout: id => timers.delete(id), addEventListener: () => {},
     fetch: (url, options = {}) => { calls++;
         if (options.method === 'POST' && url === '/api/self-tests') { posts++; return new Promise(resolve => { finishStart = data => resolve({ ok: true, json: async () => data }); }); }
         if (url.endsWith('/cancel')) { run.status = 'cancelled'; return response({ cancelled: true }); }
         if (url.endsWith('/catalog')) return response({ inventory: [
+            { name: 'evomap', kind: 'native', enabled: true, callable: false, status: 'missing_node_secret' },
+            { name: 'integration:evomap', kind: 'integration', enabled: true, callable: false, status: 'admin_only' },
+            { name: 'list_skills', kind: 'native', enabled: true, callable: true, status: 'active' },
+            { name: 'list_agent_skills', kind: 'native', enabled: true, callable: true, status: 'active' },
+            { name: 'list_skill_templates', kind: 'native', enabled: true, callable: true, status: 'active' },
+            { name: 'unknown_blocked', kind: 'native', enabled: true, callable: false, status: 'future_status_code' },
+            { name: 'legacy_undefined', enabled: true },
+            { name: 'legacy_null', enabled: true, callable: null, status: null },
             { name: 'filesystem', enabled: true },
             { name: 'integration:ansible', enabled: true },
             { name: 'integration:custom', enabled: true }
@@ -68,9 +76,57 @@ const click = action => listeners.get('click')({ target: { closest: () => ({ dat
     assert.equal(targetOptions.find(option => option.value === 'integration:ansible').text, 'Ansible', 'known integration uses the existing localized config-section label');
     assert.equal(targetOptions.find(option => option.value === 'integration:ansible').value, 'integration:ansible', 'target value remains the technical ID');
     assert.equal(targetOptions.find(option => option.value === 'integration:custom').text, 'integration:custom', 'unknown integration ID stays verbatim');
+    const evomap = targetOptions.find(option => option.value === 'evomap');
+    const evomapIntegration = targetOptions.find(option => option.value === 'integration:evomap');
+    const skillList = targetOptions.find(option => option.value === 'list_skills');
+    const agentSkillList = targetOptions.find(option => option.value === 'list_agent_skills');
+    const skillTemplates = targetOptions.find(option => option.value === 'list_skill_templates');
+    assert.equal(evomap.disabled, true, 'an enabled target with a missing prerequisite cannot be started alone');
+    assert.match(evomap.text, /dashboard\.selftest_target_unavailable/);
+    assert.match(evomap.text, /dashboard\.selftest_target_kind_tool/);
+    assert.doesNotMatch(evomap.text, /missing_node_secret/, 'raw prerequisite codes stay hidden');
+    assert.equal(evomapIntegration.disabled, true, 'the integration target is independently marked unavailable');
+    assert.match(evomapIntegration.text, /EvoMap.*dashboard\.selftest_target_kind_integration/);
+    assert.match(evomapIntegration.text, /dashboard\.selftest_target_unavailable/);
+    assert.doesNotMatch(evomapIntegration.text, /admin_only/);
+    assert.notEqual(evomap.text, evomapIntegration.text, 'the native tool and integration remain visually distinct');
+    assert.equal(skillList.disabled, false, 'a healthy skill-list check stays selectable');
+    assert.equal(agentSkillList.disabled, false, 'the Agent Skill inventory stays selectable');
+    assert.equal(skillTemplates.disabled, false, 'the Skill template inventory stays selectable');
+    assert.equal(targetOptions.find(option => option.value === 'legacy_undefined').disabled, false, 'old inventories without callable stay usable');
+    assert.equal(targetOptions.find(option => option.value === 'legacy_null').disabled, false, 'null callable from old inventories stays usable');
+    assert.equal(targetOptions.find(option => option.value === 'unknown_blocked').disabled, true);
+    assert.doesNotMatch(targetOptions.find(option => option.value === 'unknown_blocked').text, /future_status_code/);
+    assert.equal(targetOptions[0].value, '', 'the all-target choice remains available');
+    assert.equal(targetOptions[0].disabled, false, 'one unavailable target does not lock the full suite');
+    assert.equal(elements.get('selftest-prerequisites').hidden, false);
+    const prerequisiteText = elements.get('selftest-prerequisite-list').children.map(row => row.textContent).join(' · ');
+    assert.match(prerequisiteText, /dashboard\.selftest_evomap_node_secret_missing/);
+    assert.match(prerequisiteText, /dashboard\.selftest_target_probe_unavailable/);
+    assert.match(prerequisiteText, /dashboard\.selftest_target_setup_unavailable/);
+    assert.doesNotMatch(prerequisiteText, /missing_node_secret|admin_only|future_status_code/);
+    const target = elements.get('selftest-target');
+    target.id = 'selftest-target';
+    target.value = 'evomap'; listeners.get('change')({ target });
+    assert.equal(elements.get('selftest-start').disabled, true, 'only the unavailable single target disables Start');
+    click('start'); await flush();
+    assert.equal(posts, 0, 'a disabled individual target never submits a run');
+    target.value = 'integration:evomap'; listeners.get('change')({ target });
+    assert.equal(elements.get('selftest-start').disabled, true, 'the unavailable integration is blocked independently');
+    target.value = 'list_skills'; listeners.get('change')({ target });
+    assert.equal(elements.get('selftest-start').disabled, false, 'another target remains runnable');
+    target.value = ''; listeners.get('change')({ target });
+    assert.equal(elements.get('selftest-start').disabled, false, 'the all-target choice remains runnable');
+    const englishDashboard = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'lang', 'dashboard', 'en.json'), 'utf8'));
     for (const locale of ['cs', 'da', 'de', 'el', 'en', 'es', 'fr', 'hi', 'it', 'ja', 'nl', 'no', 'pl', 'pt', 'sv', 'zh']) {
         const sections = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'lang', 'config', 'sections', locale + '.json'), 'utf8'));
         assert.ok(sections['config.section.ansible.label'], `missing existing Ansible integration label in ${locale}`);
+        assert.ok(sections['config.section.evomap.label'], `missing existing EvoMap integration label in ${locale}`);
+        const dashboard = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'lang', 'dashboard', locale + '.json'), 'utf8'));
+        for (const key of ['target_unavailable', 'target_kind_tool', 'target_kind_integration', 'prerequisites_notice', 'evomap_node_secret_missing', 'agent_skill_manager_unavailable', 'target_admin_only', 'target_permission_denied', 'target_setup_unavailable', 'target_probe_unavailable']) {
+            assert.ok(dashboard['dashboard.selftest_' + key], `missing dashboard.selftest_${key} in ${locale}`);
+        }
+        if (locale !== 'en') assert.notEqual(dashboard['dashboard.selftest_prerequisites_notice'], englishDashboard['dashboard.selftest_prerequisites_notice'], `untranslated prerequisite notice in ${locale}`);
     }
     click('start'); click('start'); await flush();
     assert.equal(posts, 1, 'duplicate start'); assert.equal(elements.get('selftest-start').disabled, true);
@@ -123,5 +179,5 @@ const click = action => listeners.get('click')({ target: { closest: () => ({ dat
     assert.equal(elements.get('selftest-history').value, previousID);
     assert.equal(elements.get('selftest-report').href, '/api/self-tests/' + previousID + '/report.md');
     assert.equal(elements.get('selftest-start').disabled, false);
-    console.log('Self-test dashboard: saved-run labels, verdict counts/progress, duplicate prevention, safe rendering, polling, stop and downloads passed.');
+    console.log('Self-test dashboard: target prerequisites, saved-run labels, verdict counts/progress, duplicate prevention, safe rendering, polling, stop and downloads passed.');
 })().catch(error => { console.error(error); process.exitCode = 1; });
