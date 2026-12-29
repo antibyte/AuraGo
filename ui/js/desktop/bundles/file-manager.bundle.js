@@ -2761,108 +2761,6 @@
         if (isLiveInstance(instance)) withInstance(instance, () => refresh());
     }
 
-    function propertiesViewSnapshot(instance) {
-        const pane = instance.splitViewEnabled ? instance[instance.activePane + 'Pane'] : null;
-        return {
-            pane,
-            path: normalizeFmPath(pane ? pane.currentPath : instance.currentPath),
-            generation: pane ? pane.navigationGeneration : instance.navigationGeneration
-        };
-    }
-
-    function propertiesViewStillMatches(instance, view) {
-        if (!view) return false;
-        if (view.pane) {
-            return instance.splitViewEnabled &&
-                (instance.leftPane === view.pane || instance.rightPane === view.pane) &&
-                normalizeFmPath(view.pane.currentPath) === view.path &&
-                view.pane.navigationGeneration === view.generation;
-        }
-        return !instance.splitViewEnabled && normalizeFmPath(instance.currentPath) === view.path &&
-            instance.navigationGeneration === view.generation;
-    }
-
-    function refreshOpenPropertiesForFile(instance, directory, files) {
-        const dialogs = instance && instance.propertiesDialogs;
-        if (!(dialogs instanceof Set)) return;
-        const directoryKey = normalizeFmPath(directory);
-        const byPath = new Map((Array.isArray(files) ? files : []).map(file => [normalizeFmPath(file.path), file]));
-        for (const record of dialogs) {
-            if (!record.dialog.isConnected) {
-                dialogs.delete(record);
-                continue;
-            }
-            if (record.directory !== directoryKey || !propertiesViewStillMatches(instance, record.view)) continue;
-            const file = byPath.get(record.path);
-            if (!file) continue;
-            const size = record.dialog.querySelector('[data-fm-prop="size"]');
-            const modified = record.dialog.querySelector('[data-fm-prop="modified"]');
-            if (size && file.type !== 'directory') size.textContent = fmtBytes(file.size);
-            if (modified) modified.textContent = formatDate(file.modified);
-        }
-    }
-
-    // Properties dialog
-    async function showProperties(file) {
-        const instance = fm;
-        if (!file) return;
-        const view = propertiesViewSnapshot(instance);
-        const path = normalizeFmPath(file.path);
-        const directory = normalizeFmPath(parentPath(file.path));
-        const opener = document.activeElement;
-        const isDir = file.type === 'directory';
-        let itemCount = '';
-        if (isDir) {
-            try {
-                const result = isRemote(instance) ? await storageJSON(storageURL('files', storageLocation(file.path, instance))) : await api('/api/desktop/files?path=' + encodeURIComponent(file.path));
-                if (!isLiveInstance(instance) || !propertiesViewStillMatches(instance, view)) return;
-                const count = Array.isArray(result.files) ? result.files.length : 0;
-                itemCount = `<div class="fm-prop-row"><span class="fm-prop-label">${esc(t('desktop.fm.prop_items'))}</span><span class="fm-prop-value">${esc(count)}</span></div>`;
-            } catch (_) {}
-        }
-        const mimeRow = file.mime_type ? `<div class="fm-prop-row"><span class="fm-prop-label">${esc(t('desktop.fm.prop_mime'))}</span><span class="fm-prop-value">${esc(file.mime_type)}</span></div>` : '';
-        const modeRow = file.mode ? `<div class="fm-prop-row"><span class="fm-prop-label">${esc(t('desktop.fm.prop_permissions'))}</span><span class="fm-prop-value">${esc(file.mode)}</span></div>` : '';
-        const createdRow = file.created ? `<div class="fm-prop-row"><span class="fm-prop-label">${esc(t('desktop.fm.prop_created'))}</span><span class="fm-prop-value">${esc(formatDate(file.created))}</span></div>` : '';
-
-        const overlay = document.createElement('dialog');
-        overlay.className = 'fm-modal-overlay';
-        overlay.setAttribute('aria-modal', 'true');
-        const typeLabel = isDir ? t('desktop.fm.prop_folder') : t('desktop.fm.prop_file');
-        const titleId = 'fm-properties-title-' + Math.random().toString(36).slice(2);
-        overlay.setAttribute('aria-labelledby', titleId);
-        overlay.innerHTML = `<div class="fm-modal fm-properties">
-            <div class="fm-modal-title" id="${titleId}">${esc(t('desktop.fm.properties_title'))}</div>
-            <div class="fm-prop-body">
-                <div class="fm-prop-row"><span class="fm-prop-label">${esc(t('desktop.fm.prop_name'))}</span><span class="fm-prop-value">${esc(file.name)}</span></div>
-                <div class="fm-prop-row"><span class="fm-prop-label">${esc(t('desktop.fm.prop_type'))}</span><span class="fm-prop-value">${esc(typeLabel)}</span></div>
-                <div class="fm-prop-row"><span class="fm-prop-label">${esc(t('desktop.fm.prop_size'))}</span><span class="fm-prop-value" data-fm-prop="size">${esc(isDir ? '\u2014' : fmtBytes(file.size))}</span></div>
-                <div class="fm-prop-row"><span class="fm-prop-label">${esc(t('desktop.fm.prop_location'))}</span><span class="fm-prop-value">${esc(parentPath(file.path) || '/')}</span></div>
-                ${mimeRow}
-                ${modeRow}
-                <div class="fm-prop-row"><span class="fm-prop-label">${esc(t('desktop.fm.prop_modified'))}</span><span class="fm-prop-value" data-fm-prop="modified">${esc(formatDate(file.modified))}</span></div>
-                ${createdRow}
-                ${itemCount}
-            </div>
-            <div class="fm-modal-actions">
-                <button type="button" class="fm-btn primary" data-close>${esc(t('desktop.ok'))}</button>
-            </div>
-        </div>`;
-        document.body.appendChild(overlay);
-        const record = { dialog: overlay, path, directory, view };
-        (instance.propertiesDialogs ||= new Set()).add(record);
-        overlay.addEventListener('close', () => {
-            instance.propertiesDialogs?.delete(record);
-            overlay.remove();
-            if (!isLiveInstance(instance)) return;
-            if (opener && opener.isConnected && typeof opener.focus === 'function') opener.focus({ preventScroll: true });
-            else focusFileItem(file.path);
-        }, { once: true });
-        overlay.querySelector('[data-close]').addEventListener('click', () => overlay.close());
-        overlay.addEventListener('click', e => { if (e.target === overlay) overlay.close(); });
-        overlay.showModal();
-        overlay.querySelector('[data-close]').focus();
-    }
-
     // Drag and drop
 
     function fileManagerDragPayload(path) {
@@ -3959,6 +3857,108 @@
 ;
 /* ui/js/desktop/file-manager/advanced-actions.js */
     // Advanced File Operations & Favorites for File Manager
+
+    function propertiesViewSnapshot(instance) {
+        const pane = instance.splitViewEnabled ? instance[instance.activePane + 'Pane'] : null;
+        return {
+            pane,
+            path: normalizeFmPath(pane ? pane.currentPath : instance.currentPath),
+            generation: pane ? pane.navigationGeneration : instance.navigationGeneration
+        };
+    }
+
+    function propertiesViewStillMatches(instance, view) {
+        if (!view) return false;
+        if (view.pane) {
+            return instance.splitViewEnabled &&
+                (instance.leftPane === view.pane || instance.rightPane === view.pane) &&
+                normalizeFmPath(view.pane.currentPath) === view.path &&
+                view.pane.navigationGeneration === view.generation;
+        }
+        return !instance.splitViewEnabled && normalizeFmPath(instance.currentPath) === view.path &&
+            instance.navigationGeneration === view.generation;
+    }
+
+    function refreshOpenPropertiesForFile(instance, directory, files) {
+        const dialogs = instance && instance.propertiesDialogs;
+        if (!(dialogs instanceof Set)) return;
+        const directoryKey = normalizeFmPath(directory);
+        const byPath = new Map((Array.isArray(files) ? files : []).map(file => [normalizeFmPath(file.path), file]));
+        for (const record of dialogs) {
+            if (!record.dialog.isConnected) {
+                dialogs.delete(record);
+                continue;
+            }
+            if (record.directory !== directoryKey || !propertiesViewStillMatches(instance, record.view)) continue;
+            const file = byPath.get(record.path);
+            if (!file) continue;
+            const size = record.dialog.querySelector('[data-fm-prop="size"]');
+            const modified = record.dialog.querySelector('[data-fm-prop="modified"]');
+            if (size && file.type !== 'directory') size.textContent = fmtBytes(file.size);
+            if (modified) modified.textContent = formatDate(file.modified);
+        }
+    }
+
+    // Properties dialog
+    async function showProperties(file) {
+        const instance = fm;
+        if (!file) return;
+        const view = propertiesViewSnapshot(instance);
+        const path = normalizeFmPath(file.path);
+        const directory = normalizeFmPath(parentPath(file.path));
+        const opener = document.activeElement;
+        const isDir = file.type === 'directory';
+        let itemCount = '';
+        if (isDir) {
+            try {
+                const result = isRemote(instance) ? await storageJSON(storageURL('files', storageLocation(file.path, instance))) : await api('/api/desktop/files?path=' + encodeURIComponent(file.path));
+                if (!isLiveInstance(instance) || !propertiesViewStillMatches(instance, view)) return;
+                const count = Array.isArray(result.files) ? result.files.length : 0;
+                itemCount = `<div class="fm-prop-row"><span class="fm-prop-label">${esc(t('desktop.fm.prop_items'))}</span><span class="fm-prop-value">${esc(count)}</span></div>`;
+            } catch (_) {}
+        }
+        const mimeRow = file.mime_type ? `<div class="fm-prop-row"><span class="fm-prop-label">${esc(t('desktop.fm.prop_mime'))}</span><span class="fm-prop-value">${esc(file.mime_type)}</span></div>` : '';
+        const modeRow = file.mode ? `<div class="fm-prop-row"><span class="fm-prop-label">${esc(t('desktop.fm.prop_permissions'))}</span><span class="fm-prop-value">${esc(file.mode)}</span></div>` : '';
+        const createdRow = file.created ? `<div class="fm-prop-row"><span class="fm-prop-label">${esc(t('desktop.fm.prop_created'))}</span><span class="fm-prop-value">${esc(formatDate(file.created))}</span></div>` : '';
+
+        const overlay = document.createElement('dialog');
+        overlay.className = 'fm-modal-overlay';
+        overlay.setAttribute('aria-modal', 'true');
+        const typeLabel = isDir ? t('desktop.fm.prop_folder') : t('desktop.fm.prop_file');
+        const titleId = 'fm-properties-title-' + Math.random().toString(36).slice(2);
+        overlay.setAttribute('aria-labelledby', titleId);
+        overlay.innerHTML = `<div class="fm-modal fm-properties">
+            <div class="fm-modal-title" id="${titleId}">${esc(t('desktop.fm.properties_title'))}</div>
+            <div class="fm-prop-body">
+                <div class="fm-prop-row"><span class="fm-prop-label">${esc(t('desktop.fm.prop_name'))}</span><span class="fm-prop-value">${esc(file.name)}</span></div>
+                <div class="fm-prop-row"><span class="fm-prop-label">${esc(t('desktop.fm.prop_type'))}</span><span class="fm-prop-value">${esc(typeLabel)}</span></div>
+                <div class="fm-prop-row"><span class="fm-prop-label">${esc(t('desktop.fm.prop_size'))}</span><span class="fm-prop-value" data-fm-prop="size">${esc(isDir ? '\u2014' : fmtBytes(file.size))}</span></div>
+                <div class="fm-prop-row"><span class="fm-prop-label">${esc(t('desktop.fm.prop_location'))}</span><span class="fm-prop-value">${esc(parentPath(file.path) || '/')}</span></div>
+                ${mimeRow}
+                ${modeRow}
+                <div class="fm-prop-row"><span class="fm-prop-label">${esc(t('desktop.fm.prop_modified'))}</span><span class="fm-prop-value" data-fm-prop="modified">${esc(formatDate(file.modified))}</span></div>
+                ${createdRow}
+                ${itemCount}
+            </div>
+            <div class="fm-modal-actions">
+                <button type="button" class="fm-btn primary" data-close>${esc(t('desktop.ok'))}</button>
+            </div>
+        </div>`;
+        document.body.appendChild(overlay);
+        const record = { dialog: overlay, path, directory, view };
+        (instance.propertiesDialogs ||= new Set()).add(record);
+        overlay.addEventListener('close', () => {
+            instance.propertiesDialogs?.delete(record);
+            overlay.remove();
+            if (!isLiveInstance(instance)) return;
+            if (opener && opener.isConnected && typeof opener.focus === 'function') opener.focus({ preventScroll: true });
+            else focusFileItem(file.path);
+        }, { once: true });
+        overlay.querySelector('[data-close]').addEventListener('click', () => overlay.close());
+        overlay.addEventListener('click', e => { if (e.target === overlay) overlay.close(); });
+        overlay.showModal();
+        overlay.querySelector('[data-close]').focus();
+    }
 
     function toggleFavorite(path) {
         const loc = storageLocation(path);

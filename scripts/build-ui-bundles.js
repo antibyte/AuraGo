@@ -101,6 +101,7 @@ const desktopMainParts = [
   'ui/js/desktop/apps/quickconnect-rdp.js',
   'ui/js/desktop/core/menus-and-routing.js',
   'ui/js/desktop/apps/editor-filemenu.js',
+  'ui/js/desktop/apps/webamp-keyboard.js',
   'ui/js/desktop/apps/planning-gallery-music.js',
   'ui/js/desktop/apps/quickconnect-files.js',
   'ui/js/desktop/apps/quickconnect-upload-queue.js',

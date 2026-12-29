@@ -7849,7 +7849,9 @@ Verification (System World):
 
 - `file-manager/` (under `ui/js/desktop/file-manager/`, bundled to
   `file-manager.bundle.js`) - File Manager restore and empty-trash menus follow
-  the Trash restore contract above. New-file templates, new-file default
+  the Trash restore contract above. `advanced-actions.js` owns the properties dialog
+  and its refresh checks for the original directory, pane and navigation.
+  New-file templates, new-file default
   names, and ZIP/rename success toasts follow the i18n keys in Local
   Contracts. No child DOX file needed.
 - `galaxa-modes.js` - Game mode contracts (`gauntlet`, `hyperdrive`, `mirror`)
@@ -8269,8 +8271,9 @@ Verification (System World):
   `webampHasRoomForDoubleSize()` finds at least 640x640 px in
   `vd-window-layer`; cramped desktops keep the classic 275 px size, and
   Webamp's own menu can still toggle the mode. `openApp('music-player')`
-  starts the standalone player. Bind names, focus and keyboard actions to
-  the portal's controls after rendering and release bindings on disposal.
+  starts the standalone player. `webamp-keyboard.js` binds names, focus and
+  keyboard actions to the portal's controls after rendering and releases
+  bindings on disposal.
   Mirror expansion of its separate menu portal for clicks and keyboard
   navigation. Escape must return focus to the menu button.
   Keep the Webamp skin and vendored library unchanged. The separate

@@ -178,8 +178,10 @@ func TestDesktopMusicPlayerAccessibleControlsBrowser(t *testing.T) {
 		window.WEBAMP_TRACK_SCAN_LIMIT = 1000;
 		window.WEBAMP_AUDIO_PATTERN = /\.(mp3|wav|flac|ogg|m4a|opus)$/i;
 	}`)
-	if err := page.AddScriptTag("", normalizeAssetText(mustReadUIFile(t, "js/desktop/apps/planning-gallery-music.js"))); err != nil {
-		t.Fatalf("load Music Player source: %v", err)
+	for _, name := range []string{"webamp-keyboard.js", "planning-gallery-music.js"} {
+		if err := page.AddScriptTag("", normalizeAssetText(mustReadUIFile(t, "js/desktop/apps/"+name))); err != nil {
+			t.Fatalf("load Music Player source %s: %v", name, err)
+		}
 	}
 	page.MustEval(`() => {
 		window.closeWindow = id => { window.__closedWindow = id; disposeWebampMusic(id); };
