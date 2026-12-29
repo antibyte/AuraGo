@@ -424,6 +424,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   branches with unchanged ancestry. Pack the active unindexed vertex range.
   Sort alpha surfaces and surviving window boxes back to front within each
   render order. Keep cutouts, additive draws and volumetric effects separate.
+  Test camera and sun bounds independently. Skip shadow-only work when
+  the current pass graph omits the sun map. Use local box bounds directly
+  only on untransformed static batches. Enclose the full movement of foam.
   `gpu-pipelines.js` owns bindings and classic render/compute layouts.
   `webgpu.js` prepares the optional `gpu-ultra.js` pipelines once per device
   on demand. Keep a cold device selectable (`rayAvailable`) and report
@@ -1310,7 +1313,12 @@ search, before and after cuts.
   `precipitation.js` keeps material in the two low bits of the local paving
   alpha channel and the highest remaining cover in the upper six. Update
   affected areas after cuts. Use this same mask for rain and both renderers.
+  Keep weather seeds in world space. Cull whole streaks before the roof
+  lookup and refresh the visible range on camera turns and zoom even at fixed time.
   Keep sheltered floors dry and wet soil rough with a faint grazing sheen.
+  On Ultra, ripple only nearby exposed pools in rain. Stop the ripples
+  under reduced motion. Share the classic WebGPU cloud profile between
+  the sky and reflection misses.
   On classic Ultra, keep depth-based reflections on wet paving, flat roofs and water.
   Blend into world-space radiance and sky where the depth buffer has no reliable hit.
   The ray-traced level traces its mirror rays instead.

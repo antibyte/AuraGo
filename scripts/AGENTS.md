@@ -211,7 +211,9 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   CPU timings outside the pass/fail checks.
   `test-voxel-territory-integrity.mjs` covers partial bearings, contact
   release, damage order, post contests and incremental route parity on
-  all maps. `test-voxel-territory-rendering.mjs` checks transparent draws,
+  all maps. `test-voxel-territory-rendering.mjs` checks transparent draws
+  and re-entry, independent camera and sun culling, skipped shadow uploads,
+  weather coverage after turns, zoom and roof changes,
   occluder exclusion for cutouts, transform invalidation, vertex ranges,
   dark weapon finishes, clear optic apertures, packed material IDs, grain continuity
   after cuts, exposed metal faces, blade and blood tags and asynchronous profile cleanup.

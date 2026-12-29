@@ -69,13 +69,16 @@ fn trace(origin: vec3f, direction: vec3f, budget: i32) -> vec4f {
 }
 
 fn screenHit(p: vec3f,dir: vec3f,rough: f32) -> vec4f {
+    // Keep the ray homogeneous until each sample's perspective divide.
+    let origin=f.vp*vec4f(p,1);
+    let direction=f.vp*vec4f(dir,0);
     var along=0.11;
     var stepSize=0.13;
     for(var i=0;i<20;i++){
         let start=along;
         along+=stepSize;
         stepSize*=1.18;
-        let vp=f.vp*vec4f(p+dir*along,1);
+        let vp=origin+direction*along;
         let uv=screen(vp);
         if(vp.w<0.05 || !inside(uv)){break;}
         let pixel=vec2i(uv*f.size.xy);
@@ -87,11 +90,11 @@ fn screenHit(p: vec3f,dir: vec3f,rough: f32) -> vec4f {
         var a=start; var b=along;
         for(var j=0;j<4;j++){
             let mid=(a+b)*0.5;
-            let v=f.vp*vec4f(p+dir*mid,1);
+            let v=origin+direction*mid;
             let surfaceZ=textureLoad(depth,vec2i(screen(v)*f.size.xy),0);
             if(surfaceZ<v.z/v.w){a=mid;}else{b=mid;}
         }
-        let coords=screen(f.vp*vec4f(p+dir*b,1));
+        let coords=screen(origin+direction*b);
         let ix=vec2i(coords*f.size.xy);
         let normal=textureLoad(surface,ix,0).xyz*2.-1.;
         let edge=1.-smoothstep(0.78,1.,2.*max(abs(coords.x-0.5),abs(coords.y-0.5)));
@@ -151,9 +154,10 @@ fn transport(@builtin(global_invocation_id) id: vec3u){
         if(actual.a<0.99){
             let behind=trace(start,dir,select(24,46,f.counts.y>2.));
             // Limit bright outliers from coarser off-screen window cells.
-            let sky=atmosphere(dir)*0.79;
-            let peak=max(behind.r,max(behind.g,behind.b));
-            outside=select(sky,behind.rgb/(1.+peak*rough*2.7),behind.w>0.);
+            if(behind.w>0.){
+                let peak=max(behind.r,max(behind.g,behind.b));
+                outside=behind.rgb/(1.+peak*rough*2.7);
+            }else{outside=atmosphere(dir)*0.79;}
             if(p.y< -0.75){outside*=0.12;}
         }
         let reflected=mix(outside,actual.rgb,actual.a);

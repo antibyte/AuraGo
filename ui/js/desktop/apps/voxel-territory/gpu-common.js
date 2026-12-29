@@ -43,12 +43,24 @@ fn atmosphere(ray: vec3f) -> vec3f {
     let alignment=max(0.,dot(ray,f.sun.xyz));
     let up=max(0.,ray.y);
     let uv=ray.xz/(up+0.19)*2.1+vec2f(f.eye.w*0.014,0.);
-    let cloud=smoothstep(0.3,0.82,noise(uv)*0.68+0.32*noise(uv*3.1));
+    var density=noise(uv)*0.68+0.32*noise(uv*3.1);
+    if(f.counts.y>=3.){
+        let detail=vec2f(uv.x-uv.y,uv.x+uv.y);
+        density+=0.15*(noise(detail*6.5+f.eye.w*0.008)-0.5)+0.067*(noise(uv*28.)-0.5);
+    }
+    let cloud=smoothstep(0.3,0.82,density);
     let night=f.sky.w;
     let base=mix(f.fog.rgb,f.sky.rgb,smoothstep(-0.05,0.71,up));
-    let lit=mix(base,f.fog.rgb*(0.6+alignment*0.55),cloud*0.59);
+    var lit=mix(base,f.fog.rgb*(0.6+alignment*0.55),cloud*0.59);
+    if(f.counts.y>=3.){
+        // Backlight the thin shoulders of the same clouds seen in reflections.
+        let height=smoothstep(0.025,0.34,up);
+        let rim=smoothstep(0.31,0.51,density)*(1.-smoothstep(0.51,0.66,density));
+        lit*=1.-0.35*height*cloud*cloud;
+        lit+=f.sunTint.rgb*rim*height*(0.1+pow(alignment,6.))*mix(0.46,0.074,night);
+    }
     let halo=pow(alignment,24.)*0.31+pow(alignment,460.)*1.35+smoothstep(0.9996,0.99994,alignment)*3.;
-    let stars=step(0.9988,hash(floor(ray*320.)))*night*smoothstep(0.03,0.33,up);
+    let stars=step(0.9988,hash(floor(ray*320.)))*night*smoothstep(0.03,0.33,up)*select(1.,1.-cloud,f.counts.y>=3.);
     return lit+f.sunTint.rgb*halo*(1.-0.68*cloud)*mix(1.,0.22,night)+stars*0.41;
 }
 fn grade(c: vec3f) -> vec3f {

@@ -228,7 +228,7 @@ export function drawLists(cache) {
         for (let i = 0; i < children.length; i++) visit(children[i], hud, mat, moved);
     }
     const paneBounds = new WeakMap();
-    let projection, depthAxis;
+    let projection, depthAxis, shadows;
     function alpha(item, node, center) {
         const m = node.material;
         item.order = node.renderOrder;
@@ -277,11 +277,13 @@ export function drawLists(cache) {
             if (!g.boundingSphere) g.computeBoundingSphere();
             for (let j = 0; j < item.instances; j++) {
                 node.getMatrixAt(j, transform);
-                point.copy(g.boundingSphere.center).applyMatrix4(transform).applyMatrix4(node.matrixWorld);
+                // Cull the individual panes and foam before sorting their draw calls.
+                bounds.copy(g.boundingSphere).applyMatrix4(transform).applyMatrix4(node.matrixWorld);
+                if (!camera.intersectsSphere(bounds)) continue;
                 const one = Object.assign(items[itemCount++] ??= {}, item);
                 one.start += j;
                 one.instances = 1;
-                alpha(one, node, point);
+                alpha(one, node, bounds.center);
             }
             return;
         }
@@ -367,7 +369,7 @@ export function drawLists(cache) {
         // fire sources once, rather than replaying their WebGL slice meshes.
         if (m.isShaderMaterial && !u?.bulbs) return;
         if (!g.attributes.position?.count || !g.drawRange.count || g.index?.count === 0) return;
-        let visible = true, cast = !hud && node.castShadow;
+        let visible = true, cast = shadows && !hud && node.castShadow;
         if (!hud && node.frustumCulled) {
             if (node.isInstancedMesh) {
                 if (!node.boundingSphere) node.computeBoundingSphere();
@@ -379,6 +381,12 @@ export function drawLists(cache) {
             bounds.applyMatrix4(node.matrixWorld);
             visible = camera.intersectsSphere(bounds);
             cast = cast && shadow.intersectsSphere(bounds);
+            // Wide, flat batches have oversized spheres. Cuts only remove indices.
+            if ((visible || cast) && g.userData.boxes && !node.isInstancedMesh && node.matrixWorld.equals(identity)) {
+                if (!g.boundingBox) g.computeBoundingBox();
+                visible = visible && camera.intersectsBox(g.boundingBox);
+                cast = cast && shadow.intersectsBox(g.boundingBox);
+            }
             if (!visible && !cast) return;
         }
         if (node.userData.uniformPart && !hud && !m.transparent && !m.map && g.index) {
@@ -450,7 +458,8 @@ export function drawLists(cache) {
         projection = vp.elements;
         depthAxis = projection[15] === 0 ? 3 : 2;
         camera.setFromProjectionMatrix(vp);
-        shadow.setFromProjectionMatrix(lightVP);
+        shadows = !!lightVP;
+        if (shadows) shadow.setFromProjectionMatrix(lightVP);
         batches.clear();
         used = 0;
         frame++;
