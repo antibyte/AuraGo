@@ -154,7 +154,7 @@ type FileEntry struct {
 	MIMEType  string    `json:"mime_type,omitempty"`
 	Mount     string    `json:"mount,omitempty"`
 	Mode      string    `json:"mode,omitempty"`
-	Created   time.Time `json:"created,omitempty"`
+	Created   time.Time `json:"created,omitzero"`
 }
 
 // AppManifest describes a browser-side desktop application.
