@@ -2625,7 +2625,12 @@
             });
             window.AuraDesktopFileHistory?.record(renamed, t('desktop.file_history_move'));
             if (!isLiveInstance(instance)) return;
-            withInstance(instance, () => refresh(input && document.activeElement === input ? nextPath : ''));
+            if (input && document.activeElement === input) {
+                withInstance(instance, () => refresh(nextPath));
+            } else {
+                instance.callbacks.refreshDesktop?.();
+                await refreshLocalFileMetadata(nextPath);
+            }
         } catch (err) {
             if (!isLiveInstance(instance)) return;
             withInstance(instance, () => {
@@ -4751,7 +4756,7 @@
         }
     }
 
-    async function storageOperation(instance, work, focusResult = false) {
+    async function storageOperation(instance, work, rename = null) {
         if (!isLiveInstance(instance) || instance.storageBusy) return false;
         const controller = new AbortController();
         instance.storageBusy = controller;
@@ -4766,16 +4771,18 @@
         let complete = false;
         try {
             const result = await work(controller.signal, message => { overlay.querySelector('[data-storage-progress]').textContent = message; });
-            if (focusResult && instance.navigationGeneration === generation && overlay.contains(document.activeElement)) {
+            if (rename?.restoreFocus && instance.navigationGeneration === generation && overlay.contains(document.activeElement)) {
                 focusPath = result?.path || '';
             }
             complete = true;
         } catch (err) { storageNotify(instance, err); }
         finally {
             overlay.remove(); instance.storageBusy = null;
+            const affected = view => !rename || locationKey(view.storage) === rename.directory;
             instances.forEach(other => {
                 if (!isLiveInstance(other)) return;
-                for (const pane of [other.leftPane, other.rightPane]) if (pane) pane.loading = true;
+                for (const pane of [other.leftPane, other.rightPane]) if (pane && affected(pane)) pane.loading = true;
+                if (!affected(other)) return;
                 withInstance(other, () => navigate(storageLocation(), false, other === instance ? focusPath : ''));
             });
         }
@@ -4836,7 +4843,9 @@
     function storageRename(path, newName, restoreFocus = false) {
         const instance = fm, source = storageLocation(path);
         if (isReadonly() || !newName.trim() || baseName(path) === newName.trim()) return;
-        return storageOperation(instance, (signal, progress) => storageTransfer(instance, source, storageChildLocation({ ...source, path: parentPath(path), item_id: source.parent_id }, newName.trim()), 'move', signal, progress), restoreFocus);
+        const destination = storageChildLocation({ ...source, path: parentPath(path), item_id: source.parent_id }, newName.trim());
+        return storageOperation(instance, (signal, progress) => storageTransfer(instance, source, destination, 'move', signal, progress),
+            { directory: locationKey(storageLocation()), restoreFocus });
     }
 
     async function storageDelete() {

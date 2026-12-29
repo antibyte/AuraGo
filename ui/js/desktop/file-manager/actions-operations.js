@@ -86,7 +86,12 @@
             });
             window.AuraDesktopFileHistory?.record(renamed, t('desktop.file_history_move'));
             if (!isLiveInstance(instance)) return;
-            withInstance(instance, () => refresh(input && document.activeElement === input ? nextPath : ''));
+            if (input && document.activeElement === input) {
+                withInstance(instance, () => refresh(nextPath));
+            } else {
+                instance.callbacks.refreshDesktop?.();
+                await refreshLocalFileMetadata(nextPath);
+            }
         } catch (err) {
             if (!isLiveInstance(instance)) return;
             withInstance(instance, () => {

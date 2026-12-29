@@ -222,7 +222,7 @@
         }
     }
 
-    async function storageOperation(instance, work, focusResult = false) {
+    async function storageOperation(instance, work, rename = null) {
         if (!isLiveInstance(instance) || instance.storageBusy) return false;
         const controller = new AbortController();
         instance.storageBusy = controller;
@@ -237,16 +237,18 @@
         let complete = false;
         try {
             const result = await work(controller.signal, message => { overlay.querySelector('[data-storage-progress]').textContent = message; });
-            if (focusResult && instance.navigationGeneration === generation && overlay.contains(document.activeElement)) {
+            if (rename?.restoreFocus && instance.navigationGeneration === generation && overlay.contains(document.activeElement)) {
                 focusPath = result?.path || '';
             }
             complete = true;
         } catch (err) { storageNotify(instance, err); }
         finally {
             overlay.remove(); instance.storageBusy = null;
+            const affected = view => !rename || locationKey(view.storage) === rename.directory;
             instances.forEach(other => {
                 if (!isLiveInstance(other)) return;
-                for (const pane of [other.leftPane, other.rightPane]) if (pane) pane.loading = true;
+                for (const pane of [other.leftPane, other.rightPane]) if (pane && affected(pane)) pane.loading = true;
+                if (!affected(other)) return;
                 withInstance(other, () => navigate(storageLocation(), false, other === instance ? focusPath : ''));
             });
         }

@@ -114,5 +114,23 @@ const other=document.querySelector('#two [data-path="Documents/two/two.txt"]');o
 await list('other.txt');
 if(document.activeElement!==other)throw Error('delayed rename listing stole focus');
 if(fmTest.mutations.filter(m=>m.new_path===directory+'/final.txt').length!==1)throw Error('unchanged name submitted a mutation');
+fmTest.holdMutations=true;
+submit('a33','renamed-a33.txt');
+await waitA(()=>fmTest.pendingMutations.length===1);
+const patch=fmTest.mutations.at(-1);
+if(patch.old_path!==directory+'/a33'||patch.new_path!==directory+'/renamed-a33.txt')throw Error('wrong pending rename');
+document.querySelector('#one [data-action="search-toggle"]').click();
+const search=document.querySelector('#one .fm-search-input');
+search.value='a';search.dispatchEvent(new Event('input',{bubbles:true}));
+const area=()=>document.querySelector('#one [data-fm-main]');
+area().scrollTop=area().scrollHeight;
+const offset=area().scrollTop;
+if(!offset||document.activeElement!==search||loaded('other.txt'))throw Error('filter or scroll did not take effect');
+fmTest.pendingMutations.shift()();fmTest.holdMutations=false;
+await waitA(()=>fmTest.pending[directory]?.length);
+const names=[...Array.from({length:33},(_,i)=>'a'+i),'renamed-a33.txt','other.txt'];
+fmTest.resolve(directory,names.map(name=>({path:directory+'/'+name,name,type:'file',size:1})));
+await waitA(()=>loaded('renamed-a33.txt')&&!loaded('a33'));
+if(loaded('other.txt')||document.activeElement!==search||search.value!=='a'||Math.abs(area().scrollTop-offset)>1)throw Error('delayed rename cleared filter, focus or position');
 }`)
 }

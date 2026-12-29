@@ -78,6 +78,45 @@ test.conflictNext=true;key(input,'Enter');
 await wait(()=>root().querySelector('[data-path="taken (1).txt"]'),'WebDAV rename copy');
 if(test.transfers.length!==2||test.transfers[1].destination.path!=='taken (1).txt'||test.transfers[1].mode!=='move')throw Error('rename did not use conflict decision');
 if(document.activeElement!==root().querySelector('[data-path="taken (1).txt"]'))throw Error('focus did not follow actual rename destination');`,
+		"split_rename_preserves_other_pane": `
+const beforeFetch=fetch,dir='Documents/long-local',target='taken (1).txt';
+const local=Array.from({length:64},(_,i)=>'row-'+i+'.txt').concat('excluded.txt');
+const listing=(names,path='')=>new Response(JSON.stringify({files:names.map(name=>({path:path+name,name,type:'file',size:3}))}),{headers:{'Content-Type':'application/json'}});
+let release,committed=false;
+window.fetch=async(url,options)=>{
+ const u=new URL(url,location.origin);
+ if(u.pathname==='/api/desktop/files'&&u.searchParams.get('path')===dir)return listing(local,dir+'/');
+ if(u.pathname==='/api/desktop/storage/files'&&committed)return listing(['taken.txt',target]);
+ const answer=await beforeFetch(url,options);
+ if(u.pathname==='/api/desktop/storage/transfer'&&answer.ok){
+  await new Promise(resolve=>{release=resolve;});committed=true;
+ }
+ return answer;
+};
+click('[data-action="toggle-split"]');
+const pane=side=>root().querySelector('.fm-pane[data-pane="'+side+'"]');
+const item=()=>pane('right').querySelector('[data-path="'+dir+'/row-63.txt"]');
+pane('right').querySelector('[data-path="Documents/same.txt"]').focus();
+FileManager.navigateTo('one',dir);await wait(item,'long local pane');
+pane('left').querySelector('[data-path="Documents/same.txt"]').focus();
+click('[data-storage-provider="webdav"]');
+const remote=()=>pane('left').querySelector('[data-path="same.txt"]');
+await wait(remote,'WebDAV source');
+const key=(el,key)=>el.dispatchEvent(new KeyboardEvent('keydown',{key,bubbles:true,cancelable:true}));
+remote().focus();key(remote(),'F2');
+const input=root().querySelector('[data-rename-input]');input.value='taken.txt';
+test.conflictNext=true;key(input,'Enter');
+await wait(()=>release,'held transfer');
+if(test.transfers.length!==2||test.transfers[1].destination.path!==target)throw Error('missing conflict copy');
+item().focus();click('[data-action="search-toggle"]');
+const search=root().querySelector('.fm-search-input');search.value='row-';search.dispatchEvent(new Event('input',{bubbles:true}));
+const right=item(),main=right.closest('[data-fm-main]');right.focus();main.scrollTop=main.scrollHeight;
+const offset=main.scrollTop;
+if(!offset||document.activeElement!==right||!pane('right').classList.contains('active')||main.querySelectorAll('[data-path]').length!==64)throw Error('failed local pane setup');
+release();await wait(()=>!document.querySelector('[data-storage-cancel]'),'transfer completion');
+if(document.activeElement!==right||!right.isConnected||Math.abs(main.scrollTop-offset)>1||search.value!=='row-')throw Error('background transfer reset local focus, rows or offset');
+pane('left').querySelector('[data-path]').focus();
+await wait(()=>pane('left').querySelector('[data-path="'+target+'"]')&&!remote(),'stale remote source after rename');`,
 		"split_local_metadata_preserves_cloud": `
 const beforeFetch=fetch,failures=[];
 let rev=1;

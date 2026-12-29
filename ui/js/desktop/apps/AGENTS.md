@@ -7884,7 +7884,9 @@ Verification (System World):
   for each pane independently, including an inactive local pane beside WebDAV.
   Restore the list offset after the last batch only when the user has not
   scrolled again. Resolve keyboard rename focus from the executed transfer,
-  since conflict handling may have changed the destination.
+  since conflict handling may have changed the destination. After a delayed
+  rename, update the affected directory without resetting another pane or
+  replacing the search field in use.
   Verify `TestFileManagerWindowAsyncAndRenameBrowser`,
   `TestDesktopCloudStorageReviewBrowser`, `TestFileManagerSplitIncrementalRenderingBrowser`,
   `TestFileManagerResponsiveSplitAndPreviewFocusBrowser`
