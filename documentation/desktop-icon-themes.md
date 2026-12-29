@@ -1,12 +1,87 @@
-# Desktop icon themes
+# Desktop icons and fonts
 
 Papirus remains the default. Settings → Appearance also offers WhiteSur,
 Windows XP, Tela, Candy, Fluent and Buuf. Tela and Fluent each remember their
 own folder color (`standard` initially). Selecting a complete Desktop design
-still applies that design's icon preset atomically; later customizations persist.
-Existing settings storage and API are unchanged; no database migration is needed.
+applies that design's icon preset atomically. Individual app overrides persist.
+Registry version 6 adds installed resources with a pre-migration backup.
 
-## Sources and reproduction
+## Install and use icons and fonts
+
+Open **Icons** or **Fonts** from the Desktop app list. Installation is scoped
+to this AuraGo Desktop registry. Nothing is written to the operating system's
+font folders, icon directories or other users' browser profiles.
+
+- **Library** lists the installed and bundled choices. Preview a set or type
+  your own sample and adjust its size. **Apply** changes the Desktop setting.
+  You can also select installed entries in **Settings → Appearance**.
+- **Icons → By app** lets you select any user-facing built-in or installed
+  app, search a set by icon name, then click the artwork to save it. Right-click
+  a Start menu entry or an app shortcut and choose **Change icon** to go
+  directly to its picker. **Use image** accepts PNG, JPEG, SVG, WebP or ICO
+  up to 8 MiB. The browser scales the image proportionally onto a transparent
+  192 × 192 canvas. Only a normalized PNG is saved.
+- Explicit app choices survive theme changes. **Reset** returns an app to
+  automatic selection. **Remove** deletes the selected installed resource
+  and restores the default for any dependent setting or icon. Bundled sets
+  stay available. Read-only desktops can browse and preview.
+- **Discover** displays local previews, download sizes and source/license
+  links. **Install** is the only catalog operation that requests files from
+  GitHub. Choose **Apply** once AuraGo has verified and installed the download.
+  The server must have HTTPS access to `codeload.github.com` and
+  `raw.githubusercontent.com` for the respective downloads. Installed
+  resources continue to work offline.
+
+### Local files and matching
+
+**Add pack** accepts ZIP, TAR, TAR.GZ/TGZ, TAR.BZ2 and TAR.XZ archives with a
+[freedesktop icon theme](https://specifications.freedesktop.org/icon-theme/latest/).
+Keep `index.theme` and the referenced directories together. A surrounding
+directory is fine. For archives containing multiple variants, the importer
+selects a single main theme. Use separate archives to install distinct variants.
+
+The importer reads `Directories`, `ScaledDirectories`, `Inherits`, fixed,
+threshold and scalable size ranges, and scale factors. Static SVG and PNG
+are supported. Legacy XPM2 rows and XPM3 string tables with common colors
+are converted to PNG. Setup programs and active or externally linked SVG
+content are excluded. Aliases are resolved only inside the archive.
+The shell maps familiar Linux names such as `system-file-manager` and
+`utilities-terminal` to Desktop apps. It prefers a directory with matching
+size and scale, then the closest physical size. Missing icons fall through to
+installed parents, an installed `hicolor` theme and the bundled artwork.
+A manually selected icon pins the chosen file even when the global set changes.
+
+**Add font** accepts individual TTF, OTF, WOFF or WOFF2 faces. The browser
+loads them as private FontFace entries. The selection applies to Desktop
+interface text. Applications that set a specific font, document formatting,
+code editors and sandboxed frames retain their own typography.
+
+### Storage, limits and catalog maintenance
+
+The Desktop registry stores the library, icon indexes, app choices and resource
+bytes in `desktop_appearance`. Bootstrap includes only descriptors and choices.
+The admin-only `/api/desktop/appearance` endpoint serves the index, fonts and
+artwork by opaque IDs. A package and its index are committed together.
+Identical file content reuses the installed entry. The library accepts up to
+128 packages and 384 MiB of stored resource data. The upload limits are
+80 MiB per archive and 16 MiB per font. Expanded archives, entry counts,
+individual images and decoded pixel counts have separate bounds.
+
+The optional sets are [Numix Circle](https://github.com/numixproject/numix-icon-theme-circle),
+[La Capitaine](https://github.com/keeferrourke/la-capitaine-icon-theme),
+[Paper](https://github.com/snwh/paper-icon-theme) and
+[Moka](https://github.com/snwh/moka-icon-theme). Font files come from
+[Google Fonts](https://github.com/google/fonts/tree/main/ofl).
+`internal/desktop/appearance_catalog.go` pins the revision, expected byte count
+and SHA-256 per download. Update these together after reviewing the upstream
+license and testing a real import. The endpoint accepts a catalog ID only.
+Keep local artwork, rendered type samples and attribution in
+`ui/img/desktop-appearance/` aligned with the catalog.
+
+Run `go test ./internal/desktop ./internal/server ./ui -run DesktopAppearance`.
+Set `AURAGO_RUN_BROWSER_SMOKE=1` for the interactive Chrome fixture.
+
+## Bundled theme sources and reproduction
 
 The reviewed selection is in `assets/desktop-icon-themes/`. `sources.json` pins
 full revisions and SHA-256 hashes, and each theme JSON maps individual semantic
@@ -75,7 +150,9 @@ Manifest version 2 keeps the existing `icons`/`aliases` shape and adds
 `actions.light`, `actions.dark`, `action_aliases`, `folder_colors` and
 `folder_variants.<color>`. Older manifests remain valid. The shared
 `ui/js/desktop/icon-theme-resolver.js` is bundled into both the Desktop shell
-and SDK, so aliases and roles use the same resolution rules.
+and SDK, so aliases and roles use the same resolution rules for bundled
+themes. Private library assets stay in the shell. Embedded SDK frames use
+the bundled Papirus fallback when the selected set is private.
 
 `iconMarkup` and `AuraDesktop.ui.icon(name, {size, usage})` accept `icon`,
 `folder` and `action`. File managers and dialogs mark directories explicitly;

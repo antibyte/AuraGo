@@ -31,7 +31,8 @@
         if (typeof themeIconPath === 'function' && typeof settingValue === 'function') {
             const explicit = String(key || '').includes(':') ? String(key).split(':')[0] : '';
             const selected = (state.iconThemeManifests || {})[explicit || settingValue('appearance.icon_theme')];
-            const path = selected && selected.actions && themeIconPath(key, 'action');
+            const path = selected?.actions ? themeIconPath(key, 'action', size || 16) :
+                state.linuxIcons?.length && linuxIconPath(key, 'action', size || 16);
             if (path) return themedArtworkMarkup(path, key, miniIconName(key), className, size || 16, true);
         }
         const name = miniIconName(key);

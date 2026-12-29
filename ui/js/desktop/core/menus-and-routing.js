@@ -586,6 +586,7 @@
         }
         if (appId) {
             const appIsBuiltin = isBuiltinApp(appId);
+            items.push({ label: t('desktop.look_change_icon'), icon: 'image', action: () => openApp('icons', { targetApp: appId }) });
             items.push({ id: 'delete-app', label: t('desktop.context_delete_app'), icon: 'trash', fallback: 'X', disabled: appIsBuiltin, danger: true, action: () => deleteDesktopApps(desktopBatchAppIds(btn)) });
         }
         if (kind !== 'dashboard') {
@@ -610,6 +611,7 @@
             { id: 'app-windows', label: t('desktop.window_app_list'), icon: 'grid', fallback: 'W', disabled: !hasWindows,
                 action: () => openDesktopWindowOverview({ mode: 'app-group', appId, opener: overviewOpener }) },
             { label: t('desktop.context_add_to_desktop'), icon: 'desktop', fallback: 'D', action: () => addDesktopShortcut(appId) },
+            { label: t('desktop.look_change_icon'), icon: 'image', action: () => openApp('icons', { targetApp: appId }) },
             { separator: true },
             pinned
                 ? { label: t('desktop.unpin_from_dock'), icon: 'pin', fallback: '-', disabled: desktopReadonly(), action: () => toggleDockPin(appId) }
@@ -1682,6 +1684,13 @@
         }
         if (appId === 'sheets' && window.SheetsApp && typeof window.SheetsApp.render === 'function') {
             return window.SheetsApp.render(contentEl(id), id, officeAppContext(context));
+        }
+        if (appId === 'icons' || appId === 'fonts') {
+            return window.DesktopAppearanceApp.render(contentEl(id), id, appId, {
+                api, esc, t, state, fmtBytes, settingValue, saveDesktopPreference, loadBootstrap, desktopReadonly,
+                iconMarkup, iconForApp, appName, userFacingApps, appearanceURL, desktopIconIndex, linuxIconFile,
+                desktopFontFamily, confirmDialog, openApp, targetApp: context.targetApp
+            });
         }
         if (appId === 'settings') {
             if (!window.SettingsApp) {

@@ -1422,6 +1422,8 @@
             'system-info': { width: 800, height: 600 },
             'log-viewer': { width: 920, height: 640 },
             systemguard: { width: 880, height: 650 },
+            icons: { width: 920, height: 676 },
+            fonts: { width: 920, height: 676 },
             'disk-management': { width: 850, height: 620 },
             'svg-magic': { width: 860, height: 600 },
             'agent-chat': { width: 800, height: 620 },
@@ -1729,6 +1731,10 @@
         const existing = (context && context.forceNew) ? null : findExistingAppWindow(appId, context || {});
         if (existing) {
             focusWindow(existing.id);
+            if (appId === 'icons' && context?.targetApp) {
+                existing.context.targetApp = context.targetApp;
+                window.DesktopAppearanceApp?.selectApp(existing.id, context.targetApp);
+            }
             // reload: true shows an installed app anew, for the program that has just published it.
             if (context && context.reload === true && !isBuiltinApp(appId)) {
                 renderAppContent(existing.id, appId, existing.context);

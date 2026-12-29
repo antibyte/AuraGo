@@ -53,7 +53,8 @@ type mediaMount struct {
 // Service owns the virtual desktop workspace and registry database.
 type Service struct {
 	readOnlyOverride    atomic.Pointer[bool]
-	plantMu             sync.Mutex // Serializes actions for the one shared Leafy plant.
+	plantMu             sync.Mutex   // Serializes actions for the one shared Leafy plant.
+	appearanceMu        sync.RWMutex // Keeps validated package references alive through a settings commit.
 	mu                  sync.Mutex
 	cfg                 Config
 	db                  *sql.DB
@@ -79,6 +80,7 @@ type Service struct {
 	cacheAllWidgets    []Widget
 	cacheShortcuts     []Shortcut
 	cacheSettings      map[string]string
+	cacheAppearance    *AppearanceLibrary
 	cacheAppsValid     bool
 	cacheWidgetsValid  bool
 	cacheShortsValid   bool
@@ -399,7 +401,7 @@ func (s *Service) ensureReady(ctx context.Context) error {
 }
 
 func (s *Service) migrateLocked(ctx context.Context) error {
-	const registryVersion = "5"
+	const registryVersion = "6"
 	var hasRegistry, hasMeta bool
 	if err := s.db.QueryRowContext(ctx, `SELECT
 		EXISTS(SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name IN
@@ -415,7 +417,7 @@ func (s *Service) migrateLocked(ctx context.Context) error {
 		}
 	}
 	if hasRegistry && version != registryVersion {
-		if _, err := dbutil.BackupSQLite(ctx, s.db, s.cfg.DBPath+".registry-v5.bak"); err != nil {
+		if _, err := dbutil.BackupSQLite(ctx, s.db, s.cfg.DBPath+".registry-v"+registryVersion+".bak"); err != nil {
 			return fmt.Errorf("back up desktop registry before migration: %w", err)
 		}
 	}
@@ -424,6 +426,14 @@ func (s *Service) migrateLocked(ctx context.Context) error {
 			key TEXT PRIMARY KEY,
 			value TEXT NOT NULL
 		)`,
+		`CREATE TABLE IF NOT EXISTS desktop_appearance (
+			pack TEXT NOT NULL,
+			item TEXT NOT NULL,
+			data BLOB NOT NULL,
+			PRIMARY KEY (pack, item)
+		) WITHOUT ROWID`,
+		`CREATE INDEX IF NOT EXISTS desktop_appearance_summary ON desktop_appearance(item)
+			WHERE item IN ('info', 'override')`,
 		`CREATE TABLE IF NOT EXISTS desktop_apps (
 			id TEXT PRIMARY KEY,
 			name TEXT NOT NULL,
@@ -796,6 +806,10 @@ func (s *Service) Bootstrap(ctx context.Context) (BootstrapPayload, error) {
 			return BootstrapPayload{}, err
 		}
 		s.cacheSettings = settings
+		s.cacheAppearance, err = s.appearanceLibrary(ctx)
+		if err != nil {
+			return BootstrapPayload{}, err
+		}
 		s.cacheSettingsValid = true
 	}
 
@@ -818,6 +832,7 @@ func (s *Service) Bootstrap(ctx context.Context) (BootstrapPayload, error) {
 		Widgets:       s.cacheWidgets,
 		AllWidgets:    s.cacheAllWidgets,
 		Settings:      s.cacheSettings,
+		Appearance:    s.cacheAppearance,
 		IconCatalog:   DesktopIconCatalog(s.cacheSettings),
 	}
 
