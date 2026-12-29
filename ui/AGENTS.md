@@ -537,6 +537,9 @@ New app-scoped prefixes must contain no `ad` substring; verify
   Only inherently wide workspaces use horizontal scrolling inside the content
   area, with the titlebar outside that scrollport. Keep mobile maximization and
   the wide-app classification consistent, including viewport/orientation changes.
+  On touch screens, plain Fruity windows reserve the full 52 px mobile titlebar
+  before the first content row. Check `TestDesktopAuroraBrowser` with
+  `AURAGO_SETTINGS_SIDEBAR_FOCUS=1` in addition to mobile layout coverage.
   Automatic mobile fullscreen retains normal pixel bounds and ends on return to
   desktop mode, including minimized windows; explicit maximization stays intact.
   Preserve touch scrolling, reachable filters/actions and existing app state;

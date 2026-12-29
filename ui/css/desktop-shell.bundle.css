@@ -5586,6 +5586,7 @@
         --vd-mobile-taskbar-reserve: calc(116px + env(safe-area-inset-bottom, 0px));
     }
 
+.desktop-body[data-theme="fruity"] .vd-window:not(.has-window-menu, .no-titlebar),
 .vd-window,
 .vd-window.maximized,
 .vd-window.vd-mobile-forced-maximized {
