@@ -390,7 +390,41 @@ await check('helm-route-flight-yields-on-input-hail-intercept-and-real-encounter
     }
 });
 
-await check('helm-route-gate-waits-for-the-fare-and-keeps-the-port-through-a-save', async () => {
+await check('helm-only-the-travelling-ship-leaves-local-traffic-until-drop-out', () => {
+    const { w, s } = routeFlight();
+    fly(s, w, 3, HANDS_OFF, () => s.travel?.phase === 'travel');
+    assert.equal(s.travel?.phase, 'travel');
+    const p = s.ents[0];
+    const trader = (dx) => ship(s, w, { dx, dy: 0, role: 'trader', stance: 'neutral', disabled: 30 });
+    const pass = trader(14);
+    pass.vx = -180;
+    trader(700);
+    trader(714).vx = -180;
+    const before = [p.hp, p.shield, pass.hp, pass.shield];
+    const events = fly(s, w, 1 / 60, HANDS_OFF);
+    assert.deepEqual([p.hp, p.shield, pass.hp, pass.shield], before, 'a trader can pass through the departure point');
+    assert.ok(events.some((e) => e.type === 'collide' && e.a !== p.id && e.b !== p.id), 'other traffic still collides');
+    fly(s, w, 3, HANDS_OFF, () => s.travel?.phase === 'drop');
+    assert.equal(s.travel?.phase, 'drop');
+    Object.assign(pass, { x: p.x + 14, y: p.y, vx: -180, vy: 0 });
+    const arrival = fly(s, w, 1 / 60, HANDS_OFF);
+    assert.ok(arrival.some((e) => e.type === 'collide' && e.a === p.id), 'collisions resume on drop-out');
+});
+
+await check('helm-rejected-navigation-keeps-the-current-flight', () => {
+    const { w, s, dest } = routeFlight();
+    fly(s, w, 0.9, HANDS_OFF);
+    const travel = s.travel;
+    assert.ok(travel && s.flags.routeFlight);
+    for (const nav of [{ kind: 'body', id: 'missing' }, { kind: 'ship', id: -1 }, { kind: 'jump', id: 99999 }]) {
+        assert.equal(ST.sim.setNav(s, nav), null);
+        assert.ok(s.travel === travel && s.flags.routeFlight && s.nav.id === dest);
+    }
+    ST.sim.setNav(s, null);
+    assert.ok(!s.flags.routeFlight && !s.travel && !s.nav.kind);
+});
+
+function gateFlight() {
     const w = career('trade');
     const g = ST.world.galaxy(w).gates[0];
     const dest = ST.galaxy.galaxy(w.seed, g.toG).systems.flatMap((sys) => ST.galaxy.dockables(sys))[0];
@@ -408,6 +442,11 @@ await check('helm-route-gate-waits-for-the-fare-and-keeps-the-port-through-a-sav
     s.flags.routeFlight = 'depart';
     fly(s, w, 2, HANDS_OFF);
     assert.ok(s.flags.routePaused && !s.jump && !s.autopilot && !s.travel);
+    return { w, g, dest, fee, s, r, gate };
+}
+
+await check('helm-route-gate-waits-for-the-fare-and-keeps-the-port-through-a-save', async () => {
+    const { w, g, dest, fee, s, r } = gateFlight();
     const prompts = [];
     let approved = false;
     r.S.kit = { confirm: async (o) => { prompts.push(o.message.params.cr.cr); return approved; } };
@@ -430,6 +469,71 @@ await check('helm-route-gate-waits-for-the-fare-and-keeps-the-port-through-a-sav
     assert.ok(saved.ok);
     deq(saved.world.course, w.course);
     assert.ok(!ST.sim.create(saved.world).flags.routeFlight, 'loading restores the route but never starts moving');
+});
+
+await check('helm-marking-and-flying-to-a-gate-wait-for-the-crossing', async () => {
+    const { w, s, r } = gateFlight();
+    let prompts = 0;
+    r.S.kit = { confirm: async () => { prompts++; return true; } };
+    ST.sim.setNav(s, { kind: 'body', id: s.info.docks[0] });
+    assert.ok(ST.sim.setAutopilot(s, true).ok);
+    assert.ok(await r.actions.setNav({ kind: 'gate' }));
+    assert.ok(!s.autopilot && !prompts, 'a new marker cannot inherit the previous autopilot');
+
+    put(s, 0, s.info.ring - 200);
+    s.flags.routeFlight = 'depart';
+    r.actions.handlers.jump();
+    await Promise.all(r.S.jobs);
+    fly(s, w, 6, HANDS_OFF);
+    assert.ok(s.flags.routePaused && !s.jump && !prompts, 'no early fare dialog during a transfer');
+    r.actions.handlers.jump();
+    await Promise.all(r.S.jobs);
+    fly(s, w, 12, HANDS_OFF);
+    assert.ok(s.end?.kind === 'gate' && prompts === 1);
+});
+
+await check('helm-gate-approval-is-for-one-attempt-and-the-current-flight', async () => {
+    const { w, s, r } = gateFlight();
+    let prompts = 0;
+    r.S.kit = { confirm: async () => ++prompts === 1 };
+    const h = r.actions.handlers;
+    h.jump();
+    await Promise.all(r.S.jobs);
+    assert.ok(s.jump?.gate);
+    h.jump();
+    await Promise.all(r.S.jobs);
+    assert.ok(!s.jump && prompts === 1, 'cancelling never asks for payment');
+    h.jump();
+    await Promise.all(r.S.jobs);
+    assert.ok(!s.jump && prompts === 2, 'a cancelled charge leaves no permission to pay');
+
+    r.S.kit.confirm = async () => true;
+    h.jump();
+    const other = flight(w);
+    r.S.sim = other;
+    r.actions.presetNav(other);
+    await Promise.all(r.S.jobs);
+    r.S.kit.confirm = async () => false;
+    h.jump();
+    await Promise.all(r.S.jobs);
+    assert.ok(!other.jump && !other.autopilot && !s.jump && !r.S.holds);
+});
+
+await check('helm-resuming-an-interrupted-gate-keeps-the-next-legs', async () => {
+    const { w, s, r } = gateFlight();
+    let prompts = 0;
+    r.S.kit = { confirm: async () => { prompts++; return true; } };
+    r.press();
+    await Promise.all(r.S.jobs);
+    s.alert = 1;
+    fly(s, w, 0.1, HANDS_OFF);
+    assert.ok(s.flags.routePaused && !s.jump);
+    s.alert = 0;
+    r.actions.handlers.autopilot();
+    await Promise.all(r.S.jobs);
+    fly(s, w, 12, HANDS_OFF);
+    assert.equal(prompts, 2);
+    assert.ok(s.end?.kind === 'gate' && s.flags.routeFlight && !s.flags.routePaused);
 });
 
 await check('helm-first-trip-leads-to-the-buyer-in-the-home-system', () => {

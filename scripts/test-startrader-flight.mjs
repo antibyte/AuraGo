@@ -2537,6 +2537,10 @@ await check('flight-guide-objective', GUIDE, () => {
     assert.equal(id(env, mkSim()), 'jump_blocked');
     env = guideEnv({ hop: { kind: 'gate', s: 0, toG: 1 } });
     assert.equal(env.ST.hudGuide.objective(mkWorld(), mkSim(), gkeys).params.system, 'Gal B');
+    env.ST.sim.canJump = () => ({ ok: false, reason: 'near_body', need: 100 });
+    env.ST.nextStep = { now: () => ({ id: 'fly', key: 'startrader.next.fly_gate', action: 'autopilot', params: { name: 'Gal B' } }) };
+    const gate = mkSim({ nav: { kind: 'gate' } });
+    assert.equal(env.ST.hudGuide.objective(mkWorld(), gate, gkeys).step?.key, 'startrader.next.fly_gate', 'guide the ship to the gate even near a planet');
 });
 
 await check('flight-guide-legend-quiet', GUIDE, () => {
@@ -2553,6 +2557,32 @@ await check('flight-guide-legend-quiet', GUIDE, () => {
     assert.equal(G.quiet({ flags: { guide: 4, tipsOff: true } }), true);
     assert.equal(G.quiet({ flags: { tipsOff: true } }), false, 'legacy with tips off keeps the old toasts as before');
     assert.equal(G.quiet(null), false);
+});
+
+await check('touch-prompts-use-the-control-labels', HUD.concat(GUIDE), () => {
+    const env = makeEnv();
+    const { host, hud } = mkHud(env, { fill: (k, p) => k === 'startrader.hud.jump_ready' ? 'JUMP [J] · ' + p.name : fill(k, p) });
+    const sim = mkSim({ nav: { kind: 'jump', id: 3, x: 12400, y: 0 } });
+    const world = mkWorld();
+    env.ST.sim.canJump = () => ({ ok: true, reason: null, need: 0 });
+    env.ST.sim.landInfo = () => null;
+    env.ST.galaxy = { system: () => ({ name: 'Vean' }) };
+    const prompt = byClass(hud.root, 'stt-hud-land')[0];
+    hud.update(sim, world, frame());
+    assert.equal(prompt.textContent, 'JUMP [J] · Vean');
+    host.querySelector = (q) => q === '.stt-touch:not([hidden])' ? {} : null;
+    hud.update(sim, world, frame());
+    assert.equal(prompt.textContent, 'JUMP · Vean');
+
+    const guide = guideEnv({ hop: { kind: 'jump', s: 3 } });
+    const g = guide.ST.hudGuide.create({ host: hud.root, el: elHelper(guide), t: (k) => k.endsWith('goal_jump') ? '{key}' : k });
+    world.flags = { guide: 3 };
+    world.player.ship.fuel = 60;
+    g.update(sim, world, frame());
+    const goal = byClass(g.root, 'stt-hud-guide-goal')[0];
+    assert.equal(byClass(goal, 'stt-hud-guide-cap')[0].textContent, 'startrader.input.jump');
+    g.dispose();
+    hud.dispose();
 });
 
 await check('flight-guide-dom', GUIDE, () => {

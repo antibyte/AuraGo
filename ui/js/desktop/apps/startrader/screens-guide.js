@@ -303,7 +303,7 @@
                 ]),
                 el('ol', { className: 'stt-guide-steps' }, steps),
                 el('p', { className: 'stt-guide-card__money', text: fill('startrader.guide.welcome.money', { money: { cr: w && w.player ? w.player.credits : 0 } }) }),
-                el('div', { className: 'stt-guide-card__acts' }, [go, o.tab() === 'market' ? review : null, skip])
+                el('div', { className: 'stt-guide-card__acts' }, [go, findTarget({ kind: 'planner' }) ? review : null, skip])
             ]));
             paintPortraits();
         }
@@ -358,7 +358,10 @@
             }
             if (target.kind === 'launch') return foot.querySelector('.stt-hub__launch');
             if (target.kind === 'fly') return foot.querySelector('.stt-hub__hop');
-            if (target.kind === 'planner') return content.querySelector('.stt-deals__title');
+            if (target.kind === 'planner') {
+                const button = o.tab() === 'market' && content.querySelector('.stt-deals__title');
+                return button && button.dataset.guide === 'true' ? button : null;
+            }
             if (target.kind === 'good') {
                 const goods = content.querySelectorAll('.stt-good');
                 for (let i = 0; i < goods.length; i++) if (goods[i].dataset.id === target.id) return goods[i];
@@ -436,7 +439,7 @@
             }
             return {
                 tab: o.tab(), dockId: ctx.dock() ? ctx.dock().id : '', selected: sel && sel === pickedId ? sel : '',
-                planner: !!content.querySelector('.stt-deals__title'),
+                planner: !!findTarget({ kind: 'planner' }),
                 mapReady: !!content.querySelector('.stt-map__actions .stt-btn--primary:not([disabled])'),
                 hasCourse: !!(ctx.actions && typeof ctx.actions.course === 'function' && safe(() => ctx.actions.course(), null))
             };

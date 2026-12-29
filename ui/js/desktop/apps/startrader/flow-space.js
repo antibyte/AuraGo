@@ -44,7 +44,6 @@
         S.deathCause = null;
         S.deathDone = false;
         S.viewBusy = false;
-        S.gateOk = null;
         S.freeze = false;
         S.modelWait = false;
 
@@ -480,7 +479,6 @@
             if (nav && sim.flags && sim.flags.routeFlight && world.course) next.flags.routeFlight = 'depart';
             // arrival: name the system; when the course ended here and no port waits, say what comes next
             guard(() => S.toast(ST.flowLogic.arrivalToast(next.nav.kind ? null : courseResult, ST.world.system(world).name), 'info'), 'arrive');
-            S.gateOk = null;
             ac.showNews(jumped.news);
             if (r && r.strained) {
                 const days = Math.round((r.days || 0) * 10) / 10;
@@ -694,7 +692,6 @@
             resetSimState();
             const nav = presetNav(sim, dockId);
             if (nav && follow && world.course) sim.flags.routeFlight = 'depart';
-            S.gateOk = null;
             S.transition('space');
             const entered = enterSpace('launch');
             ac.showNews(launched.news);

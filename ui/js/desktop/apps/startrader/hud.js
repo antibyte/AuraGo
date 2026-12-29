@@ -261,7 +261,10 @@
         prompts.appendChild(sweep.root);
         prompts.appendChild(land);
 
-        [top, ticker, dash, target.root, sosBtn, prompts].forEach((n) => root_.appendChild(n));
+        const contact = mk('div', 'stt-hud-contact');
+        contact.appendChild(target.root);
+        contact.appendChild(prompts);
+        [top, ticker, dash, contact, sosBtn].forEach((n) => root_.appendChild(n));
         const panels = [top, dash, target.root, prompts];
         if (o.host && typeof o.host.appendChild === 'function') o.host.appendChild(root_);
 
@@ -660,6 +663,13 @@
             return t(nv.kind === 'gate' ? 'startrader.hud.nav_gate' : (nv.kind === 'ship' ? 'startrader.hud.nav_ship' : 'startrader.hud.nav_jump'));
         }
 
+        function showPrompt(kind, text) {
+            const touch = o.host && o.host.querySelector && o.host.querySelector('.stt-touch:not([hidden])');
+            setHidden(land, false);
+            setAttr(land, 'data-kind', kind);
+            setText(land, touch && kind === 'ready' ? text.replace(/ \[[JL]\]/, '') : text);
+        }
+
         // The landing prompt: LAND [L] inside the range of a port, the reason when it is blocked, and a body without a port.
         function writeLand(sim, world) {
             let info = null;
@@ -671,9 +681,7 @@
             if (sim.travel || sim.jump || (jumpPrompt && !(info && info.kind === 'ready'))) {
                 // a ready jump takes the landing prompt's place unless a port is in landing range
                 if (jumpPrompt && !sim.travel) {
-                    setHidden(land, false);
-                    setAttr(land, 'data-kind', 'ready');
-                    setText(land, jumpPrompt);
+                    showPrompt('ready', jumpPrompt);
                 } else {
                     setHidden(land, true);
                 }
@@ -693,9 +701,7 @@
                 const why = info.deny ? res(info.deny) : fill('startrader.sim.reason.' + info.reason, {});
                 text = fill('startrader.hud.land_blocked', { name, reason: why });
             }
-            setHidden(land, false);
-            setAttr(land, 'data-kind', info.kind);
-            setText(land, text);
+            showPrompt(info.kind, text);
         }
 
         function writeTravel(sim, world) {

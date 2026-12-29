@@ -140,9 +140,14 @@ The modules whose `kind` is `core` in `modules.json` run in Node. The Go guard r
   The Janus strings live in the `startrader.hub.janus` family of `f2.json`.
 - `ST.course.plot` keeps a validated optional system or body ID in `course.target`. Keep old paths without a target valid.
   `ST.simTravel.follow` uses normal travel, autopilot and jump rules. Only the course persists. Interrupt on manual control,
-  threats, calls and signals. Never infer consent to a gate fee from a course. Test with `test-startrader-helm.mjs`.
+  threats, calls and signals. Marking a gate never authorizes payment. Ask in `gateAction` for each crossing attempt.
+  Drop consent on cancellation or a changed flight. Test with `test-startrader-helm.mjs`.
+- Quick travel retains the departure coordinates until drop-out. Exclude only the player from local collisions during
+  the `travel` phase. Keep traffic, spool and arrival collisions live.
 - `ST.simWeapons` owns projectile prediction, pulse cost and deflection. Share timings between the HUD and both views.
   `flow-space-audio.js` projects impact and flyby directions through the active view. Keep audio state out of saves.
+- When touch controls are visible, name the buttons in flight hints. Keep landing and travel prompts clear of thumb
+  controls in portrait and landscape. Check 320×568 and 568×320 with the guide on.
 - `galaxy-routes.js` reuses outgoing jumps for one range and fuel rate per cached galaxy. Return
   copies of itinerary legs to callers and keep avoid lists local to each search. `galaxy-layout.js`
   keeps cumulative weights only for the fixed planet and moon tables. Keep draw order and seeds
@@ -169,7 +174,8 @@ The modules whose `kind` is `core` in `modules.json` run in Node. The Go guard r
   end button; its replies say what they cost.
 - `ST.deals.plans` excludes loss-making sales and protected cargo. Revalidate quotes in `execute`, use the real trades
   on a private copy and commit the complete order with its course. Keep the single-order destination (`ST.deals.bound`)
-  as the fallback in `ST.nextStep.harbour` when no exact destination was chosen.
+  as the fallback in `ST.nextStep.harbour` when no exact destination was chosen. A market launch sets the advertised buyer.
+  Clear unaffordable quotes when the budget changes. Check planner availability on market refresh for the starter guide.
 
 ## Traps this project already hit
 

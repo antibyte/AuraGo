@@ -682,16 +682,10 @@
     }
 
     function setNav(sim, nav) {
-        if (!nav || nav.kind !== sim.nav.kind || (nav.kind !== 'gate' && nav.id !== sim.nav.id)) {
-            if (sim.flags.routeFlight) ST.simTravel.stopRoute(sim);
-            delete sim.flags.routePaused;
-        }
+        const previous = sim.nav;
         if (!nav || !nav.kind) {
             sim.nav = { kind: null, id: null, x: 0, y: 0 };
-            sim.autopilot = false;
-            return null;
-        }
-        if (nav.kind === 'body') {
+        } else if (nav.kind === 'body') {
             const b = bodyOf(sim, nav.id);
             if (!b || b.kind === 'star' || b.kind === 'gate') return null;
             sim.nav = { kind: 'body', id: b.id, x: b.x, y: b.y };
@@ -704,7 +698,7 @@
             if (!e) return null;
             sim.nav = { kind: 'ship', id: e.id, x: e.x, y: e.y };
         } else if (nav.kind === 'jump') {
-            if (typeof nav.id !== 'number' || nav.id === sim.s) return null;
+            if (!Number.isInteger(nav.id) || nav.id === sim.s || !ST.galaxy.system(sim.info.seed, sim.g, nav.id)) return null;
             const p = jumpPoint(sim, nav.id);
             sim.nav = { kind: 'jump', id: nav.id, x: p.x, y: p.y };
         } else if (nav.kind === 'field') {
@@ -714,7 +708,13 @@
         } else {
             return null;
         }
-        return sim.nav;
+        // A failed selection must leave the current leg intact. Marking a gate never authorizes a crossing.
+        if (!sim.nav.kind || previous.kind !== sim.nav.kind || previous.id !== sim.nav.id) {
+            if (sim.flags.routeFlight) ST.simTravel.stopRoute(sim);
+            delete sim.flags.routePaused;
+            if (!sim.nav.kind || sim.nav.kind === 'gate') setAutopilot(sim, false);
+        }
+        return sim.nav.kind ? sim.nav : null;
     }
 
     // ---- mass lock, warp, cloak, toggles ----------------------------------------------------------------------
