@@ -549,6 +549,7 @@
         const saveEditor = () => editorPickerOpen ? false : writeEditor(path, version);
         const saveEditorAs = async () => {
             if (!current() || textarea.readOnly || loadFailed || desktopReadonly() || saving || editorPickerOpen || typeof saveDesktopFileDialog !== 'function') return false;
+            const opener = document.activeElement;
             editorPickerOpen = true;
             syncEditorActions();
             try {
@@ -577,6 +578,10 @@
             } finally {
                 editorPickerOpen = false;
                 syncEditorActions();
+                if (current() && state.activeWindowId === id && document.activeElement === document.body) {
+                    const target = host.contains(opener) && opener.matches('[data-editor-save-as]:enabled') ? opener : textarea;
+                    target.focus({ preventScroll: true });
+                }
             }
         };
         const syncEditorActions = () => {

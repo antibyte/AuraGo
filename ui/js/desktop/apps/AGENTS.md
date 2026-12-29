@@ -8261,8 +8261,9 @@ Verification (System World):
   overwrite decision and writes with the target file's version or create-only
   precondition. New, Open and close must preserve the dirty guard and refuse a
   replacement while a save or Save As picker is in flight. Verify the same browser
-  test for source preservation, conflict rejection, cancel/save choices and late
-  save completion.
+  test for source preservation, conflict rejection, cancel/save choices, late
+  save completion and returning focus to the Save As button after cancellation.
+  Keep focus if it moved elsewhere while the picker was open.
 - `planning-gallery-music.js` - Planner/todo, gallery and Webamp music.
   Bundled in the main shell. The date field shows the civil day and omits
   an unchanged `due_date`. Loads keep a generation and refresh every 60

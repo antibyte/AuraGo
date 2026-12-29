@@ -150,7 +150,16 @@ async docxBase64 => {
             check(fileItems().some(item => item.id === 'new-file') && fileItems().some(item => item.id === 'save-as'), 'Editor New or Save As menu action is missing');
             const existingText = files.get('Documents/existing.txt');
             editorField.value = 'Copied text from the active editor';editorField.dispatchEvent(new Event('input', {bubbles: true}));
-            el.querySelector('[data-editor-save-as]').click();
+            const editorSaveAs = el.querySelector('[data-editor-save-as]');
+            editorSaveAs.focus();
+            check(document.activeElement === editorSaveAs, 'Save As was not focusable');
+            editorSaveAs.click();
+            await waitFor('cancelable Save As picker', () => document.querySelector('[data-file-dialog-filename]'));
+            document.querySelector('.vd-button[data-file-dialog-cancel]').click();
+            await waitFor('canceled Save As', () => !editorSaveAs.disabled);
+            check(document.activeElement === editorSaveAs, 'Canceling Save As did not return focus to its button');
+            check(editorField.value === 'Copied text from the active editor' && win.context.path === 'Documents/existing.txt' && files.get(win.context.path) === existingText, 'Canceling Save As changed the draft or its file');
+            editorSaveAs.click();
             const saveName = await waitFor('initial Save As picker', () => document.querySelector('[data-file-dialog-filename]'));
             saveName.value = 'copy.txt';saveName.dispatchEvent(new Event('input', {bubbles: true}));
             document.querySelector('[data-file-dialog-confirm]').click();
