@@ -16,13 +16,18 @@
         }
     }
 
+    function tabTitle(tab) {
+        const sourceName = storageName({ ...fm, storage: tab.storage });
+        if (!tab.path) return sourceName;
+        return (tab.storage?.provider !== 'local' ? sourceName + ' · ' : '') + (tab.storage?.name || tab.path.split('/').pop());
+    }
+
     function renderTabBarHtml() {
         initTabs(fm);
         
         const tabItems = fm.tabs.map((tab, idx) => {
             const active = idx === fm.activeTabIndex ? ' active' : '';
-            const sourceName = storageName({ ...fm, storage: tab.storage });
-            const title = tab.path ? (tab.storage?.provider !== 'local' ? sourceName + ' · ' : '') + (tab.storage?.name || tab.path.split('/').pop()) : sourceName;
+            const title = tabTitle(tab);
             return `<div class="fm-tab-wrap">
                 <div class="fm-tab${active}" data-tab-index="${idx}" draggable="true" role="tab" aria-label="${esc(title)}" aria-selected="${idx === fm.activeTabIndex ? 'true' : 'false'}" tabindex="${idx === fm.activeTabIndex ? '0' : '-1'}">
                     <span class="fm-tab-icon">${iconMarkup('folder', 'F', 'fm-tab-folder-icon', 12, 'folder')}</span>
@@ -159,7 +164,7 @@
         dragTabSourceIndex = null;
     }
 
-    function syncActiveTab() {
+    function syncActiveTab(host) {
         initTabs(fm);
         if (fm.tabs && fm.tabs[fm.activeTabIndex]) {
             const currentTab = fm.tabs[fm.activeTabIndex];
@@ -168,5 +173,19 @@
             currentTab.history = [...fm.history];
             currentTab.historyIndex = fm.historyIndex;
             currentTab.selectedPaths = new Set(fm.selectedPaths);
+
+            // Preserve the pointer target and existing tab listeners during a pane switch.
+            const active = host?.querySelector('.fm-tab[aria-selected="true"]');
+            if (!active) return;
+            const title = tabTitle(currentTab);
+            const label = active.querySelector('.fm-tab-title');
+            active.setAttribute('aria-label', title);
+            label.textContent = title;
+            label.title = currentTab.path || '/';
+            const close = active.nextElementSibling;
+            if (close?.matches('.fm-tab-close')) {
+                close.title = t('desktop.close') + ': ' + title;
+                close.setAttribute('aria-label', close.title);
+            }
         }
     }

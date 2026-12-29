@@ -160,7 +160,7 @@
         instance.storageLifetime.abort();
         instance.storageNavigation?.abort();
         instance.storageBusy?.abort();
-        instance.quickLookOverlay?.remove();
+        instance.quickLookOverlay?.close();
         document.removeEventListener('aurago:desktop-policy', instance.storagePolicyListener);
         instance.navigationGeneration++;
         if (instance.callbacks && typeof instance.callbacks.clearWindowMenus === 'function') {

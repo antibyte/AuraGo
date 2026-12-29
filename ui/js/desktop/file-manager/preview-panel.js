@@ -6,15 +6,13 @@
         return textExts.has(ext);
     }
 
-    async function loadTextExcerpt(path) {
+    async function loadTextExcerpt(file) {
         const instance = fm, preview = instance.previewState;
-        const location = storageLocation(path, instance);
+        const path = file.path;
         preview.request = new AbortController();
         const signal = AbortSignal.any?.([preview.request.signal, instance.storageNavigation?.signal].filter(Boolean)) || preview.request.signal;
         try {
-            const res = await fetch(location.provider !== 'local' ? storageURL('content', location) + '&preview=text' : '/api/desktop/file-content?path=' + encodeURIComponent(path), { signal });
-            if (!res.ok) throw new Error();
-            const text = await res.text();
+            const text = await fetchTextPreview(file, signal);
             const excerpt = text.length > 500 ? text.slice(0, 500) + '...' : text;
             
             if (!isLiveInstance(instance) || instance.previewState !== preview) return;
@@ -84,31 +82,29 @@
             </div>`;
             
             const isImg = isPreviewableImage(file);
-            const isMedia = isMediaFile(file.name);
-            const isText = isTextFile(file.name);
-            
+            const isMedia = file.type === 'file' && isMediaFile(file.name);
+            const isText = file.type === 'file' && isTextFile(file.name);
+
             let previewContent = '';
             if (isImg) {
                 previewContent = `<div class="fm-preview-media-wrap">
-                    <img src="${previewURL(file)}" alt="${esc(file.name)}" class="fm-preview-img-preview" />
+                    <img src="${esc(previewURL(file))}" alt="${esc(file.name)}" class="fm-preview-img-preview" />
                 </div>`;
             } else if (isMedia) {
-                const mime = file.mime || '';
-                const isAudio = mime.startsWith('audio/') || String(file.name).endsWith('.mp3') || String(file.name).endsWith('.wav') || String(file.name).endsWith('.ogg');
-                if (isAudio) {
+                if (isAudioPreview(file)) {
                     previewContent = `<div class="fm-preview-media-wrap">
-                        <audio src="${previewURL(file)}" controls class="fm-preview-audio-preview"></audio>
+                        <audio src="${esc(previewURL(file))}" controls class="fm-preview-audio-preview"></audio>
                     </div>`;
                 } else {
                     previewContent = `<div class="fm-preview-media-wrap">
-                        <video src="${previewURL(file)}" controls class="fm-preview-video-preview"></video>
+                        <video src="${esc(previewURL(file))}" controls class="fm-preview-video-preview"></video>
                     </div>`;
                 }
             } else if (isText) {
                 previewContent = `<div class="fm-preview-text-wrap" data-preview-path="${esc(file.path)}">
                     <div class="fm-preview-text-loading">${esc(t('desktop.fm.loading'))}</div>
                 </div>`;
-                loadTextExcerpt(file.path);
+                loadTextExcerpt(file);
             } else {
                 previewContent = `<div class="fm-preview-icon-large">${thumbnailMarkup(file, iconForFile(file), '', 'grid')}</div>`;
             }

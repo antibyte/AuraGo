@@ -658,7 +658,7 @@
             ${tabHtml}
             ${renderToolbarHtml()}
             ${renderSelectionToolbarHtml()}
-            ${renderSearchHtml()}
+            ${fm.splitViewEnabled ? '' : renderSearchHtml()}
             <div class="fm-body">
                 ${bodyHtml}
             </div>
@@ -678,6 +678,7 @@
         return `<div class="fm-pane fm-content${isActive}" data-pane="${paneName}" style="display: flex; flex: 1; flex-direction: column; min-width: 0; position: relative;">
             <div class="fm-pane-header" style="padding: 4px 8px; font-size: 0.75rem; background: rgba(0,0,0,0.2); border-bottom: 1px solid var(--vd-border, #333); display: flex; align-items: center; justify-content: space-between;">
                 <span class="fm-pane-path" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: bold; color: ${fm.activePane === paneName ? 'var(--vd-accent, #27c7a6)' : 'var(--vd-muted, #888)'};">${esc(state.currentPath || '/')}</span>
+                ${isActive ? renderSearchHtml() : ''}
             </div>
             <div class="fm-main" data-fm-main style="flex: 1; overflow-y: auto;">
                 ${withInstance(state, renderContentHtml)}
@@ -775,8 +776,12 @@
         fm.renamePath = pane.renamePath;
         fm.renameDraft = pane.renameDraft;
 
-        const searchInput = fm.host ? fm.host.querySelector('.fm-search-input') : null;
-        if (searchInput) searchInput.value = pane.searchQuery || '';
+        const search = fm.host?.querySelector('[data-fm-search]');
+        if (search) {
+            search.hidden = !pane.searchQuery;
+            search.querySelector('.fm-search-input').value = pane.searchQuery || '';
+            fm.host.querySelector(`.fm-pane[data-pane="${fm.activePane}"] .fm-pane-header`)?.append(search);
+        }
     }
 
     function switchActivePane(paneName) {
@@ -798,7 +803,7 @@
             return;
         }
         fm.callbacks.onPathChange?.(fm.currentPath, storageLocation());
-        if (typeof syncActiveTab === 'function') syncActiveTab();
+        if (typeof syncActiveTab === 'function') syncActiveTab(fm.host);
 
         if (fm.host) {
             fm.host.querySelectorAll('.fm-pane').forEach(pane => {
@@ -828,11 +833,6 @@
                 const tempDiv = document.createElement('div');
                 tempDiv.innerHTML = renderSidebarHtml();
                 sidebar.replaceWith(tempDiv.firstChild);
-            }
-
-            const searchInput = fm.host.querySelector('.fm-search-input');
-            if (searchInput) {
-                searchInput.value = fm.searchQuery || '';
             }
 
             const root = fm.host.querySelector('.file-manager');
@@ -1297,9 +1297,26 @@
         return PREVIEW_IMAGE_EXTS.has(fileExt(file.name));
     }
 
+    function isAudioPreview(file) {
+        const mime = String(file.mime_type || file.mime || '').toLowerCase();
+        if (mime.startsWith('video/')) return false;
+        return mime.startsWith('audio/') || ['mp3', 'wav', 'ogg', 'flac', 'm4a'].includes(fileExt(file.name));
+    }
+
     function previewURL(file) {
         if (file.storage || isRemote()) return storageURL('content', { ...(file.storage || storageLocation()), path: file.path || '' });
-        return '/api/desktop/preview?path=' + encodeURIComponent(file.path || '');
+        const path = encodeURIComponent(file.path || '');
+        return isPreviewableImage(file) ? '/api/desktop/preview?path=' + path : '/api/desktop/download?inline=1&path=' + path;
+    }
+
+    async function fetchTextPreview(file, signal) {
+        // Match the storage service's 64 KiB text limit without requiring its admin scope locally.
+        const remote = file.storage || isRemote();
+        const url = remote ? previewURL(file) + '&preview=text' : '/api/desktop/download?path=' + encodeURIComponent(file.path);
+        const headers = remote ? {} : { Range: 'bytes=0-65535' };
+        const res = await fetch(url, { signal, headers, cache: 'no-store', redirect: 'error' });
+        if (!res.ok) throw new Error();
+        return res.text();
     }
 
     function thumbnailMarkup(file, iconKey, fallback, mode) {
@@ -2199,11 +2216,9 @@
         };
     }
 
-    function toggleQuickLook() {
-        const previewLocation = storageLocation();
-        if (fm.quickLookOverlay) {
-            fm.quickLookOverlay.remove();
-            fm.quickLookOverlay = null;
+    async function toggleQuickLook() {
+        if (fm.quickLookOverlay?.open) {
+            fm.quickLookOverlay.close();
             return;
         }
 
@@ -2212,30 +2227,24 @@
 
         const file = selected[0];
         const isImg = isPreviewableImage(file);
-        const isMedia = isMediaFile(file.name);
+        const isMedia = file.type === 'file' && isMediaFile(file.name);
+        const isTxt = file.type === 'file' && isTextFile(file.name);
 
-        const ext = String(file.name || '').split('.').pop().toLowerCase();
-        const textExts = new Set(['txt', 'log', 'md', 'json', 'yaml', 'yml', 'sh', 'py', 'go', 'js', 'css', 'html', 'xml', 'ini', 'conf']);
-        const isTxt = textExts.has(ext);
-
-        const overlay = document.createElement('div');
+        const overlay = document.createElement('dialog');
         overlay.className = 'fm-modal-overlay fm-quick-look-overlay';
-        overlay.style.zIndex = '999999';
+        overlay.setAttribute('aria-label', file.name);
 
         let content = '';
         if (isImg) {
-            content = `<img src="${previewURL(file)}" style="max-width: 90vw; max-height: 80vh; object-fit: contain; border-radius: 8px;" />`;
+            content = `<img src="${esc(previewURL(file))}" style="max-width: 90vw; max-height: 80vh; object-fit: contain; border-radius: 8px;" />`;
         } else if (isMedia) {
-            const mime = file.mime || '';
-            const isAudio = mime.startsWith('audio/') || ext === 'mp3' || ext === 'wav' || ext === 'ogg';
-            if (isAudio) {
-                content = `<audio src="${previewURL(file)}" controls style="width: min(400px, 90vw)"></audio>`;
+            if (isAudioPreview(file)) {
+                content = `<audio src="${esc(previewURL(file))}" controls style="width: min(400px, 90vw)"></audio>`;
             } else {
-                content = `<video src="${previewURL(file)}" controls style="max-width: 90vw; max-height: 80vh; border-radius: 8px;"></video>`;
+                content = `<video src="${esc(previewURL(file))}" controls style="max-width: 90vw; max-height: 80vh; border-radius: 8px;"></video>`;
             }
         } else if (isTxt) {
             content = `<div class="fm-quick-look-text" style="width: min(700px, 90vw); height: 60vh; background: var(--vd-surface-strong, #1a1a1a); border: 1px solid var(--vd-border); border-radius: 8px; padding: 16px; overflow: auto; text-align: left; font-family: monospace; white-space: pre-wrap; font-size: 0.85rem; color: var(--vd-text);">${esc(t('desktop.fm.preview_loading'))}</div>`;
-            fetchTextPreview(file.path);
         } else {
             content = `
                 <div style="display:flex; flex-direction:column; align-items:center; gap:16px;">
@@ -2258,34 +2267,28 @@
             </div>
         `;
 
-        document.body.appendChild(overlay);
         const instance = fm;
+        const request = new AbortController();
         instance.quickLookOverlay = overlay;
-
-        overlay.querySelector('[data-close-ql]').addEventListener('click', () => {
-            overlay.remove();
-            instance.quickLookOverlay = null;
-        });
         overlay.addEventListener('click', e => {
-            if (e.target === overlay) {
-                overlay.remove();
-                instance.quickLookOverlay = null;
-            }
+            if (!e.target.closest('.fm-quick-look-panel')) overlay.close();
         });
+        overlay.addEventListener('close', () => {
+            request.abort();
+            if (instance.quickLookOverlay === overlay) instance.quickLookOverlay = null;
+            overlay.remove();
+        }, { once: true });
+        instance.storageNavigation?.signal.addEventListener('abort', () => overlay.close(), { signal: request.signal });
+        document.body.appendChild(overlay);
+        overlay.showModal();
 
-        async function fetchTextPreview(path) {
-            try {
-                const res = await fetch(previewLocation.provider !== 'local' ? storageURL('content', { ...previewLocation, path }) + '&preview=text' : '/api/desktop/file-content?path=' + encodeURIComponent(path), { signal: instance.storageNavigation?.signal });
-                if (!res.ok) throw new Error();
-                const text = await res.text();
-                if (!isLiveInstance(instance)) return;
-                const el = overlay.querySelector('.fm-quick-look-text');
-                if (el) el.textContent = text;
-            } catch (err) {
-                if (!isLiveInstance(instance)) return;
-                const el = overlay.querySelector('.fm-quick-look-text');
-                if (el) el.textContent = t('desktop.fm.quick_look_error');
-            }
+        const el = overlay.querySelector('.fm-quick-look-text');
+        if (!el) return;
+        try {
+            const text = await fetchTextPreview(file, request.signal);
+            if (overlay.open && isLiveInstance(instance)) el.textContent = text;
+        } catch {
+            if (overlay.open && isLiveInstance(instance)) el.textContent = t('desktop.fm.quick_look_error');
         }
     }
 
@@ -3605,13 +3608,18 @@
         }
     }
 
+    function tabTitle(tab) {
+        const sourceName = storageName({ ...fm, storage: tab.storage });
+        if (!tab.path) return sourceName;
+        return (tab.storage?.provider !== 'local' ? sourceName + ' · ' : '') + (tab.storage?.name || tab.path.split('/').pop());
+    }
+
     function renderTabBarHtml() {
         initTabs(fm);
 
         const tabItems = fm.tabs.map((tab, idx) => {
             const active = idx === fm.activeTabIndex ? ' active' : '';
-            const sourceName = storageName({ ...fm, storage: tab.storage });
-            const title = tab.path ? (tab.storage?.provider !== 'local' ? sourceName + ' · ' : '') + (tab.storage?.name || tab.path.split('/').pop()) : sourceName;
+            const title = tabTitle(tab);
             return `<div class="fm-tab-wrap">
                 <div class="fm-tab${active}" data-tab-index="${idx}" draggable="true" role="tab" aria-label="${esc(title)}" aria-selected="${idx === fm.activeTabIndex ? 'true' : 'false'}" tabindex="${idx === fm.activeTabIndex ? '0' : '-1'}">
                     <span class="fm-tab-icon">${iconMarkup('folder', 'F', 'fm-tab-folder-icon', 12, 'folder')}</span>
@@ -3748,7 +3756,7 @@
         dragTabSourceIndex = null;
     }
 
-    function syncActiveTab() {
+    function syncActiveTab(host) {
         initTabs(fm);
         if (fm.tabs && fm.tabs[fm.activeTabIndex]) {
             const currentTab = fm.tabs[fm.activeTabIndex];
@@ -3757,6 +3765,20 @@
             currentTab.history = [...fm.history];
             currentTab.historyIndex = fm.historyIndex;
             currentTab.selectedPaths = new Set(fm.selectedPaths);
+
+            // Preserve the pointer target and existing tab listeners during a pane switch.
+            const active = host?.querySelector('.fm-tab[aria-selected="true"]');
+            if (!active) return;
+            const title = tabTitle(currentTab);
+            const label = active.querySelector('.fm-tab-title');
+            active.setAttribute('aria-label', title);
+            label.textContent = title;
+            label.title = currentTab.path || '/';
+            const close = active.nextElementSibling;
+            if (close?.matches('.fm-tab-close')) {
+                close.title = t('desktop.close') + ': ' + title;
+                close.setAttribute('aria-label', close.title);
+            }
         }
     }
 
@@ -3770,15 +3792,13 @@
         return textExts.has(ext);
     }
 
-    async function loadTextExcerpt(path) {
+    async function loadTextExcerpt(file) {
         const instance = fm, preview = instance.previewState;
-        const location = storageLocation(path, instance);
+        const path = file.path;
         preview.request = new AbortController();
         const signal = AbortSignal.any?.([preview.request.signal, instance.storageNavigation?.signal].filter(Boolean)) || preview.request.signal;
         try {
-            const res = await fetch(location.provider !== 'local' ? storageURL('content', location) + '&preview=text' : '/api/desktop/file-content?path=' + encodeURIComponent(path), { signal });
-            if (!res.ok) throw new Error();
-            const text = await res.text();
+            const text = await fetchTextPreview(file, signal);
             const excerpt = text.length > 500 ? text.slice(0, 500) + '...' : text;
 
             if (!isLiveInstance(instance) || instance.previewState !== preview) return;
@@ -3848,31 +3868,29 @@
             </div>`;
 
             const isImg = isPreviewableImage(file);
-            const isMedia = isMediaFile(file.name);
-            const isText = isTextFile(file.name);
+            const isMedia = file.type === 'file' && isMediaFile(file.name);
+            const isText = file.type === 'file' && isTextFile(file.name);
 
             let previewContent = '';
             if (isImg) {
                 previewContent = `<div class="fm-preview-media-wrap">
-                    <img src="${previewURL(file)}" alt="${esc(file.name)}" class="fm-preview-img-preview" />
+                    <img src="${esc(previewURL(file))}" alt="${esc(file.name)}" class="fm-preview-img-preview" />
                 </div>`;
             } else if (isMedia) {
-                const mime = file.mime || '';
-                const isAudio = mime.startsWith('audio/') || String(file.name).endsWith('.mp3') || String(file.name).endsWith('.wav') || String(file.name).endsWith('.ogg');
-                if (isAudio) {
+                if (isAudioPreview(file)) {
                     previewContent = `<div class="fm-preview-media-wrap">
-                        <audio src="${previewURL(file)}" controls class="fm-preview-audio-preview"></audio>
+                        <audio src="${esc(previewURL(file))}" controls class="fm-preview-audio-preview"></audio>
                     </div>`;
                 } else {
                     previewContent = `<div class="fm-preview-media-wrap">
-                        <video src="${previewURL(file)}" controls class="fm-preview-video-preview"></video>
+                        <video src="${esc(previewURL(file))}" controls class="fm-preview-video-preview"></video>
                     </div>`;
                 }
             } else if (isText) {
                 previewContent = `<div class="fm-preview-text-wrap" data-preview-path="${esc(file.path)}">
                     <div class="fm-preview-text-loading">${esc(t('desktop.fm.loading'))}</div>
                 </div>`;
-                loadTextExcerpt(file.path);
+                loadTextExcerpt(file);
             } else {
                 previewContent = `<div class="fm-preview-icon-large">${thumbnailMarkup(file, iconForFile(file), '', 'grid')}</div>`;
             }
@@ -4619,7 +4637,7 @@
             );
             if (changed) {
                 instance.storageBusy?.abort();
-                if (isRemote(instance)) instance.quickLookOverlay?.remove();
+                if (isRemote(instance)) instance.quickLookOverlay?.close();
                 for (const pane of [instance.leftPane, instance.rightPane]) {
                     if (!pane || !isRemote(pane)) continue;
                     pane.files = [];
@@ -5102,7 +5120,7 @@
         instance.storageLifetime.abort();
         instance.storageNavigation?.abort();
         instance.storageBusy?.abort();
-        instance.quickLookOverlay?.remove();
+        instance.quickLookOverlay?.close();
         document.removeEventListener('aurago:desktop-policy', instance.storagePolicyListener);
         instance.navigationGeneration++;
         if (instance.callbacks && typeof instance.callbacks.clearWindowMenus === 'function') {

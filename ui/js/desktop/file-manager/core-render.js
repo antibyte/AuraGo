@@ -653,7 +653,7 @@
             ${tabHtml}
             ${renderToolbarHtml()}
             ${renderSelectionToolbarHtml()}
-            ${renderSearchHtml()}
+            ${fm.splitViewEnabled ? '' : renderSearchHtml()}
             <div class="fm-body">
                 ${bodyHtml}
             </div>
@@ -673,6 +673,7 @@
         return `<div class="fm-pane fm-content${isActive}" data-pane="${paneName}" style="display: flex; flex: 1; flex-direction: column; min-width: 0; position: relative;">
             <div class="fm-pane-header" style="padding: 4px 8px; font-size: 0.75rem; background: rgba(0,0,0,0.2); border-bottom: 1px solid var(--vd-border, #333); display: flex; align-items: center; justify-content: space-between;">
                 <span class="fm-pane-path" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: bold; color: ${fm.activePane === paneName ? 'var(--vd-accent, #27c7a6)' : 'var(--vd-muted, #888)'};">${esc(state.currentPath || '/')}</span>
+                ${isActive ? renderSearchHtml() : ''}
             </div>
             <div class="fm-main" data-fm-main style="flex: 1; overflow-y: auto;">
                 ${withInstance(state, renderContentHtml)}
@@ -770,8 +771,12 @@
         fm.renamePath = pane.renamePath;
         fm.renameDraft = pane.renameDraft;
         
-        const searchInput = fm.host ? fm.host.querySelector('.fm-search-input') : null;
-        if (searchInput) searchInput.value = pane.searchQuery || '';
+        const search = fm.host?.querySelector('[data-fm-search]');
+        if (search) {
+            search.hidden = !pane.searchQuery;
+            search.querySelector('.fm-search-input').value = pane.searchQuery || '';
+            fm.host.querySelector(`.fm-pane[data-pane="${fm.activePane}"] .fm-pane-header`)?.append(search);
+        }
     }
 
     function switchActivePane(paneName) {
@@ -793,7 +798,7 @@
             return;
         }
         fm.callbacks.onPathChange?.(fm.currentPath, storageLocation());
-        if (typeof syncActiveTab === 'function') syncActiveTab();
+        if (typeof syncActiveTab === 'function') syncActiveTab(fm.host);
         
         if (fm.host) {
             fm.host.querySelectorAll('.fm-pane').forEach(pane => {
@@ -823,11 +828,6 @@
                 const tempDiv = document.createElement('div');
                 tempDiv.innerHTML = renderSidebarHtml();
                 sidebar.replaceWith(tempDiv.firstChild);
-            }
-            
-            const searchInput = fm.host.querySelector('.fm-search-input');
-            if (searchInput) {
-                searchInput.value = fm.searchQuery || '';
             }
             
             const root = fm.host.querySelector('.file-manager');

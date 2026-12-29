@@ -210,9 +210,26 @@
         return PREVIEW_IMAGE_EXTS.has(fileExt(file.name));
     }
 
+    function isAudioPreview(file) {
+        const mime = String(file.mime_type || file.mime || '').toLowerCase();
+        if (mime.startsWith('video/')) return false;
+        return mime.startsWith('audio/') || ['mp3', 'wav', 'ogg', 'flac', 'm4a'].includes(fileExt(file.name));
+    }
+
     function previewURL(file) {
         if (file.storage || isRemote()) return storageURL('content', { ...(file.storage || storageLocation()), path: file.path || '' });
-        return '/api/desktop/preview?path=' + encodeURIComponent(file.path || '');
+        const path = encodeURIComponent(file.path || '');
+        return isPreviewableImage(file) ? '/api/desktop/preview?path=' + path : '/api/desktop/download?inline=1&path=' + path;
+    }
+
+    async function fetchTextPreview(file, signal) {
+        // Match the storage service's 64 KiB text limit without requiring its admin scope locally.
+        const remote = file.storage || isRemote();
+        const url = remote ? previewURL(file) + '&preview=text' : '/api/desktop/download?path=' + encodeURIComponent(file.path);
+        const headers = remote ? {} : { Range: 'bytes=0-65535' };
+        const res = await fetch(url, { signal, headers, cache: 'no-store', redirect: 'error' });
+        if (!res.ok) throw new Error();
+        return res.text();
     }
 
     function thumbnailMarkup(file, iconKey, fallback, mode) {

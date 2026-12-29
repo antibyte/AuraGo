@@ -229,6 +229,23 @@
 }
 
 /* Search */
+/* Keep both lists still when the active search changes between pointerdown and click. */
+.fm-pane-header {
+    box-sizing: border-box;
+    min-height: calc(2rem + 9px);
+}
+.fm-pane-header .fm-search-bar {
+    flex: 0 1 16rem;
+    min-width: 0;
+    max-width: 70%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+}
+.fm-pane-header .fm-search-input {
+    min-width: 0;
+}
+
 .fm-search-bar {
     display: flex;
     align-items: center;

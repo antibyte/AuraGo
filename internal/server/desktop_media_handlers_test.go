@@ -359,6 +359,33 @@ func uploadDesktopFile(t *testing.T, srv *Server, destPath, filename, content st
 	return resp
 }
 
+func TestDesktopDownloadTextPreviewRanges(t *testing.T) {
+	s, reader, _, _ := desktopWorkspaceHandlerFixture(t)
+	svc, _, err := s.getDesktopService(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, size := range []int{0, 26, 70000} {
+		data := bytes.Repeat([]byte("x"), size)
+		if err := svc.WriteFileBytes(context.Background(), "Shared/preview.html", data, desktop.SourceUser); err != nil {
+			t.Fatal(err)
+		}
+		req := httptest.NewRequest(http.MethodGet, "/api/desktop/download?path=Shared/preview.html", nil)
+		req.Header.Set("Authorization", "Bearer "+reader)
+		req.Header.Set("Range", "bytes=0-65535")
+		w := httptest.NewRecorder()
+		handleDesktopDownload(s)(w, req)
+		status := http.StatusPartialContent
+		if size == 0 {
+			status = http.StatusOK
+		}
+		if w.Code != status || !bytes.Equal(w.Body.Bytes(), data[:min(size, 64<<10)]) ||
+			w.Header().Get("ETag") != desktop.NoteVersion(data) || !strings.HasPrefix(w.Header().Get("Content-Disposition"), "attachment") {
+			t.Fatalf("preview for %d bytes: status=%d length=%d", size, w.Code, w.Body.Len())
+		}
+	}
+}
+
 func TestDesktopDownloadCanServeMediaInline(t *testing.T) {
 	t.Parallel()
 

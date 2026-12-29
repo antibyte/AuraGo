@@ -65,7 +65,7 @@
             );
             if (changed) {
                 instance.storageBusy?.abort();
-                if (isRemote(instance)) instance.quickLookOverlay?.remove();
+                if (isRemote(instance)) instance.quickLookOverlay?.close();
                 for (const pane of [instance.leftPane, instance.rightPane]) {
                     if (!pane || !isRemote(pane)) continue;
                     pane.files = [];

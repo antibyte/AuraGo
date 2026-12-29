@@ -670,11 +670,9 @@
         };
     }
 
-    function toggleQuickLook() {
-        const previewLocation = storageLocation();
-        if (fm.quickLookOverlay) {
-            fm.quickLookOverlay.remove();
-            fm.quickLookOverlay = null;
+    async function toggleQuickLook() {
+        if (fm.quickLookOverlay?.open) {
+            fm.quickLookOverlay.close();
             return;
         }
         
@@ -683,30 +681,24 @@
         
         const file = selected[0];
         const isImg = isPreviewableImage(file);
-        const isMedia = isMediaFile(file.name);
-        
-        const ext = String(file.name || '').split('.').pop().toLowerCase();
-        const textExts = new Set(['txt', 'log', 'md', 'json', 'yaml', 'yml', 'sh', 'py', 'go', 'js', 'css', 'html', 'xml', 'ini', 'conf']);
-        const isTxt = textExts.has(ext);
-        
-        const overlay = document.createElement('div');
+        const isMedia = file.type === 'file' && isMediaFile(file.name);
+        const isTxt = file.type === 'file' && isTextFile(file.name);
+
+        const overlay = document.createElement('dialog');
         overlay.className = 'fm-modal-overlay fm-quick-look-overlay';
-        overlay.style.zIndex = '999999';
+        overlay.setAttribute('aria-label', file.name);
         
         let content = '';
         if (isImg) {
-            content = `<img src="${previewURL(file)}" style="max-width: 90vw; max-height: 80vh; object-fit: contain; border-radius: 8px;" />`;
+            content = `<img src="${esc(previewURL(file))}" style="max-width: 90vw; max-height: 80vh; object-fit: contain; border-radius: 8px;" />`;
         } else if (isMedia) {
-            const mime = file.mime || '';
-            const isAudio = mime.startsWith('audio/') || ext === 'mp3' || ext === 'wav' || ext === 'ogg';
-            if (isAudio) {
-                content = `<audio src="${previewURL(file)}" controls style="width: min(400px, 90vw)"></audio>`;
+            if (isAudioPreview(file)) {
+                content = `<audio src="${esc(previewURL(file))}" controls style="width: min(400px, 90vw)"></audio>`;
             } else {
-                content = `<video src="${previewURL(file)}" controls style="max-width: 90vw; max-height: 80vh; border-radius: 8px;"></video>`;
+                content = `<video src="${esc(previewURL(file))}" controls style="max-width: 90vw; max-height: 80vh; border-radius: 8px;"></video>`;
             }
         } else if (isTxt) {
             content = `<div class="fm-quick-look-text" style="width: min(700px, 90vw); height: 60vh; background: var(--vd-surface-strong, #1a1a1a); border: 1px solid var(--vd-border); border-radius: 8px; padding: 16px; overflow: auto; text-align: left; font-family: monospace; white-space: pre-wrap; font-size: 0.85rem; color: var(--vd-text);">${esc(t('desktop.fm.preview_loading'))}</div>`;
-            fetchTextPreview(file.path);
         } else {
             content = `
                 <div style="display:flex; flex-direction:column; align-items:center; gap:16px;">
@@ -729,34 +721,28 @@
             </div>
         `;
         
-        document.body.appendChild(overlay);
         const instance = fm;
+        const request = new AbortController();
         instance.quickLookOverlay = overlay;
-        
-        overlay.querySelector('[data-close-ql]').addEventListener('click', () => {
-            overlay.remove();
-            instance.quickLookOverlay = null;
-        });
         overlay.addEventListener('click', e => {
-            if (e.target === overlay) {
-                overlay.remove();
-                instance.quickLookOverlay = null;
-            }
+            if (!e.target.closest('.fm-quick-look-panel')) overlay.close();
         });
-        
-        async function fetchTextPreview(path) {
-            try {
-                const res = await fetch(previewLocation.provider !== 'local' ? storageURL('content', { ...previewLocation, path }) + '&preview=text' : '/api/desktop/file-content?path=' + encodeURIComponent(path), { signal: instance.storageNavigation?.signal });
-                if (!res.ok) throw new Error();
-                const text = await res.text();
-                if (!isLiveInstance(instance)) return;
-                const el = overlay.querySelector('.fm-quick-look-text');
-                if (el) el.textContent = text;
-            } catch (err) {
-                if (!isLiveInstance(instance)) return;
-                const el = overlay.querySelector('.fm-quick-look-text');
-                if (el) el.textContent = t('desktop.fm.quick_look_error');
-            }
+        overlay.addEventListener('close', () => {
+            request.abort();
+            if (instance.quickLookOverlay === overlay) instance.quickLookOverlay = null;
+            overlay.remove();
+        }, { once: true });
+        instance.storageNavigation?.signal.addEventListener('abort', () => overlay.close(), { signal: request.signal });
+        document.body.appendChild(overlay);
+        overlay.showModal();
+
+        const el = overlay.querySelector('.fm-quick-look-text');
+        if (!el) return;
+        try {
+            const text = await fetchTextPreview(file, request.signal);
+            if (overlay.open && isLiveInstance(instance)) el.textContent = text;
+        } catch {
+            if (overlay.open && isLiveInstance(instance)) el.textContent = t('desktop.fm.quick_look_error');
         }
     }
 

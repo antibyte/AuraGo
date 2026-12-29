@@ -269,6 +269,16 @@ FileManager.render(document.querySelector('#one'),'fm-one','Documents',callbacks
 FileManager.render(document.querySelector('#two'),'fm-two','Documents',callbacks('fm-two'));
 </script>`, string(css))
 	})
+	mux.HandleFunc("/api/desktop/download", func(w http.ResponseWriter, r *http.Request) {
+		name := r.URL.Query().Get("path")
+		if r.Method != http.MethodGet || name != "Documents/alpha.txt" || r.Header.Get("Range") != "bytes=0-65535" {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Content-Type", "text/plain")
+		w.Header().Set("Content-Disposition", "attachment")
+		http.ServeContent(w, r, name, time.Time{}, strings.NewReader("<b>plain text</b>"+strings.Repeat("x", 70000)))
+	})
 	mux.HandleFunc("/fm.js", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/javascript")
 		_, _ = w.Write([]byte(bundle.String()))
@@ -279,6 +289,118 @@ FileManager.render(document.querySelector('#two'),'fm-two','Documents',callbacks
 	t.Cleanup(func() { page.Close() })
 	page.MustNavigate(server.URL + "/fixture").MustWaitLoad()
 	return page
+}
+
+func TestFileManagerPreviewRoutesAndQuickLookBrowser(t *testing.T) {
+	page := fileManagerSplitPage(t)
+	waitForJSBool(t, page, `()=>!!document.querySelector('#one [data-path="Documents/alpha.txt"]')`)
+	page.MustElement(`#one .fm-toolbar [data-action="toggle-preview"]`).MustClick()
+	page.MustElement(`#one [data-path="Documents/alpha.txt"]`).MustClick()
+	waitForJSBool(t, page, `()=>!!document.querySelector('#one .fm-preview-text-pre,#one .fm-preview-text-error')`)
+	page.MustEval(`() => {
+const pre=document.querySelector('#one .fm-preview-text-pre');
+if(!pre||pre.children.length||pre.textContent!=='<b>plain text</b>'+'x'.repeat(483)+'...')throw Error('missing or unsafe excerpt');
+}`)
+	page.Keyboard.MustType(input.Space)
+	waitForJSBool(t, page, `()=>document.querySelector('dialog.fm-quick-look-overlay[open] .fm-quick-look-text')?.textContent.length>=65536`)
+	page.MustEval(`() => {
+const dialog=document.querySelector('.fm-quick-look-overlay');
+const text=dialog.querySelector('.fm-quick-look-text');
+if(!dialog.contains(document.activeElement)||text.children.length||text.textContent!=='<b>plain text</b>'+'x'.repeat(65519))throw Error('Quick Look did not display bounded plain text in a focused dialog');
+}`)
+	page.Keyboard.MustType(input.Delete, input.Escape)
+	waitForJSBool(t, page, `()=>!document.querySelector('.fm-quick-look-overlay')`)
+	page.Keyboard.MustType(input.Space)
+	page.MustElement(".fm-quick-look-overlay [data-close-ql]").MustClick()
+	waitForJSBool(t, page, `()=>!document.querySelector('.fm-quick-look-overlay')`)
+	page.Keyboard.MustType(input.Space)
+	waitForJSBool(t, page, `()=>document.activeElement.matches('.fm-quick-look-overlay [data-close-ql]')`)
+	page.Keyboard.MustType(input.Space)
+	waitForJSBool(t, page, `()=>!document.querySelector('.fm-quick-look-overlay')`)
+	page.MustEval(`async() => {
+const row=document.querySelector('#one [data-path="Documents/alpha.txt"]');
+if(document.activeElement!==row||!row.classList.contains('selected'))throw Error('Escape did not return to selected row');
+fmTest.extraName='clip.M4A';
+await FileManager.refreshLocalInstances();
+document.querySelector('#one [data-path="Documents/clip.M4A"]').click();
+const audio=document.querySelector('#one .fm-preview-audio-preview');
+if(!audio)throw Error('mixed-case audio did not get an audio preview');
+const url=new URL(audio.src);
+if(url.pathname!=='/api/desktop/download'||url.searchParams.get('path')!=='Documents/clip.M4A'||url.searchParams.get('inline')!=='1')throw Error('media preview must use the inline download route');
+if(__errors.length)throw Error(__errors.join('\\n'));
+window.fetch=async (url,options={})=>{
+const u=new URL(url,location.href);
+if(u.pathname==='/api/desktop/storage/sources')return Response.json({gog:true,gog_accounts:[{id:'sender',name:'Test',write:false}]});
+if(u.pathname==='/api/desktop/storage/files')return Response.json({files:[{type:'file',path:'docs/item',item_id:'id#7',parent_id:'docs',name:'same.txt',size:5}]});
+const q=u.searchParams;
+if(u.pathname!=='/api/desktop/storage/content'||q.get('provider')!=='gog'||q.get('account_id')!=='sender'||q.get('item_id')!=='id#7'||q.get('parent_id')!=='docs'||q.get('path')!=='docs/item'||q.get('preview')!=='text'||options.headers?.Range)throw Error('wrong preview identity');
+return new Response('cloud');
+};
+document.dispatchEvent(new CustomEvent('aurago:desktop-policy'));
+}`)
+	waitForJSBool(t, page, `()=>!!document.querySelector('#one [data-storage-provider="gog"]')`)
+	page.MustElement(`#one [data-storage-provider="gog"]`).MustClick()
+	page.MustElement(`#one [data-path="docs/item"]`).MustClick()
+	waitForJSBool(t, page, `()=>document.querySelector('#one .fm-preview-text-pre')?.textContent==='cloud'`)
+	page.Keyboard.MustType(input.Space)
+	waitForJSBool(t, page, `()=>document.querySelector('.fm-quick-look-text')?.textContent==='cloud'`)
+	page.Keyboard.MustType(input.Escape)
+}
+
+func TestFileManagerPaneNavigationLabelsBrowser(t *testing.T) {
+	page := fileManagerSplitPage(t)
+	waitForJSBool(t, page, `()=>!!document.querySelector('#one [data-path="Documents/alpha.txt"]')`)
+	page.MustElement("#one .fm-tab-new").MustClick()
+	waitForJSBool(t, page, `()=>document.querySelectorAll('#one .fm-tab').length===2&&!!document.querySelector('#one [data-path="Documents/alpha.txt"]')`)
+	page.MustElement(`#one [data-action="toggle-split"]`).MustClick()
+	page.MustElement(`#one [data-action="search-toggle"]`).MustClick()
+	page.MustElement("#one .fm-search-input").MustInput("alpha")
+	page.MustElement(`#one [data-pane="right"] [data-path="Documents/beta.xlsx"]`).MustClick()
+	page.MustEval(`()=>FileManager.navigateTo('fm-one','Other')`)
+	waitForJSBool(t, page, `()=>!!document.querySelector('#one .fm-pane.active [data-path="Other/other.txt"]')`)
+	check := func(folder, query string) {
+		t.Helper()
+		page.MustEval(`(folder,query)=>{
+const get=s=>document.querySelector('#one '+s);
+const tab=get('.fm-tab[aria-selected="true"]');
+const close=tab.closest('.fm-tab-wrap').querySelector('.fm-tab-close');
+const search=get('.fm-search-input');
+const view=[get('.fm-pane.active .fm-pane-path').textContent,tab.getAttribute('aria-label'),tab.querySelector('.fm-tab-title').textContent,tab.querySelector('.fm-tab-title').title];
+if(view.some(x=>x!==folder)||![close.title,close.getAttribute('aria-label')].every(x=>x.endsWith(': '+folder))||search.value!==query||get('[data-fm-search]').hidden!==!query)throw Error('inconsistent active pane '+JSON.stringify([view,close.title,search.value,search.getClientRects().length]));
+if(!get('.fm-pane.active .fm-pane-header')?.contains(search))throw Error('filter belongs to the wrong pane');
+if(!get('.fm-pane.active .selected')?.contains(document.activeElement))throw Error('lost row click while changing panes '+JSON.stringify([folder,query,document.activeElement?.dataset.path]));
+}`, folder, query)
+	}
+	for i := 0; i < 2; i++ {
+		page.MustElement(`#one [data-pane="left"] [data-path="Documents/alpha.txt"]`).MustClick()
+		check("Documents", "alpha")
+		page.MustElement(`#one [data-pane="right"] [data-path="Other/other.txt"]`).MustClick()
+		check("Other", "")
+	}
+	page.MustElement(`#one [data-pane="left"] [data-path="Documents/alpha.txt"]`).MustFocus()
+	check("Documents", "alpha")
+	page.MustEval(`() => {
+const input=document.querySelector('#one .fm-search-input');
+input.value='zitem';
+input.dispatchEvent(new Event('input',{bubbles:true}));
+}`)
+	page.MustElement(`#one [data-pane="right"] [data-path="Other/other.txt"]`).MustClick()
+	page.MustEval(`()=>document.querySelector('#one [data-path="Documents/zitem-59.txt"]').scrollIntoView({block:'end'})`)
+	page.MustElement(`#one [data-path="Documents/zitem-59.txt"]`).MustClick()
+	check("Documents", "zitem")
+	page.MustElement(`#one [data-pane="right"] [data-path="Other/other.txt"]`).MustFocus()
+	check("Other", "")
+	page.MustElement(`#one .fm-tab[aria-selected="true"]`).MustFocus()
+	page.Keyboard.MustType(input.ArrowLeft)
+	waitForJSBool(t, page, `()=>document.activeElement.matches('#one .fm-tab[data-tab-index="0"]')&&!!document.querySelector('#one .fm-pane.active [data-path="Documents/alpha.txt"]')`)
+	page.Keyboard.MustType(input.ArrowRight)
+	waitForJSBool(t, page, `()=>document.activeElement.matches('#one .fm-tab[data-tab-index="1"][aria-label="Other"]')&&!!document.querySelector('#one .fm-pane.active [data-path="Other/other.txt"]')`)
+	page.MustElement(`#one [data-action="back"]`).MustClick()
+	waitForJSBool(t, page, `()=>!!document.querySelector('#one .fm-tab[aria-selected="true"][aria-label="Documents"]')&&!!document.querySelector('#one .fm-pane.active [data-path="Documents/alpha.txt"]')`)
+	page.MustElement(`#one [data-action="forward"]`).MustClick()
+	waitForJSBool(t, page, `()=>!!document.querySelector('#one .fm-tab[aria-selected="true"][aria-label="Other"]')&&!!document.querySelector('#one .fm-pane.active [data-path="Other/other.txt"]')`)
+	page.MustElement(`#one .fm-tab-close[data-tab-index="1"]`).MustClick()
+	waitForJSBool(t, page, `()=>document.querySelectorAll('#one .fm-tab').length===1&&!__errors.length`)
 }
 
 func TestFileManagerRefreshKeepsFilteredWindowsBrowser(t *testing.T) {
@@ -319,7 +441,7 @@ const body=get('#one .fm-preview-body');
 await FileManager.refreshLocalInstances();
 if(get('#one .fm-preview-body')!==body)throw Error('refresh restarted unchanged preview');
 const originalFetch=window.fetch,pending=[],signals=[];
-window.fetch=(url,options)=>String(url).startsWith('/api/desktop/file-content?')?new Promise(resolve=>{pending.push(resolve);signals.push(options.signal)}):originalFetch(url,options);
+window.fetch=(url,options)=>String(url).startsWith('/api/desktop/download?')?new Promise(resolve=>{pending.push(resolve);signals.push(options.signal)}):originalFetch(url,options);
 const row=get('#one .fm-pane.active [data-path="Documents/zitem-01.txt"]');
 if(document.activeElement!==row)throw Error('refresh lost the focused row before keyboard selection');
 row.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true,cancelable:true}));
