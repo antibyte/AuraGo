@@ -95,12 +95,18 @@ const findMenu=(items,id)=>{for(const item of items||[]){if(item.id===id)return 
 const search=narrow.querySelector('[data-action="search-toggle"]');click(search);narrow=fmRoot();wide=narrow;
 let field=narrow.querySelector('.fm-search-input');field.value='no-such-file';field.dispatchEvent(new Event('input',{bubbles:true}));
 await until(()=>!narrow.querySelector('[data-path="Documents/alpha.txt"]'));
+const resultCount=()=>narrow.querySelector('.fm-status-left > span')?.textContent;
+if(resultCount()!==t('desktop.fm.items',{count:0}))throw Error('empty search has the wrong result count');
 if(narrow.querySelector('.fm-selection-toolbar').classList.contains('has-selection'))throw Error('filtered-out selection remained in the selection bar');
 if(!findMenu(fmTest.menus,'copy')?.disabled)throw Error('copy remains enabled for a filtered-out selection');
 field.value='beta.xlsx';field.dispatchEvent(new Event('input',{bubbles:true}));await until(()=>narrow.querySelectorAll('[data-path]').length===1);
 if(narrow.querySelector('.fm-selection-toolbar').classList.contains('has-selection'))throw Error('a different visible result inherited the hidden selection');
+if(resultCount()!==t('desktop.fm.items_one',{count:1}))throw Error('a single match still uses the plural total before selection');
+if(field.getAttribute('aria-label')!==t('desktop.fm.search_placeholder',{}))throw Error('search loses its accessible name when filled');
+if(narrow.querySelector('.fm-search-clear')?.getAttribute('aria-label')!==t('desktop.fm.search_clear',{}))throw Error('clear search button needs an accessible name');
 click(narrow.querySelector('[data-path="Documents/beta.xlsx"]'));
 if(!narrow.querySelector('.fm-statusbar').textContent.includes('desktop.fm.selected_one'))throw Error('one selected item is still rendered with the plural label');
+if(resultCount()!==t('desktop.fm.items_one',{count:1}))throw Error('selection changed the single match total');
 const propertiesAction=()=>findMenu(fmTest.menus,'properties')?.action;
 const openProperties=()=>{const action=propertiesAction();if(!action)throw Error('selected file properties action was not available');action();};
 openProperties();await until(()=>document.querySelector('.fm-modal-overlay .fm-properties'));

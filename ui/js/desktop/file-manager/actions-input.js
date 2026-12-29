@@ -38,7 +38,7 @@
         const sortField = ['name', 'size', 'date', 'type'].includes(fm.sortBy) ? fm.sortBy : 'name';
         return `<div class="fm-statusbar">
             <div class="fm-status-left">
-                <span>${esc(t('desktop.fm.items', { count: totalItems }))}</span>
+                <span>${esc(t(totalItems === 1 ? 'desktop.fm.items_one' : 'desktop.fm.items', { count: totalItems }))}</span>
                 ${selectedCount > 0 ? `<span class="fm-status-sep">|</span><span>${esc(selectedCountText(selectedCount))}${esc(selectedSize)}</span>` : ''}
                 ${clipboardIndicator}
             </div>

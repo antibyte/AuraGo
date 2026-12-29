@@ -1,4 +1,6 @@
 {
+  "desktop.fm.search_clear": "Clear search",
+  "desktop.fm.items_one": "1 item",
   "desktop.winamp_balance": "Stereo balance",
   "codeStudio.searchHidden": "Matches have been hidden",
   "codeStudio.searchReadableOnly": "Only readable files were searched",

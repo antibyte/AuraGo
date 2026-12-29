@@ -928,8 +928,8 @@
         const hidden = fm.searchQuery ? '' : ' hidden';
         return `<div class="fm-search-bar" data-fm-search${hidden}>
             ${iconMarkup('search', '\u2315', 'fm-search-icon', 14)}
-            <input type="text" class="fm-search-input" placeholder="${esc(t('desktop.fm.search_placeholder'))}" value="${esc(fm.searchQuery)}" inputmode="search" enterkeyhint="search" autocapitalize="off">
-            <button type="button" class="fm-search-clear" data-action="search-clear">${iconMarkup('x', '\u00D7', '', 14)}</button>
+            <input type="text" class="fm-search-input" aria-label="${esc(t('desktop.fm.search_placeholder'))}" placeholder="${esc(t('desktop.fm.search_placeholder'))}" value="${esc(fm.searchQuery)}" inputmode="search" enterkeyhint="search" autocapitalize="off">
+            <button type="button" class="fm-search-clear" data-action="search-clear" aria-label="${esc(t('desktop.fm.search_clear'))}">${iconMarkup('x', '\u00D7', '', 14)}</button>
         </div>`;
     }
 
