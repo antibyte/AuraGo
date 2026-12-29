@@ -1938,6 +1938,8 @@ New app-scoped prefixes must contain no `ad` substring; verify
   window closure. Wait for a clean draft and an enabled Update action
   before starting the next operation. Save stays disabled until the next edit. Exercise a second
   confirmation in the same frame so the previous dialog's deferred close event reaches it.
+  For file drops, wait for the named read error and both submission controls to recover
+  before checking the previous pair. Reading the first file can take multiple frames.
 - Orbit's native drag/tilt probe uses static-scene quality 3 so software GL does
   not stale its velocity samples. Scene, coverage and quality assertions retain quality 1.
 - Browser contracts (Chrome or Edge):

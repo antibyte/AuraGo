@@ -1003,18 +1003,28 @@ func TestDesktopDockerManagerBrowser(t *testing.T) {
 	if err := page.Timeout(5 * time.Second).Wait(rod.Eval(`()=>document.querySelector('[data-ns-compose] .cm-content').textContent.includes('immich-server') && document.querySelector('[data-ns-envsurface] .cm-content')?.textContent.includes('MODE=sample') && !document.querySelector('[data-ns="save"]').disabled`)); err != nil {
 		t.Fatal("the two dropped files did not become editable together")
 	}
-	if !page.MustEval(`async ()=>{
+	page.MustEval(`()=>{
 		const dt=new DataTransfer();
 		dt.items.add(new File(['services: {}'],'compose.yaml'));
 		dt.items.add(new File([],'.env'));
-		dt.files[1].text=()=>Promise.reject(new Error('synthetic read failure'));
+		dt.files[0].text=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve('services: {}'))));
+		window.__failedEnvReads=0;
+		dt.files[1].text=async()=>{window.__failedEnvReads++;throw new Error('synthetic read failure');};
 		document.querySelector('[data-dm-app]').dispatchEvent(new DragEvent('drop',{dataTransfer:dt,bubbles:true,cancelable:true}));
-		await new Promise(requestAnimationFrame);
+	}`)
+	// The compose read can span several frames before the rejected .env read starts.
+	if err := page.Timeout(5 * time.Second).Wait(rod.Eval(`()=>{
+		const error=document.querySelector('[data-ns-error]');
+		return window.__failedEnvReads===1 && !error.hidden && error.textContent.includes('.env')
+			&& ['save','deploy'].every(a=>!document.querySelector('[data-ns="'+a+'"]').disabled);
+	}`)); err != nil {
+		t.Fatal("an unreadable file must be identified and submission controls must recover")
+	}
+	if !page.MustEval(`()=>{
 		return document.querySelector('[data-ns-compose] .cm-content').textContent.includes('immich-server')
-			&& document.querySelector('[data-ns-envsurface] .cm-content').textContent.includes('MODE=sample')
-			&& !document.querySelector('[data-ns="deploy"]').disabled && document.querySelector('[data-ns-error]').textContent.includes('.env');
+			&& document.querySelector('[data-ns-envsurface] .cm-content').textContent.includes('MODE=sample');
 	}`).Bool() {
-		t.Fatal("an unreadable file must keep the previous pair and identify the failed input")
+		t.Fatal("an unreadable file must keep both previous editors intact")
 	}
 	page.MustEval(`()=>document.querySelector('[data-ns="cancel"]').click()`)
 	page.MustWait(`()=>!!document.querySelector('dialog[open] [data-dact="yes"]')`)
