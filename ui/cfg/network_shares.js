@@ -147,13 +147,8 @@ function nsListEditor(path, rawValues, labelKey, helpKey, placeholderKey) {
     return `<div class="field-group">
         <div class="field-label">${escapeHtml(t(labelKey))}</div>
         <div class="field-help">${escapeHtml(t(helpKey))}</div>
-        <input id="ns-store-${token}" type="hidden" data-path="${escapeAttr(path)}" data-type="array" value="${escapeAttr(values.join(', '))}">
-        <div class="three-d-printer-list">
-            ${values.map((value, index) => `<div class="cfg-secret-row">
-                <input class="field-input" type="text" value="${escapeAttr(value)}" data-ns-list="${escapeAttr(path)}" data-ns-index="${index}" onchange="nsChangeListValue(this)">
-                ${cfgDeleteButton({ label: t('config.network_shares.remove'), attrs: { 'data-ns-list': path, 'data-ns-index': index, onclick: 'nsRemoveListValue(this)' } })}
-            </div>`).join('')}
-        </div>
+        <input id="ns-store-${token}" type="hidden" data-path="${escapeAttr(path)}" data-type="json" value="${escapeAttr(JSON.stringify(values))}">
+        <div class="three-d-printer-list">${nsListRows(path, values)}</div>
         <div class="cfg-secret-row">
             <input id="ns-new-${token}" class="field-input" type="text" placeholder="${escapeAttr(t(placeholderKey))}">
             <button type="button" class="btn-secondary" data-ns-list="${escapeAttr(path)}" data-ns-input="ns-new-${token}" onclick="nsAddListValue(this)">${cfgIcon('plus')}<span>${escapeHtml(t('config.network_shares.add'))}</span></button>
@@ -161,37 +156,36 @@ function nsListEditor(path, rawValues, labelKey, helpKey, placeholderKey) {
     </div>`;
 }
 
-function nsConfigArray(path) {
-    const value = getNestedValue(configData, path);
-    return Array.isArray(value) ? value.slice() : [];
+function nsListRows(path, values) {
+    return values.map((value, index) => `<div class="cfg-secret-row">
+        <input class="field-input" type="text" value="${escapeAttr(value)}" data-ns-list="${escapeAttr(path)}" data-ns-index="${index}" oninput="nsSetConfigArray(this)">
+        ${cfgDeleteButton({ label: t('config.network_shares.remove'), attrs: { 'data-ns-list': path, 'data-ns-index': index, onclick: 'nsRemoveListValue(this)' } })}
+    </div>`).join('');
 }
 
-function nsSetConfigArray(path, values) {
-    const normalized = values.map(value => String(value || '').trim()).filter(Boolean);
-    setNestedValue(configData, path, normalized);
-    if (window.AuraConfigState) window.AuraConfigState.set(path, normalized);
-    setDirty(true);
-    renderNetworkSharesSection(nsCurrentSection());
-}
-
-function nsCurrentSection() {
-    for (const group of SECTIONS) {
-        const section = group.items.find(item => item.key === 'network_shares');
-        if (section) return section;
+function nsSetConfigArray(control, change) {
+    const path = control.dataset.nsList;
+    const group = control.closest('.field-group');
+    const values = Array.from(group.querySelectorAll('input[data-ns-list]'), input => input.value.trim());
+    if (change) change(values);
+    const normalized = values.filter(Boolean);
+    const render = () => {
+        group.querySelector('input[data-path]').value = JSON.stringify(normalized);
+        if (change) {
+            group.querySelector('.three-d-printer-list').innerHTML = nsListRows(path, normalized);
+            attachChangeListeners();
+        }
+    };
+    if (window.AuraConfigState) window.AuraConfigState.replace(path, normalized, render);
+    else {
+        setNestedValue(configData, path, normalized);
+        render();
     }
-    return { label: t('config.section.network_shares.label'), desc: t('config.section.network_shares.desc') };
-}
-
-function nsChangeListValue(input) {
-    const values = nsConfigArray(input.dataset.nsList);
-    values[Number(input.dataset.nsIndex)] = input.value;
-    nsSetConfigArray(input.dataset.nsList, values);
+    setDirty(true);
 }
 
 function nsRemoveListValue(button) {
-    const values = nsConfigArray(button.dataset.nsList);
-    values.splice(Number(button.dataset.nsIndex), 1);
-    nsSetConfigArray(button.dataset.nsList, values);
+    nsSetConfigArray(button, values => values.splice(Number(button.dataset.nsIndex), 1));
 }
 
 function nsAddListValue(button) {
@@ -201,7 +195,9 @@ function nsAddListValue(button) {
         cfgActionResult.show('ns-action-result', 'warning', t('config.network_shares.value_required'));
         return;
     }
-    nsSetConfigArray(button.dataset.nsList, nsConfigArray(button.dataset.nsList).concat(value));
+    nsSetConfigArray(button, values => values.push(value));
+    input.value = '';
+    input.focus();
 }
 
 function nsSavedConfigRequired() {
@@ -228,24 +224,39 @@ async function nsRequest(path, options) {
     return data;
 }
 
+let nsStatusRequest = 0;
+
+document.addEventListener('aurago:config-saved', () => {
+    if (document.getElementById('ns-runtime-banner')) nsLoadStatus();
+});
+
 async function nsLoadStatus() {
+    const banner = document.getElementById('ns-runtime-banner');
+    if (!banner) return;
+    const request = ++nsStatusRequest;
+    const current = () => request === nsStatusRequest && banner.isConnected;
+    nsRuntime = null;
+    nsPermissions = null;
+    nsShares = [];
+    document.getElementById('ns-create-btn').disabled = true;
+    document.getElementById('ns-protocol-status').replaceChildren();
+    document.getElementById('ns-share-table').replaceChildren();
     cfgStatusBanner('ns-runtime-banner', 'checking', { detail: t('config.network_shares.loading') });
     try {
         const data = await nsRequest('/api/network-shares/status');
+        if (!current()) return;
+        const list = data.status?.usable ? await nsRequest('/api/network-shares') : {};
+        if (!current()) return;
         nsRuntime = data.status || {};
         nsPermissions = data.permissions || {};
-        if (nsRuntime.usable) {
-            const list = await nsRequest('/api/network-shares');
-            nsShares = Array.isArray(list.shares) ? list.shares : [];
-        } else {
-            nsShares = [];
-        }
+        nsShares = Array.isArray(list.shares) ? list.shares : [];
         nsRenderRuntime();
         nsRenderShares();
+        return true;
     } catch (error) {
+        if (!current()) return;
         cfgStatusBanner('ns-runtime-banner', 'error', { detail: error.message || t('config.network_shares.status_failed'), retry: nsLoadStatus });
-        nsShares = [];
-        nsRenderShares();
+        return false;
     }
 }
 
@@ -287,10 +298,12 @@ function nsRenderRuntime() {
         </tr>`;
         }).join('')}</tbody>
     </table></div>`;
-    const createButton = document.getElementById('ns-create-btn');
-    if (createButton) {
-        createButton.disabled = !nsCanCreateShare();
-    }
+    nsRefreshCreateButton();
+}
+
+function nsRefreshCreateButton() {
+    const button = document.getElementById('ns-create-btn');
+    if (button) button.disabled = !nsCanCreateShare();
 }
 
 function nsNoAvailableRoot() {
@@ -312,6 +325,10 @@ function nsYesNo(value) {
 function nsRenderShares() {
     const area = document.getElementById('ns-share-table');
     if (!area) return;
+    if (!nsRuntime?.usable) {
+        cfgListState(area, { state: 'empty', icon: 'folder', title: t('config.network_shares.unavailable') });
+        return;
+    }
     if (!nsShares.length) {
         cfgListState(area, { state: 'empty', icon: 'folder', title: t('config.network_shares.no_shares') });
         return;
@@ -350,9 +367,11 @@ async function nsReprobe() {
     if (!nsSavedConfigRequired()) return;
     await nsRunAction('ns-reprobe-btn', async () => {
         await nsRequest('/api/network-shares/reprobe', { method: 'POST' });
-        await nsLoadStatus();
+        if (await nsLoadStatus() === false) throw new Error(t('config.network_shares.status_failed'));
         return { status: 'ok', message: t('config.network_shares.reprobe_ok') };
     });
+    // The toolbar unlock restores the old disabled flag even when the probe changed permissions.
+    nsRefreshCreateButton();
 }
 
 const NS_SHARE_DIALOG = 'ns-share-dialog';

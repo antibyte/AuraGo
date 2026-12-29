@@ -728,6 +728,13 @@ New app-scoped prefixes must contain no `ad` substring; verify
   keeping skill `tags` and the masked agent credentials), both
   `three_d_printers.*.printers` (`cfg/three_d_printers.js`). Verify the Config
   list cases in `node scripts/test-ui-regressions.mjs`.
+- Local SMB/NFS Config (`cfg/network_shares.js`) keeps allowed roots, SMB
+  principals and NFS clients as whole JSON lists. Update the hidden value
+  before notifying draft listeners. Replace rows only in the changed list
+  on Add/Remove and retain the focused field during typing. After Save,
+  refresh the visible section from the latest runtime probe. Keep share
+  actions unavailable during refresh. Run the full `TestConfigNetworkShares`
+  group with browser tests enabled.
 
 - go2rtc Config treats both absent media enums and legacy empty strings as their
   neutral defaults in the draft and saved comparison baseline. Opening a section
