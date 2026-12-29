@@ -41,6 +41,9 @@ func encodeZip(files []archiveSourceFile) ([]byte, error) {
 	writer := zip.NewWriter(&buf)
 	for _, file := range files {
 		header := &zip.FileHeader{Name: file.name, Method: zip.Deflate}
+		if strings.HasSuffix(file.name, "/") {
+			header.SetMode(os.ModeDir | 0o755)
+		}
 		// archive/zip stores the extended timestamp as unsigned Unix seconds.
 		if seconds := file.modified.Unix(); seconds >= 0 && seconds <= math.MaxUint32 {
 			header.Modified = file.modified
@@ -74,6 +77,10 @@ func encodeTar(files []archiveSourceFile, kind archiveKind) ([]byte, error) {
 			ModTime:  file.modified,
 			Format:   tar.FormatPAX,
 			Typeflag: tar.TypeReg,
+		}
+		if strings.HasSuffix(file.name, "/") {
+			header.Typeflag = tar.TypeDir
+			header.Mode = 0o755
 		}
 		if err := writer.WriteHeader(header); err != nil {
 			closer.Close()

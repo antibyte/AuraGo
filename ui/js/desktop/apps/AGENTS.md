@@ -8547,7 +8547,8 @@ Verification (System World):
   (`zipper.skipped_links`) and are not extracted. Visible strings use
   `zipper.*` in all 16 `ui/lang/desktop/*.json` files. The open-dialog filter
   uses `desktop.file_dialog_zip`. Only show direct children in the current
-  directory. Use `desktop.fm.empty_folder` inside empty directories and
+  directory. Preserve empty folders during ZIP and TAR creation, listing and extraction.
+  Use `desktop.fm.empty_folder` inside empty directories and
   `zipper.empty_archive` for an empty archive root. With no archive open, explain the empty
   state once beside the open action. Reserve the toolbar for the path and
   the footer for progress or results. Both extraction commands open the picker and

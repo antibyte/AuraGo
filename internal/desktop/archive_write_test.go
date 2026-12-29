@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"testing"
 	"time"
 )
@@ -190,6 +191,121 @@ func TestArchiveExtractionRejectsDestinationCollisionsBeforeWrites(t *testing.T)
 		content, err := os.ReadFile(filepath.Join(svc.Config().WorkspaceDir, "target", "keep.txt"))
 		if err != nil || string(content) != "original" {
 			t.Fatalf("collision case %d modified an earlier destination: %q, %v", i, content, err)
+		}
+	}
+}
+
+func TestArchivePreservesEmptyFolders(t *testing.T) {
+	svc := testService(t)
+	ctx := t.Context()
+	for _, path := range []string{"Documents/empty", "Documents/group/leaf"} {
+		if err := svc.CreateDirectory(ctx, path, SourceUser); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := svc.WriteFile(ctx, "Documents/group/note.txt", "keep", SourceUser); err != nil {
+		t.Fatal(err)
+	}
+	stamp := time.Date(2022, 8, 7, 6, 5, 3, 0, time.UTC)
+	if err := os.Chtimes(filepath.Join(svc.Config().WorkspaceDir, "Documents/empty"), stamp, stamp); err != nil {
+		t.Fatal(err)
+	}
+	for _, format := range []string{"zip", "tar", "tar.gz", "tar.xz", "tar.zst"} {
+		t.Run(format, func(t *testing.T) {
+			archive := "Desktop/roundtrip." + format
+			if err := svc.CreateArchive(ctx, []string{"Documents/empty", "Documents/group"}, archive, SourceUser); err != nil {
+				t.Fatal(err)
+			}
+			list, err := svc.ListArchive(ctx, archive)
+			if err != nil {
+				t.Fatal(err)
+			}
+			folders := make(map[string]bool)
+			for _, entry := range list.Entries {
+				if entry.IsDir && entry.Size == 0 {
+					name := filepath.ToSlash(filepath.Clean(entry.Name))
+					folders[name] = true
+					if name == "empty" && !entry.ModTime.Equal(stamp) {
+						t.Errorf("empty folder timestamp = %v, want %v", entry.ModTime, stamp)
+					}
+				}
+			}
+			if len(list.Entries) != 4 || !folders["empty"] || !folders["group"] || !folders["group/leaf"] {
+				t.Errorf("missing empty folders in %v", folders)
+			}
+			dest := "Documents/out-" + format
+			if err := svc.ExtractArchive(ctx, archive, dest, SourceUser); err != nil {
+				t.Fatal(err)
+			}
+			root := filepath.Join(svc.Config().WorkspaceDir, dest)
+			for _, path := range []string{"empty", "group/leaf"} {
+				if entries, err := os.ReadDir(filepath.Join(root, path)); err != nil || len(entries) != 0 {
+					t.Errorf("expected empty directory %q: %v", path, err)
+				}
+			}
+			if data, err := os.ReadFile(filepath.Join(root, "group/note.txt")); err != nil || string(data) != "keep" {
+				t.Errorf("file round trip: %q, %v", data, err)
+			}
+		})
+	}
+}
+
+func TestArchiveDirectoryLimitIsInclusive(t *testing.T) {
+	svc := testService(t)
+	root := svc.Config().WorkspaceDir
+	source := filepath.Join(root, "Documents", "folders")
+	if err := os.MkdirAll(source, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	// The selected folder itself consumes the first entry.
+	for i := 1; i < ArchiveEntryLimit; i++ {
+		if err := os.Mkdir(filepath.Join(source, strconv.Itoa(i)), 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	paths := []string{"Documents/folders"}
+	if err := svc.CreateArchive(t.Context(), paths, "limit.tar.gz", SourceUser); err != nil {
+		t.Fatal(err)
+	}
+	list, err := svc.ListArchive(t.Context(), "limit.tar.gz")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(list.Entries) != ArchiveEntryLimit {
+		t.Fatalf("got %d entries, want %d", len(list.Entries), ArchiveEntryLimit)
+	}
+	if err := os.Mkdir(filepath.Join(source, "last"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.CreateArchive(t.Context(), paths, "overflow.tar.gz", SourceUser); err == nil || err.Error() != "archive exceeds limits" {
+		t.Fatalf("expected entry limit error, got %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(root, "overflow.tar.gz")); !os.IsNotExist(err) {
+		t.Fatalf("unexpected output for oversized archive: %v", err)
+	}
+}
+
+func TestArchiveRejectsDuplicateSourceNames(t *testing.T) {
+	svc := testService(t)
+	ctx := t.Context()
+	if err := svc.CreateDirectory(ctx, "Documents/name", SourceUser); err != nil {
+		t.Fatal(err)
+	}
+	files := []string{"Desktop/name"}
+	if runtime.GOOS == "windows" {
+		files = append(files, "NAME")
+	}
+	for _, file := range files {
+		if err := svc.WriteFile(ctx, file, "keep", SourceUser); err != nil {
+			t.Fatal(err)
+		}
+		for _, paths := range [][]string{{file, "Documents/name"}, {"Documents/name", file}, {"Documents/name", "Documents/name"}} {
+			if err := svc.CreateArchive(ctx, paths, "conflict.zip", SourceUser); err == nil {
+				t.Errorf("duplicate names accepted: %v", paths)
+			}
+			if _, err := os.Stat(filepath.Join(svc.Config().WorkspaceDir, "conflict.zip")); !os.IsNotExist(err) {
+				t.Fatalf("unexpected archive for %v: %v", paths, err)
+			}
 		}
 	}
 }

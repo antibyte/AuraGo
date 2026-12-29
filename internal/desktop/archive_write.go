@@ -16,7 +16,7 @@ import (
 
 const archiveExpansionLimit = int64(500 << 20)
 
-// ArchiveEntryLimit bounds desktop archive entries across listing and extraction.
+// ArchiveEntryLimit bounds desktop archive entries during creation, listing and extraction.
 const ArchiveEntryLimit = 10000
 
 // ErrArchiveDestinationDirectory indicates that an archive name belongs to a folder.
@@ -35,7 +35,7 @@ func validArchivePath(name string) bool {
 	return true
 }
 
-// CreateArchive snapshots rooted regular files before publishing one archive.
+// CreateArchive snapshots rooted files and directories before publishing one archive.
 // ZIP is the default. tar, tar.gz, tar.xz and tar.zst follow the destination
 // name. Other archive extensions are refused instead of being written as ZIP.
 func (s *Service) CreateArchive(ctx context.Context, paths []string, dest, source string) error {
@@ -100,7 +100,6 @@ func (s *Service) CreateArchiveConditional(ctx context.Context, paths []string, 
 
 func (s *Service) collectArchiveSources(ctx context.Context, root *os.Root, paths []string, target fs.FileInfo) ([]archiveSourceFile, error) {
 	var files []archiveSourceFile
-	count := 0
 	remaining := archiveExpansionLimit
 	seen := map[string]bool{}
 	for _, raw := range paths {
@@ -125,10 +124,10 @@ func (s *Service) collectArchiveSources(ctx context.Context, root *os.Root, path
 			if err != nil {
 				return err
 			}
-			if info.IsDir() {
+			if name == "." && info.IsDir() {
 				return nil
 			}
-			if !info.Mode().IsRegular() {
+			if !info.IsDir() && !info.Mode().IsRegular() {
 				return fmt.Errorf("archive source is not a regular file")
 			}
 			if target != nil && os.SameFile(info, target) {
@@ -138,13 +137,20 @@ func (s *Service) collectArchiveSources(ctx context.Context, root *os.Root, path
 			if base == "." {
 				archiveName = name
 			}
-			if !validArchivePath(archiveName) || seen[archiveName] {
+			key := archiveName
+			if runtime.GOOS == "windows" {
+				key = strings.ToLower(key)
+			}
+			if !validArchivePath(archiveName) || seen[key] {
 				return fmt.Errorf("invalid or duplicate archive path")
 			}
-			seen[archiveName] = true
-			count++
-			if count > ArchiveEntryLimit || info.Size() > remaining {
+			seen[key] = true
+			if len(files) >= ArchiveEntryLimit || (!info.IsDir() && info.Size() > remaining) {
 				return fmt.Errorf("archive exceeds limits")
+			}
+			if info.IsDir() {
+				files = append(files, archiveSourceFile{name: archiveName + "/", modified: info.ModTime().UTC()})
+				return nil
 			}
 			stream, err := openInRoot(root, name, false)
 			if errors.Is(err, errNotRegularFile) || errors.Is(err, errFileChanged) {
