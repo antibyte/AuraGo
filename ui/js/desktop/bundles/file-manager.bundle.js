@@ -60,9 +60,13 @@
             previewWidth: 250,
             favorites: [],
             splitViewEnabled: false,
+            splitViewSuspended: false,
             activePane: 'left',
             leftPane: null,
             rightPane: null,
+            splitResizeObserver: null,
+            lastObservedWidth: null,
+            lastCanSplit: null,
         };
     }
 
@@ -276,6 +280,11 @@
         fm.renamePath = null;
         fm.renameDraft = null;
         fm.searchQuery = '';
+        if (activePane) {
+            const main = fm.host?.querySelector(`.fm-pane[data-pane="${fm.activePane}"] [data-fm-main]`);
+            if (main) main.scrollTop = 0;
+            activePane.scrollPosition = 0;
+        }
         if (addHistory) addToHistory(path);
         if (fm.callbacks && typeof fm.callbacks.onPathChange === 'function') {
             fm.callbacks.onPathChange(path, location);
@@ -339,6 +348,19 @@
         fm.callbacks = callbacks || {};
         fm.directories = Array.isArray(callbacks.directories) ? callbacks.directories : [];
         instances.set(windowId, instance);
+        if (typeof ResizeObserver === 'function') {
+            instance.splitResizeObserver = new ResizeObserver(entries => {
+                const width = entries[0]?.contentRect.width;
+                if (!isLiveInstance(instance) || !Number.isFinite(width) || Math.abs(width - (instance.lastObservedWidth ?? -1)) < 0.5) return;
+                instance.lastObservedWidth = width;
+                withInstance(instance, syncSplitViewport);
+            });
+            instance.splitResizeObserver.observe(host);
+        } else {
+            window.addEventListener('resize', () => {
+                if (isLiveInstance(instance)) withInstance(instance, syncSplitViewport);
+            }, { signal: instance.storageLifetime.signal });
+        }
         window.AuraDesktopEmail?.attach(windowId, '.fm-toolbar', () => withInstance(instance, () => {
             const files=getSelectedFiles().filter(file=>file.type==='file');
             const entries=files.map(file=>({name:file.name,url:isRemote()?storageURL('content',storageLocation(file.path))+'&download=1'
@@ -488,7 +510,9 @@
     function renderFileContent() {
         if (!fm.host) return;
         const root = fm.host.querySelector('.file-manager');
-        const main = root && root.querySelector('[data-fm-main]');
+        const main = root && (fm.splitViewEnabled
+            ? root.querySelector(`.fm-pane[data-pane="${fm.activePane}"] [data-fm-main]`)
+            : root.querySelector('[data-fm-main]'));
         if (!root || !main) {
             return;
         }
@@ -507,7 +531,10 @@
         if (!fm.host) return;
         const root = fm.host.querySelector('.file-manager');
         if (!root) return;
-        root.querySelectorAll('.fm-grid-item[data-path], .fm-list-row[data-path]').forEach(item => {
+        const content = fm.splitViewEnabled
+            ? root.querySelector(`.fm-pane[data-pane="${fm.activePane}"]`)
+            : root;
+        content?.querySelectorAll('.fm-grid-item[data-path], .fm-list-row[data-path]').forEach(item => {
             const selected = fm.selectedPaths.has(item.dataset.path);
             item.classList.toggle('selected', selected);
             item.setAttribute('aria-selected', selected ? 'true' : 'false');
@@ -582,7 +609,7 @@
         const previewHtml = fm.previewOpen && typeof renderPreviewPanelHtml === 'function' ? renderPreviewPanelHtml() : '';
 
         let bodyHtml = '';
-        if (fm.splitViewEnabled) {
+        if (fm.splitViewEnabled && !fm.splitViewSuspended) {
             let leftContentHtml = '';
             let rightContentHtml = '';
 
@@ -613,6 +640,12 @@
                     <div class="fm-split-resizer" style="width: 4px; background: var(--vd-border, #333); cursor: col-resize; z-index: 10;"></div>
                     ${rightContentHtml}
                 </div>
+                ${previewHtml}
+            `;
+        } else if (fm.splitViewEnabled) {
+            bodyHtml = `
+                ${renderSidebarHtml()}
+                ${renderPaneHtml(fm.activePane)}
                 ${previewHtml}
             `;
         } else {
@@ -711,16 +744,8 @@
             fm.leftPane = null;
             fm.rightPane = null;
         }
+        fm.splitViewSuspended = false;
         renderAll();
-    }
-
-    function canSplitView() {
-        const root = fm.host && fm.host.querySelector('.file-manager');
-        if (!root) return false;
-        const compact = typeof isCompactViewportFM === 'function' && isCompactViewportFM();
-        const sidebarWidth = compact ? 0 : (root.querySelector('.fm-sidebar')?.getBoundingClientRect().width || 0);
-        const previewWidth = fm.previewOpen ? (fm.previewWidth || 250) : 0;
-        return root.clientWidth - sidebarWidth - previewWidth >= 520;
     }
 
     function saveActivePaneState() {
@@ -823,8 +848,7 @@
             const root = fm.host.querySelector('.file-manager');
             if (isReadonly()) root?.setAttribute('data-readonly', 'true');
             else root?.removeAttribute('data-readonly');
-            updateWindowMenus();
-            updateToolbarState();
+            updateSelectionDOM();
         }
     }
 
@@ -1832,7 +1856,18 @@
         else if (action === 'new-folder') createNewFolder();
         else if (action === 'sort-menu') showSortMenu(e);
         else if (action === 'toggle-hidden') { fm.showHidden = !fm.showHidden; applyFilter(); renderAll(); }
-        else if (action === 'toggle-preview') { fm.previewOpen = !fm.previewOpen; savePreferences(); renderAll(); }
+        else if (action === 'toggle-preview') {
+            fm.previewOpen = !fm.previewOpen;
+            fm.splitViewSuspended = fm.splitViewEnabled && !canSplitView();
+            fm.lastCanSplit = canSplitView();
+            savePreferences();
+            renderAll();
+            const root = fm.host?.querySelector('.file-manager');
+            const focusTarget = fm.previewOpen
+                ? root?.querySelector('.fm-preview-close')
+                : root?.querySelector('.fm-toolbar [data-action="toggle-preview"]');
+            focusTarget?.focus({ preventScroll: true });
+        }
         else if (action === 'toggle-split') { if (typeof toggleSplitView === 'function') toggleSplitView(); }
         else if (action === 'calc-folder-size') {
             const path = e.currentTarget.dataset.path;
@@ -2272,6 +2307,81 @@
     function selectAll() {
         getDisplayFiles().forEach(f => fm.selectedPaths.add(f.path));
         renderAll();
+    }
+
+    function canSplitView() {
+        const root = fm.host && fm.host.querySelector('.file-manager');
+        if (!root) return false;
+        const compact = typeof isCompactViewportFM === 'function' && isCompactViewportFM();
+        const sidebarWidth = compact ? 0 : (root.querySelector('.fm-sidebar')?.getBoundingClientRect().width || 0);
+        const previewWidth = fm.previewOpen ? (fm.previewWidth || 250) : 0;
+        return root.clientWidth - sidebarWidth - previewWidth >= 520;
+    }
+
+    function syncSplitViewport() {
+        if (!fm.host) return;
+        const available = canSplitView();
+        const availabilityChanged = fm.lastCanSplit !== available;
+        fm.lastCanSplit = available;
+        const nextSuspended = fm.splitViewEnabled && !available;
+        if (fm.splitViewSuspended === nextSuspended) {
+            if (availabilityChanged) {
+                updateToolbarState();
+                updateWindowMenus();
+            }
+            return;
+        }
+
+        const focused = document.activeElement;
+        const focusInside = !!focused && fm.host.contains(focused);
+        const focusedPane = focusInside ? focused.closest('.fm-pane[data-pane]') : null;
+        if (nextSuspended && focusedPane && focusedPane.dataset.pane !== fm.activePane) {
+            switchActivePane(focusedPane.dataset.pane);
+        }
+        const layoutFocus = document.activeElement;
+        const keepFocus = !!layoutFocus && fm.host.contains(layoutFocus);
+        const focusTarget = keepFocus ? {
+            path: layoutFocus.closest('[data-path]')?.dataset.path || '',
+            pane: layoutFocus.closest('.fm-pane[data-pane]')?.dataset.pane || '',
+            action: layoutFocus.dataset.action || '',
+            previewClose: layoutFocus.classList?.contains('fm-preview-close') === true,
+            search: layoutFocus.classList?.contains('fm-search-input') === true,
+            rename: layoutFocus.matches?.('[data-rename-input]') === true,
+            tabIndex: layoutFocus.dataset.tabIndex || '',
+            tabClose: layoutFocus.classList?.contains('fm-tab-close') === true,
+            root: layoutFocus.matches?.('.file-manager') === true
+        } : null;
+
+        fm.splitViewSuspended = nextSuspended;
+        renderAll();
+        if (fm.splitViewEnabled && fm.host) {
+            const paneNames = fm.splitViewSuspended ? [fm.activePane] : ['left', 'right'];
+            for (const paneName of paneNames) {
+                const main = fm.host.querySelector(`.fm-pane[data-pane="${paneName}"] [data-fm-main]`);
+                if (main) main.scrollTop = fm[paneName + 'Pane']?.scrollPosition || 0;
+            }
+        }
+        if (!focusTarget || !fm.host) return;
+        const root = fm.host.querySelector('.file-manager');
+        let target = null;
+        if (focusTarget.path) {
+            target = [...root.querySelectorAll('[data-path]')].find(element =>
+                element.dataset.path === focusTarget.path && (!focusTarget.pane || element.closest('.fm-pane')?.dataset.pane === focusTarget.pane)
+            ) || null;
+            if (target && focusTarget.rename) target = target.querySelector('[data-rename-input]') || target;
+        } else if (focusTarget.previewClose) {
+            target = root.querySelector('.fm-preview-close');
+        } else if (focusTarget.search) {
+            target = root.querySelector('.fm-search-input');
+        } else if (focusTarget.tabIndex) {
+            const tabSelector = focusTarget.tabClose ? '.fm-tab-close' : '.fm-tab';
+            target = root.querySelector(`${tabSelector}[data-tab-index="${focusTarget.tabIndex}"]`);
+        } else if (focusTarget.action) {
+            target = [...root.querySelectorAll('[data-action]')].find(element => element.dataset.action === focusTarget.action) || null;
+        } else if (focusTarget.root) {
+            target = root;
+        }
+        if (target?.isConnected && !target.disabled && target.getClientRects().length) target.focus({ preventScroll: true });
     }
 
     function updateToolbarState() {
@@ -3802,6 +3912,7 @@
     }
 
     function initPreviewResize(root) {
+        const instance = fm;
         const handle = root.querySelector('[data-resize-handle="preview"]');
         if (!handle) return;
 
@@ -3809,24 +3920,30 @@
         let startWidth = 0;
 
         function onPointerMove(e) {
-            const dx = startX - e.clientX;
-            const newWidth = Math.max(200, Math.min(500, startWidth + dx));
-            fm.previewWidth = newWidth;
-            const panel = root.querySelector('.fm-preview-panel');
-            if (panel) panel.style.width = newWidth + 'px';
+            if (!isLiveInstance(instance)) return;
+            withInstance(instance, () => {
+                const dx = startX - e.clientX;
+                const newWidth = Math.max(200, Math.min(500, startWidth + dx));
+                fm.previewWidth = newWidth;
+                const panel = root.querySelector('.fm-preview-panel');
+                if (panel) panel.style.width = newWidth + 'px';
+            });
         }
 
         function onPointerUp() {
             document.removeEventListener('pointermove', onPointerMove);
             document.removeEventListener('pointerup', onPointerUp);
-            localStorage.setItem('aurago.fm.previewWidth', fm.previewWidth);
+            if (isLiveInstance(instance)) withInstance(instance, () => {
+                localStorage.setItem('aurago.fm.previewWidth', fm.previewWidth);
+                if (typeof syncSplitViewport === 'function') syncSplitViewport();
+            });
         }
 
         handle.addEventListener('pointerdown', e => {
             e.preventDefault();
             startX = e.clientX;
             const panel = root.querySelector('.fm-preview-panel');
-            startWidth = panel ? panel.offsetWidth : (fm.previewWidth || 250);
+            startWidth = panel ? panel.offsetWidth : (instance.previewWidth || 250);
             document.addEventListener('pointermove', onPointerMove);
             document.addEventListener('pointerup', onPointerUp);
         });
@@ -4910,6 +5027,8 @@
     function dispose(windowId) {
         const instance = instanceForWindow(windowId);
         if (!instance) return;
+        instance.splitResizeObserver?.disconnect();
+        instance.splitResizeObserver = null;
         instance.fileHistoryUnsubscribe?.();
         instance.fileHistoryUnsubscribe = null;
         instance.disposed = true;

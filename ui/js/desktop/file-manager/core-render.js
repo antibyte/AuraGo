@@ -55,9 +55,13 @@
             previewWidth: 250,
             favorites: [],
             splitViewEnabled: false,
+            splitViewSuspended: false,
             activePane: 'left',
             leftPane: null,
             rightPane: null,
+            splitResizeObserver: null,
+            lastObservedWidth: null,
+            lastCanSplit: null,
         };
     }
 
@@ -271,6 +275,11 @@
         fm.renamePath = null;
         fm.renameDraft = null;
         fm.searchQuery = '';
+        if (activePane) {
+            const main = fm.host?.querySelector(`.fm-pane[data-pane="${fm.activePane}"] [data-fm-main]`);
+            if (main) main.scrollTop = 0;
+            activePane.scrollPosition = 0;
+        }
         if (addHistory) addToHistory(path);
         if (fm.callbacks && typeof fm.callbacks.onPathChange === 'function') {
             fm.callbacks.onPathChange(path, location);
@@ -334,6 +343,19 @@
         fm.callbacks = callbacks || {};
         fm.directories = Array.isArray(callbacks.directories) ? callbacks.directories : [];
         instances.set(windowId, instance);
+        if (typeof ResizeObserver === 'function') {
+            instance.splitResizeObserver = new ResizeObserver(entries => {
+                const width = entries[0]?.contentRect.width;
+                if (!isLiveInstance(instance) || !Number.isFinite(width) || Math.abs(width - (instance.lastObservedWidth ?? -1)) < 0.5) return;
+                instance.lastObservedWidth = width;
+                withInstance(instance, syncSplitViewport);
+            });
+            instance.splitResizeObserver.observe(host);
+        } else {
+            window.addEventListener('resize', () => {
+                if (isLiveInstance(instance)) withInstance(instance, syncSplitViewport);
+            }, { signal: instance.storageLifetime.signal });
+        }
         window.AuraDesktopEmail?.attach(windowId, '.fm-toolbar', () => withInstance(instance, () => {
             const files=getSelectedFiles().filter(file=>file.type==='file');
             const entries=files.map(file=>({name:file.name,url:isRemote()?storageURL('content',storageLocation(file.path))+'&download=1'
@@ -483,7 +505,9 @@
     function renderFileContent() {
         if (!fm.host) return;
         const root = fm.host.querySelector('.file-manager');
-        const main = root && root.querySelector('[data-fm-main]');
+        const main = root && (fm.splitViewEnabled
+            ? root.querySelector(`.fm-pane[data-pane="${fm.activePane}"] [data-fm-main]`)
+            : root.querySelector('[data-fm-main]'));
         if (!root || !main) {
             return;
         }
@@ -502,7 +526,10 @@
         if (!fm.host) return;
         const root = fm.host.querySelector('.file-manager');
         if (!root) return;
-        root.querySelectorAll('.fm-grid-item[data-path], .fm-list-row[data-path]').forEach(item => {
+        const content = fm.splitViewEnabled
+            ? root.querySelector(`.fm-pane[data-pane="${fm.activePane}"]`)
+            : root;
+        content?.querySelectorAll('.fm-grid-item[data-path], .fm-list-row[data-path]').forEach(item => {
             const selected = fm.selectedPaths.has(item.dataset.path);
             item.classList.toggle('selected', selected);
             item.setAttribute('aria-selected', selected ? 'true' : 'false');
@@ -577,7 +604,7 @@
         const previewHtml = fm.previewOpen && typeof renderPreviewPanelHtml === 'function' ? renderPreviewPanelHtml() : '';
         
         let bodyHtml = '';
-        if (fm.splitViewEnabled) {
+        if (fm.splitViewEnabled && !fm.splitViewSuspended) {
             let leftContentHtml = '';
             let rightContentHtml = '';
             
@@ -608,6 +635,12 @@
                     <div class="fm-split-resizer" style="width: 4px; background: var(--vd-border, #333); cursor: col-resize; z-index: 10;"></div>
                     ${rightContentHtml}
                 </div>
+                ${previewHtml}
+            `;
+        } else if (fm.splitViewEnabled) {
+            bodyHtml = `
+                ${renderSidebarHtml()}
+                ${renderPaneHtml(fm.activePane)}
                 ${previewHtml}
             `;
         } else {
@@ -706,16 +739,8 @@
             fm.leftPane = null;
             fm.rightPane = null;
         }
+        fm.splitViewSuspended = false;
         renderAll();
-    }
-
-    function canSplitView() {
-        const root = fm.host && fm.host.querySelector('.file-manager');
-        if (!root) return false;
-        const compact = typeof isCompactViewportFM === 'function' && isCompactViewportFM();
-        const sidebarWidth = compact ? 0 : (root.querySelector('.fm-sidebar')?.getBoundingClientRect().width || 0);
-        const previewWidth = fm.previewOpen ? (fm.previewWidth || 250) : 0;
-        return root.clientWidth - sidebarWidth - previewWidth >= 520;
     }
 
     function saveActivePaneState() {
@@ -818,8 +843,7 @@
             const root = fm.host.querySelector('.file-manager');
             if (isReadonly()) root?.setAttribute('data-readonly', 'true');
             else root?.removeAttribute('data-readonly');
-            updateWindowMenus();
-            updateToolbarState();
+            updateSelectionDOM();
         }
     }
 

@@ -216,6 +216,180 @@ if(__errors.length)throw Error(__errors.join('\n'));
 }`)
 }
 
+func TestFileManagerResponsiveSplitAndPreviewFocusBrowser(t *testing.T) {
+	requirePrecisionBrowserSmoke(t)
+	parts := []string{
+		"js/desktop/file-manager/core-render.js",
+		"js/desktop/file-manager/core-render-components.js",
+		"js/desktop/file-manager/actions-input.js",
+		"js/desktop/file-manager/actions-operations.js",
+		"js/desktop/file-manager/tabs.js",
+		"js/desktop/file-manager/preview-panel.js",
+		"js/desktop/file-manager/advanced-actions.js",
+		"js/desktop/file-manager/storage.js",
+		"js/desktop/file-manager/storage-actions.js",
+		"js/desktop/file-manager/lifecycle-export.js",
+	}
+	var bundle strings.Builder
+	for _, path := range parts {
+		content, err := Content.ReadFile(path)
+		if err != nil {
+			t.Fatalf("read %s: %v", path, err)
+		}
+		bundle.Write(content)
+		bundle.WriteByte('\n')
+	}
+	css, err := Content.ReadFile("css/desktop-app-file-manager.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	mux := http.NewServeMux()
+	mux.Handle("/", http.FileServer(http.FS(Content)))
+	mux.HandleFunc("/fixture", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		_, _ = fmt.Fprintf(w, `<!doctype html><meta charset="utf-8"><style>%s
+html,body{margin:0;padding:12px;background:#1a1a1a;color:white;font:14px sans-serif}.fm-test-host{height:720px;width:1280px;display:block}#two{width:900px}</style>
+<div id="one" class="fm-test-host"></div><div id="two" class="fm-test-host"></div>
+<script>
+window.__errors=[];window.addEventListener('error',event=>__errors.push(event.error?.stack||event.message));
+window.fmTest={menus:{},delayPath:'',pending:[],files(path){if(path==='Other')return [{path:'Other/other.txt',name:'other.txt',type:'file',size:6}];if(path==='Documents/Loading')return [{path:'Documents/Loading/late-left.txt',name:'late-left.txt',type:'file',size:1}];return [
+{path:'Documents/alpha.txt',name:'alpha.txt',type:'file',size:12},
+{path:'Documents/beta.xlsx',name:'beta.xlsx',type:'file',size:20},
+{path:'Documents/gamma.md',name:'gamma.md',type:'file',size:8},
+...Array.from({length:60},(_,index)=>{const name='zitem-'+String(index).padStart(2,'0')+'.txt';return {path:'Documents/'+name,name,type:'file',size:index+1};})];}};
+window.api=async url=>{const u=new URL(url,location.origin);if(u.pathname==='/api/desktop/files'){const path=u.searchParams.get('path')||'';if(path===fmTest.delayPath){fmTest.delayPath='';return new Promise(resolve=>fmTest.pending.push({resolve:()=>resolve({files:fmTest.files(path)})}));}return {files:fmTest.files(path)};}return {};};
+window.t=(key,values)=>key+(values?' '+JSON.stringify(values):'');window.esc=(value)=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+window.iconMarkup=()=>'';window.iconForFile=()=>'';window.iconForDirectory=()=>'';window.showNotification=()=>{};window.isReadonly=()=>false;window.maxFileSize=()=>0;window.formatDate=value=>String(value||'');window.fmtBytes=value=>String(value||0)+' B';
+</script><script src="/fm.js"></script><script>
+const callbacks=id=>({directories:[],api:window.api,t:window.t,esc:window.esc,readonly:false,fmtBytes:window.fmtBytes,iconMarkup:window.iconMarkup,
+iconForFile:window.iconForFile,iconForDirectory:window.iconForDirectory,setWindowMenus(windowId,menus){fmTest.menus[windowId]=menus;},clearWindowMenus(){},showContextMenu(){},openFileDialog:async()=>({canceled:true}),restoreFromTrash:async paths=>paths,moveToTrash:async paths=>paths});
+FileManager.render(document.querySelector('#one'),'fm-one','Documents',callbacks('fm-one'));
+FileManager.render(document.querySelector('#two'),'fm-two','Documents',callbacks('fm-two'));
+</script>`, string(css))
+	})
+	mux.HandleFunc("/fm.js", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/javascript")
+		_, _ = w.Write([]byte(bundle.String()))
+	})
+	server := httptest.NewServer(mux)
+	defer server.Close()
+	page := newSmokeBrowser(t).MustPage().Timeout(30 * time.Second)
+	defer page.Close()
+	page.MustNavigate(server.URL + "/fixture").MustWaitLoad()
+	page.MustEval(`async()=>{
+const until=async predicate=>{const end=Date.now()+5000;while(Date.now()<end){if(predicate())return;await new Promise(r=>setTimeout(r,10));}throw Error('timed out waiting for File Manager layout: '+JSON.stringify({one:root('one')?.innerText,two:root('two')?.innerText,paths:[...document.querySelectorAll('.file-manager [data-path]')].map(node=>node.dataset.path),errors:__errors,menus:Object.keys(fmTest.menus)}));};
+const root=id=>document.querySelector('#'+id+' .file-manager');
+const click=element=>{element.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));element.click();};
+await until(()=>root('one')?.querySelector('[data-path="Documents/alpha.txt"]')&&root('two')?.querySelector('[data-path="Documents/alpha.txt"]'));
+const second=root('two'),secondToggle=second.querySelector('[data-action="toggle-split"]');
+if(secondToggle.disabled)throw Error('wide second window starts with split disabled');
+document.querySelector('#two').style.width='390px';
+await until(()=>root('two')?.querySelector('[data-action="toggle-split"]')?.disabled===true);
+document.querySelector('#two').style.width='768px';
+await until(()=>root('two')?.querySelector('[data-action="toggle-split"]')?.disabled===false);
+
+const first=root('one');click(first.querySelector('[data-action="toggle-split"]'));
+await until(()=>root('one')?.querySelectorAll('.fm-pane').length===2);
+click(root('one').querySelector('.fm-pane[data-pane="left"]'));
+fmTest.delayPath='Documents/Loading';FileManager.navigateTo('fm-one','Documents/Loading');
+await until(()=>fmTest.pending.length===1&&root('one')?.querySelector('.fm-pane[data-pane="left"] .fm-loading'));
+const pendingRow=root('one').querySelector('.fm-pane[data-pane="right"] [data-path="Documents/beta.xlsx"]');if(!pendingRow)throw Error('right pane item missing while left request is pending');pendingRow.focus();
+document.querySelector('#one').style.width='390px';
+await until(()=>root('one')?.querySelectorAll('.fm-pane').length===1&&root('one')?.querySelector('.fm-pane')?.dataset.pane==='right'&&document.activeElement?.dataset?.path==='Documents/beta.xlsx');
+fmTest.pending[0].resolve();await new Promise(resolve=>setTimeout(resolve,30));
+if(root('one').querySelector('.fm-pane[data-pane="right"] .fm-pane-path')?.textContent!=='Documents'||root('one').querySelector('[data-path="Documents/Loading/late-left.txt"]'))throw Error('late inactive-pane response replaced the keyboard-focused right pane');
+document.querySelector('#one').style.width='1280px';await until(()=>root('one')?.querySelectorAll('.fm-pane').length===2);
+click(root('one').querySelector('.fm-pane[data-pane="left"]'));
+FileManager.navigateTo('fm-one','Documents');await until(()=>root('one')?.querySelector('.fm-pane[data-pane="left"] [data-path="Documents/alpha.txt"]'));
+click(root('one').querySelector('[data-action="search-toggle"]'));
+let search=root('one').querySelector('.fm-search-input');search.value='alpha';search.dispatchEvent(new Event('input',{bubbles:true}));
+await until(()=>root('one')?.querySelectorAll('.fm-pane[data-pane="left"] [data-path]').length===1);
+click(root('one').querySelector('.fm-pane[data-pane="right"]'));
+search=root('one').querySelector('.fm-search-input');search.value='beta';search.dispatchEvent(new Event('input',{bubbles:true}));
+await until(()=>root('one')?.querySelectorAll('.fm-pane[data-pane="right"] [data-path]').length===1);
+let panes=root('one').querySelectorAll('.fm-pane');
+if(panes[0].querySelector('[data-path]')?.dataset.path!=='Documents/alpha.txt'||panes[1].querySelector('[data-path]')?.dataset.path!=='Documents/beta.xlsx')throw Error('pane searches did not stay independent');
+if(root('one').querySelectorAll('.fm-pane.active').length!==1)throw Error('split view has more than one active pane');
+const beta=root('one').querySelector('.fm-pane[data-pane="right"] [data-path="Documents/beta.xlsx"]');click(beta);beta.focus();
+document.querySelector('#one').style.width='390px';
+await until(()=>root('one')?.querySelectorAll('.fm-pane').length===1);
+let onlyPane=root('one').querySelector('.fm-pane');
+if(onlyPane.dataset.pane!=='right'||onlyPane.querySelector('[data-path="Documents/beta.xlsx"]')?.classList.contains('selected')!==true)throw Error('narrow layout lost the focused pane or its selection');
+if(!onlyPane.contains(document.activeElement))throw Error('narrow layout left focus on a hidden pane or body');
+if(root('two').querySelectorAll('.fm-pane').length!==0||root('two').querySelector('[data-action="toggle-split"]')?.disabled)throw Error('resizing one window changed the other window');
+document.querySelector('#one').style.width='768px';
+await until(()=>root('one')?.querySelectorAll('.fm-pane').length===2);
+panes=root('one').querySelectorAll('.fm-pane');
+if(panes[0].querySelector('[data-path]')?.dataset.path!=='Documents/alpha.txt'||panes[1].querySelector('[data-path]')?.dataset.path!=='Documents/beta.xlsx')throw Error('wide layout did not restore the independent pane searches');
+if(!panes[1].querySelector('[data-path="Documents/beta.xlsx"]')?.classList.contains('selected'))throw Error('wide layout did not restore the pane selection');
+
+click(panes[1]);search=root('one').querySelector('.fm-search-input');search.value='';search.dispatchEvent(new Event('input',{bubbles:true}));
+await until(()=>root('one')?.querySelectorAll('.fm-pane[data-pane="right"] [data-path]').length===63);
+const rightMain=root('one').querySelector('.fm-pane[data-pane="right"] [data-fm-main]');rightMain.scrollTop=rightMain.scrollHeight;
+let lastRow=root('one').querySelector('.fm-pane[data-pane="right"] [data-path="Documents/zitem-59.txt"]');if(!lastRow)throw Error('long-list final row missing');lastRow.focus();
+if(rightMain.scrollTop<=0)throw Error('long right pane did not scroll');
+document.querySelector('#one').style.width='390px';await until(()=>root('one')?.querySelectorAll('.fm-pane').length===1&&document.activeElement?.dataset?.path==='Documents/zitem-59.txt');
+let narrowMain=root('one').querySelector('.fm-pane [data-fm-main]');if(narrowMain.scrollTop<=0)throw Error('narrow single-pane render lost the saved scroll position');
+document.querySelector('#one').style.width='768px';await until(()=>root('one')?.querySelectorAll('.fm-pane').length===2&&document.activeElement?.dataset?.path==='Documents/zitem-59.txt');
+panes=root('one').querySelectorAll('.fm-pane');if(panes[1].querySelector('[data-fm-main]')?.scrollTop<=0)throw Error('split resume lost the right-pane scroll position');
+
+const activeTab=root('one').querySelector('.fm-tab[data-tab-index="0"]');if(!activeTab)throw Error('active tab missing');activeTab.focus();
+document.querySelector('#one').style.width='390px';await until(()=>root('one')?.querySelectorAll('.fm-pane').length===1&&document.activeElement?.classList.contains('fm-tab'));
+document.querySelector('#one').style.width='768px';await until(()=>root('one')?.querySelectorAll('.fm-pane').length===2&&document.activeElement?.classList.contains('fm-tab'));
+click(root('two').querySelector('[data-action="toggle-split"]'));
+await until(()=>root('two')?.querySelectorAll('.fm-pane').length===2);
+click(root('one').querySelector('.fm-tab-new'));
+await until(()=>document.activeElement?.matches('.fm-tab[data-tab-index="1"]')&&root('one')?.querySelectorAll('.fm-pane').length===2);
+const secondClose=()=>root('one').querySelector('.fm-tab-close[data-tab-index="1"]');
+secondClose().focus();
+for(const width of [390,768]){
+ document.querySelector('#one').style.width=width+'px';
+ await until(()=>root('one')?.querySelectorAll('.fm-pane').length===(width===390?1:2));
+ if(document.activeElement!==secondClose())throw Error('resize lost the second tab close button');
+ if(root('two').querySelectorAll('.fm-pane').length!==2)throw Error('other split changed on resize');
+}
+click(root('two').querySelector('[data-action="toggle-split"]'));
+
+document.querySelector('#one').style.width='390px';await until(()=>root('one')?.querySelectorAll('.fm-pane').length===1);
+let current=root('one');const previewToggle=current.querySelector('[data-action="toggle-preview"]');
+if(!previewToggle)throw Error('preview toggle missing');previewToggle.focus();
+}`)
+	if err := page.Keyboard.Press(input.Enter); err != nil {
+		t.Fatalf("open preview with keyboard: %v", err)
+	}
+	waitForJSBool(t, page, `()=>document.querySelector('#one .file-manager')?.dataset.previewOpen==='true'&&document.activeElement?.classList.contains('fm-preview-close')`)
+	if err := page.Keyboard.Press(input.Enter); err != nil {
+		t.Fatalf("return from preview with keyboard: %v", err)
+	}
+	waitForJSBool(t, page, `()=>!document.querySelector('#one .file-manager')?.dataset.previewOpen&&document.activeElement?.dataset?.action==='toggle-preview'`)
+	page.MustEval(`()=>{const toggle=document.querySelector('#one .file-manager [data-action="toggle-preview"]');toggle.focus();}`)
+	if err := page.Keyboard.Press(input.Enter); err != nil {
+		t.Fatalf("reopen preview with keyboard: %v", err)
+	}
+	waitForJSBool(t, page, `()=>document.querySelector('#one .file-manager')?.dataset.previewOpen==='true'&&document.activeElement?.classList.contains('fm-preview-close')`)
+	page.MustEval(`()=>document.querySelector('#one .fm-preview-close')?.focus()`)
+	if err := page.Keyboard.Press(input.Enter); err != nil {
+		t.Fatalf("close preview from its back button: %v", err)
+	}
+	waitForJSBool(t, page, `()=>!document.querySelector('#one .file-manager')?.dataset.previewOpen&&document.activeElement?.dataset?.action==='toggle-preview'`)
+	page.MustEval(`async()=>{
+const root=id=>document.querySelector('#'+id+' .file-manager');
+const click=element=>{element.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));element.click();};
+const row=root('two')?.querySelector('[data-path="Documents/alpha.txt"]');if(!row)throw Error('second window row missing before preview resize');click(row);
+click(root('two').querySelector('[data-action="toggle-preview"]'));
+await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+const handle=root('two').querySelector('[data-resize-handle="preview"]');if(!handle)throw Error('second window preview resize handle missing');
+handle.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,clientX:500}));
+document.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,clientX:400}));
+document.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,clientX:400}));
+if(root('two').querySelector('.fm-preview-panel')?.style.width!=='350px')throw Error('preview drag did not update its own window width');
+if(root('one')?.dataset.previewOpen==='true'||root('one')?.querySelectorAll('.fm-pane').length!==1)throw Error('second-window preview resize changed the first window');
+FileManager.dispose('fm-two');document.querySelector('#two').style.width='390px';await new Promise(resolve=>setTimeout(resolve,30));
+if(root('two')||__errors.length)throw Error('disposed preview resize observer remained active: '+__errors.join('\n'));
+}`)
+	page.MustEval(`()=>{if(__errors.length)throw Error(__errors.join('\n'));}`)
+}
+
 func TestFileManagerPropertiesPreservePathCaseAndRejectStaleNavigationBrowser(t *testing.T) {
 	requirePrecisionBrowserSmoke(t)
 	parts := []string{
