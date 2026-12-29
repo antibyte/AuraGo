@@ -1,4 +1,6 @@
 {
+  "config.save_bar.sip_use_dedicated_api": "Cambia los ajustes de SIP directamente en Teléfono SIP.",
+  "config.save_bar.storage_switch_required": "No se pudo cambiar el almacenamiento de los equipos virtuales. Revisa los volúmenes existentes y la autorización del cambio.",
   "config.status.service_running": "El servicio está en ejecución",
   "config.status.service_stopped": "El servicio está detenido",
   "config.status.service_starting": "El servicio se está iniciando",

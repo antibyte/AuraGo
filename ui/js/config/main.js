@@ -3500,6 +3500,35 @@ function configSaveStatusText(result) {
     return t('config.save_bar.restart_needed_for', { reasons: list });
 }
 
+const CONFIG_SAVE_ERROR_CODES = Object.freeze({
+    sip_use_dedicated_api: 'config.save_bar.sip_use_dedicated_api',
+    storage_switch_required: 'config.save_bar.storage_switch_required',
+    workspace_compatibility_unverified: 'config.virtual_computers.workspace_compatibility_unverified',
+    control_plane_repair_required: 'config.virtual_computers.gate_setup_not_verified',
+    workspace_agent_upgrade_required: 'config.virtual_computers.gate_workspace_upgrade_required'
+});
+
+const CONFIG_VIRTUAL_COMPUTERS_GATE_ERRORS = Object.freeze({
+    'agent control must be enabled before native applications': 'config.virtual_computers.gate_native_apps_requires_agent_control',
+    'virtual_computers must be enabled before agent control': 'config.virtual_computers.gate_agent_control_requires_virtual_computers',
+    'tools.virtual_computers must be enabled before agent control': 'config.virtual_computers.gate_agent_control_requires_tool',
+    'boringd URL is not configured': 'config.virtual_computers.gate_agent_control_requires_boringd_url'
+});
+
+function configSaveErrorText(result) {
+    const payload = result && typeof result === 'object' ? result : {};
+    if (typeof payload.code === 'string' && Object.hasOwn(CONFIG_SAVE_ERROR_CODES, payload.code)) {
+        return t(CONFIG_SAVE_ERROR_CODES[payload.code]);
+    }
+    if (typeof payload.error === 'string' && Object.hasOwn(CONFIG_VIRTUAL_COMPUTERS_GATE_ERRORS, payload.error)) {
+        return t(CONFIG_VIRTUAL_COMPUTERS_GATE_ERRORS[payload.error]);
+    }
+    if (typeof payload.code === 'string' || typeof payload.error === 'string') {
+        return t('config.save_bar.error');
+    }
+    return typeof payload.message === 'string' && payload.message || t('config.save_bar.error');
+}
+
 async function saveConfig() {
     if (configSaveInFlight) return;
     const sipDirty = typeof window.sipHasUnsavedChanges === 'function' && window.sipHasUnsavedChanges();
@@ -3662,10 +3691,7 @@ async function saveConfig() {
                 updateSaveDockValidation(false);
             }
             status.className = 'save-status error';
-            const errorMessage = result.code === 'workspace_compatibility_unverified'
-                ? t('config.virtual_computers.workspace_compatibility_unverified')
-                : (result.message || t('config.save_bar.error'));
-            status.textContent = '✗ ' + errorMessage;
+            status.textContent = '✗ ' + configSaveErrorText(result);
         }
     } catch (e) {
         status.className = 'save-status error';

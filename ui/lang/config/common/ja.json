@@ -1,4 +1,6 @@
 {
+  "config.save_bar.sip_use_dedicated_api": "SIP の設定は「SIP 電話」で直接変更してください。",
+  "config.save_bar.storage_switch_required": "仮想コンピューターのストレージを切り替えられませんでした。既存のボリュームと切り替えの承認を確認してください。",
   "config.status.service_running": "サービスは稼働中です",
   "config.status.service_stopped": "サービスは停止しています",
   "config.status.service_starting": "サービスを起動しています",

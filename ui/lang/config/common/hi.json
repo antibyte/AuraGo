@@ -1,4 +1,6 @@
 {
+  "config.save_bar.sip_use_dedicated_api": "SIP सेटिंग सीधे SIP फ़ोन अनुभाग में बदलें।",
+  "config.save_bar.storage_switch_required": "वर्चुअल कंप्यूटर का स्टोरेज नहीं बदला जा सका। मौजूदा वॉल्यूम और बदलाव की अनुमति जाँचें।",
   "config.status.service_running": "सेवा चल रही है",
   "config.status.service_stopped": "सेवा बंद है",
   "config.status.service_starting": "सेवा शुरू हो रही है",

@@ -1,4 +1,6 @@
 {
+  "config.save_bar.sip_use_dedicated_api": "Zmień ustawienia SIP bezpośrednio w sekcji Telefon SIP.",
+  "config.save_bar.storage_switch_required": "Nie udało się zmienić magazynu komputerów wirtualnych. Sprawdź istniejące woluminy i zgodę na zmianę.",
   "config.status.service_running": "Usługa działa",
   "config.status.service_stopped": "Usługa jest zatrzymana",
   "config.status.service_starting": "Trwa uruchamianie usługi",

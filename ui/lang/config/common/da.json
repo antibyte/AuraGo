@@ -1,4 +1,6 @@
 {
+  "config.save_bar.sip_use_dedicated_api": "Rediger SIP-indstillingerne direkte under SIP-telefon.",
+  "config.save_bar.storage_switch_required": "Lageret til de virtuelle computere kunne ikke skiftes. Kontrollér de eksisterende diskenheder og godkendelsen af skiftet.",
   "config.status.service_running": "Tjenesten kører",
   "config.status.service_stopped": "Tjenesten er stoppet",
   "config.status.service_starting": "Tjenesten starter",

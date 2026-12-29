@@ -1,4 +1,6 @@
 {
+  "config.save_bar.sip_use_dedicated_api": "Άλλαξε τις ρυθμίσεις SIP απευθείας στην ενότητα «Τηλέφωνο SIP».",
+  "config.save_bar.storage_switch_required": "Η αλλαγή χώρου αποθήκευσης των εικονικών υπολογιστών απέτυχε. Έλεγξε τους υπάρχοντες τόμους και την έγκριση της αλλαγής.",
   "config.status.service_running": "Η υπηρεσία εκτελείται",
   "config.status.service_stopped": "Η υπηρεσία έχει σταματήσει",
   "config.status.service_starting": "Η υπηρεσία ξεκινά",

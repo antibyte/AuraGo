@@ -1,4 +1,6 @@
 {
+  "config.save_bar.sip_use_dedicated_api": "请直接在“SIP 电话”中更改 SIP 设置。",
+  "config.save_bar.storage_switch_required": "无法切换虚拟计算机的存储。请检查现有卷和切换授权。",
   "config.status.service_running": "服务正在运行",
   "config.status.service_stopped": "服务已停止",
   "config.status.service_starting": "服务正在启动",

@@ -1,4 +1,6 @@
 {
+  "config.save_bar.sip_use_dedicated_api": "Endre SIP-innstillingene direkte under SIP-telefon.",
+  "config.save_bar.storage_switch_required": "Kunne ikke bytte lagringsplass for virtuelle datamaskiner. Kontroller eksisterende volumer og godkjenningen for byttet.",
   "config.status.service_running": "Tjenesten kjører",
   "config.status.service_stopped": "Tjenesten er stoppet",
   "config.status.service_starting": "Tjenesten starter",

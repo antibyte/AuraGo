@@ -1,4 +1,6 @@
 {
+  "config.save_bar.sip_use_dedicated_api": "Ändere die SIP-Einstellungen direkt unter „Natives SIP-Telefon“.",
+  "config.save_bar.storage_switch_required": "Der Speicherwechsel für virtuelle Computer ist gesperrt. Prüfe die vorhandenen Volumes und die Freigabe für den Wechsel.",
   "config.status.service_running": "Dienst läuft",
   "config.status.service_stopped": "Dienst ist gestoppt",
   "config.status.service_starting": "Dienst startet",

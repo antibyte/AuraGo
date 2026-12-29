@@ -339,6 +339,12 @@ func TestVirtualComputersNewTranslationsExist(t *testing.T) {
 		"config.virtual_computers.storage_title", "config.virtual_computers.storage_mode_label",
 		"config.virtual_computers.storage_mode_managed", "config.virtual_computers.storage_mode_external",
 		"config.virtual_computers.workspace_compatibility_unverified",
+		"config.virtual_computers.gate_native_apps_requires_agent_control",
+		"config.virtual_computers.gate_agent_control_requires_virtual_computers",
+		"config.virtual_computers.gate_agent_control_requires_tool",
+		"config.virtual_computers.gate_agent_control_requires_boringd_url",
+		"config.virtual_computers.gate_setup_not_verified",
+		"config.virtual_computers.gate_workspace_upgrade_required",
 		"config.virtual_computers.storage_managed_note", "config.virtual_computers.storage_managed_creds_note",
 		"config.virtual_computers.storage_test_dirty_lock",
 		"config.virtual_computers.storage_endpoint_label",
@@ -379,8 +385,9 @@ func TestVirtualComputersNewTranslationsExist(t *testing.T) {
 func TestVirtualComputersConfigSaveLocalizesUnverifiedCompatibility(t *testing.T) {
 	source := normalizeAssetText(mustReadUIFile(t, "js/config/main.js"))
 	for _, marker := range []string{
-		"result.code === 'workspace_compatibility_unverified'",
+		"workspace_compatibility_unverified: 'config.virtual_computers.workspace_compatibility_unverified'",
 		"config.virtual_computers.workspace_compatibility_unverified",
+		"configSaveErrorText(result)",
 	} {
 		if !strings.Contains(source, marker) {
 			t.Errorf("config save feedback is missing %q", marker)

@@ -1,4 +1,6 @@
 {
+  "config.save_bar.sip_use_dedicated_api": "Modifica le impostazioni SIP direttamente in Telefono SIP.",
+  "config.save_bar.storage_switch_required": "Impossibile cambiare l’archiviazione dei computer virtuali. Verifica i volumi esistenti e l’autorizzazione al cambio.",
   "config.status.service_running": "Servizio in esecuzione",
   "config.status.service_stopped": "Servizio arrestato",
   "config.status.service_starting": "Avvio del servizio in corso",

@@ -1,4 +1,6 @@
 {
+  "config.save_bar.sip_use_dedicated_api": "Change SIP settings directly under Native SIP Phone.",
+  "config.save_bar.storage_switch_required": "Virtual computer storage could not be switched. Check the existing volumes and the authorization for the switch.",
   "config.status.service_running": "Service is running",
   "config.status.service_stopped": "Service has stopped",
   "config.status.service_starting": "Service is starting",

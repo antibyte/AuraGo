@@ -1,4 +1,6 @@
 {
+  "config.save_bar.sip_use_dedicated_api": "Wijzig de SIP-instellingen rechtstreeks onder SIP-telefoon.",
+  "config.save_bar.storage_switch_required": "De opslag van de virtuele computers kon niet worden gewisseld. Controleer de bestaande volumes en de toestemming voor de wissel.",
   "config.status.service_running": "De dienst draait",
   "config.status.service_stopped": "De dienst is gestopt",
   "config.status.service_starting": "De dienst start op",
