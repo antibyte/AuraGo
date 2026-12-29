@@ -2826,7 +2826,9 @@
                 path: directory, multiple: true, signal: instance.storageLifetime.signal,
                 canUpload: () => !unavailableLocalDestination(instance, directory)
             });
-            if (result && !result.canceled && isLiveInstance(instance)) withInstance(instance, () => refresh());
+            if (result && (!result.canceled || result.files?.length) && isLiveInstance(instance)) {
+                await refreshLocalDirectory(directory, '', null, { clearOnFailure: true });
+            }
             return;
         }
         const input = document.createElement('input');
@@ -2915,7 +2917,10 @@
             }
         }
         overlay.remove();
-        if (isLiveInstance(instance)) withInstance(instance, () => refresh());
+        if (isLiveInstance(instance)) {
+            await refreshLocalDirectory(directory, '', null, { clearOnFailure: true });
+            instance.callbacks?.refreshDesktop?.();
+        }
     }
 
     // Drag and drop

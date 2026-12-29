@@ -38,7 +38,8 @@ window.t=key=>key;window.showDesktopNotification=notice=>fixtureErrors.push(noti
 window.api=async(url,options={})=>{
   if(options.method){
     const path=options.body instanceof FormData?options.body.get('path'):JSON.parse(options.body).new_path;
-    fixtureMutations.push({url,method:options.method,path});
+    fixtureMutations.push({url,method:options.method,path,required:new Headers(options.headers).get('X-AuraGo-Require-Directory')});
+    if(options.body instanceof FormData&&options.body.get('file').name==='reject.txt')throw Error('rejected second file');
     return {path:options.body instanceof FormData?'Desktop/'+options.body.get('file').name:path};
   }
   return {files:[]};
@@ -49,7 +50,10 @@ window.FileManager={storageReady:()=>true,transferStorage:async(id,entries,desti
 wireDesktopFileDrops();
 window.fixtureDrop=async(selector,kind,consumed=false)=>{
   const target=document.querySelector(selector),dataTransfer=new DataTransfer();
-  if(kind==='host')dataTransfer.items.add(new File(['image'],'tool_clamp.png',{type:'image/png'}));
+  if(kind==='host'||kind==='partial'){
+    dataTransfer.items.add(new File(['image'],'tool_clamp.png',{type:'image/png'}));
+    if(kind==='partial')dataTransfer.items.add(new File(['test'],'reject.txt'));
+  }
   else if(kind==='local')dataTransfer.setData('application/x-aurago-desktop-files',JSON.stringify({paths:['Pictures/tool_clamp.png']}));
   else dataTransfer.setData('application/x-aurago-storage-files',JSON.stringify({entries:[{provider:'s3',path:'tool_clamp.png'}]}));
   if(consumed)for(const type of ['dragover','drop'])target.addEventListener(type,e=>e.preventDefault(),{once:true});
@@ -87,8 +91,14 @@ window.fixtureDrop=async(selector,kind,consumed=false)=>{
       fixtureMutations.length=0;
       if(!await fixtureDrop(selector,kind))throw Error('Desktop drop target was not highlighted');
       if(fixtureMutations.length!==1||!fixtureMutations[0].path.startsWith('Desktop'))throw Error('Desktop '+kind+' drop failed: '+JSON.stringify(fixtureMutations));
+      if(kind==='host'&&fixtureMutations[0].required!=='1')throw Error('host drop did not require the Desktop folder');
     }
   }
   if(fixtureErrors.length)throw Error(JSON.stringify(fixtureErrors));
+  let refreshed=0;
+  window.loadBootstrap=async()=>{refreshed++;};
+  fixtureMutations.length=0;
+  await fixtureDrop('#vd-workspace','partial');
+  if(fixtureMutations.length!==2||refreshed!==1||JSON.stringify(fixtureErrors)!=='["rejected second file"]')throw Error('partial host drop did not refresh or report its failure');
 }`)
 }

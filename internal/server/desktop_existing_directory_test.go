@@ -1,6 +1,8 @@
 package server
 
 import (
+	"archive/zip"
+	"bytes"
 	"io"
 	"mime/multipart"
 	"net/http"
@@ -78,6 +80,13 @@ func TestDesktopSelectedDirectoryMustStillExist(t *testing.T) {
 	if err := svc.WriteFile(t.Context(), "Documents/a.txt", "a", desktop.SourceUser); err != nil {
 		t.Fatal(err)
 	}
+	var empty bytes.Buffer
+	if err := zip.NewWriter(&empty).Close(); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.WriteFile(t.Context(), "Documents/empty.zip", empty.String(), desktop.SourceUser); err != nil {
+		t.Fatal(err)
+	}
 	if err := svc.CreateArchive(t.Context(), []string{"Documents/a.txt"}, "Documents/a.zip", desktop.SourceUser); err != nil {
 		t.Fatal(err)
 	}
@@ -90,6 +99,7 @@ func TestDesktopSelectedDirectoryMustStillExist(t *testing.T) {
 		{"copy", "POST", `{"source_path":"Documents/a.txt","dest_path":"Documents/gone/copy.txt"}`, handleDesktopCopy(s)},
 		{"archive", "POST", `{"paths":["Documents/a.txt"],"dest":"Documents/gone/new.zip"}`, handleDesktopArchive(s)},
 		{"extract", "POST", `{"path":"Documents/a.zip","dest":"Documents/gone"}`, handleDesktopExtract(s)},
+		{"extract", "POST", `{"path":"Documents/empty.zip","dest":"Documents/gone"}`, handleDesktopExtract(s)},
 		{"file", "PATCH", `{"old_path":"Documents/a.txt","new_path":"Documents/gone/moved.txt"}`, handleDesktopFile(s)},
 	} {
 		t.Run(tc.method+" "+tc.route, func(t *testing.T) {

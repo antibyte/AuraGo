@@ -367,6 +367,9 @@ func (s *Service) publishPreparedArchive(ctx context.Context, root *os.Root, dst
 	if s.Config().ReadOnly {
 		return fmt.Errorf("virtual desktop is read-only")
 	}
+	if len(prepared) == 0 {
+		return s.checkRequiredDirectory(ctx)
+	}
 	planned := make(map[string]bool, len(prepared))
 	for _, entry := range prepared {
 		key := filepath.Clean(entry.path)

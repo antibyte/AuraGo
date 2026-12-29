@@ -354,6 +354,8 @@ Keep temporary files private and clean them on failure.
 
 - `WriteFileStreamConditional` stages bounded binary media outside the mutation
   lock, then rechecks readonly, path and preconditions before rooted publication.
+  Retain the staging folder handle for cleanup across moves. Publish through
+  the original workspace path. Empty extractions check a required folder too.
   Its preconditions use `FileWriteState.Version`, not `Data`; nil is create-only.
   Notes and standalone widget HTML keep their content-validating byte writers.
   Verify `TestDesktopFileStream*` for large files, conflicts, cancellation and

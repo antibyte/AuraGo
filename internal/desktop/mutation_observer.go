@@ -65,6 +65,25 @@ func WithRequiredDirectory(ctx context.Context, dir string) context.Context {
 	return context.WithValue(ctx, requiredDirectoryKey{}, dir)
 }
 
+func (s *Service) checkRequiredDirectory(ctx context.Context) error {
+	dir, ok := ctx.Value(requiredDirectoryKey{}).(string)
+	if !ok {
+		return nil
+	}
+	path, err := s.resolveWorkspacePathNoSymlinks(dir, false)
+	if err != nil {
+		return err
+	}
+	info, err := os.Lstat(path)
+	if err != nil {
+		return err
+	}
+	if !info.IsDir() {
+		return os.ErrNotExist
+	}
+	return nil
+}
+
 // WithReadOnly returns a context that can change no desktop file.
 func WithReadOnly(ctx context.Context) context.Context {
 	return context.WithValue(ctx, readOnlyKey{}, true)
@@ -83,8 +102,8 @@ func (s *Service) observe(ctx context.Context, source string, m Mutation) (func(
 	if IsReadOnly(ctx) {
 		return nil, ErrReadOnlyContext
 	}
-	if dir, ok := ctx.Value(requiredDirectoryKey{}).(string); ok && !m.Media {
-		if _, err := s.resolveWorkspacePathNoSymlinks(dir, false); err != nil {
+	if !m.Media {
+		if err := s.checkRequiredDirectory(ctx); err != nil {
 			return nil, err
 		}
 	}
@@ -136,13 +155,16 @@ func realRelativePath(workspace, rel string) string {
 }
 
 // createParent creates the folder that a file is staged in before the change itself.
-func (s *Service) createParent(ctx context.Context, source string, root *os.Root, dir string) error {
+func (s *Service) createParent(ctx context.Context, source string, root *os.Root, dir string) (*os.Root, error) {
 	desktopMutationMu.Lock()
 	defer desktopMutationMu.Unlock()
 	observed, err := s.observe(ctx, source, Mutation{Kind: MutationCreateDir, Path: filepath.ToSlash(dir)})
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer observed()
-	return root.MkdirAll(dir, 0o700)
+	if err := root.MkdirAll(dir, 0o700); err != nil {
+		return nil, err
+	}
+	return root.OpenRoot(dir)
 }

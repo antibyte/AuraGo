@@ -56,6 +56,21 @@ func TestFileManagerAsyncActionsStayWithOriginBrowser(t *testing.T) {
 	requirePrecisionBrowserSmoke(t)
 	source := fileManagerAsyncBrowserSource(t, true)
 	mux := http.NewServeMux()
+	xhrSaved := make(chan struct{}, 1)
+	mux.HandleFunc("/api/desktop/upload", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost || r.Header.Get("If-None-Match") != "*" || r.Header.Get("X-AuraGo-Require-Directory") != "1" || r.FormValue("path") != "Documents/A" {
+			t.Error("XHR upload did not preserve create-only and the selected destination")
+		}
+		if r.MultipartForm != nil {
+			defer r.MultipartForm.RemoveAll()
+		}
+		select {
+		case xhrSaved <- struct{}{}:
+		default:
+			t.Error("duplicate XHR upload")
+		}
+		fmt.Fprint(w, `{"path":"Documents/A/fallback.txt"}`)
+	})
 	mux.HandleFunc("/", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		fmt.Fprint(w, `<!doctype html><meta charset="utf-8"><div id="one"></div><div id="two"></div>
@@ -242,18 +257,20 @@ window.api=async(url,options)=>{
     if(url!=='/api/desktop/upload')return apiBefore(url,options);
     const dir=options.body.get('path'), name=options.body.get('file').name;
     uploads.push([dir,name,new Headers(options.headers).get('X-AuraGo-Require-Directory')]);
+    if(name==='refused.txt')throw Error('simulated import failure');
+    if(name==='saved.txt')fmTest.files[dir].push(file(name,name));
     return {path:(dir?dir+'/':'')+name};
 };
 const imported={...callbacks('A'),importFilesFromHost:AuraDesktopFileDialogs.importHostFiles};
 FileManager.render(document.querySelector('#one'),'A','Documents/A',imported);
 await fmTest.wait(()=>fmTest.row('A','Documents/A/archive.zip'),'listing before host import');
-const pick=async (during)=>{
+const pick=async (during,names=['late.txt'])=>{
     const upload=fmTest.menu('A','file','upload')();
     const input=document.querySelector('input[type="file"][hidden]');
     if(!input)throw Error('host picker did not open');
     if(during)await during();
     const data=new DataTransfer();
-    data.items.add(new File(['test'],'late.txt'));
+    for(const name of names)data.items.add(new File(['test'],name));
     input.files=data.files;
     input.dispatchEvent(new Event('change'));
     await upload;
@@ -267,10 +284,30 @@ await pick(()=>fmTest.activate('B'));
 if(JSON.stringify(uploads)!==JSON.stringify([['Documents/A','late.txt','1']]))throw Error('host upload did not bind the selected destination: '+JSON.stringify(uploads));
 FileManager.navigateTo('A','');
 await fmTest.wait(()=>fmTest.row('A','root.txt'),'root listing for host upload');
-await pick();
-if(uploads.length!==2||uploads[1][0]!=='')throw Error('an explicit workspace root became another directory');
+await pick(null,['saved.txt','refused.txt']);
+if(uploads.length!==3||uploads[1][0]!=='')throw Error('an explicit workspace root became another directory');
+await fmTest.wait(()=>fmTest.row('A','saved.txt'),'successful file before host picker rejection');
+if(fmTest.row('A','refused.txt')||uploads.length!==3)throw Error('wrong partial import');
+FileManager.dispose('A');
+FileManager.render(document.querySelector('#one'),'A','Documents/A',callbacks('A'));
+await fmTest.wait(()=>fmTest.row('A','Documents/A/archive.zip'),'listing before XHR fallback');
+const originalClick=HTMLInputElement.prototype.click, calls=fmTest.listCalls.length;
+HTMLInputElement.prototype.click=function(){
+    const data=new DataTransfer();
+    data.items.add(new File(['test'],'fallback.txt'));
+    this.files=data.files;
+    this.dispatchEvent(new Event('change'));
+};
+try { await fmTest.menu('A','file','upload')(); }
+finally { HTMLInputElement.prototype.click=originalClick; }
+await fmTest.wait(()=>fmTest.listCalls.length>calls&&!document.querySelector('.fm-upload-overlay'),'XHR fallback refresh');
 if(__errors.length)throw Error('browser errors: '+JSON.stringify(__errors));
 }`)
+	select {
+	case <-xhrSaved:
+	default:
+		t.Fatal("XHR fallback never reached the upload handler")
+	}
 }
 
 func TestDesktopFileClipboardPastePreservesNewSameContentBrowser(t *testing.T) {

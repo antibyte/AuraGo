@@ -190,20 +190,26 @@
         const basePos = clampDesktopIconPosition(clientX - 40, clientY - 44);
         let usedCells = desktopIconGridEnabled() ? desktopIconGridUsedCells() : null;
         let offset = 0;
-        for (const file of hostFiles) {
-            const form = new FormData();
-            form.append('path', 'Desktop');
-            form.append('unique', '1');
-            form.append('file', file);
-            const body = await api('/api/desktop/upload', { method: 'POST', body: form });
-            const uploadedPath = normalizeDesktopPath(body.path);
-            if (!uploadedPath) continue;
-            const iconPos = desktopFileDropIconPosition(basePos.x + offset, basePos.y + offset, usedCells);
-            saveIconPosition('desktop-entry-' + uploadedPath, iconPos.x, iconPos.y);
-            offset += 18;
+        try {
+            for (const file of hostFiles) {
+                const form = new FormData();
+                form.append('path', 'Desktop');
+                form.append('unique', '1');
+                form.append('file', file);
+                const body = await api('/api/desktop/upload', { method: 'POST', body: form, headers: { 'X-AuraGo-Require-Directory': '1' } });
+                const uploadedPath = normalizeDesktopPath(body.path);
+                if (!uploadedPath) continue;
+                const iconPos = desktopFileDropIconPosition(basePos.x + offset, basePos.y + offset, usedCells);
+                saveIconPosition('desktop-entry-' + uploadedPath, iconPos.x, iconPos.y);
+                offset += 18;
+            }
+            desktopSound('file.drop');
+        } finally {
+            if (offset) {
+                try { await refreshAfterDesktopFileDrop(); }
+                catch (err) { showDesktopNotification({ title: t('desktop.notification'), message: err.message }); }
+            }
         }
-        desktopSound('file.drop');
-        await refreshAfterDesktopFileDrop();
     }
 
     async function pasteDesktopFileClipboard(destBase, options) {

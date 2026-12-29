@@ -590,12 +590,15 @@
         document.body.appendChild(input);
         return new Promise(resolve => {
             let settled = false;
+            const uploaded = [];
             const finish = result => {
                 if (settled) return;
                 settled = true;
                 window.removeEventListener('focus', onFocus);
                 if (options.signal) options.signal.removeEventListener('abort', onAbort);
                 input.remove();
+                if (uploaded.length && typeof loadBootstrap === 'function') loadBootstrap().catch(() => {});
+                if (checkDirectory && result.canceled && uploaded.length) result.files = uploaded;
                 resolve(result);
             };
             const onAbort = () => finish({ canceled: true });
@@ -612,10 +615,9 @@
                     return;
                 }
                 try {
-                    const uploaded = [];
                     for (const file of files) {
                         if (options.signal && options.signal.aborted) throw new DOMException('Aborted', 'AbortError');
-                        if (checkDirectory && !options.canUpload()) return finish({ canceled: true, files: uploaded });
+                        if (checkDirectory && !options.canUpload()) return finish({ canceled: true });
                         const form = new FormData();
                         form.append('path', directory);
                         form.append('file', file);
@@ -626,7 +628,6 @@
                         uploaded.push({ name: fileDialogBaseName(path), path, version: saved.version, size: file.size, type: file.type });
                     }
                     if (options.signal && options.signal.aborted) return finish({ canceled: true });
-                    if (typeof loadBootstrap === 'function') loadBootstrap().catch(() => {});
                     finish({ canceled: false, files: uploaded, paths: uploaded.map(item => item.path) });
                 } catch (err) {
                     fileDialogNotify(err.message || fileDialogText('desktop.file_dialog_upload_error', 'Import failed.'));

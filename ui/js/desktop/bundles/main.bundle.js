@@ -17400,12 +17400,15 @@ function wireWindow(win, id) {
         document.body.appendChild(input);
         return new Promise(resolve => {
             let settled = false;
+            const uploaded = [];
             const finish = result => {
                 if (settled) return;
                 settled = true;
                 window.removeEventListener('focus', onFocus);
                 if (options.signal) options.signal.removeEventListener('abort', onAbort);
                 input.remove();
+                if (uploaded.length && typeof loadBootstrap === 'function') loadBootstrap().catch(() => {});
+                if (checkDirectory && result.canceled && uploaded.length) result.files = uploaded;
                 resolve(result);
             };
             const onAbort = () => finish({ canceled: true });
@@ -17422,10 +17425,9 @@ function wireWindow(win, id) {
                     return;
                 }
                 try {
-                    const uploaded = [];
                     for (const file of files) {
                         if (options.signal && options.signal.aborted) throw new DOMException('Aborted', 'AbortError');
-                        if (checkDirectory && !options.canUpload()) return finish({ canceled: true, files: uploaded });
+                        if (checkDirectory && !options.canUpload()) return finish({ canceled: true });
                         const form = new FormData();
                         form.append('path', directory);
                         form.append('file', file);
@@ -17436,7 +17438,6 @@ function wireWindow(win, id) {
                         uploaded.push({ name: fileDialogBaseName(path), path, version: saved.version, size: file.size, type: file.type });
                     }
                     if (options.signal && options.signal.aborted) return finish({ canceled: true });
-                    if (typeof loadBootstrap === 'function') loadBootstrap().catch(() => {});
                     finish({ canceled: false, files: uploaded, paths: uploaded.map(item => item.path) });
                 } catch (err) {
                     fileDialogNotify(err.message || fileDialogText('desktop.file_dialog_upload_error', 'Import failed.'));
@@ -22235,20 +22236,26 @@ function wireWindow(win, id) {
         const basePos = clampDesktopIconPosition(clientX - 40, clientY - 44);
         let usedCells = desktopIconGridEnabled() ? desktopIconGridUsedCells() : null;
         let offset = 0;
-        for (const file of hostFiles) {
-            const form = new FormData();
-            form.append('path', 'Desktop');
-            form.append('unique', '1');
-            form.append('file', file);
-            const body = await api('/api/desktop/upload', { method: 'POST', body: form });
-            const uploadedPath = normalizeDesktopPath(body.path);
-            if (!uploadedPath) continue;
-            const iconPos = desktopFileDropIconPosition(basePos.x + offset, basePos.y + offset, usedCells);
-            saveIconPosition('desktop-entry-' + uploadedPath, iconPos.x, iconPos.y);
-            offset += 18;
+        try {
+            for (const file of hostFiles) {
+                const form = new FormData();
+                form.append('path', 'Desktop');
+                form.append('unique', '1');
+                form.append('file', file);
+                const body = await api('/api/desktop/upload', { method: 'POST', body: form, headers: { 'X-AuraGo-Require-Directory': '1' } });
+                const uploadedPath = normalizeDesktopPath(body.path);
+                if (!uploadedPath) continue;
+                const iconPos = desktopFileDropIconPosition(basePos.x + offset, basePos.y + offset, usedCells);
+                saveIconPosition('desktop-entry-' + uploadedPath, iconPos.x, iconPos.y);
+                offset += 18;
+            }
+            desktopSound('file.drop');
+        } finally {
+            if (offset) {
+                try { await refreshAfterDesktopFileDrop(); }
+                catch (err) { showDesktopNotification({ title: t('desktop.notification'), message: err.message }); }
+            }
         }
-        desktopSound('file.drop');
-        await refreshAfterDesktopFileDrop();
     }
 
     async function pasteDesktopFileClipboard(destBase, options) {

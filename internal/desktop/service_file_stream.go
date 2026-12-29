@@ -51,15 +51,19 @@ func (s *Service) WriteFileStreamConditional(ctx context.Context, rawPath string
 		return FileEntry{}, fmt.Errorf("open desktop root: %w", err)
 	}
 	defer root.Close()
-	if err := s.createParent(ctx, source, root, filepath.Dir(rel)); err != nil {
+	dir := filepath.Dir(rel)
+	parent, err := s.createParent(ctx, source, root, dir)
+	if err != nil {
 		return FileEntry{}, fmt.Errorf("create desktop stream directory: %w", err)
 	}
-	temp := filepath.Join(filepath.Dir(rel), ".aurago-write-"+rand.Text())
-	out, err := root.OpenFile(temp, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
+	defer parent.Close()
+	temp := ".aurago-write-" + rand.Text()
+	out, err := parent.OpenFile(temp, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
 	if err != nil {
 		return FileEntry{}, fmt.Errorf("stage desktop stream: %w", err)
 	}
-	defer root.Remove(temp)
+	// Cleanup follows the folder across moves. Publication stays bound to its original path.
+	defer parent.Remove(temp)
 	n, writeErr := io.Copy(out, io.LimitReader(desktopContextReader{ctx, reader}, maxBytes+1))
 	if writeErr == nil && n > maxBytes {
 		writeErr = fmt.Errorf("desktop stream exceeds size budget")
@@ -107,7 +111,7 @@ func (s *Service) WriteFileStreamConditional(ctx context.Context, rawPath string
 		return FileEntry{}, err
 	}
 	defer observed()
-	if err := fileutil.RenameRootContext(ctx, root, temp, rel); err != nil {
+	if err := fileutil.RenameRootContext(ctx, root, filepath.Join(dir, temp), rel); err != nil {
 		return FileEntry{}, fmt.Errorf("publish desktop stream: %w", err)
 	}
 	entry := s.workspaceFileEntry(path, info)

@@ -319,7 +319,7 @@ func TestDesktopBackgroundAcceptsHostFileDrops(t *testing.T) {
 		"async function uploadHostFilesToDesktop(files, clientX, clientY)",
 		"form.append('path', 'Desktop')",
 		"form.append('unique', '1')",
-		"await api('/api/desktop/upload', { method: 'POST', body: form })",
+		"await api('/api/desktop/upload', { method: 'POST', body: form, headers: { 'X-AuraGo-Require-Directory': '1' } })",
 		"saveIconPosition('desktop-entry-' + uploadedPath, iconPos.x, iconPos.y)",
 		"await refreshAfterDesktopFileDrop()",
 	} {
