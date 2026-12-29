@@ -138,6 +138,32 @@ func TestConfigNetworkSharesMissingRootIsReadOnlyBrowser(t *testing.T) {
 		t.Fatal("late checks must not restore old grants, and an unavailable backend is not an empty inventory")
 	}
 	if !page.MustEval(`async () => {
+		const original = window.fetch;
+		let release;
+		const started = new Promise(begin => {
+			window.fetch = (input, options) => {
+				if (String(input) !== '/api/network-shares/status') return original(input, options);
+				if (release) return Promise.resolve(Response.json({status: 'error'}, {status: 503}));
+				return new Promise(resolve => {
+					release = () => resolve(Response.json({status: window.networkSharesStatus, permissions: window.networkSharesPermissions}));
+					begin();
+				});
+			};
+		});
+		const pending = nsReprobe();
+		await started;
+		await nsLoadStatus();
+		release();
+		await pending;
+		window.fetch = original;
+		return document.getElementById('ns-runtime-banner').dataset.state === 'error' &&
+			document.getElementById('ns-create-btn').disabled &&
+			!document.querySelector('#ns-share-table button') &&
+			!document.getElementById('ns-action-result').textContent.trim();
+	}`).Bool() {
+		t.Fatal("a superseded probe must not overwrite the latest failure with a success notice")
+	}
+	if !page.MustEval(`async () => {
 		await nsLoadStatus();
 		const protocols = document.getElementById('ns-protocol-status');
 		const create = document.getElementById('ns-create-btn');

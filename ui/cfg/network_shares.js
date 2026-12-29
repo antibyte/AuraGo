@@ -375,7 +375,9 @@ async function nsReprobe() {
         nsRenderShares();
         await cfgActionResult(document.getElementById('ns-reprobe-btn'), async () => {
             await nsRequest('/api/network-shares/reprobe', { method: 'POST' });
-            if (await nsLoadStatus() === false) throw new Error(t('config.network_shares.status_failed'));
+            const loaded = await nsLoadStatus();
+            if (loaded === undefined) throw new DOMException('Status request superseded', 'AbortError');
+            if (!loaded) throw new Error(t('config.network_shares.status_failed'));
             return { status: 'ok' };
         }, {
             target: 'ns-action-result',

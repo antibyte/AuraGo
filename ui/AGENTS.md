@@ -734,7 +734,8 @@ New app-scoped prefixes must contain no `ad` substring; verify
   on Add/Remove and retain the focused field during typing. After Save,
   refresh the visible section from the latest runtime probe. Keep share
   actions unavailable throughout a host probe, even if a concurrent
-  status response rebuilds the table. Run the full `TestConfigNetworkShares`
+  status response rebuilds the table. A superseded status request
+  cancels the probe notice so it cannot contradict a newer result. Run the full `TestConfigNetworkShares`
   group with browser tests enabled.
 
 - go2rtc Config treats both absent media enums and legacy empty strings as their
