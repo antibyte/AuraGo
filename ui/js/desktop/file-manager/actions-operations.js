@@ -50,29 +50,26 @@
         focusFileItem(path, true);
     }
 
-    function finishRename(input) {
+    function finishRename(input, byKey = false) {
         if (!input || !input.isConnected || !fm.renamePath) return;
         const nextName = String(input.value || '').trim();
         const path = fm.renamePath;
+        if (!nextName || nextName === fm.files.find(file => file.path === path)?.name) return cancelRename(byKey);
         fm.renamePath = '';
         fm.renameDraft = null;
-        if (!nextName) {
-            renderAll();
-            return;
-        }
-        renamePath(path, nextName);
+        renamePath(path, nextName, byKey ? input : null);
     }
 
-    function cancelRename() {
+    function cancelRename(restoreFocus = true) {
         const path = fm.renamePath;
         fm.renamePath = '';
         fm.renameDraft = null;
         renderAll();
-        focusFileItem(path);
+        if (restoreFocus) focusFileItem(path);
     }
 
-    async function renamePath(path, newName) {
-        if (isRemote()) return storageRename(path, newName);
+    async function renamePath(path, newName, input) {
+        if (isRemote()) return storageRename(path, newName, !!input);
         const instance = fm;
         if (isReadonly()) return;
         const file = instance.files.find(f => f.path === path);
@@ -89,9 +86,7 @@
             });
             window.AuraDesktopFileHistory?.record(renamed, t('desktop.file_history_move'));
             if (!isLiveInstance(instance)) return;
-            withInstance(instance, () => {
-                refresh();
-            });
+            withInstance(instance, () => refresh(input && document.activeElement === input ? nextPath : ''));
         } catch (err) {
             if (!isLiveInstance(instance)) return;
             withInstance(instance, () => {

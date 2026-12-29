@@ -11,10 +11,10 @@
         });
     }
 
-    function storageRename(path, newName) {
+    function storageRename(path, newName, restoreFocus = false) {
         const instance = fm, source = storageLocation(path);
         if (isReadonly() || !newName.trim() || baseName(path) === newName.trim()) return;
-        return storageOperation(instance, (signal, progress) => storageTransfer(instance, source, storageChildLocation({ ...source, path: parentPath(path), item_id: source.parent_id }, newName.trim()), 'move', signal, progress));
+        return storageOperation(instance, (signal, progress) => storageTransfer(instance, source, storageChildLocation({ ...source, path: parentPath(path), item_id: source.parent_id }, newName.trim()), 'move', signal, progress), restoreFocus);
     }
 
     async function storageDelete() {

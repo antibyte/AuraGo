@@ -62,6 +62,22 @@ const narrow=innerWidth===430;
 if(toggle.disabled!==narrow||item.disabled!==narrow)throw Error('wrong WebDAV split controls');
 toggle.click();
 if(root().querySelectorAll('.fm-pane').length!==(narrow?0:2))throw Error('wrong WebDAV pane count');`,
+		"rename_focus_after_conflict_copy": `
+const beforeFetch=fetch;
+window.fetch=(url,options)=>{
+ const u=new URL(url,location.origin);
+ if(u.pathname!=='/api/desktop/storage/files'||!test.transfers.length)return beforeFetch(url,options);
+ const files=['taken.txt','taken (1).txt'].map(name=>({name,path:name,type:'file',size:3}));
+ return Promise.resolve(new Response(JSON.stringify({files}),{headers:{'Content-Type':'application/json'}}));
+};
+click('[data-storage-provider="webdav"]');await wait(()=>root().querySelector('[data-path="same.txt"]'),'WebDAV files');
+const row=root().querySelector('[data-path="same.txt"]');row.focus();
+const key=(el,key)=>el.dispatchEvent(new KeyboardEvent('keydown',{key,bubbles:true,cancelable:true}));
+key(row,'F2');const input=root().querySelector('[data-rename-input]');input.value='taken.txt';
+test.conflictNext=true;key(input,'Enter');
+await wait(()=>root().querySelector('[data-path="taken (1).txt"]'),'WebDAV rename copy');
+if(test.transfers.length!==2||test.transfers[1].destination.path!=='taken (1).txt'||test.transfers[1].mode!=='move')throw Error('rename did not use conflict decision');
+if(document.activeElement!==root().querySelector('[data-path="taken (1).txt"]'))throw Error('focus did not follow actual rename destination');`,
 		"split_local_metadata_preserves_cloud": `
 const beforeFetch=fetch,failures=[];
 let rev=1;
@@ -70,6 +86,7 @@ window.fetch=(url,options)=>{
  if(u.pathname!=='/api/desktop/storage/files'&&u.pathname!=='/api/desktop/files')return beforeFetch(url,options);
  const remote=u.pathname.includes('/storage/'),name=remote?'cloud.txt':'local-'+rev+'.txt';
  const files=makeFiles('Documents');files[0].size=remote?3:900+rev;
+ if(!remote)for(let i=0;i<660;i++)files.push({name:'zz-'+i+'.txt',path:'Documents/zz-'+i+'.txt',type:'file',size:1});
  files.push({name,path:'Documents/'+name,type:'file',size:1});
  return Promise.resolve(new Response(JSON.stringify({files}),{headers:{'Content-Type':'application/json'}}));
 };
@@ -86,12 +103,28 @@ await wait(()=>size(),'WebDAV properties');
 const cloudSize=size();
 await FileManager.refreshLocalFileMetadata('Documents/same.txt');
 if(!row('right','local-1.txt'))failures.push('inactive local listing missed refresh');
+const localMain=()=>row('right','same.txt').closest('[data-fm-main]');
+const scrollEnd=async()=>{
+ await wait(()=>!localMain().querySelector('[data-fm-incremental]'),'local rows incomplete');
+ const area=localMain();area.scrollTop=area.scrollHeight;
+ if(!area.scrollTop)throw Error('missing local scroll range');
+ return area.scrollTop;
+};
+const checkPosition=async(top,which)=>{
+ await wait(()=>!localMain().querySelector('[data-fm-incremental]'),'refreshed rows incomplete');
+ if(Math.abs(localMain().scrollTop-top)>1)failures.push(which+' scroll reset from '+top+' to '+localMain().scrollTop);
+};
+const before=await scrollEnd();
+await FileManager.refreshLocalFileMetadata('Documents/same.txt');
+await checkPosition(before,'inactive');
 if(size()!==cloudSize)failures.push('local metadata replaced WebDAV properties');
 document.querySelector('dialog[open] [data-close]').click();
 await wait(()=>!size(),'properties closed');
 const local=row('right','same.txt');local.focus();rev++;
+const activeBefore=await scrollEnd();
 await FileManager.refreshLocalFileMetadata('Documents/same.txt');
 if(!row('right','local-2.txt'))failures.push('active local listing missed refresh');
+await checkPosition(activeBefore,'active');
 if(!row('left','cloud.txt')||row('left','local-2.txt')||!original.isConnected)failures.push('local listing replaced WebDAV contents');
 if(failures.length)throw Error(failures.join(', '));`,
 		"split_navigation_retains_provider": `

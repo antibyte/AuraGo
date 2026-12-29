@@ -317,7 +317,10 @@ New app-scoped prefixes must contain no `ad` substring; verify
   locales. Policy updates preserve allowed listings; only changed storage grants
   cancel transfers. Drops use the destination pane's identity and permissions.
   Local save notifications update only local listings and properties. A cloud
-  pane showing the same relative path keeps its own data and focus.
+  pane showing the same relative path keeps its own data and focus. Keep
+  either local pane's scroll position when refreshing file metadata. After
+  a keyboard rename, focus the visible destination, including a conflict
+  copy, unless the user has moved on.
   Verify `TestDesktopCloudStorageBrowser`, `TestDesktopCloudStorageReviewBrowser` and existing File Manager
   instance/clipboard suites; see `documentation/desktop-cloud-storage.md`.
 - File Manager selection follows the visible results: hidden rows are removed

@@ -87,5 +87,32 @@ document.querySelector('#two .file-manager').dispatchEvent(new PointerEvent('poi
 while(Date.now()<end&&!fmTest.mutations.some(item=>item.new_path==='Documents/one-new/renamed-a.txt'))await new Promise(r=>setTimeout(r,10));
 if(!fmTest.mutations.some(item=>item.old_path==='Documents/one-new/current.txt'&&item.new_path==='Documents/one-new/renamed-a.txt'))throw Error('A blur while B was active did not finish A rename against A state: '+JSON.stringify(fmTest.mutations));
 if(document.querySelector('#two [data-rename-input]')||!document.querySelector('#two [data-path="Documents/two/two.txt"]'))throw Error('A rename blur changed B rename or draft state');
+const waitA=async check=>{const limit=Date.now()+2500;while(!check()){if(Date.now()>limit)throw Error('rename response did not settle: '+JSON.stringify(__errors));await new Promise(r=>setTimeout(r,10));}};
+const directory='Documents/one-new',loaded=name=>document.querySelector('#one [data-path="'+directory+'/'+name+'"]');
+const list=async name=>{
+ await waitA(()=>fmTest.pending[directory]?.length);
+ const earlier=Array.from({length:34},(_,i)=>({path:directory+'/a'+i,name:'a'+i,type:'file',size:1}));
+ fmTest.resolve(directory,[...earlier,{path:directory+'/'+name,name,type:'file',size:1}]);
+ await waitA(()=>loaded(name));
+};
+const key=(el,key)=>el.dispatchEvent(new KeyboardEvent('keydown',{key,bubbles:true,cancelable:true}));
+const submit=(oldName,newName)=>{
+ const row=loaded(oldName);row.focus();key(row,'F2');
+ const field=document.querySelector('#one [data-rename-input]');field.value=newName;
+ key(field,'Enter');
+};
+const css=document.createElement('style');css.textContent='#one [data-fm-main]{height:120px;overflow:auto}';document.head.appendChild(css);
+await list('renamed-a.txt');
+submit('renamed-a.txt','final.txt');await list('final.txt');
+if(document.activeElement!==loaded('final.txt'))throw Error('Enter lost focus after rename');
+const inView=el=>{const box=el.getBoundingClientRect(),area=el.closest('[data-fm-main]').getBoundingClientRect();return box.bottom>area.top&&box.top<area.bottom;};
+if(!inView(document.activeElement))throw Error('focused rename destination is outside the visible listing');
+submit('final.txt','final.txt');
+if(document.activeElement!==loaded('final.txt')||document.querySelector('#one [data-rename-input]'))throw Error('unchanged name lost focus');
+submit('final.txt','other.txt');await waitA(()=>fmTest.pending[directory]?.length);
+const other=document.querySelector('#two [data-path="Documents/two/two.txt"]');other.focus();
+await list('other.txt');
+if(document.activeElement!==other)throw Error('delayed rename listing stole focus');
+if(fmTest.mutations.filter(m=>m.new_path===directory+'/final.txt').length!==1)throw Error('unchanged name submitted a mutation');
 }`)
 }

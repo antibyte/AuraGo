@@ -253,7 +253,7 @@
         if (parent !== fm.currentPath) navigate(parent);
     }
 
-    async function navigate(path, addHistory = true) {
+    async function navigate(path, addHistory = true, focusPath = '') {
         if (!path && path !== '') path = '';
         const instance = fm;
         const location = storageLocation(path);
@@ -284,6 +284,8 @@
             fm.callbacks.onPathChange(path, location);
         }
         renderAll();
+        const focusRoot = focusPath ? instance.host?.querySelector('.file-manager') : null;
+        focusRoot?.focus({ preventScroll: true });
         try {
             const result = isRemote(instance)
                 ? await storageJSON(storageURL('files', location), { signal: instance.storageNavigation.signal })
@@ -298,8 +300,14 @@
                     fm.files.forEach(file => instance.gogLocations.set(location.account_id + '/' + file.path, file.storage));
                 }
                 fm.loading = false;
-                applyFilter();
+                const visiblePaths = applyFilter();
+                const restore = focusRoot && document.activeElement === focusRoot && visiblePaths.has(focusPath);
+                if (restore) {
+                    fm.selectedPaths.add(focusPath);
+                    fm.lastClickedPath = focusPath;
+                }
                 renderAll();
+                if (restore) focusFileItem(focusPath);
             });
         } catch (err) {
             if (!isLiveInstance(instance) || instance.navigationGeneration !== generation) return;
@@ -324,10 +332,11 @@
         for (const path of fm.selectedPaths) {
             if (!visiblePaths.has(path)) fm.selectedPaths.delete(path);
         }
+        return visiblePaths;
     }
 
-    function refresh() {
-        navigate(fm.currentPath, false);
+    function refresh(focusPath = '') {
+        navigate(fm.currentPath, false, focusPath);
         if (fm.callbacks && typeof fm.callbacks.refreshDesktop === 'function') {
             fm.callbacks.refreshDesktop();
         }
@@ -501,24 +510,32 @@
             if (rename) target.select();
             return true;
         }
-        if (focus(false)) return;
+        if (focus(!main.contains(document.activeElement))) return;
         root.focus({ preventScroll: true });
         main.querySelector('[data-fm-incremental]')?.addEventListener('fm:rendered', () => {
             if (document.activeElement === root && activeFileArea(instance) === main) focus(true);
         }, { once: true });
     }
 
-    function renderFileContent(side = fm.activePane) {
+    function renderFileContent(side = fm.activePane, keepScroll = false) {
         const state = paneRenderState(fm, side);
         const main = activeFileArea(state);
         if (!main) return;
         const nextMain = main.cloneNode(false);
         nextMain.innerHTML = withInstance(state, renderContentHtml);
+        const top = keepScroll ? main.scrollTop : 0;
         main.replaceWith(nextMain);
         attachFileItemEvents(nextMain);
         attachMainAreaEvents(nextMain, false);
         attachThumbnailEvents(nextMain);
         scheduleIncrementalFileRender(nextMain);
+        if (top) {
+            nextMain.scrollTop = top;
+            const initial = nextMain.scrollTop;
+            if (initial < top) nextMain.querySelector('[data-fm-incremental]')?.addEventListener('fm:rendered', () => {
+                if (nextMain.scrollTop === initial) nextMain.scrollTop = top;
+            }, { once: true });
+        }
         if (state === fm) updateSelectionDOM();
     }
 

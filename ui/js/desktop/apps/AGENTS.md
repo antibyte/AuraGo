@@ -7873,7 +7873,11 @@ Verification (System World):
   Bind persistent controls once and refresh only replaced navigation controls.
   Match metadata refreshes by local provider, path and navigation generation
   for each pane independently, including an inactive local pane beside WebDAV.
-  Verify `TestFileManagerSplitIncrementalRenderingBrowser`,
+  Restore the list offset after the last batch only when the user has not
+  scrolled again. Resolve keyboard rename focus from the executed transfer,
+  since conflict handling may have changed the destination.
+  Verify `TestFileManagerWindowAsyncAndRenameBrowser`,
+  `TestDesktopCloudStorageReviewBrowser`, `TestFileManagerSplitIncrementalRenderingBrowser`,
   `TestFileManagerResponsiveSplitAndPreviewFocusBrowser`
   and `TestFileManagerSelectionPreviewTabsAndTrashBrowser`. No child DOX file needed.
 - `galaxa-modes.js` - Game mode contracts (`gauntlet`, `hyperdrive`, `mirror`)

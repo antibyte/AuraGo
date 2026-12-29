@@ -86,11 +86,11 @@
                 refreshOpenPropertiesForFile(instance, directory, files);
                 if (currentMatches) {
                     applyFilter();
-                    renderFileContent();
+                    renderFileContent(instance.activePane, true);
                 }
                 for (const pane of panes) {
                     const side = pane === instance.leftPane ? 'left' : 'right';
-                    if (side !== instance.activePane) renderFileContent(side);
+                    if (side !== instance.activePane) renderFileContent(side, true);
                 }
             });
         }

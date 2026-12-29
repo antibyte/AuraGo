@@ -195,7 +195,7 @@
                     event.stopPropagation();
                     if (event.key === 'Enter') {
                         event.preventDefault();
-                        finishRename(renameInput);
+                        finishRename(renameInput, true);
                     }
                     if (event.key === 'Escape') {
                         event.preventDefault();
