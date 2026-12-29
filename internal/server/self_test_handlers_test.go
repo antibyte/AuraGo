@@ -7,6 +7,8 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -92,6 +94,57 @@ func TestSelfTestTelegramInventoryUsesPresenceOnly(t *testing.T) {
 	data, _ := json.Marshal(list)
 	if strings.Contains(string(data), cfg.Telegram.BotToken) {
 		t.Fatal("credential entered inventory")
+	}
+}
+
+func TestSelfTestIntegrationInventorySeparatesConnectionsFromLocalFeatures(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.yaml")
+	if err := os.WriteFile(path, []byte("{}\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := config.LoadReadOnly(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, item := range selfTestIntegrations(cfg) {
+		switch item.Name {
+		case "integration:model-catalog", "integration:workspace-search", "integration:retro-games", "integration:unkernel", "integration:storymaker", "integration:chibi-sensei", "integration:beyond", "integration:homedash":
+			t.Errorf("local feature counted as an integration: %s", item.Name)
+		}
+	}
+
+	s, _ := selfTestHTTPServer(t)
+	s.Cfg.Telegram.BotToken = "synthetic"
+	s.Cfg.WhatsApp.Enabled = true
+	s.Cfg.Discord.Enabled = true
+	s.Cfg.RocketChat.Enabled = true
+	s.Cfg.Ansible.Enabled = true
+	s.Cfg.HomeAssistant.Enabled = true
+	s.Cfg.Proxmox.Enabled = true
+	s.Cfg.S3.Enabled = true
+	s.Cfg.Frigate.Enabled = true
+	s.Cfg.Evomap.Enabled = true
+	s.Cfg.OneDrive.Enabled = true
+	s.Cfg.EggMode.Enabled = true
+	s.Cfg.LocalWikipedia.Enabled = true
+	list := selfTestIntegrations(s.Cfg)
+	s.bindSelfTestProbes(list)
+	probes := s.selfTestProbes()
+	seen := map[string]bool{}
+	for _, item := range list {
+		_, reviewed := probes[item.Name]
+		if seen[item.Name] || item.Kind != "integration" || !item.Enabled || item.Callable != reviewed || (!reviewed && item.Status != "admin_only") {
+			t.Errorf("unexpected availability for %s", item.Name)
+		}
+		seen[item.Name] = true
+	}
+	for name := range probes {
+		if !seen[name] {
+			t.Errorf("missing configured probe %s", name)
+		}
+	}
+	if len(seen) != len(probes)+3 || !seen["integration:evomap"] || !seen["integration:onedrive"] || !seen["integration:egg-mode"] {
+		t.Fatal("configured integrations without probes must remain visible")
 	}
 }
 

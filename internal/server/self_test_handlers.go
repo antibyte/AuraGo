@@ -7,7 +7,6 @@ import (
 	"io"
 	"net/http"
 	"path/filepath"
-	"reflect"
 	"strings"
 
 	"aurago/internal/agent"
@@ -42,33 +41,65 @@ func (s *Server) selfTestRuntime() *agent.DispatchContext {
 	}
 }
 
-// Only booleans and YAML field names are inspected; configuration values and
-// credentials never become inventory payloads.
+// Keep connection IDs stable across runs. Only activation and the presence
+// of the Telegram token are needed, never the configured values themselves.
 func selfTestIntegrations(cfg *config.Config) []selftest.Capability {
 	if cfg == nil {
 		return nil
 	}
-	var result []selftest.Capability
-	// Telegram is activated by its resolved Vault token, without an Enabled field.
-	if cfg.Telegram.BotToken != "" {
-		result = append(result, selftest.Capability{Name: "integration:telegram", Kind: "integration", Instance: "default", Enabled: true, Status: "admin_only"})
+	// Each entry represents a configured service or connection. Local feature
+	// switches also use Enabled and must not inflate integration coverage.
+	connections := []struct {
+		name    string
+		enabled bool
+	}{
+		{"telegram", cfg.Telegram.BotToken != ""},
+		{"rustfs", cfg.RustFS.Enabled}, {"gog", cfg.Gog.Enabled},
+		{"realtime-speech", cfg.RealtimeSpeech.Enabled}, {"speech-lab", cfg.SpeechLab.Enabled},
+		{"sip", cfg.SIP.Enabled}, {"whatsapp", cfg.WhatsApp.Enabled},
+		{"local-asr", cfg.LocalASR.Enabled}, {"fallback-llm", cfg.FallbackLLM.Enabled},
+		{"discord", cfg.Discord.Enabled}, {"email", cfg.Email.Enabled},
+		{"agentmail", cfg.AgentMail.Enabled}, {"home-assistant", cfg.HomeAssistant.Enabled},
+		{"fritzbox", cfg.FritzBox.Enabled}, {"telnyx", cfg.Telnyx.Enabled},
+		{"meshcentral", cfg.MeshCentral.Enabled}, {"docker", cfg.Docker.Enabled},
+		{"webdav", cfg.WebDAV.Enabled}, {"koofr", cfg.Koofr.Enabled},
+		{"s3", cfg.S3.Enabled}, {"paperless-ngx", cfg.PaperlessNGX.Enabled},
+		{"chromecast", cfg.Chromecast.Enabled}, {"bluetooth", cfg.Bluetooth.Enabled},
+		{"network-shares", cfg.NetworkShares.Enabled}, {"homepage", cfg.Homepage.Enabled},
+		{"virustotal", cfg.VirusTotal.Enabled}, {"brave-search", cfg.BraveSearch.Enabled},
+		{"webhooks", cfg.Webhooks.Enabled}, {"proxmox", cfg.Proxmox.Enabled},
+		{"frigate", cfg.Frigate.Enabled}, {"ruview", cfg.RuView.Enabled},
+		{"go2rtc", cfg.Go2RTC.Enabled}, {"rtl-sdr", cfg.RTLSDR.Enabled},
+		{"local-llm", cfg.LocalLLM.Enabled}, {"decisions", cfg.Decisions.Enabled},
+		{"three-d-printers", cfg.ThreeDPrinters.Enabled}, {"ollama", cfg.Ollama.Enabled},
+		{"rocketchat", cfg.RocketChat.Enabled}, {"tailscale", cfg.Tailscale.Enabled},
+		{"cloudflare-tunnel", cfg.CloudflareTunnel.Enabled}, {"ansible", cfg.Ansible.Enabled},
+		{"invasion-control", cfg.InvasionControl.Enabled}, {"remote-control", cfg.RemoteControl.Enabled},
+		{"browser-automation", cfg.BrowserAutomation.Enabled}, {"space-agent", cfg.SpaceAgent.Enabled},
+		{"manifest", cfg.Manifest.Enabled}, {"omniroute", cfg.OmniRoute.Enabled},
+		{"dograh", cfg.Dograh.Enabled}, {"virtual-computers", cfg.VirtualComputers.Enabled},
+		{"security-proxy", cfg.SecurityProxy.Enabled}, {"egg-mode", cfg.EggMode.Enabled},
+		{"github", cfg.GitHub.Enabled}, {"firewall", cfg.Firewall.Enabled},
+		{"netlify", cfg.Netlify.Enabled}, {"treg", cfg.Treg.Enabled},
+		{"here-now", cfg.HereNow.Enabled}, {"vercel", cfg.Vercel.Enabled},
+		{"adguard", cfg.AdGuard.Enabled}, {"mqtt", cfg.MQTT.Enabled},
+		{"cyd", cfg.Cyd.Enabled}, {"mcp", cfg.MCP.Enabled},
+		{"ai-gateway", cfg.AIGateway.Enabled}, {"composio", cfg.Composio.Enabled},
+		{"manus", cfg.Manus.Enabled}, {"huggingface", cfg.HuggingFace.Enabled},
+		{"kaggle", cfg.Kaggle.Enabled}, {"evomap", cfg.Evomap.Enabled},
+		{"mcp-server", cfg.MCPServer.Enabled}, {"sql-connections", cfg.SQLConnections.Enabled},
+		{"google-workspace", cfg.GoogleWorkspace.Enabled}, {"image-generation", cfg.ImageGeneration.Enabled},
+		{"music-generation", cfg.MusicGeneration.Enabled}, {"video-generation", cfg.VideoGeneration.Enabled},
+		{"onedrive", cfg.OneDrive.Enabled}, {"truenas", cfg.TrueNAS.Enabled},
+		{"uptime-kuma", cfg.UptimeKuma.Enabled}, {"grafana", cfg.Grafana.Enabled},
+		{"jellyfin", cfg.Jellyfin.Enabled}, {"obsidian", cfg.Obsidian.Enabled},
+		{"ldap", cfg.LDAP.Enabled}, {"yepapi", cfg.YepAPI.Enabled},
 	}
-	v := reflect.ValueOf(cfg).Elem()
-	typ := v.Type()
-	for i := 0; i < v.NumField(); i++ {
-		field := v.Field(i)
-		if field.Kind() != reflect.Struct {
-			continue
+	var result []selftest.Capability
+	for _, connection := range connections {
+		if connection.enabled {
+			result = append(result, selftest.Capability{Name: "integration:" + connection.name, Kind: "integration", Instance: "default", Enabled: true, Status: "admin_only"})
 		}
-		enabled := field.FieldByName("Enabled")
-		if !enabled.IsValid() || enabled.Kind() != reflect.Bool || !enabled.Bool() {
-			continue
-		}
-		name := strings.Split(typ.Field(i).Tag.Get("yaml"), ",")[0]
-		if name == "" || name == "-" {
-			continue
-		}
-		result = append(result, selftest.Capability{Name: "integration:" + strings.ReplaceAll(name, "_", "-"), Kind: "integration", Instance: "default", Enabled: true, Status: "admin_only"})
 	}
 	return result
 }

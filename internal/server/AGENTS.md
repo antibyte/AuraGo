@@ -325,6 +325,7 @@ Server-owned HTTP and cross-component integration contracts.
 - Runtime/storage/permission contracts: `../rustfs/AGENTS.md`; operator guide: `documentation/rustfs.md`. Verify `TestRustFS*`, `TestManagedS3*`, existing integration probes and config-save tests.
 
 - `/api/self-tests` and its catalog, run, cancel and download subroutes are admin-only and `no-store`; browser mutations require a matching Origin. Runs bind a saved configuration snapshot, stop new cases after configuration replacement and drain before integrations close. Reuse only reviewed read-only saved-config probes. Never expose raw bindings, credentials, model prose or tool payloads through reports. See `../selftest/AGENTS.md` and `documentation/agent-self-tests.md`; verify `TestSelfTest*`.
+- Register configured service connections in `selfTestIntegrations` separately from callable probes. Keep unreviewed connections visible and uncallable. A local app or setting with an `Enabled` field does not imply a separate connection. Verify `TestSelfTestIntegrationInventorySeparatesConnectionsFromLocalFeatures`.
 
 - `/api/tts/phonon/voices` is an admin-only passive catalog/resource read.
   Voice downloads are admin/CSRF-protected POSTs accepting pinned catalog IDs only;

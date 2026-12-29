@@ -2,6 +2,8 @@
 
 Open **Dashboard → Tools → Selbsttest**. The runtime catalog contains 320 individual German prompt templates. AuraGo takes the current dispatch inventory and runs selected cases in fresh minimal-loop sessions, without ordinary chat memory/personality/RAG or automatic learning. Disabled tools are not enabled by a test.
 
+The target picker separates tools from their configured connections. Expand **Nicht verfügbare Prüfungen** to see why an individual target cannot run. A missing credential can block a tool even when it is enabled. A connection without a reviewed status probe stays visible but cannot be tested directly. Local settings and desktop apps do not count as extra service connections. Their registered tools stay in the tool inventory. Saved runs keep their original inventory and results.
+
 ## Profiles
 
 - **Nur prüfen** selects reviewed, target-free reads and saved-configuration connection probes. Other enabled operations remain explicitly uncovered or blocked; a read-like name is not sufficient authorization.
