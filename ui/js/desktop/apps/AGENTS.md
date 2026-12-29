@@ -7886,8 +7886,11 @@ Verification (System World):
   scrolled again. Resolve keyboard rename focus from the executed transfer,
   since conflict handling may have changed the destination. After a delayed
   rename, update the affected directory without resetting another pane or
-  replacing the search field in use.
+  replacing the search field in use. Keep a post-PATCH metadata read failure
+  separate from a failed rename PATCH: report the directory load failure, do
+  not retry the rename, and do not take focus from another window.
   Verify `TestFileManagerWindowAsyncAndRenameBrowser`,
+  `TestFileManagerRenameReportsMetadataRefreshFailureBrowser`,
   `TestDesktopCloudStorageReviewBrowser`, `TestFileManagerSplitIncrementalRenderingBrowser`,
   `TestFileManagerResponsiveSplitAndPreviewFocusBrowser`
   and `TestFileManagerSelectionPreviewTabsAndTrashBrowser`. No child DOX file needed.

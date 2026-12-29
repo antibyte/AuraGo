@@ -79,25 +79,32 @@
         }
         const parent = parentPath(path);
         const nextPath = joinPath(parent, newName.trim());
+        let renamed;
         try {
-            const renamed = await api('/api/desktop/file', {
+            renamed = await api('/api/desktop/file', {
                 method: 'PATCH',
                 body: JSON.stringify({ old_path: path, new_path: nextPath })
             });
-            window.AuraDesktopFileHistory?.record(renamed, t('desktop.file_history_move'));
-            if (!isLiveInstance(instance)) return;
-            if (input && document.activeElement === input) {
-                withInstance(instance, () => refresh(nextPath));
-            } else {
-                instance.callbacks.refreshDesktop?.();
-                await refreshLocalFileMetadata(nextPath);
-            }
         } catch (err) {
             if (!isLiveInstance(instance)) return;
             withInstance(instance, () => {
                 showNotification({ type: 'error', message: (err.message || String(err)) });
                 renderAll();
             });
+            return;
+        }
+        window.AuraDesktopFileHistory?.record(renamed, t('desktop.file_history_move'));
+        if (!isLiveInstance(instance)) return;
+        if (input && document.activeElement === input) {
+            withInstance(instance, () => refresh(nextPath));
+            return;
+        }
+        try {
+            instance.callbacks.refreshDesktop?.();
+            await refreshLocalFileMetadata(nextPath);
+        } catch (err) {
+            if (!isLiveInstance(instance)) return;
+            withInstance(instance, () => showNotification({ type: 'error', message: t('desktop.fm.error_load') + ': ' + storageErrorMessage(err) }));
         }
     }
 
