@@ -17834,6 +17834,7 @@
   "docker_manager.editor_compose_label": "Compose-fil",
   "docker_manager.editor_env_label": ".env-fil",
   "docker_manager.editor_saved": "Gemt",
+  "docker_manager.editor_saving": "Gemmer…",
   "docker_manager.editor_saved_toast": "Gemt: {{files}}",
   "docker_manager.editor_stale": "Ændret på værten",
   "docker_manager.editor_tab_hint": "Tab indrykker. Esc forlader editoren. Tryk Ctrl+M for at lade Tab flytte fokus i stedet.",

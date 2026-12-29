@@ -17834,6 +17834,7 @@
   "docker_manager.editor_compose_label": "Compose फ़ाइल",
   "docker_manager.editor_env_label": ".env फ़ाइल",
   "docker_manager.editor_saved": "सहेजा गया",
+  "docker_manager.editor_saving": "सहेजा जा रहा है…",
   "docker_manager.editor_saved_toast": "सहेजा गया: {{files}}",
   "docker_manager.editor_stale": "होस्ट पर बदला गया",
   "docker_manager.editor_tab_hint": "Tab इंडेंट करता है। Esc संपादक से बाहर निकलता है। Tab से फ़ोकस बदलने के लिए Ctrl+M दबाएँ।",

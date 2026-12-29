@@ -175,7 +175,7 @@
                 announceTimer = setTimeout(() => { if (!disposed) o.liveEl.textContent = text; }, 150);
             }
             // The toasts go back into the app when the dialog closes, so the ones raised meanwhile do not stay in a closed dialog.
-            o.dialogEl.addEventListener('close', () => { if (o.toastsEl.parentNode !== o.root) o.root.append(o.toastsEl); }, { signal: o.signal });
+            o.dialogEl.addEventListener('close', () => { if (!o.dialogEl.open && o.toastsEl.parentNode !== o.root) o.root.append(o.toastsEl); }, { signal: o.signal });
             function dispose() { disposed = true; clearTimeout(announceTimer); for (const el of [...timers.keys()]) remove(el); }
             return { toast, announce, dispose };
         }

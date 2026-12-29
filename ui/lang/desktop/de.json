@@ -17836,6 +17836,7 @@
   "docker_manager.editor_compose_label": "Compose-Datei",
   "docker_manager.editor_env_label": ".env-Datei",
   "docker_manager.editor_saved": "Gespeichert",
+  "docker_manager.editor_saving": "Wird gespeichert…",
   "docker_manager.editor_saved_toast": "Gespeichert: {{files}}",
   "docker_manager.editor_stale": "Auf dem Host geändert",
   "docker_manager.editor_tab_hint": "Tab rückt ein. Esc verlässt den Editor. Mit Strg+M bewegt Tab stattdessen den Fokus.",

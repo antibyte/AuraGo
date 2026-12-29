@@ -17834,6 +17834,7 @@
   "docker_manager.editor_compose_label": "Compose-bestand",
   "docker_manager.editor_env_label": ".env-bestand",
   "docker_manager.editor_saved": "Opgeslagen",
+  "docker_manager.editor_saving": "Bezig met opslaan…",
   "docker_manager.editor_saved_toast": "Opgeslagen: {{files}}",
   "docker_manager.editor_stale": "Op de host gewijzigd",
   "docker_manager.editor_tab_hint": "Tab springt in. Esc verlaat de editor. Druk op Ctrl+M om met Tab de focus te verplaatsen.",

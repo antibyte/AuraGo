@@ -1730,7 +1730,8 @@
         }
         if (appId === 'docker-manager' && window.DockerManagerApp) {
             return window.DockerManagerApp.render(contentEl(id), id, Object.assign({}, context || {}, {
-                esc, t, api, setWindowMenus, clearWindowMenus, showContextMenu, wireContextMenuBoundary, readonly: desktopReadonly()
+                esc, t, api, setWindowMenus, clearWindowMenus, showContextMenu, wireContextMenuBoundary, readonly: desktopReadonly(),
+                setWindowBeforeClose: (winId, handler) => { const win = state.windows.get(winId); if (win) win.beforeClose = handler; }
             }));
         }
         if (appId === 'homedash' && window.HomeDashApp) {

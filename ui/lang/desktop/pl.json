@@ -17834,6 +17834,7 @@
   "docker_manager.editor_compose_label": "Plik compose",
   "docker_manager.editor_env_label": "Plik .env",
   "docker_manager.editor_saved": "Zapisano",
+  "docker_manager.editor_saving": "Zapisywanie…",
   "docker_manager.editor_saved_toast": "Zapisano: {{files}}",
   "docker_manager.editor_stale": "Zmieniono na hoście",
   "docker_manager.editor_tab_hint": "Tab wcina tekst. Esc opuszcza edytor. Naciśnij Ctrl+M, aby Tab przenosił fokus.",

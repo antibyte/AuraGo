@@ -132,7 +132,7 @@
             // Escape in a CodeMirror editor (where Tab indents) hands the focus to the open tab of the pane.
             onEscape: () => topEl.querySelector('[role="tab"][tabindex="0"]')?.focus({ preventScroll: true }) });
         const newStack = NewStack.create({
-            t, esc, model, stackModel: sm, views, editor: editorFactory, createLinter: Editor.createLinter, store, dialogs, toast, announce, uid, el: newstackEl,
+            t, dt, esc, model, stackModel: sm, views, editor: editorFactory, createLinter: Editor.createLinter, store, dialogs, toast, announce, uid, el: newstackEl,
             canMutate: () => store.canMutate(), requestClose: () => closeNewStack(), onClosed: () => schedulePaint(), onPrepare: hostId => ops.prepare(hostId),
             // Opening the new stack replaces the open one: a stack with unsaved drafts is left only when the admin agrees.
             onCreated: async (hostId, name, body) => {
@@ -200,7 +200,7 @@
                 state, hosts, scopeHosts, rows, visible, groups, headers: model.showGroupHeaders(groups), collapsed: ui.collapsed, multi, counts: memos.counts([rows, ui.query], () => model.counts(rows, ui.query)),
                 canMutate: store.canMutate(), canEditHosts: store.canEditHosts(), section: ui.section, query: ui.query, hostStates, stackOps, prepareActive,
                 sgroups, stackCounts: sm.stackCounts(hosts, state.stacks, state.scope), groupView,
-                dirty: workbench.dirtyState(), pageHost: window.location.hostname, now: Date.now()
+                dirty: workbench.dirtyState(), saving: state.stack?.key === workbench.key() && workbench.isSaving(), pageHost: window.location.hostname, now: Date.now()
             }, containers ? containers.extras(store.canMutate()) : {});
         }
 
@@ -654,7 +654,13 @@
             return { hostId: ids.hostId, name: ids.name, hostName: hostOf(ids.hostId).name, dir: found.dir || '', status: found.status };
         }
 
+        function savingStack() {
+            if (!workbench.isSaving() && !newStack.isBusy()) return false;
+            toast(t('editor_saving'), 'info');
+            return true;
+        }
         async function leaveStack() {
+            if (savingStack()) return false;
             if (!state.stack || !workbench.anyDirty()) return true;
             return dialogs.confirm({ title: t('discard_title'), message: t('discard_body', { name: state.stack.name }), confirmLabel: t('discard_confirm'), danger: true });
         }
@@ -706,7 +712,7 @@
             } else if (action === 'down') {
                 if (await dialogs.confirm({ title: t('down_title', { name: ref.name }), message: t('down_body', { name: ref.name, host: ref.hostName }), confirmLabel: t('action_down'), danger: true }) && !disposed) await ops.run(ref.hostId, ref.name, 'down');
             } else {
-                if ((action === 'deploy' || action === 'update') && state.stack && state.stack.key === key && workbench.anyDirty() && !await workbench.save(['compose', 'env'], false)) return;
+                if ((action === 'deploy' || action === 'update') && state.stack && state.stack.key === key && (workbench.isSaving() || workbench.anyDirty()) && !await workbench.save(['compose', 'env'], false)) return;
                 await ops.run(ref.hostId, ref.name, sm.OP_FOR_ACTION[action] || action);
             }
             schedulePaint();
@@ -740,6 +746,7 @@
         }
         async function closeNewStack() {
             if (!newStack.isOpen()) return true;
+            if (savingStack()) return false;
             if (newStack.isDirty() && !await dialogs.confirm({ title: t('discard_title'), message: t('discard_new_body'), confirmLabel: t('discard_confirm'), danger: true })) return false;
             newStack.close();
             schedulePaint();
@@ -993,6 +1000,7 @@
             signal.addEventListener('abort', () => barWatch.disconnect());
         }
         paint();
+        ctx.setWindowBeforeClose?.(id, async () => !dialogs.isOpen() && await leaveStack() && closeNewStack());
         store.attach({ root, win: host.closest('.vd-window') });
 
         function disposeWindow() {
@@ -1020,12 +1028,13 @@
             workbench.close();
             dialogs.dispose();
             store.dispose();
+            ctx.setWindowBeforeClose?.(id, null);
             ctx.setWindowMenus?.(id, []);
             root.replaceChildren();
         }
         instances.set(id, {
             dispose: disposeWindow,
-            canNavigate: () => !newStack.isOpen() && !workbench.anyDirty() && !dialogs.isOpen()
+            canNavigate: () => !newStack.isOpen() && !workbench.isSaving() && !workbench.anyDirty() && !dialogs.isOpen()
                 && !root.querySelector('[data-tp-status][data-phase="connected"], [data-tp-status][data-phase="connecting"]'),
             open(context) {
                 pendingTarget = containerTarget(context);

@@ -2802,8 +2802,12 @@ const full = {};
     edit('a: 2');
     assert.equal(bench.anyDirty(), true, 'an edited draft is dirty');
     const own = bench.save(['compose'], true);
+    assert.equal(await bench.save(['compose'], true), false, 'a pending save cannot be submitted twice');
+    eq([store.saves.length, deployed.length, toasts], [1, 0, ['info']], 'a repeated command reports the pending save without writing or deploying');
+    assert.equal(bench.isSaving(), true, 'the stack header can tell that the file is in flight');
     store.saves[0].resolve({ compose: 'r-a2' });
     assert.equal(await own, true, 'a save of the open stack succeeds');
+    assert.equal(bench.isSaving(), false, 'the acknowledgement releases the stack action');
     eq(deployed, ['local/a'], 'a save with deploy hands the key of the stack it saved to onDeploy');
     eq([store.saves[0].name, store.saves[0].payload.compose.revision], ['a', 'r-a'], 'the save went to stack a with the revision its draft was based on');
 
@@ -2821,7 +2825,41 @@ const full = {};
     store.saves[2].resolve({ compose: 'r-b2' });
     assert.equal(await second, true, 'the workbench saves for the new stack once the stale save is over');
     eq([store.saves[2].name, store.saves[2].payload.compose.revision], ['b', 'r-b'], 'the next save goes to stack b');
+    edit('b: 3');
+    const changed = bench.save(['compose'], true);
+    edit('b: 4');
+    store.saves[3].resolve({ compose: 'r-b3' });
+    assert.equal(await changed, false, 'a save no longer covers the edited draft');
+    assert.equal(bench.anyDirty(), true, 'the later edit remains unsaved');
+    eq(deployed, ['local/a'], 'the earlier revision does not trigger a deploy over a newer edit');
+    eq([store.saves.length, toasts.at(-1)], [4, 'info'], 'no replay and visible feedback when the draft changed');
     bench.close();
+
+    let attempts = 0;
+    store.saveFiles = async () => {
+        attempts++;
+        throw { dm: { code: 'revision_conflict', data: { file: 'compose', current: { content: 'c: 0', revision: 'r' + attempts } } } };
+    };
+    let questions = 0;
+    const dialogs = { confirmConflict: async () => {
+        questions++;
+        assert.equal(await conflicts.save(['compose'], true), false, 'a command during conflict resolution must not submit another request');
+        return 'mine';
+    } };
+    const conflicts = factory.createWorkbench({ store, dialogs, toast: (message, tone) => toasts.push([message, tone]), announce() {}, canMutate: () => true, onChange() {}, onDeploy: key => deployed.push(key) });
+    store.state.stack = stackOf('c', 'c: 1');
+    conflicts.open(pane, store.state.stack);
+    conflicts.showTab('compose');
+    edit('c: 2');
+    assert.equal(await conflicts.save(['compose'], true), false);
+    eq([attempts, conflicts.anyDirty(), conflicts.isSaving(), toasts.at(-1), deployed], [4, true, false, ['error_revision_conflict', 'error'], ['local/a']], 'exhausted conflict retries keep the draft, report the error and do not deploy');
+    assert.equal(questions, 3, 'do not offer another overwrite when the retry limit has been reached');
+    attempts = questions = 0;
+    const retry = conflicts.save(['compose'], true);
+    edit('c: 3');
+    assert.equal(await retry, false);
+    eq([attempts, questions, conflicts.anyDirty(), toasts.at(-1), deployed], [1, 0, true, ['editor_unsaved', 'info'], ['local/a']], 'a newer edit cannot be replayed as a conflict retry');
+    conflicts.close();
 }
 
 // ---- the progress drawer: a status line, entries with bars, output without colour codes, everything escaped --------------------

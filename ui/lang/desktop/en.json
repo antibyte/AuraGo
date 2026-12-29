@@ -17836,6 +17836,7 @@
   "docker_manager.editor_compose_label": "Compose file",
   "docker_manager.editor_env_label": ".env file",
   "docker_manager.editor_saved": "Saved",
+  "docker_manager.editor_saving": "Saving…",
   "docker_manager.editor_saved_toast": "Saved: {{files}}",
   "docker_manager.editor_stale": "Changed on the host",
   "docker_manager.editor_tab_hint": "Tab indents. Esc leaves the editor. Press Ctrl+M to let Tab move the focus instead.",

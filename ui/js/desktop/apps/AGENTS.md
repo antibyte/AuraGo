@@ -1009,7 +1009,16 @@ after the built-in installers and before the markup exists. DOM work belongs in 
   with volumes, delete) and the tabs Overview, Compose and .env. The panels and the editors in them are built once
   per opened stack and only shown or hidden, so a poll never repaints an editor; `docker-manager-editor.js` keeps the drafts.
   Leaving a stack with unsaved edits asks (the stack list, the palette and the host scope all go through `leaveStack`). Deploy
-  and Update save unsaved edits first; Ctrl/Cmd+S saves, Ctrl/Cmd+Enter saves and runs `up`. A save sends the revision the edit
+  and Update save unsaved edits first. Ctrl/Cmd+S saves, Ctrl/Cmd+Enter saves and runs `up`.
+  While the save is pending, the primary action on that stack shows the saving state and stays disabled.
+  Until a save or creation returns, keep the stack and window open. The submitted new-stack form is inert.
+  Disable submission while converting or reading dropped files. Apply supported files together after
+  all reads succeed. A canceled form ignores late reads, including those finishing after it reopens.
+  The window close guard checks both the existing stack and the new-stack draft. A queued close event
+  must preserve a reopened dialog, its confirmation, notifications and focus. Four consecutive revision
+  conflicts leave the draft editable and report the conflict. A repeated command reports a pending save
+  without resubmitting. A later edit to a file being saved stays dirty
+  and prevents the previous revision from being deployed. A save sends the revision the edit
   is based on; 409 `revision_conflict` opens the diff dialog (Overwrite with mine = resend with the host's revision, Take the
   host version, Keep editing). Delete lists the folder and the named volumes (`GET .../volumes`), needs the stack name typed
   and deletes the volumes only when asked; "stop and remove with volumes" lists the volumes and needs no typing.

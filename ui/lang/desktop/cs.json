@@ -17834,6 +17834,7 @@
   "docker_manager.editor_compose_label": "Soubor compose",
   "docker_manager.editor_env_label": "Soubor .env",
   "docker_manager.editor_saved": "Uloženo",
+  "docker_manager.editor_saving": "Ukládání…",
   "docker_manager.editor_saved_toast": "Uloženo: {{files}}",
   "docker_manager.editor_stale": "Změněno na hostiteli",
   "docker_manager.editor_tab_hint": "Tab odsazuje. Esc opustí editor. Stiskněte Ctrl+M, aby Tab místo toho přesouval fokus.",

@@ -17834,6 +17834,7 @@
   "docker_manager.editor_compose_label": "Compose-fil",
   "docker_manager.editor_env_label": ".env-fil",
   "docker_manager.editor_saved": "Lagret",
+  "docker_manager.editor_saving": "Lagrer…",
   "docker_manager.editor_saved_toast": "Lagret: {{files}}",
   "docker_manager.editor_stale": "Endret på verten",
   "docker_manager.editor_tab_hint": "Tab rykker inn. Esc forlater editoren. Trykk Ctrl+M for at Tab i stedet flytter fokus.",

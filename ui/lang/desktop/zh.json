@@ -17834,6 +17834,7 @@
   "docker_manager.editor_compose_label": "Compose 文件",
   "docker_manager.editor_env_label": ".env 文件",
   "docker_manager.editor_saved": "已保存",
+  "docker_manager.editor_saving": "正在保存…",
   "docker_manager.editor_saved_toast": "已保存：{{files}}",
   "docker_manager.editor_stale": "主机上已更改",
   "docker_manager.editor_tab_hint": "Tab 用于缩进。按 Esc 可离开编辑器。按 Ctrl+M 可让 Tab 改为移动焦点。",

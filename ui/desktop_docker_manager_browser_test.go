@@ -36,6 +36,8 @@ type dockerManagerFixture struct {
 	release      chan struct{}
 	holdVolumes  chan struct{} // while set, GET .../volumes answers only after it is closed
 	holdCreate   chan struct{} // while set, POST /hosts/local/stacks answers only after it is closed
+	holdSave     chan struct{} // holds a successful reply to a compose overwrite
+	saveAccepted chan struct{} // the overwrite already took effect on the host
 
 	// the live tests (desktop_docker_manager_live_browser_test.go): the stream, the follow streams, the terminal
 	live             dockerManagerLive
@@ -342,7 +344,20 @@ func (f *dockerManagerFixture) ServeHTTP(w http.ResponseWriter, r *http.Request)
 		f.mu.Lock()
 		f.composeText, f.composeRev = in.Compose.Content, composeRev+1
 		revision := fmt.Sprintf("r%d", f.composeRev)
+		gate := f.holdSave
+		if gate != nil {
+			close(f.saveAccepted)
+			f.holdSave = nil
+		}
 		f.mu.Unlock()
+		if gate != nil {
+			select {
+			case <-gate:
+			case <-r.Context().Done():
+				return
+			case <-time.After(10 * time.Second):
+			}
+		}
 		write(http.StatusOK, map[string]any{"status": "ok", "revisions": map[string]any{"compose": revision}})
 	case r.Method == http.MethodPost && path == "/hosts/local/lint":
 		var in struct {
@@ -650,8 +665,47 @@ func TestDesktopDockerManagerBrowser(t *testing.T) {
 	page.MustInsertText("# again\n")
 	dockerManagerPress(page, 's')
 	page.MustWait(`()=>!!document.querySelector('dialog[open] .dm-diff [data-diff="add"]') && !!document.querySelector('dialog[open] .dm-diff [data-diff="del"]')`)
+	overwrite := make(chan struct{})
+	fixture.mu.Lock()
+	fixture.holdSave = overwrite
+	accepted := make(chan struct{})
+	fixture.saveAccepted = accepted
+	fixture.mu.Unlock()
+	const shopOp = "POST /api/docker-manager/hosts/local/stacks/shop/ops"
+	opsBefore := strings.Count(fixture.joined(), shopOp)
 	page.MustEval(`()=>document.querySelector('dialog[open] [data-dact="mine"]').click()`)
-	page.MustWait(`()=>!document.querySelector('dialog[open]') && document.querySelector('[data-action="save-file"][data-file="compose"]').disabled`)
+	select {
+	case <-accepted:
+	case <-time.After(5 * time.Second):
+		close(overwrite)
+		t.Fatal("the overwrite did not reach the host")
+	}
+	err := page.Timeout(5 * time.Second).Wait(rod.Eval(`()=>!document.querySelector('dialog[open]')
+		&& document.querySelector('[data-action="save-file"][data-file="compose"]').disabled
+		&& !!document.querySelector('[data-action="stack-tab"][data-tab="compose"] .dm-dirty')
+		&& !!document.querySelector('[data-stack-pane] [data-action="stack-op"][data-op="update"][disabled][aria-busy="true"]')`))
+	const tryClose = `async selector=>{
+		const target=document.querySelector(selector);
+		if(!target)return false;
+		const note=document.querySelector('.dm-toast:last-child');
+		target.click();
+		await new Promise(requestAnimationFrame);
+		const latest=document.querySelector('.dm-toast:last-child');
+		return !document.querySelector('dialog[open]') && !!latest && latest!==note && latest.dataset.tone==='info';
+	}`
+	const closeDocker = `.vd-window[data-app-id="docker-manager"] .vd-window-button[data-action="close"]`
+	paneKept := page.MustEval(tryClose, `[data-stack-pane] [data-action="close-stack"]`).Bool()
+	windowKept := paneKept && page.MustEval(tryClose, closeDocker).Bool()
+	opsPending := strings.Count(fixture.joined(), shopOp) - opsBefore
+	close(overwrite)
+	if err != nil {
+		t.Fatalf("update must be visibly busy until the overwrite is acknowledged: %v", err)
+	}
+	if !windowKept || opsPending != 0 {
+		t.Fatalf("pending save must block discard and deployment: pane=%v window=%v new operations=%d", paneKept, windowKept, opsPending)
+	}
+	page.MustWait(`()=>!document.querySelector('[data-action="stack-tab"][data-tab="compose"] .dm-dirty')
+		&& !document.querySelector('[data-stack-pane] [data-action="stack-op"][data-op="update"]').disabled`)
 	if body := fixture.body("PUT /hosts/local/stacks/shop/files"); !strings.Contains(body, "# again") || !strings.Contains(body, `"revision":"r9"`) {
 		t.Fatalf("overwrite = %s, want the edit saved against the host's revision r9", body)
 	}
@@ -660,6 +714,9 @@ func TestDesktopDockerManagerBrowser(t *testing.T) {
 	// asks for the active operations; that list carries no output (the server blanks it) and must not wipe what the stream delivered.
 	page.MustEval(`()=>document.querySelector('[data-stack-pane] [data-action="stack-op"][data-op="update"]').click()`)
 	page.MustWait(`()=>{const op=document.querySelector('li.dm-op[data-state="health_wait"]');return !!op && !!op.querySelector('progress.dm-progress')}`)
+	if posted := strings.Count(fixture.joined(), shopOp) - opsBefore; posted != 1 {
+		t.Fatalf("expected one update after the acknowledgement, got %d", posted)
+	}
 	page.MustEval(`()=>{if(document.querySelector('[data-ops] .dm-ops-body').hidden)document.querySelector('[data-action="ops-toggle"]').click()}`)
 	page.MustWait(`()=>!!document.querySelector('li.dm-op[data-state="health_wait"] pre.dm-op-output')?.textContent.includes('web Pulling fs layer')`)
 	listed := strings.Count(fixture.joined(), "GET /api/docker-manager/operations?active=1")
@@ -701,18 +758,25 @@ func TestDesktopDockerManagerBrowser(t *testing.T) {
 	fixture.mu.Lock()
 	fixture.holdVolumes = gate
 	fixture.mu.Unlock()
-	openStackMenu := func(pick string) {
-		page.MustEval(`()=>document.querySelector('[data-stack-pane] [data-action="stack-more"]').click()`)
-		page.MustWait(`()=>document.querySelectorAll('.vd-context-menu [data-context-action]').length>=2`)
-		page.MustEval(`(pick)=>{const items=[...document.querySelectorAll('.vd-context-menu [data-context-action]')];(pick==='last'?items[items.length-1]:items.find(i=>new RegExp(pick).test(i.textContent))).click()}`, pick)
-	}
-	openStackMenu("Volumes")
+	page.MustEval(`()=>document.querySelector('[data-stack-pane] [data-action="stack-more"]').click()`)
+	page.MustWait(`()=>document.querySelectorAll('.vd-context-menu [data-context-action]').length>=2`)
+	page.MustEval(`()=>[...document.querySelectorAll('.vd-context-menu [data-context-action]')].find(i=>/Volumes/.test(i.textContent)).click()`)
 	page.MustWait(`()=>!!document.querySelector('dialog[open] [data-volumes]') && !!document.querySelector('dialog[open] [data-dact="retry"]')`)
-	page.MustEval(`()=>document.querySelector('dialog[open] [data-dact="no"]').click()`)
-	page.MustWait(`()=>!document.querySelector('dialog[open]')`)
-	openStackMenu("last")
-	page.MustWait(`()=>!!document.querySelector('dialog[open] [name="confirm-name"]')`)
+	// Open Delete in the same frame so the previous dialog's queued close event arrives after the new content.
+	keptDelete := page.MustEval(`async ()=>{
+		const dialog=document.querySelector('dialog[open]');
+		const closed=new Promise(resolve=>dialog.addEventListener('close',()=>resolve(),{once:true}));
+		dialog.querySelector('[data-dact="no"]').click();
+		document.querySelector('[data-stack-pane] [data-action="stack-more"]').click();
+		[...document.querySelectorAll('.vd-context-menu [data-context-action]')].at(-1).click();
+		const field=dialog.querySelector('[name="confirm-name"]');
+		await closed;
+		return !!field && dialog.open && field.isConnected && document.activeElement===field;
+	}`).Bool()
 	close(gate)
+	if !keptDelete {
+		t.Fatal("the previous dialog's close event cleared the new confirmation or moved focus")
+	}
 	page.MustWait(`()=>document.querySelector('dialog[open] [data-volumes]')?.textContent.includes('blog_data')`)
 	time.Sleep(300 * time.Millisecond)
 	if !page.MustEval(`()=>document.querySelector('dialog[open] [data-dact="yes"]').disabled`).Bool() {
@@ -728,6 +792,11 @@ func TestDesktopDockerManagerBrowser(t *testing.T) {
 	page.MustElement(`[data-ed-surface="compose"] .cm-content`).MustClick()
 	page.MustInsertText("# unsaved\n")
 	page.MustWait(`()=>!document.querySelector('[data-action="save-file"][data-file="compose"]').disabled`)
+	page.MustEval(`s=>document.querySelector(s).click()`, closeDocker)
+	if err := page.Timeout(4 * time.Second).Wait(rod.Eval(`()=>!!document.querySelector('dialog[open]:has(.dm-confirm) [data-dact="no"]')`)); err != nil {
+		t.Fatal("the window close button must ask before discarding a draft")
+	}
+	page.MustEval(`()=>document.querySelector('dialog[open] [data-dact="no"]').click()`)
 	page.MustEval(`()=>document.querySelector('.dm-srow-main[data-stack-key="local/blog"]').click()`)
 	page.MustWait(`()=>!!document.querySelector('dialog[open] [data-dact="yes"]')`)
 	page.MustEval(`()=>document.querySelector('dialog[open] [data-dact="no"]').click()`)
@@ -775,6 +844,20 @@ func TestDesktopDockerManagerBrowser(t *testing.T) {
 	page.MustElement(`[data-ns-compose] .cm-content`).MustClick()
 	page.MustInsertText("services:\n  web:\n    image: nginx:1.27\n")
 	page.MustWait(`()=>[...document.querySelectorAll('[data-ns-preview] .dm-pv-list strong')].some(e=>e.textContent==='web')`)
+	page.MustEval(`s=>document.querySelector(s).click()`, closeDocker)
+	page.MustWait(`()=>!!document.querySelector('dialog[open] .dm-dialog-copy')?.textContent.includes('shop')`)
+	if !page.MustEval(`async ()=>{
+		const dialog=document.querySelector('dialog[open]');
+		const closed=new Promise(resolve=>dialog.addEventListener('close',()=>resolve(),{once:true}));
+		dialog.querySelector('[data-dact="yes"]').click();
+		await closed;
+		const cancel=dialog.querySelector('[data-dact="no"]');
+		if(!dialog.open || !cancel || document.activeElement!==cancel || dialog.querySelector('.dm-dialog-copy')?.textContent.includes('shop'))return false;
+		cancel.click();
+		return document.querySelector('[data-newstack] input[name="name"]')?.value==='kept';
+	}`).Bool() {
+		t.Fatal("closing the window must preserve both drafts when the second confirmation is canceled")
+	}
 	page.MustEval(`()=>document.querySelector('[data-ns="save"]').click()`)
 	page.MustWait(`()=>!!document.querySelector('dialog[open] [data-dact="yes"]')`)
 	page.MustEval(`()=>document.querySelector('dialog[open] [data-dact="no"]').click()`)
@@ -841,8 +924,12 @@ func TestDesktopDockerManagerBrowser(t *testing.T) {
 	page.MustWait(`()=>[...document.querySelectorAll('[data-ns-preview] .dm-pv-list strong')].some(e=>e.textContent==='web')`)
 	page.MustEval(`()=>document.querySelector('[data-ns="save"]').click()`)
 	page.MustWait(`()=>document.querySelector('[data-newstack] select[name="host"]')?.disabled===true`)
+	creationKept := page.MustEval(tryClose, closeDocker).Bool() && page.MustEval(`()=>document.querySelector('[data-newstack] .dm-ns-body').inert && document.querySelector('[data-ns="cancel"]').disabled`).Bool()
 	page.MustEval(`()=>{const s=document.querySelector('[data-newstack] select[name="host"]');s.value='h_nas';s.dispatchEvent(new Event('change',{bubbles:true}))}`)
 	close(createGate)
+	if !creationKept {
+		t.Fatal("keep the new stack window and submitted draft until the host answers")
+	}
 	page.MustWait(`()=>document.querySelector('[data-newstack]').hidden && document.querySelector('[data-stack-pane] h2')?.textContent==='late' && !!document.querySelector('[data-stack-pane] [data-action="stack-tab"][data-tab="compose"]')`)
 	fixture.mu.Lock()
 	fixture.holdCreate = nil
@@ -871,14 +958,95 @@ func TestDesktopDockerManagerBrowser(t *testing.T) {
 	page.MustEval(`()=>document.querySelector('[data-new-stack]').click()`)
 	page.MustWait(`()=>!document.querySelector('[data-newstack]').hidden && !!document.querySelector('[data-ns-compose] .cm-editor')`)
 	page.MustEval(`()=>document.querySelector('[data-ns-tab="convert"]').click()`)
-	page.MustEval(`()=>{const c=document.querySelector('[data-newstack] [name="command"]');c.value='docker run -d --rm --name web -p 8080:80 nginx:1.27';c.dispatchEvent(new Event('input',{bubbles:true}));document.querySelector('[data-ns="convert"]').click()}`)
+	const lockedDraft = `()=>['save','deploy'].every(a=>{
+		const b=document.querySelector('[data-ns="'+a+'"]');
+		return b.disabled && b.getAttribute('aria-busy')==='true';
+	})`
+	convert := `()=>{
+		const c=document.querySelector('[data-newstack] [name="command"]');
+		c.value='docker run -d --rm --name web -p 8080:80 nginx:1.27';
+		c.dispatchEvent(new Event('input',{bubbles:true}));
+		document.querySelector('[data-ns="convert"]').click();
+		return (` + lockedDraft + `)();
+	}`
+	if !page.MustEval(convert).Bool() {
+		t.Fatal("converting a command must lock the submission controls")
+	}
 	page.MustWait(`()=>document.querySelector('[data-ns-compose] .cm-content')?.textContent.includes('nginx:1.27') && document.querySelectorAll('[data-ns-notes] li').length===1 && document.querySelector('[data-newstack] input[name="name"]').value==='web'`)
-	page.MustEval(`()=>{const dt=new DataTransfer();dt.items.add(new File(['services:\n  immich:\n    image: ghcr.io/immich-app/immich-server:release\n'],'compose.yaml'));const root=document.querySelector('[data-dm-app]');root.dispatchEvent(new DragEvent('dragover',{dataTransfer:dt,bubbles:true,cancelable:true}));root.dispatchEvent(new DragEvent('drop',{dataTransfer:dt,bubbles:true,cancelable:true}))}`)
-	page.MustWait(`()=>document.querySelector('[data-ns-compose] .cm-content').textContent.includes('immich-server')`)
+	// Convert again with a populated, explicitly named draft. Keep its name while replacing the image.
+	page.MustEval(`()=>{const i=document.querySelector('[data-newstack] input[name="name"]');i.value='draft';i.dispatchEvent(new Event('input',{bubbles:true}))}`)
+	page.MustElement(`[data-ns-compose] .cm-content`).MustClick()
+	page.KeyActions().Press(input.ControlLeft).Type('a').MustDo()
+	page.MustInsertText("services:\n  draft:\n    image: nginx:old\n")
+	page.MustEval(`()=>document.querySelector('[data-ns-tab="convert"]').click()`)
+	if !page.MustEval(convert).Bool() {
+		t.Fatal("converting a command must prevent submission of the previous compose draft")
+	}
+	page.MustWait(`()=>document.querySelector('[data-ns-compose] .cm-content')?.textContent.includes('nginx:1.27') && document.querySelectorAll('[data-ns-notes] li').length===1 && document.querySelector('[data-newstack] input[name="name"]').value==='draft'`)
+	if !page.MustEval(`async ()=>{
+		const dt=new DataTransfer();
+		dt.items.add(new File(['services:\n  immich:\n    image: ghcr.io/immich-app/immich-server:release\n'],'compose.yaml'));
+		dt.items.add(new File(['MODE=sample'],'.env'));
+		let release;
+		const delayed=new Promise(resolve=>{release=resolve});
+		dt.files[1].text=()=>delayed;
+		const root=document.querySelector('[data-dm-app]');
+		root.dispatchEvent(new DragEvent('dragover',{dataTransfer:dt,bubbles:true,cancelable:true}));
+		root.dispatchEvent(new DragEvent('drop',{dataTransfer:dt,bubbles:true,cancelable:true}));
+		await new Promise(requestAnimationFrame);
+		const locked=(` + lockedDraft + `)();
+		release('MODE=sample');
+		return locked;
+	}`).Bool() {
+		t.Fatal("a pending .env read must prevent submission of a partial compose drop")
+	}
+	if err := page.Timeout(5 * time.Second).Wait(rod.Eval(`()=>document.querySelector('[data-ns-compose] .cm-content').textContent.includes('immich-server') && document.querySelector('[data-ns-envsurface] .cm-content')?.textContent.includes('MODE=sample') && !document.querySelector('[data-ns="save"]').disabled`)); err != nil {
+		t.Fatal("the two dropped files did not become editable together")
+	}
+	if !page.MustEval(`async ()=>{
+		const dt=new DataTransfer();
+		dt.items.add(new File(['services: {}'],'compose.yaml'));
+		dt.items.add(new File([],'.env'));
+		dt.files[1].text=()=>Promise.reject(new Error('synthetic read failure'));
+		document.querySelector('[data-dm-app]').dispatchEvent(new DragEvent('drop',{dataTransfer:dt,bubbles:true,cancelable:true}));
+		await new Promise(requestAnimationFrame);
+		return document.querySelector('[data-ns-compose] .cm-content').textContent.includes('immich-server')
+			&& document.querySelector('[data-ns-envsurface] .cm-content').textContent.includes('MODE=sample')
+			&& !document.querySelector('[data-ns="deploy"]').disabled && document.querySelector('[data-ns-error]').textContent.includes('.env');
+	}`).Bool() {
+		t.Fatal("an unreadable file must keep the previous pair and identify the failed input")
+	}
 	page.MustEval(`()=>document.querySelector('[data-ns="cancel"]').click()`)
 	page.MustWait(`()=>!!document.querySelector('dialog[open] [data-dact="yes"]')`)
 	page.MustEval(`()=>document.querySelector('dialog[open] [data-dact="yes"]').click()`)
 	page.MustWait(`()=>document.querySelector('[data-newstack]').hidden`)
+
+	// A pending read counts as an unsaved draft, even when both editors were empty.
+	if !page.MustEval(`async ()=>{
+		const click=selector=>document.querySelector(selector).click();
+		const frame=()=>new Promise(requestAnimationFrame);
+		click('[data-new-stack]');
+		const dt=new DataTransfer();
+		dt.items.add(new File([],'.env'));
+		let release;
+		dt.files[0].text=()=>new Promise(resolve=>{release=resolve});
+		document.querySelector('[data-dm-app]').dispatchEvent(new DragEvent('drop',{dataTransfer:dt,bubbles:true,cancelable:true}));
+		if(!release || !(` + lockedDraft + `)())return false;
+		click('[data-ns="cancel"]');
+		if(!document.querySelector('dialog[open] [data-dact="yes"]'))return false;
+		click('dialog[open] [data-dact="yes"]');
+		await frame();
+		if(!document.querySelector('[data-newstack]').hidden)return false;
+		click('[data-new-stack]');
+		release('MODE=late');
+		await frame();
+		const fresh=!document.querySelector('[data-ns-env]').open && !document.querySelector('[data-ns="save"]').disabled;
+		click('[data-ns="cancel"]');
+		await frame();
+		return fresh && document.querySelector('[data-newstack]').hidden && !document.querySelector('dialog[open]');
+	}`).Bool() {
+		t.Fatal("a canceled read reached a reopened new stack or blocked its controls")
+	}
 
 	// An external compose project: start, stop and restart go through the project route.
 	page.MustEval(`()=>document.querySelector('[data-action="project-action"][data-project="legacy"][data-act="restart"]').click()`)
