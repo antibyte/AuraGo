@@ -1,4 +1,6 @@
 {
+  "config.save_bar.provider_use_api_providers": "Uprav poskytovatele přímo v nastavení poskytovatelů.",
+  "config.save_bar.tuya_account_in_use": "Kamera odkazuje na chybějící účet Tuya. Před uložením zkontroluj přiřazení účtů ke kamerám.",
   "config.save_bar.sip_use_dedicated_api": "Nastavení SIP změň přímo v části Telefon SIP.",
   "config.save_bar.storage_switch_required": "Úložiště virtuálních počítačů se nepodařilo přepnout. Zkontroluj stávající svazky a oprávnění k přepnutí.",
   "config.status.service_running": "Služba běží",

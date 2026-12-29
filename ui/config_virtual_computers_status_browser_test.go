@@ -140,6 +140,8 @@ func TestConfigVirtualComputersAgentControlGateFeedbackBrowser(t *testing.T) {
 
 	if !page.MustEval(`() => {
 		const cases = [
+			[{code: 'provider_use_api_providers', error: 'private detail'}, 'config.save_bar.provider_use_api_providers'],
+			[{code: 'tuya_account_in_use', saved: false, message: 'private detail'}, 'config.save_bar.tuya_account_in_use'],
 			[{code: 'sip_use_dedicated_api', message: 'private detail'}, 'config.save_bar.sip_use_dedicated_api'],
 			[{code: 'storage_switch_required', message: 'private detail'}, 'config.save_bar.storage_switch_required'],
 			[{code: 'workspace_compatibility_unverified', message: 'private detail'}, 'config.virtual_computers.workspace_compatibility_unverified'],

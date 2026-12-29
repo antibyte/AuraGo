@@ -1,4 +1,6 @@
 {
+  "config.save_bar.provider_use_api_providers": "Rediger leverandørene direkte i leverandørinnstillingene.",
+  "config.save_bar.tuya_account_in_use": "Et kamera viser til en Tuya-konto som mangler. Sjekk kontoen som er knyttet til hvert kamera, før du lagrer.",
   "config.save_bar.sip_use_dedicated_api": "Endre SIP-innstillingene direkte under SIP-telefon.",
   "config.save_bar.storage_switch_required": "Kunne ikke bytte lagringsplass for virtuelle datamaskiner. Kontroller eksisterende volumer og godkjenningen for byttet.",
   "config.status.service_running": "Tjenesten kjører",

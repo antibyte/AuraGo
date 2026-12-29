@@ -1,4 +1,6 @@
 {
+  "config.save_bar.provider_use_api_providers": "Edytuj dostawców bezpośrednio w ustawieniach dostawców.",
+  "config.save_bar.tuya_account_in_use": "Kamera odwołuje się do brakującego konta Tuya. Przed zapisaniem sprawdź konta przypisane do poszczególnych kamer.",
   "config.save_bar.sip_use_dedicated_api": "Zmień ustawienia SIP bezpośrednio w sekcji Telefon SIP.",
   "config.save_bar.storage_switch_required": "Nie udało się zmienić magazynu komputerów wirtualnych. Sprawdź istniejące woluminy i zgodę na zmianę.",
   "config.status.service_running": "Usługa działa",

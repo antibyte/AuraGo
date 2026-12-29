@@ -1,4 +1,6 @@
 {
+  "config.save_bar.provider_use_api_providers": "请直接在提供商设置中编辑提供商。",
+  "config.save_bar.tuya_account_in_use": "有摄像头引用了不存在的涂鸦账号。请在保存前检查每台摄像头关联的账号。",
   "config.save_bar.sip_use_dedicated_api": "请直接在“SIP 电话”中更改 SIP 设置。",
   "config.save_bar.storage_switch_required": "无法切换虚拟计算机的存储。请检查现有卷和切换授权。",
   "config.status.service_running": "服务正在运行",

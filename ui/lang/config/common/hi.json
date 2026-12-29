@@ -1,4 +1,6 @@
 {
+  "config.save_bar.provider_use_api_providers": "प्रदाता की जानकारी सीधे प्रदाता की सेटिंग में बदलें।",
+  "config.save_bar.tuya_account_in_use": "एक कैमरा ऐसे Tuya खाते से जुड़ा है जो मौजूद नहीं है। सहेजने से पहले हर कैमरे को सौंपा गया खाता जाँचें।",
   "config.save_bar.sip_use_dedicated_api": "SIP सेटिंग सीधे SIP फ़ोन अनुभाग में बदलें।",
   "config.save_bar.storage_switch_required": "वर्चुअल कंप्यूटर का स्टोरेज नहीं बदला जा सका। मौजूदा वॉल्यूम और बदलाव की अनुमति जाँचें।",
   "config.status.service_running": "सेवा चल रही है",

@@ -1,4 +1,6 @@
 {
+  "config.save_bar.provider_use_api_providers": "Edit providers directly in the provider settings.",
+  "config.save_bar.tuya_account_in_use": "A camera refers to a missing Tuya account. Check the account assigned to each camera before saving.",
   "config.save_bar.sip_use_dedicated_api": "Change SIP settings directly under Native SIP Phone.",
   "config.save_bar.storage_switch_required": "Virtual computer storage could not be switched. Check the existing volumes and the authorization for the switch.",
   "config.status.service_running": "Service is running",

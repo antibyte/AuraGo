@@ -1,4 +1,6 @@
 {
+  "config.save_bar.provider_use_api_providers": "Edita los proveedores directamente en los ajustes de proveedores.",
+  "config.save_bar.tuya_account_in_use": "Una cámara hace referencia a una cuenta de Tuya que falta. Comprueba la cuenta asignada a cada cámara antes de guardar.",
   "config.save_bar.sip_use_dedicated_api": "Cambia los ajustes de SIP directamente en Teléfono SIP.",
   "config.save_bar.storage_switch_required": "No se pudo cambiar el almacenamiento de los equipos virtuales. Revisa los volúmenes existentes y la autorización del cambio.",
   "config.status.service_running": "El servicio está en ejecución",

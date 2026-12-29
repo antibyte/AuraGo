@@ -1,4 +1,6 @@
 {
+  "config.save_bar.provider_use_api_providers": "Modifica i fornitori direttamente nelle impostazioni dei fornitori.",
+  "config.save_bar.tuya_account_in_use": "Una telecamera fa riferimento a un account Tuya mancante. Controlla l’account assegnato a ogni telecamera prima di salvare.",
   "config.save_bar.sip_use_dedicated_api": "Modifica le impostazioni SIP direttamente in Telefono SIP.",
   "config.save_bar.storage_switch_required": "Impossibile cambiare l’archiviazione dei computer virtuali. Verifica i volumi esistenti e l’autorizzazione al cambio.",
   "config.status.service_running": "Servizio in esecuzione",

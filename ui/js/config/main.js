@@ -3510,6 +3510,8 @@ function configSaveStatusText(result) {
 }
 
 const CONFIG_SAVE_ERROR_CODES = Object.freeze({
+    provider_use_api_providers: 'config.save_bar.provider_use_api_providers',
+    tuya_account_in_use: 'config.save_bar.tuya_account_in_use',
     sip_use_dedicated_api: 'config.save_bar.sip_use_dedicated_api',
     storage_switch_required: 'config.save_bar.storage_switch_required',
     workspace_compatibility_unverified: 'config.virtual_computers.workspace_compatibility_unverified',
