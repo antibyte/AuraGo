@@ -13,6 +13,7 @@ import (
 
 	"github.com/go-rod/rod"
 	"github.com/go-rod/rod/lib/input"
+	"github.com/go-rod/rod/lib/proto"
 )
 
 // dockerManagerFixture answers /api/docker-manager like the server does, with two reachable hosts (Local, NAS), one that
@@ -500,6 +501,9 @@ func TestDesktopDockerManagerResponsiveControlsBrowser(t *testing.T) {
 			break
 		}
 	}
+	if err := (proto.EmulationSetTouchEmulationEnabled{Enabled: true}).Call(page); err != nil {
+		t.Fatal(err)
+	}
 	page.MustEval(`()=>document.querySelector('.dm-row[data-row-key*="localtools"]').click()`)
 	page.Timeout(8 * time.Second).MustElement(`[data-drawer] [data-tab="inspect"]`).MustClick()
 	page.Timeout(8 * time.Second).MustElement("[data-inspect-summary]").MustWaitVisible()
@@ -512,6 +516,7 @@ func TestDesktopDockerManagerResponsiveControlsBrowser(t *testing.T) {
 			const drawer=summary.closest('[data-drawer]'),areaNow=drawer.getBoundingClientRect();
 			const rect = e=>{const b=e.getBoundingClientRect();return [e.className,b.x,b.y,b.width,b.height,e.clientWidth,e.scrollWidth,e.clientHeight,e.scrollHeight];};
 			const tabs=[...drawer.querySelectorAll('.dm-tab')];
+			if (!matchMedia('(pointer:coarse)').matches || tabs.some(tab=>tab.offsetHeight<44)) return 'touch tab height '+tabs.map(tab=>tab.offsetHeight);
 			const blocked=tabs.filter(tab=>{const b=tab.getBoundingClientRect();return !tab.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2));});
 			const over=[pane,summary,...summary.querySelectorAll('dt,dd')].filter(n=>n.scrollWidth>n.clientWidth+1);
 			if (tabs.length!==4 || blocked.length || over.length || areaNow.left<0 || areaNow.right>innerWidth) return JSON.stringify([rect(drawer),rect(pane),...blocked.map(rect),...over.map(rect)]);
@@ -524,6 +529,10 @@ func TestDesktopDockerManagerResponsiveControlsBrowser(t *testing.T) {
 		}`).Str(); issue != "" {
 			t.Errorf("Inspect at %dx%d: %s", size[0], size[1], issue)
 		}
+		page.Timeout(6 * time.Second).MustElement(`[data-drawer] [data-tab="overview"]`).MustClick()
+		page.Timeout(6 * time.Second).MustElement(`[data-drawer] [data-tab-body="overview"]`).MustWaitVisible()
+		page.Timeout(6 * time.Second).MustElement(`[data-drawer] [data-tab="inspect"]`).MustClick()
+		page.Timeout(6 * time.Second).MustElement("[data-inspect-summary]").MustWaitVisible()
 	}
 	page.Keyboard.MustType(input.Escape)
 	page.MustWait(`()=>document.querySelector('[data-drawer]').hidden`)
@@ -537,18 +546,23 @@ func TestDesktopDockerManagerResponsiveControlsBrowser(t *testing.T) {
 	page.MustEval(`()=>document.querySelector('[data-action="pick-section"][data-section="stacks"]').click()`)
 	page.Timeout(8 * time.Second).MustElement(`.dm-srow-main[data-stack-key="local/shop"]`).MustClick()
 	page.Timeout(8 * time.Second).MustElement("[data-stack-pane] .dm-svc").MustWaitVisible()
-	for _, width := range []int{390, 320, 768, 1280} {
-		page.MustSetViewport(width, 844, 1, false)
+	for _, size := range [][2]int{{390, 844}, {320, 410}, {768, 520}, {844, 390}, {1280, 720}} {
+		page.MustSetViewport(size[0], size[1], 1, false)
 		if issue := page.MustEval(`async () => {
 			await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
 			const stack=document.querySelector('[data-stack-pane]'),box=stack.getBoundingClientRect();
 			const tabs=[...stack.querySelectorAll('[role="tab"]')];
+			if (!matchMedia('(pointer:coarse)').matches || tabs.some(tab=>tab.offsetHeight<44)) return 'touch tab height '+tabs.map(tab=>tab.offsetHeight);
 			const blocked=tabs.filter(tab=>{const b=tab.getBoundingClientRect();return !tab.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2));});
-			if (tabs.length!==6 || blocked.length || box.width<260 || box.x<0 || box.right>innerWidth) return JSON.stringify([box.x,box.width,tabs.length,blocked.length]);
+			if (tabs.length!==6 || blocked.length || box.width<260 || box.x<0 || box.right>innerWidth || box.y<0 || box.bottom>innerHeight+1) return JSON.stringify([box.x,box.width,box.y,box.bottom,tabs.length,blocked.length]);
 			return '';
 		}`).Str(); issue != "" {
-			t.Errorf("Stack at %d px: %s", width, issue)
+			t.Errorf("Stack at %dx%d: %s", size[0], size[1], issue)
 		}
+		page.Timeout(6 * time.Second).MustElement(`[data-action="stack-tab"][data-tab="map"]`).MustClick()
+		page.Timeout(6 * time.Second).MustElement(`[data-stack-pane] [data-panel="map"]`).MustWaitVisible()
+		page.Timeout(6 * time.Second).MustElement(`[data-action="stack-tab"][data-tab="overview"]`).MustClick()
+		page.Timeout(6 * time.Second).MustElement(`[data-stack-pane] [data-panel="overview"]`).MustWaitVisible()
 	}
 }
 

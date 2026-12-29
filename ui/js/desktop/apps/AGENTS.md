@@ -987,8 +987,9 @@ after the built-in installers and before the markup exists. DOM work belongs in 
   status as current or last reported and report when no result or successful result exists in the available log. Do not copy
   health-log output/error text into the summary or add another request. Keep these labels in all sixteen desktop locales and
   verify the synthetic stopped, running, empty and failed/successful records with `node scripts/test-docker-manager-ui.mjs`.
-- Narrow container and stack details overlay the main panel. Reset their grid placement when positioning them absolutely.
-  Keep all tabs reachable and let the Inspect panel scroll to the JSON view in short windows. Verify both panels with
+- In narrow or short Docker Manager windows, overlay container and stack details on the main panel. Reset their grid
+  placement when positioning them absolutely. Keep 44 px tabs for coarse pointers. In short windows allow scrolling
+  through the details and the Inspect panel down to the JSON view. Verify both panels with
   `TestDesktopDockerManagerResponsiveControlsBrowser`.
 - Host colours are the eight `data-host-color` values mapped to theme tokens in the stylesheet; no literal colours, no
   uppercase labels, motion only inside `prefers-reduced-motion: no-preference` on `body:not([data-animations="false"])` (the
