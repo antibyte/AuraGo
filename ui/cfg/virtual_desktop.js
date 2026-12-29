@@ -124,8 +124,8 @@ function renderVirtualDesktopSection(section) {
 
 function vdCfgDiskService() {
     const text = key => escapeHtml(t('config.virtual_desktop.' + key));
-    return `<section class="field-group">
-        <label class="field-label" for="vd-disk-pairing-key">${text('disk_service_key')}</label>
+    return `<section class="field-group vd-disk-service-setup" data-search-path="virtual_desktop.disk_service_setup" role="region" tabindex="-1" aria-labelledby="vd-disk-service-setup-label">
+        <label class="field-label" id="vd-disk-service-setup-label" for="vd-disk-pairing-key">${text('disk_service_key')}</label>
         <div class="field-help" id="vd-disk-pairing-help">
             ${text('disk_service_key_help')}
             <a href="https://github.com/antibyte/AuraGo/blob/main/documentation/desktop-disk-management.md#host-setup" target="_blank" rel="noopener noreferrer">${text('disk_service_guide')}</a>
@@ -199,7 +199,8 @@ function vdCfgHelpText(labelKey, helpKey) {
 
 function vdCfgToggleRow(labelKey, helpKey, enabled, path, onclick) {
     const helpText = vdCfgHelpText(labelKey, helpKey);
-    let html = '<div class="field-group">';
+    const fieldClass = path === 'virtual_desktop.disk_management_enabled' ? ' vd-disk-management-toggle' : '';
+    let html = '<div class="field-group' + fieldClass + '">';
     html += '<div class="field-label">' + t(labelKey) + '</div>';
     if (helpText) html += '<div class="field-help">' + helpText + '</div>';
     html += '<div class="toggle ' + (enabled ? 'on' : '') + '" data-path="' + path + '" onclick="' + (onclick || 'toggleBool(this)') + '"></div>';

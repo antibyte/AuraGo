@@ -1202,6 +1202,13 @@
     box-shadow: none;
 }
 
+.pw-page[data-workspace-page="config"] .vd-disk-management-toggle.pw-field-focus,
+.pw-page[data-workspace-page="config"] .vd-disk-service-setup.pw-field-focus {
+    outline: 2px solid var(--pw-accent);
+    outline-offset: 3px;
+    border-radius: 0.6rem;
+}
+
 .pw-page[data-workspace-page="config"] .pw-overview {
     display: grid;
     gap: 32px;
