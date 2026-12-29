@@ -1,0 +1,84 @@
+{
+  "pinout": "ft232h",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 6,
+        "power": 9,
+        "ground": 12,
+        "data": 3,
+        "io": 18
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "OSCI",
+          "type": "signal",
+          "ref": "FTDI FT232H datasheet, §3 Fig. 3.1 and Tables 3.1–3.3"
+        },
+        {
+          "number": "3",
+          "name": "VPHY",
+          "type": "power",
+          "ref": "FTDI FT232H datasheet, §3 Fig. 3.1 and Tables 3.1–3.3"
+        },
+        {
+          "number": "4",
+          "name": "AGND",
+          "type": "ground",
+          "ref": "FTDI FT232H datasheet, §3 Fig. 3.1 and Tables 3.1–3.3"
+        },
+        {
+          "number": "6",
+          "name": "DM",
+          "type": "data",
+          "ref": "FTDI FT232H datasheet, §3 Fig. 3.1 and Tables 3.1–3.3"
+        },
+        {
+          "number": "13",
+          "name": "ADBUS0",
+          "type": "io",
+          "ref": "FTDI FT232H datasheet, §3 Fig. 3.1 and Tables 3.1–3.3"
+        },
+        {
+          "number": "24",
+          "name": "VCCIO",
+          "type": "power",
+          "ref": "FTDI FT232H datasheet, §3 Fig. 3.1 and Tables 3.1–3.3"
+        },
+        {
+          "number": "25",
+          "name": "ACBUS1",
+          "type": "io",
+          "ref": "FTDI FT232H datasheet, §3 Fig. 3.1 and Tables 3.1–3.3"
+        },
+        {
+          "number": "37",
+          "name": "VCCA",
+          "type": "power",
+          "ref": "FTDI FT232H datasheet, §3 Fig. 3.1 and Tables 3.1–3.3"
+        },
+        {
+          "number": "48",
+          "name": "GND",
+          "type": "ground",
+          "ref": "FTDI FT232H datasheet, §3 Fig. 3.1 and Tables 3.1–3.3"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "LQFP-48",
+          "ref": "FTDI FT232H datasheet, §3 Fig. 3.1 and Tables 3.1–3.3"
+        },
+        {
+          "param": "interface",
+          "text": "USB 2.0 HS / MPSSE",
+          "ref": "FTDI FT232H datasheet, §3 Fig. 3.1 and Tables 3.1–3.3"
+        }
+      ]
+    }
+  ]
+}

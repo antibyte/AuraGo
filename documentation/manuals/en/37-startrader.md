@@ -55,16 +55,15 @@ The new-career screen repeats the real effects of each difficulty:
 
 ### First steps
 
-Whenever you are unsure in flight, press the big button at the bottom or **Enter**. It always shows what makes sense next and does it
-for you: fly to the destination, jump, fight, land (see The next-step button). In port, buy what **Worth doing now** offers and then press
-**Launch** at the bottom right. The help (**F1**) starts with the same first steps.
+For a first trading run, try a trader career and leave starter help on.
 
-A new career shows its next step in the footer of the hub. The steps are:
+1. Open **Cargo planner** in the market. Start with **50%** if you want to keep extra money for equipment.
+2. Compare the buyers. Check the estimated profit and the lowest security rating along each route. Confirm the purchase.
+3. Choose **Fly to** followed by the buyer's name. You can steer at any time. After a hail or an encounter, respond first and use **Resume route** when the way is clear.
+4. Open **Cargo planner** at the destination and check the sale before you confirm. The trading profit uses the prices you actually received.
 
-1. Buy goods that are cheap here.
-2. Plan a route on the star map.
-3. Fly to another port and land there.
-4. Sell goods at a profit.
+You can also buy goods separately and plot your own course. During flight the big button or **Enter** takes the next action shown.
+Press **F1** for help. The footer tracks purchases, route planning, landing at another port and your first profitable sale.
 
 Click the step to open the matching tab (the step to fly to another port and land opens the star map). The Ship tab (7) lists these steps under **Captain's goals**, together
 with the long goal, the Trade Dynasty charter, its conditions and your progress, and after the charter the Tycoon goal. **Hide tips** there switches the
@@ -131,10 +130,18 @@ haggled, or tank full. The reason for not being able to buy is also shown in the
 
 Every buy and sell writes a line in the captain's log. A sale also shows its gain against what you paid, in the log and in a toast. On the Ship tab, **This trip so far** adds up the gains from your sales since your last launch.
 
-### Worth doing now
+### Cargo planner and individual deals
 
-Above the goods, the strip **Worth doing now** shows up to three good deals, the best one first. Each suggestion names the
-quantity, the good, the port to sell at and the profit after fuel. The button next to it does everything in one click:
+The **Cargo planner** compares up to three buyers within two jumps. The percentages apply to credits left after reserving
+100 credits, fuel and crew pay. Each offer can mix several goods in one hold. Changing the percentage recalculates the offers,
+so check the destination again. The estimate deducts fuel use and wages for the trip. The amount due now includes any fuel
+you need to buy for the route. Prices can change in transit.
+
+The sale preview includes profitable legal goods from your hold. It leaves stolen goods and job cargo aboard.
+The balance includes any overdue wages paid from the proceeds. If a quote changes while you review it, reopen the planner.
+
+The individual deals next to the planner work with one good at a time. Each names the quantity, destination and estimated
+profit after fuel. The buttons work as follows.
 
 - **Buy** buys the goods and sets the destination as well, even when the port is in the same system. All that is left to do
   is to launch.
@@ -143,9 +150,7 @@ quantity, the good, the port to sell at and the profit after fuel. The button ne
 - **Set course** takes you and your goods to the port that is most worthwhile for them.
 - **Launch** is there when your goods are aboard and the destination is known.
 
-The game looks at ports up to two jumps away. It always leaves enough money in the till for fuel and wages. The profit is an
-estimate, because prices can change before you arrive; only a trade computer gets it right to the credit. When there is no good
-deal, the strip says why, for example because you are short of money or your hold is full.
+A trade computer shows the unrounded estimate. If the strip has no offer, it explains what is missing.
 
 ### What is the whole load worth?
 
@@ -248,13 +253,17 @@ The admin office belongs to the faction that owns the system. Its tabs cover:
 
 ### Star map
 
-The star map has three modes: the **system** you are in, the **galaxy** with its systems, and the
-**universe** with its galaxies and gates. The overlays are Chart (the plain map), Political (who owns each
-system), Economy, Security and Prices. Plot a route to a system: the route tells you the jumps, the fuel and
-the days. In flight, **J** jumps to the next system on the route. In a tight system the inner orbits are drawn
-further apart, and the legend says so. Double stars are drawn with their companion. A planned course that the ship
-can no longer fly, for example after it has bought a hull with a shorter range, is planned again or dropped, and
-the game says so.
+Choose **System**, **Galaxy** or **Universe**. The overlays show political control, economy, security and prices.
+In the universe view, select a neighbouring galaxy in the side panel. Open the galaxy and search for a port by name
+or pick a planet or station from the list.
+**Set course** saves your destination. Choose **Launch and fly there** in port or **Fly there** in space to follow it now.
+
+The route lists jumps, fuel and days for the current galaxy. At each gate, check the fee and confirm the crossing.
+The ship then plots the next leg to the same destination. It stops for low fuel, incoming calls and hostiles.
+Steering, firing or pressing **P** takes back control. A saved game keeps the destination and waits for you to start flying.
+
+A new hull with a shorter range can cause the ship to replan or drop the route. The map spreads out tight inner orbits and
+shows both stars of a binary system.
 
 **Mining fields and lairs.** The system view shows the mining field of the system and, once you have found it, the lair of a legend.
 Click the field and the side panel tells you how many rocks there are, what they hold, how much is left, how often pirates come by, how
@@ -339,7 +348,8 @@ Keyboard in flight:
 
 | Key | Action |
 | --- | --- |
-| Enter | Next step: does what the big button says |
+| Enter | Take the suggested action |
+| Q | Shield pulse |
 | W or Up | Thrust |
 | S or Down | Brake |
 | A or Left | Turn left |
@@ -387,14 +397,15 @@ trigger brakes. A fires the primary and B the secondary weapons. The other butto
 | D-pad left | Board |
 | D-pad right | Jump |
 | Right stick press | Time warp |
+| Hold the left trigger and press the right stick (LT + R3) | Shield pulse |
 | Left stick press | Cruise |
 | Back | Star map |
 | Start | Pause |
 | Guide | Switch the view |
 
 On a touch screen, flight shows a stick (it appears where you touch its zone) and buttons for the pause, the map,
-the view, the time warp, hail, dock, jump, autopilot, cruise, board, target and the two fire buttons. The big next-step button is
-there as well.
+the view, time warp, hail, dock, jump, autopilot, cruise, board, distress call, shield pulse, target and both weapons.
+The big next-step button is also available.
 
 ### Quick travel, cruise, time warp and autopilot
 
@@ -510,6 +521,14 @@ Good to know:
 - **Danger.** In unsafe systems pirates come by more often. The map tells you beforehand how often.
 
 ## Fighting and fleeing
+
+**Shield pulse.** An arc by your ship marks an incoming shot. When the arc turns turquoise, press **Q** or tap **Pulse**.
+For 0.72 seconds the field stops incoming enemy bolts and missiles within 155 units. Block in the first 0.2 seconds to restore
+up to 12% of your maximum shield. Each pulse costs 25% of your maximum energy and needs seven seconds to recharge.
+Keep clear of mines and evade beams. Both bypass the field.
+
+The upper blue arc on a locked enemy shows shields. The lower arc shows hull. The small gold circle ahead of a moving
+target is the lead for your primary projectile weapon. With stereo sound, near misses sweep past in the direction you see.
 
 **Aim assist.** Keep the **Attack** button, **Enter** or Space pressed. With aim assist on, the ship turns to the enemy and fires as soon as
 it would hit. You can keep flying yourself: whenever you steer, that comes first. It also aims for you when you mine. It never fires at

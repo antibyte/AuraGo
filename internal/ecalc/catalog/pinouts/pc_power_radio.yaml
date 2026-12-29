@@ -1,0 +1,19 @@
+# Evidence and drawing orientation: documentation/ecalc-sources/pinouts/.
+
+- id: anderson_sb50
+  kind: pinout
+  category: pinouts
+  group: pc_power
+  name: {cs: "Anderson SB® 50", da: "Anderson SB® 50", de: "Anderson SB® 50", el: "Anderson SB® 50", en: "Anderson SB® 50", es: "Anderson SB® 50", fr: "Anderson SB® 50", hi: "Anderson SB® 50", it: "Anderson SB® 50", ja: "Anderson SB® 50", nl: "Anderson SB® 50", "no": "Anderson SB® 50", pl: "Anderson SB® 50", pt: "Anderson SB® 50", sv: "Anderson SB® 50", zh: "Anderson SB® 50"}
+  doc: {en: "Two-pole genderless battery connector with spring-loaded flat contacts. Both halves use the same housing.", de: "Zweipoliger, beidseitig gleicher Batteriestecker mit gefederten Flachkontakten. Beide Hälften nutzen dasselbe Gehäuse."}
+  notes: {en: "The first face is oriented with the moulded plus mark on the left. The mate rotates through 180°. Match the mechanical key and check the moulded polarity marks.", de: "Die erste Ansicht zeigt das eingeprägte Plus links. Die Gegenhälfte ist um 180° gedreht. Mechanische Kodierung und eingeprägte Polarität prüfen."}
+  tags: ["anderson_sb50", "anderson", "powerpole", "sb50", "sb 50", "battery", "batterie", "akku", "12v"]
+  source: "Anderson Power Products, SB 50 connector drawings and standard housings"
+  views: {plug: {en: "First housing", de: "Erste Hälfte"}, socket: {en: "Mating housing", de: "Gegenhälfte"}}
+  shape: {type: "rows", outline: "rect", contact: "blade", drawn: "plug", rows: [{pins: ["P", "N"]}]}
+  specs:
+    - {param: "type", text: {en: "SB 50 · 2 poles", de: "SB 50 · 2 Pole"}}
+    - {param: "interface", text: {en: "DC", de: "DC"}}
+  pins:
+    - {number: "P", name: "+", function: {en: "Positive supply contact", de: "Positiver Versorgungskontakt"}, type: "power"}
+    - {number: "N", name: "−", function: {en: "Negative supply return", de: "Minusrückleitung der Versorgung"}, type: "ground"}

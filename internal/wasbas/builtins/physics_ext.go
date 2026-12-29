@@ -1,12 +1,15 @@
 package builtins
 
 import (
+	"strings"
+
 	"aurago/internal/wasbas/host"
 	"aurago/internal/wasbas/types"
 )
 
-func physicsExtensions() []*Builtin {
-	var list []*Builtin
+var physicsPublic, physicsPrivate = physicsExtensions()
+
+func physicsExtensions() (list, private []*Builtin) {
 	for _, c := range host.PhysicsCommands {
 		var ps []Param
 		for _, a := range c.Args {
@@ -41,7 +44,11 @@ func physicsExtensions() []*Builtin {
 		o := withStmt(ov(BindHost, c.Module+"."+c.Name, result, ps...))
 		b := makeBuiltin(c.Basic, "physics", c.English, nil, o)
 		b.Phase, b.DocDE = 7, c.German
-		list = append(list, b)
+		if strings.HasPrefix(c.Basic, "__") {
+			private = append(private, b)
+		} else {
+			list = append(list, b)
+		}
 	}
-	return list
+	return list, private
 }

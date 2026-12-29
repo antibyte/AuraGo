@@ -1,0 +1,83 @@
+{
+  "pinout": "c64_expansion",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "ground": 4,
+        "power": 2,
+        "signal": 14,
+        "data": 24
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Commodore 64 Programmer’s Reference Guide, I/O guide · Commodore port diagrams, p. 4"
+        },
+        {
+          "number": "2",
+          "name": "+5V",
+          "type": "power",
+          "ref": "Commodore 64 Programmer’s Reference Guide, I/O guide · Commodore port diagrams, p. 4"
+        },
+        {
+          "number": "4",
+          "name": "/IRQ",
+          "type": "signal",
+          "ref": "Commodore 64 Programmer’s Reference Guide, I/O guide · Commodore port diagrams, p. 4"
+        },
+        {
+          "number": "12",
+          "name": "BA",
+          "type": "signal",
+          "ref": "Commodore 64 Programmer’s Reference Guide, I/O guide · Commodore port diagrams, p. 4"
+        },
+        {
+          "number": "14",
+          "name": "D7",
+          "type": "data",
+          "ref": "Commodore 64 Programmer’s Reference Guide, I/O guide · Commodore port diagrams, p. 4"
+        },
+        {
+          "number": "22",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Commodore 64 Programmer’s Reference Guide, I/O guide · Commodore port diagrams, p. 4"
+        },
+        {
+          "number": "A",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Commodore 64 Programmer’s Reference Guide, I/O guide · Commodore port diagrams, p. 4"
+        },
+        {
+          "number": "N",
+          "name": "A9",
+          "type": "data",
+          "ref": "Commodore 64 Programmer’s Reference Guide, I/O guide · Commodore port diagrams, p. 4"
+        },
+        {
+          "number": "Z",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Commodore 64 Programmer’s Reference Guide, I/O guide · Commodore port diagrams, p. 4"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "2 × 22 · 2.54 mm",
+          "ref": "Commodore 64 Programmer’s Reference Guide, I/O guide · Commodore port diagrams, p. 4"
+        },
+        {
+          "param": "interface",
+          "text": "6510 · ROML / ROMH",
+          "ref": "Commodore 64 Programmer’s Reference Guide, I/O guide · Commodore port diagrams, p. 4"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "pinout": "wd1770",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 14,
+        "data": 12,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "/CS",
+          "type": "signal",
+          "ref": "Commodore 1581 Service Manual, WD1770 pin descriptions. Sinclair Wiki, WD1770"
+        },
+        {
+          "number": "3",
+          "name": "A0",
+          "type": "data",
+          "ref": "Commodore 1581 Service Manual, WD1770 pin descriptions. Sinclair Wiki, WD1770"
+        },
+        {
+          "number": "8",
+          "name": "D3",
+          "type": "data",
+          "ref": "Commodore 1581 Service Manual, WD1770 pin descriptions. Sinclair Wiki, WD1770"
+        },
+        {
+          "number": "14",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Commodore 1581 Service Manual, WD1770 pin descriptions. Sinclair Wiki, WD1770"
+        },
+        {
+          "number": "15",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Commodore 1581 Service Manual, WD1770 pin descriptions. Sinclair Wiki, WD1770"
+        },
+        {
+          "number": "22",
+          "name": "WD",
+          "type": "data",
+          "ref": "Commodore 1581 Service Manual, WD1770 pin descriptions. Sinclair Wiki, WD1770"
+        },
+        {
+          "number": "28",
+          "name": "INTRQ",
+          "type": "signal",
+          "ref": "Commodore 1581 Service Manual, WD1770 pin descriptions. Sinclair Wiki, WD1770"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Floppy disk controller",
+          "ref": "Commodore 1581 Service Manual, WD1770 pin descriptions. Sinclair Wiki, WD1770"
+        },
+        {
+          "param": "interface",
+          "text": "FM / MFM",
+          "ref": "Commodore 1581 Service Manual, WD1770 pin descriptions. Sinclair Wiki, WD1770"
+        }
+      ]
+    }
+  ]
+}

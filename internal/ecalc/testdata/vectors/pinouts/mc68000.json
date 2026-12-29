@@ -1,0 +1,83 @@
+{
+  "pinout": "mc68000",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "data": 39,
+        "signal": 21,
+        "power": 2,
+        "ground": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "D4",
+          "type": "data",
+          "ref": "Motorola MC68000UM, section 11.1, 64-pin dual-in-line package"
+        },
+        {
+          "number": "6",
+          "name": "/AS",
+          "type": "signal",
+          "ref": "Motorola MC68000UM, section 11.1, 64-pin dual-in-line package"
+        },
+        {
+          "number": "14",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Motorola MC68000UM, section 11.1, 64-pin dual-in-line package"
+        },
+        {
+          "number": "16",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Motorola MC68000UM, section 11.1, 64-pin dual-in-line package"
+        },
+        {
+          "number": "17",
+          "name": "/HALT",
+          "type": "signal",
+          "ref": "Motorola MC68000UM, section 11.1, 64-pin dual-in-line package"
+        },
+        {
+          "number": "32",
+          "name": "A4",
+          "type": "data",
+          "ref": "Motorola MC68000UM, section 11.1, 64-pin dual-in-line package"
+        },
+        {
+          "number": "33",
+          "name": "A5",
+          "type": "data",
+          "ref": "Motorola MC68000UM, section 11.1, 64-pin dual-in-line package"
+        },
+        {
+          "number": "49",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Motorola MC68000UM, section 11.1, 64-pin dual-in-line package"
+        },
+        {
+          "number": "64",
+          "name": "D5",
+          "type": "data",
+          "ref": "Motorola MC68000UM, section 11.1, 64-pin dual-in-line package"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "16/32-bit CPU",
+          "ref": "Motorola MC68000UM, section 11.1, 64-pin dual-in-line package"
+        },
+        {
+          "param": "interface",
+          "text": "68000",
+          "ref": "Motorola MC68000UM, section 11.1, 64-pin dual-in-line package"
+        }
+      ]
+    }
+  ]
+}

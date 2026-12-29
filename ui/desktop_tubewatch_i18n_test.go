@@ -39,9 +39,20 @@ func TestTubeWatchTranslations(t *testing.T) {
 			keys = append(keys, key)
 		}
 	}
-	if len(keys) < 88 {
-		t.Fatalf("en has %d tubewatch.* keys, want at least 88", len(keys))
+	if len(keys) < 92 {
+		t.Fatalf("en has %d tubewatch.* keys, want at least 92", len(keys))
 	}
+	for _, requiredKey := range []string{
+		"tubewatch.import_error_invalid_channel_id",
+		"tubewatch.import_error_channel_limit",
+		"tubewatch.import_error_store_failed",
+		"tubewatch.import_error_unknown",
+	} {
+		if strings.TrimSpace(en[requiredKey]) == "" {
+			t.Errorf("en missing %s", requiredKey)
+		}
+	}
+	formalGerman := regexp.MustCompile(`\b(?:Sie|Ihnen|Ihr|Ihre|Ihren|Ihrer|Ihrem|Ihres)\b`)
 	for _, lang := range []string{"cs", "da", "de", "el", "en", "es", "fr", "hi", "it", "ja", "nl", "no", "pl", "pt", "sv", "zh"} {
 		values := read(lang)
 		if values["desktop.app_tubewatch"] != "TubeWatch" {
@@ -57,6 +68,11 @@ func TestTubeWatchTranslations(t *testing.T) {
 				t.Errorf("%s %s has placeholders %q, want %q", lang, key, marks(value), marks(en[key]))
 			case lang != "en" && value == en[key]:
 				copied++
+			}
+			if lang == "de" {
+				if loc := formalGerman.FindString(value); loc != "" {
+					t.Errorf("de %s uses the formal pronoun %q: %q", key, loc, value)
+				}
 			}
 		}
 		if copied > 3 {

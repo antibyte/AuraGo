@@ -170,6 +170,13 @@
                             addSprite({ kind: 'sheet', sheet: FX.small, frame: 0, frames: FX.explosionFrames, x: ev.x, y: ev.y, size: 2.4 * r, t0: now, dur: 650, add: false, color: '#ffb347' });
                         }
                         break;
+                    case 'pulse':
+                        if (ev.state === 'start') {
+                            addSprite({ kind: 'ring', x: ev.x, y: ev.y, r0: 12, r1: ST.simWeapons.PULSE.reach, t0: now, dur: 360, color: '#67fff2', follow: ev.id });
+                        } else {
+                            addSprite({ kind: 'sheet', sheet: FX.particles, frame: FX.glow, frames: 1, x: ev.x, y: ev.y, size: 44, t0: now, dur: 240, add: true, tint: '#63fff6', color: '#63fff6' });
+                        }
+                        break;
                     case 'hit':
                         if (Number.isFinite(ev.x) && Number.isFinite(ev.y)) hit(ev, now);
                         break;

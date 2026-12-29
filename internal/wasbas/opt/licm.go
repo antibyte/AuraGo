@@ -24,6 +24,24 @@ func licm(pc *passCtx, f *ir.Func) bool {
 		if l == nil {
 			continue
 		}
+		if ls.pc.o.Specialize {
+			if reduceTriangularIV(f, fo, l) {
+				changed = true
+				fo = analysis.Loops(f)
+				l = licmLoop(fo, h)
+				if l == nil {
+					continue
+				}
+			}
+			if promoteLoopMemory(ls, fo, l) {
+				changed = true
+				fo = analysis.Loops(f)
+				l = licmLoop(fo, h)
+				if l == nil {
+					continue
+				}
+			}
+		}
 		if reassociateAdds(f, l) {
 			changed = true
 		}
@@ -37,6 +55,249 @@ func licm(pc *passCtx, f *ir.Func) bool {
 		changed = true
 	}
 	return changed
+}
+
+// reduceTriangularIV strength-reduces ((k * (k + 1)) >> 1) inside a unit-step ascending i32 loop
+// when k = j + inv (or j) is proven within [0, 65534] so neither k+1 nor k*(k+1) can overflow.
+func reduceTriangularIV(f *ir.Func, fo *analysis.Forest, l *analysis.Loop) bool {
+	if len(l.Latches) != 1 || l.Latches[0] == l.Header || l.Latches[0].Term.Kind != ir.TermJump {
+		return false
+	}
+	h, latch := l.Header, l.Latches[0]
+	var iv, jStart *ir.Value
+	for _, p := range h.Params {
+		if p.Type.Kind != ir.KI32 {
+			continue
+		}
+		next := latch.Term.Succs[0].Args[p.AuxInt]
+		if next.Op != ir.OpAdd || len(next.Args) != 2 {
+			continue
+		}
+		var step *ir.Value
+		if next.Args[0] == p {
+			step = next.Args[1]
+		} else if next.Args[1] == p {
+			step = next.Args[0]
+		}
+		if step == nil || step.Op != ir.OpConstI32 || int32(step.AuxInt) != 1 {
+			continue
+		}
+		iv = p
+		break
+	}
+	if iv == nil {
+		return false
+	}
+	tc, tok := analysis.Trip(f, l)
+	if !tok || tc.IV != iv || tc.Step != 1 || tc.Start < 0 || tc.N < 2 || tc.Start+tc.N-1 > 65534 {
+		return false
+	}
+	jMax := tc.Start + tc.N - 1
+	// Upper bound on a loop-invariant outer IV (or non-negative constant).
+	invBound := func(v *ir.Value) (int64, int64, bool) {
+		if v.Op == ir.OpConstI32 {
+			k := int64(int32(v.AuxInt))
+			return k, k, k >= 0
+		}
+		for p := l.Parent; p != nil; p = p.Parent {
+			if pt, ok := analysis.Trip(f, p); ok && pt.IV == v && pt.Step == 1 && pt.Start >= 0 && pt.N >= 1 {
+				return pt.Start, pt.Start + pt.N - 1, true
+			}
+		}
+		return 0, 0, false
+	}
+	matchAdd1 := func(a, b *ir.Value) bool {
+		return b.Op == ir.OpAdd && len(b.Args) == 2 &&
+			((b.Args[0] == a && b.Args[1].Op == ir.OpConstI32 && int32(b.Args[1].AuxInt) == 1) ||
+				(b.Args[1] == a && b.Args[0].Op == ir.OpConstI32 && int32(b.Args[0].AuxInt) == 1))
+	}
+	var tri, kVal, k1Val, invVal *ir.Value
+	for _, b := range l.Blocks {
+		for _, v := range b.Values {
+			if v.Op != ir.OpShrU || v.Type.Kind != ir.KI32 || len(v.Args) != 2 ||
+				v.Args[1].Op != ir.OpConstI32 || int32(v.Args[1].AuxInt) != 1 {
+				continue
+			}
+			mul := v.Args[0]
+			if mul.Op != ir.OpMul || mul.Type.Kind != ir.KI32 || len(mul.Args) != 2 {
+				continue
+			}
+			var k, k1 *ir.Value
+			if matchAdd1(mul.Args[0], mul.Args[1]) {
+				k, k1 = mul.Args[0], mul.Args[1]
+			} else if matchAdd1(mul.Args[1], mul.Args[0]) {
+				k, k1 = mul.Args[1], mul.Args[0]
+			} else {
+				continue
+			}
+			if k == iv {
+				tri, kVal, k1Val, invVal = v, k, k1, nil
+				break
+			}
+			if k.Op == ir.OpAdd && len(k.Args) == 2 {
+				var inv *ir.Value
+				if k.Args[0] == iv && !l.Contains(k.Args[1].Block) {
+					inv = k.Args[1]
+				} else if k.Args[1] == iv && !l.Contains(k.Args[0].Block) {
+					inv = k.Args[0]
+				} else {
+					continue
+				}
+				lo, hi, ok := invBound(inv)
+				if !ok || tc.Start+lo < 0 || jMax+hi > 65534 {
+					continue
+				}
+				tri, kVal, k1Val, invVal = v, k, k1, inv
+				break
+			}
+		}
+		if tri != nil {
+			break
+		}
+	}
+	if tri == nil {
+		return false
+	}
+	// Safety: tri must only be used inside l, so tParam stays live for every use.
+	uses := analysis.NewUseTable(f)
+	for _, u := range uses.Of(tri) {
+		if !l.Contains(u.Block) {
+			return false
+		}
+	}
+	sh, _ := loopSimplify(f, l)
+	if sh == nil || len(sh.loop.Latches) != 1 {
+		return false
+	}
+	pre := sh.preheader
+	h, latch = sh.loop.Header, sh.loop.Latches[0]
+	jStart = pre.Term.Succs[0].Args[iv.AuxInt]
+	k0 := jStart
+	if invVal != nil {
+		k0 = pre.NewValue(ir.OpAdd, ir.I32, jStart, invVal)
+	}
+	c1 := pre.NewValue(ir.OpConstI32, ir.I32)
+	c1.AuxInt = 1
+	k0Plus := pre.NewValue(ir.OpAdd, ir.I32, k0, c1)
+	prod0 := pre.NewValue(ir.OpMul, ir.I32, k0, k0Plus)
+	t0 := pre.NewValue(ir.OpShrU, ir.I32, prod0, c1)
+	// Ensure k1Val dominates latch's terminator; if not, compute k+1 inside latch.
+	stepVal := k1Val
+	if !sh.forest.Dom.Dominates(k1Val.Block, latch) {
+		lc1 := latch.NewValue(ir.OpConstI32, ir.I32)
+		lc1.AuxInt = 1
+		lk := iv
+		if invVal != nil {
+			lk = latch.NewValue(ir.OpAdd, ir.I32, iv, invVal)
+		}
+		stepVal = latch.NewValue(ir.OpAdd, ir.I32, lk, lc1)
+	}
+	tParam := h.AddParam(ir.I32)
+	tNext := latch.NewValue(ir.OpAdd, ir.I32, tParam, stepVal)
+	pre.Term.Succs[0].Args = append(pre.Term.Succs[0].Args, t0)
+	latch.Term.Succs[0].Args = append(latch.Term.Succs[0].Args, tNext)
+	uses.Replace(tri, tParam)
+	_ = kVal
+	return true
+}
+
+// promoteLoopMemory promotes a single loop-invariant struct field or array element that is both
+// read and written in a tight 2-block loop (with no aliasing writer) into a header SSA param,
+// loading before the loop and storing once on exit.
+func promoteLoopMemory(ls *licmState, fo *analysis.Forest, l *analysis.Loop) bool {
+	if len(l.Blocks) != 2 || len(l.Latches) != 1 || len(l.Exits) != 1 {
+		return false
+	}
+	h, body := l.Header, l.Latches[0]
+	if h == body || body.Term.Kind != ir.TermJump || body.Term.Succs[0].To != h || l.Exits[0].From != h {
+		return false
+	}
+	eff := ls.pc.effects()
+	var getV, setV *ir.Value
+	getIdx, setIdx := -1, -1
+	for i, v := range body.Values {
+		switch v.Op {
+		case ir.OpCall, ir.OpCallHost, ir.OpRaise, ir.OpCheckBounds, ir.OpCheckNull, ir.OpCheckDivZero, ir.OpCheckOverflow, ir.OpCheckF2I, ir.OpCheckNarrow:
+			return false
+		case ir.OpStructGet:
+			if getV == nil && !l.Contains(v.Args[0].Block) && ls.nonNull(fo, l, v.Args[0]) {
+				getV, getIdx = v, i
+			}
+		case ir.OpDataGet:
+			if getV == nil && !l.Contains(v.Args[0].Block) && !l.Contains(v.Args[1].Block) && ls.nonNull(fo, l, v.Args[0]) && ls.inBoundsBeforeLoop(fo, l, v) {
+				getV, getIdx = v, i
+			}
+		}
+	}
+	if getV == nil {
+		return false
+	}
+	sameAddr := func(s *ir.Value) bool {
+		if getV.Op == ir.OpStructGet {
+			return s.Op == ir.OpStructSet && s.Heap == getV.Heap && s.AuxInt == getV.AuxInt && s.Args[0] == getV.Args[0]
+		}
+		return s.Op == ir.OpDataSet && s.Heap == getV.Heap && s.Args[0] == getV.Args[0] && licmSameVal(s.Args[1], getV.Args[1])
+	}
+	readClass := eff.Read(getV)
+	var writers []*ir.Value
+	for i, v := range body.Values {
+		if v != getV && (v.Op == ir.OpStructGet || v.Op == ir.OpDataGet || v.Op == ir.OpGlobalGet) && eff.Read(v) == readClass {
+			return false
+		}
+		if eff.Writes(v, analysis.Class{Kind: analysis.ClassAny}) {
+			if sameAddr(v) {
+				if setV != nil {
+					return false
+				}
+				setV, setIdx = v, i
+				continue
+			}
+			writers = append(writers, v)
+		}
+	}
+	if setV == nil || setIdx < getIdx || licmWritten(eff, writers, readClass, getV) {
+		return false
+	}
+	// Ensure getV is only used inside l (so param replacement is valid).
+	uses := analysis.NewUseTable(ls.f)
+	for _, u := range uses.Of(getV) {
+		if !l.Contains(u.Block) {
+			return false
+		}
+	}
+	sh, _ := loopSimplify(ls.f, l)
+	if sh == nil || len(sh.exits) != 1 || len(sh.loop.Latches) != 1 {
+		return false
+	}
+	pre, exit := sh.preheader, sh.exits[0]
+	h, body = sh.loop.Header, sh.loop.Latches[0]
+	var initVal *ir.Value
+	if getV.Op == ir.OpStructGet {
+		initVal = pre.NewValue(ir.OpStructGet, getV.Type, getV.Args[0])
+		initVal.Heap, initVal.AuxInt = getV.Heap, getV.AuxInt
+	} else {
+		initVal = pre.NewValue(ir.OpDataGet, getV.Type, getV.Args[0], getV.Args[1])
+		initVal.Heap = getV.Heap
+	}
+	valIdx := 1
+	if setV.Op == ir.OpDataSet {
+		valIdx = 2
+	}
+	newVal := setV.Args[valIdx]
+	param := h.AddParam(getV.Type)
+	pre.Term.Succs[0].Args = append(pre.Term.Succs[0].Args, initVal)
+	body.Term.Succs[0].Args = append(body.Term.Succs[0].Args, newVal)
+	uses.Replace(getV, param)
+	var st *ir.Value
+	if setV.Op == ir.OpStructSet {
+		st = exit.InsertValue(0, ir.OpStructSet, ir.Void, setV.Args[0], param)
+		st.Heap, st.AuxInt = setV.Heap, setV.AuxInt
+	} else {
+		st = exit.InsertValue(0, ir.OpDataSet, ir.Void, setV.Args[0], setV.Args[1], param)
+		st.Heap = setV.Heap
+	}
+	filterValues(body, func(v *ir.Value) bool { return v != getV && v != setV })
+	return true
 }
 
 // reassociateAdds transforms wrapping integer (variant + inv1) + inv2 into
@@ -141,11 +402,11 @@ func (ls *licmState) collect(fo *analysis.Forest, l *analysis.Loop) []*ir.Value 
 					continue
 				}
 			case ir.OpGlobalGet:
-				if licmWritten(eff, writers, eff.Read(v)) {
+				if licmWritten(eff, writers, eff.Read(v), v) {
 					continue
 				}
 			case ir.OpStructGet:
-				if !ls.nonNull(fo, l, v.Args[0]) || licmWritten(eff, writers, eff.Read(v)) {
+				if !ls.nonNull(fo, l, v.Args[0]) || licmWritten(eff, writers, eff.Read(v), v) {
 					continue
 				}
 			case ir.OpDataLen:
@@ -153,7 +414,7 @@ func (ls *licmState) collect(fo *analysis.Forest, l *analysis.Loop) []*ir.Value 
 					continue
 				}
 			case ir.OpDataGet:
-				if !ls.nonNull(fo, l, v.Args[0]) || licmWritten(eff, writers, eff.Read(v)) || !ls.inBoundsBeforeLoop(fo, l, v) {
+				if !ls.nonNull(fo, l, v.Args[0]) || licmWritten(eff, writers, eff.Read(v), v) || !ls.inBoundsBeforeLoop(fo, l, v) {
 					continue
 				}
 			default:
@@ -277,12 +538,36 @@ func licmOperands(l *analysis.Loop, inv map[*ir.Value]bool, v *ir.Value) bool {
 	return true
 }
 
-// licmWritten reports whether a loop value may write memory class c.
-func licmWritten(eff *analysis.Effects, writers []*ir.Value, c analysis.Class) bool {
+// licmWritten reports whether a loop value may write memory class c of load v.
+// Distinct fresh allocations and distinct constant data indices never alias.
+func licmWritten(eff *analysis.Effects, writers []*ir.Value, c analysis.Class, v *ir.Value) bool {
 	for _, w := range writers {
-		if eff.Writes(w, c) {
-			return true
+		if !eff.Writes(w, c) {
+			continue
 		}
+		if v != nil {
+			switch v.Op {
+			case ir.OpStructGet:
+				if w.Op == ir.OpStructSet && len(w.Args) > 0 && w.Args[0] != v.Args[0] && isFreshAlloc(w.Args[0]) && isFreshAlloc(v.Args[0]) {
+					continue
+				}
+			case ir.OpDataGet:
+				switch w.Op {
+				case ir.OpDataSet:
+					if w.Args[0] != v.Args[0] && isFreshAlloc(w.Args[0]) && isFreshAlloc(v.Args[0]) {
+						continue
+					}
+					if w.Args[0] == v.Args[0] && w.Args[1].Op == ir.OpConstI32 && v.Args[1].Op == ir.OpConstI32 && w.Args[1].AuxInt != v.Args[1].AuxInt {
+						continue
+					}
+				case ir.OpDataFill, ir.OpDataCopy:
+					if w.Args[0] != v.Args[0] && isFreshAlloc(w.Args[0]) && isFreshAlloc(v.Args[0]) {
+						continue
+					}
+				}
+			}
+		}
+		return true
 	}
 	return false
 }

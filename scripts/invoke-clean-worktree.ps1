@@ -80,10 +80,11 @@ try {
         & git -C $worktreePath symbolic-ref --quiet HEAD | Out-Null
         if ($LASTEXITCODE -ne 1) { throw "Preserving non-detached checkout: $worktreePath" }
 
-        # Only disposable build outputs may be ignored in this fresh checkout.
+        # Git quotes paths with spaces, including Phaser's installed documentation.
         $status = @(& git -C $worktreePath status --porcelain=v1 --untracked-files=all --ignored)
         $generated = '^!! ((bin/)?aurago(\.exe)?|bin/(aurago-remote|config-merger)(\.exe)?' +
-            '|assets/web/[a-f0-9]{64}/.+|node_modules/.+|\.trail/cache/.+' +
+            '|assets/web/[a-f0-9]{64}/.+|node_modules/.+|"node_modules/[^"\\]+"|\.trail/cache/.+' +
+            '|internal/tools/__pycache__/sandbox_mcp_launch\.cpython-3[0-9]+\.pyc' +
             '|deploy/(phonon/.+|aurago-web-assets-[a-f0-9]{64}\.tar\.gz|web-assets\.(json|ldflags|name)))$'
         if ($LASTEXITCODE -ne 0 -or @($status | Where-Object { $_ -cnotmatch $generated }).Count) {
             throw "Preserving unexpected files or edits: $worktreePath"

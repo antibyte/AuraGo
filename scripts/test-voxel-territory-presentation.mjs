@@ -28,7 +28,7 @@ import { blastCloud, heatTick, ignite } from '../ui/js/desktop/apps/voxel-territ
 import { sites } from '../ui/js/desktop/apps/voxel-territory/maps.js';
 import { AUTO, ULTRA, RAYTRACING, graphicsControl, smokeBudget } from '../ui/js/desktop/apps/voxel-territory/graphics.js';
 import { rayQuality } from '../ui/js/desktop/apps/voxel-territory/ray-quality.js';
-import { frontage } from '../ui/js/desktop/apps/voxel-territory/district.js';
+import { frontage, ridges } from '../ui/js/desktop/apps/voxel-territory/district.js';
 import { landmarkDetail } from '../ui/js/desktop/apps/voxel-territory/landmarks.js';
 import { observerControls } from '../ui/js/desktop/apps/voxel-territory/observer.js';
 import { playback, follow } from '../ui/js/desktop/apps/voxel-territory/playback.js';
@@ -3368,6 +3368,15 @@ function districtDetails(world, boxes) {
     }, index, site);
     assert.ok(skyline.length > 0 && skyline.length < 250, site.name + ' skyline budget');
     assert.equal(looseTrim({ parts: [] }, skyline).size, 0, site.name + ' disconnected skyline');
+    for (const rich of [false, true]) {
+        let count = 0;
+        ridges((x, y, z, w, h, d) => {
+            assert.ok(Math.abs(x) - w / 2 >= 60 || Math.abs(z) - d / 2 >= 39,
+                site.name + ' ridge inside the perimeter at ' + [x, y, z]);
+            count++;
+        }, index, rich);
+        assert.ok(count >= 64 * (rich ? 13 : 7));
+    }
 }
 
 function furnishedRooms() {

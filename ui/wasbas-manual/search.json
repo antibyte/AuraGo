@@ -8078,8 +8078,24 @@
       "chapter": "physics",
       "kind": "section",
       "title": "Two short ways to start",
-      "text": "Each solver runs in its own local WebAssembly module. The player loads just the dimensions you use. Open Pinwheel or Breakwater in the gallery's physics group for complete, playable examples. In 2D the origin is at the top left. Measure positions from the centres of shapes. One metre is 100 pixels.…",
-      "words": "gravity starts 981 per second squared downwards 3d metres and positive y up same idea works with a lit view ordinary mesh handles these constructors default 1 kg dynamic body pass mass moving object 0 fixed scenery platform move yourself an optional rgb integer after sets colour floor always all sizes are full apart radii invalid masses raise error 5 commands earlier versions also accept suffix instance physicsstep3d physicsstep advance world reuse existing model addbody"
+      "text": "Each solver runs in its own local WebAssembly module. The player loads just the dimensions you use. Open Moonhop to steer an animated rabbit or Starbowl to knock down a rack of modelled pins. Pinwheel and Breakwater show how to play with the built-in shapes.",
+      "words": ""
+    },
+    {
+      "id": "ref-physics2d",
+      "chapter": "physics",
+      "kind": "ref",
+      "title": "Give an existing object a body",
+      "text": "Set the object's size and starting pose, then call Physics2D sprite or Physics3D model once. The next step moves the object. Add a mass of 0 for scenery or -1 for a platform you move yourself. Any positive mass makes the object dynamic. The default is 1 kg. In 2D use a Sprite2D or pass a picture fr…",
+      "words": "from loadimage createimage with its centre pixels both calls return handle can also read it auto hull wrap opaque selected frame convex outline dents holes fill empty uses four corners simpler shape box circle around example wheel 2 round pivot origin update dt as usual animation physicsstep2d applies changes to x y angle advances world writes new back drawphysics2d draws shapes followed by live sprites draw instead your own order removebody2d clearphysics2d release binding leave intact remove before freeing fit attach again 3d top level entity mesh result matching simple primitives other geometry including child meshes flat gets thin group parent parts one createpivot entire together see addbody dimensions measure invalid second on same below zero than raises rt5 removebody detach"
+    },
+    {
+      "id": "physics--start-with-a-built-in-shape",
+      "chapter": "physics",
+      "kind": "section",
+      "title": "Start with a built-in shape",
+      "text": "In 2D the origin is at the top left. Measure positions from the centres of shapes. One metre is 100 pixels. Gravity starts at 981 pixels per second squared, downwards. In 3D use metres and positive Y for up. The same idea works with a lit view and ordinary mesh handles. These constructors default t…",
+      "words": "to 1 kg dynamic body pass mass moving object 0 fixed scenery or platform you move yourself an optional rgb integer after sets colour floor always all sizes are full dimensions apart radii invalid masses raise error 5 commands earlier versions also accept suffix instance physicsstep3d physicsstep advance world reuse existing model addbody"
     },
     {
       "id": "ref-physicsscene3d",
@@ -8102,8 +8118,8 @@
       "chapter": "physics",
       "kind": "ref",
       "title": "Advance and draw the 2D world",
-      "text": "The step uses DeltaTime by default and accumulates 1/120-second ticks with at most 0.1 seconds accepted per call. Draw all bodies or supply one handle. For your own artwork, use the centre and angle to draw a sprite. Removing a body also frees its joints. Clearing resets gravity and removes all bod…",
-      "words": "in joint handles belong their dimension invalid raise error 5 exceeding 8 192 live raises 7"
+      "text": "The step uses DeltaTime by default and accumulates 1/120-second ticks with at most 0.1 seconds accepted per call. Draw all bodies or supply one handle. Attached sprites draw their current frame automatically. Removing a body also frees its joints. Clearing resets gravity and removes all bodies in t…",
+      "words": "joint handles belong to own dimension invalid raise error 5 exceeding 8 192 live raises 7"
     },
     {
       "id": "ref-positionbody2d",
@@ -8175,7 +8191,7 @@
       "kind": "section",
       "title": "Bodies",
       "text": "AddBody gives an entity a body. mass is in kilograms and is 1 when you leave it out. There are three kinds: Kind How it moves \"dynamic\" by gravity, pushes and contacts; the engine moves its entity \"static\" never by itself; for floors and walls \"kinematic\" where your program puts its entity; it push…",
-      "words": "of way needs simple collider shape each makes from s meshes at that moment scaled size box around sphere ball whose radius largest half side capsule pill along y larger x z cylinder with same cone hull tightest all corners without dents mesh exact triangles only later scaleentity does not change plane has no height so becomes slab centimetre thick rules most one on scene below parent can have put visible parts car pivots cameras lights emitters point clouds cannot must be above 0 or quotes checked before runs wrong word wb2501 every other mistake model any raises runtime error 5 bodymaterial sets friction which starts bounce bounces back to bodydamping slows moving turning down like air both start none these may negative 9 81 metres per second squared physicsgravity changes removebody takes away stays"
+      "words": "of way needs simple collider shape each makes from s meshes at that moment scaled size auto fits primitive or wraps model attached parts box around sphere ball whose radius largest half side capsule pill along y larger x z cylinder with same cone hull tightest all corners without dents mesh exact triangles only later scaleentity does not change plane has no height so becomes slab centimetre thick rules most one on scene below parent can have put visible car pivot empty pivots cameras lights emitters point clouds must be above 0 cannot quotes checked before runs wrong word wb2501 every other mistake any raises runtime error 5 bodymaterial sets friction which starts bounce bounces back to bodydamping slows moving turning down like air both start none these may negative 9 81 metres per second squared physicsgravity changes removebody takes away stays"
     },
     {
       "id": "physics--stepping-the-world",
@@ -8575,7 +8591,7 @@
       "kind": "ref",
       "title": "AddBody",
       "text": "Gives an entity a physics body. From then on PhysicsStep moves the entity, and other bodies collide with it. The collider is measured from the entity's mesh at the moment of the call. entity — the handle of a top-level entity with a shape: a primitive such as CreateCube, a CreateMesh mesh or a mode…",
-      "words": "model loadmesh kind string in any case dynamic gravity collisions move applyimpulse setvelocity act static never by itself like floor wall kinematic program transform builtins pushes aside box sphere capsule cylinder cone hull mass kilograms double that defaults to 1 must be greater than 0 only uses compile error wb2501 when literal not one words above runtime rt5 illegal function does exist already has parent pivot camera light emitter point cloud findchild child unknown asks for browser also no usable geometry example without triangles fewer 4 points follows bounding times scale time half sizes largest size its radius stand upright along y larger x z their wraps vertices tightly themselves every least 5 mm so createplane becomes slab cm thick before later scaleentity changes picture but new friction bounce damping bodymaterial bodydamping change them belongs removebody takes away freeentity clearworld free interpreter node check rule except record they do simulate chapter explains step"
+      "words": "model loadmesh pivot children can carry for whole group kind string in any case dynamic gravity collisions move applyimpulse setvelocity act static never by itself like floor wall kinematic program transform builtins pushes aside auto box sphere capsule cylinder cone hull mass kilograms double that defaults to 1 must be greater than 0 only uses compile error wb2501 when literal not one words above runtime rt5 illegal function does exist already has parent empty camera light emitter point cloud findchild child unknown asks browser also no usable geometry example without triangles fewer 4 points line shortcut use physics3d its default fits takes convex all parts using thin flat explicit shapes scale time half sizes largest size radius stand upright along y larger x z their wraps vertices tightly themselves every least 5 mm so createplane becomes slab cm thick before later scaleentity changes picture but new friction bounce damping bodymaterial bodydamping change them belongs removebody away freeentity clearworld free interpreter node check rule except record they do simulate chapter explains step"
     },
     {
       "id": "ref-addhandler",
@@ -9407,7 +9423,7 @@
       "kind": "ref",
       "title": "CreatePivot",
       "text": "Creates an empty entity and returns its handle. A pivot has no shape and is never drawn. It groups other entities: move or turn the pivot, and everything below it follows. None. An Integer handle. Runtime error rt7 (Out of memory) when 50,000 entities are live. Attach entities to it with EntityPare…",
-      "words": "entityparent also makes good centre circle camera around point for light aim at pointentity cannot have body since findchild 3d scenes"
+      "words": "entityparent also makes good centre circle camera around point for light aim at pointentity top level mesh children can carry shared body parts first then call physics3d findchild 3d scenes"
     },
     {
       "id": "ref-createplane",
@@ -10126,8 +10142,8 @@
       "chapter": "reference-e",
       "kind": "cls",
       "title": "Entity.Body",
-      "text": "Gives the entity a physics body, with AddBody. kind — \"dynamic\", \"static\" or \"kinematic\". shape — \"box\", \"sphere\", \"capsule\", \"cylinder\", \"cone\", \"hull\" or \"mesh\". mass — the mass in kilograms, a Double that defaults to 1. The words pass through a variable, so the compiler does not check them. A wr…",
-      "words": "wrong word raises runtime error rt5 push velocity"
+      "text": "Gives the entity a physics body, with AddBody. kind — \"dynamic\", \"static\" or \"kinematic\". shape — \"auto\", \"box\", \"sphere\", \"capsule\", \"cylinder\", \"cone\", \"hull\" or \"mesh\". mass — the mass in kilograms, a Double that defaults to 1. The words pass through a variable, so the compiler does not check th…",
+      "words": "them wrong word raises runtime error rt5 push velocity"
     },
     {
       "id": "cls-entity-push",
@@ -13719,6 +13735,14 @@
       "kind": "cls",
       "title": "Sprite2D.Angle",
       "text": "Clockwise rotation in degrees. Follow with alignment or a look tween can change it on Update. Example — s.Angle = 45",
+      "words": ""
+    },
+    {
+      "id": "cls-sprite2d-body",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "Sprite2D.Body",
+      "text": "The read-only Integer handle from Physics2D, or 0 before attachment and after RemoveBody2D or ClearPhysics2D. For example, ApplyImpulse2D s.Body, 0, -250 pushes the sprite upwards.",
       "words": ""
     },
     {

@@ -1,0 +1,58 @@
+{
+  "pinout": "gpib_488",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "data": 8,
+        "signal": 8,
+        "ground": 8
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "DIO1",
+          "type": "data",
+          "ref": "Keithley KPCI-488LPA Quick Start Guide, table 3-1 · Tektronix IEEE-488 documentation"
+        },
+        {
+          "number": "5",
+          "name": "EOI",
+          "type": "signal",
+          "ref": "Keithley KPCI-488LPA Quick Start Guide, table 3-1 · Tektronix IEEE-488 documentation"
+        },
+        {
+          "number": "12",
+          "name": "SHIELD",
+          "type": "ground",
+          "ref": "Keithley KPCI-488LPA Quick Start Guide, table 3-1 · Tektronix IEEE-488 documentation"
+        },
+        {
+          "number": "13",
+          "name": "DIO5",
+          "type": "data",
+          "ref": "Keithley KPCI-488LPA Quick Start Guide, table 3-1 · Tektronix IEEE-488 documentation"
+        },
+        {
+          "number": "24",
+          "name": "SGND",
+          "type": "ground",
+          "ref": "Keithley KPCI-488LPA Quick Start Guide, table 3-1 · Tektronix IEEE-488 documentation"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Micro Ribbon · 2 × 12",
+          "ref": "Keithley KPCI-488LPA Quick Start Guide, table 3-1 · Tektronix IEEE-488 documentation"
+        },
+        {
+          "param": "interface",
+          "text": "IEEE-488",
+          "ref": "Keithley KPCI-488LPA Quick Start Guide, table 3-1 · Tektronix IEEE-488 documentation"
+        }
+      ]
+    }
+  ]
+}

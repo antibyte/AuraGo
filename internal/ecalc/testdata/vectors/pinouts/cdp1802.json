@@ -1,0 +1,77 @@
+{
+  "pinout": "cdp1802",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 21,
+        "data": 16,
+        "power": 2,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "CLOCK",
+          "type": "signal",
+          "ref": "RCA COSMAC User Manual and Harris CDP1802A data sheet, 40-lead PDIP top view"
+        },
+        {
+          "number": "8",
+          "name": "BUS7",
+          "type": "data",
+          "ref": "RCA COSMAC User Manual and Harris CDP1802A data sheet, 40-lead PDIP top view"
+        },
+        {
+          "number": "11",
+          "name": "BUS4",
+          "type": "data",
+          "ref": "RCA COSMAC User Manual and Harris CDP1802A data sheet, 40-lead PDIP top view"
+        },
+        {
+          "number": "16",
+          "name": "VCC",
+          "type": "power",
+          "ref": "RCA COSMAC User Manual and Harris CDP1802A data sheet, 40-lead PDIP top view"
+        },
+        {
+          "number": "20",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "RCA COSMAC User Manual and Harris CDP1802A data sheet, 40-lead PDIP top view"
+        },
+        {
+          "number": "21",
+          "name": "/EF4",
+          "type": "signal",
+          "ref": "RCA COSMAC User Manual and Harris CDP1802A data sheet, 40-lead PDIP top view"
+        },
+        {
+          "number": "31",
+          "name": "MA6",
+          "type": "data",
+          "ref": "RCA COSMAC User Manual and Harris CDP1802A data sheet, 40-lead PDIP top view"
+        },
+        {
+          "number": "40",
+          "name": "VDD",
+          "type": "power",
+          "ref": "RCA COSMAC User Manual and Harris CDP1802A data sheet, 40-lead PDIP top view"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "8-bit processor",
+          "ref": "RCA COSMAC User Manual and Harris CDP1802A data sheet, 40-lead PDIP top view"
+        },
+        {
+          "param": "interface",
+          "text": "COSMAC",
+          "ref": "RCA COSMAC User Manual and Harris CDP1802A data sheet, 40-lead PDIP top view"
+        }
+      ]
+    }
+  ]
+}

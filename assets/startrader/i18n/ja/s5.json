@@ -106,5 +106,13 @@
   "startrader.guide.sub.sell_deal": "「今のおすすめ」の「売却」を押そう。その差額が利益です。",
   "startrader.guide.done.life": "気分転換：酒場で乗組員を雇ったり、サイコロで遊んだり。小惑星帯では鉱石も掘れます。",
   "startrader.next.truce": "投降する",
-  "startrader.bar.hint_truce": "費用 {cost}"
+  "startrader.bar.hint_truce": "費用 {cost}",
+  "startrader.guide.plan_buy": "積荷プランを開き、利益を比較して積荷を確定しましょう。買い手の港が目的地になります。",
+  "startrader.guide.plan_fly": "「{dock}へ飛ぶ」を選びましょう。自分で操縦するか危険が迫るまで、船は航路に沿って進みます。",
+  "startrader.guide.plan_sell": "積荷プランを開き、この港での売却を確定して利益を受け取りましょう。",
+  "startrader.bar.pulse": "シールドパルス",
+  "startrader.bar.short_pulse": "パルス",
+  "startrader.bar.tip_pulse": "エネルギーを25%消費し、敵の弾とミサイルを0.72秒間防ぎます。最初の0.2秒以内に防ぐとシールドが最大12%回復します。",
+  "startrader.bar.parry": "防御成功・シールド回復",
+  "startrader.next.resume": "航行を再開"
 }

@@ -95,5 +95,6 @@
   "startrader.hud.target_disabled": "UTE AV SPILL {s} s",
   "startrader.hud.target_adrift": "DRIVER",
   "startrader.hud.target_board": "Entre [B]",
-  "startrader.hud.target_threat": "Trussel: {theirs} DPS mot dine {yours} DPS"
+  "startrader.hud.target_threat": "Trussel: {theirs} DPS mot dine {yours} DPS",
+  "startrader.input.pulse": "Puls"
 }

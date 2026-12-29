@@ -1,0 +1,46 @@
+{
+  "pinout": "ttp223_module",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "ground": 1,
+        "signal": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "GND",
+          "type": "ground",
+          "ref": "TTP223B 1-Touch Capacitive Sensor Module, Mechanical Dimension and Schematic pp. 2–3"
+        },
+        {
+          "number": "2",
+          "name": "I/O",
+          "type": "signal",
+          "ref": "TTP223B 1-Touch Capacitive Sensor Module, Mechanical Dimension and Schematic pp. 2–3"
+        },
+        {
+          "number": "3",
+          "name": "VCC",
+          "type": "power",
+          "ref": "TTP223B 1-Touch Capacitive Sensor Module, Mechanical Dimension and Schematic pp. 2–3"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "14.7 × 11 mm",
+          "ref": "TTP223B 1-Touch Capacitive Sensor Module, Mechanical Dimension and Schematic pp. 2–3"
+        },
+        {
+          "param": "interface",
+          "text": "Digital OUT",
+          "ref": "TTP223B 1-Touch Capacitive Sensor Module, Mechanical Dimension and Schematic pp. 2–3"
+        }
+      ]
+    }
+  ]
+}

@@ -10,7 +10,7 @@
             CardState.setLoading('card-operations');
             const opts = sectionFetch(force);
             const cards = Promise.all([
-                loadGuardianCard(),
+                loadGuardianCard({ force }),
                 typeof window.loadRealtimeSpeechStatus === 'function' ? window.loadRealtimeSpeechStatus() : null,
             ]);
             const [systemR, overviewR, githubReposR] = await Promise.all([
@@ -297,15 +297,18 @@
 
         // ── LLM Guardian Card ───────────────────────────────────────────────────────
 
-        async function loadGuardianCard() {
-            const data = await API.get('/api/dashboard/guardian');
+        async function loadGuardianCard(opts) {
             const card = document.getElementById('card-guardian');
-            if (!data || !data.enabled) {
-                dashSetHidden(card, true);
+            CardState.setLoading('card-guardian');
+            const { ok, status, data } = await API.getWithStatus('/api/dashboard/guardian', opts);
+            if (!ok || typeof data?.enabled !== 'boolean') {
+                dashSetHidden(card, false);
+                CardState.setError('card-guardian', loadGuardianCard, { status });
                 return;
             }
-            dashSetHidden(card, false);
-            renderGuardianCard(data);
+            CardState.setLoaded('card-guardian');
+            dashSetHidden(card, !data.enabled);
+            if (data.enabled) renderGuardianCard(data);
         }
 
         function renderGuardianCard(data) {
@@ -315,22 +318,22 @@
 
             const guardianBadge = (status, text) => `<span class="pw-badge" data-status="${status}">${esc(text)}</span>`;
             const levelLabels = {
-                off: guardianBadge('idle', 'Off'), low: guardianBadge('ok', 'Low'),
-                medium: guardianBadge('warn', 'Medium'), high: guardianBadge('error', 'High')
+                off: guardianBadge('idle', t('common.disabled')), low: guardianBadge('ok', t('dashboard.guardian_level_low')),
+                medium: guardianBadge('warn', t('dashboard.guardian_level_medium')), high: guardianBadge('error', t('dashboard.guardian_level_high'))
             };
             const fsLabels = {
-                block: guardianBadge('error', 'Block'), quarantine: guardianBadge('warn', 'Quarantine'),
-                allow: guardianBadge('ok', 'Allow')
+                block: guardianBadge('error', t('dashboard.guardian_blocked')), quarantine: guardianBadge('warn', t('dashboard.guardian_quarantined')),
+                allow: guardianBadge('ok', t('dashboard.guardian_allowed'))
             };
 
             statusEl.innerHTML = `
                 <div class="guardian-status-row">
                     <span class="guardian-lbl">${t('dashboard.guardian_level')}:</span>
-                    <span class="guardian-val">${levelLabels[data.level] || data.level}</span>
+                    <span class="guardian-val">${levelLabels[data.level] || esc(data.level || '—')}</span>
                 </div>
                 <div class="guardian-status-row">
                     <span class="guardian-lbl">${t('dashboard.guardian_failsafe')}:</span>
-                    <span class="guardian-val">${fsLabels[data.fail_safe] || data.fail_safe}</span>
+                    <span class="guardian-val">${fsLabels[data.fail_safe] || esc(data.fail_safe || '—')}</span>
                 </div>`;
 
             const m = data.metrics;

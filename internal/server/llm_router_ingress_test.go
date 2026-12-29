@@ -15,6 +15,7 @@ import (
 	"aurago/internal/decisions"
 	"aurago/internal/memory"
 	"aurago/internal/meshcore"
+	"aurago/internal/sandbox"
 	"aurago/internal/security"
 )
 
@@ -48,21 +49,32 @@ func routerIngressFixture(t *testing.T, cancel context.CancelFunc) (*Server, *in
 	return s, fake
 }
 
+const routerIngressChildEnv = "AURAGO_TEST_ROUTER_INGRESS_CHILD"
+
 func TestLLMRouterIngressPrivacy(t *testing.T) {
 	// Admission quota is installation-global. Isolate these two physical calls
 	// from other tests without exposing a production limiter-reset API.
-	const childEnv = "AURAGO_TEST_ROUTER_INGRESS_CHILD"
-	if os.Getenv(childEnv) != "1" {
+	channels := []string{"agodesk", "meshcore"}
+	if os.Getenv(routerIngressChildEnv) != "1" {
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
 		cmd := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestLLMRouterIngressPrivacy$", "-test.v")
-		cmd.Env = append(os.Environ(), childEnv+"=1")
-		if output, err := cmd.CombinedOutput(); err != nil {
+		cmd.Env = append(sandbox.FilterEnv(os.Environ()), routerIngressChildEnv+"=1")
+		output, err := cmd.CombinedOutput()
+		if ctx.Err() != nil {
+			t.Fatalf("isolated ingress process: %v", ctx.Err())
+		}
+		if err != nil {
 			t.Fatalf("isolated ingress regressions: %v\n%s", err, output)
+		}
+		for _, channel := range channels {
+			if !strings.Contains(string(output), "--- PASS: "+t.Name()+"/"+channel+" ") {
+				t.Fatalf("isolated ingress check did not pass for %s", channel)
+			}
 		}
 		return
 	}
-	for _, channel := range []string{"agodesk", "meshcore"} {
+	for _, channel := range channels {
 		t.Run(channel, func(t *testing.T) {
 			ctx, cancel := context.WithCancel(context.Background())
 			defer cancel()

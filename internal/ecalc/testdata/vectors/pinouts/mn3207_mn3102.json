@@ -1,0 +1,58 @@
+{
+  "pinout": "mn3207_mn3102",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "ground": 2,
+        "signal": 10,
+        "power": 4
+      },
+      "pins": [
+        {
+          "number": "B1",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Matsushita MN3207 and MN3102 datasheets, p. 1 block and package drawings"
+        },
+        {
+          "number": "B2",
+          "name": "CP1",
+          "type": "signal",
+          "ref": "Matsushita MN3207 and MN3102 datasheets, p. 1 block and package drawings"
+        },
+        {
+          "number": "B4",
+          "name": "VGG",
+          "type": "power",
+          "ref": "Matsushita MN3207 and MN3102 datasheets, p. 1 block and package drawings"
+        },
+        {
+          "number": "C1",
+          "name": "VDD",
+          "type": "power",
+          "ref": "Matsushita MN3207 and MN3102 datasheets, p. 1 block and package drawings"
+        },
+        {
+          "number": "C8",
+          "name": "VGG",
+          "type": "power",
+          "ref": "Matsushita MN3207 and MN3102 datasheets, p. 1 block and package drawings"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "2 × DIP-8",
+          "ref": "Matsushita MN3207 and MN3102 datasheets, p. 1 block and package drawings"
+        },
+        {
+          "param": "interface",
+          "text": "BBD · 1024 stages",
+          "ref": "Matsushita MN3207 and MN3102 datasheets, p. 1 block and package drawings"
+        }
+      ]
+    }
+  ]
+}

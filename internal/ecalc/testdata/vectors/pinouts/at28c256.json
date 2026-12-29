@@ -1,0 +1,71 @@
+{
+  "pinout": "at28c256",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "data": 23,
+        "ground": 1,
+        "signal": 3,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "A14",
+          "type": "data",
+          "ref": "Microchip AT28C256, Package Types, 28-lead PDIP top view"
+        },
+        {
+          "number": "8",
+          "name": "A2",
+          "type": "data",
+          "ref": "Microchip AT28C256, Package Types, 28-lead PDIP top view"
+        },
+        {
+          "number": "14",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Microchip AT28C256, Package Types, 28-lead PDIP top view"
+        },
+        {
+          "number": "15",
+          "name": "IO3",
+          "type": "data",
+          "ref": "Microchip AT28C256, Package Types, 28-lead PDIP top view"
+        },
+        {
+          "number": "20",
+          "name": "/CE",
+          "type": "signal",
+          "ref": "Microchip AT28C256, Package Types, 28-lead PDIP top view"
+        },
+        {
+          "number": "22",
+          "name": "/OE",
+          "type": "signal",
+          "ref": "Microchip AT28C256, Package Types, 28-lead PDIP top view"
+        },
+        {
+          "number": "28",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Microchip AT28C256, Package Types, 28-lead PDIP top view"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "EEPROM",
+          "ref": "Microchip AT28C256, Package Types, 28-lead PDIP top view"
+        },
+        {
+          "param": "interface",
+          "text": "32 K × 8 Bit",
+          "ref": "Microchip AT28C256, Package Types, 28-lead PDIP top view"
+        }
+      ]
+    }
+  ]
+}

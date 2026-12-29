@@ -46,7 +46,7 @@
   "startrader.map.course_lost": "Der er ingen kurs tilbage for dette skib. Planlæg en ny.",
   "startrader.map.gate_hint": "Tag porten ved {system} mod {galaxy}.",
   "startrader.map.gate_course": "Sæt kurs mod port",
-  "startrader.map.other_galaxy": "En anden galakse: du kan se, men ikke planlægge herfra.",
+  "startrader.map.other_galaxy": "Vælg et system eller en havn. Ruten fører dig gennem springportene.",
   "startrader.map.open_galaxy": "Åbn galaksekort",
   "startrader.map.home_galaxy": "Du er i denne galakse",
   "startrader.map.hops": "Portspring",

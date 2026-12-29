@@ -6,16 +6,151 @@ import (
 )
 
 // simplifyCFG folds branches whose edges are identical, threads empty jump blocks and constant
-// branches on block params, and merges a block into its only predecessor when that predecessor
-// jumps to it. Every step removes a block or an edge, so the loop terminates.
-func simplifyCFG(f *ir.Func) bool {
+// branches on block params, merges a block into its only predecessor when that predecessor
+// jumps to it, and (in Release) if-converts pure mini-diamonds into select. Every step removes
+// a block or an edge, so the loop terminates.
+func simplifyCFG(pc *passCtx, f *ir.Func) bool {
 	n := len(f.Blocks)
 	f.RemoveUnreachable()
 	changed := len(f.Blocks) != n
 	// RemoveUnreachable rebuilds Preds before each iteration, including the first.
-	for foldSameEdges(f) || threadEmpty(f) || threadConstBranch(f) || mergeChain(f) {
+	for foldSameEdges(f) || threadEmpty(f) || threadConstBranch(f) || mergeChain(f) || foldSelectDiamond(pc, f) {
 		changed = true
 		f.RemoveUnreachable()
+	}
+	return changed
+}
+
+// foldSelectDiamond turns pure, non-trapping 1-arm and 2-arm diamonds feeding 1-2 block params
+// into branchless select in Release mode.
+func foldSelectDiamond(pc *passCtx, f *ir.Func) bool {
+	if pc == nil || !pc.o.Specialize {
+		return false
+	}
+	var uses *analysis.UseTable
+	changed := false
+	okArm := func(b, arm *ir.Block) bool {
+		return arm != b && len(arm.Preds) == 1 && len(arm.Params) == 0 && arm.Term.Kind == ir.TermJump
+	}
+	armVals := func(arm *ir.Block) (spec []*ir.Value, cost int, ok bool) {
+		for _, v := range arm.Values {
+			if v.Op == ir.OpStmtMark {
+				continue
+			}
+			if v.Type.Kind == ir.KVoid || v.Type.Kind == ir.KTuple || !analysis.Speculable(v) {
+				return nil, 0, false
+			}
+			spec = append(spec, v)
+			if !isConst(v) {
+				cost++
+			}
+		}
+		return spec, cost, true
+	}
+	noEscape := func(arm *ir.Block, vals []*ir.Value) bool {
+		for _, v := range vals {
+			if uses == nil {
+				uses = analysis.NewUseTable(f)
+			}
+			for _, u := range uses.Of(v) {
+				if u.Block == arm {
+					continue
+				}
+				return false
+			}
+		}
+		return true
+	}
+	for _, b := range f.Blocks {
+		if b.Term.Kind != ir.TermIf || len(b.Term.Succs) != 2 || b.Term.Cond == nil {
+			continue
+		}
+		s0, s1 := b.Term.Succs[0], b.Term.Succs[1]
+		if s0.To == s1.To {
+			continue
+		}
+		var arm0, arm1, join *ir.Block
+		var e0, e1 ir.Edge
+		switch {
+		case okArm(b, s0.To) && okArm(b, s1.To) && len(s0.Args) == 0 && len(s1.Args) == 0 && s0.To.Term.Succs[0].To == s1.To.Term.Succs[0].To:
+			arm0, arm1 = s0.To, s1.To
+			e0, e1 = arm0.Term.Succs[0], arm1.Term.Succs[0]
+			join = e0.To
+		case okArm(b, s0.To) && len(s0.Args) == 0 && s0.To.Term.Succs[0].To == s1.To:
+			arm0 = s0.To
+			e0, e1 = arm0.Term.Succs[0], s1
+			join = e0.To
+		case okArm(b, s1.To) && len(s1.Args) == 0 && s1.To.Term.Succs[0].To == s0.To:
+			arm1 = s1.To
+			e0, e1 = s0, arm1.Term.Succs[0]
+			join = e1.To
+		default:
+			continue
+		}
+		if join == b || join == arm0 || join == arm1 || len(join.Params) == 0 || len(join.Params) > 2 {
+			continue
+		}
+		if len(e0.Args) != len(join.Params) || len(e1.Args) != len(join.Params) {
+			continue
+		}
+		badType := false
+		for _, p := range join.Params {
+			if p.Type.Kind == ir.KVoid || p.Type.Kind == ir.KTuple {
+				badType = true
+				break
+			}
+		}
+		if badType {
+			continue
+		}
+		var v0, v1 []*ir.Value
+		c0, c1 := 0, 0
+		ok := true
+		if arm0 != nil {
+			v0, c0, ok = armVals(arm0)
+		}
+		if ok && arm1 != nil {
+			v1, c1, ok = armVals(arm1)
+		}
+		if !ok || c0+c1 > 3 {
+			continue
+		}
+		if arm0 != nil && !noEscape(arm0, v0) {
+			continue
+		}
+		if arm1 != nil && !noEscape(arm1, v1) {
+			continue
+		}
+		for _, v := range v0 {
+			v.Block = b
+			b.Values = append(b.Values, v)
+		}
+		for _, v := range v1 {
+			v.Block = b
+			b.Values = append(b.Values, v)
+		}
+		cond := b.Term.Cond
+		for cond.Op == ir.OpNeg && cond.Type.Kind == ir.KI32 {
+			cond = cond.Args[0]
+		}
+		res := make([]*ir.Value, len(join.Params))
+		for k, p := range join.Params {
+			if e0.Args[k] == e1.Args[k] {
+				res[k] = e0.Args[k]
+			} else {
+				res[k] = b.NewValue(ir.OpSelect, p.Type, cond, e0.Args[k], e1.Args[k])
+			}
+		}
+		b.SetJump(join, res...)
+		if arm0 != nil {
+			arm0.Values = nil
+			arm0.SetUnreachable()
+		}
+		if arm1 != nil {
+			arm1.Values = nil
+			arm1.SetUnreachable()
+		}
+		changed = true
 	}
 	return changed
 }

@@ -866,7 +866,11 @@ func (s *Service) SetWorkspaceSettings(ctx context.Context, expectedRevision *in
 			}
 		}
 	}
-	if err := s.validateDefaultAppSetting(ctx, normalized); err != nil {
+	if appearanceID.MatchString(normalized["appearance.icon_theme"]) || appearanceID.MatchString(normalized["appearance.font"]) {
+		s.appearanceMu.RLock()
+		defer s.appearanceMu.RUnlock()
+	}
+	if err := s.validateSettingReferences(ctx, normalized); err != nil {
 		return currentRead.public, fmt.Errorf("%w: %v", ErrWorkspaceInvalid, err)
 	}
 	if err := s.validateWallpaperSettings(ctx, normalized, currentRead.values); err != nil {

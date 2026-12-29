@@ -1,0 +1,59 @@
+{
+  "pinout": "mc146818",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 14,
+        "data": 8,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "MOT",
+          "type": "signal",
+          "ref": "Motorola MC146818A Real-Time Clock Plus RAM, Pin Assignment"
+        },
+        {
+          "number": "4",
+          "name": "AD0",
+          "type": "data",
+          "ref": "Motorola MC146818A Real-Time Clock Plus RAM, Pin Assignment"
+        },
+        {
+          "number": "12",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "Motorola MC146818A Real-Time Clock Plus RAM, Pin Assignment"
+        },
+        {
+          "number": "13",
+          "name": "/CS",
+          "type": "signal",
+          "ref": "Motorola MC146818A Real-Time Clock Plus RAM, Pin Assignment"
+        },
+        {
+          "number": "24",
+          "name": "VDD",
+          "type": "power",
+          "ref": "Motorola MC146818A Real-Time Clock Plus RAM, Pin Assignment"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Real-time clock with RAM",
+          "ref": "Motorola MC146818A Real-Time Clock Plus RAM, Pin Assignment"
+        },
+        {
+          "param": "interface",
+          "text": "Motorola / Intel",
+          "ref": "Motorola MC146818A Real-Time Clock Plus RAM, Pin Assignment"
+        }
+      ]
+    }
+  ]
+}

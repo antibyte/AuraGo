@@ -1062,6 +1062,7 @@ type localI18nHelper struct {
 // Register every new prefix helper here so its keys stay verified. Config page
 // scripts under cfg/ are scanned by the same check (path form: cfg/ruview.js).
 var desktopLocalI18nHelpers = map[string]localI18nHelper{
+	"js/desktop/apps/disk-management.js":                    {name: "text", prefix: "disk_management."},
 	"js/desktop/apps/mailer-api.js":                         {name: "t", prefix: "mailer.", skipContext: true},
 	"js/desktop/apps/mailer-icons.js":                       {name: "t", prefix: "mailer.", skipContext: true},
 	"js/desktop/apps/mailer-views.js":                       {name: "t", prefix: "mailer.", skipContext: true},

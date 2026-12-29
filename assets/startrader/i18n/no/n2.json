@@ -20,5 +20,6 @@
  "startrader.flightguide.key_auto": "Hurtigreise",
  "startrader.flightguide.key_jump": "Hopp",
  "startrader.flightguide.key_land": "Land",
- "startrader.flightguide.key_help": "Hjelp"
+ "startrader.flightguide.key_help": "Hjelp",
+  "startrader.flightguide.goal_fight": "Hold inne Angrip for å skyte. Når buen blir turkis, blokker med skjoldpulsen {key}."
 }

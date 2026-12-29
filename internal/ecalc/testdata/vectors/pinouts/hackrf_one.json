@@ -1,0 +1,51 @@
+{
+  "pinout": "hackrf_one",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 3,
+        "data": 1
+      },
+      "pins": [
+        {
+          "number": "P4",
+          "name": "ANT",
+          "type": "signal",
+          "ref": "Great Scott Gadgets, HackRF One specifications, external clock interface and PCB P2/P4/P16"
+        },
+        {
+          "number": "USB",
+          "name": "MICRO-B",
+          "type": "data",
+          "ref": "Great Scott Gadgets, HackRF One specifications, external clock interface and PCB P2/P4/P16"
+        },
+        {
+          "number": "P2",
+          "name": "CLKOUT",
+          "type": "signal",
+          "ref": "Great Scott Gadgets, HackRF One specifications, external clock interface and PCB P2/P4/P16"
+        },
+        {
+          "number": "P16",
+          "name": "CLKIN",
+          "type": "signal",
+          "ref": "Great Scott Gadgets, HackRF One specifications, external clock interface and PCB P2/P4/P16"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "HackRF One",
+          "ref": "Great Scott Gadgets, HackRF One specifications, external clock interface and PCB P2/P4/P16"
+        },
+        {
+          "param": "interface",
+          "text": "SMA / USB 2.0",
+          "ref": "Great Scott Gadgets, HackRF One specifications, external clock interface and PCB P2/P4/P16"
+        }
+      ]
+    }
+  ]
+}

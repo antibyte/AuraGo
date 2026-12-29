@@ -130,7 +130,13 @@ func (s *Server) newspaperSendEmail(ctx context.Context, accountID, to, subject,
 }
 
 func (s *Server) newspaperEmailAccount(id string) (config.EmailAccount, error) {
-	cfg := s.ConfigSnapshot()
+	return s.newspaperEmailAccountIn(s.ConfigSnapshot(), id)
+}
+
+// newspaperEmailAccountIn is newspaperEmailAccount for a configuration snapshot the caller already holds, so a
+// caller that only checks which accounts can send (TubeWatch capabilities) uses the send path's own gates
+// instead of a looser copy that could drift.
+func (s *Server) newspaperEmailAccountIn(cfg *config.Config, id string) (config.EmailAccount, error) {
 	if cfg == nil {
 		return config.EmailAccount{}, errors.New("configuration unavailable")
 	}

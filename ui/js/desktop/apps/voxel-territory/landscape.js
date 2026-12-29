@@ -257,12 +257,15 @@ export function terrace(w, x, z, y, groundOnly = false, radius = 0) {
         const r = b.kind === 'hill' ? 0 : radius;
         if (x < b.x0 - r || x > b.x1 + r || z < b.z0 - r || z > b.z1 + r) continue;
         if (b.solids) {
-            for (const s of b.solids) {
+            if (b.kind === 'hill') {
                 // Match solidEntry's half-open cuts at exact grid points.
-                // A boot on a parapet still uses its full overlap radius.
-                if (b.kind === 'hill') {
-                    if (x >= s[0] && x < s[3] && z >= s[2] && z < s[5]) best = Math.max(best, s[4]);
-                } else if (y >= s[4] - 0.15 &&
+                if (b.h <= best) continue;
+                for (const s of b.solids)
+                    if (s[4] > best && z >= s[2] && z < s[5] && x >= s[0] && x < s[3]) best = s[4];
+                continue;
+            }
+            for (const s of b.solids) {
+                if (y >= s[4] - 0.15 &&
                     x >= s[0] - r && x <= s[3] + r && z >= s[2] - r && z <= s[5] + r) best = Math.max(best, s[4]);
             }
         } else if (b.kind === 'hill' || y >= b.y + b.h - 0.15) best = Math.max(best, b.y + b.h);

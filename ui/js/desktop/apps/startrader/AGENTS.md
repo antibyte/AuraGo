@@ -138,6 +138,11 @@ The modules whose `kind` is `core` in `modules.json` run in Node. The Go guard r
 - `ST.economy.depth` reads current-system bids and marginal unit prices without creating market snapshots.
   `flow` uses neutral carrier costs. Include local reserve effects in the price cache key.
   The Janus strings live in the `startrader.hub.janus` family of `f2.json`.
+- `ST.course.plot` keeps a validated optional system or body ID in `course.target`. Keep old paths without a target valid.
+  `ST.simTravel.follow` uses normal travel, autopilot and jump rules. Only the course persists. Interrupt on manual control,
+  threats, calls and signals. Never infer consent to a gate fee from a course. Test with `test-startrader-helm.mjs`.
+- `ST.simWeapons` owns projectile prediction, pulse cost and deflection. Share timings between the HUD and both views.
+  `flow-space-audio.js` projects impact and flyby directions through the active view. Keep audio state out of saves.
 - `galaxy-routes.js` reuses outgoing jumps for one range and fuel rate per cached galaxy. Return
   copies of itinerary legs to callers and keep avoid lists local to each search. `galaxy-layout.js`
   keeps cumulative weights only for the fixed planet and moon tables. Keep draw order and seeds
@@ -150,14 +155,21 @@ The modules whose `kind` is `core` in `modules.json` run in Node. The Go guard r
 - **Nothing new may move an old draw.** Signals, fields, lairs, candidates and dice use their own `ST.rng.stream` labels. The universe,
   the prices and the job boards of a seed stay as they were.
 - **The screens show the rule, not a copy.** Odds, wages, deals and strength come from the core module that applies them.
+- **Job handoffs.** Recheck chain exclusivity on acceptance, including cached boards. A full hold defers a passenger or
+  rescue handoff until launch or another landing at the delivery port. Check space again before boarding survivors.
+- **Navigation.** Ship courses follow the live entity through quick travel and approach. Losing the ship clears the course.
+  Use `ST.routes.gateRadius` for the sim and both map projections. The belt affects the map bounds only.
+- **Window activity.** Advance dialogue through the screen's `frame(dt)`. A jump hidden at any point returns to paused flight.
+  Commit guide changes on tab switches so quitting from port saves them.
 - **One name for one thing.** The setting and the button of the aim assist have the same text in every language, and a new key binding needs a
   help label and a row in the key table (`help-texts` in `test-startrader-ui.mjs`).
 - **The assist never decides about the law.** It fires only at fair game (`fairGame` in `sim-assist.js`). The big button follows the same
   rule: against a patrol it offers to surrender (`truce` in `next-step.js`) until the captain has chosen the fight.
 - **No harmless-looking way into a crime.** A call that counts as an attack or a crime when it is broken off (`ST.dialogue.binding`) has no
   end button; its replies say what they cost.
-- **No advice to lose money.** `deals.js` never offers to sell below the purchase price, and a bought deal sets its own destination
-  (`ST.deals.bound`, `ST.nextStep.harbour`).
+- `ST.deals.plans` excludes loss-making sales and protected cargo. Revalidate quotes in `execute`, use the real trades
+  on a private copy and commit the complete order with its course. Keep the single-order destination (`ST.deals.bound`)
+  as the fallback in `ST.nextStep.harbour` when no exact destination was chosen.
 
 ## Traps this project already hit
 

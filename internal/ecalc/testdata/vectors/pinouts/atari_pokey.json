@@ -1,0 +1,83 @@
+{
+  "pinout": "atari_pokey",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "ground": 1,
+        "data": 14,
+        "signal": 24,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "Atari 800XL Field Service Manual, Rev. 2, figure 1-6"
+        },
+        {
+          "number": "2",
+          "name": "D3",
+          "type": "data",
+          "ref": "Atari 800XL Field Service Manual, Rev. 2, figure 1-6"
+        },
+        {
+          "number": "7",
+          "name": "φ2",
+          "type": "signal",
+          "ref": "Atari 800XL Field Service Manual, Rev. 2, figure 1-6"
+        },
+        {
+          "number": "11",
+          "name": "P5",
+          "type": "signal",
+          "ref": "Atari 800XL Field Service Manual, Rev. 2, figure 1-6"
+        },
+        {
+          "number": "17",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Atari 800XL Field Service Manual, Rev. 2, figure 1-6"
+        },
+        {
+          "number": "20",
+          "name": "/K3",
+          "type": "signal",
+          "ref": "Atari 800XL Field Service Manual, Rev. 2, figure 1-6"
+        },
+        {
+          "number": "21",
+          "name": "/K2",
+          "type": "signal",
+          "ref": "Atari 800XL Field Service Manual, Rev. 2, figure 1-6"
+        },
+        {
+          "number": "31",
+          "name": "CS1",
+          "type": "signal",
+          "ref": "Atari 800XL Field Service Manual, Rev. 2, figure 1-6"
+        },
+        {
+          "number": "40",
+          "name": "D2",
+          "type": "data",
+          "ref": "Atari 800XL Field Service Manual, Rev. 2, figure 1-6"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Audio and I/O controller",
+          "ref": "Atari 800XL Field Service Manual, Rev. 2, figure 1-6"
+        },
+        {
+          "param": "interface",
+          "text": "Atari 8-bit / SIO",
+          "ref": "Atari 800XL Field Service Manual, Rev. 2, figure 1-6"
+        }
+      ]
+    }
+  ]
+}

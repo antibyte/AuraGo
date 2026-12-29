@@ -1,0 +1,79 @@
+{
+  "pinout": "si4735",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "data": 2,
+        "signal": 10,
+        "io": 3,
+        "nc": 2,
+        "ground": 5,
+        "power": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "DOUT",
+          "type": "data",
+          "ref": "Skyworks Si4730/31/34/35-D60, rev. 1.2, section 5.2"
+        },
+        {
+          "number": "2",
+          "name": "DFS",
+          "type": "signal",
+          "ref": "Skyworks Si4730/31/34/35-D60, rev. 1.2, section 5.2"
+        },
+        {
+          "number": "3",
+          "name": "GPO3/DCLK",
+          "type": "io",
+          "ref": "Skyworks Si4730/31/34/35-D60, rev. 1.2, section 5.2"
+        },
+        {
+          "number": "6",
+          "name": "NC",
+          "type": "nc",
+          "ref": "Skyworks Si4730/31/34/35-D60, rev. 1.2, section 5.2"
+        },
+        {
+          "number": "9",
+          "name": "RFGND",
+          "type": "ground",
+          "ref": "Skyworks Si4730/31/34/35-D60, rev. 1.2, section 5.2"
+        },
+        {
+          "number": "13",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Skyworks Si4730/31/34/35-D60, rev. 1.2, section 5.2"
+        },
+        {
+          "number": "20",
+          "name": "VD",
+          "type": "power",
+          "ref": "Skyworks Si4730/31/34/35-D60, rev. 1.2, section 5.2"
+        },
+        {
+          "number": "24",
+          "name": "LOUT/DFS",
+          "type": "signal",
+          "ref": "Skyworks Si4730/31/34/35-D60, rev. 1.2, section 5.2"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "SSOP-24 · GU",
+          "ref": "Skyworks Si4730/31/34/35-D60, rev. 1.2, section 5.2"
+        },
+        {
+          "param": "interface",
+          "text": "AM / SW / LW / FM · DSP",
+          "ref": "Skyworks Si4730/31/34/35-D60, rev. 1.2, section 5.2"
+        }
+      ]
+    }
+  ]
+}

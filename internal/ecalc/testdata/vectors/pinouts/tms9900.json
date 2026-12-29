@@ -1,0 +1,90 @@
+{
+  "pinout": "tms9900",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 4,
+        "signal": 20,
+        "data": 33,
+        "ground": 2,
+        "nc": 5
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VBB",
+          "type": "power",
+          "ref": "Texas Instruments TMS 9900 Microprocessor Data Manual, section 2.8, table 2"
+        },
+        {
+          "number": "3",
+          "name": "WAIT",
+          "type": "signal",
+          "ref": "Texas Instruments TMS 9900 Microprocessor Data Manual, section 2.8, table 2"
+        },
+        {
+          "number": "10",
+          "name": "A14",
+          "type": "data",
+          "ref": "Texas Instruments TMS 9900 Microprocessor Data Manual, section 2.8, table 2"
+        },
+        {
+          "number": "17",
+          "name": "A7",
+          "type": "data",
+          "ref": "Texas Instruments TMS 9900 Microprocessor Data Manual, section 2.8, table 2"
+        },
+        {
+          "number": "26",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "Texas Instruments TMS 9900 Microprocessor Data Manual, section 2.8, table 2"
+        },
+        {
+          "number": "32",
+          "name": "/INTREQ",
+          "type": "signal",
+          "ref": "Texas Instruments TMS 9900 Microprocessor Data Manual, section 2.8, table 2"
+        },
+        {
+          "number": "33",
+          "name": "IC3",
+          "type": "signal",
+          "ref": "Texas Instruments TMS 9900 Microprocessor Data Manual, section 2.8, table 2"
+        },
+        {
+          "number": "37",
+          "name": "NC",
+          "type": "nc",
+          "ref": "Texas Instruments TMS 9900 Microprocessor Data Manual, section 2.8, table 2"
+        },
+        {
+          "number": "49",
+          "name": "D8",
+          "type": "data",
+          "ref": "Texas Instruments TMS 9900 Microprocessor Data Manual, section 2.8, table 2"
+        },
+        {
+          "number": "64",
+          "name": "/HOLD",
+          "type": "signal",
+          "ref": "Texas Instruments TMS 9900 Microprocessor Data Manual, section 2.8, table 2"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "16-bit processor",
+          "ref": "Texas Instruments TMS 9900 Microprocessor Data Manual, section 2.8, table 2"
+        },
+        {
+          "param": "interface",
+          "text": "TMS9900 / CRU",
+          "ref": "Texas Instruments TMS 9900 Microprocessor Data Manual, section 2.8, table 2"
+        }
+      ]
+    }
+  ]
+}

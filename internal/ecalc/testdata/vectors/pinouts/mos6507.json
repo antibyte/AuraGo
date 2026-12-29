@@ -1,0 +1,83 @@
+{
+  "pinout": "mos6507",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 5,
+        "ground": 1,
+        "power": 1,
+        "data": 21
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "/RES",
+          "type": "signal",
+          "ref": "MOS Technology 1982 Data Catalog, 6507, 28-pin package"
+        },
+        {
+          "number": "2",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "MOS Technology 1982 Data Catalog, 6507, 28-pin package"
+        },
+        {
+          "number": "4",
+          "name": "VCC",
+          "type": "power",
+          "ref": "MOS Technology 1982 Data Catalog, 6507, 28-pin package"
+        },
+        {
+          "number": "5",
+          "name": "A0",
+          "type": "data",
+          "ref": "MOS Technology 1982 Data Catalog, 6507, 28-pin package"
+        },
+        {
+          "number": "8",
+          "name": "A3",
+          "type": "data",
+          "ref": "MOS Technology 1982 Data Catalog, 6507, 28-pin package"
+        },
+        {
+          "number": "14",
+          "name": "A9",
+          "type": "data",
+          "ref": "MOS Technology 1982 Data Catalog, 6507, 28-pin package"
+        },
+        {
+          "number": "15",
+          "name": "A10",
+          "type": "data",
+          "ref": "MOS Technology 1982 Data Catalog, 6507, 28-pin package"
+        },
+        {
+          "number": "22",
+          "name": "D3",
+          "type": "data",
+          "ref": "MOS Technology 1982 Data Catalog, 6507, 28-pin package"
+        },
+        {
+          "number": "28",
+          "name": "φ2",
+          "type": "signal",
+          "ref": "MOS Technology 1982 Data Catalog, 6507, 28-pin package"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "8-bit processor",
+          "ref": "MOS Technology 1982 Data Catalog, 6507, 28-pin package"
+        },
+        {
+          "param": "interface",
+          "text": "6500",
+          "ref": "MOS Technology 1982 Data Catalog, 6507, 28-pin package"
+        }
+      ]
+    }
+  ]
+}

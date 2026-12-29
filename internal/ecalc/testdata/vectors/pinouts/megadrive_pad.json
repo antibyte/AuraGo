@@ -1,0 +1,113 @@
+{
+  "pinout": "megadrive_pad",
+  "variants": [
+    {
+      "variant": "th1",
+      "counts": {
+        "io": 6,
+        "power": 1,
+        "signal": 1,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "UP",
+          "type": "io",
+          "ref": "Plutiedev, Mega Drive I/O port · Raspberryfield, 3-button controller measurements"
+        },
+        {
+          "number": "5",
+          "name": "+5V",
+          "type": "power",
+          "ref": "Plutiedev, Mega Drive I/O port · Raspberryfield, 3-button controller measurements"
+        },
+        {
+          "number": "7",
+          "name": "TH",
+          "type": "signal",
+          "ref": "Plutiedev, Mega Drive I/O port · Raspberryfield, 3-button controller measurements"
+        },
+        {
+          "number": "8",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Plutiedev, Mega Drive I/O port · Raspberryfield, 3-button controller measurements"
+        },
+        {
+          "number": "9",
+          "name": "C/TR",
+          "type": "io",
+          "ref": "Plutiedev, Mega Drive I/O port · Raspberryfield, 3-button controller measurements"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "DE-9",
+          "ref": "Plutiedev, Mega Drive I/O port · Raspberryfield, 3-button controller measurements"
+        },
+        {
+          "param": "interface",
+          "text": "TH / TR / TL",
+          "ref": "Plutiedev, Mega Drive I/O port · Raspberryfield, 3-button controller measurements"
+        }
+      ]
+    },
+    {
+      "variant": "th0",
+      "counts": {
+        "io": 4,
+        "signal": 3,
+        "power": 1,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "UP",
+          "type": "io",
+          "ref": "Plutiedev, Mega Drive I/O port · Raspberryfield, 3-button controller measurements"
+        },
+        {
+          "number": "3",
+          "name": "ID0",
+          "type": "signal",
+          "ref": "Plutiedev, Mega Drive I/O port · Raspberryfield, 3-button controller measurements"
+        },
+        {
+          "number": "5",
+          "name": "+5V",
+          "type": "power",
+          "ref": "Plutiedev, Mega Drive I/O port · Raspberryfield, 3-button controller measurements"
+        },
+        {
+          "number": "8",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Plutiedev, Mega Drive I/O port · Raspberryfield, 3-button controller measurements"
+        },
+        {
+          "number": "9",
+          "name": "START/TR",
+          "type": "io",
+          "ref": "Plutiedev, Mega Drive I/O port · Raspberryfield, 3-button controller measurements"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "DE-9",
+          "ref": "Plutiedev, Mega Drive I/O port · Raspberryfield, 3-button controller measurements"
+        },
+        {
+          "param": "interface",
+          "text": "TH / TR / TL",
+          "ref": "Plutiedev, Mega Drive I/O port · Raspberryfield, 3-button controller measurements"
+        }
+      ]
+    }
+  ]
+}

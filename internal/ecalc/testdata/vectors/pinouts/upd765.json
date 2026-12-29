@@ -1,0 +1,71 @@
+{
+  "pinout": "upd765",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 27,
+        "data": 11,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "RESET",
+          "type": "signal",
+          "ref": "NEC µPD765 Single/Double Density Floppy Disk Controller, Pin Configuration and Pin Identification"
+        },
+        {
+          "number": "5",
+          "name": "A0",
+          "type": "data",
+          "ref": "NEC µPD765 Single/Double Density Floppy Disk Controller, Pin Configuration and Pin Identification"
+        },
+        {
+          "number": "11",
+          "name": "DB5",
+          "type": "data",
+          "ref": "NEC µPD765 Single/Double Density Floppy Disk Controller, Pin Configuration and Pin Identification"
+        },
+        {
+          "number": "20",
+          "name": "GND",
+          "type": "ground",
+          "ref": "NEC µPD765 Single/Double Density Floppy Disk Controller, Pin Configuration and Pin Identification"
+        },
+        {
+          "number": "21",
+          "name": "WCK",
+          "type": "signal",
+          "ref": "NEC µPD765 Single/Double Density Floppy Disk Controller, Pin Configuration and Pin Identification"
+        },
+        {
+          "number": "31",
+          "name": "PS1",
+          "type": "signal",
+          "ref": "NEC µPD765 Single/Double Density Floppy Disk Controller, Pin Configuration and Pin Identification"
+        },
+        {
+          "number": "40",
+          "name": "VCC",
+          "type": "power",
+          "ref": "NEC µPD765 Single/Double Density Floppy Disk Controller, Pin Configuration and Pin Identification"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Floppy disk controller",
+          "ref": "NEC µPD765 Single/Double Density Floppy Disk Controller, Pin Configuration and Pin Identification"
+        },
+        {
+          "param": "interface",
+          "text": "FM / MFM",
+          "ref": "NEC µPD765 Single/Double Density Floppy Disk Controller, Pin Configuration and Pin Identification"
+        }
+      ]
+    }
+  ]
+}

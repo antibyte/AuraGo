@@ -84,6 +84,54 @@ await check('h-load', () => {
     for (const f of ['get', 'set', 'clear', 'nextHop', 'step', 'galaxyPath', 'gatePlan', 'sanitize']) assert.equal(typeof ST.course[f], 'function');
 });
 
+await check('h-course-remembers-a-port-through-gates-and-the-final-leg', () => {
+    const world = ST.world.create({ seed: SEED, name: 'Pilot', scenario: 'trader' });
+    const u = ST.galaxy.universe(SEED);
+    const to = u.galaxies.findIndex((g, i) => ST.course.galaxyPath(u, world.loc.g, i).length >= 3);
+    const galaxy = ST.galaxy.galaxy(SEED, to);
+    const body = galaxy.systems.flatMap((sys) => ST.galaxy.dockables(sys))[0];
+    assert.ok(ST.course.plot(world, body.id));
+    eq(ST.course.sanitize(plain(world.course), world), world.course);
+    assert.equal(ST.course.sanitize({ ...world.course, target: world.loc.dock }, world), null);
+    world.loc.dock = null;
+    let gates = 0;
+    while (world.loc.g !== to && gates < u.galaxies.length) {
+        world.loc.s = world.course.path.at(-1);
+        const gate = ST.routes.gateOf(ST.world.galaxy(world), world.loc.s);
+        Object.assign(world.loc, { g: gate.toG, s: gate.toS });
+        assert.equal(ST.course.step(world), 'replanned');
+        assert.equal(ST.course.destination(world).id, body.id);
+        gates++;
+    }
+    assert.ok(gates >= 2 && world.loc.g === to);
+    world.loc.s = world.course.path.at(-1);
+    assert.equal(ST.course.step(world), 'onroute');
+    assert.equal(ST.nextStep.harbour(world), body.id);
+    world.loc.dock = body.id;
+    assert.equal(ST.course.step(world), 'arrived');
+});
+
+await check('h-universe-neighbours-select-without-booking-a-flight', () => {
+    const world = mkWorld();
+    const g = world.loc.g;
+    const links = ST.galaxy.stub(SEED, g).links;
+    const rows = [], selected = [];
+    const panel = ST.mapSide.build({
+        E: (_, props) => props, T: String, num: String, kv: String, section: String,
+        head: { appendChild() {} }, body: { appendChild(row) { if (row.data?.galaxy !== undefined) rows.push(row); } },
+        selectGalaxy: (id) => selected.push(id)
+    });
+    assert.ok(panel.galaxyCard(world, g) && rows.length);
+    eq(rows.map((r) => r.data.galaxy), links);
+    const first = rows[0];
+    eq(first.attrs, { role: 'button', tabindex: '0' });
+    let consumed = false;
+    first.on.keydown({ key: 'Enter', preventDefault() { consumed = true; } });
+    rows.at(-1).on.click();
+    eq(selected, [links[0], links.at(-1)]);
+    assert.ok(consumed && !world.course);
+});
+
 await check('h-static', () => {
     const bad = [];
     const rules = [
@@ -1114,6 +1162,19 @@ function recorder() {
         set(t, p, v) { t[p] = v; return true; }
     });
 }
+
+await check('map-remote-gate-outlying-belt', () => {
+    const w = ST.world.create({ seed: SEED, scenario: 'trader', name: 'Tester' });
+    const g = 3, s = 26;
+    const data = ST.mapViewModes.system.data(w, { g, s }, null);
+    const outer = Math.max(...data.system.bodies.map((b) => b.orbit));
+    assert.ok(data.system.belt.r1 > outer && data.bounds.x1 > data.system.belt.r1);
+    w.loc = { g, s, dock: null, pos: null };
+    const sim = ST.sim.create(w, { from: 'jump', fromS: 0 });
+    const gate = sim.bodies.find((b) => b.kind === 'gate');
+    assert.ok(Math.abs(Math.hypot(data.gate.x, data.gate.y) - (outer + 2000)) < 1e-6);
+    eq([data.gate.x, data.gate.y], [gate.x, gate.y]);
+});
 
 await check('map-system-layout', () => {
     const g = ST.galaxy.START_G;

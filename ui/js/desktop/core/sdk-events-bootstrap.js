@@ -151,7 +151,8 @@
                 guard();
                 {
                     const point = sdkContextMenuPoint(client, payload);
-                    if (point) showContextMenu(point.x, point.y, sdkContextMenuItems(client, payload.items || []));
+                    // The frame reports Escape through its channel and needs to keep the keyboard after dismissal.
+                    if (point) showContextMenu(point.x, point.y, sdkContextMenuItems(client, payload.items || []), { focusMenu: false });
                 }
                 return { status: 'ok' };
             case 'desktop:context-menu:clear':

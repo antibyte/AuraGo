@@ -1,0 +1,65 @@
+{
+  "pinout": "mt8870",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 11,
+        "power": 2,
+        "ground": 1,
+        "data": 4
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "IN+",
+          "type": "signal",
+          "ref": "Zarlink MT8870D / MT8870D-1, fig. 2 and pin description, 18-pin version"
+        },
+        {
+          "number": "4",
+          "name": "VREF",
+          "type": "power",
+          "ref": "Zarlink MT8870D / MT8870D-1, fig. 2 and pin description, 18-pin version"
+        },
+        {
+          "number": "9",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "Zarlink MT8870D / MT8870D-1, fig. 2 and pin description, 18-pin version"
+        },
+        {
+          "number": "10",
+          "name": "TOE",
+          "type": "signal",
+          "ref": "Zarlink MT8870D / MT8870D-1, fig. 2 and pin description, 18-pin version"
+        },
+        {
+          "number": "11",
+          "name": "Q1",
+          "type": "data",
+          "ref": "Zarlink MT8870D / MT8870D-1, fig. 2 and pin description, 18-pin version"
+        },
+        {
+          "number": "18",
+          "name": "VDD",
+          "type": "power",
+          "ref": "Zarlink MT8870D / MT8870D-1, fig. 2 and pin description, 18-pin version"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "DIP-18",
+          "ref": "Zarlink MT8870D / MT8870D-1, fig. 2 and pin description, 18-pin version"
+        },
+        {
+          "param": "interface",
+          "text": "DTMF / 4 bit",
+          "ref": "Zarlink MT8870D / MT8870D-1, fig. 2 and pin description, 18-pin version"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,90 @@
+{
+  "pinout": "mc68881",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "data": 37,
+        "signal": 10,
+        "ground": 10,
+        "nc": 6,
+        "power": 5
+      },
+      "pins": [
+        {
+          "number": "K1",
+          "name": "A1",
+          "type": "data",
+          "ref": "Motorola M68000 Family Reference Manual p. 5-94, 68-lead pin grid array, A93N"
+        },
+        {
+          "number": "K2",
+          "name": "R/W",
+          "type": "signal",
+          "ref": "Motorola M68000 Family Reference Manual p. 5-94, 68-lead pin grid array, A93N"
+        },
+        {
+          "number": "K3",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Motorola M68000 Family Reference Manual p. 5-94, 68-lead pin grid array, A93N"
+        },
+        {
+          "number": "J2",
+          "name": "VCC**",
+          "type": "nc",
+          "ref": "Motorola M68000 Family Reference Manual p. 5-94, 68-lead pin grid array, A93N"
+        },
+        {
+          "number": "J8",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Motorola M68000 Family Reference Manual p. 5-94, 68-lead pin grid array, A93N"
+        },
+        {
+          "number": "H8",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Motorola M68000 Family Reference Manual p. 5-94, 68-lead pin grid array, A93N"
+        },
+        {
+          "number": "F10",
+          "name": "D16",
+          "type": "data",
+          "ref": "Motorola M68000 Family Reference Manual p. 5-94, 68-lead pin grid array, A93N"
+        },
+        {
+          "number": "E1",
+          "name": "NC",
+          "type": "nc",
+          "ref": "Motorola M68000 Family Reference Manual p. 5-94, 68-lead pin grid array, A93N"
+        },
+        {
+          "number": "B4",
+          "name": "/SENSE",
+          "type": "signal",
+          "ref": "Motorola M68000 Family Reference Manual p. 5-94, 68-lead pin grid array, A93N"
+        },
+        {
+          "number": "A10",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Motorola M68000 Family Reference Manual p. 5-94, 68-lead pin grid array, A93N"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Floating-point coprocessor",
+          "ref": "Motorola M68000 Family Reference Manual p. 5-94, 68-lead pin grid array, A93N"
+        },
+        {
+          "param": "interface",
+          "text": "68020 / 68030",
+          "ref": "Motorola M68000 Family Reference Manual p. 5-94, 68-lead pin grid array, A93N"
+        }
+      ]
+    }
+  ]
+}

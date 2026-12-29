@@ -347,9 +347,13 @@ func tubeWatchSummarizeVideo(ctx context.Context, svc TubeWatchService, req tube
 	}
 	if v.Job != nil && v.Job.Source != "notify" {
 		switch v.Job.State {
-		case tubewatch.JobQueued, tubewatch.JobTranscript, tubewatch.JobSummarizing:
-			return tubeWatchResult(map[string]any{"status": "success", "operation": "summarize_video", "video_id": id, "job_state": string(v.Job.State),
-				"message": "A summary is already being prepared. Call summarize_video again in a minute or two to read it."})
+		case tubewatch.JobTranscript, tubewatch.JobSummarizing:
+			payload := map[string]any{"status": "success", "operation": "summarize_video", "video_id": id, "job_state": string(v.Job.State),
+				"message": "A summary is already being prepared. Call summarize_video again in a minute or two to read it."}
+			if next, ok := tubeWatchNextRunAt(v.Job.NextRunAt); ok {
+				payload["next_run_at"] = next
+			}
+			return tubeWatchResult(payload)
 		}
 	}
 	job, err := svc.RequestSummary(ctx, id)
@@ -362,8 +366,18 @@ func tubeWatchSummarizeVideo(ctx context.Context, svc TubeWatchService, req tube
 		}
 		return tubeWatchErrorFor(tubeWatchListedErr(err))
 	}
-	payload := map[string]any{"status": "success", "operation": "summarize_video", "video_id": id, "job_state": string(job.State),
-		"message": "Summary requested. It appears in TubeWatch and is delivered only to the owner's configured TubeWatch channel; this tool sends nothing. Call summarize_video again in a minute or two to read it."}
+	message := "Summary requested. It appears in TubeWatch and is delivered only to the owner's configured TubeWatch channel; this tool sends nothing. Call summarize_video again in a minute or two to read it."
+	if v.Job != nil && v.Job.State == tubewatch.JobQueued {
+		if job.Manual && !v.Job.Manual {
+			message = "The waiting automatic summary job was pulled forward and starts now. Call summarize_video again in a minute or two to read it."
+		} else {
+			message = "A summary is already being prepared. Call summarize_video again in a minute or two to read it."
+		}
+	}
+	payload := map[string]any{"status": "success", "operation": "summarize_video", "video_id": id, "job_state": string(job.State), "message": message}
+	if next, ok := tubeWatchNextRunAt(job.NextRunAt); ok {
+		payload["next_run_at"] = next
+	}
 	if v.Job != nil && v.Job.Source != "notify" {
 		switch v.Job.State {
 		case tubewatch.JobNoTranscript, tubewatch.JobFailed, tubewatch.JobSkipped:
@@ -374,6 +388,15 @@ func tubeWatchSummarizeVideo(ctx context.Context, svc TubeWatchService, req tube
 		}
 	}
 	return tubeWatchResult(payload)
+}
+
+// tubeWatchNextRunAt formats a job's next run only when the row really has one. The store keeps next_run_at
+// as a Unix second with 0 for "not set", so neither the zero time nor 1970 may reach the agent as a date.
+func tubeWatchNextRunAt(t time.Time) (string, bool) {
+	if t.IsZero() || t.Unix() <= 0 {
+		return "", false
+	}
+	return t.UTC().Format(time.RFC3339), true
 }
 
 // tubeWatchListedErr reads an unknown video as "not listed": the tool only

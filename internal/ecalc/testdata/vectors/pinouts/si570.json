@@ -1,0 +1,72 @@
+{
+  "pinout": "si570",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "nc": 1,
+        "signal": 4,
+        "ground": 1,
+        "power": 1,
+        "data": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "NC",
+          "type": "nc",
+          "ref": "Skyworks Si570/571, section 5, table 14"
+        },
+        {
+          "number": "2",
+          "name": "OE",
+          "type": "signal",
+          "ref": "Skyworks Si570/571, section 5, table 14"
+        },
+        {
+          "number": "3",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Skyworks Si570/571, section 5, table 14"
+        },
+        {
+          "number": "5",
+          "name": "CLK-",
+          "type": "signal",
+          "ref": "Skyworks Si570/571, section 5, table 14"
+        },
+        {
+          "number": "6",
+          "name": "VDD",
+          "type": "power",
+          "ref": "Skyworks Si570/571, section 5, table 14"
+        },
+        {
+          "number": "7",
+          "name": "SDA",
+          "type": "data",
+          "ref": "Skyworks Si570/571, section 5, table 14"
+        },
+        {
+          "number": "8",
+          "name": "SCL",
+          "type": "signal",
+          "ref": "Skyworks Si570/571, section 5, table 14"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "7 × 5 mm · 8 pads",
+          "ref": "Skyworks Si570/571, section 5, table 14"
+        },
+        {
+          "param": "interface",
+          "text": "I²C · XO",
+          "ref": "Skyworks Si570/571, section 5, table 14"
+        }
+      ]
+    }
+  ]
+}

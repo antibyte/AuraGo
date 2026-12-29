@@ -16,7 +16,7 @@
     const LOOPS = Object.freeze(['engine', 'jump_charge', 'alarm', 'scan', 'beam']);
     const NAMES = Object.freeze([
         'laser_pulse', 'laser_beam', 'plasma', 'railgun', 'ion', 'flak', 'point_defence', 'missile_launch', 'mine_drop',
-        'explosion_small', 'explosion_large', 'shield_hit', 'hull_hit', 'pod_scoop', 'cruise_engage', 'cruise_disengage',
+        'explosion_small', 'explosion_large', 'shield_hit', 'hull_hit', 'flyby', 'shield_pulse', 'pod_scoop', 'cruise_engage', 'cruise_disengage',
         'jump', 'jump_in', 'dock_clamp', 'launch', 'afterburner', 'alarm_once', 'siren', 'missile_lock', 'hail_chime',
         'scan_sweep', 'message', 'buy', 'sell', 'error', 'click', 'hover', 'tab', 'level_up', 'mission_accept',
         'mission_complete', 'mission_fail', 'signal_open', 'signal_good', 'signal_bad', 'mining_laser', 'mining_hit', 'mining_crack',
@@ -95,14 +95,23 @@
                 pan = clamp((ev.x - v.x) / 900, -1, 1);
             }
         }
+        if (Number.isFinite(v.pan) && hasPos) pan = clamp(v.pan, -1, 1);
         switch (ev.type) {
             case 'fire': {
                 const f = fireCue(ev);
                 if (!f) return null;
                 return cue(f[0], (mine ? 0.7 : 1) * atten, f[1], pan);
             }
-            case 'hit': return cue('hull_hit', atten, 1, pan);
-            case 'shield': return cue('shield_hit', atten, 1, pan);
+            case 'hit': {
+                const ownHull = v.playerId != null && ev.target === v.playerId;
+                const outgoing = v.playerId != null && ev.by === v.playerId && !ownHull;
+                const gain = atten * (ev.kind === 'beam' ? 0.36 : 1) * (outgoing ? 0.65 : 1);
+                return cue(ev.shield ? 'shield_hit' : 'hull_hit', gain, ev.shield ? (ownHull ? 0.85 : 1.15) : 1, pan);
+            }
+            case 'shield': return cue('shield_hit', atten, ev.state === 'down' ? 0.58 : 1.25, pan);
+            case 'pulse':
+                if (ev.state === 'start') return cue('shield_pulse', 1, 1, 0);
+                return ev.perfect ? [cue('shield_hit', 0.8, 1.4, pan), cue('pod_scoop', 0.46, 1.35, 0)] : cue('shield_hit', 0.74, 1.1, pan);
             // The player's own ship going up is always the big one, whatever its hull size.
             case 'explode': return cue(v.playerId !== undefined && v.playerId !== null && ev.id === v.playerId ? 'explosion_large' : explodeName(ev), atten, 1, pan);
             case 'jumpout': {
@@ -136,7 +145,7 @@
                 return cue('alarm_once', (ev.level === 'warn' ? 0.7 : 1) * atten, 1, pan);
             case 'blast': return ev.r > 0 ? cue('explosion_small', 0.8 * atten, 1, pan) : null;
             case 'collide': return cue('hull_hit', 0.8 * atten, 0.8, pan);
-            case 'charge': return mine ? cue('jump_charge', 1, 1, 0, { loop: true }) : null;
+            case 'charge': return mine ? cue('jump_charge', 1, 1, 0, ev.state === 'cancel' ? { stop: true } : { loop: true }) : null;
             case 'cruise':
                 return mine ? cue(ev.on ? 'cruise_engage' : 'cruise_disengage', 1, 1, 0) : null;
             case 'rock':
@@ -240,6 +249,7 @@
             const gainValue = clamp(o.gain === undefined ? 1 : o.gain, 0, 2);
             if (loop) v.out.gain.value = MIN; else v.out.gain.value = gainValue;
             const panValue = clamp(o.pan || 0, -1, 1);
+            if (Number.isFinite(o.endPan)) v.endPan = clamp(o.endPan, -1, 1);
             let sink = buses[v.bus] || master;
             if (typeof ctx.createStereoPanner === 'function') {
                 v.panner = keep(ctx.createStereoPanner());

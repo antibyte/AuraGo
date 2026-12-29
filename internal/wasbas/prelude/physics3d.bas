@@ -1,3 +1,20 @@
+Public Function Physics3D(target As Integer, Optional mass As Double = 1, Optional shape As String = "auto") As Integer
+    If mass = 0 Then
+        AddBody target, "static", shape
+    ElseIf mass = -1 Then
+        AddBody target, "kinematic", shape
+    Else
+        If Not (mass > 0 AndAlso mass <= 1e12) Then __Raise(5)
+        AddBody target, "dynamic", shape, mass
+    End If
+    Return target
+End Function
+
+Public Function Physics3D(target As Entity, Optional mass As Double = 1, Optional shape As String = "auto") As Integer
+    If target Is Nothing Then __Raise(5)
+    Return Physics3D(target.Handle, mass, shape)
+End Function
+
 ' These factories return normal top-level entities. Geometry and collider
 ' dimensions agree because the scale is applied before AddBody.
 Private Function __Solid3D(shape As String, x As Double, y As Double, z As Double, w As Double, h As Double, depth As Double, mass As Double, tint As Integer) As Integer
@@ -14,14 +31,7 @@ Private Function __Solid3D(shape As String, x As Double, y As Double, z As Doubl
     ScaleEntity obj, w, h, depth
     PositionEntity obj, x, y, z
     EntityColor obj, tint
-    If mass = 0 Then
-        AddBody obj, "static", shape
-    ElseIf mass = -1 Then
-        AddBody obj, "kinematic", shape
-    Else
-        AddBody obj, "dynamic", shape, mass
-    End If
-    Return obj
+    Return Physics3D(obj, mass, shape)
 End Function
 
 Public Function Box3D(x As Double, y As Double, z As Double, w As Double, h As Double, depth As Double, Optional mass As Double = 1, Optional tint As Integer = &H45D9CD) As Integer

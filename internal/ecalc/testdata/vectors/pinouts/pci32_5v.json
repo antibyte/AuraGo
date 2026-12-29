@@ -1,0 +1,90 @@
+{
+  "pinout": "pci32_5v",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 30,
+        "power": 27,
+        "data": 35,
+        "nc": 6,
+        "ground": 22
+      },
+      "pins": [
+        {
+          "number": "A1",
+          "name": "/TRST",
+          "type": "signal",
+          "ref": "PCI bus technical reference, 5 V 32-bit connector pin assignment · Intel 815E motherboard schematic"
+        },
+        {
+          "number": "A2",
+          "name": "+12V",
+          "type": "power",
+          "ref": "PCI bus technical reference, 5 V 32-bit connector pin assignment · Intel 815E motherboard schematic"
+        },
+        {
+          "number": "A4",
+          "name": "TDI",
+          "type": "data",
+          "ref": "PCI bus technical reference, 5 V 32-bit connector pin assignment · Intel 815E motherboard schematic"
+        },
+        {
+          "number": "A9",
+          "name": "RSVD",
+          "type": "nc",
+          "ref": "PCI bus technical reference, 5 V 32-bit connector pin assignment · Intel 815E motherboard schematic"
+        },
+        {
+          "number": "A12",
+          "name": "GND",
+          "type": "ground",
+          "ref": "PCI bus technical reference, 5 V 32-bit connector pin assignment · Intel 815E motherboard schematic"
+        },
+        {
+          "number": "A31",
+          "name": "AD18",
+          "type": "data",
+          "ref": "PCI bus technical reference, 5 V 32-bit connector pin assignment · Intel 815E motherboard schematic"
+        },
+        {
+          "number": "A62",
+          "name": "+5V",
+          "type": "power",
+          "ref": "PCI bus technical reference, 5 V 32-bit connector pin assignment · Intel 815E motherboard schematic"
+        },
+        {
+          "number": "B1",
+          "name": "-12V",
+          "type": "power",
+          "ref": "PCI bus technical reference, 5 V 32-bit connector pin assignment · Intel 815E motherboard schematic"
+        },
+        {
+          "number": "B31",
+          "name": "3V3",
+          "type": "power",
+          "ref": "PCI bus technical reference, 5 V 32-bit connector pin assignment · Intel 815E motherboard schematic"
+        },
+        {
+          "number": "B62",
+          "name": "+5V",
+          "type": "power",
+          "ref": "PCI bus technical reference, 5 V 32-bit connector pin assignment · Intel 815E motherboard schematic"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "2 × 62 · 1.27 mm",
+          "ref": "PCI bus technical reference, 5 V 32-bit connector pin assignment · Intel 815E motherboard schematic"
+        },
+        {
+          "param": "interface",
+          "text": "PCI 2.1 · 5 V",
+          "ref": "PCI bus technical reference, 5 V 32-bit connector pin assignment · Intel 815E motherboard schematic"
+        }
+      ]
+    }
+  ]
+}

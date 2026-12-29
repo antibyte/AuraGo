@@ -1,0 +1,58 @@
+{
+  "pinout": "firewire_1394a",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "ground": 1,
+        "data": 8
+      },
+      "pins": [
+        {
+          "number": "6.1",
+          "name": "VP",
+          "type": "power",
+          "ref": "Network Technologies, Cable Catalog, connector pin-outs p. 26 · Siemens CMB IEEE1394A, table 8"
+        },
+        {
+          "number": "6.2",
+          "name": "VG",
+          "type": "ground",
+          "ref": "Network Technologies, Cable Catalog, connector pin-outs p. 26 · Siemens CMB IEEE1394A, table 8"
+        },
+        {
+          "number": "6.3",
+          "name": "TPB-",
+          "type": "data",
+          "ref": "Network Technologies, Cable Catalog, connector pin-outs p. 26 · Siemens CMB IEEE1394A, table 8"
+        },
+        {
+          "number": "6.6",
+          "name": "TPA+",
+          "type": "data",
+          "ref": "Network Technologies, Cable Catalog, connector pin-outs p. 26 · Siemens CMB IEEE1394A, table 8"
+        },
+        {
+          "number": "4.4",
+          "name": "TPA+",
+          "type": "data",
+          "ref": "Network Technologies, Cable Catalog, connector pin-outs p. 26 · Siemens CMB IEEE1394A, table 8"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "6 + 4",
+          "ref": "Network Technologies, Cable Catalog, connector pin-outs p. 26 · Siemens CMB IEEE1394A, table 8"
+        },
+        {
+          "param": "interface",
+          "text": "IEEE 1394a / i.LINK",
+          "ref": "Network Technologies, Cable Catalog, connector pin-outs p. 26 · Siemens CMB IEEE1394A, table 8"
+        }
+      ]
+    }
+  ]
+}

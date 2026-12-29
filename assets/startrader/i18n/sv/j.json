@@ -95,5 +95,6 @@
   "startrader.hud.target_disabled": "URSTÄLLD {s} s",
   "startrader.hud.target_adrift": "DRIVANDE",
   "startrader.hud.target_board": "Borda [B]",
-  "startrader.hud.target_threat": "Hot: {theirs} DPS mot dina {yours} DPS"
+  "startrader.hud.target_threat": "Hot: {theirs} DPS mot dina {yours} DPS",
+  "startrader.input.pulse": "Puls"
 }

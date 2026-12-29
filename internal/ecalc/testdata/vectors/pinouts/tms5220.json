@@ -1,0 +1,90 @@
+{
+  "pinout": "tms5220",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "data": 13,
+        "signal": 10,
+        "power": 2,
+        "nc": 2,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "D7",
+          "type": "data",
+          "ref": "TI TMS 5220 Voice Synthesis Processor Data Manual DM-02, sections 11.2–11.3"
+        },
+        {
+          "number": "3",
+          "name": "ROMCLK",
+          "type": "signal",
+          "ref": "TI TMS 5220 Voice Synthesis Processor Data Manual DM-02, sections 11.2–11.3"
+        },
+        {
+          "number": "4",
+          "name": "VDD",
+          "type": "power",
+          "ref": "TI TMS 5220 Voice Synthesis Processor Data Manual DM-02, sections 11.2–11.3"
+        },
+        {
+          "number": "8",
+          "name": "SPEAKER",
+          "type": "signal",
+          "ref": "TI TMS 5220 Voice Synthesis Processor Data Manual DM-02, sections 11.2–11.3"
+        },
+        {
+          "number": "10",
+          "name": "PROM_OUT",
+          "type": "nc",
+          "ref": "TI TMS 5220 Voice Synthesis Processor Data Manual DM-02, sections 11.2–11.3"
+        },
+        {
+          "number": "11",
+          "name": "VREF",
+          "type": "ground",
+          "ref": "TI TMS 5220 Voice Synthesis Processor Data Manual DM-02, sections 11.2–11.3"
+        },
+        {
+          "number": "14",
+          "name": "D0",
+          "type": "data",
+          "ref": "TI TMS 5220 Voice Synthesis Processor Data Manual DM-02, sections 11.2–11.3"
+        },
+        {
+          "number": "15",
+          "name": "M0",
+          "type": "signal",
+          "ref": "TI TMS 5220 Voice Synthesis Processor Data Manual DM-02, sections 11.2–11.3"
+        },
+        {
+          "number": "22",
+          "name": "D4",
+          "type": "data",
+          "ref": "TI TMS 5220 Voice Synthesis Processor Data Manual DM-02, sections 11.2–11.3"
+        },
+        {
+          "number": "28",
+          "name": "/RS",
+          "type": "signal",
+          "ref": "TI TMS 5220 Voice Synthesis Processor Data Manual DM-02, sections 11.2–11.3"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Speech synthesizer",
+          "ref": "TI TMS 5220 Voice Synthesis Processor Data Manual DM-02, sections 11.2–11.3"
+        },
+        {
+          "param": "interface",
+          "text": "LPC / VSM",
+          "ref": "TI TMS 5220 Voice Synthesis Processor Data Manual DM-02, sections 11.2–11.3"
+        }
+      ]
+    }
+  ]
+}

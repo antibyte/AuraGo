@@ -1,0 +1,24 @@
+{
+  "id": "starbowl",
+  "order": 70,
+  "tags": ["physics", "world", "game"],
+  "title": {"en": "Starbowl", "de": "Starbowl"},
+  "description": {
+    "cs": "Každá kuželka se skládá ze sedmi dílů s jedním tělesem. Klepni na dráhu nebo zamiř šipkami a hoď mezerníkem. R postaví kuželky zpět.",
+    "da": "Hver kegle består af syv dele med én fælles fysikmodel. Tryk på banen, eller sigt med piletasterne og kast med mellemrum. R stiller keglerne op igen.",
+    "de": "Jeder Bowlingpin besteht aus sieben Teilen mit einem gemeinsamen Physikkörper. Tippe auf die Bahn oder ziele mit den Pfeiltasten und wirf mit der Leertaste. R stellt die Pins neu auf.",
+    "el": "Κάθε κορίνα έχει επτά μέρη που κινούνται ως ένα σώμα. Πάτησε στον διάδρομο ή στόχευσε με τα βέλη και ρίξε με διάστημα. Το R στήνει ξανά τις κορίνες.",
+    "en": "Seven parts move as one body in each bowling pin. Tap the lane or aim with the arrow keys and roll with Space. R resets the pins.",
+    "es": "Cada bolo tiene siete piezas que se mueven como un solo cuerpo. Toca la pista o apunta con las flechas y lanza con la barra espaciadora. R repone los bolos.",
+    "fr": "Les sept pièces de chaque quille forment un seul corps. Touche la piste ou vise avec les flèches et lance avec Espace. R remet les quilles en place.",
+    "hi": "हर पिन के सात हिस्से एक साथ हिलते हैं। लेन पर टैप करो या तीर वाली कुंजियों से निशाना लगाकर स्पेस से गेंद फेंको। R से पिन फिर खड़े करो।",
+    "it": "Le sette parti di ogni birillo si muovono come un corpo unico. Tocca la pista oppure mira con le frecce e lancia con Spazio. R rimette in piedi i birilli.",
+    "ja": "7つの部品が一体となって動くボウリングのピン。レーンをタップするか、矢印キーで狙ってスペースキーで投げよう。Rでピンを並べ直せるよ。",
+    "nl": "De zeven delen van elke kegel bewegen als één geheel. Tik op de baan of richt met de pijltjestoetsen en gooi met de spatiebalk. R zet de kegels terug.",
+    "no": "De sju delene i hver kjegle beveger seg som én kropp. Trykk på banen eller sikt med piltastene og kast med mellomrom. R setter opp kjeglene igjen.",
+    "pl": "Siedem części każdego kręgla porusza się jak jedno ciało. Dotknij toru lub wyceluj strzałkami i rzuć spacją. R ustawia kręgle od nowa.",
+    "pt": "As sete partes de cada pino se movem como um só corpo. Toque na pista ou mire com as setas e jogue com a barra de espaço. R recoloca os pinos.",
+    "sv": "Varje kägla har sju delar som rör sig som en kropp. Tryck på banan eller sikta med piltangenterna och kasta med mellanslag. R ställer upp käglorna igen.",
+    "zh": "每个球瓶由七个部件组成，作为一个刚体运动。点按球道，或用方向键瞄准后按空格键投球。按 R 重新摆瓶。"
+  }
+}

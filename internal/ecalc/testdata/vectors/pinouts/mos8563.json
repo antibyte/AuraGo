@@ -1,0 +1,84 @@
+{
+  "pinout": "mos8563",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 19,
+        "nc": 3,
+        "data": 24,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "CCLK",
+          "type": "signal",
+          "ref": "Commodore 128/128D Service Manual, 8563 CRT Controller 315014, Pin Assignments"
+        },
+        {
+          "number": "5",
+          "name": "NC",
+          "type": "nc",
+          "ref": "Commodore 128/128D Service Manual, 8563 CRT Controller 315014, Pin Assignments"
+        },
+        {
+          "number": "10",
+          "name": "D7",
+          "type": "data",
+          "ref": "Commodore 128/128D Service Manual, 8563 CRT Controller 315014, Pin Assignments"
+        },
+        {
+          "number": "13",
+          "name": "D4",
+          "type": "data",
+          "ref": "Commodore 128/128D Service Manual, 8563 CRT Controller 315014, Pin Assignments"
+        },
+        {
+          "number": "18",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "Commodore 128/128D Service Manual, 8563 CRT Controller 315014, Pin Assignments"
+        },
+        {
+          "number": "24",
+          "name": "TEST",
+          "type": "nc",
+          "ref": "Commodore 128/128D Service Manual, 8563 CRT Controller 315014, Pin Assignments"
+        },
+        {
+          "number": "25",
+          "name": "LPEN",
+          "type": "signal",
+          "ref": "Commodore 128/128D Service Manual, 8563 CRT Controller 315014, Pin Assignments"
+        },
+        {
+          "number": "37",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Commodore 128/128D Service Manual, 8563 CRT Controller 315014, Pin Assignments"
+        },
+        {
+          "number": "48",
+          "name": "/CAS",
+          "type": "signal",
+          "ref": "Commodore 128/128D Service Manual, 8563 CRT Controller 315014, Pin Assignments"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "80-column video controller",
+          "ref": "Commodore 128/128D Service Manual, 8563 CRT Controller 315014, Pin Assignments"
+        },
+        {
+          "param": "interface",
+          "text": "C128 / RGBI",
+          "ref": "Commodore 128/128D Service Manual, 8563 CRT Controller 315014, Pin Assignments"
+        }
+      ]
+    }
+  ]
+}

@@ -187,5 +187,6 @@
   "startrader.help.money.p3": "Brány šetří palivo a dny. Přilétni na 600 jednotek k jedné, zpomal pod 120 u/s a stiskni J. Poplatek je 400 až 900 kreditů, pokud nemáš průjezdní povolení. Povolení stojí 150 000 na úřadě s technologickou úrovní 6 nebo vyšší.",
   "startrader.help.money.p4": "Hyperkoridorem můžeš skočit i s příliš malým množstvím paliva, ale hra se předtím zeptá. Skok poškodí trup, vyprázdní nádrž a trvá 1,5krát déle.",
   "startrader.help.money.p5": "V přístavech frakce ve válce stojí palivo o 20 % více, opravy o 25 % více a pojištění o 50 % více. Držitelé kaperského listu proti té frakci jsou odmítnuti, stejně jako spojenci jejího nepřítele s reputací pod 20. Kaperské zakázky končí s jejich válkou a platí za zabití, která jsi provedl.",
-  "startrader.help.money.p6": "Tísňová volání: vyber Letět jim na pomoc a loď se označí. Leť k ní a do 250 jednotek zpomal pod 60 u/s. Můžeš získat odměnu, nebo vletět do pirátské pasti. Skener může volání nejdřív ověřit. Charterové podmínky jsou na úřadě a tvé cíle na kartě v záložce Loď."
+  "startrader.help.money.p6": "Tísňová volání: vyber Letět jim na pomoc a loď se označí. Leť k ní a do 250 jednotek zpomal pod 60 u/s. Můžeš získat odměnu, nebo vletět do pirátské pasti. Skener může volání nejdřív ověřit. Charterové podmínky jsou na úřadě a tvé cíle na kartě v záložce Loď.",
+  "startrader.help.key.pulse": "Pulz štítu · včasným odražením dobiješ štít"
 }

@@ -46,7 +46,7 @@
   "startrader.map.course_lost": "Dla tego statku nie ma już trasy. Zaplanuj nową.",
   "startrader.map.gate_hint": "Wejdź w bramę w {system} w stronę {galaxy}.",
   "startrader.map.gate_course": "Kurs na bramę",
-  "startrader.map.other_galaxy": "Inna galaktyka: możesz patrzeć, ale stąd nie zaplanujesz trasy.",
+  "startrader.map.other_galaxy": "Wybierz układ lub port. Trasa prowadzi przez bramy skokowe.",
   "startrader.map.open_galaxy": "Otwórz mapę galaktyki",
   "startrader.map.home_galaxy": "Jesteś w tej galaktyce",
   "startrader.map.hops": "Przeskoki między bramami",

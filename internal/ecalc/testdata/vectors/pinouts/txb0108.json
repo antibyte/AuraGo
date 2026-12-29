@@ -1,0 +1,59 @@
+{
+  "pinout": "txb0108",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "io": 16,
+        "power": 2,
+        "signal": 1,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "A1",
+          "type": "io",
+          "ref": "Texas Instruments TXB0108, Pin Configuration and Functions, PW package"
+        },
+        {
+          "number": "2",
+          "name": "VCCA",
+          "type": "power",
+          "ref": "Texas Instruments TXB0108, Pin Configuration and Functions, PW package"
+        },
+        {
+          "number": "10",
+          "name": "OE",
+          "type": "signal",
+          "ref": "Texas Instruments TXB0108, Pin Configuration and Functions, PW package"
+        },
+        {
+          "number": "11",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Texas Instruments TXB0108, Pin Configuration and Functions, PW package"
+        },
+        {
+          "number": "20",
+          "name": "B1",
+          "type": "io",
+          "ref": "Texas Instruments TXB0108, Pin Configuration and Functions, PW package"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "TSSOP-20",
+          "ref": "Texas Instruments TXB0108, Pin Configuration and Functions, PW package"
+        },
+        {
+          "param": "interface",
+          "text": "8 × bidirectional",
+          "ref": "Texas Instruments TXB0108, Pin Configuration and Functions, PW package"
+        }
+      ]
+    }
+  ]
+}

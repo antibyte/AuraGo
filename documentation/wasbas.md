@@ -640,6 +640,8 @@ P4c adds QBasic's graphics, sound and file statements to QB files. For programme
   - 66, Glassworks (`glassworks`) lets you drag a lens across an animated coast. Click a number or use the arrow keys to select one of 20 distortions. M toggles Solar Tide, a mix of sparkles, swirl and ripplewarp. Hold Space or the Original button to compare. R restores automatic movement.
   - 67, Pinwheel (`pinwheel`) drops marbles past a motorised hinge and counts sensor hits. Click or press Space to drop, V to reverse the gate and R to reset.
   - 68, Breakwater (`breakwater`) fires a sphere with continuous collision detection at a 35-block wall. Click to aim and shoot, or use Left, Right and Space. R rebuilds the pier.
+  - 69, Moonhop (`moonhop`) attaches a body to an animated rabbit and uses star images as sensors. Tap a star or press Space to hop. R restarts.
+  - 70, Starbowl (`starbowl`) fits a body around each seven-part bowling pin. Tap the lane or aim with the arrow keys and press Space. R sets up a new rack.
 - **Known limits.**
   - **Lost changes.** Up to 500 ms of the last changes are lost when the runner page is replaced during a run: Stop of a release loop that never yields, closing the window, or a new run.
   - **Lone surrogates** become U+FFFD on the server.
@@ -673,6 +675,7 @@ P6 adds a 3D world, rigid-body physics and sounds that come from a place in that
   - Colours are `RGB()` integers, read as sRGB.
   - Entity and texture handles have separate counters. They start at 1, count up per run and are never reused. Handle 0 means none: the current camera, the scene as parent, or no texture.
 - **Physics shortcuts.** `Floor2D`, `Ball2D`, `Box2D`, `Capsule2D` and `PolygonBody2D` use centre coordinates in pixels, Y down. `PhysicsFrame2D` clears, steps, draws and presents. For a lit 3D view call `PhysicsScene3D`, create a floor and bodies with `Floor3D`, `Box3D`, `Cylinder3D` or `Ball3D`, then call `PhysicsFrame3D` per frame. Mass defaults to 1 kg, zero makes a fixed body and -1 a position-controlled one.
+  - Use `Physics2D sprite`, `body = Physics2D(image, x, y)` or `Physics3D model` for existing artwork. The optional mass follows the same convention. Fit the collider once after scaling. A 2D step copies edits to the body and returns the resulting pose to the sprite. Its animation still uses `Update(dt)`. In 3D the existing entity handle identifies the body, including a group under one pivot.
   - The two worlds advance independently. Original 3D commands also accept a 3D suffix. Both support force, torque, off-centre impulses, sensors, filters, continuous collision detection, segment queries, joints and motors. The reference hosts validate and record both sets of commands. Check dynamics with the real WASM players using `node scripts/wasbas/test-physics.mjs` and `node scripts/wasbas/test-physics-browser.mjs`. See [Physics and picking](wasbas-manual/en/43-physics.md).
 - **On-demand loading** (`core.js`). Only physics imports request a solver.
   - `R.importModules(bytes)` reads the import section of the wasm module. `R.ON_DEMAND` lists the vendor bundles and runtime files of each on-demand module. `R.scriptsFor(modules, real)` returns them in load order and leaves out files that are already loaded.

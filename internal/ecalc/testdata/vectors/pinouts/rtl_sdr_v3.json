@@ -1,0 +1,39 @@
+{
+  "pinout": "rtl_sdr_v3",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 1,
+        "data": 1
+      },
+      "pins": [
+        {
+          "number": "RF",
+          "name": "SMA",
+          "type": "signal",
+          "ref": "RTL-SDR Blog V3 datasheet, board overview and bias tee"
+        },
+        {
+          "number": "USB",
+          "name": "USB-A",
+          "type": "data",
+          "ref": "RTL-SDR Blog V3 datasheet, board overview and bias tee"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "RTL2832U + R820T2",
+          "ref": "RTL-SDR Blog V3 datasheet, board overview and bias tee"
+        },
+        {
+          "param": "interface",
+          "text": "SMA / USB 2.0",
+          "ref": "RTL-SDR Blog V3 datasheet, board overview and bias tee"
+        }
+      ]
+    }
+  ]
+}

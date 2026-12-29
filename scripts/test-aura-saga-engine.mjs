@@ -241,6 +241,22 @@ await check('a closed place is refused with its closed key', () => {
     assert.equal(r.state.turns, 1);
 });
 
+await check('a topic checks its meter before payment and runs its lines and effects exactly once', () => {
+    const files = plain(FILES);
+    files.dialogue.faehrmann.topics[1].when = { meter: 'kraft', gte: 1 };
+    files.dialogue.faehrmann.topics[1].cost = { kraft: 1 };
+    const p = SG.pack.build(files);
+    const talking = SG.engine.apply(p, SG.engine.start(p, 's').state, 'talk:faehrmann').state;
+    const r = SG.engine.apply(p, talking, 'topic:name');
+    assert.equal(talking.meters.kraft, 1);
+    assert.equal(r.state.turns, talking.turns + 1);
+    assert.equal(r.state.meters.kraft, 0);
+    assert.equal(r.state.seen['topic:faehrmann.name'], true);
+    assert.deepEqual(brief(r.events), ['meter kraft 1->0', 'text saga.engfx.topic.faehrmann.name.1@faehrmann',
+        'text saga.engfx.topic.faehrmann.name.2@faehrmann', 'meter mut 0->1', 'topics faehrmann fahrt', 'journal saga.engfx.journal.warn']);
+    assert.equal(SG.engine.apply(p, r.state, 'topic:name').state, r.state);
+});
+
 await check('talk mode offers topics, drops a once topic and leaves', () => {
     const a = step(s0.state, 'talk:faehrmann');
     assert.deepEqual(brief(a.events), ['talk faehrmann true', 'text saga.engfx.greet.faehrmann.erst@faehrmann',

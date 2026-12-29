@@ -46,7 +46,7 @@
   "startrader.map.course_lost": "Pro tuto loď nezbývá žádný kurz. Naplánuj nový.",
   "startrader.map.gate_hint": "Použij bránu v systému {system} směrem ke galaxii {galaxy}.",
   "startrader.map.gate_course": "Nastavit kurz k bráně",
-  "startrader.map.other_galaxy": "Jiná galaxie: můžeš se dívat, ale odtud neplánovat.",
+  "startrader.map.other_galaxy": "Vyber soustavu nebo přístav. Trasa tě zavede ke skokovým branám.",
   "startrader.map.open_galaxy": "Otevřít mapu galaxie",
   "startrader.map.home_galaxy": "Jsi v této galaxii",
   "startrader.map.hops": "Skoky přes brány",

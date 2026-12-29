@@ -1,0 +1,52 @@
+{
+  "pinout": "atari_st_monitor",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 11,
+        "power": 1,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "AO",
+          "type": "signal",
+          "ref": "Atari ST Hardware Specification, video port · Atari monitor specification, p. 5 · Abacus, Atari ST Peeks and Pokes, p. 14"
+        },
+        {
+          "number": "7",
+          "name": "RED",
+          "type": "signal",
+          "ref": "Atari ST Hardware Specification, video port · Atari monitor specification, p. 5 · Abacus, Atari ST Peeks and Pokes, p. 14"
+        },
+        {
+          "number": "8",
+          "name": "+12V",
+          "type": "power",
+          "ref": "Atari ST Hardware Specification, video port · Atari monitor specification, p. 5 · Abacus, Atari ST Peeks and Pokes, p. 14"
+        },
+        {
+          "number": "13",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Atari ST Hardware Specification, video port · Atari monitor specification, p. 5 · Abacus, Atari ST Peeks and Pokes, p. 14"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "DIN 13",
+          "ref": "Atari ST Hardware Specification, video port · Atari monitor specification, p. 5 · Abacus, Atari ST Peeks and Pokes, p. 14"
+        },
+        {
+          "param": "interface",
+          "text": "RGB / Mono / Audio",
+          "ref": "Atari ST Hardware Specification, video port · Atari monitor specification, p. 5 · Abacus, Atari ST Peeks and Pokes, p. 14"
+        }
+      ]
+    }
+  ]
+}

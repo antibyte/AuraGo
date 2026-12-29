@@ -570,12 +570,13 @@ const ST_SFX = load(domSandbox(), ['core', 'rng', 'sfx-recipes', 'sfx']);
 
 check('sfx-recipes-complete', () => {
     const R = ST_SFX.sfxRecipes.RECIPES, S = ST_SFX.sfx;
-    assert.equal(S.NAMES.length, 52);
+    assert.equal(S.NAMES.length, 54);
     assert.equal(S.LOOPS.length, 5);
-    assert.equal(Object.keys(R).length, 57);
+    assert.equal(Object.keys(R).length, 59);
     assert.equal(Object.keys(R).length, S.NAMES.length + S.LOOPS.length);
     const buses = ['weapons', 'impacts', 'engine', 'ui', 'alerts'];
     const expected = {
+        shield_pulse: 0.72, flyby: 0.32,
         laser_pulse: 0.15, laser_beam: 0.35, plasma: 0.30, railgun: 0.25, ion: 0.24, flak: 0.15, point_defence: 0.10, missile_launch: 0.75,
         mine_drop: 0.12, explosion_small: 0.70, explosion_large: 2.0, shield_hit: 0.30, hull_hit: 0.40, pod_scoop: 0.22, cruise_engage: 1.10,
         cruise_disengage: 0.70, jump: 1.60, jump_in: 0.70, dock_clamp: 0.80, launch: 1.0, afterburner: 0.50, alarm_once: 0.50, siren: 1.20,
@@ -772,8 +773,16 @@ check('sfx-event-mapping', () => {
     assert.equal(ev({ type: 'hit', target: 2 }), null, 'no position, not the player');
     const mine = ev({ type: 'hit', target: 1 });
     assert.equal(mine.opts.gain, 1); assert.equal(mine.opts.pan, 0);
-    assert.equal(ev({ type: 'hit', by: 1, x: 5000, y: 5000 }).opts.gain, 1, 'the player is always heard');
+    const farHit = ev({ type: 'hit', by: 1, x: 5000, y: 5000 }).opts.gain;
+    assert.equal(farHit, ev({ type: 'hit', by: 1, x: 0, y: 0 }).opts.gain, 'player hits remain audible at any range');
+    assert.ok(farHit > 0 && farHit < mine.opts.gain, 'a return hit takes precedence over outgoing fire');
+    assert.ok(ev({ type: 'hit', by: 1, kind: 'beam' }).opts.gain < farHit);
     assert.equal(ev({ type: 'shield', target: 1 }).name, 'shield_hit');
+    assert.equal(ev({ type: 'hit', target: 1, shield: true }).name, 'shield_hit');
+    assert.equal(ev({ type: 'hit', target: 1, x: 10, y: 0 }, { pan: -0.75 }).opts.pan, -0.75);
+    assert.equal(ev({ type: 'pulse', state: 'start', id: 1 }).name, 'shield_pulse');
+    assert.equal(ev({ type: 'pulse', state: 'block', id: 1, perfect: true }).length, 2);
+    assert.ok(ev({ type: 'charge', id: 1, state: 'cancel' }).stop);
     assert.equal(ev({ type: 'explode', id: 7, hull: 'big', x: 10, y: 10 }).name, 'explosion_large');
     assert.equal(ev({ type: 'explode', id: 7, hull: 'small', x: 10, y: 10 }).name, 'explosion_small');
     assert.equal(ev({ type: 'explode', id: 7, hull: 'unknown', x: 10, y: 10 }).name, 'explosion_small');

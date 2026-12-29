@@ -1,0 +1,51 @@
+{
+  "pinout": "ade1_sbl1",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "ground": 7,
+        "signal": 7
+      },
+      "pins": [
+        {
+          "number": "A1",
+          "name": "RFGND",
+          "type": "ground",
+          "ref": "Mini-Circuits ADE-1+ and SBL-1+, outline drawings and pin connections"
+        },
+        {
+          "number": "A2",
+          "name": "IF",
+          "type": "signal",
+          "ref": "Mini-Circuits ADE-1+ and SBL-1+, outline drawings and pin connections"
+        },
+        {
+          "number": "S2",
+          "name": "RFGND",
+          "type": "ground",
+          "ref": "Mini-Circuits ADE-1+ and SBL-1+, outline drawings and pin connections"
+        },
+        {
+          "number": "S8",
+          "name": "LO",
+          "type": "signal",
+          "ref": "Mini-Circuits ADE-1+ and SBL-1+, outline drawings and pin connections"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "CD636 / A01",
+          "ref": "Mini-Circuits ADE-1+ and SBL-1+, outline drawings and pin connections"
+        },
+        {
+          "param": "interface",
+          "text": "DBM · +7 dBm LO",
+          "ref": "Mini-Circuits ADE-1+ and SBL-1+, outline drawings and pin connections"
+        }
+      ]
+    }
+  ]
+}

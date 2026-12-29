@@ -172,3 +172,35 @@ func TestUsesReplace(t *testing.T) {
 		t.Fatal("Replace must rewrite all four slots and move the uses")
 	}
 }
+
+func TestNonSuspendingHostEffectsWithoutQBFlush(t *testing.T) {
+	m := ir.NewModule("t")
+	st := m.StructType("S", []ir.Field{{Name: "x", Type: ir.I32}})
+	dh := m.DataType(ir.I32)
+	m.Hosts = append(m.Hosts,
+		&ir.HostImport{Index: 0, Module: "wb_gfx", Name: "draw_sprite"},
+		&ir.HostImport{Index: 1, Module: "wb_gfx", Name: "flip", Suspends: true},
+	)
+	f := m.NewFunc("$main", ir.FuncMain, nil, nil)
+	b := f.Entry()
+	draw := b.NewValue(ir.OpCallHost, ir.Void)
+	draw.AuxInt, draw.Sym = 0, m.Hosts[0].FullName()
+	flip := b.NewValue(ir.OpCallHost, ir.Void)
+	flip.AuxInt, flip.Sym = 1, m.Hosts[1].FullName()
+	b.SetReturn()
+
+	fc := analysis.Class{Kind: analysis.ClassField, Heap: st, Field: 0}
+	dc := analysis.Class{Kind: analysis.ClassData, Heap: dh}
+	anyC := analysis.Class{Kind: analysis.ClassAny}
+
+	e := analysis.Analyze(m)
+	if !e.Writes(draw, anyC) || e.Writes(draw, fc) || e.Writes(draw, dc) {
+		t.Fatalf("non-suspending host call without QBFlush must write ClassAny only: any=%v field=%v data=%v", e.Writes(draw, anyC), e.Writes(draw, fc), e.Writes(draw, dc))
+	}
+	if !e.Writes(flip, fc) || !e.Writes(flip, dc) {
+		t.Fatal("suspending host call must conservatively write fields and data")
+	}
+	if !e.Func(f).Host || !e.Func(f).Suspends || !e.Func(f).Raises {
+		t.Fatalf("unexpected summary: %+v", *e.Func(f))
+	}
+}

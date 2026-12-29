@@ -108,10 +108,6 @@ func importTakeout(ctx context.Context, st *Store, r io.Reader, now time.Time, c
 		return ImportResult{}, err
 	}
 	res := ImportResult{Failed: len(rowErrs), Errors: rowErrs}
-	total, err := st.CountChannels(ctx)
-	if err != nil {
-		return ImportResult{}, err
-	}
 	seen := map[string]bool{}
 	for _, row := range rows {
 		if err := ctx.Err(); err != nil {
@@ -122,34 +118,23 @@ func importTakeout(ctx context.Context, st *Store, r io.Reader, now time.Time, c
 			continue
 		}
 		seen[row.ChannelID] = true
-		if total >= capacity {
-			exists, err := st.ChannelExists(ctx, row.ChannelID)
-			switch {
-			case err != nil:
-				res.Failed++
-				res.Errors = append(res.Errors, ImportError{Row: row.Row, Reason: "store_failed"})
-			case exists:
-				res.Duplicates++
-			default:
-				res.Failed++
-				res.Errors = append(res.Errors, ImportError{Row: row.Row, Reason: "channel_limit"})
-			}
-			continue
-		}
 		title := row.Title
 		if title == "" {
 			title = row.ChannelID
 		}
 		ch := Channel{ID: row.ChannelID, Title: title, Mode: ModeList, Status: ChannelPending, NextPollAt: now.Add(time.Duration(res.Added) * importStagger), CreatedAt: now}
-		switch err := st.InsertChannel(ctx, ch, ""); {
+		// The cap is checked inside the insert, so a parallel add cannot push the table past capacity.
+		switch err := st.InsertChannelCapped(ctx, ch, "", capacity); {
 		case errors.Is(err, ErrDuplicate):
 			res.Duplicates++
+		case errors.Is(err, ErrTooLarge):
+			res.Failed++
+			res.Errors = append(res.Errors, ImportError{Row: row.Row, Reason: "channel_limit"})
 		case err != nil:
 			res.Failed++
 			res.Errors = append(res.Errors, ImportError{Row: row.Row, Reason: "store_failed"})
 		default:
 			res.Added++
-			total++
 		}
 	}
 	if len(res.Errors) > maxImportErrors {

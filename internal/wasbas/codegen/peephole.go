@@ -14,20 +14,47 @@ const maxTreeDepth = 12
 // peepNegConds marks the negations that P3 folds. newFctx calls it after counting uses and before
 // assigning locals: a folded neg gets no local, and the last use of its operand moves to the end
 // of the block, so a pooled operand local stays held until the if reads it.
+// For `if (neg(a) | neg(b))` and `if (neg(a) & neg(b))` where a and b are guaranteed 0/1 values,
+// both inner negs are also folded because (a | b) != 0 and (a & b) != 0 match exactly.
 func (fc *fctx) peepNegConds(last map[*ir.Value]int) {
-	for _, b := range fc.f.Blocks {
-		c := b.Term.Cond
-		if b.Term.Kind != ir.TermIf || c == nil || c.Op != ir.OpNeg || c.Block != b || c.Type.Kind != ir.KI32 || fc.uses[c] != 1 {
-			continue
-		}
-		fc.uses[c] = 0
-		if x := c.Args[0]; last[x] < len(b.Values) {
-			last[x] = len(b.Values)
+	mark := func(neg *ir.Value) {
+		fc.uses[neg] = 0
+		if x := neg.Args[0]; last[x] < len(neg.Block.Values) {
+			last[x] = len(neg.Block.Values)
 		}
 		if fc.negCond == nil {
 			fc.negCond = map[*ir.Value]bool{}
 		}
-		fc.negCond[c] = true
+		fc.negCond[neg] = true
+	}
+	isBool01 := func(v *ir.Value) bool {
+		if v.Op >= ir.OpEq && v.Op <= ir.OpGeU || v.Op == ir.OpRefEq {
+			return true
+		}
+		_, test := ir.CheckOf(v.Op)
+		return test
+	}
+	for _, b := range fc.f.Blocks {
+		c := b.Term.Cond
+		if b.Term.Kind != ir.TermIf || c == nil || c.Block != b || c.Type.Kind != ir.KI32 || fc.uses[c] != 1 {
+			continue
+		}
+		if c.Op == ir.OpNeg {
+			mark(c)
+			c = c.Args[0]
+			if c.Block != b || c.Type.Kind != ir.KI32 || fc.uses[c] != 1 {
+				continue
+			}
+		}
+		if (c.Op == ir.OpOr || c.Op == ir.OpAnd) && len(c.Args) == 2 {
+			a0, a1 := c.Args[0], c.Args[1]
+			if a0 != a1 &&
+				a0.Op == ir.OpNeg && a0.Block == b && a0.Type.Kind == ir.KI32 && fc.uses[a0] == 1 && isBool01(a0.Args[0]) &&
+				a1.Op == ir.OpNeg && a1.Block == b && a1.Type.Kind == ir.KI32 && fc.uses[a1] == 1 && isBool01(a1.Args[0]) {
+				mark(a0)
+				mark(a1)
+			}
+		}
 	}
 }
 

@@ -1,0 +1,90 @@
+{
+  "pinout": "intel8255a",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "io": 24,
+        "signal": 4,
+        "ground": 1,
+        "data": 10,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "PA3",
+          "type": "io",
+          "ref": "Intel 8255A/8255A-5 Programmable Peripheral Interface, figure 2"
+        },
+        {
+          "number": "5",
+          "name": "/RD",
+          "type": "signal",
+          "ref": "Intel 8255A/8255A-5 Programmable Peripheral Interface, figure 2"
+        },
+        {
+          "number": "7",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Intel 8255A/8255A-5 Programmable Peripheral Interface, figure 2"
+        },
+        {
+          "number": "8",
+          "name": "A1",
+          "type": "data",
+          "ref": "Intel 8255A/8255A-5 Programmable Peripheral Interface, figure 2"
+        },
+        {
+          "number": "11",
+          "name": "PC6",
+          "type": "io",
+          "ref": "Intel 8255A/8255A-5 Programmable Peripheral Interface, figure 2"
+        },
+        {
+          "number": "20",
+          "name": "PB2",
+          "type": "io",
+          "ref": "Intel 8255A/8255A-5 Programmable Peripheral Interface, figure 2"
+        },
+        {
+          "number": "21",
+          "name": "PB3",
+          "type": "io",
+          "ref": "Intel 8255A/8255A-5 Programmable Peripheral Interface, figure 2"
+        },
+        {
+          "number": "26",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Intel 8255A/8255A-5 Programmable Peripheral Interface, figure 2"
+        },
+        {
+          "number": "31",
+          "name": "D3",
+          "type": "data",
+          "ref": "Intel 8255A/8255A-5 Programmable Peripheral Interface, figure 2"
+        },
+        {
+          "number": "40",
+          "name": "PA4",
+          "type": "io",
+          "ref": "Intel 8255A/8255A-5 Programmable Peripheral Interface, figure 2"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Parallel interface",
+          "ref": "Intel 8255A/8255A-5 Programmable Peripheral Interface, figure 2"
+        },
+        {
+          "param": "interface",
+          "text": "3 × 8 Bit",
+          "ref": "Intel 8255A/8255A-5 Programmable Peripheral Interface, figure 2"
+        }
+      ]
+    }
+  ]
+}

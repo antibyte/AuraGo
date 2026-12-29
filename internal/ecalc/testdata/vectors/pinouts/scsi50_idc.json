@@ -1,0 +1,78 @@
+{
+  "pinout": "scsi50_idc",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "ground": 30,
+        "data": 9,
+        "nc": 1,
+        "power": 1,
+        "signal": 9
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "GND",
+          "type": "ground",
+          "ref": "The SCSI Bench Reference, single-ended 50-pin A cable · Hardware Book, SCSI Internal"
+        },
+        {
+          "number": "2",
+          "name": "DB0",
+          "type": "data",
+          "ref": "The SCSI Bench Reference, single-ended 50-pin A cable · Hardware Book, SCSI Internal"
+        },
+        {
+          "number": "13",
+          "name": "GND",
+          "type": "ground",
+          "ref": "The SCSI Bench Reference, single-ended 50-pin A cable · Hardware Book, SCSI Internal"
+        },
+        {
+          "number": "25",
+          "name": "NC",
+          "type": "nc",
+          "ref": "The SCSI Bench Reference, single-ended 50-pin A cable · Hardware Book, SCSI Internal"
+        },
+        {
+          "number": "26",
+          "name": "TERMPWR",
+          "type": "power",
+          "ref": "The SCSI Bench Reference, single-ended 50-pin A cable · Hardware Book, SCSI Internal"
+        },
+        {
+          "number": "32",
+          "name": "/ATN",
+          "type": "signal",
+          "ref": "The SCSI Bench Reference, single-ended 50-pin A cable · Hardware Book, SCSI Internal"
+        },
+        {
+          "number": "38",
+          "name": "/ACK",
+          "type": "signal",
+          "ref": "The SCSI Bench Reference, single-ended 50-pin A cable · Hardware Book, SCSI Internal"
+        },
+        {
+          "number": "50",
+          "name": "/I/O",
+          "type": "signal",
+          "ref": "The SCSI Bench Reference, single-ended 50-pin A cable · Hardware Book, SCSI Internal"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "2 × 25 · 2.54 mm",
+          "ref": "The SCSI Bench Reference, single-ended 50-pin A cable · Hardware Book, SCSI Internal"
+        },
+        {
+          "param": "interface",
+          "text": "SCSI narrow · SE",
+          "ref": "The SCSI Bench Reference, single-ended 50-pin A cable · Hardware Book, SCSI Internal"
+        }
+      ]
+    }
+  ]
+}

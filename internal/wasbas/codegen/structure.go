@@ -3,6 +3,7 @@ package codegen
 import (
 	"sort"
 
+	"aurago/internal/wasbas/analysis"
 	"aurago/internal/wasbas/ir"
 	"aurago/internal/wasbas/wasm"
 )
@@ -14,13 +15,22 @@ const (
 	ctxLoop
 	ctxBlock
 	ctxDispatch
+	ctxRotExit
 )
 
 // ctxEntry is one open wasm control construct: a loop headed by b, a block
-// followed by b, the dispatch loop or anything else (if, switch case, region).
+// followed by b, the dispatch loop, a rotated loop exit block or anything else.
 type ctxEntry struct {
 	kind ctxKind
 	b    *ir.Block
+}
+
+type rotatedLoop struct {
+	header     *ir.Block
+	body       *ir.Block
+	exit       *ir.Block
+	exitEdge   ir.Edge
+	bodyIsTrue bool
 }
 
 type structurer struct {
@@ -30,6 +40,7 @@ type structurer struct {
 	ctx         []ctxEntry
 	dispatchIdx int
 	kernels     map[*ir.Block]*arrayKernel
+	rot         map[*ir.Block]*rotatedLoop
 }
 
 // emitFunc emits the code of fc.f. fixed lists blocks that start their own
@@ -118,13 +129,263 @@ func (s *structurer) doTree(x *ir.Block, ri *regionInfo) {
 	}
 	sort.Slice(ys, func(i, j int) bool { return ri.rpo[ys[i]] > ri.rpo[ys[j]] })
 	if ri.loop[x] {
+		shadows := s.bindNonNullLoopRefs(x, ri)
+		if r, ok := s.canRotateLoop(x, ri); ok {
+			s.emitRotated(x, ys, r, ri)
+			s.unbindNonNullLoopRefs(shadows)
+			return
+		}
 		s.fc.a.Loop(wasm.BlockEmpty)
 		s.push(ctxLoop, x)
 		s.nodeWithin(x, ys, ri)
 		s.end()
+		s.unbindNonNullLoopRefs(shadows)
 		return
 	}
 	s.nodeWithin(x, ys, ri)
+}
+
+func (s *structurer) bindNonNullLoopRefs(x *ir.Block, ri *regionInfo) []*ir.Value {
+	fc := s.fc
+	if !fc.g.o.Peephole || fc.g.o.Profile != ir.ProfileRelease || fc.hasFuel || fc.f.Resumable {
+		return nil
+	}
+	if len(fc.decls)+int(fc.nParams) >= maxLocals-64 {
+		return nil
+	}
+	if fc.nn == nil {
+		catchable := false
+		for _, g := range fc.g.m.Globals {
+			if g.Name == "$wb_exc" {
+				catchable = true
+				break
+			}
+		}
+		fc.nn = analysis.NonNull(fc.f, catchable, true)
+	}
+	// Collect blocks strictly inside the loop headed by x (blocks dominated by x in ri.order).
+	inLoop := map[*ir.Block]bool{x: true}
+	var stack []*ir.Block
+	stack = append(stack, x)
+	for len(stack) > 0 {
+		cur := stack[len(stack)-1]
+		stack = stack[:len(stack)-1]
+		for _, k := range ri.kids[cur] {
+			if !inLoop[k] {
+				inLoop[k] = true
+				stack = append(stack, k)
+			}
+		}
+	}
+	// Restrict to blocks that can actually reach x again (conservative: any block dominated by x
+	// with rpo <= max back-edge source is inside the loop body).
+	maxBack := ri.rpo[x]
+	for _, b := range ri.order {
+		if !inLoop[b] {
+			continue
+		}
+		for _, e := range b.Term.Succs {
+			if e.To == x && ri.rpo[b] > maxBack {
+				maxBack = ri.rpo[b]
+			}
+		}
+	}
+	var refs []*ir.Value
+	seen := map[*ir.Value]bool{}
+	for _, b := range ri.order {
+		if !inLoop[b] || ri.rpo[b] > maxBack {
+			continue
+		}
+		for _, v := range b.Values {
+			if len(v.Args) == 0 {
+				continue
+			}
+			switch v.Op {
+			case ir.OpDataGet, ir.OpDataSet, ir.OpDataLen, ir.OpDataCopy, ir.OpDataFill, ir.OpStructGet, ir.OpStructSet:
+				r := v.Args[0]
+				if r.Type.Kind != ir.KRef || r.Type.Heap == nil || seen[r] || !fc.nn[r] {
+					continue
+				}
+				if _, ok := fc.nnShadow[r]; ok {
+					continue
+				}
+				if _, ok := fc.local[r]; !ok {
+					continue
+				}
+				if r.Block == nil || inLoop[r.Block] {
+					continue
+				}
+				seen[r] = true
+				refs = append(refs, r)
+				if len(refs) >= 8 {
+					break
+				}
+			}
+		}
+		if len(refs) >= 8 {
+			break
+		}
+	}
+	if len(refs) == 0 {
+		return nil
+	}
+	if fc.nnShadow == nil {
+		fc.nnShadow = map[*ir.Value]uint32{}
+	}
+	for _, r := range refs {
+		hIdx, ok := fc.g.typeIdx[r.Type.Heap]
+		if !ok {
+			continue
+		}
+		nl := fc.newLocal(wasm.Ref(wasm.HeapType(hIdx)))
+		fc.setEnd = 0
+		fc.get(r)
+		fc.a.RefAsNonNull()
+		fc.a.LocalSet(nl)
+		fc.setEnd = 0
+		fc.nnShadow[r] = nl
+	}
+	return refs
+}
+
+func (s *structurer) unbindNonNullLoopRefs(refs []*ir.Value) {
+	if len(refs) == 0 {
+		return
+	}
+	for _, r := range refs {
+		delete(s.fc.nnShadow, r)
+	}
+}
+
+// canRotateLoop reports whether loop header x can be emitted as a guarded bottom-tested loop
+// (one br_if per iteration instead of br_if + br). Only pure, non-escaping header tests in
+// un-fuelled Release functions are rotated.
+func (s *structurer) canRotateLoop(x *ir.Block, ri *regionInfo) (*rotatedLoop, bool) {
+	fc := s.fc
+	if !fc.g.o.Peephole || fc.g.o.Profile != ir.ProfileRelease || fc.hasFuel || fc.f.Resumable {
+		return nil, false
+	}
+	if s.kernels[x] != nil || x.Term.Kind != ir.TermIf || len(x.Values) > 6 {
+		return nil, false
+	}
+	for _, v := range x.Values {
+		if !analysis.Speculable(v) || fc.escapes[v] {
+			return nil, false
+		}
+	}
+	preds := map[*ir.Block][]*ir.Block{}
+	var latches []*ir.Block
+	backEdges := 0
+	for _, b := range ri.order {
+		if ri.rpo[b] < ri.rpo[x] {
+			continue
+		}
+		for _, e := range b.Term.Succs {
+			if s.plan.region[e.To] != ri.entry {
+				continue
+			}
+			preds[e.To] = append(preds[e.To], b)
+			if e.To == x {
+				if b == x {
+					return nil, false
+				}
+				backEdges++
+				latches = append(latches, b)
+			}
+		}
+	}
+	if backEdges != 1 {
+		return nil, false
+	}
+	inLoop := map[*ir.Block]bool{x: true}
+	var queue []*ir.Block
+	for _, l := range latches {
+		if !inLoop[l] {
+			inLoop[l] = true
+			queue = append(queue, l)
+		}
+	}
+	for len(queue) > 0 {
+		cur := queue[0]
+		queue = queue[1:]
+		for _, p := range preds[cur] {
+			if p == x || ri.rpo[p] < ri.rpo[x] || inLoop[p] {
+				continue
+			}
+			inLoop[p] = true
+			queue = append(queue, p)
+		}
+	}
+	for b := range inLoop {
+		if b != x && ri.loop[b] {
+			return nil, false
+		}
+	}
+	e0, e1 := x.Term.Succs[0], x.Term.Succs[1]
+	isBody := func(e ir.Edge) bool {
+		return s.plan.region[e.To] == ri.entry && e.To != x && inLoop[e.To] && len(e.Args) == 0 && !ri.merge[e.To] && ri.idom[e.To] == x
+	}
+	isExit := func(e ir.Edge) bool {
+		return s.plan.region[e.To] == ri.entry && !inLoop[e.To] && ri.rpo[e.To] > ri.rpo[x] && (ri.merge[e.To] || ri.idom[e.To] == x)
+	}
+	var bodyEdge, exitEdge ir.Edge
+	var bodyIsTrue bool
+	switch {
+	case isBody(e0) && isExit(e1):
+		bodyEdge, exitEdge, bodyIsTrue = e0, e1, true
+	case isBody(e1) && isExit(e0):
+		bodyEdge, exitEdge, bodyIsTrue = e1, e0, false
+	default:
+		return nil, false
+	}
+	for _, c := range ri.kids[x] {
+		if ri.merge[c] && inLoop[c] {
+			return nil, false
+		}
+	}
+	return &rotatedLoop{
+		header:     x,
+		body:       bodyEdge.To,
+		exit:       exitEdge.To,
+		exitEdge:   exitEdge,
+		bodyIsTrue: bodyIsTrue,
+	}, true
+}
+
+func (s *structurer) emitRotated(x *ir.Block, ys []*ir.Block, r *rotatedLoop, ri *regionInfo) {
+	if len(ys) > 0 {
+		s.fc.a.Block(wasm.BlockEmpty)
+		s.push(ctxBlock, ys[0])
+		s.emitRotated(x, ys[1:], r, ri)
+		s.end()
+		s.doTree(ys[0], ri)
+		return
+	}
+	fc := s.fc
+	a := &fc.a
+	a.Block(wasm.BlockEmpty)
+	s.push(ctxRotExit, x)
+	if fc.values(x) != nil {
+		return
+	}
+	if r.bodyIsTrue {
+		fc.condNot(x.Term.Cond)
+	} else {
+		fc.cond(x.Term.Cond)
+	}
+	a.BrIf(0)
+	fc.setEnd = 0
+	if s.rot == nil {
+		s.rot = map[*ir.Block]*rotatedLoop{}
+	}
+	a.Loop(wasm.BlockEmpty)
+	s.push(ctxLoop, x)
+	s.rot[x] = r
+	s.doTree(r.body, ri)
+	delete(s.rot, x)
+	s.end() // loop
+	s.end() // rotExit
+	s.branch(x, r.exitEdge, ri)
 }
 
 // nodeWithin wraps x's code in one block per merge child; each child's code follows its block.
@@ -133,6 +394,13 @@ func (s *structurer) nodeWithin(x *ir.Block, ys []*ir.Block, ri *regionInfo) {
 		k := s.kernels[x]
 		if k != nil {
 			s.fc.emitArrayKernel(k)
+		} else if call, cut := s.fc.tailCallOf(x); call != nil {
+			if s.fc.valuesUpTo(x, cut) != nil {
+				return
+			}
+			s.fc.args(call)
+			s.fc.a.ReturnCall(s.fc.g.funcBase + uint32(call.Func.Index))
+			return
 		}
 		if s.fc.values(x) != nil {
 			return
@@ -208,7 +476,7 @@ func (s *structurer) switchTerm(x *ir.Block, t ir.Terminator, ri *regionInfo) {
 	stubOf := make([]int, len(t.Succs))
 	var stubs []ir.Edge
 	for i, e := range t.Succs {
-		direct := len(e.Args) == 0 && s.plan.region[e.To] == ri.entry && (ri.rpo[e.To] <= ri.rpo[x] || ri.merge[e.To])
+		direct := len(e.Args) == 0 && s.plan.region[e.To] == ri.entry && (ri.rpo[e.To] <= ri.rpo[x] || ri.merge[e.To]) && s.rot[e.To] == nil
 		if direct {
 			stubOf[i] = -1
 			continue
@@ -258,7 +526,7 @@ func (s *structurer) switchTerm(x *ir.Block, t ir.Terminator, ri *regionInfo) {
 // directBranch returns the branch depth of an arg-free edge targeting an enclosing loop or merge
 // block inside the same region.
 func (s *structurer) directBranch(x *ir.Block, e ir.Edge, ri *regionInfo) (uint32, bool) {
-	if len(e.Args) != 0 || s.plan.region[e.To] != ri.entry {
+	if len(e.Args) != 0 || s.plan.region[e.To] != ri.entry || s.rot[e.To] != nil {
 		return 0, false
 	}
 	if ri.rpo[e.To] <= ri.rpo[x] {
@@ -317,6 +585,23 @@ func (s *structurer) branch(src *ir.Block, e ir.Edge, ri *regionInfo) {
 	}
 	switch {
 	case ri.rpo[t] <= ri.rpo[src]:
+		if r := s.rot[t]; r != nil {
+			if fc.values(t) != nil {
+				return
+			}
+			if r.bodyIsTrue {
+				fc.cond(t.Term.Cond)
+			} else {
+				fc.condNot(t.Term.Cond)
+			}
+			d := s.depth(ctxLoop, t)
+			a.BrIf(d)
+			fc.setEnd = 0
+			if d > 0 {
+				a.Br(s.depth(ctxRotExit, t))
+			}
+			return
+		}
 		a.Br(s.depth(ctxLoop, t))
 	case ri.merge[t]:
 		a.Br(s.depth(ctxBlock, t))

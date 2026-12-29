@@ -1,14 +1,15 @@
 import { completeRevive } from './test-voxel-territory-fieldwork.mjs';
 import { checkPlayerInput } from './test-voxel-territory-input.mjs';
 import assert from 'node:assert/strict';
-import { spawns } from '../ui/js/desktop/apps/voxel-territory/maps.js';
-import { createMatch, step, fire, giveOrder, snapshot } from '../ui/js/desktop/apps/voxel-territory/match.js';
+import { spawns, STEP } from '../ui/js/desktop/apps/voxel-territory/maps.js';
+import { createMatch, step, spawn, fire, giveOrder, snapshot } from '../ui/js/desktop/apps/voxel-territory/match.js';
 import { simulationClock } from '../ui/js/desktop/apps/voxel-territory/simulation-clock.js';
 import { collect, dropPack, revive, postTick } from '../ui/js/desktop/apps/voxel-territory/supplies.js';
 import { activate } from '../ui/js/desktop/apps/voxel-territory/devices.js';
 import { incapacitate, damage, refresh, health, points, contactZone, SENSE } from '../ui/js/desktop/apps/voxel-territory/rules.js';
 import { clear, field, nearest } from '../ui/js/desktop/apps/voxel-territory/world.js';
 import { think } from '../ui/js/desktop/apps/voxel-territory/squad.js';
+import { useEquipment } from '../ui/js/desktop/apps/voxel-territory/tactics.js';
 
 function setup(options = {}) {
     const g = createMatch(options);
@@ -160,6 +161,7 @@ function casualties() {
     assert.equal(p.hp, 0);
     assert.ok(completeRevive(g, responder));
     assert.equal(p.hp, 60);
+    assert.equal(p.shield, g.time + 2, 'reviving does not grant a full spawn shield');
     assert.equal(responder.syringes, 9);
     assert.equal(responder.xp[1], 4);
     assert.equal(g.order, null);
@@ -213,7 +215,45 @@ function deadlines() {
         step(g);
         assert.equal(p.hp > 0, mode !== 'survival');
         assert.equal(enemy.hp > 0, mode !== 'survival');
+        if (!p.hp) continue;
+        assert.equal(p.shield, deadline + 5);
+        assert.equal(enemy.shield, p.shield);
+        g.tick += 598;
+        step(g);
+        Object.assign(p, { x: -54, y: 0, z: 0, yaw: 0, pitch: -0.07 });
+        Object.assign(enemy, { x: -50, y: 0, z: 0 });
+        const hp = enemy.hp;
+        fire(g, p);
+        assert.equal(p.shield, 0, 'firing ends protection even on a miss');
+        assert.equal(enemy.hp, hp, 'the last tick before expiry is protected');
+        step(g);
+        p.next = 0;
+        fire(g, p);
+        assert.ok(enemy.hp < hp, 'the first tick at five seconds is vulnerable');
     }
+    const { g, p } = setup({ role: 4 });
+    assert.ok(activate(g, p, 'satchel'));
+    // At this offset adding five seconds to the float clock can cost an extra tick.
+    g.tick = 1206;
+    g.time = g.tick * STEP;
+    spawn(g, p);
+    assert.equal(p.shield, (g.tick + 600) * STEP);
+    assert.ok(activate(g, p, 'satchel'));
+    assert.equal(g.devices[0].until, g.time);
+    assert.equal(p.shield, 0, 'detonating a previously planted satchel ends protection');
+
+    const { g: game, p: bot, enemy: target } = setup();
+    bot.human = false;
+    spawn(game, bot);
+    Object.assign(bot, { x: -56, z: 0, yaw: 0, target });
+    target.x = -44;
+    game.tick = 239;
+    game.time = game.tick * STEP;
+    assert.equal(useEquipment(game, bot), false);
+    game.tick++;
+    game.time = game.tick * STEP;
+    assert.ok(useEquipment(game, bot), 'spawn protection does not delay a bot launcher for five seconds');
+    assert.equal(bot.shield, 0);
 }
 
 function progression() {

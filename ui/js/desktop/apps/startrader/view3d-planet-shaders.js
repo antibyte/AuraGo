@@ -337,6 +337,8 @@
         '  }',
         '  float diff = smoothstep(-0.1, 0.3, ndl) * (0.4 + 0.6 * max(ndl, 0.0)), x = (ndl - 0.06) / 0.13;',
         '  vec3 col = t.rgb * mix(vec3(0.8, 0.87, 1.0), vec3(1.0), clamp(shade, 0.0, 1.0)) * (ambient * vec3(0.7, 0.85, 1.25) + 0.92 * shade * diff * uLightCol * mix(vec3(1.0), vec3(1.25, 0.72, 0.42), 0.7 * exp(-x * x)));',
+        '  float silver = pow(max(0.0, -dot(L, V)), 5.0) * smoothstep(-0.2, 0.26, ndl) * (1.0 - shade * 0.5);',
+        '  col += vec3(1.0, 0.76, 0.52) * silver * (0.32 + 0.5 * (1.0 - a));',
         '  gl_FragColor = vec4(enc(knee(col)), a * smoothstep(0.04, 0.34, dot(P, V)));',
         '}'
     ].join('\n');
@@ -350,8 +352,12 @@
         '  float nv = clamp(dot(N, V), 0.0, 1.0), b = uShell * sqrt(1.0 - nv * nv), h = clamp((b - 1.0) / (uShell - 1.0), 0.0, 1.0);',
         '  float path = b < 1.0 ? mix(uHaze, 1.0, pow(1.0 - sqrt(1.0 - b * b), 2.4)) : exp(-4.2 * h) * (1.0 - smoothstep(0.35, 1.0, h));',
         '  float s = dot(N, L), x = (s - 0.0) / 0.16, day = smoothstep(-0.3, 0.45, s), dusk = exp(-x * x);',
-        '  float a = clamp(uK * path * day * (0.85 + 0.9 * pow(max(-dot(L, V), 0.0), 3.0)), 0.0, 1.0);',
-        '  vec3 col = mix(uColor * 1.05, vec3(1.0, 0.42, 0.16), 0.62 * dusk * path);',
+        /* A thin blue airglow behind the terminator, with a warmer forward-scattering layer on the sunlit limb. */
+        '  float glow = exp(-abs(b - 1.001) * 112.0) * (1.0 - smoothstep(0.65, 1.0, h));',
+        '  float forward = pow(max(-dot(L, V), 0.0), 4.0);',
+        '  float a = clamp(uK * (path * (0.085 + day * (0.79 + forward)) + glow * (0.21 + 0.24 * dusk)), 0.0, 1.0);',
+        '  vec3 scatter = mix(mix(uColor, vec3(0.08, 0.39, 0.95), 0.42), uColor * 1.12, day);',
+        '  vec3 col = mix(scatter, vec3(1.0, 0.4, 0.14), 0.82 * dusk * path) + glow * day * vec3(0.18, 0.2, 0.25);',
         '  gl_FragColor = vec4(enc(min(col, vec3(0.96))) * a, 0.55 * a);',
         '}'
     ].join('\n');

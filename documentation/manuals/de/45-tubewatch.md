@@ -12,7 +12,9 @@ bekommst.
 
 TubeWatch läuft wie jede andere Desktop-App im Browser, arbeitet aber serverseitig weiter, auch wenn du
 das Fenster schließt. Die App hat keinen eigenen Konfigurationsschalter: Sie läuft, sobald der Virtual
-Desktop läuft (`virtual_desktop.enabled`). Ihre Daten liegen in `tubewatch.db` im Datenverzeichnis deiner
+Desktop läuft (`virtual_desktop.enabled`), und sie folgt diesem Schalter auch im laufenden Betrieb:
+Einschalten startet TubeWatch, Ausschalten beendet es. Ihre Daten liegen in `tubewatch.db` im
+Datenverzeichnis deiner
 Installation, die Vorschaubilder daneben in `tubewatch/thumbs/`.
 
 ## Inhaltsverzeichnis
@@ -37,7 +39,8 @@ Installation, die Vorschaubilder daneben in `tubewatch/thumbs/`.
 ## Öffnen und starten
 
 TubeWatch ist fester Bestandteil des Virtual Desktop und hat keinen Schalter. Aktiviert ist sie, sobald
-der Virtual Desktop läuft (`virtual_desktop.enabled`).
+der Virtual Desktop läuft (`virtual_desktop.enabled`); schaltest du den Desktop im laufenden Betrieb ein
+oder aus, startet oder endet TubeWatch mit.
 
 | Schritt | Was du tust |
 | --- | --- |
@@ -93,7 +96,9 @@ auf 0 steht.
 
 Die Videoliste nimmt den restlichen Platz ein. Die Oberfläche lädt selbstständig nach: alle 60 Sekunden
 und zusätzlich, sobald du in den Tab zurückkehrst. Such- und Filterzeile bleiben dabei stehen, damit
-Eingabe und Fokus beim Nachladen nicht verloren gehen.
+Eingabe und Fokus beim Nachladen nicht verloren gehen. Mehrere offene TubeWatch-Fenster teilen sich
+einen Timer und eine Zustandsabfrage; ist der Zustand unverändert, antwortet der Server mit „nicht
+geändert“, und es wird nichts neu geladen.
 
 ## Kanäle anlegen und verwalten
 
@@ -128,7 +133,10 @@ Hinter dem **⋯** neben einem Kanal liegen vier Einträge: **Modus** (alle drei
 **Shorts einbeziehen** (standardmäßig aus), **Pausieren** beziehungsweise **Fortsetzen** und
 **Entfernen**. Ein gepauserter Kanal wird nicht geprüft und trägt das Zeichen **⏸**. Entfernen löscht
 den Kanal mit seinen Videos, Zusammenfassungen, Aufträgen und zwischengespeicherten Bildern; die App
-fragt vorher nach.
+fragt vorher nach. Das Menü ist vollständig mit der Tastatur bedienbar: Der erste aktive Eintrag bekommt
+den Fokus, Pfeiltasten, Pos1, Ende und Tab wechseln zwischen den Einträgen, Escape schließt das Menü und
+gibt den Fokus an den **⋯**-Knopf zurück. Während eine Änderung an einem Kanal läuft, sind seine Einträge
+gesperrt; ist sie übernommen, meldet die App „Kanal aktualisiert.“.
 
 Ein **⚠** an einem Kanal bedeutet: Der Feed liefert seit drei Prüfungen in Folge nichts Brauchbares.
 Meist wurde der Kanal gelöscht oder umbenannt. Entferne ihn und lege ihn neu an.
@@ -154,7 +162,8 @@ Suchfeld und Statusfilter wirken zusammen. Passt nichts, bietet die Liste **Filt
 Wählst du in der Seitenleiste einen Kanal, zeigt die Zeile über der Liste dessen Namen, Handle, Modus und
 die Zahl der neuen Videos; **Alle Kanäle** führt zurück. In der Kanalansicht stehen die ungesehenen Videos
 oben, darunter trennt ein **Bereits gesehen** die älteren Einträge ab. **Mehr laden** holt jeweils 50
-weitere Videos nach; der Server liefert höchstens 200 pro Anfrage.
+weitere Videos nach; die App hält höchstens 200 geladene Videos und blendet **Mehr laden** an dieser
+Grenze aus. Beim automatischen Nachladen bleiben die geladenen Zeilen erhalten.
 
 Jede Zeile kann mehr:
 
@@ -173,7 +182,10 @@ Jede Zeile kann mehr:
 
 TubeWatch prüft jeden Kanal einmal pro Intervall und verteilt die Kanäle über dieses Intervall: Jeder
 Kanal hat eine feste Phase, die aus seiner Kanal-ID abgeleitet wird, damit nicht alle im selben Moment
-geprüft werden. Das Intervall steht in den Einstellungen, Standard sind **30 Minuten**, möglich sind 10 bis
+geprüft werden. Der nächste Termin eines Kanals hält mindestens ein halbes Intervall Abstand zur
+vorherigen Prüfung, damit kein Kanal zweimal kurz hintereinander geprüft wird, und Anfragen an den
+Feed-Host von YouTube liegen mindestens zwei Sekunden auseinander. Das Intervall steht in den
+Einstellungen, Standard sind **30 Minuten**, möglich sind 10 bis
 1440. **↻ Jetzt prüfen** macht alle Kanäle sofort fällig.
 
 ### Die stille Erstprüfung
@@ -214,7 +226,9 @@ alt sind — bei älteren Videos endet der Auftrag bereits beim ersten Versuch.
 
 Premieres und Livestreams werden bis zu 48 Stunden nach der Erkennung stündlich erneut geprüft. Ist bis
 dahin nichts gestartet, endet der Auftrag als `skipped` mit dem Grund `not_published`. Videos von mehr als
-vier Stunden Länge bekommen gar keine Zusammenfassung (`skipped` mit `too_long`).
+vier Stunden Länge bekommen gar keine Zusammenfassung (`skipped` mit `too_long`); maßgeblich ist die
+Videolänge, die die Transkriptquelle meldet, oder das Ende des Transkripts, wenn keine Quelle eine Länge
+meldet.
 
 ### Woher das Transkript kommt
 
@@ -223,7 +237,7 @@ Die Quellen werden in dieser Reihenfolge befragt, bis eine antwortet:
 1. **Untertitel** über yt-dlp. Bevorzugt wird die Tonspur der Originalsprache, dann die eingestellte
    Sprache, dann Englisch.
 2. **YepAPI**, ein kostenpflichtiger Dienst. Nur wenn `yepapi.enabled` und `yepapi.youtube.enabled`
-   eingeschaltet sind.
+   eingeschaltet sind, ein YepAPI-Schlüssel im Vault liegt und das YepAPI-Budget nicht verbraucht ist.
 3. **Audio mit Sprache-zu-Text.** Dieser Schritt greift nur, wenn alle vier Bedingungen erfüllt sind:
    die Rückfalloption ist in den TubeWatch-Einstellungen eingeschaltet, `tools.video_download.allow_transcribe`
    erlaubt Downloads zum Transkribieren, ein Sprache-zu-Text-Anbieter ist eingerichtet, und das Video ist
@@ -244,8 +258,10 @@ Geschrieben wird mit dem **Haupt-LLM** oder, wenn eingerichtet, mit dem **Helfer
 werden in Teilen zusammengefasst und die Teilergebnisse am Ende zusammengeführt.
 
 Titel, Kanalname, Beschreibung, Transkript und Teilergebnisse gehen als **nicht vertrauenswürdige Daten**
-in `<external_data>`-Tags an das Modell; AuraGos Web-Inhaltsschutz prüft sie. Die Antwort wird validiert,
-bevor sie gespeichert wird; eine ungültige Antwort zählt wie ein Fehlversuch. Es gibt bis zu **drei
+in `<external_data>`-Tags an das Modell; AuraGos Web-Inhaltsschutz prüft sie. Die Antwort wird gegen die
+gewählte Länge validiert, bevor sie gespeichert wird: Ein zu langes TL;DR und zu viele Punkte werden auf
+die Grenze gekürzt, bei zu wenigen Punkten wird einmal nachgefordert, und ein Zeitstempel jenseits der
+bekannten Videolänge entfällt, der Punkt bleibt. Eine ungültige Antwort zählt wie ein Fehlversuch. Es gibt bis zu **drei
 Versuche**: nach einer Minute und nach weiteren fünf Minuten wird erneut probiert. Danach ist der Auftrag
 `failed` mit dem Grund `llm_failed` oder `invalid_summary`, und das Video bietet **Jetzt zusammenfassen**
 erneut an.
@@ -254,7 +270,9 @@ erneut an.
 
 Das Limit für automatische Zusammenfassungen steht in den Einstellungen. Standard sind **20** pro Tag,
 möglich sind 0 bis 200, und 0 schaltet automatische Zusammenfassungen ab. Ein Auftrag zählt, sobald sein
-erster Zusammenfassungsversuch beginnt; ein gescheiterter Versuch zählt mit. Das Limit wird **vor** dem
+erster Zusammenfassungsversuch beginnt; ein gescheiterter Versuch zählt mit. Zähler und Versuch werden
+in einer Transaktion geschrieben, damit ein Absturz keinen Versuch doppelt zählt oder verliert. Das Limit
+wird **vor** dem
 Transkript geprüft: Ein Auftrag über dem Limit kostet weder YepAPI noch Sprache-zu-Text und endet als
 `skipped` mit dem Grund `daily_limit`. Seitenleiste und Einstellungen zeigen den Stand des Tages.
 
@@ -265,10 +283,14 @@ Tageslimit der automatischen Zusammenfassungen. Es gibt dafür eine eigene Grenz
 
 - **50 Anfragen pro lokalem Tag**, gemeinsam für die App und das Agentenwerkzeug.
 - Nur eine Anfrage, die wirklich einen Auftrag anlegt, zählt; ein bereits laufender Auftrag zählt nicht.
+  Prüfung, Auftrag und Zähler werden in einer Transaktion geschrieben, damit zwei parallele Anfragen bei
+  Stand 49 nicht beide durchkommen.
+- Ein wartender automatischer Auftrag wird vorgezogen und startet sofort; das zählt gegen die 50.
 - Nach 50 Anfragen antwortet die App mit „Gerade zu viele Anfragen“.
 - Nachdem ein Auftrag für dieses Video beendet wurde, ist das Video **10 Minuten** gesperrt — egal, ob
   die Zusammenfassung gelungen ist, kein Transkript da war, der Auftrag scheiterte oder übersprungen
-  wurde. Hatte das Video nur eine Benachrichtigung, ist es sofort wieder frei.
+  wurde. Gerechnet wird ab dem Ende des Auftrags, nicht ab dem letzten Zustellversuch. Hatte das Video
+  nur eine Benachrichtigung, ist es sofort wieder frei.
 
 ### Die Zustände eines Auftrags
 
@@ -320,9 +342,12 @@ ihren Zeitstempeln; der Link steht oben, damit das Kürzen ihn nicht wegnimmt. I
 gehen nur Titel und Link hinaus. E-Mail braucht genau eine einfache Adresse, alles andere ist eine
 fehlgeschlagene Zustellung.
 
-Eine gescheiterte Zustellung wird nach zwei Minuten einmal wiederholt. Scheitert auch dieser Versuch, gilt
-die Zustellung als fehlgeschlagen, und das Video zeigt **Zustellung fehlgeschlagen**. Die Zusammenfassung
-selbst wird nie gelöscht.
+Eine gescheiterte Zustellung wird nach zwei Minuten einmal wiederholt. Der Zeitpunkt der Wiederholung wird
+beim Auftrag gespeichert, damit ein Neustart während der Wartezeit weder die Wiederholung verliert noch
+sie doppelt sendet. Scheitert auch dieser Versuch, gilt die Zustellung als fehlgeschlagen, und das Video
+zeigt **Zustellung fehlgeschlagen**. Die Zusammenfassung selbst wird nie gelöscht. Eine Zustellung
+schreibt nur ihre eigenen Felder und nur, solange der Auftrag fertig und die Zustellung offen ist — eine
+in der Zwischenzeit angeforderte Zusammenfassung wird dadurch nicht überschrieben.
 
 Wohin zugestellt wird, entscheidest **nur du** in den Einstellungen. Keine Modellantwort, kein Agent und
 kein API-Aufruf kann einen Chat, ein Thema oder eine Adresse wählen.
@@ -339,8 +364,9 @@ Abonnements) und wählst in der App **CSV importieren** mit der Datei `subscript
 - Der Bericht nennt hinzugefügte Kanäle, Duplikate und fehlgeschlagene Zeilen und listet die Gründe der
   ersten 20 Fehler auf.
 - Ein Kanal, der schon in der Liste steht, zählt als Duplikat und ist kein Fehler.
-- Die Prüfungen der importierten Kanäle werden um drei Sekunden versetzt geplant, damit der Import
-  YouTube nicht überrennt.
+- Die Prüfungen der importierten Kanäle werden um drei Sekunden versetzt geplant; zusätzlich liegen
+  Anfragen an den Feed-Host von YouTube mindestens zwei Sekunden auseinander, damit der Import YouTube
+  nicht überrennt.
 - Ist die Grenze von 1000 Kanälen erreicht, werden die restlichen Zeilen als fehlgeschlagen mit dem Grund
   „channel_limit“ gezählt.
 
@@ -385,7 +411,7 @@ selbst ab, es arbeitet ausschließlich auf der Liste, die TubeWatch schon führt
 | `add_channel` | Beobachtet einen neuen Kanal. Die vorhandenen Videos werden bei der ersten Prüfung still gespeichert; neu ist erst, was später hochgeladen wird. | `input` (Handle, Kanal- oder Videoadresse, `UC…`), `mode` (`list`, `notify`, `summarize`), `include_shorts` (Standard false) |
 | `remove_channel` | Entfernt einen Kanal mit seinen Videos, Zusammenfassungen und Bildern. | `id` (`UC…` aus `list_channels`) |
 | `set_mode` | Wechselt den Modus eines Kanals. | `id`, `mode`, optional `include_shorts` |
-| `summarize_video` | Liefert die Zusammenfassung eines gelisteten Videos oder fordert sie an. | `video` (Adresse oder 11-stellige Video-ID) |
+| `summarize_video` | Liefert die Zusammenfassung eines gelisteten Videos oder fordert sie an; die Antwort nennt den Auftragszustand, `next_run_at` (sofern der Auftrag einen hat) und ob ein wartender Auftrag vorgezogen wurde. | `video` (Adresse oder 11-stellige Video-ID) |
 
 Grenzen, die der Agent zu sehen bekommt:
 
@@ -393,7 +419,8 @@ Grenzen, die der Agent zu sehen bekommt:
   `duplicate` und verweist auf `set_mode`.
 - Die Liste fasst höchstens 1000 Kanäle; der Agent wird dann aufgefordert, erst einen Kanal zu entfernen.
 - Es laufen nur **zwei** Kanalauflösungen gleichzeitig; ein dritter Versuch antwortet `rate_limited`.
-- Ein Auftrag, der vor weniger als 10 Minuten endete, kann nicht erneut angefordert werden.
+- Ein Auftrag, der vor weniger als 10 Minuten endete, kann nicht erneut angefordert werden; die Sperre
+  rechnet ab dem Ende des Auftrags, nicht ab dem letzten Zustellversuch.
 - Nach 50 manuellen Zusammenfassungen an einem Tag verweist das Werkzeug auf den nächsten Tag.
 - Ist ein Video nicht gelistet, meldet das Werkzeug `not_listed` und schlägt `add_channel` mit der
   Videoadresse vor.
@@ -418,7 +445,7 @@ TubeWatch darf und was es kann.
 
 | Schalter | Wirkung |
 | --- | --- |
-| `virtual_desktop.enabled` | Der Virtual Desktop läuft — TubeWatch startet mit. |
+| `virtual_desktop.enabled` | Der Virtual Desktop läuft — TubeWatch startet und endet mit ihm, auch ohne Neustart. |
 | `virtual_desktop.allow_agent_control` | Ohne diesen Schalter bekommt der Agent das Werkzeug `tubewatch` nicht. |
 | `virtual_desktop.readonly` | Der Desktop ist schreibgeschützt; TubeWatch bleibt lesbar, jede Änderung wird abgelehnt. |
 | `tools.virtual_desktop.enabled` | Das Desktop-Werkzeug ist eingeschaltet. |
@@ -445,8 +472,12 @@ Im Einstellungsdialog der App sind die Felder in vier Gruppen sortiert:
 | Sprache-zu-Text | Maximale Videolänge für Sprache-zu-Text (Minuten), 5 bis 240 | 60 |
 
 Fehlt eine Voraussetzung, nennt das Fenster sie: „yt-dlp fehlt: Untertitel-Transkripte werden
-übersprungen“, „YepAPI ist aus: Der kostenpflichtige Transkriptschritt wird übersprungen“, „Sprache-zu-Text
-ist nicht verfügbar: Der Audioschritt wird übersprungen“ oder „Es ist kein Helfer-LLM eingerichtet“.
+übersprungen“, „YepAPI ist nicht verfügbar: Der kostenpflichtige Transkriptschritt wird übersprungen“,
+„Sprache-zu-Text ist nicht verfügbar: Der Audioschritt wird übersprungen“ oder „Es ist kein Helfer-LLM
+eingerichtet“.
+
+Diese Hinweise und die Liste der Zustellkanäle benutzen dieselben Prüfungen wie die Transkriptkette
+und die Sender — bei YepAPI also beide Schalter, einen Schlüssel und ein Budget, das nicht verbraucht ist.
 
 Mögliche Zusammenfassungssprachen sind Tschechisch, Dänisch, Deutsch, Griechisch, Englisch, Spanisch,
 Französisch, Hindi, Italienisch, Japanisch, Niederländisch, Norwegisch, Polnisch, Portugiesisch,
@@ -475,12 +506,13 @@ Schwedisch und Chinesisch.
 | --- | --- |
 | „Für diese Eingabe wurde kein YouTube-Kanal gefunden.“ | Handle oder Adresse falsch geschrieben. Nutze die `UC…`-ID oder die Adresse eines Videos aus dem Kanal. |
 | „YouTube verlangt eine Cookie-Zustimmung.“ | YouTube hat seine Consent-Seite gezeigt. Nimm den Kanal über seine `UC…`-ID oder eine Videoadresse auf. |
-| „Gerade zu viele Anfragen.“ | Zwei Kanäle werden bereits aufgelöst, oder YouTube drosselt. Warte eine Minute. |
-| „Dieser Kanal ist bereits in Ihrer Liste.“ | Der Kanal wird beobachtet. Ändere den Modus über das Kanalmenü. |
+| „Gerade zu viele Anfragen.“ | Zwei Kanäle werden bereits aufgelöst oder YouTube drosselt: Warte ein paar Minuten. Die 50 manuellen Zusammenfassungen des Tages sind verbraucht: Sie werden am nächsten lokalen Tag wieder frei. Oder der letzte Auftrag für das Video endete vor weniger als 10 Minuten: Warte die Sperre ab. |
+| „Dieser Kanal ist bereits in deiner Liste.“ | Der Kanal wird beobachtet. Ändere den Modus über das Kanalmenü. |
 | **⚠** an einem Kanal | Der Feed liefert seit drei Prüfungen nichts. Meist ist der Kanal gelöscht oder umbenannt: entfernen und neu anlegen. |
 | Oben steht „YouTube begrenzt Anfragen“ | Alle Prüfungen pausieren für eine Stunde. Danach laufen sie von selbst weiter. |
 | Oben steht „YouTube meldet Serverfehler“ | Die Prüfungen pausieren für 15 Minuten. |
 | **Kein Transkript** (`no_transcript`) | Es gab keine Untertitel. Schalte YepAPI oder die Sprache-zu-Text-Rückfalloption ein, oder benutze später **Jetzt zusammenfassen**. |
+| **Übersprungen** (`skipped` mit `disabled`) | Es ist keine Transkriptquelle verfügbar: yt-dlp fehlt und weder YepAPI noch Sprache-zu-Text sind eingeschaltet. Aktiviere eine Quelle und benutze **Jetzt zusammenfassen**. |
 | „Tageslimit erreicht“ (`daily_limit`) | Höhere Grenze in den Einstellungen setzen oder **Jetzt zusammenfassen** nutzen — das zählt nicht gegen das Limit. |
 | **Jetzt zusammenfassen** tut nichts | Der letzte Auftrag für dieses Video ist weniger als 10 Minuten her. |
 | „Modellfehler“ oder „ungültige Zusammenfassung“ | Drei Versuche sind gescheitert. Prüfe das Haupt-LLM (oder das Helfer-LLM) in der Config und versuche es manuell erneut. |

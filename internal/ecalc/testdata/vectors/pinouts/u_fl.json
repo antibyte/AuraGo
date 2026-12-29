@@ -1,0 +1,39 @@
+{
+  "pinout": "u_fl",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 1,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "RF",
+          "type": "signal",
+          "ref": "Hirose U.FL series catalogue, U.FL-R-SMT and mating plug · Campbell Scientific, RF connectors"
+        },
+        {
+          "number": "2",
+          "name": "SHIELD",
+          "type": "ground",
+          "ref": "Hirose U.FL series catalogue, U.FL-R-SMT and mating plug · Campbell Scientific, RF connectors"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "U.FL-R-SMT",
+          "ref": "Hirose U.FL series catalogue, U.FL-R-SMT and mating plug · Campbell Scientific, RF connectors"
+        },
+        {
+          "param": "interface",
+          "text": "50 Ω",
+          "ref": "Hirose U.FL series catalogue, U.FL-R-SMT and mating plug · Campbell Scientific, RF connectors"
+        }
+      ]
+    }
+  ]
+}

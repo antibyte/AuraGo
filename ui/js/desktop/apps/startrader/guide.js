@@ -271,6 +271,9 @@
             if (sel) return pick('buy_press', 'buy', { target: { kind: 'buy' } });
             // the strip above the goods does it with one press, and the way is planned as well
             const deal = topDeal(world, dock);
+            if (ui.planner && deal && deal.kind === 'buy') return pick('buy_deal', 'buy', {
+                textKey: 'startrader.guide.plan_buy', target: { kind: 'planner' }, action: { planner: true }
+            });
             if (deal && deal.kind === 'buy') return pick('buy_deal', 'buy', { target: { kind: 'deal' } });
             if (sug && sug.pct > 0) return pick('buy_pick', 'buy', { params: { goodKey: goodKey, pct: sug.pct }, target: { kind: 'good', id: sug.id }, action: { tab: 'market', params: { commodity: sug.id } } });
             return pick('buy_pick_any', 'buy', { params: { goodKey: goodKey }, target: sug ? { kind: 'good', id: sug.id } : null, action: sug ? { tab: 'market', params: { commodity: sug.id } } : null });
@@ -280,6 +283,10 @@
             if (ui.mapReady) return pick('plan_set', 'plan', { target: { kind: 'setCourse' } });
             const name = exampleSystem(world);
             return pick(name ? 'plan_pick' : 'plan_pick_any', 'plan', { params: { system: name } });
+        }
+        const dest = safe(() => ST.course.destination(world), null);
+        if (dest && dest.id !== world.loc.dock && (!done.land || (dest.dock && heldCargo(world)))) {
+            return pick('launch', 'land', { textKey: 'startrader.guide.plan_fly', params: { dock: dest.name }, target: { kind: 'fly' } });
         }
         if (!done.land) return pick('launch', 'land', { target: { kind: 'launch' } });
         // sell
@@ -295,6 +302,9 @@
         const selOk = !!selected && !!cargo[selected] && cargo[selected].qty > 0 && !!m && !!m.goods && !!m.goods[selected]
             && m.goods[selected].sell > costPerUnit(cargo[selected]);
         if (selOk) return pick('sell_press', 'sell', { target: { kind: 'sell' } });
+        if (ui.planner && top && top.kind === 'sell' && top.here && top.profit > 0) return pick('sell_deal', 'sell', {
+            textKey: 'startrader.guide.plan_sell', target: { kind: 'planner' }, action: { planner: true }
+        });
         if (top && top.kind === 'sell' && top.here && top.profit > 0) return pick('sell_deal', 'sell', { target: { kind: 'deal' } });
         return pick('sell_pick', 'sell', { params: { goodKey: ST.goods.nameKey(sug.id) }, target: { kind: 'good', id: sug.id }, action: { tab: 'market', params: { commodity: sug.id } } });
     }

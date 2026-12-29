@@ -20,5 +20,6 @@
   "startrader.flightguide.key_auto": "Viaggio rapido",
   "startrader.flightguide.key_jump": "Salto",
   "startrader.flightguide.key_land": "Atterra",
-  "startrader.flightguide.key_help": "Aiuto"
+  "startrader.flightguide.key_help": "Aiuto",
+  "startrader.flightguide.goal_fight": "Tieni premuto Attacca per sparare. Quando l’arco diventa turchese, blocca con l’impulso dello scudo {key}."
 }

@@ -18,9 +18,11 @@ import (
 	"aurago/internal/dbutil"
 )
 
-const schemaVersion = 1
+const schemaVersion = 2
 
-const schemaSQL = `CREATE TABLE IF NOT EXISTS channels (
+// schemaV1 creates the original tables. Later versions only add columns, so an existing database keeps
+// its rows and gains the new columns through the migration list below.
+const schemaV1 = `CREATE TABLE IF NOT EXISTS channels (
     id TEXT PRIMARY KEY, title TEXT NOT NULL, handle TEXT NOT NULL DEFAULT '', mode TEXT NOT NULL DEFAULT 'list',
     include_shorts INTEGER NOT NULL DEFAULT 0, paused INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'pending',
     last_error TEXT NOT NULL DEFAULT '', failures INTEGER NOT NULL DEFAULT 0, last_polled_at INTEGER NOT NULL DEFAULT 0,
@@ -43,13 +45,39 @@ CREATE INDEX IF NOT EXISTS jobs_delivery ON jobs(delivery);
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);`
 
+// migration is one schema step: stmts run in order and user_version is set to version afterwards.
+type migration struct {
+	version int
+	stmts   []string
+}
+
+// migrations is append-only: an entry is never edited once a release shipped it, because user_version
+// is the only record of which steps a database already has.
+var migrations = []migration{
+	{1, []string{schemaV1}},
+	{2, []string{
+		// A re-seed request survives a poll that was already running when Include Shorts was switched on.
+		`ALTER TABLE channels ADD COLUMN reseed_generation INTEGER NOT NULL DEFAULT 0`,
+		// The single delivery retry keeps its two-minute spacing across a restart.
+		`ALTER TABLE jobs ADD COLUMN delivery_next_at INTEGER NOT NULL DEFAULT 0`,
+		// The manual cooldown counts from the end of a job, not from its last delivery attempt.
+		`ALTER TABLE jobs ADD COLUMN finished_at INTEGER NOT NULL DEFAULT 0`,
+	}},
+}
+
 const (
-	channelCols = `c.id, c.title, c.handle, c.mode, c.include_shorts, c.paused, c.status, c.last_error, c.failures, c.last_polled_at, c.next_poll_at, c.avatar_url, c.created_at, (SELECT COUNT(*) FROM videos v WHERE v.channel_id = c.id AND v.seen = 0)`
-	videoSelect = `SELECT v.id, v.channel_id, COALESCE(c.title, ''), v.title, v.description, v.published_at, v.detected_at, v.is_short, v.seen, v.seeded, v.summary_json,
- j.state, j.reason, j.attempts, j.caption_tries, j.manual, j.source, j.next_run_at, j.delivery, j.delivery_error, j.created_at, j.updated_at
+	// channelCols reads one channel; the unseen counter stays a targeted subquery for the single-row case.
+	channelCols = `c.id, c.title, c.handle, c.mode, c.include_shorts, c.paused, c.status, c.last_error, c.failures, c.last_polled_at, c.next_poll_at, c.avatar_url, c.created_at, (SELECT COUNT(*) FROM videos v WHERE v.channel_id = c.id AND v.seen = 0), c.reseed_generation`
+	channelFrom = ` FROM channels c `
+	// List queries read the unseen counters of every channel in one pass instead of one subquery per row.
+	channelColsList = `c.id, c.title, c.handle, c.mode, c.include_shorts, c.paused, c.status, c.last_error, c.failures, c.last_polled_at, c.next_poll_at, c.avatar_url, c.created_at, COALESCE(u.unseen, 0), c.reseed_generation`
+	channelFromList = ` FROM channels c LEFT JOIN (SELECT channel_id, COUNT(*) AS unseen FROM videos WHERE seen = 0 GROUP BY channel_id) u ON u.channel_id = c.id `
+	videoSelect     = `SELECT v.id, v.channel_id, COALESCE(c.title, ''), v.title, v.description, v.published_at, v.detected_at, v.is_short, v.seen, v.seeded, v.summary_json,
+ j.state, j.reason, j.attempts, j.caption_tries, j.manual, j.source, j.next_run_at, j.delivery, j.delivery_error, j.created_at, j.updated_at, j.delivery_next_at, j.finished_at
  FROM videos v LEFT JOIN channels c ON c.id = v.channel_id LEFT JOIN jobs j ON j.video_id = v.id `
-	jobCols    = `video_id, state, reason, attempts, caption_tries, manual, source, next_run_at, delivery, delivery_error, created_at, updated_at`
-	jobInsert  = `INSERT INTO jobs(` + jobCols + `) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`
+	jobCols    = `video_id, state, reason, attempts, caption_tries, manual, source, next_run_at, delivery, delivery_error, created_at, updated_at, delivery_next_at, finished_at`
+	jobInsert  = `INSERT INTO jobs(` + jobCols + `) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
+	jobUpdate  = `UPDATE jobs SET state=?, reason=?, attempts=?, caption_tries=?, manual=?, source=?, next_run_at=?, delivery=?, delivery_error=?, updated_at=?, delivery_next_at=?, finished_at=? WHERE video_id=?`
 	metaUpsert = `INSERT INTO meta(key,value) VALUES(?,?),(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value`
 )
 
@@ -69,9 +97,9 @@ func OpenStore(path string) (*Store, error) {
 	if err != nil {
 		return nil, fmt.Errorf("open tubewatch database: %w", err)
 	}
-	fail := func(format string, err error) (*Store, error) {
+	fail := func(format string, args ...any) (*Store, error) {
 		_ = db.Close()
-		return nil, fmt.Errorf(format, err)
+		return nil, fmt.Errorf(format, args...)
 	}
 	var version int
 	if err := db.QueryRow("PRAGMA user_version").Scan(&version); err != nil {
@@ -86,18 +114,38 @@ func OpenStore(path string) (*Store, error) {
 			return fail("back up tubewatch database before migration: %w", err)
 		}
 	}
-	if _, err := db.Exec(schemaSQL); err != nil {
-		return fail("migrate tubewatch database: %w", err)
-	}
-	if version < schemaVersion {
-		if _, err := db.Exec(fmt.Sprintf("PRAGMA user_version=%d", schemaVersion)); err != nil {
-			return fail("set tubewatch database version: %w", err)
+	for _, m := range migrations {
+		if m.version <= version {
+			continue
+		}
+		if err := applyMigration(db, m); err != nil {
+			return fail("migrate tubewatch database to version %d: %w", m.version, err)
 		}
 	}
 	if _, err := db.Exec(`UPDATE jobs SET state='queued' WHERE state IN ('transcript','summarizing')`); err != nil {
 		return fail("requeue interrupted tubewatch jobs: %w", err)
 	}
 	return &Store{db: db, now: time.Now}, nil
+}
+
+// applyMigration runs one schema step and its user_version in a single transaction. user_version is the only
+// record of which steps a database already has, so a step that fails half way would make every later start
+// fail on "duplicate column name"; with the transaction the database stays exactly as it was.
+func applyMigration(db *sql.DB, m migration) error {
+	tx, err := db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	for _, stmt := range m.stmts {
+		if _, err := tx.Exec(stmt); err != nil {
+			return err
+		}
+	}
+	if _, err := tx.Exec(fmt.Sprintf("PRAGMA user_version=%d", m.version)); err != nil {
+		return err
+	}
+	return tx.Commit()
 }
 
 func (s *Store) Close() error { return s.db.Close() }
@@ -150,17 +198,18 @@ func scanChannel(r rowScanner) (Channel, error) {
 	var c Channel
 	var mode, status, avatar string
 	var shorts, paused int
-	var polled, next, created int64
-	if err := r.Scan(&c.ID, &c.Title, &c.Handle, &mode, &shorts, &paused, &status, &c.LastError, &c.Failures, &polled, &next, &avatar, &created, &c.Unseen); err != nil {
+	var polled, next, created, reseed int64
+	if err := r.Scan(&c.ID, &c.Title, &c.Handle, &mode, &shorts, &paused, &status, &c.LastError, &c.Failures, &polled, &next, &avatar, &created, &c.Unseen, &reseed); err != nil {
 		return Channel{}, err
 	}
 	c.Mode, c.Status, c.IncludeShorts, c.Paused, c.HasAvatar = Mode(mode), ChannelStatus(status), shorts != 0, paused != 0, avatar != ""
 	c.LastPolledAt, c.NextPollAt, c.CreatedAt = timeOf(polled), timeOf(next), timeOf(created)
+	c.reseedGen = reseed
 	return c, nil
 }
 
 func (s *Store) queryChannels(ctx context.Context, tail string, args ...any) ([]Channel, error) {
-	rows, err := s.db.QueryContext(ctx, "SELECT "+channelCols+" FROM channels c "+tail, args...)
+	rows, err := s.db.QueryContext(ctx, "SELECT "+channelColsList+channelFromList+tail, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -176,15 +225,53 @@ func (s *Store) queryChannels(ctx context.Context, tail string, args ...any) ([]
 	return out, rows.Err()
 }
 
+const channelInsert = `INSERT INTO channels(id,title,handle,mode,include_shorts,paused,status,last_error,failures,last_polled_at,next_poll_at,avatar_url,created_at)
+VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING`
+
+func channelArgs(c Channel, avatarURL string) []any {
+	return []any{c.ID, c.Title, c.Handle, string(c.Mode), boolInt(c.IncludeShorts), boolInt(c.Paused),
+		string(c.Status), c.LastError, c.Failures, unixOf(c.LastPolledAt), unixOf(c.NextPollAt), avatarURL, unixOf(c.CreatedAt)}
+}
+
 func (s *Store) InsertChannel(ctx context.Context, c Channel, avatarURL string) error {
-	res, err := s.db.ExecContext(ctx, `INSERT INTO channels(id,title,handle,mode,include_shorts,paused,status,last_error,failures,last_polled_at,next_poll_at,avatar_url,created_at)
-VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING`, c.ID, c.Title, c.Handle, string(c.Mode), boolInt(c.IncludeShorts), boolInt(c.Paused),
-		string(c.Status), c.LastError, c.Failures, unixOf(c.LastPolledAt), unixOf(c.NextPollAt), avatarURL, unixOf(c.CreatedAt))
+	res, err := s.db.ExecContext(ctx, channelInsert, channelArgs(c, avatarURL)...)
 	return affected(res, err, ErrDuplicate)
 }
 
+// InsertChannelCapped adds a channel unless max channels are stored. The count and the insert share one
+// transaction, so two parallel adds cannot both take the last free slot: an existing channel answers
+// ErrDuplicate, a full table ErrTooLarge.
+func (s *Store) InsertChannelCapped(ctx context.Context, c Channel, avatarURL string, max int) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	var exists, n int
+	if err := tx.QueryRowContext(ctx, "SELECT COUNT(*) FROM channels WHERE id = ?", c.ID).Scan(&exists); err != nil {
+		return err
+	}
+	if exists > 0 {
+		return ErrDuplicate
+	}
+	if err := tx.QueryRowContext(ctx, "SELECT COUNT(*) FROM channels").Scan(&n); err != nil {
+		return err
+	}
+	if n >= max {
+		return fmt.Errorf("%w: at most %d channels", ErrTooLarge, max)
+	}
+	res, err := tx.ExecContext(ctx, channelInsert, channelArgs(c, avatarURL)...)
+	if err != nil {
+		return err
+	}
+	if rows, _ := res.RowsAffected(); rows == 0 {
+		return ErrDuplicate
+	}
+	return tx.Commit()
+}
+
 func (s *Store) Channel(ctx context.Context, id string) (Channel, error) {
-	c, err := scanChannel(s.db.QueryRowContext(ctx, "SELECT "+channelCols+" FROM channels c WHERE c.id = ?", id))
+	c, err := scanChannel(s.db.QueryRowContext(ctx, "SELECT "+channelCols+channelFrom+" WHERE c.id = ?", id))
 	if errors.Is(err, sql.ErrNoRows) {
 		return Channel{}, ErrNotFound
 	}
@@ -237,8 +324,8 @@ type ChannelSettingsUpdate struct {
 }
 
 // UpdateChannelSettings applies u in one statement. Turning include_shorts on re-seeds the channel
-// (status pending, due now) and unpausing makes it due now; both are decided against the stored row, so a
-// concurrent poller result in status/next_poll_at is never overwritten by a stale snapshot.
+// (status pending, due now) and bumps reseed_generation, so a poll that was already running cannot
+// overwrite the re-seed with its stale result; unpausing makes the channel due now.
 func (s *Store) UpdateChannelSettings(ctx context.Context, id string, u ChannelSettingsUpdate, now time.Time) error {
 	var mode, shorts, paused any
 	if u.Mode != nil {
@@ -253,6 +340,7 @@ func (s *Store) UpdateChannelSettings(ctx context.Context, id string, u ChannelS
 	res, err := s.db.ExecContext(ctx, `UPDATE channels SET
  status = CASE WHEN ?2 = 1 AND include_shorts = 0 THEN 'pending' ELSE status END,
  next_poll_at = CASE WHEN (?2 = 1 AND include_shorts = 0) OR (?3 = 0 AND paused = 1) THEN ?4 ELSE next_poll_at END,
+ reseed_generation = reseed_generation + CASE WHEN ?2 = 1 AND include_shorts = 0 THEN 1 ELSE 0 END,
  mode = COALESCE(?1, mode), include_shorts = COALESCE(?2, include_shorts), paused = COALESCE(?3, paused)
  WHERE id = ?5`, mode, shorts, paused, unixOf(now), id)
 	return affected(res, err, ErrNotFound)
@@ -264,10 +352,17 @@ func (s *Store) CountChannels(ctx context.Context) (int, error) {
 	return n, err
 }
 
-func (s *Store) SaveChannelPoll(ctx context.Context, c Channel) error {
-	_, err := s.db.ExecContext(ctx, "UPDATE channels SET status=?, last_error=?, failures=?, last_polled_at=?, next_poll_at=? WHERE id=?",
-		string(c.Status), c.LastError, c.Failures, unixOf(c.LastPolledAt), unixOf(c.NextPollAt), c.ID)
-	return err
+// SaveChannelPoll writes the poller-owned columns and only while the re-seed generation still matches
+// the snapshot the poll started from: a re-seed requested during the poll survives, and the caller
+// drops its stale result.
+func (s *Store) SaveChannelPoll(ctx context.Context, c Channel) (bool, error) {
+	res, err := s.db.ExecContext(ctx, "UPDATE channels SET status=?, last_error=?, failures=?, last_polled_at=?, next_poll_at=? WHERE id=? AND reseed_generation=?",
+		string(c.Status), c.LastError, c.Failures, unixOf(c.LastPolledAt), unixOf(c.NextPollAt), c.ID, c.reseedGen)
+	if err != nil {
+		return false, err
+	}
+	n, _ := res.RowsAffected()
+	return n > 0, nil
 }
 
 func (s *Store) MakeAllDue(ctx context.Context, now time.Time) (int, error) {
@@ -312,9 +407,9 @@ func scanVideo(r rowScanner) (Video, error) {
 	var short, seen, seeded int
 	var summary string
 	var state, reason, source, delivery, deliveryErr sql.NullString
-	var attempts, tries, manual, nextRun, created, updated sql.NullInt64
+	var attempts, tries, manual, nextRun, created, updated, deliveryNext, finished sql.NullInt64
 	if err := r.Scan(&v.ID, &v.ChannelID, &v.ChannelTitle, &v.Title, &v.Description, &published, &detected, &short, &seen, &seeded, &summary,
-		&state, &reason, &attempts, &tries, &manual, &source, &nextRun, &delivery, &deliveryErr, &created, &updated); err != nil {
+		&state, &reason, &attempts, &tries, &manual, &source, &nextRun, &delivery, &deliveryErr, &created, &updated, &deliveryNext, &finished); err != nil {
 		return Video{}, err
 	}
 	v.PublishedAt, v.DetectedAt, v.IsShort, v.Seen, v.Seeded = timeOf(published), timeOf(detected), short != 0, seen != 0, seeded != 0
@@ -327,7 +422,8 @@ func scanVideo(r rowScanner) (Video, error) {
 	if state.Valid {
 		v.Job = &Job{VideoID: v.ID, State: JobState(state.String), Reason: reason.String, Attempts: int(attempts.Int64), CaptionTries: int(tries.Int64),
 			Manual: manual.Int64 != 0, Source: source.String, NextRunAt: timeOf(nextRun.Int64), Delivery: DeliveryState(delivery.String),
-			DeliveryError: deliveryErr.String, CreatedAt: timeOf(created.Int64), UpdatedAt: timeOf(updated.Int64)}
+			DeliveryError: deliveryErr.String, CreatedAt: timeOf(created.Int64), UpdatedAt: timeOf(updated.Int64),
+			DeliveryNextAt: timeOf(deliveryNext.Int64), FinishedAt: timeOf(finished.Int64)}
 	}
 	return v, nil
 }
@@ -526,12 +622,13 @@ func scanJob(r rowScanner) (Job, error) {
 	var j Job
 	var state, delivery string
 	var manual int
-	var next, created, updated int64
-	if err := r.Scan(&j.VideoID, &state, &j.Reason, &j.Attempts, &j.CaptionTries, &manual, &j.Source, &next, &delivery, &j.DeliveryError, &created, &updated); err != nil {
+	var next, created, updated, deliveryNext, finished int64
+	if err := r.Scan(&j.VideoID, &state, &j.Reason, &j.Attempts, &j.CaptionTries, &manual, &j.Source, &next, &delivery, &j.DeliveryError, &created, &updated, &deliveryNext, &finished); err != nil {
 		return Job{}, err
 	}
 	j.State, j.Delivery, j.Manual = JobState(state), DeliveryState(delivery), manual != 0
 	j.NextRunAt, j.CreatedAt, j.UpdatedAt = timeOf(next), timeOf(created), timeOf(updated)
+	j.DeliveryNextAt, j.FinishedAt = timeOf(deliveryNext), timeOf(finished)
 	return j, nil
 }
 
@@ -543,7 +640,7 @@ func (s *Store) jobArgs(j Job) []any {
 	if j.UpdatedAt.IsZero() {
 		j.UpdatedAt = now
 	}
-	return []any{j.VideoID, string(j.State), j.Reason, j.Attempts, j.CaptionTries, boolInt(j.Manual), j.Source, unixOf(j.NextRunAt), string(j.Delivery), j.DeliveryError, unixOf(j.CreatedAt), unixOf(j.UpdatedAt)}
+	return []any{j.VideoID, string(j.State), j.Reason, j.Attempts, j.CaptionTries, boolInt(j.Manual), j.Source, unixOf(j.NextRunAt), string(j.Delivery), j.DeliveryError, unixOf(j.CreatedAt), unixOf(j.UpdatedAt), unixOf(j.DeliveryNextAt), unixOf(j.FinishedAt)}
 }
 
 func (s *Store) InsertJob(ctx context.Context, j Job) (bool, error) {
@@ -558,7 +655,7 @@ func (s *Store) InsertJob(ctx context.Context, j Job) (bool, error) {
 func (s *Store) PutJob(ctx context.Context, j Job) error {
 	_, err := s.db.ExecContext(ctx, jobInsert+` ON CONFLICT(video_id) DO UPDATE SET state=excluded.state, reason=excluded.reason, attempts=excluded.attempts,
  caption_tries=excluded.caption_tries, manual=excluded.manual, source=excluded.source, next_run_at=excluded.next_run_at, delivery=excluded.delivery,
- delivery_error=excluded.delivery_error, updated_at=excluded.updated_at`, s.jobArgs(j)...)
+ delivery_error=excluded.delivery_error, updated_at=excluded.updated_at, delivery_next_at=excluded.delivery_next_at, finished_at=excluded.finished_at`, s.jobArgs(j)...)
 	return err
 }
 
@@ -572,9 +669,84 @@ func (s *Store) Job(ctx context.Context, videoID string) (Job, error) {
 
 func (s *Store) UpdateJob(ctx context.Context, j Job) error {
 	a := s.jobArgs(j)
-	res, err := s.db.ExecContext(ctx, `UPDATE jobs SET state=?, reason=?, attempts=?, caption_tries=?, manual=?, source=?, next_run_at=?, delivery=?, delivery_error=?, updated_at=? WHERE video_id=?`,
-		a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9], a[11], a[0])
+	res, err := s.db.ExecContext(ctx, jobUpdate, a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9], a[11], a[12], a[13], a[0])
 	return affected(res, err, ErrNotFound)
+}
+
+// CountSummaryAttempt persists the first attempt of an automatic job and counts it against the daily
+// cap in one transaction: a crash between the two can neither count one attempt twice nor lose it.
+func (s *Store) CountSummaryAttempt(ctx context.Context, j Job, now time.Time) (int, error) {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return 0, err
+	}
+	defer tx.Rollback()
+	n, err := incrementMeta(ctx, tx, "summaries_day", "summaries_count", now.Format("2006-01-02"))
+	if err != nil {
+		return 0, err
+	}
+	a := s.jobArgs(j)
+	res, err := tx.ExecContext(ctx, jobUpdate, a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9], a[11], a[12], a[13], a[0])
+	if err != nil {
+		return 0, err
+	}
+	if rows, _ := res.RowsAffected(); rows == 0 {
+		return 0, ErrNotFound
+	}
+	return n, tx.Commit()
+}
+
+// QueueManualSummary writes a manual summary job and counts it against the daily manual limit in one
+// transaction. A row that is already running (transcript or summarizing) is never overwritten, and a queued
+// row only when pullForward is set and it still is a waiting automatic job: a row that already is a manual
+// request, or one that is due anyway, comes back with queued=false, nothing is written and nothing is
+// counted, so a parallel request for the same video cannot spend the counter twice.
+func (s *Store) QueueManualSummary(ctx context.Context, j Job, now time.Time, limit int, pullForward bool) (Job, bool, error) {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return Job{}, false, err
+	}
+	defer tx.Rollback()
+	var state string
+	var manual int
+	var nextRun int64
+	switch err := tx.QueryRowContext(ctx, "SELECT state, manual, next_run_at FROM jobs WHERE video_id = ?", j.VideoID).Scan(&state, &manual, &nextRun); {
+	case errors.Is(err, sql.ErrNoRows): // no row yet: this request queues it
+	case err != nil:
+		return Job{}, false, err
+	default:
+		switch JobState(state) {
+		case JobTranscript, JobSummarizing:
+			existing, err := scanJob(tx.QueryRowContext(ctx, "SELECT "+jobCols+" FROM jobs WHERE video_id = ?", j.VideoID))
+			return existing, false, err
+		case JobQueued:
+			if !pullForward || manual != 0 || nextRun <= now.Unix() {
+				existing, err := scanJob(tx.QueryRowContext(ctx, "SELECT "+jobCols+" FROM jobs WHERE video_id = ?", j.VideoID))
+				return existing, false, err
+			}
+		}
+	}
+	today := now.Format("2006-01-02")
+	n, err := metaCount(ctx, tx, "manual_summaries_day", "manual_summaries_count", today)
+	if err != nil {
+		return Job{}, false, err
+	}
+	if n >= limit {
+		return Job{}, false, ErrManualLimit
+	}
+	if _, err := incrementMeta(ctx, tx, "manual_summaries_day", "manual_summaries_count", today); err != nil {
+		return Job{}, false, err
+	}
+	if _, err := tx.ExecContext(ctx, jobInsert+` ON CONFLICT(video_id) DO UPDATE SET state=excluded.state, reason=excluded.reason, attempts=excluded.attempts,
+ caption_tries=excluded.caption_tries, manual=excluded.manual, source=excluded.source, next_run_at=excluded.next_run_at, delivery=excluded.delivery,
+ delivery_error=excluded.delivery_error, updated_at=excluded.updated_at, delivery_next_at=excluded.delivery_next_at, finished_at=excluded.finished_at`, s.jobArgs(j)...); err != nil {
+		return Job{}, false, err
+	}
+	if err := tx.Commit(); err != nil {
+		return Job{}, false, err
+	}
+	stored, err := s.Job(ctx, j.VideoID)
+	return stored, true, err
 }
 
 func (s *Store) queryJobs(ctx context.Context, tail string, args ...any) ([]Job, error) {
@@ -609,8 +781,23 @@ func (s *Store) RequeueStale(ctx context.Context, olderThan, now time.Time) (int
 	return int(n), nil
 }
 
-func (s *Store) PendingDeliveries(ctx context.Context, limit int) ([]Job, error) {
-	return s.queryJobs(ctx, "WHERE delivery = 'pending' ORDER BY updated_at, video_id LIMIT ?", limit)
+// PendingDeliveries returns the deliveries that are due; a first failed attempt parks its row until
+// delivery_next_at, so the two-minute spacing survives a restart.
+func (s *Store) PendingDeliveries(ctx context.Context, now time.Time, limit int) ([]Job, error) {
+	return s.queryJobs(ctx, "WHERE delivery = 'pending' AND delivery_next_at <= ? ORDER BY updated_at, video_id LIMIT ?", now.Unix(), limit)
+}
+
+// SaveDelivery writes only the delivery columns and only while the row still is the finished job the
+// worker picked up: a manual summary request that replaced the row while the delivery ran is never
+// overwritten. It reports whether a row was written.
+func (s *Store) SaveDelivery(ctx context.Context, videoID string, delivery DeliveryState, deliveryError string, nextAt, now time.Time) (bool, error) {
+	res, err := s.db.ExecContext(ctx, `UPDATE jobs SET delivery=?, delivery_error=?, delivery_next_at=?, updated_at=? WHERE video_id=? AND state='done' AND delivery='pending'`,
+		string(delivery), deliveryError, unixOf(nextAt), unixOf(now), videoID)
+	if err != nil {
+		return false, err
+	}
+	n, _ := res.RowsAffected()
+	return n > 0, nil
 }
 
 func (s *Store) LoadSettings(ctx context.Context) (Settings, bool, error) {
@@ -648,15 +835,45 @@ func (s *Store) EffectiveSettings(ctx context.Context, defaultLang string) (Sett
 	return clampSettings(st, def), nil
 }
 
-func (s *Store) meta(ctx context.Context, q interface {
+type metaReader interface {
 	QueryRowContext(context.Context, string, ...any) *sql.Row
-}, key string) (string, error) {
+}
+
+func metaValue(ctx context.Context, q metaReader, key string) (string, error) {
 	var v string
 	err := q.QueryRowContext(ctx, "SELECT value FROM meta WHERE key = ?", key).Scan(&v)
 	if errors.Is(err, sql.ErrNoRows) {
 		return "", nil
 	}
 	return v, err
+}
+
+// metaCount reads a day/count pair; it reports 0 when the stored day is not today.
+func metaCount(ctx context.Context, q metaReader, dayKey, countKey, today string) (int, error) {
+	day, err := metaValue(ctx, q, dayKey)
+	if err != nil || day != today {
+		return 0, err
+	}
+	count, err := metaValue(ctx, q, countKey)
+	n, _ := strconv.Atoi(count)
+	return n, err
+}
+
+// incrementMeta raises a day/count pair by one inside tx and returns the new total.
+func incrementMeta(ctx context.Context, tx *sql.Tx, dayKey, countKey, today string) (int, error) {
+	n, err := metaCount(ctx, tx, dayKey, countKey, today)
+	if err != nil {
+		return 0, err
+	}
+	n++
+	if _, err := tx.ExecContext(ctx, metaUpsert, dayKey, today, countKey, strconv.Itoa(n)); err != nil {
+		return 0, err
+	}
+	return n, nil
+}
+
+func (s *Store) meta(ctx context.Context, q metaReader, key string) (string, error) {
+	return metaValue(ctx, q, key)
 }
 
 func (s *Store) Pause(ctx context.Context) (*Pause, error) {
@@ -686,13 +903,7 @@ func (s *Store) ClearPause(ctx context.Context) error {
 }
 
 func (s *Store) SummariesToday(ctx context.Context, now time.Time) (int, error) {
-	day, err := s.meta(ctx, s.db, "summaries_day")
-	if err != nil || day != now.Format("2006-01-02") {
-		return 0, err
-	}
-	count, err := s.meta(ctx, s.db, "summaries_count")
-	n, _ := strconv.Atoi(count)
-	return n, err
+	return metaCount(ctx, s.db, "summaries_day", "summaries_count", now.Format("2006-01-02"))
 }
 
 func (s *Store) IncrementSummariesToday(ctx context.Context, now time.Time) (int, error) {
@@ -701,21 +912,8 @@ func (s *Store) IncrementSummariesToday(ctx context.Context, now time.Time) (int
 		return 0, err
 	}
 	defer tx.Rollback()
-	today := now.Format("2006-01-02")
-	day, err := s.meta(ctx, tx, "summaries_day")
+	n, err := incrementMeta(ctx, tx, "summaries_day", "summaries_count", now.Format("2006-01-02"))
 	if err != nil {
-		return 0, err
-	}
-	count, err := s.meta(ctx, tx, "summaries_count")
-	if err != nil {
-		return 0, err
-	}
-	n := 0
-	if day == today {
-		n, _ = strconv.Atoi(count)
-	}
-	n++
-	if _, err := tx.ExecContext(ctx, metaUpsert, "summaries_day", today, "summaries_count", strconv.Itoa(n)); err != nil {
 		return 0, err
 	}
 	return n, tx.Commit()
@@ -723,13 +921,7 @@ func (s *Store) IncrementSummariesToday(ctx context.Context, now time.Time) (int
 
 // ManualSummariesToday returns how many manual summary requests were queued on now's local day.
 func (s *Store) ManualSummariesToday(ctx context.Context, now time.Time) (int, error) {
-	day, err := s.meta(ctx, s.db, "manual_summaries_day")
-	if err != nil || day != now.Format("2006-01-02") {
-		return 0, err
-	}
-	count, err := s.meta(ctx, s.db, "manual_summaries_count")
-	n, _ := strconv.Atoi(count)
-	return n, err
+	return metaCount(ctx, s.db, "manual_summaries_day", "manual_summaries_count", now.Format("2006-01-02"))
 }
 
 // IncrementManualSummariesToday counts one queued manual summary request and returns the new total.
@@ -739,21 +931,8 @@ func (s *Store) IncrementManualSummariesToday(ctx context.Context, now time.Time
 		return 0, err
 	}
 	defer tx.Rollback()
-	today := now.Format("2006-01-02")
-	day, err := s.meta(ctx, tx, "manual_summaries_day")
+	n, err := incrementMeta(ctx, tx, "manual_summaries_day", "manual_summaries_count", now.Format("2006-01-02"))
 	if err != nil {
-		return 0, err
-	}
-	count, err := s.meta(ctx, tx, "manual_summaries_count")
-	if err != nil {
-		return 0, err
-	}
-	n := 0
-	if day == today {
-		n, _ = strconv.Atoi(count)
-	}
-	n++
-	if _, err := tx.ExecContext(ctx, metaUpsert, "manual_summaries_day", today, "manual_summaries_count", strconv.Itoa(n)); err != nil {
 		return 0, err
 	}
 	return n, tx.Commit()

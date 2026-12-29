@@ -1,0 +1,78 @@
+{
+  "pinout": "intel8048",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 13,
+        "data": 8,
+        "ground": 1,
+        "io": 16,
+        "power": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "T0",
+          "type": "signal",
+          "ref": "Intel MCS-48 Microcomputer User’s Manual, 8048/8748/8035 pin configuration"
+        },
+        {
+          "number": "11",
+          "name": "ALE",
+          "type": "signal",
+          "ref": "Intel MCS-48 Microcomputer User’s Manual, 8048/8748/8035 pin configuration"
+        },
+        {
+          "number": "12",
+          "name": "DB0",
+          "type": "data",
+          "ref": "Intel MCS-48 Microcomputer User’s Manual, 8048/8748/8035 pin configuration"
+        },
+        {
+          "number": "20",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "Intel MCS-48 Microcomputer User’s Manual, 8048/8748/8035 pin configuration"
+        },
+        {
+          "number": "21",
+          "name": "P20",
+          "type": "io",
+          "ref": "Intel MCS-48 Microcomputer User’s Manual, 8048/8748/8035 pin configuration"
+        },
+        {
+          "number": "26",
+          "name": "VDD",
+          "type": "power",
+          "ref": "Intel MCS-48 Microcomputer User’s Manual, 8048/8748/8035 pin configuration"
+        },
+        {
+          "number": "31",
+          "name": "P14",
+          "type": "io",
+          "ref": "Intel MCS-48 Microcomputer User’s Manual, 8048/8748/8035 pin configuration"
+        },
+        {
+          "number": "40",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Intel MCS-48 Microcomputer User’s Manual, 8048/8748/8035 pin configuration"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "8-bit microcontroller",
+          "ref": "Intel MCS-48 Microcomputer User’s Manual, 8048/8748/8035 pin configuration"
+        },
+        {
+          "param": "interface",
+          "text": "MCS-48",
+          "ref": "Intel MCS-48 Microcomputer User’s Manual, 8048/8748/8035 pin configuration"
+        }
+      ]
+    }
+  ]
+}

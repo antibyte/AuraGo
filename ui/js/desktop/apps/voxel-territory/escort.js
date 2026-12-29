@@ -189,7 +189,7 @@ export function depotStep(g, dt, activate, blast) {
         if (!o.blown) {
             o.blown = true;
             for (const part of g.world.pass.tanks) part.gone = true;
-            rebuild(g.world);
+            rebuild(g.world, true);
         }
         while ((o.explosions || 0) < vessels.length && g.time - o.detonated >= (o.explosions || 0) * 0.37) {
             const [x, z] = vessels[o.explosions || 0];

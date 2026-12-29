@@ -177,3 +177,54 @@ func TestSRADiamond(t *testing.T) {
 	}
 	run("after")
 }
+
+func TestSRAArrayHeader(t *testing.T) {
+	const src = `Sub Touch(a() As Integer)
+  a(0) = 7
+End Sub
+Function LocalOnly() As Integer
+  Dim a(15) As Integer
+  Dim i As Integer, s As Integer
+  For i = 0 To 15
+    a(i) = i
+    s += a(i)
+  Next
+  Return s
+End Function
+Function Escapes() As Integer
+  Dim a(15) As Integer
+  Touch a
+  Return a(0)
+End Function
+Print LocalOnly(); Escapes()
+`
+	countArrHdr := func(f *ir.Func) int {
+		n := 0
+		for _, b := range f.Blocks {
+			for _, v := range b.Values {
+				if (v.Op == ir.OpStructNew || v.Op == ir.OpStructGet || v.Op == ir.OpStructSet) && v.Heap != nil && v.Heap.Kind == ir.HArray {
+					n++
+				}
+			}
+		}
+		return n
+	}
+	mRef := lowerSrc(t, src)
+	want := interp.Run(context.Background(), mRef, interp.Options{})
+	m := lowerSrc(t, src)
+	o := BaseOptions()
+	o.SRA = true
+	if err := Run(m, o); err != nil {
+		t.Fatal(err)
+	}
+	if n := countArrHdr(m.FuncByName("LocalOnly")); n != 0 {
+		t.Fatalf("LocalOnly kept %d HArray header ops:\n%s", n, ir.PrintFunc(m, m.FuncByName("LocalOnly")))
+	}
+	if n := countArrHdr(m.FuncByName("Escapes")); n == 0 {
+		t.Fatalf("Escapes lost its HArray header:\n%s", ir.PrintFunc(m, m.FuncByName("Escapes")))
+	}
+	got := interp.Run(context.Background(), m, interp.Options{})
+	if got.Stop != interp.StopDone || got.Stdout != want.Stdout {
+		t.Fatalf("got %q, want %q", got.Stdout, want.Stdout)
+	}
+}

@@ -2,6 +2,8 @@ package server
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"io"
@@ -108,19 +110,26 @@ func tubeWatchDecode(w http.ResponseWriter, r *http.Request, dst any) error {
 	return tubeWatchDecodeBody(w, r, dst, false)
 }
 
-// tubeWatchDecodeBody decodes a JSON body; when required is set an empty body
-// is rejected instead of leaving dst at its zero value.
+// tubeWatchDecodeBody decodes a JSON body; when required is set an empty body is rejected instead of
+// leaving dst at its zero value. A required body must also be a JSON object: `null` decodes without an
+// error and would silently reset every field.
 func tubeWatchDecodeBody(w http.ResponseWriter, r *http.Request, dst any, required bool) error {
 	r.Body = http.MaxBytesReader(w, r.Body, tubeWatchJSONLimit)
-	d := json.NewDecoder(r.Body)
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		return tubeWatchBodyErr(err)
+	}
+	if trimmed := bytes.TrimLeft(body, " \t\r\n"); len(trimmed) == 0 {
+		if required {
+			return tubewatch.ErrInvalidInput
+		}
+		return nil
+	} else if required && trimmed[0] != '{' {
+		return tubewatch.ErrInvalidInput
+	}
+	d := json.NewDecoder(bytes.NewReader(body))
 	d.DisallowUnknownFields()
 	if err := d.Decode(dst); err != nil {
-		if errors.Is(err, io.EOF) {
-			if required {
-				return tubewatch.ErrInvalidInput
-			}
-			return nil
-		}
 		return tubeWatchBodyErr(err)
 	}
 	if err := d.Decode(new(any)); err != io.EOF {
@@ -130,6 +139,18 @@ func tubeWatchDecodeBody(w http.ResponseWriter, r *http.Request, dst any, requir
 		return tubeWatchBodyErr(err)
 	}
 	return nil
+}
+
+// tubeWatchETagMatch compares an If-None-Match header with the current ETag (weak comparison, as a
+// conditional GET allows).
+func tubeWatchETagMatch(header, etag string) bool {
+	for _, candidate := range strings.Split(header, ",") {
+		candidate = strings.TrimSpace(candidate)
+		if candidate == "*" || strings.TrimPrefix(candidate, "W/") == etag {
+			return true
+		}
+	}
+	return false
 }
 
 func tubeWatchImportBody(w http.ResponseWriter, r *http.Request) (io.Reader, error) {
@@ -176,7 +197,7 @@ func (s *Server) handleTubeWatch(w http.ResponseWriter, r *http.Request) {
 		tubeWatchFail(w, http.StatusForbidden, "forbidden", "Same-origin request required.")
 		return
 	}
-	svc := s.TubeWatch
+	svc := s.tubeWatchService()
 	if svc == nil {
 		tubeWatchFail(w, http.StatusServiceUnavailable, "unavailable", "TubeWatch is unavailable.")
 		return
@@ -195,7 +216,28 @@ func (s *Server) handleTubeWatch(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case get && path == "state":
 		st, err := svc.State(ctx)
-		s.tubeWatchReply(w, http.StatusOK, st, err)
+		if err != nil {
+			s.tubeWatchError(w, err)
+			return
+		}
+		var body bytes.Buffer
+		if err := json.NewEncoder(&body).Encode(st); err != nil {
+			s.tubeWatchError(w, err)
+			return
+		}
+		// The state is polled every minute per window. An unchanged answer saves the body, not the work:
+		// the state and its capability probes are computed before the hash can be compared.
+		sum := sha256.Sum256(body.Bytes())
+		etag := `"` + hex.EncodeToString(sum[:16]) + `"`
+		w.Header().Set("ETag", etag)
+		w.Header().Set("Cache-Control", "no-store")
+		if tubeWatchETagMatch(strings.Join(r.Header.Values("If-None-Match"), ","), etag) {
+			w.WriteHeader(http.StatusNotModified)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write(body.Bytes())
 	case get && path == "videos":
 		q := r.URL.Query()
 		query := tubewatch.VideoQuery{Filter: q.Get("filter"), ChannelID: q.Get("channel"), Before: q.Get("before")}

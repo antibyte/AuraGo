@@ -211,6 +211,10 @@ All numbers below are constants in the named module; the screens and the manual 
 - **Next step** (`next-step.js`, `ST.nextStep.of`). One descriptor (`id`, text key, `action`, target) for the flight bar and the
   Enter key. The order is: an open call or signal, a fight, pods, landing at the port of the course, a rock, landing, the course.
   `hud-actions.js` draws it, `flow-space-actions.js` runs it. A hold-type step (attack, mine) works while the button is held.
+  A course can pin an exact body in this galaxy or another (`course.target`). The captain can start a flight from the map or
+  launch on that route from the port. The flight combines quick travel, the usual autopilot and jumps. Piloting takes over
+  immediately. A call, danger or a signal can interrupt the flight. Resume with P or the flight bar once the way is clear.
+  Each paid crossing still needs confirmation. Only the destination persists in a save, never consent or automatic flight.
   A ship without a course gets a target port of the system at once (`harbour`, set by `presetNav`): after a launch the buyer of the
   goods aboard (`ST.deals.bound`), then a port where a job ends; after a jump the job first, then the port that pays best for the
   goods aboard. A patrol that hunts a captain with a fine or a bounty gives the step `truce` (surrender) and no fight, until the captain
@@ -221,16 +225,21 @@ All numbers below are constants in the named module; the screens and the manual 
   while the input has `assist: true`. Steering wins at once and for 1.2 seconds longer. It fires only at hostile pirates, wanted ships
   and ships that hit the player first, never at police or navy, and it holds fire while a bystander could come near the shot. With the
   setting `auto` it is on in careers that began with it (`world.flags.assist`); saves from before have no flag, so it is off there.
-- **Deals** (`deals.js`). `best(world, dock)` returns up to three rows: a good to buy here, goods aboard to sell here, or goods aboard to
-  carry on. It looks at most two jumps away, keeps 100 credits plus fuel and wages in the till, and drops a deal under 25 credits
-  or 5 % gain. It uses only what the captain knows: prices of other systems are estimates without a trade computer. A sale at a loss is
-  advised only when no port within reach pays more than the goods have cost. The beginner's guide (`guide.js`) points at the strip
-  first (`buy_deal`, `sell_deal`), and a buyer in the same system counts as a planned trip.
+- **Shield pulse** (`sim-weapons.js`). Q, LT + R3 or the combat button spends 25% of the energy bank. For 0.72 seconds the field
+  deflects approaching hostile projectiles within 155 units. A block in the first 0.2 seconds restores up to 12% of the
+  shield once. The field needs seven seconds to recharge. Both views use the same predicted impact for the warning arc.
+- **Deals** (`deals.js`). `best(world, dock)` shows single orders. The welcome guide also opens the freight planner.
+  `plans` compares mixed loads for up to three ports within two jumps, using prices the captain knows or estimates.
+  The spending limit applies after reserving 100 credits, fuel and crew pay. The captain can use 25%, 50% or all of it.
+  `execute` checks the quote again and trades on a private copy. It commits the fuel, orders and course together
+  only if the entire plan succeeds. Prices can move during the trip. The planner sells only regular cargo in profit.
+  A single-order sale at a loss is suggested only when no port within reach pays more than the purchase price.
 - **Signals** (`signals.js`, `signals-data.js`). The chance is 35 % after a jump and 22 % after a quick travel. The trip after a
   signal has none, and after two trips without one the next trip has one for sure. The first signal needs a landing at another port
   and is a friendly one. A signal does not repeat within the last ten unless nothing else fits. Rewards are multiples of
   `unit(world)`, which grows with the square root of the captain's worth. An unanswered signal ends after 30 seconds. The hull never falls
-  below 5 % by a signal.
+  below 5 % by a signal. If a lair interrupts a signal before its announcement, the signal does not count towards
+  the recent history or cooldown. This applies both to the lair card and to an immediate fight.
 - **Mining** (`sim-mining.js`). A system with a belt has one field of 8 to 14 rocks per five-day window. What was mined is stored as bits, so a
   field cannot be farmed twice. The vein, the volatile rocks and the blast are in the constants `M`.
 - **Crew** (`crew.js`). Berths equal the size class of the hull. Wages scale with the level, the role and the hull. `ST.crew.modsOf` is
@@ -274,10 +283,18 @@ unladen fraction of total mass, with a lower limit of 0.68. Turn rate uses the s
 fraction. Top speed stays the same. In the tactical view the gold arrow shows the velocity vector.
 
 The market depth chart samples unit prices across the hold, using the same buy and sell curves as a trade.
-It compares the selected lot with public bids in the current system and shows the best gross margin
-before travel. Independent carriers rank profitable routes by margin relative to the base price. Their
+It compares the selected lot with public bids in the current system and shows the best gross margin before travel.
+Purchase quotes report the difference from the tax-free price with the same minimum price applied to both.
+Trade tips refresh as soon as the captain gains or loses a permit, even between two visits on the same day.
+
+Independent carriers rank profitable routes by margin relative to the base price. Their
 costs include spread, purchase tax, handling, distance and risk at both endpoints. A binary search
 caps each transfer at the last profitable unit. The stock moved out equals the quantity delivered.
+
+When a captain takes a chain job, offers for other chains on previously visited boards become unavailable.
+If the next step requires room for passengers or survivors, delivery waits until enough cargo space is free.
+Unload at the delivery port and launch to continue. The game checks again when boarding survivors, so a captain
+can make room and retry without losing the crew.
 
 ## Formulas
 
@@ -342,8 +359,8 @@ The rules as the code computes them. Each entry names its function; the constant
 - **Strong-ship threat floor** (`missions-gen.js`, `threatFor`, `group`): `best` is the strongest `npcStrength` in the pool, and `strong` is `pool.length > 0 && best > 0 && P x 0.5 > th.max x best` (a pool with no strength never makes a ship strong). When strong, `maxN = min(4, max(min, th.max) + 1)` and `floor = min(0.3, 0.95 x maxN x best / P)`; otherwise `maxN = max(min, th.max)` and `group` uses its default floor of 0.5. A group is accepted when `floor <= total / P <= maxRatio`. The floor is 0.3 unless a full group of `maxN` best hulls cannot reach 0.3 of `P`; then it is just under what the group can reach, so very strong ships still get bounty hunts. No extra random draw is made.
 - **Haggle odds** (`economy-trade.js`, `oddsOf`, `haggleOdds`): `better0 = clamp(haggleWin + 0.15 x mood + 0.05 if repOwner >= 50, 0, 1)` and `insult0 = clamp(haggleInsult - 0.10 x mood, 0, 1)`; when their sum exceeds 1 both are divided by it, and `same = max(0, 1 - better - insult)`. The word is `risky` when `insult >= 0.35`, `good` when `better >= 0.55`, `fair` when `better >= 0.35`, and `poor` otherwise. `haggle` rolls `u` from `rng.stream(seed, 'haggle', dock, day, cid)`: a better price when `u < better`, an insult when `u < better + insult`. `haggleOdds(world, dock, cid)` returns `null` for an unknown dock or good.
 - **Cloak drain** (`data-equipment.js`, `RULES.cloakDrain` = 21 energy per second, was 30; `ships.js`, `computeStats`: `cloakEnergy` is this value when the hull has a cloak): the cloak costs 21 energy a second while it is on. With regeneration at 0.14 x capacity a second, a Wasp holds the cloak for about 100 s, and a Corsair or Stiletto indefinitely while idle (figures from the round 4 review; not re-derived here).
-- **Cloak drain and trigger** (`sim-weapons.js`, `triggerReady(e)`): true when a held trigger has a mount that can shoot this tick. A held secondary trigger (`ctl.fire2`) needs a mount with `ammo > 0`, `cool <= 0`, and a kind that matches `flags.secKind` when set. A held primary trigger (`ctl.fire`) needs a beam with `energy >= w.energy x DT`, or a bolt with `cool <= 0` and `energy >= w.energy`. Turrets are left out. Only then does the cloak break; an empty launcher or a cooling primary keeps the cloak.
-- **Blast faction rule** (`sim-weapons.js`, `areaDamage(sim, world, s, x, y, blast)`): a mine skips any ship of the same faction as the mine's `faction` unless the ship is the player (`o.id === 1`), so the player is always hit. Every other blast, and every other owner, is unchanged: the owner is skipped and the damage falls off linearly with distance (`1 - d / blast`).
+- **Cloak and weapons.** In `sim-weapons.js`, `triggerReady(sim, e)` breaks the cloak only when a held trigger can fire. A secondary weapon needs ammunition, a ready mount and a match for `flags.secKind` when set. A mine launcher also needs room under the active mine limit. A beam needs `energy >= w.energy x DT`, a bolt needs a ready mount and `energy >= w.energy`. Turrets stay silent under cloak.
+- **Mine targeting.** In `sim-weapons.js`, `mineIgnores` applies to both the trigger and the blast. Mines spare their owner and ships of the same faction. NPC mines can hit the player. Player mines can hit hostile ships and legends even when both sides have no faction. Unaffiliated bystanders remain protected. Blast damage falls off linearly with distance (`1 - d / blast`).
 - **Collateral multiplier** (`missions-gen.js`, `collateralMul(type)`; exported as `ST.missionsGen.collateralMul`): 0.5 for `freight`, 1.5 otherwise. Used by `assemble` (offered jobs) and by `missions.js`, `activate`, which prices a granted job without collateral with the same multiplier.
 
 ### Progress and careers: state and exports
@@ -503,8 +520,8 @@ English values no longer say "mission"; the key names still do (`startrader.miss
 | job | Auftrag | A contract taken from the Job board. The code keys still say "mission" (`startrader.mission.*`) |
 | Job board | Auftragstafel | The board in the cantina where jobs are offered (`startrader.cantina.board_title`); the word "Board" alone is reserved for boarding ships |
 | Board (ship) | Entern | Boarding a disabled ship with B (the key `startrader.input.board`); not the job board |
-| Quick travel | Schnellreise | P: a fast flight to the selected body, gate or jump point, with encounters on the way |
-| Autopilot | Autopilot | In-system flight to the navigation target, steering round planets and stations; P switches it on when quick travel is unsafe |
+| Quick travel | Schnellreise | P starts a fast flight to the selected body, gate, jump point, field or ship. A clear trip to a ship ends with an automatic approach to its current position. |
+| Autopilot | Autopilot | Steers around planets and stations, follows a moving ship and disengages when that ship is lost. P switches it on when quick travel is unsafe. |
 | standing | Ruf | Your reputation with a faction or clan, from -100 to 100 (not "Ansehen") |
 | Easy | Leicht | The easiest difficulty (not "Einfach") |
 | charter | Charta | The Trade Dynasty charter (German: Handelsdynastie-Charta), the long goal |
@@ -590,6 +607,8 @@ The setting **Music style** (`musicMode`) chooses between two sources with the s
 loaded and the WebAudio recipe (`sfx-recipes.js`) otherwise, so a missing file is never silent and never an error. The app unlocks
 sound on the first pointer or key press (`app.js`). Music and effects have separate volume settings. Gains and loop points are in
 `assets/startrader/audio/mix.json`; `py -3.13 assets/startrader/living_pack.py --mix` writes them into the manifest.
+`flow-space-audio.js` pans incoming fire in screen space. A close pass plays once per projectile. Shield, hull and
+pulse events have separate cues. Engine pitch follows the load and jump charge.
 
 ### The synthesised music
 
@@ -799,7 +818,7 @@ disk as pending instead of failing.
 | `test-startrader-music.mjs` | Music templates, the sound-effect recipes, the music host against a fake frame, and static checks |
 | `test-startrader-assets.mjs` | The model pack against its manifest and the budgets, and the pictures (`--allow-missing`) |
 | `test-startrader-life.mjs` | Signals, mining, crew, legends and what a save keeps of them, flown from start to end through the real simulation; who answers for a collision, a mine and a rock |
-| `test-startrader-helm.mjs` | What leads the captain by the hand: aim assist, next step, first trip, deals, dice odds, fair boss and beginner fights, clicking and framing in the 2D view, recorded sound, unchanged old worlds |
+| `test-startrader-helm.mjs` | First trip, freight budgets and quote validation, course following and gate consent, pulse timing, aim assist, dice odds, boss fights, 2D targeting, sound and old saves |
 | `test-startrader-janus.mjs` | Flight with all four starters, cargo locks, wave damage, settlement, save continuity, time trials, mass and order book prices |
 | `test-startrader-soak.mjs` | A bot plays whole careers in Node through the real modules, in the order the flow uses them. Size: `ST_SOAK_DAYS` (game days per career, default 60), `ST_SOAK_SEEDS` (seeds per scenario, default 2), `ST_SOAK_ONLY` (for example `trader:0` runs one career), `ST_SOAK_TRACE` (a trace) |
 

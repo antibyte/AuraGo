@@ -101,7 +101,7 @@
             '}'
         ]),
         fragment: lines([
-            'uniform vec3 uColor; uniform float uT; uniform vec3 uHitDir;',
+            'uniform vec3 uColor; uniform float uT; uniform vec3 uHitDir; uniform float uPulse;',
             'varying vec3 vN; varying vec3 vV; varying vec3 vP;',
             NOISE,
             'void main() {',
@@ -110,6 +110,12 @@
             '  float d = acos(clamp(dot(normalize(vP), uHitDir), -1.0, 1.0));',
             '  float wave = exp(-(d - 1.4 * uT) * (d - 1.4 * uT) / 0.015) * (0.2 + 0.8 * rim);',
             '  float a = (fr + wave * 0.9) * (1.0 - uT);',
+            '  if (uPulse > 0.5) {',
+            '    float band = abs(normalize(vP).y) - uT;',
+            '    float front = exp(-band * band * 340.0);',
+            '    float rings = smoothstep(0.91, 1.0, cos(band * 48.0));',
+            '    a = (fr + front * 0.58 + rings * 0.16 + rim * 0.38) * (1.0 - uT * uT);',
+            '  }',
             '  gl_FragColor = vec4(stOut(uColor * 1.6), clamp(a, 0.0, 1.0));',
             '}'
         ])

@@ -219,12 +219,12 @@ func pipeline(ctx context.Context, m *ir.Module, o Options) (int, error) {
 		{name: "licm", on: o.LICM, run: licm, effects: true, arrayBounds: true, parallel: true},
 		{name: "range", on: o.Range, run: rangeChecks, scan: rangeAnalyze, effects: true, arrayBounds: true},
 		{name: "dce", on: o.DCE, run: func(_ *passCtx, f *ir.Func) bool { return dce(f) }, parallel: true},
-		{name: "simplifycfg", on: o.SimplifyCFG, run: func(_ *passCtx, f *ir.Func) bool { return simplifyCFG(f) }, parallel: true},
+		{name: "simplifycfg", on: o.SimplifyCFG, run: simplifyCFG, parallel: true},
 	}
 	late := []pass{
+		{name: "strbuild", on: o.StrBuild, run: strBuild},
 		{name: "inline", on: pc.inlineGrowth != nil, module: specializeHotCalls},
 		{name: "promote", on: o.Promote && pc.inlineGrowth != nil, run: promote, effects: true},
-		{name: "strbuild", on: o.StrBuild, run: strBuild},
 		{name: "unroll", on: o.Unroll, run: unroll, parallel: true},
 	}
 	if _, err := runOnce(pc, early); err != nil {

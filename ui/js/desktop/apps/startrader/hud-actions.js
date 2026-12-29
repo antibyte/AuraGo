@@ -28,6 +28,7 @@
         sos: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6z M5.7 5.7l3.6 3.6 M14.7 14.7l3.6 3.6 M18.3 5.7l-3.6 3.6 M9.3 14.7l-3.6 3.6',
         view: 'M12 2.8l8 4.6v9.2l-8 4.6-8-4.6v-9.2z M4 7.4l8 4.6 8-4.6 M12 12v9.2',
         pause: 'M8.5 5v14 M15.5 5v14',
+        pulse: 'M12 2l8.5 3.5v5.5c0 5-4 9-8.5 11-4.5-2-8.5-6-8.5-11V5.5z M2 12h6l2-4 3 8 2-4h7',
         assist: 'M3.5 8.5v-5h5 M15.5 3.5h5v5 M20.5 15.5v5h-5 M8.5 20.5h-5v-5 M12 8.4a3.6 3.6 0 1 0 0 7.2 3.6 3.6 0 0 0 0-7.2z M12 11.9v.2',
         fly: 'M3 12.5l18-8.5-6.5 17-3.5-6.5z M11 14.5l10-10.5',
         land: 'M12 3v11.5 M7 10l5 5 5-5 M3.5 20h17',
@@ -306,8 +307,28 @@
             const full = !(sim.hail || world.player.ship.fuel < ((sim.ents[0].stats && sim.ents[0].stats.fuel) || 0) * 0.5);
             let changed = dress(small.map, 'map', false);
             changed = dress(small.target, 'target', false) || changed;
-            changed = dress(small.hail, 'hail', !sim.target && !(sim.signal && sim.signal.state === 'ready')) || changed;
-            changed = dress(small.sos, 'sos', full) || changed;
+            const incoming = (sim.hail && sim.hail.state === 'incoming') || (sim.signal && sim.signal.state === 'ready');
+            changed = dress(small.hail, 'hail', !sim.target && !incoming) || changed;
+            // A distress call is unavailable in combat. Use its spot for the timed defence.
+            const defend = (step.id === 'fight' || sim.alert >= 0.6) && ST.simWeapons && ST.simWeapons.pulseState;
+            const slot = small.sos;
+            const id = defend ? 'pulse' : 'sos';
+            const layer = host.parentNode;
+            const touch = layer && layer.querySelector && layer.querySelector('.stt-touch:not([hidden]) [data-action="pulse"]');
+            const state = (defend || touch) && ST.simWeapons && ST.simWeapons.pulseState ? ST.simWeapons.pulseState(sim) : null;
+            if (touch && state) {
+                put(touch, state.left > 0 ? Math.ceil(state.left) + 's' : t('startrader.input.pulse'));
+                touch.setAttribute('aria-disabled', state.ok ? 'false' : 'true');
+            }
+            if (slot.action !== id) {
+                slot.action = id;
+                slot.node.dataset.action = id;
+                slot.key = keyLabel(id);
+                slot.node.setAttribute('aria-keyshortcuts', slot.key);
+                if (tipFor === slot.node) hideTip();
+            }
+            changed = dress(slot, id, defend ? !state.ok : full) || changed;
+            if (defend) put(slot.cap, state.left > 0 ? Math.ceil(state.left) + 's' : slot.key);
             // in a fight nobody changes the view: its place belongs to the aim assist, so the bar keeps its width
             changed = (step.id === 'fight' ? dress(small.view, 'assist', false, o.assist()) : dress(small.view, 'view', false)) || changed;
             changed = dress(small.pause, 'pause', false) || changed;
@@ -394,7 +415,7 @@
             const words = flag ? '' : t(P + id);
             const more = flag ? t(P + 'flag_' + flag + (flag === 'cloak' && freeCloak ? '_free' : '')) : t(P + 'tip_' + id + (id === 'assist' ? (o.assist() ? '_on' : '_off') : ''));
             tipFor = node;
-            const key = flag || id === 'assist' ? '' : small[id].key;
+            const key = flag || id === 'assist' ? '' : id === 'pulse' ? keyLabel(id) : small[id].key;
             put(tip.children[0].children[0], words);
             put(tip.children[0].children[1], key);
             tip.children[0].children[1].hidden = !key;

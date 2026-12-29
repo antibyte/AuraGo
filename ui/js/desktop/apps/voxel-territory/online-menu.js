@@ -38,6 +38,7 @@ export async function roster(root, tr, server, preset, launch, dismiss, error) {
     if (!body.isConnected) return;
     const site = mapTitle(info.index, tr) + '   /   ' + info.teamSize + ' × ' + info.teamSize;
     function enter() {
+        back.onclick = dismiss;
         status.textContent = site;
         const identity = el('strong', 'callsign', name);
         const choose = (labels, selected) => {
@@ -81,7 +82,7 @@ export async function roster(root, tr, server, preset, launch, dismiss, error) {
         submit.type = 'submit';
         form.append(el('small', 'netHint', tr('nameRules')), submit);
         if (!name) form.append(button(tr(recover ? 'createProfile' : 'recover'), () => edit(!recover), 'recover'));
-        else form.append(button(tr('back'), enter, 'recover'));
+        else back.onclick = enter;
         form.onsubmit = async e => {
             e.preventDefault();
             if (submit.disabled) return;

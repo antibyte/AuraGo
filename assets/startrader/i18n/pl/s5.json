@@ -106,5 +106,13 @@
   "startrader.guide.sub.sell_deal": "Naciśnij SPRZEDAJ przy „Teraz się opłaca”. Różnica to twój zysk.",
   "startrader.guide.done.life": "Dla odmiany: w Kantynie zatrudnij załogę i zagraj w kości albo kop rudę w pasie asteroid.",
   "startrader.next.truce": "Poddaj się",
-  "startrader.bar.hint_truce": "kosztuje {cost}"
+  "startrader.bar.hint_truce": "kosztuje {cost}",
+  "startrader.guide.plan_buy": "Otwórz plan ładunku. Porównaj zyski i zatwierdź ładunek. Port kupca stanie się celem lotu.",
+  "startrader.guide.plan_fly": "Wybierz „Lot do {dock}”. Statek będzie podążał wyznaczoną trasą, aż przejmiesz stery lub pojawi się zagrożenie.",
+  "startrader.guide.plan_sell": "Otwórz plan ładunku i potwierdź sprzedaż w tym porcie. Zysk jest twój.",
+  "startrader.bar.pulse": "Impuls osłony",
+  "startrader.bar.short_pulse": "Impuls",
+  "startrader.bar.tip_pulse": "Blokuje wrogie pociski i rakiety przez 0,72 s. Zużywa 25% energii. Blok w ciągu pierwszych 0,2 s odnawia do 12% osłony.",
+  "startrader.bar.parry": "Idealny blok · osłona doładowana",
+  "startrader.next.resume": "Wznów lot"
 }

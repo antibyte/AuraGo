@@ -104,7 +104,7 @@
         // ══════════════════════════════════════════════════════════════════════════════
         // CARD STATE MANAGER — loading / error / loaded states per card
         // Uses data-state attribute for CSS shimmer overlay (non-destructive).
-        // On error, body content is replaced with error state + retry button.
+        // Keep the live body mounted so retries preserve inputs, listeners and chart canvases.
         // ══════════════════════════════════════════════════════════════════════════════
         const CardState = {
             _retryFns: {},
@@ -122,8 +122,6 @@
 
             /**
              * Set a card to error state with a retry button.
-             * Replaces card body with error state. Original content is saved
-             * and restored on successful retry.
              * @param {string} cardId - The card element id
              * @param {Function} retryFn - Async function to call on retry
              * @param {object} [opts] - { title, desc, status }
@@ -134,8 +132,12 @@
                 card.setAttribute('data-state', 'error');
                 const body = card.querySelector('.dash-card-body');
                 if (!body) return;
-                if (!body.dataset.originalContent) {
-                    body.dataset.originalContent = body.innerHTML;
+                body.hidden = true;
+                let panel = card.querySelector('.dash-error-state');
+                if (!panel) {
+                    panel = document.createElement('div');
+                    panel.className = 'dash-error-state';
+                    body.after(panel);
                 }
                 const o = opts || {};
                 const title = o.title || t('dashboard.error_title');
@@ -143,39 +145,34 @@
                 if (o.status === 401) desc = t('dashboard.error_auth');
                 else if (o.status >= 500) desc = t('dashboard.error_server');
                 else if (o.status === 0) desc = t('dashboard.error_network');
-                body.innerHTML = `<div class="dash-error-state">
+                const refocus = panel.contains(document.activeElement);
+                panel.innerHTML = `
                     <span class="dash-error-icon">${pwIcon('warning')}</span>
                     <p class="dash-error-title">${esc(title)}</p>
-                    <p class="dash-error-desc">${esc(desc)}</p>
-                    <button type="button" class="dash-error-retry" onclick="CardState.retry('${cardId}')">
+                    <p class="dash-error-desc" role="alert">${esc(desc)}</p>
+                    <button type="button" class="dash-error-retry">
                         <span class="dash-error-spinner"></span>
                         <span class="dash-error-retry-label">${esc(t('dashboard.retry'))}</span>
-                    </button>
-                </div>`;
+                    </button>`;
                 this._retryFns[cardId] = retryFn;
+                const button = panel.querySelector('button');
+                button.addEventListener('click', () => this.retry(cardId));
+                if (refocus) button.focus();
             },
 
             /**
-             * Set a card to loaded state, restoring original content if it was
-             * replaced by an error state.
+             * Reveal the card after a successful load.
              * @param {string} cardId - The card element id
              */
             setLoaded(cardId) {
                 const card = document.getElementById(cardId);
                 if (!card) return;
                 card.setAttribute('data-state', 'loaded');
-                const body = card.querySelector('.dash-card-body');
-                if (!body) return;
-                if (body.dataset.originalContent) {
-                    // Destroy Chart.js instances in the body before replacing
-                    body.querySelectorAll('canvas').forEach(canvas => {
-                        const chartInstance = Chart.getChart(canvas);
-                        if (chartInstance) chartInstance.destroy();
-                    });
-                    body.innerHTML = body.dataset.originalContent;
-                    delete body.dataset.originalContent;
+                const panel = card.querySelector('.dash-error-state');
+                if (panel) {
+                    card.querySelector('.dash-card-body').hidden = false;
+                    panel.remove();
                 }
-                // Clean up retry function reference
                 delete this._retryFns[cardId];
             },
 
@@ -194,15 +191,20 @@
                 const retryFn = this._retryFns[cardId];
                 if (!retryFn) return;
                 const btn = document.querySelector('#' + cardId + ' .dash-error-retry');
-                if (btn) btn.classList.add('loading');
+                if (!btn || btn.getAttribute('aria-busy') === 'true') return;
+                btn.setAttribute('aria-busy', 'true');
+                btn.classList.add('loading');
                 try {
-                    await retryFn();
+                    await retryFn({ force: true });
                 } catch (e) {
-                    // Error state will be re-set by the loader if it fails again
+                    this.setError(cardId, retryFn);
+                } finally {
+                    btn.classList.remove('loading');
+                    btn.removeAttribute('aria-busy');
                 }
             },
         };
-        // Expose CardState globally for inline onclick handlers
+        // Section modules and the overview share the same state manager.
         window.CardState = CardState;
 
         let currentMoodHours = 24;
@@ -212,7 +214,7 @@
         // ══════════════════════════════════════════════════════════════════════════════
 
         const SectionState = { loaded: {} };
-        const KnowledgeGraphState = { nodes: [], edges: [], importantNodes: [], importantEdges: [], stats: null, focusNodeId: '', focusPayload: null, editingNodeId: '', editingEdgeKey: '', showAll: false, filterType: '', filterSource: '', modalKind: '', modalNodeId: '', modalTriggerEl: null };
+        const KnowledgeGraphState = { nodes: [], edges: [], unfilteredNodes: [], unfilteredEdges: [], stats: null, focusNodeId: '', focusPayload: null, editingNodeId: '', editingEdgeKey: '', showAll: false, filterType: '', filterSource: '', modalKind: '', modalNodeId: '', modalTriggerEl: null };
         function dashSetHidden(el, hidden) {
             if (!el) return;
             el.classList.toggle('is-hidden', hidden);
@@ -226,12 +228,12 @@
             if (!section) return;
             try {
                 const outcome = await section.load({ force });
-                SectionState.loaded[id] = true;
-                // A loader that resolves to false failed (its cards show the error state): keep the last stamp.
                 if (outcome === false) return;
+                // Individual cards may fail even when the section loader resolves.
+                if (document.getElementById('sec-' + id)?.querySelector('.dash-card[data-state="error"], .dash-card[data-state="loading"]')) return;
+                SectionState.loaded[id] = true;
                 const updated = document.querySelector('[data-section-updated="' + id + '"]');
                 if (updated) updated.textContent = t('dashboard.section.updated').replace('{{time}}', new Date().toLocaleTimeString());
-                // CardState may have put a card body back from its saved markup: re-open the stored disclosures.
                 DashDisclosures.restore(document.getElementById('sec-' + id));
             } catch (err) {
                 console.warn('loadSectionContent failed', id, err);

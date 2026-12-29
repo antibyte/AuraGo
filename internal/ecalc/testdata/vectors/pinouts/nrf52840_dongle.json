@@ -1,0 +1,66 @@
+{
+  "pinout": "nrf52840_dongle",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "ground": 3,
+        "io": 15,
+        "data": 1,
+        "power": 2,
+        "signal": 1
+      },
+      "pins": [
+        {
+          "number": "T1",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Nordic Semiconductor, nRF52840 Dongle User Guide v1.1, §6.3 Fig. 6"
+        },
+        {
+          "number": "T2",
+          "name": "P0.10",
+          "type": "io",
+          "ref": "Nordic Semiconductor, nRF52840 Dongle User Guide v1.1, §6.3 Fig. 6"
+        },
+        {
+          "number": "T11",
+          "name": "SWDIO",
+          "type": "data",
+          "ref": "Nordic Semiconductor, nRF52840 Dongle User Guide v1.1, §6.3 Fig. 6"
+        },
+        {
+          "number": "B1",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Nordic Semiconductor, nRF52840 Dongle User Guide v1.1, §6.3 Fig. 6"
+        },
+        {
+          "number": "B9",
+          "name": "VDD_OUT",
+          "type": "power",
+          "ref": "Nordic Semiconductor, nRF52840 Dongle User Guide v1.1, §6.3 Fig. 6"
+        },
+        {
+          "number": "B11",
+          "name": "SWCLK",
+          "type": "signal",
+          "ref": "Nordic Semiconductor, nRF52840 Dongle User Guide v1.1, §6.3 Fig. 6"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "PCA10059",
+          "ref": "Nordic Semiconductor, nRF52840 Dongle User Guide v1.1, §6.3 Fig. 6"
+        },
+        {
+          "param": "interface",
+          "text": "BLE / 802.15.4 / USB",
+          "ref": "Nordic Semiconductor, nRF52840 Dongle User Guide v1.1, §6.3 Fig. 6"
+        }
+      ]
+    }
+  ]
+}

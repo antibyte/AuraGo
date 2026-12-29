@@ -138,7 +138,7 @@
         for (let i = 0; i < qty; i++) {
             if (side === 'sell' && kinds[i] === 'hot') { hotQty++; hotTotal += prices[i]; }
             if (side === 'sell' && kinds[i] === 'spec') specQty++;
-            if (side === 'buy') taxTotal += Math.max(0, prices[i] - Math.ceil(core().midAt(gs, stock - i - 1, gs.ev) * (1 + sp)));
+            if (side === 'buy' && ctx.tax) taxTotal += prices[i] - core().buyUnit(ctx, gs, stock - i, sp, 0);
         }
         detail.hotTotal = hotTotal;
         return {

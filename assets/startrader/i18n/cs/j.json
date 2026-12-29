@@ -95,5 +95,6 @@
   "startrader.hud.target_disabled": "VYŘAZEN {s} s",
   "startrader.hud.target_adrift": "ZTRACENÝ V PROSTORU",
   "startrader.hud.target_board": "Abordovat [B]",
-  "startrader.hud.target_threat": "Hrozba: {theirs} DPS proti tvým {yours} DPS"
+  "startrader.hud.target_threat": "Hrozba: {theirs} DPS proti tvým {yours} DPS",
+  "startrader.input.pulse": "Pulz"
 }

@@ -26,6 +26,9 @@ type sbMatch struct {
 // anywhere in f, irreducible functions included.
 func strBuild(pc *passCtx, f *ir.Func) bool {
 	changed := sbCodeAt(pc.m, f)
+	if sbInstrChar(pc.m, f) {
+		changed = true
+	}
 	if !sbHasAccumulator(f) {
 		return changed
 	}
@@ -340,9 +343,17 @@ func sbRewrite(m *ir.Module, f *ir.Func, mt *sbMatch) bool {
 		removeParam(last.Block, int(last.AuxInt), incoming(f)[last.Block])
 	}
 	fuse := !sbCatchable(m)
-	var add, addSlice, addChr *ir.Func
+	var add, addSlice, addChr, addUnit *ir.Func
 	for _, c := range chain {
 		x := c.Args[1]
+		if fuse && x.Op == ir.OpConstStr && len(m.Strings[x.AuxInt]) == 1 {
+			if addUnit == nil {
+				addUnit = rtlib.Require(m, "rt_sb_add_unit")
+			}
+			uVal := constAt(c, int64(m.Strings[x.AuxInt][0]))
+			c.Func, c.Type, c.Args = addUnit, ir.Void, []*ir.Value{b, uVal}
+			continue
+		}
 		if fuse && sbCanFuse(c, x, u) {
 			if sbIsCall(x, "$rt_str_chr", 2) {
 				if addChr == nil {
@@ -473,6 +484,37 @@ func sbCodeAt(m *ir.Module, f *ir.Func) bool {
 		}
 		if dead != nil {
 			filterValues(b, func(v *ir.Value) bool { return !dead[v] })
+		}
+	}
+	return changed
+}
+
+// sbInstrChar rewrites $rt_str_instr_at(start, s, "<one-unit>") into $rt_str_instr_char(start, s, unit),
+// avoiding needle-length dispatch and multi-char endpoint setup.
+func sbInstrChar(m *ir.Module, f *ir.Func) bool {
+	if sbCatchable(m) {
+		return false
+	}
+	var instrChar *ir.Func
+	changed := false
+	for _, b := range f.Blocks {
+		for i := 0; i < len(b.Values); i++ {
+			v := b.Values[i]
+			if !sbIsCall(v, "$rt_str_instr_at", 3) {
+				continue
+			}
+			needle := v.Args[2]
+			if needle.Op != ir.OpConstStr || len(m.Strings[needle.AuxInt]) != 1 {
+				continue
+			}
+			if instrChar == nil {
+				instrChar = rtlib.Require(m, "rt_str_instr_char")
+			}
+			unit := b.InsertValue(i, ir.OpConstI32, ir.I32)
+			unit.AuxInt = int64(m.Strings[needle.AuxInt][0])
+			i++
+			v.Func, v.Args = instrChar, []*ir.Value{v.Args[0], v.Args[1], unit}
+			changed = true
 		}
 	}
 	return changed

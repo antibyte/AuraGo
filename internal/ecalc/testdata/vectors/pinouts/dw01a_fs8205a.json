@@ -1,0 +1,58 @@
+{
+  "pinout": "dw01a_fs8205a",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 6,
+        "power": 7,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "D1",
+          "name": "OD",
+          "type": "signal",
+          "ref": "Fortune Semiconductor DW01A §6 Pin Configuration and FS8205A §4 Pin Assignment"
+        },
+        {
+          "number": "D5",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Fortune Semiconductor DW01A §6 Pin Configuration and FS8205A §4 Pin Assignment"
+        },
+        {
+          "number": "D6",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Fortune Semiconductor DW01A §6 Pin Configuration and FS8205A §4 Pin Assignment"
+        },
+        {
+          "number": "F2",
+          "name": "S1",
+          "type": "power",
+          "ref": "Fortune Semiconductor DW01A §6 Pin Configuration and FS8205A §4 Pin Assignment"
+        },
+        {
+          "number": "F8",
+          "name": "D12",
+          "type": "power",
+          "ref": "Fortune Semiconductor DW01A §6 Pin Configuration and FS8205A §4 Pin Assignment"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "SOT-23-6 + TSSOP-8",
+          "ref": "Fortune Semiconductor DW01A §6 Pin Configuration and FS8205A §4 Pin Assignment"
+        },
+        {
+          "param": "interface",
+          "text": "1S Li-ion / LiPo",
+          "ref": "Fortune Semiconductor DW01A §6 Pin Configuration and FS8205A §4 Pin Assignment"
+        }
+      ]
+    }
+  ]
+}

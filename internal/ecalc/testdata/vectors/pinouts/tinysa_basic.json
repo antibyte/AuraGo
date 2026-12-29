@@ -1,0 +1,45 @@
+{
+  "pinout": "tinysa_basic",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 2,
+        "data": 1
+      },
+      "pins": [
+        {
+          "number": "HIGH",
+          "name": "HIGH",
+          "type": "signal",
+          "ref": "tinySA official specifications · WBØNPN, Tiny Spectrum Analyzer, slide 7 · OV/EDR TinySA description"
+        },
+        {
+          "number": "LOW",
+          "name": "LOW",
+          "type": "signal",
+          "ref": "tinySA official specifications · WBØNPN, Tiny Spectrum Analyzer, slide 7 · OV/EDR TinySA description"
+        },
+        {
+          "number": "USB",
+          "name": "USB-C",
+          "type": "data",
+          "ref": "tinySA official specifications · WBØNPN, Tiny Spectrum Analyzer, slide 7 · OV/EDR TinySA description"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Spectrum analyser",
+          "ref": "tinySA official specifications · WBØNPN, Tiny Spectrum Analyzer, slide 7 · OV/EDR TinySA description"
+        },
+        {
+          "param": "interface",
+          "text": "SMA / USB-C",
+          "ref": "tinySA official specifications · WBØNPN, Tiny Spectrum Analyzer, slide 7 · OV/EDR TinySA description"
+        }
+      ]
+    }
+  ]
+}

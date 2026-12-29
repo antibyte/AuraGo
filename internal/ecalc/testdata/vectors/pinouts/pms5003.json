@@ -1,0 +1,72 @@
+{
+  "pinout": "pms5003",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "ground": 1,
+        "signal": 2,
+        "data": 2,
+        "nc": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Plantower PMS5003 Series Data Manual V2.3, Fig. 2 and Pin Definition p. 4"
+        },
+        {
+          "number": "2",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Plantower PMS5003 Series Data Manual V2.3, Fig. 2 and Pin Definition p. 4"
+        },
+        {
+          "number": "3",
+          "name": "SET",
+          "type": "signal",
+          "ref": "Plantower PMS5003 Series Data Manual V2.3, Fig. 2 and Pin Definition p. 4"
+        },
+        {
+          "number": "4",
+          "name": "RX",
+          "type": "data",
+          "ref": "Plantower PMS5003 Series Data Manual V2.3, Fig. 2 and Pin Definition p. 4"
+        },
+        {
+          "number": "5",
+          "name": "TX",
+          "type": "data",
+          "ref": "Plantower PMS5003 Series Data Manual V2.3, Fig. 2 and Pin Definition p. 4"
+        },
+        {
+          "number": "7",
+          "name": "NC",
+          "type": "nc",
+          "ref": "Plantower PMS5003 Series Data Manual V2.3, Fig. 2 and Pin Definition p. 4"
+        },
+        {
+          "number": "8",
+          "name": "NC",
+          "type": "nc",
+          "ref": "Plantower PMS5003 Series Data Manual V2.3, Fig. 2 and Pin Definition p. 4"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "PM1.0 / PM2.5 / PM10",
+          "ref": "Plantower PMS5003 Series Data Manual V2.3, Fig. 2 and Pin Definition p. 4"
+        },
+        {
+          "param": "interface",
+          "text": "UART · 3.3 V",
+          "ref": "Plantower PMS5003 Series Data Manual V2.3, Fig. 2 and Pin Definition p. 4"
+        }
+      ]
+    }
+  ]
+}

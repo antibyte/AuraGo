@@ -1,0 +1,84 @@
+{
+  "pinout": "tbeam_v12",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 3,
+        "ground": 3,
+        "io": 9,
+        "signal": 8,
+        "data": 3
+      },
+      "pins": [
+        {
+          "number": "L1",
+          "name": "VSYS",
+          "type": "power",
+          "ref": "LILYGO T-Beam V1.2 schematic, sheet 4, U12/U14 · T-Beam hardware guide · Chiptron header cross-check"
+        },
+        {
+          "number": "L2",
+          "name": "GND",
+          "type": "ground",
+          "ref": "LILYGO T-Beam V1.2 schematic, sheet 4, U12/U14 · T-Beam hardware guide · Chiptron header cross-check"
+        },
+        {
+          "number": "L3",
+          "name": "GPIO2",
+          "type": "io",
+          "ref": "LILYGO T-Beam V1.2 schematic, sheet 4, U12/U14 · T-Beam hardware guide · Chiptron header cross-check"
+        },
+        {
+          "number": "L7",
+          "name": "GPIO33",
+          "type": "io",
+          "ref": "LILYGO T-Beam V1.2 schematic, sheet 4, U12/U14 · T-Beam hardware guide · Chiptron header cross-check"
+        },
+        {
+          "number": "L9",
+          "name": "IO35/IRQ",
+          "type": "signal",
+          "ref": "LILYGO T-Beam V1.2 schematic, sheet 4, U12/U14 · T-Beam hardware guide · Chiptron header cross-check"
+        },
+        {
+          "number": "L13",
+          "name": "GPIO36",
+          "type": "signal",
+          "ref": "LILYGO T-Beam V1.2 schematic, sheet 4, U12/U14 · T-Beam hardware guide · Chiptron header cross-check"
+        },
+        {
+          "number": "R1",
+          "name": "IO1/TX",
+          "type": "data",
+          "ref": "LILYGO T-Beam V1.2 schematic, sheet 4, U12/U14 · T-Beam hardware guide · Chiptron header cross-check"
+        },
+        {
+          "number": "R7",
+          "name": "VCC_2_5V",
+          "type": "power",
+          "ref": "LILYGO T-Beam V1.2 schematic, sheet 4, U12/U14 · T-Beam hardware guide · Chiptron header cross-check"
+        },
+        {
+          "number": "R13",
+          "name": "IO33/DIO1",
+          "type": "signal",
+          "ref": "LILYGO T-Beam V1.2 schematic, sheet 4, U12/U14 · T-Beam hardware guide · Chiptron header cross-check"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "U12 / U14 · 2 × 13",
+          "ref": "LILYGO T-Beam V1.2 schematic, sheet 4, U12/U14 · T-Beam hardware guide · Chiptron header cross-check"
+        },
+        {
+          "param": "interface",
+          "text": "ESP32 · AXP2101 · GNSS",
+          "ref": "LILYGO T-Beam V1.2 schematic, sheet 4, U12/U14 · T-Beam hardware guide · Chiptron header cross-check"
+        }
+      ]
+    }
+  ]
+}

@@ -71,12 +71,12 @@ func twSubLangs(summaryLang string) []string {
 	return append(langs, "en")
 }
 
-func twFresh(v tubewatch.Video) bool {
+func twFresh(v tubewatch.Video, now time.Time) bool {
 	ref := v.PublishedAt
 	if ref.IsZero() {
 		ref = v.DetectedAt
 	}
-	return time.Since(ref) < twFreshWindow
+	return now.Sub(ref) < twFreshWindow
 }
 
 func twLive(status string) bool {
@@ -120,11 +120,11 @@ func (c twCaptionSource) Fetch(ctx context.Context, v tubewatch.Video, set tubew
 	}
 	if len(res.VTT) > 0 {
 		if t, perr := tubewatch.ParseVTT(res.VTT); perr == nil && strings.TrimSpace(t.Text) != "" {
-			t.Language, t.Source = res.Language, "captions"
+			t.Language, t.Source, t.Duration = res.Language, "captions", res.Meta.Duration
 			return t, nil
 		}
 	}
-	if twFresh(v) {
+	if twFresh(v, c.s.tubeWatchNow()) {
 		return tubewatch.Transcript{}, tubewatch.ErrNotYetAvailable
 	}
 	return tubewatch.Transcript{}, tubewatch.ErrNoTranscript
@@ -134,29 +134,36 @@ type twYepSource struct{ s *Server }
 
 func (twYepSource) Name() string { return "yepapi" }
 
-func (y twYepSource) Available(context.Context) bool {
-	_, err := y.client()
-	return err == nil
-}
+func (y twYepSource) Available(context.Context) bool { return y.s.twYepReady(y.s.ConfigSnapshot()) }
 
 // client applies the same gates as the agent's YepAPI dispatch: enable switches, budget, key.
 func (y twYepSource) client() (*tools.YepAPIClient, error) {
-	cfg := y.s.ConfigSnapshot()
+	return y.s.twYepClient(y.s.ConfigSnapshot())
+}
+
+func (s *Server) twYepClient(cfg *config.Config) (*tools.YepAPIClient, error) {
 	if cfg == nil || !cfg.YepAPI.Enabled || !cfg.YepAPI.YouTube.Enabled {
 		return nil, tubewatch.ErrDisabled
 	}
-	if bt := y.s.BudgetTracker; bt != nil && (bt.IsBlocked("yepapi") || bt.IsCategoryQuotaBlocked("yepapi", cfg.YepAPI.BudgetQuotaPercent)) {
+	if bt := s.BudgetTracker; bt != nil && (bt.IsBlocked("yepapi") || bt.IsCategoryQuotaBlocked("yepapi", cfg.YepAPI.BudgetQuotaPercent)) {
 		return nil, errors.New("YepAPI budget exhausted")
 	}
 	var secrets config.SecretReader
-	if y.s.Vault != nil {
-		secrets = y.s.Vault
+	if s.Vault != nil {
+		secrets = s.Vault
 	}
 	key, err := tools.ResolveYepAPIKey(cfg, secrets)
 	if err != nil {
 		return nil, err
 	}
 	return tools.GetYepAPIClient(key, cfg.YepAPI.BaseURL), nil
+}
+
+// twYepReady is the predicate of the transcript chain itself; the capability list uses it as well, so the
+// settings dialog shows what the chain will really do instead of only the two enable switches.
+func (s *Server) twYepReady(cfg *config.Config) bool {
+	_, err := s.twYepClient(cfg)
+	return err == nil
 }
 
 func (y twYepSource) Fetch(ctx context.Context, v tubewatch.Video, _ tubewatch.Settings) (tubewatch.Transcript, error) {
@@ -172,7 +179,7 @@ func (y twYepSource) Fetch(ctx context.Context, v tubewatch.Video, _ tubewatch.S
 		return tubewatch.Transcript{}, err
 	}
 	t, err := twParseYepTranscript(out)
-	if errors.Is(err, tubewatch.ErrNoTranscript) && twFresh(v) {
+	if errors.Is(err, tubewatch.ErrNoTranscript) && twFresh(v, y.s.tubeWatchNow()) {
 		return tubewatch.Transcript{}, tubewatch.ErrNotYetAvailable
 	}
 	return t, err
@@ -287,8 +294,7 @@ func (twSTTSource) Name() string { return "stt" }
 
 func (t twSTTSource) Available(ctx context.Context) bool {
 	cfg := t.s.ConfigSnapshot()
-	return cfg != nil && cfg.Tools.VideoDownload.AllowTranscribe && !cfg.Tools.VideoDownload.ReadOnly &&
-		(config.IsNano(cfg.Whisper.Mode) && cfg.LocalASR.Enabled || !config.IsNano(cfg.Whisper.Mode) && (strings.TrimSpace(cfg.Whisper.BaseURL) != "" || strings.TrimSpace(cfg.Whisper.Provider) != "")) && tools.YtDlpAvailable(ctx, cfg)
+	return twSTTReady(cfg, tools.YtDlpAvailable(ctx, cfg))
 }
 
 // Fetch respects Settings.STTFallback, tools.video_download.allow_transcribe and Settings.STTMaxMinutes;
@@ -315,7 +321,7 @@ func (t twSTTSource) Fetch(ctx context.Context, v tubewatch.Video, set tubewatch
 	if text = strings.TrimSpace(newspaperUnwrap(text)); text == "" {
 		return tubewatch.Transcript{}, tubewatch.ErrNoTranscript
 	}
-	return tubewatch.Transcript{Text: text, Language: meta.Language, Source: "stt"}, nil
+	return tubewatch.Transcript{Text: text, Language: meta.Language, Source: "stt", Duration: meta.Duration}, nil
 }
 
 // twSummarize wraps title, channel, description and transcript with Guardian.ProtectWeb and calls
@@ -429,15 +435,30 @@ func (s *Server) twSenders() twSenders {
 			if err != nil {
 				return fmt.Errorf("Telegram client failed: %s", security.Scrub(err.Error()))
 			}
-			if _, err := bot.Send(newspaperTelegramText(cfg.Telegram.UserID, text)); err != nil {
-				return fmt.Errorf("Telegram send failed: %s", security.Scrub(err.Error()))
+			// The Telegram client takes no context: a hung request would hold the worker's delivery slot, and with
+			// it Service.Close, for the client's whole timeout. The answer is awaited only while the caller's
+			// context lives; the send itself may still finish in the background.
+			sent := make(chan error, 1)
+			go func() {
+				_, err := bot.Send(newspaperTelegramText(cfg.Telegram.UserID, text))
+				sent <- err
+			}()
+			select {
+			case err := <-sent:
+				if err != nil {
+					return fmt.Errorf("Telegram send failed: %s", security.Scrub(err.Error()))
+				}
+				return nil
+			case <-ctx.Done():
+				return fmt.Errorf("Telegram send cancelled: %w", ctx.Err())
 			}
-			return nil
 		},
 		email: func(ctx context.Context, accountID, to, subject, plain, rich string) error {
 			if strings.TrimSpace(accountID) == "" || strings.TrimSpace(to) == "" {
 				return errors.New("email delivery needs an account and a recipient in the TubeWatch settings")
 			}
+			// newspaperSendEmail works with its own two-minute deadline, so a closing service can wait that long
+			// for a delivery that is in flight.
 			_, err := s.newspaperSendEmail(ctx, accountID, to, subject, plain, rich)
 			return err
 		},
@@ -451,9 +472,9 @@ func twChannelReady(s *Server, cfg *config.Config, channel string) bool {
 	case "whatsapp":
 		return s.whatsAppOwnerReady(cfg)
 	case "ntfy":
-		return cfg.Notifications.Ntfy.Enabled
+		return twNtfyReady(cfg)
 	case "pushover":
-		return cfg.Notifications.Pushover.Enabled
+		return twPushoverReady(cfg)
 	}
 	return false
 }

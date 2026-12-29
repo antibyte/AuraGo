@@ -1,0 +1,72 @@
+{
+  "pinout": "ymf262",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "signal": 9,
+        "data": 12,
+        "nc": 1,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VDD",
+          "type": "power",
+          "ref": "Yamaha YMF262 FM Operator Type L3, YMF262-M pin diagram and configuration"
+        },
+        {
+          "number": "2",
+          "name": "/IRQ",
+          "type": "signal",
+          "ref": "Yamaha YMF262 FM Operator Type L3, YMF262-M pin diagram and configuration"
+        },
+        {
+          "number": "4",
+          "name": "A0",
+          "type": "data",
+          "ref": "Yamaha YMF262 FM Operator Type L3, YMF262-M pin diagram and configuration"
+        },
+        {
+          "number": "9",
+          "name": "TEST",
+          "type": "nc",
+          "ref": "Yamaha YMF262 FM Operator Type L3, YMF262-M pin diagram and configuration"
+        },
+        {
+          "number": "12",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "Yamaha YMF262 FM Operator Type L3, YMF262-M pin diagram and configuration"
+        },
+        {
+          "number": "13",
+          "name": "D2",
+          "type": "data",
+          "ref": "Yamaha YMF262 FM Operator Type L3, YMF262-M pin diagram and configuration"
+        },
+        {
+          "number": "24",
+          "name": "φM",
+          "type": "signal",
+          "ref": "Yamaha YMF262 FM Operator Type L3, YMF262-M pin diagram and configuration"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "FM synthesizer",
+          "ref": "Yamaha YMF262 FM Operator Type L3, YMF262-M pin diagram and configuration"
+        },
+        {
+          "param": "interface",
+          "text": "OPL3 / YAC512",
+          "ref": "Yamaha YMF262 FM Operator Type L3, YMF262-M pin diagram and configuration"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,84 @@
+{
+  "pinout": "v9938",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "ground": 2,
+        "signal": 28,
+        "data": 32,
+        "nc": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Yamaha V9938 MSX-VIDEO Data Sheet, section 2, Pin assignments and functions"
+        },
+        {
+          "number": "2",
+          "name": "/DHCLK",
+          "type": "signal",
+          "ref": "Yamaha V9938 MSX-VIDEO Data Sheet, section 2, Pin assignments and functions"
+        },
+        {
+          "number": "12",
+          "name": "C7",
+          "type": "data",
+          "ref": "Yamaha V9938 MSX-VIDEO Data Sheet, section 2, Pin assignments and functions"
+        },
+        {
+          "number": "17",
+          "name": "C2",
+          "type": "data",
+          "ref": "Yamaha V9938 MSX-VIDEO Data Sheet, section 2, Pin assignments and functions"
+        },
+        {
+          "number": "32",
+          "name": "CD7",
+          "type": "data",
+          "ref": "Yamaha V9938 MSX-VIDEO Data Sheet, section 2, Pin assignments and functions"
+        },
+        {
+          "number": "33",
+          "name": "VBB",
+          "type": "nc",
+          "ref": "Yamaha V9938 MSX-VIDEO Data Sheet, section 2, Pin assignments and functions"
+        },
+        {
+          "number": "49",
+          "name": "AD0",
+          "type": "data",
+          "ref": "Yamaha V9938 MSX-VIDEO Data Sheet, section 2, Pin assignments and functions"
+        },
+        {
+          "number": "58",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Yamaha V9938 MSX-VIDEO Data Sheet, section 2, Pin assignments and functions"
+        },
+        {
+          "number": "64",
+          "name": "XTAL2",
+          "type": "signal",
+          "ref": "Yamaha V9938 MSX-VIDEO Data Sheet, section 2, Pin assignments and functions"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Video display processor",
+          "ref": "Yamaha V9938 MSX-VIDEO Data Sheet, section 2, Pin assignments and functions"
+        },
+        {
+          "param": "interface",
+          "text": "MSX2 / VRAM",
+          "ref": "Yamaha V9938 MSX-VIDEO Data Sheet, section 2, Pin assignments and functions"
+        }
+      ]
+    }
+  ]
+}

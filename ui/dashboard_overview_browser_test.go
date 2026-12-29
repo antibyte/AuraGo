@@ -58,7 +58,7 @@ func dashboardOverviewSummaryFixture(withHealth bool, more int) map[string]any {
 	}
 }
 
-// renderDashboardForBrowser executes the real template set (shell + 14 partials) with the English dashboard strings.
+// renderDashboardForBrowser executes the real template set with the common and dashboard strings.
 func renderDashboardForBrowser(t *testing.T) []byte {
 	t.Helper()
 	tmpl, err := template.ParseFS(Content, append([]string{"dashboard.html", "partials/app-header.html"}, dashboardSectionPartialFiles(t)...)...)

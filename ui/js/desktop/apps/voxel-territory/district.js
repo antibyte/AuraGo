@@ -62,9 +62,19 @@ function windowBox(face, u, bottom, snow, rnd) {
     }
 }
 
-// Split the far silhouette into rocky shelves with spruce stands along
-// the northern ridges. Keep their random sequence independent of street props.
-export function ridge(box, index, x, z, height, seed, rich) {
+export function ridges(box, index, rich) {
+    const peaks = random(719 + index);
+    for (let i = 0; i < 64; i++) {
+        const angle = i * Math.PI / 32;
+        const x = Math.cos(angle) * 88, z = Math.sin(angle) * 70;
+        // The ellipse cuts across the corners. Keep the entire 16 m shelf reach behind either wall.
+        const scale = Math.max(1, Math.min((60 + 16) / Math.abs(x), (39 + 16) / Math.abs(z)));
+        const height = (index < 3 ? 9 : 18) + peaks() * 18;
+        ridge(box, index, x * scale, z * scale, height, 1747 + i * 1861 + index, rich);
+    }
+}
+
+function ridge(box, index, x, z, height, seed, rich) {
     const rnd = random(seed);
     const north = index >= 3,
         snow = index === 5 || index === 6;

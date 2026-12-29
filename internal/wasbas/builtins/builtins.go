@@ -98,7 +98,7 @@ func collect() []*Builtin {
 	all = append(all, aiBuiltins()...)
 	all = append(all, ttsBuiltins()...)
 	all = append(all, animationBuiltins()...)
-	all = append(all, physicsExtensions()...)
+	all = append(all, physicsPublic...)
 	all = append(all, qbBuiltins()...)
 	attachQBLists(all)
 	return all
@@ -113,6 +113,13 @@ func buildIndex() map[string]*Builtin {
 		for _, a := range b.Aliases {
 			m[strings.ToLower(a)] = b
 		}
+	}
+	// The sprite prelude wraps these operations only in programs using Physics2D.
+	for _, name := range []string{"physicsstep2d", "drawphysics2d", "removebody2d", "clearphysics2d"} {
+		m["__"+name] = m[name]
+	}
+	for _, b := range physicsPrivate {
+		m[strings.ToLower(b.Name)] = b
 	}
 	return m
 }

@@ -1,0 +1,33 @@
+# Evidence and drawing orientation: documentation/ecalc-sources/pinouts/.
+
+- id: roland_sync24
+  kind: pinout
+  category: pinouts
+  group: audio
+  name: {cs: "Roland · DIN Sync 24", da: "Roland · DIN Sync 24", de: "Roland · DIN Sync 24", el: "Roland · DIN Sync 24", en: "Roland · DIN Sync 24", es: "Roland · DIN Sync 24", fr: "Roland · DIN Sync 24", hi: "Roland · DIN Sync 24", it: "Roland · DIN Sync 24", ja: "Roland · DIN Sync 24", nl: "Roland · DIN Sync 24", "no": "Roland · DIN Sync 24", pl: "Roland · DIN Sync 24", pt: "Roland · DIN Sync 24", sv: "Roland · DIN Sync 24", zh: "Roland · DIN Sync 24"}
+  doc: {en: "Analogue clock and transport sync used by Roland rhythm machines. The key is at the top.", de: "Analoge Takt- und Laufsteuerung von Roland-Rhythmusgeräten. Die Führungsnut liegt oben."}
+  notes: {en: "The TR-808 assigns two additional inputs to pins 4 and 5. DIN Sync and MIDI use different contacts and protocols.", de: "Die TR-808 nutzt 4 und 5 für zusätzliche Eingänge. DIN Sync und MIDI verwenden unterschiedliche Kontakte und Protokolle."}
+  tags: ["roland_sync24", "sync24", "roland", "din sync", "tr808", "tr-808", "tb303", "drum machine", "sequencer"]
+  source: "Roland TR-808 Service Notes, schematic · Robin Whittle, TR-808 MIDI In, DIN Sync discussion"
+  views: {plug: {en: "Plug, mating face", de: "Stecker, Steckseite"}, socket: {en: "Socket, mating face", de: "Buchse, Steckseite"}}
+  shape: {type: "circular", drawn: "socket", contact: "round", key: 0, positions: [{pin: "1", angle: 90, radius: 0.72}, {pin: "2", angle: 180, radius: 0.72}, {pin: "3", angle: 270, radius: 0.72}, {pin: "4", angle: 135, radius: 0.72}, {pin: "5", angle: 225, radius: 0.72}]}
+  specs:
+    - {param: "type", text: {en: "DIN 5 · 180°", de: "DIN 5 · 180°"}}
+    - {param: "interface", text: {en: "24 PPQN", de: "24 PPQN"}}
+  variants:
+    - id: sync
+      name: {en: "Sync 24", de: "Sync 24"}
+      pins:
+        - {number: "1", name: "RUN/STOP", function: {en: "Transport run or stop", de: "Sequenzer starten oder stoppen"}, type: "signal"}
+        - {number: "2", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+        - {number: "3", name: "CLK", function: {en: "Clock, 24 pulses per quarter note", de: "Takt mit 24 Impulsen pro Viertelnote"}, type: "signal"}
+        - {number: "4", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+        - {number: "5", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - id: tr808
+      name: {en: "TR-808", de: "TR-808"}
+      pins:
+        - {number: "1", name: "RUN/STOP", function: {en: "Transport run or stop", de: "Sequenzer starten oder stoppen"}, type: "signal"}
+        - {number: "2", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+        - {number: "3", name: "CLK", function: {en: "Clock, 24 pulses per quarter note", de: "Takt mit 24 Impulsen pro Viertelnote"}, type: "signal"}
+        - {number: "4", name: "RESET", function: {en: "Return to first step", de: "Zum ersten Schritt zurückkehren"}, type: "signal"}
+        - {number: "5", name: "FILL-IN", function: {en: "Trigger fill-in", de: "Übergang auslösen"}, type: "signal"}

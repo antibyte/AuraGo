@@ -46,7 +46,7 @@
   "startrader.map.course_lost": "この船で飛べる針路が残っていません。新しく計画してください。",
   "startrader.map.gate_hint": "{system}のゲートで{galaxy}へ向かいます。",
   "startrader.map.gate_course": "ゲートへ針路設定",
-  "startrader.map.other_galaxy": "別の銀河です。見ることはできますが、ここから計画は立てられません。",
+  "startrader.map.other_galaxy": "星系か港を選んでください。ジャンプゲートを通る航路を設定できます。",
   "startrader.map.open_galaxy": "銀河図を開く",
   "startrader.map.home_galaxy": "現在いる銀河です",
   "startrader.map.hops": "ゲート乗継",

@@ -1,0 +1,58 @@
+{
+  "pinout": "mac_serial8",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 3,
+        "data": 4,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "HSKo",
+          "type": "signal",
+          "ref": "Apple, Guide to the Macintosh Family Hardware, 2nd ed., fig. 10-1 and table 10-1"
+        },
+        {
+          "number": "3",
+          "name": "TxD-",
+          "type": "data",
+          "ref": "Apple, Guide to the Macintosh Family Hardware, 2nd ed., fig. 10-1 and table 10-1"
+        },
+        {
+          "number": "4",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Apple, Guide to the Macintosh Family Hardware, 2nd ed., fig. 10-1 and table 10-1"
+        },
+        {
+          "number": "5",
+          "name": "RxD-",
+          "type": "data",
+          "ref": "Apple, Guide to the Macintosh Family Hardware, 2nd ed., fig. 10-1 and table 10-1"
+        },
+        {
+          "number": "8",
+          "name": "RxD+",
+          "type": "data",
+          "ref": "Apple, Guide to the Macintosh Family Hardware, 2nd ed., fig. 10-1 and table 10-1"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Mini-DIN 8",
+          "ref": "Apple, Guide to the Macintosh Family Hardware, 2nd ed., fig. 10-1 and table 10-1"
+        },
+        {
+          "param": "interface",
+          "text": "RS-422",
+          "ref": "Apple, Guide to the Macintosh Family Hardware, 2nd ed., fig. 10-1 and table 10-1"
+        }
+      ]
+    }
+  ]
+}

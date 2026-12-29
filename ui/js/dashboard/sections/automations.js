@@ -4,7 +4,6 @@
 // statement registers the section loader with DashSections (dash-sections.js); main.js#loadSectionContent runs it.
 
         async function loadSectionAutomations() {
-            CardState.setLoading('card-mission-history');
             await Promise.all([loadTabCronjobs(), loadMissionHistory(), loadDaemonsCard()]);
         }
 
@@ -17,17 +16,19 @@
             const request = cronjobsRequests.begin();
             CardState.setLoading('card-cronjobs');
             const params = cronjobsQueryParams();
+            let status = 0;
             try {
                 const resp = await fetch('/api/dashboard/cronjobs?' + params.toString(), { credentials: 'same-origin', signal: request.signal });
+                status = resp.status;
                 if (!resp.ok) throw new Error('Cronjobs load failed');
                 const data = await resp.json();
                 if (!request.isCurrent()) return;
-                renderCronjobs(data);
                 CardState.setLoaded('card-cronjobs');
+                renderCronjobs(data);
             } catch (e) {
                 if (!request.isCurrent() || (e && e.name === 'AbortError')) return;
                 console.warn('Cronjobs load failed', e);
-                CardState.setError('card-cronjobs', loadTabCronjobs, { status: 0 });
+                CardState.setError('card-cronjobs', loadTabCronjobs, { status });
                 if (typeof showToast === 'function') showToast(t('dashboard.cronjobs_error_load'), 'error', 5000);
             } finally {
                 request.finish();
@@ -154,7 +155,7 @@
         }
 
         function cronjobSourceLabel(source) {
-            return t('dashboard.cronjobs_source_' + (source || 'agent')) || source || 'agent';
+            return tOr('dashboard.cronjobs_source_' + (source || 'agent'), source || 'agent');
         }
 
         function cronjobStatusLabel(status) {
@@ -174,31 +175,50 @@
 
         // ═══ Mission History ═══════════════════════════════════════════════════════
         let mhOffset = 0;
-
+        let mhLoading = false;
+        const missionHistoryRequests = createLatestRequestGate();
         const MH_PAGE_SIZE = 10;
 
         async function loadMissionHistory(append) {
-            // Reset offset on a fresh load so re-entering the overview tab starts from the top.
-            if (!append) mhOffset = 0;
+            if (append && mhLoading) return;
+            const request = missionHistoryRequests.begin();
+            const more = document.getElementById('mission-history-more');
+            mhLoading = true;
+            if (more) more.disabled = true;
+            if (!append) CardState.setLoading('card-mission-history');
             try {
-                const url = `/api/dashboard/mission-history?limit=${MH_PAGE_SIZE}&offset=${mhOffset}`;
-                const resp = await fetch(url, { credentials: 'same-origin' });
+                const url = `/api/dashboard/mission-history?limit=${MH_PAGE_SIZE}&offset=${append ? mhOffset : 0}`;
+                const resp = await fetch(url, { credentials: 'same-origin', signal: request.signal });
+                if (!request.isCurrent()) return;
                 if (!resp.ok) {
-                    if (!append && window.CardState) {
+                    if (append) {
+                        showToast(t('dashboard.api_error'), 'error', 5000);
+                    } else {
                         window.CardState.setError('card-mission-history', () => loadMissionHistory(false), { status: resp.status });
                     }
                     return;
                 }
                 const data = await resp.json();
-                renderMissionHistory(data, append);
-                if (!append && window.CardState) {
+                if (!request.isCurrent()) return;
+                if (!append) {
                     window.CardState.setLoaded('card-mission-history');
+                    mhOffset = 0;
                 }
+                renderMissionHistory(data, append);
             } catch (e) {
+                if (!request.isCurrent()) return;
                 console.warn('Mission history load failed', e);
-                if (!append && window.CardState) {
+                if (append) {
+                    showToast(t('dashboard.api_error'), 'error', 5000);
+                } else {
                     window.CardState.setError('card-mission-history', () => loadMissionHistory(false), { status: 0 });
                 }
+            } finally {
+                if (request.isCurrent()) {
+                    mhLoading = false;
+                    if (more) more.disabled = false;
+                }
+                request.finish();
             }
         }
 
@@ -213,7 +233,7 @@
 
             if (entries.length === 0 && !append) {
                 if (emptyEl) emptyEl.style.display = '';
-                if (moreBtn) moreBtn.style.display = 'none';
+                if (moreBtn) moreBtn.classList.add('is-initially-hidden');
                 return;
             }
             if (emptyEl) emptyEl.style.display = 'none';
@@ -249,7 +269,7 @@
             mhOffset += entries.length;
             const hasMore = page.total > mhOffset;
             if (moreBtn) {
-                moreBtn.style.display = hasMore ? '' : 'none';
+                moreBtn.classList.toggle('is-initially-hidden', !hasMore);
                 moreBtn.onclick = () => loadMissionHistory(true);
             }
         }
@@ -303,7 +323,7 @@
             // Auto-disabled alert banner
             const alertHTML = autoDisabled > 0 ? `
                 <div class="daemon-disabled-alert">
-                    ${dashIcon('warning')} ${t('dashboard.daemons_auto_disabled_alert') || `${autoDisabled} daemon(s) auto-disabled — re-enable via Skills page`}
+                    ${dashIcon('warning')} ${t('dashboard.daemons_auto_disabled_alert')}
                 </div>` : '';
 
             const statusBadge = { running: 'ok', starting: 'warn', stopped: 'idle', error: 'error', disabled: 'idle' };
@@ -326,9 +346,10 @@
                 // Wake-up stats badge
                 const wakeCount = d.wake_up_count || 0;
                 const suppressedCount = d.suppressed_count || 0;
-                const wakeLabel = t('dashboard.daemons_wakeups');
+                const wakeLabel = t('dashboard.daemons_wakeups') + ': ' + wakeCount +
+                    (suppressedCount > 0 ? ` (${t('dashboard.daemons_suppressed')}: ${suppressedCount})` : '');
                 const wakeHtml = wakeCount > 0
-                    ? `<span class="daemon-badge daemon-badge-wake" title="${wakeLabel}: ${wakeCount}${suppressedCount > 0 ? ` (${suppressedCount} suppressed)` : ''}">${dashIcon('chat')} ${wakeCount}</span>`
+                    ? `<span class="daemon-badge daemon-badge-wake" title="${escAttr(wakeLabel)}">${dashIcon('chat')} ${wakeCount}</span>`
                     : '';
 
                 // Restart count badge

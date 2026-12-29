@@ -150,7 +150,11 @@ The first case whose `when` holds and whose `with` matches the command wins. Its
 entry whose id equals the verb id (`things.<verb>.verbs.<verb>`). Such a *verb entry* must not be listed in a place
 (schema error) and is never a visible thing; its case text key is `thing.<verb>.<verb>.<say>`; it needs no
 `name`, `alias` or `look.default` text (the verb is named by `verb.<verb>.name|alias`). Story verbs with
-`target: 'thing'` or `'person'` keep their cases in that thing's or person's `verbs`.
+`target: 'thing'` or `'person'` keep their cases only in that kind of entry. A targetless verb needs at least
+one case without `with` under its own verb entry. A conditional case is valid.
+
+Visible things, people and inventory items share the `look:<id>` namespace. Their ids must be disjoint.
+Inventory includes `story.items` and any pool member granted by `give`. A slot-only find may share its thing id.
 
 **Pool members** of a slot need not be listed in `story.items`. `give`, `take` and `has` resolve against `story.items`
 plus all pool members; slot effects and conditions resolve against the slot's pool.
@@ -167,7 +171,7 @@ plus all pool members; slot effects and conditions resolve against the slot's po
 ```
 
 - Greeting key: `greet.<tree>.<say>`. Topic label key: `topic.<tree>.<id>.label`; its lines: `topic.<tree>.<id>.1` … `.<lines>`.
-- A topic is offered when `when` holds and it is not a seen `once` topic.
+- Check a topic's `when` and `once` on the state before the turn increment and payment. Apply effects after payment.
 
 `beats.json` — map of beat id to
 `{ "lines": n, "scene"?: { "image"?: id, "music"?: id }, "do"?: [effect], "choices"?: [ { "id": id, "when"?: cond, "cost"?: cost, "do": [effect] } ] }`.
@@ -188,7 +192,7 @@ command (see 2.10).
   "fallbacks": [ { "id": "a", "when"?: cond, "lines": 2, "options"?: [ { "id": "ja", "bundle": "mut" }, { "id": "nein" } ] } ] }
 ```
 
-- `trigger` is `enter` (the player enters one of `at`) or `phase` (a phase begins; `at` may be empty).
+- `trigger` defaults to `enter`, which requires a nonempty `at` list of places. A `phase` window may omit `at` or leave it empty.
 - Fallback line keys `window.<id>.<fallback>.1` … ; option label keys `window.<id>.<fallback>.opt.<option>`.
 - A window needs at least `max(2, instances)` fallbacks.
 
@@ -383,7 +387,7 @@ SG.world = { variant(pack, state, placeId), view(pack, state), exits(pack, state
 SG.state = { initial(pack, seed), normalise(pack, raw), digest(pack, state), chapterId(pack, state), phaseId(pack, state) }
 
 // dialogue.js
-SG.dialogue = { greet(pack, state, personId), topics(pack, state, personId), say(pack, draft, personId, topicId, events) }
+SG.dialogue = { greet(pack, state, personId), topics(pack, state, personId), say(pack, draft, personId, topicId, events, before = draft) }
 
 // commands.js
 SG.commands = { list(pack, state), find(list, id), names(pack, state, tables) }

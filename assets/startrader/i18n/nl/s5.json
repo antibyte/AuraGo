@@ -106,5 +106,13 @@
   "startrader.guide.sub.sell_deal": "Druk bij „Nu de moeite waard” op VERKOPEN. Het verschil is je winst.",
   "startrader.guide.done.life": "Afwisseling: huur in de Cantina mensen in en gooi een dobbelsteen, of delf erts in een asteroïdengordel.",
   "startrader.next.truce": "Geef je over",
-  "startrader.bar.hint_truce": "kost {cost}"
+  "startrader.bar.hint_truce": "kost {cost}",
+  "startrader.guide.plan_buy": "Open het laadplan. Vergelijk de winst en bevestig een lading. De haven van de koper wordt je bestemming.",
+  "startrader.guide.plan_fly": "Kies ‘Vlieg naar {dock}’. Het schip volgt de route tot je zelf stuurt of er gevaar dreigt.",
+  "startrader.guide.plan_sell": "Open het laadplan en bevestig de verkoop hier. De winst is van jou.",
+  "startrader.bar.pulse": "Schildpuls",
+  "startrader.bar.short_pulse": "Puls",
+  "startrader.bar.tip_pulse": "Blokkeert vijandelijke schoten en raketten 0,72 s lang. Kost 25% energie. Een treffer in de eerste 0,2 s herstelt tot 12% van je schild.",
+  "startrader.bar.parry": "Perfect afgeweerd · schild opgeladen",
+  "startrader.next.resume": "Vlucht hervatten"
 }

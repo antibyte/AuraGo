@@ -37,7 +37,7 @@ func TestDashboardAuditFiltersAndControlsBrowser(t *testing.T) {
 			}
 			io.WriteString(w, `{"entries":[{"id":"sample","source":"agent","status":"success","summary":"fixture row"}],"total":1}`)
 		case "/api/dashboard/overview":
-			io.WriteString(w, `{"integrations":{"mqtt":true,"network_shares":true,"github":true,"paperless_ngx":true,"ollama_managed":false,"go2rtc":true,"evomap":true,"<probe>":false},"mqtt":{"connected":true},"camera_api":{"usable":false,"checked_at":"2026-10-01T10:03:00Z"},"needs_setup":{"network_shares":true,"evomap":true},"observed_at":"2026-10-01T10:04:00Z"}`)
+			io.WriteString(w, `{"integrations":{"mqtt":true,"bluetooth":false,"network_shares":true,"github":true,"paperless_ngx":true,"ollama_managed":false,"go2rtc":true,"evomap":true,"<probe>":false},"mqtt":{"connected":true},"camera_api":{"usable":false,"checked_at":"2026-10-01T10:03:00Z"},"needs_setup":{"network_shares":true,"evomap":true},"observed_at":"2026-10-01T10:04:00Z"}`)
 		case "/api/dashboard/github-repos":
 			io.WriteString(w, `{"enabled":true,"github_status":401,"error":"upstream diagnostic","repos":[],"observed_at":"2026-10-01T10:05:00Z"}`)
 		case "/api/operational-issues":
@@ -174,6 +174,7 @@ func TestDashboardAuditFiltersAndControlsBrowser(t *testing.T) {
 		return matches('github', 'integration_rejected', '10:05:00') && matches('mqtt', 'integration_reachable', '10:04:00') &&
 			matches('network_shares', 'integration_setup_required', '10:04:00') && matches('go2rtc', 'integration_unavailable', '10:03:00') &&
 			matches('paperless_ngx', 'integration_unchecked') && matches('ollama_managed', 'operations_disabled') &&
+			matches('bluetooth', 'operations_disabled') &&
 			error.includes('401') && !error.includes('upstream') &&
 			!document.querySelector('#integration-grid probe') && badges.some(b => b.textContent.includes('<probe>')) &&
 			badges.every(b => !b.textContent.includes('dashboard.') && b.scrollWidth <= b.clientWidth + 1);

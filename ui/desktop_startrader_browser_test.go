@@ -108,6 +108,9 @@ func TestDesktopStarTraderBrowser(t *testing.T) {
 	page := browser.MustPage("about:blank").Timeout(90 * time.Second)
 	t.Cleanup(func() { _ = page.Close() })
 	page.MustSetViewport(1280, 860, 1, false)
+	if err := (proto.EmulationSetEmulatedMedia{Features: []*proto.EmulationMediaFeature{{Name: "prefers-reduced-motion", Value: "no-preference"}}}).Call(page); err != nil {
+		t.Fatalf("enable dialogue animation: %v", err)
+	}
 
 	// Page exceptions and console errors of the whole run. Ignored: messages about blocked audio autoplay or a
 	// suspended AudioContext, which a headless Chrome may log before any user gesture and which are no game fault.
@@ -171,7 +174,7 @@ func TestDesktopStarTraderBrowser(t *testing.T) {
 	}
 
 	// 1. Boot: the title screen.
-	page.MustNavigate(server.URL + "/harness/?view=2d&quality=low&lang=en").MustWaitLoad()
+	page.MustNavigate(server.URL + "/harness/?view=2d&quality=low&lang=en&guide=on").MustWaitLoad()
 	waitOr(40*time.Second, "boot: harness finished", `()=>document.getElementById('harness-out')?.dataset.state==='ok'`)
 	if !page.MustEval(`()=>!!window.StarTraderApp?.debug&&typeof window.StarTraderApp.debug.newGame==='function'&&!!window.StarTrader`).Bool() {
 		t.Fatalf("boot: window.StarTraderApp.debug is missing; harness says: %s", page.MustEval(`()=>document.getElementById('harness-out').textContent`).Str())
@@ -197,6 +200,29 @@ func TestDesktopStarTraderBrowser(t *testing.T) {
 		t.Fatalf("new career: hub shows missing translations: %s", got)
 	}
 	noProblems("after the new career")
+
+	// A tab change alone must persist the guide even when the captain quits immediately.
+	waitOr(5*time.Second, "welcome guide", `()=>StarTraderApp.debug.world().flags.guide===StarTrader.guide.STAGE.WELCOME`)
+	page.MustEval(`()=>document.querySelectorAll('.stt-hub__tabs [role="tab"]')[6].click()`)
+	waitOr(5*time.Second, "welcome dismissed", `()=>StarTraderApp.debug.world().flags.guide===StarTrader.guide.STAGE.RUN`)
+	quitAndContinue := func() {
+		t.Helper()
+		page.MustEval(`()=>StarTraderApp.debug.overlay('pause')`)
+		page.MustElement(".stt-pause__menu button:last-child").MustClick()
+		page.MustElement(".stt-title__btn--continue").MustClick()
+		waitOr(10*time.Second, "continue after tab change", `()=>StarTraderApp.debug.snapshot().state==='hub'`)
+	}
+	quitAndContinue()
+	if !page.MustEval(`()=>StarTraderApp.debug.world().flags.guide===StarTrader.guide.STAGE.RUN`).Bool() {
+		t.Fatal("the welcome guide returned after continuing the saved career")
+	}
+	page.MustEval(`()=>document.querySelectorAll('.stt-hub__tabs [role="tab"]')[2].click()`)
+	waitOr(5*time.Second, "outfitter guide tip", `()=>document.querySelector('.stt-guide-coach')?.dataset.sub==='tip'`)
+	page.MustEval(`()=>document.querySelectorAll('.stt-hub__tabs [role="tab"]')[0].click()`)
+	quitAndContinue()
+	if !page.MustEval(`()=>StarTrader.guide.tabSeen(StarTraderApp.debug.world(),'outfitter')`).Bool() {
+		t.Fatal("the outfitter tip was forgotten after continuing the saved career")
+	}
 
 	// 3. The other hub tabs. A tab the dock does not offer is disabled and the hub falls back to the market.
 	opened := 0
@@ -262,7 +288,43 @@ func TestDesktopStarTraderBrowser(t *testing.T) {
 		t.Fatalf("dock: state is %q, want hub", got)
 	}
 
-	// 6. The whole run.
+	// 6. Answer a call using the small HUD button without a target. Background time must not reveal the conversation.
+	page.MustEval(`()=>StarTraderApp.debug.launch()`)
+	waitOr(15*time.Second, "second launch", `()=>StarTraderApp.debug.snapshot().state==='space' && !!StarTraderApp.debug.sim() && !!document.querySelector('.stt-actbar-btn[data-action="hail"]')`)
+	if !page.MustEval(`() => {
+		const d = StarTraderApp.debug, s = d.sim(), w = d.world(), p = s.ents[0];
+		d.freeze(true);
+		const ship = StarTrader.sim.spawn(s, w, {minDist:0, role:'trader', hull:'mule', at:{kind:'point', x:p.x+370, y:p.y}});
+		s.target = 0;
+		s.hail = s.signal = null;
+		s.flags.hailCool = 0;
+		return !!StarTrader.simHails.request(s, w, ship, 'trader', {});
+	}`).Bool() {
+		t.Fatal("could not start a hail")
+	}
+	waitOr(5*time.Second, "incoming call enabled", `()=>document.querySelector('.stt-actbar-btn[data-action="hail"]')?.getAttribute('aria-disabled')==='false'`)
+	if !page.MustEval(`async () => {
+		const d = StarTraderApp.debug;
+		document.querySelector('.stt-actbar-btn[data-action="hail"]').click();
+		d.step(1, {});
+		const text = document.querySelector('.stt-comm__shown');
+		if (!text || d.snapshot().overlay !== 'comm') return false;
+		if (text.textContent || !document.querySelector('.stt-comm__text.stt-is-typing')) return false;
+		window.__sttActive = false;
+		document.dispatchEvent(new Event('visibilitychange'));
+		await new Promise(resolve => setTimeout(resolve, 450));
+		const held = text.textContent.length === 0;
+		window.__sttActive = true;
+		document.dispatchEvent(new Event('visibilitychange'));
+		await new Promise(requestAnimationFrame);
+		// At 40 characters per second, even a capped 100 ms frame reveals only four.
+		return held && text.textContent.length <= 4;
+	}`).Bool() {
+		t.Fatal("call did not open or continued typing in the background")
+	}
+	waitOr(5*time.Second, "conversation resumes", `()=>document.querySelector('.stt-comm__shown')?.textContent.length>0`)
+
+	// 7. The whole run.
 	if got := page.MustEval(`()=>JSON.stringify(window.StarTraderApp.debug.snapshot().errors)`).Str(); got != "[]" {
 		t.Fatalf("the game recorded internal errors: %s", got)
 	}

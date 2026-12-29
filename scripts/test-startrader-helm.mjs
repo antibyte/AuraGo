@@ -18,7 +18,7 @@ function load(extra = [], win = {}, random = forbidden('Math.random')) {
     CORE.concat(extra).forEach((name) => { new Function('window', 'Math', 'Date', fs.readFileSync(path.join(ROOT_DIR, APP_DIR, name + '.js'), 'utf8'))(win, math, NoClock); });
     return win.StarTrader;
 }
-const ST = load(['hud-guide', 'flow-logic', 'flow-space-actions', 'screens-dice', 'music-tracks', 'sfx-recipes', 'sfx']);
+const ST = load(['hud-guide', 'flow-logic', 'flow-space-actions', 'flow-space-audio', 'screens-dice', 'music-tracks', 'sfx-recipes', 'sfx']);
 // ---- worlds, ships and hands ------------------------------------------------------------------------------------
 const HANDS_OFF = Object.freeze({ thrust: 0, turn: 0, fire: false, fire2: false, aimX: 0, aimY: 0, aim: false, boost: false });
 const hands = (o) => Object.assign({}, HANDS_OFF, o);
@@ -77,6 +77,94 @@ function range(o = {}) {
     const still = (h) => () => { held.forEach(([e, at]) => Object.assign(e, at)); return h; };
     return { w, s, p, foe, place, full: hp(), life: hp, fly: (seconds, h) => fly(s, w, seconds, still(h), () => foe.hp <= 0) };
 }
+
+await check('helm-pulse-spends-once-and-rewards-only-a-well-timed-block', () => {
+    const { w, s, p, foe, place } = range();
+    const neutral = place({ dx: 0, dy: -520, role: 'trader', stance: 'neutral' });
+    const weapon = (kind) => Object.keys(ST.equipment.BY_ID).find((id) => ST.equipment.BY_ID[id].weapon?.kind === kind);
+    const add = (owner, kind, x, vx) => s.shots.push({ owner, kind, item: weapon(kind), x: p.x + x, y: p.y, age: 0, hp: 1,
+        target: kind === 'missile' ? 1 : 0, vx, vy: 0, life: 3, r: 3, dmg: 8, ion: 0, armed: false });
+    const energy = p.energy;
+    p.shield = 0;
+    bridge(w, s).actions.handlers.pulse();
+    assert.equal(p.energy, energy - Math.ceil(p.maxEnergy * 0.25));
+    assert.equal(ST.simWeapons.pulse(s).reason, 'pulse_wait');
+    assert.equal(p.energy, energy - Math.ceil(p.maxEnergy * 0.25));
+    add(foe.id, 'bolt', 82, -900);
+    add(foe.id, 'missile', 90, -400);
+    add(neutral.id, 'bolt', 91, -900);
+    add(foe.id, 'bolt', 97, 900);
+    add(foe.id, 'mine', 100, -15);
+    add(1, 'bolt', 113, -500);
+    add(foe.id, 'missile', 31, -900);
+    s.shots.at(-1).hp = 0;
+    const warning = ST.simWeapons.incoming(s);
+    assert.equal(warning.shot, s.shots[0]);
+    assert.equal(warning.seconds, 82 / 900);
+    ST.simWeapons.shots(s, w, ST.rng.stream('pulse'));
+    assert.equal(s.flags.pulse.count, 2);
+    assert.equal(ST.simWeapons.incoming(s), null, 'no warning for mines, friendlies or receding shots');
+    assert.equal(p.shield, 0.12 * p.maxShield);
+    deq(s.shots.map((sh) => sh.owner), [neutral.id, foe.id, foe.id, 1]);
+    const events = ST.sim.drain(s).filter((ev) => ev.type === 'pulse');
+    deq(events.map((ev) => ev.state), ['start', 'block', 'block']);
+    assert.equal(events.filter((ev) => ev.perfect).length, 1);
+    s.shots = [];
+    s.t = 0.8;
+    add(foe.id, 'bolt', 480, -900);
+    s.shots[0].y += p.stats.radius + 10;
+    assert.equal(ST.simWeapons.incoming(s), null, 'a clean miss');
+    s.shots = [];
+    add(foe.id, 'bolt', 65, -900);
+    ST.simWeapons.shots(s, w, ST.rng.stream('pulse'));
+    assert.equal(s.shots.length, 1, 'the field is gone');
+    s.t = 7.05;
+    p.energy = 0;
+    assert.equal(ST.simWeapons.pulse(s).reason, 'no_energy');
+    p.energy = energy;
+    s.travel = { phase: 'spool' };
+    assert.equal(ST.simWeapons.pulse(s).reason, 'busy');
+    s.travel = null;
+    assert.ok(ST.simWeapons.pulse(s).ok);
+    assert.equal(ST.simWeapons.pulseState(s).left, 7, 'a fractional start time must not show eight seconds');
+    s.t += 0.5;
+    ST.simWeapons.shots(s, w, ST.rng.stream('pulse'));
+    assert.equal(s.shots.length, 0);
+    assert.equal(p.shield, 0.12 * p.maxShield, 'a late block gives no extra shield');
+});
+
+await check('helm-audio-tracks-the-camera-and-plays-near-misses-only-once', () => {
+    const { s, p, foe } = range();
+    const cues = [], engine = [], stopped = [];
+    let ms = 1000;
+    const sfx = {
+        play: (name, opts) => cues.push({ name, opts }),
+        loop: (name) => ({ set: (opts) => engine.push(opts), stop: () => stopped.push(name) })
+    };
+    const view = { project: (x, y) => ({ x: -x, y, visible: true }) };
+    const audio = ST.flowSpaceAudio.create({ ctx: { sfx }, view, now: () => ms, state: 'space' },
+        { guard: (fn) => fn(), playerEnt: () => p });
+    const bolt = (dy, owner) => ({ owner, x: p.x - 55, y: p.y + dy, vx: 840, vy: 0, life: 0.9, kind: 'bolt', r: 3 });
+    s.shots = [bolt(0, foe.id), bolt(200, foe.id), bolt(60, p.id)];
+    audio.update(s, false);
+    assert.equal(cues.length, 0, 'hits, distant shots and own fire do not whistle');
+    s.shots.push(bolt(70, foe.id));
+    audio.update(s, false);
+    ms += 300;
+    audio.update(s, false);
+    assert.equal(cues.length, 1);
+    assert.equal(cues[0].name, 'flyby');
+    assert.ok(cues[0].opts.pan > 0 && cues[0].opts.endPan < 0);
+    foe.x = p.x + 450;
+    audio.event({ type: 'hit', target: p.id, by: foe.id, shield: true, x: p.x, y: p.y }, p.id, s);
+    assert.equal(cues[1].name, 'shield_hit');
+    assert.ok(cues[1].opts.pan < 0);
+    s.travel = { t: 1, total: 2 };
+    audio.update(s, false);
+    assert.ok(engine.at(-1).pitch > engine[0].pitch);
+    audio.update(s, true);
+    deq(stopped, ['engine']);
+});
 
 await check('helm-aim-aid-turns-to-the-locked-enemy-and-hits', () => {
     const [on, off] = [range(), range()];
@@ -186,8 +274,8 @@ const SCENES = {
     'a course, free to jump': ['jump:jump', 'jump', (w, s) => { jumpTo(w, s); put(s, s.info.ring, 0); }, (r, w, s) => { r.fly(8); return s.end.kind === 'jump' && s.end.toS === s.nav.id; }],
     'a course, the tank is empty': ['fly:autopilot', 'step', (w, s) => { jumpTo(w, s); w.player.ship.fuel = 0.1; }, (r, w, s) => arrives(r, w, s, ST.nextStep.port(w, s, s.ents[0]))],
     'no fuel and no port': ['sos:sos', 'sos', (w, s) => { s.bodies.forEach((b) => { b.dock = false; }); w.player.ship.fuel = 1; }, (r, w, s) => s.hail.data.reason === 'help'],
-    'an enemy near': ['fight:fight', 'step', (w, s) => ship(s, w, { dx: 700, dy: 0 }), (r, w, s) => { const [foe, full] = [s.ents[1], life(s.ents[1])]; r.actions.holdStep(true); r.fly(8); return life(foe) < full; }],
-    'an enemy near, crates near': ['fight:fight', 'step', (w, s) => { ship(s, w, { dx: 700, dy: 0 }); crate(s, 300); }, (r, w, s) => s.target === s.ents[1].id && !s.sweep],
+    'an enemy near': ['fight:fight', 'fight', (w, s) => ship(s, w, { dx: 700, dy: 0 }), (r, w, s) => { const [foe, full] = [s.ents[1], life(s.ents[1])]; r.actions.holdStep(true); r.fly(8); return life(foe) < full; }],
+    'an enemy near, crates near': ['fight:fight', 'fight', (w, s) => { ship(s, w, { dx: 700, dy: 0 }); crate(s, 300); }, (r, w, s) => s.target === s.ents[1].id && !s.sweep],
     'the enemy is out of action': ['choose:map', 'pick_port', (w, s) => { ship(s, w, { dx: 700, dy: 0 }).disabled = 60; }, (r) => r.opened() === 'map'],
     'crates near': ['collect:sweep', 'step', (w, s) => crate(s, 700), (r, w, s) => { r.fly(40, () => !s.pods.length); return !s.pods.length && ST.player.cargoQty(w, 'ore') === 2; }],
     'crates near, the hold is full': ['choose:map', 'pick_port', (w, s) => { ST.player.addCargo(w, 'ore', ST.ships.cargoFree(w.player, w), 0); crate(s, 700); }, (r) => r.opened() === 'map'],
@@ -201,7 +289,8 @@ const SCENES = {
 
 function press(name, w, s, [want, goal, , works]) {
     const step = ST.nextStep.now(w, s);
-    const says = ST.hudGuide.objective(w, s, { land: 'L', jump: 'J', auto: 'P', map: 'M', sos: 'G', next: 'Enter' });
+    const says = ST.hudGuide.objective(w, s, { land: 'L', jump: 'J', auto: 'P', map: 'M', sos: 'G', pulse: 'Q', next: 'Enter' });
+    if (goal === 'fight') assert.equal(says.params.key, 'Q');
     deq([step.id + ':' + step.action, says && says.id], [want, goal], name + ': the button and the guide panel');
     if (says.step) deq([says.step.action, says.step.key], [step.action, step.key], name + ': the panel repeats the label of the button');
     const r = bridge(w, s);
@@ -248,6 +337,100 @@ await check('helm-next-step-gives-in-to-a-patrol-as-long-as-it-lets-go', () => {
 // The port a ship without a course heads for, and the first steps a new captain has done.
 const harbour = (w, from) => ST.nextStep.harbour(w, from || null);
 const stepsDone = (w) => ST.player.firstSteps(w).filter((x) => x.done).map((x) => x.id);
+
+function routeFlight(jump = false) {
+    const w = career();
+    const from = w.loc.dock;
+    const dest = jump ? ST.world.galaxy(w).systems[ST.world.galaxy(w).lanes.find((ab) => ab.includes(w.loc.s)).find((v) => v !== w.loc.s)].id
+        : ST.deals.best(w, from).rows[0].dockId;
+    assert.ok(ST.course.plot(w, dest));
+    ST.world.launch(w);
+    const s = flight(w);
+    s.flags.travelLastEnc = 0;
+    assert.equal(bridge(w, s).actions.presetNav(s, from), s.nav);
+    s.flags.routeFlight = 'depart';
+    return { s, w, dest };
+}
+
+await check('helm-route-flight-docks-at-the-selected-port-and-jumps-only-with-fuel', () => {
+    const { w, s, dest } = routeFlight();
+    fly(s, w, 24, HANDS_OFF);
+    assert.equal(s.end?.dockId, dest);
+    assert.ok(ST.world.land(w, s, dest).ok);
+    assert.equal(w.course, null);
+    const j = routeFlight(true);
+    fly(j.s, j.w, 24, HANDS_OFF);
+    assert.equal(j.s.end?.toS, ST.galaxy.parseId(j.dest).s);
+    const dry = routeFlight(true);
+    dry.w.player.ship.fuel = 0;
+    fly(dry.s, dry.w, 8, HANDS_OFF);
+    assert.ok(!dry.s.end && !dry.s.flags.routeFlight && !dry.s.jump && !dry.s.autopilot && dry.w.course);
+});
+
+await check('helm-route-flight-yields-on-input-hail-intercept-and-real-encounters', () => {
+    for (const reason of ['turn', 'hail', 'pirate', 'encounter']) {
+        const { w, s, dest } = routeFlight();
+        if (reason === 'encounter') s.flags.travelForce = 'trader';
+        fly(s, w, 0.9, HANDS_OFF);
+        assert.ok(s.travel, 'the ship started a real trip');
+        if (reason === 'hail') s.hail = { kind: 'police' };
+        if (reason === 'pirate') ship(s, w, { dx: 400, dy: 0 });
+        if (reason === 'encounter') fly(s, w, 12, HANDS_OFF);
+        else ST.simTravel.follow(s, w, hands({ turn: reason === 'turn' ? 1 : 0 }));
+        assert.ok(!s.flags.routeFlight && !s.travel && !s.autopilot && !s.end, reason);
+        assert.equal(w.course.target, dest, 'the port is still marked');
+        if (reason === 'hail') {
+            s.hail = null;
+            assert.equal(ST.nextStep.now(w, s).key, 'startrader.next.resume');
+            bridge(w, s).press();
+            fly(s, w, 24, HANDS_OFF);
+            assert.equal(s.end?.dockId, dest, 'one press resumes the trip, including the landing');
+        }
+        if (reason === 'turn') assert.ok(!s.flags.routePaused, 'steering hands back full control');
+    }
+});
+
+await check('helm-route-gate-waits-for-the-fare-and-keeps-the-port-through-a-save', async () => {
+    const w = career('trade');
+    const g = ST.world.galaxy(w).gates[0];
+    const dest = ST.galaxy.galaxy(w.seed, g.toG).systems.flatMap((sys) => ST.galaxy.dockables(sys))[0];
+    const fee = ST.routes.gateFee(w.seed, w.loc.g, g.toG);
+    w.player.credits = fee + 800;
+    ST.world.launch(w);
+    w.loc.s = g.s;
+    assert.ok(ST.course.plot(w, dest.id));
+    const s = flight(w);
+    const r = bridge(w, s);
+    r.actions.presetNav(s);
+    assert.equal(s.nav.kind, 'gate');
+    const gate = s.bodies.find((b) => b.kind === 'gate');
+    put(s, gate.x + 120, gate.y);
+    s.flags.routeFlight = 'depart';
+    fly(s, w, 2, HANDS_OFF);
+    assert.ok(s.flags.routePaused && !s.jump && !s.autopilot && !s.travel);
+    const prompts = [];
+    let approved = false;
+    r.S.kit = { confirm: async (o) => { prompts.push(o.message.params.cr.cr); return approved; } };
+    r.actions.handlers.autopilot();
+    await Promise.all(r.S.jobs);
+    assert.ok(!s.jump && !s.autopilot && r.S.holds === 0);
+    assert.equal(w.player.credits, 800 + fee);
+    approved = true;
+    r.press();
+    await Promise.all(r.S.jobs);
+    deq(prompts, [fee, fee]);
+    assert.ok(s.flags.routeFlight && s.jump && !s.flags.routePaused);
+    fly(s, w, 12, HANDS_OFF);
+    assert.equal(s.end?.kind, 'gate');
+    assert.ok(ST.world.gateJump(w, s).ok);
+    deq([w.loc.g, w.loc.s, w.player.credits], [g.toG, g.toS, 800]);
+    assert.equal(ST.course.step(w), 'replanned');
+    assert.equal(ST.course.destination(w).id, dest.id);
+    const saved = ST.save.import(ST.save.export(w, { now: 1 }));
+    assert.ok(saved.ok);
+    deq(saved.world.course, w.course);
+    assert.ok(!ST.sim.create(saved.world).flags.routeFlight, 'loading restores the route but never starts moving');
+});
 
 await check('helm-first-trip-leads-to-the-buyer-in-the-home-system', () => {
     const w = career();
@@ -472,6 +655,72 @@ function deliver(w, row) {
     assert.ok(ST.world.land(w, null, row.dockId).ok, 'the port lets the ship in');
     return ST.economy.trade(w, row.dockId, row.commodity, row.qty, 'sell');
 }
+
+await check('helm-mixed-manifest-is-a-preview-then-an-atomic-trade-and-a-pinned-buyer', () => {
+    const w = career('trade');
+    const from = w.loc.dock;
+    const initial = copy(w);
+    const plan = ST.deals.plans(w, from)[0];
+    for (const share of [25, 50]) {
+        const small = ST.deals.plans(w, from, share)[0];
+        assert.ok(small.cost <= (initial.player.credits - ST.deals.K.KEEP) * share / 100);
+        const branch = copy(w);
+        assert.ok(ST.deals.execute(branch, from, small).ok);
+        assert.equal(branch.player.credits, small.balance);
+    }
+    assert.equal(ST.deals.plans(w, from, 110).length, 0);
+    assert.ok(plan.items.length >= 2 && !plan.jumps && plan.balance >= ST.deals.K.KEEP);
+    deq(w, initial, 'the offer spends nothing');
+    const changed = copy(plan);
+    changed.items.at(-1).qty++;
+    assert.equal(ST.deals.execute(w, from, changed).reason, 'changed');
+    deq(w, initial, 'even the first line was not bought');
+    w.player.credits--;
+    const stale = copy(w);
+    assert.equal(ST.deals.execute(w, from, plan).ok, false);
+    deq(w, stale, 'a stale balance needs a fresh review');
+    w.player.credits++;
+    assert.ok(ST.deals.execute(w, from, plan).ok);
+    const manual = copy(initial);
+    plan.items.forEach((item) => assert.equal(ST.economy.trade(manual, from, item.commodity, item.qty, 'buy').total, item.total));
+    deq([w.player, w.markets, w.merchants, w.known], [manual.player, manual.markets, manual.merchants, manual.known]);
+    deq([w.course.target, w.player.credits, w.log.length - initial.log.length], [plan.dockId, plan.balance, plan.items.length]);
+    ST.world.launch(w);
+    ST.world.advance(w, 0.2);
+    assert.ok(ST.world.land(w, null, plan.dockId).ok);
+    const sale = ST.deals.plans(w, w.loc.dock)[0];
+    assert.equal(sale.kind, 'sell');
+    assert.ok(sale.net >= plan.net && sale.qty === plan.qty);
+    assert.ok(ST.deals.execute(w, w.loc.dock, sale).ok);
+    deq([w.player.credits, ST.player.tripGain(w), w.player.cargo], [initial.player.credits + sale.net, sale.net, {}]);
+});
+
+await check('helm-freight-reserves-pay-and-fuel-and-protects-missions-and-stolen-cargo', () => {
+    const w = career('play');
+    const d = w.loc.dock;
+    w.player.ship.fuel = 0;
+    const plan = ST.deals.plans(w, d).find((p) => p.jumps);
+    assert.ok(plan.topUp > 0 && plan.net === plan.revenue - plan.cost - plan.fuel - plan.wages);
+    assert.ok(ST.deals.execute(w, d, plan).ok);
+    assert.ok(w.player.credits >= ST.deals.K.KEEP && !ST.course.outlook(w).short);
+    assert.equal(w.player.credits, 2000 - plan.cost - plan.topUp);
+    const seller = career('play');
+    const id = plan.items[0].commodity;
+    ST.player.addCargo(seller, id, 2, 0, true);
+    ST.player.addCargo(seller, id, 1, 0, 0, { mission: 'unpaid' });
+    assert.ok(!ST.deals.plans(seller, d).some((p) => p.kind === 'sell'));
+    ST.player.addCargo(seller, id, 2, 0);
+    seller.player.crew = [{ role: 'engineer', days: 1, missed: 2 }];
+    const owed = ST.crew.payroll(seller).owed;
+    const sale = ST.deals.plans(seller, d)[0];
+    assert.ok(owed > 0 && sale.wagesPaid === owed);
+    assert.equal(sale.balance, seller.player.credits + sale.revenue - owed);
+    assert.equal(ST.crew.payroll(seller).owed, owed, 'preview does not pay wages');
+    assert.ok(sale.kind === 'sell' && sale.qty === 2 && ST.deals.execute(seller, d, sale).ok);
+    deq([seller.player.credits, ST.crew.payroll(seller).owed], [sale.balance, 0]);
+    const e = seller.player.cargo[id];
+    deq([e.qty, e.hot, e.mission.unpaid], [3, 2, 1]);
+});
 
 await check('helm-deals-earn-what-the-row-promises', () => {
     const kept = [];

@@ -106,5 +106,13 @@
   "startrader.guide.sub.sell_deal": "Appuie sur VENDRE dans « Bonnes affaires ». La différence est ton bénéfice.",
   "startrader.guide.done.life": "Pour changer : recrute un équipage et joue aux dés à la Cantina, ou extrais du minerai dans une ceinture d’astéroïdes.",
   "startrader.next.truce": "Se rendre",
-  "startrader.bar.hint_truce": "coûte {cost}"
+  "startrader.bar.hint_truce": "coûte {cost}",
+  "startrader.guide.plan_buy": "Ouvre le plan de fret. Compare les bénéfices et confirme une cargaison. Le port de l’acheteur devient ta destination.",
+  "startrader.guide.plan_fly": "Choisis « Vol vers {dock} ». Le vaisseau suit la route jusqu’à ce que tu reprennes la main ou qu’un danger survienne.",
+  "startrader.guide.plan_sell": "Ouvre le plan de fret et confirme la vente ici. Le bénéfice est à toi.",
+  "startrader.bar.pulse": "Impulsion de bouclier",
+  "startrader.bar.short_pulse": "Impuls.",
+  "startrader.bar.tip_pulse": "Bloque les tirs et missiles ennemis pendant 0,72 s. Coûte 25 % d’énergie. Une parade dans les 0,2 premières secondes restaure jusqu’à 12 % du bouclier.",
+  "startrader.bar.parry": "Parade parfaite · bouclier rechargé",
+  "startrader.next.resume": "Reprendre le vol"
 }

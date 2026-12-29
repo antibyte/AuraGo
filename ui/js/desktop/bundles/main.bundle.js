@@ -241,6 +241,8 @@
         for (const id of themes) {
             if (key.startsWith(id + ':')) { theme = id; key = key.slice(id.length + 1); break; }
         }
+        // Private installed assets stay in the shell. Embedded SDK frames use the bundled fallback.
+        if (/^icons_[a-f0-9]{32}$/.test(theme)) theme = 'papirus';
         const manifest = (manifests || {})[theme];
         if (!manifest) return '';
         const aliases = manifest.aliases || {};
@@ -1124,6 +1126,8 @@
         const iconTheme = settingValue('appearance.icon_theme');
         const iconThemeManifests = context.state && context.state.iconThemeManifests || {};
         const iconManifest = iconThemeManifests[iconTheme];
+        const installed = kind => (context.state?.bootstrap?.appearance?.packs || [])
+            .filter(pack => pack.kind === kind).map(pack => ({ value: pack.id, label: pack.name }));
 
         return [
             {
@@ -1160,7 +1164,12 @@
                     settingToggle('accessibility.high_contrast', 'desktop.settings_high_contrast', 'desktop.settings_high_contrast_desc'),
                     settingSelect('appearance.icon_theme', 'desktop.settings_icon_theme', 'desktop.settings_icon_theme_desc', [
                         ['papirus', 'desktop.settings_icon_theme_papirus'], ['whitesur', 'desktop.settings_icon_theme_whitesur'], ['windows_xp', 'desktop.settings_icon_theme_windows_xp'],
-                        ['tela', 'desktop.settings_icon_theme_tela'], ['candy', 'desktop.settings_icon_theme_candy'], ['fluent', 'desktop.settings_icon_theme_fluent'], ['buuf_nestort', 'desktop.settings_icon_theme_buuf_nestort']
+                        ['tela', 'desktop.settings_icon_theme_tela'], ['candy', 'desktop.settings_icon_theme_candy'], ['fluent', 'desktop.settings_icon_theme_fluent'], ['buuf_nestort', 'desktop.settings_icon_theme_buuf_nestort'],
+                        ...installed('icons')
+                    ]),
+                    settingSelect('appearance.font', 'desktop.look_font', 'desktop.look_font_desc', [
+                        ['theme', 'desktop.look_theme'], { value: 'geist', label: 'Geist' }, { value: 'geist_mono', label: 'Geist Mono' },
+                        ['system', 'desktop.look_system'], ['serif', 'desktop.look_serif'], ...installed('font')
                     ]),
                     ['tela', 'fluent'].includes(iconTheme) ? settingSelect('appearance.' + iconTheme + '_folder_color', 'desktop.settings_folder_color', 'desktop.settings_folder_color_desc',
                         ((iconManifest && iconManifest.folder_colors) || ['standard']).map(color => [color, 'desktop.settings_folder_color_' + color])) : null
@@ -3503,6 +3512,9 @@
         selectedIconIds: new Set(),
         contextMenu: null,
         contextMenuKeydown: null,
+        contextMenuPointerDown: null,
+        contextMenuTrigger: null,
+        contextMenuPointerOutside: false,
         windowMenus: new Map(),
         windowCleanups: new Map(),
         widgetCleanups: [],
@@ -3813,6 +3825,7 @@
         'accessibility.text_size': '100',
         'accessibility.high_contrast': 'false',
         'appearance.icon_theme': 'papirus',
+        'appearance.font': 'theme',
         'appearance.tela_folder_color': 'standard',
         'appearance.fluent_folder_color': 'standard',
         'appearance.fruity_mode': 'light',
@@ -3949,15 +3962,15 @@
 
     function iconAlias(name) { return ({ 'arrow-left': 'chevron-left', 'arrow-right': 'chevron-right' })[name] || ''; }
 
-    function themeIconPath(key, usage) {
-        return window.AuraDesktopIcons.path(state.iconThemeManifests, desktopSettings(), document.body.dataset.scheme, key, usage);
+    function themeIconPath(key, usage, size) {
+        return linuxIconPath(key, usage, size) || window.AuraDesktopIcons.path(state.iconThemeManifests, desktopSettings(), document.body.dataset.scheme, key, usage);
     }
 
-    function resolveIconSource(key, usage) {
+    function resolveIconSource(key, usage, size) {
         const normalized = normalizeIconName(key);
         if (!normalized) return { type: 'fallback' };
         if (!normalized.startsWith('sprite:')) {
-            const path = themeIconPath(normalized, usage);
+            const path = themeIconPath(normalized, usage, size);
             if (path) return { type: 'theme', path };
         }
         const spriteKey = normalized.startsWith('sprite:') ? normalized.slice('sprite:'.length) : normalized;
@@ -4002,7 +4015,10 @@
         // path (symbol fallback 16, themed artwork and sprites 42), and is tracked sizeless: refreshThemeIconElements renders
         // it again from what is recorded here, so recording a guessed size would resize the icon on the next refresh.
         const px = size || (usage === 'action' ? 16 : 0);
-        const track = markup => trackedIconMarkup(markup, key, fallback, className, px, usage);
+        const original = key;
+        const track = markup => trackedIconMarkup(markup, original, fallback, className, px, usage);
+        const app = typeof key === 'string' && key.startsWith('app:') && appById(key.slice(4));
+        if (app) key = appIconOverride(app) || (linuxIconPath(app.id, usage, px) && app.id) || defaultAppIconKey(app);
         if (usage === 'action') {
             const miniature = miniIconMarkup(key, className, px);
             if (miniature) return track(miniature);
@@ -4011,9 +4027,10 @@
         if (logoPath) {
             const pixels = Number(size || 42) || 42;
             const fallbackMarkup = iconMarkup('apps', fallback, className, size);
-            return `<span class="${esc(className)} vd-app-logo-icon" aria-hidden="true" style="width:${pixels}px;height:${pixels}px"><img src="${esc(logoPath.startsWith('/') ? versionedIconAssetPath(logoPath) : logoPath)}" alt="" loading="lazy" draggable="false" data-vd-logo-img="true" ondragstart="return false" onerror="this.hidden=true;this.nextElementSibling.hidden=false">${fallbackMarkup.replace('aria-hidden="true"', 'aria-hidden="true" hidden')}</span>`;
+            const markup = `<span class="${esc(className)} vd-app-logo-icon" aria-hidden="true" style="width:${pixels}px;height:${pixels}px"><img src="${esc(logoPath.startsWith('/') ? versionedIconAssetPath(logoPath) : logoPath)}" alt="" loading="lazy" draggable="false" data-vd-logo-img="true" ondragstart="return false" onerror="this.hidden=true;this.nextElementSibling.hidden=false">${fallbackMarkup.replace('aria-hidden="true"', 'aria-hidden="true" hidden')}</span>`;
+            return app ? track(markup) : markup;
         }
-        const source = resolveIconSource(key, usage);
+        const source = resolveIconSource(key, usage, px);
         if (source.type === 'theme') {
             return track(themedArtworkMarkup(source.path, key, fallback, className, px, usage === 'action'));
         }
@@ -4029,10 +4046,15 @@
         return app.icon && themeIconPath(app.icon) ? app.icon : '';
     }
     function iconForApp(app) {
+        // Keep the app identity on tracked icons, including open window headers.
+        return app ? 'app:' + app.id : 'apps';
+    }
+    function defaultAppIconKey(app) {
         if (!app) return 'apps';
         return themeBackedAppIconKey(app) || appLogoIconKey(app) || appIconKeys[app.id] || app.icon || 'apps';
     }
     function shortcutIconForApp(shortcut, app) {
+        if (app && (appIconOverride(app) || state.linuxOrder)) return iconForApp(app);
         const themed = themeBackedAppIconKey(app);
         if (themed) return themed;
         const appLogo = appLogoIconKey(app);
@@ -4189,6 +4211,8 @@
             'forma-studio': 'FormaStudioApp',
             'cyd-creator': 'CYDCreatorApp',
             settings: 'SettingsApp',
+            icons: 'DesktopAppearanceApp',
+            fonts: 'DesktopAppearanceApp',
             calculator: 'CalculatorApp',
             gallery: 'GalleryApp',
             'system-world': 'SysWorldApp',
@@ -4271,6 +4295,7 @@
         body.dataset.density = settingValue('appearance.density');
         window.AuraDesktopAccessibility?.apply(desktopSettings());
         body.dataset.iconTheme = settingValue('appearance.icon_theme');
+        syncDesktopAppearance();
         body.dataset.animations = settingValue('windows.animations');
         body.dataset.widgets = settingValue('desktop.show_widgets');
         body.dataset.iconSize = settingValue('desktop.icon_size');
@@ -6261,6 +6286,174 @@
 
 ;
 /* ui/js/desktop/core/icon-theme-runtime.js */
+    const appearanceEndpoint = '/api/desktop/appearance';
+    const desktopFonts = new Map();
+    const desktopFontFamilies = {
+        theme: '', system: 'system-ui, sans-serif', serif: 'Georgia, serif',
+        geist: "'Geist', system-ui, sans-serif", geist_mono: "'Geist Mono', monospace"
+    };
+    const linuxIconAliases = {
+        files: 'system-file-manager org.gnome.Nautilus nautilus folder',
+        settings: 'preferences-system org.gnome.Settings gnome-control-center',
+        icons: 'preferences-desktop-icons preferences-desktop-theme preferences-desktop',
+        fonts: 'preferences-desktop-font font-viewer org.gnome.font-viewer',
+        browser: 'internet-web-browser web-browser firefox chromium',
+        mail: 'internet-mail thunderbird evolution', calendar: 'x-office-calendar office-calendar gnome-calendar',
+        editor: 'accessories-text-editor org.gnome.TextEditor gedit', edit: 'accessories-text-editor gedit',
+        calculator: 'accessories-calculator gnome-calculator org.gnome.Calculator',
+        terminal: 'utilities-terminal org.gnome.Terminal gnome-terminal konsole',
+        'terminal-app': 'utilities-terminal gnome-terminal konsole',
+        'code-studio': 'vscode code codium', writer: 'libreoffice-writer x-office-document',
+        sheets: 'libreoffice-calc x-office-spreadsheet', spreadsheet: 'libreoffice-calc x-office-spreadsheet',
+        'software-store': 'system-software-install org.gnome.Software gnome-software',
+        'system-info': 'utilities-system-monitor gnome-system-monitor', 'disk-management': 'gnome-disks drive-harddisk',
+        'agent-chat': 'internet-chat im-message-new', 'audio-player': 'multimedia-player rhythmbox',
+        'music-player': 'audacious music-player', 'video-studio': 'kdenlive openshot',
+        'svg-magic': 'inkscape org.inkscape.Inkscape', pixel: 'gimp org.gimp.GIMP',
+        gallery: 'org.gnome.Photos gnome-photos eog', viewer: 'eog org.gnome.Loupe',
+        teevee: 'vlc multimedia-video-player', zipper: 'file-roller utilities-archiver zip',
+        notes: 'accessories-notes org.gnome.Notes tomboy', camera: 'camera-photo cheese',
+        'trash-empty': 'user-trash', 'trash-full': 'user-trash-full', home: 'user-home',
+        documents: 'folder-documents', pictures: 'folder-pictures', videos: 'folder-videos',
+        downloads: 'folder-download', music: 'folder-music', desktop: 'user-desktop',
+        text: 'text-x-generic', audio: 'audio-x-generic', video: 'video-x-generic',
+        image: 'image-x-generic', pdf: 'application-pdf', archive: 'package-x-generic',
+        save: 'document-save', open: 'document-open', copy: 'edit-copy', cut: 'edit-cut',
+        paste: 'edit-paste', delete: 'edit-delete', undo: 'edit-undo', redo: 'edit-redo',
+        search: 'edit-find system-search', refresh: 'view-refresh', help: 'help-browser',
+        close: 'window-close', back: 'go-previous', forward: 'go-next', add: 'list-add'
+    };
+
+    function appearanceURL(pack, item) {
+        return appearanceEndpoint + '?pack=' + encodeURIComponent(pack) + '&item=' + encodeURIComponent(item);
+    }
+
+    function desktopFontFamily(id) {
+        return desktopFonts.get(id)?.family || (Object.hasOwn(desktopFontFamilies, id) ? desktopFontFamilies[id] : '');
+    }
+
+    let activeDesktopFamily = '';
+    function syncDesktopFonts(packs, selected) {
+        if (!document.fonts || !window.FontFace) return;
+        for (const [id, face] of desktopFonts) {
+            if (packs.some(pack => pack.id === id)) continue;
+            document.fonts.delete(face);
+            desktopFonts.delete(id);
+        }
+        for (const pack of packs) {
+            if (!/^font_[a-f0-9]{32}$/.test(pack.id) || desktopFonts.has(pack.id)) continue;
+            const face = new FontFace('Aura_' + pack.id, 'url("' + appearanceURL(pack.id, pack.format) + '")', { display: 'swap' });
+            document.fonts.add(face);
+            desktopFonts.set(pack.id, face);
+        }
+        const family = desktopFontFamily(selected);
+        if (family === activeDesktopFamily) return;
+        activeDesktopFamily = family;
+        const style = document.body.style;
+        for (const property of ['--vd-font-ui', '--vd-mat-label-font', '--vd-mat-heading-font', 'font-family']) {
+            if (family) style.setProperty(property, family);
+            else style.removeProperty(property);
+        }
+    }
+
+    // Freedesktop directory order breaks ties. A matching scale wins before
+    // the closest physical pixel size in this theme, then its parents.
+    function linuxIconFile(index, key, size) {
+        const choices = index.icons[key];
+        if (!Array.isArray(choices)) return '';
+        const px = size || 42;
+        const scale = Math.max(1, Math.round(window.devicePixelRatio || 1));
+        let best = '', distance = Infinity;
+        for (const choice of choices) {
+            const dir = index.dirs[choice.d];
+            if (!dir || !/^[0-9]{1,6}\.(svg|png)$/.test(choice.f)) continue;
+            if (scale === dir.scale && px >= dir.min && px <= dir.max) return choice.f;
+            const delta = Math.max(0, dir.min * dir.scale - px * scale, px * scale - dir.max * dir.scale);
+            if (delta < distance) { distance = delta; best = choice.f; }
+        }
+        return best;
+    }
+
+    function linuxIconPath(key, usage, size) {
+        if (!state.linuxIcons?.length || typeof key !== 'string' || !key || key.includes(':')) return '';
+        const name = key.replaceAll('_', '-');
+        const names = name === key ? [name] : [key, name];
+        if (Object.hasOwn(linuxIconAliases, name)) names.push(...linuxIconAliases[name].split(' '));
+        if (usage === 'folder') names.push('folder-' + name, 'folder');
+        for (const layer of state.linuxIcons) {
+            for (const candidate of names) {
+                const file = linuxIconFile(layer.index, candidate, size);
+                if (file) return appearanceURL(layer.id, file);
+            }
+        }
+        return '';
+    }
+
+    function iconPackOrder(packs, active) {
+        const result = [], seen = new Set();
+        const icons = packs.filter(pack => pack.kind === 'icons');
+        const find = name => icons.find(pack => [pack.name, pack.theme].some(value => value?.toLowerCase() === name.toLowerCase()));
+        function visit(pack) {
+            if (!pack || seen.has(pack.id) || seen.size >= 12) return;
+            seen.add(pack.id);
+            result.push(pack);
+            for (const parent of pack.inherits || []) visit(find(parent));
+        }
+        visit(icons.find(pack => pack.id === active));
+        if (result.length) visit(find('hicolor'));
+        return result;
+    }
+
+    async function desktopIconIndex(id) {
+        const layer = state.linuxIcons?.find(entry => entry.id === id);
+        return layer?.index || api(appearanceURL(id, 'index'));
+    }
+
+    let appearanceSignature = '', installedResources = '';
+    function syncDesktopAppearance() {
+        const library = state.bootstrap?.appearance || {};
+        const packs = library.packs || [];
+        const selected = settingValue('appearance.font');
+        const active = settingValue('appearance.icon_theme');
+        const resources = packs.map(p => p.id).join(',');
+        const signature = JSON.stringify([selected, active, resources, library.app_icons]);
+        if (signature === appearanceSignature) return;
+        appearanceSignature = signature;
+        syncDesktopFonts(packs, selected);
+        const order = iconPackOrder(packs, active);
+        const ids = order.map(pack => pack.id).join(',');
+        if (state.linuxOrder !== ids) {
+            state.linuxOrder = ids;
+            state.linuxIcons = [];
+            if (order.length) {
+                Promise.all(order.map(async pack => {
+                    try { return { id: pack.id, index: await desktopIconIndex(pack.id) }; }
+                    catch (_) { return null; }
+                })).then(layers => {
+                    if (state.linuxOrder !== ids) return;
+                    state.linuxIcons = layers.filter(Boolean);
+                    refreshDesktopThemeIcons();
+                });
+            }
+        }
+        if (installedResources !== resources) {
+            installedResources = resources;
+            window.dispatchEvent(new CustomEvent('aurago:desktop-settings', {
+                detail: { keys: ['appearance.icon_theme', 'appearance.font'] }
+            }));
+        }
+        window.dispatchEvent(new CustomEvent('aurago:appearance'));
+    }
+
+    function appIconOverride(app) {
+        const icon = state.bootstrap?.appearance?.app_icons?.[app.id];
+        if (typeof icon !== 'string') return '';
+        if (/^user-[0-9a-f]{32}\.png$/.test(icon)) return 'logo:' + appearanceURL('app:' + app.id, icon);
+        if (/^icons_[0-9a-f]{32}:[0-9]{1,6}\.(png|svg)$/.test(icon)) return 'logo:' + appearanceURL(...icon.split(':'));
+        const [theme, key] = icon.split(':');
+        return window.AuraDesktopIcons.themes.includes(theme) && /^[a-z0-9_-]+$/.test(key) ? icon : '';
+    }
+
     function isInstalledWasBasApp(app) {
         return app?.runtime === 'wasbas@1' && /^wbapp-[0-9a-f]{32}$/.test(app.id);
     }
@@ -6339,6 +6532,7 @@
         const manifests = state.iconThemeManifests || {};
         const inputs = [
             JSON.stringify([appearance.settings, appearance.scheme, themes.map(theme => settingValue('appearance.' + theme + '_folder_color'))]),
+            state.linuxIcons, JSON.stringify(state.bootstrap?.appearance?.app_icons),
             state.iconManifest, state.miniIconManifest, state.iconThemeManifests, ...themes.map(theme => manifests[theme])
         ];
         if (themeIconInputs && inputs.length === themeIconInputs.length && inputs.every((input, index) => input === themeIconInputs[index])) return false;
@@ -7848,7 +8042,8 @@
         if (typeof themeIconPath === 'function' && typeof settingValue === 'function') {
             const explicit = String(key || '').includes(':') ? String(key).split(':')[0] : '';
             const selected = (state.iconThemeManifests || {})[explicit || settingValue('appearance.icon_theme')];
-            const path = selected && selected.actions && themeIconPath(key, 'action');
+            const path = selected?.actions ? themeIconPath(key, 'action', size || 16) :
+                state.linuxIcons?.length && linuxIconPath(key, 'action', size || 16);
             if (path) return themedArtworkMarkup(path, key, miniIconName(key), className, size || 16, true);
         }
         const name = miniIconName(key);
@@ -14224,6 +14419,8 @@ void main(){
             'system-info': { width: 800, height: 600 },
             'log-viewer': { width: 920, height: 640 },
             systemguard: { width: 880, height: 650 },
+            icons: { width: 920, height: 676 },
+            fonts: { width: 920, height: 676 },
             'disk-management': { width: 850, height: 620 },
             'svg-magic': { width: 860, height: 600 },
             'agent-chat': { width: 800, height: 620 },
@@ -14544,6 +14741,10 @@ void main(){
         const existing = (context && context.forceNew) ? null : findExistingAppWindow(appId, context || {});
         if (existing) {
             focusWindow(existing.id);
+            if (appId === 'icons' && context?.targetApp) {
+                existing.context.targetApp = context.targetApp;
+                window.DesktopAppearanceApp?.selectApp(existing.id, context.targetApp);
+            }
             // reload: true shows an installed app anew, for the program that has just published it.
             if (context && context.reload === true && !isBuiltinApp(appId)) {
                 renderAppContent(existing.id, appId, existing.context);
@@ -16457,6 +16658,19 @@ function wireWindow(win, id) {
         }, closeWindow);
     }
 
+    // A menu that took the focus gives it back when it closes, unless a press outside the menu dismissed it: then
+    // the focus belongs to the pointer, so the desktop surface keeps its icon keys. Menus that never took the focus
+    // (SDK frames) have no trigger and leave the keyboard in the app.
+    function restoreContextMenuFocus(menu) {
+        const trigger = state.contextMenuTrigger;
+        const pointerOutside = state.contextMenuPointerOutside;
+        state.contextMenuTrigger = null;
+        state.contextMenuPointerOutside = false;
+        if (!trigger || pointerOutside || !trigger.isConnected || typeof trigger.focus !== 'function') return;
+        const active = document.activeElement;
+        if (active === document.body || (active && menu.contains(active))) trigger.focus({ preventScroll: true });
+    }
+
     function closeContextMenu(immediate) {
         if (state.contextMenu) {
             const menu = state.contextMenu;
@@ -16465,9 +16679,9 @@ function wireWindow(win, id) {
             if (opener) {
                 state.contextMenuOpener = null;
                 opener.setAttribute('aria-expanded', 'false');
-                if (menu.contains(document.activeElement) && opener.isConnected) opener.focus({ preventScroll: true });
             }
             reportShellMenus();
+            restoreContextMenuFocus(menu);
             if (immediate || menu.classList.contains('vd-context-menu-closing')) {
                 menu.remove();
             } else {
@@ -16475,8 +16689,12 @@ function wireWindow(win, id) {
             }
         }
         if (state.contextMenuKeydown) {
-            document.removeEventListener('keydown', state.contextMenuKeydown);
+            document.removeEventListener('keydown', state.contextMenuKeydown, true);
             state.contextMenuKeydown = null;
+        }
+        if (state.contextMenuPointerDown) {
+            document.removeEventListener('pointerdown', state.contextMenuPointerDown, true);
+            state.contextMenuPointerDown = null;
         }
     }
     function closeContextMenuOnEscape(event) {
@@ -31043,7 +31261,12 @@ function renderNetworkCamerasWidget(container, widget) {
         overlay.addEventListener('click', event => { if (event.target === overlay) close(); });
     }
 
-    function showContextMenu(x, y, items, opener) {
+    function showContextMenu(x, y, items, options) {
+        const focusing = options?.focusMenu !== false;
+        const opener = focusing && options?.opener?.isConnected ? options.opener : null;
+        const focused = opener || document.activeElement;
+        const trigger = focused && focused !== document.body && typeof focused.focus === 'function'
+            && !(state.contextMenu && state.contextMenu.contains(focused)) ? focused : null;
         closeContextMenu(true);
         items = normalizeContextMenuItems(items);
         if (!items.length) return;
@@ -31083,21 +31306,69 @@ function renderNetworkCamerasWidget(container, widget) {
         menu.style.top = Math.max(8, Math.min(y, usableBottom - rect.height)) + 'px';
         animateThen(menu, 'vd-context-menu-opening', themeMotionMs('menuOpen'));
         desktopSound('menu.open');
+        // Keyboard use: the first enabled entry takes the focus, arrows/Home/End come from closeContextMenuOnEscape,
+        // Tab cycles inside the open menu, and Escape or choosing an entry returns the focus to the opener.
+        const entries = () => [...menu.querySelectorAll('.vd-context-item:not(:disabled)')].filter(el => el.offsetParent !== null);
         menu.querySelectorAll('[data-context-action]').forEach(btn => {
             btn.addEventListener('click', () => {
                 const item = actions.get(btn.dataset.contextAction);
-                closeContextMenu();
+                closeContextMenu(); // returns the focus to the opener
                 if (item && item.action) item.action();
             });
         });
+        if (focusing) {
+            const first = entries()[0];
+            if (first) first.focus({ preventScroll: true });
+            else { menu.tabIndex = -1; menu.focus({ preventScroll: true }); }
+        }
+        const onMenuKeydown = event => {
+            if (!state.contextMenu || state.contextMenu !== menu) return;
+            state.contextMenuPointerOutside = false; // a key press is not a pointer dismissal
+            if (event.key === 'Tab') {
+                const items = entries();
+                event.preventDefault();
+                if (!items.length) { menu.focus({ preventScroll: true }); return; }
+                const current = items.indexOf(document.activeElement);
+                const step = event.shiftKey ? -1 : 1;
+                const next = current < 0 ? (event.shiftKey ? items.length - 1 : 0) : (current + step + items.length) % items.length;
+                items[next].focus({ preventScroll: true });
+                return;
+            }
+            if (event.key === 'Escape') {
+                // Consume Escape before the shell's document handler closes the menu itself; closeContextMenu
+                // returns the focus to the opener.
+                event.preventDefault();
+                if (typeof closeContextMenuOnEscape === 'function') closeContextMenuOnEscape(event);
+                else closeContextMenu();
+                return;
+            }
+            if (typeof closeContextMenuOnEscape === 'function') closeContextMenuOnEscape(event);
+        };
+        const onMenuPointerDown = event => {
+            if (!state.contextMenu || state.contextMenu !== menu) return;
+            state.contextMenuPointerOutside = !menu.contains(event.target);
+        };
         state.contextMenu = menu;
         reportShellMenus();
-        state.contextMenuKeydown = closeContextMenuOnEscape;
-        document.addEventListener('keydown', closeContextMenuOnEscape);
+        state.contextMenuTrigger = focusing ? trigger : null;
+        state.contextMenuPointerOutside = false;
         if (opener) {
             state.contextMenuOpener = opener;
             opener.setAttribute('aria-expanded', 'true');
-            menu.querySelector('.vd-context-item:not(:disabled)')?.focus({ preventScroll: true });
+        }
+        if (focusing) {
+            // The keyboard must keep working when the focus leaves the menu (a click on a separator or a disabled
+            // entry moves it to the body), so the handler listens on the document in the capture phase, before the
+            // shell's own document handler. The guard keeps it to this menu; closeContextMenu removes both listeners.
+            state.contextMenuKeydown = onMenuKeydown;
+            state.contextMenuPointerDown = onMenuPointerDown;
+            document.addEventListener('keydown', onMenuKeydown, true);
+            document.addEventListener('pointerdown', onMenuPointerDown, true);
+        } else {
+            // SDK menus keep the keyboard in the frame: no document listener, no focus trigger, no focus return.
+            state.contextMenuKeydown = null;
+            state.contextMenuPointerDown = null;
+            menu.addEventListener('keydown', onMenuKeydown);
         }
     }
 
@@ -31197,6 +31468,7 @@ function renderNetworkCamerasWidget(container, widget) {
         }
         if (appId) {
             const appIsBuiltin = isBuiltinApp(appId);
+            items.push({ label: t('desktop.look_change_icon'), icon: 'image', action: () => openApp('icons', { targetApp: appId }) });
             items.push({ id: 'delete-app', label: t('desktop.context_delete_app'), icon: 'trash', fallback: 'X', disabled: appIsBuiltin, danger: true, action: () => deleteDesktopApps(desktopBatchAppIds(btn)) });
         }
         if (kind !== 'dashboard') {
@@ -31221,6 +31493,7 @@ function renderNetworkCamerasWidget(container, widget) {
             { id: 'app-windows', label: t('desktop.window_app_list'), icon: 'grid', fallback: 'W', disabled: !hasWindows,
                 action: () => openDesktopWindowOverview({ mode: 'app-group', appId, opener: overviewOpener }) },
             { label: t('desktop.context_add_to_desktop'), icon: 'desktop', fallback: 'D', action: () => addDesktopShortcut(appId) },
+            { label: t('desktop.look_change_icon'), icon: 'image', action: () => openApp('icons', { targetApp: appId }) },
             { separator: true },
             pinned
                 ? { label: t('desktop.unpin_from_dock'), icon: 'pin', fallback: '-', disabled: desktopReadonly(), action: () => toggleDockPin(appId) }
@@ -31232,7 +31505,7 @@ function renderNetworkCamerasWidget(container, widget) {
             items.push({ separator: true }, { label: t('desktop.context_delete_app'), icon: 'trash', fallback: 'X', danger: true, action: () => deleteDesktopApp(appId) });
         }
         const pin = overviewOpener?.closest('#vd-taskbar-overflow [data-pin-app-id]');
-        showContextMenu(event.clientX, event.clientY, items, pin);
+        showContextMenu(event.clientX, event.clientY, items, { opener: pin });
     }
 
     function showWidgetContextMenu(event, widget) {
@@ -32312,6 +32585,13 @@ function renderNetworkCamerasWidget(container, widget) {
         }
         if (appId === 'sheets' && window.SheetsApp && typeof window.SheetsApp.render === 'function') {
             return window.SheetsApp.render(contentEl(id), id, officeAppContext(context));
+        }
+        if (appId === 'icons' || appId === 'fonts') {
+            return window.DesktopAppearanceApp.render(contentEl(id), id, appId, {
+                api, esc, t, state, fmtBytes, settingValue, saveDesktopPreference, loadBootstrap, desktopReadonly,
+                iconMarkup, iconForApp, appName, userFacingApps, appearanceURL, desktopIconIndex, linuxIconFile,
+                desktopFontFamily, confirmDialog, openApp, targetApp: context.targetApp
+            });
         }
         if (appId === 'settings') {
             if (!window.SettingsApp) {
@@ -38953,7 +39233,8 @@ if (appId === 'pixel') {
                 guard();
                 {
                     const point = sdkContextMenuPoint(client, payload);
-                    if (point) showContextMenu(point.x, point.y, sdkContextMenuItems(client, payload.items || []));
+                    // The frame reports Escape through its channel and needs to keep the keyboard after dismissal.
+                    if (point) showContextMenu(point.x, point.y, sdkContextMenuItems(client, payload.items || []), { focusMenu: false });
                 }
                 return { status: 'ok' };
             case 'desktop:context-menu:clear':

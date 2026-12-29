@@ -132,5 +132,10 @@ func physicsCommands() []PhysicsCommand {
 		add("JointLimits", "limits", 0, "Limits hinge angles in degrees or slider travel in world units.", "Begrenzt Scharnierwinkel in Grad oder Schiebewege in Welteinheiten.", j, d("low"), d("high"))
 		add("FreeJoint", "free_joint", 0, "Disconnects the bodies without removing them.", "Trennt die Körper, ohne sie zu entfernen.", j)
 	}
+	// Only the sprite prelude supplies the four local corners in DrawSpriteQuad order.
+	module, suffix, file = "wb_phys2", "2D", "physics2d.js"
+	add("__SpriteBody", "sprite", VI32, "Fits a body to a sprite frame.", "Passt einen Körper an ein Sprite-Bild an.",
+		i("image"), i("frame"), i("shape"), x, y, d("angle"), d("mass"),
+		d("ax"), d("ay"), d("bx"), d("by"), d("cx"), d("cy"), d("dx"), d("dy"))
 	return list
 }

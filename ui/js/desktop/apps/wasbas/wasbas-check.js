@@ -352,6 +352,7 @@
     function physicsOptions(cm, ref, t) {
         const options = [];
         const helpers = {
+            Physics2D: 'sprite', Physics3D: 'model',
             PhysicsFrame2D: '', PhysicsScene3D: '', PhysicsFrame3D: '',
             Floor3D: 'y', Ball3D: 'x y z radius', Box3D: 'x y z w h depth', Cylinder3D: 'x y z radius h'
         };

@@ -95,5 +95,6 @@
   "startrader.hud.target_disabled": "AUSGEFALLEN {s} s",
   "startrader.hud.target_adrift": "TREIBT FÜHRUNGSLOS",
   "startrader.hud.target_board": "Entern [B]",
-  "startrader.hud.target_threat": "Bedrohung: {theirs} DPS gegen deine {yours} DPS"
+  "startrader.hud.target_threat": "Bedrohung: {theirs} DPS gegen deine {yours} DPS",
+  "startrader.input.pulse": "Impuls"
 }

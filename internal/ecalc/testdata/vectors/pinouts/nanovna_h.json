@@ -1,0 +1,45 @@
+{
+  "pinout": "nanovna_h",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 2,
+        "data": 1
+      },
+      "pins": [
+        {
+          "number": "CH0",
+          "name": "CH0/S11",
+          "type": "signal",
+          "ref": "NanoVNA project · G. Kraus, NanoVNA-H, ch. 1, equipment and controls"
+        },
+        {
+          "number": "CH1",
+          "name": "CH1/S21",
+          "type": "signal",
+          "ref": "NanoVNA project · G. Kraus, NanoVNA-H, ch. 1, equipment and controls"
+        },
+        {
+          "number": "USB",
+          "name": "USB-C",
+          "type": "data",
+          "ref": "NanoVNA project · G. Kraus, NanoVNA-H, ch. 1, equipment and controls"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "VNA · 2 ports",
+          "ref": "NanoVNA project · G. Kraus, NanoVNA-H, ch. 1, equipment and controls"
+        },
+        {
+          "param": "interface",
+          "text": "SMA / USB-C",
+          "ref": "NanoVNA project · G. Kraus, NanoVNA-H, ch. 1, equipment and controls"
+        }
+      ]
+    }
+  ]
+}

@@ -221,6 +221,7 @@ export function revive(g, a) {
     b.hitAt = -5;
     b.headshot = false;
     b.shield = g.time + 2;
+    if (!b.human) b.deviceAt = Math.max(b.deviceAt, b.shield);
     b.prone = false;
     b.height = clear(g.world, b.x, b.z, b.y) ? 1.75 : 1.18;
     b.goal = b.way = b.target = b.convoyPath = null;

@@ -449,6 +449,15 @@ enthält Platzhalter für Jahr und Namen. Die konkreten Zeilen ersetzen diese Pl
 
 ## Zusätzliche Desktop-Icons
 
+Der Katalog der Apps „Icons“ und „Schriften“ enthält je fünf unveränderte
+Vorschausymbole von Numix Circle (GPL-3.0), La Capitaine (GPL-3.0 oder neuer),
+Paper und Moka (jeweils CC BY-SA 4.0). Die App-Symbole stammen ebenfalls von
+Paper und Moka. Die gerenderten Schriftproben enthalten
+keine Schriftdateien. Vollständige Pakete und Schriften aus Google Fonts
+(SIL OFL 1.1) lädt AuraGo erst bei der Installation herunter. Autoren, feste
+Quellrevisionen, Originalpfade und Lizenzverweise stehen in
+[`ui/img/desktop-appearance/NOTICE.txt`](../ui/img/desktop-appearance/NOTICE.txt).
+
 Tela und Fluent von Vince Liuice sowie Candy von Eliver Lara stehen unter GPL-3.0.
 Die Quellenhinweise von Tela/Fluent auf Numix, Papirus und Paper bleiben in
 `AUTHORS.txt` erhalten. Buuf For Many Desktops (eudaimon/Nestort; Artwork von Paul

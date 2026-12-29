@@ -1,0 +1,71 @@
+{
+  "pinout": "apple_ii_slot",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 21,
+        "data": 24,
+        "power": 4,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "/IOSEL",
+          "type": "signal",
+          "ref": "W. Gayler, The Apple II Circuit Description, fig. 6-17 · Apple II Slot Pinouts"
+        },
+        {
+          "number": "2",
+          "name": "A0",
+          "type": "data",
+          "ref": "W. Gayler, The Apple II Circuit Description, fig. 6-17 · Apple II Slot Pinouts"
+        },
+        {
+          "number": "13",
+          "name": "A11",
+          "type": "data",
+          "ref": "W. Gayler, The Apple II Circuit Description, fig. 6-17 · Apple II Slot Pinouts"
+        },
+        {
+          "number": "25",
+          "name": "+5V",
+          "type": "power",
+          "ref": "W. Gayler, The Apple II Circuit Description, fig. 6-17 · Apple II Slot Pinouts"
+        },
+        {
+          "number": "26",
+          "name": "GND",
+          "type": "ground",
+          "ref": "W. Gayler, The Apple II Circuit Description, fig. 6-17 · Apple II Slot Pinouts"
+        },
+        {
+          "number": "38",
+          "name": "φ1",
+          "type": "signal",
+          "ref": "W. Gayler, The Apple II Circuit Description, fig. 6-17 · Apple II Slot Pinouts"
+        },
+        {
+          "number": "50",
+          "name": "+12V",
+          "type": "power",
+          "ref": "W. Gayler, The Apple II Circuit Description, fig. 6-17 · Apple II Slot Pinouts"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "2 × 25 · 2.54 mm",
+          "ref": "W. Gayler, The Apple II Circuit Description, fig. 6-17 · Apple II Slot Pinouts"
+        },
+        {
+          "param": "interface",
+          "text": "6502 · I/O",
+          "ref": "W. Gayler, The Apple II Circuit Description, fig. 6-17 · Apple II Slot Pinouts"
+        }
+      ]
+    }
+  ]
+}

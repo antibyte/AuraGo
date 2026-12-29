@@ -267,6 +267,89 @@
         edge(ctx, o.W, o.H, b.sx, b.sy, '#7dffb0', distText(Math.max(0, Math.hypot(b.x - o.from[0], b.y - o.from[1]) - b.r), o.t, o.fmt), 'arrow', o.hud, o.avoid);
     }
 
+    function arc(ctx, x, y, r, a, b, color, width) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.beginPath();
+        ctx.arc(x, y, r, a, b);
+        ctx.stroke();
+    }
+
+    function lockMarks(ctx, o, enemy, at, radius) {
+        const p = o.sim.ents[0];
+        const r = radius + 5;
+        ctx.save();
+        ctx.lineCap = 'round';
+        const gauge = (angle, ratio, color) => {
+            arc(ctx, at.x, at.y, r, angle - 0.66, angle + 0.66, 'rgba(5,11,26,0.86)', 5);
+            if (ratio > 0) arc(ctx, at.x, at.y, r, angle - 0.66, angle - 0.66 + 1.32 * Math.min(1, ratio), color, 3);
+        };
+        if (enemy.maxShield > 0) gauge(Math.PI * 1.5, enemy.shield / enemy.maxShield, '#76e5ff');
+        if (enemy.maxHp > 0) gauge(Math.PI * 0.5, enemy.hp / enemy.maxHp, enemy.hp < enemy.maxHp * 0.25 ? '#ff4b57' : '#ffae65');
+        ctx.restore();
+
+        const m = p.mounts && p.mounts.find((slot) => slot.slot === 'primary');
+        const item = m && ST.equipment && ST.equipment.BY_ID[m.item];
+        const w = item && item.weapon;
+        if (!w || w.kind !== 'bolt' || !ST.simWeapons || !ST.simWeapons.leadAngle) return;
+        const d = Math.hypot(enemy.x - p.x, enemy.y - p.y);
+        if (d > w.range) return;
+        const muzzle = ST.simWeapons.muzzle(p, m);
+        const a = ST.simWeapons.leadAngle(muzzle.x, muzzle.y, p.vx, p.vy, enemy, w.speed);
+        const q = o.proj(muzzle.x + d * Math.cos(a), muzzle.y + d * Math.sin(a));
+        if (!q.on || Math.hypot(q.x - at.x, q.y - at.y) < r + 10) return;
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255,215,147,.68)';
+        ctx.lineWidth = 1;
+        if (ctx.setLineDash) ctx.setLineDash([2, 5]);
+        const dir = Math.atan2(q.y - at.y, q.x - at.x);
+        ctx.beginPath();
+        ctx.moveTo(at.x + Math.cos(dir) * r, at.y + Math.sin(dir) * r);
+        ctx.lineTo(q.x, q.y);
+        ctx.stroke();
+        if (ctx.setLineDash) ctx.setLineDash([]);
+        arc(ctx, q.x, q.y, 5, 0, Math.PI * 2, '#ffde8a', 1.75);
+        ctx.restore();
+    }
+
+    function defenseMarks(ctx, o) {
+        const sim = o.sim;
+        const P = ST.simWeapons;
+        const p = sim.ents[0];
+        if (!P || !P.incoming || !sim.flags || !p || !p.stats || !sim.shots || !(p.hp > 0)) return;
+        const field = sim.flags.pulse;
+        const age = field ? sim.t - field.at : Infinity;
+        const active = age <= P.PULSE.duration;
+        const threat = !active && sim.shots.length ? P.incoming(sim) : null;
+        if (!active && !threat) return;
+        const pos = o.pos(p);
+        const q = o.proj(pos[0], pos[1]);
+        if (!q.on) return;
+        const r = Math.max(32, o.radius(p) * o.scale(p) * 1.5 + 7);
+        ctx.save();
+        ctx.lineCap = 'round';
+        if (active) {
+            const progress = 1 - age / P.PULSE.duration;
+            const color = field.count ? '#c1fff2' : '#55ffd9';
+            const size = r + (o.still ? 0 : 7 * Math.sin(progress * Math.PI));
+            for (let i = 0; i < 6; i++) {
+                const a = i * Math.PI / 3;
+                arc(ctx, q.x, q.y, size, a, a + 0.91, 'rgba(42,255,225,.2)', 8);
+                arc(ctx, q.x, q.y, size, a, a + 0.91 * progress, color, 2.5);
+            }
+        } else {
+            const s = o.proj(threat.shot.x, threat.shot.y);
+            const a = Math.atan2(s.y - q.y, s.x - q.x);
+            const ready = P.pulseState(sim).ok;
+            const color = ready && threat.seconds < 0.36 ? '#69ffed' : '#ff7854';
+            const gap = o.still ? 0 : threat.seconds * 16;
+            arc(ctx, q.x, q.y, r + gap, a - 0.48, a + 0.48, 'rgba(5,11,26,.76)', 7);
+            arc(ctx, q.x, q.y, r + gap, a - 0.46, a + 0.46, color, 3);
+            arc(ctx, q.x, q.y, r + gap + 5, a - 0.1, a + 0.1, color, 3);
+        }
+        ctx.restore();
+    }
+
     // All the marks of one frame. o = { W, H, sim, hud, t, fmt, from: [x, y], pos(e) -> [x, y], proj(x, y) -> { x, y, on },
     // scale(e) -> pixels per world unit, radius(e) -> world units, avoid: { x0, y0, x1, y1 } optional, a screen rectangle the edge markers keep out of;
     // optional too: scaleAt(x, y) -> pixels per world unit there, land (see landMark), still: no pulsing, deep: proj takes a height as its third number }.
@@ -281,8 +364,11 @@
             const tp = o.pos(tg);
             const color = stanceColor(tg.stance);
             const s = o.proj(tp[0], tp[1]);
-            if (s.on) bracket(ctx, s.x, s.y, Math.max(o.radius(tg) * o.scale(tg) * 1.4, 10) + 6, color);
-            else edge(ctx, o.W, o.H, s.x, s.y, color, distText(Math.hypot(tp[0] - o.from[0], tp[1] - o.from[1]), o.t, o.fmt), 'arrow', hud, o.avoid);
+            if (s.on) {
+                const radius = Math.max(o.radius(tg) * o.scale(tg) * 1.4, 10) + 6;
+                bracket(ctx, s.x, s.y, radius, color);
+                if (tg.stance === 'hostile' && tg.hp > 0) lockMarks(ctx, o, tg, s, radius);
+            } else edge(ctx, o.W, o.H, s.x, s.y, color, distText(Math.hypot(tp[0] - o.from[0], tp[1] - o.from[1]), o.t, o.fmt), 'arrow', hud, o.avoid);
         }
         const nav = sim.nav;
         if (nav && nav.kind && Number.isFinite(nav.x) && Number.isFinite(nav.y)) {
@@ -309,6 +395,7 @@
             }
         });
         tick(ctx, ticks);
+        defenseMarks(ctx, o);
     }
 
     ST.viewMarks = { engaged, edge, bracket, tick, drawAll, hudZoom, distText, ENGAGE_R };
@@ -409,7 +496,7 @@
                 if (s[0] + size < 0 || s[0] - size > W || s[1] + size < 0 || s[1] - size > H) continue;
                 ctx.drawImage(glow, s[0] - size / 2, s[1] - size / 2, size, size);
                 const burn = Math.max(thrNow, boost > 0 ? 0.9 : 0);
-                if (burn > 0.05 && size >= 8) {
+                if (burn > 0.05 && size >= 4) {
                     const fl = size * (0.6 + 2.2 * burn) * (cruise ? 1.8 : 1);
                     ctx.save();
                     ctx.translate(s[0], s[1]);

@@ -1,4 +1,4 @@
-// Build and open the two standalone releases without a server or network access.
+// Build and open the standalone releases without a server or network access.
 // Keep the HTML players and screen captures under ignored reports/ for manual review.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -30,7 +30,7 @@ async function pack(name) {
   const resources = await runtime(imports, new AbortController().signal, false, t);
   const scalar = {wasm_b64:bytes.toString('base64'), imports};
   const page = await application(name,'de',{scalar,simd:null,assets:{}},resources,t,s=>String(s)).text();
-  const flat = name === 'Pinwheel';
+  const flat = name === 'Pinwheel' || name === 'Moonhop';
   assert.equal(resources.doc.includes('WasBasRapier2D='), flat);
   assert.equal(resources.doc.includes('WasBasThree='), !flat);
   assert.ok(resources.licenses.includes('@dimforge/rapier2d-compat'));
@@ -76,8 +76,10 @@ async function check(browser, name) {
   console.log(name, state, 'offline desktop and portrait OK');
 }
 
+const demos = ['Pinwheel','Breakwater','Moonhop','Starbowl'];
+const selected = process.argv.slice(2);
+for (const name of selected) assert.ok(demos.includes(name), 'unknown physics demo: '+name);
 const browser = await launchChrome();
 try {
-  await check(browser,'Pinwheel');
-  await check(browser,'Breakwater');
+  for (const name of selected.length ? selected : demos) await check(browser,name);
 } finally { await browser.close(); }

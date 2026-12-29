@@ -94,5 +94,6 @@
   "startrader.sim.travel.log.distress": "Schnellreise: Bei einem Notruf habe ich die Reise verlassen.",
   "startrader.sim.travel.log.derelict": "Schnellreise: Neben einem Wrack habe ich die Reise verlassen.",
   "startrader.sim.travel.log.hunter": "Schnellreise: Ein Kopfgeldjäger hat mich aus der Reise gerissen.",
-  "startrader.sim.cloak.fired": "Das Feuern hat die Tarnung gebrochen."
+  "startrader.sim.cloak.fired": "Das Feuern hat die Tarnung gebrochen.",
+  "startrader.sim.reason.pulse_wait": "Schildimpuls in {n} s bereit."
 }

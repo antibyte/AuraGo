@@ -1,0 +1,58 @@
+{
+  "pinout": "amiga_rgb23",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 14,
+        "ground": 6,
+        "power": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "/XCLK",
+          "type": "signal",
+          "ref": "Commodore Amiga 500 User’s Manual, RGB Monitor Connector"
+        },
+        {
+          "number": "12",
+          "name": "/VSYNC",
+          "type": "signal",
+          "ref": "Commodore Amiga 500 User’s Manual, RGB Monitor Connector"
+        },
+        {
+          "number": "13",
+          "name": "GNDRTN",
+          "type": "ground",
+          "ref": "Commodore Amiga 500 User’s Manual, RGB Monitor Connector"
+        },
+        {
+          "number": "21",
+          "name": "-12V",
+          "type": "power",
+          "ref": "Commodore Amiga 500 User’s Manual, RGB Monitor Connector"
+        },
+        {
+          "number": "23",
+          "name": "+5V",
+          "type": "power",
+          "ref": "Commodore Amiga 500 User’s Manual, RGB Monitor Connector"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "D-Sub · 12 + 11",
+          "ref": "Commodore Amiga 500 User’s Manual, RGB Monitor Connector"
+        },
+        {
+          "param": "interface",
+          "text": "RGB / Genlock",
+          "ref": "Commodore Amiga 500 User’s Manual, RGB Monitor Connector"
+        }
+      ]
+    }
+  ]
+}

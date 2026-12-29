@@ -1,0 +1,55 @@
+# Evidence and drawing orientation: documentation/ecalc-sources/pinouts/.
+
+- id: kenwood_k1
+  kind: pinout
+  category: pinouts
+  group: audio
+  name: {cs: "Kenwood K1 · 3.5 / 2.5 mm", da: "Kenwood K1 · 3.5 / 2.5 mm", de: "Kenwood K1 · 3,5 / 2,5 mm", el: "Kenwood K1 · 3.5 / 2.5 mm", en: "Kenwood K1 · 3.5 / 2.5 mm", es: "Kenwood K1 · 3.5 / 2.5 mm", fr: "Kenwood K1 · 3.5 / 2.5 mm", hi: "Kenwood K1 · 3.5 / 2.5 mm", it: "Kenwood K1 · 3.5 / 2.5 mm", ja: "Kenwood K1 · 3.5 / 2.5 mm", nl: "Kenwood K1 · 3.5 / 2.5 mm", "no": "Kenwood K1 · 3.5 / 2.5 mm", pl: "Kenwood K1 · 3.5 / 2.5 mm", pt: "Kenwood K1 · 3.5 / 2.5 mm", sv: "Kenwood K1 · 3.5 / 2.5 mm", zh: "Kenwood K1 · 3.5 / 2.5 mm"}
+  doc: {en: "Twin audio plug for handheld radios. The first row is the 3.5 mm plug and the second the 2.5 mm plug. T, R and S mean tip, ring and sleeve.", de: "Doppelstecker für Handfunkgeräte. Oben steht die 3,5-mm-, unten die 2,5-mm-Klinke. T, R und S bezeichnen Spitze, Ring und Schaft."}
+  notes: {en: "This map shows the six-wire cable. Bias and programming functions depend on the radio. Check the cable before fitting an adapter.", de: "Gezeigt ist das sechsadrige Kabel. Speisung und Programmierfunktion sind geräteabhängig. Vor Einsatz eines Adapters die Adern prüfen."}
+  tags: ["kenwood_k1", "kenwood", "k1", "baofeng", "uv-5r", "uv5r", "ptt", "speaker mic", "headset", "funkgerät"]
+  source: "Stephen H. Smith WA8LMF, USB RigLink to Kenwood K1 Jack · Wildtalk, Kenwood 2 Pin Wiring Data"
+  views: {plug: {en: "Cable, tip to sleeve", de: "Kabel, Spitze bis Schaft"}, socket: {en: "Jacks, sleeve to tip", de: "Buchsen, Schaft bis Spitze"}}
+  shape: {type: "rows", outline: "rect", contact: "round", drawn: "plug", rows: [{pins: ["3T", "3R", "3S"]}, {pins: ["2T", "2R", "2S"]}]}
+  specs:
+    - {param: "type", text: {en: "TRS + TRS", de: "TRS + TRS"}}
+    - {param: "interface", text: {en: "Mic / PTT / Speaker", de: "Mikrofon / PTT / Lautsprecher"}}
+  pins:
+    - {number: "3T", name: "V+", function: {en: "Accessory bias, radio dependent", de: "Geräteabhängige Zubehörspeisung"}, type: "power"}
+    - {number: "3R", name: "MIC", function: {en: "Microphone signal into radio", de: "Mikrofonsignal zum Funkgerät"}, type: "signal"}
+    - {number: "3S", name: "PTT", function: {en: "Push-to-talk control", de: "Sendetaste"}, type: "signal"}
+    - {number: "2T", name: "SPK", function: {en: "Speaker audio from radio", de: "Lautsprecherton vom Funkgerät"}, type: "signal"}
+    - {number: "2R", name: "PROG", function: {en: "Programming line on compatible radios", de: "Programmierleitung bei kompatiblen Geräten"}, type: "data"}
+    - {number: "2S", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+
+- id: radio_mic8
+  kind: pinout
+  category: pinouts
+  group: audio
+  name: {cs: "Yaesu MH-31B8 / Kenwood MC-59", da: "Yaesu MH-31B8 / Kenwood MC-59", de: "Yaesu MH-31B8 / Kenwood MC-59", el: "Yaesu MH-31B8 / Kenwood MC-59", en: "Yaesu MH-31B8 / Kenwood MC-59", es: "Yaesu MH-31B8 / Kenwood MC-59", fr: "Yaesu MH-31B8 / Kenwood MC-59", hi: "Yaesu MH-31B8 / Kenwood MC-59", it: "Yaesu MH-31B8 / Kenwood MC-59", ja: "Yaesu MH-31B8 / Kenwood MC-59", nl: "Yaesu MH-31B8 / Kenwood MC-59", "no": "Yaesu MH-31B8 / Kenwood MC-59", pl: "Yaesu MH-31B8 / Kenwood MC-59", pt: "Yaesu MH-31B8 / Kenwood MC-59", sv: "Yaesu MH-31B8 / Kenwood MC-59", zh: "Yaesu MH-31B8 / Kenwood MC-59"}
+  doc: {en: "Two eight-contact microphone ports. Y is the round FT-847 connector for MH-31B8 and K the modular TM-D710G connector for MC-59.", de: "Zwei achtpolige Mikrofonanschlüsse. Y steht für den Rundanschluss des FT-847 für MH-31B8, K für den Modularanschluss des TM-D710G für MC-59."}
+  notes: {en: "Radio face view, with the key up on the circular connector and latch down on the modular jack. The two radios use different accessory supplies and returns.", de: "Geräteansicht mit Nut oben am Rundverbinder und Rastnase unten an der Modularbuchse. Die Geräte nutzen unterschiedliche Speisungen und Masseanschlüsse."}
+  tags: ["radio_mic8", "yaesu", "mh-31", "mh31", "ft-847", "kenwood", "mc59", "tm-d710g", "8p8c", "rj45", "mikrofon", "ptt"]
+  source: "Yaesu FT-847 Operating Manual, p. 5 · Kenwood TM-D710G instruction manual, p. 16"
+  views: {plug: {en: "Cable ends", de: "Kabelseiten"}, socket: {en: "Radio ports", de: "Geräteanschlüsse"}}
+  shape: {type: "rows", outline: "rect", contact: "round", drawn: "socket", rows: [{pins: [null, "Y1", null, "Y7", null]}, {pins: ["Y2", null, "Y8", null, "Y6", null, null, "K8", "K7", "K6", "K5", "K4", "K3", "K2", "K1"]}, {pins: [null, "Y3", null, "Y5", null]}, {pins: [null, null, "Y4", null, null]}]}
+  specs:
+    - {param: "type", text: {en: "8-pin circular + 8P8C", de: "Rundstecker 8-polig + 8P8C"}}
+    - {param: "interface", text: {en: "MIC / PTT", de: "MIC / PTT"}}
+  pins:
+    - {number: "Y1", name: "UP", function: {en: "Tuning key", de: "Abstimmtaste"}, type: "signal"}
+    - {number: "Y2", name: "+5V", function: {en: "+5 V supply", de: "+5-V-Versorgung"}, type: "power"}
+    - {number: "Y3", name: "DOWN", function: {en: "Tuning key", de: "Abstimmtaste"}, type: "signal"}
+    - {number: "Y4", name: "FAST", function: {en: "Fast tuning key", de: "Taste für schnelle Abstimmung"}, type: "signal"}
+    - {number: "Y5", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "Y6", name: "PTT", function: {en: "Push-to-talk control", de: "Sendetaste"}, type: "signal"}
+    - {number: "Y7", name: "MIC_GND", function: {en: "Microphone signal return", de: "Mikrofonmasse"}, type: "ground"}
+    - {number: "Y8", name: "MIC", function: {en: "Microphone audio input", de: "Mikrofon-NF-Eingang"}, type: "signal"}
+    - {number: "K1", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "K2", name: "+8V", function: {en: "Accessory supply, 8 V", de: "Zubehörversorgung, 8 V"}, type: "power"}
+    - {number: "K3", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "K4", name: "PTT", function: {en: "Push-to-talk control", de: "Sendetaste"}, type: "signal"}
+    - {number: "K5", name: "MIC_GND", function: {en: "Microphone signal return", de: "Mikrofonmasse"}, type: "ground"}
+    - {number: "K6", name: "MIC", function: {en: "Microphone audio input", de: "Mikrofon-NF-Eingang"}, type: "signal"}
+    - {number: "K7", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "K8", name: "DATA", function: {en: "Keypad serial data", de: "Serielle Tastaturdaten"}, type: "data"}

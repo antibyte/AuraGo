@@ -295,6 +295,25 @@ function answerLair(t, id) {
     assertJsonSafe(t.world, 'lair ' + id);
 }
 
+await check('life-signals-lair-replacement', () => {
+    for (const forced of [false, true]) {
+        const { sim, world, p } = atLair();
+        Object.assign(p, { x: sim.lair.x, y: sim.lair.y });
+        sim.alert = forced ? 1 : 0;
+        const f = Object.assign(world.flags, { sigDry: 0, sigRest: 1, sigFirst: 1, sigLast: 'ab' });
+        sim.signal = { id: 'test', state: 'pending', first: true };
+        ST.legends.tick(sim, world);
+        if (forced) assert.equal(sim.lair.state, 'awake');
+        else assert.equal(sim.signal.id, 'lair');
+        deq([f.sigDry, f.sigRest, f.sigFirst, f.sigLast], [ST.signals.K.DRY_MAX, 0, 0, 'a']);
+    }
+    const { sim, world } = atLair();
+    sim.signal = { id: 'test', state: 'ready', told: true };
+    world.flags.sigLast = 'ab';
+    assert.ok(ST.signals.lair(sim, world));
+    assert.equal(world.flags.sigLast, 'ab', 'an announced signal still counts');
+});
+
 await check('life-signals-lair', () => {
     const loud = atLair();
     deq(toLairCard(loud), ['attack', 'retreat'], 'nobody can sneak in without a scout');

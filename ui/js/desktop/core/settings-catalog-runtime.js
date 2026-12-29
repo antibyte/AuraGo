@@ -86,6 +86,8 @@
         const iconTheme = settingValue('appearance.icon_theme');
         const iconThemeManifests = context.state && context.state.iconThemeManifests || {};
         const iconManifest = iconThemeManifests[iconTheme];
+        const installed = kind => (context.state?.bootstrap?.appearance?.packs || [])
+            .filter(pack => pack.kind === kind).map(pack => ({ value: pack.id, label: pack.name }));
 
         return [
             {
@@ -122,7 +124,12 @@
                     settingToggle('accessibility.high_contrast', 'desktop.settings_high_contrast', 'desktop.settings_high_contrast_desc'),
                     settingSelect('appearance.icon_theme', 'desktop.settings_icon_theme', 'desktop.settings_icon_theme_desc', [
                         ['papirus', 'desktop.settings_icon_theme_papirus'], ['whitesur', 'desktop.settings_icon_theme_whitesur'], ['windows_xp', 'desktop.settings_icon_theme_windows_xp'],
-                        ['tela', 'desktop.settings_icon_theme_tela'], ['candy', 'desktop.settings_icon_theme_candy'], ['fluent', 'desktop.settings_icon_theme_fluent'], ['buuf_nestort', 'desktop.settings_icon_theme_buuf_nestort']
+                        ['tela', 'desktop.settings_icon_theme_tela'], ['candy', 'desktop.settings_icon_theme_candy'], ['fluent', 'desktop.settings_icon_theme_fluent'], ['buuf_nestort', 'desktop.settings_icon_theme_buuf_nestort'],
+                        ...installed('icons')
+                    ]),
+                    settingSelect('appearance.font', 'desktop.look_font', 'desktop.look_font_desc', [
+                        ['theme', 'desktop.look_theme'], { value: 'geist', label: 'Geist' }, { value: 'geist_mono', label: 'Geist Mono' },
+                        ['system', 'desktop.look_system'], ['serif', 'desktop.look_serif'], ...installed('font')
                     ]),
                     ['tela', 'fluent'].includes(iconTheme) ? settingSelect('appearance.' + iconTheme + '_folder_color', 'desktop.settings_folder_color', 'desktop.settings_folder_color_desc',
                         ((iconManifest && iconManifest.folder_colors) || ['standard']).map(color => [color, 'desktop.settings_folder_color_' + color])) : null

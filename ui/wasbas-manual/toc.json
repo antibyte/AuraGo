@@ -5280,6 +5280,16 @@
               "level": 2
             },
             {
+              "id": "ref-physics2d",
+              "title": "Give an existing object a body",
+              "level": 3
+            },
+            {
+              "id": "physics--start-with-a-built-in-shape",
+              "title": "Start with a built-in shape",
+              "level": 3
+            },
+            {
               "id": "ref-physicsscene3d",
               "title": "Quick 3D scene and frames",
               "level": 3
@@ -8922,6 +8932,11 @@
             {
               "id": "cls-sprite2d-angle",
               "title": "Sprite2D.Angle",
+              "level": 3
+            },
+            {
+              "id": "cls-sprite2d-body",
+              "title": "Sprite2D.Body",
               "level": 3
             },
             {

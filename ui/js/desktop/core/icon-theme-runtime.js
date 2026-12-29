@@ -1,3 +1,171 @@
+    const appearanceEndpoint = '/api/desktop/appearance';
+    const desktopFonts = new Map();
+    const desktopFontFamilies = {
+        theme: '', system: 'system-ui, sans-serif', serif: 'Georgia, serif',
+        geist: "'Geist', system-ui, sans-serif", geist_mono: "'Geist Mono', monospace"
+    };
+    const linuxIconAliases = {
+        files: 'system-file-manager org.gnome.Nautilus nautilus folder',
+        settings: 'preferences-system org.gnome.Settings gnome-control-center',
+        icons: 'preferences-desktop-icons preferences-desktop-theme preferences-desktop',
+        fonts: 'preferences-desktop-font font-viewer org.gnome.font-viewer',
+        browser: 'internet-web-browser web-browser firefox chromium',
+        mail: 'internet-mail thunderbird evolution', calendar: 'x-office-calendar office-calendar gnome-calendar',
+        editor: 'accessories-text-editor org.gnome.TextEditor gedit', edit: 'accessories-text-editor gedit',
+        calculator: 'accessories-calculator gnome-calculator org.gnome.Calculator',
+        terminal: 'utilities-terminal org.gnome.Terminal gnome-terminal konsole',
+        'terminal-app': 'utilities-terminal gnome-terminal konsole',
+        'code-studio': 'vscode code codium', writer: 'libreoffice-writer x-office-document',
+        sheets: 'libreoffice-calc x-office-spreadsheet', spreadsheet: 'libreoffice-calc x-office-spreadsheet',
+        'software-store': 'system-software-install org.gnome.Software gnome-software',
+        'system-info': 'utilities-system-monitor gnome-system-monitor', 'disk-management': 'gnome-disks drive-harddisk',
+        'agent-chat': 'internet-chat im-message-new', 'audio-player': 'multimedia-player rhythmbox',
+        'music-player': 'audacious music-player', 'video-studio': 'kdenlive openshot',
+        'svg-magic': 'inkscape org.inkscape.Inkscape', pixel: 'gimp org.gimp.GIMP',
+        gallery: 'org.gnome.Photos gnome-photos eog', viewer: 'eog org.gnome.Loupe',
+        teevee: 'vlc multimedia-video-player', zipper: 'file-roller utilities-archiver zip',
+        notes: 'accessories-notes org.gnome.Notes tomboy', camera: 'camera-photo cheese',
+        'trash-empty': 'user-trash', 'trash-full': 'user-trash-full', home: 'user-home',
+        documents: 'folder-documents', pictures: 'folder-pictures', videos: 'folder-videos',
+        downloads: 'folder-download', music: 'folder-music', desktop: 'user-desktop',
+        text: 'text-x-generic', audio: 'audio-x-generic', video: 'video-x-generic',
+        image: 'image-x-generic', pdf: 'application-pdf', archive: 'package-x-generic',
+        save: 'document-save', open: 'document-open', copy: 'edit-copy', cut: 'edit-cut',
+        paste: 'edit-paste', delete: 'edit-delete', undo: 'edit-undo', redo: 'edit-redo',
+        search: 'edit-find system-search', refresh: 'view-refresh', help: 'help-browser',
+        close: 'window-close', back: 'go-previous', forward: 'go-next', add: 'list-add'
+    };
+
+    function appearanceURL(pack, item) {
+        return appearanceEndpoint + '?pack=' + encodeURIComponent(pack) + '&item=' + encodeURIComponent(item);
+    }
+
+    function desktopFontFamily(id) {
+        return desktopFonts.get(id)?.family || (Object.hasOwn(desktopFontFamilies, id) ? desktopFontFamilies[id] : '');
+    }
+
+    let activeDesktopFamily = '';
+    function syncDesktopFonts(packs, selected) {
+        if (!document.fonts || !window.FontFace) return;
+        for (const [id, face] of desktopFonts) {
+            if (packs.some(pack => pack.id === id)) continue;
+            document.fonts.delete(face);
+            desktopFonts.delete(id);
+        }
+        for (const pack of packs) {
+            if (!/^font_[a-f0-9]{32}$/.test(pack.id) || desktopFonts.has(pack.id)) continue;
+            const face = new FontFace('Aura_' + pack.id, 'url("' + appearanceURL(pack.id, pack.format) + '")', { display: 'swap' });
+            document.fonts.add(face);
+            desktopFonts.set(pack.id, face);
+        }
+        const family = desktopFontFamily(selected);
+        if (family === activeDesktopFamily) return;
+        activeDesktopFamily = family;
+        const style = document.body.style;
+        for (const property of ['--vd-font-ui', '--vd-mat-label-font', '--vd-mat-heading-font', 'font-family']) {
+            if (family) style.setProperty(property, family);
+            else style.removeProperty(property);
+        }
+    }
+
+    // Freedesktop directory order breaks ties. A matching scale wins before
+    // the closest physical pixel size in this theme, then its parents.
+    function linuxIconFile(index, key, size) {
+        const choices = index.icons[key];
+        if (!Array.isArray(choices)) return '';
+        const px = size || 42;
+        const scale = Math.max(1, Math.round(window.devicePixelRatio || 1));
+        let best = '', distance = Infinity;
+        for (const choice of choices) {
+            const dir = index.dirs[choice.d];
+            if (!dir || !/^[0-9]{1,6}\.(svg|png)$/.test(choice.f)) continue;
+            if (scale === dir.scale && px >= dir.min && px <= dir.max) return choice.f;
+            const delta = Math.max(0, dir.min * dir.scale - px * scale, px * scale - dir.max * dir.scale);
+            if (delta < distance) { distance = delta; best = choice.f; }
+        }
+        return best;
+    }
+
+    function linuxIconPath(key, usage, size) {
+        if (!state.linuxIcons?.length || typeof key !== 'string' || !key || key.includes(':')) return '';
+        const name = key.replaceAll('_', '-');
+        const names = name === key ? [name] : [key, name];
+        if (Object.hasOwn(linuxIconAliases, name)) names.push(...linuxIconAliases[name].split(' '));
+        if (usage === 'folder') names.push('folder-' + name, 'folder');
+        for (const layer of state.linuxIcons) {
+            for (const candidate of names) {
+                const file = linuxIconFile(layer.index, candidate, size);
+                if (file) return appearanceURL(layer.id, file);
+            }
+        }
+        return '';
+    }
+
+    function iconPackOrder(packs, active) {
+        const result = [], seen = new Set();
+        const icons = packs.filter(pack => pack.kind === 'icons');
+        const find = name => icons.find(pack => [pack.name, pack.theme].some(value => value?.toLowerCase() === name.toLowerCase()));
+        function visit(pack) {
+            if (!pack || seen.has(pack.id) || seen.size >= 12) return;
+            seen.add(pack.id);
+            result.push(pack);
+            for (const parent of pack.inherits || []) visit(find(parent));
+        }
+        visit(icons.find(pack => pack.id === active));
+        if (result.length) visit(find('hicolor'));
+        return result;
+    }
+
+    async function desktopIconIndex(id) {
+        const layer = state.linuxIcons?.find(entry => entry.id === id);
+        return layer?.index || api(appearanceURL(id, 'index'));
+    }
+
+    let appearanceSignature = '', installedResources = '';
+    function syncDesktopAppearance() {
+        const library = state.bootstrap?.appearance || {};
+        const packs = library.packs || [];
+        const selected = settingValue('appearance.font');
+        const active = settingValue('appearance.icon_theme');
+        const resources = packs.map(p => p.id).join(',');
+        const signature = JSON.stringify([selected, active, resources, library.app_icons]);
+        if (signature === appearanceSignature) return;
+        appearanceSignature = signature;
+        syncDesktopFonts(packs, selected);
+        const order = iconPackOrder(packs, active);
+        const ids = order.map(pack => pack.id).join(',');
+        if (state.linuxOrder !== ids) {
+            state.linuxOrder = ids;
+            state.linuxIcons = [];
+            if (order.length) {
+                Promise.all(order.map(async pack => {
+                    try { return { id: pack.id, index: await desktopIconIndex(pack.id) }; }
+                    catch (_) { return null; }
+                })).then(layers => {
+                    if (state.linuxOrder !== ids) return;
+                    state.linuxIcons = layers.filter(Boolean);
+                    refreshDesktopThemeIcons();
+                });
+            }
+        }
+        if (installedResources !== resources) {
+            installedResources = resources;
+            window.dispatchEvent(new CustomEvent('aurago:desktop-settings', {
+                detail: { keys: ['appearance.icon_theme', 'appearance.font'] }
+            }));
+        }
+        window.dispatchEvent(new CustomEvent('aurago:appearance'));
+    }
+
+    function appIconOverride(app) {
+        const icon = state.bootstrap?.appearance?.app_icons?.[app.id];
+        if (typeof icon !== 'string') return '';
+        if (/^user-[0-9a-f]{32}\.png$/.test(icon)) return 'logo:' + appearanceURL('app:' + app.id, icon);
+        if (/^icons_[0-9a-f]{32}:[0-9]{1,6}\.(png|svg)$/.test(icon)) return 'logo:' + appearanceURL(...icon.split(':'));
+        const [theme, key] = icon.split(':');
+        return window.AuraDesktopIcons.themes.includes(theme) && /^[a-z0-9_-]+$/.test(key) ? icon : '';
+    }
+
     function isInstalledWasBasApp(app) {
         return app?.runtime === 'wasbas@1' && /^wbapp-[0-9a-f]{32}$/.test(app.id);
     }
@@ -76,6 +244,7 @@
         const manifests = state.iconThemeManifests || {};
         const inputs = [
             JSON.stringify([appearance.settings, appearance.scheme, themes.map(theme => settingValue('appearance.' + theme + '_folder_color'))]),
+            state.linuxIcons, JSON.stringify(state.bootstrap?.appearance?.app_icons),
             state.iconManifest, state.miniIconManifest, state.iconThemeManifests, ...themes.map(theme => manifests[theme])
         ];
         if (themeIconInputs && inputs.length === themeIconInputs.length && inputs.every((input, index) => input === themeIconInputs[index])) return false;

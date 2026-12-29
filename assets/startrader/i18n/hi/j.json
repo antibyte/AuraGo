@@ -95,5 +95,6 @@
   "startrader.hud.target_disabled": "बेकार {s} s",
   "startrader.hud.target_adrift": "बहता हुआ",
   "startrader.hud.target_board": "चढ़ें [B]",
-  "startrader.hud.target_threat": "ख़तरा: {theirs} DPS बनाम तुम्हारे {yours} DPS"
+  "startrader.hud.target_threat": "ख़तरा: {theirs} DPS बनाम तुम्हारे {yours} DPS",
+  "startrader.input.pulse": "स्पंदन"
 }

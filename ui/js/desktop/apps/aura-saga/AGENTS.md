@@ -74,10 +74,14 @@ Inside the test kit sandbox, `Math.random` and `Date.now` throw.
 ### Clarifications to the contract
 
 - A story verb with `target: 'none'` takes its cases from the `things.json` entry whose id equals the verb id. That
-  entry must not be listed in a place (schema error). The command id is the bare verb id; it is listed while one of
+  entry needs a case without `with` and cannot stand in a place. Other story verbs require a matching target kind.
+  The command id for a targetless verb is the bare verb id. It is listed while one of
   the cases matches and disabled while that case's cost cannot be paid. Case text key: `thing.<verb>.<verb>.<say>`.
 - `look:<id>` falls back to `thing.<id>.look.default` or `person.<id>.look.default`. A carried item or a slot pool
-  member uses `item.<id>.look`.
+  member uses `item.<id>.look`. The schema rejects collisions among things, people and inventory ids,
+  including pool members granted by `give`. A slot-only find may share its thing id.
+- An `enter` window (including the default trigger) needs at least one place in `at`.
+- `dialogue.say` checks eligibility against the state before the turn increment and cost. Lines and effects run on the paid draft.
 - Slot pool members need not be in `story.items`. `slot:<slot>+<item>` is listed once the flag `found_<item>` is set.
 - The engine functions expect a state from `engine.start`, `engine.apply`, `engine.applyOption` or
   `saveCore.unwrap`. `state.normalise` is the only place that repairs a foreign state.
@@ -147,6 +151,8 @@ Inside the test kit sandbox, `Math.random` and `Date.now` throw.
   another window takes the focus.
 - The command line takes the keyboard only when `flow.canFocus()` is true (this window is active, no overlay is open); a
   change between the narrow and the wide layout calls `play.relayout()`, which re-marks the tabs (`panels.refresh()`).
+- Pausing cancels unfinished click animations and buffered Enter while retaining typed drafts. A paused queue
+  accepts no commands. After a flush, recheck whether the ending page has opened before processing input.
 - Music cues can select packaged Ogg songs with a synth fallback. The first `pointerdown` or `keydown` in the app
   creates the `AudioContext` via `audio.unlock()`. Earlier calls store requests. Volumes are squared, then ramped with
   `setTargetAtTime`. At most 16 sound-effect voices play at once. The music scheduler is pumped by a timer, not by the
@@ -194,8 +200,9 @@ longer than the waits below (450 ms for a window, 2500 ms for a spoken line).
   builds the step list of a window view. An answer for an instance that was taken is dropped.
 - `flow-input.js` is what a typed sentence does (resolve, meta words, candidates, "not understood") plus the two AI
   paths: free talk in `talk` mode and the intent call in `explore` mode. One request at a time; `cancel()` runs
-  first in `runOffer`, on Escape, in `pause` and in `dispose`. It moved out of `flow-play.js` (together with
-  `uiLine` and `variantKey`) to keep that file below its budget.
+  first in `runOffer`, on Escape, in `pause` and in `dispose`. An enabled topic takes precedence over the generated
+  reply, bundle and end flag. Pair the player's question with the rendered speaker lines from `runCommand` in
+  history, skipping silent exchanges. `beginTurn` resets history when the conversation ends or the speaker changes.
 - `narrator.js` turns log lines into speech requests. It never holds the story: it wraps the typing handle
   (`wrap`), gives a line up 2500 ms after the typing ended, reads the ending page (`read`) and keeps a clip cache.
   It keeps no story state; `vars` for a key are built from the state passed to it. `audio-voice.js` plays one

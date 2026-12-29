@@ -586,6 +586,7 @@ func (s *Server) run(shutdownCh chan struct{}) error {
 	mux.HandleFunc("/api/desktop/plant", handleDesktopPlant(s))
 	mux.HandleFunc("/api/desktop/plant/actions", handleDesktopPlant(s))
 	mux.HandleFunc("/api/desktop/settings", handleDesktopSettings(s))
+	mux.HandleFunc("/api/desktop/appearance", handleDesktopAppearance(s))
 	mux.HandleFunc("/api/desktop/workspaces", handleDesktopWorkspaces(s))
 	mux.HandleFunc("/api/desktop/wallpaper", handleDesktopWallpaper(s))
 	mux.HandleFunc("/api/desktop/home-assistant/entities", handleDesktopHomeAssistant(s))

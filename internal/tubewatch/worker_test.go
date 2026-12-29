@@ -22,6 +22,7 @@ type workerFakeStore struct {
 	videos   map[string]Video
 	channels map[string]Channel
 	today    int
+	countErr error
 }
 
 func newWorkerFakeStore() *workerFakeStore {
@@ -64,16 +65,28 @@ func (f *workerFakeStore) UpdateJob(_ context.Context, j Job) error {
 	return nil
 }
 
-func (f *workerFakeStore) PendingDeliveries(_ context.Context, limit int) ([]Job, error) {
+func (f *workerFakeStore) PendingDeliveries(_ context.Context, now time.Time, limit int) ([]Job, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	var out []Job
 	for _, id := range f.sortedIDs() {
-		if j := f.jobs[id]; j.Delivery == DeliveryPending && len(out) < limit {
+		if j := f.jobs[id]; j.Delivery == DeliveryPending && !j.DeliveryNextAt.After(now) && len(out) < limit {
 			out = append(out, j)
 		}
 	}
 	return out, nil
+}
+
+func (f *workerFakeStore) SaveDelivery(_ context.Context, videoID string, delivery DeliveryState, deliveryError string, nextAt, now time.Time) (bool, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	j, ok := f.jobs[videoID]
+	if !ok || j.State != JobDone || j.Delivery != DeliveryPending {
+		return false, nil
+	}
+	j.Delivery, j.DeliveryError, j.DeliveryNextAt, j.UpdatedAt = delivery, deliveryError, nextAt, now
+	f.jobs[videoID] = j
+	return true, nil
 }
 
 func (f *workerFakeStore) SetSummary(_ context.Context, id string, s Summary) error {
@@ -85,10 +98,14 @@ func (f *workerFakeStore) SetSummary(_ context.Context, id string, s Summary) er
 	return nil
 }
 
-func (f *workerFakeStore) IncrementSummariesToday(context.Context, time.Time) (int, error) {
+func (f *workerFakeStore) CountSummaryAttempt(_ context.Context, j Job, _ time.Time) (int, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	if f.countErr != nil {
+		return 0, f.countErr
+	}
 	f.today++
+	f.jobs[j.VideoID] = j
 	return f.today, nil
 }
 
@@ -108,25 +125,13 @@ func (f *workerFakeStore) VideoWithChannel(_ context.Context, id string) (Video,
 	return v, f.channels[v.ChannelID], nil
 }
 
-func (f *workerFakeStore) page(context.Context, VideoQuery) (VideoPage, error) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	var p VideoPage
-	for _, id := range f.sortedIDs() {
-		v, j := f.videos[id], f.jobs[id]
-		v.Job = &j
-		p.Videos = append(p.Videos, v)
-	}
-	return p, nil
-}
-
 func newWorkerForTest(st *workerFakeStore, set Settings, now *time.Time, src TranscriptSource, sum SummarizeFunc, del DeliverFunc) *worker {
 	var sources []TranscriptSource
 	if src != nil {
 		sources = []TranscriptSource{src}
 	}
 	return newPipelineWorker(workerDeps{
-		store: st, settings: func(context.Context) (Settings, error) { return set, nil }, videos: st.page,
+		store: st, settings: func(context.Context) (Settings, error) { return set, nil },
 		sources: sources, summarize: sum, deliver: del, now: func() time.Time { return *now },
 		logger: slog.New(slog.NewTextHandler(io.Discard, nil)),
 	})
@@ -229,21 +234,46 @@ func TestTubeWatchWorkerDeliveryRetryOnce(t *testing.T) {
 	}
 }
 
-func TestTubeWatchWorkerResumesInterruptedJobs(t *testing.T) {
+// TestTubeWatchWorkerDeliveryKeepsManualRequest covers a summary requested while the delivery runs:
+// the delivery write touches its own columns only and never the manual job that replaced the row.
+func TestTubeWatchWorkerDeliveryKeepsManualRequest(t *testing.T) {
 	st := newWorkerFakeStore()
-	st.addVideo("AAAAAAAAAAA", Job{State: JobTranscript, NextRunAt: workerTestBase.Add(-time.Hour)})
-	st.addVideo("BBBBBBBBBBB", Job{State: JobSummarizing, Attempts: 1})
-	st.addVideo("CCCCCCCCCCC", Job{State: JobFailed, Reason: "llm_failed"})
-	now := workerTestBase.Add(time.Hour)
-	w := newWorkerForTest(st, Settings{}, &now, nil, nil, nil)
-	w.resume(context.Background())
-	for _, id := range []string{"AAAAAAAAAAA", "BBBBBBBBBBB"} {
-		if j := st.jobs[id]; j.State != JobQueued || !j.NextRunAt.Equal(now) {
-			t.Fatalf("%s not resumed: %+v", id, j)
-		}
+	st.addVideo("AAAAAAAAAAA", Job{State: JobDone, Source: SourceNotify, Delivery: DeliveryPending})
+	now := workerTestBase
+	w := newWorkerForTest(st, Settings{DeliveryChannel: "telegram"}, &now, nil, nil, func(_ context.Context, d Delivery) error {
+		st.mu.Lock()
+		st.jobs[d.Video.ID] = Job{VideoID: d.Video.ID, State: JobQueued, Manual: true, NextRunAt: now.Add(time.Hour)}
+		st.mu.Unlock()
+		return nil
+	})
+	w.tick(context.Background())
+	j := st.jobs["AAAAAAAAAAA"]
+	if j.State != JobQueued || !j.Manual || j.Delivery != DeliveryNone {
+		t.Fatalf("the delivery overwrote the manual request: %+v", j)
 	}
-	if st.jobs["BBBBBBBBBBB"].Attempts != 1 || st.jobs["CCCCCCCCCCC"].State != JobFailed {
-		t.Fatalf("resume changed more than the state: %+v", st.jobs)
+}
+
+// TestTubeWatchWorkerUncountedAttemptStaysQueued covers a failed counter write: the attempt must not
+// run, and the next tick must count it exactly once.
+func TestTubeWatchWorkerUncountedAttemptStaysQueued(t *testing.T) {
+	st := newWorkerFakeStore()
+	st.countErr = errors.New("database busy")
+	st.addVideo("AAAAAAAAAAA", Job{State: JobQueued, NextRunAt: workerTestBase})
+	now := workerTestBase
+	calls := 0
+	w := newWorkerForTest(st, Settings{DailyCap: 20}, &now, &chainFakeSource{name: "captions", avail: true},
+		func(context.Context, SummaryRequest) (Summary, error) {
+			calls++
+			return Summary{TLDR: "ok", Points: []SummaryPoint{{Text: "p"}}}, nil
+		}, nil)
+	w.tick(context.Background())
+	if j := st.jobs["AAAAAAAAAAA"]; j.State != JobQueued || j.Attempts != 0 || st.today != 0 || calls != 0 {
+		t.Fatalf("an attempt that could not be counted ran anyway: %+v today=%d calls=%d", j, st.today, calls)
+	}
+	st.countErr = nil
+	w.tick(context.Background())
+	if j := st.jobs["AAAAAAAAAAA"]; j.State != JobDone || j.Attempts != 1 || st.today != 1 || calls != 1 {
+		t.Fatalf("retry after the failed count: %+v today=%d calls=%d", j, st.today, calls)
 	}
 }
 

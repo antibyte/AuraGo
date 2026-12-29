@@ -10,9 +10,16 @@
   R.modules = R.modules || {};
 
   const KINDS = new Set(['dynamic', 'static', 'kinematic']);
-  const SHAPES = new Set(['box', 'sphere', 'capsule', 'cylinder', 'cone', 'hull', 'mesh']);
-  // SHAPED are the entity kinds with geometry for a collider; a pivot, camera, light, emitter or point cloud has none.
+  const SHAPES = new Set(['auto', 'box', 'sphere', 'capsule', 'cylinder', 'cone', 'hull', 'mesh']);
   const SHAPED = new Set(['mesh', 'built', 'model']);
+
+  function hasBodyGeometry(g, rec) {
+    if (rec.kind !== 'pivot') return SHAPED.has(rec.kind);
+    return rec.obj.children.some(o => {
+      const child = g.entities.get(g.handleOf.get(o));
+      return child && hasBodyGeometry(g, child);
+    });
+  }
 
   function fail(n, stmt) {
     throw new R.WasBasRuntimeError(n, stmt);
@@ -32,15 +39,15 @@
   // simulation first frees the world of the previous run (change request D2).
   let live = null;
 
-  // shapeMeshes lists the meshes whose geometry makes rec's collider. A primitive or a built mesh is its own object;
-  // a loaded model is its node tree without the entities a program parented below it (its FindChild nodes stay).
-  function shapeMeshes(g, rec) {
-    if (rec.kind !== 'model') return rec.obj.isMesh ? [rec.obj] : [];
+  // Auto and pivot bodies include attached parts. Explicit shapes on meshes
+  // retain the original boundary between the model and program-added children.
+  function shapeMeshes(g, rec, group) {
+    if (!group && rec.kind !== 'model') return rec.obj.isMesh ? [rec.obj] : [];
     const out = [];
     const walk = function (o) {
       const h = g.handleOf.get(o);
       const other = o !== rec.obj && h !== undefined ? g.entities.get(h) : undefined;
-      if (other && other.kind !== 'child') return;
+      if (other && other.kind !== 'child' && !(group && (SHAPED.has(other.kind) || other.kind === 'pivot'))) return;
       if (o.isMesh) out.push(o);
       for (const c of o.children) walk(c);
     };
@@ -52,7 +59,7 @@
   // without any: each mesh's vertices through the local matrices below the entity, times the entity's scale. A body
   // belongs to a top-level entity (add_body), so that scale is its world scale (Part 0 §8.1). g.flush() first
   // rebuilds a dirty built mesh (contract B.2).
-  function bodyGeometry(g, rec) {
+  function bodyGeometry(g, rec, shape) {
     const THREE = g.three;
     const root = rec.obj;
     g.flush();
@@ -62,7 +69,7 @@
     const s = root.scale;
     const pos = [];
     const idx = [];
-    for (const mesh of shapeMeshes(g, rec)) {
+    for (const mesh of shapeMeshes(g, rec, shape === 'auto' || rec.kind === 'pivot')) {
       const attr = mesh.geometry ? mesh.geometry.getAttribute('position') : undefined;
       if (!attr || attr.count === 0) continue;
       m.identity();
@@ -72,6 +79,7 @@
         v.fromBufferAttribute(attr, i).applyMatrix4(m);
         pos.push(v.x * s.x, v.y * s.y, v.z * s.z);
       }
+      if (shape !== 'mesh') continue;
       const index = mesh.geometry.index;
       const n = index ? index.count : attr.count;
       for (let k = 0; k < n; k++) idx.push(base + (index ? index.getX(k) : k));
@@ -104,6 +112,13 @@
       z1 = Math.max(z1, p[i + 2]);
     }
     if (!Number.isFinite(x0 + x1 + y0 + y1 + z0 + z1)) return null;
+    if (shape === 'auto') {
+      if (Math.min(x1-x0,y1-y0,z1-z0) > 2*MIN_HALF && p.length >= 12) {
+        const hull = RAPIER.ColliderDesc.convexHull(new Float32Array(p));
+        if (hull) return hull;
+      }
+      shape = 'box';
+    }
     const hx = Math.max((x1 - x0) / 2, MIN_HALF);
     const hy = Math.max((y1 - y0) / 2, MIN_HALF);
     const hz = Math.max((z1 - z0) / 2, MIN_HALF);
@@ -216,8 +231,19 @@
       // 5 (Part 0 §5.2 row 177, real-only).
       add: function (rec, b, stmt) {
         if (dead) return;
-        const geo = bodyGeometry(host.g3d, rec);
-        const desc = geo ? colliderDesc(RAPIER, b.shape, geo) : null;
+        const geo = bodyGeometry(host.g3d, rec, b.shape);
+        let shape = b.shape;
+        if (shape === 'auto' && rec.kind === 'mesh' && !rec.obj.children.length) {
+          const primitive = rec.obj.geometry.type;
+          if (primitive === 'BoxGeometry' || primitive === 'PlaneGeometry') shape = 'box';
+          const scale = rec.obj.scale;
+          if (Math.abs(scale.x) === Math.abs(scale.z)) {
+            if (primitive === 'SphereGeometry' && Math.abs(scale.x) === Math.abs(scale.y)) shape = 'sphere';
+            if (primitive === 'CylinderGeometry') shape = 'cylinder';
+            if (primitive === 'ConeGeometry' && scale.y > 0) shape = 'cone';
+          }
+        }
+        const desc = geo ? colliderDesc(RAPIER, shape, geo) : null;
         if (!desc) fail(5, stmt);
         desc.setFriction(b.friction).setRestitution(b.bounce); // collider.d.ts:954, :946
         desc.setActiveEvents(RAPIER.ActiveEvents.COLLISION_EVENTS); // collider.d.ts:1003, event_queue.d.ts:13
@@ -235,7 +261,7 @@
         } catch (err) {
           // A hull or triangle mesh that Rapier rejects has no shape; rapier.mjs throws before entering the wasm.
           world.removeRigidBody(rb); // world.d.ts:336
-          if (b.shape === 'hull' || b.shape === 'mesh') fail(5, stmt);
+          if (shape === 'auto' || shape === 'hull' || shape === 'mesh') fail(5, stmt);
           throw err;
         }
         b.rb = rb;
@@ -421,7 +447,7 @@
       const k = kind.toLowerCase();
       const s = shape.toLowerCase();
       const bad = !rec || !KINDS.has(k) || !SHAPES.has(s) || p.bodies.has(h) || rec.obj.parent !== g.scene;
-      if (bad || (k === 'dynamic' && s === 'mesh') || !(mass > 0) || !SHAPED.has(rec.kind)) fail(5, stmt);
+      if (bad || (k === 'dynamic' && s === 'mesh') || !(mass > 0) || !hasBodyGeometry(g, rec)) fail(5, stmt);
       const b = { h: h, kind: k, shape: s, mass: mass, friction: 0.5, bounce: 0, linear: 0, angular: 0, vx: 0, vy: 0, vz: 0, handle: null };
       const w = sim();
       if (w) w.add(rec, b, stmt);

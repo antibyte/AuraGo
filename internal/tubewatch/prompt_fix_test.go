@@ -76,3 +76,32 @@ func TestTubeWatchPromptHierarchicalMergeAndDescriptionCap(t *testing.T) {
 		t.Fatalf("parts=%d merges=%d: want a multi-round merge", parts, merges)
 	}
 }
+
+// TestTubeWatchPromptDurationPrefersReported pins a reported video length over the guess from the last
+// subtitle, which can exceed the real video.
+func TestTubeWatchPromptDurationPrefersReported(t *testing.T) {
+	segs := []Segment{{Start: 10}, {Start: 900}}
+	if got := transcriptDuration(Transcript{Segments: segs, Duration: 600}); got != 600 {
+		t.Fatalf("reported duration lost to the estimate: %d", got)
+	}
+	if got := transcriptDuration(Transcript{Segments: segs}); got != 900+vttSegmentSeconds+promptDurationBuffer {
+		t.Fatalf("estimate without a reported duration: %d", got)
+	}
+	if got := transcriptDuration(Transcript{}); got != 0 {
+		t.Fatalf("duration without both: %d", got)
+	}
+}
+
+// TestTubeWatchPromptClipWordsCountsRunes pins the word boundary in runes: the byte index of a multi-byte
+// text compared against the rune limit cut the text far too early.
+func TestTubeWatchPromptClipWordsCountsRunes(t *testing.T) {
+	if got := promptClipWords("一二三 四五六七八九十", 10); got != "一二三 四五六七八九" {
+		t.Fatalf("multi-byte clip = %q, want the whole first ten runes", got)
+	}
+	if got := promptClipWords("aaaa bbbb cccc dddd", 12); got != "aaaa bbbb" {
+		t.Fatalf("ascii clip = %q", got)
+	}
+	if got := promptClipWords("short text", 20); got != "short text" {
+		t.Fatalf("text within the limit = %q", got)
+	}
+}

@@ -1,0 +1,39 @@
+{
+  "pinout": "bnc",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 1,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "RF",
+          "type": "signal",
+          "ref": "RF Industries, Coax Connector Solutions, BNC series"
+        },
+        {
+          "number": "2",
+          "name": "SHIELD",
+          "type": "ground",
+          "ref": "RF Industries, Coax Connector Solutions, BNC series"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "BNC · 50 Ω",
+          "ref": "RF Industries, Coax Connector Solutions, BNC series"
+        },
+        {
+          "param": "interface",
+          "text": "Coaxial",
+          "ref": "RF Industries, Coax Connector Solutions, BNC series"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,72 @@
+{
+  "pinout": "atari_sio",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 7,
+        "data": 2,
+        "ground": 2,
+        "power": 1,
+        "nc": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "CLK_IN",
+          "type": "signal",
+          "ref": "Atari 800XL Field Service Manual, fig. 1-9 · Atari SIO protocol reference"
+        },
+        {
+          "number": "3",
+          "name": "DATA_IN",
+          "type": "data",
+          "ref": "Atari 800XL Field Service Manual, fig. 1-9 · Atari SIO protocol reference"
+        },
+        {
+          "number": "4",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Atari 800XL Field Service Manual, fig. 1-9 · Atari SIO protocol reference"
+        },
+        {
+          "number": "7",
+          "name": "/COMMAND",
+          "type": "signal",
+          "ref": "Atari 800XL Field Service Manual, fig. 1-9 · Atari SIO protocol reference"
+        },
+        {
+          "number": "10",
+          "name": "+5V/RDY",
+          "type": "power",
+          "ref": "Atari 800XL Field Service Manual, fig. 1-9 · Atari SIO protocol reference"
+        },
+        {
+          "number": "12",
+          "name": "NC",
+          "type": "nc",
+          "ref": "Atari 800XL Field Service Manual, fig. 1-9 · Atari SIO protocol reference"
+        },
+        {
+          "number": "13",
+          "name": "/INT",
+          "type": "signal",
+          "ref": "Atari 800XL Field Service Manual, fig. 1-9 · Atari SIO protocol reference"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Atari · 6 + 7",
+          "ref": "Atari 800XL Field Service Manual, fig. 1-9 · Atari SIO protocol reference"
+        },
+        {
+          "param": "interface",
+          "text": "SIO / POKEY",
+          "ref": "Atari 800XL Field Service Manual, fig. 1-9 · Atari SIO protocol reference"
+        }
+      ]
+    }
+  ]
+}

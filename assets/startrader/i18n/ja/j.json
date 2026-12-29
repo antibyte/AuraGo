@@ -95,5 +95,6 @@
   "startrader.hud.target_disabled": "航行不能 {s} s",
   "startrader.hud.target_adrift": "漂流中",
   "startrader.hud.target_board": "乗り込む [B]",
-  "startrader.hud.target_threat": "脅威：相手 {theirs} DPS 対 あなた {yours} DPS"
+  "startrader.hud.target_threat": "脅威：相手 {theirs} DPS 対 あなた {yours} DPS",
+  "startrader.input.pulse": "パルス"
 }

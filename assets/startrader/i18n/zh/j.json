@@ -95,5 +95,6 @@
   "startrader.hud.target_disabled": "已瘫痪 {s} s",
   "startrader.hud.target_adrift": "漂流中",
   "startrader.hud.target_board": "登舰 [B]",
-  "startrader.hud.target_threat": "威胁：对方 {theirs} DPS，你 {yours} DPS"
+  "startrader.hud.target_threat": "威胁：对方 {theirs} DPS，你 {yours} DPS",
+  "startrader.input.pulse": "脉冲"
 }

@@ -1,0 +1,58 @@
+{
+  "pinout": "ba1404",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 14,
+        "ground": 2,
+        "power": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "RIN",
+          "type": "signal",
+          "ref": "ROHM BA1404 / BA1404F, block diagram and table 1"
+        },
+        {
+          "number": "3",
+          "name": "AGND",
+          "type": "ground",
+          "ref": "ROHM BA1404 / BA1404F, block diagram and table 1"
+        },
+        {
+          "number": "10",
+          "name": "RF_OSC",
+          "type": "signal",
+          "ref": "ROHM BA1404 / BA1404F, block diagram and table 1"
+        },
+        {
+          "number": "11",
+          "name": "VREF",
+          "type": "power",
+          "ref": "ROHM BA1404 / BA1404F, block diagram and table 1"
+        },
+        {
+          "number": "18",
+          "name": "LIN",
+          "type": "signal",
+          "ref": "ROHM BA1404 / BA1404F, block diagram and table 1"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "DIP-18",
+          "ref": "ROHM BA1404 / BA1404F, block diagram and table 1"
+        },
+        {
+          "param": "interface",
+          "text": "Stereo MPX / FM",
+          "ref": "ROHM BA1404 / BA1404F, block diagram and table 1"
+        }
+      ]
+    }
+  ]
+}

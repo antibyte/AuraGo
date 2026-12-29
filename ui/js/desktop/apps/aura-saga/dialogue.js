@@ -66,12 +66,12 @@
         return out;
     }
 
-    // Works on a draft. Paying the topic cost is the engine's job.
-    function say(pack, draft, personId, topicId, events) {
+    // Both the turn number and the meters may have changed since the topic was offered.
+    function say(pack, draft, personId, topicId, events, before = draft) {
         const found = treeOf(pack, personId);
         if (!found) return false;
         const topic = findTopic(found.tree, topicId);
-        if (!topic || !offered(pack, draft, found.id, topic)) return false;
+        if (!topic || !offered(pack, before, found.id, topic)) return false;
         const lines = typeof topic.lines === 'number' ? topic.lines : 1;
         for (let n = 1; n <= lines; n += 1) {
             events.push({ t: 'text', key: SG.pack.textKey(pack, 'topic', found.id, topic.id, n), speaker: personId });

@@ -21,12 +21,15 @@ export function overlaps(a, b) {
     return a[0] < b[3] && a[3] > b[0] && a[1] < b[4] && a[4] > b[1] && a[2] < b[5] && a[5] > b[2];
 }
 export function subtract(pieces, hole) {
-    const next = [];
-    for (const piece of pieces) {
-        if (!overlaps(piece, hole)) {
-            next.push(piece);
+    let next;
+    for (let p = 0; p < pieces.length; p++) {
+        const piece = pieces[p];
+        if (piece[2] >= hole[5] || piece[5] <= hole[2] || piece[4] <= hole[1] ||
+            piece[0] >= hole[3] || piece[3] <= hole[0] || piece[1] >= hole[4]) {
+            if (next) next.push(piece);
             continue;
         }
+        next ??= pieces.slice(0, p);
         const core = piece.slice();
         for (const i of [1, 0, 2]) {
             if (core[i] < hole[i] - 0.00001) {
@@ -41,7 +44,7 @@ export function subtract(pieces, hole) {
             }
         }
     }
-    return next;
+    return next ?? pieces;
 }
 export const bounds = (a) => [a.x0, a.y, a.z0, a.x1, a.y + a.h, a.z1];
 // Include the suspended beams and ceiling fixtures in both mesh and light
@@ -78,14 +81,20 @@ const chip = new Set([
 const key = (x, y, z) => Math.floor(x * 2) + Math.floor(z * 2) * 512 + Math.floor(y * 2) * 262144;
 
 function indexHole(a, c) {
-    // Only solid volumes that have taken damage need a sparse half-metre index.
+    // Slopes are sliced in horizontal strips across X. Index just the Z rows
+    // and let solidEntry check the exact bounds and rewind time as usual.
     const cells = (a.holes ??= new Map());
-    for (let i = Math.floor(2 * Math.max(c[0], a.x0)); i <= 2 * Math.min(c[3], a.x1); i++)
-        for (let j = Math.floor(2 * Math.max(c[1], a.y)); j <= 2 * Math.min(c[4], a.y + a.h); j++)
-            for (let k = Math.floor(2 * Math.max(c[2], a.z0)); k <= 2 * Math.min(c[5], a.z1); k++) {
+    const row = a.kind === 'hill';
+    const x0 = row ? 0 : Math.floor(2 * Math.max(c[0], a.x0)), x1 = row ? 0 : 2 * Math.min(c[3], a.x1);
+    const y0 = row ? 0 : Math.floor(2 * Math.max(c[1], a.y)), y1 = row ? 0 : 2 * Math.min(c[4], a.y + a.h);
+    const z0 = Math.floor(2 * Math.max(c[2], a.z0)), z1 = 2 * Math.min(c[5], a.z1);
+    for (let i = x0; i <= x1; i++)
+        for (let j = y0; j <= y1; j++)
+            for (let k = z0; k <= z1; k++) {
                 const id = i + 512 * k + 262144 * j;
-                if (!cells.has(id)) cells.set(id, []);
-                cells.get(id).push(c);
+                const entries = cells.get(id);
+                if (entries) entries.push(c);
+                else cells.set(id, [c]);
             }
 }
 
@@ -96,7 +105,7 @@ export function solidEntry(a, lo, hi, x, y, z, dx, dy, dz, impact, at = Infinity
             px = x + t * dx,
             py = y + t * dy,
             pz = z + t * dz;
-        const holes = a.holes.get(key(px, py, pz));
+        const holes = a.holes.get(a.kind === 'hill' ? key(0, 0, pz) : key(px, py, pz));
         if (!holes) break;
         let far = lo,
             axis = 0;
@@ -213,6 +222,13 @@ export function applyCut(w, c, released, candidates) {
         const hole = c.slice(0, 6);
         if (w.serverTick != null) hole.openedAt = w.serverTick;
         if (hole[1] <= a.h - (a.course ?? 0.235)) hole[1] = 0;
+        // One snow layer can extend over most of the pass. Track only the
+        // area cut since the last navigation update, independent of ray history.
+        const patch = a.routeDamage ??= { x0: a.x1, x1: a.x0, z0: a.z1, z1: a.z0 };
+        patch.x0 = Math.min(patch.x0, hole[0]);
+        patch.x1 = Math.max(patch.x1, hole[3]);
+        patch.z0 = Math.min(patch.z0, hole[2]);
+        patch.z1 = Math.max(patch.z1, hole[5]);
         indexHole(a, hole);
         a.solids = subtract(a.solids || [bounds(a)], hole);
     } else if (c[7] === FRAME) {
@@ -589,7 +605,16 @@ function scoop(w, a, x, z, radius, bottom) {
     const pitch = 0.25, rows = Math.floor(radius / pitch);
     let strip;
     const emit = () => {
-        if (a.solids && !a.solids.some(b => overlaps(b, strip))) return;
+        if (a.solids) {
+            let i = a.solids.length;
+            while (i) {
+                const b = a.solids[i - 1];
+                if (b[2] < strip[5] && b[5] > strip[2] && b[4] > bottom &&
+                    b[0] < strip[3] && b[3] > strip[0]) break;
+                i--;
+            }
+            if (!i) return;
+        }
         // The grass cap and wind-blown snow project beyond the solid.
         // Take that overhang with the last row of its own course.
         if (strip[0] <= a.x0) strip[0] = a.x0 - 0.27;
@@ -687,6 +712,19 @@ const slabs = new Set(['landing', 'loft', 'roof', 'stairs', 'base', 'spire']);
 // Through-cuts have stepped edges. They extend through the trim on both
 // faces, and through each adjoining masonry section touched by the opening.
 export const breachRadii = { launcher: 1.88, bomb: 2.17, satchel: 1.67, support: 3.1, grenade: 0.69, mortar: 1.09, fuel: 1.56 };
+const reach = Math.max(...Object.values(breachRadii));
+// Expand the horizontal bounds once. A blast visits one eight metre cell,
+// in the same order as the global wall list, including later rubble.
+export function indexBreach(zones, a) {
+    if (!brick.has(a.kind) && !slabs.has(a.kind)) return;
+    for (let x = Math.floor((a.x0 - reach) / 8); x <= (a.x1 + reach) / 8; x++)
+        for (let z = Math.floor((a.z0 - reach) / 8); z <= (a.z1 + reach) / 8; z++) {
+            const id = x * 64 + z;
+            const walls = zones.get(id);
+            if (walls) walls.push(a);
+            else zones.set(id, [a]);
+        }
+}
 export function breach(w, p) {
     const radius = breachRadii[p.kind];
     if (!radius) return false;
@@ -713,8 +751,10 @@ export function breach(w, p) {
         if (p.kind === 'support') airCrater(w, p);
         else crater(w, pavement(), centre, footprint, PAVING);
     }
-    for (const a of w.walls) {
-        if (a.gone || a.solids?.length === 0) continue;
+    const zone = Math.floor(p.x / 8) * 64 + Math.floor(p.z / 8);
+    for (const a of w.breachZones ? w.breachZones.get(zone) ?? [] : w.walls) {
+        if (a.gone || a.solids?.length === 0 || p.x + radius < a.x0 || p.x - radius > a.x1 ||
+            p.z + radius < a.z0 || p.z - radius > a.z1) continue;
         if (slabs.has(a.kind) || (a.kind === 'trim' && a.d === 2.8)) {
             if (punch(w, a, p, radius)) walk = true;
             continue;

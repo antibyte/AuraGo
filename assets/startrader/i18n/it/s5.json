@@ -106,5 +106,13 @@
   "startrader.guide.sub.sell_deal": "Premi VENDI in «Affari del momento». La differenza è il tuo guadagno.",
   "startrader.guide.done.life": "Per cambiare: ingaggia un equipaggio e gioca a dadi alla Taverna, o estrai minerale in una cintura di asteroidi.",
   "startrader.next.truce": "Arrenditi",
-  "startrader.bar.hint_truce": "costa {cost}"
+  "startrader.bar.hint_truce": "costa {cost}",
+  "startrader.guide.plan_buy": "Apri il piano di carico. Confronta gli utili e conferma un carico. Il porto del compratore diventa la tua destinazione.",
+  "startrader.guide.plan_fly": "Scegli «Vola a {dock}». La nave segue la rotta finché non prendi il controllo o compare un pericolo.",
+  "startrader.guide.plan_sell": "Apri il piano di carico e conferma la vendita qui. L’utile è tuo.",
+  "startrader.bar.pulse": "Impulso dello scudo",
+  "startrader.bar.short_pulse": "Impulso",
+  "startrader.bar.tip_pulse": "Blocca proiettili e missili nemici per 0,72 s. Costa il 25% di energia. Una parata nei primi 0,2 s ripristina fino al 12% dello scudo.",
+  "startrader.bar.parry": "Parata perfetta · scudo ricaricato",
+  "startrader.next.resume": "Riprendi la rotta"
 }

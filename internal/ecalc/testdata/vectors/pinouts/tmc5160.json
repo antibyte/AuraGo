@@ -1,0 +1,90 @@
+{
+  "pinout": "tmc5160",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 31,
+        "power": 7,
+        "ground": 3,
+        "data": 2,
+        "io": 5
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "HB1",
+          "type": "signal",
+          "ref": "Trinamic TMC5160/TMC5160A datasheet rev. 1.13, §2 Fig. 2.1"
+        },
+        {
+          "number": "3",
+          "name": "12VOUT",
+          "type": "power",
+          "ref": "Trinamic TMC5160/TMC5160A datasheet rev. 1.13, §2 Fig. 2.1"
+        },
+        {
+          "number": "6",
+          "name": "GNDA",
+          "type": "ground",
+          "ref": "Trinamic TMC5160/TMC5160A datasheet rev. 1.13, §2 Fig. 2.1"
+        },
+        {
+          "number": "13",
+          "name": "/CS/CFG3",
+          "type": "signal",
+          "ref": "Trinamic TMC5160/TMC5160A datasheet rev. 1.13, §2 Fig. 2.1"
+        },
+        {
+          "number": "15",
+          "name": "SDI/CFG1",
+          "type": "data",
+          "ref": "Trinamic TMC5160/TMC5160A datasheet rev. 1.13, §2 Fig. 2.1"
+        },
+        {
+          "number": "23",
+          "name": "ENCB/DCEN/CFG4",
+          "type": "io",
+          "ref": "Trinamic TMC5160/TMC5160A datasheet rev. 1.13, §2 Fig. 2.1"
+        },
+        {
+          "number": "24",
+          "name": "ENCA/DCIN/CFG5",
+          "type": "io",
+          "ref": "Trinamic TMC5160/TMC5160A datasheet rev. 1.13, §2 Fig. 2.1"
+        },
+        {
+          "number": "25",
+          "name": "ENCN/DCO/CFG6",
+          "type": "io",
+          "ref": "Trinamic TMC5160/TMC5160A datasheet rev. 1.13, §2 Fig. 2.1"
+        },
+        {
+          "number": "37",
+          "name": "BMA2",
+          "type": "signal",
+          "ref": "Trinamic TMC5160/TMC5160A datasheet rev. 1.13, §2 Fig. 2.1"
+        },
+        {
+          "number": "48",
+          "name": "BMB1",
+          "type": "signal",
+          "ref": "Trinamic TMC5160/TMC5160A datasheet rev. 1.13, §2 Fig. 2.1"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "TQFP-48 · EP",
+          "ref": "Trinamic TMC5160/TMC5160A datasheet rev. 1.13, §2 Fig. 2.1"
+        },
+        {
+          "param": "interface",
+          "text": "STEP / DIR / SPI",
+          "ref": "Trinamic TMC5160/TMC5160A datasheet rev. 1.13, §2 Fig. 2.1"
+        }
+      ]
+    }
+  ]
+}

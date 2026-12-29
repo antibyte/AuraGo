@@ -1,0 +1,114 @@
+{
+  "pinout": "din5_keyboard",
+  "variants": [
+    {
+      "variant": "at",
+      "counts": {
+        "signal": 1,
+        "data": 1,
+        "nc": 1,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "CLK",
+          "type": "signal",
+          "ref": "IBM PC XT Technical Reference, keyboard · TMK IBM PC/AT Keyboard Protocol, pinouts"
+        },
+        {
+          "number": "2",
+          "name": "DATA",
+          "type": "data",
+          "ref": "IBM PC XT Technical Reference, keyboard · TMK IBM PC/AT Keyboard Protocol, pinouts"
+        },
+        {
+          "number": "3",
+          "name": "NC",
+          "type": "nc",
+          "ref": "IBM PC XT Technical Reference, keyboard · TMK IBM PC/AT Keyboard Protocol, pinouts"
+        },
+        {
+          "number": "4",
+          "name": "GND",
+          "type": "ground",
+          "ref": "IBM PC XT Technical Reference, keyboard · TMK IBM PC/AT Keyboard Protocol, pinouts"
+        },
+        {
+          "number": "5",
+          "name": "+5V",
+          "type": "power",
+          "ref": "IBM PC XT Technical Reference, keyboard · TMK IBM PC/AT Keyboard Protocol, pinouts"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "DIN 5 · 180°",
+          "ref": "IBM PC XT Technical Reference, keyboard · TMK IBM PC/AT Keyboard Protocol, pinouts"
+        },
+        {
+          "param": "interface",
+          "text": "XT / AT",
+          "ref": "IBM PC XT Technical Reference, keyboard · TMK IBM PC/AT Keyboard Protocol, pinouts"
+        }
+      ]
+    },
+    {
+      "variant": "xt",
+      "counts": {
+        "signal": 2,
+        "data": 1,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "CLK",
+          "type": "signal",
+          "ref": "IBM PC XT Technical Reference, keyboard · TMK IBM PC/AT Keyboard Protocol, pinouts"
+        },
+        {
+          "number": "2",
+          "name": "DATA",
+          "type": "data",
+          "ref": "IBM PC XT Technical Reference, keyboard · TMK IBM PC/AT Keyboard Protocol, pinouts"
+        },
+        {
+          "number": "3",
+          "name": "/RESET",
+          "type": "signal",
+          "ref": "IBM PC XT Technical Reference, keyboard · TMK IBM PC/AT Keyboard Protocol, pinouts"
+        },
+        {
+          "number": "4",
+          "name": "GND",
+          "type": "ground",
+          "ref": "IBM PC XT Technical Reference, keyboard · TMK IBM PC/AT Keyboard Protocol, pinouts"
+        },
+        {
+          "number": "5",
+          "name": "+5V",
+          "type": "power",
+          "ref": "IBM PC XT Technical Reference, keyboard · TMK IBM PC/AT Keyboard Protocol, pinouts"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "DIN 5 · 180°",
+          "ref": "IBM PC XT Technical Reference, keyboard · TMK IBM PC/AT Keyboard Protocol, pinouts"
+        },
+        {
+          "param": "interface",
+          "text": "XT / AT",
+          "ref": "IBM PC XT Technical Reference, keyboard · TMK IBM PC/AT Keyboard Protocol, pinouts"
+        }
+      ]
+    }
+  ]
+}

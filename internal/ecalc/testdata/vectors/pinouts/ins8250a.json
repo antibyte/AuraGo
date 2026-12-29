@@ -1,0 +1,144 @@
+{
+  "pinout": "ins8250a",
+  "variants": [
+    {
+      "variant": "ins8250a",
+      "counts": {
+        "data": 13,
+        "signal": 24,
+        "ground": 1,
+        "nc": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "D0",
+          "type": "data",
+          "ref": "National Semiconductor PC8250A/INS8250A, DIP Connection Diagram. TI PC16550D SNLS378C, section 6"
+        },
+        {
+          "number": "9",
+          "name": "RCLK",
+          "type": "signal",
+          "ref": "National Semiconductor PC8250A/INS8250A, DIP Connection Diagram. TI PC16550D SNLS378C, section 6"
+        },
+        {
+          "number": "11",
+          "name": "SOUT",
+          "type": "data",
+          "ref": "National Semiconductor PC8250A/INS8250A, DIP Connection Diagram. TI PC16550D SNLS378C, section 6"
+        },
+        {
+          "number": "20",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "National Semiconductor PC8250A/INS8250A, DIP Connection Diagram. TI PC16550D SNLS378C, section 6"
+        },
+        {
+          "number": "21",
+          "name": "/RD",
+          "type": "signal",
+          "ref": "National Semiconductor PC8250A/INS8250A, DIP Connection Diagram. TI PC16550D SNLS378C, section 6"
+        },
+        {
+          "number": "29",
+          "name": "NC",
+          "type": "nc",
+          "ref": "National Semiconductor PC8250A/INS8250A, DIP Connection Diagram. TI PC16550D SNLS378C, section 6"
+        },
+        {
+          "number": "31",
+          "name": "/OUT2",
+          "type": "signal",
+          "ref": "National Semiconductor PC8250A/INS8250A, DIP Connection Diagram. TI PC16550D SNLS378C, section 6"
+        },
+        {
+          "number": "40",
+          "name": "VDD",
+          "type": "power",
+          "ref": "National Semiconductor PC8250A/INS8250A, DIP Connection Diagram. TI PC16550D SNLS378C, section 6"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Serial port",
+          "ref": "National Semiconductor PC8250A/INS8250A, DIP Connection Diagram. TI PC16550D SNLS378C, section 6"
+        },
+        {
+          "param": "interface",
+          "text": "UART",
+          "ref": "National Semiconductor PC8250A/INS8250A, DIP Connection Diagram. TI PC16550D SNLS378C, section 6"
+        }
+      ]
+    },
+    {
+      "variant": "pc16550d",
+      "counts": {
+        "data": 13,
+        "signal": 25,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "D0",
+          "type": "data",
+          "ref": "National Semiconductor PC8250A/INS8250A, DIP Connection Diagram. TI PC16550D SNLS378C, section 6"
+        },
+        {
+          "number": "9",
+          "name": "RCLK",
+          "type": "signal",
+          "ref": "National Semiconductor PC8250A/INS8250A, DIP Connection Diagram. TI PC16550D SNLS378C, section 6"
+        },
+        {
+          "number": "11",
+          "name": "SOUT",
+          "type": "data",
+          "ref": "National Semiconductor PC8250A/INS8250A, DIP Connection Diagram. TI PC16550D SNLS378C, section 6"
+        },
+        {
+          "number": "20",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "National Semiconductor PC8250A/INS8250A, DIP Connection Diagram. TI PC16550D SNLS378C, section 6"
+        },
+        {
+          "number": "21",
+          "name": "/RD",
+          "type": "signal",
+          "ref": "National Semiconductor PC8250A/INS8250A, DIP Connection Diagram. TI PC16550D SNLS378C, section 6"
+        },
+        {
+          "number": "31",
+          "name": "/OUT2",
+          "type": "signal",
+          "ref": "National Semiconductor PC8250A/INS8250A, DIP Connection Diagram. TI PC16550D SNLS378C, section 6"
+        },
+        {
+          "number": "40",
+          "name": "VDD",
+          "type": "power",
+          "ref": "National Semiconductor PC8250A/INS8250A, DIP Connection Diagram. TI PC16550D SNLS378C, section 6"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Serial port",
+          "ref": "National Semiconductor PC8250A/INS8250A, DIP Connection Diagram. TI PC16550D SNLS378C, section 6"
+        },
+        {
+          "param": "interface",
+          "text": "UART",
+          "ref": "National Semiconductor PC8250A/INS8250A, DIP Connection Diagram. TI PC16550D SNLS378C, section 6"
+        }
+      ]
+    }
+  ]
+}

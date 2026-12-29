@@ -76,12 +76,10 @@
         function presetNav(sim, fromDock) {
             const hop = guard(() => currentHop(), 'course');
             if (!sim || !ST.sim || !ST.sim.setNav) return;
-            guard(() => {
-                if (!hop) {
-                    const id = ST.nextStep ? ST.nextStep.harbour(S.world, fromDock || null) : null;
-                    if (id) ST.sim.setNav(sim, { kind: 'body', id: id });
-                } else if (hop.kind === 'gate') ST.sim.setNav(sim, { kind: 'gate' });
-                else if (hop.kind === 'jump') ST.sim.setNav(sim, { kind: 'jump', id: hop.s });
+            return guard(() => {
+                if (hop) return ST.sim.setNav(sim, hop.kind === 'gate' ? { kind: 'gate' } : { kind: 'jump', id: hop.s });
+                const id = ST.nextStep ? ST.nextStep.harbour(S.world, fromDock || null) : null;
+                return id && ST.sim.setNav(sim, { kind: 'body', id: id });
             }, 'nav');
         }
 
@@ -112,10 +110,10 @@
         }
 
         async function gateAction() {
-            const gate = await gateConfirm();
             const sim = S.sim;
+            const gate = await gateConfirm();
             const world = S.world;
-            if (!gate || !sim || S.state !== 'space') return false;
+            if (!gate || !sim || sim !== S.sim || S.state !== 'space') return false;
             const gc = (ST.sim && ST.sim.C) || {};
             const body = (sim.bodies || []).find((b) => b.kind === 'gate');
             const p = playerEnt(sim);
@@ -125,6 +123,10 @@
                 ST.sim.setNav(sim, { kind: 'gate' });
                 ST.sim.setAutopilot(sim, true);
                 hudMsg({ key: 'startrader.flow.toGate', params: {} }, 'info');
+            }
+            if (sim.flags && sim.flags.routePaused && (sim.jump || sim.autopilot)) {
+                delete sim.flags.routePaused;
+                sim.flags.routeFlight = 'approach';
             }
             return true;
         }
@@ -502,9 +504,23 @@
             // near, or when quick travel is not safe (said so).
             autopilot() {
                 const sim = S.sim;
+                if (sim.flags && sim.flags.routeFlight) {
+                    ST.simTravel.stopRoute(sim);
+                    return;
+                }
                 if (sim.travel) return;
                 if (sim.autopilot) {
                     report('autopilot', ST.sim.setAutopilot(sim, false));
+                    return;
+                }
+                if (sim.nav.kind === 'gate' && S.gateOk !== sim.s) {
+                    S.track(gateAction());
+                    return;
+                }
+                if (sim.flags && sim.flags.routePaused && S.world.course && sim.nav.kind && sim.nav.kind !== 'gate' && !ST.sim.warpBlock(sim)) {
+                    delete sim.flags.routePaused;
+                    sim.flags.routeFlight = 'depart';
+                    play('autopilot_on');
                     return;
                 }
                 const r = ST.sim.quickTravel(sim, S.world);
@@ -533,6 +549,10 @@
             zoomIn() { env.camera('zoom_in'); },
             zoomOut() { env.camera('zoom_out'); },
             cloak() { if (ST.sim.toggleCloak) report('cloak', ST.sim.toggleCloak(S.sim)); },
+            pulse() {
+                const state = ST.simWeapons.pulse(S.sim);
+                if (!state.ok) hudMsg({ key: 'startrader.sim.reason.' + state.reason, params: { n: Math.ceil(state.left) } }, 'warn');
+            },
             // The trader's conversation opens through the sim's own hail, which checkHail turns into the comm overlay.
             sos() {
                 if (!ST.sim || typeof ST.sim.callForHelp !== 'function') return;
@@ -581,7 +601,7 @@
 
         function showNews(news) {
             if (!news) return;
-            news.msgs.slice(0, 3).forEach((m) => S.toast(m, news.failed > 0 && news.done === 0 ? 'warn' : 'good'));
+            news.msgs.slice(0, 3).forEach((m) => S.toast(m, m.key === 'startrader.mission.msg.chain_space' || (news.failed > 0 && news.done === 0) ? 'warn' : 'good'));
             const name = news.done > 0 ? 'mission_complete' : (news.failed > 0 ? 'mission_fail' : null);
             if (name && S.ctx.sfx) guard(() => S.ctx.sfx.play(name), 'sfx');
         }

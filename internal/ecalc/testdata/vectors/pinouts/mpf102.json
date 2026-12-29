@@ -1,0 +1,44 @@
+{
+  "pinout": "mpf102",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "D",
+          "type": "signal",
+          "ref": "onsemi MPF102, case 29, p. 1"
+        },
+        {
+          "number": "2",
+          "name": "S",
+          "type": "signal",
+          "ref": "onsemi MPF102, case 29, p. 1"
+        },
+        {
+          "number": "3",
+          "name": "G",
+          "type": "signal",
+          "ref": "onsemi MPF102, case 29, p. 1"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "TO-92 · TO-226AA",
+          "ref": "onsemi MPF102, case 29, p. 1"
+        },
+        {
+          "param": "interface",
+          "text": "N-JFET",
+          "ref": "onsemi MPF102, case 29, p. 1"
+        }
+      ]
+    }
+  ]
+}

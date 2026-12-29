@@ -1,0 +1,66 @@
+{
+  "pinout": "ds12887",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 8,
+        "nc": 6,
+        "data": 8,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "MOT",
+          "type": "signal",
+          "ref": "Dallas Semiconductor DS12887 Real-Time Clock, Pin Assignment, 24-pin encapsulated package"
+        },
+        {
+          "number": "2",
+          "name": "NC",
+          "type": "nc",
+          "ref": "Dallas Semiconductor DS12887 Real-Time Clock, Pin Assignment, 24-pin encapsulated package"
+        },
+        {
+          "number": "4",
+          "name": "AD0",
+          "type": "data",
+          "ref": "Dallas Semiconductor DS12887 Real-Time Clock, Pin Assignment, 24-pin encapsulated package"
+        },
+        {
+          "number": "12",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Dallas Semiconductor DS12887 Real-Time Clock, Pin Assignment, 24-pin encapsulated package"
+        },
+        {
+          "number": "13",
+          "name": "/CS",
+          "type": "signal",
+          "ref": "Dallas Semiconductor DS12887 Real-Time Clock, Pin Assignment, 24-pin encapsulated package"
+        },
+        {
+          "number": "24",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Dallas Semiconductor DS12887 Real-Time Clock, Pin Assignment, 24-pin encapsulated package"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Real-time clock with RAM",
+          "ref": "Dallas Semiconductor DS12887 Real-Time Clock, Pin Assignment, 24-pin encapsulated package"
+        },
+        {
+          "param": "interface",
+          "text": "Motorola / Intel",
+          "ref": "Dallas Semiconductor DS12887 Real-Time Clock, Pin Assignment, 24-pin encapsulated package"
+        }
+      ]
+    }
+  ]
+}

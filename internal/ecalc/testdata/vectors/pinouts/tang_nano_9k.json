@@ -1,0 +1,76 @@
+{
+  "pinout": "tang_nano_9k",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "io": 45,
+        "power": 2,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "5.1",
+          "name": "38/SD_CS",
+          "type": "io",
+          "ref": "Sipeed Tang Nano 9K schematic 3672, sheet 2 J5/J6 · Sipeed Wiki · KMUTNB connector map"
+        },
+        {
+          "number": "5.13",
+          "name": "40/HS",
+          "type": "io",
+          "ref": "Sipeed Tang Nano 9K schematic 3672, sheet 2 J5/J6 · Sipeed Wiki · KMUTNB connector map"
+        },
+        {
+          "number": "5.24",
+          "name": "69/CK+",
+          "type": "io",
+          "ref": "Sipeed Tang Nano 9K schematic 3672, sheet 2 J5/J6 · Sipeed Wiki · KMUTNB connector map"
+        },
+        {
+          "number": "6.1",
+          "name": "63/INIT",
+          "type": "io",
+          "ref": "Sipeed Tang Nano 9K schematic 3672, sheet 2 J5/J6 · Sipeed Wiki · KMUTNB connector map"
+        },
+        {
+          "number": "6.13",
+          "name": "74/D2-",
+          "type": "io",
+          "ref": "Sipeed Tang Nano 9K schematic 3672, sheet 2 J5/J6 · Sipeed Wiki · KMUTNB connector map"
+        },
+        {
+          "number": "6.18",
+          "name": "5V",
+          "type": "power",
+          "ref": "Sipeed Tang Nano 9K schematic 3672, sheet 2 J5/J6 · Sipeed Wiki · KMUTNB connector map"
+        },
+        {
+          "number": "6.23",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Sipeed Tang Nano 9K schematic 3672, sheet 2 J5/J6 · Sipeed Wiki · KMUTNB connector map"
+        },
+        {
+          "number": "6.24",
+          "name": "3V3",
+          "type": "power",
+          "ref": "Sipeed Tang Nano 9K schematic 3672, sheet 2 J5/J6 · Sipeed Wiki · KMUTNB connector map"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "GW1NR-9 · 3672",
+          "ref": "Sipeed Tang Nano 9K schematic 3672, sheet 2 J5/J6 · Sipeed Wiki · KMUTNB connector map"
+        },
+        {
+          "param": "interface",
+          "text": "J5 / J6 · 2 × 24",
+          "ref": "Sipeed Tang Nano 9K schematic 3672, sheet 2 J5/J6 · Sipeed Wiki · KMUTNB connector map"
+        }
+      ]
+    }
+  ]
+}

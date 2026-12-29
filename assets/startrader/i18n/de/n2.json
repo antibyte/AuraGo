@@ -20,5 +20,6 @@
  "startrader.flightguide.key_auto": "Schnellreise",
  "startrader.flightguide.key_jump": "Springen",
  "startrader.flightguide.key_land": "Landen",
- "startrader.flightguide.key_help": "Hilfe"
+ "startrader.flightguide.key_help": "Hilfe",
+  "startrader.flightguide.goal_fight": "Halte „Angreifen“ zum Feuern. Wird der Bogen türkis, blocke mit dem Schildimpuls {key}."
 }

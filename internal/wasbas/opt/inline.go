@@ -155,6 +155,9 @@ func (in *inliner) takes(f *ir.Func, v *ir.Value) (*inlineInfo, bool) {
 		return nil, false
 	}
 	if in.late {
+		if g.Kind == ir.FuncRtlib && !x.loops && x.size <= 16 {
+			return x, true
+		}
 		if in.single > 0 && in.calls.Sites[g] == 1 && x.size <= in.single {
 			return x, true
 		}

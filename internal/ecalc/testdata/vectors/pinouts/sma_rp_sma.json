@@ -1,0 +1,73 @@
+{
+  "pinout": "sma_rp_sma",
+  "variants": [
+    {
+      "variant": "sma",
+      "counts": {
+        "signal": 1,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "RF",
+          "type": "signal",
+          "ref": "Campbell Scientific, The Ins and Outs of RF Connectors · RF Industries SMA drawings"
+        },
+        {
+          "number": "2",
+          "name": "SHIELD",
+          "type": "ground",
+          "ref": "Campbell Scientific, The Ins and Outs of RF Connectors · RF Industries SMA drawings"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "SMA · 1/4″-36",
+          "ref": "Campbell Scientific, The Ins and Outs of RF Connectors · RF Industries SMA drawings"
+        },
+        {
+          "param": "interface",
+          "text": "50 Ω",
+          "ref": "Campbell Scientific, The Ins and Outs of RF Connectors · RF Industries SMA drawings"
+        }
+      ]
+    },
+    {
+      "variant": "rp",
+      "counts": {
+        "signal": 1,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "RF",
+          "type": "signal",
+          "ref": "Campbell Scientific, The Ins and Outs of RF Connectors · RF Industries SMA drawings"
+        },
+        {
+          "number": "2",
+          "name": "SHIELD",
+          "type": "ground",
+          "ref": "Campbell Scientific, The Ins and Outs of RF Connectors · RF Industries SMA drawings"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "SMA · 1/4″-36",
+          "ref": "Campbell Scientific, The Ins and Outs of RF Connectors · RF Industries SMA drawings"
+        },
+        {
+          "param": "interface",
+          "text": "50 Ω",
+          "ref": "Campbell Scientific, The Ins and Outs of RF Connectors · RF Industries SMA drawings"
+        }
+      ]
+    }
+  ]
+}

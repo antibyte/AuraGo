@@ -22,6 +22,10 @@ type arrayKernel struct {
 	span        *unitLoop
 	outer       *unitLoop
 	store, load *ir.Value
+	mapExpr     *ir.Value // out-of-place element-wise map expression (store != nil, load == nil)
+	acc, term   *ir.Value // integer additive reduction (store == nil, load == nil)
+	accHeap     *ir.HeapType
+	srcDelta    int32 // constant source index offset for bulk copy (e.g. a(i) = a(i + 1))
 	ops         []arrayOp
 	inputs      int  // per-element operands independent of the recurrence
 	fused       bool // a preceding kernel already emitted these updates
@@ -29,9 +33,10 @@ type arrayKernel struct {
 
 type arrayOp struct {
 	op      ir.Op
-	other   *ir.Value // nil for a square
+	other   *ir.Value // nil for a square or unary op
 	left    bool      // other is on the left of the accumulator
 	indexed bool      // other depends on read-only elements at this index
+	unary   bool      // unary op on accumulator (Sqrt, AbsF, Neg)
 }
 
 func (fc *fctx) arrayKernels() map[*ir.Block]*arrayKernel {
@@ -58,19 +63,42 @@ func (fc *fctx) arrayKernels() map[*ir.Block]*arrayKernel {
 			continue
 		}
 		loops[l] = u
-		if len(l.Header.Params) != 1 || len(l.Blocks) != 2 || u.body != u.latch || u.start < 0 ||
-			u.limit == nil && u.end-u.start < 8 {
+		if len(l.Blocks) != 2 || u.body != u.latch || u.start < 0 {
+			continue
+		}
+		if len(l.Header.Params) == 2 {
+			if u.limit == nil && u.end-u.start < 32 {
+				continue
+			}
+			if rk := matchReductionBody(u); rk != nil {
+				plans[l.Header] = rk
+			}
+			continue
+		}
+		if len(l.Header.Params) != 1 {
 			continue
 		}
 		k := matchArrayBody(u)
 		if k == nil {
 			continue
 		}
-		if parent := loops[l.Parent]; parent != nil && k.canInterchange(parent) {
+		isBulk := len(k.ops) == 0 && k.mapExpr == nil
+		if u.limit == nil {
+			minN := int32(8)
+			if isBulk {
+				minN = 4
+			} else if k.mapExpr != nil {
+				minN = 64
+			}
+			if u.end-u.start < minN {
+				continue
+			}
+		}
+		if parent := loops[l.Parent]; parent != nil && k.mapExpr == nil && k.canInterchange(parent) {
 			k.outer = parent
 			plans[parent.loop.Header] = k
-		} else if len(k.ops) == 0 || k.inputs == 0 && u.limit == nil {
-			// Packing additional inputs pays off only across repetitions.
+		} else if isBulk || k.mapExpr != nil || k.inputs == 0 && u.limit == nil {
+			// Packing additional inputs pays off only across repetitions (or multi-op maps).
 			plans[l.Header] = k
 		}
 	}
@@ -78,7 +106,7 @@ func (fc *fctx) arrayKernels() map[*ir.Block]*arrayKernel {
 	// RPO gives deterministic pairing. Never skip a second entry to a loop.
 	for _, l := range fo.Loops {
 		k := plans[l.Header]
-		if k == nil || k.fused || k.outer != nil || len(k.ops) == 0 {
+		if k == nil || k.fused || k.outer != nil || k.acc != nil || k.mapExpr != nil || len(k.ops) == 0 {
 			continue
 		}
 		bridge := k.span.exit
@@ -167,9 +195,36 @@ func (u *unitLoop) covers(data *ir.Value) bool {
 		n.Args[0].Op == ir.OpConstI32 && n.Args[0].AuxInt == 0 && n.Args[1] == u.limit
 }
 
+func isArrayArith(op ir.Op) bool {
+	switch op {
+	case ir.OpAdd, ir.OpSub, ir.OpMul, ir.OpDivF, ir.OpSqrt, ir.OpAbsF, ir.OpNeg:
+		return true
+	}
+	return false
+}
+
+func matchShiftIdx(idx, iv *ir.Value) (delta int32, ok bool) {
+	if idx == iv {
+		return 0, true
+	}
+	if idx.Op == ir.OpAdd && idx.Block == iv.Block {
+		return 0, false
+	}
+	if idx.Op == ir.OpAdd && len(idx.Args) == 2 {
+		if idx.Args[0] == iv && idx.Args[1].Op == ir.OpConstI32 {
+			return int32(idx.Args[1].AuxInt), true
+		}
+		if idx.Args[1] == iv && idx.Args[0].Op == ir.OpConstI32 {
+			return int32(idx.Args[0].AuxInt), true
+		}
+	}
+	return 0, false
+}
+
 func matchArrayBody(u *unitLoop) *arrayKernel {
 	k := &arrayKernel{span: u}
 	arithmetic := 0
+	var shiftAdd *ir.Value
 	for _, v := range u.body.Values {
 		if v == u.next || v.Op == ir.OpStmtMark || numericConst(v) {
 			continue
@@ -179,17 +234,51 @@ func matchArrayBody(u *unitLoop) *arrayKernel {
 		}
 		switch v.Op {
 		case ir.OpDataGet:
-			if !u.covers(v.Args[0]) || v.Args[1] != u.iv {
+			if v.Args[1] == u.iv {
+				if !u.covers(v.Args[0]) {
+					return nil
+				}
+				continue
+			}
+			// Allow shifted source index u.iv + d for pure copy loops (checked below).
+			if d, ok := matchShiftIdx(v.Args[1], u.iv); ok && shiftAdd == nil && v.Args[1].Block == u.body {
+				if v.Args[0].Op != ir.OpDataNew || u.loop.Contains(v.Args[0].Block) {
+					return nil
+				}
+				k.srcDelta = d
+				shiftAdd = v.Args[1]
+				continue
+			}
+			return nil
+		case ir.OpAdd:
+			if shiftAdd == nil {
+				if d, ok := matchShiftIdx(v, u.iv); ok && d != 0 {
+					// Could be a shifted index for a copy loop or ordinary arithmetic.
+					shiftAdd = v
+					k.srcDelta = d
+					arithmetic++
+					continue
+				}
+			}
+			arithmetic++
+			if arithmetic > 6 {
 				return nil
 			}
-		case ir.OpAdd, ir.OpSub, ir.OpMul:
+		case ir.OpSub, ir.OpMul, ir.OpDivF, ir.OpSqrt, ir.OpAbsF, ir.OpNeg:
 			arithmetic++
-			if arithmetic > 4 {
+			if arithmetic > 6 {
 				return nil
 			}
 		case ir.OpDataSet:
-			if !u.covers(v.Args[0]) || v.Args[1] != u.iv || v.Heap.Kind != ir.HData {
+			if v.Args[1] != u.iv || v.Heap.Kind != ir.HData {
 				return nil
+			}
+			// Allow dynamic copy on fixed-size DataNew (>= 16 elems) when range already eliminated bounds checks.
+			if !u.covers(v.Args[0]) {
+				if u.limit == nil || v.Args[0].Op != ir.OpDataNew || u.loop.Contains(v.Args[0].Block) ||
+					v.Args[0].Args[0].Op != ir.OpConstI32 || v.Args[0].Args[0].AuxInt < 16 {
+					return nil
+				}
 			}
 			k.store = v
 		default:
@@ -200,6 +289,40 @@ func matchArrayBody(u *unitLoop) *arrayKernel {
 		return nil
 	}
 	x := k.store.Args[2]
+	if shiftAdd != nil {
+		// Only permit shifted index when the entire body is a pure copy loop.
+		// When the shifted index was CSE'd with u.next, arithmetic is 0.
+		wantArith := 1
+		if shiftAdd == u.next {
+			wantArith = 0
+		}
+		if x.Block != u.body || x.Op != ir.OpDataGet || x.Heap != k.store.Heap || x.Args[1] != shiftAdd || arithmetic != wantArith {
+			return nil
+		}
+		if x.Args[0] == k.store.Args[0] && k.srcDelta < 0 {
+			return nil
+		}
+		src := x.Args[0]
+		if u.limit == nil {
+			n := src.Args[0]
+			if n.Op != ir.OpConstI32 {
+				return nil
+			}
+			if int64(u.start)+int64(k.srcDelta) < 0 || int64(u.end)+int64(k.srcDelta) > n.AuxInt {
+				return nil
+			}
+			if !u.covers(k.store.Args[0]) {
+				return nil
+			}
+		} else if src != k.store.Args[0] || k.srcDelta < 0 {
+			return nil
+		}
+		k.load = x
+		return k
+	}
+	if !u.covers(k.store.Args[0]) {
+		return nil
+	}
 	switch {
 	case invariant(x, u.loop) && (x.Type.IsInt() || x.Type.IsFloat()):
 		return k // fill
@@ -207,10 +330,116 @@ func matchArrayBody(u *unitLoop) *arrayKernel {
 		k.load = x
 		return k // copy
 	}
-	if packed, _ := packedRead(k.store.Heap); packed || x.Type.Kind == ir.KI64 || !k.recurrence(x) {
+	if packed, _ := packedRead(k.store.Heap); packed || x.Type.Kind == ir.KI64 {
 		return nil
 	}
-	return k
+	if k.recurrence(x) {
+		return k
+	}
+	// Reset partial ops from failed recurrence check and try out-of-place map.
+	k.ops, k.load, k.inputs = nil, nil, 0
+	if arithmetic >= 2 && x.Block == u.body && k.mapReadOnly(x) {
+		k.mapExpr = x
+		return k
+	}
+	return nil
+}
+
+// matchReductionBody matches a wrapping integer additive reduction:
+// acc = acc + term(a(i), ...) inside a tight 2-block ascending unit-step loop.
+func matchReductionBody(u *unitLoop) *arrayKernel {
+	var acc *ir.Value
+	for _, p := range u.loop.Header.Params {
+		if p != u.iv {
+			acc = p
+		}
+	}
+	if acc == nil || !acc.Type.IsInt() {
+		return nil
+	}
+	nextAcc := u.latch.Term.Succs[0].Args[acc.AuxInt]
+	var term *ir.Value
+	if nextAcc.Op != ir.OpAdd || nextAcc.Block != u.body || len(nextAcc.Args) != 2 {
+		return nil
+	}
+	if nextAcc.Args[0] == acc {
+		term = nextAcc.Args[1]
+	} else if nextAcc.Args[1] == acc {
+		term = nextAcc.Args[0]
+	} else {
+		return nil
+	}
+	var h *ir.HeapType
+	var checkTerm func(v *ir.Value, depth int) bool
+	checkTerm = func(v *ir.Value, depth int) bool {
+		if depth > 6 {
+			return false
+		}
+		if invariant(v, u.loop) {
+			return true
+		}
+		if v.Block != u.body || v == u.next || v == nextAcc || v == acc {
+			return false
+		}
+		switch v.Op {
+		case ir.OpDataGet:
+			if packed, _ := packedRead(v.Heap); packed || !u.covers(v.Args[0]) || v.Args[1] != u.iv || v.Heap == nil || v.Heap.Kind != ir.HData {
+				return false
+			}
+			if h == nil {
+				h = v.Heap
+			} else if h != v.Heap {
+				return false
+			}
+			return true
+		case ir.OpAdd, ir.OpSub, ir.OpMul:
+			return v.Type.IsInt() && checkTerm(v.Args[0], depth+1) && checkTerm(v.Args[1], depth+1)
+		case ir.OpNeg, ir.OpExtendS, ir.OpExtendU:
+			return v.Type.IsInt() && checkTerm(v.Args[0], depth+1)
+		}
+		return false
+	}
+	if !checkTerm(term, 0) || h == nil {
+		return nil
+	}
+	for _, v := range u.body.Values {
+		if v == u.next || v == nextAcc || v.Op == ir.OpStmtMark || numericConst(v) {
+			continue
+		}
+		switch v.Op {
+		case ir.OpDataGet, ir.OpAdd, ir.OpSub, ir.OpMul, ir.OpNeg, ir.OpExtendS, ir.OpExtendU:
+		default:
+			return nil
+		}
+	}
+	return &arrayKernel{span: u, acc: acc, term: term, accHeap: h}
+}
+
+func (k *arrayKernel) mapReadOnly(v *ir.Value) bool {
+	if invariant(v, k.span.loop) {
+		return v.Type.Kind == k.store.Args[2].Type.Kind
+	}
+	if v.Block != k.span.body || v == k.span.next {
+		return false
+	}
+	if v.Type.Kind != k.store.Args[2].Type.Kind {
+		return false
+	}
+	switch v.Op {
+	case ir.OpDataGet:
+		return v.Heap == k.store.Heap && v.Args[0] != k.store.Args[0] && v.Args[1] == k.span.iv
+	case ir.OpAdd, ir.OpSub, ir.OpMul, ir.OpDivF:
+		if v.Op == ir.OpDivF && !v.Type.IsFloat() {
+			return false
+		}
+		return k.mapReadOnly(v.Args[0]) && k.mapReadOnly(v.Args[1])
+	case ir.OpSqrt, ir.OpAbsF, ir.OpNeg:
+		if (v.Op == ir.OpSqrt || v.Op == ir.OpAbsF) && !v.Type.IsFloat() {
+			return false
+		}
+		return k.mapReadOnly(v.Args[0])
+	}
+	return false
 }
 
 // Follow the value written back to the same element. Only one side may
@@ -224,7 +453,20 @@ func (k *arrayKernel) recurrence(x *ir.Value) bool {
 		k.load = x
 		return x.Args[0] == k.store.Args[0]
 	}
-	if x.Op != ir.OpAdd && x.Op != ir.OpSub && x.Op != ir.OpMul {
+	if x.Op == ir.OpSqrt || x.Op == ir.OpAbsF || x.Op == ir.OpNeg {
+		if (x.Op == ir.OpSqrt || x.Op == ir.OpAbsF) && !x.Type.IsFloat() {
+			return false
+		}
+		if !k.recurrence(x.Args[0]) {
+			return false
+		}
+		k.ops = append(k.ops, arrayOp{op: x.Op, unary: true})
+		return true
+	}
+	if x.Op != ir.OpAdd && x.Op != ir.OpSub && x.Op != ir.OpMul && x.Op != ir.OpDivF {
+		return false
+	}
+	if x.Op == ir.OpDivF && !x.Type.IsFloat() {
 		return false
 	}
 	a, b := x.Args[0], x.Args[1]
@@ -262,8 +504,16 @@ func (k *arrayKernel) readOnly(v *ir.Value) bool {
 	switch v.Op {
 	case ir.OpDataGet:
 		return v.Heap == k.store.Heap && v.Args[0] != k.store.Args[0]
-	case ir.OpAdd, ir.OpSub, ir.OpMul:
+	case ir.OpAdd, ir.OpSub, ir.OpMul, ir.OpDivF:
+		if v.Op == ir.OpDivF && !v.Type.IsFloat() {
+			return false
+		}
 		return k.readOnly(v.Args[0]) && k.readOnly(v.Args[1])
+	case ir.OpSqrt, ir.OpAbsF, ir.OpNeg:
+		if (v.Op == ir.OpSqrt || v.Op == ir.OpAbsF) && !v.Type.IsFloat() {
+			return false
+		}
+		return k.readOnly(v.Args[0])
 	}
 	return false
 }

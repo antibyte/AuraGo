@@ -1,0 +1,34 @@
+# Evidence and drawing orientation: documentation/ecalc-sources/pinouts/.
+
+- id: apa102_sk9822
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "APA102C / SK9822 · RGB 5050", da: "APA102C / SK9822 · RGB 5050", de: "APA102C / SK9822 · RGB 5050", el: "APA102C / SK9822 · RGB 5050", en: "APA102C / SK9822 · RGB 5050", es: "APA102C / SK9822 · RGB 5050", fr: "APA102C / SK9822 · RGB 5050", hi: "APA102C / SK9822 · RGB 5050", it: "APA102C / SK9822 · RGB 5050", ja: "APA102C / SK9822 · RGB 5050", nl: "APA102C / SK9822 · RGB 5050", "no": "APA102C / SK9822 · RGB 5050", pl: "APA102C / SK9822 · RGB 5050", pt: "APA102C / SK9822 · RGB 5050", sv: "APA102C / SK9822 · RGB 5050", zh: "APA102C / SK9822 · RGB 5050"}
+  doc: {en: "Clocked addressable RGB LEDs. Both packages are shown with the chamfer at the upper left and the light-emitting face toward you.", de: "Getaktete adressierbare RGB-LEDs. Bei beiden Gehäusen liegt die Fase links oben und die Leuchtfläche zeigt zum Betrachter."}
+  notes: {en: "Pin 1 receives pixel data and pin 6 forwards it to the next LED. The SK9822 drawing has been rotated by 180° for the common orientation.", de: "Pin 1 empfängt die Pixeldaten und Pin 6 reicht sie an die nächste LED weiter. Die SK9822-Zeichnung ist für die gemeinsame Ausrichtung um 180° gedreht."}
+  tags: ["apa102_sk9822", "apa102", "apa102c", "sk9822", "pixel", "dotstar", "rgb", "5050", "led"]
+  source: "Shiji Lighting APA102C physical dimensions and SK9822 §5 Pin configuration"
+  shape: {type: "soic", pins: 6}
+  specs:
+    - {param: "type", text: {en: "5050 · 5 × 5 mm", de: "5050 · 5 × 5 mm"}}
+    - {param: "interface", text: {en: "DATA / CLK", de: "DATA / CLK"}}
+  variants:
+    - id: apa102c
+      name: {en: "APA102C", de: "APA102C"}
+      pins:
+        - {number: "1", name: "DI", function: {en: "Pixel data input", de: "Pixeldateneingang"}, type: "data"}
+        - {number: "2", name: "CI", function: {en: "Clock input", de: "Takteingang"}, type: "signal"}
+        - {number: "3", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+        - {number: "4", name: "VCC", function: {en: "+5 V supply", de: "+5-V-Versorgung"}, type: "power"}
+        - {number: "5", name: "CO", function: {en: "Forwarded clock output", de: "Weitergereichter Taktausgang"}, type: "signal"}
+        - {number: "6", name: "DO", function: {en: "Pixel data output to next LED", de: "Pixeldatenausgang zur nächsten LED"}, type: "data"}
+    - id: sk9822
+      name: {en: "SK9822", de: "SK9822"}
+      pins:
+        - {number: "1", name: "SDI", function: {en: "Pixel data input", de: "Pixeldateneingang"}, type: "data"}
+        - {number: "2", name: "CKI", function: {en: "Clock input", de: "Takteingang"}, type: "signal"}
+        - {number: "3", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+        - {number: "4", name: "VCC", function: {en: "+5 V supply", de: "+5-V-Versorgung"}, type: "power"}
+        - {number: "5", name: "CKO", function: {en: "Forwarded clock output", de: "Weitergereichter Taktausgang"}, type: "signal"}
+        - {number: "6", name: "SDO", function: {en: "Pixel data output to next LED", de: "Pixeldatenausgang zur nächsten LED"}, type: "data"}

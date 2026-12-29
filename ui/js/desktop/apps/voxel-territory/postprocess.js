@@ -171,13 +171,17 @@ const grade =
         float swell=puddle(wave*1.52-vec2(wind*.53,wind*.38));
         slope+=vec2(crest-.5,swell-.5)*vec2(.071,.119);
         base=base*(.79+.41*crest)+haze*(.026+.13*crest*swell);
-    }else if(wet>.95&&wind>0.){
-        vec2 cell=surface.xz*1.37;
+    }else if(wet>.95&&wind>0.&&coat>.65&&length(p)<15.){
+        vec2 cell=surface.xz*1.85;
         float seed=hash(floor(cell));
-        vec2 d=fract(cell)-.5+.43*(vec2(seed,fract(7.*seed))-.5);
-        float age=fract(wind*.82+seed*3.);
-        float r=length(d)-age*.45;
-        slope+=d*sin(76.*r)*exp(-abs(r)*27.)*.33*(1.-age);
+        vec2 d=fract(cell)-.5+.28*(vec2(seed,fract(7.*seed))-.5);
+        float age=fract(wind*1.28+seed*3.);
+        float r=length(d),x=(r-age*.29)*24.;
+        float ring=sin(2.8*x)*exp(-x*x)*smoothstep(0.,.12,age)*(1.-age);
+        float fade=smoothstep(.65,.95,coat)*(1.-smoothstep(6.,15.,length(p)));
+        vec2 ripple=d*(.18*ring*fade/max(r,.001));
+        slope+=ripple;
+        base+=haze*(.44*max(0.,dot(-ray.xz,ripple)));
     }
     vec3 reflected=reflect(ray,normalize(vec3(slope.x,1.,slope.y)));
     vec3 dirView=reflected*toWorld;
@@ -248,14 +252,15 @@ const grade =
     float glow=pow(max(0.,dot(ray,dir)),5.);
     c+=rays*clarity*haze*humidity*(.245+glow*1.55)*(1.-night*.75);
     vec3 bloom=vec3(0.);
-    for(int i=0;i<7;i++){
-        float a=float(i)*.8976;
-        vec2 uv=texel*vec2(cos(a),sin(a));
-        bloom+=highlight(pyramid(v+uv*3.4,2.4))*.36;
-        bloom+=highlight(pyramid(v+uv*11.,3.8))*.51;
-        bloom+=highlight(pyramid(v+uv*34.,5.2))*.67;
+    // Interleave the three filtered rings while preserving total glow.
+    for(int i=0;i<5;i++){
+        float a=float(i)*1.256637;
+        vec2 d=vec2(cos(a),sin(a));
+        bloom+=highlight(pyramid(v+texel*d*3.4,2.4))*.36;
+        bloom+=highlight(pyramid(v-texel*d*11.,3.8))*.51;
+        bloom+=highlight(pyramid(v+texel*vec2(-d.y,d.x)*34.,5.2))*.67;
     }
-    c+=bloom*.056;
+    c+=bloom*.0784;
     float rim=dot(v-.5,v-.5);
     c*=mix(.91,1.07,night)*max(.61,1.046-.61*rim);
     c=film(max(vec3(0.),c-.0022));

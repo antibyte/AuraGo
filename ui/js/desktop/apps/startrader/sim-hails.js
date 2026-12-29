@@ -432,10 +432,6 @@
                 clearShipNav(sim, e);
                 continue;
             }
-            if (sim.nav && sim.nav.kind === 'ship' && sim.nav.id === e.id) {
-                sim.nav.x = e.x;
-                sim.nav.y = e.y;
-            }
             const gap = dist(e, p);
             const speed = Math.hypot(p.vx, p.vy);
             if (p.hp > 0 && !p.flags.docking && !sim.jump && gap <= K().RESCUE_RANGE && speed <= K().RESCUE_SPEED) finishRescue(sim, world, e);

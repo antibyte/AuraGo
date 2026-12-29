@@ -1,0 +1,60 @@
+{
+  "pinout": "tcs34725",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "signal": 2,
+        "ground": 1,
+        "nc": 1,
+        "data": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VDD",
+          "type": "power",
+          "ref": "ams TCS3472, Pin Assignment, Fig. 3 and pin description, p. 5"
+        },
+        {
+          "number": "2",
+          "name": "SCL",
+          "type": "signal",
+          "ref": "ams TCS3472, Pin Assignment, Fig. 3 and pin description, p. 5"
+        },
+        {
+          "number": "3",
+          "name": "GND",
+          "type": "ground",
+          "ref": "ams TCS3472, Pin Assignment, Fig. 3 and pin description, p. 5"
+        },
+        {
+          "number": "4",
+          "name": "NC",
+          "type": "nc",
+          "ref": "ams TCS3472, Pin Assignment, Fig. 3 and pin description, p. 5"
+        },
+        {
+          "number": "6",
+          "name": "SDA",
+          "type": "data",
+          "ref": "ams TCS3472, Pin Assignment, Fig. 3 and pin description, p. 5"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "FN-6",
+          "ref": "ams TCS3472, Pin Assignment, Fig. 3 and pin description, p. 5"
+        },
+        {
+          "param": "interface",
+          "text": "I²C · 0x29",
+          "ref": "ams TCS3472, Pin Assignment, Fig. 3 and pin description, p. 5"
+        }
+      ]
+    }
+  ]
+}

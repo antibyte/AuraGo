@@ -533,6 +533,52 @@ await check('Esc: talk leaves, explore opens menu and pauses the queue, menu clo
     ctx.app.dispose('w1');
 });
 
+await check('a click still writing when the menu opens cannot move the player or change a save', async () => {
+    const c = setup();
+    await begin(c);
+    c.env.click(c.env.byData(rootOf(c), 'dir', 'n'));
+    c.env.advance(60);
+    assert.ok(field(c).value, 'the compass sentence is being written');
+    c.env.pressKey(field(c), 'Escape');
+    c.env.advance(300);
+    await c.env.settle();
+    assert.ok(menuOf(c));
+    assert.equal(snap(c).turns, 0);
+    assert.equal(field(c).value, '');
+    c.env.click(c.env.findAll(menuOf(c), 'sg-menu-item')[1]);
+    c.env.click(c.env.byData(menuOf(c), 'slot', '1'));
+    const saved = JSON.parse(c.env.storage.get(slotKey('1'))).state;
+    assert.deepEqual([saved.place, saved.turns], ['steg', 0]);
+    c.app.dispose('w1');
+});
+
+await check('pausing a fade cancels buffered Enter but keeps the typed draft, even after a quick resume', async () => {
+    for (const resumeEarly of [false, true]) {
+        const c = setup();
+        await begin(c);
+        c.env.typeText(field(c), 'gehe zu Fährhaus');
+        c.env.pressKey(field(c), 'Enter');
+        c.env.advance(50);
+        assert.equal(c.env.find(c.host, 'sg-cmd').getAttribute('data-sg-locked'), '1');
+        c.env.typeText(field(c), 'gehe zu Steg');
+        c.env.pressKey(field(c), 'Enter');
+        c.env.click(c.env.find(c.host, 'sg-hud-menu'));
+        const resume = () => c.env.pressKey(c.env.find(menuOf(c), 'sg-menu-item'), 'Escape');
+        if (resumeEarly) resume();
+        c.env.advance(800);
+        await c.env.settle();
+        assert.equal(snap(c).turns, 1);
+        if (!resumeEarly) resume();
+        await idle(c);
+        assert.equal(snap(c).placeId, 'haus');
+        assert.equal(field(c).value, 'gehe zu Steg');
+        c.env.pressKey(field(c), 'Enter');
+        await idle(c);
+        assert.equal(snap(c).placeId, 'steg');
+        c.app.dispose('w1');
+    }
+});
+
 await check('ending records progress, removes autosave', async () => {
     const ctx = setup();
     await begin(ctx);
@@ -547,8 +593,15 @@ await check('ending records progress, removes autosave', async () => {
     await say(ctx, 'Pfeifen');
     assert.equal(snap(ctx).mode, 'beat');
     ctx.env.pressKey(ctx.env.find(pageOf(ctx), 'sg-page-line'), '1');
+    assert.ok(snap(ctx).queueBusy);
+    const lastTurn = snap(ctx).turns;
+    ctx.env.typeText(field(ctx), 'quuxzzx');
+    ctx.env.pressKey(field(ctx), 'Enter');
     await idle(ctx);
     assert.equal(snap(ctx).mode, 'ending');
+    assert.equal(snap(ctx).turns, lastTurn);
+    assert.ok(!logText(ctx).includes('quuxzzx'));
+    assert.ok(!logText(ctx).includes(DE['saga.ui.parse.hint']));
     const progress = JSON.parse(ctx.env.storage.get(PREFIX + 'progress.v1'));
     assert.deepEqual(plain(progress.stories.probe.endings), ['bleiben']);
     assert.equal(progress.stories.probe.runs, 1);

@@ -325,9 +325,13 @@ func (s *Service) DeleteApp(ctx context.Context, id, source string) error {
 	if _, err := tx.ExecContext(ctx, `DELETE FROM desktop_app_visibility WHERE app_id = ?`, id); err != nil {
 		return fmt.Errorf("delete desktop app visibility: %w", err)
 	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM desktop_appearance WHERE pack = ?`, "app:"+id); err != nil {
+		return fmt.Errorf("delete desktop app icon: %w", err)
+	}
 	if err := tx.Commit(); err != nil {
 		return fmt.Errorf("commit desktop app delete: %w", err)
 	}
+	s.InvalidateSettings()
 	if appDirStaged {
 		appDirStaged = false
 	}

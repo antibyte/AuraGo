@@ -18,12 +18,13 @@ func TestDesktopSDKChannelUsesProductionLifecycleAndActions(t *testing.T) {
 	}
 	browserPath := ""
 	for _, candidate := range []string{
+		os.Getenv("CHROME_BIN"),
 		`C:\Program Files\Google\Chrome\Application\chrome.exe`,
 		`C:\Program Files (x86)\Google\Chrome\Application\chrome.exe`,
 		`C:\Program Files\Microsoft\Edge\Application\msedge.exe`,
 		`C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe`,
 	} {
-		if _, err := os.Stat(candidate); err == nil {
+		if info, err := os.Stat(candidate); err == nil && info.Mode().IsRegular() {
 			browserPath = candidate
 			break
 		}

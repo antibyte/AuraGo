@@ -206,14 +206,14 @@ func TestSimplifyCFG(t *testing.T) {
 	c.SetJump(join)
 	join.SetReturn(join.NewValue(ir.OpAdd, ir.I32, x, x))
 	verify(t, m)
-	if !simplifyCFG(f) {
+	if !simplifyCFG(nil, f) {
 		t.Fatal("nothing simplified")
 	}
 	verify(t, m)
 	if len(f.Blocks) != 1 || f.Entry().Term.Kind != ir.TermReturn || len(f.Entry().Values) != 1 {
 		t.Fatalf("want one block:\n%s", ir.PrintFunc(m, f))
 	}
-	if simplifyCFG(f) {
+	if simplifyCFG(nil, f) {
 		t.Fatal("a second run must find nothing")
 	}
 }
@@ -311,7 +311,7 @@ Print F(1, 1); F(0, 1); F(1, 0)
 		body.SetJump(h, cond)
 		exit.SetReturn(ci(exit, ir.I32, 0))
 		verify(t, m)
-		if simplifyCFG(f) {
+		if simplifyCFG(nil, f) {
 			t.Fatalf("loop header must not be threaded:\n%s", ir.PrintFunc(m, f))
 		}
 		verify(t, m)
@@ -330,7 +330,7 @@ Print F(1, 1); F(0, 1); F(1, 0)
 		thenB.SetReturn(ci(thenB, ir.I32, 7))
 		elseB.SetReturn(p)
 		verify(t, m)
-		if simplifyCFG(f) {
+		if simplifyCFG(nil, f) {
 			t.Fatalf("escaping param block must not be threaded:\n%s", ir.PrintFunc(m, f))
 		}
 		verify(t, m)
@@ -351,7 +351,7 @@ Print F(1, 1); F(0, 1); F(1, 0)
 		c1b.SetReturn(ci(c1b, ir.I32, 20))
 		defb.SetReturn(ci(defb, ir.I32, 30))
 		verify(t, m)
-		if !simplifyCFG(f) {
+		if !simplifyCFG(nil, f) {
 			t.Fatalf("expected TermSwitch threading:\n%s", ir.PrintFunc(m, f))
 		}
 		verify(t, m)
@@ -460,4 +460,138 @@ func TestConstFoldRemZero(t *testing.T) {
 			t.Fatalf("mismatch: got=(%s,%d) want=(%s,%d)", got.Stop, got.ExitCode, want.Stop, want.ExitCode)
 		}
 	})
+}
+
+func TestConstFoldIdentitiesAndUnsignedRange(t *testing.T) {
+	t.Run("algebraic identities and select same arm", func(t *testing.T) {
+		m := newMod()
+		f := m.NewFunc("Id", ir.FuncUser, []ir.Type{ir.I32, ir.I32}, []ir.Type{ir.I32, ir.I32, ir.I32, ir.I32, ir.I32, ir.I32, ir.I32, ir.I32, ir.I32})
+		b := f.Entry()
+		x, c := b.Params[0], b.Params[1]
+		res := []*ir.Value{
+			b.NewValue(ir.OpAdd, ir.I32, ci(b, ir.I32, 0), x),
+			b.NewValue(ir.OpMul, ir.I32, ci(b, ir.I32, 1), x),
+			b.NewValue(ir.OpMul, ir.I32, x, ci(b, ir.I32, 0)),
+			b.NewValue(ir.OpAnd, ir.I32, x, ci(b, ir.I32, 0)),
+			b.NewValue(ir.OpOr, ir.I32, x, ci(b, ir.I32, -1)),
+			b.NewValue(ir.OpSub, ir.I32, x, x),
+			b.NewValue(ir.OpXor, ir.I32, x, x),
+			b.NewValue(ir.OpAnd, ir.I32, x, x),
+			b.NewValue(ir.OpSelect, ir.I32, c, x, x),
+		}
+		b.SetReturn(res...)
+		verify(t, m)
+		if !constFold(f) {
+			t.Fatal("expected identities to fold")
+		}
+		verify(t, m)
+		copyOfX := []int{0, 1, 7, 8}
+		for _, i := range copyOfX {
+			if res[i].Op != ir.OpCopy || res[i].Args[0] != x {
+				t.Errorf("res[%d] = %s, want copy of x", i, res[i].Op)
+			}
+		}
+		zero := []int{2, 3, 5, 6}
+		for _, i := range zero {
+			if res[i].Op != ir.OpConstI32 || res[i].AuxInt != 0 {
+				t.Errorf("res[%d] = %s(%d), want const 0", i, res[i].Op, res[i].AuxInt)
+			}
+		}
+		if res[4].Op != ir.OpConstI32 || res[4].AuxInt != -1 {
+			t.Errorf("res[4] = %s(%d), want const -1", res[4].Op, res[4].AuxInt)
+		}
+	})
+
+	t.Run("unsigned range folding matches interp across boundaries", func(t *testing.T) {
+		const src = `Function OutOfBounds(x As Integer) As Integer
+  If x < 0 Or x >= 640 Then Return -1
+  Return 1
+End Function
+Function InBand(x As Integer) As Integer
+  If x >= 10 And x <= 20 Then Return 1
+  Return 0
+End Function
+Print OutOfBounds(-1); OutOfBounds(0); OutOfBounds(639); OutOfBounds(640)
+Print InBand(9); InBand(10); InBand(20); InBand(21)
+`
+		mRef := lowerSrc(t, src)
+		want := interp.Run(context.Background(), mRef, interp.Options{})
+		m := lowerSrc(t, src)
+		o := BaseOptions()
+		o.Inline = false
+		if err := Run(m, o); err != nil {
+			t.Fatal(err)
+		}
+		hasOp := func(fn string, op ir.Op) bool {
+			for _, b := range m.FuncByName(fn).Blocks {
+				for _, v := range b.Values {
+					if v.Op == op {
+						return true
+					}
+				}
+			}
+			return false
+		}
+		if !hasOp("OutOfBounds", ir.OpGeU) || !hasOp("InBand", ir.OpLeU) {
+			t.Fatalf("expected ge.u/le.u in IR:\n%s", ir.Print(m))
+		}
+		got := interp.Run(context.Background(), m, interp.Options{})
+		if got.Stop != interp.StopDone || got.Stdout != want.Stdout {
+			t.Fatalf("got %q, want %q", got.Stdout, want.Stdout)
+		}
+	})
+}
+
+func TestSimplifyCFGSelectDiamond(t *testing.T) {
+	const src = `Function MaxVal(a As Integer, b As Integer) As Integer
+  Dim m As Integer = a
+  If b > m Then m = b
+  Return m
+End Function
+Function Parity(c As Integer, s As Integer, x As Integer) As Integer
+  If (c And 1) = 0 Then
+    s = s + x
+  Else
+    s = s - x
+  End If
+  Return s
+End Function
+Print MaxVal(3, 9); MaxVal(7, 2); Parity(0, 10, 4); Parity(1, 10, 4)
+`
+	mRef := lowerSrc(t, src)
+	want := interp.Run(context.Background(), mRef, interp.Options{})
+
+	mRel := lowerSrc(t, src)
+	oRel := ForProfile(ir.ProfileRelease)
+	oRel.Inline = false
+	if err := Run(mRel, oRel); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"MaxVal", "Parity"} {
+		f := mRel.FuncByName(name)
+		hasSel := false
+		for _, b := range f.Blocks {
+			for _, v := range b.Values {
+				if v.Op == ir.OpSelect {
+					hasSel = true
+				}
+			}
+		}
+		if !hasSel || len(f.Blocks) != 1 {
+			t.Fatalf("Release %s should fold to single block with select:\n%s", name, ir.PrintFunc(mRel, f))
+		}
+	}
+	if got := interp.Run(context.Background(), mRel, interp.Options{}); got.Stop != interp.StopDone || got.Stdout != want.Stdout {
+		t.Fatalf("Release got %q, want %q", got.Stdout, want.Stdout)
+	}
+
+	mIDE := lowerSrc(t, src)
+	oIDE := ForProfile(ir.ProfileIDERun)
+	oIDE.Inline = false
+	if err := Run(mIDE, oIDE); err != nil {
+		t.Fatal(err)
+	}
+	if len(mIDE.FuncByName("MaxVal").Blocks) < 2 {
+		t.Fatalf("IDE-Run should keep branch diamond in MaxVal:\n%s", ir.PrintFunc(mIDE, mIDE.FuncByName("MaxVal")))
+	}
 }

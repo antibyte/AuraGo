@@ -265,6 +265,11 @@
         return null;
     }
 
+    function gateRadius(system) {
+        const outer = system.bodies.reduce(function (r, body) { return Math.max(r, body.orbit); }, 0);
+        return Math.min(19800, outer + 2000);
+    }
+
     function gateFee(seed, g, toG) {
         const u = ST.rng.stream(seed, 'gatefee', Math.min(g, toG), Math.max(g, toG)).next();
         const stub = ST.galaxy.stub(seed, toG);
@@ -284,6 +289,7 @@
         neighbors: neighbors,
         plan: plan,
         gateOf: gateOf,
+        gateRadius: gateRadius,
         gateFee: gateFee,
         clearCache: function () { caches.clear(); }
     };

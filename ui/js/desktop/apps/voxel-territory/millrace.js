@@ -53,7 +53,8 @@ export function millrace(root, wheel) {
     }
     base.count = n;
     place(flow, 0, 0, 0.152, 0, 6.85, 0.198, 2.08);
-    foam.frustumCulled = false;
+    // Enclose the whole flume and splash arc, including between animation samples.
+    foam.boundingSphere = new T.Sphere(new T.Vector3(0, 0.5, 0), 3.8);
     foam.renderOrder = 2;
     foam.instanceMatrix.setUsage(T.DynamicDrawUsage);
     for (let i = 0; i < foam.count; i++) {

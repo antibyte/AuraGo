@@ -81,7 +81,7 @@ collider is measured from the entity's mesh at the moment of the call.</p>
 <h4 id="ref-addbody--parameters">Parameters</h4>
 <ul>
 <li><em>entity</em> — the handle of a top-level entity with a shape: a primitive such as <a class="wbm-xref" href="#ref-createcube" data-anchor="ref-createcube">CreateCube</a>, a <a class="wbm-xref" href="#ref-createmesh" data-anchor="ref-createmesh">CreateMesh</a> mesh
-or a model from <a class="wbm-xref" href="#ref-loadmesh" data-anchor="ref-loadmesh">LoadMesh</a>.</li>
+or a model from <a class="wbm-xref" href="#ref-loadmesh" data-anchor="ref-loadmesh">LoadMesh</a>. A pivot with mesh children can carry the body for the whole group.</li>
 <li><em>kind</em> — a <code>String</code>, in any case:
 <ul>
 <li><code>&quot;dynamic&quot;</code> — gravity and collisions move the body, and <a class="wbm-xref" href="#ref-applyimpulse" data-anchor="ref-applyimpulse">ApplyImpulse</a> and <a class="wbm-xref" href="#ref-setvelocity" data-anchor="ref-setvelocity">SetVelocity</a> act on it;</li>
@@ -89,7 +89,7 @@ or a model from <a class="wbm-xref" href="#ref-loadmesh" data-anchor="ref-loadme
 <li><code>&quot;kinematic&quot;</code> — the program moves the body with the transform builtins, and it pushes dynamic bodies aside.</li>
 </ul>
 </li>
-<li><em>shape</em> — a <code>String</code>: <code>&quot;box&quot;</code>, <code>&quot;sphere&quot;</code>, <code>&quot;capsule&quot;</code>, <code>&quot;cylinder&quot;</code>, <code>&quot;cone&quot;</code>, <code>&quot;hull&quot;</code> or <code>&quot;mesh&quot;</code>.</li>
+<li><em>shape</em> — a <code>String</code>: <code>&quot;auto&quot;</code>, <code>&quot;box&quot;</code>, <code>&quot;sphere&quot;</code>, <code>&quot;capsule&quot;</code>, <code>&quot;cylinder&quot;</code>, <code>&quot;cone&quot;</code>, <code>&quot;hull&quot;</code> or <code>&quot;mesh&quot;</code>.</li>
 <li><em>mass</em> — the mass in kilograms, a <code>Double</code> that defaults to 1. It must be greater than 0. Only a dynamic body uses
 it.</li>
 </ul>
@@ -97,14 +97,16 @@ it.</li>
 <ul>
 <li>Compile error <a class="wbm-xref" href="#wb-2501" data-anchor="wb-2501">WB2501</a> when <em>kind</em> or <em>shape</em> is a string literal that is not one of the words above.</li>
 <li>Runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> (Illegal function call) when the entity does not exist, already has a body or has a parent;
-when it is a pivot, camera, light, emitter, point cloud or <a class="wbm-xref" href="#ref-findchild" data-anchor="ref-findchild">FindChild</a> child; when <em>kind</em> or <em>shape</em> is unknown;
+when it is an empty pivot, camera, light, emitter, point cloud or <a class="wbm-xref" href="#ref-findchild" data-anchor="ref-findchild">FindChild</a> child; when <em>kind</em> or <em>shape</em> is unknown;
 when <em>mass</em> is not greater than 0; and when a dynamic body asks for the shape <code>&quot;mesh&quot;</code>.</li>
 <li>In the browser, runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> also when the entity has no usable geometry, for example a <a class="wbm-xref" href="#ref-createmesh" data-anchor="ref-createmesh">CreateMesh</a> mesh
 without triangles, or a <code>&quot;hull&quot;</code> of fewer than 4 points.</li>
 </ul>
 <h4 id="ref-addbody--remarks">Remarks</h4>
 <ul>
-<li>The collider follows the bounding box of the mesh, times the entity's scale at the time of the call:
+<li>For a one-line shortcut use <a class="wbm-xref" href="#ref-physics2d" data-anchor="ref-physics2d">Physics3D</a>. Its default <code>&quot;auto&quot;</code> fits a primitive or takes the convex hull of all
+mesh parts, using a thin box for flat geometry.</li>
+<li>The explicit shapes use the geometry and scale at the time of the call:
 <ul>
 <li><code>&quot;box&quot;</code> uses the half sizes of the box;</li>
 <li><code>&quot;sphere&quot;</code> uses the largest half size as its radius;</li>
@@ -136,7 +138,7 @@ simulate it. The chapter <a class="wbm-xref" href="#physics" data-anchor="physic
 </figure>
 <figure class="wbm-example" data-example="reference-a-4" data-mode="runtime-error">
 <figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example A.4</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
-<pre class="wbm-code"><code><span class="hl-com">' A pivot has no shape, so it cannot have a body</span>
+<pre class="wbm-code"><code><span class="hl-com">' An empty pivot has no shape</span>
 <span class="hl-kw">Dim</span> hub <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreatePivot</span>()
 <span class="hl-fn">AddBody</span> hub, <span class="hl-str">&quot;dynamic&quot;</span>, <span class="hl-str">&quot;box&quot;</span></code></pre>
 <p class="wbm-error-note"><strong>Stops with a runtime error, on purpose.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>

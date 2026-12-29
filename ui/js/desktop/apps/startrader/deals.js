@@ -408,6 +408,148 @@
         if (side === 'sell') ST.player.addTripGain(world, res.profit);
     }
 
+    // ---- a mixed hold for one buyer ---------------------------------------------------------------------------
+
+    // Each next tonne costs more here and earns less there. Compare scarce cash and scarce space separately.
+    function pack(units, free, budget, byCash) {
+        const lines = {};
+        let gain = 0;
+        units.sort((a, b) => (byCash ? b.gain / b.cost - a.gain / a.cost : b.gain - a.gain) || a.cost - b.cost);
+        for (const u of units) {
+            if (free < 1) break;
+            if (u.cost > budget) continue;
+            const line = lines[u.id] || (lines[u.id] = { commodity: u.id, qty: 0, revenue: 0 });
+            line.qty++;
+            line.revenue += u.cost + u.gain;
+            gain += u.gain;
+            budget -= u.cost;
+            free--;
+        }
+        return { gain: gain, lines: Object.values(lines) };
+    }
+
+    function cargoFor(world, here, port, purse, tables, share) {
+        const t = port.trip;
+        const budget = Math.floor((purse.credits - reserveFor(purse, t)) * share / 100);
+        if (budget <= 0) return null;
+        const units = [];
+        visit(world, port);
+        ST.goods.LIST.forEach(function (c) {
+            if (c.legal !== 'legal' || ST.player.cargoQty(world, c.id)) return;
+            const src = goodAt(here, c);
+            if (!src || !src.gs.canBuy || src.stock < 1 || ask(src, 0) > budget) return;
+            const dst = goodAt(port, c);
+            if (!dst || !clearWay(world, tables, port, c.id)) return;
+            const bonus = src.gs.spec && t.jumps ? 1 + ST.util.clamp(src.gs.spec.bonus, 0, 0.6) : 1;
+            const n = lot(src, dst, bonus, purse.free, budget);
+            for (let i = 0; i < n; i++) {
+                const cost = ask(src, i);
+                units.push({ id: c.id, cost: cost, gain: bids(dst, i, 1, bonus, true) - cost });
+            }
+        });
+        if (!units.length) return null;
+        const space = pack(units, purse.free, budget, false);
+        const cash = pack(units, purse.free, budget, true);
+        const load = space.gain >= cash.gain ? space : cash;
+        const fuel = Math.ceil(t.fuel * purse.fuelPrice - 1e-9);
+        const wages = (Math.floor(world.day + t.days) - Math.floor(world.day)) * purse.wages;
+        const net = load.gain - fuel - wages;
+        return net >= K.GAIN_MIN ? { port: port, lines: load.lines, fuel: fuel, wages: wages, budget: budget, share: share, perDay: net / t.effort } : null;
+    }
+
+    // Rehearse on private state: a trade rounds the remaining stock and can change the next price via the merchant's mood.
+    function manifest(world, here, purse, load) {
+        const rows = load ? load.lines : Object.keys(world.player.cargo).sort().map((cid) => ({ commodity: cid }));
+        if (!rows.length) return null;
+        const draft = ST.util.deepCopy(world);
+        const dest = load ? load.port : here;
+        const t = dest.trip;
+        const side = load ? 'buy' : 'sell';
+        const items = [];
+        let cost = 0;
+        let revenue = 0;
+        let qty = 0;
+        for (const row of rows) {
+            const id = row.commodity;
+            let n = row.qty;
+            if (!load) {
+                const c = ST.goods.get(id);
+                const e = draft.player.cargo[id];
+                const own = c && c.legal === 'legal' && proceeds(here, c, e, false);
+                if (!own) continue;
+                n = Math.min(own.qty, ST.economy.K.QTY_MAX);
+                const q = ST.economy.quote(draft, here.dock, id, n, side);
+                if (!q.ok || q.hotQty || q.total <= Math.round(e.cost * n / e.qty)) continue;
+            }
+            const r = ST.economy.trade(draft, here.dock, id, n, side);
+            if (!r.ok || (!load && r.profit <= 0)) return null;
+            journal(draft, side, id, r);
+            cost += load ? r.total : r.total - r.profit;
+            revenue += load ? row.revenue : r.total;
+            qty += n;
+            items.push({ commodity: id, qty: n, total: r.total });
+        }
+        if (!qty) return null;
+        let topUp = 0;
+        if (load) {
+            if (cost > load.budget || draft.player.credits < reserveFor(purse, t)) return null;
+            if (t.fuel > purse.fuel + 1e-9) {
+                const fill = ST.player.refuel(draft, here.dock, t.fuel - purse.fuel);
+                if (!fill.ok || fill.reason || draft.player.ship.fuel + 1e-9 < t.fuel) return null;
+                topUp = fill.paid;
+            }
+            ST.course.set(draft, { g: world.loc.g, path: t.route ? t.route.path : [t.s], target: dest.dock.id });
+            revenue = cost + shown(purse, revenue - cost);
+        }
+        const wagesPaid = !load && purse.owed ? ST.crew.settle(draft, ST.crew.K.KEEP).paid : 0;
+        const path = t.route ? t.route.path : [t.s];
+        const security = Math.min(...path.map((s) => ST.diplomacy.security(world.seed, ST.world.diplo(draft), s)));
+        const net = revenue - cost - (load ? load.fuel + load.wages : 0);
+        if (load && net < Math.max(K.GAIN_MIN, K.MARGIN_MIN * cost)) return null;
+        return { draft: draft, plan: {
+            kind: side, dockId: dest.dock.id, name: dest.dock.name, system: dest.sys.name, security: security,
+            share: load ? load.share : 100, wagesPaid: wagesPaid,
+            jumps: t.jumps, days: load ? ST.util.round(t.days, 1) : 0, fuel: load ? load.fuel : 0, wages: load ? load.wages : 0,
+            items: items, qty: qty, cost: cost, topUp: topUp, revenue: revenue, net: net, balance: draft.player.credits
+        } };
+    }
+
+    function orders(world, dockArg, share = 100) {
+        if (![25, 50, 100].includes(share)) return [];
+        const dock = core().normalise(world, dockArg);
+        if (!dock || world.loc.dock !== dock.id) return [];
+        const stats = ST.ships.stats(world.player.ship);
+        const purse = purseOf(world, dock, stats);
+        const here = { dock: dock, sys: ST.world.system(world), trip: trip(null, world.loc.s), ctx: core().ctxOf(world, dock), goods: {}, world: world };
+        const sale = manifest(world, here, purse, null);
+        const out = sale ? [sale] : [];
+        if (purse.free < 1) return out;
+        const tables = {};
+        const loads = ports(world, dock.id, stats).map((port) => cargoFor(world, here, port, purse, tables, share))
+            .filter(Boolean).sort((a, b) => b.perDay - a.perDay);
+        for (const load of loads) {
+            const order = manifest(world, here, purse, load);
+            if (order) out.push(order);
+            if (out.length >= (sale ? 1 : 0) + K.ROWS) break;
+        }
+        return out;
+    }
+
+    function plans(world, dock, share) {
+        return orders(world, dock, share).map((order) => order.plan);
+    }
+
+    // Only the fresh rehearsal is published, in one turn. No partial cargo or fuel charge on stale confirmation.
+    function execute(world, dock, plan) {
+        const order = orders(world, dock, plan && plan.share).find((row) => JSON.stringify(row.plan) === JSON.stringify(plan));
+        if (!order) return fail('changed');
+        const d = order.draft;
+        Object.assign(world, { player: d.player, markets: d.markets, merchants: d.merchants, known: d.known, log: d.log, flags: d.flags, course: d.course });
+        return { ok: true, wagesPaid: plan.wagesPaid, text: text(plan.kind === 'buy' ? 'loaded' : 'settled', {
+            qty: plan.qty, dock: plan.name, cr: { cr: plan.kind === 'buy' ? plan.cost + plan.topUp : plan.net }
+        }) };
+    }
+
     // Buys exactly the row and sets the course; a row that sells here sells, one that sells elsewhere only sets the course.
     function take(world, dockId, row) {
         const dock = core().normalise(world, dockId);
@@ -417,6 +559,8 @@
         const gal = ST.world.galaxy(world);
         const route = row.s === world.loc.s ? null : ST.routes.plan(gal, world.loc.s, row.s, stats);
         if (route && !route.ok) return fail('range', ST.util.text('startrader.reason.range'));
+        const buyer = ST.galaxy.dock(world.seed, row.dockId);
+        if (!buyer || !gal.systems[row.s] || buyer.systemId !== gal.systems[row.s].id || !!row.here !== (buyer.id === dock.id)) return fail('gone');
         const out = { ok: true, reason: null, text: null, qty: 0, paid: 0, got: 0, profit: 0, dockId: row.dockId, course: !!route, refuel: 0 };
         if (row.kind !== 'sell' || row.here) {
             const side = row.kind === 'sell' ? 'sell' : 'buy';
@@ -432,11 +576,9 @@
             out.got = side === 'sell' ? res.total : 0;
             out.profit = res.profit;
         }
-        if (route) {
-            ST.course.set(world, { g: world.loc.g, path: route.path, toG: null });
-            out.refuel = Math.max(0, ST.util.round(route.fuel - world.player.ship.fuel, 2));
-        } else if (!row.here && ST.course.get(world)) {
-            ST.course.clear(world);
+        if (!row.here) {
+            ST.course.set(world, { g: world.loc.g, path: route ? route.path : [row.s], target: row.dockId });
+            if (route) out.refuel = Math.max(0, ST.util.round(route.fuel - world.player.ship.fuel, 2));
         }
         const p = { qty: row.qty, goods: { commodity: row.commodity }, dock: row.name, system: row.system, cr: { cr: out.paid || out.got } };
         const name = row.here ? 'sold' : (row.kind === 'sell' ? (route ? 'heading' : 'heading_here') : (route ? 'bought' : 'bought_here'));
@@ -473,6 +615,8 @@
     ST.deals = {
         K: K,
         best: best,
+        plans: plans,
+        execute: execute,
         take: take,
         bound: bound,
         port: port

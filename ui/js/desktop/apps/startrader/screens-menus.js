@@ -11,11 +11,11 @@
 
     // Static design table, used when ST.input does not publish BINDINGS.
     const STATIC_ACTIONS = ['next_step', 'target_next', 'target_nearest', 'target_cycle', 'hail', 'dock', 'jump', 'autopilot', 'cruise', 'map', 'view',
-        'board', 'pause', 'warp', 'zoom_in', 'zoom_out', 'status', 'help', 'cloak', 'sos'];
+        'board', 'pause', 'warp', 'zoom_in', 'zoom_out', 'status', 'help', 'cloak', 'pulse', 'sos'];
     const STATIC_BINDINGS = {
         target_next: ['KeyR'], target_nearest: ['KeyT'], target_cycle: ['Tab'], hail: ['KeyH'], dock: ['KeyL'], jump: ['KeyJ'],
         autopilot: ['KeyP'], cruise: ['KeyC'], map: ['KeyM'], view: ['KeyV'], board: ['KeyB'], pause: ['Escape'], warp: ['KeyX'],
-        zoom_in: ['Equal', 'NumpadAdd'], zoom_out: ['Minus', 'NumpadSubtract'], status: ['KeyI'], help: ['F1'], cloak: ['KeyK'], sos: ['KeyG'],
+        zoom_in: ['Equal', 'NumpadAdd'], zoom_out: ['Minus', 'NumpadSubtract'], status: ['KeyI'], help: ['F1'], cloak: ['KeyK'], pulse: ['KeyQ'], sos: ['KeyG'],
         next_step: ['Enter', 'NumpadEnter']
     };
     const STATIC_CONTINUOUS = {
@@ -425,7 +425,9 @@
             }
             // the key a beginner needs most stands first
             add('next_step', bindings.next_step);
-            actions.forEach(function (id) { if (id !== 'next_step') add(id, bindings[id]); });
+            actions.forEach(function (id) {
+                if (id !== 'next_step') add(id, id === 'pulse' ? bindings[id].concat('LT + R3') : bindings[id]);
+            });
             Object.keys(continuous).forEach(function (id) { add(id, continuous[id]); });
             return el('div', { className: 'stt-keys' }, rows);
         }

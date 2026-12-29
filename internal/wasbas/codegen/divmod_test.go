@@ -167,3 +167,38 @@ func TestPow2RemS(t *testing.T) {
 		})
 	}
 }
+
+func TestReleasePairedI64Const10(t *testing.T) {
+	for _, order := range []string{"div first", "rem first"} {
+		t.Run(order, func(t *testing.T) {
+			m := ir.NewModule("dm64")
+			f := m.NewFunc("Pair10", ir.FuncUser, []ir.Type{ir.I64}, []ir.Type{ir.I64})
+			b := f.Entry()
+			c := b.NewValue(ir.OpConstI64, ir.I64)
+			c.AuxInt = 10
+			first, second := ir.OpDivS, ir.OpRemS
+			if order == "rem first" {
+				first, second = second, first
+			}
+			a := b.NewValue(first, ir.I64, b.Params[0], c)
+			d := b.NewValue(second, ir.I64, b.Params[0], c)
+			b.SetReturn(b.NewValue(ir.OpAdd, ir.I64, a, d))
+			fc := newFctx(newGen(m, Options{Profile: ir.ProfileRelease, Peephole: true}), f)
+			if err := fc.values(b); err != nil {
+				t.Fatal(err)
+			}
+			divs, rems := 0, 0
+			for _, in := range decodeInsns(t, fc.a.Buf) {
+				if in.op == wasm.OpI64DivS {
+					divs++
+				}
+				if in.op == wasm.OpI64RemS {
+					rems++
+				}
+			}
+			if divs != 1 || rems != 0 {
+				t.Fatalf("%s: divs=%d rems=%d, want 1 and 0", order, divs, rems)
+			}
+		})
+	}
+}

@@ -428,14 +428,15 @@
     }
 
     // true when a held trigger has at least one mount able to shoot this tick (an empty or cooling weapon keeps the cloak)
-    function triggerReady(e) {
+    function triggerReady(sim, e) {
         for (let mi = 0; mi < e.mounts.length; mi++) {
             const m = e.mounts[mi];
             if (m.slot === 'turret') continue;
             const w = wOf(m.item);
             if (!w) continue;
             if (m.slot === 'secondary') {
-                if (e.ctl.fire2 && m.ammo > 0 && m.cool <= 0 && !(e.flags.secKind && w.kind !== e.flags.secKind)) return true;
+                if (!e.ctl.fire2 || !(m.ammo > 0 && m.cool <= 0) || (e.flags.secKind && w.kind !== e.flags.secKind)) continue;
+                if (w.kind !== 'mine' || ownMines(sim, e.id) < mineCap(w)) return true;
             } else if (e.ctl.fire && (w.kind === 'beam' ? e.energy >= w.energy * DT : m.cool <= 0 && e.energy >= w.energy)) {
                 return true;
             }
@@ -447,7 +448,7 @@
         for (let n = 0; n < sim.ents.length; n++) {
             const e = sim.ents[n];
             // E2: pulling the trigger breaks the player's cloak at once and the shot goes out; turrets hold while it stays on
-            if (e.id === 1 && e.cloaked && e.hp > 0 && e.disabled <= 0 && triggerReady(e)) {
+            if (e.id === 1 && e.cloaked && e.hp > 0 && e.disabled <= 0 && triggerReady(sim, e)) {
                 e.cloaked = false;
                 H().msg(sim, 'startrader.sim.cloak.fired');
             }
@@ -494,16 +495,16 @@
         return px * px + py * py <= rad * rad ? t : -1;
     }
 
-    // Ships without a faction are friends to a mine without one. A legend and her gang carry none either, but the player's mines mean them.
-    function gangOf(sim, s, o) {
-        return s.owner === 1 && (!!o.flags.legend || (!!sim.lair && o.stance === 'hostile'));
+    // Unaffiliated bystanders are protected, but a hostile hunter is not the player's ally.
+    function mineIgnores(s, o) {
+        return o.id !== 1 && o.faction === s.faction && !(s.owner === 1 && (o.flags.legend || o.stance === 'hostile'));
     }
 
     function areaDamage(sim, world, s, x, y, blast) {
         for (let i = 0; i < sim.ents.length; i++) {
             const o = sim.ents[i];
             if (o.hp <= 0 || o.id === s.owner) continue;
-            if (s.kind === 'mine' && o.id !== 1 && o.faction === s.faction && !gangOf(sim, s, o)) continue;
+            if (s.kind === 'mine' && mineIgnores(s, o)) continue;
             const d = Math.hypot(o.x - x, o.y - y);
             if (d >= blast) continue;
             const f = 1 - d / blast;
@@ -568,7 +569,7 @@
     function mineTrigger(sim, world, s, w) {
         for (let i = 0; i < sim.ents.length; i++) {
             const o = sim.ents[i];
-            if (o.hp <= 0 || o.id === s.owner || (o.faction === s.faction && !(s.owner !== 1 && o.id === 1) && !gangOf(sim, s, o))) continue;
+            if (o.hp <= 0 || o.id === s.owner || mineIgnores(s, o)) continue;
             if (Math.hypot(o.x - s.x, o.y - s.y) - o.stats.radius <= ST.equipment.RULES.mineTrigger) {
                 areaDamage(sim, world, s, s.x, s.y, w.blast || 120);
                 return true;
@@ -577,12 +578,86 @@
         return false;
     }
 
+    // A close, timed defence against incoming fire. Beams, mines and collisions still get through.
+    const PULSE = Object.freeze({ duration: 0.72, perfect: 0.2, cooldown: 7, reach: 155, energy: 0.25, restore: 0.12 });
+
+    function pulseState(sim) {
+        const p = sim.ents[0];
+        const last = sim.flags.pulse;
+        const left = last ? Math.max(0, ST.util.round(PULSE.cooldown - (sim.t - last.at), 6)) : 0;
+        const cost = Math.ceil(p.maxEnergy * PULSE.energy);
+        const reason = sim.end || sim.travel || sim.jump || sim.hail || p.flags.docking || p.hp <= 0 ||
+            (sim.janus && sim.janus.active) ? 'busy' : p.disabled > 0 ? 'disabled' :
+            left > 0 ? 'pulse_wait' : p.energy < cost ? 'no_energy' : null;
+        return { ok: !reason, reason: reason, left: left, cost: cost };
+    }
+
+    function pulse(sim) {
+        const state = pulseState(sim);
+        if (!state.ok) return state;
+        const p = sim.ents[0];
+        p.energy -= state.cost;
+        if (p.cloaked) {
+            p.cloaked = false;
+            H().msg(sim, 'startrader.sim.cloak.fired');
+        }
+        sim.flags.pulse = { at: sim.t, count: 0 };
+        H().emit(sim, { type: 'pulse', state: 'start', id: 1, x: p.x, y: p.y });
+        return state;
+    }
+
+    function enemyShot(sim, s) {
+        const owner = H().ent(sim, s.owner);
+        return owner ? ST.sim.hostile(sim, sim.ents[0], owner) : s.target === 1;
+    }
+
+    // Predict the first collision course. A tracking missile gets a new bearing each frame.
+    function incoming(sim) {
+        const p = sim.ents[0];
+        let next = null;
+        let soonest = 0.9;
+        for (const s of sim.shots) {
+            if (s.owner === p.id || s.kind === 'mine' || (s.kind === 'missile' && s.hp <= 0)) continue;
+            const x = s.x - p.x, y = s.y - p.y, vx = s.vx - p.vx, vy = s.vy - p.vy;
+            const approach = -(x * vx + y * vy);
+            if (!(approach > 0)) continue;
+            const speed2 = vx * vx + vy * vy;
+            const t = approach / speed2;
+            if (t > soonest || t > s.life) continue;
+            const miss = x * vy - y * vx;
+            const r = p.stats.radius + s.r;
+            if (miss * miss > speed2 * r * r || !enemyShot(sim, s)) continue;
+            soonest = t;
+            next = s;
+        }
+        return next && { shot: next, seconds: soonest };
+    }
+
+    function deflected(sim, s) {
+        const field = sim.flags.pulse;
+        if (!field || sim.t - field.at > PULSE.duration || s.owner === 1 || s.kind === 'mine') return false;
+        const p = sim.ents[0];
+        const x = s.x - p.x;
+        const y = s.y - p.y;
+        if (x * x + y * y > PULSE.reach * PULSE.reach || (s.vx - p.vx) * x + (s.vy - p.vy) * y >= 0) return false;
+        if (!enemyShot(sim, s)) return false;
+        field.count++;
+        const perfect = field.count === 1 && sim.t - field.at <= PULSE.perfect;
+        if (perfect) {
+            p.shield = Math.min(p.maxShield, p.shield + p.maxShield * PULSE.restore);
+            H().msg(sim, 'startrader.bar.parry', {}, 'good');
+        }
+        H().emit(sim, { type: 'pulse', state: 'block', id: 1, x: s.x, y: s.y, perfect: perfect });
+        return true;
+    }
+
     function stepShot(sim, world, s, r) {
         const w = wOf(s.item);
+        if (s.kind === 'missile' && s.hp <= 0) return false;
+        if (sim.flags.pulse && deflected(sim, s)) return false;
         s.age += DT;
         s.life -= DT;
         if (s.kind === 'missile') {
-            if (s.hp <= 0) return false;
             if (s.target) homing(sim, s, w, r);
         } else if (s.kind === 'mine') {
             const k = Math.exp(-1.0 * DT);
@@ -652,6 +727,10 @@
     }
 
     ST.simWeapons = {
+        PULSE: PULSE,
+        pulseState: pulseState,
+        pulse: pulse,
+        incoming: incoming,
         mounts: mounts,
         fire: fire,
         shots: shots,

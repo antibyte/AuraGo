@@ -95,5 +95,6 @@
  "startrader.hud.target_disabled": "DISABLED {s} s",
  "startrader.hud.target_board": "Board [B]",
  "startrader.hud.target_adrift": "ADRIFT",
- "startrader.hud.target_threat": "Threat: {theirs} DPS vs your {yours} DPS"
+ "startrader.hud.target_threat": "Threat: {theirs} DPS vs your {yours} DPS",
+  "startrader.input.pulse": "Pulse"
 }

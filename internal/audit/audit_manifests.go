@@ -130,6 +130,7 @@ func RouteContractManifest() []RouteContract {
 		{Pattern: "/api/tts/phonon/voices/", Methods: []string{"POST"}, Auth: "session-admin-csrf", Category: "tts", ContentTypes: []string{"application/json"}},
 		{Pattern: "/api/gog/", Methods: []string{"GET", "POST"}, Auth: "session-admin", Category: "integration", ContentTypes: []string{"application/json"}},
 		{Pattern: "/api/desktop/integrations/gog/", Methods: []string{"GET", "POST"}, Auth: "session-or-desktop-admin-token", Category: "desktop", ContentTypes: []string{"application/json"}},
+		{Pattern: "/api/desktop/appearance", Methods: []string{"GET", "HEAD", "POST", "PUT", "DELETE"}, Auth: "session-or-desktop-admin-token", Category: "desktop", ContentTypes: []string{"application/json", "image/png", "image/svg+xml", "font/ttf", "font/otf", "font/woff", "font/woff2"}},
 		{Pattern: "/api/desktop/svg-magic/", Methods: []string{"GET", "POST"}, Auth: "session-or-desktop-token", Category: "desktop", ContentTypes: []string{"application/json", "image/png", "image/jpeg", "text/event-stream"}},
 		{Pattern: "/api/auth/", Methods: []string{"GET", "POST", "DELETE"}, Auth: "public-bootstrap", Category: "auth"},
 		{Pattern: "/api/setup", Methods: []string{"GET", "POST"}, Auth: "public-bootstrap", Category: "setup", ContentTypes: []string{"application/json"}},

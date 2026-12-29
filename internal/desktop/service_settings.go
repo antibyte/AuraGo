@@ -27,7 +27,11 @@ func (s *Service) SetSetting(ctx context.Context, key, value, source string) err
 	if err := validateDesktopSetting(key, value); err != nil {
 		return err
 	}
-	if err := s.validateDefaultAppSetting(ctx, map[string]string{key: value}); err != nil {
+	if appearanceID.MatchString(value) {
+		s.appearanceMu.RLock()
+		defer s.appearanceMu.RUnlock()
+	}
+	if err := s.validateSettingReferences(ctx, map[string]string{key: value}); err != nil {
 		return err
 	}
 	db := s.getDB()
@@ -61,7 +65,11 @@ func (s *Service) compareAndSetSetting(ctx context.Context, key, old, value, sou
 	if err := validateDesktopSetting(key, value); err != nil {
 		return false, err
 	}
-	if err := s.validateDefaultAppSetting(ctx, map[string]string{key: value}); err != nil {
+	if appearanceID.MatchString(value) {
+		s.appearanceMu.RLock()
+		defer s.appearanceMu.RUnlock()
+	}
+	if err := s.validateSettingReferences(ctx, map[string]string{key: value}); err != nil {
 		return false, err
 	}
 	db := s.getDB()
@@ -120,7 +128,11 @@ func (s *Service) SetSettings(ctx context.Context, values map[string]string, sou
 	if err := rejectUnversionedWorkspaceSettings(values); err != nil {
 		return err
 	}
-	if err := s.validateDefaultAppSetting(ctx, values); err != nil {
+	if appearanceID.MatchString(values["appearance.icon_theme"]) || appearanceID.MatchString(values["appearance.font"]) {
+		s.appearanceMu.RLock()
+		defer s.appearanceMu.RUnlock()
+	}
+	if err := s.validateSettingReferences(ctx, values); err != nil {
 		return err
 	}
 	db := s.getDB()
@@ -174,6 +186,10 @@ func validateWallpaperBySpace(value string) error {
 }
 
 func validateDesktopSetting(key, value string) error {
+	if appearanceID.MatchString(value) && (key == "appearance.icon_theme" && strings.HasPrefix(value, "icons_") ||
+		key == "appearance.font" && strings.HasPrefix(value, "font_")) {
+		return nil
+	}
 	if key == workspaceWallpaperGlobal {
 		if _, ok := desktopWallpaperValueSet()[value]; ok || isCustomWorkspaceWallpaper(value) {
 			return nil

@@ -1,0 +1,59 @@
+{
+  "pinout": "sgp30",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 2,
+        "ground": 2,
+        "data": 1,
+        "signal": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VDD",
+          "type": "power",
+          "ref": "Sensirion SGP30 datasheet, Table 4 and application circuit"
+        },
+        {
+          "number": "2",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "Sensirion SGP30 datasheet, Table 4 and application circuit"
+        },
+        {
+          "number": "3",
+          "name": "SDA",
+          "type": "data",
+          "ref": "Sensirion SGP30 datasheet, Table 4 and application circuit"
+        },
+        {
+          "number": "4",
+          "name": "R",
+          "type": "ground",
+          "ref": "Sensirion SGP30 datasheet, Table 4 and application circuit"
+        },
+        {
+          "number": "6",
+          "name": "SCL",
+          "type": "signal",
+          "ref": "Sensirion SGP30 datasheet, Table 4 and application circuit"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "DFN-6",
+          "ref": "Sensirion SGP30 datasheet, Table 4 and application circuit"
+        },
+        {
+          "param": "interface",
+          "text": "I²C · 0x58",
+          "ref": "Sensirion SGP30 datasheet, Table 4 and application circuit"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "pinout": "q2n3866",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "E",
+          "type": "signal",
+          "ref": "Microsemi 2N3866, terminal legend and M246 outline"
+        },
+        {
+          "number": "2",
+          "name": "B",
+          "type": "signal",
+          "ref": "Microsemi 2N3866, terminal legend and M246 outline"
+        },
+        {
+          "number": "3",
+          "name": "C",
+          "type": "signal",
+          "ref": "Microsemi 2N3866, terminal legend and M246 outline"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "TO-39 · M246",
+          "ref": "Microsemi 2N3866, terminal legend and M246 outline"
+        },
+        {
+          "param": "interface",
+          "text": "NPN · VHF / UHF",
+          "ref": "Microsemi 2N3866, terminal legend and M246 outline"
+        }
+      ]
+    }
+  ]
+}

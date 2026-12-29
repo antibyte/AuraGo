@@ -1,0 +1,48 @@
+AuraGo Desktop • Icons and Fonts catalog
+
+The four sets of five preview icons and the two launcher icons are original artwork from the projects below.
+Only the filenames and paths have been changed. Original path in display order:
+
+La Capitaine, copyright 2015–2017 Keefer Rourke and others, based on El General/Antu and Numix (GPL-3.0-or-later)
+https://github.com/keeferrourke/la-capitaine-icon-theme/tree/8370e7c8f1fbbfdb66f08a325a6c1cd8b932afb3
+la-capitaine-1.svg  apps/scalable/system-file-manager.svg
+la-capitaine-2.svg  apps/scalable/internet-mail.svg
+la-capitaine-3.svg  apps/scalable/accessories-calculator.svg
+la-capitaine-4.svg  apps/scalable/accessories-camera.svg
+la-capitaine-5.svg  apps/scalable/utilities-terminal.svg
+
+Moka, Sam Hewitt and contributors (CC BY-SA 4.0)
+https://github.com/snwh/moka-icon-theme/tree/c0355ea31e5cfdb6b44d8108f602d66817546a09
+moka-1.png  Moka/96x96/apps/system-file-manager.png
+moka-2.png  Moka/96x96/apps/internet-mail.png
+moka-3.png  Moka/96x96/apps/accessories-calculator.png
+moka-4.png  Moka/96x96/devices/camera.png
+moka-5.png  Moka/96x96/apps/utilities-terminal.png
+fonts.png  Moka/96x96/apps/preferences-desktop-font.png
+
+Numix Circle, Numix Project contributors (GPL-3.0)
+https://github.com/numixproject/numix-icon-theme-circle/tree/6d4a4aad60994e688ab9dc8f021cb4ec86e9e532
+numix-circle-1.svg  Numix-Circle/48/apps/file-manager.svg
+numix-circle-2.svg  Numix-Circle/48/apps/internet-mail.svg
+numix-circle-3.svg  Numix-Circle/48/apps/calc.svg
+numix-circle-4.svg  Numix-Circle/48/apps/accessories-camera.svg
+numix-circle-5.svg  Numix-Circle/48/apps/terminal.svg
+
+Paper, Sam Hewitt and contributors (CC BY-SA 4.0)
+https://github.com/snwh/paper-icon-theme/tree/aa3e8af7a1f0831a51fd7e638a4acb077a1e5188
+paper-1.png  Paper/48x48@2x/apps/system-file-manager.png
+paper-2.png  Paper/48x48@2x/apps/internet-mail.png
+paper-3.png  Paper/48x48@2x/apps/accessories-calculator.png
+paper-4.png  Paper/48x48@2x/devices/camera-photo.png
+paper-5.png  Paper/48x48@2x/apps/utilities-terminal.png
+icons.png  Paper/48x48@2x/apps/preferences-desktop-theme.png
+
+GPL-3.0 license text is included in ../tela/LICENSE.txt.
+CC BY-SA 4.0 license text is included in CC-BY-SA-4.0.txt.
+https://creativecommons.org/licenses/by-sa/4.0/
+
+The .webp files are rendered type specimens, without font software.
+Font files are obtained only on request from Google Fonts (SIL Open Font License 1.1).
+Font family sources, authors and individual OFL.txt notices:
+https://github.com/google/fonts/tree/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/
+The name of each .webp file corresponds to the family folder.

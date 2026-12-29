@@ -1,7 +1,8 @@
-import { wakeVoxels, fractureTick } from './voxel-failure.js';
+import { wakeVoxels, fractureTick, prepareFracture } from './voxel-failure.js';
 import { failedCourse, punchedFloor } from './storeys.js';
 import { detached, stability } from './stability.js';
-import { startFall, fallingContacts, landingPatches } from './falling-blocks.js';
+import { startFall, fallingContacts, landingPatches, resolvePaths } from './falling-blocks.js';
+import { prepareTree } from './fallen-foliage.js';
 import { logPieces } from './timber.js';
 import { ignite } from './heat.js';
 import { applyCut, bounds, fallParts, intersectsPart, FALL, FRAME, FRACTURE, TREE, LADDER, PAVING, RUBBLE,
@@ -403,6 +404,16 @@ function checkExits(g, frame) {
             a.vy = 0;
         }
     }
+}
+
+// The server has 120 Hz movement and 30 Hz damage. Use the intervening
+// steps for work that cannot affect a collision until a later damage pass.
+export function prepareDamage(w, tick) {
+    for (const f of w.falling) {
+        if (f.paths) resolvePaths(w, f);
+        if (f.timber) prepareTree(w, f);
+    }
+    if ((tick & 3) !== 3) prepareFracture(w);
 }
 
 export function structureTick(g) {

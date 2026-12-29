@@ -806,6 +806,50 @@ await check('app: free talk: the reply is a step in front of the effects, topic 
     c.app.dispose('w1');
 });
 
+await check('app: a topic takes precedence over AI effects and history contains only the spoken exchange', async () => {
+    const c = appSetup();
+    await toTalk(c);
+    const before = snap(c).turns;
+    const answer = { id: 't1', reply: 'Das bleibt ungesagt.', topic: 'wer', bundle: 'vertrauen', end: true };
+    c.talks = [{ json: answer }];
+    await say(c, 'Sag mal ehrlich');
+    await answered(c);
+    assert.equal(snap(c).mode, 'talk');
+    assert.equal(snap(c).turns, before + 1);
+    assert.equal(helfer(c), 1);
+    assert.ok(!logText(c).includes(answer.reply));
+    // The once topic is now unavailable, so the ordinary reply, bundle and end all apply.
+    await say(c, 'Und dann');
+    await answered(c);
+    assert.deepEqual(plain(asks(c, 'ai/talk')[1].json.history), [
+        { who: 'you', text: 'Sag mal ehrlich' },
+        { who: 'them', text: [1, 2].map(n => TABLE['saga.probe.topic.faehrmann.wer.' + n]).join(' ') }
+    ]);
+    assert.equal(helfer(c), 2);
+    assert.equal(snap(c).mode, 'explore');
+    c.app.dispose('w1');
+});
+
+await check('app: leaving and reopening a conversation by chip starts with empty history', async () => {
+    const c = appSetup();
+    await toTalk(c);
+    c.talks = [{ json: { id: 't1', reply: 'Der Wind dreht sich.' } }];
+    await say(c, 'Sag mal ehrlich');
+    await answered(c);
+    c.env.pressKey(field(c), 'Escape');
+    c.env.advance(200);
+    await quiet(c);
+    assert.equal(snap(c).mode, 'explore');
+    c.env.click(c.env.allByData(c.host, 'id', 'faehrmann').find(n => n.classList.contains('sg-chip')));
+    c.env.advance(200);
+    await quiet(c);
+    assert.equal(snap(c).mode, 'talk');
+    await say(c, 'Und dann');
+    await answered(c);
+    assert.deepEqual(plain(asks(c, 'ai/talk')[1].json.history), []);
+    c.app.dispose('w1');
+});
+
 await check('app: intent: a command is run after "you mean"; none gives the P2 lines', async () => {
     const c = appSetup();
     await start(c);

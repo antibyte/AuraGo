@@ -1,0 +1,71 @@
+{
+  "pinout": "intel8259a",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 17,
+        "data": 9,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "/CS",
+          "type": "signal",
+          "ref": "Intel 8259A 231468-003, figure 2, DIP"
+        },
+        {
+          "number": "4",
+          "name": "D7",
+          "type": "data",
+          "ref": "Intel 8259A 231468-003, figure 2, DIP"
+        },
+        {
+          "number": "8",
+          "name": "D3",
+          "type": "data",
+          "ref": "Intel 8259A 231468-003, figure 2, DIP"
+        },
+        {
+          "number": "14",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Intel 8259A 231468-003, figure 2, DIP"
+        },
+        {
+          "number": "15",
+          "name": "CAS2",
+          "type": "signal",
+          "ref": "Intel 8259A 231468-003, figure 2, DIP"
+        },
+        {
+          "number": "22",
+          "name": "IR4",
+          "type": "signal",
+          "ref": "Intel 8259A 231468-003, figure 2, DIP"
+        },
+        {
+          "number": "28",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Intel 8259A 231468-003, figure 2, DIP"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Interrupt controller",
+          "ref": "Intel 8259A 231468-003, figure 2, DIP"
+        },
+        {
+          "param": "interface",
+          "text": "8 × IRQ",
+          "ref": "Intel 8259A 231468-003, figure 2, DIP"
+        }
+      ]
+    }
+  ]
+}

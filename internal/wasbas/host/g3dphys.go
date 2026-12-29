@@ -12,10 +12,21 @@ import "strings"
 var g3dBodyKinds = map[string]bool{"dynamic": true, "static": true, "kinematic": true}
 
 // g3dShapes are the AddBody shapes (physics.js SHAPES).
-var g3dShapes = map[string]bool{"box": true, "sphere": true, "capsule": true, "cylinder": true, "cone": true, "hull": true, "mesh": true}
+var g3dShapes = map[string]bool{"auto": true, "box": true, "sphere": true, "capsule": true, "cylinder": true, "cone": true, "hull": true, "mesh": true}
 
 // g3dShaped are the entity kinds with geometry for a collider (physics.js SHAPED).
 var g3dShaped = map[string]bool{"mesh": true, "built": true, "model": true}
+
+func hasBodyGeometry(e *g3dEntity) bool {
+	if e.kind == "pivot" {
+		for _, child := range e.children {
+			if hasBodyGeometry(child) {
+				return true
+			}
+		}
+	}
+	return g3dShaped[e.kind]
+}
 
 // g3dBody is the body record of one entity. The model keeps only the velocity of the last SetVelocity.
 type g3dBody struct {
@@ -65,7 +76,7 @@ func (g *G3d) addBody(h int32, kind, shape string, mass float64) G3dResult {
 	if e == nil || !g3dBodyKinds[kind] || !g3dShapes[shape] || g.bodies[h] != nil || e.parent != nil {
 		return g3dFail(5)
 	}
-	if (kind == "dynamic" && shape == "mesh") || !(mass > 0) || !g3dShaped[e.kind] {
+	if (kind == "dynamic" && shape == "mesh") || !(mass > 0) || !hasBodyGeometry(e) {
 		return g3dFail(5)
 	}
 	g.bodies[h] = &g3dBody{}

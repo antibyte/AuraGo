@@ -35,6 +35,7 @@
 .tw-count{color:var(--tw-muted);font-size:12px;font-variant-numeric:tabular-nums}
 .tw-flag{flex:none;font-size:12px}
 .tw-err{color:var(--tw-warn)}
+.tw-nav li[aria-busy=true] .tw-name{opacity:.6}
 .tw-mode{flex:none;color:var(--tw-muted);font-size:12px;opacity:.55}
 .tw-mode-notify,.tw-mode-summarize{opacity:1}
 .tw-more-btn{flex:none;width:30px;height:30px;border:0;border-radius:var(--vd-mat-btn-radius,8px);background:transparent;color:var(--tw-muted);font:inherit;cursor:pointer}
@@ -66,9 +67,9 @@
 .tw-chip-btn[aria-pressed=true]{border-color:var(--vd-accent,#2563eb);background:color-mix(in srgb,var(--vd-accent,#2563eb) 16%,transparent);color:var(--vd-text,#1f2328)}
 .tw-chip-n{font-variant-numeric:tabular-nums;opacity:.7}
 .tw-rows{display:grid;gap:6px;margin:10px 0 0;padding:0;list-style:none}
-.tw-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 8px;padding:6px;border:1px solid var(--vd-mat-card-border,var(--tw-line));border-radius:var(--vd-mat-card-radius,10px);background:var(--vd-mat-card,var(--vd-theme-panel-bg,#fff));box-shadow:var(--vd-mat-card-shadow,none);cursor:pointer}
+.tw-row{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 8px;padding:6px;border:1px solid var(--vd-mat-card-border,var(--tw-line));border-radius:var(--vd-mat-card-radius,10px);background:var(--vd-mat-card,var(--vd-theme-panel-bg,#fff));box-shadow:var(--vd-mat-card-shadow,none);cursor:pointer}
 .tw-row:hover{border-color:var(--vd-accent,#2563eb)}
-.tw-row.tw-unseen{box-shadow:inset 3px 0 0 var(--vd-accent,#2563eb),var(--vd-mat-card-shadow,none)}
+.tw-row.tw-unseen::before{content:"";position:absolute;inset-block:0;inset-inline-start:0;width:3px;border-start-start-radius:var(--vd-mat-card-radius,10px);border-end-start-radius:var(--vd-mat-card-radius,10px);background:var(--vd-accent,#2563eb);pointer-events:none}
 .tw-main{display:grid;grid-template-columns:var(--tw-thumb) minmax(0,1fr);align-items:center;gap:10px;min-width:0;padding:0;border:0;border-radius:6px;background:transparent;color:inherit;font:inherit;text-align:start;cursor:pointer}
 .tw-thumb{position:relative;display:block;width:var(--tw-thumb);aspect-ratio:16/9;overflow:hidden;border-radius:6px;background:var(--vd-mat-well,#8882)}
 .tw-thumb::after{content:"\25B6";position:absolute;inset:0;display:grid;place-items:center;color:var(--tw-muted);font-size:18px}

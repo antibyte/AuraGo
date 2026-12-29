@@ -237,7 +237,10 @@
             case 'add':
             case 'setMeter': amounts(cx, file, p, v, false); break;
             case 'give':
-            case 'take': ref(cx, file, p, cx.items, 'item', v); break;
+            case 'take':
+                ref(cx, file, p, cx.items, 'item', v);
+                if (head === 'give') cx.inventory.add(v);
+                break;
             case 'move': ref(cx, file, p, cx.places, 'place', v); break;
             case 'learn':
                 if (!isObj(v)) { err(cx, file, p, 'must be { set, id }'); break; }
@@ -285,7 +288,8 @@
             places: keySet(src.places), things: keySet(src.things), people: keySet(src.people),
             trees: keySet(src.dialogue), beats: keySet(src.beats), windows: keySet(src.windows),
             persons: keySet(src.ai.persons), meters: keySet(s.meters), endings: new Set(listOf(s.endings)),
-            items: new Set(listOf(s.items)), sets: new Map(), slots: new Map(), records: new Map(),
+            items: new Set(listOf(s.items)), inventory: new Set(listOf(s.items)),
+            sets: new Map(), slots: new Map(), records: new Map(),
             chapters: new Set(), phases: new Set(), verbs: new Set(SG.BASE_VERBS),
             rules: new Set(), topics: new Map()
         };
@@ -349,6 +353,13 @@
         eachKey(cx, F, 'verbs', s.verbs, (p, vb, id) => {
             if (SG.BASE_VERBS.indexOf(id) >= 0 || RESERVED_VERBS.indexOf(id) >= 0) err(cx, F, p, 'verb id ' + q(id) + ' is reserved');
             if (!isObj(vb) || TARGETS.indexOf(vb.target) < 0) err(cx, F, at(p, 'target'), 'must be one of ' + TARGETS.join(', '));
+            else if (vb.target === 'none') {
+                const entry = cx.src.things[id];
+                const cases = entry && isObj(entry.verbs) ? listOf(entry.verbs[id]) : [];
+                if (!cases.some(c => isObj(c) && c.with === undefined)) {
+                    err(cx, F, p, 'needs a case without "with" in things.json at ' + id + '.verbs.' + id);
+                }
+            }
         });
         if (s.endings !== undefined) idList(cx, F, 'endings', s.endings, false);
         if (s.grades !== undefined && !isObj(s.grades)) err(cx, F, 'grades', 'must be an object');
@@ -394,13 +405,17 @@
         });
     }
 
+    function verbTarget(cx, id) {
+        const verbs = cx.src.story.verbs;
+        return hasOwn(verbs, id) && isObj(verbs[id]) ? verbs[id].target : null;
+    }
+
     // A story verb with target 'none' takes its cases from the things entry of the same id; that entry is no place content.
     function verbEntries(cx, path, v) {
-        const verbs = cx.src.story.verbs;
         if (!Array.isArray(v)) return;
         v.forEach((x, i) => {
             const id = typeof x === 'string' ? x : (isObj(x) ? x.id : undefined);
-            if (typeof id === 'string' && hasOwn(verbs, id) && isObj(verbs[id]) && verbs[id].target === 'none') {
+            if (typeof id === 'string' && verbTarget(cx, id) === 'none') {
                 err(cx, 'places', at(path, i), 'thing ' + id + ' is the entry of a story verb and cannot stand in a place');
             }
         });
@@ -442,9 +457,16 @@
         if (c.say !== undefined && !isId(c.say)) err(cx, file, at(path, 'say'), 'invalid id ' + q(c.say));
     }
 
-    function verbCases(cx, file, path, verbs) {
-        eachKey(cx, file, path, verbs, (p, list, verb) => {
+    function verbCases(cx, file, id, verbs) {
+        const kind = file === 'people' ? 'person' : verbTarget(cx, id) === 'none' ? 'none' : 'thing';
+        eachKey(cx, file, at(id, 'verbs'), verbs, (p, list, verb) => {
             if (!cx.verbs.has(verb)) err(cx, file, p, 'unknown verb ' + q(verb));
+            const target = verbTarget(cx, verb);
+            if (target === 'none' && (kind !== 'none' || id !== verb)) {
+                err(cx, file, p, 'targetless verb belongs in things.json at ' + verb + '.verbs.' + verb);
+            } else if (target && target !== kind) {
+                err(cx, file, p, 'verb requires a ' + target + ' target');
+            }
             if (!Array.isArray(list)) { err(cx, file, p, 'must be an array of cases'); return; }
             list.forEach((c, i) => caseOf(cx, file, at(p, i), c));
         });
@@ -453,7 +475,7 @@
     function checkThings(cx) {
         eachKey(cx, 'things', '', cx.src.things, (p, t) => {
             if (!isObj(t)) { err(cx, 'things', p, 'must be an object'); return; }
-            verbCases(cx, 'things', at(p, 'verbs'), t.verbs);
+            verbCases(cx, 'things', p, t.verbs);
         });
     }
 
@@ -464,7 +486,7 @@
             optString(cx, F, at(p, 'sheet'), pr.sheet);
             ref(cx, F, at(p, 'dialogue'), cx.trees, 'dialogue tree', pr.dialogue);
             if (pr.ai !== undefined) ref(cx, F, at(p, 'ai'), cx.persons, 'ai person', pr.ai);
-            verbCases(cx, F, at(p, 'verbs'), pr.verbs);
+            verbCases(cx, F, p, pr.verbs);
         });
     }
 
@@ -536,7 +558,9 @@
         eachKey(cx, F, '', cx.src.windows, (p, w) => {
             if (!isObj(w)) { err(cx, F, p, 'must be an object'); return; }
             if (w.trigger !== undefined && TRIGGERS.indexOf(w.trigger) < 0) err(cx, F, at(p, 'trigger'), 'must be one of ' + TRIGGERS.join(', '));
-            refList(cx, F, at(p, 'at'), w.at, cx.places, 'place');
+            if ((w.trigger === undefined || w.trigger === 'enter') && !listOf(w.at).length) {
+                err(cx, F, at(p, 'at'), 'enter windows need at least one place');
+            } else refList(cx, F, at(p, 'at'), w.at, cx.places, 'place');
             optCond(cx, F, at(p, 'when'), w.when);
             optInt(cx, F, at(p, 'instances'), w.instances, 1);
             optInt(cx, F, at(p, 'cooldown'), w.cooldown, 0);
@@ -629,6 +653,15 @@
         checkRules(cx);
         checkWindows(cx);
         checkAi(cx);
+        // A pool member gains an inventory look command only if declared as an item or granted by an effect.
+        cx.things.forEach(id => {
+            if (verbTarget(cx, id) === 'none') return;
+            if (cx.people.has(id)) err(cx, 'things', id, 'look:' + id + ' also names a person');
+            if (cx.inventory.has(id)) err(cx, 'things', id, 'look:' + id + ' also names an inventory item');
+        });
+        cx.people.forEach(id => {
+            if (cx.inventory.has(id)) err(cx, 'people', id, 'look:' + id + ' also names an inventory item');
+        });
     }
 
     function check(files) {

@@ -187,5 +187,6 @@
   "startrader.help.money.p3": "Portar sparar bränsle och dagar. Flyg inom 600 enheter från en, sakta in under 120 u/s och tryck på J. Avgiften är 400 till 900 krediter, om du inte har ett portpass. Ett pass kostar 150 000 på ett kontor med tekniknivå 6 eller mer.",
   "startrader.help.money.p4": "Du kan hoppa längs en hyperled med för lite bränsle, men spelet frågar först. Hoppet skadar skrovet, tömmer tanken och tar 1,5 gånger så lång tid.",
   "startrader.help.money.p5": "I hamnarna hos en fraktion i krig kostar bränsle 20 % mer, reparationer 25 % mer och försäkring 50 % mer. Innehavare av kaperbrev mot den fraktionen avvisas, liksom allierade till dess fiende med anseende under 20. Kaperkontrakt slutar med sitt krig och betalar för de nedskjutningar du gjorde.",
-  "startrader.help.money.p6": "Nödrop: välj Hjälp dem, så markeras skeppet. Flyg dit och sakta in under 60 u/s inom 250 enheter. Du kan tjäna en belöning eller flyga in i en piratfälla. En skanner kan kontrollera anropet först. Chartervillkoren finns på förvaltningskontoret, och dina mål på kortet under fliken Skepp."
+  "startrader.help.money.p6": "Nödrop: välj Hjälp dem, så markeras skeppet. Flyg dit och sakta in under 60 u/s inom 250 enheter. Du kan tjäna en belöning eller flyga in i en piratfälla. En skanner kan kontrollera anropet först. Chartervillkoren finns på förvaltningskontoret, och dina mål på kortet under fliken Skepp.",
+  "startrader.help.key.pulse": "Sköldpuls · blockera i rätt ögonblick för att ladda skölden"
 }

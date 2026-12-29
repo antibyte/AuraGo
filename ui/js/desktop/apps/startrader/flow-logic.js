@@ -17,7 +17,7 @@
         pause: 'openPause', map: 'openMap', status: 'openStatus', help: 'openHelp', view: 'toggleView', hail: 'hail', dock: 'dock',
         jump: 'jump', autopilot: 'autopilot', cruise: 'cruise', board: 'board', target_next: 'targetHostile',
         target_nearest: 'targetNearest', target_cycle: 'targetNext', warp: 'warp', zoom_in: 'zoomIn', zoom_out: 'zoomOut',
-        cloak: 'cloak', sos: 'sos', next_step: 'nextStep'
+        cloak: 'cloak', pulse: 'pulse', sos: 'sos', next_step: 'nextStep'
     };
     const DT = 1 / 60;
     const MAX_STEPS = 30;
@@ -137,7 +137,7 @@
         explode: ['view', 'sfx'], kill: ['view', 'hud'], crime: ['sfx', 'hud'], death: ['view'], spawn: ['view', 'hud'],
         despawn: ['view'], jumpin: ['view', 'sfx'], jumpout: ['view', 'sfx'], dock: [], launch: ['view', 'sfx'], pod: ['view'],
         scoop: ['view', 'sfx', 'hud'], board: [], hail: ['sfx', 'hud'], msg: ['sfx', 'hud'], alarm: ['sfx', 'hud'],
-        charge: ['sfx', 'hud'], cruise: ['sfx', 'hud'], warp: ['hud'],
+        charge: ['sfx', 'hud'], cruise: ['sfx', 'hud'], warp: ['hud'], pulse: ['view', 'sfx'],
         rock: ['view', 'sfx'], signal: ['sfx', 'hud'], legend: ['view', 'sfx', 'hud']
     };
     const ROUTE_ORDER = ['view', 'sfx', 'hud', 'law', 'missions'];

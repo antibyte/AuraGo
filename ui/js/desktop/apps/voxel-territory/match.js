@@ -41,6 +41,7 @@ import { seconds, workView } from './fieldwork.js';
 import { climbAccess, approach } from './landscape.js';
 import { ladderLayout } from './rungs.js';
 import { loadout, hasFlame, primary, profile, slots, finishReload, reload, LAUNCH_INTERVAL } from './loadout.js';
+import { prepareDamage } from './collapse.js';
 import { activate, blast, equipmentView, equipmentTick, projectileTick, impactCover, unavailable } from './devices.js';
 import { personnel } from './personnel.js';
 
@@ -58,10 +59,10 @@ export function createMatch({
     xp = emptySkills(),
     mode = 'objective',
     attack = index % 2,
-} = {}, previousActors) {
+} = {}, previousActors, preparedWorld) {
     const teamSize = teamSizeOf(requestedSize);
     const launcherOnly = mode === 'panzerfaust';
-    const world = makeWorld(index, launcherOnly),
+    const world = preparedWorld ?? makeWorld(index, launcherOnly, arena(mode)),
         site = world.site;
     const g = {
         index,
@@ -148,8 +149,6 @@ export function createMatch({
     if (arena(mode)) {
         g.duration = launcherOnly ? PANZER_SECONDS : 180;
         if (launcherOnly) g.packs = g.packs.filter(p => p.kind === 'health');
-        world.open = true;
-        rebuild(world);
     }
     for (const a of g.actors) spawn(g, a);
     if (arena(mode)) g.objective = { x: 0, z: 0, kind: mode };
@@ -267,7 +266,9 @@ export function spawn(g, a) {
         next: 0,
         down: 0,
         respawn: 0,
-        shield: g.time + 2,
+        shield: (g.tick + 5 / STEP) * STEP,
+        // A longer shield must not delay the bots' opening equipment choices.
+        deviceAt: a.human ? 0 : g.time + 2,
         target: null,
         goal: null,
         job: 'run',
@@ -356,7 +357,7 @@ function changeStage(g, n) {
     if (g.world.pass) startLeg(g.objective, previous);
     if (n === 2) {
         g.world.open = true;
-        rebuild(g.world);
+        rebuild(g.world, true);
     }
     syncConvoy(g);
     for (const a of g.actors) {
@@ -410,7 +411,7 @@ function finish(g, team) {
             botsOnly: g.online ? true : g.botsOnly,
             attack: 1 - g.attack,
             xp: g.xp,
-        }, g.actors);
+        }, g.actors, g.online?.returnWorld);
         next.leg = 1;
         next.first = first;
         next.duration = first.time;
@@ -478,7 +479,7 @@ export function fire(g, a, spread = 0, intended, zoom = false) {
     const sway = zoom && gun.key === 'scope' ? breath(a, g.time) : null;
     const heat = bloom(a, gun, g.time);
     if (spread) spread = spread * gun.spread * (1 + 0.09 * heat) + heat * 0.002;
-    if (!a.human) spread *= botAimAdjustment(a.target, g.difficulty).spread;
+    if (!a.human) spread *= botAimAdjustment(a.target, g.difficulty).spread * (g.online ? 1.05 : 1);
     if (rank(a.xp[ACCURACY]) >= 3) spread *= 0.65;
     const yaw = a.yaw + (sway?.yaw ?? 0) + (g.random() - 0.5) * spread,
         pitch = a.pitch + (sway?.pitch ?? 0) + (g.random() - 0.5) * spread;
@@ -502,7 +503,7 @@ export function fire(g, a, spread = 0, intended, zoom = false) {
         if (b === a || (!b.hp && b.down <= g.time) || b.shield > g.time) continue;
         const old = past && past.actors[b.id];
         if (old && (old.life !== b.life || old.generation !== b.generation || !!old.hp !== !!b.hp ||
-            old.shield > past.tick / 120)) continue;
+            old.shield > past.tick * STEP)) continue;
         let near = null;
         if (b.hp && b.human) {
             near = ears ? {} : impact;
@@ -860,6 +861,7 @@ function objectiveTick(g, dt) {
 }
 export function step(g, local = {}) {
     if (g.winner !== -1) return;
+    if (g.world.serverTick != null) prepareDamage(g.world, g.tick);
     g.tick++;
     g.time = g.tick * STEP;
     if (g.world.pass) shutterTick(g);

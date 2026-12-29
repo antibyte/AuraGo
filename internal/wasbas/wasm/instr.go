@@ -19,6 +19,7 @@ const (
 	OpReturn
 	OpCall
 	OpCallIndirect
+	OpReturnCall
 )
 
 // Parametric opcodes 0x1A..0x1C.
@@ -198,12 +199,13 @@ const (
 	OpI64Extend32S
 )
 
-// Reference opcodes 0xD0..0xD3.
+// Reference opcodes 0xD0..0xD4.
 const (
 	OpRefNull byte = 0xD0 + iota
 	OpRefIsNull
 	OpRefFunc
 	OpRefEq
+	OpRefAsNonNull
 )
 
 // Prefix bytes.
@@ -347,6 +349,11 @@ func (a *Asm) Call(f uint32) {
 	a.u32(f)
 }
 
+func (a *Asm) ReturnCall(f uint32) {
+	a.Op(OpReturnCall)
+	a.u32(f)
+}
+
 func (a *Asm) LocalGet(i uint32) {
 	a.Op(OpLocalGet)
 	a.u32(i)
@@ -411,6 +418,8 @@ func (a *Asm) RefNull(h HeapType) {
 func (a *Asm) RefIsNull() { a.Op(OpRefIsNull) }
 
 func (a *Asm) RefEq() { a.Op(OpRefEq) }
+
+func (a *Asm) RefAsNonNull() { a.Op(OpRefAsNonNull) }
 
 func (a *Asm) gc(sub uint32, imms ...uint32) {
 	a.Op(OpPrefixGC)

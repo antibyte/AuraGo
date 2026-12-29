@@ -1,0 +1,58 @@
+{
+  "pinout": "tda7000",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 16,
+        "power": 1,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "MUTE_CAP",
+          "type": "signal",
+          "ref": "Philips TDA7000, May 1992, figs. 1 and 5"
+        },
+        {
+          "number": "5",
+          "name": "VP",
+          "type": "power",
+          "ref": "Philips TDA7000, May 1992, figs. 1 and 5"
+        },
+        {
+          "number": "10",
+          "name": "C_IF4",
+          "type": "signal",
+          "ref": "Philips TDA7000, May 1992, figs. 1 and 5"
+        },
+        {
+          "number": "15",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Philips TDA7000, May 1992, figs. 1 and 5"
+        },
+        {
+          "number": "18",
+          "name": "CORR_CAP",
+          "type": "signal",
+          "ref": "Philips TDA7000, May 1992, figs. 1 and 5"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "DIP-18",
+          "ref": "Philips TDA7000, May 1992, figs. 1 and 5"
+        },
+        {
+          "param": "interface",
+          "text": "FM / FLL",
+          "ref": "Philips TDA7000, May 1992, figs. 1 and 5"
+        }
+      ]
+    }
+  ]
+}

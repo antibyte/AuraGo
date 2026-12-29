@@ -9,6 +9,8 @@
         for (const id of themes) {
             if (key.startsWith(id + ':')) { theme = id; key = key.slice(id.length + 1); break; }
         }
+        // Private installed assets stay in the shell. Embedded SDK frames use the bundled fallback.
+        if (/^icons_[a-f0-9]{32}$/.test(theme)) theme = 'papirus';
         const manifest = (manifests || {})[theme];
         if (!manifest) return '';
         const aliases = manifest.aliases || {};

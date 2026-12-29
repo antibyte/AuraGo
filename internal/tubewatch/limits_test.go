@@ -44,7 +44,7 @@ func TestSaveChannelSettingsKeepsPollerState(t *testing.T) {
 	}
 	stale, _ := st.Channel(ctx, testChannel)
 	future := now.Add(3 * time.Hour)
-	if err := st.SaveChannelPoll(ctx, Channel{ID: testChannel, Status: ChannelError, LastError: "boom", Failures: 3, NextPollAt: future}); err != nil {
+	if _, err := st.SaveChannelPoll(ctx, Channel{ID: testChannel, Status: ChannelError, LastError: "boom", Failures: 3, NextPollAt: future}); err != nil {
 		t.Fatal(err)
 	}
 	stale.Mode = ModeNotify
@@ -65,7 +65,7 @@ func TestUpdateChannelPreservesPollerErrorState(t *testing.T) {
 		t.Fatal(err)
 	}
 	future := now.Add(2 * time.Hour).Truncate(time.Second)
-	if err := svc.Store().SaveChannelPoll(ctx, Channel{ID: testChannel, Status: ChannelError, LastError: "x", Failures: 2, NextPollAt: future}); err != nil {
+	if _, err := svc.Store().SaveChannelPoll(ctx, Channel{ID: testChannel, Status: ChannelError, LastError: "x", Failures: 2, NextPollAt: future}); err != nil {
 		t.Fatal(err)
 	}
 	got, err := svc.UpdateChannel(ctx, testChannel, ChannelPatch{Mode: ptr(ModeNotify)})
@@ -76,7 +76,18 @@ func TestUpdateChannelPreservesPollerErrorState(t *testing.T) {
 	if err != nil || got.Status != ChannelPending || got.NextPollAt.After(time.Now()) {
 		t.Fatalf("shorts on = %+v, %v", got, err)
 	}
-	_ = svc.Store().SaveChannelPoll(ctx, Channel{ID: testChannel, Status: ChannelError, NextPollAt: future})
+	// The re-seed bumped the generation, so the poll result must be written for the current generation.
+	cur, err := svc.Store().Channel(ctx, testChannel)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cur.Status, cur.NextPollAt, cur.LastError, cur.Failures = ChannelError, future, "", 0
+	if applied, err := svc.Store().SaveChannelPoll(ctx, cur); err != nil || !applied {
+		t.Fatalf("poll after re-seed: applied=%v, %v", applied, err)
+	}
+	if stale, err := svc.Store().SaveChannelPoll(ctx, Channel{ID: testChannel, Status: ChannelOK}); err != nil || stale {
+		t.Fatalf("stale generation poll was applied: %v, %v", stale, err)
+	}
 	got, err = svc.UpdateChannel(ctx, testChannel, ChannelPatch{IncludeShorts: ptr(true), Paused: ptr(true)})
 	if err != nil || got.Status != ChannelError || !got.NextPollAt.Equal(future) || !got.Paused {
 		t.Fatalf("shorts already on + pause = %+v, %v", got, err)

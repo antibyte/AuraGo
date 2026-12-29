@@ -165,3 +165,52 @@ func TestTubeWatchWorkerMissingVideoIsFinal(t *testing.T) {
 		t.Fatalf("pending delivery of a missing video: %+v", b)
 	}
 }
+
+// chainBlockingSource answers only when its context ends, like a source that hangs until the round's deadline.
+type chainBlockingSource struct {
+	name  string
+	calls int
+}
+
+func (f *chainBlockingSource) Name() string                   { return f.name }
+func (f *chainBlockingSource) Available(context.Context) bool { return true }
+func (f *chainBlockingSource) Fetch(ctx context.Context, _ Video, _ Settings) (Transcript, error) {
+	f.calls++
+	<-ctx.Done()
+	return Transcript{}, ctx.Err()
+}
+
+// TestTubeWatchWorkerTranscriptTimeoutRetries pins the round deadline as a temporary failure: the job comes
+// back after the minimum gap and ends as failed only after workerTranscriptTries rounds, instead of ending
+// with a verdict about the transcript that no source ever gave.
+func TestTubeWatchWorkerTranscriptTimeoutRetries(t *testing.T) {
+	st := newWorkerFakeStore()
+	st.addVideo("AAAAAAAAAAA", Job{State: JobQueued, NextRunAt: workerTestBase})
+	now := workerTestBase
+	old := workerTranscriptTimeout
+	workerTranscriptTimeout = 10 * time.Millisecond
+	defer func() { workerTranscriptTimeout = old }()
+	src := &chainBlockingSource{name: "stt"}
+	w := newWorkerForTest(st, Settings{DailyCap: 20, STTFallback: true}, &now, src,
+		func(context.Context, SummaryRequest) (Summary, error) {
+			t.Error("a round that ran out of time must not summarize")
+			return Summary{}, nil
+		}, nil)
+	for round := 1; round <= workerTranscriptTries; round++ {
+		w.tick(context.Background())
+		j := st.jobs["AAAAAAAAAAA"]
+		if round < workerTranscriptTries {
+			if j.State != JobQueued || j.CaptionTries != round || !j.NextRunAt.Equal(now.Add(chainMinRetryGap)) {
+				t.Fatalf("round %d: %+v", round, j)
+			}
+			now = now.Add(chainMinRetryGap)
+			continue
+		}
+		if j.State != JobFailed || j.Reason != "transcript_failed" || j.CaptionTries != workerTranscriptTries {
+			t.Fatalf("round %d: %+v", round, j)
+		}
+	}
+	if src.calls != workerTranscriptTries {
+		t.Fatalf("source fetched %d times, want %d", src.calls, workerTranscriptTries)
+	}
+}

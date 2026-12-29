@@ -68,9 +68,10 @@ function marksmanship() {
     assert.ok(Math.abs(breath(sniper, s.time).yaw) < Math.abs(offset.yaw) * 0.1);
 }
 
-function duel(difficulty, botsOnly) {
+function duel(difficulty, botsOnly, online = false) {
     // The same roster slot can be a human or a watched bot.
     const g = createMatch({ difficulty, botsOnly, team: difficulty % 2, teamSize: 8 });
+    if (online) g.online = { orders: [null, null], credit() {} };
     g.time = 10;
     for (const actor of g.actors) actor.hp = actor.shield = 0;
     const target = g.actors[g.player], bot = g.actors.find(a => a.team !== target.team);
@@ -100,6 +101,11 @@ function difficultyLevels() {
         assert.equal(peer.delay, baseline);
         assert.equal(player.delay, baseline + extra);
         assert.ok(Math.abs(player.error / peer.error - spread) < 1e-6);
+        for (const [botsOnly, offline] of [[true, peer], [false, player]]) {
+            const online = duel(level, botsOnly, true);
+            assert.equal(online.delay, offline.delay);
+            assert.ok(Math.abs(online.error / offline.error - 1.05) < 1e-6);
+        }
     }
 }
 

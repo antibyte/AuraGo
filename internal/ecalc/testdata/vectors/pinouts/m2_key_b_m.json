@@ -1,0 +1,97 @@
+{
+  "pinout": "m2_key_b_m",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 38,
+        "power": 16,
+        "ground": 23,
+        "data": 30,
+        "io": 15,
+        "nc": 12
+      },
+      "pins": [
+        {
+          "number": "B1",
+          "name": "CONFIG_3",
+          "type": "signal",
+          "ref": "PCI-SIG PCI Express M.2 Specification rev. 4.0 v1.0, Tables 5-6 and 5-8 pp. 219, 222 · rev. 1.0 Fig. 51, top-mount layout"
+        },
+        {
+          "number": "B2",
+          "name": "3V3",
+          "type": "power",
+          "ref": "PCI-SIG PCI Express M.2 Specification rev. 4.0 v1.0, Tables 5-6 and 5-8 pp. 219, 222 · rev. 1.0 Fig. 51, top-mount layout"
+        },
+        {
+          "number": "B3",
+          "name": "GND",
+          "type": "ground",
+          "ref": "PCI-SIG PCI Express M.2 Specification rev. 4.0 v1.0, Tables 5-6 and 5-8 pp. 219, 222 · rev. 1.0 Fig. 51, top-mount layout"
+        },
+        {
+          "number": "B7",
+          "name": "USB_D+",
+          "type": "data",
+          "ref": "PCI-SIG PCI Express M.2 Specification rev. 4.0 v1.0, Tables 5-6 and 5-8 pp. 219, 222 · rev. 1.0 Fig. 51, top-mount layout"
+        },
+        {
+          "number": "B10",
+          "name": "GPIO9/DAS/DSS/LED1#",
+          "type": "io",
+          "ref": "PCI-SIG PCI Express M.2 Specification rev. 4.0 v1.0, Tables 5-6 and 5-8 pp. 219, 222 · rev. 1.0 Fig. 51, top-mount layout"
+        },
+        {
+          "number": "B42",
+          "name": "GPIO1/SMB_DATA",
+          "type": "io",
+          "ref": "PCI-SIG PCI Express M.2 Specification rev. 4.0 v1.0, Tables 5-6 and 5-8 pp. 219, 222 · rev. 1.0 Fig. 51, top-mount layout"
+        },
+        {
+          "number": "B56",
+          "name": "NC",
+          "type": "nc",
+          "ref": "PCI-SIG PCI Express M.2 Specification rev. 4.0 v1.0, Tables 5-6 and 5-8 pp. 219, 222 · rev. 1.0 Fig. 51, top-mount layout"
+        },
+        {
+          "number": "B75",
+          "name": "CONFIG_2",
+          "type": "signal",
+          "ref": "PCI-SIG PCI Express M.2 Specification rev. 4.0 v1.0, Tables 5-6 and 5-8 pp. 219, 222 · rev. 1.0 Fig. 51, top-mount layout"
+        },
+        {
+          "number": "M1",
+          "name": "GND",
+          "type": "ground",
+          "ref": "PCI-SIG PCI Express M.2 Specification rev. 4.0 v1.0, Tables 5-6 and 5-8 pp. 219, 222 · rev. 1.0 Fig. 51, top-mount layout"
+        },
+        {
+          "number": "M34",
+          "name": "USB_D+/NC",
+          "type": "data",
+          "ref": "PCI-SIG PCI Express M.2 Specification rev. 4.0 v1.0, Tables 5-6 and 5-8 pp. 219, 222 · rev. 1.0 Fig. 51, top-mount layout"
+        },
+        {
+          "number": "M75",
+          "name": "GND",
+          "type": "ground",
+          "ref": "PCI-SIG PCI Express M.2 Specification rev. 4.0 v1.0, Tables 5-6 and 5-8 pp. 219, 222 · rev. 1.0 Fig. 51, top-mount layout"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Socket 2 / Socket 3 · 0.5 mm",
+          "ref": "PCI-SIG PCI Express M.2 Specification rev. 4.0 v1.0, Tables 5-6 and 5-8 pp. 219, 222 · rev. 1.0 Fig. 51, top-mount layout"
+        },
+        {
+          "param": "interface",
+          "text": "PCIe / SATA / USB",
+          "ref": "PCI-SIG PCI Express M.2 Specification rev. 4.0 v1.0, Tables 5-6 and 5-8 pp. 219, 222 · rev. 1.0 Fig. 51, top-mount layout"
+        }
+      ]
+    }
+  ]
+}

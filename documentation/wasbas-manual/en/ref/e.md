@@ -1256,7 +1256,7 @@ Gives the entity a physics body, with [[AddBody]].
 
 #### Parameters
 - *kind* — `"dynamic"`, `"static"` or `"kinematic"`.
-- *shape* — `"box"`, `"sphere"`, `"capsule"`, `"cylinder"`, `"cone"`, `"hull"` or `"mesh"`.
+- *shape* — `"auto"`, `"box"`, `"sphere"`, `"capsule"`, `"cylinder"`, `"cone"`, `"hull"` or `"mesh"`.
 - *mass* — the mass in kilograms, a `Double` that defaults to 1.
 
 #### Remarks

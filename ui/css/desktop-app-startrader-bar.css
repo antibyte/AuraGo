@@ -478,6 +478,16 @@
     color: rgba(244, 230, 200, 0.62);
 }
 
+.stt-app .stt-actbar-btn[data-action="pulse"],
+.stt-app .stt-touch-btn[data-action="pulse"] {
+    color: #b6ffff;
+    background: linear-gradient(155deg, #164762, #0d293e);
+    border-color: #52d9ed;
+    box-shadow: inset 0 0 12px #58ecfb22;
+}
+.stt-app .stt-actbar-btn[data-action="pulse"][aria-disabled="true"],
+.stt-app .stt-touch-btn[data-action="pulse"][aria-disabled="true"] { opacity: .8; border-color: #497990; background: #14213e; }
+
 /* ---- touch: the thumbs have their own buttons, only the big one stays ------------------------------------------------------------------------ */
 .stt-app:has(.stt-touch:not([hidden])) .stt-actbar {
     left: 0;

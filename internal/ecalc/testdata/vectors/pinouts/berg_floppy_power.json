@@ -1,0 +1,98 @@
+{
+  "pinout": "berg_floppy_power",
+  "variants": [
+    {
+      "variant": "atx",
+      "counts": {
+        "power": 2,
+        "ground": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "+5V",
+          "type": "power",
+          "ref": "Intel Power Supply Design Guide, rev. 1.31, table 18 · TEAC FD-235HF, table 7.2-2"
+        },
+        {
+          "number": "2",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Intel Power Supply Design Guide, rev. 1.31, table 18 · TEAC FD-235HF, table 7.2-2"
+        },
+        {
+          "number": "3",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Intel Power Supply Design Guide, rev. 1.31, table 18 · TEAC FD-235HF, table 7.2-2"
+        },
+        {
+          "number": "4",
+          "name": "+12V",
+          "type": "power",
+          "ref": "Intel Power Supply Design Guide, rev. 1.31, table 18 · TEAC FD-235HF, table 7.2-2"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "AMP 171822-4 · 2.50 mm",
+          "ref": "Intel Power Supply Design Guide, rev. 1.31, table 18 · TEAC FD-235HF, table 7.2-2"
+        },
+        {
+          "param": "interface",
+          "text": "ATX / FDD",
+          "ref": "Intel Power Supply Design Guide, rev. 1.31, table 18 · TEAC FD-235HF, table 7.2-2"
+        }
+      ]
+    },
+    {
+      "variant": "teac",
+      "counts": {
+        "power": 1,
+        "ground": 2,
+        "nc": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "+5V",
+          "type": "power",
+          "ref": "Intel Power Supply Design Guide, rev. 1.31, table 18 · TEAC FD-235HF, table 7.2-2"
+        },
+        {
+          "number": "2",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Intel Power Supply Design Guide, rev. 1.31, table 18 · TEAC FD-235HF, table 7.2-2"
+        },
+        {
+          "number": "3",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Intel Power Supply Design Guide, rev. 1.31, table 18 · TEAC FD-235HF, table 7.2-2"
+        },
+        {
+          "number": "4",
+          "name": "NC",
+          "type": "nc",
+          "ref": "Intel Power Supply Design Guide, rev. 1.31, table 18 · TEAC FD-235HF, table 7.2-2"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "AMP 171822-4 · 2.50 mm",
+          "ref": "Intel Power Supply Design Guide, rev. 1.31, table 18 · TEAC FD-235HF, table 7.2-2"
+        },
+        {
+          "param": "interface",
+          "text": "ATX / FDD",
+          "ref": "Intel Power Supply Design Guide, rev. 1.31, table 18 · TEAC FD-235HF, table 7.2-2"
+        }
+      ]
+    }
+  ]
+}

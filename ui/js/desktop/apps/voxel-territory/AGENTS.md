@@ -12,12 +12,17 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   host supplies `ctx.multiplayerServer`. Keep AuraGo sessions out of game requests.
   `online-menu.js` owns registration, recovery and team chat. `online-profile.js` holds
   the signing key in IndexedDB. Never log keys, tickets, recovery codes or messages.
+  Keep a single Back control for both clicks and Escape. From recovery with
+  an existing profile, return to team selection before the main menu.
   `online-connect.js` handles WebTransport and WebSocket fallback. `online-play.js` runs in
   the worker and owns reconnect, timing, input replay and seat changes. `online-state.js`
   rebuilds collision data and predicts local movement. `online-wire.js` specifies the
   shared inputs, acknowledged pose deltas and ordered region delivery.
   The sibling `voxel-territory-server` repository owns admission, authoritative play,
   filtered replication, persistence and the standalone web host.
+  Use `worldSteps` for staged map creation and `makeWorld` for immediate builds.
+  Both must produce identical colliders, ladder links and routing on all seven maps.
+  Recheck cached sight blockers against current geometry for every new ray.
   Explain the selected role above its kit in one or two localised sentences.
   `game.js` owns the lifecycle from menu to results and cleanup.
   Reserve the next frame before drawing so a single failed effect cannot
@@ -125,6 +130,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   wagon escort range (4.5 m) distinct from service range (3 m). Route engineers
   to a reachable side and send escorts back to an unattended vehicle.
   `erosion.js` owns shared facade openings, per-pane damage and solid subtraction.
+  Index breakable boxes at creation, including rubble. Expand their sector bounds
+  by the largest blast radius and preserve the original wall order. Hill cuts share
+  half-metre rows along Z. Check exact bounds and opening ticks before accepting a ray.
   `physics.js` dispatches complete navigation fields, support searches and joint
   constraint passes to the embedded Rust module in `physics-data.js`. Keep a
   JavaScript equivalent for blocked WebAssembly or oversized inputs. Cache
@@ -420,6 +428,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   branches with unchanged ancestry. Pack the active unindexed vertex range.
   Sort alpha surfaces and surviving window boxes back to front within each
   render order. Keep cutouts, additive draws and volumetric effects separate.
+  Test camera and sun bounds independently. Skip shadow-only work when
+  the current pass graph omits the sun map. Use local box bounds directly
+  only on untransformed static batches. Enclose the full movement of foam.
   `gpu-pipelines.js` owns bindings and classic render/compute layouts.
   `webgpu.js` prepares the optional `gpu-ultra.js` pipelines once per device
   on demand. Keep a cold device selectable (`rayAvailable`) and report
@@ -465,7 +476,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   outdoor airstrike bounce across both renderers, suppress it in reduced
   motion and reset the pool on replay, expiry or return to the menu.
   `district.js` and `landmarks.js` supply original procedural street furniture,
-  trade signs, distant ridges and site models. `rooftops.js` seats equipment
+  trade signs, distant ridges and site models. Keep every decorative ridge box
+  outside the perimeter walls in both detail levels, including at the corners.
+  `rooftops.js` seats equipment
   on intact roofs in the building's cuttable batch. Only chimney fittings
   belong on playable roofs. Keep the rooftop crossing and ladder exit clear.
   `outskirts.js` extends the scenery beyond the playable perimeter in the
@@ -759,6 +772,10 @@ levels and audiovisual material. Keep authored detail visible at first-person di
 - Keep rules independent of the renderer, clock and DOM. Use metres, Y up, X/Z map
   coordinates, a seeded random stream and 120 Hz steps. Support 8 or 16 per team
   in every offline format with one human, or all bots in self-play and Spectate.
+  With `world.serverTick`, prepare fracture grids and falling paths between damage
+  passes. Reject stale supports before committing a fracture. Finish trajectories
+  against release-time geometry before contact damage can start. Keep offline
+  damage independent of the server scheduler.
   Online, route controls by slot, generation and life. Only the server assigns seats,
   runs bots, resolves damage and awards XP. Never restore local progress to an online
   slot. Predict only unacknowledged movement for up to 500 ms. Reconcile visual
@@ -804,8 +821,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   medic's bent posture in `rules.js` and `world.js` during treatment.
 - Give a human target a small advantage on Easy and Normal. Add 80/50 ms
   respectively to the bot's reaction on acquiring a new target and widen
-  its firearm spread by 6/3%. Keep Hard, bot duels, Spectate, player
-  accuracy, hit volumes and damage unchanged.
+  its firearm spread by 6/3%. Online only, multiply all bots' firearm spread
+  by 1.05, including mounted guns. Keep offline bot duels, offline Hard,
+  player accuracy, hit volumes and damage unchanged.
 - Schedule wounded voices in match time on a separate random stream. Muting,
   decoding, radio priority and observer position cannot affect bot decisions.
   An available enemy bot within 5 m may turn to the cue. Require personal
@@ -1107,6 +1125,9 @@ search, before and after cuts.
   remember the choice locally. Apply it to both teams, including bots and both
   stopwatch legs. Use the match snapshot for the give-up hint and keep the
   option hidden in single-life rounds. Cycle living teammates with left and right clicks.
+  Protect each player and bot for five seconds on spawn, including online seat
+  handoffs. Medic revivals retain two seconds. An attack ends either protection.
+  Keep the bots' opening pause for special equipment at two seconds at most.
   Keep the local identity, input and simulation clock independent of the camera.
   Spectate is local and read-only. Keep camera controls out of the worker and
   reject commands in bot-only matches. Never update campaign progress or player
@@ -1296,7 +1317,12 @@ search, before and after cuts.
   `precipitation.js` keeps material in the two low bits of the local paving
   alpha channel and the highest remaining cover in the upper six. Update
   affected areas after cuts. Use this same mask for rain and both renderers.
+  Keep weather seeds in world space. Cull whole streaks before the roof
+  lookup and refresh the visible range on camera turns and zoom even at fixed time.
   Keep sheltered floors dry and wet soil rough with a faint grazing sheen.
+  On Ultra, ripple only nearby exposed pools in rain. Stop the ripples
+  under reduced motion. Share the classic WebGPU cloud profile between
+  the sky and reflection misses.
   On classic Ultra, keep depth-based reflections on wet paving, flat roofs and water.
   Blend into world-space radiance and sky where the depth buffer has no reliable hit.
   The ray-traced level traces its mirror rays instead.
@@ -1383,7 +1409,8 @@ search, before and after cuts.
   resumption, health pickup, deployment and both render paths in the feedback suite.
   Compare local routing with a full rebuild after overlapping blasts.
   Check opposite WebGPU views of tinted panes, including a cut in a batch.
-  The rule checks cover hit zones, shared supplies, revival and both respawn delays,
+  The rule checks cover hit zones, shared supplies, revival, both respawn delays,
+  spawn protection expiry and cancellation on attack,
   class progression, mobility, vehicle repair, launcher-only inventory, scoring
   and format transitions. Check prop cut replay, fire, low cover, route changes,
   resting fragments and repeated ground hits in the presentation tests. Specialist tests

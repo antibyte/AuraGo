@@ -1,0 +1,79 @@
+{
+  "pinout": "icm42688p",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "data": 2,
+        "nc": 4,
+        "signal": 3,
+        "power": 2,
+        "ground": 2,
+        "io": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "AP_SDO/AD0",
+          "type": "data",
+          "ref": "TDK InvenSense DS-000347, §4.1 Table 9 and Fig. 4 p. 19"
+        },
+        {
+          "number": "2",
+          "name": "RESV",
+          "type": "nc",
+          "ref": "TDK InvenSense DS-000347, §4.1 Table 9 and Fig. 4 p. 19"
+        },
+        {
+          "number": "4",
+          "name": "INT1/INT",
+          "type": "signal",
+          "ref": "TDK InvenSense DS-000347, §4.1 Table 9 and Fig. 4 p. 19"
+        },
+        {
+          "number": "5",
+          "name": "VDDIO",
+          "type": "power",
+          "ref": "TDK InvenSense DS-000347, §4.1 Table 9 and Fig. 4 p. 19"
+        },
+        {
+          "number": "6",
+          "name": "GND",
+          "type": "ground",
+          "ref": "TDK InvenSense DS-000347, §4.1 Table 9 and Fig. 4 p. 19"
+        },
+        {
+          "number": "8",
+          "name": "VDD",
+          "type": "power",
+          "ref": "TDK InvenSense DS-000347, §4.1 Table 9 and Fig. 4 p. 19"
+        },
+        {
+          "number": "9",
+          "name": "INT2/FSYNC/CLKIN",
+          "type": "io",
+          "ref": "TDK InvenSense DS-000347, §4.1 Table 9 and Fig. 4 p. 19"
+        },
+        {
+          "number": "14",
+          "name": "AP_SDA/SDIO/SDI",
+          "type": "data",
+          "ref": "TDK InvenSense DS-000347, §4.1 Table 9 and Fig. 4 p. 19"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "LGA-14",
+          "ref": "TDK InvenSense DS-000347, §4.1 Table 9 and Fig. 4 p. 19"
+        },
+        {
+          "param": "interface",
+          "text": "I³C / I²C / SPI",
+          "ref": "TDK InvenSense DS-000347, §4.1 Table 9 and Fig. 4 p. 19"
+        }
+      ]
+    }
+  ]
+}

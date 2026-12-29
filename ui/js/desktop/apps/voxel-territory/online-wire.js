@@ -76,8 +76,7 @@ export function posePacket(serial, tick, sequence, visible, bytes, base) {
             if (j === i + size) continue;
         }
         changed |= bit;
-        out.set(bytes.subarray(i, i + size), at);
-        at += size;
+        for (let j = i; j < i + size; j++) out[at++] = bytes[j];
     }
     d.setUint32(0, serial, true);
     d.setUint32(4, tick, true);

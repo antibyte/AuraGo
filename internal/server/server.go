@@ -354,6 +354,8 @@ type Server struct {
 	Detective                 *detective.Service
 	Newspaper                 *newspaper.Service
 	TubeWatch                 *tubewatch.Service
+	tubeWatchMu               sync.RWMutex // guards TubeWatch: a config reload starts and stops the service at runtime
+	tubeWatchLife             tubeWatchLifecycle
 	Mailer                    *mailer.Service
 	Flows                     *flows.Service
 	flowsCatalog              *flowCatalogEnv
@@ -789,6 +791,7 @@ func (s *Server) replaceConfigSnapshot(cfg *config.Config) {
 	RegisterLLMSecrets(cfg, s.Vault)
 	s.Cfg = cfg
 	s.cfgSnapshot.Store(cfg)
+	s.syncTubeWatch(cfg)
 	s.updateChibiPolicy(cfg)
 	s.systemGuard.signal()
 	if svc := s.desktopPolicyService.Load(); svc != nil { // after the snapshot, see getDesktopService
@@ -1280,7 +1283,7 @@ func Start(opts StartOptions) error {
 	s.initCYDCreator()
 	s.initDetective()
 	s.initNewspaper()
-	s.initTubeWatch(serverCtx)
+	s.startTubeWatch(serverCtx)
 	defer s.closeTubeWatch()
 	s.initDockerHosts()
 	s.initMailer(serverCtx)

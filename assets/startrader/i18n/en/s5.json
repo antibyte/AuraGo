@@ -106,5 +106,13 @@
   "startrader.guide.sub.sell_deal": "Press SELL at “Worth doing now”. The difference is your profit.",
   "startrader.guide.done.life": "Off duty: hire a crew and roll dice in the Cantina, or dig for ore in an asteroid belt.",
   "startrader.next.truce": "Surrender",
-  "startrader.bar.hint_truce": "costs {cost}"
+  "startrader.bar.hint_truce": "costs {cost}",
+  "startrader.guide.plan_buy": "Open the cargo planner. Compare profits and confirm a load. The buyer becomes your destination.",
+  "startrader.guide.plan_fly": "Choose “Fly to {dock}”. The ship follows the route until you take control or danger interrupts the flight.",
+  "startrader.guide.plan_sell": "Open the cargo planner and confirm the sale here. You keep the profit.",
+  "startrader.bar.pulse": "Shield pulse",
+  "startrader.bar.short_pulse": "Pulse",
+  "startrader.bar.tip_pulse": "Stops incoming enemy bolts and missiles for 0.72 s. Costs 25% energy. Block in the first 0.2 s to restore up to 12% shield.",
+  "startrader.bar.parry": "Perfect block · shield recharged",
+  "startrader.next.resume": "Resume route"
 }

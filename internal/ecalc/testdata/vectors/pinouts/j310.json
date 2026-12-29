@@ -1,0 +1,44 @@
+{
+  "pinout": "j310",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "D",
+          "type": "signal",
+          "ref": "Motorola J310, pin diagram, case 29"
+        },
+        {
+          "number": "2",
+          "name": "S",
+          "type": "signal",
+          "ref": "Motorola J310, pin diagram, case 29"
+        },
+        {
+          "number": "3",
+          "name": "G",
+          "type": "signal",
+          "ref": "Motorola J310, pin diagram, case 29"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "TO-92 · TO-226AA",
+          "ref": "Motorola J310, pin diagram, case 29"
+        },
+        {
+          "param": "interface",
+          "text": "N-JFET",
+          "ref": "Motorola J310, pin diagram, case 29"
+        }
+      ]
+    }
+  ]
+}

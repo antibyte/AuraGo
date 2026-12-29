@@ -128,7 +128,7 @@ Server-owned HTTP and cross-component integration contracts.
 - `POST /api/wasbas/build` accepts optional boolean `simd`. Only a Release request with that capability may use SIMD. Keep older requests scalar and preserve the build response and validation gates. Verify `TestWasBasBuildSIMDNegotiation`. The compiler contract lives in `../wasbas/AGENTS.md`.
 - `wasbas_build_cache.go` shares identical validated client builds only after authorization and project checks. Partition by authenticated session or bearer, or by random IDE window ID when login is disabled. Bypass reuse without a partition. Match every file, entry, profile and effective SIMD. Cancel work when the last waiter leaves. Retain only successful JSON responses in memory for up to two minutes, 32 entries and 16 MiB total. Preserve HTTP `no-store`. Verify `TestWasBasBuildCache` and `BenchmarkWasBasBuildHTTP`.
 - `TestWasBasGfxDevicesBrowser` runs compiled sprites in both forced WebGL2 and Canvas2D runners. Check the actual device, live mask, frame selection and mirrored, warped output alongside the original asset sprite.
-- `TestWasBasProjectLibraryBrowser` covers the 68 compiler examples and checks that Pinwheel and Breakwater start unsaved from the physics group.
+- `TestWasBasProjectLibraryBrowser` covers the 70 compiler examples and checks that Moonhop, Starbowl, Pinwheel and Breakwater start unsaved from the physics group.
 - Pass the requested language to both WasBas example endpoints. `internal/wasbas/examples` selects localized metadata for each field with English fallback. Verify list and detail parity with `TestExamplesAPI`.
 - `TestWasBasPico8Browser` runs the gallery console through the IDE. Check cartridge selection, pause, code edits, guest pixels and a confirmed text export followed by local re-import. Keep the default autoplay policy, start audio with real keyboard input and meter the Web Audio output for each game, mute and unmute.
 - `TestWasBasC64Browser` opens the C64 gallery example and checks the blue monitor, Night Flight's rendered colors, audible Space key and F4 return in the sandboxed player.
@@ -191,6 +191,7 @@ Server-owned HTTP and cross-component integration contracts.
 - Desktop PATCH `/api/desktop/file` and POST `/api/desktop/trash` include optional `undo_receipt` only for confirmed reversible moves. Trash restore `resolutions` may include an optional workspace-relative `destination` directory for ordinary entries; the service validates it against traversal, symlinks and protected Trash/Notes paths. POST `/api/desktop/file-undo` accepts `{receipt}` and returns the opposite receipt after rechecking Desktop write authority. Partial Trash failures use HTTP409 `partial_failure` with confirmed `moves`; `uncertain:true` marks an unconfirmed additional mutation and must not enter conflict replay. Typed unavailable/limit/uncertain outcomes use 410/413/502. Broadcast only path invalidations, never receipt tokens. Keep existing body bounds, CSRF and Desktop permission gates.
 - Desktop workspace GET requires read scope; POST CRUD requires admin scope. Settings PUT accepts an optional `revision`, required for session/global/by-space-wallpaper writes, and returns the authoritative `workspace` snapshot alongside legacy full settings. Missing/stale revisions are HTTP409 with `state`; readonly writes are423. Generic direct layout writes are rejected. Broadcast invalidations after commit; clients preserve live windows on reconciliation.
 - Invalid workspace/settings input retains its non-secret validation detail in `error` alongside the stable `workspace_invalid` code. Internal failures expose only their stable code. Verify the settings-handler and Retro-Net settings validation tests.
+- `/api/desktop/appearance` is Desktop admin-only, including asset reads. Omit the private library from lower-scope bootstrap projections. GET lists the local catalog or serves one opaque pack/item pair with fixed MIME, no-store, nosniff and isolated image policy. POST accepts one bounded upload, custom PNG or pinned catalog ID, PUT sets or clears an app override, DELETE removes a pack. Require same-origin browser writes, the normal read-only gates and one concurrent import. Broadcast only after commit. Verify `TestDesktopAppearanceHTTP` and `TestDesktopAppearanceBrowserOrigin`.
 - GET/HEAD `/api/desktop/wallpaper?path=...` requires Desktop read authority and serves the exact validated image bytes with type, length, nosniff and private/no-store headers. Stable `wallpaper_*` errors distinguish invalid path, missing file, bounds and malformed/mismatched content. Settings selection uses the same validator; ordinary file-preview handlers are unchanged.
 
 
@@ -1546,6 +1547,13 @@ Server-owned HTTP and cross-component integration contracts.
 - For email confirmation, expose sanitized structured outcomes: known AgentMail rejections include the HTTP status and release only that challenge; a 403 bounce suppression has its own actionable code. Transport/server ambiguity keeps its code and cooldown. Never return provider error bodies, credentials, recipient addresses or confirmation codes.
 - Verify with `go test ./internal/server -run TestNewspaper` (the WhatsApp delivery tests are `TestNewspaperWhatsApp*`) and the Newspaper browser test. Core state contracts live in `internal/newspaper/AGENTS.md`.
 
+### TubeWatch
+
+- `tubeWatchMu` guards the `TubeWatch` field; read it through `tubeWatchService()` and write it through `setTubeWatchService`. Start and stop never run under `CfgMu`: `syncTubeWatch` runs in `replaceConfigSnapshot` after the snapshot is published, records only the requested state (`tubeWatchLife.want`, `gen++`) and hands the work to `go applyTubeWatchState()`, which reads the newest request again under `tubeWatchLife.apply` and then starts or closes the service; the newest request wins. `startTubeWatch(ctx)` registers the server lifetime once and starts the initial service under the same lock, `closeTubeWatch` ends the lifecycle (no later publication starts it again) and waits for a running start or stop. Take the lifetime from `tubeWatchLife.ctx`; never read `integrationCtx` on that path.
+- `GET state` sends an `ETag` and answers `304` with an empty body for a matching `If-None-Match` (all header lines, joined); `Cache-Control: no-store` stays. An unchanged answer saves the body, not the work: the state and its capability probes are computed before the hash is compared. `tubeWatchDecodeBody` refuses a required body that is not a JSON object, so `null` cannot reset settings.
+- `tubeWatchCapabilities` uses the predicates of the transcript chain and the senders themselves (`tools.YtDlpAvailable` once for both transcript capabilities, `twYepReady` for both switches, budget and key, `twSTTReady`, `personAlertTelegramReady`, `personAlertDiscordReady`, `whatsAppOwnerReady`, `twNtfyReady`, `twPushoverReady`, `newspaperEmailAccountIn` for email accounts), so the settings dialog shows what will really happen.
+- Verify `go test ./internal/server -run TubeWatch` (`TestTubeWatchFollowsTheDesktopSwitch`, `TestTubeWatchNewestRequestWinsWithoutBlockingTheCaller`, `TestTubeWatchInitAndCapabilities`, `TestTubeWatchStateETagAndNotModified`, `TestTubeWatchSettingsPutRejectsEmptyBody`). The domain package is `internal/tubewatch`; the audit and its implementation status are in `documentation/audits/2026-12-28-tubewatch-audit.md`.
+
 ### HTTPS installation and transitions
 - All three TLS modes route `net/http` diagnostics through the supplied logger.
   Only an exact TLS-handshake `EOF` is Debug; truncated handshakes, certificate
@@ -2331,6 +2339,8 @@ depends on the API, SSE and error contracts below; its side is in `ui/js/desktop
 - Game Maker policy publication and agent phases, Detective reports, queued
   local missions, mission preparation and Virtual Computer tasks retain this
   ownership across HTTP completion. Server cancellation drains before stores close.
+- Run `TestDesktopSDKChannelUsesProductionLifecycleAndActions` with `AURAGO_RUN_BROWSER_SMOKE=1`.
+  Set `CHROME_BIN` to the browser executable outside the standard Windows Chrome or Edge locations.
 - Desktop HTTP/SDK file and archive contracts are in documentation/desktop-api.md.
   Keep archive writes create-only by default and return the actual path. Replacements need
   the observed version. An existing extraction target returns 409 `archive_destination_exists`.
@@ -2362,6 +2372,12 @@ depends on the API, SSE and error contracts below; its side is in `ui/js/desktop
 
 ## Verification
 
+- `TestLLMRouterIngressPrivacy` isolates the process-wide quota in a child
+  with a filtered environment. Only this child runs without the Game Maker
+  asset fixture. Keep both channel assertions and the 30-second deadline.
+- Generic camera saves reload the manager asynchronously. Wait for the new
+  stream in `Go2RTC.Config()` before checking its sources or releasing the
+  temporary Vault (`TestGo2RTCTuyaCameraCreationAndAccountSwitch`).
 - `preview_gateway.go` dispatches configured guest hosts outside the main-site
   auth/CSP router, after trusted-proxy normalization. One-use launch grants and
   host-only partitioned cookies retain resource and parent-session ownership;

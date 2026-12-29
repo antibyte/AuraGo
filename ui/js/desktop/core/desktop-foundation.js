@@ -25,6 +25,9 @@
         selectedIconIds: new Set(),
         contextMenu: null,
         contextMenuKeydown: null,
+        contextMenuPointerDown: null,
+        contextMenuTrigger: null,
+        contextMenuPointerOutside: false,
         windowMenus: new Map(),
         windowCleanups: new Map(),
         widgetCleanups: [],
@@ -335,6 +338,7 @@
         'accessibility.text_size': '100',
         'accessibility.high_contrast': 'false',
         'appearance.icon_theme': 'papirus',
+        'appearance.font': 'theme',
         'appearance.tela_folder_color': 'standard',
         'appearance.fluent_folder_color': 'standard',
         'appearance.fruity_mode': 'light',
@@ -471,15 +475,15 @@
 
     function iconAlias(name) { return ({ 'arrow-left': 'chevron-left', 'arrow-right': 'chevron-right' })[name] || ''; }
 
-    function themeIconPath(key, usage) {
-        return window.AuraDesktopIcons.path(state.iconThemeManifests, desktopSettings(), document.body.dataset.scheme, key, usage);
+    function themeIconPath(key, usage, size) {
+        return linuxIconPath(key, usage, size) || window.AuraDesktopIcons.path(state.iconThemeManifests, desktopSettings(), document.body.dataset.scheme, key, usage);
     }
 
-    function resolveIconSource(key, usage) {
+    function resolveIconSource(key, usage, size) {
         const normalized = normalizeIconName(key);
         if (!normalized) return { type: 'fallback' };
         if (!normalized.startsWith('sprite:')) {
-            const path = themeIconPath(normalized, usage);
+            const path = themeIconPath(normalized, usage, size);
             if (path) return { type: 'theme', path };
         }
         const spriteKey = normalized.startsWith('sprite:') ? normalized.slice('sprite:'.length) : normalized;
@@ -524,7 +528,10 @@
         // path (symbol fallback 16, themed artwork and sprites 42), and is tracked sizeless: refreshThemeIconElements renders
         // it again from what is recorded here, so recording a guessed size would resize the icon on the next refresh.
         const px = size || (usage === 'action' ? 16 : 0);
-        const track = markup => trackedIconMarkup(markup, key, fallback, className, px, usage);
+        const original = key;
+        const track = markup => trackedIconMarkup(markup, original, fallback, className, px, usage);
+        const app = typeof key === 'string' && key.startsWith('app:') && appById(key.slice(4));
+        if (app) key = appIconOverride(app) || (linuxIconPath(app.id, usage, px) && app.id) || defaultAppIconKey(app);
         if (usage === 'action') {
             const miniature = miniIconMarkup(key, className, px);
             if (miniature) return track(miniature);
@@ -533,9 +540,10 @@
         if (logoPath) {
             const pixels = Number(size || 42) || 42;
             const fallbackMarkup = iconMarkup('apps', fallback, className, size);
-            return `<span class="${esc(className)} vd-app-logo-icon" aria-hidden="true" style="width:${pixels}px;height:${pixels}px"><img src="${esc(logoPath.startsWith('/') ? versionedIconAssetPath(logoPath) : logoPath)}" alt="" loading="lazy" draggable="false" data-vd-logo-img="true" ondragstart="return false" onerror="this.hidden=true;this.nextElementSibling.hidden=false">${fallbackMarkup.replace('aria-hidden="true"', 'aria-hidden="true" hidden')}</span>`;
+            const markup = `<span class="${esc(className)} vd-app-logo-icon" aria-hidden="true" style="width:${pixels}px;height:${pixels}px"><img src="${esc(logoPath.startsWith('/') ? versionedIconAssetPath(logoPath) : logoPath)}" alt="" loading="lazy" draggable="false" data-vd-logo-img="true" ondragstart="return false" onerror="this.hidden=true;this.nextElementSibling.hidden=false">${fallbackMarkup.replace('aria-hidden="true"', 'aria-hidden="true" hidden')}</span>`;
+            return app ? track(markup) : markup;
         }
-        const source = resolveIconSource(key, usage);
+        const source = resolveIconSource(key, usage, px);
         if (source.type === 'theme') {
             return track(themedArtworkMarkup(source.path, key, fallback, className, px, usage === 'action'));
         }
@@ -551,10 +559,15 @@
         return app.icon && themeIconPath(app.icon) ? app.icon : '';
     }
     function iconForApp(app) {
+        // Keep the app identity on tracked icons, including open window headers.
+        return app ? 'app:' + app.id : 'apps';
+    }
+    function defaultAppIconKey(app) {
         if (!app) return 'apps';
         return themeBackedAppIconKey(app) || appLogoIconKey(app) || appIconKeys[app.id] || app.icon || 'apps';
     }
     function shortcutIconForApp(shortcut, app) {
+        if (app && (appIconOverride(app) || state.linuxOrder)) return iconForApp(app);
         const themed = themeBackedAppIconKey(app);
         if (themed) return themed;
         const appLogo = appLogoIconKey(app);
@@ -711,6 +724,8 @@
             'forma-studio': 'FormaStudioApp',
             'cyd-creator': 'CYDCreatorApp',
             settings: 'SettingsApp',
+            icons: 'DesktopAppearanceApp',
+            fonts: 'DesktopAppearanceApp',
             calculator: 'CalculatorApp',
             gallery: 'GalleryApp',
             'system-world': 'SysWorldApp',
@@ -793,6 +808,7 @@
         body.dataset.density = settingValue('appearance.density');
         window.AuraDesktopAccessibility?.apply(desktopSettings());
         body.dataset.iconTheme = settingValue('appearance.icon_theme');
+        syncDesktopAppearance();
         body.dataset.animations = settingValue('windows.animations');
         body.dataset.widgets = settingValue('desktop.show_widgets');
         body.dataset.iconSize = settingValue('desktop.icon_size');

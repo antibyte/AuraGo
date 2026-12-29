@@ -72,25 +72,27 @@ collider is measured from the entity's mesh at the moment of the call.
 
 #### Parameters
 - *entity* — the handle of a top-level entity with a shape: a primitive such as [[CreateCube]], a [[CreateMesh]] mesh
-  or a model from [[LoadMesh]].
+  or a model from [[LoadMesh]]. A pivot with mesh children can carry the body for the whole group.
 - *kind* — a `String`, in any case:
   - `"dynamic"` — gravity and collisions move the body, and [[ApplyImpulse]] and [[SetVelocity]] act on it;
   - `"static"` — the body never moves by itself, like a floor or a wall;
   - `"kinematic"` — the program moves the body with the transform builtins, and it pushes dynamic bodies aside.
-- *shape* — a `String`: `"box"`, `"sphere"`, `"capsule"`, `"cylinder"`, `"cone"`, `"hull"` or `"mesh"`.
+- *shape* — a `String`: `"auto"`, `"box"`, `"sphere"`, `"capsule"`, `"cylinder"`, `"cone"`, `"hull"` or `"mesh"`.
 - *mass* — the mass in kilograms, a `Double` that defaults to 1. It must be greater than 0. Only a dynamic body uses
   it.
 
 #### Errors
 - Compile error [[WB2501]] when *kind* or *shape* is a string literal that is not one of the words above.
 - Runtime error [[rt5]] (Illegal function call) when the entity does not exist, already has a body or has a parent;
-  when it is a pivot, camera, light, emitter, point cloud or [[FindChild]] child; when *kind* or *shape* is unknown;
+  when it is an empty pivot, camera, light, emitter, point cloud or [[FindChild]] child; when *kind* or *shape* is unknown;
   when *mass* is not greater than 0; and when a dynamic body asks for the shape `"mesh"`.
 - In the browser, runtime error [[rt5]] also when the entity has no usable geometry, for example a [[CreateMesh]] mesh
   without triangles, or a `"hull"` of fewer than 4 points.
 
 #### Remarks
-- The collider follows the bounding box of the mesh, times the entity's scale at the time of the call:
+- For a one-line shortcut use [[Physics3D]]. Its default `"auto"` fits a primitive or takes the convex hull of all
+  mesh parts, using a thin box for flat geometry.
+- The explicit shapes use the geometry and scale at the time of the call:
   - `"box"` uses the half sizes of the box;
   - `"sphere"` uses the largest half size as its radius;
   - `"capsule"`, `"cylinder"` and `"cone"` stand upright along Y, with the larger of the X and Z half sizes as their
@@ -120,7 +122,7 @@ ball resting: False
 ```
 
 ```basic runtime-error=5
-' A pivot has no shape, so it cannot have a body
+' An empty pivot has no shape
 Dim hub As Integer = CreatePivot()
 AddBody hub, "dynamic", "box"
 ```

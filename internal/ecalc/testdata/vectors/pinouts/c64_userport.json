@@ -1,0 +1,72 @@
+{
+  "pinout": "c64_userport",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "ground": 4,
+        "power": 3,
+        "signal": 6,
+        "data": 2,
+        "io": 9
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Commodore 64 port diagrams, p. 4 · C64 Wiki, User Port"
+        },
+        {
+          "number": "2",
+          "name": "+5V",
+          "type": "power",
+          "ref": "Commodore 64 port diagrams, p. 4 · C64 Wiki, User Port"
+        },
+        {
+          "number": "3",
+          "name": "/RESET",
+          "type": "signal",
+          "ref": "Commodore 64 port diagrams, p. 4 · C64 Wiki, User Port"
+        },
+        {
+          "number": "5",
+          "name": "SP1",
+          "type": "data",
+          "ref": "Commodore 64 port diagrams, p. 4 · C64 Wiki, User Port"
+        },
+        {
+          "number": "A",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Commodore 64 port diagrams, p. 4 · C64 Wiki, User Port"
+        },
+        {
+          "number": "C",
+          "name": "PB0",
+          "type": "io",
+          "ref": "Commodore 64 port diagrams, p. 4 · C64 Wiki, User Port"
+        },
+        {
+          "number": "N",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Commodore 64 port diagrams, p. 4 · C64 Wiki, User Port"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "2 × 12 · 3.96 mm",
+          "ref": "Commodore 64 port diagrams, p. 4 · C64 Wiki, User Port"
+        },
+        {
+          "param": "interface",
+          "text": "CIA 1 / CIA 2",
+          "ref": "Commodore 64 port diagrams, p. 4 · C64 Wiki, User Port"
+        }
+      ]
+    }
+  ]
+}

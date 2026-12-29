@@ -46,7 +46,7 @@
   "startrader.map.course_lost": "Il ne reste aucun parcours pour ce vaisseau. Trace-en un nouveau.",
   "startrader.map.gate_hint": "Prends le portail de {system} vers {galaxy}.",
   "startrader.map.gate_course": "Cap sur le portail",
-  "startrader.map.other_galaxy": "Une autre galaxie : tu peux regarder, mais pas planifier d’ici.",
+  "startrader.map.other_galaxy": "Choisis un système ou un port. La route passe par les portails de saut.",
   "startrader.map.open_galaxy": "Ouvrir la carte de la galaxie",
   "startrader.map.home_galaxy": "Tu es dans cette galaxie",
   "startrader.map.hops": "Sauts de portail",

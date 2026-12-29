@@ -74,7 +74,7 @@
         }
 
         const st = {
-            shown: false, convo: null, sim: null, full: '', start: 0, typing: false, raf: 0,
+            shown: false, convo: null, sim: null, full: '', elapsed: 0, typing: false,
             lockUntil: 0, lastType: 0, typeChars: 0, revealed: 0, mood: 0, flapAt: 0, choices: []
         };
 
@@ -178,13 +178,6 @@
             restEl.textContent = st.full.slice(n);
         }
 
-        function stopLoop() {
-            if (st.raf) {
-                root.cancelAnimationFrame(st.raf);
-                st.raf = 0;
-            }
-        }
-
         function typeSound(prev, next, now) {
             for (let i = prev; i < next; i++) {
                 if (st.full.charAt(i) !== ' ' && st.full.charAt(i) !== '\n') st.typeChars++;
@@ -196,15 +189,12 @@
             }
         }
 
-        function tick() {
-            st.raf = 0;
+        // The flow only advances visible screens while the window is active.
+        function tick(dt) {
             if (!st.shown || !st.typing) return;
-            if (ctx.isActive && !ctx.isActive()) {
-                st.raf = root.requestAnimationFrame(tick);
-                return;
-            }
+            st.elapsed += dt * 1000;
             const now = nowMs();
-            const n = revealCount(st.full.length, now - st.start, CPS);
+            const n = revealCount(st.full.length, st.elapsed, CPS);
             if (n !== st.revealed) {
                 typeSound(st.revealed, n, now);
                 setShown(n);
@@ -213,16 +203,14 @@
                 completeText();
                 return;
             }
-            const mood = Math.floor((now - st.start) / FLAP_MS) % 2 === 0 ? 0 : 1;
+            const mood = Math.floor(st.elapsed / FLAP_MS) % 2 === 0 ? 0 : 1;
             if (mood !== st.mood) {
                 st.mood = mood;
                 paintPic();
             }
-            st.raf = root.requestAnimationFrame(tick);
         }
 
         function completeText() {
-            stopLoop();
             st.typing = false;
             setShown(st.full.length);
             st.mood = st.convo ? (st.convo.mood | 0) : 0;
@@ -276,7 +264,6 @@
             clear(choicesEl);
             choicesEl.hidden = true;
             st.choices = [];
-            stopLoop();
             if (playOpen && ctx.sfx) ctx.sfx.play('hail_chime');
             if (reduced() || !st.full.length) {
                 st.typing = false;
@@ -288,13 +275,12 @@
                 return;
             }
             st.typing = true;
-            st.start = nowMs();
+            st.elapsed = 0;
             st.mood = 0;
             hintEl.hidden = false;
             textEl.classList.add('stt-is-typing');
             setShown(0);
             paintPic();
-            st.raf = root.requestAnimationFrame(tick);
         }
 
         // ---- actions ----------------------------------------------------------------------------------
@@ -438,6 +424,7 @@
 
         return {
             root: rootEl,
+            frame: tick,
             show: function (params) {
                 const p = params || {};
                 st.convo = p.convo || null;
@@ -453,7 +440,6 @@
             },
             hide: function () {
                 st.shown = false;
-                stopLoop();
             },
             refresh: function () {
                 if (!st.shown || !st.convo) return;
@@ -462,7 +448,6 @@
             },
             dispose: function () {
                 st.shown = false;
-                stopLoop();
                 if (unsubArt) unsubArt();
                 ac.abort();
             },

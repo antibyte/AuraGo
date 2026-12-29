@@ -1,0 +1,44 @@
+{
+  "pinout": "molex_microfit_6",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "io": 6
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "1",
+          "type": "io",
+          "ref": "Molex Micro-Fit 3.0 series 43020, catalog drawing F-126, circuit 1 and mating series 43025"
+        },
+        {
+          "number": "4",
+          "name": "4",
+          "type": "io",
+          "ref": "Molex Micro-Fit 3.0 series 43020, catalog drawing F-126, circuit 1 and mating series 43025"
+        },
+        {
+          "number": "6",
+          "name": "6",
+          "type": "io",
+          "ref": "Molex Micro-Fit 3.0 series 43020, catalog drawing F-126, circuit 1 and mating series 43025"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "3.00 mm · 43020 / 43025",
+          "ref": "Molex Micro-Fit 3.0 series 43020, catalog drawing F-126, circuit 1 and mating series 43025"
+        },
+        {
+          "param": "interface",
+          "text": "Crimp",
+          "ref": "Molex Micro-Fit 3.0 series 43020, catalog drawing F-126, circuit 1 and mating series 43025"
+        }
+      ]
+    }
+  ]
+}

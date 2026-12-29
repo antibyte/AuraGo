@@ -4041,6 +4041,14 @@
       "chapter": "physics",
       "title": "Two short ways to start"
     },
+    "ref-physics2d": {
+      "chapter": "physics",
+      "title": "Give an existing object a body"
+    },
+    "physics--start-with-a-built-in-shape": {
+      "chapter": "physics",
+      "title": "Start with a built-in shape"
+    },
     "ref-physicsscene3d": {
       "chapter": "physics",
       "title": "Quick 3D scene and frames"
@@ -18253,6 +18261,10 @@
       "chapter": "reference-s",
       "title": "Sprite2D.Angle"
     },
+    "cls-sprite2d-body": {
+      "chapter": "reference-s",
+      "title": "Sprite2D.Body"
+    },
     "cls-sprite2d-bump": {
       "chapter": "reference-s",
       "title": "Sprite2D.Bump"
@@ -25145,6 +25157,8 @@
     "particlewind": "ref-particlewind",
     "particlezoneforce": "ref-particlezoneforce",
     "pdfcreate": "ref-pdfcreate",
+    "physics2d": "ref-physics2d",
+    "physics3d": "ref-physics2d",
     "physicsframe2d": "ref-physicsscene3d",
     "physicsframe3d": "ref-physicsscene3d",
     "physicsgravity": "ref-physicsgravity",
@@ -25341,6 +25355,7 @@
     "spring3d": "ref-hinge2d",
     "sprite2d": "cls-sprite2d",
     "sprite2d.angle": "cls-sprite2d-angle",
+    "sprite2d.body": "cls-sprite2d-body",
     "sprite2d.bump": "cls-sprite2d-bump",
     "sprite2d.contains": "cls-sprite2d-contains",
     "sprite2d.cornerx": "cls-sprite2d-cornerx",

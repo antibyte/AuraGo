@@ -221,6 +221,7 @@
         }
         syncShip(world, sim);
         world.loc.dock = dockId;
+        if (world.course && world.course.target === dockId) ST.course.clear(world);
         world.loc.pos = null;
         world.flags.lastDock = dockId;
         if (dockId !== ST.galaxy.startDock(world.seed, world.player.scenario)) world.flags.landedElsewhere = 1;

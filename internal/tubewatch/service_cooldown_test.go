@@ -40,17 +40,50 @@ func TestTubeWatchRequestSummaryCooldown(t *testing.T) {
 		}
 	}
 
-	// active job: returned unchanged, no reset, no wake
+	// running job: returned unchanged, no reset, no wake
 	active := add(1, Job{State: JobSummarizing, Attempts: 2, NextRunAt: now.Add(time.Hour), UpdatedAt: now.Add(-time.Hour)})
-	for _, state := range []JobState{JobQueued, JobTranscript, JobSummarizing} {
+	for _, state := range []JobState{JobTranscript, JobSummarizing} {
 		if err := st.UpdateJob(ctx, Job{VideoID: active, State: state, Attempts: 2, NextRunAt: now.Add(time.Hour), UpdatedAt: now.Add(-time.Hour)}); err != nil {
 			t.Fatal(err)
 		}
 		drain()
 		got, err := svc.RequestSummary(ctx, active)
 		if err != nil || got.State != state || got.Attempts != 2 || got.Manual || !got.UpdatedAt.Equal(now.Add(-time.Hour)) || len(svc.workerWake) != 0 {
-			t.Fatalf("active %s: %+v, %v", state, got, err)
+			t.Fatalf("running %s: %+v, %v", state, got, err)
 		}
+	}
+
+	// queued job that is already due: returned unchanged, nothing counted
+	if err := st.UpdateJob(ctx, Job{VideoID: active, State: JobQueued, Attempts: 2, NextRunAt: now, UpdatedAt: now.Add(-time.Hour)}); err != nil {
+		t.Fatal(err)
+	}
+	drain()
+	got, err := svc.RequestSummary(ctx, active)
+	if err != nil || got.State != JobQueued || got.Attempts != 2 || got.Manual || len(svc.workerWake) != 0 {
+		t.Fatalf("due queued job: %+v, %v", got, err)
+	}
+
+	// waiting queued job: pulled forward to now, keeps its progress, counts and wakes the worker
+	if err := st.UpdateJob(ctx, Job{VideoID: active, State: JobQueued, Attempts: 1, CaptionTries: 2, NextRunAt: now.Add(2 * time.Hour), UpdatedAt: now.Add(-time.Hour)}); err != nil {
+		t.Fatal(err)
+	}
+	drain()
+	before, _ := st.ManualSummariesToday(ctx, now)
+	got, err = svc.RequestSummary(ctx, active)
+	if err != nil || got.State != JobQueued || !got.Manual || got.Attempts != 1 || got.CaptionTries != 2 || !got.NextRunAt.Equal(now) || len(svc.workerWake) != 1 {
+		t.Fatalf("waiting queued job: %+v, %v", got, err)
+	}
+	if after, _ := st.ManualSummariesToday(ctx, now); after != before+1 {
+		t.Fatalf("pulled forward job counted %d -> %d", before, after)
+	}
+	drain()
+
+	// the same request again: now due, so nothing is written and nothing counted
+	if _, err := svc.RequestSummary(ctx, active); err != nil {
+		t.Fatal(err)
+	}
+	if after, _ := st.ManualSummariesToday(ctx, now); after != before+1 || len(svc.workerWake) != 0 {
+		t.Fatalf("second request on the same job counted again: %d -> %d", before, after)
 	}
 
 	// recent terminal job: rate limited, untouched
@@ -65,10 +98,22 @@ func TestTubeWatchRequestSummaryCooldown(t *testing.T) {
 		}
 	}
 
+	// the cooldown counts from the job end, not from the last delivery attempt
+	late := add(30, Job{State: JobDone, FinishedAt: now.Add(-9 * time.Minute), UpdatedAt: now.Add(-time.Minute)})
+	if _, err := svc.RequestSummary(ctx, late); !errors.Is(err, ErrRateLimited) {
+		t.Fatalf("a delivery retry extended the cooldown: %v", err)
+	}
+	old := add(31, Job{State: JobDone, FinishedAt: now.Add(-11 * time.Minute), UpdatedAt: now.Add(-time.Minute)})
+	drain()
+	if _, err := svc.RequestSummary(ctx, old); err != nil {
+		t.Fatalf("old job with a recent delivery attempt: %v", err)
+	}
+	drain()
+
 	// old terminal job: reset as manual job and wake the worker
 	id := add(20, Job{State: JobFailed, Attempts: 3, UpdatedAt: now.Add(-11 * time.Minute)})
 	drain()
-	got, err := svc.RequestSummary(ctx, id)
+	got, err = svc.RequestSummary(ctx, id)
 	if err != nil || got.State != JobQueued || !got.Manual || got.Attempts != 0 || len(svc.workerWake) != 1 {
 		t.Fatalf("old terminal: %+v, %v wake=%d", got, err, len(svc.workerWake))
 	}

@@ -476,6 +476,13 @@ export const roles = ['soldier', 'medic', 'engineer', 'field', 'scout'];
 export const teams = ['allies', 'axis'];
 export const STEP = 1 / 120;
 export const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
+// Synchronous consumers drain the same staged builders in a single call.
+export function finishBuild(steps) {
+    let next;
+    do next = steps.next(); while (!next.done);
+    return next.value;
+}
+
 export function random(seed) {
     return () => {
         seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;

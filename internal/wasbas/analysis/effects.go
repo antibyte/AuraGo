@@ -108,6 +108,7 @@ type Summary struct {
 	Raises        bool // may stop with a runtime error (check, OpRaise, OpRefCast, host call, or a callee that may)
 	Throws        bool // may write the exception global "$wb_exc"
 	Suspends      bool // may reach a suspending host import
+	Host          bool // may call a host import (keeps calls observable even when Wasm memory is untouched)
 }
 
 // merge adds what calling a function with summary t does to s. Throws is derived from Writes
@@ -117,6 +118,7 @@ func (s *Summary) merge(t *Summary) {
 	s.Writes.AddAll(&t.Writes)
 	s.Raises = s.Raises || t.Raises
 	s.Suspends = s.Suspends || t.Suspends
+	s.Host = s.Host || t.Host
 }
 
 // Effects holds the summaries of one module, computed bottom-up over the SCCs of Calls(m).
@@ -208,11 +210,16 @@ func (e *Effects) collect(s *Summary, f *ir.Func, merged map[*Summary]*Summary) 
 					s.merge(cs)
 				}
 			case ir.OpCallHost:
-				s.Reads.Add(Class{Kind: ClassAny})
-				s.Writes.Add(Class{Kind: ClassAny})
+				s.Host = true
 				s.Raises = true
-				if h := e.host(v); h == nil || h.Suspends {
+				h := e.host(v)
+				if h == nil || h.Suspends {
 					s.Suspends = true
+				}
+				// Non-suspending host calls without QBFlush never touch WasmGC heaps or module globals.
+				if e.m.QBFlush != nil || h == nil || h.Suspends {
+					s.Reads.Add(Class{Kind: ClassAny})
+					s.Writes.Add(Class{Kind: ClassAny})
 				}
 			case ir.OpRaise, ir.OpRefCast:
 				s.Raises = true
@@ -290,7 +297,7 @@ func (e *Effects) Same(o *Effects) bool {
 		if s == t {
 			continue
 		}
-		if s.Raises != t.Raises || s.Throws != t.Throws || s.Suspends != t.Suspends ||
+		if s.Raises != t.Raises || s.Throws != t.Throws || s.Suspends != t.Suspends || s.Host != t.Host ||
 			!s.Reads.sameSet(&t.Reads) || !s.Writes.sameSet(&t.Writes) {
 			return false
 		}
@@ -327,10 +334,22 @@ func (e *Effects) Writes(v *ir.Value, c Class) bool {
 	}
 	switch v.Op {
 	case ir.OpCall, ir.OpCallHost:
+		if c.Kind == ClassAny {
+			if v.Op == ir.OpCallHost {
+				return true
+			}
+			cs := e.Func(v.Func)
+			return cs.Host || cs.Writes.Has(c)
+		}
 		if c.Kind == ClassGlobal && e.MainOnly(c.Global) {
 			return false
 		}
 		if v.Op == ir.OpCallHost {
+			if e.m.QBFlush == nil {
+				if h := e.host(v); h != nil && !h.Suspends {
+					return false
+				}
+			}
 			return true
 		}
 		return e.Func(v.Func).Writes.Has(c)

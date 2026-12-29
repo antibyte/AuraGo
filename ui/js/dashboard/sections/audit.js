@@ -54,20 +54,22 @@
             updateAuditActions();
             params.set('limit', String(AUDIT_PAGE_SIZE));
             params.set('offset', String(requestedOffset));
+            let status = 0;
             try {
                 const resp = await fetch('/api/dashboard/audit?' + params.toString(), { credentials: 'same-origin', signal: request.signal });
+                status = resp.status;
                 if (!resp.ok) throw new Error('Audit load failed');
                 const page = await resp.json();
                 if (!request.isCurrent() || query !== auditQueryParams().toString()) return;
                 auditLoadedQuery = query;
                 // Commit the offset only with the page it belongs to (renderAuditEvents reads it).
                 auditOffset = requestedOffset;
-                renderAuditEvents(page);
                 CardState.setLoaded('card-audit-log');
+                renderAuditEvents(page);
             } catch (e) {
                 if (!request.isCurrent() || (e && e.name === 'AbortError')) return;
                 console.warn('Audit load failed', e);
-                CardState.setError('card-audit-log', () => loadAuditPage(requestedOffset), { status: 0 });
+                CardState.setError('card-audit-log', () => loadAuditPage(requestedOffset), { status });
                 if (typeof showToast === 'function') showToast(t('dashboard.audit_error_load'), 'error', 5000);
             } finally {
                 request.finish();
@@ -180,7 +182,7 @@
                 const metadata = parseAuditMetadata(event.metadata_json);
                 const stateHistory = Array.isArray(metadata?.state_history) ? metadata.state_history.join(' -> ') : '';
                 const operation = metadata?.operation ? `${t('dashboard.audit_col_type')}: ${metadata.operation}` : '';
-                const detail = [event.summary || '', event.detail || '', stateHistory ? `State: ${stateHistory}` : '', operation].filter(Boolean).join('\n\n');
+                const detail = [event.summary || '', event.detail || '', stateHistory ? `${t('dashboard.audit_col_status')}: ${stateHistory}` : '', operation].filter(Boolean).join('\n\n');
                 tr.innerHTML = `
                     <td class="audit-cell-time" data-label="${escAttr(t('dashboard.audit_col_time'))}">${esc(timeLabel)}</td>
                     <td class="audit-cell-source" data-label="${escAttr(t('dashboard.audit_col_source'))}"><span class="audit-source audit-source-${escAttr(event.source || 'system')}">${esc(auditSourceLabel(event.source))}</span></td>
@@ -207,15 +209,15 @@
         }
 
         function auditSourceLabel(source) {
-            return t('dashboard.audit_source_' + (source || 'system')) || source || 'system';
+            return tOr('dashboard.audit_source_' + (source || 'system'), source || 'system');
         }
 
         function auditStatusLabel(status) {
-            return t('dashboard.audit_status_' + (status || 'warning')) || status || 'warning';
+            return tOr('dashboard.audit_status_' + (status || 'warning'), status || 'warning');
         }
 
         function auditTypeLabel(type) {
-            return t('dashboard.audit_type_' + (type || '').replace(/-/g, '_')) || type || '—';
+            return tOr('dashboard.audit_type_' + (type || '').replace(/-/g, '_'), type || '—');
         }
 
         function parseAuditMetadata(raw) {

@@ -141,7 +141,7 @@ function frameBuffers(device, layout) {
 }
 
 function submitMeshes(pass, jobs, pipeline, material, alpha) {
-    let lastPipeline, lastGroup;
+    let lastPipeline, lastGroup, lastRecord;
     for (const item of jobs) {
         const next = !alpha ? pipeline : item.lines ? alpha.lines : item.additive ? alpha.additive :
             item.doubleSided ? alpha.glassBoth : pipeline;
@@ -156,12 +156,14 @@ function submitMeshes(pass, jobs, pipeline, material, alpha) {
                 lastGroup = group;
             }
         }
-        const { vertices, indices, format } = item.record;
-        pass.setVertexBuffer(0, vertices);
-        if (indices) {
-            pass.setIndexBuffer(indices, format);
-            pass.drawIndexed(item.length, item.instances, item.offset, 0, item.start);
-        } else pass.draw(item.length, item.instances, item.offset, item.start);
+        const record = item.record;
+        if (lastRecord !== record) {
+            pass.setVertexBuffer(0, record.vertices);
+            if (record.indices) pass.setIndexBuffer(record.indices, record.format);
+            lastRecord = record;
+        }
+        if (record.indices) pass.drawIndexed(item.length, item.instances, item.offset, 0, item.start);
+        else pass.draw(item.length, item.instances, item.offset, item.start);
     }
 }
 
@@ -244,7 +246,7 @@ export function nativeRenderer(canvas, { device, destroy, format, pipes, ray, ad
         sunVP.multiplyMatrices(light.projectionMatrix, light.matrixWorldInverse);
         const resolution = quality === 3 ? 2048 : quality === 2 ? 1536 : 1024;
         for (const i of [12, 13]) sunVP.elements[i] = Math.round(sunVP.elements[i] * resolution * 0.5) * 2 / resolution;
-        const items = gather(scene, overlay, world, mat, vp, sunVP, eye, time, rich);
+        const items = gather(scene, overlay, world, mat, vp, quality && !rich ? sunVP : null, eye, time, rich);
         const count = Math.min(16, items.lamps.length);
         // Frustum culling above needs the original Three.js convention.
         still.copy(reverseCameraDepth(vp));

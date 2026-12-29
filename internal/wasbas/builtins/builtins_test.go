@@ -79,7 +79,9 @@ func TestTableOrder(t *testing.T) {
 		"SynthPatch SynthEnvelope SynthFilter SynthEffect SynthNote SynthStop MidiMessage LoadMidi LoadMod ModRow ModOrder LoadBfxr Bfxr SoundPlaying SoundPosition SoundDuration Speak Speaking StopSpeech SpeechVoice " +
 		"HostCan HostMode HostVersion HostState HostResult HostError HostClose AgentAsk Decide FileRead FileWrite FileAppend FileExists FileList FileDelete FolderCreate FileReadBytes FileWriteBytes DbOpen DbClose DbCreateTable DbInsert DbSelect DbUpdate DbDelete DbQuery DocxCreate XlsxCreate PdfCreate ServerCall ServerUser ServerRole ServiceRequest ServiceSocketOpen ServiceSocketSend ServiceSocketReceive ServiceSocketClose ChannelOpen ChannelSend ChannelReceive ChannelBroadcast ChannelClose MicRequest MicOn MicOff MicRecord MicStart MicStop MicUtterance CamRequest CamOn CamOff CamImage CamFrame CamSnapshot CamWidth CamHeight AiWait AiReady AiProgress AiContext Narrate Narrating NarrationLevel StopNarrating SpeechSound NarratorWait NarratorReady NarratorProgress NarratorVoices NarratorVoice NarratorLanguage AnimationName PlayAnimation AnimationPlaying"
 	for _, c := range host.PhysicsCommands {
-		want += " " + c.Basic
+		if !strings.HasPrefix(c.Basic, "__") {
+			want += " " + c.Basic
+		}
 	}
 	want += " " + p4bOrder
 	if got := strings.Join(names, " "); got != want {

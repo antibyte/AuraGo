@@ -95,5 +95,6 @@
   "startrader.hud.target_disabled": "HORS DE COMBAT {s} s",
   "startrader.hud.target_adrift": "À LA DÉRIVE",
   "startrader.hud.target_board": "Aborder [B]",
-  "startrader.hud.target_threat": "Menace : {theirs} DPS contre tes {yours} DPS"
+  "startrader.hud.target_threat": "Menace : {theirs} DPS contre tes {yours} DPS",
+  "startrader.input.pulse": "Impuls."
 }

@@ -1,0 +1,51 @@
+{
+  "pinout": "ip5306",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 3,
+        "signal": 5
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VIN",
+          "type": "power",
+          "ref": "Injoinic IP5306, Fig. 2 and Pin Definition, p. 2"
+        },
+        {
+          "number": "2",
+          "name": "LED1",
+          "type": "signal",
+          "ref": "Injoinic IP5306, Fig. 2 and Pin Definition, p. 2"
+        },
+        {
+          "number": "5",
+          "name": "KEY",
+          "type": "signal",
+          "ref": "Injoinic IP5306, Fig. 2 and Pin Definition, p. 2"
+        },
+        {
+          "number": "8",
+          "name": "VOUT",
+          "type": "power",
+          "ref": "Injoinic IP5306, Fig. 2 and Pin Definition, p. 2"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "eSOP-8 · EP",
+          "ref": "Injoinic IP5306, Fig. 2 and Pin Definition, p. 2"
+        },
+        {
+          "param": "interface",
+          "text": "KEY / LED1–3",
+          "ref": "Injoinic IP5306, Fig. 2 and Pin Definition, p. 2"
+        }
+      ]
+    }
+  ]
+}

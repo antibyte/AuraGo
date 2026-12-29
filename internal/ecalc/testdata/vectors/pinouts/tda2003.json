@@ -1,0 +1,46 @@
+{
+  "pinout": "tda2003",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 3,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "IN+",
+          "type": "signal",
+          "ref": "STMicroelectronics TDA2003A, pin connection, Pentawatt V"
+        },
+        {
+          "number": "3",
+          "name": "GND",
+          "type": "ground",
+          "ref": "STMicroelectronics TDA2003A, pin connection, Pentawatt V"
+        },
+        {
+          "number": "5",
+          "name": "+VS",
+          "type": "power",
+          "ref": "STMicroelectronics TDA2003A, pin connection, Pentawatt V"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Pentawatt V",
+          "ref": "STMicroelectronics TDA2003A, pin connection, Pentawatt V"
+        },
+        {
+          "param": "interface",
+          "text": "Audio · Class AB",
+          "ref": "STMicroelectronics TDA2003A, pin connection, Pentawatt V"
+        }
+      ]
+    }
+  ]
+}

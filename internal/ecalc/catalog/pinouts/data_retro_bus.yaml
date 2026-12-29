@@ -1,0 +1,1539 @@
+# Evidence and drawing orientation: documentation/ecalc-sources/pinouts/.
+
+- id: c64_userport
+  kind: pinout
+  category: pinouts
+  group: data
+  name: {cs: "Commodore 64 · User Port", da: "Commodore 64 · User Port", de: "Commodore 64 · Userport", el: "Commodore 64 · User Port", en: "Commodore 64 · User Port", es: "Commodore 64 · User Port", fr: "Commodore 64 · User Port", hi: "Commodore 64 · User Port", it: "Commodore 64 · User Port", ja: "Commodore 64 · User Port", nl: "Commodore 64 · User Port", "no": "Commodore 64 · User Port", pl: "Commodore 64 · User Port", pt: "Commodore 64 · User Port", sv: "Commodore 64 · User Port", zh: "Commodore 64 · User Port"}
+  doc: {en: "Rear expansion for parallel data and CIA shift registers. The numbered fingers are on top.", de: "Rückseitiger Anschluss für parallele Daten und CIA-Schieberegister. Die nummerierten Kontakte liegen oben."}
+  notes: {en: "Pins 10 and 11 form an AC pair. Do not use either as a logic return.", de: "10 und 11 bilden ein Wechselspannungspaar. Keinen der beiden Kontakte als Logikmasse verwenden."}
+  tags: ["c64_userport", "cbm", "c64", "cia", "user port", "benutzerport", "modem"]
+  source: "Commodore 64 port diagrams, p. 4 · C64 Wiki, User Port"
+  views: {plug: {en: "Card edge, end on", de: "Platinenkante, Stirnseite"}, socket: {en: "Slot, mating face", de: "Steckplatz, Steckseite"}}
+  shape: {type: "rows", outline: "rect", contact: "blade", drawn: "plug", rows: [{pins: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"]}, {pins: ["A", "B", "C", "D", "E", "F", "H", "J", "K", "L", "M", "N"]}]}
+  specs:
+    - {param: "type", text: {en: "2 × 12 · 3.96 mm", de: "2 × 12 · 3,96 mm"}}
+    - {param: "interface", text: {en: "CIA 1 / CIA 2", de: "CIA 1 / CIA 2"}}
+  pins:
+    - {number: "1", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "2", name: "+5V", function: {en: "+5 V supply", de: "+5-V-Versorgung"}, type: "power"}
+    - {number: "3", name: "/RESET", function: {en: "Reset, active low", de: "Rücksetzen, Low-aktiv"}, type: "signal"}
+    - {number: "4", name: "CNT1", function: {en: "CIA serial clock or counter input", de: "Serieller CIA-Takt oder Zählereingang"}, type: "signal"}
+    - {number: "5", name: "SP1", function: {en: "CIA serial shift register", de: "Serielles CIA-Schieberegister"}, type: "data"}
+    - {number: "6", name: "CNT2", function: {en: "CIA serial clock or counter input", de: "Serieller CIA-Takt oder Zählereingang"}, type: "signal"}
+    - {number: "7", name: "SP2", function: {en: "CIA serial shift register", de: "Serielles CIA-Schieberegister"}, type: "data"}
+    - {number: "8", name: "/PC2", function: {en: "CIA 2 parallel port handshake output", de: "Handshake-Ausgang des Parallelports von CIA 2"}, type: "signal"}
+    - {number: "9", name: "ATN", function: {en: "Attention line on the IEC serial bus", de: "Aufmerksamkeitsleitung des seriellen IEC-Busses"}, type: "signal"}
+    - {number: "10", name: "9VAC", function: {en: "9 V AC winding, one of two ends", de: "Ein Ende der 9-V-Wechselspannungswicklung"}, type: "power"}
+    - {number: "11", name: "9VAC", function: {en: "9 V AC winding, one of two ends", de: "Ein Ende der 9-V-Wechselspannungswicklung"}, type: "power"}
+    - {number: "12", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "A", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "B", name: "/FLAG2", function: {en: "CIA 2 falling-edge interrupt input", de: "Interrupt-Eingang von CIA 2 für fallende Flanken"}, type: "signal"}
+    - {number: "C", name: "PB0", function: {en: "Port B, bit 0", de: "Port B, Bit 0"}, type: "io"}
+    - {number: "D", name: "PB1", function: {en: "Port B, bit 1", de: "Port B, Bit 1"}, type: "io"}
+    - {number: "E", name: "PB2", function: {en: "Port B, bit 2", de: "Port B, Bit 2"}, type: "io"}
+    - {number: "F", name: "PB3", function: {en: "Port B, bit 3", de: "Port B, Bit 3"}, type: "io"}
+    - {number: "H", name: "PB4", function: {en: "Port B, bit 4", de: "Port B, Bit 4"}, type: "io"}
+    - {number: "J", name: "PB5", function: {en: "Port B, bit 5", de: "Port B, Bit 5"}, type: "io"}
+    - {number: "K", name: "PB6", function: {en: "Port B, bit 6", de: "Port B, Bit 6"}, type: "io"}
+    - {number: "L", name: "PB7", function: {en: "Port B, bit 7", de: "Port B, Bit 7"}, type: "io"}
+    - {number: "M", name: "PA2", function: {en: "Port A, bit 2", de: "Port A, Bit 2"}, type: "io"}
+    - {number: "N", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+
+- id: c64_expansion
+  kind: pinout
+  category: pinouts
+  group: data
+  name: {cs: "Commodore 64 · Expansion Port", da: "Commodore 64 · Expansion Port", de: "Commodore 64 · Expansionsport", el: "Commodore 64 · Expansion Port", en: "Commodore 64 · Expansion Port", es: "Commodore 64 · Expansion Port", fr: "Commodore 64 · Expansion Port", hi: "Commodore 64 · Expansion Port", it: "Commodore 64 · Expansion Port", ja: "Commodore 64 · Expansion Port", nl: "Commodore 64 · Expansion Port", "no": "Commodore 64 · Expansion Port", pl: "Commodore 64 · Expansion Port", pt: "Commodore 64 · Expansion Port", sv: "Commodore 64 · Expansion Port", zh: "Commodore 64 · Expansion Port"}
+  doc: {en: "Rear cartridge slot with the address, data and control buses of the 6510.", de: "Rückseitiger Modulschacht mit Adress-, Daten- und Steuerbus des 6510."}
+  notes: {en: "Looking into the computer, pin 1 is at the upper right. The lower row skips I, O and Q. Insert cards with power off.", de: "Am Rechner liegt Pin 1 oben rechts. Unten entfallen I, O und Q. Module nur im ausgeschalteten Zustand stecken."}
+  tags: ["c64_expansion", "cbm", "c64", "cartridge", "modul", "expansion port"]
+  source: "Commodore 64 Programmer’s Reference Guide, I/O guide · Commodore port diagrams, p. 4"
+  views: {plug: {en: "Card edge, end on", de: "Platinenkante, Stirnseite"}, socket: {en: "Slot, mating face", de: "Steckplatz, Steckseite"}}
+  shape: {type: "rows", outline: "rect", contact: "blade", drawn: "socket", rows: [{pins: ["22", "21", "20", "19", "18", "17", "16", "15", "14", "13", "12", "11", "10", "9", "8", "7", "6", "5", "4", "3", "2", "1"]}, {pins: ["Z", "Y", "X", "W", "V", "U", "T", "S", "R", "P", "N", "M", "L", "K", "J", "H", "F", "E", "D", "C", "B", "A"]}]}
+  specs:
+    - {param: "type", text: {en: "2 × 22 · 2.54 mm", de: "2 × 22 · 2,54 mm"}}
+    - {param: "interface", text: {en: "6510 · ROML / ROMH", de: "6510 · ROML / ROMH"}}
+  pins:
+    - {number: "1", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "2", name: "+5V", function: {en: "+5 V supply", de: "+5-V-Versorgung"}, type: "power"}
+    - {number: "3", name: "+5V", function: {en: "+5 V supply", de: "+5-V-Versorgung"}, type: "power"}
+    - {number: "4", name: "/IRQ", function: {en: "Interrupt request, active low", de: "Interruptanforderung, Low-aktiv"}, type: "signal"}
+    - {number: "5", name: "R/W", function: {en: "Read high, write low", de: "Lesen bei High, Schreiben bei Low"}, type: "signal"}
+    - {number: "6", name: "DOTCLK", function: {en: "Pixel clock", de: "Pixeltakt"}, type: "signal"}
+    - {number: "7", name: "/IO1", function: {en: "Cartridge I/O select $DE00–$DEFF", de: "E/A-Auswahl für das Modul bei $DE00–$DEFF"}, type: "signal"}
+    - {number: "8", name: "/GAME", function: {en: "Cartridge memory configuration", de: "Speicherkonfiguration des Steckmoduls"}, type: "signal"}
+    - {number: "9", name: "/EXROM", function: {en: "Cartridge memory configuration", de: "Speicherkonfiguration des Steckmoduls"}, type: "signal"}
+    - {number: "10", name: "/IO2", function: {en: "Cartridge I/O select $DF00–$DFFF", de: "E/A-Auswahl für das Modul bei $DF00–$DFFF"}, type: "signal"}
+    - {number: "11", name: "/ROML", function: {en: "Lower cartridge ROM select", de: "Auswahl des unteren Modul-ROMs"}, type: "signal"}
+    - {number: "12", name: "BA", function: {en: "Bus available", de: "Bus verfügbar"}, type: "signal"}
+    - {number: "13", name: "/DMA", function: {en: "Request control of the bus", de: "Buskontrolle anfordern"}, type: "signal"}
+    - {number: "14", name: "D7", function: {en: "Data bit 7", de: "Datenbit 7"}, type: "data"}
+    - {number: "15", name: "D6", function: {en: "Data bit 6", de: "Datenbit 6"}, type: "data"}
+    - {number: "16", name: "D5", function: {en: "Data bit 5", de: "Datenbit 5"}, type: "data"}
+    - {number: "17", name: "D4", function: {en: "Data bit 4", de: "Datenbit 4"}, type: "data"}
+    - {number: "18", name: "D3", function: {en: "Data bit 3", de: "Datenbit 3"}, type: "data"}
+    - {number: "19", name: "D2", function: {en: "Data bit 2", de: "Datenbit 2"}, type: "data"}
+    - {number: "20", name: "D1", function: {en: "Data bit 1", de: "Datenbit 1"}, type: "data"}
+    - {number: "21", name: "D0", function: {en: "Data bit 0", de: "Datenbit 0"}, type: "data"}
+    - {number: "22", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "A", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "B", name: "/ROMH", function: {en: "Upper cartridge ROM select", de: "Auswahl des oberen Modul-ROMs"}, type: "signal"}
+    - {number: "C", name: "/RESET", function: {en: "Reset, active low", de: "Rücksetzen, Low-aktiv"}, type: "signal"}
+    - {number: "D", name: "/NMI", function: {en: "Non-maskable interrupt", de: "Nicht maskierbarer Interrupt"}, type: "signal"}
+    - {number: "E", name: "φ2", function: {en: "Clock phase", de: "Taktphase"}, type: "signal"}
+    - {number: "F", name: "A15", function: {en: "Address bit 15", de: "Adressbit 15"}, type: "data"}
+    - {number: "H", name: "A14", function: {en: "Address bit 14", de: "Adressbit 14"}, type: "data"}
+    - {number: "J", name: "A13", function: {en: "Address bit 13", de: "Adressbit 13"}, type: "data"}
+    - {number: "K", name: "A12", function: {en: "Address bit 12", de: "Adressbit 12"}, type: "data"}
+    - {number: "L", name: "A11", function: {en: "Address bit 11", de: "Adressbit 11"}, type: "data"}
+    - {number: "M", name: "A10", function: {en: "Address bit 10", de: "Adressbit 10"}, type: "data"}
+    - {number: "N", name: "A9", function: {en: "Address bit 9", de: "Adressbit 9"}, type: "data"}
+    - {number: "P", name: "A8", function: {en: "Address bit 8", de: "Adressbit 8"}, type: "data"}
+    - {number: "R", name: "A7", function: {en: "Address bit 7", de: "Adressbit 7"}, type: "data"}
+    - {number: "S", name: "A6", function: {en: "Address bit 6", de: "Adressbit 6"}, type: "data"}
+    - {number: "T", name: "A5", function: {en: "Address bit 5", de: "Adressbit 5"}, type: "data"}
+    - {number: "U", name: "A4", function: {en: "Address bit 4", de: "Adressbit 4"}, type: "data"}
+    - {number: "V", name: "A3", function: {en: "Address bit 3", de: "Adressbit 3"}, type: "data"}
+    - {number: "W", name: "A2", function: {en: "Address bit 2", de: "Adressbit 2"}, type: "data"}
+    - {number: "X", name: "A1", function: {en: "Address bit 1", de: "Adressbit 1"}, type: "data"}
+    - {number: "Y", name: "A0", function: {en: "Address bit 0", de: "Adressbit 0"}, type: "data"}
+    - {number: "Z", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+
+- id: c64_datasette
+  kind: pinout
+  category: pinouts
+  group: data
+  name: {cs: "Commodore 64 · Datasette C2N", da: "Commodore 64 · Datasette C2N", de: "Commodore 64 · Datasette C2N", el: "Commodore 64 · Datasette C2N", en: "Commodore 64 · Datasette C2N", es: "Commodore 64 · Datasette C2N", fr: "Commodore 64 · Datasette C2N", hi: "Commodore 64 · Datasette C2N", it: "Commodore 64 · Datasette C2N", ja: "Commodore 64 · Datasette C2N", nl: "Commodore 64 · Datasette C2N", "no": "Commodore 64 · Datasette C2N", pl: "Commodore 64 · Datasette C2N", pt: "Commodore 64 · Datasette C2N", sv: "Commodore 64 · Datasette C2N", zh: "Commodore 64 · Datasette C2N"}
+  doc: {en: "Cassette interface on the rear board edge. Opposing fingers carry the same six signals.", de: "Kassettenanschluss an der hinteren Platinenkante. Gegenüberliegende Kontakte führen jeweils dasselbe Signal."}
+  notes: {en: "The motor has a separate switched supply. The round six-pin socket is the serial IEC bus.", de: "Der Motor besitzt eine eigene geschaltete Versorgung. Die runde sechspolige Buchse gehört zum seriellen IEC-Bus."}
+  tags: ["c64_datasette", "tape", "commodore", "cassette", "kassette", "c2n", "1530", "datasette"]
+  source: "Commodore 64 User’s Guide · Commodore port diagrams, cassette connector"
+  views: {plug: {en: "Card edge, end on", de: "Platinenkante, Stirnseite"}, socket: {en: "Slot, mating face", de: "Steckplatz, Steckseite"}}
+  shape: {type: "rows", outline: "rect", contact: "blade", drawn: "plug", rows: [{pins: ["1", "2", "3", "4", "5", "6"]}, {pins: ["A", "B", "C", "D", "E", "F"]}]}
+  specs:
+    - {param: "type", text: {en: "2 × 6 · 3.96 mm", de: "2 × 6 · 3,96 mm"}}
+    - {param: "interface", text: {en: "C2N / 1530", de: "C2N / 1530"}}
+  pins:
+    - {number: "1", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "2", name: "+5V", function: {en: "+5 V supply", de: "+5-V-Versorgung"}, type: "power"}
+    - {number: "3", name: "MOTOR", function: {en: "Switched cassette motor supply", de: "Geschaltete Versorgung des Kassettenmotors"}, type: "power"}
+    - {number: "4", name: "READ", function: {en: "Cassette data to computer", de: "Kassettendaten zum Rechner"}, type: "data"}
+    - {number: "5", name: "WRITE", function: {en: "Cassette data from computer", de: "Kassettendaten vom Rechner"}, type: "data"}
+    - {number: "6", name: "SENSE", function: {en: "Cassette key detection", de: "Tastenerkennung der Datasette"}, type: "signal"}
+    - {number: "A", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "B", name: "+5V", function: {en: "+5 V supply", de: "+5-V-Versorgung"}, type: "power"}
+    - {number: "C", name: "MOTOR", function: {en: "Switched cassette motor supply", de: "Geschaltete Versorgung des Kassettenmotors"}, type: "power"}
+    - {number: "D", name: "READ", function: {en: "Cassette data to computer", de: "Kassettendaten zum Rechner"}, type: "data"}
+    - {number: "E", name: "WRITE", function: {en: "Cassette data from computer", de: "Kassettendaten vom Rechner"}, type: "data"}
+    - {number: "F", name: "SENSE", function: {en: "Cassette key detection", de: "Tastenerkennung der Datasette"}, type: "signal"}
+
+- id: cbm_iec_serial
+  kind: pinout
+  category: pinouts
+  group: data
+  name: {cs: "Commodore IEC · C64 / VIC-20", da: "Commodore IEC · C64 / VIC-20", de: "Commodore IEC · C64 / VIC-20", el: "Commodore IEC · C64 / VIC-20", en: "Commodore IEC · C64 / VIC-20", es: "Commodore IEC · C64 / VIC-20", fr: "Commodore IEC · C64 / VIC-20", hi: "Commodore IEC · C64 / VIC-20", it: "Commodore IEC · C64 / VIC-20", ja: "Commodore IEC · C64 / VIC-20", nl: "Commodore IEC · C64 / VIC-20", "no": "Commodore IEC · C64 / VIC-20", pl: "Commodore IEC · C64 / VIC-20", pt: "Commodore IEC · C64 / VIC-20", sv: "Commodore IEC · C64 / VIC-20", zh: "Commodore IEC · C64 / VIC-20"}
+  doc: {en: "Serial bus for Commodore disk drives and printers. View into the computer with the key at the top.", de: "Serieller Bus für Commodore-Laufwerke und -Drucker. Blick in den Rechner mit der Nut oben."}
+  notes: {en: "Pin 6 in the centre carries reset. The bus provides no supply pin.", de: "Der mittlere Kontakt 6 führt Reset. Der Bus besitzt keinen Versorgungskontakt."}
+  tags: ["cbm_iec_serial", "c64", "1541", "1571", "1581", "vc20", "serial port", "seriell", "floppy"]
+  source: "Commodore port diagrams, p. 3 · C64 Wiki, Serial Port"
+  views: {plug: {en: "Plug, mating face", de: "Stecker, Steckseite"}, socket: {en: "Socket, mating face", de: "Buchse, Steckseite"}}
+  shape: {type: "circular", drawn: "socket", contact: "round", key: 0, positions: [{pin: "1", angle: 60, radius: 0.77}, {pin: "2", angle: 120, radius: 0.77}, {pin: "3", angle: 180, radius: 0.77}, {pin: "4", angle: 240, radius: 0.77}, {pin: "5", angle: 300, radius: 0.77}, {pin: "6", angle: 0, radius: 0}]}
+  specs:
+    - {param: "type", text: {en: "DIN 6 · 240°", de: "DIN 6 · 240°"}}
+    - {param: "interface", text: {en: "IEC Serial / CBM", de: "IEC Serial / CBM"}}
+  pins:
+    - {number: "1", name: "/SRQIN", function: {en: "Serial service request", de: "Serielle Dienstanforderung"}, type: "signal"}
+    - {number: "2", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "3", name: "/ATN", function: {en: "Attention line on the IEC serial bus", de: "Aufmerksamkeitsleitung des seriellen IEC-Busses"}, type: "signal"}
+    - {number: "4", name: "CLK", function: {en: "Shared serial clock", de: "Gemeinsamer serieller Takt"}, type: "signal"}
+    - {number: "5", name: "DATA", function: {en: "Bidirectional serial data", de: "Bidirektionale serielle Daten"}, type: "data"}
+    - {number: "6", name: "/RESET", function: {en: "Reset, active low", de: "Rücksetzen, Low-aktiv"}, type: "signal"}
+
+- id: zx_spectrum_edge
+  kind: pinout
+  category: pinouts
+  group: data
+  name: {cs: "Sinclair ZX Spectrum 16K / 48K · Edge", da: "Sinclair ZX Spectrum 16K / 48K · Edge", de: "Sinclair ZX Spectrum 16K / 48K · Edge", el: "Sinclair ZX Spectrum 16K / 48K · Edge", en: "Sinclair ZX Spectrum 16K / 48K · Edge", es: "Sinclair ZX Spectrum 16K / 48K · Edge", fr: "Sinclair ZX Spectrum 16K / 48K · Edge", hi: "Sinclair ZX Spectrum 16K / 48K · Edge", it: "Sinclair ZX Spectrum 16K / 48K · Edge", ja: "Sinclair ZX Spectrum 16K / 48K · Edge", nl: "Sinclair ZX Spectrum 16K / 48K · Edge", "no": "Sinclair ZX Spectrum 16K / 48K · Edge", pl: "Sinclair ZX Spectrum 16K / 48K · Edge", pt: "Sinclair ZX Spectrum 16K / 48K · Edge", sv: "Sinclair ZX Spectrum 16K / 48K · Edge", zh: "Sinclair ZX Spectrum 16K / 48K · Edge"}
+  doc: {en: "Rear expansion bus of the original rubber-key Spectrum. U denotes the upper side and L the lower side.", de: "Erweiterungsbus des ursprünglichen Spectrum mit Gummitasten. U bezeichnet die Oberseite und L die Unterseite."}
+  notes: {en: "Count from right to left at the computer. Position 5 is the key on both sides. Check the revision before using the supply and video lines.", de: "Am Rechner von rechts nach links zählen. Position 5 ist beidseitig die Kodierlücke. Vor Nutzung der Versorgungs- und Videoleitungen die Revision prüfen."}
+  tags: ["zx_spectrum_edge", "zx", "edge connector", "interface 1", "divide", "kantenstecker", "48k"]
+  source: "Sinclair ZX Spectrum Service Manual, Issue 3 circuit diagram · Sinclair Wiki, 16K/48K edge connector"
+  views: {plug: {en: "Card edge, end on", de: "Platinenkante, Stirnseite"}, socket: {en: "Slot, mating face", de: "Steckplatz, Steckseite"}}
+  shape: {type: "rows", outline: "rect", contact: "blade", drawn: "plug", rows: [{pins: ["U28", "U27", "U26", "U25", "U24", "U23", "U22", "U21", "U20", "U19", "U18", "U17", "U16", "U15", "U14", "U13", "U12", "U11", "U10", "U9", "U8", "U7", "U6", null, "U4", "U3", "U2", "U1"]}, {pins: ["L28", "L27", "L26", "L25", "L24", "L23", "L22", "L21", "L20", "L19", "L18", "L17", "L16", "L15", "L14", "L13", "L12", "L11", "L10", "L9", "L8", "L7", "L6", null, "L4", "L3", "L2", "L1"]}]}
+  specs:
+    - {param: "type", text: {en: "2 × 28 · 2.54 mm", de: "2 × 28 · 2,54 mm"}}
+    - {param: "interface", text: {en: "Z80 / ULA", de: "Z80 / ULA"}}
+  pins:
+    - {number: "U1", name: "A15", function: {en: "Address bit 15", de: "Adressbit 15"}, type: "data"}
+    - {number: "U2", name: "A13", function: {en: "Address bit 13", de: "Adressbit 13"}, type: "data"}
+    - {number: "U3", name: "D7", function: {en: "Data bit 7", de: "Datenbit 7"}, type: "data"}
+    - {number: "U4", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "U6", name: "D0", function: {en: "Data bit 0", de: "Datenbit 0"}, type: "data"}
+    - {number: "U7", name: "D1", function: {en: "Data bit 1", de: "Datenbit 1"}, type: "data"}
+    - {number: "U8", name: "D2", function: {en: "Data bit 2", de: "Datenbit 2"}, type: "data"}
+    - {number: "U9", name: "D6", function: {en: "Data bit 6", de: "Datenbit 6"}, type: "data"}
+    - {number: "U10", name: "D5", function: {en: "Data bit 5", de: "Datenbit 5"}, type: "data"}
+    - {number: "U11", name: "D3", function: {en: "Data bit 3", de: "Datenbit 3"}, type: "data"}
+    - {number: "U12", name: "D4", function: {en: "Data bit 4", de: "Datenbit 4"}, type: "data"}
+    - {number: "U13", name: "/INT", function: {en: "Interrupt request, active low", de: "Interruptanforderung, Low-aktiv"}, type: "signal"}
+    - {number: "U14", name: "/NMI", function: {en: "Non-maskable interrupt", de: "Nicht maskierbarer Interrupt"}, type: "signal"}
+    - {number: "U15", name: "/HALT", function: {en: "Processor halt, active low", de: "Prozessorhalt, Low-aktiv"}, type: "signal"}
+    - {number: "U16", name: "/MREQ", function: {en: "Memory request", de: "Speicheranforderung"}, type: "signal"}
+    - {number: "U17", name: "/IORQ", function: {en: "I/O request", de: "Ein-/Ausgabeanforderung"}, type: "signal"}
+    - {number: "U18", name: "/RD", function: {en: "Read strobe, active low", de: "Leseimpuls, Low-aktiv"}, type: "signal"}
+    - {number: "U19", name: "/WR", function: {en: "Write strobe, active low", de: "Schreibimpuls, Low-aktiv"}, type: "signal"}
+    - {number: "U20", name: "-5V", function: {en: "−5 V bias supply", de: "Vorspannung −5 V"}, type: "power"}
+    - {number: "U21", name: "/WAIT", function: {en: "Extend the bus cycle", de: "Buszyklus verlängern"}, type: "signal"}
+    - {number: "U22", name: "+12V", function: {en: "+12 V supply", de: "+12-V-Versorgung"}, type: "power"}
+    - {number: "U23", name: "12VAC", function: {en: "Oscillating converter node", de: "Wechselspannung des Wandlers"}, type: "power"}
+    - {number: "U24", name: "/M1", function: {en: "First machine cycle", de: "Erster Maschinenzyklus"}, type: "signal"}
+    - {number: "U25", name: "/RFSH", function: {en: "Memory refresh", de: "Speicherauffrischung"}, type: "signal"}
+    - {number: "U26", name: "A8", function: {en: "Address bit 8", de: "Adressbit 8"}, type: "data"}
+    - {number: "U27", name: "A10", function: {en: "Address bit 10", de: "Adressbit 10"}, type: "data"}
+    - {number: "U28", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "L1", name: "A14", function: {en: "Address bit 14", de: "Adressbit 14"}, type: "data"}
+    - {number: "L2", name: "A12", function: {en: "Address bit 12", de: "Adressbit 12"}, type: "data"}
+    - {number: "L3", name: "+5V", function: {en: "+5 V supply", de: "+5-V-Versorgung"}, type: "power"}
+    - {number: "L4", name: "+9V", function: {en: "Unregulated supply input, nominally 9 V", de: "Ungeregelte Eingangsspannung, nominal 9 V"}, type: "power"}
+    - {number: "L6", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "L7", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "L8", name: "CLK", function: {en: "System clock", de: "Systemtakt"}, type: "signal"}
+    - {number: "L9", name: "A0", function: {en: "Address bit 0", de: "Adressbit 0"}, type: "data"}
+    - {number: "L10", name: "A1", function: {en: "Address bit 1", de: "Adressbit 1"}, type: "data"}
+    - {number: "L11", name: "A2", function: {en: "Address bit 2", de: "Adressbit 2"}, type: "data"}
+    - {number: "L12", name: "A3", function: {en: "Address bit 3", de: "Adressbit 3"}, type: "data"}
+    - {number: "L13", name: "/IORQULA", function: {en: "I/O request at the ULA", de: "E/A-Anforderung an die ULA"}, type: "signal"}
+    - {number: "L14", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "L15", name: "VIDEO", function: {en: "Composite video output", de: "FBAS-Videoausgang"}, type: "signal"}
+    - {number: "L16", name: "/Y", function: {en: "Inverted luminance", de: "Invertierte Helligkeit"}, type: "signal"}
+    - {number: "L17", name: "V", function: {en: "Colour difference signal", de: "Farbdifferenzsignal"}, type: "signal"}
+    - {number: "L18", name: "U", function: {en: "Colour difference signal", de: "Farbdifferenzsignal"}, type: "signal"}
+    - {number: "L19", name: "/BUSRQ", function: {en: "Bus request", de: "Busanforderung"}, type: "signal"}
+    - {number: "L20", name: "/RESET", function: {en: "Reset, active low", de: "Rücksetzen, Low-aktiv"}, type: "signal"}
+    - {number: "L21", name: "A7", function: {en: "Address bit 7", de: "Adressbit 7"}, type: "data"}
+    - {number: "L22", name: "A6", function: {en: "Address bit 6", de: "Adressbit 6"}, type: "data"}
+    - {number: "L23", name: "A5", function: {en: "Address bit 5", de: "Adressbit 5"}, type: "data"}
+    - {number: "L24", name: "A4", function: {en: "Address bit 4", de: "Adressbit 4"}, type: "data"}
+    - {number: "L25", name: "/ROMCS", function: {en: "On-board ROM selection", de: "Auswahl des internen ROMs"}, type: "signal"}
+    - {number: "L26", name: "/BUSACK", function: {en: "Bus grant acknowledge", de: "Bestätigung der Busfreigabe"}, type: "signal"}
+    - {number: "L27", name: "A9", function: {en: "Address bit 9", de: "Adressbit 9"}, type: "data"}
+    - {number: "L28", name: "A11", function: {en: "Address bit 11", de: "Adressbit 11"}, type: "data"}
+
+- id: amiga500_trapdoor
+  kind: pinout
+  category: pinouts
+  group: data
+  name: {cs: "Amiga 500 · Trapdoor CNX", da: "Amiga 500 · Trapdoor CNX", de: "Amiga 500 · Trapdoor CNX", el: "Amiga 500 · Trapdoor CNX", en: "Amiga 500 · Trapdoor CNX", es: "Amiga 500 · Trapdoor CNX", fr: "Amiga 500 · Trapdoor CNX", hi: "Amiga 500 · Trapdoor CNX", it: "Amiga 500 · Trapdoor CNX", ja: "Amiga 500 · Trapdoor CNX", nl: "Amiga 500 · Trapdoor CNX", "no": "Amiga 500 · Trapdoor CNX", pl: "Amiga 500 · Trapdoor CNX", pt: "Amiga 500 · Trapdoor CNX", sv: "Amiga 500 · Trapdoor CNX", zh: "Amiga 500 · Trapdoor CNX"}
+  doc: {en: "Bottom expansion header for RAM and the real-time clock. Pin 1 is the end of the odd row adjacent to the +5 V pair.", de: "Unterer Erweiterungsanschluss für RAM und Echtzeituhr. Pin 1 beginnt die ungerade Reihe am +5-V-Paar."}
+  notes: {en: "The 86-way side expansion is a different bus. Check JP3 before assigning the RAS lines.", de: "Die seitliche 86-polige Erweiterung ist ein eigener Bus. Vor der Zuordnung der RAS-Leitungen JP3 prüfen."}
+  tags: ["amiga500_trapdoor", "commodore", "a500", "a501", "memory expansion", "ram erweiterung", "uhr"]
+  source: "Commodore A500 rev. 6A schematic, CNX · Amiga 500 memory expansion contact list"
+  views: {plug: {en: "Plug, mating face", de: "Stecker, Steckseite"}, socket: {en: "Socket, mating face", de: "Buchse, Steckseite"}}
+  shape: {type: "rows", outline: "rect", contact: "square", drawn: "plug", rows: [{pins: ["1", "3", "5", "7", "9", "11", "13", "15", "17", "19", "21", "23", "25", "27", "29", "31", "33", "35", "37", "39", "41", "43", "45", "47", "49", "51", "53", "55"]}, {pins: ["2", "4", "6", "8", "10", "12", "14", "16", "18", "20", "22", "24", "26", "28", "30", "32", "34", "36", "38", "40", "42", "44", "46", "48", "50", "52", "54", "56"]}]}
+  specs:
+    - {param: "type", text: {en: "2 × 28 · CNX", de: "2 × 28 · CNX"}}
+    - {param: "interface", text: {en: "RAM / RTC", de: "RAM / RTC"}}
+  pins:
+    - {number: "1", name: "+5V", function: {en: "+5 V supply", de: "+5-V-Versorgung"}, type: "power"}
+    - {number: "2", name: "+5V", function: {en: "+5 V supply", de: "+5-V-Versorgung"}, type: "power"}
+    - {number: "3", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "4", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "5", name: "XDRD0", function: {en: "RAM expansion data bit 0", de: "Datenbit 0 der RAM-Erweiterung"}, type: "data"}
+    - {number: "6", name: "XDRD1", function: {en: "RAM expansion data bit 1", de: "Datenbit 1 der RAM-Erweiterung"}, type: "data"}
+    - {number: "7", name: "XDRD2", function: {en: "RAM expansion data bit 2", de: "Datenbit 2 der RAM-Erweiterung"}, type: "data"}
+    - {number: "8", name: "XDRD3", function: {en: "RAM expansion data bit 3", de: "Datenbit 3 der RAM-Erweiterung"}, type: "data"}
+    - {number: "9", name: "XDRD4", function: {en: "RAM expansion data bit 4", de: "Datenbit 4 der RAM-Erweiterung"}, type: "data"}
+    - {number: "10", name: "XDRD5", function: {en: "RAM expansion data bit 5", de: "Datenbit 5 der RAM-Erweiterung"}, type: "data"}
+    - {number: "11", name: "XDRD6", function: {en: "RAM expansion data bit 6", de: "Datenbit 6 der RAM-Erweiterung"}, type: "data"}
+    - {number: "12", name: "XDRD7", function: {en: "RAM expansion data bit 7", de: "Datenbit 7 der RAM-Erweiterung"}, type: "data"}
+    - {number: "13", name: "XDRD8", function: {en: "RAM expansion data bit 8", de: "Datenbit 8 der RAM-Erweiterung"}, type: "data"}
+    - {number: "14", name: "XDRD9", function: {en: "RAM expansion data bit 9", de: "Datenbit 9 der RAM-Erweiterung"}, type: "data"}
+    - {number: "15", name: "XDRD10", function: {en: "RAM expansion data bit 10", de: "Datenbit 10 der RAM-Erweiterung"}, type: "data"}
+    - {number: "16", name: "XDRD11", function: {en: "RAM expansion data bit 11", de: "Datenbit 11 der RAM-Erweiterung"}, type: "data"}
+    - {number: "17", name: "XDRD12", function: {en: "RAM expansion data bit 12", de: "Datenbit 12 der RAM-Erweiterung"}, type: "data"}
+    - {number: "18", name: "XDRD13", function: {en: "RAM expansion data bit 13", de: "Datenbit 13 der RAM-Erweiterung"}, type: "data"}
+    - {number: "19", name: "XDRD14", function: {en: "RAM expansion data bit 14", de: "Datenbit 14 der RAM-Erweiterung"}, type: "data"}
+    - {number: "20", name: "XDRD15", function: {en: "RAM expansion data bit 15", de: "Datenbit 15 der RAM-Erweiterung"}, type: "data"}
+    - {number: "21", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "22", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "23", name: "A8", function: {en: "Address bit 8", de: "Adressbit 8"}, type: "data"}
+    - {number: "24", name: "A7", function: {en: "Address bit 7", de: "Adressbit 7"}, type: "data"}
+    - {number: "25", name: "A6", function: {en: "Address bit 6", de: "Adressbit 6"}, type: "data"}
+    - {number: "26", name: "A5", function: {en: "Address bit 5", de: "Adressbit 5"}, type: "data"}
+    - {number: "27", name: "A4", function: {en: "Address bit 4", de: "Adressbit 4"}, type: "data"}
+    - {number: "28", name: "A3", function: {en: "Address bit 3", de: "Adressbit 3"}, type: "data"}
+    - {number: "29", name: "A2", function: {en: "Address bit 2", de: "Adressbit 2"}, type: "data"}
+    - {number: "30", name: "A1", function: {en: "Address bit 1", de: "Adressbit 1"}, type: "data"}
+    - {number: "31", name: "A0", function: {en: "Address bit 0", de: "Adressbit 0"}, type: "data"}
+    - {number: "32", name: "/EXRAM", function: {en: "Expansion memory present", de: "Erkennung der Speichererweiterung"}, type: "signal"}
+    - {number: "33", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "34", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "35", name: "/CASL", function: {en: "Column strobe for the respective byte", de: "Spaltenstrobe für das jeweilige Byte"}, type: "signal"}
+    - {number: "36", name: "/CASH", function: {en: "Column strobe for the respective byte", de: "Spaltenstrobe für das jeweilige Byte"}, type: "signal"}
+    - {number: "37", name: "/RAS0", function: {en: "DRAM bank row strobe", de: "Zeilenstrobe für die DRAM-Bank"}, type: "signal"}
+    - {number: "38", name: "/RAS1", function: {en: "DRAM bank row strobe", de: "Zeilenstrobe für die DRAM-Bank"}, type: "signal"}
+    - {number: "39", name: "/WE", function: {en: "Write strobe, active low", de: "Schreibimpuls, Low-aktiv"}, type: "signal"}
+    - {number: "40", name: "/CCK", function: {en: "Inverted colour clock", de: "Invertierter Farbtakt"}, type: "signal"}
+    - {number: "41", name: "XD0", function: {en: "RTC data bit 0", de: "Datenbit 0 der Echtzeituhr"}, type: "data"}
+    - {number: "42", name: "XD1", function: {en: "RTC data bit 1", de: "Datenbit 1 der Echtzeituhr"}, type: "data"}
+    - {number: "43", name: "XD2", function: {en: "RTC data bit 2", de: "Datenbit 2 der Echtzeituhr"}, type: "data"}
+    - {number: "44", name: "XD3", function: {en: "RTC data bit 3", de: "Datenbit 3 der Echtzeituhr"}, type: "data"}
+    - {number: "45", name: "XA0", function: {en: "RTC register address bit 0", de: "Registeradressbit 0 der Echtzeituhr"}, type: "data"}
+    - {number: "46", name: "XA1", function: {en: "RTC register address bit 1", de: "Registeradressbit 1 der Echtzeituhr"}, type: "data"}
+    - {number: "47", name: "XA2", function: {en: "RTC register address bit 2", de: "Registeradressbit 2 der Echtzeituhr"}, type: "data"}
+    - {number: "48", name: "XA3", function: {en: "RTC register address bit 3", de: "Registeradressbit 3 der Echtzeituhr"}, type: "data"}
+    - {number: "49", name: "/XCLKRD", function: {en: "Real-time clock read strobe", de: "Lesesignal der Echtzeituhr"}, type: "signal"}
+    - {number: "50", name: "/XCLKWR", function: {en: "Real-time clock write strobe", de: "Schreibsignal der Echtzeituhr"}, type: "signal"}
+    - {number: "51", name: "+5V", function: {en: "+5 V supply", de: "+5-V-Versorgung"}, type: "power"}
+    - {number: "52", name: "+5V", function: {en: "+5 V supply", de: "+5-V-Versorgung"}, type: "power"}
+    - {number: "53", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "54", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "55", name: "+12V", function: {en: "+12 V supply", de: "+12-V-Versorgung"}, type: "power"}
+    - {number: "56", name: "-12V", function: {en: "−12 V supply", de: "−12-V-Versorgung"}, type: "power"}
+
+- id: amiga_zorro_ii
+  kind: pinout
+  category: pinouts
+  group: data
+  name: {cs: "Amiga · Zorro II", da: "Amiga · Zorro II", de: "Amiga · Zorro II", el: "Amiga · Zorro II", en: "Amiga · Zorro II", es: "Amiga · Zorro II", fr: "Amiga · Zorro II", hi: "Amiga · Zorro II", it: "Amiga · Zorro II", ja: "Amiga · Zorro II", nl: "Amiga · Zorro II", "no": "Amiga · Zorro II", pl: "Amiga · Zorro II", pt: "Amiga · Zorro II", sv: "Amiga · Zorro II", zh: "Amiga · Zorro II"}
+  doc: {en: "Logical Zorro II bus signals in an Amiga expansion slot, with odd and even pins on opposite faces.", de: "Logische Zorro-II-Bussignale am Amiga-Erweiterungssteckplatz. Ungerade und gerade Kontakte liegen einander gegenüber."}
+  notes: {en: "Pin 1 starts the ground end. The bracketed legacy signals in the hardware manual vary by host. Check the computer before using them.", de: "Am Masseende beginnt Pin 1. Die im Handbuch eingeklammerten Altsignale hängen vom Rechner ab. Vor der Verwendung am Gerät prüfen."}
+  tags: ["amiga_zorro_ii", "commodore", "a2000", "a3000", "zorro 2", "zorro ii", "bus", "autoconfig"]
+  source: "Amiga Hardware Reference Manual, Appendix K, Physical and Logical Signal Names, Zorro II column"
+  views: {plug: {en: "Card edge, end on", de: "Platinenkante, Stirnseite"}, socket: {en: "Slot, mating face", de: "Steckplatz, Steckseite"}}
+  shape: {type: "rows", outline: "rect", contact: "blade", drawn: "socket", rows: [{pins: ["1", "3", "5", "7", "9", "11", "13", "15", "17", "19", "21", "23", "25", "27", "29", "31", "33", "35", "37", "39", "41", "43", "45", "47", "49", "51", "53", "55", "57", "59", "61", "63", "65", "67", "69", "71", "73", "75", "77", "79", "81", "83", "85", "87", "89", "91", "93", "95", "97", "99"]}, {pins: ["2", "4", "6", "8", "10", "12", "14", "16", "18", "20", "22", "24", "26", "28", "30", "32", "34", "36", "38", "40", "42", "44", "46", "48", "50", "52", "54", "56", "58", "60", "62", "64", "66", "68", "70", "72", "74", "76", "78", "80", "82", "84", "86", "88", "90", "92", "94", "96", "98", "100"]}]}
+  specs:
+    - {param: "type", text: {en: "2 × 50 · 2.54 mm", de: "2 × 50 · 2,54 mm"}}
+    - {param: "interface", text: {en: "16 bit · Autoconfig", de: "16 bit · Autoconfig"}}
+  pins:
+    - {number: "1", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "2", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "3", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "4", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "5", name: "+5V", function: {en: "+5 V supply", de: "+5-V-Versorgung"}, type: "power"}
+    - {number: "6", name: "+5V", function: {en: "+5 V supply", de: "+5-V-Versorgung"}, type: "power"}
+    - {number: "7", name: "/OWN", function: {en: "Bus owned by external master", de: "Externer Master belegt den Bus"}, type: "signal"}
+    - {number: "8", name: "-5V", function: {en: "−5 V bias supply", de: "Vorspannung −5 V"}, type: "power"}
+    - {number: "9", name: "/SLAVE", function: {en: "Selected expansion card indication", de: "Rückmeldung der ausgewählten Erweiterungskarte"}, type: "signal"}
+    - {number: "10", name: "+12V", function: {en: "+12 V supply", de: "+12-V-Versorgung"}, type: "power"}
+    - {number: "11", name: "/CFGOUT", function: {en: "Autoconfig chain", de: "Autoconfig-Kette"}, type: "signal"}
+    - {number: "12", name: "/CFGIN", function: {en: "Autoconfig chain", de: "Autoconfig-Kette"}, type: "signal"}
+    - {number: "13", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "14", name: "/C3", function: {en: "System clock phase", de: "Systemtaktphase"}, type: "signal"}
+    - {number: "15", name: "CDAC", function: {en: "System clock phase", de: "Systemtaktphase"}, type: "signal"}
+    - {number: "16", name: "/C1", function: {en: "System clock phase", de: "Systemtaktphase"}, type: "signal"}
+    - {number: "17", name: "/OVR", function: {en: "Override on-board address decoding", de: "Interne Adressdekodierung übersteuern"}, type: "signal"}
+    - {number: "18", name: "XRDY", function: {en: "Expansion ready", de: "Erweiterung bereit"}, type: "signal"}
+    - {number: "19", name: "/INT2", function: {en: "Interrupt request 2", de: "Interruptanforderung 2"}, type: "signal"}
+    - {number: "20", name: "-12V", function: {en: "−12 V supply", de: "−12-V-Versorgung"}, type: "power"}
+    - {number: "21", name: "A5", function: {en: "Address bit 5", de: "Adressbit 5"}, type: "data"}
+    - {number: "22", name: "/INT6", function: {en: "Interrupt request 6", de: "Interruptanforderung 6"}, type: "signal"}
+    - {number: "23", name: "A6", function: {en: "Address bit 6", de: "Adressbit 6"}, type: "data"}
+    - {number: "24", name: "A4", function: {en: "Address bit 4", de: "Adressbit 4"}, type: "data"}
+    - {number: "25", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "26", name: "A3", function: {en: "Address bit 3", de: "Adressbit 3"}, type: "data"}
+    - {number: "27", name: "A2", function: {en: "Address bit 2", de: "Adressbit 2"}, type: "data"}
+    - {number: "28", name: "A7", function: {en: "Address bit 7", de: "Adressbit 7"}, type: "data"}
+    - {number: "29", name: "A1", function: {en: "Address bit 1", de: "Adressbit 1"}, type: "data"}
+    - {number: "30", name: "A8", function: {en: "Address bit 8", de: "Adressbit 8"}, type: "data"}
+    - {number: "31", name: "FC0", function: {en: "Function code bit 0", de: "Funktionscodebit 0"}, type: "signal"}
+    - {number: "32", name: "A9", function: {en: "Address bit 9", de: "Adressbit 9"}, type: "data"}
+    - {number: "33", name: "FC1", function: {en: "Function code bit 1", de: "Funktionscodebit 1"}, type: "signal"}
+    - {number: "34", name: "A10", function: {en: "Address bit 10", de: "Adressbit 10"}, type: "data"}
+    - {number: "35", name: "FC2", function: {en: "Function code bit 2", de: "Funktionscodebit 2"}, type: "signal"}
+    - {number: "36", name: "A11", function: {en: "Address bit 11", de: "Adressbit 11"}, type: "data"}
+    - {number: "37", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "38", name: "A12", function: {en: "Address bit 12", de: "Adressbit 12"}, type: "data"}
+    - {number: "39", name: "A13", function: {en: "Address bit 13", de: "Adressbit 13"}, type: "data"}
+    - {number: "40", name: "/EINT7", function: {en: "Interrupt request 7", de: "Interruptanforderung 7"}, type: "signal"}
+    - {number: "41", name: "A14", function: {en: "Address bit 14", de: "Adressbit 14"}, type: "data"}
+    - {number: "42", name: "/EINT5", function: {en: "Interrupt request 5", de: "Interruptanforderung 5"}, type: "signal"}
+    - {number: "43", name: "A15", function: {en: "Address bit 15", de: "Adressbit 15"}, type: "data"}
+    - {number: "44", name: "/EINT4", function: {en: "Interrupt request 4", de: "Interruptanforderung 4"}, type: "signal"}
+    - {number: "45", name: "A16", function: {en: "Address bit 16", de: "Adressbit 16"}, type: "data"}
+    - {number: "46", name: "/BERR", function: {en: "Bus error", de: "Busfehler"}, type: "signal"}
+    - {number: "47", name: "A17", function: {en: "Address bit 17", de: "Adressbit 17"}, type: "data"}
+    - {number: "48", name: "/VPA", function: {en: "Valid peripheral address", de: "Gültige Peripherieadresse"}, type: "signal"}
+    - {number: "49", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "50", name: "E", function: {en: "Peripheral enable clock", de: "Freigabetakt für Peripherie"}, type: "signal"}
+    - {number: "51", name: "/VMA", function: {en: "Valid memory address for synchronous peripheral", de: "Gültige Speicheradresse für synchrones Peripheriegerät"}, type: "signal"}
+    - {number: "52", name: "A18", function: {en: "Address bit 18", de: "Adressbit 18"}, type: "data"}
+    - {number: "53", name: "/RST", function: {en: "Reset, active low", de: "Rücksetzen, Low-aktiv"}, type: "signal"}
+    - {number: "54", name: "A19", function: {en: "Address bit 19", de: "Adressbit 19"}, type: "data"}
+    - {number: "55", name: "/HLT", function: {en: "Processor halt, active low", de: "Prozessorhalt, Low-aktiv"}, type: "signal"}
+    - {number: "56", name: "A20", function: {en: "Address bit 20", de: "Adressbit 20"}, type: "data"}
+    - {number: "57", name: "A22", function: {en: "Address bit 22", de: "Adressbit 22"}, type: "data"}
+    - {number: "58", name: "A21", function: {en: "Address bit 21", de: "Adressbit 21"}, type: "data"}
+    - {number: "59", name: "A23", function: {en: "Address bit 23", de: "Adressbit 23"}, type: "data"}
+    - {number: "60", name: "/BR", function: {en: "Bus request", de: "Busanforderung"}, type: "signal"}
+    - {number: "61", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "62", name: "/BGACK", function: {en: "Bus grant acknowledge", de: "Bestätigung der Busfreigabe"}, type: "signal"}
+    - {number: "63", name: "D15", function: {en: "Data bit 15", de: "Datenbit 15"}, type: "data"}
+    - {number: "64", name: "/BG", function: {en: "Bus grant", de: "Busfreigabe"}, type: "signal"}
+    - {number: "65", name: "D14", function: {en: "Data bit 14", de: "Datenbit 14"}, type: "data"}
+    - {number: "66", name: "/DTACK", function: {en: "Data transfer acknowledge", de: "Bestätigung der Datenübertragung"}, type: "signal"}
+    - {number: "67", name: "D13", function: {en: "Data bit 13", de: "Datenbit 13"}, type: "data"}
+    - {number: "68", name: "READ", function: {en: "Read high, write low", de: "Lesen bei High, Schreiben bei Low"}, type: "signal"}
+    - {number: "69", name: "D12", function: {en: "Data bit 12", de: "Datenbit 12"}, type: "data"}
+    - {number: "70", name: "/LDS", function: {en: "Strobe for lower data byte", de: "Strobe für das untere Datenbyte"}, type: "signal"}
+    - {number: "71", name: "D11", function: {en: "Data bit 11", de: "Datenbit 11"}, type: "data"}
+    - {number: "72", name: "/UDS", function: {en: "Strobe for upper data byte", de: "Strobe für das obere Datenbyte"}, type: "signal"}
+    - {number: "73", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "74", name: "/AS", function: {en: "Address strobe", de: "Adressstrobe"}, type: "signal"}
+    - {number: "75", name: "D0", function: {en: "Data bit 0", de: "Datenbit 0"}, type: "data"}
+    - {number: "76", name: "D10", function: {en: "Data bit 10", de: "Datenbit 10"}, type: "data"}
+    - {number: "77", name: "D1", function: {en: "Data bit 1", de: "Datenbit 1"}, type: "data"}
+    - {number: "78", name: "D9", function: {en: "Data bit 9", de: "Datenbit 9"}, type: "data"}
+    - {number: "79", name: "D2", function: {en: "Data bit 2", de: "Datenbit 2"}, type: "data"}
+    - {number: "80", name: "D8", function: {en: "Data bit 8", de: "Datenbit 8"}, type: "data"}
+    - {number: "81", name: "D3", function: {en: "Data bit 3", de: "Datenbit 3"}, type: "data"}
+    - {number: "82", name: "D7", function: {en: "Data bit 7", de: "Datenbit 7"}, type: "data"}
+    - {number: "83", name: "D4", function: {en: "Data bit 4", de: "Datenbit 4"}, type: "data"}
+    - {number: "84", name: "D6", function: {en: "Data bit 6", de: "Datenbit 6"}, type: "data"}
+    - {number: "85", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "86", name: "D5", function: {en: "Data bit 5", de: "Datenbit 5"}, type: "data"}
+    - {number: "87", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "88", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "89", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "90", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "91", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "92", name: "E7M", function: {en: "External 7 MHz clock", de: "Externer 7-MHz-Takt"}, type: "signal"}
+    - {number: "93", name: "DOE", function: {en: "Enable data buffers", de: "Datenpuffer freigeben"}, type: "signal"}
+    - {number: "94", name: "/BUSRST", function: {en: "Expansion bus reset", de: "Rücksetzen des Erweiterungsbusses"}, type: "signal"}
+    - {number: "95", name: "/GBG", function: {en: "Global bus grant", de: "Globale Busfreigabe"}, type: "signal"}
+    - {number: "96", name: "/EINT1", function: {en: "Interrupt request 1", de: "Interruptanforderung 1"}, type: "signal"}
+    - {number: "97", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "98", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "99", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "100", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+
+- id: amiga_rgb23
+  kind: pinout
+  category: pinouts
+  group: data
+  name: {cs: "Amiga 500 · RGB DB-23", da: "Amiga 500 · RGB DB-23", de: "Amiga 500 · RGB DB-23", el: "Amiga 500 · RGB DB-23", en: "Amiga 500 · RGB DB-23", es: "Amiga 500 · RGB DB-23", fr: "Amiga 500 · RGB DB-23", hi: "Amiga 500 · RGB DB-23", it: "Amiga 500 · RGB DB-23", ja: "Amiga 500 · RGB DB-23", nl: "Amiga 500 · RGB DB-23", "no": "Amiga 500 · RGB DB-23", pl: "Amiga 500 · RGB DB-23", pt: "Amiga 500 · RGB DB-23", sv: "Amiga 500 · RGB DB-23", zh: "Amiga 500 · RGB DB-23"}
+  doc: {en: "Video output with analogue and digital colours, composite sync and separate sync signals.", de: "Videoausgang für analoge und digitale Farben mit kombiniertem oder getrenntem Synchronsignal."}
+  notes: {en: "The A500 has a male video connector. Pins 21–23 carry supply voltages. Check the model before attaching a monitor cable.", de: "Der Videoausgang des A500 hat Stifte. Kontakte 21–23 führen Versorgungsspannungen. Vor Anschluss eines Monitorkabels das Modell prüfen."}
+  tags: ["amiga_rgb23", "amiga", "commodore", "a500", "scart", "db23", "rgb video"]
+  source: "Commodore Amiga 500 User’s Manual, RGB Monitor Connector"
+  views: {plug: {en: "Plug, mating face", de: "Stecker, Steckseite"}, socket: {en: "Socket, mating face", de: "Buchse, Steckseite"}}
+  shape: {type: "rows", outline: "dsub", contact: "round", drawn: "plug", rows: [{pins: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"]}, {pins: ["13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23"], offset: 0.5}]}
+  specs:
+    - {param: "type", text: {en: "D-Sub · 12 + 11", de: "D-Sub · 12 + 11"}}
+    - {param: "interface", text: {en: "RGB / Genlock", de: "RGB / Genlock"}}
+  pins:
+    - {number: "1", name: "/XCLK", function: {en: "External pixel clock", de: "Externer Pixeltakt"}, type: "signal"}
+    - {number: "2", name: "/XCLKEN", function: {en: "Select external pixel clock", de: "Externen Pixeltakt auswählen"}, type: "signal"}
+    - {number: "3", name: "RED", function: {en: "Analogue video channel", de: "Analoger Videokanal"}, type: "signal"}
+    - {number: "4", name: "GREEN", function: {en: "Analogue video channel", de: "Analoger Videokanal"}, type: "signal"}
+    - {number: "5", name: "BLUE", function: {en: "Analogue video channel", de: "Analoger Videokanal"}, type: "signal"}
+    - {number: "6", name: "DI", function: {en: "Digital intensity", de: "Digitale Intensität"}, type: "signal"}
+    - {number: "7", name: "DB", function: {en: "Digital video channel", de: "Digitaler Videokanal"}, type: "signal"}
+    - {number: "8", name: "DG", function: {en: "Digital video channel", de: "Digitaler Videokanal"}, type: "signal"}
+    - {number: "9", name: "DR", function: {en: "Digital video channel", de: "Digitaler Videokanal"}, type: "signal"}
+    - {number: "10", name: "/CSYNC", function: {en: "Composite synchronisation", de: "Zusammengesetztes Synchronsignal"}, type: "signal"}
+    - {number: "11", name: "/HSYNC", function: {en: "Horizontal sync", de: "Horizontalsynchronisation"}, type: "signal"}
+    - {number: "12", name: "/VSYNC", function: {en: "Vertical sync", de: "Vertikalsynchronisation"}, type: "signal"}
+    - {number: "13", name: "GNDRTN", function: {en: "Clock enable return", de: "Rückleitung der Taktfreigabe"}, type: "ground"}
+    - {number: "14", name: "/ZD", function: {en: "Zero detect for genlock", de: "Nullerkennung für Genlock"}, type: "signal"}
+    - {number: "15", name: "/C1", function: {en: "Reference clock output", de: "Referenztaktausgang"}, type: "signal"}
+    - {number: "16", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "17", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "18", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "19", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "20", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "21", name: "-12V", function: {en: "−12 V supply", de: "−12-V-Versorgung"}, type: "power"}
+    - {number: "22", name: "+12V", function: {en: "+12 V supply", de: "+12-V-Versorgung"}, type: "power"}
+    - {number: "23", name: "+5V", function: {en: "+5 V supply", de: "+5-V-Versorgung"}, type: "power"}
+
+- id: atari_sio
+  kind: pinout
+  category: pinouts
+  group: data
+  name: {cs: "Atari 800XL · SIO", da: "Atari 800XL · SIO", de: "Atari 800XL · SIO", el: "Atari 800XL · SIO", en: "Atari 800XL · SIO", es: "Atari 800XL · SIO", fr: "Atari 800XL · SIO", hi: "Atari 800XL · SIO", it: "Atari 800XL · SIO", ja: "Atari 800XL · SIO", nl: "Atari 800XL · SIO", "no": "Atari 800XL · SIO", pl: "Atari 800XL · SIO", pt: "Atari 800XL · SIO", sv: "Atari 800XL · SIO", zh: "Atari 800XL · SIO"}
+  doc: {en: "Atari serial I/O bus with separate clock and data lines for both directions and an audio return.", de: "Serieller Atari-Bus mit getrennten Takt- und Datenleitungen für beide Richtungen und einem Audiorückweg."}
+  notes: {en: "Computer face with the wider edge below. Contact 12 is open on the 800XL but carries +12 V on the original 400 and 800.", de: "Rechnerseite mit breiter Kante unten. Kontakt 12 ist am 800XL frei, führt beim ursprünglichen 400 und 800 jedoch +12 V."}
+  tags: ["atari_sio", "atari", "8-bit", "800xl", "sio2pc", "1050", "serial"]
+  source: "Atari 800XL Field Service Manual, fig. 1-9 · Atari SIO protocol reference"
+  views: {plug: {en: "Computer pins", de: "Stifte am Rechner"}, socket: {en: "Cable connector", de: "Kabelbuchse"}}
+  shape: {type: "rows", outline: "rect", contact: "round", drawn: "plug", rows: [{pins: ["2", "4", "6", "8", "10", "12"], offset: 0.5}, {pins: ["1", "3", "5", "7", "9", "11", "13"]}]}
+  specs:
+    - {param: "type", text: {en: "Atari · 6 + 7", de: "Atari · 6 + 7"}}
+    - {param: "interface", text: {en: "SIO / POKEY", de: "SIO / POKEY"}}
+  pins:
+    - {number: "1", name: "CLK_IN", function: {en: "Peripheral clock to computer", de: "Peripherietakt zum Rechner"}, type: "signal"}
+    - {number: "2", name: "CLK_OUT", function: {en: "Computer clock to peripheral", de: "Rechnertakt zur Peripherie"}, type: "signal"}
+    - {number: "3", name: "DATA_IN", function: {en: "Serial data to computer", de: "Serielle Daten zum Rechner"}, type: "data"}
+    - {number: "4", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "5", name: "DATA_OUT", function: {en: "Serial data from computer", de: "Serielle Daten vom Rechner"}, type: "data"}
+    - {number: "6", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "7", name: "/COMMAND", function: {en: "Command frame active", de: "Befehlsrahmen aktiv"}, type: "signal"}
+    - {number: "8", name: "MOTOR_CTL", function: {en: "Cassette motor control", de: "Steuerung des Kassettenmotors"}, type: "signal"}
+    - {number: "9", name: "/PROCEED", function: {en: "Peripheral proceed request", de: "Fortsetzungsanforderung der Peripherie"}, type: "signal"}
+    - {number: "10", name: "+5V/RDY", function: {en: "System ready supply", de: "Versorgung und Betriebsbereitschaft"}, type: "power"}
+    - {number: "11", name: "AUDIO_IN", function: {en: "External audio input", de: "Externer Audioeingang"}, type: "signal"}
+    - {number: "12", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "13", name: "/INT", function: {en: "Interrupt request, active low", de: "Interruptanforderung, Low-aktiv"}, type: "signal"}
+
+- id: atari_st_monitor
+  kind: pinout
+  category: pinouts
+  group: data
+  name: {cs: "Atari ST · RGB / Mono", da: "Atari ST · RGB / Mono", de: "Atari ST · RGB / Mono", el: "Atari ST · RGB / Mono", en: "Atari ST · RGB / Mono", es: "Atari ST · RGB / Mono", fr: "Atari ST · RGB / Mono", hi: "Atari ST · RGB / Mono", it: "Atari ST · RGB / Mono", ja: "Atari ST · RGB / Mono", nl: "Atari ST · RGB / Mono", "no": "Atari ST · RGB / Mono", pl: "Atari ST · RGB / Mono", pt: "Atari ST · RGB / Mono", sv: "Atari ST · RGB / Mono", zh: "Atari ST · RGB / Mono"}
+  doc: {en: "Monitor port, looking into the ST with the locating notch at the top and pin 13 below the three contact rows.", de: "Monitoranschluss mit Blick auf den ST. Die Nut liegt oben, Pin 13 unter den drei Kontaktreihen."}
+  notes: {en: "The presence of composite video and the wiring of pin 8 depend on the machine. Check the revision before making a cable.", de: "Verfügbarkeit von FBAS und Beschaltung von Pin 8 hängen vom Rechner ab. Vor dem Kabelbau die Revision prüfen."}
+  tags: ["atari_st_monitor", "atari", "st", "stfm", "sm124", "sc1224", "din13", "monitorport"]
+  source: "Atari ST Hardware Specification, video port · Atari monitor specification, p. 5 · Abacus, Atari ST Peeks and Pokes, p. 14"
+  views: {plug: {en: "Plug, mating face", de: "Stecker, Steckseite"}, socket: {en: "Socket, mating face", de: "Buchse, Steckseite"}}
+  shape: {type: "circular", drawn: "socket", contact: "round", key: 0, positions: [{pin: "1", angle: 49.8991, radius: 0.7452}, {pin: "2", angle: 21.5953, radius: 0.5162}, {pin: "3", angle: 338.4047, radius: 0.5162}, {pin: "4", angle: 310.1009, radius: 0.7452}, {pin: "5", angle: 85.9858, radius: 0.5714}, {pin: "6", angle: 78.1113, radius: 0.1942}, {pin: "7", angle: 281.8887, radius: 0.1942}, {pin: "8", angle: 274.0142, radius: 0.5714}, {pin: "9", angle: 125.0594, radius: 0.6963}, {pin: "10", angle: 154.5923, radius: 0.4428}, {pin: "11", angle: 205.4077, radius: 0.4428}, {pin: "12", angle: 234.9406, radius: 0.6963}, {pin: "13", angle: 180.0, radius: 0.75}]}
+  specs:
+    - {param: "type", text: {en: "DIN 13", de: "DIN 13"}}
+    - {param: "interface", text: {en: "RGB / Mono / Audio", de: "RGB / Mono / Audio"}}
+  pins:
+    - {number: "1", name: "AO", function: {en: "Audio output", de: "Audioausgang"}, type: "signal"}
+    - {number: "2", name: "CVBS", function: {en: "Composite video output", de: "FBAS-Videoausgang"}, type: "signal"}
+    - {number: "3", name: "CLKSEL", function: {en: "Clock select output", de: "Ausgang zur Taktauswahl"}, type: "signal"}
+    - {number: "4", name: "MONO_DET", function: {en: "Monochrome monitor detection", de: "Erkennung des Monochrommonitors"}, type: "signal"}
+    - {number: "5", name: "AI", function: {en: "External audio input", de: "Externer Audioeingang"}, type: "signal"}
+    - {number: "6", name: "GREEN", function: {en: "Analogue video channel", de: "Analoger Videokanal"}, type: "signal"}
+    - {number: "7", name: "RED", function: {en: "Analogue video channel", de: "Analoger Videokanal"}, type: "signal"}
+    - {number: "8", name: "+12V", function: {en: "+12 V supply", de: "+12-V-Versorgung"}, type: "power"}
+    - {number: "9", name: "HSYNC", function: {en: "Horizontal sync", de: "Horizontalsynchronisation"}, type: "signal"}
+    - {number: "10", name: "BLUE", function: {en: "Analogue video channel", de: "Analoger Videokanal"}, type: "signal"}
+    - {number: "11", name: "MONO", function: {en: "Monochrome video output", de: "Monochromes Videosignal"}, type: "signal"}
+    - {number: "12", name: "VSYNC", function: {en: "Vertical sync", de: "Vertikalsynchronisation"}, type: "signal"}
+    - {number: "13", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+
+- id: apple_ii_slot
+  kind: pinout
+  category: pinouts
+  group: data
+  name: {cs: "Apple II / II Plus · Peripheral Slot", da: "Apple II / II Plus · Peripheral Slot", de: "Apple II / II Plus · Erweiterungssteckplatz", el: "Apple II / II Plus · Peripheral Slot", en: "Apple II / II Plus · Peripheral Slot", es: "Apple II / II Plus · Peripheral Slot", fr: "Apple II / II Plus · Peripheral Slot", hi: "Apple II / II Plus · Peripheral Slot", it: "Apple II / II Plus · Peripheral Slot", ja: "Apple II / II Plus · Peripheral Slot", nl: "Apple II / II Plus · Peripheral Slot", "no": "Apple II / II Plus · Peripheral Slot", pl: "Apple II / II Plus · Peripheral Slot", pt: "Apple II / II Plus · Peripheral Slot", sv: "Apple II / II Plus · Peripheral Slot", zh: "Apple II / II Plus · Peripheral Slot"}
+  doc: {en: "Card connector of the Apple II. In the slot view the computer front is on the left, with pin 1 opposite pin 50.", de: "Kartenanschluss des Apple II. In der Steckplatzansicht liegt die Rechnerfront links, Pin 1 gegenüber von Pin 50."}
+  notes: {en: "SYNC and COLORREF are slot 7 signals. Slot 0 has no IOSEL. Later IIe and IIgs boards reassign some contacts.", de: "SYNC und COLORREF liegen an Slot 7. Slot 0 hat kein IOSEL. IIe und IIgs belegen einzelne Kontakte anders."}
+  tags: ["apple_ii_slot", "apple ii", "apple 2", "apple iie", "apple iigs", "peripheral", "slot"]
+  source: "W. Gayler, The Apple II Circuit Description, fig. 6-17 · Apple II Slot Pinouts"
+  views: {plug: {en: "Card edge, end on", de: "Platinenkante, Stirnseite"}, socket: {en: "Slot, mating face", de: "Steckplatz, Steckseite"}}
+  shape: {type: "rows", outline: "rect", contact: "blade", drawn: "socket", rows: [{pins: ["50", "49", "48", "47", "46", "45", "44", "43", "42", "41", "40", "39", "38", "37", "36", "35", "34", "33", "32", "31", "30", "29", "28", "27", "26"]}, {pins: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25"]}]}
+  specs:
+    - {param: "type", text: {en: "2 × 25 · 2.54 mm", de: "2 × 25 · 2,54 mm"}}
+    - {param: "interface", text: {en: "6502 · I/O", de: "6502 · I/O"}}
+  pins:
+    - {number: "1", name: "/IOSEL", function: {en: "Slot ROM address select", de: "Adressauswahl für das Steckkarten-ROM"}, type: "signal"}
+    - {number: "2", name: "A0", function: {en: "Address bit 0", de: "Adressbit 0"}, type: "data"}
+    - {number: "3", name: "A1", function: {en: "Address bit 1", de: "Adressbit 1"}, type: "data"}
+    - {number: "4", name: "A2", function: {en: "Address bit 2", de: "Adressbit 2"}, type: "data"}
+    - {number: "5", name: "A3", function: {en: "Address bit 3", de: "Adressbit 3"}, type: "data"}
+    - {number: "6", name: "A4", function: {en: "Address bit 4", de: "Adressbit 4"}, type: "data"}
+    - {number: "7", name: "A5", function: {en: "Address bit 5", de: "Adressbit 5"}, type: "data"}
+    - {number: "8", name: "A6", function: {en: "Address bit 6", de: "Adressbit 6"}, type: "data"}
+    - {number: "9", name: "A7", function: {en: "Address bit 7", de: "Adressbit 7"}, type: "data"}
+    - {number: "10", name: "A8", function: {en: "Address bit 8", de: "Adressbit 8"}, type: "data"}
+    - {number: "11", name: "A9", function: {en: "Address bit 9", de: "Adressbit 9"}, type: "data"}
+    - {number: "12", name: "A10", function: {en: "Address bit 10", de: "Adressbit 10"}, type: "data"}
+    - {number: "13", name: "A11", function: {en: "Address bit 11", de: "Adressbit 11"}, type: "data"}
+    - {number: "14", name: "A12", function: {en: "Address bit 12", de: "Adressbit 12"}, type: "data"}
+    - {number: "15", name: "A13", function: {en: "Address bit 13", de: "Adressbit 13"}, type: "data"}
+    - {number: "16", name: "A14", function: {en: "Address bit 14", de: "Adressbit 14"}, type: "data"}
+    - {number: "17", name: "A15", function: {en: "Address bit 15", de: "Adressbit 15"}, type: "data"}
+    - {number: "18", name: "R/W", function: {en: "Read high, write low", de: "Lesen bei High, Schreiben bei Low"}, type: "signal"}
+    - {number: "19", name: "SYNC", function: {en: "Video sync, slot 7 only", de: "Videosynchronisation, nur Steckplatz 7"}, type: "signal"}
+    - {number: "20", name: "/IOSTRB", function: {en: "Expansion ROM access", de: "Zugriff auf das Erweiterungs-ROM"}, type: "signal"}
+    - {number: "21", name: "RDY", function: {en: "Ready for data transfer", de: "Bereit zur Datenübertragung"}, type: "signal"}
+    - {number: "22", name: "/DMA", function: {en: "Request control of the bus", de: "Buskontrolle anfordern"}, type: "signal"}
+    - {number: "23", name: "/INTOUT", function: {en: "Interrupt priority chain", de: "Prioritätskette für Interrupts"}, type: "signal"}
+    - {number: "24", name: "/DMAOUT", function: {en: "DMA priority chain", de: "Prioritätskette für DMA"}, type: "signal"}
+    - {number: "25", name: "+5V", function: {en: "+5 V supply", de: "+5-V-Versorgung"}, type: "power"}
+    - {number: "26", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "27", name: "/DMAIN", function: {en: "DMA priority chain", de: "Prioritätskette für DMA"}, type: "signal"}
+    - {number: "28", name: "/INTIN", function: {en: "Interrupt priority chain", de: "Prioritätskette für Interrupts"}, type: "signal"}
+    - {number: "29", name: "/NMI", function: {en: "Non-maskable interrupt", de: "Nicht maskierbarer Interrupt"}, type: "signal"}
+    - {number: "30", name: "/IRQ", function: {en: "Interrupt request, active low", de: "Interruptanforderung, Low-aktiv"}, type: "signal"}
+    - {number: "31", name: "/RES", function: {en: "Reset, active low", de: "Rücksetzen, Low-aktiv"}, type: "signal"}
+    - {number: "32", name: "/INH", function: {en: "Inhibit motherboard ROM", de: "ROM der Hauptplatine sperren"}, type: "signal"}
+    - {number: "33", name: "-12V", function: {en: "−12 V supply", de: "−12-V-Versorgung"}, type: "power"}
+    - {number: "34", name: "-5V", function: {en: "−5 V bias supply", de: "Vorspannung −5 V"}, type: "power"}
+    - {number: "35", name: "COLORREF", function: {en: "Colour reference, slot 7 only", de: "Farbreferenz, nur Steckplatz 7"}, type: "signal"}
+    - {number: "36", name: "7M", function: {en: "Master clock divided by two", de: "Halber Haupttakt"}, type: "signal"}
+    - {number: "37", name: "Q3", function: {en: "Asymmetric timing signal", de: "Asymmetrisches Taktsignal"}, type: "signal"}
+    - {number: "38", name: "φ1", function: {en: "Clock phase", de: "Taktphase"}, type: "signal"}
+    - {number: "39", name: "USER1", function: {en: "Disable internal address decoding", de: "Interne Adressdekodierung sperren"}, type: "signal"}
+    - {number: "40", name: "φ0", function: {en: "Clock input", de: "Takteingang"}, type: "signal"}
+    - {number: "41", name: "/DEVSEL", function: {en: "Slot I/O device select", de: "Auswahl des E/A-Geräts im Steckplatz"}, type: "signal"}
+    - {number: "42", name: "D7", function: {en: "Data bit 7", de: "Datenbit 7"}, type: "data"}
+    - {number: "43", name: "D6", function: {en: "Data bit 6", de: "Datenbit 6"}, type: "data"}
+    - {number: "44", name: "D5", function: {en: "Data bit 5", de: "Datenbit 5"}, type: "data"}
+    - {number: "45", name: "D4", function: {en: "Data bit 4", de: "Datenbit 4"}, type: "data"}
+    - {number: "46", name: "D3", function: {en: "Data bit 3", de: "Datenbit 3"}, type: "data"}
+    - {number: "47", name: "D2", function: {en: "Data bit 2", de: "Datenbit 2"}, type: "data"}
+    - {number: "48", name: "D1", function: {en: "Data bit 1", de: "Datenbit 1"}, type: "data"}
+    - {number: "49", name: "D0", function: {en: "Data bit 0", de: "Datenbit 0"}, type: "data"}
+    - {number: "50", name: "+12V", function: {en: "+12 V supply", de: "+12-V-Versorgung"}, type: "power"}
+
+- id: apple_adb
+  kind: pinout
+  category: pinouts
+  group: data
+  name: {cs: "Apple Desktop Bus · ADB", da: "Apple Desktop Bus · ADB", de: "Apple Desktop Bus · ADB", el: "Apple Desktop Bus · ADB", en: "Apple Desktop Bus · ADB", es: "Apple Desktop Bus · ADB", fr: "Apple Desktop Bus · ADB", hi: "Apple Desktop Bus · ADB", it: "Apple Desktop Bus · ADB", ja: "Apple Desktop Bus · ADB", nl: "Apple Desktop Bus · ADB", "no": "Apple Desktop Bus · ADB", pl: "Apple Desktop Bus · ADB", pt: "Apple Desktop Bus · ADB", sv: "Apple Desktop Bus · ADB", zh: "Apple Desktop Bus · ADB"}
+  doc: {en: "Keyboard and mouse bus. The wide plastic key is below the contacts.", de: "Tastatur- und Mausbus. Der breite Kunststoffsteg liegt unter den Kontakten."}
+  notes: {en: "Pin 2 is reserved on the IIgs. Power down before connecting or removing peripherals.", de: "Pin 2 ist beim IIgs reserviert. Peripherie nur bei abgeschaltetem Rechner umstecken."}
+  tags: ["apple_adb", "adb", "apple", "mac", "macintosh", "apple iigs", "keyboard", "maus", "mini-din"]
+  source: "Apple TIL 14703, Apple Desktop Bus · Apple II Family Pinouts, IIgs keyboard socket"
+  views: {plug: {en: "Plug, mating face", de: "Stecker, Steckseite"}, socket: {en: "Socket, mating face", de: "Buchse, Steckseite"}}
+  shape: {type: "circular", drawn: "socket", contact: "round", key: 180, positions: [{pin: "1", angle: 98.6732, radius: 0.5968}, {pin: "2", angle: 261.3268, radius: 0.5968}, {pin: "3", angle: 49.6001, radius: 0.6172}, {pin: "4", angle: 310.3999, radius: 0.6172}]}
+  specs:
+    - {param: "type", text: {en: "Mini-DIN 4", de: "Mini-DIN 4"}}
+    - {param: "interface", text: {en: "ADB", de: "ADB"}}
+  variants:
+    - id: mac
+      name: {en: "Power Macintosh", de: "Power Macintosh"}
+      pins:
+        - {number: "1", name: "DATA", function: {en: "Bidirectional open-collector bus", de: "Bidirektionaler Open-Collector-Bus"}, type: "data"}
+        - {number: "2", name: "/PWRON", function: {en: "Power key, active low", de: "Einschalttaste, Low-aktiv"}, type: "signal"}
+        - {number: "3", name: "+5V", function: {en: "+5 V supply", de: "+5-V-Versorgung"}, type: "power"}
+        - {number: "4", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - id: iigs
+      name: {en: "Apple IIgs", de: "Apple IIgs"}
+      pins:
+        - {number: "1", name: "DATA", function: {en: "Bidirectional open-collector bus", de: "Bidirektionaler Open-Collector-Bus"}, type: "data"}
+        - {number: "2", name: "RSVD", function: {en: "Reserved", de: "Reserviert"}, type: "nc"}
+        - {number: "3", name: "+5V", function: {en: "+5 V supply", de: "+5-V-Versorgung"}, type: "power"}
+        - {number: "4", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+
+- id: mac_serial8
+  kind: pinout
+  category: pinouts
+  group: data
+  name: {cs: "Macintosh · Serial RS-422", da: "Macintosh · Serial RS-422", de: "Macintosh · Seriell RS-422", el: "Macintosh · Serial RS-422", en: "Macintosh · Serial RS-422", es: "Macintosh · Serial RS-422", fr: "Macintosh · Serial RS-422", hi: "Macintosh · Serial RS-422", it: "Macintosh · Serial RS-422", ja: "Macintosh · Serial RS-422", nl: "Macintosh · Serial RS-422", "no": "Macintosh · Serial RS-422", pl: "Macintosh · Serial RS-422", pt: "Macintosh · Serial RS-422", sv: "Macintosh · Serial RS-422", zh: "Macintosh · Serial RS-422"}
+  doc: {en: "Eight-pin modem and printer port of classic Macintosh computers, with differential transmit and receive pairs.", de: "Achtpoliger Modem- und Druckeranschluss klassischer Macintosh-Rechner mit differenziellen Sende- und Empfangspaaren."}
+  notes: {en: "The Macintosh Plus leaves pin 7 open. The nine-contact GeoPort includes a further supply pin.", de: "Beim Macintosh Plus bleibt Pin 7 frei. Der neunpolige GeoPort hat einen zusätzlichen Versorgungskontakt."}
+  tags: ["mac_serial8", "apple", "macintosh", "modem", "printer", "drucker", "rs422", "localtalk", "din8"]
+  source: "Apple, Guide to the Macintosh Family Hardware, 2nd ed., fig. 10-1 and table 10-1"
+  views: {plug: {en: "Plug, mating face", de: "Stecker, Steckseite"}, socket: {en: "Socket, mating face", de: "Buchse, Steckseite"}}
+  shape: {type: "circular", drawn: "socket", contact: "round", key: 0, positions: [{pin: "1", angle: 153.4349, radius: 0.559}, {pin: "2", angle: 206.5651, radius: 0.559}, {pin: "3", angle: 90.0, radius: 0.57}, {pin: "4", angle: 0, radius: 0.0}, {pin: "5", angle: 270.0, radius: 0.57}, {pin: "6", angle: 40.6955, radius: 0.6595}, {pin: "7", angle: 0.0, radius: 0.5}, {pin: "8", angle: 319.3045, radius: 0.6595}]}
+  specs:
+    - {param: "type", text: {en: "Mini-DIN 8", de: "Mini-DIN 8"}}
+    - {param: "interface", text: {en: "RS-422", de: "RS-422"}}
+  pins:
+    - {number: "1", name: "HSKo", function: {en: "Handshake output", de: "Handshake-Ausgang"}, type: "signal"}
+    - {number: "2", name: "HSKi", function: {en: "Handshake or external clock input", de: "Handshake- oder externer Takteingang"}, type: "signal"}
+    - {number: "3", name: "TxD-", function: {en: "Differential transmit pair", de: "Differenzielles Sendepaar"}, type: "data"}
+    - {number: "4", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "5", name: "RxD-", function: {en: "Differential receive pair", de: "Differenzielles Empfangspaar"}, type: "data"}
+    - {number: "6", name: "TxD+", function: {en: "Differential transmit pair", de: "Differenzielles Sendepaar"}, type: "data"}
+    - {number: "7", name: "GPi", function: {en: "General input to carrier detect", de: "Allgemeiner Eingang zur Trägererkennung"}, type: "signal"}
+    - {number: "8", name: "RxD+", function: {en: "Differential receive pair", de: "Differenzielles Empfangspaar"}, type: "data"}
+
+- id: gameboy_cart
+  kind: pinout
+  category: pinouts
+  group: data
+  name: {cs: "Nintendo Game Boy · Cartridge DMG", da: "Nintendo Game Boy · Cartridge DMG", de: "Nintendo Game Boy · Cartridge DMG", el: "Nintendo Game Boy · Cartridge DMG", en: "Nintendo Game Boy · Cartridge DMG", es: "Nintendo Game Boy · Cartridge DMG", fr: "Nintendo Game Boy · Cartridge DMG", hi: "Nintendo Game Boy · Cartridge DMG", it: "Nintendo Game Boy · Cartridge DMG", ja: "Nintendo Game Boy · Cartridge DMG", nl: "Nintendo Game Boy · Cartridge DMG", "no": "Nintendo Game Boy · Cartridge DMG", pl: "Nintendo Game Boy · Cartridge DMG", pt: "Nintendo Game Boy · Cartridge DMG", sv: "Nintendo Game Boy · Cartridge DMG", zh: "Nintendo Game Boy · Cartridge DMG"}
+  doc: {en: "Original Game Boy cartridge edge for ROM, memory bank controller, save RAM and external sound.", de: "Modulkante des ursprünglichen Game Boy für ROM, Speicherbankcontroller, Spielstand-RAM und externen Ton."}
+  notes: {en: "Hold the cartridge label up with the connector toward you. Pin 1 is on the left. Game Boy Advance cartridges have a different electrical interface.", de: "Modul mit Etikett oben und Kontakten zum Betrachter halten. Pin 1 liegt links. Game-Boy-Advance-Module verwenden eine andere elektrische Schnittstelle."}
+  tags: ["gameboy_cart", "gb", "gbc", "gameboy", "game boy", "dmg", "flashcart", "mbc", "spielmodul"]
+  source: "GBDev Pan Docs, External Connectors · Nintendo Game Boy service manual"
+  views: {plug: {en: "Cartridge, label up", de: "Modul, Etikett oben"}, socket: {en: "Cartridge slot", de: "Modulschacht"}}
+  shape: {type: "rows", outline: "rect", contact: "blade", drawn: "plug", rows: [{pins: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30", "31", "32"]}]}
+  specs:
+    - {param: "type", text: {en: "32 × 1 · 1.5 mm", de: "32 × 1 · 1,5 mm"}}
+    - {param: "interface", text: {en: "DMG / CGB", de: "DMG / CGB"}}
+  pins:
+    - {number: "1", name: "VDD", function: {en: "+5 V supply", de: "+5-V-Versorgung"}, type: "power"}
+    - {number: "2", name: "PHI", function: {en: "Clock output", de: "Taktausgang"}, type: "signal"}
+    - {number: "3", name: "/WR", function: {en: "Write strobe, active low", de: "Schreibimpuls, Low-aktiv"}, type: "signal"}
+    - {number: "4", name: "/RD", function: {en: "Read strobe, active low", de: "Leseimpuls, Low-aktiv"}, type: "signal"}
+    - {number: "5", name: "/CS", function: {en: "Chip select, active low", de: "Chipauswahl, Low-aktiv"}, type: "signal"}
+    - {number: "6", name: "A0", function: {en: "Address bit 0", de: "Adressbit 0"}, type: "data"}
+    - {number: "7", name: "A1", function: {en: "Address bit 1", de: "Adressbit 1"}, type: "data"}
+    - {number: "8", name: "A2", function: {en: "Address bit 2", de: "Adressbit 2"}, type: "data"}
+    - {number: "9", name: "A3", function: {en: "Address bit 3", de: "Adressbit 3"}, type: "data"}
+    - {number: "10", name: "A4", function: {en: "Address bit 4", de: "Adressbit 4"}, type: "data"}
+    - {number: "11", name: "A5", function: {en: "Address bit 5", de: "Adressbit 5"}, type: "data"}
+    - {number: "12", name: "A6", function: {en: "Address bit 6", de: "Adressbit 6"}, type: "data"}
+    - {number: "13", name: "A7", function: {en: "Address bit 7", de: "Adressbit 7"}, type: "data"}
+    - {number: "14", name: "A8", function: {en: "Address bit 8", de: "Adressbit 8"}, type: "data"}
+    - {number: "15", name: "A9", function: {en: "Address bit 9", de: "Adressbit 9"}, type: "data"}
+    - {number: "16", name: "A10", function: {en: "Address bit 10", de: "Adressbit 10"}, type: "data"}
+    - {number: "17", name: "A11", function: {en: "Address bit 11", de: "Adressbit 11"}, type: "data"}
+    - {number: "18", name: "A12", function: {en: "Address bit 12", de: "Adressbit 12"}, type: "data"}
+    - {number: "19", name: "A13", function: {en: "Address bit 13", de: "Adressbit 13"}, type: "data"}
+    - {number: "20", name: "A14", function: {en: "Address bit 14", de: "Adressbit 14"}, type: "data"}
+    - {number: "21", name: "A15", function: {en: "Address bit 15", de: "Adressbit 15"}, type: "data"}
+    - {number: "22", name: "D0", function: {en: "Data bit 0", de: "Datenbit 0"}, type: "data"}
+    - {number: "23", name: "D1", function: {en: "Data bit 1", de: "Datenbit 1"}, type: "data"}
+    - {number: "24", name: "D2", function: {en: "Data bit 2", de: "Datenbit 2"}, type: "data"}
+    - {number: "25", name: "D3", function: {en: "Data bit 3", de: "Datenbit 3"}, type: "data"}
+    - {number: "26", name: "D4", function: {en: "Data bit 4", de: "Datenbit 4"}, type: "data"}
+    - {number: "27", name: "D5", function: {en: "Data bit 5", de: "Datenbit 5"}, type: "data"}
+    - {number: "28", name: "D6", function: {en: "Data bit 6", de: "Datenbit 6"}, type: "data"}
+    - {number: "29", name: "D7", function: {en: "Data bit 7", de: "Datenbit 7"}, type: "data"}
+    - {number: "30", name: "/RES", function: {en: "Reset, active low", de: "Rücksetzen, Low-aktiv"}, type: "signal"}
+    - {number: "31", name: "VIN", function: {en: "External audio input", de: "Externer Audioeingang"}, type: "signal"}
+    - {number: "32", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+
+- id: nes_controller
+  kind: pinout
+  category: pinouts
+  group: data
+  name: {cs: "Nintendo NES · Controller", da: "Nintendo NES · Controller", de: "Nintendo NES · Controller", el: "Nintendo NES · Controller", en: "Nintendo NES · Controller", es: "Nintendo NES · Controller", fr: "Nintendo NES · Controller", hi: "Nintendo NES · Controller", it: "Nintendo NES · Controller", ja: "Nintendo NES · Controller", nl: "Nintendo NES · Controller", "no": "Nintendo NES · Controller", pl: "Nintendo NES · Controller", pt: "Nintendo NES · Controller", sv: "Nintendo NES · Controller", zh: "Nintendo NES · Controller"}
+  doc: {en: "Seven-way NES connector. The clipped corner is at the top right on the console.", de: "Siebenpoliger NES-Anschluss. An der Konsole liegt die abgeschrägte Ecke oben rechts."}
+  notes: {en: "The standard controller returns its serial data on D0. Accessories such as the Zapper use D3 and D4.", de: "Das Standardpad liefert seine seriellen Daten auf D0. Zubehör wie der Zapper nutzt D3 und D4."}
+  tags: ["nes_controller", "nintendo", "nes", "zapper", "gamepad", "joypad", "controller"]
+  source: "NESdev Wiki, Controller port pinout · Game Programming for the Propeller Powered HYDRA p. 98, Fig. 6:6"
+  views: {plug: {en: "Controller cable", de: "Controllerkabel"}, socket: {en: "Console, front view", de: "Konsole, Frontansicht"}}
+  shape: {type: "rows", outline: "rect", contact: "round", drawn: "socket", rows: [{pins: ["1", null]}, {pins: ["2", "7"]}, {pins: ["3", "6"]}, {pins: ["4", "5"]}]}
+  specs:
+    - {param: "type", text: {en: "NES · 4 + 3", de: "NES · 4 + 3"}}
+    - {param: "interface", text: {en: "CLK / OUT / D0", de: "CLK / OUT / D0"}}
+  pins:
+    - {number: "1", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "2", name: "CLK", function: {en: "Serial shift clock from console", de: "Serieller Schiebetakt der Konsole"}, type: "signal"}
+    - {number: "3", name: "OUT", function: {en: "Capture button states", de: "Tastenzustände übernehmen"}, type: "signal"}
+    - {number: "4", name: "D0", function: {en: "Serial input from controller or accessory", de: "Serieller Eingang von Controller oder Zubehör"}, type: "data"}
+    - {number: "5", name: "D4", function: {en: "Serial input from controller or accessory", de: "Serieller Eingang von Controller oder Zubehör"}, type: "data"}
+    - {number: "6", name: "D3", function: {en: "Serial input from controller or accessory", de: "Serieller Eingang von Controller oder Zubehör"}, type: "data"}
+    - {number: "7", name: "+5V", function: {en: "+5 V supply", de: "+5-V-Versorgung"}, type: "power"}
+
+- id: snes_controller
+  kind: pinout
+  category: pinouts
+  group: data
+  name: {cs: "Nintendo Super NES · Controller", da: "Nintendo Super NES · Controller", de: "Nintendo Super NES · Controller", el: "Nintendo Super NES · Controller", en: "Nintendo Super NES · Controller", es: "Nintendo Super NES · Controller", fr: "Nintendo Super NES · Controller", hi: "Nintendo Super NES · Controller", it: "Nintendo Super NES · Controller", ja: "Nintendo Super NES · Controller", nl: "Nintendo Super NES · Controller", "no": "Nintendo Super NES · Controller", pl: "Nintendo Super NES · Controller", pt: "Nintendo Super NES · Controller", sv: "Nintendo Super NES · Controller", zh: "Nintendo Super NES · Controller"}
+  doc: {en: "Super Nintendo controller connector, shown with the rounded end to the right.", de: "Super-Nintendo-Controlleranschluss mit der abgerundeten Seite rechts."}
+  notes: {en: "The separator divides the four main contacts from the accessory lines and ground. Port 2 also supports the Super Scope.", de: "Der Steg trennt die vier Hauptkontakte von den Zubehörleitungen und Masse. Anschluss 2 unterstützt auch das Super Scope."}
+  tags: ["snes_controller", "nintendo", "snes", "super famicom", "super scope", "gamepad", "joypad"]
+  source: "SNESdev Wiki, Controller connector · NESdev, Super NES"
+  views: {plug: {en: "Controller cable", de: "Controllerkabel"}, socket: {en: "Console, front view", de: "Konsole, Frontansicht"}}
+  shape: {type: "rows", outline: "rect", contact: "round", drawn: "socket", rows: [{pins: ["1", "2", "3", "4", null, "5", "6", "7"]}]}
+  specs:
+    - {param: "type", text: {en: "SNES · 4 + 3", de: "SNES · 4 + 3"}}
+    - {param: "interface", text: {en: "JOYOUT / JOYSER", de: "JOYOUT / JOYSER"}}
+  variants:
+    - id: p1
+      name: {en: "Port 1", de: "Port 1"}
+      pins:
+        - {number: "1", name: "+5V", function: {en: "+5 V supply", de: "+5-V-Versorgung"}, type: "power"}
+        - {number: "2", name: "/OE", function: {en: "Serial shift clock from console", de: "Serieller Schiebetakt der Konsole"}, type: "signal"}
+        - {number: "3", name: "OUT0", function: {en: "Capture button states", de: "Tastenzustände übernehmen"}, type: "signal"}
+        - {number: "4", name: "D0", function: {en: "Serial input from controller or accessory", de: "Serieller Eingang von Controller oder Zubehör"}, type: "data"}
+        - {number: "5", name: "D1", function: {en: "Serial input from controller or accessory", de: "Serieller Eingang von Controller oder Zubehör"}, type: "data"}
+        - {number: "6", name: "IO_D6", function: {en: "Bidirectional accessory line", de: "Bidirektionale Zubehörleitung"}, type: "io"}
+        - {number: "7", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - id: p2
+      name: {en: "Port 2", de: "Port 2"}
+      pins:
+        - {number: "1", name: "+5V", function: {en: "+5 V supply", de: "+5-V-Versorgung"}, type: "power"}
+        - {number: "2", name: "/OE", function: {en: "Serial shift clock from console", de: "Serieller Schiebetakt der Konsole"}, type: "signal"}
+        - {number: "3", name: "OUT0", function: {en: "Capture button states", de: "Tastenzustände übernehmen"}, type: "signal"}
+        - {number: "4", name: "D0", function: {en: "Serial input from controller or accessory", de: "Serieller Eingang von Controller oder Zubehör"}, type: "data"}
+        - {number: "5", name: "D1", function: {en: "Serial input from controller or accessory", de: "Serieller Eingang von Controller oder Zubehör"}, type: "data"}
+        - {number: "6", name: "IO_D7", function: {en: "Bidirectional accessory line", de: "Bidirektionale Zubehörleitung"}, type: "io"}
+        - {number: "7", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+
+- id: megadrive_pad
+  kind: pinout
+  category: pinouts
+  group: data
+  name: {cs: "Sega Mega Drive / Genesis · Controller", da: "Sega Mega Drive / Genesis · Controller", de: "Sega Mega Drive / Genesis · Controller", el: "Sega Mega Drive / Genesis · Controller", en: "Sega Mega Drive / Genesis · Controller", es: "Sega Mega Drive / Genesis · Controller", fr: "Sega Mega Drive / Genesis · Controller", hi: "Sega Mega Drive / Genesis · Controller", it: "Sega Mega Drive / Genesis · Controller", ja: "Sega Mega Drive / Genesis · Controller", nl: "Sega Mega Drive / Genesis · Controller", "no": "Sega Mega Drive / Genesis · Controller", pl: "Sega Mega Drive / Genesis · Controller", pt: "Sega Mega Drive / Genesis · Controller", sv: "Sega Mega Drive / Genesis · Controller", zh: "Sega Mega Drive / Genesis · Controller"}
+  doc: {en: "Controller port of the Mega Drive and Genesis. TH selects the two normal read phases of a three-button pad.", de: "Controlleranschluss des Mega Drive und Genesis. TH wählt die beiden regulären Lesephasen des Dreitasten-Pads."}
+  notes: {en: "The console uses pins and the cable has sockets. Six-button pads add further phases. Other DE-9 joystick ports may put power on different pins.", de: "Die Konsole hat Stifte, das Kabel Buchsen. Sechstasten-Pads ergänzen weitere Phasen. Andere DE-9-Joysticks können die Versorgung auf anderen Kontakten führen."}
+  tags: ["megadrive_pad", "sega", "mega drive", "genesis", "db9", "de9", "joypad", "gamepad", "6-button"]
+  source: "Plutiedev, Mega Drive I/O port · Raspberryfield, 3-button controller measurements"
+  views: {plug: {en: "Console, front view", de: "Konsole, Frontansicht"}, socket: {en: "Controller cable", de: "Controllerkabel"}}
+  shape: {type: "rows", outline: "dsub", contact: "round", drawn: "plug", rows: [{pins: ["1", "2", "3", "4", "5"]}, {pins: ["6", "7", "8", "9"], offset: 0.5}]}
+  specs:
+    - {param: "type", text: {en: "DE-9", de: "DE-9"}}
+    - {param: "interface", text: {en: "TH / TR / TL", de: "TH / TR / TL"}}
+  variants:
+    - id: th1
+      name: {en: "TH = 1", de: "TH = 1"}
+      pins:
+        - {number: "1", name: "UP", function: {en: "Direction button, active low", de: "Richtungstaste, Low-aktiv"}, type: "io"}
+        - {number: "2", name: "DOWN", function: {en: "Direction button, active low", de: "Richtungstaste, Low-aktiv"}, type: "io"}
+        - {number: "3", name: "LEFT", function: {en: "Direction button, active low", de: "Richtungstaste, Low-aktiv"}, type: "io"}
+        - {number: "4", name: "RIGHT", function: {en: "Direction button, active low", de: "Richtungstaste, Low-aktiv"}, type: "io"}
+        - {number: "5", name: "+5V", function: {en: "+5 V supply", de: "+5-V-Versorgung"}, type: "power"}
+        - {number: "6", name: "B/TL", function: {en: "Button input, active low", de: "Tasteneingang, Low-aktiv"}, type: "io"}
+        - {number: "7", name: "TH", function: {en: "Controller bank select from console", de: "Umschaltleitung der Konsole"}, type: "signal"}
+        - {number: "8", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+        - {number: "9", name: "C/TR", function: {en: "Button input, active low", de: "Tasteneingang, Low-aktiv"}, type: "io"}
+    - id: th0
+      name: {en: "TH = 0", de: "TH = 0"}
+      pins:
+        - {number: "1", name: "UP", function: {en: "Direction button, active low", de: "Richtungstaste, Low-aktiv"}, type: "io"}
+        - {number: "2", name: "DOWN", function: {en: "Direction button, active low", de: "Richtungstaste, Low-aktiv"}, type: "io"}
+        - {number: "3", name: "ID0", function: {en: "Low for three-button controller identification", de: "Low zur Erkennung des Dreitasten-Controllers"}, type: "signal"}
+        - {number: "4", name: "ID1", function: {en: "Low for three-button controller identification", de: "Low zur Erkennung des Dreitasten-Controllers"}, type: "signal"}
+        - {number: "5", name: "+5V", function: {en: "+5 V supply", de: "+5-V-Versorgung"}, type: "power"}
+        - {number: "6", name: "A/TL", function: {en: "Button input, active low", de: "Tasteneingang, Low-aktiv"}, type: "io"}
+        - {number: "7", name: "TH", function: {en: "Controller bank select from console", de: "Umschaltleitung der Konsole"}, type: "signal"}
+        - {number: "8", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+        - {number: "9", name: "START/TR", function: {en: "Button input, active low", de: "Tasteneingang, Low-aktiv"}, type: "io"}
+
+- id: msx_cartridge
+  kind: pinout
+  category: pinouts
+  group: data
+  name: {cs: "MSX · Cartridge Slot", da: "MSX · Cartridge Slot", de: "MSX · Modulschacht", el: "MSX · Cartridge Slot", en: "MSX · Cartridge Slot", es: "MSX · Cartridge Slot", fr: "MSX · Cartridge Slot", hi: "MSX · Cartridge Slot", it: "MSX · Cartridge Slot", ja: "MSX · Cartridge Slot", nl: "MSX · Cartridge Slot", "no": "MSX · Cartridge Slot", pl: "MSX · Cartridge Slot", pt: "MSX · Cartridge Slot", sv: "MSX · Cartridge Slot", zh: "MSX · Cartridge Slot"}
+  doc: {en: "Standard MSX cartridge slot for ROMs, memory mappers, sound cartridges and interfaces.", de: "Standard-Modulschacht des MSX für ROMs, Speicher-Mapper, Klangmodule und Schnittstellen."}
+  notes: {en: "The end with CS1 and CS2 is on the left in the socket view. The reserved contacts must remain open.", de: "In der Buchsenansicht liegen CS1 und CS2 links. Reservierte Kontakte offen lassen."}
+  tags: ["msx_cartridge", "msx", "msx2", "philips", "cartridge", "modul", "vg8235"]
+  source: "Philips VG8235 manual, MSX cartridge connector table via MSX FAQ"
+  views: {plug: {en: "Card edge, end on", de: "Platinenkante, Stirnseite"}, socket: {en: "Slot, mating face", de: "Steckplatz, Steckseite"}}
+  shape: {type: "rows", outline: "rect", contact: "blade", drawn: "socket", rows: [{pins: ["2", "4", "6", "8", "10", "12", "14", "16", "18", "20", "22", "24", "26", "28", "30", "32", "34", "36", "38", "40", "42", "44", "46", "48", "50"]}, {pins: ["1", "3", "5", "7", "9", "11", "13", "15", "17", "19", "21", "23", "25", "27", "29", "31", "33", "35", "37", "39", "41", "43", "45", "47", "49"]}]}
+  specs:
+    - {param: "type", text: {en: "2 × 25 · 2.54 mm", de: "2 × 25 · 2,54 mm"}}
+    - {param: "interface", text: {en: "Z80 / SLTSL", de: "Z80 / SLTSL"}}
+  pins:
+    - {number: "1", name: "/CS1", function: {en: "ROM select $4000–$7FFF", de: "ROM-Auswahl $4000–$7FFF"}, type: "signal"}
+    - {number: "2", name: "/CS2", function: {en: "ROM select $8000–$BFFF", de: "ROM-Auswahl $8000–$BFFF"}, type: "signal"}
+    - {number: "3", name: "/CS12", function: {en: "ROM select $4000–$BFFF", de: "ROM-Auswahl $4000–$BFFF"}, type: "signal"}
+    - {number: "4", name: "/SLTSL", function: {en: "Cartridge slot select", de: "Auswahl des Modulschachts"}, type: "signal"}
+    - {number: "5", name: "RSVD", function: {en: "Reserved", de: "Reserviert"}, type: "nc"}
+    - {number: "6", name: "/RFSH", function: {en: "Memory refresh", de: "Speicherauffrischung"}, type: "signal"}
+    - {number: "7", name: "/WAIT", function: {en: "Extend the bus cycle", de: "Buszyklus verlängern"}, type: "signal"}
+    - {number: "8", name: "/INT", function: {en: "Interrupt request, active low", de: "Interruptanforderung, Low-aktiv"}, type: "signal"}
+    - {number: "9", name: "/M1", function: {en: "First machine cycle", de: "Erster Maschinenzyklus"}, type: "signal"}
+    - {number: "10", name: "/BUSDIR", function: {en: "External data buffer direction", de: "Richtung des externen Datenpuffers"}, type: "signal"}
+    - {number: "11", name: "/IORQ", function: {en: "I/O request", de: "Ein-/Ausgabeanforderung"}, type: "signal"}
+    - {number: "12", name: "/MREQ", function: {en: "Memory request", de: "Speicheranforderung"}, type: "signal"}
+    - {number: "13", name: "/WR", function: {en: "Write strobe, active low", de: "Schreibimpuls, Low-aktiv"}, type: "signal"}
+    - {number: "14", name: "/RD", function: {en: "Read strobe, active low", de: "Leseimpuls, Low-aktiv"}, type: "signal"}
+    - {number: "15", name: "/RESET", function: {en: "Reset, active low", de: "Rücksetzen, Low-aktiv"}, type: "signal"}
+    - {number: "16", name: "RSVD", function: {en: "Reserved", de: "Reserviert"}, type: "nc"}
+    - {number: "17", name: "A9", function: {en: "Address bit 9", de: "Adressbit 9"}, type: "data"}
+    - {number: "18", name: "A15", function: {en: "Address bit 15", de: "Adressbit 15"}, type: "data"}
+    - {number: "19", name: "A11", function: {en: "Address bit 11", de: "Adressbit 11"}, type: "data"}
+    - {number: "20", name: "A10", function: {en: "Address bit 10", de: "Adressbit 10"}, type: "data"}
+    - {number: "21", name: "A7", function: {en: "Address bit 7", de: "Adressbit 7"}, type: "data"}
+    - {number: "22", name: "A6", function: {en: "Address bit 6", de: "Adressbit 6"}, type: "data"}
+    - {number: "23", name: "A12", function: {en: "Address bit 12", de: "Adressbit 12"}, type: "data"}
+    - {number: "24", name: "A8", function: {en: "Address bit 8", de: "Adressbit 8"}, type: "data"}
+    - {number: "25", name: "A14", function: {en: "Address bit 14", de: "Adressbit 14"}, type: "data"}
+    - {number: "26", name: "A13", function: {en: "Address bit 13", de: "Adressbit 13"}, type: "data"}
+    - {number: "27", name: "A1", function: {en: "Address bit 1", de: "Adressbit 1"}, type: "data"}
+    - {number: "28", name: "A0", function: {en: "Address bit 0", de: "Adressbit 0"}, type: "data"}
+    - {number: "29", name: "A3", function: {en: "Address bit 3", de: "Adressbit 3"}, type: "data"}
+    - {number: "30", name: "A2", function: {en: "Address bit 2", de: "Adressbit 2"}, type: "data"}
+    - {number: "31", name: "A5", function: {en: "Address bit 5", de: "Adressbit 5"}, type: "data"}
+    - {number: "32", name: "A4", function: {en: "Address bit 4", de: "Adressbit 4"}, type: "data"}
+    - {number: "33", name: "D1", function: {en: "Data bit 1", de: "Datenbit 1"}, type: "data"}
+    - {number: "34", name: "D0", function: {en: "Data bit 0", de: "Datenbit 0"}, type: "data"}
+    - {number: "35", name: "D3", function: {en: "Data bit 3", de: "Datenbit 3"}, type: "data"}
+    - {number: "36", name: "D2", function: {en: "Data bit 2", de: "Datenbit 2"}, type: "data"}
+    - {number: "37", name: "D5", function: {en: "Data bit 5", de: "Datenbit 5"}, type: "data"}
+    - {number: "38", name: "D4", function: {en: "Data bit 4", de: "Datenbit 4"}, type: "data"}
+    - {number: "39", name: "D7", function: {en: "Data bit 7", de: "Datenbit 7"}, type: "data"}
+    - {number: "40", name: "D6", function: {en: "Data bit 6", de: "Datenbit 6"}, type: "data"}
+    - {number: "41", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "42", name: "CLOCK", function: {en: "System clock", de: "Systemtakt"}, type: "signal"}
+    - {number: "43", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "44", name: "SW1", function: {en: "Cartridge insertion interlock", de: "Kontakt zur Einsteckerkennung"}, type: "signal"}
+    - {number: "45", name: "+5V", function: {en: "+5 V supply", de: "+5-V-Versorgung"}, type: "power"}
+    - {number: "46", name: "SW2", function: {en: "Cartridge insertion interlock", de: "Kontakt zur Einsteckerkennung"}, type: "signal"}
+    - {number: "47", name: "+5V", function: {en: "+5 V supply", de: "+5-V-Versorgung"}, type: "power"}
+    - {number: "48", name: "+12V", function: {en: "+12 V supply", de: "+12-V-Versorgung"}, type: "power"}
+    - {number: "49", name: "SOUNDIN", function: {en: "External audio input", de: "Externer Audioeingang"}, type: "signal"}
+    - {number: "50", name: "-12V", function: {en: "−12 V supply", de: "−12-V-Versorgung"}, type: "power"}
+
+- id: isa_bus
+  kind: pinout
+  category: pinouts
+  group: data
+  name: {cs: "IBM PC · ISA 8 / 16 bit", da: "IBM PC · ISA 8 / 16 bit", de: "IBM PC · ISA 8 / 16 Bit", el: "IBM PC · ISA 8 / 16 bit", en: "IBM PC · ISA 8 / 16 bit", es: "IBM PC · ISA 8 / 16 bit", fr: "IBM PC · ISA 8 / 16 bit", hi: "IBM PC · ISA 8 / 16 bit", it: "IBM PC · ISA 8 / 16 bit", ja: "IBM PC · ISA 8 / 16 bit", nl: "IBM PC · ISA 8 / 16 bit", "no": "IBM PC · ISA 8 / 16 bit", pl: "IBM PC · ISA 8 / 16 bit", pt: "IBM PC · ISA 8 / 16 bit", sv: "IBM PC · ISA 8 / 16 bit", zh: "IBM PC · ISA 8 / 16 bit"}
+  doc: {en: "PC expansion slot viewed from above with the bracket end at the left. A/B form the 62-contact section and C/D extend it to 16 bits.", de: "PC-Erweiterungsslot von oben mit dem Slotblech links. A/B bilden den 62-poligen Bereich, C/D erweitern ihn auf 16 Bit."}
+  notes: {en: "The map follows an AT-compatible system. Earlier XT cards use only A/B and may assign signals such as B8 differently.", de: "Die Belegung folgt einem AT-kompatiblen System. Ältere XT-Karten nutzen nur A/B und können etwa B8 anders belegen."}
+  tags: ["isa_bus", "isa", "xt", "at", "ibm", "i/o channel", "pc bus", "slot", "8 bit", "16 bit"]
+  source: "IBM PC 300 Technical Information Manual, Appendix A, fig. 4, table 39"
+  views: {plug: {en: "Card edge, end on", de: "Platinenkante, Stirnseite"}, socket: {en: "Slot, mating face", de: "Steckplatz, Steckseite"}}
+  shape: {type: "rows", outline: "rect", contact: "blade", drawn: "socket", rows: [{pins: ["A1", "A2", "A3", "A4", "A5", "A6", "A7", "A8", "A9", "A10", "A11", "A12", "A13", "A14", "A15", "A16", "A17", "A18", "A19", "A20", "A21", "A22", "A23", "A24", "A25", "A26", "A27", "A28", "A29", "A30", "A31", null, null, "C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9", "C10", "C11", "C12", "C13", "C14", "C15", "C16", "C17", "C18"]}, {pins: ["B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8", "B9", "B10", "B11", "B12", "B13", "B14", "B15", "B16", "B17", "B18", "B19", "B20", "B21", "B22", "B23", "B24", "B25", "B26", "B27", "B28", "B29", "B30", "B31", null, null, "D1", "D2", "D3", "D4", "D5", "D6", "D7", "D8", "D9", "D10", "D11", "D12", "D13", "D14", "D15", "D16", "D17", "D18"]}]}
+  specs:
+    - {param: "type", text: {en: "2 × (31 + 18) · 2.54 mm", de: "2 × (31 + 18) · 2,54 mm"}}
+    - {param: "interface", text: {en: "ISA / AT", de: "ISA / AT"}}
+  pins:
+    - {number: "A1", name: "/IOCHCK", function: {en: "I/O channel error", de: "Fehler im E/A-Kanal"}, type: "signal"}
+    - {number: "A2", name: "SD7", function: {en: "System data bit 7", de: "Systemdatenbit 7"}, type: "data"}
+    - {number: "A3", name: "SD6", function: {en: "System data bit 6", de: "Systemdatenbit 6"}, type: "data"}
+    - {number: "A4", name: "SD5", function: {en: "System data bit 5", de: "Systemdatenbit 5"}, type: "data"}
+    - {number: "A5", name: "SD4", function: {en: "System data bit 4", de: "Systemdatenbit 4"}, type: "data"}
+    - {number: "A6", name: "SD3", function: {en: "System data bit 3", de: "Systemdatenbit 3"}, type: "data"}
+    - {number: "A7", name: "SD2", function: {en: "System data bit 2", de: "Systemdatenbit 2"}, type: "data"}
+    - {number: "A8", name: "SD1", function: {en: "System data bit 1", de: "Systemdatenbit 1"}, type: "data"}
+    - {number: "A9", name: "SD0", function: {en: "System data bit 0", de: "Systemdatenbit 0"}, type: "data"}
+    - {number: "A10", name: "IOCHRDY", function: {en: "Channel ready", de: "Kanal bereit"}, type: "signal"}
+    - {number: "A11", name: "AEN", function: {en: "DMA address enable", de: "Adressfreigabe für DMA"}, type: "signal"}
+    - {number: "A12", name: "SA19", function: {en: "System address bit 19", de: "Systemadressbit 19"}, type: "data"}
+    - {number: "A13", name: "SA18", function: {en: "System address bit 18", de: "Systemadressbit 18"}, type: "data"}
+    - {number: "A14", name: "SA17", function: {en: "System address bit 17", de: "Systemadressbit 17"}, type: "data"}
+    - {number: "A15", name: "SA16", function: {en: "System address bit 16", de: "Systemadressbit 16"}, type: "data"}
+    - {number: "A16", name: "SA15", function: {en: "System address bit 15", de: "Systemadressbit 15"}, type: "data"}
+    - {number: "A17", name: "SA14", function: {en: "System address bit 14", de: "Systemadressbit 14"}, type: "data"}
+    - {number: "A18", name: "SA13", function: {en: "System address bit 13", de: "Systemadressbit 13"}, type: "data"}
+    - {number: "A19", name: "SA12", function: {en: "System address bit 12", de: "Systemadressbit 12"}, type: "data"}
+    - {number: "A20", name: "SA11", function: {en: "System address bit 11", de: "Systemadressbit 11"}, type: "data"}
+    - {number: "A21", name: "SA10", function: {en: "System address bit 10", de: "Systemadressbit 10"}, type: "data"}
+    - {number: "A22", name: "SA9", function: {en: "System address bit 9", de: "Systemadressbit 9"}, type: "data"}
+    - {number: "A23", name: "SA8", function: {en: "System address bit 8", de: "Systemadressbit 8"}, type: "data"}
+    - {number: "A24", name: "SA7", function: {en: "System address bit 7", de: "Systemadressbit 7"}, type: "data"}
+    - {number: "A25", name: "SA6", function: {en: "System address bit 6", de: "Systemadressbit 6"}, type: "data"}
+    - {number: "A26", name: "SA5", function: {en: "System address bit 5", de: "Systemadressbit 5"}, type: "data"}
+    - {number: "A27", name: "SA4", function: {en: "System address bit 4", de: "Systemadressbit 4"}, type: "data"}
+    - {number: "A28", name: "SA3", function: {en: "System address bit 3", de: "Systemadressbit 3"}, type: "data"}
+    - {number: "A29", name: "SA2", function: {en: "System address bit 2", de: "Systemadressbit 2"}, type: "data"}
+    - {number: "A30", name: "SA1", function: {en: "System address bit 1", de: "Systemadressbit 1"}, type: "data"}
+    - {number: "A31", name: "SA0", function: {en: "System address bit 0", de: "Systemadressbit 0"}, type: "data"}
+    - {number: "B1", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "B2", name: "RESET_DRV", function: {en: "System reset to card", de: "Systemreset zur Karte"}, type: "signal"}
+    - {number: "B3", name: "+5V", function: {en: "+5 V supply", de: "+5-V-Versorgung"}, type: "power"}
+    - {number: "B4", name: "IRQ2/9", function: {en: "Cascaded interrupt request", de: "Kaskadierte Interruptanforderung"}, type: "signal"}
+    - {number: "B5", name: "-5V", function: {en: "−5 V bias supply", de: "Vorspannung −5 V"}, type: "power"}
+    - {number: "B6", name: "DRQ2", function: {en: "DMA request 2", de: "DMA-Anforderung 2"}, type: "signal"}
+    - {number: "B7", name: "-12V", function: {en: "−12 V supply", de: "−12-V-Versorgung"}, type: "power"}
+    - {number: "B8", name: "/0WS", function: {en: "Request zero wait states", de: "Zugriff ohne Wartezyklus anfordern"}, type: "signal"}
+    - {number: "B9", name: "+12V", function: {en: "+12 V supply", de: "+12-V-Versorgung"}, type: "power"}
+    - {number: "B10", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "B11", name: "/SMEMW", function: {en: "Memory transfer below 1 MiB", de: "Speicherzugriff unterhalb 1 MiB"}, type: "signal"}
+    - {number: "B12", name: "/SMEMR", function: {en: "Memory transfer below 1 MiB", de: "Speicherzugriff unterhalb 1 MiB"}, type: "signal"}
+    - {number: "B13", name: "/IOW", function: {en: "I/O write", de: "E/A-Schreibzugriff"}, type: "signal"}
+    - {number: "B14", name: "/IOR", function: {en: "I/O read", de: "E/A-Lesezugriff"}, type: "signal"}
+    - {number: "B15", name: "/DACK3", function: {en: "DMA acknowledge 3", de: "DMA-Bestätigung 3"}, type: "signal"}
+    - {number: "B16", name: "DRQ3", function: {en: "DMA request 3", de: "DMA-Anforderung 3"}, type: "signal"}
+    - {number: "B17", name: "/DACK1", function: {en: "DMA acknowledge 1", de: "DMA-Bestätigung 1"}, type: "signal"}
+    - {number: "B18", name: "DRQ1", function: {en: "DMA request 1", de: "DMA-Anforderung 1"}, type: "signal"}
+    - {number: "B19", name: "/REFRESH", function: {en: "Memory refresh strobe", de: "Strobe zur Speicherauffrischung"}, type: "signal"}
+    - {number: "B20", name: "CLK", function: {en: "System clock", de: "Systemtakt"}, type: "signal"}
+    - {number: "B21", name: "IRQ7", function: {en: "Interrupt request 7", de: "Interruptanforderung 7"}, type: "signal"}
+    - {number: "B22", name: "IRQ6", function: {en: "Interrupt request 6", de: "Interruptanforderung 6"}, type: "signal"}
+    - {number: "B23", name: "IRQ5", function: {en: "Interrupt request 5", de: "Interruptanforderung 5"}, type: "signal"}
+    - {number: "B24", name: "IRQ4", function: {en: "Interrupt request 4", de: "Interruptanforderung 4"}, type: "signal"}
+    - {number: "B25", name: "IRQ3", function: {en: "Interrupt request 3", de: "Interruptanforderung 3"}, type: "signal"}
+    - {number: "B26", name: "/DACK2", function: {en: "DMA acknowledge 2", de: "DMA-Bestätigung 2"}, type: "signal"}
+    - {number: "B27", name: "TC", function: {en: "DMA terminal count", de: "Ende der DMA-Zählung"}, type: "signal"}
+    - {number: "B28", name: "BALE", function: {en: "Bus address latch enable", de: "Adressübernahme freigeben"}, type: "signal"}
+    - {number: "B29", name: "+5V", function: {en: "+5 V supply", de: "+5-V-Versorgung"}, type: "power"}
+    - {number: "B30", name: "OSC", function: {en: "Reference oscillator", de: "Referenzoszillator"}, type: "signal"}
+    - {number: "B31", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "C1", name: "/SBHE", function: {en: "Upper byte lane enabled", de: "Oberes Byte freigegeben"}, type: "signal"}
+    - {number: "C2", name: "LA23", function: {en: "Unlatched address bit 23", de: "Ungepuffertes Adressbit 23"}, type: "data"}
+    - {number: "C3", name: "LA22", function: {en: "Unlatched address bit 22", de: "Ungepuffertes Adressbit 22"}, type: "data"}
+    - {number: "C4", name: "LA21", function: {en: "Unlatched address bit 21", de: "Ungepuffertes Adressbit 21"}, type: "data"}
+    - {number: "C5", name: "LA20", function: {en: "Unlatched address bit 20", de: "Ungepuffertes Adressbit 20"}, type: "data"}
+    - {number: "C6", name: "LA19", function: {en: "Unlatched address bit 19", de: "Ungepuffertes Adressbit 19"}, type: "data"}
+    - {number: "C7", name: "LA18", function: {en: "Unlatched address bit 18", de: "Ungepuffertes Adressbit 18"}, type: "data"}
+    - {number: "C8", name: "LA17", function: {en: "Unlatched address bit 17", de: "Ungepuffertes Adressbit 17"}, type: "data"}
+    - {number: "C9", name: "/MEMR", function: {en: "Memory read", de: "Speicher lesen"}, type: "signal"}
+    - {number: "C10", name: "/MEMW", function: {en: "Memory write", de: "Speicher schreiben"}, type: "signal"}
+    - {number: "C11", name: "SD8", function: {en: "System data bit 8", de: "Systemdatenbit 8"}, type: "data"}
+    - {number: "C12", name: "SD9", function: {en: "System data bit 9", de: "Systemdatenbit 9"}, type: "data"}
+    - {number: "C13", name: "SD10", function: {en: "System data bit 10", de: "Systemdatenbit 10"}, type: "data"}
+    - {number: "C14", name: "SD11", function: {en: "System data bit 11", de: "Systemdatenbit 11"}, type: "data"}
+    - {number: "C15", name: "SD12", function: {en: "System data bit 12", de: "Systemdatenbit 12"}, type: "data"}
+    - {number: "C16", name: "SD13", function: {en: "System data bit 13", de: "Systemdatenbit 13"}, type: "data"}
+    - {number: "C17", name: "SD14", function: {en: "System data bit 14", de: "Systemdatenbit 14"}, type: "data"}
+    - {number: "C18", name: "SD15", function: {en: "System data bit 15", de: "Systemdatenbit 15"}, type: "data"}
+    - {number: "D1", name: "/MEMCS16", function: {en: "16-bit memory responder", de: "Kennung für 16-Bit-Speicherzugriff"}, type: "signal"}
+    - {number: "D2", name: "/IOCS16", function: {en: "16-bit I/O responder", de: "Kennung für 16-Bit-E/A-Zugriff"}, type: "signal"}
+    - {number: "D3", name: "IRQ10", function: {en: "Interrupt request 10", de: "Interruptanforderung 10"}, type: "signal"}
+    - {number: "D4", name: "IRQ11", function: {en: "Interrupt request 11", de: "Interruptanforderung 11"}, type: "signal"}
+    - {number: "D5", name: "IRQ12", function: {en: "Interrupt request 12", de: "Interruptanforderung 12"}, type: "signal"}
+    - {number: "D6", name: "IRQ15", function: {en: "Interrupt request 15", de: "Interruptanforderung 15"}, type: "signal"}
+    - {number: "D7", name: "IRQ14", function: {en: "Interrupt request 14", de: "Interruptanforderung 14"}, type: "signal"}
+    - {number: "D8", name: "/DACK0", function: {en: "DMA acknowledge 0", de: "DMA-Bestätigung 0"}, type: "signal"}
+    - {number: "D9", name: "DRQ0", function: {en: "DMA request 0", de: "DMA-Anforderung 0"}, type: "signal"}
+    - {number: "D10", name: "/DACK5", function: {en: "DMA acknowledge 5", de: "DMA-Bestätigung 5"}, type: "signal"}
+    - {number: "D11", name: "DRQ5", function: {en: "DMA request 5", de: "DMA-Anforderung 5"}, type: "signal"}
+    - {number: "D12", name: "/DACK6", function: {en: "DMA acknowledge 6", de: "DMA-Bestätigung 6"}, type: "signal"}
+    - {number: "D13", name: "DRQ6", function: {en: "DMA request 6", de: "DMA-Anforderung 6"}, type: "signal"}
+    - {number: "D14", name: "/DACK7", function: {en: "DMA acknowledge 7", de: "DMA-Bestätigung 7"}, type: "signal"}
+    - {number: "D15", name: "DRQ7", function: {en: "DMA request 7", de: "DMA-Anforderung 7"}, type: "signal"}
+    - {number: "D16", name: "+5V", function: {en: "+5 V supply", de: "+5-V-Versorgung"}, type: "power"}
+    - {number: "D17", name: "/MASTER", function: {en: "Bus master request", de: "Busmaster-Anforderung"}, type: "signal"}
+    - {number: "D18", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+
+- id: pc_gameport
+  kind: pinout
+  category: pinouts
+  group: data
+  name: {cs: "PC Gameport · DA-15 / MIDI", da: "PC Gameport · DA-15 / MIDI", de: "PC Gameport · DA-15 / MIDI", el: "PC Gameport · DA-15 / MIDI", en: "PC Gameport · DA-15 / MIDI", es: "PC Gameport · DA-15 / MIDI", fr: "PC Gameport · DA-15 / MIDI", hi: "PC Gameport · DA-15 / MIDI", it: "PC Gameport · DA-15 / MIDI", ja: "PC Gameport · DA-15 / MIDI", nl: "PC Gameport · DA-15 / MIDI", "no": "PC Gameport · DA-15 / MIDI", pl: "PC Gameport · DA-15 / MIDI", pt: "PC Gameport · DA-15 / MIDI", sv: "PC Gameport · DA-15 / MIDI", zh: "PC Gameport · DA-15 / MIDI"}
+  doc: {en: "Analogue joystick axes and four button inputs on a Sound Blaster style game port.", de: "Analoge Joystickachsen und vier Tasteneingänge am Gameport einer Sound-Blaster-kompatiblen Karte."}
+  notes: {en: "Pins 12 and 15 on the MIDI version need the matching interface adapter. Older game cards use a different assignment there.", de: "Für 12 und 15 der MIDI-Ausführung ist der passende Schnittstellenadapter erforderlich. Ältere Joystickkarten belegen diese Kontakte anders."}
+  tags: ["pc_gameport", "sound blaster", "da15", "db15", "joystick", "game port", "midi", "pc"]
+  source: "PC MIDI/Game Port, AllPinouts · DA-15 game port, ElectroDesignForge"
+  views: {plug: {en: "Plug, mating face", de: "Stecker, Steckseite"}, socket: {en: "Socket, mating face", de: "Buchse, Steckseite"}}
+  shape: {type: "rows", outline: "dsub", contact: "round", drawn: "plug", rows: [{pins: ["1", "2", "3", "4", "5", "6", "7", "8"]}, {pins: ["9", "10", "11", "12", "13", "14", "15"], offset: 0.5}]}
+  specs:
+    - {param: "type", text: {en: "DA-15 · 8 + 7", de: "DA-15 · 8 + 7"}}
+    - {param: "interface", text: {en: "Gameport / MIDI", de: "Gameport / MIDI"}}
+  pins:
+    - {number: "1", name: "+5V", function: {en: "+5 V supply", de: "+5-V-Versorgung"}, type: "power"}
+    - {number: "2", name: "/B1", function: {en: "Joystick button 1", de: "Joysticktaste 1"}, type: "signal"}
+    - {number: "3", name: "X1", function: {en: "First joystick axis potentiometer", de: "Achsenpotentiometer des ersten Joysticks"}, type: "signal"}
+    - {number: "4", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "5", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "6", name: "Y1", function: {en: "First joystick axis potentiometer", de: "Achsenpotentiometer des ersten Joysticks"}, type: "signal"}
+    - {number: "7", name: "/B2", function: {en: "Joystick button 2", de: "Joysticktaste 2"}, type: "signal"}
+    - {number: "8", name: "+5V", function: {en: "+5 V supply", de: "+5-V-Versorgung"}, type: "power"}
+    - {number: "9", name: "+5V", function: {en: "+5 V supply", de: "+5-V-Versorgung"}, type: "power"}
+    - {number: "10", name: "/B4", function: {en: "Joystick button 4", de: "Joysticktaste 4"}, type: "signal"}
+    - {number: "11", name: "X2", function: {en: "Second joystick axis potentiometer", de: "Achsenpotentiometer des zweiten Joysticks"}, type: "signal"}
+    - {number: "12", name: "MIDITXD", function: {en: "MIDI serial output to adapter", de: "Serieller MIDI-Ausgang zum Adapter"}, type: "data"}
+    - {number: "13", name: "Y2", function: {en: "Second joystick axis potentiometer", de: "Achsenpotentiometer des zweiten Joysticks"}, type: "signal"}
+    - {number: "14", name: "/B3", function: {en: "Joystick button 3", de: "Joysticktaste 3"}, type: "signal"}
+    - {number: "15", name: "MIDIRXD", function: {en: "MIDI serial input from adapter", de: "Serieller MIDI-Eingang vom Adapter"}, type: "data"}
+
+- id: din5_keyboard
+  kind: pinout
+  category: pinouts
+  group: data
+  name: {cs: "IBM PC / XT / AT · DIN-5 Keyboard", da: "IBM PC / XT / AT · DIN-5 Keyboard", de: "IBM PC / XT / AT · DIN-5-Tastatur", el: "IBM PC / XT / AT · DIN-5 Keyboard", en: "IBM PC / XT / AT · DIN-5 Keyboard", es: "IBM PC / XT / AT · DIN-5 Keyboard", fr: "IBM PC / XT / AT · DIN-5 Keyboard", hi: "IBM PC / XT / AT · DIN-5 Keyboard", it: "IBM PC / XT / AT · DIN-5 Keyboard", ja: "IBM PC / XT / AT · DIN-5 Keyboard", nl: "IBM PC / XT / AT · DIN-5 Keyboard", "no": "IBM PC / XT / AT · DIN-5 Keyboard", pl: "IBM PC / XT / AT · DIN-5 Keyboard", pt: "IBM PC / XT / AT · DIN-5 Keyboard", sv: "IBM PC / XT / AT · DIN-5 Keyboard", zh: "IBM PC / XT / AT · DIN-5 Keyboard"}
+  doc: {en: "Original PC keyboard port with the locating notch at the top. The serial protocol depends on the system.", de: "Ursprünglicher Tastaturanschluss des PC mit der Führungsnut oben. Das serielle Protokoll hängt vom Rechner ab."}
+  notes: {en: "Only the early keyboard uses a separate reset. Matching connector shapes do not ensure protocol compatibility.", de: "Nur die frühe Tastatur nutzt eine eigene Resetleitung. Trotz passender Stecker können sich die Protokolle unterscheiden."}
+  tags: ["din5_keyboard", "ibm", "xt", "at", "pc", "keyboard", "tastatur", "din5", "5150"]
+  source: "IBM PC XT Technical Reference, keyboard · TMK IBM PC/AT Keyboard Protocol, pinouts"
+  views: {plug: {en: "Plug, mating face", de: "Stecker, Steckseite"}, socket: {en: "Socket, mating face", de: "Buchse, Steckseite"}}
+  shape: {type: "circular", drawn: "socket", contact: "round", key: 0, positions: [{pin: "1", angle: 90, radius: 0.72}, {pin: "2", angle: 180, radius: 0.72}, {pin: "3", angle: 270, radius: 0.72}, {pin: "4", angle: 135, radius: 0.72}, {pin: "5", angle: 225, radius: 0.72}]}
+  specs:
+    - {param: "type", text: {en: "DIN 5 · 180°", de: "DIN 5 · 180°"}}
+    - {param: "interface", text: {en: "XT / AT", de: "XT / AT"}}
+  variants:
+    - id: at
+      name: {en: "AT", de: "AT"}
+      pins:
+        - {number: "1", name: "CLK", function: {en: "Keyboard clock", de: "Tastaturtakt"}, type: "signal"}
+        - {number: "2", name: "DATA", function: {en: "Keyboard serial data", de: "Serielle Tastaturdaten"}, type: "data"}
+        - {number: "3", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+        - {number: "4", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+        - {number: "5", name: "+5V", function: {en: "+5 V supply", de: "+5-V-Versorgung"}, type: "power"}
+    - id: xt
+      name: {en: "PC / XT · Type 1", de: "PC / XT · Typ 1"}
+      pins:
+        - {number: "1", name: "CLK", function: {en: "Keyboard clock", de: "Tastaturtakt"}, type: "signal"}
+        - {number: "2", name: "DATA", function: {en: "Keyboard serial data", de: "Serielle Tastaturdaten"}, type: "data"}
+        - {number: "3", name: "/RESET", function: {en: "Reset, active low", de: "Rücksetzen, Low-aktiv"}, type: "signal"}
+        - {number: "4", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+        - {number: "5", name: "+5V", function: {en: "+5 V supply", de: "+5-V-Versorgung"}, type: "power"}
+
+- id: cga_ega
+  kind: pinout
+  category: pinouts
+  group: data
+  name: {cs: "IBM CGA / EGA · DE-9", da: "IBM CGA / EGA · DE-9", de: "IBM CGA / EGA · DE-9", el: "IBM CGA / EGA · DE-9", en: "IBM CGA / EGA · DE-9", es: "IBM CGA / EGA · DE-9", fr: "IBM CGA / EGA · DE-9", hi: "IBM CGA / EGA · DE-9", it: "IBM CGA / EGA · DE-9", ja: "IBM CGA / EGA · DE-9", nl: "IBM CGA / EGA · DE-9", "no": "IBM CGA / EGA · DE-9", pl: "IBM CGA / EGA · DE-9", pt: "IBM CGA / EGA · DE-9", sv: "IBM CGA / EGA · DE-9", zh: "IBM CGA / EGA · DE-9"}
+  doc: {en: "Digital video port of the IBM colour and enhanced graphics adapters. The board normally carries the socket.", de: "Digitaler Monitoranschluss der IBM-Farb- und EGA-Grafikkarten. Auf der Karte sitzt üblicherweise die Buchse."}
+  notes: {en: "EGA uses 2, 6 and 7 for secondary colours. Use a converter for analogue VGA inputs.", de: "EGA nutzt 2, 6 und 7 für die sekundären Farben. Analoge VGA-Eingänge erfordern einen Wandler."}
+  tags: ["cga_ega", "ibm", "ega", "cga", "da9", "db9", "de9", "rgbi", "ttl", "monitor"]
+  source: "IBM Enhanced Graphics Adapter, Direct Drive Connector, p. 83 · Upgrading and Repairing PCs, ch. 10"
+  views: {plug: {en: "Plug, mating face", de: "Stecker, Steckseite"}, socket: {en: "Socket, mating face", de: "Buchse, Steckseite"}}
+  shape: {type: "rows", outline: "dsub", contact: "round", drawn: "plug", rows: [{pins: ["1", "2", "3", "4", "5"]}, {pins: ["6", "7", "8", "9"], offset: 0.5}]}
+  specs:
+    - {param: "type", text: {en: "DE-9", de: "DE-9"}}
+    - {param: "interface", text: {en: "RGBI / RGB TTL", de: "RGBI / RGB TTL"}}
+  variants:
+    - id: cga
+      name: {en: "CGA", de: "CGA"}
+      pins:
+        - {number: "1", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+        - {number: "2", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+        - {number: "3", name: "R", function: {en: "Digital video channel", de: "Digitaler Videokanal"}, type: "signal"}
+        - {number: "4", name: "G", function: {en: "Digital video channel", de: "Digitaler Videokanal"}, type: "signal"}
+        - {number: "5", name: "B", function: {en: "Digital video channel", de: "Digitaler Videokanal"}, type: "signal"}
+        - {number: "6", name: "I", function: {en: "Digital intensity", de: "Digitale Intensität"}, type: "signal"}
+        - {number: "7", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+        - {number: "8", name: "HSYNC", function: {en: "Horizontal sync", de: "Horizontalsynchronisation"}, type: "signal"}
+        - {number: "9", name: "VSYNC", function: {en: "Vertical sync", de: "Vertikalsynchronisation"}, type: "signal"}
+    - id: ega
+      name: {en: "EGA", de: "EGA"}
+      pins:
+        - {number: "1", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+        - {number: "2", name: "R2", function: {en: "Secondary digital colour bit", de: "Sekundäres digitales Farbbit"}, type: "signal"}
+        - {number: "3", name: "R", function: {en: "Primary digital colour bit", de: "Primäres digitales Farbbit"}, type: "signal"}
+        - {number: "4", name: "G", function: {en: "Primary digital colour bit", de: "Primäres digitales Farbbit"}, type: "signal"}
+        - {number: "5", name: "B", function: {en: "Primary digital colour bit", de: "Primäres digitales Farbbit"}, type: "signal"}
+        - {number: "6", name: "G2/I", function: {en: "Secondary digital colour bit", de: "Sekundäres digitales Farbbit"}, type: "signal"}
+        - {number: "7", name: "B2", function: {en: "Secondary digital colour bit", de: "Sekundäres digitales Farbbit"}, type: "signal"}
+        - {number: "8", name: "HSYNC", function: {en: "Horizontal sync", de: "Horizontalsynchronisation"}, type: "signal"}
+        - {number: "9", name: "VSYNC", function: {en: "Vertical sync", de: "Vertikalsynchronisation"}, type: "signal"}
+
+- id: centronics36
+  kind: pinout
+  category: pinouts
+  group: data
+  name: {cs: "Centronics · IEEE 1284-B", da: "Centronics · IEEE 1284-B", de: "Centronics · IEEE 1284-B", el: "Centronics · IEEE 1284-B", en: "Centronics · IEEE 1284-B", es: "Centronics · IEEE 1284-B", fr: "Centronics · IEEE 1284-B", hi: "Centronics · IEEE 1284-B", it: "Centronics · IEEE 1284-B", ja: "Centronics · IEEE 1284-B", nl: "Centronics · IEEE 1284-B", "no": "Centronics · IEEE 1284-B", pl: "Centronics · IEEE 1284-B", pt: "Centronics · IEEE 1284-B", sv: "Centronics · IEEE 1284-B", zh: "Centronics · IEEE 1284-B"}
+  doc: {en: "Parallel printer interface in compatibility mode. Contact 1 carries the strobe and 2–9 carry the byte, least significant bit first.", de: "Paralleler Druckeranschluss im Kompatibilitätsmodus. Kontakt 1 führt den Strobe, 2–9 das Datenbyte mit dem niederwertigsten Bit zuerst."}
+  notes: {en: "This map follows the Epson parallel B port. Earlier Centronics printers vary in the use of optional contacts. The compact C port differs.", de: "Die Belegung folgt dem Parallel-B-Port von Epson. Frühe Centronics-Drucker nutzen die optionalen Kontakte unterschiedlich. Der kompakte C-Port weicht ab."}
+  tags: ["centronics36", "centronics", "ieee1284", "lpt", "printer", "drucker", "cn36", "micro ribbon"]
+  source: "Epson EPL-N2000 User’s Guide, Appendix A, Parallel B Interface, p. A-6"
+  views: {plug: {en: "Plug, mating face", de: "Stecker, Steckseite"}, socket: {en: "Socket, mating face", de: "Buchse, Steckseite"}}
+  shape: {type: "rows", outline: "rect", contact: "blade", drawn: "plug", rows: [{pins: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18"]}, {pins: ["19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30", "31", "32", "33", "34", "35", "36"]}]}
+  specs:
+    - {param: "type", text: {en: "Micro Ribbon · 2 × 18", de: "Micro Ribbon · 2 × 18"}}
+    - {param: "interface", text: {en: "IEEE 1284-B", de: "IEEE 1284-B"}}
+  pins:
+    - {number: "1", name: "/STROBE", function: {en: "Printer data strobe", de: "Datenstrobe zum Drucker"}, type: "signal"}
+    - {number: "2", name: "D0", function: {en: "Data bit 0", de: "Datenbit 0"}, type: "data"}
+    - {number: "3", name: "D1", function: {en: "Data bit 1", de: "Datenbit 1"}, type: "data"}
+    - {number: "4", name: "D2", function: {en: "Data bit 2", de: "Datenbit 2"}, type: "data"}
+    - {number: "5", name: "D3", function: {en: "Data bit 3", de: "Datenbit 3"}, type: "data"}
+    - {number: "6", name: "D4", function: {en: "Data bit 4", de: "Datenbit 4"}, type: "data"}
+    - {number: "7", name: "D5", function: {en: "Data bit 5", de: "Datenbit 5"}, type: "data"}
+    - {number: "8", name: "D6", function: {en: "Data bit 6", de: "Datenbit 6"}, type: "data"}
+    - {number: "9", name: "D7", function: {en: "Data bit 7", de: "Datenbit 7"}, type: "data"}
+    - {number: "10", name: "/ACK", function: {en: "Transfer acknowledge", de: "Übertragung bestätigt"}, type: "signal"}
+    - {number: "11", name: "BUSY", function: {en: "Busy indication", de: "Belegtsignal"}, type: "signal"}
+    - {number: "12", name: "PE", function: {en: "Paper error", de: "Papierfehler"}, type: "signal"}
+    - {number: "13", name: "SEL", function: {en: "Printer selected", de: "Drucker ausgewählt"}, type: "signal"}
+    - {number: "14", name: "/AUTOFD", function: {en: "Automatic line feed", de: "Automatischer Zeilenvorschub"}, type: "signal"}
+    - {number: "15", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "16", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "17", name: "CG", function: {en: "Chassis or cable shield", de: "Gehäuse oder Kabelschirm"}, type: "ground"}
+    - {number: "18", name: "PLH", function: {en: "Peripheral logic high reference", de: "High-Referenz des Peripheriegeräts"}, type: "power"}
+    - {number: "19", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "20", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "21", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "22", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "23", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "24", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "25", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "26", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "27", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "28", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "29", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "30", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "31", name: "/INIT", function: {en: "Initialize printer", de: "Drucker initialisieren"}, type: "signal"}
+    - {number: "32", name: "/FAULT", function: {en: "Printer error", de: "Druckerfehler"}, type: "signal"}
+    - {number: "33", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "34", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "35", name: "+5V", function: {en: "+5 V supply", de: "+5-V-Versorgung"}, type: "power"}
+    - {number: "36", name: "/SELECTIN", function: {en: "Select printer from host", de: "Drucker vom Host auswählen"}, type: "signal"}
+
+- id: gpib_488
+  kind: pinout
+  category: pinouts
+  group: data
+  name: {cs: "IEEE-488 · GPIB / HP-IB", da: "IEEE-488 · GPIB / HP-IB", de: "IEEE-488 · GPIB / HP-IB", el: "IEEE-488 · GPIB / HP-IB", en: "IEEE-488 · GPIB / HP-IB", es: "IEEE-488 · GPIB / HP-IB", fr: "IEEE-488 · GPIB / HP-IB", hi: "IEEE-488 · GPIB / HP-IB", it: "IEEE-488 · GPIB / HP-IB", ja: "IEEE-488 · GPIB / HP-IB", nl: "IEEE-488 · GPIB / HP-IB", "no": "IEEE-488 · GPIB / HP-IB", pl: "IEEE-488 · GPIB / HP-IB", pt: "IEEE-488 · GPIB / HP-IB", sv: "IEEE-488 · GPIB / HP-IB", zh: "IEEE-488 · GPIB / HP-IB"}
+  doc: {en: "Parallel instrument bus. Eight DIO lines share a three-wire handshake and five bus management signals.", de: "Paralleler Messgerätebus mit acht DIO-Leitungen, drei Handshake- und fünf Steuerleitungen."}
+  notes: {en: "The shield is pin 12. Pair the six returns on 18–23 with 6–11 in order and use 24 as signal ground.", de: "Der Schirm liegt an Pin 12. Die sechs Rückleiter 18–23 gehören der Reihe nach zu 6–11. Pin 24 dient als Signalmasse."}
+  tags: ["gpib_488", "hpib", "hp-ib", "gpib", "ieee488", "iec625", "visa", "messgerät"]
+  source: "Keithley KPCI-488LPA Quick Start Guide, table 3-1 · Tektronix IEEE-488 documentation"
+  views: {plug: {en: "Plug, mating face", de: "Stecker, Steckseite"}, socket: {en: "Socket, mating face", de: "Buchse, Steckseite"}}
+  shape: {type: "rows", outline: "rect", contact: "blade", drawn: "plug", rows: [{pins: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"]}, {pins: ["13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24"]}]}
+  specs:
+    - {param: "type", text: {en: "Micro Ribbon · 2 × 12", de: "Micro Ribbon · 2 × 12"}}
+    - {param: "interface", text: {en: "IEEE-488", de: "IEEE-488"}}
+  pins:
+    - {number: "1", name: "DIO1", function: {en: "Instrument bus data bit 1", de: "Datenbit 1 des Gerätebusses"}, type: "data"}
+    - {number: "2", name: "DIO2", function: {en: "Instrument bus data bit 2", de: "Datenbit 2 des Gerätebusses"}, type: "data"}
+    - {number: "3", name: "DIO3", function: {en: "Instrument bus data bit 3", de: "Datenbit 3 des Gerätebusses"}, type: "data"}
+    - {number: "4", name: "DIO4", function: {en: "Instrument bus data bit 4", de: "Datenbit 4 des Gerätebusses"}, type: "data"}
+    - {number: "5", name: "EOI", function: {en: "End of message or identify", de: "Nachrichtenende oder Identifikation"}, type: "signal"}
+    - {number: "6", name: "DAV", function: {en: "Data valid", de: "Daten gültig"}, type: "signal"}
+    - {number: "7", name: "NRFD", function: {en: "Listener not ready", de: "Empfänger noch nicht bereit"}, type: "signal"}
+    - {number: "8", name: "NDAC", function: {en: "Listener has not accepted data", de: "Empfänger hat Daten noch nicht übernommen"}, type: "signal"}
+    - {number: "9", name: "IFC", function: {en: "Clear instrument interface", de: "Geräteschnittstelle zurücksetzen"}, type: "signal"}
+    - {number: "10", name: "SRQ", function: {en: "Request service from controller", de: "Bedienanforderung an Controller"}, type: "signal"}
+    - {number: "11", name: "ATN", function: {en: "Controller command phase", de: "Befehlsphase des Controllers"}, type: "signal"}
+    - {number: "12", name: "SHIELD", function: {en: "Chassis or cable shield", de: "Gehäuse oder Kabelschirm"}, type: "ground"}
+    - {number: "13", name: "DIO5", function: {en: "Instrument bus data bit 5", de: "Datenbit 5 des Gerätebusses"}, type: "data"}
+    - {number: "14", name: "DIO6", function: {en: "Instrument bus data bit 6", de: "Datenbit 6 des Gerätebusses"}, type: "data"}
+    - {number: "15", name: "DIO7", function: {en: "Instrument bus data bit 7", de: "Datenbit 7 des Gerätebusses"}, type: "data"}
+    - {number: "16", name: "DIO8", function: {en: "Instrument bus data bit 8", de: "Datenbit 8 des Gerätebusses"}, type: "data"}
+    - {number: "17", name: "REN", function: {en: "Enable remote mode", de: "Fernsteuerung freigeben"}, type: "signal"}
+    - {number: "18", name: "DAV_RTN", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "19", name: "NRFD_RTN", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "20", name: "NDAC_RTN", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "21", name: "IFC_RTN", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "22", name: "SRQ_RTN", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "23", name: "ATN_RTN", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "24", name: "SGND", function: {en: "Signal ground", de: "Signalmasse"}, type: "ground"}
+
+- id: scsi50_idc
+  kind: pinout
+  category: pinouts
+  group: data
+  name: {cs: "SCSI-1 / SCSI-2 · IDC-50", da: "SCSI-1 / SCSI-2 · IDC-50", de: "SCSI-1 / SCSI-2 · IDC-50", el: "SCSI-1 / SCSI-2 · IDC-50", en: "SCSI-1 / SCSI-2 · IDC-50", es: "SCSI-1 / SCSI-2 · IDC-50", fr: "SCSI-1 / SCSI-2 · IDC-50", hi: "SCSI-1 / SCSI-2 · IDC-50", it: "SCSI-1 / SCSI-2 · IDC-50", ja: "SCSI-1 / SCSI-2 · IDC-50", nl: "SCSI-1 / SCSI-2 · IDC-50", "no": "SCSI-1 / SCSI-2 · IDC-50", pl: "SCSI-1 / SCSI-2 · IDC-50", pt: "SCSI-1 / SCSI-2 · IDC-50", sv: "SCSI-1 / SCSI-2 · IDC-50", zh: "SCSI-1 / SCSI-2 · IDC-50"}
+  doc: {en: "Internal 8-bit single-ended SCSI ribbon connector for disks and removable drives.", de: "Interner 8-Bit-SCSI-Flachbandanschluss in Single-Ended-Technik für Festplatten und Wechsellaufwerke."}
+  notes: {en: "Contact 25 remains open opposite TERMPWR. Terminate both physical ends of the bus. Differential SCSI uses another assignment.", de: "Kontakt 25 bleibt gegenüber von TERMPWR offen. Beide physikalischen Busenden terminieren. Differenzielles SCSI hat eine andere Belegung."}
+  tags: ["scsi50_idc", "scsi", "a cable", "idc50", "narrow", "se", "scsi2", "festplatte"]
+  source: "The SCSI Bench Reference, single-ended 50-pin A cable · Hardware Book, SCSI Internal"
+  views: {plug: {en: "Device header", de: "Stiftleiste am Gerät"}, socket: {en: "Cable socket", de: "Buchse am Kabel"}}
+  shape: {type: "rows", outline: "rect", contact: "square", drawn: "plug", rows: [{pins: ["1", "3", "5", "7", "9", "11", "13", "15", "17", "19", "21", "23", "25", "27", "29", "31", "33", "35", "37", "39", "41", "43", "45", "47", "49"]}, {pins: ["2", "4", "6", "8", "10", "12", "14", "16", "18", "20", "22", "24", "26", "28", "30", "32", "34", "36", "38", "40", "42", "44", "46", "48", "50"]}], key: "bottom"}
+  specs:
+    - {param: "type", text: {en: "2 × 25 · 2.54 mm", de: "2 × 25 · 2,54 mm"}}
+    - {param: "interface", text: {en: "SCSI narrow · SE", de: "SCSI narrow · SE"}}
+  pins:
+    - {number: "1", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "2", name: "DB0", function: {en: "Data bus bit 0", de: "Datenbusbit 0"}, type: "data"}
+    - {number: "3", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "4", name: "DB1", function: {en: "Data bus bit 1", de: "Datenbusbit 1"}, type: "data"}
+    - {number: "5", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "6", name: "DB2", function: {en: "Data bus bit 2", de: "Datenbusbit 2"}, type: "data"}
+    - {number: "7", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "8", name: "DB3", function: {en: "Data bus bit 3", de: "Datenbusbit 3"}, type: "data"}
+    - {number: "9", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "10", name: "DB4", function: {en: "Data bus bit 4", de: "Datenbusbit 4"}, type: "data"}
+    - {number: "11", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "12", name: "DB5", function: {en: "Data bus bit 5", de: "Datenbusbit 5"}, type: "data"}
+    - {number: "13", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "14", name: "DB6", function: {en: "Data bus bit 6", de: "Datenbusbit 6"}, type: "data"}
+    - {number: "15", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "16", name: "DB7", function: {en: "Data bus bit 7", de: "Datenbusbit 7"}, type: "data"}
+    - {number: "17", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "18", name: "DBP", function: {en: "Odd data parity", de: "Ungerade Datenparität"}, type: "data"}
+    - {number: "19", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "20", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "21", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "22", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "23", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "24", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "25", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "26", name: "TERMPWR", function: {en: "Bus terminator supply", de: "Versorgung der Busabschlüsse"}, type: "power"}
+    - {number: "27", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "28", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "29", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "30", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "31", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "32", name: "/ATN", function: {en: "Initiator attention", de: "Anforderung des Initiators"}, type: "signal"}
+    - {number: "33", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "34", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "35", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "36", name: "/BSY", function: {en: "SCSI bus occupied", de: "SCSI-Bus belegt"}, type: "signal"}
+    - {number: "37", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "38", name: "/ACK", function: {en: "Transfer acknowledge", de: "Übertragung bestätigt"}, type: "signal"}
+    - {number: "39", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "40", name: "/RST", function: {en: "Reset, active low", de: "Rücksetzen, Low-aktiv"}, type: "signal"}
+    - {number: "41", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "42", name: "/MSG", function: {en: "Message phase", de: "Nachrichtenphase"}, type: "signal"}
+    - {number: "43", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "44", name: "/SEL", function: {en: "Target selection", de: "Zielgerät auswählen"}, type: "signal"}
+    - {number: "45", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "46", name: "/C/D", function: {en: "Command or data phase", de: "Befehls- oder Datenphase"}, type: "signal"}
+    - {number: "47", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "48", name: "/REQ", function: {en: "Transfer request", de: "Übertragung anfordern"}, type: "signal"}
+    - {number: "49", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "50", name: "/I/O", function: {en: "Direction relative to initiator", de: "Richtung bezogen auf den Initiator"}, type: "signal"}
+
+- id: pata40
+  kind: pinout
+  category: pinouts
+  group: data
+  name: {cs: "IDE / PATA · 40 positions", da: "IDE / PATA · 40 positions", de: "IDE / PATA · 40-polig", el: "IDE / PATA · 40 positions", en: "IDE / PATA · 40 positions", es: "IDE / PATA · 40 positions", fr: "IDE / PATA · 40 positions", hi: "IDE / PATA · 40 positions", it: "IDE / PATA · 40 positions", ja: "IDE / PATA · 40 positions", nl: "IDE / PATA · 40 positions", "no": "IDE / PATA · 40 positions", pl: "IDE / PATA · 40 positions", pt: "IDE / PATA · 40 positions", sv: "IDE / PATA · 40 positions", zh: "IDE / PATA · 40 positions"}
+  doc: {en: "Parallel ATA connector for desktop hard disks and optical drives, with a separate power cable.", de: "Parallel-ATA-Anschluss für Desktop-Festplatten und optische Laufwerke mit separatem Stromkabel."}
+  notes: {en: "Position 20 has no pin on the keyed connector. The stripe on the ribbon marks pin 1. Pin 28 selects the device on cable-select systems.", de: "An der kodierten Leiste fehlt Stift 20. Der Streifen am Flachband markiert Pin 1. Bei Cable Select wählt Kontakt 28 das Laufwerk aus."}
+  tags: ["pata40", "ide", "pata", "ata40", "parallel ata", "harddisk", "festplatte", "40 pin"]
+  source: "Seagate ATA Interface Reference Manual, rev. C, fig. 1"
+  views: {plug: {en: "Device header", de: "Stiftleiste am Gerät"}, socket: {en: "Cable socket", de: "Buchse am Kabel"}}
+  shape: {type: "rows", outline: "rect", contact: "square", drawn: "plug", rows: [{pins: ["1", "3", "5", "7", "9", "11", "13", "15", "17", "19", "21", "23", "25", "27", "29", "31", "33", "35", "37", "39"]}, {pins: ["2", "4", "6", "8", "10", "12", "14", "16", "18", null, "22", "24", "26", "28", "30", "32", "34", "36", "38", "40"]}], key: "bottom"}
+  specs:
+    - {param: "type", text: {en: "2 × 20 · 2.54 mm", de: "2 × 20 · 2,54 mm"}}
+    - {param: "interface", text: {en: "Parallel ATA", de: "Parallel ATA"}}
+  pins:
+    - {number: "1", name: "/RESET", function: {en: "Reset, active low", de: "Rücksetzen, Low-aktiv"}, type: "signal"}
+    - {number: "2", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "3", name: "DD7", function: {en: "Drive data bit 7", de: "Laufwerksdatenbit 7"}, type: "data"}
+    - {number: "4", name: "DD8", function: {en: "Drive data bit 8", de: "Laufwerksdatenbit 8"}, type: "data"}
+    - {number: "5", name: "DD6", function: {en: "Drive data bit 6", de: "Laufwerksdatenbit 6"}, type: "data"}
+    - {number: "6", name: "DD9", function: {en: "Drive data bit 9", de: "Laufwerksdatenbit 9"}, type: "data"}
+    - {number: "7", name: "DD5", function: {en: "Drive data bit 5", de: "Laufwerksdatenbit 5"}, type: "data"}
+    - {number: "8", name: "DD10", function: {en: "Drive data bit 10", de: "Laufwerksdatenbit 10"}, type: "data"}
+    - {number: "9", name: "DD4", function: {en: "Drive data bit 4", de: "Laufwerksdatenbit 4"}, type: "data"}
+    - {number: "10", name: "DD11", function: {en: "Drive data bit 11", de: "Laufwerksdatenbit 11"}, type: "data"}
+    - {number: "11", name: "DD3", function: {en: "Drive data bit 3", de: "Laufwerksdatenbit 3"}, type: "data"}
+    - {number: "12", name: "DD12", function: {en: "Drive data bit 12", de: "Laufwerksdatenbit 12"}, type: "data"}
+    - {number: "13", name: "DD2", function: {en: "Drive data bit 2", de: "Laufwerksdatenbit 2"}, type: "data"}
+    - {number: "14", name: "DD13", function: {en: "Drive data bit 13", de: "Laufwerksdatenbit 13"}, type: "data"}
+    - {number: "15", name: "DD1", function: {en: "Drive data bit 1", de: "Laufwerksdatenbit 1"}, type: "data"}
+    - {number: "16", name: "DD14", function: {en: "Drive data bit 14", de: "Laufwerksdatenbit 14"}, type: "data"}
+    - {number: "17", name: "DD0", function: {en: "Drive data bit 0", de: "Laufwerksdatenbit 0"}, type: "data"}
+    - {number: "18", name: "DD15", function: {en: "Drive data bit 15", de: "Laufwerksdatenbit 15"}, type: "data"}
+    - {number: "19", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "21", name: "DMARQ", function: {en: "DMA request", de: "DMA-Anforderung"}, type: "signal"}
+    - {number: "22", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "23", name: "/DIOW", function: {en: "Write to device", de: "Zum Gerät schreiben"}, type: "signal"}
+    - {number: "24", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "25", name: "/DIOR", function: {en: "Read from device", de: "Vom Gerät lesen"}, type: "signal"}
+    - {number: "26", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "27", name: "IORDY", function: {en: "Device ready", de: "Gerät bereit"}, type: "signal"}
+    - {number: "28", name: "CSEL", function: {en: "Cable select or spindle synchronisation", de: "Laufwerkswahl über Kabel oder Spindelsynchronisation"}, type: "signal"}
+    - {number: "29", name: "/DMACK", function: {en: "DMA acknowledge", de: "DMA-Bestätigung"}, type: "signal"}
+    - {number: "30", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "31", name: "INTRQ", function: {en: "Device interrupt request", de: "Interruptanforderung des Geräts"}, type: "signal"}
+    - {number: "32", name: "/IOCS16", function: {en: "16-bit I/O responder", de: "Kennung für 16-Bit-E/A-Zugriff"}, type: "signal"}
+    - {number: "33", name: "DA1", function: {en: "Register address bit 1", de: "Registeradressbit 1"}, type: "data"}
+    - {number: "34", name: "/PDIAG", function: {en: "Diagnostics passed", de: "Diagnosetest bestanden"}, type: "signal"}
+    - {number: "35", name: "DA0", function: {en: "Register address bit 0", de: "Registeradressbit 0"}, type: "data"}
+    - {number: "36", name: "DA2", function: {en: "Register address bit 2", de: "Registeradressbit 2"}, type: "data"}
+    - {number: "37", name: "/CS1FX", function: {en: "Command register block", de: "Befehlsregisterblock"}, type: "signal"}
+    - {number: "38", name: "/CS3FX", function: {en: "Control register block", de: "Steuerregisterblock"}, type: "signal"}
+    - {number: "39", name: "/DASP", function: {en: "Device active or second drive present", de: "Gerät aktiv oder zweites Laufwerk erkannt"}, type: "signal"}
+    - {number: "40", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+
+- id: floppy34
+  kind: pinout
+  category: pinouts
+  group: data
+  name: {cs: "PC Floppy · IDC-34", da: "PC Floppy · IDC-34", de: "PC-Diskettenlaufwerk · IDC-34", el: "PC Floppy · IDC-34", en: "PC Floppy · IDC-34", es: "PC Floppy · IDC-34", fr: "PC Floppy · IDC-34", hi: "PC Floppy · IDC-34", it: "PC Floppy · IDC-34", ja: "PC Floppy · IDC-34", nl: "PC Floppy · IDC-34", "no": "PC Floppy · IDC-34", pl: "PC Floppy · IDC-34", pt: "PC Floppy · IDC-34", sv: "PC Floppy · IDC-34", zh: "PC Floppy · IDC-34"}
+  doc: {en: "PC floppy controller header before the cable twist. The ribbon stripe is on the pin 1 side.", de: "Anschluss am PC-Diskettencontroller vor der Kabeldrehung. Die Markierung des Flachbandkabels liegt auf der Seite von Pin 1."}
+  notes: {en: "The twist reverses conductors 10–16. Pin 5 is unused on this board. Drive-side select and ready signals depend on jumpers.", de: "Die Drehung kehrt die Adern 10–16 um. Pin 5 ist auf diesem Board frei. Laufwerkswahl und Bereitschaftssignal hängen laufwerksseitig von Jumpern ab."}
+  tags: ["floppy34", "fdd", "floppy", "shugart", "idc34", "diskette", "fdc", "34 pin"]
+  source: "IEI IMB-Q354 User Manual, table 3-8, FDD1 · TEAC FD-235HF, table 1-2"
+  views: {plug: {en: "Device header", de: "Stiftleiste am Gerät"}, socket: {en: "Cable socket", de: "Buchse am Kabel"}}
+  shape: {type: "rows", outline: "rect", contact: "square", drawn: "plug", rows: [{pins: ["1", "3", "5", "7", "9", "11", "13", "15", "17", "19", "21", "23", "25", "27", "29", "31", "33"]}, {pins: ["2", "4", "6", "8", "10", "12", "14", "16", "18", "20", "22", "24", "26", "28", "30", "32", "34"]}], key: "bottom"}
+  specs:
+    - {param: "type", text: {en: "2 × 17 · 2.54 mm", de: "2 × 17 · 2,54 mm"}}
+    - {param: "interface", text: {en: "PC FDC", de: "PC FDC"}}
+  pins:
+    - {number: "1", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "2", name: "/DENSEL", function: {en: "Drive density select", de: "Auswahl der Aufzeichnungsdichte"}, type: "signal"}
+    - {number: "3", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "4", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "5", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "6", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "7", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "8", name: "/INDEX", function: {en: "Index pulse per revolution", de: "Indeximpuls pro Umdrehung"}, type: "signal"}
+    - {number: "9", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "10", name: "/MOTA", function: {en: "Drive motor enable", de: "Motor des Laufwerks einschalten"}, type: "signal"}
+    - {number: "11", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "12", name: "/DSB", function: {en: "Drive select", de: "Laufwerk auswählen"}, type: "signal"}
+    - {number: "13", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "14", name: "/DSA", function: {en: "Drive select", de: "Laufwerk auswählen"}, type: "signal"}
+    - {number: "15", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "16", name: "/MOTB", function: {en: "Drive motor enable", de: "Motor des Laufwerks einschalten"}, type: "signal"}
+    - {number: "17", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "18", name: "/DIR", function: {en: "Head movement direction", de: "Bewegungsrichtung des Kopfs"}, type: "signal"}
+    - {number: "19", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "20", name: "/STEP", function: {en: "Head step pulse", de: "Schrittimpuls für den Kopf"}, type: "signal"}
+    - {number: "21", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "22", name: "/WDATA", function: {en: "Data to write", de: "Schreibdaten"}, type: "data"}
+    - {number: "23", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "24", name: "/WGATE", function: {en: "Write gate", de: "Schreibfreigabe"}, type: "signal"}
+    - {number: "25", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "26", name: "/TRK0", function: {en: "Head at track zero", de: "Kopf an Spur null"}, type: "signal"}
+    - {number: "27", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "28", name: "/WPROT", function: {en: "Disk write protected", de: "Diskette schreibgeschützt"}, type: "signal"}
+    - {number: "29", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "30", name: "/RDATA", function: {en: "Recovered data from disk", de: "Gelesene Diskettendaten"}, type: "data"}
+    - {number: "31", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "32", name: "/SIDE1", function: {en: "Select head 1", de: "Kopf 1 auswählen"}, type: "signal"}
+    - {number: "33", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "34", name: "/DCHG", function: {en: "Medium changed", de: "Medium gewechselt"}, type: "signal"}
+
+- id: pci32_5v
+  kind: pinout
+  category: pinouts
+  group: data
+  name: {cs: "PCI · 32 bit / 5 V", da: "PCI · 32 bit / 5 V", de: "PCI · 32 Bit / 5 V", el: "PCI · 32 bit / 5 V", en: "PCI · 32 bit / 5 V", es: "PCI · 32 bit / 5 V", fr: "PCI · 32 bit / 5 V", hi: "PCI · 32 bit / 5 V", it: "PCI · 32 bit / 5 V", ja: "PCI · 32 bit / 5 V", nl: "PCI · 32 bit / 5 V", "no": "PCI · 32 bit / 5 V", pl: "PCI · 32 bit / 5 V", pt: "PCI · 32 bit / 5 V", sv: "PCI · 32 bit / 5 V", zh: "PCI · 32 bit / 5 V"}
+  doc: {en: "Conventional 32-bit PCI expansion connector. The diagram starts at the bracket and shows the 5 V signalling key.", de: "Konventioneller 32-Bit-PCI-Anschluss. Die Zeichnung beginnt am Slotblech und zeigt die Kodierung für 5-V-Signale."}
+  notes: {en: "Positions 50 and 51 on both sides are occupied by the key. A 3.3 V slot uses a different location. Check the voltage key before insertion.", de: "Positionen 50 und 51 sind auf beiden Seiten durch den Steg belegt. Ein 3,3-V-Slot ist anders kodiert. Vor dem Einstecken die Spannungskodierung prüfen."}
+  tags: ["pci32_5v", "pci", "pci32", "legacy", "32 bit", "pci bus", "slot", "pc"]
+  source: "PCI bus technical reference, 5 V 32-bit connector pin assignment · Intel 815E motherboard schematic"
+  views: {plug: {en: "Card edge, end on", de: "Platinenkante, Stirnseite"}, socket: {en: "Slot, mating face", de: "Steckplatz, Steckseite"}}
+  shape: {type: "rows", outline: "rect", contact: "blade", drawn: "socket", rows: [{pins: ["A1", "A2", "A3", "A4", "A5", "A6", "A7", "A8", "A9", "A10", "A11", "A12", "A13", "A14", "A15", "A16", "A17", "A18", "A19", "A20", "A21", "A22", "A23", "A24", "A25", "A26", "A27", "A28", "A29", "A30", "A31", "A32", "A33", "A34", "A35", "A36", "A37", "A38", "A39", "A40", "A41", "A42", "A43", "A44", "A45", "A46", "A47", "A48", "A49", null, null, "A52", "A53", "A54", "A55", "A56", "A57", "A58", "A59", "A60", "A61", "A62"]}, {pins: ["B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8", "B9", "B10", "B11", "B12", "B13", "B14", "B15", "B16", "B17", "B18", "B19", "B20", "B21", "B22", "B23", "B24", "B25", "B26", "B27", "B28", "B29", "B30", "B31", "B32", "B33", "B34", "B35", "B36", "B37", "B38", "B39", "B40", "B41", "B42", "B43", "B44", "B45", "B46", "B47", "B48", "B49", null, null, "B52", "B53", "B54", "B55", "B56", "B57", "B58", "B59", "B60", "B61", "B62"]}]}
+  specs:
+    - {param: "type", text: {en: "2 × 62 · 1.27 mm", de: "2 × 62 · 1,27 mm"}}
+    - {param: "interface", text: {en: "PCI 2.1 · 5 V", de: "PCI 2.1 · 5 V"}}
+  pins:
+    - {number: "A1", name: "/TRST", function: {en: "Test port reset", de: "Reset des Testports"}, type: "signal"}
+    - {number: "A2", name: "+12V", function: {en: "+12 V supply", de: "+12-V-Versorgung"}, type: "power"}
+    - {number: "A3", name: "TMS", function: {en: "JTAG mode select", de: "JTAG-Moduswahl"}, type: "signal"}
+    - {number: "A4", name: "TDI", function: {en: "JTAG data input", de: "JTAG-Dateneingang"}, type: "data"}
+    - {number: "A5", name: "+5V", function: {en: "+5 V supply", de: "+5-V-Versorgung"}, type: "power"}
+    - {number: "A6", name: "/INTA", function: {en: "PCI interrupt request", de: "PCI-Interruptanforderung"}, type: "signal"}
+    - {number: "A7", name: "/INTC", function: {en: "PCI interrupt request", de: "PCI-Interruptanforderung"}, type: "signal"}
+    - {number: "A8", name: "+5V", function: {en: "+5 V supply", de: "+5-V-Versorgung"}, type: "power"}
+    - {number: "A9", name: "RSVD", function: {en: "Reserved", de: "Reserviert"}, type: "nc"}
+    - {number: "A10", name: "5V_IO", function: {en: "5 V signalling supply", de: "Versorgung der 5-V-Signaltreiber"}, type: "power"}
+    - {number: "A11", name: "RSVD", function: {en: "Reserved", de: "Reserviert"}, type: "nc"}
+    - {number: "A12", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "A13", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "A14", name: "RSVD", function: {en: "Reserved", de: "Reserviert"}, type: "nc"}
+    - {number: "A15", name: "/RST", function: {en: "Reset, active low", de: "Rücksetzen, Low-aktiv"}, type: "signal"}
+    - {number: "A16", name: "5V_IO", function: {en: "5 V signalling supply", de: "Versorgung der 5-V-Signaltreiber"}, type: "power"}
+    - {number: "A17", name: "/GNT", function: {en: "PCI bus grant", de: "PCI-Busfreigabe"}, type: "signal"}
+    - {number: "A18", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "A19", name: "RSVD", function: {en: "Reserved", de: "Reserviert"}, type: "nc"}
+    - {number: "A20", name: "AD30", function: {en: "Multiplexed address and data bit 30", de: "Gemultiplextes Adress- und Datenbit 30"}, type: "data"}
+    - {number: "A21", name: "3V3", function: {en: "3.3 V supply", de: "3,3-V-Versorgung"}, type: "power"}
+    - {number: "A22", name: "AD28", function: {en: "Multiplexed address and data bit 28", de: "Gemultiplextes Adress- und Datenbit 28"}, type: "data"}
+    - {number: "A23", name: "AD26", function: {en: "Multiplexed address and data bit 26", de: "Gemultiplextes Adress- und Datenbit 26"}, type: "data"}
+    - {number: "A24", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "A25", name: "AD24", function: {en: "Multiplexed address and data bit 24", de: "Gemultiplextes Adress- und Datenbit 24"}, type: "data"}
+    - {number: "A26", name: "IDSEL", function: {en: "Configuration target select", de: "Ziel für Konfigurationszugriff auswählen"}, type: "signal"}
+    - {number: "A27", name: "3V3", function: {en: "3.3 V supply", de: "3,3-V-Versorgung"}, type: "power"}
+    - {number: "A28", name: "AD22", function: {en: "Multiplexed address and data bit 22", de: "Gemultiplextes Adress- und Datenbit 22"}, type: "data"}
+    - {number: "A29", name: "AD20", function: {en: "Multiplexed address and data bit 20", de: "Gemultiplextes Adress- und Datenbit 20"}, type: "data"}
+    - {number: "A30", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "A31", name: "AD18", function: {en: "Multiplexed address and data bit 18", de: "Gemultiplextes Adress- und Datenbit 18"}, type: "data"}
+    - {number: "A32", name: "AD16", function: {en: "Multiplexed address and data bit 16", de: "Gemultiplextes Adress- und Datenbit 16"}, type: "data"}
+    - {number: "A33", name: "3V3", function: {en: "3.3 V supply", de: "3,3-V-Versorgung"}, type: "power"}
+    - {number: "A34", name: "/FRAME", function: {en: "Start and duration of transaction", de: "Beginn und Dauer der Transaktion"}, type: "signal"}
+    - {number: "A35", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "A36", name: "/TRDY", function: {en: "Target ready", de: "Ziel bereit"}, type: "signal"}
+    - {number: "A37", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "A38", name: "/STOP", function: {en: "Target requests stop", de: "Ziel fordert Abbruch an"}, type: "signal"}
+    - {number: "A39", name: "3V3", function: {en: "3.3 V supply", de: "3,3-V-Versorgung"}, type: "power"}
+    - {number: "A40", name: "SDONE", function: {en: "Cache snoop complete", de: "Cache-Prüfung abgeschlossen"}, type: "signal"}
+    - {number: "A41", name: "/SBO", function: {en: "Snoop backoff", de: "Wiederholung nach Cache-Prüfung"}, type: "signal"}
+    - {number: "A42", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "A43", name: "PAR", function: {en: "Address or data parity", de: "Adress- oder Datenparität"}, type: "data"}
+    - {number: "A44", name: "AD15", function: {en: "Multiplexed address and data bit 15", de: "Gemultiplextes Adress- und Datenbit 15"}, type: "data"}
+    - {number: "A45", name: "3V3", function: {en: "3.3 V supply", de: "3,3-V-Versorgung"}, type: "power"}
+    - {number: "A46", name: "AD13", function: {en: "Multiplexed address and data bit 13", de: "Gemultiplextes Adress- und Datenbit 13"}, type: "data"}
+    - {number: "A47", name: "AD11", function: {en: "Multiplexed address and data bit 11", de: "Gemultiplextes Adress- und Datenbit 11"}, type: "data"}
+    - {number: "A48", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "A49", name: "AD9", function: {en: "Multiplexed address and data bit 9", de: "Gemultiplextes Adress- und Datenbit 9"}, type: "data"}
+    - {number: "A52", name: "/C/BE0", function: {en: "Bus command or byte enable", de: "Busbefehl oder Byte-Freigabe"}, type: "signal"}
+    - {number: "A53", name: "3V3", function: {en: "3.3 V supply", de: "3,3-V-Versorgung"}, type: "power"}
+    - {number: "A54", name: "AD6", function: {en: "Multiplexed address and data bit 6", de: "Gemultiplextes Adress- und Datenbit 6"}, type: "data"}
+    - {number: "A55", name: "AD4", function: {en: "Multiplexed address and data bit 4", de: "Gemultiplextes Adress- und Datenbit 4"}, type: "data"}
+    - {number: "A56", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "A57", name: "AD2", function: {en: "Multiplexed address and data bit 2", de: "Gemultiplextes Adress- und Datenbit 2"}, type: "data"}
+    - {number: "A58", name: "AD0", function: {en: "Multiplexed address and data bit 0", de: "Gemultiplextes Adress- und Datenbit 0"}, type: "data"}
+    - {number: "A59", name: "5V_IO", function: {en: "5 V signalling supply", de: "Versorgung der 5-V-Signaltreiber"}, type: "power"}
+    - {number: "A60", name: "/REQ64", function: {en: "Width negotiation for 64-bit transfers", de: "Aushandlung der 64-Bit-Übertragung"}, type: "signal"}
+    - {number: "A61", name: "+5V", function: {en: "+5 V supply", de: "+5-V-Versorgung"}, type: "power"}
+    - {number: "A62", name: "+5V", function: {en: "+5 V supply", de: "+5-V-Versorgung"}, type: "power"}
+    - {number: "B1", name: "-12V", function: {en: "−12 V supply", de: "−12-V-Versorgung"}, type: "power"}
+    - {number: "B2", name: "TCK", function: {en: "JTAG clock", de: "JTAG-Takt"}, type: "signal"}
+    - {number: "B3", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "B4", name: "TDO", function: {en: "JTAG data output", de: "JTAG-Datenausgang"}, type: "data"}
+    - {number: "B5", name: "+5V", function: {en: "+5 V supply", de: "+5-V-Versorgung"}, type: "power"}
+    - {number: "B6", name: "+5V", function: {en: "+5 V supply", de: "+5-V-Versorgung"}, type: "power"}
+    - {number: "B7", name: "/INTB", function: {en: "PCI interrupt request", de: "PCI-Interruptanforderung"}, type: "signal"}
+    - {number: "B8", name: "/INTD", function: {en: "PCI interrupt request", de: "PCI-Interruptanforderung"}, type: "signal"}
+    - {number: "B9", name: "/PRSNT1", function: {en: "Card presence and power class", de: "Kartenerkennung und Leistungsklasse"}, type: "signal"}
+    - {number: "B10", name: "RSVD", function: {en: "Reserved", de: "Reserviert"}, type: "nc"}
+    - {number: "B11", name: "/PRSNT2", function: {en: "Card presence and power class", de: "Kartenerkennung und Leistungsklasse"}, type: "signal"}
+    - {number: "B12", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "B13", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "B14", name: "RSVD", function: {en: "Reserved", de: "Reserviert"}, type: "nc"}
+    - {number: "B15", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "B16", name: "CLK", function: {en: "System clock", de: "Systemtakt"}, type: "signal"}
+    - {number: "B17", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "B18", name: "/REQ", function: {en: "PCI bus request", de: "PCI-Busanforderung"}, type: "signal"}
+    - {number: "B19", name: "5V_IO", function: {en: "5 V signalling supply", de: "Versorgung der 5-V-Signaltreiber"}, type: "power"}
+    - {number: "B20", name: "AD31", function: {en: "Multiplexed address and data bit 31", de: "Gemultiplextes Adress- und Datenbit 31"}, type: "data"}
+    - {number: "B21", name: "AD29", function: {en: "Multiplexed address and data bit 29", de: "Gemultiplextes Adress- und Datenbit 29"}, type: "data"}
+    - {number: "B22", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "B23", name: "AD27", function: {en: "Multiplexed address and data bit 27", de: "Gemultiplextes Adress- und Datenbit 27"}, type: "data"}
+    - {number: "B24", name: "AD25", function: {en: "Multiplexed address and data bit 25", de: "Gemultiplextes Adress- und Datenbit 25"}, type: "data"}
+    - {number: "B25", name: "3V3", function: {en: "3.3 V supply", de: "3,3-V-Versorgung"}, type: "power"}
+    - {number: "B26", name: "/C/BE3", function: {en: "Bus command or byte enable", de: "Busbefehl oder Byte-Freigabe"}, type: "signal"}
+    - {number: "B27", name: "AD23", function: {en: "Multiplexed address and data bit 23", de: "Gemultiplextes Adress- und Datenbit 23"}, type: "data"}
+    - {number: "B28", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "B29", name: "AD21", function: {en: "Multiplexed address and data bit 21", de: "Gemultiplextes Adress- und Datenbit 21"}, type: "data"}
+    - {number: "B30", name: "AD19", function: {en: "Multiplexed address and data bit 19", de: "Gemultiplextes Adress- und Datenbit 19"}, type: "data"}
+    - {number: "B31", name: "3V3", function: {en: "3.3 V supply", de: "3,3-V-Versorgung"}, type: "power"}
+    - {number: "B32", name: "AD17", function: {en: "Multiplexed address and data bit 17", de: "Gemultiplextes Adress- und Datenbit 17"}, type: "data"}
+    - {number: "B33", name: "/C/BE2", function: {en: "Bus command or byte enable", de: "Busbefehl oder Byte-Freigabe"}, type: "signal"}
+    - {number: "B34", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "B35", name: "/IRDY", function: {en: "Initiator ready", de: "Initiator bereit"}, type: "signal"}
+    - {number: "B36", name: "3V3", function: {en: "3.3 V supply", de: "3,3-V-Versorgung"}, type: "power"}
+    - {number: "B37", name: "/DEVSEL", function: {en: "Selected target response", de: "Rückmeldung des Zielgeräts"}, type: "signal"}
+    - {number: "B38", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "B39", name: "/LOCK", function: {en: "Lock the bus against other masters", de: "Bus für andere Teilnehmer sperren"}, type: "signal"}
+    - {number: "B40", name: "/PERR", function: {en: "Parity error", de: "Paritätsfehler"}, type: "signal"}
+    - {number: "B41", name: "3V3", function: {en: "3.3 V supply", de: "3,3-V-Versorgung"}, type: "power"}
+    - {number: "B42", name: "/SERR", function: {en: "System error", de: "Systemfehler"}, type: "signal"}
+    - {number: "B43", name: "3V3", function: {en: "3.3 V supply", de: "3,3-V-Versorgung"}, type: "power"}
+    - {number: "B44", name: "/C/BE1", function: {en: "Bus command or byte enable", de: "Busbefehl oder Byte-Freigabe"}, type: "signal"}
+    - {number: "B45", name: "AD14", function: {en: "Multiplexed address and data bit 14", de: "Gemultiplextes Adress- und Datenbit 14"}, type: "data"}
+    - {number: "B46", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "B47", name: "AD12", function: {en: "Multiplexed address and data bit 12", de: "Gemultiplextes Adress- und Datenbit 12"}, type: "data"}
+    - {number: "B48", name: "AD10", function: {en: "Multiplexed address and data bit 10", de: "Gemultiplextes Adress- und Datenbit 10"}, type: "data"}
+    - {number: "B49", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "B52", name: "AD8", function: {en: "Multiplexed address and data bit 8", de: "Gemultiplextes Adress- und Datenbit 8"}, type: "data"}
+    - {number: "B53", name: "AD7", function: {en: "Multiplexed address and data bit 7", de: "Gemultiplextes Adress- und Datenbit 7"}, type: "data"}
+    - {number: "B54", name: "3V3", function: {en: "3.3 V supply", de: "3,3-V-Versorgung"}, type: "power"}
+    - {number: "B55", name: "AD5", function: {en: "Multiplexed address and data bit 5", de: "Gemultiplextes Adress- und Datenbit 5"}, type: "data"}
+    - {number: "B56", name: "AD3", function: {en: "Multiplexed address and data bit 3", de: "Gemultiplextes Adress- und Datenbit 3"}, type: "data"}
+    - {number: "B57", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "B58", name: "AD1", function: {en: "Multiplexed address and data bit 1", de: "Gemultiplextes Adress- und Datenbit 1"}, type: "data"}
+    - {number: "B59", name: "5V_IO", function: {en: "5 V signalling supply", de: "Versorgung der 5-V-Signaltreiber"}, type: "power"}
+    - {number: "B60", name: "/ACK64", function: {en: "Width negotiation for 64-bit transfers", de: "Aushandlung der 64-Bit-Übertragung"}, type: "signal"}
+    - {number: "B61", name: "+5V", function: {en: "+5 V supply", de: "+5-V-Versorgung"}, type: "power"}
+    - {number: "B62", name: "+5V", function: {en: "+5 V supply", de: "+5-V-Versorgung"}, type: "power"}
+
+- id: atari2600_cart
+  kind: pinout
+  category: pinouts
+  group: data
+  name: {cs: "Atari 2600 / VCS · Cartridge Slot", da: "Atari 2600 / VCS · Cartridge Slot", de: "Atari 2600 / VCS · Modulschacht", el: "Atari 2600 / VCS · Cartridge Slot", en: "Atari 2600 / VCS · Cartridge Slot", es: "Atari 2600 / VCS · Cartridge Slot", fr: "Atari 2600 / VCS · Cartridge Slot", hi: "Atari 2600 / VCS · Cartridge Slot", it: "Atari 2600 / VCS · Cartridge Slot", ja: "Atari 2600 / VCS · Cartridge Slot", nl: "Atari 2600 / VCS · Cartridge Slot", "no": "Atari 2600 / VCS · Cartridge Slot", pl: "Atari 2600 / VCS · Cartridge Slot", pt: "Atari 2600 / VCS · Cartridge Slot", sv: "Atari 2600 / VCS · Cartridge Slot", zh: "Atari 2600 / VCS · Cartridge Slot"}
+  doc: {en: "Game cartridge interface of the Atari VCS. The front row runs from 1 to 12 with the console controls toward you.", de: "Modulanschluss des Atari VCS. Bei zum Betrachter gerichteter Front verläuft die vordere Reihe von 1 bis 12."}
+  notes: {en: "The rear row runs back from 13 to 24. A12 is the active-high ROM select. Some schematics start numbering on the opposite face.", de: "Die hintere Reihe läuft von 13 bis 24 zurück. A12 wählt das ROM bei High aus. Manche Schaltpläne beginnen die Zählung auf der Gegenseite."}
+  tags: ["atari2600_cart", "atari", "vcs", "2600", "cartridge", "harmony", "modul"]
+  source: "Atari 2600 ConsoleMods, Cartridge Port numbering · Deathskull Labs, cart slot · Grand Idea Studio, JP1 continuity"
+  views: {plug: {en: "Card edge, end on", de: "Platinenkante, Stirnseite"}, socket: {en: "Slot, mating face", de: "Steckplatz, Steckseite"}}
+  shape: {type: "rows", outline: "rect", contact: "blade", drawn: "socket", rows: [{pins: ["24", "23", "22", "21", "20", "19", "18", "17", "16", "15", "14", "13"]}, {pins: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"]}]}
+  specs:
+    - {param: "type", text: {en: "2 × 12 · 2.54 mm", de: "2 × 12 · 2,54 mm"}}
+    - {param: "interface", text: {en: "6507 / ROM", de: "6507 / ROM"}}
+  pins:
+    - {number: "1", name: "A7", function: {en: "Address bit 7", de: "Adressbit 7"}, type: "data"}
+    - {number: "2", name: "A6", function: {en: "Address bit 6", de: "Adressbit 6"}, type: "data"}
+    - {number: "3", name: "A5", function: {en: "Address bit 5", de: "Adressbit 5"}, type: "data"}
+    - {number: "4", name: "A4", function: {en: "Address bit 4", de: "Adressbit 4"}, type: "data"}
+    - {number: "5", name: "A3", function: {en: "Address bit 3", de: "Adressbit 3"}, type: "data"}
+    - {number: "6", name: "A2", function: {en: "Address bit 2", de: "Adressbit 2"}, type: "data"}
+    - {number: "7", name: "A1", function: {en: "Address bit 1", de: "Adressbit 1"}, type: "data"}
+    - {number: "8", name: "A0", function: {en: "Address bit 0", de: "Adressbit 0"}, type: "data"}
+    - {number: "9", name: "D0", function: {en: "Data bit 0", de: "Datenbit 0"}, type: "data"}
+    - {number: "10", name: "D1", function: {en: "Data bit 1", de: "Datenbit 1"}, type: "data"}
+    - {number: "11", name: "D2", function: {en: "Data bit 2", de: "Datenbit 2"}, type: "data"}
+    - {number: "12", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "13", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "14", name: "+5V", function: {en: "+5 V supply", de: "+5-V-Versorgung"}, type: "power"}
+    - {number: "15", name: "A8", function: {en: "Address bit 8", de: "Adressbit 8"}, type: "data"}
+    - {number: "16", name: "A9", function: {en: "Address bit 9", de: "Adressbit 9"}, type: "data"}
+    - {number: "17", name: "A11", function: {en: "Address bit 11", de: "Adressbit 11"}, type: "data"}
+    - {number: "18", name: "A10", function: {en: "Address bit 10", de: "Adressbit 10"}, type: "data"}
+    - {number: "19", name: "A12/CE", function: {en: "Address bit 12 selects the cartridge at high level", de: "Adressbit 12 wählt bei High das Modul aus"}, type: "signal"}
+    - {number: "20", name: "D7", function: {en: "Data bit 7", de: "Datenbit 7"}, type: "data"}
+    - {number: "21", name: "D6", function: {en: "Data bit 6", de: "Datenbit 6"}, type: "data"}
+    - {number: "22", name: "D5", function: {en: "Data bit 5", de: "Datenbit 5"}, type: "data"}
+    - {number: "23", name: "D4", function: {en: "Data bit 4", de: "Datenbit 4"}, type: "data"}
+    - {number: "24", name: "D3", function: {en: "Data bit 3", de: "Datenbit 3"}, type: "data"}
+
+- id: firewire_1394a
+  kind: pinout
+  category: pinouts
+  group: data
+  name: {cs: "FireWire 400 · IEEE 1394a", da: "FireWire 400 · IEEE 1394a", de: "FireWire 400 · IEEE 1394a", el: "FireWire 400 · IEEE 1394a", en: "FireWire 400 · IEEE 1394a", es: "FireWire 400 · IEEE 1394a", fr: "FireWire 400 · IEEE 1394a", hi: "FireWire 400 · IEEE 1394a", it: "FireWire 400 · IEEE 1394a", ja: "FireWire 400 · IEEE 1394a", nl: "FireWire 400 · IEEE 1394a", "no": "FireWire 400 · IEEE 1394a", pl: "FireWire 400 · IEEE 1394a", pt: "FireWire 400 · IEEE 1394a", sv: "FireWire 400 · IEEE 1394a", zh: "FireWire 400 · IEEE 1394a"}
+  doc: {en: "Both FireWire 400 mating faces. The first digit identifies the six- or four-pin connector and the digit after the dot is the contact number.", de: "Beide Steckgesichter von FireWire 400. Die erste Ziffer steht für die sechs- oder vierpolige Bauform, die Ziffer nach dem Punkt für den Kontakt."}
+  notes: {en: "The smaller DV connector only carries the two differential pairs. On the full-size connector, cable power depends on the device.", de: "Der kleine DV-Anschluss führt nur die beiden differenziellen Paare. Beim großen Anschluss ist die Kabelversorgung geräteabhängig."}
+  tags: ["firewire_1394a", "ieee1394", "firewire", "firewire 400", "dv", "ilink", "apple", "camcorder"]
+  source: "Network Technologies, Cable Catalog, connector pin-outs p. 26 · Siemens CMB IEEE1394A, table 8"
+  views: {plug: {en: "Plug, mating face", de: "Stecker, Steckseite"}, socket: {en: "Socket, mating face", de: "Buchse, Steckseite"}}
+  shape: {type: "rows", outline: "rect", contact: "blade", drawn: "plug", rows: [{pins: ["6.2", "6.4", "6.6", null, null, "4.1", "4.2", "4.3", "4.4"]}, {pins: ["6.1", "6.3", "6.5"]}]}
+  specs:
+    - {param: "type", text: {en: "6 + 4", de: "6 + 4"}}
+    - {param: "interface", text: {en: "IEEE 1394a / i.LINK", de: "IEEE 1394a / i.LINK"}}
+  pins:
+    - {number: "6.1", name: "VP", function: {en: "Optional cable power", de: "Optionale Kabelversorgung"}, type: "power"}
+    - {number: "6.2", name: "VG", function: {en: "Return for cable power", de: "Rückleiter der Kabelversorgung"}, type: "ground"}
+    - {number: "6.3", name: "TPB-", function: {en: "Differential pair B", de: "Differenzielles Paar B"}, type: "data"}
+    - {number: "6.4", name: "TPB+", function: {en: "Differential pair B", de: "Differenzielles Paar B"}, type: "data"}
+    - {number: "6.5", name: "TPA-", function: {en: "Differential pair A", de: "Differenzielles Paar A"}, type: "data"}
+    - {number: "6.6", name: "TPA+", function: {en: "Differential pair A", de: "Differenzielles Paar A"}, type: "data"}
+    - {number: "4.1", name: "TPB-", function: {en: "Differential pair B", de: "Differenzielles Paar B"}, type: "data"}
+    - {number: "4.2", name: "TPB+", function: {en: "Differential pair B", de: "Differenzielles Paar B"}, type: "data"}
+    - {number: "4.3", name: "TPA-", function: {en: "Differential pair A", de: "Differenzielles Paar A"}, type: "data"}
+    - {number: "4.4", name: "TPA+", function: {en: "Differential pair A", de: "Differenzielles Paar A"}, type: "data"}
+
+- id: belling_lee
+  kind: pinout
+  category: pinouts
+  group: data
+  name: {cs: "Belling-Lee · IEC 9.52 mm", da: "Belling-Lee · IEC 9.52 mm", de: "Belling-Lee · IEC 9,52 mm", el: "Belling-Lee · IEC 9.52 mm", en: "Belling-Lee · IEC 9.52 mm", es: "Belling-Lee · IEC 9.52 mm", fr: "Belling-Lee · IEC 9.52 mm", hi: "Belling-Lee · IEC 9.52 mm", it: "Belling-Lee · IEC 9.52 mm", ja: "Belling-Lee · IEC 9.52 mm", nl: "Belling-Lee · IEC 9.52 mm", "no": "Belling-Lee · IEC 9.52 mm", pl: "Belling-Lee · IEC 9.52 mm", pt: "Belling-Lee · IEC 9.52 mm", sv: "Belling-Lee · IEC 9.52 mm", zh: "Belling-Lee · IEC 9.52 mm"}
+  doc: {en: "Push-fit coaxial antenna connection for television and radio. Contact 2 denotes the entire outer sleeve.", de: "Steckbarer Koaxialanschluss für Fernsehen und Radio. Kontakt 2 kennzeichnet die gesamte Außenhülse."}
+  notes: {en: "The contact numbers are drawing references. Some receivers feed an active antenna through the centre conductor.", de: "Die Kontaktnummern dienen der Zuordnung in der Zeichnung. Manche Empfänger speisen aktive Antennen über den Innenleiter."}
+  tags: ["belling_lee", "belling lee", "iec", "pal", "antenne", "din", "coax", "dvb-t2", "koax", "tv"]
+  source: "IEC 61169-2, type 9.52 coaxial connectors · Belling-Lee catalogue"
+  views: {plug: {en: "Plug, mating face", de: "Stecker, Steckseite"}, socket: {en: "Socket, mating face", de: "Buchse, Steckseite"}}
+  shape: {type: "circular", drawn: "socket", contact: "round", key: null, positions: [{pin: "1", angle: 0, radius: 0}, {pin: "2", angle: 145, radius: 0.9}]}
+  specs:
+    - {param: "type", text: {en: "IEC 61169-2", de: "IEC 61169-2"}}
+    - {param: "interface", text: {en: "75 Ω", de: "75 Ω"}}
+  pins:
+    - {number: "1", name: "RF", function: {en: "RF centre contact", de: "HF-Innenleiter"}, type: "signal"}
+    - {number: "2", name: "SHIELD", function: {en: "Coaxial outer contact and return", de: "Koaxialer Außenleiter und Rückleitung"}, type: "ground"}

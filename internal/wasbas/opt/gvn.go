@@ -44,27 +44,43 @@ type gvnWriter struct {
 	global *ir.Global
 	heap   *ir.HeapType
 	field  int64
+	ref    *ir.Value
+	idx    *ir.Value
+}
+
+func isFreshAlloc(v *ir.Value) bool {
+	return v != nil && (v.Op == ir.OpDataNew || v.Op == ir.OpStructNew || v.Op == ir.OpConstStr)
+}
+
+type gvnFieldWrite struct {
+	anyOther bool
+	fresh    map[*ir.Value]bool
+}
+
+type gvnBetween struct {
+	w    *ir.Value
+	wild bool
 }
 
 // gvnState is one run of gvn over a function.
 type gvnState struct {
-	e         *analysis.Effects
-	ab        *analysis.ArrayBoundsInfo
-	catchable bool
-	trig      bool
-	f         *ir.Func
-	dom       *ir.DomTree
-	uses      *analysis.UseTable
-	preds     map[*ir.Block][]*ir.Block
-	cross     bool
-	consts    map[gvnKey]*ir.Value
-	pure      map[gvnKey]*ir.Value
-	undo      []gvnKey
-	writers   map[*ir.Block][]*ir.Value
-	fields    map[analysis.FieldKey]bool
-	dead      map[*ir.Value]bool
-	folds     []gvnFold
-	changed   bool
+	e           *analysis.Effects
+	ab          *analysis.ArrayBoundsInfo
+	catchable   bool
+	trig        bool
+	f           *ir.Func
+	dom         *ir.DomTree
+	uses        *analysis.UseTable
+	preds       map[*ir.Block][]*ir.Block
+	cross       bool
+	consts      map[gvnKey]*ir.Value
+	pure        map[gvnKey]*ir.Value
+	undo        []gvnKey
+	writers     map[*ir.Block][]*ir.Value
+	fieldWrites map[analysis.FieldKey]gvnFieldWrite
+	dead        map[*ir.Value]bool
+	folds       []gvnFold
+	changed     bool
 }
 
 // gvn is global value numbering over the dominator tree (P5 Part 0 §5.3, change requests C3-1
@@ -99,9 +115,9 @@ func gvn(pc *passCtx, f *ir.Func) bool {
 		cross:     len(f.Blocks) <= gvnMaxBlocks,
 		consts:    map[gvnKey]*ir.Value{},
 		pure:      map[gvnKey]*ir.Value{},
-		writers:   map[*ir.Block][]*ir.Value{},
-		fields:    map[analysis.FieldKey]bool{},
-		dead:      map[*ir.Value]bool{},
+		writers:     map[*ir.Block][]*ir.Value{},
+		fieldWrites: map[analysis.FieldKey]gvnFieldWrite{},
+		dead:        map[*ir.Value]bool{},
 	}
 	if s.cross {
 		for _, b := range s.dom.ReversePostorder() {
@@ -351,19 +367,71 @@ func (s *gvnState) fromNew(v *ir.Value) *ir.Value {
 	}
 	c := gvnField(v.Heap, k)
 	fk := analysis.FieldKey{Heap: c.Heap, Field: k}
-	written, known := s.fields[fk]
+	fw, known := s.fieldWrites[fk]
 	if !known {
 		for _, b := range s.f.Blocks {
 			for _, x := range b.Values {
-				written = written || s.e.Writes(x, c)
+				if !s.e.Writes(x, c) {
+					continue
+				}
+				if x.Op == ir.OpStructSet && len(x.Args) > 0 && isFreshAlloc(x.Args[0]) {
+					if fw.fresh == nil {
+						fw.fresh = map[*ir.Value]bool{}
+					}
+					fw.fresh[x.Args[0]] = true
+					continue
+				}
+				fw.anyOther = true
+				fw.fresh = nil
+				break
+			}
+			if fw.anyOther {
+				break
 			}
 		}
-		s.fields[fk] = written
+		s.fieldWrites[fk] = fw
 	}
-	if written {
+	if fw.anyOther || fw.fresh[r] {
 		return nil
 	}
 	return r.Args[k]
+}
+
+// kills reports whether writer w may overwrite the known load l with key k.
+// Distinct fresh allocations (data.new/struct.new/const.str) and distinct constant indices on
+// the same data ref never alias.
+func (s *gvnState) kills(w *ir.Value, k gvnKey, l gvnLoad) bool {
+	if !s.e.Writes(w, l.class) {
+		return false
+	}
+	switch k.op {
+	case ir.OpDataGet:
+		lData, lIdx := k.a[0], k.a[1]
+		switch w.Op {
+		case ir.OpDataSet:
+			wData, wIdx := s.num(w.Args[0]), s.num(w.Args[1])
+			if wData != lData && isFreshAlloc(wData) && isFreshAlloc(lData) {
+				return false
+			}
+			if wData == lData && wIdx.Op == ir.OpConstI32 && lIdx.Op == ir.OpConstI32 && wIdx.AuxInt != lIdx.AuxInt {
+				return false
+			}
+		case ir.OpDataFill, ir.OpDataCopy:
+			wData := s.num(w.Args[0])
+			if wData != lData && isFreshAlloc(wData) && isFreshAlloc(lData) {
+				return false
+			}
+		}
+	case ir.OpStructGet:
+		lObj := k.a[0]
+		if w.Op == ir.OpStructSet && len(w.Args) > 0 {
+			wObj := s.num(w.Args[0])
+			if wObj != lObj && isFreshAlloc(wObj) && isFreshAlloc(lObj) {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 // effect handles every other value. A StructNew makes its operands the known values of its
@@ -385,7 +453,7 @@ func (s *gvnState) effect(v *ir.Value, avail map[gvnKey]gvnLoad) {
 		return
 	}
 	for k, l := range avail {
-		if s.e.Writes(v, l.class) {
+		if s.kills(v, k, l) {
 			delete(avail, k)
 		}
 	}
@@ -412,15 +480,15 @@ func (s *gvnState) enter(parent, c *ir.Block, out map[gvnKey]gvnLoad) map[gvnKey
 	if !s.cross || len(out) == 0 {
 		return nil
 	}
-	var ws []*ir.Value
+	var ws []gvnBetween
 	if ps := s.preds[c]; !(len(ps) == 1 && ps[0] == parent) {
 		ws = s.between(c)
 	}
 	in := make(map[gvnKey]gvnLoad, len(out))
 	for k, l := range out {
 		killed := false
-		for _, w := range ws {
-			if s.e.Writes(w, l.class) {
+		for _, bw := range ws {
+			if (bw.wild && s.e.Writes(bw.w, l.class)) || (!bw.wild && s.kills(bw.w, k, l)) {
 				killed = true
 				break
 			}
@@ -447,8 +515,8 @@ func (s *gvnState) enterInPlace(parent, c *ir.Block, out map[gvnKey]gvnLoad) map
 		return out
 	}
 	for k, l := range out {
-		for _, w := range ws {
-			if s.e.Writes(w, l.class) {
+		for _, bw := range ws {
+			if (bw.wild && s.e.Writes(bw.w, l.class)) || (!bw.wild && s.kills(bw.w, k, l)) {
 				delete(out, k)
 				break
 			}
@@ -458,10 +526,10 @@ func (s *gvnState) enterInPlace(parent, c *ir.Block, out map[gvnKey]gvnLoad) map
 }
 
 // between lists the writers, one per gvnWriter, of the blocks on a path from the end of
-// idom(c) to the start of c that does not pass idom(c) again. Every path from a dominating load
-// to c ends with such a segment. c is one of these blocks when such a path runs through it, as
-// for a loop header: then the writers of the whole loop count.
-func (s *gvnState) between(c *ir.Block) []*ir.Value {
+// idom(c) to the start of c that does not pass idom(c) again. Distinct (ref, idx) keys per
+// (op, heap) base are capped at 8, falling back to a wildcard writer for that base.
+func (s *gvnState) between(c *ir.Block) []gvnBetween {
+	const maxPerBase = 8
 	stop := s.dom.Idom(c)
 	seen := map[*ir.Block]bool{}
 	var work []*ir.Block
@@ -474,16 +542,32 @@ func (s *gvnState) between(c *ir.Block) []*ir.Value {
 		}
 	}
 	push(s.preds[c])
-	var out []*ir.Value
+	var out []gvnBetween
 	have := map[gvnWriter]bool{}
+	baseCount := map[gvnWriter]int{}
+	wildBase := map[gvnWriter]bool{}
 	for len(work) > 0 {
 		b := work[len(work)-1]
 		work = work[:len(work)-1]
 		for _, w := range s.blockWriters(b) {
-			if k := gvnWriterOf(w); !have[k] {
-				have[k] = true
-				out = append(out, w)
+			k := s.writerOf(w)
+			if have[k] {
+				continue
 			}
+			if k.ref != nil || k.idx != nil {
+				base := gvnWriter{op: k.op, fn: k.fn, global: k.global, heap: k.heap, field: k.field}
+				if wildBase[base] {
+					continue
+				}
+				if baseCount[base] >= maxPerBase {
+					wildBase[base] = true
+					out = append(out, gvnBetween{w: w, wild: true})
+					continue
+				}
+				baseCount[base]++
+			}
+			have[k] = true
+			out = append(out, gvnBetween{w: w})
 		}
 		push(s.preds[b])
 	}
@@ -530,8 +614,8 @@ func gvnCommutes(op ir.Op) bool {
 	return false
 }
 
-// gvnWriterOf names writer v by what Effects.Writes looks at for its op.
-func gvnWriterOf(v *ir.Value) gvnWriter {
+// writerOf names writer v by what Effects.Writes and kills look at for its op.
+func (s *gvnState) writerOf(v *ir.Value) gvnWriter {
 	w := gvnWriter{op: v.Op}
 	switch v.Op {
 	case ir.OpCall:
@@ -540,8 +624,25 @@ func gvnWriterOf(v *ir.Value) gvnWriter {
 		w.global = v.Global
 	case ir.OpStructSet:
 		w.heap, w.field = analysis.CanonField(v.Heap, int(v.AuxInt)), v.AuxInt
-	case ir.OpDataSet, ir.OpDataFill, ir.OpDataCopy:
+		if len(v.Args) > 0 && isFreshAlloc(s.num(v.Args[0])) {
+			w.ref = s.num(v.Args[0])
+		}
+	case ir.OpDataSet:
 		w.heap = v.Heap
+		if len(v.Args) >= 2 {
+			r := s.num(v.Args[0])
+			if isFreshAlloc(r) {
+				w.ref = r
+			}
+			if idx := s.num(v.Args[1]); idx.Op == ir.OpConstI32 {
+				w.idx = idx
+			}
+		}
+	case ir.OpDataFill, ir.OpDataCopy:
+		w.heap = v.Heap
+		if len(v.Args) > 0 && isFreshAlloc(s.num(v.Args[0])) {
+			w.ref = s.num(v.Args[0])
+		}
 	}
 	return w
 }

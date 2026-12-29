@@ -275,9 +275,9 @@
     }
 
     // Price the player pays for the unit taken at stock sigma (stock before the unit).
-    function buyUnit(ctx, gs, sigma, sp) {
+    function buyUnit(ctx, gs, sigma, sp, tax = ctx.tax) {
         const floor = sellUnit(ctx, gs, sigma - 1, sp, 1) + 1;
-        return Math.max(floor, Math.ceil(midAt(gs, sigma - 1, gs.ev) * (1 + sp) * (1 + ctx.tax)));
+        return Math.max(floor, Math.ceil(midAt(gs, sigma - 1, gs.ev) * (1 + sp) * (1 + tax)));
     }
 
     function hotFactor(ctx, gs) {

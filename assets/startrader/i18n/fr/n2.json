@@ -20,5 +20,6 @@
  "startrader.flightguide.key_auto": "Voyage rapide",
  "startrader.flightguide.key_jump": "Saut",
  "startrader.flightguide.key_land": "Atterrir",
- "startrader.flightguide.key_help": "Aide"
+ "startrader.flightguide.key_help": "Aide",
+  "startrader.flightguide.goal_fight": "Maintiens Attaquer pour tirer. Quand l’arc devient turquoise, bloque avec l’impulsion du bouclier {key}."
 }

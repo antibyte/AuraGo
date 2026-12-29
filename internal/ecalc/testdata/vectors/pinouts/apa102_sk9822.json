@@ -1,0 +1,113 @@
+{
+  "pinout": "apa102_sk9822",
+  "variants": [
+    {
+      "variant": "apa102c",
+      "counts": {
+        "data": 2,
+        "signal": 2,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "DI",
+          "type": "data",
+          "ref": "Shiji Lighting APA102C physical dimensions and SK9822 §5 Pin configuration"
+        },
+        {
+          "number": "2",
+          "name": "CI",
+          "type": "signal",
+          "ref": "Shiji Lighting APA102C physical dimensions and SK9822 §5 Pin configuration"
+        },
+        {
+          "number": "3",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Shiji Lighting APA102C physical dimensions and SK9822 §5 Pin configuration"
+        },
+        {
+          "number": "4",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Shiji Lighting APA102C physical dimensions and SK9822 §5 Pin configuration"
+        },
+        {
+          "number": "6",
+          "name": "DO",
+          "type": "data",
+          "ref": "Shiji Lighting APA102C physical dimensions and SK9822 §5 Pin configuration"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "5050 · 5 × 5 mm",
+          "ref": "Shiji Lighting APA102C physical dimensions and SK9822 §5 Pin configuration"
+        },
+        {
+          "param": "interface",
+          "text": "DATA / CLK",
+          "ref": "Shiji Lighting APA102C physical dimensions and SK9822 §5 Pin configuration"
+        }
+      ]
+    },
+    {
+      "variant": "sk9822",
+      "counts": {
+        "data": 2,
+        "signal": 2,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "SDI",
+          "type": "data",
+          "ref": "Shiji Lighting APA102C physical dimensions and SK9822 §5 Pin configuration"
+        },
+        {
+          "number": "2",
+          "name": "CKI",
+          "type": "signal",
+          "ref": "Shiji Lighting APA102C physical dimensions and SK9822 §5 Pin configuration"
+        },
+        {
+          "number": "3",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Shiji Lighting APA102C physical dimensions and SK9822 §5 Pin configuration"
+        },
+        {
+          "number": "4",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Shiji Lighting APA102C physical dimensions and SK9822 §5 Pin configuration"
+        },
+        {
+          "number": "6",
+          "name": "SDO",
+          "type": "data",
+          "ref": "Shiji Lighting APA102C physical dimensions and SK9822 §5 Pin configuration"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "5050 · 5 × 5 mm",
+          "ref": "Shiji Lighting APA102C physical dimensions and SK9822 §5 Pin configuration"
+        },
+        {
+          "param": "interface",
+          "text": "DATA / CLK",
+          "ref": "Shiji Lighting APA102C physical dimensions and SK9822 §5 Pin configuration"
+        }
+      ]
+    }
+  ]
+}

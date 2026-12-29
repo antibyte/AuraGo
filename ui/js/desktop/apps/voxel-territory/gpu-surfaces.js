@@ -247,6 +247,21 @@ fn scorch(p: vec3f, n: vec3f, grain: f32, fine: f32) -> f32 {
     let burn=textureSampleLevel(soot,linearClamp,q,0.).r;
     return smoothstep(0.02,0.93,burn*(0.86+0.25*grain+0.24*fine));
 }
+// A raindrop travels no farther than the edge of its own cell. Fade its
+// slope before it becomes smaller than the reflection samples.
+fn rainNormal(n: vec3f,p: vec3f,wet: f32,dist: f32) -> vec3f {
+    if(f.counts.y<3. || f.weather.x<=0.95 || f.eye.w<=0. || wet<=0.65 || dist>=15.){return n;}
+    let q=p.xz*1.85;
+    let cell=floor(q);
+    let seed=hash(vec3f(cell,4));
+    let phase=fract(f.eye.w*1.28+seed);
+    let d=fract(q)-0.5+0.28*(vec2f(hash(vec3f(cell,5)),hash(vec3f(cell,6)))-0.5);
+    let r=length(d);
+    let x=(r-phase*0.29)*24.;
+    let ring=sin(2.8*x)*exp(-x*x)*smoothstep(0.,0.12,phase)*(1.-phase);
+    let fade=smoothstep(0.65,0.95,wet)*(1.-smoothstep(6.,15.,dist));
+    return normalize(n+vec3f(d.x,0,d.y)*(0.18*ring*fade/max(r,0.001)));
+}
 @fragment fn shade(v: Varying) -> Output {
     let o=objects[v.index];
     let p=v.p; let n=normalize(v.n); let view=p-f.eye.xyz;
@@ -303,7 +318,7 @@ fn scorch(p: vec3f, n: vec3f, grain: f32, fine: f32) -> f32 {
     }
     for(var i=0u;i<u32(f.counts.x);i++){
         let l=f.lights[i];let delta=l.p.xyz-p;
-        if(dot(delta,delta)>=l.p.w*l.p.w){continue;}
+        if(dot(delta,delta)>=l.p.w*l.p.w || (reflectivity<=0.01 && dot(n,delta)<=0.)){continue;}
         let dir=normalize(delta);
         let lit=l.rgb.rgb*attenuation(delta,l.p.w)*visibility(p,n,delta);
         light+=lit*max(0.,dot(dir,n));
@@ -316,7 +331,16 @@ fn scorch(p: vec3f, n: vec3f, grain: f32, fine: f32) -> f32 {
     if(kind==1 || kind==2){
         rgb*=mix(vec3f(1),vec3f(0.085,0.062,0.047),scorch(p,n,grain,fine));
     }
-    return Output(vec4f(rgb,v.tint.a),vec4f(n*0.5+0.5,reflectivity),surfaceDepth(v));
+    var normal=n;
+    if(f.counts.y>=3. && n.y>0.85 && kind==1){
+        // The film fills worn joints. A ripple catches a sliver of skylight
+        // even where the low-resolution reflected image is nearly uniform.
+        let tilt=detailSurface.joint*(0.17-0.14*detailSurface.film);
+        let stone=normalize(n+vec3f(tilt.x,0,tilt.y));
+        normal=rainNormal(stone,p,detailSurface.film,dist);
+        rgb+=light*(0.44*max(0.,dot(eye,normal-stone)));
+    }
+    return Output(vec4f(rgb,v.tint.a),vec4f(normal*0.5+0.5,reflectivity),surfaceDepth(v));
 }
 struct Hands { @location(0) colour: vec4f, @builtin(frag_depth) z:f32 }
 @fragment fn hands(v: Varying) -> Hands {
@@ -497,16 +521,7 @@ fn leadedGlass(uv: vec2f, tint: vec3f, p: vec3f, face: vec3f) -> Glass {
             }
             // A water film levels the grain: standing water is flat.
             n=normalize(mix(n+tilt*(1.-wet*0.8),face,smoothstep(0.55,0.85,wet)));
-            // Raindrops ring the standing water.
-            if(f.weather.w==3. && wet>0.6 && dist<18.){
-                let cell=floor(p.xz*3.2);
-                let phase=fract(f.eye.w*1.35+hash(vec3f(cell,4)));
-                let at=(cell+0.3+0.4*vec2f(hash(vec3f(cell,5)),hash(vec3f(cell,6))))/3.2;
-                let away=p.xz-at;
-                let r=length(away);
-                let ring=sin((r-phase*0.14)*150.)*exp(-pow((r-phase*0.14)*55.,2.))*(1.-phase);
-                n=normalize(n+vec3f(away.x,0,away.y)/max(r,0.001)*ring*0.22*(1.-smoothstep(10.,18.,dist)));
-            }
+            n=rainNormal(n,p,wet,dist);
         }
         // Batch bakes a shade into downward faces. Rays find that darkness.
         if(face.y< -0.5){albedo/=0.58;}

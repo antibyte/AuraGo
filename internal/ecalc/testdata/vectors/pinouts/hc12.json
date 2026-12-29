@@ -1,0 +1,60 @@
+{
+  "pinout": "hc12",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "ground": 3,
+        "data": 2,
+        "signal": 2,
+        "nc": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VCC",
+          "type": "power",
+          "ref": "HC-12 Wireless Serial Port Communication Module, Product Dimensions and Definition of Pins, p. 3"
+        },
+        {
+          "number": "2",
+          "name": "GND",
+          "type": "ground",
+          "ref": "HC-12 Wireless Serial Port Communication Module, Product Dimensions and Definition of Pins, p. 3"
+        },
+        {
+          "number": "3",
+          "name": "RXD",
+          "type": "data",
+          "ref": "HC-12 Wireless Serial Port Communication Module, Product Dimensions and Definition of Pins, p. 3"
+        },
+        {
+          "number": "5",
+          "name": "SET",
+          "type": "signal",
+          "ref": "HC-12 Wireless Serial Port Communication Module, Product Dimensions and Definition of Pins, p. 3"
+        },
+        {
+          "number": "9",
+          "name": "NC",
+          "type": "nc",
+          "ref": "HC-12 Wireless Serial Port Communication Module, Product Dimensions and Definition of Pins, p. 3"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "27.4 × 13.2 mm",
+          "ref": "HC-12 Wireless Serial Port Communication Module, Product Dimensions and Definition of Pins, p. 3"
+        },
+        {
+          "param": "interface",
+          "text": "UART · 433 MHz",
+          "ref": "HC-12 Wireless Serial Port Communication Module, Product Dimensions and Definition of Pins, p. 3"
+        }
+      ]
+    }
+  ]
+}

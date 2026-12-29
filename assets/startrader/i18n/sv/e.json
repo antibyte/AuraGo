@@ -94,5 +94,6 @@
   "startrader.sim.travel.log.trader": "Snabbresa: en handlare anropade mig och jag lämnade resan.",
   "startrader.sim.travel.log.distress": "Snabbresa: jag lämnade resan vid ett nödrop.",
   "startrader.sim.travel.log.derelict": "Snabbresa: jag lämnade resan bredvid ett vrak.",
-  "startrader.sim.travel.log.hunter": "Snabbresa: en prisjägare drog mig ur resan."
+  "startrader.sim.travel.log.hunter": "Snabbresa: en prisjägare drog mig ur resan.",
+  "startrader.sim.reason.pulse_wait": "Sköldpulsen är redo om {n} s."
 }

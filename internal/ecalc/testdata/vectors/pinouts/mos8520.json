@@ -1,0 +1,84 @@
+{
+  "pinout": "mos8520",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "ground": 1,
+        "io": 16,
+        "signal": 13,
+        "power": 1,
+        "data": 9
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "Commodore Amiga 500 Technical Reference Manual, 8520 Complex Interface Adapter"
+        },
+        {
+          "number": "2",
+          "name": "PA0",
+          "type": "io",
+          "ref": "Commodore Amiga 500 Technical Reference Manual, 8520 Complex Interface Adapter"
+        },
+        {
+          "number": "11",
+          "name": "PB1",
+          "type": "io",
+          "ref": "Commodore Amiga 500 Technical Reference Manual, 8520 Complex Interface Adapter"
+        },
+        {
+          "number": "18",
+          "name": "/PC",
+          "type": "signal",
+          "ref": "Commodore Amiga 500 Technical Reference Manual, 8520 Complex Interface Adapter"
+        },
+        {
+          "number": "20",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Commodore Amiga 500 Technical Reference Manual, 8520 Complex Interface Adapter"
+        },
+        {
+          "number": "21",
+          "name": "/IRQ",
+          "type": "signal",
+          "ref": "Commodore Amiga 500 Technical Reference Manual, 8520 Complex Interface Adapter"
+        },
+        {
+          "number": "26",
+          "name": "DB7",
+          "type": "data",
+          "ref": "Commodore Amiga 500 Technical Reference Manual, 8520 Complex Interface Adapter"
+        },
+        {
+          "number": "31",
+          "name": "DB2",
+          "type": "data",
+          "ref": "Commodore Amiga 500 Technical Reference Manual, 8520 Complex Interface Adapter"
+        },
+        {
+          "number": "40",
+          "name": "CNT",
+          "type": "signal",
+          "ref": "Commodore Amiga 500 Technical Reference Manual, 8520 Complex Interface Adapter"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Complex interface adapter",
+          "ref": "Commodore Amiga 500 Technical Reference Manual, 8520 Complex Interface Adapter"
+        },
+        {
+          "param": "interface",
+          "text": "Amiga / CIA",
+          "ref": "Commodore Amiga 500 Technical Reference Manual, 8520 Complex Interface Adapter"
+        }
+      ]
+    }
+  ]
+}

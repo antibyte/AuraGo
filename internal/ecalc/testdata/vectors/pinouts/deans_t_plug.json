@@ -1,0 +1,38 @@
+{
+  "pinout": "deans_t_plug",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "+",
+          "type": "power",
+          "ref": "Harbor Soaring Society, Plane Rap October 2009, p. 12 Wire and Connector Polarity · Câbles et connecteurs p. 7"
+        },
+        {
+          "number": "2",
+          "name": "−",
+          "type": "power",
+          "ref": "Harbor Soaring Society, Plane Rap October 2009, p. 12 Wire and Connector Polarity · Câbles et connecteurs p. 7"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "T-Plug",
+          "ref": "Harbor Soaring Society, Plane Rap October 2009, p. 12 Wire and Connector Polarity · Câbles et connecteurs p. 7"
+        },
+        {
+          "param": "interface",
+          "text": "DC",
+          "ref": "Harbor Soaring Society, Plane Rap October 2009, p. 12 Wire and Connector Polarity · Câbles et connecteurs p. 7"
+        }
+      ]
+    }
+  ]
+}

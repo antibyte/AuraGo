@@ -1,0 +1,38 @@
+{
+  "pinout": "jst_ph_2",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "io": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "1",
+          "type": "io",
+          "ref": "JST PH series, PHR-2 and top entry header, circuit 1 mark p. 2"
+        },
+        {
+          "number": "2",
+          "name": "2",
+          "type": "io",
+          "ref": "JST PH series, PHR-2 and top entry header, circuit 1 mark p. 2"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "2.00 mm · PHR-2",
+          "ref": "JST PH series, PHR-2 and top entry header, circuit 1 mark p. 2"
+        },
+        {
+          "param": "interface",
+          "text": "Crimp",
+          "ref": "JST PH series, PHR-2 and top entry header, circuit 1 mark p. 2"
+        }
+      ]
+    }
+  ]
+}

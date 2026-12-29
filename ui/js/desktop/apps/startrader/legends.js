@@ -432,7 +432,7 @@
         if (sg && sg.id !== 'lair' && (sg.state === 'open' || sg.state === 'result' || (sg.state === 'ready' && !near))) return;
         // no time for a card: the captain is right on top of her in the middle of trouble
         if (near && ST.sim.warpBlock(sim) !== null) {
-            sim.signal = null;
+            ST.signals.drop(sim, world);
             wake(sim, world, { soft: false });
         } else if (!(sg && sg.id === 'lair')) {
             ST.signals.lair(sim, world, L.legend);

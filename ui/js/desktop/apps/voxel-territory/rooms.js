@@ -45,10 +45,11 @@ const settings = [
     ['settee', 'sideboard', 'trunk'],
 ];
 
-export function roomPlan(index, site, homes, box) {
+export function* roomPlan(index, site, homes, box) {
     const rooms = [], world = { index, site, homes };
     for (const [i, [cx, cz, width, depth]] of site.blocks.entries()) {
         if (i === site.cathedral) continue;
+        yield;
         const house = homes.includes(i);
         for (let floor = 0; floor <= (house ? 3 : 0); floor++) {
             const seed = i * 7 + index * 11 + floor * 5;

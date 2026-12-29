@@ -76,17 +76,28 @@ func TestGo2RTCTuyaCameraCreationAndAccountSwitch(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// A stopped sidecar stays stopped; create a disabled camera through the
-	// general config path, then update its qualities through the app path.
+	// A stopped sidecar stays stopped when the general config path adds a camera.
 	r := httptest.NewRecorder()
 	handleUpdateConfig(s)(r, httptest.NewRequest("PUT", "/api/config", strings.NewReader(`{"go2rtc":{"streams":[{"id":"tuya-door","name":"Door","enabled":false,"tuya":{"account_id":"home","main_resolution":"hd","sub_resolution":"sd","device_id":"device123"}}]}}`)))
 	if r.Code != 200 {
 		t.Fatalf("camera creation: %d %s", r.Code, r.Body.String())
 	}
+	// The asynchronous reload reads the Vault before publishing the new stream.
+	waitForTest(t, func() bool {
+		cfg := s.Go2RTC.Config()
+		return len(cfg.Streams) == 1 && cfg.Streams[0].ID == "tuya-door"
+	}, "the manager did not publish the camera")
+	cfg := s.Go2RTC.Config()
+	if cfg.Enabled || cfg.Streams[0].Enabled {
+		t.Fatal("adding the camera enabled the sidecar or the stream")
+	}
 	for _, role := range []string{"main", "sub"} {
 		source, err := vault.ReadSecret(config.Go2RTCSourceKey("tuya-door", role))
 		if err != nil || config.ValidateGo2RTCTuyaSource(source) != nil {
 			t.Fatal("camera source missing", err)
+		}
+		if config.Go2RTCRoleSource(cfg.Streams[0], role) != source {
+			t.Fatalf("manager did not load the saved %s source", role)
 		}
 	}
 	data, _ := os.ReadFile(path)

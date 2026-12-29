@@ -1,0 +1,59 @@
+{
+  "pinout": "lm3909",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 4,
+        "nc": 2,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "FAST_RC",
+          "type": "signal",
+          "ref": "National Semiconductor LM3909 LED Flasher/Oscillator, connection and schematic diagrams"
+        },
+        {
+          "number": "3",
+          "name": "NC",
+          "type": "nc",
+          "ref": "National Semiconductor LM3909 LED Flasher/Oscillator, connection and schematic diagrams"
+        },
+        {
+          "number": "4",
+          "name": "V−",
+          "type": "ground",
+          "ref": "National Semiconductor LM3909 LED Flasher/Oscillator, connection and schematic diagrams"
+        },
+        {
+          "number": "5",
+          "name": "V+",
+          "type": "power",
+          "ref": "National Semiconductor LM3909 LED Flasher/Oscillator, connection and schematic diagrams"
+        },
+        {
+          "number": "8",
+          "name": "SLOW_RC",
+          "type": "signal",
+          "ref": "National Semiconductor LM3909 LED Flasher/Oscillator, connection and schematic diagrams"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "LED flasher",
+          "ref": "National Semiconductor LM3909 LED Flasher/Oscillator, connection and schematic diagrams"
+        },
+        {
+          "param": "interface",
+          "text": "RC",
+          "ref": "National Semiconductor LM3909 LED Flasher/Oscillator, connection and schematic diagrams"
+        }
+      ]
+    }
+  ]
+}

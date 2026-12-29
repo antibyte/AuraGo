@@ -29,7 +29,9 @@ func TestDesktopGeneratedAppSandboxScopesPopupsToLayerling(t *testing.T) {
 		`function renderAppError`,
 		`catch (err)`,
 		`if (state.z > 100000) normalizeWindowZIndexes();`,
-		`document.addEventListener('keydown', closeContextMenuOnEscape)`,
+		`menu.addEventListener('keydown', onMenuKeydown)`,
+		`closeContextMenuOnEscape(event);`,
+		`if (wasOpen && !state.contextMenu) restoreFocus();`,
 	} {
 		if !strings.Contains(mainText, want) {
 			t.Fatalf("desktop main bundle missing stability marker %q", want)

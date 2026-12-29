@@ -1,0 +1,39 @@
+{
+  "pinout": "pl259_so239",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 1,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "RF",
+          "type": "signal",
+          "ref": "Amphenol RF 083-1SP and 83-1R · RF Industries UHF connector drawings"
+        },
+        {
+          "number": "2",
+          "name": "SHIELD",
+          "type": "ground",
+          "ref": "Amphenol RF 083-1SP and 83-1R · RF Industries UHF connector drawings"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "UHF · 5/8″-24",
+          "ref": "Amphenol RF 083-1SP and 83-1R · RF Industries UHF connector drawings"
+        },
+        {
+          "param": "interface",
+          "text": "Coaxial",
+          "ref": "Amphenol RF 083-1SP and 83-1R · RF Industries UHF connector drawings"
+        }
+      ]
+    }
+  ]
+}

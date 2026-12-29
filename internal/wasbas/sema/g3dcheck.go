@@ -20,7 +20,7 @@ type g3dChoice struct {
 var g3dChoices = map[string][]g3dChoice{
 	"ADDBODY": {
 		{1, "body kind", "dynamic, static or kinematic", wordSet("dynamic static kinematic")},
-		{2, "body shape", "box, sphere, capsule, cylinder, cone, hull or mesh", wordSet("box sphere capsule cylinder cone hull mesh")},
+		{2, "body shape", "auto, box, sphere, capsule, cylinder, cone, hull or mesh", wordSet("auto box sphere capsule cylinder cone hull mesh")},
 	},
 	"CREATELIGHT": {
 		{0, "light kind", "ambient, hemisphere, directional, point or spot", wordSet("ambient hemisphere directional point spot")},

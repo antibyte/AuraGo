@@ -410,6 +410,8 @@
             scripts: ['/chart.min.js', '/js/desktop/apps/writer-session.js', '/js/desktop/apps/sheets-data.js', '/js/desktop/apps/sheets-panels.js', '/js/desktop/apps/sheets-charts.js', '/js/desktop/apps/sheets-images.js', '/js/desktop/apps/sheets.js']
         },
         'settings': { styles: appStyles('/css/desktop-app-settings.css'), scripts: ['/js/desktop/apps/settings.js'] },
+        'icons': { styles: appStyles('/css/desktop-app-appearance.css'), scripts: ['/js/desktop/apps/appearance.js'] },
+        'fonts': { styles: appStyles('/css/desktop-app-appearance.css'), scripts: ['/js/desktop/apps/appearance.js'] },
         'calculator': { styles: appStyles('/css/desktop-app-calculator.css'), scripts: ['/js/desktop/apps/calculator.js'] },
         'todo': {
             styles: appStyles('/css/desktop-app-planning.css')

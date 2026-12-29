@@ -20,5 +20,6 @@
  "startrader.flightguide.key_auto": "快速旅行",
  "startrader.flightguide.key_jump": "跃迁",
  "startrader.flightguide.key_land": "降落",
- "startrader.flightguide.key_help": "帮助"
+ "startrader.flightguide.key_help": "帮助",
+  "startrader.flightguide.goal_fight": "按住“攻击”开火。弧线变成青绿色时，用护盾脉冲 {key} 格挡。"
 }

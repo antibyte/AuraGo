@@ -13,7 +13,6 @@
     const CORE_K = 0.55; // the star's drawn disc, as a share of its radius in pixels
     const COMPANION_AT = 2.5; // G8: the companion's centre in star radii (+x of the simulation plane) ...
     const COMPANION_R = 0.6; // ... and its radius in star radii
-    const GATE_MAX = 19800;
     const DOCK_COLOR = '#f2a93b';
     const SHIP_PX = 26;
     const FIELD_PX = 17;
@@ -59,7 +58,7 @@
             if (sb) {
                 gate = { x: sb.x, y: sb.y, toG: info ? info.toG : null };
             } else if (info) {
-                const rr = Math.min(GATE_MAX, maxOrbit + 2000);
+                const rr = ST.routes.gateRadius(system);
                 gate = { x: rr * Math.cos(info.angle), y: rr * Math.sin(info.angle), toG: info.toG };
             }
         }

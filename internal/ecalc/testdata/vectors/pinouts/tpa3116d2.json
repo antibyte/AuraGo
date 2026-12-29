@@ -1,0 +1,70 @@
+{
+  "pinout": "tpa3116d2",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 22,
+        "power": 6,
+        "ground": 4
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "MODSEL",
+          "type": "signal",
+          "ref": "Texas Instruments TPA3116D2, SLOS708G, pin functions, p. 4"
+        },
+        {
+          "number": "7",
+          "name": "GVDD",
+          "type": "power",
+          "ref": "Texas Instruments TPA3116D2, SLOS708G, pin functions, p. 4"
+        },
+        {
+          "number": "9",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Texas Instruments TPA3116D2, SLOS708G, pin functions, p. 4"
+        },
+        {
+          "number": "16",
+          "name": "SYNC",
+          "type": "signal",
+          "ref": "Texas Instruments TPA3116D2, SLOS708G, pin functions, p. 4"
+        },
+        {
+          "number": "17",
+          "name": "AVCC",
+          "type": "power",
+          "ref": "Texas Instruments TPA3116D2, SLOS708G, pin functions, p. 4"
+        },
+        {
+          "number": "25",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Texas Instruments TPA3116D2, SLOS708G, pin functions, p. 4"
+        },
+        {
+          "number": "32",
+          "name": "PVCC",
+          "type": "power",
+          "ref": "Texas Instruments TPA3116D2, SLOS708G, pin functions, p. 4"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "HTSSOP-32 · DAD",
+          "ref": "Texas Instruments TPA3116D2, SLOS708G, pin functions, p. 4"
+        },
+        {
+          "param": "interface",
+          "text": "Class D · BTL / PBTL",
+          "ref": "Texas Instruments TPA3116D2, SLOS708G, pin functions, p. 4"
+        }
+      ]
+    }
+  ]
+}

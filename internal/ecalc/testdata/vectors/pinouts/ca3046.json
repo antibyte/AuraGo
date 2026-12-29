@@ -1,0 +1,44 @@
+{
+  "pinout": "ca3046",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 14
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "C1",
+          "type": "signal",
+          "ref": "Intersil CA3046, top-view pinout, p. 1"
+        },
+        {
+          "number": "8",
+          "name": "C3",
+          "type": "signal",
+          "ref": "Intersil CA3046, top-view pinout, p. 1"
+        },
+        {
+          "number": "14",
+          "name": "C5",
+          "type": "signal",
+          "ref": "Intersil CA3046, top-view pinout, p. 1"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "DIP-14",
+          "ref": "Intersil CA3046, top-view pinout, p. 1"
+        },
+        {
+          "param": "interface",
+          "text": "5 × NPN",
+          "ref": "Intersil CA3046, top-view pinout, p. 1"
+        }
+      ]
+    }
+  ]
+}

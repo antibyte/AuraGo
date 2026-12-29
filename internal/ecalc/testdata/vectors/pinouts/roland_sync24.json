@@ -1,0 +1,104 @@
+{
+  "pinout": "roland_sync24",
+  "variants": [
+    {
+      "variant": "sync",
+      "counts": {
+        "signal": 2,
+        "ground": 1,
+        "nc": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "RUN/STOP",
+          "type": "signal",
+          "ref": "Roland TR-808 Service Notes, schematic · Robin Whittle, TR-808 MIDI In, DIN Sync discussion"
+        },
+        {
+          "number": "2",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Roland TR-808 Service Notes, schematic · Robin Whittle, TR-808 MIDI In, DIN Sync discussion"
+        },
+        {
+          "number": "3",
+          "name": "CLK",
+          "type": "signal",
+          "ref": "Roland TR-808 Service Notes, schematic · Robin Whittle, TR-808 MIDI In, DIN Sync discussion"
+        },
+        {
+          "number": "4",
+          "name": "NC",
+          "type": "nc",
+          "ref": "Roland TR-808 Service Notes, schematic · Robin Whittle, TR-808 MIDI In, DIN Sync discussion"
+        },
+        {
+          "number": "5",
+          "name": "NC",
+          "type": "nc",
+          "ref": "Roland TR-808 Service Notes, schematic · Robin Whittle, TR-808 MIDI In, DIN Sync discussion"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "DIN 5 · 180°",
+          "ref": "Roland TR-808 Service Notes, schematic · Robin Whittle, TR-808 MIDI In, DIN Sync discussion"
+        },
+        {
+          "param": "interface",
+          "text": "24 PPQN",
+          "ref": "Roland TR-808 Service Notes, schematic · Robin Whittle, TR-808 MIDI In, DIN Sync discussion"
+        }
+      ]
+    },
+    {
+      "variant": "tr808",
+      "counts": {
+        "signal": 4,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "RUN/STOP",
+          "type": "signal",
+          "ref": "Roland TR-808 Service Notes, schematic · Robin Whittle, TR-808 MIDI In, DIN Sync discussion"
+        },
+        {
+          "number": "2",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Roland TR-808 Service Notes, schematic · Robin Whittle, TR-808 MIDI In, DIN Sync discussion"
+        },
+        {
+          "number": "3",
+          "name": "CLK",
+          "type": "signal",
+          "ref": "Roland TR-808 Service Notes, schematic · Robin Whittle, TR-808 MIDI In, DIN Sync discussion"
+        },
+        {
+          "number": "5",
+          "name": "FILL-IN",
+          "type": "signal",
+          "ref": "Roland TR-808 Service Notes, schematic · Robin Whittle, TR-808 MIDI In, DIN Sync discussion"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "DIN 5 · 180°",
+          "ref": "Roland TR-808 Service Notes, schematic · Robin Whittle, TR-808 MIDI In, DIN Sync discussion"
+        },
+        {
+          "param": "interface",
+          "text": "24 PPQN",
+          "ref": "Roland TR-808 Service Notes, schematic · Robin Whittle, TR-808 MIDI In, DIN Sync discussion"
+        }
+      ]
+    }
+  ]
+}

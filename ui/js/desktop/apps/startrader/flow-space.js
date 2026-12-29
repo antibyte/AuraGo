@@ -118,6 +118,7 @@
                 guard(() => { if (S.ctx.sfx) S.ctx.sfx.suspend(); }, 'sfx');
                 guard(() => { if (S.ctx.music) S.ctx.music.suspend(); }, 'music');
                 if (S.state === 'space' && S.overlays.length === 0) S.openOverlay('pause');
+                if (S.state === 'hyper' && hyperState) hyperState.pause = true;
             } else {
                 guard(() => { if (S.ctx.sfx) S.ctx.sfx.resume(); }, 'sfx');
                 guard(() => { if (S.ctx.music && !S.ctx.settings.muted) S.ctx.music.resume(); }, 'music');
@@ -330,6 +331,15 @@
             ? ST.flowSpaceActions.create(S, { guard: guard, hudMsg: hudMsg, report: report, camera: camera, syncInput: syncInput, toggleView: toggleView })
             : noActions;
         const presetNav = (sim, fromDock) => ac.presetNav(sim, fromDock);
+        function flyCourse() {
+            const sim = S.sim;
+            if (S.state !== 'space' || !sim || !S.world.course || sim.end || sim.travel || sim.jump || sim.ents[0].flags.docking) return false;
+            if (!presetNav(sim)) return false;
+            if (sim.autopilot) ST.sim.setAutopilot(sim, false);
+            delete sim.flags.routePaused;
+            sim.flags.routeFlight = 'depart';
+            return true;
+        }
         const cancelComm = () => ac.cancelComm();
         const checkHail = () => ac.checkHail();
 
@@ -466,7 +476,8 @@
             const courseResult = S.courseStep(world);
             const next = guard(() => ST.sim.create(world, { from: gate ? 'gate' : 'jump', fromS: fromS }), 'sim');
             if (!next) return;
-            presetNav(next);
+            const nav = presetNav(next);
+            if (nav && sim.flags && sim.flags.routeFlight && world.course) next.flags.routeFlight = 'depart';
             // arrival: name the system; when the course ended here and no port waits, say what comes next
             guard(() => S.toast(ST.flowLogic.arrivalToast(next.nav.kind ? null : courseResult, ST.world.system(world).name), 'info'), 'arrive');
             S.gateOk = null;
@@ -488,7 +499,7 @@
             let midRan = false;
             let done = false;
             let timer = 0;
-            hyperState = { next: next };
+            hyperState = { pause: !wasActive };
             const finish = async () => {
                 if (done || token !== hyperToken) return;
                 done = true;
@@ -502,9 +513,11 @@
                     resetSimState();
                     await setSystemOrFallback();
                 }
+                const pause = hyperState && hyperState.pause;
                 hyperState = null;
                 if (S.disposed || S.state !== 'hyper') return;
                 S.transition('space');
+                if (pause) S.openOverlay('pause');
                 syncInput(true);
                 camera('jumpin');
                 S.musicCheck(true);
@@ -651,7 +664,7 @@
             S.faulted = false;
         }
 
-        function launch() {
+        function launch(follow) {
             const world = S.world;
             if (S.state !== 'hub' || !world) return false;
             if (!ST.world || !ST.sim) {
@@ -662,7 +675,8 @@
             if (hard) world.flags.inFlight = true;
             S.autosave('launch');
             const dockId = world.loc.dock;
-            const r = guard(() => ST.world.launch(world), 'launch');
+            const launched = ac.withMissionNews(() => guard(() => ST.world.launch(world), 'launch'));
+            const r = launched.value;
             if (!r || r.ok === false) {
                 delete world.flags.inFlight;
                 if (hard) S.autosave('launch');
@@ -678,10 +692,12 @@
             S.pendingDays = 0;
             S.lastFlushAt = S.now();
             resetSimState();
-            presetNav(sim, dockId);
+            const nav = presetNav(sim, dockId);
+            if (nav && follow && world.course) sim.flags.routeFlight = 'depart';
             S.gateOk = null;
             S.transition('space');
             const entered = enterSpace('launch');
+            ac.showNews(launched.news);
             S.track(entered);
             // launchHint: how to plan a course when there is none, else the keys of a short trip for the first flights
             S.track(entered.then(() => {
@@ -900,7 +916,7 @@
                 syncInput();
                 if (S.isPaused()) stopAllLoops();
                 else if (S.state === 'space' && S.sim && !S.view && !S.loading && !S.viewBusy) S.track(enterSpace('launch'));
-            }, syncInput: syncInput, setNav: (nav) => ac.setNav(nav),
+            }, syncInput: syncInput, setNav: (nav) => ac.setNav(nav), flyCourse: flyCourse,
             endComm: (convo) => ac.endComm(convo), handleEnd: handleEnd, debugStep: debugStep, applySetting: applySetting, resize: resize,
             setView: setView, dispose: dispose, disposeParts: disposeParts, fps: fps, camera: camera, toggleView: toggleView,
             forceInputOff: forceInputOff, checkActive: checkActive, resetSimState: resetSimState,

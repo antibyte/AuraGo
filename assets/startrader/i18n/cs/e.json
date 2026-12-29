@@ -94,5 +94,6 @@
   "startrader.sim.travel.log.trader": "Rychlé cestování: obchodník mě zavolal a cesta byla přerušena.",
   "startrader.sim.travel.log.distress": "Rychlé cestování: cesta přerušena kvůli tísňovému volání.",
   "startrader.sim.travel.log.derelict": "Rychlé cestování: cesta přerušena u vraku.",
-  "startrader.sim.travel.log.hunter": "Rychlé cestování: lovec odměn mě vytrhl z cesty."
+  "startrader.sim.travel.log.hunter": "Rychlé cestování: lovec odměn mě vytrhl z cesty.",
+  "startrader.sim.reason.pulse_wait": "Pulz štítu bude připraven za {n} s."
 }

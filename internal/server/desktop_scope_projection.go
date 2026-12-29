@@ -20,6 +20,7 @@ func filterDesktopBootstrap(s *Server, r *http.Request, payload desktop.Bootstra
 		return payload
 	}
 	payload.Settings = nil
+	payload.Appearance = nil
 	payload.AllWidgets = nil
 	payload.Providers = nil
 	payload.AllowAgentControl = false

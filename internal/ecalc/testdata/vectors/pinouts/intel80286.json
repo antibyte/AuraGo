@@ -1,0 +1,90 @@
+{
+  "pinout": "intel80286",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 18,
+        "nc": 5,
+        "data": 40,
+        "ground": 3,
+        "power": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "/BHE",
+          "type": "signal",
+          "ref": "Intel 80286 and 80287 Hardware Reference Manual, iAPX 286/10, figure 2, PC board view"
+        },
+        {
+          "number": "2",
+          "name": "NC",
+          "type": "nc",
+          "ref": "Intel 80286 and 80287 Hardware Reference Manual, iAPX 286/10, figure 2, PC board view"
+        },
+        {
+          "number": "7",
+          "name": "A23",
+          "type": "data",
+          "ref": "Intel 80286 and 80287 Hardware Reference Manual, iAPX 286/10, figure 2, PC board view"
+        },
+        {
+          "number": "9",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "Intel 80286 and 80287 Hardware Reference Manual, iAPX 286/10, figure 2, PC board view"
+        },
+        {
+          "number": "18",
+          "name": "A13",
+          "type": "data",
+          "ref": "Intel 80286 and 80287 Hardware Reference Manual, iAPX 286/10, figure 2, PC board view"
+        },
+        {
+          "number": "30",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Intel 80286 and 80287 Hardware Reference Manual, iAPX 286/10, figure 2, PC board view"
+        },
+        {
+          "number": "34",
+          "name": "A0",
+          "type": "data",
+          "ref": "Intel 80286 and 80287 Hardware Reference Manual, iAPX 286/10, figure 2, PC board view"
+        },
+        {
+          "number": "35",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "Intel 80286 and 80287 Hardware Reference Manual, iAPX 286/10, figure 2, PC board view"
+        },
+        {
+          "number": "52",
+          "name": "CAP",
+          "type": "signal",
+          "ref": "Intel 80286 and 80287 Hardware Reference Manual, iAPX 286/10, figure 2, PC board view"
+        },
+        {
+          "number": "68",
+          "name": "/LOCK",
+          "type": "signal",
+          "ref": "Intel 80286 and 80287 Hardware Reference Manual, iAPX 286/10, figure 2, PC board view"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "16-bit processor",
+          "ref": "Intel 80286 and 80287 Hardware Reference Manual, iAPX 286/10, figure 2, PC board view"
+        },
+        {
+          "param": "interface",
+          "text": "x86",
+          "ref": "Intel 80286 and 80287 Hardware Reference Manual, iAPX 286/10, figure 2, PC board view"
+        }
+      ]
+    }
+  ]
+}

@@ -128,6 +128,8 @@ type BootstrapPayload struct {
 	// DesktopFiles is the Desktop folder listing for first paint (avoids a
 	// second /api/desktop/files round-trip). Omitted when listing fails.
 	DesktopFiles []FileEntry `json:"desktop_files,omitempty"`
+	// Appearance lists private resources without the font bytes or icon indexes.
+	Appearance *AppearanceLibrary `json:"appearance,omitempty"`
 }
 
 // IconCatalogInfo tells agents and generated apps which semantic icons are safe
@@ -278,6 +280,7 @@ func DesktopSettingDefinitions() []SettingDefinition {
 		{Key: "accessibility.text_size", Default: "100", Values: []string{"100", "125", "150"}},
 		{Key: "accessibility.high_contrast", Default: "false", Values: []string{"true", "false"}},
 		{Key: "appearance.icon_theme", Default: "papirus", Values: []string{"papirus", "whitesur", "windows_xp", "tela", "candy", "fluent", "buuf_nestort"}},
+		{Key: "appearance.font", Default: "theme", Values: []string{"theme", "geist", "geist_mono", "system", "serif"}},
 		{Key: "appearance.tela_folder_color", Default: "standard", Values: []string{"standard", "black", "blue", "brown", "green", "grey", "orange", "pink", "purple", "red", "yellow", "manjaro", "ubuntu", "dracula", "nord"}},
 		{Key: "appearance.fluent_folder_color", Default: "standard", Values: []string{"standard", "green", "grey", "orange", "pink", "purple", "red", "yellow", "teal"}},
 		{Key: "appearance.fruity_mode", Default: "light", Values: []string{"light", "dark"}},
@@ -822,6 +825,8 @@ func BuiltinApps() []AppManifest {
 		{ID: "writer", Name: "Writer", Version: "1.0.0", Icon: "writer", Entry: "builtin://writer", Runtime: BuiltinRuntime, Category: "office", Description: "Create and edit basic word-processing documents.", Permissions: []string{"files:read", "files:write", "notifications"}},
 		{ID: "sheets", Name: "Sheets", Version: "1.0.0", Icon: "spreadsheet", Entry: "builtin://sheets", Runtime: BuiltinRuntime, Category: "office", Description: "Create and edit basic spreadsheets.", Permissions: []string{"files:read", "files:write", "notifications"}},
 		{ID: "settings", Name: "Settings", Version: "1.0.0", Icon: "settings", Entry: "builtin://settings", Runtime: BuiltinRuntime, Category: "system", Description: "Inspect virtual desktop settings."},
+		{ID: "icons", Name: "Icons", Version: "1.0.0", Icon: "apps", Entry: "builtin://icons", Runtime: BuiltinRuntime, Category: "system", Description: "Install Linux icon themes and choose a different icon for any app.", Metadata: map[string]string{"logo_path": "/img/desktop-appearance/icons.png"}},
+		{ID: "fonts", Name: "Fonts", Version: "1.0.0", Icon: "text", Entry: "builtin://fonts", Runtime: BuiltinRuntime, Category: "system", Description: "Install, preview and select desktop fonts.", Metadata: map[string]string{"logo_path": "/img/desktop-appearance/fonts.png"}},
 		{ID: "calendar", Name: "Calendar", Version: "1.0.0", Icon: "calendar", Entry: "builtin://calendar", Runtime: BuiltinRuntime, Category: "office", Description: "Local calendar surface for the desktop."},
 		{ID: "calculator", Name: "Calculator", Version: "1.0.0", Icon: "calculator", Entry: "builtin://calculator", Runtime: BuiltinRuntime, Category: "office", Description: "Scientific calculator with standard and advanced modes."},
 		{ID: "todo", Name: "Todo", Version: "1.0.0", Icon: "notes", Entry: "builtin://todo", Runtime: BuiltinRuntime, Category: "office", Description: "Task management connected to the backend planner."},

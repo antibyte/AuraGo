@@ -1,0 +1,90 @@
+{
+  "pinout": "msx_cartridge",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 18,
+        "nc": 2,
+        "data": 24,
+        "ground": 2,
+        "power": 4
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "/CS1",
+          "type": "signal",
+          "ref": "Philips VG8235 manual, MSX cartridge connector table via MSX FAQ"
+        },
+        {
+          "number": "5",
+          "name": "RSVD",
+          "type": "nc",
+          "ref": "Philips VG8235 manual, MSX cartridge connector table via MSX FAQ"
+        },
+        {
+          "number": "13",
+          "name": "/WR",
+          "type": "signal",
+          "ref": "Philips VG8235 manual, MSX cartridge connector table via MSX FAQ"
+        },
+        {
+          "number": "17",
+          "name": "A9",
+          "type": "data",
+          "ref": "Philips VG8235 manual, MSX cartridge connector table via MSX FAQ"
+        },
+        {
+          "number": "25",
+          "name": "A14",
+          "type": "data",
+          "ref": "Philips VG8235 manual, MSX cartridge connector table via MSX FAQ"
+        },
+        {
+          "number": "26",
+          "name": "A13",
+          "type": "data",
+          "ref": "Philips VG8235 manual, MSX cartridge connector table via MSX FAQ"
+        },
+        {
+          "number": "38",
+          "name": "D4",
+          "type": "data",
+          "ref": "Philips VG8235 manual, MSX cartridge connector table via MSX FAQ"
+        },
+        {
+          "number": "41",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Philips VG8235 manual, MSX cartridge connector table via MSX FAQ"
+        },
+        {
+          "number": "45",
+          "name": "+5V",
+          "type": "power",
+          "ref": "Philips VG8235 manual, MSX cartridge connector table via MSX FAQ"
+        },
+        {
+          "number": "50",
+          "name": "-12V",
+          "type": "power",
+          "ref": "Philips VG8235 manual, MSX cartridge connector table via MSX FAQ"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "2 × 25 · 2.54 mm",
+          "ref": "Philips VG8235 manual, MSX cartridge connector table via MSX FAQ"
+        },
+        {
+          "param": "interface",
+          "text": "Z80 / SLTSL",
+          "ref": "Philips VG8235 manual, MSX cartridge connector table via MSX FAQ"
+        }
+      ]
+    }
+  ]
+}

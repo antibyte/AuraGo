@@ -1,0 +1,101 @@
+{
+  "pinout": "apple_adb",
+  "variants": [
+    {
+      "variant": "mac",
+      "counts": {
+        "data": 1,
+        "signal": 1,
+        "power": 1,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "DATA",
+          "type": "data",
+          "ref": "Apple TIL 14703, Apple Desktop Bus · Apple II Family Pinouts, IIgs keyboard socket"
+        },
+        {
+          "number": "2",
+          "name": "/PWRON",
+          "type": "signal",
+          "ref": "Apple TIL 14703, Apple Desktop Bus · Apple II Family Pinouts, IIgs keyboard socket"
+        },
+        {
+          "number": "3",
+          "name": "+5V",
+          "type": "power",
+          "ref": "Apple TIL 14703, Apple Desktop Bus · Apple II Family Pinouts, IIgs keyboard socket"
+        },
+        {
+          "number": "4",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Apple TIL 14703, Apple Desktop Bus · Apple II Family Pinouts, IIgs keyboard socket"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Mini-DIN 4",
+          "ref": "Apple TIL 14703, Apple Desktop Bus · Apple II Family Pinouts, IIgs keyboard socket"
+        },
+        {
+          "param": "interface",
+          "text": "ADB",
+          "ref": "Apple TIL 14703, Apple Desktop Bus · Apple II Family Pinouts, IIgs keyboard socket"
+        }
+      ]
+    },
+    {
+      "variant": "iigs",
+      "counts": {
+        "data": 1,
+        "nc": 1,
+        "power": 1,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "DATA",
+          "type": "data",
+          "ref": "Apple TIL 14703, Apple Desktop Bus · Apple II Family Pinouts, IIgs keyboard socket"
+        },
+        {
+          "number": "2",
+          "name": "RSVD",
+          "type": "nc",
+          "ref": "Apple TIL 14703, Apple Desktop Bus · Apple II Family Pinouts, IIgs keyboard socket"
+        },
+        {
+          "number": "3",
+          "name": "+5V",
+          "type": "power",
+          "ref": "Apple TIL 14703, Apple Desktop Bus · Apple II Family Pinouts, IIgs keyboard socket"
+        },
+        {
+          "number": "4",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Apple TIL 14703, Apple Desktop Bus · Apple II Family Pinouts, IIgs keyboard socket"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Mini-DIN 4",
+          "ref": "Apple TIL 14703, Apple Desktop Bus · Apple II Family Pinouts, IIgs keyboard socket"
+        },
+        {
+          "param": "interface",
+          "text": "ADB",
+          "ref": "Apple TIL 14703, Apple Desktop Bus · Apple II Family Pinouts, IIgs keyboard socket"
+        }
+      ]
+    }
+  ]
+}

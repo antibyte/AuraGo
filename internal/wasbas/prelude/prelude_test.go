@@ -15,6 +15,7 @@ import (
 // program would include nothing. Part E adds "exceptions".
 var uses = map[string]string{
 	"physics2d": "PhysicsFrame2D\n",
+	"objects2d": "Dim s As New Sprite2D(CreateImage(4, 4))\nPhysics2D s\nPhysicsFrame2D\n",
 	"physics3d": "PhysicsScene3D\nPrint Floor3D(0), Ball3D(0, 3, 0, 1), Box3D(4, 2, 0, 1, 1, 1), Cylinder3D(1, 6, 2, 1, 3)\nPhysicsFrame3D\n",
 	"effects":   "Effect2D EffectName2D(1), 160, 90\nEffect3D EffectName3D(30), 0, 0, 0\n",
 	"text":      `Print Join(Split("a,b", ","), "-")` + "\n",

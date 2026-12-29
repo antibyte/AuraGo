@@ -46,7 +46,7 @@
   "startrader.map.course_lost": "Ingen kurs finns kvar för det här skeppet. Planera en ny.",
   "startrader.map.gate_hint": "Ta porten vid {system} mot {galaxy}.",
   "startrader.map.gate_course": "Lägg kurs mot porten",
-  "startrader.map.other_galaxy": "En annan galax: du kan titta, men inte planera härifrån.",
+  "startrader.map.other_galaxy": "Välj ett system eller en hamn. Rutten leder dig genom hoppportarna.",
   "startrader.map.open_galaxy": "Öppna galaxkartan",
   "startrader.map.home_galaxy": "Du är i den här galaxen",
   "startrader.map.hops": "Portsteg",

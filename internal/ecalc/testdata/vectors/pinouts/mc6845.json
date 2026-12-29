@@ -1,0 +1,77 @@
+{
+  "pinout": "mc6845",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "ground": 1,
+        "signal": 11,
+        "data": 27,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Motorola MC6845 CRT Controller, Pin Assignment"
+        },
+        {
+          "number": "2",
+          "name": "/RESET",
+          "type": "signal",
+          "ref": "Motorola MC6845 CRT Controller, Pin Assignment"
+        },
+        {
+          "number": "4",
+          "name": "MA0",
+          "type": "data",
+          "ref": "Motorola MC6845 CRT Controller, Pin Assignment"
+        },
+        {
+          "number": "11",
+          "name": "MA7",
+          "type": "data",
+          "ref": "Motorola MC6845 CRT Controller, Pin Assignment"
+        },
+        {
+          "number": "20",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Motorola MC6845 CRT Controller, Pin Assignment"
+        },
+        {
+          "number": "21",
+          "name": "CLK",
+          "type": "signal",
+          "ref": "Motorola MC6845 CRT Controller, Pin Assignment"
+        },
+        {
+          "number": "31",
+          "name": "D2",
+          "type": "data",
+          "ref": "Motorola MC6845 CRT Controller, Pin Assignment"
+        },
+        {
+          "number": "40",
+          "name": "VS",
+          "type": "signal",
+          "ref": "Motorola MC6845 CRT Controller, Pin Assignment"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "CRT controller",
+          "ref": "Motorola MC6845 CRT Controller, Pin Assignment"
+        },
+        {
+          "param": "interface",
+          "text": "6800 / CRT",
+          "ref": "Motorola MC6845 CRT Controller, Pin Assignment"
+        }
+      ]
+    }
+  ]
+}

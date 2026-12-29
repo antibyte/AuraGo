@@ -1798,12 +1798,21 @@ func TestServiceDeleteAppRemovesGeneratedAppShortcutAndFiles(t *testing.T) {
 	if err := svc.AddDesktopAppShortcut(ctx, "quick-notes", SourceUser); err != nil {
 		t.Fatalf("AddDesktopAppShortcut: %v", err)
 	}
+	if err := svc.SetAppIcon(ctx, manifest.ID, "tela:folder", nil); err != nil {
+		t.Fatal(err)
+	}
+	if boot, err := svc.Bootstrap(ctx); err != nil || boot.Appearance == nil || boot.Appearance.AppIcons[manifest.ID] != "tela:folder" {
+		t.Fatal("generated app icon missing", err)
+	}
 	if err := svc.DeleteApp(ctx, "quick-notes", SourceUser); err != nil {
 		t.Fatalf("DeleteApp: %v", err)
 	}
 	bootstrap, err := svc.Bootstrap(ctx)
 	if err != nil {
 		t.Fatalf("Bootstrap: %v", err)
+	}
+	if bootstrap.Appearance != nil && bootstrap.Appearance.AppIcons[manifest.ID] != "" {
+		t.Fatal("deleted app retained its icon override")
 	}
 	for _, app := range bootstrap.InstalledApps {
 		if app.ID == "quick-notes" {
@@ -2831,22 +2840,32 @@ func TestDesktopInitRetriesAfterMigrationFailure(t *testing.T) {
 	if _, err := os.Stat(cfg.WorkspaceDir); err != nil {
 		t.Fatal(err)
 	}
-	assertSingleString(t, svc.DB(), "SELECT value FROM desktop_meta WHERE key='schema_version'", nil, "5")
+	assertSingleString(t, svc.DB(), "SELECT value FROM desktop_meta WHERE key='schema_version'", nil, "6")
 }
 
 func TestDesktopRegistryBacksUpBeforeChangingLegacySchema(t *testing.T) {
+	for _, version := range []string{"4", "5"} {
+		t.Run("v"+version, func(t *testing.T) {
+			checkRegistryMigration(t, version)
+		})
+	}
+}
+
+func checkRegistryMigration(t *testing.T, version string) {
 	root := t.TempDir()
 	cfg := Config{Enabled: true, WorkspaceDir: filepath.Join(root, "workspace"), DBPath: filepath.Join(root, "desktop.db")}
 	legacy := openTestSQLite(t, cfg.DBPath)
 	if _, err := legacy.Exec(`CREATE TABLE desktop_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
-		INSERT INTO desktop_meta VALUES ('schema_version','4');
+		INSERT INTO desktop_meta VALUES ('schema_version',?);
 		CREATE TABLE desktop_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TEXT NOT NULL);
-		INSERT INTO desktop_settings VALUES ('legacy_fixture','preserved','');`); err != nil {
+		INSERT INTO desktop_settings VALUES ('legacy_fixture','preserved','');`, version); err != nil {
 		t.Fatal(err)
 	}
 	svc := testServiceWithConfig(t, cfg)
-	backup := openTestSQLite(t, cfg.DBPath+".registry-v5.bak")
-	assertSingleString(t, backup, "SELECT value FROM desktop_meta WHERE key='schema_version'", nil, "4")
+	backup := openTestSQLite(t, cfg.DBPath+".registry-v6.bak")
+	assertSingleString(t, backup, "SELECT value FROM desktop_meta WHERE key='schema_version'", nil, version)
 	assertSingleString(t, backup, "SELECT value FROM desktop_settings WHERE key='legacy_fixture'", nil, "preserved")
-	assertSingleString(t, svc.DB(), "SELECT value FROM desktop_meta WHERE key='schema_version'", nil, "5")
+	assertSingleString(t, svc.DB(), "SELECT value FROM desktop_meta WHERE key='schema_version'", nil, "6")
+	assertSingleString(t, svc.DB(), "SELECT value FROM desktop_settings WHERE key='legacy_fixture'", nil, "preserved")
+	assertSingleString(t, svc.DB(), "SELECT name FROM sqlite_master WHERE name='desktop_appearance'", nil, "desktop_appearance")
 }

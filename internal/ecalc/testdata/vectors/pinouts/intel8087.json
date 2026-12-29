@@ -1,0 +1,169 @@
+{
+  "pinout": "intel8087",
+  "variants": [
+    {
+      "variant": "i8087",
+      "counts": {
+        "ground": 2,
+        "data": 20,
+        "nc": 4,
+        "signal": 13,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Intel 8087 205835-007 and Intel iAPX 286/20 80287 data sheet, figure 2 in each"
+        },
+        {
+          "number": "2",
+          "name": "AD14",
+          "type": "data",
+          "ref": "Intel 8087 205835-007 and Intel iAPX 286/20 80287 data sheet, figure 2 in each"
+        },
+        {
+          "number": "11",
+          "name": "AD5",
+          "type": "data",
+          "ref": "Intel 8087 205835-007 and Intel iAPX 286/20 80287 data sheet, figure 2 in each"
+        },
+        {
+          "number": "17",
+          "name": "NC",
+          "type": "nc",
+          "ref": "Intel 8087 205835-007 and Intel iAPX 286/20 80287 data sheet, figure 2 in each"
+        },
+        {
+          "number": "19",
+          "name": "CLK",
+          "type": "signal",
+          "ref": "Intel 8087 205835-007 and Intel iAPX 286/20 80287 data sheet, figure 2 in each"
+        },
+        {
+          "number": "20",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Intel 8087 205835-007 and Intel iAPX 286/20 80287 data sheet, figure 2 in each"
+        },
+        {
+          "number": "21",
+          "name": "RESET",
+          "type": "signal",
+          "ref": "Intel 8087 205835-007 and Intel iAPX 286/20 80287 data sheet, figure 2 in each"
+        },
+        {
+          "number": "31",
+          "name": "/RQ/GT0",
+          "type": "signal",
+          "ref": "Intel 8087 205835-007 and Intel iAPX 286/20 80287 data sheet, figure 2 in each"
+        },
+        {
+          "number": "40",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Intel 8087 205835-007 and Intel iAPX 286/20 80287 data sheet, figure 2 in each"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Numeric coprocessor",
+          "ref": "Intel 8087 205835-007 and Intel iAPX 286/20 80287 data sheet, figure 2 in each"
+        },
+        {
+          "param": "interface",
+          "text": "x87",
+          "ref": "Intel 8087 205835-007 and Intel iAPX 286/20 80287 data sheet, figure 2 in each"
+        }
+      ]
+    },
+    {
+      "variant": "i80287",
+      "counts": {
+        "signal": 19,
+        "nc": 2,
+        "data": 16,
+        "power": 1,
+        "ground": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "/S1",
+          "type": "signal",
+          "ref": "Intel 8087 205835-007 and Intel iAPX 286/20 80287 data sheet, figure 2 in each"
+        },
+        {
+          "number": "4",
+          "name": "NC",
+          "type": "nc",
+          "ref": "Intel 8087 205835-007 and Intel iAPX 286/20 80287 data sheet, figure 2 in each"
+        },
+        {
+          "number": "5",
+          "name": "D15",
+          "type": "data",
+          "ref": "Intel 8087 205835-007 and Intel iAPX 286/20 80287 data sheet, figure 2 in each"
+        },
+        {
+          "number": "9",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Intel 8087 205835-007 and Intel iAPX 286/20 80287 data sheet, figure 2 in each"
+        },
+        {
+          "number": "10",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "Intel 8087 205835-007 and Intel iAPX 286/20 80287 data sheet, figure 2 in each"
+        },
+        {
+          "number": "11",
+          "name": "D11",
+          "type": "data",
+          "ref": "Intel 8087 205835-007 and Intel iAPX 286/20 80287 data sheet, figure 2 in each"
+        },
+        {
+          "number": "20",
+          "name": "D3",
+          "type": "data",
+          "ref": "Intel 8087 205835-007 and Intel iAPX 286/20 80287 data sheet, figure 2 in each"
+        },
+        {
+          "number": "21",
+          "name": "D2",
+          "type": "data",
+          "ref": "Intel 8087 205835-007 and Intel iAPX 286/20 80287 data sheet, figure 2 in each"
+        },
+        {
+          "number": "31",
+          "name": "CMD1",
+          "type": "signal",
+          "ref": "Intel 8087 205835-007 and Intel iAPX 286/20 80287 data sheet, figure 2 in each"
+        },
+        {
+          "number": "40",
+          "name": "/READY",
+          "type": "signal",
+          "ref": "Intel 8087 205835-007 and Intel iAPX 286/20 80287 data sheet, figure 2 in each"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Numeric coprocessor",
+          "ref": "Intel 8087 205835-007 and Intel iAPX 286/20 80287 data sheet, figure 2 in each"
+        },
+        {
+          "param": "interface",
+          "text": "x87",
+          "ref": "Intel 8087 205835-007 and Intel iAPX 286/20 80287 data sheet, figure 2 in each"
+        }
+      ]
+    }
+  ]
+}

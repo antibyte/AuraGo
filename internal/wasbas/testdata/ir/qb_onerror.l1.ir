@@ -547,93 +547,92 @@ b11(v26: i32):
   stmt #5
   v27: ref $str = const.str #4
   v28: ref $str = call @@qb.__QbStrI(v15)
-  v29: ref $C_@exceptions.Exception = global.get @$wb_exc
-  v30: i32 = test.null v29
-  if v30 then b21() else b12()
+  v29: i32 = test.null v36
+  if v29 then b21() else b12()
 b12():
-  v31: i32 = const.i32 2
-  jump b6(v26, v31, v14)
-b13(v32: i32):
+  v30: i32 = const.i32 2
+  jump b6(v26, v30, v14)
+b13(v31: i32):
   stmt #7
-  if v32 then b15() else b14()
+  if v31 then b15() else b14()
 b14():
-  v33: i32 = const.i32 20
-  v34: i32 = const.i32 7
-  call @$wb_rterr(v33, v34)
-  v35: i32 = const.i32 3
-  jump b6(v32, v35, v14)
+  v32: i32 = const.i32 20
+  v33: i32 = const.i32 7
+  call @$wb_rterr(v32, v33)
+  v34: i32 = const.i32 3
+  jump b6(v31, v34, v14)
 b15():
-  v36: i32 = const.i32 0
-  switch v13 [b3(v82, v14), b9(v14), b11(v36), b13(v36)] default b2()
+  v35: i32 = const.i32 0
+  switch v13 [b3(v81, v14), b9(v14), b11(v35), b13(v35)] default b2()
 b16():
-  v37: ref $C_@exceptions.Exception = const.null $C_@exceptions.Exception
-  global.set @$wb_exc, v37
-  v38: i32 = const.i32 1
-  jump b11(v38)
+  v36: ref $C_@exceptions.Exception = const.null $C_@exceptions.Exception
+  global.set @$wb_exc, v36
+  v37: i32 = const.i32 1
+  jump b11(v37)
 b17():
-  v39: i32 = data.len $str v22
+  v38: i32 = data.len $str v22
+  v39: i32 = const.i32 0
   v40: i32 = const.i32 0
-  v41: i32 = const.i32 0
-  jump b18(v40, v41)
-b18(v42: i32, v43: i32):
-  v44: i32 = lt v42, v39
-  v45: i32 = eq v43, v41
-  v46: i32 = and v44, v45
-  if v46 then b19() else b20()
+  jump b18(v39, v40)
+b18(v41: i32, v42: i32):
+  v43: i32 = lt v41, v38
+  v44: i32 = eq v42, v40
+  v45: i32 = and v43, v44
+  if v45 then b19() else b20()
 b19():
-  v47: i32 = data.get $str v22, v42
-  v48: i32 = const.i32 32
-  v49: i32 = eq v47, v48
-  v50: i32 = const.i32 1
-  v51: i32 = add v42, v50
-  v52: i32 = select v49, v51, v42
-  v53: i32 = eq v49, v41
-  jump b18(v52, v53)
+  v46: i32 = data.get $str v22, v41
+  v47: i32 = const.i32 32
+  v48: i32 = eq v46, v47
+  v49: i32 = const.i32 1
+  v50: i32 = add v41, v49
+  v51: i32 = select v48, v50, v41
+  v52: i32 = eq v48, v40
+  jump b18(v51, v52)
 b20():
-  v54: i32 = sub v39, v42
-  v55: i32 = const.i32 0
-  v56: ref $str = data.new $str(v54, v55)
-  v57: i32 = const.i32 0
-  data.copy $str v56, v57, v22, v42, v54
-  v58: ref $str = call @$rt_str_concat(v21, v56)
+  v53: i32 = sub v38, v41
+  v54: i32 = const.i32 0
+  v55: ref $str = data.new $str(v53, v54)
+  v56: i32 = const.i32 0
+  data.copy $str v55, v56, v22, v41, v53
+  v57: ref $str = call @$rt_str_concat(v21, v55)
+  call.host wb.print_str(v57)
+  v58: ref $str = const.str #3
   call.host wb.print_str(v58)
-  v59: ref $str = const.str #3
-  call.host wb.print_str(v59)
   stmt #4
-  v60: i32 = const.i32 0
-  call.host wb.end(v60)
+  v59: i32 = const.i32 0
+  call.host wb.end(v59)
   unreachable
 b21():
-  v61: i32 = data.len $str v28
+  v60: i32 = data.len $str v28
+  v61: i32 = const.i32 0
   v62: i32 = const.i32 0
-  v63: i32 = const.i32 0
-  jump b22(v62, v63)
-b22(v64: i32, v65: i32):
-  v66: i32 = lt v64, v61
-  v67: i32 = eq v65, v63
-  v68: i32 = and v66, v67
-  if v68 then b23() else b24()
+  jump b22(v61, v62)
+b22(v63: i32, v64: i32):
+  v65: i32 = lt v63, v60
+  v66: i32 = eq v64, v62
+  v67: i32 = and v65, v66
+  if v67 then b23() else b24()
 b23():
-  v69: i32 = data.get $str v28, v64
-  v70: i32 = const.i32 32
-  v71: i32 = eq v69, v70
-  v72: i32 = const.i32 1
-  v73: i32 = add v64, v72
-  v74: i32 = select v71, v73, v64
-  v75: i32 = eq v71, v63
-  jump b22(v74, v75)
+  v68: i32 = data.get $str v28, v63
+  v69: i32 = const.i32 32
+  v70: i32 = eq v68, v69
+  v71: i32 = const.i32 1
+  v72: i32 = add v63, v71
+  v73: i32 = select v70, v72, v63
+  v74: i32 = eq v70, v62
+  jump b22(v73, v74)
 b24():
-  v76: i32 = sub v61, v64
-  v77: i32 = const.i32 0
-  v78: ref $str = data.new $str(v76, v77)
-  v79: i32 = const.i32 0
-  data.copy $str v78, v79, v28, v64, v76
-  v80: ref $str = call @$rt_str_concat(v27, v78)
+  v75: i32 = sub v60, v63
+  v76: i32 = const.i32 0
+  v77: ref $str = data.new $str(v75, v76)
+  v78: i32 = const.i32 0
+  data.copy $str v77, v78, v28, v63, v75
+  v79: ref $str = call @$rt_str_concat(v27, v77)
+  call.host wb.print_str(v79)
+  v80: ref $str = const.str #3
   call.host wb.print_str(v80)
-  v81: ref $str = const.str #3
-  call.host wb.print_str(v81)
   stmt #6
-  v82: i32 = const.i32 1
+  v81: i32 = const.i32 1
   jump b13(v26)
 
 func @@exceptions.__RuntimeText(i32) -> (ref $str) kind=user

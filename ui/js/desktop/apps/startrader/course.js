@@ -26,6 +26,15 @@
         return world && world.course ? world.course : null;
     }
 
+    // The path covers one galaxy. The optional final stop survives gates and detours.
+    function destination(world, course = get(world)) {
+        if (!course || typeof course.target !== 'string' || course.target.length > 32) return null;
+        const id = ST.galaxy.parseId(course.target);
+        const local = course.toG === null;
+        if (!id || id.g !== (local ? course.g : course.toG) || (local && id.s !== course.path[course.path.length - 1])) return null;
+        return id.b === null ? ST.galaxy.system(world.seed, id.g, id.s) : ST.galaxy.body(world.seed, course.target);
+    }
+
     function set(world, course) {
         const loc = world && world.loc;
         if (!loc || !course || typeof course !== 'object') throw new Error('course');
@@ -33,11 +42,29 @@
         if (!validPath(course.path) || course.path[0] !== loc.s) throw new Error('course');
         const toG = course.toG === undefined || course.toG === null ? null : course.toG;
         if (toG !== null && !validG(toG)) throw new Error('course');
-        world.course = { g: course.g, path: course.path.slice(), toG: toG, day: world.day };
+        const next = { g: course.g, path: course.path.slice(), toG: toG, day: world.day };
+        if (course.target !== undefined) {
+            next.target = course.target;
+            if (!destination(world, next)) throw new Error('course');
+        }
+        world.course = next;
     }
 
     function clear(world) {
         if (world) world.course = null;
+    }
+
+    function plot(world, target) {
+        const loc = world.loc;
+        const id = ST.galaxy.parseId(target);
+        if (!id || target === loc.dock || (id.b === null && id.g === loc.g && id.s === loc.s)) return false;
+        const dest = id.b === null ? ST.galaxy.system(world.seed, id.g, id.s) : ST.galaxy.body(world.seed, target);
+        if (!dest) return false;
+        const toG = id.g === loc.g ? null : id.g;
+        const plan = toG === null ? ST.routes.plan(ST.world.galaxy(world), loc.s, id.s, shipStats(world)) : gatePlan(world, loc.g, loc.s, toG);
+        if (!plan || plan.ok === false || !validPath(plan.path)) return false;
+        set(world, { g: loc.g, path: plan.path, toG: toG, target: target });
+        return true;
     }
 
     /** Breadth-first search over the galaxy links, neighbours in ascending g. */
@@ -197,7 +224,7 @@
             return 'lost';
         }
         try {
-            set(world, { g: world.loc.g, path: plan.path, toG: toG });
+            set(world, { g: world.loc.g, path: plan.path, toG: toG, target: world.course.target });
         } catch (e) {
             clear(world);
             return 'lost';
@@ -212,6 +239,13 @@
         const len = c.path.length;
         if (L.g !== c.g) {
             if (c.toG !== null && L.g === c.toG) {
+                if (c.target) {
+                    const dest = ST.galaxy.parseId(c.target);
+                    if (dest.s !== L.s || dest.b !== null) {
+                        const route = ST.routes.plan(ST.world.galaxy(world), L.s, dest.s, shipStats(world));
+                        return replan(world, route.ok ? route : null, null);
+                    }
+                }
                 clear(world);
                 return 'arrived';
             }
@@ -223,6 +257,7 @@
         }
         const i = c.path.indexOf(L.s);
         if (i === len - 1 && c.toG === null) {
+            if (c.target && c.target !== L.dock && ST.galaxy.parseId(c.target).b !== null) return 'onroute';
             clear(world);
             return 'arrived';
         }
@@ -263,11 +298,18 @@
             }
             if (!ok) return null;
         }
-        return { g: value.g, path: value.path.slice(), toG: toG, day: value.day };
+        const clean = { g: value.g, path: value.path.slice(), toG: toG, day: value.day };
+        if (value.target !== undefined && world && ST.galaxy) {
+            clean.target = value.target;
+            if (!destination(world, clean)) return null;
+        }
+        return clean;
     }
 
     ST.course = {
         get: get,
+        destination: destination,
+        plot: plot,
         set: set,
         clear: clear,
         nextHop: nextHop,

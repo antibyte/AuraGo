@@ -1,0 +1,51 @@
+# Evidence and drawing orientation: documentation/ecalc-sources/pinouts/.
+
+- id: toslink_147
+  kind: pinout
+  category: pinouts
+  group: audio
+  name: {cs: "TOSLINK · TOTX147L / TORX147L", da: "TOSLINK · TOTX147L / TORX147L", de: "TOSLINK · TOTX147L / TORX147L", el: "TOSLINK · TOTX147L / TORX147L", en: "TOSLINK · TOTX147L / TORX147L", es: "TOSLINK · TOTX147L / TORX147L", fr: "TOSLINK · TOTX147L / TORX147L", hi: "TOSLINK · TOTX147L / TORX147L", it: "TOSLINK · TOTX147L / TORX147L", ja: "TOSLINK · TOTX147L / TORX147L", nl: "TOSLINK · TOTX147L / TORX147L", "no": "TOSLINK · TOTX147L / TORX147L", pl: "TOSLINK · TOTX147L / TORX147L", pt: "TOSLINK · TOTX147L / TORX147L", sv: "TOSLINK · TOTX147L / TORX147L", zh: "TOSLINK · TOTX147L / TORX147L"}
+  doc: {en: "Optical digital audio connector and Toshiba panel modules. F denotes the fibre end. Numbers 1–3 are the electrical leads of the transmitter or receiver, shown from below with the opening at the top.", de: "Optischer Digitalaudioanschluss und Toshiba-Einbaumodule. F ist die Faserstirnfläche. Die Nummern 1–3 bezeichnen die elektrischen Beinchen des Senders oder Empfängers, von unten mit Öffnung oben."}
+  notes: {en: "The cable carries only light. The pin sequence changes between transmitter and receiver. Do not apply this map to unrelated optical modules.", de: "Das Kabel überträgt ausschließlich Licht. Sender und Empfänger haben unterschiedliche Pinfolgen. Die Belegung gilt nur für die genannten optischen Module."}
+  tags: ["toslink_147", "toslink", "spdif", "s/pdif", "totx147l", "torx147l", "toshiba", "lichtleiter", "optical audio"]
+  source: "Toshiba TOTX147L and TORX147L dimension drawings and pin connection tables, p. 1"
+  views: {plug: {en: "Module, top view", de: "Modul, Draufsicht"}, socket: {en: "Module, underside", de: "Modul, Unterseite"}}
+  shape: {type: "rows", outline: "rect", contact: "round", drawn: "socket", rows: [{pins: [null, "F", null]}, {pins: ["3", "2", "1"]}]}
+  specs:
+    - {param: "type", text: {en: "JIS F05 · 147L", de: "JIS F05 · 147L"}}
+    - {param: "interface", text: {en: "S/PDIF", de: "S/PDIF"}}
+  variants:
+    - id: tx
+      name: {en: "TOTX147L · TX", de: "TOTX147L · TX"}
+      pins:
+        - {number: "F", name: "OPT", function: {en: "Optical digital audio output", de: "Optischer Digitalaudioausgang"}, type: "data"}
+        - {number: "1", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+        - {number: "2", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+        - {number: "3", name: "IN", function: {en: "Electrical digital audio input", de: "Elektrischer Digitalaudioeingang"}, type: "data"}
+    - id: rx
+      name: {en: "TORX147L · RX", de: "TORX147L · RX"}
+      pins:
+        - {number: "F", name: "OPT", function: {en: "Optical digital audio input", de: "Optischer Digitalaudioeingang"}, type: "data"}
+        - {number: "1", name: "OUT", function: {en: "Electrical digital audio output", de: "Elektrischer Digitalaudioausgang"}, type: "data"}
+        - {number: "2", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+        - {number: "3", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+
+- id: speakon_nl4
+  kind: pinout
+  category: pinouts
+  group: audio
+  name: {cs: "Neutrik speakON NL4", da: "Neutrik speakON NL4", de: "Neutrik speakON NL4", el: "Neutrik speakON NL4", en: "Neutrik speakON NL4", es: "Neutrik speakON NL4", fr: "Neutrik speakON NL4", hi: "Neutrik speakON NL4", it: "Neutrik speakON NL4", ja: "Neutrik speakON NL4", nl: "Neutrik speakON NL4", "no": "Neutrik speakON NL4", pl: "Neutrik speakON NL4", pt: "Neutrik speakON NL4", sv: "Neutrik speakON NL4", zh: "Neutrik speakON NL4"}
+  doc: {en: "Four-pole locking loudspeaker connector. With the latch at the top, the screw-terminal drawing of the cable connector has 1− at the upper left and 1+ at the upper right.", de: "Vierpoliger verriegelnder Lautsprecherverbinder. Bei Verriegelung oben liegt in der Schraubansicht des Kabelsteckers 1− links oben und 1+ rechts oben."}
+  notes: {en: "The drawing identifies terminal pairs, with the opposite view mirrored. Amplifier and cabinet determine channel use. Never use speakON for mains power.", de: "Die Zeichnung bezeichnet die Klemmenpaare, die Gegenansicht ist gespiegelt. Verstärker und Box bestimmen die Kanalnutzung. speakON nie für Netzspannung verwenden."}
+  tags: ["speakon_nl4", "neutrik", "speakon", "nl4", "nl4fx", "pa", "loudspeaker", "lautsprecher", "bi-amping"]
+  source: "Neutrik speakON SPX NL4FX/NL4FRX, BDA 114 assembly instruction §2 C"
+  views: {plug: {en: "Cable plug, mating face", de: "Kabelstecker, Steckseite"}, socket: {en: "Cable plug, screw terminals", de: "Kabelstecker, Schraubseite"}}
+  shape: {type: "circular", drawn: "socket", contact: "round", key: 0, positions: [{pin: "1+", angle: 45, radius: 0.57}, {pin: "1-", angle: 315, radius: 0.57}, {pin: "2+", angle: 225, radius: 0.57}, {pin: "2-", angle: 135, radius: 0.57}]}
+  specs:
+    - {param: "type", text: {en: "NL4FX · SPX", de: "NL4FX · SPX"}}
+    - {param: "interface", text: {en: "2 × 2", de: "2 × 2"}}
+  pins:
+    - {number: "1+", name: "1+", function: {en: "Loudspeaker pair 1, positive", de: "Lautsprecherpaar 1, Plus"}, type: "signal"}
+    - {number: "1-", name: "1−", function: {en: "Loudspeaker pair 1, negative", de: "Lautsprecherpaar 1, Minus"}, type: "signal"}
+    - {number: "2+", name: "2+", function: {en: "Loudspeaker pair 2, positive", de: "Lautsprecherpaar 2, Plus"}, type: "signal"}
+    - {number: "2-", name: "2−", function: {en: "Loudspeaker pair 2, negative", de: "Lautsprecherpaar 2, Minus"}, type: "signal"}

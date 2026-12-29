@@ -57,7 +57,7 @@ window.showAlert = async () => {};
 window.showConfirm = async () => true;
 window.loadTabKnowledge = async () => {};
 window.KnowledgeGraphState = {
-  nodes: [], edges: [], importantNodes: [], importantEdges: [], stats: null,
+  nodes: [], edges: [], unfilteredNodes: [], unfilteredEdges: [], stats: null,
   focusNodeId: '', focusPayload: null, editingNodeId: '', editingEdgeKey: '',
   showAll: false, filterType: '', filterSource: '', modalKind: '', modalNodeId: '', modalTriggerEl: null
 };
@@ -178,9 +178,20 @@ window.KnowledgeGraphState = {
 		t.Fatalf("3D view raised page errors: %s", errors)
 	}
 
-	// Switching back to 2D disposes the WebGL instance and paints the canvas view.
-	if !p.MustEval(`() => { setKnowledgeGraphViewMode('2d'); return true; }`).Bool() {
-		t.Fatal("switching to 2D failed")
+	// Switch during a camera fit and the seven-second rotation delay.
+	if !p.MustEval(`() => {
+    const wrap = document.getElementById('knowledge-graph-visual');
+    renderKnowledgeGraphVisual();
+    const controls = wrap._forceGraph3d.controls();
+    controls.dispatchEvent({type: 'start'});
+    controls.dispatchEvent({type: 'end'});
+    const fit = wrap._kgFitTimer, resume = wrap._kgResumeTimer;
+    const cleared = new Set(), clear = window.clearTimeout;
+    window.clearTimeout = id => { cleared.add(id); clear(id); };
+    try { setKnowledgeGraphViewMode('2d'); } finally { window.clearTimeout = clear; }
+    return !!fit && !!resume && cleared.has(fit) && cleared.has(resume) && !_kgGlowTexture;
+}`).Bool() {
+		t.Fatal("switching to 2D must cancel pending 3D timers and release the cached glow texture")
 	}
 	p.Timeout(15 * time.Second).MustWait(`() => {
     const wrap = document.getElementById('knowledge-graph-visual');

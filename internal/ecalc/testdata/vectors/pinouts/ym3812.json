@@ -1,0 +1,72 @@
+{
+  "pinout": "ym3812",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "signal": 8,
+        "data": 10,
+        "nc": 4,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Yamaha YM3812, Pin Layout and Description of Pin Functions (h–i). Silicon Prawn OPL2 errata"
+        },
+        {
+          "number": "2",
+          "name": "/IRQ",
+          "type": "signal",
+          "ref": "Yamaha YM3812, Pin Layout and Description of Pin Functions (h–i). Silicon Prawn OPL2 errata"
+        },
+        {
+          "number": "4",
+          "name": "A0",
+          "type": "data",
+          "ref": "Yamaha YM3812, Pin Layout and Description of Pin Functions (h–i). Silicon Prawn OPL2 errata"
+        },
+        {
+          "number": "8",
+          "name": "NC",
+          "type": "nc",
+          "ref": "Yamaha YM3812, Pin Layout and Description of Pin Functions (h–i). Silicon Prawn OPL2 errata"
+        },
+        {
+          "number": "12",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Yamaha YM3812, Pin Layout and Description of Pin Functions (h–i). Silicon Prawn OPL2 errata"
+        },
+        {
+          "number": "13",
+          "name": "D2",
+          "type": "data",
+          "ref": "Yamaha YM3812, Pin Layout and Description of Pin Functions (h–i). Silicon Prawn OPL2 errata"
+        },
+        {
+          "number": "24",
+          "name": "φM",
+          "type": "signal",
+          "ref": "Yamaha YM3812, Pin Layout and Description of Pin Functions (h–i). Silicon Prawn OPL2 errata"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "FM synthesizer",
+          "ref": "Yamaha YM3812, Pin Layout and Description of Pin Functions (h–i). Silicon Prawn OPL2 errata"
+        },
+        {
+          "param": "interface",
+          "text": "OPL2 / YM3014",
+          "ref": "Yamaha YM3812, Pin Layout and Description of Pin Functions (h–i). Silicon Prawn OPL2 errata"
+        }
+      ]
+    }
+  ]
+}

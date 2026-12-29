@@ -139,7 +139,7 @@ function glows(positions, scene) {
         geometry.setDrawRange(0, count);
     };
 }
-function atmosphere(w, scene, post) {
+export function atmosphere(w, scene, post, inView) {
     const s = w.site,
         rnd = random(w.index + 132),
         rain = s.mood === 'rain',
@@ -175,7 +175,8 @@ function atmosphere(w, scene, post) {
                   depthWrite: false,
               }),
           );
-    let lastTime, lastX, lastZ, lastCut;
+    let lastTime, lastCut;
+    const view = new T.Matrix4(), projection = new T.Matrix4();
     weather.frustumCulled = false;
     scene.add(weather);
     const water = [];
@@ -214,21 +215,27 @@ function atmosphere(w, scene, post) {
     return (time, dt, camera, events, reduced, stage) => {
         weather.visible = !reduced && camera.position.y >= 0;
         // Wrap around the observer, but keep the wind and drops fixed in world space.
-        if (weather.visible && (lastTime !== time || lastX !== camera.position.x ||
-            lastZ !== camera.position.z || lastCut !== w.cuts.length)) {
+        if (weather.visible && (lastTime !== time || lastCut !== w.cuts.length ||
+            !view.equals(camera.matrixWorldInverse) || !projection.equals(camera.projectionMatrix))) {
             lastTime = time;
-            lastX = camera.position.x;
-            lastZ = camera.position.z;
+            view.copy(camera.matrixWorldInverse);
+            projection.copy(camera.projectionMatrix);
             lastCut = w.cuts.length;
             let next = 0;
+            // Wrap the whole weather field once. Each seed can cross at most one edge.
             const dx = (rain ? 3 : 1.3) * time;
             const dy = (rain ? -23 : snow ? -2.8 : ember ? 1.6 : -0.32) * time;
-            const left = camera.position.x - 25,
-                near = camera.position.z - 25;
+            const left = camera.position.x - 25, near = camera.position.z - 25;
+            const x0 = dx - 50 * Math.floor((dx - left) / 50);
+            const y0 = dy - 21 * Math.floor(dy / 21);
+            const z0 = 50 * Math.ceil(near / 50);
             for (let i = 0; i < seeds.length; i += 3) {
-                const x = left + ((seeds[i] + dx - left + 100) % 50);
-                const z = near + ((seeds[i + 2] - near + 100) % 50);
-                const y = (seeds[i + 1] + (dy % 21) + 21) % 21;
+                let x = seeds[i] + x0, y = seeds[i + 1] + y0, z = seeds[i + 2] + z0;
+                if (x >= left + 50) x -= 50;
+                if (y >= 21) y -= 21;
+                if (z >= near + 50) z -= 50;
+                // Include the far end of each rain streak before testing roof cover.
+                if (!inView(x, y, z, rain ? 0.48 : 0)) continue;
                 if ((rain || snow) && y < w.exposure.ceiling(x, z)) continue;
                 points[next++] = x;
                 points[next++] = y;
@@ -440,7 +447,7 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
         gunView = mountedWeapon(scene, world);
         streams = flameStreams(scene, noise, ultra);
         planes = flyover(scene);
-        weather = atmosphere(world, scene, post);
+        weather = atmosphere(world, scene, post, frame.contains);
         const night = index === 0 || index === 4;
         key.color.setHex(ultra ? (night ? 0xa9d0ff : 0xffe6bf) : 0xffdea6);
         key.intensity = ultra ? (night ? 1.32 : 1.88) : 2.45;
@@ -593,6 +600,7 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
                 camera.position.set(x, y, z);
                 camera.lookAt(tx, ty, tz);
             } else flight(camera, s.index, dt, reduced, canvas.clientWidth);
+            frame.update(camera);
             tools(null);
             if (arms) arms.root.visible = false;
             unitRoot.visible = false;

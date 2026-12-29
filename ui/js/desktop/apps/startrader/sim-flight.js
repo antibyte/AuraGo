@@ -124,7 +124,9 @@
         const A = ent.stats.accel;
         const km = 1 + (C().CRUISE_MULT - 1) * (ent.flags.cruiseT || 0);
         const cap = ent.stats.speed * km;
-        const vd = Math.min(cap, Math.sqrt(2 * A * Math.max(0, d - (stop || 0))));
+        // Brake against the target's speed along the approach, or a moving ship stays just out of reach.
+        const drift = dest.vx || dest.vy ? dest.vx * Math.cos(face) + dest.vy * Math.sin(face) : 0;
+        const vd = Math.min(cap, Math.max(0, drift + Math.sqrt(2 * A * Math.max(0, d - (stop || 0)))));
         const vf = ent.vx * Math.cos(ent.heading) + ent.vy * Math.sin(ent.heading);
         let thrust = vf < vd ? 1 : (vf > vd + 5 ? -1 : 0);
         if (thrust > 0 && Math.abs(ST.util.wrapAngle(face - ent.heading)) > 0.6) thrust = 0.2;
@@ -190,7 +192,8 @@
         if (nav.kind === 'jump') {
             dest = { kind: 'jump', id: nav.id, x: nav.x, y: nav.y };
         } else if (nav.kind === 'ship') {
-            dest = { kind: 'point', x: nav.x, y: nav.y };
+            dest = H().trackShip(sim);
+            if (!dest) return;
             stop = 180;
         } else if (nav.kind === 'field') {
             const at = ST.simMining ? ST.simMining.navPoint(sim, nav.id) : null;
@@ -225,7 +228,8 @@
             const res = requestJump(sim, world, null);
             if (!res.ok) H().msg(sim, 'startrader.sim.reason.' + res.reason, {}, 'warn');
         } else if (nav.kind === 'ship' || nav.kind === 'field') {
-            if (d <= stop + 20 && speed <= 40) {
+            const settled = nav.kind === 'ship' ? Math.hypot(p.vx - dest.vx, p.vy - dest.vy) <= 40 : speed <= 40;
+            if (d <= stop + 20 && settled) {
                 sim.autopilot = false;
                 H().msg(sim, 'startrader.sim.ap.arrived');
             }
@@ -233,6 +237,7 @@
             sim.autopilot = false;
             H().msg(sim, 'startrader.sim.ap.arrived');
             const dockNow = (p.stats.autodock > 0 || sim.flags.dockOnArrive === body.id) && body.dock;
+            if (!body.dock && world.course && world.course.target === body.id) ST.course.clear(world);
             sim.flags.dockOnArrive = null;
             if (dockNow) {
                 const res = requestDock(sim, world);

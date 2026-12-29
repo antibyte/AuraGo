@@ -42,6 +42,7 @@ type Channel struct {
 	HasAvatar     bool          `json:"has_avatar"`
 	CreatedAt     time.Time     `json:"created_at"`
 	Unseen        int           `json:"unseen"`
+	reseedGen     int64         // bumps when Include Shorts is switched on; SaveChannelPoll writes only for the generation it read
 }
 
 type JobState string
@@ -71,18 +72,20 @@ const SourceNotify = "notify"
 // Job.Reason codes: daily_limit, too_long, not_published, no_captions, llm_failed, invalid_summary,
 // transcript_failed, disabled. Store.DueJobs returns queued rows only.
 type Job struct {
-	VideoID       string        `json:"video_id"`
-	State         JobState      `json:"state"`
-	Reason        string        `json:"reason,omitempty"`
-	Attempts      int           `json:"attempts"`
-	CaptionTries  int           `json:"caption_tries"`
-	Manual        bool          `json:"manual"`
-	Source        string        `json:"source,omitempty"`
-	NextRunAt     time.Time     `json:"next_run_at"`
-	Delivery      DeliveryState `json:"delivery,omitempty"`
-	DeliveryError string        `json:"delivery_error,omitempty"`
-	CreatedAt     time.Time     `json:"created_at"`
-	UpdatedAt     time.Time     `json:"updated_at"`
+	VideoID        string        `json:"video_id"`
+	State          JobState      `json:"state"`
+	Reason         string        `json:"reason,omitempty"`
+	Attempts       int           `json:"attempts"`
+	CaptionTries   int           `json:"caption_tries"`
+	Manual         bool          `json:"manual"`
+	Source         string        `json:"source,omitempty"`
+	NextRunAt      time.Time     `json:"next_run_at"`
+	Delivery       DeliveryState `json:"delivery,omitempty"`
+	DeliveryError  string        `json:"delivery_error,omitempty"`
+	CreatedAt      time.Time     `json:"created_at"`
+	UpdatedAt      time.Time     `json:"updated_at"`
+	DeliveryNextAt time.Time     `json:"-"` // when the single delivery retry becomes due
+	FinishedAt     time.Time     `json:"-"` // when the job reached a terminal state; base of the manual cooldown
 }
 
 type SummaryPoint struct {
@@ -243,6 +246,7 @@ type Transcript struct {
 	Segments []Segment
 	Language string
 	Source   string
+	Duration int // known video length in seconds; 0 when no source reported one
 }
 
 type TranscriptSource interface {

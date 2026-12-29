@@ -385,7 +385,12 @@
         overlay.addEventListener('click', event => { if (event.target === overlay) close(); });
     }
 
-    function showContextMenu(x, y, items, opener) {
+    function showContextMenu(x, y, items, options) {
+        const focusing = options?.focusMenu !== false;
+        const opener = focusing && options?.opener?.isConnected ? options.opener : null;
+        const focused = opener || document.activeElement;
+        const trigger = focused && focused !== document.body && typeof focused.focus === 'function'
+            && !(state.contextMenu && state.contextMenu.contains(focused)) ? focused : null;
         closeContextMenu(true);
         items = normalizeContextMenuItems(items);
         if (!items.length) return;
@@ -425,21 +430,69 @@
         menu.style.top = Math.max(8, Math.min(y, usableBottom - rect.height)) + 'px';
         animateThen(menu, 'vd-context-menu-opening', themeMotionMs('menuOpen'));
         desktopSound('menu.open');
+        // Keyboard use: the first enabled entry takes the focus, arrows/Home/End come from closeContextMenuOnEscape,
+        // Tab cycles inside the open menu, and Escape or choosing an entry returns the focus to the opener.
+        const entries = () => [...menu.querySelectorAll('.vd-context-item:not(:disabled)')].filter(el => el.offsetParent !== null);
         menu.querySelectorAll('[data-context-action]').forEach(btn => {
             btn.addEventListener('click', () => {
                 const item = actions.get(btn.dataset.contextAction);
-                closeContextMenu();
+                closeContextMenu(); // returns the focus to the opener
                 if (item && item.action) item.action();
             });
         });
+        if (focusing) {
+            const first = entries()[0];
+            if (first) first.focus({ preventScroll: true });
+            else { menu.tabIndex = -1; menu.focus({ preventScroll: true }); }
+        }
+        const onMenuKeydown = event => {
+            if (!state.contextMenu || state.contextMenu !== menu) return;
+            state.contextMenuPointerOutside = false; // a key press is not a pointer dismissal
+            if (event.key === 'Tab') {
+                const items = entries();
+                event.preventDefault();
+                if (!items.length) { menu.focus({ preventScroll: true }); return; }
+                const current = items.indexOf(document.activeElement);
+                const step = event.shiftKey ? -1 : 1;
+                const next = current < 0 ? (event.shiftKey ? items.length - 1 : 0) : (current + step + items.length) % items.length;
+                items[next].focus({ preventScroll: true });
+                return;
+            }
+            if (event.key === 'Escape') {
+                // Consume Escape before the shell's document handler closes the menu itself; closeContextMenu
+                // returns the focus to the opener.
+                event.preventDefault();
+                if (typeof closeContextMenuOnEscape === 'function') closeContextMenuOnEscape(event);
+                else closeContextMenu();
+                return;
+            }
+            if (typeof closeContextMenuOnEscape === 'function') closeContextMenuOnEscape(event);
+        };
+        const onMenuPointerDown = event => {
+            if (!state.contextMenu || state.contextMenu !== menu) return;
+            state.contextMenuPointerOutside = !menu.contains(event.target);
+        };
         state.contextMenu = menu;
         reportShellMenus();
-        state.contextMenuKeydown = closeContextMenuOnEscape;
-        document.addEventListener('keydown', closeContextMenuOnEscape);
+        state.contextMenuTrigger = focusing ? trigger : null;
+        state.contextMenuPointerOutside = false;
         if (opener) {
             state.contextMenuOpener = opener;
             opener.setAttribute('aria-expanded', 'true');
-            menu.querySelector('.vd-context-item:not(:disabled)')?.focus({ preventScroll: true });
+        }
+        if (focusing) {
+            // The keyboard must keep working when the focus leaves the menu (a click on a separator or a disabled
+            // entry moves it to the body), so the handler listens on the document in the capture phase, before the
+            // shell's own document handler. The guard keeps it to this menu; closeContextMenu removes both listeners.
+            state.contextMenuKeydown = onMenuKeydown;
+            state.contextMenuPointerDown = onMenuPointerDown;
+            document.addEventListener('keydown', onMenuKeydown, true);
+            document.addEventListener('pointerdown', onMenuPointerDown, true);
+        } else {
+            // SDK menus keep the keyboard in the frame: no document listener, no focus trigger, no focus return.
+            state.contextMenuKeydown = null;
+            state.contextMenuPointerDown = null;
+            menu.addEventListener('keydown', onMenuKeydown);
         }
     }
 
@@ -539,6 +592,7 @@
         }
         if (appId) {
             const appIsBuiltin = isBuiltinApp(appId);
+            items.push({ label: t('desktop.look_change_icon'), icon: 'image', action: () => openApp('icons', { targetApp: appId }) });
             items.push({ id: 'delete-app', label: t('desktop.context_delete_app'), icon: 'trash', fallback: 'X', disabled: appIsBuiltin, danger: true, action: () => deleteDesktopApps(desktopBatchAppIds(btn)) });
         }
         if (kind !== 'dashboard') {
@@ -563,6 +617,7 @@
             { id: 'app-windows', label: t('desktop.window_app_list'), icon: 'grid', fallback: 'W', disabled: !hasWindows,
                 action: () => openDesktopWindowOverview({ mode: 'app-group', appId, opener: overviewOpener }) },
             { label: t('desktop.context_add_to_desktop'), icon: 'desktop', fallback: 'D', action: () => addDesktopShortcut(appId) },
+            { label: t('desktop.look_change_icon'), icon: 'image', action: () => openApp('icons', { targetApp: appId }) },
             { separator: true },
             pinned
                 ? { label: t('desktop.unpin_from_dock'), icon: 'pin', fallback: '-', disabled: desktopReadonly(), action: () => toggleDockPin(appId) }
@@ -574,7 +629,7 @@
             items.push({ separator: true }, { label: t('desktop.context_delete_app'), icon: 'trash', fallback: 'X', danger: true, action: () => deleteDesktopApp(appId) });
         }
         const pin = overviewOpener?.closest('#vd-taskbar-overflow [data-pin-app-id]');
-        showContextMenu(event.clientX, event.clientY, items, pin);
+        showContextMenu(event.clientX, event.clientY, items, { opener: pin });
     }
 
     function showWidgetContextMenu(event, widget) {
@@ -1654,6 +1709,13 @@
         }
         if (appId === 'sheets' && window.SheetsApp && typeof window.SheetsApp.render === 'function') {
             return window.SheetsApp.render(contentEl(id), id, officeAppContext(context));
+        }
+        if (appId === 'icons' || appId === 'fonts') {
+            return window.DesktopAppearanceApp.render(contentEl(id), id, appId, {
+                api, esc, t, state, fmtBytes, settingValue, saveDesktopPreference, loadBootstrap, desktopReadonly,
+                iconMarkup, iconForApp, appName, userFacingApps, appearanceURL, desktopIconIndex, linuxIconFile,
+                desktopFontFamily, confirmDialog, openApp, targetApp: context.targetApp
+            });
         }
         if (appId === 'settings') {
             if (!window.SettingsApp) {

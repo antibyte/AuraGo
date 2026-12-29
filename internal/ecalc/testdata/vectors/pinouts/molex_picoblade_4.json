@@ -1,0 +1,44 @@
+{
+  "pinout": "molex_picoblade_4",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "io": 4
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "1",
+          "type": "io",
+          "ref": "Molex PicoBlade 1.25, series 53398 vertical SMT sales drawing, sheets 1–2 and 51021 mating housing"
+        },
+        {
+          "number": "3",
+          "name": "3",
+          "type": "io",
+          "ref": "Molex PicoBlade 1.25, series 53398 vertical SMT sales drawing, sheets 1–2 and 51021 mating housing"
+        },
+        {
+          "number": "4",
+          "name": "4",
+          "type": "io",
+          "ref": "Molex PicoBlade 1.25, series 53398 vertical SMT sales drawing, sheets 1–2 and 51021 mating housing"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "1.25 mm · 53398 / 51021",
+          "ref": "Molex PicoBlade 1.25, series 53398 vertical SMT sales drawing, sheets 1–2 and 51021 mating housing"
+        },
+        {
+          "param": "interface",
+          "text": "Crimp",
+          "ref": "Molex PicoBlade 1.25, series 53398 vertical SMT sales drawing, sheets 1–2 and 51021 mating housing"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,77 @@
+{
+  "pinout": "z80_dma",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "data": 24,
+        "signal": 14,
+        "power": 1,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "A5",
+          "type": "data",
+          "ref": "Zilog Z8410 Z80 DMA, 1982 Zilog Data Book, figure 2"
+        },
+        {
+          "number": "7",
+          "name": "CLK",
+          "type": "signal",
+          "ref": "Zilog Z8410 Z80 DMA, 1982 Zilog Data Book, figure 2"
+        },
+        {
+          "number": "11",
+          "name": "+5V",
+          "type": "power",
+          "ref": "Zilog Z8410 Z80 DMA, 1982 Zilog Data Book, figure 2"
+        },
+        {
+          "number": "20",
+          "name": "A12",
+          "type": "data",
+          "ref": "Zilog Z8410 Z80 DMA, 1982 Zilog Data Book, figure 2"
+        },
+        {
+          "number": "21",
+          "name": "A11",
+          "type": "data",
+          "ref": "Zilog Z8410 Z80 DMA, 1982 Zilog Data Book, figure 2"
+        },
+        {
+          "number": "30",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Zilog Z8410 Z80 DMA, 1982 Zilog Data Book, figure 2"
+        },
+        {
+          "number": "31",
+          "name": "D4",
+          "type": "data",
+          "ref": "Zilog Z8410 Z80 DMA, 1982 Zilog Data Book, figure 2"
+        },
+        {
+          "number": "40",
+          "name": "A6",
+          "type": "data",
+          "ref": "Zilog Z8410 Z80 DMA, 1982 Zilog Data Book, figure 2"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "DMA controller",
+          "ref": "Zilog Z8410 Z80 DMA, 1982 Zilog Data Book, figure 2"
+        },
+        {
+          "param": "interface",
+          "text": "Z80",
+          "ref": "Zilog Z8410 Z80 DMA, 1982 Zilog Data Book, figure 2"
+        }
+      ]
+    }
+  ]
+}

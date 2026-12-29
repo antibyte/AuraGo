@@ -306,6 +306,7 @@ needs('sky-dark-and-seamless', ['view3d-sky'], () => {
     assert.ok(cap && Number(cap[1]) <= 0.15, 'the nebula may not exceed a dim luminance cap (space stays mostly dark)');
     assert.ok(/ST\.skyPalette\.of\(pal\)/.test(s) && /sc\.base/.test(s), 'the sky base does not come from the shared sky palette');
     const st = src['view3d-star'], disc = st.slice(st.indexOf('const DISC_FRAG'), st.indexOf('const BELT_Y'));
+    assert.ok(st.includes('exp(-offset * offset)') && !st.includes('pow((el - 0.90)'), 'the signed prominence offset is squared without pow');
     assert.ok(/\* \(0\.[0-9]+ \+ 0\.[0-9]+ \* pow\(mu/.test(disc) && /PlaneGeometry\(2, 2\)/.test(st) && /smoothstep\(0.93, 1.03, r\)/.test(disc), 'the star disc lost its limb darkening, its soft edge or its camera-facing quad');
     assert.ok(/uColor/.test(disc) && /heat \* pow\(mu/.test(disc) && /exp\(-x \* /.test(disc) && /pn\(ang/.test(disc) && /DISC_Q/.test(st), 'the star disc lost its hot core, its limb colour or its corona with streamers');
     const peak = Number(/vec3\(1\.0, 0\.97, 0\.9\) \* ([0-9.]+), heat/.exec(disc)[1]);

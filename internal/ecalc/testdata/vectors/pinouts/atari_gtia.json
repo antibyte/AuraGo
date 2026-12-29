@@ -1,0 +1,90 @@
+{
+  "pinout": "atari_gtia",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "data": 16,
+        "ground": 1,
+        "signal": 18,
+        "io": 4,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "A1",
+          "type": "data",
+          "ref": "Atari 800XL Field Service Manual, Rev. 2, figure 1-5, GTIA"
+        },
+        {
+          "number": "3",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "Atari 800XL Field Service Manual, Rev. 2, figure 1-5, GTIA"
+        },
+        {
+          "number": "8",
+          "name": "T0",
+          "type": "signal",
+          "ref": "Atari 800XL Field Service Manual, Rev. 2, figure 1-5, GTIA"
+        },
+        {
+          "number": "11",
+          "name": "T3",
+          "type": "signal",
+          "ref": "Atari 800XL Field Service Manual, Rev. 2, figure 1-5, GTIA"
+        },
+        {
+          "number": "12",
+          "name": "S0",
+          "type": "io",
+          "ref": "Atari 800XL Field Service Manual, Rev. 2, figure 1-5, GTIA"
+        },
+        {
+          "number": "20",
+          "name": "AN2",
+          "type": "data",
+          "ref": "Atari 800XL Field Service Manual, Rev. 2, figure 1-5, GTIA"
+        },
+        {
+          "number": "21",
+          "name": "COL",
+          "type": "signal",
+          "ref": "Atari 800XL Field Service Manual, Rev. 2, figure 1-5, GTIA"
+        },
+        {
+          "number": "27",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Atari 800XL Field Service Manual, Rev. 2, figure 1-5, GTIA"
+        },
+        {
+          "number": "31",
+          "name": "LUM3",
+          "type": "signal",
+          "ref": "Atari 800XL Field Service Manual, Rev. 2, figure 1-5, GTIA"
+        },
+        {
+          "number": "40",
+          "name": "A2",
+          "type": "data",
+          "ref": "Atari 800XL Field Service Manual, Rev. 2, figure 1-5, GTIA"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Graphics interface",
+          "ref": "Atari 800XL Field Service Manual, Rev. 2, figure 1-5, GTIA"
+        },
+        {
+          "param": "interface",
+          "text": "Atari 8-bit / ANTIC",
+          "ref": "Atari 800XL Field Service Manual, Rev. 2, figure 1-5, GTIA"
+        }
+      ]
+    }
+  ]
+}

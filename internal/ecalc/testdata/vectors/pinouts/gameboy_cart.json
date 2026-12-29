@@ -1,0 +1,77 @@
+{
+  "pinout": "gameboy_cart",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "signal": 6,
+        "data": 24,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VDD",
+          "type": "power",
+          "ref": "GBDev Pan Docs, External Connectors · Nintendo Game Boy service manual"
+        },
+        {
+          "number": "2",
+          "name": "PHI",
+          "type": "signal",
+          "ref": "GBDev Pan Docs, External Connectors · Nintendo Game Boy service manual"
+        },
+        {
+          "number": "6",
+          "name": "A0",
+          "type": "data",
+          "ref": "GBDev Pan Docs, External Connectors · Nintendo Game Boy service manual"
+        },
+        {
+          "number": "9",
+          "name": "A3",
+          "type": "data",
+          "ref": "GBDev Pan Docs, External Connectors · Nintendo Game Boy service manual"
+        },
+        {
+          "number": "16",
+          "name": "A10",
+          "type": "data",
+          "ref": "GBDev Pan Docs, External Connectors · Nintendo Game Boy service manual"
+        },
+        {
+          "number": "17",
+          "name": "A11",
+          "type": "data",
+          "ref": "GBDev Pan Docs, External Connectors · Nintendo Game Boy service manual"
+        },
+        {
+          "number": "25",
+          "name": "D3",
+          "type": "data",
+          "ref": "GBDev Pan Docs, External Connectors · Nintendo Game Boy service manual"
+        },
+        {
+          "number": "32",
+          "name": "GND",
+          "type": "ground",
+          "ref": "GBDev Pan Docs, External Connectors · Nintendo Game Boy service manual"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "32 × 1 · 1.5 mm",
+          "ref": "GBDev Pan Docs, External Connectors · Nintendo Game Boy service manual"
+        },
+        {
+          "param": "interface",
+          "text": "DMG / CGB",
+          "ref": "GBDev Pan Docs, External Connectors · Nintendo Game Boy service manual"
+        }
+      ]
+    }
+  ]
+}

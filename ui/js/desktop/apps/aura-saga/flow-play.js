@@ -355,6 +355,7 @@
             const before = state;
             const accepted = res.state !== before;
             state = res.state;
+            if (before.talk && (!state.talk || before.talk.person !== state.talk.person)) flowInput.resetTalk();
             const steps = (Array.isArray(lead) ? lead : []).concat(plan(res.events, command, SG.state.chapterId(pack, before)));
             if (accepted) {
                 const heading = steps.some(function (s) { return s.s === 'heading'; });
@@ -376,7 +377,7 @@
             actions.render(Object.assign({}, offerSet, { mode: 'beat' }), { ctx: ctx() });
         }
 
-        function alive() { return started && !disposed && !ended; }
+        function alive() { return started && !disposed && !ended && !queue.paused(); }
 
         function canAct() { return alive() && !view; }
 
@@ -408,6 +409,7 @@
             if (res.state !== state && command && command.verb !== 'choose') lastId = id;
             armIdle();
             beginTurn(res, command, command && command.verb === 'choose');
+            return res.events;
         }
 
         function runOffer(offer) {
@@ -435,7 +437,7 @@
         }
 
         function pick(index) {
-            if (!started || disposed) return;
+            if (!started || disposed || queue.paused()) return;
             if (ended) {
                 if (index === 0) session.flow.openStory(pack.id, 'new');
                 else session.flow.toShelf();
@@ -474,6 +476,7 @@
             }
             if (k === 'Escape') {
                 flowInput.cancel();
+                input.cancelPending();
                 if (actions.pending()) actions.cancel();
                 else if (m === 'talk' && offerSet.leave && offerSet.leave.enabled !== false) runOffer(offerSet.leave);
                 else session.flow.openMenu('main');
@@ -635,6 +638,7 @@
             pause: function () {
                 if (!started || disposed) return;
                 queue.pause();
+                input.cancelPending();
                 flowInput.cancel();
                 session.narrator.stop();
                 if (idleCancel) idleCancel();

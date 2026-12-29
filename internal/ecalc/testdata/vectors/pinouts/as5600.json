@@ -1,0 +1,65 @@
+{
+  "pinout": "as5600",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 2,
+        "signal": 4,
+        "ground": 1,
+        "data": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VDD5V",
+          "type": "power",
+          "ref": "ams AS5600 datasheet, Fig. 3 SOIC pin-out and pin description"
+        },
+        {
+          "number": "3",
+          "name": "OUT",
+          "type": "signal",
+          "ref": "ams AS5600 datasheet, Fig. 3 SOIC pin-out and pin description"
+        },
+        {
+          "number": "4",
+          "name": "GND",
+          "type": "ground",
+          "ref": "ams AS5600 datasheet, Fig. 3 SOIC pin-out and pin description"
+        },
+        {
+          "number": "5",
+          "name": "PGO",
+          "type": "signal",
+          "ref": "ams AS5600 datasheet, Fig. 3 SOIC pin-out and pin description"
+        },
+        {
+          "number": "6",
+          "name": "SDA",
+          "type": "data",
+          "ref": "ams AS5600 datasheet, Fig. 3 SOIC pin-out and pin description"
+        },
+        {
+          "number": "8",
+          "name": "DIR",
+          "type": "signal",
+          "ref": "ams AS5600 datasheet, Fig. 3 SOIC pin-out and pin description"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "SOIC-8",
+          "ref": "ams AS5600 datasheet, Fig. 3 SOIC pin-out and pin description"
+        },
+        {
+          "param": "interface",
+          "text": "I²C / PWM / analogue",
+          "ref": "ams AS5600 datasheet, Fig. 3 SOIC pin-out and pin description"
+        }
+      ]
+    }
+  ]
+}

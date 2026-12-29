@@ -1,0 +1,45 @@
+{
+  "pinout": "ad633",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 6,
+        "power": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "X1",
+          "type": "signal",
+          "ref": "Analog Devices AD633, Fig. 2 and Table 4 8-lead PDIP, p. 5"
+        },
+        {
+          "number": "5",
+          "name": "-VS",
+          "type": "power",
+          "ref": "Analog Devices AD633, Fig. 2 and Table 4 8-lead PDIP, p. 5"
+        },
+        {
+          "number": "8",
+          "name": "+VS",
+          "type": "power",
+          "ref": "Analog Devices AD633, Fig. 2 and Table 4 8-lead PDIP, p. 5"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "PDIP-8",
+          "ref": "Analog Devices AD633, Fig. 2 and Table 4 8-lead PDIP, p. 5"
+        },
+        {
+          "param": "interface",
+          "text": "X × Y / 10 V + Z",
+          "ref": "Analog Devices AD633, Fig. 2 and Table 4 8-lead PDIP, p. 5"
+        }
+      ]
+    }
+  ]
+}

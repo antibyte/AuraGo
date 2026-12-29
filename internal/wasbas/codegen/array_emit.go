@@ -33,6 +33,10 @@ func (fc *fctx) emitArrayKernel(k *arrayKernel) {
 	}
 	switch {
 	case k.fused:
+	case k.acc != nil:
+		fc.emitReduction(k)
+	case k.mapExpr != nil:
+		fc.emitMap(k)
 	case len(k.ops) == 0:
 		fc.emitBulk(k)
 	default:
@@ -41,7 +45,7 @@ func (fc *fctx) emitArrayKernel(k *arrayKernel) {
 	fc.finalIndex(u)
 	a.LocalSet(fc.local[u.iv])
 	for _, p := range u.loop.Header.Params {
-		if p != u.iv {
+		if p != u.iv && p != k.acc {
 			fc.finalIndex(k.span)
 			a.LocalSet(fc.local[p])
 		}
@@ -78,13 +82,62 @@ func (fc *fctx) emitBulk(k *arrayKernel) {
 		a.If(wasm.BlockEmpty)
 	}
 	h := fc.heapIdx(k.store)
+	if u.limit != nil && k.load != nil {
+		// Short dynamic copies (including fannkuch's rotations) are faster inline than V8's array.copy call.
+		fc.get(u.limit)
+		a.I32Const(u.start + 15)
+		a.Op(wasm.OpI32GeS)
+		a.If(wasm.BlockEmpty)
+		fc.get(k.store.Args[0])
+		a.I32Const(u.start)
+		fc.get(k.load.Args[0])
+		a.I32Const(u.start + k.srcDelta)
+		fc.get(u.limit)
+		a.I32Const(1 - u.start)
+		a.Op(wasm.OpI32Add)
+		a.ArrayCopy(h, h)
+		a.Else()
+		idx := fc.temp(wasm.I32, 0)
+		packed, signed := packedRead(k.store.Heap)
+		a.I32Const(u.start)
+		a.LocalSet(idx)
+		a.Loop(wasm.BlockEmpty)
+		fc.get(k.store.Args[0])
+		a.LocalGet(idx)
+		fc.get(k.load.Args[0])
+		a.LocalGet(idx)
+		if k.srcDelta != 0 {
+			a.I32Const(k.srcDelta)
+			a.Op(wasm.OpI32Add)
+		}
+		switch {
+		case !packed:
+			a.ArrayGet(h)
+		case signed:
+			a.ArrayGetS(h)
+		default:
+			a.ArrayGetU(h)
+		}
+		a.ArraySet(h)
+		a.LocalGet(idx)
+		a.I32Const(1)
+		a.Op(wasm.OpI32Add)
+		a.LocalTee(idx)
+		fc.get(u.limit)
+		a.Op(wasm.OpI32LeS)
+		a.BrIf(0)
+		a.End()
+		a.End()
+		a.End()
+		return
+	}
 	fc.get(k.store.Args[0])
 	a.I32Const(u.start)
 	if k.load == nil {
 		fc.kernelOperand(k.store.Args[2])
 	} else {
 		fc.get(k.load.Args[0])
-		a.I32Const(u.start)
+		a.I32Const(u.start + k.srcDelta)
 	}
 	if u.limit == nil {
 		a.I32Const(u.end - u.start)
@@ -104,20 +157,314 @@ func (fc *fctx) emitBulk(k *arrayKernel) {
 }
 
 type vectorOps struct {
-	lanes                                  int32
-	splat, extract, replace, add, sub, mul uint32
+	lanes                                                    int32
+	splat, extract, replace, add, sub, mul, div, abs, neg, sqrt uint32
 }
 
 func vectorFor(t ir.Type) vectorOps {
 	switch t.Kind {
 	case ir.KI32:
-		return vectorOps{4, wasm.I32x4Splat, wasm.I32x4ExtractLane, wasm.I32x4ReplaceLane, wasm.I32x4Add, wasm.I32x4Sub, wasm.I32x4Mul}
+		return vectorOps{4, wasm.I32x4Splat, wasm.I32x4ExtractLane, wasm.I32x4ReplaceLane,
+			wasm.I32x4Add, wasm.I32x4Sub, wasm.I32x4Mul, 0, 0, wasm.I32x4Neg, 0}
 	case ir.KF32:
-		return vectorOps{4, wasm.F32x4Splat, wasm.F32x4ExtractLane, wasm.F32x4ReplaceLane, wasm.F32x4Add, wasm.F32x4Sub, wasm.F32x4Mul}
+		return vectorOps{4, wasm.F32x4Splat, wasm.F32x4ExtractLane, wasm.F32x4ReplaceLane,
+			wasm.F32x4Add, wasm.F32x4Sub, wasm.F32x4Mul, wasm.F32x4Div, wasm.F32x4Abs, wasm.F32x4Neg, wasm.F32x4Sqrt}
 	case ir.KF64:
-		return vectorOps{2, wasm.F64x2Splat, wasm.F64x2ExtractLane, wasm.F64x2ReplaceLane, wasm.F64x2Add, wasm.F64x2Sub, wasm.F64x2Mul}
+		return vectorOps{2, wasm.F64x2Splat, wasm.F64x2ExtractLane, wasm.F64x2ReplaceLane,
+			wasm.F64x2Add, wasm.F64x2Sub, wasm.F64x2Mul, wasm.F64x2Div, wasm.F64x2Abs, wasm.F64x2Neg, wasm.F64x2Sqrt}
 	}
 	return vectorOps{lanes: 1}
+}
+
+func (fc *fctx) emitReduction(k *arrayKernel) {
+	u, a := k.span, &fc.a
+	h := fc.g.typeIdx[k.accHeap]
+	accT := k.acc.Type
+	wt := fc.g.valType(accT)
+	addOp := wasm.OpI32Add
+	if accT.Kind == ir.KI64 {
+		addOp = wasm.OpI64Add
+	}
+	idx := fc.temp(wasm.I32, 0)
+	var accs [4]uint32
+	for j := range accs {
+		accs[j] = fc.temp(wt, 1+j)
+		if accT.Kind == ir.KI32 {
+			a.I32Const(0)
+		} else {
+			a.I64Const(0)
+		}
+		a.LocalSet(accs[j])
+	}
+	var emitTerm func(v *ir.Value, off int32)
+	emitTerm = func(v *ir.Value, off int32) {
+		switch {
+		case invariant(v, u.loop):
+			fc.kernelOperand(v)
+		case v.Op == ir.OpDataGet:
+			fc.get(v.Args[0])
+			a.LocalGet(idx)
+			if off > 0 {
+				a.I32Const(off)
+				a.Op(wasm.OpI32Add)
+			}
+			a.ArrayGet(h)
+		case v.Op == ir.OpNeg:
+			if v.Type.Kind == ir.KI32 {
+				a.I32Const(0)
+			} else {
+				a.I64Const(0)
+			}
+			emitTerm(v.Args[0], off)
+			ops, _ := binOpcode(ir.OpSub)
+			a.Op(ops[kidx(v.Type)])
+		case v.Op == ir.OpExtendS:
+			emitTerm(v.Args[0], off)
+			a.Op(wasm.OpI64ExtendI32S)
+		case v.Op == ir.OpExtendU:
+			emitTerm(v.Args[0], off)
+			a.Op(wasm.OpI64ExtendI32U)
+		default:
+			emitTerm(v.Args[0], off)
+			emitTerm(v.Args[1], off)
+			ops, _ := binOpcode(v.Op)
+			a.Op(ops[kidx(v.Type)])
+		}
+	}
+	hasGroup := func(width int32) {
+		a.LocalGet(idx)
+		fc.get(u.limit)
+		if width > 1 {
+			a.I32Const(width - 1)
+			a.Op(wasm.OpI32Sub)
+		}
+		a.Op(wasm.OpI32LeS)
+	}
+	runLoop := func(start, end int32, width int32) {
+		if u.limit == nil || width > 1 {
+			a.I32Const(start)
+			a.LocalSet(idx)
+		}
+		if u.limit != nil {
+			hasGroup(width)
+			a.If(wasm.BlockEmpty)
+		}
+		a.Loop(wasm.BlockEmpty)
+		for j := int32(0); j < width; j++ {
+			a.LocalGet(accs[j])
+			emitTerm(k.term, j)
+			a.Op(addOp)
+			a.LocalSet(accs[j])
+		}
+		a.LocalGet(idx)
+		a.I32Const(width)
+		a.Op(wasm.OpI32Add)
+		if u.limit == nil {
+			a.LocalTee(idx)
+			a.I32Const(end)
+			a.Op(wasm.OpI32LtS)
+		} else {
+			a.LocalSet(idx)
+			hasGroup(width)
+		}
+		a.BrIf(0)
+		a.End()
+		if u.limit != nil {
+			a.End()
+		}
+	}
+	if u.limit != nil {
+		runLoop(u.start, 0, 4)
+		runLoop(0, 0, 1)
+	} else {
+		n := u.end - u.start
+		split := u.end - n%4
+		runLoop(u.start, split, 4)
+		if split != u.end {
+			runLoop(split, u.end, 1)
+		}
+	}
+	fc.get(k.acc)
+	a.LocalGet(accs[0])
+	a.LocalGet(accs[1])
+	a.Op(addOp)
+	a.LocalGet(accs[2])
+	a.LocalGet(accs[3])
+	a.Op(addOp)
+	a.Op(addOp)
+	a.Op(addOp)
+	a.LocalSet(fc.local[k.acc])
+}
+
+func (fc *fctx) emitMap(k *arrayKernel) {
+	u, a := k.span, &fc.a
+	h := fc.heapIdx(k.store)
+	dst := k.store.Args[0]
+	elemT := k.store.Args[2].Type
+	vec := vectorOps{lanes: 1}
+	if fc.g.o.SIMD && (u.limit != nil || u.end-u.start >= 16) {
+		vec = vectorFor(elemT)
+	}
+	vector := vec.lanes > 1
+	if vector {
+		fc.vectorized = true
+	}
+	idx := fc.temp(wasm.I32, 0)
+	wt := fc.g.valType(elemT)
+	if vector {
+		wt = wasm.V128
+	}
+	outLocal := fc.temp(wt, 1)
+	var emitScalar func(v *ir.Value, lane int32)
+	emitScalar = func(v *ir.Value, lane int32) {
+		switch {
+		case invariant(v, u.loop):
+			fc.kernelOperand(v)
+		case v.Op == ir.OpDataGet:
+			fc.get(v.Args[0])
+			a.LocalGet(idx)
+			if lane > 0 {
+				a.I32Const(lane)
+				a.Op(wasm.OpI32Add)
+			}
+			a.ArrayGet(h)
+		case v.Op == ir.OpNeg:
+			if elemT.Kind == ir.KI32 {
+				a.I32Const(0)
+				emitScalar(v.Args[0], lane)
+				a.Op(wasm.OpI32Sub)
+			} else if elemT.Kind == ir.KF32 {
+				emitScalar(v.Args[0], lane)
+				a.Op(wasm.OpF32Neg)
+			} else {
+				emitScalar(v.Args[0], lane)
+				a.Op(wasm.OpF64Neg)
+			}
+		case v.Op == ir.OpSqrt, v.Op == ir.OpAbsF:
+			emitScalar(v.Args[0], lane)
+			ops, _ := unOpcode(v.Op)
+			a.Op(ops[kidx(elemT)-2])
+		default:
+			emitScalar(v.Args[0], lane)
+			emitScalar(v.Args[1], lane)
+			ops, _ := binOpcode(v.Op)
+			a.Op(ops[kidx(elemT)])
+		}
+	}
+	var emitVec func(v *ir.Value)
+	emitVec = func(v *ir.Value) {
+		switch {
+		case invariant(v, u.loop):
+			fc.kernelOperand(v)
+			a.SIMD(vec.splat)
+		case v.Op == ir.OpDataGet:
+			for lane := int32(0); lane < vec.lanes; lane++ {
+				emitScalar(v, lane)
+				if lane == 0 {
+					a.SIMD(vec.splat)
+				} else {
+					a.SIMDLane(vec.replace, byte(lane))
+				}
+			}
+		case v.Op == ir.OpNeg:
+			emitVec(v.Args[0])
+			a.SIMD(vec.neg)
+		case v.Op == ir.OpAbsF:
+			emitVec(v.Args[0])
+			a.SIMD(vec.abs)
+		case v.Op == ir.OpSqrt:
+			emitVec(v.Args[0])
+			a.SIMD(vec.sqrt)
+		default:
+			emitVec(v.Args[0])
+			emitVec(v.Args[1])
+			switch v.Op {
+			case ir.OpAdd:
+				a.SIMD(vec.add)
+			case ir.OpSub:
+				a.SIMD(vec.sub)
+			case ir.OpMul:
+				a.SIMD(vec.mul)
+			case ir.OpDivF:
+				a.SIMD(vec.div)
+			}
+		}
+	}
+	hasGroup := func(width int32) {
+		a.LocalGet(idx)
+		fc.get(u.limit)
+		if width > 1 {
+			a.I32Const(width - 1)
+			a.Op(wasm.OpI32Sub)
+		}
+		a.Op(wasm.OpI32LeS)
+	}
+	runLoop := func(start, end int32, useVec bool) {
+		width := int32(1)
+		if useVec {
+			width = vec.lanes
+		}
+		if u.limit == nil || width > 1 {
+			a.I32Const(start)
+			a.LocalSet(idx)
+		}
+		if u.limit != nil {
+			hasGroup(width)
+			a.If(wasm.BlockEmpty)
+		}
+		a.Loop(wasm.BlockEmpty)
+		if useVec {
+			emitVec(k.mapExpr)
+			a.LocalSet(outLocal)
+			for lane := int32(0); lane < width; lane++ {
+				fc.get(dst)
+				a.LocalGet(idx)
+				if lane > 0 {
+					a.I32Const(lane)
+					a.Op(wasm.OpI32Add)
+				}
+				a.LocalGet(outLocal)
+				a.SIMDLane(vec.extract, byte(lane))
+				a.ArraySet(h)
+			}
+		} else {
+			fc.get(dst)
+			a.LocalGet(idx)
+			emitScalar(k.mapExpr, 0)
+			a.ArraySet(h)
+		}
+		a.LocalGet(idx)
+		a.I32Const(width)
+		a.Op(wasm.OpI32Add)
+		if u.limit == nil {
+			a.LocalTee(idx)
+			a.I32Const(end)
+			a.Op(wasm.OpI32LtS)
+		} else {
+			a.LocalSet(idx)
+			hasGroup(width)
+		}
+		a.BrIf(0)
+		a.End()
+		if u.limit != nil {
+			a.End()
+		}
+	}
+	if u.limit != nil {
+		if vector {
+			runLoop(u.start, 0, true)
+		}
+		runLoop(0, 0, false)
+	} else if vector {
+		n := u.end - u.start
+		split := u.end - n%vec.lanes
+		runLoop(u.start, split, true)
+		if split != u.end {
+			runLoop(split, u.end, false)
+		}
+	} else {
+		runLoop(u.start, u.end, false)
+	}
 }
 
 func (fc *fctx) emitUpdates(k *arrayKernel) {
@@ -202,6 +549,22 @@ func (fc *fctx) emitGroups(k *arrayKernel, vec vectorOps, start, end int32, grou
 		case v.Op == ir.OpDataGet:
 			address(v.Args[0], j, lane)
 			a.ArrayGet(h)
+		case v.Op == ir.OpNeg:
+			if v.Type.Kind == ir.KI32 {
+				a.I32Const(0)
+				element(v.Args[0], j, lane)
+				a.Op(wasm.OpI32Sub)
+			} else if v.Type.Kind == ir.KF32 {
+				element(v.Args[0], j, lane)
+				a.Op(wasm.OpF32Neg)
+			} else {
+				element(v.Args[0], j, lane)
+				a.Op(wasm.OpF64Neg)
+			}
+		case v.Op == ir.OpSqrt, v.Op == ir.OpAbsF:
+			element(v.Args[0], j, lane)
+			ops, _ := unOpcode(v.Op)
+			a.Op(ops[kidx(v.Type)-2])
 		default:
 			element(v.Args[0], j, lane)
 			element(v.Args[1], j, lane)
@@ -319,6 +682,36 @@ func (fc *fctx) emitArrayStep(k *arrayKernel, vec vectorOps, t wasm.ValType, bas
 	}
 	a.LocalGet(acc)
 	for i, step := range k.ops {
+		if step.unary {
+			if vec.lanes == 1 {
+				switch step.op {
+				case ir.OpNeg:
+					if k.load.Type.Kind == ir.KI32 {
+						a.LocalSet(acc)
+						a.I32Const(0)
+						a.LocalGet(acc)
+						a.Op(wasm.OpI32Sub)
+					} else if k.load.Type.Kind == ir.KF32 {
+						a.Op(wasm.OpF32Neg)
+					} else {
+						a.Op(wasm.OpF64Neg)
+					}
+				case ir.OpAbsF, ir.OpSqrt:
+					ops, _ := unOpcode(step.op)
+					a.Op(ops[kidx(k.load.Type)-2])
+				}
+			} else {
+				switch step.op {
+				case ir.OpNeg:
+					a.SIMD(vec.neg)
+				case ir.OpAbsF:
+					a.SIMD(vec.abs)
+				case ir.OpSqrt:
+					a.SIMD(vec.sqrt)
+				}
+			}
+			continue
+		}
 		if step.other == nil {
 			// A square after another operation needs the current result.
 			if i != 0 {
@@ -340,6 +733,8 @@ func (fc *fctx) emitArrayStep(k *arrayKernel, vec vectorOps, t wasm.ValType, bas
 			a.SIMD(vec.sub)
 		case ir.OpMul:
 			a.SIMD(vec.mul)
+		case ir.OpDivF:
+			a.SIMD(vec.div)
 		}
 	}
 	a.LocalSet(acc)

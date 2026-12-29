@@ -103,4 +103,29 @@ delete state.iconThemeManifests.tela;
 assert.equal(context.refreshOnChange(), true, 'a missing manifest refreshes');
 assert.ok(nodes.every(node => node.markup.includes('src="sprite"')), 'a missing manifest clears the old artwork');
 
-console.log('Desktop icon refresh keeps unchanged icon nodes and re-renders on icon theme, scheme and manifest changes');
+// 5. Freedesktop themes resolve scale before physical distance, then fall through
+// to parents and hicolor without looping. Explicit choices stay pinned.
+const pack = { id: 'icons_' + '1'.repeat(32), kind: 'icons', name: 'Leaf', inherits: ['Base'] };
+const base = { id: 'icons_' + '2'.repeat(32), kind: 'icons', theme: 'base', inherits: ['Leaf'] };
+const fallback = { id: 'icons_' + '3'.repeat(32), kind: 'icons', theme: 'hicolor' };
+const order = context.iconPackOrder([fallback, base, pack], pack.id);
+assert.deepEqual([...order], [pack, base, fallback]);
+const dirs = [{ min: 32, max: 32, scale: 1 }, { min: 16, max: 16, scale: 2 }];
+const variants = [{ d: 0, f: '0.png' }, { d: 1, f: '1.svg' }];
+state.linuxIcons = [
+    { id: pack.id, index: { dirs, icons: { my_app: variants, 'my-app': variants.slice(0, 1) } } },
+    { id: base.id, index: { dirs, icons: { 'system-file-manager': variants } } }
+];
+context.window.devicePixelRatio = 2;
+assert.equal(context.linuxIconPath('my_app', 'icon', 16), context.appearanceURL(pack.id, '1.svg'));
+assert.equal(context.linuxIconPath('files', 'icon', 16), context.appearanceURL(base.id, '1.svg'));
+assert.equal(context.linuxIconPath('unknown', 'icon', 16), '');
+assert.equal(context.refreshOnChange(), true);
+state.bootstrap.appearance = { app_icons: { files: pack.id + ':0.png' } };
+assert.equal(context.appIconOverride({ id: 'files' }), 'logo:' + context.appearanceURL(pack.id, '0.png'));
+assert.equal(context.refreshOnChange(), true);
+assert.equal(context.refreshOnChange(), false);
+delete state.bootstrap.appearance.app_icons.files;
+assert.equal(context.refreshOnChange(), true);
+
+console.log('Desktop icon refresh, Linux directory selection, fallback order and app overrides verified');

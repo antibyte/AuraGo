@@ -11,6 +11,7 @@ func init() {
 	register("rt_str_left", "sii>s", buildLeft)
 	register("rt_str_right", "sii>s", buildRight)
 	register("rt_str_instr_at", "iss>i", buildInstrAt)
+	register("rt_str_instr_char", "isi>i", buildInstrChar)
 	register("rt_str_instr2", "ss>i", buildInstr2)
 	register("rt_str_instr3", "issi>i", buildInstr3)
 	register("rt_str_ucase", "s>s", func(g *fn) { buildCase(g, 'a', 'z', 0xE0, 0xFE, 0xF7, -32) })
@@ -170,6 +171,25 @@ func buildInstrAt(g *fn) {
 		})
 	}
 	r := g.ifElse(g.cmp(ir.OpGt, start, ls), []ir.Type{ir.I32}, func() vals { return vals{zero} }, inRange)
+	g.ret(r[0])
+}
+
+func buildInstrChar(g *fn) {
+	start, s, unit := g.p(0), g.p(1), g.p(2)
+	ls := g.slen(s)
+	zero, one := g.i32(0), g.i32(1)
+	r := g.ifElse(g.cmp(ir.OpGt, start, ls), []ir.Type{ir.I32},
+		func() vals { return vals{zero} },
+		func() vals {
+			vs := g.while(vals{g.sub(start, one), zero},
+				func(v vals) *ir.Value {
+					return g.bin(ir.OpAnd, g.cmp(ir.OpEq, v[1], zero), g.cmp(ir.OpLt, v[0], ls))
+				},
+				func(v vals) vals {
+					return vals{g.add(v[0], one), g.cmp(ir.OpEq, g.sget(s, v[0]), unit)}
+				})
+			return vals{g.sel(vs[1], vs[0], zero)}
+		})
 	g.ret(r[0])
 }
 

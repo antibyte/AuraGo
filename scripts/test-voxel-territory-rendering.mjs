@@ -5,6 +5,8 @@ import { AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, Color, 
 import { armory } from '../ui/js/desktop/apps/voxel-territory/units.js';
 import { uniformInstances } from '../ui/js/desktop/apps/voxel-territory/webgl-units.js';
 import { drawLists, meshCache } from '../ui/js/desktop/apps/voxel-territory/gpu-batches.js';
+import { cameraFrame } from '../ui/js/desktop/apps/voxel-territory/retention.js';
+import { atmosphere } from '../ui/js/desktop/apps/voxel-territory/scene.js';
 import { Finish, kitFinish } from '../ui/js/desktop/apps/voxel-territory/surface-materials.js';
 import { bloodGeometry } from '../ui/js/desktop/apps/voxel-territory/surface-light.js';
 import { heldItem } from '../ui/js/desktop/apps/voxel-territory/equipment.js';
@@ -133,6 +135,11 @@ function alphaOrder() {
     scene.add(glassPair);
     assert.deepEqual(draw(-3).transparent.map(i => i.start), [1, 0]);
     assert.deepEqual(draw(3).transparent.map(i => i.start), [0, 1]);
+    glassPair.frustumCulled = false;
+    glassPair.setMatrixAt(0, new Matrix4().makeTranslation(12, 0, 0));
+    assert.deepEqual(draw(3).transparent.map(i => i.start), [1], 'offscreen instance retained');
+    glassPair.setMatrixAt(0, new Matrix4().makeTranslation(0, 0, -1));
+    assert.deepEqual(draw(3).transparent.map(i => i.start), [0, 1], 'returning pane lost or reordered');
     scene.clear();
     const parent = new Group();
     scene.add(parent);
@@ -159,6 +166,53 @@ function alphaOrder() {
     draw();
     assert.equal(b.matrixWorld.elements[13], 0);
     assert.equal(b.matrixWorld.elements[0], 0.4);
+}
+
+function weatherCulling() {
+    const scene = new Scene(), camera = new PerspectiveCamera(65, 1, 0.04, 100), frame = cameraFrame();
+    const cuts = [];
+    let queries = 0, roof = 0;
+    const exposure = { ceiling() { queries++; return roof; } };
+    const draw = atmosphere({ site: { mood: 'rain' }, index: 3, exposure, cuts }, scene, null, frame.contains);
+    const rain = scene.children.find(n => n.isLineSegments);
+    camera.position.set(1, 9, -4);
+    function sample(reduced = false) {
+        frame.update(camera);
+        draw(12, 0, camera, [], reduced, 0);
+        const g = rain.geometry;
+        return g.attributes.position.array.slice(0, g.drawRange.count * 3);
+    }
+    const front = sample();
+    assert.ok(queries > 0 && queries < rain.geometry.attributes.position.count / 2);
+    assert.equal(front.length, queries * 6, 'upload both ends of each visible streak');
+    camera.rotation.y = Math.PI;
+    const back = sample();
+    assert.ok(back.length && back[2] > camera.position.z && front[2] < camera.position.z, 'stale rain on turn');
+    camera.zoom = 3;
+    camera.updateProjectionMatrix();
+    const zoom = sample();
+    assert.ok(zoom.length && zoom.length < back.length, 'stale rain on zoom');
+    roof = 30;
+    cuts.push({});
+    assert.equal(sample().length, 0, 'rain crossed a roof');
+    sample(true);
+    assert.equal(rain.visible, false);
+}
+
+function shadowCulling() {
+    const scene = new Scene(), overlay = new Scene(), gather = drawLists({ get: g => g });
+    const eye = new Vector3(), vp = new Matrix4(), sun = new Matrix4().makeTranslation(-5, 0, 0);
+    const draw = light => gather(scene, overlay, { openings: [] }, null, vp, light, eye, 0);
+    const batch = new Batch();
+    batch.box(5, 0, 0, 0.3, 1, 18, 0x805136);
+    batch.finish(scene, new MeshBasicMaterial());
+    const frame = draw(sun);
+    assert.equal(frame.shade.length, 1, 'offscreen wall must still cast a shadow');
+    assert.equal(frame.solid.length, 0, 'long wall outside camera submitted for shading');
+    assert.equal(draw(null).data.length, 0, 'unused shadow-only transforms uploaded');
+    scene.children[0].position.x = -5;
+    assert.equal(draw(null).occluders.length, 1, 'moved wall culled at its original position');
+    assert.equal(draw(vp).shade.length, 1, 'shadow pass did not resume');
 }
 
 function weaponFinishes() {
@@ -403,6 +457,8 @@ async function startup() {
 export async function checkRendering() {
     flameVolumes();
     alphaOrder();
+    shadowCulling();
+    weatherCulling();
     uploads();
     materialFaces();
     await startup();

@@ -74,12 +74,16 @@ func TestTubeWatchSettingsPutRejectsEmptyBody(t *testing.T) {
 	if w := do("PUT", `{"poll_minutes":15}`); w.Code != http.StatusOK {
 		t.Fatalf("seed settings -> %d %s", w.Code, w.Body.String())
 	}
-	if w := do("PUT", ""); w.Code != http.StatusBadRequest || !strings.Contains(w.Body.String(), `"invalid_input"`) {
-		t.Fatalf("empty PUT -> %d %s", w.Code, w.Body.String())
+	// An empty body and every top-level value that is not an object must be refused: `null` decodes
+	// without an error and would reset every setting to its zero value.
+	for _, body := range []string{"", "null", " null ", "[]", "123", `"x"`} {
+		if w := do("PUT", body); w.Code != http.StatusBadRequest || !strings.Contains(w.Body.String(), `"invalid_input"`) {
+			t.Fatalf("PUT %q -> %d %s; want 400 invalid_input", body, w.Code, w.Body.String())
+		}
 	}
 	st, err := svc.Settings(context.Background())
 	if err != nil || st.PollMinutes != 15 {
-		t.Fatalf("settings after empty PUT = %+v, %v; want poll_minutes 15", st, err)
+		t.Fatalf("settings after rejected PUTs = %+v, %v; want poll_minutes 15", st, err)
 	}
 }
 

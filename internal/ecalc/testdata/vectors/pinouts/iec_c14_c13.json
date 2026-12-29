@@ -1,0 +1,45 @@
+{
+  "pinout": "iec_c14_c13",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 2,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "L",
+          "name": "L",
+          "type": "power",
+          "ref": "SCHURTER 6100-4 appliance inlet · StayOnline S9199 C14/C13 pin colour drawing · IO Audio IO-C14"
+        },
+        {
+          "number": "N",
+          "name": "N",
+          "type": "power",
+          "ref": "SCHURTER 6100-4 appliance inlet · StayOnline S9199 C14/C13 pin colour drawing · IO Audio IO-C14"
+        },
+        {
+          "number": "PE",
+          "name": "PE",
+          "type": "ground",
+          "ref": "SCHURTER 6100-4 appliance inlet · StayOnline S9199 C14/C13 pin colour drawing · IO Audio IO-C14"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "IEC 60320-1 · C14 / C13",
+          "ref": "SCHURTER 6100-4 appliance inlet · StayOnline S9199 C14/C13 pin colour drawing · IO Audio IO-C14"
+        },
+        {
+          "param": "interface",
+          "text": "AC · L / N / PE",
+          "ref": "SCHURTER 6100-4 appliance inlet · StayOnline S9199 C14/C13 pin colour drawing · IO Audio IO-C14"
+        }
+      ]
+    }
+  ]
+}
