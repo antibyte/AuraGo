@@ -19,7 +19,7 @@ func TestSelfTestDashboardLocales(t *testing.T) {
 		if err := json.Unmarshal(b, &data); err != nil {
 			t.Fatal(err)
 		}
-		for _, key := range []string{"title", "desc", "read", "fixtures", "targeted", "start", "stop", "report", "budget", "bindings_hint", "case", "tool", "connections", "target_unavailable", "target_kind_tool", "target_kind_integration", "prerequisites_notice", "prerequisites_summary", "evomap_node_secret_missing", "agent_skill_manager_unavailable", "target_admin_only", "target_permission_denied", "target_setup_unavailable", "target_probe_unavailable"} {
+		for _, key := range []string{"title", "desc", "read", "fixtures", "targeted", "start", "stop", "report", "budget", "bindings_hint", "case", "tool", "connections", "history_failed", "catalog_failed", "target_unavailable", "target_kind_tool", "target_kind_integration", "prerequisites_notice", "prerequisites_summary", "evomap_node_secret_missing", "agent_skill_manager_unavailable", "target_admin_only", "target_permission_denied", "target_setup_unavailable", "target_probe_unavailable"} {
 			if data["dashboard.selftest_"+key] == "" {
 				t.Errorf("missing %s in %s", key, lang)
 			}

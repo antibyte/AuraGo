@@ -1,4 +1,6 @@
 {
+  "dashboard.selftest_catalog_failed": "जाँच के लक्ष्य लोड नहीं हो सके। शुरू करने से पहले सूची रीफ़्रेश करो।",
+  "dashboard.selftest_history_failed": "सहेजी गई जाँचें लोड नहीं हो सकीं। सूची रीफ़्रेश करो।",
   "dashboard.knowledge_quality_page": "पृष्ठ",
   "dashboard.knowledge_quality_show_page": "दिखाएँ",
   "dashboard.knowledge_quality_sample": "नमूना · {total} में से {shown} दिखाए गए",

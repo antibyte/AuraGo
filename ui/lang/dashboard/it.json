@@ -1,4 +1,6 @@
 {
+  "dashboard.selftest_catalog_failed": "Impossibile caricare gli elementi da verificare. Aggiorna l’elenco prima di iniziare.",
+  "dashboard.selftest_history_failed": "Impossibile caricare i test salvati. Aggiorna l’elenco.",
   "dashboard.knowledge_quality_page": "Pagina",
   "dashboard.knowledge_quality_show_page": "Mostra",
   "dashboard.knowledge_quality_sample": "Campione · {shown} su {total} visualizzati",

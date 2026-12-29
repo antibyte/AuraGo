@@ -1,4 +1,6 @@
 {
+  "dashboard.selftest_catalog_failed": "Det gick inte att läsa in testmålen. Uppdatera listan innan du börjar.",
+  "dashboard.selftest_history_failed": "Det gick inte att läsa in sparade testkörningar. Uppdatera listan.",
   "dashboard.knowledge_quality_page": "Sida",
   "dashboard.knowledge_quality_show_page": "Visa",
   "dashboard.knowledge_quality_sample": "Urval · visar {shown} av {total}",

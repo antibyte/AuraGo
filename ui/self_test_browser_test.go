@@ -20,11 +20,14 @@ func TestSelfTestDashboardBrowser(t *testing.T) {
 	const blockedTargets = 36
 	var starts atomic.Int32
 	var hideSelected atomic.Bool
+	var failCatalog, failHistory atomic.Bool
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case r.URL.Path == "/dashboard":
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
 			_, _ = w.Write(dashboard)
+		case r.URL.Path == "/api/self-tests/catalog" && failCatalog.Load(), r.URL.Path == "/api/self-tests" && r.Method == http.MethodGet && failHistory.Load():
+			w.WriteHeader(http.StatusServiceUnavailable)
 		case r.URL.Path == "/api/self-tests/catalog":
 			inventory := []any{
 				map[string]any{"name": "evomap", "kind": "native", "enabled": true, "callable": false, "status": "missing_node_secret"},
@@ -132,7 +135,37 @@ func TestSelfTestDashboardBrowser(t *testing.T) {
 				}`).Bool() {
 					t.Fatal("an unavailable target disabled Start for other targets or the full run")
 				}
-				p.MustEval(`() => { const s=document.getElementById('selftest-target'); s.value='list_skills'; s.dispatchEvent(new Event('change', {bubbles:true})); }`)
+				p.MustElement("#selftest-target").MustFocus()
+				p.Keyboard.MustType(input.ArrowDown)
+				if !p.MustEval(`() => document.getElementById('selftest-target').value === 'list_agent_skills'`).Bool() {
+					t.Fatal("arrow navigation must skip unavailable targets")
+				}
+				p.Keyboard.MustType(input.ArrowDown, input.ArrowDown)
+				if !p.MustEval(`() => document.getElementById('selftest-target').value === 'list_skills'`).Bool() {
+					t.Fatal("keyboard navigation did not select the individual tool")
+				}
+				failCatalog.Store(true)
+				catalogFailed := p.MustEval(`async () => {
+					await window.AuraSelfTests.load();
+					const target = document.getElementById('selftest-target');
+					return target.disabled && target.value === 'list_skills' && document.getElementById('selftest-start').disabled &&
+						!document.getElementById('selftest-catalog-error').hidden;
+				}`).Bool()
+				failCatalog.Store(false)
+				if !catalogFailed {
+					t.Fatal("a catalog failure must block Start and keep the selected target")
+				}
+				failHistory.Store(true)
+				historyFailed := p.MustEval(`async () => {
+					await window.AuraSelfTests.load();
+					const target = document.getElementById('selftest-target');
+					return !target.disabled && target.value === 'list_skills' && !document.getElementById('selftest-start').disabled &&
+						document.getElementById('selftest-catalog-error').hidden && !!document.getElementById('selftest-status').textContent;
+				}`).Bool()
+				failHistory.Store(false)
+				if !historyFailed {
+					t.Fatal("a history failure must not invalidate a fresh catalog")
+				}
 				hideSelected.Store(true)
 				blocked := p.MustEval(`async () => {
 					await window.AuraSelfTests.load();

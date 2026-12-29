@@ -1,4 +1,6 @@
 {
+  "dashboard.selftest_catalog_failed": "Impossible de charger les cibles des tests. Actualise la liste avant de commencer.",
+  "dashboard.selftest_history_failed": "Impossible de charger les tests enregistrés. Actualise la liste.",
   "dashboard.knowledge_quality_page": "Page",
   "dashboard.knowledge_quality_show_page": "Afficher",
   "dashboard.knowledge_quality_sample": "Échantillon · {shown} sur {total} affichés",

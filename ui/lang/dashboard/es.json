@@ -1,4 +1,6 @@
 {
+  "dashboard.selftest_catalog_failed": "No se pudieron cargar los objetivos de prueba. Actualiza la lista antes de empezar.",
+  "dashboard.selftest_history_failed": "No se pudieron cargar las pruebas guardadas. Actualiza la lista.",
   "dashboard.knowledge_quality_page": "Página",
   "dashboard.knowledge_quality_show_page": "Mostrar",
   "dashboard.knowledge_quality_sample": "Muestra · se muestran {shown} de {total}",

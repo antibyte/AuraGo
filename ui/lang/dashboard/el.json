@@ -1,4 +1,6 @@
 {
+  "dashboard.selftest_catalog_failed": "Δεν ήταν δυνατή η φόρτωση των στόχων. Ανανέωσε τη λίστα πριν ξεκινήσεις.",
+  "dashboard.selftest_history_failed": "Δεν ήταν δυνατή η φόρτωση των αποθηκευμένων δοκιμών. Ανανέωσε τη λίστα.",
   "dashboard.knowledge_quality_page": "Σελίδα",
   "dashboard.knowledge_quality_show_page": "Προβολή",
   "dashboard.knowledge_quality_sample": "Δείγμα · εμφανίζονται {shown} από {total}",

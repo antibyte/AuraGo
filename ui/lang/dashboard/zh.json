@@ -1,4 +1,6 @@
 {
+  "dashboard.selftest_catalog_failed": "无法加载测试目标。请先刷新列表再开始。",
+  "dashboard.selftest_history_failed": "无法加载已保存的测试记录。请刷新列表。",
   "dashboard.knowledge_quality_page": "页码",
   "dashboard.knowledge_quality_show_page": "显示",
   "dashboard.knowledge_quality_sample": "抽样 · 共 {total} 条，显示 {shown} 条",

@@ -13,7 +13,7 @@ class Element {
     set innerHTML(_) { throw new Error('unsafe HTML rendering'); }
 }
 const elements = new Map();
-for (const id of ['status', 'summary', 'history', 'reports', 'progress', 'counts', 'rows', 'start', 'stop', 'target', 'profile', 'report', 'results', 'bindings-panel', 'bindings', 'prerequisites', 'prerequisites-hint', 'prerequisites-summary', 'prerequisite-list']) elements.set('selftest-' + id, new Element());
+for (const id of ['status', 'catalog-error', 'summary', 'history', 'reports', 'progress', 'counts', 'rows', 'start', 'stop', 'target', 'profile', 'report', 'results', 'bindings-panel', 'bindings', 'prerequisites', 'prerequisites-hint', 'prerequisites-summary', 'prerequisite-list']) elements.set('selftest-' + id, new Element());
 elements.set('sec-tools', new Element());
 elements.get('selftest-profile').value = 'read';
 const listeners = new Map();
@@ -22,6 +22,7 @@ let posts = 0; let calls = 0; let finishStart; let failDetails = false;
 let includeSkills = true;
 let allowSkills = true;
 let failCatalog = false;
+let failHistory = false;
 const id = 'a'.repeat(32);
 const previousID = 'b'.repeat(32);
 const run = { id, status: 'running', summary: { enabled_tools: 3, executed_tools: 1, verdicts: { FAIL: 1 } }, cases: [
@@ -71,6 +72,7 @@ const ctx = { document, console, AbortController, Option: class { constructor(te
             { name: 'integration:custom', enabled: true },
             ...longBlockedTargets
         ] });
+        if (url === '/api/self-tests' && failHistory) return Promise.resolve({ ok: false, status: 503 });
         if (url === '/api/self-tests') return response({ runs: posts ? [run, previous] : [] });
         if (failDetails) return Promise.resolve({ok: false, status: 503});
         if (url.endsWith(previousID)) return response(previous);
@@ -92,6 +94,16 @@ const click = action => listeners.get('click')({ target: { closest: () => ({ dat
     failCatalog = false;
     await ctx.AuraSelfTests.load();
     assert.equal(elements.get('selftest-start').disabled, false, 'a fresh inventory allows a run again');
+    failHistory = true;
+    includeSkills = false;
+    await ctx.AuraSelfTests.load();
+    assert.equal(elements.get('selftest-start').disabled, false, 'a history outage does not invalidate a fresh catalog');
+    assert.equal(elements.get('selftest-target').options.some(item => item.value === 'list_skills'), false);
+    assert.equal(elements.get('selftest-catalog-error').hidden, true);
+    assert.match(elements.get('selftest-status').textContent, /history_failed/);
+    failHistory = false;
+    includeSkills = true;
+    await ctx.AuraSelfTests.load();
     const targetOptions = elements.get('selftest-target').options;
     assert.equal(targetOptions.find(option => option.value === 'integration:ansible').text, 'Ansible', 'known integration uses the existing localized config-section label');
     assert.equal(targetOptions.find(option => option.value === 'integration:ansible').value, 'integration:ansible', 'target value remains the technical ID');
@@ -211,6 +223,17 @@ const click = action => listeners.get('click')({ target: { closest: () => ({ dat
     listeners.get('change')({ target: {id:'selftest-history', value:previousID} });
     await flush(); await flush();
     assert.equal(posts, 1, 'reading a report launched a run');
+    failCatalog = true;
+    await ctx.AuraSelfTests.load(id);
+    assert.equal(elements.get('selftest-report').href, '/api/self-tests/' + id + '/report.md', 'a catalog outage must not block reading another saved report');
+    assert.equal(elements.get('selftest-catalog-error').hidden, false);
+    assert.equal(elements.get('selftest-target').disabled, true);
+    assert.equal(elements.get('selftest-start').disabled, true);
+    failCatalog = false;
+    await ctx.AuraSelfTests.load(previousID);
+    assert.equal(elements.get('selftest-target').disabled, false);
+    assert.equal(elements.get('selftest-catalog-error').hidden, true);
+    assert.equal(posts, 1, 'recovery never repeats a run');
     assert.equal(elements.get('selftest-rows').children.length, 353);
     assert.equal(elements.get('selftest-progress').max, 353);
     assert.equal(elements.get('selftest-progress').value, 353);

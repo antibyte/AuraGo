@@ -1,4 +1,6 @@
 {
+  "dashboard.selftest_catalog_failed": "Die Prüfliste konnte nicht geladen werden. Aktualisiere sie vor dem Start.",
+  "dashboard.selftest_history_failed": "Gespeicherte Testläufe konnten nicht geladen werden. Aktualisiere die Liste.",
   "dashboard.knowledge_quality_page": "Seite",
   "dashboard.knowledge_quality_show_page": "Anzeigen",
   "dashboard.knowledge_quality_sample": "Stichprobe · {shown} von {total} angezeigt",

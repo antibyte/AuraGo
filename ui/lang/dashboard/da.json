@@ -1,4 +1,6 @@
 {
+  "dashboard.selftest_catalog_failed": "Kontrolmålene kunne ikke indlæses. Opdater listen, før du starter.",
+  "dashboard.selftest_history_failed": "Gemte testkørsler kunne ikke indlæses. Opdater listen.",
   "dashboard.knowledge_quality_page": "Side",
   "dashboard.knowledge_quality_show_page": "Vis",
   "dashboard.knowledge_quality_sample": "Stikprøve · viser {shown} af {total}",

@@ -1,4 +1,6 @@
 {
+  "dashboard.selftest_catalog_failed": "Nie udało się wczytać celów testu. Odśwież listę przed rozpoczęciem.",
+  "dashboard.selftest_history_failed": "Nie udało się wczytać zapisanych testów. Odśwież listę.",
   "dashboard.knowledge_quality_page": "Strona",
   "dashboard.knowledge_quality_show_page": "Pokaż",
   "dashboard.knowledge_quality_sample": "Próbka · wyświetlono {shown} z {total}",

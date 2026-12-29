@@ -1,4 +1,6 @@
 {
+  "dashboard.selftest_catalog_failed": "De testdoelen konden niet worden geladen. Vernieuw de lijst voordat je begint.",
+  "dashboard.selftest_history_failed": "Opgeslagen testruns konden niet worden geladen. Vernieuw de lijst.",
   "dashboard.knowledge_quality_page": "Pagina",
   "dashboard.knowledge_quality_show_page": "Tonen",
   "dashboard.knowledge_quality_sample": "Steekproef · {shown} van {total} weergegeven",

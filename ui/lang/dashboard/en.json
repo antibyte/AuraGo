@@ -1,4 +1,6 @@
 {
+  "dashboard.selftest_catalog_failed": "Could not load the test targets. Refresh the list before starting.",
+  "dashboard.selftest_history_failed": "Could not load saved test runs. Refresh the list.",
   "dashboard.knowledge_quality_page": "Page",
   "dashboard.knowledge_quality_show_page": "Show",
   "dashboard.knowledge_quality_sample": "Sample · showing {shown} of {total}",

@@ -24,7 +24,8 @@
         <p data-i18n="dashboard.selftest_desc"></p>
         <label for="selftest-profile" data-i18n="dashboard.selftest_profile"></label>
         <select id="selftest-profile"><option value="read" data-i18n="dashboard.selftest_read"></option><option value="fixtures" data-i18n="dashboard.selftest_fixtures"></option><option value="targeted" data-i18n="dashboard.selftest_targeted"></option></select>
-        <label for="selftest-target" data-i18n="dashboard.selftest_target"></label><select id="selftest-target"></select>
+        <label for="selftest-target" data-i18n="dashboard.selftest_target"></label><select id="selftest-target" disabled></select>
+        <p id="selftest-catalog-error" role="status" data-i18n="dashboard.selftest_catalog_failed" hidden></p>
         <p id="selftest-prerequisites-hint" class="selftest-prerequisites-hint" data-i18n="dashboard.selftest_prerequisites_notice" hidden></p>
         <details id="selftest-prerequisites" class="selftest-prerequisites" hidden>
           <summary id="selftest-prerequisites-summary"></summary>

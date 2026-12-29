@@ -1,4 +1,6 @@
 {
+  "dashboard.selftest_catalog_failed": "テスト対象を読み込めませんでした。開始する前に一覧を更新してください。",
+  "dashboard.selftest_history_failed": "保存済みのテストを読み込めませんでした。一覧を更新してください。",
   "dashboard.knowledge_quality_page": "ページ",
   "dashboard.knowledge_quality_show_page": "表示",
   "dashboard.knowledge_quality_sample": "サンプル · 全{total}件中{shown}件を表示",

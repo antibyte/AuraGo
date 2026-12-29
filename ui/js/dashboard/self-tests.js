@@ -177,12 +177,22 @@
         targetsReady = false; loading = true; controls();
         text('status', tr('loading'));
         try {
-            const [catalog, history] = await Promise.all([request('/catalog'), request('')]);
+            const [catalog, history] = await Promise.allSettled([request('/catalog'), request('')]);
             if (epoch !== generation) return;
-            if (!Array.isArray(catalog.inventory)) throw new Error('inventory');
-            updateTargets(catalog.inventory);
-            targetsReady = true;
-            const runs = history.runs || [];
+            const inventory = catalog.value?.inventory;
+            if (Array.isArray(inventory)) {
+                updateTargets(inventory);
+                targetsReady = true;
+            }
+            el('catalog-error').hidden = targetsReady;
+            el('target').disabled = !targetsReady;
+            if (!Array.isArray(history.value?.runs)) {
+                el('history').value = active?.id || '';
+                text('status', tr('history_failed'));
+                poll(epoch);
+                return;
+            }
+            const runs = history.value.runs;
             const run = runs.find(item => item.status === 'running') || runs.find(item => item.id === selectedID) || runs[0];
             const full = run && await request('/' + run.id);
             if (epoch !== generation) return;
@@ -199,6 +209,7 @@
             if (epoch !== generation || error.name === 'AbortError') return;
             el('history').value = active?.id || '';
             text('status', tr('failed'));
+            poll(epoch);
         } finally {
             if (epoch === generation) { loading = false; controls(); }
         }

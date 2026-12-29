@@ -1,4 +1,6 @@
 {
+  "dashboard.selftest_catalog_failed": "Seznam cílů se nepodařilo načíst. Před spuštěním ho obnov.",
+  "dashboard.selftest_history_failed": "Uložené testy se nepodařilo načíst. Obnov seznam.",
   "dashboard.knowledge_quality_page": "Stránka",
   "dashboard.knowledge_quality_show_page": "Zobrazit",
   "dashboard.knowledge_quality_sample": "Ukázka · zobrazeno {shown} z {total}",
