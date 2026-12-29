@@ -8081,7 +8081,9 @@ Verification (System World):
   content so the window titlebar cannot cover the first category. Opening the
   sidebar focuses the first visible and enabled category, skipping hidden catalog
   entries. Reduced motion must not defer visibility on the navigation list
-  while focus enters the sidebar. Verify the real shell path with
+  while focus enters the sidebar. On narrowing, preserve focus inside the
+  sidebar until the viewport listener transfers it to the toggle. Verify
+  repeated width changes with `TestDesktopSettingsMobileSidebarBrowser` and the real shell path with
   `AURAGO_RUN_BROWSER_SMOKE=1 AURAGO_SETTINGS_SIDEBAR_FOCUS=1 go test -p 2 -count=1 ./ui -run '^TestDesktopAuroraBrowser$'`.
   Loaded lazily
   by `module-loader.js`. Exposes

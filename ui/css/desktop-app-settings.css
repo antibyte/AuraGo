@@ -839,6 +839,11 @@
         position: absolute;
     }
 
+    /* Keep focus until the viewport listener can move it to the menu button. */
+    .vd-settings-sidebar:focus-within {
+        visibility: visible;
+    }
+
     .vd-settings-sidebar.open {
         transform: translateX(0);
         visibility: visible;

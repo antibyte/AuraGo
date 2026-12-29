@@ -59,16 +59,25 @@ SettingsApp.render(document.querySelector('#settings'),{...ctx,category:'system'
     windowEl.classList.add('maximized');
     nav=await openAndCheck();
 }`)
-	page.MustSetViewport(1280, 844, 1, false)
-	page.Timeout(5 * time.Second).MustWait(`()=>{
+	// The browser may clear focus before dispatching the next media-query change.
+	for round := range 4 {
+		if round > 0 {
+			page.MustEval(`async()=>{
+    document.querySelector('.vd-settings-hamburger').click();
+    await Promise.all(document.querySelector('.vd-settings-sidebar').getAnimations().map(animation=>animation.finished));
+}`)
+		}
+		page.MustSetViewport(1280, 844, 1, false)
+		page.Timeout(5 * time.Second).MustWait(`()=>{
     const sidebar=document.querySelector('.vd-settings-sidebar'),toggle=document.querySelector('.vd-settings-hamburger');
     return !sidebar.classList.contains('open')&&getComputedStyle(sidebar).visibility==='visible'&&toggle.getAttribute('aria-expanded')==='false'&&document.activeElement?.matches('.vd-settings-nav[data-section]');
 }`)
-	page.MustSetViewport(390, 844, 1, false)
-	page.Timeout(5 * time.Second).MustWait(`()=>{
+		page.MustSetViewport(390, 844, 1, false)
+		page.Timeout(5 * time.Second).MustWait(`()=>{
     const sidebar=document.querySelector('.vd-settings-sidebar'),toggle=document.querySelector('.vd-settings-hamburger');
     return !sidebar.classList.contains('open')&&getComputedStyle(sidebar).visibility==='hidden'&&document.activeElement===toggle;
 }`)
+	}
 	page.MustEval(`()=>{
     const sidebar=document.querySelector('.vd-settings-sidebar'),toggle=document.querySelector('.vd-settings-hamburger'),search=document.querySelector('.vd-settings-search-input');
     toggle.click();
