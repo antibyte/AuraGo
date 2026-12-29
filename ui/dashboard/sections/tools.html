@@ -25,10 +25,15 @@
         <label for="selftest-profile" data-i18n="dashboard.selftest_profile"></label>
         <select id="selftest-profile"><option value="read" data-i18n="dashboard.selftest_read"></option><option value="fixtures" data-i18n="dashboard.selftest_fixtures"></option><option value="targeted" data-i18n="dashboard.selftest_targeted"></option></select>
         <label for="selftest-target" data-i18n="dashboard.selftest_target"></label><select id="selftest-target"></select>
+        <p id="selftest-prerequisites-hint" class="selftest-prerequisites-hint" data-i18n="dashboard.selftest_prerequisites_notice" hidden></p>
+        <details id="selftest-prerequisites" class="selftest-prerequisites" hidden>
+          <summary id="selftest-prerequisites-summary"></summary>
+          <ul id="selftest-prerequisite-list"></ul>
+        </details>
         <p data-i18n="dashboard.selftest_budget"></p>
         <div id="selftest-bindings-panel" hidden><label for="selftest-bindings" data-i18n="dashboard.selftest_bindings"></label><p data-i18n="dashboard.selftest_bindings_hint"></p><textarea id="selftest-bindings" rows="6" spellcheck="false" class="w-full"></textarea></div>
         <div class="activity-item-actions-inline">
-          <button type="button" data-selftest-action="start" id="selftest-start" class="btn btn-primary" data-i18n="dashboard.selftest_start"></button>
+          <button type="button" data-selftest-action="start" id="selftest-start" disabled class="btn btn-primary" data-i18n="dashboard.selftest_start"></button>
           <button type="button" data-selftest-action="stop" id="selftest-stop" class="btn" data-i18n="dashboard.selftest_stop" disabled></button>
           <button type="button" data-selftest-action="refresh" class="btn" data-i18n="dashboard.selftest_refresh"></button>
           <a id="selftest-report" hidden data-i18n="dashboard.selftest_report"></a><a id="selftest-results" hidden data-i18n="dashboard.selftest_results"></a>
