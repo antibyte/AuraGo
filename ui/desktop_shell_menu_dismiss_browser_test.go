@@ -27,6 +27,38 @@ if(sdk){
 window.__AURAGO_DESKTOP_SDK_CHANNEL__.onPort(()=>setInterval(()=>report({kind:'ready'}),100));
 </script></body></html>`
 
+func TestDesktopShellFileMenuEscapeBrowser(t *testing.T) {
+	page := desktopAuditBrowserWithAPI(t, map[string]http.Handler{
+		"/api/desktop/files": http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			fmt.Fprint(w, `{"files":[{"name":"alpha.txt","path":"Documents/alpha.txt","type":"file","size":12},{"name":"beta.txt","path":"Documents/beta.txt","type":"file","size":8}]}`)
+		}),
+	})
+	page.MustEval(`()=>auditTest.openApp('files')`)
+	page.MustElement(`.file-manager [data-action="view-list"]`).MustClick()
+	page.MustElement(`.file-manager [data-action="search-toggle"]`).MustClick()
+	page.MustElement(".file-manager .fm-search-input").MustInput("alpha")
+	const row = `.file-manager .fm-list-row[data-path="Documents/alpha.txt"]`
+	page.MustWait(`sel=>!!document.querySelector(sel) && document.querySelectorAll('.file-manager .fm-list-row').length===1`, row)
+	page.MustElement(row).MustClick()
+	page.Mouse.MustClick(proto.InputMouseButtonRight)
+	page.MustWait(`()=>!!document.querySelector('.vd-context-menu:not(.vd-context-menu-closing)')`)
+	dispatchDesktopEscapeRepeat(t, page)
+	page.MustWait(`()=>!document.querySelector('.vd-context-menu')`)
+	if !page.MustEval(`sel=>document.activeElement?.matches(sel+'.selected') &&
+		!document.querySelector('.file-manager [data-fm-search]').hidden &&
+		document.querySelector('.file-manager .fm-search-input').value==='alpha'`, row).Bool() {
+		t.Fatal("one Escape press closed more than the shell menu or lost row focus")
+	}
+	page.Keyboard.MustType(input.Escape)
+	page.MustWait(`()=>document.querySelectorAll('.file-manager .fm-list-row').length===2`)
+	if !page.MustEval(`sel=>document.activeElement?.matches('.file-manager [data-action="search-toggle"]') &&
+		document.querySelector('.file-manager [data-fm-search]').hidden && !!document.querySelector(sel+'.selected') &&
+		!fixtureErrors.length`, row).Bool() {
+		t.Fatal("a separate Escape press should close only the filter and return to the search button")
+	}
+}
+
 // The shell draws its menus over app frames but never receives input that lands in one. All input here is real:
 // a synthetic event inside a frame is not trusted and would prove nothing.
 func TestDesktopShellMenuDismissBrowser(t *testing.T) {

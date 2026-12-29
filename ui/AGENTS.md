@@ -406,6 +406,8 @@ New app-scoped prefixes must contain no `ad` substring; verify
   from the page; presses always reach it. Call it wherever one of these menus opens or closes. With the keyboard in
   the shell, `closeTopShellLayer` uses the Escape press before it is relayed to the active app. Verify
   `TestDesktopSDKContextMenuDismissBrowser` and `TestDesktopShellMenuDismissBrowser`.
+  Consume the initial Escape and its repeats until keyup, including during the closing animation.
+  `TestDesktopShellFileMenuEscapeBrowser` checks that the active filter, selection and row focus survive.
 - Desktop icon keys (Enter, Delete, F2) act only from the desktop: a focused
   icon, or the page body after the last pointer press landed
   on the desktop surface (`trackDesktopKeyboardScope`). Keys from windows,

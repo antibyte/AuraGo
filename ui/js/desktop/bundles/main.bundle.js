@@ -39581,7 +39581,11 @@ if (appId === 'pixel') {
             if (shellActivationKeys.has(event.key) && !event.ctrlKey && !event.altKey && !event.metaKey) return;
         }
         if (event.key === 'Escape') {
-            if (event.repeat && escapeUsedByShell) return;
+            if (event.repeat && escapeUsedByShell) {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                return;
+            }
             escapeUsedByShell = true;
         }
         if (event.defaultPrevented || hasOtherDesktopModal()) return;
@@ -39604,7 +39608,11 @@ if (appId === 'pixel') {
             }
         }
         if (event.key === 'Escape') {
-            if (closeTopShellLayer()) return;
+            if (closeTopShellLayer()) {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                return;
+            }
             escapeUsedByShell = false;
         }
         if (relayGeneratedFrameKeyboardEvent(event)) return;
