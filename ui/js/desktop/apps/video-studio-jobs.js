@@ -70,7 +70,7 @@
         return fill(tr(s, 'generationStatusChecked', 'AuraGo status checked at {{time}}'), { time });
     }
     function hasUnknownProviderStatus(job) { return !!job.external_status_unknown && ['failed', 'cancelled', 'interrupted'].includes(job.status); }
-    function uncertainGenerationJobs(s) { return visibleJobs(s).filter(job => job.kind === 'generate' && hasUnknownProviderStatus(job)); }
+    function uncertainGenerationJobs(s) { return s.jobs.filter(job => job.kind === 'generate' && hasUnknownProviderStatus(job)); }
     function syncGenerationStatusWarning(s) {
         const warning = s.q('[data-ai-status-warning]');
         if (!warning) return;
