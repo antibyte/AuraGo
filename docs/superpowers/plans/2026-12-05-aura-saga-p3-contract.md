@@ -18,7 +18,7 @@ the model inside the game. Without a model and without a voice the game plays ex
 | D1 | The seven keys get a block "AuraSaga" on the existing config page "Virtual Desktop" (`ui/cfg/virtual_desktop.js`), next to the Storymaker block. No new section in the config sidebar. The model can also be chosen in the game menu; the AI and narrator switches in the game are the player's own settings and can only narrow what the config allows. | Storymaker does exactly this: a block on that page plus a picker in the app, both writing the same two keys. A block needs no sidebar sprite. |
 | D2 | `ai.json` stays in the pack folder under `ui/3d/aura-saga/v1/<story>/`. The server reads the whole file. The client fetches it next to the eight pack files (it is not one of them: without it the story plays as after P2) and keeps only `persons[*].topics` and `persons[*].talkBundles`. | The client must apply talk bundles and validate topic ids. Every ending is already readable in the shipped locale file, so hiding persona text adds nothing. |
 | D3 | The three AI calls and the narrator call need the scope `desktop:write` and run as a **read** operation, so they work while the desktop is read-only. Saving the model needs `desktop:write`, a **write** operation and an administrator. Read-only mode therefore does **not** stop AI or voice spending: the switches for that are `aura_saga.ai.enabled`, `aura_saga.ai.max_calls_per_day` and `aura_saga.narrator.enabled`. | The calls spend budget but change nothing the user owns; read-only mode protects the desktop's files. |
-| D4 | A talk reply that names a hand-written `topic` hands over to that topic: the authored lines play, the generated reply is not shown. | Everything the plot depends on is said in authored words. |
+| D4 | An enabled `topic` takes precedence over `reply`, `bundle` and `end`. Only the authored command runs. | Everything the plot depends on is said in authored words. |
 | D5 | A talk bundle applies once per person and bundle per run (`seen['talk:<person>.<bundle>']`). | Otherwise free talk farms a meter. |
 | D6 | The circuit breaker of P1 stays as it is (opens after 3 failures in a row). The client makes a new one at every story start and 3 minutes after it opened. | A provider hiccup must not switch the AI off for an hour of play. |
 | D7 | The narrator endpoint keeps no state per player: one request names one text and one part and answers with the audio bytes of that part. A shipped text key works after a server restart; the id of a generated text lives in memory for two hours and is gone after a restart (`unknown_text`; the client stays silent for that line). | No registry of pending texts, no session. |
@@ -662,8 +662,8 @@ New behaviour:
   and the persona of the person has a topic or a talk bundle: the command echo is logged, the command line shows
   the busy mark (`input.busy(true)`), and `aiClient.talk` runs with the turns of this conversation (kept here, at
   most 8, each cut to 1280 characters, cleared when the talk ends or another person is addressed).
-  - Answer with a `topic` whose command `topic:<id>` is listed and enabled: `parts.runCommand('topic:<id>', text)`
-    without a second echo (D4).
+  - For a listed and enabled `topic`, call `parts.runCommand('topic:<id>', null)` without a second echo (D4).
+    Keep the player's question with the rendered authored speaker lines in history. Skip a silent exchange.
   - Any other valid answer: `engine.applyTalk` runs with `bundle` and `end`, and the turn starts through
     `parts.beginTurn(res, null, false, lead)` where `lead` is the one step `{ s: 'say', wait: 'type', text: reply,
     speaker: person, cls: 'speech', ai: id, n: 0, words }`. `beginTurn` puts `lead` in front of the planned steps,
@@ -1502,7 +1502,7 @@ Files: `flow-input.js` (238 lines) and `flow-ai.js` (144 lines) replace their st
 `flow-play.js` (651 lines, the budget is 660), `flow.js`, `ui-input.js`, `ui-log.js`, the busy-mark motion in the
 style sheet, 7 new checks in the ai suite (21 in all) and 2 in the ui suite. The chain prints 341 PASS lines.
 
-- **`SG.flowInput.create(session, parts)`** returns `{ submit, uiLine, variantKey, canTalk, cancel, pending,
+- **`SG.flowInput.create(session, parts)`** returns `{ submit, uiLine, variantKey, canTalk, cancel, resetTalk, pending,
   dispose }`. `parts` holds the play flow's current values as functions: `alive`, `mode`, `ctx`, `cps`, `sfx`,
   `offersById`, `runCommand`, `chooseOption`, `beginTurn`, `pack`, `state`, `lang`, `view`, `lastId`, `queue`,
   `log`, `logCore`, `input`, `actions`, `panels`.
@@ -1511,9 +1511,9 @@ style sheet, 7 new checks in the ai suite (21 in all) and 2 in the ui suite. The
   - `submit(text)` cancels a request that is out, flushes the queue, resolves the sentence as in phase 2, and
     only when nothing matched (`kind: 'none'`, `why: 'parse'`) asks the model: free talk in mode `talk`, the
     intent call in mode `explore`. In every other case the lines of phase 2 apply.
-  - Free talk keeps at most 8 turns of 1280 characters; they are dropped when the person changes, when the talk
-    ends and when the reply says `end`.
-  - A reply that names an enabled topic runs `runCommand('topic:<id>', null)`; the generated reply is not shown.
+  - Free talk keeps up to 8 history entries of 1280 characters each in complete pairs. Reset on every conversation
+    change or exit, including commands run by clicking.
+  - An enabled topic runs `runCommand('topic:<id>', null)`. Its returned events supply the speaker lines for history (D4).
     Otherwise the reply is a `say` step in front of the planned steps of `engine.applyTalk`.
   - A talk request that fails with `timeout`, `provider`, `busy`, `too_large`, `network` or `http` writes
     `saga.ui.talk.pause` (variants in turn); any other failure writes the "not understood" lines of phase 2.

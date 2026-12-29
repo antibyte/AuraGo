@@ -79,7 +79,8 @@ command wins. Its text key is `thing.<id>.<verb>.<say>`, and `say` defaults to `
 ```
 
 `dialogue.json`: greetings (first matching `say` wins) and topics. A topic is offered while its `when` holds, unless
-it is a `once` topic that has been seen. Defaults: `once` false, `lines` 1.
+it is a `once` topic that has been seen. The check uses the turn and meters before payment. Effects see the paid cost.
+Defaults: `once` false, `lines` 1.
 `lines: 0` makes a silent topic (a person who does not speak the players' language): it needs no `topic.<tree>.<id>.<n>`
 key, must play a `{ "beat": id }` effect in its `do`, and renders as narration without a speaker label.
 
@@ -106,7 +107,8 @@ start, not after a window option): use it for a clock that ticks while a conditi
     "do": [ { "advance": "phase" }, { "add": { "tide": 1 } }, { "journal": "nacht" } ] } ]
 ```
 
-`windows.json`: AI windows. `trigger` is `enter` (the player enters a place in `at`) or `phase` (a phase begins).
+`windows.json`: AI windows. The default trigger `enter` requires at least one place id in `at`.
+A `phase` window may omit `at` or leave the list empty.
 Every window needs at least `max(2, instances)` hand-written fallbacks. An option may apply one bundle. A trigger
 that falls into a waiting beat or a talk is not lost: the window opens when the beat or the talk is over.
 
@@ -177,11 +179,13 @@ A cost is `{ meterId: n }` with n > 0. An action whose cost would drop a meter b
    and needs no `thing.<verb>.name`, `.alias` or `.look.default`; the verb is named by `verb.<verb>.name` and
    `verb.<verb>.alias`. Case texts are `thing.<verb>.<verb>.<say>` (for example `thing.warten.warten.default`). The
    command id is the bare verb id. It is listed while one of its cases matches and disabled while that case's cost
-   cannot be paid. A verb that should always be available ends with a case that has no `when`.
+   cannot be paid. Include at least one case without `with`. A verb that should always be available ends with a
+   case without `when` or `with`. Put `thing` and `person` verb cases only on the matching kind of entry.
 2. `look:<id>` is listed for every visible thing and person. Without a matching `look` case the engine uses
    `thing.<id>.look.default` or `person.<id>.look.default`, so every thing listed in a place and every person needs
    that key. Carried items use `item.<id>.look`, which is needed for every id in `story.items` and for every slot pool
-   member.
+   member. Use distinct ids for things, people and inventory (`story.items` and any item granted by `give`).
+   Slot-only finds such as the probe's `lampe` may share the corresponding thing id.
 3. Slot pool members need not be in `story.items`. They are named by `slot.<slot>.<item>.name` and need no
    `item.<id>.name|alias` unless they are also in `story.items`. The commands `slot:<slot>+<item>` and
    `slot:<slot>-<item>` are listed once the flag `found_<item>` is set; the effects of a find set that flag.
@@ -381,9 +385,9 @@ Story quality rules (story bible, section 0):
   from `at` and `when.phase`, so the text still fits the moment.
 - Free talk (P3): a person with an `ai` persona answers free speech in `talk` mode. A talk bundle applies once per
   person and run (`seen['talk:<person>.<bundle>']`), so free talk cannot farm a meter; give a bundle a small effect.
-  When the model names a `topic` of the persona, the game hands over to the authored lines of that topic and the
-  generated reply is not shown: everything the plot depends on stays in hand-written words. A persona with no
-  topic and no talk bundle switches free talk off for that person.
+  When the model names an enabled `topic`, only its authored lines and effects run. The AI reply, bundle and
+  `end` are ignored for that exchange. Otherwise a valid reply may apply a bundle and end the conversation.
+  A persona with no topic and no talk bundle switches free talk off for that person.
 
 Authoring patterns that the contract makes necessary:
 
@@ -435,7 +439,8 @@ Authoring patterns that the contract makes necessary:
   `node scripts/aura-saga-sim.mjs <story>`
 - `node scripts/aura-saga-i18n.mjs --check`
 - `npm run test:aura-saga` includes the scripted routes, text checks, lint and seeded walks for both public stories.
-- In `schwarzstart` the distributor powers two of three districts. The rotating schedule needs three agreements. See
+- In `schwarzstart` every route to Jule must pass `steg`, where `schwelle` sets `found_schacht`. The story test
+  checks this across exits and variants. The distributor powers two of three districts. Rotation needs three agreements. See
   `stories/schwarzstart/production.md` for the local YuE2 Studio exports and artwork. After changing the story run
   `node scripts/test-aura-saga-schwarzstart.mjs` and `AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run '^TestDesktopAuraSagaBrowser' -count=1 -timeout 30m`.
 - `go test ./ui -run "(?i)(AuraSaga)" -count=1`

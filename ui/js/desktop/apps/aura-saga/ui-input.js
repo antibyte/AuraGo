@@ -46,7 +46,6 @@
         let cycle = null;
         let pendingText = null;
         let locked = false;
-        let buffered = false;
         let cancelBuffer = null;
         let cancelWrite = null;
         let cancelPulse = null;
@@ -117,6 +116,11 @@
             if (typeof handlers.submit === 'function') handlers.submit(text);
         }
 
+        function stopBuffer() {
+            if (cancelBuffer) cancelBuffer();
+            cancelBuffer = null;
+        }
+
         function enter() {
             if (writing) writing.finish();
             if (!field.value.trim()) return false;
@@ -125,10 +129,8 @@
                 return true;
             }
             // A lock holds the line for a short while; one Enter is remembered and sent when the lock ends.
-            buffered = true;
-            if (cancelBuffer) cancelBuffer();
+            stopBuffer();
             cancelBuffer = kit.clock.after(BUFFER_MS, function () {
-                buffered = false;
                 cancelBuffer = null;
             });
             return true;
@@ -289,6 +291,10 @@
             },
             // True while a sentence is still being written into the line: a flow ignores further clicks until it is in.
             writing: function () { return writing !== null; },
+            cancelPending: function () {
+                stopBuffer();
+                if (writing) input.clear();
+            },
             clear: function () {
                 stopWrite();
                 cycle = null;
@@ -323,10 +329,8 @@
             lock: function (on) {
                 locked = !!on;
                 kit.attr(wrap, 'data-sg-locked', locked ? '1' : null);
-                if (!locked && buffered) {
-                    buffered = false;
-                    if (cancelBuffer) cancelBuffer();
-                    cancelBuffer = null;
+                if (!locked && cancelBuffer) {
+                    stopBuffer();
                     doSubmit();
                 }
             },
@@ -347,7 +351,7 @@
                 disposed = true;
                 stopBusy();
                 stopWrite();
-                if (cancelBuffer) cancelBuffer();
+                stopBuffer();
                 if (cancelPulse) cancelPulse();
                 offs.forEach(function (off) { off(); });
                 if (wrap.parentNode) wrap.parentNode.removeChild(wrap);

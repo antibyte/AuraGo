@@ -1325,7 +1325,8 @@ The widgets read both lazily. `session.root` is the `.sg-app` element; `session.
   handle with `onDone`) and runs the turn when it is done. `input.clear()` before then cancels it.
 - Stage hover: `actions.hint(entity | null)`. Refusals: `actions.pulse('target' | 'unknown' | 'closed' |
   'cost' | 'hint' | 'all')`, `input.pulse('unknown')`.
-- `input.lock(true)` during fades: Enter is held for 600 ms, then dropped.
+- During fades `input.lock(true)` buffers Enter for up to 600 ms. On pause, `input.cancelPending()` discards the
+  buffered Enter and cancels an unfinished click animation. Preserve a manually typed draft for the player.
 - `input.key(ev)` (the flow's callback) is called first for every keydown; return true to claim the key.
   Enter on an empty line and Esc reach the flow this way.
 - `page.choices(items, { kind: 'beat' | 'window' })`; an item is
@@ -1452,6 +1453,8 @@ State after Part G: `npm run test:aura-saga` prints 295 PASS lines; the Go guard
   the window during the ending turn loses nothing.
 - **A click during a busy turn** flushes the queue and is then dropped unless the mode is `explore` or
   `talk` and the offer is in the current offer set; a page that the flush opened stays open.
+- **Commands during pause or an ending** cannot start turns. If flushing the queue opens the ending page,
+  drop the triggering input before logging, parsing or running a meta command.
 - **`uiInput.write()`** returns a handle that ends as done or cancelled (`cancelled()`, `cancel()`); a
   cancelled handle never calls `onDone`. `uiInput.writing()` is true while a clicked sentence is being
   written; the flow ignores further offer clicks until then (the first click wins).

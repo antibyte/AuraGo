@@ -54,6 +54,25 @@ for (const [name, [ending, ruf, zelle, pair]] of Object.entries(outcomes)) {
     });
 }
 
+await check('every route to Jule crosses the pier, which unlocks the shaft before her testimony', () => {
+    // Include even gated exits and every variant so a new shortcut cannot hide behind an unmet condition.
+    const withoutPier = new Set([pack.story.start.place]);
+    for (const id of withoutPier) {
+        const place = pack.places[id];
+        for (const view of [place, ...place.variants]) {
+            assert.ok(!(view.people || []).some(p => p.id === 'jule'), 'Jule reachable without steg at ' + id);
+            for (const exit of Object.values(view.exits || {})) {
+                if (exit && exit.to !== 'steg') withoutPier.add(exit.to);
+            }
+        }
+    }
+    assert.ok(!withoutPier.has('sechs'));
+    const r = run('see');
+    const pier = r.steps.find(s => s.state.place === 'steg').state;
+    assert.ok(pier.seen['beat:schwelle'] && pier.flags.found_schacht);
+    assert.ok(before(r, 'topic:strasse').flags.found_schacht);
+});
+
 await check('the pier, third circuit and archive depend on the call and testimony', () => {
     const r = run('see');
     const kai = before(r, 'use:lot');

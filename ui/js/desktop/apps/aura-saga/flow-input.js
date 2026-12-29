@@ -18,8 +18,7 @@
         const counters = Object.create(null);
         let disposed = false;
         let current = null;      // the talk or intent request that is out: { dead }
-        let turns = [];          // the turns of this conversation: { who: 'you'|'them', text }
-        let talkPerson = null;
+        const turns = [];        // the turns of this conversation: { who: 'you'|'them', text }
 
         function personaOf(person) {
             const pack = parts.pack();
@@ -120,9 +119,11 @@
             else noMatch({ why: 'parse' });
         }
 
-        function remember(who, text) {
-            turns.push({ who: who, text: Array.from(text).slice(0, MAX_TURN_CHARS).join('') });
-            while (turns.length > MAX_TURNS) turns.shift();
+        function remember(text, reply) {
+            if (!reply) return;
+            const limit = line => Array.from(line).slice(0, MAX_TURN_CHARS).join('');
+            turns.push({ who: 'you', text: limit(text) }, { who: 'them', text: limit(reply) });
+            if (turns.length > MAX_TURNS) turns.splice(0, 2);
         }
 
         function talkAnswer(person, text, r) {
@@ -133,15 +134,19 @@
                 return;
             }
             const v = r.value;
-            remember('you', text);
             const cmd = v.topic ? SG.commands.find(SG.commands.list(parts.pack(), state), 'topic:' + v.topic) : null;
             if (cmd && cmd.enabled) {
-                parts.runCommand(cmd.id, null);
+                // The authored command owns both the answer and its effects.
+                const events = parts.runCommand(cmd.id, null) || [];
+                if (parts.state().talk) {
+                    const reply = events.filter(e => e.t === 'text' && e.speaker === person)
+                        .map(e => SG.text.plain(session.T.segments(e.key, parts.state()))).join(' ').trim();
+                    remember(text, reply);
+                }
                 return;
             }
-            remember('them', v.reply);
+            remember(text, v.reply);
             const res = SG.engine.applyTalk(parts.pack(), state, { bundle: v.bundle || null, end: v.end === true });
-            if (v.end === true) turns = [];
             parts.beginTurn(res, null, false, [{
                 s: 'say', wait: 'type', text: v.reply, speaker: person, cls: 'speech', ai: v.id, n: 0, words: SG.text.wordCount(v.reply)
             }]);
@@ -149,8 +154,6 @@
 
         function talk(text) {
             const person = parts.state().talk.person;
-            if (talkPerson !== person) turns = [];
-            talkPerson = person;
             const job = begin();
             session.aiClient.talk(parts.pack(), parts.state(), person, text, turns.slice(), parts.lang().locale).then(function (r) {
                 if (settle(job)) talkAnswer(person, text, r || { ok: false });
@@ -191,11 +194,10 @@
         function submit(text) {
             if (disposed || !parts.alive() || typeof text !== 'string') return;
             cancel();
-            if (!parts.state().talk) {
-                turns = [];
-                talkPerson = null;
+            if (parts.queue().busy()) {
+                parts.queue().flush();
+                if (!parts.alive()) return;
             }
-            if (parts.queue().busy()) parts.queue().flush();
             const m = parts.mode();
             const inWindow = m === 'window';
             const pack = parts.pack();
@@ -226,6 +228,7 @@
             variantKey: variantKey,
             canTalk: canTalk,
             cancel: cancel,
+            resetTalk: function () { turns.length = 0; },
             pending: function () { return current !== null; },
             dispose: function () {
                 cancel();

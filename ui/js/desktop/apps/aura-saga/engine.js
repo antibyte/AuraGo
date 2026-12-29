@@ -48,7 +48,8 @@
 
     // Decides on the state before the turn (before the cost) what a listed command does.
     function planOf(pack, state, cmd) {
-        if (cmd.verb === 'go' || cmd.verb === 'topic' || cmd.verb === 'leave' || cmd.verb === 'slot') return { kind: cmd.verb };
+        if (cmd.verb === 'topic') return { kind: 'topic', before: state };
+        if (cmd.verb === 'go' || cmd.verb === 'leave' || cmd.verb === 'slot') return { kind: cmd.verb };
         if (cmd.verb === 'choose') {
             const beatId = state.beat ? state.beat.id : null;
             const choices = hasOwn(pack.beats, beatId) && Array.isArray(pack.beats[beatId].choices) ? pack.beats[beatId].choices : [];
@@ -110,7 +111,7 @@
                 break;
             }
             case 'topic':
-                SG.dialogue.say(pack, draft, person, cmd.topic, events);
+                SG.dialogue.say(pack, draft, person, cmd.topic, events, plan.before);
                 if (draft.talk && !draft.ending) events.push(topicsEvent(pack, draft, draft.talk.person));
                 break;
             case 'leave':

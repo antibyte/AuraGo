@@ -147,6 +147,54 @@ await check('topic lines: 0 needs a beat effect, negative is refused', () => {
     assert.ok(errorsOf({ id: 'stumm', lines: -1, do: [{ beat: 'prolog' }] }).some((e) => e.includes('must be a whole number >= 0')));
 });
 
+await check('look ids are unique across things, people and inventory, including items granted from a pool', () => {
+    expectError(f => { f.things.faehrmann = {}; }, 'things.json', 'faehrmann: look:faehrmann');
+    expectError(f => { f.story.items.push('glocke'); }, 'things.json', 'glocke: look:glocke');
+    expectError(f => { f.story.items.push('faehrmann'); }, 'people.json', 'faehrmann: look:faehrmann');
+    expectError(f => { f.things.lampe = {}; }, 'things.json', 'lampe: look:lampe');
+    const files = validPack();
+    files.things.brief = {};
+    assert.deepEqual(j(SG.packSchema.check(files)), [], 'a slot-only find has no inventory look command');
+});
+
+await check('explicit and default enter windows require places, phase windows do not', () => {
+    expectError(f => { f.windows.begegnung.at = []; }, 'windows.json', 'begegnung.at: enter');
+    expectError(f => {
+        delete f.windows.begegnung.trigger;
+        delete f.windows.begegnung.at;
+    }, 'windows.json', 'begegnung.at: enter');
+    expectError(f => { f.windows.begegnung.at = ['fern']; }, 'windows.json', 'unknown place "fern"');
+    const files = validPack();
+    files.windows.begegnung.trigger = 'phase';
+    delete files.windows.begegnung.at;
+    assert.deepEqual(j(SG.packSchema.check(files)), []);
+});
+
+await check('story verbs belong to the declared target kind and targetless cases to their own entry', () => {
+    expectError(f => {
+        f.story.verbs.fragen = { target: 'person' };
+        f.things.glocke.verbs.fragen = [{}];
+    }, 'things.json', 'glocke.verbs.fragen:');
+    expectError(f => {
+        f.story.verbs.drehen = { target: 'thing' };
+        f.people.faehrmann.verbs = { drehen: [{}] };
+    }, 'people.json', 'faehrmann.verbs.drehen:');
+    expectError(f => { f.things.glocke.verbs.pfeifen = [{}]; }, 'things.json', 'glocke.verbs.pfeifen:');
+    const files = validPack();
+    files.story.verbs.fragen = { target: 'person' };
+    files.people.faehrmann.verbs = { fragen: [{}] };
+    assert.deepEqual(j(SG.packSchema.check(files)), []);
+});
+
+await check('a targetless verb needs at least one case that can run without an item', () => {
+    for (const entry of [undefined, {}, { verbs: { pfeifen: [] } }, { verbs: { pfeifen: [{ with: 'schluessel' }] } }]) {
+        expectError(f => {
+            if (entry) f.things.pfeifen = entry;
+            else delete f.things.pfeifen;
+        }, 'story.json', 'verbs.pfeifen:');
+    }
+});
+
 await check('error: too few fallbacks', () => expectError((f) => {
     f.windows.begegnung.fallbacks = [{ id: 'a' }];
 }, 'windows.json', 'needs at least 2 fallbacks, has 1'));
