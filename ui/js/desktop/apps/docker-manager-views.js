@@ -497,7 +497,10 @@
             const facts = [];
             const started = engineTimestamp(state.StartedAt), finished = engineTimestamp(state.FinishedAt);
             if (started) facts.push(fact(t('inspect_engine_started'), esc(started)));
-            if (finished) facts.push(fact(t('inspect_engine_finished'), esc(finished)));
+            if (finished) {
+                const previous = state.Running === true && started && Date.parse(state.FinishedAt) < Date.parse(state.StartedAt);
+                facts.push(fact(t(previous ? 'inspect_previous_run_finished' : 'inspect_engine_finished'), esc(finished)));
+            }
 
             const health = state.Health && typeof state.Health === 'object' ? state.Health : null;
             const healthStatus = String(health && health.Status || '').trim().toLowerCase();

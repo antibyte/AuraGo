@@ -17630,6 +17630,7 @@
   "docker_manager.inspect_engine_summary": "Containerstatus fra Docker Engine",
   "docker_manager.inspect_engine_started": "Start ifølge Docker",
   "docker_manager.inspect_engine_finished": "Afslutning ifølge Docker",
+  "docker_manager.inspect_previous_run_finished": "Forrige kørsel afsluttet",
   "docker_manager.inspect_health_status": "Sundhedsstatus (aktuel eller senest rapporteret)",
   "docker_manager.inspect_health_last_success": "Seneste vellykkede sundhedskontrol",
   "docker_manager.inspect_health_success_time_missing": "Succes registreret, tidspunkt ikke tilgængeligt",

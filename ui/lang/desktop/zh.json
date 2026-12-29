@@ -17630,6 +17630,7 @@
   "docker_manager.inspect_engine_summary": "Docker 报告的容器状态",
   "docker_manager.inspect_engine_started": "Docker 记录的启动时间",
   "docker_manager.inspect_engine_finished": "Docker 记录的结束时间",
+  "docker_manager.inspect_previous_run_finished": "上次运行结束时间",
   "docker_manager.inspect_health_status": "健康状态（当前或最近报告）",
   "docker_manager.inspect_health_last_success": "最近一次成功的健康检查",
   "docker_manager.inspect_health_success_time_missing": "已记录成功结果，但没有可用时间",

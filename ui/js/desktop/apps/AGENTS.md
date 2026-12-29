@@ -983,7 +983,8 @@ after the built-in installers and before the markup exists. DOM work belongs in 
   case, local socket paths remain case-sensitive, and non-connection edits do not. A stop action also compares the connection
   before POST with the one after its fresh list; a replacement endpoint cannot inherit the old endpoint's stop attribution.
 - The on-demand container Inspect tab summarizes only Engine `state.StartedAt`, `state.FinishedAt`, `state.Health.Status`,
-  and the last retained health-log entry with `ExitCode: 0`. Omit missing, invalid and Go zero-date timestamps; label health
+  and the last retained health-log entry with `ExitCode: 0`. Only while Docker reports `Running: true`, label a finish
+  earlier than the current start as the previous run's finish. Omit missing, invalid and Go zero-date timestamps. Label health
   status as current or last reported and report when no result or successful result exists in the available log. Do not copy
   health-log output/error text into the summary or add another request. Keep these labels in all sixteen desktop locales and
   verify the synthetic stopped, running, empty and failed/successful records with `node scripts/test-docker-manager-ui.mjs`.

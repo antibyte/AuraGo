@@ -17630,6 +17630,7 @@
   "docker_manager.inspect_engine_summary": "Beholderstatus rapportert av Docker",
   "docker_manager.inspect_engine_started": "Start rapportert av Docker",
   "docker_manager.inspect_engine_finished": "Avslutning rapportert av Docker",
+  "docker_manager.inspect_previous_run_finished": "Forrige kjøring avsluttet",
   "docker_manager.inspect_health_status": "Helsetilstand (nåværende eller sist rapportert)",
   "docker_manager.inspect_health_last_success": "Siste vellykkede helsesjekk",
   "docker_manager.inspect_health_success_time_missing": "Suksess registrert, tidspunkt ikke tilgjengelig",

@@ -271,7 +271,16 @@ The Service owns authorization, read-only state, mutation locks and cache invali
   live sessions suspend idle stop, the last release restarts the idle interval,
   and timer generations reject callbacks superseded by activity. Verify
   `TestCodeContainerCachedParallelAccessDoesOneInspect` and
-  `TestCodeContainerTerminalLeasesInvalidateIdleCallbacks`.
+  `TestCodeContainerTerminalLeasesInvalidateIdleCallbacks`. A current idle-timer
+  callback may log `reason=idle_timeout` only after Inspect sees the container
+  running before the stop request and not running after Docker reports success;
+  include only a container reference of at most 12 characters. Do not log a
+  success for manual stops, stale callbacks, active leases, known no-ops, or
+  unverified results. The log records the timer request and observed transition,
+  not exclusive attribution if another actor races the stop. Use the same full ID
+  for stop and confirmation. A failed or contradictory inspection keeps the
+  last known running state and retries after a full idle interval. Only a
+  successful inventory can confirm removal after a failed inspection.
 - `virtual_desktop.code_studio.allow_network` defaults false. Off creates the
   container with Docker `NetworkMode` `none`. On leaves `NetworkMode` empty so
   Docker uses its default bridge. The container still has no Docker socket and

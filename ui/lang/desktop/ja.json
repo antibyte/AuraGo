@@ -17630,6 +17630,7 @@
   "docker_manager.inspect_engine_summary": "Docker が報告したコンテナーの状態",
   "docker_manager.inspect_engine_started": "Docker が記録した開始時刻",
   "docker_manager.inspect_engine_finished": "Docker が記録した終了時刻",
+  "docker_manager.inspect_previous_run_finished": "前回の実行終了時刻",
   "docker_manager.inspect_health_status": "ヘルス状態（現在または最後に報告された状態）",
   "docker_manager.inspect_health_last_success": "最後に成功したヘルスチェック",
   "docker_manager.inspect_health_success_time_missing": "成功は記録されていますが、時刻はありません",

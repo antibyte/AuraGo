@@ -17630,6 +17630,7 @@
   "docker_manager.inspect_engine_summary": "Stav kontejneru podle Dockeru",
   "docker_manager.inspect_engine_started": "Spuštění podle Dockeru",
   "docker_manager.inspect_engine_finished": "Ukončení podle Dockeru",
+  "docker_manager.inspect_previous_run_finished": "Konec předchozího běhu",
   "docker_manager.inspect_health_status": "Stav kontroly zdraví (aktuální nebo naposledy hlášený)",
   "docker_manager.inspect_health_last_success": "Poslední úspěšná kontrola zdraví",
   "docker_manager.inspect_health_success_time_missing": "Úspěšná kontrola zaznamenána, čas není dostupný",

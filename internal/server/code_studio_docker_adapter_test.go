@@ -38,6 +38,33 @@ func TestOpenSCADDockerAdapterUsesJobRootForBindValidation(t *testing.T) {
 // The Code Studio workspace check compares the bind source with the host
 // workspace path, so the adapter must see the full source even though the
 // agent- and UI-facing docker inspect shortens bind sources.
+func TestCodeStudioDockerAdapterRequiresInspectState(t *testing.T) {
+	tools.ConfigureRuntimePermissions(tools.RuntimePermissions{DockerEnabled: true})
+	t.Cleanup(tools.ClearRuntimePermissionsForTest)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.URL.Path == "/version":
+			io.WriteString(w, `{"ApiVersion":"1.45"}`)
+		case strings.HasSuffix(r.URL.Path, "/containers/incomplete/json"):
+			io.WriteString(w, `{"Id":"abc","State":{"ExitCode":0}}`)
+		case strings.HasSuffix(r.URL.Path, "/containers/missing-id/json"):
+			io.WriteString(w, `{"State":{"Running":false}}`)
+		default:
+			io.WriteString(w, `{"Id":"abc","State":{"Running":false,"ExitCode":143}}`)
+		}
+	}))
+	defer srv.Close()
+	adapter := codeStudioDockerAdapter{cfg: tools.DockerConfig{Host: "tcp://" + strings.TrimPrefix(srv.URL, "http://")}}
+	for _, name := range []string{"incomplete", "missing-id"} {
+		if _, err := adapter.InspectContainer(t.Context(), name); err == nil {
+			t.Errorf("%s inspect was accepted as a stopped container", name)
+		}
+	}
+	if got, err := adapter.InspectContainer(t.Context(), "stopped"); err != nil || got.State.Running || got.State.ExitCode != 143 {
+		t.Fatalf("explicitly stopped container: state=%+v err=%v", got.State, err)
+	}
+}
+
 func TestCodeStudioDockerAdapterInspectKeepsBindSource(t *testing.T) {
 	tools.ConfigureRuntimePermissions(tools.RuntimePermissions{DockerEnabled: true})
 	t.Cleanup(tools.ClearRuntimePermissionsForTest)

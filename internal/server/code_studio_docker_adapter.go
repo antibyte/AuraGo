@@ -85,15 +85,18 @@ func (a codeStudioDockerAdapter) InspectContainer(ctx context.Context, container
 	// in-process caller needs the full source the agent-facing inspect hides.
 	raw := tools.DockerInspectContainerWithMountSources(a.cfg, container)
 	var resp struct {
-		Status         string                  `json:"status"`
-		Message        string                  `json:"message"`
-		ID             string                  `json:"id"`
-		Name           string                  `json:"name"`
-		ImageID        string                  `json:"image_id"`
-		State          desktop.CodeDockerState `json:"state"`
-		ReadonlyRootfs bool                    `json:"readonly_rootfs"`
-		Tmpfs          map[string]string       `json:"tmpfs"`
-		NetworkMode    string                  `json:"network_mode"`
+		Status  string `json:"status"`
+		Message string `json:"message"`
+		ID      string `json:"id"`
+		Name    string `json:"name"`
+		ImageID string `json:"image_id"`
+		State   struct {
+			Running  *bool `json:"Running"`
+			ExitCode int   `json:"ExitCode"`
+		} `json:"state"`
+		ReadonlyRootfs bool              `json:"readonly_rootfs"`
+		Tmpfs          map[string]string `json:"tmpfs"`
+		NetworkMode    string            `json:"network_mode"`
 		Mounts         []struct {
 			Type        string `json:"type"`
 			Source      string `json:"source"`
@@ -110,6 +113,9 @@ func (a codeStudioDockerAdapter) InspectContainer(ctx context.Context, container
 	if resp.Status != "ok" {
 		return desktop.CodeDockerInspect{}, dockerAdapterError(resp.Message)
 	}
+	if strings.TrimSpace(resp.ID) == "" || resp.State.Running == nil {
+		return desktop.CodeDockerInspect{}, fmt.Errorf("incomplete docker inspect response")
+	}
 	mounts := make([]desktop.CodeDockerMount, 0, len(resp.Mounts))
 	for _, mount := range resp.Mounts {
 		mounts = append(mounts, desktop.CodeDockerMount{
@@ -122,7 +128,7 @@ func (a codeStudioDockerAdapter) InspectContainer(ctx context.Context, container
 		ID:             resp.ID,
 		Name:           resp.Name,
 		ImageID:        resp.ImageID,
-		State:          resp.State,
+		State:          desktop.CodeDockerState{Running: *resp.State.Running, ExitCode: resp.State.ExitCode},
 		Mounts:         mounts,
 		Env:            resp.Config.Env,
 		Cmd:            resp.Config.Cmd,

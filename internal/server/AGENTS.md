@@ -1220,6 +1220,9 @@ Server-owned HTTP and cross-component integration contracts.
   that reads takes its backend from `backendFor(r)`. Verify `TestCodeStudioReadsChangeNothing`,
   `TestCodeStudioUseNeverReplacesTheContainer`, `TestCodeStudioStart*` and
   `TestCodeStudioAnswersDuringAnUpdate`.
+- The shared Code Studio and OpenSCAD Docker adapter requires an ID and an explicit
+  boolean `State.Running` from Inspect. Missing fields are not evidence of a stop.
+  Verify `TestCodeStudioDockerAdapterRequiresInspectState`.
 - A start that has to create something and an update are jobs
   (`code_studio_container_jobs.go`): one at a time, 202 at once, and `GET status` has the
   running or last one in `start` and `update`.

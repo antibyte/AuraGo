@@ -17632,6 +17632,7 @@
   "docker_manager.inspect_engine_summary": "Engine-reported container state",
   "docker_manager.inspect_engine_started": "Engine-reported start",
   "docker_manager.inspect_engine_finished": "Engine-reported finish",
+  "docker_manager.inspect_previous_run_finished": "Previous run ended",
   "docker_manager.inspect_health_status": "Health status (current or last reported)",
   "docker_manager.inspect_health_last_success": "Latest successful health check",
   "docker_manager.inspect_health_success_time_missing": "Success recorded; timestamp unavailable",

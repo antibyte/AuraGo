@@ -17630,6 +17630,7 @@
   "docker_manager.inspect_engine_summary": "Stan kontenera według Dockera",
   "docker_manager.inspect_engine_started": "Uruchomienie według Dockera",
   "docker_manager.inspect_engine_finished": "Zakończenie według Dockera",
+  "docker_manager.inspect_previous_run_finished": "Koniec poprzedniego uruchomienia",
   "docker_manager.inspect_health_status": "Stan zdrowia (bieżący lub ostatnio zgłoszony)",
   "docker_manager.inspect_health_last_success": "Ostatnia pomyślna kontrola stanu",
   "docker_manager.inspect_health_success_time_missing": "Zapisano powodzenie, czas jest niedostępny",
