@@ -648,12 +648,10 @@
         updateAll(state);
         updateLastMoveMarkers(state);
         updateCheckMarkers(state);
-        if (undoHadFocus && state.refs.undo.disabled && !state.squareKeys?.focusCurrent()) {
-            const fallback = state.refs.newGame;
-            if (fallback?.isConnected && fallback.getClientRects().length > 0 && window.getComputedStyle(fallback).visibility === 'visible') {
-                fallback.focus({ preventScroll: true });
-            }
-        }
+        if (!undoHadFocus || !state.refs.undo.disabled || state.squareKeys?.focusCurrent()) return;
+        const fallback = state.refs.newGame;
+        if (!fallback?.isConnected || !fallback.getClientRects().length || window.getComputedStyle(fallback).visibility !== 'visible') return;
+        fallback.focus({ preventScroll: true });
     }
 
     function flipBoard(state) {
