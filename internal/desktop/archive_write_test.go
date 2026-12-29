@@ -20,7 +20,19 @@ func TestArchiveZipExtendedTimeWithoutDOSDate(t *testing.T) {
 	other := []byte{0xaa, 0xbb, 1, 0, 1}
 	extra := append(other, 0x55, 0x54, 5, 0, 1)
 	extra = binary.LittleEndian.AppendUint32(extra, uint32(stamp.Unix()))
-	for _, h := range []zip.FileHeader{{Name: "undated.txt", Extra: other}, {Name: "dated.txt", Extra: extra}} {
+	// NTFS permits unknown attributes before its optional timestamp.
+	ntfs := func(tag byte) []byte {
+		field := []byte{0x0a, 0, 36, 0, 0, 0, 0, 0, 2, 0, 0, 0, tag, 0, 24, 0}
+		epoch := time.Date(1601, 1, 1, 0, 0, 0, 0, time.UTC)
+		field = binary.LittleEndian.AppendUint64(field, uint64(stamp.Unix()-epoch.Unix())*1e7)
+		return append(field, make([]byte, 16)...)
+	}
+	for _, h := range []zip.FileHeader{
+		{Name: "undated.txt", Extra: other},
+		{Name: "dated.txt", Extra: extra},
+		{Name: "unknown.txt", Extra: ntfs(3)},
+		{Name: "ntfs.txt", Extra: ntfs(1)},
+	} {
 		if _, err := zw.CreateHeader(&h); err != nil {
 			t.Fatal(err)
 		}
@@ -29,7 +41,8 @@ func TestArchiveZipExtendedTimeWithoutDOSDate(t *testing.T) {
 		t.Fatal(err)
 	}
 	list, err := listZip(bytes.NewReader(data.Bytes()), int64(data.Len()))
-	if err != nil || len(list.Entries) != 2 || !list.Entries[0].ModTime.IsZero() || !list.Entries[1].ModTime.Equal(stamp) {
+	if err != nil || len(list.Entries) != 4 || !list.Entries[0].ModTime.IsZero() || !list.Entries[1].ModTime.Equal(stamp) ||
+		!list.Entries[2].ModTime.IsZero() || !list.Entries[3].ModTime.Equal(stamp) {
 		t.Fatalf("ZIP timestamps = %+v, %v", list.Entries, err)
 	}
 }

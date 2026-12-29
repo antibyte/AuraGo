@@ -189,8 +189,21 @@ func zipEntryModTime(file *zip.File) time.Time {
 		}
 		// Extended timestamp, Unix/Info-ZIP and NTFS, as recognized by archive/zip.
 		if (tag == 0x5455 && size >= 5 && extra[0]&1 != 0) ||
-			((tag == 0x000d || tag == 0x5855) && size >= 8) || (tag == 0x000a && size >= 32) {
+			((tag == 0x000d || tag == 0x5855) && size >= 8) {
 			return file.Modified
+		}
+		if tag == 0x000a && size >= 32 {
+			// Skip the reserved word. Only NTFS attribute 1 carries the three file times.
+			for attrs := extra[4:size]; len(attrs) >= 4; {
+				n := int(binary.LittleEndian.Uint16(attrs[2:]))
+				if n > len(attrs)-4 {
+					break
+				}
+				if binary.LittleEndian.Uint16(attrs) == 1 && n == 24 {
+					return file.Modified
+				}
+				attrs = attrs[4+n:]
+			}
 		}
 		extra = extra[size:]
 	}
