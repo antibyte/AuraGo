@@ -53,7 +53,7 @@
                 <button class="vd-tool-button vd-tool-button-icon" type="button" data-action="extract-here" title="${esc(t('zipper.extract_here'))}">${iconMarkup('download', 'Extract', 'vd-tool-icon', 15)}</button>
                 <button class="vd-tool-button vd-tool-button-icon" type="button" data-action="extract-to" title="${esc(t('zipper.extract_to'))}">${iconMarkup('folder', 'Extract To', 'vd-tool-icon', 15)}</button>
                 <button class="vd-tool-button vd-tool-button-icon" type="button" data-action="new-archive" title="${esc(t('zipper.new_archive'))}">${iconMarkup('archive', 'New', 'vd-tool-icon', 15)}</button>
-                <span class="zipper-path vd-path">${esc(zipPath || t('zipper.no_archive'))}</span>
+                <span class="zipper-path vd-path">${esc(zipPath)}</span>
             </div>
             <div class="zipper-breadcrumb" data-breadcrumb></div>
             <div class="zipper-archive-pane">
@@ -378,6 +378,7 @@
         }
 
         function updateStatus() {
+            if (!zipPath) return;
             const totalSize = entries.filter(e => !e.is_dir).reduce((s, e) => s + e.size, 0);
             const totalCompressed = entries.filter(e => !e.is_dir).reduce((s, e) => s + e.compressed_size, 0);
             const count = entries.filter(e => !e.is_dir).length;
@@ -395,17 +396,13 @@
         }
 
         async function openFile() {
-            if (!openFileDialog) {
-                if (!zipPath) setStatus(t('zipper.no_archive'));
-                return '';
-            }
+            if (!openFileDialog) return '';
             try {
                 const result = await openFileDialog({ filters: [{ label: t('desktop.file_dialog_zip'), extensions: archiveOpenExtensions }] });
                 if (result && !result.canceled && result.path) {
                     return await openZipPath(result.path) ? result.path : '';
                 }
             } catch (err) {
-                if (!zipPath) setStatus(t('zipper.no_archive'));
                 notify({ type: 'error', message: err.message || String(err) });
             }
             return '';
@@ -429,7 +426,6 @@
 
         async function load() {
             if (!zipPath) {
-                setStatus(t('zipper.no_archive'));
                 renderTable();
                 return;
             }

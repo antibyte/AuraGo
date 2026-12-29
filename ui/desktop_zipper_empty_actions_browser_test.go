@@ -43,15 +43,30 @@ func TestDesktopZipperExtractWithoutArchiveBrowser(t *testing.T) {
         };
 
         const empty = mount(() => ({canceled: true}));
+        const checkEmpty = fixture => {
+            if (fixture.host.textContent.split('zipper.no_archive').length !== 2 ||
+                !fixture.host.querySelector('.zipper-empty')?.textContent.includes('zipper.no_archive') ||
+                fixture.host.querySelector('.zipper-path').textContent || fixture.host.querySelector('[data-status]').textContent) {
+                throw new Error('Zipper must explain the empty state once next to its open action');
+            }
+        };
+        checkEmpty(empty);
         const emptyButton = empty.host.querySelector('[data-action="open-empty"]');
         if (!emptyButton || emptyButton.textContent.trim() !== 'zipper.open') throw new Error('empty archive area has no open action');
         emptyButton.click();
         await waitFor(() => empty.pickerCalls.length === 1);
+        empty.host.querySelector('[data-sort="size"]').click();
+        checkEmpty(empty);
 
         const here = mount(() => ({path: 'Documents/demo.zip'}));
         here.host.querySelector('[data-action="extract-here"]').click();
         await waitFor(() => here.calls.some(call => call.method === 'POST'));
         const herePost = here.calls.find(call => call.method === 'POST');
+        if (here.host.querySelector('.zipper-path').textContent !== 'Documents/demo.zip' ||
+            !here.host.querySelector('.zipper-empty')?.textContent.includes('zipper.empty_archive') ||
+            here.host.querySelector('[data-status]').textContent !== 'zipper.extracted') {
+            throw new Error('a loaded empty archive must show its path and extraction result');
+        }
         if (herePost.url !== '/api/desktop/extract' || herePost.body.path !== 'Documents/demo.zip' || herePost.body.dest !== 'Documents') {
             throw new Error('extract here did not continue with the selected archive parent');
         }
@@ -88,6 +103,7 @@ func TestDesktopZipperExtractWithoutArchiveBrowser(t *testing.T) {
         failed.host.querySelector('[data-action="extract-to"]').click();
         await waitFor(() => failed.pickerCalls.length === 1);
         await pause();
+        checkEmpty(failed);
         if (failed.calls.some(call => call.method === 'POST') || failed.notices.length !== 1) {
             throw new Error('failed archive selection was not reported safely');
         }

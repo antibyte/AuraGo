@@ -8477,8 +8477,9 @@ Verification (System World):
   closed. Symlinks in filesystem images stay in the list
   (`zipper.skipped_links`) and are not extracted. Visible strings use
   `zipper.*` in all 16 `ui/lang/desktop/*.json` files. The open-dialog filter
-  uses `desktop.file_dialog_zip`. With no archive open, the empty area offers
-  an archive-open action; both extraction commands open the archive picker and
+  uses `desktop.file_dialog_zip`. With no archive open, explain the empty
+  state once beside the open action. Reserve the toolbar for the path and
+  the footer for progress or results. Both extraction commands open the picker and
   continue the requested extraction after its listing loads successfully.
   Cancelling or failing to load leaves the workspace unchanged; stale list
   responses cannot replace a newer archive. `desktopIsArchiveFile`,
