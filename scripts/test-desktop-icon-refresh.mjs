@@ -128,4 +128,56 @@ assert.equal(context.refreshOnChange(), false);
 delete state.bootstrap.appearance.app_icons.files;
 assert.equal(context.refreshOnChange(), true);
 
-console.log('Desktop icon refresh, Linux directory selection, fallback order and app overrides verified');
+// An index request can fail independently of the rest of the theme. The
+// picker, a fresh bootstrap and automatic retries must share one request.
+const nextTurn = () => new Promise(resolve => setImmediate(resolve));
+const pendingTimers = new Set();
+context.setTimeout = fn => { pendingTimers.add(fn); return fn; };
+context.clearTimeout = fn => pendingTimers.delete(fn);
+context.CustomEvent = class { constructor(type) { this.type = type; } };
+context.window.dispatchEvent = () => {};
+state.linuxIcons = [];
+state.bootstrap.appearance = { packs: [pack, base] };
+state.bootstrap.settings['appearance.icon_theme'] = pack.id;
+let attempts = 0, parentRequests = 0;
+const index = { dirs, icons: { 'system-file-manager': variants } };
+context.api = async url => {
+    if (url.includes(base.id)) {
+        parentRequests++;
+        return { dirs, icons: { folder: variants } };
+    }
+    if (++attempts === 1) throw new Error('one failed index');
+    return index;
+};
+context.syncDesktopAppearance();
+await nextTurn();
+assert.equal(attempts, 1);
+assert.equal(pendingTimers.size, 1);
+assert.equal(context.linuxIconPath('files', 'icon', 16), context.appearanceURL(base.id, '1.svg'));
+state.bootstrap = { ...state.bootstrap };
+context.syncDesktopAppearance();
+await Promise.all([context.desktopIconIndex(pack.id), context.desktopIconIndex(pack.id)]);
+await nextTurn();
+assert.equal(attempts, 2, 'preview and shell share the retry');
+assert.equal(parentRequests, 1, 'keep a working parent');
+assert.equal(pendingTimers.size, 0);
+assert.equal(context.linuxIconPath('files', 'icon', 16), context.appearanceURL(pack.id, '1.svg'));
+
+// Neither a pending retry nor its late response may bring back an old theme.
+let respond;
+context.api = async () => { throw new Error('temporary'); };
+state.bootstrap.appearance.packs = [fallback];
+state.bootstrap.settings['appearance.icon_theme'] = fallback.id;
+context.syncDesktopAppearance();
+await nextTurn();
+assert.equal(pendingTimers.size, 1);
+context.api = () => new Promise(resolve => { respond = resolve; });
+for (const retry of [...pendingTimers]) retry();
+state.bootstrap.settings['appearance.icon_theme'] = 'papirus';
+context.syncDesktopAppearance();
+respond(index);
+await nextTurn();
+assert.equal(state.linuxIcons.length, 0);
+assert.equal(pendingTimers.size, 0);
+
+console.log('Desktop icon refresh, Linux directory selection, retry, fallback order and app overrides verified');

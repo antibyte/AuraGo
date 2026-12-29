@@ -586,7 +586,7 @@
         }
         if (appId) {
             const appIsBuiltin = isBuiltinApp(appId);
-            items.push({ label: t('desktop.look_change_icon'), icon: 'image', action: () => openApp('icons', { targetApp: appId }) });
+            items.push({ label: t('desktop.look_change_icon'), icon: 'image', action: () => openAppIconPicker(appId) });
             items.push({ id: 'delete-app', label: t('desktop.context_delete_app'), icon: 'trash', fallback: 'X', disabled: appIsBuiltin, danger: true, action: () => deleteDesktopApps(desktopBatchAppIds(btn)) });
         }
         if (kind !== 'dashboard') {
@@ -611,7 +611,7 @@
             { id: 'app-windows', label: t('desktop.window_app_list'), icon: 'grid', fallback: 'W', disabled: !hasWindows,
                 action: () => openDesktopWindowOverview({ mode: 'app-group', appId, opener: overviewOpener }) },
             { label: t('desktop.context_add_to_desktop'), icon: 'desktop', fallback: 'D', action: () => addDesktopShortcut(appId) },
-            { label: t('desktop.look_change_icon'), icon: 'image', action: () => openApp('icons', { targetApp: appId }) },
+            { label: t('desktop.look_change_icon'), icon: 'image', action: () => openAppIconPicker(appId) },
             { separator: true },
             pinned
                 ? { label: t('desktop.unpin_from_dock'), icon: 'pin', fallback: '-', disabled: desktopReadonly(), action: () => toggleDockPin(appId) }
@@ -1644,11 +1644,14 @@
         clearDesktopFileWindowDropState(id);
         wireDesktopFileWindowDrop(id);
         try {
+        const appearance = appearanceAppKind(appById(appId));
+        if (!appearance && (appId === 'icons' || appId === 'fonts')) return renderGeneratedApp(id, appId);
+        const assets = appearance || appId;
         const modules = window.AuraDesktopModules;
-        if (modules && typeof modules.appAssetsReady === 'function' && !modules.appAssetsReady(appId)) {
+        if (modules && typeof modules.appAssetsReady === 'function' && !modules.appAssetsReady(assets)) {
             const host = contentEl(id);
             if (host) host.innerHTML = `<div class="vd-empty">${esc(t('desktop.loading'))}</div>`;
-            modules.loadAppAssets(appId)
+            modules.loadAppAssets(assets)
                 .then(() => renderAppContent(id, appId, context))
                 .catch(err => renderAppError(id, appId, err));
             return;
@@ -1685,11 +1688,11 @@
         if (appId === 'sheets' && window.SheetsApp && typeof window.SheetsApp.render === 'function') {
             return window.SheetsApp.render(contentEl(id), id, officeAppContext(context));
         }
-        if (appId === 'icons' || appId === 'fonts') {
+        if (appearance) {
             return window.DesktopAppearanceApp.render(contentEl(id), id, appId, {
-                api, esc, t, state, fmtBytes, settingValue, saveDesktopPreference, loadBootstrap, desktopReadonly,
+                appearance, api, esc, t, state, fmtBytes, settingValue, saveDesktopPreference, loadBootstrap, desktopReadonly,
                 iconMarkup, iconForApp, appName, userFacingApps, appearanceURL, desktopIconIndex, linuxIconFile,
-                desktopFontFamily, confirmDialog, openApp, targetApp: context.targetApp
+                desktopFontFamily, loadDesktopFont, confirmDialog, openApp, targetApp: context.targetApp
             });
         }
         if (appId === 'settings') {

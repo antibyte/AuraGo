@@ -64,6 +64,10 @@ var appearanceCatalog = []AppearanceSource{
 
 func AppearanceCatalog() []AppearanceSource { return slices.Clone(appearanceCatalog) }
 
+func (entry AppearanceSource) packID() string {
+	return entry.Kind + "_" + entry.hash[:32]
+}
+
 func appearanceCatalogItem(id string) (AppearanceSource, bool) {
 	for _, entry := range appearanceCatalog {
 		if entry.ID == id {

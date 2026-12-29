@@ -527,7 +527,10 @@
         const original = key;
         const track = markup => trackedIconMarkup(markup, original, fallback, className, px, usage);
         const app = typeof key === 'string' && key.startsWith('app:') && appById(key.slice(4));
-        if (app) key = appIconOverride(app) || (linuxIconPath(app.id, usage, px) && app.id) || defaultAppIconKey(app);
+        if (app) {
+            const name = appearanceAppKind(app) || app.id;
+            key = appIconOverride(app) || (linuxIconPath(name, usage, px) && name) || defaultAppIconKey(app);
+        }
         if (usage === 'action') {
             const miniature = miniIconMarkup(key, className, px);
             if (miniature) return track(miniature);
@@ -600,8 +603,21 @@
         return launchpadCategoryIconKeys[normalized] || launchpadCategoryIconKeys[normalized.replaceAll('-', '_')] || 'globe';
     }
 
+    // An older project can own the short ID. Only the trusted built-in entry
+    // selects an appearance module, even when its launcher has an alias.
+    function appearanceAppKind(app) {
+        if (!app?.builtin) return '';
+        return app.entry === 'builtin://icons' ? 'icons' : app.entry === 'builtin://fonts' ? 'fonts' : '';
+    }
+
+    function openAppIconPicker(targetApp) {
+        const launcher = state.bootstrap?.builtin_apps?.find(app => appearanceAppKind(app) === 'icons');
+        if (launcher) openApp(launcher.id, { targetApp });
+    }
+
     function appName(app) {
-        const key = 'desktop.app_' + String(app.id || '').replaceAll('-', '_');
+        if (!app.builtin && (app.id === 'icons' || app.id === 'fonts')) return app.name || app.id;
+        const key = 'desktop.app_' + String(appearanceAppKind(app) || app.id || '').replaceAll('-', '_');
         const translated = t(key);
         return translated === key ? (app.name || app.id) : translated;
     }
@@ -643,6 +659,7 @@
     }
 
     function appGlobalName(appId) {
+        if (appearanceAppKind(appById(appId))) return 'DesktopAppearanceApp';
         return {
             'personal-radio': 'PersonalRadioApp',
             'synth-studio': 'SynthStudioApp',
@@ -708,8 +725,6 @@
             'forma-studio': 'FormaStudioApp',
             'cyd-creator': 'CYDCreatorApp',
             settings: 'SettingsApp',
-            icons: 'DesktopAppearanceApp',
-            fonts: 'DesktopAppearanceApp',
             calculator: 'CalculatorApp',
             gallery: 'GalleryApp',
             'system-world': 'SysWorldApp',

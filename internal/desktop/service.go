@@ -73,7 +73,8 @@ type Service struct {
 	bootstrapCacheValid bool
 
 	// Granular cache
-	nasscadEntry       string // Set during initialization when a managed CAD entry is available.
+	nasscadEntry       string            // Set during initialization when a managed CAD entry is available.
+	appearanceAppIDs   map[string]string // Stable aliases only for registries with a name collision.
 	cacheApps          []AppManifest
 	cacheInstalledApps []AppManifest
 	cacheWidgets       []Widget
@@ -516,6 +517,9 @@ func (s *Service) migrateLocked(ctx context.Context) error {
 	if err := s.migrateStoreAppsDockVisibilityLocked(ctx); err != nil {
 		return err
 	}
+	if err := s.resolveAppearanceAppIDsLocked(ctx); err != nil {
+		return fmt.Errorf("resolve desktop appearance launchers: %w", err)
+	}
 	if err := s.seedBuiltinWidgetsLocked(ctx); err != nil {
 		return err
 	}
@@ -763,7 +767,7 @@ func (s *Service) Bootstrap(ctx context.Context) (BootstrapPayload, error) {
 		for i := range apps {
 			apps[i] = s.validateGeneratedAppEntry(ctx, apps[i])
 		}
-		s.cacheApps = BuiltinApps()
+		s.cacheApps = s.builtinApps()
 		if s.nasscadEntry != "" {
 			for i := range s.cacheApps {
 				if s.cacheApps[i].ID == "nasscad" {
