@@ -6053,6 +6053,8 @@ buttons and menu popovers remain excluded from those gestures.
   the managed or external s2s container. The app shows
   `/api/desktop/integrations/speech-lab/status` and may start a managed
   container through `/api/desktop/integrations/speech-lab/deployment/start`.
+  Load the `chat` translation section with `live-speech` for the shared
+  panel and audio controls even when the chat has never opened.
   Pass the ASR/TTS readiness result to the shared panel; keep a selected cold,
   starting, or unverified Speech Lab profile visible but disable session start
   until the service reports ready. Keep stop available for an active session.

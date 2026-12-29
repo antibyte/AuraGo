@@ -1240,7 +1240,7 @@
         'game-maker-studio': ['game_maker', 'learnings', 'forma'],
         'forma-studio': ['forma'],
         'homepage-studio': ['homepage_studio'],
-        'live-speech': [],
+        'live-speech': ['chat'],
         'sip-phone': ['sip_phone'],
         'mission-control': ['missions'],
         'newspaper': ['newspaper'],

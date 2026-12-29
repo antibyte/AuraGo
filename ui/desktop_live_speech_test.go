@@ -12,6 +12,9 @@ func TestDesktopLiveSpeechLoadsSpeechLabProvider(t *testing.T) {
 	t.Parallel()
 
 	loader := readDesktopAssetText(t, "js/desktop/core/module-loader.js")
+	if !strings.Contains(loader, "'live-speech': ['chat']") {
+		t.Fatal("Live Speech must load the shared panel translations without opening the chat first")
+	}
 	if !strings.Contains(loader, "/js/realtime-speech/provider-speech-lab.js") {
 		t.Fatal("live-speech module must load the Speech Lab realtime adapter")
 	}
@@ -130,14 +133,24 @@ func TestDesktopLiveSpeechLabTranslationsExist(t *testing.T) {
 		"desktop.live_speech_lab_start",
 		"desktop.live_speech_lab_starting",
 		"desktop.live_speech_fx_toggle",
+		"chat.realtime_audio_this_device",
+		"chat.realtime_profile",
+		"chat.realtime_mute",
+		"chat.realtime_cancel_task",
+		"chat.realtime_start",
+		"chat.realtime_privacy_idle",
 		"config.realtime_speech.keyless",
 		"config.realtime_speech.speech_lab_help",
 	}
 	for _, locale := range []string{"cs", "da", "de", "el", "en", "es", "fr", "hi", "it", "ja", "nl", "no", "pl", "pt", "sv", "zh"} {
 		desktop := readLiveSpeechJSON(t, filepath.Join("lang", "desktop", locale+".json"))
 		config := readLiveSpeechJSON(t, filepath.Join("lang", "config", locale+".json"))
+		chat := readLiveSpeechJSON(t, filepath.Join("lang", "chat", locale+".json"))
 		for _, key := range keys {
 			source := desktop
+			if strings.HasPrefix(key, "chat.") {
+				source = chat
+			}
 			if strings.HasPrefix(key, "config.") {
 				source = config
 			}
