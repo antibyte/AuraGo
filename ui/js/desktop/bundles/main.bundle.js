@@ -32097,6 +32097,9 @@ function renderNetworkCamerasWidget(container, widget) {
         const menuHost = windowMenuHost(windowId);
         if (!menuHost) return;
         let bar = windowMenuBar(windowId);
+        const focusedMenu = bar?.contains(document.activeElement)
+            ? document.activeElement.closest('.vd-window-menu')?.dataset.menuId : '';
+        if (state.openWindowMenu?.windowId === windowId) state.openWindowMenu = null;
         if (!menus.length) {
             if (bar) bar.remove();
             syncDesktopMenuBar();
@@ -32128,6 +32131,9 @@ function renderNetworkCamerasWidget(container, widget) {
             });
         });
         syncDesktopMenuBar();
+        if (focusedMenu && document.activeElement === document.body) {
+            bar.querySelector(`[data-window-menu="${cssSel(focusedMenu)}"]`)?.focus({ preventScroll: true });
+        }
     }
 
     function toggleWindowMenu(event, windowId, menuId) {
