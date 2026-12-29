@@ -10,6 +10,7 @@
             const memData = memDataR.ok ? memDataR.data : null;
             memDataR.ok ? CardState.setLoaded('card-memory') : CardState.setError('card-memory', loadSectionMemory, { status: memDataR.status });
             if (memData) {
+                void renderManagedNoteProtection();
                 renderMemoryStats(memData);
                 // renderMemoryHealth also fills card-memory-reflection (renderWeeklyReflection).
                 renderMemoryHealth(memData);
@@ -212,7 +213,6 @@
 
         function renderMemoryStats(data) {
             if (!data) return;
-            renderManagedNoteProtection();
             const kg = data.knowledge_graph || {};
             const embeddingLbl = data.vectordb_disabled ? t('dashboard.memory_embeddings_disabled') : t('dashboard.memory_embeddings');
             // Headline KPIs (P5); core facts open the core facts modal through the delegated memory-core-facts action.
@@ -243,10 +243,11 @@
         }
 
         let noteProtectionRequest = 0;
+        let noteProtectionSaves = 0;
 
         async function renderManagedNoteProtection() {
             const container = document.getElementById('memory-note-protection');
-            if (!container) return;
+            if (!container || noteProtectionSaves) return;
             const request = ++noteProtectionRequest;
             try {
                 const response = await fetch('/api/dashboard/notes', { credentials: 'same-origin' });
@@ -270,6 +271,9 @@
                         label.append(input, document.createTextNode(t(key)));
                         row.append(label);
                         input.addEventListener('change', async () => {
+                            // Both flags are saved together. A stale read must never recreate an editable row.
+                            ++noteProtectionRequest;
+                            ++noteProtectionSaves;
                             controls.forEach(control => { control.disabled = true; });
                             status.textContent = t('dashboard.notes_protection_saving');
                             const proposed = { id: note.id, protected: controls[0].checked, keep_forever: controls[1].checked };
@@ -283,7 +287,10 @@
                                 controls[0].checked = !!note.protected;
                                 controls[1].checked = !!note.keep_forever;
                                 status.textContent = t('dashboard.notes_protection_failed');
-                            } finally { controls.forEach(control => { control.disabled = false; }); }
+                            } finally {
+                                --noteProtectionSaves;
+                                controls.forEach(control => { control.disabled = false; });
+                            }
                         });
                     }
                     const status = document.createElement('span');

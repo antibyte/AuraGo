@@ -155,7 +155,7 @@ func TestDashboardDisclosuresBrowser(t *testing.T) {
 	p.MustElement(`[data-section-refresh="prompts"]`).MustClick()
 	wait(`() => document.querySelector('[data-section-updated="prompts"]').textContent !== 'stamp-before' && ` + base + `.open`)
 
-	// CardState error, then restore: the card body comes back from its saved markup with the block open.
+	// The disclosure stays open while a card error hides the body and after recovery.
 	if !p.MustEval(`() => {
 		CardState.setError('card-prompt', () => {});
 		const failed = !!document.querySelector('#card-prompt .dash-error-state');

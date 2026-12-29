@@ -58,7 +58,7 @@ func dashboardOverviewSummaryFixture(withHealth bool, more int) map[string]any {
 	}
 }
 
-// renderDashboardForBrowser executes the real template set (shell + 14 partials) with the English dashboard strings.
+// renderDashboardForBrowser executes the real template set with the common and dashboard strings.
 func renderDashboardForBrowser(t *testing.T) []byte {
 	t.Helper()
 	tmpl, err := template.ParseFS(Content, append([]string{"dashboard.html", "partials/app-header.html"}, dashboardSectionPartialFiles(t)...)...)
@@ -66,8 +66,10 @@ func renderDashboardForBrowser(t *testing.T) []byte {
 		t.Fatalf("parse dashboard template: %v", err)
 	}
 	var i18n map[string]string
-	if err := json.Unmarshal(mustReadUIFile(t, "lang/dashboard/en.json"), &i18n); err != nil {
-		t.Fatalf("lang/dashboard/en.json: %v", err)
+	for _, file := range []string{"lang/common/en.json", "lang/dashboard/en.json"} {
+		if err := json.Unmarshal(mustReadUIFile(t, file), &i18n); err != nil {
+			t.Fatalf("%s: %v", file, err)
+		}
 	}
 	payload, err := json.Marshal(map[string]any{"systemLang": "en", "buildVersion": "p3-test", "i18n": i18n})
 	if err != nil {

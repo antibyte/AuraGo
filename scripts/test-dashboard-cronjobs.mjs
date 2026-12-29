@@ -30,7 +30,7 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '
 const escAttr = esc;
 const truncate = (s, max) => (String(s || '').length > max ? String(s).slice(0, max) + '…' : String(s || ''));
 
-const sandbox = { window: {}, document, console, t, esc, escAttr, truncate, LANG: 'en', setTimeout, clearTimeout, URLSearchParams, AbortController, DashSections: { register() {} } };
+const sandbox = { window: {}, document, console, t, tOr: key => t(key), esc, escAttr, truncate, LANG: 'en', setTimeout, clearTimeout, URLSearchParams, AbortController, DashSections: { register() {} } };
 sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
 vm.runInContext(fs.readFileSync(path.join(dashboard, "../precision/icons.js"), "utf8"), sandbox);

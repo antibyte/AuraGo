@@ -138,19 +138,30 @@
             dashSetHidden(list, events.length === 0);
         }
 
-        async function characterNoteAction(payload) {
-            const resp = await fetch('/api/personality/character-notes', {
-                method: 'POST',
-                credentials: 'same-origin',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
-            });
-            if (!resp.ok) return null;
-            // The mutation changes /api/personality/state without a personality_update SSE.
-            DashAPI.invalidate('/api/personality/');
-            const data = await resp.json();
+        async function characterNoteAction(payload, control) {
+            if (control.disabled) return;
+            control.disabled = true;
+            let data;
+            try {
+                const resp = await fetch('/api/personality/character-notes', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (!resp.ok) throw new Error('Character note update failed');
+                data = await resp.json();
+                if (typeof data?.enabled !== 'boolean') throw new Error('Missing personality state');
+            } catch (_) {
+                if (payload.action === 'narrative') control.checked = !payload.visible;
+                showToast(t('dashboard.personality_notes_error'), 'error', 5000);
+                return;
+            } finally {
+                // A write can succeed even when its reply is lost. No SSE is sent for these actions.
+                DashAPI.invalidate('/api/personality/');
+                control.disabled = false;
+            }
             renderMoodBadge(data);
-            return data;
         }
 
         function renderCharacterNotes(data) {
@@ -167,7 +178,7 @@
                 if (!toggle.dataset.bound) {
                     toggle.dataset.bound = '1';
                     toggle.addEventListener('change', async () => {
-                        await characterNoteAction({ action: 'narrative', visible: toggle.checked });
+                        await characterNoteAction({ action: 'narrative', visible: toggle.checked }, toggle);
                     });
                 }
             }
@@ -187,7 +198,7 @@
                     btn.type = 'button';
                     btn.className = 'wh-btn wh-btn-sm';
                     btn.textContent = t('dashboard.personality_notes_review');
-                    btn.addEventListener('click', () => characterNoteAction({ action: 'review_milestone', label }));
+                    btn.addEventListener('click', () => characterNoteAction({ action: 'review_milestone', label }, btn));
                     row.append(text, btn);
                     milestoneEl.appendChild(row);
                 });
@@ -205,14 +216,14 @@
                 pin.type = 'button';
                 pin.className = 'wh-btn wh-btn-sm';
                 pin.textContent = note.protected ? t('dashboard.personality_notes_unprotect') : t('dashboard.personality_notes_protect');
-                pin.addEventListener('click', () => characterNoteAction({ action: note.protected ? 'unprotect' : 'protect', id: note.id }));
+                pin.addEventListener('click', () => characterNoteAction({ action: note.protected ? 'unprotect' : 'protect', id: note.id }, pin));
                 const del = document.createElement('button');
                 del.type = 'button';
                 del.className = 'wh-btn wh-btn-sm';
                 del.textContent = t('dashboard.personality_notes_delete');
                 del.addEventListener('click', async () => {
                     const ok = await showConfirm(t('dashboard.personality_notes_delete'), t('dashboard.personality_notes_delete_confirm'));
-                    if (ok) await characterNoteAction({ action: 'delete', id: note.id });
+                    if (ok) await characterNoteAction({ action: 'delete', id: note.id }, del);
                 });
                 actions.append(pin, del);
                 item.append(text, actions);

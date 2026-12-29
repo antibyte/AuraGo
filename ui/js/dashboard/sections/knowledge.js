@@ -3,7 +3,11 @@
 // Its declarations stay global: inline onclick strings and other dashboard scripts call them by name. The last
 // statement registers the section loader with DashSections (dash-sections.js); main.js#loadSectionContent runs it.
 
+        let knowledgeLoadVersion = 0;
+
         async function loadSectionKnowledge({ force = false } = {}) {
+            const version = ++knowledgeLoadVersion;
+            const searchVersion = ++knowledgeSearchVersion;
             const kgCards = [
                 'card-knowledge-graph-summary',
                 'card-knowledge-graph-health',
@@ -14,18 +18,23 @@
             kgCards.forEach((id) => CardState.setLoading(id));
 
             const opts = sectionFetch(force);
-            const results = await Promise.all([
+            const [importantR, statsR, qualityR, healthR, allNodesR] = await Promise.all([
                 API.getWithStatus('/api/knowledge-graph/important?limit=30&min_score=15', opts),
                 API.getWithStatus('/api/knowledge-graph/stats', opts),
                 API.getWithStatus('/api/knowledge-graph/quality?limit=6', opts),
                 API.getWithStatus('/api/knowledge-graph/health', opts),
+                KnowledgeGraphState.showAll ? API.getWithStatus('/api/knowledge-graph/nodes?limit=200', opts) : null,
             ]);
-            const [importantR, statsR, qualityR, healthR] = results;
-            const anyOk = results.some((r) => r.ok);
-            if (!anyOk) {
-                const status = importantR.status || statsR.status || 0;
-                kgCards.forEach((id) => CardState.setError(id, loadTabKnowledge, { status }));
-                return;
+            if (version !== knowledgeLoadVersion) return false;
+            const important = Array.isArray(importantR.data) ? importantR.data : [];
+            const nodesR = allNodesR || importantR;
+            const nodes = Array.isArray(nodesR.data) ? nodesR.data : [];
+            const edgesR = nodes.length ? await API.getWithStatus('/api/knowledge-graph/edges?limit=200', opts) : { ok: true, data: [] };
+            if (version !== knowledgeLoadVersion) return false;
+            const graphOK = importantR.ok && nodesR.ok && edgesR.ok;
+            if (!graphOK) {
+                const wrap = document.getElementById('knowledge-graph-visual');
+                if (wrap) destroyKnowledgeGraphVisual(wrap);
             }
 
             const firstKnowledgeStatus = (...responses) => {
@@ -38,67 +47,38 @@
             markKnowledgeCard('card-knowledge-graph-summary', importantR.ok && statsR.ok, firstKnowledgeStatus(importantR, statsR));
             markKnowledgeCard('card-knowledge-graph-health', healthR.ok, healthR.status);
             markKnowledgeCard('card-knowledge-graph-quality', qualityR.ok, qualityR.status);
-            markKnowledgeCard('card-knowledge-graph-results', importantR.ok, importantR.status);
-            markKnowledgeCard('card-knowledge-graph-visual', importantR.ok, importantR.status);
+            const graphStatus = firstKnowledgeStatus(importantR, nodesR, edgesR);
+            markKnowledgeCard('card-knowledge-graph-results', graphOK, graphStatus);
+            markKnowledgeCard('card-knowledge-graph-visual', graphOK, graphStatus);
 
-            const important = importantR.ok ? importantR.data : null;
-            const stats = statsR.ok ? statsR.data : null;
-            const quality = qualityR.ok ? qualityR.data : null;
-            const health = healthR.ok ? healthR.data : null;
-
-            KnowledgeGraphState.importantNodes = Array.isArray(important) ? important : [];
-            const importantIDs = new Set(KnowledgeGraphState.importantNodes.map(n => n.id));
-
-            let allEdges = [];
-            if (importantIDs.size > 0) {
-                const edgeResp = await API.get('/api/knowledge-graph/edges?limit=200', opts);
-                allEdges = Array.isArray(edgeResp) ? edgeResp.filter(e => e.relation !== 'co_mentioned_with') : [];
-            }
-            KnowledgeGraphState.importantEdges = allEdges;
-            KnowledgeGraphState.stats = stats || null;
-
-            const displayNodes = KnowledgeGraphState.showAll
-                ? await loadAllNodes(opts)
-                : KnowledgeGraphState.importantNodes;
-
-            KnowledgeGraphState.nodes = displayNodes;
-            KnowledgeGraphState.edges = filterEdgesForDisplay(allEdges, displayNodes);
-
+            const edges = Array.isArray(edgesR.data) ? edgesR.data.filter(e => e.relation !== 'co_mentioned_with') : [];
             if (importantR.ok && statsR.ok) {
-                renderKnowledgeGraphSummary(KnowledgeGraphState.importantNodes, KnowledgeGraphState.importantEdges, KnowledgeGraphState.stats);
-            }
-            if (healthR.ok) {
-                renderKnowledgeGraphHealth(health);
-            }
-            if (qualityR.ok) {
-                renderKnowledgeGraphQuality(quality);
-            }
-            if (importantR.ok) {
-                renderKnowledgeGraphLists(KnowledgeGraphState.nodes, KnowledgeGraphState.edges);
-                renderKnowledgeGraphVisual();
+                KnowledgeGraphState.stats = statsR.data;
+                renderKnowledgeGraphSummary(important, edges, statsR.data);
                 renderKnowledgeGraphFilters();
             }
+            if (healthR.ok) {
+                renderKnowledgeGraphHealth(healthR.data);
+            }
+            if (qualityR.ok) {
+                renderKnowledgeGraphQuality(qualityR.data);
+            }
+            if (!graphOK) return false;
+            KnowledgeGraphState.unfilteredNodes = nodes;
+            KnowledgeGraphState.unfilteredEdges = edges;
+            applyKnowledgeGraphFilters();
 
-            if (importantR.ok) {
-                if (KnowledgeGraphState.focusNodeId) {
-                    await loadKnowledgeGraphNodeDetail(KnowledgeGraphState.focusNodeId);
-                } else {
-                    renderKnowledgeGraphDetailEmpty();
-                }
+            if (KnowledgeGraphState.focusNodeId) {
+                await loadKnowledgeGraphNodeDetail(KnowledgeGraphState.focusNodeId);
+            } else {
+                renderKnowledgeGraphDetailEmpty();
             }
 
-            const searchInput = document.getElementById('knowledge-search-input');
-            const query = searchInput ? searchInput.value.trim() : '';
-            if (importantR.ok && query) {
-                await executeKnowledgeGraphSearch(query);
-            } else if (importantR.ok) {
-                renderKnowledgeGraphSearchState('');
+            if (version !== knowledgeLoadVersion) return false;
+            if (searchVersion === knowledgeSearchVersion) {
+                const query = document.getElementById('knowledge-search-input')?.value.trim() || '';
+                return executeKnowledgeGraphSearch(query, force);
             }
-        }
-
-        async function loadAllNodes(opts) {
-            const nodes = await API.get('/api/knowledge-graph/nodes?limit=200', opts);
-            return Array.isArray(nodes) ? nodes : [];
         }
 
         function filterEdgesForDisplay(edges, nodes) {

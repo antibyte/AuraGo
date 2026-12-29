@@ -5,9 +5,8 @@
 
         async function loadSectionLlm({ force = false } = {}) {
             CardState.setLoading('card-budget');
-            CardState.setLoading('card-helper-llm');
             const opts = sectionFetch(force);
-            const cards = Promise.all([loadTaskRouterStats(), loadHelperLLMCard()]);
+            const cards = Promise.all([loadTaskRouterStats(), loadHelperLLMCard({ force })]);
             const [budgetR, creditsR] = await Promise.all([
                 API.getWithStatus('/api/budget', opts),
                 API.getWithStatus('/api/credits', opts),
@@ -122,18 +121,15 @@
             }
         }
 
-        async function loadHelperLLMCard() {
-            try {
-                const data = await API.get('/api/dashboard/helper-llm');
-                renderHelperLLMCard(data);
-                if (typeof CardState !== 'undefined' && CardState.setLoaded) {
-                    CardState.setLoaded('card-helper-llm');
-                }
-            } catch (_) {
-                if (typeof CardState !== 'undefined' && CardState.setError) {
-                    CardState.setError('card-helper-llm', loadHelperLLMCard);
-                }
+        async function loadHelperLLMCard(opts) {
+            CardState.setLoading('card-helper-llm');
+            const { ok, status, data } = await API.getWithStatus('/api/dashboard/helper-llm', opts);
+            if (!ok || typeof data?.enabled !== 'boolean') {
+                CardState.setError('card-helper-llm', loadHelperLLMCard, { status });
+                return;
             }
+            CardState.setLoaded('card-helper-llm');
+            renderHelperLLMCard(data);
         }
 
         function helperLLMOperationLabel(operation) {

@@ -7,7 +7,7 @@
 //                 size yet); then restore(root). main.js#initDashboard calls it before the first section loads.
 //   restore(root) opens the stored blocks below root (document when omitted) and never closes one: the toggle event of
 //                 a block the user just opened can arrive after a section load finished. main.js#loadSectionContent
-//                 calls it after every successful load (CardState may have put a card body back from saved markup).
+//                 calls it after every successful load.
 //   setCount(id, count, title)  shows a positive count in the summary's badge and hides the badge otherwise.
 //   parse / serialize  pure and garbage-tolerant. Nothing touches the DOM at load time (ui/testdata/dash-disclosures.cjs).
 // Without storage (private mode, quota) the state of the current page view is kept in memory.

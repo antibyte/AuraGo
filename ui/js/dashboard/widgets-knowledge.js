@@ -269,13 +269,14 @@
                 <th>${t('dashboard.kg_col_score')}</th>
                 <th></th>
             </tr></thead><tbody>`;
+            const protectedLabel = escAttr(t('dashboard.knowledge_detail_protected'));
             nodes.forEach(node => {
                 const typeColor = node?.properties?.type ? knowledgeGraphTypeColor(node.properties.type) : '';
                 const typeCell = typeColor
                     ? `<td><span class="kg-type-badge" data-badge-color="${escAttr(typeColor)}">${esc(node.properties.type)}</span></td>`
                     : '<td class="text-secondary">—</td>';
                 const score = typeof node.importance_score === 'number' ? node.importance_score : '—';
-                const flags = node.protected ? '<span class="kg-flag-protected" title="Protected" aria-label="Protected">' + pwIcon('lock') + '</span>' : '';
+                const flags = node.protected ? `<span class="kg-flag-protected" title="${protectedLabel}" aria-label="${protectedLabel}">${pwIcon('lock')}</span>` : '';
                 html += `<tr>
                     <td class="kg-cell-link" data-kg-open-node="${escAttr(node.id || '')}">${esc(node.label || node.id || 'Node')}</td>
                     ${typeCell}
@@ -370,9 +371,19 @@
             results.innerHTML = html;
         }
 
-        async function executeKnowledgeGraphSearch(query) {
-            const payload = await API.get('/api/knowledge-graph/search?q=' + encodeURIComponent(query));
-            renderKnowledgeGraphSearchState(query, payload || { nodes: [], edges: [] });
+        let knowledgeSearchVersion = 0;
+
+        async function executeKnowledgeGraphSearch(query, force = false) {
+            const version = ++knowledgeSearchVersion;
+            if (!query) return renderKnowledgeGraphSearchState('');
+            const result = await API.getWithStatus('/api/knowledge-graph/search?q=' + encodeURIComponent(query), { force });
+            if (version !== knowledgeSearchVersion) return false;
+            if (!result.ok) {
+                document.getElementById('knowledge-search-meta').textContent = t('dashboard.api_error');
+                document.getElementById('knowledge-search-results').replaceChildren();
+                return false;
+            }
+            renderKnowledgeGraphSearchState(query, result.data);
         }
 
         function applyDynamicSurfaceVars(root) {
@@ -1274,9 +1285,10 @@
                     loadKnowledgeGraphNodeDetail(node.id);
                 });
 
-            setTimeout(() => {
-                if (wrap._forceGraph && typeof wrap._forceGraph.zoomToFit === 'function') {
-                    wrap._forceGraph.zoomToFit(reduced ? 0 : 650, 46);
+            clearTimeout(wrap._kgFitTimer);
+            wrap._kgFitTimer = setTimeout(() => {
+                if (wrap._forceGraph === graph && typeof graph.zoomToFit === 'function') {
+                    graph.zoomToFit(reduced ? 0 : 650, 46);
                 }
             }, 320);
         }
@@ -1490,19 +1502,19 @@
             const controls = typeof graph.controls === 'function' ? graph.controls() : null;
             if (controls && !wrap._kgRotateWired) {
                 wrap._kgRotateWired = true;
-                let resumeTimer = null;
                 if (!reduced) {
                     controls.autoRotate = true;
                     controls.autoRotateSpeed = 0.75;
                 }
                 controls.addEventListener('start', () => {
                     controls.autoRotate = false;
-                    if (resumeTimer) { clearTimeout(resumeTimer); resumeTimer = null; }
+                    clearTimeout(wrap._kgResumeTimer);
                 });
                 controls.addEventListener('end', () => {
-                    if (resumeTimer) clearTimeout(resumeTimer);
-                    resumeTimer = setTimeout(() => {
-                        if (!kgPrefersReducedMotion()) controls.autoRotate = true;
+                    if (wrap._forceGraph3d !== graph) return;
+                    clearTimeout(wrap._kgResumeTimer);
+                    wrap._kgResumeTimer = setTimeout(() => {
+                        if (wrap._forceGraph3d === graph && !kgPrefersReducedMotion()) controls.autoRotate = true;
                     }, 7000);
                 });
             }
@@ -1511,11 +1523,12 @@
             if (!reduced && !wrap._kg3dIntroDone && typeof graph.cameraPosition === 'function') {
                 try { graph.cameraPosition({ x: 0, y: -60, z: 560 }, { x: 0, y: 0, z: 0 }, 0); } catch (_) {}
             }
-            setTimeout(() => {
-                if (!wrap._forceGraph3d || typeof wrap._forceGraph3d.cameraPosition !== 'function') return;
+            clearTimeout(wrap._kgFitTimer);
+            wrap._kgFitTimer = setTimeout(() => {
+                if (wrap._forceGraph3d !== graph || typeof graph.cameraPosition !== 'function') return;
                 try {
                     const first = !wrap._kg3dIntroDone;
-                    kg3DFitCamera(wrap._forceGraph3d, first ? (reduced ? 0 : 1500) : 600);
+                    kg3DFitCamera(graph, first ? (reduced ? 0 : 1500) : 600);
                     wrap._kg3dIntroDone = true;
                 } catch (_) {}
             }, wrap._kg3dIntroDone ? 260 : 420);
@@ -1567,7 +1580,12 @@
             if (wrap._forceGraph3d) {
                 try { wrap._forceGraph3d._destructor(); } catch (_) {}
                 delete wrap._forceGraph3d;
+                _kgGlowTexture = null;
             }
+            clearTimeout(wrap._kgFitTimer);
+            clearTimeout(wrap._kgResumeTimer);
+            delete wrap._kgFitTimer;
+            delete wrap._kgResumeTimer;
             if (wrap._forceGraphResizeObserver) {
                 wrap._forceGraphResizeObserver.disconnect();
                 delete wrap._forceGraphResizeObserver;
@@ -1652,7 +1670,7 @@
             const mode = document.getElementById('knowledge-graph-mode');
             const caption = document.getElementById('knowledge-graph-caption');
             const resetButton = document.getElementById('knowledge-graph-reset');
-            if (!wrap || !mode || !caption || !resetButton) return;
+            if (!wrap || !mode || !caption || !resetButton || wrap.closest('.dash-card-body[hidden]')) return;
 
             ensureKnowledgeGraphThemeListener();
             kgUpdateViewToggle();
@@ -1741,11 +1759,11 @@
             const type = node?.properties?.type;
             if (type) parts.push(`[${type}]`);
             const score = node?.importance_score;
-            if (typeof score === 'number') parts.push(`Score: ${score}`);
+            if (typeof score === 'number') parts.push(`${t('dashboard.kg_col_score')}: ${score}`);
             const ip = node?.properties?.ip;
-            if (ip) parts.push(`IP: ${ip}`);
+            if (ip) parts.push(`${t('dashboard.kg_ip_address')}: ${ip}`);
             const os = node?.properties?.os;
-            if (os) parts.push(`OS: ${os}`);
+            if (os) parts.push(`${t('dashboard.kg_operating_system')}: ${os}`);
             return parts.join(' | ');
         }
 
@@ -1835,8 +1853,6 @@
                     ${sourceOptions}
                 </select>
             `;
-
-            renderKnowledgeGraphLegend();
         }
 
         function toggleKnowledgeGraphShowAll() {
@@ -1845,15 +1861,14 @@
             loadTabKnowledge();
         }
 
-        async function applyKnowledgeGraphFilters() {
+        function applyKnowledgeGraphFilters() {
             const typeSelect = document.getElementById('kg-filter-type');
             const sourceSelect = document.getElementById('kg-filter-source');
             KnowledgeGraphState.filterType = typeSelect ? typeSelect.value : '';
             KnowledgeGraphState.filterSource = sourceSelect ? sourceSelect.value : '';
 
-            let baseNodes = KnowledgeGraphState.showAll
-                ? await loadAllNodes()
-                : KnowledgeGraphState.importantNodes;
+            // Filter a single snapshot so changing a select never starts a competing fetch.
+            let baseNodes = KnowledgeGraphState.unfilteredNodes;
 
             if (KnowledgeGraphState.filterType) {
                 baseNodes = baseNodes.filter(n => n?.properties?.type === KnowledgeGraphState.filterType);
@@ -1863,7 +1878,7 @@
             }
 
             KnowledgeGraphState.nodes = baseNodes;
-            KnowledgeGraphState.edges = filterEdgesForDisplay(KnowledgeGraphState.importantEdges, baseNodes);
+            KnowledgeGraphState.edges = filterEdgesForDisplay(KnowledgeGraphState.unfilteredEdges, baseNodes);
 
             renderKnowledgeGraphLists(KnowledgeGraphState.nodes, KnowledgeGraphState.edges);
             renderKnowledgeGraphVisual();
