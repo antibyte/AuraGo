@@ -7859,7 +7859,14 @@ Verification (System World):
   and its refresh checks for the original directory, pane and navigation.
   New-file templates, new-file default
   names, and ZIP/rename success toasts follow the i18n keys in Local
-  Contracts. No child DOX file needed.
+  Contracts. Split view measures each window's usable container width and keeps
+  both pane states while showing only the active pane below the two-pane minimum;
+  resizing restores the split when it fits. Resize observation is per instance
+  and ends on disposal. Keep keyboard focus on a visible control or row when the
+  pane layout changes, preserve each pane's scroll position, and keep the same
+  tab focused. Preview entry focuses its back control, and returning to files
+  focuses the toolbar toggle. Verify `TestFileManagerResponsiveSplitAndPreviewFocusBrowser`
+  and `TestFileManagerSelectionPreviewTabsAndTrashBrowser`. No child DOX file needed.
 - `galaxa-modes.js` - Game mode contracts (`gauntlet`, `hyperdrive`, `mirror`)
   and hooks (`modesOnRunStart`, `modesOnStageStart`, `modesShouldOpenShop`,
   `modesGetBaseMusicTheme`). Settings mode cycle reads/writes `settings.mode`.

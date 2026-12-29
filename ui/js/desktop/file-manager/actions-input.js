@@ -323,7 +323,18 @@
         else if (action === 'new-folder') createNewFolder();
         else if (action === 'sort-menu') showSortMenu(e);
         else if (action === 'toggle-hidden') { fm.showHidden = !fm.showHidden; applyFilter(); renderAll(); }
-        else if (action === 'toggle-preview') { fm.previewOpen = !fm.previewOpen; savePreferences(); renderAll(); }
+        else if (action === 'toggle-preview') {
+            fm.previewOpen = !fm.previewOpen;
+            fm.splitViewSuspended = fm.splitViewEnabled && !canSplitView();
+            fm.lastCanSplit = canSplitView();
+            savePreferences();
+            renderAll();
+            const root = fm.host?.querySelector('.file-manager');
+            const focusTarget = fm.previewOpen
+                ? root?.querySelector('.fm-preview-close')
+                : root?.querySelector('.fm-toolbar [data-action="toggle-preview"]');
+            focusTarget?.focus({ preventScroll: true });
+        }
         else if (action === 'toggle-split') { if (typeof toggleSplitView === 'function') toggleSplitView(); }
         else if (action === 'calc-folder-size') {
             const path = e.currentTarget.dataset.path;
@@ -763,6 +774,81 @@
     function selectAll() {
         getDisplayFiles().forEach(f => fm.selectedPaths.add(f.path));
         renderAll();
+    }
+
+    function canSplitView() {
+        const root = fm.host && fm.host.querySelector('.file-manager');
+        if (!root) return false;
+        const compact = typeof isCompactViewportFM === 'function' && isCompactViewportFM();
+        const sidebarWidth = compact ? 0 : (root.querySelector('.fm-sidebar')?.getBoundingClientRect().width || 0);
+        const previewWidth = fm.previewOpen ? (fm.previewWidth || 250) : 0;
+        return root.clientWidth - sidebarWidth - previewWidth >= 520;
+    }
+
+    function syncSplitViewport() {
+        if (!fm.host) return;
+        const available = canSplitView();
+        const availabilityChanged = fm.lastCanSplit !== available;
+        fm.lastCanSplit = available;
+        const nextSuspended = fm.splitViewEnabled && !available;
+        if (fm.splitViewSuspended === nextSuspended) {
+            if (availabilityChanged) {
+                updateToolbarState();
+                updateWindowMenus();
+            }
+            return;
+        }
+
+        const focused = document.activeElement;
+        const focusInside = !!focused && fm.host.contains(focused);
+        const focusedPane = focusInside ? focused.closest('.fm-pane[data-pane]') : null;
+        if (nextSuspended && focusedPane && focusedPane.dataset.pane !== fm.activePane) {
+            switchActivePane(focusedPane.dataset.pane);
+        }
+        const layoutFocus = document.activeElement;
+        const keepFocus = !!layoutFocus && fm.host.contains(layoutFocus);
+        const focusTarget = keepFocus ? {
+            path: layoutFocus.closest('[data-path]')?.dataset.path || '',
+            pane: layoutFocus.closest('.fm-pane[data-pane]')?.dataset.pane || '',
+            action: layoutFocus.dataset.action || '',
+            previewClose: layoutFocus.classList?.contains('fm-preview-close') === true,
+            search: layoutFocus.classList?.contains('fm-search-input') === true,
+            rename: layoutFocus.matches?.('[data-rename-input]') === true,
+            tabIndex: layoutFocus.dataset.tabIndex || '',
+            tabClose: layoutFocus.classList?.contains('fm-tab-close') === true,
+            root: layoutFocus.matches?.('.file-manager') === true
+        } : null;
+
+        fm.splitViewSuspended = nextSuspended;
+        renderAll();
+        if (fm.splitViewEnabled && fm.host) {
+            const paneNames = fm.splitViewSuspended ? [fm.activePane] : ['left', 'right'];
+            for (const paneName of paneNames) {
+                const main = fm.host.querySelector(`.fm-pane[data-pane="${paneName}"] [data-fm-main]`);
+                if (main) main.scrollTop = fm[paneName + 'Pane']?.scrollPosition || 0;
+            }
+        }
+        if (!focusTarget || !fm.host) return;
+        const root = fm.host.querySelector('.file-manager');
+        let target = null;
+        if (focusTarget.path) {
+            target = [...root.querySelectorAll('[data-path]')].find(element =>
+                element.dataset.path === focusTarget.path && (!focusTarget.pane || element.closest('.fm-pane')?.dataset.pane === focusTarget.pane)
+            ) || null;
+            if (target && focusTarget.rename) target = target.querySelector('[data-rename-input]') || target;
+        } else if (focusTarget.previewClose) {
+            target = root.querySelector('.fm-preview-close');
+        } else if (focusTarget.search) {
+            target = root.querySelector('.fm-search-input');
+        } else if (focusTarget.tabIndex) {
+            const tabSelector = focusTarget.tabClose ? '.fm-tab-close' : '.fm-tab';
+            target = root.querySelector(`${tabSelector}[data-tab-index="${focusTarget.tabIndex}"]`);
+        } else if (focusTarget.action) {
+            target = [...root.querySelectorAll('[data-action]')].find(element => element.dataset.action === focusTarget.action) || null;
+        } else if (focusTarget.root) {
+            target = root;
+        }
+        if (target?.isConnected && !target.disabled && target.getClientRects().length) target.focus({ preventScroll: true });
     }
 
     function updateToolbarState() {

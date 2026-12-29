@@ -102,6 +102,8 @@
     function dispose(windowId) {
         const instance = instanceForWindow(windowId);
         if (!instance) return;
+        instance.splitResizeObserver?.disconnect();
+        instance.splitResizeObserver = null;
         instance.fileHistoryUnsubscribe?.();
         instance.fileHistoryUnsubscribe = null;
         instance.disposed = true;

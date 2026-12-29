@@ -124,6 +124,7 @@
     }
 
     function initPreviewResize(root) {
+        const instance = fm;
         const handle = root.querySelector('[data-resize-handle="preview"]');
         if (!handle) return;
         
@@ -131,24 +132,30 @@
         let startWidth = 0;
         
         function onPointerMove(e) {
-            const dx = startX - e.clientX;
-            const newWidth = Math.max(200, Math.min(500, startWidth + dx));
-            fm.previewWidth = newWidth;
-            const panel = root.querySelector('.fm-preview-panel');
-            if (panel) panel.style.width = newWidth + 'px';
+            if (!isLiveInstance(instance)) return;
+            withInstance(instance, () => {
+                const dx = startX - e.clientX;
+                const newWidth = Math.max(200, Math.min(500, startWidth + dx));
+                fm.previewWidth = newWidth;
+                const panel = root.querySelector('.fm-preview-panel');
+                if (panel) panel.style.width = newWidth + 'px';
+            });
         }
         
         function onPointerUp() {
             document.removeEventListener('pointermove', onPointerMove);
             document.removeEventListener('pointerup', onPointerUp);
-            localStorage.setItem('aurago.fm.previewWidth', fm.previewWidth);
+            if (isLiveInstance(instance)) withInstance(instance, () => {
+                localStorage.setItem('aurago.fm.previewWidth', fm.previewWidth);
+                if (typeof syncSplitViewport === 'function') syncSplitViewport();
+            });
         }
-        
+
         handle.addEventListener('pointerdown', e => {
             e.preventDefault();
             startX = e.clientX;
             const panel = root.querySelector('.fm-preview-panel');
-            startWidth = panel ? panel.offsetWidth : (fm.previewWidth || 250);
+            startWidth = panel ? panel.offsetWidth : (instance.previewWidth || 250);
             document.addEventListener('pointermove', onPointerMove);
             document.addEventListener('pointerup', onPointerUp);
         });
