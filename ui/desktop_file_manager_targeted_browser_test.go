@@ -510,6 +510,7 @@ func TestFileManagerUnavailableDirectoryBrowser(t *testing.T) {
 	page.MustElement(`#one [data-action="search-toggle"]`).MustClick()
 	page.MustElement("#one .fm-search-input").MustInput("other")
 	page.MustElement(`#one [data-pane="left"] [data-path="Documents/alpha.txt"]`).MustClick()
+	page.MustElement(`#one .fm-toolbar [data-action="toggle-preview"]`).MustClick()
 	page.MustEval(`async()=>{
 		const get=s=>document.querySelector(s);
 		const originalFetch=window.fetch;
@@ -551,9 +552,28 @@ func TestFileManagerUnavailableDirectoryBrowser(t *testing.T) {
 		get('.fm-context-item[data-action="refresh"]').click();
 	}`)
 	waitForJSBool(t, page, `()=>fmTest.notifications.length===2 && !!document.querySelector('#one .fm-pane.active [data-fm-retry]')`)
+	page.MustEval(`()=>{document.querySelector('#one .fm-pane.active [data-fm-retry]').focus();document.querySelector('#one').style.width='390px'}`)
+	waitForJSBool(t, page, `()=>document.querySelectorAll('#one .fm-pane').length===1`)
+	page.MustEval(`()=>{
+		const host=document.querySelector('#one'), retry=host.querySelector('.fm-pane.active [data-fm-retry]');
+		const r=retry.getBoundingClientRect();
+		const top=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+		if(!r.width||!retry.contains(top)||document.activeElement!==retry)throw Error('narrow retry covered or unfocused: '+top?.className+' / '+document.activeElement.tagName);
+		const toggle=host.querySelector('.fm-toolbar [data-action="toggle-preview"]');
+		if(!toggle.disabled||toggle.getAttribute('aria-pressed')!=='false'||host.querySelector('.fm-preview-panel')?.getClientRects().length)throw Error('preview action still covers an unavailable folder');
+		if(host.querySelector('.fm-search-input').value!=='other')throw Error('narrow retry lost the filter');
+		host.style.width='1280px';
+	}`)
+	waitForJSBool(t, page, `()=>document.querySelectorAll('#one .fm-pane').length===2`)
+	page.MustEval(`()=>{
+		if(document.activeElement!==document.querySelector('#one [data-pane="right"] [data-fm-retry]'))throw Error('wide retry lost focus');
+	}`)
 	page.MustElement(`#one [data-pane="left"] [data-path="Documents/alpha.txt"]`).MustClick()
 	page.MustEval(`()=>{fmTest.calls.length=0;fmTest.delayPath='Other'}`)
 	page.MustElement(`#one [data-pane="right"] [data-fm-retry]`).MustClick()
+	page.Keyboard.MustType(input.Enter)
+	page.MustEval(`()=>{document.querySelector('#one').style.width='390px'}`)
+	waitForJSBool(t, page, `()=>document.querySelectorAll('#one .fm-pane').length===1`)
 	page.Keyboard.MustType(input.Enter)
 	page.MustEval(`()=>{
 		const retry=document.querySelector('#one .fm-pane.active [data-fm-retry]');
@@ -564,6 +584,7 @@ func TestFileManagerUnavailableDirectoryBrowser(t *testing.T) {
 	page.MustEval(`()=>{
 		const get=s=>document.querySelector(s);
 		if(document.activeElement!==get('#one .file-manager')||fmTest.calls.length||get('#one [data-readonly]')||get('#one [data-fm-retry]')||get('#one .fm-search-input').value!=='other'||fmTest.menus['fm-one'].flatMap(m=>m.items).find(a=>a.id==='new-file').disabled)throw Error('retry did not restore just this folder and filter');
+		if(!get('#one [data-path="Other/other.txt"]').getClientRects().length||get('#one .fm-toolbar [data-action="toggle-preview"]').disabled)throw Error('a successful retry must return to the visible listing');
 		if(!FileManager.storageReady('fm-one'))throw Error('loaded transfer destination blocked');
 		fmTest.failNextReadPath='Other';
 		FileManager.navigateTo('fm-one','Other');
@@ -588,6 +609,51 @@ func TestFileManagerUnavailableDirectoryBrowser(t *testing.T) {
 		fmTest.pending.shift().resolve();
 		if(__errors.length)throw Error(__errors.join('\\n'));
 	}`)
+}
+
+func TestFileManagerCompactPreviewRetryBrowser(t *testing.T) {
+	page := fileManagerSplitPage(t)
+	page.MustElement(`#one [data-path="Documents/alpha.txt"]`).MustClick()
+	page.MustElement(`#one .fm-toolbar [data-action="toggle-preview"]`).MustClick()
+	page.MustEval(`() => {
+		document.querySelector('#one [data-path="Documents/alpha.txt"]').focus();
+		document.querySelector('#one').style.width='390px';
+	}`)
+	waitForJSBool(t, page, `()=>!document.querySelector('#one .fm-content').getClientRects().length&&document.querySelector('#one .fm-preview-panel').getBoundingClientRect().width>=380`)
+	page.MustEval(`async()=>{
+		const host=document.querySelector('#one'), get=s=>host.querySelector(s);
+		if(get('.fm-content').getClientRects().length||document.activeElement!==get('.fm-preview-close'))throw Error('preview covered a focused item: '+document.activeElement.className);
+		fmTest.failNextReadPath='Documents';
+		await FileManager.refreshLocalInstances();
+		const retry=get('[data-fm-retry]'),r=retry.getBoundingClientRect();
+		if(!r.width||!retry.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))||retry!==document.activeElement)throw Error('refresh hid retry behind compact preview');
+		if(!get('.fm-toolbar [data-action="toggle-preview"]').disabled||get('.fm-preview-panel')?.getClientRects().length)throw Error('unavailable listing can open compact details');
+	}`)
+	page.Keyboard.MustType(input.Enter)
+	waitForJSBool(t, page, `()=>!!document.querySelector('#one [data-path="Documents/alpha.txt"]')`)
+	page.MustEval(`() => {
+		const host=document.querySelector('#one');
+		if(!host.querySelector('.fm-content').getClientRects().length||host.querySelector('.fm-toolbar [data-action="toggle-preview"]').disabled)throw Error('retry did not return to files');
+		if(document.querySelector('#two [data-fm-retry]')||localStorage.getItem('aurago.fm.previewOpen')!=='true')throw Error('retry changed another window or the stored preference');
+	}`)
+	page.MustElement(`#one [data-path="Documents/alpha.txt"]`).MustClick()
+	page.MustEval(`() => {
+		const host=document.querySelector('#one');
+		if(!host.querySelector('.fm-content').getClientRects().length||host.querySelector('.fm-preview-panel').getClientRects().length)throw Error('selecting a file after retry reopened compact preview');
+	}`)
+	page.MustEval(`async()=>{
+		const host=document.querySelector('#one');
+		host.querySelector('.fm-toolbar [data-action="toggle-preview"]').focus();
+		fmTest.failNextReadPath='Documents';
+		await FileManager.refreshLocalInstances();
+		if(document.activeElement!==host.querySelector('[data-fm-retry]'))throw Error('disabled preview toggle stranded focus on '+document.activeElement.tagName);
+	}`)
+	page.Keyboard.MustType(input.Enter)
+	waitForJSBool(t, page, `()=>!!document.querySelector('#one [data-path="Documents/alpha.txt"]')`)
+	page.MustElement(`#one .fm-toolbar [data-action="toggle-preview"]`).MustClick()
+	waitForJSBool(t, page, `()=>document.querySelector('#one .fm-preview-panel').getBoundingClientRect().width>=380 && document.activeElement===document.querySelector('#one .fm-preview-close')`)
+	page.MustEval(`()=>{document.querySelector('#one').style.width='1280px'}`)
+	waitForJSBool(t, page, `()=>document.querySelector('#one .fm-preview-panel').getBoundingClientRect().width===250`)
 }
 
 func TestFileManagerCloudPasteWaitsForTargetBrowser(t *testing.T) {

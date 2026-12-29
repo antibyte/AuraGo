@@ -340,11 +340,16 @@ New app-scoped prefixes must contain no `ad` substring; verify
   filter, visible selection and scroll position. Leave cloud panes alone. Clear
   unreadable listings on this full refresh so stale entries cannot be acted on.
   Keep a failed listing distinct from an empty folder in the affected pane.
-  Show a persistent retry action and block writes and drops until a successful
+  Keep retry visible and focused across preview and split layout changes,
+  including in-flight retries. A compact preview must yield to a failed
+  listing without changing the saved preference. After recovery, do not
+  cover the list again on selection alone. Move focus out of entries
+  hidden by a full-width preview. Block writes and drops until a successful
   read. Local retries retain the filter. Recheck the captured local destination
   when a dialog finishes. A cloud paste waiting for a listing belongs to that
   navigation only, even when the user leaves and returns to the same path.
   Verify `TestFileManagerUnavailableDirectoryBrowser`,
+  `TestFileManagerCompactPreviewRetryBrowser`,
   `TestFileManagerAsyncActionsStayWithOriginBrowser` and
   `TestFileManagerCloudPasteWaitsForTargetBrowser`.
   The native host picker checks its originating window before each upload.

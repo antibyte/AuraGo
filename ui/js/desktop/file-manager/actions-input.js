@@ -320,7 +320,8 @@
         else if (action === 'sort-menu') showSortMenu(e);
         else if (action === 'toggle-hidden') { fm.showHidden = !fm.showHidden; applyFilter(); renderAll(); }
         else if (action === 'toggle-preview') {
-            fm.previewOpen = !fm.previewOpen;
+            fm.previewOpen = e.currentTarget.getAttribute('aria-pressed') === 'false';
+            fm.compactPreviewOpen = fm.previewOpen;
             if (!fm.previewOpen) fm.previewState?.request?.abort();
             fm.splitViewSuspended = fm.splitViewEnabled && !canSplitView();
             fm.lastCanSplit = canSplitView();
@@ -777,10 +778,8 @@
         fm.lastCanSplit = available;
         const nextSuspended = fm.splitViewEnabled && !available;
         if (fm.splitViewSuspended === nextSuspended) {
-            if (availabilityChanged) {
-                updateToolbarState();
-                updateWindowMenus();
-            }
+            if (availabilityChanged || fm.previewOpen || fm.loadFailed) updateToolbarState();
+            if (availabilityChanged) updateWindowMenus();
             return;
         }
 
@@ -795,6 +794,7 @@
         const focusTarget = keepFocus ? {
             path: layoutFocus.closest('[data-path]')?.dataset.path || '',
             action: layoutFocus.dataset.action || '',
+            retry: layoutFocus.hasAttribute('data-fm-retry'),
             previewClose: layoutFocus.classList?.contains('fm-preview-close') === true,
             search: layoutFocus.classList?.contains('fm-search-input') === true,
             rename: layoutFocus.matches?.('[data-rename-input]') === true,
@@ -815,11 +815,15 @@
         if (!focusTarget || !fm.host) return;
         const root = fm.host.querySelector('.file-manager');
         let target = null;
-        if (focusTarget.path) {
+        if (root.hasAttribute('data-preview-overlay') && (focusTarget.path || focusTarget.search)) {
+            target = root.querySelector('.fm-preview-panel .fm-preview-close');
+        } else if (focusTarget.retry) {
+            target = activeFileArea()?.querySelector('[data-fm-retry]');
+        } else if (focusTarget.path) {
             focusFileItem(focusTarget.path, focusTarget.rename);
             return;
         } else if (focusTarget.previewClose) {
-            target = root.querySelector('.fm-preview-close');
+            target = root.querySelector('.fm-preview-panel:not([hidden]) .fm-preview-close') || root.querySelector('.fm-toolbar [data-action="toggle-preview"]');
         } else if (focusTarget.search) {
             target = root.querySelector('.fm-search-input');
         } else if (focusTarget.tabIndex) {
@@ -830,7 +834,33 @@
         } else if (focusTarget.root) {
             target = root;
         }
+        if (target?.disabled && target.dataset.action === 'toggle-preview') target = activeFileArea()?.querySelector('[data-fm-retry]') || root;
         if (target?.isConnected && !target.disabled && target.getClientRects().length) target.focus({ preventScroll: true });
+    }
+
+    function syncPreviewLayout(root) {
+        const toggle = root.querySelector('.fm-toolbar [data-action="toggle-preview"]');
+        if (!toggle) return;
+        // A narrow preview replaces the entire listing, including its retry action.
+        const compact = root.clientWidth <= 640;
+        const toggleFocused = document.activeElement === toggle;
+        toggle.disabled = compact && (fm.loadFailed || fm.loading);
+        if (!compact) fm.compactPreviewOpen = null;
+        else if (toggle.disabled) fm.compactPreviewOpen = false;
+        else fm.compactPreviewOpen ??= fm.selectedPaths.size > 0;
+        const open = fm.previewOpen && fm.compactPreviewOpen !== false;
+        const panel = root.querySelector('.fm-preview-panel');
+        const restore = (toggleFocused && toggle.disabled) || (!open && panel?.contains(document.activeElement));
+        if (panel) panel.hidden = !open;
+        if (compact && open && root.contains(document.activeElement) && document.activeElement.closest('.fm-content, .fm-sidebar, .fm-split-body')) {
+            panel?.querySelector('.fm-preview-close')?.focus({ preventScroll: true });
+        }
+        root.toggleAttribute('data-preview-overlay', compact && open);
+        if (open) root.dataset.previewOpen = 'true';
+        else delete root.dataset.previewOpen;
+        toggle.classList.toggle('active', open);
+        toggle.setAttribute('aria-pressed', String(open));
+        if (restore) (activeFileArea()?.querySelector('[data-fm-retry]') || (toggle.disabled ? root : toggle)).focus({ preventScroll: true });
     }
 
     function updateToolbarState() {
@@ -838,6 +868,8 @@
         const backBtn = fm.host.querySelector('[data-action="back"]');
         const fwdBtn = fm.host.querySelector('[data-action="forward"]');
         const sidebarBtn = fm.host.querySelector('[data-action="sidebar-toggle"]');
+        const root = fm.host.querySelector('.file-manager');
+        if (root) syncPreviewLayout(root);
         const splitBtn = fm.host.querySelector('[data-action="toggle-split"]');
         const history = sharedFileHistorySnapshot();
         const undoBtn = fm.host.querySelector('[data-action="history-undo"]');

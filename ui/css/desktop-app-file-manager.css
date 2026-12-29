@@ -302,6 +302,12 @@
     flex: 1;
     position: relative;
 }
+.fm-split-body {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    position: relative;
+}
 .fm-content {
     flex: 1;
     min-width: 0;
@@ -1065,6 +1071,9 @@ dialog.fm-modal-overlay[open] {
 }
 
 /* Preview Panel */
+.fm-preview-panel[hidden] {
+    display: none;
+}
 .fm-preview-panel {
     border-left: 1px solid var(--vd-mat-divider, var(--vd-theme-border));
     background: var(--vd-mat-side, rgba(0, 0, 0, 0.08));
@@ -1431,9 +1440,9 @@ dialog.fm-modal-overlay[open] {
     .fm-sidebar-backdrop[hidden] {
         display: none;
     }
-    .file-manager[data-preview-open="true"] .fm-sidebar,
-    .file-manager[data-preview-open="true"] .fm-content,
-    .file-manager[data-preview-open="true"] .fm-split-body {
+    .file-manager[data-preview-overlay] .fm-sidebar,
+    .file-manager[data-preview-overlay] .fm-content,
+    .file-manager[data-preview-overlay] .fm-split-body {
         display: none;
     }
     .file-manager[data-preview-open="true"] .fm-preview-panel {

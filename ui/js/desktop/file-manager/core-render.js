@@ -52,6 +52,7 @@
             showHidden: false,
             selectionMode: false,
             previewOpen: false,
+            compactPreviewOpen: null,
             previewWidth: 250,
             favorites: [],
             splitViewEnabled: false,
@@ -633,7 +634,7 @@
         if (fm.splitViewEnabled && !fm.splitViewSuspended) {
             bodyHtml = `
                 ${renderSidebarHtml()}
-                <div class="fm-split-body" style="display: flex; flex: 1; min-height: 0; position: relative;">
+                <div class="fm-split-body">
                     ${renderPaneHtml('left')}
                     <div class="fm-split-resizer" style="width: 4px; background: var(--vd-border, #333); cursor: col-resize; z-index: 10;"></div>
                     ${renderPaneHtml('right')}
@@ -680,7 +681,7 @@
     function renderPaneHtml(paneName) {
         const state = paneRenderState(fm, paneName);
         const isActive = fm.activePane === paneName ? ' active' : '';
-        return `<div class="fm-pane fm-content${isActive}" data-pane="${paneName}" style="display: flex; flex: 1; flex-direction: column; min-width: 0; position: relative;">
+        return `<div class="fm-pane fm-content${isActive}" data-pane="${paneName}" style="position: relative;">
             <div class="fm-pane-header" style="padding: 4px 8px; font-size: 0.75rem; background: rgba(0,0,0,0.2); border-bottom: 1px solid var(--vd-border, #333); display: flex; align-items: center; justify-content: space-between;">
                 <span class="fm-pane-path" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: bold; color: ${fm.activePane === paneName ? 'var(--vd-accent, #27c7a6)' : 'var(--vd-muted, #888)'};">${esc(state.currentPath || '/')}</span>
                 ${isActive ? renderSearchHtml() : ''}
@@ -1010,8 +1011,9 @@
             return `<div class="fm-loading"><div class="fm-spinner"></div><div>${esc(t('desktop.fm.loading'))}</div></div>`;
         }
         if (fm.loadFailed) {
+            const retrying = !isRemote() && fm.fileMetadataRefreshes?.has(localDirectoryKey(fm.currentPath));
             return `<div class="fm-empty"><div role="status">${esc(t('desktop.fm.error_load'))}</div>
-                <button type="button" class="vd-button" data-fm-retry>${esc(t('desktop.retry'))}</button></div>`;
+                <button type="button" class="vd-button" data-fm-retry${retrying ? ' aria-busy="true"' : ''}>${esc(t(retrying ? 'desktop.fm.loading' : 'desktop.retry'))}</button></div>`;
         }
         const files = getDisplayFiles();
         if (!files.length) {
