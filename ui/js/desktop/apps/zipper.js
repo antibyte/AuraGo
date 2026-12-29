@@ -159,16 +159,10 @@
         function applyFilter() {
             const prefix = currentDir ? currentDir + '/' : '';
             filteredEntries = entries.filter(e => {
-                if (currentDir && !e.name.startsWith(prefix)) return false;
-                if (currentDir) {
-                    const rest = e.name.slice(prefix.length);
-                    if (!e.is_dir && rest.includes('/')) return false;
-                    if (e.is_dir && rest.replace(/\/$/, '').includes('/')) return false;
-                } else {
-                    if (!e.is_dir && e.name.includes('/')) return false;
-                    if (e.is_dir && e.name.replace(/\/$/, '').includes('/')) return false;
-                }
-                return true;
+                if (!e.name.startsWith(prefix)) return false;
+                const rest = e.name.slice(prefix.length);
+                const child = e.is_dir ? rest.replace(/\/$/, '') : rest;
+                return child.length > 0 && !child.includes('/');
             });
             sortEntries();
             updateBreadcrumb();
@@ -324,7 +318,7 @@
             if (!tbody) return;
             if (filteredEntries.length === 0) {
                 const emptyMessage = zipPath
-                    ? esc(t('zipper.empty_archive'))
+                    ? esc(t(currentDir ? 'desktop.fm.empty_folder' : 'zipper.empty_archive'))
                     : `${esc(t('zipper.no_archive'))} <button class="vd-tool-button zipper-empty-open" type="button" data-action="open-empty">${esc(t('zipper.open'))}</button>`;
                 tbody.innerHTML = `<tr><td colspan="5" class="zipper-empty">${emptyMessage}</td></tr>`;
                 const openEmptyButton = tbody.querySelector('[data-action="open-empty"]');

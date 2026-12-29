@@ -58,6 +58,21 @@ func TestDesktopZipperExtractWithoutArchiveBrowser(t *testing.T) {
         empty.host.querySelector('[data-sort="size"]').click();
         checkEmpty(empty);
 
+        const folders = mount(null, () => ({format: 'zip', entries: [
+            {name: 'Empty/', is_dir: true}, {name: 'Other/file.txt'}
+        ]}), 'Documents/folders.zip');
+        const rows = () => [...folders.host.querySelectorAll('tr[data-idx]')];
+        await waitFor(() => rows().length === 2);
+        rows()[0].dispatchEvent(new MouseEvent('dblclick'));
+        if (rows().length || folders.host.querySelector('.zipper-empty')?.textContent !== 'desktop.fm.empty_folder') {
+            throw new Error('an empty folder must not list itself or describe the entire archive as empty');
+        }
+        folders.host.querySelector('.zipper-crumb[data-dir=""]').click();
+        rows()[1].dispatchEvent(new MouseEvent('dblclick'));
+        if (rows().length !== 1 || !rows()[0].textContent.includes('file.txt')) {
+            throw new Error('an implicit folder must list only its direct children');
+        }
+
         const here = mount(() => ({path: 'Documents/demo.zip'}));
         here.host.querySelector('[data-action="extract-here"]').click();
         await waitFor(() => here.calls.some(call => call.method === 'POST'));
@@ -133,7 +148,7 @@ func TestDesktopZipperExtractWithoutArchiveBrowser(t *testing.T) {
             throw new Error('stale archive listing replaced the current selection or started extraction');
         }
 
-        for (const fixture of [empty, here, to, pending, canceled, failed, broken, switching]) {
+        for (const fixture of [empty, folders, here, to, pending, canceled, failed, broken, switching]) {
             window.ZipperApp.dispose(fixture.id);
             fixture.host.remove();
         }
