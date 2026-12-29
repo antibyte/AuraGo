@@ -1741,7 +1741,13 @@
   "easydrag.node.trigger_app_event.summary": "{event}",
   "easydrag.template.stock_alert.text_1": "Lager under miniminivån",
   "easydrag.template.infra_alert.text_1": "Enheten är offline",
-  "easydrag.search_alias.virtual_computers": "Virtuella datorer|Virtuellt skrivbord",
+  "easydrag.search_alias.virtual_computers": "Virtuella datorer|Virtuella maskiner",
   "easydrag.search_alias.package_manager": "Pakethanterare|Pakethantering",
-  "easydrag.search_alias.three_d_printer": "3D-skrivare|Skrivare"
+  "easydrag.search_alias.three_d_printer": "3D-skrivare|Skrivare",
+  "easydrag.search_alias.virtual_desktop": "Virtuellt skrivbord|Virtuell arbetsyta",
+  "easydrag.search_alias.virtual_desktop_app_install": "Installera virtuella skrivbordsappar|Installation av virtuell skrivbordsapp",
+  "easydrag.search_alias.virtual_desktop_apps": "Virtuella skrivbordsappar|Appar på skrivbordet",
+  "easydrag.search_alias.virtual_desktop_files": "Virtuella skrivbordsfiler|Filer på skrivbordet",
+  "easydrag.search_alias.virtual_desktop_widgets": "Virtuella skrivbordswidgetar|Widgetar på skrivbordet",
+  "easydrag.search_alias.three_d_printer.list_printers": "Visa skrivare|Visa 3D-skrivare"
 }

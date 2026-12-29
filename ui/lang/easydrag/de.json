@@ -1741,7 +1741,13 @@
   "easydrag.node.trigger_app_event.summary": "{event}",
   "easydrag.template.stock_alert.text_1": "Mindestbestand unterschritten",
   "easydrag.template.infra_alert.text_1": "Gerät offline",
-  "easydrag.search_alias.virtual_computers": "Virtuelle Computer|Virtueller Desktop",
+  "easydrag.search_alias.virtual_computers": "Virtuelle Computer|Virtuelle Maschinen",
   "easydrag.search_alias.package_manager": "Paketmanager|Paketverwaltung",
-  "easydrag.search_alias.three_d_printer": "3D-Drucker|Drucker"
+  "easydrag.search_alias.three_d_printer": "3D-Drucker|Drucker",
+  "easydrag.search_alias.virtual_desktop": "Virtueller Desktop|Virtuellen Desktop|Virtuelle Desktop-Umgebung",
+  "easydrag.search_alias.virtual_desktop_app_install": "Desktop-Apps installieren|Virtuelle Desktop-App installieren",
+  "easydrag.search_alias.virtual_desktop_apps": "Desktop-Apps|Apps auf dem Desktop",
+  "easydrag.search_alias.virtual_desktop_files": "Desktop-Dateien|Dateien auf dem Desktop",
+  "easydrag.search_alias.virtual_desktop_widgets": "Desktop-Widgets|Widgets auf dem Desktop",
+  "easydrag.search_alias.three_d_printer.list_printers": "Drucker auflisten|3D-Drucker auflisten"
 }

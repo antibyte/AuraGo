@@ -188,6 +188,31 @@ func readEasyDragLang(t *testing.T, lang string) map[string]string {
 	return out
 }
 
+func TestEasyDragSearchAliasesAreTranslatedInAllLocales(t *testing.T) {
+	english := readEasyDragLang(t, "en")
+	keys := []string{
+		"easydrag.search_alias.virtual_computers",
+		"easydrag.search_alias.virtual_desktop",
+		"easydrag.search_alias.virtual_desktop_app_install",
+		"easydrag.search_alias.virtual_desktop_apps",
+		"easydrag.search_alias.virtual_desktop_files",
+		"easydrag.search_alias.virtual_desktop_widgets",
+		"easydrag.search_alias.three_d_printer.list_printers",
+	}
+	for _, lang := range []string{"cs", "da", "de", "el", "en", "es", "fr", "hi", "it", "ja", "nl", "no", "pl", "pt", "sv", "zh"} {
+		words := readEasyDragLang(t, lang)
+		for _, key := range keys {
+			value := strings.TrimSpace(words[key])
+			if value == "" || value == key {
+				t.Errorf("%s is missing translated search aliases in %s", key, lang)
+			}
+			if lang != "en" && value == english[key] {
+				t.Errorf("%s in %s was copied from English", key, lang)
+			}
+		}
+	}
+}
+
 func TestEasyDragUIKeysExistInAllLocales(t *testing.T) {
 	en := readEasyDragLang(t, "en")
 	used := map[string]bool{}

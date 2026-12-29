@@ -1741,7 +1741,13 @@
   "easydrag.node.trigger_app_event.summary": "{event}",
   "easydrag.template.stock_alert.text_1": "Lager under minimum",
   "easydrag.template.infra_alert.text_1": "Enhet frakoblet",
-  "easydrag.search_alias.virtual_computers": "Virtuelle datamaskiner|Virtuelt skrivebord",
+  "easydrag.search_alias.virtual_computers": "Virtuelle datamaskiner|Virtuelle maskiner",
   "easydrag.search_alias.package_manager": "Pakkebehandler|Pakkehåndtering",
-  "easydrag.search_alias.three_d_printer": "3D-printer|Skrivere"
+  "easydrag.search_alias.three_d_printer": "3D-printer|Skrivere",
+  "easydrag.search_alias.virtual_desktop": "Virtuelt skrivebord|Virtuelt arbeidsområde",
+  "easydrag.search_alias.virtual_desktop_app_install": "Installer virtuelle skrivebordsapper|Installasjon av virtuell skrivebordsapp",
+  "easydrag.search_alias.virtual_desktop_apps": "Virtuelle skrivebordsapper|Apper på skrivebordet",
+  "easydrag.search_alias.virtual_desktop_files": "Virtuelle skrivebordsfiler|Filer på skrivebordet",
+  "easydrag.search_alias.virtual_desktop_widgets": "Virtuelle skrivebordswidgeter|Widgeter på skrivebordet",
+  "easydrag.search_alias.three_d_printer.list_printers": "Vis skrivere|Vis 3D-skrivere"
 }

@@ -18,15 +18,19 @@
         if (!q) return list.slice();
         const normalize = value => String(value || '').toLowerCase().replace(/[_-]+/g, ' ');
         const term = normalize(q);
+        const translatedAliases = key => {
+            if (!t || !key) return [];
+            const translated = t(key);
+            return translated && translated !== key ? translated.split('|').map(value => value.trim()).filter(Boolean) : [];
+        };
         const scoreText = values => values.reduce((best, value) => {
             const text = normalize(value);
             return Math.max(best, text === term ? 5 : text.startsWith(term) ? 4 : text.includes(term) ? 3 : 0);
         }, 0);
         return list.flatMap(info => {
             const type = String(info.type || '').replace(/^tool[.:]/, '');
-            const aliasKey = 'easydrag.search_alias.' + type;
-            const translatedAlias = t && type ? t(aliasKey) : '';
-            const aliases = translatedAlias && translatedAlias !== aliasKey ? translatedAlias.split('|').map(value => value.trim()).filter(Boolean) : [];
+            const aliases = translatedAliases('easydrag.search_alias.' + type);
+            if (type.startsWith('virtual_desktop_')) aliases.push(...translatedAliases('easydrag.search_alias.virtual_desktop'));
             let score = Math.max(
                 scoreText([info.label]),
                 scoreText([type]),
@@ -36,10 +40,13 @@
             const params = info.params || [];
             const selector = params.find(p => p.name === 'operation') || params.find(p => p.name === 'action' || p.name === 'event');
             const choices = selector && selector.options || [];
-            const hits = choices.filter(o => [o.value, o.label].some(v => normalize(v).includes(term)));
+            const hits = choices.map(option => ({
+                option,
+                score: Math.max(scoreText([option.value, option.label]), scoreText(translatedAliases('easydrag.search_alias.' + type + '.' + option.value)))
+            })).filter(hit => hit.score > 0);
             if (hits.length) return hits.map(o => ({
-                info: Object.assign({}, info, { label: info.label + ' · ' + (o.label || o.value), selectedParam: selector.name, selectedValue: o.value }),
-                score: normalize(o.value) === term || normalize(o.label) === term ? 5 : score || 2
+                info: Object.assign({}, info, { label: info.label + ' · ' + (o.option.label || o.option.value), selectedParam: selector.name, selectedValue: o.option.value }),
+                score: o.score
             }));
             if (!score && params.some(p => [p.name, p.label, ...(p.options || []).flatMap(o => [o.value, o.label])].some(v => normalize(v).includes(term)))) score = 1;
             return [{ info, score }];
@@ -638,7 +645,7 @@
 
         function render() {
             const q = input.value;
-            if (q.trim()) items = search(candidates, q);
+            if (q.trim()) items = search(candidates, q, t);
             else {
                 const rest = candidates.filter(i => !suggested.includes(i) && !recent.includes(i));
                 items = suggested.concat(recent, rest);
