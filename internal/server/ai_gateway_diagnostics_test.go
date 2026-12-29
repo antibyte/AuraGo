@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"aurago/internal/budget"
@@ -53,17 +54,17 @@ func TestAIGatewayMetadataUsesProviderAuthAndNeverReturnsErrorBodies(t *testing.
 func TestAIGatewayExplicitModelTestIsBoundedAndBooksIncompleteResponses(t *testing.T) {
 	old := http.DefaultTransport
 	defer func() { http.DefaultTransport = old }()
-	calls := 0
+	var calls atomic.Int32
 	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		calls++
-		if calls == 3 {
+		callNumber := calls.Add(1)
+		if r.Method != http.MethodPost || !strings.HasSuffix(r.URL.Path, "/openai/chat/completions") || r.Header.Get("cf-aig-max-attempts") != "1" {
+			t.Error("generation test bypassed gateway or retry policy")
+		}
+		if callNumber == 3 {
 			w.Header().Set("Content-Type", "application/json")
 			w.WriteHeader(http.StatusTooManyRequests)
 			fmt.Fprint(w, `{"error":{"message":"private-upstream-detail","type":"rate_limit_error"}}`)
 			return
-		}
-		if r.Method != http.MethodPost || !strings.HasSuffix(r.URL.Path, "/openai/chat/completions") || r.Header.Get("cf-aig-max-attempts") != "1" {
-			t.Error("generation test bypassed gateway or retry policy")
 		}
 		var request struct {
 			MaxTokens int `json:"max_tokens"`
@@ -76,7 +77,7 @@ func TestAIGatewayExplicitModelTestIsBoundedAndBooksIncompleteResponses(t *testi
 			t.Error("generation test is unbounded")
 		}
 		finish := "stop"
-		if calls == 2 {
+		if callNumber == 2 {
 			finish = "length"
 		}
 		w.Header().Set("Content-Type", "application/json")
@@ -86,7 +87,13 @@ func TestAIGatewayExplicitModelTestIsBoundedAndBooksIncompleteResponses(t *testi
 	transport := server.Client().Transport.(*http.Transport).Clone()
 	transport.Proxy = nil
 	transport.TLSClientConfig.ServerName = "example.com"
-	transport.DialContext = func(ctx context.Context, network, _ string) (net.Conn, error) {
+	transport.DialContext = func(ctx context.Context, network, addr string) (net.Conn, error) {
+		// A cold token counter may fetch its BPE vocabulary through the default
+		// transport. Keep that non-gateway request offline and out of this server's
+		// request count; only the configured Cloudflare gateway reaches the fixture.
+		if addr != "gateway.ai.cloudflare.com:443" {
+			return nil, fmt.Errorf("fixture blocks unexpected dial target %q", addr)
+		}
 		return (&net.Dialer{}).DialContext(ctx, network, server.Listener.Addr().String())
 	}
 	defer transport.CloseIdleConnections()
@@ -112,7 +119,7 @@ func TestAIGatewayExplicitModelTestIsBoundedAndBooksIncompleteResponses(t *testi
 		}
 	}
 	usage := tracker.GetStatus().Models["gpt-4.1"]
-	if calls != 3 || usage.Calls != 2 || usage.InputTokens != 20 || usage.OutputTokens != 4 {
+	if calls.Load() != 3 || usage.Calls != 2 || usage.InputTokens != 20 || usage.OutputTokens != 4 {
 		t.Fatal("physical responses not booked once", usage)
 	}
 }
