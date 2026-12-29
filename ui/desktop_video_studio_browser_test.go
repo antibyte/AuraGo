@@ -685,6 +685,8 @@ func TestDesktopVideoStudioBrowser(t *testing.T) {
 		if(!warning||warning.hidden||!warning.textContent.includes(locale['videoStudio.generationUnknownCostWarning'])||(warning.compareDocumentPosition(prompt)&Node.DOCUMENT_POSITION_FOLLOWING)===0)throw new Error('AI dialog did not show the cost warning before its prompt');
 		if(!warningButton('interrupted'))throw new Error('local stop tracking hid an unresolved generation from the AI cost warning');
 		if(warningJobs().length!==3||warningJobs().some(row=>!row.querySelector('[data-job-status-checked]')?.dataset.checkedAt||!row.querySelector('[data-job-status-refresh]'))||!warningButton('uncertain')||!warningButton('uncertain-two')||!warningButton('interrupted')||document.querySelector('[data-ai-form] [type="submit"]').disabled)throw new Error('AI dialog warning omitted an affected job, last status time, or reachable refresh');
+		prompt.focus();window.fixtureJobs=window.fixtureJobs.filter(job=>job.id!=='quota');await window.VideoStudioParts.loadJobs(s);
+		if(document.activeElement!==prompt||!warningButton('interrupted'))throw new Error('a background task-list update stole focus from the open AI dialog');
 		window.fixtureStatusGate=true;window.fixtureStatusPending=[];
 		const dialogCheckAt=Number(warningButton('uncertain').closest('[data-ai-status-job]').querySelector('[data-job-status-checked]').dataset.checkedAt),dialogPosts=window.fixtureCalls.filter(([method])=>method==='POST').length;
 		warningButton('uncertain').focus();warningButton('uncertain').click();await wait(()=>window.fixtureStatusPending.length===1);
@@ -699,7 +701,7 @@ func TestDesktopVideoStudioBrowser(t *testing.T) {
 		if(warning.hidden||!warning.querySelector('[data-ai-status-job="interrupted"]')||document.activeElement!==warningButton('interrupted'))throw new Error('second job resolution hid another unresolved task or lost focus');
 		window.fixtureStatusResults.interrupted={id:'interrupted',project_id:'p1',kind:'generate',status:'succeeded',progress:1};
 		warningButton('interrupted').focus();warningButton('interrupted').click();await wait(()=>warning.hidden&&warningJobs().length===0);
-		if(!document.querySelector('[data-ai-form]')||window.fixtureCalls.filter(([method])=>method==='POST').length!==dialogPosts)throw new Error('clearing unknown statuses closed the dialog or submitted a generation');
+		if(!document.querySelector('[data-ai-form]')||document.activeElement!==prompt||window.fixtureCalls.filter(([method])=>method==='POST').length!==dialogPosts)throw new Error('clearing unknown statuses closed the dialog, lost focus, or submitted a generation');
 		document.querySelector('[data-modal-close]').click();window.fixtureStatusResults={};await window.VideoStudioParts.loadJobs(s);
 		window.fixtureStatusGate=true;window.fixtureStatusPending=[];
 		checkFor('uncertain').click();checkFor('uncertain-two').click();await wait(()=>window.fixtureStatusPending.length===2);
@@ -710,6 +712,15 @@ func TestDesktopVideoStudioBrowser(t *testing.T) {
 		window.fixtureStatusGate=false;
 		if(s.jobs.find(job=>job.id==='uncertain')?.status!=='failed'||s.jobs.find(job=>job.id==='uncertain-two')?.status!=='interrupted')throw new Error('late single-job responses overrode the newer full status refresh');
 		if(checkedAtFor('uncertain')!==fullTimes[0]||checkedAtFor('uncertain-two')!==fullTimes[1])throw new Error('late single-job responses changed the full-refresh timestamps');
+		window.fixtureJobs=[{id:'last-running',project_id:'p1',kind:'generate',status:'running',progress:0.4}];await window.VideoStudioParts.loadJobs(s);
+		const jobsButton=document.querySelector('[data-action="jobs"]'),jobsPopover=document.querySelector('[data-jobs-popover]');if(jobsPopover.hidden)jobsButton.click();
+		if(jobsPopover.hidden)throw new Error('task popover did not open for the final Stop tracking focus check');
+		document.querySelector('.vs-export-button').disabled=true;window.VideoStudioParts.renderJobs(s);
+		const lastRow=document.querySelector('[data-jobs] [data-job="last-running"]'),lastStop=lastRow?.querySelector('[data-stop-watch]'),queueLink=document.querySelector('[data-jobs] [data-queue-open]');
+		if(!lastStop||!queueLink?.hidden)throw new Error('the final generation row or hidden export fallback is missing');
+		const finalStopPosts=window.fixtureCalls.filter(([method])=>method==='POST').length;lastStop.focus();lastStop.click();
+		if(!s.jobLocalStops.has('last-running')||document.querySelector('[data-jobs] [data-job="last-running"]')||document.activeElement!==jobsButton||!jobsButton.getClientRects().length)throw new Error('removing the final task did not move focus to the visible task opener');
+		if(window.fixtureCalls.filter(([method])=>method==='POST').length!==finalStopPosts)throw new Error('local Stop tracking sent a request');
 	}`)
 
 	page.MustEval(`async()=>{
