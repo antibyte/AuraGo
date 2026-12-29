@@ -314,6 +314,7 @@
         else if (action === 'toggle-hidden') { fm.showHidden = !fm.showHidden; applyFilter(); renderAll(); }
         else if (action === 'toggle-preview') {
             fm.previewOpen = !fm.previewOpen;
+            if (!fm.previewOpen) fm.previewState?.request?.abort();
             fm.splitViewSuspended = fm.splitViewEnabled && !canSplitView();
             fm.lastCanSplit = canSplitView();
             savePreferences();
@@ -326,8 +327,7 @@
         }
         else if (action === 'toggle-split') { if (typeof toggleSplitView === 'function') toggleSplitView(); }
         else if (action === 'calc-folder-size') {
-            const path = e.currentTarget.dataset.path;
-            calculateFolderSize(path);
+            calculateFolderSize(e.currentTarget.closest('[data-preview-folder-size]'));
         }
     }
 

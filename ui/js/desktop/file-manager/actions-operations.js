@@ -746,11 +746,10 @@
         }
     }
 
-    async function calculateFolderSize(path) {
-        if (isRemote()) return;
+    async function calculateFolderSize(span) {
+        if (!span || isRemote()) return;
         const instance = fm;
-        const span = instance.host ? instance.host.querySelector(`[data-preview-folder-size="${path.replace(/"/g, '\\"')}"]`) : null;
-        if (!span) return;
+        const path = span.dataset.previewFolderSize;
         
         span.innerHTML = `<span style="color:var(--vd-muted);font-style:italic">${esc(t('desktop.fm.calculating'))}</span>`;
         try {
@@ -1039,18 +1038,6 @@
                 fm.lastClickedPath = targetPath;
                 updateSelectionDOM();
                 focusFileItem(targetPath);
-                
-                // Trigger preview panel update if it's open
-                const previewPanel = fm.host ? fm.host.querySelector('.fm-preview-panel') : null;
-                if (previewPanel && typeof renderPreviewPanelHtml === 'function') {
-                    const container = previewPanel.querySelector('.fm-preview-body');
-                    if (container) {
-                        const nextPanel = document.createElement('div');
-                        nextPanel.innerHTML = renderPreviewPanelHtml();
-                        const nextBody = nextPanel.querySelector('.fm-preview-body');
-                        if (nextBody) container.replaceWith(nextBody);
-                    }
-                }
             }
             return;
         }

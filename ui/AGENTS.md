@@ -333,6 +333,13 @@ New app-scoped prefixes must contain no `ad` substring; verify
   button if the split control becomes disabled. Escape dismisses only the
   open context menu before it can affect the filter or selection. Verify
   `TestFileManagerToolbarKeyboardAndMenuEscapeBrowser`.
+  Desktop-wide refreshes after moves, Trash or undo/redo must keep each local pane's
+  filter, visible selection and scroll position. Leave cloud panes alone. Clear
+  unreadable listings on this full refresh so stale entries cannot be acted on.
+  Keep the preview in sync with the visible selection, including clicks, filters
+  and removals. Keep focus on a surviving row. Cancel obsolete excerpts without
+  cancelling the next pane's request, and keep unchanged media playing.
+  Verify `TestFileManagerRefreshKeepsFilteredWindowsBrowser`.
   File tabs use one roving tab stop with arrow-key
   navigation and named close/new controls. Properties use a native modal dialog
   that contains focus and returns it to its opener. Verify these paths with

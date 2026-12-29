@@ -7,21 +7,23 @@
     }
 
     async function loadTextExcerpt(path) {
-        const instance = fm, generation = instance.navigationGeneration;
+        const instance = fm, preview = instance.previewState;
         const location = storageLocation(path, instance);
+        preview.request = new AbortController();
+        const signal = AbortSignal.any?.([preview.request.signal, instance.storageNavigation?.signal].filter(Boolean)) || preview.request.signal;
         try {
-            const res = await fetch(location.provider !== 'local' ? storageURL('content', location) + '&preview=text' : '/api/desktop/file-content?path=' + encodeURIComponent(path), { signal: instance.storageNavigation?.signal });
+            const res = await fetch(location.provider !== 'local' ? storageURL('content', location) + '&preview=text' : '/api/desktop/file-content?path=' + encodeURIComponent(path), { signal });
             if (!res.ok) throw new Error();
             const text = await res.text();
             const excerpt = text.length > 500 ? text.slice(0, 500) + '...' : text;
             
-            if (!isLiveInstance(instance) || instance.navigationGeneration !== generation) return;
+            if (!isLiveInstance(instance) || instance.previewState !== preview) return;
             const container = Array.from(instance.host.querySelectorAll('.fm-preview-text-wrap')).find(node => node.dataset.previewPath === path);
             if (container) {
                 container.innerHTML = `<pre class="fm-preview-text-pre">${esc(excerpt)}</pre>`;
             }
         } catch (err) {
-            if (!isLiveInstance(instance) || instance.navigationGeneration !== generation) return;
+            if (!isLiveInstance(instance) || instance.previewState !== preview) return;
             const container = Array.from(instance.host.querySelectorAll('.fm-preview-text-wrap')).find(node => node.dataset.previewPath === path);
             if (container) {
                 container.innerHTML = `<div class="fm-preview-text-error">${esc(t('desktop.fm.preview_unavailable'))}</div>`;
@@ -29,8 +31,33 @@
         }
     }
 
-    function renderPreviewPanelHtml() {
+    function previewSelectionKey(selected) {
+        if (selected.length !== 1) return selected.length + ':' + selected.reduce((sum, file) => sum + (file.size || 0), 0);
+        const file = selected[0];
+        return JSON.stringify([locationKey(storageLocation(file.path)), file.name, file.type, file.mime, file.mime_type,
+            file.type === 'directory' ? null : file.size, file.modified, file.etag,
+            isTextFile(file.name) ? fm.navigationGeneration : null]);
+    }
+
+    function updatePreviewPanel(root) {
+        const current = root.querySelector('.fm-preview-body');
+        if (!current) return;
         const selected = getSelectedFiles();
+        // Keep playback, focus and in-flight requests when the displayed item has not changed.
+        if (fm.previewState?.key === previewSelectionKey(selected)) return;
+        const panel = document.createElement('div');
+        panel.innerHTML = renderPreviewPanelHtml(selected);
+        const body = panel.querySelector('.fm-preview-body');
+        const restoreFocus = current.contains(document.activeElement);
+        current.replaceWith(body);
+        body.querySelector('[data-action="calc-folder-size"]')?.addEventListener('click', handleActionClick);
+        attachThumbnailEvents(body);
+        if (restoreFocus) root.querySelector('.fm-preview-close')?.focus({ preventScroll: true });
+    }
+
+    function renderPreviewPanelHtml(selected = getSelectedFiles()) {
+        fm.previewState?.request?.abort();
+        fm.previewState = { key: previewSelectionKey(selected) };
         
         let header = '';
         let body = '';
@@ -105,7 +132,7 @@
                 <div class="fm-preview-info-row">
                     <span class="fm-preview-info-label">${esc(t('desktop.fm.folder_size'))}:</span>
                     <span class="fm-preview-info-val" data-preview-folder-size="${esc(file.path)}">
-                        <button type="button" class="fm-preview-calc-size-btn" data-action="calc-folder-size" data-path="${esc(file.path)}">${esc(t('desktop.fm.calculate_folder_size'))}</button>
+                        <button type="button" class="fm-preview-calc-size-btn" data-action="calc-folder-size">${esc(t('desktop.fm.calculate_folder_size'))}</button>
                     </span>
                 </div>` : ''}
             </div>`;

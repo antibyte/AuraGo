@@ -574,6 +574,7 @@
                 restoreBtn.classList.toggle('is-hidden', !hasRestorableTrashSelection());
             }
         }
+        if (fm.previewOpen) updatePreviewPanel(root);
         updateWindowMenus();
         updateToolbarState();
     }
@@ -782,6 +783,7 @@
         if (!fm.splitViewEnabled || fm.activePane === paneName) return;
         fm.navigationGeneration++;
         fm.storageNavigation?.abort();
+        fm.storageNavigation = new AbortController();
 
         saveActivePaneState();
         fm.activePane = paneName;
@@ -1841,6 +1843,7 @@
         else if (action === 'toggle-hidden') { fm.showHidden = !fm.showHidden; applyFilter(); renderAll(); }
         else if (action === 'toggle-preview') {
             fm.previewOpen = !fm.previewOpen;
+            if (!fm.previewOpen) fm.previewState?.request?.abort();
             fm.splitViewSuspended = fm.splitViewEnabled && !canSplitView();
             fm.lastCanSplit = canSplitView();
             savePreferences();
@@ -1853,8 +1856,7 @@
         }
         else if (action === 'toggle-split') { if (typeof toggleSplitView === 'function') toggleSplitView(); }
         else if (action === 'calc-folder-size') {
-            const path = e.currentTarget.dataset.path;
-            calculateFolderSize(path);
+            calculateFolderSize(e.currentTarget.closest('[data-preview-folder-size]'));
         }
     }
 
@@ -3286,11 +3288,10 @@
         }
     }
 
-    async function calculateFolderSize(path) {
-        if (isRemote()) return;
+    async function calculateFolderSize(span) {
+        if (!span || isRemote()) return;
         const instance = fm;
-        const span = instance.host ? instance.host.querySelector(`[data-preview-folder-size="${path.replace(/"/g, '\\"')}"]`) : null;
-        if (!span) return;
+        const path = span.dataset.previewFolderSize;
 
         span.innerHTML = `<span style="color:var(--vd-muted);font-style:italic">${esc(t('desktop.fm.calculating'))}</span>`;
         try {
@@ -3579,18 +3580,6 @@
                 fm.lastClickedPath = targetPath;
                 updateSelectionDOM();
                 focusFileItem(targetPath);
-
-                // Trigger preview panel update if it's open
-                const previewPanel = fm.host ? fm.host.querySelector('.fm-preview-panel') : null;
-                if (previewPanel && typeof renderPreviewPanelHtml === 'function') {
-                    const container = previewPanel.querySelector('.fm-preview-body');
-                    if (container) {
-                        const nextPanel = document.createElement('div');
-                        nextPanel.innerHTML = renderPreviewPanelHtml();
-                        const nextBody = nextPanel.querySelector('.fm-preview-body');
-                        if (nextBody) container.replaceWith(nextBody);
-                    }
-                }
             }
             return;
         }
@@ -3782,21 +3771,23 @@
     }
 
     async function loadTextExcerpt(path) {
-        const instance = fm, generation = instance.navigationGeneration;
+        const instance = fm, preview = instance.previewState;
         const location = storageLocation(path, instance);
+        preview.request = new AbortController();
+        const signal = AbortSignal.any?.([preview.request.signal, instance.storageNavigation?.signal].filter(Boolean)) || preview.request.signal;
         try {
-            const res = await fetch(location.provider !== 'local' ? storageURL('content', location) + '&preview=text' : '/api/desktop/file-content?path=' + encodeURIComponent(path), { signal: instance.storageNavigation?.signal });
+            const res = await fetch(location.provider !== 'local' ? storageURL('content', location) + '&preview=text' : '/api/desktop/file-content?path=' + encodeURIComponent(path), { signal });
             if (!res.ok) throw new Error();
             const text = await res.text();
             const excerpt = text.length > 500 ? text.slice(0, 500) + '...' : text;
 
-            if (!isLiveInstance(instance) || instance.navigationGeneration !== generation) return;
+            if (!isLiveInstance(instance) || instance.previewState !== preview) return;
             const container = Array.from(instance.host.querySelectorAll('.fm-preview-text-wrap')).find(node => node.dataset.previewPath === path);
             if (container) {
                 container.innerHTML = `<pre class="fm-preview-text-pre">${esc(excerpt)}</pre>`;
             }
         } catch (err) {
-            if (!isLiveInstance(instance) || instance.navigationGeneration !== generation) return;
+            if (!isLiveInstance(instance) || instance.previewState !== preview) return;
             const container = Array.from(instance.host.querySelectorAll('.fm-preview-text-wrap')).find(node => node.dataset.previewPath === path);
             if (container) {
                 container.innerHTML = `<div class="fm-preview-text-error">${esc(t('desktop.fm.preview_unavailable'))}</div>`;
@@ -3804,8 +3795,33 @@
         }
     }
 
-    function renderPreviewPanelHtml() {
+    function previewSelectionKey(selected) {
+        if (selected.length !== 1) return selected.length + ':' + selected.reduce((sum, file) => sum + (file.size || 0), 0);
+        const file = selected[0];
+        return JSON.stringify([locationKey(storageLocation(file.path)), file.name, file.type, file.mime, file.mime_type,
+            file.type === 'directory' ? null : file.size, file.modified, file.etag,
+            isTextFile(file.name) ? fm.navigationGeneration : null]);
+    }
+
+    function updatePreviewPanel(root) {
+        const current = root.querySelector('.fm-preview-body');
+        if (!current) return;
         const selected = getSelectedFiles();
+        // Keep playback, focus and in-flight requests when the displayed item has not changed.
+        if (fm.previewState?.key === previewSelectionKey(selected)) return;
+        const panel = document.createElement('div');
+        panel.innerHTML = renderPreviewPanelHtml(selected);
+        const body = panel.querySelector('.fm-preview-body');
+        const restoreFocus = current.contains(document.activeElement);
+        current.replaceWith(body);
+        body.querySelector('[data-action="calc-folder-size"]')?.addEventListener('click', handleActionClick);
+        attachThumbnailEvents(body);
+        if (restoreFocus) root.querySelector('.fm-preview-close')?.focus({ preventScroll: true });
+    }
+
+    function renderPreviewPanelHtml(selected = getSelectedFiles()) {
+        fm.previewState?.request?.abort();
+        fm.previewState = { key: previewSelectionKey(selected) };
 
         let header = '';
         let body = '';
@@ -3880,7 +3896,7 @@
                 <div class="fm-preview-info-row">
                     <span class="fm-preview-info-label">${esc(t('desktop.fm.folder_size'))}:</span>
                     <span class="fm-preview-info-val" data-preview-folder-size="${esc(file.path)}">
-                        <button type="button" class="fm-preview-calc-size-btn" data-action="calc-folder-size" data-path="${esc(file.path)}">${esc(t('desktop.fm.calculate_folder_size'))}</button>
+                        <button type="button" class="fm-preview-calc-size-btn" data-action="calc-folder-size">${esc(t('desktop.fm.calculate_folder_size'))}</button>
                     </span>
                 </div>` : ''}
             </div>`;
@@ -4944,12 +4960,21 @@
         return true;
     }
 
+    function localDirectoryKey(path) {
+        const normalized = normalizeFmPath(path);
+        return normalized === '.' ? '' : normalized;
+    }
+
     async function refreshLocalInstances() {
-        const pending = [...instances.values()];
-        for (const instance of pending) {
-            if (!isLiveInstance(instance) || isRemote(instance)) continue;
-            const path = instance.currentPath;
-            await withInstance(instance, () => navigate(path, false));
+        const directories = new Set();
+        for (const instance of instances.values()) {
+            if (!isLiveInstance(instance)) continue;
+            for (const view of [instance, instance.leftPane, instance.rightPane]) {
+                if (view && !isRemote(view)) directories.add(localDirectoryKey(view.currentPath));
+            }
+        }
+        for (const directory of directories) {
+            await refreshLocalDirectory(directory, '', null, { clearOnFailure: true });
         }
     }
 
@@ -4961,13 +4986,9 @@
         return refreshLocalDirectory(directory, target, renameInput);
     }
 
-    async function refreshLocalDirectory(path, target = '', renameInput = null) {
-        const normalizeDirectory = value => {
-            const normalized = normalizeFmPath(value);
-            return normalized === '.' ? '' : normalized;
-        };
-        const directory = normalizeDirectory(path);
-        const matches = view => view && !isRemote(view) && normalizeDirectory(view.currentPath) === directory;
+    async function refreshLocalDirectory(path, target = '', renameInput = null, { clearOnFailure = false } = {}) {
+        const directory = localDirectoryKey(path);
+        const matches = view => view && !isRemote(view) && localDirectoryKey(view.currentPath) === directory;
         const pending = [...instances.values()];
         let firstError = null;
         for (const instance of pending) {
@@ -5003,7 +5024,11 @@
             // A pane switch changes the window generation, but the live filter belongs to the new active pane.
             const currentMatches = matches(instance) && (instance.navigationGeneration === navigationGeneration || panes.includes(activePane));
             if (!currentMatches && !panes.length) continue;
-            if (failure) {
+            if (failure && clearOnFailure) {
+                // A move may have removed the folder itself. Do not leave stale entries actionable.
+                withInstance(instance, () => showNotification({ type: 'error', message: t('desktop.fm.error_load') }));
+                result = { files: [] };
+            } else if (failure) {
                 firstError ||= failure;
                 withInstance(instance, () => {
                     const activeLoading = currentMatches && instance.loading;
@@ -5048,6 +5073,7 @@
                 refreshOpenPropertiesForFile(instance, directory, files);
                 if (currentMatches) {
                     const visiblePaths = applyFilter();
+                    const focusedPath = activeFileArea()?.contains(document.activeElement) && document.activeElement.dataset.path;
                     const restore = renameInput && document.activeElement === renameInput && activeFileArea()?.contains(renameInput);
                     if (restore && visiblePaths.has(target)) {
                         instance.selectedPaths = new Set([target]);
@@ -5055,6 +5081,7 @@
                     }
                     renderFileContent(instance.activePane, true);
                     if (restore) focusFileItem(target);
+                    else if (focusedPath && visiblePaths.has(focusedPath)) focusFileItem(focusedPath);
                 }
                 for (const pane of panes) {
                     if (pane !== activePane) renderFileContent(pane === instance.leftPane ? 'left' : 'right', true);

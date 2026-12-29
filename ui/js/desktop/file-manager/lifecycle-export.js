@@ -18,12 +18,21 @@
         return true;
     }
 
+    function localDirectoryKey(path) {
+        const normalized = normalizeFmPath(path);
+        return normalized === '.' ? '' : normalized;
+    }
+
     async function refreshLocalInstances() {
-        const pending = [...instances.values()];
-        for (const instance of pending) {
-            if (!isLiveInstance(instance) || isRemote(instance)) continue;
-            const path = instance.currentPath;
-            await withInstance(instance, () => navigate(path, false));
+        const directories = new Set();
+        for (const instance of instances.values()) {
+            if (!isLiveInstance(instance)) continue;
+            for (const view of [instance, instance.leftPane, instance.rightPane]) {
+                if (view && !isRemote(view)) directories.add(localDirectoryKey(view.currentPath));
+            }
+        }
+        for (const directory of directories) {
+            await refreshLocalDirectory(directory, '', null, { clearOnFailure: true });
         }
     }
 
@@ -35,13 +44,9 @@
         return refreshLocalDirectory(directory, target, renameInput);
     }
 
-    async function refreshLocalDirectory(path, target = '', renameInput = null) {
-        const normalizeDirectory = value => {
-            const normalized = normalizeFmPath(value);
-            return normalized === '.' ? '' : normalized;
-        };
-        const directory = normalizeDirectory(path);
-        const matches = view => view && !isRemote(view) && normalizeDirectory(view.currentPath) === directory;
+    async function refreshLocalDirectory(path, target = '', renameInput = null, { clearOnFailure = false } = {}) {
+        const directory = localDirectoryKey(path);
+        const matches = view => view && !isRemote(view) && localDirectoryKey(view.currentPath) === directory;
         const pending = [...instances.values()];
         let firstError = null;
         for (const instance of pending) {
@@ -77,7 +82,11 @@
             // A pane switch changes the window generation, but the live filter belongs to the new active pane.
             const currentMatches = matches(instance) && (instance.navigationGeneration === navigationGeneration || panes.includes(activePane));
             if (!currentMatches && !panes.length) continue;
-            if (failure) {
+            if (failure && clearOnFailure) {
+                // A move may have removed the folder itself. Do not leave stale entries actionable.
+                withInstance(instance, () => showNotification({ type: 'error', message: t('desktop.fm.error_load') }));
+                result = { files: [] };
+            } else if (failure) {
                 firstError ||= failure;
                 withInstance(instance, () => {
                     const activeLoading = currentMatches && instance.loading;
@@ -122,6 +131,7 @@
                 refreshOpenPropertiesForFile(instance, directory, files);
                 if (currentMatches) {
                     const visiblePaths = applyFilter();
+                    const focusedPath = activeFileArea()?.contains(document.activeElement) && document.activeElement.dataset.path;
                     const restore = renameInput && document.activeElement === renameInput && activeFileArea()?.contains(renameInput);
                     if (restore && visiblePaths.has(target)) {
                         instance.selectedPaths = new Set([target]);
@@ -129,6 +139,7 @@
                     }
                     renderFileContent(instance.activePane, true);
                     if (restore) focusFileItem(target);
+                    else if (focusedPath && visiblePaths.has(focusedPath)) focusFileItem(focusedPath);
                 }
                 for (const pane of panes) {
                     if (pane !== activePane) renderFileContent(pane === instance.leftPane ? 'left' : 'right', true);

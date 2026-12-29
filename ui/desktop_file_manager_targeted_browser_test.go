@@ -281,6 +281,103 @@ FileManager.render(document.querySelector('#two'),'fm-two','Documents',callbacks
 	return page
 }
 
+func TestFileManagerRefreshKeepsFilteredWindowsBrowser(t *testing.T) {
+	page := fileManagerSplitPage(t)
+	waitForJSBool(t, page, `()=>document.querySelectorAll('[data-path="Documents/alpha.txt"]').length===2`)
+	page.MustEval(`async()=>{
+const get=s=>document.querySelector(s),count=s=>document.querySelectorAll(s).length;
+const click=s=>{const el=get(s);el.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));el.click()};
+const filter=(id,value)=>{
+    click(id+' [data-action="search-toggle"]');
+    const input=get(id+' .fm-search-input');
+    input.value=value;
+    input.dispatchEvent(new Event('input',{bubbles:true}));
+};
+click('#one [data-action="toggle-split"]');
+filter('#one','zitem-0');
+click('#one .fm-pane.active [data-path="Documents/zitem-00.txt"]');
+click('#one .fm-toolbar [data-action="toggle-preview"]');
+const preview=()=>get('#one .fm-preview-name-title')?.textContent;
+if(preview()!=='zitem-00.txt')throw Error('missing initial preview');
+filter('#two','beta');
+click('#two [data-path="Documents/beta.xlsx"]');
+const search=get('#two .fm-search-input');
+search.focus();
+if(count('#one .fm-pane.active [data-path]')!==10 || count('#one .selected')!==1 || count('#two [data-path]')!==1)throw Error('missing filtered selection');
+const all=fmTest.files;
+fmTest.files=path=>all(path).filter(file=>file.name!=='zitem-00.txt');
+fmTest.calls.length=0;
+await FileManager.refreshLocalInstances();
+if(get('#one .fm-search-input').value!=='zitem-0'||count('#one .fm-pane.active [data-path]')!==9||count('#one .selected'))throw Error('refresh lost a filter or kept a removed selection');
+if(count('#one [data-path="Documents/zitem-00.txt"]')||count('#one .fm-pane:not(.active) [data-path]')!==62)throw Error('inactive pane kept stale entries');
+if(document.activeElement!==search||search.value!=='beta'||count('#two [data-path="Documents/beta.xlsx"].selected')!==1)throw Error('refresh reset the other window');
+if(fmTest.calls.length!==2||fmTest.calls.some(path=>path!=='Documents'))throw Error('same directory reloaded per pane');
+if(preview()||!get('#one .fm-preview-empty'))throw Error('removed item still visible in the preview');
+click('#one .fm-pane.active [data-path="Documents/zitem-01.txt"]');
+if(preview()!=='zitem-01.txt')throw Error('new selection did not update the preview');
+const body=get('#one .fm-preview-body');
+await FileManager.refreshLocalInstances();
+if(get('#one .fm-preview-body')!==body)throw Error('refresh restarted unchanged preview');
+const originalFetch=window.fetch,pending=[],signals=[];
+window.fetch=(url,options)=>String(url).startsWith('/api/desktop/file-content?')?new Promise(resolve=>{pending.push(resolve);signals.push(options.signal)}):originalFetch(url,options);
+const row=get('#one .fm-pane.active [data-path="Documents/zitem-01.txt"]');
+if(document.activeElement!==row)throw Error('refresh lost the focused row before keyboard selection');
+row.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true,cancelable:true}));
+if(preview()!=='zitem-02.txt'||document.activeElement.dataset.path!=='Documents/zitem-02.txt')throw Error('keyboard selection skipped the preview');
+fmTest.files=path=>all(path).map(file=>file.name==='zitem-02.txt'?{...file,size:12}:file);
+await FileManager.refreshLocalInstances();
+if(pending.length!==2)throw Error('changed item did not reload exactly once');
+if(!signals[0].aborted||signals[1].aborted)throw Error('unneeded preview request still running');
+pending[1](new Response('new'));
+await new Promise(requestAnimationFrame);
+pending[0](new Response('old'));
+await new Promise(requestAnimationFrame);
+window.fetch=originalFetch;
+if(get('#one .fm-preview-text-pre')?.textContent!=='new')throw Error('late excerpt overwrote a newer preview');
+fmTest.files=path=>all(path).map(file=>file.name==='zitem-03.txt'?{...file,type:'directory'}:file);
+await FileManager.refreshLocalInstances();
+click('#one .fm-pane.active [data-path="Documents/zitem-03.txt"]');
+const calc='#one [data-action="calc-folder-size"]';
+get(calc).focus();
+click(calc);
+if(get(calc)||get('#one .fm-preview-info-val[data-preview-folder-size]')?.dataset.previewFolderSize!=='Documents/zitem-03.txt')throw Error('folder size control lost its action');
+click('#one .fm-pane.active [data-path="Documents/zitem-04.txt"]');
+search.focus();
+fmTest.files=path=>all(path).filter(file=>!file.name.startsWith('zitem-0'));
+await FileManager.refreshLocalInstances();
+if(get('#one .fm-search-input').value!=='zitem-0'||get('#one [data-fm-search]').hidden||count('#one .fm-pane.active [data-path]'))throw Error('last match removal closed the filter');
+fmTest.files=all;
+fmTest.failNextReadPath='Documents';
+await FileManager.refreshLocalInstances();
+if(count('#one [data-path]')||fmTest.notifications.at(-1)?.message!==t('desktop.fm.error_load',{}))throw Error('unreadable directory left stale entries or no warning');
+if(document.activeElement!==search||count('#two [data-path="Documents/beta.xlsx"].selected')!==1)throw Error('failed refresh affected another window');
+await FileManager.refreshLocalInstances();
+if(count('#one .fm-pane.active [data-path]')!==10||count('#one .selected'))throw Error('recovery lost the filter or revived a selection');
+window.fetch=async(url,options)=>{
+    options.signal.throwIfAborted();
+    return new Response('other pane');
+};
+click('#one .fm-pane:not(.active)');
+click('#one .fm-pane.active [data-path="Documents/alpha.txt"]');
+await new Promise(requestAnimationFrame);
+window.fetch=originalFetch;
+if(get('#one .fm-preview-text-pre')?.textContent!=='other pane')throw Error('preview inherited an aborted request after switching panes');
+FileManager.navigateTo('fm-one','Other');
+}`)
+	waitForJSBool(t, page, `()=>!!document.querySelector('#one .fm-pane.active [data-path="Other/other.txt"]')`)
+	page.MustEval(`async()=>{
+fmTest.calls.length=0;
+fmTest.extraName='zitem-0-new.txt';
+fmTest.failNextReadPath='Other';
+await FileManager.refreshLocalInstances();
+const count=s=>document.querySelectorAll(s).length;
+if(count('#one .fm-pane.active [data-path]')||count('#one .fm-pane:not(.active) [data-path]')!==11)throw Error('missing active folder left stale files or blocked the other folder');
+if(fmTest.calls.sort().join(',')!=='Documents,Documents,Other'||fmTest.notifications.length!==2)throw Error('full refresh missed a folder or reported a failed listing twice');
+if(count('#two [data-path="Documents/beta.xlsx"].selected')!==1)throw Error('other window lost selection after folder removal');
+if(__errors.length)throw Error(__errors.join('\\n'));
+}`)
+}
+
 func TestFileManagerToolbarKeyboardAndMenuEscapeBrowser(t *testing.T) {
 	page := fileManagerSplitPage(t)
 	waitForJSBool(t, page, `() => !!document.querySelector('#one [data-path="Documents/alpha.txt"]')`)

@@ -569,6 +569,7 @@
                 restoreBtn.classList.toggle('is-hidden', !hasRestorableTrashSelection());
             }
         }
+        if (fm.previewOpen) updatePreviewPanel(root);
         updateWindowMenus();
         updateToolbarState();
     }
@@ -777,6 +778,7 @@
         if (!fm.splitViewEnabled || fm.activePane === paneName) return;
         fm.navigationGeneration++;
         fm.storageNavigation?.abort();
+        fm.storageNavigation = new AbortController();
         
         saveActivePaneState();
         fm.activePane = paneName;
