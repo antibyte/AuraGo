@@ -73,7 +73,7 @@ try {
                 iconMarkup: (key, fallback, cls) => `<span class="${esc(cls || '')}">${esc(fallback || key || '')}</span>`,
                 api: async () => ({}),
                 notify: () => {},
-                setWindowMenus: () => {},
+                setWindowMenus: (_id, menus) => { window.chessWindowMenus = menus; },
                 clearWindowMenus: () => {}
             }, {});
         }, words);
@@ -151,7 +151,8 @@ try {
         const commentary = page.locator('[data-commentary-toggle]');
         await commentary.focus();
         await page.keyboard.press('Tab');
-        assert.equal(await squares.evaluateAll(cells => cells.includes(document.activeElement)), true, 'Tab enters a square directly');
+        const tabTarget = await page.evaluate(() => ({tag: document.activeElement?.tagName, square: document.activeElement?.dataset?.square, className: document.activeElement?.getAttribute('class'), tabIndex: document.activeElement?.getAttribute('tabindex')}));
+        assert.equal(await squares.evaluateAll(cells => cells.includes(document.activeElement)), true, `Tab enters a square directly (active ${JSON.stringify(tabTarget)})`);
         await page.keyboard.press('Shift+Tab');
         assert.equal(await commentary.evaluate(node => node === document.activeElement), true, 'no extra stop on the SVG group');
 
@@ -200,6 +201,38 @@ try {
         await page.waitForFunction(() => document.querySelector('[data-moves-count]').textContent === '0');
         await page.waitForTimeout(350);
         assert.equal(await page.locator('[data-undo]').isDisabled(), true, 'undo must disable after returning to the initial position');
+
+        await page.locator('[data-settings]').evaluate(node => { node.open = false; });
+        await commentary.focus();
+        await page.keyboard.press('Tab');
+        assert.equal(await page.evaluate(() => document.activeElement?.dataset.square), 'e4', 'Tab returns to the current board square');
+        for (const key of ['ArrowDown', 'ArrowDown', 'Enter', 'ArrowUp', 'ArrowUp', 'Enter']) await page.keyboard.press(key);
+        await page.waitForFunction(() => document.querySelector('[data-moves-count]').textContent === '1');
+        const undo = page.locator('[data-undo]');
+        let undoReachedByTab = false;
+        for (let step = 0; step < 8; step += 1) {
+            if (await undo.evaluate(node => node === document.activeElement)) { undoReachedByTab = true; break; }
+            await page.keyboard.press('Tab');
+        }
+        assert.equal(undoReachedByTab, true, 'Tab from the board reaches the enabled undo button');
+        await page.keyboard.press('Enter');
+        await page.waitForFunction(() => document.querySelector('[data-moves-count]').textContent === '0' && document.querySelector('[data-undo]').disabled);
+        assert.deepEqual(await page.evaluate(() => ({
+            square: document.activeElement?.dataset.square,
+            visible: !document.querySelector('[data-chess-board]').hidden && document.activeElement?.getClientRects().length > 0
+        })), {square: 'e4', visible: true}, 'keyboard undo returns focus to the current visible board square');
+
+        await cell('e2').focus();
+        for (const key of ['Enter', 'ArrowUp', 'ArrowUp', 'Enter']) await page.keyboard.press(key);
+        await page.waitForFunction(() => document.querySelector('[data-moves-count]').textContent === '1');
+        await commentary.focus();
+        await page.evaluate(() => {
+            const undoAction = window.chessWindowMenus?.find(menu => menu.id === 'game')?.items.find(item => item.id === 'undo')?.action;
+            if (typeof undoAction !== 'function') throw Error('game menu undo action is not available');
+            undoAction();
+        });
+        await page.waitForFunction(() => document.querySelector('[data-moves-count]').textContent === '0' && document.querySelector('[data-undo]').disabled);
+        assert.equal(await commentary.evaluate(node => node === document.activeElement), true, 'menu undo must not take focus from an unrelated control');
 
         await cell('e2').focus();
         const whitePawn = words['desktop.chess_color_white'] + ' · ' + words['desktop.chess_pawn'];
@@ -339,8 +372,20 @@ try {
         await page.locator('[data-chess-view="2d"]').click();
         assert.equal(await page.locator('[data-chess-fullscreen]').isVisible(), false, 'the fullscreen toggle hides in 2D');
         assert.equal(await page.evaluate(() => window.localStorage.getItem('aurago.desktop.chess.viewMode')), '2d', 'switching the view is remembered');
+        await page.locator('[data-settings]').evaluate(node => { node.open = true; });
+        await page.locator('[data-mode]').selectOption('local');
+        await page.locator('[data-settings]').evaluate(node => { node.open = false; });
+        await page.locator('.vd-chess-board [data-square="e2"]').first().click();
+        await page.locator('.vd-chess-board [data-square="e4"]').first().click();
+        await page.waitForFunction(() => document.querySelector('[data-moves-count]').textContent === '1');
         await page.locator('[data-chess-view="3d"]').click();
         await page.waitForTimeout(500);
+        await page.waitForFunction(() => document.querySelector('[data-chess-board]').hidden && document.querySelector('.vd-chess').classList.contains('is-3d'));
+        await page.locator('[data-undo]').focus();
+        await page.keyboard.press('Enter');
+        await page.waitForFunction(() => document.querySelector('[data-moves-count]').textContent === '0' && document.querySelector('[data-undo]').disabled);
+        assert.equal(await page.locator('[data-new-game]').evaluate(node => node === document.activeElement), true, '3D undo must keep focus on a visible action when the 2D board is hidden');
+        assert.equal(await page.locator('[data-new-game]').isVisible(), true, 'the 3D undo fallback must be visible');
         await page.locator('[data-chess-fullscreen]').click();
         await page.waitForFunction(() => !!document.fullscreenElement, null, {timeout: 5000});
         await page.waitForFunction(label => document.querySelector('[data-chess-fullscreen]').getAttribute('aria-label') === label, words['desktop.chess_fullscreen_exit'], {timeout: 3000});

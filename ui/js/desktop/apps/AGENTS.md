@@ -5700,8 +5700,11 @@ buttons and menu popovers remain excluded from those gestures.
   Skip the SVG group in both directions. Keep the coordinate, occupant, selection
   and legal destinations on the visible SVG squares when cm-chessboard
   replaces them. Arrows follow the board orientation. Enter and Space use
-  the normal move validation,
-  Escape cancels the selection. Keep review and watching read-only.
+  the normal move validation, Escape cancels the selection. If Undo is activated
+  while its button has focus and then becomes disabled, return focus to the
+  current square only when that 2D square is displayed; otherwise focus the
+  visible New Game action. Do not move focus there when Undo runs from another
+  control or menu. Keep review and watching read-only.
   Verify with `node scripts/test-chess-browser.mjs`.
 - Chess captures in the 3D view are staged duels. `chess-3d-duel.js` conducts:
   `chess-3d-figures.js` hands it each capture as one step of the move queue,
