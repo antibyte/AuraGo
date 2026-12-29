@@ -731,7 +731,7 @@
         const choice = (name, value, label, on, tip) => `<button type="button" data-ai-${name}="${esc(s, value)}" aria-pressed="${on}"${tip ? ` data-tip="${tip}"` : ''}${off ? ' disabled' : ''}>${label}</button>`;
         const group = (key, fallback, buttons) => `<div role="group" aria-label="${text(key, fallback)}"><span class="vs-label">${text(key, fallback)}</span><div class="vs-segmented">${buttons}</div></div>`;
         const provider = offered && generation.provider ? `${text('usingModel', 'Provider')}: ${esc(s, generation.provider)}${generation.model ? ', ' + esc(s, generation.model) : ''}` : '';
-        const clip = !offered ? '' : `<div class="vs-form" data-ai-inline><label><span class="vs-label">${text('generateStart', 'Describe a clip')}</span><textarea class="vs-textarea" data-ai-words rows="4" maxlength="2000" placeholder="${text('aiPlaceholder', 'A slow aerial shot of a calm coast at dawn')}"${off ? ' disabled' : ''}>${esc(s, form.prompt)}</textarea></label>`
+        const clip = !offered ? '' : `<div class="vs-form" data-ai-inline>${P.generationStatusWarning(s, 'inline')}<label><span class="vs-label">${text('generateStart', 'Describe a clip')}</span><textarea class="vs-textarea" data-ai-words rows="4" maxlength="2000" placeholder="${text('aiPlaceholder', 'A slow aerial shot of a calm coast at dawn')}"${off ? ' disabled' : ''}>${esc(s, form.prompt)}</textarea></label>`
             + (ratio ? group('aspectRatio', 'Aspect ratio', RATIOS.map(([value, key, fallback]) => choice('shape', value, value, form.ratio === value, text(key, fallback))).join('')) : '')
             + (seconds.length > 1 ? group('duration', 'Duration', seconds.map(value => choice('seconds', value, value + ' s', form.seconds === value)).join('')) : '')
             + `<button type="button" class="vs-button is-wide" data-action="ai-generate"${off ? ' disabled' : ''}>${icon('sparkle', 18)}<span>${text('generateTitle', 'Generate a clip')}</span></button>`
@@ -745,6 +745,7 @@
         if (host._vsPlain === plain) { host._vsMarkup = markup; if (words && words.value !== form.prompt) words.value = form.prompt; return; }
         host._vsPlain = plain;
         redraw(host, markup);
+        P.syncGenerationStatusWarning(s);
         const next = host.querySelector('[data-ai-words]');
         if (range && next) { next.focus({ preventScroll: true }); next.setSelectionRange(range[0], range[1]); }
     }

@@ -71,14 +71,20 @@
     }
     function hasUnknownProviderStatus(job) { return !!job.external_status_unknown && ['failed', 'cancelled', 'interrupted'].includes(job.status); }
     function uncertainGenerationJobs(s) { return s.jobs.filter(job => job.kind === 'generate' && hasUnknownProviderStatus(job)); }
+    function generationStatusWarning(s, scope) {
+        const text = (key, fallback) => esc(s, tr(s, key, fallback)), title = `vs-ai-status-title-${scope}-${esc(s, s.id)}`;
+        return `<section class="vs-ai-status-warning" data-ai-status-warning hidden role="note" aria-live="polite" aria-labelledby="${title}"><h3 id="${title}">${text('generationStatusUnknownLabel', 'Provider status unknown')}</h3><p data-ai-status-copy>${text('generationUnknownCostWarning', 'The provider may still be processing another clip for this project. Starting another generation may incur a separate charge. Check the saved AuraGo task status below before continuing.')}</p><div class="vs-ai-status-jobs" data-ai-status-jobs></div></section>`;
+    }
     function syncGenerationStatusWarning(s) {
-        const warning = s.q('[data-ai-status-warning]');
-        if (!warning) return;
-        const rows = warning.querySelector('[data-ai-status-jobs]'), jobs = uncertainGenerationJobs(s);
-        warning.hidden = !jobs.length;
+        const jobs = uncertainGenerationJobs(s);
+        s.app.querySelectorAll('[data-ai-status-warning]').forEach(warning => syncGenerationStatusRows(s, warning, jobs));
+    }
+    function syncGenerationStatusRows(s, warning, jobs) {
+        const rows = warning.querySelector('[data-ai-status-jobs]');
         if (!rows) return;
         const current = new Map([...rows.querySelectorAll('[data-ai-status-job]')].map(row => [row.dataset.aiStatusJob, row]));
         const keep = new Set(), removedFocusedRow = [...current.values()].some(row => !jobs.some(job => job.id === row.dataset.aiStatusJob) && row.contains(document.activeElement));
+        warning.hidden = !jobs.length;
         jobs.forEach(job => {
             let row = current.get(job.id);
             if (!row) {
@@ -102,7 +108,7 @@
             if (!row.isConnected) rows.append(row);
         });
         for (const [id, row] of current) if (!keep.has(id)) row.remove();
-        if (removedFocusedRow) (rows.querySelector('[data-job-status-refresh]') || s.q('[data-ai-prompt]'))?.focus({ preventScroll: true });
+        if (removedFocusedRow) (rows.querySelector('[data-job-status-refresh]') || warning.parentElement.querySelector('[data-ai-prompt], [data-ai-words]:enabled') || s.q('[data-tab="ai"]'))?.focus();
     }
     async function refreshJobStatus(s, id) {
         if (!id || !s.projectId || s.disposed) return;
@@ -639,7 +645,7 @@
         const imageField = supportsStartImage ? `<label class="vs-dialog-field"><span>${text('startImage', 'Start image (optional)')}</span><select data-ai-image><option value="">${text('none', 'None')}</option>${images.map(asset => `<option value="${esc(s, asset.id)}">${esc(s, asset.name)}</option>`).join('')}</select></label>` : '';
         const dictation = window.AuraDictation ? window.AuraDictation.buttonMarkup({ target: '[data-ai-prompt]', scope: '[data-ai-form]' }) : '';
         const host = openModal(s, `<form class="vs-modal vs-ai-modal" data-ai-form role="dialog" aria-modal="true" aria-labelledby="${title}"><header><h2 id="${title}">${text('generateTitle', 'Generate a clip')}</h2>${closeMarkup(s)}</header>`
-            + `<div class="vs-modal-body"><section class="vs-ai-status-warning" data-ai-status-warning hidden role="note" aria-live="polite" aria-labelledby="vs-ai-status-title-${esc(s, s.id)}"><h3 id="vs-ai-status-title-${esc(s, s.id)}">${text('generationStatusUnknownLabel', 'Provider status unknown')}</h3><p data-ai-status-copy>${text('generationUnknownCostWarning', 'The provider may still be processing another clip for this project. Starting another generation may incur a separate charge. Check the saved AuraGo task status below before continuing.')}</p><div class="vs-ai-status-jobs" data-ai-status-jobs></div></section><div class="vs-dialog-write"><label class="vs-dialog-field"><span>${text('prompt', 'Describe the clip')}</span><textarea data-ai-prompt rows="4" maxlength="2000" required placeholder="${text('promptHint', 'A slow aerial view over a quiet coastline at dawn')}"></textarea></label><div class="vs-dialog-under"><span>${text('aiHint', 'Generated clips appear in your media library. Add them to the timeline when you are ready.')}</span>${dictation}</div></div>`
+            + `<div class="vs-modal-body">${generationStatusWarning(s, 'dialog')}<div class="vs-dialog-write"><label class="vs-dialog-field"><span>${text('prompt', 'Describe the clip')}</span><textarea data-ai-prompt rows="4" maxlength="2000" required placeholder="${text('promptHint', 'A slow aerial view over a quiet coastline at dawn')}"></textarea></label><div class="vs-dialog-under"><span>${text('aiHint', 'Generated clips appear in your media library. Add them to the timeline when you are ready.')}</span>${dictation}</div></div>`
             + `<div class="vs-dialog-pair" data-ai-options><label class="vs-dialog-field"><span>${text('duration', 'Duration')}</span><select data-ai-duration>${durations.map(value => `<option value="${Number(value)}">${Number(value)} ${text('seconds', 'seconds')}</option>`).join('')}</select></label></div>${imageField}</div>`
             + `<footer><p class="vs-dialog-note">${generation.provider ? text('usingModel', 'Provider') + ': ' + esc(s, generation.provider) : ''}</p><button type="button" class="vs-button" data-modal-close>${text('cancel', 'Cancel')}</button><button type="submit" class="vs-primary">${text('generateSubmit', 'Generate')}</button></footer></form>`);
         syncGenerationStatusWarning(s);
@@ -874,5 +880,5 @@
     // A paused stage repaints so it picks up the proxy (or the original again); a playing one picks it up on its next frame.
     function repaintPaused(s) { if (s.preview && s.project && !s.preview.isPlaying()) s.preview.seek(s.frame); }
 
-    Object.assign(P, { installEmailExports, loadJobs, fill, jobFailure, exportName, exportInfo, keepExport, announceJob, visibleJobs, renderJobsButton, renderJobs, safeSameOrigin, createJob, pollJob, cancelJob, refreshJobStatus, refreshProject, openModal, enabledEnd, openAI, loadVoices, openVoiceover, queueProxy, pumpProxies, proxyState, previewMediaURL, noteFinishedJob });
+    Object.assign(P, { installEmailExports, loadJobs, fill, jobFailure, exportName, exportInfo, keepExport, announceJob, visibleJobs, renderJobsButton, renderJobs, safeSameOrigin, createJob, pollJob, cancelJob, refreshJobStatus, refreshProject, openModal, enabledEnd, generationStatusWarning, syncGenerationStatusWarning, openAI, loadVoices, openVoiceover, queueProxy, pumpProxies, proxyState, previewMediaURL, noteFinishedJob });
 })();
