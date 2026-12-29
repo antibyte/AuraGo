@@ -2755,7 +2755,7 @@ An `Integer` handle.
 #### Remarks
 - Attach entities to it with [[EntityParent]]. A pivot also makes a good centre to circle a camera around, or a point
   for a light to aim at with [[PointEntity]].
-- A pivot cannot have a body, since it has no shape.
+- A top-level pivot with mesh children can carry a shared body. Attach the parts first, then call [[Physics3D]].
 
 #### Example
 ```basic

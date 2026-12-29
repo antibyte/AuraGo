@@ -2561,6 +2561,15 @@ Clockwise rotation in degrees. Follow with alignment or a look tween can change 
 
 Example — `s.Angle = 45`
 
+### Sprite2D.Body {#cls-sprite2d-body}
+
+```syntax
+s.Body
+```
+
+The read-only Integer handle from [[Physics2D]], or 0 before attachment and after [[RemoveBody2D]] or
+[[ClearPhysics2D]]. For example, `ApplyImpulse2D s.Body, 0, -250` pushes the sprite upwards.
+
 ### Sprite2D.Bump {#cls-sprite2d-bump}
 
 ```syntax

@@ -42,6 +42,10 @@ func (p *physicsModel) create(kind string, a G3dArgs) G3dResult {
 		kind == "capsule" && f[3] < 0 || kind == "polygon" && (a.I[0] < 3 || a.I[0] > 32) {
 		return g3dFail(5)
 	}
+	return p.insert(f[0], f[1], 0)
+}
+
+func (p *physicsModel) insert(x, y, angle float64) G3dResult {
 	if len(p.bodies) >= 8192 {
 		return g3dFail(7)
 	}
@@ -49,7 +53,7 @@ func (p *physicsModel) create(kind string, a G3dArgs) G3dResult {
 		p.bodies = make(map[int32]*body2D)
 	}
 	p.last++
-	p.bodies[p.last] = &body2D{x: f[0], y: f[1]}
+	p.bodies[p.last] = &body2D{x: x, y: y, angle: angle}
 	return G3dResult{I: p.last}
 }
 
@@ -76,6 +80,16 @@ func (g *G3d) physicsExtension(c PhysicsCommand, a G3dArgs) G3dResult {
 		h = i[0]
 	}
 	switch c.Name {
+	case "sprite":
+		_, _, frames, err := g.md.FrameSize(h)
+		if err != 0 || i[1] < 0 || i[1] >= frames || i[2] < 0 || i[2] > 2 || f[3] < 0 && f[3] != -1 {
+			return g3dFail(5)
+		}
+		ax, ay, bx, by, cx, cy, dx, dy := f[4], f[5], f[6], f[7], f[8], f[9], f[10], f[11]
+		if (bx-ax)*(cy-ay) == (by-ay)*(cx-ax) && (dx-ax)*(cy-ay) == (dy-ay)*(cx-ax) {
+			return g3dFail(5)
+		}
+		return p.insert(f[0], f[1], f[2])
 	case "ball", "box", "floor", "capsule", "polygon":
 		return p.create(c.Name, a)
 	case "clear":

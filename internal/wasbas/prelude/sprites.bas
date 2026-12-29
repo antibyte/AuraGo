@@ -453,6 +453,13 @@ Public Class Sprite2D
     Public PivotX As Double
     Public PivotY As Double
     Public Frame As Integer
+    Public __BodyID As Integer
+
+    ReadOnly Property Body As Integer
+        Get
+            Return __BodyID
+        End Get
+    End Property
 
     Private faceA As SpriteFace
     Private faceB As SpriteFace
@@ -761,7 +768,7 @@ Public Class Sprite2D
         End If
     End Sub
 
-    Private Sub Prepare()
+    Private Sub Prepare(Optional localSpace As Boolean = False)
         fw = FrameWidth(img)
         fh = FrameHeight(img)
         If Frame < 0 OrElse Frame >= FrameCount(img) Then __Raise(5)
@@ -776,9 +783,19 @@ Public Class Sprite2D
             If i >= 2 Then v += fh
             Dim tx As Double = (u + v*ShearX) * ScaleX * (1+squash)
             Dim ty As Double = (v + u*ShearY) * ScaleY * (1-squash)
-            wx(i) = X + tx*cs - ty*sn
-            wy(i) = Y + tx*sn + ty*cs
+            If localSpace Then
+                wx(i) = tx
+                wy(i) = ty
+            Else
+                wx(i) = X + tx*cs - ty*sn
+                wy(i) = Y + tx*sn + ty*cs
+            End If
         Next
+    End Sub
+
+    Sub __FitBody(mass As Double, shape As Integer)
+        Prepare(True)
+        __BodyID = __SpriteBody2D(img, Frame, shape, X, Y, Angle, mass, wx(0), wy(0), wx(1), wy(1), wx(2), wy(2), wx(3), wy(3))
     End Sub
 
     Function CornerX(index As Integer) As Double

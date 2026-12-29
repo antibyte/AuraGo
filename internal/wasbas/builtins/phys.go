@@ -21,8 +21,8 @@ func physBuiltins() []*Builtin {
 	return []*Builtin{
 		p6(sub("PhysicsGravity", "physics", "Sets the gravity of the physics world (default 0, -9.81, 0).", nil,
 			physRaw("gravity", tV, x, y, z)), "Setzt die Schwerkraft der Physikwelt (Standard 0, -9,81, 0)."),
-		p6(sub("AddBody", "physics", "Gives a top-level entity a dynamic, static or kinematic body shaped as a box, sphere, capsule, cylinder, cone, hull or mesh.", nil,
-			physOv("add_body", tV, e, arg("kind", tStr), arg("shape", tStr), optArgF("mass", tD, 1))), "Gibt einer Entity auf oberster Ebene einen Körper der Art dynamic, static oder kinematic mit der Form box, sphere, capsule, cylinder, cone, hull oder mesh."),
+		p6(sub("AddBody", "physics", "Gives a top-level entity a dynamic, static or kinematic body. Use auto, box, sphere, capsule, cylinder, cone, hull or mesh.", nil,
+			physOv("add_body", tV, e, arg("kind", tStr), arg("shape", tStr), optArgF("mass", tD, 1))), "Gibt einem Objekt auf oberster Ebene einen Körper der Art dynamic, static oder kinematic mit der Form auto, box, sphere, capsule, cylinder, cone, hull oder mesh."),
 		p6(sub("RemoveBody", "physics", "Removes the body of an entity.", nil,
 			physOv("remove_body", tV, e)), "Entfernt den Körper einer Entity."),
 		p6(sub("BodyMaterial", "physics", "Sets the friction and the bounciness of a body.", nil,

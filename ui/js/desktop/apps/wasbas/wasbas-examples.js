@@ -9,7 +9,7 @@
     const groups = {
         apps: [],
         gui: ['wavescope', 'orbitlab', 'stepgrid'],
-        physics: ['pinwheel', 'breakwater'],
+        physics: ['moonhop', 'starbowl', 'pinwheel', 'breakwater'],
         music: ['velvetkeys', 'nighttrain', 'coppertide', 'arcadefx', 'voicelink', 'puppets'],
         sprites: ['koigarden', 'prismpass', 'silksky'],
         network: ['webjson', 'webxml', 'socketlab'],

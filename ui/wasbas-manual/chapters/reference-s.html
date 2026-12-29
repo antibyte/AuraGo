@@ -2587,6 +2587,12 @@ player from behind, so that sounds come from where the player is.</li>
 <p>Clockwise rotation in degrees. Follow with alignment or a look tween can change it on Update.</p>
 <p>Example — <code>s.Angle = 45</code></p>
 </section>
+<section class="wbm-entry" data-anchor="cls-sprite2d-body">
+<h3 id="cls-sprite2d-body">Sprite2D.Body</h3>
+<pre class="wbm-syntax">s.Body</pre>
+<p>The read-only Integer handle from <a class="wbm-xref" href="#ref-physics2d" data-anchor="ref-physics2d">Physics2D</a>, or 0 before attachment and after <a class="wbm-xref" href="#ref-physicsstep2d" data-anchor="ref-physicsstep2d">RemoveBody2D</a> or
+<a class="wbm-xref" href="#ref-physicsstep2d" data-anchor="ref-physicsstep2d">ClearPhysics2D</a>. For example, <code>ApplyImpulse2D s.Body, 0, -250</code> pushes the sprite upwards.</p>
+</section>
 <section class="wbm-entry" data-anchor="cls-sprite2d-bump">
 <h3 id="cls-sprite2d-bump">Sprite2D.Bump</h3>
 <pre class="wbm-syntax">s.Bump(<span class="wbm-opt">[amount, seconds]</span>)</pre>

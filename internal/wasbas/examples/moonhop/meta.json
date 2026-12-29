@@ -1,0 +1,24 @@
+{
+  "id": "moonhop",
+  "order": 69,
+  "tags": ["physics", "sprites", "game"],
+  "title": {"en": "Moonhop", "de": "Moonhop"},
+  "description": {
+    "cs": "Klepni na hvězdu a králíček k ní skočí. Mezerník vybere nejbližší. Posbírej všech sedm! R spustí hru znovu.",
+    "da": "Tryk på en stjerne for at få kaninen til at hoppe. Mellemrum vælger den nærmeste. Saml alle syv! R starter forfra.",
+    "de": "Tippe einen Stern an und der Hase hüpft zu ihm. Die Leertaste wählt den nächsten. Sammle alle sieben! Mit R startest Du neu.",
+    "el": "Πάτησε ένα αστέρι για να πηδήξει το κουνέλι προς αυτό. Το διάστημα επιλέγει το κοντινότερο. Μάζεψε και τα επτά! Με R ξεκινάς ξανά.",
+    "en": "Tap a star to make the rabbit hop towards it. Space picks the nearest one. Catch all seven! R starts over.",
+    "es": "Toca una estrella para que el conejo salte hacia ella. La barra espaciadora elige la más cercana. ¡Atrapa las siete! R reinicia.",
+    "fr": "Touche une étoile pour faire bondir le lapin vers elle. Espace choisit la plus proche. Attrape les sept ! R relance la partie.",
+    "hi": "खरगोश को कुदाने के लिए किसी तारे पर टैप करो। स्पेस से सबसे पास का तारा चुना जाता है। सातों तारे पकड़ो! R से फिर शुरू करो।",
+    "it": "Tocca una stella per far saltare il coniglio verso di lei. Spazio sceglie la più vicina. Prendile tutte e sette! R ricomincia.",
+    "ja": "星をタップするとウサギがその星に向かって跳ぶよ。スペースキーで一番近い星を選んで、7個全部集めよう！ Rでやり直し。",
+    "nl": "Tik op een ster om het konijn ernaartoe te laten springen. Spatie kiest de dichtstbijzijnde ster. Pak ze alle zeven! R begint opnieuw.",
+    "no": "Trykk på en stjerne for å få kaninen til å hoppe mot den. Mellomrom velger den nærmeste. Fang alle sju! R starter på nytt.",
+    "pl": "Dotknij gwiazdki, by królik do niej podskoczył. Spacja wybiera najbliższą. Złap wszystkie siedem! R zaczyna od nowa.",
+    "pt": "Toque numa estrela para o coelho saltar até ela. A barra de espaço escolhe a mais próxima. Pegue as sete! R reinicia o jogo.",
+    "sv": "Tryck på en stjärna så hoppar kaninen mot den. Mellanslag väljer den närmaste. Fånga alla sju! R börjar om.",
+    "zh": "点按星星，让兔子跳向它。按空格键选择最近的星星。集齐七颗星！按 R 重新开始。"
+  }
+}

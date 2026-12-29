@@ -313,7 +313,7 @@ async function runDropStage(exe, tmp, failures) {
   if (release.status !== 0) failures.push('mixed physics: ' + release.stderr);
   else {
     const run = await runModule(readFileSync(mixed), { g3dModel: false, maxFrames: 300 });
-    if (run.stop !== 'done' || run.frames !== 270 || run.stdout !== 'independent\n2D settled\n3D settled\nrays\nfreed\n') {
+    if (run.stop !== 'done' || run.frames !== 270 || run.stdout !== 'independent\n2D settled\n3D settled\nrays\nsprite\nimage and model\nkinematic\ndetached\nfreed\n') {
       failures.push('mixed physics: ' + JSON.stringify([run.stop, run.frames, run.stdout, run.detail, run.error]));
     } else console.log('wasbas: independent 2D and 3D worlds, frame helpers, ray hits and cleanup OK');
   }

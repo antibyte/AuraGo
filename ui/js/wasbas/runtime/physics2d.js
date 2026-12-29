@@ -6,6 +6,39 @@
   const fail = (stmt, n = 5) => { throw new R.WasBasRuntimeError(n, stmt); };
   let live;
 
+  // The outside pixels of each row suffice for a convex hull. Split warped
+  // rows at the same diagonal used by Sprite2D.Draw and Sprite2D.Contains.
+  function spriteCollider(D, gfx, im, frame, shape, q) {
+    const [ax,ay,bx,by,cx,cy,dx,dy] = q;
+    const left = Math.min(ax,bx,cx,dx), right = Math.max(ax,bx,cx,dx);
+    const top = Math.min(ay,by,cy,dy), bottom = Math.max(ay,by,cy,dy);
+    const w = (right-left)/2, h = (bottom-top)/2;
+    if (shape) {
+      const desc = shape === 1 ? D.cuboid(w,h) : D.ball(Math.max(w,h));
+      return desc.setTranslation(left+w,top+h);
+    }
+    gfx.materialize(im);
+    const points = [];
+    function point(u,v) {
+      if (u >= v) points.push(ax+(bx-ax)*u+(cx-bx)*v, ay+(by-ay)*u+(cy-by)*v);
+      else points.push(ax+(cx-dx)*u+(dx-ax)*v, ay+(cy-dy)*u+(dy-ay)*v);
+    }
+    const start = (frame % im.cols)*im.fw + Math.floor(frame/im.cols)*im.fh*im.w;
+    for (let row = 0; row < im.fh; row++) {
+      const base = start + row*im.w;
+      let a = 0, b = im.fw-1;
+      while (a <= b && im.pixels[base+a] < 0) a++;
+      if (a > b) continue;
+      while (im.pixels[base+b] < 0) b--;
+      const u0 = a/im.fw, u1 = (b+1)/im.fw;
+      const v0 = row/im.fh, v1 = (row+1)/im.fh;
+      point(u0,v0); point(u1,v0); point(u0,v1); point(u1,v1);
+      const lo = Math.max(u0,v0), hi = Math.min(u1,v1);
+      if (lo < hi) { point(lo,lo); point(hi,hi); }
+    }
+    return D.convexHull(new Float32Array(points.length ? points : q));
+  }
+
   function createSim(p) {
     if (live) live.dispose();
     const engine = globalThis.WasBasRapier2D;
@@ -15,10 +48,11 @@
     const events = new engine.EventQueue(true);
     const byCollider = new Map();
     let elapsed = 0, dead = false;
-    function add(b) {
+    function add(b, collider) {
       const D = engine.ColliderDesc;
       let desc;
-      if (b.shape === 'ball') desc = D.ball(b.w);
+      if (b.shape === 'sprite') desc = collider || fail(b.stmt);
+      else if (b.shape === 'ball') desc = D.ball(b.w);
       else if (b.shape === 'capsule') desc = D.capsule(b.size / 2, b.w);
       else if (b.shape === 'polygon') desc = D.convexHull(new Float32Array(b.points.flat()));
       else desc = D.cuboid(b.w / 2, b.size / 2);
@@ -26,7 +60,7 @@
       const type = b.mass === 0 ? B.fixed() : b.mass < 0 ? B.kinematicPositionBased() : B.dynamic();
       if (b.mass > 0) desc.setMass(b.mass);
       desc.setFriction(0.5).setRestitution(0.25).setActiveEvents(engine.ActiveEvents.COLLISION_EVENTS);
-      b.rb = world.createRigidBody(type.setTranslation(b.x, b.y));
+      b.rb = world.createRigidBody(type.setTranslation(b.x, b.y).setRotation(b.angle * RAD));
       try {
         b.col = world.createCollider(desc, b.rb);
       } catch {
@@ -93,6 +127,7 @@
 
   // Draw through the current device so the camera, clip, alpha and draw order stay intact.
   function draw(dev, b) {
+    if (b.shape === 'sprite') return; // DrawPhysics2D draws the live BASIC sprite.
     const { x, y, w, size, tint } = b;
     if (b.shape === 'ball') {
       dev.ellipse(x, y, w, w, tint, true);
@@ -144,6 +179,18 @@
     def('floor', 'ddddit', (t,x,y,w,h,c) => make('box',t,x,y,w,h,0,c));
     def('capsule', 'dddddit', (t,...v) => make('capsule',t,...v));
     def('polygon', 'dddidit', (t,...v) => make('polygon',t,...v));
+    def('sprite', 'iiiddddddddddddt', (t,image,frame,shape,x,y,angle,mass,...q) => {
+      const im = host.gfx.images.get(image);
+      if (!im || frame < 0 || frame >= im.count || shape < 0 || shape > 2 || (mass < 0 && mass !== -1)) fail(t);
+      const [ax,ay,bx,by,cx,cy,dx,dy] = q;
+      if ((bx-ax)*(cy-ay) === (by-ay)*(cx-ax) && (dx-ax)*(cy-ay) === (dy-ay)*(cx-ax)) fail(t);
+      if (p.bodies.size >= 8192) fail(t,7);
+      const b = {h:last+1, shape:'sprite', stmt:t, x,y,angle,mass, vx:0, vy:0};
+      const s = sim();
+      if (s) s.add(b, spriteCollider(s.engine.ColliderDesc, host.gfx, im, frame, shape, q));
+      p.bodies.set(++last, b);
+      return last;
+    });
     def('gravity', 'ddt', (t,x,y) => {
       const s = sim();
       if (!s) return;

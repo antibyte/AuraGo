@@ -19,7 +19,73 @@ the screen, such as the mouse.
 ## Two short ways to start
 
 Each solver runs in its own local WebAssembly module. The player loads just the dimensions you use.
-Open **Pinwheel** or **Breakwater** in the gallery's physics group for complete, playable examples.
+Open **Moonhop** to steer an animated rabbit or **Starbowl** to knock down a rack of modelled pins.
+**Pinwheel** and **Breakwater** show how to play with the built-in shapes.
+
+### Give an existing object a body {#ref-physics2d}
+
+{{names Physics3D}}
+
+Set the object's size and starting pose, then call `Physics2D sprite` or `Physics3D model` once.
+The next step moves the object. Add a mass of `0` for scenery or `-1` for a platform you move yourself.
+Any positive mass makes the object dynamic. The default is 1 kg.
+
+```syntax
+Physics2D sprite [, mass [, shape]]
+Physics2D image, x, y [, mass [, shape]]
+Physics3D model [, mass [, shape]]
+```
+
+In 2D use a [[Sprite2D]] or pass a picture from [[LoadImage]] or [[CreateImage]] with its centre in pixels.
+Both calls return a body handle. For an existing sprite you can also read it from [[Sprite2D.Body]].
+
+```basic title="Give a painted tile a push"
+Dim tile As Integer = CreateImage(2, 2)
+SetPixel tile, 0, 0, &HFFB548
+SetPixel tile, 1, 0, &HFFB548
+SetPixel tile, 0, 1, &H57E2C2
+Dim badge As New Sprite2D(tile, 120, 45)
+badge.Zoom(18)
+Physics2D badge
+ApplyImpulse2D badge.Body, 80, 0
+PhysicsStep2D
+DrawPhysics2D
+RemoveBody2D badge.Body
+Print badge.Body
+```
+```output
+ 0
+```
+
+- The default `"auto"` and `"hull"` wrap the opaque pixels of the selected frame in a convex outline. Dents
+  and holes fill in. An empty picture uses its four corners. For a simpler shape use `"box"` or `"circle"`
+  around the frame. For example, `Physics2D wheel, 2, "circle"` makes a round 2 kg body.
+- The sprite's pivot is the body's origin. Call `sprite.Update(dt)` as usual for animation. [[PhysicsStep2D]]
+  applies changes to X, Y and Angle, advances the world and writes the new pose back. [[DrawPhysics2D]]
+  draws the shapes followed by the live sprites. Use `sprite.Draw()` instead for your own draw order.
+- [[RemoveBody2D]] and [[ClearPhysics2D]] release the binding and leave your picture and sprite intact.
+  Remove the body before freeing the picture. To fit a new frame or size, remove the body and attach it again.
+
+In 3D pass a top-level entity handle or a [[Mesh]] or [[Entity]] object. The result is the entity handle.
+The default `"auto"` uses the matching shape for simple primitives and a convex hull for other geometry,
+including child meshes. Flat geometry gets a thin box. For a group, parent the parts to one [[CreatePivot]]
+and give the pivot a body. The entire group then moves together. See [[AddBody]] for the other shapes.
+
+```basic no-run title="Drop a cone onto a platform"
+PhysicsScene3D
+Floor3D 0
+Dim model As Mesh = Mesh.Cone()
+model.Position(0, 4, 0)
+Physics3D model
+Do
+    PhysicsFrame3D
+Loop
+```
+
+Both dimensions measure the shape once. An invalid shape, a second body on the same object or a mass
+below zero other than `-1` raises [[rt5]]. Use [[RemoveBody]] to detach a 3D body.
+
+### Start with a built-in shape
 
 In 2D the origin is at the top left. Measure positions from the centres of shapes. One metre is 100 pixels.
 Gravity starts at 981 pixels per second squared, downwards.
@@ -94,7 +160,7 @@ A capsule has a straight middle and two semicircular ends. A regular polygon tak
 {{names PhysicsGravity2D, DrawPhysics2D, BodyColor2D, RemoveBody2D, ClearPhysics2D}}
 
 The step uses [[DeltaTime]] by default and accumulates 1/120-second ticks with at most 0.1 seconds accepted
-per call. Draw all bodies or supply one handle. For your own artwork, use the centre and angle to draw a sprite.
+per call. Draw all bodies or supply one handle. Attached sprites draw their current frame automatically.
 Removing a body also frees its joints. Clearing resets gravity and removes all bodies in the 2D world.
 Body and joint handles belong to their own dimension. Invalid handles raise error 5. Exceeding 8,192 live
 2D bodies or 8,192 live joints per dimension raises error 7.
@@ -373,6 +439,7 @@ that moment, scaled by the entity's size:
 
 | Shape | The collider |
 |---|---|
+| `"auto"` | fits a primitive or wraps the model and its attached parts |
 | `"box"` | the box around the meshes |
 | `"sphere"` | a ball whose radius is the largest half side of that box |
 | `"capsule"` | a pill along Y; its radius is the larger half side in X and Z |
@@ -387,7 +454,7 @@ The rules of `AddBody`:
 
 - An entity has at most one body, and only an entity on the scene, not below a parent, can have one. Put the visible
   parts of a car below the entity that has the body.
-- Pivots, cameras, lights, emitters and point clouds have no shape and cannot have a body.
+- A pivot needs a mesh or model below it. Empty pivots, cameras, lights, emitters and point clouds have no shape.
 - *mass* must be above 0. A dynamic body cannot have the shape `"mesh"`.
 - A kind or shape in quotes is checked before the program runs, and a wrong word is [[WB2501]]. Every other mistake,
   and a model without any triangles, raises runtime error 5.

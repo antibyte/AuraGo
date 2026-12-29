@@ -2953,7 +2953,7 @@ move or turn the pivot, and everything below it follows.</p>
 <ul>
 <li>Attach entities to it with <a class="wbm-xref" href="#ref-entityparent" data-anchor="ref-entityparent">EntityParent</a>. A pivot also makes a good centre to circle a camera around, or a point
 for a light to aim at with <a class="wbm-xref" href="#ref-pointentity" data-anchor="ref-pointentity">PointEntity</a>.</li>
-<li>A pivot cannot have a body, since it has no shape.</li>
+<li>A top-level pivot with mesh children can carry a shared body. Attach the parts first, then call <a class="wbm-xref" href="#ref-physics2d" data-anchor="ref-physics2d">Physics3D</a>.</li>
 </ul>
 <h4 id="ref-createpivot--example">Example</h4>
 <figure class="wbm-example" data-example="reference-c-91" data-mode="run">
