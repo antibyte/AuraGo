@@ -538,7 +538,13 @@
                 sidebar.classList.add('open');
                 if (backdrop) backdrop.classList.add('visible');
                 toggle.setAttribute('aria-expanded', 'true');
-                sidebar.querySelector('[data-section]')?.focus({ preventScroll: true });
+                const firstVisibleSection = Array.from(sidebar.querySelectorAll('[data-section]')).find(section => {
+                    const style = window.getComputedStyle(section);
+                    return !section.disabled && !section.closest('[hidden], [inert], [aria-hidden="true"]')
+                        && section.tabIndex >= 0 && style.display !== 'none' && style.visibility === 'visible'
+                        && section.getClientRects().length > 0;
+                });
+                firstVisibleSection?.focus({ preventScroll: true });
             });
         }
         if (backdrop) {

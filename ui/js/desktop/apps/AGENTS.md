@@ -8072,7 +8072,11 @@ Verification (System World):
   focus; translating it beyond the window is insufficient. Its open state is
   announced by the hamburger, and Escape closes the mobile sidebar and restores
   focus to its toggle. Position the mobile sidebar and backdrop within the app
-  content so the window titlebar cannot cover the first category. Loaded lazily
+  content so the window titlebar cannot cover the first category. Opening the
+  sidebar focuses the first visible and enabled category, skipping hidden catalog
+  entries. Verify the real shell path with
+  `AURAGO_RUN_BROWSER_SMOKE=1 AURAGO_SETTINGS_SIDEBAR_FOCUS=1 go test -p 2 -count=1 ./ui -run '^TestDesktopAuroraBrowser$'`.
+  Loaded lazily
   by `module-loader.js`. Exposes
   `window.SettingsApp`. Descriptors come from `core/settings-catalog-runtime.js`, also used by shell
   search. A `{category, settingKey}` launch focuses the exact setting row.
