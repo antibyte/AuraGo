@@ -4,6 +4,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/go-rod/rod/lib/input"
 )
 
 func TestVirtualComputersStatusSummaryBrowser(t *testing.T) {
@@ -163,5 +165,76 @@ func TestConfigVirtualComputersAgentControlGateFeedbackBrowser(t *testing.T) {
 	waitForJSBool(t, page, `() => window.__configPutCalls.length === 2 && document.getElementById('saveStatus').textContent.includes(t('config.save_bar.error'))`)
 	if page.MustEval(`() => !!document.querySelector('#saveStatus img, #saveStatus svg') || window.__configInjected === true || /<(?:img|svg)\b/i.test(document.getElementById('saveStatus').textContent)`).Bool() {
 		t.Fatal("unrecognized backend error was rendered or interpreted as HTML")
+	}
+}
+
+func TestConfigVirtualComputersAgentControlToggleKeyboardKeepsFocusBrowser(t *testing.T) {
+	requirePrecisionBrowserSmoke(t)
+	browser := newSmokeBrowser(t)
+	origin := configRefreshFixtureOriginWith(t, "de", false, func(cfg map[string]any) {
+		cfg["virtual_computers"].(map[string]any)["enabled"] = true
+	})
+	page := browser.MustPage(origin + "/config#overview").Timeout(45 * time.Second)
+	defer func() {
+		page.MustEval(dropConfigUnloadGuard)
+		page.MustClose()
+	}()
+	openConfigSection(t, page, "virtual_computers")
+	const path = "virtual_computers.agent_control.enabled"
+	selector := `#content .toggle[data-path="virtual_computers.agent_control.enabled"]`
+	page.MustEval(`() => {
+		const nativeFetch = window.fetch.bind(window);
+		window.__vcConfigPutCount = 0;
+		window.fetch = (input, init = {}) => {
+			const requestURL = new URL(typeof input === 'string' ? input : input.url, location.href);
+			const method = String(init.method || (typeof input === 'string' ? 'GET' : input.method) || 'GET').toUpperCase();
+			if (requestURL.pathname === '/api/config' && method === 'PUT') window.__vcConfigPutCount++;
+			return nativeFetch(input, init);
+		};
+	}`)
+	if !page.MustEval(`selector => {
+		const toggle = document.querySelector(selector);
+		const label = toggle && document.getElementById(toggle.getAttribute('aria-labelledby'));
+		return !!toggle && toggle.getAttribute('role') === 'switch' && toggle.tabIndex === 0 &&
+			toggle.getAttribute('aria-checked') === 'false' && label &&
+			label.textContent.trim() === t('config.virtual_computers.agent_control_enabled_label');
+	}`, selector).Bool() {
+		t.Fatal("agent-control toggle is missing its accessible switch name or initial state")
+	}
+
+	page.MustElement(selector).MustFocus()
+	if !page.MustEval(`selector => document.activeElement === document.querySelector(selector)`, selector).Bool() {
+		t.Fatal("agent-control switch could not receive keyboard focus")
+	}
+	page.Keyboard.MustType(input.Enter)
+	waitForJSBool(t, page, `() => document.querySelector('#content .toggle[data-path="virtual_computers.agent_control.enabled"]')?.getAttribute('aria-checked') === 'true'`)
+	state := page.MustEval(`() => {
+		const toggle = document.querySelector('#content .toggle[data-path="virtual_computers.agent_control.enabled"]');
+		const active = document.activeElement;
+		const label = toggle && document.getElementById(toggle.getAttribute('aria-labelledby'));
+		return JSON.stringify({focus: active === toggle, activeTag: active?.tagName, value: AuraConfigState.get('virtual_computers.agent_control.enabled'), saveEnabled: !document.getElementById('btnSave').disabled, writes: window.__vcConfigPutCount, named: label?.textContent.trim() === t('config.virtual_computers.agent_control_enabled_label')});
+	}`).String()
+	if !strings.Contains(state, `"focus":true`) || !strings.Contains(state, `"value":true`) || !strings.Contains(state, `"saveEnabled":true`) || !strings.Contains(state, `"writes":0`) || !strings.Contains(state, `"named":true`) {
+		t.Fatalf("Enter did not toggle once and preserve switch focus: %s", state)
+	}
+	page.Keyboard.MustType(input.Space)
+	waitForJSBool(t, page, `() => document.querySelector('#content .toggle[data-path="virtual_computers.agent_control.enabled"]')?.getAttribute('aria-checked') === 'false'`)
+	state = page.MustEval(`() => {
+		const toggle = document.querySelector('#content .toggle[data-path="virtual_computers.agent_control.enabled"]');
+		const label = toggle && document.getElementById(toggle.getAttribute('aria-labelledby'));
+		return JSON.stringify({focus: document.activeElement === toggle, value: AuraConfigState.get('virtual_computers.agent_control.enabled'), saveEnabled: !document.getElementById('btnSave').disabled, writes: window.__vcConfigPutCount, named: label?.textContent.trim() === t('config.virtual_computers.agent_control_enabled_label')});
+	}`).String()
+	if !strings.Contains(state, `"focus":true`) || !strings.Contains(state, `"value":false`) || strings.Contains(state, `"saveEnabled":true`) || !strings.Contains(state, `"writes":0`) || !strings.Contains(state, `"named":true`) {
+		t.Fatalf("Space did not toggle once and preserve switch focus: %s", state)
+	}
+	if !page.MustEval(`() => {
+		const external = document.getElementById('sidebarOnlyActive');
+		const toggle = document.querySelector('#content .toggle[data-path="virtual_computers.agent_control.enabled"]');
+		if (!external || !toggle) return false;
+		external.focus();
+		toggle.click();
+		return document.activeElement === external && AuraConfigState.get('virtual_computers.agent_control.enabled') === true && window.__vcConfigPutCount === 0;
+	}`).Bool() {
+		t.Fatal("rerender stole focus from an unrelated control")
 	}
 }
