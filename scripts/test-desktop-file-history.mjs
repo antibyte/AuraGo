@@ -247,4 +247,24 @@ function move(token) {
   assert.equal(history.snapshot().redoCount, 0);
 }
 
+{
+  let resolveStep;
+  const calls = [];
+  const history = createHistory({ api: (_url, options) => {
+    calls.push(JSON.parse(options.body).receipt);
+    return new Promise(resolve => { resolveStep = resolve; });
+  } });
+  history.record([move('first'), move('second')], 'Batch');
+  const batch = history.undo();
+  history.invalidateRedo();
+  resolveStep(move('stale'));
+  const result = await batch;
+  assert.equal(result.stopped, true, 'a successful write interrupts the remaining batch');
+  assert.deepEqual(calls, ['second']);
+  assert.equal(history.snapshot().undoLabel, 'Batch', 'unattempted undo steps remain available');
+  assert.equal(history.snapshot().undoCount, 1, 'a receiptless change creates no empty action');
+  assert.equal(history.snapshot().redoCount, 0, 'late inverse receipt was discarded');
+  assert.equal((await history.redo()).status, 'empty');
+}
+
 console.log('Desktop file history runtime checks passed.');

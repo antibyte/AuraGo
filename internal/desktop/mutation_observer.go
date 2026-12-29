@@ -163,8 +163,12 @@ func (s *Service) createParent(ctx context.Context, source string, root *os.Root
 		return nil, err
 	}
 	defer observed()
+	_, statErr := root.Lstat(dir)
 	if err := root.MkdirAll(dir, 0o700); err != nil {
 		return nil, err
+	}
+	if os.IsNotExist(statErr) {
+		s.discardTrashRedo("", filepath.ToSlash(dir))
 	}
 	return root.OpenRoot(dir)
 }

@@ -1764,8 +1764,20 @@
         };
     }
 
+    function invalidateRedo() {
+        if (!sessionActive()) return;
+        if (state.busy) {
+            // A write without a receipt still stops the batch after its in-flight step.
+            if (!state.pendingRecords.length) state.pendingRecords.push({ moves: [] });
+        } else if (state.redoStack.length) {
+            clearRedo();
+            publish();
+        }
+    }
+
     function applyRecord(pending) {
         clearRedo();
+        if (!pending.moves.length) return;
         state.undoStack.push({
             id: newActionId(),
             label: pending.label,
@@ -1980,6 +1992,7 @@
     window.AuraDesktopFileHistory = {
         configure,
         record,
+        invalidateRedo,
         undo: () => run('undo'),
         redo: () => run('redo'),
         snapshot,
@@ -4614,6 +4627,7 @@
     async function api(url, options) {
         const requestOptions = Object.assign({ credentials: 'same-origin', cache: 'no-store' }, options || {});
         const mutation = prepareDesktopFileMutation(url, requestOptions);
+        const endpoint = String(url).split('?')[0];
         for (;;) {
             const resp = await fetch(url, requestOptions);
             const contentType = resp.headers.get('content-type') || '';
@@ -4622,7 +4636,7 @@
             if (!resp.ok) {
                 if (await resolveDesktopFileConflict(mutation, requestOptions, body)) continue;
                 const uncertain = body.code === 'file_undo_uncertain' || body.uncertain === true;
-                if (uncertain && String(url).split('?')[0] !== '/api/desktop/file-undo') {
+                if (uncertain && endpoint !== '/api/desktop/file-undo') {
                     refreshDesktopAfterFileChange().catch(() => {});
                 }
                 const message = uncertain ? t('desktop.file_history_unknown')
@@ -4636,7 +4650,11 @@
                 throw err;
             }
             if (body && typeof body === 'object' && resp.headers.get('ETag')) body.version = resp.headers.get('ETag');
-            if (String(url).split('?')[0] === '/api/desktop/settings' && typeof reconcileDesktopSettingsResponse === 'function') {
+            if (mutation || (requestOptions.method === 'POST' && ['/api/desktop/directory', '/api/desktop/symlink', '/api/desktop/extract'].includes(endpoint)) ||
+                (requestOptions.method === 'DELETE' && endpoint === '/api/desktop/file')) {
+                window.AuraDesktopFileHistory?.invalidateRedo?.();
+            }
+            if (endpoint === '/api/desktop/settings' && typeof reconcileDesktopSettingsResponse === 'function') {
                 reconcileDesktopSettingsResponse(body);
             }
             return body;
@@ -17763,6 +17781,7 @@ function wireWindow(win, id) {
         for (;;) {
             const result = await fileDialogSendUpload(url, request, config.onProgress);
             if (result.ok) {
+                window.AuraDesktopFileHistory?.invalidateRedo?.();
                 const saved = result.body || {};
                 if (result.etag) saved.version = result.etag;
                 return saved;

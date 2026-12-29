@@ -1149,6 +1149,7 @@
     async function api(url, options) {
         const requestOptions = Object.assign({ credentials: 'same-origin', cache: 'no-store' }, options || {});
         const mutation = prepareDesktopFileMutation(url, requestOptions);
+        const endpoint = String(url).split('?')[0];
         for (;;) {
             const resp = await fetch(url, requestOptions);
             const contentType = resp.headers.get('content-type') || '';
@@ -1157,7 +1158,7 @@
             if (!resp.ok) {
                 if (await resolveDesktopFileConflict(mutation, requestOptions, body)) continue;
                 const uncertain = body.code === 'file_undo_uncertain' || body.uncertain === true;
-                if (uncertain && String(url).split('?')[0] !== '/api/desktop/file-undo') {
+                if (uncertain && endpoint !== '/api/desktop/file-undo') {
                     refreshDesktopAfterFileChange().catch(() => {});
                 }
                 const message = uncertain ? t('desktop.file_history_unknown')
@@ -1171,7 +1172,11 @@
                 throw err;
             }
             if (body && typeof body === 'object' && resp.headers.get('ETag')) body.version = resp.headers.get('ETag');
-            if (String(url).split('?')[0] === '/api/desktop/settings' && typeof reconcileDesktopSettingsResponse === 'function') {
+            if (mutation || (requestOptions.method === 'POST' && ['/api/desktop/directory', '/api/desktop/symlink', '/api/desktop/extract'].includes(endpoint)) ||
+                (requestOptions.method === 'DELETE' && endpoint === '/api/desktop/file')) {
+                window.AuraDesktopFileHistory?.invalidateRedo?.();
+            }
+            if (endpoint === '/api/desktop/settings' && typeof reconcileDesktopSettingsResponse === 'function') {
                 reconcileDesktopSettingsResponse(body);
             }
             return body;

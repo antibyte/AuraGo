@@ -272,12 +272,25 @@
 
     async function storageTransfer(instance, source, destination, mode, signal, progress) {
         return storageConflictRequest(instance, destination, async (target, version) => {
-            const response = await fetch('/api/desktop/storage/transfer', { method: 'POST', credentials: 'same-origin', signal, headers: { 'Content-Type': 'application/json', 'X-AuraGo-Require-Directory': '1' }, body: JSON.stringify({ location: source, destination: target, mode, version }) });
+            const affectsLocal = target.provider === 'local' || (mode === 'move' && source.provider === 'local');
+            let historyUpdated = false;
+            const updateHistory = () => {
+                if (!affectsLocal || historyUpdated) return;
+                window.AuraDesktopFileHistory?.invalidateRedo?.();
+                historyUpdated = true;
+            };
+            let response;
+            try {
+                response = await fetch('/api/desktop/storage/transfer', { method: 'POST', credentials: 'same-origin', signal, headers: { 'Content-Type': 'application/json', 'X-AuraGo-Require-Directory': '1' }, body: JSON.stringify({ location: source, destination: target, mode, version }) });
+            } catch (err) {
+                updateHistory();
+                throw err;
+            }
             if (!response.ok) {
                 const body = await response.json(); const err = new Error(body.error || response.statusText); err.status = response.status; err.body = body; throw err;
             }
             const reader = response.body.getReader(), decoder = new TextDecoder();
-            let buffer = '', completed = false;
+            let buffer = '', completed = false, refused = false;
             try {
                 for (;;) {
                     const chunk = await reader.read();
@@ -287,13 +300,21 @@
                         const block = buffer.slice(0, end); buffer = buffer.slice(end + 2);
                         if (!block.startsWith('data: ')) continue;
                         const event = JSON.parse(block.slice(6));
+                        const localWrite = target.provider === 'local' && event.status === 'progress' && event.done > 0;
+                        if (localWrite || event.status === 'done' || event.local_changed === true) updateHistory();
+                        if (event.status === 'error') refused = event.local_changed !== true;
                         if (event.status === 'error') { const err = new Error(event.error); err.partial = event.partial; throw err; }
                         if (event.status === 'done') completed = true;
                         if (event.total) progress(baseName(source.path) + ' · ' + (event.done || 0) + '/' + event.total);
                     }
                     if (chunk.done) break;
                 }
-            } finally { await reader.cancel().catch(() => {}); reader.releaseLock(); }
+            } finally {
+                // A cancelled or truncated stream may have missed a committed write.
+                if (!completed && !refused) updateHistory();
+                await reader.cancel().catch(() => {});
+                reader.releaseLock();
+            }
             if (!completed) { const err = new Error(t('desktop.fm.storage_partial')); err.partial = true; throw err; }
             return target;
         }, signal);

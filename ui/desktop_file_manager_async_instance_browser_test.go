@@ -292,6 +292,8 @@ FileManager.dispose('A');
 FileManager.render(document.querySelector('#one'),'A','Documents/A',callbacks('A'));
 await fmTest.wait(()=>fmTest.row('A','Documents/A/archive.zip'),'listing before XHR fallback');
 const originalClick=HTMLInputElement.prototype.click, calls=fmTest.listCalls.length;
+let changes=0;
+window.AuraDesktopFileHistory={invalidateRedo(){changes++;}};
 HTMLInputElement.prototype.click=function(){
     const data=new DataTransfer();
     data.items.add(new File(['test'],'fallback.txt'));
@@ -301,6 +303,7 @@ HTMLInputElement.prototype.click=function(){
 try { await fmTest.menu('A','file','upload')(); }
 finally { HTMLInputElement.prototype.click=originalClick; }
 await fmTest.wait(()=>fmTest.listCalls.length>calls&&!document.querySelector('.fm-upload-overlay'),'XHR fallback refresh');
+if(changes!==1)throw Error('confirmed fallback upload must invalidate redo once');
 if(__errors.length)throw Error('browser errors: '+JSON.stringify(__errors));
 }`)
 	select {

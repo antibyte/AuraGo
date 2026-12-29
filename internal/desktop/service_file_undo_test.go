@@ -160,6 +160,186 @@ func TestFileUndoRetainsReceiptWhileReadonlyAndClosesOnExpiry(t *testing.T) {
 	}
 }
 
+func TestChildReceiptSurvivesParentRename(t *testing.T) {
+	ctx := t.Context()
+	svc := testService(t)
+	const parent = "Documents/parent"
+	if err := svc.WriteFile(ctx, parent+"/one", "original", SourceUser); err != nil {
+		t.Fatal(err)
+	}
+	_, child, err := svc.MovePathWithReceipt(ctx, parent+"/one", parent+"/two", SourceUser, nil)
+	if err != nil || child == "" {
+		t.Fatalf("rename child: %v", err)
+	}
+	if runtime.GOOS == "windows" {
+		// Simulate another application holding a different item open during the first attempt.
+		other := filepath.Join(svc.Config().WorkspaceDir, parent, "external")
+		file, err := os.Create(other)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, _, err = svc.MovePathWithReceipt(ctx, parent, "Documents/renamed", SourceUser, nil)
+		_ = file.Close()
+		if err == nil {
+			t.Fatal("moved parent despite external open file")
+		}
+	}
+	_, folder, err := svc.MovePathWithReceipt(ctx, parent, "Documents/renamed", SourceUser, nil)
+	if err != nil || folder == "" {
+		t.Fatalf("rename parent: %v", err)
+	}
+	if _, err := svc.UndoFileMutation(ctx, folder); err != nil {
+		t.Fatalf("restore parent: %v", err)
+	}
+	if _, err := svc.UndoFileMutation(ctx, child); err != nil {
+		t.Fatalf("restore child: %v", err)
+	}
+	if data, err := os.ReadFile(filepath.Join(svc.Config().WorkspaceDir, parent, "one")); err != nil || string(data) != "original" {
+		t.Fatalf("lost original: %q, %v", data, err)
+	}
+}
+
+func TestParentUndoNeverReattachesReplacedChild(t *testing.T) {
+	ctx := t.Context()
+	svc := testService(t)
+	if err := svc.WriteFile(ctx, "Documents/old/a", "first", SourceUser); err != nil {
+		t.Fatal(err)
+	}
+	_, child, err := svc.MovePathWithReceipt(ctx, "Documents/old/a", "Documents/old/b", SourceUser, nil)
+	if err != nil || child == "" {
+		t.Fatalf("rename child: %v", err)
+	}
+	_, parent, err := svc.MovePathWithReceipt(ctx, "Documents/old", "Documents/new", SourceUser, nil)
+	if err != nil || parent == "" {
+		t.Fatalf("rename parent: %v", err)
+	}
+	root := svc.Config().WorkspaceDir
+	path := filepath.Join(root, "Documents/new/b")
+	if err := os.Rename(path, path+".kept"); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte("second"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.UndoFileMutation(ctx, parent); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.UndoFileMutation(ctx, child); !errors.Is(err, ErrFileUndoUnavailable) {
+		t.Fatalf("replacement accepted: %v", err)
+	}
+	for name, want := range map[string]string{"b": "second", "b.kept": "first"} {
+		if data, err := os.ReadFile(filepath.Join(root, "Documents/old", name)); err != nil || string(data) != want {
+			t.Fatalf("unexpected %s after stale undo: %q, %v", name, data, err)
+		}
+	}
+}
+
+func TestTrashReceiptProtectsRestoredContents(t *testing.T) {
+	ctx := context.Background()
+	for _, change := range []string{"folder", "nested file", "upload", "move", "copy", "transfer", "archive folder", "round trip", "parent round trip", "plain restore", "undo into folder", "unrelated", "failed"} {
+		t.Run(change, func(t *testing.T) {
+			svc := testService(t)
+			const parent = "Documents/Group/Restored"
+			if err := svc.CreateDirectory(ctx, parent+"/nested", SourceUser); err != nil {
+				t.Fatal(err)
+			}
+			var previous string
+			if change == "undo into folder" {
+				if err := svc.WriteFile(ctx, parent+"/nested/back.txt", "keep", SourceUser); err != nil {
+					t.Fatal(err)
+				}
+				_, token, err := svc.MovePathWithReceipt(ctx, parent+"/nested/back.txt", "Documents/away", SourceUser, nil)
+				if err != nil || token == "" {
+					t.Fatalf("move out: %q, %v", token, err)
+				}
+				previous = token
+			}
+			moves, err := svc.TrashPathsWithReceipts(ctx, []string{parent}, false, nil)
+			if err != nil || len(moves) != 1 {
+				t.Fatalf("trash: %+v %v", moves, err)
+			}
+			var undo FileUndoMove
+			if change == "plain restore" {
+				undo.Path, undo.UndoReceipt, err = svc.MovePathWithReceipt(ctx, moves[0].Path, parent, SourceUser, nil)
+			} else {
+				undo, err = svc.UndoFileMutation(ctx, moves[0].UndoReceipt)
+			}
+			if err != nil || undo.Path != parent || undo.UndoReceipt == "" {
+				t.Fatalf("restore: %+v %v", undo, err)
+			}
+			var added string
+			switch change {
+			case "folder", "plain restore":
+				added = parent + "/new"
+				err = svc.CreateDirectory(ctx, added, SourceUser)
+			case "nested file":
+				added = parent + "/nested/new.txt"
+				err = svc.WriteFile(ctx, added, "keep", SourceUser)
+			case "upload":
+				added = parent + "/nested/upload.txt"
+				_, err = svc.WriteFileStreamConditional(ctx, added, strings.NewReader("keep"), 64, SourceUser, nil)
+			case "move", "copy":
+				added = parent + "/nested/more.txt"
+				const src = "Documents/source.txt"
+				if err := svc.WriteFile(ctx, src, "keep", SourceUser); err != nil {
+					t.Fatal(err)
+				}
+				if change == "move" {
+					_, _, err = svc.MovePathWithReceipt(ctx, src, added, SourceUser, nil)
+				} else {
+					err = svc.CopyPath(ctx, src, added, SourceUser)
+				}
+			case "transfer":
+				added = parent + "/nested/upload"
+				err = svc.CreateStorageDirectory(ctx, added)
+			case "archive folder":
+				added = parent + "/nested/empty"
+				writeTestZip(t, svc, "Documents/empty.zip", map[string][]byte{"empty/": nil})
+				err = svc.ExtractArchive(ctx, "Documents/empty.zip", parent+"/nested", SourceUser)
+			case "round trip", "parent round trip":
+				const tmp = "Documents/Staging"
+				from, file := parent, tmp+"/new.txt"
+				if change == "parent round trip" {
+					from, file = "Documents/Group", tmp+"/Restored/new.txt"
+				}
+				if err := svc.MovePath(ctx, from, tmp, SourceUser); err != nil {
+					t.Fatal(err)
+				}
+				if err := svc.WriteFile(ctx, file, "keep", SourceUser); err != nil {
+					t.Fatal(err)
+				}
+				added = parent + "/new.txt"
+				err = svc.MovePath(ctx, tmp, from, SourceUser)
+			case "undo into folder":
+				added = parent + "/nested/back.txt"
+				_, err = svc.UndoFileMutation(ctx, previous)
+			case "unrelated":
+				err = svc.CreateDirectory(ctx, parent+"-other/new", SourceUser)
+			case "failed":
+				if err := svc.CreateDirectory(WithReadOnly(ctx), parent+"/denied", SourceUser); !errors.Is(err, ErrReadOnlyContext) {
+					t.Fatalf("read-only change: %v", err)
+				}
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			redo, err := svc.UndoFileMutation(ctx, undo.UndoReceipt)
+			if added == "" {
+				if err != nil || redo.Path != moves[0].Path {
+					t.Fatalf("valid redo: %+v %v", redo, err)
+				}
+				return
+			}
+			if !errors.Is(err, ErrFileUndoUnavailable) {
+				t.Fatalf("stale redo moved changed folder: %+v %v", redo, err)
+			}
+			if _, err := os.Stat(filepath.Join(svc.Config().WorkspaceDir, added)); err != nil {
+				t.Fatalf("new content lost: %v", err)
+			}
+		})
+	}
+}
+
 func TestTrashReceiptRestoresNotesOnlyThroughTrashService(t *testing.T) {
 	ctx := context.Background()
 	svc := testService(t)

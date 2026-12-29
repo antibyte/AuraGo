@@ -99,7 +99,11 @@ Server-owned HTTP and cross-component integration contracts.
   Visibility changes revoke active storage contexts. Transfer preflight enforces
   file, entry, depth and aggregate-byte budgets; verified copies precede
   conditional source cleanup. Uncertain results retain sources and report
-  partial completion. Revalidate source size and metadata before staging is
+  partial completion. Transfer error events report confirmed local writes or
+  source removals in `local_changed`, independently of `partial`. Local
+  destination progress and `local_changed` invalidate redo even if later
+  verification fails. Remote-only progress leaves local history intact.
+  Revalidate source size and metadata before staging is
   published; incomplete download bodies must abort the HTTP response. Revocation
   must also interrupt a paused upload's blocking request-body read.
   Provider authentication/permission failures and unavailability are distinct

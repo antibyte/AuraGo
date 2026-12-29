@@ -416,6 +416,44 @@ func TestDesktopStorageHTTPAndLiveRevocation(t *testing.T) {
 	}
 }
 
+func TestDesktopStorageStreamReportsLocalChange(t *testing.T) {
+	for _, folder := range []bool{false, true} {
+		d, fixture := newStorageTestSession(t)
+		req := desktopStorageRequest{Location: storageTestLocation("koofr", "source"), Destination: storageTestLocation("local", "Documents/dest"), Mode: "move"}
+		if folder {
+			seedStorageTree(t, d, fixture, req.Location, []byte("data"))
+			fixture.FailRead = "shared/source/bin ü #%.dat"
+		} else {
+			fixture.Files["shared/source"] = []byte("data")
+			fixture.FailRead = "shared/source"
+		}
+		data, _ := json.Marshal(req)
+		rec := httptest.NewRecorder()
+		handleDesktopStorage(d.s)(rec, httptest.NewRequest("POST", "/api/desktop/storage/transfer", bytes.NewReader(data)))
+		var failure struct {
+			Status       string `json:"status"`
+			LocalChanged *bool  `json:"local_changed"`
+		}
+		for _, part := range strings.Split(rec.Body.String(), "\n\n") {
+			if strings.HasPrefix(part, "data: ") {
+				if err := json.Unmarshal([]byte(strings.TrimPrefix(part, "data: ")), &failure); err != nil {
+					t.Fatal(err)
+				}
+			}
+		}
+		if failure.Status != "error" || failure.LocalChanged == nil || *failure.LocalChanged != folder {
+			t.Errorf("created folder %t, unexpected transfer result %s", folder, rec.Body.String())
+		}
+		_, err := os.Stat(filepath.Join(d.svc.Config().WorkspaceDir, "Documents/dest"))
+		if (folder && err != nil) || (!folder && !os.IsNotExist(err)) {
+			t.Fatalf("created folder %t, destination: %v", folder, err)
+		}
+		if _, err := d.stat(req.Location); err != nil {
+			t.Fatalf("source lost: %v", err)
+		}
+	}
+}
+
 func TestDesktopStorageStreamFailureRetainsSource(t *testing.T) {
 	d, f := newStorageTestSession(t)
 	seedStorageTree(t, d, f, storageTestLocation("koofr", "source"), []byte("data"))

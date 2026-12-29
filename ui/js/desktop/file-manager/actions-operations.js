@@ -280,6 +280,7 @@
             });
             xhr.addEventListener('load', () => {
                 if (xhr.status >= 200 && xhr.status < 300) {
+                    window.AuraDesktopFileHistory?.invalidateRedo?.();
                     resolve(xhr.response);
                 } else {
                     let errMsg = t('desktop.fm.upload_error');

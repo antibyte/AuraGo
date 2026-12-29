@@ -669,6 +669,8 @@ func TestFileManagerCloudPasteWaitsForTargetBrowser(t *testing.T) {
 		const loadBootstrap=async()=>{};
 		const desktopReadonly=()=>false;
 		const original=window.fetch, transfers=[];
+		let changes=0;
+		window.AuraDesktopFileHistory={invalidateRedo(){changes++;}};
 		window.fetch=async(url,options)=>{
 			if(String(url)!=='/api/desktop/storage/transfer')return original(url,options);
 			transfers.push(JSON.parse(options.body));
@@ -698,8 +700,10 @@ func TestFileManagerCloudPasteWaitsForTargetBrowser(t *testing.T) {
 		fmTest.delayPath='Other';
 		const fresh=pasteDesktopFileClipboard('Other');
 		if(fmTest.pending.length!==1||transfers.length)throw Error('transfer before listing');
+		if(changes!==0)throw Error('blocked transfers changed file history');
 		fmTest.pending.shift().resolve();
 		if(!await fresh||transfers.length!==1||transfers[0].destination.path!=='Other/x.txt'||window.AuraDesktopFileClipboard===clipboard)throw Error('confirmed destination did not receive exactly one move');
+		if(changes!==1)throw Error('completed transfer to a local folder must invalidate redo once');
 		if(__errors.length)throw Error(__errors.join('\\n'));
 	}`)
 }

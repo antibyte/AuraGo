@@ -284,6 +284,7 @@
         for (;;) {
             const result = await fileDialogSendUpload(url, request, config.onProgress);
             if (result.ok) {
+                window.AuraDesktopFileHistory?.invalidateRedo?.();
                 const saved = result.body || {};
                 if (result.etag) saved.version = result.etag;
                 return saved;

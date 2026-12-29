@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"path"
+	"slices"
 	"strings"
 	"time"
 
@@ -22,6 +23,7 @@ type storageTransferItem struct {
 	entry         tools.StorageEntry
 	targetVersion string
 	verifiedHash  []byte
+	localChanged  bool
 }
 
 func sameStorage(a, b tools.StorageLocation) bool {
@@ -183,7 +185,9 @@ func (d *desktopStorageSession) serveTransfer(w http.ResponseWriter, r *http.Req
 		case err = <-finished:
 			if err != nil {
 				_, message := desktopServiceErrorText(err)
-				_ = send(map[string]interface{}{"status": "error", "error": message, "partial": true})
+				// An incomplete transfer can fail before the first local write.
+				changed := slices.ContainsFunc(items, func(item storageTransferItem) bool { return item.localChanged })
+				_ = send(map[string]interface{}{"status": "error", "error": message, "partial": true, "local_changed": changed})
 			} else {
 				_ = send(map[string]interface{}{"status": "done", "location": req.Destination})
 			}
@@ -216,6 +220,7 @@ func (d *desktopStorageSession) transfer(req desktopStorageRequest, items []stor
 			if err := d.mkdir(item.to); err != nil {
 				return err
 			}
+			items[i].localChanged = item.to.Provider == "local"
 		} else if req.Mode == "copy" && item.from.Provider == "gog" && sameStorage(item.from, item.to) && item.targetVersion == "" {
 			if err := d.cloud.Gog.Copy(d.ctx, item.from, item.to, item.entry.Version); err != nil {
 				return err
@@ -255,6 +260,7 @@ func (d *desktopStorageSession) transfer(req desktopStorageRequest, items []stor
 		var err error
 		if item.from.Provider == "local" {
 			err = d.svc.RemoveStorageSource(d.ctx, item.from.Path, item.entry.Version, item.entry.Type == "directory")
+			items[i].localChanged = items[i].localChanged || err == nil
 		} else if item.from.Provider == diskmanagement.Provider {
 			err = d.hostVolumes[item.from.MountID].files.Remove(d.ctx, item.from.Path, item.entry.Version, item.entry.Type == "directory", d.maxBytes)
 		} else {
@@ -294,6 +300,7 @@ func (d *desktopStorageSession) copyStorageFile(item *storageTransferItem) error
 	if err != nil {
 		return err
 	}
+	item.localChanged = item.to.Provider == "local"
 	if counted.n != item.entry.Size || written.Size != item.entry.Size {
 		return fmt.Errorf("storage copy size verification failed; source retained")
 	}

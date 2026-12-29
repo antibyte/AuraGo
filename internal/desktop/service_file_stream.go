@@ -116,6 +116,7 @@ func (s *Service) WriteFileStreamConditional(ctx context.Context, rawPath string
 	}
 	entry := s.workspaceFileEntry(path, info)
 	s.invalidateListCache()
+	s.discardTrashRedo("", entry.Path)
 	s.invalidateBootstrapCacheForFileMutation(entry.Path)
 	_ = s.Audit(ctx, "write_file", entry.Path, map[string]interface{}{"bytes": n}, source)
 	return entry, nil

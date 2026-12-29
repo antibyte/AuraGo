@@ -435,6 +435,7 @@ func (s *Service) publishPreparedArchive(ctx context.Context, root *os.Root, dst
 			if err != nil {
 				return err
 			}
+			s.discardTrashRedo("", filepath.ToSlash(rel))
 			continue
 		}
 		if _, err := s.writeFileBytesLocked(ctx, entry.path, entry.data, source, newArchiveFile, maxBytes); err != nil {

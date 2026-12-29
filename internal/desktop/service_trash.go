@@ -252,11 +252,7 @@ func (s *Service) trashPaths(ctx context.Context, paths []string, restore bool, 
 			to := filepath.Join(root, filepath.FromSlash(move.Path))
 			observed, moveErr := s.observe(ctx, SourceUser, Mutation{Kind: MutationMove, Path: move.From, NewPath: move.Path})
 			if moveErr == nil {
-				if identities[index] != nil {
-					moveErr = moveDesktopPathRootNoReplace(ctx, root, from, to, identities[index])
-				} else {
-					moveErr = moveDesktopPathRoot(ctx, root, from, to)
-				}
+				moveErr = s.moveWorkspaceEntry(ctx, root, from, to, identities[index])
 				observed()
 			}
 			if moveErr != nil {
@@ -273,6 +269,7 @@ func (s *Service) trashPaths(ctx context.Context, paths []string, restore bool, 
 				}
 				return completed, moveErr
 			}
+			s.discardTrashRedo(move.From, move.Path)
 			if identities[index] != nil {
 				now := time.Now()
 				s.fileUndoMu.Lock()
@@ -310,11 +307,12 @@ func (s *Service) trashPaths(ctx context.Context, paths []string, restore bool, 
 		if err != nil {
 			return completed, err
 		}
-		err = moveDesktopPathRoot(ctx, root, filepath.Join(root, filepath.FromSlash(move.From)), filepath.Join(root, filepath.FromSlash(move.Path)))
+		err = s.moveWorkspaceEntry(ctx, root, filepath.Join(root, filepath.FromSlash(move.From)), filepath.Join(root, filepath.FromSlash(move.Path)), nil)
 		observed()
 		if err != nil {
 			return completed, err
 		}
+		s.discardTrashRedo(move.From, move.Path)
 		completed = append(completed, move)
 		s.invalidateBootstrapCacheForFileMutation(move.From, move.Path)
 		_ = s.Audit(ctx, "trash_move", move.From, map[string]interface{}{"new_path": move.Path, "restore": restore}, SourceUser)
@@ -382,7 +380,7 @@ func (s *Service) undoTrashReceiptLocked(ctx context.Context, token string, rece
 		return FileUndoMove{}, err
 	}
 	defer observed()
-	err = moveDesktopPathRootNoReplace(ctx, root, current, target, receipt.identity)
+	err = s.moveWorkspaceEntryLocked(ctx, root, current, target, receipt.identity)
 	if err != nil {
 		if desktopNoReplaceCollision(err) {
 			return FileUndoMove{}, &PathConflict{Path: receipt.from}
