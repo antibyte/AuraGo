@@ -11,7 +11,7 @@
             const name = await promptDialog(t('desktop.fm.new_file_prompt'), t('desktop.new_file_default'));
             if (name) res = { name, content: '' };
         }
-        if (!res || !isLiveInstance(instance)) return;
+        if (!res || unavailableLocalDestination(instance, directory)) return;
         const path = joinPath(directory, res.name);
         try {
             const body = JSON.stringify({ path, content: res.content });
@@ -29,7 +29,7 @@
         const directory = instance.currentPath;
         if (isReadonly()) return;
         const name = await promptDialog(t('desktop.fm.new_folder_prompt'), t('desktop.fm.new_folder'));
-        if (!name || !isLiveInstance(instance)) return;
+        if (!name || unavailableLocalDestination(instance, directory)) return;
         const path = joinPath(directory, name);
         try {
             await api('/api/desktop/directory', { method: 'POST', body: JSON.stringify({ path }) });
@@ -295,9 +295,7 @@
     }
 
     async function uploadFileList(files, instance = fm, directory = instance.currentPath) {
-        if (isRemote(instance)) return storageUpload(files, instance, storageLocation(directory, instance));
-        const targetPath = directory;
-        if (isReadonly()) return;
+        if (unavailableLocalDestination(instance, directory)) return;
         const totalFiles = files.length;
         let completedFiles = 0;
 
@@ -319,7 +317,7 @@
 
         const limit = maxFileSize();
         for (const file of Array.from(files)) {
-            if (!isLiveInstance(instance)) break;
+            if (unavailableLocalDestination(instance, directory)) break;
             completedFiles++;
             if (limit > 0 && file.size > limit) {
                 withInstance(instance, () => showNotification({ type: 'error', message: t('desktop.fm.upload_too_large', { name: file.name }) }));
@@ -327,7 +325,7 @@
             }
             fileEl.textContent = `${esc(file.name)} (${completedFiles}/${totalFiles})`;
             try {
-                await uploadWithXHR(file, targetPath, (pct) => {
+                await uploadWithXHR(file, directory, (pct) => {
                     if (!isLiveInstance(instance)) return;
                     barFill.style.width = pct + '%';
                     percentEl.textContent = pct + '%';
@@ -482,7 +480,8 @@
         if (isReadonly()) return;
         const files = e.dataTransfer.files;
         if (files && files.length) {
-            uploadFileList(files);
+            if (isRemote()) storageUpload(files, fm, storageLocation());
+            else uploadFileList(files);
         }
     }
 
@@ -715,7 +714,7 @@
     }
 
     function openTerminalHere(path) {
-        if (isRemote()) return;
+        if (fm.loading || fm.loadFailed || isRemote()) return;
         if (fm.callbacks && typeof fm.callbacks.openApp === 'function') {
             fm.callbacks.openApp('terminal', { path });
         }
@@ -728,7 +727,7 @@
         if (isReadonly()) return;
         const defaultName = file.name + '_symlink';
         const linkName = await promptDialog(t('desktop.fm.create_symlink_prompt'), defaultName);
-        if (!linkName || !isLiveInstance(instance)) return;
+        if (!linkName || unavailableLocalDestination(instance, directory)) return;
         
         const linkPath = joinPath(directory, linkName);
         

@@ -172,7 +172,7 @@
     }
 
     async function compressSelectionToZip() {
-        if (isRemote()) return;
+        if (isRemote() || isReadonly()) return;
         const instance = fm;
         const selected = getSelectedFiles().map(file => ({ path: file.path, name: file.name }));
         if (selected.length === 0) return;
@@ -185,7 +185,7 @@
         }
         
         const zipName = await promptDialog(t('desktop.fm.compress_zip'), defaultName);
-        if (!zipName || !isLiveInstance(instance)) return;
+        if (!zipName || unavailableLocalDestination(instance, currentPath)) return;
         
         const destPath = joinPath(currentPath, zipName);
         
@@ -210,7 +210,7 @@
     }
 
     async function extractZip(file, extractHere = true) {
-        if (isRemote()) return;
+        if (isRemote() || isReadonly()) return;
         const instance = fm;
         const zipPath = file && file.path;
         const currentPath = instance.currentPath;
@@ -225,10 +225,10 @@
             } else {
                 chosen = await promptDialog(t('desktop.fm.extract_zip_to'), currentPath);
             }
-            if (!chosen || !isLiveInstance(instance)) return;
+            if (!chosen) return;
             dest = chosen;
         }
-        if (!isLiveInstance(instance)) return;
+        if (unavailableLocalDestination(instance, currentPath) || unavailableLocalDestination(instance, dest)) return;
         
         try {
             await api('/api/desktop/extract', {
@@ -468,8 +468,9 @@
         if (isRemote()) return;
         const instance = fm;
         if (isReadonly()) return;
+        const directory = instance.currentPath;
         const payload = await withInstance(instance, () => showBatchRenameDialog());
-        if (!payload || !payload.length || !isLiveInstance(instance)) return;
+        if (!payload || !payload.length || unavailableLocalDestination(instance, directory)) return;
         
         try {
             await api('/api/desktop/batch-rename', {

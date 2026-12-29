@@ -12,7 +12,8 @@
 
     async function dropDesktopFiles(windowId, paths, destPath) {
         const instance = instanceForWindow(windowId);
-        if (!instance || !instance.host) return false;
+        if (!instance || !instance.host || isReadonly(instance)) return false;
+        if (destPath != null && !isRemote(instance) && unavailableLocalDestination(instance, destPath)) return false;
         setActiveInstance(instance);
         await moveDroppedDesktopFilesToFolder(paths, destPath == null ? fm.currentPath : destPath);
         return true;
@@ -21,6 +22,15 @@
     function localDirectoryKey(path) {
         const normalized = normalizeFmPath(path);
         return normalized === '.' ? '' : normalized;
+    }
+
+    function unavailableLocalDestination(instance, path) {
+        if (!isLiveInstance(instance) || instance.callbacks?.readonly || instance.storagePolicy?.readonly) return true;
+        const directory = localDirectoryKey(path);
+        const view = [instance, instance.leftPane, instance.rightPane].find(
+            pane => pane && !isRemote(pane) && localDirectoryKey(pane.currentPath) === directory
+        );
+        return view && (view.loading || view.loadFailed);
     }
 
     async function refreshLocalInstances() {
@@ -95,11 +105,13 @@
                     }
                     if (activeLoading) {
                         instance.loading = false;
+                        instance.loadFailed = true;
                         renderFileContent(instance.activePane, true);
                     }
                     for (const pane of panes) {
                         if (!pane.loading) continue;
                         pane.loading = false;
+                        pane.loadFailed = true;
                         if (pane !== activePane) renderFileContent(pane === instance.leftPane ? 'left' : 'right', true);
                     }
                 });
@@ -117,12 +129,14 @@
             };
             for (const pane of panes) {
                 pane.loading = false;
+                pane.loadFailed = !!failure;
                 pane.files = files;
                 pane.filteredFiles = filteredFor(pane.searchQuery);
                 pane.selectedPaths = keepVisibleSelection(pane.selectedPaths, pane.filteredFiles);
             }
             if (currentMatches) {
                 instance.loading = false;
+                instance.loadFailed = !!failure;
                 instance.files = files;
                 instance.filteredFiles = filteredFor(instance.searchQuery);
                 instance.selectedPaths = keepVisibleSelection(instance.selectedPaths, instance.filteredFiles);
@@ -196,10 +210,24 @@
 
     // Expose the module
     window.FileManager = { render, navigateTo, dropDesktopFiles, refreshLocalInstances, refreshLocalFileMetadata, refreshLocalDirectory, dispose,
-        storageReady: id => isLiveInstance(instanceForWindow(id)),
+        storageReady: (id, target) => {
+            const instance = instanceForWindow(id);
+            if (!isLiveInstance(instance)) return false;
+            if (target) {
+                // A different navigation must never release a transfer waiting for this listing.
+                target.signal ??= instance.storageNavigation?.signal;
+                if (target.signal?.aborted || instance.loadFailed || isRemote(instance) ||
+                    localDirectoryKey(instance.currentPath) !== localDirectoryKey(target.path)) {
+                    target.cancelled = true;
+                    return false;
+                }
+            }
+            return !instance.loading && !instance.loadFailed;
+        },
         transferStorage: (id, entries, destination, mode, clipboard) => {
             const instance = instanceForWindow(id);
-            if (!instance || instance.callbacks.readonly) return Promise.resolve(false);
+            if (!instance || instance.callbacks.readonly || (!destination && isReadonly(instance))) return Promise.resolve(false);
+            if (destination?.provider === 'local' && unavailableLocalDestination(instance, destination.path)) return Promise.resolve(false);
             return withInstance(instance, () => storageTransferSelection(instance, entries, destination || storageLocation(), mode, clipboard));
         }
     };

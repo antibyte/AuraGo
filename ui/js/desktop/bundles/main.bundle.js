@@ -22108,7 +22108,9 @@ function wireWindow(win, id) {
         openApp('files', { path });
         const id = state.activeWindowId;
         const end = Date.now() + 5000;
-        while (!window.FileManager?.storageReady(id)) {
+        const target = { path };
+        while (!window.FileManager?.storageReady(id, target)) {
+            if (target.cancelled) return false;
             if (!state.windows.has(id) || Date.now() > end) throw new Error(t('desktop.load_failed'));
             await new Promise(resolve => setTimeout(resolve, 50));
         }

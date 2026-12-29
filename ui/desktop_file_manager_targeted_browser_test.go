@@ -259,7 +259,7 @@ window.fmTest={menus:{},delayPath:'',pending:[],calls:[],moves:[],renamePatch:fa
 {path:'Documents/beta.xlsx',name:'beta.xlsx',type:'file',size:20},
 {path:'Documents/gamma.md',name:'gamma.md',type:'file',size:8},
 ...Array.from({length:60},(_,index)=>{const name='zitem-'+String(index).padStart(2,'0')+'.txt';return {path:'Documents/'+name,name,type:'file',size:index+1};})];if(fmTest.extraName)files.push({path:'Documents/'+fmTest.extraName,name:fmTest.extraName,type:'file',size:7});return fmTest.rename?files.map(file=>file.path===fmTest.rename.old_path?{...file,path:fmTest.rename.new_path,name:fmTest.rename.new_path.split('/').pop()}:file):files;}};
-window.api=async (url,options={})=>{if(options.method==='PATCH'){const body=JSON.parse(options.body);fmTest.moves.push(body);if(fmTest.patchFailure){fmTest.patchFailure=false;fmTest.renamePatch=false;throw new Error('forced rename PATCH failure');}const finish=()=>{if(fmTest.renamePatch){fmTest.rename=body;fmTest.renamePatch=false;}return {path:body.new_path};};if(fmTest.holdPatch&&fmTest.renamePatch)return new Promise(resolve=>fmTest.pendingPatches.push(()=>resolve(finish())));return finish();}const u=new URL(url,location.origin);if(u.pathname==='/api/desktop/files'){const path=u.searchParams.get('path')||'';if(path===fmTest.delayPath){fmTest.delayPath='';const files=fmTest.files(path);return new Promise(resolve=>fmTest.pending.push({resolve:()=>resolve({files})}));}fmTest.calls.push(path);if(fmTest.failNextReadPath&&path===fmTest.failNextReadPath){fmTest.failNextReadPath='';throw new Error('forced metadata read failure');}return {files:fmTest.files(path)};}return {};};
+window.api=async (url,options={})=>{if(options.method==='PATCH'){const body=JSON.parse(options.body);fmTest.moves.push(body);if(fmTest.patchFailure){fmTest.patchFailure=false;fmTest.renamePatch=false;throw new Error('forced rename PATCH failure');}const finish=()=>{if(fmTest.renamePatch){fmTest.rename=body;fmTest.renamePatch=false;}return {path:body.new_path};};if(fmTest.holdPatch&&fmTest.renamePatch)return new Promise(resolve=>fmTest.pendingPatches.push(()=>resolve(finish())));return finish();}const u=new URL(url,location.origin);if(u.pathname==='/api/desktop/files'){const path=u.searchParams.get('path')||'';if(path===fmTest.delayPath){fmTest.delayPath='';const files=fmTest.files(path);return new Promise(resolve=>fmTest.pending.push({resolve:()=>resolve({files})}));}fmTest.calls.push(path);if(fmTest.failNextReadPath&&path===fmTest.failNextReadPath){fmTest.failNextReadPath='';throw Object.assign(new Error('forced metadata read failure'),{status:404});}return {files:fmTest.files(path)};}return {};};
 window.t=(key,values)=>key+(values?' '+JSON.stringify(values):'');window.esc=(value)=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 window.iconMarkup=()=>'';window.iconForFile=()=>'';window.iconForDirectory=()=>'';window.showNotification=()=>{};window.isReadonly=()=>false;window.maxFileSize=()=>0;window.formatDate=value=>String(value||'');window.fmtBytes=value=>String(value||0)+' B';
 </script><script src="/fm.js"></script><script>
@@ -498,6 +498,144 @@ if(fmTest.calls.sort().join(',')!=='Documents,Documents,Other'||fmTest.notificat
 if(count('#two [data-path="Documents/beta.xlsx"].selected')!==1)throw Error('other window lost selection after folder removal');
 if(__errors.length)throw Error(__errors.join('\\n'));
 }`)
+}
+
+func TestFileManagerUnavailableDirectoryBrowser(t *testing.T) {
+	page := fileManagerSplitPage(t)
+	waitForJSBool(t, page, `()=>!!document.querySelector('#one [data-path="Documents/alpha.txt"]')`)
+	page.MustElement(`#one [data-action="toggle-split"]`).MustClick()
+	page.MustElement(`#one [data-pane="right"] [data-path="Documents/beta.xlsx"]`).MustClick()
+	page.MustEval(`()=>FileManager.navigateTo('fm-one','Other')`)
+	waitForJSBool(t, page, `()=>!!document.querySelector('#one [data-path="Other/other.txt"]')`)
+	page.MustElement(`#one [data-action="search-toggle"]`).MustClick()
+	page.MustElement("#one .fm-search-input").MustInput("other")
+	page.MustElement(`#one [data-pane="left"] [data-path="Documents/alpha.txt"]`).MustClick()
+	page.MustEval(`async()=>{
+		const get=s=>document.querySelector(s);
+		const originalFetch=window.fetch;
+		fmTest.transfers=0;
+		window.fetch=async(url,options)=>{
+			if(String(url).includes('/api/desktop/storage/transfer')){
+				fmTest.transfers++;
+				throw Error('unexpected storage transfer');
+			}
+			return originalFetch(url,options);
+		};
+		fmTest.failNextReadPath='Other';
+		await FileManager.refreshLocalInstances();
+		const panel=get('#one [data-pane="right"] [data-fm-main]');
+		if(!panel.closest('.fm-pane').querySelector('.fm-pane-path').textContent.includes('Other'))throw Error('unavailable pane lost its path');
+		if(!panel.querySelector('[data-fm-retry]')||!panel.textContent.includes('desktop.fm.error_load')||/empty_folder|no_results|forced metadata/.test(panel.textContent))throw Error('missing directory looked empty or showed raw error');
+		for(const target of [panel,get('#one [data-pane="right"] .fm-pane-header')]){
+			const data=new DataTransfer();
+			data.setData('application/x-aurago-storage-files',JSON.stringify({entries:[{provider:'webdav',path:'x'}]}));
+			target.dispatchEvent(new DragEvent('drop',{dataTransfer:data,bubbles:true,cancelable:true}));
+			if(get('.fm-upload-overlay')||fmTest.moves.length)throw Error('drop allowed on unavailable pane '+target.className);
+		}
+		if(!get('#one [data-pane="left"] .selected')||get('#one [data-readonly]')||get('#two [data-fm-retry]'))throw Error('inactive failure blocked a healthy listing');
+		const transfer=FileManager.transferStorage('fm-one',[{provider:'webdav',path:'x'}],{provider:'local',path:'Other'},'move');
+		if(get('.fm-upload-overlay')||await transfer!==false||await FileManager.dropDesktopFiles('fm-one',['Documents/alpha.txt'],'Other')!==false||fmTest.moves.length)throw Error('explicit destination ignored the unavailable pane');
+	}`)
+	page.MustElement(`#one [data-pane="right"] .fm-pane-header`).MustClick()
+	page.MustEval(`async()=>{
+		const get=s=>document.querySelector(s);
+		const actions=fmTest.menus['fm-one'].flatMap(m=>m.items);
+		if(!get('#one [data-readonly="true"]')||['new-file','new-folder','upload','paste','open-terminal'].some(id=>!actions.find(a=>a.id===id)?.disabled))throw Error('unavailable folder still accepts file actions');
+		if(await FileManager.dropDesktopFiles('fm-one',['Documents/alpha.txt'])!==false||fmTest.moves.length)throw Error('desktop drop moved a file into a missing folder');
+		if(await FileManager.transferStorage('fm-one',[{provider:'webdav',path:'x'}],null,'move')!==false)throw Error('storage drop accepted a missing target');
+		const blocked=FileManager.transferStorage('fm-one',[{provider:'webdav',path:'x'}],{provider:'local',path:'Other'},'move');
+		if(get('.fm-upload-overlay')||await blocked!==false)throw Error('desktop clipboard attempted a transfer to the missing folder');
+		get('#one [data-fm-retry]').dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true}));
+		if(get('.fm-context-item[data-action="new-file"]:not(.disabled)')||get('.fm-context-item[data-action="open-terminal"]:not(.disabled)')||!get('.fm-context-item[data-action="refresh"]:not(.disabled)'))throw Error('unsafe commands in the context menu');
+		fmTest.failNextReadPath='Other';
+		get('.fm-context-item[data-action="refresh"]').click();
+	}`)
+	waitForJSBool(t, page, `()=>fmTest.notifications.length===2 && !!document.querySelector('#one .fm-pane.active [data-fm-retry]')`)
+	page.MustElement(`#one [data-pane="left"] [data-path="Documents/alpha.txt"]`).MustClick()
+	page.MustEval(`()=>{fmTest.calls.length=0;fmTest.delayPath='Other'}`)
+	page.MustElement(`#one [data-pane="right"] [data-fm-retry]`).MustClick()
+	page.Keyboard.MustType(input.Enter)
+	page.MustEval(`()=>{
+		const retry=document.querySelector('#one .fm-pane.active [data-fm-retry]');
+		if(!retry||retry!==document.activeElement||retry.getAttribute('aria-busy')!=='true'||fmTest.pending.length!==1||fmTest.calls.length)throw Error('pending retry lost focus or read twice');
+		fmTest.pending.shift().resolve();
+	}`)
+	waitForJSBool(t, page, `()=>!!document.querySelector('#one .fm-pane.active [data-path="Other/other.txt"]')`)
+	page.MustEval(`()=>{
+		const get=s=>document.querySelector(s);
+		if(document.activeElement!==get('#one .file-manager')||fmTest.calls.length||get('#one [data-readonly]')||get('#one [data-fm-retry]')||get('#one .fm-search-input').value!=='other'||fmTest.menus['fm-one'].flatMap(m=>m.items).find(a=>a.id==='new-file').disabled)throw Error('retry did not restore just this folder and filter');
+		if(!FileManager.storageReady('fm-one'))throw Error('loaded transfer destination blocked');
+		fmTest.failNextReadPath='Other';
+		FileManager.navigateTo('fm-one','Other');
+	}`)
+	waitForJSBool(t, page, `()=>!!document.querySelector('#one .fm-pane.active [data-fm-retry]')`)
+	page.MustElement(`#one [data-action="back"]`).MustClick()
+	waitForJSBool(t, page, `()=>!!document.querySelector('#one .fm-pane.active [data-path="Documents/alpha.txt"]')`)
+	page.MustEval(`()=>{fmTest.failNextReadPath='Other'}`)
+	page.MustElement(`#one [data-action="forward"]`).MustClick()
+	waitForJSBool(t, page, `()=>!!document.querySelector('#one .fm-pane.active [data-fm-retry]')&&!!document.querySelector('#one .fm-tab[aria-selected="true"][aria-label="Other"]')`)
+	page.MustEval(`async()=>{
+		const original=fmTest.files;
+		fmTest.files=path=>path==='Other'?[]:original(path);
+		await FileManager.refreshLocalInstances();
+		const root=document.querySelector('#one .file-manager');
+		if(!root.querySelector('.fm-pane.active .fm-empty')?.textContent.includes('desktop.fm.empty_folder')||root.querySelector('[data-fm-retry]')||root.hasAttribute('data-readonly'))throw Error('genuinely empty folder remained blocked');
+		fmTest.delayPath='Documents';
+		FileManager.navigateTo('fm-one','Documents');
+		if(FileManager.storageReady('fm-one')||fmTest.pending.length!==1)throw Error('loading destination marked ready');
+		const pending=FileManager.transferStorage('fm-one',[{provider:'webdav',path:'x'}],{provider:'local',path:'Documents'},'move');
+		if(await pending!==false||fmTest.transfers||fmTest.moves.length)throw Error('mutation sent to an unavailable folder');
+		fmTest.pending.shift().resolve();
+		if(__errors.length)throw Error(__errors.join('\\n'));
+	}`)
+}
+
+func TestFileManagerCloudPasteWaitsForTargetBrowser(t *testing.T) {
+	page := fileManagerSplitPage(t)
+	waitForJSBool(t, page, `()=>!!document.querySelector('#one [data-path="Documents/alpha.txt"]')`)
+	drops, err := Content.ReadFile("js/desktop/core/desktop-file-drops.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	page.MustEval(`async()=>{
+		const state={bootstrap:{},activeWindowId:'fm-one',windows:new Map([['fm-one',{}]])};
+		const openApp=(_app,{path})=>FileManager.navigateTo('fm-one',path);
+		const loadBootstrap=async()=>{};
+		const desktopReadonly=()=>false;
+		const original=window.fetch, transfers=[];
+		window.fetch=async(url,options)=>{
+			if(String(url)!=='/api/desktop/storage/transfer')return original(url,options);
+			transfers.push(JSON.parse(options.body));
+			return new Response('data: {"status":"done"}\n\n');
+		};
+		` + string(drops) + `
+		const clipboard={entries:[{provider:'webdav',path:'x.txt'}],mode:'cut'};
+		window.AuraDesktopFileClipboard=clipboard;
+		fmTest.delayPath='Other';
+		const stale=pasteDesktopFileClipboard('Other');
+		if(!fmTest.pending.length)throw Error('missing delayed destination read');
+		FileManager.navigateTo('fm-one','Documents');
+		await stale;
+		fmTest.pending.shift().resolve();
+		await new Promise(requestAnimationFrame);
+		if(transfers.length||window.AuraDesktopFileClipboard!==clipboard)throw Error('another directory released a stale transfer');
+		fmTest.delayPath='Other';
+		const returning=pasteDesktopFileClipboard('Other');
+		FileManager.navigateTo('fm-one','Documents');
+		FileManager.navigateTo('fm-one','Other');
+		await returning;
+		fmTest.pending.shift().resolve();
+		if(transfers.length||window.AuraDesktopFileClipboard!==clipboard)throw Error('returning to the same path released a stale transfer');
+		fmTest.failNextReadPath='Other';
+		await pasteDesktopFileClipboard('Other');
+		if(transfers.length||window.AuraDesktopFileClipboard!==clipboard)throw Error('failed listing released a transfer');
+		fmTest.delayPath='Other';
+		const fresh=pasteDesktopFileClipboard('Other');
+		if(fmTest.pending.length!==1||transfers.length)throw Error('transfer before listing');
+		fmTest.pending.shift().resolve();
+		if(!await fresh||transfers.length!==1||transfers[0].destination.path!=='Other/x.txt'||window.AuraDesktopFileClipboard===clipboard)throw Error('confirmed destination did not receive exactly one move');
+		if(__errors.length)throw Error(__errors.join('\\n'));
+	}`)
 }
 
 func TestFileManagerToolbarKeyboardAndMenuEscapeBrowser(t *testing.T) {

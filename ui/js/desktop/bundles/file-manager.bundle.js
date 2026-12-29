@@ -41,6 +41,7 @@
             searchQuery: '',
             directories: [],
             loading: false,
+            loadFailed: false,
             lastClickedPath: null,
             renamePath: null,
             dragOverPath: null,
@@ -271,6 +272,7 @@
         const activePane = instance.splitViewEnabled ? instance[instance.activePane + 'Pane'] : null;
         if (activePane) activePane.navigationGeneration = generation;
         fm.loading = true;
+        fm.loadFailed = false;
         fm.currentPath = path;
         fm.files = [];
         fm.filteredFiles = null;
@@ -317,7 +319,8 @@
         } catch (err) {
             if (!isLiveInstance(instance) || instance.navigationGeneration !== generation) return;
             withInstance(instance, () => {
-                showNotification({ type: 'error', message: t('desktop.fm.error_load') + ': ' + storageErrorMessage(err) });
+                showNotification({ type: 'error', message: t('desktop.fm.error_load') + (isRemote() ? ': ' + storageErrorMessage(err) : '') });
+                fm.loadFailed = true;
                 fm.files = [];
                 fm.loading = false;
                 applyFilter();
@@ -341,6 +344,9 @@
     }
 
     function refresh() {
+        if (fm.loadFailed && !isRemote()) {
+            return refreshLocalDirectory(fm.currentPath, '', null, { clearOnFailure: true });
+        }
         navigate(fm.currentPath, false);
         if (fm.callbacks && typeof fm.callbacks.refreshDesktop === 'function') {
             fm.callbacks.refreshDesktop();
@@ -446,7 +452,7 @@
                     { id: 'upload', labelKey: 'desktop.fm.upload', icon: 'upload', disabled: readonly, action: () => uploadFiles() },
                     { type: 'separator' },
                     { id: 'duplicate', labelKey: 'desktop.fm.duplicate', shortcut: 'Ctrl+D', disabled: readonly || !hasSelection, action: () => duplicateSelected() },
-                    { id: 'open-terminal', labelKey: 'desktop.fm.open_terminal', disabled: isRemote() || selected.length > 1, action: () => openTerminalHere(selectedFile && selectedFile.type === 'directory' ? selectedFile.path : fm.currentPath) },
+                    { id: 'open-terminal', labelKey: 'desktop.fm.open_terminal', disabled: fm.loading || fm.loadFailed || isRemote() || selected.length > 1, action: () => openTerminalHere(selectedFile && selectedFile.type === 'directory' ? selectedFile.path : fm.currentPath) },
                     { type: 'separator' },
                     { id: 'download', labelKey: 'desktop.fm.download', icon: 'download', disabled: !selectedFile || selectedFile.type !== 'file', action: () => selectedFile && downloadFile(selectedFile) },
                     { id: 'properties', labelKey: 'desktop.fm.properties', icon: 'info', disabled: !selectedFile, action: () => selectedFile && showProperties(selectedFile) }
@@ -526,6 +532,7 @@
         const state = paneRenderState(fm, side);
         const main = activeFileArea(state);
         if (!main) return;
+        const retryFocused = state === fm && main.querySelector('[data-fm-retry]') === document.activeElement;
         const nextMain = main.cloneNode(false);
         nextMain.innerHTML = withInstance(state, renderContentHtml);
         const top = keepScroll ? main.scrollTop : 0;
@@ -542,12 +549,15 @@
             }, { once: true });
         }
         if (state === fm) updateSelectionDOM();
+        if (retryFocused) (nextMain.querySelector('[data-fm-retry]') || nextMain.closest('.file-manager'))?.focus({ preventScroll: true });
     }
 
     function updateSelectionDOM() {
         if (!fm.host) return;
         const root = fm.host.querySelector('.file-manager');
         if (!root) return;
+        if (isReadonly()) root.setAttribute('data-readonly', 'true');
+        else root.removeAttribute('data-readonly');
         const content = activeFileArea();
         content?.querySelectorAll('.fm-grid-item[data-path], .fm-list-row[data-path]').forEach(item => {
             const selected = fm.selectedPaths.has(item.dataset.path);
@@ -692,6 +702,7 @@
             currentPath: path || '',
             navigationGeneration: fm.navigationGeneration,
             loading: fm.loading,
+            loadFailed: fm.loadFailed,
             files: [],
             filteredFiles: null,
             selectedPaths: new Set(),
@@ -747,6 +758,7 @@
         pane.currentPath = fm.currentPath;
         pane.storage = { ...fm.storage };
         pane.loading = fm.loading;
+        pane.loadFailed = fm.loadFailed;
         pane.files = [...fm.files];
         pane.filteredFiles = fm.filteredFiles ? [...fm.filteredFiles] : null;
         pane.selectedPaths = new Set(fm.selectedPaths);
@@ -766,6 +778,7 @@
         fm.currentPath = pane.currentPath;
         fm.storage = { ...pane.storage };
         fm.loading = pane.loading;
+        fm.loadFailed = pane.loadFailed;
         fm.files = [...pane.files];
         fm.filteredFiles = pane.filteredFiles ? [...pane.filteredFiles] : null;
         fm.selectedPaths = new Set(pane.selectedPaths);
@@ -837,8 +850,6 @@
 
             const root = fm.host.querySelector('.file-manager');
             if (root) attachNavigationEvents(root);
-            if (isReadonly()) root?.setAttribute('data-readonly', 'true');
-            else root?.removeAttribute('data-readonly');
             updateSelectionDOM();
         }
     }
@@ -1003,6 +1014,10 @@
         if (fm.loading) {
             return `<div class="fm-loading"><div class="fm-spinner"></div><div>${esc(t('desktop.fm.loading'))}</div></div>`;
         }
+        if (fm.loadFailed) {
+            return `<div class="fm-empty"><div role="status">${esc(t('desktop.fm.error_load'))}</div>
+                <button type="button" class="vd-button" data-fm-retry>${esc(t('desktop.retry'))}</button></div>`;
+        }
         const files = getDisplayFiles();
         if (!files.length) {
             if (fm.filteredFiles !== null && fm.searchQuery) {
@@ -1133,8 +1148,8 @@
         });
     }
 
-    function isReadonly() {
-        return !!(fm.callbacks && fm.callbacks.readonly) || storageReadonly();
+    function isReadonly(instance = fm) {
+        return instance.loading || instance.loadFailed || !!instance.callbacks?.readonly || storageReadonly(instance);
     }
 
     function normalizeFmPath(path) {
@@ -1584,7 +1599,7 @@
         const sortField = ['name', 'size', 'date', 'type'].includes(fm.sortBy) ? fm.sortBy : 'name';
         return `<div class="fm-statusbar">
             <div class="fm-status-left">
-                <span>${esc(t(totalItems === 1 ? 'desktop.fm.items_one' : 'desktop.fm.items', { count: totalItems }))}</span>
+                <span>${esc(fm.loadFailed ? t('desktop.fm.storage_offline') : t(totalItems === 1 ? 'desktop.fm.items_one' : 'desktop.fm.items', { count: totalItems }))}</span>
                 ${selectedCount > 0 ? `<span class="fm-status-sep">|</span><span>${esc(selectedCountText(selectedCount))}${esc(selectedSize)}</span>` : ''}
                 ${clipboardIndicator}
             </div>
@@ -1597,7 +1612,7 @@
     }
 
     function renderDropOverlayHtml() {
-        if (isReadonly()) return '';
+        if (fm.callbacks?.readonly || storageReadonly()) return '';
         return `<div class="fm-drop-overlay" data-fm-drop-overlay>
             <div class="fm-drop-message">
                 ${iconMarkup('upload', '\u2191', 'fm-drop-icon', 48)}
@@ -1818,6 +1833,13 @@
         });
 
         for (const main of root.matches('[data-fm-main]') ? [root] : root.querySelectorAll('[data-fm-main]')) {
+            main.querySelector('[data-fm-retry]')?.addEventListener('click', event => {
+                const button = event.currentTarget;
+                if (button.hasAttribute('aria-busy')) return;
+                button.setAttribute('aria-busy', 'true');
+                button.textContent = t('desktop.fm.loading');
+                refresh();
+            });
             main.addEventListener('click', e => {
                 if (e.target === main || e.target.classList.contains('fm-empty') || e.target.classList.contains('fm-grid') || e.target.classList.contains('fm-list-body')) {
                     exitSelectionMode();
@@ -1890,7 +1912,9 @@
     function readonlyGuardItems(items) {
         if (isRemote()) items = items.filter(item => !['view', 'add-to-chat', 'ask-agent', 'create-symlink', 'compress-zip', 'extract-zip-here', 'extract-zip-to', 'open-terminal', 'batch-rename'].includes(item.action));
         if (!isReadonly()) return items;
-        const blocked = new Set(['cut', 'paste', 'rename', 'delete', 'new-file', 'new-folder', 'restore', 'empty-trash', 'duplicate']);
+        const blocked = new Set(['cut', 'paste', 'rename', 'delete', 'new-file', 'new-folder', 'restore', 'empty-trash', 'duplicate',
+            'compress-zip', 'extract-zip-here', 'extract-zip-to', 'create-symlink', 'batch-rename']);
+        if (fm.loading || fm.loadFailed) blocked.add('open-terminal');
         return items.map(item => item.separator || !blocked.has(item.action) ? item : Object.assign({}, item, { disabled: true, handler: () => {} }));
     }
 
@@ -2556,7 +2580,7 @@
             const name = await promptDialog(t('desktop.fm.new_file_prompt'), t('desktop.new_file_default'));
             if (name) res = { name, content: '' };
         }
-        if (!res || !isLiveInstance(instance)) return;
+        if (!res || unavailableLocalDestination(instance, directory)) return;
         const path = joinPath(directory, res.name);
         try {
             const body = JSON.stringify({ path, content: res.content });
@@ -2574,7 +2598,7 @@
         const directory = instance.currentPath;
         if (isReadonly()) return;
         const name = await promptDialog(t('desktop.fm.new_folder_prompt'), t('desktop.fm.new_folder'));
-        if (!name || !isLiveInstance(instance)) return;
+        if (!name || unavailableLocalDestination(instance, directory)) return;
         const path = joinPath(directory, name);
         try {
             await api('/api/desktop/directory', { method: 'POST', body: JSON.stringify({ path }) });
@@ -2840,9 +2864,7 @@
     }
 
     async function uploadFileList(files, instance = fm, directory = instance.currentPath) {
-        if (isRemote(instance)) return storageUpload(files, instance, storageLocation(directory, instance));
-        const targetPath = directory;
-        if (isReadonly()) return;
+        if (unavailableLocalDestination(instance, directory)) return;
         const totalFiles = files.length;
         let completedFiles = 0;
 
@@ -2864,7 +2886,7 @@
 
         const limit = maxFileSize();
         for (const file of Array.from(files)) {
-            if (!isLiveInstance(instance)) break;
+            if (unavailableLocalDestination(instance, directory)) break;
             completedFiles++;
             if (limit > 0 && file.size > limit) {
                 withInstance(instance, () => showNotification({ type: 'error', message: t('desktop.fm.upload_too_large', { name: file.name }) }));
@@ -2872,7 +2894,7 @@
             }
             fileEl.textContent = `${esc(file.name)} (${completedFiles}/${totalFiles})`;
             try {
-                await uploadWithXHR(file, targetPath, (pct) => {
+                await uploadWithXHR(file, directory, (pct) => {
                     if (!isLiveInstance(instance)) return;
                     barFill.style.width = pct + '%';
                     percentEl.textContent = pct + '%';
@@ -3027,7 +3049,8 @@
         if (isReadonly()) return;
         const files = e.dataTransfer.files;
         if (files && files.length) {
-            uploadFileList(files);
+            if (isRemote()) storageUpload(files, fm, storageLocation());
+            else uploadFileList(files);
         }
     }
 
@@ -3260,7 +3283,7 @@
     }
 
     function openTerminalHere(path) {
-        if (isRemote()) return;
+        if (fm.loading || fm.loadFailed || isRemote()) return;
         if (fm.callbacks && typeof fm.callbacks.openApp === 'function') {
             fm.callbacks.openApp('terminal', { path });
         }
@@ -3273,7 +3296,7 @@
         if (isReadonly()) return;
         const defaultName = file.name + '_symlink';
         const linkName = await promptDialog(t('desktop.fm.create_symlink_prompt'), defaultName);
-        if (!linkName || !isLiveInstance(instance)) return;
+        if (!linkName || unavailableLocalDestination(instance, directory)) return;
 
         const linkPath = joinPath(directory, linkName);
 
@@ -4188,7 +4211,7 @@
     }
 
     async function compressSelectionToZip() {
-        if (isRemote()) return;
+        if (isRemote() || isReadonly()) return;
         const instance = fm;
         const selected = getSelectedFiles().map(file => ({ path: file.path, name: file.name }));
         if (selected.length === 0) return;
@@ -4201,7 +4224,7 @@
         }
 
         const zipName = await promptDialog(t('desktop.fm.compress_zip'), defaultName);
-        if (!zipName || !isLiveInstance(instance)) return;
+        if (!zipName || unavailableLocalDestination(instance, currentPath)) return;
 
         const destPath = joinPath(currentPath, zipName);
 
@@ -4226,7 +4249,7 @@
     }
 
     async function extractZip(file, extractHere = true) {
-        if (isRemote()) return;
+        if (isRemote() || isReadonly()) return;
         const instance = fm;
         const zipPath = file && file.path;
         const currentPath = instance.currentPath;
@@ -4241,10 +4264,10 @@
             } else {
                 chosen = await promptDialog(t('desktop.fm.extract_zip_to'), currentPath);
             }
-            if (!chosen || !isLiveInstance(instance)) return;
+            if (!chosen) return;
             dest = chosen;
         }
-        if (!isLiveInstance(instance)) return;
+        if (unavailableLocalDestination(instance, currentPath) || unavailableLocalDestination(instance, dest)) return;
 
         try {
             await api('/api/desktop/extract', {
@@ -4484,8 +4507,9 @@
         if (isRemote()) return;
         const instance = fm;
         if (isReadonly()) return;
+        const directory = instance.currentPath;
         const payload = await withInstance(instance, () => showBatchRenameDialog());
-        if (!payload || !payload.length || !isLiveInstance(instance)) return;
+        if (!payload || !payload.length || unavailableLocalDestination(instance, directory)) return;
 
         try {
             await api('/api/desktop/batch-rename', {
@@ -4704,9 +4728,24 @@
 
     function attachStorageEvents(root) {
         const instance = fm;
+        const dropView = target => {
+            const side = target.closest('.fm-pane')?.dataset.pane;
+            return side && side !== instance.activePane ? instance[side + 'Pane'] || instance : instance;
+        };
+        // Check the actual drop pane before either the storage or legacy handler can write.
+        for (const type of ['dragover', 'drop']) {
+            root.addEventListener(type, event => {
+                if (event.target.closest('.fm-favorites-section')) return;
+                const view = dropView(event.target);
+                if (!view.loading && !view.loadFailed) return;
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                if (event.dataTransfer) event.dataTransfer.dropEffect = 'none';
+                root.querySelector('[data-fm-drop-overlay]')?.classList.remove('visible');
+            }, true);
+        }
         const dropLocation = target => {
-            const paneName = target.closest('.fm-pane')?.dataset.pane;
-            const pane = (paneName === 'right' ? instance.rightPane : paneName === 'left' ? instance.leftPane : null) || instance;
+            const pane = dropView(target);
             const button = target.closest('[data-storage-provider]');
             if (button) return { provider: button.dataset.storageProvider, mount_id: button.dataset.storageProvider === 'gog' ? '' : button.dataset.storageMount, account_id: button.dataset.storageProvider === 'gog' ? button.dataset.storageMount : '', item_id: button.dataset.storageProvider === 'gog' ? 'root' : '', path: '' };
             const directory = target.closest('[data-type="directory"], [data-breadcrumb-path]');
@@ -4972,7 +5011,8 @@
 
     async function dropDesktopFiles(windowId, paths, destPath) {
         const instance = instanceForWindow(windowId);
-        if (!instance || !instance.host) return false;
+        if (!instance || !instance.host || isReadonly(instance)) return false;
+        if (destPath != null && !isRemote(instance) && unavailableLocalDestination(instance, destPath)) return false;
         setActiveInstance(instance);
         await moveDroppedDesktopFilesToFolder(paths, destPath == null ? fm.currentPath : destPath);
         return true;
@@ -4981,6 +5021,15 @@
     function localDirectoryKey(path) {
         const normalized = normalizeFmPath(path);
         return normalized === '.' ? '' : normalized;
+    }
+
+    function unavailableLocalDestination(instance, path) {
+        if (!isLiveInstance(instance) || instance.callbacks?.readonly || instance.storagePolicy?.readonly) return true;
+        const directory = localDirectoryKey(path);
+        const view = [instance, instance.leftPane, instance.rightPane].find(
+            pane => pane && !isRemote(pane) && localDirectoryKey(pane.currentPath) === directory
+        );
+        return view && (view.loading || view.loadFailed);
     }
 
     async function refreshLocalInstances() {
@@ -5055,11 +5104,13 @@
                     }
                     if (activeLoading) {
                         instance.loading = false;
+                        instance.loadFailed = true;
                         renderFileContent(instance.activePane, true);
                     }
                     for (const pane of panes) {
                         if (!pane.loading) continue;
                         pane.loading = false;
+                        pane.loadFailed = true;
                         if (pane !== activePane) renderFileContent(pane === instance.leftPane ? 'left' : 'right', true);
                     }
                 });
@@ -5077,12 +5128,14 @@
             };
             for (const pane of panes) {
                 pane.loading = false;
+                pane.loadFailed = !!failure;
                 pane.files = files;
                 pane.filteredFiles = filteredFor(pane.searchQuery);
                 pane.selectedPaths = keepVisibleSelection(pane.selectedPaths, pane.filteredFiles);
             }
             if (currentMatches) {
                 instance.loading = false;
+                instance.loadFailed = !!failure;
                 instance.files = files;
                 instance.filteredFiles = filteredFor(instance.searchQuery);
                 instance.selectedPaths = keepVisibleSelection(instance.selectedPaths, instance.filteredFiles);
@@ -5156,10 +5209,24 @@
 
     // Expose the module
     window.FileManager = { render, navigateTo, dropDesktopFiles, refreshLocalInstances, refreshLocalFileMetadata, refreshLocalDirectory, dispose,
-        storageReady: id => isLiveInstance(instanceForWindow(id)),
+        storageReady: (id, target) => {
+            const instance = instanceForWindow(id);
+            if (!isLiveInstance(instance)) return false;
+            if (target) {
+                // A different navigation must never release a transfer waiting for this listing.
+                target.signal ??= instance.storageNavigation?.signal;
+                if (target.signal?.aborted || instance.loadFailed || isRemote(instance) ||
+                    localDirectoryKey(instance.currentPath) !== localDirectoryKey(target.path)) {
+                    target.cancelled = true;
+                    return false;
+                }
+            }
+            return !instance.loading && !instance.loadFailed;
+        },
         transferStorage: (id, entries, destination, mode, clipboard) => {
             const instance = instanceForWindow(id);
-            if (!instance || instance.callbacks.readonly) return Promise.resolve(false);
+            if (!instance || instance.callbacks.readonly || (!destination && isReadonly(instance))) return Promise.resolve(false);
+            if (destination?.provider === 'local' && unavailableLocalDestination(instance, destination.path)) return Promise.resolve(false);
             return withInstance(instance, () => storageTransferSelection(instance, entries, destination || storageLocation(), mode, clipboard));
         }
     };

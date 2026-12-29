@@ -36,6 +36,7 @@
             searchQuery: '',
             directories: [],
             loading: false,
+            loadFailed: false,
             lastClickedPath: null,
             renamePath: null,
             dragOverPath: null,
@@ -266,6 +267,7 @@
         const activePane = instance.splitViewEnabled ? instance[instance.activePane + 'Pane'] : null;
         if (activePane) activePane.navigationGeneration = generation;
         fm.loading = true;
+        fm.loadFailed = false;
         fm.currentPath = path;
         fm.files = [];
         fm.filteredFiles = null;
@@ -312,7 +314,8 @@
         } catch (err) {
             if (!isLiveInstance(instance) || instance.navigationGeneration !== generation) return;
             withInstance(instance, () => {
-                showNotification({ type: 'error', message: t('desktop.fm.error_load') + ': ' + storageErrorMessage(err) });
+                showNotification({ type: 'error', message: t('desktop.fm.error_load') + (isRemote() ? ': ' + storageErrorMessage(err) : '') });
+                fm.loadFailed = true;
                 fm.files = [];
                 fm.loading = false;
                 applyFilter();
@@ -336,6 +339,9 @@
     }
 
     function refresh() {
+        if (fm.loadFailed && !isRemote()) {
+            return refreshLocalDirectory(fm.currentPath, '', null, { clearOnFailure: true });
+        }
         navigate(fm.currentPath, false);
         if (fm.callbacks && typeof fm.callbacks.refreshDesktop === 'function') {
             fm.callbacks.refreshDesktop();
@@ -441,7 +447,7 @@
                     { id: 'upload', labelKey: 'desktop.fm.upload', icon: 'upload', disabled: readonly, action: () => uploadFiles() },
                     { type: 'separator' },
                     { id: 'duplicate', labelKey: 'desktop.fm.duplicate', shortcut: 'Ctrl+D', disabled: readonly || !hasSelection, action: () => duplicateSelected() },
-                    { id: 'open-terminal', labelKey: 'desktop.fm.open_terminal', disabled: isRemote() || selected.length > 1, action: () => openTerminalHere(selectedFile && selectedFile.type === 'directory' ? selectedFile.path : fm.currentPath) },
+                    { id: 'open-terminal', labelKey: 'desktop.fm.open_terminal', disabled: fm.loading || fm.loadFailed || isRemote() || selected.length > 1, action: () => openTerminalHere(selectedFile && selectedFile.type === 'directory' ? selectedFile.path : fm.currentPath) },
                     { type: 'separator' },
                     { id: 'download', labelKey: 'desktop.fm.download', icon: 'download', disabled: !selectedFile || selectedFile.type !== 'file', action: () => selectedFile && downloadFile(selectedFile) },
                     { id: 'properties', labelKey: 'desktop.fm.properties', icon: 'info', disabled: !selectedFile, action: () => selectedFile && showProperties(selectedFile) }
@@ -521,6 +527,7 @@
         const state = paneRenderState(fm, side);
         const main = activeFileArea(state);
         if (!main) return;
+        const retryFocused = state === fm && main.querySelector('[data-fm-retry]') === document.activeElement;
         const nextMain = main.cloneNode(false);
         nextMain.innerHTML = withInstance(state, renderContentHtml);
         const top = keepScroll ? main.scrollTop : 0;
@@ -537,12 +544,15 @@
             }, { once: true });
         }
         if (state === fm) updateSelectionDOM();
+        if (retryFocused) (nextMain.querySelector('[data-fm-retry]') || nextMain.closest('.file-manager'))?.focus({ preventScroll: true });
     }
 
     function updateSelectionDOM() {
         if (!fm.host) return;
         const root = fm.host.querySelector('.file-manager');
         if (!root) return;
+        if (isReadonly()) root.setAttribute('data-readonly', 'true');
+        else root.removeAttribute('data-readonly');
         const content = activeFileArea();
         content?.querySelectorAll('.fm-grid-item[data-path], .fm-list-row[data-path]').forEach(item => {
             const selected = fm.selectedPaths.has(item.dataset.path);
@@ -687,6 +697,7 @@
             currentPath: path || '',
             navigationGeneration: fm.navigationGeneration,
             loading: fm.loading,
+            loadFailed: fm.loadFailed,
             files: [],
             filteredFiles: null,
             selectedPaths: new Set(),
@@ -742,6 +753,7 @@
         pane.currentPath = fm.currentPath;
         pane.storage = { ...fm.storage };
         pane.loading = fm.loading;
+        pane.loadFailed = fm.loadFailed;
         pane.files = [...fm.files];
         pane.filteredFiles = fm.filteredFiles ? [...fm.filteredFiles] : null;
         pane.selectedPaths = new Set(fm.selectedPaths);
@@ -761,6 +773,7 @@
         fm.currentPath = pane.currentPath;
         fm.storage = { ...pane.storage };
         fm.loading = pane.loading;
+        fm.loadFailed = pane.loadFailed;
         fm.files = [...pane.files];
         fm.filteredFiles = pane.filteredFiles ? [...pane.filteredFiles] : null;
         fm.selectedPaths = new Set(pane.selectedPaths);
@@ -832,8 +845,6 @@
             
             const root = fm.host.querySelector('.file-manager');
             if (root) attachNavigationEvents(root);
-            if (isReadonly()) root?.setAttribute('data-readonly', 'true');
-            else root?.removeAttribute('data-readonly');
             updateSelectionDOM();
         }
     }
@@ -997,6 +1008,10 @@
     function renderContentHtml() {
         if (fm.loading) {
             return `<div class="fm-loading"><div class="fm-spinner"></div><div>${esc(t('desktop.fm.loading'))}</div></div>`;
+        }
+        if (fm.loadFailed) {
+            return `<div class="fm-empty"><div role="status">${esc(t('desktop.fm.error_load'))}</div>
+                <button type="button" class="vd-button" data-fm-retry>${esc(t('desktop.retry'))}</button></div>`;
         }
         const files = getDisplayFiles();
         if (!files.length) {

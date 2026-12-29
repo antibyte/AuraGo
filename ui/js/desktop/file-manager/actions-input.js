@@ -38,7 +38,7 @@
         const sortField = ['name', 'size', 'date', 'type'].includes(fm.sortBy) ? fm.sortBy : 'name';
         return `<div class="fm-statusbar">
             <div class="fm-status-left">
-                <span>${esc(t(totalItems === 1 ? 'desktop.fm.items_one' : 'desktop.fm.items', { count: totalItems }))}</span>
+                <span>${esc(fm.loadFailed ? t('desktop.fm.storage_offline') : t(totalItems === 1 ? 'desktop.fm.items_one' : 'desktop.fm.items', { count: totalItems }))}</span>
                 ${selectedCount > 0 ? `<span class="fm-status-sep">|</span><span>${esc(selectedCountText(selectedCount))}${esc(selectedSize)}</span>` : ''}
                 ${clipboardIndicator}
             </div>
@@ -51,7 +51,7 @@
     }
 
     function renderDropOverlayHtml() {
-        if (isReadonly()) return '';
+        if (fm.callbacks?.readonly || storageReadonly()) return '';
         return `<div class="fm-drop-overlay" data-fm-drop-overlay>
             <div class="fm-drop-message">
                 ${iconMarkup('upload', '\u2191', 'fm-drop-icon', 48)}
@@ -272,6 +272,13 @@
         });
 
         for (const main of root.matches('[data-fm-main]') ? [root] : root.querySelectorAll('[data-fm-main]')) {
+            main.querySelector('[data-fm-retry]')?.addEventListener('click', event => {
+                const button = event.currentTarget;
+                if (button.hasAttribute('aria-busy')) return;
+                button.setAttribute('aria-busy', 'true');
+                button.textContent = t('desktop.fm.loading');
+                refresh();
+            });
             main.addEventListener('click', e => {
                 if (e.target === main || e.target.classList.contains('fm-empty') || e.target.classList.contains('fm-grid') || e.target.classList.contains('fm-list-body')) {
                     exitSelectionMode();
@@ -344,7 +351,9 @@
     function readonlyGuardItems(items) {
         if (isRemote()) items = items.filter(item => !['view', 'add-to-chat', 'ask-agent', 'create-symlink', 'compress-zip', 'extract-zip-here', 'extract-zip-to', 'open-terminal', 'batch-rename'].includes(item.action));
         if (!isReadonly()) return items;
-        const blocked = new Set(['cut', 'paste', 'rename', 'delete', 'new-file', 'new-folder', 'restore', 'empty-trash', 'duplicate']);
+        const blocked = new Set(['cut', 'paste', 'rename', 'delete', 'new-file', 'new-folder', 'restore', 'empty-trash', 'duplicate',
+            'compress-zip', 'extract-zip-here', 'extract-zip-to', 'create-symlink', 'batch-rename']);
+        if (fm.loading || fm.loadFailed) blocked.add('open-terminal');
         return items.map(item => item.separator || !blocked.has(item.action) ? item : Object.assign({}, item, { disabled: true, handler: () => {} }));
     }
 

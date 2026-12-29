@@ -132,9 +132,24 @@
 
     function attachStorageEvents(root) {
         const instance = fm;
+        const dropView = target => {
+            const side = target.closest('.fm-pane')?.dataset.pane;
+            return side && side !== instance.activePane ? instance[side + 'Pane'] || instance : instance;
+        };
+        // Check the actual drop pane before either the storage or legacy handler can write.
+        for (const type of ['dragover', 'drop']) {
+            root.addEventListener(type, event => {
+                if (event.target.closest('.fm-favorites-section')) return;
+                const view = dropView(event.target);
+                if (!view.loading && !view.loadFailed) return;
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                if (event.dataTransfer) event.dataTransfer.dropEffect = 'none';
+                root.querySelector('[data-fm-drop-overlay]')?.classList.remove('visible');
+            }, true);
+        }
         const dropLocation = target => {
-            const paneName = target.closest('.fm-pane')?.dataset.pane;
-            const pane = (paneName === 'right' ? instance.rightPane : paneName === 'left' ? instance.leftPane : null) || instance;
+            const pane = dropView(target);
             const button = target.closest('[data-storage-provider]');
             if (button) return { provider: button.dataset.storageProvider, mount_id: button.dataset.storageProvider === 'gog' ? '' : button.dataset.storageMount, account_id: button.dataset.storageProvider === 'gog' ? button.dataset.storageMount : '', item_id: button.dataset.storageProvider === 'gog' ? 'root' : '', path: '' };
             const directory = target.closest('[data-type="directory"], [data-breadcrumb-path]');

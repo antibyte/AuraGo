@@ -103,9 +103,16 @@ try{FileManager.render(document.querySelector('#one'),'A','Documents/A',callback
 	page.MustEval(`async()=>{
 const wait=(predicate,label)=>fmTest.wait(predicate,label);
 await wait(()=>document.querySelector('#one [data-path="Documents/A/a1.txt"]')&&document.querySelector('#two [data-path="Documents/B/b-copy.txt"]'),'initial listings');
+const openDestination=async(id,path)=>{
+FileManager.navigateTo(id,path);
+const host=document.getElementById(id==='A'?'one':'two');
+const paste=fmTest.menus[id].find(group=>group.id==='edit').items.find(item=>item.id==='paste');
+if(!paste.disabled)throw Error('paste enabled before destination listing');
+await wait(()=>host.querySelector('[data-fm-main] :is([data-path],.fm-empty)')&&!host.querySelector('[data-readonly]'),'writable listing '+path);
+};
 const a1='Documents/A/a1.txt',a2='Documents/A/a2.txt';
 fmTest.click('A',a1,false);fmTest.click('A',a2,true);fmTest.menu('A','edit','cut')();
-FileManager.navigateTo('A','Documents/A/dest');fmTest.holdWrites=true;const firstPasteWrite=fmTest.writes.length;
+await openDestination('A','Documents/A/dest');fmTest.holdWrites=true;const firstPasteWrite=fmTest.writes.length;
 fmTest.menu('A','edit','paste')();await wait(()=>fmTest.writes.length>firstPasteWrite,'first shared paste mutation');
 if(fmTest.writes[firstPasteWrite].body.new_path!=='Documents/A/dest/a1 (2).txt')throw Error('paste did not use the destination collision snapshot: '+JSON.stringify(fmTest.writes[firstPasteWrite]));
 FileManager.navigateTo('A','Documents/A/other');await wait(()=>fmTest.listCalls.some(item=>item.path==='Documents/A/other'),'same-window navigation');
@@ -117,25 +124,25 @@ if(window.AuraDesktopFileClipboard!==newerClipboard||newerClipboard.mode!=='copy
 if(fmTest.desktopRefreshes.length!==0)throw Error('shared paste refreshed the globally active file-manager: '+JSON.stringify(fmTest.desktopRefreshes));
 if(fmTest.bootstrapLoads!==1)throw Error('shared paste skipped desktop bootstrap refresh');
 
-FileManager.navigateTo('B','Documents/B/target');fmTest.activate('B');const bPaste=fmTest.writes.length;fmTest.menu('B','edit','paste')();
+await openDestination('B','Documents/B/target');fmTest.activate('B');const bPaste=fmTest.writes.length;fmTest.menu('B','edit','paste')();
 await wait(()=>fmTest.writes.length>bPaste,'second-window clipboard paste');
 if(fmTest.writes[bPaste].url!=='/api/desktop/copy'||fmTest.writes[bPaste].body.source_path!=='Documents/B/b-copy.txt'||fmTest.writes[bPaste].body.dest_path!=='Documents/B/target/b-copy.txt')throw Error('newer clipboard was not usable in B: '+JSON.stringify(fmTest.writes[bPaste]));
 fmTest.finish(bPaste);await wait(()=>fmTest.fmRefreshes.filter(id=>id==='B').length>0,'B paste refresh');
 
-window.AuraDesktopFileOps.setClipboard('copy',['Documents/A/a1.txt']);FileManager.navigateTo('A','');fmTest.activate('A');const rootPaste=fmTest.writes.length;fmTest.menu('A','edit','paste')();
+window.AuraDesktopFileOps.setClipboard('copy',['Documents/A/a1.txt']);await openDestination('A','');fmTest.activate('A');const rootPaste=fmTest.writes.length;fmTest.menu('A','edit','paste')();
 await wait(()=>fmTest.writes.length>rootPaste,'root-path paste');
 if(fmTest.listCalls[fmTest.listCalls.length-1].path!==''||fmTest.writes[rootPaste].body.dest_path!=='a1.txt')throw Error('empty root destination was not preserved: '+JSON.stringify({lists:fmTest.listCalls.slice(-2),write:fmTest.writes[rootPaste]}));
 fmTest.finish(rootPaste);await wait(()=>fmTest.fmRefreshes.filter(id=>id==='A').length>1,'root paste refresh');
 
 // Without shared FileOps, paste must not synthesize path-based undo and must leave B's local clipboard alone.
 const desktopOps=window.AuraDesktopFileOps;window.AuraDesktopFileOps=null;FileManager.navigateTo('A','Documents/A');await wait(()=>fmTest.row('A',a2),'fallback source listing');
-fmTest.click('A',a2,false);fmTest.menu('A','edit','cut')();FileManager.navigateTo('A','Documents/A/dest');fmTest.holdWrites=true;
+fmTest.click('A',a2,false);fmTest.menu('A','edit','cut')();await openDestination('A','Documents/A/dest');fmTest.holdWrites=true;
 const fallbackStart=fmTest.writes.length;const fallbackPaste=fmTest.menu('A','edit','paste')();await wait(()=>fmTest.writes.length>fallbackStart,'fallback paste mutation');
 if(fmTest.writes[fallbackStart].body.old_path!==a2||fmTest.writes[fallbackStart].body.new_path!=='Documents/A/dest/a2.txt')throw Error('fallback paste changed captured move paths: '+JSON.stringify(fmTest.writes[fallbackStart]));
 FileManager.navigateTo('B','Documents/B');await wait(()=>fmTest.row('B','Documents/B/b-copy.txt'),'B fallback clipboard source listing');fmTest.click('B','Documents/B/b-copy.txt',false);fmTest.menu('B','edit','copy')();fmTest.files['Documents/A/dest'].push(file('Documents/A/dest/a2.txt','a2.txt'));fmTest.finish(fallbackStart);await fallbackPaste;
 const writesBeforeUnsupportedUndo=fmTest.writes.length;FileManager.navigateTo('B','Documents/B');await wait(()=>fmTest.row('B','Documents/B/b.txt'),'B undo source listing');fmTest.click('B','Documents/B/b.txt',false);fmTest.row('B','Documents/B/b.txt').focus();document.dispatchEvent(new KeyboardEvent('keydown',{key:'z',ctrlKey:true,bubbles:true}));
 await new Promise(resolve=>setTimeout(resolve,30));if(fmTest.writes.length!==writesBeforeUnsupportedUndo)throw Error('file manager synthesized a path-based undo without an opaque receipt');
-fmTest.holdWrites=false;FileManager.navigateTo('B','Documents/B/target');fmTest.activate('B');const bLocalPaste=fmTest.writes.length;await fmTest.menu('B','edit','paste')();
+fmTest.holdWrites=false;await openDestination('B','Documents/B/target');fmTest.activate('B');const bLocalPaste=fmTest.writes.length;await fmTest.menu('B','edit','paste')();
 if(fmTest.writes.length!==bLocalPaste+1||fmTest.writes[bLocalPaste].url!=='/api/desktop/copy'||fmTest.writes[bLocalPaste].body.source_path!=='Documents/B/b-copy.txt')throw Error('A paste changed B local clipboard: '+JSON.stringify(fmTest.writes.slice(bLocalPaste)));
 window.AuraDesktopFileOps=desktopOps;fmTest.holdWrites=true;
 
@@ -177,7 +184,7 @@ fmTest.files[''].push(file('new-root-folder','new-root-folder','directory'));
 await FileManager.refreshLocalDirectory('.');if(!fmTest.row('A','new-root-folder')||!fmTest.row('B','new-root-folder'))throw Error('dot and empty workspace roots did not share the targeted local directory refresh');
 
 // Closing A during a shared multi-file paste must stop later writes.
-FileManager.navigateTo('A','Documents/A/dest');window.AuraDesktopFileOps.setClipboard('cut',[a1,a2]);fmTest.activate('A');fmTest.holdWrites=true;
+await openDestination('A','Documents/A/dest');window.AuraDesktopFileOps.setClipboard('cut',[a1,a2]);fmTest.activate('A');fmTest.holdWrites=true;
 const closePasteStart=fmTest.writes.length;fmTest.menu('A','edit','paste')();await wait(()=>fmTest.writes.length>closePasteStart,'close paste first write');
 FileManager.dispose('A');fmTest.finish(closePasteStart);await wait(()=>fmTest.writes[closePasteStart].done,'closed paste settlement');
 await new Promise(resolve=>setTimeout(resolve,40));if(fmTest.writes.length!==closePasteStart+1)throw Error('closed originating window dispatched more paste writes');
@@ -195,6 +202,31 @@ fmTest.contextAction('A','Documents/A/rename2.txt','desktop.fm.batch_rename')();
 const closedModal=document.querySelector('.fm-modal-overlay');const closedPrefix=closedModal.querySelector('[name="prefix"]');closedPrefix.value='Closed-';closedPrefix.dispatchEvent(new Event('input',{bubbles:true}));
 await new Promise(resolve=>setTimeout(resolve,150));FileManager.dispose('A');const beforeClosedBatch=fmTest.writes.length;closedModal.querySelector('[data-rename]').click();
 await new Promise(resolve=>setTimeout(resolve,40));if(fmTest.writes.length!==beforeClosedBatch)throw Error('closed originating window dispatched a batch rename request');
+
+// A dialog may outlive its destination. Do not silently recreate a missing directory.
+FileManager.render(document.querySelector('#one'),'A','Documents/A',callbacks('A'));
+await wait(()=>fmTest.row('A',zipPath),'reopened A for delayed actions');
+fmTest.holdWrites=false;
+for(const [action,value] of [['new-folder','child'],['new-file','test.txt'],['compress_zip','child.zip'],['extract_zip_to','Documents/A'],['create_symlink','link']]){
+    fmTest.click('A',zipPath,false);
+    const before=fmTest.writes.length;
+    const promptCount=fmTest.prompts.length;
+    if(action.startsWith('new-'))fmTest.menu('A','file',action)();
+    else fmTest.contextAction('A',zipPath,'desktop.fm.'+action)();
+    const form=document.querySelector('.fm-modal-overlay form');
+    if(action==='new-file')form.elements.filename.value=value;
+    else await wait(()=>fmTest.prompts.length===promptCount+1,'delayed '+action);
+    fmTest.failFileListWindows.add('A');
+    await FileManager.refreshLocalInstances();
+    if(!document.querySelector('#one [data-fm-retry]'))throw Error('missing error state while awaiting '+action);
+    if(form)form.requestSubmit();
+    else fmTest.prompt(promptCount).resolve(value);
+    await new Promise(requestAnimationFrame);
+    if(fmTest.writes.length!==before)throw Error(action+' wrote after its folder disappeared');
+    fmTest.failFileListWindows.clear();
+    await FileManager.refreshLocalInstances();
+    if(!fmTest.row('A',zipPath))throw Error('failed to restore source after '+action);
+}
 if(__errors.length)throw Error('browser errors: '+JSON.stringify(__errors));
 }`)
 }

@@ -339,6 +339,14 @@ New app-scoped prefixes must contain no `ad` substring; verify
   Desktop-wide refreshes after moves, Trash or undo/redo must keep each local pane's
   filter, visible selection and scroll position. Leave cloud panes alone. Clear
   unreadable listings on this full refresh so stale entries cannot be acted on.
+  Keep a failed listing distinct from an empty folder in the affected pane.
+  Show a persistent retry action and block writes and drops until a successful
+  read. Local retries retain the filter. Recheck the captured local destination
+  when a dialog finishes. A cloud paste waiting for a listing belongs to that
+  navigation only, even when the user leaves and returns to the same path.
+  Verify `TestFileManagerUnavailableDirectoryBrowser`,
+  `TestFileManagerAsyncActionsStayWithOriginBrowser` and
+  `TestFileManagerCloudPasteWaitsForTargetBrowser`.
   Keep the preview in sync with the visible selection, including clicks, filters
   and removals. Keep focus on a surviving row. Cancel obsolete excerpts without
   cancelling the next pane's request, and keep unchanged media playing.

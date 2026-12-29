@@ -46,8 +46,8 @@
         });
     }
 
-    function isReadonly() {
-        return !!(fm.callbacks && fm.callbacks.readonly) || storageReadonly();
+    function isReadonly(instance = fm) {
+        return instance.loading || instance.loadFailed || !!instance.callbacks?.readonly || storageReadonly(instance);
     }
 
     function normalizeFmPath(path) {
