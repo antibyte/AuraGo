@@ -14787,6 +14787,7 @@
   "videoStudio.projectStorageFull": "This project has reached its storage limit. Remove media or use another project.",
   "videoStudio.generatedImportFailed": "The generated clip could not be added to this project.",
   "videoStudio.generationStatusUnknown": "The provider may still be processing. Checking AuraGo status only reloads the saved task; it does not contact the provider or start another paid request. Confirm the provider status before trying again.",
+  "videoStudio.generationUnknownCostWarning": "The provider may still be processing another clip for this project. Starting another generation may incur a separate charge. Check the saved AuraGo task status below before continuing.",
   "videoStudio.generationStatusUnknownLabel": "Provider status unknown",
   "videoStudio.generationStatusCheck": "Check AuraGo status",
   "videoStudio.generationStatusChecked": "AuraGo status checked at {{time}}",

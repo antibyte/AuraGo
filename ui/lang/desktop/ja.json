@@ -13438,6 +13438,7 @@
   "videoStudio.projectStorageFull": "このプロジェクトは保存容量の上限に達しました。メディアを削除するか、別のプロジェクトを使用してください。",
   "videoStudio.generatedImportFailed": "生成されたクリップをこのプロジェクトに追加できませんでした。",
   "videoStudio.generationStatusUnknown": "プロバイダーで処理が続いている可能性があります。AuraGo の状態確認で再読み込みするのは保存済みタスクだけです。プロバイダーへの連絡や、新たな有料リクエストは行いません。再試行する前にプロバイダー側の状態を確認してください。",
+  "videoStudio.generationUnknownCostWarning": "プロバイダーがこのプロジェクトの別のクリップをまだ処理中の可能性があります。もう一度生成すると追加料金が発生する場合があります。続行する前に、下の保存済み AuraGo タスクの状態を確認してください。",
   "videoStudio.generationStatusUnknownLabel": "プロバイダーの状態は不明",
   "videoStudio.generationStatusCheck": "AuraGo の状態を確認",
   "videoStudio.generationStatusChecked": "{{time}} に AuraGo の状態を確認",

@@ -13438,6 +13438,7 @@
   "videoStudio.projectStorageFull": "Questo progetto ha raggiunto il limite di archiviazione. Rimuovi dei contenuti multimediali o usa un altro progetto.",
   "videoStudio.generatedImportFailed": "Non è stato possibile aggiungere la clip generata a questo progetto.",
   "videoStudio.generationStatusUnknown": "Il fornitore potrebbe stare ancora elaborando la richiesta. Controllare lo stato di AuraGo ricarica solo l’attività salvata: non contatta il fornitore e non avvia un’altra richiesta a pagamento. Verifica lo stato presso il fornitore prima di riprovare.",
+  "videoStudio.generationUnknownCostWarning": "Il fornitore potrebbe stare ancora elaborando un’altra clip per questo progetto. Avviare una nuova generazione può comportare un costo aggiuntivo. Controlla sotto lo stato salvato dell’attività AuraGo prima di continuare.",
   "videoStudio.generationStatusUnknownLabel": "Stato del fornitore sconosciuto",
   "videoStudio.generationStatusCheck": "Controlla lo stato di AuraGo",
   "videoStudio.generationStatusChecked": "Stato di AuraGo controllato alle {{time}}",

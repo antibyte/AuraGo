@@ -13438,6 +13438,7 @@
   "videoStudio.projectStorageFull": "Dit project heeft de opslaglimiet bereikt. Verwijder media of gebruik een ander project.",
   "videoStudio.generatedImportFailed": "De gegenereerde clip kon niet aan dit project worden toegevoegd.",
   "videoStudio.generationStatusUnknown": "De aanbieder verwerkt de aanvraag mogelijk nog. AuraGo-status controleren laadt alleen de opgeslagen taak opnieuw; er wordt geen contact opgenomen met de aanbieder en er start geen nieuw betaald verzoek. Controleer de status bij de aanbieder voordat je het opnieuw probeert.",
+  "videoStudio.generationUnknownCostWarning": "De aanbieder verwerkt mogelijk nog een andere clip voor dit project. Een nieuwe generatie kan extra kosten met zich meebrengen. Controleer hieronder de opgeslagen AuraGo-taakstatus voordat je doorgaat.",
   "videoStudio.generationStatusUnknownLabel": "Status van aanbieder onbekend",
   "videoStudio.generationStatusCheck": "AuraGo-status controleren",
   "videoStudio.generationStatusChecked": "AuraGo-status gecontroleerd om {{time}}",

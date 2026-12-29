@@ -13438,6 +13438,7 @@
   "videoStudio.projectStorageFull": "Ten projekt osiągnął limit miejsca. Usuń pliki multimedialne lub użyj innego projektu.",
   "videoStudio.generatedImportFailed": "Nie udało się dodać wygenerowanego klipu do tego projektu.",
   "videoStudio.generationStatusUnknown": "Dostawca może nadal przetwarzać żądanie. Sprawdzenie statusu AuraGo wczytuje ponownie tylko zapisane zadanie; nie kontaktuje się z dostawcą ani nie rozpoczyna nowego płatnego żądania. Przed ponowieniem sprawdź stan u dostawcy.",
+  "videoStudio.generationUnknownCostWarning": "Dostawca może nadal przetwarzać inny klip w tym projekcie. Rozpoczęcie kolejnego generowania może wiązać się z dodatkową opłatą. Przed kontynuowaniem sprawdź poniżej zapisany stan zadania w AuraGo.",
   "videoStudio.generationStatusUnknownLabel": "Nieznany status dostawcy",
   "videoStudio.generationStatusCheck": "Sprawdź status AuraGo",
   "videoStudio.generationStatusChecked": "Status AuraGo sprawdzono o {{time}}",

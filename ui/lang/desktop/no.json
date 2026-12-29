@@ -13438,6 +13438,7 @@
   "videoStudio.projectStorageFull": "Dette prosjektet har nådd lagringsgrensen. Slett mediefiler eller bruk et annet prosjekt.",
   "videoStudio.generatedImportFailed": "Det genererte klippet kunne ikke legges til i dette prosjektet.",
   "videoStudio.generationStatusUnknown": "Leverandøren behandler kanskje fortsatt forespørselen. Kontroll av AuraGo-status laster bare inn den lagrede oppgaven på nytt; den kontakter ikke leverandøren og starter ingen ny betalt forespørsel. Kontroller statusen hos leverandøren før du prøver igjen.",
+  "videoStudio.generationUnknownCostWarning": "Leverandøren behandler kanskje fortsatt et annet klipp for dette prosjektet. En ny generering kan medføre en ekstra kostnad. Kontroller den lagrede AuraGo-oppgavestatusen nedenfor før du fortsetter.",
   "videoStudio.generationStatusUnknownLabel": "Ukjent leverandørstatus",
   "videoStudio.generationStatusCheck": "Kontroller AuraGo-status",
   "videoStudio.generationStatusChecked": "AuraGo-status kontrollert kl. {{time}}",

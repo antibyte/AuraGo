@@ -13438,6 +13438,7 @@
   "videoStudio.projectStorageFull": "此项目已达到存储上限。请删除媒体文件或使用其他项目。",
   "videoStudio.generatedImportFailed": "无法将生成的片段添加到此项目。",
   "videoStudio.generationStatusUnknown": "提供商可能仍在处理请求。检查 AuraGo 状态只会重新读取已保存的任务；不会联系提供商，也不会发起新的付费请求。重试前请先确认提供商侧的状态。",
+  "videoStudio.generationUnknownCostWarning": "提供商可能仍在处理此项目中的另一个片段。再次开始生成可能产生额外费用。继续之前，请先检查下方已保存的 AuraGo 任务状态。",
   "videoStudio.generationStatusUnknownLabel": "提供商状态未知",
   "videoStudio.generationStatusCheck": "检查 AuraGo 状态",
   "videoStudio.generationStatusChecked": "AuraGo 状态已于 {{time}} 检查",
